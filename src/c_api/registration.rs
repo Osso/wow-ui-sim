@@ -204,8 +204,6 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     register_addon_chat_senders(state)?;
     #[cfg(feature = "retail-12-1-5")]
     super::c_talking_head::register(state)?;
-    #[cfg(feature = "client-wowforever")]
-    super::c_combat_log::register_publication(state)?;
     #[cfg(feature = "rest-policy-flags")]
     {
         super::c_combat_log::register_restriction(state)?;

@@ -15,17 +15,14 @@ const COMBAT_LOG_STATE_LUA: &str = r#"
 if type(C_CombatLog) ~= "table" then
     C_CombatLog = {}
 end
-local secureCombatLog = useSecureCombatLog and __secureenv.C_CombatLogSecure or C_CombatLogSecure
+local secureCombatLog = C_CombatLogSecure
 if type(secureCombatLog) ~= "table" then
     secureCombatLog = {}
     C_CombatLogSecure = secureCombatLog
 end
 
--- Retail/Forever: no Lua-visible _state/filterSettings field exists natively
--- (VERIFIED-negative, clean-room 70688/70707); the Lua fixture table below is
--- created only on non-model profiles. Model profiles keep no such field.
 local state = rawget(_G, "__wow_combat_log_state")
-if not modelCombatLogHistory and type(state) ~= "table" then
+if type(state) ~= "table" then
     state = {
         filterSettings = nil,
     }
@@ -41,10 +38,10 @@ if not modelCombatLogHistory and type(state) ~= "table" then
 end
 
 local function CombatLogState()
-    if not modelCombatLogHistory and type(state.entries) ~= "table" then
+    if type(state.entries) ~= "table" then
         state.entries = {}
     end
-    if not modelCombatLogHistory and type(state.createdMessages) ~= "table" then
+    if type(state.createdMessages) ~= "table" then
         state.createdMessages = {}
     end
     return state
@@ -93,17 +90,9 @@ local function StoreMessage(currentState, message, red, green, blue, order)
     end
 end
 
--- VERIFIED-negative (clean-room): no _state field on either namespace
--- natively. Non-model profiles keep the fixture alias; model profiles get none.
-if not modelCombatLogHistory then
-    C_CombatLog._state = CombatLogState()
-    if not useSecureCombatLog then
-        secureCombatLog._state = C_CombatLog._state
-    end
-end
+C_CombatLog._state = CombatLogState()
+secureCombatLog._state = C_CombatLog._state
 
--- Retail/PTR/Mists filter records are owned by c_api::c_combat_log.
-if publishLegacyFilters then
 if rawget(C_CombatLog, "AddEventFilter") == nil then
     function C_CombatLog.AddEventFilter(_filter)
         return true
@@ -117,9 +106,7 @@ if rawget(C_CombatLog, "ClearEventFilters") == nil then
     end
 end
 
-end
-
-if publishLegacyObjectMatch and rawget(C_CombatLog, "DoesObjectMatchFilter") == nil then
+if rawget(C_CombatLog, "DoesObjectMatchFilter") == nil then
     function C_CombatLog.DoesObjectMatchFilter(objectType, mask)
         local object = math.max(0, tonumber(objectType) or 0)
         local filter = math.max(0, tonumber(mask) or 0)
@@ -134,39 +121,36 @@ if publishLegacyObjectMatch and rawget(C_CombatLog, "DoesObjectMatchFilter") == 
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "GetEntryCount") == nil then
+if rawget(C_CombatLog, "GetEntryCount") == nil then
     function C_CombatLog.GetEntryCount()
         return CountEntries(CombatLogState())
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "GetCurrentEntryInfo") == nil then
+if rawget(C_CombatLog, "GetCurrentEntryInfo") == nil then
     function C_CombatLog.GetCurrentEntryInfo()
         local currentState = CombatLogState()
-        if publishClassicEmptyHistory and CountEntries(currentState) == 0 then
+        if CountEntries(currentState) == 0 then
             -- No event exists. A cursor value (including zero) is not a valid
             -- timestamp/event tuple for the original Classic refilter.
             return
         end
-        -- Scalar fixture for non-model profiles; the others use Rust.
         return currentState.currentEntry
     end
 end
 
 -- Missing system: Classic combat-log records and cursor/traversal policy.
 -- Only empty validity/advance is defined; populated replay is policy-blocked.
-if publishClassicEmptyHistory then
-    local function SeekEmptyHistory()
-        if CountEntries(CombatLogState()) == 0 then
-            return false
-        end
+local function SeekEmptyHistory()
+    if CountEntries(CombatLogState()) == 0 then
+        return false
     end
-    if rawget(C_CombatLog, "SeekToNewestEntry") == nil then
-        C_CombatLog.SeekToNewestEntry = SeekEmptyHistory
-    end
-    if rawget(C_CombatLog, "SeekToPreviousEntry") == nil then
-        C_CombatLog.SeekToPreviousEntry = SeekEmptyHistory
-    end
+end
+if rawget(C_CombatLog, "SeekToNewestEntry") == nil then
+    C_CombatLog.SeekToNewestEntry = SeekEmptyHistory
+end
+if rawget(C_CombatLog, "SeekToPreviousEntry") == nil then
+    C_CombatLog.SeekToPreviousEntry = SeekEmptyHistory
 end
 
 local function GetCurrentEventInfo()
@@ -177,55 +161,47 @@ local function GetCurrentEventInfo()
     return unpack(entry)
 end
 
--- Forever keeps this getter out of C_CombatLog; the Rust model registers the
--- secure namespace method before this bootstrap. VERIFIED (clean-room):
--- public and secure GetCurrentEventInfo are the same native function, and no
--- native C_CombatLogInternal table exists. Internal publication stays at
--- base (Forever Rust only); the Lua fixture only supplies the public getter
--- on non-Forever legacy profiles.
-if publishLegacyCurrentEvent then
-    if rawget(C_CombatLog, "GetCurrentEventInfo") == nil then
-        C_CombatLog.GetCurrentEventInfo = GetCurrentEventInfo
-    end
+if rawget(C_CombatLog, "GetCurrentEventInfo") == nil then
+    C_CombatLog.GetCurrentEventInfo = GetCurrentEventInfo
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "ShouldShowCurrentEntry") == nil then
+if rawget(C_CombatLog, "ShouldShowCurrentEntry") == nil then
     function C_CombatLog.ShouldShowCurrentEntry()
         return CountEntries(CombatLogState()) > 0
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "GetEntryRetentionTime") == nil then
+if rawget(C_CombatLog, "GetEntryRetentionTime") == nil then
     function C_CombatLog.GetEntryRetentionTime()
         return CombatLogState().retentionTime
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "SetEntryRetentionTime") == nil then
+if rawget(C_CombatLog, "SetEntryRetentionTime") == nil then
     function C_CombatLog.SetEntryRetentionTime(retentionTime)
         CombatLogState().retentionTime = tonumber(retentionTime) or 0
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "AreFilteredEventsEnabled") == nil then
+if rawget(C_CombatLog, "AreFilteredEventsEnabled") == nil then
     function C_CombatLog.AreFilteredEventsEnabled()
         return CombatLogState().filteredEventsEnabled == true
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "SetFilteredEventsEnabled") == nil then
+if rawget(C_CombatLog, "SetFilteredEventsEnabled") == nil then
     function C_CombatLog.SetFilteredEventsEnabled(enabled)
         CombatLogState().filteredEventsEnabled = enabled == true
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "GetMessageLimit") == nil then
+if rawget(C_CombatLog, "GetMessageLimit") == nil then
     function C_CombatLog.GetMessageLimit()
         return CombatLogState().messageLimit or 300
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "SetMessageLimit") == nil then
+if rawget(C_CombatLog, "SetMessageLimit") == nil then
     function C_CombatLog.SetMessageLimit(limit)
         local currentState = CombatLogState()
         currentState.messageLimit = tonumber(limit) or 0
@@ -233,29 +209,26 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "SetMessageLimit") == nil t
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "ClearEntries") == nil then
+if rawget(C_CombatLog, "ClearEntries") == nil then
     function C_CombatLog.ClearEntries()
         ClearEntries(CombatLogState())
         A_Admin.FireEvent("COMBAT_LOG_ENTRIES_CLEARED")
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "ApplyFilterSettings") == nil then
+if rawget(C_CombatLog, "ApplyFilterSettings") == nil then
     function C_CombatLog.ApplyFilterSettings(settings)
         CombatLogState().filterSettings = settings
         A_Admin.FireEvent("COMBAT_LOG_APPLY_FILTER_SETTINGS", settings)
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLog, "RefilterEntries") == nil then
+if rawget(C_CombatLog, "RefilterEntries") == nil then
     function C_CombatLog.RefilterEntries()
         A_Admin.FireEvent("COMBAT_LOG_REFILTER_ENTRIES")
     end
 end
 
--- Secure history fallbacks are for non-model profiles only; the model's
--- Rust registration already provides these members (retire-workarounds-93).
-if not modelCombatLogHistory then
 if rawget(secureCombatLog, "GetEntryCount") == nil then
     function secureCombatLog.GetEntryCount()
         return CountEntries(CombatLogState())
@@ -299,9 +272,8 @@ if rawget(secureCombatLog, "SeekToPreviousEntry") == nil then
         return true
     end
 end
-end -- not modelCombatLogHistory (secure history fallbacks)
 
-if not modelCombatLogHistory and rawget(secureCombatLog, "CreateCombatLogMessage") == nil then
+if rawget(secureCombatLog, "CreateCombatLogMessage") == nil then
     function secureCombatLog.CreateCombatLogMessage(message, red, green, blue, order)
         StoreMessage(CombatLogState(), message, red, green, blue, order)
         A_Admin.FireEvent("COMBAT_LOG_MESSAGE", message, red, green, blue, order)
@@ -309,8 +281,6 @@ if not modelCombatLogHistory and rawget(secureCombatLog, "CreateCombatLogMessage
     end
 end
 
--- Model profiles leave legacy publication to Blizzard_DeprecatedCombatLog.
-if publishLegacyGlobals then
 if rawget(_G, "CombatLog_Object_IsA") == nil then
     CombatLog_Object_IsA = C_CombatLog.DoesObjectMatchFilter
 end
@@ -331,7 +301,7 @@ if rawget(_G, "CombatLogGetCurrentEntry") == nil then
     CombatLogGetCurrentEntry = C_CombatLog.GetCurrentEntryInfo
 end
 
-if publishLegacyCurrentEvent and rawget(_G, "CombatLogGetCurrentEventInfo") == nil then
+if rawget(_G, "CombatLogGetCurrentEventInfo") == nil then
     CombatLogGetCurrentEventInfo = C_CombatLog.GetCurrentEventInfo
 end
 
@@ -354,7 +324,7 @@ end
 if rawget(_G, "CombatLogAdvanceEntry") == nil then
     function CombatLogAdvanceEntry(step)
         local currentState = CombatLogState()
-        if publishClassicEmptyHistory and CountEntries(currentState) == 0 then
+        if CountEntries(currentState) == 0 then
             return false
         end
         local amount = tonumber(step) or 0
@@ -368,28 +338,18 @@ if rawget(_G, "CombatLogSetCurrentEntry") == nil then
         CombatLogState().currentEntry = math.max(0, tonumber(entry) or 0)
     end
 end
-end -- publishLegacyGlobals
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile::*};
+    use crate::client_profile::{ACTIVE, ClientProfile::Mists};
 
-    let use_secure_combat_log = crate::client_profile::is_active_retail_12_1_5();
-    let model_combat_log_history = ACTIVE.shares_retail_12_api() || ACTIVE == Mists;
-    let publish_legacy = ACTIVE != WowForever;
-    let publish_globals = !model_combat_log_history;
-    // Mists answers an empty history from the model.
-    let classic_empty_history = matches!(ACTIVE, Era | Anniversary | Wrath);
-    let legacy_object_match = !model_combat_log_history;
-    let publish_legacy_filters = !matches!(ACTIVE, Retail | Ptr | Mists);
-    let original_inbound_owner_selected = matches!(ACTIVE, Retail | Ptr | WowForever);
-    if !original_inbound_owner_selected {
-        lua.exec(COMBAT_LOG_INBOUND_PROFILE_FALLBACK_LUA)?;
+    if ACTIVE.shares_retail_12_api() {
+        return Ok(());
     }
-    let source = format!(
-        "local useSecureCombatLog = {use_secure_combat_log}\nlocal modelCombatLogHistory = {model_combat_log_history}\nlocal publishLegacyCurrentEvent = {publish_legacy}\nlocal publishLegacyObjectMatch = {legacy_object_match}\nlocal publishLegacyGlobals = {publish_globals}\nlocal publishClassicEmptyHistory = {classic_empty_history}\nlocal publishLegacyFilters = {publish_legacy_filters}\n{COMBAT_LOG_STATE_LUA}"
-    );
-    lua.exec(&source)?;
+    lua.exec(COMBAT_LOG_INBOUND_PROFILE_FALLBACK_LUA)?;
+    if ACTIVE != Mists {
+        lua.exec(COMBAT_LOG_STATE_LUA)?;
+    }
     Ok(())
 }
 
@@ -412,128 +372,6 @@ mod tests {
         assert!(
             !fallback_present,
             "selected profiles must not publish an empty formatter before Blizzard loads"
-        );
-    }
-
-    #[cfg(feature = "retail-12-0-0")]
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    #[test]
-    fn patch_12_0_0_combat_log_producers_dispatch_exact_notifications() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-
-        let result: String = env
-            .eval(
-                r##"
-                local probe = { events = {}, callbacks = {} }
-                local frame = CreateFrame("Frame")
-                local ordinary_events = {
-                    "COMBAT_LOG_ENTRIES_CLEARED",
-                    "COMBAT_LOG_MESSAGE",
-                    "COMBAT_LOG_MESSAGE_LIMIT_CHANGED",
-                }
-                for _, event_name in ipairs(ordinary_events) do
-                    frame:RegisterEvent(event_name)
-                end
-                frame:SetScript("OnEvent", function(_, event_name, ...)
-                    local event = probe.events[event_name]
-                    if event == nil then
-                        event = { count = 0 }
-                        probe.events[event_name] = event
-                    end
-                    event.count = event.count + 1
-                    event.values = { ... }
-                end)
-
-                local callback_frame = CreateFrame("Frame")
-                for _, event_name in ipairs({
-                    "COMBAT_LOG_APPLY_FILTER_SETTINGS",
-                    "COMBAT_LOG_REFILTER_ENTRIES",
-                }) do
-                    local registered = callback_frame:RegisterEventCallback(event_name, function(_, ...)
-                        local event = probe.callbacks[event_name]
-                        if event == nil then
-                            event = { count = 0 }
-                            probe.callbacks[event_name] = event
-                        end
-                        event.count = event.count + 1
-                        event.values = { ... }
-                    end)
-                    if registered ~= false then
-                        return "callback_registration:" .. event_name
-                    end
-                end
-
-                local function event(name)
-                    return probe.events[name]
-                end
-
-                local function callback(name)
-                    return probe.callbacks[name]
-                end
-
-                local first_settings = { combat = true, spell = false }
-                C_CombatLog.ApplyFilterSettings(first_settings)
-                local applied = callback("COMBAT_LOG_APPLY_FILTER_SETTINGS")
-                if applied == nil or applied.count ~= 1 then return "apply:count" end
-                if #applied.values ~= 1 or type(applied.values[1]) ~= "table" or applied.values[1] ~= first_settings then
-                    return "apply:payload"
-                end
-                if C_CombatLog._state.filterSettings ~= first_settings then return "apply:state" end
-
-                local second_settings = { combat = false, spell = true }
-                C_CombatLog.ApplyFilterSettings(second_settings)
-                applied = callback("COMBAT_LOG_APPLY_FILTER_SETTINGS")
-                if applied.count ~= 2 or applied.values[1] ~= second_settings then return "apply:repeat" end
-                if C_CombatLog._state.filterSettings ~= second_settings then return "apply:repeat_state" end
-
-                C_CombatLog.RefilterEntries()
-                C_CombatLog.RefilterEntries()
-                local refiltered = callback("COMBAT_LOG_REFILTER_ENTRIES")
-                if refiltered == nil or refiltered.count ~= 2 then return "refilter:count" end
-                if #refiltered.values ~= 0 then return "refilter:payload" end
-
-                C_CombatLog._state.entries = { { "first" }, { "second" } }
-                C_CombatLog.ClearEntries()
-                local cleared = event("COMBAT_LOG_ENTRIES_CLEARED")
-                if cleared == nil or cleared.count ~= 1 or #cleared.values ~= 0 then return "clear:first" end
-                if C_CombatLog.GetEntryCount() ~= 0 then return "clear:state" end
-                C_CombatLog.ClearEntries()
-                cleared = event("COMBAT_LOG_ENTRIES_CLEARED")
-                if cleared.count ~= 2 or #cleared.values ~= 0 then return "clear:repeat" end
-
-                C_CombatLog.SetMessageLimit(41)
-                C_CombatLog.SetMessageLimit(42)
-                local limited = event("COMBAT_LOG_MESSAGE_LIMIT_CHANGED")
-                if limited == nil or limited.count ~= 2 or #limited.values ~= 1 then return "limit:count" end
-                if type(limited.values[1]) ~= "number" or limited.values[1] ~= 42 then return "limit:payload" end
-                if C_CombatLog.GetMessageLimit() ~= 42 then return "limit:state" end
-
-                local order = Enum.CombatLogMessageOrder.Oldest
-                C_CombatLogSecure.CreateCombatLogMessage("created", 0.1, 0.2, 0.3, order)
-                C_CombatLogSecure.CreateCombatLogMessage("second", 0.4, 0.5, 0.6, order)
-                local messages = event("COMBAT_LOG_MESSAGE")
-                if messages == nil or messages.count ~= 2 or #messages.values ~= 5 then return "message:count" end
-                if type(messages.values[1]) ~= "string" or messages.values[1] ~= "second"
-                    or type(messages.values[2]) ~= "number" or messages.values[2] ~= 0.4
-                    or type(messages.values[3]) ~= "number" or messages.values[3] ~= 0.5
-                    or type(messages.values[4]) ~= "number" or messages.values[4] ~= 0.6
-                    or type(messages.values[5]) ~= "number" or messages.values[5] ~= order then
-                    return "message:payload"
-                end
-                if #C_CombatLog._state.createdMessages ~= 2 then return "message:state_count" end
-                if C_CombatLog._state.createdMessages[1].message ~= "created"
-                    or C_CombatLog._state.createdMessages[2].message ~= "second" then
-                    return "message:state"
-                end
-
-                return "ok"
-                "##,
-            )
-            .expect("combat-log producer probe should run");
-
-        assert_eq!(
-            result, "ok",
-            "retail 12.0.0 combat-log producer mismatch: {result}"
         );
     }
 

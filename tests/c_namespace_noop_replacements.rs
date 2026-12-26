@@ -1882,21 +1882,22 @@ mod forever_combat_namespace {
     const SHARED_HISTORY_ENTRIES: &str = r#"
         assert(type(C_CombatLogInternal) == "table")
         assert(type(C_CombatLogInternal.GetCurrentEventInfo) == "function")
-        assert(type(C_CombatLogSecure.GetCurrentEventInfo) == "function")
+        local secure = __secureenv.C_CombatLogSecure
+        assert(type(secure.GetCurrentEventInfo) == "function")
         A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 19750, 150}, {"SPELL_HEAL", 19750, 275}})
         local event, spell, amount = C_CombatLogInternal.GetCurrentEventInfo()
         assert(event == "SPELL_HEAL" and spell == 19750 and amount == 275)
-        assert(C_CombatLogSecure.SeekToPreviousEntry())
-        event, spell, amount = C_CombatLogSecure.GetCurrentEventInfo()
+        assert(secure.SeekToPreviousEntry())
+        event, spell, amount = secure.GetCurrentEventInfo()
         assert(event == "SPELL_DAMAGE" and spell == 19750 and amount == 150)
         event, spell, amount = C_CombatLogInternal.GetCurrentEventInfo()
         assert(event == "SPELL_DAMAGE" and spell == 19750 and amount == 150)
-        assert(C_CombatLogSecure.SeekToNewestEntry())
+        assert(secure.SeekToNewestEntry())
         event = C_CombatLogInternal.GetCurrentEventInfo()
         assert(event == "SPELL_HEAL")
         C_CombatLog.ClearEntries()
         assert(C_CombatLogInternal.GetCurrentEventInfo() == nil)
-        assert(C_CombatLogSecure.GetCurrentEventInfo() == nil)
+        assert(secure.GetCurrentEventInfo() == nil)
     "#;
 
     #[test]
@@ -1904,12 +1905,17 @@ mod forever_combat_namespace {
         env().exec(SHARED_HISTORY_ENTRIES).unwrap();
     }
 
-    /// dbcc3df879 left the legacy history globals to their Blizzard owner,
+    /// dbcc3df879 left the legacy combat-log globals to their Blizzard owner,
     /// Blizzard_DeprecatedCombatLog/Deprecated_CombatLog.lua:14-23.
-    const DEPRECATED_HISTORY_GLOBALS: &str = r#"
-        assert(CombatLogGetNumEntries() == 0 and CombatLogShowCurrentEntry() == false)
+    const DEPRECATED_COMBAT_LOG_GLOBALS: &str = r#"
         A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 1}, {"SPELL_HEAL", 2}})
-        assert(CombatLogGetNumEntries() == 2 and CombatLogShowCurrentEntry() == true)
+        assert(__secureenv.C_CombatLogSecure.GetEntryCount() == 2)
+        CombatLogClearEntries()
+        assert(__secureenv.C_CombatLogSecure.GetEntryCount() == 0)
+        -- VERIFIED (clean room answer 311, C): the public table does not have their functions.
+        assert(CombatLogGetNumEntries == nil and CombatLogShowCurrentEntry == nil)
+        assert(CombatLogGetCurrentEntry == nil and CombatLogGetCurrentEventInfo == nil)
+        assert(CombatLogAddFilter == nil and CombatLogResetFilter == nil)
         assert(CombatLogGetRetentionTime() == C_CombatLog.GetEntryRetentionTime())
         -- 4775d5b6ba: a match needs a shared bit in each of the four flag groups.
         assert(CombatLog_Object_IsA(0x0511, 0x0511) == true)
@@ -1917,13 +1923,13 @@ mod forever_combat_namespace {
     "#;
 
     #[test]
-    fn deprecated_publisher_projects_supplied_history_through_legacy_globals() {
+    fn deprecated_publisher_defines_only_the_aliases_of_existing_functions() {
         crate::common::blizzard_addon_harness::with_blizzard_addon_closure(
             &["Blizzard_DeprecatedCombatLog"],
             &[],
             |env, loaded| {
                 assert!(loaded.iter().any(|n| n == "Blizzard_DeprecatedCombatLog"));
-                env.exec(DEPRECATED_HISTORY_GLOBALS).unwrap();
+                env.exec(DEPRECATED_COMBAT_LOG_GLOBALS).unwrap();
             },
         );
     }

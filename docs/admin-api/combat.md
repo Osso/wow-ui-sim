@@ -194,16 +194,17 @@ events; this is the only input of that history.
   of the values that `GetCurrentEventInfo` returns. Values must be booleans,
   finite numbers or strings; other values raise an error.
 - The current entry resets to the newest entry.
-- **Affects:** `C_CombatLog.GetEntryCount`, `C_CombatLogSecure.GetCurrentEventInfo`,
+- **Affects:** `C_CombatLogSecure.GetEntryCount`, `GetCurrentEventInfo`,
   `SeekToNewestEntry`/`SeekToPreviousEntry`, `ShouldShowCurrentEntry` and,
   on WoW Forever, `C_CombatLogInternal.GetCurrentEventInfo`. On Mists these
-  functions are in public `C_CombatLog`.
+  functions are in public `C_CombatLog`. `C_CombatLogSecure` is only in the secure
+  environment.
 
 ```lua
 A_Admin.SetCombatLogEntries({
     { "SPELL_DAMAGE", 19750, 150 },
     { "SPELL_HEAL", 19750, 275 },
 })
-local event, spell, amount = C_CombatLogSecure.GetCurrentEventInfo()
+local event, spell, amount = __secureenv.C_CombatLogSecure.GetCurrentEventInfo()
 -- "SPELL_HEAL", 19750, 275
 ```

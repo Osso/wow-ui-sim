@@ -14,9 +14,9 @@
 //! `_state`/`filterSettings` field exists (VERIFIED-negative); no native
 //! `C_CombatLogInternal` table exists (VERIFIED-negative) so its publication
 //! stays exactly at base (Forever Rust only, never widened to Retail);
-//! public and secure `GetCurrentEventInfo` are the same native function
-//! (VERIFIED) with zero returns for tainted callers (VERIFIED); empty and
-//! success arity are UNKNOWN and are not asserted here.
+//! only the secure `C_CombatLogSecure` has `GetCurrentEventInfo` (VERIFIED, clean room
+//! answer 311), with zero returns for tainted callers (VERIFIED); empty and success arity
+//! are UNKNOWN and are not asserted here.
 //!
 //! RED on base 664d87013b: `rawget(C_CombatLog, "_state")` is a table, the
 //! Forever secure alias exists, and `__wow_combat_log_state` exists. PTR uses
@@ -64,7 +64,7 @@ fn no_fabricated_state_fields_on_model_profiles() {
 }
 
 #[test]
-fn public_and_secure_current_event_are_one_function() {
+fn only_the_secure_namespace_has_the_current_event() {
     let env = env();
     env.exec(
         r#"
@@ -72,14 +72,10 @@ fn public_and_secure_current_event_are_one_function() {
         local secure = __secureenv and __secureenv.C_CombatLogSecure or C_CombatLogSecure
         local seven = secure.GetCurrentEventInfo()
         assert(seven == "SPELL_HEAL", "secure getter must return the newest host entry")
-        if C_CombatLog.GetCurrentEventInfo ~= nil then
-            local eight = C_CombatLog.GetCurrentEventInfo()
-            assert(eight == seven,
-                "public and secure current-event getters must agree on the same entry")
-        end
+        assert(C_CombatLog.GetCurrentEventInfo == nil)
         "#,
     )
-    .expect("current-event getters should agree on host entries");
+    .expect("the secure getter should read the host entries");
 }
 
 #[test]
@@ -119,7 +115,7 @@ fn forever_internal_publication_stays_at_base() {
     // Base Forever publication only: the Rust Internal table/getter exist and
     // are not Lua closures. Entry-sharing through A_Admin host input is
     // already asserted in a bare environment by
-    // public_and_secure_current_event_are_one_function and by
+    // only_the_secure_namespace_has_the_current_event and by
     // documented_getters_share_concrete_fixture_entries; this selector only
     // pins the Internal publication shape.
     let env = env();

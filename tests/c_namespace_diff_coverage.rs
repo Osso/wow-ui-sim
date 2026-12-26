@@ -126,6 +126,8 @@ fn documented_extra_c_namespace_tables_exist_with_representative_methods() {
             "SECURE_PUBLICATION",
             &cfg!(all(feature = "profile-retail", feature = "retail-12-1-5")).to_string(),
         )
+        // VERIFIED on Retail, PTR and Forever (clean room answer 311, C).
+        .replace("COMBAT_LOG_IS_SECURE", &cfg!(modern_retail_api).to_string())
         .replace(
             "MAC_OPTIONS",
             &cfg!(not(feature = "client-wrath")).to_string(),
@@ -153,6 +155,7 @@ const EXTRA_NAMESPACE_PROBE: &str = r#"
 
             for _, expectation in ipairs(expectations) do
                 local secureOnly = expectation[3] and SECURE_PUBLICATION
+                if expectation[1] == "C_CombatLogSecure" then secureOnly = COMBAT_LOG_IS_SECURE end
                 local root = secureOnly and __secureenv or _G
                 local namespace = root[expectation[1]]
                 if secureOnly and _G[expectation[1]] and type(_G[expectation[1]][expectation[2]]) == "function" then

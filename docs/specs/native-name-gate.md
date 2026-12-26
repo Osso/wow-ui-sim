@@ -10,6 +10,7 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 - [ ] PTR and Forever publish `C_TransmogOutfitInfo.GetOptionsForSlot` and `SetViewedOptionForSlot`, with the row field `type` and the event `VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED`. Retail has the older weapon option names.
 - [ ] No simulator code publishes another name later, also not after `Blizzard_EnvironmentCleanup`. Such code is corrected at its source; there is no second gate.
 - [x] The keep list gives a reason for each name: a stock file uses or defines it, the API documentation declares it, the wowless list of the exact build has it, the census of native registrations has it, or it is a simulator tool. `tools/gen_native_keep.py` generates it.
+- [ ] These names do not exist although the census has a row or a stock file uses them (clean room answer 311; `NOT_REGISTERED` in `tools/gen_native_keep.py`): the eight event members of `C_CombatLog` in [event filters](combat-log-event-filters.md), `C_ReportSystem.InitiateReportPlayer` and `SendReportPlayer` (VERIFIED), `C_ArtifactRelicForgeUI.IsAtForge` (INFERRED).
 - [ ] Simulator Lua sends events with `A_Admin.FireEvent`. No removed function stays available to add-on code.
 
 `tests/native_name_gate.rs` examines both moments. The open points are not compiled yet.
@@ -17,6 +18,15 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 ## Limits
 
 - The absence of a removed name is INFERRED, not VERIFIED: the name is in neither the wowless list nor the census, and neither source is proved complete.
-- The census (`data/secure-publication`, Retail 70688) proves that the client image registers a name. It does not prove that a normal game session has the name. PTR and Forever use the same census (INFERRED). `C_CombatLog` is not taken from it: the client registers that table only under a condition, and the condition is not known.
+- The census (`data/secure-publication`, Retail 70688) proves that the client image registers a name. It does not prove that a normal game session has the name. PTR and Forever use the same census (INFERRED). The census is wrong for the eight event members of `C_CombatLog`: these builds do not register them.
 - Undeclared members of `string`, `table` and `math` are not removed.
 - The secure environment shares the `C_*` tables with `_G`. A name that only a secure file uses is visible in both.
+
+## Known stock faults
+
+These stock lines call a function that the client does not have, so they raise an error in the client too (INFERRED; no client was run):
+
+- `Blizzard_CombatLog.lua:1318`: `Blizzard_CombatLog_QuickButtonRightClick("EVERYTHING")` calls `C_CombatLog.AddEventFilter`. The stock comment says that no button calls this function.
+- `Blizzard_ArtifactUI.lua:115`: `ARTIFACT_UPDATE` while the frame is hidden calls `C_ArtifactRelicForgeUI.IsAtForge`.
+- `HelpFrame.lua:146`: `HelpFrame_ShowReportCheatingDialog` calls `C_ReportSystem.InitiateReportPlayer`.
+- `HelpFrame.xml:385` and `GameDialogDefs.lua:123,126,139,142`: the report buttons call `C_ReportSystem.SendReportPlayer`.

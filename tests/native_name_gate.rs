@@ -129,6 +129,17 @@ fn a_removed_name_is_nil_and_the_tool_has_its_place() {
         r#"
         assert(FireEvent == nil and C_Map.GetCurrentMapID == nil)
         assert(C_Guild == nil, "a namespace without a member does not stay")
+        assert(C_ArtifactRelicForgeUI == nil and rawget(_G, "C_CombatLogSecure") == nil)
+        assert(C_ReportSystem.InitiateReportPlayer == nil and C_ReportSystem.SendReportPlayer == nil)
+        for _, name in ipairs({
+            "AddEventFilter", "ClearEventFilters", "GetCurrentEntryInfo", "GetCurrentEventInfo",
+            "GetEntryCount", "SeekToNewestEntry", "SeekToPreviousEntry", "ShouldShowCurrentEntry",
+        }) do
+            assert(C_CombatLog[name] == nil, name)
+            assert(type(__secureenv.C_CombatLogSecure[name]) == "function", name)
+        end
+        assert(type(C_CombatLog.ApplyFilterSettings) == "function")
+        assert(type(C_ArtifactUI.IsAtForge) == "function")
         assert(type(C_Map.GetBestMapForUnit) == "function")
         assert(type(C_SpectatingUI.IsSpectating) == "function")
         local received

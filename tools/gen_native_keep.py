@@ -4,7 +4,7 @@
 The gate drops each published function that is not in the wowless list of the client
 (`api_profile_<client>.rs`). A keep list names the exceptions, each with its reason: a
 stock Lua file defines or calls the name, the API documentation declares it, or the census of
-native registrations (Retail 70688) has it.
+native registrations (Retail 70688) has it. `NOT_REGISTERED` corrects these sources.
 Without `--published`, the names of the present lists are examined again. A new name comes from
 `--published DIR`: `DIR/CLIENT.txt` has one published function per line (`Name` or `C_X.Name`).
 Sources of the reasons: the Blizzard UI cache and `data/secure-publication`.
@@ -40,6 +40,23 @@ BUILD_NAMES = {
         ),
         "wowless list of build 70783",
     ),
+}
+
+# The client does not register these, although a stock file uses them or the census has a row.
+# Source: clean room answer 311; the first name is INFERRED, the others are VERIFIED.
+# The census rows of `C_CombatLog` belong to `C_CombatLogSecure`.
+NOT_REGISTERED = {
+    "C_ArtifactRelicForgeUI.IsAtForge",
+    "C_CombatLog.AddEventFilter",
+    "C_CombatLog.ClearEventFilters",
+    "C_CombatLog.GetCurrentEntryInfo",
+    "C_CombatLog.GetCurrentEventInfo",
+    "C_CombatLog.GetEntryCount",
+    "C_CombatLog.SeekToNewestEntry",
+    "C_CombatLog.SeekToPreviousEntry",
+    "C_CombatLog.ShouldShowCurrentEntry",
+    "C_ReportSystem.InitiateReportPlayer",
+    "C_ReportSystem.SendReportPlayer",
 }
 
 TOKEN = re.compile(r"(?<![\w.:])(?:_G\.)?([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)")
@@ -163,11 +180,6 @@ def file_locals(text):
 # In-game stock uses that do not need the name: the real client does not have it there.
 UNNEEDED_USES = {
     "C_AzeriteEmpoweredItem.CloseAzeriteEmpoweredItemRespec": "optional field of UIPanelWindows",
-    "C_CombatLog.ClearEventFilters": "alias in Deprecated_CombatLog.lua, value only",
-    "C_CombatLog.GetCurrentEntryInfo": "alias in Deprecated_CombatLog.lua, value only",
-    "C_CombatLog.GetCurrentEventInfo": "alias in Deprecated_CombatLog.lua, value only",
-    "C_CombatLog.GetEntryCount": "alias in Deprecated_CombatLog.lua, value only",
-    "C_CombatLog.ShouldShowCurrentEntry": "alias in Deprecated_CombatLog.lua, value only",
     "C_Debug.PrintToDebugWindow": "nil check in InterfaceUtil.lua",
     "C_Debug.ViewInDebugWindow": "nil check in InterfaceUtil.lua",
     "GetContainerItemID": "Blizzard_BoostTutorial, only in the boost tutorial scenario",
@@ -239,8 +251,8 @@ def documented_reasons(addons, wanted):
 def registered_reasons(wanted):
     """Names that the client image registers for the game, although no wowless list has them.
 
-    `C_CombatLog` is out: its registration is conditional. The names of `BUILD_NAMES` are out:
-    a wowless list can show these, so their absence from the list of a client is evidence.
+    The names of `BUILD_NAMES` are out: a wowless list can show these, so their absence from
+    the list of a client is evidence.
     """
     found = {}
     with CENSUS.open() as file:
@@ -249,7 +261,7 @@ def registered_reasons(wanted):
             is_public = int(row["flag"]) & 1 and row["context"] != "Glue"
             if row["evidence"] != "VERIFIED" or not is_public or not wanted(name):
                 continue
-            if row["namespace"] != "C_CombatLog" and name not in BUILD_NAMES["retail"]:
+            if name not in BUILD_NAMES["retail"]:
                 found[name] = "registered in the Retail image, build 70688"
     return found
 
@@ -265,7 +277,9 @@ def render(reasons):
         "//! Published functions that are not in the wowless list but stay, with the reason.",
         "",
         "pub fn contains(name: &str) -> bool {",
-        "    KEEP_NAMES.binary_search_by_key(&name, |entry| entry.0).is_ok()",
+        "    KEEP_NAMES",
+        "        .binary_search_by_key(&name, |entry| entry.0)",
+        "        .is_ok()",
         "}",
         "",
         "#[rustfmt::skip]",
@@ -285,6 +299,7 @@ def main():
     args = parser.parse_args()
     for client in CLIENTS:
         names = candidate_names(client, args.out, args.published) - declared_names(client)
+        names -= NOT_REGISTERED
         wanted = names.__contains__
         addons = args.ui_cache / client / "AddOns"
         reasons = registered_reasons(wanted)
