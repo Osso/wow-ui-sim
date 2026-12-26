@@ -34,7 +34,7 @@ The `C_TransmogSets` relation queries of every client except Wrath and `C_Transm
 - [ ] Native behavior for relation edge cases is pending R88cs; these outputs remain INFERRED.
 - [ ] Supplied tests do not exercise every relation getter through a live Wardrobe or Transmog UI action.
 
-- [ ] `IsNewSource` and `ClearNewSource` read the new marks of the collection; `SetHasNewSources` and `GetSetNewSources` read the marks of the set catalog. One mark set should serve both.
+- [x] INFERRED: a source has one "new" mark. `C_TransmogCollection`, `IsNewSource` and the set queries read it, and each clear function removes it for all of them.
 
 ## Out of scope
 

@@ -816,8 +816,13 @@ fn transmog_set_sources_and_new_marks_read_the_supplied_data() {
             assert(sets.IsNewSource(101) == false)
             A_Admin.SetNewTransmogSources("[101,103]")
             assert(sets.IsNewSource(101) and sets.IsNewSource(103))
+            assert(sets.SetHasNewSources(71) and #sets.GetSetNewSources(71) == 2)
             sets.ClearNewSource(101)
             assert(sets.IsNewSource(101) == false and sets.IsNewSource(103))
+            assert(not sets.SetHasNewSourcesForSlot(71, 1) and sets.SetHasNewSourcesForSlot(71, 3))
+            assert(table.concat(sets.GetSetNewSources(71), ",") == "103")
+            sets.ClearSetNewSourcesForSlot(71, 3)
+            assert(not sets.IsNewSource(103) and not sets.SetHasNewSources(71))
             assert(sets.GetAllSetAppearancesByID == nil, "only C_Transmog declares this query")
             "#,
         )
