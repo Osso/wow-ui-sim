@@ -390,7 +390,7 @@ fn apply_core_foundation_addon_defaults(lua: &mut rilua::Lua) -> crate::Result<(
     temporary::auto_complete_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::behavioral_messaging_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(feature = "client-wrath")]
     temporary::black_market_defaults::apply_bootstrap(lua)?;
     temporary::calendar_defaults::apply_bootstrap(lua)
 }

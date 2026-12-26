@@ -120,7 +120,7 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - `isTradeSkill` of `UnitCastingInfo` and `UnitChannelInfo` is `SpellMisc.Attributes[0]`
   bit 0x20 of the spell: true for a recipe, false for gathering, Disenchant and a spell
   without a row (clean room answer 282, VERIFIED on Retail, PTR, Mists and Forever;
-  INFERRED on Wrath, Era and Anniversary). `data/trade_spells/` has the spell IDs, for all
+  INFERRED on Era, Anniversary and on Wrath 3.3.5a, whose table is from build 3.4.3.53788). `data/trade_spells/` has the spell IDs, for all
   spells of the client. Ten enchanting recipes of the Era profession data do not have the bit.
 - VERIFIED (same answer): a spell ID without a `SpellName` row gives no values. Known gap: on
   each client except Wrath the simulator gives the cast also when its spell catalogue has no

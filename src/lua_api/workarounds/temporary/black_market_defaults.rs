@@ -1,4 +1,4 @@
-//! Temporary black-market defaults.
+//! Temporary black-market defaults of the Wrath client.
 //!
 //! Black market auction state is not modeled yet. The Black Market UI can load
 //! against an empty auction list, so expose that inert compatibility surface as
@@ -48,10 +48,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(all(
-    test,
-    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
-))]
+#[cfg(test)]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
