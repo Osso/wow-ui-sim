@@ -12,8 +12,8 @@ pub(super) fn read(state: &mut LuaState) -> LuaResult<(EventInfo, bool)> {
     let spell_id = integer(state, request, "spellID", None, u32::MAX)?;
     let override_name = text(state, request, "overrideName")?;
     let name = if override_name.is_empty() {
-        crate::spells::get_spell(spell_id)
-            .map_or_else(Vec::new, |spell| spell.name.as_bytes().to_vec())
+        crate::spell_lookup::get_spell_name(spell_id)
+            .map_or_else(Vec::new, |name| name.as_bytes().to_vec())
     } else {
         override_name
     };
