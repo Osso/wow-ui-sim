@@ -369,6 +369,15 @@ mod mists {
         );
     }
 
+    /// 81 is Dodge. No trainer of this client has rows; the subtext is that of the spell book.
+    #[test]
+    fn a_book_spell_has_the_subtext_of_its_row() {
+        run(
+            &env(""),
+            r#"assert(C_Spell.GetSpellSubtext(81) == "Passive", C_Spell.GetSpellSubtext(81))"#,
+        );
+    }
+
     /// Answer 275: the client never puts a hidden spell on the bar by itself.
     #[test]
     fn the_seeded_warrior_bar_has_no_hidden_spell_and_no_gap() {
