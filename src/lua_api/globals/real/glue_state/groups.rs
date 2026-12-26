@@ -1,35 +1,43 @@
 //! Supplied character-select group metadata (Mainline list consumer).
 
 use super::CharacterGroupInput;
+use crate::lua_api::globals::real::stdlib_arguments::{optional_int32, usage_error};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_num, table_set_static,
 };
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let functions: [(&'static str, rilua::RustFn); 2] = [
-        ("GetCharacterListGroupsInfo", groups),
-        ("SetWarbandGroupCollapsedState", set_collapsed),
-    ];
-    for (name, function) in functions {
-        table_set_rust_fn_static(state, state.global, name, function)?;
-    }
-    Ok(())
+    table_set_rust_fn_static(state, state.global, "GetCharacterListGroupsInfo", groups)
 }
 
-/// `SetWarbandGroupCollapsedState(groupID, collapsed)`: the next group list reports the
-/// state. INFERRED from the list consumer: no return value, and an unknown group is ignored.
-fn set_collapsed(state: &mut LuaState) -> LuaResult<u32> {
-    let group_id = u32::from_stack(state, 1)?;
-    let collapsed = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
-    let mut sim = borrow_state_mut(state)?;
-    let groups = &mut sim.glue_state.character_groups;
-    if let Some(group) = groups.iter_mut().find(|group| group.group_id == group_id) {
-        group.is_collapsed = collapsed;
+/// `SetWarbandGroupCollapsedState(groupID, isCollapsed)` (VERIFIED, answer 285 part 2): the next
+/// group list reports the state, an unknown group is ignored, and no event follows. The write
+/// runs before the error for a missing `isCollapsed` (VERIFIED for Retail and Forever, UNKNOWN
+/// for PTR), so the group expands.
+pub(in crate::lua_api::globals::real) fn set_collapsed(state: &mut LuaState) -> LuaResult<u32> {
+    const USAGE: &str = "Usage: SetWarbandGroupCollapsedState(groupID, isCollapsed)";
+    if stack_val(state, 1).is_nil() {
+        return Err(usage_error(state, 1, USAGE));
+    }
+    let group_id = optional_int32(state, 1, 0.0, USAGE)? as i32;
+    let collapsed = stack_val(state, 2);
+    store_collapsed(state, group_id, collapsed.is_truthy())?;
+    if collapsed.is_nil() {
+        return Err(usage_error(state, 2, USAGE));
     }
     Ok(0)
+}
+
+fn store_collapsed(state: &LuaState, group_id: i32, is_collapsed: bool) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let mut groups = sim.glue_state.character_groups.iter_mut();
+    if let Some(group) = groups.find(|group| i64::from(group.group_id) == i64::from(group_id)) {
+        group.is_collapsed = is_collapsed;
+    }
+    Ok(())
 }
 
 fn groups(state: &mut LuaState) -> LuaResult<u32> {

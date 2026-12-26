@@ -15,8 +15,9 @@ pub struct CharacterSlot {
 pub struct CharacterRecord {
     pub account: BnetGameAccount,
     pub timerunning_season_id: Option<u32>,
-    /// Host answer of `IsCharacterTimerunningConversionAllowed`. The native rule is UNKNOWN.
-    pub timerunning_conversion_allowed: bool,
+    /// Unix seconds from which the conversion delay of a timerunning character counts. Which
+    /// moment of the character it is, is UNKNOWN.
+    pub timerunning_timestamp: i64,
     /// Explicit host race ID, not inferred from the social fixture name.
     pub race_id: u32,
     /// Independent R52 decoded background value; native construction starts at 0.
@@ -30,7 +31,7 @@ impl From<BnetGameAccount> for CharacterSlot {
             record: Some(CharacterRecord {
                 account: record,
                 timerunning_season_id: None,
-                timerunning_conversion_allowed: false,
+                timerunning_timestamp: 0,
                 race_id: 0,
                 background_override: 0,
             }),
