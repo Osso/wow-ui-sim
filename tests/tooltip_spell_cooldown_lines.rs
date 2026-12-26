@@ -2,6 +2,7 @@
 //! VERIFIED on Retail and Mists (clean room answer 314), INFERRED on the other clients.
 //! See `docs/specs/tooltip-spell-composition.md`.
 
+use crate::common::spell_tooltip::{DESCRIPTION, mana_cost_text, rows_after_name, set_spell};
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::SpellCooldownState;
@@ -10,8 +11,6 @@ const FLASH_OF_LIGHT: u32 = 19750;
 const DIVINE_SHIELD: u32 = 642;
 const HAMMER_OF_JUSTICE: u32 = 853;
 const NOW: f64 = 1000.0;
-/// The place of the wrapped description in `detail_rows`.
-const DESCRIPTION: &str = "description";
 
 /// The global strings of a spell without a cast time.
 const INSTANT: &str = if cfg!(any(
@@ -30,23 +29,6 @@ fn env() -> WowLuaEnv {
     env
 }
 
-/// The rows after the name, as `left|right`.
-fn all_rows_after(env: &WowLuaEnv, script: &str) -> Vec<String> {
-    env.exec(script).unwrap();
-    let state = env.state().borrow();
-    let id = state.widgets.get_id_by_name("GameTooltip").unwrap();
-    let details = state.tooltips[&id].lines.iter().skip(1);
-    details
-        .map(|line| {
-            if line.wrap {
-                return DESCRIPTION.to_owned();
-            }
-            let right = line.right_text.clone().unwrap_or_default();
-            format!("{}|{right}", line.left_text)
-        })
-        .collect()
-}
-
 /// A cost, a range, or a cost with its range on the right.
 fn is_cost_or_range_row(row: &str) -> bool {
     [" Mana|", " Rage|", " Focus|", " range|", "Range|"]
@@ -56,15 +38,11 @@ fn is_cost_or_range_row(row: &str) -> bool {
 
 /// The rows from the cast row on. The row of the cost and the range has its own tests.
 fn rows_after(env: &WowLuaEnv, script: &str) -> Vec<String> {
-    let mut rows = all_rows_after(env, script);
+    let mut rows = rows_after_name(env, script);
     if rows.first().is_some_and(|row| is_cost_or_range_row(row)) {
         rows.remove(0);
     }
     rows
-}
-
-fn set_spell(spell_id: u32) -> String {
-    format!("GameTooltip:SetSpellByID({spell_id})")
 }
 
 fn detail_rows(env: &WowLuaEnv, spell_id: u32) -> Vec<String> {
@@ -84,32 +62,23 @@ fn start_cooldown(env: &WowLuaEnv, spell_id: u32, seconds_left: f64) {
     state.spell_cooldowns.insert(spell_id, cooldown);
 }
 
-/// The amount of `SpellPower` of each client, and the grouping of its default settings. A percentage
-/// uses the maximum mana of the player: the simulator has no base mana.
 #[test]
 fn the_cost_has_its_own_row_before_the_cast_row() {
     let env = env();
     env.exec("A_Admin.SetPlayerPower(100000, 100000, 0)")
         .unwrap();
-    let cost = match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr => "700 Mana|10 yd range",
-        ClientProfile::WowForever | ClientProfile::Era | ClientProfile::Anniversary => {
-            "30 Mana|10 yd range"
-        }
-        ClientProfile::Wrath => "3000 Mana|10 yd range",
-        ClientProfile::Mists => "3,500 Mana|10 yd range",
-    };
-    let rows = all_rows_after(&env, &set_spell(HAMMER_OF_JUSTICE));
+    let cost = format!("{}|10 yd range", mana_cost_text(&env, HAMMER_OF_JUSTICE));
+    let rows = rows_after_name(&env, &set_spell(HAMMER_OF_JUSTICE));
     assert_eq!(rows[0], cost);
     assert!(rows[1].starts_with(INSTANT), "{rows:?}");
     let link = format!("GameTooltip:SetHyperlink('spell:{HAMMER_OF_JUSTICE}')");
-    assert_eq!(all_rows_after(&env, &link)[0], cost);
+    assert_eq!(rows_after_name(&env, &link)[0], cost);
 }
 
 #[test]
 fn a_spell_without_a_cost_starts_with_the_cast_row() {
     const HEARTHSTONE: u32 = 8690;
-    let rows = all_rows_after(&env(), &set_spell(HEARTHSTONE));
+    let rows = rows_after_name(&env(), &set_spell(HEARTHSTONE));
     assert!(rows[0].starts_with("10 sec cast|"), "{rows:?}");
 }
 
@@ -123,16 +92,17 @@ fn a_cost_with_an_aura_shows_only_with_that_aura() {
         .unwrap();
     let set_flash_of_light = set_spell(FLASH_OF_LIGHT);
     assert_eq!(
-        all_rows_after(&env, &set_flash_of_light)[..2],
+        rows_after_name(&env, &set_flash_of_light)[..2],
         ["40 yd range|", "1.5 sec cast|"]
     );
     env.exec(&format!(
         "A_Admin.AddBuff({RETRIBUTION_AURA}, 'Specialization', 135873, 0, 0, 'player')"
     ))
     .unwrap();
+    let cost = format!("{}|40 yd range", mana_cost_text(&env, FLASH_OF_LIGHT));
     assert_eq!(
-        all_rows_after(&env, &set_flash_of_light)[..2],
-        ["10,000 Mana|40 yd range", "1.5 sec cast|"]
+        rows_after_name(&env, &set_flash_of_light)[..2],
+        [cost.as_str(), "1.5 sec cast|"]
     );
 }
 
@@ -275,7 +245,7 @@ fn a_spell_without_a_cost_has_its_own_instant_text() {
     let input = state.spell_tooltip_inputs.entry(DEVOTION_AURA).or_default();
     input.cost = Some("75 Mana".to_owned());
     drop(state);
-    let rows = all_rows_after(&env, &set_spell(DEVOTION_AURA));
+    let rows = rows_after_name(&env, &set_spell(DEVOTION_AURA));
     assert_eq!(rows[..2], ["75 Mana|".to_owned(), format!("{INSTANT}|")]);
 }
 
