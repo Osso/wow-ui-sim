@@ -2030,8 +2030,9 @@ pub struct SimState {
     pub wrath_spell_slots: crate::lua_api::globals::real::wrath_spell_slots::SpellSlots,
     pub wrath_spell_selection: (Option<u32>, Option<u32>),
     pub known_spells: ::std::collections::HashSet<u32>,
-    pub harmful_spells: ::std::collections::HashSet<u32>,
-    pub helpful_spells: ::std::collections::HashSet<u32>,
+    /// Classification from `A_Admin.SetSpellTargeting`; it wins over the spell table.
+    pub supplied_spell_targeting:
+        ::std::collections::HashMap<u32, crate::c_api::c_spell::SpellTargeting>,
     /// Explicit host booleans; only Retail/PTR publish the query, never inferred.
     pub item_dressability: HashMap<u32, bool>,
     /// Family values supplied for cached item records; absence means cache miss.

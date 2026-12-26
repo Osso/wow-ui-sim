@@ -14,10 +14,11 @@
 //!                                            per-item range data)
 //! - `IsUsableSpell(id)`                  — the shared rule of `action_usability`
 //!                                            (not on Retail, PTR and Forever)
-//! - `IsHarmfulSpell(id)`                 — harmful_spells.contains(id)
-//! - `IsHelpfulSpell(id)`                 — helpful_spells.contains(id)
+//! - `IsHarmfulSpell(id)`                 — the supplied classification
+//! - `IsHelpfulSpell(id)`                 — the supplied classification
 //! - `HasPetSpells()`                     — the pet spellbook
 
+use crate::c_api::c_spell::{SpellTargeting, supplied_spell_targeting};
 use crate::c_api::item_spell::c_item_is_item_in_range;
 use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
@@ -167,40 +168,23 @@ fn is_usable_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(push_usability(state, usability))
 }
 
-/// `IsHarmfulSpell(spellId)` — `harmful_spells` set membership.
+fn push_supplied_targeting(state: &mut LuaState, expected: SpellTargeting) -> LuaResult<u32> {
+    let supplied = match stack_u32(state, 1) {
+        Some(id) => supplied_spell_targeting(state, id)?,
+        None => None,
+    };
+    state.push(Val::Bool(supplied == Some(expected)));
+    Ok(1)
+}
+
+/// `IsHarmfulSpell(spellId)` — the supplied classification.
 fn is_harmful_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = stack_u32(state, 1) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    let harmful = {
-        let st = borrow_state(state)?;
-        is_harmful_spell_id(&st, id)
-    };
-    state.push(Val::Bool(harmful));
-    Ok(1)
+    push_supplied_targeting(state, SpellTargeting::Harmful)
 }
 
-fn is_harmful_spell_id(st: &SimState, spell_id: u32) -> bool {
-    st.harmful_spells.contains(&spell_id)
-}
-
-/// `IsHelpfulSpell(spellId)` — `helpful_spells` set membership.
+/// `IsHelpfulSpell(spellId)` — the supplied classification.
 fn is_helpful_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = stack_u32(state, 1) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    let helpful = {
-        let st = borrow_state(state)?;
-        is_helpful_spell_id(&st, id)
-    };
-    state.push(Val::Bool(helpful));
-    Ok(1)
-}
-
-fn is_helpful_spell_id(st: &SimState, spell_id: u32) -> bool {
-    st.helpful_spells.contains(&spell_id)
+    push_supplied_targeting(state, SpellTargeting::Helpful)
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {

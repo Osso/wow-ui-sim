@@ -28,3 +28,29 @@ fn item_targeting_uses_item_use_spells_and_returns_false_without_one() {
     )
     .expect("item targeting should classify supplied use spells");
 }
+
+#[test]
+fn a_supplied_class_wins_over_the_spell_table() {
+    let env = WowLuaEnv::new().expect("Lua environment should initialize");
+    env.exec(
+        r##"
+        local function class(spell)
+            return C_Spell.IsSpellHelpful(spell), C_Spell.IsSpellHarmful(spell)
+        end
+        local function assertClass(spell, helpful, harmful)
+            local isHelpful, isHarmful = class(spell)
+            assert(isHelpful == helpful and isHarmful == harmful, spell)
+        end
+        assertClass(853, false, true)
+        A_Admin.SetSpellTargeting(853, "helpful")
+        assertClass(853, true, false)
+        A_Admin.SetSpellTargeting(853, nil)
+        assertClass(853, false, true)
+
+        assertClass(999999999, false, false)
+        A_Admin.SetSpellTargeting(999999999, "harmful")
+        assertClass(999999999, false, true)
+        "##,
+    )
+    .expect("the supplied class should replace the class of the table");
+}

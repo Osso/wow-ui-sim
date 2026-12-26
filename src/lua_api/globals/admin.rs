@@ -1698,12 +1698,13 @@ fn set_player_sex(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_spell_targeting(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::c_spell::SpellTargeting;
     let spell_id = u32::from_stack(state, 1)?;
     let classification =
         crate::lua_api::methods::val_to_string(state, crate::lua_bridge::stack_val(state, 2));
     let classification = match classification.as_deref() {
-        Some("helpful") => Some(true),
-        Some("harmful") => Some(false),
+        Some("helpful") => Some(SpellTargeting::Helpful),
+        Some("harmful") => Some(SpellTargeting::Harmful),
         None if matches!(crate::lua_bridge::stack_val(state, 2), Val::Nil) => None,
         _ => {
             return Err(rilua::runtime_error(
@@ -1712,17 +1713,11 @@ fn set_spell_targeting(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     let mut sim = borrow_state_mut(state)?;
-    sim.helpful_spells.remove(&spell_id);
-    sim.harmful_spells.remove(&spell_id);
+    let supplied = &mut sim.supplied_spell_targeting;
     match classification {
-        Some(true) => {
-            sim.helpful_spells.insert(spell_id);
-        }
-        Some(false) => {
-            sim.harmful_spells.insert(spell_id);
-        }
-        None => {}
-    }
+        Some(targeting) => supplied.insert(spell_id, targeting),
+        None => supplied.remove(&spell_id),
+    };
     Ok(0)
 }
 

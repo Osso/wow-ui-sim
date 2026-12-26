@@ -47,7 +47,7 @@ Adds or removes a supplied player-known spell ID. The known-spell queries includ
 
 ### A_Admin.SetSpellTargeting(spellID, classification) (Retail and WoWForever)
 
-Supplies whether a spell is classified as helpful or harmful. Pass `"helpful"`, `"harmful"`, or `nil`; each call replaces that spell's prior classification, and `nil` clears both sets. `C_Item.IsHelpfulItem` and `C_Item.IsHarmfulItem` read this scenario input. It does not create spell or item data.
+Supplies whether a spell is classified as helpful or harmful. Pass `"helpful"`, `"harmful"`, or `nil`; each call replaces that spell's prior classification, and `nil` removes it. `C_Spell.IsSpellHelpful` and `C_Spell.IsSpellHarmful` use this input before the spell table. `C_Item.IsHelpfulItem` and `C_Item.IsHarmfulItem` read only this input for the use spell of the item. It does not create spell or item data.
 
 ### A_Admin.SetSpellBookItemLowRank(spellID, lowRank) (PTR)
 
