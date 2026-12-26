@@ -119,6 +119,75 @@ fn a_key_that_names_no_texture_is_reported_and_the_others_still_apply() {
     assert_eq!(warnings.matches("childKey").count(), missing.len());
 }
 
+/// Clean-room answer 262: the loader masks each object of a texture type, and
+/// reports a found object of another type. It does not use the Lua method.
+#[test]
+fn a_key_can_name_a_line_but_not_a_frame() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local texture = UIParent:CreateTexture()
+        CountMasks = texture.GetNumMaskTextures
+        local class = getmetatable(texture).__index
+        class.AddMaskTexture = function() error("the loader called the Lua method") end
+        "#,
+    )
+    .unwrap();
+    let warnings = load_xml(
+        &env,
+        r#"<Frame name="MaskPathTypes">
+            <Frames><Frame parentKey="Child"/></Frames>
+            <Layers><Layer level="ARTWORK">
+                <Line parentKey="Line"/>
+                <MaskTexture parentKey="OtherMask"/>
+                <FontString parentKey="Label"/>
+                <MaskTexture parentKey="Mask"><MaskedTextures>
+                    <MaskedTexture childKey="Child"/>
+                    <MaskedTexture childKey="Label"/>
+                    <MaskedTexture childKey="Line"/>
+                    <MaskedTexture childKey="OtherMask"/>
+                </MaskedTextures></MaskTexture>
+            </Layer></Layers>
+        </Frame>"#,
+    );
+    env.exec(
+        "assert(CountMasks(MaskPathTypes.Line) == 1 and CountMasks(MaskPathTypes.OtherMask) == 1)",
+    )
+    .unwrap();
+    for key in ["Child", "Label"] {
+        assert!(
+            warnings.contains(&format!("childKey '{key}' names no")),
+            "{warnings}"
+        );
+    }
+    assert_eq!(warnings.matches("childKey").count(), 2, "{warnings}");
+}
+
+#[test]
+fn the_mask_methods_work_on_each_texture_type_only() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local texture, mask = UIParent:CreateTexture(), UIParent:CreateMaskTexture()
+        local add, get = texture.AddMaskTexture, texture.GetMaskTexture
+        local count, remove = texture.GetNumMaskTextures, texture.RemoveMaskTexture
+        for _, object in ipairs({ texture, UIParent:CreateLine(), UIParent:CreateMaskTexture() }) do
+            add(object, mask)
+            assert(count(object) == 1 and get(object, 1) == mask)
+            remove(object, mask)
+            assert(count(object) == 0)
+        end
+        for _, object in ipairs({ UIParent:CreateFontString(), CreateFrame("Frame") }) do
+            for _, method in ipairs({ add, get, count, remove }) do
+                local ok, message = pcall(method, object, mask)
+                assert(not ok and message:find("Wrong object type for function", 1, true), message)
+            end
+        end
+        "#,
+    )
+    .unwrap();
+}
+
 // Consumers: `Blizzard_UnitFrame/Mainline/PlayerFrame.xml:217-233` and
 // `TargetFrame.xml`, whose masks name the bars under `HealthBar`.
 #[cfg(modern_retail_api)]

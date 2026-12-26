@@ -110,7 +110,9 @@ fn an_unlisted_native_type_has_the_methods_of_its_parent() {
             end
             local model = CreateFrame("ModelFFX")
             assert(model.SetModel and model.SetSequence and model.SetCamera and model.AdvanceTime)
-            assert(CreateFrame("modelffx").SetModel)
+            local lower = CreateFrame("modelffx")
+            assert(lower.SetModel and lower:GetObjectType() == "ModelFFX")
+            assert(CreateFrame("MOVIEFRAME"):GetObjectType() == "MovieFrame")
             assert(CreateFrame("UIThemeContainerFrame").SetPoint)
             "#,
         )
