@@ -867,11 +867,13 @@ fn xml_registers_three_virtual_templates(env: &WowLuaEnv) {
 }
 }
 
+post_wrath_ui_fixture! {
 #[cfg(not(feature = "client-retail"))]
 #[test]
 fn xml_registers_three_virtual_templates() {
     let env = load_full_ui_for(ScreenKind::Game);
     xml_registers_three_virtual_templates::run(&env);
+}
 }
 
 #[cfg(feature = "client-ptr")]
@@ -1036,8 +1038,14 @@ const R72_TYPED_TEMPLATES: &[(&str, &str)] = &[
 prefork_full_ui_case! {
 fn xml_registers_button_and_full_dialog_virtual_templates(env: &WowLuaEnv) {
     for (template, frame_type) in R72_TYPED_TEMPLATES {
+        // The Wrath money frame of the dialog builds names from its parent's name.
+        let name = if cfg!(feature = "client-wrath") {
+            format!("\"{template}Probe\"")
+        } else {
+            "nil".to_string()
+        };
         let probe = format!(
-            "return CreateFrame({frame_type:?}, nil, UIParent, {template:?}) ~= nil"
+            "return CreateFrame({frame_type:?}, {name}, UIParent, {template:?}) ~= nil"
         );
         let result: bool = env
             .eval(&probe)

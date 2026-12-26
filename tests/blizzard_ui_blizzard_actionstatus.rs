@@ -2,6 +2,9 @@
 //!
 //! Cargo only auto-discovers `tests/*.rs`, so nested files under
 //! `tests/blizzard_ui/blizzard_actionstatus/` are re-exported here.
+//!
+//! Wrath has the frame in `FrameXML/WorldFrame.xml`: see `wrath_action_status`.
+#![cfg(not(feature = "client-wrath"))]
 
 use crate::common;
 

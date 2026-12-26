@@ -26,6 +26,7 @@ fn env_with_object_api() -> WowLuaEnv {
     env
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn request_load_quest_by_id_fires_result_event() {
     let env = env_with_object_api();
@@ -53,6 +54,7 @@ fn request_load_quest_by_id_fires_result_event() {
     assert!(seen, "QUEST_DATA_LOAD_RESULT should fire");
     assert_eq!(quest_id, 80000);
     assert!(success, "known quest IDs should report success");
+}
 }
 
 post_wrath_ui_fixture! {

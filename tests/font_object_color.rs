@@ -28,12 +28,23 @@ fn normal_font_color() -> (f64, f64, f64) {
     }
 }
 
+/// Wrath has no `GameNormalNumberFont`; its gold number font is `NumberFontNormalYellow`.
+const GOLD_NUMBER_FONT: &str = if cfg!(feature = "client-wrath") {
+    "NumberFontNormalYellow"
+} else {
+    "GameNormalNumberFont"
+};
+
 #[test]
 fn blizzard_gold_fonts_carry_their_colour_into_font_strings() {
     with_blizzard_addon_closure(
         &["Blizzard_Colors", "Blizzard_Fonts_Shared"],
         &[],
         |env, _| {
+            // Wrath loads its fonts from FrameXML.
+            crate::common::load_profile_framexml(env);
+            env.exec(&format!("GOLD_NUMBER_FONT = {GOLD_NUMBER_FONT}"))
+                .expect("gold number font");
             let (sr, sg, sb, nr, ng, nb, fr, fg, fb, hr, hg, hb, lr, lg, lb): (
                 f64,
                 f64,
@@ -54,7 +65,7 @@ fn blizzard_gold_fonts_carry_their_colour_into_font_strings() {
                 .eval(
                     r#"
                 local sr, sg, sb = GameFontNormalSmall:GetTextColor()
-                local nr, ng, nb = GameNormalNumberFont:GetTextColor()
+                local nr, ng, nb = GOLD_NUMBER_FONT:GetTextColor()
                 local fs = UIParent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
                 local fr, fg, fb = fs:GetTextColor()
                 local hr, hg, hb = GameFontHighlightSmall:GetTextColor()
@@ -71,7 +82,7 @@ fn blizzard_gold_fonts_carry_their_colour_into_font_strings() {
             assert_rgb(
                 (nr, ng, nb),
                 (1.0, 0.82, 0.0),
-                "GameNormalNumberFont <Color r=1 g=.82 b=0>",
+                "gold number font <Color r=1 g=.82 b=0>",
             );
             assert_rgb(
                 (fr, fg, fb),

@@ -505,6 +505,7 @@ fn glue_dialog_background_top_atlas_global_publishes() {
 }
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn shared_glue_dialog_definitions_seed_into_dispatcher() {
     let env = load_full_ui_for(ScreenKind::Login);
@@ -520,6 +521,7 @@ fn shared_glue_dialog_definitions_seed_into_dispatcher() {
              URL helpers, realm-list flow, paid services, character boost"
         );
     }
+}
 }
 
 post_wrath_ui_fixture! {
