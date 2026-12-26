@@ -805,10 +805,10 @@ fn push_item_use_line(
     // and Forever publish the trigger-0 `Use:` line. Native Retail line
     // type/colour/placement remain UNKNOWN; the Forever generic composition
     // is reused as INFERRED. Other profiles keep their pinned contracts.
-    if !crate::client_profile::ACTIVE.publishes_item_use_line() {
-        return;
-    }
-    if let Some(text) = item_use_text(state, item_id) {
+    // The line of the charges is on all clients.
+    if crate::client_profile::ACTIVE.publishes_item_use_line()
+        && let Some(text) = item_use_text(state, item_id)
+    {
         let detail_color = tooltip_detail_color(state);
         push_tooltip_line(
             state,
@@ -903,6 +903,18 @@ fn push_item_stat_lines(
         );
         *next_index += 1;
     }
+}
+
+/// The values that a host supplied for the item. A standalone Lua state has none.
+fn supplied_item_input(
+    state: &LuaState,
+    item_id: u32,
+    item: &items::ItemInfo,
+) -> Option<crate::c_api::item_tooltip::ItemTooltipInput> {
+    let sim = borrow_state(state).ok()?;
+    sim.item_tooltip_inputs
+        .get(&(item_id, item.item_level))
+        .cloned()
 }
 
 fn publish_item_metadata(
@@ -1210,13 +1222,7 @@ fn populate_item_tooltip_lines(
     push_item_equip_slot_line(state, lines, item.inventory_type, &mut next_index);
     push_item_binding_line(state, lines, &mut next_index, item);
     push_item_use_line(state, lines, item_id, charges, &mut next_index);
-    // A standalone Lua state has no host input provider: publish headers only.
-    let input = borrow_state(state).ok().and_then(|sim| {
-        sim.item_tooltip_inputs
-            .get(&(item_id, item.item_level))
-            .cloned()
-    });
-    if let Some(input) = input {
+    if let Some(input) = supplied_item_input(state, item_id, item) {
         publish_item_metadata(state, tooltip, &input);
         push_item_stat_lines(state, lines, &input.stats, &mut next_index);
     }
