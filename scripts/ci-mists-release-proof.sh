@@ -4,8 +4,14 @@
 # Builds release binaries for the Mists profile, then runs the zero
 # `lua-errors` baseline, installed-addon startup matrix, base panel parity
 # with visual comparison, installed-addon panel matrix, live GUI smoke, and
-# interaction audit. No step reads the WTF folder of the user.
+# interaction audit.
 # Every step writes a tee-style log while preserving the command exit status.
+#
+# The proof reads no addons and no WTF folder of the user. It does not check:
+# - Real third-party addons: the installed-addon steps load the small fixtures
+#   in tools/classic-addon-fixtures/mists.
+# - Saved variables: the two panel steps with saved variables were removed.
+# docs/baselines/mists-release-proof.md names the manual checks for both.
 
 set -euo pipefail
 
@@ -15,6 +21,9 @@ LOG_DIR="$OUT_DIR/logs"
 WOW_SIM_BIN="$REPO_ROOT/target/release/wow-sim"
 WOW_CLI_BIN="$REPO_ROOT/target/release/wow-cli"
 PANEL_VISUAL_METRICS_BIN="$REPO_ROOT/target/release/panel-visual-metrics"
+
+# These variables select other addon sources than the committed fixtures.
+unset MISTS_ADDON_ROOT WOW_MISTS_ADDON_ROOT CLASSIC_ADDON_FIXTURE_ROOT
 
 SKIP_BUILD=0
 VALIDATE_ONLY=0
@@ -255,6 +264,16 @@ validate_release_artifacts() {
     echo "Mists release proof artifacts are complete: $OUT_DIR"
 }
 
+# Git ignores other addons in this folder, but the addon steps would load them.
+require_only_committed_addons() {
+    local extra
+    extra="$(git -C "$REPO_ROOT" ls-files --others --directory -- Interface/AddOns)"
+    [ -z "$extra" ] && return 0
+    echo "ERROR: the proof needs an Interface/AddOns folder without other addons:" >&2
+    echo "$extra" >&2
+    return 1
+}
+
 validate_plan() {
     "$REPO_ROOT/scripts/mists-panel-parity.sh" --validate-only
     "$REPO_ROOT/scripts/mists-live-gui-smoke.sh" --validate-only
@@ -283,6 +302,7 @@ if [ "$VALIDATE_ARTIFACTS_ONLY" -eq 1 ]; then
     exit 0
 fi
 
+require_only_committed_addons
 mkdir -p "$LOG_DIR"
 
 # `--no-saved-vars` still imports the Edit Mode files, so the WTF folder is an empty one.

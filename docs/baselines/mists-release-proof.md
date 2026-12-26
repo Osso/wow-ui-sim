@@ -282,6 +282,19 @@ The full proof uses the `mists` rows from `tools/classic-addon-manifest.tsv`:
 `tools/classic-addon-fixtures/mists/<name>/`. It resolves to an installed addon
 only when `MISTS_ADDON_ROOT` or `WOW_MISTS_ADDON_ROOT` names the addon folder.
 Without these variables the harness does not look into the WoW install.
+The release proof ignores both variables and stops when `Interface/AddOns` holds
+an addon that is not committed, so it gives the same rows on every machine.
+
+The fixtures are small: these rows prove that an addon loads beside the panels,
+not that the real addon works. Check the real addons by hand:
+
+```bash
+MISTS_ADDON_ROOT=<AddOns folder> scripts/test-classic-addons.sh --profile mists --fail-on-addon-errors
+MISTS_ADDON_ROOT=<AddOns folder> scripts/test-mists-addon-panels.sh
+```
+
+`scripts/mists-panel-parity.sh --with-addons` runs the panels with all addons
+that the simulator finds on this machine.
 
 Latest full-run result: `passed: 9`, `failed: 0` for startup, installed-addon
 panel parity, and installed-addon panel parity with SavedVariables.
