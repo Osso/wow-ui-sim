@@ -805,6 +805,18 @@ fn dispatch_nonmacro_action_slot(
             // INFERRED R88h226: action identity is the journal mount ID.
             return crate::lua_api::globals::font_strings_collection::mount_journal::summon_mount_by_id(state, mount_id);
         }
+        // INFERRED: an action button uses the item as its name does.
+        Some(CollectionAction::Item(item_id)) => {
+            crate::c_api::item_spell::use_item_by_id(state, item_id, unit)?;
+            return Ok(true);
+        }
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        Some(CollectionAction::Toy(item_id)) => {
+            crate::lua_api::globals::font_strings_collection::toy_box::use_owned_toy(
+                state, item_id,
+            )?;
+            return Ok(true);
+        }
         _ => {}
     }
     let Some(spell_id) = spell_id else {

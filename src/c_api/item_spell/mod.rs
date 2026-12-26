@@ -91,7 +91,7 @@ pub(crate) use item_effects::{get_item_spell, selected_use_spell};
 pub(crate) use item_equip::equip_item_by_name;
 pub(crate) use item_name_lookup::owned_item_id_by_name;
 #[cfg(feature = "client-wrath")]
-pub(crate) use item_use_by_name::use_item_by_name;
+pub(crate) use item_use_by_name::{use_item_by_id, use_item_by_name};
 
 pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_item::register_c_item(state)?;

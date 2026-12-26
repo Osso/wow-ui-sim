@@ -22,6 +22,17 @@ pub(crate) fn use_item_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let item = rilua::table_security::unwrap_secret(state, value)?;
     let item_id = super::parse_item_id_key(state, item)
         .ok_or_else(|| rilua::runtime_error("C_Item.UseItemByName: expected itemInfo"))?;
+    let unit = Option::<String>::from_stack(state, 2)?;
+    use_item_by_id(state, item_id, unit.as_deref())?;
+    Ok(0)
+}
+
+/// Use the first copy that the player wears or carries.
+pub(crate) fn use_item_by_id(
+    state: &mut LuaState,
+    item_id: u32,
+    unit: Option<&str>,
+) -> LuaResult<()> {
     // VERIFIED (answer 260, Retail and Mists): the search does not read the lock. A locked first
     // match ends the call before the must-equip check, and no other copy is tried.
     let slot = {
@@ -29,14 +40,12 @@ pub(crate) fn use_item_by_name(state: &mut LuaState) -> LuaResult<u32> {
         find_usable_copy(&sim, item_id).filter(|&slot| !is_locked_at(&sim, slot))
     };
     let Some(slot) = slot else {
-        return Ok(0);
+        return Ok(());
     };
     if matches!(slot, ItemSlot::Bag(..)) && ends_carried_use(state, item_id)? {
-        return Ok(0);
+        return Ok(());
     }
-    let unit = Option::<String>::from_stack(state, 2)?;
-    use_item_at(state, slot, unit.as_deref())?;
-    Ok(0)
+    use_item_at(state, slot, unit)
 }
 
 /// A carried item that must be worn: without a use effect nothing happens, and the

@@ -299,7 +299,7 @@ pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_action_cooldown(state: &mut LuaState, slot: u32) -> LuaResult<(f64, f64)> {
-    read_action_cooldown_with_gcd(state, slot, false, ACTIVE.shares_retail_12_api())
+    read_action_cooldown_with_gcd(state, slot, false, true)
 }
 
 fn read_action_cooldown_with_gcd(
