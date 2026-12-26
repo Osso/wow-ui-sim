@@ -73,10 +73,9 @@ function CreateColor(r, g, b, a)
 end
 "#;
 
-// The Lua conversions/predicates below remain for PTR (its ConvertHSVToRGB
-// head diverges, Q4/Q7) and Era/Anniversary (declared Generate/Wrap live in
-// `c_api::color_conversions`; conversions keep their Lua payload). Retail,
-// Forever and Mists use the Rust conversions; Wrath has no declared surface.
+// The Lua conversions below serve Era and Anniversary, whose native values are
+// UNKNOWN. Retail, PTR, Forever and Mists use the Rust conversions of
+// `c_api::color_conversions`; Wrath has no declared surface.
 const COLOR_DEFAULTS_LUA: &str = r#"
 local function __wow_color_merge_namespace(existing, defaults)
   local namespace = type(existing) == "table" and existing or {}
@@ -205,8 +204,8 @@ C_ColorOverrides = colorOverrides
 "#;
 
 fn lua_color_fallback_profiles() -> bool {
-    // Modeled conversions + predicates: Retail, Forever, Mists. PTR and
-    // Era/Anniversary keep base Lua payloads (UNKNOWN per Q1-Q7). Wrath has
+    // Modeled conversions + predicates: Retail, Forever, Mists. PTR takes only
+    // the predicates from this payload; Era/Anniversary take all of it. Wrath has
     // no C_ColorUtil/C_PvP declaration or consumer, so no fallback payload
     // is installed there (no fallbacks).
     matches!(
