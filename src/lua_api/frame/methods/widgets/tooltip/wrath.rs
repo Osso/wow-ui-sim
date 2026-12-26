@@ -1,6 +1,6 @@
 //! Wrath template-backed tooltip image attachment.
 
-use super::line_frames::sync_tooltip_line_frame;
+use super::line_frames::tooltip_line_frame;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -16,7 +16,7 @@ pub(super) fn attach_texture(state: &mut LuaState, tooltip_id: u64) -> LuaResult
     let Some((row, texture_id, adjacent)) = find_texture_slot(state, tooltip_id)? else {
         return Ok(0);
     };
-    let Some(left_id) = sync_tooltip_line_frame(state, tooltip_id, false, row + 1)? else {
+    let Some(left_id) = tooltip_line_frame(state, tooltip_id, false, row + 1)? else {
         return Ok(0);
     };
     let uv = read_texture_coords(state)?;

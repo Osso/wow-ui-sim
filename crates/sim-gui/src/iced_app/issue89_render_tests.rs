@@ -2,6 +2,7 @@
 #![cfg(feature = "gui")]
 
 use super::quad_builders::build_texture_quads;
+use super::tooltip::{collect_tooltip_data, prepare_tooltip_layout};
 use super::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use iced::{Point, Rectangle, Size};
 use image::{Rgba, RgbaImage};
@@ -327,16 +328,18 @@ fn render_registry(
     let mut glyphs = GlyphAtlas::new();
     let buckets = {
         let mut state = env.state().borrow_mut();
-        state.ensure_layout_rects();
+        prepare_tooltip_layout(&mut state, &mut fonts.borrow_mut());
         let _ = state.get_strata_buckets();
         state.strata_buckets.as_ref().unwrap().clone()
     };
     let batch = {
         let state = env.state().borrow();
+        let tooltips = collect_tooltip_data(&state);
         let mut fonts = fonts.borrow_mut();
         build_quad_batch_for_registry(
             RegistryQuadBatchParams::new(&state.widgets, (width as f32, height as f32), &buckets)
                 .root_name(Some(root_name))
+                .tooltip_data(Some(&tooltips))
                 .text_ctx(Some((&mut fonts, &mut glyphs))),
         )
     };
@@ -530,6 +533,84 @@ fn a_leading_color_escape_paints_only_its_own_letters() {
         assert!(columns(&image, row, red).is_empty(), "row {row}");
         assert!(!columns(&image, row, blue).is_empty(), "row {row}");
     }
+}
+
+struct RowFixture {
+    env: WowLuaEnv,
+    fonts: Rc<RefCell<WowFontSystem>>,
+}
+
+impl RowFixture {
+    /// A shown tooltip with the row that `add_row` adds.
+    fn new(add_row: &str) -> Self {
+        let env = WowLuaEnv::new().unwrap();
+        env.set_screen_size(300.0, 60.0);
+        let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
+        env.set_font_system(Rc::clone(&fonts));
+        env.exec(&format!(
+            r#"
+            local tip = CreateFrame("GameTooltip", "RowTip", UIParent)
+            tip:SetOwner(UIParent, "ANCHOR_NONE")
+            tip:SetPoint("TOPLEFT")
+            tip:{add_row}
+            tip:Show()
+            "#
+        ))
+        .unwrap();
+        Self { env, fonts }
+    }
+
+    /// The columns of the red, green and blue pixels after `script`.
+    fn columns_after(&self, script: &str) -> [Vec<u32>; 3] {
+        self.env.exec(script).unwrap();
+        self.env.fire_on_update(0.016).unwrap();
+        let mut textures = TextureManager::new();
+        let image = render_registry(&self.env, &self.fonts, "RowTip", 300, 60, &mut textures);
+        [0, 1, 2].map(|channel| {
+            let strong =
+                |pixel: [u8; 4]| (0..3).all(|other| (pixel[other] > 128) == (other == channel));
+            (0..image.width())
+                .filter(|&x| (0..image.height()).any(|y| strong(image.get_pixel(x, y).0)))
+                .collect()
+        })
+    }
+}
+
+#[test]
+fn set_text_color_on_a_tooltip_row_colors_its_letters() {
+    let tip = RowFixture::new(r#"AddLine("HH", 1, 0, 0)"#);
+    let [red, _, blue] = tip.columns_after("");
+    assert!(!red.is_empty() && blue.is_empty(), "{red:?} {blue:?}");
+    let [red, _, blue] = tip.columns_after("RowTipTextLeft1:SetTextColor(0, 0, 1)");
+    assert!(red.is_empty() && !blue.is_empty(), "{red:?} {blue:?}");
+}
+
+#[test]
+fn set_text_color_on_a_tooltip_row_keeps_the_color_of_an_escape() {
+    let tip = RowFixture::new(r#"AddLine("|cff00ff00H|r H", 1, 0, 0)"#);
+    let [red, green, blue] = tip.columns_after("RowTipTextLeft1:SetTextColor(0, 0, 1)");
+    assert!(red.is_empty(), "{red:?}");
+    assert!(!green.is_empty() && !blue.is_empty(), "{green:?} {blue:?}");
+    assert!(green[green.len() - 1] < blue[0], "{green:?} {blue:?}");
+}
+
+#[test]
+fn set_text_on_a_tooltip_row_changes_its_letters() {
+    let tip = RowFixture::new(r#"AddLine("HHHHHH", 1, 0, 0)"#);
+    let [long, ..] = tip.columns_after("");
+    let [short, ..] = tip.columns_after(r#"RowTipTextLeft1:SetText("H")"#);
+    assert!(!short.is_empty(), "the row keeps its color");
+    assert!(short[short.len() - 1] < long[long.len() - 1]);
+}
+
+#[test]
+fn the_right_column_of_a_tooltip_shows_the_text_and_color_of_its_font_string() {
+    let tip = RowFixture::new(r#"AddDoubleLine("HH", "HHHH", 1, 0, 0, 1, 0, 0)"#);
+    let [red, _, long] = tip.columns_after("RowTipTextRight1:SetTextColor(0, 0, 1)");
+    assert!(!red.is_empty() && !long.is_empty(), "{red:?} {long:?}");
+    assert!(red[red.len() - 1] < long[0], "{red:?} {long:?}");
+    let [_, _, short] = tip.columns_after(r#"RowTipTextRight1:SetText("H")"#);
+    assert!(!short.is_empty() && short.len() < long.len());
 }
 
 /// VERIFIED (clean room answer 334, item 5): an icon takes the alpha of the text color, not its RGB.

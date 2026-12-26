@@ -30,7 +30,7 @@ pub(crate) fn refresh_tooltip_geometry(sim: &mut crate::lua_api::state::SimState
     };
     let rule = tooltip_line_rule(sim, tooltip_id);
     if let Some(td) = sim.tooltips.get_mut(&tooltip_id) {
-        td.row_reservations = estimated_row_reservations(td, rule);
+        td.row_reservations = estimated_row_reservations(td, &sim.widgets, rule);
     }
 
     if let Some(frame) = sim.widgets.get_mut_visual(tooltip_id) {
@@ -130,14 +130,17 @@ fn anchor_tooltip_lines(sim: &mut TooltipSimState, tooltip_id: u64, width: f32) 
         content_width: width - td.native_outer_padding().0,
         spacing: td.line_spacing.unwrap_or(TOOLTIP_LINE_SPACING),
     };
-    let rows = tooltip_anchor_rows(td);
+    let rows = tooltip_anchor_rows(td, &sim.widgets);
     let anchored = anchor_tooltip_rows(sim, &layout, &rows, td.anchored_left_lines);
     if let Some(td) = sim.tooltips.get_mut(&tooltip_id) {
         td.anchored_left_lines = anchored;
     }
 }
 
-fn tooltip_anchor_rows(td: &TooltipData) -> Vec<TooltipAnchorRow> {
+fn tooltip_anchor_rows(
+    td: &TooltipData,
+    widgets: &crate::widget::WidgetRegistry,
+) -> Vec<TooltipAnchorRow> {
     td.lines
         .iter()
         .enumerate()
@@ -145,14 +148,17 @@ fn tooltip_anchor_rows(td: &TooltipData) -> Vec<TooltipAnchorRow> {
             (
                 td.left_line_ids.get(index).copied(),
                 td.right_line_ids.get(index).copied(),
-                line.right_text
-                    .as_ref()
-                    .is_some_and(|text| !text.is_empty()),
+                has_right_text(td, widgets, index),
                 line.inset,
                 td.row_reservation(index),
             )
         })
         .collect()
+}
+
+fn has_right_text(td: &TooltipData, widgets: &crate::widget::WidgetRegistry, index: usize) -> bool {
+    let right = td.row(widgets, index, true);
+    right.text.is_some_and(|text| !text.is_empty())
 }
 
 fn anchor_tooltip_rows(
@@ -313,15 +319,14 @@ fn estimated_tooltip_size(
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
     );
     let rule = tooltip_line_rule(sim, tooltip_id);
-    let reservations = estimated_row_reservations(td, rule);
+    let reservations = estimated_row_reservations(td, &sim.widgets, rule);
     let width = if native {
         estimated_native_content_width(td, &reservations, &sim.widgets)
     } else {
         let mut width = td.min_width.max(wrapped_min_width(td));
         for (index, line) in td.lines.iter().enumerate() {
-            let font_size = tooltip_line_font_size(index);
             width = width.max(
-                estimated_line_width(td, line, font_size, &sim.widgets, index)
+                estimated_line_width(td, line, &sim.widgets, index)
                     + line.inset
                     + reservations[index].width(),
             );
@@ -365,16 +370,15 @@ fn estimated_native_content_width(
         .iter()
         .enumerate()
         .map(|(index, line)| {
-            let font_size = tooltip_line_font_size(index);
             let left = if td.left_line_is_hidden(widgets, index) {
                 0.0
             } else {
-                estimated_line_side_width(line, font_size, false)
+                estimated_side_width(td, widgets, index, false)
             };
             let right = if td.right_line_is_hidden(widgets, index) {
                 0.0
             } else {
-                estimated_line_side_width(line, font_size, true)
+                estimated_side_width(td, widgets, index, true)
             };
             crate::lua_api::tooltip::TooltipWidthRow {
                 reserved: line.inset + reservations[index].width(),
@@ -387,22 +391,17 @@ fn estimated_native_content_width(
     td.select_content_width(&rows, |index, assigned| rows[index].left.min(assigned))
 }
 
-/// Estimated intrinsic width of one row side, including the texture row
-/// profiles without native attachments append.
-fn estimated_line_side_width(line: &TooltipLine, font_size: f32, right: bool) -> f32 {
-    let width = if right {
-        line.right_text
-            .as_deref()
-            .map(|text| estimated_text_width(text, font_size))
-            .unwrap_or(0.0)
-    } else {
-        estimated_text_width(&line.left_text, font_size)
-    };
-    if !right && has_texture_row(line) {
-        width.max(TEXTURE_LINE_SIZE)
-    } else {
-        width
-    }
+/// Estimated intrinsic text width of one row side.
+fn estimated_side_width(
+    td: &TooltipData,
+    widgets: &crate::widget::WidgetRegistry,
+    index: usize,
+    right: bool,
+) -> f32 {
+    let text = td.row(widgets, index, right).text;
+    text.map_or(0.0, |text| {
+        estimated_text_width(text, tooltip_line_font_size(index))
+    })
 }
 
 fn wrapped_min_width(td: &TooltipData) -> f32 {
@@ -418,7 +417,6 @@ fn wrapped_min_width(td: &TooltipData) -> f32 {
 fn estimated_line_width(
     td: &TooltipData,
     line: &TooltipLine,
-    font_size: f32,
     widgets: &crate::widget::WidgetRegistry,
     index: usize,
 ) -> f32 {
@@ -426,11 +424,12 @@ fn estimated_line_width(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
     );
-    let (left, right) = estimated_visible_widths(td, line, font_size, widgets, index, native);
+    let (left, right) = estimated_visible_widths(td, widgets, index, native);
     let gap = if right == 0.0 || (native && left == 0.0) {
         0.0
     } else {
-        td.double_column_reservation(line)
+        let left = td.row(widgets, index, false).text.unwrap_or_default();
+        td.double_column_reservation(left, line.wrap)
     };
     let text_width = left + right + gap;
     let text_width = match td.data_word_wrap_min_width.filter(|_| line.wrap) {
@@ -446,8 +445,6 @@ fn estimated_line_width(
 
 fn estimated_visible_widths(
     td: &TooltipData,
-    line: &TooltipLine,
-    font_size: f32,
     widgets: &crate::widget::WidgetRegistry,
     index: usize,
     native: bool,
@@ -455,14 +452,12 @@ fn estimated_visible_widths(
     let left = if native && td.left_line_is_hidden(widgets, index) {
         0.0
     } else {
-        estimated_text_width(&line.left_text, font_size)
+        estimated_side_width(td, widgets, index, false)
     };
     let right = if native && td.right_line_is_hidden(widgets, index) {
         0.0
     } else {
-        line.right_text
-            .as_deref()
-            .map_or(0.0, |text| estimated_text_width(text, font_size))
+        estimated_side_width(td, widgets, index, true)
     };
     (left, right)
 }
@@ -489,17 +484,17 @@ fn has_texture_row(line: &TooltipLine) -> bool {
 
 /// WM84 reservations from estimated text heights, for builds without glyph
 /// measurement. The GUI layout replaces them with measured values.
-fn estimated_row_reservations(td: &TooltipData, rule: LineRule) -> Vec<TooltipRowReservation> {
+fn estimated_row_reservations(
+    td: &TooltipData,
+    widgets: &crate::widget::WidgetRegistry,
+    rule: LineRule,
+) -> Vec<TooltipRowReservation> {
     td.lines
         .iter()
         .enumerate()
         .map(|(index, line)| {
             let text_height = line_height(tooltip_line_font_size(index), rule).unwrap_or(0.0);
-            let right_height = if line
-                .right_text
-                .as_deref()
-                .is_some_and(|text| !text.is_empty())
-            {
+            let right_height = if has_right_text(td, widgets, index) {
                 text_height
             } else {
                 0.0

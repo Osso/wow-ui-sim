@@ -54,9 +54,8 @@ fn a_leading_color_escape_leaves_the_color_of_a_button_text_and_an_edit_box() {
     .unwrap();
 }
 
-type Segments = Vec<(String, [u8; 3])>;
-
-const BASE: [u8; 3] = [51, 102, 153];
+/// The pieces of a row; a piece without an escape has no color of its own.
+type Segments = Vec<(String, Option<[u8; 3]>)>;
 
 fn first_line(env: &WowLuaEnv) -> (Segments, Segments) {
     let state = env.state().borrow();
@@ -66,8 +65,9 @@ fn first_line(env: &WowLuaEnv) -> (Segments, Segments) {
         segments
             .iter()
             .map(|segment| {
-                let (r, g, b) = segment.color;
-                let rgb = [r, g, b].map(|channel| (channel * 255.0).round() as u8);
+                let rgb = segment.color.map(|color| {
+                    [color.r, color.g, color.b].map(|channel| (channel * 255.0).round() as u8)
+                });
                 (segment.text.clone(), rgb)
             })
             .collect()
@@ -77,9 +77,9 @@ fn first_line(env: &WowLuaEnv) -> (Segments, Segments) {
 
 fn parts(middle: &str, color: [u8; 3]) -> Segments {
     vec![
-        ("a ".into(), BASE),
-        (middle.into(), color),
-        (" end".into(), BASE),
+        ("a ".into(), None),
+        (middle.into(), Some(color)),
+        (" end".into(), None),
     ]
 }
 

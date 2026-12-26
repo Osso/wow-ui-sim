@@ -2,7 +2,7 @@
 
 pub(crate) mod inferred;
 
-use crate::widget::{Anchor, AnchorPoint};
+use crate::widget::{Anchor, AnchorPoint, Color, TextSegment};
 
 /// Inline texture/atlas icon embedded in a tooltip line.
 #[derive(Clone)]
@@ -150,22 +150,23 @@ pub fn attachment_overflow(
         })
 }
 
-/// A text segment with its own color inside a tooltip line.
-#[derive(Clone)]
-pub struct TooltipTextSegment {
-    pub text: String,
-    pub color: (f32, f32, f32),
+/// What one side of a tooltip row shows.
+pub struct TooltipRow<'a> {
+    pub text: Option<&'a str>,
+    pub color: Color,
+    pub segments: &'a [TextSegment],
 }
 
-/// A single line in a tooltip.
+/// The content that a setter gives to one tooltip row. It is written once to the
+/// FontStrings of the row; [`TooltipData::row`] gives what the row shows now.
 #[derive(Clone)]
 pub struct TooltipLine {
     pub left_text: String,
     pub left_color: (f32, f32, f32),
-    pub left_segments: Vec<TooltipTextSegment>,
+    pub left_segments: Vec<TextSegment>,
     pub right_text: Option<String>,
     pub right_color: (f32, f32, f32),
-    pub right_segments: Vec<TooltipTextSegment>,
+    pub right_segments: Vec<TextSegment>,
     pub wrap: bool,
     /// Inline texture icon (from `AddTexture` / `AddAtlas`).
     pub texture: Option<TooltipTexture>,
@@ -179,6 +180,27 @@ impl TooltipLine {
         match &self.texture {
             Some(TooltipTexture::Attachments(attachments)) => attachments,
             _ => &[],
+        }
+    }
+
+    pub(crate) fn content(&self, right: bool) -> TooltipRow<'_> {
+        let (text, (r, g, b), segments) = if right {
+            (
+                self.right_text.as_deref(),
+                self.right_color,
+                &self.right_segments,
+            )
+        } else {
+            (
+                Some(self.left_text.as_str()),
+                self.left_color,
+                &self.left_segments,
+            )
+        };
+        TooltipRow {
+            text,
+            color: Color::rgb(r, g, b),
+            segments,
         }
     }
 }
@@ -275,6 +297,51 @@ impl TooltipData {
             .unwrap_or_default()
     }
 
+    /// One side of a row as its FontString shows it, or its content while it has no
+    /// FontString.
+    pub fn row<'a>(
+        &'a self,
+        widgets: &'a crate::widget::WidgetRegistry,
+        index: usize,
+        right: bool,
+    ) -> TooltipRow<'a> {
+        let ids = if right {
+            &self.right_line_ids
+        } else {
+            &self.left_line_ids
+        };
+        match ids.get(index).and_then(|id| widgets.get(*id)) {
+            Some(frame) => TooltipRow {
+                text: frame.text.as_deref(),
+                color: frame.text_color,
+                segments: &frame.text_segments,
+            },
+            None => self.lines[index].content(right),
+        }
+    }
+
+    /// A row with the text and colors that it shows now.
+    pub(crate) fn shown_line(
+        &self,
+        widgets: &crate::widget::WidgetRegistry,
+        index: usize,
+    ) -> TooltipLine {
+        let rgb = |color: Color| (color.r, color.g, color.b);
+        let left = self.row(widgets, index, false);
+        let right = self.row(widgets, index, true);
+        let line = &self.lines[index];
+        TooltipLine {
+            left_text: left.text.unwrap_or_default().to_owned(),
+            left_color: rgb(left.color),
+            left_segments: left.segments.to_vec(),
+            right_text: right.text.map(str::to_owned),
+            right_color: rgb(right.color),
+            right_segments: right.segments.to_vec(),
+            texture: line.texture.clone(),
+            ..*line
+        }
+    }
+
     pub fn left_line_is_hidden(
         &self,
         widgets: &crate::widget::WidgetRegistry,
@@ -297,15 +364,15 @@ impl TooltipData {
             .is_some_and(|line| !line.visible)
     }
 
-    pub(crate) fn double_column_reservation(&self, line: &TooltipLine) -> f32 {
+    pub(crate) fn double_column_reservation(&self, left: &str, wrap: bool) -> f32 {
         if matches!(
             crate::client_profile::ACTIVE,
             crate::client_profile::ClientProfile::Retail
                 | crate::client_profile::ClientProfile::Ptr
         ) && !self.force_min_width
-            && !line.wrap
+            && !wrap
         {
-            if line.left_text.is_empty() { 0.0 } else { 38.4 }
+            if left.is_empty() { 0.0 } else { 38.4 }
         } else {
             20.0
         }

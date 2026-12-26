@@ -13,6 +13,15 @@ fn packed_tooltip_color(color: (f32, f32, f32)) -> (f32, f32, f32) {
     (pack(color.0), pack(color.1), pack(color.2))
 }
 
+/// The color of a piece of the left text; without its own color it has that of the row.
+fn segment_rgb(
+    line: &wow_ui_sim::lua_api::tooltip::TooltipLine,
+    segment: &wow_ui_sim::widget::TextSegment,
+) -> (f32, f32, f32) {
+    let own = segment.color.map(|color| (color.r, color.g, color.b));
+    own.unwrap_or(line.left_color)
+}
+
 /// Shield of the Righteous (53600) came with Wrath of the Lich King.
 #[cfg(not(any(
     feature = "client-era",
@@ -182,14 +191,15 @@ fn test_add_line_preserves_processing_info_inline_colors() {
         .find(|segment| segment.text == "Clearcasting")
         .expect("AddLine should preserve explicit processingInfo color segments");
 
+    let color = segment_rgb(line, highlighted);
     assert!(
-        (highlighted.color.0 - 1.0).abs() < 0.01
-            && (highlighted.color.1 - 1.0).abs() < 0.01
-            && (highlighted.color.2 - 1.0).abs() < 0.01,
+        (color.0 - 1.0).abs() < 0.01
+            && (color.1 - 1.0).abs() < 0.01
+            && (color.2 - 1.0).abs() < 0.01,
         "explicit highlighted segment should stay white, got rgb=({:.3},{:.3},{:.3})",
-        highlighted.color.0,
-        highlighted.color.1,
-        highlighted.color.2
+        color.0,
+        color.1,
+        color.2
     );
 }
 
@@ -232,10 +242,11 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
         .iter()
         .find(|segment| segment.text == "Requires Clearcasting")
         .expect("white inline segment");
+    let color = segment_rgb(line, segment);
     assert!(
-        (segment.color.0 - 1.0).abs() < 0.01
-            && (segment.color.1 - 1.0).abs() < 0.01
-            && (segment.color.2 - 1.0).abs() < 0.01
+        (color.0 - 1.0).abs() < 0.01
+            && (color.1 - 1.0).abs() < 0.01
+            && (color.2 - 1.0).abs() < 0.01
     );
 }
 
@@ -281,10 +292,11 @@ fn test_set_spell_by_id_applies_named_inline_color_markup() {
         .iter()
         .find(|segment| segment.text == "Season 1")
         .expect("green inline segment");
+    let color = segment_rgb(line, segment);
     assert!(
-        (segment.color.0 - expected.0).abs() < 0.01
-            && (segment.color.1 - expected.1).abs() < 0.01
-            && (segment.color.2 - expected.2).abs() < 0.01
+        (color.0 - expected.0).abs() < 0.01
+            && (color.1 - expected.1).abs() < 0.01
+            && (color.2 - expected.2).abs() < 0.01
     );
 }
 
@@ -314,14 +326,15 @@ fn test_set_spell_by_id_preserves_partial_inline_color_segments() {
         "partial inline color markup should split the line into colored runs, got {}",
         line.left_segments.len()
     );
+    let color = segment_rgb(line, highlighted);
     assert!(
-        (highlighted.color.0 - 1.0).abs() < 0.01
-            && (highlighted.color.1 - 0.8).abs() < 0.01
-            && (highlighted.color.2 - 0.6).abs() < 0.01,
+        (color.0 - 1.0).abs() < 0.01
+            && (color.1 - 0.8).abs() < 0.01
+            && (color.2 - 0.6).abs() < 0.01,
         "highlighted segment should use |cFFFFCC99 color, got rgb=({:.3},{:.3},{:.3})",
-        highlighted.color.0,
-        highlighted.color.1,
-        highlighted.color.2
+        color.0,
+        color.1,
+        color.2
     );
 }
 

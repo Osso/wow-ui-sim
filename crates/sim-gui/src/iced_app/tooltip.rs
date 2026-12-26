@@ -4,7 +4,9 @@ use std::collections::HashMap;
 
 use iced::{Point, Rectangle, Size};
 
+use super::quad_builders::color_with_alpha;
 use wow_ui_sim::lua_api::SimState;
+use wow_ui_sim::lua_api::tooltip::TooltipRow;
 use wow_ui_sim::render::QuadBatch;
 use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height};
 use wow_ui_sim::render::glyph::{
@@ -210,11 +212,19 @@ fn collect_tooltip_lines(
             );
             let mut render = tooltip_line_render(
                 (i, rule),
-                line,
+                line.wrap,
                 alpha,
-                native && td.left_line_is_hidden(widgets, i),
-                native && td.right_line_is_hidden(widgets, i),
+                td.row(widgets, i, false),
+                td.row(widgets, i, true),
             );
+            if wow_ui_sim::client_profile::ACTIVE
+                != wow_ui_sim::client_profile::ClientProfile::WowForever
+            {
+                render.left_hidden = td.left_line_is_hidden(widgets, i);
+                if td.right_line_is_hidden(widgets, i) {
+                    render.right_text = None;
+                }
+            }
             if native {
                 apply_native_row_geometry(td, widgets, i, &mut render);
             }
@@ -246,51 +256,36 @@ fn apply_native_row_geometry(
 
 fn tooltip_line_render(
     (index, rule): (usize, LineRule),
-    line: &wow_ui_sim::lua_api::tooltip::TooltipLine,
+    wrap: bool,
     alpha: f32,
-    left_hidden: bool,
-    right_hidden: bool,
+    left: TooltipRow<'_>,
+    right: TooltipRow<'_>,
 ) -> TooltipLineRender {
-    let left_color = [
-        line.left_color.0,
-        line.left_color.1,
-        line.left_color.2,
-        alpha,
-    ];
-    let right_color = [
-        line.right_color.0,
-        line.right_color.1,
-        line.right_color.2,
-        alpha,
-    ];
     TooltipLineRender {
-        left_text: line.left_text.clone(),
-        left_hidden,
-        left_color,
-        left_segments: tooltip_text_segment_renders(&line.left_segments, alpha),
-        right_text: if right_hidden {
-            None
-        } else {
-            line.right_text.clone()
-        },
-        right_color,
-        right_segments: tooltip_text_segment_renders(&line.right_segments, alpha),
+        left_text: left.text.unwrap_or_default().to_owned(),
+        left_hidden: false,
+        left_color: color_with_alpha(&left.color, alpha),
+        left_segments: tooltip_text_segment_renders(&left, alpha),
+        right_text: right.text.map(str::to_owned),
+        right_color: color_with_alpha(&right.color, alpha),
+        right_segments: tooltip_text_segment_renders(&right, alpha),
         font_size: tooltip_line_font_size(index),
-        wrap: line.wrap,
+        wrap,
         measured_height: line_height(tooltip_line_font_size(index), rule).unwrap_or(0.0),
         left_width: None,
     }
 }
 
-fn tooltip_text_segment_renders(
-    segments: &[wow_ui_sim::lua_api::tooltip::TooltipTextSegment],
-    alpha: f32,
-) -> Vec<TooltipTextSegmentRender> {
-    segments
+/// The alpha of the row color applies also to the letters in an escape.
+fn tooltip_text_segment_renders(row: &TooltipRow<'_>, alpha: f32) -> Vec<TooltipTextSegmentRender> {
+    row.segments
         .iter()
         .map(|segment| TooltipTextSegmentRender {
             text: segment.text.clone(),
-            color: [segment.color.0, segment.color.1, segment.color.2, alpha],
+            color: {
+                let color = segment.color.as_ref().unwrap_or(&row.color);
+                [color.r, color.g, color.b, row.color.a * alpha]
+            },
         })
         .collect()
 }

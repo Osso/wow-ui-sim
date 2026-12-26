@@ -118,6 +118,7 @@ pub(super) fn apply_tooltip_lines(
     super::rows::sync_replaced_rows(state, tooltip_id)?;
     let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
     let mut sim = borrow_state_mut(state)?;
+    refresh_tooltip_geometry(&mut sim, tooltip_id);
     // 12340 content setters show the tooltip through `ShowThis`, which runs
     // `CalculateSize` synchronously (tooltip-addtexture-12340.md).
     if visible && wrath {
@@ -147,7 +148,6 @@ fn replace_tooltip_rows(
     td.unit_token = None;
     td.unit_name = None;
     td.unit_guid = None;
-    refresh_tooltip_geometry(&mut sim, tooltip_id);
     Ok(())
 }
 

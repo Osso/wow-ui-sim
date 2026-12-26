@@ -1,14 +1,14 @@
 use iced::{Point, Rectangle, Size};
 
 use super::*;
-use wow_ui_sim::lua_api::tooltip::{TooltipData, TooltipLine, TooltipTextSegment};
+use wow_ui_sim::lua_api::tooltip::{TooltipData, TooltipLine};
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, TextureRequest, WowFontSystem};
 use wow_ui_sim::tooltip_measure::{
     TOOLTIP_BODY_FONT_SIZE, TOOLTIP_CENTER_OVERLAP, TOOLTIP_HEADER_FONT_SIZE, TOOLTIP_LINE_SPACING,
     TOOLTIP_PADDING_H, TOOLTIP_PADDING_V, TooltipTextInsets, measure_tooltip_content_width,
     tooltip_nine_slice, tooltip_text_insets,
 };
-use wow_ui_sim::widget::{Frame, WidgetType};
+use wow_ui_sim::widget::{Color, Frame, TextSegment, WidgetType};
 
 const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
 
@@ -262,13 +262,13 @@ fn collect_tooltip_data_preserves_inline_color_segments() {
                 left_text: "Plain Hot Plain".to_string(),
                 left_color: (1.0, 0.82, 0.0),
                 left_segments: vec![
-                    TooltipTextSegment {
+                    TextSegment {
                         text: "Plain ".to_string(),
-                        color: (1.0, 0.82, 0.0),
+                        color: None,
                     },
-                    TooltipTextSegment {
+                    TextSegment {
                         text: "Hot".to_string(),
-                        color: (1.0, 1.0, 1.0),
+                        color: Some(Color::rgb(1.0, 1.0, 1.0)),
                     },
                 ],
                 right_text: None,

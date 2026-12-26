@@ -7,7 +7,13 @@ Lua reads the text of a tooltip from its named FontStrings: `<tooltip>TextLeftN`
 - [ ] `SetText`, `AddLine`, `AddDoubleLine` and each content setter (`SetInventoryItem`, `SetHyperlink`, `SetUnit`, trainer and craft setters) write each row to its FontStrings on Wrath, Mists, Era and Anniversary. This includes `ItemRefTooltip`.
 - [ ] On these four clients a row is shown only while it has text. New content, `ClearLines` and `SetOwner` empty and hide the rows that have no data. **INFERRED** from the vendor templates, which declare each row `hidden="true"` (`FrameXML/GameTooltipTemplate.xml` on Wrath, `Blizzard_SharedXML/Classic/GameTooltipTemplate.xml` on the other three).
 - [ ] On Forever, `SetText` writes the title to `TextLeft1`. Its other content already comes from `AddLine`. Inactive rows keep their text ([ClearLines on Forever](tooltip-owner-lifecycle.md)).
-- [ ] The drawn tooltip does not change: the renderer draws the rows from the tooltip data and skips the row FontStrings.
+- [ ] A row has one source of text and color: its FontString. `SetText` and `SetTextColor` on `TextLeftN` or `TextRightN` change the drawn tooltip on every client. The size, `AppendText` and `CopyTooltip` read the same source.
+- [ ] `SetTextColor` changes only the letters without a color escape. The alpha of the row color applies to all its letters. **INFERRED** from the FontString rule ([colour markup](colour-markup.md)).
+- [ ] The tooltip data holds the content that a setter gives to a row. It is written to the FontString one time and is read again only while a row has no FontString. `GetLeftLine` and `GetRightLine` do not write the row.
+- [ ] A row without right text empties the right FontString that an earlier row left.
+- [ ] `CopyTooltip` takes what the source shows now. The target keeps its own FontStrings.
+- [ ] The frame stack tooltip writes its rows as the other content does.
+- [ ] A changed row draws its tooltip again; a tooltip without a change keeps its cached quads.
 
 ## Clients that need no change
 
@@ -18,10 +24,11 @@ Retail and PTR fill the rows through the vendor `TooltipDataHandler.lua`, which 
 - **VERIFIED** (simulator builds of 2026-12-23, before this change): on Mists, Era and Anniversary `GameTooltipTextLeft1:GetText()` was nil after `SetText`, `SetInventoryItem`, `SetHyperlink` and `SetUnit`, `TextLeft2` kept the text of an earlier `AddLine`, and the `ItemRefTooltip` rows were nil. On Forever only the `SetText` title was nil.
 - Vendor readers: `TooltipUtil.lua:70`, `Blizzard_PTRFeedback_Tooltips.lua:159`, `UnitFrame.lua:460`, `QuestMapFrame.lua` (width of `TextLeft1`).
 
-## Not done
+## Limits
 
-- The frame stack tooltip does not write its named rows.
+- The tooltip painter keeps the position and the size of the rows. Only Retail and PTR anchor the rows and give them fonts, so the FontString painter cannot draw them on the other five clients.
 
 ## Code and tests
 
-- `src/lua_api/frame/methods/widgets/tooltip/rows.rs`; `tests/tooltip_named_rows.rs`.
+- `src/lua_api/frame/methods/widgets/tooltip/rows.rs`; `tests/tooltip_named_rows.rs`; `tests/tooltip_row_source.rs`.
+- `TooltipData::row` in `src/lua_api/tooltip.rs`; pixel tests in `crates/sim-gui/src/iced_app/issue89_render_tests.rs`.

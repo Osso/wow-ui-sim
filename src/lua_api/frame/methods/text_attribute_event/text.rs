@@ -716,7 +716,7 @@ fn tooltip_text_line(
         val_to_f32(tooltip.b, 1.0),
     );
     crate::lua_api::tooltip::TooltipLine {
-        left_segments: presentation_segments(state, &text, color),
+        left_segments: presentation_segments(state, &text),
         left_text: text,
         left_color: color,
         right_text: None,

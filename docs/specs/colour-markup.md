@@ -17,6 +17,7 @@
 - [ ] VERIFIED (answer 334): a font object, also the one of a button state, changes the text color only when no explicit color is set. INFERRED: letters in an escape keep their color.
 - [ ] VERIFIED (answer 334): an EditBox paints the escapes of its text. When the visible part starts in an open escape, it has the color of that escape.
 - [ ] VERIFIED (answer 334) for `AddLine` and `AddDoubleLine`, INFERRED for `GameTooltip:SetText`: the arguments are the color of the row FontString, and the escapes color their letters. On Mists, Era, Anniversary, Wrath and Forever the color segments of matching `processingInfo` data win for the first two.
+- [ ] A tooltip paints the text and color of the row FontString, so a later `SetText` or `SetTextColor` changes the picture ([named rows](tooltip-named-rows.md)). INFERRED: a color segment of supplied data that has the color of its row has no color of its own.
 - [ ] UNKNOWN (Wrath 3.3.5a, no evidence for `|cn`): the simulator keeps its behaviour. FontStrings drop the escape and give no colour; tooltip lines take the constant that `Constants.lua` defines.
 
 ## Implementation inventory
@@ -36,7 +37,6 @@
 
 ## Known gaps
 
-- A tooltip paints its own copy of a row, not the row FontString. A later `SetTextColor` of the FontString changes `GetTextColor` but not the picture. VERIFIED (answer 334) that native rebuilds the letters.
 - On Forever, a colour catalog that the host supplies reaches tooltip lines only; FontString glyphs read the committed rows.
 
 ## Out of scope

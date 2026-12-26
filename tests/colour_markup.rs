@@ -159,8 +159,6 @@ fn the_renderer_draws_an_overridden_quality_and_get_text_keeps_the_markup() {
 mod tooltip_lines {
     use super::{GREEN, Painted, WowLuaEnv, segments};
 
-    const BASE: [u8; 3] = [51, 102, 153];
-
     fn line(env: &WowLuaEnv, text: &str) -> Painted {
         env.exec(&format!(
             "GameTooltip:ClearLines(); GameTooltip:AddLine({text:?}, 0.2, 0.4, 0.6)"
@@ -172,9 +170,10 @@ mod tooltip_lines {
             .left_segments
             .iter()
             .map(|segment| {
-                let (r, g, b) = segment.color;
-                let rgb = [r, g, b].map(|channel| (channel * 255.0).round() as u8);
-                (segment.text.clone(), Some(rgb))
+                let rgb = segment.color.map(|color| {
+                    [color.r, color.g, color.b].map(|channel| (channel * 255.0).round() as u8)
+                });
+                (segment.text.clone(), rgb)
             })
             .collect()
     }
@@ -191,11 +190,11 @@ mod tooltip_lines {
         .unwrap();
         assert_eq!(
             line(&env, "|cnGREEN_FONT_COLOR:b|r c"),
-            segments(&[("b", Some(GREEN)), (" c", Some(BASE))])
+            segments(&[("b", Some(GREEN)), (" c", None)])
         );
         assert_eq!(
             line(&env, "|cnONLY_A_GLOBAL_COLOR:b|r c"),
-            segments(&[("|cnONLY_A_GLOBAL_COLOR:b", Some(BASE)), (" c", Some(BASE))])
+            segments(&[("|cnONLY_A_GLOBAL_COLOR:b", None), (" c", None)])
         );
     }
 

@@ -7,9 +7,9 @@ use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, table_get, val_to_string,
 };
-use crate::lua_api::tooltip::{TooltipLine, TooltipTextSegment, TooltipTexture};
+use crate::lua_api::tooltip::{TooltipLine, TooltipTexture};
 use crate::lua_bridge::stack_val;
-use crate::widget::{TextJustify, WidgetType};
+use crate::widget::{Color, TextJustify, TextSegment, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -36,7 +36,7 @@ fn tooltip_line_name(
     Some(format!("{tooltip_name}Text{suffix}{line_index}"))
 }
 
-fn find_existing_tooltip_line_id(
+pub(super) fn find_existing_tooltip_line_id(
     state: &LuaState,
     tooltip_id: u64,
     right_side: bool,
@@ -213,6 +213,20 @@ fn record_tooltip_line_child_id(
     ids[line_index - 1] = child_id;
 }
 
+/// The FontString of a row as Lua left it. Only a new FontString takes the row content.
+pub(super) fn tooltip_line_frame(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    right_side: bool,
+    line_index: usize,
+) -> LuaResult<Option<u64>> {
+    match find_existing_tooltip_line_id(state, tooltip_id, right_side, line_index) {
+        Some(_) => ensure_tooltip_line_id(state, tooltip_id, right_side, line_index),
+        None => sync_tooltip_line_frame(state, tooltip_id, right_side, line_index),
+    }
+}
+
+/// Write the content of a row to its FontString.
 pub(super) fn sync_tooltip_line_frame(
     state: &mut LuaState,
     tooltip_id: u64,
@@ -231,7 +245,7 @@ pub(super) fn sync_tooltip_line_frame(
     let Some(line) = line else {
         return Ok(None);
     };
-    write_tooltip_line_frame(state, line_id, line, right_side)?;
+    write_tooltip_line_frame(state, line_id, &line, right_side)?;
     // A FontString without a stored size takes its extent from its text, as
     // SetText does; a sole-anchor zero-size region has no valid rectangle (dd80779628).
     refresh_text_measurements(state, line_id);
@@ -241,71 +255,24 @@ pub(super) fn sync_tooltip_line_frame(
 fn write_tooltip_line_frame(
     state: &mut LuaState,
     line_id: u64,
-    line: TooltipLine,
+    line: &TooltipLine,
     right_side: bool,
 ) -> LuaResult<()> {
-    let wrap = line.wrap;
-    let (text, color, text_segments) = tooltip_line_frame_content(line, right_side);
-    let stripped = text
-        .as_ref()
-        .map(|value| crate::render::strip_wow_markup(value));
+    let content = line.content(right_side);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(line_id) {
-        frame.text = text;
-        frame.text_stripped = stripped;
-        frame.text_color = color;
-        frame.text_segments = text_segments;
+        frame.text = content.text.map(str::to_owned);
+        frame.text_stripped = content.text.map(crate::render::strip_wow_markup);
+        if content.text.is_some() {
+            frame.text_color = content.color;
+        }
+        frame.text_segments = content.segments.to_vec();
         if super::rows::rows_show_with_text() {
-            frame.word_wrap = !right_side && wrap;
+            frame.word_wrap = !right_side && line.wrap;
             frame.visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
         }
     }
     Ok(())
-}
-
-fn tooltip_line_frame_content(
-    line: TooltipLine,
-    right_side: bool,
-) -> (
-    Option<String>,
-    crate::widget::Color,
-    Vec<crate::widget::TextSegment>,
-) {
-    if right_side {
-        (
-            line.right_text,
-            tooltip_line_frame_color(line.right_color),
-            tooltip_line_frame_segments(line.right_segments),
-        )
-    } else {
-        (
-            Some(line.left_text),
-            tooltip_line_frame_color(line.left_color),
-            tooltip_line_frame_segments(line.left_segments),
-        )
-    }
-}
-
-fn tooltip_line_frame_color(color: (f32, f32, f32)) -> crate::widget::Color {
-    let (r, g, b) = color;
-    crate::widget::Color::new(r, g, b, 1.0)
-}
-
-fn tooltip_line_frame_segments(
-    segments: Vec<TooltipTextSegment>,
-) -> Vec<crate::widget::TextSegment> {
-    segments
-        .into_iter()
-        .map(|segment| crate::widget::TextSegment {
-            text: segment.text,
-            color: crate::widget::Color::new(
-                segment.color.0,
-                segment.color.1,
-                segment.color.2,
-                1.0,
-            ),
-        })
-        .collect()
 }
 
 fn push_tooltip_line_ref(
@@ -319,7 +286,7 @@ fn push_tooltip_line_ref(
         return Ok(1);
     }
     let line_id = if tooltip_line_exists(state, tooltip_id, line_index) {
-        sync_tooltip_line_frame(state, tooltip_id, right_side, line_index)?
+        tooltip_line_frame(state, tooltip_id, right_side, line_index)?
     } else {
         declared_tooltip_line_id(state, tooltip_id, right_side, line_index)?
     };
@@ -357,21 +324,22 @@ fn add_texture_line(
     texture: TooltipTexture,
 ) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
-    sim.tooltips
-        .entry(tooltip_id)
-        .or_default()
-        .lines
-        .push(TooltipLine {
-            left_text: legacy_texture_row_text(&texture),
-            left_color: (1.0, 1.0, 1.0),
-            left_segments: Vec::new(),
-            right_text: None,
-            right_color: (1.0, 1.0, 1.0),
-            right_segments: Vec::new(),
-            wrap: false,
-            texture: Some(texture),
-            inset: 0.0,
-        });
+    let lines = &mut sim.tooltips.entry(tooltip_id).or_default().lines;
+    lines.push(TooltipLine {
+        left_text: legacy_texture_row_text(&texture),
+        left_color: (1.0, 1.0, 1.0),
+        left_segments: Vec::new(),
+        right_text: None,
+        right_color: (1.0, 1.0, 1.0),
+        right_segments: Vec::new(),
+        wrap: false,
+        texture: Some(texture),
+        inset: 0.0,
+    });
+    let line_index = lines.len();
+    drop(sim);
+    super::line_data::write_row_frames(state, tooltip_id, line_index, false)?;
+    let mut sim = borrow_state_mut(state)?;
     refresh_tooltip_geometry(&mut sim, tooltip_id);
     Ok(0)
 }
@@ -488,11 +456,14 @@ fn line_color(state: &mut LuaState, line: Val, key: &str) -> (f32, f32, f32) {
     )
 }
 
+/// The colored pieces of supplied data. INFERRED: a piece in the color of its row has no
+/// color of its own.
 pub(super) fn line_color_segments(
     state: &mut LuaState,
     line: Val,
     key: &str,
-) -> Vec<TooltipTextSegment> {
+    row_color: (f32, f32, f32),
+) -> Vec<TextSegment> {
     let segments_table = table_get(state, line, key);
     let mut segments = Vec::new();
     let mut index = 1;
@@ -505,7 +476,8 @@ pub(super) fn line_color_segments(
         let text_val = table_get(state, segment, "text");
         let text = val_to_string(state, text_val).unwrap_or_default();
         let color = line_color(state, segment, "color");
-        segments.push(TooltipTextSegment { text, color });
+        let color = (color != row_color).then(|| Color::rgb(color.0, color.1, color.2));
+        segments.push(TextSegment { text, color });
         index += 1;
     }
 
@@ -526,18 +498,14 @@ pub(super) fn tooltip_line_from_table(state: &mut LuaState, line: Val) -> Option
     let right_color = line_color(state, line, "rightColor");
     let modern = crate::c_api::tooltip_data::enabled();
     let left_segments = if modern {
-        super::text_markup::presentation_segments(state, &left_text, left_color)
+        super::text_markup::presentation_segments(state, &left_text)
     } else {
-        line_color_segments(state, line, "leftColorSegments")
+        line_color_segments(state, line, "leftColorSegments", left_color)
     };
     let right_segments = if modern {
-        super::text_markup::presentation_segments(
-            state,
-            right_text.as_deref().unwrap_or(""),
-            right_color,
-        )
+        super::text_markup::presentation_segments(state, right_text.as_deref().unwrap_or(""))
     } else {
-        line_color_segments(state, line, "rightColorSegments")
+        line_color_segments(state, line, "rightColorSegments", right_color)
     };
     Some(TooltipLine {
         left_text,

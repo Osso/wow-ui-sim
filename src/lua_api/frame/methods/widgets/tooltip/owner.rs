@@ -2,7 +2,7 @@
 
 use super::super::shared::{opt_bool, opt_f32, opt_string};
 use super::content::{fire_tooltip_script, fire_tooltip_script_with_args};
-use super::line_frames::sync_tooltip_line_frame;
+use super::line_frames::tooltip_line_frame;
 #[cfg(feature = "forbidden-aspects")]
 use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::methods::{
@@ -499,9 +499,13 @@ pub(super) fn copy_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     };
     let source = {
         let sim = borrow_state(state)?;
-        sim.tooltips
-            .get(&source_id)
-            .map(inferred::inferred_copy_tooltip_source_with_font_string_state)
+        sim.tooltips.get(&source_id).map(|source| {
+            let mut copy = inferred::inferred_copy_tooltip_source_with_font_string_state(source);
+            copy.lines = (0..source.lines.len())
+                .map(|index| source.shown_line(&sim.widgets, index))
+                .collect();
+            copy
+        })
     };
     let Some(source) = source else {
         return Ok(0);
@@ -514,7 +518,13 @@ pub(super) fn copy_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     let preserved_x = target.anchor_x_offset;
     let preserved_y = target.anchor_y_offset;
     let preserved_pool = std::mem::take(&mut target.attachment_texture_ids);
+    let preserved_left_lines = std::mem::take(&mut target.left_line_ids);
+    let preserved_right_lines = std::mem::take(&mut target.right_line_ids);
     *target = source;
+    // The target shows the content in its own FontStrings.
+    target.left_line_ids = preserved_left_lines;
+    target.right_line_ids = preserved_right_lines;
+    target.anchored_left_lines = 0;
     // CopyTooltip attachment behavior is UNKNOWN. The source's pooled
     // textures belong to the source, so copied rows carry no attachments.
     target.attachment_texture_ids = preserved_pool;
@@ -527,6 +537,8 @@ pub(super) fn copy_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     target.anchor_type = preserved_anchor;
     target.anchor_x_offset = preserved_x;
     target.anchor_y_offset = preserved_y;
+    drop(sim);
+    super::rows::sync_replaced_rows(state, target_id)?;
     Ok(0)
 }
 
@@ -604,7 +616,9 @@ fn write_frame_stack_tooltip(
     td.lines
         .push(frame_stack_parent_line(frame_info.parent_label));
     super::attachments::release_tooltip_attachments(&mut sim, tooltip_id);
-    sim.set_frame_visible(tooltip_id, true);
+    drop(sim);
+    super::rows::sync_replaced_rows(state, tooltip_id)?;
+    borrow_state_mut(state)?.set_frame_visible(tooltip_id, true);
     Ok(())
 }
 
@@ -736,8 +750,8 @@ fn add_font_strings_for_legacy_profiles(state: &mut LuaState) -> LuaResult<u32> 
             .unwrap_or(0)
     };
     for line_index in 1..=line_count {
-        let _ = sync_tooltip_line_frame(state, tooltip_id, false, line_index)?;
-        let _ = sync_tooltip_line_frame(state, tooltip_id, true, line_index)?;
+        let _ = tooltip_line_frame(state, tooltip_id, false, line_index)?;
+        let _ = tooltip_line_frame(state, tooltip_id, true, line_index)?;
     }
     Ok(0)
 }

@@ -1,0 +1,71 @@
+//! The row FontString is the one source of the text and color of a tooltip row
+//! (docs/specs/tooltip-named-rows.md).
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn env_with(script: &str) -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, name in ipairs({ "RowSource", "RowTarget" }) do
+            CreateFrame("GameTooltip", name, UIParent):SetOwner(UIParent, "ANCHOR_NONE")
+        end
+        "#,
+    )
+    .unwrap();
+    env.exec(script).unwrap();
+    env
+}
+
+/// Wrath has no `GetLeftLine`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn reading_a_row_keeps_the_color_and_text_that_lua_gave_it() {
+    env_with(
+        r#"
+        RowSource:AddLine("first", 1, 0, 0)
+        local row = RowSource:GetLeftLine(1)
+        row:SetTextColor(0, 0, 1)
+        row:SetText("second")
+        assert(RowSource:GetLeftLine(1) == row)
+        local r, g, b = row:GetTextColor()
+        assert(r == 0 and g == 0 and b == 1, "color " .. r .. " " .. g .. " " .. b)
+        assert(row:GetText() == "second", row:GetText())
+        "#,
+    );
+}
+
+#[test]
+fn a_row_without_right_text_empties_the_old_right_font_string() {
+    env_with(
+        r#"
+        RowSource:AddDoubleLine("left", "right")
+        assert(RowSourceTextRight1:GetText() == "right")
+        RowSource:ClearLines()
+        RowSource:AddLine("alone")
+        assert(not RowSourceTextRight1:GetText(), RowSourceTextRight1:GetText())
+        "#,
+    );
+}
+
+#[test]
+fn a_copied_tooltip_shows_the_present_rows_in_its_own_font_strings() {
+    let env = env_with(
+        r#"
+        RowSource:AddLine("first", 1, 0, 0)
+        RowSourceTextLeft1:SetText("second")
+        RowSourceTextLeft1:SetTextColor(0, 0, 1)
+        RowTarget:AddLine("old", 0, 1, 0)
+        RowTarget:CopyTooltip(RowSource)
+        local r, g, b = RowTargetTextLeft1:GetTextColor()
+        assert(RowTargetTextLeft1:GetText() == "second", RowTargetTextLeft1:GetText())
+        assert(r == 0 and g == 0 and b == 1, "color " .. r .. " " .. g .. " " .. b)
+        "#,
+    );
+    let state = env.state().borrow();
+    let ids = ["RowSource", "RowTarget"].map(|name| {
+        let id = state.widgets.get_id_by_name(name).unwrap();
+        state.tooltips[&id].left_line_ids[0]
+    });
+    assert_ne!(ids[0], ids[1]);
+}

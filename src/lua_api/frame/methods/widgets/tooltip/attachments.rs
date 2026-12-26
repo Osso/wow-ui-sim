@@ -8,7 +8,7 @@ use super::super::shared::opt_string;
 use super::super::texture::{
     AtlasLayout, apply_atlas_to_frame, apply_rect_tex_coords, resolve_texture_value,
 };
-use super::line_frames::sync_tooltip_line_frame;
+use super::line_frames::tooltip_line_frame;
 use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_api::state::SimState;
@@ -185,7 +185,7 @@ fn selected_text_id(
     if existing.is_some() || right {
         return Ok(existing);
     }
-    sync_tooltip_line_frame(state, tooltip_id, false, row + 1)
+    tooltip_line_frame(state, tooltip_id, false, row + 1)
 }
 
 fn read_settings(state: &mut LuaState, options: Val) -> AttachmentSettings {

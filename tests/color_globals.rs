@@ -41,7 +41,8 @@ fn color_markup_before_color_lua_has_the_row_color() {
         .map(|segment| (segment.text.as_str(), segment.color))
         .collect();
     let green = 25.0 / 255.0;
-    assert_eq!(segments, [("Season 1", (green, 1.0, green))]);
+    let color = wow_ui_sim::widget::Color::rgb(green, 1.0, green);
+    assert_eq!(segments, [("Season 1", Some(color))]);
 }
 
 /// Rows that only the 12.1.7 table has; the PTR gamepad and profession files read them.
