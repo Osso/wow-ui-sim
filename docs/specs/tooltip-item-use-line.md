@@ -30,9 +30,23 @@ VERIFIED means the static evidence of clean room answers 309, 310, 312, 313 and 
 
 VERIFIED: Retail shows the effects before durability and requirements, Mists after them. In both, the remaining cooldown is after the requirements. The simulator has no line of durability, requirement or flavour yet, so this difference has no effect now. A lane that adds these lines must keep it.
 
+## Amounts
+
+VERIFIED on Retail, Mists and Forever by clean room answer 317; INFERRED on the other clients. The rules hold for all spell texts, also outside items.
+
+- [ ] An amount of 1000 or more has groups of three digits, and its fraction is cut. The separator is the client string `LARGE_NUMBER_SEPERATOR`.
+- [ ] From 1,000,000 the text is short: `1.2 million`. One decimal, cut, only after a whole part of one or two digits; `1 million` for 1,050,000.
+- [ ] The CVar `breakUpLargeNumbers` off gives plain digits. Its default is off on Era and Anniversary and on for the other clients.
+- [ ] Only `$s`, `$m`, `$o`, `$c`, `$p`, their capitals and `${...}` are amounts. Times, charges, radii, values of the player and numbers typed in the text stay as they are.
+- [ ] `${...}` below 1000 is a whole number; `${...}.N` has N decimals.
+- [ ] `$s` and `$o` with a spread: the average on Retail and PTR; `INT_SPELL_POINTS_SPREAD_TEMPLATE` with both limits elsewhere. On Forever `tooltipPointsShowMinAndMax` off gives the average.
+- [ ] `$o` is amount * duration / period, cut to an integer, without whole ticks. A row without a period has 5200 ms on Retail, PTR and Forever, and 5000 ms elsewhere.
+
+The generated texts mark an amount of 1000 or more as `${14000}` and a spread as `${280:360}`; `src/spell_description_resolver/amount_text.rs` writes both.
+
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 19196, PTR 19409, Forever 3900, Wrath 5626, Mists 4062, Era and Anniversary 5092. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 19196, PTR 19409, Forever 3899, Wrath 5626, Mists 4062, Era and Anniversary 5091. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
 
 INFERRED: where a description depends on the player (`$?` with a known spell, aura, class, player condition, quest, level or faction), the text is the last branch. Item spells with such a branch: Retail 286, PTR 289, Forever 22, Mists 10, Wrath 2, Era and Anniversary 9. A later step can choose the branch when the tooltip is made.
 
@@ -50,11 +64,15 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - `tests/ui_fix_84_item_use.rs`: bag, by-ID and toy routes, and `$z`, on Retail.
 - `tests/tooltip_measured_row_heights.rs`: the row heights of item 6948.
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.
-- Unit tests in `cooldown_text.rs` and `item_effect_texts.rs`.
+- `tests/forever_fix_63.rs`, `tests/forever_fix_64.rs`, `tests/forever_items_66.rs`: food and potions on Forever.
+- Unit tests in `cooldown_text.rs`, `item_effect_texts.rs` and `spell_description_resolver/amount_text.rs`.
 
 ## Known gaps
 
 - No line for a description that scales with a level, refers to a text that is not resolved, or has an unknown value.
 - Not modelled: lines of artifacts, runeforge powers, the PvP restriction and transmog; the red line above the maximum usable level; the previous rank; the glyph effect text; the created item and the reagents of a recipe; effects that item bonuses add; `SPELL_CHARGEUP_TIME` and `COOLDOWN_ON_LEAVE_COMBAT`.
 - The client subtracts the category reduction of the player from the total cooldown, and applies the spell modifiers. The simulator has none of them.
+- A change of the client strings in Lua does not change the amounts.
+- A spell attribute that adds one tick to `$o` is not modelled.
+- Era and Forever: spell 430948 has no text, because the value of `$t` for a row without a period is UNKNOWN.
 - UNKNOWN: when Retail puts a blank line before the first effect.

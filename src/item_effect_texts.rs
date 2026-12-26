@@ -90,7 +90,8 @@ mod tests {
                 let fields: Vec<_> = line.split('\t').collect();
                 let id: u32 = fields[0].parse().expect("ID");
                 assert!(fields.len() == 3 && id > last, "{line}");
-                assert!(!fields[2].replace("$z", "").contains('$'), "{line}");
+                let unmarked = fields[2].replace("$z", "").replace("${", "");
+                assert!(!unmarked.contains('$'), "{line}");
                 last = id;
             }
         }
