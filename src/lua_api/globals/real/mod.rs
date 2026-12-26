@@ -234,6 +234,8 @@ pub mod legacy_skills;
 pub(crate) mod legacy_sound;
 #[cfg(classic_client_api)]
 mod legacy_spell_book_verbs;
+#[cfg(not(modern_retail_api))]
+pub(crate) mod legacy_spell_class;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-era",

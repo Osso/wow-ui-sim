@@ -540,6 +540,8 @@ fn register_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_actor_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::combat_probes::register_all(lua)?;
     super::spell_state_probes::register_all(lua)?;
+    #[cfg(not(modern_retail_api))]
+    super::real::legacy_spell_class::register_all(lua)?;
     super::pvp_probes::register_all(lua)?;
     super::real::player_probes::register_all(lua)?;
     super::real::player_identity::register_all(lua)?;

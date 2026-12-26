@@ -35,11 +35,6 @@ if GetSpellBookItemInfo == nil and C_SpellBook ~= nil then
         return C_SpellBook.GetSpellBookItemInfo(...)
     end
 end
-if IsPassiveSpell == nil then
-    function IsPassiveSpell(_spellID)
-        return false
-    end
-end
 "#;
 
 #[cfg(not(modern_retail_api))]
@@ -157,7 +152,6 @@ mod tests {
         env.exec(
             r#"
             GetSpellInfo = function() return "existing" end
-            IsPassiveSpell = function() return true end
             IsPressHoldReleaseSpell = function() return true end
             IsSelectedSpellBookItem = function() return true end
             C_Spell = {
@@ -177,14 +171,11 @@ mod tests {
             super::apply_bootstrap(&mut lua).expect("legacy spell globals should apply");
         }
 
-        let (spell_name, passive, press_hold, selected): (String, bool, bool, bool) = env
-            .eval(
-                "return GetSpellInfo(1), IsPassiveSpell(1), IsPressHoldReleaseSpell(1), IsSelectedSpellBookItem(1)",
-            )
+        let (spell_name, press_hold, selected): (String, bool, bool) = env
+            .eval("return GetSpellInfo(1), IsPressHoldReleaseSpell(1), IsSelectedSpellBookItem(1)")
             .expect("legacy spell preservation probe should run");
 
         assert_eq!(spell_name, "existing");
-        assert!(passive);
         assert!(press_hold);
         assert!(selected);
     }

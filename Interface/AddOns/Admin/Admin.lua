@@ -593,6 +593,7 @@ handlers["pvp"] = function(args)
 end
 
 handlers["honor"] = function(args)
+    if not UnitHonorLevel then return Err("This client has no honor level.") end
     local lvl = tonumber(args[1])
     if not lvl then return Err("Usage: /aa honor <level>") end
     A_Admin.SetHonorLevel(lvl)

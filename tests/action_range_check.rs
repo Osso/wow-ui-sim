@@ -200,8 +200,9 @@ fn a_unit_that_the_spell_cannot_have_has_no_check() {
     );
 }
 
-/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 329, B), INFERRED on Era and
-/// Anniversary: Resurrection, Redemption and Rebirth have the corpse of a friendly player only.
+/// Resurrection, Redemption and Rebirth have the corpse of a friendly player only (INFERRED: rows of
+/// newer data). The rule of the target mask: VERIFIED on Retail, PTR, Forever and Mists (clean room
+/// answer 329, B), INFERRED on Era and Anniversary.
 #[test]
 fn a_resurrection_has_a_range_to_a_dead_friend_only() {
     let env = range_env();

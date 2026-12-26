@@ -68,12 +68,12 @@ Display formatting/maximum and secret-output behavior remain Retail125-scoped. O
 - [x] **VERIFIED (Retail 12.1.5.70688):** `GetVisibilityInfo` publishes zero values when its shared context query fails and three Booleans on success. A successful table miss publishes false, false, false.
 - [ ] The simulator uses an explicit null-context override and host-supplied visibility rows. The native visibility tables and specialization-context selector remain UNKNOWN.
 
-### Related Retail ranged-auto-attack identifier
+### Related ranged-auto-attack identifier
 
 - [x] **VERIFIED (Retail 12.1.5.70688):** `C_Spell.IsRangedAutoAttackSpell` compares its resolved identifier with one shared ranged-ID field. The field starts at zero in the initial image; zero therefore compares true before runtime writes.
-- [x] **VERIFIED (Retail 12.1.5.70688):** the update writer stores an ID when its Spell record has `attributes_9 & 16_777_216 != 0`. Removal clears only when the removed ID equals the stored ID.
-- [ ] The simulator reads the ranged attribute of the [client spell table](client-spell-table.md) and exposes `ranged_auto_attack_spell_id` as a simulator state input. The exact DB2 column identity remains UNKNOWN.
-- [ ] **INFERRED:** `A_Admin.LearnSpell` and `A_Admin.UnlearnSpell` supply simulator writer inputs. They are not names for the unknown native dispatcher cases.
+- [x] **VERIFIED (Retail 12.1.5.70688):** the update writer stores an ID when its `SpellMisc` row has bit 24 of `Attributes_4` (Retail, PTR, Forever and Mists; clean room answer 324, D). A later spell with the bit replaces it. Removal clears only when the removed ID equals the stored ID: VERIFIED on Mists and PTR, INFERRED on Retail and Forever.
+- [ ] The simulator reads the ranged attribute of the [client spell table](client-spell-table.md) and exposes `ranged_auto_attack_spell_id` as a simulator state input. Each client but Wrath has the query; the rule is INFERRED on Era and Anniversary.
+- [ ] **INFERRED:** each learned or forgotten spell, also with `A_Admin.LearnSpell` and `A_Admin.UnlearnSpell`, is a writer input. A new class or level writes the known spells in the order of their IDs.
 - [ ] **UNKNOWN:** the dispatcher case meanings, additional spell-list update trigger, and update order at login remain unresolved. No native event name is assigned.
 
 ### PTR 12.1.7.70493 ranged-auto-attack query
@@ -93,7 +93,7 @@ Display formatting/maximum and secret-output behavior remain Retail125-scoped. O
 - `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`: older explicit count input, INFERRED active-player context with a host null override, empty-default host reagent pairs, the INFERRED empty-default Retail metadata-source input, and host visibility rows.
 - `src/c_api/c_spell_counts.rs`: profile-specific cast/display producers. Retail 12.1.5 uses the Spell catalog gate, shared context predicate, first-eight signed16 reagent limits, inventory traversal and verified reagent-before-charge display mode. `src/c_api/spell_reagent_inventory.rs` owns metadata/containment inputs, storage selection and empty-default property candidates; native property identity/decoding, detailed eligibility, active records and full policy secrecy remain unmodeled.
 - `src/c_api/c_spell.rs`: Retail 12.1.5 spell-identifier conversion; registration for `IsRangedAutoAttackSpell` and `GetVisibilityInfo`; shared ranged-ID comparison, metadata-mask writer, equal-ID removal, and visibility output publication.
-- `src/lua_api/globals/admin.rs`: INFERRED Retail host wiring from `A_Admin.LearnSpell`/`UnlearnSpell` into the verified ranged-ID writer and remover; no native dispatcher labels.
+- `src/lua_api/globals/admin.rs`: `A_Admin.LearnSpell`/`UnlearnSpell`; `src/lua_api/state/class_kit.rs` has the ranged-ID writer inputs.
 - `src/lua_api/workarounds/temporary/spell_metadata_defaults.rs` and `spell_static_defaults.rs`: the replaced Retail defaults are no longer published.
 - `src/c_api/c_action_bar_counts.rs`: shared count formatter and replacement/maximum parsers.
 - `tests/spell_native_verified.rs`: optional Retail 12.1.5 API and original-consumer tests, including explicitly labeled INFERRED host mappings.

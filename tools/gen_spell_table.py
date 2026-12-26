@@ -6,7 +6,8 @@ Usage: gen_spell_table.py --cache DIR [--out DIR] [CLIENT ...]
 Without CLIENT all tables are written. The build of each client is in `classic_db2.py`.
 A table has each spell of `SpellName` with its name, its subtext (`Spell`), the icon, the school
 mask and four attributes of its `SpellMisc` row, the first target of its `SpellEffect` row 0, the
-size of its effect list and four bits of its target mask (`target_flags`).
+size of its effect list, the units of its target mask (`unit_flags`) and its class: harmful, helpful
+or neither, for a query of the spell and for `IsHarmfulAction` (`classify`, `classify_action`).
 The rows are those of difficulty 0. A value is 0 or empty without its row. Layout, little endian,
 no compression:
 
@@ -16,8 +17,8 @@ no compression:
     u32 icon file IDs, ascending
     u16 icon of each spell, an index into the icon file IDs
     u16 detail record of each spell, an index
-    detail records: u32 offset of the subtext, u8 school mask, u8 target, u8 flags (`FLAGS` and
-        `target_flags`), u8 number of effects
+    detail records: u32 offset of the subtext, u8 school mask, u8 target, u16 flags (`FLAGS`,
+        `TARGET_BITS` and the constants after it), u8 number of effects
     names and subtexts in UTF-8, each with a zero byte at its end; equal texts are stored one time
 
 `crates/sim-data-profile/src/spell_table.rs` reads it. Each table is read back and compared
@@ -34,29 +35,45 @@ from typing import NamedTuple
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables, effect_counts
 
 HEADER = struct.Struct("<3I")
-DETAIL = struct.Struct("<I4B")
-# (column of `SpellMisc`, its bit, the flag): passive, trade spell, ranged auto attack, can have
-# a dead target (VERIFIED, clean room answer 329, B; its name is INFERRED).
+DETAIL = struct.Struct("<IBBHB")
+# (column of `SpellMisc`, its bit, the flag): passive, trade spell, ranged auto attack (VERIFIED,
+# clean room answer 324, D), can have a dead target (VERIFIED, clean room answer 329, B; its name is
+# INFERRED).
 FLAGS = (
     ("Attributes_0", 0x40, 1),
     ("Attributes_0", 0x20, 2),
-    ("Attributes_9", 0x1000000, 4),
+    ("Attributes_4", 1 << 24, 4),
     ("Attributes_2", 1, 64),
 )
-TARGETS_CORPSE_ALLY, TARGETS_CORPSE_ENEMY, TARGETS_DEAD_UNIT, TARGETS_FRIEND = 8, 16, 32, 128
-# (mask of `SpellTargetRestrictions.Targets`, the flag). A friend: any unit, raid, party or ally.
+CORPSE_ALLY, CORPSE_ENEMY, DEAD_UNIT, FRIENDLY_UNIT, ENEMY_UNIT, ANY_UNIT = 8, 16, 32, 128, 256, 512
+# (mask of `SpellTargetRestrictions.Targets`, the flag). A friendly unit: raid, party or ally.
 TARGET_BITS = (
-    (0x8000, TARGETS_CORPSE_ALLY),
-    (0x200, TARGETS_CORPSE_ENEMY),
-    (0x400, TARGETS_DEAD_UNIT),
-    (0x10E, TARGETS_FRIEND),
+    (0x8000, CORPSE_ALLY),
+    (0x200, CORPSE_ENEMY),
+    (0x400, DEAD_UNIT),
+    (0x10C, FRIENDLY_UNIT),
+    (0x80, ENEMY_UNIT),
+    (0x2, ANY_UNIT),
 )
-# The targets of an effect that add an ally, a party or a raid member to the mask (clean room answer
-# 329, B: VERIFIED on Retail, PTR, Forever and Mists).
-FRIENDLY_TARGETS = {21, 45, 118, 132, 35, 57}
-# VERIFIED on Retail, PTR and Forever: this one adds the corpse of an ally. VERIFIED: not on Mists.
-# INFERRED: not on Era, Anniversary and Wrath.
-CORPSE_ALLY_TARGET = 121
+# The class of a spell: harmful, helpful or no flag. Two flags for a query of the spell, two for
+# `IsHarmfulAction`.
+HARMFUL, HELPFUL, HARMFUL_ACTION, FRIENDLY_ACTION = 1024, 2048, 4096, 8192
+# `IsHarmfulAction` accepts the spell in each kind of slot (VERIFIED, clean room answer 324, B4): the
+# first effect is Attack, or `SpellMisc` has both attributes.
+ATTACK_ACTION = 16384
+ATTACK_EFFECT = 78
+ATTACK_ATTRIBUTES = (("Attributes_0", 0x2), ("Attributes_2", 0x20))
+# The bit that a target of an effect adds to the mask. The friendly targets are VERIFIED on Retail,
+# PTR, Forever and Mists (answer 329, B), the enemy targets on Retail, PTR and Forever for the first
+# effect (answer 324, B4). INFERRED: the other clients and effects, and any unit for 25.
+MASK_OF_TARGET = {6: 0x80, 53: 0x80, 25: 0x2, 35: 0x8, 57: 0x4}
+MASK_OF_TARGET |= dict.fromkeys((21, 45, 118, 132), 0x100)
+# The targets that decide the class (VERIFIED, answer 324, A1; Era, Anniversary and Wrath as Mists,
+# INFERRED for Era and Anniversary, UNKNOWN for Wrath).
+HARMFUL_TARGETS = {2, 6, 15, 16, 24, 28, 54, 93, 104, 129, 134}
+HELPFUL_TARGETS = {1, 3, 4, 5, 20, 21, 27, 29, 30, 31, 33, 34, 35, 45, 56, 57, 58, 59}
+HELPFUL_TARGETS |= {118, 119, 121, 128, 132, 133, 136}
+HARMFUL_EFFECT_ATTRIBUTE = 0x1000
 CLIENTS = (*BUILDS, *MAINLINE_BUILDS)
 DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
 
@@ -74,30 +91,98 @@ class Spell(NamedTuple):
         return self[2:]
 
 
+class Effect(NamedTuple):
+    kind: int
+    attributes: int
+    targets: tuple
+
+
 def misc_values(row):
     flags = sum(flag for column, bit, flag in FLAGS if int(row[column]) & bit)
+    if all(int(row[column]) & bit for column, bit in ATTACK_ATTRIBUTES):
+        flags |= ATTACK_ACTION
     icon, school = int(row["SpellIconFileDataID"]), int(row["SchoolMask"])
     return {"icon": icon, "school": school, "flags": flags}
 
 
-def target_flags(tables):
-    """`{spell ID: flags}`: the bits of the target mask that decide about dead units."""
-    flags = {}
-    for row in tables.rows("SpellTargetRestrictions"):
-        if row["DifficultyID"] == "0":
-            mask = int(row["Targets"])
-            found = sum(flag for bits, flag in TARGET_BITS if mask & bits)
-            flags.setdefault(int(row["SpellID"]), found)
+def read_effects(tables):
+    """`{spell ID: {effect index: Effect}}` of difficulty 0."""
+    effects = {}
     for row in tables.rows("SpellEffect"):
-        if row["DifficultyID"] != "0":
-            continue
-        spell = int(row["SpellID"])
-        targets = {int(row["ImplicitTarget_0"]), int(row["ImplicitTarget_1"])}
-        if targets & FRIENDLY_TARGETS:
-            flags[spell] = flags.get(spell, 0) | TARGETS_FRIEND
-        if CORPSE_ALLY_TARGET in targets and tables.client in MAINLINE_BUILDS:
-            flags[spell] = flags.get(spell, 0) | TARGETS_CORPSE_ALLY
-    return flags
+        targets = int(row["ImplicitTarget_0"]), int(row["ImplicitTarget_1"])
+        effect = Effect(int(row["Effect"]), int(row["EffectAttributes"]), targets)
+        if row["DifficultyID"] == "0":
+            effects.setdefault(int(row["SpellID"]), {})[int(row["EffectIndex"])] = effect
+    return effects
+
+
+def read_masks(tables):
+    """`{spell ID: Targets}` of difficulty 0."""
+    masks = {}
+    for row in tables.rows("SpellTargetRestrictions"):
+        mask = int(row["Targets"])
+        if row["DifficultyID"] == "0":
+            masks.setdefault(int(row["SpellID"]), mask)
+    return masks
+
+
+def mask_of_target(client, target):
+    """The target 153 adds a raid member on PTR and Forever (VERIFIED, answer 324, B4)."""
+    if target == 153 and client in ("ptr", "wowforever"):
+        return 0x4
+    return MASK_OF_TARGET.get(target, 0)
+
+
+def unit_flags(client, mask, targets):
+    """The units that the spell can have: the mask and the targets of all effects."""
+    for target in targets:
+        mask |= mask_of_target(client, target)
+    # VERIFIED: 121 adds the corpse of an ally on Retail, PTR and Forever, not on Mists (answer 329,
+    # B). INFERRED: not on Era, Anniversary and Wrath.
+    if 121 in targets and client in MAINLINE_BUILDS:
+        mask |= 0x8000
+    return sum(flag for bits, flag in TARGET_BITS if mask & bits)
+
+
+def classify(client, mask, effects, targets):
+    """`HARMFUL`, `HELPFUL` or 0. VERIFIED on Retail, PTR, Forever and Mists (answer 324, A1). Not
+    read: the target graph of an effect, which six spells of Retail have."""
+    for bit, result in ((0x100, HELPFUL), (0x80, HARMFUL), (0x2, 0)):
+        if mask & bit:
+            return result
+    harmful = HARMFUL_TARGETS | ({53} if client in MAINLINE_BUILDS else set())
+    only_there = {"ptr": {153}, "wowforever": {153}, "retail": set()}
+    helpful = HELPFUL_TARGETS | only_there.get(client, {61})
+    if targets & harmful or any(e.attributes & HARMFUL_EFFECT_ATTRIBUTE for e in effects):
+        return HARMFUL
+    return HELPFUL if targets & helpful else 0
+
+
+def classify_action(client, mask, first):
+    """The class for `IsHarmfulAction` on Retail, PTR and Forever: the mask and the first target of
+    the first effect only (VERIFIED, answer 324, B4)."""
+    mask |= mask_of_target(client, first.targets[0]) if first else 0
+    if mask & 0x80:
+        return HARMFUL_ACTION
+    return FRIENDLY_ACTION if mask & 0x10C else 0
+
+
+def target_flags(tables):
+    """`{spell ID: flags}` of the target mask and of the effects."""
+    client, masks, effects = tables.client, read_masks(tables), read_effects(tables)
+    found = {}
+    for spell in masks.keys() | effects.keys():
+        mask, rows = masks.get(spell, 0), effects.get(spell, {})
+        targets = {target for effect in rows.values() for target in effect.targets}
+        first = rows.get(0)
+        kind = classify(client, mask, rows.values(), targets)
+        if client in MAINLINE_BUILDS:
+            action = classify_action(client, mask, first)
+        else:
+            action = {HARMFUL: HARMFUL_ACTION, HELPFUL: FRIENDLY_ACTION, 0: 0}[kind]
+        attack = ATTACK_ACTION if first and first.kind == ATTACK_EFFECT else 0
+        found[spell] = unit_flags(client, mask, targets) | kind | action | attack
+    return found
 
 
 def source_rows(tables):
@@ -113,7 +198,7 @@ def source_rows(tables):
         if row["DifficultyID"] == row["EffectIndex"] == "0"
     }
     counts = effect_counts(tables.rows("SpellEffect"))
-    restrictions = target_flags(tables)
+    flags = target_flags(tables)
     subtexts = {int(row["ID"]): row["NameSubtext_lang"] for row in tables.rows("Spell")}
     names = {int(row["ID"]): row["Name_lang"] for row in tables.rows("SpellName")}
     if len(names) != len(tables.rows("SpellName")):
@@ -122,7 +207,7 @@ def source_rows(tables):
     def values(spell):
         found = {"subtext": subtexts.get(spell, ""), "target": targets.get(spell, 0)}
         found |= {"effects": counts.get(spell, 0)} | misc.get(spell, {})
-        found["flags"] = found.get("flags", 0) | restrictions.get(spell, 0)
+        found["flags"] = found.get("flags", 0) | flags.get(spell, 0)
         return found
 
     return {spell: Spell(name, **values(spell)) for spell, name in names.items()}
@@ -212,6 +297,8 @@ def provenance(tables, data, spells):
         "without_icon": sum(spell.icon == 0 for spell in spells.values()),
         "with_subtext": sum(bool(spell.subtext) for spell in spells.values()),
         "passive": sum(spell.flags & 1 for spell in spells.values()),
+        "harmful": sum(bool(spell.flags & HARMFUL) for spell in spells.values()),
+        "helpful": sum(bool(spell.flags & HELPFUL) for spell in spells.values()),
         "without_name": sum(not spell.name for spell in spells.values()),
         "sha256": hashlib.sha256(data).hexdigest(),
     }

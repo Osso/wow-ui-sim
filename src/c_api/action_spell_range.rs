@@ -4,7 +4,7 @@ use crate::c_api::action_macros::{MacroTarget, resolve_slot_macro, target_withou
 use crate::c_api::action_usability::replacement;
 use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
-use crate::lua_api::game_data::{SpellTargetType, spell_target_type};
+use crate::lua_api::game_data::{SpellTargetType, spell_has_reaction, spell_target_type};
 use crate::lua_api::globals::real::modifier_keys::is_self_cast_key_down;
 use crate::lua_api::globals::targeting_verbs::{cast_target_for_unit, unit_record};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
@@ -106,22 +106,11 @@ fn can_have(spell: u32, unit: &TargetInfo) -> bool {
     let Some(row) = spell_table::client_table().row(spell) else {
         return false;
     };
-    has_unit_range(spell)
-        && if unit.health > 0 {
-            can_have_living(spell, &row, unit)
-        } else {
-            can_have_dead(spell, &row, unit)
-        }
-}
-
-fn can_have_living(spell: u32, row: &SpellRow, unit: &TargetInfo) -> bool {
-    if row.has(SpellFlag::DeadUnit) {
-        return false;
+    if unit.health > 0 {
+        !row.has(SpellFlag::DeadUnit) && spell_has_reaction(spell, unit)
+    } else {
+        can_have_dead(spell, &row, unit)
     }
-    if row.has(SpellFlag::CorpseAlly) || row.has(SpellFlag::CorpseEnemy) {
-        return target_mask_has(spell, row, unit);
-    }
-    spell_target_type(spell).accepts(unit)
 }
 
 /// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 329, B): a corpse bit takes a dead
@@ -140,24 +129,7 @@ fn can_have_dead(spell: u32, row: &SpellRow, unit: &TargetInfo) -> bool {
         SpellFlag::AllowsDeadTarget,
     ];
     (unit.is_player && row.has(corpse))
-        || (passes.into_iter().any(|flag| row.has(flag)) && target_mask_has(spell, row, unit))
-}
-
-/// Whether the target mask names the reaction of the unit. The hostile part comes from the first target
-/// of the spell; the table has no bit for it.
-fn target_mask_has(spell: u32, row: &SpellRow, unit: &TargetInfo) -> bool {
-    if unit.is_enemy {
-        spell_target_type(spell) == SpellTargetType::Harmful
-    } else {
-        row.has(SpellFlag::FriendlyUnit)
-    }
-}
-
-/// False for a passive spell and for a spell on the player only.
-fn has_unit_range(spell: u32) -> bool {
-    let range = crate::spell_ranges::spell_range(spell);
-    spell_target_type(spell) != SpellTargetType::SelfOnly
-        || range.hostile.maximum.max(range.friendly.maximum) > 0
+        || (passes.into_iter().any(|flag| row.has(flag)) && spell_has_reaction(spell, unit))
 }
 
 /// The supplied value for the spell and the unit with this GUID.

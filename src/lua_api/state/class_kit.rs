@@ -2,13 +2,15 @@
 //! of the client. See `docs/specs/spell-usability.md`.
 
 use super::SimState;
-use crate::lua_api::globals::spellbook_data::player_knows_spell;
+use crate::c_api::c_spell::{clear_ranged_auto_attack_spell, record_ranged_auto_attack_spell};
+use crate::lua_api::globals::spellbook_data::{known_player_spells, player_knows_spell};
 use std::collections::HashMap;
 
 impl SimState {
     /// Call after a change of class, race, level or specialization.
     pub fn refresh_class_kit(&mut self) {
         source::learn_class_spells(self);
+        self.select_ranged_auto_attack();
         self.refresh_shapeshift_forms();
         self.reseed_action_bar();
         // The pages of the bar decide if the start stance is entered.
@@ -22,6 +24,7 @@ impl SimState {
     pub(crate) fn learn_spell(&mut self, spell_id: u32) -> Option<Vec<u32>> {
         // Retail also knows the spells of its class catalogue.
         let was_known = player_knows_spell(self, spell_id);
+        record_ranged_auto_attack_spell(self, spell_id);
         if !self.known_spells.insert(spell_id) {
             return None;
         }
@@ -52,10 +55,21 @@ impl SimState {
     pub(crate) fn unlearn_spell(&mut self, spell_id: u32) -> bool {
         let was_known =
             self.known_spells.remove(&spell_id) | self.imported_bar_spells.remove(&spell_id);
+        clear_ranged_auto_attack_spell(self, spell_id);
         self.refresh_shapeshift_forms();
         self.enter_start_stance();
         self.usability_watch.mark_dirty();
         was_known
+    }
+
+    /// The client keeps the last added ranged attack. INFERRED: the kit adds its spells by ID.
+    fn select_ranged_auto_attack(&mut self) {
+        let mut known: Vec<u32> = known_player_spells(self).collect();
+        known.sort_unstable();
+        self.ranged_auto_attack_spell_id = 0;
+        for spell_id in known {
+            record_ranged_auto_attack_spell(self, spell_id);
+        }
     }
 
     /// A bar that differs from the last seeded bar is the user's and stays.

@@ -3,6 +3,7 @@
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod supplemental;
 
+use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
 use crate::lua_api::globals::{combat_verbs, spellbook_data};
@@ -14,7 +15,6 @@ use crate::lua_api::state::{SimState, SpellFlyoutInfo, SpellFlyoutSlot};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_lookup::spell_exists;
-use crate::spells;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -252,26 +252,21 @@ fn catalog_trade_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn catalog_helpful(state: &mut LuaState) -> LuaResult<u32> {
-    catalog_reach(state, super::item_spell::item_range::Reach::Helpful)
+    catalog_targeting(state, SpellTargeting::Helpful)
 }
 
 fn catalog_harmful(state: &mut LuaState) -> LuaResult<u32> {
-    catalog_reach(state, super::item_spell::item_range::Reach::Harmful)
+    catalog_targeting(state, SpellTargeting::Harmful)
 }
 
-fn catalog_reach(
-    state: &mut LuaState,
-    reach: super::item_spell::item_range::Reach,
-) -> LuaResult<u32> {
+/// INFERRED: the class of `C_Spell.IsSpellHelpful` and `IsSpellHarmful`. The stock file
+/// `11_0_0_SpellBookAPITransitionGuide.lua` puts both pairs in the place of one old pair.
+fn catalog_targeting(state: &mut LuaState, expected: SpellTargeting) -> LuaResult<u32> {
     let id = catalog_spell_id(state)?;
-    let value = id.and_then(spells::get_spell).is_some_and(|spell| {
-        // The spell catalog carries the first effect's implicit target. An
-        // unrestricted unit target can be friendly or hostile.
-        let target = u32::from(spell.implicit_target);
-        target == 25
-            || super::item_spell::item_range::classify_reach(None, &[(0, target, 0)]) == reach
-    });
-    state.push(Val::Bool(value));
+    let sim = borrow_state(state)?;
+    let targeting = id.and_then(|id| spell_targeting(&sim, id));
+    drop(sim);
+    state.push(Val::Bool(targeting == Some(expected)));
     Ok(1)
 }
 

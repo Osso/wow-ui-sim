@@ -14,10 +14,9 @@
 //! - `GetSpellLink(spellID)` → spell hyperlink string or nil.
 //! - `GetSpellName(spellID)` → localized name, or no values on a catalog miss.
 //! - `IsAutoAttackSpell(spellID)` → true for spell 6603.
-//! - Retail 12.1.5 and PTR 70493 `IsRangedAutoAttackSpell` compares the shared ranged-ID input.
+//! - `IsRangedAutoAttackSpell(spellID)` → compares the stored ranged attack of the player.
 //! - Retail 12.1.5 `GetVisibilityInfo` publishes host-supplied rows or the verified miss result.
-//! - `IsSpellHelpful(spellID)` → the supplied classification, else true for self-targeted spells.
-//! - `IsSpellHarmful(spellID)` → the supplied classification, else true for the other known spells.
+//! - `IsSpellHelpful(spellID)`, `IsSpellHarmful(spellID)` → the class of the spell (`docs/specs/spell-class.md`).
 //! - `GetMountFromSpell(spellID)` → scans `world.mounts` for matching spell
 //!   id, returns mount_id or nil.
 //! - `IsSelfBuff(spellID)` → true when `implicit_target == 1` (Self), else false.
@@ -56,25 +55,23 @@ use crate::spell_cast_times::player_cast_time_ms;
 use crate::spell_lookup as spells;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
-#[cfg(modern_retail_api)]
-use sim_data_profile::spell_table::SpellFlag;
+use sim_data_profile::spell_table::{self, SpellFlag};
 
 type SpellScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
 
 const SPELL_INFO_HASH_FIELDS: usize = 7;
 const SPELL_COOLDOWN_HASH_FIELDS: usize = 5;
-#[cfg(modern_retail_api)]
 const SPELL_PASSIVE_ATTRIBUTE_MASK: u32 = 64;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 const SPELL_PASSIVE_API: &str = "C_Spell.IsSpellPassive";
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 const SPELL_PASSIVE_USAGE: &str =
     "Usage: local isPassive = C_Spell.IsSpellPassive(spellIdentifier)";
 const VISIBILITY_API: &str = "C_Spell.GetVisibilityInfo";
 const VISIBILITY_USAGE: &str = "Usage: local hasCustom, alwaysShowMine, showForMySpec = C_Spell.GetVisibilityInfo(spellID, visibilityType)";
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 const RANGED_AUTO_ATTACK_API: &str = "C_Spell.IsRangedAutoAttackSpell";
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 const RANGED_AUTO_ATTACK_USAGE: &str =
     "Usage: local isRangedAutoAttack = C_Spell.IsRangedAutoAttackSpell(spellIdentifier)";
 const MAX_VISIBILITY_TYPE: u8 = 2;
@@ -153,20 +150,13 @@ fn register_spell_range_and_load_queries(state: &mut LuaState, ns: GcRef<Table>)
 }
 
 fn register_ranged_attack_and_visibility(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(modern_retail_api)]
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        table_set_rust_fn_static(
-            state,
-            ns,
-            "IsRangedAutoAttackSpell",
-            is_ranged_auto_attack_spell,
-        )?;
-    }
+    #[cfg(not(feature = "client-wrath"))]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "IsRangedAutoAttackSpell",
+        is_ranged_auto_attack_spell,
+    )?;
     // The supplied visibility query compiles independently; publication
     // retains the historical epoch for Retail/PTR and the matching Forever pin.
     use crate::client_profile::{ACTIVE, ClientProfile};
@@ -292,7 +282,7 @@ const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     ("IsActiveSpell", presentation::is_active_spell),
     ("DoesSpellExist", does_spell_exist),
     ("IsSpellDataCached", is_spell_data_cached),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("IsSpellPassive", is_spell_passive),
     ("IsSelfBuff", is_self_buff),
     ("IsAutoAttackSpell", is_auto_attack_spell),
@@ -1247,7 +1237,6 @@ fn is_spell_data_cached(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The passive attribute: that of a host mask, else that of the client table.
-#[cfg(modern_retail_api)]
 pub(crate) fn has_passive_attribute(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {
     match sim.spell_passive_attribute_masks.get(&spell_id) {
         Some(attributes) => attributes & SPELL_PASSIVE_ATTRIBUTE_MASK != 0,
@@ -1255,10 +1244,10 @@ pub(crate) fn has_passive_attribute(sim: &crate::lua_api::SimState, spell_id: u3
     }
 }
 
-/// VERIFIED (Forever SpellDocumentation.lua:965–977): accepts a SpellIdentifier and returns bool.
-/// R88i.14: the client tests mask 64 on an existing record. INFERRED: that is `Attributes_0` of
-/// `SpellMisc`, and Forever does as Retail.
-#[cfg(modern_retail_api)]
+/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 324, C): the bit 0x40 of
+/// `Attributes_0` of `SpellMisc`, without a condition on the spells of the player, and false for a
+/// missing spell. INFERRED on Era and Anniversary.
+#[cfg(not(feature = "client-wrath"))]
 fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_retail_spell_identifier(
         state,
@@ -1276,7 +1265,8 @@ fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 324, D): the one stored ID, also 0.
+#[cfg(not(feature = "client-wrath"))]
 fn is_ranged_auto_attack_spell(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_retail_spell_identifier(
         state,
@@ -1292,7 +1282,7 @@ fn is_ranged_auto_attack_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn read_retail_spell_identifier(
     state: &LuaState,
     value: Val,
@@ -1319,7 +1309,7 @@ pub(crate) fn read_retail_spell_identifier(
     }
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn parse_retail_spell_number(number: f64, api: &str, usage: &str) -> LuaResult<Option<u32>> {
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
         return Err(super::helpers::bad_argument(1, api, usage));
@@ -1327,14 +1317,13 @@ fn parse_retail_spell_number(number: f64, api: &str, usage: &str) -> LuaResult<O
     Ok(u32::try_from(number.trunc() as i32).ok())
 }
 
-#[cfg(feature = "retail-12-1-5")]
+/// The client stores the last added spell with this attribute.
 pub(crate) fn record_ranged_auto_attack_spell(sim: &mut crate::lua_api::SimState, spell_id: u32) {
     if spells::has_flag(spell_id, SpellFlag::RangedAutoAttack) {
         sim.ranged_auto_attack_spell_id = spell_id;
     }
 }
 
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn clear_ranged_auto_attack_spell(sim: &mut crate::lua_api::SimState, spell_id: u32) {
     if sim.ranged_auto_attack_spell_id == spell_id {
         sim.ranged_auto_attack_spell_id = 0;
@@ -1453,27 +1442,47 @@ pub enum SpellTargeting {
     Harmful,
 }
 
-pub(crate) fn supplied_spell_targeting(
-    state: &LuaState,
+/// The class of a spell; `None` is neither. The supplied class wins over the spell table. The rule is
+/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 324, A); `tools/gen_spell_table.py`
+/// applies it.
+pub(crate) fn spell_targeting(
+    sim: &crate::lua_api::SimState,
     spell_id: u32,
-) -> LuaResult<Option<SpellTargeting>> {
-    let sim = borrow_state(state)?;
-    Ok(sim.supplied_spell_targeting.get(&spell_id).copied())
+) -> Option<SpellTargeting> {
+    let supplied = sim.supplied_spell_targeting.get(&spell_id).copied();
+    supplied.or_else(|| table_targeting(spell_id, SpellFlag::Harmful, SpellFlag::Helpful))
 }
 
-fn table_spell_targeting(spell_id: u32) -> Option<SpellTargeting> {
-    let spell = spells::get_spell(spell_id)?;
-    Some(match spell.implicit_target {
-        1 => SpellTargeting::Helpful,
-        _ => SpellTargeting::Harmful,
+/// The class for `IsHarmfulAction`, which has its own rule on Retail, PTR and Forever (answer 324, B4).
+pub(crate) fn action_targeting(
+    sim: &crate::lua_api::SimState,
+    spell_id: u32,
+) -> Option<SpellTargeting> {
+    let supplied = sim.supplied_spell_targeting.get(&spell_id).copied();
+    supplied.or_else(|| {
+        table_targeting(
+            spell_id,
+            SpellFlag::HarmfulAction,
+            SpellFlag::FriendlyAction,
+        )
     })
 }
 
-/// The supplied classification wins over the spell table. An unknown spell has none.
+fn table_targeting(
+    spell_id: u32,
+    harmful: SpellFlag,
+    helpful: SpellFlag,
+) -> Option<SpellTargeting> {
+    let row = spell_table::client_table().row(spell_id)?;
+    if row.has(harmful) {
+        return Some(SpellTargeting::Harmful);
+    }
+    row.has(helpful).then_some(SpellTargeting::Helpful)
+}
+
 fn push_targeting_match(state: &mut LuaState, expected: SpellTargeting) -> LuaResult<u32> {
     let spell_id = read_spell_number_or_name(state)?;
-    let targeting =
-        supplied_spell_targeting(state, spell_id)?.or_else(|| table_spell_targeting(spell_id));
+    let targeting = spell_targeting(&*borrow_state(state)?, spell_id);
     state.push(Val::Bool(targeting == Some(expected)));
     Ok(1)
 }
@@ -1746,11 +1755,12 @@ pub(crate) fn push_spell_loss_of_control_snapshot(
     super::loss_of_control::push_loss_of_control_info(state, &info, restricted)
 }
 
-#[cfg(all(test, feature = "retail-12-1-5"))]
+#[cfg(all(test, any(feature = "retail-12-1-5", feature = "client-mists")))]
 mod ranged_auto_attack_tests {
     use super::{clear_ranged_auto_attack_spell, record_ranged_auto_attack_spell};
     use crate::lua_api::state::SimState;
 
+    /// Auto Shot (75) and Shoot (5019) have the attribute.
     #[test]
     fn ranged_metadata_writer_and_equal_id_removal_follow_verified_rules() {
         let mut sim = SimState::default();
@@ -1759,16 +1769,16 @@ mod ranged_auto_attack_tests {
         record_ranged_auto_attack_spell(&mut sim, 116);
         assert_eq!(sim.ranged_auto_attack_spell_id, 0);
 
-        record_ranged_auto_attack_spell(&mut sim, 235450);
-        assert_eq!(sim.ranged_auto_attack_spell_id, 235450);
-        clear_ranged_auto_attack_spell(&mut sim, 11426);
-        assert_eq!(sim.ranged_auto_attack_spell_id, 235450);
+        record_ranged_auto_attack_spell(&mut sim, 75);
+        assert_eq!(sim.ranged_auto_attack_spell_id, 75);
+        clear_ranged_auto_attack_spell(&mut sim, 5019);
+        assert_eq!(sim.ranged_auto_attack_spell_id, 75);
 
-        record_ranged_auto_attack_spell(&mut sim, 11426);
-        assert_eq!(sim.ranged_auto_attack_spell_id, 11426);
-        clear_ranged_auto_attack_spell(&mut sim, 235450);
-        assert_eq!(sim.ranged_auto_attack_spell_id, 11426);
-        clear_ranged_auto_attack_spell(&mut sim, 11426);
+        record_ranged_auto_attack_spell(&mut sim, 5019);
+        assert_eq!(sim.ranged_auto_attack_spell_id, 5019);
+        clear_ranged_auto_attack_spell(&mut sim, 75);
+        assert_eq!(sim.ranged_auto_attack_spell_id, 5019);
+        clear_ranged_auto_attack_spell(&mut sim, 5019);
         assert_eq!(sim.ranged_auto_attack_spell_id, 0);
     }
 }

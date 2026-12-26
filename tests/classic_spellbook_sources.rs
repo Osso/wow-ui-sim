@@ -324,7 +324,7 @@ mod mists {
             assert(GetSpellInfo(name) == nil and C_Spell.GetSpellInfo(name) == nil, name)
             assert(select("#", GetSpellTexture(name)) == 2, name)
             assert(GetSpellTexture(name) == nil and select(2, GetSpellTexture(name)) == nil, name)
-            assert(IsPassiveSpell(name) == false and C_Spell.DoesSpellExist(name) == false, name)
+            assert(select("#", IsPassiveSpell(name)) == 0 and C_Spell.DoesSpellExist(name) == false, name)
             assert(not IsUsableSpell(name), name)
             assert(select("#", IsSpellInRange(name, "player")) == 0, name)
             assert(macroSpell(name) == nil, name)

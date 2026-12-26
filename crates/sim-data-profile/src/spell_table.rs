@@ -5,7 +5,7 @@
 const HEADER_BYTES: usize = 12;
 const WORD_BYTES: usize = 4;
 const INDEX_BYTES: usize = 2;
-const DETAIL_BYTES: usize = 8;
+const DETAIL_BYTES: usize = 9;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_retail.bin");
@@ -23,7 +23,7 @@ static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_era.bin");
 
 /// One attribute of a spell. The values are those of the generator.
 #[derive(Clone, Copy, Debug)]
-#[repr(u8)]
+#[repr(u16)]
 pub enum SpellFlag {
     Passive = 1,
     TradeSpell = 2,
@@ -36,8 +36,20 @@ pub enum SpellFlag {
     DeadUnit = 32,
     /// `Attributes_2` bit 0: the spell can have a dead unit of its target types. INFERRED name.
     AllowsDeadTarget = 64,
-    /// The target mask has a unit that the caster can assist: any unit, ally, party or raid member.
+    /// The target mask has an ally, a party member or a raid member.
     FriendlyUnit = 128,
+    /// The target mask has an enemy.
+    EnemyUnit = 256,
+    /// The target mask has any unit.
+    AnyUnit = 512,
+    /// The class of the spell. A spell without `Harmful` and `Helpful` is neither.
+    Harmful = 1024,
+    Helpful = 2048,
+    /// The class for `IsHarmfulAction`, which is a different one on Retail, PTR and Forever.
+    HarmfulAction = 4096,
+    FriendlyAction = 8192,
+    /// `IsHarmfulAction` reads the spell in each kind of slot, also in a macro.
+    AttackAction = 16384,
 }
 
 /// Icon 0: the client has none for the spell. The name can be empty. The other values are 0 or
@@ -50,14 +62,14 @@ pub struct SpellRow {
     pub school_mask: u8,
     /// `ImplicitTarget_0` of the first effect.
     pub implicit_target: u8,
-    flags: u8,
+    flags: u16,
     /// The size of the effect list: the highest effect index, from 1.
     pub effect_count: u8,
 }
 
 impl SpellRow {
     pub fn has(&self, flag: SpellFlag) -> bool {
-        self.flags & flag as u8 != 0
+        self.flags & flag as u16 != 0
     }
 }
 
@@ -94,8 +106,8 @@ impl SpellTable {
             subtext: text(detail),
             school_mask: self.bytes[detail + 4],
             implicit_target: self.bytes[detail + 5],
-            flags: self.bytes[detail + 6],
-            effect_count: self.bytes[detail + 7],
+            flags: self.u16_at(detail + 6),
+            effect_count: self.bytes[detail + 8],
         })
     }
 
@@ -154,13 +166,24 @@ mod tests {
 
     #[test]
     fn a_row_has_the_values_of_the_generator() {
+        const ENEMY: u16 = 256 + 1024 + 4096;
+        const FRIEND: u16 = 2048 + 8192;
+        const ANY_FRIEND: u16 = FRIEND + 128 + 512;
         let rows = [
             (4, "No Misc Row", 0, "", [0, 0], 8, 0),
-            (7, "Fireball", 135812, "Rank 1", [4, 6], 0, 2),
-            (20, "", 136243, "", [2, 0], 4 + 16 + 32, 0),
-            (300, "Fireball", 11, "Rank 1", [16, 0], 1 + 128, 0),
-            (44511, "No Icon", 0, "", [0, 121], 7, 1),
-            (70000, "Épée", 135812, "Rang 1", [1, 25], 2 + 64 + 128, 3),
+            (7, "Fireball", 135812, "Rank 1", [4, 6], ENEMY, 2),
+            (20, "", 136243, "", [2, 0], 4 + 16 + 32 + 16384, 0),
+            (300, "Fireball", 11, "Rank 1", [16, 0], 1 + ANY_FRIEND, 0),
+            (44511, "No Icon", 0, "", [0, 121], 7 + FRIEND, 1),
+            (
+                70000,
+                "Épée",
+                135812,
+                "Rang 1",
+                [1, 25],
+                2 + 64 + ANY_FRIEND + 16384,
+                3,
+            ),
         ];
         for (id, name, icon, subtext, [school_mask, implicit_target], flags, effect_count) in rows {
             let expected = SpellRow {
@@ -186,6 +209,13 @@ mod tests {
         assert!(has(20, SpellFlag::CorpseEnemy) && has(20, SpellFlag::DeadUnit));
         assert!(has(70000, SpellFlag::AllowsDeadTarget) && !has(300, SpellFlag::AllowsDeadTarget));
         assert!(has(300, SpellFlag::FriendlyUnit) && !has(20, SpellFlag::FriendlyUnit));
+        assert!(has(7, SpellFlag::EnemyUnit) && !has(300, SpellFlag::EnemyUnit));
+        assert!(has(300, SpellFlag::AnyUnit) && !has(7, SpellFlag::AnyUnit));
+        assert!(has(7, SpellFlag::Harmful) && !has(300, SpellFlag::Harmful));
+        assert!(has(300, SpellFlag::Helpful) && !has(7, SpellFlag::Helpful));
+        assert!(has(7, SpellFlag::HarmfulAction) && !has(300, SpellFlag::HarmfulAction));
+        assert!(has(300, SpellFlag::FriendlyAction) && !has(7, SpellFlag::FriendlyAction));
+        assert!(has(20, SpellFlag::AttackAction) && !has(7, SpellFlag::AttackAction));
     }
 
     #[test]
@@ -254,16 +284,21 @@ mod tests {
             let rows = ids.iter().map(|&id| client_table().row(id).unwrap());
             let (mut without_name, mut without_icon) = (0, 0);
             let (mut with_subtext, mut passive) = (0, 0);
+            let (mut harmful, mut helpful) = (0, 0);
             for row in rows {
                 without_name += usize::from(row.name.is_empty());
                 without_icon += usize::from(row.icon == 0);
                 with_subtext += usize::from(!row.subtext.is_empty());
                 passive += usize::from(row.has(SpellFlag::Passive));
+                harmful += usize::from(row.has(SpellFlag::Harmful));
+                helpful += usize::from(row.has(SpellFlag::Helpful));
             }
             assert_eq!(without_name, provenance_number("without_name"));
             assert_eq!(without_icon, provenance_number("without_icon"));
             assert_eq!(with_subtext, provenance_number("with_subtext"));
             assert_eq!(passive, provenance_number("passive"));
+            assert_eq!(harmful, provenance_number("harmful"));
+            assert_eq!(helpful, provenance_number("helpful"));
         }
     }
 }

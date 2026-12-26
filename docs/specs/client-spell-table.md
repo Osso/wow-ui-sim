@@ -1,6 +1,6 @@
 # Client spell table
 
-Each client reads the name, the subtext, the icon, the school, the first target and the number of effects of its spells from the `SpellName`, `Spell`, `SpellMisc`, `SpellEffect` and `SpellTargetRestrictions` rows of its own build. Era and Anniversary are the same product and build (1.15.9), so they read one table.
+Each client reads the name, the subtext, the icon, the school, the first target, the class, the units of the target mask and the number of effects of its spells from the `SpellName`, `Spell`, `SpellMisc`, `SpellEffect` and `SpellTargetRestrictions` rows of its own build. Era and Anniversary are the same product and build (1.15.9), so they read one table.
 
 ## Data
 
@@ -10,7 +10,7 @@ Each client reads the name, the subtext, the icon, the school, the first target 
 - Other Retail data files use other builds: 12.1.5.70688, 12.1.5.70391 (for example `crates/sim-data/data/traits.rs`), 12.1.5.70575 (`item_effects_retail.rs`), 12.1.5.70448 and 12.1.5.70961. The provenance of each file names its build. A spell of one file can thus be absent from another.
 - `spell_lookup::{get_spell_name, get_spell_icon, spell_exists}` are the lookups. [Item spells](item-spell-query.md), [mount links](retail-mount-journal-link.md) and [encounter events](encounter-event-records.md) also use them. On Forever a spell that the host supplies is before the table.
 - `spells::get_spell` gives the record of a spell: the row of the table, with an empty text or 0 where the client has no value. No client gets the value of another client.
-- `spell_lookup::has_flag` gives an attribute of the table on every client: passive, trade spell, ranged auto attack, can have a dead target. Four more bits come from the target mask: the corpse of an ally, the corpse of an enemy, a dead unit, a friendly unit. The mask is `SpellTargetRestrictions.Targets` with the targets of the effects, and only the [range check](action-range-check.md) reads it. A spell that the Forever host supplies has the same flags: VERIFIED for all 74 spells of the cache (build 1.60.1.70685, the only one that is accepted), whose whole records also agree with the table.
+- `spell_lookup::has_flag` gives an attribute of the table on every client: passive, trade spell, ranged auto attack, can have a dead target. Six more bits come from the target mask: the corpse of an ally, the corpse of an enemy, a dead unit, a friendly unit, an enemy unit, any unit. The mask is `SpellTargetRestrictions.Targets` with the targets of the effects. Five bits give the [class of the spell](spell-class.md), which also has the rule for the mask. The flags of a spell are 16 bits. A spell that the Forever host supplies has the same flags: VERIFIED for all 74 spells of the cache (build 1.60.1.70685, the only one that is accepted), whose whole records also agree with the table.
 
 ## Behavior
 
@@ -29,12 +29,11 @@ A spell exists if the table has a row for it. Clean-room answers 294 to 297 give
 - `tests/c_spell_probes.rs`, `tests/spell_api.rs`, `tests/trait_spell_catalog.rs`, `tests/secret_spell_presentation.rs`, `tests/quest_async.rs`
 - Names: `tests/ranked_spell_names.rs`, `tests/combat_verbs.rs`, `tests/classic_spellbook_sources.rs`
 - Casts: `tests/combat_verbs.rs`, `tests/admin_spell_effects_api.rs`, `tests/spell_recovery.rs`; icons: `tests/zone_ability_icon.rs`
-- `tests/client_spell_records.rs`: subtext, school, target and passive attribute; `tests/wrath_spellbook_contract.rs`: ranks
+- `tests/client_spell_records.rs`: subtext, school, target and passive attribute; `tests/spell_class.rs`: class; `tests/wrath_spellbook_contract.rs`: ranks
 - `crates/sim-data-profile/src/spell_table.rs`, `tools/test_gen_spell_table.py`
 
 ## Known gaps (current cycle)
 
 - [ ] `IsSpellDataCached` is true and the description is empty for a spell without a text in our data. The empty text is a gap of the data, not a load state.
 - [ ] `SpellXSpellVisual` icons are not read. VERIFIED (data): they would change the icon of 77 spells on Retail and on PTR, most with a condition on the caster, and of 2 on Era and Forever (436516, 425187).
-- [ ] `C_Spell.IsSpellHarmful` and `IsSpellHelpful` use one rule: first target 1 (the caster) is helpful, each other spell is harmful. This is a known fault: a heal on an ally gives harmful. The globals `IsHarmfulSpell` and `IsHelpfulSpell` are false without a supplied class. The rule reads only the first effect, and so does `spell_target_type`, which asks for an enemy only for the targets 6, 24 and 104. Thus these spells cast without a target: Arcane Missiles 5143 (target 1 on Era, Anniversary and Forever), Hunter's Mark 1130 (target 25 there), Kill Command 34026 (target 1 on Wrath) and Empower Rune Weapon 47568 (target 1 on Wrath and Mists). Before the client table, 5143 on Era and Anniversary and 34026 and 47568 on Wrath had the Retail target 6 and needed an enemy; the others are not new. Clean room question 324 asks for the native rule; it is not changed before the answer, and must be repaired before this work goes to master.
 - [ ] Special icons of Attack, ranged and pet family spells (answer 295) are not modeled here.

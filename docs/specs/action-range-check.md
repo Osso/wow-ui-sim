@@ -21,7 +21,7 @@ Source of the rules: clean room answers 326, part A, 328, which corrects 326, A3
 - [ ] The unit is the argument of `IsActionInRange`, else the unit of the macro, else the default. The default is the target. A helpful spell uses the player while the key of the modified click `SELFCAST` is held, also with a friendly target.
 - [ ] The range does not read `autoSelfCast`: with a hostile target or without a target, a helpful spell has no check (VERIFIED on Retail; INFERRED on Mists, PTR and Forever), but the cast goes to the player. The key does not change a named unit.
 - Known gap: with soft targeting, the client can take a friendly soft target (the role is INFERRED). The simulator does not.
-- [ ] A missing unit has no check, nor has one with the wrong reaction for the spell. A passive spell and a spell on the player only have no check.
+- [ ] A missing unit has no check, nor has one with the wrong reaction for the spell. A spell without a unit in its [target mask](spell-class.md#the-class-is-not-the-target-mask), for example a passive spell or a spell on the player only, has no check.
 - [ ] A dead unit: the target mask of the spell decides, not its effect (clean room answer 329, B; INFERRED on Era, Anniversary and Wrath). The bits are in the [spell table](client-spell-table.md).
   - The corpse of an ally takes a dead friendly player, the corpse of an enemy a dead hostile one. So Resurrection has a range result for a dead friend and nil for a living one.
   - Another spell takes a dead unit only if its mask has a corpse or a dead unit, or if bit 0 of `Attributes_2` is set, and its mask must also have the reaction of the unit. A heal gives nil. Soulstone 20707 has a result on Retail, PTR and Mists and nil on Forever, whose row does not have the bit.
