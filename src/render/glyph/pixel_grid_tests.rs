@@ -127,7 +127,8 @@ fn the_sides_hold_a_line_as_wide_as_the_bounds() {
     assert_eq!(exact, bounds);
 }
 
-// The examples of answer 289; layout y points down.
+// The examples of answer 289, and the numbers that `<Offset x="1" y="-1"/>` stores
+// (answer 290); layout y points down.
 #[test]
 fn a_shadow_goes_whole_screen_pixels_at_every_scale() {
     for (offset, pixels) in [
@@ -135,6 +136,7 @@ fn a_shadow_goes_whole_screen_pixels_at_every_scale() {
         ((0.5, -0.5), (0.0, 1.0)),
         ((1.5, -1.5), (1.0, 2.0)),
         ((-0.5, 0.5), (-1.0, 0.0)),
+        ((0.000_781_25, -0.000_781_25), (0.0, 1.0)),
     ] {
         for scale in [1.0, 2.0] {
             let (x, y) = PixelGrid::new(PIXEL, scale).shadow_offset(offset);

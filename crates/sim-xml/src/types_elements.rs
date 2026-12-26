@@ -389,39 +389,66 @@ pub struct AbsValueXml {
     pub val: Option<f32>,
 }
 
-/// Shadow element for FontStrings - contains offset and color.
+/// `<Shadow>` of a font, font string or text element.
 #[derive(Debug, Deserialize, Clone, Default)]
 pub struct ShadowXml {
+    #[serde(rename = "@x")]
+    pub x: Option<f32>,
+    #[serde(rename = "@y")]
+    pub y: Option<f32>,
     #[serde(rename = "Offset")]
     pub offset: Option<ShadowOffsetXml>,
     #[serde(rename = "Color")]
     pub color: Option<ColorXml>,
 }
 
-/// Shadow offset - can have direct x/y attributes or nested AbsDimension.
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Deserialize, Clone, Default)]
 pub struct ShadowOffsetXml {
     #[serde(rename = "@x")]
     pub x: Option<f32>,
     #[serde(rename = "@y")]
     pub y: Option<f32>,
-    #[serde(rename = "AbsDimension")]
-    pub abs_dimension: Option<AbsDimensionXml>,
+    #[serde(rename = "$value", default)]
+    pub children: Vec<ShadowDimensionXml>,
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub enum ShadowDimensionXml {
+    AbsDimension(AbsDimensionXml),
+    RelDimension(AbsDimensionXml),
+    #[serde(other)]
+    Other,
+}
+
+impl ShadowXml {
+    /// The client multiplies `x` and `y` written directly on `<Offset>` by
+    /// `1 / (768 * sqrt(1 + aspect^2))` and never converts them back. This is
+    /// the value for 4:3, with which the client starts. UNKNOWN: whether it uses
+    /// the real screen before the stock fonts load. The drawn pixels are the same.
+    const DIRECT_OFFSET_SCALE: f32 = 0.000_781_25;
+
+    /// The numbers of `GetShadowOffset` (clean-room answer 290). An `<Offset>`
+    /// wins over `x` and `y` of `<Shadow>`, and its first dimension over its own.
+    pub fn stored_offset(&self) -> (f32, f32) {
+        let pair = |x: Option<f32>, y: Option<f32>| (x.unwrap_or(0.0), y.unwrap_or(0.0));
+        let Some(offset) = &self.offset else {
+            return pair(self.x, self.y);
+        };
+        if let Some(dimension) = offset.first_dimension() {
+            return pair(dimension.x, dimension.y);
+        }
+        let (x, y) = pair(offset.x, offset.y);
+        (x * Self::DIRECT_OFFSET_SCALE, y * Self::DIRECT_OFFSET_SCALE)
+    }
 }
 
 impl ShadowOffsetXml {
-    /// Get the x offset, preferring direct attribute over nested AbsDimension.
-    pub fn x(&self) -> f32 {
-        self.x
-            .or_else(|| self.abs_dimension.as_ref().and_then(|d| d.x))
-            .unwrap_or(0.0)
-    }
-
-    /// Get the y offset, preferring direct attribute over nested AbsDimension.
-    pub fn y(&self) -> f32 {
-        self.y
-            .or_else(|| self.abs_dimension.as_ref().and_then(|d| d.y))
-            .unwrap_or(0.0)
+    fn first_dimension(&self) -> Option<&AbsDimensionXml> {
+        self.children.iter().find_map(|child| match child {
+            ShadowDimensionXml::AbsDimension(dimension)
+            | ShadowDimensionXml::RelDimension(dimension) => Some(dimension),
+            ShadowDimensionXml::Other => None,
+        })
     }
 }
 
