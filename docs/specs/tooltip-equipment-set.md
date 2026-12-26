@@ -36,7 +36,7 @@
 ## Profile boundary
 
 Retail, PTR and Forever pinned `TooltipInfoDocumentation.lua:271` declare the
-getter. The simulator registers it on all profiles; Mists
+getter, and only they have it ([Mists](native-name-gate.md#limits)). Mists
 `GameTooltip:SetEquipmentSet` shows the same summary
 ([classic-tooltip-setters.md](classic-tooltip-setters.md)).
 

@@ -20,6 +20,7 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 - The absence of a removed name is INFERRED, not VERIFIED: the name is in neither the wowless list nor the census, and neither source is proved complete.
 - The census (`data/secure-publication`, Retail 70688) proves that the client image registers a name. It does not prove that a normal game session has the name. PTR and Forever use the same census (INFERRED). The census is wrong for the eight event members of `C_CombatLog`: these builds do not register them.
 - The gate does not check the peer `C_*` tables that only the secure environment has, such as `C_CombatLogSecure`.
+- Mists has no gate, but it also lost one name: `C_TooltipInfo.GetEquipmentSet` (commit b93ca4280c). Source: the wowless list of its build 70268 (wowless commit 3f355e4d) has 3065 `C_*` functions and none of `C_TooltipInfo`. So its absence is INFERRED. `GameTooltip:SetEquipmentSet` shows the same summary without it.
 - Undeclared members of `string`, `table` and `math` are not removed.
 - The secure environment shares the `C_*` tables with `_G`. A name that only a secure file uses is visible in both.
 
