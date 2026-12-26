@@ -1,12 +1,12 @@
 //! Wrath's spellbook: known-spell membership, in the tabs of the spell catalog.
 
-pub(crate) mod catalog;
-
 use std::collections::BTreeSet;
 use std::ffi::{CStr, CString};
 use std::sync::OnceLock;
 
 use super::wrath_spell_slots::{SpellSlot, has_supplied_book};
+pub(crate) use crate::class_spellbook as catalog;
+use crate::class_spellbook::parse_rank;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -150,6 +150,17 @@ fn book_tabs(sim: &SimState) -> Vec<BookTab> {
     tabs
 }
 
+/// The one-based tab of the book of known spells that holds the spell.
+pub(crate) fn tab_of_known_spell(sim: &SimState, spell_id: u32) -> Option<usize> {
+    let full = ordered_known_spells(sim);
+    let index = full.iter().position(|&id| id == spell_id)?;
+    let tabs = book_tabs(sim);
+    let position = tabs
+        .iter()
+        .position(|tab| (tab.offset..tab.offset + tab.count).contains(&index))?;
+    Some(position + 1)
+}
+
 /// The record of a one-based slot of the player's book.
 pub(super) fn known_slot(sim: &SimState, slot: u32) -> Option<SpellSlot> {
     let index = usize::try_from(slot).ok()?.checked_sub(1)?;
@@ -176,7 +187,7 @@ fn slot_record(spell_id: u32) -> SpellSlot {
 }
 
 /// Wrath spell queries give the icon as a path without extension.
-pub(super) fn icon_path(file_id: u32) -> String {
+pub(crate) fn icon_path(file_id: u32) -> String {
     let path = crate::limited_listfile::lookup_filename(file_id).unwrap_or_default();
     let name = path.rsplit('/').next().unwrap_or_default();
     match name.strip_suffix(".blp") {
@@ -200,17 +211,8 @@ pub(super) fn macro_icons() -> &'static [String] {
 fn ordered_known_spells(sim: &SimState) -> Vec<u32> {
     let class_id = sim.player.class_index;
     let mut full: Vec<_> = sim.known_spells.iter().copied().collect();
-    // ID only breaks otherwise equal keys for deterministic HashSet projection.
-    full.sort_unstable_by_key(|&id| (catalog::tab_of(id, class_id), spell_sort_key(id), id));
+    full.sort_unstable_by_key(|&id| (catalog::tab_of(id, class_id), catalog::book_order(id)));
     full
-}
-
-fn spell_sort_key(id: u32) -> (&'static str, i32, &'static str) {
-    let Some(spell) = spells::get_spell(id) else {
-        // INFERRED: missing metadata is an independent rank-zero boundary.
-        return ("", 0, "");
-    };
-    (spell.name, parse_rank(spell.subtext), spell.subtext)
 }
 
 fn compact_slots(full: &[u32]) -> Vec<usize> {
@@ -236,19 +238,6 @@ fn same_ranked_name(first: u32, second: u32) -> bool {
                 && parse_rank(first.subtext) != 0
                 && parse_rank(second.subtext) != 0
         })
-}
-
-fn parse_rank(subtext: &str) -> i32 {
-    let mut rank = 0;
-    // Committed spell metadata has ranks <= 4; native overflow is unmodeled.
-    for byte in subtext.bytes() {
-        if byte.is_ascii_digit() {
-            rank = rank * 10 + i32::from(byte - b'0');
-        } else if rank != 0 {
-            break;
-        }
-    }
-    rank
 }
 
 #[cfg(test)]

@@ -5,6 +5,7 @@ use iced::advanced::mouse::{Button, Click, click::Kind};
 use rilua::{LuaApiMut, Val};
 
 use super::app::App;
+use super::hyperlink_input::PointedLink;
 use super::mouse_drag::{
     SliderDragTrack, active_motion_drag_frame, apply_sizing, find_drag_script_target,
     moving_drag_anchor_update, reanchor_moving_drag_frame, sizing_drag_update,
@@ -82,6 +83,7 @@ impl App {
             self.clear_pressed_frame();
         }
         self.sync_pointer_focus();
+        self.update_hovered_link();
         if self.hovered_frame.is_some() {
             self.fire_hover_transition(None, true);
             self.flush_mouse_move_visual_updates();
@@ -167,13 +169,13 @@ impl App {
     /// `motion` is true if the pointer moved, false for a hit test at rest.
     fn update_hovered_frame(&mut self, pos: Point, motion: bool) {
         self.sync_pointer_focus();
-        let new_hovered = self.hit_test(pos);
-        if new_hovered == self.hovered_frame {
-            self.flush_mouse_move_visual_updates();
-            return;
+        self.links_stale.set(false);
+        let link = self.hovered_link_at(pos);
+        let new_hovered = self.hover_target(pos, link.as_ref());
+        if new_hovered != self.hovered_frame {
+            self.fire_hover_transition(new_hovered, motion);
         }
-
-        self.fire_hover_transition(new_hovered, motion);
+        self.set_hovered_link(link);
         // OnEnter/OnLeave scripts may show/hide tooltips or change widget
         // state; hit_test freshens the grid on entry, so the pending changes
         // coalesce until the next query instead of being applied eagerly here.
@@ -215,15 +217,20 @@ impl App {
         }
     }
 
-    /// Mouse frames were shown or hidden: one hit test at the saved pointer position.
+    /// Frames or what they draw changed: one hit test at the saved pointer position.
+    /// INFERRED timing of the hyperlink test (clean-room answer 199f).
     pub(super) fn rehit_resting_pointer(&mut self) {
         let stale = {
             let env = self.env.borrow();
             let mut state = env.state().borrow_mut();
             std::mem::take(&mut state.pointer_focus_stale)
         };
+        let links_stale = self.links_stale.take();
         if let Some(pos) = self.mouse_position.filter(|_| stale) {
             self.update_hovered_frame(pos, false);
+        } else if links_stale {
+            self.update_hovered_link();
+            self.flush_mouse_move_visual_updates();
         }
     }
 
@@ -247,52 +254,56 @@ impl App {
     pub(super) fn handle_mouse_down(&mut self, pos: Point) {
         self.sync_mouse_position(pos);
         self.set_mouse_button_state("LeftButton", true);
-        let hit_frame = self.hit_test_mouse_button(pos, "LeftButton", true);
+        let (hit_frame, on_link) = self.press_target(pos, 0, "LeftButton");
 
-        // Focus/unfocus EditBox on click
-        self.update_editbox_focus(hit_frame);
+        // Focus/unfocus EditBox on click. A click on a link keeps the focus, so
+        // that its handler can put the link in the focused chat line.
+        if !on_link {
+            self.update_editbox_focus(hit_frame);
+        }
 
-        let Some(frame_id) = hit_frame else {
+        let Some(frame_id) = hit_frame.filter(|id| self.is_frame_enabled(*id)) else {
             return;
         };
-
-        if !self.is_frame_enabled(frame_id) {
-            return;
-        }
 
         self.mouse_down_frame = Some(frame_id);
         self.mouse_down_pos = Some(pos);
         self.dragging = false;
         self.pressed_frame = Some(frame_id);
         self.mark_pressed_frame_visuals_dirty(Some(frame_id));
-        {
-            let env = self.env.borrow();
-            let mut state = env.state().borrow_mut();
-            state.set_active_drag_frame(None);
-            let slider = state
-                .widgets
-                .get(frame_id)
-                .filter(|frame| frame.widget_type == wow_ui_sim::widget::WidgetType::Slider);
-            self.slider_thumb_grab_offset = slider.and_then(|slider| {
-                SliderDragTrack::new(&state.widgets, slider)?.grab_offset(slider, pos)
-            });
-            let slider_id = slider.map(|slider| slider.id);
-            state.set_active_slider_thumb_drag_frame(slider_id);
-        }
-
-        let clicks_on_down = self.frame_clicks_on_edge(frame_id, "LeftButton", true);
-        {
-            let env = self.env.borrow();
-            let button_val = env.lua_string("LeftButton");
-            if self.frame_mouse_on_edge(frame_id, "LeftButton", true) {
-                let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
-            }
-            if clicks_on_down {
-                self.fire_left_click_sequence(frame_id, &env, &env.lua_string("LeftButton"), true);
-            }
-            self.fire_propagated_mouse_script(frame_id, &env, "LeftButton", &button_val, true);
-        }
+        self.begin_slider_drag(frame_id, pos);
+        self.fire_left_press(frame_id);
         self.flush_post_script_updates();
+    }
+
+    /// A press on a Slider drags its thumb; a press elsewhere ends that drag.
+    fn begin_slider_drag(&mut self, frame_id: u64, pos: Point) {
+        let env = self.env.borrow();
+        let mut state = env.state().borrow_mut();
+        state.set_active_drag_frame(None);
+        let slider = state
+            .widgets
+            .get(frame_id)
+            .filter(|frame| frame.widget_type == wow_ui_sim::widget::WidgetType::Slider);
+        self.slider_thumb_grab_offset = slider.and_then(|slider| {
+            SliderDragTrack::new(&state.widgets, slider)?.grab_offset(slider, pos)
+        });
+        let slider_id = slider.map(|slider| slider.id);
+        state.set_active_slider_thumb_drag_frame(slider_id);
+    }
+
+    /// The scripts of a left press on `frame_id`.
+    fn fire_left_press(&self, frame_id: u64) {
+        let clicks_on_down = self.frame_clicks_on_edge(frame_id, "LeftButton", true);
+        let env = self.env.borrow();
+        let button_val = env.lua_string("LeftButton");
+        if self.frame_mouse_on_edge(frame_id, "LeftButton", true) {
+            let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
+        }
+        if clicks_on_down {
+            self.fire_left_click_sequence(frame_id, &env, &env.lua_string("LeftButton"), true);
+        }
+        self.fire_propagated_mouse_script(frame_id, &env, "LeftButton", &button_val, true);
     }
 
     pub(super) fn handle_mouse_up(&mut self, pos: Point) {
@@ -312,7 +323,7 @@ impl App {
     fn release_left_button(&mut self, pos: Option<Point>) {
         self.set_mouse_button_state("LeftButton", false);
         let (was_dragging, drag_source) = self.take_left_drag_state();
-        let released_on = pos.and_then(|pos| self.hit_test_mouse_button(pos, "LeftButton", false));
+        let (link, released_on) = self.release_target(pos, "LeftButton");
         let had_cursor_item = self.cursor_holds_item();
 
         if was_dragging {
@@ -323,6 +334,7 @@ impl App {
         }
         // Finish the drop before mouse-up scripts can change the held item.
         self.dispatch_left_mouse_release(released_on.filter(|_| !was_dragging && !had_cursor_item));
+        self.click_link(link.filter(|_| !was_dragging), 0, "LeftButton");
         self.mouse_down_frame = None;
         self.mouse_down_pos = None;
         self.clear_pressed_frame();
@@ -377,11 +389,11 @@ impl App {
             self.fire_mouse_up(frame_id, &env, &button_val);
         }
 
-        if click_target == Some(frame_id) {
-            self.dispatch_simple_html_link(frame_id, &env);
-            if clicks_on_up && !dispatch_double_click(&env, frame_id, &button_val, double_click) {
-                self.fire_left_click_sequence(frame_id, &env, &button_val, false);
-            }
+        if click_target == Some(frame_id)
+            && clicks_on_up
+            && !dispatch_double_click(&env, frame_id, &button_val, double_click)
+        {
+            self.fire_left_click_sequence(frame_id, &env, &button_val, false);
         }
 
         self.fire_propagated_mouse_script(frame_id, &env, "LeftButton", &button_val, false);
@@ -401,31 +413,58 @@ impl App {
         double_click
     }
 
-    fn dispatch_simple_html_link(&self, id: u64, env: &wow_ui_sim::lua_api::WowLuaEnv) {
-        let Some(pos) = self.mouse_position else {
-            return;
+    /// The frame that takes the press of `button` at `pos`, and whether it is on
+    /// a link. `slot` remembers that link for the release.
+    fn press_target(&mut self, pos: Point, slot: usize, button: &str) -> (Option<u64>, bool) {
+        let link = self.clicked_link_at(pos);
+        self.pressed_links[slot] = link.as_ref().map(PointedLink::click_key);
+        let target = self.button_target(link.as_ref(), pos, button, true);
+        (target, link.is_some())
+    }
+
+    /// The link and the frame under the release of `button`. `pos` is none
+    /// outside the window.
+    fn release_target(
+        &self,
+        pos: Option<Point>,
+        button: &str,
+    ) -> (Option<PointedLink>, Option<u64>) {
+        let Some(pos) = pos else {
+            return (None, None);
         };
-        let Some(down) = self.mouse_down_pos else {
+        let link = self.clicked_link_at(pos);
+        let target = self.button_target(link.as_ref(), pos, button, false);
+        (link, target)
+    }
+
+    /// `OnHyperlinkClick`, when the button went down on the same link of the
+    /// same region (clean-room answer 199e). `slot` is the button's press.
+    fn click_link(&mut self, link: Option<PointedLink>, slot: usize, button: &str) {
+        let pressed = self.pressed_links[slot].take();
+        if let Some(link) = link.filter(|link| Some(link.click_key()) == pressed) {
+            link.fire(&self.env.borrow(), "OnHyperlinkClick", Some(button));
+        }
+    }
+
+    fn update_hovered_link(&mut self) {
+        let link = self
+            .mouse_position
+            .and_then(|pos| self.hovered_link_at(pos));
+        self.set_hovered_link(link);
+    }
+
+    /// `OnHyperlinkLeave` of the link the pointer left, then `OnHyperlinkEnter`
+    /// of the one it is now on. INFERRED order.
+    fn set_hovered_link(&mut self, link: Option<PointedLink>) {
+        if link == self.hovered_link {
             return;
-        };
-        let link = super::simple_html_input::find_clicked_link(
-            &env.state().borrow(),
-            id,
-            &mut self.font_system.borrow_mut(),
-            (down, pos),
-        );
-        if let Some(link) = link {
-            if let Err(error) = env.fire_script_handler(
-                id,
-                "OnHyperlinkClick",
-                vec![
-                    env.lua_string(&link.target),
-                    env.lua_string(&link.label),
-                    env.lua_string("LeftButton"),
-                ],
-            ) {
-                eprintln!("SimpleHTML {id} hyperlink dispatch failed: {error}");
-            }
+        }
+        let env = self.env.borrow();
+        if let Some(left) = std::mem::replace(&mut self.hovered_link, link) {
+            left.leave(&env);
+        }
+        if let Some(entered) = &self.hovered_link {
+            entered.fire(&env, "OnHyperlinkEnter", None);
         }
     }
 
@@ -490,7 +529,7 @@ impl App {
     pub(super) fn handle_right_mouse_down(&mut self, pos: Point) {
         self.sync_mouse_position(pos);
         self.set_mouse_button_state("RightButton", true);
-        let Some(frame_id) = self.hit_test_mouse_button(pos, "RightButton", true) else {
+        let (Some(frame_id), _) = self.press_target(pos, 1, "RightButton") else {
             return;
         };
         if !self.is_frame_enabled(frame_id) {
@@ -548,7 +587,7 @@ impl App {
             let _ = self.env.borrow().call_global("ClearCursor", &[]);
         }
 
-        let released_on = pos.and_then(|pos| self.hit_test_mouse_button(pos, "RightButton", false));
+        let (link, released_on) = self.release_target(pos, "RightButton");
         let click = pressed.filter(|&frame_id| {
             released_on == Some(frame_id)
                 && !clear_cursor
@@ -556,33 +595,33 @@ impl App {
         });
         let double_click = self.record_button_release(click, Button::Right);
         if let Some(frame_id) = pressed {
-            let env = self.env.borrow();
-            let button_val = env.lua_string("RightButton");
-
-            if click.is_some() && !dispatch_double_click(&env, frame_id, &button_val, double_click)
-            {
-                let down_val = Val::Bool(false);
-                let _ = env.fire_script_handler(
-                    frame_id,
-                    "OnClick",
-                    vec![button_val.clone(), down_val.clone()],
-                );
-                let _ = env.fire_script_handler(
-                    frame_id,
-                    "PostClick",
-                    vec![button_val.clone(), down_val],
-                );
-            }
-
-            if self.frame_mouse_on_edge(frame_id, "RightButton", false) {
-                self.fire_mouse_up(frame_id, &env, &button_val);
-            }
-            self.fire_propagated_mouse_script(frame_id, &env, "RightButton", &button_val, false);
+            self.fire_right_release(frame_id, click.map(|_| double_click));
         }
+        self.click_link(link.filter(|_| !clear_cursor), 1, "RightButton");
         self.flush_post_script_updates();
         if !clear_cursor && let Some(pos) = pos {
             self.update_hovered_frame(pos, true);
         }
+    }
+
+    /// The scripts of a right release after a press on `frame_id`. `click` is
+    /// whether it is a double click, and none when it is no click.
+    fn fire_right_release(&self, frame_id: u64, click: Option<bool>) {
+        let env = self.env.borrow();
+        let button_val = env.lua_string("RightButton");
+
+        if let Some(double_click) = click
+            && !dispatch_double_click(&env, frame_id, &button_val, double_click)
+        {
+            let args = vec![button_val.clone(), Val::Bool(false)];
+            let _ = env.fire_script_handler(frame_id, "OnClick", args.clone());
+            let _ = env.fire_script_handler(frame_id, "PostClick", args);
+        }
+
+        if self.frame_mouse_on_edge(frame_id, "RightButton", false) {
+            self.fire_mouse_up(frame_id, &env, &button_val);
+        }
+        self.fire_propagated_mouse_script(frame_id, &env, "RightButton", &button_val, false);
     }
 
     fn frame_clicks_on_edge(&self, frame_id: u64, button_name: &str, down: bool) -> bool {

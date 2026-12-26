@@ -120,9 +120,7 @@ fn fire_enable_disable_script(state: &mut LuaState, id: u64, enabled: bool) -> L
     }
     let frame = frame_ref(state, id)?;
     for handler in handlers {
-        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
-            call_function_state(state, handler, &[frame])
-        }) {
+        if let Err(error) = run_script_entry(state, &handler, &[frame], call_function_state) {
             call_error_handler_state(state, &error.to_string());
         }
     }
@@ -449,7 +447,8 @@ fn dispatch_button_handlers(state: &mut LuaState, id: u64, args: &[Val]) {
                 state,
                 ScriptSource::CallerOrStored,
                 &handler,
-                |state, handler| call_function_state(state, handler, args),
+                args,
+                call_function_state,
             ) {
                 call_error_handler_state(state, &error.to_string());
             }
@@ -572,8 +571,12 @@ pub fn refresh_button_font(state: &mut LuaState, id: u64) -> LuaResult<()> {
     if !matches!(font_object, Val::Table(_)) {
         return Ok(());
     }
+    let new_child = super::font_strings::find_existing_text_child(state, id).is_none();
     if let Some(child_id) = super::font_strings::ensure_button_text_child(state, id)? {
         super::font_strings::project_font_object_for_frame(state, child_id, font_object)?;
+        if new_child {
+            super::font_strings::anchor_new_button_text(state, id, child_id)?;
+        }
     }
     Ok(())
 }

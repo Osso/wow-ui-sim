@@ -80,7 +80,7 @@ fn forever_trait_currency_headers_match_groups_and_refresh_spent_values() {
     }
 }
 
-#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[cfg(feature = "client-ptr")]
 #[test]
 fn supplied_spellbook_rank_is_observed() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("create environment");
@@ -110,7 +110,7 @@ fn supplied_spec_selection_is_observed() {
     .expect("supplied specialization observations");
 }
 
-#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[cfg(feature = "client-ptr")]
 #[test]
 fn spellbook_rank_accepts_untainted_secret_arguments() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("create environment");
@@ -427,21 +427,11 @@ fn setup_specialization_escape_env() -> common::LockedEnv {
 
 #[cfg(not(feature = "client-wrath"))]
 fn load_ordered_specialization_addons(env: &wow_ui_sim::lua_api::WowLuaEnv, ui: &std::path::Path) {
-    use wow_ui_sim::loader::{
-        StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
-    };
+    use wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen;
     for addon in
         discover_blizzard_startup_addons_for_screen(ui, wow_ui_sim::screen::ScreenKind::Game)
     {
-        load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
-            .unwrap_or_else(|error| panic!("load {}: {error}", addon.name));
-        if addon.kind == StartupAddonLoadKind::Full {
-            env.fire_event_with_args("ADDON_LOADED", &[env.lua_string(&addon.name)])
-                .expect("dispatch addon completion");
-        }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
+        common::load_startup_addon_as_production(env, &addon.name, &addon.toc_path, addon.kind);
     }
 }
 

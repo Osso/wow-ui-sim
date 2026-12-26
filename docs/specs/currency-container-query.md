@@ -6,4 +6,6 @@ Rows come from the 70391 `CurrencyContainer.csv` export, SHA-256 `438d4627054979
 
 Native secret-policy installation and output secrecy remain unknown; this model does not claim secret parity.
 
+Mists, Era and Anniversary declare the same function and register the same handler with the same argument checks, over an empty table: every currency gives false. VERIFIED: `CurrencyContainer.db2` (file 1934603) in the local installs of Mists 5.5.4.71089 and Era 1.15.9.70576 has 0 records. INFERRED: the pinned builds 5.5.4.70268 and 1.15.9.70003, and Anniversary, which was not read, are empty too. The stock consumer is `Blizzard_FrameXMLUtil/CurrencyContainer.lua:11-17`. Wrath has no such function.
+
 INFERRED best guess for Forever: its pinned `CurrencyInfoDocumentation.lua:442–455` declares the same arguments and boolean result. The original `Blizzard_FrameXMLUtil/CurrencyContainer.lua:11–17` uses the currency ID and reward quantity to choose the container-display branch, and the addon's TOC selects that file at line 29. Forever reuses the simulator scenario's generated ranges, not a verified 70707 native catalog.

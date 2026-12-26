@@ -1173,6 +1173,7 @@ fn debugstack_uses_wow_bracketed_file_locations() {
 #[test]
 fn test_old_stack_startup_globals_exist_on_rilua_path() {
     let env = WowLuaEnv::new().unwrap();
+    crate::loader::tests::load_color_globals(&env);
     let (
         actionbar_color_method_ty,
         actionbar_r,
@@ -1239,7 +1240,18 @@ fn test_old_stack_startup_globals_exist_on_rilua_path() {
         .unwrap();
 
     assert_eq!(actionbar_color_method_ty, "function");
-    assert_eq!((actionbar_r, actionbar_g, actionbar_b), (0.6, 0.6, 0.6));
+    // The GlobalColor row is ffcccccc. Forever divides by 255, the other clients multiply by
+    // the f32 reciprocal. Wrath has no such table.
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let hotkey = match ACTIVE {
+        ClientProfile::Wrath => 0.6,
+        ClientProfile::WowForever => f64::from(204.0_f32 / 255.0_f32),
+        _ => f64::from(204.0_f32 * (1.0_f32 / 255.0_f32)),
+    };
+    assert_eq!(
+        (actionbar_r, actionbar_g, actionbar_b),
+        (hotkey, hotkey, hotkey)
+    );
     assert_eq!(red_rgba_ty, "function");
     assert_eq!(raid_class_rgb_ty, "function");
     assert_eq!(class_color_ty, "function");
@@ -1287,6 +1299,7 @@ type OldStackPowerLfg = (
 #[test]
 fn test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path() {
     let env = WowLuaEnv::new().unwrap();
+    crate::loader::tests::load_color_globals(&env);
     env.exec("C_WowTokenSecure = nil").unwrap();
     env.exec("LE_GAME_ERR_SPELL_COOLDOWN = nil").unwrap();
     env.restore_post_cleanup_globals();

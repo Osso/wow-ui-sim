@@ -7,7 +7,7 @@ use crate::lua_api::methods::{
     call_function as call_rilua_function, create_string, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptDispatchHandler, call_error_handler_state, event_matches_unit_filter,
+    ScriptBinding, ScriptDispatchHandler, call_error_handler_state, event_matches_unit_filter,
     get_event_listeners, get_script, get_scripts_for_dispatch, report_failed_handler_if_marked,
     run_script_entry,
 };
@@ -460,9 +460,9 @@ impl WowLuaEnv {
         handler_name: &str,
         handler: &ScriptDispatchHandler,
         call_args: &[Val],
-    ) {
+    ) -> Val {
         let previous = self.enter_click_context(lua, handler_name, call_args);
-        call_widget_handler_state(
+        let returned = call_widget_handler_state(
             lua.state_mut(),
             &self.state,
             widget_id,
@@ -474,6 +474,7 @@ impl WowLuaEnv {
         if let Some(previous) = previous {
             self.state.borrow_mut().mouse_buttons.script_button = previous;
         }
+        returned
     }
 
     fn enter_click_context(
@@ -592,28 +593,77 @@ impl WowLuaEnv {
         handler_name: &str,
         extra_args: Vec<Val>,
     ) -> Result<bool> {
-        let addon_idx = self.handler_owner_addon(widget_id);
+        let returned = self.run_script_bindings(widget_id, handler_name, extra_args)?;
+        Ok(returned.is_some())
+    }
+
+    /// `fire_script_handler`; `true` when the normal script returned boolean
+    /// `true`.
+    pub(crate) fn fire_script_handler_returns_true(
+        &self,
+        widget_id: u64,
+        handler_name: &str,
+        extra_args: Vec<Val>,
+    ) -> Result<bool> {
+        let returned = self.run_script_bindings(widget_id, handler_name, extra_args);
+        let flush = super::editbox_update::flush_at_host_boundary(self);
+        let returned_true = matches!(returned?, Some(Val::Bool(true)));
+        flush?;
+        Ok(returned_true)
+    }
+
+    /// Run every binding of the script. `None` without one, else the first
+    /// result of the normal script.
+    fn run_script_bindings(
+        &self,
+        widget_id: u64,
+        handler_name: &str,
+        extra_args: Vec<Val>,
+    ) -> Result<Option<Val>> {
         let mut lua = self.lua.borrow_mut();
-        let handlers = {
-            let state = lua.state_mut();
-            crate::lua_api::script_helpers::get_scripts_for_dispatch(state, widget_id, handler_name)
-        };
+        let handlers = get_scripts_for_dispatch(lua.state_mut(), widget_id, handler_name);
         if handlers.is_empty() {
-            return Ok(false);
+            return Ok(None);
         }
 
         let call_args = self.build_script_call_args(&mut lua, widget_id, extra_args)?;
+        // A handler can collect garbage: the Lua stack keeps the values of the next one alive.
+        let saved_top = lua.state().top;
+        let functions = handlers.iter().map(|entry| entry.handler);
+        for value in functions.chain(call_args.iter().copied()) {
+            lua.state_mut().push(value);
+        }
+        let returned =
+            self.call_script_bindings(&mut lua, widget_id, handler_name, &handlers, &call_args);
+        lua.state_mut().top = saved_top;
+        Ok(Some(returned))
+    }
+
+    /// Call each handler; the first result of the normal script.
+    fn call_script_bindings(
+        &self,
+        lua: &mut rilua::Lua,
+        widget_id: u64,
+        handler_name: &str,
+        handlers: &[ScriptDispatchHandler],
+        call_args: &[Val],
+    ) -> Val {
+        let addon_idx = self.handler_owner_addon(widget_id);
+        let mut returned = Val::Nil;
         for handler in handlers {
-            self.call_widget_handler(
-                &mut lua,
+            let result = self.call_widget_handler(
+                lua,
                 widget_id,
                 addon_idx,
                 handler_name,
-                &handler,
-                &call_args,
+                handler,
+                call_args,
             );
+            if handler.binding == ScriptBinding::Normal {
+                returned = result;
+            }
         }
-        Ok(true)
+        returned
     }
 
     /// Check if a script handler is registered for a widget.
@@ -755,12 +805,17 @@ fn call_widget_handler_state(
     handler_name: &str,
     handler: &ScriptDispatchHandler,
     call_args: &[Val],
-) {
+) -> Val {
     let start = Instant::now();
     sim.borrow_mut().executing_addon_index = addon_idx;
-    let call_result = run_script_entry(state, handler, |state, handler| {
+    let call_result = run_script_entry(state, handler, call_args, |state, handler, call_args| {
         call_budgeted_widget_handler(state, widget_id, handler_name, handler, call_args)
     });
+    let first_result = call_result
+        .as_ref()
+        .ok()
+        .and_then(|results| results.first());
+    let returned = first_result.copied().unwrap_or(Val::Nil);
     if let Err(error) = call_result {
         let source = widget_handler_source_label(state, handler.handler);
         let error = widget_handler_error_message(
@@ -785,6 +840,7 @@ fn call_widget_handler_state(
         elapsed,
         source.as_deref(),
     );
+    returned
 }
 
 fn call_budgeted_widget_handler(
@@ -840,6 +896,102 @@ mod tests {
         env.fire_unit_aura_full_update(&format!("audit-unit-{}", 987654))
             .unwrap();
         env.exec("assert(auraDeliveries == 1)").unwrap();
+    }
+
+    /// The argument only: the frame still holds its handler. The replaced handler is in the next test.
+    #[test]
+    fn script_argument_survives_a_collection_in_the_precall_handler() {
+        use crate::lua_api::script_helpers::{ScriptBinding, set_script_binding};
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            scriptProbe = CreateFrame('Frame', 'ScriptGcProbe')
+            function scriptProbePrecall() collectgarbage('collect') end
+            -- A full expected key would itself root the interned string.
+            scriptProbe:SetScript('OnKeyDown', function(_, key)
+                seenPrefix, seenNumber = key:sub(1, 10), tonumber(key:sub(11))
+            end)
+        "#,
+        )
+        .unwrap();
+        let id = env
+            .state()
+            .borrow()
+            .widgets
+            .get_id_by_name("ScriptGcProbe")
+            .unwrap();
+        let precall: rilua::Val = env.eval("return scriptProbePrecall").unwrap();
+        set_script_binding(
+            env.rilua_mut().state_mut(),
+            id,
+            "OnKeyDown",
+            ScriptBinding::Precall,
+            precall,
+        );
+        let key = env.lua_string(&format!("audit-key-{}", 987654));
+        env.fire_script_handler(id, "OnKeyDown", vec![key]).unwrap();
+        env.exec("assert(seenPrefix == 'audit-key-' and seenNumber == 987654)")
+            .unwrap();
+    }
+
+    /// Native copies the handlers of a dispatch at its start, so a function that the precall
+    /// installs first runs in the next dispatch (VERIFIED, Retail). That the replaced function
+    /// still runs in this dispatch is our policy: native has freed it, and its call fails (INFERRED).
+    #[test]
+    fn a_function_installed_in_the_precall_handler_runs_from_the_next_dispatch() {
+        use crate::lua_api::script_helpers::{ScriptBinding, set_script_binding};
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            oldRuns, newRuns = 0, 0
+            replacedProbe = CreateFrame('Frame', 'ReplacedScriptGcProbe')
+            -- No variable holds this function: SetScript has the only reference.
+            replacedProbe:SetScript('OnKeyDown', function(_, key)
+                oldRuns, seenPrefix, seenNumber = oldRuns + 1, key:sub(1, 10), tonumber(key:sub(11))
+            end)
+            function replacedProbePrecall()
+                if installed then return end
+                installed = true
+                replacedProbe:SetScript('OnKeyDown', function(_, key)
+                    newRuns, seenPrefix, seenNumber = newRuns + 1, key:sub(1, 10), tonumber(key:sub(11))
+                end)
+                collectgarbage('collect')
+            end
+        "#,
+        )
+        .unwrap();
+        let id = env
+            .state()
+            .borrow()
+            .widgets
+            .get_id_by_name("ReplacedScriptGcProbe")
+            .unwrap();
+        let precall: rilua::Val = env.eval("return replacedProbePrecall").unwrap();
+        set_script_binding(
+            env.rilua_mut().state_mut(),
+            id,
+            "OnKeyDown",
+            ScriptBinding::Precall,
+            precall,
+        );
+        env.state().borrow_mut().lua_errors.clear();
+        let key = env.lua_string(&format!("audit-key-{}", 987654));
+        env.fire_script_handler(id, "OnKeyDown", vec![key]).unwrap();
+        assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+        env.exec(
+            "assert(newRuns == 0, 'the new function waits for the next dispatch')
+            assert(oldRuns == 1 and seenPrefix == 'audit-key-' and seenNumber == 987654)",
+        )
+        .unwrap();
+        let next_key = env.lua_string(&format!("audit-key-{}", 123456));
+        env.fire_script_handler(id, "OnKeyDown", vec![next_key])
+            .unwrap();
+        assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+        env.exec(
+            "assert(oldRuns == 1 and newRuns == 1)
+            assert(seenPrefix == 'audit-key-' and seenNumber == 123456)",
+        )
+        .unwrap();
     }
 
     #[test]

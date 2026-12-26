@@ -7,9 +7,7 @@
 
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::script_helpers::fire_named_event_state;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-use crate::lua_api::state::PossessActionSlot;
-use crate::lua_api::state::{GuildBankRankPermissions, PetActionSlot};
+use crate::lua_api::state::{GuildBankRankPermissions, PetActionSlot, PossessActionSlot};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -24,11 +22,23 @@ pub(super) fn set_possess_bar_visible(state: &mut LuaState) -> LuaResult<u32> {
         sim.action_bar_state.possess_bar_visible = visible;
         previous != visible
     };
-    // INFERRED (R88h264): refresh supplied visibility independently of slot identity.
-    if cfg!(feature = "client-wowforever") && changed {
-        super::state_backed_queries::dispatch_event_now(state, "UPDATE_POSSESS_BAR", &[])?;
+    if changed {
+        refresh_possess_bar(state)?;
     }
     Ok(0)
+}
+
+/// Sends the event on which the stock possess bar of the client reads the model again:
+/// `PossessBar_OnEvent` on Wrath, `ActionBarController_OnEvent` on the other clients.
+/// Retail and PTR send none. INFERRED (R88h264 for Forever).
+fn refresh_possess_bar(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let event = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => return Ok(()),
+        ClientProfile::Wrath => "UPDATE_BONUS_ACTIONBAR",
+        _ => "UPDATE_POSSESS_BAR",
+    };
+    super::state_backed_queries::dispatch_event_now(state, event, &[])
 }
 
 pub(super) fn set_action_slot(state: &mut LuaState) -> LuaResult<u32> {
@@ -54,7 +64,6 @@ fn publish_supplied_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<()
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn set_possess_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     let texture = String::from_stack(state, 2)?;
@@ -79,6 +88,9 @@ pub(super) fn set_possess_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "retail-12-1-5")]
     if index == 0 {
         crate::c_api::c_tooltip_info_possession::write_possession_spell_id(state, spell_id)?;
+    }
+    if cfg!(not(modern_retail_api)) {
+        refresh_possess_bar(state)?;
     }
     Ok(0)
 }
@@ -139,6 +151,7 @@ pub(super) fn clear_action_bars(state: &mut LuaState) -> LuaResult<u32> {
     sim.action_collections.clear();
     sim.action_outfits.clear();
     sim.equipped_gear_outfit_action_slots.clear();
+    sim.usability_watch.mark_dirty();
     drop(sim);
     publish_supplied_action_slot(state, 0)?;
     Ok(0)

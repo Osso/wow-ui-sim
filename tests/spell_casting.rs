@@ -8,12 +8,19 @@ use crate::common;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Slot 1 holds another spell on Wrath, Era, Anniversary and Mists.
+fn place_flash_of_light(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetActionSlot(1, 19750)")
+        .expect("place Flash of Light");
+}
+
 /// Lightweight environment — no Blizzard addons, just the Lua API.
 fn env_with_friendly_target() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create env");
     env.state().borrow_mut().party_group_active = true;
     // Target a friendly party member so the heal has somewhere to land.
     env.exec("TargetUnit('party1')").expect("target party1");
+    place_flash_of_light(&env);
     env
 }
 
@@ -22,7 +29,7 @@ fn use_action_starts_cast_for_flash_of_light() {
     test_timeout! {
         let env = env_with_friendly_target();
 
-        // Slot 1 = Flash of Light (1.5s cast)
+        // Flash of Light has a cast time of 1.5 s.
         let casting_before: bool = env
             .eval("return UnitCastingInfo('player') ~= nil")
             .unwrap();
@@ -146,7 +153,8 @@ fn instant_spell_does_not_show_cast_bar() {
         // Avenger's Shield is harmful — needs hostile target
         env.exec("TargetUnit('enemy1')").expect("target enemy1");
 
-        // Slot 2 = Avenger's Shield (instant cast)
+        // Avenger's Shield is an instant cast.
+        env.exec("A_Admin.SetActionSlot(2, 31935)").expect("place Avenger's Shield");
         env.exec("UseAction(2)").expect("UseAction(2)");
 
         let casting: bool = env
@@ -360,6 +368,7 @@ fn use_action_with_blizzard_ui_no_errors(env: &WowLuaEnv) {
         env.exec("TargetUnit('party1')").expect("target party1");
         install_test_error_handler(&env);
 
+        place_flash_of_light(env);
         // UseAction(1) = Flash of Light (cast time spell) — should fire
         // UNIT_SPELLCAST_START which Blizzard's UnitFrame handles.
         env.exec("UseAction(1)").expect("UseAction(1)");
@@ -499,6 +508,7 @@ fn cast_bar_visible_during_cast(env: &WowLuaEnv) {
             .unwrap();
         assert!(registered, "cast bar should be registered for UNIT_SPELLCAST_START");
 
+        place_flash_of_light(env);
         env.exec("UseAction(1)").expect("UseAction(1)");
         assert_cast_bar_shows(&env);
 
@@ -701,6 +711,7 @@ fn helpful_spell_succeeds_on_hostile_target() {
         let env = WowLuaEnv::new().expect("create env");
         env.exec("TargetUnit('enemy1')").expect("target enemy1");
         // Flash of Light (helpful) on hostile target — should still cast (auto-target self)
+        place_flash_of_light(&env);
         env.exec("UseAction(1)").expect("UseAction(1)");
         let casting: bool = env
             .eval("return UnitCastingInfo('player') ~= nil")
@@ -773,7 +784,7 @@ fn paladin_aura_spell_replaces_previous_paladin_aura() {
             .unwrap();
 
         assert!(!devotion_present, "new Paladin aura should replace the previous aura");
-        assert_eq!(crusader_name.as_deref(), Some("Crusader Aura"));
+        assert_eq!(crusader_name.as_deref(), Some(common::SPELL_32223));
         assert_eq!(helpful_count, 1);
     }
 }

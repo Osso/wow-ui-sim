@@ -10,7 +10,7 @@ The page ledger must contain every inventory/extract ID once, with explicit proo
 
 ## Bounded behavior
 
-`C_StableInfo.ClosePetStables` clears existing stable-open state and queues `PET_STABLE_CLOSED` with no arguments. Retail/PTR no longer register legacy `ClosePetStables` or `GetWorldPVPAreaInfo`; namespace successors remain. Current qualified cached searches find no legacy consumers. Classic profiles retain both registrations and use the same stable model. No new placeholder, vendor edit or historical epoch feature.
+`C_StableInfo.ClosePetStables` clears existing stable-open state and queues `PET_STABLE_CLOSED` with no arguments. Retail/PTR no longer register legacy `ClosePetStables`; the namespace successor remains. No client registers a global `GetWorldPVPAreaInfo`, and only the classic clients have `C_PvP.GetWorldPVPAreaInfo` (wowless API dumps). Current qualified cached searches find no legacy consumers. Classic profiles retain `ClosePetStables` and use the same stable model. No new placeholder, vendor edit or historical epoch feature.
 
 ## Verification
 

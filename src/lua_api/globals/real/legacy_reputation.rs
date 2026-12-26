@@ -9,6 +9,7 @@ use crate::global_strings::get_global_string;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{FactionEntry, SimState};
+use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
@@ -275,19 +276,69 @@ fn set_faction_active(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-/// Index 0 stops the watch.
+/// The setter only sends a request for another faction, and returns nothing. Index 0, an index
+/// outside the list and a header without reputation clear the watch. INFERRED from Mists 5.5.4
+/// (clean room answer 175); the next timer pass stands for the change by the server.
 fn set_watched_faction_index(state: &mut LuaState) -> LuaResult<u32> {
-    let position = match row_argument(state)? {
-        Some(Row::Faction(position)) => Some(position),
-        _ => None,
-    };
+    if !matches!(stack_val(state, 1), Val::Num(_)) {
+        return Err(runtime_error("Usage: SetWatchedFactionIndex(index)"));
+    }
+    let row = row_argument(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        for (index, faction) in sim.factions.iter_mut().enumerate() {
-            faction.is_watched = Some(index) == position;
+        let requested = match row {
+            Some(Row::Faction(position)) => watchable_faction_id(&sim.factions[position]),
+            _ => NO_FACTION,
+        };
+        if requested == watched_faction_id(&sim) {
+            return Ok(0);
         }
-        sim.watched_faction_index = position.map_or(0, |position| position as i32 + 1);
+        sim.watched_faction_requests.push_back(requested);
     }
-    dispatch_event_now(state, "UPDATE_FACTION", &[])?;
+    defer_rust_event(state, change_watched_faction, "UPDATE_FACTION")?;
     Ok(0)
+}
+
+/// The answer to the oldest request. An equal faction is no change and fires no event.
+fn change_watched_faction(state: &mut LuaState) -> LuaResult<u32> {
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(requested) = sim.watched_faction_requests.pop_front() else {
+            return Ok(0);
+        };
+        let changed = requested != watched_faction_id(&sim);
+        watch_faction(&mut sim, requested);
+        changed
+    };
+    if changed {
+        dispatch_event_now(state, "UPDATE_FACTION", &[])?;
+    }
+    Ok(0)
+}
+
+/// The faction ID that stands for no faction.
+const NO_FACTION: i32 = 0;
+
+fn watchable_faction_id(faction: &FactionEntry) -> i32 {
+    if faction.is_header && !faction.has_rep {
+        NO_FACTION
+    } else {
+        faction.faction_id as i32
+    }
+}
+
+fn watched_faction_id(sim: &SimState) -> i32 {
+    let watched = sim.factions.iter().find(|faction| faction.is_watched);
+    watched.map_or(NO_FACTION, |faction| faction.faction_id as i32)
+}
+
+fn watch_faction(sim: &mut SimState, requested: i32) {
+    let position = sim
+        .factions
+        .iter()
+        .position(|faction| requested != NO_FACTION && faction.faction_id as i32 == requested);
+    for (index, faction) in sim.factions.iter_mut().enumerate() {
+        faction.is_watched = Some(index) == position;
+    }
+    sim.watched_faction_index = position.map_or(0, |position| position as i32 + 1);
 }

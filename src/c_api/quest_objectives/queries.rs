@@ -1,6 +1,7 @@
 //! Public C_QuestLog queries and legacy wrappers over the same snapshots.
 
 use super::{ENABLED, objectives_for_quest};
+use crate::c_api::c_quest_log::quest_at_log_index;
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -65,12 +66,9 @@ fn read_legacy_quest_id(state: &LuaState, index_arg: i32) -> LuaResult<Option<i3
     let index = Option::<f64>::from_stack(state, index_arg)?.map(|value| value as i32);
     let sim = borrow_state(state)?;
     Ok(match index {
-        Some(index) if index >= 2 => sim
-            .quest_log_entries
-            .entries
-            .get((index - 2) as usize)
-            .map(|entry| entry.quest_id),
-        Some(_) => None,
+        Some(index) => {
+            quest_at_log_index(&sim.quest_log_entries, index).map(|entry| entry.quest_id)
+        }
         None => sim
             .selected_quest_log_id
             .and_then(|id| i32::try_from(id).ok()),
@@ -182,7 +180,7 @@ pub(crate) fn get_legacy_quest_text(state: &mut LuaState) -> LuaResult<u32> {
             .quest_descriptions
             .get(&quest_id)
             .cloned()
-            .unwrap_or_else(|| find_catalog_description(quest_id).to_string());
+            .unwrap_or_default();
         (description, objective_narrative(log, quest_id))
     };
     let description = create_string(state, &description);
@@ -190,21 +188,6 @@ pub(crate) fn get_legacy_quest_text(state: &mut LuaState) -> LuaResult<u32> {
     let objectives = create_string(state, &objectives);
     state.push(objectives);
     Ok(2)
-}
-
-fn find_catalog_description(quest_id: i32) -> &'static str {
-    use crate::lua_api::globals::quest_surface::data::{QUEST_LOG, QuestLogEntry};
-    QUEST_LOG
-        .iter()
-        .find_map(|entry| match entry {
-            QuestLogEntry::Quest {
-                quest_id: id,
-                description,
-                ..
-            } if *id == quest_id => Some(*description),
-            _ => None,
-        })
-        .unwrap_or("")
 }
 
 fn objective_narrative(

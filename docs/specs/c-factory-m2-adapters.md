@@ -6,7 +6,7 @@ M2 replaces individually required factory gaps with state-backed C API bindings 
 
 - [x] Outside Wrath, `C_PaperDollInfo.OffhandHasWeapon()` reads equipped slot 17/catalog identity: the concrete weapon is true; shield and empty slot are false.
 - [x] Retail/PTR/Forever default-player `C_SpellBook.IsSpellKnownOrInSpellBook` accepts seeded book membership and rejects an unknown ID. Pet/off-spec branches and identity-only overrides are source-described extensions, not separate native acceptance claims from this batch.
-- [x] Forever `C_ActionBar.UnregisterActionUIButton` removes the selected registered frame without removing other buttons.
+- [x] Forever, Mists, Era and Anniversary `C_ActionBar.UnregisterActionUIButton` removes the selected registered frame without removing other buttons.
 - [x] Forever `C_CooldownViewer.IsCooldownViewerAvailable` exposes the supplied availability and failure reason, including a host-supplied true snapshot, not an inferred class/spec policy.
 - [x] Forever keyring, lifetime talent-point award and targeting item-condition queries return documented booleans through named temporary workarounds until their backing systems exist.
 

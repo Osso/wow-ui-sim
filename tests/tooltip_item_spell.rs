@@ -186,6 +186,7 @@ fn test_set_unit_aura_populates_lines() {
 #[test]
 fn test_set_unit_aura_colors_like_spell_tooltip() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     // R81 Q4: remaining-time formula UNKNOWN; final display text is host input.
     let id = env.state().borrow().player.buffs[0].aura_instance_id;
     env.state()
@@ -364,10 +365,12 @@ fn test_set_unit_party_member_populates_tooltip_and_fires_event() {
             r#"
             local eventCount = 0
             local eventName, eventUnit, eventGuid
-            GameTooltip:SetScript("OnTooltipSetUnit", function(self)
-                eventCount = eventCount + 1
-                eventName, eventUnit, eventGuid = self:GetUnit()
-            end)
+            if GameTooltip:HasScript("OnTooltipSetUnit") then
+                GameTooltip:SetScript("OnTooltipSetUnit", function(self)
+                    eventCount = eventCount + 1
+                    eventName, eventUnit, eventGuid = self:GetUnit()
+                end)
+            end
 
             local hasUnit = GameTooltip:SetUnit("party1")
             local name, unit, guid = GameTooltip:GetUnit()
@@ -387,9 +390,21 @@ fn test_set_unit_party_member_populates_tooltip_and_fires_event() {
         )
         .unwrap();
 
+    // Retail, PTR and Forever have no OnTooltipSetUnit script.
+    let callback = if cfg!(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        "1|Thrynn|party1|Player-0000-00000002"
+    } else {
+        "0|nil|nil|nil"
+    };
     assert_eq!(
-        result, "true|4|Thrynn|party1|Player-0000-00000002|1|Thrynn|party1|Player-0000-00000002",
-        "SetUnit('party1') should populate unit lines, preserve displayed unit data, and fire OnTooltipSetUnit once"
+        result,
+        format!("true|4|Thrynn|party1|Player-0000-00000002|{callback}"),
+        "SetUnit('party1') should populate unit lines and preserve displayed unit data"
     );
 }
 
@@ -469,6 +484,7 @@ fn test_set_spell_by_id_uses_wrapped_description_for_tooltip_width() {
 #[test]
 fn test_set_spell_by_id_colors_title_and_metadata_lines() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     // R81 Q2: final helper outputs, not a cost or cast-time formula.
     {
         let mut sim = env.state().borrow_mut();
@@ -514,6 +530,7 @@ fn test_set_spell_by_id_colors_title_and_metadata_lines() {
 #[test]
 fn test_set_spell_by_id_colors_cooldown_line() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     // R81 Q3: cooldown helper predicates UNKNOWN; supply its final text.
     env.state()
         .borrow_mut()

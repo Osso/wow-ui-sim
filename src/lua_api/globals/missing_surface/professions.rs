@@ -357,9 +357,12 @@ fn dependent_reagent_table(
 }
 
 fn c_trade_skill_ui_get_categories(state: &mut LuaState) -> LuaResult<u32> {
-    let category_ids = selected_profession(state)
-        .map(|line| profession_data::get_top_level_category_ids(line.base))
-        .unwrap_or_default();
+    let category_ids = match selected_profession(state) {
+        Some(line) => {
+            profession_data::get_primary_category_ids(&borrow_state(state)?.crafting, line.base)
+        }
+        None => Vec::new(),
+    };
     for category_id in &category_ids {
         state.push(Val::Num(*category_id as f64));
     }

@@ -10,10 +10,12 @@ Anniversary and Wrath. The profession trainer is in
   headers, lowest level first.
 - A service is `used` when the spell or a higher rank is known, `available`
   when the level and the previous rank are met, otherwise `unavailable`.
-- Buying an available service takes the price, adds the spell to the known
-  spells and sends `PLAYER_MONEY`, `LEARNED_SPELL_IN_SKILL_LINE`,
-  `SPELLS_CHANGED` and `TRAINER_UPDATE`.
-- Era and Anniversary: the spellbook class tab lists the known spells; casting
+- Buying an available service takes the price and learns the spell as
+  `A_Admin.LearnSpell` does (`docs/specs/spell-usability.md`): `PLAYER_MONEY`,
+  the learned event with the spellbook tab of the spell
+  (`LEARNED_SPELL_IN_SKILL_LINE`, on Wrath `LEARNED_SPELL_IN_TAB`),
+  `SPELLS_CHANGED` and `TRAINER_UPDATE`. INFERRED: the order.
+- Era and Anniversary: the spellbook tab of the skill line lists the known spell; casting
   and the tooltip of a slot use that list.
 - Wrath: the known spells are the spellbook membership. The names in the Wrath
   spellbook frame come from the Wrath spellbook work, not from the trainer.

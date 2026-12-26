@@ -8,6 +8,7 @@ use super::helpers::{
     resolve_masked_texture_key,
 };
 use super::helpers_anim::generate_animation_group_code;
+use super::xml_color::{lua_channels, lua_color_name};
 use super::xml_lua_args::XmlLuaArgs;
 use std::borrow::Cow;
 
@@ -118,7 +119,7 @@ fn intrinsic_texture_axes(anchors: &crate::xml::AnchorsXml) -> (bool, bool) {
     })
 }
 
-fn texture_color_method(texture: &crate::xml::TextureXml) -> &'static str {
+pub(super) fn texture_color_method(texture: &crate::xml::TextureXml) -> &'static str {
     if texture.file.is_some() || texture.atlas.is_some() {
         "SetVertexColor"
     } else {
@@ -148,13 +149,9 @@ pub(super) fn emit_rgba_color_code(
 ) -> String {
     format!(
         r#"
-        {target}:{color_method}({}, {}, {}, {})
+        {target}:{color_method}({})
         "#,
-        color.r.unwrap_or(1.0),
-        color.g.unwrap_or(1.0),
-        color.b.unwrap_or(1.0),
-        color.a.unwrap_or(1.0),
-        color_method = color_method
+        lua_channels(color, 1.0).join(", ")
     )
 }
 
@@ -164,7 +161,7 @@ fn emit_color_code(texture: &crate::xml::TextureXml) -> String {
     };
     let color_method = texture_color_method(texture);
 
-    if let Some(name) = &color.color {
+    if let Some(name) = lua_color_name(color) {
         emit_named_color_code(name, color_method)
     } else {
         emit_rgba_color_code("tex", color, color_method)
@@ -176,22 +173,23 @@ fn emit_gradient_code(texture: &crate::xml::TextureXml) -> String {
         return String::new();
     };
     let orientation = gradient.orientation.as_deref().unwrap_or("VERTICAL");
-    let min = gradient.min_color.as_ref();
-    let max = gradient.max_color.as_ref();
     format!(
         r#"
-        tex:SetGradient("{}", {{ r = {}, g = {}, b = {}, a = {} }}, {{ r = {}, g = {}, b = {}, a = {} }})
+        tex:SetGradient("{}", {}, {})
         "#,
         escape_lua_string(orientation),
-        min.and_then(|color| color.r).unwrap_or(1.0),
-        min.and_then(|color| color.g).unwrap_or(1.0),
-        min.and_then(|color| color.b).unwrap_or(1.0),
-        min.and_then(|color| color.a).unwrap_or(1.0),
-        max.and_then(|color| color.r).unwrap_or(1.0),
-        max.and_then(|color| color.g).unwrap_or(1.0),
-        max.and_then(|color| color.b).unwrap_or(1.0),
-        max.and_then(|color| color.a).unwrap_or(1.0),
+        gradient_stop(gradient.min_color.as_ref()),
+        gradient_stop(gradient.max_color.as_ref()),
     )
+}
+
+/// One end of a `<Gradient>`; an absent element is white.
+fn gradient_stop(color: Option<&crate::xml::ColorXml>) -> String {
+    let [r, g, b, a] = color.map_or_else(
+        || ["1", "1", "1", "1"].map(String::from),
+        |color| lua_channels(color, 1.0),
+    );
+    format!("{{ r = {r}, g = {g}, b = {b}, a = {a} }}")
 }
 
 fn emit_tiling_flags_code(texture: &crate::xml::TextureXml, is_line: bool) -> String {
@@ -471,9 +469,8 @@ fn line_end_code(
     // A bare `$parent` is the parent, named or not.
     let relative_to = end.relative_to.as_deref().map(|name| match name {
         "$parent" => name.to_string(),
-        _ => name
-            .replace("$parent", parent_name)
-            .replace("$Parent", parent_name),
+        _ => crate::lua_api::globals::create_frame::replace_parent_prefix(name, parent_name)
+            .into_owned(),
     });
     let relative_to = args.bind_region_name(relative_to.as_deref());
     let relative_key = args.bind_region_name(end.relative_key.as_deref());

@@ -218,9 +218,8 @@ fn fire_event_now(state: &mut LuaState, event_name: &str, args: &[rilua::Val]) {
         call_args.push(frame);
         call_args.push(event_name_val);
         call_args.extend_from_slice(args);
-        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
-            protected_lua_pcall_state(state, handler, &call_args)
-        }) {
+        if let Err(error) = run_script_entry(state, &handler, &call_args, protected_lua_pcall_state)
+        {
             call_error_handler_state(state, &error);
         }
     }

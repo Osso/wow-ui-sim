@@ -699,6 +699,17 @@ fn spellbook_layout_stays_locked() {
 }
 }
 
+/// Current page and page count of the original paging controls.
+#[cfg(feature = "client-wowforever")]
+fn forever_page(env: &WowLuaEnv) -> (i32, i32) {
+    env.eval(
+        r#"local controls = PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls
+        local page, total = controls.PageText:GetText():match("^Page (%d+)/(%d+)$")
+        return tonumber(page), tonumber(total)"#,
+    )
+    .expect("the Protection category page text should be readable")
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_spellbook_paging_click_updates_page_text() {
@@ -707,26 +718,23 @@ fn forever_spellbook_paging_click_updates_page_text() {
         r#"for _, id in ipairs({35395, 19750, 85673, 853, 275779, 465, 1022, 1044, 642, 633, 190784, 96231, 10326, 213644, 6940, 31884, 375576, 115750, 32223, 317920, 183435, 5502, 121183, 137026, 385125, 31935, 53595, 26573, 53600, 31850, 86659, 62124, 498, 327193, 378974, 387174, 204019, 85043, 152261, 76671, 280373}) do A_Admin.LearnSpell(id) end"#,
     )
     .expect("Paladin class and Protection catalog spells should be supplied");
+    env.exec("SetCVar('ShowAllSpellRanks', '1')")
+        .expect("the book should list every rank");
     env.exec("PlayerSpellsUtil.ToggleSpellBookFrame()")
         .expect("the original spellbook should open");
     env.exec("PlayerSpellsFrame.SpellBookFrame.CategoryTabSystem:GetTabButton(3):Click()")
         .expect("the real Protection category tab should accept the click");
-    let first_page: String = env
-        .eval("return PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls.PageText:GetText()")
-        .expect("the Protection category page text should be readable");
-    assert_eq!(
-        first_page, "Page 1/2",
-        "the Protection catalog supplies two pages"
-    );
+    let (first_page, pages) = forever_page(&env);
+    assert_eq!(first_page, 1);
+    // The class table gives Protection 47 spells: more than three pages.
+    assert!(pages > 3, "Protection pages: {pages}");
     env.exec(
         "PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls.NextPageButton:Click()",
     )
     .expect("the real next-page button should accept the click");
-    let second_page: String = env
-        .eval("return PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls.PageText:GetText()")
-        .expect("Protection page two text should be readable");
     assert_eq!(
-        second_page, "Page 2/2",
+        forever_page(&env),
+        (2, pages),
         "the real next-page click should show page two"
     );
 }

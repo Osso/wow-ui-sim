@@ -46,21 +46,22 @@ end
 local snapshot = chooseSnapshot()
 "#;
 
+/// One `key<TAB>command` line for each key of the snapshot.
+const KEYBINDINGS_BODY: &str = r#"
+local keybindings = type(snapshot) == "table" and snapshot.keybindings or nil
+local keys = type(keybindings) == "table" and keybindings.keys or nil
+local lines = {}
+for key, command in pairs(type(keys) == "table" and keys or {}) do
+    if type(key) == "string" and type(command) == "string" then
+        lines[#lines + 1] = key .. "\t" .. command
+    end
+end
+return table.concat(lines, "\n")
+"#;
+
 const APPLY_SNAPSHOT_BODY: &str = r#"
 if type(snapshot) ~= "table" then
     return 0
-end
-
-local keybindings = snapshot.keybindings
-if type(keybindings) == "table" then
-    local keys = keybindings.keys
-    if type(keys) == "table" then
-        for key, action in pairs(keys) do
-            if type(key) == "string" and type(action) == "string" then
-                SetBinding(key, action)
-            end
-        end
-    end
 end
 
 local actionBars = snapshot.actionBars
@@ -121,12 +122,29 @@ fn snapshot_chunk(body: &str) -> String {
 /// Returns the spell-slot count for existing callers; bag import is independent.
 pub fn apply_loaded_snapshot(env: &WowLuaEnv) -> crate::Result<i64> {
     let bags = bags::read(env)?;
+    apply_keybindings(env)?;
     let imported = env.eval(&snapshot_chunk(APPLY_SNAPSHOT_BODY))?;
     if let Some(bags) = bags {
         let changed = bags::apply(env, bags);
         bags::notify(env, &changed)?;
     }
     Ok(imported)
+}
+
+/// Write the captured keys as the client reads its binding file: `SetBinding` would
+/// refuse an undeclared command on a customized key.
+fn apply_keybindings(env: &WowLuaEnv) -> crate::Result<()> {
+    let text: String = env.eval(&snapshot_chunk(KEYBINDINGS_BODY))?;
+    if text.is_empty() {
+        return Ok(());
+    }
+    for (key, command) in text.lines().filter_map(|line| line.split_once('\t')) {
+        let bindings = &mut env.state().borrow_mut().keybindings;
+        // Free the key first: a write of the command that it has clears its default flag.
+        bindings.set(key, "");
+        bindings.set(key, command);
+    }
+    env.fire_event("UPDATE_BINDINGS")
 }
 
 pub fn load_addon_enable_overrides(
@@ -274,9 +292,27 @@ mod tests {
         assert_eq!(layout, None);
     }
 
+    /// Declare actions as a client's binding file does: a key has no action that no file declares.
+    fn declare_bindings(env: &WowLuaEnv, actions: &[&str]) {
+        let directory = tempfile::tempdir().expect("temporary addon directory");
+        let toc = directory.path().join("DeclaredBindings.toc");
+        let bindings: String = actions
+            .iter()
+            .map(|action| format!("<Binding name=\"{action}\">return</Binding>"))
+            .collect();
+        std::fs::write(
+            directory.path().join("Bindings.xml"),
+            format!("<Bindings>{bindings}</Bindings>"),
+        )
+        .expect("write binding file");
+        std::fs::write(&toc, "## AllowLoad: 1\nBindings.xml\n").expect("write TOC");
+        crate::loader::load_addon(&env.loader_env(), &toc).expect("load bindings");
+    }
+
     #[test]
     fn apply_loaded_snapshot_imports_keybindings_before_action_bars() {
         let env = WowLuaEnv::new().expect("env");
+        declare_bindings(&env, &["TARGETSELF", "TOGGLEWORLDMAP"]);
         env.exec(
             r#"
             ServerSnapshotDB = {
@@ -309,8 +345,34 @@ mod tests {
     }
 
     #[test]
+    fn apply_loaded_snapshot_replaces_a_customized_key_with_an_undeclared_command() {
+        let env = WowLuaEnv::new().expect("env");
+        declare_bindings(&env, &["TOGGLEWORLDMAP"]);
+        env.exec(
+            r#"
+            SetBinding("CTRL-M", "TOGGLEWORLDMAP")
+            local keys = { ["CTRL-M"] = "ABSENTADDON_TOGGLE" }
+            ServerSnapshotDB = {
+                lastCharacterKey = "Realm/Character",
+                characters = { ["Realm/Character"] = { keybindings = { keys = keys } } },
+            }
+            "#,
+        )
+        .expect("seed snapshot");
+
+        apply_loaded_snapshot(&env).expect("apply snapshot");
+
+        env.exec(r#"assert(GetBindingKey("ABSENTADDON_TOGGLE") == "CTRL-M")"#)
+            .expect("the snapshot key is imported");
+    }
+
+    #[test]
     fn apply_loaded_snapshot_ignores_binding_rows_for_key_actions() {
         let env = WowLuaEnv::new().expect("env");
+        declare_bindings(
+            &env,
+            &["TOGGLECHARACTER0", "TOGGLESPELLBOOK", "TOGGLEWORLDMAP"],
+        );
         env.exec(BINDING_ROWS_SNAPSHOT).expect("seed snapshot");
         let original_c: String = env.eval(r#"return GetBindingAction("C")"#).unwrap();
         assert_eq!(original_c, "TOGGLECHARACTER0");

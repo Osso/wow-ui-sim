@@ -239,7 +239,7 @@ fn item_use_spell_keeps_equipped_enchantment_fallback_scoped_to_retail() {
             ..EquippedItem::new(12640)
         },
     );
-    if cfg!(feature = "profile-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         let (name, id): (String, i64) = env.eval("return C_Item.GetItemSpell(12640)").unwrap();
         assert_eq!(name, "Spring Loaded Cape");
         assert_eq!(id, 52641);

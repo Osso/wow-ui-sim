@@ -2,9 +2,14 @@
 
 mod attachments;
 mod content;
+#[cfg(classic_client_api)]
+mod engraving;
 mod line_data;
 mod line_frames;
+mod merchant_loot;
 mod owner;
+mod panel_rows;
+mod pet_totem;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",
@@ -12,18 +17,22 @@ mod owner;
     feature = "client-anniversary"
 ))]
 mod profession;
+mod quest;
 mod rows;
+mod shown_item;
 mod sizing;
 pub(crate) mod text_markup;
+#[cfg(not(modern_retail_api))]
+mod tracking;
 pub(crate) use attachments::release_tooltip_attachments;
 pub(crate) use line_data::sync_tooltip_title;
 pub(crate) use owner::clear_tooltip_for_hide;
 pub(crate) use sizing::{size_tooltip_on_native_trigger, size_wrath_tooltip_on_show};
 mod wrath;
-#[cfg(feature = "client-wrath")]
-mod wrath_items;
 
 use self::content::*;
+#[cfg(classic_client_api)]
+use self::engraving::set_engraving_rune;
 use self::line_data::*;
 use self::line_frames::*;
 use self::owner::*;
@@ -66,7 +75,7 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     // Content — spell/unit/item getters + setters
     ("GetSpell", get_spell),
     ("GetUnit", get_unit),
-    ("GetItem", get_item),
+    ("GetItem", shown_item::get_item),
     ("SetSpellByID", set_spell_by_id),
     ("SetSpellBookItem", set_spell_book_item),
     ("SetShapeshift", set_shapeshift),
@@ -76,6 +85,8 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetTalent", set_talent),
     ("SetGlyph", set_glyph),
     ("SetToyByItemID", set_toy_by_item_id),
+    #[cfg(classic_client_api)]
+    ("SetEngravingRune", set_engraving_rune),
     ("SetHeirloomByItemID", set_heirloom_by_item_id),
     ("SetHyperlink", set_hyperlink),
     ("SetAction", set_action),
@@ -150,13 +161,31 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         table_set_rust_fn(state, metatable, "SetSpell", set_wrath_spell)?;
         table_set_rust_fn(state, metatable, "SetEquipmentSet", set_wrath_equipment_set)?;
+        table_set_rust_fn(
+            state,
+            metatable,
+            "SetHyperlinkCompareItem",
+            set_hyperlink_compare_item,
+        )?;
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
         table_set_rust_fn(state, metatable, "SetReforgeItem", set_reforge_item)?;
+        table_set_rust_fn(state, metatable, "SetEquipmentSet", set_equipment_set)?;
+        table_set_rust_fn(
+            state,
+            metatable,
+            "SetAchievementByID",
+            set_achievement_by_id,
+        )?;
     }
-    #[cfg(feature = "client-wrath")]
-    for (name, func) in wrath_items::METHODS {
-        table_set_rust_fn(state, metatable, name, *func)?;
+    // The Retail family gets these from the `TooltipDataHandler` accessors.
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        merchant_loot::register(state, metatable)?;
+        quest::register(state, metatable)?;
+        pet_totem::register(state, metatable)?;
+        #[cfg(not(modern_retail_api))]
+        tracking::register(state, metatable)?;
+        panel_rows::register(state, metatable)?;
     }
     Ok(())
 }

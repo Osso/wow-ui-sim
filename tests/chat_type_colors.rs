@@ -123,7 +123,7 @@ fn assert_resets(env: &WowLuaEnv) {
         .expect("ResetChatWindows sends all again");
 }
 
-#[cfg(any(feature = "client-wowforever", feature = "client-mists"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn assert_resets(env: &WowLuaEnv) {
     env.exec(
         r#"
@@ -136,14 +136,6 @@ fn assert_resets(env: &WowLuaEnv) {
     env.exec(SEND_ORDER)
         .expect("ResetChatWindows sends all again");
 }
-
-/// These clients have no reset function in the simulator.
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-mists"
-)))]
-fn assert_resets(_: &WowLuaEnv) {}
 
 const LOGIN_PROBE: &str = r#"
     LoginOrder = {}

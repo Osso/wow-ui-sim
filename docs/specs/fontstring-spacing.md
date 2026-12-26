@@ -6,14 +6,41 @@
 
 - [x] Nonzero spacing moves the second glyph baseline by one spacing unit while leaving the first unchanged; zero spacing retains the existing output.
 - [x] `GetStringHeight` and auto text height add spacing only between lines; single-line height stays unchanged.
-- [x] Explicit newlines and wrapped lines use the same spacing policy; text scale scales measured separation.
+- [x] Explicit newlines and wrapped lines use the same spacing policy; text scale does not scale the spacing (answer 213).
 - [x] `GetNumLines` counts layout lines rather than treating spacing as extra lines, including without an attached font system.
 - [x] Rendering and text-height/line-count measurement wrap at the local resolved span when opposing horizontal anchors constrain the FontString, even if its stored width was automatically measured from text. A single-anchor text-derived width remains unconstrained. `GetLineHeight` uses the same simulator line metric as `GetStringHeight` so consumer max-line budgets fit complete lines. INFERRED from the original SpellBookItem, CommunitiesListEntry and MountJournal XML/Lua consumers; exact native glyph and line-height metrics remain unknown.
+- [ ] A change of the UI scale or the screen size measures the auto height of every anchored wrapped text again (`tests/wrap_display_change.rs`).
 - [x] Segmented, colored FontString text applies spacing when wrapping to another line.
 - [x] The regular glyph-layout cache keys spacing, stores spaced line coordinates and total height, and receives spacing scaled by the FontString effective scale.
 - [x] Initial FontString construction with an explicitly spaced FontObject copies that spacing into the FontString snapshot.
 - [x] Explicit `SetFontObject` assignment copies explicitly defined FontObject spacing and refreshes auto text height.
 - [x] The FontString's later local `SetSpacing` remains independent and does not mutate the FontObject.
+
+## XML attributes
+
+The client `UI.xsd` (PTR, Wrath, Classic) declares `spacing` on `<Font>` and `spacing` and `indented` on `<FontString>`, with defaults 0 and false. `<Font>` has no `indented` attribute.
+
+- [ ] `<Font spacing>` sets the spacing of the font object, also of the roman member of a `<FontFamily>`. A font that inherits gets the spacing of its parent; its own attribute replaces it.
+- [ ] `<FontString spacing indented>` configures the FontString as `SetSpacing` and `SetIndentedWordWrap` do, also from a virtual FontString template, for XML FontStrings and `CreateFontString`.
+- [ ] **INFERRED:** a named attribute ends inheritance of that property, as the setter does: a later `SetFontObject` does not replace it.
+
+## Indented word wrap
+
+`SetIndentedWordWrap` and XML `indented` are stored and returned. Proof: static analysis of the client binaries, **VERIFIED** for Mists, **INFERRED** for Retail and for the other clients; no in-client run.
+
+- [ ] The indent is 15 screen pixels. Font height, text scale and frame scale do not multiply it. In the local units of a FontString it is 15 / (screen pixels per effective UI unit), and a change of scale or screen size measures again.
+- [ ] Every line after the first line of one layout is indented by the same amount, also after `\n` and `|n` (`|n` **INFERRED** on Retail). The indent does not add up line by line.
+- [ ] Those lines wrap 15 pixels narrower, so `GetStringHeight` and `GetNumLines` can grow. `GetStringWidth` and `GetWrappedWidth` do not add the indent.
+- [ ] A changed flag from `SetIndentedWordWrap` or a linked Font rebuilds the drawing only: the stored size and the rectangle stay ([rectangle queries](rectangle-geometry-queries.md), item 47). The next measurement uses the flag, so XML `indented` applies before the XML text.
+- [ ] LEFT: the line starts 15 pixels in. CENTER: no offset, only the narrower wrap. RIGHT: `x = right-aligned x - indent`, that is `x = width - line width - indent`. A line that fills the narrower width `width - indent` therefore starts at 0 and ends 15 pixels before the right edge.
+- [ ] A message frame applies this to each message on its own; the first line of a message is not indented.
+- [ ] A text without the flag is shaped once, as before.
+
+Stock users of the flag: chat windows (through the chat font object), Communities chat, GM chat, the WoW Token tutorial, the Retail adventures combat log, and the Wrath `ChatFrame.xml` FontString. No quest objective text sets it.
+
+Not indented: SimpleHTML, EditBox, FontStrings that are drawn from colored text segments (tooltip lines set with segments), and the estimate used when no font system is attached. Native behaviour of these cases is **UNKNOWN**.
+
+`src/render/indented_wrap.rs` holds the unit, the line start and the line breaks; measurement (`src/render/font.rs`), glyph layout (`src/render/glyph.rs`) and inline-icon layout (`src/render/glyph/inline_emit.rs`) use it. Tests: `tests/indented_word_wrap.rs`, `src/render/glyph/tests.rs`, `crates/sim-gui/src/iced_app/message_frame_render_tests.rs`.
 
 ## How it works
 
@@ -41,6 +68,7 @@ Independent verification of the earlier renderer/measurement scope reused the si
 ## Tests asserting this spec
 
 - `src/iced_app/quad_builders_tests.rs` — regular nonempty glyph placement and segmented colored wrap.
+- `src/loader/tests/xml_text_region_defaults.rs` — XML `spacing` and `indented` on font objects, FontStrings and templates.
 - `tests/spacing_roundtrip.rs` — Lua height, auto-height, wrapping, text scale, count, getter, and explicit FontObject spacing snapshot.
 
 ## Untested / out of scope

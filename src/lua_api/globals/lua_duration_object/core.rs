@@ -1,5 +1,6 @@
 //! Duration timing and bounded secret-access policy; native-unverified choices are in the spec.
 use super::install_method;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_table, table_get, table_set};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::table_security::{is_secret_value, unwrap_secret, wrap_secret};
@@ -9,9 +10,27 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 // Negative slots leave the existing identity at slot zero and custom fields intact.
-const START: i64 = -1;
-const BASE_DURATION: i64 = -2;
+// Timing is stored unscaled: the configured endpoint (the start, or the end of an end-set
+// object), the duration, the rate and which endpoint it is.
+const ENDPOINT: i64 = -1;
+const DURATION: i64 = -2;
 const RATE: i64 = -3;
+const FROM_END: i64 = -4;
+const TIMING_SLOTS: [i64; 4] = [ENDPOINT, DURATION, RATE, FROM_END];
+/// The leading numeric slots can be secret. `FROM_END` is a plain boolean.
+const SECRET_SLOTS: usize = 3;
+/// Clients that stop the start of an end-set object at 0. VERIFIED on Retail, PTR and Forever;
+/// Mists has no limit (answer 222 A2). INFERRED: the other Classic clients follow Mists.
+const CLAMPS_END_SET_START: bool = matches!(
+    ACTIVE,
+    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+);
+/// Clients where the elapsed fraction of a zero span is 1. VERIFIED on Retail, PTR, Forever and
+/// Mists (answer 222 A2). The other Classic clients keep the simulator's 0.
+const ZERO_SPAN_IS_ELAPSED: bool = !matches!(
+    ACTIVE,
+    ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary
+);
 // Private env key for the internal timing table; Lua cannot construct this key.
 const SLOTS_KEY: usize = 0x5A17_D07A_7100_0001;
 
@@ -52,18 +71,79 @@ fn slots_get(state: &LuaState, object: Val, slot: i64) -> Val {
 
 #[derive(Clone, Copy)]
 struct Timing {
-    start: f64,
-    base: f64,
+    endpoint: f64,
+    duration: f64,
     rate: f64,
+    from_end: bool,
+}
+
+/// The interval that one duration time modifier reads.
+#[derive(Clone, Copy)]
+struct Span {
+    start: f64,
+    total: f64,
+    end: f64,
+}
+
+impl Span {
+    fn remaining(self, now: f64) -> f64 {
+        if now >= self.end {
+            0.0
+        } else {
+            self.total.min(self.end - now)
+        }
+    }
 }
 
 impl Timing {
-    fn span(self) -> f64 {
-        self.base / self.rate
+    const UNSET: Self = Self {
+        endpoint: 0.0,
+        duration: 0.0,
+        rate: 1.0,
+        from_end: false,
+    };
+
+    fn span(self, modifier: i32) -> LuaResult<Span> {
+        match modifier {
+            0 => Ok(self.real_span()),
+            1 => Ok(self.base_span()),
+            _ => Err(rilua::runtime_error("unknown DurationTimeModifier")),
+        }
     }
 
-    fn end(self) -> f64 {
-        self.start + self.span()
+    /// The `RealTime` start as configured: below 0 for an end less than the duration.
+    fn unlimited_start(self) -> f64 {
+        if self.from_end {
+            self.endpoint - self.duration
+        } else {
+            self.endpoint
+        }
+    }
+
+    /// `RealTime`: the stored duration, independent of the rate.
+    fn real_span(self) -> Span {
+        self.span_over(self.duration)
+    }
+
+    /// `BaseTime`: the duration divided by the rate. A stored rate of 0 counts as 1.
+    fn base_span(self) -> Span {
+        let divisor = if self.rate == 0.0 { 1.0 } else { self.rate };
+        self.span_over(self.duration / divisor)
+    }
+
+    fn span_over(self, total: f64) -> Span {
+        if !self.from_end {
+            let (start, end) = (self.endpoint, self.endpoint + total);
+            return Span { start, total, end };
+        }
+        // Only the start has the limit; the end stays as configured (answer 223).
+        let start = if CLAMPS_END_SET_START {
+            (self.endpoint - total).max(0.0)
+        } else {
+            self.endpoint - total
+        };
+        let end = self.endpoint;
+        Span { start, total, end }
     }
 }
 
@@ -71,8 +151,8 @@ fn read_slot(state: &LuaState, object: Val, slot: i64) -> Val {
     slots_get(state, object, slot)
 }
 
-fn read_slots(state: &LuaState, object: Val) -> [Val; 3] {
-    [START, BASE_DURATION, RATE].map(|slot| read_slot(state, object, slot))
+fn read_slots(state: &LuaState, object: Val) -> [Val; 4] {
+    TIMING_SLOTS.map(|slot| read_slot(state, object, slot))
 }
 
 pub(super) fn has_secret_values(state: &LuaState, object: Val) -> bool {
@@ -95,26 +175,36 @@ fn read_number(state: &LuaState, object: Val, slot: i64) -> LuaResult<f64> {
     }
 }
 
+fn read_from_end(state: &LuaState, object: Val) -> bool {
+    read_slot(state, object, FROM_END) == Val::Bool(true)
+}
+
 fn read_timing(state: &LuaState, object: Val) -> LuaResult<Timing> {
     Ok(Timing {
-        start: read_number(state, object, START)?,
-        base: read_number(state, object, BASE_DURATION)?,
+        endpoint: read_number(state, object, ENDPOINT)?,
+        duration: read_number(state, object, DURATION)?,
         rate: read_number(state, object, RATE)?,
+        from_end: read_from_end(state, object),
     })
 }
 
-/// Read timing for a Rust widget sink, never for return to Lua.
+/// Read `RealTime` timing into a Rust widget sink, never for return to Lua. The start of an
+/// end-set object has no limit here: the widget applies its own and keeps the end (answer 222 A3).
 pub(super) fn read_widget_timing(state: &LuaState, object: Val) -> LuaResult<[f64; 3]> {
     let read_number = |slot| match read_slot(state, object, slot) {
         Val::Num(value) => Ok(value),
         secret => rilua::table_security::inspect_host_secret_number(state, secret, Ok),
     };
-    let rate = read_number(RATE)?;
-    let span = read_number(BASE_DURATION)? / rate;
-    Ok([read_number(START)?, span, rate])
+    let timing = Timing {
+        endpoint: read_number(ENDPOINT)?,
+        duration: read_number(DURATION)?,
+        rate: read_number(RATE)?,
+        from_end: read_from_end(state, object),
+    };
+    Ok([timing.unlimited_start(), timing.duration, timing.rate])
 }
 
-fn write_slots(state: &mut LuaState, object: Val, values: [Val; 3]) -> LuaResult<()> {
+fn write_slots(state: &mut LuaState, object: Val, values: [Val; 4]) -> LuaResult<()> {
     let slots =
         slots_ref(state, object).ok_or_else(|| rilua::runtime_error("invalid duration object"))?;
     let table = state
@@ -122,7 +212,7 @@ fn write_slots(state: &mut LuaState, object: Val, values: [Val; 3]) -> LuaResult
         .tables
         .get_mut(slots)
         .ok_or_else(|| rilua::runtime_error("duration object has been collected"))?;
-    for (slot, value) in [START, BASE_DURATION, RATE].into_iter().zip(values) {
+    for (slot, value) in TIMING_SLOTS.into_iter().zip(values) {
         table.raw_set(Val::Num(slot as f64), value, &state.gc.string_arena)?;
     }
     state.gc.barrier_back(slots);
@@ -132,12 +222,12 @@ fn write_slots(state: &mut LuaState, object: Val, values: [Val; 3]) -> LuaResult
 fn write_protected_slots(
     state: &mut LuaState,
     object: Val,
-    mut values: [Val; 3],
+    mut values: [Val; 4],
     secret: bool,
 ) -> LuaResult<()> {
     let previous_top = state.top;
     if secret {
-        for value in &mut values {
+        for value in &mut values[..SECRET_SLOTS] {
             *value = wrap_secret(state, *value)?;
             // Root each allocation before wrapping the next timing component.
             state.push(*value);
@@ -149,22 +239,18 @@ fn write_protected_slots(
 }
 
 fn write_timing(state: &mut LuaState, object: Val, timing: Timing, secret: bool) -> LuaResult<()> {
-    let values = [timing.start, timing.base, timing.rate].map(Val::Num);
+    let values = [
+        Val::Num(timing.endpoint),
+        Val::Num(timing.duration),
+        Val::Num(timing.rate),
+        Val::Bool(timing.from_end),
+    ];
     write_protected_slots(state, object, values, secret)
 }
 
 pub(super) fn initialize(state: &mut LuaState, object: Val) {
-    write_timing(
-        state,
-        object,
-        Timing {
-            start: 0.0,
-            base: 0.0,
-            rate: 1.0,
-        },
-        false,
-    )
-    .expect("new duration table accepts its numeric timing slots");
+    write_timing(state, object, Timing::UNSET, false)
+        .expect("new duration table accepts its timing slots");
 }
 
 pub(super) fn read_clock_binding(state: &mut LuaState, object: Val) -> Val {
@@ -244,15 +330,17 @@ fn configuration_is_secret(state: &LuaState, object: Val, last_argument: i32) ->
 }
 
 fn validate(timing: Timing) -> LuaResult<Timing> {
-    let duration_is_valid = timing.base.is_finite() && timing.base >= 0.0;
-    let rate_is_valid = timing.rate.is_finite() && timing.rate > 0.0;
+    let duration_is_valid = timing.duration.is_finite() && timing.duration >= 0.0;
+    // A rate of 0 is stored (answer 222 A1). Native negative rates are unknown.
+    let rate_is_valid = timing.rate.is_finite() && timing.rate >= 0.0;
     if !duration_is_valid || !rate_is_valid {
         return Err(rilua::runtime_error(
-            "duration must be nonnegative and rate must be positive and finite",
+            "duration and rate must be nonnegative and finite",
         ));
     }
-    let endpoints_are_finite =
-        timing.start.is_finite() && timing.span().is_finite() && timing.end().is_finite();
+    let endpoints_are_finite = [timing.real_span(), timing.base_span()]
+        .iter()
+        .all(|span| span.start.is_finite() && span.total.is_finite() && span.end.is_finite());
     if !endpoints_are_finite {
         return Err(rilua::runtime_error("duration endpoints must be finite"));
     }
@@ -263,14 +351,14 @@ fn set_time(state: &mut LuaState, from_end: bool) -> LuaResult<u32> {
     let object = stack_val(state, 1);
     require_secret_access(state, object)?;
     let endpoint = finite_arg(state, 2, None)?;
-    let base = finite_arg(state, 3, None)?;
+    let duration = finite_arg(state, 3, None)?;
     let rate = finite_arg(state, 4, Some(1.0))?;
-    let start = if from_end {
-        endpoint - base / rate
-    } else {
-        endpoint
-    };
-    let timing = validate(Timing { start, base, rate })?;
+    let timing = validate(Timing {
+        endpoint,
+        duration,
+        rate,
+        from_end,
+    })?;
     let secret = configuration_is_secret(state, object, 4);
     write_timing(state, object, timing, secret)?;
     Ok(0)
@@ -282,9 +370,10 @@ fn set_span(state: &mut LuaState) -> LuaResult<u32> {
     let start = finite_arg(state, 2, None)?;
     let end = finite_arg(state, 3, None)?;
     let timing = validate(Timing {
-        start,
-        base: end - start,
+        endpoint: start,
+        duration: end - start,
         rate: 1.0,
+        from_end: false,
     })?;
     let secret = configuration_is_secret(state, object, 3);
     write_timing(state, object, timing, secret)?;
@@ -295,16 +384,7 @@ fn reset(state: &mut LuaState, defaults: bool) -> LuaResult<u32> {
     let object = stack_val(state, 1);
     require_secret_access(state, object)?;
     let secret = !defaults && has_secret_values(state, object);
-    write_timing(
-        state,
-        object,
-        Timing {
-            start: 0.0,
-            base: 0.0,
-            rate: 1.0,
-        },
-        secret,
-    )?;
+    write_timing(state, object, Timing::UNSET, secret)?;
     if defaults {
         table_set(state, slots_value(state, object), "clock", Val::Nil);
     }
@@ -328,14 +408,6 @@ pub(crate) enum Query {
     Active,
 }
 
-fn time_scale(timing: Timing, modifier: i32) -> LuaResult<f64> {
-    match modifier {
-        0 => Ok(1.0),
-        1 => Ok(timing.rate),
-        _ => Err(rilua::runtime_error("unknown DurationTimeModifier")),
-    }
-}
-
 fn duration_value(
     state: &mut LuaState,
     object: Val,
@@ -343,50 +415,66 @@ fn duration_value(
     query: Query,
     modifier: i32,
 ) -> LuaResult<f64> {
-    let scale = time_scale(timing, modifier)?;
-    let span = timing.span();
+    let span = timing.span(modifier)?;
     if matches!(query, Query::Total) {
-        return Ok(span * scale);
+        return Ok(span.total);
     }
-    let elapsed = (clock_time(state, object)? - timing.start).clamp(0.0, span);
-    let duration = if matches!(query, Query::Elapsed | Query::ElapsedPercent) {
-        elapsed
+    let remaining = span.remaining(clock_time(state, object)?);
+    let value = if matches!(query, Query::Elapsed | Query::ElapsedPercent) {
+        span.total - remaining
     } else {
-        span - elapsed
+        remaining
     };
-    if matches!(query, Query::ElapsedPercent | Query::RemainingPercent) {
-        let zero_elapsed =
-            cfg!(feature = "retail-12-0-5") && matches!(query, Query::ElapsedPercent);
-        return Ok(if span > 0.0 {
-            duration / span
-        } else if zero_elapsed {
-            1.0
-        } else {
-            0.0
-        });
+    if !matches!(query, Query::ElapsedPercent | Query::RemainingPercent) {
+        return Ok(value);
     }
-    Ok(duration * scale)
+    if span.total > 0.0 {
+        return Ok(value / span.total);
+    }
+    let is_elapsed = ZERO_SPAN_IS_ELAPSED && matches!(query, Query::ElapsedPercent);
+    Ok(if is_elapsed { 1.0 } else { 0.0 })
 }
 
-fn authenticate_activity_modifier(state: &LuaState) -> LuaResult<()> {
+/// `HasStarted`, `HasExpired` and `IsActive` compare with the span of their own modifier.
+fn predicate_value(
+    state: &mut LuaState,
+    object: Val,
+    timing: Timing,
+    query: Query,
+    modifier: i32,
+) -> LuaResult<bool> {
+    let span = timing.span(modifier)?;
+    let has_span = timing.duration > 0.0;
+    Ok(match query {
+        Query::Started => has_span && clock_time(state, object)? >= span.start,
+        // INFERRED: zero span is fully elapsed on Retail 12.0.5+, independent of clock/start.
+        Query::Expired if !has_span => cfg!(feature = "retail-12-0-5"),
+        Query::Expired => clock_time(state, object)? >= span.end,
+        _ => {
+            let now = clock_time(state, object)?;
+            has_span && now >= span.start && now < span.end
+        }
+    })
+}
+
+fn read_activity_modifier(state: &LuaState) -> LuaResult<i32> {
     crate::c_api::duration_clock::authenticate_arguments(state)?;
     let modifier = unwrap_secret(state, stack_val(state, 2))?;
     // INFERRED: nil acts as omitted/default RealTime; the cache declares nonnil with a default.
     match modifier {
-        Val::Nil | Val::Num(0.0) | Val::Num(1.0) => Ok(()),
+        Val::Nil | Val::Num(0.0) => Ok(0),
+        Val::Num(1.0) => Ok(1),
         _ => Err(rilua::runtime_error("unknown DurationTimeModifier")),
     }
 }
 
 fn query(state: &mut LuaState, kind: Query) -> LuaResult<u32> {
-    if matches!(kind, Query::Started | Query::Active)
-        || (cfg!(feature = "retail-12-0-7") && matches!(kind, Query::Expired))
-    {
-        authenticate_activity_modifier(state)?;
-    }
     let object = stack_val(state, 1);
     let modifier = match kind {
-        Query::Total
+        Query::Started | Query::Active | Query::Expired => read_activity_modifier(state)?,
+        Query::Start
+        | Query::End
+        | Query::Total
         | Query::Elapsed
         | Query::Remaining
         | Query::ElapsedPercent
@@ -407,26 +495,13 @@ pub(crate) fn read_query_value(
 ) -> LuaResult<Val> {
     let timing = read_timing(state, object)?;
     let value = match kind {
-        Query::Start => Val::Num(timing.start),
-        Query::End => Val::Num(timing.end()),
+        Query::Start => Val::Num(timing.span(modifier)?.start),
+        Query::End => Val::Num(timing.span(modifier)?.end),
         Query::Rate => Val::Num(timing.rate),
         Query::Clock => Val::Num(clock_time(state, object)?),
-        Query::Zero => Val::Bool(timing.base == 0.0),
-        Query::Started => {
-            Val::Bool(timing.base > 0.0 && clock_time(state, object)? >= timing.start)
-        }
-        Query::Expired => {
-            let expired = if timing.base == 0.0 {
-                // INFERRED: zero span is fully elapsed on Retail 12.0.5+, independent of clock/start.
-                cfg!(feature = "retail-12-0-5")
-            } else {
-                clock_time(state, object)? >= timing.end()
-            };
-            Val::Bool(expired)
-        }
-        Query::Active => {
-            let now = clock_time(state, object)?;
-            Val::Bool(timing.base > 0.0 && now >= timing.start && now < timing.end())
+        Query::Zero => Val::Bool(timing.duration == 0.0),
+        Query::Started | Query::Expired | Query::Active => {
+            Val::Bool(predicate_value(state, object, timing, kind, modifier)?)
         }
         _ => Val::Num(duration_value(state, object, timing, kind, modifier)?),
     };
@@ -537,9 +612,9 @@ mod tests {
             &env,
             "copy = d:Copy(); assigned = C_DurationUtil.CreateDuration(); assigned:Assign(d)",
         );
-        assert_slot_values(&env, "d", [20.0, 30.0, 1.0], true);
-        assert_slot_values(&env, "copy", [20.0, 30.0, 1.0], true);
-        assert_slot_values(&env, "assigned", [20.0, 30.0, 1.0], true);
+        assert_slot_values(&env, "d", [50.0, 30.0, 1.0], true);
+        assert_slot_values(&env, "copy", [50.0, 30.0, 1.0], true);
+        assert_slot_values(&env, "assigned", [50.0, 30.0, 1.0], true);
         run(&env, "d:SetTimeFromStart(10, 20, 2)");
         assert_slot_values(&env, "d", [10.0, 20.0, 2.0], true);
         run(&env, "d:SetTimeSpan(secretwrap(12), 18)");
@@ -553,8 +628,8 @@ mod tests {
         assert_slot_values(&env, "d", [3.0, 4.0, 1.0], true);
         run(&env, "d:SetToDefaults()");
         assert_slot_values(&env, "d", [0.0, 0.0, 1.0], false);
-        assert_slot_values(&env, "copy", [20.0, 30.0, 1.0], true);
-        assert_slot_values(&env, "assigned", [20.0, 30.0, 1.0], true);
+        assert_slot_values(&env, "copy", [50.0, 30.0, 1.0], true);
+        assert_slot_values(&env, "assigned", [50.0, 30.0, 1.0], true);
     }
 
     #[test]
@@ -567,7 +642,7 @@ mod tests {
         let invalid = [
             "d:SetTimeFromStart(newproxy(true), 2)",
             "d:SetTimeFromEnd(secretwrap(40, -1, 1))",
-            "d:SetTimeFromStart(secretwrap(10, 20, 0))",
+            "d:SetTimeFromStart(secretwrap(10, 20, -1))",
             "d:SetTimeFromStart(secretwrap(10, 20, math.huge))",
             "d:SetTimeFromEnd(secretwrap(0 / 0, 2, 1))",
             "d:SetTimeSpan(secretwrap(5, 4))",
@@ -582,7 +657,7 @@ mod tests {
         }
         run(
             &env,
-            "assert(d:GetStartTime() == 20 and d:GetTotalDuration() == 15 and d:GetModRate() == 2)",
+            "assert(d:GetStartTime() == 20 and d:GetTotalDuration() == 30 and d:GetModRate() == 2)",
         );
     }
 
@@ -623,7 +698,7 @@ mod tests {
         assert_slot_values(&env, "plain", [2.0, 3.0, 1.0], false);
         run(
             &env,
-            "assert(d:GetStartTime() == 20 and d:GetTotalDuration() == 15)",
+            "assert(d:GetStartTime() == 20 and d:GetTotalDuration() == 30)",
         );
     }
 }

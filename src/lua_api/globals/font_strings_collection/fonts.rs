@@ -81,7 +81,6 @@ fn reset_font_style(state: &mut LuaState, font: Val) {
         "__b",
         "__spacing",
         "__indentedWordWrap",
-        "__maxLines",
     ] {
         table_set_static(state, font, key, Val::Nil);
     }
@@ -386,24 +385,6 @@ fn add_font_wrap_methods(state: &mut LuaState, font_ref: FontTableRef) -> LuaRes
         );
         v.into_stack(state)
     })?;
-    if !cfg!(feature = "forbidden-aspects") {
-        register_legacy_font_max_lines(state, font_ref)?;
-    }
-    Ok(())
-}
-
-fn register_legacy_font_max_lines(state: &mut LuaState, font_ref: FontTableRef) -> LuaResult<()> {
-    table_set_rust_fn_static(state, font_ref, "SetMaxLines", |state| {
-        let font = stack_val(state, 1);
-        let lines = i32::from_stack(state, 2)?;
-        table_set_static(state, font, "__maxLines", Val::Num(f64::from(lines)));
-        Ok(0)
-    })?;
-    table_set_rust_fn_static(state, font_ref, "GetMaxLines", |state| {
-        let font = stack_val(state, 1);
-        let lines = font_f64_static(state, font, "__maxLines") as i32;
-        lines.into_stack(state)
-    })?;
     Ok(())
 }
 
@@ -438,7 +419,6 @@ fn font_copy_font_object(state: &mut LuaState) -> LuaResult<u32> {
     copy_font_string(state, dest, src, "__justifyV");
     copy_font_number(state, dest, src, "__spacing");
     copy_font_bool(state, dest, src, "__indentedWordWrap");
-    copy_font_number(state, dest, src, "__maxLines");
     update_font_dependents(state, dest, FontProperties::ALL)?;
     Ok(0)
 }

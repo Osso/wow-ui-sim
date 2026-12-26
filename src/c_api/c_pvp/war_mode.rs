@@ -9,14 +9,14 @@ pub(crate) const TALENT_UNLOCK_LEVEL: i32 = 20;
 
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if !cfg!(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )) {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
+    // Mists, Era and Anniversary: Classic/QuestUtils.lua:158 asks for each currency reward.
     table_set_rust_fn_static(state, ns, "IsWarModeDesired", is_war_mode_desired)?;
+    if !ACTIVE.shares_retail_12_api() {
+        return Ok(());
+    }
     if ACTIVE != ClientProfile::WowForever {
         table_set_rust_fn_static(
             state,
@@ -25,10 +25,7 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
             get_war_mode_reward_bonus,
         )?;
     }
-    if ACTIVE.shares_retail_12_api() {
-        register_controls(state, ns)?;
-    }
-    Ok(())
+    register_controls(state, ns)
 }
 
 // Retail, PTR and Forever PvpInfoDocumentation.lua:11,76,91,1125,1216,1265.

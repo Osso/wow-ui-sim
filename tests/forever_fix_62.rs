@@ -129,8 +129,9 @@ const MACRO_ACTION_INFO: &str = r#"
     end
     local kind, id, sub = place('/say Hello')
     assert(kind == 'macro' and id == 1 and sub == nil, 'unresolved macro keeps index: ' .. tostring(id))
+    -- The name selects the highest known rank: Flash of Light Rank 6 at level 60.
     kind, id, sub = place('#showtooltip Flash of Light\n/cast Flash of Light')
-    assert(kind == 'macro' and id == 19750 and sub == 'spell', 'resolved /cast macro projects spell: ' .. tostring(id))
+    assert(kind == 'macro' and id == 19943 and sub == 'spell', 'resolved /cast macro projects spell: ' .. tostring(id))
 "#;
 
 #[test]

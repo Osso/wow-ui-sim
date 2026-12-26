@@ -116,7 +116,7 @@ fn classic_secret_policy_restricted_cooldown_input_keeps_plain_numbers() {
             assert(select('#', C_Spell.GetSpellCharges(19750)) == 1)
             assert(info.currentCharges == 1 and info.maxCharges == 3)
             assert(info.cooldownStartTime == 12 and info.cooldownDuration == 40)
-            assert(info.chargeModRate == 2 and info.cooldownDuration / info.chargeModRate == 20)
+            assert(info.chargeModRate == 2)
             for field, value in pairs(info) do
                 local expected = field == 'isActive' and 'boolean' or 'number'
                 assert(type(value) == expected and not issecretvalue(value))

@@ -1,21 +1,19 @@
 //! Legacy Battle.net block-list queries for the FriendsFrame ignore window.
 //! R88eh: one-based rows, identifier-backed selection, and native invalid-index errors.
 
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_bridge::FromStack;
-#[cfg(not(feature = "client-wrath"))]
-use crate::{lua_api::methods::val_to_string, lua_bridge::stack_val};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    // Retail and Forever register these two in `bnet_friend_actions`.
+    // `bnet_friend_actions` registers `BNIsBlocked`, and on Retail `BNSetBlocked`.
     #[cfg(classic_client_api)]
-    {
-        use crate::c_api::c_battle_net::blocked::set_blocked;
-        LuaApiMut::register_function(lua, "BNIsBlocked", is_blocked)?;
-        LuaApiMut::register_function(lua, "BNSetBlocked", set_blocked)?;
-    }
+    LuaApiMut::register_function(
+        lua,
+        "BNSetBlocked",
+        crate::c_api::c_battle_net::blocked::set_blocked,
+    )?;
     LuaApiMut::register_function(lua, "BNGetNumBlocked", get_num_blocked)?;
     LuaApiMut::register_function(lua, "BNGetBlockedInfo", get_blocked_info)?;
     LuaApiMut::register_function(lua, "BNGetSelectedBlock", get_selected_block)?;
@@ -75,7 +73,6 @@ fn set_selected_block(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// An account ID argument; hyperlinks pass it as a string.
-#[cfg(not(feature = "client-wrath"))]
 pub(super) fn account_id(state: &LuaState) -> LuaResult<i32> {
     let value = stack_val(state, 1);
     if matches!(value, Val::Str(_)) {

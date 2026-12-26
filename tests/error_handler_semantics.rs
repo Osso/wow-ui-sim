@@ -530,14 +530,16 @@ const FORWARD_ANCHOR_XML: &str = r#"<Ui>
           </Frame>
         </Ui>"#;
 
+// Clean-room 176: the target is found once, when the texture is made. The child
+// frame does not exist then, and a missing last key gives its parent for good.
 #[test]
-fn xml_forward_named_anchor_resolves() {
+fn xml_forward_relative_key_anchors_to_the_parent() {
     let env = WowLuaEnv::new().unwrap();
     load_test_xml(&env, "AnchorForwardReview", FORWARD_ANCHOR_XML);
     env.exec(
         r#"
         local point, relativeTo, relativePoint = AnchorForwardParent.Glow:GetPoint(1)
-        assert(point == "TOPLEFT" and relativeTo == AnchorForwardLater,
+        assert(point == "TOPLEFT" and relativeTo == AnchorForwardParent,
             tostring(point) .. "," .. tostring(relativeTo))
         assert(relativePoint == "BOTTOMRIGHT", tostring(relativePoint))
         "#,

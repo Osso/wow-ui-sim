@@ -1,7 +1,4 @@
-//! Chat type defaults and the chat-window fallback behavior.
-//!
-//! Retail, WoW Forever and Mists chat-window state is backed by `SimState.chat_windows`.
-//! Other profiles keep the temporary Lua compatibility state.
+//! Chat type defaults. The window state is `SimState.chat_windows`.
 
 const CHAT_WINDOW_DEFAULTS_LUA: &str = r#"
 ChatTypeInfo = ChatTypeInfo or {}
@@ -18,86 +15,6 @@ if ChatFrameUtil.GetChatWindowName == nil then
 end
 "#;
 
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-mists"
-)))]
-const CHAT_WINDOW_STATE_LUA: &str = r#"
-local __wow_chat_window_state = __wow_chat_window_state or {}
-local function shown_by_default(id) return id == 1 end
--- General and Combat Log are the first two dock positions.
-local function docked_by_default(id) return id <= 2 and id or false end
-
-if GetChatWindowInfo == nil then
-  function GetChatWindowInfo(id)
-    local realId = id or 1
-    local chat = __wow_chat_window_state[realId]
-    local shown = chat and chat.shown
-    local docked = chat and chat.docked
-    if shown == nil then shown = shown_by_default(realId) end
-    if docked == nil then docked = docked_by_default(realId) end
-    return chat and chat.name or "", 12, 0, 0, 0, 0.25, shown, false, docked, false
-  end
-end
-
-if SetChatWindowName == nil then
-  function SetChatWindowName(id, name)
-    local chat = __wow_chat_window_state[id] or {}
-    chat.name = name
-    __wow_chat_window_state[id] = chat
-  end
-end
-
-if SetChatWindowDocked == nil then
-  function SetChatWindowDocked(id, dockIndex)
-    local chat = __wow_chat_window_state[id] or {}
-    chat.docked = dockIndex or false
-    __wow_chat_window_state[id] = chat
-  end
-end
-
-if SetChatWindowShown == nil then
-  function SetChatWindowShown(id, shown)
-    local chat = __wow_chat_window_state[id] or {}
-    chat.shown = shown == true
-    __wow_chat_window_state[id] = chat
-  end
-end
-
-if GetChatWindowSavedDimensions == nil then
-  function GetChatWindowSavedDimensions(id)
-    local chat = __wow_chat_window_state[id]
-    if not chat then return nil, nil end
-    return chat.width, chat.height
-  end
-end
-
-if SetChatWindowSavedDimensions == nil then
-  function SetChatWindowSavedDimensions(id, width, height)
-    local chat = __wow_chat_window_state[id] or {}
-    chat.width, chat.height = width, height
-    __wow_chat_window_state[id] = chat
-  end
-end
-
-if GetChatWindowSavedPosition == nil then
-  function GetChatWindowSavedPosition(id)
-    local chat = __wow_chat_window_state[id]
-    if not chat then return nil, nil, nil end
-    return chat.point, chat.xOffset, chat.yOffset
-  end
-end
-
-if SetChatWindowSavedPosition == nil then
-  function SetChatWindowSavedPosition(id, point, xOffset, yOffset)
-    local chat = __wow_chat_window_state[id] or {}
-    chat.point, chat.xOffset, chat.yOffset = point, xOffset, yOffset
-    __wow_chat_window_state[id] = chat
-  end
-end
-"#;
-
 const CHAT_FRAME_PLACEHOLDER_LUA: &str = r#"
 if rawget(_G, "ChatFrame1") == nil and type(CreateFrame) == "function" then
   CreateFrame("ScrollingMessageFrame", "ChatFrame1", UIParent)
@@ -109,12 +26,6 @@ pub(crate) fn apply_bootstrap(
     skip_chat_frame_placeholder: bool,
 ) -> crate::Result<()> {
     lua.exec(CHAT_WINDOW_DEFAULTS_LUA)?;
-    #[cfg(not(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    )))]
-    lua.exec(CHAT_WINDOW_STATE_LUA)?;
     if !skip_chat_frame_placeholder {
         lua.exec(CHAT_FRAME_PLACEHOLDER_LUA)?;
     }

@@ -111,6 +111,8 @@ fn register_bootstrap_client_globals(
     super::real::instance_legacy::register_all(lua)?;
     #[cfg(classic_client_api)]
     super::real::classic_difficulty::register_all(lua)?;
+    #[cfg(classic_client_api)]
+    super::real::unit_observations::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::spell_confirmation_prompts::register_query(lua)?;
     super::real::chat_type_index::register_all(lua)?;
@@ -169,8 +171,13 @@ fn register_bootstrap_unit_aura_queries(lua: &mut rilua::Lua) -> crate::Result<(
 }
 
 fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
-    // Forever 1.60.1 VoiceChatDocumentation declares these with the retail signature.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    // The Forever, Mists, Era and Anniversary VoiceChatDocumentation.lua files declare
+    // these with the retail arguments; Wrath 3.3.5 has no C_VoiceChat.
+    #[cfg(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     crate::c_api::c_voice_chat_speak::register(lua.state_mut())?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::c_voice_chat_speak::register_combat_audio_alert(lua.state_mut())?;
@@ -447,10 +454,14 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_quest_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::quest_surface::register_all(lua)?;
-    #[cfg(feature = "client-mists")]
     super::real::classic_quest_rewards::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     super::real::quest_reward_reads::register_all(lua)?;
+    super::real::quest_reward_values::register_all(lua)?;
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
@@ -638,6 +649,13 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !crate::client_profile::is_active_retail_12_1_5() {
         super::real::bit_library::register_all(lua)?;
     }
+    register_bank_stable_and_auction_globals(lua)?;
+    super::debug_api::register_all(lua)?;
+    super::admin::register_all(lua)?;
+    register_client_model_globals(lua)
+}
+
+fn register_bank_stable_and_auction_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::bank_storage_verbs::register_guild_tabard_files(lua)?;
     #[cfg(any(
         feature = "retail-12-1-5",
@@ -645,11 +663,19 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
         feature = "client-wrath"
     ))]
     super::bank_storage_verbs::register_guild_bank_globals(lua)?;
+    #[cfg(classic_client_api)]
+    super::bank_storage_verbs::register_guild_bank_permission_globals(lua)?;
+    #[cfg(vanilla_client_api)]
+    super::bank_storage_verbs::register_guild_bank_gold_limit_globals(lua)?;
+    #[cfg(classic_client_api)]
+    super::real::classic_pet_stable::register(lua)?;
     super::real::legacy_auction::register_all(lua)?;
     #[cfg(feature = "client-mists")]
     super::bank_storage_verbs::register_all(lua)?;
-    super::debug_api::register_all(lua)?;
-    super::admin::register_all(lua)?;
+    Ok(())
+}
+
+fn register_client_model_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
     super::real::wrath_startup_queries::register_all(lua)?;
     #[cfg(feature = "client-mists")]
@@ -683,11 +709,7 @@ fn get_time(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
 }
 
 fn get_server_time(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
-    let seconds = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_secs_f64())
-        .unwrap_or(0.0);
-    state.push(rilua::Val::Num(seconds));
+    state.push(rilua::Val::Num(crate::server_time::server_time_seconds()));
     Ok(1)
 }
 

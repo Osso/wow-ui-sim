@@ -18,77 +18,6 @@ pub struct AnchorCyclePath {
 }
 
 impl WidgetRegistry {
-    fn is_parent_token(segment: &str) -> bool {
-        matches!(segment, "$parent" | "$Parent" | "$parentKey")
-    }
-
-    fn resolve_anchor_relative_expr(&self, frame_id: u64, expr: &str) -> Option<u64> {
-        let mut segments = expr.split('.');
-        let first = segments.next()?;
-        if Self::is_parent_token(first) {
-            let mut current_id = self.widgets.get(&frame_id)?.parent_id?;
-            for segment in segments {
-                if Self::is_parent_token(segment) {
-                    current_id = self.widgets.get(&current_id)?.parent_id?;
-                } else {
-                    let frame = self.widgets.get(&current_id)?;
-                    current_id = *frame.children_keys.get(segment)?;
-                }
-            }
-            return Some(current_id);
-        }
-        if let Some(suffix) = first
-            .strip_prefix("$parent")
-            .or_else(|| first.strip_prefix("$Parent"))
-            && !suffix.is_empty()
-            && segments.clone().next().is_none()
-        {
-            let parent_id = self.widgets.get(&frame_id)?.parent_id?;
-            let parent_name = self.widgets.get(&parent_id)?.name.as_deref()?;
-            let resolved = format!("{parent_name}{suffix}");
-            return self.names.get(resolved.as_str()).copied();
-        }
-        self.names.get(expr).copied()
-    }
-
-    fn collect_resolved_named_targets(&self, frame_id: u64) -> Vec<(usize, u64)> {
-        self.widgets
-            .get(&frame_id)
-            .map(|frame| {
-                frame
-                    .anchors
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(index, anchor)| {
-                        if anchor.relative_to_id.is_some() {
-                            return None;
-                        }
-                        let expr = anchor.relative_to.as_deref()?;
-                        self.resolve_anchor_relative_expr(frame_id, expr)
-                            .map(|target| (index, target))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
-    }
-
-    fn apply_resolved_named_targets(&mut self, frame_id: u64, resolved_targets: &[(usize, u64)]) {
-        if resolved_targets.is_empty() {
-            return;
-        }
-        if let Some(frame) = self.widgets.get_mut(&frame_id) {
-            for (index, target_id) in resolved_targets.iter().copied() {
-                if let Some(anchor) = frame.anchors.get_mut(index) {
-                    anchor.relative_to_id = Some(target_id as usize);
-                }
-            }
-            // A layout from before the name resolved did not use this target.
-            if frame.layout_rect.is_some() {
-                self.mark_rect_dirty(frame_id);
-            }
-        }
-    }
-
     fn collect_direct_anchor_targets(&self, frame_id: u64) -> Vec<u64> {
         self.widgets
             .get(&frame_id)
@@ -102,7 +31,11 @@ impl WidgetRegistry {
             .unwrap_or_default()
     }
 
-    fn reindex_anchor_dependents_for_frame(&mut self, frame_id: u64) {
+    /// Make the reverse anchor index agree with the anchors of one frame.
+    pub fn reindex_anchor_dependents_for_frame(&mut self, frame_id: u64) {
+        if !uses_retail_clamp_producers() {
+            self.remove_all_anchor_dependents_for(frame_id);
+        }
         let direct_targets = self.collect_direct_anchor_targets(frame_id);
         if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
             let mut removed = self
@@ -122,17 +55,6 @@ impl WidgetRegistry {
         for target in direct_targets {
             self.anchor_dependents.insert(target, frame_id);
         }
-    }
-
-    /// Resolve any named/relative-key anchors on a frame into concrete target IDs.
-    /// Safe to call repeatedly as children/layer regions become available.
-    pub fn resolve_named_anchor_targets_for_frame(&mut self, frame_id: u64) {
-        if !uses_retail_clamp_producers() {
-            self.remove_all_anchor_dependents_for(frame_id);
-        }
-        let resolved_targets = self.collect_resolved_named_targets(frame_id);
-        self.apply_resolved_named_targets(frame_id, &resolved_targets);
-        self.reindex_anchor_dependents_for_frame(frame_id);
     }
 
     /// Check if setting a point from `frame_id` to `relative_to_id` would create a cycle.
@@ -286,25 +208,12 @@ impl WidgetRegistry {
             return;
         }
         for target in old_set.difference(&new_set) {
-            self.remove_line_endpoint_dependent(*target, line_id);
+            self.line_endpoint_dependents.remove(*target, line_id);
         }
         for target in new_set.difference(&old_set) {
-            self.line_endpoint_dependents
-                .entry(*target)
-                .or_default()
-                .insert(line_id);
+            self.line_endpoint_dependents.insert(*target, line_id);
         }
         self.wake_deferred_roots_reaching(std::iter::once(line_id));
-    }
-
-    fn remove_line_endpoint_dependent(&mut self, target: u64, line_id: u64) {
-        let Some(lines) = self.line_endpoint_dependents.get_mut(&target) else {
-            return;
-        };
-        lines.remove(&line_id);
-        if lines.is_empty() {
-            self.line_endpoint_dependents.remove(&target);
-        }
     }
 
     fn inherit_anchor_propagation(&mut self, target_id: u64, frame_id: u64) {
@@ -377,11 +286,18 @@ impl WidgetRegistry {
     }
 
     /// Frames whose layout reads the rect of `target_id`: the frames anchored to
-    /// it and the lines with an end on it.
+    /// it, then the lines with an end on it. A set that is present is not empty.
+    pub(crate) fn layout_dependent_sets(&self, target_id: u64) -> [Option<&FxHashSet<u64>>; 2] {
+        [
+            self.anchor_dependents.get(&target_id),
+            self.line_endpoint_dependents.get(&target_id),
+        ]
+    }
+
+    /// The members of `layout_dependent_sets`, in the same order.
     pub(crate) fn layout_dependents(&self, target_id: u64) -> impl Iterator<Item = u64> + '_ {
-        let anchored = self.anchor_dependents.get(&target_id);
-        let lines = self.line_endpoint_dependents.get(&target_id);
-        anchored.into_iter().chain(lines).flatten().copied()
+        let sets = self.layout_dependent_sets(target_id);
+        sets.into_iter().flatten().flatten().copied()
     }
 
     fn frame_needs_geometry(&self, id: u64) -> bool {
@@ -407,9 +323,8 @@ impl WidgetRegistry {
         &self,
         frame: &crate::widget::Frame,
         has_layout_path: bool,
-    ) -> (Vec<u64>, bool) {
-        let mut unresolved_name = false;
-        let targets = if frame.anchors.is_empty() {
+    ) -> Vec<u64> {
+        if frame.anchors.is_empty() {
             if let Some(line_targets) = crate::layout::line_anchor_targets(frame) {
                 line_targets.to_vec()
             } else if has_layout_path {
@@ -422,37 +337,32 @@ impl WidgetRegistry {
                 .anchors
                 .iter()
                 .filter_map(|anchor| {
-                    if anchor.relative_to_id.is_none() && anchor.relative_to.is_some() {
-                        unresolved_name = true;
-                        return None;
-                    }
                     anchor
                         .relative_to_id
                         .map(|id| id as u64)
                         .or(frame.parent_id)
                 })
                 .collect()
-        };
-        (targets, unresolved_name)
+        }
     }
 
-    fn geometry_target_ids(&self, frame: &crate::widget::Frame, id: u64) -> (Vec<u64>, bool, bool) {
+    fn geometry_target_ids(&self, frame: &crate::widget::Frame, id: u64) -> (Vec<u64>, bool) {
         let has_layout_path = crate::layout::frame_has_layout_anchor(self, frame, id)
             || crate::layout::has_sized_slider_thumb_binding(self, frame);
-        let (ids, unresolved_name) = self.frame_anchor_target_ids(frame, has_layout_path);
-        (ids, unresolved_name, has_layout_path)
+        let ids = self.frame_anchor_target_ids(frame, has_layout_path);
+        (ids, has_layout_path)
     }
 
-    pub fn anchor_geometry_targets(&self, id: u64) -> (Vec<(u64, bool)>, bool, bool) {
+    pub fn anchor_geometry_targets(&self, id: u64) -> (Vec<(u64, bool)>, bool) {
         let Some(frame) = self.widgets.get(&id) else {
-            return (Vec::new(), true, false);
+            return (Vec::new(), false);
         };
-        let (ids, unresolved_name, has_layout_path) = self.geometry_target_ids(frame, id);
+        let (ids, has_layout_path) = self.geometry_target_ids(frame, id);
         let targets = ids
             .into_iter()
             .map(|target_id| (target_id, self.target_needs_resolve(target_id)))
             .collect();
-        (targets, unresolved_name, has_layout_path)
+        (targets, has_layout_path)
     }
 
     fn anchor_geometry_target_ids(&self, id: u64) -> Vec<u64> {
@@ -484,7 +394,14 @@ impl WidgetRegistry {
     /// Invalidate stored dependent geometry. A dependent without a rectangle
     /// already needs its initial layout and has no cached visual to invalidate.
     pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64) {
-        let ids: Vec<u64> = self.layout_dependents(target_id).collect();
+        let sets = self.layout_dependent_sets(target_id);
+        if matches!(sets, [None, None]) {
+            return;
+        }
+        let mut ids = Vec::new();
+        for dependents in sets.into_iter().flatten() {
+            ids.extend(dependents.iter().copied());
+        }
         for dependent_id in ids {
             if self
                 .get(dependent_id)
@@ -500,8 +417,8 @@ impl WidgetRegistry {
     /// and frame creation.
     pub fn rebuild_anchor_index(&mut self) {
         let frame_ids = if uses_retail_clamp_producers() {
-            // Keep existing dependency order; resolve newly available targets
-            // in simulator creation order.
+            // Keep existing dependency order; index the rest in
+            // simulator creation order.
             self.ordered_ids.clone()
         } else {
             self.anchor_dependents.clear();
@@ -509,7 +426,7 @@ impl WidgetRegistry {
             self.widgets.keys().copied().collect()
         };
         for frame_id in frame_ids {
-            self.resolve_named_anchor_targets_for_frame(frame_id);
+            self.reindex_anchor_dependents_for_frame(frame_id);
         }
     }
 }

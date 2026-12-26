@@ -5648,7 +5648,7 @@
   "cooldown_widget::cooldown_duration_method_errors_propagate": 0.208315,
   "cooldown_widget::cooldown_nonzero_duration_updates_regardless_of_clear_flag": 0.17394,
   "cooldown_widget::cooldown_set_cooldown_stores_timing_and_defaults_rate": 0.157239,
-  "cooldown_widget::cooldown_set_duration_preserves_start_and_defaults_rate": 0.204202,
+  "cooldown_widget::cooldown_set_duration_starts_now_and_defaults_rate": 0.204202,
   "cooldown_widget::cooldown_set_tex_coord_range_persists_vector_bounds": 0.246501,
   "cooldown_widget::cooldown_set_unix_stores_literal_start_without_epoch_conversion": 0.176419,
   "cooldown_widget::cooldown_threshold_storage_preserves_fractional_units_and_independence": 0.235658,

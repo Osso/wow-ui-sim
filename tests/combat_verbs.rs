@@ -2,14 +2,11 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// A new environment has no known spells. On Wrath the casts below need the
-/// spellbook of the default paladin.
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
     if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
         env.exec("A_Admin.LearnSpell(19750)").unwrap();
     }
-    env.state().borrow_mut().learn_wrath_class_spells();
     env
 }
 

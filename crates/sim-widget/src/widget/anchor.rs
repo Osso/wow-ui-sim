@@ -92,9 +92,7 @@ impl AnchorPoint {
 pub struct Anchor {
     /// The point on this widget to anchor.
     pub point: AnchorPoint,
-    /// The widget name to anchor to (used for XML parsing, None = parent).
-    pub relative_to: Option<String>,
-    /// The widget ID to anchor to (used for Lua API, takes precedence over name).
+    /// The widget ID to anchor to (None = parent).
     pub relative_to_id: Option<usize>,
     /// The point on the relative widget to anchor to.
     pub relative_point: AnchorPoint,
@@ -112,7 +110,6 @@ impl Anchor {
     ) -> Self {
         Self {
             point,
-            relative_to: None,
             relative_to_id,
             relative_point,
             x_offset: 0.0,
@@ -125,7 +122,6 @@ impl Default for Anchor {
     fn default() -> Self {
         Self {
             point: AnchorPoint::TopLeft,
-            relative_to: None,
             relative_to_id: None,
             relative_point: AnchorPoint::TopLeft,
             x_offset: 0.0,

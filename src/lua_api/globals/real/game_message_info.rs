@@ -75,19 +75,15 @@ fn register_forever_voice_indices(lua: &mut rilua::Lua) {
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     if ACTIVE == ClientProfile::WowForever {
-        register_forever_voice_indices(lua);
-        crate::lua_api::globals::security::register_native_function_with_flags(
+        return register_forever(lua);
+    }
+    // The stock complete button without a choice (`QuestFrame.lua`).
+    if cfg!(classic_client_api) || crate::client_profile::ACTIVE.uses_retail_model() {
+        rilua::LuaApiMut::register_function(
             lua,
-            "NotWhileDeadError",
-            not_while_dead_error,
-            3,
+            "QuestChooseRewardError",
+            quest_choose_reward_error,
         )?;
-        return crate::lua_api::globals::security::register_native_function_with_flags(
-            lua,
-            "GetGameMessageInfo",
-            query,
-            3,
-        );
     }
     if cfg!(classic_client_api) {
         // Consumer on Mists, Era and Anniversary: `Classic/UIErrorsFrame.lua:142`.
@@ -95,13 +91,24 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     }
     if crate::client_profile::ACTIVE.uses_retail_model() {
         rilua::LuaApiMut::register_function(lua, "NotWhileDeadError", not_while_dead_error)?;
-        rilua::LuaApiMut::register_function(
-            lua,
-            "QuestChooseRewardError",
-            quest_choose_reward_error,
-        )?;
     }
     crate::c_api::register_global_function_from_r88y(lua, "GetGameMessageInfo", query)
+}
+
+fn register_forever(lua: &mut rilua::Lua) -> LuaResult<()> {
+    register_forever_voice_indices(lua);
+    crate::lua_api::globals::security::register_native_function_with_flags(
+        lua,
+        "NotWhileDeadError",
+        not_while_dead_error,
+        3,
+    )?;
+    crate::lua_api::globals::security::register_native_function_with_flags(
+        lua,
+        "GetGameMessageInfo",
+        query,
+        3,
+    )
 }
 
 // INFERRED: GameErrorDocumentation.lua:28; the panel manager rejects dead players.

@@ -35,8 +35,10 @@ fn ardenweald_gardening_caller_shape_loads_garrison_ui() {
     assert_ardenweald_toc_has_no_dependencies();
 
     with_blizzard_addon_smoke_shape(&[NATURAL_CALLER, ROOT], &[], |_env, loaded| {
-        assert!(
+        // The Forever TOC of the caller has `ExcludeLoadGameType: camelot`.
+        assert_eq!(
             loaded.iter().any(|name| name == NATURAL_CALLER),
+            cfg!(not(feature = "client-wowforever")),
             "`{NATURAL_CALLER}` must be present when the harness models the natural \
              `UIParentLoadAddOn(\"{ROOT}\")` caller path. Loaded set: {loaded:?}"
         );

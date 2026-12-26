@@ -45,10 +45,17 @@ pub(crate) fn costs(record: &MerchantCostRecord) -> Vec<Cost> {
     let items = items
         .filter(|(id, _)| **id != 0)
         .map(|(id, n)| Cost::Item(*id, n));
-    let currencies = currencies.filter(|(id, _)| **id != 0);
-    items
-        .chain(currencies.map(|(id, n)| Cost::Currency(*id, n)))
-        .collect()
+    let currencies = currencies
+        .filter(|(id, _)| **id != 0)
+        .map(|(id, n)| Cost::Currency(*id, n));
+    // Mists 5.5.4 lists the currencies of a cost before its items (clean room answer 195,
+    // on `SetMerchantCostItem`). INFERRED: `GetMerchantItemCostItem` has the same index,
+    // because the stock button passes one index to both. The Wrath getters index the items only.
+    if crate::client_profile::ACTIVE.follows_mists_tooltip_rules() {
+        currencies.chain(items).collect()
+    } else {
+        items.chain(currencies).collect()
+    }
 }
 
 /// The merchant row's offer slot, item and cost record.

@@ -1,6 +1,7 @@
-//! Font property groups that a FontString can own instead of inheriting.
+//! Font property groups that a frame with text can own instead of inheriting.
 
 use super::{Frame, WidgetType};
+use crate::render::font::LineRule;
 
 /// A set of font property groups.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -32,10 +33,49 @@ impl FontProperties {
 }
 
 impl Frame {
+    /// The line rule of the text of this frame, for a size in units of
+    /// `px_per_unit` screen pixels.
+    pub fn line_rule(&self, px_per_unit: f32) -> LineRule {
+        LineRule::new(self.font_string_exact_line_height, px_per_unit)
+    }
+
+    /// `SetSmoothScaling` and XML `smoothScaling`. Only `true` changes the line
+    /// rule: `false` does not turn the pixel rounding on again (answer 211).
+    pub fn set_smooth_scaling(&mut self, enabled: bool) {
+        self.font_string_smooth_scaling = enabled;
+        self.font_string_exact_line_height |= enabled;
+    }
+
+    /// [`Self::line_rule`] for a size that is measured in frame units before
+    /// the text scale, on a screen of `ppu` pixels per unit.
+    pub fn measured_line_rule(&self, ppu: f32) -> LineRule {
+        self.line_rule(ppu * self.effective_scale * self.text_scale as f32)
+    }
+
+    /// The line spacing in the units of measurement, which the text scale
+    /// multiplies afterwards: the text scale does not apply to the spacing
+    /// (answer 213).
+    pub fn spacing_before_text_scale(&self) -> f32 {
+        self.text_line_spacing / (self.text_scale as f32).max(f32::MIN_POSITIVE)
+    }
+
     /// Record a direct setter call: the linked Font no longer supplies `group`.
+    /// A message frame has one style group for both justifications, which
+    /// `SetJustifyH` ends (VERIFIED for Retail and Mists MessageFrame).
+    /// INFERRED: `SetJustifyV` ends it too.
     pub fn own_font_property(&mut self, group: FontProperties) {
-        if self.widget_type == WidgetType::FontString {
-            self.explicit_font_properties.insert(group);
+        let justify = group == FontProperties::JUSTIFY_H || group == FontProperties::JUSTIFY_V;
+        match self.widget_type {
+            WidgetType::FontString | WidgetType::EditBox => {
+                self.explicit_font_properties.insert(group);
+            }
+            WidgetType::MessageFrame if justify => {
+                self.explicit_font_properties
+                    .insert(FontProperties::JUSTIFY_H);
+                self.explicit_font_properties
+                    .insert(FontProperties::JUSTIFY_V);
+            }
+            _ => {}
         }
     }
 }

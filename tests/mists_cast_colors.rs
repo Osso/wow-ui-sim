@@ -79,19 +79,19 @@ fn mists_player_casting_bar_source_callback_uses_classic_colors() {
 #[test]
 fn mists_named_cast_colors_preserve_literal_argb_channels() {
     let env = WowLuaEnv::new().expect("initialize Mists environment");
+    crate::common::load_color_globals(&env);
+    // 0xb3 as GetColors publishes a byte: an f32 product with the f32 reciprocal of 255.
+    let b3 = f64::from(179.0_f32 * (1.0_f32 / 255.0_f32));
     for (name, expected) in [
-        ("CASTBAR_CLASSIC_YELLOW", (1.0, 179.0 / 255.0, 0.0)),
+        ("CASTBAR_CLASSIC_YELLOW", (1.0, b3, 0.0)),
         ("CASTBAR_CLASSIC_GREEN", (0.0, 1.0, 0.0)),
-        (
-            "CASTBAR_CLASSIC_GRAY",
-            (179.0 / 255.0, 179.0 / 255.0, 179.0 / 255.0),
-        ),
+        ("CASTBAR_CLASSIC_GRAY", (b3, b3, b3)),
         ("CASTBAR_CLASSIC_RED", (1.0, 0.0, 0.0)),
     ] {
         let rgb: (f64, f64, f64) = env
             .eval(&format!("return {name}:GetRGB()"))
             .unwrap_or_else(|error| panic!("{name}:GetRGB(): {error}"));
-        assert_eq!(rgb, expected, "{name} integer-normalized RGB");
+        assert_eq!(rgb, expected, "{name} packed RGB");
         let alpha: f64 = env
             .eval(&format!("local r, g, b, a = {name}:GetRGBA(); return a"))
             .expect("read literal encoded alpha, not native parity");

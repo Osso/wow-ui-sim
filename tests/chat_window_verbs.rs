@@ -1,7 +1,7 @@
 //! Integration tests for `src/lua_api/globals/chat_window_verbs.rs`.
 
-use wow_ui_sim::lua_api::state::ChatWindow;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::ChatWindow;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
@@ -10,14 +10,12 @@ fn env() -> WowLuaEnv {
 #[test]
 fn chat_window_default_remains_white_and_opaque() {
     let window = ChatWindow::default();
-    assert_eq!((window.alpha, window.r, window.g, window.b), (1.0, 1.0, 1.0, 1.0));
+    assert_eq!(
+        (window.alpha, window.r, window.g, window.b),
+        (1.0, 1.0, 1.0, 1.0)
+    );
 }
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
 #[test]
 fn chat_window_info_preserves_legacy_presentation_defaults() {
     let env = env();
@@ -132,11 +130,6 @@ fn add_and_remove_chat_window_messages_mutates_unique_groups() {
     assert_eq!(w.messages, vec!["SAY".to_string()]);
 }
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
 #[test]
 fn first_login_chat_windows_one_and_two_are_shown_and_docked() {
     let env = env();
@@ -146,11 +139,28 @@ fn first_login_chat_windows_one_and_two_are_shown_and_docked() {
     assert_eq!(states, (true, 1.0, true, 2.0, false));
 }
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
+#[test]
+fn first_login_windows_have_their_message_groups_again_after_a_reset() {
+    let env = env();
+    let groups: (bool, bool, i32) = env
+        .eval(
+            r##"
+            local function has(index, group)
+                for _, name in ipairs({ GetChatWindowMessages(index) }) do
+                    if name == group then return true end
+                end
+                return false
+            end
+            RemoveChatWindowMessages(1, "SAY")
+            assert(not has(1, "SAY"))
+            ResetChatWindows(14)
+            return has(1, "SAY"), has(2, "TRADESKILLS"), select("#", GetChatWindowMessages(3))
+            "##,
+        )
+        .unwrap();
+    assert_eq!(groups, (true, true, 0));
+}
+
 #[test]
 fn chat_window_layout_verbs_round_trip_distinct_records() {
     let env = env();
@@ -158,9 +168,22 @@ fn chat_window_layout_verbs_round_trip_distinct_records() {
     let values: (String, bool, bool, String, bool, bool) = env
         .eval("local a=GetChatWindowInfo(1); local _,_,_,_,_,_,s1,_,d1=GetChatWindowInfo(1); local b=GetChatWindowInfo(2); local _,_,_,_,_,_,s2,_,d2=GetChatWindowInfo(2); return a,s1,d1==1,b,s2,d2==nil")
         .unwrap();
-    assert_eq!(values, ("General Probe".into(), true, true, "Combat Probe".into(), false, true));
+    assert_eq!(
+        values,
+        (
+            "General Probe".into(),
+            true,
+            true,
+            "Combat Probe".into(),
+            false,
+            true
+        )
+    );
     let geometry: (f64, f64, String, f64, f64) = env.eval("local w,h=GetChatWindowSavedDimensions(2); local p,x,y=GetChatWindowSavedPosition(2); return w,h,p,x,y").unwrap();
-    assert_eq!((geometry.0, geometry.1, geometry.2.as_str()), (520.0, 240.0, "TOPRIGHT"));
+    assert_eq!(
+        (geometry.0, geometry.1, geometry.2.as_str()),
+        (520.0, 240.0, "TOPRIGHT")
+    );
     assert!((geometry.3 - 0.3).abs() < 1e-6);
     assert!((geometry.4 - 0.4).abs() < 1e-6);
     let model = env.state().borrow();
@@ -200,7 +223,9 @@ fn get_chat_window_channels_returns_alternating_pairs() {
 #[test]
 fn get_chat_window_channels_empty_for_unknown_window() {
     let env = env();
-    let count: i64 = env.eval("return select('#', GetChatWindowChannels(99))").unwrap();
+    let count: i64 = env
+        .eval("return select('#', GetChatWindowChannels(99))")
+        .unwrap();
     assert_eq!(count, 0);
 }
 
@@ -209,7 +234,8 @@ fn get_chat_window_channels_empty_for_unknown_window() {
 #[test]
 fn get_chat_window_messages_returns_subscribed_types() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         AddChatWindowMessages(4, 'SAY')
         AddChatWindowMessages(4, 'YELL')
         local a, b = GetChatWindowMessages(4)
@@ -219,5 +245,7 @@ fn get_chat_window_messages_returns_subscribed_types() {
         assert(GetChatWindowMessages(4) == 'YELL')
         assert(select('#', GetChatWindowMessages(4)) == 1)
         assert(select('#', GetChatWindowMessages(99)) == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

@@ -271,7 +271,8 @@ fn test_c_item_item_location_queries_return_seeded_backpack_metadata() {
 #[test]
 fn item_location_equipment_queries_read_modeled_occupancy() {
     let env = env();
-    env.exec("A_Admin.EquipItem(18, 6948)").unwrap();
+    env.exec("A_Admin.EquipItem(18, 6948) A_Admin.UnequipItem(17)")
+        .unwrap();
     let (id, exists, link, empty_id, empty_exists, empty_link): (
         Option<i64>,
         bool,
@@ -561,7 +562,7 @@ fn test_c_item_get_item_class_info_retail_tradeskill() {
     assert_eq!(name, "Tradeskill");
 }
 
-// Vanilla ItemClass (data/db2/era-1.15.9.70576) has no class 17.
+// Vanilla ItemClass (data/db2/era-1.15.9.70003) has no class 17.
 #[test]
 #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 fn test_c_item_get_item_class_info_retail_battle_pets() {

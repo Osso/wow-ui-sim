@@ -109,9 +109,7 @@ fn fire_focus_script(state: &mut LuaState, id: u64, handler_name: &str) -> LuaRe
     }
     let frame = frame_ref(state, id)?;
     for handler in handlers {
-        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
-            protected_lua_pcall_state(state, handler, &[frame])
-        }) {
+        if let Err(error) = run_script_entry(state, &handler, &[frame], protected_lua_pcall_state) {
             call_error_handler_state(state, &error);
         }
     }
@@ -701,6 +699,8 @@ pub(super) fn set_text_insets(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.editbox_text_insets = (l, r, t, b);
     }
+    drop(sim);
+    refresh_auto_text_height_after_width_change(state, id);
     Ok(0)
 }
 
@@ -729,15 +729,11 @@ pub(super) fn set_spacing(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     frame.text_line_spacing = spacing;
-    let change = if frame.uses_fontstring_auto_size_floor() {
-        Some(MeasurementInputChange::HeightPreservingRect)
-    } else if matches!(
-        frame.widget_type,
-        WidgetType::FontString | WidgetType::SimpleHTML
-    ) {
-        Some(MeasurementInputChange::IntrinsicExtent)
-    } else {
-        None
+    // A FontString keeps its rectangle; only its stored height follows.
+    let change = match frame.widget_type {
+        WidgetType::FontString => Some(MeasurementInputChange::HeightPreservingRect),
+        WidgetType::SimpleHTML => Some(MeasurementInputChange::IntrinsicExtent),
+        _ => None,
     };
     sim.widgets.mark_visual_dirty(id);
     drop(sim);

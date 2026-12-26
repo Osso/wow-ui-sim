@@ -1,42 +1,48 @@
-# FontString smooth scaling
+# FontString line height and smooth scaling
 
-Retail 12.0.5+ `GetSmoothScaling` / `SetSmoothScaling` configure a per-FontString text-height policy. Cached `Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua` declares a boolean getter and setter (`SecretArguments = AllowedWhenUntainted`): true avoids whole-number text-height snapping for scaled FontStrings. Cached `Blizzard_SharedXML/UI.xsd:775` declares `smoothScaling`, boolean, XML default false; current NamePlates XML uses it. Public creation default and exact shaping semantics remain inferred, not native-proven.
+Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless marked). `px` = screen pixels per UI unit, with the effective scale; `h` = font height; `t` = text scale. `GetSmoothScaling` / `SetSmoothScaling` and XML `smoothScaling` exist in Retail 12.0.5+ here.
 
 ## What it must do
 
-- [x] Round-trip a boolean independently per FontString, return one getter result and no setter results, initialize false (inferred public-creation policy).
-- [x] Reject missing/nil/nonboolean inputs before mutation. Authenticated secret booleans require an untainted caller; ordinary booleans remain usable by tainted callers. Getter returns configuration, not input secrecy.
+- [x] By default, a line is the face height `P = floor(h * t * px + 0.5)` pixels, 2 to 256. N lines are `N * P + (N - 1) * S` pixels, with `S = floor(spacing * px + 0.99995)`. The limits of the FontString height use these values. `spacing` is not scaled by `t`. With `maxLines` > 0 the permitted height is `maxLines * (P + e * ceil(spacing * H / 768))` pixels (**VERIFIED** Mists and Retail, clean-room answer 213; **INFERRED** for the other clients).
+- [ ] `GetNumLines` counts the lines of the full text at the width, without the height and `maxLines`. With `maxLines` > 0 and an explicit width, `GetStringHeight` counts up to `maxLines` lines and ignores the region height (**VERIFIED** Mists and Retail, answer 216; **INFERRED** for the other clients).
+- [ ] With pixel rounding off, the string height and the automatic region height use the line height `h`, not `h * t`; the fit test uses `h * t` (**VERIFIED** Mists and Retail, answers 211 and 216; **INFERRED** for the other clients).
+- [ ] `SetTextToFit(text)` is `SetText(text)` and `SetWidth(0)`. It stores no height, so the region takes the automatic string height, and an explicit height stays (**VERIFIED** Mists and Retail, answer 216; **INFERRED** for the other clients).
+- [ ] XML `smoothScaling` of a FontString or its virtual template calls the setter in every profile, also where Lua has no `SetSmoothScaling`; `<FontHeight>` keeps pixel mode (**VERIFIED** Mists and Retail, answer 213; **INFERRED** for the other clients).
+- [ ] The baseline is `floor(P * ascender / (ascender + |descender|) + 0.5)` pixels below the line top, from the face values of the font file, without a line gap. `OUTLINE` moves the drawn glyphs 1 pixel down, `THICKOUTLINE` 2 (**VERIFIED** Mists and Retail, answer 213; **INFERRED** for the other clients, and for the unrounded share in exact mode).
+- [ ] A multiline EditBox that takes its height from its text has the string height plus the top and bottom text insets. A newline at the end adds one line height without spacing; an empty string takes one line height (**VERIFIED** Mists and Retail, answer 213; **INFERRED** for the other clients). The string wraps at the width in which it is drawn. The height follows `SetFont`, `SetFontObject`, a change of the linked Font object and a change of the screen.
+- [ ] A change of its linked Font object reaches an EditBox, but not for a property that a setter of the EditBox set after the link (**INFERRED** from the rule for FontStrings, all clients).
+- [ ] A native MessageFrame places its messages on a grid of slots, without text scale. The slot pitch is the font height plus the spacing, each rounded up to a pixel; the frame holds `floor(height / pitch)` slots, counting a slot that ends exactly at the edge; a message takes `floor(message height / line height + 0.5)` slots (**VERIFIED** Mists and Retail, answer 213; **INFERRED** for the other clients; that the message is anchored at the outer edge of its slots is **INFERRED**). ScrollingMessageFrame is not native and keeps its Lua or stacked layout.
+- [ ] Each SimpleHTML block is its string height plus one spacing of its style, rounded up to a pixel without the frame scale (**VERIFIED** Mists and Retail, answer 213; **INFERRED** for the other clients).
+- [x] `GetLineHeight` returns `P` in UI units, without spacing. Tooltips, message frames, edit boxes and SimpleHTML use the same line.
+- [x] The rectangle of a FontString or SimpleHTML block cuts its text at the left and right only, so accents and descenders outside a line show. With `maxLines` 0, lines beyond those that fit in the height are not drawn; see the next line for `maxLines`. ScrollFrame and `SetClipsChildren` ancestors also clip vertically. INFERRED: native clips the same way.
+- [ ] With `maxLines` > 0, line n is laid out only if `(n - 1) * (P + S)` is less than the FontString height, also a height from two anchors. Such a line is complete. A line lost to the height gets no "..." and `IsTruncated` does not see it. `justifyV` places the block of laid out lines: it leaves a lower rectangle below with TOP, above and below with MIDDLE, above with BOTTOM (**VERIFIED** Mists and Retail, clean-room answer 214; **INFERRED** for the other clients).
+- [x] A changed `SetTextHeight` value and `SetSmoothScaling(true)` (also from XML) make the line `h * t`, not rounded, for good. An unchanged `SetTextHeight` value, `SetSmoothScaling(false)` and `SetFont` do not change this. `GetLineHeight` then returns `h`.
+- [x] `GetSmoothScaling` returns the last `SetSmoothScaling` / XML value, initially false. It is a flag apart from pixel mode: `SetTextHeight` and Font objects do not change it, and `SetSmoothScaling(true)` also turns pixel mode off (**VERIFIED** Mists and Retail, answer 214; **INFERRED** for the other clients).
+- [x] Round-trip per FontString, one getter result, no setter results. Reject missing, nil and nonboolean input before mutation. Secret booleans require an untainted caller.
 - [x] Keep `FontStringScaleAnimationMode` independent.
-- [x] False preserves existing `ceil(fontSize * 1.2)` shaping height. True uses fractional `fontSize * 1.2` with no minimum whole-pixel clamp. This multiplier and ceiling choice are simulator policy, not a claim about native font metrics or native rounding direction.
-- [x] Apply policy consistently to shared font measurement, regular glyph layout, wrapping, and shape-cache identity. Changing mode refreshes auto text height even for changes smaller than half a pixel.
-- [ ] Segmented colored glyph layout uses the same fractional line-height helper and passes the mode into chunk emission; source implemented, dedicated segmented fractional-output proof not recorded.
-- [x] Apply verified XML `smoothScaling` values in ordinary and runtime-template FontString creation, including inherited FontString templates.
 
-## How it works
+## Known gaps
 
-- [Rendering pipeline](../wiki/systems/rendering-pipeline.md)
-- [FontString spacing](fontstring-spacing.md)
+- The face size is drawn at `h * t * px`, not snapped to `P`.
+- With exact line heights, the drawn distance between lines is not rounded to whole pixels; native rounds it.
+- EditBox cursor lines use the drawn pitch `P + S`. Other native EditBox line arithmetic uses the unrounded `h + s` (**VERIFIED** Mists and Retail, answer 213); that the cursor uses it is **INFERRED**. The difference is under 1 pixel per line.
+- `SetSmoothScaling` and XML `smoothScaling` are absent before 12.0.5; native has the flag in Mists too.
 
 ## Implementation inventory
 
-- `src/widget/{frame,frame_defaults}.rs` — independent boolean state, initialized false.
-- `src/lua_api/frame/methods/text_attribute_event/{mod,text}.rs`, `text/{style,metrics}.rs` — 12.0.5 API registration, checked secret inputs, measurement and exact auto-height refresh.
-- `src/xml/types_elements.rs`, `src/loader/xml_fontstring.rs`, `src/lua_api/frame/methods/button_anchor_hierarchy/font_strings.rs` — verified attribute and ordinary/runtime/inherited FontString application, bounded to 12.0.5+.
-- `src/render/{font,glyph}.rs`, `src/render/glyph/text_emit.rs`, `src/iced_app/quad_builders.rs` — fractional shared line height, smooth baseline-span measurement, regular/segmented emission and mode-keyed shape caches. False-mode multiline measurement keeps its existing first-baseline contribution; smooth measurement matches rendering's baseline span.
-- `src/iced_app/{message_frame_render,tooltip}.rs` — explicitly retain false on unrelated text paths.
+- `crates/sim-render/src/font.rs` — `LineRule` and `line_metrics`, the one line formula.
+- `src/widget/font_properties.rs` — the rule of a frame and the exact-line-height flag.
+- `src/lua_api/frame/methods/text_attribute_event/` — Lua methods and measurement.
+- `crates/sim-gui/src/iced_app/` — drawing, at the rule of the atlas screen.
 
 ## Tests asserting this spec
 
-- `tests/fontstring_smooth_scaling.rs` — public API, errors, secrets, height/auto-height, wrapping, XML ordinary/runtime creation.
-- `src/iced_app/quad_builders_tests.rs::smooth_scaling_render_measure_and_cache_flips` — font size 12, effective scale 1.1, emitted two-line separation, mode flips with shared glyph cache, scaled smooth measurement agreement.
-- `src/iced_app/quad_builders_tests.rs::smooth_scaling_wrapped_render_and_cached_measurement_agree` — supplemental post-implementation assertions for real wrapped glyph output, cache-backed measured height and public smooth height through repeated mode flips; not independently observed pre-change RED.
-
-Valid pre-implementation RED at build revision `a3ba2a23a1567150ca239efcec39fa6f43918257`: six API cases and one renderer case fail on absent methods. The first attempted build failed on renderer fixture mistakes; tests-only `3c4cffda6` corrected borrowed-Frame use and float literal syntax. Logs: `/tmp/patch-12.0.5-font-{api,render}-red.log`; build identity `/tmp/patch-12.0.5-corrected-pin-red-build.json`. Renderer RED reaches the missing setter, not its later fractional/cache assertions. The multiline expected value was subsequently corrected from legacy-baseline height to the chosen smooth baseline-span policy. Parent-owned targeted GREEN: default-profile API group **6/6** at `9a50d8a5cc20d0adf0b7c529d237fc043ef57532`, `/tmp/patch-12.0.5-batch4-font-api-green.log`, invoked as `timeout 90 /syncthing/Sync/Projects/wow/wow-ui-sim/target/debug/deps/integration-0915b883f3757151 fontstring_smooth_scaling:: --nocapture --test-threads=1`. Renderer group **2/2** is observed in `/tmp/patch-12.0.5-font-render-green.log`; parent attributes `wow_ui_sim-2ef79e2408895984` to batch-three build `61bebda63`, with unchanged renderer/test scope from `3c8b48012`. Older renderer argv is unavailable, not reconstructed or rerun. Local proof ledger: `/tmp/fontstring-smooth-scaling-proof.json`. No native, final-gate, broad-suite, or all-profile proof.
-
-## Known gaps (current cycle)
-
-No remaining implementation gap in the requested 12.0.5 API / regular and wrapped height / cache / XML scope. Parent owns final gates and full-page accounting; neither is claimed here.
+- `tests/fontstring_line_height.rs` — fit table at five screen heights, `SetTextHeight`.
+- `tests/fontstring_smooth_scaling.rs` — public API, errors, secrets, XML, the flag.
+- `crates/sim-gui/src/iced_app/quad_builders_tests.rs` — drawn line distance and cached measurement.
+- `tests/fontstring_max_lines.rs` — permitted lines, descenders, ancestor clipping.
 
 ## Out of scope
 
-Native font metrics, default/validation parity, glyph bitmap snapping, animation-mode execution, unrelated text scaling redesign, GPU-pixel/native visual parity, vendor changes, and non-FontString domains. XML smooth scaling predates the API (12.0.0 according to the cached patch source), but this implementation enables both only in 12.0.5+; earlier XML behavior remains a separate coverage gap rather than publishing the Lua methods early. Legacy false measurement shapes in local units before multiplying text scale, while rendering shapes at effective scale; existing false scale-rounding differences are not redesigned. True's unsnapped linear height supports local-to-screen scale agreement. Future native recorder: [SmoothScalingProbe](../addons/SmoothScalingProbe/README.md).
+Bitmap strikes, outline padding at the 256 limit, `SetRoundLayoutToNearestPixel`, glyph pixel parity, vendor changes.

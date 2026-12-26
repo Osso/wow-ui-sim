@@ -1,6 +1,7 @@
 //! EditBox presentation retained between dirty-state flushes.
 
 use super::{Frame, TextJustify};
+use crate::render::font::{LineRule, line_metrics};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EditBoxLayoutSettings {
@@ -12,23 +13,27 @@ pub struct EditBoxLayoutSettings {
     pub justify_h: TextJustify,
     pub justify_v: TextJustify,
     pub spacing: f32,
-    pub smooth_scaling: bool,
+    pub rule: LineRule,
     pub scale: f32,
     pub password: bool,
 }
 
 impl EditBoxLayoutSettings {
-    fn from_frame(frame: &Frame, size: (f32, f32)) -> Self {
+    fn from_frame(frame: &Frame, size: (f32, f32), ppu: f32) -> Self {
+        let font_size = frame.font_size * frame.effective_scale;
+        let rule = frame.line_rule(ppu);
+        let spacing = frame.text_line_spacing * frame.effective_scale;
+        let line = line_metrics(font_size, spacing, rule);
         Self {
-            font_size: frame.font_size * frame.effective_scale,
+            font_size,
             width: size.0,
             height: size.1,
             insets: frame.editbox_text_insets,
             word_wrap: frame.editbox_multi_line && frame.word_wrap && !frame.width_is_text_auto,
             justify_h: frame.justify_h,
             justify_v: frame.justify_v,
-            spacing: frame.text_line_spacing * frame.effective_scale,
-            smooth_scaling: frame.font_string_smooth_scaling,
+            spacing: line.map_or(0.0, |line| line.spacing),
+            rule,
             scale: frame.effective_scale,
             password: wrath_password(frame),
         }
@@ -36,9 +41,8 @@ impl EditBoxLayoutSettings {
 
     /// Preserve the existing EditBox content padding used by the renderer.
     pub fn content_bounds(self) -> (f32, f32, f32, f32) {
-        let (left, right, top, bottom) = self.insets;
-        let left = if left > 0.0 { left } else { 4.0 };
-        let right = if right > 0.0 { right } else { 4.0 };
+        let (_, _, top, bottom) = self.insets;
+        let (left, right) = side_padding(self.insets);
         (
             left,
             top,
@@ -46,6 +50,22 @@ impl EditBoxLayoutSettings {
             (self.height - top - bottom).max(0.0),
         )
     }
+}
+
+/// The space left and right of the drawn text: the text insets, and 4 for an
+/// inset that is not above 0.
+fn side_padding((left, right, _, _): (f32, f32, f32, f32)) -> (f32, f32) {
+    let padding = |inset| if inset > 0.0 { inset } else { 4.0 };
+    (padding(left), padding(right))
+}
+
+/// The width of the drawn content of an EditBox of `width` frame units, in
+/// frame units. The padding is in screen units, as [`content_bounds`] draws it.
+///
+/// [`content_bounds`]: EditBoxLayoutSettings::content_bounds
+pub(crate) fn content_width(width: f32, insets: (f32, f32, f32, f32), scale: f32) -> f32 {
+    let (left, right) = side_padding(insets);
+    width - (left + right) / scale
 }
 
 #[derive(Debug)]
@@ -57,20 +77,20 @@ pub struct EditBoxLayoutInput {
 }
 
 impl EditBoxLayoutInput {
-    pub fn from_frame(frame: &Frame, size: (f32, f32)) -> Self {
+    pub fn from_frame(frame: &Frame, size: (f32, f32), ppu: f32) -> Self {
         Self {
             text: editbox_display_text(frame),
             font: frame.font.clone(),
             cursor: editbox_display_cursor(frame),
-            settings: EditBoxLayoutSettings::from_frame(frame, size),
+            settings: EditBoxLayoutSettings::from_frame(frame, size, ppu),
         }
     }
 
-    pub fn matches_frame(&self, frame: &Frame, size: (f32, f32)) -> bool {
+    pub fn matches_frame(&self, frame: &Frame, size: (f32, f32), ppu: f32) -> bool {
         let same_text = self.text == editbox_display_text(frame);
         let same_font = self.font == frame.font;
         let same_cursor = self.cursor == editbox_display_cursor(frame);
-        let same_settings = self.settings == EditBoxLayoutSettings::from_frame(frame, size);
+        let same_settings = self.settings == EditBoxLayoutSettings::from_frame(frame, size, ppu);
         same_text && same_font && same_cursor && same_settings
     }
 

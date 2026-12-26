@@ -20,10 +20,11 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if !matches!(
+    let supplied = matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Wrath
-    ) {
+    );
+    if !supplied && !cfg!(classic_client_api) {
         return Ok(builder);
     }
     builder
@@ -180,7 +181,8 @@ fn clear_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_slot(state: &LuaState) -> LuaResult<u32> {
-    // Wrath numbers the current pet as slot 0.
+    // Wrath numbers the current pet as slot 0. Elsewhere it is slot 1, and the readers take
+    // index 0 for it (`Classic/PetStable.lua:148`), so a record under 0 is never read.
     let first = if ACTIVE == ClientProfile::Wrath {
         0.0
     } else {

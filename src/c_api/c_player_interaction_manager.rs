@@ -29,6 +29,9 @@ const ALLIED_RACE_DETAILS_GIVER: i32 = 9;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod shard_transfer;
 pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
+/// `Enum.PlayerInteractionType.QuestGiver`.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) const QUEST_GIVER_INTERACTION: i32 = 4;
 /// `Enum.PlayerInteractionType.MailInfo`.
 pub(crate) const MAIL_INTERACTION: i32 = 17;
 /// `Enum.PlayerInteractionType.None`.
@@ -207,7 +210,7 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
 }
 
 /// PlayerInteractionManagerDocumentation.lua:95-103 declares the type payload.
-fn fire_frame_hide(state: &mut LuaState, interaction_type: i32) {
+pub(crate) fn fire_frame_hide(state: &mut LuaState, interaction_type: i32) {
     fire_named_event_state(
         state,
         "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",

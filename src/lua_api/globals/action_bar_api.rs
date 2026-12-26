@@ -86,18 +86,6 @@ fn get_bonus_bar_index_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     push_i32(state, 0)
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
-fn is_on_bar_or_special_bar(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
-#[cfg(all(not(feature = "retail-12-0-5"), not(feature = "client-wowforever")))]
-fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_empty_table(state)
-}
-
 fn get_current_action_bar_by_class(state: &mut LuaState) -> LuaResult<u32> {
     push_i32(state, 1)
 }
@@ -349,21 +337,6 @@ fn register_action_ui_button(state: &mut LuaState) -> LuaResult<u32> {
     push_no_results(state)
 }
 
-fn is_auto_cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
-fn is_enabled_auto_cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
-fn toggle_auto_cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_no_results(state)
-}
-
 fn has_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_slot(state);
     let has_action = {
@@ -560,31 +533,15 @@ pub fn push_action_button_state_update(
     Ok(())
 }
 
+/// `(start, duration)` of the running cooldown that ends last, the global one included.
 pub fn spell_cooldown_times(state: &SimState, spell_id: u32, now: f64) -> (f64, f64) {
-    let mut best_start = 0.0_f64;
-    let mut best_end = 0.0_f64;
-
-    let global = cooldown_duration::global_cooldown_of(state, spell_id);
-    if let Some((gcd_start, gcd_duration)) = global {
-        let gcd_end = gcd_start + gcd_duration;
-        if gcd_end > now {
-            best_start = gcd_start;
-            best_end = gcd_end;
-        }
-    }
-
+    let end = |(start, duration): (f64, f64)| start + duration;
+    let global = cooldown_duration::global_cooldown_of(state, spell_id)
+        .filter(|&cooldown| end(cooldown) > now);
     let own = cooldown_duration::running_spell_cooldown(state, spell_id, now);
-    if let Some((start, duration)) = own
-        && start + duration > best_end
-    {
-        best_start = start;
-        best_end = start + duration;
-    }
-
-    if best_end > now {
-        (best_start, best_end - best_start)
-    } else {
-        (0.0, 0.0)
+    match (global, own) {
+        (Some(global), Some(own)) if end(own) > end(global) => own,
+        (global, own) => global.or(own).unwrap_or((0.0, 0.0)),
     }
 }
 

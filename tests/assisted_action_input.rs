@@ -2,7 +2,7 @@
 //! Direct semantic spellID slots only. Ascending order and nil-on-miss
 //! are explicit simulator policies, not native runtime parity claims.
 
-#![cfg(feature = "retail-12-0-0")]
+#![cfg(any(feature = "retail-12-0-0", classic_client_api))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

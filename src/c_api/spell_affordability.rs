@@ -28,6 +28,15 @@ fn cost_applies(sim: &SimState, cost: &SpellPowerCost) -> bool {
             .any(|aura| aura.spell_id as u32 == cost.required_aura_id)
 }
 
+/// True when a pool holds less than the lowest price of a cost. A power type without a pool in the
+/// simulator (Holy Power) is never short.
+pub(crate) fn lacks_power(sim: &SimState, spell_id: u32) -> bool {
+    applicable_costs(sim, spell_id).any(|cost| {
+        power_pool(sim, cost.power_type)
+            .is_some_and(|(current, _)| current < min_cost_points(sim, cost))
+    })
+}
+
 /// The current and maximum power of a type, or nothing if the simulator holds no such pool.
 pub(crate) fn power_pool(sim: &SimState, power_type: i8) -> Option<(i32, i32)> {
     let power_type = i32::from(power_type);

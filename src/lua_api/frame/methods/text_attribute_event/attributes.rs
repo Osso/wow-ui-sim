@@ -134,7 +134,7 @@ pub(super) fn dispatch_attribute_changed(
     ) else {
         return;
     };
-    let call_result = run_script_entry(state, entry, |state, handler| {
+    let call_result = run_script_entry(state, entry, &[frame, name, value], |state, handler, _| {
         protected_lua_pcall_state(
             state,
             Val::Function(dispatcher.gc_ref()),

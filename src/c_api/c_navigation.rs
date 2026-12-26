@@ -73,23 +73,35 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 pub(crate) fn update_navigation_frame(state: &mut LuaState) -> LuaResult<()> {
-    if !models_navigation_targets() {
+    // This runs on each frame: without a supplied target and without a frame there is no work,
+    // no Lua call and no allocation.
+    if !models_navigation_targets() || is_navigation_idle(state)? {
         return Ok(());
     }
-    let available = navigation_target(state)?.is_some();
-    let changed = {
-        let mut sim = borrow_state_mut(state)?;
-        if sim.navigation_frame_active == available {
-            false
-        } else {
-            sim.navigation_frame_active = available;
-            true
+    let target = navigation_target(state)?;
+    let active = borrow_state(state)?.navigation_frame_active;
+    match target {
+        None if active => publish_navigation_lifecycle(state, false),
+        // VERIFIED (Retail, answer 183): the native update creates the frame when the
+        // navigation position is valid. A new frame has no anchor yet.
+        Some(target) if !active && is_valid_screen_position(target) => {
+            place_navigation_frame(state, target)?;
+            publish_navigation_lifecycle(state, true)
         }
-    };
-    if changed {
-        publish_navigation_lifecycle(state, available)?;
+        _ => Ok(()),
     }
-    Ok(())
+}
+
+fn is_navigation_idle(state: &LuaState) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    Ok(sim.super_track.navigation_target.is_none() && !sim.navigation_frame_active)
+}
+
+/// VERIFIED (Retail 12.1.5.70688, Forever body 1.60.1.70707; R88ff): either coordinate
+/// may establish validity.
+fn is_valid_screen_position(target: NavigationTarget) -> bool {
+    target.screen_x.abs() >= MIN_VALID_SCREEN_COORDINATE
+        || target.screen_y.abs() >= MIN_VALID_SCREEN_COORDINATE
 }
 
 fn navigation_target(state: &LuaState) -> LuaResult<Option<NavigationTarget>> {
@@ -109,6 +121,7 @@ fn navigation_target(state: &LuaState) -> LuaResult<Option<NavigationTarget>> {
 }
 
 fn publish_navigation_lifecycle(state: &mut LuaState, created: bool) -> LuaResult<()> {
+    borrow_state_mut(state)?.navigation_frame_active = created;
     if created {
         let id = borrow_state(state)?
             .widgets
@@ -139,12 +152,8 @@ fn get_target_state(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn has_valid_screen_position(state: &mut LuaState) -> LuaResult<u32> {
-    // VERIFIED (Retail 12.1.5.70688, Forever body 1.60.1.70707; R88ff): either coordinate
-    // may establish validity. UNKNOWN (R88ff): Forever publication and no-target value.
-    let valid = navigation_target(state)?.is_some_and(|target| {
-        target.screen_x.abs() >= MIN_VALID_SCREEN_COORDINATE
-            || target.screen_y.abs() >= MIN_VALID_SCREEN_COORDINATE
-    });
+    // UNKNOWN (R88ff): Forever publication and no-target value.
+    let valid = navigation_target(state)?.is_some_and(is_valid_screen_position);
     state.push(Val::Bool(valid));
     Ok(1)
 }
@@ -266,13 +275,11 @@ fn place_navigation_frame(state: &mut LuaState, target: NavigationTarget) -> Lua
     let frame_id = sim
         .widgets
         .get_id_by_name("NavigationFrame")
-        .ok_or_else(|| {
-            runtime_error("A_Admin.SetNavigationTarget requires the engine NavigationFrame")
-        })?;
+        .ok_or_else(|| runtime_error("C_Navigation requires the engine NavigationFrame"))?;
     let world_id = sim
         .widgets
         .get_id_by_name("WorldFrame")
-        .ok_or_else(|| runtime_error("A_Admin.SetNavigationTarget requires WorldFrame"))?;
+        .ok_or_else(|| runtime_error("C_Navigation requires WorldFrame"))?;
     if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(frame_id) {
         frame.clear_all_points();
         frame.set_point(

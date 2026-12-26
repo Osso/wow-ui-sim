@@ -136,6 +136,7 @@ fn register_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()>
     trace_debug_getter_values(lua, "before_runtime_bootstrap");
     bootstrap::init_runtime_surface_bootstrap(lua)?;
     super::globals::real::display_scale::register(lua)?;
+    super::globals::real::screenshot::register(lua)?;
     super::env_runtime::register_screen_dimensions(lua.state_mut());
     #[cfg(feature = "retail-12-1-5")]
     super::globals::real::profession_spell_selection::register(lua)?;
@@ -179,12 +180,15 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(
         feature = "retail-12-1-5",
         feature = "client-wowforever",
+        feature = "client-wrath",
         classic_client_api
     ))]
     super::globals::real::battle_net_friends::register(lua)?;
     register_runtime_game_services(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::performance_bar::register(lua.state_mut())?;
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
+    super::globals::real::battle_net_account::register(lua)?;
     crate::c_api::c_tts_settings::register(lua)?;
     crate::c_api::c_click_bindings::register(lua)?;
     #[cfg(feature = "retail-12-0-5")]

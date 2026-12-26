@@ -198,6 +198,7 @@ fn test_c_tooltip_info_get_action_returns_spell_tooltip_for_spell_slots() {
     let has_expected_tooltips: bool = env
         .eval(
             r#"
+            A_Admin.SetActionSlot(1, 19750)
             local slotTooltip = C_TooltipInfo.GetAction(1)
             local emptyTooltip = C_TooltipInfo.GetAction(999)
 

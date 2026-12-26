@@ -239,6 +239,7 @@ pub fn casting_visible() {
         assert(CastingBarFrame.unit == "player")
         assert(CastingBarFrame:IsEventRegistered("UNIT_SPELLCAST_START"))
         TargetUnit("party1")
+        A_Admin.SetActionSlot(1, 19750)
         UseAction(1)
         assert(CastingBarFrame.casting and CastingBarFrame:IsShown(), "native cast did not start")
         assert(CastingBarFrameText:GetText() == "Flash of Light")

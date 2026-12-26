@@ -9,6 +9,9 @@ use std::path::{Path, PathBuf};
 
 use cosmic_text::fontdb;
 
+use crate::render::indented_wrap::{Wrap, drawn_line_count, placed_runs, shape_tail};
+use crate::render::inline_layout::{InlineBlock, InlineLayoutSpec, InlineTextRun, lay_out_block};
+
 /// WoW font path constants (as they appear in Lua/XML).
 const WOW_FONT_FRIZ: &str = "Fonts\\FRIZQT__.TTF";
 const WOW_FONT_ARIAL_NARROW: &str = "Fonts\\ARIALN.TTF";
@@ -16,8 +19,11 @@ const WOW_FONT_ARIAL_NARROW: &str = "Fonts\\ARIALN.TTF";
 /// Default WoW font (Friz Quadrata).
 pub const DEFAULT_WOW_FONT: &str = WOW_FONT_FRIZ;
 
-pub use sim_render::font::line_height_for_font_size;
 pub(crate) use sim_render::font::spaced_text_height;
+pub use sim_render::font::{
+    LineMetrics, LineRule, baseline_offset, ceil_to_pixel, line_height, line_metrics,
+    message_slot_pitch,
+};
 
 /// Font entry mapping a WoW path to a fontdb family name.
 #[derive(Debug, Clone)]
@@ -174,6 +180,8 @@ pub struct WowFontSystem {
     font_map: HashMap<String, FontEntry>,
     /// Addon font paths that resolved to no readable font file.
     missing_addon_fonts: HashSet<String>,
+    /// [`face_ascender_share`] of each face, read once.
+    ascender_shares: HashMap<fontdb::ID, Option<f32>>,
 }
 
 impl std::fmt::Debug for WowFontSystem {
@@ -398,6 +406,14 @@ fn try_casc_font_bytes(_font_file: &WowFontFile) -> Option<Vec<u8>> {
     None
 }
 
+fn extent_wrap(wrap_width: Option<f32>, glyph_wrap: bool) -> cosmic_text::Wrap {
+    match wrap_width {
+        Some(_) if glyph_wrap => cosmic_text::Wrap::WordOrGlyph,
+        Some(_) => cosmic_text::Wrap::Word,
+        None => cosmic_text::Wrap::None,
+    }
+}
+
 impl WowFontSystem {
     /// Create a new font system with WoW fonts loaded from CASC (or system fallback).
     pub fn new() -> Self {
@@ -444,6 +460,7 @@ impl WowFontSystem {
             swash_cache,
             font_map,
             missing_addon_fonts: HashSet::new(),
+            ascender_shares: HashMap::new(),
         };
         crate::logging::eprintln_elapsed(&format!(
             "[Startup] WowFontSystem::new complete in {:.2?}",
@@ -498,6 +515,28 @@ impl WowFontSystem {
             self.ensure_addon_font(path);
         }
         cosmic_text::AttrsOwned::new(&self.attrs(wow_path))
+    }
+
+    /// [`baseline_offset`] of the lines of `buffer` in the face of its font.
+    pub(crate) fn line_baseline(
+        &mut self,
+        buffer: &cosmic_text::Buffer,
+        rule: LineRule,
+    ) -> Option<f32> {
+        let attrs = buffer.lines.first()?.attrs_list().defaults();
+        let db = self.font_system.db();
+        let face = db.query(&fontdb::Query {
+            families: &[attrs.family],
+            weight: attrs.weight,
+            stretch: attrs.stretch,
+            style: attrs.style,
+        })?;
+        let share = *self
+            .ascender_shares
+            .entry(face)
+            .or_insert_with(|| db.with_face_data(face, face_ascender_share).flatten());
+        let share = share?;
+        Some(baseline_offset(buffer.metrics().line_height, share, rule))
     }
 
     /// Load the font file an addon path names into the font database.
@@ -592,7 +631,7 @@ impl WowFontSystem {
         font_size: f32,
         width: impl Fn(&mut Self, &cosmic_text::LayoutRun<'_>) -> f32,
     ) -> f32 {
-        let Some(line_height) = line_height_for_font_size(font_size, false) else {
+        let Some(line_height) = line_height(font_size, LineRule::Exact) else {
             return 0.0;
         };
         if text.is_empty() {
@@ -644,69 +683,120 @@ impl WowFontSystem {
             let stripped = crate::render::strip_wow_markup(text);
             return self.measure_text_width(&stripped, font_path, font_size);
         }
-        let line_height = line_height_for_font_size(font_size, false).unwrap_or(font_size);
+        let line_height = line_height(font_size, LineRule::Exact).unwrap_or(font_size);
         first_line_width(text, line_height, |piece| {
             self.measure_text_advance(piece, font_path, font_size)
         })
     }
 
-    /// Height of text that may hold WoW escapes: the text without its
-    /// escapes, one line at least when it holds an inline `|T`/`|A` icon, and
-    /// each line raised to its tallest icon.
+    /// Height of text that may hold WoW escapes. Text with inline `|T`/`|A`
+    /// icons has the height of the lines it is drawn in.
     pub fn measure_markup_height(
         &mut self,
         text: &str,
         font_path: Option<&str>,
         font_size: f32,
-        wrap_width: Option<f32>,
+        wrap: impl Into<Wrap>,
         spacing: f32,
-        smooth_scaling: bool,
+        rule: LineRule,
     ) -> f32 {
-        use crate::render::inline_markup::{has_inline_icons, line_heights};
+        if crate::render::inline_markup::has_inline_icons(text) {
+            let lines = self.lay_out_markup(text, font_path, font_size, wrap, rule);
+            let spacing = line_metrics(font_size, spacing, rule).map_or(0.0, |line| line.spacing);
+            return lines.map_or(0.0, |block| block.total_height(spacing));
+        }
         let stripped = crate::render::strip_wow_markup(text);
-        let text_height = self.measure_text_height(
-            &stripped,
+        self.measure_text_height(&stripped, font_path, font_size, wrap, spacing, rule)
+    }
+
+    /// The lines of text with inline icons, broken where drawing breaks them.
+    pub(crate) fn lay_out_markup(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        font_size: f32,
+        wrap: impl Into<Wrap>,
+        rule: LineRule,
+    ) -> Option<InlineBlock> {
+        let wrap = wrap.into();
+        let width = wrap.width.filter(|width| *width > 0.0);
+        let runs = [InlineTextRun {
+            text,
+            color: [1.0; 4],
+        }];
+        let spec = InlineLayoutSpec {
+            runs: &runs,
             font_path,
             font_size,
-            wrap_width,
-            spacing,
-            smooth_scaling,
-        );
-        if !has_inline_icons(text) {
-            return text_height;
-        }
-        let Some(line_height) = line_height_for_font_size(font_size, smooth_scaling) else {
-            return text_height;
+            icon_scale: 1.0,
+            wrap_width: width.unwrap_or(0.0),
+            word_wrap: width.is_some(),
+            max_lines: wrap.max_lines,
+            rule,
+            indent: wrap.indent,
         };
-        let raised: f32 = line_heights(text, line_height)
-            .iter()
-            .map(|height| height - line_height)
-            .sum();
-        text_height.max(line_height) + raised
+        lay_out_block(self, &Default::default(), &spec)
     }
 
     /// Measure the pixel height of text, accounting for word wrapping.
     ///
-    /// If `wrap_width` is Some and > 0, text wraps at that width.
+    /// If the wrap width is Some and > 0, text wraps at that width.
     /// Returns the total height of all layout lines.
     pub fn measure_text_height(
         &mut self,
         text: &str,
         font_path: Option<&str>,
         font_size: f32,
-        wrap_width: Option<f32>,
+        wrap: impl Into<Wrap>,
         spacing: f32,
-        smooth_scaling: bool,
+        rule: LineRule,
     ) -> f32 {
-        self.measure_text_layout(
+        self.measure_text_layout(text, font_path, font_size, wrap, spacing, rule)
+            .0
+    }
+
+    /// Width of the widest line when `text` breaks only between words at
+    /// `wrap_width`, or only at its newlines without one. A word wider than
+    /// `wrap_width` stays whole.
+    pub(crate) fn widest_line_width(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        font_size: f32,
+        wrap_width: Option<f32>,
+    ) -> f32 {
+        self.line_extent(text, font_path, font_size, (wrap_width, false))
+            .0
+    }
+
+    /// The widest line and the line count of `text` wrapped at `wrap_width`.
+    /// With `glyph_wrap` a word wider than a line continues on the next one.
+    pub(crate) fn line_extent(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        font_size: f32,
+        (wrap_width, glyph_wrap): (Option<f32>, bool),
+    ) -> (f32, usize) {
+        let Some(line_height) = line_height(font_size, LineRule::Exact) else {
+            return (0.0, 0);
+        };
+        let attrs = self.attrs_owned(font_path);
+        let metrics = cosmic_text::Metrics::new(font_size, line_height);
+        let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
+        buffer.set_wrap(&mut self.font_system, extent_wrap(wrap_width, glyph_wrap));
+        buffer.set_size(&mut self.font_system, wrap_width, None);
+        buffer.set_text(
+            &mut self.font_system,
             text,
-            font_path,
-            font_size,
-            wrap_width,
-            spacing,
-            smooth_scaling,
-        )
-        .0
+            &attrs.as_attrs(),
+            cosmic_text::Shaping::Advanced,
+            None,
+        );
+        buffer.shape_until_scroll(&mut self.font_system, false);
+        buffer.layout_runs().fold((0.0, 0), |(widest, count), run| {
+            (run.line_w.max(widest), count + 1)
+        })
     }
 
     /// Width of the widest shaped run at the supplied wrapping width.
@@ -718,7 +808,7 @@ impl WowFontSystem {
         font_size: f32,
         width: f32,
     ) -> f32 {
-        let Some(line_height) = line_height_for_font_size(font_size, false) else {
+        let Some(line_height) = line_height(font_size, LineRule::Exact) else {
             return 0.0;
         };
         if text.is_empty() || width <= 0.0 {
@@ -727,7 +817,7 @@ impl WowFontSystem {
         let attrs = self.attrs_owned(font_path);
         let metrics = cosmic_text::Metrics::new(font_size, line_height);
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(&mut self.font_system, Some(width), Some(10000.0));
+        buffer.set_size(&mut self.font_system, Some(width), None);
         buffer.set_text(
             &mut self.font_system,
             text,
@@ -750,13 +840,13 @@ impl WowFontSystem {
         font_size: f32,
         width: f32,
     ) -> Vec<usize> {
-        let Some(line_height) = line_height_for_font_size(font_size, false) else {
+        let Some(line_height) = line_height(font_size, LineRule::Exact) else {
             return Vec::new();
         };
         let attrs = self.attrs_owned(None);
         let metrics = cosmic_text::Metrics::new(font_size, line_height);
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(&mut self.font_system, Some(width), Some(10000.0));
+        buffer.set_size(&mut self.font_system, Some(width), None);
         buffer.set_text(
             &mut self.font_system,
             text,
@@ -782,29 +872,53 @@ impl WowFontSystem {
             .collect()
     }
 
+    /// The height of the lines `wrap` permits, and the number of wrapped lines.
     pub(crate) fn measure_text_layout(
         &mut self,
         text: &str,
         font_path: Option<&str>,
         font_size: f32,
-        wrap_width: Option<f32>,
+        wrap: impl Into<Wrap>,
         spacing: f32,
-        smooth_scaling: bool,
+        rule: LineRule,
     ) -> (f32, usize) {
-        let Some(line_height) = line_height_for_font_size(font_size, smooth_scaling) else {
+        let Some(line) = line_metrics(font_size, spacing, rule) else {
             return (0.0, 0);
         };
         if text.is_empty() {
             return (0.0, 0);
         }
-        let metrics = cosmic_text::Metrics::new(font_size, line_height);
+        let metrics = cosmic_text::Metrics::new(font_size, line.height);
+        let wrap = wrap.into();
+        let mut line_ys = self.shaped_line_ys(text, font_path, metrics, wrap);
+        let num_lines = line_ys.len();
+        line_ys.truncate(drawn_line_count(num_lines, wrap.max_lines));
+        // The same baseline span as glyph layout.
+        let base_height = match (line_ys.first(), line_ys.last()) {
+            (Some(first_y), Some(last_y)) => last_y - first_y + line.height,
+            _ => line.height,
+        };
+        (
+            spaced_text_height(base_height, line_ys.len(), line.spacing),
+            num_lines,
+        )
+    }
+
+    /// Baselines of the lines `text` draws with this wrap.
+    fn shaped_line_ys(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        metrics: cosmic_text::Metrics,
+        wrap: Wrap,
+    ) -> Vec<f32> {
         let attrs = self.attrs_owned(font_path);
-        let shape_width = match wrap_width {
+        let shape_width = match wrap.width {
             Some(w) if w > 0.0 => w,
             _ => 10000.0,
         };
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(&mut self.font_system, Some(shape_width), Some(10000.0));
+        buffer.set_size(&mut self.font_system, Some(shape_width), None);
         buffer.set_text(
             &mut self.font_system,
             text,
@@ -813,27 +927,10 @@ impl WowFontSystem {
             None,
         );
         buffer.shape_until_scroll(&mut self.font_system, true);
-
-        let runs: Vec<_> = buffer.layout_runs().collect();
-        let num_lines = runs.len();
-        // Smooth measurement uses the same baseline span as glyph layout.
-        // Keep the legacy false-mode first-baseline contribution unchanged.
-        let first_y = if smooth_scaling {
-            runs.first().map(|run| run.line_y).unwrap_or(0.0)
-        } else {
-            0.0
-        };
-        let base_height = if num_lines <= 1 {
-            line_height
-        } else {
-            runs.last()
-                .map(|run| run.line_y - first_y + line_height)
-                .unwrap_or(line_height)
-        };
-        (
-            spaced_text_height(base_height, num_lines, spacing),
-            num_lines,
-        )
+        let fonts = &mut self.font_system;
+        let tail = shape_tail(fonts, &buffer, text, &attrs.as_attrs(), wrap.indent);
+        let runs = placed_runs(&buffer, tail.as_ref());
+        runs.iter().map(|&(_, line_y, _)| line_y).collect()
     }
 }
 
@@ -947,7 +1044,12 @@ fn register_font_aliases(
     }
 }
 
-/// Normalize a WoW font path to uppercase with forward slashes for map lookup.
+/// Whether two WoW font paths name one file: case and slashes do not count.
+pub(crate) fn same_font_file(a: &str, b: &str) -> bool {
+    normalize_wow_path(a) == normalize_wow_path(b)
+}
+
+/// Normalize a WoW font path to uppercase with backslashes for map lookup.
 fn normalize_wow_path(path: &str) -> String {
     path.replace('/', "\\").to_uppercase()
 }
@@ -1007,6 +1109,16 @@ fn resolve_case_insensitive(root: &Path, relative: &Path) -> Option<PathBuf> {
     let root = root.canonicalize().ok()?;
     let path = path.canonicalize().ok()?;
     (path.starts_with(root) && path.is_file()).then_some(path)
+}
+
+/// ascender / (ascender + |descender|) of the values of the face, as FreeType
+/// reads them from `hhea`.
+fn face_ascender_share(data: &[u8], index: u32) -> Option<f32> {
+    use cosmic_text::skrifa::raw::{FontRef, TableProvider};
+    let hhea = FontRef::from_index(data, index).ok()?.hhea().ok()?;
+    let ascender = f32::from(hhea.ascender().to_i16());
+    let height = ascender + f32::from(hhea.descender().to_i16()).abs();
+    (height > 0.0).then(|| ascender / height)
 }
 
 /// Family name plus weight, style and stretch of the first face in a font file.
@@ -1429,7 +1541,7 @@ mod tests {
 
         assert_eq!(fs.measure_text_width("Collections", None, 0.0), 0.0);
         assert_eq!(
-            fs.measure_text_height("Collections", None, 0.0, Some(100.0), 0.0, false),
+            fs.measure_text_height("Collections", None, 0.0, Some(100.0), 0.0, LineRule::Exact),
             0.0
         );
     }
@@ -1448,9 +1560,9 @@ mod tests {
     #[test]
     fn measure_text_height_single_line() {
         let mut fs = WowFontSystem::new();
-        let h = fs.measure_text_height("Hello", Some(WOW_FONT_FRIZ), 14.0, None, 0.0, false);
-        let line_height = (14.0_f32 * 1.2).ceil();
-        assert_eq!(h, line_height, "Single line should equal line_height");
+        let rule = LineRule::Pixel { px_per_unit: 1.0 };
+        let h = fs.measure_text_height("Hello", Some(WOW_FONT_FRIZ), 14.0, None, 0.0, rule);
+        assert_eq!(h, 14.0, "A single line is as high as the font");
     }
 
     #[test]
@@ -1458,15 +1570,10 @@ mod tests {
         let mut fs = WowFontSystem::new();
         let long_text =
             "This is a fairly long sentence that should wrap when given a narrow width constraint";
-        let single = fs.measure_text_height(long_text, Some(WOW_FONT_FRIZ), 14.0, None, 0.0, false);
-        let wrapped = fs.measure_text_height(
-            long_text,
-            Some(WOW_FONT_FRIZ),
-            14.0,
-            Some(100.0),
-            0.0,
-            false,
-        );
+        let rule = LineRule::Exact;
+        let single = fs.measure_text_height(long_text, Some(WOW_FONT_FRIZ), 14.0, None, 0.0, rule);
+        let wrapped =
+            fs.measure_text_height(long_text, Some(WOW_FONT_FRIZ), 14.0, Some(100.0), 0.0, rule);
         assert!(
             wrapped > single,
             "Wrapped text should be taller: {wrapped} > {single}"
@@ -1476,7 +1583,8 @@ mod tests {
     #[test]
     fn measure_text_height_empty_is_zero() {
         let mut fs = WowFontSystem::new();
-        let h = fs.measure_text_height("", Some(WOW_FONT_FRIZ), 14.0, Some(200.0), 0.0, false);
+        let rule = LineRule::Exact;
+        let h = fs.measure_text_height("", Some(WOW_FONT_FRIZ), 14.0, Some(200.0), 0.0, rule);
         assert_eq!(h, 0.0);
     }
 }

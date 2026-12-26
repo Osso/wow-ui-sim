@@ -359,6 +359,13 @@ impl XmlWarningPass<'_> {
         let base = match lower {
             // Native item 27h lists these two Frame tags absent from the XML schema export.
             "mapscene" | "modelffx" if status_cursor_enabled() => "frame",
+            // Wrath `UI.xsd` and `MovieFrame.xml` have these two script tags;
+            // the Classic schema it shares with Mists has not.
+            "onmovieshowsubtitle" | "onmoviehidesubtitle"
+                if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath =>
+            {
+                "onmoviefinished"
+            }
             _ => lower,
         };
         self.schema.tag(base)

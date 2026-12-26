@@ -106,6 +106,13 @@ pub(crate) fn register_classic(state: &mut LuaState) -> LuaResult<()> {
     if has_namespace {
         let ns = crate::c_api::ensure_namespace(state, "C_PaperDollInfo")?;
         table_set_rust_fn_static(state, ns, "CanCursorCanGoInSlot", classic_can_go_in_slot)?;
+        #[cfg(classic_client_api)]
+        table_set_rust_fn_static(
+            state,
+            ns,
+            "CanAutoEquipCursorItem",
+            can_auto_equip_cursor_item,
+        )?;
     }
     Ok(())
 }
@@ -148,7 +155,7 @@ pub(crate) fn auto_equip_slot(state: &LuaState) -> LuaResult<Option<i32>> {
     Ok(empty.or(first))
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn can_auto_equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     let can_equip = auto_equip_slot(state)?.is_some();
     state.push(Val::Bool(can_equip));

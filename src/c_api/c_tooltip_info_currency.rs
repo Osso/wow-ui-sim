@@ -3,11 +3,12 @@
 use std::collections::HashMap;
 
 use crate::c_api::tooltip_getter_args::one_based_index;
+use crate::lua_api::global_colors::client_color_argb;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, compose_tooltip, global_text, item_quality_color, named_color,
 };
 use crate::lua_api::methods::{
-    borrow_state, call_function_state, create_string, table_get, table_set, val_to_string,
+    borrow_state, call_function_state, create_string, table_set, val_to_string,
 };
 use crate::lua_api::state::LootSlot;
 use crate::lua_bridge::FromStack;
@@ -519,12 +520,7 @@ fn append_weekly_cap_row(
         .local_quantity
         .ok_or_else(|| runtime_error("currency weekly cap requires local quantity input"))?;
     let current = scale_quantity(current, flags_0);
-    let color_name = if current >= maximum {
-        "ERROR_COLOR"
-    } else {
-        "HIGHLIGHT_FONT_COLOR"
-    };
-    let prefix = currency_color_prefix(state, color_name)?;
+    let prefix = currency_cap_color_prefix(state, current, maximum);
     let current_text = formatted_number(inputs, current, "weekly current quantity")?;
     let maximum_text = formatted_number(inputs, maximum, "weekly maximum")?;
     append_formatted_currency_row(
@@ -609,8 +605,12 @@ fn append_total_cap_row(
     maximum: i32,
     normal_color: (f64, f64, f64),
 ) -> LuaResult<()> {
-    let prefix = total_row_prefix(inputs)?;
+    // INFERRED: the shown balance is the amount that the native cap test reads.
     let balance = balance_text(inputs)?;
+    let amount = inputs
+        .balance_helper_result
+        .ok_or_else(|| runtime_error("currency total row requires balance-helper input"))?;
+    let prefix = currency_cap_color_prefix(state, amount, maximum);
     let maximum_text = formatted_number(inputs, maximum, "total maximum")?;
     append_formatted_currency_row(
         state,
@@ -766,18 +766,24 @@ fn format_global_strings(state: &mut LuaState, key: &str, values: &[String]) -> 
     result
 }
 
-pub(crate) fn currency_color_prefix(state: &mut LuaState, key: &str) -> LuaResult<String> {
-    let color = crate::lua_api::global_colors::global_value(state, key);
-    let Val::Table(_) = color else {
-        return Ok(MISSING_CURRENCY_COLOR_PREFIX.to_owned());
+/// Color prefix of an amount with a maximum. VERIFIED (answers 177 and 178,
+/// Retail and Mists): a signed less-than selects `HIGHLIGHT_FONT_COLOR`; at or
+/// above the maximum it is `ERROR_COLOR`.
+pub(crate) fn currency_cap_color_prefix(state: &mut LuaState, amount: i32, maximum: i32) -> String {
+    let key = if amount < maximum {
+        "HIGHLIGHT_FONT_COLOR"
+    } else {
+        "ERROR_COLOR"
     };
-    let formatter = table_get(state, color, "GenerateHexColorMarkup");
-    if !matches!(formatter, Val::Function(_)) {
-        return Ok(MISSING_CURRENCY_COLOR_PREFIX.to_owned());
-    }
-    let prefix = call_function_state(state, formatter, &[color])?;
-    val_to_string(state, prefix)
-        .ok_or_else(|| runtime_error(format!("{key}.GenerateHexColorMarkup did not return text")))
+    currency_color_prefix(state, key)
+}
+
+/// `|c` and the hex string of the client row of `key`.
+pub(crate) fn currency_color_prefix(state: &mut LuaState, key: &str) -> String {
+    client_color_argb(state, key).map_or_else(
+        || MISSING_CURRENCY_COLOR_PREFIX.to_owned(),
+        |argb| format!("|c{argb:08x}"),
+    )
 }
 
 fn required_global_text(state: &mut LuaState, key: &str) -> LuaResult<String> {

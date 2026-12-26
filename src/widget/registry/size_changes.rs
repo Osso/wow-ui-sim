@@ -371,9 +371,11 @@ impl WidgetRegistry {
 }
 
 fn stored_frame_size(frame: &Frame, scale: &LayoutPixelScale) -> (f32, f32) {
+    let width = scale.round_value(frame, frame.width, true);
+    let height = scale.round_value(frame, frame.height, true);
     (
-        scale.round_value(frame, frame.width, true),
-        scale.round_value(frame, frame.height, true),
+        frame.minimum_extent(width, frame.width_is_text_auto),
+        frame.minimum_extent(height, frame.height_is_text_auto),
     )
 }
 

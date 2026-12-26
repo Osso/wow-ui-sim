@@ -3,24 +3,25 @@
 //! The client draws these escapes as images in the line and makes room for
 //! them, so text after an icon moves right by the icon's width. Text runs and
 //! icons are laid out here piece by piece: text pieces are shaped and drawn by
-//! [`emit_text_quads`], icons become textured quads centered on their line.
+//! [`emit_colored_text_quads`], icons become textured quads centered on their
+//! line.
 
-use crate::render::inline_markup::{
-    InlineIcon, InlineIconSource, InlinePiece, split_inline_markup,
-};
+use crate::render::inline_markup::{InlineIcon, InlineIconSource, snap_icon_right_edge};
 use iced::{Point, Rectangle, Size};
+use sim_render::wow_markup::QualityOverrides;
+use std::hash::{Hash, Hasher};
+use std::sync::Arc;
 
 use super::GlyphAtlas;
-use super::text_emit::emit_text_quads;
-use crate::render::font::{WowFontSystem, line_height_for_font_size};
+use super::text_emit::{StyledTextRequest, TextLayoutCacheRequest, emit_colored_text_quads};
+use crate::render::font::{LineRule, WowFontSystem, line_metrics};
+use crate::render::indented_wrap::line_x;
+use crate::render::inline_layout::{
+    InlineBlock, InlineItem, InlineLayoutSpec, InlineLine, InlineText, InlineTextRun, PlacedItem,
+    lay_out_block,
+};
 use crate::render::shader::{BlendMode, QuadBatch};
 use crate::widget::TextJustify;
-
-/// Text in one color, escapes included.
-pub struct InlineTextRun<'a> {
-    pub text: &'a str,
-    pub color: [f32; 4],
-}
 
 /// Everything [`emit_inline_markup_quads`] needs besides the runs.
 pub struct InlineTextRequest<'a> {
@@ -37,34 +38,36 @@ pub struct InlineTextRequest<'a> {
     pub word_wrap: bool,
     pub max_lines: u32,
     pub spacing: f32,
-    pub smooth_scaling: bool,
+    pub rule: LineRule,
     pub glyph_tex_index: i32,
     pub shadow_color: Option<[f32; 4]>,
     pub shadow_offset: (f32, f32),
     pub outline: crate::widget::TextOutline,
     /// Alpha the icons are drawn with.
     pub alpha: f32,
+    /// Indented-wrap offset in the units of `bounds`, or zero.
+    pub indent: f32,
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) enum InlineItem {
-    Text { text: String, color: [f32; 4] },
-    Icon(InlineIcon),
-}
+impl InlineTextRequest<'_> {
+    pub(crate) fn layout_spec(&self) -> InlineLayoutSpec<'_> {
+        InlineLayoutSpec {
+            runs: self.runs,
+            font_path: self.font_path,
+            font_size: self.font_size,
+            icon_scale: self.icon_scale,
+            wrap_width: self.bounds.width,
+            word_wrap: self.word_wrap,
+            max_lines: self.max_lines,
+            rule: self.rule,
+            indent: self.indent,
+        }
+    }
 
-/// A laid-out item: its x within the line and its size in screen pixels.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct PlacedItem {
-    pub(crate) item: InlineItem,
-    pub(crate) x: f32,
-    pub(crate) width: f32,
-    pub(crate) height: f32,
-}
-
-#[derive(Debug, Default, Clone, PartialEq)]
-pub(crate) struct InlineLine {
-    pub(crate) items: Vec<PlacedItem>,
-    pub(crate) width: f32,
+    /// The space between two lines as the rule rounds it.
+    pub(crate) fn line_spacing(&self) -> f32 {
+        line_metrics(self.font_size, self.spacing, self.rule).map_or(0.0, |line| line.spacing)
+    }
 }
 
 /// Lay the runs out in lines and emit their glyph and icon quads.
@@ -79,179 +82,201 @@ pub fn emit_inline_markup_quads(
     request: &InlineTextRequest<'_>,
     snap_icon_edge: bool,
 ) {
-    let Some(line_height) = line_height_for_font_size(request.font_size, request.smooth_scaling)
-    else {
+    let Some(block) = glyph_atlas.inline_block(font_system, &request.layout_spec()) else {
         return;
     };
-    let mut lines = layout_inline_runs(request, |text| {
-        font_system.measure_text_advance(text, request.font_path, request.font_size)
-    });
-    if request.max_lines > 0 {
-        lines.truncate(request.max_lines as usize);
+    let mut target = InlineTarget {
+        batch,
+        font_system,
+        glyph_atlas,
+    };
+    for (line, line_box) in line_boxes(request, &block) {
+        emit_inline_line(&mut target, request, line, &line_box, snap_icon_edge);
     }
-    let heights = line_box_heights(&lines, line_height);
-    let total_height =
-        heights.iter().sum::<f32>() + lines.len().saturating_sub(1) as f32 * request.spacing;
-    let top = request.bounds.y
+}
+
+/// What the items of a line are painted into.
+struct InlineTarget<'a> {
+    batch: &'a mut QuadBatch,
+    font_system: &'a mut WowFontSystem,
+    glyph_atlas: &'a mut GlyphAtlas,
+}
+
+fn emit_inline_line(
+    target: &mut InlineTarget<'_>,
+    request: &InlineTextRequest<'_>,
+    line: &InlineLine,
+    line_box: &LineBox,
+    snap_icon_edge: bool,
+) {
+    for (item_x, placed) in item_positions(line, line_box.x, snap_icon_edge) {
+        emit_inline_item(target, request, line_box, placed, item_x);
+    }
+}
+
+/// Each item of a line with the x it is drawn at.
+pub(super) fn item_positions(
+    line: &InlineLine,
+    start: f32,
+    snap_icon_edge: bool,
+) -> impl Iterator<Item = (f32, &PlacedItem)> {
+    line.items.iter().scan(start, move |cursor, placed| {
+        let x = if snap_icon_edge {
+            *cursor
+        } else {
+            start + placed.x
+        };
+        *cursor = match placed.item {
+            InlineItem::Text(_) => x + placed.width,
+            InlineItem::Icon(_) => snap_icon_right_edge(x, placed.width),
+        };
+        Some((x, placed))
+    })
+}
+
+/// Each line of a block with the box it is drawn in.
+pub(super) fn line_boxes<'a>(
+    request: &'a InlineTextRequest<'a>,
+    block: &'a InlineBlock,
+) -> impl Iterator<Item = (&'a InlineLine, LineBox)> {
+    let top = block_top(request, block.total_height(request.line_spacing()));
+    let lines = block.lines.iter().zip(&block.heights).enumerate();
+    lines.scan(top, move |y, (index, (line, &height))| {
+        let line_box = LineBox {
+            x: line_start_x(request, index, line.width),
+            y: *y,
+            height,
+            text_height: block.line_height,
+        };
+        *y += height + request.line_spacing();
+        Some((line, line_box))
+    })
+}
+
+/// Paint one item at `item_x`.
+fn emit_inline_item(
+    target: &mut InlineTarget<'_>,
+    request: &InlineTextRequest<'_>,
+    line_box: &LineBox,
+    placed: &PlacedItem,
+    item_x: f32,
+) {
+    match &placed.item {
+        InlineItem::Text(text) => {
+            emit_text_piece(
+                target.batch,
+                target.font_system,
+                target.glyph_atlas,
+                request,
+                text,
+                line_box.text_bounds(item_x, placed.width),
+            );
+        }
+        InlineItem::Icon(icon) => {
+            let bounds = line_box.icon_bounds(item_x, placed, icon, request.icon_scale);
+            push_inline_icon(target.batch, icon, bounds, request.alpha);
+        }
+    }
+}
+
+fn block_top(request: &InlineTextRequest<'_>, total_height: f32) -> f32 {
+    request.bounds.y
         + match request.justify_v {
             TextJustify::Left => 0.0,
             TextJustify::Center => (request.bounds.height - total_height) / 2.0,
             TextJustify::Right => request.bounds.height - total_height,
-        };
-    let mut y = top;
-    for (line, &height) in lines.iter().zip(&heights) {
-        let x = line_start_x(request.bounds, request.justify_h, line.width);
-        let mut cursor = x;
-        for placed in &line.items {
-            let item_x = if snap_icon_edge { cursor } else { x + placed.x };
-            match &placed.item {
-                InlineItem::Text { text, color } => {
-                    let bounds = Rectangle::new(
-                        Point::new(item_x, y + (height - line_height) / 2.0),
-                        Size::new(placed.width.max(1.0), line_height),
-                    );
-                    emit_text_piece(
-                        batch,
-                        font_system,
-                        glyph_atlas,
-                        request,
-                        text,
-                        bounds,
-                        *color,
-                    );
-                    if snap_icon_edge {
-                        cursor += placed.width;
-                    }
-                }
-                InlineItem::Icon(icon) => {
-                    // INFERRED simulator placement: mode 1 centers on the caller metric,
-                    // but the native default mode and the 0/1/2 mapping are UNKNOWN.
-                    let bounds = Rectangle::new(
-                        Point::new(
-                            item_x + icon.offset_x * request.icon_scale,
-                            y + (height - placed.height) / 2.0 - icon.offset_y * request.icon_scale,
-                        ),
-                        Size::new(placed.width, placed.height),
-                    );
-                    push_inline_icon(batch, icon, bounds, request.alpha);
-                    if snap_icon_edge {
-                        cursor = crate::render::inline_markup::snap_icon_right_edge(
-                            item_x,
-                            placed.width,
-                        );
-                    }
-                }
-            }
         }
-        y += height + request.spacing;
-    }
 }
 
-/// Height of each laid-out line: the text's line height, or its tallest
-/// icon when that is taller. R88e.6 verifies this height increase. The
-/// centering here is simulator policy; the native default vertical mode is UNKNOWN.
-pub(crate) fn line_box_heights(lines: &[InlineLine], line_height: f32) -> Vec<f32> {
-    lines
-        .iter()
-        .map(|line| {
-            line.items
-                .iter()
-                .filter(|placed| matches!(placed.item, InlineItem::Icon(_)))
-                .fold(line_height, |height, placed| height.max(placed.height))
-        })
-        .collect()
-}
-
-/// Break the runs into lines. A line ends at a line break and, with word
-/// wrap, before a word or icon that would cross the right edge of the
-/// bounds. R88e.6 verifies that accepted icon width enters the wrap check.
-/// `measure` gives the pixel width of escape-free text.
-pub(crate) fn layout_inline_runs(
+/// Height the lines of `request` take, as [`emit_inline_markup_quads`] draws
+/// them.
+pub fn inline_markup_height(
+    font_system: &mut WowFontSystem,
+    glyph_atlas: &GlyphAtlas,
     request: &InlineTextRequest<'_>,
-    mut measure: impl FnMut(&str) -> f32,
-) -> Vec<InlineLine> {
-    let max_width = request.bounds.width;
-    let line_height = line_height_for_font_size(request.font_size, request.smooth_scaling)
-        .unwrap_or(request.font_size)
-        / request.icon_scale;
-    let mut lines = vec![InlineLine::default()];
-    for run in request.runs {
-        for piece in split_inline_markup(run.text) {
-            match piece {
-                InlinePiece::Text(text) => {
-                    for (index, paragraph) in text.split('\n').enumerate() {
-                        if index > 0 {
-                            lines.push(InlineLine::default());
-                        }
-                        for chunk in text_chunks(paragraph, request.word_wrap) {
-                            let width = measure(chunk);
-                            let item = InlineItem::Text {
-                                text: chunk.to_string(),
-                                color: run.color,
-                            };
-                            let breakable = !chunk.trim().is_empty();
-                            place(&mut lines, request, max_width, breakable, item, width, 0.0);
-                        }
-                    }
-                }
-                InlinePiece::Icon(icon) => {
-                    let (width, height) = icon.size(line_height);
-                    let (width, height) = (width * request.icon_scale, height * request.icon_scale);
-                    place(
-                        &mut lines,
-                        request,
-                        max_width,
-                        true,
-                        InlineItem::Icon(icon),
-                        width,
-                        height,
-                    );
-                }
-            }
+) -> f32 {
+    let overrides = glyph_atlas.item_quality_overrides;
+    lay_out_block(font_system, &overrides, &request.layout_spec())
+        .map_or(0.0, |block| block.total_height(request.line_spacing()))
+}
+
+impl GlyphAtlas {
+    /// The lines of `spec`, laid out once while it stays in use.
+    pub(super) fn inline_block(
+        &mut self,
+        font_system: &mut WowFontSystem,
+        spec: &InlineLayoutSpec<'_>,
+    ) -> Option<Arc<InlineBlock>> {
+        let key = inline_cache_key(spec, &self.item_quality_overrides);
+        let generation = self.shape_cache_generation;
+        if let Some((block, last_used)) = self.inline_cache.get_mut(&key) {
+            *last_used = generation;
+            return Some(Arc::clone(block));
         }
-    }
-    lines
-}
-
-fn text_chunks(text: &str, word_wrap: bool) -> Vec<&str> {
-    if text.is_empty() {
-        Vec::new()
-    } else if word_wrap {
-        text.split_inclusive(char::is_whitespace).collect()
-    } else {
-        vec![text]
+        let block = lay_out_block(font_system, &self.item_quality_overrides, spec)?;
+        let block = Arc::new(block);
+        self.inline_cache
+            .insert(key, (Arc::clone(&block), generation));
+        Some(block)
     }
 }
 
-fn place(
-    lines: &mut Vec<InlineLine>,
-    request: &InlineTextRequest<'_>,
-    max_width: f32,
-    breakable: bool,
-    item: InlineItem,
-    width: f32,
-    height: f32,
-) {
-    let line = lines.last_mut().expect("layout keeps one line");
-    if request.word_wrap && breakable && line.width > 0.0 && line.width + width > max_width {
-        lines.push(InlineLine::default());
+fn inline_cache_key(spec: &InlineLayoutSpec<'_>, overrides: &QualityOverrides) -> u64 {
+    let mut hasher = std::hash::DefaultHasher::new();
+    for run in spec.runs {
+        (run.text, run.color.map(f32::to_bits)).hash(&mut hasher);
     }
-    let line = lines.last_mut().expect("layout keeps one line");
-    line.items.push(PlacedItem {
-        item,
-        x: line.width,
-        width,
-        height,
-    });
-    line.width += width;
+    overrides.hash(&mut hasher);
+    spec.font_path.hash(&mut hasher);
+    let sizes = [
+        spec.font_size,
+        spec.icon_scale,
+        spec.wrap_width,
+        spec.indent,
+    ];
+    sizes.map(f32::to_bits).hash(&mut hasher);
+    (spec.word_wrap, spec.max_lines, spec.rule).hash(&mut hasher);
+    hasher.finish()
 }
 
-fn line_start_x(bounds: Rectangle, justify_h: TextJustify, line_width: f32) -> f32 {
-    match justify_h {
-        TextJustify::Left => bounds.x,
-        TextJustify::Center => bounds.x + ((bounds.width - line_width) / 2.0).max(0.0),
-        TextJustify::Right => bounds.x + (bounds.width - line_width).max(0.0),
+/// Where one line is drawn: its left edge, top and height, and the height of
+/// its text.
+pub(super) struct LineBox {
+    pub(super) x: f32,
+    pub(super) y: f32,
+    pub(super) height: f32,
+    text_height: f32,
+}
+
+impl LineBox {
+    pub(super) fn text_bounds(&self, x: f32, width: f32) -> Rectangle {
+        Rectangle::new(
+            Point::new(x, self.y + (self.height - self.text_height) / 2.0),
+            Size::new(width.max(1.0), self.text_height),
+        )
     }
+
+    /// INFERRED simulator placement: mode 1 centers on the caller metric, but
+    /// the native default mode and the 0/1/2 mapping are UNKNOWN.
+    fn icon_bounds(&self, x: f32, placed: &PlacedItem, icon: &InlineIcon, scale: f32) -> Rectangle {
+        Rectangle::new(
+            Point::new(
+                x + icon.offset_x * scale,
+                self.y + (self.height - placed.height) / 2.0 - icon.offset_y * scale,
+            ),
+            Size::new(placed.width, placed.height),
+        )
+    }
+}
+
+fn line_start_x(request: &InlineTextRequest<'_>, index: usize, line_width: f32) -> f32 {
+    let x = line_x(
+        request.justify_h,
+        request.bounds.width,
+        line_width,
+        request.layout_spec().line_indent(index),
+    );
+    request.bounds.x + x.max(0.0)
 }
 
 fn emit_text_piece(
@@ -259,38 +284,55 @@ fn emit_text_piece(
     font_system: &mut WowFontSystem,
     glyph_atlas: &mut GlyphAtlas,
     request: &InlineTextRequest<'_>,
-    text: &str,
+    span: &InlineText,
     bounds: Rectangle,
-    color: [f32; 4],
 ) {
-    emit_text_quads(
+    emit_colored_text_quads(
         batch,
         font_system,
         glyph_atlas,
-        crate::render::glyph::StyledTextRequest {
-            shape: crate::render::glyph::TextLayoutCacheRequest {
-                text,
-                bounds,
-                font_path: request.font_path,
-                font_size: request.font_size,
-                word_wrap: false,
-                max_lines: 0,
-                spacing: 0.0,
-                smooth_scaling: request.smooth_scaling,
-            },
-            style: crate::render::glyph::TextStyle {
-                color,
-                justify_h: TextJustify::Left,
-                justify_v: TextJustify::Center,
-                shadow: request.shadow_color,
-                shadow_offset: request.shadow_offset,
-                outline: request.outline,
-                alpha_gradient: None,
-            },
-            pre_stripped: Some(text),
-        },
+        text_piece_request(request, span, bounds),
         request.glyph_tex_index,
+        &span.colors,
     );
+}
+
+/// The text of one piece as drawing and hit tests lay it out.
+pub(super) fn text_piece_request<'a>(
+    request: &InlineTextRequest<'a>,
+    span: &'a InlineText,
+    bounds: Rectangle,
+) -> StyledTextRequest<'a> {
+    StyledTextRequest {
+        shape: TextLayoutCacheRequest {
+            text: &span.text,
+            bounds,
+            font_path: request.font_path,
+            font_size: request.font_size,
+            word_wrap: false,
+            max_lines: 0,
+            spacing: 0.0,
+            rule: request.rule,
+            indent: 0.0,
+        },
+        style: inline_text_style(request, span.color),
+        pre_stripped: Some(&span.text),
+    }
+}
+
+fn inline_text_style(
+    request: &InlineTextRequest<'_>,
+    color: [f32; 4],
+) -> crate::render::glyph::TextStyle {
+    crate::render::glyph::TextStyle {
+        color,
+        justify_h: TextJustify::Left,
+        justify_v: TextJustify::Center,
+        shadow: request.shadow_color,
+        shadow_offset: request.shadow_offset,
+        outline: request.outline,
+        alpha_gradient: None,
+    }
 }
 
 /// Push the icon's textured quad. Its texture loads like any other texture
@@ -351,6 +393,8 @@ fn push_file_icon(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::render::inline_layout::{layout_inline_runs, line_box_heights};
+    use crate::render::inline_markup::{InlinePiece, split_inline_markup};
 
     fn request<'a>(
         runs: &'a [InlineTextRun<'a>],
@@ -368,12 +412,152 @@ mod tests {
             word_wrap,
             max_lines: 0,
             spacing: 0.0,
-            smooth_scaling: false,
+            rule: LineRule::Exact,
             glyph_tex_index: 0,
             shadow_color: None,
             shadow_offset: (0.0, 0.0),
             outline: crate::widget::TextOutline::None,
             alpha: 1.0,
+            indent: 0.0,
+        }
+    }
+
+    const GLYPHS: i32 = 7;
+    const WHITE: [f32; 4] = [1.0; 4];
+    const GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];
+
+    fn vertex_colors(batch: &QuadBatch) -> Vec<[u8; 4]> {
+        batch
+            .vertices
+            .chunks(4)
+            .filter(|quad| quad[0].tex_index == GLYPHS)
+            .map(|quad| quad[0].color.map(|part| (part * 255.0).round() as u8))
+            .collect()
+    }
+
+    /// The color of each glyph the runs draw, in reading order. A space draws
+    /// no glyph.
+    fn drawn_colors(runs: &[InlineTextRun<'_>], width: f32, word_wrap: bool) -> Vec<[u8; 4]> {
+        let request = InlineTextRequest {
+            glyph_tex_index: GLYPHS,
+            ..request(runs, width, word_wrap)
+        };
+        let mut batch = QuadBatch::new();
+        let mut fonts = WowFontSystem::new();
+        let mut glyphs = GlyphAtlas::new();
+        emit_inline_markup_quads(&mut batch, &mut fonts, &mut glyphs, &request, false);
+        vertex_colors(&batch)
+    }
+
+    /// [`drawn_colors`] as one letter per glyph: White, Red or Green.
+    fn letters(text: &str, color: [f32; 4], width: f32, word_wrap: bool) -> String {
+        drawn_colors(&[InlineTextRun { text, color }], width, word_wrap)
+            .into_iter()
+            .map(|color| match color {
+                [255, 255, 255, 255] => 'W',
+                [255, 0, 0, 255] => 'R',
+                [0, 255, 0, 255] => 'G',
+                other => panic!("unexpected glyph color {other:?}"),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_color_applies_before_across_and_after_an_icon() {
+        let text = "|cff00ff00AB|r|T1:16|t|cffff0000CD|A:x:16:16|aEF|r|T1:16|tGH";
+        assert_eq!(letters(text, WHITE, 500.0, false), "GGRRRRWW");
+        let text = "AB|T1:16|t|cffff0000CD";
+        assert_eq!(letters(text, WHITE, 500.0, false), "WWRR");
+    }
+
+    #[test]
+    fn nested_colors_close_one_at_a_time_across_icons() {
+        let text = "|cffff0000A|cff00ff00B|T1:16|tC|rD|T1:16|t|rE";
+        assert_eq!(letters(text, WHITE, 500.0, false), "RGGRW");
+        // After the last `|r` a run has its own color again.
+        let text = "|cffff0000A|T1:16|tB|rC";
+        assert_eq!(letters(text, GREEN, 500.0, false), "RRG");
+    }
+
+    #[test]
+    fn wrapped_and_broken_lines_keep_their_colors() {
+        let text = "|cffff0000AB CD EF|r GH|T1:16|t IJ";
+        let runs = [InlineTextRun { text, color: WHITE }];
+        let lines = layout_inline_runs(
+            &request(&runs, 20.0, true).layout_spec(),
+            &Default::default(),
+            measure,
+        );
+        assert!(lines.len() > 2);
+        assert_eq!(letters(text, WHITE, 20.0, true), "RRRRRRWWWW");
+        let text = "|cffff0000AB|nCD\nE|rF|T1:16|tGH";
+        assert_eq!(letters(text, WHITE, 500.0, false), "RRRRRWWW");
+    }
+
+    /// Color names are read by the same reader as in text without an icon.
+    #[test]
+    fn named_colors_paint_as_in_text_without_an_icon() {
+        let text = "A|cnRED_FONT_COLOR:BC|T1:16|tDE|rF";
+        let with_icon = drawn_colors(&[InlineTextRun { text, color: WHITE }], 500.0, false);
+        assert_eq!(with_icon, styled_colors("A|cnRED_FONT_COLOR:BCDE|rF"));
+        // Wrath has no color rows: the name paints nothing there.
+        let red = !cfg!(feature = "client-wrath");
+        let named: Vec<bool> = with_icon.iter().map(|color| *color != [255; 4]).collect();
+        assert_eq!(named, [false, red, red, red, red, false]);
+    }
+
+    #[test]
+    fn a_quality_override_colors_icon_text() {
+        let text = "|cnIQ3:A|T1:16|tB|r";
+        let runs = [InlineTextRun { text, color: WHITE }];
+        let request = InlineTextRequest {
+            glyph_tex_index: GLYPHS,
+            ..request(&runs, 500.0, false)
+        };
+        let mut batch = QuadBatch::new();
+        let mut fonts = WowFontSystem::new();
+        let mut glyphs = GlyphAtlas::new();
+        glyphs.item_quality_overrides[3] = Some(0xff00_ff00);
+        emit_inline_markup_quads(&mut batch, &mut fonts, &mut glyphs, &request, false);
+        let green = [0, 255, 0, 255];
+        let expected = if cfg!(feature = "client-wrath") {
+            [[255; 4]; 2]
+        } else {
+            [green; 2]
+        };
+        assert_eq!(vertex_colors(&batch), expected);
+    }
+
+    /// The glyph colors of the same text in a FontString without icons.
+    fn styled_colors(text: &str) -> Vec<[u8; 4]> {
+        let mut batch = QuadBatch::new();
+        let mut fonts = WowFontSystem::new();
+        let mut glyphs = GlyphAtlas::new();
+        let request = styled_request(text);
+        crate::render::glyph::emit_styled_text_quads(&mut batch, &mut fonts, &mut glyphs, request);
+        for vertex in &mut batch.vertices {
+            vertex.tex_index = GLYPHS;
+        }
+        vertex_colors(&batch)
+    }
+
+    fn styled_request(text: &str) -> crate::render::glyph::StyledTextRequest<'_> {
+        let runs = &[];
+        let base = request(runs, 500.0, false);
+        crate::render::glyph::StyledTextRequest {
+            shape: crate::render::glyph::TextLayoutCacheRequest {
+                text,
+                bounds: base.bounds,
+                font_path: None,
+                font_size: base.font_size,
+                word_wrap: false,
+                max_lines: 0,
+                spacing: 0.0,
+                rule: LineRule::Exact,
+                indent: 0.0,
+            },
+            style: inline_text_style(&base, WHITE),
+            pre_stripped: None,
         }
     }
 
@@ -390,7 +574,7 @@ mod tests {
                     .iter()
                     .map(|placed| {
                         let label = match &placed.item {
-                            InlineItem::Text { text, .. } => text.clone(),
+                            InlineItem::Text(span) => span.text.clone(),
                             InlineItem::Icon(_) => "<icon>".to_string(),
                         };
                         (label, placed.x, placed.width)
@@ -407,19 +591,23 @@ mod tests {
             text: "|A:hud-backpack:14:14|a 3 |A:banker:0:0|a 2",
             color: [1.0; 4],
         }];
-        let lines = layout_inline_runs(&request(&runs, 500.0, false), measure);
-        // 14 UI units at two pixels per unit; size 0 is the 29 px line of
+        let lines = layout_inline_runs(
+            &request(&runs, 500.0, false).layout_spec(),
+            &Default::default(),
+            measure,
+        );
+        // 14 UI units at two pixels per unit; size 0 is the 24 px line of
         // the 24 px font.
         assert_eq!(
             summary(&lines),
             vec![vec![
                 ("<icon>".into(), 0.0, 28.0),
                 (" 3 ".into(), 28.0, 15.0),
-                ("<icon>".into(), 43.0, 29.0),
-                (" 2".into(), 72.0, 10.0),
+                ("<icon>".into(), 43.0, 24.0),
+                (" 2".into(), 67.0, 10.0),
             ]]
         );
-        assert_eq!(lines[0].width, 82.0);
+        assert_eq!(lines[0].width, 77.0);
         let InlineItem::Icon(_) = &lines[0].items[0].item else {
             panic!("icon first");
         };
@@ -433,7 +621,11 @@ mod tests {
             text: "a|T133784:32|t|nb",
             color: [1.0; 4],
         }];
-        let lines = layout_inline_runs(&request(&runs, 500.0, false), measure);
+        let lines = layout_inline_runs(
+            &request(&runs, 500.0, false).layout_spec(),
+            &Default::default(),
+            measure,
+        );
         assert_eq!(line_box_heights(&lines, 29.0), vec![64.0, 29.0]);
     }
 
@@ -444,7 +636,11 @@ mod tests {
             text: "abcd |T133784:10|t",
             color: [1.0; 4],
         }];
-        let lines = layout_inline_runs(&request(&runs, 30.0, true), measure);
+        let lines = layout_inline_runs(
+            &request(&runs, 30.0, true).layout_spec(),
+            &Default::default(),
+            measure,
+        );
         assert_eq!(
             summary(&lines),
             vec![
@@ -466,7 +662,11 @@ mod tests {
                 color: [0.0, 1.0, 0.0, 1.0],
             },
         ];
-        let lines = layout_inline_runs(&request(&runs, 500.0, false), measure);
+        let lines = layout_inline_runs(
+            &request(&runs, 500.0, false).layout_spec(),
+            &Default::default(),
+            measure,
+        );
         assert_eq!(
             summary(&lines),
             vec![

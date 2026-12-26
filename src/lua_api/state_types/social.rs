@@ -91,6 +91,34 @@ pub struct BnetFriendInvite {
     pub creation_timestamp: i64,
 }
 
+/// Local side of the legacy Battle.net globals of Wrath, Mists, Era and Anniversary.
+#[derive(Debug, Default)]
+pub struct LegacyBattleNet {
+    /// The account that `BNIsSelf` reports. None until a host supplies it.
+    pub local_account_id: Option<i32>,
+    /// Character that the last BattleTag invite check offered.
+    pub battle_tag_target: Option<String>,
+    /// Game account IDs that `BNRequestInviteFriend` asked for a group invite.
+    pub group_invite_requests: Vec<i32>,
+    /// Account IDs that `BNSummonFriendByIndex` summoned.
+    pub summon_requests: Vec<i32>,
+    /// Wrath conversations by number: the account IDs of the friends in each.
+    #[cfg(feature = "client-wrath")]
+    pub conversations: std::collections::BTreeMap<i32, Vec<i32>>,
+    /// Wrath conversations whose creation events are not yet delivered.
+    #[cfg(feature = "client-wrath")]
+    pub unannounced_conversations: Vec<i32>,
+    /// Wrath characters that the player blocked.
+    #[cfg(feature = "client-wrath")]
+    pub blocked_toons: Vec<BnetBlockedEntry>,
+    /// Identity of the selected blocked character.
+    #[cfg(feature = "client-wrath")]
+    pub selected_toon_block: Option<i32>,
+    /// Wrath reports of `BNReportPlayer`: presence ID, report type and comment.
+    #[cfg(feature = "client-wrath")]
+    pub player_reports: Vec<(i32, String, String)>,
+}
+
 /// Supplied Forever name-composition mode; native live mode selection is unknown.
 #[derive(Debug, Clone, Copy)]
 pub enum CharacterNameSeparator {
@@ -158,35 +186,22 @@ pub struct BnetGameAccount {
 /// One supplied Battle.net blocked-account row for the legacy friends UI.
 /// INFERRED input fields; live blocked-account identity and native defaults are unknown.
 /// Supplied local Battle.net account identity for legacy `BNGetInfo` reads.
+/// `C_BattleNet.SetAFK`, `SetDND` and `SetCustomMessage` own the status and the broadcast.
 #[cfg(modern_retail_api)]
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct PlayerBattleNetInfo {
     pub battle_tag: Option<String>,
     pub account_id: i32,
-    pub broadcast_text: String,
-    pub is_afk: bool,
-    pub is_dnd: bool,
     pub is_real_id_enabled: bool,
     pub is_appear_offline: bool,
 }
 
-#[cfg(modern_retail_api)]
-impl Default for PlayerBattleNetInfo {
-    fn default() -> Self {
-        Self {
-            battle_tag: None,
-            account_id: 0,
-            broadcast_text: String::new(),
-            is_afk: false,
-            is_dnd: false,
-            is_real_id_enabled: false,
-            is_appear_offline: false,
-        }
-    }
-}
-
-/// Supplied Battle.net connection gates for Retail/Forever legacy globals.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// Supplied Battle.net connection gates for the legacy globals of Retail, Forever and Wrath.
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 #[derive(Debug, Clone, Copy)]
 pub struct BattleNetConnectionState {
     /// INFERRED: false represents the native excluded connection mode.
@@ -195,12 +210,17 @@ pub struct BattleNetConnectionState {
     pub connected: bool,
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 impl Default for BattleNetConnectionState {
     fn default() -> Self {
         Self {
             features_enabled: true,
-            connected: false,
+            // Wrath lists its Battle.net friends by default.
+            connected: cfg!(feature = "client-wrath"),
         }
     }
 }

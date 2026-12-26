@@ -5,6 +5,8 @@
 use crate::common::{event_log, panel_fixtures};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[path = "wrath_world_trade/action_tooltips.rs"]
+mod action_tooltips;
 #[path = "wrath_world_trade/event_count.rs"]
 mod event_count;
 #[path = "wrath_world_trade/loot.rs"]
@@ -17,10 +19,14 @@ mod map;
 mod map_quests;
 #[path = "wrath_world_trade/merchant.rs"]
 mod merchant;
+#[path = "wrath_world_trade/quest_tooltips.rs"]
+mod quest_tooltips;
 #[path = "wrath_world_trade/stable.rs"]
 mod stable;
 #[path = "wrath_world_trade/taxi.rs"]
 mod taxi;
+#[path = "wrath_world_trade/tracking.rs"]
+mod tracking;
 #[path = "wrath_world_trade/trade.rs"]
 mod trade;
 

@@ -1,0 +1,90 @@
+# Spell and action usability
+
+The queries `IsUsableSpell`, `C_Spell.IsSpellUsable`, `C_SpellBook.IsSpellBookItemUsable`, `IsUsableAction` and `C_ActionBar.IsUsableAction` return `(isUsable, insufficientPower)`. Evidence: clean room answers 181 and 186.
+
+## What it must do
+
+- [ ] Return `(false,false)` for a spell that is not eligible, `(true,false)` for an eligible spell with enough power and `(false,true)` for an eligible spell without enough power. Check power only after eligibility. Order: VERIFIED on Retail and Mists.
+- [ ] Spell queries (`IsUsableSpell`, `C_Spell.IsSpellUsable`): no check that the player knows the spell. A spell is eligible if it has spell data and no supplied reagent is short (Retail, PTR, Forever). INFERRED.
+- [ ] Action slots and spell book items: a spell that the player does not know, without a known replacement, is `(false,false)`, before the power check. The membership gate of actions is VERIFIED on Retail and Mists, the result INFERRED. Known: learned, a pet spell, or, on Retail, PTR and Forever, in the class catalogue. Replacement: the supplied `C_Spell.GetOverrideSpell` observation (Retail 12.1.5 and Forever). The power check reads the spell of the slot.
+- [ ] Spell book: `C_SpellBook.IsSpellBookItemUsable` has no vendor caller. INFERRED: a catalogue spell above the level of the player (a future spell) is `(false,false)`, because the player cannot cast it from the book.
+- [ ] Power: a current pool holds less than the lowest price of an applicable cost. A power type without a pool (Holy Power) is never short.
+- [ ] A running spell, category or global cooldown does not change the result. INFERRED on Retail and Mists; PTR and Forever follow Retail.
+- [ ] Era, Anniversary and Wrath use the same rule. Native behaviour is UNKNOWN; INFERRED from vendor code: `ActionButton.lua` draws the result as icon color and the cooldown as a separate sweep, and the Wrath spell book grays an icon only for a disabled cooldown record.
+- [ ] A [supplied classification](action-usability-supplied.md) replaces the rule.
+- [ ] A passive or off-spec spell book item is `(false,false)`.
+
+## Events
+
+Evidence: clean room answer 186.
+
+- [ ] A supplied power change of the player that stores a different value sends `UNIT_POWER_UPDATE` and then `UNIT_POWER_FREQUENT`. An equal value sends neither and starts no refresh. VERIFIED order on Retail and Mists; the `UNIT_POWER_UPDATE` condition of a host write is INFERRED. Essence recharge sends `UNIT_POWER_FREQUENT`, and `UNIT_POWER_UPDATE` before it when the pool becomes full. Combo points keep the events of their own rule on Mists, Era and Anniversary.
+- [ ] A change marks usability. The next event processing of the simulator makes one refresh for all marks: it compares usable and noMana of each of the 228 action slots with the result of the previous refresh. No number of frames is promised; the native delay is UNKNOWN.
+- [ ] If at least one slot changed: `ACTION_USABLE_CHANGED` with one array of `{slot, usable, noMana}` of the changed slots only, then `ACTIONBAR_UPDATE_USABLE` once.
+- [ ] Each refresh then sends `SPELL_UPDATE_USABLE` once, also if no result changed.
+- [ ] Marks besides power: action slot writes, deleted macros, known spells, learn levels, spell replacements, class, level and specialization, spell reagents and bag receipts (INFERRED).
+- [ ] A slot without a previous result counts as `(false,false)`, so the first refresh reports each usable slot (INFERRED).
+- [ ] Forever and PTR follow Retail, Era and Anniversary follow Mists (INFERRED). Wrath sends `ACTIONBAR_UPDATE_USABLE` only, the one of these events that its vendor UI registers (INFERRED).
+
+## Seeded class spells and action bar
+
+A spell that the user places on the bar without knowing it is unusable (INFERRED).
+
+- [ ] Change of class, race, level or specialization: the known spells and the seeded bar follow the class data of the client. A bar that the user changed stays.
+- [ ] Each spell on the seeded bar is known.
+- [ ] A change of class, race, level or specialization sends `ACTIONBAR_SLOT_CHANGED` once for each slot whose content changed, and for no other slot. The host verbs and the class and race dropdowns use this one path.
+- [ ] Classic and Forever: known spells are the class spells of the class, race and level in `data/spellbook/<client>.tsv`, not a Retail catalogue. Wrath, Era, Mists and Forever have one table each; Anniversary reads the Era table. Mists also follows the specialization. `tools/gen_classic_spellbook.py` makes the tables from the DB2 tables of the client's UI file build (Wrath 3.4.3.53788, Era 1.15.9.70003, Mists 5.5.4.70268, Forever 1.60.1.70707). Era and Mists name their build in `CLIENT_BUILD` (`src/client_profile.rs`). Its header lists the INFERRED rules.
+- [ ] Wrath, Mists, Era, Anniversary, Forever: `C_SpellBook` and `C_SpecializationInfo.GetSpellsDisplay` read the class table of the active class: General, the class and specialization tabs, and the professions. Only Retail and PTR use the Retail paladin catalogue. INFERRED: tabs and spells are in name order; the spells of a Mists tab have their own rule.
+- [ ] Mists, order in a tab: `SPELL` before `FUTURESPELL`; a spell above the player level after the others, by level; active before passive; name byte by byte; rank; subtext. VERIFIED code (answer 274). INFERRED: the level key also in the tabs of the other specializations. Not modeled: the player flag that turns the level key off. A level change sorts the book again.
+- [ ] Mists: a spell with `Attributes[0]` 0x80 or 0x20, `Attributes[4]` 0x8000 or `Attributes[7]` 0x10000 is in no tab, also when the player has it (VERIFIED code, answer 274; INFERRED for the data build). These are Dodge, Block, Attack 88163 and Demonic Fury 109145, the `H` rows of the table. They stay known, and their records stay. UNKNOWN: whether the native starter bar of a warrior has Attack 88163; the seeded bar has it.
+- [ ] Mists: the legacy spell book globals and the spell tabs read the same book, with the other specializations as off spec.
+- [ ] Wrath, Era, Anniversary spell tabs: General is always there, a class skill line has a tab only with at least one known spell, and the offsets have no gap. INFERRED. OPEN: does the native client count a class line without a known spell? A first learned spell adds its tab, and the learned event names the tab index after that change.
+- [ ] Era, Anniversary: the legacy slots follow those tabs. General also has the known profession spells, which `C_SpellBook` lists in lines of their own; `C_SpellBook` also lists class lines without a known spell (INFERRED). An index without a tab gives `nil, nil, 0, 0, false, 0, false, 0`. Wrath: the legacy slots keep their own order (name, rank) and add the other known spells (INFERRED).
+- [ ] Mists, General, class and active specialization tabs: a spell above the player level that is not known is `FUTURESPELL` and is counted in its tab. `GetSpellBookItemInfo` returns `"FUTURESPELL", spellID`; `GetSpellAvailableLevel` returns the learn level. A known spell is `SPELL` and gives 0. VERIFIED (answer 193); natively an added skill requirement can raise the level, which the simulator does not model.
+- [ ] Mists, off specialization tabs: every spell of the specialization, also above the player level, is `SPELL` and `GetSpellAvailableLevel` gives 0 (VERIFIED).
+- [ ] Mists: a spell at or below the player level is known in this model, so no item gives the vendor text "See Trainer". An active specialization spell at or below the level that is not known has no item (INFERRED).
+- [ ] Mists: `GetSpellLevelLearned(spellID)` looks up the spell only, without a book, known spell or level check; without a record it gives 0 (VERIFIED). A supplied learn level is the record when the host gives one.
+- [ ] Mists: a `FUTURESPELL` is not known, not on the seeded bar, not found by name, and a cast by ID or slot is refused with `UNIT_SPELLCAST_FAILED` (INFERRED event).
+- [ ] Mists: `C_SpellBook.GetSpellBookItemInfo` and `GetSpellBookItemType` agree with the legacy function. Natively Mists does not register `GetSpellBookItemInfo` (VERIFIED); the simulator still does.
+- [ ] Wrath, Era, Anniversary, Retail, PTR, Forever: every spell book item is `SPELL` or `Spell`. UNKNOWN for Era and Anniversary.
+- [ ] Mists: a spell that replaces another one removes it (`SkillLineAbility.SupercedesSpell`, `SpecializationSpells.OverridesSpellID`).
+- [ ] Wrath, Mists, Era, Anniversary and Forever send `SPELLS_CHANGED` once on a supplied class, race or level change. INFERRED.
+- [ ] The same clients, whose book follows `known_spells`: `A_Admin.LearnSpell` and `UnlearnSpell` send `SPELLS_CHANGED` when the set changes. Before it, a learned spell sends `LEARNED_SPELL_IN_SKILL_LINE(spellID, skillLineIndex, false)` (`SpellBookDocumentation.lua`), on Wrath `LEARNED_SPELL_IN_TAB(tab)` (`FrameXML/SpellBookFrame.lua:36,62`). A class trainer sends the same events. INFERRED: the order. No vendor file names an event for an unlearned spell.
+- [ ] A learned spell, from a trainer or `A_Admin.LearnSpell`, moves no action and fills no empty slot. On Mists it removes the spells that it replaces and takes their action slots. A supplied class, race, level or specialization still builds a seeded bar anew, unless the user changed it. INFERRED.
+- [ ] Every client: a specialization change, from the game or the host, changes the known spells and the seeded bar, and then sends `SPELLS_CHANGED`. INFERRED: the order, and that the action slot events and `SPELLS_CHANGED` come before the specialization events.
+- [ ] A spell description conditional (`$?s`) reads the known spells of the active class on every client.
+- [ ] Higher ranks of a talent spell are not learned without a trainer visit.
+- [ ] Retail, PTR: a class other than paladin gets the active spells of its class tab. The paladin keeps the authored bar.
+- [ ] Forever: the paladin bar is authored from spells of the class table that the player knows at the default level; a spell above the level is not on it. Another class gets its first learned active spells, one rank for each name.
+- [ ] Forever: a trainer spell has `AcquireMethod` 0, a starting spell 2. A row with 3 is in the table only if the Era tables give it from a trainer and no other spell gives it (INFERRED: Tiger's Fury, Curse of Idiocy). The data has one specialization per class, so there are no off specialization tabs.
+
+## Known gaps
+
+- Forever: the class table has no taunt and no active mitigation spell for the paladin; the bar has Righteous Fury and Hammer of the Righteous in their places. Spells of the class table do not replace each other: all learned ranks stay known.
+
+No simulator state per spell exists for these native conditions, so they do not change the result:
+
+- Stance and form, combat, target, death, silence and loss of control.
+- Reagents on Mists, Wrath, Era and Anniversary (no reagent input).
+- Mists: a cooldown record with the disabled flag makes a spell unusable (VERIFIED). The simulator has no such flag.
+- `IsUsableSpell` accepts a spell ID only, not a name or a book slot. `C_Spell.IsSpellUsable` does not accept a name.
+- Pet spell costs use the pools of the player. Pet book items and the pet action bar do not use this rule.
+- `UPDATE_SHAPESHIFT_USABLE` is not sent: the simulator computes no shapeshift usability.
+- Health costs, aura-dependent costs and bag changes that do not report a receipt or a craft mark nothing.
+- A class or form change of the primary power type sends no power event.
+- The simulator does not clamp a supplied power value to its bounds.
+
+## Implementation inventory
+
+- `src/c_api/action_usability.rs` — the rule, the refresh and the usability events.
+- `src/lua_api/globals/admin.rs` — the power events of the player.
+- `src/c_api/spell_affordability.rs` — the power check, shared with the cast refusal.
+- `src/lua_api/state/class_kit.rs` — known spells and seeded bar of the class.
+- `src/class_spellbook.rs`, `src/lua_api/globals/spellbook_data/class_book.rs` — the Classic class tables and their book.
+
+## Tests asserting this spec
+
+- `tests/spell_usable.rs`
+- `tests/classic_spellbook_sources.rs` (Wrath, Mists, Era, Anniversary)
+- `tests/talent_spec_probes.rs`, `tests/click_targeting.rs`
+- `tests/spell_state_probes.rs`, `tests/c_spell_probes.rs`, `tests/spellbook_catalog_projections.rs`

@@ -89,8 +89,6 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     ("PickupCurrency", pickup_currency),
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetPlayerCurrencyCategoryInfo", categories::get),
-    #[cfg(feature = "client-wowforever")]
-    ("IsCurrencyContainer", is_currency_container),
     ("GetCurrencyListSize", c_currency_get_list_size),
     // VERIFIED (clean room answer 110): Mists has only the legacy globals.
     #[cfg(not(feature = "client-mists"))]
@@ -166,11 +164,9 @@ fn register_currency_containers_and_links(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
-        // Retail CurrencyInfoDocumentation.lua:442-455.
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
+        // Retail and Forever CurrencyInfoDocumentation.lua:442-455; the Classic clients
+        // declare the same arguments and result.
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -256,10 +252,19 @@ fn read_container_integer(state: &LuaState, index: i32) -> LuaResult<i32> {
     Ok(number as i32)
 }
 
+/// The `CurrencyContainer` table of the installed Mists and Era clients has no rows.
+fn container_rows() -> &'static [(i32, i32, i32)] {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        sim_data::currency_containers::CURRENCY_CONTAINERS
+    } else {
+        &[]
+    }
+}
+
 fn is_currency_container(state: &mut LuaState) -> LuaResult<u32> {
     let currency = read_container_integer(state, 1)?;
     let quantity = read_container_integer(state, 2)?;
-    let rows = sim_data::currency_containers::CURRENCY_CONTAINERS;
+    let rows = container_rows();
     let first = rows.partition_point(|row| row.0 < currency);
     let found = rows[first..]
         .iter()

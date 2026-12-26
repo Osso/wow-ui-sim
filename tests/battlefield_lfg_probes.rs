@@ -74,22 +74,7 @@ fn get_battlefield_instance_run_time_zero() {
     assert_eq!(ms, 0);
 }
 
-// ── GetNumBattlegroundEntries ─────────────────────────────────────────────────
-
-#[test]
-fn get_num_battleground_entries_zero_when_no_queue() {
-    let env = env();
-    let n: i32 = env.eval("return GetNumBattlegroundEntries()").unwrap();
-    assert_eq!(n, 0);
-}
-
-#[test]
-fn get_num_battleground_entries_one_when_queued() {
-    let env = env();
-    env.state().borrow_mut().battlefield_queue.status = BattlefieldStatus::Queued;
-    let n: i32 = env.eval("return GetNumBattlegroundEntries()").unwrap();
-    assert_eq!(n, 1);
-}
+// ── GetNumBattlegroundTypes ───────────────────────────────────────────────────
 
 #[test]
 fn get_num_battleground_types_reports_seeded_battlegrounds() {

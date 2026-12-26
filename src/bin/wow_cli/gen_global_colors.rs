@@ -1,4 +1,4 @@
-//! Generate Retail GlobalColor rows from the authenticated local DB2 CSV.
+//! Generate GlobalColor rows from the local DB2 CSV files of each client.
 
 use super::csv_util::{escape_str, parse_csv_line, read_csv_records};
 use std::collections::{HashMap, HashSet};
@@ -13,6 +13,31 @@ const RETAIL_GLOBAL_COLOR_OUTPUT: &str = "crates/sim-data-profile/data/global_co
 const RETAIL_GLOBAL_COLOR_BUILD: &str = "12.1.5.70783";
 const RETAIL_GLOBAL_COLOR_FILE_DATA_ID: u32 = 4_328_468;
 
+/// A client whose export has no copy-record list: rows are visited by ID.
+struct ClientCatalog {
+    client: &'static str,
+    csv: &'static str,
+    output: &'static str,
+}
+
+const CLIENT_CATALOGS: [ClientCatalog; 3] = [
+    ClientCatalog {
+        client: "Era and Anniversary",
+        csv: "data/db2/era-1.15.9.70003/GlobalColor.csv",
+        output: "crates/sim-data-profile/data/global_colors_era.rs",
+    },
+    ClientCatalog {
+        client: "Mists",
+        csv: "data/db2/mists-5.5.4.70268/GlobalColor.csv",
+        output: "crates/sim-data-profile/data/global_colors_mists.rs",
+    },
+    ClientCatalog {
+        client: "PTR",
+        csv: "data/db2/ptr-12.1.7.70493/GlobalColor.csv",
+        output: "crates/sim-data-profile/data/global_colors_ptr.rs",
+    },
+];
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct GlobalColorRow {
     id: u32,
@@ -21,6 +46,44 @@ struct GlobalColorRow {
 }
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
+    generate_retail()?;
+    CLIENT_CATALOGS.iter().try_for_each(generate_client)
+}
+
+fn generate_client(catalog: &ClientCatalog) -> Result<(), Box<dyn std::error::Error>> {
+    let records = read_csv_records(BufReader::new(File::open(catalog.csv)?))?;
+    let mut rows = parse_global_color_rows(&records)?;
+    rows.sort_unstable_by_key(|row| row.id);
+    let export_rows = deduplicate_and_sort(&rows, &[]);
+
+    let mut output = File::create(catalog.output)?;
+    write_client_header(&mut output, catalog)?;
+    write_global_color_rows(&mut output, &export_rows)?;
+    println!(
+        "Generated {} exported GlobalColor rows from {} rows in {}",
+        export_rows.len(),
+        rows.len(),
+        catalog.csv
+    );
+    println!("Output: {}", catalog.output);
+    Ok(())
+}
+
+fn write_client_header(output: &mut File, catalog: &ClientCatalog) -> std::io::Result<()> {
+    let ClientCatalog { client, csv, .. } = catalog;
+    write!(
+        output,
+        "//! Auto-generated {client} GlobalColor DB2 rows.\n\
+         //! Source: {csv}.\n\
+         //! INFERRED: this client uses the native Retail feed, first-tag and order rules.\n\
+         //! Do not edit manually; regenerate with `wow-cli generate global-colors`.\n\n\
+         use crate::global_colors_retail::GlobalColorRow;\n\n\
+         #[rustfmt::skip]\n\
+         pub static GLOBAL_COLORS: &[GlobalColorRow] = &[\n"
+    )
+}
+
+fn generate_retail() -> Result<(), Box<dyn std::error::Error>> {
     let csv_path = Path::new(RETAIL_GLOBAL_COLOR_CSV);
     let records = read_csv_records(BufReader::new(File::open(csv_path)?))?;
     let rows = parse_global_color_rows(&records)?;

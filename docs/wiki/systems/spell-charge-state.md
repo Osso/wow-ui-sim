@@ -4,7 +4,7 @@ Bounded explicit input for shared spell/action/book charge queries. Contract and
 
 ## Input and resolution
 
-`SimState.spell_charges` is an initially empty `HashMap<u32, SpellChargeState>`. The public row stores current/max counts, recharge start/base duration and rate. Seed fixtures through `env.state().borrow_mut().spell_charges.insert(spell_id, row)`. An ordinary cooldown, GCD or action assignment is not charge input.
+`SimState.spell_charges` is an initially empty `HashMap<u32, SpellChargeState>`. The public row stores current/max counts, recharge start, real-time duration and rate (a recharge ends at start + duration; the rate does not scale it). Seed fixtures through `env.state().borrow_mut().spell_charges.insert(spell_id, row)`. An ordinary cooldown, GCD or action assignment is not charge input.
 
 Grouped fixtures bind spell 19750 to action 17 and seeded alias `fixture heal`; existing player spellbook slot 5/bank 0 resolves that spell. `SimState.start_time` provides the clock: `Instant::now() - Duration::from_secs(20)` gives the concrete initial observation. Varied snapshots remap alias/action to spell 54321 and move the clock to 50 without mutating old duration objects.
 

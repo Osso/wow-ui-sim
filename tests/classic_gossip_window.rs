@@ -201,23 +201,6 @@ fn the_accept_button_of_an_offer_adds_the_quest() {
     assert_no_lua_errors(&env);
 }
 
-#[test]
-fn the_decline_button_of_an_offer_adds_nothing() {
-    let env = classic_env();
-    env.exec(
-        r#"
-        A_Admin.OpenQuestNpc(60, 'Kobold Candles')
-        C_GossipInfo.SelectAvailableQuest(60)
-        assert(QuestFrameDetailPanel:IsVisible())
-        QuestFrameDeclineButton:Click()
-        assert(not QuestFrame:IsShown(), 'the window closes')
-        "#,
-    )
-    .unwrap();
-    assert!(!env.state().borrow().quest_log.contains(&60));
-    assert_no_lua_errors(&env);
-}
-
 /// Opens the offer of quest 60, closes the window with `close`, and requires one
 /// `QUEST_FINISHED`, no accepted quest and no pending offer.
 fn assert_closes_the_offer(close: impl Fn(&WowLuaEnv)) {

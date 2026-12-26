@@ -38,9 +38,9 @@ fn an_online_battle_net_friend_shows_its_product_icon() {
     assert_no_lua_errors(&env);
 }
 
-/// The Battle.net friends have no rows until `BNGetFriendInfo` has a model.
+/// The window lists the two default Battle.net friends and the character friends.
 #[test]
-fn the_friends_window_lists_only_the_character_friends() {
+fn the_friends_window_lists_both_kinds_of_friends() {
     let env = classic_env();
     env.exec(
         r#"
@@ -58,7 +58,7 @@ fn the_friends_window_lists_only_the_character_friends() {
             return table.concat(names, ','), bnet
         end
         local names, bnet = friendRows()
-        assert(names == 'Arthax,Sylvara,Durotan' and bnet == 0, names..' '..bnet)
+        assert(names == 'Arthax,Sylvara,Durotan' and bnet == 2, names..' '..bnet)
         "#,
     )
     .unwrap();
@@ -68,7 +68,7 @@ fn the_friends_window_lists_only_the_character_friends() {
     env.exec(
         r#"
         local names, bnet = friendRows()
-        assert(names:find('Varian', 1, true) and bnet == 0, names..' '..bnet)
+        assert(names:find('Varian', 1, true) and bnet == 2, names..' '..bnet)
         "#,
     )
     .unwrap();

@@ -16999,27 +16999,27 @@
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/widgets/cooldown.rs",
-          "summary": "Cooldown SetCooldownDuration preserves stored start while replacing duration, rate, and display-duration state."
+          "summary": "Cooldown SetCooldownDuration starts the cooldown now (clean-room read 202) and replaces duration, rate, and display-duration state."
         },
         {
           "kind": "source",
           "reference": "docs/specs/cooldown-numeric-methods.md",
-          "summary": "The cooldown numeric-method specification records preserved-start and omitted-rate behavior."
+          "summary": "The cooldown numeric-method specification records start-now and omitted-rate behavior."
         },
         {
           "kind": "test",
-          "reference": "tests/cooldown_widget.rs::cooldown_set_duration_preserves_start_and_defaults_rate",
-          "summary": "Focused cooldown proof verifies preserved start, replaced duration/display state, explicit rate, and omitted-rate default one. Proof commits 9b2ddae68 through e70762b3b."
+          "reference": "tests/cooldown_widget.rs::cooldown_set_duration_starts_now_and_defaults_rate",
+          "summary": "Start at the current time, replaced duration/display state, explicit rate, omitted-rate default one, and zero as a no-op. Not built or run at this change."
         }
       ],
       "tests": [
-        "tests/cooldown_widget.rs::cooldown_set_duration_preserves_start_and_defaults_rate"
+        "tests/cooldown_widget.rs::cooldown_set_duration_starts_now_and_defaults_rate"
       ],
       "assertions": [],
       "commit": "e70762b3b",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail simulator proof establishes ordinary start preservation, numeric duration/display state, and omitted-rate default one. The PTR Seconds type change, protected annotation, secret values, taint, coercion, native timing, and native semantics remain unclaimed."
+      "notes": "Focused PTR and earlier-retail simulator proof establishes the start at the current time, numeric duration/display state, and omitted-rate default one. The PTR Seconds type change, protected annotation, secret values, taint, coercion, native timing, and native semantics remain unclaimed."
     },
     {
       "id": "changed:FrameAPICooldown.SetCooldownFromDurationObject",
@@ -17122,27 +17122,27 @@
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/widgets/cooldown.rs",
-          "summary": "Cooldown SetCooldownUNIX forwards the supplied numeric start into ordinary cooldown state without simulator epoch conversion."
+          "summary": "Cooldown SetCooldownUNIX stores whole Unix seconds and marks the timing as Unix time."
         },
         {
           "kind": "source",
           "reference": "docs/specs/cooldown-numeric-methods.md",
-          "summary": "The cooldown numeric-method specification records literal numeric start storage as a simulator model."
+          "summary": "The cooldown numeric-method specification records the Unix mode of the start time."
         },
         {
           "kind": "test",
-          "reference": "tests/cooldown_widget.rs::cooldown_set_unix_stores_literal_start_without_epoch_conversion",
-          "summary": "Focused cooldown proof verifies literal large numeric start storage, numeric duration/display state, explicit rate, and omitted-rate default one. Proof commits 9b2ddae68 through e70762b3b."
+          "reference": "tests/cooldown_widget.rs::cooldown_set_unix_stores_whole_unix_seconds",
+          "summary": "Whole Unix seconds for start and duration, display duration divided by the rate, explicit rate, and omitted-rate default one."
         }
       ],
       "tests": [
-        "tests/cooldown_widget.rs::cooldown_set_unix_stores_literal_start_without_epoch_conversion"
+        "tests/cooldown_widget.rs::cooldown_set_unix_stores_whole_unix_seconds"
       ],
       "assertions": [],
       "commit": "e70762b3b",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail simulator proof establishes literal numeric start storage, duration/display state, and omitted-rate default one. It does not establish native UNIX-to-frame-time conversion, protected access, secret values, taint, coercion, or native semantics."
+      "notes": "Focused PTR and earlier-retail simulator proof establishes whole-second Unix start storage, duration/display state, and omitted-rate default one. It does not establish native UNIX-to-frame-time conversion, protected access, secret values, taint, coercion, or native semantics."
     },
     {
       "id": "changed:FrameAPICooldown.SetCountdownAbbrevThreshold",

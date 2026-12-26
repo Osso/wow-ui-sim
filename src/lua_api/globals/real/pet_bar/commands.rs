@@ -1,6 +1,7 @@
 //! Retail pet commands from R88h191 (70688) and the selected Blizzard consumers.
 //! The Classic clients use the same orders and reaction state.
 
+use super::CURRENT_PET_SLOT;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -18,8 +19,6 @@ const AGGRESSIVE: u8 = 2;
 const ASSIST: u8 = 3;
 pub(super) const DEFENSIVE_ASSIST: u8 = 4;
 const DISMISS_DELAY: f64 = 10_000.0;
-/// Stable slot of the current pet; only Wrath has supplied stable records here.
-const CURRENT_PET_SLOT: u32 = 0;
 /// The native limit is 8 for two kinds of names (UNKNOWN which); they have no model.
 const MAX_NAME_LENGTH: usize = 12;
 
@@ -285,14 +284,14 @@ fn in_arena(world: &WorldState) -> bool {
 /// no test of the rename permission or the owner, and a refusal on one map type (INFERRED: arena).
 /// INFERRED: the events, those of each pet change.
 fn abandon(state: &mut LuaState) -> LuaResult<u32> {
-    {
+    let is_new_book = {
         let mut sim = borrow_state_mut(state)?;
         if sim.pet.icon.is_none() || in_arena(&sim.world) {
             return Ok(0);
         }
         sim.stable_pet_slots.remove(&CURRENT_PET_SLOT);
-        super::change::replace_pet(&mut sim, PetState::default());
-    }
-    super::change::publish_pet_change(state)?;
+        super::change::replace_pet(&mut sim, PetState::default())
+    };
+    super::change::publish_pet_change(state, is_new_book)?;
     Ok(0)
 }

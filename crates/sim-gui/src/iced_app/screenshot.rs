@@ -27,7 +27,7 @@ impl App {
         let glyph_data = glyph_atlas_data(&mut glyph_atlas);
         let texture_manager = self.env.borrow().state().borrow().texture_manager();
         let mut tex_mgr = texture_manager.borrow_mut();
-        let img = render_scene_to_image(
+        let rendered = render_scene_to_image(
             &batch,
             &mut tex_mgr,
             width,
@@ -35,7 +35,7 @@ impl App {
             glyph_data,
             self.fixed_canvas_size(),
         );
-        let img = match maybe_crop_image(img, crop) {
+        let img = match rendered.and_then(|img| maybe_crop_image(img, crop)) {
             Ok(img) => img,
             Err(e) => return LuaResponse::Error(e),
         };
@@ -81,6 +81,7 @@ impl App {
                 state.strata_buckets.as_ref().unwrap().clone()
             };
             let state = env.state().borrow();
+            glyph_atlas.set_line_px_per_unit(state.px_per_unit());
             let tooltip_data = super::tooltip::collect_tooltip_data(&state);
             super::build_quad_batch_for_registry_with_quest_blobs(
                 super::RegistryQuadBatchParams::new(

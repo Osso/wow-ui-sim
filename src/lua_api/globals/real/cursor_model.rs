@@ -191,6 +191,38 @@ pub(crate) fn clear(state: &mut LuaState) -> LuaResult<()> {
     clear_with_restoration(state, true, modeled())
 }
 
+/// The model part of `clear`, without events.
+pub(crate) fn clear_model(sim: &mut SimState) {
+    sim.cursor_storage.bag_details = None;
+    take_payload(sim, true);
+}
+
+/// What the shared clear removed.
+struct ClearedPayload {
+    /// Native mode of the payload; `None` inside for a talent, which has none.
+    mode: Option<Option<u8>>,
+    stored_item_id: u32,
+    grid_shown: bool,
+    unlocked: Option<ItemSlot>,
+}
+
+fn take_payload(sim: &mut SimState, restore: bool) -> ClearedPayload {
+    let old = sim.cursor_item.take();
+    let unlocked = settle_cursor_lock(sim, restore);
+    let storage = &mut sim.cursor_storage;
+    let stored_item_id = storage.stored_item_id;
+    let mode = old.map(|cursor| native_mode(&cursor));
+    if mode.flatten().is_some_and(clear_zeroes_stored_id) {
+        storage.stored_item_id = 0;
+    }
+    ClearedPayload {
+        mode,
+        stored_item_id,
+        grid_shown: std::mem::take(&mut storage.grid_shown),
+        unlocked,
+    }
+}
+
 /// Clear an ActionBar cursor using the PTR R29 transition model.
 pub(crate) fn clear_action_bar(state: &mut LuaState) -> LuaResult<()> {
     clear_with_restoration(state, true, ACTIVE == ClientProfile::Ptr)
@@ -222,32 +254,16 @@ fn clear_with_restoration(
     if !native_model {
         return clear_legacy_cursor(state, restore);
     }
-    let (old, saved_id, grid_shown, unlocked) = {
-        let mut sim = borrow_state_mut(state)?;
-        let old = sim.cursor_item.take();
-        let unlocked = settle_cursor_lock(&mut sim, restore);
-        let storage = &mut sim.cursor_storage;
-        let saved_id = storage.stored_item_id;
-        let old = old.map(|cursor| native_mode(&cursor));
-        if old.flatten().is_some_and(clear_zeroes_stored_id) {
-            storage.stored_item_id = 0;
-        }
-        (
-            old,
-            saved_id,
-            std::mem::take(&mut storage.grid_shown),
-            unlocked,
-        )
-    };
-    if let Some(slot) = unlocked {
+    let cleared = take_payload(&mut *borrow_state_mut(state)?, restore);
+    if let Some(slot) = cleared.unlocked {
         crate::c_api::item_spell::item_equip::dispatch_lock_transition(state, slot, false)?;
     }
-    if grid_shown {
+    if cleared.grid_shown {
         dispatch_event_now(state, "ACTIONBAR_HIDEGRID", &[])?;
     }
-    match old {
+    match cleared.mode {
         None => Ok(()),
-        Some(Some(mode)) => notify(state, mode, saved_id),
+        Some(Some(mode)) => notify(state, mode, cleared.stored_item_id),
         // Talent cursors keep the simulator's argument-less event.
         Some(None) => dispatch_event_now(state, "CURSOR_CHANGED", &[]),
     }

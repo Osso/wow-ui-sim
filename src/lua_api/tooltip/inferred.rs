@@ -31,6 +31,7 @@ pub(crate) fn inferred_clear_lines_preserving_font_string_state(
         tooltip.wrath_texture_rows.clear();
     }
     tooltip.spell_id = None;
+    tooltip.item_link = None;
     tooltip.unit_token = None;
     tooltip.unit_name = None;
     tooltip.unit_guid = None;

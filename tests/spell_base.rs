@@ -14,8 +14,9 @@ fn default_action_spells_keep_identity_without_modeled_overrides() {
             local included = {[base] = true}
             assert(included[spell])
         end
-        assert(C_Spell.GetBaseSpell('Flash of Light') == 19750)
-        assert(C_Spell.GetBaseSpell('flash of light') == 19750)
+        -- A name is the highest known rank: Rank 6 at level 60.
+        assert(C_Spell.GetBaseSpell('Flash of Light') == 19943)
+        assert(C_Spell.GetBaseSpell('flash of light') == 19943)
         assert(C_Spell.GetBaseSpell('19750') == 19750)
         "#,
     )
@@ -36,7 +37,7 @@ fn configured_relations_follow_explicit_and_current_specialization() {
     env.exec(
         r#"
         assert(C_Spell.GetBaseSpell(19750) == 642)
-        assert(C_Spell.GetBaseSpell('Flash of Light', 0) == 642)
+        assert(C_Spell.GetBaseSpell('Flash of Light(Rank 1)', 0) == 642)
         assert(C_Spell.GetBaseSpell(19750, 1486) == 642)
         assert(C_Spell.GetBaseSpell(19750, 1482) == 853)
         assert(C_Spell.GetBaseSpell(19750, 1487) == 19750)

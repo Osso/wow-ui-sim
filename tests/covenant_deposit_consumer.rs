@@ -100,12 +100,13 @@ const TRAVEL_SETUP: &str = r#"
     }]]):format(travel))
     A_Admin.SetManualClock(100)
     local availability = Enum.GarrisonTalentAvailability
+    local observedAt = math.floor(GetServerTime())
     local function supply(first, second, research)
-        A_Admin.SetGarrisonTalentProgress(([[{"observedAt":1700000300,"talents":{
+        A_Admin.SetGarrisonTalentProgress(([[{"observedAt":%d,"talents":{
             "1056":{"rank":%d,"selected":false,"availability":%d},
             "1057":{"rank":0,"selected":false,"availability":%d%s},
             "1058":{"rank":0,"selected":false,"availability":%d}}}]])
-            :format(first == availability.UnavailableAlreadyHave and 1 or 0, first, second, research, availability.Available))
+            :format(observedAt, first == availability.UnavailableAlreadyHave and 1 or 0, first, second, research, availability.Available))
     end
     supply(availability.Available, availability.Available, '')
     A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.CovenantSanctum)
@@ -128,7 +129,7 @@ const TRAVEL_ASSERTIONS: &str = r#"
     assert(list.Title:GetText() == 'Transport Network' and list.IntroBox:IsVisible(), 'transport intro')
     assert(list.IntroBox.StatusText:GetText() == COVENANT_SANCTUM_CLICK_ACTIVATE, 'standalone getter drives intro CTA')
     supply(availability.UnavailableAlreadyHave, availability.UnavailableAnotherIsResearching,
-        ',"activeResearch":{"startTime":1700000000,"duration":900}')
+        (',"activeResearch":{"startTime":%d,"duration":900}'):format(observedAt - 300))
     A_Admin.FireEvent('GARRISON_TALENT_UPDATE')
     local rows = visibleRows()
     local completed, researching, next = rows['Step of Faith'], rows['Leap of Power'], rows['Eternal Paths']
@@ -174,8 +175,10 @@ fn supply_forever_travel_catalog(env: &wow_ui_sim::lua_api::WowLuaEnv) {
             "1058": catalog["talents"]["1058"],
         },
     });
-    env.exec(&format!("A_Admin.SetGarrisonTalentCatalog([==[{scenario}]==])"))
-        .unwrap();
+    env.exec(&format!(
+        "A_Admin.SetGarrisonTalentCatalog([==[{scenario}]==])"
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -202,10 +205,15 @@ fn original_order_hall_panel_renders_rows_and_tree_currency() {
     ] {
         let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
         let start = env.state().borrow().lua_errors.len();
-        let locals = format!("local garrison, tree, icon, name = {garrison}, {tree}, {icon}, {name:?}");
+        let locals =
+            format!("local garrison, tree, icon, name = {garrison}, {tree}, {icon}, {name:?}");
         let result = env.exec(&format!("{locals}\n{ORDER_HALL_ROWS}"));
         let state = env.state().borrow();
-        assert!(state.lua_errors[start..].is_empty(), "{:?}", &state.lua_errors[start..]);
+        assert!(
+            state.lua_errors[start..].is_empty(),
+            "{:?}",
+            &state.lua_errors[start..]
+        );
         result.unwrap();
     }
 }
@@ -311,10 +319,21 @@ const SANCTUM_DEPOSIT_CASE: &str = r#"
 #[test]
 fn original_sanctum_deposit_requests_action_only_when_eligible() {
     let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
-    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum')); A_Admin.SetAnimaInfo(2245, 1000)").unwrap();
+    env.exec(
+        "assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum')); A_Admin.SetAnimaInfo(2245, 1000)",
+    )
+    .unwrap();
     for (allowed, expected) in [(true, &[336767][..]), (false, &[][..])] {
-        env.exec(&format!("local allowed = {allowed}\n{}", SANCTUM_DEPOSIT_CASE)).unwrap();
+        env.exec(&format!(
+            "local allowed = {allowed}\n{}",
+            SANCTUM_DEPOSIT_CASE
+        ))
+        .unwrap();
         let requested = std::mem::take(&mut env.state().borrow_mut().anima_deposit_actions);
-        assert_eq!(requested.as_slice(), expected, "original deposit click action request");
+        assert_eq!(
+            requested.as_slice(),
+            expected,
+            "original deposit click action request"
+        );
     }
 }

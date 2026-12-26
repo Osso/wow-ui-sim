@@ -178,9 +178,12 @@ pub(crate) mod c_action_bar;
 pub(crate) mod c_action_bar_counts;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod c_action_bar_loss_of_control;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-0-0",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub mod c_action_bar_queries;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_action_bar_spell_slots;
 pub mod c_addon_profiler;
 pub mod c_addons;
@@ -283,7 +286,7 @@ pub(crate) mod c_encounter_journal_map;
 pub(crate) mod c_encounter_timeline;
 #[cfg(feature = "encounter-warning-settings")]
 pub(crate) mod c_encounter_warnings;
-mod c_engraving;
+pub(crate) mod c_engraving;
 pub(crate) mod c_event_scheduler;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_expansion_trial;
@@ -411,7 +414,7 @@ pub(crate) mod c_prof_specs_reminders;
 pub(crate) mod c_prof_specs_skill_lines;
 pub(crate) mod c_prof_specs_tab_state;
 pub mod c_pvp;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub mod c_pvp_crowd_control;
 pub mod c_quest_hub;
 pub mod c_quest_info_system;
@@ -431,8 +434,12 @@ pub mod c_talking_head;
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
 pub(crate) mod chat_channel_observations;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod chat_channel_settings;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod chat_lines;
+#[cfg(not(modern_retail_api))]
+pub(crate) mod classic_tracking;
 pub(crate) mod collection_name_search;
 #[cfg(any(
     feature = "retail-12-0-0",
@@ -452,6 +459,7 @@ pub mod external_event_url;
 #[cfg(feature = "client-wowforever")]
 mod forever_outfits;
 pub mod forever_startup;
+pub(crate) mod gem_socketing;
 pub mod generic_widget_display;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod guild_achievements;
@@ -560,10 +568,14 @@ pub(crate) mod c_trade_skill_profession_info;
 pub mod c_trade_skill_quality;
 mod c_trade_skill_source;
 pub(crate) mod c_trait_system;
+#[cfg(feature = "client-mists")]
+pub(crate) mod mists_faction_catalog;
 #[cfg(classic_client_api)]
 pub(crate) mod mists_r88ah;
 #[cfg(classic_client_api)]
 pub(crate) mod mists_r88ai;
+#[cfg(feature = "client-mists")]
+pub(crate) mod mists_reputation;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_reputation_list;
 pub(crate) mod reputation_admin;
@@ -710,7 +722,11 @@ pub(crate) mod c_unit_aura_slot_query;
 pub(crate) mod c_unit_aura_spell_queries;
 #[cfg(feature = "aura-instance-enumeration")]
 pub mod c_unit_auras;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub mod c_voice_chat_speak;
 pub(crate) mod c_weather;
 pub mod c_weekly_rewards;
@@ -727,6 +743,8 @@ pub mod container_actions;
 pub(crate) mod container_inventory;
 pub(crate) mod cooldown_duration;
 pub(crate) mod cursor_return;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+mod default_zone_channels;
 pub(crate) mod duration_clock;
 pub(crate) mod duration_text_binding;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -959,6 +977,11 @@ fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     chat_channel_observations::register(state, namespace)?;
     reserved_chat_windows::register(state, namespace)?;
     retained_chat_lines::register(state, namespace)?;
+    #[cfg(not(feature = "client-wrath"))]
+    {
+        chat_lines::register(state, namespace)?;
+        chat_channel_settings::register(state, namespace)?;
+    }
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         addon_message_prefixes::register(state)?;
     }
@@ -986,6 +1009,8 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     ))]
     pvp_match_type::register(state)?;
     c_minimap_tracking::register(state)?;
+    #[cfg(not(modern_retail_api))]
+    classic_tracking::register(state)?;
     c_calendar::register(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_behavioral_messaging::register(state)?;

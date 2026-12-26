@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 /// Per-textType style (h1, h2, h3, p, etc.)
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TextStyle {
     pub font: Option<String>,
     pub font_size: f32,
@@ -38,18 +38,20 @@ impl Default for TextStyle {
 #[derive(Debug)]
 pub struct SimpleHtmlData {
     pub hyperlink_format: String,
-    pub hyperlinks_enabled: bool,
     pub resize_to_fit_contents: bool,
     pub text_styles: HashMap<String, TextStyle>,
+    /// FontString of each text block that a hyperlink script has named, by
+    /// block index.
+    pub block_regions: HashMap<usize, u64>,
 }
 
 impl Default for SimpleHtmlData {
     fn default() -> Self {
         Self {
             hyperlink_format: "|H%s|h%s|h".to_string(),
-            hyperlinks_enabled: true,
             resize_to_fit_contents: false,
             text_styles: HashMap::new(),
+            block_regions: HashMap::new(),
         }
     }
 }

@@ -16,6 +16,14 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const HOLY_LIGHT_2: u32 = 639;
 const HOLY_LIGHT_2_COST: i64 = 6 * 6 * 12;
 
+/// The learned event of Holy Light Rank 2. Its skill line is Holy, the second one after
+/// General; on Wrath it is the second tab of the stock spellbook.
+const LEARNED: (&str, &str) = if cfg!(feature = "client-wrath") {
+    ("LEARNED_SPELL_IN_TAB", "2")
+} else {
+    ("LEARNED_SPELL_IN_SKILL_LINE", "639,2,false")
+};
+
 fn open_trainer(money: i64) -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
     {
@@ -139,7 +147,7 @@ fn trainer_refuses_a_spell_above_the_money() {
     assert_no_lua_errors(&env);
 }
 
-/// Vanilla and TBC list the learned spell in the class tab of the spellbook.
+/// Vanilla and TBC list the learned spell in the tab of its skill line.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]
 fn the_spellbook_shows_the_learned_spell() {
@@ -151,6 +159,8 @@ fn the_spellbook_shows_the_learned_spell() {
         ClassTrainerTrainButton:Click()
         HideUIPanel(ClassTrainerFrame)
         ToggleSpellBook("spell")
+        -- General holds nothing here, so Holy is the second tab and starts at slot 1.
+        SpellBookSkillLineTab2:Click()
         assert(SpellButton1SpellName:GetText() == "Holy Light")
         assert(SpellButton1SubSpellName:GetText() == "Rank 2")
         local name, rank, spell = GetSpellBookItemName(1, "spell")
@@ -158,6 +168,75 @@ fn the_spellbook_shows_the_learned_spell() {
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip:SetSpellBookItem(1, "spell"))
         assert(GameTooltipTextLeft1:GetText() == "Holy Light")
+    "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// Records the payload of each `event` in `learned` and the action bar in `before`.
+fn watch_learned_event_and_actions(env: &WowLuaEnv, event: &str) {
+    run(
+        env,
+        &format!(
+            r##"
+            learned = {{}}
+            local listener = CreateFrame("Frame")
+            listener:RegisterEvent("{event}")
+            listener:SetScript("OnEvent", function(_, _, ...)
+                local parts = {{}}
+                for index = 1, select("#", ...) do
+                    parts[index] = tostring((select(index, ...)))
+                end
+                table.insert(learned, table.concat(parts, ","))
+            end)
+            before = {{}}
+            local occupied = 0
+            for slot = 1, 120 do
+                before[slot] = select(2, GetActionInfo(slot))
+                occupied = occupied + (before[slot] and 1 or 0)
+            end
+            assert(occupied > 0, "the bar has actions")
+            "##
+        ),
+    );
+}
+
+/// A purchase takes the path of `A_Admin.LearnSpell`: the learned event names the tab of
+/// the spell, and the action bar stays as it is.
+#[test]
+fn a_bought_spell_names_its_skill_line_and_moves_no_action() {
+    let env = open_trainer(10_000);
+    let (event, payload) = LEARNED;
+    watch_learned_event_and_actions(&env, event);
+    run(
+        &env,
+        &format!(
+            r#"
+            selectService("Holy Light", "Rank 2")
+            ClassTrainerTrainButton:Click()
+            assert(table.concat(learned, ";") == "{payload}", table.concat(learned, ";"))
+            for slot = 1, 120 do
+                assert(select(2, GetActionInfo(slot)) == before[slot], slot)
+            end
+            "#
+        ),
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// The first spell of a line adds its tab, and the stock spellbook flashes it.
+#[test]
+fn the_spellbook_adds_and_flashes_the_tab_of_the_bought_spell() {
+    let env = open_trainer(10_000);
+    run(
+        &env,
+        r#"
+        assert(not SpellBookSkillLineTab2Flash:IsShown() and not SpellBookFrame.flashTabs)
+        assert(GetNumSpellTabs() == 1)
+        selectService("Holy Light", "Rank 2")
+        ClassTrainerTrainButton:Click()
+        assert(GetNumSpellTabs() == 2 and GetSpellTabInfo(2) == "Holy")
+        assert(SpellBookSkillLineTab2Flash:IsShown() and SpellBookFrame.flashTabs == 1)
     "#,
     );
     assert_no_lua_errors(&env);

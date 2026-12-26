@@ -160,6 +160,25 @@ fn profession_quality_info_returns_state_table() {
     assert_eq!(container, "Professions-Icon-Quality-Tier3");
 }
 
+#[cfg(any(modern_retail_api, classic_client_api))]
+#[test]
+fn profession_quality_reads_the_quality_of_the_same_record() {
+    let env = env();
+    env.state().borrow_mut().action_profession_quality.insert(
+        1,
+        ProfessionQualityInfo {
+            inventory_quality: 3,
+            icon_inventory: "inventory".into(),
+            icon_quality_container: "container".into(),
+        },
+    );
+    env.exec(
+        "assert(C_ActionBar.GetProfessionQuality(1) == 3); \
+         assert(C_ActionBar.GetProfessionQuality(2) == nil)",
+    )
+    .unwrap();
+}
+
 #[test]
 fn profession_quality_info_invalid_input_returns_nil() {
     let env = env();

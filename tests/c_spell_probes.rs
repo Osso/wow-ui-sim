@@ -6,11 +6,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn spell_subtext_returns_catalog_text_and_distinguishes_empty_from_unknown() {
     let env = env();
@@ -43,6 +39,24 @@ fn spell_subtext_does_not_show_a_retail_row_on_classic() {
     .unwrap();
 }
 
+/// A name finds the spells of the player only; an ID or a link is not limited.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn spell_subtext_by_id_and_link_reads_all_forever_spells() {
+    let env = env();
+    env.exec(
+        r#"
+        local getSubtext = assert(rawget(C_Spell, "GetSpellSubtext"))
+        assert(getSubtext(395296) == "Black")
+        assert(getSubtext(C_Spell.GetSpellLink(395296)) == "Black")
+        assert(select('#', getSubtext(458)) == 1 and getSubtext(458) == "")
+        assert(select('#', getSubtext(999999999)) == 0)
+        assert(select('#', getSubtext("Ebon Might(Black)")) == 0)
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn spell_subtext_returns_rank_from_forever_spell_data() {
@@ -52,7 +66,12 @@ fn spell_subtext_returns_rank_from_forever_spell_data() {
         local getSubtext = assert(C_Spell.GetSpellSubtext)
         assert(getSubtext(467) == "Rank 1")
         assert(getSubtext(782) == "Rank 2")
+        assert(select('#', getSubtext("Thorns")) == 0, "a paladin has no Thorns")
+        A_Admin.SetPlayerClass(11)
+        assert(getSubtext("Thorns(Rank 1)") == "Rank 1")
         assert(getSubtext("Thorns(Rank 2)") == "Rank 2")
+        assert(getSubtext("thorns") == "Rank 2", "the highest rank of a level 20 druid")
+        assert(select('#', getSubtext("Thorns(Rank 3)")) == 0, "rank 3 needs level 24")
         "#,
     )
     .unwrap();
@@ -745,10 +764,11 @@ fn test_is_spell_usable_false_for_unknown_spell() {
 #[test]
 fn test_is_spell_usable_true_for_known_spell() {
     let env = env();
-    env.state().borrow_mut().known_spells.insert(12345);
+    // Divine Shield has spell data; a spell without data is not usable.
+    env.state().borrow_mut().known_spells.insert(642);
     let (usable, insufficient): (bool, bool) = env
         .eval(
-            "local u, ip = C_Spell.IsSpellUsable(12345)
+            "local u, ip = C_Spell.IsSpellUsable(642)
              return u, ip",
         )
         .unwrap();

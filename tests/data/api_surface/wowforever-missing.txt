@@ -349,7 +349,6 @@ C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.GetPersonalRatedBGBlitzSpecStats # not-yet
 C_PvP.GetPersonalRatedSoloShuffleSpecStats # not-yet
 C_PvP.JoinBrawl # not-yet
-C_PvP.JoinRandomTrainingGroundBG # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
@@ -468,7 +467,6 @@ OpeningCinematic # not-yet
 OutageDetected # not-yet
 ReportBug # not-yet
 ReportSuggestion # not-yet
-ResistancePercent # not-yet
 RestartGx # not-yet
 Screenshot # not-yet
 SendSubscriptionInterstitialResponse # not-yet

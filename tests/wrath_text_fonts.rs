@@ -3,6 +3,9 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[path = "common/wrath_original_consumer.rs"]
+mod originals;
+
 fn assert_lua_contract(script: &str) {
     let env = WowLuaEnv::new().expect("create Lua environment");
     env.exec(
@@ -529,4 +532,35 @@ fn t2_t7_existing_zero_setter_arity_preservation_not_native_oracle() {
         assert(select('#', text:SetJustifyV('BOTTOM')) == 0)
         "#,
     );
+}
+
+/// Heights that the stock `FrameXML/Fonts.xml` names in `<FontHeight>`, also
+/// through the `inherits` chains of `FontStyles.xml`.
+#[test]
+fn stock_wrath_font_objects_have_the_heights_of_their_xml() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    originals::load_original_files(&env, &["Fonts.xml", "FontStyles.xml"]);
+
+    env.exec(
+        r#"
+        local expected = {
+            SystemFont_Tiny = 9,
+            GameFontNormalSmall = 10,
+            GameFontNormal = 12,
+            NumberFontNormal = 14,
+            GameFontNormalLarge = 16,
+            GameFontNormalHuge = 20,
+            NumberFontNormalHuge = 30,
+            ZoneTextFont = 62,
+        }
+        for name, height in pairs(expected) do
+            local _, actual = _G[name]:GetFont()
+            assert(actual == height, name .. ": " .. tostring(actual))
+        end
+        local text = UIParent:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+        local _, actual = text:GetFont()
+        assert(actual == 10, "FontString: " .. tostring(actual))
+        "#,
+    )
+    .expect("stock Wrath font heights");
 }

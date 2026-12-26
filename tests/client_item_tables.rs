@@ -26,6 +26,10 @@ fn an_item_that_is_not_equippable_has_the_class_of_its_item_row() {
     let era = matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary);
     let water_subclass = if era { 0 } else { 5 };
     let bar_subclass = if era { 0 } else { 7 };
+    let location = match ACTIVE {
+        ClientProfile::Wrath => "",
+        _ => "INVTYPE_NON_EQUIP_IGNORE",
+    };
     for (item, class, subclass) in [
         (159, 0, water_subclass), // Refreshing Spring Water, a consumable
         (2840, 7, bar_subclass),  // Copper Bar, a trade good
@@ -35,8 +39,9 @@ fn an_item_that_is_not_equippable_has_the_class_of_its_item_row() {
             r#"
             local _, _, _, equipLoc, _, class, subclass = C_Item.GetItemInfoInstant({item})
             assert(class == {class} and subclass == {subclass}, class .. "/" .. subclass)
-            assert(equipLoc == "", equipLoc)
+            assert(equipLoc == "{location}", equipLoc)
             local info = {{ C_Item.GetItemInfo({item}) }}
+            assert(info[9] == "{location}", info[9])
             assert(info[12] == {class} and info[13] == {subclass}, info[12] .. "/" .. info[13])
             assert(info[6] == C_Item.GetItemClassInfo({class}), info[6])
             assert(info[7] == C_Item.GetItemSubClassInfo({class}, {subclass}), info[7])
@@ -64,6 +69,39 @@ fn an_item_has_the_values_of_the_active_client() {
         )
         .unwrap();
     assert_eq!(actual, expected);
+}
+
+#[test]
+fn each_equippable_item_has_the_equip_location_of_its_inventory_type() {
+    let env = WowLuaEnv::new().unwrap();
+    // Thrown weapons and relics have other inventory types on some clients.
+    let (thrown, relic) = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => (25861, None),
+        ClientProfile::Mists => (25861, Some(1254)),
+        ClientProfile::Wrath => (25861, Some(22396)),
+        ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::WowForever => {
+            (2947, Some(22396))
+        }
+    };
+    let items = [
+        (804, "INVTYPE_BAG"),     // Large Blue Sack
+        (5976, "INVTYPE_TABARD"), // Guild Tabard
+        (2512, "INVTYPE_AMMO"),   // Rough Arrow
+        (thrown, "INVTYPE_THROWN"),
+        (2508, "INVTYPE_RANGEDRIGHT"), // Old Blunderbuss
+    ];
+    for (item, token) in items
+        .into_iter()
+        .chain(relic.map(|item| (item, "INVTYPE_RELIC")))
+    {
+        let locations: (String, String) = env
+            .eval(&format!(
+                "return (select(9, C_Item.GetItemInfo({item}))), \
+                 (select(4, C_Item.GetItemInfoInstant({item})))"
+            ))
+            .unwrap();
+        assert_eq!(locations, (token.into(), token.into()), "item {item}");
+    }
 }
 
 /// Clean room answer 129: `GetItemInfoInstant` needs only the `Item` row. ID 17 has no

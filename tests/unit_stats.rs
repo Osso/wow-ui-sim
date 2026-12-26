@@ -127,13 +127,19 @@ fn legacy_weapon_speed_and_ranged_attack_are_numeric() {
 
 // ── Defense / Dodge / Parry ───────────────────────────────────────────────────
 
+/// The Classic clients read the Defense skill line: `tests/unit_attack_both_hands.rs`.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn unit_defense_scales_with_level() {
     let env = env();
     let def: i32 = env.eval(r#"return UnitDefense("player")"#).unwrap();
-    // Five points per level: the seeded player is level 60 at the Era and
-    // Anniversary level cap, else level 70.
-    let expected = if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+    // Five points per level: the seeded player is level 60 at the Forever
+    // level cap, else level 70.
+    let expected = if cfg!(feature = "client-wowforever") {
         300
     } else {
         350

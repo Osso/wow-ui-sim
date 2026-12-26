@@ -6,6 +6,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-wowforever")]
 fn action_bar_initializes_both_documented_button_groups() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     let source = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path()
         .unwrap()
         .join("Blizzard_GamepadActionBars/ActionBar.lua");
@@ -51,6 +52,7 @@ fn gamepad_constants_are_profile_scoped() {
 #[cfg(feature = "client-wowforever")]
 fn forever_gamepad_cvar_defaults_drive_vendor_mapping_and_events() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     let cache = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     env.exec(
         &std::fs::read_to_string(cache.join("Blizzard_GamepadActionBars/ActionBar.lua")).unwrap(),
@@ -126,6 +128,7 @@ fn forever_gamepad_cvar_defaults_drive_vendor_mapping_and_events() {
 #[cfg(feature = "client-wowforever")]
 fn forever_possess_default_selects_vendor_page_one_bottom_bar() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(
         r#"
         -- Bare env does not load Blizzard_SharedXML; PossessBar only registers a callback.
@@ -185,7 +188,11 @@ fn forever_possess_default_selects_vendor_page_one_bottom_bar() {
 fn forever_gamepad_cvar_defaults_are_profile_scoped() {
     let env = WowLuaEnv::new().unwrap();
     let published: bool = env.eval("return GetCVarDefault('GamepadPossessBarOverride') ~= nil and GetCVarDefault('GamepadStanceBarOverride') ~= nil").unwrap();
-    assert_eq!(published, cfg!(feature = "client-wowforever"));
+    // The captured CVar tables of Forever and PTR have both names; the Retail table has none.
+    assert_eq!(
+        published,
+        cfg!(any(feature = "client-wowforever", feature = "client-ptr"))
+    );
 }
 
 #[test]
@@ -193,6 +200,7 @@ fn forever_gamepad_cvar_defaults_are_profile_scoped() {
 fn forever_gamepad_pet_storage_uses_existing_pet_slots() {
     use wow_ui_sim::lua_api::state::{PetActionSlot, SpellCooldownState};
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     {
         let mut state = env.state().borrow_mut();
         for i in 0..8 {

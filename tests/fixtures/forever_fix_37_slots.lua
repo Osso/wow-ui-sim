@@ -52,7 +52,9 @@ end
 openSlots()
 local labels = {}
 for i = 1, api.GetAllFilterableInventorySlotsCount() do
-    labels[api.GetFilterableInventorySlotName(i)] = i
+    local label = api.GetFilterableInventorySlotName(i)
+    assert(label and label ~= '', 'slot row ' .. i .. ' has no name')
+    labels[label] = i
 end
 for _, sample in ipairs(samples) do
     local name, label = sample[2], _G[sample[4]]

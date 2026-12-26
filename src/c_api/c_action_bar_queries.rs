@@ -1,11 +1,15 @@
 //! Spell-bound action queries. Range snapshots are host inputs keyed by unit GUID.
 pub use super::action_spell_range::ActionSpellRange;
 use crate::lua_api::methods::{borrow_state, val_to_string};
+#[cfg(any(modern_retail_api, classic_client_api))]
+use crate::lua_bridge::FromStack;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    #[cfg(any(modern_retail_api, classic_client_api))]
+    table_set_rust_fn_static(state, ns, "GetProfessionQuality", profession_quality)?;
     table_set_rust_fn_static(state, ns, "GetActionAutocast", autocast)?;
     table_set_rust_fn_static(state, ns, "HasRangeRequirements", range_required)?;
     table_set_rust_fn_static(state, ns, "IsActionInRange", in_range)
@@ -16,6 +20,16 @@ fn read_slot(state: &LuaState) -> LuaResult<u32> {
         Val::Num(n) if n > 0.0 && n <= u32::MAX as f64 && n.fract() == 0.0 => Ok(n as u32),
         _ => Err(rilua::runtime_error("actionID must be a positive integer")),
     }
+}
+#[cfg(any(modern_retail_api, classic_client_api))]
+fn profession_quality(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = i32::from_stack(state, 1)?;
+    let tier = borrow_state(state)?
+        .action_profession_quality
+        .get(&slot)
+        .map(|row| row.inventory_quality);
+    state.push(tier.map_or(Val::Nil, |tier| Val::Num(f64::from(tier))));
+    Ok(1)
 }
 fn autocast(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_slot(state)?;

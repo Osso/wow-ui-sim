@@ -1,12 +1,8 @@
 //! Profile-specific `C_PlayerInfo.GUIDIsPlayer` behavior.
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever",
-    feature = "retail-12-0-5"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod player_location;
+mod same_server;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod supplemental;
 
@@ -26,6 +22,7 @@ const FOREVER_SECRET_ACCESS_ERROR: &str =
     "Secret values are only allowed during untainted execution for this argument.";
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    same_server::register(state)?;
     if !matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever

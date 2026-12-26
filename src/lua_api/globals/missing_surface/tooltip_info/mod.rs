@@ -62,6 +62,9 @@ pub(super) fn register_pet_info_surface(state: &mut LuaState) -> LuaResult<()> {
 fn register_c_tooltip_info(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_TooltipInfo")?;
     register_mainline_tooltip_info(state, table_ref)?;
+    // Mists `GameTooltip:SetEquipmentSet` reads its summary from this getter.
+    #[cfg(feature = "client-mists")]
+    crate::c_api::c_tooltip_info_equipment_set::register(state, table_ref)?;
     register_tooltip_loot_info(state, table_ref)?;
     register_socketed_relic_tooltip_info(state, table_ref)?;
     #[cfg(feature = "retail-12-0-5")]
@@ -285,6 +288,18 @@ pub(crate) fn tooltip_for_item_hyperlink(
     sources::tooltip_for_item_link(state, parsed, hide_vendor_price)
 }
 
+/// The item ID of an item or toy payload.
+pub(crate) fn shown_item_id(state: &mut LuaState, tooltip: Val) -> Option<u32> {
+    let Val::Num(kind) = table_get(state, tooltip, "type") else {
+        return None;
+    };
+    let is_item = kind == super::TOOLTIP_TYPE_ITEM || kind == spell::TOOLTIP_TYPE_TOY;
+    match table_get(state, tooltip, "id") {
+        Val::Num(id) if is_item && id > 0.0 => Some(id as u32),
+        _ => None,
+    }
+}
+
 /// R82 link flags are kept separate from ordinary spell-ID queries.
 pub(crate) fn tooltip_for_link_spell(state: &mut LuaState, id: u32) -> Val {
     spell::tooltip_for_spell_options(state, id, true, true)
@@ -498,7 +513,7 @@ fn append_line_with_right(
     if let Some(right_text) = right_text {
         if builders::uses_modern_tooltip_data() {
             let rgb = right_color
-                .or_else(|| builders::global_color(state, b"NORMAL_FONT_COLOR"))
+                .or_else(|| builders::client_color(state, b"NORMAL_FONT_COLOR"))
                 .unwrap_or((1.0, 0.82, 0.0));
             let color = builders::color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
             state.push(color);
@@ -580,9 +595,9 @@ pub(crate) fn format_global_text(
         .ok_or_else(|| rilua::runtime_error(format!("localized formatter did not return {key}")))
 }
 
-/// Pinned named color as RGB, or `None` when the global is absent.
+/// Client color row as RGB, or `None` when the client has no such color.
 pub(crate) fn named_color(state: &mut LuaState, key: &str) -> Option<(f64, f64, f64)> {
-    builders::global_color(state, key.as_bytes())
+    builders::client_color(state, key.as_bytes())
 }
 
 /// Pinned global string value, or `None` when the global is absent.

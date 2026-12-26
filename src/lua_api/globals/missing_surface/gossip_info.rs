@@ -136,31 +136,7 @@ fn c_gossip_info_select_active_quest(state: &mut LuaState) -> LuaResult<u32> {
     let Some(quest_id) = quest_id_arg(state)? else {
         return Ok(0);
     };
-    if crate::c_api::quest_objectives::ENABLED {
-        return crate::c_api::quest_readiness::select_active_dialog(state, quest_id);
-    }
-    let Some(is_complete) = ({
-        let mut sim = borrow_state_mut(state)?;
-        let complete = sim
-            .gossip
-            .active_quests
-            .iter()
-            .find(|row| row.quest_id == quest_id)
-            .map(|row| row.is_complete.unwrap_or(false));
-        if complete.is_some() {
-            sim.selected_quest_log_id = Some(quest_id);
-        }
-        complete
-    }) else {
-        return Ok(0);
-    };
-    let event = if is_complete {
-        "QUEST_COMPLETE"
-    } else {
-        "QUEST_PROGRESS"
-    };
-    dispatch_event_now(state, event, &[])?;
-    Ok(0)
+    crate::c_api::quest_readiness::select_active_dialog(state, quest_id)
 }
 
 fn c_gossip_info_close_gossip(state: &mut LuaState) -> LuaResult<u32> {

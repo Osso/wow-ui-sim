@@ -1,4 +1,7 @@
-use super::{animation_group_frame_id, current_group_total_duration, resolve_anim_target_id};
+use super::{
+    animation_group_frame_id, current_group_total_duration, resolve_anim_target_id,
+    sampled_target_id,
+};
 use crate::lua_api::animation::LoopType;
 
 fn finish_group_now(
@@ -26,29 +29,73 @@ pub(crate) fn advance_animation_groups_state(
     state: &mut rilua::vm::state::LuaState,
     elapsed: f64,
 ) -> crate::Result<()> {
-    let mut finished_scripts = Vec::new();
-    let mut finished_animation_scripts = Vec::new();
-    let mut loop_scripts = Vec::new();
+    let mut scripts = TickScripts::default();
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let new_orders = advance_active_groups(&mut sim, elapsed, &mut scripts);
+    drop(sim);
+    resolve_new_order_targets(state, new_orders)?;
+    fire_tick_scripts(state, scripts)
+}
+
+/// The frames whose group scripts run after the update.
+#[derive(Default)]
+struct TickScripts {
+    loops: Vec<u64>,
+    finished_animations: Vec<u64>,
+    finished_groups: Vec<u64>,
+}
+
+/// Returns the groups that reached a new order, with their frame IDs.
+fn advance_active_groups(
+    sim: &mut crate::lua_api::state::SimState,
+    elapsed: f64,
+    scripts: &mut TickScripts,
+) -> Vec<(u64, u64)> {
     let group_ids: Vec<u64> = sim.active_animation_groups.iter().copied().collect();
+    let mut new_orders = Vec::new();
     for group_id in group_ids {
         let Some(result) = advance_animation_group(
-            &mut sim,
+            sim,
             group_id,
             elapsed,
-            &mut finished_scripts,
-            &mut finished_animation_scripts,
+            &mut scripts.finished_groups,
+            &mut scripts.finished_animations,
         ) else {
             continue;
         };
-        apply_group_tick_outcome(&mut sim, group_id, &result, &mut loop_scripts);
+        new_orders.extend(result.new_order.then_some((group_id, result.frame_id)));
+        apply_group_tick_outcome(sim, group_id, &result, &mut scripts.loops);
     }
-    drop(sim);
+    new_orders
+}
 
-    fire_animation_group_scripts(state, "OnLoop", loop_scripts)?;
-    fire_animation_group_scripts(state, "OnFinished", finished_animation_scripts)?;
-    fire_animation_group_scripts(state, "OnFinished", finished_scripts)?;
+fn fire_tick_scripts(
+    state: &mut rilua::vm::state::LuaState,
+    scripts: TickScripts,
+) -> crate::Result<()> {
+    fire_animation_group_scripts(state, "OnLoop", scripts.loops)?;
+    fire_animation_group_scripts(state, "OnFinished", scripts.finished_animations)?;
+    fire_animation_group_scripts(state, "OnFinished", scripts.finished_groups)
+}
+
+/// A new order reads the key paths again. Its first sample still has the
+/// regions of the earlier resolve.
+fn resolve_new_order_targets(
+    state: &mut rilua::vm::state::LuaState,
+    groups: Vec<(u64, u64)>,
+) -> crate::Result<()> {
+    for (group_id, frame_id) in groups {
+        super::refresh_target_paths(state, frame_id)?;
+        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+        super::cache_path_targets(&mut sim, group_id);
+    }
     Ok(())
+}
+
+/// The number of animations that playback has reached; it changes with the order.
+fn started_count(group: &crate::lua_api::animation::AnimGroupState) -> usize {
+    let timeline = super::vertex_color::GroupTimeline::new(group);
+    timeline.started_animations().len()
 }
 
 fn apply_group_tick_outcome(
@@ -128,6 +175,7 @@ struct AnimationGroupAdvance {
     flipbook_updates: Vec<FlipbookUpdate>,
     loop_count: u32,
     frame_id: u64,
+    new_order: bool,
 }
 
 struct AnimationGroupTargets {
@@ -156,32 +204,44 @@ fn advance_animation_group(
     finished_animation_scripts: &mut Vec<u64>,
 ) -> Option<AnimationGroupAdvance> {
     let targets = active_group_targets(sim, group_id)?;
-    let saved_alphas = saved_alphas_for_targets(sim, &targets.unique_alpha_target_ids);
-    let mut loop_count = 0u32;
-    let (group_finished, alpha_updates, flipbook_updates, frame_id) = {
-        let group = sim.animation_groups.get_mut(&group_id)?;
-        advance_group_state(
-            group,
-            elapsed,
-            &mut loop_count,
-            &targets.unique_alpha_target_ids,
-            &targets.alpha_target_ids_by_animation,
-            &saved_alphas,
-            finished_scripts,
-        )
-    };
-
+    let (group_finished, advance) =
+        advance_targeted_group(sim, group_id, targets, elapsed, finished_scripts)?;
     if group_finished {
         finished_animation_scripts.extend(animation_frame_ids_for_group(sim, group_id));
     }
+    Some(advance)
+}
 
-    Some(AnimationGroupAdvance {
+/// Returns whether the group finished, and the updates of its targets.
+fn advance_targeted_group(
+    sim: &mut crate::lua_api::state::SimState,
+    group_id: u64,
+    targets: AnimationGroupTargets,
+    elapsed: f64,
+    finished_scripts: &mut Vec<u64>,
+) -> Option<(bool, AnimationGroupAdvance)> {
+    let saved_alphas = saved_alphas_for_targets(sim, &targets.unique_alpha_target_ids);
+    let group = sim.animation_groups.get_mut(&group_id)?;
+    let started_before = started_count(group);
+    let mut loop_count = 0u32;
+    let (group_finished, alpha_updates, flipbook_updates, frame_id) = advance_group_state(
+        group,
+        elapsed,
+        &mut loop_count,
+        &targets.unique_alpha_target_ids,
+        &targets.alpha_target_ids_by_animation,
+        &saved_alphas,
+        finished_scripts,
+    );
+    let advance = AnimationGroupAdvance {
+        new_order: group.playing && started_count(group) != started_before,
         owner_id: targets.owner_id,
         alpha_updates,
         flipbook_updates,
         loop_count,
         frame_id,
-    })
+    };
+    Some((group_finished, advance))
 }
 
 fn active_group_targets(
@@ -496,7 +556,7 @@ fn resolve_group_alpha_targets(
             ) {
                 return None;
             }
-            resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)
+            sampled_target_id(sim, group.owner_frame_id, animation)
         })
         .collect()
 }
@@ -626,8 +686,12 @@ fn collect_group_flipbook_updates(
         .started_animations()
         .into_iter()
         .filter_map(|animation| {
+            let target = match super::kept_path_target(animation) {
+                Some(kept) => crate::lua_api::animation::AnimationTarget::Object(kept?),
+                None => animation.target.clone(),
+            };
             flipbook_frame_index(animation).map(|frame_index| FlipbookUpdate {
-                target: animation.target.clone(),
+                target,
                 frame_index,
                 grid: animation.flipbook,
             })

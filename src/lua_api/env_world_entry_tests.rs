@@ -203,3 +203,58 @@ fn host_world_entry_takes_priority_and_retires_a_simultaneous_reload_request() {
     assert!(!env.service_ui_transition(&mut None).unwrap());
     assert_eq!(loads.get(), 1);
 }
+
+/// The account lines of a `bindings-cache.wtf`, imported at the login screen.
+fn import_saved_lines(env: &WowLuaEnv, lines: &str) {
+    let entries = crate::keybinding_cache::parse_bindings_cache(lines);
+    crate::keybinding_cache::apply_bindings_cache(
+        &mut env.state().borrow_mut().keybindings,
+        &entries,
+    );
+}
+
+/// The Game UI of the fixture: one addon that declares MYACTION with ALT-F9.
+fn declare_my_action(env: &WowLuaEnv) -> crate::Result<()> {
+    let directory = tempfile::tempdir().unwrap();
+    let toc = directory.path().join("DeclaredBindings.toc");
+    std::fs::write(
+        directory.path().join("Bindings.xml"),
+        r#"<Bindings><Binding name="MYACTION" default="ALT-F9">return</Binding></Bindings>"#,
+    )
+    .unwrap();
+    std::fs::write(&toc, "## AllowLoad: 1\nBindings.xml\n").unwrap();
+    crate::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    Ok(())
+}
+
+/// The keys of MYACTION after a login-screen start with `lines`: at world entry
+/// and after a `ReloadUI()`.
+fn keys_at_world_entry_and_after_reload(lines: &str) -> [String; 2] {
+    let (_session, mut env) = selected_glue_env();
+    import_saved_lines(&env, lines);
+    env.set_reload_loader(|env, _| declare_my_action(env));
+    ["EnterWorld()", "ReloadUI()"].map(|transition| {
+        env.exec(transition).unwrap();
+        assert!(env.service_ui_transition(&mut None).unwrap());
+        env.eval("return table.concat({GetBindingKey('MYACTION')}, ' ')")
+            .unwrap()
+    })
+}
+
+/// Answer 189 (INFERRED from the VERIFIED load order, Retail and Mists): a key that
+/// the saved set omits is not unbound. The saved key has no default record.
+#[test]
+fn a_saved_second_key_joins_the_xml_default() {
+    assert_eq!(
+        keys_at_world_entry_and_after_reload("bind CTRL-F10 MYACTION\n"),
+        ["ALT-F9 CTRL-F10", "ALT-F9 CTRL-F10"]
+    );
+}
+
+#[test]
+fn a_saved_none_removes_the_xml_default() {
+    assert_eq!(
+        keys_at_world_entry_and_after_reload("bind ALT-F9 NONE\nbind F10 MYACTION\n"),
+        ["F10", "F10"]
+    );
+}

@@ -63,6 +63,7 @@ fn test_get_right_line_has_correct_text() {
 #[test]
 fn test_add_line_without_color_uses_normal_font_color() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(r#"GameTooltip:AddLine("Click here to view calendar")"#)
         .unwrap();
 
@@ -89,6 +90,7 @@ fn test_add_line_without_color_uses_normal_font_color() {
 #[test]
 fn test_add_double_line_without_color_uses_normal_font_color_for_both_sides() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(r#"GameTooltip:AddDoubleLine("Left", "Right")"#)
         .unwrap();
 
@@ -725,7 +727,8 @@ fn test_tooltip_sizing_includes_padding() {
     } else {
         30.0
     };
-    let expected_height = (14.0_f32 * 1.2).ceil() + outer_padding;
+    // One header line of 14 pt is 14 pixels high at 1 pixel per unit.
+    let expected_height = 14.0_f32 + outer_padding;
     assert!(
         (frame.height - expected_height).abs() < 1.0,
         "Expected height ~{}, got {}",

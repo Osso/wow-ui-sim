@@ -5,6 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn paper_doll_stagger_consumer_displays_light_moderate_and_heavy_amounts() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
+    crate::common::load_color_globals(&env);
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path()
         .expect("profile Blizzard UI cache should exist");
     #[cfg(feature = "client-retail")]

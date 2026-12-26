@@ -391,10 +391,7 @@ fn resolve_anchor_target<'a>(
             .unwrap_or("(anon)");
         (name, rect)
     } else {
-        (
-            anchor.relative_to.as_deref().unwrap_or("$parent"),
-            parent_rect,
-        )
+        ("$parent", parent_rect)
     }
 }
 

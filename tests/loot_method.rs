@@ -41,6 +41,7 @@ fn get_loot_method_defaults_follow_client_profile() {
     let expected_token = match ACTIVE {
         ClientProfile::WowForever => "group",
         ClientProfile::Wrath => "freeforall",
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => "group",
         _ => "personalloot",
     };
     assert!(!env.eval::<bool>("return IsInGroup()").unwrap());

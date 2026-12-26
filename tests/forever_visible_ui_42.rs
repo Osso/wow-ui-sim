@@ -151,6 +151,8 @@ fn assert_hearthstone_hover(location: &str) {
     let env = setup();
     env.exec(&format!("A_Admin.SetBindLocation('{location}')"))
         .unwrap();
+    // Not a class spell: the book has it only when the player learned it.
+    env.exec("A_Admin.LearnSpell(8690)").unwrap();
     env.exec(SPELLBOOK).unwrap();
 }
 
@@ -176,7 +178,8 @@ const SPELLBOOK: &str = r#"
     end
     assert(button, 'original Hearthstone icon not found')
     assert(Lane42Hover(button) == 'Hearthstone')
-    local desc = GameTooltip:GetLeftLine(2):GetText()
+    -- Line 2 is the cast time.
+    local desc = GameTooltip:GetLeftLine(3):GetText()
     assert(desc:find(GetBindLocation(), 1, true), 'Hearthstone description lost bind location: ' .. desc)
-    assert(GameTooltip:GetLeftLine(3):GetText() == "You haven't added this to your action bars")
+    assert(GameTooltip:GetLeftLine(4):GetText() == "You haven't added this to your action bars")
 "#;

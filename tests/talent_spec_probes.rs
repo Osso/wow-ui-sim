@@ -94,24 +94,61 @@ fn get_num_spell_book_skill_lines_returns_seeded_lines() {
     let n: i32 = env
         .eval("return C_SpellBook.GetNumSpellBookSkillLines()")
         .unwrap();
-    assert_eq!(n, 7);
+    // Era, Wrath and Forever: General, the three class tabs and two professions,
+    // without the class tab of the clients with specializations.
+    let expected = if cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )) {
+        6
+    } else {
+        7
+    };
+    assert_eq!(n, expected);
+}
+
+/// Name, offset and size of line 2, then the line of Retribution and its specialization.
+/// Retail and PTR have the authored paladin book. The other books are the class
+/// tables of `data/spellbook/` for the seeded human paladin: level 60 (Era,
+/// Anniversary, Forever) or 70 (Wrath, Mists). Era, Forever and Wrath tabs have no
+/// specialization ID. The Mists class line has 27 known spells and the 5 spells above
+/// level 70, which the client lists as FUTURESPELL (answer 193).
+fn seeded_paladin_lines() -> (&'static str, i32, i32, i32, Option<i32>) {
+    if cfg!(feature = "client-wrath") {
+        ("Holy", 10, 60, 4, None)
+    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        ("Holy", 9, 75, 4, None)
+    } else if cfg!(feature = "client-wowforever") {
+        ("Holy", 8, 71, 4, None)
+    } else if cfg!(feature = "client-mists") {
+        ("Paladin", 7, 32, 5, Some(70))
+    } else {
+        ("Paladin", 3, 25, 5, Some(70))
+    }
 }
 
 #[test]
 fn get_spell_book_skill_line_info_returns_class_and_spec_data() {
     let env = env();
-    let (name, offset, num_spells, spec_name, spec_id): (String, i32, i32, String, i32) = env
-        .eval(r#"
-            local class = C_SpellBook.GetSpellBookSkillLineInfo(2)
-            local spec = C_SpellBook.GetSpellBookSkillLineInfo(5)
-            return class.name, class.itemIndexOffset, class.numSpellBookItems, spec.name, spec.specID
-        "#)
+    let (second_name, second_offset, second_size, retribution_line, retribution_spec) =
+        seeded_paladin_lines();
+    let (name, offset, num_spells, spec_name, spec_id): (String, i32, i32, String, Option<i32>) =
+        env.eval(&format!(
+            r#"
+            local second = C_SpellBook.GetSpellBookSkillLineInfo(2)
+            local spec = C_SpellBook.GetSpellBookSkillLineInfo({retribution_line})
+            return second.name, second.itemIndexOffset, second.numSpellBookItems,
+                spec.name, spec.specID
+        "#
+        ))
         .unwrap();
-    assert_eq!(name, "Paladin");
-    assert_eq!(offset, 3);
-    assert_eq!(num_spells, 25);
+    assert_eq!(name, second_name);
+    assert_eq!(offset, second_offset);
+    assert_eq!(num_spells, second_size);
     assert_eq!(spec_name, "Retribution");
-    assert_eq!(spec_id, 70);
+    assert_eq!(spec_id, retribution_spec);
 }
 
 #[test]

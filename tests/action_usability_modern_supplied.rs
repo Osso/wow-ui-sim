@@ -34,6 +34,7 @@ fn create_modern_consumer_buttons(env: &WowLuaEnv) {
 const CREATE_MODERN_CONSUMER_BUTTONS_LUA: &str = r#"
         A_Admin.SetActionSlot(201, 853)
         A_Admin.SetActionSlot(202, 853)
+        A_Admin.LearnSpell(635)
         A_Admin.SetActionSlot(203, 635)
         A_Admin.StopCasting()
 

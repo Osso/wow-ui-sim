@@ -8,14 +8,26 @@
 - [ ] For one key, a priority override wins over a normal override.
 - [ ] Between equal priorities, the last one set wins.
 - [ ] An owner has at most one override for a key. A new one replaces it; a nil or empty action removes it, with either `isPriority` value.
-- [ ] Key dispatch, `GetBindingAction(key, true)` and `GetBindingKey` use the winning override only (`GetBindingKey`: INFERRED).
+- [ ] Key dispatch and `GetBindingAction(key, true)` use the winning override only. An override hides the normal binding of its chord also when its command cannot run, for example a `CLICK` of a missing button.
+- [ ] `GetBindingKey(command)` reads the normal bindings only: it never reports an override key, and it still reports a key that an override masks (VERIFIED, answer 185; INFERRED on PTR, Forever, Era, Anniversary and Wrath). So the hotkey text of an action button shows the normal key, also under an override or vehicle binding.
 - [ ] `GetBindingAction(key)` returns the normal binding, or `""`. Only the boolean `true` as second argument includes overrides.
 - [ ] `C_KeyBindings.GetBindingByKey` includes overrides (UNKNOWN natively).
 - [ ] The override functions and `ClearOverrideBindings` do not fire `UPDATE_BINDINGS`, so a handler of that event can rewrite its overrides. No later event follows (INFERRED).
 
+- [ ] ReloadUI removes all overrides before the new addons load (VERIFIED on Retail and Mists, answer 182). It forgets the releases of held keys, and saved normal bindings stay; an unsaved change is lost (INFERRED, [ReloadUI](reload-ui.md)).
+- [ ] No override function returns a value.
+
+## Undeclared commands
+
+A command is declared when a binding file declares it. `SPELL`, `ITEM`, `MACRO` and `CLICK` actions and the simulator actions need no declaration. The rules are VERIFIED on Retail and Mists (answer 182) unless marked INFERRED; they are INFERRED on PTR, Forever, Era and Anniversary. Wrath is UNKNOWN and treats each command as declared.
+
+- [ ] `SetOverrideBinding` stores an undeclared command. `GetBindingAction(key, true)` returns `""` and `GetBindingAction(key)` returns the normal binding.
+- [ ] While that override wins, its chord runs nothing, also not the normal binding under it. The lookup goes on with the chord that has fewer modifiers (VERIFIED, answer 185): with the override on `SHIFT-X` and a binding on `X`, the command of `X` runs. With the override on `X` and nothing on `SHIFT-X`, nothing runs, and the input goes on as an unbound key does.
+
 ## Tests asserting this spec
 
 - [override_bindings.rs](../../tests/override_bindings.rs)
+- [classic-binding-bodies.md](classic-binding-bodies.md) has the `SetBinding` rules.
 
 ## Implementation inventory
 

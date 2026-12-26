@@ -172,6 +172,7 @@ fn release_tooltip_owner(state: &mut LuaState, id: u64) -> LuaResult<()> {
         }
         if let Some(tooltip) = sim.tooltips.get_mut(&id) {
             tooltip.owner_id = None;
+            tooltip.item_link = None;
         }
     }
     Ok(())
@@ -410,9 +411,7 @@ fn run_visibility_handlers(
     }
     let frame = frame_ref(state, frame_id)?;
     for handler in handlers {
-        let result = run_script_entry(state, &handler, |state, handler| {
-            protected_lua_pcall_state(state, handler, &[frame])
-        });
+        let result = run_script_entry(state, &handler, &[frame], protected_lua_pcall_state);
         if let Err(error_msg) = result {
             call_error_handler_state(state, &error_msg);
         }

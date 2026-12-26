@@ -202,7 +202,7 @@ fn append_quest_requirements(state: &mut LuaState, tooltip: Val, id: u32) -> Lua
     let heading = crate::c_api::global_val(state, "QUEST_TOOLTIP_REQUIREMENTS");
     let heading = crate::lua_api::methods::val_to_string(state, heading)
         .ok_or_else(|| rilua::runtime_error("Missing QUEST_TOOLTIP_REQUIREMENTS string"))?;
-    let color = crate::lua_api::global_colors::global_color_rgb(state, "HIGHLIGHT_FONT_COLOR");
+    let color = crate::lua_api::global_colors::client_color_rgb(state, "HIGHLIGHT_FONT_COLOR");
     append_line(state, tooltip, 1.0, " ", None);
     append_line(state, tooltip, 0.0, &heading, None);
     for row in text {

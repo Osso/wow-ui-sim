@@ -101,7 +101,8 @@ fn assert_clear_preserves_other_widgets(widget_type: &str) {
         frame:AddMessage("After clear")
         assert(frame:GetNumMessages() == 1)
         assert(frame:GetMessageInfo(1) == "After clear")
-        frame:ClearText()
+        assert(frame.ClearText == nil, "only a FontString has ClearText")
+        frame:Clear()
         assert(frame:GetNumMessages() == 0)
     "#
     ))

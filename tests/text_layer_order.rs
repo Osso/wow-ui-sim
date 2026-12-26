@@ -40,6 +40,7 @@ fn render(env: &WowLuaEnv, fonts: &Rc<RefCell<WowFontSystem>>) -> image::RgbaIma
         HEIGHT,
         Some((pixels, size)),
     )
+    .expect("headless render")
 }
 
 fn ink_pixels(image: &image::RgbaImage, top: u32, bottom: u32) -> usize {

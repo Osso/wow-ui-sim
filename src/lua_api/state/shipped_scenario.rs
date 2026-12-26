@@ -11,7 +11,11 @@ mod delve_background;
 #[cfg(feature = "client-retail")]
 mod honor;
 #[cfg(feature = "client-mists")]
+mod mists_reputation;
+#[cfg(feature = "client-mists")]
 mod mists_wardrobe;
+#[cfg(any(feature = "client-wrath", vanilla_client_api))]
+mod skills;
 #[cfg(vanilla_client_api)]
 mod vanilla;
 #[cfg(feature = "client-retail")]
@@ -22,6 +26,12 @@ mod wrath;
 impl SimState {
     /// Populate the interactive/default CLI game scenario before addon startup.
     pub fn populate_shipped_scenario(&mut self) {
+        // The example friend of a bare state has the GUID of the local character, so the
+        // unit menu of the player would show a Battle.net friend.
+        #[cfg(not(feature = "client-wrath"))]
+        {
+            self.bnet_friends[0].game_accounts[0].wow_account_guid = "Player-1-00000100".into();
+        }
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         self.seed_scenario_social();
         // Retail and PTR read achievements and reputation from the same Rust models,
@@ -45,15 +55,19 @@ impl SimState {
         {
             self.seed_scenario_catalog_shop();
             self.seed_scenario_mists_wardrobe();
+            self.seed_mists_reputation();
         }
-        self.learn_wrath_class_spells();
+        self.refresh_class_kit();
         #[cfg(feature = "client-wrath")]
         {
             self.seed_wrath_character_lists();
             self.seed_scenario_achievements();
         }
         #[cfg(vanilla_client_api)]
-        self.seed_vanilla_reputation();
+        {
+            self.seed_vanilla_reputation();
+            self.seed_vanilla_skills();
+        }
         self.seed_scenario_mail();
     }
 
@@ -126,7 +140,6 @@ impl SimState {
         self.bnet_friends[0].battle_tag = "Eldric#1234".into();
         let account = &mut self.bnet_friends[0].game_accounts[0];
         account.character_name = "Eldric".into();
-        account.wow_account_guid = "Player-1-00000100".into();
         self.seed_scenario_guild();
     }
 

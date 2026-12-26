@@ -252,24 +252,48 @@ pub fn get_line_for_recipe(recipe_id: i32) -> Option<ProfessionLine> {
     get_recipe(recipe_id).and_then(|recipe| skill_lines::find_line(recipe.skill_line_id))
 }
 
-/// The categories without a parent, by order, then by name.
+/// The primary categories: the roots of the recipes and the flagged categories of the learned
+/// lines, by order, then by name.
 ///
 /// VERIFIED on Retail (clean-room answer 150, item 5). UNKNOWN: the native comparison of names;
 /// this one compares bytes. VERIFIED on Retail and Forever (answer 159, A.4): the selected line of
-/// an expansion does not filter the list. UNKNOWN: whether a child category is also in the list.
-pub fn get_top_level_category_ids(base: &'static ProfessionInfo) -> Vec<i32> {
+/// an expansion does not filter the list. VERIFIED on Retail (answer 166): a flagged category can
+/// have a parent. UNKNOWN: which lines stay after the native client removes lines by their
+/// abilities; this list keeps each line with a rank.
+pub fn get_primary_category_ids(
+    crafting: &CraftingState,
+    base: &'static ProfessionInfo,
+) -> Vec<i32> {
     let profession = ProfessionLine::of_base(base);
-    let used: HashSet<i32> = BLACKSMITHING_RECIPES
+    let recipe_roots = BLACKSMITHING_RECIPES
         .iter()
         .filter(|recipe| recipe.is_in_line(profession))
-        .filter_map(|recipe| root_category(recipe.category_id))
-        .collect();
-    let mut roots: Vec<&RecipeCategory> = RECIPE_CATEGORIES
+        .filter_map(|recipe| root_category(recipe.category_id));
+    let flagged = skill_lines::learned_line_ids(crafting, base)
+        .into_iter()
+        .filter_map(flagged_category)
+        .map(|category| category.category_id);
+    let primary: HashSet<i32> = recipe_roots.chain(flagged).collect();
+    let mut categories: Vec<&RecipeCategory> = RECIPE_CATEGORIES
         .iter()
-        .filter(|category| used.contains(&category.category_id))
+        .filter(|category| primary.contains(&category.category_id))
         .collect();
-    roots.sort_by_key(|category| (category.ui_order, category.name));
-    roots.iter().map(|category| category.category_id).collect()
+    categories.sort_by_key(|category| (category.ui_order, category.name));
+    categories
+        .iter()
+        .map(|category| category.category_id)
+        .collect()
+}
+
+/// The first category of the skill line, if it has the progress bar flag.
+///
+/// VERIFIED on Retail (clean-room answer 166): a first category without the flag ends the search.
+/// INFERRED: the native row order is the order of the table, by ID.
+fn flagged_category(skill_line: i32) -> Option<&'static RecipeCategory> {
+    RECIPE_CATEGORIES
+        .iter()
+        .find(|category| category.skill_line == skill_line)
+        .filter(|category| category.has_progress_bar)
 }
 
 fn root_category(category_id: i32) -> Option<i32> {
@@ -281,13 +305,14 @@ fn root_category(category_id: i32) -> Option<i32> {
 }
 
 /// Whether a primary category names the skill line. VERIFIED on Retail (clean-room answer 159, A.4):
-/// the parent of a category with recipes is primary, and a category with a progress bar is too.
+/// the parent of a category with recipes is primary, and a `flagged_category` is too.
 /// INFERRED: each category of Mining has recipes.
 fn is_primary_category_line(skill_line: i32) -> bool {
-    RECIPE_CATEGORIES
-        .iter()
-        .filter(|category| category.skill_line == skill_line)
-        .any(|category| category.has_progress_bar || has_child_category(category.category_id))
+    flagged_category(skill_line).is_some()
+        || RECIPE_CATEGORIES
+            .iter()
+            .filter(|category| category.skill_line == skill_line)
+            .any(|category| has_child_category(category.category_id))
 }
 
 fn has_child_category(category_id: i32) -> bool {

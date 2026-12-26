@@ -1,6 +1,6 @@
 //! State-backed ClubFinder queries used by Communities.
 
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -13,14 +13,9 @@ pub(crate) struct ClubFinderState {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // Classic ClubFinder.lua reads the locale flags.
-    if cfg!(classic_client_api) {
-        return register_locale_flags_query(state);
-    }
-    if !ACTIVE.shares_retail_12_api() {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
-
     let namespace = super::helpers::ensure_namespace(state, "C_ClubFinder")?;
     table_set_rust_fn_static(
         state,
@@ -29,6 +24,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         get_recruiting_club_info,
     )?;
     register_locale_flags_query(state)?;
+    if !ACTIVE.shares_retail_12_api() {
+        return Ok(());
+    }
     table_set_rust_fn_static(
         state,
         namespace,

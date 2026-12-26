@@ -88,14 +88,38 @@ pub(crate) fn push_timed_duration_object_with_rate(
     seconds: f64,
     rate: f64,
 ) -> LuaResult<u32> {
+    push_configured_duration_object(state, b"SetTimeFromStart", [start, seconds, rate])
+}
+
+/// Push a rate 1 snapshot that holds its end, not its start.
+#[cfg(feature = "aura-instance-enumeration")]
+pub(crate) fn push_duration_object_from_end(
+    state: &mut LuaState,
+    end: f64,
+    seconds: f64,
+) -> LuaResult<u32> {
+    push_configured_duration_object(state, b"SetTimeFromEnd", [end, seconds, 1.0])
+}
+
+/// Leaves the new object on the stack, rooted while the setter runs.
+fn push_configured_duration_object(
+    state: &mut LuaState,
+    setter: &[u8],
+    [endpoint, seconds, rate]: [f64; 3],
+) -> LuaResult<u32> {
     let duration = new_duration_object_value(state);
     state.push(duration);
-    let key = state.gc.intern_string(b"SetTimeFromStart");
+    let key = state.gc.intern_string(setter);
     let set_time = state.gettable(duration, Val::Str(key))?;
     call_function_state(
         state,
         set_time,
-        &[duration, Val::Num(start), Val::Num(seconds), Val::Num(rate)],
+        &[
+            duration,
+            Val::Num(endpoint),
+            Val::Num(seconds),
+            Val::Num(rate),
+        ],
     )?;
     Ok(1)
 }
@@ -173,7 +197,7 @@ fn m_set_clock(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Read secret timing into the Retail cooldown widget without calling Lua getters.
+/// Read the timing of a native object into the cooldown widget without calling Lua getters.
 pub(crate) fn read_cooldown_widget_timing(state: &mut LuaState) -> LuaResult<[f64; 3]> {
     let object = require_duration(state, 2)?;
     core::read_widget_timing(state, object)

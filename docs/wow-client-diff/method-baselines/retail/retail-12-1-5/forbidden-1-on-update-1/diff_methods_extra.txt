@@ -43,7 +43,6 @@ Button:ClearPadding
 Button:ClearRadialProgressBar
 Button:ClearSVG
 Button:ClearScene
-Button:ClearText
 Button:ClearTextureSlice
 Button:ClearTransform
 Button:ClearUnits
@@ -791,7 +790,6 @@ CheckButton:ClearPadding
 CheckButton:ClearRadialProgressBar
 CheckButton:ClearSVG
 CheckButton:ClearScene
-CheckButton:ClearText
 CheckButton:ClearTextureSlice
 CheckButton:ClearTransform
 CheckButton:ClearUnits
@@ -1536,7 +1534,6 @@ ColorSelect:ClearPushedTexture
 ColorSelect:ClearRadialProgressBar
 ColorSelect:ClearSVG
 ColorSelect:ClearScene
-ColorSelect:ClearText
 ColorSelect:ClearTextureSlice
 ColorSelect:ClearTransform
 ColorSelect:ClearUnits
@@ -2307,7 +2304,6 @@ Cooldown:ClearPushedTexture
 Cooldown:ClearRadialProgressBar
 Cooldown:ClearSVG
 Cooldown:ClearScene
-Cooldown:ClearText
 Cooldown:ClearTextureSlice
 Cooldown:ClearTransform
 Cooldown:ClearUnits
@@ -3053,7 +3049,6 @@ EditBox:ClearPushedTexture
 EditBox:ClearRadialProgressBar
 EditBox:ClearSVG
 EditBox:ClearScene
-EditBox:ClearText
 EditBox:ClearTextureSlice
 EditBox:ClearTransform
 EditBox:ClearUnits
@@ -4608,7 +4603,6 @@ Frame:ClearPushedTexture
 Frame:ClearRadialProgressBar
 Frame:ClearSVG
 Frame:ClearScene
-Frame:ClearText
 Frame:ClearTextureSlice
 Frame:ClearTransform
 Frame:ClearUnits
@@ -5390,7 +5384,6 @@ GameTooltip:ClearPushedTexture
 GameTooltip:ClearRadialProgressBar
 GameTooltip:ClearSVG
 GameTooltip:ClearScene
-GameTooltip:ClearText
 GameTooltip:ClearTextureSlice
 GameTooltip:ClearTransform
 GameTooltip:ClearUnits
@@ -6158,7 +6151,6 @@ MessageFrame:ClearPushedTexture
 MessageFrame:ClearRadialProgressBar
 MessageFrame:ClearSVG
 MessageFrame:ClearScene
-MessageFrame:ClearText
 MessageFrame:ClearTextureSlice
 MessageFrame:ClearTransform
 MessageFrame:ClearUnits
@@ -6926,7 +6918,6 @@ Model:ClearPushedTexture
 Model:ClearRadialProgressBar
 Model:ClearSVG
 Model:ClearScene
-Model:ClearText
 Model:ClearTextureSlice
 Model:ClearUnits
 Model:ClearVertexOffsets
@@ -7651,7 +7642,6 @@ PlayerModel:ClearPushedTexture
 PlayerModel:ClearRadialProgressBar
 PlayerModel:ClearSVG
 PlayerModel:ClearScene
-PlayerModel:ClearText
 PlayerModel:ClearTextureSlice
 PlayerModel:ClearUnits
 PlayerModel:ClearVertexOffsets
@@ -8361,7 +8351,6 @@ ScrollFrame:ClearPushedTexture
 ScrollFrame:ClearRadialProgressBar
 ScrollFrame:ClearSVG
 ScrollFrame:ClearScene
-ScrollFrame:ClearText
 ScrollFrame:ClearTextureSlice
 ScrollFrame:ClearTransform
 ScrollFrame:ClearUnits
@@ -9147,7 +9136,6 @@ SimpleHTML:ClearPushedTexture
 SimpleHTML:ClearRadialProgressBar
 SimpleHTML:ClearSVG
 SimpleHTML:ClearScene
-SimpleHTML:ClearText
 SimpleHTML:ClearTextureSlice
 SimpleHTML:ClearTransform
 SimpleHTML:ClearUnits
@@ -9914,7 +9902,6 @@ Slider:ClearPushedTexture
 Slider:ClearRadialProgressBar
 Slider:ClearSVG
 Slider:ClearScene
-Slider:ClearText
 Slider:ClearTextureSlice
 Slider:ClearTransform
 Slider:ClearUnits
@@ -10687,7 +10674,6 @@ StatusBar:ClearPushedTexture
 StatusBar:ClearRadialProgressBar
 StatusBar:ClearSVG
 StatusBar:ClearScene
-StatusBar:ClearText
 StatusBar:ClearTextureSlice
 StatusBar:ClearTransform
 StatusBar:ClearUnits
@@ -11466,7 +11452,6 @@ Texture:ClearPushedTexture
 Texture:ClearRadialProgressBar
 Texture:ClearSVG
 Texture:ClearScene
-Texture:ClearText
 Texture:ClearTransform
 Texture:ClearUnits
 Texture:Click

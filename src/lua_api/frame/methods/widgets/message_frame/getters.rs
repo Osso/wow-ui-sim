@@ -20,10 +20,6 @@ pub(in super::super) fn clear(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(super) fn clear_text(state: &mut LuaState) -> LuaResult<u32> {
-    clear(state)
-}
-
 pub(super) fn get_num_messages(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let access_id = read_history_access_id(state, 2);

@@ -1,24 +1,31 @@
 //! MessageFrame text rendering.
 
-use iced::Rectangle;
+use iced::{Point, Rectangle};
 
+use super::hyperlink_input::TextLayouts;
+use super::quad_builders::{color_with_alpha, screen_shadow_offset};
 use wow_ui_sim::lua_api::message_frame::MessageFrameData;
+use wow_ui_sim::lua_api::simple_html::document::{Hyperlink, character_spans, hyperlinks};
 use wow_ui_sim::render::QuadBatch;
-use wow_ui_sim::render::font::WowFontSystem;
+use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height, message_slot_pitch};
 use wow_ui_sim::render::glyph::{
-    GlyphAtlas, StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_styled_text_quads,
-    measure_text_height,
+    GlyphAtlas, InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest,
+    TextLayoutCacheRequest, TextStyle, emit_inline_markup_quads, emit_styled_text_quads,
+    inline_markup_height, inline_text_span_rects, measure_text_height, styled_text_span_rects,
 };
-use wow_ui_sim::widget::TextJustify;
+use wow_ui_sim::render::indented_wrap::indent_in_units;
+use wow_ui_sim::render::inline_markup::has_inline_icons;
+use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use wow_ui_sim::render::strip_wow_markup;
+use wow_ui_sim::widget::{Frame, TextJustify};
 
-/// Render stored messages for a MessageFrame, bottom-aligned within bounds.
+/// Render stored messages for a MessageFrame, word-wrapped to the frame width.
 ///
-/// Messages are word-wrapped to the frame width. We work backwards from
-/// the most recent message, measuring each one's wrapped height, until
-/// the available vertical space is exhausted.
+/// The newest message that is not scrolled away is at the edge its insert mode
+/// names. Older messages follow until the available vertical space is exhausted.
 pub fn emit_message_frame_text(
     render: &mut MessageFrameTextRenderer<'_>,
-    f: &wow_ui_sim::widget::Frame,
+    f: &Frame,
     id: u64,
     bounds: Rectangle,
     mf_map: &std::collections::HashMap<u64, MessageFrameData>,
@@ -29,51 +36,123 @@ pub fn emit_message_frame_text(
     if data.messages.is_empty() || bounds.width <= 0.0 || bounds.height <= 0.0 {
         return;
     }
-
-    let total = data.messages.len();
-    let scroll = data.scroll_offset.max(0) as usize;
-    let end = total.saturating_sub(scroll);
-    if end == 0 {
-        return;
-    }
-
-    // Pre-measure wrapped heights from newest to oldest, stopping when
-    // we've filled the available vertical space.
-    let measured = measure_visible_messages(
-        render.font_sys,
-        render.glyph_atlas,
-        f,
-        &data.messages[..end],
-        bounds.width,
-        bounds.height,
-    );
-
-    // Render bottom-aligned: walk measured messages from oldest to newest
-    let mut y = bounds.y + bounds.height;
-    for &(msg_idx, height) in measured.iter().rev() {
-        y -= height;
-        let msg_alpha = message_fade_alpha(data, &data.messages[msg_idx], elapsed_secs);
+    let shown = visible_messages(&mut render.layouts(), f, data, bounds);
+    for (msg_idx, y, height) in shown {
+        let msg = &data.messages[msg_idx];
+        let msg_alpha = message_fade_alpha(data, msg, elapsed_secs);
         if msg_alpha <= 0.0 {
             continue;
         }
-        render_message(
-            render,
-            f,
-            MessageLine {
-                bounds,
-                msg: &data.messages[msg_idx],
-                y,
-                height,
-                alpha: alpha * msg_alpha,
-            },
-        );
+        let line = MessageLine {
+            bounds,
+            msg,
+            y,
+            height,
+            alpha: alpha * msg_alpha,
+        };
+        render_message(render, f, line);
     }
+}
+
+/// The float error allowed where a slot ends exactly at the frame's edge.
+const SLOT_TOLERANCE: f32 = 0.001;
+
+/// The slot grid of a native MessageFrame (answer 213): a message takes whole
+/// slots, of a pitch that is not the drawn line pitch.
+struct SlotGrid {
+    /// The height of one line of the frame's font, without spacing.
+    line: f32,
+    pitch: f32,
+    count: usize,
+}
+
+impl SlotGrid {
+    /// None for a ScrollingMessageFrame, which is not a native widget.
+    fn of(atlas: &GlyphAtlas, f: &Frame, box_height: f32) -> Option<Self> {
+        if f.object_type_name.as_deref() == Some("ScrollingMessageFrame") {
+            return None;
+        }
+        let ppu = atlas.line_px_per_unit();
+        let (font_size, spacing) = scaled_text(f);
+        let line = line_height(font_size, f.line_rule(ppu))?;
+        let pitch = message_slot_pitch(font_size, spacing, ppu);
+        let count = ((box_height + SLOT_TOLERANCE) / pitch).floor() as usize;
+        Some(Self { line, pitch, count })
+    }
+
+    /// The height messages may take: the slots, or all of a frame without them.
+    fn limit(grid: Option<&Self>, box_height: f32) -> f32 {
+        grid.map_or(box_height, |grid| {
+            grid.count as f32 * grid.pitch + SLOT_TOLERANCE
+        })
+    }
+
+    /// The height of the slots a message of `height` takes.
+    fn advance(&self, height: f32) -> f32 {
+        (height / self.line + 0.5).floor() * self.pitch
+    }
+}
+
+/// A message that fits, with its text height and the height it takes.
+struct Measured {
+    index: usize,
+    height: f32,
+    advance: f32,
+}
+
+/// `(message, top, height)` of the messages that fit, newest first. `insert_message` puts a new
+/// message at the start of the list in mode TOP, else at the end.
+fn visible_messages(
+    text: &mut TextLayouts<'_>,
+    f: &Frame,
+    data: &MessageFrameData,
+    bounds: Rectangle,
+) -> Vec<(usize, f32, f32)> {
+    let total = data.messages.len();
+    let scroll = data.scroll_offset.max(0) as usize;
+    if data.insert_mode == "TOP" {
+        let measured = measure_visible_messages(text, f, &data.messages, scroll..total, bounds);
+        place_messages(&measured, bounds, true)
+    } else {
+        let newest_first = (0..total.saturating_sub(scroll)).rev();
+        let measured = measure_visible_messages(text, f, &data.messages, newest_first, bounds);
+        place_messages(&measured, bounds, false)
+    }
+}
+
+/// Mode TOP starts at the top edge and goes down, mode BOTTOM starts at the bottom edge and goes
+/// up. VERIFIED for `ScrollingMessageFrame.lua:592-601`; INFERRED for native message frames.
+fn place_messages(
+    measured: &[Measured],
+    bounds: Rectangle,
+    top_down: bool,
+) -> Vec<(usize, f32, f32)> {
+    let mut used = 0.0;
+    let place = |message: &Measured| {
+        let y = if top_down {
+            bounds.y + used
+        } else {
+            bounds.y + bounds.height - used - message.height
+        };
+        used += message.advance;
+        (message.index, y, message.height)
+    };
+    measured.iter().map(place).collect()
 }
 
 pub struct MessageFrameTextRenderer<'a> {
     pub batch: &'a mut QuadBatch,
     pub font_sys: &'a mut WowFontSystem,
     pub glyph_atlas: &'a mut GlyphAtlas,
+}
+
+impl MessageFrameTextRenderer<'_> {
+    fn layouts(&mut self) -> TextLayouts<'_> {
+        TextLayouts {
+            fonts: self.font_sys,
+            atlas: self.glyph_atlas,
+        }
+    }
 }
 
 /// Compute fade alpha for a single message.
@@ -112,81 +191,207 @@ fn message_fade_alpha(
     t.powf(data.fade_power) as f32
 }
 
-/// Measure messages from newest to oldest, returning (index, height) pairs
-/// in newest-first order, until available height is filled.
+/// Measure the messages of `newest_first`, in that order, until the frame or
+/// its slots are filled.
 fn measure_visible_messages(
-    font_sys: &mut WowFontSystem,
-    glyph_atlas: &mut GlyphAtlas,
-    f: &wow_ui_sim::widget::Frame,
+    text: &mut TextLayouts<'_>,
+    f: &Frame,
     messages: &[wow_ui_sim::lua_api::message_frame::Message],
-    width: f32,
-    available_height: f32,
-) -> Vec<(usize, f32)> {
+    newest_first: impl Iterator<Item = usize>,
+    bounds: Rectangle,
+) -> Vec<Measured> {
+    let grid = SlotGrid::of(text.atlas, f, bounds.height);
+    let limit = SlotGrid::limit(grid.as_ref(), bounds.height);
     let mut result = Vec::new();
-    let mut used_height = 0.0;
+    let mut used = 0.0;
 
-    for i in (0..messages.len()).rev() {
-        let h = measure_text_height(
-            font_sys,
-            glyph_atlas,
-            &messages[i].text,
-            f.font.as_deref(),
-            f.font_size,
-            width,
-            true,
-            0.0,
-            false,
-        );
-        if h <= 0.0 {
+    for index in newest_first {
+        let height = message_height(text, f, &messages[index], bounds.width);
+        if height <= 0.0 {
             continue;
         }
-        if used_height + h > available_height {
+        let advance = grid.as_ref().map_or(height, |grid| grid.advance(height));
+        if used + advance > limit {
             break;
         }
-        used_height += h;
-        result.push((i, h));
+        used += advance;
+        result.push(Measured {
+            index,
+            height,
+            advance,
+        });
     }
     result
 }
 
-/// Render a single message at the given y position with word wrapping.
-fn render_message(
+/// Height of one wrapped message. A message with inline icons is measured by
+/// the layout that draws it.
+fn message_height(
+    text: &mut TextLayouts<'_>,
+    f: &Frame,
+    msg: &wow_ui_sim::lua_api::message_frame::Message,
+    width: f32,
+) -> f32 {
+    if !has_inline_icons(&msg.text) {
+        let bounds = Rectangle {
+            x: 0.0,
+            y: 0.0,
+            width,
+            height: 0.0,
+        };
+        let layout = message_layout(text.atlas, f);
+        let shape = message_shape(f, &msg.text, bounds, layout);
+        return measure_text_height(text.fonts, text.atlas, shape);
+    }
+    icon_message_height(text, f, msg, width)
+}
+
+fn icon_message_height(
+    text: &mut TextLayouts<'_>,
+    f: &Frame,
+    msg: &wow_ui_sim::lua_api::message_frame::Message,
+    width: f32,
+) -> f32 {
+    let line = MessageLine {
+        bounds: Rectangle {
+            x: 0.0,
+            y: 0.0,
+            width,
+            height: 0.0,
+        },
+        msg,
+        y: 0.0,
+        height: 0.0,
+        alpha: 1.0,
+    };
+    let runs = [message_run(f, &line)];
+    let layout = message_layout(text.atlas, f);
+    let request = message_inline_request(f, &line, &runs, layout);
+    inline_markup_height(text.fonts, text.atlas, &request)
+}
+
+/// Render a single message at the given y position with word wrapping. Inline
+/// icons are drawn by the function FontStrings use, and fade with the line.
+fn render_message(render: &mut MessageFrameTextRenderer<'_>, f: &Frame, line: MessageLine<'_>) {
+    if has_inline_icons(&line.msg.text) {
+        let runs = [message_run(f, &line)];
+        let layout = message_layout(render.glyph_atlas, f);
+        let request = message_inline_request(f, &line, &runs, layout);
+        emit_inline_markup_quads(
+            render.batch,
+            render.font_sys,
+            render.glyph_atlas,
+            &request,
+            true,
+        );
+    } else {
+        render_plain_message(render, f, &line);
+    }
+}
+
+fn render_plain_message(
     render: &mut MessageFrameTextRenderer<'_>,
-    f: &wow_ui_sim::widget::Frame,
-    line: MessageLine<'_>,
+    f: &Frame,
+    line: &MessageLine<'_>,
 ) {
-    let line_bounds = Rectangle {
-        x: line.bounds.x,
-        y: line.y,
-        width: line.bounds.width,
-        height: line.height,
-    };
-    let shape = TextLayoutCacheRequest {
-        text: &line.msg.text,
-        bounds: line_bounds,
-        font_path: f.font.as_deref(),
-        font_size: f.font_size,
-        word_wrap: true,
-        max_lines: 0,
-        spacing: 0.0,
-        smooth_scaling: false,
-    };
-    let style = render_message_style(f, &line);
-    let request = StyledTextRequest {
-        shape,
-        style,
-        pre_stripped: None,
-    };
+    let layout = message_layout(render.glyph_atlas, f);
+    let request = plain_message_request(f, line, layout);
     emit_styled_text_quads(render.batch, render.font_sys, render.glyph_atlas, request);
 }
 
-fn render_message_style(f: &wow_ui_sim::widget::Frame, line: &MessageLine<'_>) -> TextStyle {
+/// A message without icons as drawing and hit tests lay it out.
+fn plain_message_request<'a>(
+    f: &'a Frame,
+    line: &MessageLine<'a>,
+    layout: (f32, LineRule),
+) -> StyledTextRequest<'a> {
+    StyledTextRequest {
+        shape: message_shape(f, &line.msg.text, line.text_bounds(), layout),
+        style: render_message_style(f, line),
+        pre_stripped: None,
+    }
+}
+
+/// The layout of one message, to measure and to draw it.
+fn message_shape<'a>(
+    f: &'a Frame,
+    text: &'a str,
+    bounds: Rectangle,
+    (indent, rule): (f32, LineRule),
+) -> TextLayoutCacheRequest<'a> {
+    let (font_size, spacing) = scaled_text(f);
+    TextLayoutCacheRequest {
+        text,
+        bounds,
+        font_path: f.font.as_deref(),
+        font_size,
+        word_wrap: true,
+        max_lines: 0,
+        spacing,
+        rule,
+        indent,
+    }
+}
+
+/// The frame's indented-wrap offset, in the screen units its text is laid out
+/// in, and the line rule of its messages.
+fn message_layout(atlas: &GlyphAtlas, f: &Frame) -> (f32, LineRule) {
+    let indent = indent_in_units(f.indented_word_wrap, atlas.raster_scale());
+    (indent, f.line_rule(atlas.line_px_per_unit()))
+}
+
+fn message_run<'a>(f: &Frame, line: &MessageLine<'a>) -> InlineTextRun<'a> {
+    InlineTextRun {
+        text: &line.msg.text,
+        color: render_message_style(f, line).color,
+    }
+}
+
+fn message_inline_request<'a>(
+    f: &'a Frame,
+    line: &MessageLine<'_>,
+    runs: &'a [InlineTextRun<'a>],
+    (indent, rule): (f32, LineRule),
+) -> InlineTextRequest<'a> {
+    let style = render_message_style(f, line);
+    let (font_size, spacing) = scaled_text(f);
+    InlineTextRequest {
+        runs,
+        bounds: line.text_bounds(),
+        font_path: f.font.as_deref(),
+        font_size,
+        icon_scale: f.effective_scale,
+        justify_h: style.justify_h,
+        justify_v: style.justify_v,
+        word_wrap: true,
+        max_lines: 0,
+        spacing,
+        rule,
+        glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
+        shadow_color: style.shadow,
+        shadow_offset: style.shadow_offset,
+        outline: style.outline,
+        alpha: line.alpha,
+        indent,
+    }
+}
+
+/// Font size and line spacing in screen pixels, scaled as FontString text is.
+fn scaled_text(f: &Frame) -> (f32, f32) {
+    (
+        f.font_size * f.effective_scale,
+        f.text_line_spacing * f.effective_scale,
+    )
+}
+
+/// The line takes its color from the message and its shadow from the frame.
+fn render_message_style(f: &Frame, line: &MessageLine<'_>) -> TextStyle {
     TextStyle {
         color: [line.msg.r, line.msg.g, line.msg.b, line.msg.a * line.alpha],
-        shadow: Some([0.0, 0.0, 0.0, line.alpha]),
-        shadow_offset: (1.0, 1.0),
+        shadow: (f.shadow_color.a > 0.0).then(|| color_with_alpha(&f.shadow_color, line.alpha)),
+        shadow_offset: screen_shadow_offset(f),
         outline: f.font_outline,
-        justify_h: TextJustify::Left,
+        justify_h: f.justify_h,
         justify_v: TextJustify::Left,
         alpha_gradient: None,
     }
@@ -199,3 +404,79 @@ struct MessageLine<'a> {
     height: f32,
     alpha: f32,
 }
+
+impl MessageLine<'_> {
+    fn text_bounds(&self) -> Rectangle {
+        Rectangle {
+            x: self.bounds.x,
+            y: self.y,
+            width: self.bounds.width,
+            height: self.height,
+        }
+    }
+}
+
+/// A shown line of a MessageFrame that holds hyperlinks.
+pub(super) struct LinkLine {
+    /// Place among the shown lines, from the newest.
+    pub(super) slot: usize,
+    /// Where the line is drawn.
+    pub(super) bounds: Rectangle,
+    pub(super) links: Vec<Hyperlink>,
+    /// The hit rectangles of `links`; `span` is the index in `links`.
+    pub(super) rects: Vec<SpanRect>,
+}
+
+/// The line with hyperlinks of MessageFrame `f` that is drawn at `pos`. A faded
+/// line stays a target (INFERRED, clean-room answer 199c).
+pub(super) fn link_line_at(
+    text: &mut TextLayouts<'_>,
+    f: &Frame,
+    data: &MessageFrameData,
+    bounds: Rectangle,
+    pos: Point,
+) -> Option<LinkLine> {
+    if !bounds.contains(pos) || !data.messages.iter().any(|msg| msg.text.contains("|H")) {
+        return None;
+    }
+    let shown = visible_messages(text, f, data, bounds).into_iter();
+    let (slot, (msg_idx, y, height)) = shown
+        .enumerate()
+        .find(|&(_, (_, y, height))| pos.y >= y && pos.y < y + height)?;
+    let line = MessageLine {
+        bounds,
+        msg: &data.messages[msg_idx],
+        y,
+        height,
+        alpha: 1.0,
+    };
+    let links = hyperlinks(&line.msg.text);
+    (!links.is_empty()).then(|| LinkLine {
+        slot,
+        bounds: line.text_bounds(),
+        rects: message_span_rects(text, f, &line, &links),
+        links,
+    })
+}
+
+fn message_span_rects(
+    text: &mut TextLayouts<'_>,
+    f: &Frame,
+    line: &MessageLine<'_>,
+    links: &[Hyperlink],
+) -> Vec<SpanRect> {
+    let spans = character_spans(&strip_wow_markup(&line.msg.text), links);
+    let layout = message_layout(text.atlas, f);
+    if has_inline_icons(&line.msg.text) {
+        let runs = [message_run(f, line)];
+        let request = message_inline_request(f, line, &runs, layout);
+        inline_text_span_rects(text.fonts, text.atlas, &request, true, &spans)
+    } else {
+        let request = plain_message_request(f, line, layout);
+        styled_text_span_rects(text.fonts, text.atlas, request, &spans)
+    }
+}
+
+#[cfg(test)]
+#[path = "message_frame_render_tests.rs"]
+mod tests;

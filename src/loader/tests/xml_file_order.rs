@@ -3,12 +3,6 @@
 
 use super::*;
 
-/// Times an anchor with this key waited for the late lookup.
-fn deferred(t: &TestCtx, key: &str) -> u32 {
-    let state = t.env.state().borrow();
-    state.deferred_anchor_keys.get(key).copied().unwrap_or(0)
-}
-
 #[test]
 fn frames_written_first_resolve_at_region_creation() {
     let t = load_test_xml(
@@ -33,7 +27,6 @@ fn frames_written_first_resolve_at_region_creation() {
         "#,
     );
 
-    assert_eq!(deferred(&t, "$parent.FramesFirstChild"), 0);
     t.assert_lua_true(
         "select(2, OrderFramesFirst.Label:GetPoint(1)) == OrderFramesFirst.FramesFirstChild",
         "the region anchors to the child",
@@ -41,7 +34,7 @@ fn frames_written_first_resolve_at_region_creation() {
 }
 
 #[test]
-fn layers_written_first_wait_for_the_late_lookup() {
+fn layers_written_first_anchor_to_the_parent_for_good() {
     let t = load_test_xml(
         "file-order-layers-first",
         r#"
@@ -64,10 +57,11 @@ fn layers_written_first_wait_for_the_late_lookup() {
         "#,
     );
 
-    assert_eq!(deferred(&t, "$parent.LayersFirstChild"), 1);
+    t.env.state().borrow_mut().widgets.rebuild_anchor_index();
     t.assert_lua_true(
-        "select(2, OrderLayersFirst.Label:GetPoint(1)) == OrderLayersFirst.LayersFirstChild",
-        "the late lookup still resolves it",
+        "OrderLayersFirst.LayersFirstChild ~= nil \
+         and select(2, OrderLayersFirst.Label:GetPoint(1)) == OrderLayersFirst",
+        "the later child does not change the anchor",
     );
 }
 
@@ -93,7 +87,10 @@ fn region_resolves_an_earlier_region_of_the_same_section() {
         "#,
     );
 
-    assert_eq!(deferred(&t, "$parent.EarlierRegion"), 0);
+    t.assert_lua_true(
+        "select(2, OrderEarlierRegion.Label:GetPoint(1)) == OrderEarlierRegion.EarlierRegion",
+        "the second region anchors to the first",
+    );
 }
 
 const INHERITED_ORDER_XML: &str = r#"
@@ -141,7 +138,6 @@ fn inherited_template_loads_completely_before_the_next_entry() {
         .exec(r#"CreateFrame("Frame", "OrderLuaDerivedRegion", UIParent, "OrderDerivedRegionTemplate")"#)
         .unwrap();
 
-    assert_eq!(deferred(&t, "$parent.BaseChild"), 0);
     for name in ["OrderXmlDerivedRegion", "OrderLuaDerivedRegion"] {
         t.assert_lua_true(
             &format!("select(2, {name}.DerivedRegion:GetPoint(1)) == {name}.BaseChild"),
@@ -152,7 +148,11 @@ fn inherited_template_loads_completely_before_the_next_entry() {
     t.env
         .exec(r#"CreateFrame("Frame", "OrderBaseRegion", UIParent, "OrderDerivedChildTemplate")"#)
         .unwrap();
-    assert_eq!(deferred(&t, "$parent.DerivedChild"), 1);
+    t.assert_lua_true(
+        "OrderBaseRegion.DerivedChild ~= nil \
+         and select(2, OrderBaseRegion.BaseRegion:GetPoint(1)) == OrderBaseRegion",
+        "the base region does not see the derived child",
+    );
 }
 
 #[test]
@@ -270,7 +270,10 @@ fn base_slot_and_button_text_load_before_the_derived_regions() {
         slot < region_order(&t, "OrderSlotDraw.Derived"),
         "base slot below derived art"
     );
-    assert_eq!(deferred(&t, "$parent.Text"), 0);
+    t.assert_lua_true(
+        "select(2, OrderSlotDraw.Derived:GetPoint(1)) == OrderSlotDraw.Text",
+        "the derived region anchors to the button text",
+    );
 }
 
 /// The slot order of `ClassTrainerSkillButtonTemplate` on the Classic clients.

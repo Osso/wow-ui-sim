@@ -111,6 +111,7 @@ fn transfer_animation(
 ) -> usize {
     let mut animation = remove_animation(sim, source);
     animation.elapsed = 0.0;
+    animation.path_target = None;
     let group = sim.animation_groups.get_mut(&new_group_id).unwrap();
     let new_index = group.animations.len();
     group.animations.push(animation);

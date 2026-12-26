@@ -155,7 +155,7 @@ fn quest_map_log_title_button_click_records_selected_id() {
 // ── SetAbandonQuest ───────────────────────────────────────────────────────────
 
 /// Wrath and Classic `SetAbandonQuest` only names the quest; `AbandonQuest` removes it
-/// (docs/specs/wrath-quest-abandon.md, tests/classic_quest_log_rows.rs).
+/// (docs/specs/wrath-quest-abandon.md, docs/specs/classic-quest-rewards.md).
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",

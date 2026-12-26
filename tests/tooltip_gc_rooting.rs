@@ -43,13 +43,17 @@ fn action_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().action_bars.insert(5, 19750);
     collect_in_colors(&env);
+    env.exec(&format!("WRATH = {}", ACTIVE == ClientProfile::Wrath))
+        .unwrap();
     env.exec(
         r#"
         local original = CreateColor
         HIGHLIGHT_FONT_COLOR = {r=0.25, g=0.75, b=0.5}
+        -- The producer reads the white client row; Wrath reads the global.
+        local highlight = WRATH and HIGHLIGHT_FONT_COLOR or {r=1, g=1, b=1}
         CreateColor = function(r, g, b, a)
             -- R81 Q3: binding is removed; collect at the remaining highlight color boundary.
-            if r == 0.25 and g == 0.75 and b == 0.5 then
+            if r == highlight.r and g == highlight.g and b == highlight.b then
                 return original(r, g, b, a)
             end
             return {r=r, g=g, b=b, a=a}
@@ -106,7 +110,11 @@ fn currency_parent_survives_color_collection() {
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
-    let (id, name) = if matches!(ACTIVE, ClientProfile::WowForever | ClientProfile::Mists) { (515, "Darkmoon Prize Ticket") } else { (2245, "Valorstones") };
+    let (id, name) = if matches!(ACTIVE, ClientProfile::WowForever | ClientProfile::Mists) {
+        (515, "Darkmoon Prize Ticket")
+    } else {
+        (2245, "Valorstones")
+    };
     env.exec(&format!("R84RetailCurrencyTooltip={retail_tooltip}; FixtureCurrencyID={id}; FixtureCurrencyName={name:?}")).unwrap();
     if ACTIVE == ClientProfile::Mists {
         // VERIFIED (clean room answer 110): a held currency without a maximum has a total line,

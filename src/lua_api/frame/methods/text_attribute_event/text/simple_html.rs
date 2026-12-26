@@ -51,18 +51,21 @@ pub(super) fn measure_document_height(state: &LuaState, id: u64) -> f32 {
     };
     let scale = frame.effective_scale.max(f32::EPSILON);
     let width = super::resolved_frame_width(state, id) / scale;
+    let px_per_unit = sim.px_per_unit() * scale;
     if let Some(fonts) = fonts {
         return crate::lua_api::simple_html::layout::layout_document(
             frame,
             width,
             &mut fonts.borrow_mut(),
+            px_per_unit,
         )
         .height;
     }
     // Headless API environments have no installed GUI font context; shape with
     // the same font engine using its system font database, without CASC I/O.
     let mut fonts = crate::render::font::WowFontSystem::new_without_casc();
-    crate::lua_api::simple_html::layout::layout_document(frame, width, &mut fonts).height
+    crate::lua_api::simple_html::layout::layout_document(frame, width, &mut fonts, px_per_unit)
+        .height
 }
 
 fn simple_html_style<'a>(data: &'a mut SimpleHtmlData, text_type: &str) -> &'a mut TextStyle {
@@ -157,16 +160,15 @@ fn capture_simple_html_text_data(
     state: &mut LuaState,
     id: u64,
 ) -> Option<SimpleHtmlTextDataSnapshot> {
-    let default_alignment = borrow_state(state)
-        .ok()?
-        .widgets
-        .get(id)?
-        .justify_h
-        .as_h_str()
-        .to_string();
+    let (default_alignment, hyperlinks_enabled) = {
+        let sim = borrow_state(state).ok()?;
+        let frame = sim.widgets.get(id)?;
+        let alignment = frame.justify_h.as_h_str().to_string();
+        (alignment, frame.hyperlinks_enabled)
+    };
     with_simple_html_data_mut(state, id, |data| SimpleHtmlTextDataSnapshot {
         hyperlink_format: data.hyperlink_format.clone(),
-        hyperlinks_enabled: data.hyperlinks_enabled,
+        hyperlinks_enabled,
         text_styles: data.text_styles.clone(),
         default_alignment,
     })
@@ -201,7 +203,10 @@ fn write_simple_html_content_nodes(
     let Val::Table(table_ref) = table else {
         return;
     };
-    for (index, block) in parse_document(text).into_iter().enumerate() {
+    for (index, block) in parse_document(text, &snapshot.hyperlink_format)
+        .into_iter()
+        .enumerate()
+    {
         let node = create_table(state);
         let text_value = create_string(state, &block.text);
         let type_value = create_string(state, &block.role.to_ascii_uppercase());

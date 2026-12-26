@@ -1,5 +1,6 @@
 //! SimpleHTML's direct XML font roles (not child FontString widgets).
 use crate::loader::error::LoadError;
+use crate::loader::xml_color::widget_color;
 use crate::lua_api::LoaderEnv;
 use crate::xml::{FrameChildElement, FrameXml};
 
@@ -90,11 +91,7 @@ fn set_font_style(
         style.justify_h = justify.clone();
     }
     if let Some(color) = &font.color {
-        style.text_color = (
-            color.r.unwrap_or(1.0),
-            color.g.unwrap_or(1.0),
-            color.b.unwrap_or(1.0),
-            color.a.unwrap_or(1.0),
-        );
+        let color = widget_color(color, 1.0);
+        style.text_color = (color.r, color.g, color.b, color.a);
     }
 }

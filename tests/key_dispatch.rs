@@ -93,6 +93,10 @@ fn esc_does_not_error_with_no_focus() {
 #[test]
 fn esc_dispatches_blizzard_toggle_game_menu_binding() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TOGGLEGAMEMENU">ToggleGameMenu()</Binding>"#,
+    );
     env.exec(
         r#"
         _G.escape_count = 0
@@ -143,6 +147,10 @@ fn spell_stop_casting_clears_active_cast() {
 #[test]
 fn bound_key_dispatches_lua_code() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TOGGLEBACKPACK">ToggleBackpack()</Binding>"#,
+    );
     // Set a custom binding whose Lua code sets a global flag.
     env.exec(
         r#"
@@ -171,6 +179,10 @@ fn unbound_key_is_silent_no_op() {
 #[test]
 fn default_keybindings_dispatch_on_init() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="OPENALLBAGS">ToggleAllBags()</Binding>"#,
+    );
     env.exec(
         r#"
         _G.open_all_bags_fired = false
@@ -229,6 +241,12 @@ fn quit_game_global_requests_simulator_exit() {
 #[test]
 fn action_button_key_dispatch_casts_once_through_button_down() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="ACTIONBUTTON1" runOnUp="true">
+            if keystate == "down" then ActionButtonDown(1) else ActionButtonUp(1) end
+        </Binding>"#,
+    );
     env.exec(
         r#"
         A_Admin.SetActionSlot(1, 19750)
@@ -865,8 +883,10 @@ fn focused_editbox_takes_enter_escape_and_tab() {
     }
 }
 
+/// `OnKeyUp` of an EditBox runs only while it has the focus (clean-room
+/// answer 170). This test expected it after `ClearFocus()` too.
 #[test]
-fn release_goes_to_the_editbox_that_took_the_key() {
+fn release_stays_with_the_editbox_that_took_the_key() {
     let env = env();
     env.exec(
         r#"
@@ -874,22 +894,29 @@ fn release_goes_to_the_editbox_that_took_the_key() {
         box = CreateFrame("EditBox", nil, UIParent)
         box:SetScript("OnKeyUp", function(_, key) table.insert(seen, key) end)
         local other = CreateFrame("Frame", nil, UIParent)
+        other:SetFrameStrata("LOW")
         other:EnableKeyboard(true)
         other:SetScript("OnKeyDown", function(_, key) table.insert(leaked, key) end)
-        for _, script in ipairs({ "OnEnterPressed", "OnEscapePressed", "OnTabPressed" }) do
-            box:SetScript(script, function(self) self:ClearFocus() end)
-        end
         "#,
     )
     .unwrap();
     for key in ["ENTER", "ESCAPE", "TAB"] {
-        env.exec("seen = {}; box:SetFocus()").unwrap();
-        env.send_key_down(key, None).unwrap();
-        assert!(!env.eval::<bool>("return box:HasFocus()").unwrap(), "{key}");
-
-        env.send_key_up(key);
-        let seen: String = env.eval("return table.concat(seen, ',')").unwrap();
-        assert_eq!(seen, key);
+        for (handler, expected) in [
+            ("function() end", key),
+            ("function(self) self:ClearFocus() end", ""),
+            ("function(self) self:Hide() end", ""),
+        ] {
+            env.exec(&format!(
+                "seen = {{}}; box:Show(); box:SetFocus()
+                for _, script in ipairs({{ 'OnEnterPressed', 'OnEscapePressed', 'OnTabPressed' }}) do
+                    box:SetScript(script, {handler})
+                end"
+            ))
+            .unwrap();
+            env.send_key_press(key, None).unwrap();
+            let seen: String = env.eval("return table.concat(seen, ',')").unwrap();
+            assert_eq!(seen, expected, "{key} with {handler}");
+        }
     }
     let leaked: i32 = env.eval("return #leaked").unwrap();
     assert_eq!(leaked, 0, "another frame must not get a key that was taken");
@@ -957,8 +984,8 @@ fn an_error_of_a_table_binding_function_is_reported() {
     let env = env();
     env.exec(
         r#"
-        ToggleGameMenu = function() error("binding function failed") end
-        SetBinding("F9", "TOGGLEGAMEMENU")
+        Quit = function() error("binding function failed") end
+        SetBinding("F9", "QUIT")
         "#,
     )
     .unwrap();

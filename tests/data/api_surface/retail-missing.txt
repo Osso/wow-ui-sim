@@ -495,7 +495,6 @@ C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.JoinBrawl # not-yet
-C_PvP.JoinRandomTrainingGroundBG # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
@@ -890,7 +889,6 @@ ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
 ResetView # intentionally-unsupported: 3D camera/model
-ResistancePercent # not-yet
 RespondMailLockSendItem # not-yet
 RestartGx # not-yet
 RestoreRaidProfileFromCopy # not-yet

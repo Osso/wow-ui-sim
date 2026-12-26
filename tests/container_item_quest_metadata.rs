@@ -76,13 +76,12 @@ fn abandon(env: &WowLuaEnv) {
         "QuestMapLogTitleButton_OnClick({QUEST_ID}); SetAbandonQuest()"
     ))
     .expect("abandon supplied quest through existing verbs");
-    // Wrath QuestLogFrame.lua:615 marks; StaticPopup.lua:1692 confirms. Classic is equal.
-    if cfg!(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    )) {
+    // Wrath and Classic quest logs mark, then the confirmation popup removes.
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         env.exec("AbandonQuest()")
             .expect("confirm the marked quest abandonment");
     }

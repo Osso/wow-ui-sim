@@ -10,5 +10,6 @@
   "wt-global-api-C_CharacterServices.AssignFCMDistribution-104",
   "wt-global-api-C_Commentator.GetCombatEventInfo-141",
   "wt-global-api-C_CurveUtil.EvaluateGameCurve-148",
-  "wt-global-api-C_PvP.GetRandomTrainingGroundRewards-262"
+  "wt-global-api-C_PvP.GetRandomTrainingGroundRewards-262",
+  "wt-global-api-C_PvP.HasRandomTrainingGroundWinToday-265"
 ]

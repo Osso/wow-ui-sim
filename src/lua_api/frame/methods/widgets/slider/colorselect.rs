@@ -98,22 +98,28 @@ fn set_colorselect_texture(state: &mut LuaState, id: u64, key: &str, value: Val)
 
 fn colorselect_set_color_rgb(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let old_rgb = (
-        read_color_component(state, id, "__color_r", 1.0),
-        read_color_component(state, id, "__color_g", 1.0),
-        read_color_component(state, id, "__color_b", 1.0),
-    );
     let rgb = (
         val_to_f64(stack_val(state, 2)),
         val_to_f64(stack_val(state, 3)),
         val_to_f64(stack_val(state, 4)),
+    );
+    change_color(state, id, rgb)?;
+    Ok(0)
+}
+
+/// Commit a new color and run `OnColorSelect` when it differs.
+fn change_color(state: &mut LuaState, id: u64, rgb: (f64, f64, f64)) -> LuaResult<()> {
+    let old_rgb = (
+        read_color_component(state, id, "__color_r", 1.0),
+        read_color_component(state, id, "__color_g", 1.0),
+        read_color_component(state, id, "__color_b", 1.0),
     );
     let alpha = read_color_component(state, id, "__color_a", 1.0);
     write_color_components(state, id, (rgb.0, rgb.1, rgb.2, alpha));
     if rgb != old_rgb {
         fire_color_select(state, id, rgb)?;
     }
-    Ok(0)
+    Ok(())
 }
 
 fn fire_color_select(state: &mut LuaState, id: u64, rgb: (f64, f64, f64)) -> LuaResult<()> {
@@ -124,9 +130,7 @@ fn fire_color_select(state: &mut LuaState, id: u64, rgb: (f64, f64, f64)) -> Lua
     let frame = frame_ref(state, id)?;
     let args = [frame, Val::Num(rgb.0), Val::Num(rgb.1), Val::Num(rgb.2)];
     for handler in handlers {
-        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
-            protected_lua_pcall_state(state, handler, &args)
-        }) {
+        if let Err(error) = run_script_entry(state, &handler, &args, protected_lua_pcall_state) {
             call_error_handler_state(state, &error);
         }
     }
@@ -146,12 +150,10 @@ fn colorselect_get_color_rgb(state: &mut LuaState) -> LuaResult<u32> {
 
 fn colorselect_set_color_hsv(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let alpha = read_color_component(state, id, "__color_a", 1.0);
     let h = val_to_f64(stack_val(state, 2));
     let s = val_to_f64(stack_val(state, 3));
     let v = val_to_f64(stack_val(state, 4));
-    let (r, g, b) = hsv_to_rgb(h, s, v);
-    write_color_components(state, id, (r, g, b, alpha));
+    change_color(state, id, hsv_to_rgb(h, s, v))?;
     Ok(0)
 }
 

@@ -26,13 +26,24 @@ fn button_highlight_frame(
         .get(2)
         .expect("highlight texture should be registered");
     FrameQuadEmit {
-        id: 2,
+        hovered_frame,
+        ..button_highlight_frame_with(registry, widget)
+    }
+}
+
+/// `widget` in a 100x20 rectangle, neither pressed nor hovered.
+fn button_highlight_frame_with<'a>(
+    registry: &'a WidgetRegistry,
+    widget: &'a Frame,
+) -> FrameQuadEmit<'a> {
+    FrameQuadEmit {
+        id: widget.id,
         widget,
         bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(100.0, 20.0)),
         clip_bounds: None,
         bar_fill: None,
         pressed_frame: None,
-        hovered_frame,
+        hovered_frame: None,
         message_frames: None,
         tooltip_data: None,
         quest_blobs: None,
@@ -134,6 +145,40 @@ fn fixed_width_fontstring_clips_no_wrap_text_to_bounds() {
         max_glyph_x(&batch) <= bounds.x + bounds.width + 0.5,
         "glyph vertices should be clipped to the FontString right edge"
     );
+}
+
+/// The width of the glyphs of "HHHHHHHH" drawn at `text_scale`.
+fn drawn_text_width(text_scale: f64) -> f32 {
+    let mut frame = Frame::new(WidgetType::FontString, None, None);
+    frame.text_scale = text_scale;
+    let mut batch = QuadBatch::new();
+    let mut font_sys = WowFontSystem::new();
+    let mut glyph_atlas = GlyphAtlas::new();
+    let mut text_renderer = WidgetTextRenderer {
+        batch: &mut batch,
+        font_sys: &mut font_sys,
+        glyph_atlas: &mut glyph_atlas,
+    };
+    emit_widget_text_quads(
+        &mut text_renderer,
+        &frame,
+        WidgetTextLayout {
+            text: "HHHHHHHH",
+            bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(600.0, 100.0)),
+            justify_h: TextJustify::Left,
+            justify_v: TextJustify::Center,
+            word_wrap: false,
+            max_lines: 0,
+            alpha: 1.0,
+        },
+    );
+    max_glyph_x(&batch)
+}
+
+#[test]
+fn text_scale_scales_the_drawn_glyphs() {
+    let (plain, scaled) = (drawn_text_width(1.0), drawn_text_width(2.0));
+    assert!(plain > 0.0 && scaled > plain * 1.8, "{plain} {scaled}");
 }
 
 /// A frame that only has a nine-slice layout registered (no active backdrop)
@@ -331,6 +376,11 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
     assert!((green_top(&spaced) - green_top(&zero) - 6.0).abs() < 0.01);
 }
 
+/// `SetSmoothScaling` values and whether the line height is then exact: the
+/// first `true` turns the pixel rounding off for good.
+#[cfg(feature = "retail-12-0-5")]
+const SMOOTH_FLIPS: [(bool, bool); 4] = [(false, false), (true, true), (false, true), (true, true)];
+
 #[test]
 #[cfg(feature = "retail-12-0-5")]
 fn smooth_scaling_render_measure_and_cache_flips() {
@@ -351,7 +401,7 @@ fn smooth_scaling_render_measure_and_cache_flips() {
     )));
     let mut atlas = GlyphAtlas::new();
     let mut tops = Vec::new();
-    for smooth in [false, true, false, true] {
+    for (smooth, exact) in SMOOTH_FLIPS {
         env.exec(&format!("fs:SetSmoothScaling({smooth})")).unwrap();
         let batch = {
             let mut state = env.state().borrow_mut();
@@ -363,8 +413,8 @@ fn smooth_scaling_render_measure_and_cache_flips() {
         let positions = glyph_quad_tops(&batch);
         assert_eq!(positions.len(), 2);
         let separation = positions[1] - positions[0];
-        assert!((separation - if smooth { 15.84 } else { 16.0 }).abs() < 0.01);
-        if smooth {
+        assert!((separation - if exact { 13.2 } else { 13.0 }).abs() < 0.01);
+        if exact {
             let height: f64 = env
                 .eval("fs:SetText('H'); return fs:GetStringHeight()")
                 .unwrap();
@@ -373,7 +423,8 @@ fn smooth_scaling_render_measure_and_cache_flips() {
         }
         tops.push(positions);
     }
-    assert_eq!(tops[0], tops[2]);
+    assert_ne!(tops[0], tops[1]);
+    assert_eq!(tops[1], tops[2]);
     assert_eq!(tops[1], tops[3]);
 }
 
@@ -396,7 +447,7 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
     let mut fonts = WowFontSystem::new_without_casc();
     let mut atlas = GlyphAtlas::new();
     let mut heights = Vec::new();
-    for smooth in [false, true, false, true] {
+    for (smooth, exact) in SMOOTH_FLIPS {
         env.exec(&format!("fs:SetSmoothScaling({smooth})")).unwrap();
         let batch = {
             let state = env.state().borrow();
@@ -414,28 +465,33 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         let first = tops.iter().copied().reduce(f32::min).unwrap();
         let last = tops.iter().copied().reduce(f32::max).unwrap();
         assert!(last > first, "fixture must actually wrap");
-        let line_height = if smooth { 15.84 } else { 16.0 };
+        let line_height = if exact { 13.2 } else { 13.0 };
         let rendered_height = last - first + line_height;
+        let rule = wow_ui_sim::render::font::LineRule::new(exact, atlas.line_px_per_unit());
         let cached_height = wow_ui_sim::render::glyph::measure_text_height(
             &mut fonts,
             &mut atlas,
-            "H H H H",
-            Some("Fonts\\FRIZQT__.TTF"),
-            12.0 * 1.1,
-            24.0,
-            true,
-            0.0,
-            smooth,
+            wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+                text: "H H H H",
+                bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(24.0, 0.0)),
+                font_path: Some("Fonts\\FRIZQT__.TTF"),
+                font_size: 12.0 * 1.1,
+                word_wrap: true,
+                max_lines: 0,
+                spacing: 0.0,
+                rule,
+                indent: 0.0,
+            },
         );
         assert!((cached_height - rendered_height).abs() < 0.01);
-        if smooth {
+        if exact {
             let measured: f64 = env.eval("return fs:GetStringHeight()").unwrap();
             assert!((measured as f32 - rendered_height).abs() < 0.01);
         }
         heights.push(cached_height);
     }
-    assert!(heights[1] < heights[0]);
-    assert_eq!(heights[0], heights[2]);
+    assert!(heights[1] > heights[0]);
+    assert_eq!(heights[1], heights[2]);
     assert_eq!(heights[1], heights[3]);
 }
 
@@ -492,4 +548,45 @@ fn tooltip_line_fontstrings_do_not_render_as_generic_fontstrings() {
             .all(|vertex| vertex.tex_index != GLYPH_ATLAS_TEX_INDEX),
         "tooltip line backing FontStrings should not emit their own glyphs"
     );
+}
+
+/// A CheckButton with the label "AB" and, after `SetText`, a Text FontString
+/// with the same text.
+fn registry_with_check_button_label() -> WidgetRegistry {
+    let mut registry = WidgetRegistry::new();
+    let mut button = Frame::new(WidgetType::CheckButton, None, None);
+    button.id = 1;
+    button.text = Some("AB".to_string());
+    button.children_keys.insert("Text".to_string(), 2);
+    let mut label = Frame::new(WidgetType::FontString, None, Some(1));
+    label.id = 2;
+    label.text = button.text.clone();
+    registry.register(button);
+    registry.register(label);
+    registry
+}
+
+fn check_button_part(registry: &WidgetRegistry, id: u64) -> FrameQuadEmit<'_> {
+    let widget = registry.get(id).expect("part should be registered");
+    button_highlight_frame_with(registry, widget)
+}
+
+#[test]
+fn check_button_with_a_text_child_draws_its_label_once() {
+    let registry = registry_with_check_button_label();
+    let mut font_sys = WowFontSystem::new_without_casc();
+    let mut glyph_atlas = GlyphAtlas::new();
+    let mut text_ctx = Some((&mut font_sys, &mut glyph_atlas));
+    let mut batch = QuadBatch::new();
+
+    let button_part = check_button_part(&registry, 1);
+    button::emit_checkbutton_quads(&mut batch, &mut text_ctx, &button_part);
+    emit_fontstring_quads(&mut batch, &mut text_ctx, &check_button_part(&registry, 2));
+
+    let glyph_vertices = batch
+        .vertices
+        .iter()
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .count();
+    assert_eq!(glyph_vertices, 2 * 4, "one quad for each of the two glyphs");
 }

@@ -5,6 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn tooltip_lifecycle_original_simple_tooltip_uses_bottomright_owner_anchor() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     let addons = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     let source =
         std::fs::read_to_string(addons.join("Blizzard_SharedXML/SharedTooltipTemplates.lua"))
@@ -21,6 +22,7 @@ fn tooltip_lifecycle_original_simple_tooltip_uses_bottomright_owner_anchor() {
 #[test]
 fn tooltip_lifecycle_original_disabled_button_leave_clears_hidden_tooltip() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     let addons = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     for path in [
         "Blizzard_SharedXMLBase/FrameUtil.lua",

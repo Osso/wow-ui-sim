@@ -18,6 +18,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "CanPlayerUseVoiceChat",
         query_can_use_voice_chat,
     )?;
+    // The Classic headset button reads it for each community stream (VoiceChatHeadsetButton.lua:191).
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsChannelJoinPending",
+        is_channel_join_pending,
+    )?;
     if !publishes_login_state() {
         return Ok(());
     }
@@ -27,12 +34,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "GetJoinClubVoiceChannelError",
         get_join_club_voice_channel_error,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "IsChannelJoinPending",
-        is_channel_join_pending,
     )?;
     #[cfg(feature = "retail-12-1-5")]
     register_voice_membership(state, namespace)?;

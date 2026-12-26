@@ -150,6 +150,8 @@ pub struct SpellCooldownState {
 pub enum SpellEffectResult {
     UnitHealthChanged(String),
     PlayerAurasChanged,
+    #[cfg(not(modern_retail_api))]
+    TrackingChanged,
 }
 
 /// Spell target type: determines which units a spell can be cast on.
@@ -224,6 +226,12 @@ pub fn apply_spell_to_state(
 ) -> Option<SpellEffectResult> {
     if apply_player_aura_spell(state, spell_id) {
         return Some(SpellEffectResult::PlayerAurasChanged);
+    }
+    #[cfg(not(modern_retail_api))]
+    if crate::c_api::classic_tracking::is_tracking_spell(spell_id) {
+        let mut sim = state.borrow_mut();
+        let changed = crate::c_api::classic_tracking::choose(&mut sim, Some(spell_id));
+        return changed.then_some(SpellEffectResult::TrackingChanged);
     }
 
     let amount = spell_effect_amount(spell_id);
@@ -894,6 +902,7 @@ pub fn default_major_faction_renown_levels() -> HashMap<i64, Vec<RenownLevelInfo
 
 /// Pre-populate main action bar (slots 1-12) with Protection Paladin spells.
 pub fn default_action_bars() -> HashMap<u32, u32> {
+    #[cfg(not(feature = "client-wowforever"))]
     let prot_paladin_bar: &[(u32, u32)] = &[
         (1, 19750),  // Flash of Light (heal)
         (2, 31935),  // Avenger's Shield (pull/interrupt)
@@ -908,17 +917,21 @@ pub fn default_action_bars() -> HashMap<u32, u32> {
         (11, 86659), // Guardian of Ancient Kings (defensive CD)
         (12, 642),   // Divine Shield (oh-shit button)
     ];
+    // Spells of `data/spellbook/wowforever.tsv`, known at the default level.
+    #[cfg(feature = "client-wowforever")]
+    let prot_paladin_bar: &[(u32, u32)] = &[
+        (1, 19750),  // Flash of Light (heal)
+        (2, 10314),  // Exorcism (pull)
+        (3, 20271),  // Judgement (core rotational)
+        (4, 26573),  // Consecration (ground AoE)
+        (5, 407632), // Hammer of the Righteous (Protection melee attack)
+        (6, 25292),  // Holy Light (self-heal)
+        (7, 25780),  // Righteous Fury (threat)
+        (8, 853),    // Hammer of Justice (stun)
+        (9, 10318),  // Holy Wrath (AoE ability)
+        (10, 5573),  // Divine Protection (defensive CD)
+        (11, 10278), // Blessing of Protection (defensive CD)
+        (12, 642),   // Divine Shield (oh-shit button)
+    ];
     prot_paladin_bar.iter().copied().collect()
-}
-
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn default_action_bars_for_class(class_index: i32) -> HashMap<u32, u32> {
-    if class_index == 2 {
-        return default_action_bars();
-    }
-    // INFERRED starter fixture: use exact-build automatic active class abilities.
-    super::globals::spellbook_data::starter_class_actions(class_index)
-        .enumerate()
-        .map(|(index, spell_id)| (index as u32 + 1, spell_id))
-        .collect()
 }

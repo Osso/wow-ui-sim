@@ -87,6 +87,7 @@ pub struct QuestRewardItem {
 /// Spell presentation returned to the original Wrath reward consumer.
 #[derive(Debug, Clone)]
 pub struct QuestRewardSpell {
+    pub spell_id: u32,
     pub texture: String,
     pub name: String,
     pub is_trade_skill: bool,
@@ -106,6 +107,17 @@ pub struct QuestRewardCurrency {
     pub texture: String,
     pub total_reward_amount: i32,
     pub base_reward_amount: Option<i32>,
+}
+
+/// Reward values of one quest besides its item and currency rows.
+#[derive(Debug, Clone, Default)]
+pub struct QuestRewardValues {
+    pub money: u32,
+    /// Total and base XP.
+    pub xp: (u32, u32),
+    pub title: Option<String>,
+    /// Completion text of the reward panel.
+    pub text: String,
 }
 
 /// Supplied bounty presentation for one bounty-set member.
@@ -133,9 +145,8 @@ pub struct QuestLogState {
     pub required_currencies: HashMap<(i32, u32), QuestRewardCurrency>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) quest_favor: crate::c_api::c_quest_info_system::QuestFavorState,
-    /// Supplied quest reward XP as (total, before bonuses).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub(crate) reward_xp: HashMap<i32, (u32, u32)>,
+    /// Supplied reward money, XP, title and completion text by quest ID.
+    pub(crate) reward_values: HashMap<i32, QuestRewardValues>,
     pub(crate) campaign_headers: crate::c_api::c_quest_log::campaign_headers::CampaignHeaders,
     /// Supplied quest-to-campaign associations, including completed quests.
     pub campaign_ids: HashMap<i32, i32>,
@@ -148,6 +159,9 @@ pub struct QuestLogState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) offer_classifications:
         HashMap<i32, crate::c_api::c_quest_log::offer_classification::QuestOfferClassification>,
+    /// Supplied quests that the server launched itself; a decline closes them at once.
+    #[cfg(not(feature = "client-wrath"))]
+    pub(crate) auto_launched: std::collections::HashSet<i32>,
     /// Supplied catalog records for map tasks, including tasks outside the log.
     pub(crate) map_tasks: Option<Vec<QuestLogEntry>>,
     /// Supplied cache details independent of active log membership.
@@ -192,7 +206,7 @@ pub struct QuestLogState {
     pub bounty_category_matches: HashSet<i32>,
     /// Supplied ready records outside the current quest log.
     pub abandon_ready_ids: HashSet<i32>,
-    /// Supplied quest-record flags for abandonability and the Retail PvP offer projection.
+    /// Supplied quest-record flags for abandonability and the PvP offer predicate.
     pub abandon_record_flags: HashMap<i32, u32>,
     /// Supplied classification flags for ready quest records.
     pub abandon_classification_flags: HashMap<i32, u32>,
@@ -211,9 +225,12 @@ pub struct QuestLogState {
     /// selected inventory object. Native writer routes are not inferred.
     pub quest_special_item_inputs: crate::c_api::quest_special_item::QuestSpecialItemInputs,
     pub additional_highlights: HashMap<i32, crate::c_api::c_quest_log::QuestAdditionalHighlights>,
-    /// Build-12340 manual append order; IDs survive row reorder until log refresh.
-    #[cfg(feature = "client-wrath")]
+    /// Watched quests in the order of `AddQuestWatch`. Wrath (build 12340) keeps an
+    /// ID until log refresh; Mists, Era and Anniversary drop it with the quest.
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
     pub manual_watch_ids: Vec<i32>,
+    /// The player collapsed the zone header of the Mists, Era or Anniversary log.
+    pub(crate) quests_collapsed: bool,
     pub objective_progress: HashMap<i32, QuestObjectiveProgress>,
     /// Explicit map pin item-drop tooltip rows, keyed by active quest ID.
     pub item_drop_tooltips: HashMap<i32, Vec<crate::c_api::quest_objectives::QuestObjective>>,
@@ -267,7 +284,13 @@ impl QuestLogState {
         self.background_materials.remove(&quest_id);
         self.readiness.remove_quest(quest_id);
         self.offer.major_faction_rewards.remove(&quest_id);
+        self.remove_classic_watch(quest_id);
         true
+    }
+
+    fn remove_classic_watch(&mut self, _quest_id: i32) {
+        #[cfg(classic_client_api)]
+        self.manual_watch_ids.retain(|id| *id != _quest_id);
     }
 
     /// Authored simulator transition, not native validation/reward behavior.
@@ -289,6 +312,7 @@ impl QuestLogState {
         self.readiness.remove_quest(quest_id);
         self.offer.major_faction_rewards.remove(&quest_id);
         self.completed_quest_ids.insert(quest_id);
+        self.remove_classic_watch(quest_id);
         true
     }
 
@@ -318,6 +342,7 @@ impl QuestLogState {
         if cfg!(feature = "client-wowforever") {
             return Self {
                 entries: forever_quest_rows(),
+                quest_descriptions: seeded_descriptions(),
                 objective_progress: crate::c_api::quest_objectives::seeded_progress(),
                 ..Self::default()
             };
@@ -330,6 +355,12 @@ impl QuestLogState {
         let entries = wrath_seed::with_wrath_attributes(entries);
         Self {
             entries,
+            #[cfg(feature = "client-wrath")]
+            reward_values: wrath_seed::reward_values(),
+            // Simulator policy: the character watches the quests it starts with.
+            #[cfg(classic_client_api)]
+            manual_watch_ids: vec![80_000, 80_001],
+            quest_descriptions: seeded_descriptions(),
             objective_progress: crate::c_api::quest_objectives::seeded_progress(),
             objective_narratives: seeded_objective_narratives(),
             completed_quest_ids: seeded_completed_quest_ids(),
@@ -359,21 +390,24 @@ fn seeded_objective_narratives() -> HashMap<i32, String> {
     .collect()
 }
 
-fn forever_quest_rows() -> Vec<QuestLogEntry> {
-    use crate::lua_api::globals::quest_surface::data::{QUEST_LOG, QuestLogEntry as Seed};
-    QUEST_LOG
+fn seeded_descriptions() -> HashMap<i32, String> {
+    use crate::lua_api::globals::quest_surface::data::AUTHORED_QUESTS;
+    AUTHORED_QUESTS
         .iter()
-        .filter_map(|entry| match entry {
-            Seed::Quest {
-                quest_id, title, ..
-            } => Some(QuestLogEntry {
-                quest_id: *quest_id,
-                title: (*title).into(),
-                level: if *quest_id == 12 { 12 } else { 15 },
-                map_id: Some(1436),
-                ..seed_quest_defaults()
-            }),
-            _ => None,
+        .map(|quest| (quest.quest_id, quest.description.into()))
+        .collect()
+}
+
+fn forever_quest_rows() -> Vec<QuestLogEntry> {
+    use crate::lua_api::globals::quest_surface::data::AUTHORED_QUESTS;
+    AUTHORED_QUESTS
+        .iter()
+        .map(|quest| QuestLogEntry {
+            quest_id: quest.quest_id,
+            title: quest.title.into(),
+            level: if quest.quest_id == 12 { 12 } else { 15 },
+            map_id: Some(1436),
+            ..seed_quest_defaults()
         })
         .collect()
 }
@@ -466,6 +500,17 @@ impl QuestLogEntry {
             is_complete,
             ..seed_quest_defaults()
         }
+    }
+
+    /// The `"reward"` or `"choice"` row at a one-based index. The counts, getters,
+    /// links and tooltips of a quest select their rows here.
+    pub fn reward_row(&self, selector: &str, index: usize) -> Option<&QuestRewardItem> {
+        let rows = match selector {
+            "reward" => &self.reward_items,
+            "choice" => &self.reward_choices,
+            _ => return None,
+        };
+        rows.get(index.checked_sub(1)?)
     }
 }
 

@@ -195,6 +195,7 @@ fn build_and_setup_frame(
             frame,
             inherits: &prepared.inherits,
             parent: &prepared.parent,
+            name_parent: &prepared.name_parent,
             parent_id,
             intrinsic_base,
         },

@@ -128,12 +128,18 @@ fn original_color_manager_token_and_heirloom_share_provider_not_bag_override() {
     "#).unwrap();
 }
 
+// Changed globals: native code reads the client rows (clean-room answer 177).
 const ITEM_LEVEL_COLOR_SETUP_LUA: &str = r#"
 assert(type(PaperDollFrame_UpdateStats) == "function")
 ITEM_STANDARD_COLOR = CreateColor(0.125, 0.25, 0.375)
 ITEM_SUPERIOR_COLOR = CreateColor(0.25, 0.375, 0.5)
 ITEM_EPIC_COLOR = CreateColor(0.375, 0.5, 0.625)
 "#;
+
+// GlobalColor rows ffffffff, ff0070dd and ffa335ee.
+const ITEM_STANDARD_ROW: (f64, f64, f64) = (1.0, 1.0, 1.0);
+const ITEM_SUPERIOR_ROW: (f64, f64, f64) = (0.0, 112.0 / 255.0, 221.0 / 255.0);
+const ITEM_EPIC_ROW: (f64, f64, f64) = (163.0 / 255.0, 53.0 / 255.0, 238.0 / 255.0);
 
 const ITEM_LEVEL_COLOR_CONSUMER_LUA: &str = r##"
 assert(select("#", GetItemLevelColor("ignored")) == 3)
@@ -176,21 +182,21 @@ fn assert_item_level_display_color(
 fn paper_doll_uses_standard_color_when_condition_inputs_are_absent() {
     let env = setup_item_level_color_consumer();
     set_item_level_color_conditions(&env, None, None);
-    assert_item_level_display_color(&env, (0.125, 0.25, 0.375));
+    assert_item_level_display_color(&env, ITEM_STANDARD_ROW);
 }
 
 #[test]
 fn paper_doll_uses_superior_color_when_condition_23_passes() {
     let env = setup_item_level_color_consumer();
     set_item_level_color_conditions(&env, Some(true), Some(false));
-    assert_item_level_display_color(&env, (0.25, 0.375, 0.5));
+    assert_item_level_display_color(&env, ITEM_SUPERIOR_ROW);
 }
 
 #[test]
 fn paper_doll_prefers_epic_color_when_condition_24_and_23_pass() {
     let env = setup_item_level_color_consumer();
     set_item_level_color_conditions(&env, Some(true), Some(true));
-    assert_item_level_display_color(&env, (0.375, 0.5, 0.625));
+    assert_item_level_display_color(&env, ITEM_EPIC_ROW);
 }
 
 #[test]
@@ -211,12 +217,12 @@ fn paper_doll_uses_color_override_before_named_color() {
 }
 
 #[test]
-fn paper_doll_uses_magenta_when_selected_color_has_no_rgb() {
+fn paper_doll_keeps_the_row_when_the_global_is_not_a_color() {
     let env = setup_item_level_color_consumer();
     env.exec("ITEM_STANDARD_COLOR = false")
-        .expect("standard color should be unavailable for the fallback case");
+        .expect("replace the standard color global");
     set_item_level_color_conditions(&env, None, None);
-    assert_item_level_display_color(&env, (1.0, 0.0, 1.0));
+    assert_item_level_display_color(&env, ITEM_STANDARD_ROW);
 }
 
 fn open_character_panel(env: &wow_ui_sim::lua_api::WowLuaEnv) {

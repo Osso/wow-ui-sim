@@ -16,12 +16,12 @@ use rilua::vm::state::LuaState;
 const SPELL_TOOLTIP_WORD_WRAP_MIN_WIDTH: f64 = 240.0;
 
 fn push_highlight_spell_line(state: &mut LuaState, lines: Val, index: i64, text: &str) -> Val {
-    let color = spell_color_from_global(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 1.0, 1.0));
+    let color = spell_color(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 1.0, 1.0));
     push_tooltip_line(state, lines, index, 0.0, text, Some(color), false)
 }
 
 fn push_spell_name_line(state: &mut LuaState, lines: Val, index: i64, text: &str) {
-    let color = spell_color_from_global(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 1.0, 1.0));
+    let color = spell_color(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 1.0, 1.0));
     push_tooltip_line(
         state,
         lines,
@@ -46,14 +46,14 @@ fn push_spell_description_line(state: &mut LuaState, lines: Val, index: i64, spe
     );
 }
 
-fn spell_color_from_global(
+fn spell_color(
     state: &mut LuaState,
     color_name: &[u8],
     fallback: (f64, f64, f64),
 ) -> (f64, f64, f64) {
     std::str::from_utf8(color_name)
         .ok()
-        .and_then(|name| crate::lua_api::global_colors::global_color_rgb(state, name))
+        .and_then(|name| crate::lua_api::global_colors::client_color_rgb(state, name))
         .unwrap_or(fallback)
 }
 
@@ -184,7 +184,7 @@ fn push_replacement_spell_line(
         return Ok(index);
     };
     let text = super::format_global_text(state, "REPLACES_SPELL", replaced.name)?;
-    let color = spell_color_from_global(state, b"NORMAL_FONT_COLOR", (1.0, 0.82, 0.0));
+    let color = spell_color(state, b"NORMAL_FONT_COLOR", (1.0, 0.82, 0.0));
     push_tooltip_line(state, lines, index, 0.0, &text, Some(color), false);
     Ok(index + 1)
 }
@@ -202,7 +202,7 @@ fn push_azerite_annotation_line(
     else {
         return index;
     };
-    let color = spell_color_from_global(state, b"AZERITE_ESSENCE_COLOR", (1.0, 0.82, 0.0));
+    let color = spell_color(state, b"AZERITE_ESSENCE_COLOR", (1.0, 0.82, 0.0));
     push_tooltip_line(state, lines, index, 0.0, text, Some(color), false);
     index + 1
 }
@@ -447,7 +447,7 @@ fn push_aura_description_line(state: &mut LuaState, lines: Val, index: i64, spel
 }
 
 // R88h183 (Retail 70688, Forever 70707); TooltipInfoSharedDocumentation.lua:58–61.
-const TOOLTIP_TYPE_TOY: f64 = 19.0;
+pub(super) const TOOLTIP_TYPE_TOY: f64 = 19.0;
 const LINE_TYPE_TOY_NAME: f64 = 24.0;
 const LINE_TYPE_TOY_EFFECT: f64 = 26.0;
 const LINE_TYPE_TOY_DURATION: f64 = 27.0;

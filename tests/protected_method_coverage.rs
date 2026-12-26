@@ -480,8 +480,8 @@ fn protected_transition_cooldown_unix() {
         "frame:SetCooldownUNIX(10,11)",
         "frame:SetCooldownUNIX(20,21)",
         "frame:SetCooldownUNIX(30,31)",
-        "select(2,frame:GetCooldownTimes()) == 11000",
-        "select(2,frame:GetCooldownTimes()) == 21000",
+        "select(2,frame:GetCooldownTimes()) == 11",
+        "select(2,frame:GetCooldownTimes()) == 21",
     );
 }
 

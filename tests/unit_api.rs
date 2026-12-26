@@ -53,6 +53,37 @@ fn test_unit_class_base_returns_file_name() {
     assert_eq!(file, "PALADIN");
 }
 
+/// The classes of the active client in enumeration order: ID, English name, token.
+/// Mists, Era, Anniversary: `ChrClasses`. Wrath: `CLASS_SORT_ORDER` (FrameXML/Constants.lua:71-82).
+fn classes() -> Vec<(i32, &'static str, &'static str)> {
+    let last_id = if cfg!(modern_retail_api) { 13 } else { 11 };
+    let missing: &[i32] = if cfg!(vanilla_client_api) {
+        &[6, 10]
+    } else if cfg!(feature = "client-wrath") {
+        &[10]
+    } else {
+        &[]
+    };
+    [
+        (1, "Warrior", "WARRIOR"),
+        (2, "Paladin", "PALADIN"),
+        (3, "Hunter", "HUNTER"),
+        (4, "Rogue", "ROGUE"),
+        (5, "Priest", "PRIEST"),
+        (6, "Death Knight", "DEATHKNIGHT"),
+        (7, "Shaman", "SHAMAN"),
+        (8, "Mage", "MAGE"),
+        (9, "Warlock", "WARLOCK"),
+        (10, "Monk", "MONK"),
+        (11, "Druid", "DRUID"),
+        (12, "Demon Hunter", "DEMONHUNTER"),
+        (13, "Evoker", "EVOKER"),
+    ]
+    .into_iter()
+    .filter(|(id, _, _)| *id <= last_id && !missing.contains(id))
+    .collect()
+}
+
 // ============================================================================
 // GetNumClasses
 // ============================================================================
@@ -61,7 +92,7 @@ fn test_unit_class_base_returns_file_name() {
 fn test_get_num_classes() {
     let env = env();
     let num: i32 = env.eval("return GetNumClasses()").unwrap();
-    assert_eq!(num, 13);
+    assert_eq!(num as usize, classes().len());
 }
 
 // ============================================================================
@@ -77,6 +108,7 @@ fn test_get_class_info_warrior() {
     assert_eq!(id, 1);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_get_class_info_evoker() {
     let env = env();
@@ -86,6 +118,7 @@ fn test_get_class_info_evoker() {
     assert_eq!(id, 13);
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_get_class_info_death_knight() {
     let env = env();
@@ -95,6 +128,7 @@ fn test_get_class_info_death_knight() {
     assert_eq!(id, 6);
 }
 
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 #[test]
 fn test_get_class_info_unknown_index() {
     let env = env();
@@ -103,30 +137,25 @@ fn test_get_class_info_unknown_index() {
     assert_eq!(file, "UNKNOWN");
 }
 
+#[cfg(not(any(modern_retail_api, feature = "client-mists")))]
+#[test]
+fn test_get_class_info_after_the_last_class_returns_nothing() {
+    let count: i32 = env()
+        .eval("return select('#', GetClassInfo(GetNumClasses() + 1))")
+        .unwrap();
+    assert_eq!(count, 0);
+}
+
 #[test]
 fn test_get_class_info_all_classes() {
     let env = env();
-    let expected = [
-        (1, "Warrior", "WARRIOR"),
-        (2, "Paladin", "PALADIN"),
-        (3, "Hunter", "HUNTER"),
-        (4, "Rogue", "ROGUE"),
-        (5, "Priest", "PRIEST"),
-        (6, "Death Knight", "DEATHKNIGHT"),
-        (7, "Shaman", "SHAMAN"),
-        (8, "Mage", "MAGE"),
-        (9, "Warlock", "WARLOCK"),
-        (10, "Monk", "MONK"),
-        (11, "Druid", "DRUID"),
-        (12, "Demon Hunter", "DEMONHUNTER"),
-        (13, "Evoker", "EVOKER"),
-    ];
-    for (idx, exp_name, exp_file) in expected {
+    for (index, (class_id, exp_name, exp_file)) in (1..).zip(classes()) {
         let (name, file, id): (String, String, i32) =
-            env.eval(&format!("return GetClassInfo({})", idx)).unwrap();
-        assert_eq!(name, exp_name, "class index {}", idx);
-        assert_eq!(file, exp_file, "class index {}", idx);
-        assert_eq!(id, idx, "class index {}", idx);
+            env.eval(&format!("return GetClassInfo({index})")).unwrap();
+        assert_eq!(
+            (id, name.as_str(), file.as_str()),
+            (class_id, exp_name, exp_file)
+        );
     }
 }
 
@@ -141,30 +170,53 @@ fn test_localized_class_list() {
     assert_eq!(warrior, "Warrior");
 }
 
-#[test]
-fn test_localized_class_list_all_entries() {
-    let env = env();
-    let count: i32 = env
-        .eval(
-            r#"
-            local t = LocalizedClassList()
-            local n = 0
-            for _ in pairs(t) do n = n + 1 end
-            return n
-            "#,
-        )
-        .unwrap();
-    assert_eq!(count, 13);
+/// `name=TOKEN` of every entry of the class table that `call` returns, sorted.
+fn class_entries(env: &WowLuaEnv, call: &str) -> String {
+    env.eval(&format!(
+        "local rows = {{}} for token, name in pairs({call}) do rows[#rows + 1] = name .. '=' .. token end \
+         table.sort(rows) return table.concat(rows, ',')"
+    ))
+    .unwrap()
+}
+
+fn expected_class_entries() -> String {
+    let mut rows: Vec<String> = classes()
+        .iter()
+        .map(|(_, name, token)| format!("{name}={token}"))
+        .collect();
+    rows.sort();
+    rows.join(",")
 }
 
 #[test]
-fn test_localized_class_list_specific_entries() {
+fn test_localized_class_list_all_entries() {
+    assert_eq!(
+        class_entries(&env(), "LocalizedClassList()"),
+        expected_class_entries()
+    );
+}
+
+#[cfg(not(modern_retail_api))]
+#[test]
+fn fill_localized_class_list_adds_the_classes_of_the_client() {
     let env = env();
-    let (dk, dh): (String, String) = env
-        .eval("local t = LocalizedClassList(); return t['DEATHKNIGHT'], t['DEMONHUNTER']")
-        .unwrap();
-    assert_eq!(dk, "Death Knight");
-    assert_eq!(dh, "Demon Hunter");
+    for call in [
+        "FillLocalizedClassList({}, false)",
+        "FillLocalizedClassList({}, true)",
+        "FillLocalizedClassList({})",
+    ] {
+        assert_eq!(
+            class_entries(&env, call),
+            expected_class_entries(),
+            "{call}"
+        );
+    }
+    env.exec(
+        "local names = {OTHER = 'kept'} \
+         assert(FillLocalizedClassList(names) == names and names.OTHER == 'kept') \
+         assert(not pcall(FillLocalizedClassList))",
+    )
+    .unwrap();
 }
 
 // ============================================================================

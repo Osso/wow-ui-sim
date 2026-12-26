@@ -1,6 +1,7 @@
 //! Authored Wrath attributes of the seeded quests.
 
-use super::{QuestLogEntry, QuestRewardItem, WrathQuestRow};
+use super::{QuestLogEntry, QuestRewardItem, QuestRewardValues, WrathQuestRow};
+use std::collections::HashMap;
 
 fn reward(item_id: u32, name: &str, icon: &str, count: i32) -> QuestRewardItem {
     QuestRewardItem {
@@ -32,6 +33,14 @@ fn set_group_quest(entry: &mut QuestLogEntry) {
     ];
 }
 
+pub(super) fn reward_values() -> HashMap<i32, QuestRewardValues> {
+    let money = QuestRewardValues {
+        money: 1_500,
+        ..Default::default()
+    };
+    HashMap::from([(80001, money)])
+}
+
 /// Authored Wrath scenario for the four seeded quests. The area IDs are INFERRED.
 pub(super) fn with_wrath_attributes(mut entries: Vec<QuestLogEntry>) -> Vec<QuestLogEntry> {
     for entry in &mut entries {
@@ -40,7 +49,6 @@ pub(super) fn with_wrath_attributes(mut entries: Vec<QuestLogEntry>) -> Vec<Ques
             80001 => {
                 entry.wrath = zoned("Elwynn Forest", 30);
                 entry.wrath.is_shareable = true;
-                entry.wrath.reward_money = 1_500;
             }
             90001 => entry.wrath = zoned("The Storm Peaks", 495),
             90101 => {

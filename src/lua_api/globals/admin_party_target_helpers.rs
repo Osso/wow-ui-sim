@@ -53,15 +53,17 @@ pub(super) fn make_target_info(
 }
 
 /// Build a default `PartyMember` for padding when admin grows the
-/// party beyond the seeded roster.
-pub(super) fn default_party_member() -> PartyMember {
+/// party beyond the seeded roster. `slot` is the one-based party slot; it
+/// gives each member its own name, because group code keys members by name
+/// (Wrath `FrameXML/SecureTemplates.lua:938-939`).
+fn default_party_member(slot: usize) -> PartyMember {
     PartyMember {
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
-        name: "Unknown".to_string(),
+        name: format!("Member{slot}"),
         name_cached: true,
         connected: true,
         race_index: None,
@@ -246,7 +248,8 @@ pub(super) fn set_party_size(state: &mut LuaState) -> LuaResult<u32> {
         let mut st = borrow_state_mut(state)?;
         let size_changed = st.party_members.len() != size;
         while st.party_members.len() < size {
-            st.party_members.push(default_party_member());
+            let slot = st.party_members.len() + 1;
+            st.party_members.push(default_party_member(slot));
         }
         st.party_members.truncate(size);
         if size == 0 {

@@ -5,7 +5,7 @@
 //! instead of treating them as generic nil/zero shims.
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-use super::classic_spellbook::get_spell_tab_info;
+use super::classic_spellbook::{get_num_spell_tabs, get_spell_tab_info};
 #[cfg(feature = "client-wrath")]
 use super::wrath_spellbook::{get_num_spell_tabs, get_spell_tab_info};
 #[cfg(not(any(
@@ -14,7 +14,11 @@ use super::wrath_spellbook::{get_num_spell_tabs, get_spell_tab_info};
     feature = "client-anniversary"
 )))]
 use crate::lua_api::game_data::CLASS_LABELS;
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 use crate::lua_api::globals::spellbook_data;
 #[cfg(not(any(
     feature = "client-wrath",
@@ -29,14 +33,22 @@ use crate::lua_api::methods::{borrow_state, create_string};
 )))]
 use crate::lua_bridge::stack_val;
 use rilua::LuaApiMut;
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 use rilua::{LuaResult, Val};
 
 /// `GetNumSpellTabs()` — legacy spellbook tabs map to skill lines.
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 fn get_num_spell_tabs(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> {
     let tab_count = if cfg!(feature = "client-mists") {
-        spellbook_data::num_skill_lines() as f64
+        spellbook_data::catalogue_for_lua(state).len() as f64
     } else {
         1.0
     };
@@ -60,13 +72,14 @@ fn get_spell_tab_info(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> 
         return get_retail_spell_tab_info(state, tab_index);
     }
 
-    let Some(skill_line) = spellbook_data::get_skill_line(tab_index) else {
+    let lines = spellbook_data::catalogue_for_lua(state);
+    let Some(skill_line) = spellbook_data::line_at(lines, tab_index) else {
         state.push(Val::Nil);
         return Ok(1);
     };
 
     let name = create_string(state, skill_line.name);
-    let offset = spellbook_data::skill_line_offset(tab_index);
+    let offset = spellbook_data::line_offset(lines, tab_index);
     let spell_count = skill_line.spells.len();
     let off_spec_id = skill_line.off_spec_id.unwrap_or(0);
     let spec_id = skill_line.spec_id.unwrap_or(0);
@@ -121,5 +134,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::wrath_spellbook::register_actions(lua)?;
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     super::classic_spellbook::register(lua)?;
+    #[cfg(classic_client_api)]
+    super::legacy_spell_book_verbs::register(lua)?;
     Ok(())
 }

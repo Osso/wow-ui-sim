@@ -25,7 +25,7 @@ macro_rules! map_table {
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 macro_rules! map_table {
     ($file:literal) => {
-        include_str!(concat!("../data/db2/era-1.15.9.70576/", $file))
+        include_str!(concat!("../data/db2/era-1.15.9.70003/", $file))
     };
 }
 

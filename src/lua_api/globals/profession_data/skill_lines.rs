@@ -203,6 +203,16 @@ fn known_child_lines(
     lines.filter(move |line| own_rank(crafting, line.id).current > 0)
 }
 
+/// The profession and its lines for expansions that have a rank. VERIFIED on Retail (clean-room
+/// answer 166): the category list starts from these lines.
+pub fn learned_line_ids(crafting: &CraftingState, base: &'static ProfessionInfo) -> Vec<i32> {
+    let children = known_child_lines(crafting, base).map(|line| line.id);
+    std::iter::once(base.skill_line_id)
+        .filter(|&id| line_rank(crafting, id).current > 0)
+        .chain(children)
+        .collect()
+}
+
 /// The line of a profession that is opened, or `None` for the profession itself.
 ///
 /// VERIFIED on Retail and Forever (clean-room answer 159, A.2): the candidates are the skill lines

@@ -1,7 +1,7 @@
 //! rilua RustFn equivalents of button, anchor, hierarchy, and create methods.
 //!
 //! Submodules:
-//! - `shared`      — opt_f32, opt_string, resolve_anchor_target_id, frame_global_or_ref, etc.
+//! - `shared`      — opt_f32, opt_string, required_anchor_target_id, frame_global_or_ref, etc.
 //! - `anchors`     — SetPoint, GetPoint, ClearAllPoints, line endpoints, etc.
 //! - `buttons`     — button state, enable/disable, click, font objects, pushed text offset
 //! - `textures`    — button texture setters/getters, atlas setters, clear methods
@@ -33,8 +33,8 @@ pub(crate) use animations::{
     stop_animation_groups_for_hidden_subtree,
 };
 pub(crate) use font_strings::{
-    apply_font_source_to_frame, create_font_string_for_xml, ensure_button_text_child,
-    is_font_string, project_font_object_for_frame, read_font_object_fields,
+    apply_font_source_to_frame, create_font_string_for_xml, ensure_button_text_child, is_edit_box,
+    is_font_string, project_font_object_for_frame, read_font_object_fields, relink_font_dependent,
     store_font_object_for_frame, update_font_dependents,
 };
 

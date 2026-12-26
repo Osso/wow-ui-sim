@@ -66,6 +66,8 @@ pub struct GuildRenameStatus {
 }
 
 mod recipes;
+#[cfg(classic_client_api)]
+mod roster_commands;
 
 pub type GuildRecipeQuery = (i32, i32, Option<i32>);
 
@@ -80,11 +82,15 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetGuildTabardInfo",
         get_guild_tabard_info,
     )?;
+    register_capability_queries(state, namespace)?;
     if ACTIVE.shares_retail_12_api() {
         register_rename_methods(state, namespace)?;
-    }
-    if ACTIVE.shares_retail_12_api() {
-        register_capability_queries(state, namespace)?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetPreferredPlaySettingsFeatures",
+            get_preferred_play_settings_features,
+        )?;
         register_news_filters(state, namespace)?;
         register_membership_query(state, namespace)?;
     }
@@ -96,6 +102,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if retail_1215 || ACTIVE == ClientProfile::WowForever {
         register_retail_1215_methods(state, namespace)?;
     }
+    #[cfg(classic_client_api)]
+    roster_commands::register(state, namespace)?;
     Ok(())
 }
 
@@ -114,6 +122,7 @@ fn register_preferred_play_methods(state: &mut LuaState, namespace: GcRef<Table>
     )
 }
 
+/// Classic `CommunitiesCalendar.lua:8` and `CommunitiesFrame.lua:996` call them too.
 fn register_capability_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -126,12 +135,6 @@ fn register_capability_queries(state: &mut LuaState, namespace: GcRef<Table>) ->
         namespace,
         "IsGuildReputationEnabled",
         is_guild_reputation_enabled,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetPreferredPlaySettingsFeatures",
-        get_preferred_play_settings_features,
     )
 }
 

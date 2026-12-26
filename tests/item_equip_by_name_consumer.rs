@@ -24,6 +24,7 @@ fn secure_item_action_equips_the_named_weapon(env: &WowLuaEnv) {
         local events = {}
         listener:RegisterEvent('ITEM_LOCK_CHANGED')
         listener:RegisterEvent('ITEM_LOCKED')
+        listener:RegisterEvent('ITEM_UNLOCKED')
         listener:SetScript('OnEvent', function(_, name, bag, slot)
             events[#events + 1] = name .. ',' .. tostring(bag) .. ',' .. tostring(slot)
         end)
@@ -31,14 +32,14 @@ fn secure_item_action_equips_the_named_weapon(env: &WowLuaEnv) {
         button:SetAttribute('type', 'item')
         button:SetAttribute('item', 'item:1009')
         SecureActionButton_OnClick(button, 'LeftButton', false, false, true)
-        assert(table.concat(events, ';') == 'ITEM_LOCK_CHANGED,0,3', table.concat(events, ';'))
+        assert(table.concat(events, ';') == 'ITEM_LOCK_CHANGED,0,3;ITEM_LOCKED,0,3;ITEM_LOCK_CHANGED,0,3;ITEM_UNLOCKED,0,3', table.concat(events, ';'))
         assert(GetInventoryItemID('player', 16) == 1009)
         assert(C_Container.GetContainerItemID(0, 3) == nil)
         assert(not C_Item.IsLocked(ItemLocation:CreateFromEquipmentSlot(16)))
         assert(GetCursorInfo() == nil)
         -- The equipped item is now used, not equipped again.
         SecureActionButton_OnClick(button, 'LeftButton', false, false, true)
-        assert(#events == 1)
+        assert(#events == 4)
     "#).unwrap();
     assert_eq!(env.state().borrow().item_equip.requests.len(), 1);
 }

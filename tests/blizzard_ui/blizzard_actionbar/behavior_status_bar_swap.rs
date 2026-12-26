@@ -50,9 +50,8 @@
 //!
 //! `CanShowBar` (`Mainline/StatusTrackingManagerOverrides.lua:22-40`):
 //! - Reputation: `C_Reputation.GetWatchedFactionData()` non-nil and
-//!   `name ~= ""`. Cold simulator returns the canonical War Within
-//!   faction (id 2590, non-empty name) per
-//!   `workarounds/temporary/reputation_state.rs`, so this arm is **cold true**.
+//!   `name ~= ""`. The test supplies a watched faction
+//!   (`supply_watched_reputation`), so this arm is **true**.
 //! - Honor: `IsWatchingHonorAsXP() or C_PvP.IsActiveBattlefield() or
 //!   IsInActiveWorldPVP()`. All three default false -> **cold false**.
 //! - Artifact: `HasArtifactEquipped() and not IsEquippedArtifactMaxed()
@@ -71,6 +70,12 @@
 //! - HouseFavor: `C_Housing.GetTrackedHouseGuid()`. Defaults nil ->
 //!   **cold false**. Seeding `state.housing.tracked_house_guid =
 //!   Some("...")` flips it to non-nil -> **post-seed true**.
+//!
+//! The Classic clients (Mists, Era, Anniversary) load
+//! `Classic/StatusTrackingManagerOverrides.lua` (`Blizzard_ActionBar_Classic.toc:34-36`).
+//! Its `CanShowBar` (:19-28) knows only Reputation and Experience and returns false for each
+//! other bar, and its `InitializeBars` (:46-62) makes only these two bars. A tracked house
+//! thus changes nothing there: the pair stays `[Experience, Reputation]`.
 //!
 //! ## Cold eligible set
 //!
@@ -171,6 +176,9 @@ fn manager_updates_bars_shown_to_priority_sorted_truncated_indices() {
     test_timeout! {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
         crate::common::supply_levelling_forever_player(env);
+        // The level event starts a fade, and the manager updates no bar before it ends.
+        #[cfg(feature = "client-wowforever")]
+        quiesce_container_fade_animations(env);
         crate::common::supply_watched_reputation(env);
         assert_cold_manager_globals_resolve(env);
         assert_cold_shown_bar_indices_match_priority(env);
@@ -238,18 +246,22 @@ fn seed_tracked_house_guid(env: &WowLuaEnv) {
 }
 
 fn invoke_update_bars_shown(env: &WowLuaEnv) {
-    assert_house_favor_can_show(env);
+    assert_house_favor_eligibility(env);
     quiesce_container_fade_animations(env);
     call_update_bars_shown(env);
 }
 
-fn assert_house_favor_can_show(env: &WowLuaEnv) {
+fn assert_house_favor_eligibility(env: &WowLuaEnv) {
     let house_favor_can_show: bool = env
         .eval(&format!(
             "return {MANAGER_LUA}:CanShowBar(\
              StatusTrackingBarInfo.BarsEnum.HouseFavor) and true or false"
         ))
         .expect("manager:CanShowBar(HouseFavor) probe must run cleanly");
+    if cfg!(classic_client_api) {
+        assert!(!house_favor_can_show, "Classic has no HouseFavor arm");
+        return;
+    }
     assert!(
         house_favor_can_show,
         "After seeding `state.housing.tracked_house_guid = Some(...)`, \
@@ -311,7 +323,21 @@ fn assert_forever_bar_priorities(env: &WowLuaEnv) {
     assert!(priorities.2 > priorities.1 && priorities.1 > priorities.0);
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+// Classic/StatusTrackingManagerOverrides.lua:19-28 has no HouseFavor arm.
+#[cfg(classic_client_api)]
+fn assert_post_update_shown_bar_indices(env: &WowLuaEnv) {
+    assert_eq!(
+        read_shown_bar_indices(env),
+        (
+            EXPECTED_CONTAINER_COUNT,
+            EXPERIENCE_BAR_INDEX,
+            REPUTATION_BAR_INDEX
+        ),
+        "a tracked house does not change the bars of a Classic client"
+    );
+}
+
+#[cfg(not(any(feature = "client-wowforever", classic_client_api)))]
 fn assert_post_update_shown_bar_indices(env: &WowLuaEnv) {
     let (length, first, second) = read_shown_bar_indices(env);
     assert_eq!(

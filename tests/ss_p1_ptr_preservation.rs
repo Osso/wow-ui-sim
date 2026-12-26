@@ -61,8 +61,7 @@ fn install_secret_spell_selector(env: &WowLuaEnv) {
 }
 
 fn load_original_ptr_consumer(env: &WowLuaEnv) {
-    let path = crate::common::blizzard_ui_dir()
-        .join("Blizzard_ActionBar/Shared/ActionButton.lua");
+    let path = crate::common::blizzard_ui_dir().join("Blizzard_ActionBar/Shared/ActionButton.lua");
     let source = std::fs::read_to_string(&path).unwrap_or_else(|error| {
         panic!("required original PTR consumer {}: {error}", path.display())
     });
@@ -160,8 +159,8 @@ fn original_ptr_action_button_preserves_ssp1_secret_spell_selection() {
             .expect("clear widgets before each selector");
             invoke_original_ptr_consumer(&env, selector, tainted);
             assert_widget_timing(&env, "Ssp1PtrNormal", (12.0, 80.0, 1.0));
-            assert_widget_timing(&env, "Ssp1PtrCharge", (12.0, 40.0, 2.0));
-            assert_widget_timing(&env, "Ssp1PtrLoc", (14.0, 24.0, 2.0));
+            assert_widget_timing(&env, "Ssp1PtrCharge", (12.0, 20.0, 2.0));
+            assert_widget_timing(&env, "Ssp1PtrLoc", (14.0, 12.0, 2.0));
 
             env.state()
                 .borrow_mut()
@@ -172,7 +171,7 @@ fn original_ptr_action_button_preserves_ssp1_secret_spell_selection() {
             invoke_original_ptr_consumer(&env, selector, tainted);
             assert_widget_timing(&env, "Ssp1PtrNormal", (0.0, 0.0, 1.0));
             assert_widget_timing(&env, "Ssp1PtrCharge", (0.0, 0.0, 1.0));
-            assert_widget_timing(&env, "Ssp1PtrLoc", (14.0, 24.0, 2.0));
+            assert_widget_timing(&env, "Ssp1PtrLoc", (14.0, 12.0, 2.0));
         }
     }
 }

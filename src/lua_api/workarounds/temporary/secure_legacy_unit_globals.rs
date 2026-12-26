@@ -666,12 +666,6 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "src/lua_api/globals/group_queries.rs:124",
     ),
     unit_global(
-        "UnitIsPVPSanctioned",
-        ALL_PROFILES,
-        ALL_PROFILES,
-        "src/lua_api/globals/stubs/global_stubs.rs:137",
-    ),
-    unit_global(
         "UnitIsPartyLeader",
         WRATH_ONLY_PROFILE,
         WRATH_ONLY_PROFILE,

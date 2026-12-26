@@ -5,6 +5,13 @@
 //! then `StatusTrackingManagerMixin:UpdateBarsShown` priority-sorts and
 //! truncates to the two available containers. The resulting pair is
 //! Experience + Honor, so Reputation is the bar that drops.
+//!
+//! The Classic clients (Mists, Era, Anniversary) load
+//! `Classic/StatusTrackingManagerOverrides.lua`. Its `CanShowBar` (:19-28) returns false for
+//! Honor, so the pair stays Experience + Reputation on an active battlefield.
+//!
+//! Wrath does not build this file: its client has no `Blizzard_ActionBar` addon, so
+//! `post_wrath_ui_fixture!` in `tests/blizzard_ui_blizzard_actionbar.rs` excludes it.
 
 use crate::common;
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
@@ -23,6 +30,9 @@ fn active_battlefield_swaps_reputation_for_honor_status_bar() {
     test_timeout! {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
         common::supply_levelling_forever_player(env);
+        // The level event starts a fade, and the manager updates no bar before it ends.
+        #[cfg(feature = "client-wowforever")]
+        quiesce_container_fade_animations(env);
         common::supply_watched_reputation(env);
         assert_cold_status_bars_are_experience_and_reputation(env);
 
@@ -30,8 +40,8 @@ fn active_battlefield_swaps_reputation_for_honor_status_bar() {
         quiesce_container_fade_animations(env);
         fire_battlefield_status_event(env);
 
-        assert_honor_can_show_from_battlefield(env);
-        assert_battlefield_status_bars_are_experience_and_honor(env);
+        assert_honor_eligibility_on_battlefield(env);
+        assert_battlefield_status_bars(env);
     });
     }
 }
@@ -45,7 +55,8 @@ fn fire_battlefield_status_event(env: &WowLuaEnv) {
         .expect("ZONE_CHANGED_NEW_AREA must dispatch cleanly");
 }
 
-fn assert_honor_can_show_from_battlefield(env: &WowLuaEnv) {
+#[cfg(not(classic_client_api))]
+fn assert_honor_eligibility_on_battlefield(env: &WowLuaEnv) {
     let can_show_honor: bool = env
         .eval(&format!(
             "return C_PvP.IsActiveBattlefield() \
@@ -56,6 +67,17 @@ fn assert_honor_can_show_from_battlefield(env: &WowLuaEnv) {
         can_show_honor,
         "active battlefield must make StatusTrackingManager eligible to show Honor"
     );
+}
+
+// The Classic clients have no `C_PvP.IsActiveBattlefield` (wowless API dumps).
+#[cfg(classic_client_api)]
+fn assert_honor_eligibility_on_battlefield(env: &WowLuaEnv) {
+    let can_show_honor: bool = env
+        .eval(&format!(
+            "return {MANAGER_LUA}:CanShowBar(StatusTrackingBarInfo.BarsEnum.Honor)"
+        ))
+        .expect("honor eligibility probe must run cleanly");
+    assert!(!can_show_honor, "Classic has no Honor arm");
 }
 
 #[cfg(not(feature = "client-wowforever"))]
@@ -82,7 +104,7 @@ fn assert_cold_status_bars_are_experience_and_reputation(env: &WowLuaEnv) {
 }
 
 #[cfg(feature = "client-wowforever")]
-fn assert_battlefield_status_bars_are_experience_and_honor(env: &WowLuaEnv) {
+fn assert_battlefield_status_bars(env: &WowLuaEnv) {
     assert_forever_bar_priorities(env);
     assert_eq!(
         read_shown_bar_indices(env),
@@ -104,8 +126,14 @@ fn assert_forever_bar_priorities(env: &WowLuaEnv) {
     assert!(priorities.2 > priorities.1 && priorities.1 > priorities.0);
 }
 
-#[cfg(not(feature = "client-wowforever"))]
-fn assert_battlefield_status_bars_are_experience_and_honor(env: &WowLuaEnv) {
+// Classic/StatusTrackingManagerOverrides.lua:19-28 has no Honor arm.
+#[cfg(classic_client_api)]
+fn assert_battlefield_status_bars(env: &WowLuaEnv) {
+    assert_cold_status_bars_are_experience_and_reputation(env);
+}
+
+#[cfg(not(any(feature = "client-wowforever", classic_client_api)))]
+fn assert_battlefield_status_bars(env: &WowLuaEnv) {
     let (length, first, second) = read_shown_bar_indices(env);
     assert_eq!(length, EXPECTED_CONTAINER_COUNT);
     assert_eq!(

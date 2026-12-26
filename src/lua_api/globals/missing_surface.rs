@@ -8,7 +8,7 @@ mod character_select;
 mod club_finder;
 mod creature_info;
 mod delves_ui;
-mod encoding_util;
+pub(crate) mod encoding_util;
 mod encounter_events;
 mod encounter_journal;
 mod encounter_warnings;
@@ -23,6 +23,7 @@ mod player_info;
 pub(crate) mod professions;
 mod quest_choice;
 mod quest_log;
+pub(crate) use quest_log::get_num_quest_log_entries;
 mod recruit_a_friend;
 mod scenario_info;
 mod small_namespaces;
@@ -326,7 +327,7 @@ fn register_social_namespace_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_voice_chat_channels::register(state)?;
     #[cfg(feature = "lfg-endgame-edit-policy")]
     c_api::c_lfg_list_policy::register(state)?;
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     c_api::c_pvp_crowd_control::register(state)?;
     c_api::c_social::register_c_social_surface(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

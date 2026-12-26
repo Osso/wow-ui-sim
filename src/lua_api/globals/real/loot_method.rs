@@ -100,11 +100,6 @@ fn set_loot_threshold(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Loot method and master looter selection, shared by `C_PartyInfo.SetLootMethod` and the
 /// Wrath `SetLootMethod`. An unknown method or master name changes nothing.
-#[cfg(any(
-    feature = "retail-12-0-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) fn select_loot_method(
     sim: &mut crate::lua_api::state::SimState,
     method: &str,
@@ -121,11 +116,6 @@ pub(crate) fn select_loot_method(
 }
 
 /// Numeric `Enum.LootMethod` order from `missing_enums.lua`.
-#[cfg(any(
-    feature = "retail-12-0-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) const LOOT_METHOD_TOKENS: [&str; 6] = [
     "freeforall",
     "roundrobin",
@@ -135,11 +125,6 @@ pub(crate) const LOOT_METHOD_TOKENS: [&str; 6] = [
     "personalloot",
 ];
 
-#[cfg(any(
-    feature = "retail-12-0-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 fn master_indices(
     sim: &crate::lua_api::state::SimState,
     method: &str,
@@ -156,6 +141,10 @@ fn master_indices(
         // Only the local player's raid selection is modeled.
         return (name == sim.player.name).then_some((0, 1));
     }
+    // The classic PlayerFrame.lua:117 reads party index 0 as "the player is the master looter".
+    if crate::client_profile::ACTIVE.is_classic() && name == sim.player.name {
+        return Some((0, 0));
+    }
     let index = sim
         .party_members
         .iter()
@@ -164,11 +153,6 @@ fn master_indices(
     Some((party, 0))
 }
 
-#[cfg(any(
-    feature = "retail-12-0-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 fn apply_loot_method(
     sim: &mut crate::lua_api::state::SimState,
     method: &str,

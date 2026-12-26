@@ -32,7 +32,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 serde_json = "1.0"
 libc = "0.2"
 image = "0.25"
-rilua = { git = "https://github.com/Osso/rilua.git", rev = "63b189edf5e2997ca758e864ede254b76de2fcfb" }
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "af5fff7c121a1e1cc4d224fa8dca8826960a3e56" }
 rustc-hash = "2.1.2"
 tokio = { version = "1", features = ["sync", "rt", "time"] }
 iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }
@@ -162,7 +162,7 @@ profile-retail = ["wow-ui-sim/profile-retail"]
 client-retail = ["wow-ui-sim/client-retail", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "profile-retail", "cinematic-summary", "vehicle-seats", "unit-role-assignment", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "prefork-full-ui", "profession-spec-paths"]
 client-ptr = ["wow-ui-sim/client-ptr", "retail-12-1-5", "unit-role-assignment", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "cinematic-summary", "vehicle-seats", "garrison-host-inputs", "explicit-stat-inputs", "profession-spec-paths"]
 client-wrath = ["wow-ui-sim/client-wrath", "action-spell-range"]
-client-mists = ["quest-giver-requests", "wow-ui-sim/client-mists", "prefork-full-ui"]
-client-era = ["quest-giver-requests", "wow-ui-sim/client-era", "aura-spell-classifications"]
-client-anniversary = ["quest-giver-requests", "wow-ui-sim/client-anniversary", "aura-spell-classifications"]
+client-mists = ["action-spell-range", "bnet-chat", "bnet-presence", "quest-giver-requests", "wow-ui-sim/client-mists", "prefork-full-ui"]
+client-era = ["action-spell-range", "bnet-chat", "bnet-presence", "quest-giver-requests", "wow-ui-sim/client-era", "aura-spell-classifications"]
+client-anniversary = ["action-spell-range", "bnet-chat", "bnet-presence", "quest-giver-requests", "wow-ui-sim/client-anniversary", "aura-spell-classifications"]
 client-wowforever = ["wow-ui-sim/client-wowforever", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "vehicle-seats", "unit-role-assignment", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info"]

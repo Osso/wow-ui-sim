@@ -21,7 +21,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) use catalog::{class, race_by_name};
 pub(crate) use events::{EventArg, defer};
 pub(crate) use state::ClassicCreation;
-pub(crate) use submit::{character_limit, realm_name};
+pub(crate) use submit::server_character_limit;
 
 const SCREEN_MEMBERS: &[(&str, rilua::RustFn)] = &[
     ("GetCharacterCreateFacing", get_character_create_facing),

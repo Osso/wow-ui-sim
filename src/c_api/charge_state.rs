@@ -41,13 +41,14 @@ impl SpellChargeState {
         }
     }
 
-    /// The real time of one recovery, if one runs.
+    /// The real time of one recovery, if one runs. `recharge_duration` is real time already:
+    /// the rate does not scale it (answer 222 B). A rate of 0 runs; negative rates do not.
     fn running_seconds(&self) -> Option<f64> {
         let is_running = self.current_charges < self.max_charges
             && self.recharge_start > 0.0
             && self.recharge_duration > 0.0
-            && self.charge_mod_rate > 0.0;
-        is_running.then(|| self.recharge_duration / self.charge_mod_rate)
+            && self.charge_mod_rate >= 0.0;
+        is_running.then_some(self.recharge_duration)
     }
 
     /// The state after the recoveries that ended until `now`. They run one after the other.

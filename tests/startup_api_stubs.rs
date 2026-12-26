@@ -406,12 +406,15 @@ fn assert_bnet_shape(probe: &LfgWorldBnProbe) {
     );
 }
 
-/// Retail/PTR/Forever derive the counts from the default two-friend fixture
-/// (04eaf48352, docs/admin-api/battle-net.md); others keep the inert zeros.
+/// The classic clients, 12.1.5 and Forever derive the counts from the default
+/// two-friend fixture (docs/admin-api/battle-net.md,
+/// docs/specs/wrath-battle-net-friends.md).
 fn expected_bnet_counts() -> (i32, i32, i32, i32) {
     if cfg!(any(
         feature = "retail-12-1-5",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-wrath",
+        classic_client_api
     )) {
         (2, 1, 1, 0)
     } else {

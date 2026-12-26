@@ -1,7 +1,7 @@
 A_Admin.SetPlayerBattleNetInfo('Audit#1234',42,nil,nil,nil,nil,nil,true,true)
 A_Admin.FireEvent('BN_CONNECTED'); A_Admin.FireEvent('FRIENDLIST_UPDATE')
 ToggleFriendsFrame(); tick()
-local b=assert(findVisible(function(f) return f.buttonType==FRIENDS_BUTTON_TYPE_BNET and f.id==1 and f:GetScript('OnEnter') end))
+local b=assert(findVisible(function(f) return f.buttonType==FRIENDS_BUTTON_TYPE_BNET and C_BattleNet.GetFriendAccountInfo(f.id).bnetAccountID==100001 and f:GetScript('OnEnter') end))
 A_Admin.SetMouseOverFrame(b)
 b:GetScript('OnEnter')(b); tick()
 assert(FriendsTooltip:IsVisible() and FriendsTooltipGameAccount2Name:IsVisible(), 'secondary account tooltip hidden')

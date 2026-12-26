@@ -11,7 +11,7 @@ fn cooldown_consumes_real_duration_proxy_and_updates() {
         d:SetTimeFromStart(10, 20, 2)
         cd:SetCooldownFromDurationObject(d)
         local start, total = cd:GetCooldownTimes()
-        assert(start == 10000 and total == 10000)
+        assert(start == 10000 and total == 20000)
         CooldownDurationProbe = d
     "#,
     )
@@ -31,7 +31,7 @@ fn cooldown_consumes_real_duration_proxy_and_updates() {
         d:SetTimeFromStart(30, 12, 3)
         cd:SetCooldownFromDurationObject(d)
         start, total = cd:GetCooldownTimes()
-        assert(start == 30000 and total == 4000)
+        assert(start == 30000 and total == 12000)
     "#,
     )
     .unwrap();
@@ -84,7 +84,10 @@ fn tainted_cooldown_transfer_keeps_secret_timing_out_of_lua() {
         debug.setobjecttaint(transfer, 'CooldownTransferProbe')
         transfer()
     "#).unwrap();
-    assert_eq!(cooldown_timing(&env, "CooldownTransferProbe"), (13.0, 14.0, 14000.0, 3.0));
+    assert_eq!(
+        cooldown_timing(&env, "CooldownTransferProbe"),
+        (13.0, 14.0, 42000.0, 3.0)
+    );
 }
 
 fn cooldown_timing(env: &WowLuaEnv, name: &str) -> (f64, f64, f64, f64) {
@@ -111,7 +114,7 @@ fn cooldown_clear_resets_timing_and_rate() {
     .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectClear"),
-        (12.5, 6.25, 6250.0, 2.5)
+        (12.5, 2.5, 6250.0, 2.5)
     );
     env.exec(
         r#"
@@ -138,15 +141,12 @@ fn cooldown_set_cooldown_stores_timing_and_defaults_rate() {
         -- RuneButtonMixin:ShowAsOnCooldown compares this sum with seconds input.
         local oldEnd = (start + duration) / 1000
         assert(oldEnd == 12.5 + 6.25)
-        assert(DirectSet:GetCooldownDuration() == 15625)
+        assert(DirectSet:GetCooldownDuration() == 6250)
         assert(DirectSet:GetCooldownDisplayDuration() == 6250)
         "#,
     )
     .unwrap();
-    assert_eq!(
-        cooldown_timing(&env, "DirectSet"),
-        (12.5, 6.25, 6250.0, 2.5)
-    );
+    assert_eq!(cooldown_timing(&env, "DirectSet"), (12.5, 2.5, 6250.0, 2.5));
     env.exec("DirectSet:SetCooldown(20.25, 3.5); assert(DirectSet:GetCooldownDuration() == 3500)")
         .unwrap();
     assert_eq!(
@@ -156,54 +156,95 @@ fn cooldown_set_cooldown_stores_timing_and_defaults_rate() {
 }
 
 #[test]
-fn cooldown_set_duration_preserves_start_and_defaults_rate() {
+fn cooldown_getters_round_two_times_and_do_not_scale_by_the_rate() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
+        local cd = CreateFrame("Cooldown")
+        for rate, expected in pairs({ [0.5] = 10000, [2] = 10000, [3] = 9999 }) do
+            cd:SetCooldown(20, 10, rate)
+            local start, duration = cd:GetCooldownTimes()
+            assert(start == 20000 and duration == expected, rate .. ": " .. duration)
+            assert(cd:GetCooldownDuration() == expected)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// 0, a negative rate and a rate below 2^-22 count as 1, without an error.
+#[test]
+fn cooldown_rates_without_a_meaning_become_one() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("InvalidRate = CreateFrame('Cooldown', 'InvalidRate')")
+        .unwrap();
+    for (rate, stored) in [
+        ("nil", 1.0),
+        ("0", 1.0),
+        ("-2", 1.0),
+        ("2 ^ -23", 1.0),
+        ("0.5", 0.5),
+    ] {
+        env.exec(&format!("InvalidRate:SetCooldown(20, 10, {rate})"))
+            .unwrap();
+        assert_eq!(
+            cooldown_timing(&env, "InvalidRate"),
+            (20.0, 10.0 / stored, 10000.0, stored),
+            "rate {rate}"
+        );
+    }
+}
+
+#[test]
+fn cooldown_set_duration_starts_now_and_defaults_rate() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(100)
         DirectDuration = CreateFrame("Cooldown", "DirectDuration")
         DirectDuration:SetCooldown(12.5, 6.25, 2.5)
         DirectDuration:SetCooldownDuration(4.75, 1.5)
         local start, duration = DirectDuration:GetCooldownTimes()
-        assert(start == 12500 and duration == 4750)
-        assert(DirectDuration:GetCooldownDuration() == 7125)
+        assert(start == 100000 and duration == 4751, "native rounds two times")
+        assert(DirectDuration:GetCooldownDuration() == 4751)
         assert(DirectDuration:GetCooldownDisplayDuration() == 4750)
         "#,
     )
     .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectDuration"),
-        (12.5, 4.75, 4750.0, 1.5)
+        (100.0, 3.167, 4750.0, 1.5)
     );
-    env.exec("DirectDuration:SetCooldownDuration(2.25)")
+    env.exec("DirectDuration:SetCooldownDuration(2.25); DirectDuration:SetCooldownDuration(0)")
         .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectDuration"),
-        (12.5, 2.25, 2250.0, 1.0)
+        (100.0, 2.25, 2250.0, 1.0)
     );
 }
 
 #[test]
-fn cooldown_set_unix_stores_literal_start_without_epoch_conversion() {
+fn cooldown_set_unix_stores_whole_unix_seconds() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         DirectUnix = CreateFrame("Cooldown", "DirectUnix")
         DirectUnix:SetCooldownUNIX(1700000000.25, 8.5, 2)
         local start, duration = DirectUnix:GetCooldownTimes()
-        assert(start == 1700000000250 and duration == 8500)
-        assert(DirectUnix:GetCooldownDisplayDuration() == 8500)
+        assert(start == 1700000000 and duration == 8)
+        assert(DirectUnix:GetCooldownDisplayDuration() == 4000)
         "#,
     )
     .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectUnix"),
-        (1700000000.25, 8.5, 8500.0, 2.0)
+        (1700000000.0, 4.0, 4000.0, 2.0)
     );
     env.exec("DirectUnix:SetCooldownUNIX(1700000100.5, 3.25)")
         .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectUnix"),
-        (1700000100.5, 3.25, 3250.0, 1.0)
+        (1700000100.0, 3.0, 3000.0, 1.0)
     );
 }
 
@@ -223,11 +264,11 @@ fn cooldown_zero_duration_respects_clear_if_zero() {
     .unwrap();
     assert_eq!(
         cooldown_timing(&env, "PreserveCooldown"),
-        (7.0, 9.0, 9000.0, 2.0)
+        (7.0, 4.5, 9000.0, 2.0)
     );
     assert_eq!(
         cooldown_timing(&env, "ClearCooldown"),
-        (11.0, 15.0, 15000.0, 3.0)
+        (11.0, 5.0, 15000.0, 3.0)
     );
     for arguments in ["ZeroDuration", "ZeroDuration, true"] {
         env.exec(&format!(
@@ -237,7 +278,7 @@ fn cooldown_zero_duration_respects_clear_if_zero() {
         assert_eq!(cooldown_timing(&env, "ClearCooldown"), (0.0, 0.0, 0.0, 1.0));
         assert_eq!(
             cooldown_timing(&env, "PreserveCooldown"),
-            (7.0, 9.0, 9000.0, 2.0)
+            (7.0, 4.5, 9000.0, 2.0)
         );
     }
 }
@@ -266,11 +307,11 @@ fn cooldown_nonzero_duration_updates_regardless_of_clear_flag() {
         .unwrap();
         assert_eq!(
             cooldown_timing(&env, "UpdatedCooldown"),
-            (30.0, 4.0, 4000.0, 3.0)
+            (30.0, 4.0, 12000.0, 3.0)
         );
         assert_eq!(
             cooldown_timing(&env, "OtherCooldown"),
-            (7.0, 9.0, 9000.0, 2.0)
+            (7.0, 4.5, 9000.0, 2.0)
         );
     }
 }
@@ -343,7 +384,7 @@ fn cooldown_threshold_storage_preserves_fractional_units_and_independence() {
     env.exec(
         r#"
         local cd = CreateFrame('Cooldown')
-        assert(cd:GetMinimumCountdownDuration() == 0)
+        assert(cd:GetMinimumCountdownDuration() == 2000)
         assert(cd:GetCountdownAbbrevThreshold() == 0)
         cd:SetCountdownMillisecondsThreshold(3.25)
         cd:SetMinimumCountdownDuration(91000.5)
@@ -398,8 +439,8 @@ fn cooldown_widget_methods_persist_runtime_state() {
             if cd:GetEdgeScale() ~= 1 then
                 return "edge_scale_should_default_one"
             end
-            if cd:GetMinimumCountdownDuration() ~= 0 then
-                return "minimum_countdown_should_default_zero"
+            if cd:GetMinimumCountdownDuration() ~= 2000 then
+                return "minimum_countdown_should_default_to_2000_ms"
             end
             if cd:GetUseAuraDisplayTime() ~= false then
                 return "use_aura_display_time_should_default_false"
@@ -541,4 +582,64 @@ fn cooldown_widgets_accept_on_cooldown_done_scripts() {
         result,
         "Cooldown widgets should accept the Blizzard OnCooldownDone script handler"
     );
+}
+
+// Answer 222 A2/A3: start = now, 20 s, rate 2. The Cooldown ends at now + 20.
+#[test]
+fn cooldown_from_rated_duration_object_ends_at_start_plus_duration() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local d = C_DurationUtil.CreateDuration()
+        d:SetTimeFromStart(100, 20, 2)
+        local cd = CreateFrame('Cooldown', 'RatedDurationCooldown')
+        cd:SetCooldownFromDurationObject(d)
+        local start, total = cd:GetCooldownTimes()
+        assert(start == 100000 and total == 20000)
+        assert(cd:GetCooldownDisplayDuration() == 20000)
+    "#,
+    )
+    .unwrap();
+    let (start, stored, _, rate) = cooldown_timing(&env, "RatedDurationCooldown");
+    assert_eq!((start, stored, rate), (100.0, 10.0, 2.0));
+    // The widget stores duration / modRate and runs it at modRate.
+    assert_eq!(start + stored * rate, 120.0);
+}
+
+// Answer 222 A3: the Cooldown keeps the end of the object. Retail, PTR and Forever give an
+// end-set and a start-set object a start of 1 ms. Mists passes start and total; the other Classic
+// clients following Mists is inferred.
+#[test]
+fn cooldown_from_duration_object_keeps_the_end_when_the_start_is_limited() {
+    let env = WowLuaEnv::new().unwrap();
+    let limits = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    env.exec(
+        r#"
+        local ended = C_DurationUtil.CreateDuration()
+        ended:SetTimeFromEnd(10, 30, 1)
+        CreateFrame('Cooldown', 'EndSetCooldown'):SetCooldownFromDurationObject(ended)
+        local started = C_DurationUtil.CreateDuration()
+        started:SetTimeFromStart(0, 20)
+        CreateFrame('Cooldown', 'StartZeroCooldown'):SetCooldownFromDurationObject(started)
+    "#,
+    )
+    .unwrap();
+    // A start of 0 with a duration does nothing on the widget (answer 221).
+    let (ended, started) = if limits {
+        ((0.001, 9.999), (0.001, 19.999))
+    } else {
+        ((-20.0, 30.0), (0.0, 0.0))
+    };
+    let (start, stored, ..) = cooldown_timing(&env, "EndSetCooldown");
+    assert_eq!((start, stored), ended);
+    let (start, stored, ..) = cooldown_timing(&env, "StartZeroCooldown");
+    assert_eq!((start, stored), started);
+    env.exec("EndSetCooldown:SetCooldownFromDurationObject(C_DurationUtil.CreateDuration())")
+        .unwrap();
+    let (start, stored, ..) = cooldown_timing(&env, "EndSetCooldown");
+    assert_eq!((start, stored), (0.0, 0.0), "an unset object clears");
 }

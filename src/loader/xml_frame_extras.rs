@@ -4,12 +4,13 @@ use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
 use super::helpers::{
-    escape_lua_string, generate_set_point_code, lua_frame_ref_by_id, lua_global_ref,
-    lua_table_field_ref, rand_id,
+    escape_lua_string, lua_frame_ref_by_id, lua_global_ref, lua_table_field_ref, rand_id,
 };
 use super::helpers_anim::generate_animation_group_code;
 use super::stack_taint::{with_loader_source, with_slot_source};
+use super::xml_color::lua_channels;
 use super::xml_lua_args::XmlLuaArgs;
+use super::xml_texture::texture_color_method;
 
 /// Apply animation groups from the frame and its inherited templates.
 pub(crate) fn apply_animation_groups(
@@ -58,8 +59,20 @@ fn exec_animation_groups(env: &LoaderEnv<'_>, frame: &crate::xml::FrameXml, fram
     }
 }
 
-/// Create the bar texture for a StatusBar from its inline `<BarTexture>` XML element.
+/// Create the bar texture for a StatusBar from its `<BarTexture>` element, then
+/// give the bar the `<BarColor>`.
 pub(crate) fn apply_bar_texture(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    name: &str,
+    inherits: &str,
+    id: u64,
+) -> Result<(), LoadError> {
+    create_bar_texture(env, frame, name, inherits, id)?;
+    apply_bar_color(env, frame, inherits, id)
+}
+
+fn create_bar_texture(
     env: &LoaderEnv<'_>,
     frame: &crate::xml::FrameXml,
     name: &str,
@@ -87,6 +100,96 @@ pub(crate) fn apply_bar_texture(
     })
 }
 
+/// Set the status bar colour from the `<BarColor>` of the frame, else of the
+/// nearest template. The bar texture can come from an earlier template step.
+fn apply_bar_color(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    id: u64,
+) -> Result<(), LoadError> {
+    let color = frame.bar_color().cloned().or_else(|| {
+        crate::xml::get_template_chain(inherits)
+            .iter()
+            .rev()
+            .find_map(|entry| entry.frame.bar_color().cloned())
+    });
+    let Some(color) = color else {
+        return Ok(());
+    };
+    let mut args = XmlLuaArgs::default();
+    let set_color = args.bind_special_texture_method("SetStatusBarColor");
+    let channels = lua_channels(&color, 1.0).join(", ");
+    let parent_ref = lua_frame_ref_by_id(id);
+    let code = format!("local bar = {parent_ref}\nif bar then {set_color}(bar, {channels}) end\n");
+    env.exec_with_args(&code, &args.values)
+        .map_err(|e| LoadError::Lua(format!("Failed to apply BarColor: {e}")))
+}
+
+/// Give a Cooldown the XML values of its own element, else of the nearest
+/// template. It blings at its end only with a `<BlingTexture>` and `drawBling`.
+pub(crate) fn apply_cooldown_xml(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    id: u64,
+) {
+    use crate::widget::WidgetType;
+    let mut state = env.state().borrow_mut();
+    let widget_type = state.widgets.get(id).map(|widget| widget.widget_type);
+    if widget_type != Some(WidgetType::Cooldown) {
+        return;
+    }
+    let chain = crate::xml::get_template_chain(inherits);
+    let templates = chain.iter().rev().map(|entry| &entry.frame);
+    let nearest_first: Vec<_> = std::iter::once(frame).chain(templates).collect();
+    if let Some(widget) = state.widgets.get_mut_visual(id) {
+        set_cooldown_xml_values(widget, &nearest_first);
+    }
+}
+
+fn set_cooldown_xml_values(
+    widget: &mut crate::widget::Frame,
+    nearest_first: &[&crate::xml::FrameXml],
+) {
+    type Flag = fn(&crate::xml::FrameXml) -> Option<bool>;
+    // One `DerefMut` call: the fields are then borrowed one by one.
+    let cold = &mut **widget;
+    let flags: [(&mut bool, Flag); 5] = [
+        (&mut cold.cooldown_draw_bling, |f| f.draw_bling),
+        (&mut cold.cooldown_draw_swipe, |f| f.draw_swipe),
+        (&mut cold.cooldown_draw_edge, |f| f.draw_edge),
+        (&mut cold.cooldown_reverse, |f| f.reverse),
+        (&mut cold.cooldown_hide_countdown, |f| {
+            f.hide_countdown_numbers
+        }),
+    ];
+    for (field, read) in flags {
+        if let Some(value) = nearest_first.iter().find_map(|source| read(source)) {
+            *field = value;
+        }
+    }
+    set_cooldown_minimum_and_bling(widget, nearest_first);
+}
+
+fn set_cooldown_minimum_and_bling(
+    widget: &mut crate::widget::Frame,
+    nearest_first: &[&crate::xml::FrameXml],
+) {
+    let minimum = nearest_first
+        .iter()
+        .find_map(|source| source.minimum_countdown_duration);
+    if let Some(milliseconds) = minimum {
+        widget.cooldown_min_countdown_duration_ms = milliseconds;
+    }
+    let bling = nearest_first
+        .iter()
+        .find_map(|source| source.bling_texture()?.file.clone());
+    if let Some(file) = bling {
+        widget.cooldown_bling_texture = Some(file);
+    }
+}
+
 /// Create and apply the thumb texture declared by a Slider's `<ThumbTexture>`.
 pub(crate) fn apply_thumb_texture(
     env: &LoaderEnv<'_>,
@@ -104,7 +207,7 @@ pub(crate) fn apply_thumb_texture(
     let mut args = XmlLuaArgs::default();
     let name_arg = texture_name_argument(&resolved, &thumb_name);
     let mut code = build_thumb_texture_header(&parent_ref, &name_arg, &mut args);
-    append_texture_common_properties(&mut code, &resolved, name);
+    append_texture_common_properties(&mut code, &resolved, name, &mut args);
     append_thumb_texture_binding(&mut code, &resolved, &thumb_name, &mut args);
     code.push_str("        end\n");
     let declares = |frame: &crate::xml::FrameXml| frame.thumb_texture().is_some();
@@ -211,7 +314,7 @@ fn build_colorselect_texture_code(
         "local parent = {parent_ref}\nif parent then\n    local thumb = {get}(parent)\n    if not thumb then\n        thumb = {create}(parent, {}, \"ARTWORK\")\n    end\n",
         texture_name_argument(texture, texture_name)
     );
-    append_texture_common_properties(&mut code, texture, name);
+    append_texture_common_properties(&mut code, texture, name, args);
     code.push_str(&format!("    {set}(parent, thumb)\n"));
     append_thumb_publication(&mut code, texture, texture_name, args);
     if let Some(parent_key) = texture.parent_key.as_deref() {
@@ -260,7 +363,10 @@ fn resolved_texture_name(
     texture
         .name
         .as_ref()
-        .map(|name| name.replace("$parent", parent_name))
+        .map(|name| {
+            crate::lua_api::globals::create_frame::replace_parent_prefix(name, parent_name)
+                .into_owned()
+        })
         .unwrap_or_else(|| format!("{}{}", anonymous_prefix, rand_id()))
 }
 
@@ -307,10 +413,11 @@ fn append_texture_common_properties(
     code: &mut String,
     texture: &crate::xml::TextureXml,
     parent_name: &str,
+    args: &mut XmlLuaArgs,
 ) {
     append_texture_source_properties(code, "thumb", texture, texture.size.is_none());
     append_texture_size_property(code, "thumb", texture);
-    append_texture_anchor_property(code, "thumb", texture, parent_name);
+    append_texture_anchor_property(code, "thumb", texture, parent_name, args);
     append_texture_tex_coords_property(code, "thumb", texture);
     append_texture_color_property(code, "thumb", texture);
     if texture.hidden == Some(true) {
@@ -378,13 +485,9 @@ fn append_texture_color_property(
     texture: &crate::xml::TextureXml,
 ) {
     if let Some(color) = &texture.color {
-        code.push_str(&format!(
-            "            {var_name}:SetColorTexture({}, {}, {}, {})\n",
-            color.r.unwrap_or(1.0),
-            color.g.unwrap_or(1.0),
-            color.b.unwrap_or(1.0),
-            color.a.unwrap_or(1.0)
-        ));
+        let method = texture_color_method(texture);
+        let channels = lua_channels(color, 1.0).join(", ");
+        code.push_str(&format!("            {var_name}:{method}({channels})\n"));
     }
 }
 
@@ -421,16 +524,11 @@ fn append_texture_anchor_property(
     var_name: &str,
     texture: &crate::xml::TextureXml,
     parent_name: &str,
+    args: &mut XmlLuaArgs,
 ) {
     if let Some(anchors) = &texture.anchors {
         code.push_str(&format!("            {var_name}:ClearAllPoints()\n"));
-        code.push_str(&generate_set_point_code(
-            anchors,
-            var_name,
-            "parent",
-            parent_name,
-            "parent",
-        ));
+        code.push_str(&args.anchor_code(anchors, var_name, parent_name));
     } else if texture.set_all_points == Some(true) {
         code.push_str(&format!("            {var_name}:SetAllPoints(true)\n"));
     }

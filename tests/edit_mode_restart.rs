@@ -10,9 +10,7 @@
 
 use std::path::Path;
 use wow_ui_sim::edit_mode_store::EditModeStorage;
-use wow_ui_sim::loader::{
-    StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
-};
+use wow_ui_sim::loader::{StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::saved_variables::SavedVariablesManager;
 use wow_ui_sim::screen::ScreenKind;
@@ -23,17 +21,9 @@ fn load_and_dispatch_startup_addon(
     toc: &Path,
     kind: StartupAddonLoadKind,
 ) -> Vec<String> {
-    let result = load_startup_addon(&env.loader_env(), toc, kind, None)
-        .unwrap_or_else(|error| panic!("whole Game startup load {name}: {error}"));
+    let result = crate::common::load_startup_addon_as_production(env, name, toc, kind);
     for warning in &result.warnings {
         eprintln!("startup {name}: {warning}");
-    }
-    if kind == StartupAddonLoadKind::Full {
-        env.fire_event_with_args("ADDON_LOADED", &[env.lua_string(name)])
-            .unwrap_or_else(|error| panic!("startup ADDON_LOADED {name}: {error}"));
-    }
-    if name == "Blizzard_EnvironmentCleanup" {
-        env.restore_post_cleanup_globals();
     }
     result.warnings
 }

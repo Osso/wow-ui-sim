@@ -4,16 +4,20 @@
 mod countdown_formatter;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) use countdown_formatter::tick_countdown_formatters;
+mod timing;
+pub(crate) use timing::tick_cooldowns;
+use timing::{
+    BLING_SECONDS, Timing, clamp_start, clear_widget, keep_secret_mark, set_timing, start_now,
+};
 
 use super::shared::{animation_group_id_for_frame, opt_string, val_to_bool, val_to_f64};
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::frame::methods::core_state;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
 use crate::lua_api::frame::methods::secret_origin::{require_readable, require_timing_readable};
 use crate::lua_api::globals::lua_duration_object::{
-    duration_has_secret_values, read_cooldown_widget_timing,
+    duration_has_secret_values, is_duration_object, read_cooldown_widget_timing,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, call_function_state_multi,
@@ -67,28 +71,14 @@ fn get_countdown_formatter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn normalize_mod_rate(r: f64) -> f64 {
-    if r <= 0.0 { 1.0 } else { r }
-}
-
-fn apply_cooldown_state(
-    frame: &mut crate::widget::Frame,
-    start: f64,
-    duration: f64,
-    mod_rate: f64,
-) {
-    frame.cooldown_start = start;
-    frame.cooldown_duration = duration;
-    frame.cooldown_display_duration_ms = duration.max(0.0) * 1000.0;
-    frame.cooldown_mod_rate = normalize_mod_rate(mod_rate);
-}
-
 fn clear_cooldown_timing(frame: &mut crate::widget::Frame) {
     frame.secret_timing = false;
+    frame.cooldown_unix = false;
     frame.cooldown_start = 0.0;
     frame.cooldown_duration = 0.0;
     frame.cooldown_display_duration_ms = 0.0;
     frame.cooldown_mod_rate = 1.0;
+    frame.cooldown_bling_end = None;
 }
 
 fn font_object_from_arg(state: &mut LuaState, arg_index: i32) -> Option<Val> {
@@ -184,18 +174,28 @@ pub(super) fn set_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 fn apply_cooldown(state: &mut LuaState, id: u64) -> LuaResult<u32> {
     let start = read_cooldown_number(state, 2)?;
     let duration = read_cooldown_number(state, 3)?;
-    let mod_rate = normalize_mod_rate(read_cooldown_number(state, 4)?);
-    let secret_timing = cooldown_inputs_are_secret(state, 2..=4);
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.secret_timing = secret_timing;
-        apply_cooldown_state(f, start, duration, mod_rate);
-    }
-    drop(sim);
-    if UPDATE_COOLDOWN_VISIBILITY && duration > 0.0 {
-        core_state::show(state)?;
-    }
+    let mod_rate = read_cooldown_number(state, 4)?;
+    let secret = cooldown_inputs_are_secret(state, 2..=4);
+    let timing = Timing {
+        start,
+        duration,
+        mod_rate,
+        secret,
+        unix: false,
+    };
+    set_timing(state, id, timing)?;
     Ok(0)
+}
+
+/// A `SetCooldownUNIX` time: whole seconds in the unsigned 32-bit range.
+fn read_unix_seconds(state: &LuaState, index: i32) -> LuaResult<f64> {
+    let value = read_cooldown_number(state, index)?;
+    if !(0.0..=f64::from(u32::MAX)).contains(&value) {
+        return Err(rilua::runtime_error(
+            "outside of expected range 0 to 4294967295",
+        ));
+    }
+    Ok(value.trunc())
 }
 
 pub(super) fn set_cooldown_unix(state: &mut LuaState) -> LuaResult<u32> {
@@ -204,7 +204,18 @@ pub(super) fn set_cooldown_unix(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetCooldownUNIX");
         return Ok(0);
     }
-    apply_cooldown(state, id)
+    let start = read_unix_seconds(state, 2)?;
+    let duration = read_unix_seconds(state, 3)?;
+    let mod_rate = read_cooldown_number(state, 4)?;
+    let timing = Timing {
+        start,
+        duration,
+        mod_rate,
+        secret: cooldown_inputs_are_secret(state, 2..=4),
+        unix: true,
+    };
+    set_timing(state, id, timing)?;
+    Ok(0)
 }
 
 pub(super) fn set_cooldown_from_expiration_time(state: &mut LuaState) -> LuaResult<u32> {
@@ -215,14 +226,16 @@ pub(super) fn set_cooldown_from_expiration_time(state: &mut LuaState) -> LuaResu
     }
     let expiration = read_cooldown_number(state, 2)?;
     let duration = read_cooldown_number(state, 3)?;
-    let mod_rate = normalize_mod_rate(read_cooldown_number(state, 4)?);
-    let secret_timing = cooldown_inputs_are_secret(state, 2..=4);
-    let start = expiration - duration;
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.secret_timing = secret_timing;
-        apply_cooldown_state(f, start, duration, mod_rate);
-    }
+    let mod_rate = read_cooldown_number(state, 4)?;
+    let secret = cooldown_inputs_are_secret(state, 2..=4);
+    let timing = Timing {
+        start: expiration - duration,
+        duration,
+        mod_rate,
+        secret,
+        unix: false,
+    };
+    set_timing(state, id, clamp_start(timing))?;
     Ok(0)
 }
 
@@ -233,26 +246,42 @@ pub(super) fn set_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let duration = read_cooldown_number(state, 2)?;
-    let mod_rate = normalize_mod_rate(read_cooldown_number(state, 3)?);
-    let secret_timing = cooldown_inputs_are_secret(state, 2..=3);
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.secret_timing |= secret_timing;
-        let start = f.cooldown_start;
-        apply_cooldown_state(f, start, duration, mod_rate);
+    let mod_rate = read_cooldown_number(state, 3)?;
+    let secret = cooldown_inputs_are_secret(state, 2..=3);
+    if duration == 0.0 {
+        keep_secret_mark(state, id, secret)?;
+        return Ok(0);
     }
+    let timing = Timing {
+        start: start_now(state)?,
+        duration,
+        mod_rate,
+        secret,
+        unix: false,
+    };
+    set_timing(state, id, timing)?;
     Ok(0)
+}
+
+/// The start and the full duration that the getters give: milliseconds, or
+/// seconds in Unix mode. Both roundings are native: 10 s at rate 3 gives 9999.
+fn public_times(frame: &crate::widget::Frame) -> (f64, f64) {
+    let units = if frame.cooldown_unix { 1.0 } else { 1000.0 };
+    let stored = match frame.cooldown_bling_end {
+        Some(_) => BLING_SECONDS,
+        None => frame.cooldown_duration,
+    };
+    (
+        frame.cooldown_start * units,
+        (stored * units * frame.cooldown_mod_rate).round(),
+    )
 }
 
 pub(super) fn get_cooldown_times(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     require_timing_readable(state, id)?;
     let sim = borrow_state(state)?;
-    let (s, d) = sim
-        .widgets
-        .get(id)
-        .map(|f| (f.cooldown_start * 1000.0, f.cooldown_duration * 1000.0))
-        .unwrap_or((0.0, 0.0));
+    let (s, d) = sim.widgets.get(id).map(public_times).unwrap_or((0.0, 0.0));
     drop(sim);
     (s, d).into_stack(state)
 }
@@ -264,7 +293,7 @@ pub(super) fn get_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     let v = sim
         .widgets
         .get(id)
-        .map(|f| f.cooldown_duration * 1000.0 * f.cooldown_mod_rate)
+        .map(|f| public_times(f).1)
         .unwrap_or(0.0);
     drop(sim);
     v.into_stack(state)
@@ -289,14 +318,7 @@ pub(super) fn clear(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "Clear");
         return Ok(0);
     }
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        clear_cooldown_timing(f);
-    }
-    drop(sim);
-    if UPDATE_COOLDOWN_VISIBILITY {
-        core_state::hide(state)?;
-    }
+    clear_widget(state, id)?;
     Ok(0)
 }
 
@@ -662,6 +684,10 @@ pub(super) fn set_from_duration_object(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let duration_object = stack_val(state, 2);
+    if matches!(duration_object, Val::Nil) {
+        clear_widget(state, id)?;
+        return Ok(0);
+    }
     let secret = duration_has_secret_values(state, duration_object);
     let timing = read_cooldown_timing(state, duration_object, secret)?;
     apply_duration_timing(state, id, timing, secret)?;
@@ -682,6 +708,11 @@ fn read_cooldown_timing(
     require_readable(state, secret)?;
     match call_duration_method(state, object, "IsZero")? {
         Val::Bool(true) => Ok(None),
+        // `GetStartTime` of an end-set object can be limited to 0, and start + duration is then
+        // not its end. The widget needs the configured end (answer 222 A3).
+        Val::Bool(false) if is_duration_object(state, object) => {
+            read_cooldown_widget_timing(state).map(Some)
+        }
         Val::Bool(false) => Ok(Some([
             read_duration_number(state, object, "GetStartTime")?,
             read_duration_number(state, object, "GetTotalDuration")?,
@@ -697,19 +728,33 @@ fn apply_duration_timing(
     timing: Option<[f64; 3]>,
     secret: bool,
 ) -> LuaResult<()> {
-    let preserve_if_zero = matches!(stack_val(state, 3), Val::Bool(false));
+    let Some([start, duration, mod_rate]) = timing else {
+        return apply_zero_duration(state, id, secret);
+    };
+    let timing = Timing {
+        start,
+        duration,
+        mod_rate,
+        secret,
+        unix: false,
+    };
+    set_timing(state, id, clamp_start(timing))
+}
+
+/// A zero duration clears, unless the `clearIfZero` argument is false.
+fn apply_zero_duration(state: &mut LuaState, id: u64, secret: bool) -> LuaResult<()> {
+    let preserve = matches!(stack_val(state, 3), Val::Bool(false));
+    if !preserve {
+        clear_widget(state, id)?;
+    }
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        if let Some([start, duration, mod_rate]) = timing {
-            apply_cooldown_state(frame, start, duration, mod_rate);
-        } else if preserve_if_zero {
+        if !preserve {
+            frame.secret_timing = secret;
+        } else if secret && ACTIVE.uses_retail_model() {
             // A public readout would distinguish a secret zero from a nonzero input.
-            frame.secret_timing |= secret && ACTIVE.uses_retail_model();
-            return Ok(());
-        } else {
-            clear_cooldown_timing(frame);
+            frame.secret_timing = true;
         }
-        frame.secret_timing = secret;
     }
     Ok(())
 }

@@ -2,10 +2,12 @@
 //! Indexed and earlier name queries share the existing simulator projection.
 
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set_static};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::state::BnetBlockedEntry;
+use crate::lua_api::state::BnetFriendInvite;
+use crate::lua_api::state::SimState;
 use crate::lua_api::state::SocialFriend;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-use crate::lua_api::state::{BnetBlockedEntry, BnetFriendInvite};
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::state_types::BnetFriend;
 use crate::lua_bridge::FromStack;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -15,6 +17,45 @@ pub(crate) fn friends_in_display_order(friends: &[SocialFriend]) -> Vec<SocialFr
     let mut ordered = friends.to_vec();
     ordered.sort_by_key(|friend| !friend.is_online);
     ordered
+}
+
+/// The friend indices of the stock lists: records that are friends, those with a game online
+/// first, each group in record order. Retail, PTR and Forever put the favorites before them
+/// (`Mainline/FriendsFrame.lua:856-887` reads `1..numBNetFavorite` as favorites); online
+/// favorites first is INFERRED.
+pub(crate) fn bnet_friends_in_display_order(sim: &SimState) -> Vec<&BnetFriend> {
+    #[cfg(feature = "client-wrath")]
+    if !wrath_bnet_is_connected(sim) {
+        return Vec::new();
+    }
+    let favorites_first = !cfg!(any(feature = "client-wrath", classic_client_api));
+    let mut listed: Vec<&BnetFriend> = sim.bnet_friends.iter().filter(|f| f.is_friend).collect();
+    listed.sort_by_key(|friend| {
+        let online = friend.game_accounts.iter().any(|a| a.is_online);
+        (!(favorites_first && friend.is_favorite), !online)
+    });
+    listed
+}
+
+/// Wrath lists no friend and no invite while Battle.net is off or not connected.
+#[cfg(feature = "client-wrath")]
+pub(crate) fn wrath_bnet_is_connected(sim: &SimState) -> bool {
+    sim.bnet_connection.features_enabled && sim.bnet_connection.connected
+}
+
+/// The friend at a 1-based index of that order.
+pub(crate) fn bnet_friend_at(sim: &SimState, index: i32) -> Option<&BnetFriend> {
+    let offset = usize::try_from(index).ok()?.checked_sub(1)?;
+    bnet_friends_in_display_order(sim).get(offset).copied()
+}
+
+/// The 1-based index of an account in that order.
+pub(crate) fn bnet_friend_display_index(sim: &SimState, account_id: i32) -> Option<i32> {
+    let listed = bnet_friends_in_display_order(sim);
+    let position = listed
+        .iter()
+        .position(|f| f.bnet_account_id == account_id)?;
+    Some(position as i32 + 1)
 }
 
 /// Simulator response policy: enqueue refresh notification over the supplied list.
@@ -46,12 +87,23 @@ pub(crate) fn set_social_ignore_name(state: &mut LuaState) -> rilua::LuaResult<u
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_player_battle_net_info(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    use crate::c_api::c_battle_net::Presence;
     use crate::lua_api::state_types::PlayerBattleNetInfo;
     let battle_tag = Option::<String>::from_stack(state, 1)?;
     let account_id = Option::<i32>::from_stack(state, 2)?.unwrap_or_default();
     let broadcast_text = Option::<String>::from_stack(state, 3)?.unwrap_or_default();
     let is_afk = Option::<bool>::from_stack(state, 4)?.unwrap_or(false);
     let is_dnd = Option::<bool>::from_stack(state, 5)?.unwrap_or(false);
+    let presence = match (is_afk, is_dnd) {
+        (true, true) => {
+            return Err(rilua::runtime_error(
+                "SetPlayerBattleNetInfo: isAFK and isDND exclude each other",
+            ));
+        }
+        (true, false) => Presence::Afk,
+        (false, true) => Presence::Dnd,
+        (false, false) => Presence::Available,
+    };
     let is_real_id_enabled = Option::<bool>::from_stack(state, 6)?.unwrap_or(false);
     let is_appear_offline = Option::<bool>::from_stack(state, 7)?.unwrap_or(false);
     let connected = Option::<bool>::from_stack(state, 8)?.unwrap_or(false);
@@ -60,12 +112,11 @@ pub(crate) fn set_player_battle_net_info(state: &mut LuaState) -> rilua::LuaResu
     sim.player_bnet_info = PlayerBattleNetInfo {
         battle_tag,
         account_id,
-        broadcast_text,
-        is_afk,
-        is_dnd,
         is_real_id_enabled,
         is_appear_offline,
     };
+    sim.bnet_custom_message = broadcast_text;
+    sim.bnet_presence = presence;
     sim.player_bnet_account_present = true;
     sim.bnet_connection = crate::lua_api::state_types::BattleNetConnectionState {
         features_enabled,
@@ -90,7 +141,6 @@ pub(crate) fn set_battle_net_account_features(state: &mut LuaState) -> rilua::Lu
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_battle_net_friend_invite(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let invite = BnetFriendInvite {
@@ -122,7 +172,6 @@ pub(crate) fn set_battle_net_friend_invite(state: &mut LuaState) -> rilua::LuaRe
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_battle_net_friend_state(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let is_friend = bool::from_stack(state, 2)?;
@@ -164,6 +213,27 @@ pub(crate) fn set_social_blocked_entry(state: &mut LuaState) -> rilua::LuaResult
     } else {
         sim.bnet_blocked_entries[index - 1] = entry;
     }
+    Ok(0)
+}
+
+/// Adds one row of the reply to `BNRequestFOFInfo(accountID)`.
+pub(crate) fn set_battle_net_friend_of_friend(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let account_id = i32::from_stack(state, 1)?;
+    let row = crate::lua_api::state_types::FriendOfFriend {
+        id: i32::from_stack(state, 2)?,
+        account_name: String::from_stack(state, 3)?,
+        mutual: bool::from_stack(state, 4)?,
+    };
+    let mut sim = borrow_state_mut(state)?;
+    let rows = sim.world.friend_of_friend_rows.entry(account_id);
+    rows.or_default().push(row);
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+pub(crate) fn set_battle_net_local_account_id(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let id = Option::<i32>::from_stack(state, 1)?;
+    borrow_state_mut(state)?.legacy_bnet.local_account_id = id;
     Ok(0)
 }
 

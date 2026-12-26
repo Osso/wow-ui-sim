@@ -27,7 +27,6 @@ Button:CanNonSpaceWrap
 Button:CanSetUnit
 Button:CanWordWrap
 Button:CancelOpenCheckout
-Button:ChildUpdate
 Button:Clear
 Button:ClearColorWheelTexture
 Button:ClearFocus
@@ -38,7 +37,6 @@ Button:ClearLines
 Button:ClearModel
 Button:ClearPadding
 Button:ClearScene
-Button:ClearText
 Button:ClearTextureSlice
 Button:ClearTransform
 Button:ClearUnits
@@ -47,10 +45,10 @@ Button:CloseCheckout
 Button:CopyTooltip
 Button:CreateActor
 Button:CreateAnimation
-Button:CreateControlPoint
 Button:CycleVariation
 Button:DrawBlob
 Button:DrawNone
+Button:DrawQuestBlob
 Button:EnableRegenerateOnResponse
 Button:EnableSubtitles
 Button:FadeOut
@@ -66,6 +64,9 @@ Button:GetAnchorType
 Button:GetAnimationSpeedMultiplier
 Button:GetAnimations
 Button:GetAtlas
+Button:GetBackdrop
+Button:GetBackdropBorderColor
+Button:GetBackdropColor
 Button:GetBlendMode
 Button:GetBlinkSpeed
 Button:GetCamDistanceScale
@@ -186,6 +187,7 @@ Button:GetNumLetters
 Button:GetNumLines
 Button:GetNumMaskTextures
 Button:GetNumMessages
+Button:GetNumTooltips
 Button:GetNumber
 Button:GetObeyStepOnDrag
 Button:GetOrCreateGroup
@@ -288,12 +290,9 @@ Button:IsDone
 Button:IsDown
 Button:IsDownOver
 Button:IsDraggingThumb
-Button:IsEditModeDragging
 Button:IsEquippedItem
 Button:IsGeoReady
-Button:IsInDefaultPosition
 Button:IsInIMECompositionMode
-Button:IsInitialized
 Button:IsInterpolating
 Button:IsLightVisible
 Button:IsMenuOpen
@@ -310,17 +309,15 @@ Button:IsReverse
 Button:IsSecureText
 Button:IsSetToFinalAlpha
 Button:IsSlotAllowed
+Button:IsSlotVisible
 Button:IsSnappingToPixelGrid
 Button:IsStatusBarDesaturated
 Button:IsStopped
-Button:IsSystemSettingDefault
 Button:IsTextCopyable
 Button:IsTruncated
 Button:IsUsingModelCenterToTransform
 Button:MakeCurrentCameraCustom
 Button:MarkDisplayDirty
-Button:NavigateHome
-Button:NavigateTo
 Button:NotifyUpdate
 Button:NumLines
 Button:OnReleased
@@ -373,8 +370,11 @@ Button:SetArchBlobRingAlpha
 Button:SetArchBlobRingScalar
 Button:SetArchBlobRingTexture
 Button:SetAtlas
+Button:SetAuctionItem
+Button:SetAuctionSellItem
 Button:SetAutoDress
 Button:SetAutoFocus
+Button:SetBackdrop
 Button:SetBackdropBorderColor
 Button:SetBackdropColor
 Button:SetBackpackToken
@@ -387,6 +387,7 @@ Button:SetBlockingLoadsRequested
 Button:SetBorderAlpha
 Button:SetBorderScalar
 Button:SetBorderTexture
+Button:SetBuybackItem
 Button:SetCamDistanceScale
 Button:SetCamera
 Button:SetCameraDistance
@@ -451,6 +452,7 @@ Button:SetEdgeScale
 Button:SetEdgeTexture
 Button:SetEndDelay
 Button:SetEndPoint
+Button:SetEquipmentSet
 Button:SetExistingSocketGem
 Button:SetFacing
 Button:SetFadeDuration
@@ -466,7 +468,6 @@ Button:SetFlipBookFrameHeight
 Button:SetFlipBookFrameWidth
 Button:SetFlipBookFrames
 Button:SetFlipBookRows
-Button:SetFocus
 Button:SetFogColor
 Button:SetFogFar
 Button:SetFogNear
@@ -484,6 +485,7 @@ Button:SetGlow
 Button:SetGlyph
 Button:SetGradient
 Button:SetGradientMask
+Button:SetGuildBankItem
 Button:SetHeirloomByItemID
 Button:SetHideCountdownNumbers
 Button:SetHighlightColor
@@ -514,6 +516,8 @@ Button:SetLightPosition
 Button:SetLightType
 Button:SetLightVisible
 Button:SetLooping
+Button:SetLootItem
+Button:SetLootRollItem
 Button:SetMapID
 Button:SetMask
 Button:SetMaskScalar
@@ -522,6 +526,8 @@ Button:SetMaxBytes
 Button:SetMaxLetters
 Button:SetMaxLines
 Button:SetMaxResize
+Button:SetMerchantCostItem
+Button:SetMerchantItem
 Button:SetMiddleTexture
 Button:SetMinMaxValues
 Button:SetMinResize
@@ -559,6 +565,7 @@ Button:SetPanExtentPercentage
 Button:SetParticlesEnabled
 Button:SetPassword
 Button:SetPaused
+Button:SetPetAction
 Button:SetPitch
 Button:SetPlayerPingScale
 Button:SetPlayerPingTexture
@@ -568,6 +575,7 @@ Button:SetPlayerTextureWidth
 Button:SetPlaying
 Button:SetPortraitZoom
 Button:SetPosition
+Button:SetPossession
 Button:SetQuestBlobInsideAlpha
 Button:SetQuestBlobInsideTexture
 Button:SetQuestBlobOutsideAlpha
@@ -575,6 +583,11 @@ Button:SetQuestBlobOutsideTexture
 Button:SetQuestBlobRingAlpha
 Button:SetQuestBlobRingScalar
 Button:SetQuestBlobRingTexture
+Button:SetQuestItem
+Button:SetQuestLogItem
+Button:SetQuestLogRewardSpell
+Button:SetQuestLogSpecialItem
+Button:SetQuestRewardSpell
 Button:SetRadians
 Button:SetResetCallback
 Button:SetReverse
@@ -604,6 +617,7 @@ Button:SetSnapToPixelGrid
 Button:SetSocketGem
 Button:SetSocketedItem
 Button:SetSpacing
+Button:SetSpell
 Button:SetSpellBookItem
 Button:SetSpellByID
 Button:SetSpriteSheetCell
@@ -648,10 +662,13 @@ Button:SetTimerDuration
 Button:SetToAlpha
 Button:SetToFinalAlpha
 Button:SetToTargetValue
+Button:SetTotem
 Button:SetToyByItemID
+Button:SetTracking
 Button:SetTradePlayerItem
 Button:SetTradeSkillItem
 Button:SetTradeTargetItem
+Button:SetTrainerService
 Button:SetTransform
 Button:SetUiMapID
 Button:SetUnit
@@ -700,6 +717,7 @@ Button:UnregisterCallback
 Button:UnregisterForWidgetSet
 Button:UpdateBlips
 Button:UpdateCamera
+Button:UpdateColorByID
 Button:UpdateHeight
 Button:UpdateItemContextMatching
 Button:UpdateMouseOverTooltip
@@ -736,7 +754,6 @@ CheckButton:CanNonSpaceWrap
 CheckButton:CanSetUnit
 CheckButton:CanWordWrap
 CheckButton:CancelOpenCheckout
-CheckButton:ChildUpdate
 CheckButton:Clear
 CheckButton:ClearColorWheelTexture
 CheckButton:ClearFocus
@@ -747,7 +764,6 @@ CheckButton:ClearLines
 CheckButton:ClearModel
 CheckButton:ClearPadding
 CheckButton:ClearScene
-CheckButton:ClearText
 CheckButton:ClearTextureSlice
 CheckButton:ClearTransform
 CheckButton:ClearUnits
@@ -756,10 +772,10 @@ CheckButton:CloseCheckout
 CheckButton:CopyTooltip
 CheckButton:CreateActor
 CheckButton:CreateAnimation
-CheckButton:CreateControlPoint
 CheckButton:CycleVariation
 CheckButton:DrawBlob
 CheckButton:DrawNone
+CheckButton:DrawQuestBlob
 CheckButton:EnableRegenerateOnResponse
 CheckButton:EnableSubtitles
 CheckButton:FadeOut
@@ -775,6 +791,9 @@ CheckButton:GetAnchorType
 CheckButton:GetAnimationSpeedMultiplier
 CheckButton:GetAnimations
 CheckButton:GetAtlas
+CheckButton:GetBackdrop
+CheckButton:GetBackdropBorderColor
+CheckButton:GetBackdropColor
 CheckButton:GetBlendMode
 CheckButton:GetBlinkSpeed
 CheckButton:GetCamDistanceScale
@@ -892,6 +911,7 @@ CheckButton:GetNumLetters
 CheckButton:GetNumLines
 CheckButton:GetNumMaskTextures
 CheckButton:GetNumMessages
+CheckButton:GetNumTooltips
 CheckButton:GetNumber
 CheckButton:GetObeyStepOnDrag
 CheckButton:GetOrCreateGroup
@@ -994,12 +1014,9 @@ CheckButton:IsDone
 CheckButton:IsDown
 CheckButton:IsDownOver
 CheckButton:IsDraggingThumb
-CheckButton:IsEditModeDragging
 CheckButton:IsEquippedItem
 CheckButton:IsGeoReady
-CheckButton:IsInDefaultPosition
 CheckButton:IsInIMECompositionMode
-CheckButton:IsInitialized
 CheckButton:IsInterpolating
 CheckButton:IsLightVisible
 CheckButton:IsMenuOpen
@@ -1016,17 +1033,15 @@ CheckButton:IsReverse
 CheckButton:IsSecureText
 CheckButton:IsSetToFinalAlpha
 CheckButton:IsSlotAllowed
+CheckButton:IsSlotVisible
 CheckButton:IsSnappingToPixelGrid
 CheckButton:IsStatusBarDesaturated
 CheckButton:IsStopped
-CheckButton:IsSystemSettingDefault
 CheckButton:IsTextCopyable
 CheckButton:IsTruncated
 CheckButton:IsUsingModelCenterToTransform
 CheckButton:MakeCurrentCameraCustom
 CheckButton:MarkDisplayDirty
-CheckButton:NavigateHome
-CheckButton:NavigateTo
 CheckButton:NotifyUpdate
 CheckButton:NumLines
 CheckButton:OnReleased
@@ -1079,8 +1094,11 @@ CheckButton:SetArchBlobRingAlpha
 CheckButton:SetArchBlobRingScalar
 CheckButton:SetArchBlobRingTexture
 CheckButton:SetAtlas
+CheckButton:SetAuctionItem
+CheckButton:SetAuctionSellItem
 CheckButton:SetAutoDress
 CheckButton:SetAutoFocus
+CheckButton:SetBackdrop
 CheckButton:SetBackdropBorderColor
 CheckButton:SetBackdropColor
 CheckButton:SetBackpackToken
@@ -1093,6 +1111,7 @@ CheckButton:SetBlockingLoadsRequested
 CheckButton:SetBorderAlpha
 CheckButton:SetBorderScalar
 CheckButton:SetBorderTexture
+CheckButton:SetBuybackItem
 CheckButton:SetCamDistanceScale
 CheckButton:SetCamera
 CheckButton:SetCameraDistance
@@ -1154,6 +1173,7 @@ CheckButton:SetEdgeScale
 CheckButton:SetEdgeTexture
 CheckButton:SetEndDelay
 CheckButton:SetEndPoint
+CheckButton:SetEquipmentSet
 CheckButton:SetExistingSocketGem
 CheckButton:SetFacing
 CheckButton:SetFadeDuration
@@ -1169,7 +1189,6 @@ CheckButton:SetFlipBookFrameHeight
 CheckButton:SetFlipBookFrameWidth
 CheckButton:SetFlipBookFrames
 CheckButton:SetFlipBookRows
-CheckButton:SetFocus
 CheckButton:SetFogColor
 CheckButton:SetFogFar
 CheckButton:SetFogNear
@@ -1187,6 +1206,7 @@ CheckButton:SetGlow
 CheckButton:SetGlyph
 CheckButton:SetGradient
 CheckButton:SetGradientMask
+CheckButton:SetGuildBankItem
 CheckButton:SetHeirloomByItemID
 CheckButton:SetHideCountdownNumbers
 CheckButton:SetHighlightColor
@@ -1217,6 +1237,8 @@ CheckButton:SetLightPosition
 CheckButton:SetLightType
 CheckButton:SetLightVisible
 CheckButton:SetLooping
+CheckButton:SetLootItem
+CheckButton:SetLootRollItem
 CheckButton:SetMapID
 CheckButton:SetMask
 CheckButton:SetMaskScalar
@@ -1225,6 +1247,8 @@ CheckButton:SetMaxBytes
 CheckButton:SetMaxLetters
 CheckButton:SetMaxLines
 CheckButton:SetMaxResize
+CheckButton:SetMerchantCostItem
+CheckButton:SetMerchantItem
 CheckButton:SetMiddleTexture
 CheckButton:SetMinMaxValues
 CheckButton:SetMinResize
@@ -1262,6 +1286,7 @@ CheckButton:SetPanExtentPercentage
 CheckButton:SetParticlesEnabled
 CheckButton:SetPassword
 CheckButton:SetPaused
+CheckButton:SetPetAction
 CheckButton:SetPitch
 CheckButton:SetPlayerPingScale
 CheckButton:SetPlayerPingTexture
@@ -1271,6 +1296,7 @@ CheckButton:SetPlayerTextureWidth
 CheckButton:SetPlaying
 CheckButton:SetPortraitZoom
 CheckButton:SetPosition
+CheckButton:SetPossession
 CheckButton:SetQuestBlobInsideAlpha
 CheckButton:SetQuestBlobInsideTexture
 CheckButton:SetQuestBlobOutsideAlpha
@@ -1278,6 +1304,11 @@ CheckButton:SetQuestBlobOutsideTexture
 CheckButton:SetQuestBlobRingAlpha
 CheckButton:SetQuestBlobRingScalar
 CheckButton:SetQuestBlobRingTexture
+CheckButton:SetQuestItem
+CheckButton:SetQuestLogItem
+CheckButton:SetQuestLogRewardSpell
+CheckButton:SetQuestLogSpecialItem
+CheckButton:SetQuestRewardSpell
 CheckButton:SetRadians
 CheckButton:SetResetCallback
 CheckButton:SetReverse
@@ -1307,6 +1338,7 @@ CheckButton:SetSnapToPixelGrid
 CheckButton:SetSocketGem
 CheckButton:SetSocketedItem
 CheckButton:SetSpacing
+CheckButton:SetSpell
 CheckButton:SetSpellBookItem
 CheckButton:SetSpellByID
 CheckButton:SetSpriteSheetCell
@@ -1351,10 +1383,13 @@ CheckButton:SetTimerDuration
 CheckButton:SetToAlpha
 CheckButton:SetToFinalAlpha
 CheckButton:SetToTargetValue
+CheckButton:SetTotem
 CheckButton:SetToyByItemID
+CheckButton:SetTracking
 CheckButton:SetTradePlayerItem
 CheckButton:SetTradeSkillItem
 CheckButton:SetTradeTargetItem
+CheckButton:SetTrainerService
 CheckButton:SetTransform
 CheckButton:SetUiMapID
 CheckButton:SetUnit
@@ -1403,6 +1438,7 @@ CheckButton:UnregisterCallback
 CheckButton:UnregisterForWidgetSet
 CheckButton:UpdateBlips
 CheckButton:UpdateCamera
+CheckButton:UpdateColorByID
 CheckButton:UpdateHeight
 CheckButton:UpdateItemContextMatching
 CheckButton:UpdateMouseOverTooltip
@@ -1439,7 +1475,6 @@ ColorSelect:CanNonSpaceWrap
 ColorSelect:CanSetUnit
 ColorSelect:CanWordWrap
 ColorSelect:CancelOpenCheckout
-ColorSelect:ChildUpdate
 ColorSelect:Clear
 ColorSelect:ClearDisabledTexture
 ColorSelect:ClearFocus
@@ -1453,7 +1488,6 @@ ColorSelect:ClearNormalTexture
 ColorSelect:ClearPadding
 ColorSelect:ClearPushedTexture
 ColorSelect:ClearScene
-ColorSelect:ClearText
 ColorSelect:ClearTextureSlice
 ColorSelect:ClearTransform
 ColorSelect:ClearUnits
@@ -1463,11 +1497,11 @@ ColorSelect:CloseCheckout
 ColorSelect:CopyTooltip
 ColorSelect:CreateActor
 ColorSelect:CreateAnimation
-ColorSelect:CreateControlPoint
 ColorSelect:CycleVariation
 ColorSelect:Disable
 ColorSelect:DrawBlob
 ColorSelect:DrawNone
+ColorSelect:DrawQuestBlob
 ColorSelect:Enable
 ColorSelect:EnableRegenerateOnResponse
 ColorSelect:EnableSubtitles
@@ -1484,6 +1518,9 @@ ColorSelect:GetAnchorType
 ColorSelect:GetAnimationSpeedMultiplier
 ColorSelect:GetAnimations
 ColorSelect:GetAtlas
+ColorSelect:GetBackdrop
+ColorSelect:GetBackdropBorderColor
+ColorSelect:GetBackdropColor
 ColorSelect:GetBlendMode
 ColorSelect:GetBlinkSpeed
 ColorSelect:GetButtonState
@@ -1604,6 +1641,7 @@ ColorSelect:GetNumLetters
 ColorSelect:GetNumLines
 ColorSelect:GetNumMaskTextures
 ColorSelect:GetNumMessages
+ColorSelect:GetNumTooltips
 ColorSelect:GetNumber
 ColorSelect:GetObeyStepOnDrag
 ColorSelect:GetOrCreateGroup
@@ -1711,13 +1749,10 @@ ColorSelect:IsDone
 ColorSelect:IsDown
 ColorSelect:IsDownOver
 ColorSelect:IsDraggingThumb
-ColorSelect:IsEditModeDragging
 ColorSelect:IsEnabled
 ColorSelect:IsEquippedItem
 ColorSelect:IsGeoReady
-ColorSelect:IsInDefaultPosition
 ColorSelect:IsInIMECompositionMode
-ColorSelect:IsInitialized
 ColorSelect:IsInterpolating
 ColorSelect:IsLightVisible
 ColorSelect:IsMenuOpen
@@ -1734,17 +1769,15 @@ ColorSelect:IsReverse
 ColorSelect:IsSecureText
 ColorSelect:IsSetToFinalAlpha
 ColorSelect:IsSlotAllowed
+ColorSelect:IsSlotVisible
 ColorSelect:IsSnappingToPixelGrid
 ColorSelect:IsStatusBarDesaturated
 ColorSelect:IsStopped
-ColorSelect:IsSystemSettingDefault
 ColorSelect:IsTextCopyable
 ColorSelect:IsTruncated
 ColorSelect:IsUsingModelCenterToTransform
 ColorSelect:MakeCurrentCameraCustom
 ColorSelect:MarkDisplayDirty
-ColorSelect:NavigateHome
-ColorSelect:NavigateTo
 ColorSelect:NotifyUpdate
 ColorSelect:NumLines
 ColorSelect:OnReleased
@@ -1799,8 +1832,11 @@ ColorSelect:SetArchBlobRingAlpha
 ColorSelect:SetArchBlobRingScalar
 ColorSelect:SetArchBlobRingTexture
 ColorSelect:SetAtlas
+ColorSelect:SetAuctionItem
+ColorSelect:SetAuctionSellItem
 ColorSelect:SetAutoDress
 ColorSelect:SetAutoFocus
+ColorSelect:SetBackdrop
 ColorSelect:SetBackdropBorderColor
 ColorSelect:SetBackdropColor
 ColorSelect:SetBackpackToken
@@ -1814,6 +1850,7 @@ ColorSelect:SetBorderAlpha
 ColorSelect:SetBorderScalar
 ColorSelect:SetBorderTexture
 ColorSelect:SetButtonState
+ColorSelect:SetBuybackItem
 ColorSelect:SetCamDistanceScale
 ColorSelect:SetCamera
 ColorSelect:SetCameraDistance
@@ -1873,6 +1910,7 @@ ColorSelect:SetEdgeTexture
 ColorSelect:SetEnabled
 ColorSelect:SetEndDelay
 ColorSelect:SetEndPoint
+ColorSelect:SetEquipmentSet
 ColorSelect:SetExistingSocketGem
 ColorSelect:SetFacing
 ColorSelect:SetFadeDuration
@@ -1888,7 +1926,6 @@ ColorSelect:SetFlipBookFrameHeight
 ColorSelect:SetFlipBookFrameWidth
 ColorSelect:SetFlipBookFrames
 ColorSelect:SetFlipBookRows
-ColorSelect:SetFocus
 ColorSelect:SetFogColor
 ColorSelect:SetFogFar
 ColorSelect:SetFogNear
@@ -1908,6 +1945,7 @@ ColorSelect:SetGlow
 ColorSelect:SetGlyph
 ColorSelect:SetGradient
 ColorSelect:SetGradientMask
+ColorSelect:SetGuildBankItem
 ColorSelect:SetHeirloomByItemID
 ColorSelect:SetHideCountdownNumbers
 ColorSelect:SetHighlightAtlas
@@ -1941,6 +1979,8 @@ ColorSelect:SetLightPosition
 ColorSelect:SetLightType
 ColorSelect:SetLightVisible
 ColorSelect:SetLooping
+ColorSelect:SetLootItem
+ColorSelect:SetLootRollItem
 ColorSelect:SetMapID
 ColorSelect:SetMask
 ColorSelect:SetMaskScalar
@@ -1949,6 +1989,8 @@ ColorSelect:SetMaxBytes
 ColorSelect:SetMaxLetters
 ColorSelect:SetMaxLines
 ColorSelect:SetMaxResize
+ColorSelect:SetMerchantCostItem
+ColorSelect:SetMerchantItem
 ColorSelect:SetMiddleTexture
 ColorSelect:SetMinMaxValues
 ColorSelect:SetMinResize
@@ -1990,6 +2032,7 @@ ColorSelect:SetPanExtentPercentage
 ColorSelect:SetParticlesEnabled
 ColorSelect:SetPassword
 ColorSelect:SetPaused
+ColorSelect:SetPetAction
 ColorSelect:SetPitch
 ColorSelect:SetPlayerPingScale
 ColorSelect:SetPlayerPingTexture
@@ -1999,6 +2042,7 @@ ColorSelect:SetPlayerTextureWidth
 ColorSelect:SetPlaying
 ColorSelect:SetPortraitZoom
 ColorSelect:SetPosition
+ColorSelect:SetPossession
 ColorSelect:SetPushedAtlas
 ColorSelect:SetPushedTextOffset
 ColorSelect:SetPushedTexture
@@ -2009,6 +2053,11 @@ ColorSelect:SetQuestBlobOutsideTexture
 ColorSelect:SetQuestBlobRingAlpha
 ColorSelect:SetQuestBlobRingScalar
 ColorSelect:SetQuestBlobRingTexture
+ColorSelect:SetQuestItem
+ColorSelect:SetQuestLogItem
+ColorSelect:SetQuestLogRewardSpell
+ColorSelect:SetQuestLogSpecialItem
+ColorSelect:SetQuestRewardSpell
 ColorSelect:SetRadians
 ColorSelect:SetResetCallback
 ColorSelect:SetReverse
@@ -2038,6 +2087,7 @@ ColorSelect:SetSnapToPixelGrid
 ColorSelect:SetSocketGem
 ColorSelect:SetSocketedItem
 ColorSelect:SetSpacing
+ColorSelect:SetSpell
 ColorSelect:SetSpellBookItem
 ColorSelect:SetSpellByID
 ColorSelect:SetSpriteSheetCell
@@ -2083,10 +2133,13 @@ ColorSelect:SetTimerDuration
 ColorSelect:SetToAlpha
 ColorSelect:SetToFinalAlpha
 ColorSelect:SetToTargetValue
+ColorSelect:SetTotem
 ColorSelect:SetToyByItemID
+ColorSelect:SetTracking
 ColorSelect:SetTradePlayerItem
 ColorSelect:SetTradeSkillItem
 ColorSelect:SetTradeTargetItem
+ColorSelect:SetTrainerService
 ColorSelect:SetTransform
 ColorSelect:SetUiMapID
 ColorSelect:SetUnit
@@ -2135,6 +2188,7 @@ ColorSelect:UnregisterCallback
 ColorSelect:UnregisterForWidgetSet
 ColorSelect:UpdateBlips
 ColorSelect:UpdateCamera
+ColorSelect:UpdateColorByID
 ColorSelect:UpdateHeight
 ColorSelect:UpdateItemContextMatching
 ColorSelect:UpdateMouseOverTooltip
@@ -2171,7 +2225,6 @@ Cooldown:CanNonSpaceWrap
 Cooldown:CanSetUnit
 Cooldown:CanWordWrap
 Cooldown:CancelOpenCheckout
-Cooldown:ChildUpdate
 Cooldown:ClearColorWheelTexture
 Cooldown:ClearDisabledTexture
 Cooldown:ClearFocus
@@ -2185,7 +2238,6 @@ Cooldown:ClearNormalTexture
 Cooldown:ClearPadding
 Cooldown:ClearPushedTexture
 Cooldown:ClearScene
-Cooldown:ClearText
 Cooldown:ClearTextureSlice
 Cooldown:ClearTransform
 Cooldown:ClearUnits
@@ -2195,11 +2247,11 @@ Cooldown:CloseCheckout
 Cooldown:CopyTooltip
 Cooldown:CreateActor
 Cooldown:CreateAnimation
-Cooldown:CreateControlPoint
 Cooldown:CycleVariation
 Cooldown:Disable
 Cooldown:DrawBlob
 Cooldown:DrawNone
+Cooldown:DrawQuestBlob
 Cooldown:Enable
 Cooldown:EnableRegenerateOnResponse
 Cooldown:EnableSubtitles
@@ -2216,6 +2268,9 @@ Cooldown:GetAnchorType
 Cooldown:GetAnimationSpeedMultiplier
 Cooldown:GetAnimations
 Cooldown:GetAtlas
+Cooldown:GetBackdrop
+Cooldown:GetBackdropBorderColor
+Cooldown:GetBackdropColor
 Cooldown:GetBlendMode
 Cooldown:GetBlinkSpeed
 Cooldown:GetButtonState
@@ -2335,6 +2390,7 @@ Cooldown:GetNumLetters
 Cooldown:GetNumLines
 Cooldown:GetNumMaskTextures
 Cooldown:GetNumMessages
+Cooldown:GetNumTooltips
 Cooldown:GetNumber
 Cooldown:GetObeyStepOnDrag
 Cooldown:GetOrCreateGroup
@@ -2439,13 +2495,10 @@ Cooldown:IsDone
 Cooldown:IsDown
 Cooldown:IsDownOver
 Cooldown:IsDraggingThumb
-Cooldown:IsEditModeDragging
 Cooldown:IsEnabled
 Cooldown:IsEquippedItem
 Cooldown:IsGeoReady
-Cooldown:IsInDefaultPosition
 Cooldown:IsInIMECompositionMode
-Cooldown:IsInitialized
 Cooldown:IsInterpolating
 Cooldown:IsLightVisible
 Cooldown:IsMenuOpen
@@ -2461,17 +2514,15 @@ Cooldown:IsReverse
 Cooldown:IsSecureText
 Cooldown:IsSetToFinalAlpha
 Cooldown:IsSlotAllowed
+Cooldown:IsSlotVisible
 Cooldown:IsSnappingToPixelGrid
 Cooldown:IsStatusBarDesaturated
 Cooldown:IsStopped
-Cooldown:IsSystemSettingDefault
 Cooldown:IsTextCopyable
 Cooldown:IsTruncated
 Cooldown:IsUsingModelCenterToTransform
 Cooldown:MakeCurrentCameraCustom
 Cooldown:MarkDisplayDirty
-Cooldown:NavigateHome
-Cooldown:NavigateTo
 Cooldown:NotifyUpdate
 Cooldown:NumLines
 Cooldown:OnReleased
@@ -2524,8 +2575,11 @@ Cooldown:SetArchBlobRingAlpha
 Cooldown:SetArchBlobRingScalar
 Cooldown:SetArchBlobRingTexture
 Cooldown:SetAtlas
+Cooldown:SetAuctionItem
+Cooldown:SetAuctionSellItem
 Cooldown:SetAutoDress
 Cooldown:SetAutoFocus
+Cooldown:SetBackdrop
 Cooldown:SetBackdropBorderColor
 Cooldown:SetBackdropColor
 Cooldown:SetBackpackToken
@@ -2538,6 +2592,7 @@ Cooldown:SetBorderAlpha
 Cooldown:SetBorderScalar
 Cooldown:SetBorderTexture
 Cooldown:SetButtonState
+Cooldown:SetBuybackItem
 Cooldown:SetCamDistanceScale
 Cooldown:SetCamera
 Cooldown:SetCameraDistance
@@ -2593,6 +2648,7 @@ Cooldown:SetDuration
 Cooldown:SetEnabled
 Cooldown:SetEndDelay
 Cooldown:SetEndPoint
+Cooldown:SetEquipmentSet
 Cooldown:SetExistingSocketGem
 Cooldown:SetFacing
 Cooldown:SetFadeDuration
@@ -2608,7 +2664,6 @@ Cooldown:SetFlipBookFrameHeight
 Cooldown:SetFlipBookFrameWidth
 Cooldown:SetFlipBookFrames
 Cooldown:SetFlipBookRows
-Cooldown:SetFocus
 Cooldown:SetFogColor
 Cooldown:SetFogFar
 Cooldown:SetFogNear
@@ -2628,6 +2683,7 @@ Cooldown:SetGlow
 Cooldown:SetGlyph
 Cooldown:SetGradient
 Cooldown:SetGradientMask
+Cooldown:SetGuildBankItem
 Cooldown:SetHeirloomByItemID
 Cooldown:SetHighlightAtlas
 Cooldown:SetHighlightColor
@@ -2660,6 +2716,8 @@ Cooldown:SetLightPosition
 Cooldown:SetLightType
 Cooldown:SetLightVisible
 Cooldown:SetLooping
+Cooldown:SetLootItem
+Cooldown:SetLootRollItem
 Cooldown:SetMapID
 Cooldown:SetMask
 Cooldown:SetMaskScalar
@@ -2668,6 +2726,8 @@ Cooldown:SetMaxBytes
 Cooldown:SetMaxLetters
 Cooldown:SetMaxLines
 Cooldown:SetMaxResize
+Cooldown:SetMerchantCostItem
+Cooldown:SetMerchantItem
 Cooldown:SetMiddleTexture
 Cooldown:SetMinMaxValues
 Cooldown:SetMinResize
@@ -2707,6 +2767,7 @@ Cooldown:SetPadding
 Cooldown:SetPanExtentPercentage
 Cooldown:SetParticlesEnabled
 Cooldown:SetPassword
+Cooldown:SetPetAction
 Cooldown:SetPitch
 Cooldown:SetPlayerPingScale
 Cooldown:SetPlayerPingTexture
@@ -2716,6 +2777,7 @@ Cooldown:SetPlayerTextureWidth
 Cooldown:SetPlaying
 Cooldown:SetPortraitZoom
 Cooldown:SetPosition
+Cooldown:SetPossession
 Cooldown:SetPushedAtlas
 Cooldown:SetPushedTextOffset
 Cooldown:SetPushedTexture
@@ -2726,6 +2788,11 @@ Cooldown:SetQuestBlobOutsideTexture
 Cooldown:SetQuestBlobRingAlpha
 Cooldown:SetQuestBlobRingScalar
 Cooldown:SetQuestBlobRingTexture
+Cooldown:SetQuestItem
+Cooldown:SetQuestLogItem
+Cooldown:SetQuestLogRewardSpell
+Cooldown:SetQuestLogSpecialItem
+Cooldown:SetQuestRewardSpell
 Cooldown:SetRadians
 Cooldown:SetResetCallback
 Cooldown:SetReverseFill
@@ -2753,6 +2820,7 @@ Cooldown:SetSnapToPixelGrid
 Cooldown:SetSocketGem
 Cooldown:SetSocketedItem
 Cooldown:SetSpacing
+Cooldown:SetSpell
 Cooldown:SetSpellBookItem
 Cooldown:SetSpellByID
 Cooldown:SetSpriteSheetCell
@@ -2795,10 +2863,13 @@ Cooldown:SetTimerDuration
 Cooldown:SetToAlpha
 Cooldown:SetToFinalAlpha
 Cooldown:SetToTargetValue
+Cooldown:SetTotem
 Cooldown:SetToyByItemID
+Cooldown:SetTracking
 Cooldown:SetTradePlayerItem
 Cooldown:SetTradeSkillItem
 Cooldown:SetTradeTargetItem
+Cooldown:SetTrainerService
 Cooldown:SetTransform
 Cooldown:SetUiMapID
 Cooldown:SetUnit
@@ -2845,6 +2916,7 @@ Cooldown:UnregisterCallback
 Cooldown:UnregisterForWidgetSet
 Cooldown:UpdateBlips
 Cooldown:UpdateCamera
+Cooldown:UpdateColorByID
 Cooldown:UpdateHeight
 Cooldown:UpdateItemContextMatching
 Cooldown:UpdateMouseOverTooltip
@@ -2880,7 +2952,6 @@ EditBox:CanNonSpaceWrap
 EditBox:CanSetUnit
 EditBox:CanWordWrap
 EditBox:CancelOpenCheckout
-EditBox:ChildUpdate
 EditBox:Clear
 EditBox:ClearColorWheelTexture
 EditBox:ClearDisabledTexture
@@ -2892,7 +2963,6 @@ EditBox:ClearNormalTexture
 EditBox:ClearPadding
 EditBox:ClearPushedTexture
 EditBox:ClearScene
-EditBox:ClearText
 EditBox:ClearTextureSlice
 EditBox:ClearTransform
 EditBox:ClearUnits
@@ -2902,10 +2972,10 @@ EditBox:CloseCheckout
 EditBox:CopyTooltip
 EditBox:CreateActor
 EditBox:CreateAnimation
-EditBox:CreateControlPoint
 EditBox:CycleVariation
 EditBox:DrawBlob
 EditBox:DrawNone
+EditBox:DrawQuestBlob
 EditBox:EnableRegenerateOnResponse
 EditBox:EnableSubtitles
 EditBox:FadeOut
@@ -2920,6 +2990,9 @@ EditBox:GetAnchorType
 EditBox:GetAnimationSpeedMultiplier
 EditBox:GetAnimations
 EditBox:GetAtlas
+EditBox:GetBackdrop
+EditBox:GetBackdropBorderColor
+EditBox:GetBackdropColor
 EditBox:GetBlendMode
 EditBox:GetButtonState
 EditBox:GetCamDistanceScale
@@ -3034,6 +3107,7 @@ EditBox:GetNormalTexture
 EditBox:GetNumActors
 EditBox:GetNumMaskTextures
 EditBox:GetNumMessages
+EditBox:GetNumTooltips
 EditBox:GetObeyStepOnDrag
 EditBox:GetOrCreateGroup
 EditBox:GetOrder
@@ -3125,11 +3199,8 @@ EditBox:IsDone
 EditBox:IsDown
 EditBox:IsDownOver
 EditBox:IsDraggingThumb
-EditBox:IsEditModeDragging
 EditBox:IsEquippedItem
 EditBox:IsGeoReady
-EditBox:IsInDefaultPosition
-EditBox:IsInitialized
 EditBox:IsInterpolating
 EditBox:IsLightVisible
 EditBox:IsMenuOpen
@@ -3141,17 +3212,15 @@ EditBox:IsPlaying
 EditBox:IsReverse
 EditBox:IsSetToFinalAlpha
 EditBox:IsSlotAllowed
+EditBox:IsSlotVisible
 EditBox:IsSnappingToPixelGrid
 EditBox:IsStatusBarDesaturated
 EditBox:IsStopped
-EditBox:IsSystemSettingDefault
 EditBox:IsTextCopyable
 EditBox:IsTruncated
 EditBox:IsUsingModelCenterToTransform
 EditBox:MakeCurrentCameraCustom
 EditBox:MarkDisplayDirty
-EditBox:NavigateHome
-EditBox:NavigateTo
 EditBox:NotifyUpdate
 EditBox:NumLines
 EditBox:OnReleased
@@ -3203,7 +3272,10 @@ EditBox:SetArchBlobRingAlpha
 EditBox:SetArchBlobRingScalar
 EditBox:SetArchBlobRingTexture
 EditBox:SetAtlas
+EditBox:SetAuctionItem
+EditBox:SetAuctionSellItem
 EditBox:SetAutoDress
+EditBox:SetBackdrop
 EditBox:SetBackdropBorderColor
 EditBox:SetBackdropColor
 EditBox:SetBackpackToken
@@ -3216,6 +3288,7 @@ EditBox:SetBorderAlpha
 EditBox:SetBorderScalar
 EditBox:SetBorderTexture
 EditBox:SetButtonState
+EditBox:SetBuybackItem
 EditBox:SetCamDistanceScale
 EditBox:SetCamera
 EditBox:SetCameraDistance
@@ -3281,6 +3354,7 @@ EditBox:SetEdgeScale
 EditBox:SetEdgeTexture
 EditBox:SetEndDelay
 EditBox:SetEndPoint
+EditBox:SetEquipmentSet
 EditBox:SetExistingSocketGem
 EditBox:SetFacing
 EditBox:SetFadeDuration
@@ -3313,6 +3387,7 @@ EditBox:SetGlow
 EditBox:SetGlyph
 EditBox:SetGradient
 EditBox:SetGradientMask
+EditBox:SetGuildBankItem
 EditBox:SetHeirloomByItemID
 EditBox:SetHideCountdownNumbers
 EditBox:SetHighlightAtlas
@@ -3341,12 +3416,16 @@ EditBox:SetLightPosition
 EditBox:SetLightType
 EditBox:SetLightVisible
 EditBox:SetLooping
+EditBox:SetLootItem
+EditBox:SetLootRollItem
 EditBox:SetMapID
 EditBox:SetMask
 EditBox:SetMaskScalar
 EditBox:SetMaskTexture
 EditBox:SetMaxLines
 EditBox:SetMaxResize
+EditBox:SetMerchantCostItem
+EditBox:SetMerchantItem
 EditBox:SetMiddleTexture
 EditBox:SetMinMaxValues
 EditBox:SetMinResize
@@ -3383,6 +3462,7 @@ EditBox:SetPadding
 EditBox:SetPanExtentPercentage
 EditBox:SetParticlesEnabled
 EditBox:SetPaused
+EditBox:SetPetAction
 EditBox:SetPitch
 EditBox:SetPlayerPingScale
 EditBox:SetPlayerPingTexture
@@ -3392,6 +3472,7 @@ EditBox:SetPlayerTextureWidth
 EditBox:SetPlaying
 EditBox:SetPortraitZoom
 EditBox:SetPosition
+EditBox:SetPossession
 EditBox:SetPushedAtlas
 EditBox:SetPushedTextOffset
 EditBox:SetPushedTexture
@@ -3402,6 +3483,11 @@ EditBox:SetQuestBlobOutsideTexture
 EditBox:SetQuestBlobRingAlpha
 EditBox:SetQuestBlobRingScalar
 EditBox:SetQuestBlobRingTexture
+EditBox:SetQuestItem
+EditBox:SetQuestLogItem
+EditBox:SetQuestLogRewardSpell
+EditBox:SetQuestLogSpecialItem
+EditBox:SetQuestRewardSpell
 EditBox:SetRadians
 EditBox:SetResetCallback
 EditBox:SetReverse
@@ -3425,6 +3511,7 @@ EditBox:SetSmoothing
 EditBox:SetSnapToPixelGrid
 EditBox:SetSocketGem
 EditBox:SetSocketedItem
+EditBox:SetSpell
 EditBox:SetSpellBookItem
 EditBox:SetSpellByID
 EditBox:SetSpriteSheetCell
@@ -3467,10 +3554,13 @@ EditBox:SetTimerDuration
 EditBox:SetToAlpha
 EditBox:SetToFinalAlpha
 EditBox:SetToTargetValue
+EditBox:SetTotem
 EditBox:SetToyByItemID
+EditBox:SetTracking
 EditBox:SetTradePlayerItem
 EditBox:SetTradeSkillItem
 EditBox:SetTradeTargetItem
+EditBox:SetTrainerService
 EditBox:SetTransform
 EditBox:SetUiMapID
 EditBox:SetUnit
@@ -3517,6 +3607,7 @@ EditBox:UnregisterCallback
 EditBox:UnregisterForWidgetSet
 EditBox:UpdateBlips
 EditBox:UpdateCamera
+EditBox:UpdateColorByID
 EditBox:UpdateHeight
 EditBox:UpdateItemContextMatching
 EditBox:UpdateMouseOverTooltip
@@ -3552,7 +3643,6 @@ FontString:CallMethod
 FontString:CanChangeAttribute
 FontString:CanSetUnit
 FontString:CancelOpenCheckout
-FontString:ChildUpdate
 FontString:Clear
 FontString:ClearAttribute
 FontString:ClearAttributes
@@ -3578,7 +3668,6 @@ FontString:CloseCheckout
 FontString:CopyTooltip
 FontString:CreateActor
 FontString:CreateAnimation
-FontString:CreateControlPoint
 FontString:CreateFontString
 FontString:CreateLine
 FontString:CreateMaskTexture
@@ -3591,6 +3680,7 @@ FontString:DoesClipChildren
 FontString:DoesHyperlinkPropagateToParent
 FontString:DrawBlob
 FontString:DrawNone
+FontString:DrawQuestBlob
 FontString:Enable
 FontString:EnableDrawLayer
 FontString:EnableGamePadButton
@@ -3613,6 +3703,9 @@ FontString:GetAnimationSpeedMultiplier
 FontString:GetAnimations
 FontString:GetAtlas
 FontString:GetAttribute
+FontString:GetBackdrop
+FontString:GetBackdropBorderColor
+FontString:GetBackdropColor
 FontString:GetBlendMode
 FontString:GetBlinkSpeed
 FontString:GetBoundsRect
@@ -3747,6 +3840,7 @@ FontString:GetNumLetters
 FontString:GetNumMaskTextures
 FontString:GetNumMessages
 FontString:GetNumRegions
+FontString:GetNumTooltips
 FontString:GetNumber
 FontString:GetObeyStepOnDrag
 FontString:GetOrCreateGroup
@@ -3853,7 +3947,6 @@ FontString:IsDown
 FontString:IsDownOver
 FontString:IsDraggingThumb
 FontString:IsDrawLayerEnabled
-FontString:IsEditModeDragging
 FontString:IsEnabled
 FontString:IsEquippedItem
 FontString:IsEventRegistered
@@ -3863,9 +3956,7 @@ FontString:IsGamePadStickEnabled
 FontString:IsGeoReady
 FontString:IsHighlightLocked
 FontString:IsIgnoringChildrenForBounds
-FontString:IsInDefaultPosition
 FontString:IsInIMECompositionMode
-FontString:IsInitialized
 FontString:IsInterpolating
 FontString:IsKeyboardEnabled
 FontString:IsLightVisible
@@ -3885,10 +3976,10 @@ FontString:IsReverse
 FontString:IsSecureText
 FontString:IsSetToFinalAlpha
 FontString:IsSlotAllowed
+FontString:IsSlotVisible
 FontString:IsSnappingToPixelGrid
 FontString:IsStatusBarDesaturated
 FontString:IsStopped
-FontString:IsSystemSettingDefault
 FontString:IsTextCopyable
 FontString:IsToplevel
 FontString:IsUserPlaced
@@ -3898,8 +3989,6 @@ FontString:LockHighlight
 FontString:Lower
 FontString:MakeCurrentCameraCustom
 FontString:MarkDisplayDirty
-FontString:NavigateHome
-FontString:NavigateTo
 FontString:NotifyUpdate
 FontString:NumLines
 FontString:OnReleased
@@ -3964,8 +4053,11 @@ FontString:SetArchBlobRingTexture
 FontString:SetAtlas
 FontString:SetAttribute
 FontString:SetAttributeNoHandler
+FontString:SetAuctionItem
+FontString:SetAuctionSellItem
 FontString:SetAutoDress
 FontString:SetAutoFocus
+FontString:SetBackdrop
 FontString:SetBackdropBorderColor
 FontString:SetBackdropColor
 FontString:SetBackpackToken
@@ -3979,6 +4071,7 @@ FontString:SetBorderAlpha
 FontString:SetBorderScalar
 FontString:SetBorderTexture
 FontString:SetButtonState
+FontString:SetBuybackItem
 FontString:SetCamDistanceScale
 FontString:SetCamera
 FontString:SetCameraDistance
@@ -4051,6 +4144,7 @@ FontString:SetEdgeTexture
 FontString:SetEnabled
 FontString:SetEndDelay
 FontString:SetEndPoint
+FontString:SetEquipmentSet
 FontString:SetExistingSocketGem
 FontString:SetFacing
 FontString:SetFadeDuration
@@ -4068,7 +4162,6 @@ FontString:SetFlipBookFrameHeight
 FontString:SetFlipBookFrameWidth
 FontString:SetFlipBookFrames
 FontString:SetFlipBookRows
-FontString:SetFocus
 FontString:SetFogColor
 FontString:SetFogFar
 FontString:SetFogNear
@@ -4086,6 +4179,7 @@ FontString:SetGlow
 FontString:SetGlyph
 FontString:SetGradient
 FontString:SetGradientMask
+FontString:SetGuildBankItem
 FontString:SetHeirloomByItemID
 FontString:SetHideCountdownNumbers
 FontString:SetHighlightAtlas
@@ -4123,6 +4217,8 @@ FontString:SetLightPosition
 FontString:SetLightType
 FontString:SetLightVisible
 FontString:SetLooping
+FontString:SetLootItem
+FontString:SetLootRollItem
 FontString:SetMapID
 FontString:SetMask
 FontString:SetMaskScalar
@@ -4130,6 +4226,8 @@ FontString:SetMaskTexture
 FontString:SetMaxBytes
 FontString:SetMaxLetters
 FontString:SetMaxResize
+FontString:SetMerchantCostItem
+FontString:SetMerchantItem
 FontString:SetMiddleTexture
 FontString:SetMinMaxValues
 FontString:SetMinResize
@@ -4171,6 +4269,7 @@ FontString:SetPanExtentPercentage
 FontString:SetParticlesEnabled
 FontString:SetPassword
 FontString:SetPaused
+FontString:SetPetAction
 FontString:SetPitch
 FontString:SetPlayerPingScale
 FontString:SetPlayerPingTexture
@@ -4180,6 +4279,7 @@ FontString:SetPlayerTextureWidth
 FontString:SetPlaying
 FontString:SetPortraitZoom
 FontString:SetPosition
+FontString:SetPossession
 FontString:SetPropagateKeyboardInput
 FontString:SetPushedAtlas
 FontString:SetPushedTextOffset
@@ -4191,6 +4291,11 @@ FontString:SetQuestBlobOutsideTexture
 FontString:SetQuestBlobRingAlpha
 FontString:SetQuestBlobRingScalar
 FontString:SetQuestBlobRingTexture
+FontString:SetQuestItem
+FontString:SetQuestLogItem
+FontString:SetQuestLogRewardSpell
+FontString:SetQuestLogSpecialItem
+FontString:SetQuestRewardSpell
 FontString:SetRadians
 FontString:SetResetCallback
 FontString:SetResizable
@@ -4218,6 +4323,7 @@ FontString:SetSmoothing
 FontString:SetSnapToPixelGrid
 FontString:SetSocketGem
 FontString:SetSocketedItem
+FontString:SetSpell
 FontString:SetSpellBookItem
 FontString:SetSpellByID
 FontString:SetSpriteSheetCell
@@ -4259,10 +4365,13 @@ FontString:SetToAlpha
 FontString:SetToFinalAlpha
 FontString:SetToTargetValue
 FontString:SetToplevel
+FontString:SetTotem
 FontString:SetToyByItemID
+FontString:SetTracking
 FontString:SetTradePlayerItem
 FontString:SetTradeSkillItem
 FontString:SetTradeTargetItem
+FontString:SetTrainerService
 FontString:SetTransform
 FontString:SetUiMapID
 FontString:SetUnit
@@ -4318,6 +4427,7 @@ FontString:UnregisterEvent
 FontString:UnregisterForWidgetSet
 FontString:UpdateBlips
 FontString:UpdateCamera
+FontString:UpdateColorByID
 FontString:UpdateHeight
 FontString:UpdateItemContextMatching
 FontString:UpdateMouseOverTooltip
@@ -4357,7 +4467,6 @@ Frame:CanNonSpaceWrap
 Frame:CanSetUnit
 Frame:CanWordWrap
 Frame:CancelOpenCheckout
-Frame:ChildUpdate
 Frame:Clear
 Frame:ClearColorWheelTexture
 Frame:ClearDisabledTexture
@@ -4372,7 +4481,6 @@ Frame:ClearNormalTexture
 Frame:ClearPadding
 Frame:ClearPushedTexture
 Frame:ClearScene
-Frame:ClearText
 Frame:ClearTextureSlice
 Frame:ClearTransform
 Frame:ClearUnits
@@ -4382,11 +4490,11 @@ Frame:CloseCheckout
 Frame:CopyTooltip
 Frame:CreateActor
 Frame:CreateAnimation
-Frame:CreateControlPoint
 Frame:CycleVariation
 Frame:Disable
 Frame:DrawBlob
 Frame:DrawNone
+Frame:DrawQuestBlob
 Frame:Enable
 Frame:EnableRegenerateOnResponse
 Frame:EnableSubtitles
@@ -4403,6 +4511,9 @@ Frame:GetAnchorType
 Frame:GetAnimationSpeedMultiplier
 Frame:GetAnimations
 Frame:GetAtlas
+Frame:GetBackdrop
+Frame:GetBackdropBorderColor
+Frame:GetBackdropColor
 Frame:GetBlendMode
 Frame:GetBlinkSpeed
 Frame:GetButtonState
@@ -4532,6 +4643,7 @@ Frame:GetNumLetters
 Frame:GetNumLines
 Frame:GetNumMaskTextures
 Frame:GetNumMessages
+Frame:GetNumTooltips
 Frame:GetNumber
 Frame:GetObeyStepOnDrag
 Frame:GetOrCreateGroup
@@ -4641,13 +4753,10 @@ Frame:IsDone
 Frame:IsDown
 Frame:IsDownOver
 Frame:IsDraggingThumb
-Frame:IsEditModeDragging
 Frame:IsEnabled
 Frame:IsEquippedItem
 Frame:IsGeoReady
-Frame:IsInDefaultPosition
 Frame:IsInIMECompositionMode
-Frame:IsInitialized
 Frame:IsInterpolating
 Frame:IsLightVisible
 Frame:IsMenuOpen
@@ -4664,18 +4773,16 @@ Frame:IsReverse
 Frame:IsSecureText
 Frame:IsSetToFinalAlpha
 Frame:IsSlotAllowed
+Frame:IsSlotVisible
 Frame:IsSnappingToPixelGrid
 Frame:IsStatusBarDesaturated
 Frame:IsStopped
-Frame:IsSystemSettingDefault
 Frame:IsTextCopyable
 Frame:IsTruncated
 Frame:IsUsingModelCenterToTransform
 Frame:MakeCurrentCameraCustom
 Frame:MarkDirty
 Frame:MarkDisplayDirty
-Frame:NavigateHome
-Frame:NavigateTo
 Frame:NotifyUpdate
 Frame:NumLines
 Frame:OnReleased
@@ -4733,8 +4840,11 @@ Frame:SetArchBlobRingAlpha
 Frame:SetArchBlobRingScalar
 Frame:SetArchBlobRingTexture
 Frame:SetAtlas
+Frame:SetAuctionItem
+Frame:SetAuctionSellItem
 Frame:SetAutoDress
 Frame:SetAutoFocus
+Frame:SetBackdrop
 Frame:SetBackdropBorderColor
 Frame:SetBackdropColor
 Frame:SetBackpackToken
@@ -4748,6 +4858,7 @@ Frame:SetBorderAlpha
 Frame:SetBorderScalar
 Frame:SetBorderTexture
 Frame:SetButtonState
+Frame:SetBuybackItem
 Frame:SetCamDistanceScale
 Frame:SetCamera
 Frame:SetCameraDistance
@@ -4817,6 +4928,7 @@ Frame:SetEdgeTexture
 Frame:SetEnabled
 Frame:SetEndDelay
 Frame:SetEndPoint
+Frame:SetEquipmentSet
 Frame:SetExistingSocketGem
 Frame:SetFacing
 Frame:SetFadeDuration
@@ -4832,7 +4944,6 @@ Frame:SetFlipBookFrameHeight
 Frame:SetFlipBookFrameWidth
 Frame:SetFlipBookFrames
 Frame:SetFlipBookRows
-Frame:SetFocus
 Frame:SetFogColor
 Frame:SetFogFar
 Frame:SetFogNear
@@ -4852,6 +4963,7 @@ Frame:SetGlow
 Frame:SetGlyph
 Frame:SetGradient
 Frame:SetGradientMask
+Frame:SetGuildBankItem
 Frame:SetHeirloomByItemID
 Frame:SetHideCountdownNumbers
 Frame:SetHighlightAtlas
@@ -4886,6 +4998,8 @@ Frame:SetLightPosition
 Frame:SetLightType
 Frame:SetLightVisible
 Frame:SetLooping
+Frame:SetLootItem
+Frame:SetLootRollItem
 Frame:SetMapID
 Frame:SetMask
 Frame:SetMaskScalar
@@ -4894,6 +5008,8 @@ Frame:SetMaxBytes
 Frame:SetMaxLetters
 Frame:SetMaxLines
 Frame:SetMaxResize
+Frame:SetMerchantCostItem
+Frame:SetMerchantItem
 Frame:SetMiddleTexture
 Frame:SetMinMaxValues
 Frame:SetMinResize
@@ -4935,6 +5051,7 @@ Frame:SetPanExtentPercentage
 Frame:SetParticlesEnabled
 Frame:SetPassword
 Frame:SetPaused
+Frame:SetPetAction
 Frame:SetPitch
 Frame:SetPlayerPingScale
 Frame:SetPlayerPingTexture
@@ -4945,6 +5062,7 @@ Frame:SetPlaying
 Frame:SetPortraitToAsset
 Frame:SetPortraitZoom
 Frame:SetPosition
+Frame:SetPossession
 Frame:SetPushedAtlas
 Frame:SetPushedTextOffset
 Frame:SetPushedTexture
@@ -4955,6 +5073,11 @@ Frame:SetQuestBlobOutsideTexture
 Frame:SetQuestBlobRingAlpha
 Frame:SetQuestBlobRingScalar
 Frame:SetQuestBlobRingTexture
+Frame:SetQuestItem
+Frame:SetQuestLogItem
+Frame:SetQuestLogRewardSpell
+Frame:SetQuestLogSpecialItem
+Frame:SetQuestRewardSpell
 Frame:SetRadians
 Frame:SetResetCallback
 Frame:SetReverse
@@ -4984,6 +5107,7 @@ Frame:SetSnapToPixelGrid
 Frame:SetSocketGem
 Frame:SetSocketedItem
 Frame:SetSpacing
+Frame:SetSpell
 Frame:SetSpellBookItem
 Frame:SetSpellByID
 Frame:SetSpriteSheetCell
@@ -5030,10 +5154,13 @@ Frame:SetTitle
 Frame:SetToAlpha
 Frame:SetToFinalAlpha
 Frame:SetToTargetValue
+Frame:SetTotem
 Frame:SetToyByItemID
+Frame:SetTracking
 Frame:SetTradePlayerItem
 Frame:SetTradeSkillItem
 Frame:SetTradeTargetItem
+Frame:SetTrainerService
 Frame:SetTransform
 Frame:SetUiMapID
 Frame:SetUnit
@@ -5083,6 +5210,7 @@ Frame:UnregisterForWidgetSet
 Frame:Update
 Frame:UpdateBlips
 Frame:UpdateCamera
+Frame:UpdateColorByID
 Frame:UpdateHeight
 Frame:UpdateItemContextMatching
 Frame:UpdateMouseOverTooltip
@@ -5113,7 +5241,6 @@ GameTooltip:CanNonSpaceWrap
 GameTooltip:CanSetUnit
 GameTooltip:CanWordWrap
 GameTooltip:CancelOpenCheckout
-GameTooltip:ChildUpdate
 GameTooltip:Clear
 GameTooltip:ClearColorWheelTexture
 GameTooltip:ClearDisabledTexture
@@ -5126,7 +5253,6 @@ GameTooltip:ClearModel
 GameTooltip:ClearNormalTexture
 GameTooltip:ClearPushedTexture
 GameTooltip:ClearScene
-GameTooltip:ClearText
 GameTooltip:ClearTextureSlice
 GameTooltip:ClearTransform
 GameTooltip:ClearUnits
@@ -5135,11 +5261,11 @@ GameTooltip:Click
 GameTooltip:CloseCheckout
 GameTooltip:CreateActor
 GameTooltip:CreateAnimation
-GameTooltip:CreateControlPoint
 GameTooltip:CycleVariation
 GameTooltip:Disable
 GameTooltip:DrawBlob
 GameTooltip:DrawNone
+GameTooltip:DrawQuestBlob
 GameTooltip:Enable
 GameTooltip:EnableRegenerateOnResponse
 GameTooltip:EnableSubtitles
@@ -5154,6 +5280,9 @@ GameTooltip:GetAltArrowKeyMode
 GameTooltip:GetAnimationSpeedMultiplier
 GameTooltip:GetAnimations
 GameTooltip:GetAtlas
+GameTooltip:GetBackdrop
+GameTooltip:GetBackdropBorderColor
+GameTooltip:GetBackdropColor
 GameTooltip:GetBlendMode
 GameTooltip:GetBlinkSpeed
 GameTooltip:GetButtonState
@@ -5280,6 +5409,7 @@ GameTooltip:GetNumLetters
 GameTooltip:GetNumLines
 GameTooltip:GetNumMaskTextures
 GameTooltip:GetNumMessages
+GameTooltip:GetNumTooltips
 GameTooltip:GetNumber
 GameTooltip:GetObeyStepOnDrag
 GameTooltip:GetOrCreateGroup
@@ -5384,13 +5514,10 @@ GameTooltip:IsDone
 GameTooltip:IsDown
 GameTooltip:IsDownOver
 GameTooltip:IsDraggingThumb
-GameTooltip:IsEditModeDragging
 GameTooltip:IsEnabled
 GameTooltip:IsEquippedItem
 GameTooltip:IsGeoReady
-GameTooltip:IsInDefaultPosition
 GameTooltip:IsInIMECompositionMode
-GameTooltip:IsInitialized
 GameTooltip:IsInterpolating
 GameTooltip:IsLightVisible
 GameTooltip:IsMenuOpen
@@ -5406,17 +5533,15 @@ GameTooltip:IsReverse
 GameTooltip:IsSecureText
 GameTooltip:IsSetToFinalAlpha
 GameTooltip:IsSlotAllowed
+GameTooltip:IsSlotVisible
 GameTooltip:IsSnappingToPixelGrid
 GameTooltip:IsStatusBarDesaturated
 GameTooltip:IsStopped
-GameTooltip:IsSystemSettingDefault
 GameTooltip:IsTextCopyable
 GameTooltip:IsTruncated
 GameTooltip:IsUsingModelCenterToTransform
 GameTooltip:MakeCurrentCameraCustom
 GameTooltip:MarkDisplayDirty
-GameTooltip:NavigateHome
-GameTooltip:NavigateTo
 GameTooltip:NotifyUpdate
 GameTooltip:OnReleased
 GameTooltip:OnTextScaleUpdated
@@ -5468,8 +5593,11 @@ GameTooltip:SetArchBlobRingAlpha
 GameTooltip:SetArchBlobRingScalar
 GameTooltip:SetArchBlobRingTexture
 GameTooltip:SetAtlas
+GameTooltip:SetAuctionItem
+GameTooltip:SetAuctionSellItem
 GameTooltip:SetAutoDress
 GameTooltip:SetAutoFocus
+GameTooltip:SetBackdrop
 GameTooltip:SetBackdropBorderColor
 GameTooltip:SetBackdropColor
 GameTooltip:SetBackpackToken
@@ -5483,6 +5611,7 @@ GameTooltip:SetBorderAlpha
 GameTooltip:SetBorderScalar
 GameTooltip:SetBorderTexture
 GameTooltip:SetButtonState
+GameTooltip:SetBuybackItem
 GameTooltip:SetCamDistanceScale
 GameTooltip:SetCamera
 GameTooltip:SetCameraDistance
@@ -5549,6 +5678,7 @@ GameTooltip:SetEdgeTexture
 GameTooltip:SetEnabled
 GameTooltip:SetEndDelay
 GameTooltip:SetEndPoint
+GameTooltip:SetEquipmentSet
 GameTooltip:SetExistingSocketGem
 GameTooltip:SetFacing
 GameTooltip:SetFadeDuration
@@ -5564,7 +5694,6 @@ GameTooltip:SetFlipBookFrameHeight
 GameTooltip:SetFlipBookFrameWidth
 GameTooltip:SetFlipBookFrames
 GameTooltip:SetFlipBookRows
-GameTooltip:SetFocus
 GameTooltip:SetFogColor
 GameTooltip:SetFogFar
 GameTooltip:SetFogNear
@@ -5583,6 +5712,7 @@ GameTooltip:SetGlow
 GameTooltip:SetGlyph
 GameTooltip:SetGradient
 GameTooltip:SetGradientMask
+GameTooltip:SetGuildBankItem
 GameTooltip:SetHeirloomByItemID
 GameTooltip:SetHideCountdownNumbers
 GameTooltip:SetHighlightAtlas
@@ -5593,6 +5723,7 @@ GameTooltip:SetHistoryLines
 GameTooltip:SetHorizTile
 GameTooltip:SetHorizontalScroll
 GameTooltip:SetHyperlink
+GameTooltip:SetHyperlinkCompareItem
 GameTooltip:SetHyperlinkFormat
 GameTooltip:SetIconTexture
 GameTooltip:SetInboxItem
@@ -5616,6 +5747,8 @@ GameTooltip:SetLightPosition
 GameTooltip:SetLightType
 GameTooltip:SetLightVisible
 GameTooltip:SetLooping
+GameTooltip:SetLootItem
+GameTooltip:SetLootRollItem
 GameTooltip:SetMapID
 GameTooltip:SetMask
 GameTooltip:SetMaskScalar
@@ -5624,6 +5757,8 @@ GameTooltip:SetMaxBytes
 GameTooltip:SetMaxLetters
 GameTooltip:SetMaxLines
 GameTooltip:SetMaxResize
+GameTooltip:SetMerchantCostItem
+GameTooltip:SetMerchantItem
 GameTooltip:SetMiddleTexture
 GameTooltip:SetMinMaxValues
 GameTooltip:SetMinResize
@@ -5661,6 +5796,7 @@ GameTooltip:SetPanExtentPercentage
 GameTooltip:SetParticlesEnabled
 GameTooltip:SetPassword
 GameTooltip:SetPaused
+GameTooltip:SetPetAction
 GameTooltip:SetPitch
 GameTooltip:SetPlayerPingScale
 GameTooltip:SetPlayerPingTexture
@@ -5670,6 +5806,7 @@ GameTooltip:SetPlayerTextureWidth
 GameTooltip:SetPlaying
 GameTooltip:SetPortraitZoom
 GameTooltip:SetPosition
+GameTooltip:SetPossession
 GameTooltip:SetPushedAtlas
 GameTooltip:SetPushedTextOffset
 GameTooltip:SetPushedTexture
@@ -5680,6 +5817,11 @@ GameTooltip:SetQuestBlobOutsideTexture
 GameTooltip:SetQuestBlobRingAlpha
 GameTooltip:SetQuestBlobRingScalar
 GameTooltip:SetQuestBlobRingTexture
+GameTooltip:SetQuestItem
+GameTooltip:SetQuestLogItem
+GameTooltip:SetQuestLogRewardSpell
+GameTooltip:SetQuestLogSpecialItem
+GameTooltip:SetQuestRewardSpell
 GameTooltip:SetRadians
 GameTooltip:SetResetCallback
 GameTooltip:SetReverse
@@ -5708,6 +5850,7 @@ GameTooltip:SetSnapToPixelGrid
 GameTooltip:SetSocketGem
 GameTooltip:SetSocketedItem
 GameTooltip:SetSpacing
+GameTooltip:SetSpell
 GameTooltip:SetSpellBookItem
 GameTooltip:SetSpellByID
 GameTooltip:SetSpriteSheetCell
@@ -5752,10 +5895,13 @@ GameTooltip:SetTimerDuration
 GameTooltip:SetToAlpha
 GameTooltip:SetToFinalAlpha
 GameTooltip:SetToTargetValue
+GameTooltip:SetTotem
 GameTooltip:SetToyByItemID
+GameTooltip:SetTracking
 GameTooltip:SetTradePlayerItem
 GameTooltip:SetTradeSkillItem
 GameTooltip:SetTradeTargetItem
+GameTooltip:SetTrainerService
 GameTooltip:SetTransform
 GameTooltip:SetUiMapID
 GameTooltip:SetUnit
@@ -5804,6 +5950,7 @@ GameTooltip:UnregisterCallback
 GameTooltip:UnregisterForWidgetSet
 GameTooltip:UpdateBlips
 GameTooltip:UpdateCamera
+GameTooltip:UpdateColorByID
 GameTooltip:UpdateHeight
 GameTooltip:UpdateItemContextMatching
 GameTooltip:UpdateMouseOverTooltip
@@ -5817,12 +5964,9 @@ MessageFrame:AddFontStrings
 MessageFrame:AddHistoryLine
 MessageFrame:AddLine
 MessageFrame:AddMaskTexture
-MessageFrame:AddMsg
-MessageFrame:AddOnDisplayRefreshedCallback
 MessageFrame:AddStaticEventMethod
 MessageFrame:AddTexture
 MessageFrame:AddUnit
-MessageFrame:AdjustMessageColors
 MessageFrame:AdvanceSecondaryCompareItem
 MessageFrame:AdvanceTime
 MessageFrame:AllowAttributeChanges
@@ -5830,18 +5974,14 @@ MessageFrame:AppendText
 MessageFrame:ApplyDefaultText
 MessageFrame:ApplyFromModelSceneActorInfo
 MessageFrame:ApplySpellVisualKit
-MessageFrame:AtBottom
-MessageFrame:AtTop
 MessageFrame:AttachFontString
 MessageFrame:AttachTexture
-MessageFrame:BackFillMessage
 MessageFrame:CalculateAction
 MessageFrame:CallMethod
 MessageFrame:CanNonSpaceWrap
 MessageFrame:CanSetUnit
 MessageFrame:CanWordWrap
 MessageFrame:CancelOpenCheckout
-MessageFrame:ChildUpdate
 MessageFrame:ClearColorWheelTexture
 MessageFrame:ClearDisabledTexture
 MessageFrame:ClearFocus
@@ -5855,7 +5995,6 @@ MessageFrame:ClearNormalTexture
 MessageFrame:ClearPadding
 MessageFrame:ClearPushedTexture
 MessageFrame:ClearScene
-MessageFrame:ClearText
 MessageFrame:ClearTextureSlice
 MessageFrame:ClearTransform
 MessageFrame:ClearUnits
@@ -5865,11 +6004,11 @@ MessageFrame:CloseCheckout
 MessageFrame:CopyTooltip
 MessageFrame:CreateActor
 MessageFrame:CreateAnimation
-MessageFrame:CreateControlPoint
 MessageFrame:CycleVariation
 MessageFrame:Disable
 MessageFrame:DrawBlob
 MessageFrame:DrawNone
+MessageFrame:DrawQuestBlob
 MessageFrame:Enable
 MessageFrame:EnableRegenerateOnResponse
 MessageFrame:EnableSubtitles
@@ -5886,6 +6025,9 @@ MessageFrame:GetAnchorType
 MessageFrame:GetAnimationSpeedMultiplier
 MessageFrame:GetAnimations
 MessageFrame:GetAtlas
+MessageFrame:GetBackdrop
+MessageFrame:GetBackdropBorderColor
+MessageFrame:GetBackdropColor
 MessageFrame:GetBlendMode
 MessageFrame:GetBlinkSpeed
 MessageFrame:GetButtonState
@@ -5986,9 +6128,6 @@ MessageFrame:GetMaskScalar
 MessageFrame:GetMaskTexture
 MessageFrame:GetMaxBytes
 MessageFrame:GetMaxLetters
-MessageFrame:GetMaxLines
-MessageFrame:GetMaxScrollRange
-MessageFrame:GetMessageInfo
 MessageFrame:GetMinMaxValues
 MessageFrame:GetMinimumCountdownDuration
 MessageFrame:GetMinimumWidth
@@ -6005,7 +6144,7 @@ MessageFrame:GetNumActors
 MessageFrame:GetNumLetters
 MessageFrame:GetNumLines
 MessageFrame:GetNumMaskTextures
-MessageFrame:GetNumMessages
+MessageFrame:GetNumTooltips
 MessageFrame:GetNumber
 MessageFrame:GetObeyStepOnDrag
 MessageFrame:GetOrCreateGroup
@@ -6032,7 +6171,6 @@ MessageFrame:GetRotatesTexture
 MessageFrame:GetRotation
 MessageFrame:GetScaledDesiredHeight
 MessageFrame:GetScaledDesiredWidth
-MessageFrame:GetScrollOffset
 MessageFrame:GetScrollPercentage
 MessageFrame:GetSelectionText
 MessageFrame:GetShadowEffect
@@ -6108,13 +6246,10 @@ MessageFrame:IsDone
 MessageFrame:IsDown
 MessageFrame:IsDownOver
 MessageFrame:IsDraggingThumb
-MessageFrame:IsEditModeDragging
 MessageFrame:IsEnabled
 MessageFrame:IsEquippedItem
 MessageFrame:IsGeoReady
-MessageFrame:IsInDefaultPosition
 MessageFrame:IsInIMECompositionMode
-MessageFrame:IsInitialized
 MessageFrame:IsInterpolating
 MessageFrame:IsLightVisible
 MessageFrame:IsMenuOpen
@@ -6128,21 +6263,16 @@ MessageFrame:IsPaused
 MessageFrame:IsPendingFinish
 MessageFrame:IsPlaying
 MessageFrame:IsReverse
-MessageFrame:IsScrollAllowed
 MessageFrame:IsSecureText
 MessageFrame:IsSetToFinalAlpha
 MessageFrame:IsSlotAllowed
+MessageFrame:IsSlotVisible
 MessageFrame:IsSnappingToPixelGrid
 MessageFrame:IsStatusBarDesaturated
 MessageFrame:IsStopped
-MessageFrame:IsSystemSettingDefault
-MessageFrame:IsTextCopyable
 MessageFrame:IsTruncated
 MessageFrame:IsUsingModelCenterToTransform
 MessageFrame:MakeCurrentCameraCustom
-MessageFrame:MarkDisplayDirty
-MessageFrame:NavigateHome
-MessageFrame:NavigateTo
 MessageFrame:NotifyUpdate
 MessageFrame:NumLines
 MessageFrame:OnReleased
@@ -6150,8 +6280,6 @@ MessageFrame:OnTextScaleUpdated
 MessageFrame:OpenCheckout
 MessageFrame:OpenExternalLink
 MessageFrame:OpenTicket
-MessageFrame:PageDown
-MessageFrame:PageUp
 MessageFrame:Pause
 MessageFrame:PingLocation
 MessageFrame:Play
@@ -6170,9 +6298,7 @@ MessageFrame:RegisterForWidgetSet
 MessageFrame:RegisterFrames
 MessageFrame:RemoveAnimations
 MessageFrame:RemoveMaskTexture
-MessageFrame:RemoveMessagesByPredicate
 MessageFrame:ReplaceIconTexture
-MessageFrame:ResetAllFadeTimes
 MessageFrame:ResetInputMode
 MessageFrame:ResetLights
 MessageFrame:ResetSecondaryCompareItem
@@ -6180,11 +6306,7 @@ MessageFrame:ResetTexCoord
 MessageFrame:Restart
 MessageFrame:Resume
 MessageFrame:ScaleTextToFit
-MessageFrame:ScrollDown
 MessageFrame:ScrollStepInDirection
-MessageFrame:ScrollToBottom
-MessageFrame:ScrollToTop
-MessageFrame:ScrollUp
 MessageFrame:SetAction
 MessageFrame:SetAlertContainer
 MessageFrame:SetAllowOverlappedModels
@@ -6202,8 +6324,11 @@ MessageFrame:SetArchBlobRingAlpha
 MessageFrame:SetArchBlobRingScalar
 MessageFrame:SetArchBlobRingTexture
 MessageFrame:SetAtlas
+MessageFrame:SetAuctionItem
+MessageFrame:SetAuctionSellItem
 MessageFrame:SetAutoDress
 MessageFrame:SetAutoFocus
+MessageFrame:SetBackdrop
 MessageFrame:SetBackdropBorderColor
 MessageFrame:SetBackdropColor
 MessageFrame:SetBackpackToken
@@ -6217,6 +6342,7 @@ MessageFrame:SetBorderAlpha
 MessageFrame:SetBorderScalar
 MessageFrame:SetBorderTexture
 MessageFrame:SetButtonState
+MessageFrame:SetBuybackItem
 MessageFrame:SetCamDistanceScale
 MessageFrame:SetCamera
 MessageFrame:SetCameraDistance
@@ -6285,6 +6411,7 @@ MessageFrame:SetEdgeTexture
 MessageFrame:SetEnabled
 MessageFrame:SetEndDelay
 MessageFrame:SetEndPoint
+MessageFrame:SetEquipmentSet
 MessageFrame:SetExistingSocketGem
 MessageFrame:SetFacing
 MessageFrame:SetFillAlpha
@@ -6297,7 +6424,6 @@ MessageFrame:SetFlipBookFrameHeight
 MessageFrame:SetFlipBookFrameWidth
 MessageFrame:SetFlipBookFrames
 MessageFrame:SetFlipBookRows
-MessageFrame:SetFocus
 MessageFrame:SetFogColor
 MessageFrame:SetFogFar
 MessageFrame:SetFogNear
@@ -6315,6 +6441,7 @@ MessageFrame:SetGlow
 MessageFrame:SetGlyph
 MessageFrame:SetGradient
 MessageFrame:SetGradientMask
+MessageFrame:SetGuildBankItem
 MessageFrame:SetHeirloomByItemID
 MessageFrame:SetHideCountdownNumbers
 MessageFrame:SetHighlightAtlas
@@ -6344,14 +6471,17 @@ MessageFrame:SetLightPosition
 MessageFrame:SetLightType
 MessageFrame:SetLightVisible
 MessageFrame:SetLooping
+MessageFrame:SetLootItem
+MessageFrame:SetLootRollItem
 MessageFrame:SetMapID
 MessageFrame:SetMask
 MessageFrame:SetMaskScalar
 MessageFrame:SetMaskTexture
 MessageFrame:SetMaxBytes
 MessageFrame:SetMaxLetters
-MessageFrame:SetMaxLines
 MessageFrame:SetMaxResize
+MessageFrame:SetMerchantCostItem
+MessageFrame:SetMerchantItem
 MessageFrame:SetMiddleTexture
 MessageFrame:SetMinMaxValues
 MessageFrame:SetMinResize
@@ -6379,9 +6509,6 @@ MessageFrame:SetObjectTooltipPosition
 MessageFrame:SetOffset
 MessageFrame:SetOnClickHandler
 MessageFrame:SetOnEnterHandler
-MessageFrame:SetOnLineRightClickedCallback
-MessageFrame:SetOnScrollChangedCallback
-MessageFrame:SetOnTextCopiedCallback
 MessageFrame:SetOrder
 MessageFrame:SetOrientation
 MessageFrame:SetOrigin
@@ -6393,6 +6520,7 @@ MessageFrame:SetPanExtentPercentage
 MessageFrame:SetParticlesEnabled
 MessageFrame:SetPassword
 MessageFrame:SetPaused
+MessageFrame:SetPetAction
 MessageFrame:SetPitch
 MessageFrame:SetPlayerPingScale
 MessageFrame:SetPlayerPingTexture
@@ -6402,6 +6530,7 @@ MessageFrame:SetPlayerTextureWidth
 MessageFrame:SetPlaying
 MessageFrame:SetPortraitZoom
 MessageFrame:SetPosition
+MessageFrame:SetPossession
 MessageFrame:SetPushedAtlas
 MessageFrame:SetPushedTextOffset
 MessageFrame:SetPushedTexture
@@ -6412,6 +6541,11 @@ MessageFrame:SetQuestBlobOutsideTexture
 MessageFrame:SetQuestBlobRingAlpha
 MessageFrame:SetQuestBlobRingScalar
 MessageFrame:SetQuestBlobRingTexture
+MessageFrame:SetQuestItem
+MessageFrame:SetQuestLogItem
+MessageFrame:SetQuestLogRewardSpell
+MessageFrame:SetQuestLogSpecialItem
+MessageFrame:SetQuestRewardSpell
 MessageFrame:SetRadians
 MessageFrame:SetResetCallback
 MessageFrame:SetReverse
@@ -6422,8 +6556,6 @@ MessageFrame:SetRotatesTexture
 MessageFrame:SetRotation
 MessageFrame:SetScaleFrom
 MessageFrame:SetScaleTo
-MessageFrame:SetScrollAllowed
-MessageFrame:SetScrollOffset
 MessageFrame:SetScrollPercentage
 MessageFrame:SetSecureText
 MessageFrame:SetSecurityDisablePaste
@@ -6440,6 +6572,7 @@ MessageFrame:SetSmoothing
 MessageFrame:SetSnapToPixelGrid
 MessageFrame:SetSocketGem
 MessageFrame:SetSocketedItem
+MessageFrame:SetSpell
 MessageFrame:SetSpellBookItem
 MessageFrame:SetSpellByID
 MessageFrame:SetSpriteSheetCell
@@ -6469,7 +6602,6 @@ MessageFrame:SetTexCoord
 MessageFrame:SetTexCoordRange
 MessageFrame:SetTexelSnappingBias
 MessageFrame:SetText
-MessageFrame:SetTextCopyable
 MessageFrame:SetTextHeight
 MessageFrame:SetTextInsets
 MessageFrame:SetTextScale
@@ -6483,10 +6615,13 @@ MessageFrame:SetTimerDuration
 MessageFrame:SetToAlpha
 MessageFrame:SetToFinalAlpha
 MessageFrame:SetToTargetValue
+MessageFrame:SetTotem
 MessageFrame:SetToyByItemID
+MessageFrame:SetTracking
 MessageFrame:SetTradePlayerItem
 MessageFrame:SetTradeSkillItem
 MessageFrame:SetTradeTargetItem
+MessageFrame:SetTrainerService
 MessageFrame:SetTransform
 MessageFrame:SetUiMapID
 MessageFrame:SetUnit
@@ -6523,7 +6658,6 @@ MessageFrame:StopPlayerPing
 MessageFrame:TakeActor
 MessageFrame:ToggleInputLanguage
 MessageFrame:TransformCameraSpaceToModelSpace
-MessageFrame:TransformMessages
 MessageFrame:TransitionToModelSceneID
 MessageFrame:TriggerEvent
 MessageFrame:TryApplyDefaultText
@@ -6541,7 +6675,6 @@ MessageFrame:UpdateMouseOverTooltip
 MessageFrame:UpdateToMenuSelections
 MessageFrame:UpdateWidth
 MessageFrame:UseModelCenterToTransform
-MessageFrame:_AddMessageSilent
 Model:AddAtlas
 Model:AddDoubleLine
 Model:AddFontStrings
@@ -6570,7 +6703,6 @@ Model:CanNonSpaceWrap
 Model:CanSetUnit
 Model:CanWordWrap
 Model:CancelOpenCheckout
-Model:ChildUpdate
 Model:Clear
 Model:ClearColorWheelTexture
 Model:ClearDisabledTexture
@@ -6583,7 +6715,6 @@ Model:ClearNormalTexture
 Model:ClearPadding
 Model:ClearPushedTexture
 Model:ClearScene
-Model:ClearText
 Model:ClearTextureSlice
 Model:ClearUnits
 Model:ClearVertexOffsets
@@ -6592,11 +6723,11 @@ Model:CloseCheckout
 Model:CopyTooltip
 Model:CreateActor
 Model:CreateAnimation
-Model:CreateControlPoint
 Model:CycleVariation
 Model:Disable
 Model:DrawBlob
 Model:DrawNone
+Model:DrawQuestBlob
 Model:Enable
 Model:EnableRegenerateOnResponse
 Model:EnableSubtitles
@@ -6613,6 +6744,9 @@ Model:GetAnchorType
 Model:GetAnimationSpeedMultiplier
 Model:GetAnimations
 Model:GetAtlas
+Model:GetBackdrop
+Model:GetBackdropBorderColor
+Model:GetBackdropColor
 Model:GetBlendMode
 Model:GetBlinkSpeed
 Model:GetButtonState
@@ -6728,6 +6862,7 @@ Model:GetNumLetters
 Model:GetNumLines
 Model:GetNumMaskTextures
 Model:GetNumMessages
+Model:GetNumTooltips
 Model:GetNumber
 Model:GetObeyStepOnDrag
 Model:GetOrCreateGroup
@@ -6826,13 +6961,10 @@ Model:IsDone
 Model:IsDown
 Model:IsDownOver
 Model:IsDraggingThumb
-Model:IsEditModeDragging
 Model:IsEnabled
 Model:IsEquippedItem
 Model:IsGeoReady
-Model:IsInDefaultPosition
 Model:IsInIMECompositionMode
-Model:IsInitialized
 Model:IsInterpolating
 Model:IsLightVisible
 Model:IsMenuOpen
@@ -6849,15 +6981,13 @@ Model:IsReverse
 Model:IsSecureText
 Model:IsSetToFinalAlpha
 Model:IsSlotAllowed
+Model:IsSlotVisible
 Model:IsSnappingToPixelGrid
 Model:IsStatusBarDesaturated
 Model:IsStopped
-Model:IsSystemSettingDefault
 Model:IsTextCopyable
 Model:IsTruncated
 Model:MarkDisplayDirty
-Model:NavigateHome
-Model:NavigateTo
 Model:NotifyUpdate
 Model:NumLines
 Model:OnReleased
@@ -6911,8 +7041,11 @@ Model:SetArchBlobRingAlpha
 Model:SetArchBlobRingScalar
 Model:SetArchBlobRingTexture
 Model:SetAtlas
+Model:SetAuctionItem
+Model:SetAuctionSellItem
 Model:SetAutoDress
 Model:SetAutoFocus
+Model:SetBackdrop
 Model:SetBackdropBorderColor
 Model:SetBackdropColor
 Model:SetBackpackToken
@@ -6926,6 +7059,7 @@ Model:SetBorderAlpha
 Model:SetBorderScalar
 Model:SetBorderTexture
 Model:SetButtonState
+Model:SetBuybackItem
 Model:SetCamDistanceScale
 Model:SetCameraFarClip
 Model:SetCameraFieldOfView
@@ -6986,6 +7120,7 @@ Model:SetEdgeTexture
 Model:SetEnabled
 Model:SetEndDelay
 Model:SetEndPoint
+Model:SetEquipmentSet
 Model:SetExistingSocketGem
 Model:SetFadeDuration
 Model:SetFadePower
@@ -7000,7 +7135,6 @@ Model:SetFlipBookFrameHeight
 Model:SetFlipBookFrameWidth
 Model:SetFlipBookFrames
 Model:SetFlipBookRows
-Model:SetFocus
 Model:SetFogOfWarBackgroundAtlas
 Model:SetFogOfWarMaskAtlas
 Model:SetFont
@@ -7015,6 +7149,7 @@ Model:SetFromAlpha
 Model:SetFromModelSceneID
 Model:SetGlyph
 Model:SetGradient
+Model:SetGuildBankItem
 Model:SetHeirloomByItemID
 Model:SetHideCountdownNumbers
 Model:SetHighlightAtlas
@@ -7047,6 +7182,8 @@ Model:SetLightPosition
 Model:SetLightType
 Model:SetLightVisible
 Model:SetLooping
+Model:SetLootItem
+Model:SetLootRollItem
 Model:SetMapID
 Model:SetMask
 Model:SetMaskScalar
@@ -7055,6 +7192,8 @@ Model:SetMaxBytes
 Model:SetMaxLetters
 Model:SetMaxLines
 Model:SetMaxResize
+Model:SetMerchantCostItem
+Model:SetMerchantItem
 Model:SetMiddleTexture
 Model:SetMinMaxValues
 Model:SetMinResize
@@ -7090,6 +7229,7 @@ Model:SetPOIArrowTexture
 Model:SetPadding
 Model:SetPanExtentPercentage
 Model:SetPassword
+Model:SetPetAction
 Model:SetPlayerPingScale
 Model:SetPlayerPingTexture
 Model:SetPlayerTexture
@@ -7097,6 +7237,7 @@ Model:SetPlayerTextureHeight
 Model:SetPlayerTextureWidth
 Model:SetPlaying
 Model:SetPortraitZoom
+Model:SetPossession
 Model:SetPushedAtlas
 Model:SetPushedTextOffset
 Model:SetPushedTexture
@@ -7107,6 +7248,11 @@ Model:SetQuestBlobOutsideTexture
 Model:SetQuestBlobRingAlpha
 Model:SetQuestBlobRingScalar
 Model:SetQuestBlobRingTexture
+Model:SetQuestItem
+Model:SetQuestLogItem
+Model:SetQuestLogRewardSpell
+Model:SetQuestLogSpecialItem
+Model:SetQuestRewardSpell
 Model:SetRadians
 Model:SetResetCallback
 Model:SetReverse
@@ -7132,6 +7278,7 @@ Model:SetSnapToPixelGrid
 Model:SetSocketGem
 Model:SetSocketedItem
 Model:SetSpacing
+Model:SetSpell
 Model:SetSpellBookItem
 Model:SetSpellByID
 Model:SetSpriteSheetCell
@@ -7177,10 +7324,13 @@ Model:SetTimerDuration
 Model:SetToAlpha
 Model:SetToFinalAlpha
 Model:SetToTargetValue
+Model:SetTotem
 Model:SetToyByItemID
+Model:SetTracking
 Model:SetTradePlayerItem
 Model:SetTradeSkillItem
 Model:SetTradeTargetItem
+Model:SetTrainerService
 Model:SetUiMapID
 Model:SetUnit
 Model:SetUnitAura
@@ -7224,6 +7374,7 @@ Model:UnregisterCallback
 Model:UnregisterForWidgetSet
 Model:UpdateBlips
 Model:UpdateCamera
+Model:UpdateColorByID
 Model:UpdateHeight
 Model:UpdateItemContextMatching
 Model:UpdateMouseOverTooltip
@@ -7256,7 +7407,6 @@ PlayerModel:CallMethod
 PlayerModel:CanNonSpaceWrap
 PlayerModel:CanWordWrap
 PlayerModel:CancelOpenCheckout
-PlayerModel:ChildUpdate
 PlayerModel:Clear
 PlayerModel:ClearColorWheelTexture
 PlayerModel:ClearDisabledTexture
@@ -7269,7 +7419,6 @@ PlayerModel:ClearNormalTexture
 PlayerModel:ClearPadding
 PlayerModel:ClearPushedTexture
 PlayerModel:ClearScene
-PlayerModel:ClearText
 PlayerModel:ClearTextureSlice
 PlayerModel:ClearUnits
 PlayerModel:ClearVertexOffsets
@@ -7278,11 +7427,11 @@ PlayerModel:CloseCheckout
 PlayerModel:CopyTooltip
 PlayerModel:CreateActor
 PlayerModel:CreateAnimation
-PlayerModel:CreateControlPoint
 PlayerModel:CycleVariation
 PlayerModel:Disable
 PlayerModel:DrawBlob
 PlayerModel:DrawNone
+PlayerModel:DrawQuestBlob
 PlayerModel:Enable
 PlayerModel:EnableRegenerateOnResponse
 PlayerModel:EnableSubtitles
@@ -7298,6 +7447,9 @@ PlayerModel:GetAnchorType
 PlayerModel:GetAnimationSpeedMultiplier
 PlayerModel:GetAnimations
 PlayerModel:GetAtlas
+PlayerModel:GetBackdrop
+PlayerModel:GetBackdropBorderColor
+PlayerModel:GetBackdropColor
 PlayerModel:GetBlendMode
 PlayerModel:GetBlinkSpeed
 PlayerModel:GetButtonState
@@ -7410,6 +7562,7 @@ PlayerModel:GetNumLetters
 PlayerModel:GetNumLines
 PlayerModel:GetNumMaskTextures
 PlayerModel:GetNumMessages
+PlayerModel:GetNumTooltips
 PlayerModel:GetNumber
 PlayerModel:GetObeyStepOnDrag
 PlayerModel:GetOrCreateGroup
@@ -7507,13 +7660,10 @@ PlayerModel:IsDone
 PlayerModel:IsDown
 PlayerModel:IsDownOver
 PlayerModel:IsDraggingThumb
-PlayerModel:IsEditModeDragging
 PlayerModel:IsEnabled
 PlayerModel:IsEquippedItem
 PlayerModel:IsGeoReady
-PlayerModel:IsInDefaultPosition
 PlayerModel:IsInIMECompositionMode
-PlayerModel:IsInitialized
 PlayerModel:IsInterpolating
 PlayerModel:IsLightVisible
 PlayerModel:IsMenuOpen
@@ -7530,15 +7680,13 @@ PlayerModel:IsReverse
 PlayerModel:IsSecureText
 PlayerModel:IsSetToFinalAlpha
 PlayerModel:IsSlotAllowed
+PlayerModel:IsSlotVisible
 PlayerModel:IsSnappingToPixelGrid
 PlayerModel:IsStatusBarDesaturated
 PlayerModel:IsStopped
-PlayerModel:IsSystemSettingDefault
 PlayerModel:IsTextCopyable
 PlayerModel:IsTruncated
 PlayerModel:MarkDisplayDirty
-PlayerModel:NavigateHome
-PlayerModel:NavigateTo
 PlayerModel:NotifyUpdate
 PlayerModel:NumLines
 PlayerModel:OnReleased
@@ -7588,8 +7736,11 @@ PlayerModel:SetArchBlobRingAlpha
 PlayerModel:SetArchBlobRingScalar
 PlayerModel:SetArchBlobRingTexture
 PlayerModel:SetAtlas
+PlayerModel:SetAuctionItem
+PlayerModel:SetAuctionSellItem
 PlayerModel:SetAutoDress
 PlayerModel:SetAutoFocus
+PlayerModel:SetBackdrop
 PlayerModel:SetBackdropBorderColor
 PlayerModel:SetBackdropColor
 PlayerModel:SetBackpackToken
@@ -7603,6 +7754,7 @@ PlayerModel:SetBorderAlpha
 PlayerModel:SetBorderScalar
 PlayerModel:SetBorderTexture
 PlayerModel:SetButtonState
+PlayerModel:SetBuybackItem
 PlayerModel:SetCameraFarClip
 PlayerModel:SetCameraFieldOfView
 PlayerModel:SetCameraNearClip
@@ -7659,6 +7811,7 @@ PlayerModel:SetEdgeTexture
 PlayerModel:SetEnabled
 PlayerModel:SetEndDelay
 PlayerModel:SetEndPoint
+PlayerModel:SetEquipmentSet
 PlayerModel:SetExistingSocketGem
 PlayerModel:SetFadeDuration
 PlayerModel:SetFadePower
@@ -7673,7 +7826,6 @@ PlayerModel:SetFlipBookFrameHeight
 PlayerModel:SetFlipBookFrameWidth
 PlayerModel:SetFlipBookFrames
 PlayerModel:SetFlipBookRows
-PlayerModel:SetFocus
 PlayerModel:SetFogOfWarBackgroundAtlas
 PlayerModel:SetFogOfWarMaskAtlas
 PlayerModel:SetFont
@@ -7688,6 +7840,7 @@ PlayerModel:SetFromAlpha
 PlayerModel:SetFromModelSceneID
 PlayerModel:SetGlyph
 PlayerModel:SetGradient
+PlayerModel:SetGuildBankItem
 PlayerModel:SetHeirloomByItemID
 PlayerModel:SetHideCountdownNumbers
 PlayerModel:SetHighlightAtlas
@@ -7717,6 +7870,8 @@ PlayerModel:SetLightPosition
 PlayerModel:SetLightType
 PlayerModel:SetLightVisible
 PlayerModel:SetLooping
+PlayerModel:SetLootItem
+PlayerModel:SetLootRollItem
 PlayerModel:SetMapID
 PlayerModel:SetMask
 PlayerModel:SetMaskScalar
@@ -7725,6 +7880,8 @@ PlayerModel:SetMaxBytes
 PlayerModel:SetMaxLetters
 PlayerModel:SetMaxLines
 PlayerModel:SetMaxResize
+PlayerModel:SetMerchantCostItem
+PlayerModel:SetMerchantItem
 PlayerModel:SetMiddleTexture
 PlayerModel:SetMinMaxValues
 PlayerModel:SetMinResize
@@ -7760,12 +7917,14 @@ PlayerModel:SetPOIArrowTexture
 PlayerModel:SetPadding
 PlayerModel:SetPanExtentPercentage
 PlayerModel:SetPassword
+PlayerModel:SetPetAction
 PlayerModel:SetPlayerPingScale
 PlayerModel:SetPlayerPingTexture
 PlayerModel:SetPlayerTexture
 PlayerModel:SetPlayerTextureHeight
 PlayerModel:SetPlayerTextureWidth
 PlayerModel:SetPlaying
+PlayerModel:SetPossession
 PlayerModel:SetPushedAtlas
 PlayerModel:SetPushedTextOffset
 PlayerModel:SetPushedTexture
@@ -7776,6 +7935,11 @@ PlayerModel:SetQuestBlobOutsideTexture
 PlayerModel:SetQuestBlobRingAlpha
 PlayerModel:SetQuestBlobRingScalar
 PlayerModel:SetQuestBlobRingTexture
+PlayerModel:SetQuestItem
+PlayerModel:SetQuestLogItem
+PlayerModel:SetQuestLogRewardSpell
+PlayerModel:SetQuestLogSpecialItem
+PlayerModel:SetQuestRewardSpell
 PlayerModel:SetRadians
 PlayerModel:SetResetCallback
 PlayerModel:SetReverse
@@ -7800,6 +7964,7 @@ PlayerModel:SetSnapToPixelGrid
 PlayerModel:SetSocketGem
 PlayerModel:SetSocketedItem
 PlayerModel:SetSpacing
+PlayerModel:SetSpell
 PlayerModel:SetSpellBookItem
 PlayerModel:SetSpellByID
 PlayerModel:SetSpriteSheetCell
@@ -7845,10 +8010,13 @@ PlayerModel:SetTimerDuration
 PlayerModel:SetToAlpha
 PlayerModel:SetToFinalAlpha
 PlayerModel:SetToTargetValue
+PlayerModel:SetTotem
 PlayerModel:SetToyByItemID
+PlayerModel:SetTracking
 PlayerModel:SetTradePlayerItem
 PlayerModel:SetTradeSkillItem
 PlayerModel:SetTradeTargetItem
+PlayerModel:SetTrainerService
 PlayerModel:SetUiMapID
 PlayerModel:SetUnitAura
 PlayerModel:SetUnitAuraByAuraInstanceID
@@ -7890,6 +8058,7 @@ PlayerModel:UnregisterCallback
 PlayerModel:UnregisterForWidgetSet
 PlayerModel:UpdateBlips
 PlayerModel:UpdateCamera
+PlayerModel:UpdateColorByID
 PlayerModel:UpdateHeight
 PlayerModel:UpdateItemContextMatching
 PlayerModel:UpdateMouseOverTooltip
@@ -7925,7 +8094,6 @@ ScrollFrame:CanNonSpaceWrap
 ScrollFrame:CanSetUnit
 ScrollFrame:CanWordWrap
 ScrollFrame:CancelOpenCheckout
-ScrollFrame:ChildUpdate
 ScrollFrame:Clear
 ScrollFrame:ClearColorWheelTexture
 ScrollFrame:ClearDisabledTexture
@@ -7940,7 +8108,6 @@ ScrollFrame:ClearNormalTexture
 ScrollFrame:ClearPadding
 ScrollFrame:ClearPushedTexture
 ScrollFrame:ClearScene
-ScrollFrame:ClearText
 ScrollFrame:ClearTextureSlice
 ScrollFrame:ClearTransform
 ScrollFrame:ClearUnits
@@ -7950,11 +8117,11 @@ ScrollFrame:CloseCheckout
 ScrollFrame:CopyTooltip
 ScrollFrame:CreateActor
 ScrollFrame:CreateAnimation
-ScrollFrame:CreateControlPoint
 ScrollFrame:CycleVariation
 ScrollFrame:Disable
 ScrollFrame:DrawBlob
 ScrollFrame:DrawNone
+ScrollFrame:DrawQuestBlob
 ScrollFrame:Enable
 ScrollFrame:EnableRegenerateOnResponse
 ScrollFrame:EnableSubtitles
@@ -7971,6 +8138,9 @@ ScrollFrame:GetAnchorType
 ScrollFrame:GetAnimationSpeedMultiplier
 ScrollFrame:GetAnimations
 ScrollFrame:GetAtlas
+ScrollFrame:GetBackdrop
+ScrollFrame:GetBackdropBorderColor
+ScrollFrame:GetBackdropColor
 ScrollFrame:GetBlendMode
 ScrollFrame:GetBlinkSpeed
 ScrollFrame:GetButtonState
@@ -8098,6 +8268,7 @@ ScrollFrame:GetNumLetters
 ScrollFrame:GetNumLines
 ScrollFrame:GetNumMaskTextures
 ScrollFrame:GetNumMessages
+ScrollFrame:GetNumTooltips
 ScrollFrame:GetNumber
 ScrollFrame:GetObeyStepOnDrag
 ScrollFrame:GetOrCreateGroup
@@ -8205,13 +8376,10 @@ ScrollFrame:IsDone
 ScrollFrame:IsDown
 ScrollFrame:IsDownOver
 ScrollFrame:IsDraggingThumb
-ScrollFrame:IsEditModeDragging
 ScrollFrame:IsEnabled
 ScrollFrame:IsEquippedItem
 ScrollFrame:IsGeoReady
-ScrollFrame:IsInDefaultPosition
 ScrollFrame:IsInIMECompositionMode
-ScrollFrame:IsInitialized
 ScrollFrame:IsInterpolating
 ScrollFrame:IsLightVisible
 ScrollFrame:IsMenuOpen
@@ -8228,17 +8396,15 @@ ScrollFrame:IsReverse
 ScrollFrame:IsSecureText
 ScrollFrame:IsSetToFinalAlpha
 ScrollFrame:IsSlotAllowed
+ScrollFrame:IsSlotVisible
 ScrollFrame:IsSnappingToPixelGrid
 ScrollFrame:IsStatusBarDesaturated
 ScrollFrame:IsStopped
-ScrollFrame:IsSystemSettingDefault
 ScrollFrame:IsTextCopyable
 ScrollFrame:IsTruncated
 ScrollFrame:IsUsingModelCenterToTransform
 ScrollFrame:MakeCurrentCameraCustom
 ScrollFrame:MarkDisplayDirty
-ScrollFrame:NavigateHome
-ScrollFrame:NavigateTo
 ScrollFrame:NotifyUpdate
 ScrollFrame:NumLines
 ScrollFrame:OnReleased
@@ -8293,8 +8459,11 @@ ScrollFrame:SetArchBlobRingAlpha
 ScrollFrame:SetArchBlobRingScalar
 ScrollFrame:SetArchBlobRingTexture
 ScrollFrame:SetAtlas
+ScrollFrame:SetAuctionItem
+ScrollFrame:SetAuctionSellItem
 ScrollFrame:SetAutoDress
 ScrollFrame:SetAutoFocus
+ScrollFrame:SetBackdrop
 ScrollFrame:SetBackdropBorderColor
 ScrollFrame:SetBackdropColor
 ScrollFrame:SetBackpackToken
@@ -8308,6 +8477,7 @@ ScrollFrame:SetBorderAlpha
 ScrollFrame:SetBorderScalar
 ScrollFrame:SetBorderTexture
 ScrollFrame:SetButtonState
+ScrollFrame:SetBuybackItem
 ScrollFrame:SetCamDistanceScale
 ScrollFrame:SetCamera
 ScrollFrame:SetCameraDistance
@@ -8376,6 +8546,7 @@ ScrollFrame:SetEdgeTexture
 ScrollFrame:SetEnabled
 ScrollFrame:SetEndDelay
 ScrollFrame:SetEndPoint
+ScrollFrame:SetEquipmentSet
 ScrollFrame:SetExistingSocketGem
 ScrollFrame:SetFacing
 ScrollFrame:SetFadeDuration
@@ -8391,7 +8562,6 @@ ScrollFrame:SetFlipBookFrameHeight
 ScrollFrame:SetFlipBookFrameWidth
 ScrollFrame:SetFlipBookFrames
 ScrollFrame:SetFlipBookRows
-ScrollFrame:SetFocus
 ScrollFrame:SetFogColor
 ScrollFrame:SetFogFar
 ScrollFrame:SetFogNear
@@ -8411,6 +8581,7 @@ ScrollFrame:SetGlow
 ScrollFrame:SetGlyph
 ScrollFrame:SetGradient
 ScrollFrame:SetGradientMask
+ScrollFrame:SetGuildBankItem
 ScrollFrame:SetHeirloomByItemID
 ScrollFrame:SetHideCountdownNumbers
 ScrollFrame:SetHighlightAtlas
@@ -8443,6 +8614,8 @@ ScrollFrame:SetLightPosition
 ScrollFrame:SetLightType
 ScrollFrame:SetLightVisible
 ScrollFrame:SetLooping
+ScrollFrame:SetLootItem
+ScrollFrame:SetLootRollItem
 ScrollFrame:SetMapID
 ScrollFrame:SetMask
 ScrollFrame:SetMaskScalar
@@ -8450,6 +8623,8 @@ ScrollFrame:SetMaskTexture
 ScrollFrame:SetMaxBytes
 ScrollFrame:SetMaxLetters
 ScrollFrame:SetMaxResize
+ScrollFrame:SetMerchantCostItem
+ScrollFrame:SetMerchantItem
 ScrollFrame:SetMiddleTexture
 ScrollFrame:SetMinMaxValues
 ScrollFrame:SetMinResize
@@ -8491,6 +8666,7 @@ ScrollFrame:SetPanExtentPercentage
 ScrollFrame:SetParticlesEnabled
 ScrollFrame:SetPassword
 ScrollFrame:SetPaused
+ScrollFrame:SetPetAction
 ScrollFrame:SetPitch
 ScrollFrame:SetPlayerPingScale
 ScrollFrame:SetPlayerPingTexture
@@ -8500,6 +8676,7 @@ ScrollFrame:SetPlayerTextureWidth
 ScrollFrame:SetPlaying
 ScrollFrame:SetPortraitZoom
 ScrollFrame:SetPosition
+ScrollFrame:SetPossession
 ScrollFrame:SetPushedAtlas
 ScrollFrame:SetPushedTextOffset
 ScrollFrame:SetPushedTexture
@@ -8510,6 +8687,11 @@ ScrollFrame:SetQuestBlobOutsideTexture
 ScrollFrame:SetQuestBlobRingAlpha
 ScrollFrame:SetQuestBlobRingScalar
 ScrollFrame:SetQuestBlobRingTexture
+ScrollFrame:SetQuestItem
+ScrollFrame:SetQuestLogItem
+ScrollFrame:SetQuestLogRewardSpell
+ScrollFrame:SetQuestLogSpecialItem
+ScrollFrame:SetQuestRewardSpell
 ScrollFrame:SetRadians
 ScrollFrame:SetResetCallback
 ScrollFrame:SetReverse
@@ -8539,6 +8721,7 @@ ScrollFrame:SetSnapToPixelGrid
 ScrollFrame:SetSocketGem
 ScrollFrame:SetSocketedItem
 ScrollFrame:SetSpacing
+ScrollFrame:SetSpell
 ScrollFrame:SetSpellBookItem
 ScrollFrame:SetSpellByID
 ScrollFrame:SetSpriteSheetCell
@@ -8584,10 +8767,13 @@ ScrollFrame:SetTimerDuration
 ScrollFrame:SetToAlpha
 ScrollFrame:SetToFinalAlpha
 ScrollFrame:SetToTargetValue
+ScrollFrame:SetTotem
 ScrollFrame:SetToyByItemID
+ScrollFrame:SetTracking
 ScrollFrame:SetTradePlayerItem
 ScrollFrame:SetTradeSkillItem
 ScrollFrame:SetTradeTargetItem
+ScrollFrame:SetTrainerService
 ScrollFrame:SetTransform
 ScrollFrame:SetUiMapID
 ScrollFrame:SetUnit
@@ -8636,6 +8822,7 @@ ScrollFrame:UnregisterCallback
 ScrollFrame:UnregisterForWidgetSet
 ScrollFrame:UpdateBlips
 ScrollFrame:UpdateCamera
+ScrollFrame:UpdateColorByID
 ScrollFrame:UpdateHeight
 ScrollFrame:UpdateItemContextMatching
 ScrollFrame:UpdateMouseOverTooltip
@@ -8672,7 +8859,6 @@ SimpleHTML:CanNonSpaceWrap
 SimpleHTML:CanSetUnit
 SimpleHTML:CanWordWrap
 SimpleHTML:CancelOpenCheckout
-SimpleHTML:ChildUpdate
 SimpleHTML:Clear
 SimpleHTML:ClearColorWheelTexture
 SimpleHTML:ClearDisabledTexture
@@ -8687,7 +8873,6 @@ SimpleHTML:ClearNormalTexture
 SimpleHTML:ClearPadding
 SimpleHTML:ClearPushedTexture
 SimpleHTML:ClearScene
-SimpleHTML:ClearText
 SimpleHTML:ClearTextureSlice
 SimpleHTML:ClearTransform
 SimpleHTML:ClearUnits
@@ -8697,11 +8882,11 @@ SimpleHTML:CloseCheckout
 SimpleHTML:CopyTooltip
 SimpleHTML:CreateActor
 SimpleHTML:CreateAnimation
-SimpleHTML:CreateControlPoint
 SimpleHTML:CycleVariation
 SimpleHTML:Disable
 SimpleHTML:DrawBlob
 SimpleHTML:DrawNone
+SimpleHTML:DrawQuestBlob
 SimpleHTML:Enable
 SimpleHTML:EnableRegenerateOnResponse
 SimpleHTML:EnableSubtitles
@@ -8718,6 +8903,9 @@ SimpleHTML:GetAnchorType
 SimpleHTML:GetAnimationSpeedMultiplier
 SimpleHTML:GetAnimations
 SimpleHTML:GetAtlas
+SimpleHTML:GetBackdrop
+SimpleHTML:GetBackdropBorderColor
+SimpleHTML:GetBackdropColor
 SimpleHTML:GetBlendMode
 SimpleHTML:GetBlinkSpeed
 SimpleHTML:GetButtonState
@@ -8840,6 +9028,7 @@ SimpleHTML:GetNumLetters
 SimpleHTML:GetNumLines
 SimpleHTML:GetNumMaskTextures
 SimpleHTML:GetNumMessages
+SimpleHTML:GetNumTooltips
 SimpleHTML:GetNumber
 SimpleHTML:GetObeyStepOnDrag
 SimpleHTML:GetOrCreateGroup
@@ -8942,13 +9131,10 @@ SimpleHTML:IsDone
 SimpleHTML:IsDown
 SimpleHTML:IsDownOver
 SimpleHTML:IsDraggingThumb
-SimpleHTML:IsEditModeDragging
 SimpleHTML:IsEnabled
 SimpleHTML:IsEquippedItem
 SimpleHTML:IsGeoReady
-SimpleHTML:IsInDefaultPosition
 SimpleHTML:IsInIMECompositionMode
-SimpleHTML:IsInitialized
 SimpleHTML:IsInterpolating
 SimpleHTML:IsLightVisible
 SimpleHTML:IsMenuOpen
@@ -8965,17 +9151,15 @@ SimpleHTML:IsReverse
 SimpleHTML:IsSecureText
 SimpleHTML:IsSetToFinalAlpha
 SimpleHTML:IsSlotAllowed
+SimpleHTML:IsSlotVisible
 SimpleHTML:IsSnappingToPixelGrid
 SimpleHTML:IsStatusBarDesaturated
 SimpleHTML:IsStopped
-SimpleHTML:IsSystemSettingDefault
 SimpleHTML:IsTextCopyable
 SimpleHTML:IsTruncated
 SimpleHTML:IsUsingModelCenterToTransform
 SimpleHTML:MakeCurrentCameraCustom
 SimpleHTML:MarkDisplayDirty
-SimpleHTML:NavigateHome
-SimpleHTML:NavigateTo
 SimpleHTML:NotifyUpdate
 SimpleHTML:NumLines
 SimpleHTML:OnReleased
@@ -9030,8 +9214,11 @@ SimpleHTML:SetArchBlobRingAlpha
 SimpleHTML:SetArchBlobRingScalar
 SimpleHTML:SetArchBlobRingTexture
 SimpleHTML:SetAtlas
+SimpleHTML:SetAuctionItem
+SimpleHTML:SetAuctionSellItem
 SimpleHTML:SetAutoDress
 SimpleHTML:SetAutoFocus
+SimpleHTML:SetBackdrop
 SimpleHTML:SetBackdropBorderColor
 SimpleHTML:SetBackdropColor
 SimpleHTML:SetBackpackToken
@@ -9045,6 +9232,7 @@ SimpleHTML:SetBorderAlpha
 SimpleHTML:SetBorderScalar
 SimpleHTML:SetBorderTexture
 SimpleHTML:SetButtonState
+SimpleHTML:SetBuybackItem
 SimpleHTML:SetCamDistanceScale
 SimpleHTML:SetCamera
 SimpleHTML:SetCameraDistance
@@ -9113,6 +9301,7 @@ SimpleHTML:SetEdgeTexture
 SimpleHTML:SetEnabled
 SimpleHTML:SetEndDelay
 SimpleHTML:SetEndPoint
+SimpleHTML:SetEquipmentSet
 SimpleHTML:SetExistingSocketGem
 SimpleHTML:SetFacing
 SimpleHTML:SetFadeDuration
@@ -9128,7 +9317,6 @@ SimpleHTML:SetFlipBookFrameHeight
 SimpleHTML:SetFlipBookFrameWidth
 SimpleHTML:SetFlipBookFrames
 SimpleHTML:SetFlipBookRows
-SimpleHTML:SetFocus
 SimpleHTML:SetFogColor
 SimpleHTML:SetFogFar
 SimpleHTML:SetFogNear
@@ -9146,6 +9334,7 @@ SimpleHTML:SetGlow
 SimpleHTML:SetGlyph
 SimpleHTML:SetGradient
 SimpleHTML:SetGradientMask
+SimpleHTML:SetGuildBankItem
 SimpleHTML:SetHeirloomByItemID
 SimpleHTML:SetHideCountdownNumbers
 SimpleHTML:SetHighlightAtlas
@@ -9175,6 +9364,8 @@ SimpleHTML:SetLightPosition
 SimpleHTML:SetLightType
 SimpleHTML:SetLightVisible
 SimpleHTML:SetLooping
+SimpleHTML:SetLootItem
+SimpleHTML:SetLootRollItem
 SimpleHTML:SetMapID
 SimpleHTML:SetMask
 SimpleHTML:SetMaskScalar
@@ -9183,6 +9374,8 @@ SimpleHTML:SetMaxBytes
 SimpleHTML:SetMaxLetters
 SimpleHTML:SetMaxLines
 SimpleHTML:SetMaxResize
+SimpleHTML:SetMerchantCostItem
+SimpleHTML:SetMerchantItem
 SimpleHTML:SetMiddleTexture
 SimpleHTML:SetMinMaxValues
 SimpleHTML:SetMinResize
@@ -9224,6 +9417,7 @@ SimpleHTML:SetPanExtentPercentage
 SimpleHTML:SetParticlesEnabled
 SimpleHTML:SetPassword
 SimpleHTML:SetPaused
+SimpleHTML:SetPetAction
 SimpleHTML:SetPitch
 SimpleHTML:SetPlayerPingScale
 SimpleHTML:SetPlayerPingTexture
@@ -9233,6 +9427,7 @@ SimpleHTML:SetPlayerTextureWidth
 SimpleHTML:SetPlaying
 SimpleHTML:SetPortraitZoom
 SimpleHTML:SetPosition
+SimpleHTML:SetPossession
 SimpleHTML:SetPushedAtlas
 SimpleHTML:SetPushedTextOffset
 SimpleHTML:SetPushedTexture
@@ -9243,6 +9438,11 @@ SimpleHTML:SetQuestBlobOutsideTexture
 SimpleHTML:SetQuestBlobRingAlpha
 SimpleHTML:SetQuestBlobRingScalar
 SimpleHTML:SetQuestBlobRingTexture
+SimpleHTML:SetQuestItem
+SimpleHTML:SetQuestLogItem
+SimpleHTML:SetQuestLogRewardSpell
+SimpleHTML:SetQuestLogSpecialItem
+SimpleHTML:SetQuestRewardSpell
 SimpleHTML:SetRadians
 SimpleHTML:SetResetCallback
 SimpleHTML:SetReverse
@@ -9269,6 +9469,7 @@ SimpleHTML:SetSmoothing
 SimpleHTML:SetSnapToPixelGrid
 SimpleHTML:SetSocketGem
 SimpleHTML:SetSocketedItem
+SimpleHTML:SetSpell
 SimpleHTML:SetSpellBookItem
 SimpleHTML:SetSpellByID
 SimpleHTML:SetSpriteSheetCell
@@ -9312,10 +9513,13 @@ SimpleHTML:SetTimerDuration
 SimpleHTML:SetToAlpha
 SimpleHTML:SetToFinalAlpha
 SimpleHTML:SetToTargetValue
+SimpleHTML:SetTotem
 SimpleHTML:SetToyByItemID
+SimpleHTML:SetTracking
 SimpleHTML:SetTradePlayerItem
 SimpleHTML:SetTradeSkillItem
 SimpleHTML:SetTradeTargetItem
+SimpleHTML:SetTrainerService
 SimpleHTML:SetTransform
 SimpleHTML:SetUiMapID
 SimpleHTML:SetUnit
@@ -9364,6 +9568,7 @@ SimpleHTML:UnregisterCallback
 SimpleHTML:UnregisterForWidgetSet
 SimpleHTML:UpdateBlips
 SimpleHTML:UpdateCamera
+SimpleHTML:UpdateColorByID
 SimpleHTML:UpdateHeight
 SimpleHTML:UpdateItemContextMatching
 SimpleHTML:UpdateMouseOverTooltip
@@ -9400,7 +9605,6 @@ Slider:CanNonSpaceWrap
 Slider:CanSetUnit
 Slider:CanWordWrap
 Slider:CancelOpenCheckout
-Slider:ChildUpdate
 Slider:Clear
 Slider:ClearColorWheelTexture
 Slider:ClearDisabledTexture
@@ -9415,7 +9619,6 @@ Slider:ClearNormalTexture
 Slider:ClearPadding
 Slider:ClearPushedTexture
 Slider:ClearScene
-Slider:ClearText
 Slider:ClearTextureSlice
 Slider:ClearTransform
 Slider:ClearUnits
@@ -9425,10 +9628,10 @@ Slider:CloseCheckout
 Slider:CopyTooltip
 Slider:CreateActor
 Slider:CreateAnimation
-Slider:CreateControlPoint
 Slider:CycleVariation
 Slider:DrawBlob
 Slider:DrawNone
+Slider:DrawQuestBlob
 Slider:EnableRegenerateOnResponse
 Slider:EnableSubtitles
 Slider:FadeOut
@@ -9444,6 +9647,9 @@ Slider:GetAnchorType
 Slider:GetAnimationSpeedMultiplier
 Slider:GetAnimations
 Slider:GetAtlas
+Slider:GetBackdrop
+Slider:GetBackdropBorderColor
+Slider:GetBackdropColor
 Slider:GetBlendMode
 Slider:GetBlinkSpeed
 Slider:GetButtonState
@@ -9572,6 +9778,7 @@ Slider:GetNumLetters
 Slider:GetNumLines
 Slider:GetNumMaskTextures
 Slider:GetNumMessages
+Slider:GetNumTooltips
 Slider:GetNumber
 Slider:GetOrCreateGroup
 Slider:GetOrder
@@ -9672,12 +9879,9 @@ Slider:IsDesaturated
 Slider:IsDone
 Slider:IsDown
 Slider:IsDownOver
-Slider:IsEditModeDragging
 Slider:IsEquippedItem
 Slider:IsGeoReady
-Slider:IsInDefaultPosition
 Slider:IsInIMECompositionMode
-Slider:IsInitialized
 Slider:IsInterpolating
 Slider:IsLightVisible
 Slider:IsMenuOpen
@@ -9694,17 +9898,15 @@ Slider:IsReverse
 Slider:IsSecureText
 Slider:IsSetToFinalAlpha
 Slider:IsSlotAllowed
+Slider:IsSlotVisible
 Slider:IsSnappingToPixelGrid
 Slider:IsStatusBarDesaturated
 Slider:IsStopped
-Slider:IsSystemSettingDefault
 Slider:IsTextCopyable
 Slider:IsTruncated
 Slider:IsUsingModelCenterToTransform
 Slider:MakeCurrentCameraCustom
 Slider:MarkDisplayDirty
-Slider:NavigateHome
-Slider:NavigateTo
 Slider:NotifyUpdate
 Slider:NumLines
 Slider:OnReleased
@@ -9759,8 +9961,11 @@ Slider:SetArchBlobRingAlpha
 Slider:SetArchBlobRingScalar
 Slider:SetArchBlobRingTexture
 Slider:SetAtlas
+Slider:SetAuctionItem
+Slider:SetAuctionSellItem
 Slider:SetAutoDress
 Slider:SetAutoFocus
+Slider:SetBackdrop
 Slider:SetBackdropBorderColor
 Slider:SetBackdropColor
 Slider:SetBackpackToken
@@ -9774,6 +9979,7 @@ Slider:SetBorderAlpha
 Slider:SetBorderScalar
 Slider:SetBorderTexture
 Slider:SetButtonState
+Slider:SetBuybackItem
 Slider:SetCamDistanceScale
 Slider:SetCamera
 Slider:SetCameraDistance
@@ -9841,6 +10047,7 @@ Slider:SetEdgeScale
 Slider:SetEdgeTexture
 Slider:SetEndDelay
 Slider:SetEndPoint
+Slider:SetEquipmentSet
 Slider:SetExistingSocketGem
 Slider:SetFacing
 Slider:SetFadeDuration
@@ -9856,7 +10063,6 @@ Slider:SetFlipBookFrameHeight
 Slider:SetFlipBookFrameWidth
 Slider:SetFlipBookFrames
 Slider:SetFlipBookRows
-Slider:SetFocus
 Slider:SetFogColor
 Slider:SetFogFar
 Slider:SetFogNear
@@ -9876,6 +10082,7 @@ Slider:SetGlow
 Slider:SetGlyph
 Slider:SetGradient
 Slider:SetGradientMask
+Slider:SetGuildBankItem
 Slider:SetHeirloomByItemID
 Slider:SetHideCountdownNumbers
 Slider:SetHighlightAtlas
@@ -9909,6 +10116,8 @@ Slider:SetLightPosition
 Slider:SetLightType
 Slider:SetLightVisible
 Slider:SetLooping
+Slider:SetLootItem
+Slider:SetLootRollItem
 Slider:SetMapID
 Slider:SetMask
 Slider:SetMaskScalar
@@ -9917,6 +10126,8 @@ Slider:SetMaxBytes
 Slider:SetMaxLetters
 Slider:SetMaxLines
 Slider:SetMaxResize
+Slider:SetMerchantCostItem
+Slider:SetMerchantItem
 Slider:SetMiddleTexture
 Slider:SetMinResize
 Slider:SetMinimumCountdownDuration
@@ -9955,6 +10166,7 @@ Slider:SetPanExtentPercentage
 Slider:SetParticlesEnabled
 Slider:SetPassword
 Slider:SetPaused
+Slider:SetPetAction
 Slider:SetPitch
 Slider:SetPlayerPingScale
 Slider:SetPlayerPingTexture
@@ -9964,6 +10176,7 @@ Slider:SetPlayerTextureWidth
 Slider:SetPlaying
 Slider:SetPortraitZoom
 Slider:SetPosition
+Slider:SetPossession
 Slider:SetPushedAtlas
 Slider:SetPushedTextOffset
 Slider:SetPushedTexture
@@ -9974,6 +10187,11 @@ Slider:SetQuestBlobOutsideTexture
 Slider:SetQuestBlobRingAlpha
 Slider:SetQuestBlobRingScalar
 Slider:SetQuestBlobRingTexture
+Slider:SetQuestItem
+Slider:SetQuestLogItem
+Slider:SetQuestLogRewardSpell
+Slider:SetQuestLogSpecialItem
+Slider:SetQuestRewardSpell
 Slider:SetRadians
 Slider:SetResetCallback
 Slider:SetReverse
@@ -10003,6 +10221,7 @@ Slider:SetSnapToPixelGrid
 Slider:SetSocketGem
 Slider:SetSocketedItem
 Slider:SetSpacing
+Slider:SetSpell
 Slider:SetSpellBookItem
 Slider:SetSpellByID
 Slider:SetSpriteSheetCell
@@ -10046,10 +10265,13 @@ Slider:SetTimerDuration
 Slider:SetToAlpha
 Slider:SetToFinalAlpha
 Slider:SetToTargetValue
+Slider:SetTotem
 Slider:SetToyByItemID
+Slider:SetTracking
 Slider:SetTradePlayerItem
 Slider:SetTradeSkillItem
 Slider:SetTradeTargetItem
+Slider:SetTrainerService
 Slider:SetTransform
 Slider:SetUiMapID
 Slider:SetUnit
@@ -10096,6 +10318,7 @@ Slider:UnregisterCallback
 Slider:UnregisterForWidgetSet
 Slider:UpdateBlips
 Slider:UpdateCamera
+Slider:UpdateColorByID
 Slider:UpdateHeight
 Slider:UpdateItemContextMatching
 Slider:UpdateMouseOverTooltip
@@ -10134,7 +10357,6 @@ StatusBar:CanNonSpaceWrap
 StatusBar:CanSetUnit
 StatusBar:CanWordWrap
 StatusBar:CancelOpenCheckout
-StatusBar:ChildUpdate
 StatusBar:Clear
 StatusBar:ClearColorWheelTexture
 StatusBar:ClearDisabledTexture
@@ -10149,7 +10371,6 @@ StatusBar:ClearNormalTexture
 StatusBar:ClearPadding
 StatusBar:ClearPushedTexture
 StatusBar:ClearScene
-StatusBar:ClearText
 StatusBar:ClearTextureSlice
 StatusBar:ClearTransform
 StatusBar:ClearUnits
@@ -10159,11 +10380,11 @@ StatusBar:CloseCheckout
 StatusBar:CopyTooltip
 StatusBar:CreateActor
 StatusBar:CreateAnimation
-StatusBar:CreateControlPoint
 StatusBar:CycleVariation
 StatusBar:Disable
 StatusBar:DrawBlob
 StatusBar:DrawNone
+StatusBar:DrawQuestBlob
 StatusBar:Enable
 StatusBar:EnableRegenerateOnResponse
 StatusBar:EnableSubtitles
@@ -10180,6 +10401,9 @@ StatusBar:GetAnchorType
 StatusBar:GetAnimationSpeedMultiplier
 StatusBar:GetAnimations
 StatusBar:GetAtlas
+StatusBar:GetBackdrop
+StatusBar:GetBackdropBorderColor
+StatusBar:GetBackdropColor
 StatusBar:GetBlendMode
 StatusBar:GetBlinkSpeed
 StatusBar:GetButtonState
@@ -10307,6 +10531,7 @@ StatusBar:GetNumLetters
 StatusBar:GetNumLines
 StatusBar:GetNumMaskTextures
 StatusBar:GetNumMessages
+StatusBar:GetNumTooltips
 StatusBar:GetNumber
 StatusBar:GetObeyStepOnDrag
 StatusBar:GetOrCreateGroup
@@ -10407,13 +10632,10 @@ StatusBar:IsDone
 StatusBar:IsDown
 StatusBar:IsDownOver
 StatusBar:IsDraggingThumb
-StatusBar:IsEditModeDragging
 StatusBar:IsEnabled
 StatusBar:IsEquippedItem
 StatusBar:IsGeoReady
-StatusBar:IsInDefaultPosition
 StatusBar:IsInIMECompositionMode
-StatusBar:IsInitialized
 StatusBar:IsLightVisible
 StatusBar:IsMenuOpen
 StatusBar:IsMultiLine
@@ -10430,16 +10652,14 @@ StatusBar:IsScrollAllowed
 StatusBar:IsSecureText
 StatusBar:IsSetToFinalAlpha
 StatusBar:IsSlotAllowed
+StatusBar:IsSlotVisible
 StatusBar:IsSnappingToPixelGrid
 StatusBar:IsStopped
-StatusBar:IsSystemSettingDefault
 StatusBar:IsTextCopyable
 StatusBar:IsTruncated
 StatusBar:IsUsingModelCenterToTransform
 StatusBar:MakeCurrentCameraCustom
 StatusBar:MarkDisplayDirty
-StatusBar:NavigateHome
-StatusBar:NavigateTo
 StatusBar:NotifyUpdate
 StatusBar:NumLines
 StatusBar:OnReleased
@@ -10500,8 +10720,11 @@ StatusBar:SetArchBlobRingAlpha
 StatusBar:SetArchBlobRingScalar
 StatusBar:SetArchBlobRingTexture
 StatusBar:SetAtlas
+StatusBar:SetAuctionItem
+StatusBar:SetAuctionSellItem
 StatusBar:SetAutoDress
 StatusBar:SetAutoFocus
+StatusBar:SetBackdrop
 StatusBar:SetBackdropBorderColor
 StatusBar:SetBackdropColor
 StatusBar:SetBackpackToken
@@ -10515,6 +10738,7 @@ StatusBar:SetBorderAlpha
 StatusBar:SetBorderScalar
 StatusBar:SetBorderTexture
 StatusBar:SetButtonState
+StatusBar:SetBuybackItem
 StatusBar:SetCamDistanceScale
 StatusBar:SetCamera
 StatusBar:SetCameraDistance
@@ -10582,6 +10806,7 @@ StatusBar:SetEdgeTexture
 StatusBar:SetEnabled
 StatusBar:SetEndDelay
 StatusBar:SetEndPoint
+StatusBar:SetEquipmentSet
 StatusBar:SetExistingSocketGem
 StatusBar:SetFacing
 StatusBar:SetFadeDuration
@@ -10596,7 +10821,6 @@ StatusBar:SetFlipBookFrameHeight
 StatusBar:SetFlipBookFrameWidth
 StatusBar:SetFlipBookFrames
 StatusBar:SetFlipBookRows
-StatusBar:SetFocus
 StatusBar:SetFogColor
 StatusBar:SetFogFar
 StatusBar:SetFogNear
@@ -10616,6 +10840,7 @@ StatusBar:SetGlow
 StatusBar:SetGlyph
 StatusBar:SetGradient
 StatusBar:SetGradientMask
+StatusBar:SetGuildBankItem
 StatusBar:SetHeirloomByItemID
 StatusBar:SetHideCountdownNumbers
 StatusBar:SetHighlightAtlas
@@ -10649,6 +10874,8 @@ StatusBar:SetLightPosition
 StatusBar:SetLightType
 StatusBar:SetLightVisible
 StatusBar:SetLooping
+StatusBar:SetLootItem
+StatusBar:SetLootRollItem
 StatusBar:SetMapID
 StatusBar:SetMask
 StatusBar:SetMaskScalar
@@ -10657,6 +10884,8 @@ StatusBar:SetMaxBytes
 StatusBar:SetMaxLetters
 StatusBar:SetMaxLines
 StatusBar:SetMaxResize
+StatusBar:SetMerchantCostItem
+StatusBar:SetMerchantItem
 StatusBar:SetMiddleTexture
 StatusBar:SetMinResize
 StatusBar:SetMinimumCountdownDuration
@@ -10696,6 +10925,7 @@ StatusBar:SetPanExtentPercentage
 StatusBar:SetParticlesEnabled
 StatusBar:SetPassword
 StatusBar:SetPaused
+StatusBar:SetPetAction
 StatusBar:SetPitch
 StatusBar:SetPlayerPingScale
 StatusBar:SetPlayerPingTexture
@@ -10705,6 +10935,7 @@ StatusBar:SetPlayerTextureWidth
 StatusBar:SetPlaying
 StatusBar:SetPortraitZoom
 StatusBar:SetPosition
+StatusBar:SetPossession
 StatusBar:SetPushedAtlas
 StatusBar:SetPushedTextOffset
 StatusBar:SetPushedTexture
@@ -10715,6 +10946,11 @@ StatusBar:SetQuestBlobOutsideTexture
 StatusBar:SetQuestBlobRingAlpha
 StatusBar:SetQuestBlobRingScalar
 StatusBar:SetQuestBlobRingTexture
+StatusBar:SetQuestItem
+StatusBar:SetQuestLogItem
+StatusBar:SetQuestLogRewardSpell
+StatusBar:SetQuestLogSpecialItem
+StatusBar:SetQuestRewardSpell
 StatusBar:SetRadians
 StatusBar:SetResetCallback
 StatusBar:SetReverse
@@ -10744,6 +10980,7 @@ StatusBar:SetSnapToPixelGrid
 StatusBar:SetSocketGem
 StatusBar:SetSocketedItem
 StatusBar:SetSpacing
+StatusBar:SetSpell
 StatusBar:SetSpellBookItem
 StatusBar:SetSpellByID
 StatusBar:SetSpriteSheetCell
@@ -10783,10 +11020,13 @@ StatusBar:SetThumbTexture
 StatusBar:SetTimeVisible
 StatusBar:SetToAlpha
 StatusBar:SetToFinalAlpha
+StatusBar:SetTotem
 StatusBar:SetToyByItemID
+StatusBar:SetTracking
 StatusBar:SetTradePlayerItem
 StatusBar:SetTradeSkillItem
 StatusBar:SetTradeTargetItem
+StatusBar:SetTrainerService
 StatusBar:SetTransform
 StatusBar:SetUiMapID
 StatusBar:SetUnit
@@ -10834,6 +11074,7 @@ StatusBar:UnregisterCallback
 StatusBar:UnregisterForWidgetSet
 StatusBar:UpdateBlips
 StatusBar:UpdateCamera
+StatusBar:UpdateColorByID
 StatusBar:UpdateHeight
 StatusBar:UpdateItemContextMatching
 StatusBar:UpdateMouseOverTooltip
@@ -10870,7 +11111,6 @@ Texture:CanNonSpaceWrap
 Texture:CanSetUnit
 Texture:CanWordWrap
 Texture:CancelOpenCheckout
-Texture:ChildUpdate
 Texture:Clear
 Texture:ClearAlphaGradient
 Texture:ClearAttribute
@@ -10888,7 +11128,6 @@ Texture:ClearNormalTexture
 Texture:ClearPadding
 Texture:ClearPushedTexture
 Texture:ClearScene
-Texture:ClearText
 Texture:ClearTransform
 Texture:ClearUnits
 Texture:Click
@@ -10896,7 +11135,6 @@ Texture:CloseCheckout
 Texture:CopyTooltip
 Texture:CreateActor
 Texture:CreateAnimation
-Texture:CreateControlPoint
 Texture:CreateFontString
 Texture:CreateLine
 Texture:CreateMaskTexture
@@ -10909,6 +11147,7 @@ Texture:DoesClipChildren
 Texture:DoesHyperlinkPropagateToParent
 Texture:DrawBlob
 Texture:DrawNone
+Texture:DrawQuestBlob
 Texture:Enable
 Texture:EnableDrawLayer
 Texture:EnableGamePadButton
@@ -10930,6 +11169,9 @@ Texture:GetAnchorType
 Texture:GetAnimationSpeedMultiplier
 Texture:GetAnimations
 Texture:GetAttribute
+Texture:GetBackdrop
+Texture:GetBackdropBorderColor
+Texture:GetBackdropColor
 Texture:GetBlinkSpeed
 Texture:GetBoundsRect
 Texture:GetButtonState
@@ -10990,6 +11232,8 @@ Texture:GetFacing
 Texture:GetFadeDuration
 Texture:GetFadePower
 Texture:GetFading
+Texture:GetFileHeight
+Texture:GetFileWidth
 Texture:GetFillStyle
 Texture:GetFlattensRenderLayers
 Texture:GetFlipBookColumns
@@ -11068,6 +11312,7 @@ Texture:GetNumLetters
 Texture:GetNumLines
 Texture:GetNumMessages
 Texture:GetNumRegions
+Texture:GetNumTooltips
 Texture:GetNumber
 Texture:GetObeyStepOnDrag
 Texture:GetOrCreateGroup
@@ -11173,7 +11418,6 @@ Texture:IsDown
 Texture:IsDownOver
 Texture:IsDraggingThumb
 Texture:IsDrawLayerEnabled
-Texture:IsEditModeDragging
 Texture:IsEnabled
 Texture:IsEquippedItem
 Texture:IsEventRegistered
@@ -11183,9 +11427,7 @@ Texture:IsGamePadStickEnabled
 Texture:IsGeoReady
 Texture:IsHighlightLocked
 Texture:IsIgnoringChildrenForBounds
-Texture:IsInDefaultPosition
 Texture:IsInIMECompositionMode
-Texture:IsInitialized
 Texture:IsInterpolating
 Texture:IsKeyboardEnabled
 Texture:IsLightVisible
@@ -11205,9 +11447,9 @@ Texture:IsReverse
 Texture:IsSecureText
 Texture:IsSetToFinalAlpha
 Texture:IsSlotAllowed
+Texture:IsSlotVisible
 Texture:IsStatusBarDesaturated
 Texture:IsStopped
-Texture:IsSystemSettingDefault
 Texture:IsTextCopyable
 Texture:IsToplevel
 Texture:IsTruncated
@@ -11218,8 +11460,6 @@ Texture:LockHighlight
 Texture:Lower
 Texture:MakeCurrentCameraCustom
 Texture:MarkDisplayDirty
-Texture:NavigateHome
-Texture:NavigateTo
 Texture:NotifyUpdate
 Texture:NumLines
 Texture:OnReleased
@@ -11282,8 +11522,11 @@ Texture:SetArchBlobRingScalar
 Texture:SetArchBlobRingTexture
 Texture:SetAttribute
 Texture:SetAttributeNoHandler
+Texture:SetAuctionItem
+Texture:SetAuctionSellItem
 Texture:SetAutoDress
 Texture:SetAutoFocus
+Texture:SetBackdrop
 Texture:SetBackdropBorderColor
 Texture:SetBackdropColor
 Texture:SetBackpackToken
@@ -11295,6 +11538,7 @@ Texture:SetBorderAlpha
 Texture:SetBorderScalar
 Texture:SetBorderTexture
 Texture:SetButtonState
+Texture:SetBuybackItem
 Texture:SetCamDistanceScale
 Texture:SetCamera
 Texture:SetCameraDistance
@@ -11364,6 +11608,7 @@ Texture:SetEdgeTexture
 Texture:SetEnabled
 Texture:SetEndDelay
 Texture:SetEndPoint
+Texture:SetEquipmentSet
 Texture:SetExistingSocketGem
 Texture:SetFacing
 Texture:SetFadeDuration
@@ -11382,7 +11627,6 @@ Texture:SetFlipBookFrameHeight
 Texture:SetFlipBookFrameWidth
 Texture:SetFlipBookFrames
 Texture:SetFlipBookRows
-Texture:SetFocus
 Texture:SetFogColor
 Texture:SetFogFar
 Texture:SetFogNear
@@ -11403,6 +11647,7 @@ Texture:SetFromModelSceneID
 Texture:SetGlow
 Texture:SetGlyph
 Texture:SetGradientMask
+Texture:SetGuildBankItem
 Texture:SetHeirloomByItemID
 Texture:SetHideCountdownNumbers
 Texture:SetHighlightAtlas
@@ -11442,6 +11687,8 @@ Texture:SetLightPosition
 Texture:SetLightType
 Texture:SetLightVisible
 Texture:SetLooping
+Texture:SetLootItem
+Texture:SetLootRollItem
 Texture:SetMapID
 Texture:SetMaskScalar
 Texture:SetMaskTexture
@@ -11449,6 +11696,8 @@ Texture:SetMaxBytes
 Texture:SetMaxLetters
 Texture:SetMaxLines
 Texture:SetMaxResize
+Texture:SetMerchantCostItem
+Texture:SetMerchantItem
 Texture:SetMiddleTexture
 Texture:SetMinMaxValues
 Texture:SetMinResize
@@ -11491,6 +11740,7 @@ Texture:SetPanExtentPercentage
 Texture:SetParticlesEnabled
 Texture:SetPassword
 Texture:SetPaused
+Texture:SetPetAction
 Texture:SetPitch
 Texture:SetPlayerPingScale
 Texture:SetPlayerPingTexture
@@ -11500,6 +11750,7 @@ Texture:SetPlayerTextureWidth
 Texture:SetPlaying
 Texture:SetPortraitZoom
 Texture:SetPosition
+Texture:SetPossession
 Texture:SetPropagateKeyboardInput
 Texture:SetPushedAtlas
 Texture:SetPushedTextOffset
@@ -11511,6 +11762,11 @@ Texture:SetQuestBlobOutsideTexture
 Texture:SetQuestBlobRingAlpha
 Texture:SetQuestBlobRingScalar
 Texture:SetQuestBlobRingTexture
+Texture:SetQuestItem
+Texture:SetQuestLogItem
+Texture:SetQuestLogRewardSpell
+Texture:SetQuestLogSpecialItem
+Texture:SetQuestRewardSpell
 Texture:SetRadians
 Texture:SetResetCallback
 Texture:SetResizable
@@ -11540,6 +11796,7 @@ Texture:SetSmoothing
 Texture:SetSocketGem
 Texture:SetSocketedItem
 Texture:SetSpacing
+Texture:SetSpell
 Texture:SetSpellBookItem
 Texture:SetSpellByID
 Texture:SetStartDelay
@@ -11580,10 +11837,13 @@ Texture:SetToAlpha
 Texture:SetToFinalAlpha
 Texture:SetToTargetValue
 Texture:SetToplevel
+Texture:SetTotem
 Texture:SetToyByItemID
+Texture:SetTracking
 Texture:SetTradePlayerItem
 Texture:SetTradeSkillItem
 Texture:SetTradeTargetItem
+Texture:SetTrainerService
 Texture:SetTransform
 Texture:SetUiMapID
 Texture:SetUnit
@@ -11638,6 +11898,7 @@ Texture:UnregisterEvent
 Texture:UnregisterForWidgetSet
 Texture:UpdateBlips
 Texture:UpdateCamera
+Texture:UpdateColorByID
 Texture:UpdateHeight
 Texture:UpdateItemContextMatching
 Texture:UpdateMouseOverTooltip

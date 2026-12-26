@@ -44,6 +44,10 @@ fn initialize_and_load_env(args: &Args, screen: ScreenKind, mut env: WowLuaEnv) 
         &mut saved_vars,
         edit_mode_cache_vars.as_ref(),
     )?;
+    // The saved bindings come after the `default` keys of the binding files (request 185).
+    startup_trace::time_load_step("load keybindings", || {
+        saved_var_config::load_keybindings_from_wtf(&env, saved_vars.as_ref())
+    });
     restart_gc_after_bootstrap(&env);
     install_reload_loader(
         &mut env,
@@ -578,6 +582,7 @@ fn apply_initial_player_settings(
     if let Some(index) = spec_index {
         state.player.active_spec_index = index;
     }
+    state.refresh_class_kit();
     Ok(())
 }
 
@@ -609,9 +614,6 @@ fn configure_startup_state(
     if let Some(manager) = &mut saved_vars {
         manager.set_edit_mode_storage(args.edit_mode_storage());
     }
-    startup_trace::time_load_step("load keybindings", || {
-        saved_var_config::load_keybindings_from_wtf(&env, saved_vars.as_ref())
-    });
     let edit_mode_cache_vars = configure_edit_mode_cache_vars(args, env, saved_vars.is_none())?;
     Ok((saved_vars, edit_mode_cache_vars))
 }

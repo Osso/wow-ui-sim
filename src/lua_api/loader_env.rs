@@ -288,9 +288,10 @@ impl<'a> LoaderEnv<'a> {
                             .and_then(|frame| frame.owner_addon);
                         std::mem::replace(&mut sim.executing_addon_index, owner)
                     };
-                    let result = run_script_entry(state, &handler, |state, handler| {
-                        call_frame_handler_state(state, widget_id, handler, &call_args, Some(event))
-                    });
+                    let result =
+                        run_script_entry(state, &handler, &call_args, |state, handler, args| {
+                            call_frame_handler_state(state, widget_id, handler, args, Some(event))
+                        });
                     if let Err(error) = result {
                         call_error_handler_state(state, &error);
                     }

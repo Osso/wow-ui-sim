@@ -118,7 +118,7 @@ const CREATE_FIXTURE: &str = r#"
         end
         near(record.y, y)
         near(record.width, 1.5)
-        near(record.height, 24)
+        near(record.height, 20)
         assert(record.byte == byte and record.scalar == scalar)
         assert(record.text == 'é\n猫z', 'callback sees committed text')
         local observation = CursorUpdateObservations[#CursorUpdateObservations]
@@ -146,15 +146,15 @@ fn programmatic_cursor_layout_delivers_before_onupdate_and_suppresses_unchanged_
         .unwrap();
     env.fire_on_update(TICK_SECONDS).unwrap();
     // Proposed policy: local x = 5 + shaped line-start x (0);
-    // local y = -(3 + shaped second-line top (24)). No glyph advance oracle needed.
-    env.exec("AssertCursorDelivery(2, 3, 2, 5, -27); assert(#CursorUpdateObservations == 2)")
+    // local y = -(3 + shaped second-line top (20)). No glyph advance oracle needed.
+    env.exec("AssertCursorDelivery(2, 3, 2, 5, -23); assert(#CursorUpdateObservations == 2)")
         .unwrap();
 
     env.exec("CursorBox:SetCursorPosition(3); AssertCursorPending(2, 3, 2)")
         .unwrap();
     for _ in 0..2 {
         env.fire_on_update(TICK_SECONDS).unwrap();
-        env.exec("AssertCursorDelivery(2, 3, 2, 5, -27)").unwrap();
+        env.exec("AssertCursorDelivery(2, 3, 2, 5, -23)").unwrap();
     }
     env.exec("assert(#CursorUpdateObservations == 4)").unwrap();
 }
@@ -217,9 +217,9 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
                         tostring(actual) .. ' != ' .. tostring(expected))
                 end
                 near(record.x, 5)
-                near(record.y, -27)
+                near(record.y, -23)
                 near(record.width, 1.5)
-                near(record.height, 24)
+                near(record.height, 20)
             end
 
             CursorBox:SetScript('OnTextSet', function(self)
@@ -321,9 +321,9 @@ fn keyboard_cursor_layout_crosses_multibyte_and_newline_boundaries_on_real_ticks
     // Glyph-dependent x uses public FontString measurement with the same backend.
     let movements = [
         ("RIGHT", 2, 1, "5 + CursorEWidth:GetStringWidth()", -3),
-        ("RIGHT", 3, 2, "5", -27),
-        ("RIGHT", 6, 3, "5 + CursorCatWidth:GetStringWidth()", -27),
-        ("LEFT", 3, 2, "5", -27),
+        ("RIGHT", 3, 2, "5", -23),
+        ("RIGHT", 6, 3, "5 + CursorCatWidth:GetStringWidth()", -23),
+        ("LEFT", 3, 2, "5", -23),
         ("LEFT", 2, 1, "5 + CursorEWidth:GetStringWidth()", -3),
         ("LEFT", 0, 0, "5", -3),
     ];
@@ -866,8 +866,8 @@ mod overflow_vertical_alignment {
                 OverflowViewport:SetSize(388, 65)
                 OverflowViewport:Show()
                 OverflowContent = CreateFrame('Frame', nil, OverflowViewport)
-                -- Simulator-configured font20 line height is ceil(20 * 1.2) = 24.
-                OverflowContent:SetSize(388, 10 * 24)
+                -- A line of font 20 is its face height, 20 pixels, at 1 pixel per unit.
+                OverflowContent:SetSize(388, 10 * 20)
                 OverflowContent:SetPoint(alignment, OverflowViewport, alignment, 0, 0)
                 OverflowViewport:SetScrollChild(OverflowContent)
                 assert(OverflowContent:GetPoint(1) == alignment,
@@ -901,9 +901,9 @@ mod overflow_vertical_alignment {
                 near(OverflowViewport:GetTop(), CursorBox:GetTop() - 3)
                 near(OverflowViewport:GetWidth(), CursorBox:GetWidth() - 5 - 7)
                 near(OverflowViewport:GetHeight(), CursorBox:GetHeight() - 3 - 4)
-                near(OverflowContent:GetHeight(), 240)
+                near(OverflowContent:GetHeight(), 200)
                 near(OverflowContent:GetLeft(), OverflowViewport:GetLeft())
-                local offset = '{alignment}' == 'CENTER' and (240 - 65) / 2 or 240 - 65
+                local offset = '{alignment}' == 'CENTER' and (200 - 65) / 2 or 200 - 65
                 near(OverflowContent:GetTop(), OverflowViewport:GetTop() + offset)
                 near(OverflowViewport:GetHorizontalScroll(), 0)
                 near(OverflowViewport:GetVerticalScroll(), 0)

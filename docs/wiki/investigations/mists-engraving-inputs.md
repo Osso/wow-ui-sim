@@ -4,9 +4,9 @@ The [bounded contract](../../specs/mists-engraving-inputs.md) covers the seven n
 
 ## Shared availability and input supply
 
-Verified: 2026-10-26, merged master `35dedb8b6` (including Era lane `f8736cc49`). `src/c_api/c_engraving.rs::register` publishes `C_Engraving.IsEngravingEnabled` on Mists, Era and Anniversary only. Retail, PTR, Wrath and Forever do not receive this modeled API. The other six modeled members are Mists-only.
+Verified: 2026-10-26, merged master `35dedb8b6` (including Era lane `f8736cc49`). `src/c_api/c_engraving.rs::register` publishes `C_Engraving.IsEngravingEnabled` on Mists, Era and Anniversary only. Retail, PTR, Wrath and Forever do not receive this modeled API. Since 2026-12-24 all 26 declared members are published on the three clients ([runes spec](../../specs/classic-engraving-runes.md)).
 
-The reader returns one environment-local supplied boolean from `EngravingInputs.enabled: Option<bool>` in `src/c_api/engraving_inputs.rs`. `None` raises exactly `C_Engraving.IsEngravingEnabled: unsupplied input`; `Some(false)` is a supplied value, not an unset value. Rust callers supply it through simulator state, for example `env.state().borrow_mut().engraving.enabled = Some(true)`, as in `tests/mists_engraving_settings.rs` and `tests/era_engraving.rs`. No Lua admin setter exists. No startup seed, inactive default or seasonal policy is inferred. Native availability values remain unknown on all three profiles.
+The reader returns one environment-local supplied boolean from `EngravingInputs.enabled: Option<bool>` in `src/c_api/engraving_inputs.rs`. `None` raises exactly `C_Engraving.IsEngravingEnabled: unsupplied input`; `Some(false)` is a supplied value, not an unset value. Rust callers supply it through simulator state, for example `env.state().borrow_mut().engraving.enabled = Some(true)`, as in `tests/mists_engraving_settings.rs` and `tests/era_engraving.rs`. `A_Admin.SetEngravingEnabled` also supplies it since 2026-12-24. No startup seed, inactive default or seasonal policy is inferred. Native availability values remain unknown on all three profiles.
 
 ### Merged settings proof and stock effects
 

@@ -6,6 +6,7 @@
 
 use crate::c_api::container_inventory::{self, read_cursor_bag_item};
 use crate::c_api::{classic_bag_slots, item_upgrade_eligibility};
+use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::trade_verbs::rejoin_split_stack;
 use crate::lua_api::methods::borrow_state_mut;
@@ -130,6 +131,14 @@ fn publish(state: &mut LuaState, returned: Returned) -> LuaResult<()> {
             Ok(())
         }
         Returned::Item(_) => dispatch_event_now(state, "GUILDBANKBAGSLOTS_CHANGED", &[]),
+    }
+}
+
+/// `ClearCursor` for a reload: it changes the model only, because the UI is torn down.
+/// INFERRED (answer 183): the native teardown makes the `ClearCursor` call.
+pub(crate) fn clear_for_reload(sim: &mut SimState) {
+    if return_payload(sim).is_some() {
+        cursor_model::clear_model(sim);
     }
 }
 

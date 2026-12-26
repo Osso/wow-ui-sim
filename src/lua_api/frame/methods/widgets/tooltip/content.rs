@@ -3,6 +3,7 @@
 use super::super::shared::opt_string;
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
+use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::missing_surface::tooltip_info::cast_time_text;
@@ -25,7 +26,9 @@ fn c_tooltip_info_method(state: &mut LuaState, method: &str, args: &[Val]) -> Lu
     let globals = Val::Table(state.global);
     let namespace = table_get(state, globals, "C_TooltipInfo");
     let func = table_get(state, namespace, method);
-    call_function_state(state, func, args)
+    let tooltip = call_function_state(state, func, args)?;
+    super::shown_item::stamp_link(state, tooltip, method, args)?;
+    Ok(tooltip)
 }
 
 fn apply_tooltip_table(
@@ -49,6 +52,7 @@ fn apply_tooltip_table(
         spell_id,
         has_lines || allow_show_with_no_lines,
     )?;
+    super::shown_item::record(state, tooltip_id, tooltip)?;
     Ok(has_lines)
 }
 
@@ -133,6 +137,7 @@ fn replace_tooltip_rows(
         td.custom_word_wrap_min_width = Some(word_wrap_min_width);
     }
     td.spell_id = spell_id;
+    td.item_link = None;
     td.unit_token = None;
     td.unit_name = None;
     td.unit_guid = None;
@@ -220,9 +225,7 @@ pub(super) fn fire_tooltip_script(state: &mut LuaState, tooltip_id: u64, script_
     let Ok(self_ref) = frame_ref(state, tooltip_id) else {
         return;
     };
-    let _ = run_script_entry(state, &handler, |state, handler| {
-        call_void_function_state(state, handler, &[self_ref])
-    });
+    let _ = run_script_entry(state, &handler, &[self_ref], call_void_function_state);
 }
 
 pub(super) fn fire_tooltip_script_with_args(
@@ -240,9 +243,7 @@ pub(super) fn fire_tooltip_script_with_args(
     let mut call_args = Vec::with_capacity(args.len() + 1);
     call_args.push(self_ref);
     call_args.extend_from_slice(args);
-    let _ = run_script_entry(state, &handler, |state, handler| {
-        call_void_function_state(state, handler, &call_args)
-    });
+    let _ = run_script_entry(state, &handler, &call_args, call_void_function_state);
 }
 
 pub(super) fn set_wrath_spell(state: &mut LuaState) -> LuaResult<u32> {
@@ -481,7 +482,7 @@ fn glyph_tooltip_label(
     Ok(format!("Glyph Slot {slot}"))
 }
 
-fn glyph_name_by_id(state: &mut LuaState, glyph_id: u32) -> LuaResult<Option<String>> {
+pub(super) fn glyph_name_by_id(state: &mut LuaState, glyph_id: u32) -> LuaResult<Option<String>> {
     let globals = Val::Table(state.global);
     let namespace = table_get(state, globals, "C_GlyphInfo");
     let get_glyph_info = table_get(state, namespace, "GetGlyphInfoByID");
@@ -503,7 +504,7 @@ fn value_as_u32(value: Option<Val>) -> Option<u32> {
     }
 }
 
-fn set_tooltip_single_line(
+pub(super) fn set_tooltip_single_line(
     state: &mut LuaState,
     tooltip_id: u64,
     label: String,
@@ -513,7 +514,7 @@ fn set_tooltip_single_line(
     apply_tooltip_lines(state, tooltip_id, vec![line], None, spell_id, true)
 }
 
-fn plain_tooltip_line(text: String) -> TooltipLine {
+pub(super) fn plain_tooltip_line(text: String) -> TooltipLine {
     TooltipLine {
         left_text: text,
         left_color: (1.0, 1.0, 1.0),
@@ -601,10 +602,8 @@ pub(super) fn set_action(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_bag_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let args = [stack_val(state, 2), stack_val(state, 3)];
-    let has_lines = populate_tooltip_from_method(state, tooltip_id, "GetBagItem", &args, None)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
-    }
+    let script = Some("OnTooltipSetItem");
+    apply_carried_item(state, tooltip_id, "GetBagItem", &args, script)?;
     let cost = match args {
         [Val::Num(bag), Val::Num(slot)] => original_repair_cost(state, |sim| {
             bag_repair_quote(sim, (bag as i32, slot as i32))
@@ -741,8 +740,8 @@ pub(super) fn set_unit_aura_by_aura_instance_id(state: &mut LuaState) -> LuaResu
 pub(super) fn set_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let args = [stack_val(state, 2), stack_val(state, 3)];
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetInventoryItem", &args, None)?;
+    // The other clients have no evidence for an item script on this setter.
+    let has_lines = apply_carried_item(state, tooltip_id, "GetInventoryItem", &args, None)?;
     state.push(Val::Bool(has_lines));
     if ACTIVE.shares_retail_12_api() {
         return Ok(1);
@@ -805,6 +804,162 @@ pub(super) fn set_reforge_item(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     let _ = populate_tooltip_from_method(state, tooltip_id, method, &args, None)?;
+    Ok(0)
+}
+
+/// Rows of a known spell; an unknown spell has none.
+pub(super) fn spell_lines(state: &mut LuaState, spell_id: u32) -> LuaResult<Vec<TooltipLine>> {
+    if crate::spells::get_spell(spell_id).is_none() {
+        return Ok(Vec::new());
+    }
+    let args = [Val::Num(f64::from(spell_id))];
+    let tooltip = c_tooltip_info_method(state, "GetSpellByID", &args)?;
+    let lines_table = table_get(state, tooltip, "lines");
+    Ok(tooltip_lines_from_table(state, lines_table))
+}
+
+/// Replaces the lines with the `getter` payload. A getter without data keeps the old
+/// content, and `script` runs on the new lines before the tooltip shows (Mists 5.5.4,
+/// clean room answer 195).
+pub(super) fn replace_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    getter: &str,
+    args: &[Val],
+    script: Option<&str>,
+) -> LuaResult<()> {
+    let tooltip = c_tooltip_info_method(state, getter, args)?;
+    if !matches!(tooltip, Val::Table(_)) {
+        return Ok(());
+    }
+    match script {
+        Some(script) => apply_then_show(state, tooltip_id, tooltip, None, script)?,
+        None => apply_tooltip_table(state, tooltip_id, tooltip, None)?,
+    };
+    Ok(())
+}
+
+/// Applies a payload and runs `script` on its lines before the tooltip shows. A payload
+/// without lines runs no script. Returns whether the payload has lines.
+fn apply_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    tooltip: Val,
+    spell_id: Option<u32>,
+    script: &str,
+) -> LuaResult<bool> {
+    let was_visible = borrow_state(state)?
+        .widgets
+        .get(tooltip_id)
+        .is_some_and(|frame| frame.visible);
+    let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, spell_id)?;
+    if has_lines {
+        borrow_state_mut(state)?.set_frame_visible(tooltip_id, was_visible);
+        fire_tooltip_script(state, tooltip_id, script);
+        borrow_state_mut(state)?.set_frame_visible(tooltip_id, true);
+    }
+    Ok(has_lines)
+}
+
+/// The rows of a spell, with `OnTooltipSetSpell` before the tooltip shows. An unknown
+/// spell keeps the old content. Returns whether the spell shows.
+pub(super) fn replace_with_spell_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    spell_id: u32,
+) -> LuaResult<bool> {
+    if crate::spells::get_spell(spell_id).is_none() {
+        return Ok(false);
+    }
+    let args = [Val::Num(f64::from(spell_id))];
+    let tooltip = c_tooltip_info_method(state, "GetSpellByID", &args)?;
+    let script = "OnTooltipSetSpell";
+    apply_then_show(state, tooltip_id, tooltip, Some(spell_id), script)
+}
+
+/// The rows of `SetBagItem` and `SetInventoryItem`. The clients with the Mists rules run
+/// `OnTooltipSetItem` before the tooltip shows; `other_script` is what the other clients
+/// run after it shows.
+fn apply_carried_item(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    getter: &str,
+    args: &[Val],
+    other_script: Option<&str>,
+) -> LuaResult<bool> {
+    let tooltip = c_tooltip_info_method(state, getter, args)?;
+    if ACTIVE.follows_mists_tooltip_rules() {
+        return apply_then_show(state, tooltip_id, tooltip, None, "OnTooltipSetItem");
+    }
+    let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, None)?;
+    if has_lines && let Some(script) = other_script {
+        fire_tooltip_script(state, tooltip_id, script);
+    }
+    Ok(has_lines)
+}
+
+/// A number argument of a tooltip setter. Numeric strings count.
+pub(super) fn lua_number(state: &LuaState, value: Val) -> Option<f64> {
+    match value {
+        Val::Num(number) => Some(number),
+        Val::Str(reference) => state
+            .gc
+            .string_arena
+            .get(reference)
+            .and_then(|string| parse_numeric_string(string.data())),
+        _ => None,
+    }
+}
+
+/// Mists `Cata/PaperDollFrame.lua:3428` passes the set ID. The method also takes the
+/// set name; an unknown set keeps the old content (Mists 5.5.4, clean room answer 195).
+pub(super) fn set_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let Some(set_id) = equipment_set_id(state, stack_val(state, 2))? else {
+        return Ok(0);
+    };
+    let args = [Val::Num(f64::from(set_id))];
+    let script = Some("OnTooltipSetEquipmentSet");
+    replace_then_show(state, tooltip_id, "GetEquipmentSet", &args, script)?;
+    Ok(0)
+}
+
+/// Numbers and numeric strings are IDs; another string is an exact set name.
+fn equipment_set_id(state: &LuaState, value: Val) -> LuaResult<Option<i32>> {
+    if let Some(number) = lua_number(state, value) {
+        return Ok(Some(number as i32));
+    }
+    let Val::Str(_) = value else {
+        return Err(rilua::runtime_error(
+            "Usage: GameTooltip:SetEquipmentSet(setID or name)",
+        ));
+    };
+    let name = val_to_string(state, value).unwrap_or_default();
+    let sim = borrow_state(state)?;
+    let set = sim
+        .equipment_manager
+        .sets
+        .iter()
+        .find(|set| set.name == name);
+    Ok(set.map(|set| set.id))
+}
+
+/// Mists `Blizzard_PetCollection.lua:753` passes the achievement ID as a string. An
+/// argument without a number does nothing; an unknown ID raises before the tooltip
+/// changes (Mists 5.5.4, clean room answer 195).
+pub(super) fn set_achievement_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let Some(number) = lua_number(state, stack_val(state, 2)) else {
+        return Ok(0);
+    };
+    let id = number as i32;
+    if !borrow_state(state)?.achievements.contains_key(&id) {
+        let message = format!("Achievement ID {id} not found");
+        return Err(rilua::runtime_error(message));
+    }
+    let args = [Val::Num(f64::from(id))];
+    let script = Some("OnTooltipSetAchievement");
+    replace_then_show(state, tooltip_id, "GetAchievementByID", &args, script)?;
     Ok(0)
 }
 
@@ -891,6 +1046,15 @@ pub(super) fn reset_secondary_compare_item(state: &mut LuaState) -> LuaResult<u3
 pub(super) fn advance_secondary_compare_item(state: &mut LuaState) -> LuaResult<u32> {
     let _tooltip_id = frame_id_from_stack(state, 1)?;
     Ok(0)
+}
+
+/// `SetHyperlinkCompareItem(link, index, shift, owner)` of Wrath. KNOWN GAP, not the
+/// native function: it never finds a worn item to compare, so the stock
+/// `GameTooltip_ShowCompareItem` shows no comparison tooltip.
+pub(super) fn set_hyperlink_compare_item(state: &mut LuaState) -> LuaResult<u32> {
+    let _tooltip_id = frame_id_from_stack(state, 1)?;
+    state.push(Val::Bool(false));
+    Ok(1)
 }
 
 pub(super) fn set_compare_item(state: &mut LuaState) -> LuaResult<u32> {

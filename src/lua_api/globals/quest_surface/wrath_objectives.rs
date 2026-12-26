@@ -114,12 +114,14 @@ fn push_objective(
 
 pub(super) fn get_quest_log_quest_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = selected_active_quest_id(&*borrow_state(state)?).unwrap_or(0);
-    let description = match super::handlers::find_quest_by_id(id) {
-        Some((_, super::data::QuestLogEntry::Quest { description, .. })) => *description,
-        _ => "",
-    };
+    let description = borrow_state(state)?
+        .quest_log_entries
+        .quest_descriptions
+        .get(&id)
+        .cloned()
+        .unwrap_or_default();
     let objectives = read_selected_objective_text(state)?;
-    let description = create_string(state, description);
+    let description = create_string(state, &description);
     state.push(description);
     let objectives = create_string(state, &objectives);
     state.push(objectives);

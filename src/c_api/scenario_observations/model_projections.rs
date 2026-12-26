@@ -8,12 +8,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // Retail ActionBarFrameDocumentation.lua:394; Forever:404.
-    register_methods(
-        state,
-        "C_ActionBar",
-        &[("GetProfessionQuality", profession_quality)],
-    )?;
     // Retail and Forever CurrencyInfoDocumentation.lua:486,501.
     register_methods(
         state,
@@ -68,16 +62,6 @@ fn supply_profession_quality(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     Ok(0)
-}
-
-fn profession_quality(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
-    let tier = borrow_state(state)?
-        .action_profession_quality
-        .get(&slot)
-        .map(|row| row.inventory_quality);
-    state.push(tier.map_or(Val::Nil, |tier| Val::Num(f64::from(tier))));
-    Ok(1)
 }
 
 #[derive(serde::Deserialize)]

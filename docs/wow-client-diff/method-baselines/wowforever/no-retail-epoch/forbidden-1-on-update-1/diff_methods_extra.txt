@@ -42,7 +42,6 @@ Button:ClearLines
 Button:ClearModel
 Button:ClearPadding
 Button:ClearScene
-Button:ClearText
 Button:ClearTextureSlice
 Button:ClearTransform
 Button:ClearUnits
@@ -762,7 +761,6 @@ CheckButton:ClearLines
 CheckButton:ClearModel
 CheckButton:ClearPadding
 CheckButton:ClearScene
-CheckButton:ClearText
 CheckButton:ClearTextureSlice
 CheckButton:ClearTransform
 CheckButton:ClearUnits
@@ -1479,7 +1477,6 @@ ColorSelect:ClearNormalTexture
 ColorSelect:ClearPadding
 ColorSelect:ClearPushedTexture
 ColorSelect:ClearScene
-ColorSelect:ClearText
 ColorSelect:ClearTextureSlice
 ColorSelect:ClearTransform
 ColorSelect:ClearUnits
@@ -2222,7 +2219,6 @@ Cooldown:ClearNormalTexture
 Cooldown:ClearPadding
 Cooldown:ClearPushedTexture
 Cooldown:ClearScene
-Cooldown:ClearText
 Cooldown:ClearTextureSlice
 Cooldown:ClearTransform
 Cooldown:ClearUnits
@@ -2940,7 +2936,6 @@ EditBox:ClearNormalTexture
 EditBox:ClearPadding
 EditBox:ClearPushedTexture
 EditBox:ClearScene
-EditBox:ClearText
 EditBox:ClearTextureSlice
 EditBox:ClearTransform
 EditBox:ClearUnits
@@ -4440,7 +4435,6 @@ Frame:ClearNormalTexture
 Frame:ClearPadding
 Frame:ClearPushedTexture
 Frame:ClearScene
-Frame:ClearText
 Frame:ClearTextureSlice
 Frame:ClearTransform
 Frame:ClearUnits
@@ -5194,7 +5188,6 @@ GameTooltip:ClearModel
 GameTooltip:ClearNormalTexture
 GameTooltip:ClearPushedTexture
 GameTooltip:ClearScene
-GameTooltip:ClearText
 GameTooltip:ClearTextureSlice
 GameTooltip:ClearTransform
 GameTooltip:ClearUnits
@@ -5934,7 +5927,6 @@ MessageFrame:ClearNormalTexture
 MessageFrame:ClearPadding
 MessageFrame:ClearPushedTexture
 MessageFrame:ClearScene
-MessageFrame:ClearText
 MessageFrame:ClearTextureSlice
 MessageFrame:ClearTransform
 MessageFrame:ClearUnits
@@ -6673,7 +6665,6 @@ Model:ClearNormalTexture
 Model:ClearPadding
 Model:ClearPushedTexture
 Model:ClearScene
-Model:ClearText
 Model:ClearTextureSlice
 Model:ClearUnits
 Model:ClearVertexOffsets
@@ -7370,7 +7361,6 @@ PlayerModel:ClearNormalTexture
 PlayerModel:ClearPadding
 PlayerModel:ClearPushedTexture
 PlayerModel:ClearScene
-PlayerModel:ClearText
 PlayerModel:ClearTextureSlice
 PlayerModel:ClearUnits
 PlayerModel:ClearVertexOffsets
@@ -8052,7 +8042,6 @@ ScrollFrame:ClearNormalTexture
 ScrollFrame:ClearPadding
 ScrollFrame:ClearPushedTexture
 ScrollFrame:ClearScene
-ScrollFrame:ClearText
 ScrollFrame:ClearTextureSlice
 ScrollFrame:ClearTransform
 ScrollFrame:ClearUnits
@@ -8810,7 +8799,6 @@ SimpleHTML:ClearNormalTexture
 SimpleHTML:ClearPadding
 SimpleHTML:ClearPushedTexture
 SimpleHTML:ClearScene
-SimpleHTML:ClearText
 SimpleHTML:ClearTextureSlice
 SimpleHTML:ClearTransform
 SimpleHTML:ClearUnits
@@ -9549,7 +9537,6 @@ Slider:ClearNormalTexture
 Slider:ClearPadding
 Slider:ClearPushedTexture
 Slider:ClearScene
-Slider:ClearText
 Slider:ClearTextureSlice
 Slider:ClearTransform
 Slider:ClearUnits
@@ -10294,7 +10281,6 @@ StatusBar:ClearNormalTexture
 StatusBar:ClearPadding
 StatusBar:ClearPushedTexture
 StatusBar:ClearScene
-StatusBar:ClearText
 StatusBar:ClearTextureSlice
 StatusBar:ClearTransform
 StatusBar:ClearUnits
@@ -11045,7 +11031,6 @@ Texture:ClearNormalTexture
 Texture:ClearPadding
 Texture:ClearPushedTexture
 Texture:ClearScene
-Texture:ClearText
 Texture:ClearTransform
 Texture:ClearUnits
 Texture:Click

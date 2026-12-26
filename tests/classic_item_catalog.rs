@@ -59,6 +59,7 @@ fn armor_slot_filter_names_are_the_inventory_type_strings() {
     env.exec(
         r#"
         assert(INVTYPE_CHEST and C_Item.GetItemInventorySlotInfo(5) == INVTYPE_CHEST)
+        assert(INVTYPE_TABARD and C_Item.GetItemInventorySlotInfo(19) == INVTYPE_TABARD)
         assert(C_Item.GetItemInventorySlotInfo(20) == INVTYPE_ROBE)
         assert(C_Item.GetItemInventorySlotInfo(23) == INVTYPE_HOLDABLE)
         "#,

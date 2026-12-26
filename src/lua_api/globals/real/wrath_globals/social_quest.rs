@@ -31,10 +31,6 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetQuestLogIndexByID", log::get_quest_log_index_by_id),
     ("GetQuestLogItemLink", rewards::get_quest_log_item_link),
     ("GetQuestLogPushable", actions::get_quest_log_pushable),
-    (
-        "GetQuestLogRewardMoney",
-        rewards::get_quest_log_reward_money,
-    ),
     ("GetQuestLogSelection", log::get_quest_log_selection),
     ("GetQuestLogTimeLeft", timers::get_quest_log_time_left),
     ("GetQuestLogTitle", log::get_quest_log_title),
@@ -46,7 +42,6 @@ pub(super) const FUNCTIONS: Functions = &[
         actions::get_quest_world_map_area_id,
     ),
     ("GetRaidDifficulty", menu::get_raid_difficulty),
-    ("GetRewardMoney", rewards::get_reward_money),
     ("GetSelectedIgnore", social::get_selected_ignore),
     (
         "GetWhoInfo",
@@ -80,6 +75,7 @@ pub(super) const FUNCTIONS: Functions = &[
     ("SortGuildRoster", guild::sort_guild_roster),
     ("SortWho", crate::c_api::who_routing::sort_who),
     ("StartDuel", menu::start_duel),
+    ("TogglePVP", crate::c_api::c_pvp::pvp_flag::toggle_pvp),
 ];
 
 pub(super) const ALIASES: Aliases = &[

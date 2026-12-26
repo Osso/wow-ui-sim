@@ -26,7 +26,7 @@ The legacy panels and class tree were initially fed Retail-shaped records. The 7
 
 **VERIFIED (70707 CSV bytes):** `SkillLineAbility`, `ChrClasses`, `SkillLine`, `SpellName`, `SpellMisc` and `SpellLevels` identify automatic class abilities. Warrior has Heroic Strike (78) and Battle Stance (2457); Mage has Fireball (133) and Frost Armor (168). The original Camelot SpellBookFrame builds its categories from the supplied skill lines. The action button consumes the supplied slot and icon; it does not infer class membership.
 
-**INFERRED (R88h121, later 70959 UI evidence):** non-Paladin class selection supplies the automatically acquired, displayable class-mask records, with the existing general and profession scenario lines. A class change replaces the starting action fixture when the previous fixture is unmodified. This is not the complete learned rank or trained ability catalogue; the existing Paladin scenario remains separate. `SpecializationSpells` was unavailable for this build.
+**Replaced (2026-12-24):** every class, also Paladin, now reads the generated table `data/spellbook/wowforever.tsv` of the build 1.60.1.70707 ([spec](../../specs/spell-usability.md)). `SpecializationSpells` is unavailable for this build.
 
 ## Catalog migration regressions
 

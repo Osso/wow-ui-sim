@@ -131,3 +131,30 @@ fn a_currency_without_an_entry_has_no_amount_lines() {
     update(&env, JUSTICE, |info| info.discovered = false);
     assert_eq!(tooltip_lines(&env, JUSTICE), ["Justice Points"]);
 }
+
+/// The amounts of the total line and their color. The tooltip data of Mists gives the
+/// color markup of a line as `leftColorSegments`.
+fn total_cap_amounts(env: &WowLuaEnv) -> (String, String) {
+    env.eval(&format!(
+        r#"
+        local segments = C_TooltipInfo.GetCurrencyByID({JUSTICE}).lines[2].leftColorSegments
+        local amounts = segments[#segments]
+        return amounts.text, amounts.color:GenerateHexColor()
+        "#
+    ))
+    .unwrap()
+}
+
+#[test]
+fn the_total_cap_line_is_highlight_below_the_maximum_and_error_at_it() {
+    let env = WowLuaEnv::new().unwrap();
+    assert_eq!(
+        total_cap_amounts(&env),
+        ("1250/4000".into(), "ffffffff".into())
+    );
+    update(&env, JUSTICE, |info| info.quantity = info.max_quantity);
+    assert_eq!(
+        total_cap_amounts(&env),
+        ("4000/4000".into(), "ffff2020".into())
+    );
+}

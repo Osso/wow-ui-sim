@@ -489,6 +489,7 @@ impl App {
         let tooltip_data = super::tooltip::collect_tooltip_data(state);
         let mut glyph_atlas = self.glyph_atlas.borrow_mut();
         glyph_atlas.advance_generation();
+        glyph_atlas.set_line_px_per_unit(state.px_per_unit());
         let mut text_ctx: Option<(&mut WowFontSystem, &mut GlyphAtlas)> =
             Some((font_sys, &mut glyph_atlas));
 

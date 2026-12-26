@@ -150,7 +150,8 @@ fn mists_classic_spellbook_string_spell_token_publishes_player_spell() {
         &env,
         "C_TooltipInfo.GetSpellBookItem(2, Enum.SpellBookSpellBank.Player)",
     );
-    assert_eq!(title_two.as_deref(), Some("Hearthstone"));
+    // The second active General spell of the human paladin; passive spells come later.
+    assert_eq!(title_two.as_deref(), Some("Will to Survive"));
     assert_ne!(
         title_one, title_two,
         "distinct slots publish distinct spells"

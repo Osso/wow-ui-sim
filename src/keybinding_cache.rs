@@ -23,12 +23,17 @@ pub fn parse_bindings_cache(text: &str) -> Vec<BindingCacheEntry> {
     text.lines().filter_map(parse_binding_line).collect()
 }
 
+/// Take `entries` as the lines of the account set and load it. The UI load that
+/// follows a reload or a world entry loads it again.
 pub fn apply_bindings_cache(bindings: &mut Keybindings, entries: &[BindingCacheEntry]) {
-    for entry in entries {
-        let action = entry.action.as_deref().unwrap_or_default();
-        bindings.set(&entry.key, action);
-    }
-    bindings.commit_working();
+    let lines = entries
+        .iter()
+        .map(|entry| {
+            let action = entry.action.clone().unwrap_or_else(|| "NONE".to_string());
+            (entry.key.clone(), action)
+        })
+        .collect();
+    bindings.import_account_lines(lines);
 }
 
 fn parse_binding_line(line: &str) -> Option<BindingCacheEntry> {
@@ -73,6 +78,15 @@ mod tests {
     #[test]
     fn apply_bindings_cache_imports_none_as_explicit_unbind() {
         let mut keybindings = Keybindings::default();
+        keybindings.declare_command("TARGETPARTYMEMBER1");
+        // Wrath runs only a command that has a body.
+        keybindings.bodies.insert(
+            "TARGETPARTYMEMBER1".into(),
+            crate::lua_api::sim_substates::BindingBody {
+                function: rilua::Val::Nil,
+                run_on_up: false,
+            },
+        );
         let entries = parse_bindings_cache("bind F1 NONE\nbind F2 TARGETPARTYMEMBER1\n");
 
         apply_bindings_cache(&mut keybindings, &entries);

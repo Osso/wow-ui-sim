@@ -1,23 +1,43 @@
-# Retail cooldown activation
+# Cooldown show, hide and expiry
 
-Contract for the original Retail panel consumer.
+Contract for the Cooldown widget and its original consumers.
 
 ## What it must do
 
-- [x] INFERRED: a positive `SetCooldown` activates an explicitly hidden Cooldown widget in Retail. Original Toy Box cooldown updates show the supplied timing and hide inactive cooldowns.
-- [x] INFERRED: Mists, Era and Anniversary do the same, and `Clear` hides the widget. Their `CooldownFrameTemplate` is hidden, and `Blizzard_ActionBar/Shared/ActionButton.lua` calls only `SetCooldown` and `Clear`. Wrath does not: `FrameXML/Cooldown.lua:2-9` calls `Show` and `Hide` itself.
+Rows marked VERIFIED hold for Mists and Retail (clean-room read 202) and are INFERRED for PTR, Forever, Era and Anniversary.
+
+- [ ] VERIFIED: a set with a start and a duration shows the widget in the call, also when the time is already over. A start of 0 with a duration does nothing. `SetCooldownDuration(0)` does nothing. A secret input of these two still marks the timing secret (native UNKNOWN; as before 202). A nil duration object, or a zero one with `clearIfZero`, acts as `Clear`.
+- [ ] VERIFIED: Retail keeps the start of a cooldown given by its expiration time at 0.001 or more and keeps the end. INFERRED for PTR and Forever.
+- [ ] VERIFIED: a duration of 0 or less on an active cooldown zeroes the values; the next update hides the widget. `Clear` hides in the call and gives no `OnCooldownDone`.
+- [ ] VERIFIED: when the time ends, `OnCooldownDone` comes first, then the hide. A handler that sets a running cooldown keeps the widget shown; one that sets a cooldown that is already over clears it. A handler that restarts another cooldown due in the same update keeps the new one. Only visible widgets expire.
+- [ ] VERIFIED for Mists, Retail, PTR and Forever, INFERRED for Era, Anniversary and Wrath (clean-room read 221): `modRate` does not move the end, which is `start + duration`. The widget stores `round(trunc(duration × 1000) / modRate)` ms; elapsed is divided by the rate too. Swipe and reversed swipe show elapsed / duration. The countdown number and a countdown formatter get `(end - now) / modRate`. Text shows only if the stored duration is longer than the minimum countdown duration, by default 2000 ms (default VERIFIED for Retail, PTR, Forever and Mists, INFERRED for the others).
+- [ ] Same labels (221): a rate that is nil, 0, negative or below 2^-22 counts as 1, without an error. `GetCooldownTimes` and `GetCooldownDuration` give `round(stored × modRate)` ms: 10 s at rate 3 gives 9999.
+- [ ] Same labels except Wrath, which has no expiry (221, corrects 202): the widget stays shown for the bling, 1000 × `modRate` ms, only if it has a bling texture and `drawBling` is true. During it the getters give the finish time and 1000 × `modRate`.
+- [ ] A Cooldown takes XML `drawBling`, `drawSwipe`, `drawEdge`, `reverse`, `hideCountdownNumbers`, `minimumCountdownDuration` and `<BlingTexture>` from its own element, else from the nearest template.
+- [ ] VERIFIED (clean-room read 207, Mists and Retail): `SetCooldownUNIX` truncates start and duration to whole seconds and rejects a value outside 0 to 4294967295. It stores the duration as `round(duration / modRate)`. Elapsed is `round((GetServerTime() - start) / modRate)`, 0 for a future start; the cooldown is over when elapsed reaches the duration. A truncated start of 0 does nothing; a stored duration of 0 finishes an active cooldown. `GetCooldownTimes` gives the Unix start and `round(stored × modRate)`, `GetCooldownDuration` the latter, in seconds. Every other setter and `Clear` leave this mode. INFERRED for PTR, Forever, Era and Anniversary.
+- [ ] A Unix cooldown draws by the same elapsed rule and redraws only when elapsed changes.
+- [ ] Wrath keeps the widget's visibility unchanged: `FrameXML/Cooldown.lua:2-9` calls `Show` and `Hide` itself. It has no expiry and no `OnCooldownDone`.
 - [x] INFERRED (R88h237): a Retail `A_Admin.SetItemCooldown` start or clear for a catalog toy emits `SPELL_UPDATE_COOLDOWN` for the original Toy Box and retains `BAG_UPDATE_COOLDOWN`. The native event set and order are UNKNOWN.
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/cooldown.rs`.
+- `src/lua_api/frame/methods/widgets/cooldown.rs`, `cooldown/timing.rs`.
+- `src/loader/xml_frame_extras.rs`: XML `<BlingTexture>` and the Cooldown attributes.
 
 ## Tests asserting this spec
 
+- `tests/cooldown_native.rs`: show, hide, expiry, handler restart, hidden parent, `CooldownFrameTemplate` and the XML attributes.
+- `tests/cooldown_widget.rs`: stored timing and duration objects.
+- `crates/sim-gui/src/iced_app/app_tests.rs`: `unix_cooldown_redraws_only_when_its_second_changes`.
 - `tests/retail_visible_ui_12.rs`.
 - `tests/spell_casting.rs`: `original_action_button_shows_charges_only_for_a_charge_spell`, all clients except Wrath.
 - `tests/ui_fix_67.rs`: two visible toy buttons must refresh without a hover or manually injected event, then agree with the original tooltip.
 
 ## Known gaps (current cycle)
 
-- Native behavior for explicitly hidden widgets and other profiles is unverified. Original `Blizzard_Collections/Blizzard_CollectionTemplates.lua:8–46` and `Blizzard_FrameXMLUtil/Cooldown.lua:2–9`.
+- `Pause` and `Resume` do not shift the start time.
+- Unix mode, not copied from native: the bling lasts `modRate` seconds (native 1000 × `modRate` seconds) and the getters give milliseconds of the UI clock during it; countdown text shows the remaining seconds (native wrong, INFERRED).
+- Garrison talent data counts `timeRemaining` from the supplied `observedAt`, not from `GetServerTime()` (`src/c_api/c_garrison_talents/model.rs`). Supply real Unix times.
+- A shown widget that never got a cooldown stays shown.
+- The XML `<SwipeTexture>` and `<EdgeTexture>` of a Cooldown are not applied.
+- The GUI idle window can delay a pending hide by up to one second.

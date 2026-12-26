@@ -25,6 +25,9 @@ pub(crate) mod prefork_process;
 pub mod store_catalog_fixture;
 #[cfg(target_os = "linux")]
 mod timeout_reexec;
+#[cfg(not(modern_retail_api))]
+pub mod watched_faction;
+mod watched_reputation;
 pub(crate) mod workload_gate;
 mod workload_gate_core;
 pub mod wowless_loader_fixture;
@@ -36,6 +39,27 @@ use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// The Mists name is in `data/spellbook/mists.tsv`, the other name in the Retail `SpellName`.
+pub const SPELL_32223: &str = if cfg!(feature = "client-mists") {
+    "Heart of the Crusader"
+} else {
+    "Crusader Aura"
+};
+
+/// Declare bindings as a client's binding file does, for a test that does not
+/// load the Blizzard UI: load a `Bindings.xml` that holds `declarations`.
+pub fn declare_bindings(env: &WowLuaEnv, declarations: &str) {
+    let directory = tempfile::tempdir().expect("temporary addon directory");
+    let toc = directory.path().join("DeclaredBindings.toc");
+    std::fs::write(
+        directory.path().join("Bindings.xml"),
+        format!("<Bindings>{declarations}</Bindings>"),
+    )
+    .expect("write binding file");
+    std::fs::write(&toc, "## AllowLoad: 1\nBindings.xml\n").expect("write TOC");
+    load_addon(&env.loader_env(), &toc).expect("load bindings");
+}
 
 /// Construct the headless environment used by cursor consumer fixtures.
 pub fn new_headless_cursor_env() -> WowLuaEnv {
@@ -241,6 +265,16 @@ pub fn assert_ui_globals(env: &WowLuaEnv, present: &[&str], tables: &[&str]) {
     for name in tables {
         let kind: String = env.eval(&format!("return type(_G.{name})")).unwrap();
         assert_eq!(kind, "table", "UI global: {name}");
+    }
+}
+
+/// Load the vendor `Color.lua`, which creates the colour globals from the
+/// GlobalColor rows. Wrath has no rows and has them from startup.
+pub fn load_color_globals(env: &WowLuaEnv) {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::Wrath {
+        let ui = blizzard_ui_dir();
+        load_blizzard_addon_lua_files(env, &ui, "Blizzard_SharedXMLBase", &["Color.lua"]);
     }
 }
 
@@ -453,10 +487,7 @@ pub fn load_game_startup_inventory_with(
     env: &WowLuaEnv,
     mut before_load: impl FnMut(&WowLuaEnv, &wow_ui_sim::loader::StartupAddon),
 ) {
-    use wow_ui_sim::loader::{
-        StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
-        uses_verified_load_with_semantics,
-    };
+    use wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen;
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
     blizzard_addon_harness::register_load_with_followers(env, &ui);
@@ -469,17 +500,31 @@ pub fn load_game_startup_inventory_with(
         if blizzard_addon_harness::is_addon_loaded(env, &addon.name) {
             continue;
         }
-        load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
-            .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
-        // As production does (wow_sim/addon_loading.rs) where the loader does not.
-        if addon.kind == StartupAddonLoadKind::Full && !uses_verified_load_with_semantics() {
-            fire_original_addon_loaded(env, &addon.name);
-        }
+        load_startup_addon_as_production(env, &addon.name, &addon.toc_path, addon.kind);
     }
     env.sync_string_metatable_to_global_string();
+}
+
+/// Load one startup addon and give it one `ADDON_LOADED`: the loader fires it on some
+/// clients, else the caller does (wow_sim/addon_loading.rs).
+pub fn load_startup_addon_as_production(
+    env: &WowLuaEnv,
+    name: &str,
+    toc_path: &Path,
+    kind: wow_ui_sim::loader::StartupAddonLoadKind,
+) -> wow_ui_sim::loader::LoadResult {
+    use wow_ui_sim::loader::{
+        StartupAddonLoadKind, fires_addon_loaded_before_followers, load_startup_addon,
+    };
+    let result = load_startup_addon(&env.loader_env(), toc_path, kind, None)
+        .unwrap_or_else(|error| panic!("load startup {name}: {error}"));
+    if name == "Blizzard_EnvironmentCleanup" {
+        env.restore_post_cleanup_globals();
+    }
+    if kind == StartupAddonLoadKind::Full && !fires_addon_loaded_before_followers() {
+        fire_original_addon_loaded(env, name);
+    }
+    result
 }
 
 /// Classic profiles and Forever load production's selected startup TOCs, not
@@ -608,56 +653,18 @@ pub fn fire_original_addon_loaded(env: &WowLuaEnv, addon_name: &str) {
 }
 
 pub use event_helpers::fire_player_entering_world;
-
-/// Host input for one watched ordinary faction. Retail and Forever back
-/// `C_Reputation` with the empty host-fed model since 8fd3fd2819, so tests that
-/// need a watched reputation supply it through `A_Admin.SetReputationFactions`
-/// (docs/admin-api/reputation.md). Other profiles keep their seeded fixture.
-pub const WATCHED_REPUTATION_LUA: &str = r#"
-    A_Admin.SetReputationFactions({ {
-        factionID = 2590, name = "Council of Dornogal", reaction = 5,
-        currentReactionThreshold = 3000, nextReactionThreshold = 9000,
-        currentStanding = 4500, isWatched = true,
-    } })
-"#;
-
-pub fn supply_watched_reputation(env: &WowLuaEnv) {
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        env.exec(WATCHED_REPUTATION_LUA)
-            .expect("A_Admin.SetReputationFactions accepts one watched faction");
-    }
-    #[cfg(vanilla_client_api)]
-    supply_vanilla_watched_reputation(env);
-}
-
-/// Era and Anniversary read `SimState.factions`. Their seeded player is at the level cap,
-/// so without a watched faction no status bar is shown.
-#[cfg(vanilla_client_api)]
-fn supply_vanilla_watched_reputation(env: &WowLuaEnv) {
-    env.state().borrow_mut().factions = vec![wow_ui_sim::lua_api::state::FactionEntry {
-        faction_id: 72,
-        name: "Stormwind".into(),
-        standing: 5,
-        bottom: 3000,
-        top: 9000,
-        earned: 4500,
-        is_watched: true,
-        ..Default::default()
-    }];
-    env.exec("StatusTrackingBarManager:UpdateBarsShown()")
-        .expect("the original manager reads the watched faction");
-}
+pub use watched_reputation::supply_watched_reputation;
 
 /// The seeded Forever player is at the level cap, where the XP bar is hidden
 /// (GameRulesUtil.lua:134-140). Tests of that bar need a player below the cap.
 pub fn supply_levelling_forever_player(env: &WowLuaEnv) {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL};
     if ACTIVE == ClientProfile::WowForever {
-        env.state().borrow_mut().player.level = DEFAULT_MAX_PLAYER_LEVEL - 1;
+        env.exec(&format!(
+            "A_Admin.SetPlayerLevel({})",
+            DEFAULT_MAX_PLAYER_LEVEL - 1
+        ))
+        .expect("A_Admin.SetPlayerLevel accepts a level below the cap");
     }
 }
 
@@ -676,6 +683,22 @@ pub fn supply_connected_battle_net(env: &WowLuaEnv) {
         )
         .expect("A_Admin.SetPlayerBattleNetInfo supplies a connected account");
     }
+}
+
+/// The list index of a seeded Battle.net friend. The list order differs per client,
+/// so tests find the friend by account name.
+pub fn bnet_friend_index(env: &WowLuaEnv, account_name: &str) -> i32 {
+    env.eval(&format!(
+        r#"
+        for index = 1, C_BattleNet.GetNumFriends() do
+            if C_BattleNet.GetFriendAccountInfo(index).accountName == {account_name:?} then
+                return index
+            end
+        end
+        error("no Battle.net friend " .. {account_name:?})
+        "#
+    ))
+    .expect("the friend list has the account")
 }
 
 pub fn call_global_if_present(env: &WowLuaEnv, function_name: &str) {
@@ -747,6 +770,7 @@ const _: () = {
     let _ = template_child_name as fn(&str, &str) -> String;
     let _ = fire_addon_loaded as fn(&WowLuaEnv, &str);
     let _ = fire_player_entering_world as fn(&WowLuaEnv, bool, bool);
+    let _ = bnet_friend_index as fn(&WowLuaEnv, &str) -> i32;
     let _ = call_global_if_present as fn(&WowLuaEnv, &str);
     let _ = install_error_collector as fn(&WowLuaEnv, &str);
     let _ = drain_string_table as fn(&WowLuaEnv, &str) -> Vec<String>;

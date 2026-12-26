@@ -15,14 +15,24 @@ fn startup() -> WowLuaEnv {
 
 #[test]
 fn original_forever_roll() {
-    startup().exec(include_str!("fixtures/forever_visible_ui_16_shared/roll.lua")).unwrap();
+    startup()
+        .exec(include_str!(
+            "fixtures/forever_visible_ui_16_shared/roll.lua"
+        ))
+        .unwrap();
 }
 
 #[test]
 fn original_forever_charter_purchase() {
     let env = startup();
-    env.exec(include_str!("fixtures/forever_visible_ui_16_shared/registrar.lua")).unwrap();
-    assert_eq!(env.state().borrow().world.guild_charter_name.as_deref(), Some("Audit Guild"));
+    env.exec(include_str!(
+        "fixtures/forever_visible_ui_16_shared/registrar.lua"
+    ))
+    .unwrap();
+    assert_eq!(
+        env.state().borrow().world.guild_charter_name.as_deref(),
+        Some("Audit Guild")
+    );
 }
 
 #[test]
@@ -159,18 +169,26 @@ fn original_forever_unit_frame_reads_surname_display_policy() {
 fn original_forever_external_event_click() {
     use wow_ui_sim::c_api::forever_startup::ExternalEvent;
     let env = startup();
-    for url in ["https://example.invalid/first", "https://example.invalid/second"] {
+    for url in [
+        "https://example.invalid/first",
+        "https://example.invalid/second",
+    ] {
         env.state().borrow_mut().forever_startup.external_event = Some(ExternalEvent {
-            url: url.into(), can_show: true, is_new: true,
+            url: url.into(),
+            can_show: true,
+            is_new: true,
         });
-        env.exec("GameMenuFrameMixin.ExternalEventClickCallback(GameMenuFrame)").unwrap();
+        env.exec("GameMenuFrameMixin.ExternalEventClickCallback(GameMenuFrame)")
+            .unwrap();
         assert_eq!(env.state().borrow().last_launched_url.as_deref(), Some(url));
     }
 }
 
 #[test]
 fn original_forever_legacy_loot_banner() {
-    startup().exec(r#"
+    startup()
+        .exec(
+            r#"
         BossBanner_Play(BossBanner, {mode='KILL',name='Audit encounter',encounterID=71})
         BossBanner_Stop(BossBanner)
         A_Admin.SetLegacyLootMode(true)
@@ -179,16 +197,27 @@ fn original_forever_legacy_loot_banner() {
         A_Admin.SetLegacyLootMode(false)
         BossBanner_Play(BossBanner, {mode='LOOT'})
         assert(BossBanner:IsShown())
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
 }
 
 #[test]
 fn original_forever_confirmation_dialogs() {
     let env = startup();
-    for (name, kind) in [("CONFIRM_BINDER", "Binder"), ("XP_LOSS_NO_SICKNESS_NO_DURABILITY", "SpiritHealer")] {
-        let id: i32 = env.eval(&format!("return Enum.PlayerInteractionType.{kind}")).unwrap();
-        env.state().borrow_mut().active_player_interactions.insert(id);
-        env.exec(&format!(r#"
+    for (name, kind) in [
+        ("CONFIRM_BINDER", "Binder"),
+        ("XP_LOSS_NO_SICKNESS_NO_DURABILITY", "SpiritHealer"),
+    ] {
+        let id: i32 = env
+            .eval(&format!("return Enum.PlayerInteractionType.{kind}"))
+            .unwrap();
+        env.state()
+            .borrow_mut()
+            .active_player_interactions
+            .insert(id);
+        env.exec(&format!(
+            r#"
             local dialog = CreateFrame('Frame', nil, UIParent)
             dialog:Show()
             StaticPopupDialogs['{name}'].OnUpdate(dialog, 0.1)
@@ -196,9 +225,16 @@ fn original_forever_confirmation_dialogs() {
             StaticPopupDialogs['{name}'].OnAccept(dialog)
             StaticPopupDialogs['{name}'].OnUpdate(dialog, 0.1)
             assert(not dialog:IsShown())
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
         assert_eq!(env.state().borrow().last_confirmed_interaction, Some(id));
-        assert!(!env.state().borrow().active_player_interactions.contains(&id));
+        assert!(
+            !env.state()
+                .borrow()
+                .active_player_interactions
+                .contains(&id)
+        );
     }
 }
 
@@ -228,14 +264,16 @@ const MAP_HIGHLIGHT_PULSE: &str = r#"
 #[test]
 fn original_forever_stance_storage() {
     let env = startup();
-    env.exec("A_Admin.SetManualClock(100); A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)").unwrap();
+    env.exec("A_Admin.SetManualClock(100); A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)")
+        .unwrap();
     for (bar, first) in [(7, 4104), (8, 4132)] {
         {
             let mut state = env.state().borrow_mut();
             state.has_bonus_action_bar = true;
             state.bonus_bar_index = bar;
         }
-        env.exec(&format!(r#"
+        env.exec(&format!(
+            r#"
             A_Admin.SetGamepadStanceStorage({bar}, {first})
             local stance = GamepadMainActionBarFramePageUnit.actionBars.stanceBar
             stance:UpdateStanceBarState()
@@ -243,32 +281,39 @@ fn original_forever_stance_storage() {
             for index,button in ipairs(stance.actionButtons) do
                 assert(button:GetID()=={first}+index-1)
             end
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
     }
 }
 
 #[test]
 fn original_forever_travel_pass_lookup() {
     let env = startup();
-    env.exec("ShowUIPanel(FriendsFrame); A_Admin.SetPartySize(1); A_Admin.SetPartyLeader(0)").unwrap();
+    env.exec("ShowUIPanel(FriendsFrame); A_Admin.SetPartySize(1); A_Admin.SetPartyLeader(0)")
+        .unwrap();
     let project = env.eval("return WOW_PROJECT_ID").unwrap();
     {
         let mut state = env.state().borrow_mut();
         for (index, account) in state.bnet_friends[0].game_accounts.iter_mut().enumerate() {
             account.wow_project_id = project;
-            account.player_guid = format!("Player-1-{:08}", 87+index);
+            account.player_guid = format!("Player-1-{:08}", 87 + index);
             account.is_online = true;
         }
     }
+    let uther = crate::common::bnet_friend_index(&env, "Uther");
     for (index, id) in [(2, 200001), (3, 200002)] {
         env.exec(&format!(r#"
-            FriendsFrame_SetupTravelPassDropdown(1, FriendsFrame)
+            FriendsFrame_SetupTravelPassDropdown({uther}, FriendsFrame)
             local menu = assert(Menu.GetManager():GetOpenMenu())
             local choice
             menu:EnumerateElementDescriptions(function(i, desc) if i=={index} then choice=desc end end)
             assert(choice and choice:Pick(MenuInputContext.MouseButton, 'LeftButton'))
             Menu.GetManager():CloseMenus()
         "#)).unwrap();
-        assert_eq!(env.state().borrow().last_bnet_invite_game_account_id, Some(id));
+        assert_eq!(
+            env.state().borrow().last_bnet_invite_game_account_id,
+            Some(id)
+        );
     }
 }

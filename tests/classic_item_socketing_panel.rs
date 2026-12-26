@@ -64,6 +64,7 @@ fn wrath_item_socketing_places_and_accepts_a_gem() {
         ItemSocketingSocket1:Click()
         assert(GetNewSocketInfo(1) == "Bold Blood Garnet", tostring(GetNewSocketInfo(1)))
         assert(GetContainerItemID(0, 1) == 23095, "gem left the bag early")
+        assert(not CursorHasItem(), "the gem is in the bag and on the cursor")
         ItemSocketingSocketButton:Click()
         assert(GetExistingSocketInfo(1) == "Bold Blood Garnet")
         assert(GetNewSocketInfo(1) == nil)

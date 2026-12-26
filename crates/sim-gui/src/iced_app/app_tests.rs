@@ -389,7 +389,7 @@ fn active_cooldown_widget_uses_fast_tick_interval() {
 }
 
 #[test]
-fn slow_mod_rate_cooldown_keeps_fast_tick_after_real_duration() {
+fn fast_mod_rate_cooldown_keeps_fast_tick_until_its_duration() {
     let app = build_test_app(ScreenKind::Game);
     app.strata_dirty.set(0);
     app.textures_pending.set(false);
@@ -398,11 +398,11 @@ fn slow_mod_rate_cooldown_keeps_fast_tick_after_real_duration() {
         .borrow()
         .exec(
             r#"
-            local cooldown = CreateFrame("Cooldown", "SlowModRateCooldown", UIParent)
-            cooldown:SetCooldown(GetTime() - 11, 10, 0.5)
+            local cooldown = CreateFrame("Cooldown", "FastModRateCooldown", UIParent)
+            cooldown:SetCooldown(GetTime() - 5.1, 10, 2)
         "#,
         )
-        .expect("slow mod-rate cooldown should be created");
+        .expect("fast mod-rate cooldown should be created");
 
     assert_eq!(
         app.compute_tick_interval(),
@@ -411,7 +411,7 @@ fn slow_mod_rate_cooldown_keeps_fast_tick_after_real_duration() {
 }
 
 #[test]
-fn fast_mod_rate_completed_cooldown_returns_to_idle_tick() {
+fn slow_mod_rate_cooldown_returns_to_idle_tick_after_its_duration() {
     let app = build_test_app(ScreenKind::Game);
     app.strata_dirty.set(0);
     app.textures_pending.set(false);
@@ -420,11 +420,11 @@ fn fast_mod_rate_completed_cooldown_returns_to_idle_tick() {
         .borrow()
         .exec(
             r#"
-            local cooldown = CreateFrame("Cooldown", "FastModRateDoneCooldown", UIParent)
-            cooldown:SetCooldown(GetTime() - 5.1, 10, 2)
+            local cooldown = CreateFrame("Cooldown", "SlowModRateDoneCooldown", UIParent)
+            cooldown:SetCooldown(GetTime() - 10.1, 10, 0.5)
         "#,
         )
-        .expect("fast mod-rate cooldown should be created");
+        .expect("slow mod-rate cooldown should be created");
 
     assert_eq!(
         app.compute_tick_interval(),
@@ -506,6 +506,43 @@ fn tick_marks_active_cooldown_dirty_until_it_finishes() {
 
     app.mark_active_cooldown_widgets_dirty();
     assert!(!take_dirty_ids().contains(&active_id));
+}
+
+fn redraws_on_cooldown_tick(app: &App, name: &str) -> bool {
+    let env = app.env.borrow();
+    let state = env.state().borrow();
+    // Older marks do not count. A new app marks everything, without a list of widgets.
+    let _ = state.widgets.take_render_dirty_with_ids();
+    app.mark_active_cooldown_widgets_dirty();
+    let id = state.widgets.get_id_by_name(name).unwrap();
+    let dirty = state.widgets.take_render_dirty_with_ids().1;
+    dirty.unwrap_or_default().contains(&id)
+}
+
+#[test]
+fn unix_cooldown_redraws_only_when_its_second_changes() {
+    let app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            UnixTickCooldown = CreateFrame("Cooldown", "UnixTickCooldown", UIParent)
+            UnixTickCooldown:SetCooldownUNIX(math.floor(GetServerTime()) + 3600, 30)
+        "#,
+        )
+        .expect("cooldown should be created");
+    // A new app has every stratum to draw and asks for the frame rate.
+    app.strata_dirty.set(0);
+    assert_eq!(
+        app.compute_tick_interval(),
+        Some(std::time::Duration::from_secs(1)),
+    );
+
+    assert!(redraws_on_cooldown_tick(&app, "UnixTickCooldown"));
+    assert!(
+        !redraws_on_cooldown_tick(&app, "UnixTickCooldown"),
+        "same second must not redraw"
+    );
 }
 
 #[test]

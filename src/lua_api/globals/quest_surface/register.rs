@@ -8,6 +8,7 @@ use super::SurfaceFn;
 use super::handlers::*;
 use super::legacy_globals::*;
 use super::task_quest::*;
+use crate::lua_api::globals::missing_surface::get_num_quest_log_entries;
 use crate::lua_api::globals::real::quest_dialog::*;
 
 pub const QUEST_LOG_METHODS: &[(&str, SurfaceFn)] = &[
@@ -31,10 +32,17 @@ pub const QUEST_LOG_METHODS: &[(&str, SurfaceFn)] = &[
         "GetQuestIDForWorldQuestWatchIndex",
         crate::c_api::c_quest_log_watches::world_watch_id_at_index,
     ),
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(any(feature = "client-wowforever", classic_client_api)))]
     ("AddQuestWatch", noop),
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(any(feature = "client-wowforever", classic_client_api)))]
     ("RemoveQuestWatch", noop),
+    #[cfg(classic_client_api)]
+    ("AddQuestWatch", super::classic_quest_watch::add_watch_by_id),
+    #[cfg(classic_client_api)]
+    (
+        "RemoveQuestWatch",
+        super::classic_quest_watch::remove_watch_by_id,
+    ),
     ("SortQuestWatches", noop),
     ("IsQuestFlaggedCompleted", return_false),
     ("IsComplete", return_false),
@@ -128,6 +136,15 @@ const LIVE_QUEST_GLOBALS: &[(&str, SurfaceFn)] = &[
     ("ShowQuestOffer", show_quest_offer),
 ];
 
+/// The globals of `LIVE_QUEST_GLOBALS` that the Mists, Era and Anniversary quest window calls.
+const CLASSIC_DIALOG_GLOBALS: &[(&str, SurfaceFn)] = &[
+    ("GetQuestBackgroundMaterial", get_quest_background_material),
+    ("IsQuestCompletable", is_quest_completable),
+    ("CompleteQuest", complete_quest),
+    // The Mists greeting panel calls it for each active quest.
+    ("IsActiveQuestLegendary", is_active_quest_legendary),
+];
+
 const POPUP_GLOBALS: &[(&str, SurfaceFn)] = &[
     ("AddAutoQuestPopUp", add_auto_quest_popup),
     ("GetAutoQuestPopUp", get_auto_quest_popup),
@@ -136,8 +153,11 @@ const POPUP_GLOBALS: &[(&str, SurfaceFn)] = &[
 ];
 
 pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
+    #[cfg(not(classic_client_api))]
     ("AddQuestWatch", noop),
+    #[cfg(not(classic_client_api))]
     ("CollapseQuestHeader", noop),
+    #[cfg(not(classic_client_api))]
     ("ExpandQuestHeader", noop),
     ("GetNumQuestLeaderBoards", get_num_quest_leaderboards),
     ("CanAbandonQuest", can_abandon_quest),
@@ -148,7 +168,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     #[cfg(classic_client_api)]
     ("GetQuestLogIsAutoComplete", get_quest_log_is_auto_complete),
     ("GetQuestLogPushable", get_quest_log_pushable),
-    ("GetQuestLogRequiredMoney", get_required_money),
+    ("GetQuestLogRequiredMoney", get_quest_log_required_money),
     ("GetQuestLogSelection", get_quest_log_selection),
     ("GetQuestLogSelectedID", get_quest_log_selected_id),
     ("GetQuestLogTitle", get_quest_log_title),
@@ -167,26 +187,25 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     #[cfg(not(feature = "client-wowforever"))]
     ("GetNumQuestWatches", get_num_quest_watches),
     ("GetNumQuestLogRewards", get_num_quest_log_rewards),
-    ("GetNumQuestLogChoices", return_zero),
     ("GetQuestLogRewardInfo", get_quest_log_reward_info),
-    ("GetQuestLogRewardMoney", return_zero),
     (
         "GetQuestLogRewardSkillPoints",
         get_reward_skill_points_nil_triplet,
     ),
-    ("GetQuestLogRewardXP", return_zero),
     ("GetQuestLogRewardArtifactXP", return_zero),
     ("GetQuestLogRewardHonor", return_zero),
-    ("GetQuestLogRewardTitle", return_nil),
-    // Mainline/QuestInfo.lua: Retail 634, PTR and Forever 640.
-    #[cfg(modern_retail_api)]
+    // Mainline/QuestInfo.lua: Retail 634, PTR and Forever 640; Vanilla/QuestInfo.lua:476.
+    #[cfg(any(
+        modern_retail_api,
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
     (
         "ProcessQuestLogRewardFactions",
         super::reward_factions::prepare_selected_reward_factions,
     ),
     ("QuestHasPOIInfo", return_false),
     ("GetNumQuestRewards", get_num_quest_rewards),
-    ("GetNumQuestChoices", return_zero),
     ("GetQuestItemInfo", get_quest_item_info),
     ("GetQuestItemInfoLootType", get_quest_item_info_loot_type),
     ("GetGreetingText", get_greeting_text),
@@ -203,13 +222,9 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetTitleText", get_title_text),
     ("GetQuestText", get_quest_text),
     ("GetObjectiveText", get_objective_text),
-    ("GetRewardText", get_reward_text),
-    ("GetRewardMoney", return_zero),
     ("GetRewardSkillPoints", get_reward_skill_points_nil_triplet),
-    ("GetRewardXP", return_zero),
     ("GetRewardArtifactXP", return_zero),
     ("GetRewardHonor", return_zero),
-    ("GetRewardTitle", return_nil),
     ("GetSuggestedGroupSize", get_suggested_group_size),
     ("GetQuestPOIBlobCount", get_quest_poi_blob_count),
     ("HaveQuestData", have_quest_data),
@@ -229,6 +244,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
         "QuestPOIGetQuestIDByVisibleIndex",
         quest_poi_get_quest_id_by_visible_index,
     ),
+    #[cfg(not(classic_client_api))]
     ("RemoveQuestWatch", noop),
     ("SelectQuestLogEntry", select_quest_log_entry),
     ("GetQuestLogCompletionText", get_quest_log_completion_text),
@@ -312,15 +328,9 @@ pub fn register_quest_classification_handler(state: &mut LuaState) -> LuaResult<
     Ok(())
 }
 
-fn register_legacy_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    for (name, func) in GLOBAL_QUEST_FUNCTIONS {
-        let func = *func;
-        #[cfg(feature = "client-wrath")]
-        let func: SurfaceFn = match *name {
-            "GetAbandonQuestName" => super::wrath_quest_log::get_abandon_quest_name,
-            _ => func,
-        };
-        LuaApiMut::register_function(lua, name, func)?;
+fn register_all_of(lua: &mut rilua::Lua, table: &[(&str, SurfaceFn)]) -> crate::Result<()> {
+    for (name, func) in table {
+        LuaApiMut::register_function(lua, name, *func)?;
     }
     Ok(())
 }
@@ -330,18 +340,12 @@ fn register_classic_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::wrath_gossip::register_all(lua)?;
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_quest_dialog::register_all(lua)?;
+    #[cfg(feature = "client-wrath")]
+    register_all_of(lua, super::wrath_quest_log::LEGACY_READS)?;
+    #[cfg(feature = "client-wrath")]
+    register_all_of(lua, super::wrath_quest_watch::MANUAL_WATCH_FUNCTIONS)?;
     #[cfg(classic_client_api)]
-    for (name, func) in super::handlers::classic_rows::LEGACY_READS {
-        LuaApiMut::register_function(lua, name, *func)?;
-    }
-    #[cfg(feature = "client-wrath")]
-    for (name, func) in super::wrath_quest_log::LEGACY_READS {
-        LuaApiMut::register_function(lua, name, *func)?;
-    }
-    #[cfg(feature = "client-wrath")]
-    for (name, func) in super::wrath_quest_watch::MANUAL_WATCH_FUNCTIONS {
-        LuaApiMut::register_function(lua, name, *func)?;
-    }
+    register_all_of(lua, super::classic_quest_watch::GLOBALS)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Mists
@@ -358,7 +362,7 @@ fn register_classic_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    register_legacy_globals(lua)?;
+    register_all_of(lua, GLOBAL_QUEST_FUNCTIONS)?;
     register_classic_globals(lua)?;
     if crate::c_api::quest_objectives::AUTO_QUEST_POPUPS_ENABLED {
         for (name, func) in POPUP_GLOBALS {
@@ -375,18 +379,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
             | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     ) {
-        LuaApiMut::register_function(
-            lua,
-            "GetQuestBackgroundMaterial",
-            get_quest_background_material,
-        )?;
+        for (name, func) in CLASSIC_DIALOG_GLOBALS {
+            LuaApiMut::register_function(lua, name, *func)?;
+        }
     }
-    #[cfg(classic_client_api)]
-    LuaApiMut::register_function(
-        lua,
-        "IsActiveQuestLegendary",
-        super::legacy_globals::is_active_quest_legendary,
-    )?;
     let state = lua.state_mut();
     register_quest_info_handlers(state)?;
     register_task_quest_handlers(state)?;

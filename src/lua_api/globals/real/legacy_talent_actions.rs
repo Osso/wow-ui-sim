@@ -42,8 +42,14 @@ fn group_argument(state: &LuaState, sim: &SimState, index: i32) -> u32 {
 }
 
 fn publish_learned(state: &mut LuaState, points: u32) {
-    let delta = Val::Num(-f64::from(points));
-    fire_named_event_state(state, "CHARACTER_POINTS_CHANGED", &[delta]);
+    let talent_change = Val::Num(-f64::from(points));
+    // The Wrath chat frame compares a second number, the skill point change.
+    let changes: &[Val] = if cfg!(feature = "client-wrath") {
+        &[talent_change, Val::Num(0.0)]
+    } else {
+        &[talent_change]
+    };
+    fire_named_event_state(state, "CHARACTER_POINTS_CHANGED", changes);
     fire_named_event_state(state, "PLAYER_TALENT_UPDATE", &[]);
 }
 

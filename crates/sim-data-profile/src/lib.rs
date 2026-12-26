@@ -204,6 +204,17 @@ pub mod area_names_retail;
 #[path = "../data/global_colors_retail.rs"]
 pub mod global_colors_retail;
 
+/// GlobalColor rows of the selected client.
+#[cfg_attr(feature = "client-ptr", path = "../data/global_colors_ptr.rs")]
+#[cfg_attr(feature = "client-mists", path = "../data/global_colors_mists.rs")]
+#[cfg_attr(
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/global_colors_era.rs"
+)]
+pub mod global_colors;
+
+pub mod global_color_rows;
+
 #[cfg(feature = "aura-containers")]
 #[path = "../data/spell_aura_secrecy.rs"]
 pub mod spell_aura_secrecy;

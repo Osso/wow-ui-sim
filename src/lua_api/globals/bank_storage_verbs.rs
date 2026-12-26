@@ -106,6 +106,32 @@ const GUILD_BANK_GLOBALS: &[(&str, RustFn)] = &[
 
 #[cfg(feature = "retail-12-1-5")]
 fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    register_guild_bank_permission_globals(lua)?;
+    crate::c_api::guild_bank_capability::register(lua.state_mut())
+}
+
+/// Gold limit of the selected rank, for the guild control window of Era and
+/// Anniversary (`Classic/FriendsFrame.lua:2546,2683,2685`).
+#[cfg(vanilla_client_api)]
+pub fn register_guild_bank_gold_limit_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(
+        lua,
+        "GetGuildBankWithdrawGoldLimit",
+        get_guild_bank_withdraw_gold_limit,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "SetGuildBankWithdrawGoldLimit",
+        set_guild_bank_withdraw_gold_limit,
+    )
+}
+
+/// Tab permissions of the selected rank, for the guild control panels
+/// (`Blizzard_GuildControlUI.lua:97,105,160` and, on Classic,
+/// `FriendsFrame.lua:2576,2794,2798`). Wrath has its own getter in
+/// `real::wrath_guild_bank`.
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+pub fn register_guild_bank_permission_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(
         lua,
         "GetGuildBankTabPermissions",
@@ -120,12 +146,11 @@ fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         lua,
         "SetGuildBankTabItemWithdraw",
         set_guild_bank_tab_item_withdraw,
-    )?;
-    crate::c_api::guild_bank_capability::register(lua.state_mut())
+    )
 }
 
 // INFERRED from GuildControlUI.lua:141–151 and BankTabPermissionTemplate ids 1/2.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 fn set_guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     let tab = u32::from_stack(state, 1)?;
     let permission = u32::from_stack(state, 2)?;
@@ -144,7 +169,7 @@ fn set_guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 fn set_guild_bank_tab_item_withdraw(state: &mut LuaState) -> LuaResult<u32> {
     let tab = u32::from_stack(state, 1)?;
     let stacks = match crate::lua_bridge::stack_val(state, 2) {
@@ -161,7 +186,15 @@ fn set_guild_bank_tab_item_withdraw(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+fn selected_rank_offset(selected_rank: i32) -> LuaResult<usize> {
+    let offset = selected_rank.checked_sub(1);
+    offset
+        .and_then(|offset| usize::try_from(offset).ok())
+        .ok_or_else(|| rilua::runtime_error("no selected guild bank rank"))
+}
+
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 fn edit_guild_tab_permission(
     state: &mut LuaState,
     tab: u32,
@@ -169,32 +202,31 @@ fn edit_guild_tab_permission(
 ) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let world = &mut sim.world;
-    let rank = world
-        .guild_selected_rank
-        .checked_sub(1)
-        .filter(|rank| *rank >= 0);
-    let Some(row) =
-        rank.and_then(|rank| world.guild_bank_rank_permissions.get_mut(&(rank as usize)))
-    else {
-        return Err(rilua::runtime_error(
-            "no selected guild bank rank permissions",
-        ));
-    };
+    let rank = selected_rank_offset(world.guild_selected_rank)?;
+    let mut row = world
+        .guild_bank_rank_permissions
+        .get(&rank)
+        .cloned()
+        .unwrap_or_default();
     let Some(index) = tab
         .checked_sub(1)
         .filter(|index| (*index as usize) < row.tab_rights.len())
     else {
         return Err(rilua::runtime_error("invalid guild bank tab"));
     };
-    edit(row, index as usize);
+    edit(&mut row, index as usize);
+    world.guild_bank_rank_permissions.insert(rank, row);
     drop(sim);
     crate::lua_api::script_helpers::fire_named_event_state(state, "GUILDBANK_UPDATE_TABS", &[]);
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 fn guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
-    let tab = i32::from_stack(state, 1)?;
+    let argument = crate::lua_bridge::stack_val(state, 1);
+    let tab = crate::lua_api::wrath_arguments::convert_number(state, argument)?
+        .ok_or_else(|| rilua::runtime_error("Usage: GetGuildBankTabPermissions(tab)"))?
+        as i64;
     let sim = borrow_state(state)?;
     let row = sim
         .world
@@ -551,21 +583,33 @@ fn set_guild_bank_withdraw_gold_limit(state: &mut LuaState) -> LuaResult<u32> {
     }
     #[cfg(not(feature = "client-mists"))]
     {
+        #[cfg(not(vanilla_client_api))]
         let gold = i64::from_stack(state, 1)?;
+        #[cfg(vanilla_client_api)]
+        let gold = vanilla_gold_limit_argument(state)?;
         let selected = borrow_state(state)?
             .world
             .guild_selected_rank
             .checked_sub(1);
         if let Some(index) = selected.and_then(|rank| usize::try_from(rank).ok()) {
-            if let Some(permissions) = borrow_state_mut(state)?
+            borrow_state_mut(state)?
                 .world
                 .guild_bank_rank_permissions
-                .get_mut(&index)
-            {
-                permissions.money_per_day = gold.saturating_mul(10_000);
-            }
+                .entry(index)
+                .or_default()
+                .money_per_day = gold.saturating_mul(10_000);
         }
         Ok(0)
+    }
+}
+
+/// The Accept button passes the text of its edit box (`Classic/FriendsFrame.lua:2683`).
+#[cfg(vanilla_client_api)]
+fn vanilla_gold_limit_argument(state: &LuaState) -> LuaResult<i64> {
+    use crate::lua_api::frame::methods::methods_helpers::numeric_f64;
+    match numeric_f64(state, crate::lua_bridge::stack_val(state, 1)) {
+        Some(gold) => Ok(gold as i64),
+        None => i64::from_stack(state, 1),
     }
 }
 

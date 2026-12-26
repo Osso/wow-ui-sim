@@ -28,6 +28,8 @@ const KNOWN_HEAVY_ADDON_BUDGETS: &[(&str, Duration)] = &[
     ("Blizzard_Communities", Duration::from_millis(1200)),
     ("Blizzard_UnitFrame", Duration::from_millis(1200)),
     ("Blizzard_FrameXML", Duration::from_millis(900)),
+    // The Forever TOC has `ExcludeLoadGameType: camelot`.
+    #[cfg(not(feature = "client-wowforever"))]
     ("Blizzard_GroupFinder", Duration::from_millis(700)),
     ("Blizzard_CompactRaidFrames", Duration::from_millis(800)),
 ];

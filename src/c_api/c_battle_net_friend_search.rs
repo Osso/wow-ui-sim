@@ -2,6 +2,7 @@
 //! `SimState.bnet_friends`; no Battle.net service is contacted.
 
 use super::c_battle_net::string_array_from_lua_table;
+use super::c_friend_list::bnet_friends_in_display_order;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_table, table_get, table_set_num, val_to_string,
 };
@@ -117,9 +118,8 @@ fn search_friends(state: &mut LuaState) -> LuaResult<u32> {
         info @ Val::Table(_) => FriendSearch::read(state, info),
         _ => FriendSearch::default(),
     };
-    let indices: Vec<usize> = borrow_state(state)?
-        .bnet_friends
-        .iter()
+    let indices: Vec<usize> = bnet_friends_in_display_order(&*borrow_state(state)?)
+        .into_iter()
         .enumerate()
         .filter(|(_, friend)| search.matches(friend))
         .map(|(offset, _)| offset + 1)

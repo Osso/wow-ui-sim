@@ -48,6 +48,7 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 fn matches_preset(bindings: &Keybindings, actions: [&str; 2]) -> bool {
     PRIMARY_KEYS.into_iter().zip(actions).all(|(key, action)| {
         bindings
+            .table
             .base
             .iter()
             .any(|(bound, current)| bound == key && current == action)

@@ -1385,6 +1385,13 @@ fn test_get_seconds_until_weekly_reset() {
 // C_Minimap
 // ============================================================================
 
+// MinimapDocumentation.lua of these clients has no IsInsideQuestBlob, no UI file
+// calls it, and clean-room answer 148 does not list it for Mists 5.5.4.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_minimap_is_inside_quest_blob() {
     let env = env();
@@ -1433,6 +1440,8 @@ const TRACKING_ROWS_PROBE: &str = r#"
 "#;
 
 fn assert_untracked_minimap_defaults(env: &WowLuaEnv) {
+    // A mage has no tracking spell; the default paladin knows Sense Undead.
+    env.exec("A_Admin.SetPlayerClass(8)").unwrap();
     let (count, info_is_nil, filter_id, spell_id): (i32, bool, i32, i32) = env
         .eval(
             r#"

@@ -52,6 +52,9 @@ pub struct MessageFrameData {
     pub display_dirty: bool,
     pub override_fade_timestamp: f64,
     pub message_font_strings: HashMap<i64, u64>,
+    /// The FontStrings of the shown lines, by place from the newest; made when
+    /// a hyperlink script first names one.
+    pub line_regions: HashMap<usize, u64>,
 }
 
 impl MessageFrameData {
@@ -120,6 +123,7 @@ impl Default for MessageFrameData {
             display_dirty: false,
             override_fade_timestamp: 0.0,
             message_font_strings: HashMap::new(),
+            line_regions: HashMap::new(),
         }
     }
 }

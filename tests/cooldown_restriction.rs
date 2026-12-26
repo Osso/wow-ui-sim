@@ -196,7 +196,7 @@ fn restriction_does_not_make_charge_durations_or_their_timing_secret() {
                     assert(duration ~= nil and not issecretvalue(duration))
                     local values = {duration:GetStartTime(), duration:GetTotalDuration(),
                         duration:GetTotalDuration(1), duration:GetModRate(), duration:GetEndTime()}
-                    local expected = {12, 20, 40, 2, 32}
+                    local expected = {12, 40, 20, 2, 52}
                     for index, value in ipairs(values) do
                         assert(not issecretvalue(value) and value == expected[index])
                     end
@@ -578,7 +578,7 @@ mod ssp1 {
     fn charge_duration_secret_numeric_selector_keeps_public_rate_snapshot() {
         exercise_duration(
             "GetSpellChargeDuration",
-            [12.0, 20.0, 40.0, 2.0, 32.0],
+            [12.0, 40.0, 20.0, 2.0, 52.0],
             true,
         );
     }
@@ -596,7 +596,7 @@ mod ssp1 {
     fn loc_duration_secret_numeric_selector_keeps_public_rate_snapshot() {
         exercise_duration(
             "GetSpellLossOfControlCooldownDuration",
-            [14.0, 12.0, 24.0, 2.0, 26.0],
+            [14.0, 24.0, 12.0, 2.0, 38.0],
             false,
         );
     }
@@ -742,8 +742,8 @@ mod ssp1 {
                     tainted,
                 );
                 assert_widget_timing(&env, "Ssp1Normal", (12.0, 80.0, 1.0));
-                assert_widget_timing(&env, "Ssp1Charge", (12.0, 40.0, 2.0));
-                assert_widget_timing(&env, "Ssp1Loc", (14.0, 24.0, 2.0));
+                assert_widget_timing(&env, "Ssp1Charge", (12.0, 20.0, 2.0));
+                assert_widget_timing(&env, "Ssp1Loc", (14.0, 12.0, 2.0));
             }
             env.state()
                 .borrow_mut()
@@ -754,7 +754,7 @@ mod ssp1 {
             capture(&env, "ActionButton_UpdateCooldown(Ssp1Button)", tainted);
             assert_widget_timing(&env, "Ssp1Normal", (0.0, 0.0, 1.0));
             assert_widget_timing(&env, "Ssp1Charge", (0.0, 0.0, 1.0));
-            assert_widget_timing(&env, "Ssp1Loc", (14.0, 24.0, 2.0));
+            assert_widget_timing(&env, "Ssp1Loc", (14.0, 12.0, 2.0));
         }
     }
 }

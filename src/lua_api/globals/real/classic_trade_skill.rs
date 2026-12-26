@@ -309,7 +309,7 @@ fn do_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn close_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
-    fire_named_event_state(state, "TRADE_SKILL_CLOSE", &[]);
+    values::close_window(state, false)?;
     Ok(0)
 }
 

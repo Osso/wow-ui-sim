@@ -14,7 +14,7 @@ Implemented below; historical batch11/default-profile gates and [saved bounded R
 - [x] Subsequent table queries follow false → true → false changes without modifying charge input. Unresolved identity gives nil. Missing input and zero maximum charges give the [result without charges](spell-recovery.md); fabricate no records.
 - [x] Accept tainted callers using public selectors without clearing caller taint. Restricted fields remain opaque; guarded VM inspection is available only to untainted callers.
 - [x] Authenticate secret action/book selectors using VM `unwrap_secret`, even for secure callers, before exact numeric identity resolution. Tainted public selectors are accepted; tainted secret selectors are rejected. Authenticate both book selectors before resolving identity, including invalid slot/bank combinations.
-- [x] Leave charge duration objects and timing unchanged and nonsecret under either restriction input, including tainted public-selector consumers. Existing rate semantics preserve start 12, total 20 (base 40), rate 2, end 32. This bounded exclusion follows absent return-secret annotations, not native parity.
+- [x] Leave charge duration objects and timing unchanged and nonsecret under either restriction input, including tainted public-selector consumers. The [rate formulas](duration-core.md#rate-and-endpoint-formulas) give start 12, total 40 (base 20), rate 2, end 52. This bounded exclusion follows absent return-secret annotations, not native parity.
 
 ### Source grounding
 

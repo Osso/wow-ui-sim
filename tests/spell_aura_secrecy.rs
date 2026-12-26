@@ -29,6 +29,9 @@ fn spell_aura_secrecy_uses_native_attribute_flags_and_contextual_default() {
 #[test]
 fn spell_aura_secrecy_reuses_existing_spell_identifier_resolution() {
     let env = WowLuaEnv::new().unwrap();
+    // Forever reads a name from the spells of the player (spec spell-cast-times), and
+    // Crusader Strike is not in data/spellbook/wowforever.tsv.
+    env.state().borrow_mut().known_spells.insert(35395);
     env.exec(
         r#"
         local info = C_Spell.GetSpellInfo("Crusader Strike")

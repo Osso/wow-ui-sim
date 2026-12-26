@@ -1,8 +1,13 @@
 //! INFERRED legacy account-ID operations over the shared Battle.net friend model.
 
-use super::bnet_blocked_list::{account_id, is_blocked};
+use super::bnet_blocked_list::account_id;
+#[cfg(not(feature = "client-wrath"))]
+use super::bnet_blocked_list::is_blocked;
+use crate::c_api::c_friend_list::bnet_friend_display_index;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{BnetFriend, BnetFriendInvite};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -11,13 +16,12 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     let s = lua.state_mut();
-    table_set_rust_fn_static(s, s.global, "BNGetDisplayName", display_name)?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_later_names(s)?;
     table_set_rust_fn_static(s, s.global, "BNIsFriend", is_friend)?;
     table_set_rust_fn_static(s, s.global, "BNIsSelf", is_self)?;
-    table_set_rust_fn_static(s, s.global, "BNIsBlocked", is_blocked)?;
     table_set_rust_fn_static(s, s.global, "BNRemoveFriend", remove_friend)?;
     table_set_rust_fn_static(s, s.global, "BNSetFriendNote", set_note)?;
-    table_set_rust_fn_static(s, s.global, "BNSetFriendFavoriteFlag", set_favorite)?;
     table_set_rust_fn_static(s, s.global, "BNAcceptFriendInvite", accept_invite)?;
     table_set_rust_fn_static(s, s.global, "BNDeclineFriendInvite", decline_invite)?;
     #[cfg(feature = "retail-12-1-5")]
@@ -30,12 +34,21 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
+/// Names that 3.3.5 does not have.
+#[cfg(not(feature = "client-wrath"))]
+fn register_later_names(s: &mut LuaState) -> LuaResult<()> {
+    table_set_rust_fn_static(s, s.global, "BNGetDisplayName", display_name)?;
+    table_set_rust_fn_static(s, s.global, "BNIsBlocked", is_blocked)?;
+    table_set_rust_fn_static(s, s.global, "BNSetFriendFavoriteFlag", set_favorite)
+}
+
 fn friend_offset(sim: &SimState, id: i32) -> Option<usize> {
     sim.bnet_friends
         .iter()
         .position(|friend| friend.bnet_account_id == id && friend.is_friend)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn display_name(s: &mut LuaState) -> LuaResult<u32> {
     let id = account_id(s)?;
     let name = {
@@ -67,36 +80,52 @@ fn is_friend(s: &mut LuaState) -> LuaResult<u32> {
 
 fn is_self(s: &mut LuaState) -> LuaResult<u32> {
     let id = account_id(s)?;
-    let found = {
-        let sim = borrow_state(s)?;
-        sim.player_bnet_account_present && sim.player_bnet_info.account_id == id
-    };
+    let found = is_local_account(&*borrow_state(s)?, id);
     s.push(Val::Bool(found));
     Ok(1)
 }
 
+#[cfg(not(any(feature = "client-wrath", classic_client_api)))]
+fn is_local_account(sim: &SimState, id: i32) -> bool {
+    sim.player_bnet_account_present && sim.player_bnet_info.account_id == id
+}
+
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+fn is_local_account(sim: &SimState, id: i32) -> bool {
+    sim.legacy_bnet.local_account_id == Some(id)
+}
+
 fn remove_friend(s: &mut LuaState) -> LuaResult<u32> {
     let id = account_id(s)?;
-    {
-        let mut sim = borrow_state_mut(s)?;
-        let Some(offset) = friend_offset(&sim, id) else {
-            return Ok(0);
-        };
-        sim.bnet_friends.remove(offset);
-        for (index, friend) in sim.bnet_friends.iter_mut().enumerate() {
-            friend.friend_index = (index + 1) as i32;
-        }
-        let removed = (offset + 1) as i32;
-        sim.bnet_selected_friend_index = sim.bnet_selected_friend_index.and_then(|index| {
-            if index == removed {
-                None
-            } else {
-                Some(index - i32::from(index > removed))
-            }
-        });
-    }
+    let Some(removed) = take_friend(&mut *borrow_state_mut(s)?, id) else {
+        return Ok(0);
+    };
     dispatch_event_now(s, "BN_FRIEND_LIST_SIZE_CHANGED", &[Val::Num(f64::from(id))])?;
+    leave_conversations(s, &removed)?;
     Ok(0)
+}
+
+fn take_friend(sim: &mut SimState, id: i32) -> Option<BnetFriend> {
+    let removed = sim.bnet_friends.remove(friend_offset(sim, id)?);
+    for (index, friend) in sim.bnet_friends.iter_mut().enumerate() {
+        friend.friend_index = (index + 1) as i32;
+    }
+    if sim.bnet_selected_friend_id == Some(id) {
+        sim.bnet_selected_friend_id = None;
+    }
+    Some(removed)
+}
+
+#[cfg(feature = "client-wrath")]
+fn leave_conversations(s: &mut LuaState, friend: &BnetFriend) -> LuaResult<()> {
+    use super::battle_net_friends::wrath_conversations;
+    wrath_conversations::remove_member(s, friend.bnet_account_id, &friend.account_name)
+}
+
+/// Only Wrath models conversations.
+#[cfg(not(feature = "client-wrath"))]
+fn leave_conversations(_: &mut LuaState, _: &BnetFriend) -> LuaResult<()> {
+    Ok(())
 }
 
 fn update_friend(
@@ -106,15 +135,17 @@ fn update_friend(
 ) -> LuaResult<u32> {
     let index = {
         let mut sim = borrow_state_mut(s)?;
-        let Some(index) = friend_offset(&sim, id) else {
+        let Some(offset) = friend_offset(&sim, id) else {
             return Ok(0);
         };
-        if !update(&mut sim.bnet_friends[index]) {
+        if !update(&mut sim.bnet_friends[offset]) {
             return Ok(0);
         }
-        index + 1
+        bnet_friend_display_index(&sim, id)
     };
-    dispatch_event_now(s, "BN_FRIEND_INFO_CHANGED", &[Val::Num(index as f64)])?;
+    if let Some(index) = index {
+        dispatch_event_now(s, "BN_FRIEND_INFO_CHANGED", &[Val::Num(f64::from(index))])?;
+    }
     Ok(0)
 }
 
@@ -130,6 +161,7 @@ fn set_note(s: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn set_favorite(s: &mut LuaState) -> LuaResult<u32> {
     let id = account_id(s)?;
     let flag = bool::from_stack(s, 2)?;

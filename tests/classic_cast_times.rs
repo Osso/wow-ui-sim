@@ -22,7 +22,7 @@ const FLASH_OF_LIGHT: u32 = if cfg!(feature = "client-wrath") {
 } else if cfg!(feature = "client-mists") {
     19750
 } else {
-    19939
+    19943
 };
 
 /// The original bar and one reader for the values that differ in position.
@@ -68,13 +68,10 @@ fn caster() -> common::LockedEnv {
     env
 }
 
-/// A paladin; Era and Anniversary know two ranks of Flash of Light.
+/// A paladin; Era and Anniversary know every rank of Flash of Light.
 #[cfg(not(feature = "client-wrath"))]
 fn caster() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
-    if !cfg!(feature = "client-mists") {
-        run(&env, "A_Admin.LearnSpell(19939) A_Admin.LearnSpell(19750)");
-    }
     prepare(&env);
     env
 }

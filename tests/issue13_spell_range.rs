@@ -5,6 +5,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn c_spell_range_valid_and_invalid_inputs() {
     let env = WowLuaEnv::new().unwrap();
+    // Forever reads a name from the known spells.
+    env.state().borrow_mut().known_spells.insert(100);
     env.exec(
         r#"
         assert(C_Spell.IsSpellInRange(100, 'player') == true)
@@ -45,17 +47,28 @@ fn forever_missing_spell_data_reports_generation_command() {
             Ok(_) => panic!("missing Forever spell file must fail"),
             Err(error) => error.to_string(),
         };
-        assert!(error.contains("wow-cli casc sync-forever-spells"), "{error}");
+        assert!(
+            error.contains("wow-cli casc sync-forever-spells"),
+            "{error}"
+        );
         return;
     }
     let cache = tempfile::tempdir().unwrap();
     let output = std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["issue13_spell_range::forever_missing_spell_data_reports_generation_command", "--exact", "--nocapture"])
+        .args([
+            "issue13_spell_range::forever_missing_spell_data_reports_generation_command",
+            "--exact",
+            "--nocapture",
+        ])
         .env("WOW_SIM_TEST_MISSING_FOREVER_SPELLS", "1")
         .env("XDG_CACHE_HOME", cache.path())
         .output()
         .unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 #[test]

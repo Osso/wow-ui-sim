@@ -167,10 +167,10 @@ fn spell_readiness_false_on_cooldown() {
     {
         use wow_ui_sim::lua_api::state::SpellCooldownState;
         let mut st = env.state().borrow_mut();
-        st.known_spells.insert(10);
+        st.known_spells.insert(642); // has spell data
         let start = st.start_time.elapsed().as_secs_f64();
         st.spell_cooldowns.insert(
-            10,
+            642,
             SpellCooldownState {
                 start,
                 duration: 3.0,
@@ -179,15 +179,16 @@ fn spell_readiness_false_on_cooldown() {
     }
     // Usability and cooldown readiness are separate successor observables.
     let (usable, active): (bool, bool) = env
-        .eval("return C_Spell.IsSpellUsable(10), C_Spell.GetSpellCooldown(10).isActive")
+        .eval("return C_Spell.IsSpellUsable(642), C_Spell.GetSpellCooldown(642).isActive")
         .unwrap();
     assert!(usable);
     assert!(active);
 }
 
+/// A cooldown does not change the result (`docs/specs/spell-usability.md`).
 #[cfg(not(feature = "retail-12-0-0"))]
 #[test]
-fn global_is_usable_spell_is_true_again_after_the_cooldown() {
+fn global_is_usable_spell_ignores_a_running_cooldown() {
     let env = env();
     env.state().borrow_mut().known_spells.insert(853);
     env.exec(
@@ -196,9 +197,9 @@ fn global_is_usable_spell_is_true_again_after_the_cooldown() {
         A_Admin.SetTarget("Boss", 63, 1, true)
         assert(IsUsableSpell(853), "ready before the cast")
         CastSpellByID(853) -- Hammer of Justice, 60 s on these clients
-        assert(not IsUsableSpell(853), "on cooldown")
-        A_Admin.AdvanceTime(61)
-        assert(IsUsableSpell(853), "the cooldown ended")
+        local _, duration = GetSpellCooldown(853)
+        assert(duration > 0, "the cooldown runs")
+        assert(IsUsableSpell(853), "usable on cooldown")
         "#,
     )
     .unwrap();

@@ -165,6 +165,7 @@ fn set_current_title_dispatches_unit_name_update_for_player() {
     assert_eq!(unit, "player");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn get_num_classes_returns_thirteen() {
     let env = env();

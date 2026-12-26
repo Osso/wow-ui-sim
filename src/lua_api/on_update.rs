@@ -82,8 +82,10 @@ fn run_tick_body(
     let mut timings = dispatch_tick_handlers(state, &frame_ids, elapsed)?;
     #[cfg(feature = "retail-12-0-5")]
     super::frame::methods::widgets::tick_countdown_formatters(state)?;
+    super::frame::methods::widgets::tick_cooldowns(state)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_timeline::end_tick(state)?;
+    crate::c_api::action_usability::refresh_usability(state)?;
     let started = Instant::now();
     super::env_runtime::finalize_frame_metrics_state(state, elapsed * 1000.0);
     timings.finalize_metrics = started.elapsed();
@@ -101,6 +103,7 @@ fn publish_host_deadlines(state: &mut LuaState) -> crate::Result<()> {
     super::globals::auras::expire_player_auras(state)?;
     super::globals::group_verbs::expire_ready_check(state)?;
     super::globals::real::totems::expire_totems(state)?;
+    crate::c_api::c_pvp::pvp_flag::end_countdown(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::globals::admin_encounter::expire_loot_rolls(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -113,6 +116,8 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     process_quest_special_item_cache_updates(state)?;
     publish_recipe_list_update(state)?;
     super::globals::real::loot_specialization::apply_pending(state)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::globals::real::quest_giver::answer_decline(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::c_spell::range_check::tick(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

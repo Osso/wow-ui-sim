@@ -49,7 +49,7 @@ fn test_set_shapeshift_populates_spell_tooltip() {
         assert_form_tooltip(&env, 1, 643, "Devotion Aura");
         assert_form_tooltip(&env, 2, 7294, "Retribution Aura");
     } else {
-        assert_form_tooltip(&env, 2, 32223, "Crusader Aura");
+        assert_form_tooltip(&env, 2, 32223, crate::common::SPELL_32223);
     }
 }
 
@@ -315,6 +315,7 @@ fn test_on_tooltip_cleared_fires_on_setowner() {
         wow_ui_sim::client_profile::ACTIVE,
         wow_ui_sim::client_profile::ClientProfile::Retail
             | wow_ui_sim::client_profile::ClientProfile::Ptr
+            | wow_ui_sim::client_profile::ClientProfile::WowForever
     ) {
         0
     } else {
@@ -332,9 +333,11 @@ fn test_set_frame_stack_populates_lines_returns_frame_and_fires_script() {
         local parent = CreateFrame("Frame", "FrameStackParent", UIParent)
         local child = CreateFrame("Frame", "FrameStackChild", parent)
         _G.frame_stack_highlight = nil
-        GameTooltip:SetScript("OnTooltipSetFramestack", function(self, highlightFrame)
-            _G.frame_stack_highlight = highlightFrame and highlightFrame:GetDebugName() or nil
-        end)
+        if GameTooltip:HasScript("OnTooltipSetFramestack") then
+            GameTooltip:SetScript("OnTooltipSetFramestack", function(self, highlightFrame)
+                _G.frame_stack_highlight = highlightFrame and highlightFrame:GetDebugName() or nil
+            end)
+        end
     "#,
     )
     .unwrap();
@@ -357,7 +360,13 @@ fn test_set_frame_stack_populates_lines_returns_frame_and_fires_script() {
     let num_lines: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
 
     assert_eq!(returned_name, "FrameStackChild");
-    assert_eq!(script_name, "FrameStackChild");
+    // Wrath has no OnTooltipSetFramestack script.
+    let expected_script_name = if cfg!(feature = "client-wrath") {
+        ""
+    } else {
+        "FrameStackChild"
+    };
+    assert_eq!(script_name, expected_script_name);
     assert!(
         num_lines >= 2,
         "SetFrameStack should populate tooltip lines for the highlighted frame stack"

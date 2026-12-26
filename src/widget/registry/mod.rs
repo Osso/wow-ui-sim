@@ -35,6 +35,9 @@ pub struct RenderDirtyBatch {
 /// Registry of all widgets in the UI.
 #[derive(Debug, Default)]
 pub struct WidgetRegistry {
+    /// Override word of each item quality 0..=8, derived from the
+    /// `C_ColorOverrides` store for the glyph build.
+    pub item_quality_overrides: [Option<u32>; 9],
     layout_pixel_scale: pixel_scale::LayoutPixelScale,
     /// Widgets by ID.
     widgets: frame_storage::FrameStorage,
@@ -65,7 +68,7 @@ pub struct WidgetRegistry {
     /// Dirty roots the heartbeat deferred because no visible consumer needs them.
     heartbeat_deferred_ids: FxHashSet<u64>,
     /// Reverse index: line endpoint target -> line frame IDs.
-    line_endpoint_dependents: FxHashMap<u64, FxHashSet<u64>>,
+    line_endpoint_dependents: anchor_dependents::AnchorDependents,
     #[cfg(test)]
     pub(crate) heartbeat_relation_visits: std::cell::Cell<u64>,
     #[cfg(test)]
@@ -80,6 +83,8 @@ pub struct WidgetRegistry {
     pending_layout_ids: FxHashSet<u64>,
     /// Cooldown widget IDs, so per-tick cooldown checks skip the full registry.
     cooldown_ids: FxHashSet<u64>,
+    /// Cooldowns that run or wait to hide: the only ones the update visits.
+    armed_cooldown_ids: std::collections::BTreeSet<u64>,
     /// EditBox widget IDs, so presentation updates skip the full registry.
     editbox_ids: FxHashSet<u64>,
     /// Pre-edit anchor state for frames anchor-edited since the last dirty read.
@@ -502,6 +507,24 @@ impl WidgetRegistry {
     /// IDs of all registered `Cooldown` widgets.
     pub fn cooldown_ids(&self) -> impl Iterator<Item = u64> + '_ {
         self.cooldown_ids.iter().copied()
+    }
+
+    pub(crate) fn arm_cooldown(&mut self, id: u64) {
+        self.armed_cooldown_ids.insert(id);
+    }
+
+    pub(crate) fn disarm_cooldown(&mut self, id: u64) {
+        self.armed_cooldown_ids.remove(&id);
+        if let Some(frame) = self.widgets.get_mut(&id)
+            && frame.cooldown_bling_end.take().is_some()
+        {
+            frame.cooldown_start = 0.0;
+            frame.cooldown_mod_rate = 1.0;
+        }
+    }
+
+    pub(crate) fn armed_cooldown_ids(&self) -> impl Iterator<Item = u64> + '_ {
+        self.armed_cooldown_ids.iter().copied()
     }
 
     /// IDs of all registered `EditBox` widgets.

@@ -51,7 +51,7 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     }
     refresh_tooltip_geometry(&mut sim, id);
     drop(sim);
-    if had_lines || (!wrath && !native_sizing_timing()) {
+    if had_lines || fires_cleared_when_empty() {
         fire_tooltip_script(state, id, "OnTooltipCleared");
     }
     Ok(0)
@@ -144,6 +144,24 @@ pub(super) fn add_line(state: &mut LuaState) -> LuaResult<u32> {
     drop(sim);
     show_reused_tooltip_line(state, id, false, line_index)?;
     Ok(0)
+}
+
+/// Adds prepared rows below the present rows.
+pub(super) fn append_rows(
+    state: &mut LuaState,
+    id: u64,
+    lines: Vec<crate::lua_api::tooltip::TooltipLine>,
+) -> LuaResult<()> {
+    for line in lines {
+        let line_index = next_tooltip_line_index(state, id);
+        let double = line.right_text.is_some();
+        let mut sim = borrow_state_mut(state)?;
+        sim.tooltips.entry(id).or_default().lines.push(line);
+        invalidate_tooltip_line_layout(&mut sim, id);
+        drop(sim);
+        show_reused_tooltip_line(state, id, double, line_index)?;
+    }
+    Ok(())
 }
 
 /// Register the SetText title before later rows can anchor to it.
@@ -320,6 +338,17 @@ fn push_double_tooltip_line(
     });
     invalidate_tooltip_line_layout(&mut sim, tooltip_id);
     Ok(())
+}
+
+/// Retail dispatches `OnTooltipCleared` only when lines existed (cleanroom-187);
+/// PTR and Forever are INFERRED as Retail.
+fn fires_cleared_when_empty() -> bool {
+    matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Era
+            | crate::client_profile::ClientProfile::Anniversary
+    )
 }
 
 fn native_sizing_timing() -> bool {
@@ -667,12 +696,6 @@ pub(super) fn get_unit(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     Ok(3)
-}
-
-pub(super) fn get_item(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    Ok(2)
 }
 
 pub(super) fn set_padding(state: &mut LuaState) -> LuaResult<u32> {

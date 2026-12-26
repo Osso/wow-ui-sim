@@ -56,7 +56,7 @@ fn cfactory_m2_forever_keyring_capability_documented_boolean() {
         .unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", classic_client_api))]
 #[test]
 fn cfactory_m2_forever_unregister_removes_only_selected_button() {
     let env = documented_env(

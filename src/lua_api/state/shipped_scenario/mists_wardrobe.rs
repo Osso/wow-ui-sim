@@ -150,7 +150,7 @@ fn set_item(source: &WardrobeSource) -> TransmogSetItemInfo {
         item_id: source.item,
         item_modified_appearance_id: source.id,
         inventory_slot: equipment_slot(source.inventory_type),
-        inventory_type: crate::c_api::item_spell::equip_location_token(source.inventory_type)
+        inventory_type: crate::c_api::item_spell::equip_location_token(source.inventory_type as u8)
             .into(),
     }
 }

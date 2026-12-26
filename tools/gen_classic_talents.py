@@ -76,5 +76,5 @@ def generate(client, cache):
 
 
 if __name__ == "__main__":
-    for name in BUILDS:
+    for name in TREE_CLIENTS:
         generate(name, sys.argv[1])

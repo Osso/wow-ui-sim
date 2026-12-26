@@ -54,6 +54,7 @@ pub(crate) fn cancel_equip(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Accept: check the item again, send the request and clear the cursor.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn convert_pending(state: &mut LuaState) -> LuaResult<u32> {
     let Some(pending) = take_conversion(state)? else {
@@ -66,22 +67,15 @@ pub(crate) fn convert_pending(state: &mut LuaState) -> LuaResult<u32> {
         sim.item_equip.conversion_requests.push(pending.identity);
     }
     drop(sim);
-    // INFERRED: keep the local request lock until a reply. Do not bind the item here.
-    if holds_identity(state, pending.identity)? {
-        if present {
-            cursor_model::clear_retaining_equip_lock(state)?;
-        } else {
-            cursor_model::clear(state)?;
-        }
-    }
+    // The reply is not modeled, so the item is not bound here.
+    clear_held_item(state, pending.identity)?;
     Ok(0)
 }
 
+/// Cancel only forgets the pending item. It stays on the cursor and locked.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn clear_conversion(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(pending) = take_conversion(state)? {
-        clear_held_item(state, pending.identity)?;
-    }
+    take_conversion(state)?;
     Ok(0)
 }
 

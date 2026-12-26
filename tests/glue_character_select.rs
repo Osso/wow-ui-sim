@@ -2,7 +2,7 @@ use crate::common;
 
 #[cfg(all(feature = "optional-tests", feature = "client-retail"))]
 use wow_ui_sim::c_api::c_character_creation::{StartingZoneChoiceInput, StartingZoneChoicesInput};
-#[cfg(all(feature = "optional-tests", feature = "client-retail"))]
+#[cfg(all(feature = "optional-tests", feature = "retail-12-1-5"))]
 use wow_ui_sim::c_api::store_catalog_model::{StoreProductInput, StoreProductSharedData};
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -2396,14 +2396,17 @@ fn forever_race_data_publishes_empty_racial_abilities() {
 #[cfg(feature = "client-wowforever")]
 fn forever_race_data_publishes_supplied_racial_ability_fields() {
     let env = WowLuaEnv::new().expect("create Lua environment");
-    env.state().borrow_mut().character_create_racial_abilities.insert(
-        1,
-        supplied_primary([wow_ui_sim::lua_api::state::AlliedRaceRacialAbility {
-            description: "Supplied description".into(),
-            name: "Supplied ability".into(),
-            icon: 0,
-        }]),
-    );
+    env.state()
+        .borrow_mut()
+        .character_create_racial_abilities
+        .insert(
+            1,
+            supplied_primary([wow_ui_sim::lua_api::state::AlliedRaceRacialAbility {
+                description: "Supplied description".into(),
+                name: "Supplied ability".into(),
+                icon: 0,
+            }]),
+        );
 
     let (row_count, description, name, icon_is_nil): (i32, String, String, bool) = env
         .eval(
@@ -2428,7 +2431,10 @@ fn character_create_original_on_show_resets_race_and_class() {
     let mut observed = Vec::new();
     for draw in [0, u32::MAX] {
         supply_creation_reset(&env, draw);
-        observed.push(env.eval::<(i64, i64)>(READ_ORIGINAL_RESET_SELECTION).unwrap());
+        observed.push(
+            env.eval::<(i64, i64)>(READ_ORIGINAL_RESET_SELECTION)
+                .unwrap(),
+        );
     }
     assert_eq!(observed, [(3, 3), (4, 11)]);
 }
@@ -2451,9 +2457,22 @@ fn supply_creation_reset(env: &WowLuaEnv, draw: u32) {
         races: vec![3, 4],
         race_draw: draw,
         classes_by_race: [
-            (3, CreationResetClasses { accepted_default: Some(3), candidates: vec![2] }),
-            (4, CreationResetClasses { accepted_default: None, candidates: vec![5, 11] }),
-        ].into(),
+            (
+                3,
+                CreationResetClasses {
+                    accepted_default: Some(3),
+                    candidates: vec![2],
+                },
+            ),
+            (
+                4,
+                CreationResetClasses {
+                    accepted_default: None,
+                    candidates: vec![5, 11],
+                },
+            ),
+        ]
+        .into(),
         class_draw: draw,
     };
 }
@@ -2465,14 +2484,21 @@ fn character_create_original_race_selection_reads_host_state() {
     let mut selections = Vec::new();
     for (id, _) in [(2, "Horde"), (3, "Alliance")] {
         env.state().borrow_mut().character_create_selected_race_id = id;
-        let view: (i64, String) = env.eval(r#"
+        let view: (i64, String) = env
+            .eval(
+                r#"
             local frame = CharacterCreateFrame.RaceAndClassFrame
             frame:UpdateState()
             return frame.selectedRaceID, frame.selectedFaction
-        "#).unwrap();
+        "#,
+            )
+            .unwrap();
         selections.push(view);
     }
-    assert_eq!(selections, vec![(2, "Horde".into()), (3, "Alliance".into())]);
+    assert_eq!(
+        selections,
+        vec![(2, "Horde".into()), (3, "Alliance".into())]
+    );
 }
 
 #[test]
@@ -2482,14 +2508,21 @@ fn character_create_original_class_selection_reads_host_state() {
     let mut selections = Vec::new();
     for id in [2, 3] {
         env.state().borrow_mut().character_create_selected_class_id = id;
-        let view: (i64, String) = env.eval(r#"
+        let view: (i64, String) = env
+            .eval(
+                r#"
             local frame = CharacterCreateFrame.RaceAndClassFrame
             frame:UpdateState()
             return frame.selectedClassID, frame.selectedClassData.name
-        "#).unwrap();
+        "#,
+            )
+            .unwrap();
         selections.push(view);
     }
-    assert_eq!(selections, vec![(2, "Paladin".into()), (3, "Hunter".into())]);
+    assert_eq!(
+        selections,
+        vec![(2, "Paladin".into()), (3, "Hunter".into())]
+    );
 }
 
 #[test]
@@ -2498,15 +2531,32 @@ fn character_create_original_racial_traits_narration_reads_host_records() {
     use wow_ui_sim::lua_api::state::AlliedRaceRacialAbility;
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
     let mut narration = Vec::new();
-    for (race, name, description) in [(1, "First", "First supplied trait"), (2, "Second", "Second supplied trait")] {
-        env.state().borrow_mut().character_create_racial_abilities.insert(race, supplied_primary([AlliedRaceRacialAbility {
-            name: name.into(), description: description.into(), icon: 0,
-        }]));
+    for (race, name, description) in [
+        (1, "First", "First supplied trait"),
+        (2, "Second", "Second supplied trait"),
+    ] {
+        env.state()
+            .borrow_mut()
+            .character_create_racial_abilities
+            .insert(
+                race,
+                supplied_primary([AlliedRaceRacialAbility {
+                    name: name.into(),
+                    description: description.into(),
+                    icon: 0,
+                }]),
+            );
         let text: Option<String> = env.eval(&format!("return CharacterCreateNarrationUtil.GetRacialTraitsNarration(C_CharacterCreation.GetRaceDataByID({race}))")).unwrap();
         narration.push(text.unwrap_or_default());
     }
-    assert!(narration[0].contains("First supplied trait"), "{narration:?}");
-    assert!(narration[1].contains("Second supplied trait"), "{narration:?}");
+    assert!(
+        narration[0].contains("First supplied trait"),
+        "{narration:?}"
+    );
+    assert!(
+        narration[1].contains("Second supplied trait"),
+        "{narration:?}"
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -2542,7 +2592,8 @@ fn character_create_original_race_buttons_update_rust_selection() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn character_create_catalog_calls_publish_independent_rows() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         for _, query in ipairs({C_CharacterCreation.GetAvailableRaces,
                                C_CharacterCreation.GetAvailableClasses}) do
             local first, second = query(), query()
@@ -2554,7 +2605,9 @@ fn character_create_catalog_calls_publish_independent_rows() {
                 assert(second[index].name == name)
             end
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -2563,10 +2616,16 @@ fn forever_racial_traits_publish_fresh_tables_and_signed_icons() {
     use wow_ui_sim::lua_api::state::AlliedRaceRacialAbility;
     let env = WowLuaEnv::new().unwrap();
     let abilities = [0, i64::from(i32::MIN)].map(|icon| AlliedRaceRacialAbility {
-        name: "Supplied trait".into(), description: "Supplied description".into(), icon,
+        name: "Supplied trait".into(),
+        description: "Supplied description".into(),
+        icon,
     });
-    env.state().borrow_mut().character_create_racial_abilities.insert(1, supplied_primary(abilities));
-    env.exec(r#"
+    env.state()
+        .borrow_mut()
+        .character_create_racial_abilities
+        .insert(1, supplied_primary(abilities));
+    env.exec(
+        r#"
         local lookup = C_CharacterCreation.GetRaceDataByID(1)
         local list = C_CharacterCreation.GetAvailableRaces()[1]
         assert(lookup ~= list and lookup.racialAbilities ~= list.racialAbilities)
@@ -2575,7 +2634,9 @@ fn forever_racial_traits_publish_fresh_tables_and_signed_icons() {
         end
         assert(lookup.racialAbilities[1].icon == nil)
         assert(lookup.racialAbilities[2].icon == -2147483648)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 // VERIFIED (Mists cache 5.5.4.70268): Classic CharacterCreate names this
@@ -3389,7 +3450,7 @@ const R88Q_REMOVAL_BEFORE: &str = r#"
 // INFERRED (simulator mapping): fixture product rows supply details to the
 // original Glue consumer through C_StoreSecure.GetProductInfo. R88q.q1 proves
 // that the consumer passes the product ID; it does not prove native acquisition.
-#[cfg(all(feature = "optional-tests", feature = "client-retail"))]
+#[cfg(all(feature = "optional-tests", feature = "retail-12-1-5"))]
 fn seed_r88q_product_inputs(env: &WowLuaEnv) {
     let products = [2003, 189].map(|product_id| StoreProductInput {
         product_id,
@@ -3410,7 +3471,7 @@ fn seed_r88q_product_inputs(env: &WowLuaEnv) {
 }
 
 // Other profiles still expose the compatibility bootstrap's Lua product table.
-#[cfg(all(feature = "optional-tests", not(feature = "client-retail")))]
+#[cfg(all(feature = "optional-tests", not(feature = "retail-12-1-5")))]
 fn seed_r88q_product_inputs(env: &WowLuaEnv) {
     env.exec(
         "__wow_store_state.productsByID[189] = {productID=189, sharedData={name='Fixture B'}}",
@@ -4640,11 +4701,14 @@ fn original_character_template_tray_tracks_supplied_catalog() {
 fn original_character_sex_selection_updates_host_state() {
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
     for sex in [1, 0] {
-        env.exec(&format!(r#"
+        env.exec(&format!(
+            r#"
             local consumer = CharacterCreateFrame.RaceAndClassFrame
             consumer:SetCharacterSex({sex})
             assert(consumer.selectedSexID == {sex})
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
         assert_eq!(env.state().borrow().character_create_selected_sex, sex);
     }
 }
@@ -4703,11 +4767,15 @@ fn assert_live_copy_tool(env: &WowLuaEnv, expected: (bool, bool, bool)) {
         .eval("CopyCharacterButton:UpdateButtonState(); return CopyCharacterButton:IsShown()")
         .unwrap();
     assert_eq!(shown, expected.0 || expected.1 || expected.2);
-    let permissions: (bool, bool, bool) = env.eval(r#"
+    let permissions: (bool, bool, bool) = env
+        .eval(
+            r#"
         return C_CharacterServices.IsLiveRegionCharacterCopyEnabled(),
                C_CharacterServices.IsLiveRegionAccountCopyEnabled(),
                C_CharacterServices.IsLiveRegionKeyBindingsCopyEnabled()
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     assert_eq!(permissions, expected);
 }
 
@@ -4755,7 +4823,10 @@ fn original_live_key_bindings_copy_button_tracks_eligibility() {
 fn original_live_character_list_button_tracks_eligibility() {
     let env = load_blizzard_screen(ScreenKind::CharacterSelect);
     for enabled in [true, false] {
-        env.exec(&format!("A_Admin.SetLiveRegionCharacterListEnabled({enabled})")).unwrap();
+        env.exec(&format!(
+            "A_Admin.SetLiveRegionCharacterListEnabled({enabled})"
+        ))
+        .unwrap();
         let actual: (bool, bool) = env.eval(r#"
             CopyCharacterButton:UpdateButtonState()
             return CopyCharacterButton:IsShown(), C_CharacterServices.IsLiveRegionCharacterListEnabled()
@@ -4769,11 +4840,18 @@ fn original_live_character_list_button_tracks_eligibility() {
 fn original_superdistrict_subregion_dropdown_tracks_catalog() {
     let env = load_blizzard_screen(ScreenKind::Login);
     for (input, expected, names) in [
-        ("{{id='US',label='Region A'},{id='EU',label='Region B'}}", true, "US,EU"),
+        (
+            "{{id='US',label='Region A'},{id='EU',label='Region B'}}",
+            true,
+            "US,EU",
+        ),
         ("{{id='EU',label='Region B'}}", false, "EU"),
     ] {
-        env.exec(&format!("A_Admin.SetLoginSubRegions({input})")).unwrap();
-        let (shown, actual): (bool, String) = env.eval(r#"
+        env.exec(&format!("A_Admin.SetLoginSubRegions({input})"))
+            .unwrap();
+        let (shown, actual): (bool, String) = env
+            .eval(
+                r#"
             SuperDistrictUI:OnShow()
             local dropdown = SuperDistrictUI.SubRegionDropdown
             dropdown:GenerateMenu()
@@ -4782,7 +4860,9 @@ fn original_superdistrict_subregion_dropdown_tracks_catalog() {
                 table.insert(ids, description:GetData())
             end
             return dropdown:IsShown(), table.concat(ids, ",")
-        "#).unwrap();
+        "#,
+            )
+            .unwrap();
         assert_eq!(shown, expected);
         assert_eq!(actual, names);
     }
@@ -4795,16 +4875,26 @@ fn original_superdistrict_buttons_track_catalog() {
     for (id, name) in [(73, "Supplied district A"), (81, "Supplied district B")] {
         let mut sim = env.state().borrow_mut();
         sim.super_district_info_by_id.clear();
-        sim.super_district_info_by_id.insert(id, wow_ui_sim::c_api::c_district_utils::SuperDistrictInfo {
-            super_district_id: id, display_name: name.into(), ..Default::default()
-        });
+        sim.super_district_info_by_id.insert(
+            id,
+            wow_ui_sim::c_api::c_district_utils::SuperDistrictInfo {
+                super_district_id: id,
+                display_name: name.into(),
+                ..Default::default()
+            },
+        );
         drop(sim);
-        env.exec(&format!("A_Admin.SetAvailableSuperDistrictIDs({{{id}}})")).unwrap();
-        let actual: (i32, String) = env.eval(r#"
+        env.exec(&format!("A_Admin.SetAvailableSuperDistrictIDs({{{id}}})"))
+            .unwrap();
+        let actual: (i32, String) = env
+            .eval(
+                r#"
             SuperDistrictUI:RefreshSuperDistrictButtons()
             local button = SuperDistrictUI.districtButtons[1]
             return #SuperDistrictUI.districtButtons, button and button.Title:GetText() or ""
-        "#).unwrap();
+        "#,
+            )
+            .unwrap();
         assert_eq!(actual, (1, name.into()));
     }
 }
@@ -4816,7 +4906,10 @@ fn original_allied_race_tooltip_tracks_supplied_requirements() {
     // Use an opaque test identity for the missing Retail enum key, not a guessed native discriminant.
     env.exec("Enum.CreationRaceDisabledReason.LockedByAchievement = {}")
         .unwrap();
-    for (requirement, other) in [("Scenario expedition", "Scenario campaign"), ("Scenario campaign", "Scenario expedition")] {
+    for (requirement, other) in [
+        ("Scenario expedition", "Scenario campaign"),
+        ("Scenario campaign", "Scenario expedition"),
+    ] {
         let text: String = env.eval(&format!(r#"
             A_Admin.SetAlliedRaceAchievementRequirements(1, '["{requirement}"]')
             local button = CreateFrame('CheckButton', nil, CharacterCreateFrame.RaceAndClassFrame, 'CharacterCreateAllianceAlliedRaceButtonTemplate')
@@ -4828,7 +4921,10 @@ fn original_allied_race_tooltip_tracks_supplied_requirements() {
             button:SetRace(race, 2, 'Alliance', 1)
             return button.postTooltipLines[#button.postTooltipLines].text
         "#)).unwrap();
-        assert!(text.contains(requirement) && !text.contains(other), "{text}");
+        assert!(
+            text.contains(requirement) && !text.contains(other),
+            "{text}"
+        );
     }
 }
 
@@ -4937,7 +5033,9 @@ const RETAIL_HOVER_RACE: &str = r#"
 
 #[cfg(feature = "client-retail")]
 fn retail_hover_race(env: &WowLuaEnv, id: i64, faction: &str, suffix: &str, read: &str) -> String {
-    let expr = format!("local rows = (function(...) {RETAIL_HOVER_RACE} end)({id}, 'CharacterCreate{faction}{suffix}ButtonTemplate'); {read}");
+    let expr = format!(
+        "local rows = (function(...) {RETAIL_HOVER_RACE} end)({id}, 'CharacterCreate{faction}{suffix}ButtonTemplate'); {read}"
+    );
     env.eval(&expr).unwrap()
 }
 
@@ -4949,10 +5047,13 @@ fn retail_character_create_hover_orders_racial_abilities() {
         names[i] = row.racialAbilityData.name end; return table.concat(names, '|')"#;
     let void_elf = retail_hover_race(&env, 29, "Alliance", "AlliedRace", read);
     let nightborne = retail_hover_race(&env, 27, "Horde", "AlliedRace", read);
-    assert_eq!([void_elf.as_str(), nightborne.as_str()], [
-        "Spatial Rift|Entropic Embrace|Preternatural Calm|Ethereal Connection|Chill of Night",
-        "Arcane Pulse|Cantrips|Magical Affinity|Arcane Resistance|Ancient History",
-    ]);
+    assert_eq!(
+        [void_elf.as_str(), nightborne.as_str()],
+        [
+            "Spatial Rift|Entropic Embrace|Preternatural Calm|Ethereal Connection|Chill of Night",
+            "Arcane Pulse|Cantrips|Magical Affinity|Arcane Resistance|Ancient History",
+        ]
+    );
 }
 
 #[cfg(feature = "client-retail")]
@@ -4962,15 +5063,20 @@ fn retail_character_create_hover_uses_short_racial_descriptions() {
     let read = "return rows[1] and rows[1].Text:GetText() or ''";
     let undead = retail_hover_race(&env, 5, "Horde", "", read);
     let orc = retail_hover_race(&env, 2, "Horde", "", read);
-    assert_eq!([undead.as_str(), orc.as_str()], [
-        "Remove charm, fear, and sleep effects", "Enrage to increase damage",
-    ]);
+    assert_eq!(
+        [undead.as_str(), orc.as_str()],
+        [
+            "Remove charm, fear, and sleep effects",
+            "Enrage to increase damage",
+        ]
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
 fn forever_character_create_traits(env: &WowLuaEnv, race: i64) -> String {
     env.state().borrow_mut().character_create_selected_race_id = race;
-    env.eval(r#"
+    env.eval(
+        r#"
         CharacterCreateFrame.RaceAndClassFrame:UpdateState()
         local texts = {}
         local details = CharacterCreateFrame.DetailsListVerticalLayoutFrame.RaceDetailsList
@@ -4978,7 +5084,9 @@ fn forever_character_create_traits(env: &WowLuaEnv, race: i64) -> String {
             texts[row.layoutIndex - 3] = row.Text:GetText() or ''
         end
         return table.concat(texts, '|')
-    "#).unwrap()
+    "#,
+    )
+    .unwrap()
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -4987,10 +5095,13 @@ fn forever_character_create_details_use_native_racial_catalog() {
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
     let human = forever_character_create_traits(&env, 1);
     let orc = forever_character_create_traits(&env, 2);
-    assert_eq!([human.as_str(), orc.as_str()], [
-        "|cnWHITE_FONT_COLOR:Will to Survive:|r Remove Stuns||cnWHITE_FONT_COLOR:Perception:|r Detect Stealthed enemies for 20 sec||cnWHITE_FONT_COLOR:Ruthless (Passive):|r Increases spell and ability critical chance by 2%||cnWHITE_FONT_COLOR:The Human Spirit (Passive):|r 5% increased Spirit",
-        "|cnWHITE_FONT_COLOR:Blood Fury:|r Increases Attack Power and Spell Power by 10% for 15 sec||cnWHITE_FONT_COLOR:Shatter Curse:|r Removes Curses and Banes and reduces Magical damage taken by 5% for 8 sec||cnWHITE_FONT_COLOR:Savage (Passive):|r Increases spell and ability critical chance by 1%||cnWHITE_FONT_COLOR:Hardiness (Passive):|r Stun durations decreased by 20%",
-    ]);
+    assert_eq!(
+        [human.as_str(), orc.as_str()],
+        [
+            "|cnWHITE_FONT_COLOR:Will to Survive:|r Remove Stuns||cnWHITE_FONT_COLOR:Perception:|r Detect Stealthed enemies for 20 sec||cnWHITE_FONT_COLOR:Ruthless (Passive):|r Increases spell and ability critical chance by 2%||cnWHITE_FONT_COLOR:The Human Spirit (Passive):|r 5% increased Spirit",
+            "|cnWHITE_FONT_COLOR:Blood Fury:|r Increases Attack Power and Spell Power by 10% for 15 sec||cnWHITE_FONT_COLOR:Shatter Curse:|r Removes Curses and Banes and reduces Magical damage taken by 5% for 8 sec||cnWHITE_FONT_COLOR:Savage (Passive):|r Increases spell and ability critical chance by 1%||cnWHITE_FONT_COLOR:Hardiness (Passive):|r Stun durations decreased by 20%",
+        ]
+    );
 }
 
 #[cfg(feature = "client-retail")]
@@ -5027,7 +5138,9 @@ fn retail_character_create_class_animation_reads_class_kits_and_wait() {
     let mut observed = Vec::new();
     for class in [2, 3] {
         env.state().borrow_mut().character_create_selected_class_id = class;
-        observed.push(env.eval::<(f64, Option<i64>, Option<i64>)>(r#"
+        observed.push(
+            env.eval::<(f64, Option<i64>, Option<i64>)>(
+                r#"
             local frame = CharacterCreateFrame.RaceAndClassFrame
             frame:UpdateState()
             frame:StopActiveGroundEffect()
@@ -5035,9 +5148,18 @@ fn retail_character_create_class_animation_reads_class_kits_and_wait() {
             local wait = frame.allowClassAnimationsAfterSeconds
             frame:PlayClassIdleAnimation(true, 0)
             return wait, frame.currentSpellVisualKitID, frame.currentGroundSpellVisualKitID
-        "#).unwrap());
+        "#,
+            )
+            .unwrap(),
+        );
     }
-    assert_eq!(observed, [(15.0, Some(128833), None), (15.0, Some(128903), Some(133832))]);
+    assert_eq!(
+        observed,
+        [
+            (15.0, Some(128833), None),
+            (15.0, Some(128903), Some(133832))
+        ]
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -5047,19 +5169,27 @@ fn forever_character_create_class_details_use_db2_text() {
     let mut descriptions = Vec::new();
     for class in [2, 3] {
         env.state().borrow_mut().character_create_selected_class_id = class;
-        descriptions.push(env.eval::<String>(r#"
+        descriptions.push(
+            env.eval::<String>(
+                r#"
             CharacterCreateFrame.RaceAndClassFrame:UpdateState()
             local details = CharacterCreateFrame.DetailsListVerticalLayoutFrame.ClassDetailsList
             for row in details.labelPool:EnumerateActive() do
                 return row.Label:GetText()
             end
             error('missing Camelot class description')
-        "#).unwrap());
+        "#,
+            )
+            .unwrap(),
+        );
     }
-    assert_eq!(descriptions, [
-        "Paladins do battle to protect the world from the forces of shadow. Powerful warriors in their own right, they can also call upon the Light to heal wounds, create shields of force, and incinerate evil creatures.",
-        "Hunters know the uncharted places of the world. Gifted with a deep empathy for all life, they have an uncanny knack for befriending wild animals and taming them as pets. In addition, hunters can use their finely honed senses to become master trackers. Wherever hunters go, they fight back the ravages of sickness, exploitation, and industrialization.",
-    ]);
+    assert_eq!(
+        descriptions,
+        [
+            "Paladins do battle to protect the world from the forces of shadow. Powerful warriors in their own right, they can also call upon the Light to heal wounds, create shields of force, and incinerate evil creatures.",
+            "Hunters know the uncharted places of the world. Gifted with a deep empathy for all life, they have an uncanny knack for befriending wild animals and taming them as pets. In addition, hunters can use their finely honed senses to become master trackers. Wherever hunters go, they fight back the ravages of sickness, exploitation, and industrialization.",
+        ]
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -5067,10 +5197,18 @@ fn supplied_primary<const N: usize>(
     abilities: [wow_ui_sim::lua_api::state::AlliedRaceRacialAbility; N],
 ) -> wow_ui_sim::c_api::c_character_creation::CreationRacialAbilities {
     use wow_ui_sim::c_api::c_character_creation::{CreationRacialAbilities, CreationRacialAbility};
-    let primary = abilities.into_iter().enumerate().map(|(index, ability)| {
-        CreationRacialAbility { order: index as i32, ability }
-    }).collect();
-    CreationRacialAbilities { primary, extra: Vec::new() }
+    let primary = abilities
+        .into_iter()
+        .enumerate()
+        .map(|(index, ability)| CreationRacialAbility {
+            order: index as i32,
+            ability,
+        })
+        .collect();
+    CreationRacialAbilities {
+        primary,
+        extra: Vec::new(),
+    }
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -5078,8 +5216,11 @@ fn ordered_traits(label: &str) -> wow_ui_sim::c_api::c_character_creation::Creat
     use wow_ui_sim::c_api::c_character_creation::{CreationRacialAbilities, CreationRacialAbility};
     use wow_ui_sim::lua_api::state::AlliedRaceRacialAbility;
     let row = |order, text: &str| CreationRacialAbility {
-        order, ability: AlliedRaceRacialAbility {
-            name: label.into(), description: text.into(), icon: 136129,
+        order,
+        ability: AlliedRaceRacialAbility {
+            name: label.into(),
+            description: text.into(),
+            icon: 136129,
         },
     };
     CreationRacialAbilities {
@@ -5092,12 +5233,20 @@ fn ordered_traits(label: &str) -> wow_ui_sim::c_api::c_character_creation::Creat
 #[test]
 fn forever_character_create_details_merge_signed_order_and_keep_blank_rows() {
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
-    env.state().borrow_mut().character_create_racial_abilities.extend([
-        (1, ordered_traits("Human last")), (2, ordered_traits("Orc last")),
-    ]);
+    env.state()
+        .borrow_mut()
+        .character_create_racial_abilities
+        .extend([
+            (1, ordered_traits("Human last")),
+            (2, ordered_traits("Orc last")),
+        ]);
     let human = forever_character_create_traits(&env, 1);
     let orc = forever_character_create_traits(&env, 2);
-    assert_eq!([human.as_str(), orc.as_str()], [
-        "Extra tie|Primary tie||Human last", "Extra tie|Primary tie||Orc last",
-    ]);
+    assert_eq!(
+        [human.as_str(), orc.as_str()],
+        [
+            "Extra tie|Primary tie||Human last",
+            "Extra tie|Primary tie||Orc last",
+        ]
+    );
 }

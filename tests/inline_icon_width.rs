@@ -1,7 +1,10 @@
 //! Inline `|T`/`|A` icons take their width in measured text, as the client's
 //! `GetStringWidth` reports it, and GameTooltip lines with icons widen the
 //! tooltip by the icons' widths.
+use std::cell::RefCell;
+use std::rc::Rc;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::WowFontSystem;
 
 fn widths(text_a: &str, text_b: &str) -> (f64, f64) {
     let env = WowLuaEnv::new().unwrap();
@@ -28,9 +31,10 @@ fn snapped_icon_advance(prefix: f64, icon_width: f64) -> f64 {
 #[test]
 fn atlas_icon_adds_its_width() {
     let (plain, with_icon) = widths("3 2", "3 |A:hud-backpack:14:20|a2");
+    let (prefix, _) = widths("3 ", "3 ");
     assert!(
-        (with_icon - plain - 20.0).abs() < 0.01,
-        "plain {plain}, with icon {with_icon}"
+        (with_icon - plain - snapped_icon_advance(prefix, 20.0)).abs() < 0.01,
+        "plain {plain}, with icon {with_icon}, prefix {prefix}"
     );
 }
 
@@ -48,12 +52,12 @@ fn atlas_icon_snaps_absolute_right_edge_before_following_text() {
             local prefix = fs:GetStringWidth()
             fs:SetText("i")
             local suffix = fs:GetStringWidth()
-            fs:SetText("W|A:hud-backpack:10:10.25|ai")
+            fs:SetText("W|A:hud-backpack:10:10.5|ai")
             return prefix, suffix, fs:GetStringWidth()
             "#,
         )
         .unwrap();
-    let unsnapped_right_edge = prefix + 10.25 * 1.3;
+    let unsnapped_right_edge = prefix + 10.5 * 1.3;
     let expected = (unsnapped_right_edge + 0.5).floor() + suffix;
     assert!(
         (unsnapped_right_edge - unsnapped_right_edge.round()).abs() > 0.1,
@@ -159,22 +163,24 @@ fn texture_icon_width_overrides_its_height() {
 #[test]
 fn text_scale_scales_the_icons_with_the_glyphs() {
     let env = WowLuaEnv::new().unwrap();
-    let (plain, with_icon): (f64, f64) = env
+    let (prefix, plain, with_icon): (f64, f64, f64) = env
         .eval(
             r#"
             local fs = UIParent:CreateFontString(nil, "ARTWORK")
             fs:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
             fs:SetTextScale(2)
+            fs:SetText("a")
+            local prefix = fs:GetStringWidth()
             fs:SetText("ab")
             local a = fs:GetStringWidth()
             fs:SetText("a|A:hud-backpack:10:10|ab")
-            return a, fs:GetStringWidth()
+            return prefix, a, fs:GetStringWidth()
             "#,
         )
         .unwrap();
     assert!(
-        (with_icon - plain - 20.0).abs() < 0.01,
-        "plain {plain}, with icon {with_icon}"
+        (with_icon - plain - snapped_icon_advance(prefix, 20.0)).abs() < 0.01,
+        "plain {plain}, with icon {with_icon}, prefix {prefix}"
     );
 }
 
@@ -275,5 +281,30 @@ fn icon_only_text_is_one_line_high() {
     assert!(
         icon_only > 0.0 && (icon_only - text).abs() < 0.01,
         "text {text}, icon only {icon_only}"
+    );
+}
+
+// Measured text breaks where drawn text breaks: an icon takes its width there.
+#[test]
+fn a_wide_icon_wraps_measured_text_like_drawn_text() {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new_without_casc())));
+    let (line, lines, height): (f64, f64, f64) = env
+        .eval(
+            r#"
+            local fs = UIParent:CreateFontString(nil, "ARTWORK")
+            fs:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+            fs:SetWidth(100)
+            fs:SetText("ab")
+            local line = fs:GetStringHeight()
+            fs:SetText("ab |TInterface\\Buttons\\WHITE8X8:12:90|t")
+            return line, fs:GetNumLines(), fs:GetStringHeight()
+            "#,
+        )
+        .unwrap();
+    assert_eq!(lines, 2.0, "the icon does not fit after the text");
+    assert!(
+        height >= 2.0 * line - 0.01,
+        "line {line}, two lines {height}"
     );
 }

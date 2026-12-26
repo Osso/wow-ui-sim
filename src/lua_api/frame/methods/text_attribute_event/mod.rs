@@ -8,6 +8,7 @@ mod access_restrictions;
 mod attributes;
 pub(crate) mod callbacks;
 mod events;
+pub(crate) use events::accept_xml_script;
 mod helpers;
 mod rolesets;
 mod text;
@@ -15,7 +16,8 @@ pub(super) use text::{
     MeasurementInputChange, refresh_after_measurement_input_change, refresh_text_measurements,
 };
 pub(crate) use text::{
-    fire_editbox_text_script, refresh_text_wrap_after_scale_change, set_frame_text_value,
+    fire_editbox_text_script, refresh_text_wrap_after_scale_change,
+    refresh_wrap_heights_after_display_change, set_frame_text_value, set_smooth_scaling,
 };
 mod unit_event;
 
@@ -281,12 +283,21 @@ fn register_text_alignment(state: &mut LuaState, table: GcRef<Table>) -> LuaResu
     Ok(())
 }
 
+/// A FontString's own line limit. The message-frame methods of the same names
+/// replace these in the shared method index.
+pub(crate) fn register_font_string_line_limit(
+    state: &mut LuaState,
+    index: GcRef<Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, index, "SetMaxLines", text::set_max_lines)?;
+    table_set_rust_fn_static(state, index, "GetMaxLines", text::get_max_lines)
+}
+
 fn register_text_wrapping(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "SetWordWrap", text::set_word_wrap)?;
     table_set_rust_fn_static(state, table, "GetWordWrap", text::get_word_wrap)?;
     table_set_rust_fn_static(state, table, "CanWordWrap", text::can_word_wrap)?;
-    table_set_rust_fn_static(state, table, "SetMaxLines", text::set_max_lines)?;
-    table_set_rust_fn_static(state, table, "GetMaxLines", text::get_max_lines)?;
+    register_font_string_line_limit(state, table)?;
     table_set_rust_fn_static(state, table, "SetNonSpaceWrap", text::set_non_space_wrap)?;
     table_set_rust_fn_static(state, table, "CanNonSpaceWrap", text::can_non_space_wrap)?;
     Ok(())

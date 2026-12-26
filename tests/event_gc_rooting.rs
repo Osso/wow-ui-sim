@@ -65,3 +65,29 @@ fn assert_host_event_payload(loader: bool) {
     }
     env.exec("assert(deliveries == 1 and errors == 1)").unwrap();
 }
+
+/// The Wrath client sends no power event here.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn power_arguments_survive_a_collection_between_two_events() {
+    let env = WowLuaEnv::new().unwrap();
+    // The full token as a constant would itself keep the interned string alive.
+    env.exec(
+        r#"
+        deliveries = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('UNIT_POWER_UPDATE')
+        listener:RegisterEvent('UNIT_POWER_FREQUENT')
+        listener:SetScript('OnEvent', function(_, event, unit, token)
+            assert(unit == 'player')
+            deliveries[#deliveries + 1] = token:sub(1, 6)..'|'..token:sub(7)
+            token = nil
+            collectgarbage('collect')
+        end)
+        A_Admin.SetPlayerPower(40, 100, 6)
+        assert(#deliveries == 2, #deliveries)
+        for _, text in ipairs(deliveries) do assert(text == 'RUNIC_|POWER', text) end
+    "#,
+    )
+    .unwrap();
+}

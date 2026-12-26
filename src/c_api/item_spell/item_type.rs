@@ -1,5 +1,6 @@
 //! Retail equipped-item type matching over supplied equipment and generated DB2 names.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, table_get, val_to_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -45,10 +46,18 @@ const TOKENS: [&str; 35] = [
     "INDEX_EQUIPABLESPELL_WEAPON_TYPE",
 ];
 
-/// Equip-location token of an `Enum.InventoryType` value.
-#[cfg(feature = "client-mists")]
-pub(crate) fn equip_location_token(inventory_type: i32) -> &'static str {
-    TOKENS[inventory_type as usize]
+/// Equip location of an item with this `Enum.InventoryType` value. Type 0, an item that cannot be
+/// equipped, is a normal entry of the list (clean room answer 228: VERIFIED on Retail, PTR, Forever
+/// and Mists, INFERRED on Era and Anniversary). Wrath has an empty text for it (INFERRED). A type
+/// outside the list has an empty text; the native result is UNKNOWN.
+pub(crate) fn equip_location_token(inventory_type: u8) -> &'static str {
+    if inventory_type == 0 && ACTIVE == ClientProfile::Wrath {
+        return "";
+    }
+    TOKENS
+        .get(usize::from(inventory_type))
+        .copied()
+        .unwrap_or("")
 }
 
 fn equal_name(left: &str, right: &str) -> bool {

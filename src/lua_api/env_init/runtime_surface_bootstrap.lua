@@ -1466,20 +1466,6 @@ end
 local __global_mt = getmetatable(_G) or {}
 local __prev_index = __global_mt.__index
 local __prev_newindex = __global_mt.__newindex
-local function __wow_is_color_constant_key(key)
-  if type(key) ~= "string" then
-    return false
-  end
-  if key:match("_COLOR$") then
-    return true
-  end
-  if not key:match("_COLOR_[A-Z0-9_]+$") then
-    return false
-  end
-  return not key:match("_COLOR_CODE")
-     and not key:match("_COLOR_TABLE")
-     and not key:match("_COLOR_ATLASES")
-end
 local function __wow_preserve_nil_global(key)
   if type(key) ~= "string" then
     return false
@@ -1495,31 +1481,11 @@ local function __wow_prepare_global_assignment(key, value)
   end
   return value
 end
--- Classic profiles only: the GlobalColor row of an ITEM_*_COLOR name.
-local __wow_default_quality_channels = rawget(_G, "__wow_default_quality_channels")
-rawset(_G, "__wow_default_quality_channels", nil)
-local function __wow_default_color(key)
-  if __wow_default_quality_channels ~= nil then
-    local r, g, b = __wow_default_quality_channels(key)
-    if r ~= nil then
-      return callWithoutTaint(CreateColor, r, g, b, 1)
-    end
-  end
-  return callWithoutTaint(CreateColor, 1, 1, 1, 1)
-end
 -- The client has these values before any addon runs: creating one on first
 -- read must not give it the reader's taint.
 local function __wow_publish_default_global(t, key)
   local value = nil
-  if key == "HIGHLIGHT_FONT_COLOR" then
-    value = callWithoutTaint(CreateColor, 1, 1, 1, 1)
-  elseif __wow_is_color_constant_key(key) then
-    value = __wow_default_color(key)
-  elseif key == "PLAYER_FACTION_COLOR_HORDE" then
-    value = callWithoutTaint(CreateColor, 1, 0.1, 0.1, 1)
-  elseif key == "PLAYER_FACTION_COLOR_ALLIANCE" then
-    value = callWithoutTaint(CreateColor, 0.2, 0.4, 1, 1)
-  elseif type(key) == "string" and key:match("^ERR_") then
+  if type(key) == "string" and key:match("^ERR_") then
     value = key
   end
   if value ~= nil then

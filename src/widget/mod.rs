@@ -9,6 +9,7 @@ mod editbox_history;
 mod font_properties;
 mod frame;
 mod frame_id_cache;
+mod hyperlinks;
 mod wrap_mode;
 pub(crate) use frame_id_cache::FrameIdCache;
 use sim_widget::widget::frame_enums;
@@ -26,6 +27,8 @@ pub use click_registration::{
 };
 pub use editbox::{EditBoxLayoutInput, EditBoxLayoutSettings, EditBoxPresentation};
 pub use font_properties::FontProperties;
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) use frame::MINIMUM_FONTSTRING_EXTENT;
 pub use frame::{
     AlphaGradient, AttributeValue, Backdrop, Color, FontFlags, Frame, FrameCold, Gradient,
     LineAnchor, LinePresentation, MASK_TEXTURE_LIMIT, MinimapBlobLayerStyle, MinimapBlobRingStyle,
@@ -33,6 +36,7 @@ pub use frame::{
 };
 pub use frame_enums::{DrawLayer, FrameStrata};
 pub use frame_types::{TextSegment, texture_alpha_byte, texture_alpha_from_byte};
+pub use hyperlinks::hyperlink_receiver;
 #[cfg(feature = "client-wrath")]
 pub(crate) use registry::has_queryable_rect;
 pub use registry::{

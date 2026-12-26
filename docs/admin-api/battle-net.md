@@ -9,7 +9,7 @@ Supplies the local account record and connection state used by legacy Battle.net
 - `battleTag`: string or nil. Nil models a null record string; an empty string remains an empty string.
 - `accountID`: numeric Battle.net account ID; defaults to `0`.
 - `broadcastText`: account broadcast text; defaults to an empty string.
-- `isAFK`, `isDND`, `isRealIDEnabled`, `isAppearOffline`: booleans; default to `false`.
+- `isAFK`, `isDND`, `isRealIDEnabled`, `isAppearOffline`: booleans; default to `false`. `isAFK` and `isDND` exclude each other; both true is an error.
 - `connected`: supplied connectivity gate; defaults to `false`.
 - `featuresEnabled`: supplied connection-mode gate; defaults to `true` (normal mode).
 
@@ -38,3 +38,7 @@ Supplies the friend, online, and favorite flags for an existing `BnetFriend` ent
 **INFERRED — R88g2 (native evidence pending):** `BNGetNumFriends()` returns four values in this order: total friends, online friends, favorite friends, and favorite online friends. Counts include supplied `BnetFriend` entries marked `is_friend`. A friend is online when at least one attached game account is online. The default fixture supplies two friends, one online and one favorite, so the counts are `(2, 1, 1, 0)`.
 
 **INFERRED — R88g2 (native evidence pending):** `BNSetSelectedFriend(index)` stores the selected 1-based Battle.net friend index used by the original FriendsFrame.
+
+## `A_Admin.SetBattleNetConversation(number[, accountID...])`
+
+Wrath only. See [wrath-battle-net-friends.md](../specs/wrath-battle-net-friends.md#conversations).

@@ -32,3 +32,19 @@ fn arrow_original_49_and_lazy_children() {
         end
     "#).unwrap();
 }
+
+#[test]
+fn a_reload_creates_the_minimap_arrows_again() {
+    let mut env = WowLuaEnv::new().unwrap();
+    let create = "CreateMiniWorldMapArrowFrame(CreateFrame('Frame'))";
+    env.exec(create).unwrap();
+
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+    env.exec(create).unwrap();
+
+    env.exec(
+        "assert(PlayerMiniArrowFrame:GetObjectType() == 'Model' and PlayerMiniArrowEffectFrame)",
+    )
+    .expect("the new environment has both arrows");
+}
