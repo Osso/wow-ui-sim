@@ -6,6 +6,7 @@ use super::sizing::refresh_tooltip_geometry;
 use crate::c_api::action_macros::{
     MacroTarget, ResolvedAction, resolve_action, takes_attack_branch,
 };
+use crate::c_api::c_tooltip_info_equipment_set::equipment_set_tooltip;
 use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
@@ -946,9 +947,10 @@ pub(super) fn set_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
     let Some(set_id) = equipment_set_id(state, stack_val(state, 2))? else {
         return Ok(0);
     };
-    let args = [Val::Num(f64::from(set_id))];
-    let script = Some("OnTooltipSetEquipmentSet");
-    replace_then_show(state, tooltip_id, "GetEquipmentSet", &args, script)?;
+    if let Some(tooltip) = equipment_set_tooltip(state, set_id)? {
+        let script = "OnTooltipSetEquipmentSet";
+        apply_then_show(state, tooltip_id, tooltip, None, script)?;
+    }
     Ok(0)
 }
 
