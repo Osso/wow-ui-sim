@@ -1,5 +1,8 @@
 //! Tests for `C_AuctionHouse` probes backed by
 //! `SimState.auction_browse_results` + `auction_replicate_items`.
+//!
+//! Era and Anniversary have no `C_AuctionHouse` (wowless API lists).
+#![cfg(not(vanilla_client_api))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{AuctionBrowseResult, OwnedAuction};

@@ -202,3 +202,15 @@ fn hovering_a_listed_item_and_the_sell_item_shows_the_item() {
         assert(GameTooltipTextLeft1:GetText() == GetAuctionSellItemInfo())
     "#);
 }
+
+/// wowless lists no `C_AuctionHouse` for the two clients; `IsUsingLegacyAuctionClient`
+/// keeps the shared bag code away from it.
+#[cfg(vanilla_client_api)]
+#[test]
+fn era_and_anniversary_have_only_the_legacy_auction_functions() {
+    run(r#"
+        assert(C_AuctionHouse == nil, type(C_AuctionHouse))
+        assert(IsUsingLegacyAuctionClient())
+        assert(type(QueryAuctionItems) == "function" and type(GetAuctionItemInfo) == "function")
+    "#);
+}

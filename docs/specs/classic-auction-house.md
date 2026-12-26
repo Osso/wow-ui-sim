@@ -4,6 +4,8 @@ Clients: Wrath, Mists, Era, Anniversary. Consumer: `Blizzard_AuctionUI`.
 
 The legacy globals read and change the shared auction lists of the simulator. They add only sort order, the last browse query and the Auctions-tab flag.
 
+INFERRED (wowless API lists): Era and Anniversary have no `C_AuctionHouse`. Their stock money templates call it only with the key `useAuctionHouseCopperValue`, which only `Blizzard_AuctionHouseUI` sets; that addon admits `cata`, `mists` and `mainline`.
+
 ## Lists
 
 - VERIFIED (vendor `AuctionFrame_SetSort`): the criterion that was set last is the primary one; `GetAuctionSort(list, 1)` returns it.

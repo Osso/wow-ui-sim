@@ -4,6 +4,9 @@
 //! `(itemID, itemLevel, itemSuffix, battlePetSpeciesID)` tuple. The 9
 //! probes here read/refresh that bucket; mutators fire
 //! `ITEM_SEARCH_RESULTS_UPDATED`.
+//!
+//! Era and Anniversary have no `C_AuctionHouse` (wowless API lists).
+#![cfg(not(vanilla_client_api))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{ItemSearchKey, ItemSearchResultInfo, ItemSearchResults};

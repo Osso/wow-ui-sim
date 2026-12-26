@@ -89,7 +89,7 @@ fn registered_c_namespace_methods_dispatch_through_static_keys() {
             r#"
             return type(C_TradeSkillUI) == "table"
                and type(C_TradeSkillUI.GetTradeSkillTexture) == "function"
-               and type(C_AuctionHouse.HasFullBrowseResults) == "function"
+               and type(C_Map.GetBestMapForUnit) == "function"
         "#,
         )
         .expect("namespace dispatch query should succeed");

@@ -225,7 +225,12 @@ const ITEM_COMMODITY_STATUS_UNKNOWN: i32 = 0;
 const ITEM_COMMODITY_STATUS_ITEM: i32 = 1;
 const ITEM_COMMODITY_STATUS_COMMODITY: i32 = 2;
 
+/// wowless lists no `C_AuctionHouse` for Era and Anniversary: their `Blizzard_AuctionUI`
+/// uses the legacy globals.
 pub(super) fn register_auction_house_surface(state: &mut LuaState) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE.is_vanilla_client() {
+        return Ok(());
+    }
     let table_ref = ensure_namespace(state, "C_AuctionHouse")?;
     register_auction_house_methods(state, table_ref)
 }

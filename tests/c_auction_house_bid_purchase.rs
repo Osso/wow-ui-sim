@@ -7,6 +7,9 @@
 //! OWNED_AUCTION_BIDDER_INFO_RECEIVED / COMMODITY_PRICE_UPDATED /
 //! COMMODITY_PRICE_UNAVAILABLE / COMMODITY_PURCHASE_SUCCEEDED /
 //! COMMODITY_PURCHASED event dispatch.
+//!
+//! Era and Anniversary have no `C_AuctionHouse` (wowless API lists).
+#![cfg(not(vanilla_client_api))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{

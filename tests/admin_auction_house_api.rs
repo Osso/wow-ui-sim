@@ -1,4 +1,7 @@
-//! Tests for `A_Admin` Auction House seed APIs.
+//! Tests for `A_Admin` Auction House seed APIs, read through `C_AuctionHouse`.
+//!
+//! Era and Anniversary have no `C_AuctionHouse` (wowless API lists).
+#![cfg(not(vanilla_client_api))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
