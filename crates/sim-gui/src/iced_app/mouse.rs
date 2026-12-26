@@ -296,12 +296,12 @@ impl App {
     fn fire_left_press(&self, frame_id: u64) {
         let clicks_on_down = self.frame_clicks_on_edge(frame_id, "LeftButton", true);
         let env = self.env.borrow();
-        let button_val = env.lua_string("LeftButton");
+        let button_val = env.lua_string_static("LeftButton");
         if self.frame_mouse_on_edge(frame_id, "LeftButton", true) {
             let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
         }
         if clicks_on_down {
-            self.fire_left_click_sequence(frame_id, &env, &env.lua_string("LeftButton"), true);
+            self.fire_left_click_sequence(frame_id, &env, &button_val, true);
         }
         self.fire_propagated_mouse_script(frame_id, &env, "LeftButton", &button_val, true);
     }
@@ -383,7 +383,7 @@ impl App {
         let click = (click_target == Some(frame_id) && clicks_on_up).then_some(frame_id);
         let double_click = self.record_button_release(click, Button::Left);
         let env = self.env.borrow();
-        let button_val = env.lua_string("LeftButton");
+        let button_val = env.lua_string_static("LeftButton");
 
         if self.frame_mouse_on_edge(frame_id, "LeftButton", false) {
             self.fire_mouse_up(frame_id, &env, &button_val);
@@ -539,7 +539,7 @@ impl App {
         let clicks_on_down = self.frame_clicks_on_edge(frame_id, "RightButton", true);
         {
             let env = self.env.borrow();
-            let button_val = env.lua_string("RightButton");
+            let button_val = env.lua_string_static("RightButton");
             if self.frame_mouse_on_edge(frame_id, "RightButton", true) {
                 let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
             }
@@ -548,12 +548,12 @@ impl App {
                 let _ = env.fire_script_handler(
                     frame_id,
                     "OnClick",
-                    vec![env.lua_string("RightButton"), down_val.clone()],
+                    vec![env.lua_string_static("RightButton"), down_val.clone()],
                 );
                 let _ = env.fire_script_handler(
                     frame_id,
                     "PostClick",
-                    vec![env.lua_string("RightButton"), down_val],
+                    vec![env.lua_string_static("RightButton"), down_val],
                 );
             }
             self.fire_propagated_mouse_script(frame_id, &env, "RightButton", &button_val, true);
@@ -608,7 +608,7 @@ impl App {
     /// whether it is a double click, and none when it is no click.
     fn fire_right_release(&self, frame_id: u64, click: Option<bool>) {
         let env = self.env.borrow();
-        let button_val = env.lua_string("RightButton");
+        let button_val = env.lua_string_static("RightButton");
 
         if let Some(double_click) = click
             && !dispatch_double_click(&env, frame_id, &button_val, double_click)
@@ -771,7 +771,7 @@ impl App {
         // Fire OnDragStop on the source frame (walk up parent chain).
         if let Some(src_id) = source {
             let env = self.env.borrow();
-            let button_val = env.lua_string("LeftButton");
+            let button_val = env.lua_string_static("LeftButton");
             if let Some(drag_stop_target) = find_drag_script_target(&env, src_id, "OnDragStop") {
                 eprintln!("[drag] OnDragStop fired on frame {}", drag_stop_target);
                 let _ = env.fire_script_handler(drag_stop_target, "OnDragStop", vec![button_val]);
@@ -787,7 +787,7 @@ impl App {
     /// Used both at end of drag and on click when cursor holds an item.
     fn fire_receive_drag(&mut self, frame_id: u64) {
         let env = self.env.borrow();
-        let button_val = env.lua_string("LeftButton");
+        let button_val = env.lua_string_static("LeftButton");
         if let Some(receive_drag_target) = find_drag_script_target(&env, frame_id, "OnReceiveDrag")
         {
             eprintln!(

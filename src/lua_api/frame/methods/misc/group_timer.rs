@@ -5,6 +5,7 @@ use crate::lua_api::methods::{
     extract_frame_id, frame_id_from_stack, get_or_create_frame_fields, table_get, table_get_static,
     table_set, table_set_static, val_to_string,
 };
+use crate::lua_api::script_helpers::root_dispatch_values;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 #[cfg(not(feature = "client-wrath"))]
 use crate::quest_poi_blobs;
@@ -163,18 +164,22 @@ pub fn force_update_timers(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Table(active_timers_ref) = active_timers else {
         return Ok(0);
     };
-    let timers = state
+    let entries = state
         .gc
         .tables
         .get(active_timers_ref)
         .map(|t| t.hash_entries())
         .unwrap_or_default();
-    for (_, timer) in timers {
+    let timers: Vec<Val> = entries.into_iter().map(|(_, timer)| timer).collect();
+    // A timer can remove a later one and collect garbage: the Lua stack keeps them all.
+    let saved_top = root_dispatch_values(state, &[], &timers);
+    for timer in timers {
         let update_fn = table_get_static(state, timer, "OnUpdate");
         if matches!(update_fn, Val::Function(_)) {
             let _ = call_function_state(state, update_fn, &[timer]);
         }
     }
+    state.top = saved_top;
     Ok(0)
 }
 

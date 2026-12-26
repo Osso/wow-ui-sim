@@ -17,6 +17,7 @@ use std::collections::BTreeSet;
 
 use crate::lua_api::game_data::{AuraIcon, AuraInfo, CastingState, SpellCooldownState};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::script_helpers::root_dispatch_values;
 use crate::lua_api::state::{DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS, SimState};
 use crate::lua_api::state_types::SecondaryPowerState;
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -2017,11 +2018,8 @@ pub(super) fn dispatch_health_events(
     max_changed: bool,
 ) -> LuaResult<()> {
     let unit = crate::lua_api::methods::create_string(state, unit);
-    super::state_backed_queries::dispatch_event_now(state, "UNIT_HEALTH", &[unit])?;
-    if max_changed {
-        super::state_backed_queries::dispatch_event_now(state, "UNIT_MAXHEALTH", &[unit])?;
-    }
-    Ok(())
+    let events = ["UNIT_HEALTH", "UNIT_MAXHEALTH"];
+    dispatch_events_with(state, &events[..1 + usize::from(max_changed)], &[unit])
 }
 
 fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
@@ -2041,7 +2039,6 @@ fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
 /// update. `UNIT_POWER_UPDATE` comes first: a host write meets its condition (INFERRED).
 fn announce_player_power(state: &mut LuaState, change: &PowerChange) -> LuaResult<()> {
     use super::real::combo_points;
-    use super::state_backed_queries::dispatch_event_now;
     use crate::client_profile::{ACTIVE, ClientProfile};
     if change.power_type == combo_points::COMBO_POINTS_POWER_TYPE && has_own_combo_events() {
         return combo_points::dispatch_combo_point_events(state, change.max, change.current);
@@ -2060,12 +2057,17 @@ fn announce_player_power(state: &mut LuaState, change: &PowerChange) -> LuaResul
     if change.current {
         events.extend(["UNIT_POWER_UPDATE", "UNIT_POWER_FREQUENT"]);
     }
-    // A listener can collect garbage: the Lua stack keeps the strings for the next event.
-    let saved_top = state.top;
-    args.iter().for_each(|&arg| state.push(arg));
+    dispatch_events_with(state, &events, &args)
+}
+
+/// Send the events with the same arguments. A listener can collect garbage: the Lua stack
+/// keeps the arguments for the next event.
+fn dispatch_events_with(state: &mut LuaState, events: &[&str], args: &[Val]) -> LuaResult<()> {
+    use super::state_backed_queries::dispatch_event_now;
+    let saved_top = root_dispatch_values(state, &[], args);
     let result = events
-        .into_iter()
-        .try_for_each(|event| dispatch_event_now(state, event, &args));
+        .iter()
+        .try_for_each(|event| dispatch_event_now(state, event, args));
     state.top = saved_top;
     result
 }
@@ -2141,7 +2143,6 @@ pub(super) fn dispatch_power_events(
     power_type: i32,
     max_changed: bool,
 ) -> LuaResult<()> {
-    use super::state_backed_queries::dispatch_event_now;
     use crate::client_profile::{ACTIVE, ClientProfile};
     if ACTIVE != ClientProfile::WowForever {
         return Ok(());
@@ -2151,10 +2152,8 @@ pub(super) fn dispatch_power_events(
     let Some(args) = power_event_args(state, unit, power_type) else {
         return Ok(());
     };
-    if max_changed {
-        dispatch_event_now(state, "UNIT_MAXPOWER", &args)?;
-    }
-    dispatch_event_now(state, "UNIT_POWER_UPDATE", &args)
+    let events = ["UNIT_MAXPOWER", "UNIT_POWER_UPDATE"];
+    dispatch_events_with(state, &events[usize::from(!max_changed)..], &args)
 }
 
 /// The unit and power token arguments of the power events; nothing for a type without a token.

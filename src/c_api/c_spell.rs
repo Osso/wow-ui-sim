@@ -825,7 +825,7 @@ fn get_school_string(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn fire_cursor_changed(state: &mut LuaState) {
+pub(crate) fn fire_cursor_changed(state: &mut LuaState) {
     for widget_id in get_event_listeners(state, "CURSOR_CHANGED") {
         let Ok(frame) = frame_ref(state, widget_id) else {
             continue;

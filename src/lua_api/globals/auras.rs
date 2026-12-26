@@ -906,11 +906,13 @@ fn aura_util_find_aura(state: &mut LuaState) -> LuaResult<u32> {
             break;
         }
         let aura_table = build_aura_table(state, &aura, &unit);
-        let matched = is_truthy(call_function_state(state, predicate, &[aura_table])?);
-        if matched {
-            state.push(aura_table);
+        // The predicate can drop the aura and collect garbage: the Lua stack keeps it.
+        let saved_top = state.top;
+        state.push(aura_table);
+        if is_truthy(call_function_state(state, predicate, &[aura_table])?) {
             return Ok(1);
         }
+        state.top = saved_top;
     }
 
     state.push(Val::Nil);

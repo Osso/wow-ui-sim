@@ -39,8 +39,8 @@ use crate::lua_api::methods::{
     get_or_create_frame_fields, table_set,
 };
 use crate::lua_api::script_helpers::{
-    ScriptSource, call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
-    run_script_entry_from,
+    ScriptSource, call_error_handler_state, for_each_dispatch_script, get_scripts_for_dispatch,
+    protected_lua_pcall_state, run_script_entry_from,
 };
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -196,22 +196,21 @@ pub(crate) fn fire_editbox_text_script(
     if handlers.is_empty() {
         return Ok(());
     }
-    let frame = frame_ref(state, id)?;
-    for handler in handlers {
-        let mut call_args = Vec::with_capacity(args.len() + 1);
-        call_args.push(frame);
-        call_args.extend_from_slice(args);
+    let mut call_args = Vec::with_capacity(args.len() + 1);
+    call_args.push(frame_ref(state, id)?);
+    call_args.extend_from_slice(args);
+    for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
         if let Err(error) = run_script_entry_from(
             state,
             source,
-            &handler,
+            handler,
             &call_args,
             protected_lua_pcall_state,
         ) {
             call_error_handler_state(state, &error);
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 fn read_tooltip_line_values(state: &LuaState) -> TooltipLineValues {

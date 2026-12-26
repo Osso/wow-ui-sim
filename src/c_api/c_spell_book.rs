@@ -8,11 +8,7 @@ use crate::c_api::helpers::{bad_argument, parse_numeric_string, read_untainted_s
 use crate::lua_api::globals::{combat_verbs, spellbook_data};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static,
-    create_table_with_capacity, frame_ref, table_set_static,
-};
-use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_event_listeners, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry,
+    create_table_with_capacity, table_set_static,
 };
 use crate::lua_api::state::{SimState, SpellFlyoutInfo, SpellFlyoutSlot};
 use crate::lua_api::state_types::CursorInfo;
@@ -587,28 +583,6 @@ fn register_spell_flyout_queries(
     table_set_rust_fn_static(state, table_ref, "GetFlyoutInfo", get_flyout_info)?;
     table_set_rust_fn_static(state, table_ref, "GetFlyoutSlotInfo", get_flyout_slot_info)?;
     Ok(())
-}
-
-fn fire_cursor_changed(state: &mut LuaState) {
-    for widget_id in get_event_listeners(state, "CURSOR_CHANGED") {
-        let Ok(frame) = frame_ref(state, widget_id) else {
-            continue;
-        };
-        for handler in get_scripts_for_dispatch(state, widget_id, "OnEvent") {
-            if !matches!(handler.handler, Val::Function(_)) {
-                continue;
-            }
-            let event_name = create_string(state, "CURSOR_CHANGED");
-            if let Err(error) = run_script_entry(
-                state,
-                &handler,
-                &[frame, event_name],
-                protected_lua_pcall_state,
-            ) {
-                call_error_handler_state(state, &error);
-            }
-        }
-    }
 }
 
 fn c_spell_book_get_spell_book_item_name(state: &mut LuaState) -> LuaResult<u32> {
@@ -1450,7 +1424,7 @@ fn c_spell_book_pickup_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn place_spell_on_cursor(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     crate::lua_api::globals::real::cursor_model::place(state, CursorInfo::Spell { spell_id })?;
     if !crate::lua_api::globals::real::cursor_model::modeled() {
-        fire_cursor_changed(state);
+        super::c_spell::fire_cursor_changed(state);
     }
     Ok(())
 }

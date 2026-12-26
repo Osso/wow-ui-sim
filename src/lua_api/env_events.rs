@@ -706,7 +706,7 @@ impl WowLuaEnv {
             self.fire_script_handler(old_id, "OnEditFocusLost", vec![])?;
         }
 
-        let button_val = self.lua_string("LeftButton");
+        let button_val = self.lua_string_static("LeftButton");
         self.fire_script_handler(frame_id, "OnMouseDown", vec![button_val])?;
         self.fire_script_handler(frame_id, "OnClick", vec![button_val, Val::Bool(false)])?;
         self.fire_script_handler(frame_id, "OnMouseUp", vec![button_val, Val::Bool(true)])?;
