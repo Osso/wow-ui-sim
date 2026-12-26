@@ -17,6 +17,7 @@ pub(crate) mod dressable_item;
 mod gem_link_field;
 pub(crate) mod helpers;
 mod item_attachments;
+pub(crate) mod item_cast;
 pub mod item_child;
 mod item_classifiers;
 pub mod item_confirmations;

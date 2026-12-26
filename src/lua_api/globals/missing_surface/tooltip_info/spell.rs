@@ -528,11 +528,10 @@ fn append_collected_toy_effect(state: &mut LuaState, lines: Val, item_id: u32) {
 
 fn toy_remaining_cooldown(state: &LuaState, item_id: u32) -> Option<f64> {
     let sim = borrow_state(state).ok()?;
-    let (start, duration) =
-        crate::c_api::item_spell::helpers::item_cooldown_pair(&sim, Some(item_id));
-    let remaining = start + duration - sim.clock_elapsed().as_secs_f64();
     // INFERRED (R88h209): an elapsed modeled cooldown has no current duration.
-    (duration > 0.0 && remaining > 0.0).then_some(remaining)
+    let (start, duration) =
+        crate::c_api::item_spell::item_cast::item_cooldown_without_global(&sim, item_id)?;
+    Some(start + duration - sim.clock_elapsed().as_secs_f64())
 }
 
 fn append_toy_cooldown(state: &mut LuaState, lines: Val, item_id: u32) {

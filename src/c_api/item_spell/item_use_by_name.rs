@@ -2,8 +2,7 @@
 //! clients register the same path (INFERRED). `/use <name>` reaches it through
 //! the vendor `SecureCmdUseItem`.
 //!
-//! It never equips a carried item (clean room answer 169). The optional target is
-//! read but not modeled; the special-item and early `END_BOUND_TRADEABLE` paths
+//! It never equips a carried item (clean room answer 169). The special-item and early `END_BOUND_TRADEABLE` paths
 //! have UNKNOWN conditions.
 
 use super::item_effects::selected_use_spell;
@@ -14,6 +13,7 @@ use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
+use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
@@ -34,7 +34,8 @@ pub(crate) fn use_item_by_name(state: &mut LuaState) -> LuaResult<u32> {
     if matches!(slot, ItemSlot::Bag(..)) && ends_carried_use(state, item_id)? {
         return Ok(0);
     }
-    use_item_at(state, slot)?;
+    let unit = Option::<String>::from_stack(state, 2)?;
+    use_item_at(state, slot, unit.as_deref())?;
     Ok(0)
 }
 

@@ -26,9 +26,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn hearthstone_is_peaceful_and_fireball_is_not() {
+    fn food_is_peaceful_and_fireball_is_not() {
         assert!(PEACEFUL_SPELLS.is_sorted());
-        assert!(is_peaceful_spell(8690), "Hearthstone");
+        assert!(is_peaceful_spell(433), "Food");
         assert!(!is_peaceful_spell(133), "Fireball");
     }
 }

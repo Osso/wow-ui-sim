@@ -1,7 +1,7 @@
 //! WM68 `C_Item.UseItemByName` search order and prompt selection.
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
-use wow_ui_sim::c_api::container_actions::ContainerUseRequest;
+use crate::common::item_use::take_used;
 use wow_ui_sim::c_api::item_spell::item_equip::{OwnedItemEquipInputs, UsePromptInputs};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, EquippedItem};
@@ -31,8 +31,6 @@ fn env_with_hearthstone() -> WowLuaEnv {
         sim.bag_items.clear();
         sim.player.equipped_items.clear();
         sim.bag_items.insert((0, 3), owned(6948, 81));
-        sim.container_actions.usable_items.insert(6948);
-        sim.container_actions.use_requests.clear();
     }
     env.exec(
         r#"
@@ -63,14 +61,8 @@ fn ordinary_use_submits_the_first_carried_match() {
         .bag_items
         .insert((0, 5), owned(6948, 82));
     env.exec("C_Item.UseItemByName('Hearthstone')").unwrap();
-    let sim = env.state().borrow();
-    let used = ContainerUseRequest {
-        bag: 0,
-        slot: 3,
-        item_id: 6948,
-    };
-    assert_eq!(sim.container_actions.use_requests, vec![used]);
-    assert!(sim.pending_item_use.is_none());
+    assert_eq!(take_used(&env), Some((Some(0), 3)));
+    assert!(env.state().borrow().pending_item_use.is_none());
 }
 
 #[test]
@@ -78,13 +70,7 @@ fn zero_or_unknown_items_skip_the_action() {
     let env = env_with_hearthstone();
     env.exec("C_Item.UseItemByName('No Such Item'); C_Item.UseItemByName(0)")
         .unwrap();
-    assert!(
-        env.state()
-            .borrow()
-            .container_actions
-            .use_requests
-            .is_empty()
-    );
+    assert_eq!(take_used(&env), None);
 }
 
 #[test]
@@ -103,10 +89,8 @@ fn prompts_follow_the_verified_order_and_save_the_item() {
         .insert(81, prompted(all));
     env.exec("C_Item.UseItemByName(6948)").unwrap();
     assert_eq!(prompt_events(&env), "USE_BIND_CONFIRM,0,nil");
-    let sim = env.state().borrow();
-    assert_eq!(sim.pending_item_use, Some(81));
-    assert!(sim.container_actions.use_requests.is_empty());
-    drop(sim);
+    assert_eq!(env.state().borrow().pending_item_use, Some(81));
+    assert_eq!(take_used(&env), None);
     for (prompts, expected) in [
         (
             UsePromptInputs {

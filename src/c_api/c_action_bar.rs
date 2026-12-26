@@ -3,6 +3,7 @@
 use super::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use super::cooldown_duration::{read_untainted_ignore_gcd, select_cooldown_duration_times};
 use crate::c_api::action_macros::{MacroTarget, plain_target, resolve_slot_macro};
+use crate::c_api::item_spell::helpers::item_cooldown_pair;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
 use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_set};
@@ -315,7 +316,7 @@ fn read_action_cooldown_with_gcd(
             select_cooldown_duration_times(&sim, spell, now, ignore_gcd)
         }
         Some(MacroTarget::Item(item)) if include_item_interval => {
-            item_action_cooldown(&sim, item, now)
+            item_cooldown_pair(&sim, Some(item))
         }
         _ => (0.0, 0.0),
     })
@@ -330,17 +331,6 @@ fn cooldown_target(state: &mut LuaState, slot: u32) -> LuaResult<Option<MacroTar
         }
     }
     Ok(plain_target(&*borrow_state(state)?, slot))
-}
-
-fn item_action_cooldown(sim: &crate::lua_api::SimState, item: u32, now: f64) -> (f64, f64) {
-    // INFERRED (R88h209 Forever, R88h262 Retail): a placed item uses its
-    // supplied item-ID interval. Native equality with bag timing is UNKNOWN.
-    let (start, duration) = super::item_spell::helpers::item_cooldown_pair(sim, Some(item));
-    if duration > 0.0 && now < start + duration {
-        (start, duration)
-    } else {
-        (0.0, 0.0)
-    }
 }
 
 pub(crate) fn get_action_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {

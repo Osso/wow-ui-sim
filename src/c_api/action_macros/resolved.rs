@@ -6,7 +6,7 @@
 use super::macro_at_action_slot;
 use crate::c_api::charge_state::read_charge_state;
 use crate::c_api::cooldown_duration::running_spell_cooldown;
-use crate::c_api::item_spell::helpers::item_cooldown_pair;
+use crate::c_api::item_spell::item_cast::item_cooldown_without_global;
 use crate::c_api::item_spell::owned_item_id_by_name;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
@@ -72,10 +72,7 @@ pub(crate) fn counts_down(sim: &SimState, target: MacroTarget) -> bool {
                 || read_charge_state(sim, Some(id))
                     .is_some_and(|charge| charge.current_charges < charge.max_charges)
         }
-        MacroTarget::Item(id) => {
-            let (start, duration) = item_cooldown_pair(sim, Some(id));
-            duration > 0.0 && start + duration > now
-        }
+        MacroTarget::Item(id) => item_cooldown_without_global(sim, id).is_some(),
         MacroTarget::EquipmentSet(_) => false,
     }
 }

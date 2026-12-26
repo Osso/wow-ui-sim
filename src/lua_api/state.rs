@@ -968,12 +968,11 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "aura-instance-enumeration")]
             group_buff_settings: Default::default(),
             target_auras: crate::lua_api::globals::auras::target_fixture_auras(),
-            inventory_item_cooldowns: ::std::collections::HashMap::new(),
+            category_cooldowns: ::std::collections::HashMap::new(),
             item_cooldowns: ::std::collections::HashMap::new(),
             action_ui_buttons: $collections.action_ui_buttons,
             cursor_item: $runtime.cursor_item,
             cursor_storage: Default::default(),
-            container_actions: Default::default(),
             item_upgrade_eligibility: Default::default(),
             item_upgrade_previews: Default::default(),
             reforge: Default::default(),

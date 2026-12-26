@@ -2,7 +2,7 @@
 //! See `docs/specs/macro-line-callback.md`.
 #![cfg(feature = "client-wrath")]
 
-use crate::common::{LockedEnv, action_bar_fixture::wrath_env};
+use crate::common::{LockedEnv, action_bar_fixture::wrath_env, item_use::take_used};
 use wow_ui_sim::c_api::item_spell::item_equip::EquipSource;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, EquippedItem, PetActionSlot, PetOrder};
@@ -123,19 +123,9 @@ fn use_line_uses_the_carried_item() {
             applied_transmog: None,
         };
         sim.bag_items.insert((0, 3), hearthstone);
-        sim.container_actions.usable_items.insert(HEARTHSTONE);
-        sim.container_actions.use_requests.clear();
     }
     run(&env, r#"click("/use Hearthstone")"#);
-    let sim = env.state().borrow();
-    let used: Vec<_> = sim
-        .container_actions
-        .use_requests
-        .iter()
-        .map(|request| (request.bag, request.slot, request.item_id))
-        .collect();
-    assert_eq!(used, [(0, 3, HEARTHSTONE)]);
-    assert!(sim.casting.is_none(), "an item name casts no spell");
+    assert_eq!(take_used(&env), Some((Some(0), 3)));
 }
 
 /// `click` fails for a Lua error. A name that no item has changes nothing.
@@ -763,23 +753,10 @@ fn use_line_uses_the_equipped_item_of_a_slot() {
         };
         sim.player.equipped_items.insert(13, trinket);
     }
-    let used = |env: &WowLuaEnv| {
-        let sim = env.state().borrow();
-        let requests = &sim.container_actions.equipped_use_requests;
-        requests
-            .iter()
-            .map(|request| (request.slot, request.item_id))
-            .collect::<Vec<_>>()
-    };
+    run(&env, r#"click("/use 14")"#);
+    assert_eq!(take_used(&env), None, "the slot is empty");
     run(&env, r#"click("/use 13")"#);
-    assert_eq!(used(&env), [], "the item has no use effect");
-    env.state()
-        .borrow_mut()
-        .container_actions
-        .usable_items
-        .insert(HEARTHSTONE);
-    run(&env, r#"click("/use 13") click("/use 14")"#);
-    assert_eq!(used(&env), [(13, HEARTHSTONE)]);
+    assert_eq!(take_used(&env), Some((None, 13)));
 }
 
 #[test]

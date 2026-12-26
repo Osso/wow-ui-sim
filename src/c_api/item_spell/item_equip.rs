@@ -2,6 +2,7 @@
 
 pub(crate) mod dialogs;
 mod settle;
+pub(super) use settle::missing_requirement;
 
 use std::collections::HashMap;
 

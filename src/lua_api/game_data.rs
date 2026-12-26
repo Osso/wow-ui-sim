@@ -136,6 +136,35 @@ pub struct CastingState {
     pub empower: Option<EmpowerTiming>,
     /// Cumulative simulator delay input, in seconds.
     pub delay_time: f64,
+    /// The item whose use started the cast.
+    pub item: Option<CastItem>,
+}
+
+/// The item of a cast. A cast that ends early spends nothing of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CastItem {
+    pub item_id: u32,
+    /// The owned copy, which can move during the cast. A toy has none.
+    pub identity: Option<u64>,
+}
+
+/// A cast that the player asks for.
+#[derive(Clone)]
+pub struct CastRequest {
+    pub spell_id: u32,
+    /// Without one, the cast goes to the current target.
+    pub recipient: Option<sim_input::TargetInfo>,
+    pub item: Option<CastItem>,
+}
+
+impl CastRequest {
+    pub fn of_spell(spell_id: u32) -> Self {
+        Self {
+            spell_id,
+            recipient: None,
+            item: None,
+        }
+    }
 }
 
 /// Per-spell cooldown tracking.

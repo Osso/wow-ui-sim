@@ -1165,7 +1165,7 @@ pub struct SimState {
     /// Charges that casts spent or the host supplied. Read them with `read_charge_state`.
     pub spell_charges: HashMap<u32, crate::c_api::charge_state::SpellChargeState>,
     /// The spell that is cast when its cooldown is over, and its unit if the caller named one.
-    pub queued_cast: Option<(u32, Option<TargetInfo>)>,
+    pub queued_cast: Option<crate::lua_api::game_data::CastRequest>,
     /// Explicit ranged identifier input; zero is the pre-runtime image value, not a login claim.
     pub ranged_auto_attack_spell_id: u32,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1210,15 +1210,14 @@ pub struct SimState {
     pub(crate) group_buff_settings: crate::lua_api::globals::auras::GroupBuffSettings,
     /// Live target auras; seeded with the legacy target fixture.
     pub target_auras: Vec<crate::lua_api::game_data::AuraInfo>,
-    pub inventory_item_cooldowns: HashMap<i32, SpellCooldownState>,
-    /// Passive item-ID input owned by the C_Item/C_Container cooldown contract.
-    /// Independent of legacy equipment-slot cooldowns; no query producer yet.
+    /// The own cooldown of each item, by item ID. A use of the item starts it.
     pub item_cooldowns: HashMap<u32, SpellCooldownState>,
+    /// The cooldown of each spell category; its spells also have it in `spell_cooldowns`.
+    pub category_cooldowns: HashMap<u32, SpellCooldownState>,
     pub action_ui_buttons: Vec<(u64, u32)>,
     pub cursor_item: Option<CursorInfo>,
     /// Retail native cursor storage beside the payload (WM46).
     pub cursor_storage: crate::lua_api::globals::real::cursor_model::CursorStorage,
-    pub container_actions: crate::c_api::container_actions::ContainerActions,
     pub item_upgrade_eligibility: crate::c_api::item_upgrade_eligibility::ItemUpgradeEligibility,
     pub(crate) item_upgrade_previews: crate::c_api::item_upgrade_preview::ItemUpgradePreviews,
     pub(crate) reforge: crate::c_api::c_reforge::ReforgeState,
