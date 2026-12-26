@@ -87,8 +87,7 @@ pub fn charge_category_spells(spell_id: u32) -> impl Iterator<Item = u32> {
 /// without a category (VERIFIED, clean room answer 147, item 3), then the global cooldown.
 pub fn base_cooldown_ms(spell_id: u32) -> (u32, u32) {
     row(spell_id).map_or((0, 0), |row| {
-        (
- row.own_ms.max(row.category_ms), row.global_ms.unwrap_or(0))
+        (row.own_ms.max(row.category_ms), row.global_ms.unwrap_or(0))
     })
 }
 

@@ -100,7 +100,9 @@ mod tests {
             ClientProfile::Anniversary => ClientProfile::Era,
             client => client,
         };
-        provenance[client.cache_subdir()]["spells"].as_u64().unwrap()
+        provenance[client.cache_subdir()]["spells"]
+            .as_u64()
+            .unwrap()
     }
 
     #[test]
