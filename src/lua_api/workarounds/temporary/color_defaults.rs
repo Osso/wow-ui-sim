@@ -319,11 +319,7 @@ mod tests {
         );
     }
 
-    #[cfg(any(
-        feature = "client-ptr",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ))]
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     #[test]
     fn patch_12_0_0_color_util_conversions_and_wrapping() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

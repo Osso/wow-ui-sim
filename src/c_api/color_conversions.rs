@@ -18,9 +18,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     let ns = ensure_namespace(state, "C_ColorUtil")?;
     // VERIFIED: conversions exist on Retail and Mists (identical leaves).
-    // Forever is INFERRED. PTR declares them too, but its ConvertHSVToRGB
-    // head diverges (S==0 check first; full semantics UNKNOWN) — PTR keeps
-    // base behaviour.
+    // Forever is INFERRED. PTR has all four functions and uses the Retail
+    // model here; its degrees are INFERRED. Its ConvertHSVToRGB checks S==0
+    // before the H and V ranges, and the full semantics are UNKNOWN.
     if matches!(
         ACTIVE,
         ClientProfile::Retail
@@ -214,11 +214,12 @@ fn rgb_to_hsv(state: &mut LuaState) -> LuaResult<u32> {
     test,
     any(
         feature = "client-retail",
+        feature = "client-ptr",
         feature = "client-wowforever",
         feature = "client-mists"
     )
 ))]
-const COLOR_UTIL_CONVERSION_PROBE: &str = r#"
+const COLOR_UTIL_DEGREE_PROBE: &str = r#"
         local function near(actual, expected) assert(math.abs(actual - expected) < 0.000001) end
         local h, s, v = C_ColorUtil.ConvertRGBToHSV(1, 0, 0)
         near(h, 0); near(s, 1); near(v, 1)
@@ -228,6 +229,27 @@ const COLOR_UTIL_CONVERSION_PROBE: &str = r#"
         near(h, 240); near(s, 1); near(v, 1)
         h, s, v = C_ColorUtil.ConvertRGBToHSV(0.25, 0.5, 0.75)
         near(h, 210); near(s, 2 / 3); near(v, 0.75)
+        local r, g, b = C_ColorUtil.ConvertHSVToRGB(0, 1, 1)
+        near(r, 1); near(g, 0); near(b, 0)
+        r, g, b = C_ColorUtil.ConvertHSVToRGB(120, 1, 1)
+        near(r, 0); near(g, 1); near(b, 0)
+        local hh, ss, vv = C_ColorUtil.ConvertHSLToHSV(120, 1, 0.5)
+        near(hh, 120); near(ss, 1); near(vv, 1)
+        hh, ss, vv = C_ColorUtil.ConvertHSVToHSL(120, 1, 1)
+        near(hh, 120); near(ss, 1); near(vv, 0.5)
+    "#;
+
+#[cfg(all(
+    test,
+    any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    )
+))]
+const COLOR_UTIL_EDGE_PROBE: &str = r#"
+        local function near(actual, expected) assert(math.abs(actual - expected) < 0.000001) end
         assert(C_ColorUtil.ConvertRGBToHSV(0, 0, 0) == -1)
         assert(C_ColorUtil.ConvertRGBToHSV(0.5, 0.5, 0.5) == -1)
         local ih, is, iv = C_ColorUtil.ConvertRGBToHSV(2, 0, 0)
@@ -238,16 +260,8 @@ const COLOR_UTIL_CONVERSION_PROBE: &str = r#"
         assert(ir == 1 and ig == 0 and ib == 0)
         ir, ig, ib = C_ColorUtil.ConvertHSVToRGB(-1, 1, 1)
         assert(ir == 0 and ig == 0 and ib == 0)
-        local r, g, b = C_ColorUtil.ConvertHSVToRGB(0, 1, 1)
-        near(r, 1); near(g, 0); near(b, 0)
-        r, g, b = C_ColorUtil.ConvertHSVToRGB(120, 1, 1)
-        near(r, 0); near(g, 1); near(b, 0)
-        r, g, b = C_ColorUtil.ConvertHSVToRGB(-1, 0, 0.5)
+        local r, g, b = C_ColorUtil.ConvertHSVToRGB(-1, 0, 0.5)
         near(r, 0.5); near(g, 0.5); near(b, 0.5)
-        local hh, ss, vv = C_ColorUtil.ConvertHSLToHSV(120, 1, 0.5)
-        near(hh, 120); near(ss, 1); near(vv, 1)
-        hh, ss, vv = C_ColorUtil.ConvertHSVToHSL(120, 1, 1)
-        near(hh, 120); near(ss, 1); near(vv, 0.5)
         assert(not pcall(C_ColorUtil.ConvertRGBToHSV, nil, 0, 0))
         assert(not pcall(C_ColorUtil.ConvertHSVToRGB, 0, nil, 1))
     "#;
@@ -256,16 +270,19 @@ const COLOR_UTIL_CONVERSION_PROBE: &str = r#"
     test,
     any(
         feature = "client-retail",
+        feature = "client-ptr",
         feature = "client-wowforever",
         feature = "client-mists"
     )
 ))]
 #[test]
 fn color_util_conversions_use_degrees_and_native_edges() {
-    crate::lua_api::WowLuaEnv::new()
-        .unwrap()
-        .exec(COLOR_UTIL_CONVERSION_PROBE)
-        .unwrap();
+    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(COLOR_UTIL_DEGREE_PROBE).unwrap();
+    // The native edges of PTR are UNKNOWN.
+    if ACTIVE != ClientProfile::Ptr {
+        env.exec(COLOR_UTIL_EDGE_PROBE).unwrap();
+    }
 }
 
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
