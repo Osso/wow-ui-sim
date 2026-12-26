@@ -123,6 +123,14 @@ impl CVarStorage {
             .or_else(|| self.registered_defaults.read().unwrap().get(&key).cloned())
     }
 
+    /// Whether the client has a CVar with this name, from its catalog or from `RegisterCVar`.
+    /// A stored value alone does not make one.
+    pub(crate) fn is_registered(&self, name: &str) -> bool {
+        let key = name.to_lowercase();
+        !is_absent_cvar_key(&key)
+            && (self.defaults.contains_key(&key) || self.is_runtime_registered(name))
+    }
+
     /// Whether this name was registered at runtime rather than supplied by the catalog.
     pub(crate) fn is_runtime_registered(&self, name: &str) -> bool {
         self.registered_defaults
@@ -456,6 +464,20 @@ fn apply_profile_cvars(
             }
         }
     }
+    #[cfg(not(feature = "client-wrath"))]
+    insert_capture_excluded_cvar(defaults, original_names);
+}
+
+/// The wowless captures leave this native CVar out by name (`data/cvars-info/provenance.json`).
+/// Default: `data/patch-api/sources/9.1.5-api-changes.wikitext:227` and `3.4.1-api-changes.wikitext:353`.
+#[cfg(not(feature = "client-wrath"))]
+fn insert_capture_excluded_cvar(
+    defaults: &mut HashMap<String, String>,
+    original_names: &mut HashMap<String, String>,
+) {
+    let name = "TTSUseCharacterSettings";
+    defaults.insert(name.to_lowercase(), "1".to_owned());
+    original_names.insert(name.to_lowercase(), name.to_owned());
 }
 
 /// Values that the simulator chooses for all clients: no tutorial popups and

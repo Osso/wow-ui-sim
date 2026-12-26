@@ -46,8 +46,8 @@ fn install_social_status_listener(env: &WowLuaEnv) {
         r#"
         assert(GetCVarDefault("socialUIEnabledClient") == "0")
         assert(GetCVar("socialUIEnabledClient") == "0")
-        assert(SetCVar("socialUIEnabledClient", "1") == false)
-        assert(C_CVar.SetCVar("socialUIEnabledClient", "1") == false)
+        assert(select('#', SetCVar("socialUIEnabledClient", "1")) == 0)
+        assert(select('#', C_CVar.SetCVar("socialUIEnabledClient", "1")) == 0)
         assert(GetCVar("socialUIEnabledClient") == "0")
         socialStatusUpdates = 0
         local listener = CreateFrame("Frame")

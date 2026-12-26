@@ -24,7 +24,7 @@ INFERRED: the six-decimal text for float-registered defaults follows the general
 Source: wowless `10b4a6c1b19c`, product `wow`, build 12.1.5.70783: the last capture of `wow` before 12.1.7. `tools/gen_cvar_profiles.py` pins one revision for each profile and writes `crates/sim-data-profile/data/cvar_profile_retail.rs`.
 
 - [ ] `C_CVar.GetCVarInfo` and the console list know only the CVars of 12.1.5. For a CVar that only newer clients have, `GetCVar` and `GetCVarDefault` return `nil`, and `GetCVarInfo` returns nothing.
-- [ ] A value that the user stored for such a CVar is kept: it is loaded, `GetCVar` returns it, and later writes save it again.
+- [ ] A value that the user stored for such a CVar is kept in the file. `GetCVar` returns it only after `RegisterCVar` ([registration](cvar-registration.md)).
 - [ ] All clients: `heroTalentsCollapse` is absent, also after `SetCVar` or with a stored value. Patch 11.1.5 removed it (`data/patch-api/sources/11.1.5-api-changes.wikitext`), and no wowless capture has it (VERIFIED), but the stock hero talent frame still writes it. So the frame opens expanded in each session.
 - [ ] `src/cvars.yaml` has precedence over the captured defaults. `volumeFogUse16BitTexture` is not in the YAML and has the captured default `"1"`; the 11.2.0 page documents `0`.
 

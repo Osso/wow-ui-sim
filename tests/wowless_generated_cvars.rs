@@ -73,15 +73,14 @@ const NEWER_METADATA: &str = r#"
     assert(listed("smartnavigationcursorfliphorizontal"), "missing cursor CVar")
 "#;
 
-/// A value that the user stored for a CVar of a newer client stays readable,
-/// but it is not a native CVar of 12.1.5.
+/// A CVar of a newer client is not registered on 12.1.5: a write stores nothing (clean room 287).
 const RETAIL_METADATA: &str = r#"
     for _, name in ipairs({
         "gamepadFocusStateOpacity", "smartNavigationCursorFlipHorizontal", "instantQuestText",
     }) do
         assert(C_CVar.GetCVar(name) == nil and C_CVar.GetCVarDefault(name) == nil, name)
-        assert(C_CVar.SetCVar(name, "1"), name)
-        assert(C_CVar.GetCVar(name) == "1", name .. " stored value")
+        assert(pack(C_CVar.SetCVar(name, "1")).n == 0, name .. " write")
+        assert(C_CVar.GetCVar(name) == nil, name .. " stored value")
         assert(pack(C_CVar.GetCVarInfo(name)).n == 0, name .. " metadata")
         assert(not listed(name), name .. " listing")
     end
