@@ -951,6 +951,30 @@ fn repeated_fontstring_text_tracks_all_points_wrap() {
         .unwrap();
 }
 
+// Answer 220 (a): the explicit width comes before the width of the anchors, and
+// without it the anchors give the width.
+#[test]
+fn fontstring_raw_size_takes_the_explicit_width_before_the_anchors() {
+    centered_fontstring()
+        .exec(
+            r#"
+        Parent:SetWidth(400)
+        Text:SetText('Delve Delve')
+        local oneLine = Text:GetHeight(true)
+        Text:ClearAllPoints()
+        Text:SetPoint('LEFT')
+        Text:SetPoint('RIGHT')
+        assert(Text:GetWidth(true) == 400 and Text:GetHeight(true) == oneLine)
+        Text:SetWidth(50)
+        assert(Text:GetWidth(true) == 50, Text:GetWidth(true))
+        assert(Text:GetHeight(true) == 2 * oneLine, Text:GetHeight(true))
+        Text:SetWidth(0)
+        assert(Text:GetWidth(true) == 400 and Text:GetHeight(true) == oneLine)
+    "#,
+        )
+        .unwrap();
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn repeated_fontstring_text_tracks_scale_with_pinned_width() {
