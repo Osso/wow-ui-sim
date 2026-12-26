@@ -14,11 +14,8 @@
   "wt-global-api-SetMoveEnabled-142",
   "wt-global-api-SetTurnEnabled-143",
   "wt-widgets-Checkout:CopyExternalLink-173",
-  "wt-widgets-Checkout:OnButtonUpdate-197",
   "wt-widgets-Checkout:OnEditFocusGained-198",
   "wt-widgets-Checkout:OnEditFocusLost-199",
-  "wt-widgets-Checkout:OnError-200",
-  "wt-widgets-Checkout:OnExternalLink-202",
   "wt-widgets-TabardModel:GetLowerEmblemFile-178",
   "wt-widgets-TabardModel:GetUpperEmblemFile-179"
 ]
