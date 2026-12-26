@@ -185,7 +185,7 @@ fn a_pet_ability_has_a_record_by_id_and_no_book_of_the_player_has_it() {
         r#"
         assert(C_Spell.GetSpellInfo(14916).name == "Growl")
         assert(C_Spell.GetSpellSubtext(14916) == "Rank 2")
-        assert(not IsSpellKnown(14916))
+        assert(not C_SpellBook.IsSpellKnown(14916))
         assert(C_Spell.GetSpellInfo("Growl") == nil)
         "#,
     )

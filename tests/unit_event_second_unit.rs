@@ -22,6 +22,8 @@ fn second_unit_filter_receives_modeled_player_and_target_health_events() {
         register(playerCalls, "player")
         register(targetCalls, "target")
 
+        A_Admin.LearnSpell(85673)
+        A_Admin.LearnSpell(35395)
         CastSpellByID(85673) -- Word of Glory heals player with an enemy target.
         assert(UnitHealth("player") == 70000, "modeled heal must change player health")
         assert(table.concat(bothCalls, ",") == "player", "first unit must receive player heal")

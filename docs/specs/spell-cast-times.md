@@ -81,18 +81,20 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   (name, rank, icon, school, target) from the client's tables, so a query by name of a pet book
   spell gives a record. No tab of the player has these spells and no query by name finds them
   without the pet book. Test: `tests/ranked_spell_names.rs`.
-- [ ] Forever: a rank that the player does not know casts nothing. A cast
-  of a name outside the known spells still resolves in the catalogue.
+- [ ] A name or a rank that the player does not know casts nothing, on every client.
 - [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.
 - [x] A spell ID that the client does not have and a name without a spell start no cast and send
   no event (INFERRED). `data/spell_ids/` has the IDs of the client's `SpellName` table. Test:
   `a_spell_that_does_not_exist_casts_nothing`.
-- [ ] Mists and Retail: `CastSpellByID` and a spell slot in `UseAction` do nothing for a spell
-  that neither the player nor the pet knows: no event, no error, no return value (clean room
-  answer 287: VERIFIED on Retail; on Mists the silent end is INFERRED). The replacement of a
-  known spell is cast. The other clients were not checked and still cast the spell. Known gaps:
-  the exception list of the client (INFERRED: the spells of the scenario step) and the slot
-  subtypes that skip the test. Tests: `tests/combat_verbs.rs`, module `unknown_spells`.
+- [ ] Retail, PTR, Mists and Forever: `CastSpellByID` does nothing for a spell without an item in
+  the book of the player or the pet: no event, no error, no return value (clean room answers 287,
+  300, 303: VERIFIED on Retail and Mists; INFERRED on PTR and Forever). This also refuses a known
+  mount and a known recipe. The current override of a book spell is cast. A spell slot in
+  `UseAction` needs a known spell only. The checks are at these entry points, not in the common
+  cast, so an item can cast a spell that the player does not know. The other clients were not
+  checked and still cast the spell. Known gaps: the exception list of the client (INFERRED: the
+  spells of the scenario step) and the slot subtypes that skip the test. Tests:
+  `tests/combat_verbs.rs`, module `unknown_spells`; `tests/known_and_book_spells.rs`.
 - [x] A spell of the client without a simulator record (most item spells and recipes) is cast with
   its own time. Its name comes from the item and recipe data; without a name there it is
   `Spell <ID>`. Known gaps: its icon is the question mark, it counts as a spell without a target,
@@ -100,8 +102,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   `the_spells_of_a_mount_an_item_and_a_recipe_are_cast`, `the_spell_of_a_toy_is_cast`.
 - [x] `CastSpellByName` finds a collected mount (VERIFIED on Retail for a known mount spell, clean
   room answer 248; INFERRED elsewhere). Test: `the_name_of_a_collected_mount_is_cast`.
-- [x] Retail and PTR: `CastSpellByName` finds only a known spell, by the lookup of the macros
-  (VERIFIED on Retail, clean room answer 248 section 4; INFERRED on PTR).
+- [x] `CastSpellByName` finds only a known spell and no recipe. Retail, PTR and Forever use the
+  lookup of the macros (VERIFIED on Retail, clean room answer 248 section 4; INFERRED elsewhere).
 - [x] The table is a static slice, sorted by spell ID, with a binary search. Nothing
   is built at startup.
 - [x] Classic `SpellStopCasting` on a cast sends `UNIT_SPELLCAST_FAILED_QUIET`, then
@@ -182,8 +184,7 @@ events.
   and the auto repeat of Forever. Only `/castsequence` reads SENT of the pet.
 - [ ] `SpellStopCasting` does not read the attributes of spells that the player cannot stop
   (VERIFIED on Mists: `Attributes_10` 0x40000000, for a channel also `Attributes_11` 0x40).
-- [ ] PTR and Forever: a cast by name also finds catalogue spells that the player does not know.
-- [ ] Retail: `CastSpellByName` of a pet spell casts it as a spell of the player.
+- [ ] Retail, PTR and Forever: `CastSpellByName` of a pet spell casts it as a spell of the player.
 - [ ] The server sets the place of `UNIT_SPELLCAST_SUCCEEDED` against CHANNEL_START
   (clean room request 106, item 5). The order here is INFERRED.
 - [ ] A channel applies its effect once, at its start. There are no ticks, no pushback and no

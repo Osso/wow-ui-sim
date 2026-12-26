@@ -98,14 +98,14 @@ fn c_action_bar_is_current_action_reflects_slot_changes_during_cast() {
 fn is_spell_known_reads_state_set() {
     let env = env();
     env.state().borrow_mut().known_spells.insert(12345);
-    let b: bool = env.eval("return IsSpellKnown(12345)").unwrap();
+    let b: bool = env.eval("return C_SpellBook.IsSpellKnown(12345)").unwrap();
     assert!(b);
 }
 
 #[test]
 fn is_spell_known_false_for_unknown_id() {
     let env = env();
-    let b: bool = env.eval("return IsSpellKnown(99999)").unwrap();
+    let b: bool = env.eval("return C_SpellBook.IsSpellKnown(99999)").unwrap();
     assert!(!b);
 }
 
@@ -122,19 +122,19 @@ fn the_spell_of_a_mount_is_known_while_the_mount_is_collected() {
         .exec(
             r#"
             local MOUNT, SPELL = C_MountJournal.GetMountFromSpell(23227), 23227
-            assert(IsSpellKnown(SPELL) and C_SpellBook.IsSpellKnown(SPELL))
+            assert(C_SpellBook.IsSpellKnown(SPELL))
+            assert(C_SpellBook.IsSpellInSpellBook(SPELL) == false)
             assert(C_SpellBook.FindSpellBookSlotForSpell(SPELL) == nil)
             A_Admin.SetMountCollected(MOUNT, false)
-            assert(not IsSpellKnown(SPELL))
+            assert(not C_SpellBook.IsSpellKnown(SPELL))
             A_Admin.SetMountCollected(MOUNT, true)
-            assert(IsSpellKnown(SPELL))
+            assert(C_SpellBook.IsSpellKnown(SPELL))
             "#,
         )
         .expect("known mount spell");
 }
 
 /// Blacksmithing and Mining are the two professions of the default character.
-#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
 #[test]
 fn the_spells_of_a_profession_are_known_until_it_is_abandoned() {
     env()
@@ -142,7 +142,7 @@ fn the_spells_of_a_profession_are_known_until_it_is_abandoned() {
             r#"
             local function known(expected, ...)
                 for _, spell in ipairs({ ... }) do
-                    assert(IsSpellKnown(spell) == expected, spell)
+                    assert(C_SpellBook.IsSpellKnown(spell) == expected, spell)
                 end
             end
             known(true, 2018, 2575, 2576, 2657)
@@ -154,6 +154,8 @@ fn the_spells_of_a_profession_are_known_until_it_is_abandoned() {
         .expect("known profession spells");
 }
 
+/// The other clients have this global from the stock Blizzard_DeprecatedSpellBook.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn is_spell_known_or_overrides_alias() {
     let env = env();

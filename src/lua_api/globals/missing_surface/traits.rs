@@ -134,19 +134,19 @@ fn config_spec_id(config_id: i32) -> Option<u32> {
     }
 }
 
-/// Whether a committed rank of the active class talents gives the spell. A staged rank gives no
+/// The spells that the committed ranks of the active class talents give. A staged rank gives no
 /// spell before the commit. The model has no ranks that the client grants without a purchase.
 #[cfg(feature = "retail-12-1-5")]
-pub(crate) fn committed_talent_gives_spell(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {
+pub(crate) fn committed_talent_spells(sim: &crate::lua_api::SimState) -> impl Iterator<Item = u32> {
     let talents = &sim.talents;
-    let Some(loadout) = talents.committed_loadout_state(talents.active_config_id) else {
-        return false;
-    };
-    let ranked = loadout.node_ranks.iter().filter(|&(_, &rank)| rank > 0);
-    ranked
-        .filter_map(|(id, _)| TRAIT_NODE_DB.get(id))
-        .filter(|node| ranked_node_spell(node, loadout) == Some(spell_id))
-        .any(|node| belongs_to_active_talents(node, sim))
+    let loadout = talents.committed_loadout_state(talents.active_config_id);
+    loadout.into_iter().flat_map(move |loadout| {
+        let ranked = loadout.node_ranks.iter().filter(|&(_, &rank)| rank > 0);
+        ranked
+            .filter_map(|(id, _)| TRAIT_NODE_DB.get(id))
+            .filter(move |node| belongs_to_active_talents(node, sim))
+            .filter_map(move |node| ranked_node_spell(node, loadout))
+    })
 }
 
 #[cfg(feature = "retail-12-1-5")]

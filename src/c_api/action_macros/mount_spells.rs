@@ -1,11 +1,13 @@
-//! The known spell names that no spellbook holds: the spells of the collected mounts of this
-//! character (clean room answer 248). The macro name lookup reads them, and on the clients with
-//! a mount collection also the known-spell test. No mount is a book row.
+//! The spells of the collected mounts of this character. The clients with a mount collection know
+//! them (clean room answers 248 and 303): `known_player_spells` reads them. The name lookup of
+//! the other clients asks for them here. No mount is a book row.
 
 use crate::lua_api::SimState;
+#[cfg(not(collections_api))]
 use crate::lua_api::globals::spellbook_data::spell_metadata;
 
 /// The collected mount spell of `Name` or `Name()`, in any case. A mount spell has no subtext.
+#[cfg(not(collections_api))]
 pub(crate) fn find_mount_spell(sim: &SimState, text: &str) -> Option<u32> {
     let name = text.strip_suffix("()").unwrap_or(text).to_lowercase();
     collected_mount_spells(sim).find(|&spell| {
@@ -13,10 +15,16 @@ pub(crate) fn find_mount_spell(sim: &SimState, text: &str) -> Option<u32> {
     })
 }
 
-/// INFERRED: the client knows the spell of each collected mount.
-#[cfg(collections_api)]
-pub(crate) fn is_collected_mount_spell(sim: &SimState, spell_id: u32) -> bool {
-    collected_mount_spells(sim).any(|spell| spell == spell_id)
+/// INFERRED: a client with a mount collection knows the spell of each collected mount.
+pub(crate) fn known_mount_spells(sim: &SimState) -> impl Iterator<Item = u32> {
+    let collected = cfg!(collections_api).then(|| collected_mount_spells(sim));
+    collected.into_iter().flatten()
+}
+
+/// Whether the spell summons a mount, collected or not.
+pub(crate) fn is_mount_spell(sim: &SimState, spell_id: u32) -> bool {
+    let mut mounts = sim.world.mounts.iter();
+    mounts.any(|mount| mount.spell_id == spell_id)
 }
 
 /// Read from the mount journal state. Its mounts have no faction, so none is left out for it.

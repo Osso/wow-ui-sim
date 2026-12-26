@@ -168,7 +168,7 @@ fn is_later(spell: &CatalogSpell, player: &PlayerFilter) -> bool {
 /// Each book ends with these lines.
 pub(crate) const PROFESSION_LINES: [SkillLineData; 2] = [BLACKSMITHING_LINE, MINING_LINE];
 
-/// General, the first line, also has each known spell that no other line has.
+/// General, the first line, also has each known spell with an item that no other line has.
 fn add_unlisted_spells(sim: &SimState, lines: &mut [Line]) {
     let listed: HashSet<u32> = lines
         .iter()
@@ -183,7 +183,10 @@ fn add_unlisted_spells(sim: &SimState, lines: &mut [Line]) {
     let Some(general) = lines.first_mut() else {
         return;
     };
-    let unlisted = sim.known_spells.iter().filter(|id| !listed.contains(*id));
+    let unlisted = sim
+        .known_spells
+        .iter()
+        .filter(|&&id| !listed.contains(&id) && !super::has_no_book_item(sim, id));
     let spells = general.spells.iter().copied();
     general.spells = sorted_by_name(spells.chain(unlisted.map(|&id| (id, 0))));
 }
