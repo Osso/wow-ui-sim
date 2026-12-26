@@ -141,7 +141,8 @@ second:Click('LeftButton');
 A_Admin.SetShiftKeyDown(false);
 assert(not StackSplitFrame:IsVisible() and ChatFrame1EditBox:GetText():find('item:2840',1,true));
 assert(C_TradeSkillUI.GetSkillLineForGear(C_Container.GetContainerItemLink(0,5))==nil);
-assert(C_TradeSkillUI.GetSkillLineForGear(7005)==nil);
+-- The Skinning Knife is a weapon on Forever (clean-room answer 271).
+assert(select('#',C_TradeSkillUI.GetSkillLineForGear(7005))==1 and C_TradeSkillUI.GetSkillLineForGear(7005)==nil);
 "#;
 
 #[test]
