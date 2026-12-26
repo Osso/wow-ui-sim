@@ -1377,7 +1377,7 @@ fn pet_bar_has_spell(sim: &SimState, spell_id: u32) -> bool {
 
 /// The spell that `spell_id` overrides now. Of two supplied bases, the lower ID.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn overridden_spell(sim: &SimState, spell_id: u32) -> Option<u32> {
+pub(crate) fn overridden_spell(sim: &SimState, spell_id: u32) -> Option<u32> {
     let links = sim.spellbook_override_observations.iter();
     links
         .filter(|&(_, &result)| result as u32 == spell_id)
@@ -1387,7 +1387,7 @@ fn overridden_spell(sim: &SimState, spell_id: u32) -> Option<u32> {
 
 /// These clients have no override state.
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn overridden_spell(_sim: &SimState, _spell_id: u32) -> Option<u32> {
+pub(crate) fn overridden_spell(_sim: &SimState, _spell_id: u32) -> Option<u32> {
     None
 }
 

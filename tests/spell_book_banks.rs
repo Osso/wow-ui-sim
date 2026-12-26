@@ -231,3 +231,21 @@ fn a_bad_bank_or_a_missing_spell_is_an_error() {
     )
     .expect("argument errors");
 }
+
+/// `FindSpellBookSlotBySpellID` goes to the base spell first, then searches the book.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn the_slot_of_an_override_is_the_slot_of_its_base_spell() {
+    let env = env_with_player_and_pet_spell();
+    env.exec(
+        r#"
+        local slot = FindSpellBookSlotBySpellID(BOOK_SPELL)
+        assert(type(slot) == 'number')
+        assert(FindSpellBookSlotBySpellID(133) == nil)
+        A_Admin.SetSpellBookOverrideObservation(BOOK_SPELL, 133)
+        assert(FindSpellBookSlotBySpellID(133) == slot)
+        assert(FindSpellBookSlotBySpellID(BOOK_SPELL) == slot)
+        "#,
+    )
+    .expect("slot of the base spell");
+}
