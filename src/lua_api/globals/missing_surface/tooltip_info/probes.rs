@@ -357,11 +357,21 @@ pub(super) fn c_tooltip_get_recipe_result_item_for_order(state: &mut LuaState) -
 pub(super) fn c_tooltip_get_trade_skill_item(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = i32::from_stack(state, 1)?;
     let reagent_index = Option::<i32>::from_stack(state, 2)?;
-    let tooltip = trade_skill_tooltip_item(state, recipe_id, reagent_index)?
-        .map(|item_id| tooltip_for_item_id(state, item_id))
-        .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
+    let tooltip = trade_skill_item_tooltip(state, recipe_id, reagent_index)?;
     state.push(tooltip);
     Ok(1)
+}
+
+pub(crate) fn trade_skill_item_tooltip(
+    state: &mut LuaState,
+    recipe_id: i32,
+    reagent_index: Option<i32>,
+) -> LuaResult<Val> {
+    let item_id = trade_skill_tooltip_item(state, recipe_id, reagent_index)?;
+    Ok(match item_id {
+        Some(item_id) => tooltip_for_item_id(state, item_id),
+        None => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
+    })
 }
 
 /// Vanilla, TBC and Wrath pass a TradeSkillFrame row, not a recipe ID.

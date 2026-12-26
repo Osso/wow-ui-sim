@@ -229,27 +229,27 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "SetMessageLimit") == nil t
     function C_CombatLog.SetMessageLimit(limit)
         local currentState = CombatLogState()
         currentState.messageLimit = tonumber(limit) or 0
-        FireEvent("COMBAT_LOG_MESSAGE_LIMIT_CHANGED", currentState.messageLimit)
+        A_Admin.FireEvent("COMBAT_LOG_MESSAGE_LIMIT_CHANGED", currentState.messageLimit)
     end
 end
 
 if not modelCombatLogHistory and rawget(C_CombatLog, "ClearEntries") == nil then
     function C_CombatLog.ClearEntries()
         ClearEntries(CombatLogState())
-        FireEvent("COMBAT_LOG_ENTRIES_CLEARED")
+        A_Admin.FireEvent("COMBAT_LOG_ENTRIES_CLEARED")
     end
 end
 
 if not modelCombatLogHistory and rawget(C_CombatLog, "ApplyFilterSettings") == nil then
     function C_CombatLog.ApplyFilterSettings(settings)
         CombatLogState().filterSettings = settings
-        FireEvent("COMBAT_LOG_APPLY_FILTER_SETTINGS", settings)
+        A_Admin.FireEvent("COMBAT_LOG_APPLY_FILTER_SETTINGS", settings)
     end
 end
 
 if not modelCombatLogHistory and rawget(C_CombatLog, "RefilterEntries") == nil then
     function C_CombatLog.RefilterEntries()
-        FireEvent("COMBAT_LOG_REFILTER_ENTRIES")
+        A_Admin.FireEvent("COMBAT_LOG_REFILTER_ENTRIES")
     end
 end
 
@@ -304,7 +304,7 @@ end -- not modelCombatLogHistory (secure history fallbacks)
 if not modelCombatLogHistory and rawget(secureCombatLog, "CreateCombatLogMessage") == nil then
     function secureCombatLog.CreateCombatLogMessage(message, red, green, blue, order)
         StoreMessage(CombatLogState(), message, red, green, blue, order)
-        FireEvent("COMBAT_LOG_MESSAGE", message, red, green, blue, order)
+        A_Admin.FireEvent("COMBAT_LOG_MESSAGE", message, red, green, blue, order)
         return true
     end
 end

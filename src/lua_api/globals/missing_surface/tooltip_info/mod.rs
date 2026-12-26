@@ -303,6 +303,7 @@ pub(crate) fn tooltip_for_link_spell(state: &mut LuaState, id: u32) -> Val {
     spell::tooltip_for_spell_options(state, id, true, true)
 }
 
+pub(crate) use probes::trade_skill_item_tooltip;
 pub(crate) use spell::{cast_time_text, tooltip_for_mount_link};
 
 pub(crate) fn uses_stance_spell_content() -> bool {
