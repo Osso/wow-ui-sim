@@ -3,6 +3,7 @@
 //! native restrictions are unknown.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::math_extensions::random_index;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -125,17 +126,8 @@ fn summon_random_pet(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn choose_random_pet(state: &mut LuaState, candidates: &[String]) -> LuaResult<Option<String>> {
-    use crate::lua_api::methods::{call_function_state, table_get};
-    if candidates.is_empty() {
-        return Ok(None);
-    }
-    let math = table_get(state, Val::Table(state.global), "math");
-    let random = table_get(state, math, "random");
-    let result = call_function_state(state, random, &[Val::Num(candidates.len() as f64)])?;
-    let Val::Num(index) = result else {
-        return Ok(None);
-    };
-    Ok(candidates.get((index as usize).saturating_sub(1)).cloned())
+    let index = random_index(state, candidates.len())?;
+    Ok(index.and_then(|index| candidates.get(index)).cloned())
 }
 
 fn pickup_random_pet(state: &mut LuaState) -> LuaResult<u32> {

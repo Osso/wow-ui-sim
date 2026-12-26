@@ -533,11 +533,7 @@ fn mount_set_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
 
 fn mount_summon_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let requested_id = u32::from_stack(state, 1)?;
-    if requested_id == 0 {
-        summon_mount_by_id(state, requested_id)?;
-    } else {
-        mount_summon::summon_by_id(state, requested_id)?;
-    }
+    mount_summon::summon_by_id(state, requested_id)?;
     Ok(0)
 }
 
@@ -547,15 +543,7 @@ pub(crate) fn summon_mount_by_id(state: &mut LuaState, requested_id: u32) -> Lua
         sim.world
             .mounts
             .iter()
-            .filter(|mount| {
-                mount.is_collected
-                    && mount.is_usable
-                    && if requested_id == 0 {
-                        sim.world.favorite_mounts.contains(&mount.mount_id)
-                    } else {
-                        mount.mount_id == requested_id
-                    }
-            })
+            .filter(|mount| mount.is_collected && mount.is_usable && mount.mount_id == requested_id)
             .map(|mount| mount.mount_id)
             .min()
     };

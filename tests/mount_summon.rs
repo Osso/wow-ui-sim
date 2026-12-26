@@ -227,3 +227,87 @@ fn a_refused_second_mount_leaves_the_player_on_foot() {
         "#,
     );
 }
+
+/// Changes the favorite mark of a mount through its row in the journal.
+const SET_FAVORITE: &str = r#"
+    function setFavorite(mount, favorite)
+        for index = 1, C_MountJournal.GetNumDisplayedMounts() do
+            if C_MountJournal.GetDisplayedMountID(index) == mount then
+                C_MountJournal.SetIsFavorite(index, favorite)
+                return
+            end
+        end
+        error("no row of mount " .. mount)
+    end
+    for _, mount in ipairs(C_MountJournal.GetMountIDs()) do
+        setFavorite(mount, false)
+    end
+    wipeEvents()
+"#;
+
+#[test]
+fn a_random_summon_without_a_favorite_is_an_error() {
+    let env = env();
+    run(&env, SET_FAVORITE);
+    run(
+        &env,
+        r#"
+        C_MountJournal.SummonByID(0)
+        checkEvents("ERROR " .. ERR_MOUNT_NO_FAVORITES)
+        setFavorite(91, true)
+        A_Admin.SetMountCollected(91, false)
+        wipeEvents()
+        C_MountJournal.SummonByID(0)
+        checkEvents("ERROR " .. ERR_MOUNT_NO_FAVORITES)
+        A_Admin.SetInCombat(true)
+        wipeEvents()
+        C_MountJournal.SummonByID(0)
+        checkEvents("ERROR " .. SPELL_FAILED_AFFECTING_COMBAT)
+        checkMount(nil)
+        "#,
+    );
+}
+
+#[test]
+fn a_random_summon_casts_the_favorite_and_then_dismounts() {
+    let env = env();
+    run(&env, SET_FAVORITE);
+    run(
+        &env,
+        r#"
+        setFavorite(6, true)
+        C_MountJournal.SummonByID(0)
+        checkMount(nil, "Brown Horse")
+        "#,
+    );
+    finish_cast(&env);
+    run(
+        &env,
+        r#"
+        checkMount(6)
+        C_MountJournal.SummonByID(0)
+        checkMount(nil)
+        "#,
+    );
+}
+
+#[test]
+fn a_random_summon_reaches_each_favorite() {
+    let env = env();
+    run(&env, SET_FAVORITE);
+    run(
+        &env,
+        r#"
+        setFavorite(6, true)
+        setFavorite(91, true)
+        local seen = {}
+        for _ = 1, 64 do
+            C_MountJournal.SummonByID(0)
+            seen[assert(UnitCastingInfo("player"))] = true
+            assert(SpellStopCasting())
+            A_Admin.SetGCD(0)
+        end
+        assert(seen["Brown Horse"] and seen["Swift Palomino"])
+        "#,
+    );
+}

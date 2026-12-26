@@ -3,6 +3,7 @@
 
 use crate::lua_api::globals::combat_verbs::execute_spell_on_optional_unit;
 use crate::lua_api::globals::font_strings_collection::mount_journal::summon_mount_by_id;
+use crate::lua_api::globals::real::math_extensions::random_index;
 use crate::lua_api::globals::real::shapeshift::{AuraChanges, publish_auras};
 use crate::lua_api::globals::state_backed_queries::{
     dispatch_event_now, dispatch_named_game_error,
@@ -12,16 +13,63 @@ use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
-/// `C_MountJournal.SummonByID` with a mount. VERIFIED on Retail and Mists (clean room answer 307,
-/// A): an active mount ends first, also if the check then refuses the new one.
+/// `C_MountJournal.SummonByID`, and the mount action of a slot. The ID 0 is a random favorite.
 pub(crate) fn summon_by_id(state: &mut LuaState, mount_id: u32) -> LuaResult<()> {
+    if mount_id == 0 {
+        summon_random_favorite(state)
+    } else {
+        summon_mount(state, mount_id)
+    }
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 307, A): an active mount only ends, and combat
+/// comes before the choice. UNKNOWN: how the client prefers a type of mount, so the choice is even.
+fn summon_random_favorite(state: &mut LuaState) -> LuaResult<()> {
+    if active_mount(&*borrow_state(state)?).is_some() {
+        return set_player_mount(state, None);
+    }
+    if borrow_state(state)?.player.in_combat {
+        return report_refusal(state, "SPELL_FAILED_AFFECTING_COMBAT");
+    }
+    let candidates = usable_favorites(&*borrow_state(state)?);
+    let choice = random_index(state, candidates.len())?.and_then(|index| candidates.get(index));
+    match choice {
+        Some(mount_id) => summon_mount(state, *mount_id),
+        None => report_no_favorite(state),
+    }
+}
+
+fn usable_favorites(sim: &SimState) -> Vec<u32> {
+    let mounts = sim.world.mounts.iter().map(|mount| mount.mount_id);
+    mounts
+        .filter(|id| sim.world.favorite_mounts.contains(id))
+        .filter(|id| journal_refusal(sim, *id).is_none())
+        .collect()
+}
+
+fn report_no_favorite(state: &mut LuaState) -> LuaResult<()> {
+    let has_mounts = !borrow_state(state)?.world.mounts.is_empty();
+    if has_mounts {
+        dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_MOUNT_NO_FAVORITES",
+            "ERR_MOUNT_NO_FAVORITES",
+        )
+    } else {
+        report_no_mount(state)
+    }
+}
+
+fn report_no_mount(state: &mut LuaState) -> LuaResult<()> {
+    dispatch_named_game_error(state, "LE_GAME_ERR_MOUNT_NO_MOUNTS", "ERR_MOUNT_NO_MOUNTS")
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 307, A): an active mount ends first, also if
+/// the check then refuses the new one.
+fn summon_mount(state: &mut LuaState, mount_id: u32) -> LuaResult<()> {
     let spell_id = spell_of_mount(&*borrow_state(state)?, mount_id);
     let Some(spell_id) = spell_id else {
-        return dispatch_named_game_error(
-            state,
-            "LE_GAME_ERR_MOUNT_NO_MOUNTS",
-            "ERR_MOUNT_NO_MOUNTS",
-        );
+        return report_no_mount(state);
     };
     let active = active_mount(&*borrow_state(state)?);
     if active.is_some() {
