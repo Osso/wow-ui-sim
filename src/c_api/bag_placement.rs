@@ -1,0 +1,90 @@
+//! Where a received item goes. INFERRED order: the stacks with room, then the free slots.
+//! No stack exceeds the limit of the item, and no other item loses its slot.
+
+use super::container_inventory::matching_stack_room;
+use crate::lua_api::SimState;
+use sim_inventory::BagItem;
+use std::ops::RangeInclusive;
+
+type BagSlot = (i32, i32);
+
+/// The slots that take a received item, with the count for each.
+pub(crate) struct Placement {
+    item: BagItem,
+    parts: Vec<(BagSlot, i32)>,
+}
+
+/// The slots of `bags` for `count` of a new item, or `None` without room for all of them.
+/// Only a general bag gives a free slot. An item without a record does not stack.
+pub(crate) fn plan_placement(
+    sim: &SimState,
+    bags: RangeInclusive<i32>,
+    item_id: u32,
+    count: i32,
+) -> Option<Placement> {
+    let item = BagItem {
+        item_id,
+        stack_count: count,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+        owned_identity: None,
+    };
+    let limit = sim
+        .item_info(item_id)
+        .map_or(1, |info| info.stackable as i32);
+    let free_slots = sim
+        .inventory()
+        .free_general_bag_slots()
+        .filter(|(bag, _)| bags.contains(bag))
+        .map(|slot| (slot, limit.max(1)));
+    let mut left = count;
+    let mut parts = Vec::new();
+    for (slot, room) in stacks_with_room(sim, &bags, &item)
+        .into_iter()
+        .chain(free_slots)
+    {
+        if left <= 0 {
+            break;
+        }
+        let part = room.min(left);
+        parts.push((slot, part));
+        left -= part;
+    }
+    (left <= 0).then_some(Placement { item, parts })
+}
+
+fn stacks_with_room(
+    sim: &SimState,
+    bags: &RangeInclusive<i32>,
+    item: &BagItem,
+) -> Vec<(BagSlot, i32)> {
+    let mut stacks: Vec<_> = sim
+        .bag_items
+        .iter()
+        .filter(|((bag, _), _)| bags.contains(bag))
+        .filter_map(|(&slot, stack)| Some((slot, matching_stack_room(sim, item, stack)?)))
+        .filter(|&(_, room)| room > 0)
+        .collect();
+    stacks.sort_unstable();
+    stacks
+}
+
+impl Placement {
+    /// Puts the item into its slots, which are new then, and returns them.
+    pub(crate) fn store(self, sim: &mut SimState) -> Vec<BagSlot> {
+        let mut slots = Vec::new();
+        for (slot, count) in self.parts {
+            if let Some(stack) = sim.bag_items.get_mut(&slot) {
+                stack.stack_count += count;
+                sim.new_bag_items.insert(slot);
+            } else {
+                let mut stack = self.item.clone();
+                stack.stack_count = count;
+                sim.inventory_mut().insert_new_bag_item(slot, stack);
+            }
+            slots.push(slot);
+        }
+        slots
+    }
+}

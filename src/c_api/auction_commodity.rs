@@ -1,5 +1,6 @@
 //! State and replies for the C_AuctionHouse commodity purchase flow.
 
+use super::bag_placement::plan_placement;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{CommodityPurchaseQuote, CommoditySearchResultInfo};
@@ -7,11 +8,11 @@ use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_inventory::BagItem;
+use sim_inventory::CARRIED_BAG_IDS;
+use std::collections::BTreeSet;
 
 // Existing simulator quote window; native hold time is not established by R88h142.
 const QUOTE_SECONDS: f64 = 15.0;
-const PURCHASE_BAG_SLOT: (i32, i32) = (4, 0);
 
 pub(crate) fn queue_results_received(state: &mut LuaState, item_id: i32) -> LuaResult<()> {
     let should_queue = {
@@ -82,7 +83,8 @@ fn publish_quote(state: &mut LuaState, quantity: i32, total: i64) -> LuaResult<(
 
 pub(crate) fn confirm_purchase(state: &mut LuaState) -> LuaResult<u32> {
     let (item_id, quantity) = read_purchase(state)?;
-    if commit_purchase(state, item_id, quantity)? {
+    if let Some(bags) = commit_purchase(state, item_id, quantity)? {
+        super::new_items::publish_bag_receipts(state, bags)?;
         dispatch_event_now(state, "COMMODITY_PURCHASE_SUCCEEDED", &[])?;
         dispatch_event_now(
             state,
@@ -145,30 +147,39 @@ fn buyable_quantity(lot: &CommoditySearchResultInfo) -> i32 {
     (lot.quantity - lot.num_owner_items).max(0)
 }
 
-fn commit_purchase(state: &LuaState, item_id: i32, quantity: i32) -> LuaResult<bool> {
+/// Pays and stores the purchase; returns the changed bags. INFERRED: a purchase without room in
+/// the bags fails and costs nothing.
+fn commit_purchase(
+    state: &LuaState,
+    item_id: i32,
+    quantity: i32,
+) -> LuaResult<Option<BTreeSet<i32>>> {
     let mut sim = borrow_state_mut(state)?;
     let Some(quote) = sim.commodity_purchase_quote.take() else {
-        return Ok(false);
+        return Ok(None);
     };
     if quote.item_id != item_id
         || quote.quantity != quantity
         || quote.expires_at <= sim.clock_elapsed().as_secs_f64()
     {
-        return Ok(false);
+        return Ok(None);
     }
     if sim.player.money < quote.total_price {
-        return Ok(false);
+        return Ok(None);
     }
+    let Some(placement) = plan_placement(&sim, CARRIED_BAG_IDS, item_id as u32, quantity) else {
+        return Ok(None);
+    };
     let Some(bucket) = sim.auction_commodity_searches.get_mut(&item_id) else {
-        return Ok(false);
+        return Ok(None);
     };
     if quote_total(&bucket.entries, quantity) != Some(quote.total_price) {
-        return Ok(false);
+        return Ok(None);
     }
     drain_listings(&mut bucket.entries, quantity);
     sim.player.money -= quote.total_price;
-    deposit_purchase(&mut sim, item_id as u32, quantity);
-    Ok(true)
+    let slots = placement.store(&mut sim);
+    Ok(Some(slots.into_iter().map(|(bag, _)| bag).collect()))
 }
 
 fn drain_listings(listings: &mut Vec<CommoditySearchResultInfo>, quantity: i32) {
@@ -180,28 +191,4 @@ fn drain_listings(listings: &mut Vec<CommoditySearchResultInfo>, quantity: i32) 
         remaining -= taken;
         lot.quantity > 0
     });
-}
-
-fn deposit_purchase(sim: &mut crate::lua_api::state::SimState, item_id: u32, quantity: i32) {
-    use std::collections::hash_map::Entry;
-    let new_stack = || BagItem {
-        item_id,
-        stack_count: quantity,
-        hyperlink: None,
-        durability: None,
-        applied_transmog: None,
-        owned_identity: None,
-    };
-    match sim.bag_items.entry(PURCHASE_BAG_SLOT) {
-        Entry::Occupied(mut entry) if entry.get().item_id == item_id => {
-            entry.get_mut().stack_count += quantity
-        }
-        Entry::Occupied(mut entry) => {
-            entry.insert(new_stack());
-        }
-        Entry::Vacant(entry) => {
-            entry.insert(new_stack());
-        }
-    }
-    sim.new_bag_items.insert(PURCHASE_BAG_SLOT);
 }

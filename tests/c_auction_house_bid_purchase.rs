@@ -19,8 +19,6 @@ use wow_ui_sim::lua_api::state::{
 
 const MOONCLOTH_ID: i32 = 14342;
 const STARTING_MONEY: i64 = 1_000_000;
-const BAG_INDEX: i32 = 4;
-const BAG_SLOT: i32 = 0;
 
 fn env_with_money() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -363,12 +361,11 @@ fn confirm_commodities_purchase_deposits_into_player_bag() {
         .unwrap();
 
     let state = env.state().borrow();
-    let slot = state
-        .bag_items
-        .get(&(BAG_INDEX, BAG_SLOT))
-        .expect("commodity lands in deterministic deposit slot");
-    assert_eq!(slot.item_id, MOONCLOTH_ID as u32);
-    assert_eq!(slot.stack_count, 7);
+    let mut stacks = state.bag_items.values();
+    let stack = stacks
+        .find(|item| item.item_id == MOONCLOTH_ID as u32)
+        .expect("commodity lands in the bags");
+    assert_eq!(stack.stack_count, 7);
 }
 
 #[test]

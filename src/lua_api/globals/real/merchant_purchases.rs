@@ -15,7 +15,7 @@
 
 use super::cursor_model;
 use super::merchant_filter::visible_merchant_item;
-use crate::c_api::container_inventory::matching_stack_room;
+use crate::c_api::bag_placement::plan_placement;
 use crate::c_api::cursor_hold;
 use crate::c_api::item_count::is_carried_container;
 use crate::c_api::item_location::ItemSlot;
@@ -27,6 +27,7 @@ use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use sim_inventory::{BagItem, CARRIED_BAG_IDS};
+use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
 const GENERAL_BAGS: RangeInclusive<i32> = 0..=4;
@@ -184,29 +185,6 @@ pub(crate) fn affordable(sim: &SimState, price: u64, costs: &[Cost], quantity: u
         })
 }
 
-fn find_purchase_slot(
-    sim: &SimState,
-    bags: RangeInclusive<i32>,
-    incoming: &BagItem,
-) -> Option<(i32, i32)> {
-    let locations =
-        bags.flat_map(|bag| (1..=sim.inventory().bag_num_slots(bag)).map(move |slot| (bag, slot)));
-    let mut partial = None;
-    for location in locations {
-        let Some(dest) = sim.bag_items.get(&location) else {
-            return Some(location);
-        };
-        // INFERRED: with no empty slot, admit a compatible stack that fits the full purchase.
-        if partial.is_none()
-            && matching_stack_room(sim, incoming, dest)
-                .is_some_and(|room| room >= incoming.stack_count)
-        {
-            partial = Some(location);
-        }
-    }
-    partial
-}
-
 fn take_bag_items(sim: &mut SimState, item_id: u32, mut needed: i32) {
     let mut locations: Vec<_> = sim
         .bag_items
@@ -251,39 +229,60 @@ pub(crate) enum Destination {
 }
 
 /// The place that a purchase or a sale changed.
-#[derive(Clone, Copy)]
 enum Changed {
-    Bag(i32),
+    Bags(BTreeSet<i32>),
     Equipment { slot: i32, is_empty: bool },
+}
+
+impl Changed {
+    fn bag(bag: i32) -> Self {
+        Self::Bags([bag].into())
+    }
 }
 
 fn store_purchase(
     sim: &mut SimState,
     destination: Destination,
-    incoming: BagItem,
+    item_id: u32,
+    quantity: i32,
 ) -> Option<Changed> {
-    let location = match destination {
+    let placement = match destination {
         Destination::Equipment(slot) => {
-            let item = crate::c_api::item_spell::equipped_from_bag_item(&incoming);
+            let item =
+                crate::c_api::item_spell::equipped_from_bag_item(&new_stack(item_id, quantity));
             sim.player.equipped_items.insert(slot, item);
             return Some(Changed::Equipment {
                 slot,
                 is_empty: false,
             });
         }
-        Destination::AnyBag => find_purchase_slot(sim, GENERAL_BAGS, &incoming),
+        Destination::BagSlot(bag, slot) => {
+            let slot = empty_purchase_slot(sim, (bag, slot))?;
+            let stack = new_stack(item_id, quantity);
+            sim.inventory_mut().insert_new_bag_item(slot, stack);
+            return Some(Changed::bag(bag));
+        }
+        Destination::AnyBag => plan_placement(sim, CARRIED_BAG_IDS, item_id, quantity),
         Destination::Bag(bag) if GENERAL_BAGS.contains(&bag) => {
-            find_purchase_slot(sim, bag..=bag, &incoming)
+            plan_placement(sim, bag..=bag, item_id, quantity)
         }
         Destination::Bag(_) => None,
-        Destination::BagSlot(bag, slot) => empty_purchase_slot(sim, (bag, slot)),
     }?;
-    if let Some(dest) = sim.bag_items.get_mut(&location) {
-        dest.stack_count += incoming.stack_count;
-    } else {
-        sim.inventory_mut().insert_new_bag_item(location, incoming);
+    let slots = placement.store(sim);
+    Some(Changed::Bags(
+        slots.into_iter().map(|(bag, _)| bag).collect(),
+    ))
+}
+
+fn new_stack(item_id: u32, stack_count: i32) -> BagItem {
+    BagItem {
+        item_id,
+        stack_count,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+        owned_identity: None,
     }
-    Some(Changed::Bag(location.0))
 }
 
 fn fire_purchase(state: &mut LuaState, changed: Changed, currency: bool) -> LuaResult<()> {
@@ -292,8 +291,10 @@ fn fire_purchase(state: &mut LuaState, changed: Changed, currency: bool) -> LuaR
         dispatch_event_now(state, "CURRENCY_DISPLAY_UPDATE", &[])?;
     }
     match changed {
-        Changed::Bag(bag) => {
-            dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
+        Changed::Bags(bags) => {
+            for bag in bags {
+                dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
+            }
         }
         Changed::Equipment { slot, is_empty } => dispatch_event_now(
             state,
@@ -317,16 +318,8 @@ fn purchase(
     if quantity == 0 || !affordable(sim, record.price, &costs, u64::from(quantity)) {
         return None;
     }
-    let incoming = BagItem {
-        item_id,
-        stack_count: i32::try_from(quantity).ok()?,
-        hyperlink: None,
-        durability: None,
-        applied_transmog: None,
-        owned_identity: None,
-    };
     // Without room for the item, nothing is paid.
-    let changed = store_purchase(sim, destination, incoming)?;
+    let changed = store_purchase(sim, destination, item_id, i32::try_from(quantity).ok()?)?;
     sim.player.money -= (record.price * u64::from(quantity)) as i64;
     pay_costs(sim, &costs, quantity);
     let currency = costs.iter().any(|cost| matches!(cost, Cost::Currency(..)));
@@ -439,7 +432,7 @@ pub(crate) fn sell_player_bag_slot(state: &mut LuaState, slot: (i32, i32)) -> Lu
     let sold = sell_stack(&mut sim, slot).is_some();
     drop(sim);
     if sold {
-        fire_purchase(state, Changed::Bag(slot.0), false)?;
+        fire_purchase(state, Changed::bag(slot.0), false)?;
     }
     Ok(true)
 }
@@ -507,7 +500,7 @@ pub(super) fn can_request_sale(sim: &SimState) -> bool {
 /// The reply of the server. `None`: it refuses the item.
 fn sell_held_stack(sim: &mut SimState) -> Option<Changed> {
     let changed = match cursor_hold::held_slot(sim)? {
-        ItemSlot::Bag(bag, _) if CARRIED_BAG_IDS.contains(&bag) => Changed::Bag(bag),
+        ItemSlot::Bag(bag, _) if CARRIED_BAG_IDS.contains(&bag) => Changed::bag(bag),
         ItemSlot::Bag(..) => return None,
         ItemSlot::Equipment(slot) => Changed::Equipment {
             slot,
@@ -537,14 +530,9 @@ fn buy_back(sim: &mut SimState, index: i64) -> Option<i32> {
     if money < entry.price {
         return None;
     }
-    let item = entry.owned_item.unwrap_or(BagItem {
-        item_id: entry.item_id,
-        stack_count: entry.quantity as i32,
-        hyperlink: None,
-        durability: None,
-        applied_transmog: None,
-        owned_identity: None,
-    });
+    let item = entry
+        .owned_item
+        .unwrap_or_else(|| new_stack(entry.item_id, entry.quantity as i32));
     let bag = sim.inventory_mut().receive_bag_item(item)?;
     sim.player.money -= entry.price as i64;
     sim.merchant_buyback_items.remove(slot);
@@ -555,7 +543,7 @@ fn buyback_item(state: &mut LuaState) -> LuaResult<u32> {
     let index = i64::from_stack(state, 1)?;
     let bag = buy_back(&mut *borrow_state_mut(state)?, index);
     if let Some(bag) = bag {
-        fire_purchase(state, Changed::Bag(bag), false)?;
+        fire_purchase(state, Changed::bag(bag), false)?;
     }
     Ok(0)
 }

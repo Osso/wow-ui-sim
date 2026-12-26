@@ -234,6 +234,27 @@ fn a_crafted_item_does_not_stack_in_the_first_bank_bag() {
 }
 
 #[test]
+fn a_crafted_stack_respects_the_limit() {
+    const ROUGH_STONE: u32 = 2835;
+    let bags = [
+        (ROUGH_GRINDING_STONE, 1),
+        (ROUGH_STONE, 4),
+        (BLACKSMITH_HAMMER, 1),
+    ];
+    let env = open_window(BLACKSMITHING_SPELL, &bags);
+    let limit = {
+        let mut sim = env.state().borrow_mut();
+        let limit = sim.item_info(ROUGH_GRINDING_STONE).unwrap().stackable as i32;
+        sim.bag_items.get_mut(&(0, 1)).unwrap().stack_count = limit - 1;
+        limit
+    };
+    run(&env, r#"DoTradeSkill(tradeRow("Rough Grinding Stone"), 2)"#);
+    assert_eq!(env.state().borrow().bag_items[&(0, 1)].stack_count, limit);
+    assert_eq!(carried(&env, ROUGH_GRINDING_STONE), limit + 1);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
 fn trade_skill_tooltips_show_the_product_and_its_reagents() {
     let env = open_window(BLACKSMITHING_SPELL, &[]);
     run(
