@@ -129,12 +129,13 @@ fn cast_spell_book_item_instant_spell() {
         let env = env();
         env.exec("TargetUnit('party1')").expect("target party1");
 
-        // Era and Wrath teach no Crusader Strike by level: data/spellbook/era.tsv and
-        // wrath.tsv have no spell 35395, so the player learns it first.
+        // Era, Wrath and Forever teach no Crusader Strike by level: data/spellbook/era.tsv,
+        // wrath.tsv and wowforever.tsv have no spell 35395, so the player learns it first.
         #[cfg(any(
             feature = "client-wrath",
             feature = "client-era",
-            feature = "client-anniversary"
+            feature = "client-anniversary",
+            feature = "client-wowforever"
         ))]
         env.exec("A_Admin.LearnSpell(35395)").expect("learn Crusader Strike");
 
