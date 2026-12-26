@@ -24,6 +24,7 @@ local function count_item(item_id)
 end
 "#;
 
+#[cfg(trade_skill_ui_api)]
 const ABANDON_LUA: &str = if cfg!(modern_retail_api) {
     "AbandonProfession = C_SkillInfo.AbandonSkill"
 } else {

@@ -91,7 +91,12 @@ fn leave_party_clears_roster_and_fires_event() {
             st.party_assistant_exclusions.insert(player_name);
         }
     }
-    env.exec("C_PartyInfo.LeaveParty()").unwrap();
+    env.exec(if cfg!(modern_retail_api) {
+        "C_PartyInfo.LeaveParty()"
+    } else {
+        "LeaveParty()"
+    })
+    .unwrap();
     let st = env.state().borrow();
     assert!(st.party_members.is_empty());
     assert!(!st.party_group_active);

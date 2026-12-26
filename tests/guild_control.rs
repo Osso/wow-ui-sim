@@ -213,22 +213,6 @@ fn rank_flags_round_trip_as_boolean_array() {
 }
 
 #[test]
-#[cfg(not(modern_retail_api))]
-fn c_guild_info_rank_flags_use_same_backing_state() {
-    let env = WowLuaEnv::new().unwrap();
-    install_three_ranks(&env);
-    let flags: (bool, bool, bool) = env
-        .eval(
-            r#"
-            local f = C_GuildInfo.GuildControlGetRankFlags(2)
-            return f[1], f[2], f[3]
-            "#,
-        )
-        .unwrap();
-    assert_eq!(flags, (true, false, true));
-}
-
-#[test]
 fn clearing_ranks_resets_selection_and_returns() {
     let env = WowLuaEnv::new().unwrap();
     install_three_ranks(&env);

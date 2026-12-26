@@ -4,10 +4,9 @@
 //! close-button OnClick path at lua:174 that calls
 //! `C_ArrowCalloutManager.AcknowledgeCallout`.
 
-#![cfg(not(modern_retail_api))]
-
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(not(modern_retail_api))]
 const SAMPLE_TUTORIAL_INFO: &str = r#"
     return {
         calloutID = 42,
@@ -26,13 +25,16 @@ fn c_arrow_callout_manager_globals_are_registered() {
     let namespace_kind: String = env.eval("return type(C_ArrowCalloutManager)").unwrap();
     assert_eq!(namespace_kind, "table");
 
-    for fn_name in [
-        "ShowCallout",
-        "HideCallout",
-        "AcknowledgeCallout",
-        "IsCalloutActive",
-        "IsCalloutAcknowledged",
-    ] {
+    // Retail, PTR and Forever publish only the two functions that the client registers.
+    let classic_only: &[&str] = if cfg!(modern_retail_api) {
+        &[]
+    } else {
+        &["ShowCallout", "IsCalloutActive", "IsCalloutAcknowledged"]
+    };
+    for fn_name in ["HideCallout", "AcknowledgeCallout"]
+        .iter()
+        .chain(classic_only)
+    {
         let kind: String = env
             .eval(&format!("return type(C_ArrowCalloutManager.{fn_name})"))
             .unwrap();
@@ -40,6 +42,7 @@ fn c_arrow_callout_manager_globals_are_registered() {
     }
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn show_callout_populates_active_set_and_returns_true() {
     let env = WowLuaEnv::new().expect("env");
@@ -65,6 +68,7 @@ fn show_callout_populates_active_set_and_returns_true() {
     assert_eq!(entry.ui_widget_set_id, None);
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn show_callout_without_callout_id_returns_false() {
     let env = WowLuaEnv::new().expect("env");
@@ -77,6 +81,7 @@ fn show_callout_without_callout_id_returns_false() {
     assert!(env.state().borrow().arrow_callouts.active.is_empty());
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn show_callout_fires_show_arrow_callout_event_with_payload() {
     let env = WowLuaEnv::new().expect("env");
@@ -106,6 +111,7 @@ fn show_callout_fires_show_arrow_callout_event_with_payload() {
     assert_eq!(first, "SHOW_ARROW_CALLOUT:7");
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn hide_callout_clears_entry_and_fires_event() {
     let env = WowLuaEnv::new().expect("env");
@@ -158,6 +164,7 @@ fn hide_callout_with_nil_argument_is_a_noop() {
     assert!(env.state().borrow().arrow_callouts.active.is_empty());
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn acknowledge_callout_marks_id_clears_active_and_writes_cvar() {
     let env = WowLuaEnv::new().expect("env");
@@ -201,6 +208,7 @@ fn acknowledged_cvar_is_comma_separated_in_ascending_order() {
     assert_eq!(cvar, "2,7,13");
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn is_callout_active_reflects_show_and_hide() {
     let env = WowLuaEnv::new().expect("env");
@@ -228,6 +236,7 @@ fn is_callout_active_reflects_show_and_hide() {
     assert!(!other);
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn is_callout_acknowledged_reflects_acknowledge() {
     let env = WowLuaEnv::new().expect("env");
@@ -244,6 +253,7 @@ fn is_callout_acknowledged_reflects_acknowledge() {
     assert!(after);
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn close_button_onclick_path_acknowledges_tutorial_callout() {
     // Mirrors `ArrowCalloutCloseButtonMixin:OnClick` at
