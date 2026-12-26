@@ -67,8 +67,9 @@ class NamedDurations(Tables):
 class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
+    # After an index any text can follow, `$s1d6`; without one a letter makes another name, `$sp`.
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbqeSDMAoOTU])([1-9])?(?![A-Za-z])"
+        r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbqeSDMAOTU])(?:([1-9])|(?![A-Za-z]))"
     )
     REFERENCE = re.compile(r"\$@spelldesc(\d+)")
 

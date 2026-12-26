@@ -75,6 +75,7 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - `tests/spell_text_markers.rs`: no spell, recipe or trait description shows the mark of an amount.
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.
 - `tests/forever_fix_63.rs`, `tests/forever_fix_64.rs`, `tests/forever_items_66.rs`: food and potions on Forever.
+- `tools/test_gen_item_effect_texts.py`: tokens with text behind the index, and no raw token in a committed text.
 - Unit tests in `cooldown_text.rs`, `item_effect_texts.rs` and `spell_description_resolver/amount_text.rs`.
 
 ## Known gaps

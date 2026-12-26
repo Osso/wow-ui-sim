@@ -13898,7 +13898,7 @@
 1216148		Collect the appearances of the Ornaments of the Spring Butterfly.
 1216150		Collect the appearances of the Ornaments of the Blood Monarch.
 1216162		Place down an Exploded Plunger. You may push and pull on the plunger with all your might to demonstrate your strength to whomever might be interested. If used in Undermine, your Strength becomes 8% more impressive.
-1216185		Roll 21d6 and hope for the best! If rolled in Undermine, your Agility will be increased by X%, where X is the total of your roll. A roll of Snake Eyes may result in a terrible fate.
+1216185		Roll 2d6 and hope for the best! If rolled in Undermine, your Agility will be increased by X%, where X is the total of your roll. A roll of Snake Eyes may result in a terrible fate.
 1216235		Nerubian knickknacks to be sold to the highest bidder... until you came along.
 1216285		Drops a floatmingo on the ground to confuse and distract your foes. Lasts for 15 sec or until it pops. Can only be used in Undermine.
 1216352		Brann's spells and abilities have the chance to commission the pocket factory to build 3 turrets to assist for 20 sec.
@@ -15660,7 +15660,7 @@
 1247075		Add this Decor to your House Chest.
 1247076		Add this Decor to your House Chest.
 1247083		Deploy a W-47CH D0G unit that will calm the nerves of nearby party members, halting the expiration of Thalassian Flasks, Phials, and Well Fed effects. The pylon is extremely fragile and will detonate in the presence of violence.
-1247091		Slink into darkness and reduce the chance for enemies to detect your presence. Effect lasts for ${90000000}4s-1 min (dependent on potion quality) or ends upon moving.
+1247091		Slink into darkness and reduce the chance for enemies to detect your presence. Effect lasts for 20s-1 min (dependent on potion quality) or ends upon moving.
 1247093		Add a socket to a War Within Season 3 item that does not already have one. Can be used on Helms, Bracers, or Belts. Cannot be used on PvP equipment.
 1247149		Open a wormhole that allows the user to quickly travel to a random Midnight location.
 1247244		Quench the blade in the essence of dead creatures near you.
