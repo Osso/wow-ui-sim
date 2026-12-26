@@ -198,18 +198,14 @@ fn blizzard_death_recap_c_namespace_is_available(env: &WowLuaEnv) {
     let namespace_present: bool = env
         .eval(
             "return type(C_DeathRecap) == 'table' \
-                and type(C_DeathRecap.GetKillingBlows) == 'function' \
-                and type(C_DeathRecap.GetMostRecentDeathRecap) == 'function'",
+                and type(C_DeathRecap.GetRecapEvents) == 'function' \
+                and type(C_DeathRecap.HasRecapEvents) == 'function'",
         )
         .expect("C_DeathRecap namespace query should succeed");
     assert!(
         namespace_present,
-        "C_DeathRecap should be registered with at least GetKillingBlows + \
-         GetMostRecentDeathRecap (backed by SimState.death_recaps in \
-         src/c_api/c_death_recap.rs). \
-         DeathRecapMixin:BuildDataProvider also calls C_DeathRecap.GetRecapEvents(recapID) and \
-         C_DeathRecap.GetRecapMaxHealth(recapID) — both guarded with `or {{}}` / nil fallback \
-         so the addon load itself does not require those probes to be present"
+        "C_DeathRecap should be registered with GetRecapEvents and HasRecapEvents \
+         (backed by SimState.death_recaps in src/c_api/c_death_recap.rs)"
     );
 }
 }

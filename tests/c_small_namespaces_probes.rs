@@ -19,6 +19,7 @@ fn trophy_hall_get_trophy_info_returns_nil() {
 // ── C_StableInfo ─────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn stable_info_is_at_pet_stable_false_by_default() {
     let env = env();
     let result: bool = env.eval("return C_StableInfo.IsAtPetStable()").unwrap();
@@ -26,6 +27,7 @@ fn stable_info_is_at_pet_stable_false_by_default() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn stable_info_is_at_pet_stable_reflects_sim_state() {
     let env = env();
     {

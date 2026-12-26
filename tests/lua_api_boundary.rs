@@ -139,6 +139,7 @@ fn modeled_c_summon_info_exposes_inactive_request_shape() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn modeled_c_stable_info_reports_closed_stable_by_default() {
     let env = env();
     let at_pet_stable: bool = env.eval("return C_StableInfo.IsAtPetStable()").unwrap();

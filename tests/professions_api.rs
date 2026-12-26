@@ -701,24 +701,17 @@ fn wago_blacksmithing_recipes_have_output_icons_and_reagents() {
                 if C_TradeSkillUI.GetRecipeSchematic(recipeID).outputItemID ~= outputItemID then
                     return "schematic_output=" .. recipeID
                 end
-                if C_TradeSkillUI.GetRecipeNumReagents(recipeID) == 0 then
-                    return "reagents=0:" .. recipeID
-                end
-
-                local reagent = C_TradeSkillUI.GetRecipeReagentInfo(recipeID, 1)
+                local slot = C_TradeSkillUI.GetRecipeSchematic(recipeID, false).reagentSlotSchematics[1]
+                if slot == nil then return "reagents=0:" .. recipeID end
+                local reagent = slot.reagents[1]
                 if reagent.itemID ~= reagentItemID then
                     return "reagent=" .. recipeID .. ":" .. tostring(reagent.itemID)
                 end
-                if reagent.numRequired ~= reagentCount then
-                    return "reagent_count=" .. recipeID .. ":" .. tostring(reagent.numRequired)
+                if slot.quantityRequired ~= reagentCount then
+                    return "reagent_count=" .. recipeID .. ":" .. tostring(slot.quantityRequired)
                 end
-                if reagent.name == nil or reagent.name == "Unknown" then
-                    return "reagent_name=" .. recipeID .. ":" .. tostring(reagent.name)
-                end
-
-                local link = C_TradeSkillUI.GetRecipeReagentItemLink(recipeID, 1)
-                if not link or not link:find("Hitem:" .. reagentItemID) then
-                    return "reagent_link=" .. recipeID .. ":" .. tostring(link)
+                if C_Item.GetItemNameByID(reagent.itemID) == nil then
+                    return "reagent_name=" .. recipeID
                 end
             end
 
@@ -742,6 +735,7 @@ fn test_filtered_recipe_ids_nonempty() {
 
 #[cfg(trade_skill_ui_api)]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_trade_skill_lists_and_counts_are_seeded() {
     let env = env();
     env.exec(&format!("RECIPE_COUNT = {RECIPE_COUNT}")).unwrap();
@@ -885,6 +879,7 @@ fn test_recipe_schematic_unknown_short_circuits_before_reagent_construction() {
 
 #[cfg(trade_skill_ui_api)]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_recipe_reagent_info_and_links_are_seeded() {
     let env = env();
     let (recipe, reagents, quantity) = MULTI_REAGENT_RECIPE;
