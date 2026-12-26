@@ -4,15 +4,19 @@
 Usage: gen_spell_table.py --cache DIR [--out DIR] [CLIENT ...]
 
 Without CLIENT all tables are written. The build of each client is in `classic_db2.py`.
-A table has each spell of `SpellName` with its name and the icon of its `SpellMisc` row of
-difficulty 0. The icon is 0 without such a row. Layout, little endian, no compression:
+A table has each spell of `SpellName` with its name, its subtext (`Spell`), the icon, the school
+mask and three attributes of its `SpellMisc` row and the first target of its `SpellEffect` row 0.
+The rows are those of difficulty 0. A value is 0 or empty without its row. Layout, little endian,
+no compression:
 
-    u32 number of spells, u32 number of different icons
+    u32 number of spells, u32 number of different icons, u32 number of different detail records
     u32 spell IDs, ascending
     u32 offsets of the names of the spells
     u32 icon file IDs, ascending
     u16 icon of each spell, an index into the icon file IDs
-    names in UTF-8, each with a zero byte at its end; equal names are stored one time
+    u16 detail record of each spell, an index
+    detail records: u32 offset of the subtext, u8 school mask, u8 target, u16 flags (`FLAGS`)
+    names and subtexts in UTF-8, each with a zero byte at its end; equal texts are stored one time
 
 `crates/sim-data-profile/src/spell_table.rs` reads it. Each table is read back and compared
 with its CSV files before it is written.
@@ -23,61 +27,98 @@ import hashlib
 import json
 import struct
 from pathlib import Path
+from typing import NamedTuple
 
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 
-HEADER = struct.Struct("<2I")
+HEADER = struct.Struct("<3I")
+DETAIL = struct.Struct("<I2BH")
+# (column of `SpellMisc`, its bit, the flag): passive, trade spell, ranged auto attack.
+FLAGS = (("Attributes_0", 0x40, 1), ("Attributes_0", 0x20, 2), ("Attributes_9", 0x1000000, 4))
 CLIENTS = (*BUILDS, *MAINLINE_BUILDS)
 DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
 
 
+class Spell(NamedTuple):
+    name: str
+    icon: int = 0
+    subtext: str = ""
+    school: int = 0
+    target: int = 0
+    flags: int = 0
+
+    def detail(self):
+        return self[2:]
+
+
+def misc_values(row):
+    flags = sum(flag for column, bit, flag in FLAGS if int(row[column]) & bit)
+    icon, school = int(row["SpellIconFileDataID"]), int(row["SchoolMask"])
+    return {"icon": icon, "school": school, "flags": flags}
+
+
 def source_rows(tables):
-    """`{spell ID: (name, icon)}` of the CSV files."""
-    icons = {
-        int(row["SpellID"]): int(row["SpellIconFileDataID"])
+    """`{spell ID: Spell}` of the CSV files."""
+    misc = {
+        int(row["SpellID"]): misc_values(row)
         for row in tables.rows("SpellMisc")
         if row["DifficultyID"] == "0"
     }
-    names = tables.rows("SpellName")
-    spells = {int(row["ID"]): (row["Name_lang"], icons.get(int(row["ID"]), 0)) for row in names}
-    if len(spells) != len(names):
+    targets = {
+        int(row["SpellID"]): int(row["ImplicitTarget_0"])
+        for row in tables.rows("SpellEffect")
+        if row["DifficultyID"] == row["EffectIndex"] == "0"
+    }
+    subtexts = {int(row["ID"]): row["NameSubtext_lang"] for row in tables.rows("Spell")}
+    names = {int(row["ID"]): row["Name_lang"] for row in tables.rows("SpellName")}
+    if len(names) != len(tables.rows("SpellName")):
         raise ValueError(f"{tables.client}: SpellName has two rows with the same ID")
-    return spells
+
+    def values(spell):
+        found = {"subtext": subtexts.get(spell, ""), "target": targets.get(spell, 0)}
+        return found | misc.get(spell, {})
+
+    return {spell: Spell(name, **values(spell)) for spell, name in names.items()}
 
 
-def store_names(names):
-    """The bytes of the names and the offset of each name."""
+def store_texts(texts):
+    """The bytes of the texts and the offset of each text."""
     data, offsets = bytearray(), {}
-    for name in names:
-        if "\0" in name:
-            raise ValueError(f"zero byte in the name {name!r}")
-        if name not in offsets:
-            offsets[name] = len(data)
-            data += name.encode() + b"\0"
+    for text in texts:
+        if "\0" in text:
+            raise ValueError(f"zero byte in the text {text!r}")
+        if text not in offsets:
+            offsets[text] = len(data)
+            data += text.encode() + b"\0"
     return bytes(data), offsets
 
 
 def build_table(spells):
     ids = sorted(spells)
-    names, offsets = store_names(spells[spell][0] for spell in ids)
-    icons = sorted({icon for _, icon in spells.values()})
+    rows = [spells[spell] for spell in ids]
+    icons = sorted({row.icon for row in rows})
+    details = sorted({row.detail() for row in rows})
+    texts, offsets = store_texts([row.name for row in rows] + [detail[0] for detail in details])
     icon_index = {icon: index for index, icon in enumerate(icons)}
+    detail_index = {detail: index for index, detail in enumerate(details)}
     count = len(ids)
     return b"".join(
         [
-            HEADER.pack(count, len(icons)),
+            HEADER.pack(count, len(icons), len(details)),
             struct.pack(f"<{count}I", *ids),
-            struct.pack(f"<{count}I", *(offsets[spells[spell][0]] for spell in ids)),
+            struct.pack(f"<{count}I", *(offsets[row.name] for row in rows)),
             struct.pack(f"<{len(icons)}I", *icons),
-            struct.pack(f"<{count}H", *(icon_index[spells[spell][1]] for spell in ids)),
-            names,
+            struct.pack(f"<{count}H", *(icon_index[row.icon] for row in rows)),
+            struct.pack(f"<{count}H", *(detail_index[row.detail()] for row in rows)),
+            *(DETAIL.pack(offsets[subtext], *numbers) for subtext, *numbers in details),
+            texts,
         ]
     )
 
 
 def read_table(data):
-    """`[(spell ID, name, icon)]` in the order of the table."""
-    count, icon_count = HEADER.unpack_from(data)
+    """`[(spell ID, Spell)]` in the order of the table."""
+    count, icon_count, detail_count = HEADER.unpack_from(data)
     position = HEADER.size
 
     def column(code, length):
@@ -88,18 +129,25 @@ def read_table(data):
         return values
 
     ids, offsets = column("I", count), column("I", count)
-    icons, indexes = column("I", icon_count), column("H", count)
-    names = [
-        data[position + offset : data.index(b"\0", position + offset)].decode()
-        for offset in offsets
+    icons = column("I", icon_count)
+    icon_indexes, detail_indexes = column("H", count), column("H", count)
+    texts = position + detail_count * DETAIL.size
+    details = DETAIL.iter_unpack(data[position:texts])
+
+    def text(offset):
+        return data[texts + offset : data.index(b"\0", texts + offset)].decode()
+
+    details = [(text(subtext), *numbers) for subtext, *numbers in details]
+    return [
+        (spell, Spell(text(offset), icons[icon], *details[detail]))
+        for spell, offset, icon, detail in zip(ids, offsets, icon_indexes, detail_indexes)
     ]
-    return list(zip(ids, names, (icons[index] for index in indexes)))
 
 
 def check_table(data, spells):
-    """Fail if a spell, a name or an icon of the table is not that of the CSV files."""
+    """Fail if a spell or one of its values in the table is not that of the CSV files."""
     rows = read_table(data)
-    expected = [(spell, *spells[spell]) for spell in sorted(spells)]
+    expected = sorted(spells.items())
     if len(rows) != len(expected):
         raise ValueError(f"the table has {len(rows)} spells, the CSV files have {len(expected)}")
     different = [pair for pair in zip(rows, expected) if pair[0] != pair[1]]
@@ -114,8 +162,10 @@ def provenance(tables, data, spells):
         "generator": "tools/gen_spell_table.py",
         "csv_sha256": dict(sorted(tables.used.items())),
         "spells": len(spells),
-        "without_icon": sum(icon == 0 for _, icon in spells.values()),
-        "without_name": sum(not name for name, _ in spells.values()),
+        "without_icon": sum(spell.icon == 0 for spell in spells.values()),
+        "with_subtext": sum(bool(spell.subtext) for spell in spells.values()),
+        "passive": sum(spell.flags & 1 for spell in spells.values()),
+        "without_name": sum(not spell.name for spell in spells.values()),
         "sha256": hashlib.sha256(data).hexdigest(),
     }
 
@@ -128,7 +178,7 @@ def write_table(client, cache, out):
     (out / f"spells_{client}.bin").write_bytes(data)
     text = json.dumps(provenance(tables, data, spells), indent=2) + "\n"
     (out / f"spells_{client}.provenance.json").write_text(text)
-    print(client, len(spells), "spells,", len(data), "bytes, all names and icons read back equal")
+    print(client, len(spells), "spells,", len(data), "bytes, all values read back equal")
 
 
 def main():

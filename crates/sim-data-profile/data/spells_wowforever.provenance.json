@@ -3,11 +3,15 @@
   "source": "https://wago.tools/db2",
   "generator": "tools/gen_spell_table.py",
   "csv_sha256": {
+    "Spell": "b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0",
+    "SpellEffect": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
     "SpellMisc": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
     "SpellName": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14"
   },
   "spells": 32030,
   "without_icon": 274,
+  "with_subtext": 4765,
+  "passive": 6231,
   "without_name": 13,
-  "sha256": "a3ae0efecb123503a439e3769779f9b086eba2f9d5c625a33151e887a5494ae3"
+  "sha256": "730e0a9cd7cf68a97b5fc6fc30611fdda9b2b48ff9231c3d339d29d20bb0ce59"
 }
