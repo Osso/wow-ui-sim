@@ -931,6 +931,36 @@ mod tests {
             .unwrap();
     }
 
+    /// The first event ends with the text scripts of the host boundary, outside its own roots.
+    /// The Wrath payload has the spell name in place of the cast GUID.
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn cast_arguments_survive_a_collection_between_the_completion_events() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            guids = {}
+            local box = CreateFrame('EditBox', nil, UIParent)
+            box:SetScript('OnTextChanged', function()
+                collectgarbage('collect')
+                reused = {}
+                for i = 1, 200 do reused[i] = 'reused ' .. i end
+            end)
+            local listener = CreateFrame('Frame')
+            listener:RegisterEvent('UNIT_SPELLCAST_STOP')
+            listener:RegisterEvent('UNIT_SPELLCAST_SUCCEEDED')
+            listener:SetScript('OnEvent', function(_, _, _, guid)
+                guids[#guids + 1] = tostring(guid:sub(1, 9) == 'Cast-Sim-') .. tonumber(guid:sub(10))
+                box:SetText('text ' .. #guids)
+            end)
+        "#,
+        )
+        .unwrap();
+        crate::lua_api::cast_completion::fire_cast_complete_events(&env, 98765432, 19750);
+        let guids: String = env.eval("return table.concat(guids, ' ')").unwrap();
+        assert_eq!(guids, "true98765432 true98765432");
+    }
+
     /// Native copies the handlers of a dispatch at its start, so a function that the precall
     /// installs first runs in the next dispatch (VERIFIED, Retail). That the replaced function
     /// still runs in this dispatch is our policy: native has freed it, and its call fails (INFERRED).
