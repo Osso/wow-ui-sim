@@ -409,8 +409,8 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
         crate::logging::eprintln_elapsed(&format!(
             "[spellcast] BLOCKED spell_id={spell_id} reason=spell_can_execute_now_false"
         ));
-        refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
-        return report_missing_form(state, spell_id);
+        report_missing_form(state, spell_id)?;
+        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     }
 
     #[cfg(feature = "client-wowforever")]
@@ -436,8 +436,8 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     execute_instant_spell(state, cast_id, request)
 }
 
-/// VERIFIED text on Mists and Retail (clean room answer 305). INFERRED: the error follows the
-/// event of the cast and has the number of the other spell errors.
+/// VERIFIED on Mists and Retail: the text (clean room answer 305), and the error before the event of
+/// the cast (answer 306, A). INFERRED: it has the number of the other spell errors.
 fn report_missing_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     let Some(form) = borrow_state(state)?.missing_form(spell_id) else {
         return Ok(());
