@@ -214,6 +214,8 @@ fn register_mythic_plus_season_handlers(state: &mut LuaState, ns: GcRef<Table>) 
     // calendar producer and supplied season-best model on Forever.
     #[cfg(feature = "client-wowforever")]
     crate::c_api::c_mythic_plus_calendar::register_season_best(state, ns)?;
+    #[cfg(classic_client_api)]
+    table_set_rust_fn_static(state, ns, "GetSeasonTimesForMap", get_season_times_for_map)?;
     Ok(())
 }
 
@@ -418,11 +420,14 @@ fn challenge_get_challenge_best_time(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// Time limits of the bronze, silver and gold medal, for every map.
+const CHALLENGE_MEDAL_SECONDS: [i32; 3] = [45 * 60, 30 * 60, 15 * 60];
+
 fn challenge_get_challenge_mode_map_times(state: &mut LuaState) -> LuaResult<u32> {
     let times = create_table(state);
-    set_table_array(state, times, 1, Val::Num(45.0 * 60.0));
-    set_table_array(state, times, 2, Val::Num(30.0 * 60.0));
-    set_table_array(state, times, 3, Val::Num(15.0 * 60.0));
+    for (medal, seconds) in (1..).zip(CHALLENGE_MEDAL_SECONDS) {
+        set_table_array(state, times, medal, Val::Num(f64::from(seconds)));
+    }
     state.push(times);
     Ok(1)
 }
@@ -437,7 +442,7 @@ fn challenge_get_num_challenge_map_rewards(state: &mut LuaState) -> LuaResult<u3
 }
 
 fn challenge_get_num_medals(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(3.0));
+    state.push(Val::Num(CHALLENGE_MEDAL_SECONDS.len() as f64));
     Ok(1)
 }
 
@@ -658,6 +663,35 @@ fn get_current_affixes(state: &mut LuaState) -> LuaResult<u32> {
 fn get_current_season(state: &mut LuaState) -> LuaResult<u32> {
     let season = borrow_state(state)?.mythic_plus.current_season;
     state.push(Val::Num(season as f64));
+    Ok(1)
+}
+
+/// `SeasonTimeInfo` of the supplied runs, or nothing without a run on the map. The stock reader
+/// divides the times by 1000. INFERRED: the last supplied run is the latest one.
+#[cfg(classic_client_api)]
+fn get_season_times_for_map(state: &mut LuaState) -> LuaResult<u32> {
+    let map_id = i32::from_stack(state, 1)?;
+    let seconds: Vec<i32> = {
+        let sim = borrow_state(state)?;
+        let plus = &sim.mythic_plus;
+        plus.run_history
+            .iter()
+            .filter(|run| run.map_challenge_mode_id == map_id && run.season == plus.current_season)
+            .map(|run| run.duration_sec)
+            .collect()
+    };
+    let (Some(&last), Some(&best)) = (seconds.last(), seconds.iter().min()) else {
+        return Ok(0);
+    };
+    let medal = CHALLENGE_MEDAL_SECONDS
+        .iter()
+        .filter(|&&limit| best <= limit)
+        .count();
+    let info = create_table(state);
+    table_set(state, info, "bestTime", Val::Num(f64::from(best) * 1000.0));
+    table_set(state, info, "lastTime", Val::Num(f64::from(last) * 1000.0));
+    table_set(state, info, "medal", Val::Num(medal as f64));
+    state.push(info);
     Ok(1)
 }
 

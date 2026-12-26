@@ -385,6 +385,42 @@ fn get_run_history_returns_seeded_runs() {
     assert!(completed);
 }
 
+#[cfg(classic_client_api)]
+#[test]
+fn season_times_follow_the_supplied_runs_of_the_map() {
+    let env = env();
+    let count: i32 = env
+        .eval("return select('#', C_MythicPlus.GetSeasonTimesForMap(2))")
+        .unwrap();
+    assert_eq!(count, 0, "a player without a run has no times");
+    {
+        let mut sim = env.state().borrow_mut();
+        let season = sim.mythic_plus.current_season;
+        let run = |map_challenge_mode_id, season, duration_sec| MythicPlusRun {
+            map_challenge_mode_id,
+            level: 0,
+            completed: true,
+            season,
+            run_score: 0.0,
+            this_week: true,
+            duration_sec,
+        };
+        sim.mythic_plus.run_history = vec![
+            run(2, season, 1_500),
+            run(56, season, 600),
+            run(2, season - 1, 700),
+            run(2, season, 1_900),
+        ];
+    }
+    let times: (i32, i32, i32) = env
+        .eval(
+            "local info = C_MythicPlus.GetSeasonTimesForMap(2) \
+             return info.bestTime, info.lastTime, info.medal",
+        )
+        .unwrap();
+    assert_eq!(times, (1_500_000, 1_900_000, 2));
+}
+
 // ── GetSeasonBestAffixScoreInfoForMap ─────────────────────────────────────────
 
 #[test]
