@@ -78,8 +78,10 @@ fn use_hearthstone_casts_only_from_carried_slots() {
         env.eval::<bool>("return C_Container.UseHearthstone()")
             .unwrap()
     };
-    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(-1, 1, 6948, 1)")
-        .unwrap();
+    env.exec(
+        "A_Admin.SetManualClock(100); A_Admin.ClearBags(); A_Admin.AddBagItem(-1, 1, 6948, 1)",
+    )
+    .unwrap();
     assert!(!use_hearthstone());
     assert_eq!(take_used(&env), None);
     env.exec("A_Admin.AddBagItem(2, 5, 6948, 1)").unwrap();
