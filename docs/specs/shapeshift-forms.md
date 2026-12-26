@@ -20,6 +20,15 @@
 - [ ] Retail and PTR: Stealth is form 30. INFERRED from its aura 443 with the value 30. The warrior stances and the paladin auras are no forms there.
 - [ ] The texture is a path on Wrath and a file ID on the other clients of the table.
 
+### Buff of a form
+
+- [ ] The active form and its buff always agree. One function sets and removes both. An active form has its aura, VERIFIED on Mists and Retail.
+- [ ] INFERRED: a spell with the flag 0x10000000 of `SpellMisc.Attributes_1` shows no buff: the Classic warrior stances, and the seals and monk stances of Mists. Such a form stays active when buffs change.
+- [ ] A canceled, removed or expired buff ends its form. A buff of a listed form that a host adds starts the form.
+- [ ] A cast of a lower rank shows its buff, removes the buff of another form and leaves the stance bar without an active form (INFERRED).
+- [ ] `UNIT_AURA` follows the events of the form (INFERRED order).
+- [ ] The random default buffs have no paladin aura, because an aura makes its form active.
+
 ### Bonus bar
 
 - [ ] One function sets the bonus bar from the active form. With the offset `SpellShapeshiftForm.BonusActionBar`: `HasBonusActionBar` is true, `GetBonusBarIndex` is 6 + offset, `GetBonusBarOffset` is the offset. Without a form, with offset 0 or for a form with preset spells: false, 0 and 0. VERIFIED on Mists and Retail, INFERRED on the other clients.
@@ -33,11 +42,14 @@
 - An aura of type 446 (Skyriding, page 11) is read before the form natively. The simulator has no such aura.
 - Shadow Dance of Retail (185422, page 7) is not in the Retail list.
 - UNKNOWN: which form a new warrior or monk has. The simulator starts without one.
-- The active state of a paladin aura does not follow the buff: a second cast makes the button inactive and the buff stays.
+- `ACTIONBAR_SLOT_CHANGED` for the slots with the spell of a new aura, before `UPDATE_SHAPESHIFT_FORM` (VERIFIED natively), is not sent.
+- Prowl does not enter Cat Form on Retail and PTR.
+- Vanish and Shadowmeld are not stealth. The forms have no duration.
 
 ## Tests
 
 - `tests/shapeshift_forms.rs`
+- `tests/form_buffs.rs`
 - `tests/form_bar_page.rs`
 - `tests/blizzard_ui/blizzard_actionbarcontroller/behavior_form_page.rs`: the stock main bar
 - `tests/c_shapeshift_globals.rs`

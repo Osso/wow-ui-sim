@@ -24,7 +24,7 @@
 use crate::lua_api::globals::real::texture_result::stored_path;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::{ShapeshiftForm, SimState};
+use crate::lua_api::state::{FormChange, ShapeshiftForm, SimState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -182,39 +182,78 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     let Some(zero_based) = form_index_to_zero_based(index) else {
         return Ok(0);
     };
-    change_form(state, |sim| sim.toggle_shapeshift_form(zero_based))?;
+    let spell_id = borrow_state(state)?.form_spells().nth(zero_based);
+    if let Some(spell_id) = spell_id {
+        cast_form_spell(state, spell_id)?;
+    }
     Ok(0)
 }
 
-/// A completed cast of a stance bar spell enters or leaves its form, as a click on the
-/// stance bar does.
+/// A completed cast of a form spell enters or leaves its form, as a click on the stance bar
+/// does. Another spell changes nothing.
 pub(crate) fn cast_form_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
-    let index = borrow_state(state)?
-        .form_spells()
-        .position(|form| form == spell_id);
-    match index {
-        Some(index) => change_form(state, |sim| sim.toggle_shapeshift_form(index)),
-        None => Ok(()),
+    if !borrow_state(state)?.is_form_or_prowl(spell_id) {
+        return Ok(());
     }
+    let auras = change_form(state, |sim| sim.cast_form(spell_id))?;
+    publish_auras(state, &auras)
 }
 
-/// Run a change of the form and send its events. VERIFIED on Mists and Retail (clean room
-/// answer 292), INFERRED on the other clients: the power event comes first, and the bonus bar
-/// already has its new value in `UPDATE_SHAPESHIFT_FORM`.
-fn change_form(state: &mut LuaState, change: impl FnOnce(&mut SimState)) -> LuaResult<()> {
-    let (before, after) = {
+/// The auras of the player that a change removed and whether it added one.
+pub(crate) struct AuraChanges {
+    pub(crate) removed: Vec<i32>,
+    pub(crate) added: bool,
+}
+
+/// Run a change of the form or of the player's auras, then send the events of the form. The
+/// caller sends `UNIT_AURA`.
+pub(crate) fn change_form(
+    state: &mut LuaState,
+    change: impl FnOnce(&mut SimState),
+) -> LuaResult<AuraChanges> {
+    let change = {
         let mut sim = borrow_state_mut(state)?;
         let before = sim.form_state();
         change(&mut sim);
-        (before, sim.form_state())
+        sim.form_change_since(before)
     };
-    if before.power_type != after.power_type {
+    Ok(publish_form_change(state, &change))
+}
+
+/// VERIFIED on Mists and Retail (clean room answer 292), INFERRED on the other clients: the
+/// power event comes first, and the bonus bar already has its new value in
+/// `UPDATE_SHAPESHIFT_FORM`. INFERRED: `UPDATE_STEALTH` follows.
+pub(crate) fn publish_form_change(state: &mut LuaState, change: &FormChange) -> AuraChanges {
+    let FormChange { before, after } = change;
+    let has_new_form = before.spell != after.spell;
+    if has_new_form && before.power_type != after.power_type {
         let player = create_string(state, "player");
         fire_named_event_state(state, "UNIT_DISPLAYPOWER", &[player]);
     }
-    if before.spell != after.spell {
+    if has_new_form {
         fire_named_event_state(state, "UPDATE_SHAPESHIFT_FORM", &[]);
     }
+    if before.is_stealthed != after.is_stealthed {
+        fire_named_event_state(state, "UPDATE_STEALTH", &[]);
+    }
+    let is_removed = |id: &&i32| !after.auras.contains(id);
+    AuraChanges {
+        removed: before.auras.iter().filter(is_removed).copied().collect(),
+        added: after.auras.iter().any(|id| !before.auras.contains(id)),
+    }
+}
+
+pub(crate) fn publish_auras(state: &mut LuaState, changes: &AuraChanges) -> LuaResult<()> {
+    use crate::c_api::unit_aura_access::{full_update_payload, removal_payload};
+    let update = if changes.added {
+        full_update_payload(state, "player")?
+    } else if !changes.removed.is_empty() {
+        removal_payload(state, &changes.removed)?
+    } else {
+        return Ok(());
+    };
+    let unit = create_string(state, "player");
+    fire_named_event_state(state, "UNIT_AURA", &[unit, update]);
     Ok(())
 }
 
@@ -233,7 +272,8 @@ pub(crate) fn publish_bonus_bar(state: &mut LuaState) -> LuaResult<()> {
 #[cfg(feature = "retail-12-1-5")]
 fn cancel_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     if borrow_state(state)?.player.present {
-        change_form(state, |sim| sim.set_form(None))?;
+        let auras = change_form(state, |sim| sim.set_form(None))?;
+        publish_auras(state, &auras)?;
     }
     Ok(0)
 }

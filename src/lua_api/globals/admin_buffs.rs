@@ -7,8 +7,10 @@
 
 use super::admin::{AdminAuraInput, build_admin_aura, build_admin_buff, opt_string_stack};
 use crate::lua_api::game_data::AuraIcon;
+use crate::lua_api::globals::real::shapeshift::change_form;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
@@ -36,6 +38,15 @@ fn fire_player_unit_aura(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+/// The active form follows its buff.
+fn change_buffs(state: &mut LuaState, change: impl FnOnce(&mut SimState)) -> LuaResult<()> {
+    change_form(state, |sim| {
+        change(sim);
+        sim.follow_form_buffs();
+    })?;
+    fire_player_unit_aura(state)
+}
+
 pub(super) fn add_buff(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = i32::from_stack(state, 1)?;
     let name = String::from_stack(state, 2)?;
@@ -43,14 +54,12 @@ pub(super) fn add_buff(state: &mut LuaState) -> LuaResult<u32> {
     let duration = f64::from_stack(state, 4)?;
     let stacks = i32::from_stack(state, 5)?;
     let caster = opt_string_stack(state, 6, "player");
-    {
-        let mut st = borrow_state_mut(state)?;
-        let mut buff = build_admin_buff(&st, spell_id, name, icon, duration, stacks);
+    change_buffs(state, |sim| {
+        let mut buff = build_admin_buff(sim, spell_id, name, icon, duration, stacks);
         buff.is_from_player_or_player_pet = caster == "player" || caster == "pet";
         buff.source_unit = caster;
-        st.player.buffs.push(buff);
-    }
-    fire_player_unit_aura(state)?;
+        sim.player.buffs.push(buff);
+    })?;
     Ok(0)
 }
 
@@ -87,20 +96,14 @@ pub(super) fn add_debuff(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn remove_buff(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = i32::from_stack(state, 1)?;
-    {
-        let mut st = borrow_state_mut(state)?;
-        st.player.buffs.retain(|a| a.spell_id != spell_id);
-    }
-    fire_player_unit_aura(state)?;
+    change_buffs(state, |sim| {
+        sim.player.buffs.retain(|a| a.spell_id != spell_id);
+    })?;
     Ok(0)
 }
 
 pub(super) fn clear_buffs(state: &mut LuaState) -> LuaResult<u32> {
-    {
-        let mut st = borrow_state_mut(state)?;
-        st.player.buffs.clear();
-    }
-    fire_player_unit_aura(state)?;
+    change_buffs(state, |sim| sim.player.buffs.clear())?;
     Ok(0)
 }
 

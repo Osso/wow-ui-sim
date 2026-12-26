@@ -1,22 +1,44 @@
 //! The forms on the stance bar of the player. See `docs/specs/shapeshift-forms.md`.
 
 use super::{ShapeshiftForm, SimState};
+use crate::lua_api::game_data::{AuraInfo, player_aura};
 
 /// `SpellShapeshiftForm` ID.
 const STEALTH_FORM: u32 = 30;
 
+/// Prowl and its ranks. The spell sets no form, so it is not on the stance bar.
+const PROWL: [u32; 3] = [5215, 6783, 9913];
+
 /// What the events of a form change report.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone)]
 pub(crate) struct FormState {
     pub(crate) spell: Option<u32>,
     pub(crate) power_type: i32,
+    pub(crate) is_stealthed: bool,
+    /// The instance IDs of all auras of the player.
+    pub(crate) auras: Vec<i32>,
+}
+
+pub(crate) struct FormChange {
+    pub(crate) before: FormState,
+    pub(crate) after: FormState,
 }
 
 impl SimState {
     pub(crate) fn form_state(&self) -> FormState {
+        let auras = self.player.buffs.iter();
         FormState {
             spell: self.active_form_spell(),
             power_type: self.player.power_type,
+            is_stealthed: self.is_stealthed(),
+            auras: auras.map(|aura| aura.aura_instance_id).collect(),
+        }
+    }
+
+    pub(crate) fn form_change_since(&self, before: FormState) -> FormChange {
+        FormChange {
+            before,
+            after: self.form_state(),
         }
     }
 
@@ -37,8 +59,22 @@ impl SimState {
         }
         self.shapeshift_forms = forms;
         self.shapeshift_cooldowns.clear();
-        if active != self.active_form_spell() {
+        if let Some(spell) = active
+            && self.active_form_spell().is_none()
+        {
+            self.leave_unlisted_form(spell);
+        }
+        self.follow_form_buffs();
+    }
+
+    /// A higher rank replaces the form in the list, and the buff of the lower rank stays. A
+    /// form that the player lost takes its buff.
+    fn leave_unlisted_form(&mut self, spell_id: u32) {
+        let is_replaced = !cfg!(feature = "retail-12-1-5") && self.known_spells.contains(&spell_id);
+        if is_replaced {
             self.follow_active_form();
+        } else {
+            self.set_form(None);
         }
     }
 
@@ -89,9 +125,14 @@ impl SimState {
         active.map_or(0, |index| index + 1)
     }
 
-    /// Only the forms on the stance bar count, not Prowl.
+    /// The form Stealth, or the buff Prowl.
     pub(crate) fn is_stealthed(&self) -> bool {
-        self.active_form_id() == Some(STEALTH_FORM)
+        self.active_form_id() == Some(STEALTH_FORM) || PROWL.iter().any(|&id| self.has_own_buff(id))
+    }
+
+    fn has_own_buff(&self, spell_id: u32) -> bool {
+        let mut own = self.player.buffs.iter().filter(|aura| is_own_buff(aura));
+        own.any(|aura| aura.spell_id as u32 == spell_id)
     }
 
     /// The action bar pages of the known forms. INFERRED: page 6 plus the bonus bar offset.
@@ -102,25 +143,85 @@ impl SimState {
             .map(|offset| 6 + offset)
     }
 
-    /// Enter the form, or leave it if it is active and a second cast leaves it.
-    pub(crate) fn toggle_shapeshift_form(&mut self, index: usize) {
-        let Some(form) = self.shapeshift_forms.get(index) else {
+    pub(crate) fn is_form_or_prowl(&self, spell_id: u32) -> bool {
+        PROWL.contains(&spell_id)
+            || source::is_form_spell(spell_id)
+            || self.form_spells().any(|form| form == spell_id)
+    }
+
+    /// A completed cast enters the form, or leaves it if it is active and a second cast leaves
+    /// it. The spell can be a lower rank, which is not on the stance bar.
+    pub(crate) fn cast_form(&mut self, spell_id: u32) {
+        if PROWL.contains(&spell_id) {
+            self.toggle_prowl(spell_id);
             return;
-        };
-        let spell_id = form.spell_id;
-        if !form.is_active {
+        }
+        let is_active = self.active_form_spell() == Some(spell_id) || self.has_own_buff(spell_id);
+        if !is_active {
             self.set_form(Some(spell_id));
         } else if source::second_cast_leaves(spell_id) {
             self.set_form(None);
         }
     }
 
+    /// Prowl is a buff beside Cat Form.
+    fn toggle_prowl(&mut self, spell_id: u32) {
+        let was_active = self.has_own_buff(spell_id);
+        let prowl = player_aura(self, spell_id);
+        let buffs = &mut self.player.buffs;
+        buffs.retain(|aura| !(is_own_buff(aura) && PROWL.contains(&(aura.spell_id as u32))));
+        if !was_active {
+            buffs.extend(prowl);
+        }
+    }
+
+    /// The only writer of the active form and its buff. A change of the form also ends Prowl.
     pub(crate) fn set_form(&mut self, spell_id: Option<u32>) {
         for form in &mut self.shapeshift_forms {
             form.is_active = spell_id == Some(form.spell_id);
         }
+        let new_buff = spell_id
+            .filter(|&id| source::puts_buff(id) && !self.has_own_buff(id))
+            .and_then(|id| self.form_buff(id));
+        let buffs = &mut self.player.buffs;
+        buffs.retain(|aura| !is_form_buff(aura) || spell_id == Some(aura.spell_id as u32));
+        buffs.extend(new_buff);
         self.follow_active_form();
     }
+
+    fn form_buff(&self, spell_id: u32) -> Option<AuraInfo> {
+        let aura = player_aura(self, source::record_of(spell_id))?;
+        Some(AuraInfo {
+            spell_id: spell_id as i32,
+            ..aura
+        })
+    }
+
+    /// Call after a change of the player's auras from outside. The newest buff of a listed form
+    /// selects the active form. A form without a buff, as a warrior stance, stays.
+    pub(crate) fn follow_form_buffs(&mut self) {
+        let active = self.active_form_spell();
+        if active.is_some_and(|form| !source::puts_buff(form)) {
+            return;
+        }
+        let buffs = self.player.buffs.iter().rev();
+        let newest = buffs
+            .filter(|aura| is_form_buff(aura))
+            .map(|aura| aura.spell_id as u32)
+            .find(|&id| self.form_spells().any(|form| form == id));
+        if newest != active {
+            self.set_form(newest);
+        }
+    }
+}
+
+fn is_own_buff(aura: &AuraInfo) -> bool {
+    aura.is_helpful && aura.source_unit == "player"
+}
+
+fn is_form_buff(aura: &AuraInfo) -> bool {
+    let spell_id = aura.spell_id as u32;
+    is_own_buff(aura) && (PROWL.contains(&spell_id) || source::is_form_spell(spell_id))
 }
 
 /// Classic and Forever: the known spells of `data/shapeshift_forms/<client>.tsv`.
@@ -155,6 +256,7 @@ mod source {
         second_cast_leaves: bool,
         /// The spell that this one replaces; 0 for none.
         replaces: u32,
+        puts_buff: bool,
     }
 
     fn form_spells() -> &'static HashMap<u32, FormSpell> {
@@ -167,7 +269,8 @@ mod source {
 
     fn parse_row(row: &str) -> (u32, FormSpell) {
         let fields: Option<Vec<i32>> = row.split('\t').map(|field| field.parse().ok()).collect();
-        let Some(&[spell, order, form, bar_offset, leaves, replaces]) = fields.as_deref() else {
+        let Some(&[spell, order, form, bar_offset, leaves, replaces, buff]) = fields.as_deref()
+        else {
             panic!("shapeshift form table: bad row {row:?}");
         };
         let form_spell = FormSpell {
@@ -176,8 +279,24 @@ mod source {
             bar_offset: bar_offset as u32,
             second_cast_leaves: leaves == 1,
             replaces: replaces as u32,
+            puts_buff: buff == 1,
         };
         (spell as u32, form_spell)
+    }
+
+    /// Every spell has its own record.
+    pub(super) fn record_of(spell_id: u32) -> u32 {
+        spell_id
+    }
+
+    pub(super) fn is_form_spell(spell_id: u32) -> bool {
+        form_spells().contains_key(&spell_id)
+    }
+
+    pub(super) fn puts_buff(spell_id: u32) -> bool {
+        form_spells()
+            .get(&spell_id)
+            .is_some_and(|spell| spell.puts_buff)
     }
 
     pub(super) fn second_cast_leaves(spell_id: u32) -> bool {
@@ -274,6 +393,20 @@ mod source {
         }
     }
 
+    /// The listed spells of all classes, and Concentration Aura.
+    pub(super) fn is_form_spell(spell_id: u32) -> bool {
+        const PALADIN_AURAS: [u32; 4] = [465, 32223, 183435, 317_920];
+        const WARRIOR_STANCES: [u32; 3] = [386_164, 386_208, 386_196];
+        form_id(spell_id) != 0
+            || PALADIN_AURAS.contains(&spell_id)
+            || WARRIOR_STANCES.contains(&spell_id)
+    }
+
+    /// VERIFIED data: none of these spells has the hidden flag of `SpellMisc.Attributes_1`.
+    pub(super) fn puts_buff(spell_id: u32) -> bool {
+        is_form_spell(spell_id)
+    }
+
     pub(super) fn second_cast_leaves(_spell_id: u32) -> bool {
         true
     }
@@ -314,15 +447,19 @@ mod source {
         }
     }
 
-    fn class_form(spell_id: u32) -> Option<ShapeshiftForm> {
-        // The spellbook catalog records Travel Form's display data under its learned entry.
+    /// The spell whose record has the name and the icon. The spellbook catalog records Travel
+    /// Form under its learned entry.
+    pub(super) fn record_of(spell_id: u32) -> u32 {
         const TRAVEL_FORM_LEARNED_ENTRY: u32 = 159456;
-        let display_id = if spell_id == TRAVEL_FORM {
+        if spell_id == TRAVEL_FORM {
             TRAVEL_FORM_LEARNED_ENTRY
         } else {
             spell_id
-        };
-        let (name, _, icon) = spell_metadata(display_id)?;
+        }
+    }
+
+    fn class_form(spell_id: u32) -> Option<ShapeshiftForm> {
+        let (name, _, icon) = spell_metadata(record_of(spell_id))?;
         Some(ShapeshiftForm {
             name: name.to_owned(),
             texture: icon.to_string(),

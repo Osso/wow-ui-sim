@@ -607,11 +607,6 @@ fn dispatch_instant_spell_effect(
             let unit = create_string(state, &unit_id);
             fire_named_event_state(state, "UNIT_HEALTH", &[unit]);
         }
-        Some(SpellEffectResult::PlayerAurasChanged) => {
-            let update_info = crate::c_api::unit_aura_access::full_update_payload(state, "player")?;
-            let unit = create_string(state, "player");
-            fire_named_event_state(state, "UNIT_AURA", &[unit, update_info]);
-        }
         #[cfg(not(modern_retail_api))]
         Some(SpellEffectResult::TrackingChanged) => {
             let event = crate::c_api::classic_tracking::UPDATE_EVENT;

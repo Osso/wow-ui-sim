@@ -79,11 +79,6 @@ fn apply_spell_effect(
         Some(crate::lua_api::game_data::SpellEffectResult::UnitHealthChanged(unit_id)) => {
             let _ = env.fire_event_with_args("UNIT_HEALTH", &[env.lua_string(&unit_id)]);
         }
-        Some(crate::lua_api::game_data::SpellEffectResult::PlayerAurasChanged) => {
-            if let Err(error) = env.fire_unit_aura_full_update("player") {
-                crate::logging::eprintln_elapsed(&format!("[UNIT_AURA] payload: {error}"))
-            }
-        }
         #[cfg(not(modern_retail_api))]
         Some(crate::lua_api::game_data::SpellEffectResult::TrackingChanged) => {
             let _ = env.fire_event(crate::c_api::classic_tracking::UPDATE_EVENT);

@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 use crate::lua_api::game_data::{AuraIcon, AuraInfo, CastingState, SpellCooldownState};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::root_dispatch_values;
-use crate::lua_api::state::{DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS, SimState};
+use crate::lua_api::state::{DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS, FormChange, SimState};
 use crate::lua_api::state_types::SecondaryPowerState;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::closure::RustFn;
@@ -1457,6 +1457,7 @@ fn publish_class_change(state: &mut LuaState, changed: bool, bars: &BarChanges) 
     if refreshes_bars {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
         publish_class_bar_updates(state)?;
+        publish_active_form(state, bars)?;
     }
     publish_slot_changes(state, &bars.slots)?;
     if !refreshes_bars {
@@ -1471,6 +1472,8 @@ pub(crate) struct BarChanges {
     slots: Vec<u32>,
     /// Whether the list of the stance bar changed.
     forms: bool,
+    /// A changed list can also change the active form.
+    form: FormChange,
 }
 
 /// Apply `change` and return its result and its effect on the bars.
@@ -1481,6 +1484,7 @@ pub(crate) fn change_and_compare_bars<T>(
     let mut sim = borrow_state_mut(state)?;
     let before = sim.action_bars.clone();
     let forms_before: Vec<u32> = sim.form_spells().collect();
+    let form_before = sim.form_state();
     let result = change(&mut sim);
     let after = &sim.action_bars;
     let mut slots: Vec<u32> = before
@@ -1492,12 +1496,13 @@ pub(crate) fn change_and_compare_bars<T>(
     slots.sort_unstable();
     slots.dedup();
     let forms = !sim.form_spells().eq(forms_before);
+    let form = sim.form_change_since(form_before);
     #[cfg(not(modern_retail_api))]
     {
         drop(sim);
         crate::c_api::classic_tracking::forget_unknown(state)?;
     }
-    Ok((result, BarChanges { slots, forms }))
+    Ok((result, BarChanges { slots, forms, form }))
 }
 
 /// Action buttons read a slot again only for its `ACTIONBAR_SLOT_CHANGED`.
@@ -1531,7 +1536,13 @@ fn publish_form_changes(state: &mut LuaState, bars: &BarChanges) -> LuaResult<()
     if bars.forms {
         super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
     }
-    Ok(())
+    publish_active_form(state, bars)
+}
+
+fn publish_active_form(state: &mut LuaState, bars: &BarChanges) -> LuaResult<()> {
+    use super::real::shapeshift::{publish_auras, publish_form_change};
+    let auras = publish_form_change(state, &bars.form);
+    publish_auras(state, &auras)
 }
 
 /// INFERRED: a host change of class, race, level or known spells refreshes an open Classic
