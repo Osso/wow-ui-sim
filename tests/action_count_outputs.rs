@@ -339,26 +339,28 @@ fn binding_and_provider_clears_are_live_without_consumption() {
 }
 
 #[test]
-fn valid_charges_override_display_only_separate_use_seven_display_three() {
+fn the_count_of_a_consumable_action_is_shown_before_its_spell_charges() {
     let env = fixture(false);
     positive(&env);
     set_charge(&env, 3, 5);
     use_count(&env, "17", 7, false);
-    display(&env, "17", "3", false);
+    display(&env, "17", "7", false);
     display(&env, "19", "2", false);
 }
 
 #[test]
-fn zero_max_charges_are_ignored_and_live_charge_updates_are_visible() {
+fn spell_charges_are_shown_only_without_a_count() {
     let env = fixture(false);
-    set_charge(&env, 3, 0);
-    display(&env, "17", "7", false);
+    for (current, max) in [(3, 0), (0, 5), (4, 5)] {
+        set_charge(&env, current, max);
+        display(&env, "17", "7", false);
+    }
+    env.state().borrow_mut().action_use_counts.remove(&17);
+    display(&env, "17", "4", false);
     set_charge(&env, 0, 5);
     display(&env, "17", "0", false);
-    set_charge(&env, 4, 5);
-    display(&env, "17", "4", false);
     env.state().borrow_mut().spell_charges.clear();
-    display(&env, "17", "7", false);
+    display(&env, "17", "", false);
 }
 
 #[test]
@@ -445,11 +447,11 @@ fn reads_aliases_and_result_replacement_preserve_maps_and_environment_isolation(
         local display = C_ActionBar.GetActionDisplayCount
         local use = C_ActionBar.GetActionUseCount
         for index = 1, 8 do
-            assert(display(17) == '3')
+            assert(display(17) == '7')
             assert(use(17) == 7)
         end
         ACResult = 'changed'
-        assert(display(17) == '3')
+        assert(display(17) == '7')
         "#,
     )
     .unwrap();
@@ -641,12 +643,12 @@ fn rooted_secret_inputs_retain_metadata_identity_after_denial_copy_and_gc() {
 }
 
 #[test]
-fn restricted_outputs_are_actual_typed_string_and_number_with_charge_priority() {
+fn restricted_outputs_are_actual_typed_string_and_number_with_count_priority() {
     let env = fixture(false);
     restrict_after_positive(&env);
     set_charge(&env, 3, 5);
     use_count(&env, "17", 7, true);
-    display(&env, "17", "3", true);
+    display(&env, "17", "7", true);
     display(&env, "17,2,'é雪'", "é雪", true);
 }
 

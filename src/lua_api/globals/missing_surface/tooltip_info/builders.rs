@@ -808,25 +808,25 @@ fn push_item_use_line(
     if !crate::client_profile::ACTIVE.publishes_item_use_line() {
         return;
     }
-    let Some(text) = item_use_text(state, item_id) else {
-        return;
-    };
-    let detail_color = tooltip_detail_color(state);
-    push_tooltip_line(
-        state,
-        lines,
-        *next_index,
-        LINE_TYPE_SPELL_DESCRIPTION,
-        &text,
-        Some(detail_color),
-        true,
-    );
-    *next_index += 1;
+    if let Some(text) = item_use_text(state, item_id) {
+        let detail_color = tooltip_detail_color(state);
+        push_tooltip_line(
+            state,
+            lines,
+            *next_index,
+            LINE_TYPE_SPELL_DESCRIPTION,
+            &text,
+            Some(detail_color),
+            true,
+        );
+        *next_index += 1;
+    }
     push_item_charges_line(state, lines, item_id, charges, next_index);
 }
 
 /// VERIFIED on Retail and Mists (clean room answer 309, B): directly after the `Use:` line of the
-/// effect, in white, unless the full charges of the effect are 0 or -1. INFERRED: the line type.
+/// effect, in white, unless the full charges of the effect are 0 or -1.
+/// INFERRED: the line type, and the line of an effect whose spell has no known description.
 fn push_item_charges_line(
     state: &mut LuaState,
     lines: Val,
