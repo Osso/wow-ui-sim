@@ -26,6 +26,26 @@ use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 
 const ROOT: &str = "Blizzard_AccessibilityTemplates";
 
+#[cfg(not(classic_client_api))]
+fn assert_two_font_scale_cvars(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let cvar_names: Vec<String> = env
+        .eval("return TextSizeManager:GetCVarNames()")
+        .expect("failed to probe TextSizeManager:GetCVarNames()");
+    assert_eq!(
+        cvar_names,
+        vec!["userFontScale".to_string(), "userFontScaleGlue".to_string()],
+        "Init() must configure both game and glue font-scale CVars"
+    );
+
+    let read_cvar_name: String = env
+        .eval("return TextSizeManager:GetReadCVarName()")
+        .expect("failed to probe TextSizeManager:GetReadCVarName()");
+    assert_eq!(
+        read_cvar_name, "userFontScale",
+        "Game TextSizeManager must read userFontScale first"
+    );
+}
+
 #[test]
 fn init_seeds_text_size_manager_state() {
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
@@ -47,22 +67,15 @@ fn init_seeds_text_size_manager_state() {
              when registrationInfo.scaleWeight is absent)."
         );
 
-        let cvar_names: Vec<String> = env
-            .eval("return TextSizeManager:GetCVarNames()")
-            .expect("failed to probe TextSizeManager:GetCVarNames()");
+        #[cfg(classic_client_api)]
         assert_eq!(
-            cvar_names,
-            vec!["userFontScale".to_string(), "userFontScaleGlue".to_string()],
-            "Init() must configure both game and glue font-scale CVars"
+            env.eval::<String>("return TextSizeManager:GetCVarName()")
+                .expect("failed to probe TextSizeManager:GetCVarName()"),
+            "userFontScale",
+            "The Classic manager has one CVar"
         );
-
-        let read_cvar_name: String = env
-            .eval("return TextSizeManager:GetReadCVarName()")
-            .expect("failed to probe TextSizeManager:GetReadCVarName()");
-        assert_eq!(
-            read_cvar_name, "userFontScale",
-            "Game TextSizeManager must read userFontScale first"
-        );
+        #[cfg(not(classic_client_api))]
+        assert_two_font_scale_cvars(env);
 
         let minimum_scale: f64 = env
             .eval("return TextSizeManager:GetMinimumScale()")

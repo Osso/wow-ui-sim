@@ -34,12 +34,14 @@ const ROOT: &str = "Blizzard_AccessibilityTemplates";
 
 const PUBLISHED_TABLES: &[&str] = &[
     "UIThemeContainerMixin",
+    #[cfg(not(classic_client_api))]
     "QuestTextContrast",
     "TextSizeManagerBase",
     "TextSizeManager",
     "UserScaledElementMixin",
 ];
 
+#[cfg(not(classic_client_api))]
 const BACKGROUND_ATLASES: &[(i32, &str)] = &[
     (0, "QuestBG-Parchment"),
     (1, "QuestBG-Parchment-Accessibility"),
@@ -67,7 +69,8 @@ fn accessibility_templates_publishes_expected_global_tables() {
     });
 }
 
-#[cfg(feature = "optional-tests")]
+// The Classic TOC line of `QuestTextContrast.lua` is for mainline only.
+#[cfg(all(feature = "optional-tests", not(classic_client_api)))]
 #[test]
 fn quest_text_contrast_get_background_atlas_maps_settings_to_atlases() {
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
