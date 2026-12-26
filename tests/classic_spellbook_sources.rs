@@ -45,9 +45,9 @@ fn a_class_race_or_level_change_sends_spells_changed() {
     );
 }
 
-/// 114154 names Ardent Defender (31850, a paladin spell) or Divine Protection.
-/// 394062 has a Thunder Clap (6343) sentence for a player who knows it.
-#[cfg(not(feature = "client-wrath"))]
+/// 114154 (Mists only) names Ardent Defender (31850) for a player who knows it, else Divine
+/// Protection.
+#[cfg(feature = "client-mists")]
 #[test]
 fn a_description_conditional_reads_the_spells_of_the_active_class() {
     let env = env(WARRIOR);
@@ -57,11 +57,11 @@ fn a_description_conditional_reads_the_spells_of_the_active_class() {
         local text = C_Spell.GetSpellDescription(114154)
         assert(text:find("Divine Protection", 1, true), text)
         assert(not text:find("Ardent Defender", 1, true), text)
-        text = C_Spell.GetSpellDescription(394062)
-        assert(text:find("Thunder Clap affects", 1, true), text)
-        A_Admin.SetPlayerClass(8)
-        text = C_Spell.GetSpellDescription(394062)
-        assert(not text:find("Thunder Clap affects", 1, true), text)
+        A_Admin.SetPlayerClass(2)
+        A_Admin.LearnSpell(31850)
+        text = C_Spell.GetSpellDescription(114154)
+        assert(text:find("Ardent Defender", 1, true), text)
+        assert(not text:find("Divine Protection", 1, true), text)
     "#,
     );
 }
