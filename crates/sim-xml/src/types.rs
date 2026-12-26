@@ -254,6 +254,10 @@ pub struct FrameXml {
     pub secure_reference_key: Option<String>,
     #[serde(rename = "@multiLine")]
     pub multi_line: Option<bool>,
+    #[serde(rename = "@securityDisableSetText")]
+    pub security_disable_set_text: Option<bool>,
+    #[serde(rename = "@securityDisablePaste")]
+    pub security_disable_paste: Option<bool>,
     /// Initial EditBox MaxLetters value from XML.
     #[serde(rename = "@letters")]
     pub letters: Option<i32>,

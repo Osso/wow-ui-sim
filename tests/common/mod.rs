@@ -61,6 +61,24 @@ pub fn declare_bindings(env: &WowLuaEnv, declarations: &str) {
     load_addon(&env.loader_env(), &toc).expect("load bindings");
 }
 
+/// Type `text` into the EditBox that the Lua expression `field` names, as a player does: a
+/// box flagged by `SetSecurityDisableSetText` rejects Lua writes. Shows the box and its
+/// ancestors first, because only a visible box takes the focus.
+#[cfg(not(feature = "client-wrath"))]
+pub fn type_into_editbox(env: &WowLuaEnv, field: &str, text: &str) {
+    env.exec(&format!(
+        "local box = {field}
+         local function show(region)
+             if region then show(region:GetParent()); region:Show() end
+         end
+         show(box)
+         box:SetFocus()
+         assert(box:HasFocus(), 'no focus on {field}')"
+    ))
+    .expect("focus the EditBox");
+    env.send_key_press("A", Some(text)).expect("type the text");
+}
+
 /// Construct the headless environment used by cursor consumer fixtures.
 pub fn new_headless_cursor_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create headless cursor environment");

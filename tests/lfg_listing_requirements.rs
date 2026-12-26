@@ -26,7 +26,8 @@ fn listing_requirements_and_application_state_follow_current_inputs() {
 #[test]
 fn application_status_tracks_two_pending_listings() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local lfg = C_LFGList
         assert(not lfg.IsCurrentlyApplying())
         lfg.Search(2)
@@ -37,26 +38,41 @@ fn application_status_tracks_two_pending_listings() {
         assert(lfg.IsCurrentlyApplying())
         lfg.CancelApplication(2)
         assert(not lfg.IsCurrentlyApplying())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_mainline_creation_fields_and_score_validation_follow_listing() {
     let env = crate::common::panel_fixtures::setup_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
         LFGListPVEStub_OnShow(LFGListPVEStub)
-        local field = assert(LFGListCreationDescription)
+    "#,
+    )
+    .unwrap();
+    crate::common::type_into_editbox(&env, "LFGListCreationDescription", "First group");
+    env.exec(
+        r#"
+        local field = LFGListCreationDescription
         local lfg = C_LFGList
-        field:SetText('First group')
         assert(lfg.CreateListing({activityIDs={1195}}))
         assert(lfg.GetActiveEntryInfo().comment == 'First group')
         lfg.ClearCreationTextFields()
         assert(field:GetText() == '')
         lfg.CopyActiveEntryInfoToCreationFields()
         assert(field:GetText() == 'First group')
-        field:SetText('Second group')
+        lfg.ClearCreationTextFields()
+    "#,
+    )
+    .unwrap();
+    crate::common::type_into_editbox(&env, "LFGListCreationDescription", "Second group");
+    env.exec(r#"
+        local field = LFGListCreationDescription
+        local lfg = C_LFGList
         assert(lfg.UpdateListing({activityIDs={1188}}))
         lfg.ClearCreationTextFields()
         lfg.CopyActiveEntryInfoToCreationFields()
@@ -76,18 +92,27 @@ fn original_vanilla_creation_fields_restore_two_listing_comments() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
         env.exec(r#"
             assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder_VanillaStyle'))
-            local field = LFGListingFrame.ActivityView.Comment.EditBox
-            local lfg = C_LFGList
-            for _, comment in ipairs({'First group','Second group'}) do
-                field:SetText(comment)
-                assert(lfg.CreateListing({activityIDs={lfg.GetAvailableActivities()[1]}}))
+            local activity = C_LFGList.GetAvailableActivities()[1]
+            LFGListingFrame:SetCategorySelection(C_LFGList.GetActivityInfoTable(activity).categoryID)
+        "#).unwrap();
+        for comment in ["First group", "Second group"] {
+            let field = "LFGListingFrame.ActivityView.Comment.EditBox";
+            crate::common::type_into_editbox(env, field, comment);
+            env.exec(&format!(
+                r#"
+                local field = {field}
+                local lfg = C_LFGList
+                assert(lfg.CreateListing({{activityIDs={{lfg.GetAvailableActivities()[1]}}}}))
                 lfg.ClearCreationTextFields()
                 assert(field:GetText() == '')
                 lfg.CopyActiveEntryInfoToCreationFields()
-                assert(field:GetText() == comment)
+                assert(field:GetText() == '{comment}')
                 lfg.RemoveListing()
-            end
-        "#).unwrap();
+                lfg.ClearCreationTextFields()
+            "#
+            ))
+            .unwrap();
+        }
     });
 }
 
@@ -189,7 +214,8 @@ fn applicant_metadata_uses_supplied_identity() {
 #[test]
 fn original_mainline_authentication_controls_custom_text() {
     let env = crate::common::panel_fixtures::setup_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
         A_Admin.SetLfgAuthentication(false)
         assert(GetLFGLockedDescription() == LFG_AUTHENTICATOR_DESCRIPTION_BOX)
@@ -199,14 +225,17 @@ fn original_mainline_authentication_controls_custom_text() {
         A_Admin.SetLfgAuthentication(true, 3)
         assert(IsActivityLockedForCustomText(2))
         assert(not IsActivityLockedForCustomText(3))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_vanilla_authentication_controls_listing_comment() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
-        env.exec(r#"
+        env.exec(
+            r#"
             assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder_VanillaStyle'))
             local view = LFGListingFrame.ActivityView
             local activity = assert(C_LFGList.GetAvailableActivities()[1])
@@ -218,14 +247,19 @@ fn original_vanilla_authentication_controls_listing_comment() {
             A_Admin.SetLfgAuthentication(true, category)
             LFGListingActivityView_OnShow(view)
             assert(view.Comment.EditBox:IsEnabled())
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 
 #[cfg(feature = "client-retail")]
 fn gap_group_finder_env() -> WowLuaEnv {
     let env = crate::common::panel_fixtures::setup_env();
-    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder')); LFGListPVEStub_OnShow(LFGListPVEStub)").unwrap();
+    env.exec(
+        "assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder')); LFGListPVEStub_OnShow(LFGListPVEStub)",
+    )
+    .unwrap();
     env
 }
 
@@ -256,7 +290,8 @@ fn original_group_finder_friends_list_uses_supplied_names() {
         sim.world.premade_listings[0].metadata.character_friends = vec!["Beryl".into()];
         sim.world.premade_listings[1].metadata.guild_mates = vec!["Cedar".into()];
     }
-    env.exec(r#"
+    env.exec(
+        r#"
         C_LFGList.Search(2)
         assert(select('#', C_LFGList.GetSearchResultFriends(99999)) == 0)
         assert(#C_LFGList.GetSearchResultFriends(1) == 1)
@@ -264,7 +299,9 @@ fn original_group_finder_friends_list_uses_supplied_names() {
         local b = LFGListSearchEntryUtil_GetFriendList(2)
         assert(a:find('Aster') and a:find('Beryl') and not a:find('Cedar'), a)
         assert(b:find('Cedar') and not b:find('Aster'), b)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -274,14 +311,30 @@ fn original_group_finder_invite_dialog_records_each_choice() {
     env.exec(INVITE_OBSERVER).unwrap();
     for (id, accept) in [(1, true), (2, false), (3, true), (4, false)] {
         let category = if id <= 2 { 2 } else { 3 };
-        let source = format!("C_LFGList.Search({category}); C_LFGList.ApplyToGroup({id}, false, false, true)");
+        let source = format!(
+            "C_LFGList.Search({category}); C_LFGList.ApplyToGroup({id}, false, false, true)"
+        );
         env.exec(&source).unwrap();
         seed_invited_application(&env, id);
         let action = if accept { "Accept" } else { "Decline" };
-        env.exec(&format!("LFGListInviteDialog.resultID = {id}; LFGListInviteDialog_{action}(LFGListInviteDialog)")).unwrap();
-        let (pending, observed): (String, String) = env.eval(&format!("return select(3, C_LFGList.GetApplicationInfo({id})), InviteObserved[{id}]")).unwrap();
+        env.exec(&format!(
+            "LFGListInviteDialog.resultID = {id}; LFGListInviteDialog_{action}(LFGListInviteDialog)"
+        ))
+        .unwrap();
+        let (pending, observed): (String, String) = env
+            .eval(&format!(
+                "return select(3, C_LFGList.GetApplicationInfo({id})), InviteObserved[{id}]"
+            ))
+            .unwrap();
         assert_eq!(pending, observed);
-        assert_eq!(pending, if accept { "inviteaccepted" } else { "invitedeclined" });
+        assert_eq!(
+            pending,
+            if accept {
+                "inviteaccepted"
+            } else {
+                "invitedeclined"
+            }
+        );
     }
 }
 
@@ -289,7 +342,11 @@ fn original_group_finder_invite_dialog_records_each_choice() {
 fn seed_invited_application(env: &WowLuaEnv, id: u32) {
     let state = env.state();
     let mut sim = state.borrow_mut();
-    let application = sim.lfg_applications.iter_mut().find(|app| app.search_result_id == id).unwrap();
+    let application = sim
+        .lfg_applications
+        .iter_mut()
+        .find(|app| app.search_result_id == id)
+        .unwrap();
     application.status = "invited".into();
 }
 
@@ -304,13 +361,21 @@ fn original_group_finder_scenario_search_selects_matching_listings() {
         let state = env.state();
         let mut sim = state.borrow_mut();
         for (id, scenario) in [(a, 41), (b, 82)] {
-            sim.world.premade_listings.iter_mut().find(|row| row.search_result_id == id).unwrap().metadata.scenario_id = Some(scenario);
+            sim.world
+                .premade_listings
+                .iter_mut()
+                .find(|row| row.search_result_id == id)
+                .unwrap()
+                .metadata
+                .scenario_id = Some(scenario);
         }
     }
     for (scenario, expected, name) in [(41, a, "Scenario A"), (82, b, "Scenario B")] {
         env.exec(&format!("LFGListCategorySelection_StartFindScenarioGroup(LFGListFrame.CategorySelection, {scenario})")).unwrap();
         assert_eq!(env.state().borrow().lfg_search_result_ids, vec![expected]);
-        let text: String = env.eval("return LFGListFrame.SearchPanel.SearchBox:GetText()").unwrap();
+        let text: String = env
+            .eval("return LFGListFrame.SearchPanel.SearchBox:GetText()")
+            .unwrap();
         assert_eq!(text, name);
     }
 }
@@ -326,7 +391,9 @@ return a, b
 fn seed_premade_scenarios(env: &WowLuaEnv) {
     let state = env.state();
     let mut sim = state.borrow_mut();
-    sim.world.premade_scenario_names = [(41, "Scenario A".into()), (82, "Scenario B".into())].into_iter().collect();
+    sim.world.premade_scenario_names = [(41, "Scenario A".into()), (82, "Scenario B".into())]
+        .into_iter()
+        .collect();
 }
 
 #[cfg(feature = "client-retail")]

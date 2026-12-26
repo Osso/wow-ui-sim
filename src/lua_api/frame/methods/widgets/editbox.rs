@@ -2,7 +2,10 @@
 
 mod history;
 mod registration;
+mod security;
 mod selection;
+
+pub(crate) use security::ensure_lua_text_allowed;
 
 pub(super) use history::{add_history_line, clear_history, get_history_lines, set_history_lines};
 
@@ -633,6 +636,7 @@ pub(super) fn on_text_scale_updated(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_number(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let text = val_to_f64(stack_val(state, 2)).to_string();
+    ensure_lua_text_allowed(state, id, "SetNumber")?;
     crate::lua_api::frame::methods::text_attribute_event::set_frame_text_value(
         state,
         id,
@@ -772,6 +776,7 @@ pub(super) fn get_display_text(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn insert(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let text = opt_string(state, 2).unwrap_or_default();
+    ensure_lua_text_allowed(state, id, "Insert")?;
     let inserted = {
         let mut sim = borrow_state_mut(state)?;
         sim.widgets

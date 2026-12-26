@@ -26,19 +26,32 @@ const PREMADE_SEARCH: &str = r#"
 
 prefork_full_ui_case! {
 fn premade_application_keeps_same_activity_draft_and_clears_on_change(env: &WowLuaEnv) {
-    env.exec(&format!("{PREMADE_SEARCH}{}", r#"
-        local dialog = LFGListApplicationDialog
-        for index, id in ipairs({first, first, second}) do
-            selectListing(id)
-            panel.SignUpButton:Click()
+    env.exec(&format!(
+        "{PREMADE_SEARCH}
+        Drafts = {{ first = first, second = second, panel = panel, select = selectListing }}"
+    ))
+    .unwrap();
+    let cases = [
+        ("first", "", Some("First draft")),
+        ("first", "First draft", None),
+        ("second", "", Some("Second draft")),
+    ];
+    for (listing, expected, typed) in cases {
+        env.exec(&format!(r#"
+            local id = Drafts.{listing}
+            Drafts.select(id)
+            Drafts.panel.SignUpButton:Click()
+            local dialog = LFGListApplicationDialog
             assert(dialog:IsVisible() and dialog.resultID == id, 'application did not open for '..id)
-            local note = dialog.Description.EditBox
-            local expected = index == 2 and 'First draft' or ''
-            assert(note:GetText() == expected, 'wrong application draft for '..id)
-            note:SetText(index < 3 and 'First draft' or 'Second draft')
-            dialog.CancelButton:Click()
-        end
-    "#)).unwrap();
+            local note = dialog.Description.EditBox:GetText()
+            assert(note == '{expected}', 'wrong application draft for '..id)
+        "#)).unwrap();
+        if let Some(text) = typed {
+            let note = "LFGListApplicationDialog.Description.EditBox";
+            crate::common::type_into_editbox(env, note, text);
+        }
+        env.exec("LFGListApplicationDialog.CancelButton:Click()").unwrap();
+    }
 }
 }
 

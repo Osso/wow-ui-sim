@@ -220,7 +220,9 @@ impl WowLuaEnv {
         Ok(Offer::Consumed)
     }
 
-    /// Without `OnEnterPressed`, Enter types a newline in a multiline box.
+    /// Without `OnEnterPressed`, Enter types a newline in a multiline box. A box that blocks
+    /// Lua text drops it (clean-room 266: VERIFIED on Retail, INFERRED on the other clients and
+    /// that the key is Enter).
     fn press_enter(&self, fid: u64) -> Result<()> {
         let has_handler = {
             let mut lua = self.lua.borrow_mut();
@@ -230,13 +232,13 @@ impl WowLuaEnv {
             self.fire_handler_returns_truthy(fid, "OnEnterPressed")?;
             return Ok(());
         }
-        let is_multiline = self
+        let takes_newline = self
             .state
             .borrow()
             .widgets
             .get(fid)
-            .is_some_and(|frame| frame.editbox_multi_line);
-        if is_multiline {
+            .is_some_and(|frame| frame.editbox_multi_line && !frame.editbox_rejects_lua_text());
+        if takes_newline {
             self.editbox_insert_text(fid, "\n")?;
         }
         Ok(())

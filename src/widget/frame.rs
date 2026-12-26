@@ -829,6 +829,15 @@ impl Frame {
         }
     }
 
+    /// Whether `SetSecurityDisableSetText` blocks Lua text writes to this box (VERIFIED for
+    /// Retail, PTR, Mists and Forever, INFERRED for Era and Anniversary, clean-room 266). The
+    /// Wrath client has no such method (INFERRED).
+    pub(crate) fn editbox_rejects_lua_text(&self) -> bool {
+        crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath
+            && self.widget_type == WidgetType::EditBox
+            && self.editbox_security_disable_set_text
+    }
+
     pub(crate) fn has_no_text(&self) -> bool {
         self.text.as_deref().is_none_or(str::is_empty) && self.text_segments.is_empty()
     }
