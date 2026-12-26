@@ -1020,6 +1020,7 @@ fn assert_mists_game_logo_refreshes_from_current_mode(env: &common::LockedEnv) {
     .expect("Mists GlueGameLogo should refresh from the current-mode host input");
 }
 
+post_wrath_ui_fixture! {
 // UNKNOWN (Mists 5.5.4.70268 UI outcome): Classic CharacterSelect calls
 // GetCurrentGameModeDisplayInfo at line 2845; R88ak does not establish its host data or screen effect.
 #[cfg(not(feature = "client-mists"))]
@@ -1057,6 +1058,7 @@ fn character_select_screen_shows_character_select_not_login() {
             "character-select screen should not fall back to AccountLogin"
         );
     }
+}
 }
 
 #[test]
@@ -1158,6 +1160,7 @@ fn character_select_hides_chat_frames() {
     }
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn character_select_populates_character_roster() {
     test_timeout! {
@@ -1213,6 +1216,7 @@ fn character_select_populates_character_roster() {
             "character-select screen should expose info for the second character"
         );
     }
+}
 }
 
 // VERIFIED (Mists cache 5.5.4.70268): Classic CharacterSelect uses
@@ -1456,6 +1460,7 @@ fn forever_basic_character_info_requires_guid_and_unknown_returns_no_values() {
     assert_eq!(arity, 0);
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn character_select_can_transition_to_character_create_without_lua_errors() {
     test_timeout! {
@@ -1484,6 +1489,7 @@ fn character_select_can_transition_to_character_create_without_lua_errors() {
             "character-select screen should be able to show CharacterCreateFrame"
         );
     }
+}
 }
 
 const RETAIL_CHARACTER_CREATE_PRESERVATION_LUA: &str = r#"
@@ -2391,6 +2397,7 @@ fn character_create_records_screen_state() {
     assert!(!env.state().borrow().in_character_create);
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn character_create_screen_can_boot_directly() {
     test_timeout! {
@@ -2411,6 +2418,7 @@ fn character_create_screen_can_boot_directly() {
             .expect("CharacterCreateFrame visibility should be queryable");
         assert!(character_create_visible, "direct boot should show CharacterCreateFrame");
     }
+}
 }
 
 #[test]
