@@ -58,7 +58,6 @@ fn patch_12_0_1_player_spell_target_is_a_secret_boolean() {
     env.state().borrow_mut().casting = Some(CastingState {
         spell_id: 19750, spell_name: "Flash of Light".into(), icon_path: String::new(),
         start_time: 0.0, duration: 3600.0, cast_id: 1, empower: None, delay_time: 0.0,
- is_trade_skill: false,
         target: Some(CastTargetSnapshot { guid, name: "Self".into(), is_player: true }),
     });
     assert_secret_target(&env, "player", true);

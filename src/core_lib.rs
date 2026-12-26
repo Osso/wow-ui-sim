@@ -120,6 +120,7 @@ pub mod texture;
 pub mod toc;
 #[cfg(feature = "gui")]
 pub mod tooltip_measure;
+pub mod trade_spells;
 #[cfg(feature = "client-wowforever")]
 pub use c_api::forever_talents::catalog as traits;
 #[cfg(not(feature = "client-wowforever"))]

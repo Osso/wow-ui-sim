@@ -247,7 +247,6 @@ fn unit_channel_info_returns_channel_state() {
             target: None,
             empower: None,
             delay_time: 0.0,
-            is_trade_skill: false,
         });
     }
 
@@ -295,7 +294,6 @@ fn unit_channel_info_returns_empower_stage_count() {
                 hold_at_max: 0.0,
             }),
             delay_time: 0.0,
-            is_trade_skill: false,
         });
     }
 
@@ -320,7 +318,6 @@ fn unit_channel_info_only_for_player() {
             target: None,
             empower: None,
             delay_time: 0.0,
-            is_trade_skill: false,
         });
     }
     let target_nil: bool = env.eval("return UnitChannelInfo('target') == nil").unwrap();

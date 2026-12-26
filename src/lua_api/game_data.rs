@@ -136,9 +136,6 @@ pub struct CastingState {
     pub empower: Option<EmpowerTiming>,
     /// Cumulative simulator delay input, in seconds.
     pub delay_time: f64,
-    /// INFERRED: the cast of an open craft is a trade skill cast. The spell data here has no
-    /// trade spell attribute (`Attributes[0]` bit 0x20).
-    pub is_trade_skill: bool,
 }
 
 /// Per-spell cooldown tracking.

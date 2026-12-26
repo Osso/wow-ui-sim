@@ -94,7 +94,6 @@ fn input_cast(
         target: None,
         empower,
         delay_time: 0.0,
-        is_trade_skill: false,
     })
 }
 

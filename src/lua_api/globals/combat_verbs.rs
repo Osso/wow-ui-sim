@@ -107,7 +107,6 @@ fn cast_payload(spell_id: u32, name: &str, icon: &str, duration: f64) -> Casting
         target: None,
         empower: None,
         delay_time: 0.0,
-        is_trade_skill: false,
     }
 }
 

@@ -37,7 +37,6 @@ fn cast(target: Option<CastTargetSnapshot>) -> CastingState {
         cast_id: 1,
         empower: None,
         delay_time: 0.0,
-        is_trade_skill: false,
         target,
     }
 }
