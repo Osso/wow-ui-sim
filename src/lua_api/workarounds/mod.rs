@@ -517,6 +517,8 @@ fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::profession_specs_defaults::apply_bootstrap(lua)?;
+    // Retail, PTR and Forever have no `C_PrototypeDialog`.
+    #[cfg(not(modern_retail_api))]
     temporary::prototype_dialog_state::apply_bootstrap(lua)?;
     temporary::proxy_object_factories::apply_bootstrap(lua)?;
     temporary::pvp_talent_defaults::apply_bootstrap(lua)?;

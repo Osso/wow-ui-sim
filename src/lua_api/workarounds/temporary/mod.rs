@@ -203,6 +203,7 @@ pub(crate) mod post_event_frame_layout;
 pub(crate) mod private_aura_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod profession_specs_defaults;
+#[cfg(not(modern_retail_api))]
 pub(crate) mod prototype_dialog_state;
 pub(crate) mod proxy_object_factories;
 pub(crate) mod ptr_bank_default;

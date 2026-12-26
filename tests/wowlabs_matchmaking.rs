@@ -182,8 +182,8 @@ fn wowlabs_area_queries_have_the_seeded_areas() {
         .exec(
             r#"
             assert(#C_WowLabsDataManager.QueryWoWLabsAreaInfo() == 3)
-            assert(C_WowLabsDataManager.QuerySelectedWoWLabsArea()
-                == C_WowLabsDataManager.GetConfirmedWoWLabsArea())
+            assert(C_WowLabsDataManager.QuerySelectedWoWLabsArea() == nil)
+            assert(C_WowLabsDataManager.GetConfirmedWoWLabsArea() == nil)
             "#,
         )
         .expect("area queries");
