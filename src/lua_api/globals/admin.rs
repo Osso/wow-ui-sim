@@ -1456,7 +1456,7 @@ fn publish_class_change(state: &mut LuaState, changed: bool, bars: &BarChanges) 
         ));
     if refreshes_bars {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
-        publish_class_bar_updates(state)?;
+        publish_class_bar_updates(state, &bars.form)?;
         publish_active_form(state, bars)?;
     }
     publish_slot_changes(state, &bars.slots)?;
@@ -1554,9 +1554,13 @@ fn notify_classic_spells_changed(state: &mut LuaState, bars: &BarChanges) -> Lua
     publish_form_changes(state, bars)
 }
 
-fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
+/// A change of the form that changes the power sends its own `UNIT_DISPLAYPOWER`.
+fn publish_class_bar_updates(state: &mut LuaState, form: &FormChange) -> LuaResult<()> {
     use super::state_backed_queries::dispatch_event_now;
     dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
+    if form.has_power_event() {
+        return Ok(());
+    }
     let player_unit = Val::Str(state.gc.intern_string(b"player"));
     dispatch_event_now(state, "UNIT_DISPLAYPOWER", &[player_unit])
 }

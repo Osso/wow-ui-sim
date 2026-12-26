@@ -40,6 +40,7 @@
 
 - [ ] One function sets the bonus bar from the active form. With the offset `SpellShapeshiftForm.BonusActionBar`: `HasBonusActionBar` is true, `GetBonusBarIndex` is 6 + offset, `GetBonusBarOffset` is the offset. Without a form, with offset 0 or for a form with preset spells: false, 0 and 0. VERIFIED on Mists and Retail, INFERRED on the other clients.
 - [ ] A form change sends, in this order: `UNIT_DISPLAYPOWER` if the power type changed, `UPDATE_SHAPESHIFT_FORM` with the new offset already stored, and at the next frame `UPDATE_BONUS_ACTIONBAR` once if the bonus bar changed. VERIFIED for one unit update. INFERRED: with network delay a real cast often shows `UPDATE_BONUS_ACTIONBAR` first; the simulator has no such delay.
+- [ ] A class change sends `UNIT_DISPLAYPOWER` once at most: on Retail, PTR and Forever always, on the other clients only with a new form and power type (INFERRED host notifications).
 - [ ] A change of the page alone sends no `ACTIONBAR_SLOT_CHANGED`.
 - [ ] The login sends `UPDATE_BONUS_ACTIONBAR` only for a changed bonus bar.
 - [ ] `C_ActionBar.GetBonusBarIndexForSlot(slot)`: 7 to 11 for the slots 73 to 132, one nil for all others, for every class and form. VERIFIED on Retail, INFERRED on PTR and Forever. Mists does not have the function (VERIFIED), Era and Anniversary neither (INFERRED). The shared `ActionButtonUtil.lua` calls it there only for the search of the spell book, which no frame of these clients uses.

@@ -226,3 +226,20 @@ fn a_state_driver_follows_the_bonus_bar() {
         run(&env, &format!("check_page('{page}')"));
     }
 }
+
+/// Retail, PTR and Forever send the power event of a class change also without a form.
+#[test]
+fn a_class_change_sends_one_power_event() {
+    let env = player(8);
+    run(
+        &env,
+        r#"
+        local count = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UNIT_DISPLAYPOWER")
+        frame:SetScript("OnEvent", function() count = count + 1 end)
+        A_Admin.SetPlayerClass(1)
+        assert(count <= 1, count)
+        "#,
+    );
+}

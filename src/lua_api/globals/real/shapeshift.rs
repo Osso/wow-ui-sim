@@ -225,8 +225,8 @@ pub(crate) fn change_form(
 /// `UPDATE_SHAPESHIFT_FORM`. INFERRED: `UPDATE_STEALTH` follows.
 pub(crate) fn publish_form_change(state: &mut LuaState, change: &FormChange) -> AuraChanges {
     let FormChange { before, after } = change;
-    let has_new_form = before.spell != after.spell;
-    if has_new_form && before.power_type != after.power_type {
+    let has_new_form = change.has_new_form();
+    if change.has_power_event() {
         let player = create_string(state, "player");
         fire_named_event_state(state, "UNIT_DISPLAYPOWER", &[player]);
     }

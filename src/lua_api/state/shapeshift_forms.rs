@@ -39,6 +39,17 @@ pub(crate) struct FormChange {
     pub(crate) after: FormState,
 }
 
+impl FormChange {
+    pub(crate) fn has_new_form(&self) -> bool {
+        self.before.spell != self.after.spell
+    }
+
+    /// The events of the form include `UNIT_DISPLAYPOWER`.
+    pub(crate) fn has_power_event(&self) -> bool {
+        self.has_new_form() && self.before.power_type != self.after.power_type
+    }
+}
+
 impl SimState {
     pub(crate) fn form_state(&self) -> FormState {
         let auras = self.player.buffs.iter();
