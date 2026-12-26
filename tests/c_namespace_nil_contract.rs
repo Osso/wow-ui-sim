@@ -26,8 +26,8 @@ fn unknown_c_members_remain_nil_without_mutating_namespace() {
         end
         A_Admin.SetGameRule("CharacterlessLogin", true)
         assert(C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterlessLogin) == true)
-        A_Admin.SetGuildClubId("f0-guild")
-        assert(C_GuildInfo.GetClubId() == "f0-guild")
+        A_Admin.SetGuildMOTD("f0-guild")
+        assert(C_GuildInfo.GetMOTD() == "f0-guild")
         assert(type(C_Container.GetContainerNumSlots) == "function")
         assert(C_HousingCatalog.GetCartSizeLimit() == 20)
         "#,

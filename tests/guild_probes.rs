@@ -281,6 +281,7 @@ fn seeded_guild_roster_has_one_online_and_one_offline_member() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_guild_roster_size_returns_total_count() {
     use wow_ui_sim::lua_api::state::GuildMember;
     let env = env();
@@ -294,14 +295,14 @@ fn get_guild_roster_size_returns_total_count() {
     assert_eq!(n, 1);
 }
 
-// ── GetGuildRosterMOTD ────────────────────────────────────────────────────────
+// ── C_GuildInfo.GetMOTD ────────────────────────────────────────────────────────
 
 #[test]
 fn get_guild_roster_motd_defaults_empty() {
     let env = env();
     // Seeded world ships a non-empty MOTD; clear it to assert the "no MOTD" path.
     env.state().borrow_mut().world.guild_motd.clear();
-    let motd: String = env.eval("return GetGuildRosterMOTD()").unwrap();
+    let motd: String = env.eval("return C_GuildInfo.GetMOTD()").unwrap();
     assert!(motd.is_empty());
 }
 
@@ -309,7 +310,7 @@ fn get_guild_roster_motd_defaults_empty() {
 fn get_guild_roster_motd_reads_state() {
     let env = env();
     env.state().borrow_mut().world.guild_motd = "Raid Tuesday 9pm".into();
-    let motd: String = env.eval("return GetGuildRosterMOTD()").unwrap();
+    let motd: String = env.eval("return C_GuildInfo.GetMOTD()").unwrap();
     assert_eq!(motd, "Raid Tuesday 9pm");
 }
 

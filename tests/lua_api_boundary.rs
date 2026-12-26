@@ -41,12 +41,12 @@ fn modeled_c_death_recap_lives_in_c_api() {
 }
 
 #[test]
-fn modeled_c_social_returns_friend_status_defaults() {
+fn friend_info_returns_status_defaults() {
     let env = env();
     let (afk, dnd, raf_link_type): (bool, bool, i32) = env
         .eval(
             r#"
-            local friend = C_Social.GetFriendInfo(1)
+            local friend = C_FriendList.GetFriendInfoByIndex(1)
             return friend.afk, friend.dnd, friend.rafLinkType
             "#,
         )

@@ -6,10 +6,11 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Only the Classic clients of the simulator have `GetClubId`.
 fn probes(env: &WowLuaEnv) -> (Option<String>, bool, bool) {
     env.eval(
         r#"
-        return C_GuildInfo.GetClubId(),
+        return C_GuildInfo.GetClubId and C_GuildInfo.GetClubId(),
                C_GuildInfo.IsGuildOfficer(),
                C_GuildInfo.CanSpeakInGuildChat()
         "#,
@@ -27,6 +28,7 @@ fn defaults_no_club_not_officer_can_speak() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn admin_sets_club_id() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"A_Admin.SetGuildClubId("42-alliance-heroes")"#)
@@ -36,6 +38,7 @@ fn admin_sets_club_id() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn admin_clears_club_id_on_nil_or_empty() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"A_Admin.SetGuildClubId("X")"#).unwrap();

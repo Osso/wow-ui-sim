@@ -49,7 +49,9 @@ fn no_guild_returns_no_ranks() {
     // Wrath's unselected-rank flags read is undefined natively. The separate
     // native contract case supplies a valid selected rank before removing guild state.
     if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Wrath {
-        let flags_count: i32 = env.eval(r#"return #GuildControlGetRankFlags()"#).unwrap();
+        let flags_count: i32 = env
+            .eval(r#"return #C_GuildInfo.GuildControlGetRankFlags()"#)
+            .unwrap();
         assert_eq!(flags_count, 0);
     }
 }
@@ -202,7 +204,7 @@ fn rank_flags_round_trip_as_boolean_array() {
     let flags: (bool, bool, bool) = env
         .eval(
             r#"
-            local f = GuildControlGetRankFlags(2)
+            local f = C_GuildInfo.GuildControlGetRankFlags(2)
             return f[1], f[2], f[3]
             "#,
         )
@@ -211,6 +213,7 @@ fn rank_flags_round_trip_as_boolean_array() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn c_guild_info_rank_flags_use_same_backing_state() {
     let env = WowLuaEnv::new().unwrap();
     install_three_ranks(&env);
