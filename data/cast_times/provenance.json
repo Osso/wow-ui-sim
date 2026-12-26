@@ -1,0 +1,44 @@
+{
+  "era": {
+    "build": "1.15.9.70003",
+    "rows": 6159,
+    "sha256": "4c2aa6edec1f81358a833096f77316f8944e191451771d85aef0139242e7a9c7",
+    "SpellCastTimes sha256": "ac26437be37755199a8b43ca83492e4de08e68c717e45b52dc677195d9c252cf",
+    "SpellMisc sha256": "ba4785728e61aef9df2345035873f444f22d372d4d215b8d64df8abe8d4c40eb"
+  },
+  "wrath": {
+    "build": "3.4.3.53788",
+    "rows": 9219,
+    "sha256": "0ca29916738b7ad43e73d6d3af6329f35d931f924d2cbc5c3d1984b2ee285840",
+    "SpellCastTimes sha256": "ef1a4a05f874c25438ccd6ba73ac06b8be7a0efcd7391dedb674a9feb6b219cd",
+    "SpellMisc sha256": "48937d6c028916ef75c57de0559603221eab3e0e066fc1c3f514d121d9518bc4"
+  },
+  "mists": {
+    "build": "5.5.4.70268",
+    "rows": 18730,
+    "sha256": "4f2ac803ecbae72e9cb28fc744dbbe75399c7a35f9bd1efa039a9c3bc0ceb906",
+    "SpellCastTimes sha256": "59d1b38c20209a484cd350e9bfa1db34d21a34bb33aa4d3cdcd8f6e9dd836dcd",
+    "SpellMisc sha256": "5eb1c7cfdf08974d8d1085c79ba21c86a71cca7f5718e99538bcb436b5465308"
+  },
+  "retail": {
+    "build": "12.1.5.70783",
+    "rows": 75039,
+    "sha256": "aebaaad36c4c7d3323dc8d32b525b6e75e14c56d37adc00047813fb2f08c1afb",
+    "SpellCastTimes sha256": "038fce2f2ca2a9b578b30b075c7ccf4b49719eb2a4fa10c86ff1d40fbd4ef191",
+    "SpellMisc sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f"
+  },
+  "ptr": {
+    "build": "12.1.7.70493",
+    "rows": 75490,
+    "sha256": "89f736280f33679762fe33dd93b0c8bb59815dc82cbd87d553bf5a89373632eb",
+    "SpellCastTimes sha256": "2db98a3bc68b8363ae5855df3bc6a3491c482bab4088889fc4e6dcf9a373fb8f",
+    "SpellMisc sha256": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59"
+  },
+  "wowforever": {
+    "build": "1.60.1.70707",
+    "rows": 7665,
+    "sha256": "0120b4e02a3a3e30af1d755bcf2a9020344834549826fd0216f08aee696a7731",
+    "SpellCastTimes sha256": "f94e1e3a3495d11af875fd7b007124fdd660a19ba626bc1de00a609da81f25d8",
+    "SpellMisc sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5"
+  }
+}

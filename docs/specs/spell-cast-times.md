@@ -119,8 +119,9 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 ## Sources
 
 - VERIFIED, `SpellMisc.CastingTimeIndex` and `SpellCastTimes.Base` of the client
-  build named in each file of `data/cast_times/`
-  (`tools/gen_cast_times.py`, difficulty 0).
+  build named in `data/cast_times/provenance.json`
+  (`tools/gen_cast_times.py`, difficulty 0). Each client has one binary file: 8 bytes for each
+  spell, ID and milliseconds as little endian u32, sorted by ID.
 - The tables have all spells of the client: Retail 12.1.5.70783, PTR 12.1.7.70493,
   Forever 1.60.1.70707, Mists, Wrath and Era.
 - Retail and PTR: the catalogue includes the 917 spells of the class skill lines and
@@ -231,5 +232,6 @@ Anniversary. The second value of `UnitChannelInfo` is the text `CHANNELING`.
 
 ## Tests asserting this spec
 
+- `src/spell_cast_times.rs`, `tools/test_gen_cast_times.py` (the files)
 - `tests/combat_verbs.rs`, `tests/classic_cast_times.rs`, `tests/classic_channels.rs`,
   `tests/mainline_cast_times.rs`, `tests/c_spell_probes.rs`, `tests/ranked_spell_names.rs`
