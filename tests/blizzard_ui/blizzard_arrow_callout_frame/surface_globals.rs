@@ -12,7 +12,7 @@ const CLOSE_BUTTON_MIXIN_METHODS: &[&str] = &["OnClick"];
 const WIDGET_CONTAINER_MIXIN_METHODS: &[&str] = &["Setup"];
 
 // Wrath has no ArrowCallout vendor widget/handler input; mixed and modeled probes remain enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn arrow_callout_frame_exports_expected_mixin_globals() {

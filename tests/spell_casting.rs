@@ -330,7 +330,10 @@ fn cast_bar_times_are_in_milliseconds() {
         env.exec("UseAction(1)").expect("UseAction(1)");
 
         let (start_ms, end_ms): (f64, f64) = env
-            .eval("local _, _, _, s, e = UnitCastingInfo('player'); return s, e")
+            .eval(&format!(
+                "{} local _, s, e, _, trade = playerCast(); assert(trade == false); return s, e",
+                common::player_cast::PLAYER_CAST_LUA
+            ))
             .unwrap();
 
         // GetTime() returns seconds; UnitCastingInfo returns milliseconds.
@@ -592,8 +595,14 @@ fn cast_bar_respects_edit_mode_lock_setting_after_startup_fix(env: &WowLuaEnv) {
                 "hidden Mists cast bar should not belong to showingFrames"
             );
         } else {
+            // `Classic/UIParent.xml:44` names the container of the Classic clients.
+            let container = if cfg!(vanilla_client_api) {
+                "UIParentBottomManagedFrameContainer"
+            } else {
+                "BottomManagedFrameContainer"
+            };
             assert_eq!(
-                parent_after_post_event, "BottomManagedFrameContainer",
+                parent_after_post_event, container,
                 "shown unlocked cast bar should be frame-manager parented"
             );
         }

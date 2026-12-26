@@ -773,7 +773,6 @@ fn register_player_identity(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetUnitChargedPowerPoints",
         super::real::unit_charged_power_points::admin_set_unit_charged_power_points,
     )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = super::admin_account_type::register_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
     let builder = register_retail_ui86_probes(builder)?;

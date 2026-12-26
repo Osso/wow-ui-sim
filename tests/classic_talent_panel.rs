@@ -36,9 +36,9 @@ const SECOND_TIER: u32 = if cfg!(feature = "client-wrath") { 5 } else { 1 };
 /// Wrath `GetTexture` gives the path of a file.
 const ICONS: [&str; 3] = if cfg!(feature = "client-wrath") {
     [
-        r"[[Interface\ICONS\Spell_Arcane_Blink]]",
-        r"[[Interface\ICONS\Ability_Defend]]",
-        r"[[Interface\ICONS\Spell_Holy_FistOfJustice]]",
+        r"[[Interface\Icons\Spell_Arcane_Blink]]",
+        r"[[Interface\Icons\Ability_Defend]]",
+        r"[[Interface\Icons\Spell_Holy_FistOfJustice]]",
     ]
 } else {
     ["135736", "132110", "135906"]

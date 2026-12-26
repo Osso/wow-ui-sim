@@ -7,7 +7,7 @@ use crate::common;
 
 // Wrath manifest1-382/cache has no ArdenwealdGardening UI implementation.
 // These consume its button/tooltip handlers, not the independent C_* model.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[path = "blizzard_ui/blizzard_ardenweald_gardening/load.rs"]
 mod load;
 

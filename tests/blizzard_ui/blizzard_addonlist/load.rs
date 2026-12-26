@@ -30,8 +30,6 @@ const ROOT_TOC_FILE: &str = "Blizzard_AddOnList.toc";
 const REQUIRED_DEPS: &[&str] = &["Blizzard_SharedXML"];
 const MACHINE_SAVED_VARIABLE: &str = "g_addonCategoriesCollapsed";
 
-// Wrath has no AddonList vendor widget/handler input; mixed and modeled probes remain enabled.
-post_wrath_ui_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn addon_list_loads_with_dependency_closure_and_no_lua_errors() {
@@ -49,7 +47,6 @@ fn addon_list_loads_with_dependency_closure_and_no_lua_errors() {
             errors.join("\n  ")
         );
     });
-}
 }
 
 #[cfg(feature = "optional-tests")]

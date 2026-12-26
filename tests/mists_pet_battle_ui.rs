@@ -60,10 +60,12 @@ fn mists_pet_journal_and_battle_pet_ui_render_and_interact() {
         end
 
         PetBattleFrame_UpdateAssignedUnitFrames(PetBattleFrame)
-        if PetBattleFrame.ActiveAlly.Name:GetText() ~= "Arcane Familiar" then
+        local allyName = C_PetBattles.GetName(Enum.BattlePetOwner.Ally, 1)
+        if not allyName or PetBattleFrame.ActiveAlly.Name:GetText() ~= allyName then
             error("active ally pet name missing")
         end
-        if PetBattleFrame.ActiveEnemy.Name:GetText() ~= "Stone Lurker" then
+        local enemyName = C_PetBattles.GetName(Enum.BattlePetOwner.Enemy, 1)
+        if not enemyName or PetBattleFrame.ActiveEnemy.Name:GetText() ~= enemyName then
             error("active enemy pet name missing")
         end
 

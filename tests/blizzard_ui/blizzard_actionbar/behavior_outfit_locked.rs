@@ -8,6 +8,23 @@ const ROOT: &str = "Blizzard_ActionBar";
 const ACTION_ID: u32 = 1;
 const EQUIPPED_GEAR_OUTFIT_ID: i64 = 0;
 
+/// Reads whether the overlay shows an enabled auto cast.
+#[cfg(modern_retail_api)]
+const OVERLAY_ENABLED_LUA: &str = r#"
+    local overlay = ActionButton1.AutoCastOverlay
+    assert(overlay.autoCastEnabled == overlay.Shine:IsShown())
+    local enabled = overlay.autoCastEnabled
+"#;
+/// `Classic/AutoCastTemplates.lua` keeps no flag: the manager holds the active overlays.
+#[cfg(not(modern_retail_api))]
+const OVERLAY_ENABLED_LUA: &str = r#"
+    local overlay = ActionButton1.AutoCastOverlay
+    local enabled = tContains(AutoCastOverlayManager.activeShines, overlay)
+    for _, sparkle in ipairs(overlay.sparkles) do
+        assert(sparkle:IsShown() == enabled)
+    end
+"#;
+
 post_wrath_ui_fixture! {
 #[test]
 fn equipped_gear_outfit_lock_shows_autocast_overlay_until_unlocked() {
@@ -81,14 +98,9 @@ fn refresh_action_button_flash(env: &WowLuaEnv) {
 
 fn assert_outfit_overlay_visible(env: &WowLuaEnv) {
     let shown: bool = env
-        .eval(
-            r#"
-            return ActionButton1.AutoCastOverlay ~= nil
-                and ActionButton1.AutoCastOverlay:IsShown() == true
-                and ActionButton1.AutoCastOverlay.autoCastEnabled == true
-                and ActionButton1.AutoCastOverlay.Shine:IsShown() == true
-            "#,
-        )
+        .eval(&format!(
+            "{OVERLAY_ENABLED_LUA} return overlay:IsShown() and enabled == true"
+        ))
         .expect("outfit overlay visible probe must run cleanly");
     assert!(
         shown,
@@ -98,14 +110,9 @@ fn assert_outfit_overlay_visible(env: &WowLuaEnv) {
 
 fn assert_outfit_overlay_hidden(env: &WowLuaEnv) {
     let hidden: bool = env
-        .eval(
-            r#"
-            return ActionButton1.AutoCastOverlay ~= nil
-                and ActionButton1.AutoCastOverlay:IsShown() == false
-                and ActionButton1.AutoCastOverlay.autoCastEnabled == false
-                and ActionButton1.AutoCastOverlay.Shine:IsShown() == false
-            "#,
-        )
+        .eval(&format!(
+            "{OVERLAY_ENABLED_LUA} return not overlay:IsShown() and enabled == false"
+        ))
         .expect("outfit overlay hidden probe must run cleanly");
     assert!(hidden, "unlocked outfit action must hide AutoCastOverlay");
 }

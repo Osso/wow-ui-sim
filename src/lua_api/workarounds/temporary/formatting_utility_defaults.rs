@@ -216,10 +216,12 @@ mod tests {
                 if CalculateStringEditDistance("kitten", "sitting") ~= 3 then return "edit_distance" end
                 local split = strsplittable(",", "a,b")
                 if split[1] ~= "a" or split[2] ~= "b" then return "strsplittable" end
+                if __TABLE_UTIL__ then
                 local input = { 1, 2, 3, 4 }
                 local filtered = tFilter(input, function(value) return value % 2 == 0 end, true)
                 if filtered == input or #filtered ~= 2 or filtered[1] ~= 2 or filtered[2] ~= 4 then return "tfilter" end
                 if #input ~= 4 or input[1] ~= 1 or input[4] ~= 4 then return "tfilter_input" end
+                end
                 local firstMapped, secondMapped = mapvalues(function(value) return value * 2 end, 2, 3)
                 if firstMapped ~= 4 or secondMapped ~= 6 then return "mapvalues" end
                 if not __RETAIL_SPLIT_ALIAS__ then
@@ -249,10 +251,11 @@ mod tests {
         #[cfg(not(feature = "client-wrath"))]
         load_cached_table_util(&env);
         let retail_split_alias = crate::client_profile::is_active_retail_12_1_5();
-        let probe = FORMATTING_DEFAULTS_PROBE.replace(
-            "__RETAIL_SPLIT_ALIAS__",
-            if retail_split_alias { "true" } else { "false" },
-        );
+        // Wrath ships no TableUtil.lua, which defines tFilter.
+        let table_util = cfg!(not(feature = "client-wrath"));
+        let probe = FORMATTING_DEFAULTS_PROBE
+            .replace("__RETAIL_SPLIT_ALIAS__", &retail_split_alias.to_string())
+            .replace("__TABLE_UTIL__", &table_util.to_string());
         let result: String = env
             .eval(&probe)
             .expect("formatting utility defaults probe should run");

@@ -55,6 +55,7 @@ LossOfControlFrame:UpdateDisplay()
 assert(not LossOfControlFrame:IsShown(), "original consumer must hide after clear")
 "#;
 
+#[cfg(modern_retail_api)]
 const BANK_CAN_AFFORD_PAIRS: &str = r#"
 for _, pair in ipairs({
     { money = 5000, afford = false },
@@ -71,6 +72,7 @@ for _, pair in ipairs({
 end
 "#;
 
+#[cfg(modern_retail_api)]
 const BANK_SUPPLIED_FLAG_IGNORED: &str = r#"
 A_Admin.SetMoney(5000)
 local data = C_Bank.FetchNextPurchasableBankTabData(Enum.BankType.Character)
@@ -147,6 +149,8 @@ fn loss_of_control_original_frame_shows_supplied_state(env: &WowLuaEnv) {
 }
 }
 
+/// No Classic client has bank tabs to buy (`C_Bank`).
+#[cfg(modern_retail_api)]
 #[test]
 fn bank_can_afford_derives_from_player_money() {
     let env = WowLuaEnv::new().unwrap();
@@ -154,6 +158,7 @@ fn bank_can_afford_derives_from_player_money() {
     env.exec(BANK_CAN_AFFORD_PAIRS).unwrap();
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn bank_can_afford_ignores_supplied_flag() {
     let env = WowLuaEnv::new().unwrap();
@@ -175,6 +180,7 @@ fn premade_panel_hides_no_results_with_two_results(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(modern_retail_api)]
 const BANK_SUPPLIED_SETUP: &str = r#"
 A_Admin.SetBankViewableTypes({Enum.BankType.Character})
 A_Admin.SetPurchasedBankTabData(Enum.BankType.Character, {

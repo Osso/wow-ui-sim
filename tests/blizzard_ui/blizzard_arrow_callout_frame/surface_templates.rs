@@ -22,7 +22,7 @@ struct PointerTemplateExpectation {
 }
 
 // Wrath has no ArrowCallout vendor widget/handler input; mixed and modeled probes remain enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn arrow_callout_pointer_templates_define_atlases_and_looping_animation() {
     let ui = parse_xml_file(&arrow_callout_xml())
@@ -44,7 +44,7 @@ fn arrow_callout_pointer_templates_define_atlases_and_looping_animation() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn arrow_callout_container_templates_define_expected_child_surface() {
     let ui = parse_xml_file(&arrow_callout_xml())

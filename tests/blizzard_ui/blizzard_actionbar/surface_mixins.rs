@@ -701,10 +701,16 @@ const STATUS_AND_FLYOUT_BAR_MIXINS: &[(&str, &str)] = &[
     ("ExpBarMixin", "Shared/ExpBar.lua:2"),
     ("ExhaustionTickMixin", "Shared/ExpBar.lua:111"),
     ("ReputationStatusBarMixin", "Shared/ReputationBar.lua:40"),
+    // The Classic TOC lists none of these files.
+    #[cfg(modern_retail_api)]
     ("HonorBarMixin", "Mainline/HonorBar.lua:5"),
+    #[cfg(modern_retail_api)]
     ("AzeriteBarMixin", "Mainline/AzeriteBar.lua:12"),
+    #[cfg(modern_retail_api)]
     ("ArtifactBarMixin", "Mainline/ArtifactBar.lua:5"),
+    #[cfg(modern_retail_api)]
     ("ArtifactTickMixin", "Mainline/ArtifactBar.lua:110"),
+    #[cfg(modern_retail_api)]
     ("HouseFavorBarMixin", "Mainline/HouseFavorBar.lua:11"),
 ];
 
@@ -734,8 +740,8 @@ fn status_tracking_and_flyout_bar_mixins_publish_as_tables() {
 /// Pin `AssistedCombatManager` as a table with all 8 PLAN-named
 /// methods. Declared at `Mainline/AssistedCombatManager.lua:3`. Source
 /// has 11 additional methods PLAN omits (`ProcessCVars` etc.) — the
-/// PLAN list is the surface contract for this task.
-#[cfg(not(feature = "client-wrath"))]
+/// PLAN list is the surface contract for this task. No Classic TOC lists the file.
+#[cfg(modern_retail_api)]
 #[cfg(feature = "optional-tests")]
 #[test]
 fn assisted_combat_manager_publishes_plan_named_methods() {

@@ -84,14 +84,26 @@ const LANE_ADDONS: &[&str] = &[
     "Blizzard_BattlefieldMap",
 ];
 
+#[cfg(not(classic_client_api))]
 const STARTUP_LANE_ADDONS: &[&str] = &[
     "Blizzard_MapCanvasSecureUtil",
     "Blizzard_MapCanvas",
     "Blizzard_SharedMapDataProviders",
     "Blizzard_WorldMap",
 ];
+/// Mists, Era and Anniversary do not ship `Blizzard_MapCanvasSecureUtil`.
+#[cfg(classic_client_api)]
+const STARTUP_LANE_ADDONS: &[&str] = &[
+    "Blizzard_MapCanvas",
+    "Blizzard_SharedMapDataProviders",
+    "Blizzard_WorldMap",
+];
 
+#[cfg(not(classic_client_api))]
 const SMOKE_LANE_ADDONS: &[&str] = &["Blizzard_AdventureMap", "Blizzard_BattlefieldMap"];
+/// Mists, Era and Anniversary do not ship `Blizzard_AdventureMap`.
+#[cfg(classic_client_api)]
+const SMOKE_LANE_ADDONS: &[&str] = &["Blizzard_BattlefieldMap"];
 
 fn parse_lane_toc(name: &str) -> TocFile {
     let dir = blizzard_ui_dir().join(name);
@@ -284,6 +296,21 @@ fn lane_dep_edges_classify_each_addons_load_floor() {
         assert!(battlefield.dependencies().is_empty());
         assert!(battlefield.is_load_on_demand());
         assert!(core.files.contains(&PathBuf::from("WorldMapFrame.xml")));
+        return;
+    }
+    if toc_layout::classic_cache() {
+        let expected: [(&str, &[&str]); 4] = [
+            ("Blizzard_MapCanvas", &[]),
+            ("Blizzard_SharedMapDataProviders", &[]),
+            (
+                "Blizzard_WorldMap",
+                &["Blizzard_MapCanvas", "Blizzard_SharedMapDataProviders"],
+            ),
+            ("Blizzard_BattlefieldMap", &["Blizzard_MapCanvas"]),
+        ];
+        for (name, dependencies) in expected {
+            assert_eq!(parse_lane_toc(name).dependencies(), dependencies, "{name}");
+        }
         return;
     }
     let secure_util = parse_lane_toc("Blizzard_MapCanvasSecureUtil");

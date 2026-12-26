@@ -1,8 +1,6 @@
 //! Legacy C_TransmogSets empty/default surface.
 //!
-//! Retail and Forever use the supplied catalog in `c_api::c_transmog_sets`.
-//! Their declared appearance-list query belongs to `C_Transmog`, not
-//! `C_TransmogSets`; keep this compatibility alias on older profiles only.
+//! Every client except Wrath uses the supplied catalog in `c_api::c_transmog_sets`.
 
 const TRANSMOG_SETS_DEFAULTS_LUA: &str = r#"
 C_TransmogSets = C_TransmogSets or __wow_namespace()
@@ -42,10 +40,6 @@ end
 if rawget(C_TransmogSets, "GetSourcesForSlot") == nil then
     C_TransmogSets.GetSourcesForSlot = emptyTable
 end
-
-if rawget(C_TransmogSets, "GetAllSetAppearancesByID") == nil then
-    C_TransmogSets.GetAllSetAppearancesByID = emptyTable
-end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -67,7 +61,7 @@ mod tests {
                 r#"
                 if C_TransmogSets.GetBaseSetID(1) ~= 0 then return "base_id" end
                 if #C_TransmogSets.GetBaseSets() ~= 0 then return "base_sets" end
-                if #C_TransmogSets.GetAllSetAppearancesByID(1) ~= 0 then return "appearances" end
+                if C_TransmogSets.GetAllSetAppearancesByID ~= nil then return "appearances" end
                 if C_TransmogSets.HasAvailableSets() ~= false then return "available" end
                 local info = C_TransmogSets.GetSetInfo(1)
                 if info ~= nil then

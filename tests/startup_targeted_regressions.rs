@@ -250,6 +250,7 @@ fn startup_omits_followup_blizzard_lua_errors() {
 /// inert default; the spec keeps non-Retail behavior UNKNOWN, so Forever's
 /// Camelot consumer (PaperDollFrame.lua:2423) is an open native question.
 #[cfg(not(feature = "client-wowforever"))]
+#[cfg(feature = "retail-12-1-5")]
 fn assert_item_level_color_surface(env: &WowLuaEnv) {
     let (color_count, channels_ok): (i32, bool) = env
         .eval(
@@ -273,7 +274,6 @@ const FOLLOWUP_SURFACES: &str = r#"
     assert(type(C_WarbandScene.SearchWarbandSceneEntries({})) == "table", "warband scene")
     assert(type(appearanceSlotInfo) == "table", "appearance slots")
     assert(type(illusionSlotInfo) == "table", "illusion slots")
-    assert(UnitInSubgroup("player") == false, "player subgroup")
     assert(GetNumGuildPerks() == 0, "guild perks")
     assert(GetGuildRenameRequired() == false, "guild rename")
     assert(type(GetAvailableBandwidth()) == "number", "download bandwidth")
@@ -288,12 +288,19 @@ fn startup_followup_surfaces_expose_safe_defaults() {
         let env = load_and_startup_env();
         env.exec(FOLLOWUP_SURFACES)
             .expect("follow-up startup surfaces should expose safe defaults");
-        #[cfg(not(feature = "client-wowforever"))]
+        // Wrath has no `UnitInSubgroup`.
+        #[cfg(not(feature = "client-wrath"))]
+        env.exec(r#"assert(UnitInSubgroup("player") == false, "player subgroup")"#)
+            .expect("the player is in no subgroup");
+        #[cfg(feature = "retail-12-1-5")]
         assert_item_level_color_surface(&env);
+        #[cfg(modern_retail_api)]
         assert_hovered_item_globals(&env);
     }
 }
 
+/// No Classic client has `SetCursorHoveredItem` and its companions.
+#[cfg(modern_retail_api)]
 #[test]
 fn cursor_hovered_item_globals_are_callable() {
     test_timeout! {
@@ -302,6 +309,7 @@ fn cursor_hovered_item_globals_are_callable() {
     }
 }
 
+#[cfg(modern_retail_api)]
 fn assert_hovered_item_globals(env: &WowLuaEnv) {
     env.exec("SetCursorHoveredItem({ equipmentSlotIndex = 16 })")
         .unwrap();
@@ -322,6 +330,7 @@ fn assert_hovered_item_globals(env: &WowLuaEnv) {
     assert!(!env.state().borrow().cursor_storage.hovering_trade_item);
 }
 
+#[cfg(modern_retail_api)]
 fn hovered_item_location(env: &WowLuaEnv) -> (Option<i32>, Option<i32>, Option<i32>) {
     let state = env.state().borrow();
     let item = state.cursor_storage.hovered_item.as_ref().unwrap();

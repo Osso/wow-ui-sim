@@ -1,3 +1,6 @@
+//! Only Retail, PTR and Forever ship `Blizzard_UIFrameManager`.
+#![cfg(modern_retail_api)]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {

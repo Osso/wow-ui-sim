@@ -12,7 +12,7 @@ const PASSIVE_TWO_SLOT: i32 = 2;
 const PASSIVE_THREE_SLOT: i32 = 3;
 
 // AzeriteEssenceUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_azerite_essence_ui_refresh_milestones_updates_slot_states() {
     common::with_perf_lock(|| {

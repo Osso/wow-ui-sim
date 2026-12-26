@@ -5,6 +5,9 @@
 //! `ITEM_SEARCH_RESULTS_UPDATED`, `AUCTION_HOUSE_BROWSE_FAILURE`, or
 //! `AUCTION_HOUSE_THROTTLED_MESSAGE_QUEUED`) and exercises the
 //! throttle gate via `state.auction_throttle_ready = false`.
+//!
+//! Wrath, Era and Anniversary have no `C_AuctionHouse`: see `classic_auction_house`.
+#![cfg(any(modern_retail_api, feature = "client-mists"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{ItemSearchKey, ItemSearchResultInfo, ItemSearchResults};

@@ -93,13 +93,13 @@ fn mists_action_micro_bag_and_status_bars_are_interactive() {
             HideUIPanel(GameMenuFrame)
 
             StoreMicroButton:Click()
-            if not (CatalogShopFrame and CatalogShopFrame:IsShown()) then
-                error("StoreMicroButton click did not show CatalogShopFrame")
+            -- No Shop2 input is supplied, so ToggleStoreUI opens StoreFrame
+            -- (Blizzard_UIParent/Classic/UIParent.lua:37-59), not the catalog shop.
+            if C_CatalogShop.IsShop2Enabled() or CatalogShopFrame:IsShown() then
+                error("StoreMicroButton click used the catalog shop")
             end
-            -- With C_StorePublic shop 2, ToggleStoreUI opens the catalog shop
-            -- (Blizzard_UIParent/Classic/UIParent.lua:37-59), not StoreFrame.
-            if not CatalogShopInboundInterface.IsShown() then
-                error("StoreMicroButton click did not update store shown state")
+            if not (StoreFrame:IsShown() and StoreFrame_IsShown()) then
+                error("StoreMicroButton click did not show StoreFrame")
             end
 
             if not MainMenuBarBackpackButton or not CharacterBag0Slot then

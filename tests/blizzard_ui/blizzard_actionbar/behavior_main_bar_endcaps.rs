@@ -12,6 +12,13 @@ const STARTUP_OVERRIDES: &[BlizzardAddonOverride<'static>] = &[BlizzardAddonOver
     addon: ROOT,
     extra_roots: &["Blizzard_GamepadSharedUtility"],
 }];
+#[cfg(not(any(classic_client_api, feature = "client-wowforever")))]
+const ENDCAPS_LUA: &str = "MainActionBar.EndCaps";
+/// `Classic/MainActionBarOverrides.lua` shows the large `MainMenuBar` as the end caps
+/// while the bar is in its default position.
+#[cfg(classic_client_api)]
+const ENDCAPS_LUA: &str = "MainMenuBar";
+
 // Camelot/EditModePresetLayoutConstants.lua:11 disables manageEndCaps;
 // EditModeSystemTemplates.lua:1014 therefore does not apply HideBarArt to them.
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
@@ -120,7 +127,7 @@ fn force_hide_endcaps(env: &WowLuaEnv) {
 #[cfg(not(feature = "client-wowforever"))]
 fn assert_endcaps_visible(env: &WowLuaEnv) {
     let visible: bool = env
-        .eval("return MainActionBar.EndCaps:IsShown()")
+        .eval(&format!("return {ENDCAPS_LUA}:IsShown()"))
         .expect("visible endcap probe must run cleanly");
     assert!(visible, "main-bar end caps must be shown");
 }
@@ -128,12 +135,18 @@ fn assert_endcaps_visible(env: &WowLuaEnv) {
 #[cfg(not(feature = "client-wowforever"))]
 fn assert_endcaps_hidden(env: &WowLuaEnv) {
     let hidden: bool = env
-        .eval("return not MainActionBar.EndCaps:IsShown()")
+        .eval(&format!(
+            "return not {ENDCAPS_LUA}:IsShown() and not MainActionBar.EndCaps:IsShown()"
+        ))
         .expect("hidden endcap probe must run cleanly");
     assert!(hidden, "main-bar end caps must be hidden");
 }
 
-#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "client-ptr",
+    feature = "client-wowforever",
+    classic_client_api
+)))]
 fn assert_alliance_endcap_atlases(env: &WowLuaEnv) {
     let (left_atlas, right_atlas): (String, String) = env
         .eval("return MainActionBar.EndCaps.LeftEndCap:GetAtlas(), MainActionBar.EndCaps.RightEndCap:GetAtlas()")
@@ -151,4 +164,12 @@ fn assert_alliance_endcap_atlases(env: &WowLuaEnv) {
         .expect("endcap atlas probe must run cleanly");
     assert_eq!(left_atlas, "ui-hud-actionbar-gryphon-left");
     assert_eq!(right_atlas, "ui-hud-actionbar-gryphon-right");
+}
+
+#[cfg(classic_client_api)]
+fn assert_alliance_endcap_atlases(env: &WowLuaEnv) {
+    let compact_caps_shown: bool = env
+        .eval("return MainActionBar.EndCaps:IsShown()")
+        .expect("compact endcap probe must run cleanly");
+    assert!(!compact_caps_shown, "the large bar replaces the gryphons");
 }

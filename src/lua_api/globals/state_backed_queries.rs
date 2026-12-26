@@ -7,6 +7,7 @@
 use crate::c_api::item_spell::item_link_for_id;
 use crate::lua_api::frame::methods::text_attribute_event::callbacks::dispatch_unit_event_callbacks;
 use crate::lua_api::game_data::RACE_DATA;
+use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
@@ -212,7 +213,7 @@ fn push_wrath_loot_roll_reasons(state: &mut LuaState, eligibility: &LootRollElig
 
 fn push_loot_roll_item_fields(state: &mut LuaState, info: &LootRollInfo) {
     let texture = match &info.texture {
-        Some(LootRollTexture::FileId(id)) => Val::Num(f64::from(*id)),
+        Some(LootRollTexture::FileId(id)) => texture_value(state, *id),
         Some(LootRollTexture::Path(path)) => create_string(state, path),
         None => Val::Nil,
     };

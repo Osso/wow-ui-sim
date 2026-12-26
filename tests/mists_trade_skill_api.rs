@@ -80,3 +80,22 @@ fn filter_menu_hides_grey_recipes_and_recipes_without_materials() {
     let errors = env.state().borrow().lua_errors.clone();
     assert!(errors.is_empty(), "Lua errors: {errors:?}");
 }
+
+/// `Mists/Blizzard_TradeSkillUI.lua:676` and `.xml:126` pass the row of the window.
+#[test]
+fn trade_skill_tooltips_show_the_product_and_its_reagents() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.exec(
+        r#"
+        CastSpellByID(2018)
+        TradeSkillFrame_SetSelection(2)
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetTradeSkillItem(TradeSkillFrame.selectedSkill)
+        assert(GameTooltipTextLeft1:GetText() == "Copper Battle Axe")
+        GameTooltip:SetTradeSkillItem(TradeSkillFrame.selectedSkill, 1)
+        local reagent = GetTradeSkillReagentInfo(2, 1)
+        assert(reagent and GameTooltipTextLeft1:GetText() == reagent, reagent)
+    "#,
+    )
+    .expect("trade skill tooltips");
+}

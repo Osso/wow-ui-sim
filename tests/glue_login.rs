@@ -207,8 +207,8 @@ fn login_boot_hides_non_login_frontend_frames() {
 
         assert_account_login_visible(&env);
 
-        #[cfg(feature = "client-mists")]
-        assert_mists_glue_chat_frame_absent(&env);
+        #[cfg(classic_client_api)]
+        assert_classic_glue_chat_frame_absent(&env);
 
         // R62: Retail AccountLogin chat visibility is UNKNOWN. Its unconditional
         // shared definition must not be replaced or forced hidden. Other profiles
@@ -276,14 +276,14 @@ fn assert_account_login_visible(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(feature = "client-mists")]
-fn assert_mists_glue_chat_frame_absent(env: &WowLuaEnv) {
+#[cfg(classic_client_api)]
+fn assert_classic_glue_chat_frame_absent(env: &WowLuaEnv) {
     let chat_frame_exists: bool = env
         .eval("return ChatFrame1 ~= nil")
         .expect("ChatFrame1 presence should be queryable");
     assert!(
         !chat_frame_exists,
-        "Mists Glue must not create a chat placeholder"
+        "the glue screens must not create a chat placeholder"
     );
     let chat_addons_loaded: (bool, bool) = env
         .eval(
@@ -292,7 +292,7 @@ fn assert_mists_glue_chat_frame_absent(env: &WowLuaEnv) {
                         C_AddOns.IsAddOnLoaded('Blizzard_ChatFrame')
                     "#,
         )
-        .expect("Mists chat addon load state should be queryable");
+        .expect("chat addon load state should be queryable");
     assert_eq!(chat_addons_loaded, (false, false));
 }
 

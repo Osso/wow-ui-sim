@@ -117,6 +117,14 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   Classic tables have all spells.
 - The Wrath values are from build 3.4.3.53788. The tool source has no table of
   3.3.5a (12340); a difference between the two builds is UNVERIFIED.
+- `isTradeSkill` of `UnitCastingInfo` and `UnitChannelInfo` is `SpellMisc.Attributes[0]`
+  bit 0x20 of the spell: true for a recipe, false for gathering, Disenchant and a spell
+  without a row (clean room answer 282, VERIFIED on Retail, PTR, Mists and Forever;
+  INFERRED on Era, Anniversary and on Wrath 3.3.5a, whose table is from build 3.4.3.53788). `data/trade_spells/` has the spell IDs, for all
+  spells of the client. Ten enchanting recipes of the Era profession data do not have the bit.
+- VERIFIED (same answer): a spell ID without a `SpellName` row gives no values. Known gap: on
+  each client except Wrath the simulator gives the cast also when its spell catalogue has no
+  such spell, because the catalogue does not hold the recipes.
 - Haste, talents and forms do not change the time. The native
   `GetSpellInfo` applies the modifiers and the cast speed (clean room request 106, item 1,
   VERIFIED on Mists): known gap.

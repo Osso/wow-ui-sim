@@ -400,6 +400,7 @@ pub(crate) mod talent_wipe;
 ))]
 pub(crate) mod taxi_map;
 pub mod template_queries;
+pub(crate) mod texture_result;
 pub mod timerunning;
 pub mod totems;
 #[cfg(any(feature = "client-wrath", feature = "client-mists"))]

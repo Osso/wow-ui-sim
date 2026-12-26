@@ -19,7 +19,6 @@ fn supply_spell_reward(env: &WowLuaEnv) {
         texture: 132261,
         name: "Supplied lesson".into(),
         garrison_follower_id: None,
-        is_trade_skill: false,
         is_spell_learned: true,
         hide_spell_learn_text: false,
         is_boost_spell: false,

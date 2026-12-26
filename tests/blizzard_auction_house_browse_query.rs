@@ -1,4 +1,8 @@
 //! Browse-query coverage for `Blizzard_AuctionHouseUI`.
+//!
+//! Wrath, Era and Anniversary have the older `Blizzard_AuctionUI` and no `C_AuctionHouse`:
+//! see `classic_auction_house`.
+#![cfg(any(modern_retail_api, feature = "client-mists"))]
 
 use crate::common;
 

@@ -147,6 +147,8 @@ fn test_console_font_height_globals_round_trip() {
 // C_VoiceChat
 // ============================================================================
 
+// The 3.3.5 client has no text to speech.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_c_voice_chat_speak_text_noop() {
     let env = env();
@@ -190,6 +192,7 @@ fn classic_clients_record_speech_requests() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_c_voice_chat_stop_speaking_text_records_each_call() {
     let env = env();
@@ -875,6 +878,10 @@ fn test_all_namespaces_are_tables() {
         "C_Covenants",
         "C_Soulbinds",
     ] {
+        // The 3.3.5 client has no text to speech.
+        if cfg!(feature = "client-wrath") && *ns == "C_TTSSettings" {
+            continue;
+        }
         let is_table: bool = env
             .eval(&format!("return type({}) == 'table'", ns))
             .unwrap();

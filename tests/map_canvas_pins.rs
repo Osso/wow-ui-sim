@@ -87,7 +87,9 @@ fn world_map_fog_pin_refreshes_for_two_maps_and_hides_stale_assets() {
 }
 
 // The Wrath cache has no Blizzard_MapCanvas; its WorldMapFrame.lua has no pin pools.
-#[cfg(not(feature = "client-wrath"))]
+// The Era and Anniversary world maps add no quest provider
+// (`Blizzard_WorldMap/Vanilla/Blizzard_WorldMap.lua:182`, `TBC/Blizzard_WorldMap.lua:184`).
+#[cfg(not(any(feature = "client-wrath", vanilla_client_api)))]
 #[test]
 fn world_map_zone_map_shows_seeded_quest_pins() {
     let env = env_with_isolated_world_map();

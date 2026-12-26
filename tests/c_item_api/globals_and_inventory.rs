@@ -1,4 +1,4 @@
-use crate::common::inventory_slot_info_chunk;
+use crate::common::{inventory_slot_info_chunk, texture_text};
 use crate::support::env;
 
 #[test]
@@ -92,26 +92,35 @@ fn test_legacy_get_container_item_link() {
 #[test]
 fn test_get_inventory_slot_info() {
     let env = env();
-    let (slot, texture, check_relic): (i32, i32, bool) = env
+    let (slot, texture, check_relic): (i32, String, bool) = env
         .eval(&inventory_slot_info_chunk(
-            r#"return GetInventorySlotInfo("HeadSlot")"#,
+            r#"
+            local slot, texture, check_relic = GetInventorySlotInfo("HeadSlot")
+            return slot, tostring(texture), check_relic
+            "#,
         ))
         .unwrap();
     assert_eq!(slot, 1);
-    assert_eq!(texture, 136516);
+    assert_eq!(
+        texture,
+        texture_text(136516, r"PaperDoll\UI-PaperDoll-Slot-Head")
+    );
     assert!(!check_relic);
 }
 
 #[test]
 fn test_get_inventory_slot_info_mainhand() {
     let env = env();
-    let (slot, texture): (i32, i32) = env
+    let (slot, texture): (i32, String) = env
         .eval(&inventory_slot_info_chunk(
-            r#"return GetInventorySlotInfo("MainHandSlot")"#,
+            r#"local slot, texture = GetInventorySlotInfo("MainHandSlot") return slot, tostring(texture)"#,
         ))
         .unwrap();
     assert_eq!(slot, 16);
-    assert_eq!(texture, 136518);
+    assert_eq!(
+        texture,
+        texture_text(136518, r"PaperDoll\UI-PaperDoll-Slot-MainHand")
+    );
 }
 
 #[test]
@@ -147,13 +156,16 @@ fn test_get_inventory_slot_info_returns_three_values() {
 #[test]
 fn test_get_inventory_slot_info_bag_slot_texture() {
     let env = env();
-    let (slot, texture): (i32, i32) = env
+    let (slot, texture): (i32, String) = env
         .eval(&inventory_slot_info_chunk(
-            r#"return GetInventorySlotInfo("Bag0Slot")"#,
+            r#"local slot, texture = GetInventorySlotInfo("Bag0Slot") return slot, tostring(texture)"#,
         ))
         .unwrap();
     assert_eq!(slot, expected_first_bag_slot());
-    assert_eq!(texture, 136511);
+    assert_eq!(
+        texture,
+        texture_text(136511, r"PaperDoll\UI-PaperDoll-Slot-Bag")
+    );
 }
 
 #[test]

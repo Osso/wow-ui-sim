@@ -19,6 +19,7 @@ pub mod game_menu_fixture;
 pub mod grouped_fixture;
 pub mod lua_error_assertions;
 pub mod panel_fixtures;
+pub mod player_cast;
 #[cfg(target_os = "linux")]
 pub(crate) mod prefork_process;
 #[cfg(feature = "client-retail")]
@@ -673,11 +674,11 @@ pub fn fire_original_addon_loaded(env: &WowLuaEnv, addon_name: &str) {
 pub use event_helpers::fire_player_entering_world;
 pub use watched_reputation::supply_watched_reputation;
 
-/// The seeded Forever player is at the level cap, where the XP bar is hidden
+/// The seeded player of Forever, Era and Anniversary is at the level cap, where the XP bar is hidden
 /// (GameRulesUtil.lua:134-140). Tests of that bar need a player below the cap.
-pub fn supply_levelling_forever_player(env: &WowLuaEnv) {
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL};
-    if ACTIVE == ClientProfile::WowForever {
+pub fn supply_levelling_player(env: &WowLuaEnv) {
+    use wow_ui_sim::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
+    if cfg!(any(feature = "client-wowforever", vanilla_client_api)) {
         env.exec(&format!(
             "A_Admin.SetPlayerLevel({})",
             DEFAULT_MAX_PLAYER_LEVEL - 1
@@ -801,6 +802,15 @@ const _: () = {
         };
     }
 };
+
+/// The texture result of the client as text: a path on Wrath, a file ID on the later clients.
+pub fn texture_text(file_id: u32, path: &str) -> String {
+    if cfg!(feature = "client-wrath") {
+        format!("Interface\\{path}")
+    } else {
+        file_id.to_string()
+    }
+}
 
 /// Prefix `code` with a local `GetInventorySlotInfo` bound to the profile's producer.
 ///

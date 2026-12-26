@@ -236,6 +236,8 @@ mod tests {
         assert_eq!(result, (16, true, true));
     }
 
+    // The 3.3.5 client has no transmogrification.
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn slot_location_info_exposes_appearance_and_illusion_slots() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

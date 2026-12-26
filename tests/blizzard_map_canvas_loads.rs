@@ -369,6 +369,7 @@ fn blizzard_map_canvas_toc_lists_three_files_excluding_cross_xml_lua() {
 }
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn blizzard_map_canvas_directory_holds_seven_entries() {
     let entries = std::fs::read_dir(map_canvas_dir())
@@ -382,7 +383,9 @@ fn blizzard_map_canvas_directory_holds_seven_entries() {
          MapCanvas_ScrollContainerMixin.lua / Blizzard_MapCanvas.lua)"
     );
 }
+}
 
+post_wrath_ui_fixture! {
 #[test]
 fn blizzard_map_canvas_pulled_into_game_screen_via_world_map_dep_edge() {
     let game_addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
@@ -416,6 +419,7 @@ fn blizzard_map_canvas_pulled_into_game_screen_via_world_map_dep_edge() {
              find no entry-point"
         );
     }
+}
 }
 
 prefork_full_ui_case! {

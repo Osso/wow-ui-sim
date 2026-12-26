@@ -9,7 +9,7 @@ const DEPENDENCY: &str = "Blizzard_Colors";
 const MAIN_SLOT: i32 = 0;
 
 // AzeriteEssenceUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_azerite_essence_ui_lod_loads_after_colors() {
     common::with_perf_lock(|| {

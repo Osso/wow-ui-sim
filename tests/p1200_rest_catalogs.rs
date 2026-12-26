@@ -44,15 +44,21 @@ fn p1200_rest_crafting_quality_missing() {
 
 #[test]
 fn p1200_rest_pvp_catalog_rows_and_training_defaults() {
+    // The first listed row of the client's own `BattlemasterList` and its map.
+    let (battleground_id, map_id) = if cfg!(feature = "client-wowforever") {
+        (2, 489)
+    } else {
+        (1014, 2106)
+    };
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
+    env.exec(&format!(
         r#"
         assert(C_PvP.AreTrainingGroundsEnabled() == false)
         local allowed, reason = C_PvP.CanPlayerUseTrainingGroundsUI()
         assert(allowed == false and type(reason) == 'string')
         assert(#C_PvP.GetTrainingGrounds() == 0)
         local first = C_PvP.GetBattlegroundInfo(1)
-        assert(first.name == 'Warsong Gulch' and first.battlegroundID == 1014 and first.mapID == 2106)
+        assert(first.name == 'Warsong Gulch' and first.battlegroundID == {battleground_id} and first.mapID == {map_id})
         assert(first.maxPlayers == 10 and not first.isRandom and not first.isTrainingGround)
         assert(C_PvP.GetBattlegroundInfo(GetNumBattlegroundTypes()) ~= nil)
         assert(C_PvP.GetBattlegroundInfo(GetNumBattlegroundTypes() + 1) == nil)
@@ -60,7 +66,7 @@ fn p1200_rest_pvp_catalog_rows_and_training_defaults() {
         assert(C_PvP.HasMatchStarted() == false)
         assert(not pcall(C_PvP.JoinTrainingGround, 999999))
     "#,
-    )
+    ))
     .unwrap();
     {
         use wow_ui_sim::c_api::c_pvp::catalog::BattlegroundInfo;

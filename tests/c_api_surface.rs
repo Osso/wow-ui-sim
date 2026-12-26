@@ -737,6 +737,8 @@ fn campaign_covenant_placeholder_defaults_are_not_c_api_temporary_shims() {
     );
 }
 
+// The 3.3.5 client has no C_DateAndTime; its calendar uses CalendarGetDate.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn date_and_time_defaults_compose_with_modeled_calendar_comparison() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("initialize date/time providers");

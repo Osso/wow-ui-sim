@@ -31,13 +31,15 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("GetPetFoodTypes", food_types),
         ("GetPetHappiness", happiness),
         ("GetPetLoyalty", loyalty),
-        ("GetPetTalentTree", talent_tree),
         ("GetPetTrainingPoints", training_points),
         ("GetPetUIModelSceneID", scene),
         ("PetAssistMode", super::c_pet_talent_tree::pet_assist_mode),
     ] {
         table_set_rust_fn_static(state, ns, name, callback)?;
     }
+    // PTR reads the pet family: `c_pet_talent_tree`.
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, ns, "GetPetTalentTree", talent_tree)?;
     Ok(())
 }
 
@@ -102,7 +104,7 @@ fn loyalty(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(ptr_forever_api)]
+#[cfg(feature = "client-wowforever")]
 fn talent_tree(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = borrow_state(state)?.pet.forever.talent_tree.clone() else {
         return Ok(0);

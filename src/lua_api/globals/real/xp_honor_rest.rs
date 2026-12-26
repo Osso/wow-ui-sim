@@ -5,7 +5,7 @@
 //! mode cluster). Honor and trial unit probes treat unit tokens other than
 //! `"player"` as nil/0 — the simulator only models the local player here.
 //!
-//! Globals registered:
+//! Globals registered (Wrath has only the rest, level and honor functions):
 //!
 //! - `GetXPExhaustion()` → rest XP (nil when none).
 //! - `GetRestState()` → `(state, name, multiplier)`.
@@ -24,6 +24,7 @@
 //! `state_backed_queries`, `unit_stats`) and continue to read PlayerState
 //! directly.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -119,28 +120,24 @@ fn get_restricted_account_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_trial_account(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.account_type.account_type == 5;
     state.push(Val::Bool(value));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_veteran_trial_account(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.account_type.is_veteran_trial();
     state.push(Val::Bool(value));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_restricted_account(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.account_type.restricted;
     state.push(Val::Bool(value));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_expansion_trial(state: &mut LuaState) -> LuaResult<u32> {
     let active = {
         let sim = borrow_state(state)?;
@@ -152,7 +149,6 @@ fn is_expansion_trial(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_expansion_trial_info(state: &mut LuaState) -> LuaResult<u32> {
     let (enabled, expiry, now) = {
         let sim = borrow_state(state)?;
@@ -172,13 +168,29 @@ fn get_expansion_trial_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// No stock 3.3.5 file uses these ten functions.
 fn register_account_type_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(());
+    }
     LuaApiMut::register_function(lua, "IsTrialAccount", is_trial_account)?;
     LuaApiMut::register_function(lua, "IsVeteranTrialAccount", is_veteran_trial_account)?;
     LuaApiMut::register_function(lua, "IsRestrictedAccount", is_restricted_account)?;
     LuaApiMut::register_function(lua, "IsExpansionTrial", is_expansion_trial)?;
     LuaApiMut::register_function(lua, "GetExpansionTrialInfo", get_expansion_trial_info)?;
+    LuaApiMut::register_function(lua, "GetRestrictedAccountData", get_restricted_account_data)?;
+    LuaApiMut::register_function(lua, "UnitTrialXP", unit_trial_xp)?;
+    LuaApiMut::register_function(lua, "UnitTrialBankedLevels", unit_trial_banked_levels)?;
+    LuaApiMut::register_function(
+        lua,
+        "GameLimitedMode_IsBankedXPActive",
+        game_limited_mode_is_banked_xp_active,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "GameLimitedMode_GetLevelLimit",
+        game_limited_mode_get_level_limit,
+    )?;
     Ok(())
 }
 
@@ -192,22 +204,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         "IsPlayerAtEffectiveMaxLevel",
         is_player_at_effective_max_level,
     )?;
-    LuaApiMut::register_function(
-        lua,
-        "GameLimitedMode_IsBankedXPActive",
-        game_limited_mode_is_banked_xp_active,
-    )?;
-    LuaApiMut::register_function(
-        lua,
-        "GameLimitedMode_GetLevelLimit",
-        game_limited_mode_get_level_limit,
-    )?;
     LuaApiMut::register_function(lua, "UnitHonor", unit_honor)?;
     LuaApiMut::register_function(lua, "UnitHonorMax", unit_honor_max)?;
-    LuaApiMut::register_function(lua, "UnitTrialXP", unit_trial_xp)?;
-    LuaApiMut::register_function(lua, "UnitTrialBankedLevels", unit_trial_banked_levels)?;
-    LuaApiMut::register_function(lua, "GetRestrictedAccountData", get_restricted_account_data)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_account_type_apis(lua)?;
     Ok(())
 }

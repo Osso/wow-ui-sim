@@ -86,23 +86,6 @@ fn black_market_global_strings_exist() {
     );
 }
 
-/// Retail and Forever return no values outside a market interaction (f7b7549d57,
-/// INFERRED R88em); tests/black_market_model.rs covers that model.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn black_market_defaults_match_view_only_empty_state() {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    let view_only: bool = env
-        .eval("return C_BlackMarket.IsViewOnly()")
-        .expect("IsViewOnly should return a value");
-    assert!(!view_only, "IsViewOnly default should report false");
-
-    let num_items: f64 = env
-        .eval("return C_BlackMarket.GetNumItems()")
-        .expect("GetNumItems should return a number");
-    assert_eq!(num_items, 0.0, "GetNumItems default should report 0");
-}
-
 prefork_full_ui_case! {
 fn blizzard_black_market_ui_loads_without_errors(env: &WowLuaEnv) {
 

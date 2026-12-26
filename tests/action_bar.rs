@@ -82,7 +82,7 @@ fn build_action_bar_env() -> WowLuaEnv {
     }
 
     env.apply_post_load_workarounds();
-    common::supply_levelling_forever_player(&env);
+    common::supply_levelling_player(&env);
     common::supply_watched_reputation(&env);
     fire_startup_events(&env);
     env
@@ -505,6 +505,7 @@ fn supply_watched_reputation_row(env: &WowLuaEnv) {
     settle_status_bar_fades(env);
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn original_status_manager_uses_distinct_host_supplied_reputation_rows() {
     let env = env_with_action_bar();
@@ -529,6 +530,7 @@ fn original_status_manager_uses_distinct_host_supplied_reputation_rows() {
     let with_name = status_manager_shows_reputation(&env);
 
     assert_eq!((without_name, with_name), (false, true));
+}
 }
 
 #[cfg(feature = "client-mists")]

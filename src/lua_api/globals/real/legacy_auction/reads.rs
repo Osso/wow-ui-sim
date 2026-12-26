@@ -7,6 +7,7 @@ use crate::c_api::item_spell::item_link_for_id;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::ItemInfo;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
@@ -118,7 +119,7 @@ fn get_auction_item_info(state: &mut LuaState) -> LuaResult<u32> {
 fn push_item_fields(state: &mut LuaState, row: &LegacyRow, player_level: i32) -> f64 {
     let item = row.item;
     push_item_name(state, item, row.item_id);
-    state.push(Val::Num(f64::from(item_icon(item))));
+    push_texture(state, item_icon(item));
     state.push(Val::Num(f64::from(row.quantity)));
     state.push(Val::Num(item.map_or(0.0, |item| f64::from(item.quality))));
     let level = item.map_or(0, |item| i32::from(item.required_level));
@@ -235,7 +236,7 @@ fn get_auction_sell_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let count = f64::from(sell_item.stack_count);
     let sell_price = item.map_or(0.0, |item| f64::from(item.sell_price));
     push_item_name(state, item, sell_item.item_id as i32);
-    state.push(Val::Num(f64::from(item_icon(item))));
+    push_texture(state, item_icon(item));
     state.push(Val::Num(count));
     state.push(Val::Num(item.map_or(0.0, |item| f64::from(item.quality))));
     state.push(Val::Bool(true));

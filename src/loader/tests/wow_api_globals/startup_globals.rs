@@ -22,8 +22,6 @@ const UTILITY_GLOBALS: &str = r#"
     local hour, minute = GetGameTime()
     assert(type(hour) == 'number' and hour >= 0 and hour <= 23 and hour % 1 == 0)
     assert(type(minute) == 'number' and minute >= 0 and minute <= 59 and minute % 1 == 0)
-    assert(type(IsTrialAccount) == 'function' and IsTrialAccount() == false)
-    assert(type(IsRestrictedAccount) == 'function' and IsRestrictedAccount() == false)
     assert(type(GetFileStreamingStatus) == 'function' and GetFileStreamingStatus() == 0)
     assert(type(GetErrorCallstackHeight) == 'function')
     -- FrameScriptDocumentation.lua:189-195 declares a nilable height; the

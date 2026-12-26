@@ -236,10 +236,11 @@ fn an_item_of_the_host_wins_over_the_table_and_the_detailed_rows() {
             .borrow_mut()
             .item_overrides
             .insert(id, supplied.clone());
+        let icon = crate::common::texture_text(135_000, r"Icons\INV_Shield_55");
         env.exec(&format!(
             r#"
             local info = {{ C_Item.GetItemInfo({id}) }}
-            assert(info[1] == "Host Item" and info[4] == 321 and info[10] == 135000, info[1])
+            assert(info[1] == "Host Item" and info[4] == 321 and tostring(info[10]) == [[{icon}]], info[1])
             assert(info[12] == 4 and info[13] == 2)
             local item, _, _, _, icon, class, subclass = C_Item.GetItemInfoInstant({id})
             assert(item == {id} and icon == 135000 and class == 4 and subclass == 2)

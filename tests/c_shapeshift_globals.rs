@@ -91,7 +91,7 @@ fn get_shapeshift_form_info_reports_all_four_fields() {
             r#"
             local texture, name, active, castable = GetShapeshiftFormInfo(1)
             assert(select('#', GetShapeshiftFormInfo(1)) == 4)
-            assert(texture == 'Interface/Icons/Ability_Racial_BearForm' and name == 'Bear Form')
+            assert(texture == [[Interface\Icons\Ability_Racial_BearForm]] and name == 'Bear Form')
             assert(active == nil and castable == 1)
         "#,
         )

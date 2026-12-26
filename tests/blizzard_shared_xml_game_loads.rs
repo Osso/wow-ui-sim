@@ -214,13 +214,20 @@ fn body_count_matches_filtered_filesystem_layout() {
         .filter(|f| f.extension().is_some_and(|ext| ext == "xml"))
         .count();
 
-    assert_eq!(toc.files.len(), 10, "10 entries after Mainline filter");
+    // The Classic lines leave the shared localization, the unit frame constants, and the
+    // tooltip data handler (Vanilla: its own localization instead).
+    let expected_count = if cfg!(classic_client_api) { 3 } else { 10 };
     assert_eq!(
-        lua_count, 10,
+        toc.files.len(),
+        expected_count,
+        "entries after the family filter"
+    );
+    assert_eq!(
+        lua_count, expected_count,
         "Retail 12.1.0.69497 retains 10 Lua entries after the Mainline filter, \
          including Mainline/LootSpecialization.lua. Got {lua_count}"
     );
-    assert_eq!(xml_count, 0, "No XML entries survive the Mainline filter");
+    assert_eq!(xml_count, 0, "No XML entries survive the family filter");
 }
 }
 

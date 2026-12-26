@@ -89,7 +89,7 @@ const DISCONNECTED_FIRST_LINE_LUA: &str = r#"
 "#;
 
 // AzeriteEssenceUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_azerite_essence_ui_dependency_lines_connect_and_disconnect() {
     common::with_perf_lock(|| {

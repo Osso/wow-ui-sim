@@ -1020,6 +1020,7 @@ fn assert_mists_game_logo_refreshes_from_current_mode(env: &common::LockedEnv) {
     .expect("Mists GlueGameLogo should refresh from the current-mode host input");
 }
 
+post_wrath_ui_fixture! {
 // UNKNOWN (Mists 5.5.4.70268 UI outcome): Classic CharacterSelect calls
 // GetCurrentGameModeDisplayInfo at line 2845; R88ak does not establish its host data or screen effect.
 #[cfg(not(feature = "client-mists"))]
@@ -1057,6 +1058,7 @@ fn character_select_screen_shows_character_select_not_login() {
             "character-select screen should not fall back to AccountLogin"
         );
     }
+}
 }
 
 #[test]
@@ -1158,6 +1160,7 @@ fn character_select_hides_chat_frames() {
     }
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn character_select_populates_character_roster() {
     test_timeout! {
@@ -1213,6 +1216,7 @@ fn character_select_populates_character_roster() {
             "character-select screen should expose info for the second character"
         );
     }
+}
 }
 
 // VERIFIED (Mists cache 5.5.4.70268): Classic CharacterSelect uses
@@ -1456,6 +1460,7 @@ fn forever_basic_character_info_requires_guid_and_unknown_returns_no_values() {
     assert_eq!(arity, 0);
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn character_select_can_transition_to_character_create_without_lua_errors() {
     test_timeout! {
@@ -1484,6 +1489,7 @@ fn character_select_can_transition_to_character_create_without_lua_errors() {
             "character-select screen should be able to show CharacterCreateFrame"
         );
     }
+}
 }
 
 const RETAIL_CHARACTER_CREATE_PRESERVATION_LUA: &str = r#"
@@ -2278,7 +2284,7 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
         let original_name: String = env.eval("return UnitName('player')").unwrap();
         let original_count: i32 = env.eval("return GetNumCharacters()").unwrap();
         let errors_before = env.state().borrow().lua_errors.len();
-        let submission = env.exec(r#"
+        env.exec(r#"
             GlueParent_SetScreen("charcreate")
             assert(CharacterCreateFrame:IsShown())
             local original = C_CharacterCreation.CreateCharacter
@@ -2300,6 +2306,12 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
             click(button, "LeftButton")
             CharacterCreateFrame.NameChoiceFrame.EditBox:SetText("Newhero")
             CharacterCreateFrame.NameChoiceFrame.EditBoxSurname:SetText("Example")
+        "#).expect("PTR name fields must take text");
+        // Forward stays disabled until the queued OnTextChanged runs.
+        run_extra_update_ticks(&env, 1);
+        let submission = env.exec(r#"
+            local button = CharacterCreateFrame.ForwardButton
+            local click = button:GetScript("OnClick")
             for step = 1, 3 do
                 if CharacterCreateFrame.creatingCharacter then break end
                 assert(button:IsEnabled())
@@ -2311,8 +2323,8 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
             local args = __ptrCreateCalls[1]
             assert(args.n == 4 and args[1] == "Newhero")
             assert(args[2] == CharacterCreateFrame:GetSelectedSurname())
-            assert(args[3] == ZoneChoiceFrame.useNPE)
-            assert(args[4] == RaceAndClassFrame:GetCreateCharacterFaction())
+            assert(args[3] == CharacterCreateFrame.ZoneChoiceFrame.useNPE)
+            assert(args[4] == CharacterCreateFrame.RaceAndClassFrame:GetCreateCharacterFaction())
             assert(#__ptrCreateEvents == 0, "submit must not invent result/list events")
         "#);
         let first_error = env.state().borrow().lua_errors[errors_before..]
@@ -2331,9 +2343,8 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
     }
 }
 
-// UNKNOWN (Mists 5.5.4.70268 native consumer): this test expects
-// `CharacterCreateFrame.NameChoiceFrame`, which R88ak does not establish.
-#[cfg(not(feature = "client-mists"))]
+// The Classic `CharacterCreate` has no `NameChoiceFrame`.
+#[cfg(not(classic_client_api))]
 #[test]
 #[cfg(not(any(
     feature = "client-retail",
@@ -2371,21 +2382,24 @@ fn character_create_action_updates_player_name_without_lua_errors() {
     }
 }
 
-// UNKNOWN (Mists 5.5.4.70268): this probe targets
-// C_CharacterCreation.SetInCharacterCreate; the selected Classic Lua uses the
-// legacy global SetInCharacterCreate instead.
-#[cfg(not(feature = "client-mists"))]
+post_wrath_ui_fixture! {
 #[test]
 fn character_create_records_screen_state() {
+    // `CharacterCreate_Shared.lua:218` of the Classic clients calls the global.
+    let setter = if cfg!(classic_client_api) {
+        "SetInCharacterCreate"
+    } else {
+        "C_CharacterCreation.SetInCharacterCreate"
+    };
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
-    env.exec("C_CharacterCreation.SetInCharacterCreate(true)")
-        .unwrap();
+    env.exec(&format!("{setter}(true)")).unwrap();
     assert!(env.state().borrow().in_character_create);
-    env.exec("C_CharacterCreation.SetInCharacterCreate(false)")
-        .unwrap();
+    env.exec(&format!("{setter}(false)")).unwrap();
     assert!(!env.state().borrow().in_character_create);
 }
+}
 
+post_wrath_ui_fixture! {
 #[test]
 fn character_create_screen_can_boot_directly() {
     test_timeout! {
@@ -2406,6 +2420,7 @@ fn character_create_screen_can_boot_directly() {
             .expect("CharacterCreateFrame visibility should be queryable");
         assert!(character_create_visible, "direct boot should show CharacterCreateFrame");
     }
+}
 }
 
 #[test]
@@ -2679,9 +2694,9 @@ fn forever_racial_traits_publish_fresh_tables_and_signed_icons() {
     .unwrap();
 }
 
-// VERIFIED (Mists cache 5.5.4.70268): Classic CharacterCreate names this
-// control `CharCreateBackButton`, not `CharacterCreateFrame.BackButton`.
-#[cfg(not(feature = "client-mists"))]
+// The Classic `CharacterCreate` names this control `CharCreateBackButton`,
+// not `CharacterCreateFrame.BackButton`.
+#[cfg(not(classic_client_api))]
 #[test]
 fn character_create_screen_populates_races_classes_and_customizations() {
     test_timeout! {

@@ -126,6 +126,69 @@ fn challenge_mode_map_table_seeds_mists_challenge_map() {
     assert_eq!(background, 654.0);
 }
 
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_mists_scenario_supplies_the_nine_challenge_maps() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        local maps = C_ChallengeMode.GetMapTable()
+        assert(#maps == 9, "maps: " .. #maps)
+        for _, id in ipairs(maps) do
+            local name, infoID, seconds, texture, _, mapID = C_ChallengeMode.GetMapUIInfo(id)
+            assert(name ~= "" and infoID == id and seconds >= 2700, "row " .. id)
+            assert(texture > 0 and mapID > 0, "icon and map of row " .. id)
+        end
+        local name, _, seconds, _, _, mapID = C_ChallengeMode.GetMapUIInfo(58)
+        assert(name == "Shado-Pan Monastery" and seconds == 3600 and mapID == 959)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Limits: `MapChallengeMode` CriteriaCount_0 to _2 of build 5.5.4.70268. The instance map
+/// selects the map times, the challenge ID the season times. A run of 1500 s is a bronze run
+/// (1) on the first map and a silver run (2) on the second.
+#[cfg(feature = "client-mists")]
+#[test]
+fn each_mists_challenge_map_has_its_own_medal_limits() {
+    let env = env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.populate_shipped_scenario();
+        let season = sim.mythic_plus.current_season;
+        sim.mythic_plus.run_history =
+            vec![season_run(56, season, 1_500), season_run(58, season, 1_500)];
+    }
+    env.exec(
+        r#"
+        local function check(mapID, challengeID, limits, medal)
+            local times = table.concat(C_ChallengeMode.GetChallengeModeMapTimes(mapID), " ")
+            assert(times == limits, mapID .. ": " .. times)
+            local info = C_MythicPlus.GetSeasonTimesForMap(challengeID)
+            assert(info.medal == medal, challengeID .. ": medal " .. info.medal)
+        end
+        check(961, 56, "2700 1260 720", 1)
+        check(959, 58, "3600 2100 1260", 2)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(classic_client_api)]
+fn season_run(map_challenge_mode_id: i32, season: i32, duration_sec: i32) -> MythicPlusRun {
+    MythicPlusRun {
+        map_challenge_mode_id,
+        level: 0,
+        completed: true,
+        season,
+        run_score: 0.0,
+        this_week: true,
+        duration_sec,
+    }
+}
+
 #[test]
 fn challenge_mode_best_time_defaults_empty() {
     let env = env();
@@ -383,6 +446,33 @@ fn get_run_history_returns_seeded_runs() {
     assert_eq!(map_id, 399);
     assert_eq!(level, 10);
     assert!(completed);
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn season_times_follow_the_supplied_runs_of_the_map() {
+    let env = env();
+    let count: i32 = env
+        .eval("return select('#', C_MythicPlus.GetSeasonTimesForMap(2))")
+        .unwrap();
+    assert_eq!(count, 0, "a player without a run has no times");
+    {
+        let mut sim = env.state().borrow_mut();
+        let season = sim.mythic_plus.current_season;
+        sim.mythic_plus.run_history = vec![
+            season_run(2, season, 1_500),
+            season_run(56, season, 600),
+            season_run(2, season - 1, 700),
+            season_run(2, season, 1_900),
+        ];
+    }
+    let times: (i32, i32, i32) = env
+        .eval(
+            "local info = C_MythicPlus.GetSeasonTimesForMap(2) \
+             return info.bestTime, info.lastTime, info.medal",
+        )
+        .unwrap();
+    assert_eq!(times, (1_500_000, 1_900_000, 2));
 }
 
 // ── GetSeasonBestAffixScoreInfoForMap ─────────────────────────────────────────

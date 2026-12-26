@@ -12,7 +12,7 @@ const ARTIFACT_FRAME_CHILDREN: &[&str] = &[
     "VisitForgeOverlay",
 ];
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn artifact_ui_exposes_frame_and_overlay_children_after_load_addon() {
@@ -32,7 +32,7 @@ fn artifact_ui_exposes_frame_and_overlay_children_after_load_addon() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn artifact_ui_registers_uipanel_window_entry_after_load_addon() {
@@ -53,7 +53,7 @@ fn artifact_ui_registers_uipanel_window_entry_after_load_addon() {
 }
 
 // ArtifactUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn artifact_ui_registers_respec_static_popup_dialogs_after_load_addon() {

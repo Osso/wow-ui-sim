@@ -1,5 +1,8 @@
 //! Tests for `C_AuctionHouse` probes backed by
 //! `SimState.auction_browse_results` + `auction_replicate_items`.
+//!
+//! Wrath, Era and Anniversary have no `C_AuctionHouse`: see `classic_auction_house`.
+#![cfg(any(modern_retail_api, feature = "client-mists"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{AuctionBrowseResult, OwnedAuction};
@@ -14,12 +17,8 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-/// Mists, Era and Anniversary have their own rows; `classic_item_catalog` tests them.
-#[cfg(not(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
+/// Mists has its own rows; `classic_item_catalog` tests them.
+#[cfg(not(feature = "client-mists"))]
 #[test]
 fn get_auction_item_sub_classes_returns_standard_ranges() {
     let env = env();
@@ -39,11 +38,7 @@ fn get_auction_item_sub_classes_returns_standard_ranges() {
     assert_eq!(unknown_count, 0, "unknown class ids yield empty arrays");
 }
 
-#[cfg(not(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
+#[cfg(not(feature = "client-mists"))]
 #[test]
 fn get_auction_item_sub_classes_returns_zero_based_ids() {
     let env = env();
@@ -75,7 +70,7 @@ fn get_replicate_item_info_returns_first_seeded_row() {
     ) = env
         .eval("return C_AuctionHouse.GetReplicateItemInfo(0)")
         .unwrap();
-    let expected = if cfg!(any(classic_client_api, feature = "client-wrath")) {
+    let expected = if cfg!(feature = "client-mists") {
         ("Refreshing Spring Water", 132788, 1, 1)
     } else {
         ("Aqirite", 0, 2, 70)
@@ -92,7 +87,7 @@ fn get_replicate_item_info_supports_multiple_rows() {
     let second_name: String = env
         .eval("return (C_AuctionHouse.GetReplicateItemInfo(1))")
         .unwrap();
-    let expected = if cfg!(any(classic_client_api, feature = "client-wrath")) {
+    let expected = if cfg!(feature = "client-mists") {
         "Gnoll Casting Gloves"
     } else {
         "Burnished Helm of Might"

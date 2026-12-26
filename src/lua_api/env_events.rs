@@ -370,8 +370,7 @@ impl WowLuaEnv {
                     if *source == f64::from(*source as i32) {
                         self.state
                             .borrow_mut()
-                            .transmog_sets
-                            .record_collected_source(*source as i32);
+                            .record_collected_set_source(*source as i32);
                     }
                 }
             }

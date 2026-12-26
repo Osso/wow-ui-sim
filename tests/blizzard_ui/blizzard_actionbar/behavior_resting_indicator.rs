@@ -1,4 +1,4 @@
-//! Behavior pin: rested XP uses the blue rested status-bar atlas.
+//! Behavior pin: rested XP uses the blue rested status bar.
 //!
 //! `IsResting()` is the player-world flag, but retail
 //! `ExhaustionTickMixin:UpdateExhaustionColor` selects the texture from
@@ -13,8 +13,15 @@ const EXP_BAR_LUA: &str = "StatusTrackingBarManager.MainStatusTrackingBarContain
     .bars[StatusTrackingBarInfo.BarsEnum.Experience]";
 const NORMAL_REST_STATE: i32 = 2;
 const RESTED_REST_STATE: i32 = 1;
+#[cfg(not(classic_client_api))]
 const UNRESTED_ATLAS: &str = "UI-HUD-ExperienceBar-Fill-Experience";
+#[cfg(not(classic_client_api))]
 const RESTED_ATLAS: &str = "UI-HUD-ExperienceBar-Fill-Rested";
+// `Classic/ExpBarOverrides.lua` colors the bar and selects no atlas.
+#[cfg(classic_client_api)]
+const UNRESTED_COLOR: [f64; 3] = [0.58, 0.0, 0.55];
+#[cfg(classic_client_api)]
+const RESTED_COLOR: [f64; 3] = [0.0, 0.39, 0.88];
 
 #[test]
 fn resting_player_uses_rested_xp_bar_atlas() {
@@ -24,13 +31,19 @@ fn resting_player_uses_rested_xp_bar_atlas() {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
         seed_normal_rest_state(env);
         update_exhaustion_color(env);
+        #[cfg(not(classic_client_api))]
         assert_status_bar_atlas(env, UNRESTED_ATLAS);
+        #[cfg(classic_client_api)]
+        assert_status_bar_color(env, UNRESTED_COLOR);
 
         seed_rested_player(env);
         update_exhaustion_color(env);
 
         assert_rested_globals(env);
+        #[cfg(not(classic_client_api))]
         assert_status_bar_atlas(env, RESTED_ATLAS);
+        #[cfg(classic_client_api)]
+        assert_status_bar_color(env, RESTED_COLOR);
     });
     }
 }
@@ -76,6 +89,22 @@ fn assert_rested_globals(env: &WowLuaEnv) {
     );
 }
 
+#[cfg(classic_client_api)]
+fn assert_status_bar_color(env: &WowLuaEnv, expected: [f64; 3]) {
+    let (red, green, blue): (f64, f64, f64) = env
+        .eval(&format!(
+            "return {EXP_BAR_LUA}.StatusBar:GetStatusBarColor()"
+        ))
+        .expect("XP status-bar color probe must run cleanly");
+    for (actual, wanted) in [red, green, blue].into_iter().zip(expected) {
+        assert!(
+            (actual - wanted).abs() < 1e-6,
+            "XP bar color must be {expected:?}, got ({red}, {green}, {blue})"
+        );
+    }
+}
+
+#[cfg(not(classic_client_api))]
 fn assert_status_bar_atlas(env: &WowLuaEnv, expected_atlas: &str) {
     let atlas: String = env
         .eval(&format!(

@@ -79,6 +79,7 @@ fn classic_namespace_loot_onload_and_update_recycle_stale_rows() {
 }
 
 fn load_product_choice(env: &WowLuaEnv) {
+    load_original(env, "Blizzard_SharedXMLBase/EnumUtil.lua");
     load_original(env, "Blizzard_SharedXML/Classic/SharedUIPanelTemplates.lua");
     load_original(env, "Blizzard_UIPanels_Game/Classic/ProductChoice.lua");
 }

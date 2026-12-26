@@ -4,6 +4,7 @@
 use super::macros::icon_at;
 use super::{Aliases, Functions, flag};
 use crate::lua_api::globals::real::cursor_model;
+use crate::lua_api::globals::real::texture_result::stored_path;
 use crate::lua_api::methods::{
     borrow_state, call_function_state, create_string, create_table, table_get, table_set_num,
     val_to_string,
@@ -106,13 +107,11 @@ fn get_equipment_set_info_by_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_icon(state: &mut LuaState, icon: &str) {
-    let icon = match icon.parse::<f64>() {
-        Ok(file_id) => Val::Num(file_id),
-        Err(_) if icon.is_empty() => {
-            create_string(state, "Interface\\Icons\\INV_Misc_QuestionMark")
-        }
-        Err(_) => create_string(state, icon),
+    let icon = match icon {
+        "" => "INV_Misc_QuestionMark",
+        icon => icon,
     };
+    let icon = create_string(state, &stored_path(icon));
     state.push(icon);
 }
 

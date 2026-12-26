@@ -14,6 +14,7 @@
 //! BackSlot→Rear, Bag*Slot→Bag, ReagentBag0Slot→Bag, AmmoSlot→Ammo) cause
 //! "Not found" warnings for visible slots in the paperdoll UI.
 
+use crate::lua_api::globals::real::texture_result::push_texture;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -126,12 +127,10 @@ pub(crate) fn get_inventory_slot_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    // Canonical return shape: (slotId, textureFileID, checkRelic).
-    // Texture is a numeric fileDataID (retail convention — SetTexture accepts
-    // the fileDataID form directly). checkRelic is false on retail (Relic
-    // slot doesn't exist anymore).
+    // Canonical return shape: (slotId, texture, checkRelic). The texture is a file ID,
+    // and a path on Wrath. checkRelic is false on retail (Relic slot doesn't exist anymore).
     state.push(Val::Num(slot_id as f64));
-    state.push(Val::Num(icon as f64));
+    push_texture(state, icon as u32);
     state.push(Val::Bool(false));
     Ok(3)
 }

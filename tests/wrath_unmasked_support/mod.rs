@@ -59,7 +59,10 @@ pub fn load(env: &WowLuaEnv, files: &[&str]) {
         original(line.split_once('\t').unwrap().0);
     }
     let root = tempfile::tempdir().unwrap();
-    let mut toc = String::from("## Interface: 30300\n## Title: WrathUnmasked\n");
+    // The stock FrameXML is Blizzard code. As code of an addon it taints the globals that it
+    // writes, and a protected call after a read of them, such as TargetUnit, does nothing.
+    let mut toc =
+        String::from("## Interface: 30300\n## Title: WrathUnmasked\n## AllowLoad: Game\n");
     for file in files {
         let (path, _) = original(file);
         let common = root

@@ -2,12 +2,15 @@
 
 //! Render order tests: strata bucket ordering and z-order correctness.
 
+#[cfg(modern_retail_api)]
 use crate::common;
 mod render_order_support;
 
 use render_order_support::*;
+#[cfg(modern_retail_api)]
 use sim_gui::iced_app::compute_frame_rect;
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(modern_retail_api)]
 use wow_ui_sim::render::headless::render_to_image;
 
 // ============================================================================
@@ -459,7 +462,7 @@ fn late_set_frame_level_invalidates_cached_strata_buckets() {
     );
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn isolated_world_map_stack_opens_and_populates_world_quest_pins() {
     common::with_timeout(120, move || {
@@ -503,6 +506,9 @@ fn isolated_world_map_stack_opens_and_populates_world_quest_pins() {
 }
 }
 
+/// The world map of Mists, Era and Anniversary has the fog and world quest providers in a
+/// comment (`Blizzard_WorldMap.lua`).
+#[cfg(modern_retail_api)]
 #[test]
 fn isolated_world_map_current_map_does_not_render_fog_of_war_without_db_entry() {
     common::with_timeout(120, move || {
@@ -590,6 +596,7 @@ fn isolated_world_map_current_map_does_not_render_fog_of_war_without_db_entry() 
     });
 }
 
+#[cfg(modern_retail_api)]
 fn exploration_sample_points(env: &wow_ui_sim::lua_api::WowLuaEnv) -> (f32, f32, f32, f32) {
     env.eval(
         r#"
@@ -622,6 +629,7 @@ fn exploration_sample_points(env: &wow_ui_sim::lua_api::WowLuaEnv) -> (f32, f32,
     .expect("failed to locate exploration sample points")
 }
 
+#[cfg(modern_retail_api)]
 fn sample_map_pixel(
     visible: &image::RgbaImage,
     hidden: &image::RgbaImage,
@@ -641,13 +649,14 @@ fn sample_map_pixel(
     )
 }
 
+#[cfg(modern_retail_api)]
 fn pixel_delta(lhs: [u8; 4], rhs: [u8; 4]) -> u32 {
     u32::from(lhs[0].abs_diff(rhs[0]))
         + u32::from(lhs[1].abs_diff(rhs[1]))
         + u32::from(lhs[2].abs_diff(rhs[2]))
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn isolated_world_map_seeded_world_quests_do_not_show_expiration_clock() {
     common::with_timeout(120, move || {
@@ -694,7 +703,7 @@ fn isolated_world_map_seeded_world_quests_do_not_show_expiration_clock() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn isolated_world_map_world_quest_circle_keeps_atlas_size() {
     common::with_timeout(120, move || {

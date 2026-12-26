@@ -71,15 +71,21 @@ mod behavior_xp_bar_update;
 #[path = "blizzard_ui/blizzard_actionbar/behavior_reputation_bar_update.rs"]
 mod behavior_reputation_bar_update;
 
+// The Classic TOC of `Blizzard_ActionBar` lists no honor, house favor, artifact or azerite
+// bar, and no `AssistedCombatManager.lua`.
+#[cfg(modern_retail_api)]
 #[path = "blizzard_ui/blizzard_actionbar/behavior_honor_bar_update.rs"]
 mod behavior_honor_bar_update;
 
+#[cfg(modern_retail_api)]
 #[path = "blizzard_ui/blizzard_actionbar/behavior_house_favor_bar.rs"]
 mod behavior_house_favor_bar;
 
+#[cfg(modern_retail_api)]
 #[path = "blizzard_ui/blizzard_actionbar/behavior_artifact_bar.rs"]
 mod behavior_artifact_bar;
 
+#[cfg(modern_retail_api)]
 #[path = "blizzard_ui/blizzard_actionbar/behavior_azerite_bar.rs"]
 mod behavior_azerite_bar;
 
@@ -92,6 +98,7 @@ mod behavior_spell_flyout;
 #[path = "blizzard_ui/blizzard_actionbar/behavior_spell_flyout_glyph.rs"]
 mod behavior_spell_flyout_glyph;
 
+#[cfg(modern_retail_api)]
 #[path = "blizzard_ui/blizzard_actionbar/behavior_assisted_combat_highlight.rs"]
 mod behavior_assisted_combat_highlight;
 

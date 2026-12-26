@@ -1,3 +1,7 @@
+// `TALENT_FRAME_SEARCH_PREVIEW_OVERFLOW_FORMAT` is no global string of Mists, Era and
+// Anniversary, so the stock overflow row raises an error there.
+#![cfg(not(classic_client_api))]
+
 use crate::common;
 
 use common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;

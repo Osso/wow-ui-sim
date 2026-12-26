@@ -1,6 +1,6 @@
 # Transmog set relations
 
-Retail and WoW Forever `C_TransmogSets` relation queries and `C_Transmog.GetAllSetAppearancesByID` read the supplied set catalog. This extends the existing [transmog filter state](transmog-sets-filter-state.md). Native details marked inferred await R88cs evidence.
+The `C_TransmogSets` relation queries of every client except Wrath and `C_Transmog.GetAllSetAppearancesByID` read the supplied set catalog. This extends the existing [transmog filter state](transmog-sets-filter-state.md). Native details marked inferred await R88cs evidence.
 
 ## What it must do
 
@@ -9,7 +9,9 @@ Retail and WoW Forever `C_TransmogSets` relation queries and `C_Transmog.GetAllS
 - [ ] INFERRED (R88cs pending): treat a valid, collected set as usable and a base as collected when its base or a variant is collected.
 - [x] Return each slot source with its source ID and visual ID from the supplied appearance record (VERIFIED declaration: Retail `AppearanceSourceDocumentation.lua:10–11`; the original set-slot hover uses both).
 - [x] Accept catalog data through `A_Admin.SetTransmogSetCatalog` without direct test-state writes or Lua API replacement.
-- [ ] Keep the temporary empty defaults active for profiles outside Retail and WoW Forever.
+- [x] Era and Anniversary publish the members that Mists publishes, on the same functions and model. wowless lists the same `C_TransmogSets` members for `wow_classic`, `wow_classic_era` and `wow_anniversary`.
+- [x] Every client except Wrath publishes `GetSourceIDsForSlot`, `IsNewSource` and `ClearNewSource`; no client publishes `C_TransmogSets.GetAllSetAppearancesByID`.
+- [x] On Era and Anniversary the catalog starts empty. VERIFIED: Wago has `ItemModifiedAppearance` for builds 1.15.9.70003 and 2.5.6.71321, but answers "Table not found" for `TransmogSet` and `TransmogSetItem`; Mists 5.5.4.70268 has 701 sets. INFERRED: these clients have no set, so the queries return empty results.
 
 ## How it works
 
@@ -20,17 +22,19 @@ Retail and WoW Forever `C_TransmogSets` relation queries and `C_Transmog.GetAllS
 - `src/c_api/c_transmog_sets.rs` — profile-gated query publication.
 - `src/c_api/c_transmog_sets/catalog.rs` — catalog relation projections and admin input.
 - `src/lua_api/globals/admin.rs` — registers the catalog input on `A_Admin`.
-- `src/lua_api/workarounds/temporary/transmog_sets_defaults.rs` — unchanged defaults for profiles without the modeled surface.
+- `src/lua_api/workarounds/temporary/transmog_sets_defaults.rs` — defaults for Wrath.
 
 ## Tests asserting this spec
 
 - `tests/blizzard_transmog_shared_loads.rs` — the loaded Blizzard shared provider reads two supplied set records.
-- `tests/c_transmog_heirloom_api.rs` — legacy-only checks for the retained shim defaults.
+- `tests/c_transmog_heirloom_api.rs` — empty catalog of the Classic clients; Era and Anniversary with a supplied catalog.
 
 ## Known gaps (current cycle)
 
 - [ ] Native behavior for relation edge cases is pending R88cs; these outputs remain INFERRED.
 - [ ] Supplied tests do not exercise every relation getter through a live Wardrobe or Transmog UI action.
+
+- [x] INFERRED: a source has one "new" mark. `C_TransmogCollection`, `IsNewSource` and the set queries read it, and each clear function removes it for all of them.
 
 ## Out of scope
 

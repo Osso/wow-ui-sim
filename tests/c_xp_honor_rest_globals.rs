@@ -1,5 +1,6 @@
 //! Integration tests for the XP / honor / rest globals registered in
-//! `src/lua_api/globals/real/xp_honor_rest.rs`.
+//! `src/lua_api/globals/real/xp_honor_rest.rs`. No stock 3.3.5 file uses the trial, limited
+//! mode and restricted account functions, so Wrath does not have them.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -63,6 +64,7 @@ fn is_player_at_effective_max_level_reads_flag() {
     assert!(after);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn game_limited_mode_globals_read_state() {
     let env = WowLuaEnv::new().expect("env");
@@ -110,9 +112,12 @@ fn unit_honor_returns_zero_for_non_player_units() {
     assert!(honor_max.abs() < 1e-6);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn unit_trial_xp_and_banked_levels_read_state() {
     let env = WowLuaEnv::new().expect("env");
+    let default: f64 = env.eval("return UnitTrialBankedLevels('player')").unwrap();
+    assert_eq!(default, 0.0);
     {
         let mut state = env.state().borrow_mut();
         state.player_xp.trial_xp = 9_999;
@@ -133,6 +138,7 @@ const RESTRICTED_ACCOUNT_STATE: &str = "A_Admin.SetAccountType({ accountType = 0
     restricted = true, expansionTrial = false, expansionTrialExpiry = 0, \
     restrictedLevel = 60, restrictedMoney = 250000 })";
 
+#[cfg(not(feature = "client-wrath"))]
 fn read_restricted_account_data(env: &WowLuaEnv) -> (f64, f64, f64) {
     env.exec("lvl, money, prof = GetRestrictedAccountData()")
         .unwrap();
@@ -143,6 +149,7 @@ fn read_restricted_account_data(env: &WowLuaEnv) -> (f64, f64, f64) {
     )
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_restricted_account_data_returns_three_values() {
     let env = WowLuaEnv::new().expect("env");

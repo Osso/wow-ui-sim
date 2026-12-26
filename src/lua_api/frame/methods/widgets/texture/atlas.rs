@@ -643,8 +643,7 @@ fn resolve_texture_string(state: &LuaState, value: Val) -> (Option<String>, Opti
 }
 
 fn resolve_file_data_id_path(file_data_id: u32) -> String {
-    crate::manifest_interface_data::get_texture_path(file_data_id)
-        .map(|path| format!("Interface\\{}", path.replace('/', "\\")))
+    crate::lua_api::globals::real::texture_result::file_path(file_data_id)
         .unwrap_or_else(|| file_data_id.to_string())
 }
 

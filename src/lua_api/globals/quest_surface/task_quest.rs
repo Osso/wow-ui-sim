@@ -4,6 +4,7 @@ use crate::c_api::quest_objectives;
 use crate::client_profile::ACTIVE;
 #[cfg(feature = "client-wowforever")]
 use crate::client_profile::ClientProfile;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -156,7 +157,7 @@ pub fn get_quest_log_special_item_info(state: &mut LuaState) -> LuaResult<u32> {
     drop(sim);
     let link = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(link);
-    state.push(Val::Num(f64::from(icon)));
+    push_texture(state, icon);
     state.push(charges.map_or(Val::Nil, |count| Val::Num(f64::from(count))));
     state.push(Val::Bool(false));
     Ok(4)

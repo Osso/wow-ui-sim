@@ -135,6 +135,9 @@ fn register_forever_startup(state: &mut LuaState) -> LuaResult<()> {
     register_external_event(state)?;
     register_friend_tag_policy(state)?;
     register_character_queries(state)?;
+    // Retail and PTR read the scoreboard: `c_pvp::is_match_complete`.
+    let pvp = ensure_namespace(state, "C_PvP")?;
+    table_set_rust_fn_static(state, pvp, "IsMatchComplete", match_complete)?;
     register_services(state)?;
     // The Forever consumer expects parallel arrays; native defaults are unknown.
     let account = ensure_namespace(state, "C_AccountServices")?;
@@ -223,9 +226,7 @@ fn register_character_queries(state: &mut LuaState) -> LuaResult<()> {
         bank,
         "ShouldUsePlayerBagsInBank",
         should_use_player_bags_in_bank,
-    )?;
-    let pvp = ensure_namespace(state, "C_PvP")?;
-    table_set_rust_fn_static(state, pvp, "IsMatchComplete", match_complete)
+    )
 }
 
 #[cfg(modern_retail_api)]

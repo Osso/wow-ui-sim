@@ -1,12 +1,13 @@
 //! Wrath's spellbook: known-spell membership, in the tabs of the spell catalog.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::ffi::{CStr, CString};
 use std::sync::OnceLock;
 
 use super::wrath_spell_slots::{SpellSlot, has_supplied_book};
 pub(crate) use crate::class_spellbook as catalog;
 use crate::class_spellbook::parse_rank;
+use crate::lua_api::globals::real::texture_result::file_path;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -186,14 +187,9 @@ fn slot_record(spell_id: u32) -> SpellSlot {
     }
 }
 
-/// Wrath spell queries give the icon as a path without extension.
+/// The icon of a spell query, empty when its path is unknown.
 pub(crate) fn icon_path(file_id: u32) -> String {
-    let path = crate::limited_listfile::lookup_filename(file_id).unwrap_or_default();
-    let name = path.rsplit('/').next().unwrap_or_default();
-    match name.strip_suffix(".blp") {
-        Some(name) => format!("Interface\\Icons\\{name}"),
-        None => String::new(),
-    }
+    file_path(file_id).unwrap_or_default()
 }
 
 /// Icons that the macro and equipment-set pickers offer: the question mark, then the icons
@@ -201,9 +197,12 @@ pub(crate) fn icon_path(file_id: u32) -> String {
 pub(super) fn macro_icons() -> &'static [String] {
     static ICONS: OnceLock<Vec<String>> = OnceLock::new();
     ICONS.get_or_init(|| {
-        let icons: BTreeSet<_> = catalog::icon_ids().map(icon_path).collect();
+        let icons: BTreeMap<_, _> = catalog::icon_ids()
+            .filter_map(file_path)
+            .map(|icon| (icon.to_lowercase(), icon))
+            .collect();
         let question_mark = "Interface\\Icons\\INV_Misc_QuestionMark".to_string();
-        let icons = icons.into_iter().filter(|icon| !icon.is_empty());
+        let icons = icons.into_values();
         std::iter::once(question_mark).chain(icons).collect()
     })
 }

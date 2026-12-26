@@ -7,6 +7,9 @@
 //! OWNED_AUCTION_BIDDER_INFO_RECEIVED / COMMODITY_PRICE_UPDATED /
 //! COMMODITY_PRICE_UNAVAILABLE / COMMODITY_PURCHASE_SUCCEEDED /
 //! COMMODITY_PURCHASED event dispatch.
+//!
+//! Wrath, Era and Anniversary have no `C_AuctionHouse`: see `classic_auction_house`.
+#![cfg(any(modern_retail_api, feature = "client-mists"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{

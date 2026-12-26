@@ -240,15 +240,22 @@ fn builtin_open_mailbox_registered() {
 #[test]
 fn builtin_open_mailbox_starts_mail_interaction() {
     let env = env();
+    // The 3.3.5 client has no interaction manager; its mail event has no argument.
+    let event = if cfg!(feature = "client-wrath") {
+        r#"local showEvent, mailInfo = "MAIL_SHOW""#
+    } else {
+        r#"local showEvent = "PLAYER_INTERACTION_MANAGER_FRAME_SHOW"
+           local mailInfo = Enum.PlayerInteractionType.MailInfo"#
+    };
     let result: String = env
-        .eval(
+        .eval(&format!(
+            "{event}\n{}",
             r#"
             local fired = false
-            local mailInfo = Enum.PlayerInteractionType.MailInfo
             local f = CreateFrame("Frame")
-            f:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
+            f:RegisterEvent(showEvent)
             f:SetScript("OnEvent", function(self, event, interactionType)
-                if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and interactionType == mailInfo then
+                if event == showEvent and interactionType == mailInfo then
                     fired = true
                 end
             end)
@@ -260,7 +267,7 @@ fn builtin_open_mailbox_starts_mail_interaction() {
             end
             return fired and "ok" or "not_fired"
             "#,
-        )
+        ))
         .unwrap();
     assert_eq!(
         result, "ok",
@@ -668,10 +675,12 @@ fn builtin_join_guild() {
 #[test]
 fn builtin_leave_guild() {
     let env = env();
+    // The default Wrath character has no guild.
+    env.exec(r#"if not IsInGuild() then A_Admin.JoinGuild("Test Guild", "Member", 2) end"#)
+        .unwrap();
     let result: String = env
         .eval(
             r#"
-            -- Start in a guild (default state)
             if not IsInGuild() then return "not_in_guild_initially" end
             for _, cmd in ipairs(SimCommands:GetCommands()) do
                 if cmd.name == "Leave Guild" then

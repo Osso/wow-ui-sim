@@ -9,7 +9,7 @@ use wow_ui_sim::toc::TocFile;
 const ROOT: &str = "Blizzard_ArrowCalloutFrame";
 
 // Wrath has no ArrowCallout vendor widget/handler input; mixed and modeled probes remain enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn arrow_callout_frame_loads_cleanly_with_no_recorded_lua_errors() {
@@ -30,7 +30,7 @@ fn arrow_callout_frame_loads_cleanly_with_no_recorded_lua_errors() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn arrow_callout_frame_toc_declares_help_plate_dependency() {

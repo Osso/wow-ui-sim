@@ -29,6 +29,7 @@ return type(list), list:GetFrameStrata(), not list:IsShown(),
     type(DropDownList1Button1NormalText)
 "#;
 
+post_wrath_ui_fixture! {
 #[test]
 fn original_shared_xmlbase_callback_registry_dispatches_and_unregisters() {
     use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
@@ -41,13 +42,19 @@ fn original_shared_xmlbase_callback_registry_dispatches_and_unregisters() {
         assert_eq!(actual, (true, 2, "first".into(), "second".into()));
     });
 }
+}
 
 #[test]
 fn original_shared_xml_dropdown_template_creates_list_handlers() {
     use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
 
     with_blizzard_addon_closure(&["Blizzard_SharedXML"], &[], |env, loaded| {
-        assert!(loaded.iter().any(|name| name == "Blizzard_SharedXML"));
+        // Wrath loads the template from FrameXML.
+        crate::common::load_profile_framexml(env);
+        assert!(
+            cfg!(feature = "client-wrath")
+                || loaded.iter().any(|name| name == "Blizzard_SharedXML")
+        );
         let actual: (String, String, bool, bool, String, String) = env
             .eval(ORIGINAL_DROPDOWN_TEMPLATE_PROBE)
             .expect("original shared XML dropdown template should load");
@@ -65,6 +72,7 @@ fn original_shared_xml_dropdown_template_creates_list_handlers() {
     });
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn model_scene_control_frame_initializes_buttons_from_original_template() {
     use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
@@ -86,6 +94,7 @@ fn model_scene_control_frame_initializes_buttons_from_original_template() {
             "original model-scene controls must initialize zoom and rotation buttons"
         );
     });
+}
 }
 
 fn blizzard_ui_dir() -> PathBuf {
@@ -471,10 +480,12 @@ fn xml_files_load_after_their_lua_companions() {
         .iter()
         .position(|p| p == "ColorSwatch.lua")
         .expect("ColorSwatch.lua present");
-    assert!(
+    // The template is virtual, so a client reads its mixin when it creates a frame. The TOC of
+    // the Classic clients lists the XML file first.
+    assert_eq!(
         swatch_lua < swatch_xml,
-        "ColorSwatch.lua must load before ColorSwatch.xml so the virtual \
-         ColorSwatchTemplate resolves ColorSwatchMixin at XML parse time. \
+        !cfg!(classic_client_api),
+        "ColorSwatch files must keep the order of the active TOC. \
          Got lua at {} xml at {}",
         swatch_lua,
         swatch_xml

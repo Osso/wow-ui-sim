@@ -12,7 +12,7 @@ use rilua::{LuaResult, Val};
 pub(super) fn register_queries(state: &mut LuaState) -> LuaResult<()> {
     register_identity_and_abilities(state)?;
     register_stats_and_selection(state)?;
-    register_retail_turn_queries(state)
+    register_turn_queries(state)
 }
 
 fn register_identity_and_abilities(state: &mut LuaState) -> LuaResult<()> {
@@ -339,10 +339,7 @@ fn get_selected_action(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED from selected Blizzard_PetBattleUI/Shared/Blizzard_PetBattleUI.lua
 // lines 502–559 and 1509–1520; no generated declarations for these legacy names.
-fn register_retail_turn_queries(state: &mut LuaState) -> LuaResult<()> {
-    if !crate::client_profile::ACTIVE.uses_retail_model() {
-        return Ok(());
-    }
+fn register_turn_queries(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_PetBattles")?;
     // SharedPetBattleTemplates.lua:343 (no generated declaration).
     table_set_rust_fn_static(state, ns, "GetAbilityProcTurnIndex", get_proc_turn_index)?;

@@ -299,6 +299,63 @@ fn equipment_manager_saves_shows_uses_and_deletes_a_set() {
         .expect("equipment manager");
 }
 
+/// `PaperDollFrame.lua:2408` looks for the icon of the set with `==` in the list of
+/// `GetEquipmentSetIconInfo`, and adds a row when no icon is equal. The second result is
+/// negative for an equipped item.
+#[test]
+fn the_gear_set_popup_finds_the_icon_of_the_equipped_item() {
+    scenario_env()
+        .exec(
+            r#"
+            ShowUIPanel(CharacterFrame)
+            GearManagerDialog:Show()
+            SaveEquipmentSet("Tank", -16)
+            GearSetButton1:Click()
+            assert(GearManagerDialog.selectedSet == GearSetButton1, "selected set")
+            GearManagerDialogPopup:Show()
+
+            local selected = assert(GearManagerDialogPopup.selectedIcon, "selected icon")
+            local texture, source = GetEquipmentSetIconInfo(selected)
+            assert(texture == GetInventoryItemTexture("player", 16), tostring(texture))
+            assert(source < 0, "row of an equipped item, not an added row: " .. source)
+            "#,
+        )
+        .expect("gear set popup");
+}
+
+/// Stock files compare the result of a function with `Texture:GetTexture` and with the
+/// result of other functions, so all functions give one spelling of the path.
+#[test]
+fn texture_functions_give_the_path_that_a_texture_returns() {
+    scenario_env()
+        .exec(
+            r#"
+            local shown = CharacterFrame:CreateTexture()
+            local function check(name, texture)
+                assert(type(texture) == "string", name .. ": " .. tostring(texture))
+                assert(texture:find("^Interface\\"), name .. ": " .. texture)
+                shown:SetTexture(texture)
+                assert(shown:GetTexture() == texture, name .. ": " .. shown:GetTexture())
+            end
+            check("GetInventorySlotInfo", select(2, GetInventorySlotInfo("HeadSlot")))
+            check("GetInventoryItemTexture", GetInventoryItemTexture("player", 16))
+            check("GetContainerItemInfo", (GetContainerItemInfo(0, 1)))
+            check("GetItemInfo", select(10, GetItemInfo(6948)))
+            check("GetTalentTabInfo", select(2, GetTalentTabInfo(1)))
+            check("GetTalentInfo", select(2, GetTalentInfo(1, 1)))
+            check("GetAchievementInfo", select(10, GetAchievementInfo(6)))
+            check("GetSpellInfo", select(3, GetSpellInfo(635)))
+            check("GetMacroIconInfo", GetMacroIconInfo(2))
+
+            assert(select(10, GetItemInfo(6948)) == [[Interface\Icons\INV_MISC_RUNE_01]])
+            assert(select(2, GetInventorySlotInfo("HeadSlot"))
+                == [[Interface\PaperDoll\UI-PaperDoll-Slot-Head]])
+            assert(select(2, GetTalentTabInfo(1)) == select(3, GetSpellInfo(635)), "same icon")
+            "#,
+        )
+        .expect("texture results");
+}
+
 /// Runs `body` with a set "Tank" that saves the main hand item and an empty head slot. The
 /// bags are empty, and `errors` collects the texts of the original UIErrorsFrame.
 fn use_saved_set(body: &str) {

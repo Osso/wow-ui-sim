@@ -23,6 +23,7 @@ use crate::c_api::item_location::ItemSlot;
 use crate::c_api::{cursor_hold, ensure_namespace};
 use crate::event::{Event, EventArg};
 use crate::items;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::sim_substates::TradeBagOffer;
@@ -413,7 +414,7 @@ fn push_trade_item_info(state: &mut LuaState, item_id: u32, count: i32, owner: &
 
     let name = create_string(state, name);
     state.push(name);
-    state.push(Val::Num(texture as f64));
+    push_texture(state, texture);
     state.push(Val::Num(f64::from(count)));
     state.push(Val::Num(quality as f64));
     match owner {
