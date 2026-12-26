@@ -2,7 +2,7 @@
 
 use super::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use super::cooldown_duration::{read_untainted_ignore_gcd, select_cooldown_duration_times};
-use crate::c_api::action_macros::{MacroTarget, plain_target, resolve_slot_macro};
+use crate::c_api::action_macros::{MacroTarget, plain_cooldown_target, resolve_slot_macro};
 use crate::c_api::item_spell::helpers::item_cooldown_pair;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
@@ -330,7 +330,7 @@ fn cooldown_target(state: &mut LuaState, slot: u32) -> LuaResult<Option<MacroTar
             return Ok(resolved.target());
         }
     }
-    Ok(plain_target(&*borrow_state(state)?, slot))
+    Ok(plain_cooldown_target(&*borrow_state(state)?, slot))
 }
 
 pub(crate) fn get_action_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {

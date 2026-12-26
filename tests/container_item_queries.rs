@@ -78,8 +78,10 @@ fn use_hearthstone_casts_only_from_carried_slots() {
         env.eval::<bool>("return C_Container.UseHearthstone()")
             .unwrap()
     };
-    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(-1, 1, 6948, 1)")
-        .unwrap();
+    env.exec(
+        "A_Admin.SetManualClock(100); A_Admin.ClearBags(); A_Admin.AddBagItem(-1, 1, 6948, 1)",
+    )
+    .unwrap();
     assert!(!use_hearthstone());
     assert_eq!(take_used(&env), None);
     env.exec("A_Admin.AddBagItem(2, 5, 6948, 1)").unwrap();
@@ -89,6 +91,11 @@ fn use_hearthstone_casts_only_from_carried_slots() {
         .unwrap();
     assert!(use_hearthstone());
     assert_eq!(take_used(&env), Some((Some(0), 3)));
+    assert!(use_hearthstone());
+    env.exec("A_Admin.AdvanceTime(11)").unwrap();
+    wow_ui_sim::lua_api::cast_completion::tick_casting(&env);
+    env.exec("assert(select(2, C_Container.GetItemCooldown(6948)) >= 1800)")
+        .unwrap();
 }
 
 #[test]

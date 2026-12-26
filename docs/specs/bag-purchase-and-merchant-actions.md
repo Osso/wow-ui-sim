@@ -20,7 +20,7 @@ VERIFIED: Forever 1.60.1.70707 and pinned Retail both declare `GetContainerItemP
 
 - `src/c_api/container_purchase.rs` and `container_purchase/parts.rs`: identity, live cost summary and detail projection.
 - `src/c_api/c_merchant_frame/junk.rs`: shared stack selection and bulk sale.
-- `src/c_api/container_item_queries.rs`: Hearthstone lookup and accepted use request.
+- `src/c_api/container_item_queries.rs`: Hearthstone lookup and its use ([item use](item-use.md)).
 - `src/lua_api/globals/real/merchant_purchases.rs`: purchase and payment.
 
 ## Tests asserting this spec

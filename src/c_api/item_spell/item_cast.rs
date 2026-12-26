@@ -1,7 +1,7 @@
 //! The use of an item: the checks of the item, the cast of its use spell, its cooldown and its
 //! stack. See `docs/specs/item-use.md`.
 
-use super::item_effects::{selected_item_spell, selected_use_effect, selected_use_spell};
+use super::item_effects::{ItemEffect, selected_item_spell, selected_use_effect};
 use super::item_equip::{ensure_identity, find_identity_slot, missing_requirement};
 use crate::c_api::charge_state::spent_charge_recovery;
 use crate::c_api::gem_socketing::use_up_one;
@@ -36,13 +36,17 @@ impl CastTimes {
         }
     }
 
+    pub(crate) fn of_item(item_id: u32, spell_id: u32) -> Self {
+        match selected_use_effect(item_id) {
+            Some(effect) => Self::of_effect(effect, spell_id),
+            None => Self::of_spell(spell_id),
+        }
+    }
+
     /// VERIFIED on Retail and Mists (clean room answer 306, D): the item replaces each value of the
     /// spell separately. A time of 0 replaces it too; a negative time or a category of 0 does not.
-    pub(crate) fn of_item(item_id: u32, spell_id: u32) -> Self {
+    fn of_effect(&(_, effect, ..): &ItemEffect, spell_id: u32) -> Self {
         let spell = Self::of_spell(spell_id);
-        let Some(&(_, effect, ..)) = selected_use_effect(item_id) else {
-            return spell;
-        };
         let item = item_use(effect);
         Self {
             own_ms: u32::try_from(item.cooldown_ms).unwrap_or(spell.own_ms),
@@ -60,36 +64,47 @@ impl CastTimes {
 /// queries of items give it. VERIFIED on Mists (clean room answer 306, D), and on Retail except the
 /// choice of the last end: with the global cooldown if the use spell waits for it.
 pub(crate) fn running_item_cooldown(sim: &SimState, item_id: u32) -> Option<(f64, f64)> {
-    let now = sim.clock_elapsed().as_secs_f64();
-    let global = use_spell_id(item_id)
-        .filter(|&spell| use_spell_waits_for_global(spell))
+    let effect = selected_use_effect(item_id);
+    let global = effect
+        .filter(|effect| use_spell_waits_for_global(spell_of(effect)))
         .and(sim.gcd)
-        .filter(|(start, duration)| start + duration > now);
-    let own = item_cooldown_without_global(sim, item_id);
+        .filter(|&cooldown| is_running(sim, cooldown));
+    let own = stored_cooldown(sim, item_id, effect);
     own.into_iter().chain(global).max_by(ends_later)
 }
 
-/// The same without the global cooldown: the cooldown of the item, of its category, or of the
-/// charges of its use spell.
+/// The same without the global cooldown.
 pub(crate) fn item_cooldown_without_global(sim: &SimState, item_id: u32) -> Option<(f64, f64)> {
-    let now = sim.clock_elapsed().as_secs_f64();
+    stored_cooldown(sim, item_id, selected_use_effect(item_id))
+}
+
+/// The cooldown of the item, of its category, or of the charges of its use spell.
+fn stored_cooldown(
+    sim: &SimState,
+    item_id: u32,
+    effect: Option<&ItemEffect>,
+) -> Option<(f64, f64)> {
     let pair = |cooldown: &SpellCooldownState| (cooldown.start, cooldown.duration);
     let own = sim.item_cooldowns.get(&item_id).map(pair);
-    let spell = use_spell_id(item_id);
-    let shared = spell.and_then(|spell| {
-        let category = CastTimes::of_item(item_id, spell).category;
+    let shared = effect.and_then(|effect| {
+        let category = CastTimes::of_effect(effect, spell_of(effect)).category;
         sim.category_cooldowns.get(&category).map(pair)
     });
-    let charge = spell.and_then(|spell| spent_charge_recovery(sim, spell));
+    let charge = effect.and_then(|effect| spent_charge_recovery(sim, spell_of(effect)));
     [own, shared, charge]
         .into_iter()
         .flatten()
-        .filter(|(start, duration)| start + duration > now)
+        .filter(|&cooldown| is_running(sim, cooldown))
         .max_by(ends_later)
 }
 
-fn use_spell_id(item_id: u32) -> Option<u32> {
-    selected_use_spell(item_id).map(|(spell, _)| spell)
+fn is_running(sim: &SimState, (start, duration): (f64, f64)) -> bool {
+    start + duration > sim.clock_elapsed().as_secs_f64()
+}
+
+/// The spell of a selected use effect, whose ID is above 0.
+fn spell_of(&(_, _, spell, ..): &ItemEffect) -> u32 {
+    spell as u32
 }
 
 fn ends_later(a: &(f64, f64), b: &(f64, f64)) -> std::cmp::Ordering {
@@ -127,7 +142,7 @@ pub(crate) fn submit_item_use(
 /// Cast the use spell of a toy. A toy is in no bag, so the use takes no item.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn cast_toy(state: &mut LuaState, item_id: u32) -> LuaResult<()> {
-    let Some(spell_id) = use_spell_id(item_id) else {
+    let Some(spell_id) = selected_use_effect(item_id).map(spell_of) else {
         return Ok(());
     };
     let item = CastItem {
