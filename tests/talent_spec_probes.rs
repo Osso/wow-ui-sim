@@ -123,7 +123,7 @@ fn seeded_paladin_lines() -> (&'static str, i32, i32, i32, Option<i32>) {
     } else if cfg!(feature = "client-wowforever") {
         ("Holy", 8, 71, 4, None)
     } else if cfg!(feature = "client-mists") {
-        ("Paladin", 9, 32, 5, Some(70))
+        ("Paladin", 7, 32, 5, Some(70))
     } else {
         ("Paladin", 3, 25, 5, Some(70))
     }

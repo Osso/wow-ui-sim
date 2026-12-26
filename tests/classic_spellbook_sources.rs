@@ -262,6 +262,95 @@ mod mists {
         );
     }
 
+    /// Dodge 81, Block 107, Attack 88163 and Demonic Fury 109145 have Attributes[4] 0x8000
+    /// (clean-room answer 274). A player who has them sees them in no tab.
+    #[test]
+    fn a_hidden_spell_is_known_and_in_no_tab() {
+        run(
+            &env("A_Admin.SetPlayerClass(1)"),
+            r#"
+            local bank = Enum.SpellBookSpellBank.Player
+            local hidden = { [81] = "Dodge", [107] = "Block", [88163] = "Attack", [109145] = "Demonic Fury" }
+            local function check()
+                local slots = 0
+                for index = 1, GetNumSpellTabs() do
+                    local _, _, offset, count = GetSpellTabInfo(index)
+                    for slot = offset + 1, offset + count do
+                        local _, id = GetSpellBookItemInfo(slot, "spell")
+                        assert(not hidden[id], id)
+                        assert(C_SpellBook.GetSpellBookItemInfo(slot, bank).spellID == id, id)
+                        slots = slots + 1
+                    end
+                end
+                assert(slots > 50, slots)
+            end
+            check()
+            assert(IsSpellKnown(81) and IsSpellKnown(107) and IsSpellKnown(88163))
+            A_Admin.UnlearnSpell(107)
+            A_Admin.LearnSpell(107)
+            A_Admin.LearnSpell(109145)
+            check()
+            for id, name in pairs(hidden) do
+                assert(IsSpellKnown(id) and C_SpellBook.FindSpellBookSlotForSpell(id) == nil, id)
+                assert(C_Spell.GetSpellName(id) == name and C_Spell.GetSpellTexture(id), id)
+            end
+        "#,
+        );
+    }
+
+    /// Clean-room answer 274: in each tab, spells above the player level go last by level;
+    /// active spells stand before passive ones, both by name. The Fire mage gets Fireball
+    /// 133 at level 12 and has Pyroblast 11366 at 10; Frostbolt 116 is off spec.
+    #[test]
+    fn a_tab_has_active_then_passive_then_later_spells_at_each_level() {
+        let env = mage(2);
+        run(
+            &env,
+            r#"
+            local function check(wanted)
+                local active, passive, later = 0, 0, 0
+                local _, _, _, index = tab(wanted)
+                local _, _, offset, count = GetSpellTabInfo(index)
+                local line = C_SpellBook.GetSpellBookSkillLineInfo(index)
+                assert(line.itemIndexOffset == offset and line.numSpellBookItems == count, wanted)
+                local lastLevel, lastPassive, lastName = 0, false, ""
+                for slot = offset + 1, offset + count do
+                    local name, _, id = GetSpellBookItemName(slot, "spell")
+                    assert(C_SpellBook.FindSpellBookSlotForSpell(id) == slot, name)
+                    local isPassive, level = IsPassiveSpell(id), GetSpellLevelLearned(id)
+                    if level <= UnitLevel("player") then level = 0 end
+                    assert(level >= lastLevel, name .. " is after a later spell")
+                    if level > lastLevel then lastPassive, lastName = false, "" end
+                    assert(isPassive or not lastPassive, name .. " is after a passive spell")
+                    if isPassive ~= lastPassive then lastName = "" end
+                    assert(name >= lastName, name .. " is after " .. lastName)
+                    lastLevel, lastPassive, lastName = level, isPassive, name
+                    if level > 0 then later = later + 1
+                    elseif isPassive then passive = passive + 1
+                    else active = active + 1 end
+                end
+                return active, passive, later
+            end
+            local function checkAll(level)
+                A_Admin.SetPlayerLevel(level)
+                local active, passive, later = 0, 0, 0
+                for _, name in ipairs({ "General", "Mage", "Fire", "Arcane", "Frost" }) do
+                    local a, p, l = check(name)
+                    active, passive, later = active + a, passive + p, later + l
+                end
+                return active, passive, later
+            end
+            local _, passive, later = checkAll(10)
+            assert(passive > 0 and later > 10, passive .. " " .. later)
+            assert(tab("Fire")[133] > tab("Fire")[11366])
+            checkAll(12)
+            assert(tab("Fire")[133] < tab("Fire")[11366])
+            local active, passive, later = checkAll(90)
+            assert(active > 10 and passive > 10 and later == 0, later)
+        "#,
+        );
+    }
+
     #[test]
     fn a_future_spell_is_not_castable_by_id_or_slot() {
         let env = mage(2);
