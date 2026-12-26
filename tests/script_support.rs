@@ -1,4 +1,5 @@
 //! Scripts that an object does not take. Contract: docs/specs/script-support.md.
+#![cfg(not(feature = "client-wrath"))]
 
 use crate::common::wowless_loader_fixture::write_addon;
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
@@ -73,33 +74,27 @@ const CLASSIC_ERRORS: &str = r#"
     end
 "#;
 
-fn probe_env() -> Option<WowLuaEnv> {
-    // Wrath has no native list.
-    if ACTIVE == ClientProfile::Wrath {
-        return None;
-    }
+fn probe_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(PROBE).unwrap();
-    Some(env)
+    env
 }
 
 #[test]
 fn has_script_follows_the_native_list_of_the_type() {
-    if let Some(env) = probe_env() {
-        env.exec(TYPES).unwrap();
-    }
+    let env = probe_env();
+    env.exec(TYPES).unwrap();
 }
 
 #[test]
 fn script_names_ignore_case() {
-    if let Some(env) = probe_env() {
-        env.exec(ANY_CASE).unwrap();
-    }
+    let env = probe_env();
+    env.exec(ANY_CASE).unwrap();
 }
 
 #[test]
 fn an_unsupported_script_raises_the_error_of_the_client() {
-    let Some(env) = probe_env() else { return };
+    let env = probe_env();
     let errors = match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => RETAIL_ERRORS,
         _ => CLASSIC_ERRORS,
@@ -154,7 +149,7 @@ const XML_INSTALLS: &str = r#"
 
 #[test]
 fn xml_skips_an_unsupported_script_with_a_warning() {
-    let Some(env) = probe_env() else { return };
+    let env = probe_env();
     let root = tempfile::tempdir().expect("addon root");
     let toc = write_addon(root.path(), "ScriptSupport", "", &[("Frames.xml", XML)]);
     env.exec(COLLECT_WARNINGS).unwrap();

@@ -390,13 +390,11 @@ fn actual_names_and_fixture_names_use_same_spell_counts() {
     display(&env, "'642'", "2", false);
 }
 
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn r88r_numeric_and_spell_text_identifiers_bypass_name_replacement() {
     // VERIFIED Retail R88r.r2, lt-67d2 #1239; PTR applicability remains INFERRED.
     let env = fixture(false);
-    if !uses_retail_native_count_contract() {
-        return;
-    }
     for (id, wrong) in [(19750, 642), (642, 19750), (880001, 642)] {
         for text in [
             id.to_string(),

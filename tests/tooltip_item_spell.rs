@@ -621,13 +621,13 @@ fn test_set_spell_by_id_instant_cast() {
     // The cost row is before the cast row. Era, Anniversary and Wrath add " cast".
     assert!(
         td.lines[1].left_text.ends_with(" Mana"),
-        "{:?}",
-        td.lines[1]
+        "{}",
+        td.lines[1].left_text
     );
     assert!(
         td.lines[2].left_text.starts_with("Instant"),
-        "{:?}",
-        td.lines[2]
+        "{}",
+        td.lines[2].left_text
     );
 }
 

@@ -11,11 +11,9 @@ fn env() -> WowLuaEnv {
     env
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn clear_search_cancels_pending_delivery_and_preserves_catalog() {
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-        return;
-    }
     let env = env();
     // GroupFinder/Mainline/LFGList.lua:2778 clears, and :2817 searches.
     env.exec(
@@ -42,11 +40,9 @@ fn clear_search_cancels_pending_delivery_and_preserves_catalog() {
     env.exec("assert(observed == 1)").unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn supplied_quest_search_filters_results() {
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-        return;
-    }
     let env = env();
     {
         let state = env.state();

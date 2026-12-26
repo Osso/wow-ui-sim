@@ -230,6 +230,7 @@ fn get_backpack_currency_info_returns_nothing_when_existing_currency_row_is_remo
     assert_currency_membership_preserved(&env);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_currency_list_link_matches_the_displayed_row() {
     // Pinned declarations: CurrencyInfoDocumentation.lua:312-326 (Retail, PTR,
@@ -238,9 +239,6 @@ fn get_currency_list_link_matches_the_displayed_row() {
     // Blizzard_PTRFeedback/Blizzard_PTRFeedback_Tooltips.lua:44 (Mists cache) and
     // :180 (Retail cache).
     // Native builder (decomp Round 2 Q1.b, builds 70688 / 70668 / 70707).
-    if ACTIVE == ClientProfile::Wrath {
-        return;
-    }
     let env = env();
     let (link, expected, past_the_list, header_kind): (String, String, i32, String) = env
         .eval(

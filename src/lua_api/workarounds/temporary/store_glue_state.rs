@@ -142,11 +142,9 @@ mod tests {
                 return "ok"
                 "#;
 
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn installs_vas_defaults_and_request_counters() {
-        if crate::c_api::c_store_glue::enabled() {
-            return;
-        }
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
         let result: String = env

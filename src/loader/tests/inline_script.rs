@@ -2,6 +2,7 @@ use super::super::LoadTiming;
 use super::super::addon::AddonContext;
 use super::super::xml_file::load_xml_file;
 use super::lua_file::load_lua_file;
+#[cfg(feature = "client-retail")]
 use crate::loader::load_addon;
 use crate::lua_api::WowLuaEnv;
 use crate::xml::parse_xml_file;
@@ -69,6 +70,7 @@ const SCOPED_SECURE_FALLBACK_XML: &str = r#"<Ui>
                 </Script>
             </ScopedModifier>
         </Ui>"#;
+#[cfg(feature = "client-retail")]
 const SECURE_RETAIL_XML: &str = r#"<Ui>
             <ScopedModifier scriptsUseGivenEnv="true">
                 <Frame name="ScopedRetailSecureHandlerFrame">
@@ -82,6 +84,7 @@ const SECURE_RETAIL_XML: &str = r#"<Ui>
                 </Frame>
             </ScopedModifier>
         </Ui>"#;
+#[cfg(feature = "client-retail")]
 const SECURE_RETAIL_HANDLER_PROBE: &str = r#"
             local setupValue = rawget(__secureenv, "ScopedSetupObserved")
             local setupTable = rawget(__secureenv, "ScopedSetupTable")
@@ -515,11 +518,9 @@ fn scoped_modifier_scripts_use_secure_env_fallback_for_secure_addons() {
     assert!(env.state().borrow().lua_errors.is_empty());
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn secure_retail_scoped_handler_uses_only_the_given_environment() {
-    if !crate::client_profile::is_active_retail_12_1_5() {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     env.exec("__secureenv.ScopedSecureOnlyValue = 'secure-only'")
         .unwrap();
@@ -540,6 +541,7 @@ fn secure_retail_scoped_handler_uses_only_the_given_environment() {
     assert!(env.state().borrow().lua_errors.is_empty());
 }
 
+#[cfg(feature = "client-retail")]
 fn write_secure_retail_addon(addon_dir: &Path) -> PathBuf {
     let toc_path = addon_dir.join("TestSecureAddon.toc");
     std::fs::write(
@@ -559,12 +561,15 @@ fn write_secure_retail_addon(addon_dir: &Path) -> PathBuf {
     toc_path
 }
 
+#[cfg(feature = "client-retail")]
 type SecureRetailHandlerState = (String, bool, bool, bool, String, String);
 
+#[cfg(feature = "client-retail")]
 fn read_secure_retail_handler_state(env: &WowLuaEnv) -> SecureRetailHandlerState {
     env.eval(SECURE_RETAIL_HANDLER_PROBE).unwrap()
 }
 
+#[cfg(feature = "client-retail")]
 fn assert_secure_retail_handler_state(observed: SecureRetailHandlerState) {
     let (
         setup_value,

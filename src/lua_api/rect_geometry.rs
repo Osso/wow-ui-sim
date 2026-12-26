@@ -216,7 +216,8 @@ pub(crate) fn refresh_cached_rect(
     Ok(None)
 }
 
-fn resolve_queryable_targets(state: &mut LuaState, id: u64) -> LuaResult<()> {
+/// Make the stored rect of a frame current, as each geometry query does.
+pub(crate) fn resolve_queryable_targets(state: &mut LuaState, id: u64) -> LuaResult<()> {
     if has_pending_geometry_work(state, id)? {
         resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
     }

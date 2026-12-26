@@ -961,16 +961,11 @@ fn perks_celebration_scene_has_generated_fanfare_actor() {
     assert!(found);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn selected_scrapping_machine_profiles_expose_closed_state() {
     let _full_ui = lock_full_ui();
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        return;
-    }
     let toc = TocFile::from_file(
         &blizzard_ui_dir().join("Blizzard_ScrappingMachineUI/Blizzard_ScrappingMachineUI.toc"),
     )

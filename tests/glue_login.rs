@@ -329,10 +329,12 @@ fn assert_character_customization_hidden(env: &WowLuaEnv) {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn login_boot_skips_current_known_glue_errors() {
     test_timeout! {
         let env = load_blizzard_screen(ScreenKind::Login);
+        env.exec("assert(AccountLogin, 'no glue screen')").unwrap();
 
         let errors = env.state().borrow().lua_errors.clone();
         let unexpected: Vec<String> = errors

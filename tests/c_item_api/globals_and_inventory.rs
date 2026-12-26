@@ -238,8 +238,9 @@ fn test_get_inventory_item_broken() {
 #[test]
 fn test_get_inventory_item_durability() {
     let env = env();
+    // Every client's start character wears a chest item.
     let (durability, max_durability): (i32, i32) =
-        env.eval(r#"return GetInventoryItemDurability(1)"#).unwrap();
+        env.eval(r#"return GetInventoryItemDurability(5)"#).unwrap();
     assert_eq!((durability, max_durability), (100, 100));
 
     let empty_slot_is_nil: bool = env

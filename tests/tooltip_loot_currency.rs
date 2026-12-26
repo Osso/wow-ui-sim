@@ -10,18 +10,25 @@
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
 
+#[cfg(feature = "client-retail")]
 use std::collections::HashMap;
 
+#[cfg(feature = "client-retail")]
 use wow_ui_sim::c_api::c_tooltip_info_currency::CurrencyTooltipInputs;
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, LootSlot};
 
-const LOOT_CURRENCY_ID: i32 = if cfg!(feature = "client-wowforever") { 515 } else { 2245 };
+const LOOT_CURRENCY_ID: i32 = if cfg!(feature = "client-wowforever") {
+    515
+} else {
+    2245
+};
 
 fn loot_fixture() -> WowLuaEnv {
     let env = tooltip_full_env_helpers::setup_full_env();
-    env.exec(&format!("FixtureCurrencyID={LOOT_CURRENCY_ID}")).unwrap();
+    env.exec(&format!("FixtureCurrencyID={LOOT_CURRENCY_ID}"))
+        .unwrap();
     env.state().borrow_mut().loot_slots = vec![
         LootSlot::Item(BagItem {
             owned_identity: None,
@@ -65,10 +72,7 @@ const LOOT_CURRENCY_HOVER: &str = r#"
 #[test]
 fn tooltip_loot_currency_original_hover_selects_the_currency_slot() {
     let env = loot_fixture();
-    env.exec(
-        LOOT_CURRENCY_HOVER,
-    )
-    .unwrap();
+    env.exec(LOOT_CURRENCY_HOVER).unwrap();
     if ACTIVE == ClientProfile::Retail {
         let r84_payload: bool = env
             .eval(
@@ -104,10 +108,7 @@ const LOOT_CURRENCY_SLOT_EXCLUSIVITY: &str = r#"
 #[test]
 fn tooltip_loot_currency_and_item_are_mutually_exclusive_per_slot() {
     let env = loot_fixture();
-    env.exec(
-        LOOT_CURRENCY_SLOT_EXCLUSIVITY,
-    )
-    .unwrap();
+    env.exec(LOOT_CURRENCY_SLOT_EXCLUSIVITY).unwrap();
 }
 
 /// Round 6-B §1(b): an entry whose currency row does not resolve takes the
@@ -145,11 +146,9 @@ fn tooltip_loot_currency_miss_and_argument_text() {
 }
 
 /// LootFrame.lua:348 routes the currency slot through SetLootCurrency.
+#[cfg(feature = "client-retail")]
 #[test]
 fn tooltip_loot_currency_normalizes_hundredths_for_the_xp_row() {
-    if ACTIVE != ClientProfile::Retail {
-        return;
-    }
     let env = loot_fixture();
     {
         let mut state = env.state().borrow_mut();
