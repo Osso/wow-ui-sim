@@ -274,6 +274,8 @@ fn set_row_text(frame: &mut Frame, content: &TooltipRow<'_>) {
     frame.text = content.text.map(str::to_owned);
     frame.text_stripped = content.text.map(crate::render::strip_wow_markup);
     frame.text_segments = content.segments.to_vec();
+    // A FontString without text holds no secret.
+    frame.secret_text &= content.text.is_some();
 }
 
 fn write_tooltip_line_frame(

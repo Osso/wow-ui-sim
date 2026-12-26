@@ -113,3 +113,22 @@ fn append_text_keeps_the_color_and_the_alpha_of_the_row() {
         "#,
     );
 }
+
+/// Only Retail, PTR and Forever have secret values.
+#[cfg(modern_retail_api)]
+#[test]
+fn an_emptied_right_font_string_is_not_secret() {
+    env_with(
+        r#"
+        RowSource:AddDoubleLine("left", secretwrap("right"))
+        local readable
+        local function addon() readable = pcall(RowSourceTextRight1.GetText, RowSourceTextRight1) end
+        debug.setobjecttaint(addon, "RowSourceProbe")
+        addon()
+        assert(not readable, "the secret text is not readable")
+        RowSource:SetText("alone")
+        addon()
+        assert(readable, "the empty FontString is readable")
+        "#,
+    );
+}
