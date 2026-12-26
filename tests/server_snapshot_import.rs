@@ -290,7 +290,7 @@ fn env_with_imported_frostbolt() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Lua env");
     env.exec(
         r#"
-        assert(not IsSpellKnown(116))
+        assert(not C_SpellBook.IsSpellKnown(116))
         ServerSnapshotDB = { characters = { Mage = { capturedAt = 1, actionBars = { slots = {
             [5] = { type = "spell", id = 116 },
         } } } } }
@@ -306,7 +306,7 @@ fn server_snapshot_teaches_the_spells_of_its_slots() {
     env_with_imported_frostbolt()
         .exec(
             r#"
-        assert(IsSpellKnown(116))
+        assert(C_SpellBook.IsSpellKnown(116))
         assert(not C_SpellBook.IsSpellInSpellBook(116), "Frostbolt in the paladin book")
         for slot = 1, 120 do
             local _, id = GetActionInfo(slot)
@@ -331,7 +331,7 @@ fn an_imported_slot_still_casts_after_a_level_and_a_class_reapply() {
                 reapply()
                 A_Admin.SetPlayerPower(100000, 100000, 0)
                 A_Admin.SetGCD(0)
-                assert(IsSpellKnown(116) and select(2, GetActionInfo(5)) == 116)
+                assert(C_SpellBook.IsSpellKnown(116) and select(2, GetActionInfo(5)) == 116)
                 UseAction(5)
                 assert(UnitCastingInfo("player"), "Frostbolt does not start")
                 assert(SpellStopCasting())

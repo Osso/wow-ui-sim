@@ -1,5 +1,6 @@
 //! Integration tests for `src/lua_api/globals/combat_verbs.rs`.
 
+use wow_ui_sim::client_profile::ACTIVE;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -157,11 +158,10 @@ const TOY: ClientSpell = ClientSpell {
     millis: 0,
 };
 
-fn assert_casts(spell: &ClientSpell) {
-    let env = env();
-    let events: String = env
-        .eval(&format!(
-            r#"
+/// The names of the cast events of `CastSpellByID` after the spell is learned.
+fn cast_events_of_learned_spell(env: &WowLuaEnv, spell: &ClientSpell) -> String {
+    env.eval(&format!(
+        r#"
             local events = {{}}
             local frame = CreateFrame("Frame")
             for _, name in ipairs({{ "SENT", "START", "SUCCEEDED", "FAILED", "FAILED_QUIET" }}) do
@@ -174,9 +174,14 @@ fn assert_casts(spell: &ClientSpell) {
             CastSpellByID({id})
             return table.concat(events, " ")
             "#,
-            id = spell.id
-        ))
-        .expect("CastSpellByID");
+        id = spell.id
+    ))
+    .expect("CastSpellByID")
+}
+
+fn assert_casts(spell: &ClientSpell) {
+    let env = env();
+    let events = cast_events_of_learned_spell(&env, spell);
     if spell.millis == 0 {
         assert_eq!(events, "SENT SUCCEEDED", "{}", spell.name);
         return;
@@ -190,8 +195,34 @@ fn assert_casts(spell: &ClientSpell) {
 
 #[test]
 fn the_spells_of_a_mount_an_item_and_a_recipe_are_cast() {
-    for spell in [MOUNT, USABLE_ITEM, RECIPE] {
+    assert_casts(&USABLE_ITEM);
+    if ACTIVE.separates_known_and_book_spells() {
+        return;
+    }
+    for spell in [MOUNT, RECIPE] {
         assert_casts(&spell);
+    }
+}
+
+/// A learned mount and a learned recipe have no book item: no event and no error (clean room
+/// answers 300 and 303).
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_learned_mount_and_a_learned_recipe_are_refused_by_id() {
+    for spell in [MOUNT, RECIPE] {
+        let env = env();
+        assert_eq!(
+            cast_events_of_learned_spell(&env, &spell),
+            "",
+            "{}",
+            spell.name
+        );
+        assert_eq!(cast_marker(&env), None, "{}", spell.name);
     }
 }
 
@@ -218,6 +249,28 @@ fn the_name_of_a_collected_mount_is_cast() {
     env.exec(r#"CastSpellByName("Swift Palomino")"#)
         .expect("CastSpellByName");
     assert_eq!(cast_marker(&env).as_deref(), Some(MOUNT.name));
+}
+
+/// The recipe Smelt Copper has a record on each client; the miner of the default state knows it.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_name_of_a_known_recipe_is_not_found() {
+    env()
+        .exec(
+            r#"
+            assert(C_SpellBook.IsSpellKnown(2657) and C_Spell.GetSpellInfo(2657))
+            CastSpellByName("Smelt Copper")
+            assert(UnitCastingInfo("player") == nil)
+            RunMacro(CreateMacro("Smelt", "icon", "/cast Smelt Copper"))
+            assert(UnitCastingInfo("player") == nil)
+            "#,
+        )
+        .expect("cast of a recipe name");
 }
 
 /// `/cast` asks `DoesSpellExist` before the cast (`SlashCommands.lua:363`). INFERRED: the list of
@@ -543,6 +596,7 @@ fn a_cast_without_its_enemy_sends_failed_only() {
     env.exec(
         r#"
         ClearTarget()
+        A_Admin.LearnSpell(35395)
         CastSpellByID(35395)
         assert(eventNames() == "FAILED" and castEvents[1][1] == "player", eventNames())
         "#,
@@ -657,6 +711,7 @@ fn a_spell_without_the_global_cooldown_neither_starts_it_nor_waits() {
     env.exec(
         r#"
         A_Admin.LearnSpell(8921)
+        A_Admin.LearnSpell(53600)
         CastSpellByID(53600)
         CastSpellByID(8921)
         -- More than SpellQueueWindow is left: the cast is refused, not queued.
@@ -716,11 +771,13 @@ fn a_cast_without_enough_mana_is_refused() {
     env.exec(&format!(
         r#"
         A_Admin.LearnSpell({spell})
+        -- From a slot: 82326 is a Holy spell, which the Protection paladin does not cast by ID.
+        A_Admin.SetActionSlot(1, {spell})
         A_Admin.SetPlayerPower({cost} - 1, 10000, 0)
-        CastSpellByID({spell})
+        UseAction(1)
         assert(eventNames() == "FAILED", eventNames())
         A_Admin.SetPlayerPower({cost}, 10000, 0)
-        CastSpellByID({spell})
+        UseAction(1)
         assert(castEvents[2].name == "SENT", eventNames())
         "#
     ))
@@ -770,6 +827,7 @@ fn a_cast_on_a_target_out_of_range_is_refused() {
             .insert(guid.clone(), in_range);
     };
     supply(false);
+    env.exec("A_Admin.LearnSpell(35395)").unwrap();
     env.exec(r#"CastSpellByID(35395); assert(eventNames() == "FAILED", eventNames())"#)
         .unwrap();
     supply(true);
@@ -796,6 +854,7 @@ fn the_unit_argument_selects_the_recipient_of_the_cast() {
         TargetUnit("party1")
         local before = UnitHealth("party1")
         A_Admin.SetPlayerHealth(50000, 200000)
+        A_Admin.LearnSpell(85673)
         CastSpellByID(85673, "player")
         assert(UnitHealth("player") == 70000 and UnitHealth("party1") == before)
         "#
@@ -821,6 +880,7 @@ fn a_cast_on_the_pet_goes_on_only_if_the_pet_exists() {
         r#"
         assert(UnitExists("pet"))
         local health = UnitHealth("target")
+        A_Admin.LearnSpell(85673)
         CastSpellByID(85673, "pet")
         local sent = castEvents[3]
         assert(sent.name == "SENT" and sent[{SENT_TARGET}] == UnitName("pet"), eventNames())
@@ -842,6 +902,7 @@ fn a_cast_on_the_target_of_the_target_uses_its_guid() {
         r#"
         assert(UnitExists("targettarget"))
         A_Admin.SetPlayerHealth(50000, 200000)
+        A_Admin.LearnSpell(85673)
         CastSpellByID(85673, "targettarget")
         assert(eventNames() == "SENT,SUCCEEDED" and UnitHealth("player") == 70000, eventNames())
         "#,
@@ -850,7 +911,12 @@ fn a_cast_on_the_target_of_the_target_uses_its_guid() {
 }
 
 /// Fireball, which a paladin does not know (clean room answer 287).
-#[cfg(any(feature = "client-retail", feature = "client-mists"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists",
+    feature = "client-wowforever"
+))]
 mod unknown_spells {
     use super::*;
 
@@ -907,7 +973,7 @@ mod unknown_spells {
     }
 
     /// The two gated paths, each with a new environment, because the first cast starts a cooldown.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     fn assert_both_paths(setup: &str, spell: u32, events: &str) {
         for path in [format!("CastSpellByID({spell})"), "UseAction(1)".into()] {
             let env = env_with_fireball_slot();
@@ -925,7 +991,7 @@ mod unknown_spells {
     }
 
     /// Blade of Justice is a Retribution spell and Avenger's Shield a Protection spell.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     #[test]
     fn a_paladin_casts_the_spells_of_the_active_specialization_only() {
         for (spec, blade, shield) in [
@@ -941,7 +1007,7 @@ mod unknown_spells {
 
     /// Node 81497 of the Protection tree gives Sentinel, which no line of the book has. A rank
     /// gives its spell from the commit, and only in the specialization of the node.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     #[test]
     fn a_paladin_casts_the_spell_of_a_committed_talent() {
         const SENTINEL: u32 = 389539;
@@ -955,7 +1021,7 @@ mod unknown_spells {
     }
 
     /// Only Retail has the replacement input. The base spell is Flash of Light.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     #[test]
     fn the_replacement_of_a_known_spell_is_cast() {
         env_with_fireball_slot()
@@ -963,6 +1029,8 @@ mod unknown_spells {
                 r#"
                 A_Admin.SetSpellOverrideObservation(19750, 0, true, 0, 133)
                 CastSpellByID(133)
+                assert(eventNames() == "", "an override has no book item: " .. eventNames())
+                UseAction(1)
                 assert(eventNames() == "SENT,START", eventNames())
                 "#,
             )
@@ -992,6 +1060,7 @@ fn a_unit_argument_without_a_unit_is_a_bad_target() {
     let env = env_with_enemy();
     env.exec(
         r#"
+        A_Admin.LearnSpell(35395)
         CastSpellByID(35395, "party9")
         assert(eventNames() == "FAILED", eventNames())
         CastSpellByID(35395, "player")

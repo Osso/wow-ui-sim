@@ -5,10 +5,10 @@
 //! - `IsCurrentSpell(id)`                 — current cast matches id
 //! - `IsCurrentAction(slot)`              — action_bars[slot] matches
 //!                                            the current cast
-//! - `IsSpellKnown(id, isPet)`            — known_spells.contains(id), or the
-//!                                            pet spellbook
-//! - `IsSpellKnownOrOverridesKnown(id)`   — alias of IsSpellKnown (sim
-//!                                            has no override tree)
+//! - `IsSpellKnown(id, isPet)`, `IsSpellKnownOrOverridesKnown(id, isPet)`
+//!                                          — Wrath only: the known set, or the pet
+//!                                            spellbook. The other clients have them from
+//!                                            the stock Blizzard_DeprecatedSpellBook
 //! - `IsSpellInRange(idOrName, unit)`     — unit in range AND spell known
 //! - `IsItemInRange(itemId, unit)`        — unit in range (sim has no
 //!                                            per-item range data)
@@ -67,7 +67,8 @@ fn is_current_action(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `IsSpellKnown(spellId, isPet)` — `known_spells` set membership, or a row of the pet spellbook.
+/// `IsSpellKnown(spellId, isPet)` — the known set, or a row of the pet spellbook.
+#[cfg(feature = "client-wrath")]
 fn is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = stack_u32(state, 1) else {
         state.push(Val::Bool(false));
@@ -87,14 +88,14 @@ fn is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `IsSpellKnownOrOverridesKnown(spellId, isPet)` — alias of `IsSpellKnown`.
+#[cfg(feature = "client-wrath")]
 fn is_spell_known_or_overrides(state: &mut LuaState) -> LuaResult<u32> {
     is_spell_known(state)
 }
 
 /// Legacy range: 1/0/nil observed in WoW 3.3.5a; name and nil policy
 /// for these profiles is user-approved, not native evidence. Mists returns nothing for a name
-/// that names no known spell (answer 276 E). Each spell that a name finds has a book slot,
-/// which the native query needs too.
+/// that names no known spell with a book slot (answer 276 E).
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let book_form =
         matches!(stack_val(state, 1), Val::Num(_)) && matches!(stack_val(state, 3), Val::Str(_));
@@ -130,7 +131,8 @@ fn range_spell_id(state: &LuaState, sim: &SimState, book_form: bool) -> LuaResul
     }
     if matches!(stack_val(state, 1), Val::Str(_)) {
         let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-        return Ok(super::combat_verbs::known_rank_by_name(state, &name));
+        let ranked = super::combat_verbs::known_rank_by_name(state, &name);
+        return Ok(ranked.filter(|&id| crate::c_api::action_usability::has_slot_for_range(sim, id)));
     }
     Ok(stack_u32(state, 1).filter(|id| player_knows_spell(sim, *id)))
 }
@@ -186,7 +188,9 @@ fn is_helpful_spell_id(st: &SimState, spell_id: u32) -> bool {
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsCurrentSpell", is_current_spell)?;
     LuaApiMut::register_function(lua, "IsCurrentAction", is_current_action)?;
+    #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(lua, "IsSpellKnown", is_spell_known)?;
+    #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(
         lua,
         "IsSpellKnownOrOverridesKnown",

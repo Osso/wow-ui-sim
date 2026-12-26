@@ -287,7 +287,7 @@ fn test_get_spell_cooldown() {
 #[test]
 fn test_is_spell_known() {
     let env = env();
-    let known: bool = env.eval("return IsSpellKnown(100)").unwrap();
+    let known: bool = env.eval("return C_SpellBook.IsSpellKnown(100)").unwrap();
     assert!(!known);
 }
 

@@ -265,7 +265,7 @@ fn a_class_change_announces_each_changed_slot_once_and_no_other() {
 /// only, so `expectEvents` drops the other names there.
 const EVENT_HELPERS: &str = r#"
     A_Admin.AdvanceTime(0) -- the first refresh reports the usable slots of the start
-    local log, changes = {}, {}
+    log, changes = {}, {}
     local watcher = CreateFrame('Frame')
     for _, name in ipairs({'UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT', 'ACTION_USABLE_CHANGED',
         'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE'}) do
@@ -401,6 +401,27 @@ fn a_learned_spell_is_announced_at_the_next_refresh() {
         refresh()
         expectEvents('ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')
         expectChange(2, 'true,false')
+    "#,
+    );
+}
+
+/// Sentinel, node 81497 of the Protection tree, is a spell of the first loadout only.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_loadout_change_that_takes_a_spell_is_announced_at_the_next_refresh() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.SetTalentRank(81497, 1)
+        assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
+        A_Admin.SetActionSlot(2, 389539)
+        refresh()
+        log, changes = {}, {}
+        local loadouts = C_ClassTalents.GetConfigIDsBySpecID(66)
+        assert(C_ClassTalents.LoadConfig(loadouts[2], true) == Enum.LoadConfigResult.Ready)
+        refresh()
+        assert(C_SpellBook.IsSpellKnown(389539) == false)
+        expectChange(2, 'false,false')
     "#,
     );
 }

@@ -3,7 +3,11 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    // Forever teaches no paladin these two spells by level.
+    env.exec("A_Admin.LearnSpell(35395) A_Admin.LearnSpell(85673)")
+        .expect("learn the cast spells");
+    env
 }
 
 // ============================================================================

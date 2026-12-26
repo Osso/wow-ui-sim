@@ -1342,6 +1342,11 @@ fn bank_has_item(sim: &SimState, spell_id: u32, bank: i32) -> bool {
         || (spell_id == KNOWN_IS_IN_BOOK_SPELL && spellbook_data::player_knows_spell(sim, spell_id))
 }
 
+/// The spells of the player's book and of the pet, and [`KNOWN_IS_IN_BOOK_SPELL`] if known.
+pub(crate) fn is_castable_by_id(sim: &SimState, spell_id: u32) -> bool {
+    bank_has_item(sim, spell_id, PLAYER_SPELL_BANK) || bank_has_item(sim, spell_id, PET_SPELL_BANK)
+}
+
 fn pet_bar_has_spell(sim: &SimState, spell_id: u32) -> bool {
     let mut slots = sim.pet_actions.iter();
     sim.pet.is_present() && slots.any(|slot| slot.has_action && slot.spell_id == Some(spell_id))
