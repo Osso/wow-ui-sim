@@ -2,10 +2,12 @@
 
 mod formatting;
 mod metrics;
+mod raw_size;
 mod simple_html;
 mod style;
 mod truncation;
 mod update;
+pub(crate) use raw_size::font_string_raw_size;
 #[cfg(feature = "retail-12-0-5")]
 pub(super) use style::get_smooth_scaling;
 #[cfg(feature = "retail-12-1-0")]
@@ -496,7 +498,7 @@ pub(crate) fn update_auto_text_width(state: &mut LuaState, id: u64) {
         };
         sim.widgets.get(id).is_some_and(|frame| {
             frame.widget_type == WidgetType::FontString
-                && (frame.width <= 0.0 || frame.width_is_text_auto)
+                && (frame.width == 0.0 || frame.width_is_text_auto)
         })
     };
     if !should_update {

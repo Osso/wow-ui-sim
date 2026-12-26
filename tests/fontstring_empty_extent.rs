@@ -1,5 +1,6 @@
-//! A FontString without text is 1 UI unit wide and high
-//! (docs/specs/rectangle-geometry-queries.md, answer 217).
+//! A FontString is at least 1 UI unit wide and high, without text and with a
+//! smaller explicit size (docs/specs/rectangle-geometry-queries.md, answers 217
+//! and 219).
 
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use std::cell::RefCell;
@@ -223,4 +224,105 @@ fn drawn_glyph_vertices(env: &WowLuaEnv) -> usize {
         .iter()
         .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
         .count()
+}
+
+#[test]
+fn an_explicit_size_below_one_reads_as_one() {
+    env()
+        .exec(
+            r#"
+            for _, size in ipairs({ 0.5, -5 }) do
+                local fs = make()
+                fs:SetSize(size, size)
+                check_empty(fs, 1, "size " .. size)
+                near(fs:GetWidth(true), 1, "GetWidth(true) " .. size)
+                near(fs:GetHeight(true), 1, "GetHeight(true) " .. size)
+                check_rect(fs, Parent:GetLeft() + 10, Parent:GetTop() - 11, "size " .. size)
+                fs:SetText("Delve")
+                near(fs:GetWidth(), 1, "with text " .. size)
+                near(fs:GetWidth(true), 1, "with text GetWidth(true) " .. size)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn formatted_text_keeps_an_explicit_size_below_one() {
+    env()
+        .exec(
+            r#"
+            for _, size in ipairs({ 0.5, -5 }) do
+                local fs = make()
+                fs:SetText("Delve")
+                fs:SetWidth(size)
+                fs:SetHeight(size)
+                for _, text in ipairs({ "Delve", "Delve Delve" }) do
+                    fs:SetFormattedText("%s", text)
+                    near(fs:GetWidth(), 1, text .. " GetWidth " .. size)
+                    near(fs:GetHeight(), 1, text .. " GetHeight " .. size)
+                end
+            end
+            local wide = make()
+            wide:SetSize(50, 0.5)
+            near(wide:GetWidth(), 50, "width beside a low height")
+            near(wide:GetHeight(), 1, "low height")
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn two_anchors_give_the_size_without_the_minimum() {
+    env()
+        .exec(
+            r#"
+            for offset, size in pairs({ [0.5] = 0.5, [-20] = 0, [40] = 40 }) do
+                local fs = make()
+                fs:SetPoint("BOTTOMRIGHT", Parent, "TOPLEFT", 10 + offset, -10 - offset)
+                near(fs:GetWidth(), size, offset .. " GetWidth")
+                near(fs:GetHeight(), size, offset .. " GetHeight")
+                assert(fs:IsRectValid(), offset .. " IsRectValid")
+                near(fs:GetWidth(true), math.max(size, 1), offset .. " GetWidth(true)")
+                near(fs:GetHeight(true), 1, offset .. " GetHeight(true) without text")
+                fs:SetSize(70, 30)
+                near(fs:GetWidth(), size, offset .. " anchors over explicit width")
+                near(fs:GetHeight(), size, offset .. " anchors over explicit height")
+                near(fs:GetWidth(true), 70, offset .. " explicit width")
+                near(fs:GetHeight(true), 30, offset .. " explicit height")
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn raw_getters_read_the_anchor_width_and_never_the_anchor_height() {
+    env()
+        .exec(
+            r#"
+            local function words()
+                local fs = make()
+                fs:SetText("Delve Delve Delve Delve")
+                return fs
+            end
+            local one = words()
+            local line, text = one:GetStringHeight(), one:GetStringWidth()
+            near(one:GetWidth(true), text, "one anchor width")
+            near(one:GetHeight(true), line, "one anchor height")
+            local pair = words()
+            pair:SetPoint("TOPRIGHT", Parent, "TOPLEFT", 10 + text / 2, -10)
+            near(pair:GetWidth(true), text / 2, "TOPLEFT + TOPRIGHT width")
+            assert(pair:GetHeight(true) > line, "TOPLEFT + TOPRIGHT wraps")
+            local tall = words()
+            tall:SetPoint("BOTTOMLEFT", Parent, "TOPLEFT", 10, -90)
+            near(tall:GetWidth(true), text, "TOP + BOTTOM width")
+            near(tall:GetHeight(true), line, "TOP + BOTTOM height")
+            local inverted = words()
+            inverted:SetPoint("TOPRIGHT", Parent, "TOPLEFT", -20, -10)
+            near(inverted:GetWidth(true), 1, "inverted width")
+            assert(inverted:GetHeight(true) > line, "inverted height at width 1")
+            "#,
+        )
+        .unwrap();
 }
