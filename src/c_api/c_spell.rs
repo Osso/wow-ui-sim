@@ -890,6 +890,8 @@ fn get_spell_link(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Nil for a spell that the player and the pet do not know, also with a valid unit (VERIFIED on
+/// Retail and Mists, clean room answer 299). A range fact of the host is before this rule.
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = resolve_spell_argument(state, 1);
     let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_else(|| "target".to_string());
@@ -902,7 +904,7 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
             state.push(result.map_or(Val::Nil, Val::Bool));
             return Ok(1);
         }
-        if !spell_id.is_some_and(|id| spells::get_spell(id).is_some())
+        if !spell_id.is_some_and(|id| super::c_spell_book::is_known_or_in_book(&sim, id))
             || !crate::lua_api::globals::group_queries::unit_exists_in_state(&sim, &unit)
         {
             None

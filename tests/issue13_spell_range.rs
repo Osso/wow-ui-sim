@@ -21,6 +21,41 @@ fn c_spell_range_valid_and_invalid_inputs() {
     .unwrap();
 }
 
+/// VERIFIED on Retail (clean room answer 299), INFERRED on Forever: a spell that neither the player
+/// nor the pet knows has no range answer, also with a valid unit.
+#[test]
+fn c_spell_range_needs_a_known_spell() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function expect(spell, value)
+            for _, unit in ipairs({ 'player', 'target' }) do
+                local result = C_Spell.IsSpellInRange(spell, unit)
+                assert(result == value, spell .. " " .. unit .. ": " .. tostring(result))
+            end
+        end
+        A_Admin.SetTarget('Range target', 80, 1, true)
+        -- Fireball is a mage spell. The name of an unknown spell finds nothing.
+        expect(133, nil)
+        expect('Fireball', nil)
+        A_Admin.LearnSpell(133)
+        expect(133, true)
+        expect('Fireball', true)
+        -- A spell of the pet list.
+        expect(17253, nil)
+        A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 10, healthMax = 100 })
+        A_Admin.SetPetSpells([=[[{"spellId": 17253, "name": "Bite", "icon": 132278}]]=])
+        expect(17253, true)
+        -- The override of a spell of the book.
+        expect(116, nil)
+        A_Admin.LearnSpell(19750)
+        A_Admin.SetSpellBookOverrideObservation(19750, 116)
+        expect(116, true)
+    "#,
+    )
+    .unwrap();
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_reporter_buff_name_and_range() {

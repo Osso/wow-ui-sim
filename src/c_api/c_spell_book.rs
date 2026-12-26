@@ -1383,6 +1383,17 @@ fn base_spells(sim: &SimState, spell_id: u32) -> Vec<u32> {
     steps.split_off(1)
 }
 
+/// The known gate of `C_Spell.IsSpellInRange` (VERIFIED on Retail and Mists, clean room answer
+/// 299): the player or the pet knows the spell, or the book of the player has it or a spell that
+/// it overrides as a normal item.
+pub(crate) fn is_known_or_in_book(sim: &SimState, spell_id: u32) -> bool {
+    let has_item = |id| bank_has_item(sim, id, PLAYER_SPELL_BANK);
+    bank_knows_spell(sim, spell_id, PLAYER_SPELL_BANK)
+        || bank_knows_spell(sim, spell_id, PET_SPELL_BANK)
+        || has_item(spell_id)
+        || base_spells(sim, spell_id).into_iter().any(has_item)
+}
+
 /// `includeOverrides`, true by default, adds the spells that the given spell overrides. It never
 /// goes from a base to its override (VERIFIED, clean room 279).
 fn is_in_book(state: &LuaState, spell_id: u32, bank: i32) -> LuaResult<bool> {
