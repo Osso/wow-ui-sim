@@ -667,6 +667,7 @@ fn store_default_text_attrs(
     }
     if frame.text.as_deref().unwrap_or_default().is_empty() {
         frame.text = Some(default_text.to_string());
+        frame.clear_string_height();
         frame
             .attributes
             .insert("__defaulted".to_string(), AttributeValue::Boolean(true));
@@ -692,6 +693,7 @@ pub(crate) fn try_apply_default_text(state: &mut LuaState) -> LuaResult<u32> {
         && frame.text.as_deref().unwrap_or_default().is_empty()
     {
         frame.text = Some(default_text.clone());
+        frame.clear_string_height();
         frame.attributes.insert(
             "__defaulted".to_string(),
             crate::widget::AttributeValue::Boolean(true),

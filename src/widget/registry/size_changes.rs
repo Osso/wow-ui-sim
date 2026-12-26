@@ -351,6 +351,9 @@ impl WidgetRegistry {
         frame.rect_valid = layout.rect_valid;
         frame.rect_needs_resolution = false;
         frame.anchor_invalidated = layout.anchor_invalidated;
+        if layout.rect_valid {
+            frame.clear_string_height();
+        }
         if update_reported_size(frame, &self.layout_pixel_scale) {
             self.size_changed_ids.insert(id);
         }

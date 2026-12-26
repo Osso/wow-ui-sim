@@ -11,7 +11,7 @@ Source: `data/patch-api/sources/12.1.5-register.json`, Gethe base `a89e9d0ceb7f6
 - [x] Retail 12.1.5+ and PTR publish `C_Weather.GetCurrentWeather()` returning a table with non-nil `type: WeatherType` and `intensity: number`; the structure documents `type` default `Clear`.
 - [x] Earlier retail leaves `C_Weather` absent, including normal lookup through namespace fallback.
 - [x] Retail 12.1.5+ and PTR accept registration for the added `WEATHER_CHANGED` event.
-- [ ] Forever publishes the same `C_Weather` namespace and accepts `WEATHER_CHANGED` (`WeatherScriptDocumentation.lua` of the Forever client; issue #89).
+- [ ] Forever publishes the same `C_Weather` namespace and accepts `WEATHER_CHANGED` (`WeatherScriptDocumentation.lua` of the Forever client; issue #89). VERIFIED (request 85): it is a frame event there, without a caller check.
 
 ### Chosen simulator behavior (not native conformance)
 
@@ -45,7 +45,7 @@ Source: `data/patch-api/sources/12.1.5-register.json`, Gethe base `a89e9d0ceb7f6
 ## Known gaps (current cycle)
 
 - [ ] Native initial intensity, supported intensity range, and returned-table identity remain unobserved.
-- [ ] Native `WEATHER_CHANGED` arguments and timing remain unobserved; the pinned declaration supplies no payload.
+- [ ] Native `WEATHER_CHANGED` arguments and timing remain unobserved; the pinned declaration supplies no payload. INFERRED on Forever (request 85): the client sends none.
 
 ## Out of scope
 

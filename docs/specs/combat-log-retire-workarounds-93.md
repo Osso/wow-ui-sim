@@ -1,6 +1,6 @@
 # Combat-log workaround retirement (lane retire-workarounds-93)
 
-This spec selects a coherent subset of `src/lua_api/workarounds/temporary/combat_log_state.rs` for retirement into the Rust model under `src/c_api/`, for Retail, PTR and WoW Forever. It extends [combat-log history state](combat-log-history-state.md) and [combat-log event filters](combat-log-event-filters.md); it does not change their contracts. Publication on Mists, Wrath, Era and Anniversary stays equal to base `664d87013b`, and Forever `C_CombatLogInternal` publication also stays exactly at base (see Evidence).
+This spec selects a coherent subset of `src/lua_api/workarounds/temporary/combat_log_state.rs` for retirement into the Rust model under `src/c_api/`, for Retail, PTR and WoW Forever. It extends [combat-log history state](combat-log-history-state.md) and [combat-log event filters](combat-log-event-filters.md); it does not change their contracts. This lane left the publication on Mists, Wrath, Era and Anniversary equal to base `664d87013b`. Mists changed later: it now uses the Rust history model too ([combat-log history state](combat-log-history-state.md)), so on Mists `modelCombatLogHistory` is true, and the temporary file supplies only the `CombatLogInbound` fallback there: no `__wow_combat_log_state` and no legacy plain global. Below, "Classic" and "non-model profiles" mean Wrath, Era and Anniversary. Forever `C_CombatLogInternal` publication stays exactly at base (see Evidence).
 
 ## Selection
 
@@ -14,7 +14,7 @@ This spec selects a coherent subset of `src/lua_api/workarounds/temporary/combat
 - The shared Lua `__wow_combat_log_state` table, its `_state` alias and all history fields (`entries`, `createdMessages`, cursor scalars, retention/message-limit/filtered defaults) for the Classic profiles, including the Era/Anniversary/Wrath empty-history validity and advance rules in [classic empty combat-log history](classic-empty-combatlog-history.md).
 - Legacy plain globals (`CombatLogAdvanceEntry`, `CombatLogSetCurrentEntry`, and the `CombatLog*` aliases) for non-model profiles. On Retail/PTR/Forever the simulator does not republish them; with `loadDeprecationFallbacks` enabled, `Deprecated_CombatLog.lua` publishes the `CombatLog*` aliases it lists, but not `CombatLogAdvanceEntry` or `CombatLogSetCurrentEntry`.
 - `publishLegacyFilters`, `publishLegacyObjectMatch`, `publishLegacyGlobals` and `publishClassicEmptyHistory` gating for non-model profiles.
-- The `CombatLogInbound` fallback for non-selected profiles (Retail/PTR/Forever keep the selected Blizzard owner).
+- The `CombatLogInbound` fallback for Mists and the non-model profiles (Retail/PTR/Forever keep the selected Blizzard owner).
 - `StoreMessage`/`createdMessages` handling: unused on Retail/PTR/Forever (Rust owns `created_messages`); retained only inside the non-model Lua fixture.
 
 ## Evidence and consumers

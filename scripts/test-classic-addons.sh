@@ -6,8 +6,8 @@
 #      - Git rows clone into vendor/addons/<name>/ if not present (idempotent)
 #        and check out the pinned ref
 #      - local:<absolute-path> rows use the existing on-disk addon directory
-#      - mists-addon:<addon> rows use the installed Mists addon when present,
-#        otherwise fall back to committed CI fixtures
+#      - mists-addon:<addon> rows use the committed fixture, or the addon in
+#        MISTS_ADDON_ROOT when the caller sets this variable
 #   2. Symlink Interface/AddOns/<name> -> source/<subpath>
 #   3. Build wow-sim with the addon's profile feature
 #   4. Run lua-errors, save to target/addon-harness/<name>-lua-errors.json

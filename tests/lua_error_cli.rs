@@ -1,11 +1,9 @@
 //! Process-level contract for the lua-errors command, not addon compatibility coverage.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::{Command, Output};
 
 use serde_json::Value;
-use tempfile::TempDir;
 
 #[path = "common/bounded_process.rs"]
 mod bounded_process;
@@ -18,7 +16,7 @@ const PROOF: &str = "LUA_ERROR_CLI_FIXTURE_LOADED";
 
 #[test]
 fn lua_error_cli_collects_file_syntax_event_and_nested_load_errors() {
-    let directory = isolated_addon_root();
+    let directory = tempfile::tempdir().expect("create addon fixture directory");
     let root = directory.path().join("AddOns");
     write_addon(
         &root,
@@ -95,7 +93,7 @@ fn lua_error_cli_collects_file_syntax_event_and_nested_load_errors() {
 
 #[test]
 fn lua_error_cli_marks_callback_warnings_and_fails() {
-    let directory = isolated_addon_root();
+    let directory = tempfile::tempdir().expect("create addon fixture directory");
     let root = directory.path().join("AddOns");
     write_addon(
         &root,
@@ -128,7 +126,7 @@ fn lua_error_cli_marks_callback_warnings_and_fails() {
 
 #[test]
 fn lua_error_cli_clean_addon_and_handled_errors_exit_successfully() {
-    let directory = isolated_addon_root();
+    let directory = tempfile::tempdir().expect("create addon fixture directory");
     let root = directory.path().join("AddOns");
     write_addon(
         &root,
@@ -165,7 +163,7 @@ fn lua_error_cli_clean_addon_and_handled_errors_exit_successfully() {
 
 #[test]
 fn lua_error_cli_final_summary_includes_post_load_events_and_updates() {
-    let directory = isolated_addon_root();
+    let directory = tempfile::tempdir().expect("create addon fixture directory");
     let root = directory.path().join("AddOns");
     write_addon(
         &root,
@@ -268,30 +266,6 @@ fn lua_error_cli_uncaught_exec_error_is_json_failure() {
     assert!(stderr.contains("Unattributed Lua errors: 1 occurrence(s)\n"));
 }
 
-fn isolated_addon_root() -> TempDir {
-    let root = tempfile::tempdir().expect("create addon fixture directory");
-    let mut names = BTreeSet::new();
-    for path in wow_ui_sim::paths::default_addons_paths() {
-        for entry in std::fs::read_dir(&path).expect("read merged addon root") {
-            let entry = entry.expect("read addon directory entry");
-            if entry.path().is_dir() {
-                names.insert(entry.file_name().into_string().expect("UTF-8 addon name"));
-            }
-        }
-    }
-    // The CLI merges external roots. First-root disabled fixtures shadow those
-    // names without editing installed addons or relying on personal enable state.
-    for name in names {
-        write_addon(
-            &root.path().join("AddOns"),
-            &name,
-            "## DefaultState: disabled\n",
-            &[],
-        );
-    }
-    root
-}
-
 fn write_addon(root: &Path, name: &str, metadata: &str, files: &[(&str, &str)]) {
     let directory = root.join(name);
     std::fs::create_dir_all(&directory).expect("create addon directory");
@@ -328,6 +302,7 @@ fn run_cli(root: &Path, no_addons: bool, code: &str) -> Output {
             .env_remove("WOW_SIM_NO_ADDONS")
             .env_remove("WOW_SIM_LOAD_OUT_OF_DATE_ADDONS")
             .env("WOW_SIM_ADDONS_PATH", root)
+            .env("WOW_SIM_ADDONS_PATH_EXCLUSIVE", "1")
             .env("WOW_SIM_WTF_PATH", wtf)
             .env("WOW_SIM_WTF_ACCOUNT", "LuaErrorCliAccount")
             .env("WOW_SIM_WTF_REALM", "LuaErrorCliRealm")

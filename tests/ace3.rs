@@ -4,17 +4,14 @@ use std::path::PathBuf;
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn home_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
-}
-
+/// The addon folder that `WOW_REFERENCE_ADDONS` names. These addons are not in the
+/// repository: the licence of Ace3 limits redistribution.
 fn reference_addon_path(relative: &str) -> PathBuf {
-    home_dir()
-        .unwrap_or_else(|| PathBuf::from("__missing_home__"))
-        .join("Projects/wow/reference-addons")
-        .join(relative)
+    let root = std::env::var_os("WOW_REFERENCE_ADDONS")
+        .expect("WOW_REFERENCE_ADDONS names the folder of the reference addons");
+    let path = PathBuf::from(root).join(relative);
+    assert!(path.exists(), "no reference addon at {}", path.display());
+    path
 }
 
 fn ace3_path() -> PathBuf {
@@ -22,12 +19,8 @@ fn ace3_path() -> PathBuf {
 }
 
 #[test]
+#[ignore = "needs the addon folder in WOW_REFERENCE_ADDONS"]
 fn test_load_ace3() {
-    if !ace3_path().exists() {
-        eprintln!("Skipping: Ace3 not found at {:?}", ace3_path());
-        return;
-    }
-
     let env = WowLuaEnv::new().unwrap();
     let result = load_addon(&env.loader_env(), &ace3_path());
 
@@ -52,12 +45,8 @@ fn test_load_ace3() {
 }
 
 #[test]
+#[ignore = "needs the addon folder in WOW_REFERENCE_ADDONS"]
 fn test_libstub_from_ace3() {
-    if !ace3_path().exists() {
-        eprintln!("Skipping: Ace3 not found");
-        return;
-    }
-
     let env = WowLuaEnv::new().unwrap();
 
     // Just load LibStub
@@ -92,12 +81,9 @@ fn test_libstub_from_ace3() {
 }
 
 #[test]
+#[ignore = "needs the addon folder in WOW_REFERENCE_ADDONS"]
 fn test_callbackhandler_from_ace3() {
     let toc_path = ace3_path();
-    if !toc_path.exists() {
-        eprintln!("Skipping: Ace3 not found");
-        return;
-    }
 
     let env = WowLuaEnv::new().unwrap();
     let ace3_dir = toc_path.parent().unwrap();
@@ -120,12 +106,9 @@ fn test_callbackhandler_from_ace3() {
 }
 
 #[test]
+#[ignore = "needs the addon folder in WOW_REFERENCE_ADDONS"]
 fn test_ace_addon_loads() {
     let toc_path = ace3_path();
-    if !toc_path.exists() {
-        eprintln!("Skipping: Ace3 not found");
-        return;
-    }
 
     let env = WowLuaEnv::new().unwrap();
     let ace3_dir = toc_path.parent().unwrap();
@@ -159,13 +142,9 @@ fn test_ace_addon_loads() {
 }
 
 #[test]
+#[ignore = "needs the addon folder in WOW_REFERENCE_ADDONS"]
 fn test_load_details() {
     let details_path = reference_addon_path("Details/Details.toc");
-
-    if !details_path.exists() {
-        eprintln!("Skipping: Details not found at {:?}", details_path);
-        return;
-    }
 
     let env = WowLuaEnv::new().unwrap();
     let result = load_addon(&env.loader_env(), &details_path);
@@ -291,13 +270,9 @@ fn test_load_game_menu() {
 }
 
 #[test]
+#[ignore = "needs the addon folder in WOW_REFERENCE_ADDONS"]
 fn test_load_dbm_core() {
     let dbm_path = reference_addon_path("DeadlyBossMods/DBM-Core/DBM-Core_Mainline.toc");
-
-    if !dbm_path.exists() {
-        eprintln!("Skipping: DBM-Core not found at {:?}", dbm_path);
-        return;
-    }
 
     let env = WowLuaEnv::new().unwrap();
     let result = load_addon(&env.loader_env(), &dbm_path);
@@ -374,14 +349,10 @@ fn load_addon_lua_chunk(env: &WowLuaEnv, path: &std::path::Path, addon_name: &st
 }
 
 #[test]
+#[ignore = "needs the addon folder in WOW_REFERENCE_ADDONS"]
 fn test_load_weakauras_init() {
     let details_path = reference_addon_path("Details/Details.toc");
     let weakauras_dir = reference_addon_path("WeakAuras2/WeakAuras");
-
-    if !details_path.exists() || !weakauras_dir.exists() {
-        eprintln!("Skipping: Details or WeakAuras not found");
-        return;
-    }
 
     let env = WowLuaEnv::new().unwrap();
     load_details_core_libs(&env, &details_path.parent().unwrap().join("Libs"));
@@ -401,13 +372,9 @@ fn test_load_weakauras_init() {
 }
 
 #[test]
+#[ignore = "needs the addon folder in WOW_REFERENCE_ADDONS"]
 fn test_load_weakauras_full() {
     let weakauras_toc = reference_addon_path("WeakAuras2/WeakAuras/WeakAuras.toc");
-
-    if !weakauras_toc.exists() {
-        eprintln!("Skipping: WeakAuras not found at {:?}", weakauras_toc);
-        return;
-    }
 
     let env = WowLuaEnv::new().unwrap();
     let result = load_addon(&env.loader_env(), &weakauras_toc);
@@ -451,13 +418,9 @@ fn test_load_weakauras_full() {
 }
 
 #[test]
+#[ignore = "needs the addon folder in WOW_REFERENCE_ADDONS"]
 fn test_load_plater() {
     let plater_path = reference_addon_path("Plater/Plater.toc");
-
-    if !plater_path.exists() {
-        eprintln!("Skipping: Plater not found at {:?}", plater_path);
-        return;
-    }
 
     let env = WowLuaEnv::new().unwrap();
     let result = load_addon(&env.loader_env(), &plater_path);

@@ -284,8 +284,8 @@ name = "enum_diff_coverage"
 path = "tests/enum_diff_coverage.rs"
 
 [[test]]
-name = "pandaria_installed_addons"
-path = "tests/pandaria_installed_addons.rs"
+name = "mists_addon_fixtures"
+path = "tests/mists_addon_fixtures.rs"
 required-features = ["client-mists"]
 
 [[test]]

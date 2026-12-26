@@ -20,6 +20,7 @@ macro_rules! frame_defaults {
             width_is_text_auto: false,
             height: 0.0,
             height_is_text_auto: false,
+            string_height: None,
             anchors: Vec::new(),
             xml_set_all_points: false,
             visible: true,
