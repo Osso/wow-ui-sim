@@ -40,8 +40,8 @@ Mists: the class tab holds the spells of the class line that are learned automat
 (AcquireMethod 2); a specialization tab holds its SpecializationSpells.
 """
 
+import argparse
 import re
-import sys
 from pathlib import Path
 
 from classic_db2 import SEASONAL_LINES, SpellText, Tables, is_seasonal, race_mask
@@ -77,8 +77,8 @@ GENERAL_ICON = "inv_misc_book_09"
 POWER = re.compile(r"\$(?:AP|RAP|SPS|SPH|SPFR|SPFI|SPA|SPN|SP|MWB|mwb|MWS|mws|RWB|rwb|hnd)\b", re.I)
 # Debuff of Judgement of Justice (ability 53407), old Seal of Righteousness (ability 21084).
 INTERNAL_IDS = {20184, 20154}
-# Forever starts a paladin with 20154.
-INTERNAL_IDS_OF_CLIENT = {"wowforever": {20184}}
+# Forever starts a paladin with 20154; in Mists it is Seal of Righteousness.
+INTERNAL_IDS_OF_CLIENT = {"wowforever": {20184}, "mists": {20184}}
 INTERNAL_SUFFIXES = (" (Passive)", " Effect")
 INTERNAL = {
     "Atrocity", "Blood Corruption", "Chilled", "Create Soulwell", "Focused", "Holy Vengeance",
@@ -420,8 +420,17 @@ def generate(client, cache):
 
 
 def main():
-    for client in sys.argv[2:] or CLASSES:
-        generate(client, sys.argv[1])
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("cache", help="folder of the DB2 tables")
+    parser.add_argument("clients", nargs="*", metavar="client", help=", ".join(CLASSES))
+    arguments = parser.parse_args()
+    unknown = set(arguments.clients) - set(CLASSES)
+    if unknown:
+        parser.error(f"unknown client: {', '.join(sorted(unknown))}")
+    for client in arguments.clients or CLASSES:
+        generate(client, arguments.cache)
 
 
 if __name__ == "__main__":

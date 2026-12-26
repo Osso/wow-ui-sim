@@ -204,6 +204,7 @@ S	7328	Redemption		135955	13	0	2	0	2	0	Brings a dead ally back to life with 35% 
 S	10326	Turn Evil		571559	46	0	2	0	2	6	The power of the Light compels an Undead, Aberration, or Demon target to flee for up to 40 sec.  Only one target can be turned at a time.
 S	19740	Blessing of Might		135908	81	0	2	0	2	118	Places a Blessing on the friendly target, increasing mastery by 5.\n\nIf the target is in your party or raid, all party and raid members will be affected.  Players may only have one Blessing on them per Paladin at any one time.
 S	19750	Flash of Light		135907	14	0	2	0	2	21	A quick, expensive heal that heals a friendly target for 1.
+S	20154	Seal of Righteousness		135960	42	0	2	0	2	1	
 S	20165	Seal of Insight		135917	32	0	2	0	2	1	Fills you with Holy Light, increasing your casting speed by 10%, improving healing spells by 5% and giving melee attacks a chance to heal you for 0.
 S	20217	Blessing of Kings		135993	30	0	2	0	2	118	Places a Blessing on the friendly target, increasing Strength, Agility, and Intellect by 5%.  \n\nIf the target is in your party or raid, all party and raid members will be affected.  Players may only have one Blessing on them per Paladin at any one time.
 S	20271	Judgment		135959	5	0	2	0	2	6	A magic attack that unleashes the energy of a Seal to cause 1 Holy damage.
