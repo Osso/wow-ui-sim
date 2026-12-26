@@ -143,7 +143,7 @@ fn toc_is_eager_with_four_dependencies() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_absent_implies_game_only() {
     let toc = TocFile::from_file(&tutorial_manager_toc()).expect("TOC parses");
@@ -211,7 +211,7 @@ fn toc_raw_bytes_pin_three_directives_and_nine_body_files() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn game_discovery_loads_middleclass_before_tutorial_manager_and_other_builtin_roots() {
     let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
@@ -258,6 +258,8 @@ fn absent_from_glue_screens_eager_discovery() {
     }
 }
 
+// The Mists, Era and Anniversary caches have neither the addon nor `middleclass`.
+#[cfg(not(classic_client_api))]
 #[test]
 fn dep_directories_exist_on_disk() {
     if cfg!(feature = "client-wrath") {
