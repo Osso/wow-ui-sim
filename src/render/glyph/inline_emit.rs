@@ -41,6 +41,7 @@ pub struct InlineTextRequest<'a> {
     pub rule: LineRule,
     pub glyph_tex_index: i32,
     pub shadow_color: Option<[f32; 4]>,
+    /// The numbers of `SetShadowOffset`, y pointing up.
     pub shadow_offset: (f32, f32),
     pub outline: crate::widget::TextOutline,
     /// Alpha the icons are drawn with.
