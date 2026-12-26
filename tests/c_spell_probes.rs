@@ -169,13 +169,19 @@ fn a_spell_that_the_client_does_not_have_gives_no_value() {
     } else {
         "{999999999, 395296}"
     };
+    // Wrath has no GetSpellSubtext.
+    let subtext = if cfg!(feature = "client-wrath") {
+        ""
+    } else {
+        r#""GetSpellSubtext","#
+    };
     env()
         .exec(&format!(
             r#"
             for _, id in ipairs({missing}) do
                 for _, query in ipairs({{
                     "GetSpellInfo", "GetSpellName", "GetSpellTexture", "GetSpellLink",
-                    "GetSpellSubtext", "GetSpellDescription",
+                    {subtext} "GetSpellDescription",
                 }}) do
                     assert(select('#', C_Spell[query](id)) == 0, query .. " " .. id)
                 end
