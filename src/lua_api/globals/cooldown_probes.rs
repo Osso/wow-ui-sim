@@ -16,7 +16,7 @@
 //! - `GetSpellBonusHealing()`              → same helper, same shape.
 //! - `GetSpellLevelLearned(spellID)`       → 1 for known spells, else 0.
 
-use crate::c_api::action_macros::{MacroTarget, plain_target};
+use crate::c_api::action_macros::{MacroTarget, plain_cooldown_target};
 use crate::c_api::c_secrets::push_stat_number;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::helpers::item_cooldown_pair;
@@ -90,7 +90,7 @@ fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_u32(state, 1).unwrap_or(0);
     let (start, duration) = {
         let sim = borrow_state(state)?;
-        match plain_target(&sim, slot) {
+        match plain_cooldown_target(&sim, slot) {
             Some(MacroTarget::Spell(spell_id)) => {
                 let now = sim.clock_elapsed().as_secs_f64();
                 spell_cooldown_times(&sim, spell_id, now)
