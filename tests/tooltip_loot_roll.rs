@@ -65,11 +65,11 @@ fn tooltip_loot_roll_original_hover_resolves_stored_descriptor() {
     // WM97 DQ7: the ingress decodes the host link once; the getter reads the stored
     // descriptor. Pinned list 591 adds 4 levels to catalog level 29 on the profiles
     // whose record set is modelled (Retail/PTR). Forever publishes the same getters
-    // but has no pinned classic record set here, so it resolves the catalog item.
+    // but has no pinned classic record set here, so it keeps catalog level 70.
     let level = if wow_ui_sim::client_profile::ACTIVE
         == wow_ui_sim::client_profile::ClientProfile::WowForever
     {
-        29
+        70
     } else {
         33
     };

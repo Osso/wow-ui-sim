@@ -17,11 +17,11 @@ fn tooltip_weekly_reward_original_hover_reads_stored_descriptor() {
     // WM97 DQ8: an exact 64-bit key selects an occupied, descriptor-bearing entry.
     // Large keys use the lossless 0x + 16 hex spelling; the pinned list 591 adds
     // four levels to catalog level 29 on Retail/PTR. Forever publishes the getter
-    // but has no pinned classic record set here, so it resolves the catalog item.
+    // but has no pinned classic record set here, so it keeps catalog level 70.
     let level = if wow_ui_sim::client_profile::ACTIVE
         == wow_ui_sim::client_profile::ClientProfile::WowForever
     {
-        29
+        70
     } else {
         33
     };
