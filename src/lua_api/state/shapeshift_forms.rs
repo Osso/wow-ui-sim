@@ -34,6 +34,17 @@ impl SimState {
         active.map(|form| form.spell_id)
     }
 
+    /// The one-based index of the active form; 0 for none.
+    pub(crate) fn active_form_index(&self) -> usize {
+        let active = self.shapeshift_forms.iter().position(|form| form.is_active);
+        active.map_or(0, |index| index + 1)
+    }
+
+    /// Only the forms on the stance bar count, not Prowl.
+    pub(crate) fn is_stealthed(&self) -> bool {
+        self.active_form_spell().is_some_and(source::is_stealth)
+    }
+
     /// Enter the form, or leave it if it is active and a second cast leaves it. Returns
     /// whether the active form changed.
     pub(crate) fn toggle_shapeshift_form(&mut self, index: usize) -> bool {
@@ -76,8 +87,13 @@ mod source {
     #[cfg(feature = "client-wowforever")]
     const ROWS: &str = include_str!("../../../data/shapeshift_forms/wowforever.tsv");
 
+    /// `SpellShapeshiftForm` ID.
+    const STEALTH_FORM: i32 = 30;
+
     struct FormSpell {
         order: i32,
+        /// `SpellShapeshiftForm` ID; 0 for an aura, a seal or a presence without a form.
+        form: i32,
         second_cast_leaves: bool,
         /// The spell that this one replaces; 0 for none.
         replaces: u32,
@@ -93,21 +109,28 @@ mod source {
 
     fn parse_row(row: &str) -> (u32, FormSpell) {
         let fields: Option<Vec<i32>> = row.split('\t').map(|field| field.parse().ok()).collect();
-        let Some(&[spell, order, _form, _offset, leaves, replaces]) = fields.as_deref() else {
+        let Some(&[spell, order, form, _offset, leaves, replaces]) = fields.as_deref() else {
             panic!("shapeshift form table: bad row {row:?}");
         };
-        let form = FormSpell {
+        let form_spell = FormSpell {
             order,
+            form,
             second_cast_leaves: leaves == 1,
             replaces: replaces as u32,
         };
-        (spell as u32, form)
+        (spell as u32, form_spell)
     }
 
     pub(super) fn second_cast_leaves(spell_id: u32) -> bool {
         form_spells()
             .get(&spell_id)
             .is_none_or(|spell| spell.second_cast_leaves)
+    }
+
+    pub(super) fn is_stealth(spell_id: u32) -> bool {
+        form_spells()
+            .get(&spell_id)
+            .is_some_and(|spell| spell.form == STEALTH_FORM)
     }
 
     /// Only the last known rank is a form.
@@ -165,6 +188,11 @@ mod source {
     use crate::lua_api::globals::spellbook_data::spell_metadata;
 
     const TRAVEL_FORM: u32 = 783;
+    const STEALTH: u32 = 1784;
+
+    pub(super) fn is_stealth(spell_id: u32) -> bool {
+        spell_id == STEALTH
+    }
 
     pub(super) fn second_cast_leaves(_spell_id: u32) -> bool {
         true
@@ -174,7 +202,7 @@ mod source {
         let spells: &[u32] = match sim.player.class_index {
             1 => &[386164, 386208, 386196],
             2 => return paladin_auras(),
-            4 => &[1784],
+            4 => &[STEALTH],
             11 => &[768, 5487, TRAVEL_FORM],
             _ => &[],
         };

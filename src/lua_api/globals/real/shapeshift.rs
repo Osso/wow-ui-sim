@@ -100,12 +100,7 @@ fn get_num_shapeshift_forms(state: &mut LuaState) -> LuaResult<u32> {
 /// `GetShapeshiftForm()` — active 1-based stance/form index, or `0` when no
 /// form is active.
 fn get_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
-    let active_index = borrow_state(state)?
-        .shapeshift_forms
-        .iter()
-        .position(|form| form.is_active)
-        .map(|index| index + 1)
-        .unwrap_or(0);
+    let active_index = borrow_state(state)?.active_form_index();
     state.push(Val::Num(active_index as f64));
     Ok(1)
 }
