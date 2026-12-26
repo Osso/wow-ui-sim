@@ -114,6 +114,37 @@ fn append_text_keeps_the_color_and_the_alpha_of_the_row() {
     );
 }
 
+/// Clean room answer 336: VERIFIED on Retail, PTR, Forever and Mists. `AddLine` writes the
+/// color, but only `SetTextColor` makes it the FontString's own.
+#[test]
+fn a_new_font_object_replaces_the_color_of_add_line_but_not_of_set_text_color() {
+    env_with(
+        r#"
+        local green = CreateFont("RowSourceGreenFont")
+        green:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+        green:SetTextColor(0, 1, 0)
+        local function assert_color(region, red, green, step)
+            local r, g, b = region:GetTextColor()
+            assert(r == red and g == green and b == 0, step .. ": " .. r .. " " .. g .. " " .. b)
+        end
+        RowSource:AddLine("title")
+        RowSource:AddLine("first", 1, 0, 0)
+        assert_color(RowSourceTextLeft2, 1, 0, "AddLine")
+        RowSourceTextLeft2:SetFontObject(green)
+        assert_color(RowSourceTextLeft2, 0, 1, "SetFontObject after AddLine")
+
+        RowTarget:AddLine("title")
+        RowTarget:AddLine("first")
+        RowTargetTextLeft2:SetTextColor(1, 1, 0)
+        RowTarget:ClearLines()
+        RowTarget:AddLine("title")
+        RowTarget:AddLine("second", 1, 0, 0)
+        RowTargetTextLeft2:SetFontObject(green)
+        assert_color(RowTargetTextLeft2, 1, 0, "SetFontObject after an earlier SetTextColor")
+        "#,
+    );
+}
+
 /// Only Retail, PTR and Forever have secret values.
 #[cfg(modern_retail_api)]
 #[test]
