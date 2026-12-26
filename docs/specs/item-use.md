@@ -21,6 +21,8 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 - [ ] A spell with bit 28 of `SpellMisc.Attributes_0` (`data/peaceful_spells/`) is refused in combat with `SPELL_FAILED_AFFECTING_COMBAT`, also without an item.
 - [ ] A second use while the same spell is cast does nothing and sends no event (VERIFIED on Mists).
 
+- [ ] An item with a positive `ItemEffect.Charges` and no charge left gives the text of `SPELL_FAILED_NO_CHARGES_REMAIN` in `UI_ERROR_MESSAGE` and no event of a cast (VERIFIED, answer 309).
+
 ### Cooldown
 
 - [ ] The use starts only the global cooldown, if the use spell has one. The cooldown of the item starts when the cast succeeds (VERIFIED).
@@ -32,12 +34,20 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 
 ### Stack
 
-- [ ] An item with `ItemEffect.Charges` -1 loses one of its stack when the cast succeeds. 0 takes nothing. A stopped or refused cast takes nothing.
+- [ ] A cast that succeeds takes one charge. A negative `ItemEffect.Charges` takes one item from the stack with its last charge; an item with a positive value stays with 0 charges; 0 takes nothing. A stopped or refused cast takes nothing.
+- [ ] The charges belong to the stack and move with it (VERIFIED, answer 309: one set of values for each stack). Choices of the simulator: a split copies the charges, stacks with different charges do not join, and after the last charge of a stack the other pieces are full again.
+- [ ] A change of the charges sends `ACTIONBAR_SLOT_CHANGED` for each slot of the item, also of a macro, then `ACTIONBAR_UPDATE_COOLDOWN` and `BAG_UPDATE_COOLDOWN`, and no `BAG_UPDATE`. A change of the stack sends the slot events, `BAG_UPDATE` and `BAG_UPDATE_DELAYED`, and on Retail `ITEM_COUNT_CHANGED` (VERIFIED, answers 308 and 309).
+
+### Tooltip
+
+- [ ] On Retail and Forever the line `ITEM_SPELL_CHARGES` with the charges that are left comes after the `Use:` line, in white; with 0 left it is `ITEM_SPELL_CHARGES_NONE`. Full charges of 0 and -1 have no line. A link or an ID shows the full charges (VERIFIED, answer 309). INFERRED: the line type, and that the line is there when the simulator has no description of the spell.
 
 ### Action bar
 
 - [ ] `PlaceAction` puts an item from a bag or from the equipment on a button, and the item stays in its place (INFERRED on the original clients). See also [Forever placement](forever-bag-action-placement.md).
-- [ ] The button has the cooldown of the item, and its count: the sum in the bags. INFERRED: a toy is an item action and has the cooldown of its item. `IsItemAction`, `IsStackableAction` and `IsEquippedAction` read the item.
+- [ ] The button has the cooldown of the item, and [its count](action-count-outputs.md#what-the-count-of-a-slot-reads). INFERRED: a toy is an item action and has the cooldown of its item. `IsItemAction`, `IsStackableAction` and `IsEquippedAction` read the item.
+
+- [ ] After the last item the slot stays, with a count of 0. If the item teaches a spell that the player now knows, and is no weapon, the slot changes to that spell (VERIFIED, answer 308).
 
 ## Sources
 
@@ -48,6 +58,7 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 ## Implementation inventory
 
 - `src/c_api/item_spell/item_cast.rs`: checks of the item, times, query, stack.
+- `src/c_api/item_spell/item_charges.rs`: the charges of owned items.
 - `src/item_use_data.rs`, `src/peaceful_spells.rs`: the tables.
 - `src/lua_api/globals/combat_verbs.rs`: the common cast and its refusals; `combat_verbs/recovery.rs`: the cooldowns and events.
 
@@ -58,12 +69,11 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 ## Known gaps
 
 - A Hearthstone runs its cast and its cooldown, but the player does not travel.
-- Items with more than one charge keep their count, and a worn item keeps its charges: the records have no field for them.
+- Only the use of an item sends the slot events and `ITEM_COUNT_CHANGED`. Loot, purchase, trade and mail also change stacks, and do not send them.
+- PTR and the original clients have no `Use:` line in the tooltip of an item, so no line for the charges.
 - Food, drink and most potions have no effect on health, mana or auras.
 - The error text of a normal spell on cooldown is UNKNOWN; it sends `UNIT_SPELLCAST_FAILED` only.
 - No model: the check for movement, a cooldown that an event starts, auras that allow a spell in combat, the cooldown after a trinket is put on, a potion cooldown that waits for the end of combat.
-- `IsConsumableAction` is always false, and a button shows no count of 0.
-- The original clients show no cooldown for a macro.
 - INFERRED: a second use of the item of the active mount casts again; the toggle test is known only for the entrances of spells.
 
 ## Out of scope
