@@ -1,6 +1,8 @@
 //! Supplied challenge lifecycle and catalogue. Pinned declarations:
 //! docs/specs/challenge-mode-run.md. No native dungeon policy is inferred.
 mod inputs;
+#[cfg(feature = "client-mists")]
+pub(crate) mod medals;
 mod scenario;
 pub(crate) mod timers;
 
@@ -71,31 +73,13 @@ pub(crate) struct ChallengeState {
     /// Host-supplied scaling rows used by `GetPowerLevelDamageHealthMod`.
     pub power_level_mods: BTreeMap<i32, (f64, f64)>,
     pub maps: BTreeMap<i32, MapInfo>,
-    /// Limits of the bronze, silver and gold medal by challenge ID.
-    pub medal_seconds: BTreeMap<i32, [i32; 3]>,
+    /// Medal limits by challenge ID.
+    #[cfg(feature = "client-mists")]
+    pub medal_limits: BTreeMap<i32, medals::MedalLimits>,
     pub timers: BTreeMap<i32, timers::ElapsedTimer>,
     pub criteria: BTreeMap<i32, Vec<scenario::Criterion>>,
     /// Supplied scenario criteria visibility; `false` (default) keeps criteria shown.
     pub criteria_hidden: bool,
-}
-
-impl ChallengeState {
-    /// Medal limits of a challenge. INFERRED flat limits for a challenge without a supplied row.
-    pub fn medal_seconds(&self, challenge_id: i32) -> [i32; 3] {
-        const WITHOUT_ROW: [i32; 3] = [45 * 60, 30 * 60, 15 * 60];
-        self.medal_seconds
-            .get(&challenge_id)
-            .copied()
-            .unwrap_or(WITHOUT_ROW)
-    }
-
-    /// The challenge of an instance map (`GetInstanceInfo` gives the map).
-    pub fn challenge_of_map(&self, map_id: i32) -> Option<i32> {
-        self.maps
-            .iter()
-            .find(|(_, map)| map.map_id == map_id)
-            .map(|(&challenge_id, _)| challenge_id)
-    }
 }
 
 fn supports_run() -> bool {

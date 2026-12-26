@@ -39,6 +39,8 @@ use crate::lua_api::methods::{
 };
 #[cfg(not(feature = "retail-12-0-7"))]
 use crate::lua_api::state::MythicPlusWeeklyBest;
+#[cfg(classic_client_api)]
+use crate::lua_api::state::{MythicPlusRun, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -312,6 +314,15 @@ fn register_challenge_mode_surface(state: &mut LuaState) -> LuaResult<()> {
 fn register_challenge_map_handlers(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     register_challenge_map_table(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetAffixInfo", get_affix_info)?;
+    #[cfg(feature = "client-mists")]
+    crate::c_api::challenge_run::medals::register(state, ns)?;
+    #[cfg(not(feature = "client-mists"))]
+    register_flat_medals(state, ns)?;
+    Ok(())
+}
+
+#[cfg(not(feature = "client-mists"))]
+fn register_flat_medals(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         ns,
@@ -414,23 +425,22 @@ fn challenge_map_ui_info(challenge_id: i32) -> (&'static str, i32) {
     }
 }
 
+#[cfg(not(feature = "client-mists"))]
 fn challenge_get_challenge_best_time(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Nil);
     state.push(Val::Nil);
     Ok(2)
 }
 
-/// The argument is an instance map ID: Mists `WorldStateFrame.lua:52-54` passes the eighth
-/// result of `GetInstanceInfo`, `Mists/Blizzard_ChallengesUI.lua:133` the sixth of `GetMapUIInfo`.
+/// INFERRED flat limits of the bronze, silver and gold medal.
+#[cfg(not(feature = "client-mists"))]
+const FLAT_MEDAL_SECONDS: [i32; 3] = [45 * 60, 30 * 60, 15 * 60];
+
+#[cfg(not(feature = "client-mists"))]
 fn challenge_get_challenge_mode_map_times(state: &mut LuaState) -> LuaResult<u32> {
-    let map_id = i32::from_stack(state, 1)?;
-    let limits = {
-        let sim = borrow_state(state)?;
-        let run = &sim.challenge_run;
-        run.medal_seconds(run.challenge_of_map(map_id).unwrap_or_default())
-    };
+    i32::from_stack(state, 1)?;
     let times = create_table(state);
-    for (medal, seconds) in (1..).zip(limits) {
+    for (medal, seconds) in (1..).zip(FLAT_MEDAL_SECONDS) {
         set_table_array(state, times, medal, Val::Num(f64::from(seconds)));
     }
     state.push(times);
@@ -446,11 +456,9 @@ fn challenge_get_num_challenge_map_rewards(state: &mut LuaState) -> LuaResult<u3
     Ok(1)
 }
 
-/// Bronze, silver and gold.
-const CHALLENGE_MEDALS: f64 = 3.0;
-
+#[cfg(not(feature = "client-mists"))]
 fn challenge_get_num_medals(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(CHALLENGE_MEDALS));
+    state.push(Val::Num(FLAT_MEDAL_SECONDS.len() as f64));
     Ok(1)
 }
 
@@ -674,32 +682,48 @@ fn get_current_season(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `SeasonTimeInfo` of the supplied runs, or nothing without a run on the map. The stock reader
-/// divides the times by 1000. INFERRED: the last supplied run is the latest one.
+/// `SeasonTimeInfo` of the supplied runs, in milliseconds, or nothing without a run of the
+/// challenge. The best time and the medal are those of the fastest run, completed or not. The
+/// supplied runs are in the order of their dates, so the last one is the latest.
 #[cfg(classic_client_api)]
 fn get_season_times_for_map(state: &mut LuaState) -> LuaResult<u32> {
-    let map_id = i32::from_stack(state, 1)?;
-    let (seconds, limits): (Vec<i32>, _) = {
+    let challenge_id = i32::from_stack(state, 1)?;
+    let times = {
         let sim = borrow_state(state)?;
-        let plus = &sim.mythic_plus;
-        let seconds = plus
-            .run_history
-            .iter()
-            .filter(|run| run.map_challenge_mode_id == map_id && run.season == plus.current_season)
-            .map(|run| run.duration_sec)
-            .collect();
-        (seconds, sim.challenge_run.medal_seconds(map_id))
+        let season = sim.mythic_plus.current_season;
+        let of_map = |run: &&MythicPlusRun| {
+            run.map_challenge_mode_id == challenge_id && run.season == season
+        };
+        let runs = || sim.mythic_plus.run_history.iter().filter(of_map);
+        let best = runs().min_by_key(|run| run.duration_sec);
+        best.zip(runs().last()).map(|(best, last)| {
+            (
+                best.duration_sec,
+                last.duration_sec,
+                season_medal(&sim, best),
+            )
+        })
     };
-    let (Some(&last), Some(&best)) = (seconds.last(), seconds.iter().min()) else {
+    let Some((best, last, medal)) = times else {
         return Ok(0);
     };
-    let medal = limits.iter().filter(|&&limit| best <= limit).count();
     let info = create_table(state);
     table_set(state, info, "bestTime", Val::Num(f64::from(best) * 1000.0));
     table_set(state, info, "lastTime", Val::Num(f64::from(last) * 1000.0));
-    table_set(state, info, "medal", Val::Num(medal as f64));
+    table_set(state, info, "medal", Val::Num(f64::from(medal)));
     state.push(info);
     Ok(1)
+}
+
+#[cfg(feature = "client-mists")]
+fn season_medal(sim: &SimState, best: &MythicPlusRun) -> i32 {
+    sim.challenge_run.medal_of_run(best)
+}
+
+#[cfg(vanilla_client_api)]
+fn season_medal(_sim: &SimState, best: &MythicPlusRun) -> i32 {
+    let holds = |limit: &&i32| best.duration_sec <= **limit;
+    FLAT_MEDAL_SECONDS.iter().filter(holds).count() as i32
 }
 
 #[cfg(not(feature = "retail-12-0-7"))]

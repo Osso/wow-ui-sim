@@ -36,6 +36,16 @@ The already-present elapsed-timer globals keep their publication scope. Wrath is
 
 Invalid metadata errors identify `mapInfo.<field>`, including missing required fields, wrong types, integer conversion failures and invalid time limits. They do not expose the temporary bridge stack index `argument -1`. A rejected call does not replace previously supplied metadata. The original ChallengesUI dungeon-icon consumer must observe both supplied texture values and nil after texture omission. No native dungeon-to-texture relationship is inferred.
 
+## Mists medals
+
+Clean-room answers 283 and 284 (Mists 5.5.4.70631), VERIFIED unless the line says INFERRED. The other clients keep the inferred three flat limits.
+
+- `GetNumMedals(mapID)` and `GetChallengeModeMapTimes(mapID)` take an instance map ID. They find the challenge whose `mapID` is equal and never use the argument as a challenge ID.
+- The number of medals is field 4 of the `MapChallengeMode` record. The times are that many entries (at most five) of `CriteriaCount`, in seconds and in record order, zeros included. A map without a record gives 0 and an empty table.
+- A nil argument gives the usage error. A value that is not a signed 32-bit number gives the range error with the usage. A numeric string is accepted and a fraction is cut.
+- `GetChallengeBestTime(mapID)` gives no values without a record.
+- `C_MythicPlus.GetSeasonTimesForMap(challengeID)` gives the fastest and the latest time in milliseconds, and the medal of the fastest run. The medal is supplied run data. INFERRED for a run without one: the highest of the five limits that is not less than the whole seconds of the run.
+
 ## Selected consumers
 
 Retail selects `Blizzard_ObjectiveTracker.toc` and `Blizzard_ChallengesUI_Mainline.toc`. PTR selects unified `Blizzard_ObjectiveTracker.toc` and `Blizzard_ChallengesUI.toc` (Standard family). Forever selects the objective tracker but its `camelot` game type excludes the ChallengesUI TOC (`standard, mists` only). Scenario criteria and timer proof use the unmodified selected `Blizzard_ScenarioObjectiveTracker.lua`, original XML frames and method identity. Mists has a Mists ChallengesUI and legacy WorldStateFrame timer consumer; Era/Anniversary exclude that mists-only TOC. Wrath is excluded.

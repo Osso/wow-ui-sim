@@ -53,6 +53,9 @@ pub struct MythicPlusRun {
     pub duration_sec: i32,
     #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub completion_date: Option<crate::c_api::c_mythic_plus_calendar::CalendarTime>,
+    /// The medal that the server gives: 0 is none, 5 the fastest limit. `None` is not supplied.
+    #[cfg(feature = "client-mists")]
+    pub medal: Option<i32>,
 }
 
 /// The cached client-side keystone context of the player: the challenge-mode
