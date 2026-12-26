@@ -1958,7 +1958,7 @@
 430949		Increases your chance to hit with spells by 1%.
 430950		Increases your fire resistance by 20 for 30 min.
 430951		Increases your frost resistance by 20 for 30 min.
-430952		Improves your chance to get a critical strike with spells by 1%.
+430952		Improves your chance to get a critical strike with spells by 1.0%.
 432139		Permanently enchants a shoulder slot item to increase your attack speed by 50%.
 432190		Permanently enchant a helm slot item, causing you to gain 20 energy or 5 rage when shapeshifting into Cat or Bear form.
 433427		Protect yourself against the elements as long as you survive.
@@ -2801,7 +2801,7 @@
 1219834		Permanently imbue your shoulders with the Soul of the Twilight Walker: You may cast Flash Heal while in Shadowform.
 1219835		Permanently imbue your shoulders with the Soul of the Mind Breaker: Mind Blast critical strikes reduce the duration of your next Mind Flay by 50% while increasing its total damage by 50%.
 1219836		Permanently imbue your shoulders with the Soul of the Deathdealer: Reduces the cooldown of your Shadow Word: Death spell by 6 sec.
-1219837		Permanently imbue your shoulders with the Soul of the Spirit Font: Your Shadow Word: Pain has a 2% chance per talent point in Spirit Tap to trigger your Spirit Tap talent when it deals damage, or a 20% chance per talent point when a target dies with your Shadow Word: Pain active. Inner Focus also has a 20% chance per talent point to trigger Spirit Tap.
+1219837		Permanently imbue your shoulders with the Soul of the Spirit Font: Your Shadow Word: Pain has a 2.0% chance per talent point in Spirit Tap to trigger your Spirit Tap talent when it deals damage, or a 20% chance per talent point when a target dies with your Shadow Word: Pain active. Inner Focus also has a 20% chance per talent point to trigger Spirit Tap.
 1219838		Permanently imbue your shoulders with the Soul of the Zealot: While Spirit Tap is active, you deal 25% more Shadow damage.
 1219839		Permanently imbue your shoulders with the Soul of the Unwavering Defiler: Your Mind Flay no longer loses duration from taking damage and launches a free Mind Spike at the target on cast.
 1219840		Permanently imbue your shoulders with the Soul of the Contemnor: Your Mind Spike is now instant, deals 10% more damage, and can be cast while channeling another spell.
@@ -2953,31 +2953,31 @@
 1223341		Chance on hit to Increase your Strength by 250 and movement speed by 15% for 15 sec.
 1223348		Unlocks your potential while inside Naxxramas. Increasing your damage by 4.38% and your health by 4.38% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223349		Unlocks your potential while inside Naxxramas. Increasing your damage by 6.25% and your health by 6.25% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223350		Unlocks your potential while inside Naxxramas. Increasing your damage by 10% and your health by 10% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223351		Unlocks your potential while inside Naxxramas. Increasing your damage by 12.5% and your health by 12.5% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223350		Unlocks your potential while inside Naxxramas. Increasing your damage by 10.00% and your health by 10.00% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223351		Unlocks your potential while inside Naxxramas. Increasing your damage by 12.50% and your health by 12.50% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223352		Unlocks your potential while inside Naxxramas. Increasing your damage by 18.13% and your health by 18.13% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223353		Unlocks your potential while inside Naxxramas. Increasing your damage by 21.25% and your health by 21.25% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223354		Unlocks your potential while inside Naxxramas. Increasing your damage by 28.13% and your health by 28.13% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223355		Unlocks your potential while inside Naxxramas. Increasing your damage by 32.5% and your health by 32.5% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223357		Unlocks your potential while inside Naxxramas. Increasing your damage by 37.5% and your health by 37.5% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223355		Unlocks your potential while inside Naxxramas. Increasing your damage by 32.50% and your health by 32.50% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223357		Unlocks your potential while inside Naxxramas. Increasing your damage by 37.50% and your health by 37.50% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223367		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 4.38%, your damage by 4.38%, and your health by 4.38% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223368		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 5%, your damage by 6.25%, and your health by 6.25% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223370		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 5.63%, your damage by 10%, and your health by 10% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223371		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 6.25%, your damage by 12.5%, and your health by 12.5% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223372		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 7.5%, your damage by 18.13%, and your health by 18.13% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223368		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 5.00%, your damage by 6.25%, and your health by 6.25% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223370		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 5.63%, your damage by 10.00%, and your health by 10.00% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223371		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 6.25%, your damage by 12.50%, and your health by 12.50% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223372		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 7.50%, your damage by 18.13%, and your health by 18.13% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223373		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 8.13%, your damage by 21.25%, and your health by 21.25% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223374		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 9.38%, your damage by 28.13%, and your health by 28.13% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223375		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 10%, your damage by 32.5%, and your health by 32.5% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223376		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 10.63%, your damage by 37.5%, and your health by 37.5% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223375		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 10.00%, your damage by 32.50%, and your health by 32.50% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223376		Unlocks your potential while inside Naxxramas. Increasing your threat caused by 10.63%, your damage by 37.50%, and your health by 37.50% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223379		Unlocks your potential while inside Naxxramas. Increasing your healing by 3.13% and your health by 4.38% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223380		Unlocks your potential while inside Naxxramas. Increasing your healing by 4.38% and your health by 6.25% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223381		Unlocks your potential while inside Naxxramas. Increasing your healing by 7.5% and your health by 10% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223382		Unlocks your potential while inside Naxxramas. Increasing your healing by 8.75% and your health by 12.5% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223381		Unlocks your potential while inside Naxxramas. Increasing your healing by 7.50% and your health by 10.00% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223382		Unlocks your potential while inside Naxxramas. Increasing your healing by 8.75% and your health by 12.50% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223383		Unlocks your potential while inside Naxxramas. Increasing your healing by 13.13% and your health by 18.13% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223384		Unlocks your potential while inside Naxxramas. Increasing your healing by 15% and your health by 21.25% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223384		Unlocks your potential while inside Naxxramas. Increasing your healing by 15.00% and your health by 21.25% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223385		Unlocks your potential while inside Naxxramas. Increasing your healing by 19.39% and your health by 28.13% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223386		Unlocks your potential while inside Naxxramas. Increasing your healing by 21.88% and your health by 32.5% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
-1223387		Unlocks your potential while inside Naxxramas. Increasing your healing by 25% and your health by 37.5% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223386		Unlocks your potential while inside Naxxramas. Increasing your healing by 21.88% and your health by 32.50% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
+1223387		Unlocks your potential while inside Naxxramas. Increasing your healing by 25.00% and your health by 37.50% for each Sanctified item equipped. (Equipping more than 8 Sanctified items provides no additional benefit)
 1223679		Alters the fabric of time, suspending beneficial world effects from dragonslaying, Dire Maul, Zul'Gurub, and Felwood.
 1223689		While applied to target two-handed weapon it increases attack power against undead by 198. Lasts for 1 hour.
 1223975		Increases your attack speed by 25% for 5 sec.
@@ -3486,7 +3486,7 @@
 1294530		Chance on hit to light the target ablaze, dealing 12 Fire damage over 3 sec.
 1294644		Chance on harmful spell cast to afflict the target with a draining ritual, leeching 19 health every 2 sec for 6 sec.
 1294646		Increases mount speed by 7% in Desert areas.
-1294769		Improves your chance to hit with ranged weapons by 1%.
+1294769		Improves your chance to hit with ranged weapons by 1.0%.
 1294777		Reduces the duration of all poison effects applied to you by 10%.
 1294786		Reduces the hit chance of Charm effects against you by 5%.
 1294794		Chance on hit to restore 32 mana. Restores 3 times as much if attacking an Earth Elemental, Golem, or Titan-forged enemy.
@@ -3567,7 +3567,7 @@
 1300925		Reduces the hit chance of Charm effects against you by 10%.
 1301046		Attacks have a chance to grant 2 extra attacks on your next swing. Attacks against Orcs are 2 times as likely to activate this effect.
 1301126		Reduces the hit chance of Fear effects against you by 8%.
-1301127		Improves your chance to hit with ranged weapons by 3%.
+1301127		Improves your chance to hit with ranged weapons by 3.0%.
 1301167		Absorb up to ${260:300} damage and Stun yourself for 5 sec. When the Stun expires, gain 60% increased movement speed for 8 sec.
 1301195		Pour a glass of Silvermoon Shimmerwine.
 1301625		Ignore all damage taken from standing or swimming in Lava for 15 sec.
@@ -3600,7 +3600,7 @@
 1302306		Imbue a staff with magic for 1 hour, increasing your chance to hit with spells by 0.5%.
 1302307		Imbue a staff with magic for 1 hour, giving your damaging spells a chance to increase your attack speed with Wands.
 1302308		Imbue a dagger with magic for 1 hour, causing it to occasionally restore Mana when it strikes a target.
-1302310		Imbue a staff with magic for 1 hour, increasing your chance to critically hit by 1%.
+1302310		Imbue a staff with magic for 1 hour, increasing your chance to critically hit by 1.0%.
 1302311		Imbue a staff with magic for 1 hour, increasing damage done with Fire spells and effects by up to 20.
 1302312		Imbue a staff with magic for 1 hour, increasing damage done with Frost spells and effects by up to 20.
 1302341		Chance on landing a damaging spell to assault the target's mind, increasing the casting time of all spells by 10% for 30 sec. Stacks up to 5 times.
@@ -3651,7 +3651,7 @@
 1306672		Restores 30 Health per 5 sec in Swamp areas.
 1306676		Deals ${1:113} damage whenever you block. Damage range and school change with the Season.
 1306680		Reduces the hit chance of Fear effects against you by 5%.
-1306681		Improves your chance to hit with Off Hand attacks by 2%.
+1306681		Improves your chance to hit with Off Hand attacks by 2.0%.
 1306682		Misses with Rumination have a 50% chance to strike again.
 1306686		Increases melee attack range by 1 yds.
 1306693		Bring to the Hillsbrad Town Hall's bookkeeping table.
@@ -3660,8 +3660,8 @@
 1306700		Open a vial and place on the ground at a high vantage point.
 1306759		Reduces ranged damage taken by 12.
 1306765		Strike your ranged target with a Storm Shot for ${85:125} Nature damage.
-1306786		Judgement casts against Beasts reduce the remaining cooldown on Holy Strike by 1 sec.
-1306900		Improves your chance to get a critical strike or heal by 6% against targets below 25% Health.
+1306786		Judgement casts against Beasts reduce the remaining cooldown on Holy Strike by 1.0 sec.
+1306900		Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.
 1306905		Increases healing done by up to 18 and damage done by up to 6 for all magical spells and effects while in Snowy areas.
 1306908		Movement speed increased by 3% in Snowy areas.
 1306933		Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional ${1:167} Fire damage.
@@ -3728,14 +3728,14 @@
 1308351		Increases damage and healing done by up to 21 for all magical spells and effects. This effect is doubled in Snowy areas.
 1308377		Use at the Ambermill Leyline Focus to create the Tome of Dalaran.
 1308463		Split the target in two, inflicting 70 Shadow damage over 5 sec. Deals 3 times as much damage if applied while in front of the target.
-1308516		Improves your chance to get a critical strike by 1%. This effect is doubled in Snowy areas.
+1308516		Improves your chance to get a critical strike by 1.0%. This effect is doubled in Snowy areas.
 1308520		Movement speed increased by 2% in Forest and Grassland areas.
 1308528		Activate a Goaz Warder.
 1308531		Restores 4 Mana per 5 sec in Forest and Grassland areas.
 1308764		Strength increased by 6 in Mountainous areas.
-1308769		Increases your chance to Block attacks with a shield by 1%. This effect is doubled in Mountainous areas.
+1308769		Increases your chance to Block attacks with a shield by 1.0%. This effect is doubled in Mountainous areas.
 1308777		Deals ${20:30} Physical damage every time you block.
-1308816		Improves your chance to get a critical strike by 1%. This effect is doubled while in or on Water.
+1308816		Improves your chance to get a critical strike by 1.0%. This effect is doubled while in or on Water.
 1308843		Increases damage and healing done by magical spells and effects by up to 50 for 10 sec.
 1308911		Your healing spells have a 7% chance to remove 1 Poison effect from the target.
 1308917		Remove 1 Disarm effect from target ally.
@@ -3854,8 +3854,8 @@
 1318931		Chance on harmful spellcast to increase your spell damage and healing by up to 35 for 10 sec. This spell damage increase is doubled against Dragonkin.
 1318938		+30 Attack Power, doubled against Mechanical units.
 1318944		Marks your target, increasing your Critical Strike chance against them by 5% for 20 sec. This effect is doubled against Orcs and Ogres.
-1318954		Improves your chance to get a Critical Strike with Melee and Ranged attacks by 1%.
-1318956		Improves your chance to get a Critical Strike with Spells by 1%.
+1318954		Improves your chance to get a Critical Strike with Melee and Ranged attacks by 1.0%.
+1318956		Improves your chance to get a Critical Strike with Spells by 1.0%.
 1319047		+12 Attack Power, doubled against Undead targets.
 1319256		Summon Loren Ravenlock to assist you in battle against Umbrinoth.
 1319421		Motivate a member of the Deathguard.

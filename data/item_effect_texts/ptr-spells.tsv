@@ -4983,7 +4983,7 @@
 206680		Incinerate the Shaladrassil Root.
 206807		Drink from the flask to transition into the Emerald Dream.
 206889		The remaining cooldown on Trueshot is reduced by 0.8 sec each time you cast a damaging Shot.
-206902		The remaining cooldown on Revival is reduced by 2 sec each time you cast Renewing Mist.
+206902		The remaining cooldown on Revival is reduced by 2.0 sec each time you cast Renewing Mist.
 206926		Applies a color grading screen effect.
 207271		Lifebloom's final healing is increased by 200% and Lifebloom's periodic healing has a 5% chance heal for its final healing amount.
 207277		After casting Blink, you gain an absorb shield equal to 20% of your maximum health for 15 sec.
@@ -5066,7 +5066,7 @@
 208842		Touch of Karma deals 150% increased damage.
 208868		For 25 sec after casting Summon Doomguard, Summon Infernal, or Summon Demonic Tyrant, you and your minions deal 15% increased damage.
 208878		Zen Meditation has 50% reduced cooldown and is no longer cancelled when you move or when you are hit by melee attacks.
-208881		Increases the duration of Stagger by 3 sec.
+208881		Increases the duration of Stagger by 3.0 sec.
 208883		Cleanses Petrified Nightsabers and Petrified Nightsaber Cubs of their stony affliction.
 208884		Heal for 20% of your maximum health when you activate Feign Death then heal for an additional 5% of your maximum health every sec afterwards for 10 sec while still Feigning Death.
 208889		Right-click to disenchant.
@@ -5082,7 +5082,7 @@
 209228		Death Strike refunds 15% of Runic Power spent if it heals you for more than 10% of your maximum health.
 209256		The duration of Storm, Earth, and Fire is extended by 0.4 sec for every Chi you spend.
 209280		Arcane Barrage grants you 3% of your maximum mana per Arcane Charge spent.
-209311		|cFF808080Each time Arcane Missiles hits an enemy, the damage of your next Mark of Aluneth is increased by 1%. This effect stacks.|r
+209311		|cFF808080Each time Arcane Missiles hits an enemy, the damage of your next Mark of Aluneth is increased by 1.0%. This effect stacks.|r
 209354		The remaining cooldown on Metamorphosis is reduced by 1 sec for every 30 Fury you spend.
 209405		Starsurge and Starfall each have a 20% chance to make the other free.
 209418		Consume 4 Foxflower and Ripe Pumpkin Juice to create a Rivermane Remedy.
@@ -6104,9 +6104,9 @@
 235265		Instantly heal Fshoo by 5% of its total health.
 235269		Instantly freeze Fshoo for 3 sec, preventing it from growing or taking damage.
 235273		Evocation gains 1 additional charge.
-235300		Each time you dodge or an enemy misses you, the remaining cooldown on your Brews is reduced by 1 sec.
+235300		Each time you dodge or an enemy misses you, the remaining cooldown on your Brews is reduced by 1.0 sec.
 235524		Your Fiery Brand now heals you for 100% of the damage done and each enemy hit by your Sigil of Flame increases the instant damage of your next Fiery Brand by 15%, stacking up to 15 times.
-235556		Death Strike and Death Coil deal 10% increased damage and reduce the remaining cooldown of Death and Decay by 2 sec.
+235556		Death Strike and Death Coil deal 10% increased damage and reduce the remaining cooldown of Death and Decay by 2.0 sec.
 235558		Blood Boil increases the damage and healing done by your next Death Strike by 20%. Stacks up to 5 times.
 235570		Summon a Subdued Punisher to ride.
 235605		Frostwyrm's Fury has 50% reduced cooldown and Freezes all enemies hit for 3 sec.
@@ -6880,7 +6880,7 @@
 247875		Combine 10 Broken Isles Recipe Scraps to assemble a cooking recipe you've not yet discovered.
 247876		Throw a trap at a Clampclaw Clacker to capture it.
 248011		Regenerates 10% of maximum health every 2 sec while not in combat. Grants a connection to the Fel Heart of Argus that allows you to be brought back to life should you take fatal damage and knocks back enemies and stuns them for 5 sec. Cannot be protected from fatal damage more than once per 30 min. Can only be used on Argus.
-248029		You have a 0.1% chance per Maelstrom spent to gain Ascendance for 10 sec.
+248029		You have a 0.10% chance per Maelstrom spent to gain Ascendance for 10 sec.
 248034		Wild Growth has a 15% chance to grant you Incarnation: Tree of Life for 12 sec.
 248036		Healing Rain has a 15% chance to grant you Ascendance for 6 sec.
 248037		Power Word: Radiance has a 35% chance to grant you Power Infusion for 9 sec.
@@ -8875,7 +8875,7 @@
 334850		Teaches you the skills necessary to tame the Gargon of Revendreth.
 334885		Summon an Armed Scavenger to assist you for 15 sec.
 334888		Dark Transformation also increases the attack speed and damage of you and your Monstrosity by 12%.
-334898		Death Strike and Death Coil deal 35% increased damage and reduce the remaining cooldown of Death and Decay by 2 sec.
+334898		Death Strike and Death Coil deal 35% increased damage and reduce the remaining cooldown of Death and Decay by 2.0 sec.
 334949		Reduces the Runic Power cost of Death Coil by 10 and Death Coil increases the duration of Dark Transformation by 1 sec.
 334962		Sear Woeblade with eternal fire, increasing the Critical Strike chance of attacks against the target by 300% and calling kyrian allies to aid you.
 334974		Your Frost Fever, Blood Plague, and Virulent Plague also apply the other two diseases at reduced effectiveness.
@@ -8920,7 +8920,7 @@
 335891		After using Mana Tide Totem, the cast time of Healing Wave and Chain Heal is reduced by 50%, and the mana cost of Chain Heal and Healing Wave is reduced by 40% for 10 sec.
 335893		Healing Wave and Healing Surge increase the healing done by your next Chain Heal by 20%, stacking up to 5 times.
 335895		Each time Flame Shock deals Periodic damage, increase the damage of your next Lava Lash by 12% and reduce the cooldown of Lava Lash by 0.5 sec.
-335897		Increases the chance to gain a stack of Maelstrom Weapon by 3%, and whenever you gain a stack of Maelstrom Weapon, the cooldown of Feral Spirits is reduced by 2 sec.
+335897		Increases the chance to gain a stack of Maelstrom Weapon by 3%, and whenever you gain a stack of Maelstrom Weapon, the cooldown of Feral Spirits is reduced by 2.0 sec.
 335899		Consuming 5 stacks of Maelstrom Weapon will reset the cooldown of Stormstrike and cause your next Stormstrike to deal 30% increased damage.
 335902		Dropping Windfury Totem grants you 100% chance to gain Windfury Weapon and increases Windfury Weapon damage by 25% for 12 sec. This can only occur once every 1 min.
 335910		Use to dissolve the webbing trapping Twigin once you have enough Venomous Solvent.
@@ -8977,20 +8977,20 @@
 336571		Channel on a Path of Ascension capture target, containing a memory of them within the Soul Mirror to be trained against.
 336679		Channel on a Path of Ascension capture target, containing a memory of them within the Soul Mirror to be trained against.
 336730		Dealing direct Fire, Frost, and Nature damage within 10 sec will increase all damage dealt by 15% for 10 sec. This can only occur once every 30 sec.
-336734		Flame Shock damage over time critical strikes reduce the cooldown of Fire Elemental by 1 sec, and Flame Shock has a 50% increased critical strike chance.
+336734		Flame Shock damage over time critical strikes reduce the cooldown of Fire Elemental by 1.0 sec, and Flame Shock has a 50% increased critical strike chance.
 336735		Casting Chain Heal makes your next Chain Lightning instant cast. Casting Chain Lightning makes your next Chain Heal instant cast.
-336738		Casting Stormstrike has a 8% chance to activate Ascendance for 6 sec.
+336738		Casting Stormstrike has a 8% chance to activate Ascendance for 6.0 sec.
 336739		Earth Elemental has a permanent Earthquake attached to it.
-336741		Bloodlust or any similar effects last an additional 20 sec on you, and you gain an extra 10% Haste from any Bloodlust type effect.
+336741		Bloodlust or any similar effects last an additional 20.0 sec on you, and you gain an extra 10% Haste from any Bloodlust type effect.
 336742		The cooldown of all of your Aspects is reduced by 35%.
 336743		Whenever a trap is triggered, gain 45 Focus and increase all Focus gained by 100% for 5 sec.
-336747		Feign Death cooldown reduced by 15 sec, and Feign Death now removes most negative status effects from yourself.
+336747		Feign Death cooldown reduced by 15.0 sec, and Feign Death now removes most negative status effects from yourself.
 336784		Unlocks an Interrogator's Cage.
 336819		Kill Command has a 30% chance to also summon a Dire Beast to attack your target.
 336822		Cobra Shot has a 50% chance to make your next Kill Command consume no Focus.
 336830		Barbed Shot deals 10% increased damage, and applying Barbed Shot now also resets the cooldown of Kill Command.
 336844		While Bestial Wrath is active, your pet's critical damage dealt is increased by 35%.
-336849		Trueshot lasts an additional 3 sec and reduces the Focus cost of all of your abilities by 25%.
+336849		Trueshot lasts an additional 3.0 sec and reduces the Focus cost of all of your abilities by 25%.
 336865		Taking damage has a chance to heal you, and any overhealing is converted into an absorb.
 336867		Rapid Fire deals 35% additional damage, and Aimed Shot has a 15% chance to reset the cooldown of Rapid Fire.
 336870		Aimed Shot also fires a Serpent Sting at the primary target.
@@ -9029,7 +9029,7 @@
 337146		Hand of Gul'dan has a 15% chance to cast a second time on your target for free.
 337159		Shadow Bolt increases the damage of your Demonbolt by 15%, stacking up to 4 times. Lasts 20 sec.
 337163		Enemies marked by your Havoc take 25% increased damage from your single target spells.
-337166		Conflagrate has 1 additional charge and has its recharge time reduced by 3 sec.
+337166		Conflagrate has 1 additional charge and has its recharge time reduced by 3.0 sec.
 337169		Chaos Bolt increases the damage of Chaos Bolt by 25% and reduces the cast time of Chaos Bolt by 20% for 4 sec.
 337257		Divine Storm projects an additional wave of light, striking all enemies up to 20 yards in front of you for 20% of Divine Storm's damage.
 337260		Pin this charm on your Soulbind, increasing their Health by 10% for their next Path of Ascension encounter.
@@ -9046,7 +9046,7 @@
 337343		Healing with Enveloping Mists or Vivify while channeling Soothing Mists increases their healing done by 20% and reduces their mana cost by 20%. Stacks up to 3 times. When your Soothing Mists channel ends, this effect is cancelled.
 337365		Channel on a Path of Ascension capture target, containing a memory of them within the Soul Mirror to be trained against.
 337473		Casting Vivify or Enveloping Mist on a target with Renewing Mist has a 10% chance to spread the Renewing Mist to another target. Your Vivify healing through Renewing Mist is increased by 20% and your Enveloping Mist also heals allies with Renewing Mist for 20% of its healing.
-337481		Rising Sun Kick critical strikes reduce the cooldown of Fists of Fury by 5 sec. When Fists of Fury ends, the critical strike chance of Rising Sun Kick is increased by 40% for 5 sec.
+337481		Rising Sun Kick critical strikes reduce the cooldown of Fists of Fury by 5.0 sec. When Fists of Fury ends, the critical strike chance of Rising Sun Kick is increased by 40% for 5 sec.
 337486		Sing an Orophean Dirge for 20 sec, forcing players within 10 yards to cry uncontrollably.
 337487		Channel on a Path of Ascension capture target, containing a memory of them within the Soul Mirror to be trained against.
 337504		Casting Fel Devastation summons an allied Havoc Demon Hunter who casts Eye Beam.
@@ -9565,13 +9565,13 @@
 356214		Allows you to upgrade your items from Korthia and the Maw to Rank 10.
 356215		Allows you to upgrade your items from Korthia and the Maw to Rank 5.
 356216		Allows you to upgrade your items from Korthia and the Maw to Rank 6.
-356218		Each pulse of Fae Transfusion's damage effect reduces the cooldown of Feral Spirit by 9 sec and increases your critical strike chance by 4% for 15 sec.
+356218		Each pulse of Fae Transfusion's damage effect reduces the cooldown of Feral Spirit by 9.0 sec and increases your critical strike chance by 4% for 15 sec.
 356221		Break the seal of the bottle allowing the shade within to possess you for a short time.
 356226		Permanently grants you the ability to find 10 extra Stygia when completing Daily Quests, looting treasures, or killing rare creatures that reward Stygia in the Maw or Korthia.
 356229		Cast the runes to reveal fate.
 356245		[DNT] Increases Damage, Healing, and Absorb done by 5%. Increases Health by 3%. Use this tabard to simulate endgame Shards of Domination tuning.
 356248		Discover an upgrade to a random Conduit from among your lowest item level Conduits for your current specialization, up to item level 252.
-356250		Up to 5 friendly targets healed by Chain Harvest will have Riptide cast on them. Up to 5 enemy targets damaged by Chain Harvest will have Flame Shock cast on them. Flame Shock critical strikes reduce the cooldown of Chain Harvest by 1 sec.
+356250		Up to 5 friendly targets healed by Chain Harvest will have Riptide cast on them. Up to 5 enemy targets damaged by Chain Harvest will have Flame Shock cast on them. Flame Shock critical strikes reduce the cooldown of Chain Harvest by 1.0 sec.
 356254		When Scouring Tithe generates Soul Shards, gain 100% increased movement speed and 45% increased critical strike chance for 8 sec. If Scouring Tithe expires, gain 33% increased movement speed and 15% increased critical strike chance instead.
 356258		Grants you a 20% chance to find more relic fragments when looting rares and treasures in Korthia.
 356259		Impending Catastrophe's damage over time is increased by 125% plus 15% for each enemy target hit on the way to its final target, to a maximum of 275%.
@@ -9734,7 +9734,7 @@
 363591		Vendetta causes Poisons and Bleeds on your target to expire 100% faster.
 363592		Pistol Shot has a 100% chance to load a Hidden Bullet from your sleeves, up to 6 times. After loading 6 bullets, your next Pistol Shot also fires Between The Eyes as though 6 combo points were spent.
 363655		Permanently increases cyphers acquired by this character by 50%. Can only be used once per character.
-363665		Kill Command critical hits empower your next Cobra Shot or Multi-Shot, increasing the damage and cooldown reduction of Cobra Shot by 40% or causing Multi-Shot to grant an additional 6 sec of Beast Cleave.
+363665		Kill Command critical hits empower your next Cobra Shot or Multi-Shot, increasing the damage and cooldown reduction of Cobra Shot by 40% or causing Multi-Shot to grant an additional 6.0 sec of Beast Cleave.
 363666		Spending 40 Focus grants you 1 charge of Trick Shots.
 363667		Your Wildfire Bombs deal 20% additional damage. This bonus is increased to 50% for bombs empowered by Mad Bombardier.
 363668		Your Feral Spirits' attacks have a 20% chance to trigger Stormbringer, resetting the cooldown of your Stormstrike.
@@ -10597,7 +10597,7 @@
 387288		Place a time-traveling cushion that can be sat on and moves through time for 5 min.
 387313		+10 Dragon Isles Tailoring Skill You have a chance to occasionally find cloth on Dragonkin in the Dragon Isles.
 387381		Place a cooling cushion to soothe a rough wipe.
-387431		Boon of the Covenants passively increases your damage and healing by an additional 5%.
+387431		Boon of the Covenants passively increases your damage and healing by an additional 5.0%.
 387447		Set up a vaguely comfortable mechanical seat. Better than sitting on the floor!
 387661		Faces adorn the back of this cloak, their appearance fading out of view as quickly as you notice them.
 387686		Shrouds the target in shadows.
@@ -10879,16 +10879,16 @@
 393656		Fire Blast, Phoenix Flames, and Fireball deal 10% increased damage and their chance to critically strike is increased by 10%.
 393657		Ice Lance and Frozen Orb damage increased by 10%.
 393658		Consuming Fingers of Frost increases spell damage by 8% for 6 sec.
-393659		Hitting an enemy with Tiger Palm or Spinning Crane Kick grants Brewmaster's Rhythm, increasing damage dealt and reducing damage taken by 1% for 15 sec, stacking up to 4 times.
+393659		Hitting an enemy with Tiger Palm or Spinning Crane Kick grants Brewmaster's Rhythm, increasing damage dealt and reducing damage taken by 1.0% for 15 sec, stacking up to 4 times.
 393660		For each stack of Brewmaster's Rhythm, Purifying Brew clears 3% more of your damage delayed with Stagger.
 393661		Healing from your Enveloping Mist, Essence Font, and Vivify is increased by 10% on targets with your Renewing Mist.
-393663		Essence Font and Vivify healing are increased by 10% and your Renewing Mists on targets healed by Essence Font are extended by 1 sec for each direct heal.
+393663		Essence Font and Vivify healing are increased by 10% and your Renewing Mists on targets healed by Essence Font are extended by 1.0 sec for each direct heal.
 393666		Fists of Fury increases the damage dealt by your next 2 Rising Sun Kicks or Spinning Crane Kicks by 40%.
 393668		Fists of Fury now instead enhances your next 3 Rising Sun Kicks or Spinning Crane Kicks and enhanced kicks increase the damage of your next Fists of Fury by 7%, stacking up to 3 times.
 393670		Holy Shock increases the chance for your spells to critically strike by 4% for 10 sec.
 393672		Holy Light, Flash of Light, Light of Dawn, Word of Glory, and Bestow Faith healing is increased by 6% and their critical effects increase the damage or healing of your next Holy Shock by 20%.
 393673		Avenger's Shield grants you and your closest ally Ally of the Light, increasing Versatility by 8% for 8 sec.
-393674		Crusader Strike increases your Parry by 7% for 10 sec, and extends the duration of Ally of the Light by 1 sec.
+393674		Crusader Strike increases your Parry by 7% for 10 sec, and extends the duration of Ally of the Light by 1.0 sec.
 393675		Judgment, Blade of Justice, and Wake of Ashes damage increased by 15%.
 393677		Your damaging Holy Power abilities deal 10% increased damage.
 393679		Power Word: Shield increases the effectiveness of your next direct damage or healing spell by 10%.
@@ -10897,11 +10897,11 @@
 393683		When Holy Word: Serenity or Holy Word: Sanctify finish their cooldown, you gain 10% critical strike chance for 6 sec.
 393684		Mind Blast increases the damage of your next Devouring Plague by 12%, stacking up to 3 times.
 393685		Devouring Plague increases your haste by 4% for 8 sec.
-393688		Lightning Bolt, Chain Lightning, and Lava Burst increase the damage of your next Earth Shock or Earthquake by 3%, stacking up to 3 times.
+393688		Lightning Bolt, Chain Lightning, and Lava Burst increase the damage of your next Earth Shock or Earthquake by 3.0%, stacking up to 3 times.
 393689		Increases the speed you craft Dragon Isles recipes by 24%.|n|nLasts 30 min and through death. Consuming an identical phial will add another 30 min.
 393691		Stormstrike increases the damage of your next direct Fire, Frost, or Nature spell by 10% and causes it to generate 1 additional stack of Maelstrom Weapon.
 393692		Increases the speed you craft Dragon Isles recipes by 30%.|n|nLasts 30 min and through death. Consuming an identical phial will add another 30 min.
-393693		Consuming Maelstrom Weapon stacks increases your Haste by 0.5% per stack for 3 sec.
+393693		Consuming Maelstrom Weapon stacks increases your Haste by 0.50% per stack for 3 sec.
 393695		While Healing Stream Totem is active, your chance to critically strike is increased by 15%.
 393697		Your critical heals have 220% effectiveness instead of the usual 200%.
 393698		When Agony grants you a Soul Shard, you have a chance to gain Cruel Inspiration, increasing your haste by 12% for 6 sec.
@@ -11351,7 +11351,7 @@
 405508		Soul Fragments heal for 10% more and generating a Soul Fragment increases your Fire damage by 2% for 6 sec. Multiple applications may overlap.
 405509		Shear and Fracture deal Fire damage, and after consuming 60 Soul Fragments, your next cast of Shear or Fracture will apply Fiery Brand for 3 sec to its target.
 405510		Sunfire radius increased by 3 yds. Sunfire, Moonfire and Shooting Stars damage increased by 20%.
-405512		Your auto-attacks have a 25% chance to grant Shadows of the Predator, increasing your Agility by 1%. Each application past 5 has an increasing chance to reset to 2 stacks.
+405512		Your auto-attacks have a 25% chance to grant Shadows of the Predator, increasing your Agility by 1.0%. Each application past 5 has an increasing chance to reset to 2 stacks.
 405513		When a Shadows of the Predator application resets stacks, you gain 8% increased Agility and you generate 1 combo point every 2 secs for 8 sec.
 405514		When you take damage, Mangle and Thrash damage and Rage generation are increased by 15% for 8 sec and you heal for 6% of damage taken over 8 sec.
 405515		Maul damage increased by 20% and casting Ironfur or Maul increases your maximum health by 3% for 12 sec, stacking 5 times.
@@ -11363,11 +11363,11 @@
 405521		Teleports the caster to Morqut Village. Must be within the Forbidden Reach to activate.
 405522		After casting 4 empower spells, gain Essence Burst immediately and another 3 sec later.
 405524		Cobra Shot and Kill Command damage increased by 15%.
-405525		Cobra Shot, Kill Command, and Multi-Shot reduce the cooldown of Bestial Wrath by 2 sec.
+405525		Cobra Shot, Kill Command, and Multi-Shot reduce the cooldown of Bestial Wrath by 2.0 sec.
 405526		Arcane Shot and Multi-Shot deal 10% increased damage and have an 8% chance to grant the Deathblow effect.
 405527		Kill Shot deals 15% increased damage and reduces the cooldown of Aimed Shot and Rapid Fire by 1.5 sec.
 405528		Wildfire Bomb damage increased by 10%, and throwing a Wildfire Bomb increases the damage of your next Kill Command by 40%.
-405530		Every 30 Focus spent reduces the cooldown of Wildfire Bomb by 1 sec.
+405530		Every 30 Focus spent reduces the cooldown of Wildfire Bomb by 1.0 sec.
 405532		Arcane Surge increases Spell Damage by an additional 10% and its duration is increased by 3 sec.
 405534		Phoenix Flames applies Charring Embers to all enemies it damages, increasing their damage taken from you by 6% for 14 sec.
 405535		When your direct damage spells hit an enemy affected by Charring Embers 25 times the damage of your next 2 Phoenix Flames is increased by 100% and they refund a charge on use.
@@ -11377,7 +11377,7 @@
 405540		Rising Sun Kick grants a stack of Elusive Brawler, and when you dodge, the damage and critical strike chance of your next Spinning Crane Kick or Rising Sun Kick is increased by 5%, stacking up to 5.
 405541		Renewing Mist, Soothing Mist, and Enveloping Mist healing increased by 12%.
 405542		Drinking a Tea increases the healing of your Vivify and Renewing Mists by 40% for 6 sec.
-405545		Holy Shock's critical strikes heal for 80% more and reduce the cooldown of Light's Hammer by 2 sec, or Holy Prism by 1 sec.
+405545		Holy Shock's critical strikes heal for 80% more and reduce the cooldown of Light's Hammer by 2 sec, or Holy Prism by 1.0 sec.
 405546		Light's Hammer heals 100% more frequently and generates 1 Holy Power every 4 sec. Holy Prism's healing is increased by 40% and it generates 1 Holy Power if cast on an enemy target, or 3 if cast on an ally.
 405547		Avenger's Shield causes targets struck to burn with Heartfire, dealing an additional 20% of damage dealt over 5 sec. Heartfire heals you for 100% of the damage it deals.
 405548		Judgment critical strikes apply Heartfire and can trigger Grand Crusader.
@@ -11398,13 +11398,13 @@
 405565		Gain Stormkeeper every 50 sec.
 405566		For 8 sec after you consume Stormkeeper, your Lightning Bolt, Lava Burst, Icefury, and Frost Shock generate 50% more Maelstrom, and your Chain Lightning, Lava Beam, and Earthquake deal 20% increased critical damage.
 405568		Sundering increases your Physical and Fire damage dealt by 20% for 15 sec and your next 2 Chain Lightning casts deal 20% increased damage and refund 50% of Maelstrom Weapon stacks consumed.
-405570		Each ally healed by Tidewaters increases your healing done by 1% for 8 sec and increases the healing of your next Healing Wave or Healing Surge by 10%, or your next Chain Heal by 2%.
+405570		Each ally healed by Tidewaters increases your healing done by 1.0% for 8 sec and increases the healing of your next Healing Wave or Healing Surge by 10%, or your next Chain Heal by 2%.
 405571		Vile Taint cooldown reduced by 5 sec and Phantom Singularity cooldown reduced by 12 sec. Vile Taint and Phantom Singularity damage increased by 60%.
 405572		Enemies damaged by Phantom Singularity gain Infirmity for its duration and enemies damaged by Vile Taint gain Infirmity for 10 sec, increasing damage taken by 10%.
 405573		Demonbolt deals 20% additional damage. Consuming a Demonic Core reduces the cooldown of Grimoire: Felguard by 0.5 sec.
 405574		Grimoire: Felguard damage increased by 20%. While Grimoire: Felguard is active, all of your demons deal 20% additional damage.
 405575		Channel Demonfire bolts, Immolate, and Incinerate have a chance to fire an additional Demonfire bolt. These bolts deal 50% increased damage to their main target.
-405576		Demonfire bolts increase your Fire damage by 1% for 13 sec, stacking up to 8 times. Gaining a stack does not refresh the duration. Casting Channel Demonfire resets this effect.
+405576		Demonfire bolts increase your Fire damage by 1.0% for 13 sec, stacking up to 8 times. Gaining a stack does not refresh the duration. Casting Channel Demonfire resets this effect.
 405579		Rampage damage and critical strike chance increased by 15%.
 405580		Rampage causes your next Bloodthirst to have a 12% increased critical strike chance, deal 35% increased damage and generate 2 additional Rage. Stacking up to 10 times.
 405581		Shield Slam deals 15% increased damage and reduces the cooldown of Last Stand by 2 sec. During Last Stand these effects are doubled.
@@ -11805,17 +11805,17 @@
 422842		Increase mastery by 3% while within a delve.
 422843		Increase haste by 3% while within a delve.
 422850		Consuming Runic Power has a chance to cause your next Heart Strike to apply Ashen Decay, reducing damage dealt to you by 10% and increasing your damage dealt to afflicted targets by 20% for 8 sec.
-422851		Soul Reaper's execute damage and Abomination Limb's damage applies Ashen Decay to enemy targets, and Heart Strike and Blood Boil's direct damage extends Ashen Decay by 1 sec.
+422851		Soul Reaper's execute damage and Abomination Limb's damage applies Ashen Decay to enemy targets, and Heart Strike and Blood Boil's direct damage extends Ashen Decay by 1.0 sec.
 422852		Chill Streak's range is increased by 4 yds and can bounce off of you. Each time Chill Streak bounces your damage is increased by 4% for 12 sec, stacking up to 5 times.
 422853		Chill Streak can bounce 3 additional times and each time it bounces, you have a 35% chance to gain a Rune, reduce Chill Streak cooldown by 5 sec, or reduce the cooldown of Empower Rune Weapon by 6 sec.
 422854		Apocalypse summons an additional Magus of the Dead. Your Magus of the Dead Shadow Bolt now fires a volley of Shadow Bolts at up to 4 nearby enemies.
 422855		Each Rune you spend increases the duration of your active Magi by 0.5 sec and your Magi will now also cast Amplify Damage, increasing the damage you deal by 5% for 10 sec.
 422857		Blade Dance automatically triggers Throw Glaive on your primary target for 100% damage and each slash has a 50% chance to Throw Glaive an enemy for 35% damage.
-422859		Throw Glaive reduces the remaining cooldown of The Hunt by 2 sec, and The Hunt's damage over time effect lasts 6 sec longer.
+422859		Throw Glaive reduces the remaining cooldown of The Hunt by 2.0 sec, and The Hunt's damage over time effect lasts 6 sec longer.
 422860		When you attack a target afflicted by Sigil of Flame, your damage and healing are increased by 2% and your Stamina is increased by 2% for 8 sec, stacking up to 5.
 422862		When Eclipse ends or when you enter combat, enter a Dreamstate, reducing the cast time of your next 2 Starfires or Wraths by 40% and increasing their damage by 100%.
 422863		Starsurge or Starfall increase your current Eclipse's Arcane or Nature damage bonus by an additional 2%, up to 10%.
-422865		Each 40 Rage you spend while Rage of the Sleeper is active extends its duration by 1 sec, up to 5. Your Dream Thorns become Blazing Thorns, causing 100% of damage absorbed to be reflected at the attacker.
+422865		Each 40 Rage you spend while Rage of the Sleeper is active extends its duration by 1.0 sec, up to 5.0. Your Dream Thorns become Blazing Thorns, causing 100% of damage absorbed to be reflected at the attacker.
 422867		Consuming Clearcasting now causes your Regrowth to also cast Nourish onto a nearby injured ally at 200% effectiveness, preferring those with your heal over time effects.
 422868		Every third Prescience lasts 100% longer.
 422870		While Dragonrage is active you gain Emerald Trance every 6 sec, increasing your damage done by 5%, stacking up to 5 times.
@@ -11837,21 +11837,21 @@
 422889		Renewing Mist applies Chi Harmony to its initial target, increasing their healing taken from you by 25% for 8 sec.
 422890		20% of all healing you do to targets with Chi Harmony is stored and then dispersed evenly among your allies with Renewing Mist when Chi Harmony fades or is refreshed.
 422891		Free Spinning Crane Kicks grant Blackout Reinforcement, increasing the damage of your next Blackout Kick by 250%. Melee abilities have a chance to grant Blackout Reinforcement.
-422892		Blackout Reinforcement empowered Blackout Kicks reduce the cooldown of Fists of Fury, Rising Sun Kick, Strike of the Windlord, and Whirling Dragon Punch by 3 sec. Damage of Fists of Fury, Rising Sun Kick, Strike of the Windlord, and Whirling Dragon Punch increased by 4%.
+422892		Blackout Reinforcement empowered Blackout Kicks reduce the cooldown of Fists of Fury, Rising Sun Kick, Strike of the Windlord, and Whirling Dragon Punch by 3.0 sec. Damage of Fists of Fury, Rising Sun Kick, Strike of the Windlord, and Whirling Dragon Punch increased by 4%.
 422894		Daybreak now increases Haste by 25% for 6 sec and its cooldown is reduced by 15 sec.
 422896		While you are within an empowered Consecration, your abilities have a chance to deal 40% bonus damage or healing as Fire.
-422899		Smite and Penance damage increased by 20% and Smite extends the duration of an active Atonement by 2 sec.
+422899		Smite and Penance damage increased by 20% and Smite extends the duration of an active Atonement by 2.0 sec.
 422901		Holy Word: Serenity applies 18 sec of Renew to its target. Holy Word: Sanctify applies 6 sec of Renew to allies it heals.
 422902		Renew's healing has a chance to cause your next Holy Word: Sanctify or Holy Word: Serenity to not consume a charge when cast and cost 50% less Mana, accumulating up to 2 charges.
 422904		Each time you take damage from Shadow Word: Death, gain a stack of Death's Torment, increasing the initial damage of your next cast of Shadow Word: Pain by 225% or increasing the damage of your next Shadow Crash by 50%, stacking up to 12 times.
-422905		Each 10 energy you spend grants Natureblight, granting 1% attack speed and 1% Nature Damage for 6 sec. Multiple instances of Natureblight may overlap, up to 12.
+422905		Each 10 energy you spend grants Natureblight, granting 1.0% attack speed and 1.0% Nature Damage for 6 sec. Multiple instances of Natureblight may overlap, up to 12.
 422907		Sinister Strike has an additional 10% chance of striking an additional time.
 422908		Roll the Bones additionally refreshes a random Roll the Bones combat enhancement buff you currently possess.
 422909		Your shadow clones deal 20% increased damage with all attacks and grant you 2 combo points per clone when summoned.
 422910		Using Eviscerate, Rupture, or Black Powder has a chance to summon a shadow clone to echo your finishing move for 70% additional Shadow damage.
-422911		Primordial Wave also casts an Elemental Blast at the target at 70% effectiveness, and grants you all three Elemental Blast bonus effects for 10 sec.
+422911		Primordial Wave also casts an Elemental Blast at the target at 70% effectiveness, and grants you all three Elemental Blast bonus effects for 10.0 sec.
 422913		Primordial Wave summons a Lightning Feral Spirit that increases your Nature damage dealt by 20% for 15 sec.
-422914		Summoning a Feral Spirit reduces the cooldown of Primordial Wave by 7 sec.
+422914		Summoning a Feral Spirit reduces the cooldown of Primordial Wave by 7.0 sec.
 422915		Chain Heal, Healing Surge, and Healing Wave mark their initial target with a Tidal Reservoir, causing them to receive 15% of all Riptide healing you deal for 15 sec.
 422916		Riptide's healing is increased by 25%. If Riptide is active on the same target as Tidal Reservoir, its heal over time effect has a 6% chance to create a new Riptide on a nearby ally.
 422917		Soul Rot deals 15% increased damage and lasts an additional 4 sec.
@@ -11862,7 +11862,7 @@
 422925		Odyn's Fury deals 50% increased damage and causes your next 3 Bloodthirsts to deal 150% additional damage and have 100% increased critical strike chance against its primary target.
 422926		Bloodthirst critical strikes reduce the cooldown of Odyn's Fury by 2.5 sec.
 422927		Spending Rage has a chance to cause your next Shield Slam to consume your bleeds on a target, instantly dealing 40% of the remaining damage of your Deep Wounds and Rend and 100% of Thunderous Roar's, and reducing your damage taken by 10% for 5 sec.
-422928		For each bleed effect consumed from a target, your damage taken is reduced by an additional 2%. When Shield Slam consumes a bleed, the cooldown of Thunder Clap is reset and the cooldown of Thunderous Roar is reduced by 3 sec.
+422928		For each bleed effect consumed from a target, your damage taken is reduced by an additional 2%. When Shield Slam consumes a bleed, the cooldown of Thunder Clap is reset and the cooldown of Thunderous Roar is reduced by 3.0 sec.
 422973		Calls down Vyranoth's icy wrath on Wildfire enemies in the area to stun them and increase their damage taken. Dispels shadowflame shields.
 423067		Collect the appearances of the Raiment of Amirdrassil set. This set can only be used by Night Elf characters.
 423074		Increase maximum health, haste, and mastery by 5% while within a delve.
@@ -12103,7 +12103,7 @@
 431019		Play near a Hearthstone Game Table.
 431058		Shoots a lovely firework into the air.
 431168		Rapid Fire deals 20% additional damage. Trick Shots causes Rapid Fire to launch a Volley for 6 sec, dealing 100% of normal damage.
-431172		Every 10 Focus you spend has a 3% chance to reset the cooldown of Rapid Fire and cause your next Rapid Fire to shoot 100% additional shots during its channel.
+431172		Every 10 Focus you spend has a 3.0% chance to reset the cooldown of Rapid Fire and cause your next Rapid Fire to shoot 100% additional shots during its channel.
 431325		Collect the appearances of the Dreadlord's Shadowsbane Regalia.
 431326		Collect the appearances of the Dreadlord's Venombane Regalia.
 431329		Collect the appearances of the Love Witch's Attire.
@@ -12902,8 +12902,8 @@
 453623		Blackout Kick and Keg Smash deal 20% additional damage, and Shuffle also grants 3% damage reduction.
 453624		Blackout Kick increases your damage dealt by 1% for 15 sec, stacking up to 3, and has a chance to reset the cooldown of Keg Smash and make its next cast cost no energy.
 453625		Your other melee abilities increase the damage of your next Tiger Palm by 25%, stacking up to 6 times. 15% of Tiger Palm's damage is dealt onto nearby enemies, reduced beyond 5 targets.
-453626		Tiger Palm increases the damage of your next melee ability by 5%.
-453627		Vivify extends the duration of Renewing Mist and Enveloping Mist on its primary target by 3 sec, up to 3 sec.
+453626		Tiger Palm increases the damage of your next melee ability by 5.0%.
+453627		Vivify extends the duration of Renewing Mist and Enveloping Mist on its primary target by 3.0 sec, up to 3.0 sec.
 453628		Enveloping Mist and Renewing Mist healing increased by 10%.
 453630		Your damage is increased by 0.5% per active Bone Shield charge. Taking damage while below 6 Bone Shield charges has a chance to generate 1-2 Bone Shield charges.
 453631		Consuming Runic Power has a chance to increase your Strength by 10% for 8 sec.
@@ -12940,18 +12940,18 @@
 453667		Lunar Eclipse and Solar Eclipse each increase the Astral Power Wrath generates by 2 and Starfire generates by 5.
 453668		Your healing is increased by 8% when consuming Soul of the Forest's bonus and for 6 sec afterward.
 453669		Regrowth, Wild Growth, and Swiftmend healing increased by 10%.
-453670		Tiger's Fury increases your chance to Critically Strike for 10 sec, starting at 6% and increasing by 1% every 2 sec.
-453671		Ebon Might increases primary stats by an additional 0.4% of your own every 2 sec it remains active, up to 2%.
+453670		Tiger's Fury increases your chance to Critically Strike for 10 sec, starting at 6% and increasing by 1.0% every 2 sec.
+453671		Ebon Might increases primary stats by an additional 0.4% of your own every 2 sec it remains active, up to 2.0%.
 453672		Upheaval deals 15% increased damage and increases the damage of your next 2 Eruption casts by 15%.
 453673		Reversion's healing is increased by 10%, and it has a 50% chance to grant 1 additional stack of Temporal Compression.
 453674		Temporal Compression increases the healing of your next empower spell by 5% per stack.
-453675		Eternity Surge and Shattering Star's cooldowns are decreased by 1 sec and Eternity Surge now grants Essence Burst.
+453675		Eternity Surge and Shattering Star's cooldowns are decreased by 1.0 sec and Eternity Surge now grants Essence Burst.
 453676		Disintegrate damage increased by 6% and Pyre damage increased by 6%.
 453677		Serendipity is 10% more effective.
 453678		Heal, Flash Heal, and Prayer of Healing have a 50% chance to cast again at 35% effectiveness.
 453679		Smite and Penance increase the damage of your next Mind Blast by 25% or absorb amount of your next Power Word: Shield by 15%, up to 3 times.
-453680		Atonement healing increased by 5%.
-453681		The duration of Devouring Plague is increased by 1 sec.
+453680		Atonement healing increased by 5.0%.
+453681		The duration of Devouring Plague is increased by 1.0 sec.
 453682		Devouring Plague increases your damage done by 2% for 10 sec, multiple applications may overlap.
 453684		Earth Shock damage increased by 25%. Earthquake damage increased by 25%.
 453685		Spending Maelstrom grants you 5% increased critical strike chance and 10% increased critical damage dealt for 5 sec.
@@ -12960,7 +12960,7 @@
 453707		Soul Cleave deals 10% increased damage and has a 25% chance to shatter 1 Lesser Soul fragments from a target it hits.
 453708		Activating Feral Spirits summons 1 extra Feral Spirit.
 453710		Consuming a Soul Fragment increases the damage and healing of your next Fel Devastation by 2%, up to 30%.
-453713		When your bleeds deal damage, they have a chance to grant you Vile Tincture for 8 sec, increasing your poison damage by 1% per stack (up to 5 stacks).
+453713		When your bleeds deal damage, they have a chance to grant you Vile Tincture for 8 sec, increasing your poison damage by 1.0% per stack (up to 5 stacks).
 453714		While you have 5 or more stacks of Vile Tincture, Garrote, Rupture, and Crimson Tempest deal 10% additional damage.
 453715		Your Sinister Strike, Pistol Shot, and Ambush have a 35% chance to Ethereal Rampage, dealing 30% increased damage as Shadow.
 453716		Symbols of Death increases the damage of your next Secret Technique by 20%.
@@ -13837,9 +13837,9 @@
 1215496		Upgrades your Wormhole Generator: Khaz Algar to support locations in Undermine. This upgrade applies to your entire Warband.
 1215566		Defuse to preserve your life and, more importantly, the fireworks.
 1215609		Casting Renewing Mist applies |cFFFFFFFFInsurance!|r for 6 sec. The healing of |cFFFFFFFFInsurance!|r is increased by up to 50% in proportion to the coverage Renewing Mist has on you and up to 10 allies.
-1215610		Verdant Embrace always grants |cFFFFFFFFInsurance!|r to you and your target for 6 sec and its cooldown is reduced by 4 sec.
+1215610		Verdant Embrace always grants |cFFFFFFFFInsurance!|r to you and your target for 6 sec and its cooldown is reduced by 4.0 sec.
 1215611		When you cast Healing Rain, 1 ally in the radius has |cFFFFFFFFInsurance!|r applied to them. When |cFFFFFFFFInsurance!|r is consumed, your next Chain Heal, Healing Surge, or Healing Wave is increased by 10%.
-1215613		Divine Toll applies |cFFFFFFFFInsurance!|r to allies it heals for 8 sec. Divine Toll's cooldown is reduced by 1 sec each time you spend Holy Power.
+1215613		Divine Toll applies |cFFFFFFFFInsurance!|r to allies it heals for 8 sec. Divine Toll's cooldown is reduced by 1.0 sec each time you spend Holy Power.
 1215619		Lifebloom's bloom has a 30% chance to apply |cFFFFFFFFInsurance!|r to its target for 10 sec. When |cFFFFFFFFInsurance!|r is consumed or removed, it leaves a missing Rejuvenation, Regrowth, or Wild Growth heal over time effect for 15 sec on its target.
 1215621		When your Power Word: Shield is completely absorbed on an ally, they are granted |cFFFFFFFFInsurance!|r at 40% effectiveness. Allies with your |cFFFFFFFFInsurance!|r or absorption effects receive 15% increased healing from you.
 1215623		Holy Word: Serenity and Holy Word: Sanctify apply |cFFFFFFFFInsurance!|r for 10 sec to one target while Apotheosis is active. Your healing is increased by 1% for each |cFFFFFFFFInsurance!|r active on allies.
@@ -13849,7 +13849,7 @@
 1215633		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that increases your auto shot damage by 200% and reduces the time between auto shots by 0.5 sec for 10 sec. Casting Trueshot always hits a |cFFFFFFFFJackpot!|r
 1215634		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that fires a Barbed Shot at 100% effectiveness. Casting Bestial Wrath always hits a |cFFFFFFFFJackpot!|r
 1215645		Consuming Lock and Load also fires an Explosive Shot at 125% effectiveness.
-1215675		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that summons a Fire Elemental for 6 sec. Casting Ascendance always hits a |cFFFFFFFFJackpot!|r
+1215675		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that summons a Fire Elemental for 6.0 sec. Casting Ascendance always hits a |cFFFFFFFFJackpot!|r
 1215676		When you summon or extend your Fire Elemental, your Lightning Bolt, Chain Lightning, and Lava Burst deal 30% increased damage for 8 sec.
 1215678		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that increases your haste by 12% for 12 sec. Casting Summon Darkglare always hits a |cFFFFFFFFJackpot!|r
 1215679		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that summons a Greater Dreadstalker at 180% effectiveness. Casting Summon Demonic Tyrant always hits a |cFFFFFFFFJackpot!|r
@@ -13863,11 +13863,11 @@
 1215695		Your damaging spells have a chance to hit a |cFFFFFFFFJackpot!|r, growing a Wild Mushroom at a nearby enemy's location at 100% effectiveness. Casting Celestial Alignment or Incarnation: Chosen of Elune always hits a |cFFFFFFFFJackpot!|r.
 1215698		Starfall and Starsurge damage against targets affected by your Wild Mushroom's damage over time effect is increased by 20%.
 1215702		Your damaging spells have a chance to hit a |cFFFFFFFFJackpot!|r that fires a Void Bolt at an enemy at 100% effectiveness. Casting Dark Ascension or Void Eruption always hits a |cFFFFFFFFJackpot!|r
-1215703		Hitting a |cFFFFFFFFJackpot!|r grants you 5 seconds of Power Infusion. Mind Blast and Void Bolt deal 10% increased damage while Power Infusion is active.
+1215703		Hitting a |cFFFFFFFFJackpot!|r grants you 5.0 seconds of Power Infusion. Mind Blast and Void Bolt deal 10% increased damage while Power Infusion is active.
 1215707		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r increasing the damage of your Templar's Verdict and Divine Storm by 2% stacking up to 10 times. Spending Holy Power on damaging abilities has a 12% chance to remove |cFFFFFFFFWinning Streak!|r
-1215709		When you lose your |cFFFFFFFFWinning Streak!|r you get the last Holy Power spent back, you cannot lose Holy Power for the next 4 sec, and the damage of your Holy Power abilities are increased by 10%.
-1215710		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r increasing the damage of your Stormstrike, Lava Lash and Doom Winds by 5%, up to 25%. Maelstrom Weapon spenders have a 1% chance to remove |cFFFFFFFFWinning Streak!|r per Maelstrom Weapon spent.
-1215712		When you lose your |cFFFFFFFFWinning Streak!|r the winds shift into Doom Winds for 3 sec. When Doom Winds deal damage, your next Crash Lightning deals 12% increased damage, up to 60%. This effect can be stored up to 10 stacks. Additionally, Crash Lightning deals 75% more damage to your main target.
+1215709		When you lose your |cFFFFFFFFWinning Streak!|r you get the last Holy Power spent back, you cannot lose Holy Power for the next 4.0 sec, and the damage of your Holy Power abilities are increased by 10%.
+1215710		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r increasing the damage of your Stormstrike, Lava Lash and Doom Winds by 5%, up to 25%. Maelstrom Weapon spenders have a 1.0% chance to remove |cFFFFFFFFWinning Streak!|r per Maelstrom Weapon spent.
+1215712		When you lose your |cFFFFFFFFWinning Streak!|r the winds shift into Doom Winds for 3 sec. When Doom Winds deal damage, your next Crash Lightning deals 12.0% increased damage, up to 60.0%. This effect can be stored up to 10 stacks. Additionally, Crash Lightning deals 75% more damage to your main target.
 1215715		When you gain a stack of |cFFFFFFFFWinning Streak!|r you have an even chance to either cause your next Bloodthirst to deal 15% increased damage and have 25% increased chance to critically strike or cause your next Raging Blow to deal 15% increased damage and generate 2 additional Rage.
 1215716		When your |cFFFFFFFFWinning Streak!|r ends you gain 2% Haste and your Mortal Strike and Cleave damage is increased by 2% per stack of |cFFFFFFFFWinning Streak!|r you had for 12 sec.
 1215717		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r, increasing the damage of your Rising Sun Kick and Spinning Crane Kick by 3%, stacking up to 10 times. Rising Sun Kick and Spinning Crane Kick have a 15% chance to remove|cFFFFFFFF Winning Streak!|r
@@ -13884,18 +13884,18 @@
 1215731		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r increasing the damage of your Blade Dance and Chaos Strike by 3% stacking up to 10 times. Blade Dance and Chaos Strike have a 15% chance to remove|cFFFFFFFF Winning Streak!|r
 1215732		|cFFFFFFFFWinning Streak!|r persists for 8 sec after being removed by Blade Dance or Chaos Strike. Entering demon form sacrifices all |cFFFFFFFFWinning Streak!|r stacks to gain 2% critical strike chance per stack consumed. Lasts 15 sec.
 1215734		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r, increasing the damage of your Ferocious Bite, Rip, and Primal Wrath by 3%, stacking up to 10 times. Ferocious Bite, Rip, and Primal Wrath have a 15% chance to remove|cFFFFFFFF Winning Streak!|r. Free Ferocious Bites are exempt from this chance.
-1215986		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r causing you to cast Survival Instincts for 4 sec. Your damage done is increased by 15% for 8 sec after|cFFFFFFFF Luck of the Draw!|r activates.
-1215987		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r, causing you to cast Guardian of Ancient Kings for 4 sec. Your damage done is increased by 15% for 10 sec after|cFFFFFFFF Luck of the Draw!|r activates.
+1215986		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r causing you to cast Survival Instincts for 4.0 sec. Your damage done is increased by 15% for 8 sec after|cFFFFFFFF Luck of the Draw!|r activates.
+1215987		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r, causing you to cast Guardian of Ancient Kings for 4.0 sec. Your damage done is increased by 15% for 10 sec after|cFFFFFFFF Luck of the Draw!|r activates.
 1215988		After you gain |cFFFFFFFF Luck of the Draw!|r your next 10 Druid abilities cast another Druid ability at 125% effectiveness.
 1215989		While you have |cFFFFFFFF Luck of the Draw!|r Shield of the Righteous refunds 1-3 Holy Power and extends the duration of |cFFFFFFFF Luck of the Draw!|r by 0.5 sec, up to 10 sec.
 1215990		Each time you take damage you have a chance to cast Metamorphosis for 4 sec and gain |cFFFFFFFFLuck of the Draw!|r which increases your damage dealt by 15% for 10 sec.
 1215991		The Hunt has a high chance to refresh its cooldown when you gain |cFFFFFFFFLuck of the Draw!|r
 1215992		Each time you take damage you have a chance to cast Icebound Fortitude for 4 sec and gain |cFFFFFFFFLuck of the Draw!|r which increases your damage dealt by 15% for 10 sec.
 1215993		|cFFFFFFFFLuck of the Draw!|r has 2 sec increased duration. While |cFFFFFFFFLuck of the Draw!|r is active, Death Strike costs 10 less Runic Power and can strike up to 2 additional nearby enemies.
-1215994		Each time you take damage you have a chance to cast Shield Wall for 4 sec and gain |cFFFFFFFFLuck of the Draw!|r, which increases your damage dealt by 15% for 12 sec.
-1215995		During |cFFFFFFFFLuck of the Draw!|r Shield Slam's chance to critically strike is increased by 75% and its critical strikes reduce the cooldown of Shield Charge by 12 sec.
-1215996		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r causing you to cast Fortifying Brew for 6 sec. Your damage done is increased by 15% for 8 sec after|cFFFFFFFF Luck of the Draw!|r activates.
-1215997		When you gain |cFFFFFFFF Luck of the Draw!|r, your next 2 casts of Blackout Kick deal 250% increased damage and incur a 2 sec reduced cooldown.
+1215994		Each time you take damage you have a chance to cast Shield Wall for 4.0 sec and gain |cFFFFFFFFLuck of the Draw!|r, which increases your damage dealt by 15% for 12 sec.
+1215995		During |cFFFFFFFFLuck of the Draw!|r Shield Slam's chance to critically strike is increased by 75% and its critical strikes reduce the cooldown of Shield Charge by 12.0 sec.
+1215996		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r causing you to cast Fortifying Brew for 6.0 sec. Your damage done is increased by 15% for 8 sec after|cFFFFFFFF Luck of the Draw!|r activates.
+1215997		When you gain |cFFFFFFFF Luck of the Draw!|r, your next 2 casts of Blackout Kick deal 250% increased damage and incur a 2.0 sec reduced cooldown.
 1216064		When your|cFFFFFFFF Winning Streak!|r ends, your next Raptor Strike deals 400% increased damage and reduces the cooldown of Wildfire Bomb by 10 sec.
 1216097		Collect the appearances of the Ornaments of the Pearlescent Butterfly.
 1216099		Don a hat loaded with fireworks for 15 sec. Releases fireworks when you jump.
@@ -14657,7 +14657,7 @@
 1235725		This Decor will be added immediately on purchase to your House Chest.
 1235780		Open the device.
 1235959		Ice Lance and Icicle damage increased by 10% and Ice Lance has a 50% chance to generate 1 stack of Cold Front. Direct Splinter damage has a 15% chance to grant a stack of Cold Front.
-1235962		Spellfire Sphere spell damage bonus increased by 1%. Mana Cascade now grants an additional 0.5% Haste per stack.
+1235962		Spellfire Sphere spell damage bonus increased by 1.0%. Mana Cascade now grants an additional 0.5% Haste per stack.
 1235963		Meteor and Frostfire Burst damage increased by 30%. Frostfire Bolt damage increased by 10%. Meteor, Frostfire Burst, and Frostfire Bolt now apply Ignite, dealing an additional 25% damage over 9 sec.
 1235964		Splinter damage increased by 8%. Arcane Orb has a 100% chance to grant a stack of Arcane Harmony, up to 8 times. When Cold Front summons a Frozen Orb, increase your spell damage by 8% for 10 sec.
 1235965		Exceptional spells cast by your Phoenix adds an additional 0.2 sec to the duration of your next Hyperthermia. When your Phoenix expires, it empowers you even further beyond, granting Lesser Time Warp and 10% increased spell damage for 10 sec.
@@ -14668,7 +14668,7 @@
 1236249		This Decor will be added immediately on purchase to your House Chest.
 1236253		Casting Reaper's Mark grants 1 stack of Exterminate with 150% first scythe and 125% second scythe effectiveness.
 1236254		Exterminate deals 20% increased damage, and Reaper's Mark can stack up to 15 additional times. Upon exploding, Reaper's Mark increases your critical strike chance by 10% for 8 sec.
-1236259		Infliction of Sorrow extends the duration of your disease by an additional 4 sec on your main target, and Essence of the Blood Queen additionally increases your Mastery by 0.5% per stack.
+1236259		Infliction of Sorrow extends the duration of your disease by an additional 4.0 sec on your main target, and Essence of the Blood Queen additionally increases your Mastery by 0.5% per stack.
 1236260		Infliction of Sorrow deals 50% increased damage, and Vampiric Strike increases the damage of your Dancing Rune Weapons by 20% for 8 sec. Multiple applications may overlap.
 1236309		Collect the appearances of the Ashvane Smuggler's Attire.
 1236330		Ravage has a 40% chance to make you Ravage your target again 4 sec later at 60% effectiveness.
@@ -14704,10 +14704,10 @@
 1236390		Hammer and Anvil also grants a stack of Masterwork, causing your next Holy Armament to cast one Lesser version of itself on a nearby ally for each stack.
 1236391		Your Empyrean Hammer deals 20% increased critical strike damage and its critical strikes have 50% chance to grant an additional stack of Light's Deliverance.
 1236392		Hammer of Light deals 35% increased damage to its primary target, strikes 3 additional secondary targets, and can now be cast 1 more time after Eye of Tyr.
-1236395		Casting Premonition of Piety or Premonition of Solace grants 2 stacks of Premonition of Insight at 100% effectiveness. Consuming a stack of Premonition of Insight increases your Haste by 1% for 10 sec. Multiple applications may overlap.
+1236395		Casting Premonition of Piety or Premonition of Solace grants 2 stacks of Premonition of Insight at 100% effectiveness. Consuming a stack of Premonition of Insight increases your Haste by 1.0% for 10 sec. Multiple applications may overlap.
 1236396		Void Blast damage is increased by 30% and Void Blast's cast time is reduced by 20%.
 1236397		Void Blast now also causes Entropic Rift to grow, Collapsing Void increases Entropic Rift's damage by an additional 10%, and the damage of your next Void Torrent is increased by up to 200% based on the size of Entropic Rift when it collapses.
-1236398		Halos reduce the cooldown of your Holy Word: Serenity and Holy Word: Sanctify by 5 sec and Resonant Energy additionally increases the healing of your Holy Words by 5%.
+1236398		Halos reduce the cooldown of your Holy Word: Serenity and Holy Word: Sanctify by 5 sec and Resonant Energy additionally increases the healing of your Holy Words by 5.0%.
 1236399		While Power Surge is active, every 2 casts of Devouring Plague adds another Halo to the effect at 100% effectiveness, up to 2 times.
 1236400		Symbols of Death increases the effectiveness of all Deathstalker damage effects and damage bonuses by 40% while active.
 1236401		Symbols of Death has 3 sec increased duration and consumes an application of your active Deathstalker's Mark when activated.
@@ -14717,7 +14717,7 @@
 1236405		Coup de Grace may now be activated a second time within 5 sec, dealing 150% of normal damage.
 1236406		Ancestral Swiftness summons an empowered Ancestor for 15 sec that deals 10% increased damage and healing.
 1236407		Ancestral Swiftness increases the damage and healing of your spells by 25%, reduces the mana cost of your spells by 25%, and increases the recharge rate of Lava Burst by 50% for 8 sec.
-1236408		Ascendance has a 100% chance to grant a charge of Tempest and every 8 Awakening Storms now activates Ascendance for 6 sec.
+1236408		Ascendance has a 100% chance to grant a charge of Tempest and every 8 Awakening Storms now activates Ascendance for 6.0 sec.
 1236410		After you consume all the Whirling Element Motes, you cast Downpour at 200% effectiveness at your Surging Totem's location.
 1236411		After casting Downpour, your next Chain Heal, Healing Wave, or Healing Surge casts again at 150% effectiveness.
 1236413		Mark of Xavius increases Blackened Soul damage by an additional 3% per stack. Malevolence increases the stack count of Wither by an additional 2 stacks.
@@ -17046,7 +17046,7 @@
 1264819		Eruption damage increased by 10%.
 1264820		While Ebon Might is active, empower spells deal 10% more damage and cool down 10% faster.
 1264821		Azure Sweep damage increased by 50% and its damage against your primary target is increased by an additional 100%.
-1264822		Eternity Surge grants 1 additional charge of Azure Sweep. Casting Azure Sweep reduces the cooldown of Eternity Surge by 2 sec.
+1264822		Eternity Surge grants 1 additional charge of Azure Sweep. Casting Azure Sweep reduces the cooldown of Eternity Surge by 2.0 sec.
 1264823		Verdant Embrace healing increased by 20% and cooldown reduced by 2 sec.
 1264824		Verdant Embrace grows an Emerald Blossom on your target at 100% effectiveness.
 1264825		Bestial Wrath's direct damage is increased by 25%.
@@ -17054,10 +17054,10 @@
 1264828		Precise Shots damage increased by an additional 20%.
 1264830		Wildfire Bomb damage increased by 10%.
 1264831		Wildfire Bomb provokes an additional Strike as One at 100% effectiveness.
-1264832		Each Arcane Charge increases your critical strike chance by 1%.
+1264832		Each Arcane Charge increases your critical strike chance by 1.0%.
 1264833		The critical strike damage of your Arcane spells is increased by 10%.
 1264834		Pyroblast and Flamestrike deal 6% increased damage.
-1264835		Casting Pyroblast or Flamestrike reduces the cooldown of Fire Blast by 0.3 sec.
+1264835		Casting Pyroblast or Flamestrike reduces the cooldown of Fire Blast by 0.30 sec.
 1264836		Flurry damage increased by 10% and Flurry has a 10% chance to grant Fingers of Frost.
 1264837		Fingers of Frost increases Shatter's damage by 15%.
 1264838		Keg Smash damage increased by 10%. Breath of Fire damage increased by 10%.
@@ -17074,20 +17074,20 @@
 1264850		Flash Heal, Shadow Mend, and Power Word: Radiance healing increased by 25%.
 1264851		Atonements applied by Flash Heal and Power Word: Radiance last an additional 3 sec.
 1264852		Casting Benediction has a high chance to summon a Divine Image.
-1264853		Divine Image lasts for an additional 3 seconds and its healing and damage is increased by 30%.
+1264853		Divine Image lasts for an additional 3.0 seconds and its healing and damage is increased by 30%.
 1264854		Shadow Word: Madness damage increased by 10% and Insanity cost reduced by 5.
 1264855		Shadowy Apparitions and Void Apparitions damage increased by 40%.
 1264856		Garrote's damage is increased by 30% and it also applies your weapon poisons.
 1264857		Garrote's Energy cost is reduced by 10. Mutilate, Ambush and Fan of Knives deal 25% increased damage to targets affected by your weapon poisons.
 1264858		Blade Rush's damage is increased by 30% and its damage to your primary target is increased by an additional 15%.
 1264859		Blade Rush's cooldown is reduced by 6 sec and it increases your damage dealt by 5% for 8 sec.
-1264860		Finishing moves deal 1% more damage per combo point spent.
-1264861		Shadow Blades has 4 sec increased duration and causes your attacks to deal an additional 6% damage as Shadow.
+1264860		Finishing moves deal 1.0% more damage per combo point spent.
+1264861		Shadow Blades has 4.0 sec increased duration and causes your attacks to deal an additional 6.0% damage as Shadow.
 1264862		Casting Stormkeeper grants 15% haste for 10 sec.
 1264863		Stormkeeper grants 1 additional stack and increases the damage of Lightning Bolt and Chain Lightning by 25%.
 1264864		Stormstrike deals 15% increased damage and Lava Lash deals 15% increased damage.
 1264865		Crash Lightning weapon enhancement effect additionally increases your Mastery by 2%.
-1264866		Unleash Life's cooldown is reduced by 3 sec and its direct healing is increased by 50%.
+1264866		Unleash Life's cooldown is reduced by 3.0 sec and its direct healing is increased by 50%.
 1264867		Unleash Life affects an additional spell cast at 100% effectiveness.
 1264868		Add this Decor to your House Chest.
 1264869		Unstable Affliction and Seed of Corruption damage increased by 10%.
@@ -17097,7 +17097,7 @@
 1264873		Chaos Bolt and Rain of Fire damage increased by 5%.
 1264874		Conflagrate generates 2 additional Soul Shard fragments and its damage is increased by 10%.
 1264875		Mortal Strike and Cleave damage increased by 5%. Colossus Smash increases damage taken by an additional 3%.
-1264876		Damaging a target affected by Colossus Smash with Mortal Strike or Cleave that hits 3 or more targets extends Colossus Smash's effect on them by 1 sec.
+1264876		Damaging a target affected by Colossus Smash with Mortal Strike or Cleave that hits 3 or more targets extends Colossus Smash's effect on them by 1.0 sec.
 1264877		Rampage damage increased by 10% and Odyn's Fury damage increased by 10%.
 1264878		Rampage reduces the cooldown of Odyn's Fury by 2.5 sec and Odyn's Fury damage is increased by an additional 10%.
 1264879		Shield Slam damage increased by 10% and Shield Charge damage increased by 100%.
@@ -18470,7 +18470,7 @@
 1296574		When their energy depletes, Wild Imps have a 20% chance to fling themselves at their target and Implode at 350% effectiveness to their main target and 315% effectiveness to other targets.
 1296575		Each target affected by your Renew increases the critical strike chance of your spells and abilities by 2%, up to 6%.
 1296576		Renew healing increased by 10%. Light's Resurgence now has a 100% chance to leave a Renew on the first target Prayer of Mending heals.
-1296577		Penance damage and healing increased by 20%. Casting Penance reduces the cooldown of Mind Blast by 2 sec.
+1296577		Penance damage and healing increased by 20%. Casting Penance reduces the cooldown of Mind Blast by 2.0 sec.
 1296578		After casting Mind Blast, your next Power Word: Shield or Void Shield absorbs 25% more damage.
 1296579		Tentacle Slam's cooldown is reduced by 3 sec and its damage is increased by 100%.
 1296580		Tentacle Slam has a 100% chance to grant a free use of Void Volley at 100% effectiveness.
@@ -18493,8 +18493,8 @@
 1296609		Rejuvenation has a 15% chance to grant Genesis, causing all your heal over time effects to heal for 15% more for 8 sec. Multiple applications may overlap.
 1296610		Nature's Swiftness, Tranquility, and Convoke the Spirits have a 100% chance to grant Genesis, and Genesis duration is increased by 8 sec.
 1296611		Blade Dance, Chaos Strike, and Essence Break have 12% increased damage.
-1296612		Essence Break now applies and benefits from the effects of Cycle of Hatred, has 35% increased initial strike damage, and has 2 sec increased duration.
-1296613		Sigil of Flame's damage over time is increased by 50%. Soul Cleave increases the duration of Sigil of Flame on your primary target by 2 sec.
+1296612		Essence Break now applies and benefits from the effects of Cycle of Hatred, has 35% increased initial strike damage, and has 2.0 sec increased duration.
+1296613		Sigil of Flame's damage over time is increased by 50%. Soul Cleave increases the duration of Sigil of Flame on your primary target by 2.0 sec.
 1296614		Immolation Aura and Sigil of Spite have 100% increased damage against targets affected by your Sigil of Flame.
 1296616		Soulburst generates 2 Soul Fragments and grants Moment of Craving. Reap deals 10% increased damage.
 1296619		Rising Sun Kick deals 30% increased damage and Rushing Wind Kick's healing is increased by 100%.
@@ -18503,13 +18503,13 @@
 1296624		Fists of Fury increases the damage of your next Rising Sun Kick by 10% or Spinning Crane Kick by 20% each time it strikes, stacking up to 6 times.
 1296625		Earth Shock, Earthquake, and Elemental Blast damage increased by 25%.
 1296627		Voltaic Blaze causes your primary target to erupt in a Fire Nova every 2 sec for 6 sec. Fire Nova deals 200% increased damage to the primary target of your Voltaic Blaze.
-1296628		Fire Nova reduces the cooldown of Crash Lightning by 2 sec and increases the damage of your next Crash Lightning by 8%, stacking up to 5 times.
-1296629		Healing Wave and Chain Heal have a chance to create a Healing Rain at the target's location for 8 sec.
+1296628		Fire Nova reduces the cooldown of Crash Lightning by 2.0 sec and increases the damage of your next Crash Lightning by 8%, stacking up to 5 times.
+1296629		Healing Wave and Chain Heal have a chance to create a Healing Rain at the target's location for 8.0 sec.
 1296631		Barbed Shot causes your pets to stomp one additional time at 50% effectiveness.
 1296632		Stomp causes your next Cobra Shot to either benefit from Beast Cleave at 30% effectiveness, or strike your primary target for 20% additional damage, stacking up to 4 times.
-1296633		Explosive Shot lasts 1 sec longer and deals 5% increased damage.
+1296633		Explosive Shot lasts 1.0 sec longer and deals 5% increased damage.
 1296634		Aimed Shot and Rapid Fire damage increased by 5%. Each time Explosive Shot causes a burst of damage, the cooldown of Aimed Shot and Rapid Fire is reduced by 0.5 sec.
-1296635		Each blast of Boomstick extends the duration of Mongoose Fury by 1 sec. Mongoose Fury effects are increased by 10%.
+1296635		Each blast of Boomstick extends the duration of Mongoose Fury by 1.0 sec. Mongoose Fury effects are increased by 10%.
 1296637		Upheaval's cooldown is reduced by 10 sec.
 1296638		Upheaval magnifies your Fate Mirror effects for 8 sec, increasing the amount of damage echoed to 45%.
 1296639		Shattering Star's damage is increased by 50%, and it always casts as if you had reached maximum empower level.
@@ -18520,7 +18520,7 @@
 1296645		Raging Blow damage increased by 15%. During Recklessness Raging Blow extends the duration of Recklessness by 2 sec, up to 6 sec.
 1296646		Bloodthirst damage increased by 10%. During Recklessness Bloodthirst increases the critical strike bonus of Recklessness by 3%, up to 6%.
 1296647		Your free Revenges deal 15% additional damage and cause your next Shield Slam to deal 20% additional damage.
-1296650		When you Death Strike, gain a stack of Blood Debt, increasing Strength by 0.5%, up to 5%. When Blood Debt reaches 10 stacks, your next Marrowrend consumes it granting 10% Strength for 10 sec.
+1296650		When you Death Strike, gain a stack of Blood Debt, increasing Strength by 0.5%, up to 5.0%. When Blood Debt reaches 10 stacks, your next Marrowrend consumes it granting 10% Strength for 10 sec.
 1296652		Each time Remorseless Winter damages at least 1 enemy, gain Freezing Tempest which grants 1% attack speed and 2% increased Icy Death Torrent damage for 5 sec, stacking.
 1296653		Remorseless Winter deals damage 25% more frequently, and Freezing Tempest lasts 5 sec longer.
 1296654		Your Magus of the Dead and Lord of the Dead cast a more powerful Necrotic Bolt instead of Frostbolt, and Withering Grasp instead of Shadow Bolt.

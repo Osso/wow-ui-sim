@@ -149,10 +149,10 @@ class EffectText(SpellText):
         return super().resolve(spell, text)
 
     def expression(self, spell, match):
-        """INFERRED: `${...}.2` has at most two decimals, and `${...}` is a whole number."""
+        """VERIFIED (answer 317): `${...}.2` has two decimals, and `${...}` is a whole number."""
         body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match[1])
         try:
-            return grouped(number(round(float(arithmetic(body)), int(match[2] or 0))))
+            return grouped(f"{abs(arithmetic(body)):.{match[2] or 0}f}")
         except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
             return match[0]
 

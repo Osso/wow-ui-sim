@@ -4301,7 +4301,7 @@
 56176		Your Prayer of Healing spell also heals an additional 20% of its initial heal over 6 sec.
 56177		Increases the duration of your Psychic Scream by 2 sec. and increases its cooldown by 8 sec.
 56178		Reduces the duration of your Renew by 3 sec. but increases the amount healed each tick by 25%.
-56179		Reduces the cast time of your Shackle Undead by 1 sec.
+56179		Reduces the cast time of your Shackle Undead by 1.0 sec.
 56180		Targets below 35% health take an additional 10% damage from your Shadow Word: Death spell.
 56181		Increases the damage done by your Mind Flay spell by 10% when your target is afflicted with Shadow Word: Pain.
 56182		Your Smite spell inflicts an additional 20% damage against targets afflicted by Holy Fire.
