@@ -125,7 +125,7 @@ impl SimState {
     }
 
     /// The power and the bonus bar follow the active form.
-    fn follow_active_form(&mut self) {
+    pub(crate) fn follow_active_form(&mut self) {
         self.select_form_power();
         self.refresh_bonus_bar();
     }
@@ -278,9 +278,6 @@ impl SimState {
         let newest = self.newest_form_buff(|id| source::form_id(id) != 0 || self.is_listed(id));
         if newest != active {
             self.set_form(newest);
-        } else {
-            // The buff of an unlisted form is its active state.
-            self.follow_active_form();
         }
     }
 }

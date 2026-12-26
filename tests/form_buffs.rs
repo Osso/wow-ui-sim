@@ -295,3 +295,37 @@ fn prowl_needs_cat_form_where_the_spell_data_says_so() {
         ),
     );
 }
+
+#[test]
+fn a_buff_without_a_form_keeps_the_power_of_the_host() {
+    run(
+        &druid(),
+        r#"
+        A_Admin.SetPlayerPower(50, 100, 3)
+        A_Admin.AddBuff(1459, "Arcane Intellect", "135932", 0, 0)
+        A_Admin.RemoveBuff(1459)
+        assert(UnitPowerType("player") == 3 and UnitPower("player") == 50)
+        "#,
+    );
+}
+
+/// Bear Form (5487) is a lower rank here, so only its buff holds the form.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-retail",
+    feature = "client-ptr"
+)))]
+#[test]
+fn an_unlisted_form_ends_with_its_buff() {
+    run(
+        &druid(),
+        r#"
+        A_Admin.LearnSpell(5487)
+        cast(5487)
+        assert(UnitPowerType("player") == 1 and C_ActionBar.GetBonusBarOffset() == 3)
+        A_Admin.RemoveBuff(5487)
+        assert(UnitPowerType("player") == 0 and C_ActionBar.GetBonusBarOffset() == 0)
+        assert(GetShapeshiftForm() == 0)
+        "#,
+    );
+}

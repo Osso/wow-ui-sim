@@ -215,7 +215,13 @@ pub(crate) fn change_form(
         let mut sim = borrow_state_mut(state)?;
         let before = sim.form_state();
         change(&mut sim);
-        sim.form_change_since(before)
+        // The buff of an unlisted form is its active state, so a change of the buffs alone can
+        // change the form. Without a new form the power of the host stays.
+        let change = sim.form_change_since(before);
+        if change.has_new_form() {
+            sim.follow_active_form();
+        }
+        sim.form_change_since(change.before)
     };
     Ok(publish_form_change(state, &change))
 }
