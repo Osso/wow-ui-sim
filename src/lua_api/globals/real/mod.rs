@@ -170,6 +170,7 @@ pub(crate) mod glue_select_character;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod glue_selection;
 pub mod glue_state;
+pub(crate) mod glue_vas_lock;
 pub mod glyph_state;
 pub mod gossip_probes;
 pub(crate) mod group_role_counts;

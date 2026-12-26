@@ -15,7 +15,6 @@ use rilua::{LuaResult, Val};
 const GLOBALS: &[(&str, rilua::RustFn)] = &[
     ("GetCharacterInfo", get_character_info),
     ("DeleteCharacter", delete_character),
-    ("IsCharacterVASLocked", is_character_vas_locked),
     ("IsCharacterSelfFound", is_character_self_found),
     ("CanCreateCharacter", can_create_character),
     ("GetSoMNotificationEnabled", get_som_notification_enabled),
@@ -288,12 +287,6 @@ fn is_character_self_found(state: &mut LuaState) -> LuaResult<u32> {
         })
     };
     state.push(Val::Bool(found));
-    Ok(1)
-}
-
-/// The simulator has no value-added services, so no character is locked by one.
-fn is_character_vas_locked(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
     Ok(1)
 }
 

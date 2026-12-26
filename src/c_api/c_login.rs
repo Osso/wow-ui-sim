@@ -237,6 +237,13 @@ fn register_classic_character_select(env: &WowLuaEnv, is_glue: bool) {
 
 /// Update screen-scoped C_Login members.
 pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
+    if ACTIVE != ClientProfile::Wrath {
+        crate::lua_api::globals::real::glue_vas_lock::update_registration(
+            env.lua.borrow_mut().state_mut(),
+            screen.is_glue(),
+        )
+        .expect("register Glue-only IsCharacterVASLocked");
+    }
     register_classic_character_select(env, screen.is_glue());
     #[cfg(any(
         feature = "client-mists",
