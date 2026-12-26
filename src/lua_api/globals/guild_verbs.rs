@@ -98,7 +98,7 @@ pub(crate) fn guild_leave(state: &mut LuaState) -> LuaResult<u32> {
         st.world.guild_num_members = 0;
         st.world.guild_members.clear();
         st.world.guild_motd.clear();
-        st.world.guild_club_id = None;
+        st.world.supplied_guild_club_id = None;
         st.world.guild_is_officer = false;
     }
     queue_roster_update(&mut *borrow_state_mut(state)?);

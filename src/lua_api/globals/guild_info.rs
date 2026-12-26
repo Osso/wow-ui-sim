@@ -3,7 +3,7 @@
 //!
 //! Backed by `SimState::world`:
 //!
-//! - `GetClubId()` — returns `world.guild_club_id` string, or nil.
+//! - `GetClubId()` — the club ID of the guild, or nil; also `C_Club.GetGuildClubId()`.
 //! - `IsDiscordStreamSeparate()` — false; Discord guild stream separation is not modeled.
 //! - `IsGuildOfficer()` — `world.guild_is_officer` (default false).
 //! - `CanSpeakInGuildChat()` — `world.guild_can_speak_in_chat` (default true;
@@ -22,7 +22,7 @@
 //! - `SetGuildRankOrder(guid, rankOrder)` — update the supplied member rank.
 //!
 //! Admin:
-//! - `A_Admin.SetGuildClubId(id?)` — nil / empty clears.
+//! - `A_Admin.SetGuildClubId(id?)` — nil / empty restores the ID of the scenario.
 //! - `A_Admin.SetGuildIsOfficer(b?)` / `A_Admin.SetGuildCanSpeakInChat(b?)` —
 //!   no-arg defaults to true.
 //! - `A_Admin.SetGuildMOTD(text?)` / `A_Admin.SetGuildInfoText(text?)` —
@@ -46,7 +46,10 @@ use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub fn get_club_id(state: &mut LuaState) -> LuaResult<u32> {
-    let club_id = borrow_state(state)?.world.guild_club_id.clone();
+    let club_id = borrow_state(state)?
+        .world
+        .guild_club_id()
+        .map(str::to_owned);
     match club_id {
         Some(id) => {
             let val = create_string(state, &id);
@@ -429,10 +432,10 @@ fn register_guild_challenge_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-/// `A_Admin.SetGuildClubId(id?)` — pass nil or empty string to clear.
+/// `A_Admin.SetGuildClubId(id?)` — nil or an empty string restores the ID of the scenario.
 pub fn admin_set_guild_club_id(state: &mut LuaState) -> LuaResult<u32> {
     let id = Option::<String>::from_stack(state, 1)?.filter(|s| !s.is_empty());
-    borrow_state_mut(state)?.world.guild_club_id = id;
+    borrow_state_mut(state)?.world.supplied_guild_club_id = id;
     Ok(0)
 }
 
