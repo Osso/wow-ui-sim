@@ -47,7 +47,7 @@ pub struct CharacterCreationState {
 #[cfg(not(feature = "client-ptr"))]
 mod registrar {
     use super::{CreateCharacterCall, FactionArgument};
-    use crate::c_api::helpers::bad_argument;
+    use crate::c_api::helpers::{bad_argument, lua_text_bytes};
     use crate::lua_api::methods::{borrow_state_mut, table_set_static};
     use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
     use rilua::vm::gc::arena::GcRef;
@@ -128,18 +128,8 @@ mod registrar {
     }
 
     fn text_argument(state: &LuaState, index: i32) -> LuaResult<Vec<u8>> {
-        let value = stack_val(state, index);
-        match value {
-            Val::Str(reference) => state
-                .gc
-                .string_arena
-                .get(reference)
-                .map(|s| s.data().to_vec()),
-            // Val's formatter uses the VM's Lua numeric-text representation.
-            Val::Num(_) => Some(value.to_string().into_bytes()),
-            _ => None,
-        }
-        .ok_or_else(|| bad_argument(index, "CreateCharacter", CREATE_USAGE))
+        lua_text_bytes(state, stack_val(state, index))
+            .ok_or_else(|| bad_argument(index, "CreateCharacter", CREATE_USAGE))
     }
 
     fn create_character(state: &mut LuaState) -> LuaResult<u32> {

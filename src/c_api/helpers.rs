@@ -126,6 +126,20 @@ pub(crate) fn read_untainted_signed32(
         })
 }
 
+/// Bytes of a Lua string, or of a number converted with Lua's `%.14g` rule.
+pub(crate) fn lua_text_bytes(state: &LuaState, value: Val) -> Option<Vec<u8>> {
+    match value {
+        Val::Str(reference) => state
+            .gc
+            .string_arena
+            .get(reference)
+            .map(|string| string.data().to_vec()),
+        // Val's formatter uses the VM's Lua numeric-text representation.
+        Val::Num(_) => Some(value.to_string().into_bytes()),
+        _ => None,
+    }
+}
+
 /// Required Lua string, or a number converted with Lua's `%.14g` rule.
 #[cfg(feature = "retail-12-0-0")]
 pub(crate) fn read_untainted_string_argument(
@@ -135,16 +149,7 @@ pub(crate) fn read_untainted_string_argument(
     usage: &str,
 ) -> LuaResult<Vec<u8>> {
     let (value, _) = read_untainted_value(state, index, function, usage)?;
-    let bytes = match value {
-        Val::Str(reference) => state
-            .gc
-            .string_arena
-            .get(reference)
-            .map(|string| string.data().to_vec()),
-        Val::Num(_) => Some(value.to_string().into_bytes()),
-        _ => None,
-    };
-    bytes.ok_or_else(|| bad_argument(index, function, usage))
+    lua_text_bytes(state, value).ok_or_else(|| bad_argument(index, function, usage))
 }
 
 /// Read a required numeric enum whose low byte must not exceed `max`
