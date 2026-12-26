@@ -21,10 +21,7 @@ const HELPERS: &str = r#"
         pair(false, false, "action query", C_ActionBar.IsUsableAction(slot))
     end
     function cooldownDuration(spell)
-        if C_Spell.GetSpellCooldown then
-            return C_Spell.GetSpellCooldown(spell).duration
-        end
-        return select(2, GetSpellCooldown(spell))
+        return C_Spell.GetSpellCooldown(spell).duration
     end
 "#;
 

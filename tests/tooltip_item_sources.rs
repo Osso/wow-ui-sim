@@ -147,7 +147,7 @@ fn c_tooltip_info_item_source_aliases_delegate_to_existing_paths() {
             local viaEquipmentLocation = C_TooltipInfo.GetItem({ equipmentSlotIndex = 16 })
 
             local spellBaseline = C_TooltipInfo.GetSpellByID(19750)
-            local spellByLink = C_TooltipInfo.GetSpell(GetSpellLink(19750))
+            local spellByLink = C_TooltipInfo.GetSpell(C_Spell.GetSpellLink(19750))
 
             if bagItem.lines[1].leftText ~= baseline.lines[1].leftText then
                 return "bag_item_should_match_item_by_id"

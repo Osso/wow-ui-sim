@@ -260,11 +260,12 @@ fn test_get_inventory_item_cooldown() {
 #[test]
 fn test_get_spell_link() {
     let env = env();
-    let link: String = env.eval("return GetSpellLink(100)").unwrap();
+    let link: String = env.eval("return C_Spell.GetSpellLink(100)").unwrap();
     assert!(link.contains("Hspell:100"));
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_spell_icon() {
     let env = env();
     let icon: i32 = env.eval("return GetSpellIcon(100)").unwrap();
@@ -272,6 +273,7 @@ fn test_get_spell_icon() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_spell_icon_unknown() {
     let env = env();
     let icon: i32 = env.eval("return GetSpellIcon(999999999)").unwrap();

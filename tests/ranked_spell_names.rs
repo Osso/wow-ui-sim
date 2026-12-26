@@ -114,9 +114,8 @@ fn cooldown_by_name_reads_the_highest_known_rank() {
     );
     env.exec(
         r#"
-        assert(select(2, GetSpellCooldown("Flash of Light")) == 8)
-        assert(select(2, GetSpellCooldown("Flash of Light(Rank 1)")) == 0)
         assert(C_Spell.GetSpellCooldown("Flash of Light").duration == 8)
+        assert(C_Spell.GetSpellCooldown("Flash of Light(Rank 1)").duration == 0)
         "#,
     )
     .expect("cooldown by name");

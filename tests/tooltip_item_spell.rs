@@ -121,7 +121,7 @@ fn test_set_hyperlink_short_format() {
 fn test_set_hyperlink_spell_link_populates_spell_tooltip() {
     let env = WowLuaEnv::new().unwrap();
 
-    env.exec(r#"GameTooltip:SetHyperlink(GetSpellLink(19750))"#)
+    env.exec(r#"GameTooltip:SetHyperlink(C_Spell.GetSpellLink(19750))"#)
         .unwrap();
 
     let num_lines: i32 = env.eval("return GameTooltip:NumLines()").unwrap();

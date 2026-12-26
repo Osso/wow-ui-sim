@@ -143,7 +143,7 @@ const CHAT_LINKS: &str = r#"
         local title = tip:GetLeftLine(1):GetText()
         assert(title == expected, 'wrong chat tooltip title: ' .. title)
     end
-    click(assert(GetSpellLink(19750)), 'Flash of Light')
+    click(assert(C_Spell.GetSpellLink(19750)), 'Flash of Light')
     click(assert(GetAchievementLink(achievement)), expectedTitle)
 "#;
 

@@ -412,7 +412,7 @@ fn test_c_tooltip_info_get_hyperlink_returns_item_and_spell_tooltips() {
         .eval(
             r#"
             local itemTooltip = C_TooltipInfo.GetHyperlink("|cff0070dd|Hitem:2852:0:0:0:0:0:0:0:0:0|h[Copper Chain Pants]|h|r")
-            local spellTooltip = C_TooltipInfo.GetHyperlink(GetSpellLink(19750))
+            local spellTooltip = C_TooltipInfo.GetHyperlink(C_Spell.GetSpellLink(19750))
             if not itemTooltip or not spellTooltip then
                 return false
             end

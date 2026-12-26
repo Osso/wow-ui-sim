@@ -22,7 +22,7 @@ fn forever_original_gamepad_slot_clear_validates_storage_ranges() {
         assert(HasAction(1))
         clear(first, false)
         assert(HasAction(first) == false and HasAction(1) == true)
-        PickupSpell(853)
+        C_Spell.PickupSpell(853)
         local kind, id = GetCursorInfo()
         assert(kind == 'spell' and id == 853)
         for _, slot in ipairs({1, 10, 19}) do
@@ -330,7 +330,7 @@ fn forever_player_storage_disjoint_actions_preserve_player_and_pet_slots() {
                 if slot then
                     assert(slot == base + count, "contiguous 84-slot allocation")
                     assert(GetActionInfo(slot) == nil)
-                    PickupSpell(19750)
+                    C_Spell.PickupSpell(19750)
                     PlaceAction(slot)
                     local kind, id = GetActionInfo(slot)
                     assert(kind == "spell" and id == 19750)

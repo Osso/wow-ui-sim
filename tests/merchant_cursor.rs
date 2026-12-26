@@ -69,7 +69,7 @@ fn pickup_merchant_item_clears_for_invalid_inputs() {
         }
         for index, pickup in ipairs(invalidCalls) do
             ClearCursor()
-            PickupSpell(853)
+            C_Spell.PickupSpell(853)
             local ok, err = pcall(pickup)
             assert(ok, tostring(err))
             assert(select('#', GetCursorInfo()) == 0, 'invalid pickup ' .. index .. ' kept cursor')

@@ -6,7 +6,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn pet_crit_chances_read_independent_percentages() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetPetCombatStats(8.5, 13.25, 4, 2, -1)
         local melee, spell = GetPetCritChance()
         assert(melee == 8.5 and spell == 13.25)
@@ -14,59 +15,74 @@ fn pet_crit_chances_read_independent_percentages() {
         melee, spell = GetPetCritChance()
         assert(melee == 21.75 and spell == 3.5)
         assert(select('#', GetPetCritChance()) == 2)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn pet_dodge_reads_supplied_percentage() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetPetCombatStats(8.5, 13.25, 4.5, 2, -1)
         assert(GetPetDodgeChance() == 4.5)
         A_Admin.SetPetCombatStats(21.75, 3.5, 6.25, -2, 9)
         assert(GetPetDodgeChance() == 6.25)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn pet_melee_hit_reads_supplied_modifier() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetPetCombatStats(8.5, 13.25, 4, 2.5, -1)
         assert(GetPetHitChanceModifier() == 2.5)
         A_Admin.SetPetCombatStats(21.75, 3.5, 6, -2.25, 9)
         assert(GetPetHitChanceModifier() == -2.25)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn pet_spell_hit_reads_supplied_modifier() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetPetCombatStats(8.5, 13.25, 4, 2, -1.5)
         assert(GetPetSpellHitChanceModifier() == -1.5)
         A_Admin.SetPetCombatStats(21.75, 3.5, 6, -2, 9.25)
         assert(GetPetSpellHitChanceModifier() == 9.25)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn earned_talent_point_reads_lifetime_history() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetHasEarnedTalentPoint(false)
         assert(C_SpecializationInfo.HasPlayerEarnedATalentPoint() == false)
         A_Admin.SetHasEarnedTalentPoint(true)
         assert(C_SpecializationInfo.HasPlayerEarnedATalentPoint() == true)
         A_Admin.SetHasEarnedTalentPoint(false)
         assert(C_SpecializationInfo.HasPlayerEarnedATalentPoint() == false)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn selected_talent_button_reads_award_history() {
     let env = load_selected_game_ui();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_MicroMenu'))
         assert(TalentMicroButton.talentsOnly)
         A_Admin.SetHasEarnedTalentPoint(false)
@@ -78,13 +94,16 @@ fn selected_talent_button_reads_award_history() {
         A_Admin.SetHasEarnedTalentPoint(false)
         UpdateMicroButtons()
         assert(not TalentMicroButton:IsEnabled() and TalentMicroButton.minLevel ~= nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn encounter_completion_reads_supplied_map_records() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetEncounterJournalMapEncounters(84, {
             {encounterID=101,mapX=0.25,mapY=0.5,completed=true},
             {encounterID=202,mapX=0.75,mapY=0.5,completed=false},
@@ -100,32 +119,40 @@ fn encounter_completion_reads_supplied_map_records() {
         assert(C_EncounterJournal.IsEncounterComplete(101) == false)
         assert(C_EncounterJournal.IsEncounterComplete(202) == true)
         assert(#C_EncounterJournal.GetEncountersOnMap(84) == 1)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn cursor_money_query_tracks_pickup_and_drop() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetMoney(1000)
         assert(CursorHasMoney() == false)
         PickupPlayerMoney(300)
         assert(CursorHasMoney() == true and GetCursorMoney() == 300)
         DropCursorMoney()
         assert(CursorHasMoney() == false and GetCursorMoney() == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn cursor_spell_query_tracks_pickup_and_clear() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(CursorHasSpell() == false)
-        PickupSpell(6603)
+        C_Spell.PickupSpell(6603)
         assert(CursorHasSpell() == true)
         ClearCursor()
         assert(CursorHasSpell() == false)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -140,36 +167,45 @@ fn account_item_binding_reads_catalog_metadata() {
         .borrow_mut()
         .item_overrides
         .insert(6451, bandage);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_Item.IsItemBindToAccount(6451) == true)
         assert(C_Item.IsItemBindToAccount('item:6451') == true)
         assert(C_Item.IsItemBindToAccount(19019) == false)
         assert(C_Item.IsItemBindToAccount(99999999) == false)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn spell_maximum_applications_reads_supplied_spell_records() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetSpellMaxCumulativeAuraApplications(101, 7)
         A_Admin.SetSpellMaxCumulativeAuraApplications(202, 13)
         assert(C_Spell.GetSpellMaxCumulativeAuraApplications(101) == 7)
         assert(C_Spell.GetSpellMaxCumulativeAuraApplications(202) == 13)
         A_Admin.SetSpellMaxCumulativeAuraApplications(101, 9)
         assert(C_Spell.GetSpellMaxCumulativeAuraApplications(101) == 9)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn tiered_entrance_type_reads_distinct_supplied_types() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetTieredEntranceType(1)
         assert(C_DelvesUI.GetTieredEntranceType() == 1)
         A_Admin.SetTieredEntranceType(3)
         assert(C_DelvesUI.GetTieredEntranceType() == 3)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -202,57 +238,70 @@ fn perks_category_info_reads_distinct_supplied_rows() {
 #[test]
 fn renown_info_reads_distinct_faction_levels() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetMajorFactionRenown(2507, 4, 20)
         A_Admin.SetMajorFactionRenown(2508, 9, 20)
         assert(C_MajorFactions.GetMajorFactionRenownInfo(2507).renownLevel == 4)
         assert(C_MajorFactions.GetMajorFactionRenownInfo(2508).renownLevel == 9)
         A_Admin.SetMajorFactionRenown(2507, 11, 20)
         assert(C_MajorFactions.GetMajorFactionRenownInfo(2507).renownLevel == 11)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn profiling_event_cpu_reads_supplied_snapshots() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetProfilingSnapshot(12.5, 7, 3.25, 2, 9.75)
         local time, count = GetEventCPUUsage()
         assert(time == 12.5 and count == 7)
         A_Admin.SetProfilingSnapshot(13.5, 10, 4.25, 3, 15.75)
         time, count = GetEventCPUUsage()
         assert(time == 13.5 and count == 10)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn profiling_function_cpu_reads_supplied_snapshots() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetProfilingSnapshot(12.5, 7, 3.25, 2, 9.75)
         local time, count = GetFunctionCPUUsage()
         assert(time == 3.25 and count == 2)
         A_Admin.SetProfilingSnapshot(13.5, 10, 4.25, 3, 15.75)
         time, count = GetFunctionCPUUsage()
         assert(time == 4.25 and count == 3)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn profiling_script_cpu_reads_supplied_snapshots() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetProfilingSnapshot(12.5, 7, 3.25, 2, 9.75)
         assert(GetScriptCPUUsage() == 9.75)
         A_Admin.SetProfilingSnapshot(13.5, 10, 4.25, 3, 15.75)
         assert(GetScriptCPUUsage() == 15.75)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn item_set_bonus_query_reads_distinct_supplied_relations() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetItemSetBonuses(70, 25, {111, 222})
         A_Admin.SetItemSetBonuses(70, 36, {333})
         local a = C_Item.GetSetBonusesForSpecializationByItemID(70, 25)
@@ -260,32 +309,40 @@ fn item_set_bonus_query_reads_distinct_supplied_relations() {
         assert(#a == 2 and a[1] == 111 and a[2] == 222)
         assert(#b == 1 and b[1] == 333)
         assert(C_Item.GetSetBonusesForSpecializationByItemID(71, 25) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn maw_power_link_reads_distinct_supplied_spell_ids() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetMawPowerLink(123, '|Hspell:123|h[One]|h')
         A_Admin.SetMawPowerLink(567, '|Hspell:567|h[Two]|h')
         assert(C_Spell.GetMawPowerLinkBySpellID(123) == '|Hspell:123|h[One]|h')
         assert(C_Spell.GetMawPowerLinkBySpellID(567) == '|Hspell:567|h[Two]|h')
         assert(C_Spell.GetMawPowerLinkBySpellID(890) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn active_timerunning_season_is_separate_from_player_season() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_TimerunningUI.GetActiveTimerunningSeasonID() == 0)
         A_Admin.SetActiveTimerunningSeasonID(3)
         A_Admin.SetTimerunningSeasonID(4)
         assert(C_TimerunningUI.GetActiveTimerunningSeasonID() == 3)
         A_Admin.SetActiveTimerunningSeasonID(8)
         assert(C_TimerunningUI.GetActiveTimerunningSeasonID() == 8)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -293,14 +350,20 @@ fn original_timerunning_util_selects_active_season_expansion() {
     let root = wow_ui_sim::client_profile::blizzard_ui_addons_dir();
     let toc = wow_ui_sim::toc::TocFile::from_file(
         &root.join("Blizzard_TimerunningUtil/Blizzard_TimerunningUtil.toc"),
-    ).unwrap();
-    assert!(toc.files.iter().any(|path| path.to_string_lossy() == "Blizzard_TimerunningUtil.lua"));
+    )
+    .unwrap();
+    assert!(
+        toc.files
+            .iter()
+            .any(|path| path.to_string_lossy() == "Blizzard_TimerunningUtil.lua")
+    );
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_TimerunningUtil'))
         assert(not C_Glue.IsOnGlueScreen())
         local seasons = Constants.TimerunningConsts
@@ -311,13 +374,16 @@ fn original_timerunning_util_selects_active_season_expansion() {
         assert(TimerunningUtil.GetTimerunningExpansion() == LE_EXPANSION_MISTS_OF_PANDARIA)
         A_Admin.SetActiveTimerunningSeasonID(seasons.TIMERUNNING_SEASON_LEGION)
         assert(TimerunningUtil.GetTimerunningExpansion() == LE_EXPANSION_LEGION)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn item_stats_and_deltas_project_distinct_supplied_links() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_Item.GetItemStats('item:25') == nil)
         A_Admin.SetItemStats('item:25', {ITEM_MOD_STAMINA_SHORT = 7, ITEM_MOD_STRENGTH_SHORT = 13})
         A_Admin.SetItemStats('item:36', {ITEM_MOD_STAMINA_SHORT = 21, ITEM_MOD_AGILITY_SHORT = 6})
@@ -331,13 +397,16 @@ fn item_stats_and_deltas_project_distinct_supplied_links() {
         assert(inverse.ITEM_MOD_STAMINA_SHORT == 14 and inverse.ITEM_MOD_AGILITY_SHORT == 6)
         assert(inverse.ITEM_MOD_STRENGTH_SHORT == -13)
         assert(C_Item.GetItemStatDelta('item:25', 'item:404') == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn lfg_lock_queries_project_two_supplied_rows() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(#C_LFGInfo.GetLFDLockStates() == 0)
         A_Admin.SetLfgQueueData({}, {
             {lfgID = 1203, reason = 1, hideEntry = false},
@@ -349,19 +418,24 @@ fn lfg_lock_queries_project_two_supplied_rows() {
         assert(rows[2].reason == 2 and rows[2].hideEntry == true)
         A_Admin.SetLfgQueueData({}, {})
         assert(#C_LFGInfo.GetLFDLockStates() == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn social_squelch_reads_supplied_state() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_SocialRestrictions.IsSquelched() == false)
         A_Admin.SetSocialSquelched(true)
         assert(C_SocialRestrictions.IsSquelched() == true)
         A_Admin.SetSocialSquelched(false)
         assert(C_SocialRestrictions.IsSquelched() == false)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 fn load_selected_game_ui() -> WowLuaEnv {
@@ -376,7 +450,8 @@ fn load_selected_game_ui() -> WowLuaEnv {
 #[test]
 fn selected_map_util_reads_distinct_bounty_set_maps() {
     let env = load_selected_game_ui();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_FrameXMLUtil'))
         A_Admin.SetBountySetMaps(91001, {1414, 1415})
         A_Admin.SetBountySetMaps(91002, {1434})
@@ -385,7 +460,9 @@ fn selected_map_util_reads_distinct_bounty_set_maps() {
         assert(#a == 2 and a[1] == 1414 and a[2] == 1415)
         assert(#b == 1 and b[1] == 1434)
         assert(#MapUtil.GetBountySetMaps(91003) == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -426,33 +503,40 @@ fn loot_style_reads_current_game_rule() {
 #[test]
 fn expansion_landing_unlock_reads_supplied_state() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_PlayerInfo.IsExpansionLandingPageUnlockedForPlayer(11) == false)
         A_Admin.SetExpansionLandingPageUnlocked(true)
         assert(C_PlayerInfo.IsExpansionLandingPageUnlockedForPlayer(11) == true)
         assert(C_PlayerInfo.IsExpansionLandingPageUnlockedForPlayer(10) == false)
         A_Admin.SetExpansionLandingPageUnlocked(false)
         assert(C_PlayerInfo.IsExpansionLandingPageUnlockedForPlayer(11) == false)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn pet_table_species_queries_use_distinct_catalog_rows() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local a = C_PetJournal.GetPetInfoTableBySpeciesID(39)
         local b = C_PetJournal.GetPetInfoTableBySpeciesID(87)
         -- PetJournalPetInfo.petType is a luaIndex, not the zero-based DB2 enum.
         assert(a.speciesID == 39 and a.name == 'Mechanical Squirrel' and a.petType == 10)
         assert(b.speciesID == 87 and b.name == 'Sprite Darter Hatchling' and b.petType == 7)
         assert(C_PetJournal.GetPetInfoTableBySpeciesID(999999) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn pet_table_guid_queries_use_distinct_owned_records() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local guidA = C_PetJournal.GetPetInfoByIndex(1)
         local guidB = C_PetJournal.GetPetInfoByIndex(3)
         local a = C_PetJournal.GetPetInfoTableByPetID(guidA)
@@ -460,7 +544,9 @@ fn pet_table_guid_queries_use_distinct_owned_records() {
         assert(a.speciesID == 39 and a.name == 'Mechanical Squirrel' and a.petLevel == 25)
         assert(b.speciesID == 68 and b.name == 'Great Horned Owl' and b.petLevel == 1)
         assert(C_PetJournal.GetPetInfoTableByPetID('BattlePet-0-FFFFFFFF') == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 const RAW_DEVICE_INPUT: &str = r#"
@@ -470,21 +556,26 @@ const RAW_DEVICE_INPUT: &str = r#"
 #[test]
 fn gamepad_device_ids_follow_supplied_device_order() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec("assert(#C_GamePad.GetAllDeviceIDs() == 0)").unwrap();
+    env.exec("assert(#C_GamePad.GetAllDeviceIDs() == 0)")
+        .unwrap();
     env.exec(RAW_DEVICE_INPUT).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local ids = C_GamePad.GetAllDeviceIDs()
         assert(#ids == 2 and ids[1] == 7 and ids[2] == 12)
         A_Admin.SetGamePadRawDevices('[]')
         assert(#C_GamePad.GetAllDeviceIDs() == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn gamepad_raw_state_reads_two_distinct_device_snapshots() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(RAW_DEVICE_INPUT).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local a = C_GamePad.GetDeviceRawState(7)
         local b = C_GamePad.GetDeviceRawState(12)
         assert(a.name == 'Pad A' and a.vendorID == 1356 and a.productID == 1476)
@@ -494,13 +585,16 @@ fn gamepad_raw_state_reads_two_distinct_device_snapshots() {
         assert(b.rawButtonCount == 3 and b.rawButtons[1] == false and b.rawButtons[3] == true)
         assert(b.rawAxisCount == 1 and b.rawAxes[1] == 0.75)
         assert(C_GamePad.GetDeviceRawState(99) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn selected_merchant_footer_reads_supplied_currency_rows() {
     let env = load_selected_game_ui();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_UIPanels_Game'))
         A_Admin.SetMerchantCurrencies('[1792,1602]')
         MerchantFrame_UpdateCurrencies()
@@ -514,7 +608,9 @@ fn selected_merchant_footer_reads_supplied_currency_rows() {
         A_Admin.SetMerchantCurrencies('[]')
         MerchantFrame_UpdateCurrencies()
         assert(not MerchantExtraCurrencyInset:IsShown() and not MerchantToken1:IsShown())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -538,23 +634,29 @@ fn stable_pet_spec_info_projects_supplied_catalog() {
 #[test]
 fn handheld_platform_reads_supplied_device_class() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetGlobalObservations('{"platformHandheld":true}')
         assert(PlatformIsHandheld() == true)
         A_Admin.SetGlobalObservations('{"platformHandheld":false}')
         assert(PlatformIsHandheld() == false)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn raid_role_display_reads_supplied_social_policy() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetGlobalObservations('{"displayRaidRolesInSocialFrame":true}')
         assert(ShouldDisplayRaidRolesInSocialFrame() == true)
         A_Admin.SetGlobalObservations('{"displayRaidRolesInSocialFrame":false}')
         assert(ShouldDisplayRaidRolesInSocialFrame() == false)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -573,7 +675,8 @@ fn raid_lock_support_is_distinct_from_enabled_state() {
 #[test]
 fn report_player_query_reads_supplied_eligibility() {
     let env = load_selected_game_ui();
-    env.exec(r#"
+    env.exec(
+        r#"
         local location = PlayerLocation:CreateFromGUID(UnitGUID('player'))
         assert(location and location:IsValid())
         A_Admin.SetReportPlayerEligibility(true)
@@ -581,5 +684,7 @@ fn report_player_query_reads_supplied_eligibility() {
         A_Admin.SetReportPlayerEligibility(false)
         assert(C_ReportSystem.CanReportPlayer(location) == false)
         assert(not pcall(C_ReportSystem.CanReportPlayer, nil))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

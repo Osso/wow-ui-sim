@@ -12,7 +12,7 @@ fn env() -> WowLuaEnv {
 fn is_current_spell_matches_active_cast() {
     let env = env();
     env.exec("CastSpellByID(19750)").unwrap();
-    let b: bool = env.eval("return IsCurrentSpell(19750)").unwrap();
+    let b: bool = env.eval("return C_Spell.IsCurrentSpell(19750)").unwrap();
     assert!(b);
 }
 
@@ -20,7 +20,7 @@ fn is_current_spell_matches_active_cast() {
 fn is_current_spell_false_for_different_id() {
     let env = env();
     env.exec("CastSpellByID(19750)").unwrap();
-    let b: bool = env.eval("return IsCurrentSpell(7)").unwrap();
+    let b: bool = env.eval("return C_Spell.IsCurrentSpell(7)").unwrap();
     assert!(!b);
 }
 
@@ -55,13 +55,13 @@ fn c_action_bar_is_current_action_follows_cast_lifecycle() {
         assert_result(false, C_ActionBar.IsCurrentAction(97))
 
         CastSpellByID(19750)
-        assert(IsCurrentSpell(19750), 'CastSpellByID must create the active cast')
+        assert(C_Spell.IsCurrentSpell(19750), 'CastSpellByID must create the active cast')
         assert_result(true, C_ActionBar.IsCurrentAction(99))
         assert_result(false, C_ActionBar.IsCurrentAction(98))
         assert_result(false, C_ActionBar.IsCurrentAction(97))
 
         assert(SpellStopCasting(), 'SpellStopCasting must stop the active cast')
-        assert(not IsCurrentSpell(19750))
+        assert(not C_Spell.IsCurrentSpell(19750))
         assert_result(false, C_ActionBar.IsCurrentAction(99))
         assert_result(false, C_ActionBar.IsCurrentAction(98))
         assert_result(false, C_ActionBar.IsCurrentAction(97))
@@ -75,21 +75,27 @@ fn c_action_bar_is_current_action_reflects_slot_changes_during_cast() {
     let env = env();
     env.state().borrow_mut().action_bars.insert(99, 19750);
     env.exec(
-        "CastSpellByID(19750); assert(IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99))",
+        "CastSpellByID(19750); assert(C_Spell.IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99))",
     )
     .expect("the assigned spell is current after the actual cast producer runs");
 
     env.state().borrow_mut().action_bars.insert(99, 7);
-    env.exec("assert(IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == false)")
-        .expect("remapping the slot changes the predicate without changing the cast");
+    env.exec(
+        "assert(C_Spell.IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == false)",
+    )
+    .expect("remapping the slot changes the predicate without changing the cast");
 
     env.state().borrow_mut().action_bars.insert(99, 19750);
-    env.exec("assert(IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == true)")
-        .expect("restoring the slot observes the same active cast");
+    env.exec(
+        "assert(C_Spell.IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == true)",
+    )
+    .expect("restoring the slot observes the same active cast");
 
     env.state().borrow_mut().action_bars.remove(&99);
-    env.exec("assert(IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == false)")
-        .expect("removing the slot clears the predicate while the cast stays active");
+    env.exec(
+        "assert(C_Spell.IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == false)",
+    )
+    .expect("removing the slot clears the predicate while the cast stays active");
 }
 
 // ── IsSpellKnown ──────────────────────────────────────────────────────────────
@@ -120,6 +126,7 @@ fn is_spell_known_or_overrides_alias() {
 // ── IsSpellInRange / IsItemInRange ────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_spell_in_range_requires_known_spell_and_visible_unit() {
     let env = env();
     env.state().borrow_mut().known_spells.insert(7);
