@@ -30,10 +30,24 @@ pub(super) fn cast_can_wait(
         && !is_obstructed(sim, request.spell_id, target)
 }
 
-/// Whether the cooldown is over inside the queue window.
-pub(super) fn cooldown_fits_queue(sim: &SimState, request: &CastRequest) -> bool {
+fn cooldown_fits_queue(sim: &SimState, request: &CastRequest) -> bool {
+    fits_queue(sim, remaining_cooldown(sim, request))
+}
+
+/// Whether a time in seconds is over inside the queue window.
+pub(super) fn fits_queue(sim: &SimState, seconds: f64) -> bool {
     let window = crate::c_api::c_spell::spell_queue_window_ms(sim).unwrap_or(0.0);
-    remaining_cooldown(sim, request) * 1000.0 <= window
+    seconds * 1000.0 <= window
+}
+
+/// The seconds until the running cast is over. A channel does not count: a new cast ends it. The Auto
+/// Attack marker is not a spell.
+pub(super) fn remaining_cast(sim: &SimState) -> f64 {
+    let now = sim.clock_elapsed().as_secs_f64();
+    sim.casting
+        .as_ref()
+        .filter(|cast| cast.spell_id != 0)
+        .map_or(0.0, |cast| (cast.end_time() - now).max(0.0))
 }
 
 fn is_obstructed(sim: &SimState, spell_id: u32, target: Option<&TargetInfo>) -> bool {

@@ -195,9 +195,14 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The entries of the player call this before a cast. True if the spell is active and its click
 /// cancels it: then there is no cast, also if the client refuses to cancel a stance. Only the
-/// spells of the form model and the active mount. VERIFIED on Mists and Retail (clean room answer
-/// 305); INFERRED on the other clients.
+/// spells of the form model, the active mount and the active auto repeat. VERIFIED on Mists and Retail
+/// (clean room answer 305), and on Forever and Mists for the auto repeat (answer 335, 1d); INFERRED on
+/// the other clients.
 pub(crate) fn cancel_active_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    #[cfg(modern_retail_api)]
+    if crate::c_api::c_spell::auto_repeat::stop_if_active(state, spell_id)? {
+        return Ok(true);
+    }
     if !borrow_state(state)?.click_cancels(spell_id) {
         let mount_id = mount_summon::mount_id_of_spell(&*borrow_state(state)?, spell_id);
         return mount_summon::dismiss_if_active(state, mount_id);

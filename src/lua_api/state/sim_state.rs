@@ -1167,8 +1167,8 @@ pub struct SimState {
     pub spell_cooldowns: HashMap<u32, SpellCooldownState>,
     /// Charges that casts spent or the host supplied. Read them with `read_charge_state`.
     pub spell_charges: HashMap<u32, crate::c_api::charge_state::SpellChargeState>,
-    /// The spell that is cast when its cooldown is over, and its unit if the caller named one.
-    pub queued_cast: Option<crate::lua_api::game_data::CastRequest>,
+    /// The spell that is cast when its cooldown and the running cast are over.
+    pub queued_cast: Option<crate::lua_api::game_data::QueuedCast>,
     /// Explicit ranged identifier input; zero is the pre-runtime image value, not a login claim.
     pub ranged_auto_attack_spell_id: u32,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

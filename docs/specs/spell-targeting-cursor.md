@@ -2,7 +2,7 @@
 
 A cast that has no fitting unit waits for a click on one. While it waits, the player has the targeting cursor.
 
-Sources: clean room answers 331, B to D, and 333, B. Labels: VERIFIED means on Retail, PTR, Forever and Mists. "VERIFIED on Mists" means INFERRED on the other clients. Era and Anniversary use the same rules: INFERRED. Wrath has no cursor here: UNKNOWN, because its cached vendor files show only a part of its consumers; there `SpellIsTargeting` is false and `SpellStopTargeting` returns nothing.
+Sources: clean room answers 331, B to D, 333, B, and 335, which corrects 333, B2. Labels: VERIFIED means on Retail, PTR, Forever and Mists. "VERIFIED on Mists" means INFERRED on the other clients. Era and Anniversary use the same rules: INFERRED. Wrath has no cursor here: UNKNOWN, because its cached vendor files show only a part of its consumers; there `SpellIsTargeting` is false and `SpellStopTargeting` returns nothing.
 
 The target mask and the unit of a cast are in [spell class](spell-class.md).
 
@@ -10,7 +10,7 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 
 - [ ] VERIFIED: a spell whose mask has a unit, but no enemy, starts the cursor if its unit is missing or refused. Examples: a heal without a friend with `autoSelfCast` off, a resurrection on a living friend, a spell for any unit without a target.
 - [ ] VERIFIED: the start sends `CURRENT_SPELL_CAST_CHANGED(false)` only: no `UNIT_SPELLCAST_SENT`, no error.
-- [ ] VERIFIED on Mists: the form, the range, a cooldown, the power and combat are checked before the start. If one fails, no cursor starts. INFERRED: their order, and that a cast which can wait for its cooldown starts the cursor.
+- [ ] VERIFIED on Mists: the form, the range, a cooldown, the power and combat are checked before the start. If one fails, no cursor starts. INFERRED: their order. A cooldown that ends inside the queue window does not stop the cursor (VERIFIED on Forever and Mists).
 - [ ] The use of an item waits in the same way. The item is not spent before the click.
 
 ## The unit token of the caller
@@ -23,19 +23,44 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 
 ## A new cast while one waits
 
-VERIFIED on Mists is this order. On Retail, PTR and Forever, only the place of step 3 is VERIFIED: after the first checks and before the unit.
+Corrections of answer 335 to answer 333, B2:
 
-- [ ] 1. A running cast refuses the new one. The old cursor stays.
-- [ ] 2. The same spell with a cooldown longer than the queue window ends without an event. The old cursor stays.
+- Wrong: "We saw no toggle in the decoded parts of UseAction and CastSpellByName in M." True: both call a small toggle function before the cast engine. VERIFIED on Mists and Forever.
+- Wrong: step 1 "Another cast is in progress checks". True: the engine does not refuse a spell because the player is casting. VERIFIED on Forever and Mists. The check at that place is a limit for one key press: after one spell with a global cooldown was used in the same key press, a second one ends quietly. VERIFIED on Forever and Mists.
+
+This order is VERIFIED on Forever and Mists. On Retail and PTR, the steps 2 to 5 are VERIFIED, and the list of the checks in step 4 is INFERRED.
+
+- [ ] 1. The toggle: the click on an active spell cancels it and casts nothing. The old cursor stays. `!Name` has no toggle.
+- [ ] 2. The same spell ends without an event if it is cast or waits, and if the greater of its cooldown and the rest of the running cast is longer than the queue window. The old cursor stays. INFERRED: a repeated use of an item during its cast ends here too, without a look at the window.
 - [ ] 3. The old cast is cancelled with all its events.
 - [ ] 4. The other checks of the new cast. If one fails, the old cursor is gone.
 - [ ] 5. The unit, then the new cursor or the send.
-- [ ] INFERRED (question 335 is open), Forever: a repeated shot with its form and a fitting unit starts before step 1. A running cast, a cooldown, the power and combat do not stop it. It ends the old cursor.
+
+## The send during a cast or a cooldown
+
+VERIFIED on Forever and Mists: the client sends the cast at once, also during another cast. What the server does is INFERRED:
+
+- [ ] A cast waits if the running cast and the cooldown end inside the queue window. One cast waits, the last one.
+- [ ] During a longer cast it is refused with `UNIT_SPELLCAST_FAILED_QUIET`. An item does not wait for a cast.
+- [ ] After a click on the unit, `UNIT_SPELLCAST_SENT` is already sent. The cast waits for each cooldown, and it starts later without a second `UNIT_SPELLCAST_SENT`.
+- [ ] Known difference: another cast that waits sends `UNIT_SPELLCAST_SENT` when it starts, not at the press.
+- [ ] UNKNOWN: the events of a sent cast that `SpellCancelQueuedSpell` or a later cast removes from the queue. Here it has none.
+
+## Auto repeat
+
+Only Forever has it here, for the spells of `SpellMisc-starter-spellbook-subset.csv` with value 32 in attribute word 2. The only one is Auto Shot 75. It has no global cooldown on each client. The recovery tables agree with answer 335 for Shoot 5019: none on Forever, 1.5 s on Mists.
+
+- [ ] VERIFIED on Forever and Mists: it has the order and the checks of each other spell. `START_AUTOREPEAT_SPELL` comes after the send. A running cast does not stop it. INFERRED: it does not wait for the server.
+- [ ] VERIFIED on Forever and Mists: the second use of `UseAction` or `CastSpellByName` stops it with one `STOP_AUTOREPEAT_SPELL`, also during a cooldown, without a cast and an error. `!Name` sends the cast again without a second START.
+- [ ] `CastSpellByID` stops it only with a true third argument, as for the other active spells (VERIFIED on Retail, answer 305; INFERRED on Forever).
+- [ ] VERIFIED on Forever and Mists: another auto repeat sends a second START without a STOP.
+- [ ] VERIFIED on Forever and Mists: a local failure of the active auto repeat stops it. INFERRED: a quiet failure does not, and STOP is the last event.
+- Not modelled: the shots, and the stop of Shoot by another spell.
 
 ## Click
 
 - [ ] VERIFIED: a fitting unit ends the cursor, and the cast goes to that unit. VERIFIED on Mists: `UNIT_SPELLCAST_SENT` comes first, then `CURRENT_SPELL_CAST_CHANGED(false)`. INFERRED: the start of the cast is the answer of the server and comes after both.
-- [ ] VERIFIED on Mists: the click does not read the cooldown, the power and combat again.
+- [ ] VERIFIED on Mists: the click does not read the cooldown, the power and combat again. VERIFIED on Forever for the cooldown.
 - [ ] VERIFIED on Mists and Retail: a unit of the wrong kind sends no event and no text. The cast waits on.
 - [ ] VERIFIED on Mists: a unit out of range ends the cast with `UI_ERROR_MESSAGE`, `UNIT_SPELLCAST_FAILED`, `CURRENT_SPELL_CAST_CHANGED(false)`. Only a supplied range fact (`A_Admin.SetSpellInRange`) puts a unit out of range. INFERRED: the text `SPELL_FAILED_OUT_OF_RANGE`.
 - [ ] VERIFIED on Mists and Retail: `SpellTargetUnit` with a token without a unit ends the cast in the same way.
@@ -65,6 +90,7 @@ VERIFIED on Mists is this order. On Retail, PTR and Forever, only the place of s
 
 ## Not modelled
 
+- The limit of one spell with a global cooldown for each key press (VERIFIED on Forever and Mists).
 - Ground spells and `UNIT_SPELLCAST_RETICLE_TARGET`: the client table has no bit for a place.
 - Known difference: VERIFIED, a spell with the party-member bit fails locally on Retail, PTR and Forever, and starts the cursor on Mists. The spell table has no such bit. The only spell of a player catalogue with it is Fire Shield of the imp, which the pet casts.
 - Known difference: VERIFIED on Mists and Retail, bit 2048 of attribute word 5 lets a spell with an enemy and a friend in its mask start the cursor. No spell of the Era, Mists, Forever, Retail and PTR tables has the bit and both units.
@@ -75,7 +101,9 @@ VERIFIED on Mists is this order. On Retail, PTR and Forever, only the place of s
 
 - `src/lua_api/globals/combat_verbs/targeting_cursor.rs`
 - `src/c_api/target_spell.rs`: `PendingTargetSpell`, the state
-- `src/lua_api/globals/combat_verbs.rs`: `execute_on_unit`, `ends_before_send`
+- `src/lua_api/globals/combat_verbs.rs`: `execute_on_unit`, `ends_before_send`, `ends_on_server`, `receive_sent_cast`
+- `src/c_api/c_spell/auto_repeat.rs`
+- `src/lua_api/globals/real/shapeshift.rs`: `cancel_active_spell`, the toggle
 - `src/lua_api/globals/real/pet_bar.rs`: `register_world_click`
 - `crates/sim-gui/src/iced_app/mouse.rs`: `press_right_on_world`
 

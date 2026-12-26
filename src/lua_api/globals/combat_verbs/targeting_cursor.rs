@@ -3,7 +3,7 @@
 //! and 333 (B) say so, and INFERRED on Era and Anniversary; each other rule has its own label. UNKNOWN
 //! on Wrath, which has no cursor here. See `docs/specs/spell-targeting-cursor.md`.
 
-use super::{fail_cast, named_recipient, refusal, reserve_cast_id, run_sent_cast, send_cast};
+use super::{fail_cast, named_recipient, receive_sent_cast, refusal, reserve_cast_id, send_cast};
 use crate::c_api::target_spell::PendingTargetSpell;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
@@ -84,12 +84,12 @@ pub(crate) fn is_current_spell(sim: &SimState, spell_id: u32) -> bool {
     casting == Some(spell_id) || waiting.is_some_and(|waiting| waiting.spell_id == spell_id)
 }
 
-/// A new cast of the spell that waits ends without an event if its cooldown is longer than the queue
-/// window. VERIFIED on Mists (clean room answer 333, B2), INFERRED on the other clients.
+/// A new cast of the spell that is cast or that waits ends without an event if its cooldown or the
+/// running cast is longer than the queue window. VERIFIED on Forever and Mists (clean room answer 335,
+/// 1a), INFERRED on the other clients.
 pub(super) fn keeps_same_spell(sim: &SimState, request: &CastRequest) -> bool {
-    let waiting = sim.pending_target_spell.request();
-    waiting.is_some_and(|waiting| waiting.spell_id == request.spell_id)
-        && !refusal::cooldown_fits_queue(sim, request)
+    let remaining = refusal::remaining_cooldown(sim, request).max(refusal::remaining_cast(sim));
+    is_current_spell(sim, request.spell_id) && !refusal::fits_queue(sim, remaining)
 }
 
 /// Keep the cast until the player gives it a unit. The caller cancels the one that waits.
@@ -141,7 +141,8 @@ pub(crate) fn click_world(state: &mut LuaState) -> LuaResult<()> {
 
 /// Give the unit to the waiting cast. A unit of the wrong kind changes nothing, and one that is out of
 /// range ends the cast (VERIFIED on Mists and Retail, clean room answer 333, B1; INFERRED on the other
-/// clients). The cooldown, the power and combat are not checked again (VERIFIED on Mists, B3).
+/// clients). The cooldown, the power and combat are not checked again (VERIFIED on Mists, B3, and for the
+/// cooldown on Forever, answer 335, 2).
 fn give_unit(state: &mut LuaState, spell_id: u32, unit: TargetInfo) -> LuaResult<()> {
     if !game_data::spell_can_have(spell_id, &unit) {
         return Ok(());
@@ -157,7 +158,7 @@ fn give_unit(state: &mut LuaState, spell_id: u32, unit: TargetInfo) -> LuaResult
     // of the server, so it comes after both.
     send_cast(state, cast_id, &request)?;
     fire_current_cast_changed(state, false)?;
-    run_sent_cast(state, cast_id, &request)
+    receive_sent_cast(state, cast_id, request)
 }
 
 /// INFERRED: the text of the error and its number, that of the other spell errors.

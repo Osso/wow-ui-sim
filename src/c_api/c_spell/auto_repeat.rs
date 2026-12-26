@@ -30,17 +30,30 @@ pub(super) fn is_auto_repeat_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn cancel_auto_repeat_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let cancelled = {
-        let mut sim = borrow_state_mut(state)?;
-        sim.player.present && sim.ranged_slot.active_repeat_spell.take().is_some()
-    };
-    if cancelled {
-        dispatch_event_now(state, "STOP_AUTOREPEAT_SPELL", &[])?;
-    }
+    let cancelled = stop_auto_repeat(state)?;
     state.push(Val::Bool(cancelled));
     Ok(1)
 }
 
+fn stop_auto_repeat(state: &mut LuaState) -> LuaResult<bool> {
+    let stopped = {
+        let mut sim = borrow_state_mut(state)?;
+        sim.player.present && sim.ranged_slot.active_repeat_spell.take().is_some()
+    };
+    if stopped {
+        dispatch_event_now(state, "STOP_AUTOREPEAT_SPELL", &[])?;
+    }
+    Ok(stopped)
+}
+
+/// Stop the auto repeat if it is that of the spell. Returns whether it stopped.
+pub(crate) fn stop_if_active(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    let active = borrow_state(state)?.ranged_slot.active_repeat_spell;
+    Ok(active == Some(spell_id) && stop_auto_repeat(state)?)
+}
+
+/// A change from one spell to another sends a second START without a STOP, and the spell that is
+/// already active sends nothing. VERIFIED on Forever and Mists (clean room answer 335, 1d).
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn start_auto_repeat(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     let previous = borrow_state_mut(state)?

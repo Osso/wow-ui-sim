@@ -159,6 +159,14 @@ pub struct CastRequest {
     pub item: Option<CastItem>,
 }
 
+/// The one cast that waits for its cooldown and for the end of the running cast.
+#[derive(Clone)]
+pub struct QueuedCast {
+    pub request: CastRequest,
+    /// The ID of a cast that the click on its unit already sent.
+    pub sent_id: Option<u32>,
+}
+
 /// What a cast without a recipient does if its spell needs a unit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WithoutRecipient {

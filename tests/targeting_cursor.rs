@@ -2,7 +2,7 @@
 //! The targeting cursor of a cast. See `docs/specs/spell-targeting-cursor.md`.
 
 use crate::common::game_menu_fixture::setup_game_menu_env;
-use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::{WowLuaEnv, cast_completion::tick_casting};
 
 /// Flash of Light 19750 has a friend in its mask, Hammer of Justice 853 an enemy, Resurrection 2006
 /// the corpse of a friend, Holy Shock 20473 any unit.
@@ -176,15 +176,46 @@ fn a_refused_cast_ends_the_cursor_of_another_spell_only() {
         "#);
 }
 
-/// Clean room answer 333, B3: the click does not read the cooldown again.
+/// Clean room answers 333, B3, and 335, 2: the click does not read the cooldown again and sends the
+/// cast. INFERRED: the server starts it after the cooldown.
 #[test]
 fn a_click_does_not_repeat_the_cooldown_check() {
-    run(r#"
+    let env = WowLuaEnv::new().expect("create env");
+    run_in(
+        &env,
+        r#"
         CastSpellByID(19750)
         A_Admin.SetGCD(1.5)
         SpellTargetUnit("party1")
-        expect("CHANGED false", "SENT " .. FRIEND, "CHANGED false", "START")
-        "#);
+        expect("CHANGED false", "SENT " .. FRIEND, "CHANGED false")
+        "#,
+    );
+    tick_casting(&env);
+    env.exec("expect() A_Admin.AdvanceTime(1.6)")
+        .expect("the cast waits for the cooldown");
+    tick_casting(&env);
+    env.exec(r#"expect("START")"#)
+        .expect("the cast starts without a second SENT");
+}
+
+/// Clean room answer 335, 2: the rest of the cooldown is inside the queue window.
+#[test]
+fn the_cursor_starts_shortly_before_the_end_of_the_cooldown() {
+    let env = WowLuaEnv::new().expect("create env");
+    run_in(
+        &env,
+        r#"
+        A_Admin.SetGCD(0.3)
+        CastSpellByID(19750)
+        expect("CHANGED false")
+        SpellTargetUnit("party1")
+        expect("SENT " .. FRIEND, "CHANGED false")
+        A_Admin.AdvanceTime(0.35)
+        "#,
+    );
+    tick_casting(&env);
+    env.exec(r#"expect("START")"#)
+        .expect("the cast starts after the cooldown");
 }
 
 /// Clean room answer 333, B1.
@@ -240,29 +271,156 @@ fn a_named_token_without_a_unit_fails() {
         "#);
 }
 
-/// INFERRED: a running cast and the global cooldown do not stop Auto Shot 75, and it ends the cursor.
+/// Counts `START_AUTOREPEAT_SPELL` and `STOP_AUTOREPEAT_SPELL`.
+#[cfg(feature = "client-wowforever")]
+const REPEAT_LOG: &str = r#"
+    local repeats = {}
+    local repeatWatcher = CreateFrame("Frame")
+    repeatWatcher:RegisterEvent("START_AUTOREPEAT_SPELL")
+    repeatWatcher:RegisterEvent("STOP_AUTOREPEAT_SPELL")
+    repeatWatcher:SetScript("OnEvent", function(_, event)
+        repeats[#repeats + 1] = event:gsub("_AUTOREPEAT_SPELL", "")
+    end)
+    local function expectRepeats(expected)
+        local actual = table.concat(repeats, ",")
+        repeats = {}
+        assert(actual == expected, actual .. " is not " .. expected)
+    end
+    A_Admin.LearnSpell(75)
+    TargetUnit("enemy1")
+    ENEMY = UnitName("target")
+"#;
+
+#[cfg(feature = "client-wowforever")]
+fn run_repeat(script: &str) {
+    run(&format!("{REPEAT_LOG}{script}"));
+}
+
+/// Clean room answer 335, 1a to 1c: Auto Shot 75 has no global cooldown, the client sends it also during
+/// a cast, and it ends the cursor. INFERRED: the server starts it at once.
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn a_repeated_shot_starts_during_a_cast_and_the_global_cooldown() {
-    run(r#"
-        A_Admin.LearnSpell(75)
-        TargetUnit("enemy1")
+    run_repeat(
+        r#"
         CastSpellByID(19750)
         expect("CHANGED false")
         A_Admin.SetGCD(1.5)
         CastSpellByID(75)
-        expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
+        expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true", "SENT " .. ENEMY)
+        expectRepeats("START")
         assert(C_Spell.IsAutoRepeatSpell(75) and not SpellIsTargeting())
         assert(C_Spell.CancelAutoRepeatSpell())
-        CastSpellByID(19750, "party1")
-        expect("FAILED", "CHANGED false")
+        expectRepeats("STOP")
         A_Admin.SetGCD(0)
         CastSpellByID(19750, "party1")
         expect("SENT " .. FRIEND, "START")
         CastSpellByID(75)
-        expect()
+        expect("SENT " .. ENEMY)
+        expectRepeats("START")
         assert(C_Spell.IsAutoRepeatSpell(75) and UnitCastingInfo("player") == "Flash of Light")
+        "#,
+    );
+}
+
+/// Clean room answer 335, 1d: no cast, no error, also during a cooldown, and the cursor stays.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn the_second_use_of_a_repeated_shot_stops_it() {
+    run_repeat(
+        r#"
+        A_Admin.SetActionSlot(1, 75)
+        for _, use in ipairs({
+            function() CastSpellByName("Auto Shot") end,
+            function() UseAction(1) end,
+            function() CastSpellByID(75, nil, true) end,
+        }) do
+            CastSpellByID(75)
+            expect("SENT " .. ENEMY)
+            expectRepeats("START")
+            CastSpellByID(19750)
+            expect("CHANGED false")
+            A_Admin.SetGCD(1.5)
+            use()
+            expect()
+            expectRepeats("STOP")
+            assert(SpellIsTargeting() and not C_Spell.IsAutoRepeatSpell(75))
+            assert(SpellStopTargeting())
+            expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
+            A_Admin.SetGCD(0)
+        end
+        "#,
+    );
+}
+
+/// Clean room answer 335, 1d.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn an_exclamation_mark_sends_an_active_repeated_shot_again() {
+    run_repeat(
+        r#"
+        CastSpellByName("!Auto Shot")
+        CastSpellByName("!Auto Shot")
+        expect("SENT " .. ENEMY, "SENT " .. ENEMY)
+        expectRepeats("START")
+        assert(C_Spell.IsAutoRepeatSpell(75))
+        "#,
+    );
+}
+
+/// Clean room answer 335, 1d. The target is out of range.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_local_failure_of_the_active_repeated_shot_stops_it() {
+    run_repeat(
+        r#"
+        CastSpellByID(75)
+        expect("SENT " .. ENEMY)
+        A_Admin.SetSpellInRange(75, "target", false)
+        CastSpellByID(75)
+        expect("FAILED", "CHANGED false")
+        expectRepeats("START,STOP")
+        assert(not C_Spell.IsAutoRepeatSpell(75))
+        "#,
+    );
+}
+
+/// Clean room answer 335: the client does not refuse the cast, so the cursor starts. INFERRED: the
+/// server refuses the cast after the click, because the running cast ends after the queue window.
+#[test]
+fn the_cursor_starts_during_a_cast() {
+    run(r#"
+        CastSpellByID(19750, "party1")
+        expect("SENT " .. FRIEND, "START")
+        A_Admin.SetGCD(0)
+        CastSpellByID(2006)
+        expect("CHANGED false")
+        assert(SpellIsTargeting() and UnitCastingInfo("player") == "Flash of Light")
+        A_Admin.KillPartyMember(1)
+        SpellTargetUnit("party1")
+        expect("SENT " .. FRIEND, "CHANGED false", "FAILED_QUIET")
+        assert(not SpellIsTargeting() and UnitCastingInfo("player") == "Flash of Light")
         "#);
+}
+
+/// INFERRED (clean room answer 335): a cast shortly before the end of the running one waits for it.
+#[test]
+fn a_cast_shortly_before_the_end_of_a_cast_waits() {
+    let env = WowLuaEnv::new().expect("create env");
+    run_in(
+        &env,
+        r#"
+        CastSpellByID(19750, "party1")
+        expect("SENT " .. FRIEND, "START")
+        A_Admin.AdvanceTime(1.2)
+        CastSpellByID(19750, "party1")
+        expect()
+        A_Admin.AdvanceTime(0.35)
+        "#,
+    );
+    tick_casting(&env);
+    env.exec(r#"expect("SUCCEEDED", "SENT " .. FRIEND, "START")"#)
+        .expect("the second cast starts after the first one");
 }
 
 /// Clean room answer 333, B4. INFERRED: a text that is no token casts nothing.
