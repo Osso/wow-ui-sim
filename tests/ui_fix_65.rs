@@ -1,4 +1,5 @@
 #![cfg(feature = "client-retail")]
+use crate::common::player_cast::run_with_cast_ends;
 use wow_ui_sim::lua_api::{WowLuaEnv, state::MovementState};
 
 const AUCTION: &str = include_str!("fixtures/ui_fix_65/auction.lua");
@@ -8,8 +9,7 @@ fn replay(env: &WowLuaEnv, input: &str, setup: &str, probe: &str) {
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
     let common = include_str!("fixtures/ui_fix_65/common.lua");
-    env.exec(&format!("{input}\n{common}\n{setup}\n{probe}"))
-        .unwrap();
+    run_with_cast_ends(env, &format!("{input}\n{common}\n{setup}\n{probe}"));
 }
 
 prefork_full_ui_case! {

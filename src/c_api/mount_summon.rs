@@ -2,7 +2,6 @@
 //! `docs/specs/mount-journal-lifecycle.md`.
 
 use crate::lua_api::globals::combat_verbs::execute_spell_on_optional_unit;
-use crate::lua_api::globals::font_strings_collection::mount_journal::summon_mount_by_id;
 use crate::lua_api::globals::real::math_extensions::random_index;
 use crate::lua_api::globals::real::shapeshift::{AuraChanges, publish_auras};
 use crate::lua_api::globals::state_backed_queries::{
@@ -109,11 +108,18 @@ fn report_refusal(state: &mut LuaState, text_global: &str) -> LuaResult<()> {
 
 /// The end of a cast of a mount spell. Another spell does nothing.
 pub(crate) fn finish_mount_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
-    let mount_id = mount_id_of_spell(&*borrow_state(state)?, spell_id);
-    if let Some(mount_id) = mount_id {
-        summon_mount_by_id(state, mount_id)?;
+    let mount_id = usable_mount_of_spell(&*borrow_state(state)?, spell_id);
+    if mount_id.is_some() {
+        set_player_mount(state, mount_id)?;
     }
     Ok(())
+}
+
+fn usable_mount_of_spell(sim: &SimState, spell_id: u32) -> Option<u32> {
+    let mut mounts = sim.world.mounts.iter();
+    mounts
+        .find(|mount| mount.spell_id == spell_id && mount.is_collected && mount.is_usable)
+        .map(|mount| mount.mount_id)
 }
 
 pub(crate) fn mount_id_of_spell(sim: &SimState, spell_id: u32) -> Option<u32> {

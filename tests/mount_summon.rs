@@ -228,7 +228,7 @@ fn a_refused_second_mount_leaves_the_player_on_foot() {
     );
 }
 
-/// Changes the favorite mark of a mount through its row in the journal.
+/// Changes the favorite mark of a mount through its row in the journal. No mount has it at first.
 const SET_FAVORITE: &str = r#"
     function setFavorite(mount, favorite)
         for index = 1, C_MountJournal.GetNumDisplayedMounts() do
@@ -239,10 +239,6 @@ const SET_FAVORITE: &str = r#"
         end
         error("no row of mount " .. mount)
     end
-    for _, mount in ipairs(C_MountJournal.GetMountIDs()) do
-        setFavorite(mount, false)
-    end
-    wipeEvents()
 "#;
 
 #[test]
@@ -310,4 +306,58 @@ fn a_random_summon_reaches_each_favorite() {
         assert(seen["Brown Horse"] and seen["Swift Palomino"])
         "#,
     );
+}
+
+/// The player rides Swift Palomino, and slot 1 has the mount action of Brown Horse.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+fn mounted_env_with_action() -> WowLuaEnv {
+    let env = mounted_env();
+    run(
+        &env,
+        r#"
+        for index = 1, C_MountJournal.GetNumDisplayedMounts() do
+            if C_MountJournal.GetDisplayedMountID(index) == 6 then
+                C_MountJournal.Pickup(index)
+            end
+        end
+        assert(GetCursorInfo() == "mount")
+        PlaceAction(1)
+        wipeEvents()
+        "#,
+    );
+    env
+}
+
+/// Retail: the action is `SummonByID`, with its dismount and its check.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_mount_action_is_the_function_of_the_journal() {
+    let env = mounted_env_with_action();
+    run(
+        &env,
+        r#"
+        A_Admin.SetInCombat(true)
+        wipeEvents()
+        UseAction(1)
+        checkMount(nil)
+        checkEvents("COMPANION_UPDATE MOUNT", "PLAYER_MOUNT_DISPLAY_CHANGED false",
+            "ERROR " .. SPELL_FAILED_AFFECTING_COMBAT)
+        "#,
+    );
+}
+
+/// Mists: the action is the spell. The active mount stays until the end of the cast.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_mount_action_is_the_spell_of_the_mount() {
+    let env = mounted_env_with_action();
+    run(
+        &env,
+        r#"
+        UseAction(1)
+        checkMount(91, "Brown Horse")
+        "#,
+    );
+    finish_cast(&env);
+    run(&env, "checkMount(6) UseAction(1) checkMount(nil)");
 }

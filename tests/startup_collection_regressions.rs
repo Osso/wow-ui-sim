@@ -713,7 +713,7 @@ fn forever_original_reputation_at_war() {
     );
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 prefork_full_ui_case! {
 fn original_mount_button_tracks_summon_and_dismiss(env: &WowLuaEnv) {
     env.exec(r#"
@@ -726,13 +726,22 @@ fn original_mount_button_tracks_summon_and_dismiss(env: &WowLuaEnv) {
                 and select(11,C_MountJournal.GetMountInfoByID(d.mountID))
         end))
         row:Click('LeftButton')
-        local button,id=j.MountButton,j.selectedMountID
-        for _,active in ipairs({true,false}) do
-            button:Click()
+        function checkMountButton(active)
             A_Admin.AdvanceTime(.5)
+            local id=j.selectedMountID
             assert(IsMounted()==active and select(4,C_MountJournal.GetMountInfoByID(id))==active)
-            assert(button:GetText()==(active and BINDING_NAME_DISMOUNT or MOUNT))
+            assert(j.MountButton:GetText()==(active and BINDING_NAME_DISMOUNT or MOUNT))
         end
+        j.MountButton:Click()
+        checkMountButton(false)
+        assert(UnitCastingInfo('player')==C_MountJournal.GetMountInfoByID(j.selectedMountID))
+        A_Admin.AdvanceTime(3)
+    "#).unwrap();
+    wow_ui_sim::lua_api::cast_completion::tick_casting(env);
+    env.exec(r#"
+        checkMountButton(true)
+        MountJournal.MountButton:Click()
+        checkMountButton(false)
     "#).unwrap();
 }
 }

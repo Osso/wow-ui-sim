@@ -9,6 +9,8 @@ The mount journal and player movement state describe the same summon/dismiss tra
 - [ ] VERIFIED on Retail and Mists (clean room answer 307, A), INFERRED on PTR and Forever: `C_MountJournal.SummonByID(mountID)` with an unknown ID gives the error `ERR_MOUNT_NO_MOUNTS`. An active mount ends first. If it was the same mount, the call stops. Else the journal check runs, and then the spell of the mount goes to the common cast with its cast time.
 - [ ] The first failure of the journal check gives its text as a game error and no cast event: `MOUNT_JOURNAL_NOT_COLLECTED`, then `MOUNT_JOURNAL_CANT_USE`, then `SPELL_FAILED_AFFECTING_COMBAT` (order VERIFIED, answer 307, B). A refused second mount leaves the player on foot. INFERRED: the error has the number of the spell errors.
 - [ ] `SummonByID(0)` is a random favorite (answer 307, A): an active mount ends and nothing else happens. Else combat gives `SPELL_FAILED_AFFECTING_COMBAT`. Else one of the favorites that pass the journal check is summoned as above. Without one: `ERR_MOUNT_NO_FAVORITES`, or `ERR_MOUNT_NO_MOUNTS` for an empty journal. The client prefers a type of mount (flying, ground, water); the rule is UNKNOWN, so the choice here is even.
+- [ ] `UseAction` with a mount action is the function of `SummonByID` on Retail (VERIFIED, answer 307, C), and on PTR and Forever (INFERRED). On Mists it is the spell of the mount (INFERRED): the active mount ends without a cast, another mount is cast without the journal check and without a dismount before it.
+- [ ] `CallCompanion("MOUNT", index)` casts the spell without the journal check and without a dismount; a bad index does nothing (VERIFIED on Retail and Mists, INFERRED on Wrath, the only client that has it here).
 - [ ] The end of a mount cast stores the mount, puts the aura of its spell on the player and sends `COMPANION_UPDATE "MOUNT"`, then `PLAYER_MOUNT_DISPLAY_CHANGED`. A dismount takes the aura and sends the same two. VERIFIED on Retail and Mists (clean room answer 307): both are direct, and the second comes only for a changed value, after the store. The order after `UNIT_SPELLCAST_SUCCEEDED` is a **choice of the simulator**, not a proved fact: `SUCCEEDED`, `STOP`, `COMPANION_UPDATE`, `PLAYER_MOUNT_DISPLAY_CHANGED`.
 - [ ] `UNIT_AURA` for the mount comes at the next frame (VERIFIED: the client sends it from the frame update). INFERRED: as a full update.
 - [ ] A mount ends with its aura, also when the host or `CancelUnitBuff` removes the aura.
@@ -31,11 +33,16 @@ VERIFIED: Retail Collections Mainline `Blizzard_MountCollection.lua:298–305,32
 
 - `tests/startup_collection_regressions.rs`
 - `tests/mount_summon.rs`
+- `tests/known_and_book_spells.rs`
+- `tests/ui_fix_64.rs`, `tests/ui_fix_65.rs`
+- `tests/wrath_character_pane.rs`
 
 ## Known gaps
 
 - Checks of the client without state here: mercenary, "not known by this character" and faction, player condition, mount type data, indoors, mount type / area / riding skill, and the area check of Mists. A collected mount counts as known.
 - `SummonByID(0)`: no test for outdoors (`IsOutdoors` is always true here) and no aura that permits a mount in combat.
+- Forever stores a mount without dragonriding on the bar as its spell, so only the others are mount actions there.
+- The random favorite button puts spell 150544 on the cursor, not the mount ID 0, so its action does not reach `SummonByID(0)`.
 - The common cast has no `MOVING` check, for no spell. The journal check has none in the client either.
 
 ## Out of scope

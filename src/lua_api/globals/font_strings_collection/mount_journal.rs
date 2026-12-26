@@ -537,23 +537,6 @@ fn mount_summon_by_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(crate) fn summon_mount_by_id(state: &mut LuaState, requested_id: u32) -> LuaResult<bool> {
-    let target = {
-        let sim = borrow_state(state)?;
-        sim.world
-            .mounts
-            .iter()
-            .filter(|mount| mount.is_collected && mount.is_usable && mount.mount_id == requested_id)
-            .map(|mount| mount.mount_id)
-            .min()
-    };
-    if let Some(target) = target {
-        mount_summon::set_player_mount(state, Some(target))?;
-        return Ok(true);
-    }
-    Ok(false)
-}
-
 fn mount_set_search(state: &mut LuaState) -> LuaResult<u32> {
     let search_text = Option::<String>::from_stack(state, 1)?
         .unwrap_or_default()

@@ -1,7 +1,7 @@
 //! Legacy companion projection from explicit host eligibility and creature metadata.
 use crate::c_api::mount_summon;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::globals::font_strings_collection::mount_journal;
+use crate::lua_api::globals::combat_verbs::execute_spell_on_optional_unit;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::wrath_legacy_state::CompanionMetadata;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -187,29 +187,26 @@ fn companion_index_argument(state: &LuaState) -> LuaResult<Option<usize>> {
     Ok((index as usize).checked_sub(1))
 }
 
-/// `CallCompanion(type, index)`. A mount uses the shared mount model. INFERRED: the
-/// summon has no cast time here.
+/// `CallCompanion(type, index)`. A mount is the cast of its spell, without the checks of the mount
+/// journal and without a dismount; a bad index does nothing. VERIFIED on Retail and Mists (clean
+/// room answer 307, C), INFERRED on Wrath.
 fn call_companion(state: &mut LuaState) -> LuaResult<u32> {
     let kind = read_companion_kind(state)?;
     let Some(index) = companion_index_argument(state)? else {
         return Ok(0);
     };
-    match kind {
-        CompanionKind::Mount => {
-            let mount_id = {
-                let sim = borrow_state(state)?;
-                selected_mounts(&sim).get(index).map(|mount| mount.mount_id)
-            };
-            if let Some(mount_id) = mount_id {
-                mount_journal::summon_mount_by_id(state, mount_id)?;
-            }
+    let spell = selected_companion_spell(&*borrow_state(state)?, kind, index);
+    match (kind, spell) {
+        (CompanionKind::Mount, Some(spell)) => {
+            execute_spell_on_optional_unit(state, spell, None)?;
+            Ok(0)
         }
-        CompanionKind::Critter => {
-            let spell = selected_companion_spell(&*borrow_state(state)?, kind, index);
+        (CompanionKind::Mount, None) => Ok(0),
+        (CompanionKind::Critter, spell) => {
             set_active_critter(state, spell)?;
+            notify_companion_update(state)
         }
     }
-    notify_companion_update(state)
 }
 
 fn dismiss_companion(state: &mut LuaState) -> LuaResult<u32> {

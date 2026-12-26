@@ -1,14 +1,12 @@
 #![cfg(feature = "client-retail")]
+use crate::common::player_cast::run_with_cast_ends;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn replay(env: &WowLuaEnv, input: &str, probe: &str) {
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
-    env.exec(&format!(
-        "{input}\n{}\n{probe}",
-        include_str!("fixtures/ui_fix_64/common.lua")
-    ))
-    .unwrap();
+    let common = include_str!("fixtures/ui_fix_64/common.lua");
+    run_with_cast_ends(env, &format!("{input}\n{common}\n{probe}"));
 }
 
 prefork_full_ui_case! {
