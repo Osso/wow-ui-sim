@@ -33,10 +33,23 @@ impl FontProperties {
 }
 
 impl Frame {
-    /// The line rule of the text of this frame, for a size in units of
-    /// `px_per_unit` screen pixels.
+    /// The line rule that measures the text of this frame, for a size in units
+    /// of `px_per_unit` screen pixels.
     pub fn line_rule(&self, px_per_unit: f32) -> LineRule {
         LineRule::new(self.font_string_exact_line_height, px_per_unit)
+    }
+
+    /// The line rule that draws the text of this frame. Only smooth scaling
+    /// stops its rounding: a changed `SetTextHeight` value makes the measured
+    /// line exact and leaves the drawn one on whole pixels (answer 289).
+    pub fn drawn_line_rule(&self, px_per_unit: f32) -> LineRule {
+        if self.font_string_smooth_scaling {
+            LineRule::Exact
+        } else if self.font_string_exact_line_height {
+            LineRule::Scaled { px_per_unit }
+        } else {
+            LineRule::Pixel { px_per_unit }
+        }
     }
 
     /// `SetSmoothScaling` and XML `smoothScaling`. Only `true` changes the line

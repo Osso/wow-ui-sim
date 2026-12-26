@@ -67,10 +67,13 @@ fn assert_moved(from: &[[f32; 2]], to: &[[f32; 2]], by: [f32; 2]) {
 #[test]
 fn a_fractional_top_moves_all_letters_to_the_next_pixel_row() {
     let text = "Requires Level 90";
-    let whole = corners(text, Point::ORIGIN, PIXEL, 1.0);
-    assert!(whole.iter().flatten().all(|value| value.fract() == 0.0));
-    let fractional = corners(text, Point::new(0.625, 0.625), PIXEL, 1.0);
-    assert_moved(&whole, &fractional, [0.0, 1.0]);
+    // Also after a changed `SetTextHeight` (answer 289).
+    for rule in [PIXEL, LineRule::Scaled { px_per_unit: 1.0 }] {
+        let whole = corners(text, Point::ORIGIN, rule, 1.0);
+        assert!(whole.iter().flatten().all(|value| value.fract() == 0.0));
+        let fractional = corners(text, Point::new(0.625, 0.625), rule, 1.0);
+        assert_moved(&whole, &fractional, [0.0, 1.0]);
+    }
 }
 
 // After `SetSmoothScaling(true)` the origin is not rounded, at any scale.

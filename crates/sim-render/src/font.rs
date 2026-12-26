@@ -11,6 +11,9 @@ pub enum LineRule {
     /// A line is the face height, a whole number of screen pixels.
     /// `px_per_unit` is the screen pixels per unit of the font size.
     Pixel { px_per_unit: f32 },
+    /// As `Pixel`, for text that is scaled from its face after a changed
+    /// `SetTextHeight`: the limits of a face do not apply.
+    Scaled { px_per_unit: f32 },
     /// The font size and the spacing as given, without rounding.
     Exact,
 }
@@ -27,9 +30,9 @@ impl LineRule {
 
 impl Hash for LineRule {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        match *self {
-            Self::Pixel { px_per_unit } => Some(px_per_unit.to_bits()).hash(state),
-            Self::Exact => None::<u32>.hash(state),
+        std::mem::discriminant(self).hash(state);
+        if let Self::Pixel { px_per_unit } | Self::Scaled { px_per_unit } = self {
+            px_per_unit.to_bits().hash(state);
         }
     }
 }
@@ -52,7 +55,14 @@ pub fn line_metrics(size: f32, spacing: f32, rule: LineRule) -> Option<LineMetri
             height: size,
             spacing,
         }),
-        LineRule::Pixel { px_per_unit } => pixel_metrics(size, spacing, px_per_unit),
+        LineRule::Pixel { px_per_unit } => {
+            let limits = (MIN_FACE_PIXELS, MAX_FACE_PIXELS);
+            pixel_metrics(size, spacing, px_per_unit, limits)
+        }
+        LineRule::Scaled { px_per_unit } => {
+            // A shaped line needs a height.
+            pixel_metrics(size, spacing, px_per_unit, (1.0, f32::INFINITY))
+        }
     }
 }
 
@@ -67,7 +77,7 @@ pub fn line_height(size: f32, rule: LineRule) -> Option<f32> {
 pub fn baseline_offset(line_height: f32, ascender_share: f32, rule: LineRule) -> f32 {
     match rule {
         LineRule::Exact => line_height * ascender_share,
-        LineRule::Pixel { px_per_unit } => {
+        LineRule::Pixel { px_per_unit } | LineRule::Scaled { px_per_unit } => {
             (line_height * px_per_unit * ascender_share + 0.5).floor() / px_per_unit
         }
     }
@@ -84,13 +94,18 @@ pub fn ceil_to_pixel(value: f32, px_per_unit: f32) -> f32 {
     (value * px_per_unit + 0.99995).floor() / px_per_unit
 }
 
-fn pixel_metrics(size: f32, spacing: f32, px_per_unit: f32) -> Option<LineMetrics> {
+fn pixel_metrics(
+    size: f32,
+    spacing: f32,
+    px_per_unit: f32,
+    (min, max): (f32, f32),
+) -> Option<LineMetrics> {
     if !px_per_unit.is_finite() || px_per_unit <= 0.0 {
         return None;
     }
-    let face = (size * px_per_unit + 0.5).floor();
+    let line = (size * px_per_unit + 0.5).floor();
     Some(LineMetrics {
-        height: face.clamp(MIN_FACE_PIXELS, MAX_FACE_PIXELS) / px_per_unit,
+        height: line.clamp(min, max) / px_per_unit,
         spacing: ceil_to_pixel(spacing, px_per_unit),
     })
 }
@@ -118,6 +133,9 @@ mod tests {
     fn pixel_spacing_rounds_up_and_exact_keeps_both_values() {
         let pixel = line_metrics(12.0, 1.2, LineRule::Pixel { px_per_unit: 1.0 }).unwrap();
         assert_eq!((pixel.height, pixel.spacing), (12.0, 2.0));
+        let scaled = |size| line_metrics(size, 1.2, LineRule::Scaled { px_per_unit: 1.0 }).unwrap();
+        assert_eq!((scaled(13.2).height, scaled(13.2).spacing), (13.0, 2.0));
+        assert_eq!(scaled(300.0).height, 300.0);
         let exact = line_metrics(13.2, 1.2, LineRule::Exact).unwrap();
         assert_eq!((exact.height, exact.spacing), (13.2, 1.2));
     }

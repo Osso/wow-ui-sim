@@ -15,7 +15,7 @@ const PIXEL_TOLERANCE: f32 = 1.0 / 256.0;
 #[derive(Clone, Copy)]
 pub(super) struct PixelGrid {
     raster_scale: f32,
-    /// False for exact text, as after `SetSmoothScaling(true)`.
+    /// False with smooth scaling only.
     whole: bool,
 }
 
@@ -23,7 +23,7 @@ impl PixelGrid {
     pub(super) fn new(rule: LineRule, raster_scale: f32) -> Self {
         Self {
             raster_scale,
-            whole: matches!(rule, LineRule::Pixel { .. }),
+            whole: rule != LineRule::Exact,
         }
     }
 

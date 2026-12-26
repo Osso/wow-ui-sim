@@ -300,7 +300,7 @@ fn widget_text_shape<'a>(
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
         spacing: frame.text_line_spacing * frame.effective_scale,
-        rule: frame.line_rule(ppu),
+        rule: frame.drawn_line_rule(ppu),
         indent: indent_in_units(frame.indented_word_wrap, raster_scale),
     }
 }
@@ -375,7 +375,7 @@ fn inline_text_request<'a>(
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
         spacing: f.text_line_spacing * f.effective_scale,
-        rule: f.line_rule(ppu),
+        rule: f.drawn_line_rule(ppu),
         glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
         shadow_color: shadow,
         shadow_offset: f.shadow_offset,
@@ -392,7 +392,7 @@ fn emit_widget_text_segment_quads(
     shadow: Option<[f32; 4]>,
 ) {
     let font_size = f.font_size * text_pixel_scale(f);
-    let rule = f.line_rule(text_renderer.glyph_atlas.line_px_per_unit());
+    let rule = f.drawn_line_rule(text_renderer.glyph_atlas.line_px_per_unit());
     let spacing = f.text_line_spacing * f.effective_scale;
     let Some(line) = line_metrics(font_size, spacing, rule) else {
         return;
@@ -457,7 +457,7 @@ fn emit_text_segment_chunk(
     shadow: Option<[f32; 4]>,
     alpha_gradient: Option<wow_ui_sim::widget::AlphaGradient>,
 ) {
-    let rule = f.line_rule(text_renderer.glyph_atlas.line_px_per_unit());
+    let rule = f.drawn_line_rule(text_renderer.glyph_atlas.line_px_per_unit());
     emit_text_quads(
         text_renderer.batch,
         text_renderer.font_sys,
@@ -810,7 +810,7 @@ fn emit_fontstring_text(
     layout: WidgetTextLayout<'_>,
 ) {
     let atlas = &text_renderer.glyph_atlas;
-    let rule = f.line_rule(atlas.line_px_per_unit());
+    let rule = f.drawn_line_rule(atlas.line_px_per_unit());
     let sides = atlas.text_sides(layout.bounds, layout.justify_h, rule);
     let vert_before = text_renderer.batch.vertices.len();
     emit_unclipped_widget_text_quads(text_renderer, f, layout);
@@ -962,7 +962,7 @@ pub(super) fn fontstring_line_bounds(
     ppu: f32,
 ) -> Rectangle {
     let font_size = f.font_size * text_pixel_scale(f);
-    let Some(line_height) = line_height(font_size, f.line_rule(ppu)) else {
+    let Some(line_height) = line_height(font_size, f.drawn_line_rule(ppu)) else {
         return bounds;
     };
     if bounds.height <= 0.0 || bounds.height >= line_height {

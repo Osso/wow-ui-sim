@@ -376,8 +376,9 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
     assert!((green_top(&spaced) - green_top(&zero) - 6.0).abs() < 0.01);
 }
 
-/// `SetSmoothScaling` values and whether the line height is then exact: the
-/// first `true` turns the pixel rounding off for good.
+/// `SetSmoothScaling` values and whether the measured line height is then
+/// exact: the first `true` turns its rounding off for good. The drawn lines are
+/// exact with `true` only (answer 289).
 #[cfg(feature = "retail-12-0-5")]
 const SMOOTH_FLIPS: [(bool, bool); 4] = [(false, false), (true, true), (false, true), (true, true)];
 
@@ -413,18 +414,18 @@ fn smooth_scaling_render_measure_and_cache_flips() {
         let positions = glyph_quad_tops(&batch);
         assert_eq!(positions.len(), 2);
         let separation = positions[1] - positions[0];
-        assert!((separation - if exact { 13.2 } else { 13.0 }).abs() < 0.01);
+        assert!((separation - if smooth { 13.2 } else { 13.0 }).abs() < 0.01);
         if exact {
             let height: f64 = env
                 .eval("fs:SetText('H'); return fs:GetStringHeight()")
                 .unwrap();
-            assert!((height as f32 * 1.1 - separation).abs() < 0.01);
+            assert!((height as f32 * 1.1 - 13.2).abs() < 0.01);
             env.exec("fs:SetText('H\\nH')").unwrap();
         }
         tops.push(positions);
     }
     assert_ne!(tops[0], tops[1]);
-    assert_eq!(tops[1], tops[2]);
+    assert_eq!(tops[0], tops[2]);
     assert_eq!(tops[1], tops[3]);
 }
 
@@ -465,9 +466,9 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         let first = tops.iter().copied().reduce(f32::min).unwrap();
         let last = tops.iter().copied().reduce(f32::max).unwrap();
         assert!(last > first, "fixture must actually wrap");
-        let line_height = if exact { 13.2 } else { 13.0 };
+        let line_height = if smooth { 13.2 } else { 13.0 };
         let rendered_height = last - first + line_height;
-        let rule = wow_ui_sim::render::font::LineRule::new(exact, atlas.line_px_per_unit());
+        let rule = wow_ui_sim::render::font::LineRule::new(smooth, atlas.line_px_per_unit());
         let cached_height = wow_ui_sim::render::glyph::measure_text_height(
             &mut fonts,
             &mut atlas,
@@ -486,13 +487,44 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         assert!((cached_height - rendered_height).abs() < 0.01);
         if exact {
             let measured: f64 = env.eval("return fs:GetStringHeight()").unwrap();
-            assert!((measured as f32 - rendered_height).abs() < 0.01);
+            let lines = (rendered_height / line_height).round();
+            assert!((measured as f32 - lines * 13.2).abs() < 0.01);
         }
         heights.push(cached_height);
     }
     assert!(heights[1] > heights[0]);
-    assert_eq!(heights[1], heights[2]);
+    assert_eq!(heights[0], heights[2]);
     assert_eq!(heights[1], heights[3]);
+}
+
+// Answer 289: the measured line is exact after a changed `SetTextHeight`, the
+// drawn one a whole number of pixels.
+#[test]
+fn set_text_height_draws_lines_on_whole_pixels() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.set_font_system(std::rc::Rc::new(std::cell::RefCell::new(
+        WowFontSystem::new_without_casc(),
+    )));
+    env.exec(
+        r#"
+        fs = CreateFrame('Frame'):CreateFontString('HeightRender')
+        fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+        fs:SetText('H\nH')
+        fs:SetTextHeight(13.2)
+    "#,
+    )
+    .unwrap();
+    let measured: f64 = env.eval("return fs:GetStringHeight()").unwrap();
+    assert!((measured - 26.4).abs() < 0.01, "{measured}");
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("HeightRender").unwrap();
+    let frame = state.widgets.get(id).unwrap();
+    let mut fonts = WowFontSystem::new_without_casc();
+    let batch =
+        render_fontstring_spacing_with(frame, "H\nH", 200.0, &mut fonts, &mut GlyphAtlas::new());
+    let tops = glyph_quad_tops(&batch);
+    assert_eq!(tops.len(), 2);
+    assert_eq!(tops[1] - tops[0], 13.0);
 }
 
 #[test]
