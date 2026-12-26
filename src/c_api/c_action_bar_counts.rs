@@ -6,7 +6,7 @@ use super::action_slot::{self, SlotQuery, read_action_slot};
 use super::charge_state::{cooldowns_are_restricted, read_charge_state};
 use super::helpers::parse_replacement;
 use super::item_count::{action_item_count, reagent_casts, stacks};
-use super::item_spell::item_charges::full_charges;
+use super::item_spell::item_charges::last_charge_destroys;
 use super::item_spell::{selected_use_spell, taught_spell};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
@@ -117,7 +117,9 @@ impl ActionCount {
             action_item_count(sim, item_id)
         };
         Self {
-            consumable: is_ammunition(sim, item_id) || full_charges(item_id) < 0 || uses_reagents,
+            consumable: is_ammunition(sim, item_id)
+                || last_charge_destroys(item_id)
+                || uses_reagents,
             stackable: !is_toy && stacks(sim, item_id),
             count: shown_count(count),
             spell,

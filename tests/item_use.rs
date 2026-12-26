@@ -558,9 +558,7 @@ fn the_slot_of_a_used_recipe_shows_the_learned_spell() {
     );
 }
 
-/// VERIFIED on Retail and Mists (clean room answer 309, B). The other clients have no `Use:` line
-/// in the simulator.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+/// VERIFIED on Retail and Mists (clean room answer 309, B), INFERRED on the other clients.
 #[test]
 fn a_tooltip_shows_the_charges_that_are_left() {
     let env = env();

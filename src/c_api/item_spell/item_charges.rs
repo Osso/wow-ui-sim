@@ -14,6 +14,11 @@ pub(crate) fn full_charges(item_id: u32) -> i32 {
     selected_use_effect(item_id).map_or(0, |&(_, effect, ..)| item_use(effect).charges)
 }
 
+/// Whether the item goes with its last charge.
+pub(crate) fn last_charge_destroys(item_id: u32) -> bool {
+    full_charges(item_id) < 0
+}
+
 /// The charges that the item still has. All pieces of a stack share one value (VERIFIED, clean room
 /// answer 309, E).
 pub(crate) fn charges_left(sim: &SimState, item_id: u32, identity: Option<u64>) -> u32 {
@@ -39,7 +44,7 @@ pub(crate) fn spend_item_charge(sim: &mut SimState, item: &CastItem) -> Option<U
     if left == 0 {
         return None;
     }
-    if left == 1 && full_charges(item.item_id) < 0 {
+    if left == 1 && last_charge_destroys(item.item_id) {
         sim.item_equip.refill_charges(identity);
         let taken = take_from_slot(sim, slot, 1)?;
         forget_stack(sim, taken.owned_identity);

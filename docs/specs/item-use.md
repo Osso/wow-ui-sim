@@ -40,7 +40,7 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 
 ### Tooltip
 
-- [ ] On Retail and Forever the line `ITEM_SPELL_CHARGES` with the charges that are left comes after the `Use:` line, in white; with 0 left it is `ITEM_SPELL_CHARGES_NONE`. Full charges of 0 and -1 have no line. A link or an ID shows the full charges (VERIFIED, answer 309). INFERRED: the line type, and that the line is there when the simulator has no description of the spell.
+- [ ] The line `ITEM_SPELL_CHARGES` with the charges that are left comes directly after the `Use:` line, in white; with 0 left it is `ITEM_SPELL_CHARGES_NONE`. Full charges of 0 and -1 have no line. A link or an ID shows the full charges (VERIFIED on Retail and Mists, answer 309; INFERRED on the other clients). INFERRED: the line type, and that the line is there when the simulator shows no `Use:` line.
 
 ### Action bar
 
@@ -69,7 +69,7 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 ## Known gaps
 
 - A Hearthstone runs its cast and its cooldown, but the player does not travel.
-- PTR and the original clients have no `Use:` line in the tooltip of an item, so no line for the charges.
+- PTR and the original clients have no `Use:` line in the tooltip of an item. The line of the charges is in its place.
 - Food, drink and most potions have no effect on health, mana or auras.
 - The error text of a normal spell on cooldown is UNKNOWN; it sends `UNIT_SPELLCAST_FAILED` only.
 - No model: the check for movement, a cooldown that an event starts, auras that allow a spell in combat, the cooldown after a trinket is put on, a potion cooldown that waits for the end of combat.
