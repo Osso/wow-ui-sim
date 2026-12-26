@@ -76,7 +76,7 @@ Toggles whether a toy is in the toy box.
 - **Affects:** `PlayerHasToy(toyId)`. An item without a toy row gets one, with the name and the icon of the item; an ID that is no item of the client raises an error. Newly collecting a toy sets `C_ToyBoxInfo.NeedsFanfare(toyId)` and the fifth `C_ToyBox.GetToyInfo` result; clearing fanfare preserves ownership. Uncollecting clears fanfare. Repeating collection does not rewrap a toy. On Forever the stored row then sends `TOYS_UPDATED(itemID, new, fanfare)` with fanfare read from the toy record, so the open Toy Box refreshes pages, progress, and buttons. VERIFIED tuple shape (R88h268); the exact unlearn tuple and equal-write policy are INFERRED/UNKNOWN.
 - **Example:**
 ```lua
-A_Admin.SetToyCollected(13379, true)    -- Piccolo of the Flaming Fire
+A_Admin.SetToyCollected(10645, true)    -- Gnomish Death Ray
 ```
 
 ### A_Admin.SetCampsiteCollected(campsiteId, collected)

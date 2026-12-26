@@ -302,7 +302,9 @@ fn the_original_cast_sequence_advances_after_the_cast() {
         assert(#sent == 1, "a pending spell is not cast again")
         assert(QueryCastSequence(sequence) == 1)
         local unit, target, guid, spell = unpack(sent[1])
-        assert(sent[1].n == 4 and unit == "player" and target == nil, sent[1].n)
+        assert(sent[1].n == 4 and unit == "player", sent[1].n)
+        -- Without a target the heal goes to the player (clean room answer 331, A2, INFERRED).
+        assert(target == UnitName("player"), target)
         assert(guid == select(7, UnitCastingInfo("player")), guid)
         assert(spell == C_Spell.GetSpellIDForSpellIdentifier("flash of light"), spell)
         A_Admin.AdvanceTime(2)

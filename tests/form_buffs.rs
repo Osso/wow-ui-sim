@@ -192,12 +192,10 @@ fn the_form_ends_with_its_buff_and_starts_with_it() {
     assert_eq!(active_form(&env), None);
 }
 
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn a_form_that_the_player_unlearns_takes_its_buff() {
     // Retail and PTR keep a fixed list for each class.
-    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        return;
-    }
     let env = druid();
     run(
         &env,

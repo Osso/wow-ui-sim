@@ -325,9 +325,13 @@ pub(crate) fn execute_spell_on_unit(
 }
 
 /// Cast on the unit of the token, not on the current target. INFERRED: a unit for which `UnitExists`
-/// is false is a bad target, and a spell that needs no target unit is cast anyway.
+/// is false is a bad target. A spell with an empty target mask is sent without a unit (VERIFIED on
+/// Retail, PTR, Forever and Mists, clean room answer 331, A3; INFERRED on the other clients).
 fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) -> LuaResult<()> {
     let spell_id = request.spell_id;
+    if !game_data::spell_names_unit(spell_id) {
+        return execute_spell(state, &request);
+    }
     let token = super::unit_misc::normalize_unit_token(token);
     // The cast keeps the unit, not the pointer: `mouseover` is read once.
     let token = super::unit_api::resolve_mouseover(&*borrow_state(state)?, &token).to_owned();
@@ -338,9 +342,6 @@ fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) 
         target_type == SpellTargetType::Harmful,
     );
     let Some(mut target) = target else {
-        if target_type == SpellTargetType::SelfOnly {
-            return execute_spell(state, &request);
-        }
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     };
     target.name = super::group_queries::unit_name_for(state, &token)?;
@@ -357,10 +358,7 @@ pub(crate) fn execute_spell_on_optional_unit(
     execute_on_optional_unit(state, CastRequest::of_spell(spell_id), unit)
 }
 
-/// Cast on the unit, or on the unit that the client selects without one (clean room answer 328, B):
-/// the player for a helpful spell with the self-cast key, else the current target. VERIFIED on Retail
-/// for `UseAction` and `CastSpellByName`, INFERRED on the other clients and for `CastSpellByID` and
-/// items. Known gap: `autoSelfCast` off does not stop the fall back to the player.
+/// Cast on the unit, or on the one of [`selected_unit`].
 fn execute_on_optional_unit(
     state: &mut LuaState,
     request: CastRequest,
@@ -368,11 +366,41 @@ fn execute_on_optional_unit(
 ) -> LuaResult<()> {
     match unit {
         Some(unit) if !unit.is_empty() => execute_on_unit(state, request, unit),
-        _ => match default_unit(state, request.spell_id)? {
-            "player" => execute_on_unit(state, request, "player"),
-            _ => execute_spell(state, &request),
+        _ => match selected_unit(state, request.spell_id)? {
+            Some(unit) => execute_on_unit(state, request, unit),
+            None => execute_spell(state, &request),
         },
     }
+}
+
+/// The unit of a cast without a named unit (clean room answer 328, B): the player with the self-cast
+/// key, else the target. If the spell needs a friend and the target is none, `autoSelfCast` gives it to
+/// the player. The order after the first unit is VERIFIED on Retail, Mists, PTR and Forever. The first
+/// unit is VERIFIED for `UseAction` and `CastSpellByName` on Retail; INFERRED for them on the other
+/// clients, for `CastSpellByID` and for items. INFERRED on Era and Anniversary. UNKNOWN on Wrath, where
+/// the setting is not read.
+/// `None`: the cast goes on without a selected unit.
+fn selected_unit(state: &mut LuaState, spell_id: u32) -> LuaResult<Option<&'static str>> {
+    let first = default_unit(state, spell_id)?;
+    if first == "player" {
+        return Ok(Some(first));
+    }
+    let reads_setting =
+        crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath;
+    if !reads_setting || !game_data::spell_needs_friend(spell_id) {
+        return Ok(None);
+    }
+    let sim = borrow_state(state)?;
+    // A friend that the spell does not accept keeps the cast, which then fails.
+    let keeps_target = sim
+        .current_target
+        .as_ref()
+        .is_some_and(|unit| !unit.is_enemy || game_data::spell_accepts(spell_id, unit));
+    let to_player = !keeps_target
+        && sim.cvars.get_bool("autoSelfCast")
+        && super::targeting_verbs::unit_record(&sim, "player")
+            .is_some_and(|player| game_data::spell_accepts(spell_id, &player));
+    Ok(Some(if to_player { "player" } else { "target" }))
 }
 
 /// The optional unit token of a use. A string or a number is a token; the other types, as the
@@ -613,8 +641,7 @@ fn send_cast(
     Ok(cast_id)
 }
 
-/// The current target if it is a valid target of the spell. UNKNOWN: the native SENT name for a
-/// helpful spell that falls back to the player.
+/// The current target if it is a valid target of the spell.
 fn current_target_for(sim: &SimState, spell_id: u32) -> Option<&TargetInfo> {
     let target = sim.current_target.as_ref();
     target.filter(|unit| game_data::spell_has_reaction(spell_id, unit))

@@ -3,6 +3,9 @@
 
 #[path = "common/selected_game_ui.rs"]
 mod selected_game_ui;
+#[cfg(modern_retail_api)]
+#[path = "common/token_ui_fixtures.rs"]
+mod token_ui_fixtures;
 
 use wow_ui_sim::c_api::container_purchase::PurchaseRecord;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -11,6 +14,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// supplies the one of the item in backpack slot 1.
 fn env_with_refundable_item() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &[]);
+    // The mail tab opens the bags. The Mainline bag frame needs its token tracker.
+    #[cfg(modern_retail_api)]
+    token_ui_fixtures::load_token_ui(&env);
     env.state().borrow_mut().lua_errors.clear();
     env.exec(
         r#"

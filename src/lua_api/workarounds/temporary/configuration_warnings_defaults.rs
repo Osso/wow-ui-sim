@@ -188,14 +188,9 @@ mod tests {
         assert_eq!(checked, (false, true, false));
     }
 
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn check_system_requirements_queues_warnings_with_text() {
-        if cfg!(any(
-            feature = "retail-12-1-5",
-            feature = "client-wowforever"
-        )) {
-            return;
-        }
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(
             r#"

@@ -177,11 +177,9 @@ fn action_repeat_active_supply_is_independent_and_environment_local() {
     );
 }
 
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 #[test]
 fn action_repeat_active_legacy_projection_uses_same_supplied_state() {
-    if !matches!(ACTIVE, ClientProfile::Wrath | ClientProfile::Mists) {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"

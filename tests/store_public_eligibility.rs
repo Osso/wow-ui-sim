@@ -35,6 +35,7 @@ fn supply(env: &WowLuaEnv, subscription: bool, game_time: bool) {
     state.store_public_eligibility.insert(37, game_time);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn load_original_helper() -> WowLuaEnv {
     use crate::common::blizzard_addon_harness::{
         blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
@@ -95,6 +96,7 @@ fn load_original_helper() -> WowLuaEnv {
     env
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_choice(env: &WowLuaEnv, subscription: bool, game_time: bool, expected: &str) {
     supply(env, subscription, game_time);
     let errors_before = env.state().borrow().lua_errors.len();
@@ -124,11 +126,9 @@ fn assert_choice(env: &WowLuaEnv, subscription: bool, game_time: bool, expected:
     assert_eq!(env.state().borrow().lua_errors.len(), errors_before);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn original_subscription_helper_tracks_supplied_group_eligibility() {
-    if ACTIVE == ClientProfile::Wrath {
-        return;
-    }
     let env = load_original_helper();
     // Fixed secure lists deliberately contradict the supplied observations.
     env.exec("__wow_store_state.productsByGroup[156] = {}; __wow_store_state.productsByGroup[37] = {1003}").unwrap();

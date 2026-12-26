@@ -1,16 +1,11 @@
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-fn wrath() -> bool {
-    ACTIVE == ClientProfile::Wrath
-}
+#![cfg(feature = "client-wrath")]
+
 #[path = "common/wrath_label_fixtures.rs"]
 mod originals;
 use originals::{lfr_env, tooltip_env};
 
 #[test]
 fn b6_u3_original_lfr_and_nonempty_right_disables_wrap() {
-    if !wrath() {
-        return;
-    }
     let env = lfr_env();
     env.exec(
         r#"
@@ -25,9 +20,6 @@ fn b6_u3_original_lfr_and_nonempty_right_disables_wrap() {
 #[cfg(feature = "gui")]
 #[test]
 fn b6_u3_height_depends_on_left_not_right() {
-    if !wrath() {
-        return;
-    }
     let env = tooltip_env();
     let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
@@ -53,9 +45,6 @@ fn b6_u3_height_depends_on_left_not_right() {
 #[cfg(feature = "gui")]
 #[test]
 fn b6_u3_right_text_wrap_flag_does_not_change_measured_size() {
-    if !wrath() {
-        return;
-    }
     let env = tooltip_env();
     let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
@@ -76,9 +65,6 @@ fn b6_u3_right_text_wrap_flag_does_not_change_measured_size() {
 #[cfg(feature = "gui")]
 #[test]
 fn b6_u3_wrath_refinement_is_monotone_without_back_propagation() {
-    if !wrath() {
-        return;
-    }
     let env = tooltip_env();
     let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
@@ -115,9 +101,6 @@ fn b6_u3_wrath_refinement_is_monotone_without_back_propagation() {
 #[cfg(feature = "gui")]
 #[test]
 fn b6_u3_local_double_column_gap_only_when_both_strings_shown() {
-    if !wrath() {
-        return;
-    }
     let env = lfr_env();
     let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
@@ -147,9 +130,6 @@ fn b6_u3_local_double_column_gap_only_when_both_strings_shown() {
 #[cfg(feature = "gui")]
 #[test]
 fn b6_u3_already_wide_shared_width_bypasses_refinement() {
-    if !wrath() {
-        return;
-    }
     let env = tooltip_env();
     let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(

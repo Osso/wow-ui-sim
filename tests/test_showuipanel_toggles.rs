@@ -724,22 +724,21 @@ fn toggle_encounter_journal_opens_and_closes_panel() {
 }
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_trade_skill_initial_selection_is_empty() {
-    if cfg!(feature = "client-wrath") {
-        let env = setup_env();
-        env.exec(
-            r#"
-            assert(GetTradeSkillSelectionIndex() == 0, "initial selection")
-            SelectTradeSkill(2)
-            assert(GetTradeSkillSelectionIndex() == 0, "no rows before a window opens")
-            assert(C_TradeSkillUI.OpenTradeSkill(164))
-            SelectTradeSkill(3)
-            assert(GetTradeSkillSelectionIndex() == 3, "selection changes")
-        "#,
-        )
-        .expect("initial selection is empty and changes");
-    }
+    let env = setup_env();
+    env.exec(
+        r#"
+        assert(GetTradeSkillSelectionIndex() == 0, "initial selection")
+        SelectTradeSkill(2)
+        assert(GetTradeSkillSelectionIndex() == 0, "no rows before a window opens")
+        assert(C_TradeSkillUI.OpenTradeSkill(164))
+        SelectTradeSkill(3)
+        assert(GetTradeSkillSelectionIndex() == 3, "selection changes")
+    "#,
+    )
+    .expect("initial selection is empty and changes");
 }
 
 #[test]
@@ -1198,11 +1197,9 @@ fn admin_open_mailbox_opens_and_closes_mail_panel() {
     }
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_admin_mailbox_drives_original_mail_frame() {
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Wrath {
-        return;
-    }
     test_timeout! {
         let env = setup_env();
         env.exec(r#"
@@ -1216,11 +1213,9 @@ fn wrath_admin_mailbox_drives_original_mail_frame() {
     }
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_send_mail_update_renders_empty_and_occupied_attachment_counts() {
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Wrath {
-        return;
-    }
     test_timeout! {
         let env = setup_env();
         env.exec(r#"
@@ -1354,11 +1349,9 @@ fn housing_dashboard_loads_and_opens_panel() {
 }
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn supplied_reputation_rows_are_indexed_and_preserve_fields() {
-    if !cfg!(feature = "client-wrath") {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     use wow_ui_sim::lua_api::state::FactionEntry;
     let first = FactionEntry {
@@ -1446,11 +1439,9 @@ fn supplied_reputation_rows_are_indexed_and_preserve_fields() {
     .unwrap();
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_reputation_panel_renders_supplied_factions() {
-    if !cfg!(feature = "client-wrath") {
-        return;
-    }
     let env = setup_env();
     for (name, standing, earned) in [("Kirin Tor", 5, 1250), ("Wyrmrest Accord", 6, 3400)] {
         env.state().borrow_mut().factions = vec![wow_ui_sim::lua_api::state::FactionEntry {

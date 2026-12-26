@@ -11,7 +11,7 @@ PTR and WoWForever declare these queries in their pinned `SpellBookDocumentation
   - A pet bank item is low only when the player book has the same spell ID as a low rank.
   - A slot without a spell gives false. A missing or non-numeric argument and a bank other than 0 and 1 give the usage error.
   - `ShowAllSpellRanks` does not change the result; the stock filter reads it.
-- [ ] `C_SpecializationInfo.IsSpecSelectionEnabled(classID)` returns the supplied scenario boolean. It starts true so the selected specialization tab can be available when the other conditions in `Blizzard_PlayerSpellsFrame.lua:241` permit it. This is not a native eligibility rule.
+- [ ] `C_SpecializationInfo.IsSpecSelectionEnabled(classID)` returns the supplied scenario boolean. On PTR it starts true so the selected specialization tab can be available when the other conditions in `Blizzard_PlayerSpellsFrame.lua:241` permit it. On WoWForever it starts false, so the specialization tab is unavailable and its link does not open the panel. This is not a native eligibility rule.
 - [ ] Both queries accept secret numeric arguments only from an untainted caller, as their `AllowedWhenUntainted` declarations require.
 - [ ] Publish these queries only on PTR and WoWForever.
 - [ ] PTR: `A_Admin.SetSpellBookItemLowRank(spellID, lowRank)` sets or clears a supplied spell flag; `A_Admin.SetSpecSelectionEnabled(enabled)` sets the scenario boolean.

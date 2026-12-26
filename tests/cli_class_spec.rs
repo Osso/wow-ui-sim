@@ -15,11 +15,9 @@ fn isolated_data_dir(root: &Path) -> PathBuf {
     data
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn cli_class_and_spec_are_visible_to_exec_lua() {
-    if ACTIVE != ClientProfile::Retail {
-        return;
-    }
     for (class, spec, expected) in [
         ("dRuId", "restoration", "CLI_CONTEXT:Druid:4"),
         ("Mage", "FIRE", "CLI_CONTEXT:Mage:2"),
@@ -116,11 +114,9 @@ fn monk_windwalker_flag_matches_specialization_identity() {
     assert_monk_specialization("Windwalker", "MONK_CONTEXT:3:269:Windwalker:Windwalker");
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn spec_without_class_is_seeded_then_resolved_again_after_startup() {
-    if ACTIVE != ClientProfile::Retail {
-        return;
-    }
     let root = tempfile::tempdir().unwrap();
     std::fs::create_dir(root.path().join("wtf")).unwrap();
     let addons = root.path().join("addons");
@@ -167,11 +163,9 @@ fn spec_without_class_is_seeded_then_resolved_again_after_startup() {
     );
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn unknown_class_and_specialization_report_valid_choices() {
-    if ACTIVE != ClientProfile::Retail {
-        return;
-    }
     for (args, expected) in [
         (vec!["--class", "NotAClass"], "valid classes: Warrior"),
         (
@@ -206,11 +200,9 @@ fn unknown_class_and_specialization_report_valid_choices() {
     }
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn numeric_class_and_spec_indices_are_visible_to_exec_lua() {
-    if ACTIVE != ClientProfile::Retail {
-        return;
-    }
     let root = tempfile::tempdir().unwrap();
     std::fs::create_dir(root.path().join("wtf")).unwrap();
     let data = isolated_data_dir(root.path());
