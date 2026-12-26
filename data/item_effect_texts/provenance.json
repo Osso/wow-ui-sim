@@ -1,6 +1,7 @@
 {
   "era": {
     "build": "1.15.9.70003",
+    "game tables": {},
     "learn items": 351,
     "sha256": {
       "ItemSparse": "eef48b88d1af6ea23872155819dc59342204b2f34c0b613df0405ef06f7a5145",
@@ -31,18 +32,28 @@
   },
   "mists": {
     "build": "5.5.4.70268",
+    "game tables": {
+      "SpellScaling": {
+        "FileDataID": 1391660,
+        "sha256": "356ac40e488784ba0554892c86531b769fd367aeb08457113336a1aff4f435f2",
+        "url": "https://wago.tools/api/casc/1391660?version=5.5.4.70268"
+      }
+    },
     "learn items": 4452,
     "sha256": {
       "ItemSparse": "2140e41dc7956e3904c44948fb4cdd5bd79985837bca944e8955763130ca65bf",
+      "RandPropPoints": "417333b0680b4419a373d6f7bfb6f453a0e2abc20c803401ebcca36421080d48",
       "Spell": "671012fc06fabdab5a980f60a2b68fb13982bc8fdc5bce037a2435f5a27b31df",
       "SpellAuraOptions": "9b443dfa451353cd8cb88edb1d6e81e75e793adea613de5a675ccb7aef74da32",
       "SpellDuration": "aa2df11a905cda157a09cb983627766155a25a4b025a8da6daaa167f3c9a1a7f",
       "SpellEffect": "989479ac28d50f0b62da725de12e217f2e6f9709e66b30452b79370e8f0fd656",
+      "SpellLevels": "d04fe94c33af007c80c324074c083167441750b2fad338dfc7d26b9d2a97e17e",
       "SpellMisc": "5eb1c7cfdf08974d8d1085c79ba21c86a71cca7f5718e99538bcb436b5465308",
-      "SpellRadius": "7ec27ec19086b8a6b0ebd173f682dcb85ce19643374de4fcd1587f8c6c90a413"
+      "SpellRadius": "7ec27ec19086b8a6b0ebd173f682dcb85ce19643374de4fcd1587f8c6c90a413",
+      "SpellScaling": "729202a6b3ebb98f93f80cf1f824d952a38ea131aa6b2060886787abb02f340d"
     },
     "source": "https://wago.tools/db2",
-    "spells": 4062,
+    "spells": 6459,
     "spells left out": {
       "$<variable>": 2,
       "$? condition": 1,
@@ -57,7 +68,6 @@
       "$w": 1,
       "${expression}": 87,
       "amount of 0": 2,
-      "amount scales with a level": 2397,
       "empty": 334,
       "no duration": 3,
       "no spell row": 255,
@@ -66,18 +76,42 @@
   },
   "ptr": {
     "build": "12.1.7.70493",
+    "game tables": {
+      "CombatRatingsMultByILvl": {
+        "FileDataID": 1391670,
+        "sha256": "46cd27dd8e255dec3d9c44f3cfaa099b21409fb4e2cb17be2dd13bdc482bbb95",
+        "url": "https://wago.tools/api/casc/1391670?version=12.1.7.70493"
+      },
+      "SpellScaling": {
+        "FileDataID": 1391660,
+        "sha256": "711caf98a57847b32f93e0df9ea9a3799eed4afb2dabfe87844b9fa11a98fdaf",
+        "url": "https://wago.tools/api/casc/1391660?version=12.1.7.70493"
+      },
+      "StaminaMultByILvl": {
+        "FileDataID": 1980632,
+        "sha256": "58f6992af5a14ada4b78d29479eae36ad699e882f9197b8e8c9b24b6704d018d",
+        "url": "https://wago.tools/api/casc/1980632?version=12.1.7.70493"
+      }
+    },
     "learn items": 9326,
     "sha256": {
+      "ContentTuning": "cd898b1d9d7bf6cab188c0a42b6895a22e272c9299af8de6dc7bba14c8ef9277",
+      "ContentTuningXExpected": "e67a6b24145f64aeacef181756e3211f41ebe11ca2df861402d2eca29f9c3488",
+      "ExpectedStat": "8620b9f13d898d372ae7833e1487052df36df364ebae6d265664a88271bb0631",
+      "ExpectedStatMod": "46f7f8495882d5ea442d0c1674111a43d85ce09a77e8df53a0870b8393a2878a",
       "ItemSparse": "bad68071204e905bebe3c48debe24ffe1a10b504a8bc2b9a678f92113e2bbedc",
+      "RandPropPoints": "970a37886081b86dbc4a460481e2e1325f7f2bf6b5f39a557de2a40a5ebfd30a",
       "Spell": "3d17ab1ef2795c45ed5037af40644d070177ebba798be839bb146be61ff97768",
       "SpellAuraOptions": "930122a447d5295a41f39a15e4f4ec2efea0a599b3f5775a0dd8f552e0396480",
       "SpellDuration": "6d67e870126d398f474ce791ac3066815f35676bbf758f902e40e3eaf486889d",
       "SpellEffect": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
+      "SpellLevels": "992f8c7f29ad16cbcb809e4482b574c083c5e52dee05422aec7e7b4683fc35f4",
       "SpellMisc": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59",
-      "SpellRadius": "44b265dc89c3459896e5e8caebb3d03e261e3bfd4c42904144ebc34ebfd1a7ba"
+      "SpellRadius": "44b265dc89c3459896e5e8caebb3d03e261e3bfd4c42904144ebc34ebfd1a7ba",
+      "SpellScaling": "667a25f32e2ab866e7f02fb1e1f616fc2f1b172563c006cb0b71a337cd1c97ce"
     },
     "source": "https://wago.tools/db2",
-    "spells": 19406,
+    "spells": 23305,
     "spells left out": {
       "$<variable>": 220,
       "$? condition": 3,
@@ -103,10 +137,10 @@
       "$v": 1,
       "$w": 6,
       "${expression}": 155,
-      "amount of 0": 87,
-      "amount scales with a level": 3900,
+      "amount of 0": 86,
+      "amount without a scaling class": 1,
       "empty": 1986,
-      "no duration": 4,
+      "no duration": 5,
       "no spell row": 826,
       "reference to another text": 1182,
       "value of the player": 82
@@ -114,18 +148,42 @@
   },
   "retail": {
     "build": "12.1.5.70575",
+    "game tables": {
+      "CombatRatingsMultByILvl": {
+        "FileDataID": 1391670,
+        "sha256": "46cd27dd8e255dec3d9c44f3cfaa099b21409fb4e2cb17be2dd13bdc482bbb95",
+        "url": "https://wago.tools/api/casc/1391670?version=12.1.5.70575"
+      },
+      "SpellScaling": {
+        "FileDataID": 1391660,
+        "sha256": "711caf98a57847b32f93e0df9ea9a3799eed4afb2dabfe87844b9fa11a98fdaf",
+        "url": "https://wago.tools/api/casc/1391660?version=12.1.5.70575"
+      },
+      "StaminaMultByILvl": {
+        "FileDataID": 1980632,
+        "sha256": "58f6992af5a14ada4b78d29479eae36ad699e882f9197b8e8c9b24b6704d018d",
+        "url": "https://wago.tools/api/casc/1980632?version=12.1.5.70575"
+      }
+    },
     "learn items": 9302,
     "sha256": {
+      "ContentTuning": "fa942dd006a0488b2adc03b5a4fb4834844df25ffb034d8989248480e67b31ba",
+      "ContentTuningXExpected": "7ab617c022f2049506eebe9fdcadb86732ed39421c9e545392e6daee7ddccf86",
+      "ExpectedStat": "d2b787041947c65af5d9594bfcd2ac9538c25e996ecf2c9b86f6f5944ea088f7",
+      "ExpectedStatMod": "9b937c9b1ab4670c3109fd906b5f77dff77385a41778e6efe9edce1b1ac6a88d",
       "ItemSparse": "f01d63a9a49686df5064042798ee768fdee67a9c42e5ce69299729d9ebbf6ab3",
+      "RandPropPoints": "970a37886081b86dbc4a460481e2e1325f7f2bf6b5f39a557de2a40a5ebfd30a",
       "Spell": "a0fbcb08885d0f924473dc16d39d3fe66cfe443a93febe5804908e265a6cd493",
       "SpellAuraOptions": "c1bfeafd736a393973c868b4a1aefc847a2dfd35d00a87ff705724c2003261ce",
       "SpellDuration": "ca3c3307ed2798ab06fe7b962bdac4591154cc15fd58ace8550ca7ca20bd3608",
       "SpellEffect": "6caeb32c86f3cdf29ee1d70e3e21bb8e3cae4058fb07f7027c5dc4636d393580",
+      "SpellLevels": "ae045f44d5754b194ba4f4b67c045b40e2ea05d4e3305fdf57f07b59fe4a152a",
       "SpellMisc": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
-      "SpellRadius": "f0c1e28a941cb0f00798c87e188bf06bd0f881bc52d6b305d8d6deddf64f97b6"
+      "SpellRadius": "f0c1e28a941cb0f00798c87e188bf06bd0f881bc52d6b305d8d6deddf64f97b6",
+      "SpellScaling": "c4841269ef4095efdf7cb261232bdd5fd7d1ff51b6862097468d5835a7bbd024"
     },
     "source": "https://wago.tools/db2",
-    "spells": 19193,
+    "spells": 23092,
     "spells left out": {
       "$<variable>": 220,
       "$? condition": 3,
@@ -151,10 +209,10 @@
       "$v": 1,
       "$w": 6,
       "${expression}": 155,
-      "amount of 0": 87,
-      "amount scales with a level": 3900,
+      "amount of 0": 86,
+      "amount without a scaling class": 1,
       "empty": 1986,
-      "no duration": 4,
+      "no duration": 5,
       "no spell row": 819,
       "reference to another text": 1180,
       "value of the player": 82
@@ -162,18 +220,23 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
+    "game tables": {},
     "learn items": 2904,
     "sha256": {
+      "ContentTuning": "f58de0c02f23e85ebb40f5a2584ed7e179879464a62cca6d6b2bbcea0ee44e14",
+      "ExpectedStat": "f8e8918417d6f852bd4e443d80c534db89b489915d7127de6d48d4c3d5d92848",
+      "ExpectedStatMod": "328a0273f5993c84cfff3d93bccde2d040eaf1e4dd14b741516333439fd51a38",
       "ItemSparse": "98333a70d1a3f01489a3525cb8e8cdde14be5d1cab84c69bb43ef1ee6d87da8e",
       "Spell": "fd16c218c830f504bb69707acee4fc6fa3168ea04a1180d7348bfae503a2bbdf",
       "SpellAuraOptions": "c9d9fb6eed8a7f09f7b64dd98222cdefa507cf45ae0c9e45f2d08148beaf65cf",
       "SpellDuration": "46ba17d896e4373814e4b61864aa9f3104ec2671ed9e1d7219f2499643813c5d",
       "SpellEffect": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
+      "SpellLevels": "4df662bc20c327dd5562071389264a830d6e800b1db967b4334b7ce1f6080045",
       "SpellMisc": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
       "SpellRadius": "c45efa9792d9be30af61aac2e2499493834bc030f6a29d0c119be76f9fe336ed"
     },
     "source": "https://wago.tools/db2",
-    "spells": 3902,
+    "spells": 3914,
     "spells left out": {
       "$<variable>": 1,
       "$a": 9,
@@ -185,7 +248,6 @@
       "$v": 1,
       "${expression}": 4,
       "amount of 0": 2,
-      "amount scales with a level": 12,
       "empty": 331,
       "no spell row": 104,
       "reference to another text": 65,
@@ -194,6 +256,7 @@
   },
   "wrath": {
     "build": "3.4.3.54261",
+    "game tables": {},
     "learn items": 3417,
     "sha256": {
       "ItemSparse": "612e2dcca51c2d988145cdac77cb399264ef371417a7bcfa821bed0d66ece491",

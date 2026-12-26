@@ -115,6 +115,33 @@ pub(crate) fn plain_integer_text(sim: &SimState, value: i32) -> String {
     }
 }
 
+/// The limits of `$s`, `$m`, `$M`, `$o` or `$S` after their factor. VERIFIED (answers 320, 323): `$s`
+/// moves a maximum that is not whole up to the next whole number, and then all numbers are cut.
+/// `$S` shows such an average with one decimal. `tools/gen_item_effect_texts.py` has the same rules
+/// for the amounts that do not depend on a level.
+pub(super) fn limits_text(sim: &SimState, letter: char, low: f32, high: f32) -> String {
+    let average = f64::from(low + high) / 2.0;
+    if letter == 'S' && !(is_whole(low) && is_whole(high)) && average.abs() < FIRST_GROUPED {
+        return format!("{:.1}", average.abs());
+    }
+    if low == high {
+        return amount_text(sim, low.into());
+    }
+    let high = if letter == 's' && !is_whole(high) {
+        high.ceil()
+    } else {
+        high
+    };
+    if ACTIVE.uses_retail_model() {
+        return amount_text(sim, f64::from(low + high) / 2.0);
+    }
+    points_text(sim, low.into(), high.into())
+}
+
+fn is_whole(value: f32) -> bool {
+    (value - value.round()).abs() < 0.001
+}
+
 /// Groups of three digits, with the sign.
 fn grouped(value: i64) -> String {
     let separator = client_string("LARGE_NUMBER_SEPERATOR");

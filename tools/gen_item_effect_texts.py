@@ -21,11 +21,12 @@ import collections
 import json
 import math
 import re
-import struct
 from pathlib import Path
 
 from classic_db2 import SpellText, Tables, arithmetic, number, strip_conditionals
 from gen_item_use import CLIENTS, effect_build
+from spell_amounts import CLIENTS as LEVEL_CLIENTS
+from spell_amounts import SpellAmounts, single
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -42,7 +43,11 @@ AVERAGE_CLIENTS = {"retail", "ptr"}
 # VERIFIED on Retail (answer 320): the types whose limits stay exact.
 EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
 AMOUNTS = set("smoSMO")
-MARKED = re.compile(r"\$z|\$\{\d+(?::\d+)?\}")
+# An amount that depends on a level: see spell_amounts.py.
+LEVEL_AMOUNT = r"\$(?:[*/]\d+;)?#\d+[smoSMO]"
+MARKED = re.compile(
+    rf"\$z|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}|\$\{{(?:[-+*/(). \d]|{LEVEL_AMOUNT})+\}}(?:\.\d)?"
+)
 RAW_PARTS = (
     ("reference to another text", r"\$@"),
     ("$<variable>", r"\$<"),
@@ -79,6 +84,8 @@ class EffectText(SpellText):
         self.depth = 0
         self.default_period = DEFAULT_PERIODS[tables.client in MODERN_CLIENTS]
         self.shows_average = tables.client in AVERAGE_CLIENTS
+        has_levels = tables.client in LEVEL_CLIENTS
+        self.level_amounts = SpellAmounts(self, tables, is_exact) if has_levels else None
 
     def exact_points(self, spell, index):
         """The limits before the client rounds them, in 32 bits."""
@@ -95,7 +102,7 @@ class EffectText(SpellText):
         to the even number, unless the effect type, the aura type or a coefficient prevents it."""
         limits = self.exact_points(spell, index)
         effect = self.effects.get((spell, index))
-        if limits is None or effect["Effect"] in EXACT_EFFECTS or effect["EffectAura"] in EXACT_AURAS:
+        if limits is None or is_exact(effect):
             return limits
         if float(effect.get("Coefficient") or 0):
             return limits
@@ -111,8 +118,11 @@ class EffectText(SpellText):
         points, duration = self.points(spell, index), self.duration(spell)
         if points is None or duration is None:
             return None
-        ticks = single(duration / self.period(spell, index))
+        ticks = self.ticks(spell, index)
         return tuple(single(ticks * single(limit)) for limit in points)
+
+    def ticks(self, spell, index):
+        return single(self.duration(spell) / self.period(spell, index))
 
     def value(self, spell, code, index):
         found = super().value(spell, code, index)
@@ -127,7 +137,8 @@ class EffectText(SpellText):
             return None
         limits = {"m": limits[:1] * 2, "M": limits[1:] * 2}.get(code, limits)
         effect = self.effects[(spell, index)]
-        if float(effect.get("Coefficient") or 0) or float(effect["EffectRealPointsPerLevel"]):
+        scales = float(effect.get("Coefficient") or 0) or float(effect["EffectRealPointsPerLevel"])
+        if scales and self.level_amounts is None:
             self.doubts.add("amount scales with a level")
         elif sum(limits) == 0:
             # INFERRED, our choice: the client has no known rule that hides a 0. The server
@@ -152,7 +163,10 @@ class EffectText(SpellText):
         sign, factor, other, code, index = match.groups()
         if code not in AMOUNTS:
             return super().token(spell, match, numeric)
-        limits = self.amount(int(other or spell), code, int(index or 1) - 1)
+        source, place = int(other or spell), int(index or 1) - 1
+        if number := self.level_amount(source, code, place):
+            return f"${f'{sign}{factor};' if factor else ''}#{number}{code}"
+        limits = self.amount(source, code, place)
         if limits is None:
             return match[0]
         scale = single(1 / int(factor)) if sign == "/" else int(factor or 1)
@@ -160,6 +174,22 @@ class EffectText(SpellText):
         if numeric:
             return str((low + high) / 2)
         return grouped(self.amount_text(code, low, high))
+
+    def level_amount(self, spell, code, index):
+        """The number of the row of an amount that depends on a level."""
+        points = self.points(spell, index)
+        if self.level_amounts is None or points is None:
+            return None
+        ticks = None
+        if code in "oO":
+            if self.duration(spell) is None:
+                return None
+            ticks = f"{self.ticks(spell, index):.9g}"
+        try:
+            return self.level_amounts.number(spell, index, points, ticks)
+        except LookupError as error:
+            self.doubts.add(str(error))
+            return None
 
     def amount_text(self, code, low, high):
         """VERIFIED (answers 320, 323): `$s` moves a maximum that is not whole up to the next whole
@@ -186,6 +216,8 @@ class EffectText(SpellText):
         """VERIFIED (answers 317, 319): in 32 bits. Below 1000 `${...}.2` has two decimals and
         `${...}` is a whole number; from 1000 the fraction is cut."""
         body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match[1])
+        if "$#" in body:
+            return f"${{{body}}}" + (f".{match[2]}" if match[2] else "")
         try:
             result = arithmetic(body, single)
         except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
@@ -204,9 +236,8 @@ class EffectText(SpellText):
         return text, "" if text else "empty"
 
 
-def single(value):
-    """The nearest 32-bit float."""
-    return struct.unpack("f", struct.pack("f", value))[0]
+def is_exact(effect):
+    return effect["Effect"] in EXACT_EFFECTS or effect["EffectAura"] in EXACT_AURAS
 
 
 def whole(value):
@@ -287,10 +318,13 @@ def write_client(client, cache):
         if trigger == LEARN:
             taught.setdefault(item, spell)
     left_out = collections.Counter()
-    texts = list(spell_rows(EffectText(tables), spells, left_out))
+    text = EffectText(tables)
+    texts = list(spell_rows(text, spells, left_out))
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
     write_rows(OUTPUT / f"{client}-learn.tsv", learned)
+    if text.level_amounts:
+        text.level_amounts.write(OUTPUT, [row[2] for row in texts])
     print(client, tables.build, len(texts), "spells,", len(learned), "items", dict(left_out))
     return {
         "build": tables.build,
@@ -299,6 +333,7 @@ def write_client(client, cache):
         "learn items": len(learned),
         "spells left out": dict(left_out.most_common()),
         "sha256": dict(sorted(tables.used.items())),
+        "game tables": text.level_amounts.sources if text.level_amounts else {},
     }
 
 

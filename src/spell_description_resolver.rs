@@ -2,12 +2,14 @@
 
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::state::SimState;
+use crate::spell_amounts::ItemKind;
 
 pub(crate) mod amount_text;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod effect;
 #[cfg(feature = "client-wowforever")]
 mod forever_effects;
+mod level_amounts;
 #[cfg(feature = "retail-12-1-5")]
 mod retail_effects;
 
@@ -17,27 +19,37 @@ use forever_effects::amount as aura_amount;
 use retail_effects::amount as aura_amount;
 
 pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
-    spell_description(sim, spell_id).unwrap_or_else(|| "No description available.".to_string())
+    spell_description(sim, spell_id, None)
+        .unwrap_or_else(|| "No description available.".to_string())
 }
 
 pub fn resolve_spell_description_or_empty(sim: &SimState, spell_id: u32) -> String {
-    spell_description(sim, spell_id).unwrap_or_default()
+    spell_description(sim, spell_id, None).unwrap_or_default()
 }
 
-/// The description in the data of this client, without the shared Retail extract.
-pub fn resolve_client_spell_description(sim: &SimState, spell_id: u32) -> String {
+/// The description in the data of this client, without the shared Retail extract. `item` is the
+/// item that shows it.
+pub fn resolve_item_spell_description(
+    sim: &SimState,
+    spell_id: u32,
+    item: (u32, ItemKind),
+) -> String {
     let is_supplied = sim
         .spell_tooltip_inputs
         .get(&spell_id)
         .is_some_and(|input| input.description.is_some());
     if is_supplied || crate::spell_descriptions::client_spell_description(spell_id).is_some() {
-        resolve_spell_description_or_empty(sim, spell_id)
+        spell_description(sim, spell_id, Some(item)).unwrap_or_default()
     } else {
         String::new()
     }
 }
 
-fn spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
+fn spell_description(
+    sim: &SimState,
+    spell_id: u32,
+    item: Option<(u32, ItemKind)>,
+) -> Option<String> {
     if let Some(description) = sim
         .spell_tooltip_inputs
         .get(&spell_id)
@@ -69,7 +81,8 @@ fn spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
         ));
     }
     let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
-    Some(resolve_text(sim, spell_id, raw, 0))
+    let text = level_amounts::fill_level_amounts(sim, raw, item);
+    Some(resolve_text(sim, spell_id, &text, 0))
 }
 
 /// Active-aura text is distinct from the cast description where catalogued.

@@ -3,8 +3,11 @@
 65		Increases your attack speed by 2% for 30 sec.
 89		Cripples the target, reducing movement speed by 40%, increasing time between melee attacks by 45% and increasing time between ranged attacks by 45%. Lasts 20 sec.
 126		Summons an Eye of Kilrogg and binds your vision to it. The eye moves quickly but is very fragile.
+133		Hurls a fiery ball that causes $#1s Fire damage and an additional 2 Fire damage over 4 sec.
+143		Hurls a fiery ball that causes $#2s Fire damage and an additional 3 Fire damage over 6 sec.
 265		Kills all enemies in a 30 yard radius. Cheater.
 370		Purges the enemy target, removing 1 magic effect.
+403		Casts a bolt of lightning at the target for $#3s Nature damage.
 430		Restores 151 mana over 18 sec. Must remain seated while drinking.
 431		Restores 437 mana over 21 sec. Must remain seated while drinking.
 432		Restores 835 mana over 24 sec. Must remain seated while drinking.
@@ -29,6 +32,7 @@
 534		Teaches Molten Blast (Rank 1).
 537		Teaches Undying Strength (Rank 1).
 541		Teaches Fire Resistance.
+547		Heals a friendly target for $#4s.
 560		Teaches Spirit Armor (Rank 2).
 561		Teaches Molten Blast (Rank 2).
 567		Teaches Undying Strength (Rank 2).
@@ -98,6 +102,7 @@
 2006		Brings a dead player back to life with 70 health and 135 mana. Cannot be cast when in combat.
 2023		Restores ${455:585} mana.
 2024		Restores ${455:585} health.
+2052		Heal your target for $#6s.
 2336		Allows you to comprehend the common language of the opposite faction for 1 hr.
 2367		Increases Strength by 4 for 1 hr.
 2370		Restores ${90:150} mana and ${90:150} health.
@@ -105,6 +110,7 @@
 2378		Increases the player's maximum health by 27 for 1 hr.
 2379		Increases run speed by 50% for 15 sec.
 2380		Increases your resistance to all schools of magic by 25 for 3 min.
+2607		Instantly throws a bolt of lightning at the target for $#7s damage.
 2639		Restores 282 health and 282 mana over 21 sec. Must remain seated while eating.
 2791		Power infuses the target, increasing their Stamina by 42 for 1 hr.
 2823		Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 24 Nature damage over 12 sec. Stacks up to 5 times on a single target. 90 charges.
@@ -500,6 +506,7 @@
 11760		Test this sample for quality. Requires Field Testing Kit.
 11761		Test this sample for quality. Requires Field Testing Kit.
 11789		Underwater Breath lasts 50% longer than normal.
+11826		Channels a bolt of lightning and hurls it towards all enemies in front of the caster causing $#8s Nature damage. The caster is then surrounded by a barrier of electricity for 5 min.
 11840		Summons Edana Hatetalon.
 11879		Disarm target's weapon for 5 sec.
 11885		Shrink and Capture a Fallen Treant.
@@ -551,6 +558,7 @@
 12883		Allows you to look far into the distance.
 12938		Weakens the servants of Razelikh the Defiler. Must be within close proximity of the target to activate.
 13006		Shrinks the target reducing their attack power by 250. Thats what it usually does anyway.....
+13018		A wave of flame radiates outward from the caster, damaging all enemies caught within the blast for $#9s Fire damage, and Dazing them for 50% reduced movement speed for 6 sec.
 13049		Calls forth an Emerald Dragon Whelp to protect you in battle for a short period of time.
 13120		Captures the target in a net for 10 sec. The net has a lot of hooks however and sometimes gets caught in the user's clothing when fired......
 13141		These boots significantly increase your run speed for 20 sec. WARNING: Their power supply and gyros do not always function as intended.
@@ -826,6 +834,7 @@
 17166		Select Umi's friend and click to release the Mechanical Yeti.
 17176		Opens Panther Cage
 17179		Use on Ras Frostwhisper, the lich, to make him mortal.
+17232		Gives $#10s additional armor to nearby party members for 4 min. Players may only have one aura on them per paladin at any one time.
 17252		A protective mana shield surrounds the caster absorbing 500 damage. While the shield holds, increases mana regeneration by 22 every 5 sec for 30 min.
 17271		Wave over a Fetid skull to test its resonance.
 17275		Increases Fire Resistance by 20 and deals 20 Fire damage to anyone who strikes you with a melee attack for 5 min.
@@ -901,6 +910,7 @@
 18088		Corrupts the target, causing 90 damage over 3 sec.
 18089		Blasts a target for ${74:122} Nature damage.
 18090		Wounds the target for ${90:114} damage.
+18091		Blasts a target for $#11s Arcane damage.
 18092		Blasts a target for 50 Frost damage.
 18097		When struck in combat has a 1% chance of raising a thorny shield that inflicts 5 Nature damage to attackers when hit and increases Nature resistance by 50 for 30 sec.
 18104		Blasts a target for ${105:147} Nature damage.
@@ -1121,6 +1131,7 @@
 20847		When struck in combat has a 5% chance of increasing all party member's armor by 725 for 30 sec. This chance is doubled in Strongholds and Cities.
 20869		Blasts a target for 75 Frost damage.
 20875		Increases Stamina by 10 for 15 min and gets you drunk to boot!
+20883		Blasts a target for $#12s Arcane damage.
 21050		Use to lull the vermin infesting the Deeprun Tram into a state of raptured bliss.
 21127		Creates a portal, teleporting group members that use it to Earth Song Falls in inner Maraudon.
 21140		Delivers a fatal wound for 240 damage.
@@ -1856,6 +1867,7 @@
 419417		Returns you to $z. Speak to an Innkeeper in a different place to change your home location.
 420794		Decipher the spell notes with a Comprehension Charm to learn a new Engraving spell.
 420964		Throw harpoon at target (40 yd. range)
+420998		Causes $#13s Holy damage to any creature that strikes a nearby party member. Players may only have one aura on them per paladin at any one time. The aura lasts until cancelled.
 421197		Toss into a nearby well to make a wish
 421295		Place as bait inside a great bear's den
 421311		Your Tame Beast ability also works on deer (as companion pet)
@@ -2357,7 +2369,7 @@
 461301		The cast time of your Healing Rain spell is reduced by 100%.
 461304		The energy cost of your Rake and Rip spells is reduced by 5.
 461306		Your Lacerate ticks energize you for 3 rage.
-461308		Your Regrowth spell energizes you for 25 mana when it heals a target.
+461308		Your Regrowth spell energizes you for $#14s mana when it heals a target.
 461314		Make a promise to protect a party or raid member, transferring 5% of the threat they cause to you. This effect can only be on one target at a time.
 461317		Increases healing done by spells and effects by up to 220 for 20 sec.
 461318		Turns target party member into a friend.

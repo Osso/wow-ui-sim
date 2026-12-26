@@ -14,6 +14,26 @@ macro_rules! tables {
     };
 }
 
+/// The rows and the curves of the amounts that depend on a level, see `spell_amounts`.
+macro_rules! level_amounts {
+    ($client:literal) => {
+        pub(crate) const AMOUNTS: &str = include_str!(concat!(
+            "../data/item_effect_texts/",
+            $client,
+            "-amounts.tsv"
+        ));
+        pub(crate) const CURVES: &str = include_str!(concat!(
+            "../data/item_effect_texts/",
+            $client,
+            "-curves.tsv"
+        ));
+    };
+    () => {
+        pub(crate) const AMOUNTS: &str = "";
+        pub(crate) const CURVES: &str = "";
+    };
+}
+
 #[cfg(feature = "client-retail")]
 tables!("retail");
 #[cfg(feature = "client-ptr")]
@@ -27,7 +47,23 @@ tables!("wrath");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 tables!("era");
 
-/// The description of a spell of an item effect. Only `$z` is not resolved.
+#[cfg(feature = "client-retail")]
+level_amounts!("retail");
+#[cfg(feature = "client-ptr")]
+level_amounts!("ptr");
+#[cfg(feature = "client-wowforever")]
+level_amounts!("wowforever");
+#[cfg(feature = "client-mists")]
+level_amounts!("mists");
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+level_amounts!();
+
+/// The description of a spell of an item effect. `$z` and the amounts that depend on a level are
+/// not resolved.
 pub fn spell_description(spell_id: u32) -> Option<&'static str> {
     row(SPELLS, spell_id).map(|(_, text)| text)
 }
@@ -43,7 +79,7 @@ pub fn learn_description(item_id: u32) -> Option<(&'static str, bool)> {
 }
 
 /// The flag and the text of the row `id`. The search reads the file, so nothing runs at startup.
-fn row(table: &'static str, id: u32) -> Option<(&'static str, &'static str)> {
+pub(crate) fn row(table: &'static str, id: u32) -> Option<(&'static str, &'static str)> {
     let newline = |byte: &u8| *byte == b'\n';
     let bytes = table.as_bytes();
     let (mut low, mut high) = (0, bytes.len());
@@ -90,8 +126,14 @@ mod tests {
                 let fields: Vec<_> = line.split('\t').collect();
                 let id: u32 = fields[0].parse().expect("ID");
                 assert!(fields.len() == 3 && id > last, "{line}");
-                let unmarked = fields[2].replace("$z", "").replace("${", "");
-                assert!(!unmarked.contains('$'), "{line}");
+                let is_marked =
+                    |place| fields[2][place + 1..].starts_with(['z', '{', '#', '/', '*']);
+                assert!(
+                    fields[2]
+                        .match_indices('$')
+                        .all(|(place, _)| is_marked(place)),
+                    "{line}"
+                );
                 last = id;
             }
         }

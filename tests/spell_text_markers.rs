@@ -1,5 +1,5 @@
-//! The generated spell texts mark their amounts as `${14000}` and `${280:360}`. No Lua function may
-//! return such a mark: each one gives the text to the resolver.
+//! The generated spell texts mark their amounts as `${14000}`, `${280:360}`, `$#12s` and `$/10;#12s`.
+//! No Lua function may return such a mark: each one gives the text to the resolver.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -29,7 +29,7 @@ const ITEM_SPELLS: &str = item_spells!("era");
 fn marked_spells() -> Vec<u32> {
     let marked: Vec<u32> = ITEM_SPELLS
         .lines()
-        .filter(|row| row.contains("${"))
+        .filter(|row| ["${", "$#", ";#"].iter().any(|mark| row.contains(mark)))
         .map(|row| row.split('\t').next().unwrap().parse().expect("spell ID"))
         .collect();
     assert!(!marked.is_empty(), "the file of this client has marks");
@@ -44,7 +44,7 @@ fn assert_no_mark(function: &str, ids: &[u32]) {
             "local found = {{}} \
              for _, id in ipairs({{{}}}) do \
                  local text = {function}(id) \
-                 if text and text:find('${{', 1, true) then found[#found + 1] = id .. ': ' .. text end \
+                 if text and text:find('%$[{{#/*]') then found[#found + 1] = id .. ': ' .. text end \
              end \
              return table.concat(found, '\\n', 1, math.min(#found, 10))",
             ids.join(",")
