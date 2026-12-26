@@ -21,7 +21,7 @@ const FLASH_OF_LIGHT: u32 = if cfg!(feature = "client-wrath") {
 } else if cfg!(feature = "client-mists") {
     19750
 } else {
-    19939
+    19943
 };
 
 /// `Macro` puts the macro `Heal` with the question mark icon on action slot 201.
@@ -57,13 +57,10 @@ fn paladin() -> common::LockedEnv {
     env
 }
 
-/// A paladin; Era and Anniversary know two ranks of Flash of Light.
+/// The paladin of the start state; Era and Anniversary know all six ranks of Flash of Light.
 #[cfg(not(feature = "client-wrath"))]
 fn paladin() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
-    if !cfg!(feature = "client-mists") {
-        run(&env, "A_Admin.LearnSpell(19939) A_Admin.LearnSpell(19750)");
-    }
     prepare(&env);
     env
 }
