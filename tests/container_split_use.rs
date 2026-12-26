@@ -69,7 +69,8 @@ fn cursor(env: &WowLuaEnv) -> Option<(u32, i32, CursorItemOrigin)> {
 }
 
 fn assert_split(env: &WowLuaEnv) {
-    assert_eq!(bag(env, 3), Some((ITEM, 3)), "split reduces source");
+    // The source keeps its full count while the part is held (clean room 172).
+    assert_eq!(bag(env, 3), Some((ITEM, 5)));
     assert_eq!(bag(env, 4), Some((CONTROL, 7)));
     assert_eq!(
         cursor(env),
@@ -88,10 +89,10 @@ fn assert_split(env: &WowLuaEnv) {
         ))
         .unwrap();
     assert_eq!(projection, ("item".into(), i64::from(ITEM), true, true));
-    let remaining: i32 = env
-        .eval("return C_Container.GetContainerItemInfo(0, 3).stackCount")
+    let (count, locked): (i32, bool) = env
+        .eval("local info = C_Container.GetContainerItemInfo(0, 3); return info.stackCount, info.isLocked")
         .unwrap();
-    assert_eq!(remaining + 2, 5, "conserve supplied stack");
+    assert_eq!((count, locked), (5, true));
 }
 
 #[test]
@@ -112,7 +113,7 @@ fn b1_split_moves_supplied_quantity_and_reports_cursor_count() {
 fn b1_invalid_amounts_are_inert_then_valid_split_succeeds() {
     for action in split_actions() {
         let env = supplied_env();
-        for amount in ["0", "5", "6", "'two'", "'2'", "nil", "-1", "1.5"] {
+        for amount in ["0", "6", "'two'", "'2'", "nil", "-1", "1.5"] {
             attempt(&env, action, &format!("0, 3, {amount}"));
             assert_eq!(bag(&env, 3), Some((ITEM, 5)), "amount {amount}");
             assert_eq!(bag(&env, 4), Some((CONTROL, 7)));
@@ -121,6 +122,19 @@ fn b1_invalid_amounts_are_inert_then_valid_split_succeeds() {
         // Positive control prevents an all-no-op provider passing this case.
         attempt(&env, action, "0, 3, 2");
         assert_split(&env);
+    }
+}
+
+/// VERIFIED (clean room 172, Retail and Mists): the full count is a normal pickup.
+#[test]
+fn b1_a_split_of_the_full_count_holds_the_whole_stack() {
+    for action in split_actions() {
+        let env = supplied_env();
+        attempt(&env, action, "0, 3, 5");
+        let held = Some((ITEM, 5, CursorItemOrigin::Bag { bag: 0, slot: 3 }));
+        assert_eq!(cursor(&env), held);
+        env.exec("C_Container.PickupContainerItem(0, 6)").unwrap();
+        assert_eq!((bag(&env, 3), bag(&env, 6)), (None, Some((ITEM, 5))));
     }
 }
 

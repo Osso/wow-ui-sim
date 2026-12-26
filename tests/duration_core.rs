@@ -201,6 +201,7 @@ fn duration_core_secret_invalid_arguments_leave_all_slots_unchanged() {
         for _, mutate in ipairs({
             function() d:SetTimeFromStart(invalid, 2) end,
             function() d:SetTimeFromEnd(secretwrap(40, -1, 1)) end,
+            -- A negative rate: simulator policy, native UNKNOWN.
             function() d:SetTimeFromStart(secretwrap(10, 20, -1)) end,
             function() d:SetTimeFromStart(secretwrap(10, 20, math.huge)) end,
             function() d:SetTimeFromEnd(secretwrap(0/0, 2, 1)) end,
@@ -419,6 +420,7 @@ fn duration_core_end_span_reset_and_validation() {
         assert(d:GetElapsedDuration() == 2)
         for _, mutate in ipairs({
             function() d:SetTimeFromStart(1, -1) end,
+            -- A negative rate: simulator policy, native UNKNOWN.
             function() d:SetTimeFromEnd(1, 4, -1) end,
             function() d:SetTimeSpan(5, 4) end,
             function() d:SetTimeFromStart(0/0, 1) end,

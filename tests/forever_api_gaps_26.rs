@@ -251,7 +251,8 @@ const PING_MACRO: &str = r##"
     assert(button:GetTargetInfo().spellID == nil)
     EditMacro(macro, nil, nil, '#showtooltip\n' .. cast)
     assert(button:GetIsPingable())
-    -- The name selects the highest known rank: Hammer of Justice Rank 4 at level 60.
+    -- The bare name gives the seeded level 60 paladin the highest subtext number (clean room
+    -- answer 243 section 4): Rank 4 in data/spellbook/wowforever.tsv (DB2 1.60.1.70707).
     assert(button:GetTargetInfo().spellID == 10308)
 "##;
 

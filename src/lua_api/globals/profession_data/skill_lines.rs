@@ -2,7 +2,7 @@
 //!
 //! Every profession query reads its rank with `line_rank`. See `docs/specs/client-item-tables.md`.
 
-use super::{PROFESSIONS, ProfessionInfo, is_primary_category_line};
+use super::{PROFESSIONS, ProfessionInfo, flagged_category, learned_recipe_lines};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state_types::crafting::CraftingState;
 use std::cmp::Reverse;
@@ -203,6 +203,19 @@ fn known_child_lines(
     lines.filter(move |line| own_rank(crafting, line.id).current > 0)
 }
 
+/// The lines that `GetChildProfessionInfos` lists. VERIFIED on Forever (clean-room answer 233, b):
+/// a line with rank 0 is left out. INFERRED: the other clients list each line.
+pub fn listed_child_lines(
+    crafting: &CraftingState,
+    base: &'static ProfessionInfo,
+) -> Vec<ProfessionLine> {
+    if cfg!(feature = "client-wowforever") {
+        known_child_lines(crafting, base).collect()
+    } else {
+        child_lines(base)
+    }
+}
+
 /// The profession and its lines for expansions that have a rank. VERIFIED on Retail (clean-room
 /// answer 166): the category list starts from these lines.
 pub fn learned_line_ids(crafting: &CraftingState, base: &'static ProfessionInfo) -> Vec<i32> {
@@ -213,17 +226,23 @@ pub fn learned_line_ids(crafting: &CraftingState, base: &'static ProfessionInfo)
         .collect()
 }
 
-/// The line of a profession that is opened, or `None` for the profession itself.
+/// The child line of a profession that is opened, or `None` without a candidate.
 ///
-/// VERIFIED on Retail and Forever (clean-room answer 159, A.2): the candidates are the skill lines
-/// of the primary categories with a tier above 0. The saved line wins if it is a candidate, else the
-/// first line with the highest tier. INFERRED: a line without a rank is no candidate.
+/// VERIFIED on Retail and Forever, INFERRED on PTR (clean-room answers 232 and 233, d): a candidate
+/// has a tier above 0 and a learned recipe, or a rank and a first category with the progress bar
+/// flag. The saved line wins if it is a candidate, else the first line with the highest tier.
 pub fn opened_child(
     crafting: &CraftingState,
     base: &'static ProfessionInfo,
 ) -> Option<ProfessionLine> {
-    let candidates: Vec<ProfessionLine> = known_child_lines(crafting, base)
-        .filter(|line| line.tier > 0 && is_primary_category_line(line.id))
+    let recipe_lines = learned_recipe_lines();
+    let is_candidate = |line: &ProfessionLine| {
+        recipe_lines.contains(&line.id)
+            || (own_rank(crafting, line.id).current > 0 && flagged_category(line.id).is_some())
+    };
+    let candidates: Vec<ProfessionLine> = child_lines(base)
+        .into_iter()
+        .filter(|line| line.tier > 0 && is_candidate(line))
         .collect();
     let saved = crafting.saved_child_lines.get(&base.skill_line_id);
     let saved = candidates.iter().find(|line| Some(&line.id) == saved);

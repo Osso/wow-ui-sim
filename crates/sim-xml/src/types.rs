@@ -194,6 +194,8 @@ pub struct FrameXml {
     pub resize_to_fit_contents: Option<bool>,
     #[serde(rename = "@enableMouse")]
     pub enable_mouse: Option<bool>,
+    #[serde(rename = "@enableMouseClicks")]
+    pub enable_mouse_clicks: Option<bool>,
     #[serde(rename = "@enableMouseMotion")]
     pub enable_mouse_motion: Option<bool>,
     #[serde(rename = "@motionScriptsWhileDisabled")]
@@ -232,6 +234,14 @@ pub struct FrameXml {
     pub use_parent_level: Option<bool>,
     #[serde(rename = "@toplevel")]
     pub toplevel: Option<bool>,
+    #[serde(rename = "@movable")]
+    pub movable: Option<bool>,
+    #[serde(rename = "@resizable")]
+    pub resizable: Option<bool>,
+    #[serde(rename = "@flattenRenderLayers")]
+    pub flatten_render_layers: Option<bool>,
+    #[serde(rename = "@dontSavePosition")]
+    pub dont_save_position: Option<bool>,
     #[serde(rename = "@protected")]
     pub protected: Option<bool>,
     #[serde(rename = "@onUpdateMode")]

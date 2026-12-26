@@ -1282,6 +1282,13 @@ fn is_spell_data_cached(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
+pub(crate) fn has_passive_attribute(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {
+    sim.spell_passive_attribute_masks
+        .get(&spell_id)
+        .is_some_and(|attributes| attributes & SPELL_PASSIVE_ATTRIBUTE_MASK != 0)
+}
+
 /// VERIFIED (Forever SpellDocumentation.lua:965–977): accepts a SpellIdentifier and returns bool.
 /// INFERRED (Forever): reuse Retail's host mask model; R88i.14 tests mask 64 on existing records.
 /// UNKNOWN (R88i.14): native table and field identity; the host mask map is empty by default.
@@ -1294,10 +1301,9 @@ fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
         SPELL_PASSIVE_USAGE,
     )?;
     let is_passive = match spell_id {
-        Some(spell_id) if spell_id != 0 && spell_record_exists(spell_id) => borrow_state(state)?
-            .spell_passive_attribute_masks
-            .get(&spell_id)
-            .is_some_and(|attributes| attributes & SPELL_PASSIVE_ATTRIBUTE_MASK != 0),
+        Some(spell_id) if spell_id != 0 && spell_record_exists(spell_id) => {
+            has_passive_attribute(&*borrow_state(state)?, spell_id)
+        }
         _ => false,
     };
     state.push(Val::Bool(is_passive));

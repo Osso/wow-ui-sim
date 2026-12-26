@@ -1,6 +1,7 @@
 //! Action counts over explicit slot inputs and existing charges.
-//! Selection, strict domains and empty/zero privacy policies are inferred.
+//! Selection, formatter domains and empty/zero privacy policies are inferred.
 
+use super::action_slot::{self, read_action_slot};
 use super::charge_state::{cooldowns_are_restricted, read_charge_state};
 use super::helpers::parse_replacement;
 use crate::lua_api::SimState;
@@ -14,8 +15,10 @@ const DISPLAY_API: &str = "C_ActionBar.GetActionDisplayCount";
 const USE_API: &str = "C_ActionBar.GetActionUseCount";
 
 pub(crate) fn get_action_use_count(state: &mut LuaState) -> LuaResult<u32> {
-    let argument = authenticate_argument(state, USE_API, 1)?;
-    let slot = parse_slot(argument, USE_API)?;
+    authenticate_argument(state, USE_API, 1)?;
+    let Some(slot) = read_action_slot(state, &action_slot::USE_COUNT)? else {
+        return Ok(0);
+    };
     let (quantity, _, restricted) = read_count_snapshot(state, slot)?;
     let number = f64::from(quantity.unwrap_or(0));
     let result = if restricted {
@@ -29,12 +32,16 @@ pub(crate) fn get_action_use_count(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn get_action_display_count(state: &mut LuaState) -> LuaResult<u32> {
     // Authenticate all original stack roots before parsing or copying strings.
-    let slot_value = authenticate_argument(state, DISPLAY_API, 1)?;
+    authenticate_argument(state, DISPLAY_API, 1)?;
     let maximum_value = authenticate_argument(state, DISPLAY_API, 2)?;
     let replacement_value = authenticate_argument(state, DISPLAY_API, 3)?;
-    let slot = parse_slot(slot_value, DISPLAY_API)?;
+    let slot = read_action_slot(state, &action_slot::DISPLAY_COUNT)?;
     let maximum = parse_maximum(maximum_value, DISPLAY_API)?;
     let replacement = parse_replacement(state, replacement_value, DISPLAY_API)?;
+    // VERIFIED (answer 224): the client reads all arguments before it checks the slot range.
+    let Some(slot) = slot else {
+        return Ok(0);
+    };
     let (_, quantity, restricted) = read_count_snapshot(state, slot)?;
     let display = format_display_count(quantity, maximum, &replacement);
     let result = if restricted {
@@ -52,22 +59,6 @@ fn authenticate_argument(state: &LuaState, api: &str, position: i32) -> LuaResul
             "{api}: argument {position} requires an untainted caller"
         ))
     })
-}
-
-fn parse_slot(value: Val, api: &str) -> LuaResult<u32> {
-    if let Val::Num(number) = value {
-        if is_u32(number) {
-            return Ok(number as u32);
-        }
-    }
-    Err(runtime_error(format!(
-        "{api}: argument 1 requires a finite integral u32 number"
-    )))
-}
-
-/// Slot 0 is valid: the Forever gamepad buttons without an action ask for its count.
-fn is_u32(number: f64) -> bool {
-    number.is_finite() && number >= 0.0 && f64::from(number as u32) == number
 }
 
 pub(crate) fn parse_maximum(value: Val, api: &str) -> LuaResult<f64> {

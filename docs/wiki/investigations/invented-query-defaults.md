@@ -4,7 +4,7 @@ The first audit batch separates finite filter bounds from environment-local inve
 
 ## Legacy tutorial request boundary
 
-Follow-up contract: [legacy tutorial requests](../../specs/legacy-tutorial-requests.md). The old Mists storage-flow test is preserved byte-for-byte. Producer-absent scaffold c906cd025 fails at original `Blizzard_UIPanels_Game/Classic/ContainerFrame_Shared.lua:976`, before its guild-bank assertions.
+The recorder below is history: `TriggerTutorial` now follows clean-room answer 253 ([legacy tutorial trigger](../../specs/legacy-tutorial-requests.md)). The old Mists storage-flow test is preserved byte-for-byte. Producer-absent scaffold c906cd025 fails at original `Blizzard_UIPanels_Game/Classic/ContainerFrame_Shared.lua:976`, before its guild-bank assertions.
 
 Pinned Mists/Era/Anniversary selected consumers are Classic ContainerFrame_Shared:976 (authenticator ID51, defined at line32), Classic QuestFrame:441/445 (2/10), Classic WorldFrame:68/76 (4/57), Classic MainMenuBarBagButtons:220/223 (59/58) and Classic MainMenuBar:74 (50). Wrath QuestMapFrame:204/326/330 (11/2/10) is additionally selected on Mists, but excluded on Era/Anniversary. Mainline MainMenuBarBagButtons:283/285 exists in those caches but is not selected. The old Wrath cache instead calls from FrameXML/MainMenuBarBagButtons:162/165 (59/58) and InterfaceOptionsPanels.xml:3683–3686 (42/2/3/1).
 

@@ -10,9 +10,9 @@ This is a **simulator-authored supplied-state policy**, not native parity. Publi
 
 ### Splitting
 
-- [ ] A supplied five-item stack split by two retains three in its source and puts the same item ID/count two on the cursor, with source bag/slot origin. Unrelated stacks stay unchanged; dropping through existing pickup conserves the split quantity.
+- [ ] A supplied five-item stack split by two shows five in its locked source and puts the same item ID/count two on the cursor, with source bag/slot origin; the drop moves the two items (see [held item and lock](cursor-item-transfer.md#held-item-and-lock)). Unrelated stacks stay unchanged.
 - [ ] `GetCursorInfo()` for an item returns `("item", itemID, stackCount)`. **The third count result is simulator-authored**, not a claim about native return positions. Other cursor kinds keep existing results.
-- [ ] Zero, negative, fractional, non-number (including numeric-string), or amounts at least the source count are inert. Missing source and occupied cursor are inert. Positive controls prove that valid operations still mutate state.
+- [ ] Zero, negative, fractional, non-number (including numeric-string), or amounts above the source count are inert. Missing source and occupied cursor are inert. Positive controls prove that valid operations still mutate state.
 - [ ] Namespaced and evidenced Wrath legacy calls use the same state transition. Finite integer bag, slot, and amount inputs are required; existing supplied bag keys are used without inventing native bank/capacity rules.
 
 ### Bounded use dispatch

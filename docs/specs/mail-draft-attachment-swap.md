@@ -8,6 +8,7 @@ VERIFIED: Retail `Blizzard_MailFrame.toc:7–8` loads `MailFrame.xml:218–229`,
 - [ ] VERIFIED (Retail, Mists; clean room 122): Right click (`clearItem`) clears the attachment, releases its lock and sends `MAIL_SEND_INFO_UPDATE`. The cursor keeps its payload.
 - [ ] VERIFIED (Retail, Mists; clean room 122): A left click with an empty cursor picks the attachment up: `CURSOR_CHANGED`, then `MAIL_SEND_INFO_UPDATE`, and no unlock event.
 - [ ] VERIFIED (Retail, Mists; clean room 121): An attach to an empty slot sends `MAIL_SEND_INFO_UPDATE` before and after the cursor clear.
+- [ ] VERIFIED (Retail, Mists; clean room 260): A replacement sends `MAIL_SEND_INFO_UPDATE`, `CURSOR_CHANGED` for the cleared cursor, `CURSOR_CHANGED` for the old attachment, `MAIL_SEND_INFO_UPDATE`, and no lock event. `ACTIONBAR_HIDEGRID` and `ACTIONBAR_SHOWGRID` can come before the two cursor events. A later `ClearCursor()` unlocks the source of the old attachment. INFERRED: if the old attachment is no longer in its slot, the cursor is only cleared.
 - [ ] VERIFIED (Retail, Mists; clean room 122): `GetSendMailItem` reads the count of the source stack. INFERRED: a split part attaches the whole source stack without an error.
 - [ ] VERIFIED (Retail, Mists; clean room 122): A refused item stays on the cursor.
 - [ ] INFERRED: Refresh the original mail attachment display and affected carried bag after the transfer.
@@ -38,6 +39,7 @@ Forever regression cases: `tests/fixtures/forever_ui_50/mail.lua` via `patch-tes
 ## Out of scope
 
 - An item that is not from a bag slot cannot be attached; it stays on the cursor.
-- UNKNOWN and not sent: when `MAIL_LOCK_SEND_ITEMS` precedes the first update, `ACTION_USABLE_CHANGED`, `IMMERSIVE_INTERACTION_END`. The unlabeled clients follow Retail and Mists (INFERRED).
+- Gap: an attach of an item with refund or trade time left (INFERRED meaning) sends `MAIL_LOCK_SEND_ITEMS` before the first update (VERIFIED, clean room 260). The simulator does not send it: the original dialog answers with `RespondMailLockSendItem`, whose result is UNKNOWN, and without it the letter stays locked.
+- UNKNOWN and not sent: `ACTION_USABLE_CHANGED`, `IMMERSIVE_INTERACTION_END`. The unlabeled clients follow Retail and Mists (INFERRED).
 
-UNKNOWN: Native occupied-slot and event-order policy, updates that move or replace a selected item, delivered-mail item metadata, and server handling.
+UNKNOWN: Updates that move or replace a selected item, delivered-mail item metadata, and server handling.

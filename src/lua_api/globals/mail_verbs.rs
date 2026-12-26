@@ -33,9 +33,7 @@ use crate::lua_api::script_helpers::{
     get_event_listeners, get_scripts_for_dispatch, run_script_entry,
 };
 use crate::lua_api::state::SimState;
-use crate::lua_api::state_types::{
-    BagItem, CursorInfo, CursorItemOrigin, MailAttachment, MailDraftAttachment, PlayerState,
-};
+use crate::lua_api::state_types::{BagItem, MailAttachment, MailDraftAttachment, PlayerState};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -214,7 +212,6 @@ fn take_selected_item(
         return None;
     };
     draft.item = sim.inventory_mut().remove_bag_item((bag, index))?;
-    draft.origin = slot.cursor_origin();
     crate::c_api::item_upgrade_eligibility::discard_location(sim, slot);
     Some((bag, draft))
 }
@@ -706,41 +703,48 @@ fn remove_attachment(state: &mut LuaState, slot: Option<usize>) -> LuaResult<()>
     push_event(state, "MAIL_SEND_INFO_UPDATE")
 }
 
-/// The native item stays locked, so no unlock event comes. INFERRED: here the item leaves its
-/// slot, as in each simulator pickup, so its bag changes too.
+/// The item stays locked in its slot, so no unlock event comes.
 fn pickup_attachment(state: &mut LuaState, slot: Option<usize>) -> LuaResult<()> {
     let picked = {
         let mut sim = borrow_state_mut(state)?;
-        let draft = slot
-            .and_then(|slot| sim.player.send_mail_items.get_mut(slot))
-            .and_then(Option::take);
-        draft.and_then(|draft| take_selected_item(&mut sim, draft))
+        slot.and_then(|slot| sim.player.send_mail_items.get_mut(slot))
+            .and_then(Option::take)
     };
-    let Some((bag, draft)) = picked else {
+    let Some(draft) = picked else {
         return Ok(());
     };
-    super::real::cursor_model::place_owned_item(state, draft.item, draft.origin)?;
-    super::real::cursor_model::legacy_changed(state);
-    crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    hold_attachment(state, &draft)?;
     push_event(state, "MAIL_SEND_INFO_UPDATE")
 }
 
+/// The cursor takes over the lock of an attachment that left the letter.
+fn hold_attachment(state: &mut LuaState, draft: &MailDraftAttachment) -> LuaResult<()> {
+    let slot = {
+        let sim = borrow_state(state)?;
+        draft
+            .item
+            .owned_identity
+            .and_then(|identity| find_identity_slot(&sim, identity))
+    };
+    if let Some(slot) = slot {
+        crate::c_api::cursor_hold::hold(state, slot, None)?;
+    }
+    unlock_attachment(&mut *borrow_state_mut(state)?, draft);
+    Ok(())
+}
+
 fn attach_cursor_item(state: &mut LuaState, slot: Option<usize>) -> LuaResult<()> {
-    let (selected, displaced) = {
+    let displaced = {
         let mut sim = borrow_state_mut(state)?;
         let Some(slot) = draft_slot(&sim, slot) else {
             return Ok(());
         };
-        let Some((draft, location)) = reserve_cursor_item(&mut sim) else {
+        let Some(draft) = reserve_cursor_item(&mut sim) else {
             return Ok(());
         };
-        let old = sim.player.send_mail_items[slot].replace(draft);
-        (
-            location,
-            old.and_then(|draft| take_selected_item(&mut sim, draft)),
-        )
+        sim.player.send_mail_items[slot].replace(draft)
     };
-    publish_attachment_change(state, selected, displaced)
+    publish_attachment_change(state, displaced)
 }
 
 /// The given slot, or the first free one.
@@ -751,69 +755,41 @@ fn draft_slot(sim: &SimState, index: Option<usize>) -> Option<usize> {
         .filter(|slot| *slot < drafts.len())
 }
 
-// The simulator cursor lifts an item out of its bag. Attaching puts it back into that slot under
-// the same identity and locks it, so a cancel needs no free slot.
-// INFERRED (clean room 122): the letter ignores a split amount and takes the whole source stack.
-fn reserve_cursor_item(sim: &mut SimState) -> Option<(MailDraftAttachment, ItemSlot)> {
-    let Some(CursorInfo::Item {
-        origin: origin @ CursorItemOrigin::Bag { bag, slot },
-        ..
-    }) = sim.cursor_item.as_ref()
-    else {
+// The letter takes over the lock of the held item.
+// INFERRED (clean room 122): it ignores a split amount and takes the whole source stack.
+// INFERRED: it refuses a keystone that left the receptacle.
+fn reserve_cursor_item(sim: &mut SimState) -> Option<MailDraftAttachment> {
+    if sim.keystone.cursor_location.is_some() {
+        return None;
+    }
+    let location = crate::c_api::cursor_hold::held_slot(sim)?;
+    let ItemSlot::Bag(bag, slot) = location else {
         return None;
     };
-    let (origin, bag, slot) = (*origin, *bag, *slot);
     if !(1..=sim.inventory().bag_num_slots(bag)).contains(&slot) {
         return None;
     }
-    let held = crate::c_api::container_inventory::read_cursor_bag_item(sim)?;
-    let location = ItemSlot::Bag(bag, slot);
-    let stack = match sim.bag_items.get(&(bag, slot)) {
-        Some(rest) => super::trade_verbs::rejoin_split_stack(sim, rest, &held)?,
-        None => {
-            crate::c_api::item_upgrade_eligibility::swap_with_cursor(sim, location);
-            held
-        }
-    };
-    sim.bag_items.insert((bag, slot), stack);
     let id = ensure_identity(sim, location)?;
     set_lock_reason(sim, location, id, MAIL_SELECTION_LOCK, true);
     let item = sim.bag_items.get(&(bag, slot))?.clone();
     let quality = sim
         .item_info(item.item_id)
         .map_or(1, |item| i32::from(item.quality));
-    Some((
-        MailDraftAttachment {
-            item,
-            origin,
-            quality,
-        },
-        location,
-    ))
+    Some(MailDraftAttachment { item, quality })
 }
 
-/// VERIFIED for Retail and Mists (clean room 121), INFERRED for the others: an attach to an empty
-/// slot sends `MAIL_SEND_INFO_UPDATE` before and after the cursor clear. UNKNOWN: when
-/// `MAIL_LOCK_SEND_ITEMS` precedes the first one, and the events of a replacement.
+/// VERIFIED for Retail and Mists (clean room 121 and 260), INFERRED for the others: an update, the
+/// cursor clear, the old attachment on the cursor, an update. No lock changes. Gap:
+/// `MAIL_LOCK_SEND_ITEMS` before the first update for an item with refund or trade time left; its
+/// dialog needs `RespondMailLockSendItem`, which is not modeled.
 fn publish_attachment_change(
     state: &mut LuaState,
-    selected: ItemSlot,
-    displaced: Option<(i32, MailDraftAttachment)>,
+    displaced: Option<MailDraftAttachment>,
 ) -> LuaResult<()> {
-    let mut bags = BTreeSet::new();
-    if let Some((bag, draft)) = displaced {
-        super::real::cursor_model::place_owned_item(state, draft.item, draft.origin)?;
-        bags.insert(bag);
-    } else {
-        push_event(state, "MAIL_SEND_INFO_UPDATE")?;
-        super::inventory_verbs::cancel_cursor_payload(state)?;
-    }
-    if let ItemSlot::Bag(bag, _) = selected {
-        dispatch_lock_transition(state, selected, true)?;
-        bags.insert(bag);
-    }
-    for bag in bags {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    push_event(state, "MAIL_SEND_INFO_UPDATE")?;
+    super::real::cursor_model::clear_and_announce(state)?;
+    if let Some(draft) = displaced {
+        hold_attachment(state, &draft)?;
     }
     push_event(state, "MAIL_SEND_INFO_UPDATE")
 }

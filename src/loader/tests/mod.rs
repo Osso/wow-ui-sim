@@ -5,6 +5,7 @@ account_store_ui_fixture! {
 }
 mod button_text;
 mod button_textures;
+mod input_switch_on;
 mod lua_file;
 mod lua_loading;
 mod reload_factory_xml;
@@ -20,6 +21,7 @@ mod toc_discovery;
 mod xml_anchor_targets;
 mod xml_basics;
 mod xml_file_order;
+mod xml_node_flags;
 mod xml_template_onload_order;
 
 use super::addon::AddonContext;

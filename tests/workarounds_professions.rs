@@ -148,7 +148,7 @@ fn profession_favorites_feed_the_original_recipe_group() {
     let env = full_game_env();
     env.exec(
         r#"
-        C_TradeSkillUI.SetProfessionChildSkillLineID(164)
+        A_Admin.SetSelectedProfession(164)
         assert(C_AddOns.LoadAddOn('Blizzard_Professions'))
         function countFavoriteRecipe(recipeID)
             local provider = Professions.GenerateCraftingDataProvider(164, false, false, nil)
@@ -214,7 +214,7 @@ fn recipe_favorites_are_not_persisted_across_ui_reload() {
     let mut env = WowLuaEnv::new().expect("environment");
     env.exec(
         r#"
-        C_TradeSkillUI.SetProfessionChildSkillLineID(164)
+        A_Admin.SetSelectedProfession(164)
         C_TradeSkillUI.SetRecipeFavorite(2662, true)
         assert(C_TradeSkillUI.IsRecipeFavorite(2662))
         ReloadUI()
@@ -233,7 +233,7 @@ fn favorite_order_recipes_drive_the_original_orders_button() {
     let env = full_game_env();
     env.exec(
         r#"
-        C_TradeSkillUI.SetProfessionChildSkillLineID(164)
+        A_Admin.SetSelectedProfession(164)
         assert(C_AddOns.LoadAddOn('Blizzard_Professions'))
         local api = C_TradeSkillUI.HasFavoriteOrderRecipes
         assert(select('#', api()) == 1 and api('ignored', 7) == false)
@@ -256,7 +256,7 @@ fn favorite_order_recipes_metadata_drives_original_orders_button() {
     let env = full_game_env();
     env.exec(
         r#"
-        C_TradeSkillUI.SetProfessionChildSkillLineID(164)
+        A_Admin.SetSelectedProfession(164)
         assert(C_AddOns.LoadAddOn('Blizzard_Professions'))
         local page = ProfessionsFrame.OrdersPage
         local button = page.BrowseFrame.FavoritesSearchButton
@@ -280,7 +280,7 @@ fn favorite_order_recipes_api_metadata_rows() {
     let env = WowLuaEnv::new().expect("environment");
     env.exec(
         r#"
-        C_TradeSkillUI.SetProfessionChildSkillLineID(164)
+        A_Admin.SetSelectedProfession(164)
         local api = C_TradeSkillUI.HasFavoriteOrderRecipes
         assert(select('#', api()) == 1 and api() == false, 'no favorite rows')
         C_TradeSkillUI.SetRecipeFavorite(2662, true)

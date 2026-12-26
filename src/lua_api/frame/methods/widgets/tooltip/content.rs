@@ -3,6 +3,9 @@
 use super::super::shared::opt_string;
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
+use crate::c_api::action_macros::{
+    MacroTarget, ResolvedAction, resolve_action, takes_attack_branch,
+};
 use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
@@ -595,8 +598,33 @@ pub(super) fn set_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_action(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let slot = stack_val(state, 2);
+    let resolved = match lua_number(state, slot) {
+        Some(number) => resolve_action(state, number as u32)?,
+        None => None,
+    };
+    if let Some(resolved) = resolved {
+        return set_resolved_action(state, tooltip_id, slot, resolved);
+    }
     let _ = populate_tooltip_from_method(state, tooltip_id, "GetAction", &[slot], None)?;
     Ok(0)
+}
+
+/// `SetAction` of a macro, spell or item on the original clients returns one boolean.
+fn set_resolved_action(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    slot: Val,
+    resolved: ResolvedAction,
+) -> LuaResult<u32> {
+    // `GetSpell` reads this ID.
+    let spell = match resolved.shown() {
+        Some(MacroTarget::Spell(spell)) => (!takes_attack_branch(spell)).then_some(spell),
+        Some(MacroTarget::Item(_) | MacroTarget::EquipmentSet(_)) | None => None,
+    };
+    populate_tooltip_from_method(state, tooltip_id, "GetAction", &[slot], spell)?;
+    let counts = resolved.set_action_result(&*borrow_state(state)?);
+    state.push(Val::Bool(counts));
+    Ok(1)
 }
 
 pub(super) fn set_bag_item(state: &mut LuaState) -> LuaResult<u32> {

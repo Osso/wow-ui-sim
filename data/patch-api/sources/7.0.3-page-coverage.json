@@ -390,9 +390,11 @@
     },
     {
       "source_id": "wt-global-api-C_TradeSkillUI.GetTradeSkillLine-54",
-      "status": "audit-pending",
-      "capabilities": [],
-      "note": "Later register wt-global-api-C_TradeSkillUI.GetTradeSkillLine-520 requests absence, but ordinary lookup still synthesizes/retains a function. No later-page retirement without its own current-consumer review. raw=function; lookup=function"
+      "status": "bounded-coverage",
+      "capabilities": [
+        "current-retail-absence"
+      ],
+      "note": "Later register wt-global-api-C_TradeSkillUI.GetTradeSkillLine-520 removes it, and Retail publishes no function (clean-room answer 233, a). Absence only."
     },
     {
       "source_id": "wt-global-api-C_TradeSkillUI.SetOnlyShowMakeableRecipes-55",

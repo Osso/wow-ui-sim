@@ -20,10 +20,10 @@
 use crate::event::Event;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::state::BattlefieldStatus;
+use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, SimState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
     borrow_state_mut(state)?.events.push(Event {
@@ -49,34 +49,54 @@ fn stack_truthy(state: &mut LuaState, index: i32) -> bool {
     }
 }
 
-/// `JoinBattlefield(id, joinAs)` — enter the single modeled queue.
-/// INFERRED: request IDs outside the visible slot range use slot 1.
+/// A new queue takes the lowest free slot ID: VERIFIED for Retail (answer 250), INFERRED for
+/// the other clients. The model has one slot.
+const LOWEST_FREE_SLOT: i32 = 1;
+
+/// `JoinBattlefield` enters the single modeled queue.
+/// Classic: `(id, joinAsGroup, instanceIndex)`; Wrath: `(line, joinAsGroup)` of the
+/// battleground that the battlemaster offers.
+/// INFERRED: `instanceIndex` is a line of the battlemaster window; line 1 is "First Available".
+/// Wrath counts the lines from zero.
 pub(super) fn join_battlefield(state: &mut LuaState) -> LuaResult<u32> {
     let request_id = stack_i32(state, 1).unwrap_or(1);
-    let (slot, name) = {
-        let sim = borrow_state(state)?;
-        if sim.max_battlefield_id < 1 {
-            return Ok(0);
-        }
-        let slot = if (1..=sim.max_battlefield_id).contains(&request_id) {
-            request_id
-        } else {
-            1
-        };
-        (slot, queued_battleground_name(&sim, request_id))
+    let line = if cfg!(feature = "client-wrath") {
+        Some(request_id)
+    } else {
+        stack_i32(state, 3).map(|index| index.saturating_sub(1))
     };
-    queue_battlefield(state, slot, name)?;
+    let line = line
+        .and_then(|line| usize::try_from(line).ok())
+        .unwrap_or(0);
+    let queue = {
+        let sim = borrow_state(state)?;
+        BattlefieldQueue {
+            index: LOWEST_FREE_SLOT,
+            name: queued_battleground_name(&sim, request_id),
+            instance_id: sim.battlemaster_offer.instance_on_line(line),
+            ..Default::default()
+        }
+    };
+    enter_queue(state, queue)?;
     Ok(0)
 }
 
-fn queued_battleground_name(sim: &crate::lua_api::state::SimState, request_id: i32) -> String {
-    // Wrath joins instance 0: the first one of the battleground it last requested.
-    #[cfg(feature = "client-wrath")]
-    if request_id == 0
-        && let Some(row) = sim.wrath_legacy.requested_battleground_type.checked_sub(1)
-        && let Some(battleground) = sim.pvp_catalog.battlegrounds.get(row)
-    {
-        return battleground.name.clone();
+/// Name of the battleground that the battlemaster offers. A Wrath request gives a line of its
+/// window, or of the arena window (`ArenaFrame.lua:118`); the other clients give the ID of the
+/// battleground.
+fn offered_battleground_name(sim: &SimState, request_id: i32) -> Option<String> {
+    if cfg!(feature = "client-wrath") && sim.world.battlefield_arena {
+        return None;
+    }
+    let row = sim.battlemaster_offer.battleground_row?;
+    let battleground = sim.pvp_catalog.battlegrounds.get(row)?;
+    let id = i32::try_from(battleground.battleground_id?).ok()?;
+    (cfg!(feature = "client-wrath") || id == request_id).then(|| battleground.name.clone())
+}
+
+fn queued_battleground_name(sim: &SimState, request_id: i32) -> String {
+    if let Some(name) = offered_battleground_name(sim, request_id) {
+        return name;
     }
     sim.world
         .random_bg_info
@@ -87,58 +107,89 @@ fn queued_battleground_name(sim: &crate::lua_api::state::SimState, request_id: i
 }
 
 /// Places the player in the single modeled battlefield queue slot.
-pub(crate) fn queue_battlefield(state: &mut LuaState, index: i32, name: String) -> LuaResult<()> {
+pub(crate) fn queue_battlefield(state: &mut LuaState, name: String) -> LuaResult<()> {
+    let queue = BattlefieldQueue {
+        index: LOWEST_FREE_SLOT,
+        name,
+        ..Default::default()
+    };
+    enter_queue(state, queue)
+}
+
+/// Starts the wait of `queue` and reports it.
+fn enter_queue(state: &mut LuaState, queue: BattlefieldQueue) -> LuaResult<()> {
+    let index = queue.index;
     {
         let mut st = borrow_state_mut(state)?;
-        st.battlefield_queue = crate::lua_api::state::BattlefieldQueue {
+        let queued_at = Some(st.clock_elapsed());
+        st.supply_battlefield_queue(BattlefieldQueue {
             status: BattlefieldStatus::Queued,
-            index,
-            name,
-            queued_at: Some(st.clock_elapsed()),
-            ..Default::default()
-        };
+            queued_at,
+            ..queue
+        });
     }
-    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])
+    report_status(state, index)
+}
+
+/// VERIFIED (PvpInfoDocumentation.lua): the payload is `battleFieldIndex`, never nil.
+fn report_status(state: &mut LuaState, index: i32) -> LuaResult<()> {
+    let index = Val::Num(f64::from(index));
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[index])
 }
 
 /// `AcceptBattlefieldPort(index, accept)` — accept/decline the port
 /// dialog. Truthy `accept` transitions to `Active`; falsy clears to `None`.
+/// Answer 255, VERIFIED for Retail and Mists, INFERRED for the others: false for a slot without
+/// a queue, or to enter after the time for it ended; else true, in every state of the queue.
+/// The native slot changes with the answer of the server; the simulator changes it here.
 fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
-    let _index = stack_i32(state, 1);
+    let slot = stack_i32(state, 1)
+        .ok_or_else(|| runtime_error("Usage: AcceptBattlefieldPort(id, accept)"))?;
     let accept = stack_truthy(state, 2);
-    {
-        let mut st = borrow_state_mut(state)?;
-        if accept {
-            st.battlefield_queue.expiration_deadline = None;
-            st.battlefield_queue.assigned_spec = None;
-            st.battlefield_queue.queued_at = None;
-            st.battlefield_queue.estimated_wait_ms = 0;
-            st.battlefield_queue.suspended = false;
-            st.battlefield_queue.status = BattlefieldStatus::Active;
-        } else {
-            st.battlefield_queue = Default::default();
-        }
+    let answered = {
+        let mut sim = borrow_state_mut(state)?;
+        let now = sim.clock_elapsed();
+        let is_too_late = accept && sim.battlefield_queue.port_has_expired(now);
+        !is_too_late && answer_port_offer(&mut sim.battlefield_queue, slot, accept)
+    };
+    if answered {
+        report_status(state, slot)?;
     }
-    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])?;
-    Ok(0)
+    state.push(Val::Bool(answered));
+    Ok(1)
+}
+
+/// Returns false when `slot` has no queue.
+fn answer_port_offer(queue: &mut BattlefieldQueue, slot: i32, accept: bool) -> bool {
+    if queue.status == BattlefieldStatus::None || queue.index != slot {
+        return false;
+    }
+    if accept {
+        queue.expiration_deadline = None;
+        queue.assigned_spec = None;
+        queue.queued_at = None;
+        queue.estimated_wait_ms = 0;
+        queue.suspended = false;
+        queue.status = BattlefieldStatus::Active;
+    } else {
+        *queue = Default::default();
+    }
+    true
 }
 
 /// `LeaveBattlefield()` — drop the queue slot. Fires
 /// `UPDATE_BATTLEFIELD_STATUS` so addons observing the drained edge can
 /// reset their UI.
 fn leave_battlefield(state: &mut LuaState) -> LuaResult<u32> {
-    {
-        let mut st = borrow_state_mut(state)?;
-        st.battlefield_queue = Default::default();
-    }
-    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])?;
+    let index = std::mem::take(&mut borrow_state_mut(state)?.battlefield_queue).index;
+    report_status(state, index)?;
     Ok(0)
 }
 
 /// `QueueForLFG(dungeon)` — populate the queue with an LFG-sourced name.
 fn queue_for_lfg(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon = stack_i32(state, 1).unwrap_or(0);
-    queue_battlefield(state, 1, format!("LFG Dungeon {dungeon}"))?;
+    queue_battlefield(state, format!("LFG Dungeon {dungeon}"))?;
     Ok(0)
 }
 

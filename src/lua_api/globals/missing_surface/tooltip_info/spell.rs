@@ -474,6 +474,12 @@ pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val
     tooltip
 }
 
+/// Retail, PTR and Forever show a collected toy with its toy data.
+pub(super) fn is_collected_toy(state: &LuaState, item_id: u32) -> bool {
+    crate::client_profile::ACTIVE.shares_retail_12_api()
+        && collected_toy_name(state, item_id).is_some()
+}
+
 fn collected_toy_name(state: &LuaState, item_id: u32) -> Option<String> {
     let sim = borrow_state(state).ok()?;
     sim.world

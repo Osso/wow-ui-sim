@@ -6,11 +6,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 /// Strict boolean positional argument for A_Admin setters (no truthiness coercion).
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) fn boolean_arg(state: &LuaState, position: i32, api: &str) -> LuaResult<bool> {
     match crate::lua_bridge::stack_val(state, position) {
         Val::Bool(value) => Ok(value),

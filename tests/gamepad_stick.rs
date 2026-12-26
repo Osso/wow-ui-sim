@@ -12,6 +12,7 @@ fn gamepad_stick_lua_aliases_share_binding_and_dispatch_arguments() {
             StickCalls = (StickCalls or '') .. 'original;'
         end
         StickFrame:SetScript('OnGamepadStick', original)
+        assert(StickFrame:IsGamePadStickEnabled())
         assert(StickFrame:GetScript('OnGamePadStick') == original)
         assert(StickFrame:HasScript('OnGamePadStick'))
         assert(StickFrame:HasScript('OnGamepadStick'))

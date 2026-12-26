@@ -154,6 +154,7 @@ pub mod action_button_hover;
 pub mod action_combat_range_check;
 pub mod action_macros;
 pub mod action_repeat;
+pub(crate) mod action_slot;
 #[cfg(feature = "action-spell-range")]
 pub mod action_spell_range;
 pub mod action_usability;
@@ -163,7 +164,7 @@ mod addon_messages;
 mod api_gaps_44_tests;
 #[cfg(any(modern_retail_api, feature = "client-mists"))]
 pub(crate) mod applied_item_transmog;
-#[cfg(feature = "aura-instance-enumeration")]
+#[cfg(not(feature = "client-wrath"))]
 pub mod aura_duration;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod aura_entry;
@@ -742,6 +743,7 @@ pub mod charge_state;
 pub mod container_actions;
 pub(crate) mod container_inventory;
 pub(crate) mod cooldown_duration;
+pub(crate) mod cursor_hold;
 pub(crate) mod cursor_return;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod default_zone_channels;
@@ -850,7 +852,7 @@ pub mod world_loot_object;
 #[cfg(modern_retail_api)]
 pub mod c_game_pad;
 pub(crate) mod c_game_pad_retail;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 pub(crate) mod c_gamepad_ui;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_edit_mode_enums;

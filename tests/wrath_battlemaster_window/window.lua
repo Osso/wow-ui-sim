@@ -1,0 +1,23 @@
+-- The battlemaster offers Warsong Gulch with the instances 11 and 12.
+assert(BattlefieldFrame:IsShown(), "the battlemaster must open the window")
+assert(GetSelectedBattlefield() == 0, "the window must select the first line")
+assert(BattlefieldFrameFrameLabel:GetText() == "Warsong Gulch")
+assert((BattlefieldFrameInfoScrollFrameChildFrameDescription:GetText() or "") ~= "")
+assert(BattlefieldZone1:GetText() == FIRST_AVAILABLE)
+assert(BattlefieldZone2:GetText() == "Warsong Gulch 11")
+assert(BattlefieldZone3:GetText() == "Warsong Gulch 12")
+assert(not BattlefieldZone4:IsShown(), "the window must list only the offered instances")
+assert(BattlefieldFrameGroupJoinButton:IsShown(), "the battlemaster accepts groups")
+
+BattlefieldZone3:Click()
+assert(GetSelectedBattlefield() == 2, "a click must select the line")
+BattlefieldFrameJoinButton:Click()
+assert(not BattlefieldFrame:IsShown(), "the join must close the window")
+
+local status, name, instance = GetBattlefieldStatus(1)
+assert(status == "queued" and name == "Warsong Gulch" and instance == 12)
+assert(MiniMapBattlefieldFrame:IsShown(), "the minimap must show the queue")
+assert(MiniMapBattlefieldFrame.tooltip:find("Warsong Gulch 12", 1, true))
+BattlefieldFrame_Update()
+assert(BattlefieldZone3.status:IsShown(), "line 3 must show the queue")
+assert(not BattlefieldZone2.status:IsShown(), "line 2 has no queue")

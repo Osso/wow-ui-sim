@@ -18,7 +18,7 @@ VERIFIED: the argument list, the `false` defaults and the single `count` return 
 - Used charges are not tracked, so a partly used item counts as full.
 - An item with one destroying charge is not in the charge data. It counts as one, also in the bank, where the rule above gives 0.
 - UNKNOWN: a use-spell field of the item can change the native `includeUses` result.
-- An item on the cursor is not in a bag of the model and does not count. The native result is UNKNOWN.
+- An item on the cursor stays in its slot and counts. INFERRED (clean room 172).
 
 ## Consumers
 

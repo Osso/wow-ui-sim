@@ -61,6 +61,6 @@ pub(crate) fn join(state: &mut LuaState) -> LuaResult<u32> {
         None if bracket == 4 => "Arena Skirmish".into(),
         None => return Ok(0),
     };
-    crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, 1, name)?;
+    crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, name)?;
     Ok(0)
 }

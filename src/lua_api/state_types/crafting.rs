@@ -3,6 +3,15 @@
 use crate::lua_api::globals::profession_data::skill_lines::LineRank;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+/// A data source change of `C_TradeSkillUI.OpenRecipe` that is not complete.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DataSourceChange {
+    /// `TRADE_SKILL_DATA_SOURCE_CHANGING` goes out on the next tick.
+    Queued,
+    /// The child line changes and `TRADE_SKILL_DATA_SOURCE_CHANGED` goes out on the next tick.
+    Announced,
+}
+
 /// Mutable crafting state. Static profession/recipe catalogue still
 /// lives in `globals::profession_data`; this struct only carries
 /// what the player has actually done with it.
@@ -26,12 +35,16 @@ pub struct CraftingState {
     /// Currently-selected skill line: a profession or its line for one expansion.
     /// `None` until `C_TradeSkillUI.
     /// SetProfessionChildSkillLineID` is called or the player opens
-    /// a trainer.
+    /// a trainer. `Some(0)`: no line, during a data source change from a closed window.
     pub selected_profession_id: Option<i32>,
     /// The lines that `SetProfessionChildSkillLineID` selected, by the profession.
     pub saved_child_lines: HashMap<i32, i32>,
     /// Base skill line of the active trade-skill session, independent of the selected child.
     pub active_base_profession_id: Option<i32>,
+    /// `C_TradeSkillUI.IsDataSourceChanging` is true while this is set.
+    pub data_source_change: Option<DataSourceChange>,
+    /// Client-wide count of the data source changes: `ProfessionInfo.sourceCounter`.
+    pub source_counter: u32,
     /// Supplied Retail selection context; when present, ignore the base skill-line match.
     #[cfg(feature = "retail-12-1-5")]
     pub profession_selection_context: bool,

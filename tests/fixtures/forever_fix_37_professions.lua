@@ -12,6 +12,14 @@ function checkRecipeRow(id, name, expected)
     assert(found == expected, name .. ' filtered ID mismatch')
     assert((#recipeListRows(name) > 0) == expected, name .. ' visible row mismatch')
 end
+-- A page lists the recipes of one line. Both samples of a test are in one line: of The War Within
+-- where the client has it, else the only Blacksmithing line.
+hasWarWithinLine = tContains(C_TradeSkillUI.GetAllRecipeIDs(), 450224)
+function showSampleLine()
+    if not hasWarWithinLine then return end
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(2872))
+    tickProfession()
+end
 function searchRecipe(name)
     recipeList.SearchBox:SetFocus()
     recipeList.SearchBox:SetText(name)

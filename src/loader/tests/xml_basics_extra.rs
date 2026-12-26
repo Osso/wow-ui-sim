@@ -704,8 +704,8 @@ fn slider_orientation_attribute_applies() {
         "XML sliders and runtime instances of Slider templates should default to vertical",
     );
     t.assert_lua_true(
-        "return DefaultOrientationSlider:IsMouseEnabled() and not InheritedOrientationSlider:IsMouseEnabled()",
-        "Runtime Slider templates should preserve an explicit mouse opt-out",
+        "return DefaultOrientationSlider:IsMouseEnabled() and InheritedOrientationSlider:IsMouseEnabled()",
+        "enableMouse=\"false\" does not switch off the Slider default",
     );
 }
 

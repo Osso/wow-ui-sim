@@ -21,11 +21,16 @@ local function openSlots()
     if enter then enter(row) end
     tickProfession()
 end
--- The second recipe differs: each client has its own list.
-local second = tContains(api.GetAllRecipeIDs(), 29545)
-    and {29545, 'Fel Iron Plate Gloves', 23482, 'INVTYPE_HAND'}
-    or {3319, 'Copper Chain Boots', 3469, 'INVTYPE_FEET'}
-local samples = {{2662, 'Copper Chain Pants', 2852, 'INVTYPE_LEGS'}, second}
+-- Each client has its own list. `plain` has no slot.
+local samples = hasWarWithinLine and {
+    {450224, 'Everforged Helm', 222433, 'INVTYPE_HEAD'},
+    {450228, 'Everforged Gauntlets', 222437, 'INVTYPE_HAND'},
+} or {
+    {2662, 'Copper Chain Pants', 2852, 'INVTYPE_LEGS'},
+    {3319, 'Copper Chain Boots', 3469, 'INVTYPE_FEET'},
+}
+local plain = hasWarWithinLine and {450216, 'Core Alloy'} or {2660, 'Rough Sharpening Stone'}
+showSampleLine()
 for _, sample in ipairs(samples) do
     local id, name, itemID, equipType = unpack(sample)
     searchRecipe(name)
@@ -65,7 +70,7 @@ for _, sample in ipairs(samples) do
     assert(api.IsInventorySlotFiltered(index))
     dropdown:CloseMenu(); tickProfession()
     for _, other in ipairs(samples) do checkRecipeRow(other[1], other[2], other[2] ~= name) end
-    checkRecipeRow(2660, 'Rough Sharpening Stone', true)
+    checkRecipeRow(plain[1], plain[2], true)
     openSlots()
     row = menuRow(label)
     assert(not row:GetElementDescription():IsSelected())
@@ -79,17 +84,18 @@ menuRow(UNCHECK_ALL):Click(); tickProfession()
 assert(api.AreAnyInventorySlotsFiltered())
 dropdown:CloseMenu(); tickProfession()
 for _, sample in ipairs(samples) do checkRecipeRow(sample[1], sample[2], false) end
-checkRecipeRow(2660, 'Rough Sharpening Stone', true)
+checkRecipeRow(plain[1], plain[2], true)
 openSlots(); menuRow(CHECK_ALL):Click(); tickProfession()
 assert(not api.AreAnyInventorySlotsFiltered())
 dropdown:CloseMenu(); tickProfession()
 for _, sample in ipairs(samples) do checkRecipeRow(sample[1], sample[2], true) end
 -- The original helper supplies the exclusive flag after clearing the filter.
-Professions.SetInventorySlotFilter(labels[INVTYPE_LEGS]); tickProfession()
-checkRecipeRow(2662, 'Copper Chain Pants', true)
+local first, second = samples[1], samples[2]
+Professions.SetInventorySlotFilter(labels[_G[first[4]]]); tickProfession()
+checkRecipeRow(first[1], first[2], true)
 checkRecipeRow(second[1], second[2], false)
 Professions.SetInventorySlotFilter(labels[_G[second[4]]]); tickProfession()
-checkRecipeRow(2662, 'Copper Chain Pants', false)
+checkRecipeRow(first[1], first[2], false)
 checkRecipeRow(second[1], second[2], true)
 Professions.ClearSlotFilter(); tickProfession()
 for _, sample in ipairs(samples) do checkRecipeRow(sample[1], sample[2], true) end

@@ -12,7 +12,6 @@
   "wt-global-api-C_TradeSkillUI.GetRecipeNumReagents-516",
   "wt-global-api-C_TradeSkillUI.GetRecipeReagentInfo-517",
   "wt-global-api-C_TradeSkillUI.GetRecipeReagentItemLink-518",
-  "wt-global-api-C_TradeSkillUI.GetTradeSkillLine-520",
   "wt-global-api-C_Traits.CanRefundRank-436",
   "wt-global-api-C_Traits.ClearCascadeRepurchaseHistory-438",
   "wt-global-api-C_Traits.CloseTraitSystemInteraction-439",

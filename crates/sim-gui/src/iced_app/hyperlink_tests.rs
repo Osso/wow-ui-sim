@@ -266,6 +266,28 @@ fn new_text_of_a_simple_html_frame_replaces_the_kept_layout() {
     );
 }
 
+#[test]
+fn a_link_of_a_simple_html_frame_without_mouse_is_clickable() {
+    let mut app = app_with(
+        r#"
+        Owner = make("SimpleHTML")
+        Owner:SetFont("p", "Fonts\\FRIZQT__.TTF", 12, "")
+        Owner:SetText("<html><body><p>|Hitem:1|h[Item]|h</p></body></html>")
+        record(Owner)
+    "#,
+    );
+    assert!(holds(&app, "not Owner:IsMouseEnabled()"));
+    app.handle_mouse_move(ON_LINK);
+    click(&mut app, ON_LINK);
+    app.handle_mouse_move(BESIDE_LINK);
+    click(&mut app, BESIDE_LINK);
+    assert_eq!(
+        log(&app),
+        "OnHyperlinkEnter item:1;OnHyperlinkClick item:1 LeftButton;\
+         OnHyperlinkLeave;Below"
+    );
+}
+
 // The Wrath MessageFrame shows a message only after an update tick.
 #[cfg(not(feature = "client-wrath"))]
 #[test]

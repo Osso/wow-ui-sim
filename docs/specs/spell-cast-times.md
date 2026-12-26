@@ -77,6 +77,10 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [ ] A query by name finds each spell that the spellbook shows: the player's book, also its
   profession lines, and then the pet book. A cast reads the player's book only. Wrath reads the
   slot records of its own book for both.
+- [ ] Era, Anniversary and Forever: each spell of a `Pet - ` skill line has a record by ID
+  (name, rank, icon, school, target) from the client's tables, so a query by name of a pet book
+  spell gives a record. No tab of the player has these spells and no query by name finds them
+  without the pet book. Test: `tests/ranked_spell_names.rs`.
 - [ ] Forever: a rank that the player does not know casts nothing and starts no placeholder
   cast. A cast or macro of a name outside the known spells still resolves in the catalogue.
 - [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.

@@ -92,7 +92,7 @@ pub(crate) fn push_timed_duration_object_with_rate(
 }
 
 /// Push a rate 1 snapshot that holds its end, not its start.
-#[cfg(feature = "aura-instance-enumeration")]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn push_duration_object_from_end(
     state: &mut LuaState,
     end: f64,

@@ -2,6 +2,8 @@ local name = assert(C_Spell.GetSpellName(id))
 local other = id == 116 and 133 or 116
 SetCVar('UberTooltips', 1); SetCVar('countdownForCooldowns', 1)
 local icon = C_Spell.GetSpellTexture(id)
+-- A macro finds only known spells (clean room answer 241 section 4).
+A_Admin.LearnSpell(id); A_Admin.LearnSpell(other)
 C_Spell.PickupSpell(id); PlaceAction(1); ClearCursor()
 local function place(slot, label, body)
     local macro = CreateMacro(label, icon, body)

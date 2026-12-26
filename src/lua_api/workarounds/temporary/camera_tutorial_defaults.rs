@@ -8,18 +8,6 @@ if GetCameraFOVDefaults == nil then
   end
 end
 
-if GetTutorialsEnabled == nil then
-  function GetTutorialsEnabled()
-    return false
-  end
-end
-
-if IsTutorialFlagged == nil then
-  function IsTutorialFlagged()
-    return false
-  end
-end
-
 for _, __wow_camera_verb in ipairs({
   "MoveViewOutStart", "MoveViewOutStop",
   "MoveViewInStart", "MoveViewInStop",
@@ -73,8 +61,6 @@ mod tests {
                 r#"
                 local currentFov, minFov, maxFov = GetCameraFOVDefaults()
                 if currentFov ~= 0 or minFov ~= 30 or maxFov ~= 110 then return "fov" end
-                if GetTutorialsEnabled() ~= false then return "tutorials" end
-                if IsTutorialFlagged(1) ~= false then return "tutorial_flagged" end
                 for _, name in ipairs({
                     "MoveViewOutStart", "MoveViewOutStop",
                     "MoveViewInStart", "MoveViewInStop",

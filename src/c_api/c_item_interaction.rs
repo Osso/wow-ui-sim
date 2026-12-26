@@ -1,11 +1,12 @@
 //! Host-provided item-interaction frame data and pending-item lifecycle.
 use super::helpers::ensure_namespace;
 use crate::c_api::item_location::{ItemSlot, read_r88s_item_slot};
+use crate::c_api::item_spell::item_equip::ensure_identity;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
-use crate::lua_api::state::{CursorInfo, CursorItemOrigin, ItemLocationData};
+use crate::lua_api::state::ItemLocationData;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -278,56 +279,14 @@ fn find_or_assign_pending_item(
     }
     let slot = read_r88s_item_slot(state, location.clone())
         .map_err(|_| rilua::runtime_error(SET_PENDING_ITEM_USAGE))?;
-    let Some((item_id, from_cursor)) = pending_item_at_location(state, slot)? else {
-        return Err(rilua::runtime_error(SET_PENDING_ITEM_USAGE));
+    let item = {
+        let mut sim = borrow_state_mut(state)?;
+        slot.item_id(&sim)
+            .filter(|&item_id| item_id != 0)
+            .and_then(|item_id| Some((item_id, ensure_identity(&mut sim, slot)?)))
     };
-    let identity = ensure_item_identity(state, slot, from_cursor)?
-        .ok_or_else(|| rilua::runtime_error(SET_PENDING_ITEM_USAGE))?;
+    let (item_id, identity) = item.ok_or_else(|| rilua::runtime_error(SET_PENDING_ITEM_USAGE))?;
     Ok(Some(pending_item(item_id, slot, identity)))
-}
-
-fn pending_item_at_location(state: &LuaState, slot: ItemSlot) -> LuaResult<Option<(u32, bool)>> {
-    if cursor_origin_matches(state, slot)? {
-        let sim = borrow_state(state)?;
-        let Some(CursorInfo::Item { item_id, .. }) = sim.cursor_item.as_ref() else {
-            return Ok(None);
-        };
-        return Ok((*item_id != 0).then_some((*item_id, true)));
-    }
-    let sim = borrow_state(state)?;
-    Ok(slot
-        .item_id(&sim)
-        .filter(|item_id| *item_id != 0)
-        .map(|item_id| (item_id, false)))
-}
-
-fn ensure_item_identity(
-    state: &mut LuaState,
-    slot: ItemSlot,
-    from_cursor: bool,
-) -> LuaResult<Option<u64>> {
-    let mut sim = borrow_state_mut(state)?;
-    Ok(if from_cursor {
-        crate::c_api::item_spell::item_equip::ensure_cursor_identity(&mut sim)
-    } else {
-        crate::c_api::item_spell::item_equip::ensure_identity(&mut sim, slot)
-    })
-}
-
-fn cursor_origin_matches(state: &LuaState, slot: ItemSlot) -> LuaResult<bool> {
-    let sim = borrow_state(state)?;
-    let Some(CursorInfo::Item { origin, .. }) = sim.cursor_item.as_ref() else {
-        return Ok(false);
-    };
-    Ok(matches!(
-        (slot, origin),
-        (ItemSlot::Bag(bag, index), CursorItemOrigin::Bag { bag: cursor_bag, slot: cursor_slot })
-            if bag == *cursor_bag && index == *cursor_slot
-    ) || matches!(
-        (slot, origin),
-        (ItemSlot::Equipment(index), CursorItemOrigin::Equipped { slot: cursor_slot })
-            if index == *cursor_slot
-    ))
 }
 
 fn pending_item(item_id: u32, slot: ItemSlot, identity: u64) -> PendingItem {

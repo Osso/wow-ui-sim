@@ -71,20 +71,22 @@ fn a_rank_that_is_not_known_casts_nothing() {
 #[test]
 fn a_macro_action_shows_the_rank_that_it_casts() {
     let env = paladin();
-    env.exec(&format!(
+    env.exec(
         r##"
         local body = "#showtooltip Flash of Light\n/cast Flash of Light"
         A_Admin.SetMacroActionSlot(201, CreateMacro("Heal", 134400, body, false))
-        assert(C_TooltipInfo.GetAction(201).id == {RANK_2}, C_TooltipInfo.GetAction(201).id)
-        "##
-    ))
-    .expect("macro tooltip");
-    if cfg!(feature = "client-wowforever") {
-        env.exec(&format!(
-            r#"assert(select(2, GetActionInfo(201)) == {RANK_2}, select(2, GetActionInfo(201)))"#
-        ))
-        .expect("macro action info");
-    }
+        "##,
+    )
+    .expect("macro");
+    // The data of a Forever macro slot has the macro index as its ID (answer 241 section 5),
+    // so `GetActionInfo` names the spell there.
+    let shown = if cfg!(feature = "client-wowforever") {
+        "select(2, GetActionInfo(201))"
+    } else {
+        "C_TooltipInfo.GetAction(201).id"
+    };
+    env.exec(&format!("assert({shown} == {RANK_2}, {shown})"))
+        .expect("macro rank");
 }
 
 #[test]
@@ -173,4 +175,19 @@ fn a_query_by_name_finds_the_profession_and_pet_spells_of_the_books() {
     .expect("book names");
     // The player does not cast a pet spell by its name.
     assert_ne!(cast(&env, "Growl"), Some(2649));
+}
+
+/// 14916 is Growl Rank 2, a spell of the `Pet - Generic` line.
+#[test]
+fn a_pet_ability_has_a_record_by_id_and_no_book_of_the_player_has_it() {
+    let env = paladin();
+    env.exec(
+        r#"
+        assert(C_Spell.GetSpellInfo(14916).name == "Growl")
+        assert(C_Spell.GetSpellSubtext(14916) == "Rank 2")
+        assert(not IsSpellKnown(14916))
+        assert(C_Spell.GetSpellInfo("Growl") == nil)
+        "#,
+    )
+    .expect("pet ability record");
 }

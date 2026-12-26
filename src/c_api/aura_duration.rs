@@ -3,7 +3,7 @@
 
 use super::unit_aura_access::require_unit_aura_access;
 use crate::lua_api::game_data::AuraInfo;
-use crate::lua_api::globals::auras::collect_filtered_unit_auras;
+use crate::lua_api::globals::auras::{AuraFilter, collect_visible_unit_auras};
 use crate::lua_api::globals::lua_duration_object::push_duration_object_from_end;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::val_to_string;
@@ -48,11 +48,9 @@ impl SpellAuraDuration {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !cfg!(feature = "unit-aura-queries") {
-        return Ok(());
-    }
     let namespace = super::ensure_namespace(state, "C_UnitAuras")?;
-    // Forever UnitAuraDocumentation.lua declares these blocks byte-identically.
+    // Forever UnitAuraDocumentation.lua declares these blocks byte-identically. The Mists, Era
+    // and Anniversary files declare the same arguments and returns.
     let queries: [(&str, rilua::RustFn); 4] = [
         ("GetAuraBaseDuration", get_aura_base_duration),
         ("DoesAuraHaveExpirationTime", does_aura_have_expiration_time),
@@ -183,8 +181,8 @@ fn query_duration(state: &mut LuaState, query: DurationQuery) -> LuaResult<Optio
 }
 
 fn find_public_aura(state: &mut LuaState, unit: &str, instance_id: f64) -> Option<AuraInfo> {
-    for filter in ["HELPFUL", "HARMFUL"] {
-        if let Some(aura) = collect_filtered_unit_auras(state, unit, filter)
+    for filter in [AuraFilter::Helpful, AuraFilter::Harmful] {
+        if let Some(aura) = collect_visible_unit_auras(state, unit, filter)
             .into_iter()
             .find(|aura| f64::from(aura.aura_instance_id) == instance_id)
         {

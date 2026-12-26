@@ -109,6 +109,33 @@ fn the_death_dialog_revives_only_with_a_usable_option() {
     assert_no_lua_errors(&env);
 }
 
+#[test]
+fn a_released_player_comes_back_at_the_corpse() {
+    let env = classic_env();
+    env.exec(include_str!("fixtures/classic_death_release.lua"))
+        .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_ghost_comes_back_at_the_spirit_healer() {
+    let env = classic_env();
+    env.exec(include_str!("fixtures/classic_spirit_healer.lua"))
+        .unwrap();
+    env.process_timers().unwrap();
+    env.exec("assert(UnghostCount == 3, 'each revival ends the ghost form')")
+        .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_ghost_accepts_a_resurrect_offer() {
+    let env = classic_env();
+    env.exec(include_str!("fixtures/classic_resurrect_offer.lua"))
+        .unwrap();
+    assert_no_lua_errors(&env);
+}
+
 const SHOW_DEATH: &str = r#"
 A_Admin.SetManualClock(100)
 A_Admin.SetPlayerHealth(0, 650)
@@ -171,6 +198,27 @@ fn the_unit_menu_has_no_voice_entries() {
         assert(C_VoiceChat.CanPlayerUseVoiceChat() == false)
         assert(not UnitPopupVoiceChatButtonMixin:CanShow(own))
         assert(not UnitPopupVoiceChatSettingsButtonMixin:CanShow(own))
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_leave_dialog_names_the_arena() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        assert(not ShouldShowArenaParty())
+        StaticPopup_Show('CONFIRM_LEAVE_BATTLEFIELD')
+        local leave = assert(StaticPopup_FindVisible('CONFIRM_LEAVE_BATTLEFIELD'))
+        assert(leave:GetTextFontString():GetText() == CONFIRM_LEAVE_BATTLEFIELD)
+        StaticPopup_Hide('CONFIRM_LEAVE_BATTLEFIELD')
+        A_Admin.SetBattlefieldArena(true, false)
+        assert(ShouldShowArenaParty())
+        StaticPopup_Show('CONFIRM_LEAVE_BATTLEFIELD')
+        leave = assert(StaticPopup_FindVisible('CONFIRM_LEAVE_BATTLEFIELD'))
+        assert(leave:GetTextFontString():GetText() == CONFIRM_LEAVE_ARENA)
         "#,
     )
     .unwrap();

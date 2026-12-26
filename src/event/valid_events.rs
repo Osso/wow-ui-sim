@@ -148,8 +148,16 @@ const POLICY: ValidationPolicy = ValidationPolicy {
         }
     },
 };
+/// The PTR documents also list `MINIMAP_PING` and two other restricted events that only the
+/// callback forms know (clean-room item 59 (d); INFERRED on PTR, wowt events.yaml `noscript`).
+fn is_ptr_callback_only_event(name: &str) -> bool {
+    product_events::is_restricted(EventProduct::Ptr, name)
+        && !product_events::is_registerable(EventProduct::Ptr, name)
+}
+
 fn is_ptr_event(name: &str) -> bool {
     crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr
+        && !is_ptr_callback_only_event(name)
         && super::ptr_documented_events::EVENTS
             .binary_search(&name)
             .is_ok()

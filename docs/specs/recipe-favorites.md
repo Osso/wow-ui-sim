@@ -39,9 +39,12 @@ publication.
   overflow errors. The setter uses Lua truth conversion for its second argument.
 - The getter returns one Boolean for a catalog recipe and zero values for an
   unknown recipe. Unlearned status alone does not make a cached recipe unknown.
-- The setter returns no values. It changes only a catalog recipe in the active
-  matching profession context. Unknown entries, missing context, and unchanged
-  writes do not change state or request a notification.
+- The setter returns no values. **VERIFIED (clean-room answer 236, d; Retail,
+  PTR, Forever):** it does not use the profession of the window and does not
+  wait for a data source change. A recipe that the player's data does not have,
+  and an equal value, change nothing and are no error. **INFERRED:** that data has
+  each catalog recipe, learned or not, of each profession that the player did not
+  abandon.
 - `IsRecipeFavorite` and `GetRecipeInfo().favorite` read one per-recipe model.
   Initially all favorites are false; this is an **EMULATED** default, not a
   claim about a live character's preferences. The simulator does not persist
@@ -52,7 +55,9 @@ publication.
   before the separate recipe-list update marker. **INFERRED (Forever audit 34):**
   a changed favorite requests the shared deferred list update, so the original
   panel adds or removes the Favorites group without a search change. Unchanged
-  writes do not request a list update. **UNKNOWN:** exact native rebuild timing.
+  writes do not request a list update. **INFERRED:** a favorite of a profession
+  that is not open requests none, and none during a data source change, which
+  sends its own. **UNKNOWN:** exact native rebuild timing.
 - `HasFavoriteOrderRecipes` also reads this model; see
   [favorite order recipes](profession-tab-state-favorite-orders.md).
   The separate `firstCraft` field is described in
@@ -74,3 +79,5 @@ Gloves, including the search-refresh control.
 provider, per-recipe reads and writes, argument conversion, coalescing, event
 ordering, unknown IDs and the emulated reload policy. The local catalog has no
 unlearned recipe fixture, so that native boundary is not independently tested.
+`tests/professions_api.rs` asserts a favorite set during a data source change,
+one of a profession that is not open, and one that the player's data does not have.

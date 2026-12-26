@@ -90,10 +90,11 @@ fn test_enable_keyboard_gates_on_key_down() {
         _G.key_fired = false
         local f = CreateFrame("Frame", "KeyGateFrame", UIParent)
         f:Show()
-        -- keyboard NOT enabled
         f:SetScript("OnKeyDown", function(self, key)
             _G.key_fired = true
         end)
+        -- SetScript switched the keyboard on.
+        f:EnableKeyboard(false)
     "#,
     )
     .unwrap();

@@ -211,7 +211,7 @@ The `inherit` attribute on `<Scripts>` elements describes the **inherited** (tem
 - `inherit="prepend"` → inherited (old) runs **first**, instance (new) runs second
 - `inherit="append"` → instance (new) runs **first**, inherited (old) runs second
 
-This is counterintuitive — "append" means the inherited handler is appended (runs after), so the new code runs first. Confirmed via wowless (`wowless/modules/loader.lua:201-210`). Implementation: `src/loader/helpers.rs` `emit_chained_handler`.
+This is counterintuitive — "append" means the inherited handler is appended (runs after), so the new code runs first. Confirmed via wowless (`wowless/modules/loader.lua:201-210`). Implementation: `src/loader/helpers.rs` `chained_handler_lua`.
 
 ## Taint System
 

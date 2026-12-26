@@ -31,8 +31,10 @@ shown (WM72). Hidden columns do not contribute text width. An unforced,
 unwrapped two-column row reserves 38.4 in
 width selection (WM72). A nonempty right text disables a double line's
 requested wrap; an empty right text leaves the requested flag unchanged (WM72).
-Empty or absent text on both sides does not append a row. A space or nonempty
-right text does append a row (WM72).
+On all clients, `AddLine` and `AddDoubleLine` without text on both sides append
+no row; only a string or a number is text, and a space is text. VERIFIED on
+Forever, Retail and PTR (clean room answer 245), INFERRED on Wrath, Mists, Era
+and Anniversary.
 The renderer follows these matching anchors for
 attachment-free rows. Attachment offsets, forced-width layout, and manually
 reanchored rows outside those point pairs remain outside this slice. Ordinary

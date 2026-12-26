@@ -421,8 +421,6 @@ pub const ITEM_MOD_STRINGS: &[StringDef] = &[
 pub const SLASH_COMMAND_STRINGS: &[StringDef] = &[
     ("SLASH_CAST1", "/cast"),
     ("SLASH_CAST2", "/spell"),
-    ("SLASH_CAST3", "/use"),
-    ("SLASH_CAST4", "/castrandom"),
     ("SLASH_CASTSEQUENCE1", "/castsequence"),
     ("SLASH_CASTRANDOM1", "/castrandom"),
     ("SLASH_CLICK1", "/click"),

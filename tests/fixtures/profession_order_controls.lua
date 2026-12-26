@@ -3,7 +3,7 @@ local page = Mixin(CreateFrame('Frame'),ProfessionsCraftingOrderPageMixin)
 local button = CreateFrame('Button',nil,page)
 button.Icon = button:CreateTexture()
 page.BrowseFrame = {FavoritesSearchButton=button}
-C_TradeSkillUI.SetProfessionChildSkillLineID(164)
+A_Admin.SetSelectedProfession(164)
 -- Forever has no recipe with crafting order data.
 local orderRecipes = tContains(C_TradeSkillUI.GetAllRecipeIDs(),365729) and {365729,365730} or {}
 C_TradeSkillUI.SetRecipeFavorite(2662,true)

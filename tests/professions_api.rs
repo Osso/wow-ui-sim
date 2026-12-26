@@ -1013,14 +1013,21 @@ fn a_changed_rank_is_the_same_for_every_reader() {
         assert(child.skillLevel == 60 and child.maxSkillLevel == 125, "GetChildProfessionInfo")
         local line = C_TradeSkillUI.GetProfessionInfoByRecipeID(2662)
         assert(line.skillLevel == 60 and line.maxSkillLevel == 125, "GetProfessionInfoByRecipeID")
-        local _, _, listRank, listMaximum = C_TradeSkillUI.GetTradeSkillLine()
-        assert(listRank == 60 and listMaximum == 125, "GetTradeSkillLine")
         assert(C_TradeSkillUI.GetTradeSkillListLink():find("Htrade:164:60:125", 1, true), "link")
         assert(C_TradeSkillUI.GetRecipeInfo(2662).relativeDifficulty == 1, "yellow at rank 60")
         "#,
     )
     .unwrap();
-    if !MODERN {
+    if MODERN {
+        env.exec(
+            r#"
+            assert(C_TradeSkillUI.OpenTradeSkill(164))
+            local base = C_TradeSkillUI.GetBaseProfessionInfo()
+            assert(base.skillLevel == 60 and base.maxSkillLevel == 125, "GetBaseProfessionInfo")
+            "#,
+        )
+        .unwrap();
+    } else {
         env.exec(
             r#"
             assert(C_TradeSkillUI.OpenTradeSkill(164))
@@ -1069,10 +1076,12 @@ fn a_profession_opens_with_its_newest_line_and_keeps_a_selected_one() {
     .unwrap();
 }
 
-/// The parent category of the Forever recipes names the profession, so no line is a candidate.
+/// VERIFIED on Forever (clean-room answers 232 and 233, d): the parent category of the recipes is on
+/// the line of the profession and no first category has the progress bar flag, so no line is a
+/// candidate and the child is 0. Answer 159, A.2: a reopen keeps the line.
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn a_profession_opens_with_itself_and_an_open_one_keeps_its_line() {
+fn a_profession_without_a_candidate_has_no_child_line() {
     let env = env();
     env.exec(
         r#"
@@ -1081,14 +1090,137 @@ fn a_profession_opens_with_itself_and_an_open_one_keeps_its_line() {
             assert(trade.OpenTradeSkill(profession))
             return trade.GetChildProfessionInfo().professionID
         end
-        assert(opened(164) == 164)
+        assert(opened(164) == 0)
+        local child = trade.GetChildProfessionInfo()
+        assert(child.sourceCounter == 0 and child.professionName == "")
+        assert(trade.GetBaseProfessionInfo().professionID == 164)
+        assert(select('#', trade.GetCategories()) == 1)
+        trade.SetRecipeFavorite(2662, true)
+        assert(trade.IsRecipeFavorite(2662), "the open profession")
+        assert(opened(164) == 0 and trade.GetBaseProfessionInfo().sourceCounter == 1, "a reopen")
         trade.SetProfessionChildSkillLineID(2938)
         assert(opened(164) == 2938, "the active profession keeps its line")
-        assert(opened(186) == 186)
-        assert(opened(164) == 164, "the saved line is no candidate")
+        assert(opened(186) == 0)
+        assert(opened(164) == 0, "the saved line is no candidate")
         "#,
     )
     .unwrap();
+}
+
+/// VERIFIED on Retail (clean-room answers 232 and 233, d): a line with a learned recipe is a
+/// candidate without a rank; a line without one needs a rank. Without a candidate the child is 0,
+/// not the profession. INFERRED: the same for `OpenTradeSkill`.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_profession_without_a_candidate_has_no_child_line() {
+    let env = env();
+    forget_child_lines(&env, 164);
+    forget_child_lines(&env, 186);
+    env.exec(
+        r#"
+        local trade = C_TradeSkillUI
+        assert(trade.OpenTradeSkill(164))
+        assert(trade.GetChildProfessionInfo().professionID == 2907, "a learned recipe")
+
+        assert(trade.OpenTradeSkill(186))
+        local child, base = trade.GetChildProfessionInfo(), trade.GetBaseProfessionInfo()
+        assert(child.professionID == 0 and child.sourceCounter == 0, child.professionID)
+        assert(child.professionName == "" and child.expansionName == "")
+        assert(base.professionID == 186)
+        assert(#trade.GetChildProfessionInfos() == 12)
+        assert(trade.OpenTradeSkill(186))
+        assert(trade.GetBaseProfessionInfo().sourceCounter == base.sourceCounter, "a reopen")
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Forever (clean-room answer 233, b): the own profession view lists no line with rank 0.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_line_without_a_rank_is_not_listed() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(C_TradeSkillUI.OpenTradeSkill(164))
+        local lines = C_TradeSkillUI.GetChildProfessionInfos()
+        assert(#lines == 1 and lines[1].professionID == 2938, #lines)
+        "#,
+    )
+    .unwrap();
+    let unlearned = LineRank {
+        current: 0,
+        maximum: 0,
+    };
+    env.state()
+        .borrow_mut()
+        .crafting
+        .skill_ranks
+        .insert(2938, unlearned);
+    env.exec("assert(#C_TradeSkillUI.GetChildProfessionInfos() == 0)")
+        .unwrap();
+}
+
+/// Clean-room answer 233, c: the client sends `OPEN_RECIPE_RESPONSE` only for a recipe with two
+/// nonzero skill lines. Each modeled recipe has both.
+#[cfg(modern_retail_api)]
+#[test]
+fn each_recipe_sends_a_response_with_two_skill_lines() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(C_TradeSkillUI.OpenTradeSkill(164))
+        local responses, frame = 0, CreateFrame("Frame")
+        frame:RegisterEvent("OPEN_RECIPE_RESPONSE")
+        frame:SetScript("OnEvent", function(_, _, _, profession, expansion)
+            if profession ~= 0 and expansion ~= 0 then responses = responses + 1 end
+        end)
+        local recipes = C_TradeSkillUI.GetAllRecipeIDs()
+        for _, id in ipairs(recipes) do C_TradeSkillUI.OpenRecipe(id) end
+        assert(#recipes > 0 and responses == #recipes, responses .. " of " .. #recipes)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail and Forever (clean-room answer 233, a): no native `GetTradeSkillLine` in
+/// `C_TradeSkillUI`. INFERRED on the other clients: no stock source and no wowless list has it.
+#[test]
+fn the_trade_skill_namespace_has_no_trade_skill_line() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(rawget(C_TradeSkillUI, "GetTradeSkillLine") == nil)
+        assert(C_TradeSkillUI.GetTradeSkillLine == nil)
+        assert(C_TradeSkillUI.GetTradeSkillLine == nil, "a second lookup")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Take the rank of each line for an expansion of a profession.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+fn forget_child_lines(env: &wow_ui_sim::lua_api::WowLuaEnv, profession: i32) {
+    let lines: String = env
+        .eval(&format!(
+            "assert(C_TradeSkillUI.OpenTradeSkill({profession})) \
+             local ids = {{}} \
+             for _, line in ipairs(C_TradeSkillUI.GetChildProfessionInfos()) do \
+                 ids[#ids + 1] = line.professionID \
+             end \
+             C_TradeSkillUI.CloseTradeSkill() \
+             return table.concat(ids, ' ')"
+        ))
+        .unwrap();
+    let unlearned = LineRank {
+        current: 0,
+        maximum: 0,
+    };
+    let mut sim = env.state().borrow_mut();
+    for line in lines.split(' ') {
+        let line = line.parse().expect("line ID");
+        sim.crafting.skill_ranks.insert(line, unlearned);
+    }
 }
 
 /// Clean-room answer 159, A.3: recipe, line of the root category, line of the expansion.
@@ -1100,10 +1232,334 @@ fn the_recipe_response_has_the_lines_of_the_category_tree() {
     env.exec("C_TradeSkillUI.OpenRecipe(2660)").unwrap();
     let events = common::event_log::take(&env);
     let response = format!("OPEN_RECIPE_RESPONSE|2660|164|{}", PANTS_LINE.0);
-    assert!(
-        events.ends_with(&[response, "TRADE_SKILL_LIST_UPDATE".to_string()]),
-        "{events:?}"
+    assert!(events.ends_with(&[response]), "{events:?}");
+    // Clean-room answer 230, Q1: the list update comes with the new data source, on a later tick.
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let later = common::event_log::take(&env);
+    let updated = later.iter().any(|event| event == "TRADE_SKILL_LIST_UPDATE");
+    assert!(updated, "{later:?}");
+}
+
+/// Record the trade skill events with the data source that each handler sees.
+#[cfg(modern_retail_api)]
+fn record_data_source(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    env.exec(
+        r#"
+        TradeLog = {}
+        local frame = CreateFrame("Frame")
+        for _, event in ipairs({
+            "TRADE_SKILL_SHOW", "TRADE_SKILL_NAME_UPDATE", "TRADE_SKILL_LIST_UPDATE",
+            "TRADE_SKILL_DATA_SOURCE_CHANGING", "TRADE_SKILL_DATA_SOURCE_CHANGED",
+            "OPEN_RECIPE_RESPONSE", "TRADE_SKILL_CLOSE",
+        }) do
+            frame:RegisterEvent(event)
+        end
+        frame:SetScript("OnEvent", function(_, event)
+            local trade = C_TradeSkillUI
+            TradeLog[#TradeLog + 1] = table.concat({
+                event, tostring(trade.IsDataSourceChanging()),
+                trade.GetBaseProfessionInfo().professionID,
+                trade.GetChildProfessionInfo().professionID,
+            }, " ")
+        end)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(modern_retail_api)]
+fn take_data_source_log(env: &wow_ui_sim::lua_api::WowLuaEnv) -> String {
+    env.eval("local log = table.concat(TradeLog, ';'); TradeLog = {}; return log")
+        .unwrap()
+}
+
+/// Open Mining, then ask for a Blacksmithing recipe. Returns the Mining child line.
+#[cfg(modern_retail_api)]
+fn switch_from_mining(env: &wow_ui_sim::lua_api::WowLuaEnv) -> i32 {
+    record_data_source(env);
+    env.exec(
+        r#"
+        assert(C_TradeSkillUI.OpenTradeSkill(186))
+        MiningCategories = table.concat({C_TradeSkillUI.GetCategories()}, " ")
+        TradeLog = {}
+        "#,
+    )
+    .unwrap();
+    let mining = env
+        .eval("return C_TradeSkillUI.GetChildProfessionInfo().professionID")
+        .unwrap();
+    env.exec("C_TradeSkillUI.OpenRecipe(2660)").unwrap();
+    mining
+}
+
+/// Clean-room answer 230, Q1: the order of the events and the data source in each handler.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_recipe_of_another_profession_changes_the_data_source_over_ticks() {
+    let env = env();
+    let mining = switch_from_mining(&env);
+    let in_call =
+        format!("TRADE_SKILL_SHOW true 164 {mining};OPEN_RECIPE_RESPONSE true 164 {mining}");
+    assert_eq!(take_data_source_log(&env), in_call);
+    env.fire_on_update(0.016).unwrap();
+    let changing = format!("TRADE_SKILL_DATA_SOURCE_CHANGING true 164 {mining}");
+    assert_eq!(take_data_source_log(&env), changing);
+    // Clean-room answer 236, d: the categories are those of the old profession until the tick.
+    env.exec("assert(table.concat({C_TradeSkillUI.GetCategories()}, ' ') == MiningCategories)")
+        .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    // Clean-room answer 232: Forever has no candidate line of Blacksmithing, so the child is 0.
+    let line = if HAS_EXPANSION_WINDOW { 2907 } else { 0 };
+    let changed = format!(
+        "TRADE_SKILL_DATA_SOURCE_CHANGED false 164 {line};TRADE_SKILL_LIST_UPDATE false 164 {line}"
     );
+    assert_eq!(take_data_source_log(&env), changed);
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(take_data_source_log(&env), "");
+}
+
+/// VERIFIED on Retail, PTR and Forever (clean-room answer 236, d): a favorite of the new profession
+/// is accepted before `..._CHANGED`. INFERRED: the change sends the only list update.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_favorite_set_during_a_data_source_change_is_kept() {
+    let env = env();
+    switch_from_mining(&env);
+    env.exec(
+        r#"
+        assert(C_TradeSkillUI.IsDataSourceChanging())
+        C_TradeSkillUI.SetRecipeFavorite(2660, true)
+        assert(C_TradeSkillUI.IsRecipeFavorite(2660))
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let changing = take_data_source_log(&env);
+    assert!(!changing.contains("TRADE_SKILL_LIST_UPDATE"), "{changing}");
+    env.fire_on_update(0.016).unwrap();
+    let changed = take_data_source_log(&env);
+    let updates = changed.matches("TRADE_SKILL_LIST_UPDATE").count();
+    assert_eq!(updates, 1, "{changed}");
+    env.exec("assert(C_TradeSkillUI.IsRecipeFavorite(2660))")
+        .unwrap();
+}
+
+/// INFERRED: a favorite of a profession that is not open sends no list update. Clean-room answer
+/// 236, d: a recipe that the player's data does not have changes nothing, without an error.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_favorite_updates_only_the_list_of_its_profession() {
+    let env = env();
+    record_data_source(&env);
+    env.exec(
+        r#"
+        assert(C_TradeSkillUI.OpenTradeSkill(186))
+        TradeLog = {}
+        C_TradeSkillUI.SetRecipeFavorite(2662, true)
+        C_TradeSkillUI.SetRecipeFavorite(99999999, true)
+        assert(C_TradeSkillUI.IsRecipeFavorite(2662))
+        assert(select('#', C_TradeSkillUI.IsRecipeFavorite(99999999)) == 0)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(take_data_source_log(&env), "");
+    env.exec("assert(C_TradeSkillUI.OpenTradeSkill(164)); TradeLog = {}")
+        .unwrap();
+    env.exec("C_TradeSkillUI.SetRecipeFavorite(2662, false)")
+        .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let own = take_data_source_log(&env);
+    assert!(own.starts_with("TRADE_SKILL_LIST_UPDATE"), "{own}");
+    env.exec(
+        r#"
+        A_Admin.UnlearnProfession(164)
+        C_TradeSkillUI.SetRecipeFavorite(2660, true)
+        assert(not C_TradeSkillUI.IsRecipeFavorite(2660))
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 230: the open profession gets the response only; an unknown recipe nothing.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_recipe_of_the_open_profession_only_sends_the_response() {
+    let env = env();
+    record_data_source(&env);
+    env.exec("assert(C_TradeSkillUI.OpenTradeSkill(164)); TradeLog = {}")
+        .unwrap();
+    let line: i32 = env
+        .eval("return C_TradeSkillUI.GetChildProfessionInfo().professionID")
+        .unwrap();
+    env.exec("C_TradeSkillUI.OpenRecipe(2662)").unwrap();
+    let response = format!("OPEN_RECIPE_RESPONSE false 164 {line}");
+    assert_eq!(take_data_source_log(&env), response);
+    env.exec("C_TradeSkillUI.OpenRecipe(1)").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(take_data_source_log(&env), "");
+}
+
+/// INFERRED: a close drops the change that is not complete.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_close_ends_a_data_source_change() {
+    let env = env();
+    switch_from_mining(&env);
+    env.exec("C_TradeSkillUI.CloseTradeSkill(); TradeLog = {}")
+        .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(take_data_source_log(&env), "");
+    env.exec("assert(not C_TradeSkillUI.IsDataSourceChanging())")
+        .unwrap();
+}
+
+/// VERIFIED on Retail (clean-room answer 231, Q1): from a window that is closed or was never open,
+/// the handlers see the new profession and no child line. Q4: a close keeps the counter.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_closed_window_shows_no_child_line_until_the_change() {
+    let env = env();
+    env.exec(
+        r#"
+        TradeSeen = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("TRADE_SKILL_SHOW")
+        frame:RegisterEvent("OPEN_RECIPE_RESPONSE")
+        frame:SetScript("OnEvent", function(_, event)
+            local trade = C_TradeSkillUI
+            local child = trade.GetChildProfessionInfo()
+            assert(child.professionID == 0, event)
+            assert(child.professionName == "" and child.expansionName == "", event)
+            assert(child.profession == nil and child.parentProfessionID == nil, event)
+            assert(child.parentProfessionName == nil, event)
+            local base = trade.GetBaseProfessionInfo()
+            TradeSeen[#TradeSeen + 1] = table.concat(
+                { event, base.professionID, base.sourceCounter, child.sourceCounter }, " ")
+        end)
+        C_TradeSkillUI.OpenRecipe(2662)
+        "#,
+    )
+    .unwrap();
+    let seen = |env: &wow_ui_sim::lua_api::WowLuaEnv| -> String {
+        env.eval("local log = table.concat(TradeSeen, ';'); TradeSeen = {}; return log")
+            .unwrap()
+    };
+    assert_eq!(
+        seen(&env),
+        "TRADE_SKILL_SHOW 164 0 0;OPEN_RECIPE_RESPONSE 164 0 0"
+    );
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("C_TradeSkillUI.CloseTradeSkill() C_TradeSkillUI.OpenRecipe(2662)")
+        .unwrap();
+    assert_eq!(
+        seen(&env),
+        "TRADE_SKILL_SHOW 164 1 0;OPEN_RECIPE_RESPONSE 164 1 0"
+    );
+}
+
+/// VERIFIED on Retail (clean-room answer 231, Q4): one count for all data sources, from 0, which
+/// goes up before the handlers of `..._CHANGED`. INFERRED: `OpenTradeSkill` counts one change.
+#[cfg(modern_retail_api)]
+#[test]
+fn the_source_counter_counts_the_data_source_changes() {
+    let env = env();
+    env.exec(
+        r#"
+        local trade = C_TradeSkillUI
+        -- The base table: without a child line (answer 232) the child table has the counter 0.
+        local function counter() return trade.GetBaseProfessionInfo().sourceCounter end
+        assert(counter() == 0)
+        assert(trade.OpenTradeSkill(186) and counter() == 1)
+        assert(trade.OpenTradeSkill(186) and counter() == 1, "the same data source")
+        trade.CloseTradeSkill()
+        local base = trade.GetBaseProfessionInfo()
+        assert(base.sourceCounter == 0, "no profession is a failed lookup")
+        assert(trade.OpenTradeSkill(186) and counter() == 2, "a close keeps the count")
+        assert(trade.GetProfessionInfoBySkillLineID(999999).sourceCounter == 0)
+
+        TradeSeen = {}
+        local frame = CreateFrame("Frame")
+        for _, event in ipairs({"TRADE_SKILL_DATA_SOURCE_CHANGING",
+            "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_LIST_UPDATE"}) do
+            frame:RegisterEvent(event)
+        end
+        frame:SetScript("OnEvent", function(_, event)
+            TradeSeen[#TradeSeen + 1] = event .. " " .. counter()
+        end)
+        trade.OpenRecipe(2660)
+        assert(counter() == 2)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"
+        local log = table.concat(TradeSeen, ";")
+        assert(log == "TRADE_SKILL_DATA_SOURCE_CHANGING 2;TRADE_SKILL_DATA_SOURCE_CHANGED 3;"
+            .. "TRADE_SKILL_LIST_UPDATE 3", log)
+        C_TradeSkillUI.OpenRecipe(2662)
+        assert(C_TradeSkillUI.GetBaseProfessionInfo().sourceCounter == 3, "the open profession")
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail (clean-room answer 231, Q3): an id that is no line of the current profession
+/// changes nothing, saves nothing and is no error; an accepted line sends no event.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn only_a_line_of_the_current_profession_is_selected() {
+    let env = env();
+    env.exec(
+        r#"
+        local trade = C_TradeSkillUI
+        local function child() return trade.GetChildProfessionInfo().professionID end
+        trade.SetProfessionChildSkillLineID(2477)
+        assert(trade.OpenTradeSkill(164))
+        assert(child() == 2907, "no profession was open, so no line was saved: " .. child())
+
+        TradeSeen = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
+        frame:SetScript("OnEvent", function() TradeSeen = TradeSeen + 1 end)
+        for _, other in ipairs({2916, 164, 999999}) do
+            trade.SetProfessionChildSkillLineID(other)
+            assert(child() == 2907, other)
+        end
+        trade.SetProfessionChildSkillLineID(2477)
+        assert(child() == 2477 and TradeSeen == 0)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail (clean-room answer 231, Q3(d)): during a change the current profession is
+/// the new one, and the change keeps the selected line.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_line_selected_during_a_change_stays() {
+    let env = env();
+    switch_from_mining(&env);
+    env.exec(
+        r#"
+        local trade = C_TradeSkillUI
+        trade.SetProfessionChildSkillLineID(2916)
+        assert(trade.GetChildProfessionInfo().professionID == 2916, "the old data source")
+        trade.SetProfessionChildSkillLineID(2872)
+        assert(trade.GetChildProfessionInfo().professionID == 2872)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("assert(C_TradeSkillUI.GetChildProfessionInfo().professionID == 2872)")
+        .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
