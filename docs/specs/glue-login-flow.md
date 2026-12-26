@@ -789,6 +789,10 @@ published pre-implementation Retail RED first failed on the real
 compiled without warnings, but no Forever runtime result is claimed. New host
 implementation validation is not a full consumer GREEN or all-profile gate.
 
+### IsCharacterVASLocked
+
+- [x] On the glue screens of every client except Wrath, `IsCharacterVASLocked(guid)` returns `false`: the simulator has no pending paid services. Each row of the character list calls it (Retail `CharacterSelectListElements.lua` **375**, PTR and Forever **384**). In game the global is nil; this Glue-only exposure is INFERRED.
+
 ### SaveCharacterOrder (R76 / R76b)
 
 Retail and Forever's original CharacterSelectListUtil.lua:190–191 forwards

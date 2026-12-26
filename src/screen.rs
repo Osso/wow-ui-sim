@@ -41,6 +41,17 @@ impl ScreenKind {
         }
     }
 
+    /// The Lua expression for the frame of a glue screen. Classic clients name the last one
+    /// `CharacterCreate`.
+    pub const fn glue_frame_expression(self) -> Option<&'static str> {
+        match self {
+            Self::Game => None,
+            Self::Login => Some("AccountLogin"),
+            Self::CharacterSelect => Some("CharacterSelect"),
+            Self::CharacterCreate => Some("CharacterCreateFrame or CharacterCreate"),
+        }
+    }
+
     /// Return the values expected by `C_Login.GetState()`.
     pub const fn login_state(self) -> (i32, bool, i32, bool) {
         const LE_AURORA_STATE_NONE: i32 = 1;
