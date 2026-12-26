@@ -1,4 +1,4 @@
-//! INFERRED R88eg (native evidence pending): player chat languages follow race and faction.
+//! Player chat languages by race. `docs/specs/player-languages.md` states the source of each value.
 
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -20,6 +20,25 @@ const ORCISH: Language = Language {
     name: "Orcish",
     id: 1,
 };
+const MISTS: bool = cfg!(feature = "client-mists");
+/// Mists `Languages` rows 33 and 14 have other names than the Vanilla to Wrath rows.
+const UNDEAD_LANGUAGE: Language = Language {
+    name: if MISTS { "Forsaken" } else { "Gutterspeak" },
+    id: 33,
+};
+const TROLL_LANGUAGE: Language = Language {
+    name: if MISTS { "Zandali" } else { "Troll" },
+    id: 14,
+};
+/// The Mists tables give Worgen only Common.
+const WORGEN_LANGUAGE: Option<Language> = if MISTS {
+    None
+} else {
+    Some(Language {
+        name: "Worgen",
+        id: 37,
+    })
+};
 const RACIAL_LANGUAGES: &[Option<Language>] = &[
     None,
     None,
@@ -31,10 +50,7 @@ const RACIAL_LANGUAGES: &[Option<Language>] = &[
         name: "Darnassian",
         id: 2,
     }),
-    Some(Language {
-        name: "Gutterspeak",
-        id: 33,
-    }),
+    Some(UNDEAD_LANGUAGE),
     Some(Language {
         name: "Taurahe",
         id: 3,
@@ -43,10 +59,7 @@ const RACIAL_LANGUAGES: &[Option<Language>] = &[
         name: "Gnomish",
         id: 13,
     }),
-    Some(Language {
-        name: "Troll",
-        id: 14,
-    }),
+    Some(TROLL_LANGUAGE),
     Some(Language {
         name: "Thalassian",
         id: 10,
@@ -55,10 +68,7 @@ const RACIAL_LANGUAGES: &[Option<Language>] = &[
         name: "Draenei",
         id: 35,
     }),
-    Some(Language {
-        name: "Worgen",
-        id: 37,
-    }),
+    WORGEN_LANGUAGE,
     Some(Language {
         name: "Goblin",
         id: 40,
@@ -154,9 +164,6 @@ fn get_language_by_index(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return Ok(());
-    }
     LuaApiMut::register_function(lua, "GetDefaultLanguage", get_default_language)?;
     LuaApiMut::register_function(
         lua,

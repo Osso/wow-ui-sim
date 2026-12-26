@@ -151,25 +151,6 @@ end
 "#;
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA: &str = r#"
-if IsExpansionTrial == nil then
-  function IsExpansionTrial() return false end
-end
-if GetExpansionTrialInfo == nil then
-  function GetExpansionTrialInfo() return false, 0 end
-end
-if IsTrialAccount == nil then
-  function IsTrialAccount() return false end
-end
-if IsRestrictedAccount == nil then
-  function IsRestrictedAccount() return false end
-end
-if IsVeteranTrialAccount == nil then
-  function IsVeteranTrialAccount() return false end
-end
-"#;
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     let code = CLIENT_IDENTITY_DEFAULTS_LUA
         .replace(
@@ -188,7 +169,6 @@ fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         )
         .replace("__WOW_EXPANSION_LEVEL_CAPS__", &expansion_level_caps_lua());
     lua.exec(&code)?;
-    lua.exec(CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA)?;
     lua.exec(LEGACY_OBSERVATION_DEFAULTS_LUA)?;
     #[cfg(feature = "client-wrath")]
     lua.exec(WRATH_EXPANSION_DISPLAY_LUA)?;
@@ -234,7 +214,7 @@ mod tests {
                 if GetUpgradeExpansionLevel() ~= 80 then return "upgrade_expansion" end
                 if IsExpansionTrial() ~= false then return "expansion_trial" end
                 local isExpansionTrial, expansionTrialRemaining = GetExpansionTrialInfo()
-                if isExpansionTrial ~= false or expansionTrialRemaining ~= __TRIAL_REMAINING__ then return "expansion_trial_info" end
+                if isExpansionTrial ~= false or expansionTrialRemaining ~= nil then return "expansion_trial_info" end
                 if IsTrialAccount() ~= false or IsRestrictedAccount() ~= false then return "account_restrictions" end
                 if IsVeteranTrialAccount() ~= false or IsAccountSecured() ~= true then return "account_status" end
                 if IsMacClient() ~= false or IsWindowsClient() ~= false then return "platform" end
@@ -254,16 +234,6 @@ mod tests {
                 if GetWebTicket() ~= nil then return "web_ticket" end
                 return "ok"
 "#;
-
-    /// Retail and Forever read the supplied account-type model (39619d4f1e,
-    /// INFERRED R88fw), which returns no remaining time outside a trial.
-    fn expected_trial_remaining() -> &'static str {
-        if cfg!(any(feature = "retail-12-1-5", feature = "client-wowforever")) {
-            "nil"
-        } else {
-            "0"
-        }
-    }
 
     fn expected_player_cap() -> &'static str {
         if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
@@ -304,7 +274,6 @@ mod tests {
                 &crate::client_profile::CLIENT_INTERFACE.to_string(),
             )
             .replace("__EXPANSION__", &expansion)
-            .replace("__TRIAL_REMAINING__", expected_trial_remaining())
             .replace("__REALM_ID__", if modeled_realm { "0" } else { "1" })
             .replace("__DISPLAY_EXPANSION__", &crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL.to_string())
             .replace("__PLAYER_CAP__", expected_player_cap())
