@@ -1,5 +1,6 @@
 //! Tests for HookScript return value and GetScript integration.
 
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::loader::{LoadTiming, create_frame_from_xml};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::xml::{XmlElement, parse_xml, register_template};
@@ -255,10 +256,13 @@ fn test_set_script_invalid_handler_errors() {
         "SetScript with unknown handler name should error"
     );
     let err = result.unwrap_err().to_string();
-    assert!(
-        err.contains("SetScript"),
-        "Error message should name the method, got: {err}"
-    );
+    // Wrath names the handler, not the method.
+    let expected = if ACTIVE == ClientProfile::Wrath {
+        "OnNotARealScript"
+    } else {
+        "SetScript"
+    };
+    assert!(err.contains(expected), "expected {expected}, got: {err}");
 }
 
 #[test]
