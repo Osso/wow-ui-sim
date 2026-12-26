@@ -6,12 +6,10 @@ use super::{
 };
 use crate::render::font::{LineRule, WowFontSystem, ceil_to_pixel, line_metrics};
 #[cfg(feature = "gui")]
-use crate::render::glyph::{InlineTextRequest, InlineTextRun};
-#[cfg(feature = "gui")]
-use crate::render::inline_layout::lay_out_block;
-#[cfg(feature = "gui")]
+use crate::render::glyph::InlineTextRequest;
+use crate::render::inline_layout::{InlineLayoutSpec, InlineTextRun, lay_out_block};
 use crate::render::inline_markup::has_inline_icons;
-use crate::widget::{Frame, TextJustify};
+use crate::widget::Frame;
 
 pub struct LaidOutBlock {
     pub block: Block,
@@ -106,7 +104,6 @@ fn shape_block(
     (width, rule): (f32, LineRule),
     fonts: &mut WowFontSystem,
 ) -> f32 {
-    #[cfg(feature = "gui")]
     if has_inline_icons(&block.marked) {
         return shape_icon_block(block, style, (width, rule), fonts);
     }
@@ -143,6 +140,27 @@ fn shape_text_block(
         })
 }
 
+/// How the lines of a block with inline icons break. `scale` is in screen
+/// pixels per UI unit.
+fn block_layout_spec<'a>(
+    style: &'a TextStyle,
+    runs: &'a [InlineTextRun<'a>],
+    wrap_width: f32,
+    (scale, rule): (f32, LineRule),
+) -> InlineLayoutSpec<'a> {
+    InlineLayoutSpec {
+        runs,
+        font_path: style.font.as_deref(),
+        font_size: style.font_size * scale,
+        icon_scale: scale,
+        wrap_width,
+        word_wrap: true,
+        max_lines: 0,
+        rule,
+        indent: 0.0,
+    }
+}
+
 /// The request that lays out and draws a block with inline icons, by the
 /// function FontStrings use. `scale` is in screen pixels per UI unit.
 #[cfg(feature = "gui")]
@@ -152,29 +170,29 @@ pub fn block_inline_request<'a>(
     bounds: iced::Rectangle,
     (scale, rule): (f32, LineRule),
 ) -> InlineTextRequest<'a> {
+    let spec = block_layout_spec(style, runs, bounds.width, (scale, rule));
     InlineTextRequest {
-        runs,
+        runs: spec.runs,
         bounds,
-        font_path: style.font.as_deref(),
-        font_size: style.font_size * scale,
-        icon_scale: scale,
-        justify_h: TextJustify::from_wow_str(&style.justify_h),
-        justify_v: TextJustify::Left,
-        word_wrap: true,
-        max_lines: 0,
+        font_path: spec.font_path,
+        font_size: spec.font_size,
+        icon_scale: spec.icon_scale,
+        justify_h: crate::widget::TextJustify::from_wow_str(&style.justify_h),
+        justify_v: crate::widget::TextJustify::Left,
+        word_wrap: spec.word_wrap,
+        max_lines: spec.max_lines,
         spacing: style.spacing * scale,
-        rule,
+        rule: spec.rule,
         glyph_tex_index: crate::render::shader::GLYPH_ATLAS_TEX_INDEX,
         shadow_color: None,
         shadow_offset: (0.0, 0.0),
         outline: crate::widget::TextOutline::None,
         alpha: 1.0,
-        indent: 0.0,
+        indent: spec.indent,
     }
 }
 
 /// Height of a block with inline icons.
-#[cfg(feature = "gui")]
 fn shape_icon_block(
     block: &Block,
     style: &TextStyle,
@@ -185,8 +203,9 @@ fn shape_icon_block(
         text: &block.marked,
         color: [1.0; 4],
     }];
-    let bounds = iced::Rectangle::new(iced::Point::ORIGIN, iced::Size::new(width.max(1.0), 0.0));
-    let request = block_inline_request(style, &runs, bounds, (1.0, rule));
-    lay_out_block(fonts, &Default::default(), &request.layout_spec())
-        .map_or(0.0, |block| block.total_height(request.line_spacing()))
+    let spec = block_layout_spec(style, &runs, width.max(1.0), (1.0, rule));
+    let spacing =
+        line_metrics(style.font_size, style.spacing, rule).map_or(0.0, |line| line.spacing);
+    lay_out_block(fonts, &Default::default(), &spec)
+        .map_or(0.0, |block| block.total_height(spacing))
 }

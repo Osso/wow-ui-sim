@@ -14,6 +14,7 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 - [ ] Raw `|Htype:data|h[text]|h` in the text is a hyperlink, without `<a href>`; `SetHyperlinkFormat` does not gate it. **VERIFIED** (answer 194, Retail and Mists); other clients **INFERRED**.
 - [ ] `<a href>` becomes hyperlink markup by the hyperlink format, default `|H%s|h%s|h`: the target, then the label. **VERIFIED** (answer 194, Retail and Mists): the default and that the format converts anchors only; other clients **INFERRED**.
 - [ ] A link has one hit rectangle for each line it is on, not the whole paragraph rectangle. It covers the glyphs where the block draws them, with its justification and inline icons; in a block with icons it is as high as the line.
+- [ ] A block with inline icons is measured with its icons, with and without the `gui` feature.
 - [ ] Which frame runs the scripts and how the pointer reaches a link: [hyperlinks in frame text](fontstring-hyperlinks.md).
 - [ ] Hyperlinks are enabled by default. `SetHyperlinksEnabled(false)` stops all three scripts (**VERIFIED** Retail; **INFERRED** other clients).
 - [ ] The XML attribute `hyperlinksEnabled` of any frame and `SetHyperlinksEnabled` set one frame flag, which `GetHyperlinksEnabled` reads.
@@ -49,7 +50,6 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 - [ ] An inline icon is not a click target, also when it is inside a link.
 - [ ] The simulator makes the FontString of a block when a hyperlink script first names it, so `GetRegions()` does not list the other blocks or any block before that. The client lists all block FontStrings (**INFERRED** Mists, **UNKNOWN** Retail).
 - [ ] The block FontString has no text, because the frame draws the text: `GetText()` on it is not modeled. **UNKNOWN** whether a region that a script keeps stays valid after `SetText`.
-- [ ] A build without `gui` measures a block with icons from its text only.
 - [ ] Full glue/game startup and routing, other-profile/native/asset acceptance remain unproved. Final verifier gates remain separate from these bounded builds/tests.
 
 ## Out of scope
