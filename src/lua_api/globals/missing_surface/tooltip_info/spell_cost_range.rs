@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn a_range_without_a_cost_is_on_the_left() {
-        assert_eq!(rows(None, &[]), []);
+        assert!(rows(None, &[]).is_empty());
         assert_eq!(
             rows(None, &["enemy", "friend"]),
             [row("enemy", None), row("friend", None)]
