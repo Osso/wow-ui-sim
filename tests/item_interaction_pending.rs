@@ -157,9 +157,11 @@ fn select_from_original_flyout(env: &WowLuaEnv, slot: u32) {
     );
 }
 
+/// A second pickup of a held item puts it back, so the cursor is cleared first.
 fn stage_cursor_item(env: &WowLuaEnv) {
     env.exec(&format!(
-        "A_Admin.AddBagItem(0, 3, {CURSOR_ITEM}, 1); C_Container.PickupContainerItem(0, 3)"
+        "ClearCursor(); A_Admin.AddBagItem(0, 3, {CURSOR_ITEM}, 1); \
+         C_Container.PickupContainerItem(0, 3); assert(CursorHasItem())"
     ))
     .unwrap();
 }
