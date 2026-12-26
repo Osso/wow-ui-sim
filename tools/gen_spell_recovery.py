@@ -191,7 +191,7 @@ def cost_name(tables, row):
         return f".with_display({json.dumps(display['GlobalStringBaseTag'])})" if display else ""
     if row["AltPowerBarID"] != "0":
         bar = tables.by_id("UnitPowerBar").get(int(row["AltPowerBarID"]))
-        return f".with_bar({json.dumps(bar['Cost_lang'])})" if bar and bar["Cost_lang"] else ""
+        return f".with_bar({json.dumps(bar['Cost_lang'])})" if bar else ""
     return ""
 
 

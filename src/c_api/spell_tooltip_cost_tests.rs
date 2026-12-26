@@ -129,6 +129,36 @@ fn an_alternate_power_without_a_bar_or_an_amount_has_no_text() {
     }
 }
 
+/// The code is VERIFIED on Retail, PTR and Forever, the texts are INFERRED (clean room answer 329, C).
+/// 218813 has no `UnitPowerBar` row; the row of 228300 has an empty text.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_percentage_of_an_alternate_power_uses_the_bar_of_the_player() {
+    let env = WowLuaEnv::new().unwrap();
+    let expect_texts = |expected: [&[&str]; 3]| {
+        for (spell_id, texts) in [207_099, 218_813, 228_300].into_iter().zip(expected) {
+            let texts: Vec<_> = texts
+                .iter()
+                .map(|&text| CostText::Plain(text.to_owned()))
+                .collect();
+            assert_eq!(table_costs(&env, spell_id), texts, "{spell_id}");
+        }
+    };
+    expect_texts([&[], &[], &[]]);
+    env.exec(
+        r#"A_Admin.SetUnitPowerBarCatalog([[{"units":{"player":371},"bars":{"371":{
+            "maxPower":100,"barType":0,"minPower":0,"startInset":0,"endInset":0,"smooth":false,
+            "hideFromOthers":false,"showOnRaid":false,"opaqueSpark":false,"opaqueFlash":false,
+            "anchorTop":false,"forcePercentage":false,"sparkUnderFrame":false,
+            "flashAtMinPower":false,"fractionalCounter":false,"animateNumbers":false,
+            "attachTooltipToBar":false,"textures":{}}}}]])"#,
+    )
+    .unwrap();
+    expect_texts([&["33 Holy Wrath"], &[], &["100 "]]);
+    env.exec("A_Admin.SetUnitPowerBarCatalog('{}')").unwrap();
+    expect_texts([&[], &[], &[]]);
+}
+
 /// VERIFIED on Retail, PTR, Forever and Mists (answer 325, B): the base amount is in the text also if
 /// it is 0.
 #[test]

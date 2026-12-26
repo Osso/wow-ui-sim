@@ -84,7 +84,8 @@ class SpellRecoveryTest(unittest.TestCase):
     def test_a_cost_can_have_the_name_of_another_table(self):
         tables = Tables("mists", self.folder)
         names = {("4", "9"): '.with_display("POWER_TYPE_STEAM")', ("0", "9"): '.with_bar("%d Chi")'}
-        names |= {("0", "0"): "", ("0", "8"): "", ("5", "0"): ""}
+        names |= {("0", "8"): '.with_bar("")', ("0", "7"): ""}
+        names |= {("0", "0"): "", ("5", "0"): ""}
         for (display, bar), expected in names.items():
             with self.subTest(display=display, bar=bar):
                 row = {"PowerDisplayID": display, "AltPowerBarID": bar}

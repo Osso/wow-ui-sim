@@ -19,6 +19,9 @@ pub(crate) struct PowerBars {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PowerBar {
     bar_type: u32,
+    /// `MaxPower` of the bar. No query gives it; a cost in percent reads it.
+    #[serde(default)]
+    max_power: i32,
     min_power: f64,
     start_inset: f64,
     end_inset: f64,
@@ -83,6 +86,14 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     }
     borrow_state_mut(state)?.unit_power_bars = catalog;
     Ok(0)
+}
+
+impl PowerBars {
+    /// The maximum of the alternate power (type 10) of the player: 0 without a bar.
+    pub(crate) fn player_maximum(&self) -> i32 {
+        let bar = self.units.get("player").and_then(|id| self.bars.get(id));
+        bar.map_or(0, |bar| bar.max_power)
+    }
 }
 
 pub(crate) fn assigned_id(

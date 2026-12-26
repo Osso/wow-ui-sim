@@ -86,6 +86,9 @@ fn maximum_part(sim: &SimState, cost: &SpellPowerCost) -> i32 {
 /// "most other powers" that of the table. INFERRED: all other powers, and PTR. The other clients use
 /// the maximum of the player (VERIFIED on Mists).
 fn cost_maximum(sim: &SimState, power_type: i8) -> i32 {
+    if let Some(maximum) = bar_maximum(sim, power_type) {
+        return maximum;
+    }
     let is_of_player = matches!(power_type, HEALTH_POWER_TYPE | MANA_POWER_TYPE);
     if is_of_player || !ACTIVE.shares_retail_12_api() {
         maximum_power(sim, power_type)
@@ -125,10 +128,28 @@ fn percent_part(percent: f32, power: i32) -> i32 {
 
 /// INFERRED: the maximum, for a power that is not mana and on a client without a known base mana.
 fn base_power(sim: &SimState, power_type: i8) -> i32 {
+    if let Some(maximum) = bar_maximum(sim, power_type) {
+        return maximum;
+    }
     let base_mana = (power_type == MANA_POWER_TYPE)
         .then(|| crate::base_mana::player_base_mana(sim))
         .flatten();
     base_mana.unwrap_or_else(|| maximum_power(sim, power_type))
+}
+
+/// The maximum of a power that a `UnitPowerBar` of the player gives, for both percentages: 0 without a
+/// bar. VERIFIED on Retail, PTR and Forever (clean room answer 329, C). The simulator has a bar for type
+/// 10 only. `None`: a power without a bar.
+fn bar_maximum(sim: &SimState, power_type: i8) -> Option<i32> {
+    const ALTERNATE: i8 = 10;
+    if !ACTIVE.shares_retail_12_api() {
+        return None;
+    }
+    match power_type {
+        ALTERNATE => Some(sim.unit_power_bars.player_maximum()),
+        23..=25 => Some(0),
+        _ => None,
+    }
 }
 
 fn maximum_power(sim: &SimState, power_type: i8) -> i32 {
