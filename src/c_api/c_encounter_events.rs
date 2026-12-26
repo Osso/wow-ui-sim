@@ -138,7 +138,7 @@ fn supply_event(state: &mut LuaState) -> LuaResult<u32> {
     let id = unsigned(stack_val(state, 1))?;
     match stack_val(state, 2) {
         Val::Nil => {
-            borrow_state_mut(state)?.encounter_events.remove(&id);
+            borrow_state_mut(state)?.encounter_events.remove(id);
         }
         info @ Val::Table(_) => {
             let row = supplied_row(state, info)?;

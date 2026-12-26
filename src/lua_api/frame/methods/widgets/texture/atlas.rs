@@ -287,6 +287,8 @@ fn button_slot<'a>(
     button: &'a mut crate::widget::Frame,
     parent_key: &str,
 ) -> Option<(&'a mut Option<String>, &'a mut Option<(f32, f32, f32, f32)>)> {
+    // One deref, so that two fields can be borrowed at once.
+    let button = &mut **button;
     let slot = match parent_key {
         "NormalTexture" => (&mut button.normal_texture, &mut button.normal_tex_coords),
         "PushedTexture" => (&mut button.pushed_texture, &mut button.pushed_tex_coords),

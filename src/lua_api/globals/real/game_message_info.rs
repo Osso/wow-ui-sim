@@ -6,7 +6,7 @@ use crate::lua_api::globals::strings::string_data::GAME_ERRORS;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaResult, Val};
 
 #[derive(Clone, Debug)]
 pub(crate) struct GameMessageInfo {
