@@ -593,8 +593,8 @@ mod tests {
                 first:Show()
                 second:Show()
 
-                local firstCategory = InterfaceOptions_AddCategory(first, "First Probe")
-                local secondCategory = InterfaceOptions_AddCategory(second, "Second Probe")
+                local firstCategory = Settings.RegisterCanvasLayoutCategory(first, "First Probe")
+                local secondCategory = Settings.RegisterCanvasLayoutCategory(second, "Second Probe")
                 local hiddenAfterRegister = (not first:IsShown()) and (not second:IsShown())
 
                 Settings.OpenToCategory(firstCategory:GetID())

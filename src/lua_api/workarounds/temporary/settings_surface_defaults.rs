@@ -381,7 +381,8 @@ do
     rawset(Settings, "__wow_settings_surface_panel", settingsPanel)
 end
 
-if rawget(_G, "InterfaceOptions_AddCategory") == nil then
+-- Retail, PTR and Forever do not have this global.
+if not modelProfile and rawget(_G, "InterfaceOptions_AddCategory") == nil then
     function InterfaceOptions_AddCategory(frame, addonName, position)
         if Settings and type(Settings.RegisterCanvasLayoutCategory) == "function" then
             local category = Settings.RegisterCanvasLayoutCategory(frame, addonName, position)
@@ -467,7 +468,12 @@ mod tests {
         let options_type: String = env
             .eval(r#"return type(InterfaceOptions_AddCategory)"#)
             .expect("InterfaceOptions probe should run");
-        assert_eq!(options_type, "function");
+        let expected = if cfg!(modern_retail_api) {
+            "nil"
+        } else {
+            "function"
+        };
+        assert_eq!(options_type, expected);
     }
 
     #[test]
