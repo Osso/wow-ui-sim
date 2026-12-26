@@ -211,20 +211,66 @@ fn a_health_cost_is_a_percentage_of_the_maximum_health() {
     );
 }
 
-/// Word of Mass Recall (OLD) has no simulator record and no row in the cooldown tables, which have
-/// each spell of these clients.
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+/// Word of Mass Recall (OLD) is a spell of each client. It has no row in the cooldown tables, which
+/// have each spell with a cooldown.
 #[test]
 fn a_spell_without_a_cooldown_row_has_no_global_cooldown() {
     assert_eq!(wow_ui_sim::spell_recovery::global_cooldown_ms(3), None);
     assert_eq!(
         wow_ui_sim::spell_recovery::global_cooldown_ms(642),
         Some(1500)
+    );
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 299): these queries ask whether the client has
+/// the spell, not whether the player knows it. Fireball (133) is a mage spell.
+#[test]
+fn a_spell_that_the_player_does_not_know_has_a_cooldown_and_a_usability() {
+    run(
+        &caster(0),
+        r#"
+        local function expect(usable, short, duration)
+            local u, s = C_Spell.IsSpellUsable(133)
+            assert(u == usable and s == short, tostring(u) .. ", " .. tostring(s))
+            local info = C_Spell.GetSpellCooldown(133)
+            near(info.duration, duration)
+            assert(info.isEnabled and info.modRate == 1 and info.isActive == (duration > 0))
+        end
+        expect(true, false, 0)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expect(false, true, 0)
+        A_Admin.SetGCD(1.5)
+        expect(false, true, 1.5)
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        expect(true, false, 1.5)
+        -- Word of Mass Recall (OLD) does not wait for the global cooldown.
+        assert(C_Spell.GetSpellCooldown(3).duration == 0)
+        -- A spell that the client does not have.
+        assert(select('#', C_Spell.GetSpellCooldown(999999999)) == 0)
+        local usable, short = C_Spell.IsSpellUsable(999999999)
+        assert(usable == false and short == false)
+    "#,
+    );
+}
+
+#[cfg(spell_display_api)]
+#[test]
+fn a_spell_that_the_player_does_not_know_has_a_cooldown_duration() {
+    run(
+        &caster(0),
+        r#"
+        local function total(spell)
+            return C_Spell.GetSpellCooldownDuration(spell):GetTotalDuration()
+        end
+        assert(total(133) == 0, "an empty object, not nil")
+        A_Admin.SetGCD(1.5)
+        near(total(133), 1.5)
+        assert(total(3) == 0)
+        assert(select('#', C_Spell.GetSpellCooldownDuration(999999999)) == 0)
+        -- No charges, and no such spell.
+        assert(select('#', C_Spell.GetSpellChargeDuration(133)) == 0)
+        assert(select('#', C_Spell.GetSpellChargeDuration(999999999)) == 0)
+    "#,
     );
 }
 
@@ -239,6 +285,12 @@ fn the_base_cooldown_has_no_haste() {
         local cooldown, global = GetSpellBaseCooldown(642)
         assert(cooldown == 300000 and global == 1500, tostring(cooldown))
         assert(select('#', GetSpellBaseCooldown(999999999)) == 0)
+        -- Portal: Stormwind has no simulator record on most clients.
+        cooldown, global = GetSpellBaseCooldown(10059)
+        assert(cooldown == 60000 and global == 1500, tostring(cooldown))
+        -- Word of Mass Recall (OLD) exists without a cooldown.
+        cooldown, global = GetSpellBaseCooldown(3)
+        assert(cooldown == 0 and global == 0, tostring(cooldown))
     "#,
     );
 }

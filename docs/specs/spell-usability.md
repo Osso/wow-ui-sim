@@ -5,7 +5,7 @@ The queries `IsUsableSpell`, `C_Spell.IsSpellUsable`, `C_SpellBook.IsSpellBookIt
 ## What it must do
 
 - [ ] Return `(false,false)` for a spell that is not eligible, `(true,false)` for an eligible spell with enough power and `(false,true)` for an eligible spell without enough power. Check power only after eligibility. Order: VERIFIED on Retail and Mists.
-- [ ] Spell queries (`IsUsableSpell`, `C_Spell.IsSpellUsable`): no check that the player knows the spell. A spell is eligible if it has spell data and no supplied reagent is short (Retail, PTR, Forever). INFERRED.
+- [ ] Spell queries (`IsUsableSpell`, `C_Spell.IsSpellUsable`): no check that the player knows the spell. VERIFIED on Retail and Mists (clean room answer 299), INFERRED on the other clients. A spell is eligible if the [client spell table](client-spell-table.md) has it and no supplied reagent is short (Retail, PTR, Forever).
 - [ ] Action slots and spell book items: a spell that the player does not know, without a known replacement, is `(false,false)`, before the power check. The membership gate of actions is VERIFIED on Retail and Mists, the result INFERRED. Known: learned, a pet spell, or, on Retail, PTR and Forever, in the class catalogue. Replacement: the supplied `C_Spell.GetOverrideSpell` observation (Retail 12.1.5 and Forever). The power check reads the spell of the slot.
 - [ ] Spell book: `C_SpellBook.IsSpellBookItemUsable` has no vendor caller. INFERRED: a catalogue spell above the level of the player (a future spell) is `(false,false)`, because the player cannot cast it from the book.
 - [ ] Power: a current pool holds less than the lowest price of an applicable cost. A power type without a pool (Holy Power) is never short.

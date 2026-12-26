@@ -25,8 +25,8 @@
   },
   "retail": {
     "build": "12.1.5.70783",
-    "rows": 6578,
-    "sha256": "0a0c07dc35e9fddfcd9cf9dad9324068a220fdb415855691953271117ebedea5",
+    "rows": 53757,
+    "sha256": "0c5f247fc11ac13487af027e76cbb961ba0952fe55d78635b9ed652de481037e",
     "SpellCastTimes sha256": "038fce2f2ca2a9b578b30b075c7ccf4b49719eb2a4fa10c86ff1d40fbd4ef191",
     "SpellEffect sha256": "6caeb32c86f3cdf29ee1d70e3e21bb8e3cae4058fb07f7027c5dc4636d393580",
     "SpellEmpower sha256": "8a70890fac75b95b0cffaa5d3b3e07fdea459a09d5fb47e990e9fefb2ced63b7",
@@ -34,8 +34,8 @@
   },
   "ptr": {
     "build": "12.1.7.70493",
-    "rows": 6578,
-    "sha256": "0a0c07dc35e9fddfcd9cf9dad9324068a220fdb415855691953271117ebedea5",
+    "rows": 54704,
+    "sha256": "080e03daa5310ae766c6686031e68474606c015b5286c3afc58ec219171f9110",
     "SpellCastTimes sha256": "2db98a3bc68b8363ae5855df3bc6a3491c482bab4088889fc4e6dcf9a373fb8f",
     "SpellEffect sha256": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
     "SpellEmpower sha256": "95e746211adb6ad38f6bd67464f00fd1be2ff1f4c66828c65a76e03054b47da8",
@@ -43,8 +43,8 @@
   },
   "wowforever": {
     "build": "1.60.1.70707",
-    "rows": 9428,
-    "sha256": "f97ca93c42ef6fbfcbe8676b06965030afd6139dd4255952f585e3d84302c6ca",
+    "rows": 16337,
+    "sha256": "54c042249ffb62bc7c9822cf84317926a62a53cc5509ce16c58a9fce2d73a0ab",
     "SpellCastTimes sha256": "f94e1e3a3495d11af875fd7b007124fdd660a19ba626bc1de00a609da81f25d8",
     "SpellEffect sha256": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
     "SpellMisc sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5"

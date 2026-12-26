@@ -709,7 +709,7 @@ fn test_original_spell_tooltip_resolves_token_descriptions() {
 fn test_get_spell_cooldown_returns_table() {
     let env = env();
     let is_table: bool = env
-        .eval("return type(C_Spell.GetSpellCooldown(12345)) == 'table'")
+        .eval("return type(C_Spell.GetSpellCooldown(3)) == 'table'")
         .unwrap();
     assert!(is_table);
 }
@@ -719,7 +719,7 @@ fn test_get_spell_cooldown_no_cooldown_has_zero_duration() {
     let env = env();
     let duration: f64 = env
         .eval(
-            "local info = C_Spell.GetSpellCooldown(12345)
+            "local info = C_Spell.GetSpellCooldown(3)
              return info.duration",
         )
         .unwrap();
@@ -734,7 +734,7 @@ fn test_get_spell_cooldown_is_enabled_true() {
     let env = env();
     let enabled: bool = env
         .eval(
-            "local info = C_Spell.GetSpellCooldown(12345)
+            "local info = C_Spell.GetSpellCooldown(3)
              return info.isEnabled",
         )
         .unwrap();
@@ -746,7 +746,7 @@ fn test_get_spell_cooldown_mod_rate_is_one() {
     let env = env();
     let mod_rate: f64 = env
         .eval(
-            "local info = C_Spell.GetSpellCooldown(12345)
+            "local info = C_Spell.GetSpellCooldown(3)
              return info.modRate",
         )
         .unwrap();
@@ -900,7 +900,7 @@ fn test_is_spell_usable_false_for_unknown_spell() {
     let env = env();
     let (usable, insufficient): (bool, bool) = env
         .eval(
-            "local u, ip = C_Spell.IsSpellUsable(99999)
+            "local u, ip = C_Spell.IsSpellUsable(999999999)
              return u, ip",
         )
         .unwrap();

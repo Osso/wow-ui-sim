@@ -3,19 +3,18 @@
 One little endian u32 for each spell with a rule, sorted: the spell ID << 8 | the flags.
 Tables: SpellMisc, SpellCastTimes and SpellEffect at difficulty 0, and SpellEmpower.
 A spell of the simulator catalogue that the client does not have gets NO_CAST_DATA.
-Retail, PTR and Forever have records only for the spells of the catalogue. Anniversary uses
-the file of Era. Builds, record counts and hashes: data/spell_cast_rows/provenance.json.
+Anniversary uses the file of Era. Builds, record counts and hashes: data/spell_cast_rows/provenance.json.
 See docs/specs/tooltip-spell-composition.md.
 """
 
 import argparse
 import hashlib
 import json
+import re
 import struct
 
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 from gen_cast_times import CHANNELED, ROOT
-from gen_spell_recovery import catalogue_ids, source_ids
 
 # The flags of src/spell_cast_rows.rs.
 NO_ROW = 1
@@ -39,6 +38,26 @@ ATTRIBUTE_FLAGS = (
 # The first effects of trade skill and attack spells.
 EFFECTS_WITHOUT_ROW = {"47", "78"}
 CLIENTS_WITH_EMPOWERED_SPELLS = ("retail", "ptr")
+
+
+def source_ids(path, pattern):
+    ids = {int(spell) for spell in re.findall(pattern, (ROOT / path).read_text(), re.MULTILINE)}
+    if not ids:
+        raise SystemExit(f"{path}: no spell IDs")
+    return ids
+
+
+def catalogue_ids(client):
+    """The spells of `src/spells.rs::get_spell` on Retail, PTR or Forever."""
+    ids = source_ids("crates/sim-data/data/spells.rs", r"^ {12}(\d+),$")
+    if client in ("retail", "ptr"):
+        ids |= source_ids("data/db2/retail-12.1.5.70783/SpellMisc-class-spellbook-subset.csv", r",(\d+)$")
+    if client == "wowforever":
+        ids |= source_ids("src/forever_starter_spells.rs", r"^ +(\d+)u32 =>")
+        ids |= source_ids("src/c_api/forever_talents/spell_catalog.rs", r"^ +(\d+)u32 =>")
+        ids |= source_ids("data/forever-spell-ids.txt", r"^(\d+)$")
+        ids |= source_ids("data/spellbook/wowforever.tsv", r"^S\t(\d+)\t")
+    return ids
 
 
 def catalogue(client):
@@ -98,11 +117,10 @@ def spell_flags(client, tables):
 def write_client(client, cache):
     """Write the records and return their provenance."""
     tables = Tables(client, cache)
-    selected = catalogue(client) if client in MAINLINE_BUILDS else None
     records = [
         spell << 8 | flags
         for spell, flags in sorted(spell_flags(client, tables).items())
-        if flags and (selected is None or spell in selected)
+        if flags
     ]
     data = struct.pack(f"<{len(records)}I", *records)
     (ROOT / f"data/spell_cast_rows/{client}.bin").write_bytes(data)

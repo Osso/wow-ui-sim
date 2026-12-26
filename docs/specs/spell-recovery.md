@@ -30,6 +30,13 @@ Item numbers are those of clean room answer 147.
   durations, `GetRecipeCooldown`, the display counts and, on Mists, Era and Anniversary, the global `GetSpellCharges` read
   the same charges as the cooldown query and the refusal. A state in `SimState.spell_charges` that
   the host supplies is the start of the model: casts spend it and time gives it back.
+- [ ] The cooldown queries ask only whether the client has the spell, not whether the player knows it.
+  VERIFIED on Retail and Mists (clean room answer 299), INFERRED on the other clients.
+  - Without a cooldown, `C_Spell.GetSpellCooldown` gives 0, 0, enabled, rate 1 and `isActive` false, and
+    `C_Spell.GetSpellCooldownDuration` gives an empty object.
+  - Both give no value for a spell that the client does not have, and `C_Spell.GetSpellChargeDuration`
+    gives none for a spell without charges. A cooldown that the host supplies counts as the spell.
+  - A spell without a row in the tables does not wait for the global cooldown. There is no default time.
 - [ ] The charge queries and the cooldown events follow clean room answer 156: VERIFIED on Retail and
   Mists, INFERRED on the other clients.
   - A spell without a charge category gives no value (`select("#", ...)` is 0) from
@@ -68,25 +75,26 @@ Item numbers are those of clean room answer 147.
 - [ ] `SpellCancelQueuedSpell()` drops the cast that waits (not on Wrath).
 - [ ] `GetSpellBaseCooldown(spellID)` gives the greater of the own time and the category time, also
   without a category (VERIFIED, item 3), and the global cooldown, both in milliseconds and without
-  haste. INFERRED: an unknown spell gives nothing. Wrath does not have the function.
-  Gap: on Retail, PTR and Forever a spell outside the simulator catalogue gives nothing too.
+  haste. A spell that the client does not have gives nothing (VERIFIED, answer 299). Wrath does not have the function.
 - [ ] The cost of a spell comes from the table of the client. A cast with too little power is
   refused.
 - [ ] `GetSpellPowerCost` and the refusal use displayed points. The tables hold more than one unit
   for a point of some powers (`PowerType.DisplayModifier`): 15 rage is 150. VERIFIED on Retail, Mists
   and Forever (item 4): each part of the cost is cut to an integer before the sum. `PowerCostMaxPct`
   is of the maximum power. INFERRED: `PowerCostPct` is of the base mana.
-- [ ] A spell that no table of the simulator has waits for a global cooldown of 1.5 seconds
-  (simulator default).
+- [ ] The tables have all spells of the client. A spell without a row has no cooldown and does not
+  wait for the global cooldown.
 
 ## Sources
 
 - VERIFIED: `SpellCooldowns`, `SpellCategories` and `SpellPower`, difficulty 0, of the client build
   that each file in `data/spell_recovery/` and `data/spell_power/` names
   (`tools/gen_spell_recovery.py`).
-- Retail, PTR and Forever have rows only for the spells of the simulator catalogue and the use spells
-  of items. Regenerate the tables when a spell enters one of them. Another spell gets a global cooldown
-  of 1.5 s there. The other clients have all spells, so a spell without a row has no cooldown.
+- The generator compares the recovery table with the CSV files and stops if a spell with a cooldown,
+  a category, charges or the global cooldown is absent. The table is binary; its layout is in the
+  generator, and `src/spell_recovery/table.rs` reads it.
+- `SpellPowerDifficulty` (Wrath, Mists, Retail, PTR) names the costs of other difficulties. INFERRED:
+  they are not the cost of the player, so the tables leave them out.
 - The Wrath values are from build 3.4.3.53788; a difference from 3.3.5a (12340) is UNVERIFIED.
 
 ## Known gaps

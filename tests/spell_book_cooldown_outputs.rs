@@ -653,8 +653,12 @@ mod current {
         "#,
         )
         .unwrap();
-        check(&env, "C_Spell.GetSpellCooldown(0)", EMPTY, false);
-        check(&env, "C_Spell.GetSpellCooldown(4294967295)", EMPTY, false);
+        env.exec(
+            "for _, id in ipairs({ 0, 4294967295 }) do
+                assert(select('#', C_Spell.GetSpellCooldown(id)) == 0, id)
+            end",
+        )
+        .unwrap();
         check_both(&env, SPELL, false);
     }
 }

@@ -27,6 +27,8 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] The cost of the rule above is the supplied cost text if there is one, else the amount from the client table that `C_Spell.GetSpellPowerCost` gives.
 - [ ] Without a host text the cost line comes from the client table ([cost line](spell-tooltip-cost.md)). Not compiled.
 - [x] UNKNOWN helpers use neutral host inputs: final cost, range and final cast milliseconds. An absent input omits its row, but an absent cast time comes from the client tables ([cast times](spell-cast-times.md)). Aura remaining text is also already formatted and host-supplied by aura instance ID.
+- [ ] INFERRED: a spell without a description in our data has no description row, and no text in its place.
+- [ ] Each spell of the [client spell table](client-spell-table.md) has these rows, also without a simulator record.
 - [x] The unsupported fixed slot-to-key binding line is absent.
 - [x] The full cooldown is on the right side of the cast time, in the same highlighted type 0 row. VERIFIED on Retail and Mists (answer 314, B). It is never on the left side. Retail keeps it when only the cast text is hidden: the left text is then one space. A spell attribute can hide the cooldown alone.
 - [x] The full cooldown has one decimal unit: `SPELL_RECAST_TIME_SEC`, `_MIN`, `_HOURS` or `_DAYS`, the largest unit that fits. VERIFIED on Retail and Mists (clean room answer 312, D). The time is the longest of the own cooldown, the category cooldown and the recovery of one charge; the global cooldown does not count. The text is `SPELL_RECAST_TIME_CHARGES_*` if the recovery is the longest and the spell has more than one charge. VERIFIED (answer 314, C).
