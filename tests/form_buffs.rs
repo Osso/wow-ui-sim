@@ -217,3 +217,55 @@ fn cancel_shapeshift_form_leaves_a_form_and_keeps_an_aura() {
         "cast(CAT_FORM) CancelShapeshiftForm() check_form(CAT_FORM, false)",
     );
 }
+
+#[cfg(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_lower_rank_of_stealth_is_the_form_stealth() {
+    let env = player(4);
+    run(
+        &env,
+        r#"
+        local STEALTH_RANK_1 = 1784
+        A_Admin.LearnSpell(STEALTH_RANK_1)
+        cast(STEALTH_RANK_1)
+        assert(IsStealthed() and has_buff(STEALTH_RANK_1))
+        assert(GetNumShapeshiftForms() == 1 and GetShapeshiftForm() == 2, GetShapeshiftForm())
+        assert(GetShapeshiftFormID() == 30 and C_ActionBar.GetBonusBarOffset() == 1)
+        assert(SecureCmdOptionParse("[form:2,stealth] yes; no") == "yes")
+        cast(STEALTH_RANK_1)
+        assert(not IsStealthed() and GetShapeshiftForm() == 0)
+        assert(C_ActionBar.GetBonusBarOffset() == 0)
+        "#,
+    );
+}
+
+/// Dire Bear Form (9634) replaces Bear Form (5487) at level 40.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-retail",
+    feature = "client-ptr"
+)))]
+#[test]
+fn a_new_rank_takes_the_place_of_the_active_form() {
+    let env = player(11);
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerLevel(39)
+        cast(5487)
+        check_form(5487, true)
+        assert(UnitPowerType("player") == 1)
+        wipe(events)
+        A_Admin.SetPlayerLevel(40)
+        check_form(9634, true)
+        check_events("UPDATE_SHAPESHIFT_FORM,UNIT_AURA")
+        assert(not has_buff(5487) and UnitPowerType("player") == 1)
+        assert(C_ActionBar.GetBonusBarOffset() == 3)
+        "#,
+    );
+    assert_eq!(active_form(&env), Some(9634));
+}

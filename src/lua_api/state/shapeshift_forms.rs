@@ -43,7 +43,7 @@ impl SimState {
     }
 
     /// The forms follow the class and the known spells. A form that stays in the list keeps
-    /// its active state.
+    /// its active state. A higher rank takes the place of the active form, with a new buff.
     pub(super) fn refresh_shapeshift_forms(&mut self) {
         let mut forms = source::forms_of_player(self);
         let is_same = forms
@@ -60,9 +60,12 @@ impl SimState {
         self.shapeshift_forms = forms;
         self.shapeshift_cooldowns.clear();
         if let Some(spell) = active
-            && self.active_form_spell().is_none()
+            && !self.is_listed(spell)
         {
-            self.leave_unlisted_form(spell);
+            let higher_rank = self
+                .form_spells()
+                .find(|&form| source::replaces(form, spell));
+            self.set_form(higher_rank);
         }
         self.follow_form_buffs();
         self.enter_start_stance();
@@ -79,17 +82,6 @@ impl SimState {
             if start.is_some() {
                 self.set_form(start);
             }
-        }
-    }
-
-    /// A higher rank replaces the form in the list, and the buff of the lower rank stays. A
-    /// form that the player lost takes its buff.
-    fn leave_unlisted_form(&mut self, spell_id: u32) {
-        let is_replaced = !cfg!(feature = "retail-12-1-5") && self.known_spells.contains(&spell_id);
-        if is_replaced {
-            self.follow_active_form();
-        } else {
-            self.set_form(None);
         }
     }
 
@@ -118,10 +110,25 @@ impl SimState {
         self.shapeshift_forms.iter().map(|form| form.spell_id)
     }
 
-    /// The client searches from the last form to the first (VERIFIED, clean room answer 292).
-    fn active_form_spell(&self) -> Option<u32> {
-        let active = self.shapeshift_forms.iter().rfind(|form| form.is_active);
-        active.map(|form| form.spell_id)
+    fn is_listed(&self, spell_id: u32) -> bool {
+        self.form_spells().any(|form| form == spell_id)
+    }
+
+    /// The active form of the list, or else the form of a spell that is not in the list.
+    pub(super) fn active_form_spell(&self) -> Option<u32> {
+        // The client searches from the last form to the first (VERIFIED, clean room answer 292).
+        let listed = self.shapeshift_forms.iter().rfind(|form| form.is_active);
+        listed
+            .map(|form| form.spell_id)
+            .or_else(|| self.newest_form_buff(|id| source::form_id(id) != 0))
+    }
+
+    fn newest_form_buff(&self, is_wanted: impl Fn(u32) -> bool) -> Option<u32> {
+        let buffs = self.player.buffs.iter().rev();
+        buffs
+            .filter(|aura| is_form_buff(aura))
+            .map(|aura| aura.spell_id as u32)
+            .find(|&id| is_wanted(id))
     }
 
     /// The `SpellShapeshiftForm` ID of the active form; `None` for a spell without a form.
@@ -131,13 +138,15 @@ impl SimState {
             .filter(|&form| form != 0)
     }
 
-    /// The one-based index of the active form; 0 for none.
+    /// The one-based index of the active form; 0 for none. VERIFIED (clean room answer 292): a
+    /// form that is not in the list has the length of the list plus 1.
     pub(crate) fn active_form_index(&self) -> usize {
-        let active = self
-            .shapeshift_forms
-            .iter()
-            .rposition(|form| form.is_active);
-        active.map_or(0, |index| index + 1)
+        let forms = &self.shapeshift_forms;
+        match forms.iter().rposition(|form| form.is_active) {
+            Some(index) => index + 1,
+            None if self.active_form_spell().is_some() => forms.len() + 1,
+            None => 0,
+        }
     }
 
     /// The form Stealth, or the buff Prowl.
@@ -159,9 +168,7 @@ impl SimState {
     }
 
     pub(crate) fn is_form_or_prowl(&self, spell_id: u32) -> bool {
-        PROWL.contains(&spell_id)
-            || source::is_form_spell(spell_id)
-            || self.form_spells().any(|form| form == spell_id)
+        PROWL.contains(&spell_id) || source::is_form_spell(spell_id) || self.is_listed(spell_id)
     }
 
     /// A completed cast enters the form, or leaves it if it is active and a second cast leaves
@@ -212,20 +219,19 @@ impl SimState {
         })
     }
 
-    /// Call after a change of the player's auras from outside. The newest buff of a listed form
-    /// selects the active form. A form without a buff, as a warrior stance, stays.
+    /// Call after a change of the player's auras from outside. The newest buff of a form or of a
+    /// listed spell selects the active form. A form without a buff, as a warrior stance, stays.
     pub(crate) fn follow_form_buffs(&mut self) {
         let active = self.active_form_spell();
         if active.is_some_and(|form| !source::puts_buff(form)) {
             return;
         }
-        let buffs = self.player.buffs.iter().rev();
-        let newest = buffs
-            .filter(|aura| is_form_buff(aura))
-            .map(|aura| aura.spell_id as u32)
-            .find(|&id| self.form_spells().any(|form| form == id));
+        let newest = self.newest_form_buff(|id| source::form_id(id) != 0 || self.is_listed(id));
         if newest != active {
             self.set_form(newest);
+        } else {
+            // The buff of an unlisted form is its active state.
+            self.follow_active_form();
         }
     }
 }
@@ -345,6 +351,12 @@ mod source {
         forms.into_iter().filter_map(|(_, id)| form(id)).collect()
     }
 
+    pub(super) fn replaces(higher_rank: u32, spell_id: u32) -> bool {
+        form_spells()
+            .get(&higher_rank)
+            .is_some_and(|spell| lower_ranks(spell).any(|id| id == spell_id))
+    }
+
     fn lower_ranks(spell: &'static FormSpell) -> impl Iterator<Item = u32> {
         let lower = |id: u32| (id != 0).then_some(id);
         std::iter::successors(lower(spell.replaces), move |id| {
@@ -425,6 +437,11 @@ mod source {
     /// INFERRED: a second cast keeps an aura or a stance, which have no form.
     pub(super) fn second_cast_leaves(spell_id: u32) -> bool {
         form_id(spell_id) != 0
+    }
+
+    /// The lists have no ranks.
+    pub(super) fn replaces(_higher_rank: u32, _spell_id: u32) -> bool {
+        false
     }
 
     pub(super) fn forms_of_player(sim: &SimState) -> Vec<ShapeshiftForm> {

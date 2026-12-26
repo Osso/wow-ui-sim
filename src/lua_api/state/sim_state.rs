@@ -2217,8 +2217,7 @@ impl SimState {
         if self.player.class_index != 11 {
             return;
         }
-        let active = self.shapeshift_forms.iter().find(|form| form.is_active);
-        let resource_class = match active.map(|form| form.spell_id) {
+        let resource_class = match self.active_form_spell() {
             Some(5487 | 9634) => 1,
             Some(768) => 4,
             _ => 11,
