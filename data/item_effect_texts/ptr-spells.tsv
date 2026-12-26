@@ -130,8 +130,8 @@
 9222		Call forth a voidwalker using the summoning circle.
 9223		Call forth a succubus using the summoning circle.
 9224		Call forth a succubus using the summoning circle.
-9252		Restores 140 to 180 mana.
-9253		Restores 400 to 1200 mana.
+9252		Restores 160 mana.
+9253		Restores 800 mana.
 9437		Used to capture a rabid thistle bear.
 9489		Creates a bowl of scrying that will contact Talvash.
 9512		Restores 100 energy.
@@ -282,7 +282,7 @@
 16620		When struck in combat has a 5% chance to make you invulnerable to melee damage for 3 sec. This effect can only occur once every 30 sec.
 16627		Captures the spirit of a Felhound to be used in the creation of a warlockian orb.
 16628		Captures the spirit of an Infernal to be used in the creation of a warlockian orb.
-16629		Inflict 24 to 31 arcane damage on the attuned target, and lower the damage it deals by 25%.
+16629		Inflict 28 arcane damage on the attuned target, and lower the damage it deals by 25%.
 16739		Transforms caster to look like a member of the opposing faction for 5 min.
 16781		Combine the Good Luck Half-Charm with the Good Luck Other-Half-Charm.
 16796		Place at the Stone of Shy-Rotam.
@@ -455,7 +455,7 @@
 23065		Throw rock to a friendly player. If they have free room in their pack they will catch it!
 23126		Enlarges the entire world for 5 min or until you attack.
 23133		Creates a Battle Chicken that will fight for you for 1.5 min or until it is destroyed.
-23134		Creates a mobile bomb that charges the nearest enemy and explodes for 315 to 385 fire damage.
+23134		Creates a mobile bomb that charges the nearest enemy and explodes for 350 fire damage.
 23135		Throw the ball to a friendly player. If they have free room in their pack they will catch it!
 23136		Release the imp J'eevee in the center of the Pedestal of Immol'thar in Dire Maul.
 23151		Forms Benediction when combined with the Eye of Shadow and the Eye of Divinity.
@@ -474,8 +474,8 @@
 23453		Safely transport yourself to Gadgetzan in Tanaris! Emphasis on Safe! Yup, nothing bad could ever happen while using this device!
 23454		Stuns target for 1 sec.
 23514		Place near the well at the center of Aerie Peak. Show those filthy dwarven dogs your resolve! Then run away...
-23538		Place a Battle Standard with 1500 health that increases the maximum damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min. May only be used in Alterac Valley.
-23539		Place a Battle Standard with 1500 health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min. May only be used in Alterac Valley.
+23538		Place a Battle Standard with ${1500} health that increases the maximum damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min. May only be used in Alterac Valley.
+23539		Place a Battle Standard with ${1500} health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min. May only be used in Alterac Valley.
 23604		Reduce your threat to the current target making them less likely to attack you.
 23645		Cures the user of Brood Affliction: Bronze.
 23677		Combine the Ace through Eight of Beasts to complete the set.
@@ -788,7 +788,7 @@
 31920		Allows the Imbiber to breathe water for 5 min.
 31927		Unleashes the essence of fire.
 31949		Place the murloc cage on the flat rock near the northeastern cluster of tents in Daggerfen Village.
-31958		Throw down onto your enemies from above! Deals 12 to 15 fire damage and deals damage equal to 1% of the target's total health every second.
+31958		Throw down onto your enemies from above! Deals 14 fire damage and deals damage equal to 1% of the target's total health every second.
 32001		Hurls Gordawg's boulder at Shattered Rumblers, breaking their outer shell to reveal the true identity of the Usurper.
 32027		Send a distress flare into the sky, calling for a Cenarion Expedition unit to come to your aid. Can only be used in Zangarmarsh while outdoors.
 32028		Briefly slows falling speed.
@@ -1743,7 +1743,7 @@
 59070		Combine 5 Broken Noggenfogger Elixir into a Noggenfogger Elixir.
 59090		Feed your Companion Pet a snack.
 59125		Throw this coin back into the Dalaran fountain.
-59188		+1000 Fishing Skill.
+59188		+${1000} Fishing Skill.
 59317		Teleports the caster to and from the spires atop the Violet Citadel. This spell only works in the City of Dalaran.
 59403		Allows opening of locks that require up to 30 lockpicking skill. The skeleton key is consumed in the process.
 59404		Allows opening of locks that require up to 30 lockpicking skill. The skeleton key is consumed in the process.
@@ -2456,7 +2456,7 @@
 87649		Makes you feel a little better.
 87937		Fire at a Thundermar War Gryphon in order to dismount its rider.
 87996		Siphons the essence from a Furious Specter that has sustained at least 50% damage.
-88026		Grants underwater breathing and increases sea floor movement speed by 59 to 61% while in Swamp of Sorrows.
+88026		Grants underwater breathing and increases sea floor movement speed by 60% while in Swamp of Sorrows.
 88236		Dresses you in a Trooper Uniform in Schnottz's Landing.
 88254		Swipe a glob of honey from a glowing Deadwood Honey Hive.
 88259		Merge the three spherules into a larger, more powerful gem.
@@ -2523,8 +2523,8 @@
 90332		Destroy the weapon at the Black Anvil in Shadowforge City.
 90417		Poison Grain Supplies in Blackrock Depths.
 90679		Targets a wee Hill Fawn to infuse it with the love and adoration of Advisor Duskingdawn.
-90687		Place a Baradin's Wardens Battle Standard with 40000 health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min and only works in Tol Barad.
-90688		Place a Hellscream's Reach Battle Standard with 40000 health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min and only works in Tol Barad.
+90687		Place a Baradin's Wardens Battle Standard with ${40000} health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min and only works in Tol Barad.
+90688		Place a Hellscream's Reach Battle Standard with ${40000} health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min and only works in Tol Barad.
 90976		Calls in a Banshee to pick up a wounded SI:7 agent. Target must be at or below 35% health.
 91073		Summon the spirit of Witch Doctor Mau'ari to you, who will turn E'ko into magical charms.
 91085		Plants a Goblin Pocket-Nuke at one of the pre-determined locations in Hillsbrad.
@@ -2843,7 +2843,7 @@
 114450		Deliver a Gooseberry to a targeted villager.
 114610		You hold the master's flame in your hands.
 114706		Blesses all targets with a holy infusion of power or curse them with the bane of all raiders.
-114726		Restores 14000 health and 10000 mana over 15 sec. Increases stats for 1 hr: +45 Strength
+114726		Restores ${14000} health and ${10000} mana over 15 sec. Increases stats for 1 hr: +45 Strength
 115027		Creates a small pool of yolk bait that attracts nearby Silver Goby.
 115029		Fill vial with Yaungol Oil.
 115037		May cause the user to see strange things. Only usable inside Stormstout Brewery.
@@ -3054,7 +3054,7 @@
 127292		Allows you to see far into the distance and grants the ability to create small water droplets.
 127318		Unleash a gentle breeze, lightening your steps. This effect only works in Pandaria.
 127320		Toss a magic banana on the ground, which will trip up the first person to walk over it.
-127322		Increases reputation with the denizens of Pandaria by 1000.
+127322		Increases reputation with the denizens of Pandaria by ${1000}.
 127323		Get ready for fun in the sun!
 127325		Calls Helpful Wikky, who will forage for you and bring back presents. Can only be used in Pandaria.
 127326		Cracks the egg open, causing feverbite spiders to spill out and swarm your enemies for 10 min. Only usable outdoors.
@@ -3318,8 +3318,8 @@
 138072		Use to drain the Animus Remnants from the Blood Golem's corpse.
 138110		Call a creature from beyond the grave.
 138170	h	Throw one of the coins to the ground, propelling yourself in the opposite direction.
-138418		Grants 1000 reputation with the Klaxxi.
-138419		Grants 1000 reputation with the August Celestials.
+138418		Grants ${1000} reputation with the Klaxxi.
+138419		Grants ${1000} reputation with the August Celestials.
 138487		Call a creature from beyond the grave.
 138686		Disguise yourself as a Direhorn, reducing the range at which enemies detect you for 10 min while on the Isle of Giants.
 138927		Harness the essence of Fire granted to the Druids of the Flame.
@@ -3404,7 +3404,7 @@
 146589		This player is holding a skeleton key. It will unlock a single cage in the menagerie.
 146915		Ensnare Gul'dan's soul, imprisoning him for return to Archmage Khadgar at Starfall Outpost.
 147002		Combine the soul shards at the forge in Gul'var to create Gul'dan's Soul Trap.
-147055		Your damage dealing abilities have a chance to produce Piercing Song, dealing 26 to 29 additional damage to your enemy. Only works against creatures of the Timeless Isle.
+147055		Your damage dealing abilities have a chance to produce Piercing Song, dealing 27 additional damage to your enemy. Only works against creatures of the Timeless Isle.
 147286		Issue a challenge to the Ordon Yaungol at Three-Breeze Terrace.
 147412		Take on the form of a Golden Lotus hero.
 147420		Teleports you to a natural location.
@@ -3686,7 +3686,7 @@
 161398		Makes another player appear less menacing.
 161399		Swaps your location with another party member. Cannot be used in combat.
 161414		Assembles the upgraded Blingtron 5000, a savage, yet generous, robot. While he will give out gifts to players once per day, he will also fight other Blingtron units to the death.
-161495		Restores 28 to 36 health and reduces damage taken by 40% for 10 sec. Can only be used in Ashran.
+161495		Restores 32 health and reduces damage taken by 40% for 10 sec. Can only be used in Ashran.
 161761		Throw a bucket of water to douse fires around Squiggy in Arbor Glen.
 161775		Use on a dead Glowgullet Shardshedder or Glowgullet Devourer to extract gas samples.
 161787		Learn the secrets of Draenor Engineering and a number of recipes.
@@ -3711,7 +3711,7 @@
 162896		Strap your rocket pack on and light it to fly up into the air.
 162906		Make someone shine for 5 min.
 162979		Summons a nightmarish hitching post. Party members may use the post to transform their mounts into Warforged Nightmares for 20 min.
-162984		Add 2000 XP to a battle pet in the Beast family.
+162984		Add ${2000} XP to a battle pet in the Beast family.
 163085		Use these pebbles to pop slumberblooms.
 163164		Piece together ten blackened dragonscale fragments to create one complete blackened dragonscale.
 163168		Piece together ten deepsea scale fragments to create one complete deepsea scale.
@@ -3945,16 +3945,16 @@
 171470		Dress up your Perky Pug.
 171479		Dress up your Perky Pug.
 171513		Open the bag.
-171515		Add 2000 XP to a battle pet in the Aquatic family.
-171516		Add 2000 XP to a battle pet in the Dragonkin family.
-171517		Add 2000 XP to a battle pet in the Humanoid family.
-171518		Add 2000 XP to a battle pet in the Flying family.
-171519		Add 2000 XP to a battle pet in the Undead family.
-171520		Add 2000 XP to a battle pet in the Critter family.
-171521		Add 2000 XP to a battle pet in the Magic family.
-171522		Add 2000 XP to a battle pet in the Elemental family.
-171523		Add 2000 XP to a battle pet in the Mechanical family.
-171525		Add 2000 XP to any battle pet.
+171515		Add ${2000} XP to a battle pet in the Aquatic family.
+171516		Add ${2000} XP to a battle pet in the Dragonkin family.
+171517		Add ${2000} XP to a battle pet in the Humanoid family.
+171518		Add ${2000} XP to a battle pet in the Flying family.
+171519		Add ${2000} XP to a battle pet in the Undead family.
+171520		Add ${2000} XP to a battle pet in the Critter family.
+171521		Add ${2000} XP to a battle pet in the Magic family.
+171522		Add ${2000} XP to a battle pet in the Elemental family.
+171523		Add ${2000} XP to a battle pet in the Mechanical family.
+171525		Add ${2000} XP to any battle pet.
 171549		Places a Cozy Bonfire that increases the Versatility of those nearby by 4 and allows cooking.
 171554		Take on the guise of a fiery defender.
 171567		Feel the emotions of a departed spirit.
@@ -4571,7 +4571,7 @@
 187399		Give your Perky Pug a bone.
 187451		Summon the power of the dead Chieftain to quickly cross vast distances. Only usable in Draenor.
 187534		Open the bag.
-187567		Add 10000 XP to any battle pet.
+187567		Add ${10000} XP to any battle pet.
 187676		Pick a few fel-tainted petals from the blossom.
 187681		Feed to your companion pet to taint them with fel energy.
 187748		Place an enchanted brazier on the ground that will resurrect one nearby party or raid member after combat has ended. Does not work on players whose spirits have been released.
@@ -4634,13 +4634,13 @@
 189016		Drink the remains of the Blood Moon.
 189038		Hurl a trap to the target location that deals physical damage to the first enemy that approaches.
 189134		Detonates Gilnean Heavy Explosives. Stand clear before activating!
-189205		Increases the maximum cache size of your garrison to 1000.
+189205		Increases the maximum cache size of your garrison to ${1000}.
 189244		Inflicts Nature damage.
 189269		Place the corrupted obelisk on the ground. It will attack nearby targets. Only works on Draenor. Lasts 30 sec.
 189363		Don the banner and weaponry of the Burning Blade.
-189386		Gain 1000 Garrison Resources.
+189386		Gain ${1000} Garrison Resources.
 189387		Upgrade a follower's armor and weapon by 50 power levels.
-189389		Crush the medallion, increasing reputation with the denizens of Draenor by 1000.
+189389		Crush the medallion, increasing reputation with the denizens of Draenor by ${1000}.
 189419		Gain 250 Oil.
 189421		Summons forth several Void Tendrils to aid you in combat for 20 sec.
 189439		Summons your Captain's Skiff.
@@ -5787,8 +5787,8 @@
 225440		Teleports you to northern city of Lian'tril at the base of the northeastern slopes of the highmountain.
 225443		Extract the Blood of Sargeras.
 225513		Insert 25 |TINTERFACE\ICONS\INV_MISC_ANCIENT_MANA.BLP:15|t Ancient Mana to receive a Charged Spellbomb.
-225517		Open your Followers page and use this item to grant 4000 XP directly to a Champion.
-225567		Awards 1000 Honor.
+225517		Open your Followers page and use this item to grant ${4000} XP directly to a Champion.
+225567		Awards ${1000} Honor.
 225669		Increases the quality of the item awarded by this mission.
 225683		When your Penance damages an enemy, it now also heals allies affected by your Power Word: Barrier.
 225688		The Menagerie is not responsible for any lost or stolen merchandise left on the grounds.
@@ -5847,12 +5847,12 @@
 228486		Increases your haste by 25%. This effect is only active in the Broken Isles.
 228487		Increases your health regeneration by 100%. This effect is only active in the Broken Isles.
 228539		Toss the mark back into the water in Margoss' Retreat.
-228613		Grants 1500 reputation with the Court of Farondis, up to Exalted reputation.
-228614		Grants 1500 reputation with the Dreamweavers, up to Exalted reputation.
-228615		Grants 1500 reputation with the Highmountain Tribe, up to Exalted reputation.
+228613		Grants ${1500} reputation with the Court of Farondis, up to Exalted reputation.
+228614		Grants ${1500} reputation with the Dreamweavers, up to Exalted reputation.
+228615		Grants ${1500} reputation with the Highmountain Tribe, up to Exalted reputation.
 228616		Grants 750 reputation with The Nightfallen, up to Exalted reputation.
-228617		Grants 1500 reputation with the Valarjar, up to Exalted reputation.
-228618		Grants 1500 reputation with the Wardens, up to Exalted reputation.
+228617		Grants ${1500} reputation with the Valarjar, up to Exalted reputation.
+228618		Grants ${1500} reputation with the Wardens, up to Exalted reputation.
 228807		Break the seal of the book, granting you increased damage done and healing received when dropping below 25% health for 1 hr.
 228849		Break the seal on the book, granting you Torment of the Worgen. When striking an enemy that is below 30% health, you gain the Frenzy of the Worgen, increasing damage done by 15% for 30 sec. This effect cannot occur more than once every 5 minutes.
 228859		Break the seal on the book, causing your heals on players below 25% health to summon a ghostly ally who will heal your party. This effect cannot occur more than once every 20 seconds.
@@ -6023,7 +6023,7 @@
 234512		Increases your reputation with Operation: Shieldwall by 300.
 234513		Increases your reputation with the Shado-Pan Assault by 300.
 234514		Increases your reputation with The Anglers by 300.
-234515		Increases your reputation with Emperor Shaohao by 1000.
+234515		Increases your reputation with Emperor Shaohao by ${1000}.
 234639		Release your adopted puppies for 10 min of fun.
 234647		Combine a Ship Mast, Mainsail, Rigging Rope, Waxy Reeds, and 20 Submarine Tar to build your own temporary ship! This ship lasts for 7 days and can be used to move rapidly along the water's surface.
 234653		Light of the Protector gains 1 additional charge and has 10% reduced cooldown.
@@ -6528,12 +6528,12 @@
 240913	h	Teleports the user to Krasus' Landing.
 240924		Commands the Sentinax to fire a Fel Seed at your current location, causing starlight roses to rapidly grow.
 240936		Commands the Sentinax to fire a Bloodstrike at your current location, unearthing Blood of Sargeras. Deals 160% of maximum health as Chaos damage over 4 sec.
-241221		Grants 1500 reputation with the Wardens.
-241222		Grants 1500 reputation with the Court of Farondis.
-241223		Grants 1500 reputation with the Dreamweavers.
-241224		Grants 1500 reputation with the Highmountain Tribe.
+241221		Grants ${1500} reputation with the Wardens.
+241222		Grants ${1500} reputation with the Court of Farondis.
+241223		Grants ${1500} reputation with the Dreamweavers.
+241224		Grants ${1500} reputation with the Highmountain Tribe.
 241225		Grants 750 reputation with The Nightfallen.
-241226		Grants 1500 reputation with the Valarjar.
+241226		Grants ${1500} reputation with the Valarjar.
 241228		Increase reputation with the Nightfallen by 100.
 241232		Increase reputation with the Nightfallen by 25.
 241330		When an enemy is within 8 yards of you, you heal for 2% of your maximum health every 3 sec. When no enemies are within 8 yards of you, your movement speed is increased by 15%.
@@ -6854,7 +6854,7 @@
 247249		Upgrade an heirloom armor, trinket, shield or off-hand allowing it to increase in power up to level 45. Only works on heirlooms that scale to level 40.
 247251		Upgrade an heirloom weapon allowing it to increase in power up to level 45. Only works on heirlooms that scale to level 40.
 247414		Stabilize an Erratic Power Conduit.
-247427		Calls upon the Vindicaar to release a beam of Holy Light to blast your enemies, inflicting 90 to 110 Holy damage to enemies within 15 yards and stunning them for 5 sec. Can only be used on Argus.
+247427		Calls upon the Vindicaar to release a beam of Holy Light to blast your enemies, inflicting 100 Holy damage to enemies within 15 yards and stunning them for 5 sec. Can only be used on Argus.
 247429		Give this toy to your Moonkin Hatchlings, greatly increasing their happiness.
 247508		Gain the Soul of the Forest talent.
 247509		Gain the Vigor talent.
@@ -7036,7 +7036,7 @@
 254237		Your Penance leans more towards Shadow.
 254240		Ignite a campfire of crystals, allowing cooking.
 254276		Releases a tortollan from any blood magic binding them.
-254344		Crush the stone, killing the demon permanently and increasing reputation with the factions of the Broken Isles and Argus by 1000. Can only be used on Argus.
+254344		Crush the stone, killing the demon permanently and increasing reputation with the factions of the Broken Isles and Argus by ${1000}. Can only be used on Argus.
 254365		Temporarily control the Radinax, an unstoppable but tubular mount.
 254376		Deploy a turret capable of annihilating nearby critters.
 254385		Open the container.
@@ -7112,7 +7112,7 @@
 255066		Permanently enchants gloves to increase the speed of archaeological surveying on Kul Tiras and Zandalar.
 255068		Permanently enchants bracers to increase the speed of your Hearthstone cast while in Kul Tiras or Zandalar. Only the enchanter's bracers can be enchanted, and doing so will cause them to become soulbound.
 255070		Permanently enchants gloves to increase the speed of crafting items from primary professions of Kul Tiras and Zandalar.
-255249		Open your Followers page and use this item to grant 6000 XP directly to a Champion.
+255249		Open your Followers page and use this item to grant ${6000} XP directly to a Champion.
 255363		Feeds a tasty treat to one of Meerah's alpacas.
 255473		Summons a portable stable master that will allow hunters to interact with it for up to 2 min.
 255491		Deploy a boat which will immediately begin moving across the water for 25 sec. Does not work on land.
@@ -7158,7 +7158,7 @@
 257294		Throw to a Runaway Macaw within 30yds.
 257327		Infuse a Legion Legendary item with greater power, raising its item level to 59.
 257490		Hook an enemy and pull them toward the caster.
-257531		Deals 2 to 3 damage to enemies in the blast radius and stuns them for 5 sec seconds. Only usable in Summit of Subjugation.
+257531		Deals 2 damage to enemies in the blast radius and stuns them for 5 sec seconds. Only usable in Summit of Subjugation.
 257630		Open the container.
 257631		Open the container.
 257632		Open the container.
@@ -7694,7 +7694,7 @@
 286378		Shoots a Tranquilizer Dart at your target, causing them to fall into a deep and blissful slumber.
 286412		Grants a mission to upgrade Brennadam with a fast Harvester mount.
 286414		Upgrade the outpost at Brennadam to access a fast Harvester mount.
-286438		Set the total pet maximum for your Warband to 2000. Usable once per Warband. Consumed on use.
+286438		Set the total pet maximum for your Warband to ${2000}. Usable once per Warband. Consumed on use.
 286559		Sends a bolt of mostly harmless energy at your target.
 286668		Grants a mission to upgrade Castaway Point with a cannon.
 286670		Upgrade the outpost at Castaway Point with a cannon that can be used to travel to Tiragarde Sound.
@@ -9183,7 +9183,7 @@
 341081		Throw a Mawrat at a location that explodes inflicting 6.92 Shadow damage to enemies within 7 yards of the impact.
 341097		Unlock the Animaflow Teleporter in Ve'nari's Refuge, allowing you to travel quickly to The Tremaculum.
 341154		You will be removed from Timewalking Campaigns once you use this scroll. New adventures await within Stormwind!
-341155		Covers your weapon in magma, causing attacks and abilities to sometimes inflict 5 to 6 Fire damage.
+341155		Covers your weapon in magma, causing attacks and abilities to sometimes inflict 5 Fire damage.
 341169		Unlocks a customization option for your Necrotic Acolyte disguise.
 341175		Disguise yourself as an acolyte of the House of Rituals. Cooldown reduced if applied while in Maldraxxus. Can only be used by those pledged to the Necrolords.
 341181		Call The Professor, in case he is missing or dead.
@@ -9399,11 +9399,11 @@
 347450		Collect the appearances of the Corrupted Aspirant's weapon set.
 347451		Collect the appearances of the Corrupted Gladiator's weapon set.
 347452		Collect the appearances of the Corrupted Gladiator's weapon set.
-347495		Open your Companions page and use this item to grant 2000 XP directly to a companion.
-347496		Open your Companions page and use this item to grant 2400 XP directly to a companion.
-347497		Open your Companions page and use this item to grant 3600 XP directly to a companion.
-347498		Open your Companions page and use this item to grant 5000 XP directly to a companion.
-347499		Open your Companions page and use this item to grant 6000 XP directly to a companion.
+347495		Open your Companions page and use this item to grant ${2000} XP directly to a companion.
+347496		Open your Companions page and use this item to grant ${2400} XP directly to a companion.
+347497		Open your Companions page and use this item to grant ${3600} XP directly to a companion.
+347498		Open your Companions page and use this item to grant ${5000} XP directly to a companion.
+347499		Open your Companions page and use this item to grant ${6000} XP directly to a companion.
 347555		Infuse 3 stored Anima into your covenant's Reservoir.
 347596		Remove an annoying Stonewrought Sentry in the area.
 347600		Track all nearby creatures and objects that need Infused Rubies.
@@ -9432,7 +9432,7 @@
 349982		Add the page to the Partial Rune Codex.
 349983		Add the page to the Partial Rune Codex.
 349984		Add the page to the Partial Rune Codex.
-350233		Removes the runes protecting an enemy, inflicting 17 to 20 Nature damage to enemies within 7 yards, reducing health by 30%, and reducing all damage dealt by 30% for 2 min. Removed runes will be tossed to the ground for collection.
+350233		Removes the runes protecting an enemy, inflicting 18 Nature damage to enemies within 7 yards, reducing health by 30%, and reducing all damage dealt by 30% for 2 min. Removed runes will be tossed to the ground for collection.
 350266		On Pickup: Recover your Phantasma from the Phantasmic Amalgamation.
 350274		Summon and mount your Feral Shadehound.
 350532		Call for the Maldraxxi troops to assist you in battle.
@@ -9479,7 +9479,7 @@
 353737		Allows you to track and locate Stolen Anima Vessels while on assaults into the Maw.
 353822		When Shackle the Unworthy is applied to an enemy, instantly gain a Rune and your damage is increased by 4%, stacking up to 20% for 15 sec.
 353824		Teaches you how to craft an Optional Reagent that sets the required level to 60, item level to 230, and makes the item Unique Equipped. Usable with Shadowlands recipes for Rare (blue) armor and accessories.
-353852		Open your Companions page and use this item to grant 75000 XP directly to a companion.
+353852		Open your Companions page and use this item to grant ${75000} XP directly to a companion.
 353855		When summoned, Pepe will sometimes be dressed like a Night Fae.
 353878		Throw a fae spear at a Mawsworn Harbinger, dragging it down to you.
 353882		The Strength gained from Death's Due is increased by 3% and persists for 2 sec longer. While standing within your Death's Due your Runic Power generation is increased by 20%.
@@ -9556,7 +9556,7 @@
 355893		Elysian Decree shatters 2 additional Lesser Soul Fragments and grants you Blind Faith for 20 sec. For each Lesser Soul Fragment you consume while Blind Faith is active you gain 10 Fury and 1% Versatility, up to 20%.
 355953		Create your own Personal Ball and Chain to drag around.
 355996		When Fodder to the Flame's demon explodes it inflicts Fiery Brand to 5 nearby enemies for 5 sec. Additionally Shattered Soul's duration is increased by 8 sec.
-356030		Open to gain 1300 Soul Ash.
+356030		Open to gain ${1300} Soul Ash.
 356054		Call on help from the spy catching cat, Fiona.
 356199		Use some of the remnant magic in the ring to summon a mirror image which copies your actions.
 356203		Allows you to interact with the swords near ancient shrines granting you the ability to reach inaccessible relic treasures.
@@ -9618,9 +9618,9 @@
 357381		Enter the Jailer's Deluxe cell.
 357433		A Tasty looking fungus, that beckons to be consumed.
 357437		Causes your steward companion to revert to a more youthful form. Can only be used by those sworn to the service of the Kyrian.
-357445		Open your Companions page and use this item to grant 3000 XP directly to a companion.
-357447		Open your Companions page and use this item to grant 7500 XP directly to a companion.
-357448		Open your Companions page and use this item to grant 10000 XP directly to a companion.
+357445		Open your Companions page and use this item to grant ${3000} XP directly to a companion.
+357447		Open your Companions page and use this item to grant ${7500} XP directly to a companion.
+357448		Open your Companions page and use this item to grant ${10000} XP directly to a companion.
 357459		Summons a miniature shadow realm.
 357489		Wear shadowland sunblock.
 357546		Customize your Rockin' Rollin' Racer!
@@ -9712,7 +9712,7 @@
 361754		Creates an Emergency Broker Portal allowing you to travel to random locations to find Prying Eyes.
 361886	h	Gain 10 Grateful Offerings.
 361937		Catapults you into the air!
-361952		Add 1000 anima to your current covenant's reservoir.
+361952		Add ${1000} anima to your current covenant's reservoir.
 362169		Collect the appearances of the Ravencrest's Battleplate armor set.
 362332		Become Mudborne, rapidly absorbing <medium> damage and pulsing <medium> nature damage every second for 10 seconds. Periodic damage you take coalesces into pungent mud to feed the ritual, reducing this cooldown by 2 seconds.
 362793		Attaches the Aurelid Lure to your fishing rod.
@@ -9792,7 +9792,7 @@
 364639		Avatar increases your damage dealt by an additional 10% and decreases damage taken by 10%. Avatar instantly grants Outburst.
 364642		Gain a legendary effect of your chosen Covenant.
 364667		Shiv causes enemies within 15 yards to take 40% increased damage from your Poisons and Bleeds for 9 seconds.
-364685		Hurl Feroz's herbal remedy. Lashers in the Catalyst Gardens struck by the effect will either return to a docile state or take 7 to 9 damage and become aggravated.
+364685		Hurl Feroz's herbal remedy. Lashers in the Catalyst Gardens struck by the effect will either return to a docile state or take 8 damage and become aggravated.
 364715		Casting Blessing of Summer grants Equinox after 10 sec. |cFFFFFFFFEquinox:|r The effectiveness of Blessing of Summer is increased by 100% for 10 sec.
 364719		Vanquisher's Hammer gains 1 additional charge. An additional cast of Word of Glory will automatically trigger Shield of the Righteous.
 364722		Ashen Hallow's duration is increased by 50%. Cancelling your Ashen Hallow early will reduce its cooldown by up to 50%, proportional to its remaining duration.
@@ -9943,7 +9943,7 @@
 370098		Combine the objects into something new!
 370150		Plucks feathers! 70% Non-Fatal!
 370183		Instantly trains any battle pet to gain 25 levels. The stone is consumed on use.
-370240		Add 2000 XP to a battle pet in the Beast family.
+370240		Add ${2000} XP to a battle pet in the Beast family.
 370241		Instantly upgrades an Elemental battle pet to Epic quality.
 370274		Direct the I.P.F. Mark 15 at a potentially frozen artifact for defrosting.
 370298		Combine 30 Key Fragments and 3 Key Framing together to create a Greater or Restored Obsidian Key.
@@ -9998,7 +9998,7 @@
 371500		Light an agitating incense sure to incite intense emotions. The incense will burn for 8 min.
 371525		Combine 20 Confounding Antique Cyphers to create the |cFFE6CC80Cosmic Creation Impetus|r, which can be used to improve Fated raid items to Heroic quality.
 371541		Restores 60% Mana over 30 sec. Must remain seated while drinking. Each sip has a chance to transform you into a cute and cuddly creature!
-371546		Restores 70% Mana over 25 sec. Must remain seated while drinking. Each sip has a chance to transform you into a cute and cuddly creature!
+371546		Restores 69% Mana over 25 sec. Must remain seated while drinking. Each sip has a chance to transform you into a cute and cuddly creature!
 371547		Restores 80% Mana over 20 sec. Must remain seated while drinking. Each sip has a chance to transform you into a cute and cuddly creature!
 371574		Combine 20 Confounding Ancient Cyphers to create the |cFFE6CC80Sacred Creation Impetus|r, which can be used to improve Fated raid items to Mythic quality.
 371603		Hammers a nail just about anywhere.
@@ -10010,7 +10010,7 @@
 371700		Increases the duration of Dragon Isles potions by 50%.
 371707		[Template] Open a cave-in door
 371723	h	Set out a Cauldron of the Pooka for 3 min. Allies can take a sample of the suspiciously fuzzy liquid as a refreshing drink to restore 60% mana over 30 sec. Each sip has a chance to transform them into a cute and cuddly creature!
-371724	h	Set out a Cauldron of the Pooka for 3 min. Allies can take a sample of the suspiciously fuzzy liquid as a refreshing drink to restore 70% mana over 25 sec. Each sip has a chance to transform them into a cute and cuddly creature!
+371724	h	Set out a Cauldron of the Pooka for 3 min. Allies can take a sample of the suspiciously fuzzy liquid as a refreshing drink to restore 69% mana over 25 sec. Each sip has a chance to transform them into a cute and cuddly creature!
 371725	h	Set out a Cauldron of the Pooka for 3 min. Allies can take a sample of the suspiciously fuzzy liquid as a refreshing drink to restore 80% mana over 20 sec. Each sip has a chance to transform them into a cute and cuddly creature!
 371768		Fully repair a weapon or piece of plate armor (consumed on use).
 371793		Blasts targets within 15 yards in front of you with a violent Typhoon, knocking them back and dazing them for 6 sec.
@@ -10444,7 +10444,7 @@
 383416		Shrinks the caster and party members within 40 yards for 10 min.
 383463		Arachnophobia test.
 383503		Cover the recently deceased in a mourning cloth.
-383606		Open to gain 1250 Cosmic Flux.
+383606		Open to gain ${1250} Cosmic Flux.
 383668		Equip Prototype F. Usable in the Obsidian Citadel and adjacent lava fields.
 383675		Deals 290 to 430 Arcane damage to all enemies within 7 yards of impact. Useable in the Obsdian Citadel and adjacent lava fields.
 383728		Shoot a set of fireworks honoring the Blue Dragonflight.
@@ -10452,17 +10452,17 @@
 383731		Shoot a set of fireworks honoring the Green Dragonflight.
 383789		Ride the glider, reducing your falling speed for 2 min. Only usable in the Dragon Isles.
 383812		Your spells and abilities have a chance to call a Ruby Whelpling, which will try to be helpful and assist you in combat.
-383901	h	Gain 1000 Specialization Points for Dragon Isles Blacksmithing.
-383902	h	Gain 1000 Specialization Points for Dragon Isles Alchemy.
-383903	h	Gain 1000 Specialization Points for Dragon Isles Enchanting.
-383904	h	Gain 1000 Specialization Points for Dragon Isles Engineering.
-383905	h	Gain 1000 Specialization Points for Dragon Isles Herbalism.
-383906	h	Gain 1000 Specialization Points for Dragon Isles Inscription.
-383907	h	Gain 1000 Specialization Points for Dragon Isles Jewelcrafting.
-383908	h	Gain 1000 Specialization Points for Dragon Isles Leatherworking.
-383909	h	Gain 1000 Specialization Points for Dragon Isles Mining.
-383910	h	Gain 1000 Specialization Points for Dragon Isles Skinning.
-383911	h	Gain 1000 Specialization Points for Dragon Isles Tailoring.
+383901	h	Gain ${1000} Specialization Points for Dragon Isles Blacksmithing.
+383902	h	Gain ${1000} Specialization Points for Dragon Isles Alchemy.
+383903	h	Gain ${1000} Specialization Points for Dragon Isles Enchanting.
+383904	h	Gain ${1000} Specialization Points for Dragon Isles Engineering.
+383905	h	Gain ${1000} Specialization Points for Dragon Isles Herbalism.
+383906	h	Gain ${1000} Specialization Points for Dragon Isles Inscription.
+383907	h	Gain ${1000} Specialization Points for Dragon Isles Jewelcrafting.
+383908	h	Gain ${1000} Specialization Points for Dragon Isles Leatherworking.
+383909	h	Gain ${1000} Specialization Points for Dragon Isles Mining.
+383910	h	Gain ${1000} Specialization Points for Dragon Isles Skinning.
+383911	h	Gain ${1000} Specialization Points for Dragon Isles Tailoring.
 383931		Your harmful spells and abilities have a chance to impale the target with a shard of jagged ice, stacking up to 4.
 384009		Throw into a cooking fire in the Dragonscale Basecamp to make Charred Zandali Chilis.
 384129		Makes you immune to some annoyances. Persists through death. Lasts 12 hr.
@@ -10678,7 +10678,7 @@
 390467		Add the Oily Dropcap Head to your Dragon Isles Supplies.
 390468		Add the Inferno Seeds to your Dragon Isles Supplies.
 390568		Drain essence from defeated water elementals.
-390580		Deploys a landmine that detonates for 5100 to 6900 Fire damage.
+390580		Deploys a landmine that detonates for ${6000} Fire damage.
 390643		Perform the summoning ritual and commune with one of the Primal Turtles to gain its blessing. The ritual site can be found south of Uktulut Pier in The Waking Shores, near the remains of a dragon.
 390703		Add the Meaty Stem to your Dragon Isles Supplies.
 390704		Add the Hydro Life Seed to your Dragon Isles Supplies.
@@ -10968,10 +10968,10 @@
 394317		Serve tea with your Whale Bone Tea Set.
 394318		Serve tea with your Dragon Tea Set.
 394505		Teaches you how to create Elemental Potions of Ultimate Power and Potion Cauldrons of Ultimate Power.
-394704		Grants 2500 reputation with the Valdrakken Accord.
-394713		Grants 2500 reputation with the Valdrakken Accord.
-394716		Grants 2500 reputation with the Dragonscale Expedition.
-394718		Grants 2500 reputation with the Iskaara Tuskarr.
+394704		Grants ${2500} reputation with the Valdrakken Accord.
+394713		Grants ${2500} reputation with the Valdrakken Accord.
+394716		Grants ${2500} reputation with the Dragonscale Expedition.
+394718		Grants ${2500} reputation with the Iskaara Tuskarr.
 394780		Unlocks this customization option for the Renewed Proto-Drake at the Rostrum of Transformation.
 394788		Read the book to gain the knowledge needed to befriend lesser dragonkin.
 394789		Unlocks this customization option for the Highland Drake at the Rostrum of Transformation.
@@ -11055,10 +11055,10 @@
 396767		Recklessly, but nonetheless effectively, remove a Tinker module from its socket for later use.
 396776		Restores 30% health.
 396781		Swaps positions with a hostile player.
-396830		Grants 2500 reputation with the Dragonscale Expedition.
-396832		Grants 2500 reputation with the Iskaara Tuskarr.
-396834		Grants 2500 reputation with the Valdrakken Accord.
-396835		Grants 2500 reputation with the Maruuk Centaur.
+396830		Grants ${2500} reputation with the Dragonscale Expedition.
+396832		Grants ${2500} reputation with the Iskaara Tuskarr.
+396834		Grants ${2500} reputation with the Valdrakken Accord.
+396835		Grants ${2500} reputation with the Maruuk Centaur.
 396896		Arm a Timewalker Resistance Defender with a weapon that will stun its target periodically.
 396963		Unleashes a stampede of murlocs.
 397012		Restores 20% of your health per second for 5 sec. Must remain seated while eating. Note: May cause excitability.
@@ -11448,9 +11448,9 @@
 407886		Stand still to take pictures of nearby proto-dragons.
 408067		Bump fists with your best brul!
 408595		Combine 10 Dracothyst Shards into a whole Dracothyst.
-409074		Grants 1000 reputation with the Loamm Niffen.
-409092		Grants 1000 reputation with the Valdrakken Accord.
-409125		Grants 1000 reputation with the Dragonscale Expedition.
+409074		Grants ${1000} reputation with the Loamm Niffen.
+409092		Grants ${1000} reputation with the Valdrakken Accord.
+409125		Grants ${1000} reputation with the Dragonscale Expedition.
 409147		Dig a tunnel back to Loamm from elsewhere in Zaralek Cavern.
 409218		Bestow a Temporal Gossamer to friendly players. Empowering the Temporal Gossamer can further assist the Evoker in finding Temporal Vestigials. Ancient Memories will also teach a friendly Blacksmith, Jewelcrafter, or Engineer how to craft a piece of the Oathbinder.
 409277		Throw a rock at a current enemy target, making them regret their decision to cross you during a dig.
@@ -11519,7 +11519,7 @@
 411474		Discard a Boulder Pebble.
 411553		Give Myrrit the map, allowing him to go on another dig with you. Must be used near Myrrit in Loamm. Myrrit can hold up to 3 maps at a time.
 411580		Grants 500 reputation with the Loamm Niffen.
-411602		Grants 2500 reputation with the Loamm Niffen.
+411602		Grants ${2500} reputation with the Loamm Niffen.
 411613		Set the dungeon map of a Mythic Keystone to The Vortex Pinnacle.
 411634		Add a socket to a Dragonflight Season 2 item that does not already have one. Can be used on Helms, Necks, Bracers, Belts, or Rings.
 411653		Plant the Nightmare Banner.
@@ -11775,8 +11775,8 @@
 421823		Collect the appearances contained in the Cosmic Weapons Cache.
 421833		Open to gain 500 Paracausal Flakes.
 421843		Sprinkle water upon enchanted shrubs, giving them the energy to deliver themselves to Magnolia Oaken.
-421860		Crush to gain 1000 Paracausal Flakes.
-421862		Read to gain 1000 reputation with Soridormi.
+421860		Crush to gain ${1000} Paracausal Flakes.
+421862		Read to gain ${1000} reputation with Soridormi.
 421889		Combine the Titan Crystal Shard, Titan Crystal Tip, and Titan Light Focuser to restore the Titan Focusing Crystal component.
 421891		Combine 2 Titan Block Key Fragments to restore the Titan Block Key component.
 421892		Combine the Titan Energy Core and Titan Cube Housing to restore the Titan Energy Cube component.
@@ -11911,8 +11911,8 @@
 425586		Grants 50 reputation with the Dream Wardens.
 425587		Grants 250 reputation with the Dream Wardens.
 425588		Grants 500 reputation with the Dream Wardens.
-425590		Grants 2500 reputation with the Dream Wardens.
-425591		Grants 2500 reputation with the Loamm Niffen.
+425590		Grants ${2500} reputation with the Dream Wardens.
+425591		Grants ${2500} reputation with the Loamm Niffen.
 425647		Unlocks this customization option for the Highland Drake at the Rostrum of Transformation.
 425693		Add a socket to a Dragonflight Season 3 item that does not already have one. Can be used on Helms, Bracers, Belts, or Rings.
 425813		Use the light to expose a hidden shadow.
@@ -11965,7 +11965,7 @@
 426512		Touching the Ironfur grants you immense resilience for a few minutes while outdoors in the Emerald Dream!
 426620		Teleport to the coordinates stored in the hologem's memory.
 426679		Put down a post for nearby owls to rest on.
-426729		Grants 2500 reputation with the Dream Wardens.
+426729		Grants ${2500} reputation with the Dream Wardens.
 426767		Stand still to take pictures of nearby wildlife.
 426871		Channel at a targeted dreamsaber, attuning the mark to their form.
 426874		Use the juice of a Dream Fruit to resuscitate an injured Sprite Dreamer.
@@ -12005,7 +12005,7 @@
 427844		Bestow the blessing of Coalesced Moonlight.
 427939		Collect the appearances of various weapons Lady Moonberry has collected during her travels.
 427968		Use the charm on a target under 50% health to burn away Mueh'zala's influence.
-427993		Inflicts 8 to 9 Holy damage to enemies within 10 yards of the impact. This may reveal hidden items as well.
+427993		Inflicts 8 Holy damage to enemies within 10 yards of the impact. This may reveal hidden items as well.
 428045		Unlocks the Boreal Dreamtalon form customization option in the barbershop.
 428050		Unlocks the Auroral Dreamtalon form customization option in the barbershop.
 428081		Collect the appearances of the Burden of Unrelenting Justice.
@@ -12076,7 +12076,7 @@
 429136		Fully attune this item and receive the Rune of Shadowbinding.
 429137		Fully attune this item and receive the Concentrated Sophic Vellum.
 429141		Each time you shapeshift into Moonkin Form, your shapeshifted form will be randomized.
-429240		Grants 1000 reputation with the Dream Wardens.
+429240		Grants ${1000} reputation with the Dream Wardens.
 429364		Plant a banner representing your successes against the Dreaming.
 429468		Collect the appearances of the Darkspear heritage armor. This includes the Covenant of the Darkspear set, the Loyalty of the Darkspear set, and two masks from Darkspear-allied loa. These appearances can only be used by Darkspear troll characters.
 429921		Combine 2 Splintered Spark of Awakening to create a Spark of Awakening.
@@ -12533,7 +12533,7 @@
 440973		Collect the appearances of this armor set. Appearances only usable by a Shaman.
 441033		Retrieving an item.
 441076		Increases Haste by 15% for all party and raid members. Lasts 40 sec. Allies receiving this effect will become Exhausted and be unable to benefit from Bloodlust, Heroism, or similar effects again for 10 min.
-441079		Increases your mana regeneration by 1000% for 6 sec. Reduces movement speed by 50%.
+441079		Increases your mana regeneration by ${1000}% for 6 sec. Reduces movement speed by 50%.
 441117		Fully restores Skyriding Charges and grants a burst of flying speed. Only usable while dragonriding.
 441151		Healing an ally beneath 35% health will grant them a shield absorbing 50% of the amount healed.
 441153		Dispels all harmful curse, magic, poison, and disease effects from the target ally.
@@ -12792,17 +12792,17 @@
 450904		Fog beast residue imbues you, increasing Versatility by 10% for 30 sec.
 450905		Fog beast residue imbues you, reducing damage taken by 15% for 30 sec.
 450906		Roots all enemies within 6 yards in place for 15 sec. Damage may interrupt the effect. Targets that are rooted take 10% increased damage from you.
-450934	h	Gain 1000 Specialization Points for Khaz Algar Alchemy.
-450935	h	Gain 1000 Specialization Points for Khaz Algar Blacksmithing.
-450936	h	Gain 1000 Specialization Points for Khaz Algar Enchanting.
-450937	h	Gain 1000 Specialization Points for Khaz Algar Engineering.
-450938	h	Gain 1000 Specialization Points for Khaz Algar Herbalism.
-450940	h	Gain 1000 Specialization Points for Khaz Algar Inscription.
-450942	h	Gain 1000 Specialization Points for Khaz Algar Jewelcrafting.
-450943	h	Gain 1000 Specialization Points for Khaz Algar Leatherworking.
-450944	h	Gain 1000 Specialization Points for Khaz Algar Mining.
-450945	h	Gain 1000 Specialization Points for Khaz Algar Skinning.
-450947	h	Gain 1000 Specialization Points for Khaz Algar Tailoring.
+450934	h	Gain ${1000} Specialization Points for Khaz Algar Alchemy.
+450935	h	Gain ${1000} Specialization Points for Khaz Algar Blacksmithing.
+450936	h	Gain ${1000} Specialization Points for Khaz Algar Enchanting.
+450937	h	Gain ${1000} Specialization Points for Khaz Algar Engineering.
+450938	h	Gain ${1000} Specialization Points for Khaz Algar Herbalism.
+450940	h	Gain ${1000} Specialization Points for Khaz Algar Inscription.
+450942	h	Gain ${1000} Specialization Points for Khaz Algar Jewelcrafting.
+450943	h	Gain ${1000} Specialization Points for Khaz Algar Leatherworking.
+450944	h	Gain ${1000} Specialization Points for Khaz Algar Mining.
+450945	h	Gain ${1000} Specialization Points for Khaz Algar Skinning.
+450947	h	Gain ${1000} Specialization Points for Khaz Algar Tailoring.
 450951		Set the skill of all Khaz Algar professions you know to their maximum value and teaches you all associated recipes.
 450959		Provides a comforting light in even the darkest mine, increasing movement speed by 25% and reducing Shadow damage taken by 25%. Lasts for 10 min. Only useable in Khaz Algar.
 450974		Occasionally deal additional Fire damage when attacking. Lasts for 10 min. Only useable in Khaz Algar.
@@ -13316,10 +13316,10 @@
 462172		Proudly show the world your most treasured companion.
 462407		Guaranteed to let the imbiber speak to rats.
 462526		Your spells and abilities have a low chance of triggering the Singing Thunder Citrine effects of 4 nearby allies. Whenever an allied player dies, this effect is triggered immediately.
-462527		Grants 8211 Stamina and increases your size slightly. In addition, being above 80% health causes attackers to take 8839 Frost damage.
+462527		Grants ${8211} Stamina and increases your size slightly. In addition, being above 80% health causes attackers to take ${8839} Frost damage.
 462528		Your spells and abilities have a chance to cast a random Singing Citrine effect at 150% effectiveness.
-462534		Grants 1888 of your highest secondary stat.
-462535		Grants 1510 Mastery. In addition, all other Singing Citrine effects are increased based on your total Mastery.
+462534		Grants ${1888} of your highest secondary stat.
+462535		Grants ${1510} Mastery. In addition, all other Singing Citrine effects are increased based on your total Mastery.
 462536		Grants 472 of every secondary stat.
 462576		Something skitters in the corner of your eyes. Everywhere.
 462683		Summon Lil Wick to carry you around. Only usable outdoors.
@@ -14273,7 +14273,7 @@
 1221202		Wear Zo'Kita harvesting gear to locate and harvest Zo'kita safely.
 1221223		Stand still to document nearby flora and fauna.
 1221228		Suck up nearby critters, ne'er-do-wells, and cosmic entities (probably). May walk while casting.
-1221237		Awards 1500 Reputation with the Severed Threads faction of your choice.
+1221237		Awards ${1500} Reputation with the Severed Threads faction of your choice.
 1221338		Kick the ball to a friendly player. If possible, they will automatically return it.
 1221355		Throw a disc to shrink creatures to a portable size.
 1221356		Teleports the caster to Orgrimmar.
@@ -14627,7 +14627,7 @@
 1234663		Add this Decor to your House Chest.
 1234710		The Void's influence can be overbearing against even the most resilient void elves.
 1234882		Add this Decor to your House Chest.
-1235082		A Phased Ethereal arrow at your current target, dealing 27 to 33 Arcane damage. Only usable in Untethered Space.
+1235082		A Phased Ethereal arrow at your current target, dealing 30 Arcane damage. Only usable in Untethered Space.
 1235196		This Decor will be added immediately on purchase to your House Chest.
 1235197		This Decor will be added immediately on purchase to your House Chest.
 1235207		Agitate the Warping Wise, teleporting you.
@@ -15677,7 +15677,7 @@
 1247075		Add this Decor to your House Chest.
 1247076		Add this Decor to your House Chest.
 1247083		Deploy a W-47CH D0G unit that will calm the nerves of nearby party members, halting the expiration of Thalassian Flasks, Phials, and Well Fed effects. The pylon is extremely fragile and will detonate in the presence of violence.
-1247091		Slink into darkness and reduce the chance for enemies to detect your presence. Effect lasts for 900000004s-1 min (dependent on potion quality) or ends upon moving.
+1247091		Slink into darkness and reduce the chance for enemies to detect your presence. Effect lasts for ${90000000}4s-1 min (dependent on potion quality) or ends upon moving.
 1247093		Add a socket to a War Within Season 3 item that does not already have one. Can be used on Helms, Bracers, or Belts. Cannot be used on PvP equipment.
 1247149		Open a wormhole that allows the user to quickly travel to a random Midnight location.
 1247244		Quench the blade in the essence of dead creatures near you.
@@ -15853,15 +15853,15 @@
 1249654		Add this Decor to your House Chest.
 1249655		Add this Decor to your House Chest.
 1249656		Add this Decor to your House Chest.
-1249734		Grants 2000 reputation with the Army of the Light.
-1249736		Grants 2000 reputation with the Wardens.
-1249738		Grants 2000 reputation with the Valarjar.
-1249739		Grants 2000 reputation with The Nightfallen.
-1249740		Grants 2000 reputation with Armies of Legionfall.
-1249742		Grants 2000 reputation with the Highmountain Tribe.
-1249744		Grants 2000 reputation with the Dreamweavers.
-1249745		Grants 2000 reputation with the Court of Farondis.
-1249746		Grants 2000 reputation with the Argussian Reach.
+1249734		Grants ${2000} reputation with the Army of the Light.
+1249736		Grants ${2000} reputation with the Wardens.
+1249738		Grants ${2000} reputation with the Valarjar.
+1249739		Grants ${2000} reputation with The Nightfallen.
+1249740		Grants ${2000} reputation with Armies of Legionfall.
+1249742		Grants ${2000} reputation with the Highmountain Tribe.
+1249744		Grants ${2000} reputation with the Dreamweavers.
+1249745		Grants ${2000} reputation with the Court of Farondis.
+1249746		Grants ${2000} reputation with the Argussian Reach.
 1249842		This Decor will be added immediately on purchase to your House Chest.
 1249843		This Decor will be added immediately on purchase to your House Chest.
 1249844		Add this Decor to your House Chest.
@@ -16408,7 +16408,7 @@
 1257074		Add this Decor to your House Chest.
 1257075		Add this Decor to your House Chest.
 1257077		This Decor will be added immediately on purchase to your House Chest.
-1257179		Grants 1500 reputation with every faction that protects the Broken Isles.
+1257179		Grants ${1500} reputation with every faction that protects the Broken Isles.
 1257513		Add this Decor to your House Chest.
 1257555	h	Combine 100 of these to gain a significant amount of Infinite Power and Stamina.
 1257668		Increase the minimum item level of Manaforge Omega set helm, chestpiece, or leg armor to 170 in Arenas and Battlegrounds. Helms will not become eligible for additional sockets from Astral Jeweler's Settings.
@@ -16515,18 +16515,18 @@
 1259251		Add this Decor to your House Chest.
 1259252		Add this Decor to your House Chest.
 1259253		Add this Decor to your House Chest.
-1259300	h	Gain 1000 Specialization Points for Khaz Algar Herbalism.
-1259301	h	Gain 1000 Specialization Points for Midnight Leatherworking.
-1259302	h	Gain 1000 Specialization Points for Midnight Engineering.
-1259303	h	Gain 1000 Specialization Points for Midnight Mining.
-1259305	h	Gain 1000 Specialization Points for Midnight Skinning.
-1259306	h	Gain 1000 Specialization Points for Midnight Enchanting.
-1259307	h	Gain 1000 Specialization Points for Midnight Jewelcrafting.
-1259308	h	Gain 1000 Specialization Points for Midnight Alchemy.
-1259309	h	Gain 1000 Specialization Points for Midnight Blacksmithing.
-1259310	h	Gain 1000 Specialization Points for Midnight Inscription.
+1259300	h	Gain ${1000} Specialization Points for Khaz Algar Herbalism.
+1259301	h	Gain ${1000} Specialization Points for Midnight Leatherworking.
+1259302	h	Gain ${1000} Specialization Points for Midnight Engineering.
+1259303	h	Gain ${1000} Specialization Points for Midnight Mining.
+1259305	h	Gain ${1000} Specialization Points for Midnight Skinning.
+1259306	h	Gain ${1000} Specialization Points for Midnight Enchanting.
+1259307	h	Gain ${1000} Specialization Points for Midnight Jewelcrafting.
+1259308	h	Gain ${1000} Specialization Points for Midnight Alchemy.
+1259309	h	Gain ${1000} Specialization Points for Midnight Blacksmithing.
+1259310	h	Gain ${1000} Specialization Points for Midnight Inscription.
 1259312		This Decor will be added immediately on purchase to your House Chest.
-1259313	h	Gain 1000 Specialization Points for Midnight Tailoring.
+1259313	h	Gain ${1000} Specialization Points for Midnight Tailoring.
 1259315		This Decor will be added immediately on purchase to your House Chest.
 1259316		This Decor will be added immediately on purchase to your House Chest.
 1259320		This Decor will be added immediately on purchase to your House Chest.
@@ -16544,7 +16544,7 @@
 1259617		Add this Decor to your House Chest.
 1259687		Bounce gently atop this springy toy horse, or raise your weapon and call forth fire for a rollicking ride.
 1259706		Rearm the trap and toss it at an ambushing Prey, dealing massive damage and causing them to flee.
-1259728		Awards 2500 Reputation with the Severed Threads faction of your choice.
+1259728		Awards ${2500} Reputation with the Severed Threads faction of your choice.
 1259841		Add this Decor to your House Chest.
 1259843		Add this Decor to your House Chest.
 1259844		Add this Decor to your House Chest.
@@ -19291,7 +19291,7 @@
 1320059		Add this Decor to your House Chest.
 1320061		Add this Decor to your House Chest.
 1320592		Update your Delve-O-Bot 7001, adding The Labyrinth of Kindo'jan to its destination matrix.
-1320729		Gain 2500 reputation with the Singularity.
+1320729		Gain ${2500} reputation with the Singularity.
 1320854		While in the Labyrinth of Kindo'jan, end your current run and teleport your party to the treasure room, where you can claim your rewards.
 1320966		Throw a bow at your target.
 1322033		Add this Decor to your House Chest.

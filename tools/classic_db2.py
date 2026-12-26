@@ -183,6 +183,8 @@ class SpellText:
 
     TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])([123])?(?![A-Za-z])")
 
+    EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
+
     def __init__(self, tables):
         self.spells = tables.by_id("Spell")
         self.durations = tables.by_id("SpellDuration")
@@ -270,16 +272,16 @@ class SpellText:
             text = number(value)
         return str(value) if numeric else text
 
-    def resolve(self, spell, text):
-        def expression(match):
-            body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match.group(1))
-            try:
-                return number(arithmetic(body))
-            except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
-                return match.group(0)
+    def expression(self, spell, match):
+        body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match.group(1))
+        try:
+            return number(arithmetic(body))
+        except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
+            return match.group(0)
 
+    def resolve(self, spell, text):
         text = strip_conditionals(text)
-        text = re.sub(r"\$\{([^}]*)\}(?:\.\d)?", expression, text)
+        text = self.EXPRESSION.sub(lambda m: self.expression(spell, m), text)
         text = self.TOKEN.sub(lambda m: self.token(spell, m, False), text)
         text = re.sub(r"(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);", self.plural, text)
         return re.sub(r"\$[gG]([^:;]*):[^;]*;", r"\1", text)

@@ -12,6 +12,8 @@ data/item_effect_texts/<client>-learn.tsv: item ID, flag, item description of ea
 teaches a spell. The flag "c" marks a taught spell that creates an item.
 Both are sorted by ID, and a line break in a text is a space. A text whose amounts are not known
 is left out: provenance.json counts these spells by reason. "$z", the home of the player, stays.
+"${1234}" is an amount of 1000 or more and "${280:360}" a range: the client writes them with its
+settings, see src/spell_description_resolver/amount_text.rs.
 """
 
 import argparse
@@ -29,7 +31,14 @@ ROW = re.compile(r"^\s*\((\d+), (\d+), (-?\d+), (-?\d+), (\d+)\)", re.M)
 LEARN = 6
 # SpellEffect.Effect: create item, create trade skill item, craft item.
 CREATES_ITEM = {"24", "157", "288"}
-FOOD_AND_DRINK = {"84", "85"}
+# VERIFIED (answer 317): the period in milliseconds of `$o` for a row without one, on Retail, Forever
+# and Mists. INFERRED on the other clients.
+MODERN_CLIENTS = {"retail", "ptr", "wowforever"}
+DEFAULT_PERIODS = {True: 5200, False: 5000}
+# VERIFIED on Retail, INFERRED on PTR: `$s` and `$o` with a spread show the average.
+AVERAGE_CLIENTS = {"retail", "ptr"}
+GROUPED = set("smoSMO")
+MARKED = re.compile(r"\$z|\$\{\d+(?::\d+)?\}")
 RAW_PARTS = (
     ("reference to another text", r"\$@"),
     ("$<variable>", r"\$<"),
@@ -58,16 +67,13 @@ class EffectText(SpellText):
         r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbqeSDMAoOTU])([1-9])?(?![A-Za-z])"
     )
     REFERENCE = re.compile(r"\$@spelldesc(\d+)")
-    EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
 
     def __init__(self, tables):
         super().__init__(tables)
         self.doubts = set()
         self.depth = 0
-        for effect in self.effects.values():
-            # INFERRED: food and drink without a period give their amount each 5 seconds.
-            if effect["EffectAura"] in FOOD_AND_DRINK and not float(effect["EffectAuraPeriod"]):
-                effect["EffectAuraPeriod"] = "5000"
+        self.default_period = DEFAULT_PERIODS[tables.client in MODERN_CLIENTS]
+        self.shows_average = tables.client in AVERAGE_CLIENTS
 
     def points(self, spell, index):
         """INFERRED: the limits of a spread are whole numbers."""
@@ -76,8 +82,29 @@ class EffectText(SpellText):
             return points
         return tuple(float(round(limit)) for limit in points)
 
+    def shown_points(self, spell, index):
+        """The limits of `$s` and `$o`."""
+        points = self.points(spell, index)
+        if points is None or not self.shows_average:
+            return points
+        low, high = super().points(spell, index)
+        average = low if low == high else float(round((low + high) / 2))
+        return (average, average)
+
+    def total(self, spell, index):
+        """VERIFIED (answer 317): the limits of `$o`, without whole ticks and cut to integers."""
+        points, duration = self.shown_points(spell, index), self.duration(spell)
+        if points is None or duration is None:
+            return None
+        period = float(self.effects[(spell, index)]["EffectAuraPeriod"]) or self.default_period
+        return tuple(float(int(limit * duration / period)) for limit in points)
+
     def value(self, spell, code, index):
-        found = super().value(spell, code, index)
+        if code in "so":
+            limits = (self.shown_points if code == "s" else self.total)(spell, index)
+            found = limits and (abs(limits[0]), limits_text(*limits))
+        else:
+            found = super().value(spell, code, index)
         if code in "smo" and found is not None:
             effect = self.effects[(spell, index)]
             if float(effect.get("Coefficient") or 0) or float(effect["EffectRealPointsPerLevel"]):
@@ -86,9 +113,6 @@ class EffectText(SpellText):
                 self.doubts.add("amount of 0")
         if code == "d" and found is not None and self.duration(spell) <= 0:
             self.doubts.add("no duration")
-        if code == "o" and found is not None:
-            # INFERRED: a total is a whole number, as in the Forever texts.
-            return self._plain(float(round(found[0])))
         return found
 
     def effect_value(self, spell, code, index):
@@ -100,6 +124,11 @@ class EffectText(SpellText):
         return super().effect_value(spell, code, index)
 
     def token(self, spell, match, numeric):
+        text = self.token_text(spell, match, numeric)
+        return grouped(text) if match[4] in GROUPED and not numeric else text
+
+    def token_text(self, spell, match, numeric):
+        """The text of a token; the base class does not know `$M`."""
         if match[4] != "M":
             return super().token(spell, match, numeric)
         sign, factor, other, _, index = match.groups()
@@ -117,14 +146,13 @@ class EffectText(SpellText):
             self.depth += 1
             text = self.REFERENCE.sub(lambda m: self.description(int(m[1])) or m[0], text)
             self.depth -= 1
-        text = self.EXPRESSION.sub(lambda m: self.expression(spell, m), text)
         return super().resolve(spell, text)
 
     def expression(self, spell, match):
         """INFERRED: `${...}.2` has at most two decimals, and `${...}` is a whole number."""
         body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match[1])
         try:
-            return number(round(float(arithmetic(body)), int(match[2] or 0)))
+            return grouped(number(round(float(arithmetic(body)), int(match[2] or 0))))
         except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
             return match[0]
 
@@ -132,12 +160,24 @@ class EffectText(SpellText):
         """The text and the reason why it is left out; one of them is empty."""
         self.doubts = set()
         text = one_line(self.description(spell).replace("\\n", " "))
-        raw = text.replace("$z", "")
+        raw = MARKED.sub("", text)
         if "$" in raw:
             return "", raw_part(raw)
         if self.doubts:
             return "", min(self.doubts)
         return text, "" if text else "empty"
+
+
+def grouped(text):
+    """Mark a number of 1000 or more; its fraction is cut."""
+    is_large = re.fullmatch(r"\d+(\.\d+)?", text) and float(text) >= 1000
+    return f"${{{int(float(text))}}}" if is_large else text
+
+
+def limits_text(low, high):
+    if low == high:
+        return number(low)
+    return f"${{{number(low)}:{number(high)}}}"
 
 
 def one_line(text):
