@@ -195,8 +195,8 @@ fn target_texture(sim: &crate::lua_api::SimState, target: MacroTarget) -> Option
 }
 
 fn spell_texture(spell_id: u32) -> Option<String> {
-    let spell = crate::spells::get_spell(spell_id)?;
-    crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id).map(str::to_string)
+    let icon = crate::spell_lookup::get_spell_icon(spell_id)?;
+    crate::manifest_interface_data::get_texture_path(icon).map(str::to_string)
 }
 
 fn stored_action_texture(sim: &crate::lua_api::SimState, slot: u32) -> Option<String> {

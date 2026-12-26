@@ -1,9 +1,35 @@
 //! Tests for spell damage/healing application.
 
+use crate::common::player_cast::{DAMAGE_SPELL, HEAL_SPELL, cast_to_the_end};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+const DAMAGE: u32 = DAMAGE_SPELL.0;
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    env.exec("A_Admin.SetManualClock(1000)").expect("set clock");
+    env
+}
+
+fn health(env: &WowLuaEnv, unit: &str) -> i32 {
+    env.eval(&format!("return UnitHealth('{unit}')")).unwrap()
+}
+
+/// The units of the `UNIT_HEALTH` events that `spell_id` sends after `setup`.
+fn health_events(setup: &str, spell_id: u32) -> String {
+    let env = env();
+    env.exec(setup).unwrap();
+    env.exec(
+        r#"
+        healthUnits = {}
+        local f = CreateFrame("Frame")
+        f:RegisterEvent("UNIT_HEALTH")
+        f:SetScript("OnEvent", function(_, _, unit) table.insert(healthUnits, unit) end)
+        "#,
+    )
+    .unwrap();
+    cast_to_the_end(&env, spell_id, None);
+    env.eval("return table.concat(healthUnits, ',')").unwrap()
 }
 
 // ============================================================================
@@ -13,93 +39,48 @@ fn env() -> WowLuaEnv {
 #[test]
 fn test_damage_spell_reduces_enemy_health() {
     let env = env();
-    let (before, after): (i32, i32) = env
-        .eval(
-            r#"
-            A_Admin.SetTarget("Boss", 63, 1, true)
-            local before = UnitHealth("target")
-            CastSpellByID(35395) -- Crusader Strike
-            local after = UnitHealth("target")
-            return before, after
-            "#,
-        )
+    env.exec(r#"A_Admin.SetTarget("Boss", 63, 1, true)"#)
         .unwrap();
-    assert!(
-        after < before,
-        "health should decrease: {} -> {}",
-        before,
-        after
-    );
-    assert_eq!(before - after, 15_000);
+    let before = health(&env, "target");
+    cast_to_the_end(&env, DAMAGE, None);
+    assert_eq!(before - health(&env, "target"), DAMAGE_SPELL.1);
 }
 
 #[test]
 fn test_damage_spell_blocked_on_friendly() {
     let env = env();
-    let (before, after): (i32, i32) = env
-        .eval(
-            r#"
-            A_Admin.SetTarget("Ally", 63, 1, false)
-            local before = UnitHealth("target")
-            CastSpellByID(35395) -- Crusader Strike on friendly
-            local after = UnitHealth("target")
-            return before, after
-            "#,
-        )
+    env.exec(r#"A_Admin.SetTarget("Ally", 63, 1, false)"#)
         .unwrap();
-    assert_eq!(before, after, "friendly target health should not change");
+    let before = health(&env, "target");
+    cast_to_the_end(&env, DAMAGE, None);
+    assert_eq!(
+        before,
+        health(&env, "target"),
+        "friendly target health should not change"
+    );
 }
 
 #[test]
 fn test_damage_spell_blocked_no_target() {
     let env = env();
     // Should not error when no target is set
-    let hp: i32 = env
-        .eval(
-            r#"
-            CastSpellByID(35395) -- Crusader Strike, no target
-            return UnitHealth("player")
-            "#,
-        )
-        .unwrap();
-    assert!(hp > 0);
+    cast_to_the_end(&env, DAMAGE, None);
+    assert!(health(&env, "player") > 0);
 }
 
 #[test]
 fn test_damage_clamps_to_zero() {
     let env = env();
-    let hp: i32 = env
-        .eval(
-            r#"
-            A_Admin.SetTarget("Boss", 63, 1, true)
-            A_Admin.SetTargetHealth(100, 100000)
-            CastSpellByID(35395) -- 15000 damage on 100 HP
-            return UnitHealth("target")
-            "#,
-        )
+    env.exec(r#"A_Admin.SetTarget("Boss", 63, 1, true) A_Admin.SetTargetHealth(100, 100000)"#)
         .unwrap();
-    assert_eq!(hp, 0, "health should clamp to 0");
+    cast_to_the_end(&env, DAMAGE, None);
+    assert_eq!(health(&env, "target"), 0, "health should clamp to 0");
 }
 
 #[test]
 fn test_damage_fires_unit_health_event() {
-    let env = env();
-    let fired: bool = env
-        .eval(
-            r#"
-            local fired = false
-            local f = CreateFrame("Frame")
-            f:RegisterEvent("UNIT_HEALTH")
-            f:SetScript("OnEvent", function(self, event, unit)
-                if event == "UNIT_HEALTH" then fired = true end
-            end)
-            A_Admin.SetTarget("Boss", 63, 1, true)
-            CastSpellByID(35395)
-            return fired
-            "#,
-        )
-        .unwrap();
-    assert!(fired, "UNIT_HEALTH should fire on damage");
+    let units = health_events(r#"A_Admin.SetTarget("Boss", 63, 1, true)"#, DAMAGE);
+    assert!(!units.is_empty(), "UNIT_HEALTH should fire on damage");
 }
 
 // ============================================================================
@@ -109,105 +90,43 @@ fn test_damage_fires_unit_health_event() {
 #[test]
 fn test_heal_spell_increases_friendly_health() {
     let env = env();
-    let (before, after): (i32, i32) = env
-        .eval(
-            r#"
-            A_Admin.SetTarget("Ally", 63, 1, false)
-            A_Admin.SetTargetHealth(50000, 200000)
-            local before = UnitHealth("target")
-            CastSpellByID(85673) -- Word of Glory (instant heal)
-            local after = UnitHealth("target")
-            return before, after
-            "#,
-        )
+    env.exec(r#"A_Admin.SetTarget("Ally", 63, 1, false) A_Admin.SetTargetHealth(50000, 200000)"#)
         .unwrap();
-    assert!(
-        after > before,
-        "health should increase: {} -> {}",
-        before,
-        after
-    );
-    assert_eq!(after - before, 20_000);
+    cast_to_the_end(&env, HEAL_SPELL, None);
+    assert_eq!(health(&env, "target"), 70_000);
 }
 
 #[test]
 fn test_heal_spell_no_target_heals_self() {
     let env = env();
-    let (before, after): (i32, i32) = env
-        .eval(
-            r#"
-            A_Admin.SetPlayerHealth(50000, 200000)
-            local before = UnitHealth("player")
-            CastSpellByID(85673) -- Word of Glory, no target
-            local after = UnitHealth("player")
-            return before, after
-            "#,
-        )
-        .unwrap();
-    assert!(
-        after > before,
-        "player health should increase: {} -> {}",
-        before,
-        after
-    );
-    assert_eq!(after - before, 20_000);
+    env.exec("A_Admin.SetPlayerHealth(50000, 200000)").unwrap();
+    cast_to_the_end(&env, HEAL_SPELL, None);
+    assert_eq!(health(&env, "player"), 70_000);
 }
 
 #[test]
 fn test_heal_spell_enemy_target_heals_self() {
     let env = env();
-    let (before, after): (i32, i32) = env
-        .eval(
-            r#"
-            A_Admin.SetPlayerHealth(50000, 200000)
-            A_Admin.SetTarget("Boss", 63, 1, true)
-            local before = UnitHealth("player")
-            CastSpellByID(85673) -- Word of Glory on enemy → heals self
-            local after = UnitHealth("player")
-            return before, after
-            "#,
-        )
+    env.exec(r#"A_Admin.SetPlayerHealth(50000, 200000) A_Admin.SetTarget("Boss", 63, 1, true)"#)
         .unwrap();
-    assert!(
-        after > before,
-        "player health should increase: {} -> {}",
-        before,
-        after
-    );
+    cast_to_the_end(&env, HEAL_SPELL, None);
+    assert_eq!(health(&env, "player"), 70_000);
 }
 
 #[test]
 fn test_heal_clamps_to_max() {
     let env = env();
-    let (hp, max): (i32, i32) = env
-        .eval(
-            r#"
-            A_Admin.SetPlayerHealth(195000, 200000)
-            CastSpellByID(85673) -- Word of Glory heals 20000
-            return UnitHealth("player"), UnitHealthMax("player")
-            "#,
-        )
-        .unwrap();
-    assert_eq!(hp, max, "health should clamp to max");
+    env.exec("A_Admin.SetPlayerHealth(195000, 200000)").unwrap();
+    cast_to_the_end(&env, HEAL_SPELL, None);
+    assert_eq!(
+        health(&env, "player"),
+        200_000,
+        "health should clamp to max"
+    );
 }
 
 #[test]
 fn test_heal_fires_unit_health_event() {
-    let env = env();
-    let fired: bool = env
-        .eval(
-            r#"
-            local fired = false
-            local f = CreateFrame("Frame")
-            f:RegisterEvent("UNIT_HEALTH")
-            f:SetScript("OnEvent", function(self, event, unit)
-                if event == "UNIT_HEALTH" then fired = true end
-            end)
-            A_Admin.SetPlayerHealth(50000, 200000)
-            CastSpellByID(85673)
-            return fired
-            "#,
-        )
-        .unwrap();
-    assert!(fired, "UNIT_HEALTH should fire on heal");
+    let units = health_events("A_Admin.SetPlayerHealth(50000, 200000)", HEAL_SPELL);
+    assert!(!units.is_empty(), "UNIT_HEALTH should fire on heal");
 }

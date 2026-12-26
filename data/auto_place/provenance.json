@@ -1,0 +1,34 @@
+{
+  "mists": {
+    "build": "5.5.4.70268",
+    "spells": 60885,
+    "masks": 88,
+    "BattlePetSpecies sha256": "153cb8ed5e68a728a662f2e1a4a5443e46047ba8821fb225b44c42b7dc5d0228",
+    "GuildPerkSpells sha256": "3e4984698f70643fe80a025e09bde46d3a3d65ab72fed806d284d3e6d99975f5",
+    "Mount sha256": "408b3a8d5dc61e3548737db423e4b47f8889e81bab3f2383049040e00700217c",
+    "SkillLine sha256": "6a0213cfc8a3ad069a7daeaa3e009c8ea9d199f6d76400dd7c585ff1c6d32779",
+    "SkillLineAbility sha256": "b37c77c2efe1190e9a1cede4b2a4fce9e268e2f3203bfd4be3917612c7ad2d0a",
+    "Spell sha256": "671012fc06fabdab5a980f60a2b68fb13982bc8fdc5bce037a2435f5a27b31df",
+    "SpellActionBarPref sha256": "27403eaba1ed0d8f0a577699fc76917bac860e03c704eb5bae8f82a9d071da8a",
+    "SpellEffect sha256": "989479ac28d50f0b62da725de12e217f2e6f9709e66b30452b79370e8f0fd656",
+    "SpellFlyoutItem sha256": "27e33f4c2f0976cb2269f6f7e41a4304af2558cb4b6bc1fdad575a8113d8dd8c",
+    "SpellMisc sha256": "5eb1c7cfdf08974d8d1085c79ba21c86a71cca7f5718e99538bcb436b5465308",
+    "SpellName sha256": "b70700fa0e6d0610416ac930e3bc5784ddc26748c96abcf32cb13dfdc76e6c1e"
+  },
+  "retail": {
+    "build": "12.1.5.70783",
+    "spells": 209466,
+    "masks": 146,
+    "BattlePetSpecies sha256": "c38ac4b6b85d31bbcb7ae56b696907a4d0ec807f1409b4d2cb0a5dc29b88a450",
+    "GuildPerkSpells sha256": "8df44da148176199199429264d0e3db88323cfbca042fa9850d4d039367d11e1",
+    "Mount sha256": "b4238ca0c74cdaefdaca45f25b165fc7c1c9d3d13a64845eceab2aa96f03ec0c",
+    "SkillLine sha256": "fefa339fbbaec7de820efcc8650eab142fda67aebf47e3753dcb41aac54932ee",
+    "SkillLineAbility sha256": "0fa7ed0fdd2004c405e574115412c4bc11c9df2e9a9122059b63782af9f71b64",
+    "Spell sha256": "a9717488479c9a4074ae82c120492c3a777225a4c19e8c6db4b70cb656b5ae88",
+    "SpellActionBarPref sha256": "7ba4665ef774a099558aa27209504195102d73574b54805e450bca7241a81de6",
+    "SpellEffect sha256": "cd9c42bb86e807f6ce0b680162ec551d75c3a79d28b253e60c61a56267561d73",
+    "SpellFlyoutItem sha256": "132aa3a0edab804eaf29a857ae53aa1f4ea2421810093045182a9eca92eb58ef",
+    "SpellMisc sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
+    "SpellName sha256": "1b8fcd3546d042f9897ddd2897ff53f7f60c72d5aba9ccf5cfb372134af6226a"
+  }
+}

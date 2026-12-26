@@ -198,7 +198,7 @@ fn append_named_reference<'a>(sim: &SimState, out: &mut String, token: &'a str) 
 
 fn append_spell_name_reference(out: &mut String, id_text: &str) {
     let (id, _) = parse_number_prefix(id_text);
-    if let Some(name) = id.and_then(|id| crate::spells::get_spell(id).map(|spell| spell.name)) {
+    if let Some(name) = id.and_then(crate::spell_lookup::get_spell_name) {
         out.push_str(name);
     }
 }

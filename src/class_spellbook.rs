@@ -259,12 +259,10 @@ fn replaced_by(catalog: &Catalog, new_spells: &HashSet<u32>) -> Vec<u32> {
 }
 
 /// A learned spell takes the place of the spells that it replaces, as in the class kit.
-/// Returns those spells.
+/// Returns those of them that the player knew.
 pub(crate) fn remove_replaced_by(sim: &mut SimState, spell_id: u32) -> Vec<u32> {
-    let replaced = replaced_by(catalog(), &HashSet::from([spell_id]));
-    for old in &replaced {
-        sim.known_spells.remove(old);
-    }
+    let mut replaced = replaced_by(catalog(), &HashSet::from([spell_id]));
+    replaced.retain(|old| sim.known_spells.remove(old));
     replaced
 }
 

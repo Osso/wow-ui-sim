@@ -194,11 +194,11 @@ pub fn first_available(sim: &SimState) -> Option<u32> {
         .map(|entry| entry.spell)
 }
 
-/// Pay for an available service and learn its spell.
-pub fn learn(sim: &mut SimState, entry: &ClassSpell) -> bool {
+/// Pay for an available service and learn its spell. Returns the slots of `learn_spell`.
+pub fn learn(sim: &mut SimState, entry: &ClassSpell) -> Option<Vec<u32>> {
     let price = i64::from(cost(entry));
     if service_type(sim, entry) != "available" || sim.player.money < price {
-        return false;
+        return None;
     }
     sim.player.money -= price;
     sim.learn_spell(entry.spell)

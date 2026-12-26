@@ -304,12 +304,12 @@ fn buy_recipe(state: &mut LuaState, recipe: &Recipe) -> LuaResult<()> {
 /// INFERRED event order: the money, the learned spell as for `A_Admin.LearnSpell`, then
 /// the trainer.
 fn buy_spell(state: &mut LuaState, entry: &ClassSpell) -> LuaResult<()> {
-    let (learned, slots) = change_and_compare_bar(state, |sim| class_trainer::learn(sim, entry))?;
-    if !learned {
+    let (placed, changed) = change_and_compare_bar(state, |sim| class_trainer::learn(sim, entry))?;
+    let Some(placed) = placed else {
         return Ok(());
-    }
+    };
     fire_named_event_state(state, "PLAYER_MONEY", &[]);
-    publish_learned_spell(state, entry.spell, &slots)?;
+    publish_learned_spell(state, entry.spell, &changed, &placed)?;
     fire_named_event_state(state, "TRAINER_UPDATE", &[]);
     Ok(())
 }

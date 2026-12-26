@@ -238,8 +238,8 @@ pub(super) fn artifact(
     // standalone getter's EMULATED Spell identity into this route.
     table_set(state, tooltip, "type", Val::Nil);
     let highlight = named_color(state, "HIGHLIGHT_FONT_COLOR");
-    if let Some(spell) = crate::spells::get_spell(spell_id) {
-        append_line(state, tooltip, 0.0, spell.name, highlight);
+    if let Some(name) = crate::spell_lookup::get_spell_name(spell_id) {
+        append_line(state, tooltip, 0.0, name, highlight);
     }
     if flags & (64 | 4) == 0 {
         let text = format_global_pair(
@@ -279,20 +279,14 @@ pub(super) fn conduit(state: &mut LuaState, id: u32, rank: i32) -> LuaResult<Opt
     state.push(tooltip);
     // R82 normal conduit path calls no identity setter.
     table_set(state, tooltip, "type", Val::Nil);
-    if let Some(spell) = crate::spells::get_spell(spell_id) {
+    if let Some(name) = crate::spell_lookup::get_spell_name(spell_id) {
         let Some(&(_, level, quality)) = CONDUIT_RANK_PROPERTIES
             .iter()
             .find(|row| i32::from(row.0) == rank)
         else {
             return Ok(None);
         };
-        append_line(
-            state,
-            tooltip,
-            0.0,
-            spell.name,
-            Some(item_quality_color(quality)),
-        );
+        append_line(state, tooltip, 0.0, name, Some(item_quality_color(quality)));
         let key = match conduit_type {
             0 => "CONDUIT_TYPE_FINESSE",
             1 => "CONDUIT_TYPE_POTENCY",

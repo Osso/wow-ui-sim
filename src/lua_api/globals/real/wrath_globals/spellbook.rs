@@ -10,6 +10,7 @@ use crate::lua_api::globals::real::wrath_spellbook::{catalog, icon_path};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state_types::CursorInfo;
 use crate::spell_cast_times::cast_time_ms;
+use crate::spell_lookup::{get_spell_icon, get_spell_name};
 use crate::spells;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -28,17 +29,18 @@ pub(super) const ALIASES: Aliases = &[];
 /// The simulator has no cost, funnel or range data for Wrath spells.
 fn get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = spell_id_argument(state, "GetSpellInfo")?;
-    let Some((id, spell)) = id.and_then(|id| Some((id, spells::get_spell(id)?))) else {
+    let Some((id, name)) = id.and_then(|id| Some((id, get_spell_name(id)?))) else {
         return Ok(0);
     };
-    for text in [
-        spell.name,
-        spell.subtext,
-        &icon_path(spell.icon_file_data_id),
-    ] {
+    let rank = spells::get_spell(id).map_or("", |spell| spell.subtext);
+    for text in [name, rank] {
         let text = create_string(state, text);
         state.push(text);
     }
+    // INFERRED from Mists (clean-room answer 295): nil without an icon.
+    let icon = get_spell_icon(id).map(icon_path);
+    let icon = icon.map_or(Val::Nil, |path| create_string(state, &path));
+    state.push(icon);
     state.push(Val::Num(0.0));
     state.push(Val::Bool(false));
     state.push(Val::Num(0.0));
@@ -50,9 +52,8 @@ fn get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_spell_link(state: &mut LuaState) -> LuaResult<u32> {
     let id = spell_id_argument(state, "GetSpellLink")?;
-    let Some(link) = id.and_then(spell_link_for_id) else {
-        return Ok(0);
-    };
+    // INFERRED from Mists (clean-room answer 294): an empty text for a missing spell.
+    let link = id.and_then(spell_link_for_id).unwrap_or_default();
     let link = create_string(state, &link);
     state.push(link);
     Ok(1)

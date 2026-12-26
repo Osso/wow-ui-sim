@@ -849,6 +849,8 @@ pub struct SimState {
     pub spellbook_auto_cast: HashMap<(u32, i32), crate::c_api::c_spell_book::SpellBookItemAutoCast>,
     #[cfg(modern_retail_api)]
     pub pending_spell_intros: HashSet<u32>,
+    /// Learned spells whose action slot waits for the global `SetBarSlotFromIntro`.
+    pub spell_intro_queue: Vec<crate::spell_auto_place::QueuedSpell>,
     /// Supplied low-rank spell IDs for the current scenario. Forever computes them.
     #[cfg(feature = "client-ptr")]
     pub spellbook_low_rank: HashSet<u32>,
@@ -2034,6 +2036,9 @@ pub struct SimState {
     pub wrath_spell_slots: crate::lua_api::globals::real::wrath_spell_slots::SpellSlots,
     pub wrath_spell_selection: (Option<u32>, Option<u32>),
     pub known_spells: ::std::collections::HashSet<u32>,
+    /// The spells of the imported action bars. The captured character knew them, so the player
+    /// knows them too, but his spell book does not list them. A class change keeps them.
+    pub imported_bar_spells: ::std::collections::HashSet<u32>,
     pub harmful_spells: ::std::collections::HashSet<u32>,
     pub helpful_spells: ::std::collections::HashSet<u32>,
     /// Explicit host booleans; only Retail/PTR publish the query, never inferred.

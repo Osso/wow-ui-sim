@@ -2240,23 +2240,31 @@ fn original_required_sword_hover() {
     assert_required_item_hover(2);
 }
 
+/// Roar of Sacrifice and Kill Command; Forever does not have them: Mend Pet and Dismiss Pet.
+const PET_ACTION_SPELLS: [u32; 2] = if cfg!(feature = "client-wowforever") {
+    [136, 2641]
+} else {
+    [53480, 34026]
+};
+
 fn assert_pet_action_hover(index: u32) {
+    let [first, second] = PET_ACTION_SPELLS;
     let env = item_consumer_env();
     env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
     env.exec(&format!(
-        "local SLOT={index}\n{}",
+        "local SLOT, FIRST_ID, SECOND_ID = {index}, {first}, {second}\n{}",
         include_str!("fixtures/pet_action_tooltip_hover.lua")
     ))
     .unwrap();
 }
 
 #[test]
-fn original_pet_roar_of_sacrifice_hover() {
+fn original_first_pet_action_hover() {
     assert_pet_action_hover(1);
 }
 
 #[test]
-fn original_pet_kill_command_hover() {
+fn original_second_pet_action_hover() {
     assert_pet_action_hover(2);
 }
 

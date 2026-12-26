@@ -78,7 +78,8 @@ fn possess_spell_value(state: &mut LuaState, spell_id: u32) -> Val {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         return Val::Num(f64::from(spell_id));
     }
-    crate::spells::get_spell(spell_id).map_or(Val::Nil, |spell| create_string(state, spell.name))
+    crate::spell_lookup::get_spell_name(spell_id)
+        .map_or(Val::Nil, |name| create_string(state, name))
 }
 
 // VERIFIED (R88h201, Retail 70688): both first-slot getters read the shared spell ID.
@@ -98,9 +99,8 @@ fn push_retail_possession(state: &mut LuaState) -> LuaResult<u32> {
     };
     let icon = match texture {
         Some(path) => create_string(state, &path),
-        None => crate::spells::get_spell(spell_id).map_or(Val::Nil, |spell| {
-            Val::Num(f64::from(spell.icon_file_data_id))
-        }),
+        None => crate::spell_lookup::get_spell_icon(spell_id)
+            .map_or(Val::Nil, |icon| Val::Num(f64::from(icon))),
     };
     state.push(icon);
     state.push(Val::Num(f64::from(spell_id)));

@@ -79,8 +79,8 @@ fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
     let tooltip = compose_tooltip(state, TOOLTIP_TYPE_ARTIFACT_POWER, None);
-    if let Some(spell) = crate::spells::get_spell(spell_id) {
-        append_line(state, tooltip, LINE_TYPE_SPELL_NAME, spell.name, None);
+    if let Some(name) = crate::spell_lookup::get_spell_name(spell_id) {
+        append_line(state, tooltip, LINE_TYPE_SPELL_NAME, name, None);
     }
     let hides_rank_row = power.flags & (FLAG_RANK_ONE | FLAG_END_GAME_UNLINKED) != 0;
     if !hides_rank_row {
@@ -106,7 +106,7 @@ fn append_rank_description(
     tooltip: rilua::Val,
     spell_id: u32,
 ) -> LuaResult<()> {
-    if crate::spells::get_spell(spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(spell_id) {
         return Ok(());
     }
     let description = {

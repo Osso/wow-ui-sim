@@ -186,6 +186,9 @@ fn spell_description_for_item_location_uses_spell_text() {
         if C_Spell.GetSpellDescriptionForItemLocation(19750, location) ~= plain then
             return "description"
         end
+        if C_Spell.GetSpellDescriptionForItemLocation(3, location) ~= "" then
+            return "no simulator record"
+        end
         if select('#', C_Spell.GetSpellDescriptionForItemLocation(999999999, location)) ~= 0 then
             return "unknown"
         end

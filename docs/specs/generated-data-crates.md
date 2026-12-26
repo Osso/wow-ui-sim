@@ -27,7 +27,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - `Cargo.toml`, `Dockerfile`: dependency and build context wiring.
 - `tools/gen*.py`: Python generator paths, including `tools/gen_mythic_plus_season_maps.py` for the pinned Retail 12.1.5.70391 `MythicPlusSeasonTrackedMap` export.
 - `crates/sim-data/data/traits.rs`: generated trait catalog and Paladin tree regression; the pinned input hashes are in `data/spell-catalog/70391-refresh-source.json`.
-- `crates/sim-data/data/gen_spell_names.rs`, `crates/sim-data-profile/data/gen_area_table.rs`: Rust name-index generators.
+- `crates/sim-data-profile/data/gen_area_table.rs`: Rust name-index generator. `tools/gen_spell_table.py`: names and icons of all spells of each client ([client spell table](client-spell-table.md)).
 - `crates/sim-data/data/spells.rs`, `crates/sim-data/data/spell_descriptions.rs`: generated spell metadata and description rows. The [Retail mount tooltip spec](tooltip-spell-mount-identifiers.md#retail-ui74-mount-regression) defines the consumer checks for `23227` and `171850`.
 - `src/bin/wow_cli/main.rs`: path-based generator module registration.
 - `src/bin/wow_cli/gen_items.rs`, `crates/sim-data/data/items.rs`: include default heirloom IDs and their pinned DB2 rows.

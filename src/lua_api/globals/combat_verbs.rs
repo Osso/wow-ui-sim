@@ -31,12 +31,15 @@
 //! `missing_surface` so the real Rust bodies overwrite any pre-existing
 //! stub_nil entries that slipped through the stubs pass.
 
+#[cfg(not(collections_api))]
 use crate::c_api::action_macros::find_mount_spell;
+use crate::c_api::action_usability::{may_cast_by_id, may_cast_from_slot};
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
     self, CastTargetSnapshot, CastingState, SpellEffectResult, SpellTargetType,
 };
+use crate::lua_api::globals::font_strings_collection::mount_journal;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id, table_get,
@@ -64,13 +67,13 @@ const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
 
 fn spell_name(spell_id: u32) -> String {
     crate::spell_lookup::get_spell_name(spell_id)
-        .or_else(|| crate::spell_lookup::item_spell_name(spell_id))
+        .filter(|name| !name.is_empty())
         .map_or_else(|| format!("Spell {spell_id}"), str::to_string)
 }
 
 fn spell_icon(spell_id: u32) -> String {
-    crate::spell_lookup::get_spell(spell_id)
-        .and_then(|spell| crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id))
+    crate::spell_lookup::get_spell_icon(spell_id)
+        .and_then(crate::manifest_interface_data::get_texture_path)
         .unwrap_or(DEFAULT_ICON)
         .to_string()
 }
@@ -211,30 +214,14 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     }
 }
 
-/// The spell that the text of a cast names. Mists, Wrath, Era and Anniversary find only
-/// spells of the player's book. Forever also searches the catalogue, which names spells
-/// outside `known_spells`.
-#[cfg(not(feature = "retail-12-1-5"))]
-fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    let known = known_spell_by_name(state, name);
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return known;
-    }
-    known.or_else(|| {
-        spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
-    })
-}
-
 /// The spell that a macro names: only a spell that the player knows (clean room answers 241
-/// section 4 and 243 section 4), in a book or as a collected mount (answer 248). One leading
-/// `!` is not part of the name.
+/// section 4 and 243 section 4), also of a collected mount (answer 248). One leading `!` is not
+/// part of the name.
 pub(crate) fn known_macro_spell(state: &LuaState, text: &str) -> Option<u32> {
-    let name = text.strip_prefix('!').unwrap_or(text);
     #[cfg(modern_retail_api)]
-    let in_books = crate::c_api::action_macros::find_known_spell(state, text);
+    return crate::c_api::action_macros::find_known_spell(state, text);
     #[cfg(not(modern_retail_api))]
-    let in_books = known_spell_by_name(state, name);
-    in_books.or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
+    castable_spell_by_name(state, text.strip_prefix('!').unwrap_or(text))
 }
 
 /// The known spell of `Name` or `Name(subtext)`.
@@ -485,7 +472,8 @@ fn execute_instant_spell(
     );
     start_spell_channel(state, spell_id)?;
     start_instant_spell_cooldowns(state, spell_id)?;
-    dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))
+    dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))?;
+    mount_journal::finish_mount_spell(state, spell_id)
 }
 
 /// Reserve the ID that all events of the cast carry, and publish the request to the server.
@@ -719,15 +707,26 @@ fn dispatch_nonmacro_action_slot(
         }
         Some(CollectionAction::Mount { mount_id, .. }) => {
             // INFERRED R88h226: action identity is the journal mount ID.
-            return crate::lua_api::globals::font_strings_collection::mount_journal::summon_mount_by_id(state, mount_id);
+            return Ok(mount_journal::dismiss_if_active(state, Some(mount_id))?
+                || mount_journal::summon_mount_by_id(state, mount_id)?);
         }
         _ => {}
     }
     let Some(spell_id) = spell_id else {
         return Ok(false);
     };
-    execute_spell_on_optional_unit(state, spell_id, unit)?;
+    if may_cast_from_slot(&*borrow_state(state)?, spell_id)
+        && !dismiss_mount_of_spell(state, spell_id)?
+    {
+        execute_spell_on_optional_unit(state, spell_id, unit)?;
+    }
     Ok(true)
+}
+
+/// Whether the spell is that of the active mount, which this dismisses instead of a cast.
+fn dismiss_mount_of_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    let mount_id = mount_journal::mount_id_of_spell(&*borrow_state(state)?, spell_id);
+    mount_journal::dismiss_if_active(state, mount_id)
 }
 
 fn lookup_bar_button(state: &mut LuaState, bar_name: &str, id: u32) -> Val {
@@ -752,13 +751,15 @@ fn integer_table_entry(
         .unwrap_or(Val::Nil)
 }
 
-/// `CastSpellByID(spellId [, unit])` — set `SimState.casting` to the spell.
+/// `CastSpellByID(spellId [, unit])` — set `SimState.casting` to the spell. See [`may_cast_by_id`].
 pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = stack_u32(state, 1) else {
         return Ok(0);
     };
     let unit = Option::<String>::from_stack(state, 2)?;
-    execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
+    if may_cast_by_id(&*borrow_state(state)?, spell_id) {
+        execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
+    }
     Ok(0)
 }
 
@@ -822,15 +823,19 @@ fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
     spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
 }
 
-/// The spell that `CastSpellByName` casts. VERIFIED (Retail, answer 248 section 4): the lookup of
-/// the macros, so only a known spell, also of a mount. INFERRED: PTR does the same, and the other
-/// clients find a known mount too.
+/// The spell that `CastSpellByName` casts. VERIFIED (Retail, answers 248 section 4 and 303): the
+/// lookup of the macros, so only a known spell, also of a mount, and no recipe. INFERRED: PTR and
+/// Forever do the same, and the other clients find a collected mount too.
 fn castable_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     return known_macro_spell(state, name);
-    #[cfg(not(feature = "retail-12-1-5"))]
-    resolve_spell_id_by_name(state, name)
-        .or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
+    #[cfg(not(modern_retail_api))]
+    {
+        let known = known_spell_by_name(state, name);
+        #[cfg(not(collections_api))]
+        let known = known.or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name));
+        known
+    }
 }
 
 /// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell. A name without
@@ -846,6 +851,10 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if let Some(spell_id) = castable_spell_by_name(state, &name) {
+        // `!Name` always casts (clean room answer 305, item 1).
+        if !name.starts_with('!') && dismiss_mount_of_spell(state, spell_id)? {
+            return Ok(0);
+        }
         let unit = Option::<String>::from_stack(state, 2)?;
         execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
     }

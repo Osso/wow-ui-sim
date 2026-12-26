@@ -719,6 +719,7 @@ macro_rules! build_empty_sim_state {
             spellbook_auto_cast: HashMap::new(),
             #[cfg(modern_retail_api)]
             pending_spell_intros: Default::default(),
+            spell_intro_queue: Vec::new(),
             #[cfg(feature = "client-ptr")]
             spellbook_low_rank: HashSet::new(),
             spellbook_class_talents: HashSet::new(),
@@ -1639,6 +1640,7 @@ macro_rules! build_empty_sim_state {
             wrath_spell_slots: Default::default(),
             wrath_spell_selection: (None, None),
             known_spells: ::std::collections::HashSet::new(),
+            imported_bar_spells: ::std::collections::HashSet::new(),
             harmful_spells: ::std::collections::HashSet::new(),
             helpful_spells: ::std::collections::HashSet::new(),
             item_dressability: HashMap::new(),
@@ -2053,14 +2055,12 @@ fn retail_class_form(spell_id: u32) -> Option<ShapeshiftForm> {
 }
 
 fn spell_name_or_fallback<'a>(spell_id: u32, fallback: &'a str) -> &'a str {
-    crate::spells::get_spell(spell_id)
-        .map(|spell| spell.name)
-        .unwrap_or(fallback)
+    crate::spell_lookup::get_spell_name(spell_id).unwrap_or(fallback)
 }
 
 fn spell_texture_path(spell_id: u32) -> String {
-    crate::spells::get_spell(spell_id)
-        .and_then(|spell| crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id))
+    crate::spell_lookup::get_spell_icon(spell_id)
+        .and_then(crate::manifest_interface_data::get_texture_path)
         .unwrap_or("Interface/Icons/INV_Misc_QuestionMark")
         .to_string()
 }

@@ -214,6 +214,23 @@ fn a_health_cost_is_a_percentage_of_the_maximum_health() {
     );
 }
 
+/// Word of Mass Recall (OLD) has no simulator record and no row in the cooldown tables, which have
+/// each spell of these clients.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn a_spell_without_a_cooldown_row_has_no_global_cooldown() {
+    assert_eq!(wow_ui_sim::spell_recovery::global_cooldown_ms(3), None);
+    assert_eq!(
+        wow_ui_sim::spell_recovery::global_cooldown_ms(642),
+        Some(1500)
+    );
+}
+
 /// The function exists since 4.3.0.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
@@ -226,6 +243,33 @@ fn the_base_cooldown_has_no_haste() {
         assert(cooldown == 300000 and global == 1500, tostring(cooldown))
         assert(select('#', GetSpellBaseCooldown(999999999)) == 0)
     "#,
+    );
+}
+
+/// Healing Potion has the category cooldown, and Word of Mass Recall (OLD) has none. Neither has a
+/// simulator record. Ebon Might has a record, but these clients do not have the spell.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn the_base_cooldown_is_that_of_the_spells_of_the_client() {
+    let potion = if cfg!(feature = "client-mists") {
+        60_000
+    } else {
+        10_000
+    };
+    run(
+        &caster(0),
+        &format!(
+            r#"
+            local function values(spell) return strjoin(",", tostringall(GetSpellBaseCooldown(spell))) end
+            assert(values(439) == "{potion},0", values(439))
+            assert(values(3) == "0,0", values(3))
+            assert(select('#', GetSpellBaseCooldown(395296)) == 0)
+        "#
+        ),
     );
 }
 
@@ -279,6 +323,7 @@ fn caster_with_two_charges() -> WowLuaEnv {
     let (spell, seconds) = TWO_CHARGES;
     env.state().borrow_mut().action_bars.insert(17, spell);
     run(&env, &format!("SPELL, SECONDS = {spell}, {seconds}"));
+    run(&env, "A_Admin.LearnSpell(SPELL)");
     run(&env, CHARGE_HELPERS);
     env
 }
@@ -378,6 +423,7 @@ fn the_spells_of_a_charge_category_share_the_charges() {
         &env,
         r#"
         TargetUnit("enemy1")
+        A_Admin.LearnSpell(17962)
         CastSpellByID(17962)
         assert(C_Spell.GetSpellCharges(108685).currentCharges == 1)
         local current, maximum, start, duration, rate = GetSpellCharges(108685)

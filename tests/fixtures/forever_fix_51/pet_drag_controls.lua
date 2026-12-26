@@ -2,7 +2,7 @@ SetCVar('lockActionBars', '1')
 assert(Settings.GetValue('lockActionBars'))
 SetModifiedClick('PICKUPACTION', 'SHIFT')
 A_Admin.SetShiftKeyDown(false)
-local spell = assert(C_Spell.GetSpellInfo(53480))
+local spell = assert(C_Spell.GetSpellInfo(2649))
 A_Admin.SetPetActionSlot(1, spell.name, tostring(spell.iconID), spell.spellID)
 A_Admin.AdvanceTime(.6)
 local button = PetActionBar.actionButtons[1]

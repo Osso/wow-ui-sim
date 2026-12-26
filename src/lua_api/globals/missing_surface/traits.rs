@@ -134,6 +134,45 @@ fn config_spec_id(config_id: i32) -> Option<u32> {
     }
 }
 
+/// The spells that the committed ranks of the active class talents give. A staged rank gives no
+/// spell before the commit. The model has no ranks that the client grants without a purchase.
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) fn committed_talent_spells(sim: &crate::lua_api::SimState) -> impl Iterator<Item = u32> {
+    let talents = &sim.talents;
+    let loadout = talents.committed_loadout_state(talents.active_config_id);
+    loadout.into_iter().flat_map(move |loadout| {
+        let ranked = loadout.node_ranks.iter().filter(|&(_, &rank)| rank > 0);
+        ranked
+            .filter_map(|(id, _)| TRAIT_NODE_DB.get(id))
+            .filter(move |node| belongs_to_active_talents(node, sim))
+            .filter_map(move |node| ranked_node_spell(node, loadout))
+    })
+}
+
+#[cfg(feature = "retail-12-1-5")]
+fn ranked_node_spell(
+    node: &crate::traits::TraitNodeInfo,
+    loadout: &talent_state::TalentLoadoutState,
+) -> Option<u32> {
+    let selected = loadout.node_selections.get(&node.id);
+    let entry = TRAIT_ENTRY_DB.get(selected.or_else(|| node.entry_ids.first())?)?;
+    let definition = TRAIT_DEFINITION_DB.get(&entry.definition_id)?;
+    Some(definition.spell_id)
+}
+
+/// The host can change the class or the specialization without the talent config.
+#[cfg(feature = "retail-12-1-5")]
+fn belongs_to_active_talents(
+    node: &crate::traits::TraitNodeInfo,
+    sim: &crate::lua_api::SimState,
+) -> bool {
+    let spec = player_spec_id(sim);
+    let hero_subtree = (node.sub_tree_id != 0).then_some(node.sub_tree_id);
+    spec.and_then(class_talent_tree_for_spec) == Some(node.tree_id)
+        && check_spec_conditions_met_for_spec(node, spec)
+        && (hero_subtree.is_none() || hero_subtree == sim.talents.active_hero_subtree())
+}
+
 fn trait_node_spec_set(node: &crate::traits::TraitNodeInfo) -> u32 {
     node.cond_ids
         .iter()

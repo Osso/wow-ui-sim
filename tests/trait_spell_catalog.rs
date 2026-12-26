@@ -1,11 +1,12 @@
 //! Shared generated-catalog lookup contracts, not original-consumer RED proof.
 use std::collections::BTreeSet;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::spell_lookup::spell_exists;
 use wow_ui_sim::{spells, traits};
 
-#[test]
-fn dangling_70391_trait_spells_return_nil_info_and_no_texture() {
-    let missing: BTreeSet<u32> = traits::TRAIT_DEFINITION_DB
+/// The spells of the trait definitions that neither the simulator records nor the client has.
+fn dangling_trait_spells() -> BTreeSet<u32> {
+    traits::TRAIT_DEFINITION_DB
         .values()
         .flat_map(|definition| {
             [
@@ -14,14 +15,33 @@ fn dangling_70391_trait_spells_return_nil_info_and_no_texture() {
                 definition.visible_spell_id,
             ]
         })
-        .filter(|id| *id != 0 && spells::get_spell(*id).is_none())
-        .collect();
+        .filter(|&id| id != 0 && spells::get_spell(id).is_none() && !spell_exists(id))
+        .collect()
+}
+
+/// Mists, Wrath, Era and Anniversary have some of the 184 spells that Retail does not have.
+const DANGLING_COUNT: usize = if cfg!(feature = "client-mists") {
+    180
+} else if cfg!(feature = "client-wrath") {
+    182
+} else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+    183
+} else {
+    184
+};
+
+#[test]
+fn dangling_70391_trait_spells_return_nil_info_and_no_texture() {
+    let missing = dangling_trait_spells();
     // Concrete export census prevents an empty/vacuous unknown-lookup test.
     if cfg!(feature = "client-wowforever") {
         // camelot-traits-provenance.json: no SpellName or SpellMisc rows for these IDs.
-        assert_eq!(missing, BTreeSet::from([20234,22571,407669,426158,1309389,1310310,1322612]));
+        assert_eq!(
+            missing,
+            BTreeSet::from([20234, 22571, 407669, 426158, 1309389, 1310310, 1322612])
+        );
     } else {
-        assert_eq!(missing.len(), 184);
+        assert_eq!(missing.len(), DANGLING_COUNT);
         assert!(missing.contains(&316099));
     }
     let env = WowLuaEnv::new().unwrap();
@@ -39,7 +59,7 @@ fn same_build_trait_definitions_retain_missing_and_revised_spell_ids() {
     if cfg!(feature = "client-wowforever") {
         env.exec(r#"
             for _,row in ipairs({{134244,22571},{137633,20234}}) do
-                local missing=C_Traits.GetDefinitionInfo(row[1]); assert(missing.spellID==row[2]); assert(C_Spell.GetSpellInfo(row[2])==nil); assert(C_Spell.GetSpellDescription(row[2])=='')
+                local missing=C_Traits.GetDefinitionInfo(row[1]); assert(missing.spellID==row[2]); assert(C_Spell.GetSpellInfo(row[2])==nil); assert(select('#', C_Spell.GetSpellDescription(row[2]))==0)
             end
             for _,row in ipairs({{134816,5923},{134817,1224553}}) do
                 local definition=C_Traits.GetDefinitionInfo(row[1]); assert(definition.spellID==row[2]); local spell=C_Spell.GetSpellInfo(row[2]); assert(spell and spell.spellID==row[2])
@@ -52,7 +72,7 @@ fn same_build_trait_definitions_retain_missing_and_revised_spell_ids() {
         local missing = C_Traits.GetDefinitionInfo(121056)
         assert(missing.spellID == 316099)
         assert(C_Spell.GetSpellInfo(missing.spellID) == nil)
-        assert(C_Spell.GetSpellDescription(missing.spellID) == "")
+        assert(select('#', C_Spell.GetSpellDescription(missing.spellID)) == 0)
         local revised = C_Traits.GetDefinitionInfo(108697)
         assert(revised.spellID == 1252217)
         local spell = C_Spell.GetSpellInfo(revised.spellID)

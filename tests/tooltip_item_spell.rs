@@ -471,7 +471,7 @@ fn test_set_spell_by_id_populates_lines() {
 fn test_set_spell_by_id_uses_wrapped_description_for_tooltip_width() {
     let env = crate::common::env_with_tooltip_data();
 
-    env.exec("GameTooltip:SetSpellByID(375576)").unwrap();
+    env.exec("GameTooltip:SetSpellByID(642)").unwrap();
     prepare_tooltip_layout(&env);
 
     let state = env.state().borrow();
@@ -480,7 +480,7 @@ fn test_set_spell_by_id_uses_wrapped_description_for_tooltip_width() {
 
     assert!(
         frame.width >= 240.0,
-        "Divine Toll tooltip should not shrink to the short title width, got {}",
+        "Divine Shield tooltip should not shrink to the short title width, got {}",
         frame.width
     );
 }
@@ -625,20 +625,20 @@ fn test_set_spell_by_id_instant_cast() {
     env.state()
         .borrow_mut()
         .spell_tooltip_inputs
-        .entry(35395)
+        .entry(853)
         .or_default()
         .alternate_cast_text = Some("Instant".into());
-    env.exec("GameTooltip:SetSpellByID(35395)").unwrap();
+    env.exec("GameTooltip:SetSpellByID(853)").unwrap();
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let td = state.tooltips.get(&gt_id).unwrap();
-    assert_eq!(td.lines[0].left_text, "Crusader Strike");
+    assert_eq!(td.lines[0].left_text, "Hammer of Justice");
     let has_instant = td.lines.iter().any(|l| l.left_text == "Instant");
     assert!(has_instant, "Supplied alternate text should appear");
     drop(state);
     env.state().borrow_mut().spell_tooltip_inputs.clear();
-    env.exec("GameTooltip:SetSpellByID(35395)").unwrap();
+    env.exec("GameTooltip:SetSpellByID(853)").unwrap();
     assert!(
         !env.state()
             .borrow()
@@ -651,6 +651,11 @@ fn test_set_spell_by_id_instant_cast() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_set_spell_by_id_replaces_damage_placeholders_in_description() {
     let env = crate::common::env_with_tooltip_data();
@@ -684,6 +689,7 @@ fn test_set_spell_by_id_replaces_damage_placeholders_in_description() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
     let env = crate::common::env_with_tooltip_data();
@@ -718,6 +724,11 @@ fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_set_spell_by_id_replaces_armor_placeholder_for_shield_of_the_righteous() {
     let env = crate::common::env_with_tooltip_data();
