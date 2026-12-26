@@ -193,11 +193,9 @@ fn a_rage_cost_is_in_displayed_points() {
     );
 }
 
-/// Fireball. VERIFIED on Retail, Mists and Forever (clean room answer 323): the percentage is of the
-/// base mana.
-#[test]
-fn a_cost_in_percent_is_a_part_of_the_base_mana() {
-    let (of_20000, of_30000) = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+/// Fireball at a base mana of 20000 and of 30000. Era, Anniversary and Forever have a flat cost.
+fn fireball_costs() -> (i32, i32) {
+    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
         (200, 300)
     } else if cfg!(feature = "client-mists") {
         (800, 1200)
@@ -205,7 +203,14 @@ fn a_cost_in_percent_is_a_part_of_the_base_mana() {
         (1600, 2400)
     } else {
         (30, 30)
-    };
+    }
+}
+
+/// Fireball. VERIFIED on Retail, Mists and Forever (clean room answer 323): the percentage is of the
+/// base mana.
+#[test]
+fn a_cost_in_percent_is_a_part_of_the_base_mana() {
+    let (of_20000, of_30000) = fireball_costs();
     run(
         &caster(0),
         &format!(

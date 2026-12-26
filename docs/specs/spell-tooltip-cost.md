@@ -42,7 +42,8 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 - [ ] A part of the maximum health gives `HEALTH_COST_PCT`. Retail, PTR and Forever: the whole cost with a
   flat part, divided by the maximum health, times 100, in 32-bit floats. The number has one decimal, or
   none if the value is exactly whole. 15 percent is not exactly whole: `15.0% of Maximum Health`
-  (1454). Mists: the rounded number of the table, `15%`.
+  (1454). Mists: the rounded number of the table, `15%`. INFERRED: no cost line while the maximum health
+  is 0.
 - [ ] Amounts have digit groups and no abbreviation: `1,250 Mana`. Wrath has plain digits (INFERRED).
 - [ ] Forever: Warriors and Mages do not see combo points. The client tests 8388608 in their
   `ChrClasses.Flags`; the name of the flag is UNKNOWN.
@@ -115,6 +116,8 @@ client tables. The points without a tick have no run yet.
   its text starts with `40 `. The simulator shows `40 Chi`.
 - [ ] UNKNOWN: whether `C_Spell.GetSpellPowerCost` on Forever leaves out the combo points of Warriors and
   Mages. The simulator returns them.
+- [ ] No Forever spell of the table has a cost with a part of the maximum health (1454 has none there), so
+  only the unit test uses that rule on Forever.
 - [ ] `Uses 100% mana` has no texts of the other powers. No spell of the tables needs them.
 - [ ] The current power display of the player does not change the name of a cost.
 - [ ] Mists has a rule for a friendly minimum range that has no model.

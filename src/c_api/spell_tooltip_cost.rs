@@ -76,7 +76,7 @@ pub(crate) fn cost_text(sim: &SimState, cost: &SpellPowerCost) -> Option<CostTex
         return None;
     }
     if shows_health_percentage(cost) {
-        let percent = health_percentage(sim, cost, total);
+        let percent = health_percentage(sim, cost, total)?;
         return Some(CostText::global("HEALTH_COST_PCT", vec![percent]));
     }
     let amount = total_text(sim, min_cost_points(sim, cost), total);
@@ -100,13 +100,18 @@ fn bar_cost_text(text: &str, amount: &str) -> String {
 
 /// VERIFIED on Retail, PTR and Forever (answer 325, C): 32 bits in this order, so 15 percent is not
 /// exactly whole and gives `15.0`. Mists has the rounded number of the table.
-fn health_percentage(sim: &SimState, cost: &SpellPowerCost, total: i32) -> String {
-    if !ACTIVE.shares_retail_12_api() {
-        return plain_integer_text(sim, cost.cost_max_pct.round() as i32);
+/// INFERRED: no text without a maximum health, which has no percentage.
+fn health_percentage(sim: &SimState, cost: &SpellPowerCost, total: i32) -> Option<String> {
+    let maximum = sim.player.health_max;
+    if maximum <= 0 {
+        return None;
     }
-    let percent = total as f32 / sim.player.health_max as f32 * 100.0;
+    if !ACTIVE.shares_retail_12_api() {
+        return Some(plain_integer_text(sim, cost.cost_max_pct.round() as i32));
+    }
+    let percent = total as f32 / maximum as f32 * 100.0;
     let decimals = usize::from(percent.fract() > 0.0);
-    format!("{percent:.decimals$}")
+    Some(format!("{percent:.decimals$}"))
 }
 
 /// `25`, or `1 to 5` with an optional part.

@@ -179,3 +179,16 @@ fn a_percentage_of_the_health_has_the_float_error_of_the_client() {
         assert_eq!(cost_text(&env.state().borrow(), &cost), Some(expected));
     }
 }
+
+/// INFERRED: a flat part is a cost also without a maximum health, but it has no percentage.
+#[test]
+fn a_percentage_of_no_health_has_no_text() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetPlayerHealth(0, 0)").unwrap();
+    let mut cost = get_spell_power(1454).unwrap()[0];
+    cost.mana_cost = 100;
+    cost.cost_max_pct = 15.0;
+    let sim = env.state().borrow();
+    assert_eq!(sim.player.health_max, 0);
+    assert_eq!(cost_text(&sim, &cost), None);
+}

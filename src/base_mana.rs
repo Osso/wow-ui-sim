@@ -34,7 +34,7 @@ pub(crate) fn player_base_mana(sim: &SimState) -> Option<i32> {
 /// 0 for a class or a level that the table does not have.
 fn class_base_mana(rows: ClassRows, class_id: i32, level: i32) -> i32 {
     let levels = rows.iter().find(|(id, _)| i32::from(*id) == class_id);
-    let index = usize::try_from(level - 1).ok();
+    let index = usize::try_from(i64::from(level) - 1).ok();
     levels
         .zip(index)
         .and_then(|((_, levels), index)| levels.get(index).copied())
@@ -51,7 +51,9 @@ mod tests {
         for (class_id, level, want) in [(2, 1, 40), (2, 2, 55), (8, 2, 60), (2, 3, 0), (1, 1, 0)] {
             assert_eq!(class_base_mana(ROWS, class_id, level), want);
         }
-        assert_eq!(class_base_mana(ROWS, 2, 0), 0);
+        for level in [0, i32::MIN] {
+            assert_eq!(class_base_mana(ROWS, 2, level), 0);
+        }
     }
 
     /// VERIFIED table rows: a paladin of level 60, and one of level 90.

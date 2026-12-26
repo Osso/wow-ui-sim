@@ -146,7 +146,7 @@ fn says_all_mana(costs: &[SpellPowerCost]) -> bool {
 mod tests {
     use super::*;
 
-    /// All spells of the tables that use all mana have no cost.
+    /// Tests the rule only: the spells of the tables that use all mana have no cost row.
     #[test]
     fn a_spell_with_a_mana_cost_can_use_all_mana_on_each_client() {
         let is_older = matches!(ACTIVE, ClientProfile::Mists | ClientProfile::Wrath);
