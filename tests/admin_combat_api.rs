@@ -370,19 +370,50 @@ fn a_supplied_range_needs_a_real_spell_a_present_unit_and_a_boolean() {
         .unwrap();
 }
 
-#[cfg(modern_retail_api)]
+/// No client has both functions: Retail, PTR and Forever have `C_Spell.IsSpellInRange`, which gives
+/// booleans; the other clients have the global function, which gives 1 and 0.
 #[test]
-fn a_supplied_range_is_the_result_of_the_spell_query() {
+fn a_supplied_range_is_the_result_of_the_spell_query_of_the_client() {
     range_env()
         .exec(
             r#"
-            assert(C_Spell.IsSpellInRange(853, "player") == true)
+            A_Admin.LearnSpell(853)
+            local namespaced = C_Spell and C_Spell.IsSpellInRange
+            assert((namespaced == nil) ~= (IsSpellInRange == nil), "one spell query")
+            local query = namespaced or IsSpellInRange
+            local near, far = 1, 0
+            if namespaced then near, far = true, false end
+            local function expect(unit, value)
+                local actual = query(853, unit)
+                assert(actual == value, unit .. ": " .. tostring(actual))
+            end
+            expect("player", near)
+            A_Admin.SetSpellInRange(853, "player", false)
+            expect("player", far)
+            A_Admin.SetSpellInRange(853, "player", true)
+            expect("player", near)
+            A_Admin.SetSpellInRange(853, "player", nil)
+            expect("player", near)
+            TargetUnit("enemy1")
+            A_Admin.SetSpellInRange(853, "target", false)
+            expect("target", far)
+            A_Admin.SetSpellInRange(853, "target", nil)
+            expect("target", near)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn a_supplied_range_gives_the_action_a_range_requirement() {
+    range_env()
+        .exec(
+            r#"
             assert(not C_ActionBar.HasRangeRequirements(1))
             A_Admin.SetSpellInRange(853, "player", false)
-            assert(C_Spell.IsSpellInRange(853, "player") == false)
             assert(C_ActionBar.HasRangeRequirements(1))
             A_Admin.SetSpellInRange(853, "player", nil)
-            assert(C_Spell.IsSpellInRange(853, "player") == true)
             assert(not C_ActionBar.HasRangeRequirements(1))
             "#,
         )

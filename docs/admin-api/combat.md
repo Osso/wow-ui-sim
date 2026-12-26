@@ -56,8 +56,8 @@ Supplies whether a unit is in range of a spell. The simulator does not compute d
 - **spellID** `number` -- a spell of the client; another value raises an error
 - **unit** `string` -- a unit that exists now, for example `"target"`; another value raises an error. The value stays with this unit, also when it is no longer the target.
 - **inRange** `boolean` or `nil` -- `nil` clears the value, so the spell has no range check for this unit
-- **Affects:** `C_ActionBar.IsActionInRange` and `C_ActionBar.HasRangeRequirements` for a slot with the spell, `C_Spell.IsSpellInRange`, and on Wrath `IsActionInRange`. The player cannot cast the spell at a unit for which the value is `false`.
-- The legacy `IsSpellInRange` does not read this value.
+- **Affects:** `C_ActionBar.IsActionInRange` and `C_ActionBar.HasRangeRequirements` for a slot with the spell, the spell range query of the client (`C_Spell.IsSpellInRange` on Retail, PTR and Forever, `IsSpellInRange` on the others), and on Wrath `IsActionInRange`. The player cannot cast the spell at a unit for which the value is `false`.
+- The spell queries keep their rules for the spell and their return form: `C_Spell.IsSpellInRange` gives `true` or `false`, `IsSpellInRange` gives 1 or 0. Without a value, a unit that they can reach is in range.
 - **Fires:** nothing
 - **Example:**
 ```lua

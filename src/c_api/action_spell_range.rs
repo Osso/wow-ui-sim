@@ -12,13 +12,18 @@ pub struct ActionSpellRange {
 }
 
 pub(crate) fn lookup_range(sim: &crate::lua_api::SimState, slot: u32, unit: &str) -> Option<bool> {
+    supplied_range(sim, *sim.action_bars.get(&slot)?, unit)
+}
+
+/// The supplied value for `spell_id` and the unit that the token names now.
+pub(crate) fn supplied_range(
+    sim: &crate::lua_api::SimState,
+    spell_id: u32,
+    unit: &str,
+) -> Option<bool> {
+    let range = sim.action_spell_ranges.get(&spell_id)?;
     let target = crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot(sim, unit)?;
-    let spell = sim.action_bars.get(&slot)?;
-    sim.action_spell_ranges
-        .get(spell)?
-        .in_range_by_guid
-        .get(&target.guid)
-        .copied()
+    range.in_range_by_guid.get(&target.guid).copied()
 }
 
 /// `A_Admin.SetSpellInRange(spellID, unit, inRange)`: whether `unit` is in range of the spell.

@@ -11,6 +11,6 @@ Legacy `IsSpellInRange` accepts a known spell name or a spellbook slot and book 
 - `C_ActionBar.IsActionInRange`, `C_ActionBar.HasRangeRequirements`, `C_Spell.IsSpellInRange` and the Wrath `IsActionInRange` read this value, and a cast at a unit out of range is refused.
 - The value belongs to the GUID of the unit. `nil` clears it; a spell without any value has no range check.
 - A spell that the client does not have, a missing unit or a value that is not a boolean or nil raises an error and changes nothing.
-- The legacy `IsSpellInRange` does not read it.
+- The legacy `IsSpellInRange` (Wrath, Mists, Era, Anniversary) answers 1 or 0 from this value for a spell that its lookup finds. Without a value it answers from the reachability of the unit. No client has both this function and `C_Spell.IsSpellInRange`.
 
 Tests: `tests/admin_combat_api.rs`.

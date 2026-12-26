@@ -9,7 +9,8 @@
 //!                                          — Wrath only: the known set, or the pet
 //!                                            spellbook. The other clients have them from
 //!                                            the stock Blizzard_DeprecatedSpellBook
-//! - `IsSpellInRange(idOrName, unit)`     — unit in range AND spell known
+//! - `IsSpellInRange(idOrName, unit)`     — supplied range, else unit in range;
+//!                                            the spell must be known
 //! - `IsItemInRange(itemId, unit)`        — unit in range (sim has no
 //!                                            per-item range data)
 //! - `IsUsableSpell(id)`                  — the shared rule of `action_usability`
@@ -97,7 +98,8 @@ fn is_spell_known_or_overrides(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Legacy range: 1/0/nil observed in WoW 3.3.5a; name and nil policy
 /// for these profiles is user-approved, not native evidence. Mists returns nothing for a name
-/// that names no known spell with a book slot (answer 276 E).
+/// that names no known spell with a book slot (answer 276 E). A supplied range decides the
+/// result; without one, a reachable unit is in range.
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let book_form =
         matches!(stack_val(state, 1), Val::Num(_)) && matches!(stack_val(state, 3), Val::Str(_));
@@ -109,11 +111,12 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     if by_name && id.is_none() {
         return Ok(0);
     }
-    let valid_unit = crate::lua_api::globals::group_queries::unit_exists_in_state(&st, &unit)
+    let reachable = crate::lua_api::globals::group_queries::unit_exists_in_state(&st, &unit)
         && unit_is_reachable(&st, &unit);
-    let result = id
-        .filter(|_| valid_unit)
-        .map(|_| unit_is_reachable(&st, &unit));
+    let result = id.and_then(|id| {
+        crate::c_api::action_spell_range::supplied_range(&st, id, &unit)
+            .or_else(|| reachable.then_some(true))
+    });
     drop(st);
     state.push(result.map_or(Val::Nil, |value| Val::Num(if value { 1.0 } else { 0.0 })));
     Ok(1)
