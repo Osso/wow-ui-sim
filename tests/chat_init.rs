@@ -30,14 +30,8 @@ fn show_chat_frame_no_op_when_chat_frame1_absent() {
 #[test]
 fn show_chat_frame_sets_default_chat_frame_and_fake_chat() {
     let env = env();
-    // Provide a minimal ChatFrame1 stub with the WoW frame methods we use.
-    env.exec(
-        r#"
-        ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)
-        function ChatFrame1:_AddMessageSilent() end
-        "#,
-    )
-    .unwrap();
+    env.exec(r#"ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)"#)
+        .unwrap();
 
     let edit_box_is_absent: bool = env.eval("return ChatFrame1EditBox == nil").unwrap();
     assert!(edit_box_is_absent, "test requires no ChatFrame1EditBox");
@@ -77,13 +71,8 @@ fn wrath_vendor_code_sets_default_chat_frame() {
 #[test]
 fn fake_chat_pick_cycles_messages() {
     let env = env();
-    env.exec(
-        r#"
-        ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)
-        function ChatFrame1:_AddMessageSilent() end
-        "#,
-    )
-    .unwrap();
+    env.exec(r#"ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)"#)
+        .unwrap();
     wow_ui_sim::lua_api::chat_init::show_chat_frame(&env);
 
     // Pick the same channel twice — should return different messages on the
@@ -94,4 +83,25 @@ fn fake_chat_pick_cycles_messages() {
         msg1, msg2,
         "successive picks should cycle to the next message"
     );
+}
+
+/// Each of the four tickers posts to ChatFrame1.
+#[test]
+fn fake_chat_tickers_add_their_messages_to_the_chat_frame() {
+    let env = env();
+    env.exec(
+        r#"
+        ChatFrame1 = CreateFrame("ScrollingMessageFrame", "ChatFrame1", UIParent)
+        C_Timer.After = function(_, callback) callback() end
+        C_Timer.NewTicker = function(_, callback) callback() end
+        "#,
+    )
+    .unwrap();
+    wow_ui_sim::lua_api::chat_init::show_chat_frame(&env);
+
+    let sim = env.state().borrow();
+    let id = sim.widgets.get_id_by_name("ChatFrame1").unwrap();
+    let messages = &sim.message_frames[&id].messages;
+    assert_eq!(messages.len(), 4);
+    assert!(messages[2].text.contains("says: Anyone else lagging?"));
 }

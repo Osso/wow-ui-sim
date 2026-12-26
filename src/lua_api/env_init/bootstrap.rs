@@ -58,7 +58,7 @@ fn register_distinct_gfind(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) -> [Val; 7] {
+fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) -> [Val; 6] {
     use crate::client_profile::ACTIVE;
     let (_, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     [
@@ -68,7 +68,6 @@ fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) 
         Val::Bool(retire_glue_owner_defaults),
         Val::Bool(cfg!(feature = "retail-12-1-5")),
         Val::Bool(ACTIVE.uses_retail_model()),
-        Val::Bool(ACTIVE.shares_retail_12_api()),
     ]
 }
 

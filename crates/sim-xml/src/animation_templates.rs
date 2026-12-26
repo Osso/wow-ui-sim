@@ -2,7 +2,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
-use super::template::{lookup_ascii_template, xml_template_names};
+use super::template::{append_unique_mixins, lookup_ascii_template, xml_template_names};
 use super::{
     AnimationElement, AnimationGroupXml, AnimationXml, FrameXml, KeyValuesXml, ScriptsXml,
     get_actor_template, get_anim_group_template, get_font_string_template, get_template,
@@ -58,6 +58,44 @@ pub fn find_animation_factory_node(name: &str) -> Option<AnimationXml> {
     find_other_factory_node(name).or_else(|| find_factory_font_node(name))
 }
 
+/// The nodes that the factory applies for `node`, parents first. The factory itself warns about
+/// a missing or recursive parent; here it adds nothing.
+pub fn animation_factory_layers(name: &str, node: &AnimationXml) -> Vec<AnimationXml> {
+    let mut layers = Vec::new();
+    append_factory_layers(node, &mut vec![name.to_ascii_lowercase()], &mut layers);
+    layers
+}
+
+fn append_factory_layers(
+    node: &AnimationXml,
+    visiting: &mut Vec<String>,
+    layers: &mut Vec<AnimationXml>,
+) {
+    for name in xml_template_names(node.inherits.as_deref()) {
+        let key = name.to_ascii_lowercase();
+        if visiting.contains(&key) {
+            continue;
+        }
+        let Some(parent) = find_animation_factory_node(name) else {
+            continue;
+        };
+        visiting.push(key);
+        append_factory_layers(&parent, visiting, layers);
+        visiting.pop();
+    }
+    layers.push(node.clone());
+}
+
+/// The mixins of an animation, inherited ones first. `layers` are its nodes, parents first.
+pub fn collect_animation_mixins(layers: &[AnimationXml]) -> Vec<String> {
+    let mut mixins = Vec::new();
+    let mut seen_mixins = HashSet::new();
+    for layer in layers {
+        append_unique_mixins(&mut mixins, &mut seen_mixins, layer.mixin.as_deref());
+    }
+    mixins
+}
+
 fn find_factory_font_node(name: &str) -> Option<AnimationXml> {
     let key = name.to_ascii_lowercase();
     FACTORY_FONT_NAMES.with(|names| names.borrow().contains(&key).then(AnimationXml::default))
@@ -70,6 +108,7 @@ fn project_frame_node(frame: &FrameXml) -> AnimationXml {
         .collect();
     AnimationXml {
         inherits: frame.inherits.clone(),
+        mixin: frame.combined_mixin(),
         scripts: frame.scripts_merged().map(Box::new),
         key_values: Some(KeyValuesXml { values }),
         ..AnimationXml::default()
@@ -80,6 +119,7 @@ fn find_other_factory_node(name: &str) -> Option<AnimationXml> {
     if let Some(texture) = get_texture_template(name) {
         return Some(project_shared_node(
             texture.inherits,
+            texture.mixin,
             texture.scripts,
             texture.key_values,
         ));
@@ -87,6 +127,7 @@ fn find_other_factory_node(name: &str) -> Option<AnimationXml> {
     if let Some(text) = get_font_string_template(name) {
         return Some(project_shared_node(
             text.inherits,
+            text.mixin,
             text.scripts,
             text.key_values,
         ));
@@ -95,16 +136,23 @@ fn find_other_factory_node(name: &str) -> Option<AnimationXml> {
         return Some(project_group_node(group));
     }
     let actor = get_actor_template(name)?;
-    Some(project_shared_node(actor.inherits, actor.scripts, None))
+    Some(project_shared_node(
+        actor.inherits,
+        actor.mixin,
+        actor.scripts,
+        None,
+    ))
 }
 
 fn project_shared_node(
     inherits: Option<String>,
+    mixin: Option<String>,
     scripts: Option<ScriptsXml>,
     key_values: Option<KeyValuesXml>,
 ) -> AnimationXml {
     AnimationXml {
         inherits,
+        mixin,
         scripts: scripts.map(Box::new),
         key_values,
         ..AnimationXml::default()
@@ -121,7 +169,12 @@ fn project_group_node(group: AnimationGroupXml) -> AnimationXml {
             _ => {}
         }
     }
-    project_shared_node(group.inherits, Some(scripts), Some(KeyValuesXml { values }))
+    project_shared_node(
+        group.inherits,
+        group.mixin,
+        Some(scripts),
+        Some(KeyValuesXml { values }),
+    )
 }
 
 fn resolve_animation_template_names<'a>(

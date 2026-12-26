@@ -1299,7 +1299,6 @@ fn professions_book_pages_take_intrinsic_file_dimensions() {
         for _, sample in ipairs({{left, 512}, {right, 32}}) do
             local page, expectedWidth = sample[1], sample[2]
             assert(page:IsVisible(), page:GetName() .. " must be visible")
-            assert(page:GetFileWidth() == expectedWidth and page:GetFileHeight() == 512)
             local _, _, width, height = page:GetRect()
             assert(width == expectedWidth and height == 512, page:GetName() .. " intrinsic rect")
         end

@@ -14,12 +14,13 @@ for pin in FlightMapFrame:EnumeratePinsByTemplate('FlightMap_FlightPointPinTempl
     if pin.taxiNodeData.slotIndex == slot then target = pin end
 end
 assert(target and target:IsVisible() and TaxiNodeCost(slot) == price)
-UIErrorsFrame:Clear()
+local shownErrors = {}
+hooksecurefunc(UIErrorsFrame, 'AddMessage', function(_, text) shownErrors[#shownErrors+1] = text end)
 A_Admin.SetMoney(price - 1); tick()
 target:OnClick('LeftButton'); tick()
 assert(FlightMapFrame:IsVisible() and GetMoney() == price - 1 and not UnitOnTaxi('player'))
-assert(UIErrorsFrame:GetNumMessages() == 1, 'unaffordable flight did not show an error: '..slot)
-assert(UIErrorsFrame:GetMessageInfo(1) == ERR_TAXINOTENOUGHMONEY)
+assert(#shownErrors == 1, 'unaffordable flight did not show an error: '..slot)
+assert(shownErrors[1] == ERR_TAXINOTENOUGHMONEY)
 A_Admin.SetMoney(price); tick()
 target:OnClick('LeftButton'); tick()
 assert(not FlightMapFrame:IsVisible() and GetMoney() == 0 and UnitOnTaxi('player'))

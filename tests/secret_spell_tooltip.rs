@@ -157,12 +157,14 @@ fn tooltip_numeric_secret_misses_and_never_secret_controls() {
         invoke(
             &env,
             r#"
+            -- Clean room answer 238: an unknown spell gives no value.
+            assert(select('#', C_TooltipInfo.GetSpellByID(Missing)) == 0)
+            assert(select('#', C_TooltipInfo.GetMountBySpellID(Missing)) == 1)
+            local data = C_TooltipInfo.GetMountBySpellID(Missing)
+            assert(type(data) == 'table' and #data.lines == 0)
+            assert(issecretvalue(data.id), 'unknown identity remains secret')
+            if canaccessvalue(data.id) then assert(secretunwrap(data.id) == 900002) end
             for _, query in ipairs({C_TooltipInfo.GetSpellByID, C_TooltipInfo.GetMountBySpellID}) do
-                assert(select('#', query(Missing)) == 1)
-                local data = query(Missing)
-                assert(type(data) == 'table' and #data.lines == 0)
-                assert(issecretvalue(data.id), 'unknown identity remains secret')
-                if canaccessvalue(data.id) then assert(secretunwrap(data.id) == 900002) end
                 for _, invalid in ipairs({Fraction, Negative, Overflow, Nan, Infinite, SecretString, SecretFlag, {}}) do
                     assert(not pcall(query, invalid))
                 end
@@ -216,27 +218,26 @@ fn tooltip_numeric_secret_direct_arity_identity_and_model_preservation() {
                 );
             }
         }
-        for query in ["GetSpellByID", "GetMountBySpellID"] {
-            for selector in ["900002", "Missing"] {
-                invoke(
-                    &env,
-                    &format!(
-                        r#"
-                    assert(select('#', C_TooltipInfo.{query}({selector})) == 1)
-                    DirectTooltipData = C_TooltipInfo.{query}({selector})
-                    assert(next(DirectTooltipData.lines) == nil)
-                    assert(issecretvalue(DirectTooltipData.id) == issecretvalue({selector}))
-                "#
-                    ),
-                    tainted,
-                );
-                let id: rilua::Val = env.eval("return DirectTooltipData.id").unwrap();
-                let lua = env.lua();
-                assert_eq!(
-                    rilua::table_security::unwrap_secret(lua.state(), id).unwrap(),
-                    rilua::Val::Num(900002.0)
-                );
-            }
+        for selector in ["900002", "Missing"] {
+            invoke(
+                &env,
+                &format!(
+                    r#"
+                assert(select('#', C_TooltipInfo.GetSpellByID({selector})) == 0)
+                assert(select('#', C_TooltipInfo.GetMountBySpellID({selector})) == 1)
+                DirectTooltipData = C_TooltipInfo.GetMountBySpellID({selector})
+                assert(next(DirectTooltipData.lines) == nil)
+                assert(issecretvalue(DirectTooltipData.id) == issecretvalue({selector}))
+            "#
+                ),
+                tainted,
+            );
+            let id: rilua::Val = env.eval("return DirectTooltipData.id").unwrap();
+            let lua = env.lua();
+            assert_eq!(
+                rilua::table_security::unwrap_secret(lua.state(), id).unwrap(),
+                rilua::Val::Num(900002.0)
+            );
         }
     }
     assert_eq!(env.state().borrow().spell_id_aliases, original_aliases);

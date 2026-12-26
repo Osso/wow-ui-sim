@@ -1,160 +1,97 @@
-//! Integration tests for `ModelScene:ClearScene()`.
+#![cfg(not(feature = "client-wrath"))]
+//! `ClearScene` releases the actors of a scene. `AlliedRacesFrameMixin:UpdateModel` calls it before
+//! it selects the scene of a race.
 //!
-//! Surfaced by `AlliedRacesFrameMixin:UpdateModel`
-//! (`Blizzard_AlliedRacesFrameUI.lua:142`), which calls
-//! `self.ModelScene:ClearScene()` before re-creating actors for the
-//! newly-selected race. Mirrors `ModelSceneMixin:ReleaseAllActors`
-//! (`Blizzard_SharedXML/ModelSceneMixin.lua:217`) — every actor must be
-//! detached from the scene so subsequent CreateActor calls start clean.
+//! `ClearScene` is a method of the original `ModelSceneMixin` (`Blizzard_SharedXML/ModelSceneMixin.lua`),
+//! not of the native ModelScene type: the scene must come from `ModelSceneMixinTemplate`. The Wrath
+//! client does not ship this mixin.
 
-use wow_ui_sim::lua_api::WowLuaEnv;
+use crate::common::env_with_model_scenes;
 
 #[test]
-fn clear_scene_method_exists_on_model_scene() {
-    let env = WowLuaEnv::new().expect("env");
-    let kind: String = env
-        .eval(
+fn clear_scene_comes_from_the_mixin_only() {
+    env_with_model_scenes()
+        .exec(
             r#"
-            local scene = CreateFrame("ModelScene", "TestSceneClearMethodExists")
-            return type(scene.ClearScene)
+            assert(type(NewScene().ClearScene) == "function")
+            assert(CreateFrame("ModelScene").ClearScene == nil, "no native ClearScene")
             "#,
         )
         .unwrap();
-    assert_eq!(kind, "function");
 }
 
 #[test]
-fn clear_scene_drops_every_actor_from_the_pool() {
-    let env = WowLuaEnv::new().expect("env");
-    env.exec(
-        r#"
-            local scene = CreateFrame("ModelScene", "TestSceneClearDropsActors")
-            scene:CreateActor("alpha")
-            scene:CreateActor("beta")
-            scene:CreateActor("gamma")
-            BEFORE = scene:GetNumActors()
+fn clear_scene_releases_every_actor_and_forgets_the_scene() {
+    env_with_model_scenes()
+        .exec(
+            r#"
+            local scene = NewScene()
+            scene:TransitionToModelSceneID(727, 1, 0, true)
+            assert(scene:GetNumActiveActors() == 16)
             scene:ClearScene()
-            AFTER = scene:GetNumActors()
-            POST_INDEX = scene:GetActorAtIndex(1)
-        "#,
-    )
-    .unwrap();
-    let before: f64 = env.eval("return BEFORE").unwrap();
-    let after: f64 = env.eval("return AFTER").unwrap();
-    let post_index_is_nil: bool = env.eval("return POST_INDEX == nil").unwrap();
-    assert_eq!(
-        before, 3.0,
-        "three actors should be active before ClearScene"
-    );
-    assert_eq!(after, 0.0, "ClearScene must leave the pool empty");
-    assert!(
-        post_index_is_nil,
-        "GetActorAtIndex(1) must return nil after ClearScene drains the pool"
-    );
+            assert(scene:GetNumActiveActors() == 0)
+            assert(scene:GetActorByTag("player") == nil and scene.modelSceneID == nil)
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]
 fn clear_scene_on_empty_pool_is_a_noop() {
-    let env = WowLuaEnv::new().expect("env");
-    env.exec(
-        r#"
-            local scene = CreateFrame("ModelScene", "TestSceneClearEmpty")
+    env_with_model_scenes()
+        .exec(
+            r#"
+            local scene = NewScene()
             scene:ClearScene()
-            COUNT = scene:GetNumActors()
-        "#,
-    )
-    .unwrap();
-    let count: f64 = env.eval("return COUNT").unwrap();
-    assert_eq!(count, 0.0, "ClearScene on an empty pool must not error");
+            assert(scene:GetNumActiveActors() == 0)
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]
-fn clear_scene_lets_subsequent_create_actor_repopulate() {
-    // Mirrors AlliedRacesFrameMixin:UpdateModel — ClearScene followed
-    // by TransitionToModelSceneID (which itself runs CreateActor under
-    // the hood). The replacement actors must show up at fresh indices
-    // starting from 1 with no ghosts from the prior call.
-    let env = WowLuaEnv::new().expect("env");
-    env.exec(
-        r#"
-            local scene = CreateFrame("ModelScene", "TestSceneClearRepopulate")
-            scene:CreateActor("old1")
-            scene:CreateActor("old2")
+fn clear_scene_lets_the_next_transition_repopulate() {
+    env_with_model_scenes()
+        .exec(
+            r#"
+            local scene = NewScene()
+            scene:TransitionToModelSceneID(727, 1, 0, true)
             scene:ClearScene()
-            local fresh = scene:CreateActor("fresh")
-            COUNT = scene:GetNumActors()
-            FIRST_IS_FRESH = (scene:GetActorAtIndex(1) == fresh)
-        "#,
-    )
-    .unwrap();
-    let count: f64 = env.eval("return COUNT").unwrap();
-    let first_is_fresh: bool = env.eval("return FIRST_IS_FRESH").unwrap();
-    assert_eq!(
-        count, 1.0,
-        "after ClearScene + one CreateActor, exactly one actor should be active"
-    );
-    assert!(
-        first_is_fresh,
-        "the first slot after ClearScene must hold the newly-created actor, not a stale entry"
-    );
+            scene:TransitionToModelSceneID(727, 1, 0, true)
+            assert(scene:GetNumActiveActors() == 16, "no actor of the first transition stays active")
+            assert(scene:GetActorByTag("player"):IsShown())
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]
 fn clear_scene_is_per_scene() {
-    let env = WowLuaEnv::new().expect("env");
-    env.exec(
-        r#"
-            local a = CreateFrame("ModelScene", "TestSceneClearA")
-            local b = CreateFrame("ModelScene", "TestSceneClearB")
-            a:CreateActor("a1")
-            a:CreateActor("a2")
-            b:CreateActor("b1")
+    env_with_model_scenes()
+        .exec(
+            r#"
+            local a, b = NewScene(), NewScene()
+            a:TransitionToModelSceneID(727, 1, 0, true)
+            b:TransitionToModelSceneID(727, 1, 0, true)
             a:ClearScene()
-            A_COUNT = a:GetNumActors()
-            B_COUNT = b:GetNumActors()
-        "#,
-    )
-    .unwrap();
-    let a_count: f64 = env.eval("return A_COUNT").unwrap();
-    let b_count: f64 = env.eval("return B_COUNT").unwrap();
-    assert_eq!(
-        a_count, 0.0,
-        "ClearScene on scene A must drain only A's pool"
-    );
-    assert_eq!(
-        b_count, 1.0,
-        "ClearScene on scene A must leave scene B's actors untouched"
-    );
+            assert(a:GetNumActiveActors() == 0 and b:GetNumActiveActors() == 16)
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]
-fn clear_scene_detaches_actors_from_scene_parent() {
-    // ReleaseAllActors hides and resets the actor; the closest analog
-    // in the simulator is reparenting it away from the scene. This
-    // matches what scene_take_actor does for a single actor and
-    // prevents the orphaned actor from continuing to render under the
-    // scene's transform.
-    let env = WowLuaEnv::new().expect("env");
-    env.exec(
-        r#"
-            local scene = CreateFrame("ModelScene", "TestSceneClearReparent")
-            local actor = scene:CreateActor("solo")
-            PARENT_BEFORE = actor:GetParent()
+fn clear_scene_hides_the_actors_and_keeps_them_in_the_pool() {
+    env_with_model_scenes()
+        .exec(
+            r#"
+            local scene = NewScene()
+            scene:TransitionToModelSceneID(727, 1, 0, true)
+            local actor = scene:GetActorByTag("player")
+            assert(actor:IsShown())
             scene:ClearScene()
-            PARENT_AFTER = actor:GetParent()
-        "#,
-    )
-    .unwrap();
-    let scene_parent_match: bool = env
-        .eval("return PARENT_BEFORE and PARENT_BEFORE:GetName() == 'TestSceneClearReparent'")
+            assert(not actor:IsShown() and actor:GetParent() == scene)
+            "#,
+        )
         .unwrap();
-    let detached_after: bool = env.eval("return PARENT_AFTER == nil").unwrap();
-    assert!(
-        scene_parent_match,
-        "before ClearScene the actor should still be parented to the scene"
-    );
-    assert!(
-        detached_after,
-        "after ClearScene the actor must be detached from the scene"
-    );
 }

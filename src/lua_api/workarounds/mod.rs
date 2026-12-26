@@ -222,7 +222,7 @@ fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::global_placeholder_tables::apply_bootstrap(lua)?;
-    temporary::frame_helper_defaults::apply_bootstrap(lua)?;
+    temporary::layout_dirty_bridge::apply_bootstrap(lua)?;
     crate::c_api::c_event_scheduler::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::event_scheduler_state::apply_bootstrap(lua)?;
@@ -803,9 +803,8 @@ mod tests {
 
     #[test]
     fn runtime_surface_exposes_post_load_patch_globals() {
-        // patch_runtime_surface_for_addon_load and the CreateFrame wrapper in
-        // frame_helper_defaults.rs call these by global name from other
-        // chunks; if the bootstrap keeps them local, the arms silently no-op.
+        // patch_runtime_surface_for_addon_load calls these by global name from
+        // other chunks; if the bootstrap keeps them local, it silently no-ops.
         let env = WowLuaEnv::new().expect("env should initialize");
         for patch_fn in [
             "__wow_patch_character_select_nav_bar",

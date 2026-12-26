@@ -8,7 +8,7 @@ mod access_restrictions;
 mod attributes;
 pub(crate) mod callbacks;
 mod events;
-pub(crate) use events::accept_xml_script;
+pub(crate) use events::{accept_xml_script, client_has_script};
 mod helpers;
 mod rolesets;
 pub(crate) mod script_input;

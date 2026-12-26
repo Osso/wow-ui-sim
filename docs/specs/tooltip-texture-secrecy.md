@@ -15,6 +15,9 @@ Bounded contracts for Retail audit rows `prose-2026-03-31-136` (texture insertio
 ### Text-line lifetime — March 25
 
 - [x] Replacing a cached tooltip FontString's authentic secret text with public text restores addon readability without declassifying a different still-secret line.
+- [x] Secret text given to `GameTooltip:SetText` makes the FontString of line 1 unreadable to an addon; public text makes it readable again.
+- [x] `AddLine` and `AddDoubleLine` accept secret text. Each FontString is unreadable to an addon only if its own text argument was secret. **VERIFIED** for `AddLine` (clean room answer 238); **INFERRED** for `AddDoubleLine`.
+- [x] `AppendText` accepts secret text and does not change the secrecy of line 1 ([AppendText](tooltip-layout-timing.md#appendtext)).
 - [x] Hiding/re-showing a tooltip or adding textures does not declassify unchanged secret text in cached line FontStrings.
 - [x] Clearing and repopulating a tooltip reuses its cached FontString with readable new public text, not the historical secret-origin denial.
 

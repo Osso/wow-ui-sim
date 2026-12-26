@@ -111,7 +111,6 @@ pub(crate) mod fog_of_war_pin;
 #[cfg(all(test, feature = "client-wowforever"))]
 pub(crate) mod forever_bank_capability_defaults;
 pub(crate) mod formatting_utility_defaults;
-pub(crate) mod frame_helper_defaults;
 pub(crate) mod game_rules_namespace_fallback;
 pub(crate) mod game_time_calendar_invites;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -144,6 +143,7 @@ pub(crate) mod item_targeting_defaults;
 pub(crate) mod item_upgrade_availability_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod kiosk_namespace_defaults;
+pub(crate) mod layout_dirty_bridge;
 pub(crate) mod legacy_action_bar_globals;
 pub(crate) mod legacy_container_globals;
 pub(crate) mod legacy_spell_globals;

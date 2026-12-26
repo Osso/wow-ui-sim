@@ -20,7 +20,6 @@ fn login_chat_fixture_skip_does_not_change_legacy_startup() {
         env.exec(
             r#"
             ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)
-            function ChatFrame1:_AddMessageSilent() end
             _FakeChat = nil
             "#,
         )

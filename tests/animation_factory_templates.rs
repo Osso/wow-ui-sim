@@ -1,4 +1,5 @@
 //! Real TOC/XML animation templates and CreateAnimation item 43 boundaries.
+use crate::common::{blizzard_ui_dir, load_blizzard_addon_lua_files};
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -389,4 +390,51 @@ fn animation_template_registry_is_cleared_for_a_new_environment() {
     "#,
     )
     .unwrap();
+}
+
+const STOCK_OFFSET_XML: &str = r#"<Ui>
+      <Frame name="OffsetFixture" parent="UIParent">
+        <Size x="10" y="10"/>
+        <Anchors><Anchor point="CENTER"/></Anchors>
+        <Animations><AnimationGroup parentKey="Swing">
+          <Animation parentKey="Move" inherits="PointsOffsetAnimationTemplate" duration="1">
+            <KeyValues><KeyValue key="offsetFromX" value="-30" type="number"/></KeyValues>
+          </Animation>
+        </AnimationGroup></Animations>
+      </Frame>
+    </Ui>"#;
+
+const CHECK_STOCK_OFFSET: &str = r#"
+      local swing = OffsetFixture.Swing
+      local made = swing:CreateAnimation("Animation", nil, "PointsOffsetAnimationTemplate")
+      for name, method in pairs(PointsOffsetAnimationMixin) do
+        assert(swing.Move[name] == method and made[name] == method, name)
+      end
+      local x, y = swing.Move:GetOffsetFrom()
+      assert(x == -30 and y == 0, "the key value of the instance is not kept")
+      swing:Play()
+"#;
+
+/// `Blizzard_EncounterWarnings` moves its text and icons with this template.
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn the_stock_points_offset_template_gives_its_mixin_and_moves_the_target() {
+    let env = WowLuaEnv::new().unwrap();
+    let ui = blizzard_ui_dir();
+    load_blizzard_addon_lua_files(&env, &ui, "Blizzard_SharedXMLBase", &["MathUtil.lua"]);
+    load_blizzard_addon_lua_files(&env, &ui, "Blizzard_SharedXML", &["AnimationTemplates.lua"]);
+    let stock = ui.join("Blizzard_SharedXML/AnimationTemplates.xml");
+    let templates = std::fs::read_to_string(&stock).unwrap();
+    let start = templates
+        .find("<Animation name=\"PointsOffsetAnimationTemplate\"")
+        .unwrap();
+    let end = start + templates[start..].find("</Animation>").unwrap() + "</Animation>".len();
+    let _templates = load_fixture(&env, &format!("<Ui>{}</Ui>", &templates[start..end]));
+    let _fixture = load_fixture(&env, STOCK_OFFSET_XML);
+    env.exec(CHECK_STOCK_OFFSET).unwrap();
+    env.fire_on_update(0.5).unwrap();
+    let x: f64 = env
+        .eval("return (select(4, OffsetFixture:GetPoint(1)))")
+        .unwrap();
+    assert_eq!(x, -15.0, "the target must be half way");
 }

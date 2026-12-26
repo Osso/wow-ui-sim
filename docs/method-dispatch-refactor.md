@@ -75,9 +75,6 @@ Global methods (92) resolve for all types. Type-specific methods resolve only fo
 
 The next method-dispatch tasks are:
 
-- keep trimming `diff_methods_extra.txt` by fixing registry ownership for types that still expose
-  too many methods in discovery
-- add diff-driven coverage so future method-surface changes fail only when intentional
 - optionally collapse runtime dispatch and metatable exposure onto one direct Rust lookup path
 
 ### Per-Type Metatable for Wowless

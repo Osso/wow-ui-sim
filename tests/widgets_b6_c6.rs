@@ -132,21 +132,23 @@ fn b6_c6_retail_scrolling_history_remains_immediate_across_update() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        B6Retail = CreateFrame('ScrollingMessageFrame')
-        B6Retail:AddMessage('retained', 0.25, 0.5, 0.75)
-        assert(B6Retail:GetNumMessages() == 1)
+        local f = CreateFrame('ScrollingMessageFrame', 'B6Retail')
+        f:AddMessage('retained', 0.25, 0.5, 0.75)
     "#,
     )
     .unwrap();
+    let assert_retained = || {
+        let sim = env.state().borrow();
+        let id = sim.widgets.get_id_by_name("B6Retail").unwrap();
+        let [message] = sim.message_frames[&id].messages.as_slice() else {
+            panic!("expected one message");
+        };
+        assert_eq!(message.text, "retained");
+        assert_eq!([message.r, message.g, message.b], [0.25, 0.5, 0.75]);
+    };
+    assert_retained();
     env.fire_on_update(0.0).unwrap();
-    env.exec(
-        r#"
-        assert(B6Retail:GetNumMessages() == 1)
-        local text, r, g, b = B6Retail:GetMessageInfo(1)
-        assert(text == 'retained' and r == 0.25 and g == 0.5 and b == 0.75)
-    "#,
-    )
-    .unwrap();
+    assert_retained();
 }
 
 #[test]

@@ -103,7 +103,7 @@ fn player_model_variants_all_map_to_player_model() {
     );
     assert_eq!(
         resolve(&XmlElement::DressUpModel(f.clone())),
-        Some(("PlayerModel", None))
+        Some(("DressUpModel", None))
     );
 }
 

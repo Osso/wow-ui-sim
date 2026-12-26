@@ -193,7 +193,8 @@ impl<'a> LoaderEnv<'a> {
                 ' '
             };
             let source = format!(
-                "local __args, __wow_evaluate_xml_wrapper, __wow_reject_xml_script = ...{separator}{code}"
+                "local __args, {} = ...{separator}{code}",
+                crate::loader::helpers::XML_HELPER_LOCALS
             );
             let func = Self::load_dynamic_chunk_without_slots(state, &source, "loader-exec")?;
             self.apply_generated_chunk_environment(state, &func)?;
@@ -204,17 +205,15 @@ impl<'a> LoaderEnv<'a> {
         })
     }
 
-    fn generated_values(state: &mut LuaState, args: &[GeneratedChunkArg]) -> Result<[Val; 3]> {
-        use super::globals::loader_script_bindings::{
-            evaluate_xml_wrapper_value, reject_xml_script_value,
-        };
+    fn generated_values(state: &mut LuaState, args: &[GeneratedChunkArg]) -> Result<[Val; 4]> {
         let args = if args.is_empty() {
             Val::Nil
         } else {
             create_generated_args_table(state, args)?
         };
-        let evaluate = evaluate_xml_wrapper_value(state);
-        Ok([args, evaluate, reject_xml_script_value(state)])
+        let [evaluate, accept, set_binding] =
+            super::globals::loader_script_bindings::xml_helper_values(state);
+        Ok([args, evaluate, accept, set_binding])
     }
 
     pub fn exec_with_varargs(

@@ -1,13 +1,8 @@
 //! `SecureHandler*` functions of the client's `SecureHandlers.lua`, loaded with
-//! the restricted environment. The `frame:CallMethod` tests cover the
-//! simulator's own frame method and use a bare environment.
+//! the restricted environment.
 
 use crate::common::restricted_addon_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
-}
 
 /// Defines `header()`, `named(name)` and `ref_name(frame, label)`. The vendor
 /// functions require an explicitly protected header, and frame refs are read
@@ -184,59 +179,47 @@ fn execute_restricted_environment_allows_table_maxn_for_click_cast_loops() {
 }
 
 classic_secret_values_fixture! {
-// Retail and PTR run security_api::retail_tainted_callmethod_keeps_plain_strings_public.
-// UNKNOWN (Forever 1.60.1.70707): taint-driven secrecy of CallMethod returns unverified; pending decomp R88bh
-#[cfg(feature = "client-wowforever")]
 #[test]
-fn callmethod_propagates_tainted_args_to_insecure_method() {
-    let env = env();
-    let called: bool = env
-        .eval(
-            r#"
-            local owner = CreateFrame("Frame", nil, UIParent)
-            function owner:Echo(value)
-                return value
-            end
-
-            local payload = "secret-unit-identity"
-            debug.settaintmode("rw")
-            debug.setstacktaint("evil-addon")
-            owner:SetAttribute('callmethodReturned', owner:CallMethod('Echo', payload))
-            debug.setstacktaint(nil)
-
-            local returned = owner:GetAttribute('callmethodReturned')
-            return returned == payload
-            "#,
-        )
-        .unwrap();
-    assert!(called);
+fn callmethod_from_tainted_caller_keeps_plain_strings_public() {
+    let env = frame_ref_env();
+    env.exec(
+        r#"
+        local owner = header()
+        function owner:Echo(value)
+            self.received, self.receivedSecret = value, issecretvalue(value)
+        end
+        debug.settaintmode("rw")
+        debug.setstacktaint("evil-addon")
+        SecureHandlerExecute(owner, "control:CallMethod('Echo', 'plain-argument')")
+        debug.setstacktaint(nil)
+        assert(owner.received == "plain-argument", tostring(owner.received))
+        assert(owner.receivedSecret == false, "plain argument became secret")
+        "#,
+    )
+    .unwrap();
 }
 }
 
 #[test]
-fn callmethod_does_not_poison_table_args_or_results() {
-    let env = env();
-    let (called, returned_is_secret): (bool, bool) = env
-        .eval(
-            r#"
-            local owner = CreateFrame("Frame", nil, UIParent)
-            function owner:Echo(value)
-                return value
-            end
-
-            local payload = {}
-            debug.settaintmode("rw")
-            debug.setstacktaint("evil-addon")
-            owner:SetAttribute('callmethodReturned', owner:CallMethod('Echo', payload))
-            debug.setstacktaint(nil)
-
-            local returned = owner:GetAttribute('callmethodReturned')
-            return returned == payload, issecretvalue(returned)
-            "#,
-        )
-        .unwrap();
-    assert!(called);
-    assert!(!returned_is_secret);
+fn callmethod_drops_table_arguments_and_returns_nothing() {
+    let env = frame_ref_env();
+    env.exec(
+        r#"
+        local owner = header()
+        function owner:Echo(dropped, kept)
+            self.dropped, self.kept = dropped, kept
+            return "method-result"
+        end
+        SecureHandlerExecute(owner, [[
+            local result = control:CallMethod("Echo", newtable(), "kept")
+            self:SetAttribute("noResult", result == nil)
+        ]])
+        assert(owner.kept == "kept", tostring(owner.kept))
+        assert(owner.dropped == nil, "a restricted table must not reach the method")
+        assert(owner:GetAttribute("noResult") == true)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

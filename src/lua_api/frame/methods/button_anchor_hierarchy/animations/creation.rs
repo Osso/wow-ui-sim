@@ -2,7 +2,7 @@ use crate::lua_api::animation::AnimationType;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, runtime_error};
 
 use super::super::font_strings::resolve_child_name;
 use super::super::shared::{bind_named_animation_global, bind_named_child_global};
@@ -86,29 +86,11 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animat
         bind_named_animation_global(state, name, child_id)?;
     }
     let val = frame_ref(state, child_id)?;
-    attach_animation_specific_methods(state, val, anim_type)?;
     if let Some(template) = template {
         super::templates::apply_factory_template(state, template, val)?;
     }
     state.push(val);
     Ok(1)
-}
-
-fn attach_animation_specific_methods(
-    state: &mut LuaState,
-    val: Val,
-    anim_type: AnimationType,
-) -> LuaResult<()> {
-    match anim_type {
-        AnimationType::VertexColor => {
-            let Val::Table(table) = val else {
-                return Err(runtime_error("VertexColor frame reference must be a table"));
-            };
-            super::super::register_animation_vertex_color(state, table)
-        }
-        AnimationType::Path => super::path::attach_path_methods(state, val),
-        _ => super::transforms::attach_transform_methods(state, val, anim_type),
-    }
 }
 
 fn lookup_anim_group_id(state: &mut LuaState, group_frame_id: u64) -> LuaResult<u64> {

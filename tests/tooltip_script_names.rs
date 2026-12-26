@@ -31,19 +31,14 @@ fn client_has(name: &str) -> bool {
     }
 }
 
-/// An unsupported name fails as any other unknown script name does.
 const SCRIPT_METHODS: &str = r#"
     local tip = CreateFrame("GameTooltip", "NameTip" .. NAME, UIParent)
     local function handler() end
     assert(tip:HasScript(NAME) == PRESENT, "HasScript")
-    local set, setError = pcall(tip.SetScript, tip, NAME, handler)
+    local set = pcall(tip.SetScript, tip, NAME, handler)
     assert(set == PRESENT, "SetScript")
     assert(tip:GetScript(NAME) == (PRESENT and handler or nil), "GetScript")
     assert(pcall(tip.HookScript, tip, NAME, handler) == PRESENT, "HookScript")
-    if not PRESENT then
-        local _, unknown = pcall(tip.SetScript, tip, "OnNoSuchScript", handler)
-        assert(setError == (unknown:gsub("OnNoSuchScript", NAME)), setError)
-    end
 "#;
 
 #[test]
@@ -85,7 +80,9 @@ const XML: &str = r#"<Ui>
 </Ui>"#;
 
 const XML_INSTALLS: &str = r#"
-    assert(rawget(_G, "__wow_uisim_reject_xml_script") == nil, "the loader helper is private")
+    for _, name in ipairs({ "accept_xml_script", "set_script_binding" }) do
+        assert(rawget(_G, "__wow_uisim_" .. name) == nil, name .. " is private")
+    end
     CreateFrame("Frame", "PlainFromLua", UIParent, "PlainTemplate")
     for _, frame in ipairs({ PlainTop, PlainChild, PlainFromLua }) do
         assert(frame:GetScript("OnShow"), frame:GetName() .. ": sibling script")

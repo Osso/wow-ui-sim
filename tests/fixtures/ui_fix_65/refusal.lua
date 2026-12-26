@@ -7,7 +7,8 @@ observer:SetScript('OnEvent', function(_, event, payload)
     if event == 'AUCTION_HOUSE_SHOW_ERROR' then rejection = payload
     else completions = completions + 1 end
 end)
-UIErrorsFrame:Clear()
+local shownErrors = {}
+hooksecurefunc(UIErrorsFrame, 'AddMessage', function(_, text) shownErrors[#shownErrors+1] = text end)
 A_Admin.SetMoney(price - 1); tick()
 local accept = dialog:GetButton1()
 assert(dialog:IsVisible() and accept:IsEnabled())
@@ -22,7 +23,7 @@ end
 assert(retained and GetMoney() == price - 1 and GetInboxNumItems() == 0 and completions == 0)
 assert(not dialog:IsVisible(), 'refused buyout left the confirmation busy: '..id)
 assert(rejection == Enum.AuctionHouseError.NotEnoughMoney)
-assert(UIErrorsFrame:GetMessageInfo(UIErrorsFrame:GetNumMessages()) == ERR_NOT_ENOUGH_MONEY)
+assert(shownErrors[#shownErrors] == ERR_NOT_ENOUGH_MONEY)
 A_Admin.SetMoney(price); tick()
 dialog = openBuyout(); dialog:GetButton1():Click(); tick()
 assertPurchased(dialog)

@@ -107,7 +107,7 @@ function OpenAuditLetter(index)
     assert(OpenMailFrame:IsVisible())
     if letters[index] then
         assert(OpenMailSubject:GetText() == letters[index][1])
-        assert(OpenMailBodyText:GetText() == letters[index][2])
+        assert(OpenMailBodyText:GetTextData()[1].text == letters[index][2])
     end
     return button
 end
@@ -181,7 +181,7 @@ assert(C_Item.GetItemCount(8383) == 1, 'copy did not create one Plain Letter')
 assert(select(11, GetInboxHeaderInfo(letterIndex)))
 assert(not select(4, GetInboxText(letterIndex)))
 assert(not OpenMailLetterButton:IsVisible())
-assert(OpenMailBodyText:GetText() == letters[letterIndex][2])
+assert(OpenMailBodyText:GetTextData()[1].text == letters[letterIndex][2])
 assert(not select(11, GetInboxHeaderInfo(3 - letterIndex)))
 assert(GetMoney() == 100000 and select(5, GetInboxHeaderInfo(3)) == 123)
 _G['MailItem' .. letterIndex .. 'Button']:Click()

@@ -172,7 +172,12 @@ fn original_ui_error_requests_race_specific_vocal_sound_kits() {
     assert!(loaded.iter().any(|name| name == "Blizzard_UIErrorsFrame"));
     env.exec(VOCAL_ERROR_FIXTURE).unwrap();
     // A_Admin takes a zero-based race index. Kits come from rows 9, 170, 434 and 1357.
-    let cases = [(0, 1, 2, 1875), (2, 1, 2, 1581), (3, 1, 3, 2229), (3, 12, 3, 56103)];
+    let cases = [
+        (0, 1, 2, 1875),
+        (2, 1, 2, 1581),
+        (3, 1, 3, 2229),
+        (3, 12, 3, 56103),
+    ];
     for (race_index, class_id, sex, kit) in cases {
         env.exec(&format!(
             "A_Admin.SetPlayerRace({race_index}); \
@@ -182,7 +187,8 @@ fn original_ui_error_requests_race_specific_vocal_sound_kits() {
         fire_inventory_full(&env);
         assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
     }
-    env.exec("SetCVar('Sound_EnableErrorSpeech', '0'); A_Admin.SetPlayerRace(0)").unwrap();
+    env.exec("SetCVar('Sound_EnableErrorSpeech', '0'); A_Admin.SetPlayerRace(0)")
+        .unwrap();
     fire_inventory_full(&env);
     assert_eq!(env.state().borrow().last_sound_kit_requested, Some(56103));
 }
@@ -194,7 +200,7 @@ fn fire_inventory_full(env: &WowLuaEnv) {
     let text = env.eval::<rilua::Val>("return ERR_INV_FULL").unwrap();
     env.fire_event_with_args("UI_ERROR_MESSAGE", &[rilua::Val::Num(message), text])
         .unwrap();
-    assert_eq!(env.eval::<i32>("return UIErrorsFrame:GetNumMessages()").unwrap(), 1);
+    assert_eq!(crate::common::message_texts(env, "UIErrorsFrame").len(), 1);
 }
 
 #[cfg(feature = "client-retail")]

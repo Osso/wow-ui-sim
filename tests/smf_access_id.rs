@@ -44,13 +44,13 @@ fn wrath_plain_message_frame_has_only_native_message_methods() {
     "#).unwrap();
 }
 
-#[test]
-fn xml_message_frame_aliases_keep_distinct_history_surfaces() {
-    let env = WowLuaEnv::new().unwrap();
+fn load_message_frame_aliases(env: &WowLuaEnv) {
     let directory = tempfile::tempdir().unwrap();
     let toc = directory.path().join("MessageAliases.toc");
     std::fs::write(&toc, "## Title: MessageAliases\nframes.xml\n").unwrap();
-    std::fs::write(directory.path().join("frames.xml"), r#"
+    std::fs::write(
+        directory.path().join("frames.xml"),
+        r#"
         <Ui xmlns="http://www.blizzard.com/wow/ui/">
             <MessageFrame name="XmlPlainMessages"/>
             <ScrollingMessageFrame name="XmlScrollingMessages"/>
@@ -59,29 +59,59 @@ fn xml_message_frame_aliases_keep_distinct_history_surfaces() {
                     <ScrollingMessageFrame name="$parentScrolling"/></Frames>
             </Frame>
         </Ui>
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     let loaded = wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
     assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
-    env.exec("CreateFrame('Frame', 'RuntimeMessages', nil, 'MessageAliasesTemplate')").unwrap();
-    let wrath = cfg!(feature = "client-wrath");
-    for name in ["XmlPlainMessages", "RuntimeMessagesPlain"] {
-        let has_history: bool = env.eval(&format!("return type({name}.GetNumMessages) == 'function'")).unwrap();
-        assert_eq!(has_history, !wrath, "{name}");
+    env.exec("CreateFrame('Frame', 'RuntimeMessages', nil, 'MessageAliasesTemplate')")
+        .unwrap();
+}
+
+#[test]
+fn xml_message_frame_aliases_keep_distinct_history_surfaces() {
+    let env = WowLuaEnv::new().unwrap();
+    load_message_frame_aliases(&env);
+    env.exec(
+        r#"
+        assert(XmlPlainMessages.GetNumMessages == nil)
+        assert(RuntimeMessagesPlain.GetNumMessages == nil)
+        XmlScrollingMessages:AddMessage('retained')
+        RuntimeMessagesScrolling:AddMessage('retained')
+    "#,
+    )
+    .unwrap();
+    let sim = env.state().borrow();
+    for name in ["XmlScrollingMessages", "RuntimeMessagesScrolling"] {
+        let id = sim.widgets.get_id_by_name(name).unwrap();
+        assert_eq!(sim.message_frames[&id].messages[0].text, "retained");
     }
-    env.exec(r#"
+}
+
+/// The other clients get the history methods from the stock `ScrollingMessageFrameMixin`.
+#[test]
+#[cfg(feature = "client-wrath")]
+fn xml_scrolling_message_frames_have_the_history_methods() {
+    let env = WowLuaEnv::new().unwrap();
+    load_message_frame_aliases(&env);
+    env.exec(
+        r#"
         for _, f in ipairs({XmlScrollingMessages, RuntimeMessagesScrolling}) do
             f:AddMessage('retained')
             assert(f:GetNumMessages() == 1)
             assert(f:GetMessageInfo(1) == 'retained')
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 #[cfg(feature = "client-wrath")]
 fn wrath_smf_access_id_zero_selects_total_history() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local f = CreateFrame('ScrollingMessageFrame')
         f:AddMessage('untagged')
         f:AddMessage('chosen', 0.2, 0.3, 0.4, 902, false, 11, 101)
@@ -93,14 +123,17 @@ fn wrath_smf_access_id_zero_selects_total_history() {
         assert(select('#', f:RemoveMessagesByAccessID(0)) == 0)
         assert(f:GetNumMessages() == 2, 'zero removes untagged and explicit zero only')
         assert(f:GetMessageInfo(1) == 'chosen' and f:GetMessageInfo(2) == 'other')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 #[cfg(feature = "client-wrath")]
 fn wrath_smf_unfiltered_tuple_is_metadata_not_colors() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local f = CreateFrame('ScrollingMessageFrame')
         f:AddMessage('chosen', 0.2, 0.3, 0.4, 902, false, 11, 101)
         assert(select('#', f:GetMessageInfo(1)) == 4, 'native tuple arity')
@@ -109,14 +142,17 @@ fn wrath_smf_unfiltered_tuple_is_metadata_not_colors() {
         f:AddMessage('untagged')
         text, access, typeID, extra = f:GetMessageInfo(2)
         assert(text == 'untagged' and access == 0 and typeID == 0 and extra == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 #[cfg(feature = "client-wrath")]
 fn wrath_smf_invalid_history_index_and_missing_removal_id_error() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local f = CreateFrame('ScrollingMessageFrame')
         f:AddMessage('chosen', 1, 1, 1, 902, false, 11, 101)
         assert(not pcall(f.GetMessageInfo, f, 0), 'index zero must error')
@@ -124,14 +160,17 @@ fn wrath_smf_invalid_history_index_and_missing_removal_id_error() {
         assert(not pcall(f.GetMessageInfo, f, 2, 11), 'filtered bounds must error')
         assert(not pcall(f.RemoveMessagesByAccessID, f), 'numeric ID required')
         assert(f:GetNumMessages() == 1, 'failed calls must preserve history')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 #[cfg(feature = "client-wrath")]
 fn wrath_smf_native_argument_positions_do_not_depend_on_backfill_false() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local f = CreateFrame('ScrollingMessageFrame')
         f:AddMessage('implicit', 1, 1, 1, 907)
         f:AddMessage('true', 1, 1, 1, 908, true, 33, 303)
@@ -149,23 +188,30 @@ fn wrath_smf_native_argument_positions_do_not_depend_on_backfill_false() {
                 assert(access == 0 and typeID == 907 and extra == 0)
             end
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 #[cfg(feature = "client-retail")]
-fn retail_plain_message_frame_surface_is_unchanged() {
+fn retail_plain_message_frame_has_only_the_native_message_methods() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local f = CreateFrame('MessageFrame')
-        for _, method in ipairs({'GetNumMessages', 'GetMessageInfo', 'RemoveMessagesByAccessID',
-            'HasMessageByID', 'ResetMessageFadeByID', 'GetFontStringByID', 'SetFadePower',
-            'GetFadePower', 'SetMaxLines'}) do
-            assert(type(f[method]) == 'function', 'Retail preservation: ' .. method)
+        for _, method in ipairs({'HasMessageByID', 'ResetMessageFadeByID', 'GetFontStringByID',
+            'SetFadePower', 'GetFadePower'}) do
+            assert(type(f[method]) == 'function', 'native method missing: ' .. method)
         end
-        f:AddMessage('retail', 0.25, 0.5, 0.75)
-        assert(f:GetNumMessages() == 1)
-        local text, r, g, b = f:GetMessageInfo(1)
-        assert(text == 'retail' and r == 0.25 and g == 0.5 and b == 0.75)
-    "#).unwrap();
+        -- ScrollingMessageFrameMixin adds these.
+        for _, method in ipairs({'GetNumMessages', 'GetMessageInfo', 'RemoveMessagesByAccessID',
+            'SetMaxLines', 'BackFillMessage'}) do
+            assert(f[method] == nil, 'mixin method on the native type: ' .. method)
+        end
+        f:AddMessage('retail', 0.25, 0.5, 0.75, 1, 7)
+        assert(f:HasMessageByID(7) and not f:HasMessageByID(8))
+    "#,
+    )
+    .unwrap();
 }

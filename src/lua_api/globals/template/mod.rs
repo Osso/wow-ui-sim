@@ -6,28 +6,25 @@ use crate::lua_api::methods::{frame_ref, sync_child_to_rilua, table_set, taint_l
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
-pub fn set_intrinsic(state: &mut LuaState, frame_id: u64, base: &str) {
-    let Ok(frame) = frame_ref(state, frame_id) else {
-        return;
-    };
+pub fn set_intrinsic(state: &mut LuaState, frame_id: u64, base: &str) -> LuaResult<()> {
+    let frame = frame_ref(state, frame_id)?;
     let value = crate::lua_api::methods::create_string(state, base);
     table_set(state, frame, "intrinsic", value);
     // Wrath's row lifecycle and method index distinguish this XML alias in Rust.
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath
         || base != "ScrollingMessageFrame"
     {
-        return;
+        return Ok(());
     }
-    let Ok(mut sim) = crate::lua_api::methods::borrow_state_mut(state) else {
-        return;
-    };
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(frame_id) {
         frame.object_type_name = Some(base.to_string());
     }
     drop(sim);
     if let rilua::Val::Table(table) = frame {
-        crate::lua_api::methods::attach_frame_metatable(state, table, frame_id);
+        crate::lua_api::methods::attach_frame_metatable(state, table, frame_id)?;
     }
+    Ok(())
 }
 
 /// Store `child_id` under `parent_key` on `parent_id`. The key is literal: the client does

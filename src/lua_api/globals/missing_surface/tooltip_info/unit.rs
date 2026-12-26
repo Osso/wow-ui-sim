@@ -146,12 +146,18 @@ fn push_unit_tooltip_lines(state: &mut LuaState, lines: Val, info: &UnitTooltipI
     }
 }
 
-pub(super) fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Val {
+/// The result of `GetUnit`. A token without a unit gives no value on Retail, PTR and Forever
+/// (VERIFIED for an empty GUID, clean room answer 238).
+pub(super) fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Option<Val> {
+    let info = unit_tooltip_info(state, unit);
+    if info.is_none() && crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return None;
+    }
     let saved_top = state.top;
     let tooltip = empty_tooltip(state, TOOLTIP_TYPE_UNIT);
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
-    if let Some(info) = unit_tooltip_info(state, unit) {
+    if let Some(info) = info {
         stamp_data_instance(state, tooltip);
         push_unit_tooltip_lines(state, lines, &info);
         if let Some(guid) = unit_guid(state, unit) {
@@ -160,7 +166,7 @@ pub(super) fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Val {
         }
     }
     state.top = saved_top;
-    tooltip
+    Some(tooltip)
 }
 
 /// The record under the cursor: the record explicitly flagged

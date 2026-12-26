@@ -1,8 +1,6 @@
-use super::*;
-
 #[test]
 fn test_set_inventory_item_shows_tooltip() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let result: String = env
         .eval(
             r#"
@@ -24,7 +22,7 @@ fn test_set_inventory_item_shows_tooltip() {
 
 #[test]
 fn test_set_inventory_item_empty_slot() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let result: bool = env
         .eval(
             r#"
@@ -39,20 +37,14 @@ fn test_set_inventory_item_empty_slot() {
 
 #[test]
 fn test_set_bag_item_populates_tooltip() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let result: String = env
         .eval(
             r#"
             A_Admin.ClearBags()
             A_Admin.AddBagItem(0, 1, 6948, 1)
             GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
-            local hasCooldown, repairCost = GameTooltip:SetBagItem(0, 1)
-            if hasCooldown ~= false then
-                return "hasCooldown=" .. tostring(hasCooldown)
-            end
-            if repairCost ~= nil then
-                return "repairCost=" .. tostring(repairCost)
-            end
+            BagItemResult, BagItemRepairCost = GameTooltip:SetBagItem(0, 1)
             local tooltipLine = GameTooltip:GetLeftLine(1)
             local tooltipText = tooltipLine and tooltipLine:GetText()
             if tooltipText ~= "Hearthstone" then
@@ -67,11 +59,20 @@ fn test_set_bag_item_populates_tooltip() {
         result, "ok",
         "SetBagItem should populate bag item tooltips: {result}"
     );
+    // The stock data handler reports success; the Classic method reports a cooldown.
+    let expected = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    let (first, second): (bool, Option<f64>) =
+        env.eval("return BagItemResult, BagItemRepairCost").unwrap();
+    assert_eq!((first, second), (expected, None));
 }
 
 #[test]
 fn test_set_inventory_item_tooltip_content() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     env.exec(
         r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")

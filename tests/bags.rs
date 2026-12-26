@@ -564,7 +564,7 @@ fn test_toggle_backpack_bootstrap_token_ui_does_not_nil_error() {
 
 #[test]
 fn test_backpack_token_hover_populates_tooltip() {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    let env = common::env_with_tooltip_data();
     install_test_error_handler(&env);
     clear_recorded_lua_errors(&env);
 

@@ -9,6 +9,8 @@ use common::env_with_shared_xml;
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[path = "scroll_widgets/callback_registry.rs"]
+mod callback_registry;
 #[path = "scroll_widgets/script_bindings.rs"]
 mod script_bindings;
 #[path = "scroll_widgets/xml_arguments.rs"]
@@ -675,19 +677,18 @@ fn test_scrollbar_has_thumb_texture() {
 
 post_wrath_ui_fixture! {
 #[test]
-fn test_legacy_scrollbar_supports_scrollutil_percentage_api() {
+fn scroll_frame_template_bar_sets_the_scroll_percentage() {
     let env = env_with_shared_xml();
 
     env.exec(
         r#"
-        local sf = CreateFrame("ScrollFrame", "LegacyScrollUtilFrame", UIParent, "UIPanelScrollFrameTemplate")
+        local sf = CreateFrame("ScrollFrame", "PercentageScrollFrame", UIParent, "ScrollFrameTemplate")
         sf:SetSize(200, 100)
 
         local child = CreateFrame("Frame", nil, sf)
         child:SetSize(200, 200)
         sf:SetScrollChild(child)
 
-        ScrollUtil.InitScrollFrameWithScrollBar(sf, sf.ScrollBar)
         child:SetHeight(240)
         sf.ScrollBar:SetScrollPercentage(0.5, ScrollBoxConstants.NoScrollInterpolation)
         "#,
@@ -695,7 +696,7 @@ fn test_legacy_scrollbar_supports_scrollutil_percentage_api() {
     .unwrap();
 
     let scroll_percentage: f64 = env
-        .eval("return LegacyScrollUtilFrame.ScrollBar:GetScrollPercentage()")
+        .eval("return PercentageScrollFrame.ScrollBar:GetScrollPercentage()")
         .unwrap();
     assert_eq!(scroll_percentage, 0.5);
 }

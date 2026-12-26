@@ -76,8 +76,7 @@ fn apply_xml_setup_properties(
         setup.inherits,
         setup.name_parent,
     )?;
-    apply_intrinsic_property(env, setup.intrinsic_base, frame_id);
-    Ok(())
+    apply_intrinsic_property(env, setup.intrinsic_base, frame_id)
 }
 
 fn ensure_parent_refs_registered(
@@ -516,13 +515,16 @@ fn apply_xml_forbidden_aspects(
 }
 
 /// Set the `intrinsic` property on intrinsic frames (e.g. frame.intrinsic = "DropdownButton").
-fn apply_intrinsic_property(env: &LoaderEnv<'_>, intrinsic_base: Option<&str>, frame_id: u64) {
-    if let Some(base) = intrinsic_base {
-        let _ = env.with_state(|state| {
-            crate::lua_api::globals::template::set_intrinsic(state, frame_id, base);
-            Ok::<(), crate::Error>(())
-        });
-    }
+fn apply_intrinsic_property(
+    env: &LoaderEnv<'_>,
+    intrinsic_base: Option<&str>,
+    frame_id: u64,
+) -> Result<(), LoadError> {
+    let Some(base) = intrinsic_base else {
+        return Ok(());
+    };
+    env.with_state(|state| crate::lua_api::globals::template::set_intrinsic(state, frame_id, base))
+        .map_err(|error| LoadError::Lua(error.to_string()))
 }
 
 fn fast_create_frame_profiling_enabled() -> bool {

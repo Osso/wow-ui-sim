@@ -22,13 +22,23 @@ const TOOLTIP_LINES: &str = r#"
 "#;
 
 fn run_map(script: &str) {
-    let roots = ["Blizzard_WorldMap", "Blizzard_FrameXML", "Blizzard_UIParentPanelManager"];
+    let roots = [
+        "Blizzard_WorldMap",
+        "Blizzard_FrameXML",
+        "Blizzard_UIParentPanelManager",
+    ];
     with_blizzard_addon_startup_shape(&roots, &[], |env, loaded| {
         for root in roots {
-            assert!(loaded.iter().any(|name| name == root), "{root} must be selected");
+            assert!(
+                loaded.iter().any(|name| name == root),
+                "{root} must be selected"
+            );
         }
-        env.exec(&format!("local a,b = {},{}\n{TOOLTIP_LINES}\n{script}", MAPS.0, MAPS.1))
-            .unwrap();
+        env.exec(&format!(
+            "local a,b = {},{}\n{TOOLTIP_LINES}\n{script}",
+            MAPS.0, MAPS.1
+        ))
+        .unwrap();
     });
 }
 
@@ -50,7 +60,7 @@ const INVASION: &str = r#"
         assert(not pin:IsMouseClickEnabled(), 'hover must not enable mouse clicks')
         local enter = assert(pin:GetScript('OnEnter'), 'MapCanvas must install the inherited hover handler')
         enter(pin)
-        assert(GameTooltip:IsShown() and GameTooltip:GetText() == row[4], 'wrong visible invasion title')
+        assert(GameTooltip:IsShown() and GameTooltip:GetLeftLine(1):GetText() == row[4], 'wrong visible invasion title')
         assert(hasLine(BONUS_OBJECTIVE_TIME_LEFT:format(SecondsToTime(row[5]*60))), 'wrong remaining time')
         pin:GetScript('OnLeave')(pin)
     end
@@ -88,8 +98,12 @@ const HIDDEN_QUEST: &str = r#"
 
 #[test]
 fn original_performance_tooltip_distinguishes_endpoint_ip_families() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MicroMenu", "Blizzard_PerformanceBar"]);
-    env.exec(&format!("{TOOLTIP_LINES}\n{PERFORMANCE}")).unwrap();
+    let env = selected_game_ui::load_selected_game_ui(
+        "",
+        &["Blizzard_MicroMenu", "Blizzard_PerformanceBar"],
+    );
+    env.exec(&format!("{TOOLTIP_LINES}\n{PERFORMANCE}"))
+        .unwrap();
 }
 
 const PERFORMANCE: &str = r#"
@@ -107,12 +121,18 @@ const PERFORMANCE: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_performance_tooltip_bounds_addon_cpu_shares() {
-    let roots = ["Blizzard_MicroMenu", "Blizzard_PerformanceBar", "Blizzard_AddOnList"];
+    let roots = [
+        "Blizzard_MicroMenu",
+        "Blizzard_PerformanceBar",
+        "Blizzard_AddOnList",
+    ];
     let env = selected_game_ui::load_selected_game_ui("", &roots);
-    env.exec(&format!("local expectSample = false\n{PERFORMANCE_CPU}")).unwrap();
+    env.exec(&format!("local expectSample = false\n{PERFORMANCE_CPU}"))
+        .unwrap();
     for elapsed in [0.000_001, 0.016] {
         env.fire_on_update(elapsed).unwrap();
-        env.exec(&format!("local expectSample = true\n{PERFORMANCE_CPU}")).unwrap();
+        env.exec(&format!("local expectSample = true\n{PERFORMANCE_CPU}"))
+            .unwrap();
     }
 }
 
@@ -158,7 +178,8 @@ const TOAST_INPUTS: &str = r#"
 #[test]
 fn event_toast_advances_to_second_notice_after_original_animation() {
     let env = toast_env();
-    env.exec(&format!("{TOAST_INPUTS}\n{QUEUE_INPUTS}")).unwrap();
+    env.exec(&format!("{TOAST_INPUTS}\n{QUEUE_INPUTS}"))
+        .unwrap();
     env.fire_event("DISPLAY_EVENT_TOASTS").unwrap();
     env.exec(QUEUE_ASSERTIONS).unwrap();
 }
@@ -199,7 +220,8 @@ const LEVEL_LINKS: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_turn_strafe_dialog_switches_both_styles() {
-    let env = selected_game_ui::load_selected_game_ui(TURN_STRAFE_INPUTS, &["Blizzard_RPE_TurnStrafe"]);
+    let env =
+        selected_game_ui::load_selected_game_ui(TURN_STRAFE_INPUTS, &["Blizzard_RPE_TurnStrafe"]);
     env.exec(TURN_STRAFE_DIALOG).unwrap();
 }
 

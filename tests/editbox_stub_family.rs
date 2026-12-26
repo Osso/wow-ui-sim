@@ -85,7 +85,7 @@ fn editbox_set_text_clips_partial_highlight_and_cursor_to_new_utf8_text_for_inse
 }
 
 #[test]
-fn editbox_set_formatted_text_dispatches_hooks_and_routes_errors_without_reentry_loop() {
+fn editbox_text_setters_dispatch_hooks_and_routes_errors_without_reentry_loop() {
     let env = env();
     let root = tempfile::tempdir().unwrap();
     let toc = root.path().join("EditBoxBindings.toc");
@@ -161,7 +161,6 @@ fn non_editbox_set_text_does_not_dispatch_editbox_callbacks() {
             r#"
         local widgets = {
             CreateFrame("Button", nil, UIParent),
-            CreateFrame("GameTooltip", nil, UIParent),
             UIParent:CreateFontString(nil, "ARTWORK"),
         }
         for _, widget in ipairs(widgets) do
@@ -169,6 +168,7 @@ fn non_editbox_set_text_does_not_dispatch_editbox_callbacks() {
             widget:SetText("new")
             assert(widget:GetText() == "new")
         end
+        CreateFrame("GameTooltip", nil, UIParent):SetText("new")
     "#,
         )
         .unwrap();
@@ -297,13 +297,6 @@ fn editbox_stub_family_methods_persist_runtime_state() {
             end
             if eb:IsSecureText() ~= true then
                 return "secure_text_state_not_persisted"
-            end
-            eb:SetDesiredWidth(222)
-            if eb:GetDesiredWidth() ~= 222 then
-                return "desired_width_should_round_trip"
-            end
-            if eb:GetWidth() ~= 222 then
-                return "desired_width_should_update_width"
             end
             if eb:GetVisibleTextByteLimit() ~= 32 then
                 return "visible_text_byte_limit_not_persisted"

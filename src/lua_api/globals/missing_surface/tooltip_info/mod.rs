@@ -384,6 +384,7 @@ pub(crate) fn tooltip_for_socketed_relic_context(
     builders::tooltip_for_socketed_relic(state, item_id, item, relic)
 }
 
+/// `None` is a query without a return value.
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) fn tooltip_for_spell_identifier_options(
     state: &mut LuaState,
@@ -391,12 +392,14 @@ pub(crate) fn tooltip_for_spell_identifier_options(
     is_mount: bool,
     dont_override: bool,
     is_link: bool,
-) -> rilua::Val {
-    match spell_id {
-        Some(id) if is_mount => spell::tooltip_for_mount_spell_id(state, id),
-        Some(id) => spell::tooltip_for_spell_options(state, id, dont_override, is_link),
-        None => builders::empty_tooltip(state, super::TOOLTIP_TYPE_SPELL),
+) -> Option<rilua::Val> {
+    if !is_mount {
+        return spell::tooltip_for_spell_query(state, spell_id?, dont_override, is_link);
     }
+    Some(match spell_id {
+        Some(id) => spell::tooltip_for_mount_spell_id(state, id),
+        None => builders::empty_tooltip(state, super::TOOLTIP_TYPE_SPELL),
+    })
 }
 
 /// Select a supplied unit aura before the tooltip builder allocates in the VM.
@@ -816,7 +819,7 @@ mod tests {
         }
         let tooltip = {
             let mut lua = env.rilua_mut();
-            tooltip_for_unit(lua.state_mut(), "player")
+            tooltip_for_unit(lua.state_mut(), "player").expect("the player has a tooltip")
         };
         let mut lua = env.rilua_mut();
         let state = lua.state_mut();

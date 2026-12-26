@@ -1448,8 +1448,7 @@ __wow_patch_uiparent_onupdate_worklists()
 -- hooksecurefunc(C_AddOns, "LoadAddOn", ...) is deliberately refused by the
 -- shared bootstrap, so these re-apply hooks run from Rust via
 -- apply_blizzard_post_load_patches (patch_runtime_surface_for_addon_load).
--- Exposed as globals so post-load patch snippets (and the CreateFrame wrapper
--- in frame_helper_defaults.rs) can reach them from other chunks.
+-- Exposed as globals so post-load patch snippets can reach them from other chunks.
 rawset(_G, "__wow_patch_character_select_nav_bar", __wow_patch_character_select_nav_bar)
 rawset(_G, "__wow_patch_uiparent_onupdate_worklists", __wow_patch_uiparent_onupdate_worklists)
 if not retireMapCanvasScrollContainer then

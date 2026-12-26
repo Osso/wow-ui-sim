@@ -17,17 +17,21 @@ fn patch_6_2_0_difficulty_identifiers(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn patch_6_2_0_spell_link_retains_eligible_cost(env: &WowLuaEnv) {
-    check_spell_link_cost(env);
+    supply_spell_cost(env);
+    env.exec(SPELL_LINK_DATA_PROBE).unwrap();
+    // Blizzard_GameTooltip/Mainline/GameTooltip.lua:951 supplies the setters and GetSpell.
+    env.exec(SPELL_LINK_COST_PROBE).unwrap();
 }
 }
 
 #[test]
-fn patch_6_2_0_spell_link_retains_eligible_cost_bare() {
+fn patch_6_2_0_spell_link_data_retains_eligible_cost_bare() {
     let env = WowLuaEnv::new().unwrap();
-    check_spell_link_cost(&env);
+    supply_spell_cost(&env);
+    env.exec(SPELL_LINK_DATA_PROBE).unwrap();
 }
 
-fn check_spell_link_cost(env: &WowLuaEnv) {
+fn supply_spell_cost(env: &WowLuaEnv) {
     // UNKNOWN R81 Q2 helper output: supply host text, not a guessed cost.
     env.state()
         .borrow_mut()
@@ -35,8 +39,19 @@ fn check_spell_link_cost(env: &WowLuaEnv) {
         .entry(19750)
         .or_default()
         .cost = Some("host MANA cost".into());
-    env.exec(SPELL_LINK_COST_PROBE).unwrap();
 }
+
+const SPELL_LINK_DATA_PROBE: &str = r#"
+        local directData = C_TooltipInfo.GetSpellByID(19750)
+        local linkedData = C_TooltipInfo.GetHyperlink('spell:19750')
+        assert(#directData.lines == #linkedData.lines)
+        local cost = false
+        for index, line in ipairs(directData.lines) do
+            assert(line.leftText == linkedData.lines[index].leftText)
+            cost = cost or line.leftText:find('MANA') ~= nil
+        end
+        assert(cost, 'spell cost line')
+    "#;
 
 const SPELL_LINK_COST_PROBE: &str = r#"
         local tooltip = CreateFrame('GameTooltip', 'P620Tooltip', UIParent, 'GameTooltipTemplate')
@@ -47,12 +62,6 @@ const SPELL_LINK_COST_PROBE: &str = r#"
                 lines[#lines + 1] = tooltip:GetLeftLine(i):GetText()
             end
             return table.concat(lines, '\n')
-        end
-        local directData = C_TooltipInfo.GetSpellByID(19750)
-        local linkedData = C_TooltipInfo.GetHyperlink('spell:19750')
-        assert(#directData.lines == #linkedData.lines)
-        for index, line in ipairs(directData.lines) do
-            assert(line.leftText == linkedData.lines[index].leftText)
         end
         tooltip:SetSpellByID(19750)
         local direct = textLines()

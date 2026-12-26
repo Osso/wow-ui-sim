@@ -181,7 +181,6 @@ const EXPECTED_TRACE: &str = if cfg!(feature = "client-wrath") {
 
 #[test]
 fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
-    let assignment = "CursorBox:SetText('x\\né猫')";
     let env = create_env_with_installed_fonts();
     env.exec(EXPECTED_TRACE).unwrap();
     env.exec("CursorBox:SetCursorPosition(3)").unwrap();
@@ -253,9 +252,9 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
             "#,
         )
         .unwrap();
-    let assignment_result = env.exec(&format!(
+    let assignment_result = env.exec(
             r#"
-            {assignment}
+            CursorBox:SetText('x\né猫')
             assert(CursorBox:GetText() == 'x\né猫', 'text commits before method returns')
             assert(table.concat(LifecycleTrace, ',') == 'set', 'only OnTextSet before return')
             LifecycleTrace[#LifecycleTrace + 1] = 'returned'
@@ -265,12 +264,12 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
             assert(#CursorUpdateObservations == 0, 'no update before actual tick')
             assert(table.concat(LifecycleTrace, ',') == 'set,returned', 'no immediate notification')
             "#
-        ));
+        );
     env.exec("assert(#LifecycleErrors == 0, table.concat(LifecycleErrors, '\\n'))")
         .unwrap();
     assert!(
         env.state().borrow().lua_errors.is_empty(),
-        "{assignment}: assignment recorded Lua errors: {:?}",
+        "assignment recorded Lua errors: {:?}",
         env.state().borrow().lua_errors
     );
     assignment_result.unwrap();
@@ -288,7 +287,7 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
         .unwrap();
     assert!(
         env.state().borrow().lua_errors.is_empty(),
-        "{assignment}: lifecycle tick recorded Lua errors: {:?}",
+        "lifecycle tick recorded Lua errors: {:?}",
         env.state().borrow().lua_errors
     );
     tick_result.unwrap();

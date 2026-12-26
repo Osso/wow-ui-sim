@@ -157,6 +157,9 @@ fn commit_frame_text(
     refresh_text_measurements(state, id);
     if is_tooltip {
         sync_tooltip_text(state, id, text, tooltip)?;
+        crate::lua_api::frame::methods::widgets::tooltip::set_line_secret_origin(
+            state, id, false, 1, secret,
+        )?;
     }
     if editbox_text_changed {
         fire_editbox_text_script(state, id, "OnTextSet", &[], source)?;

@@ -284,6 +284,7 @@ fn test_get_disabled_checked_texture_returns_child_texture() {
     );
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_set_left_texture() {
     let env = WowLuaEnv::new().unwrap();
@@ -304,6 +305,7 @@ fn test_set_left_texture() {
     assert!(btn.left_texture.as_ref().unwrap().contains("Left"));
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_set_middle_texture() {
     let env = WowLuaEnv::new().unwrap();
@@ -323,6 +325,7 @@ fn test_set_middle_texture() {
     assert!(btn.middle_texture.is_some(), "middle_texture should be set");
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_set_right_texture() {
     let env = WowLuaEnv::new().unwrap();
@@ -342,6 +345,7 @@ fn test_set_right_texture() {
     assert!(btn.right_texture.is_some(), "right_texture should be set");
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_set_three_slice_nil_clears() {
     let env = WowLuaEnv::new().unwrap();

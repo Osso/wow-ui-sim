@@ -202,6 +202,7 @@ fn test_set_gradient_no_error() {
     .unwrap();
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_set_center_color_no_error() {
     let env = env();

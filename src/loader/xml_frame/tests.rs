@@ -181,7 +181,7 @@ fn cinematic_model_preserves_its_frame_type() {
     );
     assert_eq!(
         resolve(&FrameElement::DressUpModel(f.clone())),
-        Some(("PlayerModel", None))
+        Some(("DressUpModel", None))
     );
 }
 

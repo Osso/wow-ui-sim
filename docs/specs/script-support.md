@@ -1,0 +1,28 @@
+# Script support
+
+Which scripts an object takes, and what happens for the others. Evidence: clean-room answers 187 and 251, wowless `uiobjects.yaml` (the revision is in `tools/gen_widget_methods.py`).
+
+## What it must do
+
+- [ ] An object takes the scripts of its native type and of the parents of that type. A plain Frame has no `OnClick`. VERIFIED for `OnClick`; the other rows come from wowless.
+- [ ] Script names are compared without case. VERIFIED for Retail and Mists; INFERRED for the other clients except Wrath.
+- [ ] `HasScript` returns false for a script of another type and for an unknown name, and raises no error. VERIFIED for Retail, Forever and Mists.
+- [ ] Retail, PTR, Forever, script of another type: `SetScript` and `HookScript` raise `Frame:<method>(): Cannot assign script handler for '<lower-case name>' (script type not supported by this object)`; a tainted call adds a new line and `Lua Taint: <source>`. `GetScript` returns no values. VERIFIED for Retail; PTR INFERRED.
+- [ ] Retail, PTR, Forever, unknown name: the three methods raise an argument error with the usage text. The prefix `bad argument #2 to '?'` is INFERRED.
+- [ ] Mists, Era, Anniversary, both cases: the three methods raise `<object or type name>:<method>(): Doesn't have a "<name>" script`. VERIFIED for Mists; Era and Anniversary INFERRED.
+- [ ] XML `<Scripts>`: a tag of another type gives the warning of [tooltip-script-names.md](tooltip-script-names.md) and is not installed; the other tags are. VERIFIED for `<OnClick>` in a Frame. A name that the client lacks gives no such warning. The form of the warning for animations is INFERRED.
+- [ ] Wrath has no native list. It keeps a hand list, exact case and the text `invalid script handler '<name>'` (native text UNKNOWN).
+
+## Implementation inventory
+
+- `crates/sim-data-profile/src/native_widget.rs`: the native lists.
+- `src/lua_api/frame/methods/text_attribute_event/events/script_support.rs`: lookup and errors.
+- `src/lua_api/frame/methods/text_attribute_event/events/script_support/wrath.rs`: the Wrath hand list.
+
+- `src/loader/helpers.rs`, `src/lua_api/globals/create_frame/template_chain.rs`: XML installation.
+
+## Tests asserting this spec
+
+- `tests/script_support.rs`
+- `tests/tooltip_script_names.rs`
+- `crates/sim-data-profile/src/native_widget_tests.rs`

@@ -21,7 +21,8 @@ fn self_highlight_binding_announces_both_states(env: &WowLuaEnv) {
     for expected in ["SELF_HIGHLIGHT_ON", "SELF_HIGHLIGHT_OFF"] {
         env.exec("UIErrorsFrame:Clear()").unwrap();
         run_binding(env, "TOGGLESELFHIGHLIGHT");
-        env.exec(&format!("assert(UIErrorsFrame:GetMessageInfo(1) == {expected})")).unwrap();
+        let text: String = env.eval(&format!("return {expected}")).unwrap();
+        assert_eq!(crate::common::message_texts(env, "UIErrorsFrame"), [text]);
     }
 }
 }

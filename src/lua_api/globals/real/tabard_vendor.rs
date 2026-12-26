@@ -1,7 +1,7 @@
 //! Host-supplied 2D tabard vendor presentation; native palettes and 3D are unknown.
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state, frame_ref};
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error, vm::state::LuaState};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
+use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
 
 #[derive(Debug)]
 pub(crate) struct TabardVendorState {
@@ -64,30 +64,15 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(crate) fn install_for_tabard_model(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    let tabard = borrow_state(state)?
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.object_type_name.as_deref() == Some("TabardModel"));
-    if !tabard {
-        return Ok(());
-    }
-    let Val::Table(table) = frame_ref(state, id)? else {
-        return Err(runtime_error("tabard model has no frame table"));
-    };
-    // FrameAPITabardModelBaseDocumentation.lua:8–88, Retail.
-    for (name, handler) in [
-        ("InitializeTabardColors", initialize as rilua::RustFn),
-        ("CycleVariation", cycle),
-        ("GetUpperEmblemTexture", upper_emblem),
-        ("GetLowerEmblemTexture", lower_emblem),
-        ("IsGuildTabard", is_guild),
-        ("CanSaveTabardNow", can_save),
-    ] {
-        table_set_rust_fn_static(state, table, name, handler)?;
-    }
-    Ok(())
-}
+/// FrameAPITabardModelBaseDocumentation.lua:8–88, Retail.
+pub(crate) const TABARD_MODEL_METHODS: &[(&str, rilua::RustFn)] = &[
+    ("InitializeTabardColors", initialize),
+    ("CycleVariation", cycle),
+    ("GetUpperEmblemTexture", upper_emblem),
+    ("GetLowerEmblemTexture", lower_emblem),
+    ("IsGuildTabard", is_guild),
+    ("CanSaveTabardNow", can_save),
+];
 
 fn initialize(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;

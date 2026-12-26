@@ -363,20 +363,37 @@ pub(super) fn tooltip_for_spell_options(
     dont_override: bool,
     is_link: bool,
 ) -> Val {
-    let effective = if dont_override {
-        spell_id
-    } else {
-        borrow_state(state)
-            .ok()
-            .and_then(|sim| {
-                sim.spell_tooltip_inputs
-                    .get(&spell_id)
-                    .and_then(|input| input.resolved_spell_id)
-            })
-            .filter(|id| *id != 0)
-            .unwrap_or(spell_id)
-    };
+    let effective = effective_spell_id(state, spell_id, dont_override);
     tooltip_for_spell_source(state, effective, is_link)
+}
+
+/// The result of `GetSpellByID`. An unknown spell gives no value on Retail, PTR and Forever
+/// (VERIFIED, clean room answer 238).
+pub(super) fn tooltip_for_spell_query(
+    state: &mut LuaState,
+    spell_id: u32,
+    dont_override: bool,
+    is_link: bool,
+) -> Option<Val> {
+    let effective = effective_spell_id(state, spell_id, dont_override);
+    let has_result = !crate::client_profile::ACTIVE.shares_retail_12_api()
+        || crate::spell_lookup::get_spell(effective).is_some();
+    has_result.then(|| tooltip_for_spell_source(state, effective, is_link))
+}
+
+fn effective_spell_id(state: &LuaState, spell_id: u32, dont_override: bool) -> u32 {
+    if dont_override {
+        return spell_id;
+    }
+    borrow_state(state)
+        .ok()
+        .and_then(|sim| {
+            sim.spell_tooltip_inputs
+                .get(&spell_id)
+                .and_then(|input| input.resolved_spell_id)
+        })
+        .filter(|id| *id != 0)
+        .unwrap_or(spell_id)
 }
 
 fn tooltip_for_spell_source(state: &mut LuaState, spell_id: u32, is_link: bool) -> Val {

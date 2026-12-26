@@ -7,19 +7,20 @@ fn virtual_gamepad_configuration_and_outputs() {
         &["Blizzard_SharedXML"],
         &[],
         |env, _| {
-            env.exec(include_str!("gamepad_runtime_contract.lua")).unwrap();
+            env.exec(include_str!("gamepad_runtime_contract.lua"))
+                .unwrap();
         },
     );
 }
 
 #[test]
-fn issue52_gamepad_button_scripts_register_on_evidenced_frame_and_button_types() {
+fn issue52_gamepad_button_scripts_register_on_every_frame_type_only() {
     if wow_ui_sim::client_profile::ACTIVE == ClientProfile::Wrath {
         return;
     }
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
-        for _, kind in ipairs({'Frame','Button'}) do
+        for _, kind in ipairs({'Frame','Button','CheckButton'}) do
             local frame = CreateFrame(kind)
             for _, script in ipairs({'OnGamePadButtonDown','OnGamePadButtonUp'}) do
                 assert(frame:HasScript(script), kind .. ':' .. script)
@@ -31,7 +32,7 @@ fn issue52_gamepad_button_scripts_register_on_evidenced_frame_and_button_types()
             end
         end
         local frame = CreateFrame('Frame')
-        for _, object in ipairs({CreateFrame('CheckButton'), frame:CreateTexture(), frame:CreateFontString(), frame:CreateLine(), frame:CreateAnimationGroup()}) do
+        for _, object in ipairs({frame:CreateTexture(), frame:CreateFontString(), frame:CreateLine(), frame:CreateAnimationGroup()}) do
             assert(not object:HasScript('OnGamePadButtonDown'))
             assert(not object:HasScript('OnGamePadButtonUp'))
         end
