@@ -57,7 +57,8 @@ pub fn permitted_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
 }
 
 /// The lines that are laid out: one with word wrap off, else those of
-/// [`permitted_lines`], and with `maxLines` only those that start inside `height`. Such a line is complete.
+/// [`permitted_lines`], and with `maxLines` only those that start inside
+/// `height`. Such a line is complete.
 /// Dots and `IsTruncated()` do not see this second limit (answer 214).
 pub fn laid_out_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
     if draws_one_line(frame) {

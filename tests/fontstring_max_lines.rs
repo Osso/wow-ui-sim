@@ -729,7 +729,11 @@ fn a_line_limit_leaves_the_height_at_an_anchored_width() {
             end
             assert(fs:IsTruncated())
         end
-        check(limited("Anchored", function(fs) fs:SetPoint("LEFT"); fs:SetPoint("RIGHT") end), 5)
+        local function span(fs) fs:SetPoint("LEFT"); fs:SetPoint("RIGHT") end
+        check(limited("Anchored", span), 5)
+        -- A size of 0 is no explicit size.
+        check(limited("ZeroSize", function(fs) span(fs); fs:SetSize(0, 0) end), 5)
+        check(limited("ZeroWidth", function(fs) fs:SetWidth(50); fs:SetWidth(0); span(fs) end), 5)
         check(limited("Explicit", function(fs) fs:SetPoint("LEFT"); fs:SetWidth(200) end), 2)
         "#,
     )
