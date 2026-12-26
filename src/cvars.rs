@@ -29,8 +29,8 @@ pub struct CVarStorage {
     test_session: Option<crate::paths::TestSessionDirectory>,
 }
 
-/// Clean rooms 287 and 318 (VERIFIED on Retail and Mists): the client gives no value for a name
-/// without a registration. UNKNOWN for the Wrath client, which shows each stored value here.
+/// Clean rooms 287 and 318 (VERIFIED on Retail and Mists, INFERRED on PTR, Forever, Era and
+/// Anniversary): the client gives no value for a name without a registration. UNKNOWN for the Wrath client, which shows each stored value here.
 pub(crate) const REFUSES_UNREGISTERED_CVARS: bool = !cfg!(feature = "client-wrath");
 
 /// A CVar that Lua code registered with `RegisterCVar`.
@@ -40,6 +40,9 @@ struct LuaRegistration {
     /// The value while nothing is stored.
     initial: String,
     default: Option<String>,
+    /// The stored value before the registration, if another client has this CVar. All clients share
+    /// one file, so this value stays in it.
+    kept: Option<String>,
 }
 
 #[derive(Default)]
@@ -349,6 +352,7 @@ impl CVarStorage {
         }
         let value = default.unwrap_or("0").to_owned();
         let fills_default = !REFUSES_UNREGISTERED_CVARS || self.has_stored_value(&key);
+        let kept = is_client_cvar(&key).then(|| self.overrides.read().unwrap().get(&key).cloned());
         match self.lua_registered.write().unwrap().entry(key) {
             Entry::Occupied(mut entry) => {
                 entry.get_mut().default.get_or_insert(value);
@@ -358,6 +362,7 @@ impl CVarStorage {
                     name: name.to_owned(),
                     default: fills_default.then(|| value.clone()),
                     initial: value,
+                    kept: kept.flatten(),
                 });
             }
         }
@@ -369,22 +374,23 @@ impl CVarStorage {
             || session.get(key).is_some_and(|cvar| cvar.imported.is_some())
     }
 
-    /// Persist current overrides to disk, except session-only CVars. Clean room 318 (VERIFIED):
-    /// the client writes the value of a name without a registration back, but not the value of a
-    /// CVar that Lua registered. An addon keeps such a value in its SavedVariables.
+    /// Persist current overrides to disk, except session-only CVars. Clean room 318 (VERIFIED on
+    /// Retail and Mists, INFERRED on PTR, Forever, Era and Anniversary): the client writes the value
+    /// of a name without a registration back, but not the value of a CVar that Lua registered. An
+    /// addon keeps such a value in its SavedVariables.
     fn save(&self) {
         if let Some(parent) = self.storage_path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
         let overrides = self.overrides.read().unwrap();
         let registered = self.lua_registered.read().unwrap();
-        let is_left_out = |key: &str| {
-            is_session_only_cvar_key(key)
-                || (REFUSES_UNREGISTERED_CVARS && registered.contains_key(key))
-        };
         let persisted: HashMap<&String, &String> = overrides
             .iter()
-            .filter(|(key, _)| !is_left_out(key))
+            .filter(|(key, _)| !is_session_only_cvar_key(key))
+            .filter_map(|(key, value)| match registered.get(key) {
+                Some(cvar) if REFUSES_UNREGISTERED_CVARS => Some((key, cvar.kept.as_ref()?)),
+                _ => Some((key, value)),
+            })
             .collect();
         if let Ok(json) = serde_json::to_string_pretty(&persisted) {
             let _ = crate::fs_atomic::write_atomic(&self.storage_path, json.as_bytes());
@@ -1014,6 +1020,12 @@ const PATCH_12_1_CVARS: &[(&str, &str)] = &[
     ("worldMapShowPlayerCoords", "0"),
 ];
 
+/// Whether one of the clients has a built-in CVar with this lower-case name.
+fn is_client_cvar(key: &str) -> bool {
+    let names = &sim_data_profile::cvar_names::CVAR_NAMES;
+    names.binary_search(&key).is_ok()
+}
+
 /// CVars whose value resets every session (lowercase keys). The 12.1.0 page:
 /// "This cvar will not persist between sessions."
 const SESSION_ONLY_CVAR_KEYS: &[&str] = &["tooltipshowauraspellids"];
@@ -1318,6 +1330,47 @@ mod tests {
         assert_eq!(saved, HashMap::from([("addonabsent".into(), "2".into())]));
         assert_eq!(storage.get("addonSaved").as_deref(), Some("1"));
         assert_eq!(storage.get("addonNew").as_deref(), Some("3"));
+    }
+
+    /// All clients share the file: the value of a CVar that only another client has stays in it.
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn the_file_keeps_the_value_of_a_cvar_of_another_client() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cvars.json");
+        let absent = CVarStorage::with_path(path.clone());
+        let mut others = sim_data_profile::cvar_names::CVAR_NAMES
+            .iter()
+            .filter(|name| !absent.is_registered(name) && !is_session_only_cvar_key(name));
+        let (stored, new) = (others.next().unwrap(), others.next().unwrap());
+        fs::write(&path, format!(r#"{{"{stored}": "1"}}"#)).unwrap();
+
+        let storage = CVarStorage::with_path(path.clone());
+        for name in [stored, new] {
+            storage.register(name, Some("0"));
+            assert!(storage.set(name, "7"));
+        }
+        assert!(storage.set("checkAddonVersion", "0"));
+
+        let saved: HashMap<String, String> =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved.get(*stored).map(String::as_str), Some("1"));
+        assert_eq!(saved.get(*new), None);
+        assert_eq!(storage.get(stored).as_deref(), Some("7"));
+    }
+
+    #[test]
+    fn the_name_list_has_each_cvar_of_this_client() {
+        let names = &sim_data_profile::cvar_names::CVAR_NAMES;
+        assert!(names.is_sorted());
+        let dir = tempfile::tempdir().unwrap();
+        let storage = CVarStorage::with_path(dir.path().join("cvars.json"));
+        let missing: Vec<_> = storage
+            .defaults
+            .keys()
+            .filter(|key| !is_client_cvar(key))
+            .collect();
+        assert!(missing.is_empty(), "run gen_cvar_profiles.py: {missing:?}");
     }
 
     /// Lua cannot take over a CVar of the client, so its value stays in the file.

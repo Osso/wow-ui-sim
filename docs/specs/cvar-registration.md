@@ -15,6 +15,7 @@
 - [ ] The first registration of a name without a stored value gives the current value and an empty default: `GetCVarDefault` returns one nil. The second registration fills the default (VERIFIED, clean room 318). Wrath: the first registration fills it.
 - [ ] A hidden value stays in the file when another CVar is saved.
 - [ ] The next save omits the value of a CVar that Lua registered in the session, also after `SetCVar` (VERIFIED, clean room 318). An addon that needs the value keeps it in its SavedVariables. Wrath keeps the value in the file (native behavior UNKNOWN).
+- [ ] All clients of the simulator share one file. A CVar that is built-in for another client keeps the value that the file had before the registration, not the value of the session. `crates/sim-data-profile/data/cvar_names.rs` has the names of all clients (`tools/gen_cvar_profiles.py`).
 - [ ] The value of a built-in CVar is saved, also when Lua registers the same name: `RegisterCVar` does not change a built-in CVar. This includes the names that only the simulator has (`src/cvars.yaml` and the client blocks of `src/cvars.rs`). No code of the simulator registers a CVar from Lua.
 - [ ] A CVar is registered when it is built-in for the client or registered from Lua. The simulator has no list of names that Lua cannot register: a name that a patch removed can be registered again.
 - [ ] `TTSUseCharacterSettings` is registered with the default `"1"`: the wowless captures leave it out by name (`data/cvars-info/provenance.json`).
