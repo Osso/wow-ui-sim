@@ -224,6 +224,13 @@ least one retained saved-vars panel sample.
 
 ## Lane Logs
 
+The proof has no SavedVariables rows since 2026-12-26. They read the WTF folder of
+the user, so the result depended on one account. Fixture data proves little here:
+`Blizzard_RaidUI` is the only stock Mists addon that declares saved variables.
+Tests of the loader cover SavedVariables, and `mists-panel-parity.sh
+--with-saved-vars` still runs the panels with them by hand. Older results in this
+file that name SavedVariables are history.
+
 All lane logs live under `target/mists-release-proof/logs/`:
 
 | Lane | Log path |
@@ -233,8 +240,6 @@ All lane logs live under `target/mists-release-proof/logs/`:
 | Installed addon startup matrix | `target/mists-release-proof/logs/installed-addon-matrix.log` |
 | Base panel parity and visual comparison | `target/mists-release-proof/logs/panel-parity-and-visual-comparison.log` |
 | Installed addon panel matrix | `target/mists-release-proof/logs/installed-addon-panel-matrix.log` |
-| Base panel parity with SavedVariables | `target/mists-release-proof/logs/panel-parity-with-saved-vars.log` |
-| Installed addon panel matrix with SavedVariables | `target/mists-release-proof/logs/installed-addon-panel-matrix-with-saved-vars.log` |
 | Connected GUI micro-menu smoke | `target/mists-release-proof/logs/live-gui-smoke.log` |
 | Interaction audit | `target/mists-release-proof/logs/interaction-audit.log` |
 | Artifact completeness | `target/mists-release-proof/logs/artifact-completeness.log` |
@@ -245,15 +250,13 @@ equals `docs/baselines/mists-lua-errors.json` (`scripts/check-mists-lua-errors.s
 
 ## Panel Artifact Directories
 
-Every panel row in `docs/baselines/mists-panels.md` has four parallel artifact
+Every panel row in `docs/baselines/mists-panels.md` has two parallel artifact
 trees in the full proof:
 
 | Matrix | Directory pattern | Contents per panel slug |
 |---|---|---|
 | Base panel parity | `target/mists-release-proof/panel-parity/<slug>/` | `open.lua`, `lua-errors.json`, `lua-errors.stderr`, `dump-tree.txt`, `dump-tree.stderr`, `screenshot.webp`, `screenshot.stdout`, `screenshot.stderr` |
-| Base panel parity with SavedVariables | `target/mists-release-proof/panel-parity-with-saved-vars/<slug>/` | Same per-panel files as base panel parity, with normal SavedVariables loading enabled. |
 | Installed addon panel parity | `target/mists-release-proof/addon-panel-parity/<addon>/<slug>/` | Same per-panel files with one installed Mists addon enabled. |
-| Installed addon panel parity with SavedVariables | `target/mists-release-proof/addon-panel-parity-with-saved-vars/<addon>/<slug>/` | Same per-panel files with the addon and normal SavedVariables loading enabled. |
 
 Panel slugs are the artifact slugs already recorded in
 `docs/baselines/mists-panels.md`; the latest full proof covered all 37 `Pass`
@@ -296,7 +299,7 @@ The GitHub Actions `Mists release proof` job is the CI version of the local
 release-profile proof command. It builds release `wow-sim`, `wow-cli`, and
 `panel-visual-metrics` for `client-mists`, then runs the `lua-errors`
 baseline, installed-addon startup matrix, panel parity with visual comparison,
-SavedVariables variants, connected-GUI micro-menu smoke, and interaction audit.
+connected-GUI micro-menu smoke, and interaction audit.
 
 It runs on pull requests, pushes to `master`, and manual `workflow_dispatch`
 runs alongside the normal retail and client-profile jobs. This makes the full
