@@ -178,7 +178,9 @@ fn abandon(state: &mut LuaState) -> LuaResult<u32> {
     if !bags.is_empty() {
         crate::c_api::new_items::publish_bag_receipts(state, bags)?;
     }
-    dispatch_event_now(state, "QUEST_REMOVED", &[Val::Num(f64::from(id))])?;
+    // `wasReplayQuest` is false: the model has no replay quests.
+    let payload = [Val::Num(f64::from(id)), Val::Bool(false)];
+    dispatch_event_now(state, "QUEST_REMOVED", &payload)?;
     dispatch_event_now(state, "QUEST_LOG_UPDATE", &[])?;
     Ok(0)
 }
