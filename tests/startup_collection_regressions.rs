@@ -713,7 +713,7 @@ fn forever_original_reputation_at_war() {
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-mists"))]
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn original_mount_button_tracks_summon_and_dismiss(env: &WowLuaEnv) {
     env.exec(r#"

@@ -133,7 +133,7 @@ fn mists_collections_rows_drive_mount_toy_and_heirloom_actions() {
             end
 
             MountJournalMountButton_OnClick(MountJournal.MountButton)
-            -- The end of the cast and the dismount: original_mount_button_tracks_summon_and_dismiss.
+            -- The end of the cast: mount_summon::the_journal_casts_the_spell_of_the_mount.
             if UnitCastingInfo("player") ~= (C_MountJournal.GetMountInfoByID(mountID)) then
                 error("mount action did not cast the selected mount")
             end
