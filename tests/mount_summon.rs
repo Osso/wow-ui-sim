@@ -141,6 +141,36 @@ fn a_dismount_takes_the_aura_of_the_mount() {
 }
 
 #[test]
+fn the_host_input_ends_the_active_mount() {
+    let env = mounted_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetMounted(true)
+        checkMount(91)
+        checkEvents()
+        A_Admin.SetMounted(false)
+        checkMount(nil)
+        assert(not hasAura(23227))
+        checkEvents("COMPANION_UPDATE MOUNT", "PLAYER_MOUNT_DISPLAY_CHANGED false")
+        "#,
+    );
+}
+
+/// `supply_mounted` is the input of the GUI.
+#[test]
+fn the_host_mounts_the_player_without_a_mount_of_the_journal() {
+    let env = env();
+    env.supply_mounted(true).expect("mounted input");
+    run(
+        &env,
+        "assert(IsMounted() and activeMount() == nil) checkEvents()",
+    );
+    env.supply_mounted(false).expect("mounted input");
+    run(&env, "checkMount(nil)");
+}
+
+#[test]
 fn a_mount_ends_with_its_aura() {
     let env = mounted_env();
     run(

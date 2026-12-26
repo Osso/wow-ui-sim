@@ -24,7 +24,7 @@ pub(crate) fn summon_by_id(state: &mut LuaState, mount_id: u32) -> LuaResult<()>
 /// VERIFIED on Retail and Mists (clean room answer 307, A): an active mount only ends, and combat
 /// comes before the choice. UNKNOWN: how the client prefers a type of mount, so the choice is even.
 fn summon_random_favorite(state: &mut LuaState) -> LuaResult<()> {
-    if active_mount(&*borrow_state(state)?).is_some() {
+    if borrow_state(state)?.world.active_mount_id.is_some() {
         return set_player_mount(state, None);
     }
     if borrow_state(state)?.player.in_combat {
@@ -70,7 +70,7 @@ fn summon_mount(state: &mut LuaState, mount_id: u32) -> LuaResult<()> {
     let Some(spell_id) = spell_id else {
         return report_no_mount(state);
     };
-    let active = active_mount(&*borrow_state(state)?);
+    let active = borrow_state(state)?.world.active_mount_id;
     if active.is_some() {
         set_player_mount(state, None)?;
     }
@@ -136,20 +136,23 @@ fn spell_of_mount(sim: &SimState, mount_id: u32) -> Option<u32> {
         .map(|mount| mount.spell_id)
 }
 
-/// The mount of the journal that the player rides. The host can also mount the player without one.
-fn active_mount(sim: &SimState) -> Option<u32> {
-    let is_mounted = sim.player.movement.mounted;
-    sim.world.active_mount_id.filter(|_| is_mounted)
-}
-
 /// Dismount if this mount is the active one, and tell whether it was. The part for a mount of
 /// `cancel_active_spell`.
 pub(crate) fn dismiss_if_active(state: &mut LuaState, mount_id: Option<u32>) -> LuaResult<bool> {
-    let is_active = mount_id.is_some() && active_mount(&*borrow_state(state)?) == mount_id;
+    let is_active = mount_id.is_some() && borrow_state(state)?.world.active_mount_id == mount_id;
     if is_active {
         set_player_mount(state, None)?;
     }
     Ok(is_active)
+}
+
+/// The host mounts the player without a mount of the journal, or ends the active mount.
+pub(crate) fn supply_mounted(state: &mut LuaState, mounted: bool) -> LuaResult<()> {
+    if !mounted {
+        return set_player_mount(state, None);
+    }
+    borrow_state_mut(state)?.player.movement.mounted = true;
+    Ok(())
 }
 
 pub(crate) fn dismiss(state: &mut LuaState) -> LuaResult<u32> {
