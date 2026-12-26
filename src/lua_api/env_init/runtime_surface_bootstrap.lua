@@ -1006,12 +1006,6 @@ if rawget(C_StoreSecure, "GetPurchaseList") == nil then
   end
 end
 end
-if rawget(C_StoreSecure, "GetDistributionList") == nil then
-  function C_StoreSecure.GetDistributionList()
-    __wow_store_secure_state.has_distribution_list = true
-    return {}
-  end
-end
 if not modeledStoreVas then
 function C_StoreSecure.GetFailureInfo()
   return __wow_store_secure_state.failure_code, __wow_store_secure_state.failure_reason

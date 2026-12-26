@@ -1475,7 +1475,7 @@ const PRIVATE_AURA_ANCHOR_INITIAL_ASSERTIONS: &str = r#"
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const PRIVATE_AURA_ANCHOR_REPLACEMENT_PROBE: &str = r#"
-    C_UnitAurasPrivate._TriggerPrivateAuraUpdate('player', true, { isFullUpdate = true })
+    A_Admin.TriggerPrivateAuraUpdate('player', true, { isFullUpdate = true })
 "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -16,14 +16,14 @@ end
 
 pub(crate) fn patch(env: &WowLuaEnv) {
     // Retail's GroupFinder setup reads the supplied lock list before its first
-    // queue refresh; Forever does not select GroupFinder.
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    // queue refresh; Forever does not select GroupFinder and has no such query.
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         return;
     }
     let _ = env.exec(LFG_LOCK_LIST_LUA);
 }
 
-#[cfg(all(test, not(feature = "retail-12-1-5")))]
+#[cfg(all(test, not(modern_retail_api)))]
 mod tests {
     use super::*;
 

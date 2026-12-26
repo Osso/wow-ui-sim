@@ -160,11 +160,11 @@ mod modern {
             end
             frame:OnLoad_Intrinsic()
             frame.privateAurasUpdateCallback:Register('player')
-            C_UnitAurasPrivate._TriggerPrivateAuraUpdate('player', 'Private', {isFullUpdate=true})
+            A_Admin.TriggerPrivateAuraUpdate('player', 'Private', {isFullUpdate=true})
             assert(received.isFullUpdate == true, 'original callback did not receive updateInfo')
             frame.privateAurasUpdateCallback:Unregister()
             frame.privateAurasUpdateCallback:Unregister()
-            assert(C_UnitAurasPrivate._TriggerPrivateAuraUpdate('player', 'Private', {}) == 0)
+            assert(A_Admin.TriggerPrivateAuraUpdate('player', 'Private', {}) == 0)
         "#,
         )
         .unwrap();
@@ -188,13 +188,13 @@ mod modern {
             SecurePrivateAuras.AddPrivateAuraUpdateCallback('target', callback)
             SecurePrivateAuras.RemovePrivateAuraUpdateCallback('player', callback)
             collectgarbage('collect')
-            assert(C_UnitAurasPrivate._TriggerPrivateAuraUpdate('player', {}, {amount=2}) == 1)
+            assert(A_Admin.TriggerPrivateAuraUpdate('player', {}, {amount=2}) == 1)
             assert(first == 0 and second == 2)
-            assert(C_UnitAurasPrivate._TriggerPrivateAuraUpdate('target', {}, {amount=3}) == 1)
+            assert(A_Admin.TriggerPrivateAuraUpdate('target', {}, {amount=3}) == 1)
             assert(first == 3 and second == 2)
             SecurePrivateAuras.RemovePrivateAuraUpdateCallback('player', callback)
             SecurePrivateAuras.RemovePrivateAuraUpdateCallback('target', callback)
-            assert(C_UnitAurasPrivate._TriggerPrivateAuraUpdate('target', {}, {amount=5}) == 0)
+            assert(A_Admin.TriggerPrivateAuraUpdate('target', {}, {amount=5}) == 0)
         "#,
         )
         .unwrap();
@@ -205,7 +205,7 @@ mod modern {
         r#"
         local called = false
         SecurePrivateAuras.SetPrivateRaidBossMessageCallback(function() called = true end)
-        local ok = pcall(C_UnitAurasPrivate._TriggerPrivateRaidBossMessage, 'Warning', 'RAID_BOSS_EMOTE')
+        local ok = pcall(A_Admin.TriggerPrivateRaidBossMessage, 'Warning', 'RAID_BOSS_EMOTE')
         assert(not ok, 'plain-function callbacks must not be dispatched')
         assert(not called, 'unsupported callback was invoked')
         "#
@@ -220,10 +220,10 @@ mod modern {
             assert(message == 'Warning' and kind == 'RAID_BOSS_EMOTE'); current = current + 1
         end))
         collectgarbage('collect')
-        C_UnitAurasPrivate._TriggerPrivateRaidBossMessage('Warning', 'RAID_BOSS_EMOTE')
+        A_Admin.TriggerPrivateRaidBossMessage('Warning', 'RAID_BOSS_EMOTE')
         assert(old == 0 and current == 1)
         SecurePrivateAuras.SetPrivateRaidBossMessageCallback(nil)
-        C_UnitAurasPrivate._TriggerPrivateRaidBossMessage('Warning', 'RAID_BOSS_EMOTE')
+        A_Admin.TriggerPrivateRaidBossMessage('Warning', 'RAID_BOSS_EMOTE')
         assert(current == 1)
         "#
     );

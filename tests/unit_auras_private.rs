@@ -221,7 +221,7 @@ fn private_aura_update_callbacks_do_not_dispatch_plain_functions() {
         r#"
         local called = false
         SecurePrivateAuras.AddPrivateAuraUpdateCallback('player', function() called = true end)
-        local ok = pcall(C_UnitAurasPrivate._TriggerPrivateAuraUpdate, 'player', 'Private', {})
+        local ok = pcall(A_Admin.TriggerPrivateAuraUpdate, 'player', 'Private', {})
         assert(not ok, 'plain-function callbacks must not be dispatched')
         assert(not called, 'unsupported callback was invoked')
         "#,
@@ -252,7 +252,7 @@ fn private_aura_update_callbacks_and_lookup_queries_are_stateful() {
                 sawFullUpdate = updateInfo and updateInfo.isFullUpdate == true
             end))
 
-            local fired = C_UnitAurasPrivate._TriggerPrivateAuraUpdate("player", "Private", { isFullUpdate = true })
+            local fired = A_Admin.TriggerPrivateAuraUpdate("player", "Private", { isFullUpdate = true })
             local allAuras = SecurePrivateAuras.GetAllPrivateAuras("player")
             local auraByID = SecurePrivateAuras.GetAuraDataByAuraInstanceIDPrivate("player", 11)
 

@@ -63,7 +63,7 @@ fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) 
     let (_, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     [
         delegate_projection,
-        Val::Bool(cfg!(feature = "retail-12-0-0")),
+        Val::Bool(cfg!(modern_retail_api)),
         secure_projection,
         Val::Bool(retire_glue_owner_defaults),
         Val::Bool(cfg!(feature = "retail-12-1-5")),
