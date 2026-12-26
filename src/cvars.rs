@@ -369,15 +369,22 @@ impl CVarStorage {
             || session.get(key).is_some_and(|cvar| cvar.imported.is_some())
     }
 
-    /// Persist current overrides to disk, except session-only CVars.
+    /// Persist current overrides to disk, except session-only CVars. Clean room 318 (VERIFIED):
+    /// the client writes the value of a name without a registration back, but not the value of a
+    /// CVar that Lua registered. An addon keeps such a value in its SavedVariables.
     fn save(&self) {
         if let Some(parent) = self.storage_path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
         let overrides = self.overrides.read().unwrap();
+        let registered = self.lua_registered.read().unwrap();
+        let is_left_out = |key: &str| {
+            is_session_only_cvar_key(key)
+                || (REFUSES_UNREGISTERED_CVARS && registered.contains_key(key))
+        };
         let persisted: HashMap<&String, &String> = overrides
             .iter()
-            .filter(|(key, _)| !is_session_only_cvar_key(key))
+            .filter(|(key, _)| !is_left_out(key))
             .collect();
         if let Ok(json) = serde_json::to_string_pretty(&persisted) {
             let _ = crate::fs_atomic::write_atomic(&self.storage_path, json.as_bytes());
@@ -1292,6 +1299,47 @@ mod tests {
             Some("0")
         );
         assert!(is_listed());
+    }
+
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn the_file_does_not_keep_the_value_of_a_cvar_that_lua_registered() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cvars.json");
+        fs::write(&path, r#"{"addonsaved": "1", "addonabsent": "2"}"#).unwrap();
+
+        let storage = CVarStorage::with_path(path.clone());
+        storage.register("addonSaved", None);
+        storage.register("addonNew", None);
+        assert!(storage.set("addonNew", "3"));
+
+        let saved: HashMap<String, String> =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved, HashMap::from([("addonabsent".into(), "2".into())]));
+        assert_eq!(storage.get("addonSaved").as_deref(), Some("1"));
+        assert_eq!(storage.get("addonNew").as_deref(), Some("3"));
+    }
+
+    /// Lua cannot take over a CVar of the client, so its value stays in the file.
+    #[test]
+    fn the_file_keeps_the_value_of_a_client_cvar_that_lua_registers() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cvars.json");
+        let storage = CVarStorage::with_path(path.clone());
+        assert!(storage.set("Sound_MasterVolume", "0.73"));
+        assert!(storage.set("hideHelptips", "0")); // from cvars.yaml only
+        for name in sim_data_profile::cvar_profile::CVARS.keys() {
+            storage.register(name, Some("7"));
+            assert!(!storage.is_runtime_registered(name), "{name}");
+        }
+        storage.register("Sound_MasterVolume", Some("7"));
+        storage.register("hideHelptips", Some("7"));
+        storage.set("checkAddonVersion", "0");
+
+        let saved: HashMap<String, String> =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["sound_mastervolume"], "0.73");
+        assert_eq!(saved["hidehelptips"], "0");
     }
 
     /// 12.1.0: autoLootDefault is account wide and survives a new session;
