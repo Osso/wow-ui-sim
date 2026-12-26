@@ -2,6 +2,8 @@ use wow_ui_sim::atlas::get_atlas_info;
 
 const POPUP_LIST_ATLAS_KEYS: &[&str] = &[
     "search-highlight",
+    // The Classic XML names this atlas too, but the Classic game data has no such element.
+    #[cfg(not(classic_client_api))]
     "talents-search-suggestion-itemborder",
     "_search-rowbg",
     "UI-Frame-BotCornerLeft",

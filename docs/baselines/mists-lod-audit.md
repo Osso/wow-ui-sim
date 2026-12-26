@@ -19,11 +19,11 @@ promoted into `docs/baselines/mists-panels.md` and
 | Blizzard_AuctionHouseUI | Covered | `Auction House: browse, bid, post, cancel`. |
 | Blizzard_AuctionUI | Covered | Legacy auction path in `Auction House: browse, bid, post, cancel`. |
 | Blizzard_AutoCompletePopupList | Support | Autocomplete popup support, not standalone panel. |
-| Blizzard_BarbershopUI | Added | `NPC service LoD panels: barber and black market`. |
+| Blizzard_BarbershopUI | Added | `NPC service LoD panels: barber`. |
 | Blizzard_BattlefieldMap | Added | `Battlefield map LoD panel`. |
 | Blizzard_BehavioralMessaging | Support | Toast/message system loaded by events, not standalone panel. |
 | Blizzard_BindingUI | Covered | `Macro and key bindings`. |
-| Blizzard_BlackMarketUI | Added | `NPC service LoD panels: barber and black market`. |
+| Blizzard_BlackMarketUI | Not opened | Only `BLACK_MARKET_OPEN` loads it, and the Mists client has no `C_BlackMarket`. |
 | Blizzard_Calendar | Covered | `Achievements and Calendar`. |
 | Blizzard_ChallengesUI | Added | `Challenge mode LoD panel`. |
 | Blizzard_CharacterCustomize | Support | Dependency of `Blizzard_BarbershopUI`; its files load on Mainline only. |

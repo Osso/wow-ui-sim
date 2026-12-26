@@ -47,7 +47,7 @@ Status meanings:
 | Currency and Token UI | `tests/mists_currency_token_ui_panel.rs`; `tests/mists_currency_list.rs` | Currency and Token UI rows | Comparable |
 | Store, CatalogShop, WowToken, and SimpleCheckout | `tests/mists_store_commercial_panel.rs`; `tests/mists_product_choice_compat.rs` | Retail AccountStore and product-choice rows | Mists-specific |
 | Item socketing, reforging, and upgrade LoD panels | `tests/mists_legacy_service_panel_interactions.rs` | Item socketing, reforging, and upgrade rows | Comparable |
-| NPC service LoD panels: barber and black market | `tests/mists_legacy_service_panel_interactions.rs` | Barber shop and Black Market rows | Comparable |
+| NPC service LoD panels: barber | `tests/mists_legacy_service_panel_interactions.rs` | Barber shop rows | Comparable |
 | Class trainer LoD panel | `tests/mists_trainer_api.rs`; `tests/mists_legacy_service_panel_interactions.rs` | Class trainer rows | Comparable |
 | Quest choice LoD dialog | `tests/mists_utility_dialog_interactions.rs` | Quest choice / reward choice rows | Comparable |
 | Macro and key bindings | `tests/mists_macro_keybindings_panel.rs` | Macro and key binding rows | Comparable |

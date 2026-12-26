@@ -129,6 +129,7 @@ mod tests {
     // These clients have no Rust provider and no `A_Admin.SetConfigurationWarnings`; the default
     // keeps the seen state itself.
     #[test]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     fn marks_only_the_selected_warning_seen() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 

@@ -205,8 +205,8 @@ fn test_runtime_button_template_inherits_texture_slots() {
         r#"
         <Ui xmlns="http://www.blizzard.com/wow/ui/">
             <Button name="InheritedTextureButtonTemplate" virtual="true">
-                <NormalTexture atlas="ui-questtrackerbutton-secondary-collapse" useAtlasSize="true"/>
-                <PushedTexture atlas="ui-questtrackerbutton-secondary-collapse-pressed" useAtlasSize="true"/>
+                <NormalTexture atlas="128-RedButton-Exit" useAtlasSize="true"/>
+                <PushedTexture atlas="128-RedButton-Exit-Pressed" useAtlasSize="true"/>
             </Button>
             <Frame name="TextureButtonHolder">
                 <Frames>
@@ -224,6 +224,8 @@ fn test_runtime_button_template_inherits_texture_slots() {
             assert(button ~= nil, "template child button should exist")
             assert(button:GetNormalTexture() ~= nil, "template normal texture should exist")
             assert(button:GetPushedTexture() ~= nil, "template pushed texture should exist")
+            assert(button:GetNormalTexture():GetAtlas() == "128-RedButton-Exit")
+            assert(button:GetPushedTexture():GetAtlas() == "128-RedButton-Exit-Pressed")
             "#,
         )
         .unwrap();

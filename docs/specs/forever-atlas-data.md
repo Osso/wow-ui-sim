@@ -32,7 +32,7 @@ Read from the pinned Wago export by script:
 - `UiTextureAtlasSet` has one row, ID `1` (VERIFIED). The wanted set is `1`.
 - Of 2,826 atlases, 239 have set `1` and 2,587 set `0` (VERIFIED). Of the 129 atlases with a member named `-c60`, 123 have set `1` and 6 set `0` (VERIFIED). The rule does not read the name.
 - `groupfinder-button-cover` (element 3975) uses atlas 4252, set `1`: 418×67, not the 300×46 member of atlas 236, set `0` (VERIFIED for the export).
-- Against the committed table, 732 element names change their file or texture coordinates on generation, 270 of them their size too (VERIFIED by a Python copy of the generator; the generator itself was not run).
+- Against the table before this rule, 732 element names change their file or texture coordinates, 270 of them their size too (VERIFIED by a Python copy of the generator, which agrees with every entry of the generated table).
 
 Known limit: the Retail and Forever clients can prefer the high resolution canvas. The table then gives the size, file and crop of the canvas `1` member.
 
@@ -71,7 +71,7 @@ Source exports (with `UiCanvas.csv` and `UiTextureAtlasSet.csv`) and a relevant 
 wow-cli generate atlas --csv-dir data/db2/wowforever-1.60.1.70707 --listfile data/db2/wowforever-1.60.1.70707/listfile.csv --output crates/sim-data-profile/data/atlas_wowforever.rs --elements-output crates/sim-data-profile/data/atlas_elements_wowforever.rs
 ```
 
-The committed tables are older than this contract until they are generated again. Two atlas FDIDs lack mappings; this is not complete asset coverage.
+Two atlas FDIDs lack mappings; this is not complete asset coverage.
 
 - 5193786 and 7929539: delivery is UNKNOWN; the installed `1.60.1.71139` local CASC does not deliver them and the CDN was not tested.
 - 8532526: the local CASC delivers it; mapped to `filedataid/8532526.blp`. Its member with an empty name and a zero rectangle (element 37860) does not replace `bags-item-slot-blank`.

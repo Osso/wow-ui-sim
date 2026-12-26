@@ -25,14 +25,14 @@ fn tex_coord_keeps_margins_and_mode() {
 #[test]
 fn successful_set_atlas_drops_the_slice_state_of_the_caller() {
     let state = slice_state(&format!(
-        "{SLICED} Tex:SetAtlas('common-button-tertiary-normal')"
+        "{SLICED} Tex:SetAtlas('ui-hud-cooldownmanager-bar')"
     ));
     assert_eq!(state, (0.0, 0.0, 0.0, 0.0, 0.0));
 }
 
 #[test]
 fn slice_getters_return_the_caller_values_on_a_sliced_atlas() {
-    let atlas = "Tex:SetAtlas('common-button-tertiary-normal') ";
+    let atlas = "Tex:SetAtlas('ui-hud-cooldownmanager-bar') assert(Tex:GetAtlas()) ";
     let state = slice_state(&format!("{atlas} Tex:SetTextureSliceMode(1)"));
     assert_eq!(state, (0.0, 0.0, 0.0, 0.0, 1.0));
     let state = slice_state(&format!("{atlas} {SLICED} Tex:ClearTextureSlice()"));

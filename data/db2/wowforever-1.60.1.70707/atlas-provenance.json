@@ -19,9 +19,9 @@
     "UiTextureAtlasSet.csv": "88c2bb7cb79a2d9b7157cfc2bee6b9d90742cf688474386a3a40be287b1c38fa"
   },
   "generated": {
-    "atlas_entries": 20922,
+    "atlas_entries": 19449,
     "element_mappings": 20816,
-    "skipped": 896,
+    "skipped": 0,
     "unmapped_fdids": [
       "5193786",
       "7929539",
