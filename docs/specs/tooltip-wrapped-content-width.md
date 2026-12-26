@@ -4,8 +4,8 @@ Retail/PTR tooltip content width selected before outer padding: the intrinsic
 cap, the unwrapped and explicit-minimum floors, shrink-to-fit, and the forced
 wrapped size. Source: `src/lua_api/tooltip.rs` (`TooltipData::select_content_width`,
 shared by both sizing paths), `src/iced_app/tooltip.rs` (glyph-measured layout)
-and `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (estimated geometry for
-builds without GUI). Native evidence: WM63-L23 section 2 and WM72, Retail
+and `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (estimated geometry on
+content changes before the measurement). Native evidence: WM63-L23 section 2 and WM72, Retail
 12.1.5.70688.
 
 ## What it must do
@@ -35,8 +35,9 @@ builds without GUI). Native evidence: WM63-L23 section 2 and WM72, Retail
       and disables the shrink path.
 - [x] The selected content width is assigned to each wrapped left FontString after
       subtracting that row's inset and attachment reservation.
-- [x] Estimated geometry for builds without GUI follows the same cap, floors and
-      shrink floors instead of treating the custom value as a floor.
+- [x] A build without `gui` measures a sized tooltip with glyphs, as a build with
+      `gui` does; it does not keep the estimate.
+- [x] Estimated geometry follows the same cap, floors and shrink floors instead of treating the custom value as a floor.
 
 ## How it works
 
