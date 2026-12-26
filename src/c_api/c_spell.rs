@@ -52,17 +52,15 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_lookup as spells;
-#[cfg(modern_retail_api)]
-use crate::spells::SPELL_DB;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+#[cfg(modern_retail_api)]
+use sim_data_profile::spell_table::SpellFlag;
 
 type SpellScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
 
 const SPELL_INFO_HASH_FIELDS: usize = 7;
 const SPELL_COOLDOWN_HASH_FIELDS: usize = 5;
-#[cfg(feature = "retail-12-1-5")]
-const RANGED_AUTO_ATTACK_ATTRIBUTE_MASK: u32 = 16_777_216;
 #[cfg(modern_retail_api)]
 const SPELL_PASSIVE_ATTRIBUTE_MASK: u32 = 64;
 #[cfg(modern_retail_api)]
@@ -1239,16 +1237,18 @@ fn is_spell_data_cached(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The passive attribute: that of a host mask, else that of the client table.
 #[cfg(modern_retail_api)]
 pub(crate) fn has_passive_attribute(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {
-    sim.spell_passive_attribute_masks
-        .get(&spell_id)
-        .is_some_and(|attributes| attributes & SPELL_PASSIVE_ATTRIBUTE_MASK != 0)
+    match sim.spell_passive_attribute_masks.get(&spell_id) {
+        Some(attributes) => attributes & SPELL_PASSIVE_ATTRIBUTE_MASK != 0,
+        None => spells::has_flag(spell_id, SpellFlag::Passive),
+    }
 }
 
 /// VERIFIED (Forever SpellDocumentation.lua:965–977): accepts a SpellIdentifier and returns bool.
-/// INFERRED (Forever): reuse Retail's host mask model; R88i.14 tests mask 64 on existing records.
-/// UNKNOWN (R88i.14): native table and field identity; the host mask map is empty by default.
+/// R88i.14: the client tests mask 64 on an existing record. INFERRED: that is `Attributes_0` of
+/// `SpellMisc`, and Forever does as Retail.
 #[cfg(modern_retail_api)]
 fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_retail_spell_identifier(
@@ -1320,11 +1320,7 @@ fn parse_retail_spell_number(number: f64, api: &str, usage: &str) -> LuaResult<O
 
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn record_ranged_auto_attack_spell(sim: &mut crate::lua_api::SimState, spell_id: u32) {
-    let metadata_selects_ranged_id = SPELL_DB
-        .get(&spell_id)
-        .and_then(|spell| spell.attributes_9)
-        .is_some_and(|attributes| attributes & RANGED_AUTO_ATTACK_ATTRIBUTE_MASK != 0);
-    if metadata_selects_ranged_id {
+    if spells::has_flag(spell_id, SpellFlag::RangedAutoAttack) {
         sim.ranged_auto_attack_spell_id = spell_id;
     }
 }

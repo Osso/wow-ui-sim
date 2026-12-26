@@ -218,7 +218,7 @@ fn write_header(out: &mut File, misc_hash: &str) -> std::io::Result<()> {
         "//! Do not edit manually - regenerate with: wow-cli generate spells"
     )?;
     writeln!(out)?;
-    writeln!(out, "#[derive(Debug, Clone)]")?;
+    writeln!(out, "#[derive(Debug, Clone, Copy)]")?;
     writeln!(out, "pub struct SpellInfo {{")?;
     writeln!(out, "    pub name: &'static str,")?;
     writeln!(out, "    pub subtext: &'static str,")?;

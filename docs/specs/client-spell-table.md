@@ -1,6 +1,6 @@
 # Client spell table
 
-Each client reads the name and the icon of its spells from the `SpellName` and `SpellMisc` rows of its own build. Era and Anniversary are the same product and build (1.15.9), so they read one table.
+Each client reads the name and the icon of its spells from the `SpellName` and `SpellMisc` rows of its own build. Retail and PTR also read the subtext, the school and the first target from its `Spell`, `SpellMisc` and `SpellEffect` rows. Era and Anniversary are the same product and build (1.15.9), so they read one table.
 
 ## Data
 
@@ -9,7 +9,8 @@ Each client reads the name and the icon of its spells from the `SpellName` and `
 - The table replaced a Retail name file of the same build, 12.1.5.70783 (`git show 751ed21a79^:crates/sim-data/data/spell_names_retail.provenance.json`). That file came from the local game files and had 416,213 rows; the wago.tools export has 416,286. INFERRED: the 73 more rows are encrypted ones for which wago.tools has the key.
 - Other Retail data files use other builds: 12.1.5.70688, 12.1.5.70391 (for example `crates/sim-data/data/spells.rs`), 12.1.5.70575 (`item_effects_retail.rs`), 12.1.5.70448 and 12.1.5.70961. The provenance of each file names its build. A spell of one file can thus be absent from another.
 - `spell_lookup::{get_spell_name, get_spell_icon, spell_exists}` are the lookups. [Item spells](item-spell-query.md), [mount links](retail-mount-journal-link.md) and [encounter events](encounter-event-records.md) also use them. On Forever a spell that the host supplies is before the table.
-- `spell_lookup::get_spell` gives the simulator record (target, school, passive, subtext). It does not decide whether a spell exists, on any client. The readers of a name, an icon or the existence of a spell do not use it; those of the other values do.
+- `spells::get_spell` gives the record of a spell: also the subtext, the school and the first target. On Retail and PTR it is the row of the table, with an empty text or 0 where the client has no value. The other clients still have simulator records, some with Retail values. No reader asks it whether a spell exists.
+- `spell_lookup::has_flag` gives an attribute of the table on every client: passive, trade spell, ranged auto attack.
 
 ## Behavior
 
@@ -28,11 +29,12 @@ A spell exists if the table has a row for it. Clean-room answers 294 to 297 give
 - `tests/c_spell_probes.rs`, `tests/spell_api.rs`, `tests/trait_spell_catalog.rs`, `tests/secret_spell_presentation.rs`, `tests/quest_async.rs`
 - Names: `tests/ranked_spell_names.rs`, `tests/combat_verbs.rs`, `tests/classic_spellbook_sources.rs`
 - Casts: `tests/combat_verbs.rs`, `tests/admin_spell_effects_api.rs`, `tests/spell_recovery.rs`; icons: `tests/zone_ability_icon.rs`
+- `tests/client_spell_records.rs`: subtext, target and passive attribute
 - `crates/sim-data-profile/src/spell_table.rs`, `tools/test_gen_spell_table.py`
 
 ## Known gaps (current cycle)
 
 - [ ] `IsSpellDataCached` is true and the description is empty for a spell without a text in our data. The empty text is a gap of the data, not a load state.
 - [ ] `SpellXSpellVisual` icons are not read. VERIFIED (data): they would change the icon of 77 spells on Retail and on PTR, most with a condition on the caster, and of 2 on Era and Forever (436516, 425187).
-- [ ] The subtext of a spell without a simulator record is empty.
+- [ ] Forever, Mists, Wrath, Era and Anniversary: the subtext, the school and the target of a spell come from simulator records. A spell without a record has none.
 - [ ] Special icons of Attack, ranged and pet family spells (answer 295) are not modeled here.

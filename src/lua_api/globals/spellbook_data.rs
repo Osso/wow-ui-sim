@@ -519,19 +519,12 @@ pub(crate) fn split_spell_subtext(text: &str) -> Option<(&str, &str)> {
     Some((name, rest.split(')').next().unwrap_or(rest)))
 }
 
-/// Name, subtext and icon of a spell of the client. The subtext is empty without a simulator
-/// record; icon 0 is none.
+/// Name, subtext and icon of a spell of the client. Icon 0 is none.
 pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static str, u32)> {
     let name = crate::spell_lookup::get_spell_name(spell_id)?;
     let subtext = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);
     let icon = crate::spell_lookup::get_spell_icon(spell_id).unwrap_or(0);
     Some((name, subtext, icon))
-}
-
-/// The record of a spell of a Retail class skill line or specialization.
-#[cfg(feature = "retail-12-1-5")]
-pub(crate) fn class_spell_record(spell_id: u32) -> Option<&'static crate::spells::SpellInfo> {
-    retail::spell_record(spell_id)
 }
 
 #[cfg(feature = "retail-12-1-5")]

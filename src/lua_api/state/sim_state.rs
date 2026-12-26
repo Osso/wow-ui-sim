@@ -816,7 +816,7 @@ pub struct SimState {
     pub is_active_battlefield: bool,
     pub spell_trade_skill_links: HashMap<u32, String>,
     pub spell_id_aliases: HashMap<String, u32>,
-    /// UNKNOWN (R88i.14): host-supplied passive masks; empty by default.
+    /// Host-supplied passive masks (R88i.14), before the attribute of the client table.
     #[cfg(modern_retail_api)]
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

@@ -2,7 +2,7 @@
 //! SpellMisc.Attributes_9: build 12.1.5.70391; sha256=f09e793705340f96cb8941ddafcbe6c2e0328bb1d25c6f02c1422fde16469658
 //! Do not edit manually - regenerate with: wow-cli generate spells
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 pub struct SpellInfo {
     pub name: &'static str,
     pub subtext: &'static str,

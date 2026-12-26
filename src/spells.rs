@@ -1,7 +1,28 @@
-//! Profile-aware spell lookup.
-pub use sim_data::spells::{SPELL_DB, SpellInfo};
+//! The record of a spell. Whether a spell exists is a question for `spell_lookup::spell_exists`.
+pub use sim_data::spells::SpellInfo;
 
-pub fn get_spell(id: u32) -> Option<&'static SpellInfo> {
+/// The row of the client table. See `docs/specs/client-spell-table.md`.
+#[cfg(feature = "retail-12-1-5")]
+pub fn get_spell(id: u32) -> Option<SpellInfo> {
+    let row = sim_data_profile::spell_table::client_table().row(id)?;
+    Some(SpellInfo {
+        name: row.name,
+        subtext: row.subtext,
+        icon_file_data_id: row.icon,
+        school_mask: row.school_mask.into(),
+        implicit_target: row.implicit_target,
+        // Without a reader: the attributes come from the flags of the tables.
+        attributes_9: None,
+    })
+}
+
+#[cfg(not(feature = "retail-12-1-5"))]
+pub fn get_spell(id: u32) -> Option<SpellInfo> {
+    simulator_record(id).copied()
+}
+
+#[cfg(not(feature = "retail-12-1-5"))]
+fn simulator_record(id: u32) -> Option<&'static SpellInfo> {
     #[cfg(any(
         feature = "client-wrath",
         feature = "client-era",
@@ -37,8 +58,5 @@ pub fn get_spell(id: u32) -> Option<&'static SpellInfo> {
     if let Some(spell) = crate::class_spellbook::record(id) {
         return Some(spell);
     }
-    let spell = sim_data::spells::get_spell(id);
-    #[cfg(feature = "retail-12-1-5")]
-    let spell = spell.or_else(|| crate::lua_api::globals::spellbook_data::class_spell_record(id));
-    spell
+    sim_data::spells::get_spell(id)
 }
