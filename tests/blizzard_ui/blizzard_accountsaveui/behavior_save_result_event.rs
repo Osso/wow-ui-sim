@@ -82,7 +82,7 @@ fn account_save_result_success_shows_popup_with_file_link() {
                 return original_show(which, text, text2, data)
             end
 
-            FireEvent("ACCOUNT_SAVE_RESULT",
+            A_Admin.FireEvent("ACCOUNT_SAVE_RESULT",
                       Enum.AccountExportResult.Success,
                       "{folder}",
                       "{file}")

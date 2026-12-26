@@ -318,7 +318,7 @@ fn nested_real_fire_event_observes_replacement_without_duplicate_old_call() {
         SetSecurePendingPingOffScreenCallback(function()
             table.insert(Calls, 'outer-old')
             SetSecurePendingPingOffScreenCallback(nested)
-            FireEvent('UNIT_HEALTH', 'player', 17, false)
+            A_Admin.FireEvent('UNIT_HEALTH', 'player', 17, false)
             table.insert(Calls, 'outer-return')
         end)
         "#,

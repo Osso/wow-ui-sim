@@ -3,10 +3,10 @@
 use wow_ui_sim::lua_api::AddonInfo;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[path = "addon_api/dependencies.rs"]
-mod addon_api_dependencies;
 #[path = "addon_api/beta_policy.rs"]
 mod addon_api_beta_policy;
+#[path = "addon_api/dependencies.rs"]
+mod addon_api_dependencies;
 #[path = "addon_api/profiler.rs"]
 mod addon_api_profiler;
 
@@ -403,7 +403,7 @@ fn test_legacy_get_num_addons() {
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[cfg(not(modern_retail_api))]
 fn test_legacy_is_addon_loaded() {
     let env = env_with_addons();
     let loaded: bool = env.eval("return IsAddOnLoaded('MyAddon')").unwrap();
@@ -411,6 +411,7 @@ fn test_legacy_is_addon_loaded() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_legacy_get_addon_metadata() {
     let env = env_with_addons();
     let title: String = env
@@ -449,10 +450,15 @@ fn test_retail_omits_legacy_addon_globals_but_keeps_c_addons() {
              and IsAddOnLoadOnDemand == nil and LoadAddOn == nil",
         )
         .unwrap();
-    assert!(missing, "retail must not publish the 10.2.0 legacy addon globals");
+    assert!(
+        missing,
+        "retail must not publish the 10.2.0 legacy addon globals"
+    );
     let count: i32 = env.eval("return C_AddOns.GetNumAddOns()").unwrap();
     assert_eq!(count, 3);
-    let loaded: bool = env.eval("return C_AddOns.IsAddOnLoaded('MyAddon')").unwrap();
+    let loaded: bool = env
+        .eval("return C_AddOns.IsAddOnLoaded('MyAddon')")
+        .unwrap();
     assert!(loaded);
     let lod: bool = env
         .eval("return C_AddOns.IsAddOnLoadOnDemand('LODAddon')")

@@ -332,7 +332,7 @@ fn lane_appears_in_eager_discovery_in_dep_first_order() {
         crate::common::load_profile_framexml(&env);
         assert!(
             env.eval::<bool>(
-                "return IsAddOnLoaded('FrameXML') and type(PanelTemplates_SetNumTabs) == 'function'"
+                "return C_AddOns.IsAddOnLoaded('FrameXML') and type(PanelTemplates_SetNumTabs) == 'function'"
             )
             .unwrap()
         );

@@ -244,7 +244,8 @@ fn aura_entry_admin_global_and_loader_dispatch_use_the_same_transition() {
         .unwrap();
     assert_player_aura_queries(&env, &[41, 72], &[600, 201]);
     queue_ids(&env, &[602, 203]);
-    env.exec("FireEvent('CHALLENGE_MODE_START')").unwrap();
+    env.exec("A_Admin.FireEvent('CHALLENGE_MODE_START')")
+        .unwrap();
     assert_player_aura_queries(&env, &[41, 72, 600, 201], &[602, 203]);
     queue_ids(&env, &[604, 205]);
     wow_ui_sim::lua_api::LoaderEnv::new(&env)

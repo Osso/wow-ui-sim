@@ -219,7 +219,7 @@ fn blizzard_player_choice_toc_declares_load_on_demand_with_split_dependency_keys
          covering 6 distinct option-template variants (Normal / PowerChoice / Torghast / \
          Covenant / Cypher / GenericPowerChoice); lazy-loading defers the cost until the \
          server fires the START_PLAYER_CHOICE event and the engine triggers \
-         LoadAddOn('Blizzard_PlayerChoice')"
+         C_AddOns.LoadAddOn('Blizzard_PlayerChoice')"
     );
     assert!(!toc.is_load_first());
     assert!(!toc.is_secure_env());

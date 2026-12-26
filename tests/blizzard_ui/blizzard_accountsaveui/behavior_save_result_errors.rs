@@ -140,7 +140,7 @@ fn account_save_result_error_variants_route_to_localized_strings() {
             let probe_src = format!(
                 r#"
                 captured_error_text = nil
-                FireEvent("ACCOUNT_SAVE_RESULT", {error_code}, "", "")
+                A_Admin.FireEvent("ACCOUNT_SAVE_RESULT", {error_code}, "", "")
                 return captured_error_text or "<missing>"
                 "#,
             );

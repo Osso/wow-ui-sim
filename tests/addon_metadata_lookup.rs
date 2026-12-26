@@ -101,8 +101,7 @@ function MetadataRows(addon, fields)
     for _, field in ipairs(fields) do
         local by_name = render(C_AddOns.GetAddOnMetadata(addon, field))
         local by_index = render(C_AddOns.GetAddOnMetadata(index, field))
-        local legacy = render(GetAddOnMetadata(addon, field))
-        rows[#rows + 1] = field .. "=" .. by_name .. "|" .. by_index .. "|" .. legacy
+        rows[#rows + 1] = field .. "=" .. by_name .. "|" .. by_index
     end
     return table.concat(rows, "\n")
 end
@@ -137,7 +136,7 @@ fn expected_rows(fields: &[&str], values: &[&str]) -> String {
     let rows: Vec<String> = fields
         .iter()
         .zip(values)
-        .map(|(field, value)| format!("{field}={value}|{value}|{value}"))
+        .map(|(field, value)| format!("{field}={value}|{value}"))
         .collect();
     rows.join("\n")
 }

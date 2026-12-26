@@ -99,7 +99,7 @@ fn trade_panel_updates_empty_and_occupied_slots() {
         let env = load_game_ui();
         env.exec(r#"
             InitiateTrade("Jaina")
-            FireEvent("TRADE_SHOW")
+            A_Admin.FireEvent("TRADE_SHOW")
             TradeFrame_Update(TradeFrame)
             assert(not TradeHighlightPlayer:IsShown())
             assert(not TradeHighlightRecipient:IsShown())

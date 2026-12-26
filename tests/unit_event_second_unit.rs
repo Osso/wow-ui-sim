@@ -52,24 +52,24 @@ fn reregistering_and_unregistering_clear_the_second_unit_filter() {
             calls[#calls + 1] = unit
         end)
         frame:RegisterUnitEvent("UNIT_HEALTH", "player", "target")
-        FireEvent("UNIT_HEALTH", "focus")
+        A_Admin.FireEvent("UNIT_HEALTH", "focus")
         assert(#calls == 0, "two-unit filter must not become an unfiltered registration")
         frame:RegisterUnitEvent("UNIT_HEALTH", "player")
-        FireEvent("UNIT_HEALTH", "target")
-        FireEvent("UNIT_HEALTH", "player")
+        A_Admin.FireEvent("UNIT_HEALTH", "target")
+        A_Admin.FireEvent("UNIT_HEALTH", "player")
         assert(table.concat(calls, ",") == "player", "single-unit registration replaces both-unit filter")
 
         frame:RegisterUnitEvent("UNIT_HEALTH", "player", "target")
         frame:UnregisterEvent("UNIT_HEALTH")
-        FireEvent("UNIT_HEALTH", "player")
-        FireEvent("UNIT_HEALTH", "target")
+        A_Admin.FireEvent("UNIT_HEALTH", "player")
+        A_Admin.FireEvent("UNIT_HEALTH", "target")
         assert(table.concat(calls, ",") == "player", "unregister removes both units")
         assert(not frame:IsEventRegistered("UNIT_HEALTH"))
 
         frame:RegisterUnitEvent("UNIT_HEALTH", "player", "target")
         frame:UnregisterAllEvents()
-        FireEvent("UNIT_HEALTH", "player")
-        FireEvent("UNIT_HEALTH", "target")
+        A_Admin.FireEvent("UNIT_HEALTH", "player")
+        A_Admin.FireEvent("UNIT_HEALTH", "target")
         assert(table.concat(calls, ",") == "player", "unregister-all removes both units")
         "#,
     )
@@ -86,7 +86,7 @@ fn received_units(env: &WowLuaEnv, units: &str, fired: &[&str]) -> String {
         local frame = CreateFrame("Frame")
         frame:SetScript("OnEvent", function(_, _, unit) calls[#calls + 1] = unit end)
         frame:RegisterUnitEvent("UNIT_HEALTH", {units})
-        for _, unit in ipairs({{'{fired}'}}) do FireEvent("UNIT_HEALTH", unit) end
+        for _, unit in ipairs({{'{fired}'}}) do A_Admin.FireEvent("UNIT_HEALTH", unit) end
         frame:UnregisterAllEvents()
         return table.concat(calls, ",")
         "#

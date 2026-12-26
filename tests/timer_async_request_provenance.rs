@@ -110,8 +110,8 @@ fn exercise_request_transitions(env: &WowLuaEnv) {
     let ids = OWNERS.map(|owner| request_ids(env, owner));
     env.exec(
         r#"
-        FireEvent("PLAYER_LOGIN", AsyncRequestResponseOverride or "AsyncRequestOwnerA-response")
-        FireEvent("PLAYER_LOGOUT", "AsyncRequestOwnerB-response")
+        A_Admin.FireEvent("PLAYER_LOGIN", AsyncRequestResponseOverride or "AsyncRequestOwnerA-response")
+        A_Admin.FireEvent("PLAYER_LOGOUT", "AsyncRequestOwnerB-response")
     "#,
     )
     .unwrap();

@@ -51,7 +51,7 @@ end
 const RUN_LOOKUPS_LUA: &str = r#"
 local hits, misses = 0, 0
 for i = 1, #MetadataLookupFields do
-    local value = GetAddOnMetadata("LargeMetadata", MetadataLookupFields[i])
+    local value = C_AddOns.GetAddOnMetadata("LargeMetadata", MetadataLookupFields[i])
     if value == nil then misses = misses + 1 else hits = hits + 1 end
 end
 return hits, misses

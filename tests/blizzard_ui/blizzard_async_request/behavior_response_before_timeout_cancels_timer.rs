@@ -35,7 +35,7 @@ fn response_event_before_timeout_cancels_timeout_timer() {
             _G.AsyncRequestResponseBeforeTimeoutProbe.timeoutTimerID =
                 _G.AsyncRequestResponseBeforeTimeoutProbe.request.timeoutTimer.__id
 
-            FireEvent("PLAYER_LOGIN")
+            A_Admin.FireEvent("PLAYER_LOGIN")
             "#,
         )
         .expect("response-before-timeout setup must run cleanly");

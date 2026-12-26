@@ -395,7 +395,7 @@ fn blizzard_player_spells_toc_declares_load_on_demand_with_three_dependencies() 
          Lua/XML across 26 source files covering 4 nested feature subdirs: \
          ClassSpecializations / ClassTalents / PvPTalents / SpellBook); lazy-loading \
          defers the cost until the player presses N or P (the talent / spellbook \
-         keybinds) and the engine fires LoadAddOn('Blizzard_PlayerSpells') from the \
+         keybinds) and the engine fires C_AddOns.LoadAddOn('Blizzard_PlayerSpells') from the \
          keybinding handler"
     );
     assert!(!toc.is_load_first());
@@ -598,7 +598,7 @@ fn blizzard_player_spells_dependencies_loaded_via_eager_discovery(env: &WowLuaEn
     for dep in REQUIRED_DEPS {
         let loaded: bool = env
             .eval(&format!("return C_AddOns.IsAddOnLoaded('{dep}')"))
-            .unwrap_or_else(|err| panic!("IsAddOnLoaded('{dep}') probe failed: {err}"));
+            .unwrap_or_else(|err| panic!("C_AddOns.IsAddOnLoaded('{dep}') probe failed: {err}"));
         assert!(
             loaded,
             "C_AddOns.IsAddOnLoaded('{dep}') must return true — all 3 of \

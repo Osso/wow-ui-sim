@@ -158,7 +158,7 @@ fn test_addon_list_update_defaults_group_metadata_to_addon_name() {
 
     if cfg!(feature = "client-wrath") {
         let legacy_group: String = env
-            .eval(r#"return GetAddOnMetadata("FakeTestAddon", "Group")"#)
+            .eval(r#"return C_AddOns.GetAddOnMetadata("FakeTestAddon", "Group")"#)
             .unwrap();
         assert_eq!(legacy_group, group);
     } else {

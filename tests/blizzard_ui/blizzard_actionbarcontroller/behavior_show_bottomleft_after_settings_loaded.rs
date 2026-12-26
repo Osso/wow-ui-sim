@@ -47,7 +47,7 @@ fn show_bottomleft_defers_until_settings_loaded_then_sets_immediately() {
                 return originalContinueAfterAllEvents(callback, ...)
             end
 
-            FireEvent("ACTIONBAR_SHOW_BOTTOMLEFT")
+            A_Admin.FireEvent("ACTIONBAR_SHOW_BOTTOMLEFT")
             "#,
         )
         .expect("pre-SETTINGS_LOADED ACTIONBAR_SHOW_BOTTOMLEFT dispatch must run cleanly");
@@ -73,7 +73,7 @@ fn show_bottomleft_defers_until_settings_loaded_then_sets_immediately() {
         env.exec(
             r#"
             _G.bottomLeftSettingExists = true
-            FireEvent("SETTINGS_LOADED")
+            A_Admin.FireEvent("SETTINGS_LOADED")
             "#,
         )
         .expect("SETTINGS_LOADED dispatch must run cleanly");
@@ -92,7 +92,7 @@ fn show_bottomleft_defers_until_settings_loaded_then_sets_immediately() {
             _G.bottomLeftSettingValue = false
             _G.bottomLeftDeferredCalls = 0
 
-            FireEvent("ACTIONBAR_SHOW_BOTTOMLEFT")
+            A_Admin.FireEvent("ACTIONBAR_SHOW_BOTTOMLEFT")
             "#,
         )
         .expect("post-SETTINGS_LOADED ACTIONBAR_SHOW_BOTTOMLEFT dispatch must run cleanly");

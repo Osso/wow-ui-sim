@@ -60,7 +60,7 @@ fn original_equipment_tooltip_leave_clears_hovered_location() {
 #[test]
 fn original_trade_tooltip_toggles_trade_item_hover() {
     let env = setup_full_env();
-    env.exec("InitiateTrade('Jaina'); FireEvent('TRADE_SHOW')")
+    env.exec("InitiateTrade('Jaina'); A_Admin.FireEvent('TRADE_SHOW')")
         .unwrap();
     for (button, script, expected) in [
         ("TradeRecipientItem1ItemButton", "OnEnter", true),

@@ -13,7 +13,7 @@ fn screenshot_failed_shows_failure_text() {
                 ActionStatus:Hide()
                 ActionStatus.Text:SetText("")
 
-                FireEvent("SCREENSHOT_FAILED")
+                A_Admin.FireEvent("SCREENSHOT_FAILED")
 
                 return ActionStatus:IsShown(),
                        ActionStatus.Text:GetText(),
