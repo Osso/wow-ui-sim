@@ -164,11 +164,9 @@ fn native_tooltip_width_rows(
     reservations: &[crate::lua_api::tooltip::TooltipRowReservation],
     fonts: &mut WowFontSystem,
 ) -> Vec<crate::lua_api::tooltip::TooltipWidthRow> {
-    td.lines
-        .iter()
-        .enumerate()
-        .map(|(index, line)| crate::lua_api::tooltip::TooltipWidthRow {
-            reserved: line.inset + reservations[index].width(),
+    (0..td.lines.len())
+        .map(|index| crate::lua_api::tooltip::TooltipWidthRow {
+            reserved: td.width_inset(&state.widgets, index) + reservations[index].width(),
             left: native_line_width(state, td, index, false, fonts),
             right: native_line_width(state, td, index, true, fonts),
             hidden: td.left_line_is_hidden(&state.widgets, index),

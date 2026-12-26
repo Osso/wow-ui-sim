@@ -246,6 +246,17 @@ fn a_side_that_lua_hides_adds_no_width() {
     }
 }
 
+/// Clean room answer 336: the offset belongs to the left text. Only Retail and PTR read it.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_row_that_lua_hides_adds_no_offset() {
+    let row = format!("tip:AddLine('{LEFT}', 1, 1, 1, false, 100)");
+    let (shown, title) = widths(&row, "");
+    assert!(shown > title + 100.0, "{shown} {title}");
+    let (hidden, title) = widths(&format!("{row} RowSourceTextLeft2:Hide()"), "");
+    assert!((hidden - title).abs() < 0.01, "{hidden} {title}");
+}
+
 /// Clean room answer 336: the layout does not read the shown flag of a wrapped row.
 #[cfg(not(feature = "client-wrath"))]
 #[test]

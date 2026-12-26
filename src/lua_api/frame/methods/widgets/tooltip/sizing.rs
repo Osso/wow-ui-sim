@@ -327,7 +327,7 @@ fn estimated_tooltip_size(
         for (index, line) in td.lines.iter().enumerate() {
             width = width.max(
                 estimated_line_width(td, line, &sim.widgets, index)
-                    + line.inset
+                    + td.width_inset(&sim.widgets, index)
                     + reservations[index].width(),
             );
         }
@@ -365,12 +365,9 @@ fn estimated_native_content_width(
     reservations: &[TooltipRowReservation],
     widgets: &crate::widget::WidgetRegistry,
 ) -> f32 {
-    let rows: Vec<crate::lua_api::tooltip::TooltipWidthRow> = td
-        .lines
-        .iter()
-        .enumerate()
-        .map(|(index, line)| crate::lua_api::tooltip::TooltipWidthRow {
-            reserved: line.inset + reservations[index].width(),
+    let rows: Vec<_> = (0..td.lines.len())
+        .map(|index| crate::lua_api::tooltip::TooltipWidthRow {
+            reserved: td.width_inset(widgets, index) + reservations[index].width(),
             left: estimated_side_width(td, widgets, index, false),
             right: estimated_side_width(td, widgets, index, true),
             hidden: td.left_line_is_hidden(widgets, index),

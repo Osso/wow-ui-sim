@@ -272,7 +272,7 @@ pub struct TooltipData {
 
 /// One tooltip row's measured contributions to the WM63 L23 content width.
 pub(crate) struct TooltipWidthRow {
-    /// Stored row inset plus the row's attachment width reservation.
+    /// Row inset that counts (`width_inset`) plus the row's attachment width reservation.
     pub(crate) reserved: f32,
     /// Measured intrinsic left text width; zero when a row without wrap is hidden.
     pub(crate) left: f32,
@@ -368,20 +368,39 @@ impl TooltipData {
         layout_skips_hidden_rows() && self.left_line_is_hidden(widgets, index)
     }
 
-    /// The text of a row side that can add width: a hidden side of a row without wrap adds
-    /// none. The layout does not read the shown flag of a wrapped row (answer 336).
+    /// A hidden side of a row without wrap adds no width. The layout does not read the shown
+    /// flag of a wrapped row (answer 336).
+    fn side_adds_width(
+        &self,
+        widgets: &crate::widget::WidgetRegistry,
+        index: usize,
+        right: bool,
+    ) -> bool {
+        let hidden = if right {
+            self.right_line_is_hidden(widgets, index)
+        } else {
+            self.left_line_is_hidden(widgets, index)
+        };
+        !hidden || !layout_skips_hidden_rows() || self.row_wraps(index)
+    }
+
+    /// The stored inset of a row; it belongs to the left text.
+    pub(crate) fn width_inset(&self, widgets: &crate::widget::WidgetRegistry, index: usize) -> f32 {
+        if self.side_adds_width(widgets, index, false) {
+            self.lines[index].inset
+        } else {
+            0.0
+        }
+    }
+
+    /// The text of a row side that can add width.
     pub(crate) fn width_text<'a>(
         &'a self,
         widgets: &'a crate::widget::WidgetRegistry,
         index: usize,
         right: bool,
     ) -> &'a str {
-        let hidden = if right {
-            self.right_line_is_hidden(widgets, index)
-        } else {
-            self.left_line_is_hidden(widgets, index)
-        };
-        if hidden && layout_skips_hidden_rows() && !self.row_wraps(index) {
+        if !self.side_adds_width(widgets, index, right) {
             return "";
         }
         self.row(widgets, index, right).text.unwrap_or_default()
