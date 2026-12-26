@@ -1,3 +1,6 @@
+#![cfg(not(feature = "client-wrath"))]
+//! The Wrath client has no Blizzard_Menu.
+
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::paths::default_blizzard_ui_addons_path;
@@ -24,7 +27,13 @@ fn load_game_ui() -> WowLuaEnv {
 #[test]
 fn dropdown_cached_templates_preserve_original_mixin_behavior() {
     let env = load_game_ui();
-    env.exec(r#"
+    // `[Family]\MenuTemplates.lua` of the client names the atlas.
+    let disabled_arrow = if cfg!(classic_client_api) {
+        "common-dropdown-classic-a-buttonDown-disabled"
+    } else {
+        "common-dropdown-a-button-disabled"
+    };
+    env.exec(&r#"
         local selection = CreateFrame("DropdownButton", nil, UIParent, "WowStyle1DropdownTemplate")
         selection:UpdateToMenuSelections(nil, {
             { text = "selected", IsSelectionIgnored = function() return false end },
@@ -42,6 +51,6 @@ fn dropdown_cached_templates_preserve_original_mixin_behavior() {
         local arrow = CreateFrame("DropdownButton", nil, UIParent, "WowStyle1ArrowDropdownTemplate")
         arrow:SetEnabled(false)
         arrow:OnButtonStateChanged()
-        assert(arrow.Arrow:GetAtlas() == "common-dropdown-a-button-disabled")
-    "#).expect("cached dropdown templates should preserve observable mixin behavior");
+        assert(arrow.Arrow:GetAtlas() == "DISABLED_ARROW")
+    "#.replace("DISABLED_ARROW", disabled_arrow)).expect("cached dropdown templates should preserve observable mixin behavior");
 }
