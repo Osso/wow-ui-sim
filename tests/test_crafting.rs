@@ -100,16 +100,16 @@ fn learning_a_recipe_makes_it_visible_via_is_recipe_learned() {
         .eval(
             r#"
             local id = CRAFTED_RECIPE
-            if C_TradeSkillUI.IsRecipeLearned(id) ~= false then
-                return "initial_not_false"
-            end
-            A_Admin.LearnRecipe(id)
             if C_TradeSkillUI.IsRecipeLearned(id) ~= true then
-                return "after_learn_not_true"
+                return "initial_not_true"
             end
             A_Admin.UnlearnRecipe(id)
             if C_TradeSkillUI.IsRecipeLearned(id) ~= false then
                 return "after_unlearn_not_false"
+            end
+            A_Admin.LearnRecipe(id)
+            if C_TradeSkillUI.IsRecipeLearned(id) ~= true then
+                return "after_learn_not_true"
             end
             return "ok"
             "#,

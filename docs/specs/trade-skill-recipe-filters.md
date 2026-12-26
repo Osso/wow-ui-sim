@@ -16,7 +16,12 @@ Retail, PTR and Forever. Other profiles keep only the name search
 - `GetFilteredRecipeIDs` returns catalogue recipe IDs, in catalogue order, that
   pass every active filter:
   - name search (case-insensitive substring);
-  - `GetShowLearned` / `GetShowUnlearned` by the recipe's learned state;
+  - `GetShowLearned` / `GetShowUnlearned` by the recipe's learned state, which
+    is `GetRecipeInfo(id).learned`. The character starts with each recipe of the
+    catalogue. `A_Admin.LearnRecipe(id)`, `UnlearnRecipe(id)` and
+    `ClearKnownRecipes()` change the state. INFERRED: a change requests the
+    list update below, and a learned recipe sends `NEW_RECIPE_LEARNED(id)`;
+    the native order of the two is UNKNOWN;
   - **INFERRED (Retail and Forever audits 33):** when `GetOnlyShowMakeableRecipes`
     is true, keep only recipes whose current `GetCraftableCount` is positive.
     Use the same default required allocations and bag/currency availability as
@@ -63,6 +68,8 @@ learned-only list; native startup defaults are UNKNOWN (INFERRED).
 
 ## Tests asserting this spec
 
+- `tests/recipe_craftable_bag_refresh.rs`:
+  `original_recipe_row_follows_the_learned_state` (Retail and Forever).
 - `tests/recipe_craftable_bag_refresh.rs`: original Have Materials menu clicks
   with empty bags, 28 Copper Bars and 20 Rough Stones. Check filtered IDs,
   visible recipe rows and the original search control on Retail and Forever.

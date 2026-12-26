@@ -24,24 +24,40 @@ use std::collections::BTreeMap;
 
 pub(super) fn learn_recipe(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .crafting
-        .known_recipe_ids
-        .insert(recipe_id);
+    if set_recipe_known(&mut *borrow_state_mut(state)?, recipe_id, true)
+        && profession_data::get_recipe(recipe_id).is_some()
+    {
+        fire_named_event_state(state, "NEW_RECIPE_LEARNED", &[Val::Num(recipe_id.into())]);
+    }
     Ok(0)
 }
 
 pub(super) fn unlearn_recipe(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .crafting
-        .known_recipe_ids
-        .remove(&recipe_id);
+    set_recipe_known(&mut *borrow_state_mut(state)?, recipe_id, false);
     Ok(0)
 }
 
+/// Whether this is a change. INFERRED: a change queues one update of the recipe list.
+fn set_recipe_known(sim: &mut SimState, recipe_id: i32, known: bool) -> bool {
+    let crafting = &mut sim.crafting;
+    let changes = profession_data::is_recipe_known(crafting, recipe_id) != known;
+    if changes {
+        crafting.recipe_knowledge.insert(recipe_id, known);
+        crafting.recipe_filter_update_pending = true;
+    }
+    changes
+}
+
 pub(super) fn clear_known_recipes(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.crafting.known_recipe_ids.clear();
+    let mut sim = borrow_state_mut(state)?;
+    let changed = sim.crafting.recipe_knowledge.keys().copied();
+    let recipes: Vec<i32> = changed
+        .chain(profession_data::get_all_recipe_ids())
+        .collect();
+    for recipe_id in recipes {
+        set_recipe_known(&mut sim, recipe_id, false);
+    }
     Ok(0)
 }
 

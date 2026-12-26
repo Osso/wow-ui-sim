@@ -1,12 +1,11 @@
 use super::set_table_array;
+use crate::lua_api::globals::profession_data::is_recipe_known;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state_types::CraftingState;
 use crate::lua_api::tracked_recipes::TrackedRecipes;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::HashSet;
 
 pub(super) fn c_trade_skill_ui_set_recipe_tracked(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = u32::from_stack(state, 1)?;
@@ -64,7 +63,7 @@ pub(super) fn c_trade_skill_ui_is_recipe_learned(state: &mut LuaState) -> LuaRes
     let recipe_id = i32::from_stack(state, 1)?;
     let learned = {
         let sim = borrow_state(state)?;
-        is_recipe_learned(&sim.crafting, recipe_id)
+        is_recipe_known(&sim.crafting, recipe_id)
     };
     state.push(Val::Bool(learned));
     Ok(1)
@@ -76,12 +75,4 @@ fn is_recipe_tracked(
     is_recrafting: bool,
 ) -> bool {
     tracked_recipes.contains(recipe_id, is_recrafting)
-}
-
-fn is_recipe_learned(crafting: &CraftingState, recipe_id: i32) -> bool {
-    contains_recipe_id(&crafting.known_recipe_ids, recipe_id)
-}
-
-fn contains_recipe_id(recipe_ids: &HashSet<i32>, recipe_id: i32) -> bool {
-    recipe_ids.contains(&recipe_id)
 }
