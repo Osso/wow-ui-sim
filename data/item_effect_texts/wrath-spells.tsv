@@ -45,7 +45,7 @@
 1127		Restores 874 health over 27 sec. Must remain seated while eating.
 1129		Restores ${1392} health over 30 sec. Must remain seated while eating.
 1131		Restores ${2148} health over 30 sec. Must remain seated while eating.
-1133		Restores ${1345} mana over 27 sec. Must remain seated while drinking.
+1133		Restores ${1344} mana over 27 sec. Must remain seated while drinking.
 1135		Restores ${1992} mana over 30 sec. Must remain seated while drinking.
 1137		Restores ${2934} mana over 30 sec. Must remain seated while drinking.
 1138		Increases Frost and Shadow resistance by 10 for 1 min.
@@ -955,7 +955,7 @@
 17506		Target enemy loses 12 health and mana every 3 sec for 30 sec.
 17510		Corrupts the target, causing 30 damage over 3 sec.
 17511		Poisons target for 8 Nature damage every 2 sec for 20 sec.
-17528		Increases Rage by 45 and increases Strength by 60 for 20 sec.
+17528		Increases Rage by ${45:75} and increases Strength by 60 for 20 sec.
 17530		Restores ${900:1500} mana.
 17531		Restores ${1350:2250} mana.
 17534		Restores ${1050:1750} health.
@@ -1797,6 +1797,7 @@
 25722		Increases Stamina by 10 for 15 min and gets you drunk to boot!
 25746		Absorbs ${392:478} physical damage. Lasts 15 sec.
 25747		Absorbs ${310:378} physical damage. Lasts 15 sec.
+25750		Absorbs ${0:302} physical damage. Lasts 15 sec.
 25767		Gives a chance when your harmful spells land to reduce the magical resistances of your spell targets by 50 for 8 sec.
 25783		Places Arcanite Buoy at the Swirling Maelstrom in the Bay of Storms. This should coax Maws out of his minnow disguise. Hopefully, you brought some friends!
 25793		Place the torch in the mouth of High Chief Winterfall's cave to summon the demon that is corrupting the Winterfall furbolgs. Bring some friends before planting it...
@@ -3417,7 +3418,7 @@
 44107		Restores 151 mana over 18 sec. Must remain seated while drinking. If you spend at least 10 seconds drinking you will become "well fed" and gain 2 Stamina and Spirit for 15 min. Standard alcohol.
 44109		Restores 437 mana over 21 sec. Must remain seated while drinking. If you spend at least 10 seconds drinking you will become "well fed" and gain 4 Stamina and Spirit for 15 min. Standard alcohol.
 44110		Restores 835 mana over 24 sec. Must remain seated while drinking. If you spend at least 10 seconds drinking you will become "well fed" and gain 6 Stamina and Spirit for 15 min. Standard alcohol.
-44111		Restores ${1345} mana over 27 sec. Must remain seated while drinking. If you spend at least 10 seconds drinking you will become "well fed" and gain 8 Stamina and Spirit for 15 min. Standard alcohol.
+44111		Restores ${1344} mana over 27 sec. Must remain seated while drinking. If you spend at least 10 seconds drinking you will become "well fed" and gain 8 Stamina and Spirit for 15 min. Standard alcohol.
 44112		Restores ${1992} mana over 30 sec. Must remain seated while drinking. If you spend at least 10 seconds drinking you will become "well fed" and gain 12 Stamina and Spirit for 15 min. Standard alcohol.
 44113		Restores ${2934} mana over 30 sec. Must remain seated while drinking. If you spend at least 10 seconds drinking you will become "well fed" and gain 14 Stamina and Spirit for 15 min. Standard alcohol.
 44114		Restores ${4200} mana over 30 sec. Must remain seated while drinking. If you spend at least 10 seconds drinking you will become "well fed" and gain 20 Stamina and Spirit for 30 min. Standard alcohol.

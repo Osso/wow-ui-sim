@@ -1,10 +1,11 @@
-//! Amounts in spell texts, with the rules of the client (clean room answer 317, VERIFIED on Retail,
-//! Mists and Forever; INFERRED on the other clients).
-use super::{SimState, format_number};
+//! Numbers in texts, with the rules of the client (clean room answers 317 and 319, VERIFIED on Retail,
+//! Mists and Forever; INFERRED on Era and Anniversary). Wrath has no `breakUpLargeNumbers`, so its
+//! numbers have plain digits (INFERRED).
+use super::SimState;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::global_strings::get_global_string;
 
-const FIRST_GROUPED: i64 = 1_000;
+const FIRST_GROUPED: f64 = 1_000.0;
 const MILLION: i64 = 1_000_000;
 /// The larger units first.
 const SHORT_UNITS: [(i64, &str); 3] = [
@@ -13,40 +14,28 @@ const SHORT_UNITS: [(i64, &str); 3] = [
     (MILLION, "SECOND_NUMBER"),
 ];
 
-/// An amount such as `$s1`: its fraction is cut from 1000 on.
+/// An amount such as `$s1`: always a whole number, without its sign (VERIFIED, answer 320).
 pub(super) fn amount_text(sim: &SimState, value: f64) -> String {
-    let whole = value.trunc() as i64;
-    if whole.abs() < FIRST_GROUPED {
-        return format_number(value);
-    }
-    if !sim.cvars.get_bool("breakUpLargeNumbers") {
-        return whole.to_string();
-    }
-    let sign = if whole < 0 { "-" } else { "" };
-    format!("{sign}{}", broken_up(whole.abs()))
+    integer_text(sim, whole(value.abs()))
 }
 
-/// The result of `${...}`, or of `${...}.N` with N decimals.
-pub(super) fn expression_text(sim: &SimState, value: f64, decimals: usize) -> String {
-    if value.abs() >= FIRST_GROUPED as f64 {
-        amount_text(sim, value)
+/// Cut, but less than 0.001 below a whole number gives that number.
+fn whole(value: f64) -> i64 {
+    let value = value as f32;
+    let above = value.ceil();
+    let whole = if above - value < 0.001 {
+        above
     } else {
-        format!("{value:.decimals$}")
-    }
+        value.trunc()
+    };
+    whole as i64
 }
 
-/// The two limits of an amount with a spread. On Forever a setting shows the average instead.
-pub(super) fn points_text(sim: &SimState, low: f64, high: f64) -> String {
-    if ACTIVE == ClientProfile::WowForever && !sim.cvars.get_bool("tooltipPointsShowMinAndMax") {
-        return amount_text(sim, ((low + high) / 2.0).round());
+/// The form of amounts, and of `BreakUpLargeNumbers(value, true)`.
+fn integer_text(sim: &SimState, value: i64) -> String {
+    if !groups_digits(sim) {
+        return value.to_string();
     }
-    filled(
-        "INT_SPELL_POINTS_SPREAD_TEMPLATE",
-        &[&amount_text(sim, low), &amount_text(sim, high)],
-    )
-}
-
-fn broken_up(value: i64) -> String {
     SHORT_UNITS
         .iter()
         .find(|(unit, _)| value >= *unit)
@@ -56,10 +45,72 @@ fn broken_up(value: i64) -> String {
         )
 }
 
+/// `BreakUpLargeNumbers(value, natural)`.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn large_number_text(sim: &SimState, value: f64, natural: bool) -> String {
+    if natural {
+        return integer_text(sim, value.trunc() as i64);
+    }
+    if !groups_digits(sim) {
+        // The client loses the minus sign here.
+        return with_one_decimal(value.abs());
+    }
+    if value.abs() >= FIRST_GROUPED {
+        grouped(value.trunc() as i64)
+    } else {
+        with_one_decimal(value)
+    }
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn with_one_decimal(value: f64) -> String {
+    if value.fract() == 0.0 {
+        (value as i64).to_string()
+    } else {
+        format!("{value:.1}")
+    }
+}
+
+fn groups_digits(sim: &SimState) -> bool {
+    sim.cvars.get_bool("breakUpLargeNumbers")
+}
+
+/// The result of `${...}`, or of `${...}.N` with N decimals. 999.7 gives "1000". A negative result
+/// has its sign and no groups (VERIFIED, answer 320).
+pub(super) fn expression_text(sim: &SimState, value: f64, decimals: usize) -> String {
+    if value >= FIRST_GROUPED {
+        integer_text(sim, value.trunc() as i64)
+    } else {
+        format!("{value:.decimals$}")
+    }
+}
+
+/// `$t`: one decimal if the time is not whole in its largest unit, so 90 seconds give "90.0".
+pub(super) fn period_text(seconds: f64) -> String {
+    let unit = [86_400.0, 3_600.0, 60.0]
+        .into_iter()
+        .find(|unit| seconds >= *unit)
+        .unwrap_or(1.0);
+    let decimals = usize::from((seconds / unit).fract() >= 0.01);
+    format!("{seconds:.decimals$}")
+}
+
+/// The two limits of an amount with a spread. On Forever a setting shows the average instead.
+pub(super) fn points_text(sim: &SimState, low: f64, high: f64) -> String {
+    if ACTIVE == ClientProfile::WowForever && !sim.cvars.get_bool("tooltipPointsShowMinAndMax") {
+        return amount_text(sim, (low + high) / 2.0);
+    }
+    filled(
+        "INT_SPELL_POINTS_SPREAD_TEMPLATE",
+        &[&amount_text(sim, low), &amount_text(sim, high)],
+    )
+}
+
+/// Groups of three digits, with the sign.
 fn grouped(value: i64) -> String {
     let separator = client_string("LARGE_NUMBER_SEPERATOR");
-    let digits = value.to_string();
-    let mut text = String::new();
+    let digits = value.unsigned_abs().to_string();
+    let mut text = String::from(if value < 0 { "-" } else { "" });
     for (index, digit) in digits.chars().enumerate() {
         if index > 0 && (digits.len() - index).is_multiple_of(3) {
             text.push_str(separator);
@@ -101,21 +152,26 @@ mod tests {
     use super::*;
 
     /// The default of the setting is off on Era and Anniversary.
-    fn grouping_sim() -> SimState {
+    #[cfg(not(feature = "client-wrath"))]
+    fn sim_with(large_numbers: &str) -> SimState {
         let sim = SimState::default();
-        sim.cvars.set_temporary("breakUpLargeNumbers", "1");
+        sim.cvars
+            .set_temporary("breakUpLargeNumbers", large_numbers);
         sim
     }
 
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
-    fn amounts_are_grouped_from_1000_and_short_from_a_million() {
-        let sim = grouping_sim();
+    fn amounts_are_whole_grouped_from_1000_and_short_from_a_million() {
+        let sim = sim_with("1");
         for (value, text) in [
+            (60.9, "60"),
+            (69.99, "69"),
+            (69.9995, "70"),
             (999.0, "999"),
-            (60.9, "60.9"),
             (1_000.0, "1,000"),
             (14_000.9, "14,000"),
-            (-1_234.0, "-1,234"),
+            (-1_234.0, "1,234"),
             (999_999.0, "999,999"),
             (1_050_000.0, "1 million"),
             (1_234_567.0, "1.2 million"),
@@ -127,25 +183,48 @@ mod tests {
     }
 
     #[test]
-    fn the_setting_turns_grouping_and_short_text_off() {
-        let sim = grouping_sim();
+    fn without_the_setting_amounts_have_plain_digits() {
+        let sim = SimState::default();
+        #[cfg(not(feature = "client-wrath"))]
         sim.cvars.set_temporary("breakUpLargeNumbers", "0");
         assert_eq!(amount_text(&sim, 14_000.0), "14000");
         assert_eq!(amount_text(&sim, 1_234_567.0), "1234567");
+        assert_eq!(expression_text(&sim, 14_000.5, 1), "14000");
     }
 
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
-    fn an_expression_has_its_decimals_only_below_1000() {
-        let sim = grouping_sim();
+    fn an_expression_is_rounded_below_1000_and_cut_above() {
+        let sim = sim_with("1");
         assert_eq!(expression_text(&sim, 151.2, 0), "151");
+        assert_eq!(expression_text(&sim, 436.8, 0), "437");
         assert_eq!(expression_text(&sim, 2.5, 1), "2.5");
         assert_eq!(expression_text(&sim, 5.0, 1), "5.0");
+        assert_eq!(expression_text(&sim, 999.7, 0), "1000");
         assert_eq!(expression_text(&sim, 1_234.5, 1), "1,234");
+        assert_eq!(expression_text(&sim, 8_838.78, 0), "8,838");
+        assert_eq!(expression_text(&sim, -1_500.0, 0), "-1500");
     }
 
     #[test]
+    fn a_period_is_whole_in_its_largest_unit_or_has_one_decimal() {
+        for (seconds, text) in [
+            (0.5, "0.5"),
+            (3.0, "3"),
+            (5.2, "5.2"),
+            (90.0, "90.0"),
+            (120.0, "120"),
+            (5_400.0, "5400.0"),
+            (7_200.0, "7200"),
+        ] {
+            assert_eq!(period_text(seconds), text);
+        }
+    }
+
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
     fn a_spread_shows_both_limits() {
-        let sim = grouping_sim();
+        let sim = sim_with("1");
         assert_eq!(points_text(&sim, 280.0, 360.0), "280 to 360");
         assert_eq!(points_text(&sim, 5_100.0, 6_900.0), "5,100 to 6,900");
     }
@@ -153,8 +232,10 @@ mod tests {
     #[cfg(feature = "client-wowforever")]
     #[test]
     fn a_forever_setting_shows_the_average() {
-        let sim = grouping_sim();
+        let sim = sim_with("1");
         sim.cvars.set_temporary("tooltipPointsShowMinAndMax", "0");
         assert_eq!(points_text(&sim, 280.0, 360.0), "320");
+        assert_eq!(points_text(&sim, 32.0, 46.0), "39");
+        assert_eq!(points_text(&sim, 24.0, 31.0), "27");
     }
 }

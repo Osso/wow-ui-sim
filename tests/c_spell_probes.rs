@@ -81,19 +81,23 @@ fn spell_subtext_returns_rank_from_forever_spell_data() {
 }
 
 fn formatted_player_attack_power_damage(env: &WowLuaEnv, formula: &str) -> String {
-    let lua = format!(
-        r#"
-        local function fmt(v)
-            if math.abs(v) >= 100 or math.abs(v - math.floor(v + 0.5)) < 0.001 then
-                return tostring(math.floor(v + 0.5))
-            end
-            return string.format('%.1f', v)
-        end
-        local ap = UnitAttackPower('player')
-        return fmt({formula})
-        "#
-    );
-    env.eval(&lua).unwrap()
+    let lua = format!("local ap = UnitAttackPower('player') return {formula}");
+    shown_number(env.eval(&lua).unwrap())
+}
+
+/// VERIFIED (clean room answers 317, 319): a `${...}` is rounded below 1000; from 1000 it is cut and
+/// has groups if `breakUpLargeNumbers` is on, as it is by default except on Wrath and Era.
+pub(crate) fn shown_number(value: f64) -> String {
+    let has_groups = !cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ));
+    match value {
+        ..1_000.0 => format!("{value:.0}"),
+        _ if has_groups => format!("{},{:03}", value as i64 / 1_000, value as i64 % 1_000),
+        _ => (value as i64).to_string(),
+    }
 }
 
 const HAS_RETAIL_SPELLS: bool = cfg!(any(feature = "client-retail", feature = "client-ptr"));

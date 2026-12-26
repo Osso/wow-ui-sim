@@ -2844,7 +2844,7 @@
 87585		Combines 6 Titan Device Components to create the Titan Activation Device.
 87623		Awakens the Titanic Guardian in the Chamber of the Sun.
 87646		When applied to your fishing pole, increases Fishing by 100 for 10 minutes.
-87648		Restores 90 mana over 30 sec and sobers you up somewhat. Must remain seated while drinking.
+87648		Restores -90 mana over 30 sec and sobers you up somewhat. Must remain seated while drinking.
 87649		Makes you feel a little better.
 87937		Fire at a Thundermar War Gryphon in order to dismount its rider.
 87996		Siphons the essence from a Furious Specter that has sustained at least 50% damage.
@@ -3042,7 +3042,7 @@
 97113		Place this mask over your face or helmet.
 97115		Place this mask over your face or helmet.
 97116		Place this mask over your face or helmet.
-97119		You gain an Electrical Charge each time you cause a damaging spell critical strike, granting a chance to fire a Lightning Bolt for ${2888} to ${3714} damage per Electrical Charge accumulated. You cannot have more than 10 Electrical Charges and cannot gain one more often than once every 2.5 sec.
+97119		You gain an Electrical Charge each time you cause a damaging spell critical strike, granting a chance to fire a Lightning Bolt for ${2888} to ${3713} damage per Electrical Charge accumulated. You cannot have more than 10 Electrical Charges and cannot gain one more often than once every 2.5 sec.
 97150		Increases Agility. Consumed on use.
 97159		Increases Agility. Consumed on use.
 97162		Increases Intellect. Consumed on use.

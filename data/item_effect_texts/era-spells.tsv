@@ -1749,7 +1749,7 @@
 17510		Corrupts the target, causing 30 damage over 3 sec.
 17511		Poisons target for 8 Nature damage every 2 sec for 20 sec.
 17513		Increased Defense +21.
-17528		Increases Rage by 45 and increases Strength by 60 for 20 sec.
+17528		Increases Rage by ${45:75} and increases Strength by 60 for 20 sec.
 17530		Restores ${900:1500} mana.
 17531		Restores ${1350:2250} mana.
 17534		Restores ${1050:1750} health.
@@ -3671,9 +3671,11 @@
 430410		Teaches you how to create Blackfathom Mana Oil.
 430419		Decipher the scroll with a Comprehension Charm. Who knows what magic it contains?
 430432		Reduces all damage taken and chance to be critically hit by 5% in Warsong Gulch.
+430585		While applied to the target weapon restores 12 mana per 5 sec and Increases Spell Hit by 2% for 5 minutes. This effect only applies within Blackfathom Deeps.
 430771		Add 10 Rough Stone to complete the shipment.
 430773		Add 10 Healing Potions to complete the shipment.
 430776		Add 15 Elixir of Firepower to complete the shipment.
+430948		Restores 8 mana per 5 sec.
 430949		Increases your chance to hit with spells by 1%.
 430950		Increases your fire resistance by 20 for 30 min.
 430951		Increases your frost resistance by 20 for 30 min.
@@ -5015,6 +5017,7 @@
 1231254		Increase Defense by 20 and Armor by 750 for 10 sec.
 1231267		Firing a regular ranged attack at a target prepares you for battle, increasing your Defense by 20 and melee attack speed by 10% for 15 sec.
 1231289		Invoke the Will of the Mountain, increasing physical damage dealt by 5%, armor by 500, and size by 20% for 15 sec.
+1231382		Remaining in Cat Form for 5 seconds, causes your Energy Regeneration to increase by 25%.
 1231402		Increases your attack speed by 10% for 15 sec.
 1231417		The blade does not respond to your presence.
 1231502		Knock back all enemy players in a cone. Enemies that are not knocked back are stunned for 5 sec.

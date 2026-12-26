@@ -82,7 +82,7 @@
 1127		Restores 841 health over 27 sec. Must remain seated while eating.
 1129		Restores ${1338} health over 30 sec. Must remain seated while eating.
 1131		Restores ${2065} health over 30 sec. Must remain seated while eating.
-1133		Restores ${1345} mana over 27 sec. Must remain seated while drinking.
+1133		Restores ${1344} mana over 27 sec. Must remain seated while drinking.
 1135		Restores ${1915} mana over 30 sec. Must remain seated while drinking.
 1137		Restores ${2821} mana over 30 sec. Must remain seated while drinking.
 1138		Increases Frost and Shadow resistance by 10 for 1 min.
@@ -465,7 +465,7 @@
 11359		Removes 1 magic, curse, poison or disease effect on you every 5 seconds for 30 seconds.
 11364		Increases your resistance to all schools of magic by 50 for 3 min.
 11371		Increases resistance to shadow by 10. If an enemy strikes the imbiber, the attacker has a 30% chance of being inflicted with disease that increases their damage taken by 8 for 3 min. Lasts for 30 min.
-11387		Restores ${1:1499} health and ${1:1499} mana.
+11387		Restores ${0:1500} health and ${0:1500} mana.
 11389		Shows the location of all nearby undead on the minimap for 1 hr.
 11390		Increases spell damage by up to 20 for 30 min.
 11392		Gives the imbiber invisibility for 18 sec.
@@ -857,7 +857,7 @@
 17506		Target enemy loses 10 health and mana every 1 sec for 10 sec.
 17510		Corrupts the target, causing 30 damage over 3 sec.
 17511		Poisons target for 8 Nature damage every 2 sec for 20 sec.
-17528		Increases Rage by 45 and increases Strength by 60 for 20 sec.
+17528		Increases Rage by ${45:75} and increases Strength by 60 for 20 sec.
 17530		Restores ${900:1500} mana.
 17531		Restores ${1350:2250} mana.
 17534		Restores ${1050:1750} health.
@@ -1768,7 +1768,7 @@
 29641		Fires a Shadow Shot at the target for ${21:31} Shadow damage.
 29644		Strike your ranged target with a Fire Blast for ${22:34} Fire damage.
 29646		Strike your ranged target with a Quill Shot for ${27:39} Nature damage.
-29647		Strike the target with a Flaming Shell for ${31:46} Fire damage.
+29647		Strike the target with a Flaming Shell for ${32:46} Fire damage.
 29653		Venom Shot the target for ${23:33} Nature damage.
 29655		Strike your target with Keeper's Sting for ${23:33} Nature damage.
 30018		Restores ${450:750} health.
@@ -1952,9 +1952,11 @@
 430404		Add 8 Goblin Deviled Clams to complete the shipment.
 430405		Add 15 Heavy Wool Bandages to complete the shipment.
 430432		Reduces all damage taken and chance to be critically hit by 5% in Warsong Gulch.
+430585		While applied to the target weapon restores 12 mana per 5 sec and Increases Spell Hit by 2% for 5.2 minutes. This effect only applies within Blackfathom Deeps.
 430771		Add 10 Rough Stone to complete the shipment.
 430773		Add 10 Healing Potions to complete the shipment.
 430776		Add 15 Elixir of Firepower to complete the shipment.
+430948		Restores 8 mana per 5.2 sec.
 430949		Increases your chance to hit with spells by 1%.
 430950		Increases your fire resistance by 20 for 30 min.
 430951		Increases your frost resistance by 20 for 30 min.
@@ -2375,7 +2377,7 @@
 461694		When struck in combat inflicts 50 Fire damage to the attacker.
 461695		Blasts a target for ${98:122} Fire damage.
 461700		Restores 600 mana or 20 rage when you kill a target that gives experience; this effect cannot occur more than once every 10 seconds.
-461701		Your death destabilizes The Molten Core, causing it to erupt dealing ${1:1999} Fire damage to nearby enemies.
+461701		Your death destabilizes The Molten Core, causing it to erupt dealing ${0:2000} Fire damage to nearby enemies.
 461764		Offer the echo.
 461765		Offer the echo.
 461767		Offer the echo.
@@ -2629,8 +2631,8 @@
 1214058		Increases the amount healed by your Holy Light and Flash of Light spells by 3%.
 1214059		Increases the amount healed by your Chain Heal and Healing Wave spells by 3%.
 1214063		Increases the amount healed by your Lifebloom, Nourish, and Wild Growth spells by 3%.
-1214125		Chance on direct spell damage or melee attack to deal ${325:499} Fire damage to your target. Deals extra damage to Silithid creatures in Silithus on almost every hit.
-1214143		Chance on ranged hit to deal ${325:499} Fire damage to your target. Deals extra damage to Silithid creatures in Silithus on almost every hit.
+1214125		Chance on direct spell damage or melee attack to deal ${324:500} Fire damage to your target. Deals extra damage to Silithid creatures in Silithus on almost every hit.
+1214143		Chance on ranged hit to deal ${324:500} Fire damage to your target. Deals extra damage to Silithid creatures in Silithus on almost every hit.
 1214155		Increases the damage dealt by all of your damage over time spells by 3% per piece of Timeworn armor equipped.
 1214158		Your Cleanse spell also heals the target for 200.
 1214169		Teaches Occult Poison (Rank 2).
@@ -3020,6 +3022,7 @@
 1231254		Increase Defense by 20 and Armor by 750 for 10 sec.
 1231267		Firing a regular ranged attack at a target prepares you for battle, increasing your Defense by 20 and melee attack speed by 10% for 15 sec.
 1231289		Invoke the Will of the Mountain, increasing physical damage dealt by 5%, armor by 500, and size by 20% for 15 sec.
+1231382		Remaining in Cat Form for 5.2 seconds, causes your Energy Regeneration to increase by 25%.
 1231402		Increases your attack speed by 10% for 15 sec.
 1231417		The blade does not respond to your presence.
 1231502		Knock back all enemy players in a cone. Enemies that are not knocked back are stunned for 5 sec.
@@ -3528,8 +3531,8 @@
 1297921		Cremate the target for 56 Fire damage.
 1298230		After entering combat, reduce the next instance of Physical damage taken within 20 sec by 60.
 1298392		Temporarily transforms a demon in Dae'gun.
-1298413		Melee attacks with this weapon deal 40.7 Frost damage.
-1298416		Deal an additional ${73:137} Frost damage and slow movement speed by 50% for 5 sec.
+1298413		Melee attacks with this weapon deal 41 Frost damage.
+1298416		Deal an additional ${74:136} Frost damage and slow movement speed by 50% for 5 sec.
 1298497		Releases the spirit from an Undead corpse within 10 yds, laying it to rest and restoring ${878:988} Health.
 1298500		Melee attacks with this weapon deal ${22:33} Frost damage.
 1298501		Decreases all threat generated by 1%.
@@ -3561,7 +3564,7 @@
 1300754		Charm a targeted Dark Iron Dwarf for 20 sec.
 1300755		Reduces the hit chance of Bleed effects against you by 10%.
 1300763		Skin a Humanoid target.
-1300781		Harmful spell casts have a chance to deal ${59:81} Fire damage. Deals 3 times as much damage to Plants.
+1300781		Harmful spell casts have a chance to deal ${60:80} Fire damage. Deals 3 times as much damage to Plants.
 1300783		Deal 109 Physical damage. Trolls and Orcs take 2 times as much damage and are horrified for 4 sec.
 1300787		Wounds the target causing them to bleed for 98 damage over 7 sec. Deals 2 times as much damage if applied while behind the target.
 1300925		Reduces the hit chance of Charm effects against you by 10%.

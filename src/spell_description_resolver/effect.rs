@@ -43,24 +43,22 @@ impl Effect {
         }
     }
 
+    /// With its sign, as `${...}` needs it.
     pub(super) fn amount(&self, sim: &SimState) -> f64 {
         let spell_power = sim.player.stats.intellect;
         let attack_power = sim
             .player
             .effective_attack_power
             .map_or_else(|| player_attack_power(sim), |power| power.main_hand);
-        // INFERRED preview: show the magnitude of a slow without a signed debuff delta.
-        (self.base
+        self.base
             + self.points_per_level * sim.player.level as f64
             + spell_power * self.spell_coefficient
-            + attack_power * self.attack_coefficient)
-            .abs()
+            + attack_power * self.attack_coefficient
     }
 
-    /// VERIFIED (answer 317): no whole ticks, and the total is cut to an integer. INFERRED: in
-    /// 32 bits, as the amounts of the tables, so that 2.8 * 25 is 70 and not 69.
+    /// VERIFIED (answers 317, 319): no whole ticks, and 32 bits in this order. So 2.8 * 25 is 70.
     pub(super) fn periodic_total(&self, sim: &SimState, duration: f64) -> Option<f64> {
-        let total = self.amount(sim) as f32 * duration as f32 / self.period? as f32;
-        Some(f64::from(total.trunc()))
+        let ticks = duration as f32 / self.period? as f32;
+        Some(f64::from(ticks * self.amount(sim) as f32))
     }
 }

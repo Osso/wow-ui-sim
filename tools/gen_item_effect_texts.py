@@ -19,6 +19,7 @@ settings, see src/spell_description_resolver/amount_text.rs.
 import argparse
 import collections
 import json
+import math
 import re
 import struct
 from pathlib import Path
@@ -32,12 +33,14 @@ ROW = re.compile(r"^\s*\((\d+), (\d+), (-?\d+), (-?\d+), (\d+)\)", re.M)
 LEARN = 6
 # SpellEffect.Effect: create item, create trade skill item, craft item.
 CREATES_ITEM = {"24", "157", "288"}
-# VERIFIED (answer 317): the period in milliseconds of `$o` for a row without one, on Retail, Forever
+# VERIFIED (answers 317, 319): the period in milliseconds of `$o` and `$t` for a row without one, on Retail, Forever
 # and Mists. INFERRED on the other clients.
 MODERN_CLIENTS = {"retail", "ptr", "wowforever"}
 DEFAULT_PERIODS = {True: 5200, False: 5000}
 # VERIFIED on Retail, INFERRED on PTR: `$s` and `$o` with a spread show the average.
 AVERAGE_CLIENTS = {"retail", "ptr"}
+# VERIFIED on Retail (answer 320): the types whose limits stay exact.
+EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
 GROUPED = set("smoSMO")
 MARKED = re.compile(r"\$z|\$\{\d+(?::\d+)?\}")
 RAW_PARTS = (
@@ -76,39 +79,56 @@ class EffectText(SpellText):
         self.default_period = DEFAULT_PERIODS[tables.client in MODERN_CLIENTS]
         self.shows_average = tables.client in AVERAGE_CLIENTS
 
-    def points(self, spell, index):
-        """INFERRED: the limits of a spread are whole numbers."""
+    def exact_points(self, spell, index):
+        """The limits before the client rounds them, in 32 bits."""
         points = super().points(spell, index)
-        if points is None or points[0] == points[1]:
+        effect = self.effects.get((spell, index))
+        if points is None or "EffectBasePoints" in effect:
             return points
-        return tuple(float(round(limit)) for limit in points)
+        base = single(float(effect["EffectBasePointsF"]))
+        half = single(single(single(float(effect["Variance"])) * base) * 0.5)
+        return single(base - half), single(base + half)
 
-    def shown_points(self, spell, index):
-        """The limits of `$s` and `$o`."""
-        points = self.points(spell, index)
-        if points is None or not self.shows_average:
-            return points
-        low, high = super().points(spell, index)
-        average = low if low == high else float(round((low + high) / 2))
-        return (average, average)
+    def points(self, spell, index):
+        """VERIFIED on Retail and Forever (answer 320): the client rounds both limits, an exact .5
+        to the even number, unless the effect type, the aura type or a coefficient prevents it."""
+        limits = self.exact_points(spell, index)
+        effect = self.effects.get((spell, index))
+        if limits is None or effect["Effect"] in EXACT_EFFECTS or effect["EffectAura"] in EXACT_AURAS:
+            return limits
+        if float(effect.get("Coefficient") or 0):
+            return limits
+        return tuple(float(round(limit)) for limit in limits)
+
+    def shown(self, limits):
+        """Both limits, or two times their average."""
+        return (sum(limits) / 2,) * 2 if limits and self.shows_average else limits
+
+    def period(self, spell, index):
+        """Milliseconds. VERIFIED (answer 319): `$t` and `$o` have the same default."""
+        return float(self.effects[(spell, index)]["EffectAuraPeriod"]) or self.default_period
 
     def total(self, spell, index):
-        """VERIFIED (answer 317): the limits of `$o`, without whole ticks and cut to integers."""
-        points, duration = self.shown_points(spell, index), self.duration(spell)
+        """VERIFIED (answers 317, 319): the limits of `$o`, without whole ticks and in 32 bits. The
+        amount is not rounded: 25 ticks of 2.8 are 70 (spell 371546)."""
+        points, duration = self.exact_points(spell, index), self.duration(spell)
         if points is None or duration is None:
             return None
-        period = float(self.effects[(spell, index)]["EffectAuraPeriod"]) or self.default_period
-        return tuple(
-            float(int(single(single(limit * duration) / period))) for limit in points
-        )
+        ticks = single(duration / self.period(spell, index))
+        return tuple(single(ticks * single(limit)) for limit in points)
 
     def value(self, spell, code, index):
-        if code in "so":
-            limits = (self.shown_points if code == "s" else self.total)(spell, index)
-            found = limits and (abs(limits[0]), limits_text(*limits))
+        """VERIFIED (answer 320): the number for `${...}` has its sign and its fraction; that of `$s`
+        and `$o` is the average, also where the text shows a range."""
+        if code in "smo":
+            limits = (self.total if code == "o" else self.points)(spell, index)
+            if limits is None:
+                return None
+            limits = (limits[0],) * 2 if code == "m" else self.shown(limits)
+            found = sum(limits) / 2, limits_text(*limits)
         else:
             found = super().value(spell, code, index)
-        if code in "smo" and found is not None:
+        if code in "smo":
             effect = self.effects[(spell, index)]
             if float(effect.get("Coefficient") or 0) or float(effect["EffectRealPointsPerLevel"]):
                 self.doubts.add("amount scales with a level")
@@ -122,6 +142,9 @@ class EffectText(SpellText):
         effect = self.effects.get((spell, index))
         if effect and code == "q":
             return self._plain(float(effect["EffectMiscValue_0"]))
+        if effect and code == "t":
+            seconds = self.period(spell, index) / 1000
+            return (seconds, period_text(seconds))
         if effect and code == "e":
             return self._plain(float(effect["EffectAmplitude"]))
         return super().effect_value(spell, code, index)
@@ -131,17 +154,19 @@ class EffectText(SpellText):
         return grouped(text) if match[4] in GROUPED and not numeric else text
 
     def token_text(self, spell, match, numeric):
-        """The text of a token; the base class does not know `$M`."""
-        if match[4] != "M":
-            return super().token(spell, match, numeric)
-        sign, factor, other, _, index = match.groups()
+        """The text of a token. The base class does not know `$M` and a range with a factor."""
+        sign, factor, other, code, index = match.groups()
         source, index = int(other or spell), int(index or 1) - 1
-        if self.value(source, "m", index) is None:
-            return match[0]
-        high = self.points(source, index)[1]
-        if factor:
-            high = high / int(factor) if sign == "/" else high * int(factor)
-        return str(abs(high)) if numeric else number(high)
+        is_range = code == "s" and factor and not numeric and not self.shows_average
+        if code != "M" and not is_range or self.value(source, "m", index) is None:
+            return super().token(spell, match, numeric)
+        scale = int(factor or 1) ** (-1 if sign == "/" else 1)
+        low, high = (limit * scale for limit in self.points(source, index))
+        if is_range and low != high:
+            return limits_text(low, high)
+        if numeric:
+            return str(high)
+        return number(high) if factor else str(whole(high))
 
     def resolve(self, spell, text):
         text = strip_conditionals(text)
@@ -152,12 +177,14 @@ class EffectText(SpellText):
         return super().resolve(spell, text)
 
     def expression(self, spell, match):
-        """VERIFIED (answer 317): `${...}.2` has two decimals, and `${...}` is a whole number."""
+        """VERIFIED (answers 317, 319): in 32 bits. Below 1000 `${...}.2` has two decimals and
+        `${...}` is a whole number; from 1000 the fraction is cut."""
         body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match[1])
         try:
-            return grouped(f"{abs(arithmetic(body)):.{match[2] or 0}f}")
+            result = arithmetic(body, single)
         except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
             return match[0]
+        return marked(int(result)) if result >= 1000 else f"{result:.{match[2] or 0}f}"
 
     def certain_text(self, spell):
         """The text and the reason why it is left out; one of them is empty."""
@@ -172,20 +199,36 @@ class EffectText(SpellText):
 
 
 def single(value):
-    """INFERRED: the client multiplies in 32 bits, so that 2.8 (stored as 2.79999995) * 25 is 70."""
+    """The nearest 32-bit float."""
     return struct.unpack("f", struct.pack("f", value))[0]
+
+
+def whole(value):
+    """VERIFIED (answer 319): cut, but less than 0.001 below a whole number gives that number."""
+    size = single(abs(value))
+    above = math.ceil(size)
+    return above if above - size < 0.001 else int(size)
+
+
+def period_text(seconds):
+    """VERIFIED (answer 319): one decimal if the time is not whole in its largest unit."""
+    unit = max(unit for unit in (1, 60, 3600, 86400) if unit == 1 or seconds >= unit)
+    return f"{seconds:.{0 if seconds / unit % 1 < 0.01 else 1}f}"
+
+
+def marked(value):
+    return f"${{{value}}}"
 
 
 def grouped(text):
     """Mark a number of 1000 or more; its fraction is cut."""
     is_large = re.fullmatch(r"\d+(\.\d+)?", text) and float(text) >= 1000
-    return f"${{{int(float(text))}}}" if is_large else text
+    return marked(int(float(text))) if is_large else text
 
 
 def limits_text(low, high):
-    if low == high:
-        return number(low)
-    return f"${{{number(low)}:{number(high)}}}"
+    low, high = whole(low), whole(high)
+    return str(low) if low == high else marked(f"{low}:{high}")
 
 
 def one_line(text):

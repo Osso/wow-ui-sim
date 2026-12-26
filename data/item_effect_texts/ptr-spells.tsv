@@ -78,7 +78,6 @@
 7178		Allows you to breathe water for 30 min.
 7211		Stabs a devilsaur, inflicting a large dose of poison.
 7285		Place in the Maraudine War Horn, and blow.
-7363		Increase the Stamina of nearby party members by 0.09.
 7434		Heal 2% of your total health any time that you deal a critical hit with a melee or ranged weapon. May only be used within Icecrown.
 7669		Removes the Hex of Ravenclaw.
 7711		Adds 2 fire damage to your melee attacks.
@@ -282,7 +281,7 @@
 16620		When struck in combat has a 5% chance to make you invulnerable to melee damage for 3 sec. This effect can only occur once every 30 sec.
 16627		Captures the spirit of a Felhound to be used in the creation of a warlockian orb.
 16628		Captures the spirit of an Infernal to be used in the creation of a warlockian orb.
-16629		Inflict 28 arcane damage on the attuned target, and lower the damage it deals by 25%.
+16629		Inflict 27 arcane damage on the attuned target, and lower the damage it deals by 25%.
 16739		Transforms caster to look like a member of the opposing faction for 5 min.
 16781		Combine the Good Luck Half-Charm with the Good Luck Other-Half-Charm.
 16796		Place at the Stone of Shy-Rotam.
@@ -788,7 +787,7 @@
 31920		Allows the Imbiber to breathe water for 5 min.
 31927		Unleashes the essence of fire.
 31949		Place the murloc cage on the flat rock near the northeastern cluster of tents in Daggerfen Village.
-31958		Throw down onto your enemies from above! Deals 14 fire damage and deals damage equal to 1% of the target's total health every second.
+31958		Throw down onto your enemies from above! Deals 13 fire damage and deals damage equal to 1% of the target's total health every second.
 32001		Hurls Gordawg's boulder at Shattered Rumblers, breaking their outer shell to reveal the true identity of the Usurper.
 32027		Send a distress flare into the sky, calling for a Cenarion Expedition unit to come to your aid. Can only be used in Zangarmarsh while outdoors.
 32028		Briefly slows falling speed.
@@ -954,7 +953,7 @@
 37475		Activate the pendant's ability to steal the souls of fallen arakkoa.
 37495		Allows the bearer to see into the ghost world of Shadowmoon Valley. Only effective in Shadowmoon Valley.
 37573		Targets whatever hatched out of the nether drake egg in order to temporally change it. Can be used to change the target repeatedly.
-37652		Increases attack power by 6.97 when fighting Demons.
+37652		Increases attack power by 7 when fighting Demons.
 37678		Allows the imbiber to see the shadowy spirits of Skettis.
 37830		Activate the repolarized magneto sphere around yourself to absorb scalewing serpent lightning strikes. However, while the sphere is up, you will take more damage from the lightning and move more slowly. The shield can be turned off at any time.
 37834		Dispels the magical wards that keep Azaloth banished.
@@ -1079,7 +1078,7 @@
 41181		Attempt to disguise yourself as an arakkoa.
 41233		Splash it all over to unleash the sophisticated ogre inside. Creatures of all kinds will be certain to notice you from afar. Only works in Blade's Edge Mountains.
 41234		Teleports the bearer to the footsteps of Illidan's fortress.
-41237		Instantly restores 68.14 life. The focus is also rumored to unlock special powers within possessed demons. Kronk in Ogri'la can likely tell you about this.
+41237		Instantly restores 68 life. The focus is also rumored to unlock special powers within possessed demons. Kronk in Ogri'la can likely tell you about this.
 41267		Unlocks Ethereum stasis chambers.
 41291		Siphons the life of Reth'hedron the Subduer.
 41301		Transforms caster to have the appearance of a Skettis arakkoa.
@@ -2258,7 +2257,7 @@
 76873		Target and use on the corpse of Mad Magus Tirth.
 76958		Dissolves a heap of ore.
 77020		Mines ore from an Incendicite Vein.
-77231		Jab between the plates of a Twilight Juggernaut to pry off a chunk of armor and do 1.03 damage.
+77231		Jab between the plates of a Twilight Juggernaut to pry off a chunk of armor and do 1 damage.
 77275		Breaks The Pewter Prophet artifact into a million tiny pieces.
 77292		Attune yourself with a past vision of the Naz'jar Battlemaiden. Requires a location where she lived out a notable event.
 77295		Used to create rubbings of the runes in the Ruins of Vashj'ir.
@@ -2858,11 +2857,11 @@
 116357		Push the Master Plow forward for 4 seconds, breaking up any untilled soil in your path. Can only be used in Sunsong Ranch.
 116484		Throw The Golden Banana.
 116500		Poke a Riverblade trap to trigger it from a safe distance.
-116763		Your healing and damaging spells have a chance to grant 111.27 mastery for 20 sec.
-116764		When you deal damage you have a chance to gain 111.27 mastery for 20 sec.
-116765		Your melee and ranged attacks have a chance to grant 111.27 haste for 20 sec.
-116766		Your melee attacks have a chance to grant 111.27 parry for 20 sec.
-116767		Your melee and ranged attacks have a chance to grant 111.27 haste for 20 sec.
+116763		Your healing and damaging spells have a chance to grant 111 mastery for 20 sec.
+116764		When you deal damage you have a chance to gain 111 mastery for 20 sec.
+116765		Your melee and ranged attacks have a chance to grant 111 haste for 20 sec.
+116766		Your melee attacks have a chance to grant 111 parry for 20 sec.
+116767		Your melee and ranged attacks have a chance to grant 111 haste for 20 sec.
 117053		Increases swim speed by 150% for 15 sec.
 117164		Eat me.
 117472		Use to heal Sage Liao's wounds.
@@ -2871,17 +2870,17 @@
 118276		Warms the bones. Keeps the spirits up.
 118330		Creates a Pool of Harmony at the targeted destination that purifies targets of sha influence.
 118527		Creates a Pool of Harmony at the targeted destination that increases spell casting and attack speed of nearby allies.
-118616		Your healing and damaging spells have a chance to grant 143.24 mastery for 20 sec.
-118617		When you deal damage you have a chance to gain 143.24 mastery for 20 sec.
-118618		Your melee and ranged attacks have a chance to grant 143.24 haste for 20 sec.
-118619		Your melee attacks have a chance to grant 143.24 mastery for 20 sec.
-118620		Your melee and ranged attacks have a chance to grant 143.24 mastery for 20 sec.
-118622		When you deal damage you have a chance to gain 143.24 haste for 20 sec.
-118876		Your healing and damaging spells have a chance to grant 143.24 haste for 20 sec.
-118877		When you deal damage you have a chance to gain 143.24 critical strike for 20 sec.
-118878		Your melee and ranged attacks have a chance to grant 143.24 critical strike for 20 sec.
-118879		Your melee attacks have a chance to grant 143.24 mastery for 20 sec.
-118880		Your melee and ranged attacks have a chance to grant 143.24 critical strike for 20 sec.
+118616		Your healing and damaging spells have a chance to grant 143 mastery for 20 sec.
+118617		When you deal damage you have a chance to gain 143 mastery for 20 sec.
+118618		Your melee and ranged attacks have a chance to grant 143 haste for 20 sec.
+118619		Your melee attacks have a chance to grant 143 mastery for 20 sec.
+118620		Your melee and ranged attacks have a chance to grant 143 mastery for 20 sec.
+118622		When you deal damage you have a chance to gain 143 haste for 20 sec.
+118876		Your healing and damaging spells have a chance to grant 143 haste for 20 sec.
+118877		When you deal damage you have a chance to gain 143 critical strike for 20 sec.
+118878		Your melee and ranged attacks have a chance to grant 143 critical strike for 20 sec.
+118879		Your melee attacks have a chance to grant 143 mastery for 20 sec.
+118880		Your melee and ranged attacks have a chance to grant 143 critical strike for 20 sec.
 118927		Call on Lorewalker Cho.
 118938		Place a Blinding Rage trap, which will blind Kobai when he is lured into it. Once he is blinded, you can steal his mask!
 119033		Throw at the Kri'vess weapons and eggs.
@@ -2906,21 +2905,21 @@
 122159		Carry a keg of brew on your back for 3 min. Drink brew or toss some to friends!
 122190		Resurrect target ally. Only usable outside of combat.
 122523		Burn the corpse of a dead Kor'thik Fleetwing.
-122696		Your healing and damaging spells have a chance to grant 189.66 haste for 20 sec.
-122700		Your melee and ranged attacks have a chance to grant 189.66 haste for 20 sec.
+122696		Your healing and damaging spells have a chance to grant 190 haste for 20 sec.
+122700		Your melee and ranged attacks have a chance to grant 190 haste for 20 sec.
 122779		Strike the ancient ocean-worn rocks in the Briny Muck.
 122816		Rocket across the waters of the Serenity Falls.
 122829		Heals a Wounded Golden Lotus Defender for 60% of their health over 6 sec.
-122901		Your healing and damaging spells have a chance to grant 143.24 mastery for 20 sec.
-122902		When you deal damage you have a chance to gain 143.24 mastery for 20 sec.
-122903		Your melee and ranged attacks have a chance to grant 143.24 haste for 20 sec.
-122904		Your melee attacks have a chance to grant 143.24 parry for 20 sec.
-122905		Your melee and ranged attacks have a chance to grant 143.24 haste for 20 sec.
-122922		Your healing and damaging spells have a chance to grant 143.24 mastery for 20 sec.
-122923		When you deal damage you have a chance to gain 143.24 mastery for 20 sec.
-122924		Your melee and ranged attacks have a chance to grant 143.24 mastery for 20 sec.
-122925		Your melee attacks have a chance to grant 143.24 parry for 20 sec.
-122926		Your melee and ranged attacks have a chance to grant 143.24 haste for 20 sec.
+122901		Your healing and damaging spells have a chance to grant 143 mastery for 20 sec.
+122902		When you deal damage you have a chance to gain 143 mastery for 20 sec.
+122903		Your melee and ranged attacks have a chance to grant 143 haste for 20 sec.
+122904		Your melee attacks have a chance to grant 143 parry for 20 sec.
+122905		Your melee and ranged attacks have a chance to grant 143 haste for 20 sec.
+122922		Your healing and damaging spells have a chance to grant 143 mastery for 20 sec.
+122923		When you deal damage you have a chance to gain 143 mastery for 20 sec.
+122924		Your melee and ranged attacks have a chance to grant 143 mastery for 20 sec.
+122925		Your melee attacks have a chance to grant 143 parry for 20 sec.
+122926		Your melee and ranged attacks have a chance to grant 143 haste for 20 sec.
 123145		It's probably not a good idea to drink this...
 123193		Illuminates the Shao-Tien Surveyors surrounding Whitepetal Lake.
 123199		Throw the highly explosive barrel of oil on the Yaungol and Mantid at Gai-Cho Battlefield. Can be used while mounted.
@@ -3408,7 +3407,7 @@
 147286		Issue a challenge to the Ordon Yaungol at Three-Breeze Terrace.
 147412		Take on the form of a Golden Lotus hero.
 147420		Teleports you to a natural location.
-147476		Your damage dealing abilities have a chance to draw on Dew of Eternal Morning, healing you for 16.35. Only works while fighting against creatures of the Timeless Isle.
+147476		Your damage dealing abilities have a chance to draw on Dew of Eternal Morning, healing you for 16. Only works while fighting against creatures of the Timeless Isle.
 147598		Contains 3500 Timeless Coins.
 147604		Unlocks Sunken Treasure.
 147643		Transform into a Cursed Hozen Swabby, able to breathe underwater and swim 200% faster. Only useable in Pandaria.
@@ -3569,7 +3568,7 @@
 153890		Combine ten nuggets into ore.
 153915		override spellbar with garrison debug spells.
 153982		Construct a loyal mechanical tallstrider pet.
-154042		Calls Thaelin Darkanvil in for a bombing run against the Arkonite Protector, that deals 19.43 Physical damage and stuns the target for 10 sec.
+154042		Calls Thaelin Darkanvil in for a bombing run against the Arkonite Protector, that deals 19 Physical damage and stuns the target for 10 sec.
 154161		Heat a Draenic Crucible to smelt a Draenic Steel Bar.
 154471		Unlocks access to the Recall Portal specialization for the garrison Mage Tower building.
 154490		Drops a target dummy on the ground that attracts nearby monsters to attack it. Lasts for 15 seconds or until killed.
@@ -3888,7 +3887,6 @@
 169925		Teaches you Draenor Leatherworking and a number of recipes.
 169926		Teaches you Draenor Jewelcrafting and a number of recipes.
 169973		Counter the time enchant.
-170221		Restores 0.06% of your health immediately, but reduces all healing received by 15% for 10 min. This effect stacks.
 170225		Consuming the lingering frost essence lowers the bodys temperature for 2 min minutes.
 170293		Interacting with the permanent frost essence lowers the body's temperature for 2 min.
 170295		Consuming the lingering time essence temporarily takes the person out of time for 20 sec.
@@ -5664,7 +5662,7 @@
 221526		Increases movement speed by 30%. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221543		Increases damage dealt by 10% while under the sky. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221544		Increases health by 15%. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
-221545		Periodically emit bubbles, which cause you and nearby party members to absorb 1.68 damage. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
+221545		Periodically emit bubbles, which cause you and nearby party members to absorb 2 damage. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221547		Allows you to breathe underwater for 1 hr. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221548		Allows you to walk on water for 1 hr. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221549		Reduces your fall speed for 1 hr. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
@@ -5813,7 +5811,6 @@
 226325		Increases Haste by 25%. This effect is only active in the Broken Isles.
 226326		Increases the damage dealt by Eye Beam by 50% and reduces the cooldown of Eye Beam by 50%. This effect is only active in the Broken Isles.
 226327		Increases healing received by 50%. This effect is only active in the Broken Isles.
-226329		Your damaging spells and abilities will periodically deal 0.06 Shadowflame damage to an enemy target. This effect is only active in the Broken Isles.
 226748		Shoots a flare into the sky, alerting your location to all allies within Ashran.
 226803		Restores you to full health and mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain Mastery for 1 hr.
 226806		Restores you to full health and mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain Versatility for 1 hr.
@@ -5944,9 +5941,9 @@
 232323		Combine with 10 Scrolls of Town Portal to create a Tome of Town Portal.
 232454		Sound the Mrglgrlhjorn, causing a stampede of murloc tadpoles.
 232491		Increase haste and movement speed by 20% for 20 sec. Only usable in Broken Isles and Domination of the Discs scenario.
-232498		Surrounds the caster with a shield that lasts 1 min. and can absorb 90.7 Fire damage. Only usable in Broken Isles and Domination of the Discs scenario.
-232499		Surrounds the caster with a shield that lasts 1 min. and can absorb 90.7 Frost damage. Only usable in Broken Isles and Domination of the Discs scenario.
-232500		Surrounds the caster with a shield that lasts 1 min. and can absorb 90.7 Arcane damage. Only usable in Broken Isles and Domination of the Discs scenario.
+232498		Surrounds the caster with a shield that lasts 1 min. and can absorb 91 Fire damage. Only usable in Broken Isles and Domination of the Discs scenario.
+232499		Surrounds the caster with a shield that lasts 1 min. and can absorb 91 Frost damage. Only usable in Broken Isles and Domination of the Discs scenario.
+232500		Surrounds the caster with a shield that lasts 1 min. and can absorb 91 Arcane damage. Only usable in Broken Isles and Domination of the Discs scenario.
 232592		Strum the strings to produce a haunting melody.
 232613		Replace your fishing bobber with a wooden Pepe, sure to attract any fish for 1 hr.
 232648		Ride a Rodent of Usual Size. Usable only in Karazhan.
@@ -7897,7 +7894,7 @@
 295102		Increases your reputation with the Hand of the Prophet by 300.
 295154		Your Speed is increased by 200 for every 20% health you are missing, up to 600 Speed.
 295160		Increases the radius of Lifeblood Shards by 50%.
-295165		The time between Lifeblood Shards erupting from the ground is now 35-25 sec.
+295165		The time between Lifeblood Shards erupting from the ground is now 1-25 sec.
 295208		The duration of all Lifeblood Shards is increased by 50%.
 295209		Worldvein Resonance now creates 1 additional Lifeblood Shard.
 295356		Mill 15 bones into a Pile of Fine Bone Dust.
@@ -9180,7 +9177,7 @@
 340881		Collect the weapon enchantment appearance of Hunt's Favor.
 340882		Call Gas Bag, in case he is missing or dead.
 340883		Summons fallen souls for 1 min that confuse nearby enemies.
-341081		Throw a Mawrat at a location that explodes inflicting 6.92 Shadow damage to enemies within 7 yards of the impact.
+341081		Throw a Mawrat at a location that explodes inflicting 7 Shadow damage to enemies within 7 yards of the impact.
 341097		Unlock the Animaflow Teleporter in Ve'nari's Refuge, allowing you to travel quickly to The Tremaculum.
 341154		You will be removed from Timewalking Campaigns once you use this scroll. New adventures await within Stormwind!
 341155		Covers your weapon in magma, causing attacks and abilities to sometimes inflict 5 Fire damage.
@@ -10134,7 +10131,7 @@
 377990		Feed one of Valdrakken's hungry critters.
 378019		When Obtained: Imbues yourself in an arcane barrier that reduces damage taken and lashes out when struck.
 378032		Unleashes annoying robots in an area to distract and reveal all enemies for 30 sec. Usable in the Obsidian Citadel and adjacent lava fields.
-378041		Throw a Scrap Trap on the ground that will detonate for 25.09 fire damage when an enemy walks on it. Useable in the Obsidian Citadel and adjacent lava fields.
+378041		Throw a Scrap Trap on the ground that will detonate for 25 fire damage when an enemy walks on it. Useable in the Obsidian Citadel and adjacent lava fields.
 378089		Build a rocket capable of unstoppable flight that lasts for 1 min. Usable in the Obsidian Citadel and adjacent lava fields.
 378090		Changes your jump into a fiery leap. Deals Fire damage and knocks down enemies at the impact location. Usable in the Obsidian Citadel and adjacent lava fields.
 378091		Place a pristine figurine inspired by the tuskarr culture nearby which grants +15 Fishing skill to everyone who stands near it for 5 min.
@@ -12491,7 +12488,7 @@
 440348		Soul Rot now resembles the Night Fae Covenant Ability.
 440354		Infuses the target with brilliance, increasing their Intellect by 4% for 1 hr. If the target is in your party or raid, all party and raid members will be affected.
 440355		Infuses the target with vitality, increasing their Stamina by 4% for 1 hr. If the target is in your party or raid, all party and raid members will be affected.
-440361		Infuse a friendly target with the power of the wild, increasing their Versatility by 2.4% for 1 hr. If target is in your party or raid, all party and raid members will be affected.
+440361		Infuse a friendly target with the power of the wild, increasing their Versatility by 2% for 1 hr. If target is in your party or raid, all party and raid members will be affected.
 440364		Increases the attack power of all raid and party members within 100 yards by 4% for 1 hr.
 440537		Awaken the power within Nasz'uro, the Unbound Legacy, increasing its item level to 502 and allowing it to be upgraded further.
 440572		Awaken the power within Fyr'alath the Dreamrender, increasing its item level to 502 and allowing it to be upgraded further.
@@ -13316,9 +13313,9 @@
 462172		Proudly show the world your most treasured companion.
 462407		Guaranteed to let the imbiber speak to rats.
 462526		Your spells and abilities have a low chance of triggering the Singing Thunder Citrine effects of 4 nearby allies. Whenever an allied player dies, this effect is triggered immediately.
-462527		Grants ${8211} Stamina and increases your size slightly. In addition, being above 80% health causes attackers to take ${8839} Frost damage.
+462527		Grants ${8211} Stamina and increases your size slightly. In addition, being above 80% health causes attackers to take ${8838} Frost damage.
 462528		Your spells and abilities have a chance to cast a random Singing Citrine effect at 150% effectiveness.
-462534		Grants ${1888} of your highest secondary stat.
+462534		Grants ${1887} of your highest secondary stat.
 462535		Grants ${1510} Mastery. In addition, all other Singing Citrine effects are increased based on your total Mastery.
 462536		Grants 472 of every secondary stat.
 462576		Something skitters in the corner of your eyes. Everywhere.
@@ -13421,7 +13418,7 @@
 466876		Add the Xal'atath's Bargain: Devour affix to a Mythic Keystone.
 466877		Add the Xal'atath's Guile affix to a Mythic Keystone.
 466879		Add the Challenger's Peril affix to a Mythic Keystone.
-466882		Paint a target location, causing a powerful warhead to land there after 10 sec, dealing 131.2 Fire damage to all enemies within 12 yards. Usable in the outdoor areas of Siren Isle.
+466882		Paint a target location, causing a powerful warhead to land there after 10 sec, dealing 131 Fire damage to all enemies within 12 yards. Usable in the outdoor areas of Siren Isle.
 466946		Using this will reset your position to where you started. Hopefully.
 466964		Unlocks this customization option for the Gob-Trotter at the Rostrum of Transformation.
 466966		Unlocks this customization option for the Gob-Trotter at the Rostrum of Transformation.

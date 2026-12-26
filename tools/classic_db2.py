@@ -125,14 +125,14 @@ OPERATORS = {
 }
 
 
-def arithmetic(expression):
-    """Evaluate the `${...}` arithmetic of a spell description."""
+def arithmetic(expression, precision=lambda value: value):
+    """Evaluate the `${...}` arithmetic of a spell description. `precision` rounds each step."""
 
     def walk(node):
         if isinstance(node, ast.Constant):
-            return node.value
+            return precision(node.value)
         if isinstance(node, ast.BinOp):
-            return OPERATORS[type(node.op)](walk(node.left), walk(node.right))
+            return precision(OPERATORS[type(node.op)](walk(node.left), walk(node.right)))
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return -walk(node.operand)
         raise ValueError(expression)

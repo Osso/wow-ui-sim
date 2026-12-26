@@ -1,5 +1,6 @@
 #![cfg(feature = "gui")]
 
+use crate::c_spell_probes::shown_number;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn prepare_tooltip_layout(env: &WowLuaEnv) {
@@ -632,9 +633,8 @@ fn test_set_spell_by_id_replaces_damage_placeholders_in_description() {
     let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(31935)").unwrap();
-    let avengers_shield_damage: String = env
-        .eval("local function fmt(v) if math.abs(v) >= 100 or math.abs(v - math.floor(v + 0.5)) < 0.001 then return tostring(math.floor(v + 0.5)) else return string.format('%.1f', v) end end local ap = UnitAttackPower('player'); return fmt(ap * 1.55)")
-        .unwrap();
+    let attack_power: f64 = env.eval("return (UnitAttackPower('player'))").unwrap();
+    let avengers_shield_damage = shown_number(attack_power * 1.55);
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
@@ -667,9 +667,10 @@ fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
 
     env.state().borrow_mut().player.health_max = 120_000;
     env.exec("GameTooltip:SetSpellByID(184662)").unwrap();
-    let shield_amount: i32 = env
-        .eval("return math.floor(120000 * 0.30 * (1 + GetVersatilityBonus() / 100) + 0.5)")
+    let shield_amount: f64 = env
+        .eval("return 120000 * 0.30 * (1 + GetVersatilityBonus() / 100)")
         .unwrap();
+    let shield_amount = shown_number(shield_amount);
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
