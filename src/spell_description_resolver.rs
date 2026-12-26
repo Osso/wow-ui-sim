@@ -18,6 +18,19 @@ pub fn resolve_spell_description_or_empty(sim: &SimState, spell_id: u32) -> Stri
     spell_description(sim, spell_id).unwrap_or_default()
 }
 
+/// The description in the data of this client, without the shared Retail extract.
+pub fn resolve_client_spell_description(sim: &SimState, spell_id: u32) -> String {
+    let is_supplied = sim
+        .spell_tooltip_inputs
+        .get(&spell_id)
+        .is_some_and(|input| input.description.is_some());
+    if is_supplied || crate::spell_descriptions::client_spell_description(spell_id).is_some() {
+        resolve_spell_description_or_empty(sim, spell_id)
+    } else {
+        String::new()
+    }
+}
+
 fn spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
     if let Some(description) = sim
         .spell_tooltip_inputs
@@ -498,13 +511,9 @@ fn display_value_token(
     if let Some((text, consumed)) = parse_plural_token(token, *last) {
         return Some((text, consumed));
     }
-    // INFERRED (R88h212; UI-fix-84 on Retail): the `$z` destination token
-    // resolves to the live bind location. Retail 70688 templates carry a
-    // literal `$z` (VERIFIED); only this token is shared with Forever —
-    // the plural `$l`/`$L` branch below stays Forever-gated.
-    if crate::client_profile::ACTIVE.publishes_item_use_line()
-        && let Some(display) = display_bind_location_token(sim, token)
-    {
+    // INFERRED (R88h212): the `$z` destination token resolves to the live bind location. The
+    // plural `$l`/`$L` branch below stays Forever-gated.
+    if let Some(display) = display_bind_location_token(sim, token) {
         return Some(display);
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
