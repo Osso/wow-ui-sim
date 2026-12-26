@@ -1221,7 +1221,7 @@ fn character_select_populates_character_roster() {
 
 // VERIFIED (Mists cache 5.5.4.70268): Classic CharacterSelect uses
 // CharacterSelectCharacterFrame with a ScrollBar, not the Mainline ScrollBox.
-#[cfg(not(feature = "client-mists"))]
+#[cfg(not(any(feature = "client-mists", feature = "client-wrath")))]
 #[test]
 fn character_select_builds_scrollbox_entries() {
     test_timeout! {
