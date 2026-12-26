@@ -36,11 +36,11 @@ Length overflow rejection is the user-selected simulator policy, not a native-cl
 
 ## Cursor geometry follow-up
 
-The user's clarified lifecycle keeps logical edits, `OnTextSet`, and insertion `OnChar` synchronous. VERIFIED (R88h233): an ordinary changed `SetText` or `SetNumber` dispatches `OnTextSet` directly and records programmatic origin false for the separate `OnTextChanged` processor. The simulator also drains at visible host boundaries, separately from cursor layout; the corresponding native timing is UNKNOWN. `SetCursorPosition` commits logical byte/scalar position and marks presentation dirty. Flush/key-down ordering and pending-origin rules supersede historical synchronous notification assumptions, not limits, clipping, no-op or error-handling requirements. These are shared simulator requirements, not native parity. Public Lua `Insert` limit enforcement is not expanded. Current saved execution is recorded below; earlier failed integration is historical.
+The user's clarified lifecycle keeps logical edits, `OnTextSet`, and insertion `OnChar` synchronous. VERIFIED (R88h233): an ordinary changed `SetText` or `SetNumber` dispatches `OnTextSet` directly and records programmatic origin false for the separate `OnTextChanged` processor. The order is `OnCursorChanged`, then `OnTextChanged`: VERIFIED on Retail, PTR, Forever and Mists (clean room answer 332) and on Wrath, INFERRED on Era and Anniversary. Outside Wrath the simulator sends both also when the outermost Lua call returns, for each visible box with a pending text change ([deviations](#known-deviations)). `SetCursorPosition` commits logical byte/scalar position and marks presentation dirty. Flush/key-down ordering and pending-origin rules supersede historical synchronous notification assumptions, not limits, clipping, no-op or error-handling requirements. These are shared simulator requirements, not native parity. Public Lua `Insert` limit enforcement is not expanded. Current saved execution is recorded below; earlier failed integration is historical.
 
 Shared clean-room geometry converts the actual content padding, configured alignment, shaped caret position and run height into frame-local UI units; y is negative below the frame's top edge and caret width remains1.5. This is an explicit simulator contract, not copied legacy/native coordinate evidence. With explicit LEFT/TOP alignment, font20 uses existing shaped line height24; insets `(5,7,3,4)` yield second-line-start geometry `(5,-27,1.5,24)`. The fixture now declares that alignment rather than assuming a default; other configured alignment offsets come from actual layout.
 
-- [ ] Produce `OnCursorChanged(self,x,y,width,height)` through actual font/text layout at a normal update boundary before ordinary `OnUpdate`; cursor setters commit byte/scalar positions without inventing an immediate geometry callback.
+- [ ] Produce `OnCursorChanged(self,x,y,width,height)` through actual font/text layout at a normal update boundary before ordinary `OnUpdate`, and outside Wrath also before the text change that a host boundary sends; cursor setters commit byte/scalar positions without inventing an immediate geometry callback.
 - [ ] Notify initial/changed text, cursor or layout presentation geometry; suppress unchanged inputs/ticks. Expose committed state before dispatch without retaining simulator/font borrows across Lua callbacks. Source behavior emits for changed presentation inputs and suppresses idle inputs/ticks. Geometry-tuple-only suppression was not an explicit user requirement; no native callback-count policy is claimed.
 - [ ] Cover programmatic and real keyboard movement across multibyte/newline boundaries using actual installed simulator font metrics, not estimated geometry or native-font claims.
 - [ ] Bind inline XML `OnCursorChanged` names `x, y, w, h` from the four delivered geometry arguments in ordinary and runtime-template construction, preserving the existing vararg payload and unrelated globals.
@@ -54,6 +54,12 @@ The later programmatic lifecycle regression at saved Retail source `792d62003` e
 
 The error fixture installs a separate XML intrinsic precall, preserving normal handlers/hooks; the earlier `5109` attempt incorrectly used an ignored `SetScript` binding argument. The CENTER/BOTTOM overflow oracle now executed in the saved C2 selection below; earlier unexecuted status is historical.
 
+## Known deviations
+
+- VERIFIED on Retail, PTR, Forever and Mists (answer 332): the client sends nothing when the outermost Lua call returns; the frame update sends both events. The simulator sends them at that return on all clients but Wrath, so the drawn text also changes there.
+- A box without a layout rectangle, or without a font, gets the text change without a cursor event.
+- A handler that changes the text of a box gets the next events at the same boundary; the client sends them in its next pass.
+
 ## How it works
 
 - [Widget system](../widget-system.md)
@@ -61,7 +67,7 @@ The error fixture installs a separate XML intrinsic precall, preserving normal h
 
 ## Implementation inventory
 
-- `src/lua_api/editbox_update.rs` — early update/pre-key dirty flush, actual layout preparation, cursor notification followed by coalesced text notification; pending bits are consumed before callbacks so handler edits remain pending.
+- `src/lua_api/editbox_update.rs` — early update/pre-key dirty flush and host-boundary flush with one dispatch, actual layout preparation, cursor notification followed by coalesced text notification; pending bits are consumed before callbacks so handler edits remain pending.
 - `src/widget/editbox.rs` — lazily retained presentation inputs, cursor geometry and pending-origin state; registry EditBox IDs avoid a full widget scan, and unchanged inputs avoid reshaping. Font-system replacement invalidates presentation inputs. The public `Frame.editbox_presentation` field holds an opaque `Default` cache (`000629293`, fixing existing Rust FRU callers). It holds `shaped_text: Option<cosmic_text::Buffer>`, raw text/font/settings input and cursor/pending bits. Duplicate `input.stripped_text` is gone: processed visible text lives inside Buffer, while immediate `Frame.text_stripped` remains the logical API cache. No Lua presentation API is added.
 - `src/render/editbox_layout.rs` — full-content configured-font shaping, line-local UTF-8 cursor mapping and library caret coordinates/run height. Editor borrows the SAME retained prepared full-content Buffer; `emit_prepared_buffer_text_quads` consumes it without reshaping a finite-viewport subset, clipping after alignment. Normal `emit_text_quads` API is unchanged; unavailable font/layout yields no invented geometry.
 - `src/iced_app/quad_builders_button.rs` — EditBox glyphs/caret consume flushed presentation, not newly assigned logical text; configured alignment and wrapping feed both shaping and rendering.
