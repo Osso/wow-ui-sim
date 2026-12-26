@@ -265,6 +265,13 @@ fn a_use_by_equipment_slot_clears_the_cursor_first() {
     }
 }
 
+/// Wrath has item use by name only as a global.
+const USE_ITEM_BY_NAME: &str = if cfg!(feature = "client-wrath") {
+    "UseItemByName"
+} else {
+    "C_Item.UseItemByName"
+};
+
 /// VERIFIED (answer 260, Retail and Mists): the search takes the first match without a look at the
 /// lock. The trinket 18820 has a use effect, so the Classic clients refuse it when it is free.
 #[test]
@@ -274,12 +281,13 @@ fn a_use_by_name_stops_at_a_held_first_match() {
         .unwrap();
     for (slot, item) in [(2, 159), (4, 18820)] {
         env.exec(&format!("pickup(0, {slot})")).unwrap();
-        let all = events(&env, &format!("C_Item.UseItemByName({item})"), &[""]);
+        let all = events(&env, &format!("{USE_ITEM_BY_NAME}({item})"), &[""]);
         assert!(all.is_empty(), "{item}: {all:?}");
         assert_eq!(uses(&env), (0, 0), "{item}");
         env.exec("assert(CursorHasItem()); ClearCursor()").unwrap();
     }
-    env.exec("pickup(0, 3); C_Item.UseItemByName(159)").unwrap();
+    env.exec(&format!("pickup(0, 3); {USE_ITEM_BY_NAME}(159)"))
+        .unwrap();
     let used: Vec<_> = {
         let sim = env.state().borrow();
         let requests = sim.container_actions.use_requests.iter();
