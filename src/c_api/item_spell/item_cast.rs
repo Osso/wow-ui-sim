@@ -131,18 +131,25 @@ pub(crate) fn submit_item_use(
         )?;
         return Ok(false);
     }
-    if has_no_charge_left(&*borrow_state(state)?, item_id, slot) {
-        // VERIFIED on Retail and Mists (clean room answer 309, C): no cast event.
-        dispatch_named_game_error(
-            state,
-            "LE_GAME_ERR_SPELL_FAILED_S",
-            "SPELL_FAILED_NO_CHARGES_REMAIN",
-        )?;
+    if refuse_without_charge(state, item_id, slot)? {
         return Ok(false);
     }
     let identity = ensure_identity(&mut *borrow_state_mut(state)?, slot);
     cast_item_spell(state, spell_id, CastItem { item_id, identity }, unit)?;
     Ok(true)
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 309, C): an error and no cast event.
+fn refuse_without_charge(state: &mut LuaState, item_id: u32, slot: ItemSlot) -> LuaResult<bool> {
+    let refused = has_no_charge_left(&*borrow_state(state)?, item_id, slot);
+    if refused {
+        dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_SPELL_FAILED_S",
+            "SPELL_FAILED_NO_CHARGES_REMAIN",
+        )?;
+    }
+    Ok(refused)
 }
 
 /// Only an item that stays after its last charge can have none.

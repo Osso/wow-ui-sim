@@ -2,7 +2,7 @@
 //! See `docs/specs/item-count.md`.
 
 use crate::c_api::item_location::ItemSlot;
-use crate::c_api::item_spell::item_charges::{charges_left, full_charges};
+use crate::c_api::item_spell::item_charges::{charges_left, last_charge_destroys};
 use crate::c_api::item_spell::item_equip::identity_at;
 use crate::c_api::item_spell::selected_use_spell;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -166,7 +166,7 @@ fn count_with_uses(sim: &SimState, item_id: u32, count: i64) -> i64 {
     }
     let casts = use_spell_casts(sim, item_id).filter(|&casts| casts > 0);
     casts.unwrap_or_else(|| {
-        if count > 0 && full_charges(item_id) < 0 {
+        if count > 0 && last_charge_destroys(item_id) {
             carried_charges(sim, item_id)
         } else {
             count
@@ -178,7 +178,7 @@ fn count_with_uses(sim: &SimState, item_id: u32, count: i64) -> i64 {
 /// answer 308, B): here the charges come before the casts, and 0 casts replace the pieces.
 pub(crate) fn action_item_count(sim: &SimState, item_id: u32) -> i64 {
     let single = !stacks(sim, item_id);
-    if single && full_charges(item_id) < 0 {
+    if single && last_charge_destroys(item_id) {
         return carried_charges(sim, item_id);
     }
     let casts = use_spell_casts(sim, item_id).filter(|_| single);
