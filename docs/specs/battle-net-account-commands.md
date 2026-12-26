@@ -11,6 +11,7 @@ Clients: all except Wrath. The functions change local state; no network service 
 - [ ] `GetAccountInfoByID`, `GetGameAccountInfoByID`, `GetFriendGameAccountInfo` and `GetFriendNumGameAccounts` read the supplied friends.
 - [ ] The number arguments of `C_BattleNet` accept a numeric string: the link of a chat name carries the account ID as text (VERIFIED consumer: `UnitPopupSharedUtil.GetBNetAccountInfo`).
 - [ ] `GetAccountInfoByGUID` accepts the GUID of a character of the friend and returns the friend with that game account. VERIFIED consumers: `UnitPopupUtils.lua` and `SocialQueueUtil_GetRelationshipInfo` pass a player GUID. An account GUID gives the first game account (INFERRED).
+- [ ] `gameAccountInfo.playerGuid` of a supplied friend is the GUID of the character in the format `Player-<realm>-<id>`, and `GetAccountInfoByGUID` finds the friend with it. VERIFIED consumers: `FriendsFrame_BattlenetInviteByIndex` (Retail, PTR) and `UnitPopupSharedUtils.lua` (Mists, Era, Anniversary). The field is nilable; whether native gives it for an offline character is UNKNOWN.
 
 ## Limits
 

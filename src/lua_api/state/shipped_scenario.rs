@@ -30,7 +30,9 @@ impl SimState {
         // unit menu of the player would show a Battle.net friend.
         #[cfg(not(feature = "client-wrath"))]
         {
-            self.bnet_friends[0].game_accounts[0].wow_account_guid = "Player-1-00000100".into();
+            let account = &mut self.bnet_friends[0].game_accounts[0];
+            account.wow_account_guid = "Player-1-00000100".into();
+            account.player_guid = account.wow_account_guid.clone();
         }
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         self.seed_scenario_social();
