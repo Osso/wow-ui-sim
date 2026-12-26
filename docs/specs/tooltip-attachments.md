@@ -35,7 +35,7 @@
 - `src/lua_api/tooltip.rs`: attachment record, width groups, overflow, row inset and the extra-inset seam.
 - `src/lua_api/frame/methods/widgets/tooltip/attachments.rs`: settings parsing, texture pool, anchors and release.
 - `src/lua_api/frame/methods/widgets/tooltip/line_data.rs`: explicit inset arguments; ClearLines reset.
-- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs`: row anchors and estimated sizing without glyph measurement.
+- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs`: row anchors and the estimated size on content changes before the glyph measurement.
 - `src/iced_app/tooltip.rs`: measured width, wrap width, overflow and row heights; assigned wrap width for drawing.
 - `src/lua_api/frame/methods/text_attribute_event/text.rs`, `owner.rs`, `content.rs`: release attachments when rows are replaced.
 

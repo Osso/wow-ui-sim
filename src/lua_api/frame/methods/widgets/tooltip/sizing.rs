@@ -48,8 +48,6 @@ pub(crate) fn size_tooltip_on_native_trigger(
     sim: &mut crate::lua_api::state::SimState,
     tooltip_id: u64,
 ) {
-    #[cfg(not(feature = "gui"))]
-    let _ = lua;
     let native = matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
@@ -62,18 +60,13 @@ pub(crate) fn size_tooltip_on_native_trigger(
     {
         return;
     }
-    #[cfg(feature = "gui")]
     if native {
         measure_native_tooltip_geometry(lua, sim, tooltip_id);
         return;
     }
     refresh_tooltip_geometry(sim, tooltip_id);
-    if native && let Some(width) = sim.widgets.get(tooltip_id).map(|frame| frame.width) {
-        anchor_tooltip_lines(sim, tooltip_id, width);
-    }
 }
 
-#[cfg(feature = "gui")]
 fn measure_native_tooltip_geometry(
     lua: &rilua::vm::state::LuaState,
     sim: &mut crate::lua_api::state::SimState,
@@ -102,7 +95,6 @@ fn measure_native_tooltip_geometry(
 /// 12340 `ShowThis` calls `CalculateSize` synchronously before showing a
 /// tooltip that has an owner and at least one row
 /// (handoff/laptop-labels-answers-20261018/tooltip-addtexture-12340.md).
-#[cfg(feature = "gui")]
 pub(crate) fn size_wrath_tooltip_on_show(
     sim: &mut crate::lua_api::state::SimState,
     tooltip_id: u64,
@@ -114,15 +106,6 @@ pub(crate) fn size_wrath_tooltip_on_show(
         frame.height = height;
     }
     sim.widgets.mark_rect_dirty(tooltip_id);
-}
-
-/// Builds without glyph measurement keep the estimator and the deferred layout pass.
-#[cfg(not(feature = "gui"))]
-pub(crate) fn size_wrath_tooltip_on_show(
-    sim: &mut crate::lua_api::state::SimState,
-    tooltip_id: u64,
-) {
-    refresh_tooltip_geometry(sim, tooltip_id);
 }
 
 type TooltipAnchorRow = (Option<u64>, Option<u64>, bool, f32, TooltipRowReservation);

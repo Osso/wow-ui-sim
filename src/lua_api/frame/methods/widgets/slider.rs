@@ -203,7 +203,6 @@ fn apply_slider_value(
     Some(clamped)
 }
 
-#[cfg(feature = "gui")]
 pub fn set_slider_value_from_drag(state: &mut LuaState, id: u64, value: f64) -> LuaResult<()> {
     let changed = {
         let mut sim = borrow_state_mut(state)?;

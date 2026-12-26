@@ -84,7 +84,6 @@ impl TextureManager {
         self
     }
 
-    #[cfg(feature = "gui")]
     pub fn source_roots(&self) -> &[PathBuf] {
         &self.addons_paths
     }

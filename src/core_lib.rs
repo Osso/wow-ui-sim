@@ -118,7 +118,6 @@ pub mod stack;
 pub mod startup;
 pub mod texture;
 pub mod toc;
-#[cfg(feature = "gui")]
 pub mod tooltip_measure;
 pub mod trade_spells;
 #[cfg(feature = "client-wowforever")]
