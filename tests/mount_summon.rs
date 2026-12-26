@@ -34,10 +34,13 @@ const HELPERS: &str = r#"
         end
         table.insert(events, (event:gsub("UNIT_SPELLCAST_", "")))
     end)
+    function wipeEvents()
+        wipe(events)
+    end
     function checkEvents(...)
         local expected, actual = table.concat({...}, ", "), table.concat(events, ", ")
         assert(actual == expected, actual)
-        wipe(events)
+        wipeEvents()
     end
     function activeMount()
         for _, mount in ipairs(C_MountJournal.GetMountIDs()) do
@@ -74,6 +77,15 @@ fn finish_cast(env: &WowLuaEnv) {
     tick_casting(env);
 }
 
+/// The player rides Swift Palomino, and the events of its summon are gone.
+fn mounted_env() -> WowLuaEnv {
+    let env = env();
+    run(&env, r#"CastSpellByName("Swift Palomino")"#);
+    finish_cast(&env);
+    run(&env, "A_Admin.AdvanceTime(0.1) checkMount(91) wipeEvents()");
+    env
+}
+
 /// The order of the events after `SUCCEEDED` is a choice of the simulator.
 #[test]
 fn a_mount_cast_sends_its_events_and_gives_the_aura() {
@@ -104,15 +116,10 @@ fn a_mount_cast_sends_its_events_and_gives_the_aura() {
 
 #[test]
 fn a_dismount_takes_the_aura_of_the_mount() {
-    let env = env();
-    run(&env, r#"CastSpellByName("Swift Palomino")"#);
-    finish_cast(&env);
+    let env = mounted_env();
     run(
         &env,
         r#"
-        A_Admin.AdvanceTime(0.1)
-        checkEvents("SENT", "START", "SUCCEEDED", "STOP", "COMPANION_UPDATE MOUNT",
-            "PLAYER_MOUNT_DISPLAY_CHANGED true", "UNIT_AURA")
         Dismount()
         checkMount(nil)
         assert(not hasAura(23227))
@@ -128,9 +135,7 @@ fn a_dismount_takes_the_aura_of_the_mount() {
 
 #[test]
 fn a_mount_ends_with_its_aura() {
-    let env = env();
-    run(&env, r#"CastSpellByName("Swift Palomino")"#);
-    finish_cast(&env);
+    let env = mounted_env();
     run(
         &env,
         r#"
@@ -138,6 +143,87 @@ fn a_mount_ends_with_its_aura() {
         checkMount(91)
         A_Admin.RemoveBuff(23227)
         checkMount(nil)
+        "#,
+    );
+}
+
+#[test]
+fn the_journal_casts_the_spell_of_the_mount() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        C_MountJournal.SummonByID(91)
+        checkMount(nil, "Swift Palomino")
+        checkEvents("SENT", "START")
+        "#,
+    );
+    finish_cast(&env);
+    run(&env, "checkMount(91)");
+}
+
+#[test]
+fn the_journal_dismounts_the_active_mount_without_a_cast() {
+    let env = mounted_env();
+    run(
+        &env,
+        r#"
+        C_MountJournal.SummonByID(91)
+        checkMount(nil)
+        checkEvents("COMPANION_UPDATE MOUNT", "PLAYER_MOUNT_DISPLAY_CHANGED false")
+        "#,
+    );
+}
+
+#[test]
+fn the_journal_dismounts_before_it_casts_another_mount() {
+    let env = mounted_env();
+    run(
+        &env,
+        r#"
+        C_MountJournal.SummonByID(6)
+        checkMount(nil, "Brown Horse")
+        checkEvents("COMPANION_UPDATE MOUNT", "PLAYER_MOUNT_DISPLAY_CHANGED false",
+            "SENT", "START")
+        "#,
+    );
+    finish_cast(&env);
+    run(&env, "checkMount(6)");
+}
+
+/// No cast record and no event of a cast.
+#[test]
+fn the_journal_refuses_a_mount_with_an_error_only() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        C_MountJournal.SummonByID(999999)
+        checkEvents("ERROR " .. ERR_MOUNT_NO_MOUNTS)
+        A_Admin.SetInCombat(true)
+        C_MountJournal.SummonByID(91)
+        checkEvents("ERROR " .. SPELL_FAILED_AFFECTING_COMBAT)
+        A_Admin.SetMountCollected(91, false)
+        wipeEvents()
+        C_MountJournal.SummonByID(91)
+        checkEvents("ERROR " .. MOUNT_JOURNAL_NOT_COLLECTED)
+        checkMount(nil)
+        "#,
+    );
+}
+
+/// The dismount comes before the check.
+#[test]
+fn a_refused_second_mount_leaves_the_player_on_foot() {
+    let env = mounted_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetInCombat(true)
+        C_MountJournal.SummonByID(6)
+        checkMount(nil)
+        checkEvents("COMPANION_UPDATE MOUNT", "PLAYER_MOUNT_DISPLAY_CHANGED false",
+            "ERROR " .. SPELL_FAILED_AFFECTING_COMBAT)
         "#,
     );
 }

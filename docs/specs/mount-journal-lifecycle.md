@@ -6,6 +6,8 @@ The mount journal and player movement state describe the same summon/dismiss tra
 
 - [ ] Summoning a collected usable mount updates `IsMounted` and the active mount tuple; dismissing clears both. The original button displays Mount or Dismount.
 - [ ] `SetIsFavorite` changes the favorite projection of the same mount ID and refreshes the original star. Clearing reverses the projection.
+- [ ] VERIFIED on Retail and Mists (clean room answer 307, A), INFERRED on PTR and Forever: `C_MountJournal.SummonByID(mountID)` with an unknown ID gives the error `ERR_MOUNT_NO_MOUNTS`. An active mount ends first. If it was the same mount, the call stops. Else the journal check runs, and then the spell of the mount goes to the common cast with its cast time.
+- [ ] The first failure of the journal check gives its text as a game error and no cast event: `MOUNT_JOURNAL_NOT_COLLECTED`, then `MOUNT_JOURNAL_CANT_USE`, then `SPELL_FAILED_AFFECTING_COMBAT` (order VERIFIED, answer 307, B). A refused second mount leaves the player on foot. INFERRED: the error has the number of the spell errors.
 - [ ] The end of a mount cast stores the mount, puts the aura of its spell on the player and sends `COMPANION_UPDATE "MOUNT"`, then `PLAYER_MOUNT_DISPLAY_CHANGED`. A dismount takes the aura and sends the same two. VERIFIED on Retail and Mists (clean room answer 307): both are direct, and the second comes only for a changed value, after the store. The order after `UNIT_SPELLCAST_SUCCEEDED` is a **choice of the simulator**, not a proved fact: `SUCCEEDED`, `STOP`, `COMPANION_UPDATE`, `PLAYER_MOUNT_DISPLAY_CHANGED`.
 - [ ] `UNIT_AURA` for the mount comes at the next frame (VERIFIED: the client sends it from the frame update). INFERRED: as a full update.
 - [ ] A mount ends with its aura, also when the host or `CancelUnitBuff` removes the aura.
@@ -28,6 +30,11 @@ VERIFIED: Retail Collections Mainline `Blizzard_MountCollection.lua:298–305,32
 
 - `tests/startup_collection_regressions.rs`
 - `tests/mount_summon.rs`
+
+## Known gaps
+
+- Checks of the client without state here: mercenary, "not known by this character" and faction, player condition, mount type data, indoors, mount type / area / riding skill, and the area check of Mists. A collected mount counts as known.
+- The common cast has no `MOVING` check, for no spell. The journal check has none in the client either.
 
 ## Out of scope
 

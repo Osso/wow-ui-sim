@@ -533,7 +533,11 @@ fn mount_set_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
 
 fn mount_summon_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let requested_id = u32::from_stack(state, 1)?;
-    summon_mount_by_id(state, requested_id)?;
+    if requested_id == 0 {
+        summon_mount_by_id(state, requested_id)?;
+    } else {
+        mount_summon::summon_by_id(state, requested_id)?;
+    }
     Ok(0)
 }
 

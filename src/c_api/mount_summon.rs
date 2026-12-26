@@ -1,13 +1,63 @@
 //! The mount of the player: its summon, its aura and its end. See
 //! `docs/specs/mount-journal-lifecycle.md`.
 
+use crate::lua_api::globals::combat_verbs::execute_spell_on_optional_unit;
 use crate::lua_api::globals::font_strings_collection::mount_journal::summon_mount_by_id;
 use crate::lua_api::globals::real::shapeshift::{AuraChanges, publish_auras};
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::globals::state_backed_queries::{
+    dispatch_event_now, dispatch_named_game_error,
+};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+
+/// `C_MountJournal.SummonByID` with a mount. VERIFIED on Retail and Mists (clean room answer 307,
+/// A): an active mount ends first, also if the check then refuses the new one.
+pub(crate) fn summon_by_id(state: &mut LuaState, mount_id: u32) -> LuaResult<()> {
+    let spell_id = spell_of_mount(&*borrow_state(state)?, mount_id);
+    let Some(spell_id) = spell_id else {
+        return dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_MOUNT_NO_MOUNTS",
+            "ERR_MOUNT_NO_MOUNTS",
+        );
+    };
+    let active = active_mount(&*borrow_state(state)?);
+    if active.is_some() {
+        set_player_mount(state, None)?;
+    }
+    if active == Some(mount_id) {
+        return Ok(());
+    }
+    let refusal = journal_refusal(&*borrow_state(state)?, mount_id);
+    match refusal {
+        Some(text) => report_refusal(state, text),
+        None => execute_spell_on_optional_unit(state, spell_id, None),
+    }
+}
+
+/// The global string of the first check of the journal that fails. VERIFIED on Retail and Mists
+/// (clean room answer 307, B): the order. The spec lists the checks without state here.
+fn journal_refusal(sim: &SimState, mount_id: u32) -> Option<&'static str> {
+    let mut mounts = sim.world.mounts.iter();
+    let mount = mounts.find(|mount| mount.mount_id == mount_id)?;
+    if !mount.is_collected {
+        Some("MOUNT_JOURNAL_NOT_COLLECTED")
+    } else if !mount.is_usable {
+        Some("MOUNT_JOURNAL_CANT_USE")
+    } else if sim.player.in_combat {
+        Some("SPELL_FAILED_AFFECTING_COMBAT")
+    } else {
+        None
+    }
+}
+
+/// VERIFIED on Mists, INFERRED on the others: the text goes out with `UI_ERROR_MESSAGE`. INFERRED:
+/// it has the number of the spell errors.
+fn report_refusal(state: &mut LuaState, text_global: &str) -> LuaResult<()> {
+    dispatch_named_game_error(state, "LE_GAME_ERR_SPELL_FAILED_S", text_global)
+}
 
 /// The end of a cast of a mount spell. Another spell does nothing.
 pub(crate) fn finish_mount_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {

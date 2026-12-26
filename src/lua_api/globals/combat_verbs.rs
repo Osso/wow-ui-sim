@@ -350,7 +350,8 @@ fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) 
     execute_spell(state, &request)
 }
 
-fn execute_spell_on_optional_unit(
+/// The cast core, below the entries that cancel an active spell.
+pub(crate) fn execute_spell_on_optional_unit(
     state: &mut LuaState,
     spell_id: u32,
     unit: Option<&str>,
