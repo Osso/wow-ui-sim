@@ -25,9 +25,6 @@ pub const TOOLTIP_PADDING_V: f32 = 12.0;
 pub const TOOLTIP_LINE_SPACING: f32 = 2.0;
 pub const TOOLTIP_HEADER_FONT_SIZE: f32 = 14.0;
 pub const TOOLTIP_BODY_FONT_SIZE: f32 = 12.0;
-const DOUBLE_LINE_GAP: f32 = 20.0;
-// Local UI value, clean-room wow-tooltip-units-12340-facts.md, revision0e4e9fe0.
-const WRATH_DOUBLE_LINE_GAP: f32 = 38.400002;
 pub const TOOLTIP_CENTER_OVERLAP: f32 = 4.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -59,8 +56,8 @@ pub fn tooltip_face(size: f32, rule: LineRule) -> TextFace<'static> {
 
 /// Measure a tooltip's required width and height from its lines.
 ///
-/// Two-pass approach: first determine width from non-wrapping lines,
-/// then measure wrapped lines' heights against that width.
+/// Two-pass approach: first select the content width, then measure the heights of the
+/// wrapped lines against that width.
 pub fn measure_tooltip(
     state: &mut SimState,
     id: u64,
@@ -83,18 +80,18 @@ pub fn measure_tooltip(
 
     let line_spacing = td.line_spacing.unwrap_or(TOOLTIP_LINE_SPACING);
 
-    // Pass 1: determine content width from non-wrapping lines.
+    // Pass 1: select the content width.
     let content_width = measure_tooltip_content_width(td, &state.widgets, font_system, rule);
 
     // Pass 2: sum line heights, using text measurement for wrapped lines.
     let mut total_height: f32 = 0.0;
-    for (i, line) in td.lines.iter().enumerate() {
+    for i in 0..td.lines.len() {
         if td.row_has_no_height(&state.widgets, i) {
             continue;
         }
         let font_size = tooltip_line_font_size(i);
         let left = td.row(&state.widgets, i, false).text.unwrap_or_default();
-        let line_height = if line.wrap && !left.is_empty() {
+        let line_height = if td.row_wraps(i) && !left.is_empty() {
             let face = tooltip_face(font_size, rule);
             font_system.measure_markup_height(left, &face, Some(content_width), 0.0)
         } else {
@@ -402,66 +399,37 @@ fn native_line_width(
 pub fn tooltip_column_gap(left: &str, right: Option<&str>, effective_scale: f32) -> f32 {
     if left.is_empty() || right.is_none_or(str::is_empty) {
         0.0
-    } else if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        DOUBLE_LINE_GAP
     } else {
-        WRATH_DOUBLE_LINE_GAP * effective_scale
+        crate::lua_api::tooltip::COLUMN_GAP * effective_scale
     }
 }
 
-/// Measure the content width from non-wrapping tooltip lines.
-/// Wrapping lines don't contribute to width — they wrap within it.
+/// The content width of a tooltip whose rows have no FontString geometry of their own.
 pub fn measure_tooltip_content_width(
     td: &crate::lua_api::tooltip::TooltipData,
     widgets: &crate::widget::WidgetRegistry,
     font_system: &mut WowFontSystem,
     rule: LineRule,
 ) -> f32 {
-    let mut max_width: f32 = td.min_width;
-    let mut wrapped_only_max_width: f32 = 0.0;
-    let mut measured_non_wrapped_line = false;
-    if tooltip_has_wrapped_lines(td) {
-        max_width = max_width.max(tooltip_wrapped_min_width(td));
-    }
-    for (i, line) in td.lines.iter().enumerate() {
-        let face = tooltip_face(tooltip_line_font_size(i), rule);
-        let [left, right] = [false, true].map(|right| td.width_text(widgets, i, right));
-        let line_width = font_system.measure_markup_width(left, &face)
-            + font_system.measure_markup_width(right, &face)
-            + tooltip_column_gap(left, Some(right), 1.0);
-        let has_width_text = tooltip_line_has_width_text(left, right);
-        if line.wrap && td.shrink_to_fit_wrapped {
-            if has_width_text {
-                wrapped_only_max_width = wrapped_only_max_width.max(line_width);
+    let face = |index| tooltip_face(tooltip_line_font_size(index), rule);
+    let rows: Vec<_> = (0..td.lines.len())
+        .map(|index| {
+            let [left, right] = [false, true].map(|right| {
+                let text = td.width_text(widgets, index, right);
+                font_system.measure_markup_width(text, &face(index))
+            });
+            crate::lua_api::tooltip::TooltipWidthRow {
+                reserved: td.width_inset(widgets, index),
+                left,
+                right,
+                hidden: td.left_line_is_hidden(widgets, index),
             }
-            continue;
-        }
-        if !has_width_text {
-            continue;
-        }
-        measured_non_wrapped_line = true;
-        max_width = max_width.max(line_width);
-    }
-    if !measured_non_wrapped_line {
-        max_width = max_width.max(wrapped_only_max_width);
-    }
-    max_width
-}
-
-fn tooltip_wrapped_min_width(td: &crate::lua_api::tooltip::TooltipData) -> f32 {
-    td.custom_word_wrap_min_width
-        .or(td.data_word_wrap_min_width)
-        .unwrap_or(0.0)
-}
-
-fn tooltip_has_wrapped_lines(td: &crate::lua_api::tooltip::TooltipData) -> bool {
-    td.lines.iter().any(|line| line.wrap)
-}
-
-fn tooltip_line_has_width_text(left: &str, right: &str) -> bool {
-    [left, right]
-        .into_iter()
-        .any(|text| !tooltip_visible_text(text).trim().is_empty())
+        })
+        .collect();
+    td.select_content_width(&rows, |index, assigned| {
+        let text = tooltip_visible_text(td.width_text(widgets, index, false));
+        font_system.measure_fitted_text_width(&text, &face(index), assigned)
+    })
 }
 
 /// Height of an unwrapped legacy tooltip line: one line of the font, or more

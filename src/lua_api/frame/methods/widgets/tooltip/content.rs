@@ -44,7 +44,6 @@ fn apply_tooltip_table(
     spell_id: Option<u32>,
 ) -> LuaResult<bool> {
     let lines_table = table_get(state, tooltip, "lines");
-    let word_wrap_min_width = tooltip_word_wrap_min_width(state, tooltip);
     let lines = tooltip_lines_from_table(state, lines_table);
     let allow_show_with_no_lines = tooltip_allows_showing_without_lines(state, tooltip_id)?;
     let has_lines = !lines.is_empty();
@@ -54,7 +53,6 @@ fn apply_tooltip_table(
         state,
         tooltip_id,
         lines,
-        word_wrap_min_width,
         spell_id,
         has_lines || allow_show_with_no_lines,
     )?;
@@ -110,11 +108,10 @@ pub(super) fn apply_tooltip_lines(
     state: &mut LuaState,
     tooltip_id: u64,
     lines: Vec<TooltipLine>,
-    word_wrap_min_width: Option<f32>,
     spell_id: Option<u32>,
     visible: bool,
 ) -> LuaResult<()> {
-    replace_tooltip_rows(state, tooltip_id, lines, word_wrap_min_width, spell_id)?;
+    replace_tooltip_rows(state, tooltip_id, lines, spell_id)?;
     super::rows::sync_replaced_rows(state, tooltip_id)?;
     let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
     let mut sim = borrow_state_mut(state)?;
@@ -132,7 +129,6 @@ fn replace_tooltip_rows(
     state: &mut LuaState,
     tooltip_id: u64,
     lines: Vec<TooltipLine>,
-    word_wrap_min_width: Option<f32>,
     spell_id: Option<u32>,
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
@@ -140,22 +136,12 @@ fn replace_tooltip_rows(
     td.lines = lines;
     super::attachments::release_tooltip_attachments(&mut sim, tooltip_id);
     let td = sim.tooltips.entry(tooltip_id).or_default();
-    if let Some(word_wrap_min_width) = word_wrap_min_width {
-        td.custom_word_wrap_min_width = Some(word_wrap_min_width);
-    }
     td.spell_id = spell_id;
     td.item_link = None;
     td.unit_token = None;
     td.unit_name = None;
     td.unit_guid = None;
     Ok(())
-}
-
-pub(super) fn tooltip_word_wrap_min_width(state: &mut LuaState, tooltip: Val) -> Option<f32> {
-    match table_get(state, tooltip, "wordWrapMinWidth") {
-        Val::Num(width) => Some(width as f32),
-        _ => None,
-    }
 }
 
 fn tooltip_lines_from_table(state: &mut LuaState, lines_table: Val) -> Vec<TooltipLine> {
@@ -260,7 +246,7 @@ pub(super) fn set_wrath_spell(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(record) = record {
         let spell_id = record.spell_id;
         let lines = wrath_spell_lines(state, record)?;
-        apply_tooltip_lines(state, tooltip_id, lines, None, Some(spell_id), true)?;
+        apply_tooltip_lines(state, tooltip_id, lines, Some(spell_id), true)?;
     }
     state.push(Val::Nil);
     Ok(1)
@@ -287,7 +273,7 @@ pub(super) fn set_wrath_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
             .map(plain_tooltip_line)
             .collect()
     };
-    apply_tooltip_lines(state, tooltip_id, lines, None, None, true)?;
+    apply_tooltip_lines(state, tooltip_id, lines, None, true)?;
     Ok(0)
 }
 
@@ -523,7 +509,7 @@ pub(super) fn set_tooltip_single_line(
     spell_id: Option<u32>,
 ) -> LuaResult<()> {
     let line = plain_tooltip_line(label);
-    apply_tooltip_lines(state, tooltip_id, vec![line], None, spell_id, true)
+    apply_tooltip_lines(state, tooltip_id, vec![line], spell_id, true)
 }
 
 pub(super) fn plain_tooltip_line(text: String) -> TooltipLine {

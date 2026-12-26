@@ -118,7 +118,7 @@ fn add_command_lines(state: &mut LuaState, tooltip_id: u64, token: &str) -> LuaR
         let line = colored_line(state, text, "NORMAL_FONT_COLOR")?;
         lines.push(TooltipLine { wrap: true, ..line });
     }
-    apply_tooltip_lines(state, tooltip_id, lines, None, None, true)
+    apply_tooltip_lines(state, tooltip_id, lines, None, true)
 }
 
 /// The name and the remaining time of the totem that `GetTotemInfo` reads.
@@ -147,6 +147,6 @@ fn set_totem(state: &mut LuaState) -> LuaResult<u32> {
         colored_line(state, name, "NORMAL_FONT_COLOR")?,
         colored_line(state, remaining, "HIGHLIGHT_FONT_COLOR")?,
     ];
-    apply_tooltip_lines(state, tooltip_id, lines, None, None, true)?;
+    apply_tooltip_lines(state, tooltip_id, lines, None, true)?;
     Ok(0)
 }

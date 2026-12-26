@@ -13,7 +13,7 @@ The audit ran the original Camelot 70707 UI on the integrated Retail transaction
 | 7 | VERIFIED (source): The title’s inherited XML FontString OnLoad binds it to the text scale manager; `baseWidth` is set on the instance. Missing inheritance omitted that initialization and the unpublished Battle.net query skipped explanatory text. The loader supplies the inherited OnLoad after instance values, and the existing Battle.net account supplies the capability. |
 | 8–9 | VERIFIED (70707): Bare `/who` uses `GetAreaText`; the original list rereads rows and one repeated count on `WHO_LIST_UPDATE`. INFERRED: Use the simulated enclosing area and project local rows by the lower-cased name substring or the default zone/level query. |
 | 10 | VERIFIED (70707): The owned-row status enum has Active and Sold, not Canceled. INFERRED: Remove a confirmed supplied row without money or item settlement when no escrow payload exists. The existing local posting escrow path is unchanged. |
-| 11 | VERIFIED (source): Lua tooltip processing receives the spell data’s `wordWrapMinWidth` but adds its rows without copying that metadata to the simulator layout object. The simulator carries this width through the line ingestion path. This uses the existing simulator spell hint and does not transfer a Retail native width to Camelot. |
+| 11 | VERIFIED (source): Lua tooltip processing receives the spell data’s `wordWrapMinWidth` but adds its rows without copying that metadata to the simulator layout object. Superseded: clean room answer 336 gives the native Forever limit of 230.4 for a wrapped row, so the spell hint no longer changes the size ([spec](../../specs/tooltip-wrapped-content-width.md)). |
 
 ## Sources
 

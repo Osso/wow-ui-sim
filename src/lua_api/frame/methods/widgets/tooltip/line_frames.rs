@@ -519,7 +519,9 @@ pub(super) fn tooltip_line_from_table(state: &mut LuaState, line: Val) -> Option
     let wrap_val = table_get(state, line, "wrapText");
     let left_text = val_to_string(state, left_text_val).unwrap_or_default();
     let right_text = val_to_string(state, right_text_val);
-    let wrap = matches!(wrap_val, Val::Bool(true));
+    // A row with right text never wraps (clean room answer 336).
+    let has_right_text = right_text.as_deref().is_some_and(|text| !text.is_empty());
+    let wrap = matches!(wrap_val, Val::Bool(true)) && !has_right_text;
     let left_color = line_color(state, line, "leftColor");
     let right_color = line_color(state, line, "rightColor");
     let modern = crate::c_api::tooltip_data::enabled();

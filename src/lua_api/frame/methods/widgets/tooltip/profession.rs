@@ -131,7 +131,7 @@ fn show_spell(
     if !description.is_empty() {
         lines.push(line(description, DESCRIPTION_COLOR, true));
     }
-    apply_tooltip_lines(state, tooltip_id, lines, None, Some(spell), true)?;
+    apply_tooltip_lines(state, tooltip_id, lines, Some(spell), true)?;
     fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
     Ok(())
 }

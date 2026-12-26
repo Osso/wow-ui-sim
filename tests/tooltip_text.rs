@@ -601,10 +601,18 @@ fn test_wrapped_line_does_not_expand_width() {
         );
         assert!((line_width - content_width).abs() < 0.01);
     } else {
-        // Legacy profiles retain the non-wrapped width rule.
+        // Clean room answer 336: a wrapped row counts up to 230.4 (VERIFIED on Forever and
+        // Mists, INFERRED on Era and Anniversary). Forever then fits the width to the lines.
+        let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
+        let content_width = frame_width - tooltip_text_inset(&env, &mut fonts);
+        let least = if cfg!(feature = "client-wowforever") {
+            150.0
+        } else {
+            230.4 - 0.01
+        };
         assert!(
-            frame_width < 200.0,
-            "Tooltip width should be small (non-wrapping lines only), got {frame_width}"
+            content_width > least && content_width < 230.4 + 0.01,
+            "the wrapped row must widen the tooltip up to 230.4, got {content_width}"
         );
     }
 }

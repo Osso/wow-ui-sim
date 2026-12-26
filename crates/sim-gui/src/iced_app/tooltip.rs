@@ -217,6 +217,9 @@ fn collect_tooltip_lines(
         .iter()
         .enumerate()
         .map(|(i, line)| {
+            // Wrath does not use the rule of a forced minimum width.
+            let wrath = wow_ui_sim::client_profile::ACTIVE
+                == wow_ui_sim::client_profile::ClientProfile::Wrath;
             let native = matches!(
                 wow_ui_sim::client_profile::ACTIVE,
                 wow_ui_sim::client_profile::ClientProfile::Retail
@@ -224,7 +227,7 @@ fn collect_tooltip_lines(
             );
             let mut render = tooltip_line_render(
                 (i, rule),
-                line.wrap,
+                if wrath { line.wrap } else { td.row_wraps(i) },
                 alpha,
                 td.row(widgets, i, false),
                 td.row(widgets, i, true),
@@ -247,7 +250,6 @@ fn apply_native_row_geometry(
     index: usize,
     render: &mut TooltipLineRender,
 ) {
-    render.wrap |= td.force_min_width;
     if let Some(frame) = td.left_line_ids.get(index).and_then(|id| widgets.get(*id)) {
         render.font_size = frame.font_size * frame.text_scale as f32;
         render.measured_height = frame.height;
@@ -501,6 +503,8 @@ fn emit_tooltip_line(
     let gap = line.column_gap(eff_scale);
     let left_width = match (line.left_width, right_width) {
         (Some(assigned), _) => assigned * eff_scale,
+        // A wrapped row has its right text (of a forced minimum width) over the full width.
+        _ if line.wrap => placement.width,
         (None, Some(rw)) if rw > 0.0 => (placement.width - rw - gap).max(0.0),
         _ => placement.width,
     };
@@ -527,7 +531,8 @@ fn emit_tooltip_line(
             };
             emit_right_tooltip_text(tr, line, right_placement, 0.0, right_text, font_size);
         } else {
-            emit_right_tooltip_text(tr, line, placement, left_width, right_text, font_size);
+            let right_start = if line.wrap { 0.0 } else { left_width };
+            emit_right_tooltip_text(tr, line, placement, right_start, right_text, font_size);
         }
     }
 }

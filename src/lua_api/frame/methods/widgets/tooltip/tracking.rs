@@ -42,7 +42,7 @@ fn set_tracking(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     if !show_active_spell(state, tooltip_id)? {
         let lines = vec![no_tracking_line(state)?];
-        apply_tooltip_lines(state, tooltip_id, lines, None, None, true)?;
+        apply_tooltip_lines(state, tooltip_id, lines, None, true)?;
     }
     Ok(0)
 }

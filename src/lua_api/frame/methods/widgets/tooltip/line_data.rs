@@ -204,10 +204,6 @@ pub(super) fn show_reused_tooltip_line(
     index: usize,
 ) -> LuaResult<()> {
     let line = sync_tooltip_line_frame(state, id, right, index)?;
-    #[cfg(feature = "client-wowforever")]
-    if index == 1 && !right {
-        sync_processing_wrap_width(state, id)?;
-    }
     if native_sizing_timing()
         && let Some(line_id) = line
     {
@@ -222,20 +218,6 @@ pub(super) fn show_reused_tooltip_line(
             sim.widgets.wake_deferred_roots_in_subtree(line_id);
         }
         sim.widgets.mark_rect_dirty(line_id);
-    }
-    Ok(())
-}
-
-// Original TooltipDataHandler.lua:286–305 stores data before adding its lines.
-#[cfg(feature = "client-wowforever")]
-fn sync_processing_wrap_width(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    let tooltip = frame_ref(state, id)?;
-    let info = table_get(state, tooltip, "processingInfo");
-    let data = table_get(state, info, "tooltipData");
-    if let Some(width) = super::content::tooltip_word_wrap_min_width(state, data) {
-        let mut sim = borrow_state_mut(state)?;
-        sim.tooltips.entry(id).or_default().data_word_wrap_min_width = Some(width);
-        refresh_tooltip_geometry(&mut sim, id);
     }
     Ok(())
 }

@@ -246,6 +246,47 @@ fn a_side_that_lua_hides_adds_no_width() {
     }
 }
 
+/// The outer padding: a minimum width counts before it.
+#[cfg(not(feature = "client-wrath"))]
+fn padding() -> f64 {
+    widths("tip:SetMinimumWidth(900)", "").0 - 900.0
+}
+
+/// Clean room answer 336: 38.4 between two shown columns. VERIFIED on Retail, PTR, Forever
+/// and Mists, INFERRED on Era and Anniversary.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn two_shown_columns_have_the_native_space_between_them() {
+    let (left, right) = widths(
+        &format!("tip:AddLine('{LEFT}')"),
+        &format!("tip:AddDoubleLine('', '{RIGHT}')"),
+    );
+    let (both, _) = widths(&format!("tip:AddDoubleLine('{LEFT}', '{RIGHT}')"), "");
+    let gap = both - left - right + padding();
+    assert!((gap - 38.4).abs() < 0.05, "{both} {left} {right}: {gap}");
+}
+
+/// Clean room answer 336: a wrapped row counts up to 230.4, and a minimum width is a floor.
+/// With the force argument all rows wrap, so a long double row does not widen the tooltip.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_wrapped_row_and_a_minimum_width_have_the_native_width() {
+    let padding = padding();
+    let long = "a wrapped text that is longer than the wrap width ".repeat(4);
+    let wrapped = format!("tip:AddLine('{long}', 1, 1, 1, true)");
+    let (free, floor) = widths(&wrapped, &format!("tip:SetMinimumWidth(300) {wrapped}"));
+    let content = free - padding;
+    assert!(content > 150.0 && content < 230.41, "{content}");
+    assert!((floor - padding - 300.0).abs() < 0.05, "{floor}");
+    let double = format!("tip:AddDoubleLine('{long}', '{RIGHT}')");
+    let (forced, not_forced) = widths(
+        &format!("tip:SetMinimumWidth(300, true) {double}"),
+        &format!("tip:SetMinimumWidth(300, false) {double}"),
+    );
+    assert!((forced - padding - 300.0).abs() < 0.05, "{forced}");
+    assert!(not_forced > forced + 100.0, "{not_forced} {forced}");
+}
+
 /// Clean room answer 336: the offset belongs to the left text. Only Retail and PTR read it.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]

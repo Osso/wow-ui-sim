@@ -9,7 +9,7 @@ use crate::lua_api::tooltip::{
     attachment_width_groups,
 };
 use crate::render::font::{LineRule, line_height};
-use crate::tooltip_measure::{tooltip_column_gap, tooltip_line_rule};
+use crate::tooltip_measure::tooltip_line_rule;
 
 const TOOLTIP_PADDING_H: f32 = 12.0;
 const TOOLTIP_PADDING_V: f32 = 12.0;
@@ -320,19 +320,7 @@ fn estimated_tooltip_size(
     );
     let rule = tooltip_line_rule(sim, tooltip_id);
     let reservations = estimated_row_reservations(td, &sim.widgets, rule);
-    let width = if native {
-        estimated_native_content_width(td, &reservations, &sim.widgets)
-    } else {
-        let mut width = td.min_width.max(wrapped_min_width(td));
-        for (index, line) in td.lines.iter().enumerate() {
-            width = width.max(
-                estimated_line_width(td, line, &sim.widgets, index)
-                    + td.width_inset(&sim.widgets, index)
-                    + reservations[index].width(),
-            );
-        }
-        width
-    };
+    let width = estimated_content_width(td, &reservations, &sim.widgets);
     let mut height = 0.0;
     let line_spacing = td.line_spacing.unwrap_or(TOOLTIP_LINE_SPACING);
     for (index, line) in td.lines.iter().enumerate() {
@@ -356,11 +344,11 @@ fn estimated_tooltip_size(
     Some((width + horizontal_padding, height + vertical_padding))
 }
 
-/// WM63 L23 section 2 with estimated text widths instead of glyph measurement:
-/// the same intrinsic cap, floors and shrink floors. A wrapped row cannot be
-/// fitted below its assigned width without metrics, so its fitted width is its
-/// intrinsic width limited to the assignment.
-fn estimated_native_content_width(
+/// `select_content_width` with estimated text widths instead of glyph measurement: the
+/// same intrinsic cap, floors and shrink floors. A wrapped row cannot be fitted below its
+/// assigned width without metrics, so its fitted width is its intrinsic width limited to
+/// the assignment.
+fn estimated_content_width(
     td: &TooltipData,
     reservations: &[TooltipRowReservation],
     widgets: &crate::widget::WidgetRegistry,
@@ -368,12 +356,26 @@ fn estimated_native_content_width(
     let rows: Vec<_> = (0..td.lines.len())
         .map(|index| crate::lua_api::tooltip::TooltipWidthRow {
             reserved: td.width_inset(widgets, index) + reservations[index].width(),
-            left: estimated_side_width(td, widgets, index, false),
+            left: estimated_left_width(td, widgets, index),
             right: estimated_side_width(td, widgets, index, true),
             hidden: td.left_line_is_hidden(widgets, index),
         })
         .collect();
     td.select_content_width(&rows, |index, assigned| rows[index].left.min(assigned))
+}
+
+/// Estimated width of the left side; a separate texture row is as wide as its texture.
+fn estimated_left_width(
+    td: &TooltipData,
+    widgets: &crate::widget::WidgetRegistry,
+    index: usize,
+) -> f32 {
+    let text_width = estimated_side_width(td, widgets, index, false);
+    if has_texture_row(&td.lines[index]) {
+        text_width.max(TEXTURE_LINE_SIZE)
+    } else {
+        text_width
+    }
 }
 
 /// Estimated intrinsic text width of one row side.
@@ -385,37 +387,6 @@ fn estimated_side_width(
 ) -> f32 {
     let text = td.width_text(widgets, index, right);
     estimated_text_width(text, tooltip_line_font_size(index))
-}
-
-fn wrapped_min_width(td: &TooltipData) -> f32 {
-    if td.lines.iter().any(|line| line.wrap) {
-        td.custom_word_wrap_min_width
-            .or(td.data_word_wrap_min_width)
-            .unwrap_or(0.0)
-    } else {
-        0.0
-    }
-}
-
-fn estimated_line_width(
-    td: &TooltipData,
-    line: &TooltipLine,
-    widgets: &crate::widget::WidgetRegistry,
-    index: usize,
-) -> f32 {
-    let [left, right] = [false, true].map(|right| td.width_text(widgets, index, right));
-    let text_width = estimated_side_width(td, widgets, index, false)
-        + estimated_side_width(td, widgets, index, true)
-        + tooltip_column_gap(left, Some(right), 1.0);
-    let text_width = match td.data_word_wrap_min_width.filter(|_| line.wrap) {
-        Some(width) => text_width.min(td.custom_word_wrap_min_width.unwrap_or(width)),
-        None => text_width,
-    };
-    if has_texture_row(line) {
-        text_width.max(TEXTURE_LINE_SIZE)
-    } else {
-        text_width
-    }
 }
 
 fn estimated_text_width(text: &str, font_size: f32) -> f32 {
@@ -542,7 +513,7 @@ mod tests {
         );
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(not(feature = "client-wrath"))]
     fn estimated_width_for_wrapped(text: &str, custom: Option<f32>) -> f32 {
         let mut sim = SimState::default();
         let tooltip_id = 11;
@@ -570,13 +541,17 @@ mod tests {
             .expect("tooltip frame should exist")
     }
 
-    /// WM63 L23 section 2 for geometry estimated without glyph measurement: the
-    /// intrinsic width of a wrapped row is capped at 230.4, or at the custom
-    /// wrap value, and a custom value never raises the width.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    /// WM63 L23 section 2 and clean room answer 336, for geometry estimated without glyph
+    /// measurement: the intrinsic width of a wrapped row is capped at 230.4, or at the
+    /// custom wrap value, and a custom value never raises the width.
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn estimated_wrapped_width_caps_at_the_intrinsic_cap() {
-        const OUTER_PADDING: f32 = 20.48;
+        const OUTER_PADDING: f32 = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+            20.48
+        } else {
+            2.0 * super::TOOLTIP_PADDING_H
+        };
         let long = "word ".repeat(40);
 
         let default_capped = estimated_width_for_wrapped(&long, None);

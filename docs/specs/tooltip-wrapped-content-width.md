@@ -1,12 +1,14 @@
 # Tooltip wrapped content width
 
-Retail/PTR tooltip content width selected before outer padding: the intrinsic
+Tooltip content width selected before outer padding, on each client but Wrath: the intrinsic
 cap, the unwrapped and explicit-minimum floors, shrink-to-fit, and the forced
 wrapped size. Source: `src/lua_api/tooltip.rs` (`TooltipData::select_content_width`,
-shared by both sizing paths), `src/iced_app/tooltip.rs` (glyph-measured layout)
+shared by all sizing paths), `src/tooltip_measure.rs` (glyph-measured layout)
 and `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (estimated geometry on
 content changes before the measurement). Native evidence: WM63-L23 section 2 and WM72, Retail
-12.1.5.70688.
+12.1.5.70688; clean room answer 336, VERIFIED on Retail, PTR, Forever and Mists. INFERRED for
+Era and Anniversary: the rule of Mists. Wrath: see
+[wrath-tooltip-attachment](wrath-tooltip-attachment.md).
 
 ## What it must do
 
@@ -18,14 +20,18 @@ content changes before the measurement). Native evidence: WM63-L23 section 2 and
       `SetMinimumWidth`, so short wrapped-only content stays narrow.
 - [x] A custom wrap value is a cap, not a floor: it never widens wrapped-only
       content and never imposes a universal minimum on the tooltip.
+- [x] The `wordWrapMinWidth` that the simulator puts in its spell data does not change the
+      size: no stock file reads it, and the native limit is 230.4 without a custom value.
+- [x] Mists, Era and Anniversary: the row inset does not count in the width of a wrapped row,
+      and the wrapped rows are not fitted again (no shrink).
 - [x] An explicit custom wrap value of zero is a present cap of zero, not a request
       to restore the default.
 - [x] An unwrapped row contributes its measured visible left and right text, its
       row inset and attachment reservation, and 38.4 between two visible columns.
       The widest unwrapped contribution can exceed the wrapped cap and then
       determines the available wrapping width.
-- [x] A nonempty right text on a double line disables that row's requested wrap
-      flag; an empty or missing right text preserves the requested flag.
+- [x] A nonempty right text disables that row's requested wrap flag, also in a row of
+      tooltip data; an empty or missing right text preserves the requested flag.
 - [x] Shrink-to-fit starts enabled. A wrapped row is re-measured at its assigned
       width, and the widest fitted row can reduce the selected width.
 - [x] The shrink cannot cross the unwrapped-row or explicit-minimum floor and
@@ -33,7 +39,8 @@ content changes before the measurement). Native evidence: WM63-L23 section 2 and
 - [x] A right column on another row only raises that floor; it does not disable
       the shrink of the wrapped rows.
 - [x] `SetMinimumWidth` with force enabled sends every row through wrapped sizing
-      and disables the shrink path.
+      and disables the shrink path. Such a row is also drawn wrapped, with its right text
+      at the right edge.
 - [x] The selected content width is assigned to each wrapped left FontString after
       subtracting that row's inset and attachment reservation.
 - [x] A build without `gui` measures a sized tooltip with glyphs, as a build with
@@ -53,10 +60,12 @@ content changes before the measurement). Native evidence: WM63-L23 section 2 and
 
 - `src/lua_api/tooltip.rs` — `TooltipWidthRow`, `TooltipData::row_wraps` and
   `TooltipData::select_content_width`: the single width-selection policy.
-- `src/iced_app/tooltip.rs` — `measure_native_tooltip`: glyph measurement, fitted
-  re-measurement and the wrap-width assignment to the left FontString.
+- `src/tooltip_measure.rs` — `measure_native_tooltip` (Retail/PTR): glyph measurement, fitted
+  re-measurement and the wrap-width assignment to the left FontString;
+  `measure_tooltip_content_width` (Forever, Mists, Era, Anniversary): the same policy with the
+  tooltip fonts.
 - `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` —
-  `estimated_native_content_width`: the same policy with estimated text widths.
+  `estimated_content_width`: the same policy with estimated text widths.
 
 ## Tests asserting this spec
 
@@ -66,6 +75,9 @@ content changes before the measurement). Native evidence: WM63-L23 section 2 and
   `SetMinimumWidth(..., true)` assigned to the left FontString.
 - `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (`mod tests`) —
   estimated geometry cap and cap-not-floor.
+- `tests/tooltip_row_source.rs` — column gap, wrapped row, minimum width and forced minimum
+  width on each client but Wrath.
+- `tests/tooltip_text.rs` — `test_wrapped_line_does_not_expand_width`: the measured width.
 - `tests/tooltip_word_wrap_min_width.rs` — custom wrap width on wrapped-only
   content.
 

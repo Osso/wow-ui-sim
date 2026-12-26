@@ -205,6 +205,11 @@ impl TooltipLine {
     }
 }
 
+/// The width between two columns that both show text: clean room answer 336 (VERIFIED on
+/// Retail, PTR, Forever and Mists, INFERRED on Era and Anniversary) and, for Wrath,
+/// wow-tooltip-units-12340-facts.md.
+pub(crate) const COLUMN_GAP: f32 = 38.4;
+
 /// The clients whose layout reads the shown flag of the row FontStrings (clean room answer
 /// 336: VERIFIED on Retail, PTR, Forever and Mists, INFERRED on Era and Anniversary).
 pub const fn layout_skips_hidden_rows() -> bool {
@@ -224,8 +229,6 @@ pub struct TooltipData {
     pub anchor_x_offset: f32,
     pub anchor_y_offset: f32,
     pub custom_word_wrap_min_width: Option<f32>,
-    /// Width supplied with the currently processed tooltip data, not a method override.
-    pub data_word_wrap_min_width: Option<f32>,
     pub min_width: f32,
     pub force_min_width: bool,
     /// FontString widget IDs supplied to `GameTooltip:AddFontStrings`.
@@ -384,9 +387,11 @@ impl TooltipData {
         !hidden || !layout_skips_hidden_rows() || self.row_wraps(index)
     }
 
-    /// The stored inset of a row; it belongs to the left text.
+    /// The part of a row's stored inset that adds width; it belongs to the left text. The
+    /// Classic clients do not add it for a wrapped row (answer 336).
     pub(crate) fn width_inset(&self, widgets: &crate::widget::WidgetRegistry, index: usize) -> f32 {
-        if self.side_adds_width(widgets, index, false) {
+        let wrapped_classic = crate::client_profile::ACTIVE.is_classic() && self.row_wraps(index);
+        if self.side_adds_width(widgets, index, false) && !wrapped_classic {
             self.lines[index].inset
         } else {
             0.0
@@ -419,11 +424,12 @@ impl TooltipData {
 
     /// WM63 L23 section 2: the stored row wrap flag, or every row when a forced
     /// minimum width is set.
-    pub(crate) fn row_wraps(&self, index: usize) -> bool {
+    pub fn row_wraps(&self, index: usize) -> bool {
         self.force_min_width || self.lines.get(index).is_some_and(|line| line.wrap)
     }
 
-    /// WM63 L23 section 2: the content width selected before outer padding.
+    /// The content width selected before outer padding, on each client but Wrath (WM63 L23
+    /// section 2; clean room answer 336).
     ///
     /// A wrapped row contributes its intrinsic left width capped at the custom
     /// wrap value, or at 230.4 by default. Every other row contributes both
@@ -437,7 +443,6 @@ impl TooltipData {
         mut fitted_width: impl FnMut(usize, f32) -> f32,
     ) -> f32 {
         const WRAP_CAP: f32 = 230.4;
-        const DOUBLE_COLUMN: f32 = 38.4;
         let cap = self.custom_word_wrap_min_width.unwrap_or(WRAP_CAP).max(0.0);
         let mut floor = self.min_width;
         let mut width = floor;
@@ -446,7 +451,7 @@ impl TooltipData {
                 width = width.max((row.left + row.reserved).min(cap));
             } else {
                 let gap = if row.left > 0.0 && row.right > 0.0 {
-                    DOUBLE_COLUMN
+                    COLUMN_GAP
                 } else {
                     0.0
                 };
@@ -454,7 +459,9 @@ impl TooltipData {
                 width = width.max(floor);
             }
         }
-        if self.shrink_to_fit_wrapped && !self.force_min_width {
+        // The Classic clients have no pass that fits the wrapped rows (answer 336).
+        let fits_rows = self.shrink_to_fit_wrapped && !crate::client_profile::ACTIVE.is_classic();
+        if fits_rows && !self.force_min_width {
             let mut fitted = floor;
             for (index, row) in rows.iter().enumerate() {
                 if !self.row_wraps(index) {
@@ -486,7 +493,6 @@ const EMPTY_TOOLTIP_DATA: TooltipData = TooltipData {
     anchor_x_offset: 0.0,
     anchor_y_offset: 0.0,
     custom_word_wrap_min_width: None,
-    data_word_wrap_min_width: None,
     min_width: 0.0,
     force_min_width: false,
     font_string_pairs: Vec::new(),

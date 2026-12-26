@@ -83,7 +83,8 @@ creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
       `sizing.rs`, not FontString measurement.
   Classification: (c) outside this Retail/Forever GUI runtime lane. `sizing.rs` contains the estimator, but this lane's test targets use glyph-enabled builds; the no-GUI integration target also fails to compile because unrelated existing GUI-only tests lack guards. No behavior change is made here.
 - [ ] WM63 L23 is Retail-only evidence; Wrath, Mists, Era, Anniversary and
-      WowForever keep their legacy sizing path.
+      WowForever keep their legacy row heights. Their widths, all but Wrath, follow
+      [tooltip-wrapped-content-width](tooltip-wrapped-content-width.md).
   Classification: (c) preservation only; this lane does not change other-profile sizing.
 
 See [tooltip item use line](tooltip-item-use-line.md) for the Retail `Use:`
