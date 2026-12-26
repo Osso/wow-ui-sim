@@ -183,7 +183,9 @@ fn the_first_spell_check_sends_and_a_lost_check_keeps_the_old_range() {
     env.exec("expectEvents('')").unwrap();
 }
 
-/// VERIFIED: the registrations are counted, also below 0, and go away at 0.
+/// VERIFIED on Retail, PTR, Forever and Mists: the registrations are counted, also below 0, and go
+/// away at 0 (clean room answer 329, E). INFERRED on Era and Anniversary. The event for an entry that
+/// `enable(false)` made: VERIFIED on Retail only (answer 328, C1).
 #[test]
 fn a_spell_range_registration_is_counted() {
     let env = event_env();

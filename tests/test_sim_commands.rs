@@ -696,6 +696,23 @@ fn builtin_leave_guild() {
     assert_eq!(result, "ok", "Leave Guild should clear guild: {result}");
 }
 
+/// Mists, Era and Anniversary have no honor level, so the command is not there.
+#[cfg(classic_client_api)]
+#[test]
+fn builtin_set_honor_level_needs_honor_levels() {
+    env()
+        .exec(
+            r#"
+            assert(UnitHonorLevel == nil)
+            for _, cmd in ipairs(SimCommands:GetCommands()) do
+                assert(cmd.name ~= "Set Honor Level")
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(classic_client_api))]
 #[test]
 fn builtin_set_honor_level() {
     let env = env();

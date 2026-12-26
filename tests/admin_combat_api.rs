@@ -386,14 +386,9 @@ fn a_supplied_range_is_the_result_of_the_spell_query_of_the_client() {
             assert(namespaced or IsSpellInRange, "a spell query")
             local legacy = { [true] = 1, [false] = 0 }
             local function expect(unit, value)
-                if namespaced then
-                    local actual = namespaced(853, unit)
-                    assert(actual == value, unit .. ": " .. tostring(actual))
-                end
-                if IsSpellInRange then
-                    local actual = IsSpellInRange(853, unit)
-                    assert(actual == legacy[value], unit .. " global: " .. tostring(actual))
-                end
+                assert(not namespaced or namespaced(853, unit) == value, unit)
+                local global = IsSpellInRange
+                assert(not global or global(853, unit) == legacy[value], unit .. " global")
             end
             -- A harmful spell cannot have the player: no check, also with a supplied value.
             expect("player", nil)

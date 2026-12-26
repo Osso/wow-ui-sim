@@ -140,16 +140,20 @@ fn base_power(sim: &SimState, power_type: i8) -> i32 {
 /// The maximum of a power that a `UnitPowerBar` of the player gives, for both percentages: 0 without a
 /// bar. VERIFIED on Retail, PTR and Forever (clean room answer 329, C). The simulator has a bar for type
 /// 10 only. `None`: a power without a bar.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn bar_maximum(sim: &SimState, power_type: i8) -> Option<i32> {
     const ALTERNATE: i8 = 10;
-    if !ACTIVE.shares_retail_12_api() {
-        return None;
-    }
     match power_type {
         ALTERNATE => Some(sim.unit_power_bars.player_maximum()),
         23..=25 => Some(0),
         _ => None,
     }
+}
+
+/// The other clients have no state of a `UnitPowerBar`.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+fn bar_maximum(_: &SimState, _: i8) -> Option<i32> {
+    None
 }
 
 fn maximum_power(sim: &SimState, power_type: i8) -> i32 {
