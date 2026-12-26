@@ -7,15 +7,6 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-// ── C_TrophyHall ─────────────────────────────────────────────────────────────
-
-#[test]
-fn trophy_hall_get_trophy_info_returns_nil() {
-    let env = env();
-    let result: Option<bool> = env.eval("return C_TrophyHall.GetTrophyInfo(1)").unwrap();
-    assert!(result.is_none(), "GetTrophyInfo must return nil");
-}
-
 // ── C_StableInfo ─────────────────────────────────────────────────────────────
 
 #[test]

@@ -332,7 +332,7 @@ fn blizzard_recruit_a_friend_loads_with_profile_is_enabled_surface() {
         .expect("Recruit-A-Friend enabled probe should run");
     // 12.1.0 removed C_RecruitAFriend.IsEnabled (12.1.0 API changes, Global API
     // removals) and the cached Blizzard_RecruitAFriend no longer calls it.
-    let expected = if cfg!(feature = "retail-12-1-0") {
+    let expected = if cfg!(modern_retail_api) {
         "absent"
     } else {
         "false"

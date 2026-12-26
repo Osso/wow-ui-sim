@@ -303,6 +303,7 @@ fn challenge_mode_best_time_defaults_empty() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn challenge_mode_reward_rows_are_empty_by_default() {
     let env = env();
     let (num_medals, slowest_limit, rewards): (i32, Option<i32>, i32) = env

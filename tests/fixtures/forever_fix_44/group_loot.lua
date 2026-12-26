@@ -1,5 +1,5 @@
 local function start(roll, item)
-    local name, link, quality, level, _, _, _, _, _, texture = GetItemInfo(item)
+    local name, link, quality, level, _, _, _, _, _, texture = C_Item.GetItemInfo(item)
     assert(name and link)
     A_Admin.StartLootRoll(roll, 60000, name, tostring(texture), quality, level, link)
     return link
