@@ -518,3 +518,20 @@ fn an_unlisted_form_ends_with_its_buff() {
         "#,
     );
 }
+
+/// VERIFIED on Retail (clean room answer 305). A direct cast by ID refuses the mount.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_cast_by_id_with_the_toggle_dismounts_the_active_mount() {
+    let env = player(2);
+    run(
+        &env,
+        r#"
+        C_MountJournal.SummonByID(91)
+        CastSpellByID(23227)
+        assert(IsMounted(), "a direct cast does not dismount")
+        CastSpellByID(23227, nil, true)
+        assert(not IsMounted())
+        "#,
+    );
+}
