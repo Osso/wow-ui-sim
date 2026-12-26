@@ -659,7 +659,13 @@ fn check_fontstring_text_scale(repeat_text: &str) {
         r#"
         Text:SetFontHeight(12)
         Text:SetText('Delve')
-        _, _, OldWidth, OldHeight = Text:GetScaledRect()
+        _, _, _, OldHeight = Text:GetScaledRect()
+        -- The steps of the letters are whole pixels, so the width is not
+        -- doubled: it is that of a font of twice the size.
+        local double = Parent:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+        double:SetFontHeight(24)
+        double:SetText('Delve')
+        DoubleWidth = double:GetStringWidth()
         Text:SetTextScale(2)
         Invalidated = not Text:IsRectValid()
     "#,
@@ -669,11 +675,11 @@ fn check_fontstring_text_scale(repeat_text: &str) {
     env.exec(
         r#"
         local _, _, w, h = Text:GetScaledRect()
-        -- The steps of the letters are whole pixels at both sizes.
-        assert(Text:GetStringWidth() > 1.5 * OldWidth and Text:GetStringHeight() == 2 * OldHeight)
-        assert(math.abs(w - Text:GetStringWidth()) < 0.01 and h == 2 * OldHeight,
+        assert(math.abs(Text:GetStringWidth() - DoubleWidth) < 0.01, 'width of the doubled text')
+        assert(Text:GetStringHeight() == 2 * OldHeight, 'height of the doubled text')
+        assert(math.abs(w - DoubleWidth) < 0.01 and h == 2 * OldHeight,
             ('stale scaled extent: %s x %s; expected %s x %s'):format(
-                w, h, Text:GetStringWidth(), Text:GetStringHeight()))
+                w, h, DoubleWidth, 2 * OldHeight))
         assert(Invalidated, 'changed text scale did not invalidate the rectangle')
         Text:SetTextScale(2)
         assert(Text:IsRectValid(), 'equal text scale invalidated the rectangle')
