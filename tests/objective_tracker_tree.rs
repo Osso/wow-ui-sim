@@ -1,4 +1,4 @@
-#![cfg(feature = "gui")]
+#![cfg(all(feature = "gui", not(classic_client_api)))]
 
 //! ObjectiveTracker tree regression test.
 //!

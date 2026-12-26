@@ -128,7 +128,7 @@ fn toc_is_load_on_demand_with_three_required_deps() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_glue_surfaces_on_three_glue_screens_only() {
     let toc = TocFile::from_file(&timerunning_toc()).expect("TOC parses");
@@ -190,7 +190,7 @@ fn toc_raw_bytes_pin_five_metadata_directives() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn body_resolves_three_entries_at_addon_root() {
     let toc = TocFile::from_file(&timerunning_toc()).expect("TOC parses");
@@ -274,7 +274,7 @@ fn no_mainline_addon_declares_timerunning_as_dependency() {
     );
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn explicit_load_publishes_six_mixins_with_expected_method_counts() {
     let env = load_character_select_screen();
@@ -310,7 +310,7 @@ fn explicit_load_publishes_six_mixins_with_expected_method_counts() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn explicit_load_creates_four_named_toplevel_frames() {
     let env = load_character_select_screen();
@@ -337,7 +337,7 @@ fn explicit_load_creates_four_named_toplevel_frames() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn explicit_load_registers_two_static_popups() {
     let env = load_character_select_screen();
@@ -364,7 +364,7 @@ fn explicit_load_registers_two_static_popups() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn explicit_load_has_no_addon_specific_lua_errors() {
     let env = load_character_select_screen();
@@ -387,7 +387,7 @@ fn explicit_load_has_no_addon_specific_lua_errors() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn three_required_dep_directories_exist_on_disk() {
     for dep in REQUIRED_DEPS {

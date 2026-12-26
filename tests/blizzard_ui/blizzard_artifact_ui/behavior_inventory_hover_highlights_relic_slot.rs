@@ -9,7 +9,7 @@ const RELIC_ITEM_ID: u32 = 1_234;
 const RELIC_ITEM_LINK: &str = "|Hitem:1234::::::::80:70:::::::::|h[Test Relic]|h";
 
 // ArtifactUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn inventory_hover_highlights_matching_relic_slot_and_leave_clears_it() {
     with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {

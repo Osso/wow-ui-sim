@@ -1,3 +1,5 @@
+#![cfg(modern_retail_api)]
+
 use crate::common;
 
 use std::collections::HashMap;

@@ -1,4 +1,5 @@
 //! Behavior probe for ArrowCalloutFrame acknowledged-callout cvar persistence.
+#![cfg(modern_retail_api)]
 
 use crate::common::blizzard_addon_harness::new_blizzard_addon_env;
 use crate::common::panel_fixtures::{

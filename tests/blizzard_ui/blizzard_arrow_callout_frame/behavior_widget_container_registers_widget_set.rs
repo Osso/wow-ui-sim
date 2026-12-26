@@ -79,7 +79,7 @@ return table.concat(failures, "\n")
 "#;
 
 // Wrath has no ArrowCallout vendor widget/handler input; mixed and modeled probes remain enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn widget_container_callout_registers_widget_set_only_when_id_is_present() {
     with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {

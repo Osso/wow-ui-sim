@@ -66,11 +66,7 @@ const NAMED_TOP_LEVEL_FRAMES: &[&str] = &[
     "RecruitAFriendFrame",
 ];
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(modern_retail_api)]
 #[test]
 fn original_raf_enable_event_distinguishes_empty_and_supplied_versions() {
     let env = load_full_game_ui();
@@ -266,7 +262,7 @@ fn blizzard_recruit_a_friend_toc_lists_frame_and_social_view_sources() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_recruit_a_friend_only_allows_game_screen_via_allow_load_game() {
     let toc = TocFile::from_file(&raf_toc()).expect("RAF TOC parse");
@@ -290,7 +286,7 @@ fn blizzard_recruit_a_friend_only_allows_game_screen_via_allow_load_game() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_recruit_a_friend_appears_in_eager_game_discovery() {
     let game_addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
@@ -307,6 +303,7 @@ fn blizzard_recruit_a_friend_appears_in_eager_game_discovery() {
 }
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn blizzard_recruit_a_friend_loads_with_profile_is_enabled_surface() {
     let ui = blizzard_ui_dir();
