@@ -46,7 +46,7 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 
 ## Tests asserting this spec
 
-- `tests/item_effect_lines.rs`: labels, colour, types, both cooldown texts and their times, charges, recipe, sockets.
+- `tests/item_effect_lines.rs`: labels, colour, types, both cooldown texts and their times, the hidden total, charges, recipe, glyph, mount equipment, sockets.
 - `tests/ui_fix_84_item_use.rs`: bag, by-ID and toy routes, and `$z`, on Retail.
 - `tests/tooltip_measured_row_heights.rs`: the row heights of item 6948.
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.

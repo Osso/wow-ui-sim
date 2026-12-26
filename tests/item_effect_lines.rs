@@ -248,20 +248,13 @@ fn a_recipe_shows_what_it_teaches_once() {
     run(&env, &format!("check(line.leftColor.r, {red})"));
 }
 
-/// VERIFIED on Retail and Mists (answer 310, A): label by trigger, and no line without a
-/// description. The descriptions of these spells are known on these clients.
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever",
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+/// VERIFIED on Retail and Mists (answer 310, A): label by trigger. Trigger 5 has no label (Mists).
 #[test]
 fn an_effect_without_use_has_the_label_of_its_trigger() {
     let (item, text) = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
         (7005, "Equip: +4 Skinning Skill.")
+    } else if cfg!(feature = "client-mists") {
+        (7005, "+10 Skinning; does not need to be equipped.")
     } else {
         (17193, "Chance on hit: Hurls a fiery ball")
     };
@@ -274,6 +267,48 @@ fn an_effect_without_use_has_the_label_of_its_trigger() {
             assert(not find(data, "Use:"))
             "#
         ),
+    );
+}
+
+/// VERIFIED on Retail (answer 310, D), INFERRED on PTR: some spells hide the total. The own time of
+/// Mote of Air (22572) is half a second, which would give a text.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_spell_that_hides_its_total_has_no_cooldown_text() {
+    run(
+        &env(),
+        r#"
+        local line = find(C_TooltipInfo.GetItemByID(22572), "Use:")
+        check(line.leftText, "Use: Turn ten Motes of Air into Primal Air.")
+        "#,
+    );
+}
+
+/// VERIFIED on Retail (answer 310, A), INFERRED on PTR: mount equipment (168416) without a total
+/// cooldown has no label.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn mount_equipment_has_no_use_label() {
+    run(
+        &env(),
+        r#"
+        local data = C_TooltipInfo.GetItemByID(168416)
+        assert(find(data, "Equip in your mount equipment slot"))
+        assert(not find(data, "Use:"))
+        "#,
+    );
+}
+
+/// VERIFIED on Mists (answer 310, A): the text of a glyph (40896) comes from the client strings.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_glyph_shows_that_it_teaches_the_glyph() {
+    run(
+        &env(),
+        r#"
+        local line = find(C_TooltipInfo.GetItemByID(40896), "Use:")
+        check(line and line.leftText, ITEM_SPELL_TRIGGER_ONUSE .. " " .. ITEM_GLYPH_ONUSE)
+        "#,
     );
 }
 
