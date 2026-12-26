@@ -339,11 +339,15 @@ fn get_num_skill_lines_gives_the_default_count() {
     assert_eq!(n, DEFAULT_SKILL_LINES);
 }
 
+/// The name of the one default header of Mists; UNVERIFIED like `DEFAULT_SKILL_LINES`.
 #[test]
-fn get_skill_line_info_nil() {
+fn get_skill_line_info_gives_the_default_line() {
     let env = env();
     let v: Option<String> = env.eval("return GetSkillLineInfo(1)").unwrap();
-    assert_eq!(v, None);
+    assert_eq!(
+        v.as_deref(),
+        cfg!(feature = "client-mists").then_some("Weapon Skills")
+    );
 }
 
 #[test]
