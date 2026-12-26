@@ -1,0 +1,70 @@
+# Item use
+
+A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clean room answer is 306. VERIFIED means Retail and Mists, unless a line says other. INFERRED for all lines: PTR and Forever do as Retail; Wrath, Era and Anniversary do as Mists.
+
+## What it must do
+
+### Entrances
+
+- [ ] These entrances use the same code: `UseContainerItem`, `UseInventoryItem`, `UseItemByName`, `/use`, `UseHearthstone`, the prompts before a use, and an action button with an item. INFERRED: a button uses the item as its name does, and a confirmed prompt uses the current target.
+- [ ] An item without a use spell does nothing and sends no event (VERIFIED on Mists).
+- [ ] An item can cast a spell that the player does not know.
+- [ ] Retail, PTR and Forever: a toy of the player casts its use spell. INFERRED: as an item that is in no bag, without a check of level or class. On Mists a toy casts nothing.
+- [ ] Era and Anniversary: an item with a mount spell goes through the same cast, so its end mounts the player if the mount data has a collected mount for the spell. On the other clients the use of such an item teaches the mount.
+
+### Refusals
+
+- [ ] The checks of the item come first and send `UI_ERROR_MESSAGE` only. VERIFIED: a level that is too low gives `ERR_SCALING_STAT_ITEM_LEVEL_TOO_LOW` on Retail and `ERR_CANT_USE_ITEM` on Mists; a wrong class gives `ERR_CANT_USE_ITEM` (the simulator has classes only for Retail and PTR).
+- [ ] The checks of the cast come second and send `UI_ERROR_MESSAGE`, then `UNIT_SPELLCAST_FAILED`, without `UNIT_SPELLCAST_SENT` (VERIFIED).
+- [ ] An item on cooldown gives `ERR_POTION_COOLDOWN`, `ERR_FOOD_COOLDOWN` or `ERR_ITEM_COOLDOWN`. VERIFIED: the spell category selects the text. INFERRED: 4 and 79 are potions, 11 and 59 are food and drink. An item does not wait in the queue window.
+- [ ] A spell with bit 28 of `SpellMisc.Attributes_0` (`data/peaceful_spells/`) is refused in combat with `SPELL_FAILED_AFFECTING_COMBAT`, also without an item.
+- [ ] A second use while the same spell is cast does nothing and sends no event (VERIFIED on Mists).
+
+### Cooldown
+
+- [ ] The use starts only the global cooldown, if the use spell has one. The cooldown of the item starts when the cast succeeds (VERIFIED).
+- [ ] The own time, the category time and the category come from `ItemEffect`; an absent value (a time below 0, a category of 0) comes from the spell. A time of 0 in `ItemEffect` replaces the time of the spell (VERIFIED).
+- [ ] The own time belongs to the item, so two items with one use spell do not share it. The category time belongs to all items and spells of the category (VERIFIED).
+- [ ] All queries of an item give one pair: the cooldown that ends last of the item, its category, the charges of its spell, and the global cooldown if the spell waits for it. VERIFIED on Mists; the choice of the last end is INFERRED on Retail. The tooltip does not count the global cooldown (INFERRED).
+- [ ] Events of a success: `UNIT_SPELLCAST_SUCCEEDED`, `BAG_UPDATE`, `ACTIONBAR_UPDATE_COOLDOWN`, `BAG_UPDATE_COOLDOWN`, `BAG_UPDATE_DELAYED`, `SPELL_UPDATE_COOLDOWN`. VERIFIED from `BAG_UPDATE` on; the place of the first event is a choice of the simulator.
+- [ ] On Retail, PTR and Forever the cooldown of a normal spell also sends `BAG_UPDATE_COOLDOWN` (VERIFIED on Retail). On Mists it does not (VERIFIED).
+
+### Stack
+
+- [ ] An item with `ItemEffect.Charges` -1 loses one of its stack when the cast succeeds. 0 takes nothing. A stopped or refused cast takes nothing.
+
+### Action bar
+
+- [ ] `PlaceAction` puts an item from a bag or from the equipment on a button, and the item stays in its place (INFERRED on the original clients). See also [Forever placement](forever-bag-action-placement.md).
+- [ ] The button has the cooldown of the item, and its count: the sum in the bags. INFERRED: a toy is an item action. `IsItemAction`, `IsStackableAction` and `IsEquippedAction` read the item.
+
+## Sources
+
+- `tools/gen_item_use.py` writes `data/item_use/<client>.bin` from `ItemEffect`; `provenance.json` has the builds and hashes. Era and Anniversary share one file.
+- `tools/gen_spell_recovery.py` also writes the use spells of the items of Retail, PTR and Forever.
+- `tools/gen_cast_times.py` writes `data/peaceful_spells/`.
+
+## Implementation inventory
+
+- `src/c_api/item_spell/item_cast.rs`: checks of the item, times, query, stack.
+- `src/item_use_data.rs`, `src/peaceful_spells.rs`: the tables.
+- `src/lua_api/globals/combat_verbs.rs`: the common cast and its refusals; `combat_verbs/recovery.rs`: the cooldowns and events.
+
+## Tests asserting this spec
+
+`tests/item_use.rs`; `tests/container_split_use.rs`, `tests/item_use_by_name_api.rs` and `tests/item_use_confirmation_api.rs` for the entrances.
+
+## Known gaps
+
+- A Hearthstone runs its cast and its cooldown, but the player does not travel.
+- Items with more than one charge keep their count, and a worn item keeps its charges: the records have no field for them.
+- Food, drink and most potions have no effect on health, mana or auras.
+- The error text of a normal spell on cooldown is UNKNOWN; it sends `UNIT_SPELLCAST_FAILED` only.
+- No model: the check for movement, a cooldown that an event starts, auras that allow a spell in combat, the cooldown after a trinket is put on, a potion cooldown that waits for the end of combat.
+- `IsConsumableAction` is always false, and a button shows no count of 0.
+- The original clients show no cooldown for a macro.
+- INFERRED: a second use of the item of the active mount casts again; the toggle test is known only for the entrances of spells.
+
+## Out of scope
+
+Quest log special items: they have their own requests.

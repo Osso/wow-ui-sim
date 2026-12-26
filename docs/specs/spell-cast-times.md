@@ -98,7 +98,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [x] A spell of the client without a simulator record (most item spells and recipes) is cast with
   its own time. Its name comes from the item and recipe data; without a name there it is
   `Spell <ID>`. Known gaps: its icon is the question mark, it counts as a spell without a target,
-  and on Retail, PTR and Forever it has the default global cooldown and no own cooldown. Tests:
+  and on Retail, PTR and Forever it has the default global cooldown and no own cooldown, except the
+  use spell of an item (see [item use](item-use.md)). Tests:
   `the_spells_of_a_mount_an_item_and_a_recipe_are_cast`, `the_spell_of_a_toy_is_cast`.
 - [x] `CastSpellByName` finds a collected mount (VERIFIED on Retail for a known mount spell, clean
   room answer 248; INFERRED elsewhere). Test: `the_name_of_a_collected_mount_is_cast`.

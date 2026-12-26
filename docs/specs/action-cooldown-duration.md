@@ -52,8 +52,8 @@ Pinned Forever `ActionBarFrameDocumentation.lua:164–180` and the current Retai
 
 - Secrets/security, item/charge/loss-of-control producers, non-default rates, and cooldown-engine redesign.
 
-### Retail ordinary item structured cooldown (INFERRED, R88h262)
+### Ordinary item structured cooldown (INFERRED, R88h262; all clients)
 
-- `C_ActionBar.GetActionCooldown` for an ordinary item assignment projects the active supplied item-ID interval using the existing item cooldown model. The structured return clears when the interval is no longer active.
+- `C_ActionBar.GetActionCooldown` for an ordinary item assignment gives the running cooldown of [item use](item-use.md). The structured return clears when the interval is no longer active.
 - VERIFIED: `ActionBarFrameDocumentation.lua:155–188` declares the structured and separate duration-object APIs; `Blizzard_ActionBar/Shared/ActionButton.lua:823–866` applies the structured active interval to the original cooldown widget. Native bag/slot equality, shared/GCD selection, expiry and duration-object parity are UNKNOWN. The Retail duration-object path and Forever behavior remain unchanged.
 - `tests/ui_fix_77.rs` exercises two supplied intervals through original bag and action cooldown widgets, including inactive and cleared controls.

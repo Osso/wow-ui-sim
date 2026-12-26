@@ -83,8 +83,8 @@ Item numbers are those of clean room answer 147.
 - VERIFIED: `SpellCooldowns`, `SpellCategories` and `SpellPower`, difficulty 0, of the client build
   that each file in `data/spell_recovery/` and `data/spell_power/` names
   (`tools/gen_spell_recovery.py`).
-- Retail, PTR and Forever have rows only for the spells of the simulator catalogue. Regenerate the
-  tables when a spell enters it. The other clients have all spells.
+- Retail, PTR and Forever have rows only for the spells of the simulator catalogue and the use spells
+  of items. Regenerate the tables when a spell enters one of them. The other clients have all spells.
 - The Wrath values are from build 3.4.3.53788; a difference from 3.3.5a (12340) is UNVERIFIED.
 
 ## Known gaps
