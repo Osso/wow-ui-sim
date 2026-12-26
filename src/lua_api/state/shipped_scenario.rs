@@ -108,7 +108,7 @@ impl SimState {
         );
         self.player.health = 650;
         self.player.health_max = 650;
-        self.seed_forever_mana_pool();
+        self.seed_full_mana_pool(500);
         self.player.xp = 4_800;
         self.player.xp_max = 23_200;
         self.world.zone_name = "Westfall".into();
@@ -120,11 +120,11 @@ impl SimState {
         crate::c_api::c_major_factions::legacy_track::set_progress(self, 1);
     }
 
-    #[cfg(feature = "client-wowforever")]
-    fn seed_forever_mana_pool(&mut self) {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    fn seed_full_mana_pool(&mut self, amount: i32) {
         let mana = SecondaryPowerState {
-            current: 500,
-            max: 500,
+            current: amount,
+            max: amount,
         };
         if self.player.power_type == 0 {
             self.player.power = mana.current;
@@ -170,6 +170,11 @@ impl SimState {
         self.player.xp = 0;
         self.player.xp_max = 0;
         self.player_xp.is_max_level = true;
+        // A scenario choice, not native behavior: full mana without a bonus of equipment.
+        let base_mana = crate::base_mana::player_base_mana(self);
+        if let Some(amount) = base_mana.filter(|&amount| amount > 0) {
+            self.seed_full_mana_pool(amount);
+        }
     }
 
     #[cfg(feature = "client-retail")]

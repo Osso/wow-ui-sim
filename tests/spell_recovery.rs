@@ -230,6 +230,31 @@ fn a_cost_in_percent_is_a_part_of_the_base_mana() {
     );
 }
 
+/// The scenario of the app gives its level 90 character full mana. A warrior has no base mana, so
+/// his unused mana pool does not change.
+#[cfg(feature = "client-retail")]
+#[test]
+fn the_shipped_character_has_his_base_mana() {
+    let env = WowLuaEnv::new().expect("create env");
+    env.state().borrow_mut().populate_shipped_scenario();
+    {
+        let sim = env.state().borrow();
+        assert_eq!((sim.player.power, sim.player.power_max), (250_000, 250_000));
+    }
+
+    let env = WowLuaEnv::new().expect("create env");
+    let mana_before = (
+        env.state().borrow().player.power,
+        env.state().borrow().player.power_max,
+    );
+    run(&env, "A_Admin.SetPlayerClass(1)");
+    env.state().borrow_mut().populate_shipped_scenario();
+    let sim = env.state().borrow();
+    let mana = &sim.player.secondary_powers[&0];
+    assert_eq!((mana.current, mana.max), mana_before);
+    assert_eq!((sim.player.power_type, sim.player.power_max), (1, 100));
+}
+
 /// Heart Strike costs 10 percent of the maximum health with one aura, 3 percent with another.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
