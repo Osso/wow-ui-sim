@@ -771,8 +771,8 @@ fn place_action(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// A refused call also clears the cursor. VERIFIED on Retail and Mists (clean room answer 315, A),
-/// INFERRED on Forever, Era and Anniversary. Wrath: UNKNOWN, so it has no check.
+/// A refused call also clears the cursor, as `ClearCursor` does. VERIFIED on Retail and Mists (clean
+/// room answer 315, A), INFERRED on Forever, Era and Anniversary. Wrath: UNKNOWN, so it has no check.
 fn refuse_place_action(state: &mut LuaState) -> LuaResult<bool> {
     let refused = ACTIVE != ClientProfile::Wrath
         && crate::lua_api::globals::real::protected_globals::protected_call_refused(
@@ -781,7 +781,7 @@ fn refuse_place_action(state: &mut LuaState) -> LuaResult<bool> {
             true,
         )?;
     if refused {
-        cursor_model::clear_and_announce(state)?;
+        cancel_cursor_payload(state)?;
     }
     Ok(refused)
 }
