@@ -6,107 +6,55 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy)]
 struct Language {
     name: &'static str,
     id: i32,
 }
 
-const COMMON: Language = Language {
-    name: "Common",
-    id: 7,
-};
-const ORCISH: Language = Language {
-    name: "Orcish",
-    id: 1,
-};
-const MISTS: bool = cfg!(feature = "client-mists");
-/// Mists `Languages` rows 33 and 14 have other names than the Vanilla to Wrath rows.
-const UNDEAD_LANGUAGE: Language = Language {
-    name: if MISTS { "Forsaken" } else { "Gutterspeak" },
-    id: 33,
-};
-const TROLL_LANGUAGE: Language = Language {
-    name: if MISTS { "Zandali" } else { "Troll" },
-    id: 14,
-};
-/// The Mists tables give Worgen only Common.
-const WORGEN_LANGUAGE: Option<Language> = if MISTS {
-    None
-} else {
-    Some(Language {
-        name: "Worgen",
-        id: 37,
-    })
-};
-const RACIAL_LANGUAGES: &[Option<Language>] = &[
-    None,
-    None,
-    Some(Language {
-        name: "Dwarvish",
-        id: 6,
-    }),
-    Some(Language {
-        name: "Darnassian",
-        id: 2,
-    }),
-    Some(UNDEAD_LANGUAGE),
-    Some(Language {
-        name: "Taurahe",
-        id: 3,
-    }),
-    Some(Language {
-        name: "Gnomish",
-        id: 13,
-    }),
-    Some(TROLL_LANGUAGE),
-    Some(Language {
-        name: "Thalassian",
-        id: 10,
-    }),
-    Some(Language {
-        name: "Draenei",
-        id: 35,
-    }),
-    WORGEN_LANGUAGE,
-    Some(Language {
-        name: "Goblin",
-        id: 40,
-    }),
-    Some(Language {
-        name: "Pandaren",
-        id: 42,
-    }),
-    Some(Language {
-        name: "Draconic",
-        id: 11,
-    }),
-    Some(Language {
-        name: "Earthen",
-        id: 84,
-    }),
+const fn language(name: &'static str, id: i32) -> Language {
+    Language { name, id }
+}
+
+/// Mists, Retail and PTR `Languages` rows 33 and 14 have other names than the older clients and Forever.
+const NEW_NAMES: bool = cfg!(any(feature = "client-mists", feature = "retail-12-1-5"));
+
+const COMMON: Language = language("Common", 7);
+const ORCISH: Language = language("Orcish", 1);
+const UNDEAD: Language = language(if NEW_NAMES { "Forsaken" } else { "Gutterspeak" }, 33);
+const TROLL: Language = language(if NEW_NAMES { "Zandali" } else { "Troll" }, 14);
+
+/// The Forever tables give no second language to a race after Troll.
+const fn after_troll(language: Language) -> Option<Language> {
+    if cfg!(feature = "client-wowforever") {
+        None
+    } else {
+        Some(language)
+    }
+}
+
+/// The default and the other language of each `RACE_DATA` row.
+const RACE_LANGUAGES: [(Language, Option<Language>); RACE_DATA.len()] = [
+    (COMMON, None),
+    (ORCISH, None),
+    (COMMON, Some(language("Dwarvish", 6))),
+    (COMMON, Some(language("Darnassian", 2))),
+    (ORCISH, Some(UNDEAD)),
+    (ORCISH, Some(language("Taurahe", 3))),
+    (COMMON, Some(language("Gnomish", 13))),
+    (ORCISH, Some(TROLL)),
+    (ORCISH, after_troll(language("Thalassian", 10))),
+    (COMMON, after_troll(language("Draenei", 35))),
+    (COMMON, None),
+    (ORCISH, after_troll(language("Goblin", 40))),
+    (language("Pandaren", 42), None),
+    (COMMON, after_troll(language("Draconic", 11))),
+    (COMMON, after_troll(language("Titan", 9))),
 ];
 
 fn player_languages(state: &mut LuaState) -> LuaResult<Option<(Language, Option<Language>)>> {
-    let sim = borrow_state(state)?;
-    let Some((_, _, faction)) = RACE_DATA.get(sim.player.race_index) else {
-        return Ok(None);
-    };
-    let racial = RACIAL_LANGUAGES
-        .get(sim.player.race_index)
-        .copied()
-        .flatten();
-    let default = match *faction {
-        "Alliance" => COMMON,
-        "Horde" => ORCISH,
-        "Neutral" => match racial {
-            Some(language) => language,
-            None => return Ok(None),
-        },
-        _ => return Ok(None),
-    };
-    let alternative = racial.filter(|language| *language != default);
-    Ok(Some((default, alternative)))
+    let race_index = borrow_state(state)?.player.race_index;
+    Ok(RACE_LANGUAGES.get(race_index).copied())
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

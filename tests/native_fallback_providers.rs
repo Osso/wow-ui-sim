@@ -98,3 +98,35 @@ fn player_language_queries_follow_two_supplied_races() {
     assert_eq!(values, ("Common".to_string(), 7, 1, true, "Common".to_string(), 7, 2,
         "Dwarvish".to_string(), 6, 6));
 }
+
+/// `docs/specs/player-languages.md` states the client tables of these values.
+#[cfg(modern_retail_api)]
+#[test]
+fn player_languages_follow_the_client_tables() {
+    let observed: String = env()
+        .eval(
+            r#"
+            local rows = {}
+            for _, race in ipairs({ 4, 7, 8, 9, 10, 13, 14 }) do
+                A_Admin.SetPlayerRace(race)
+                local name, id = GetDefaultLanguage()
+                local otherName, otherID = GetAlternativeDefaultLanguage()
+                local row = id .. " " .. name
+                if otherID then
+                    row = row .. "," .. otherID .. " " .. otherName
+                end
+                table.insert(rows, row)
+            end
+            return table.concat(rows, "|")
+            "#,
+        )
+        .expect("language queries should follow the supplied races");
+
+    let expected = if cfg!(feature = "client-wowforever") {
+        "1 Orcish,33 Gutterspeak|1 Orcish,14 Troll|1 Orcish|7 Common|7 Common|7 Common|7 Common"
+    } else {
+        "1 Orcish,33 Forsaken|1 Orcish,14 Zandali|1 Orcish,10 Thalassian|7 Common,35 Draenei|\
+         7 Common|7 Common,11 Draconic|7 Common,9 Titan"
+    };
+    assert_eq!(observed, expected);
+}
