@@ -367,6 +367,7 @@ fn apply_core_foundation_tracking_defaults(lua: &mut rilua::Lua) -> crate::Resul
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::contribution_collector_defaults::apply_bootstrap(lua)?;
     temporary::content_tracking_defaults::apply_bootstrap(lua)?;
+    #[cfg(not(modern_retail_api))]
     temporary::cooldown_viewer_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::configuration_warnings_defaults::apply_bootstrap(lua)?;

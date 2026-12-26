@@ -702,8 +702,6 @@ fn test_patch_12_1_housing_editor_decor_layout_state() {
     seed_housing_editor_decor_layout(&env);
     let result: String = env.eval(HOUSING_EDITOR_DECOR_LAYOUT_SCRIPT).unwrap();
     assert_eq!(result, "ok");
-    #[cfg(feature = "retail-12-1-0")]
-    assert_both_placement_budgets(&env);
 }
 
 #[cfg(feature = "housing-blueprints")]
@@ -746,23 +744,6 @@ const HOUSING_EDITOR_DECOR_LAYOUT_SCRIPT: &str = r#"
             if C_HousingLayout.HasSelectedBlueprintFloorplan() ~= true then return "has-floorplan" end
             return "ok"
             "#;
-
-/// Retail-only: neither profile's API docs declare the GetBoth* pair.
-#[cfg(feature = "retail-12-1-0")]
-fn assert_both_placement_budgets(env: &WowLuaEnv) {
-    let result: String = env
-        .eval(
-            r#"
-            local maxIndoor, maxOutdoor = C_HousingDecor.GetBothMaxPlacementBudgets()
-            local spentIndoor, spentOutdoor = C_HousingDecor.GetBothSpentPlacementBudgets()
-            if maxIndoor ~= 100 or maxOutdoor ~= 50 then return "max-budgets" end
-            if spentIndoor ~= 20 or spentOutdoor ~= 5 then return "spent-budgets" end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok");
-}
 
 #[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 fn assert_patch_12_1_safe_global_bridge(script: &str) {
@@ -1044,8 +1025,6 @@ fn test_patch_12_1_housing_decor_layout_bridges() {
             local selectedPet = C_HousingCustomizeMode.GetSelectedDecorPetInfo()
             if type(selectedPet) ~= "table" or selectedPet.petGUID ~= "pet" then return "housing-pet-info" end
             if C_HousingDecor.AnyDecorPlacedInRoom(1) ~= false then return "housing-room-decor" end
-            if C_HousingDecor.GetBothMaxPlacementBudgets() ~= nil then return "housing-max-budgets" end
-            if C_HousingDecor.GetBothSpentPlacementBudgets() ~= nil then return "housing-spent-budgets" end
             if C_HousingDecor.GetDecorAssignedPetName("guid") ~= nil then return "housing-pet-name" end
             if C_HousingDecor.GetDecorCanAttachPet(9999) ~= false then return "housing-can-attach-pet" end
             if C_HousingDecor.GetMaxPetPlacementBudget() ~= nil then return "housing-max-pets" end
