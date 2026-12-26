@@ -34,7 +34,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - [ ] The name list is each known spell except recipes. `CastSpellByName`, macros and the name queries read it, on every client.
 - [ ] The book list is each known spell with a book item: no mount, recipe or imported bar spell, and no spell that another known spell has as its override now. `C_SpellBook.IsSpellInSpellBook` reads it; with its default argument it also finds the current override of a book spell. `CastSpellByID` casts a spell of this list, with overrides, or of the pet, and else does nothing.
 - [ ] Era, Anniversary and Wrath have the same known set and name list. `CastSpellByID` has no list check there; natively this was not examined.
-- [ ] The simulator publishes `IsSpellKnown`, `IsSpellKnownOrOverridesKnown` and `IsPlayerSpell` only on Wrath. On the other clients the stock `Blizzard_DeprecatedSpellBook` defines them.
+- [ ] The global `IsSpellKnown` is native only on Wrath. On the other clients the stock `Blizzard_DeprecatedSpellBook` defines it, together with `IsSpellKnownOrOverridesKnown` and `IsPlayerSpell`.
 - [ ] Change of class, race, level or specialization: the known spells and the seeded bar follow the class data of the client. A bar that the user changed stays.
 - [ ] Each spell on the seeded bar is known.
 - [ ] Retail, PTR: the book of a Paladin has the line of the active specialization as his; the two other lines are off-spec and not known. Test: `a_paladin_casts_the_spells_of_the_active_specialization_only`.

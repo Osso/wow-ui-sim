@@ -249,7 +249,7 @@ mod mists {
             holds("Frost", 84714, "SPELL", 0)
             assert(C_SpellBook.IsSpellKnown(2136))
             for _, id in ipairs({ 133, 108853, 42955, 116 }) do
-                assert(not C_SpellBook.IsSpellKnown(id) and not C_SpellBook.IsSpellKnown(id), id)
+                assert(not C_SpellBook.IsSpellKnown(id), id)
             end
             for slot = 1, 120 do
                 local kind, id = GetActionInfo(slot)
@@ -546,8 +546,8 @@ mod mists {
             assert(slot > names.Fire.itemIndexOffset)
             assert(C_SpellBook.GetSpellBookItemName(slot, bank) == "Inferno Blast")
             assert(C_SpellBook.GetSpellBookItemInfo(slot, bank).spellID == 108853)
-            assert(C_SpellBook.IsSpellKnown(108853) and C_SpellBook.IsSpellKnown(108853))
-            assert(not C_SpellBook.IsSpellKnown(116) and not C_SpellBook.IsSpellKnown(116))
+            assert(C_SpellBook.IsSpellKnown(108853))
+            assert(not C_SpellBook.IsSpellKnown(116))
             local function displays(specID, spell)
                 for _, id in ipairs(C_SpecializationInfo.GetSpellsDisplay(specID)) do
                     if id == spell then return true end
@@ -657,7 +657,7 @@ mod mists {
             assert(C_SpellBook.IsSpellKnown(105361) and tab("Paladin")[105361])
             A_Admin.SetPlayerLevel(24)
             assert(C_SpellBook.IsSpellKnown(31801) and tab("Paladin")[31801])
-            assert(not C_SpellBook.IsSpellKnown(105361) and not C_SpellBook.IsSpellKnown(105361))
+            assert(not C_SpellBook.IsSpellKnown(105361))
             assert(C_SpellBook.FindSpellBookSlotForSpell(105361) == nil)
         "#,
         );
