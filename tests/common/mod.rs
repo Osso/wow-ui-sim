@@ -23,6 +23,7 @@ pub mod lua_error_assertions;
 pub mod named_spells;
 pub mod panel_fixtures;
 pub mod player_cast;
+pub mod spell_tooltip;
 #[cfg(target_os = "linux")]
 pub(crate) mod prefork_process;
 #[cfg(feature = "client-retail")]

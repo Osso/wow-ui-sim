@@ -36,7 +36,9 @@ pub(crate) mod presentation;
 use super::action_usability::{push_usability, spell_usability};
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
-use crate::c_api::spell_affordability::{min_cost_points, total_cost_points};
+use crate::c_api::spell_affordability::{
+    cost_applies, has_required_aura, min_cost_points, points_per_second, total_cost_points,
+};
 use crate::lua_api::globals::combat_verbs::known_rank_by_name;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
@@ -50,17 +52,15 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_lookup as spells;
-#[cfg(modern_retail_api)]
-use crate::spells::SPELL_DB;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+#[cfg(modern_retail_api)]
+use sim_data_profile::spell_table::SpellFlag;
 
 type SpellScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
 
 const SPELL_INFO_HASH_FIELDS: usize = 7;
 const SPELL_COOLDOWN_HASH_FIELDS: usize = 5;
-#[cfg(feature = "retail-12-1-5")]
-const RANGED_AUTO_ATTACK_ATTRIBUTE_MASK: u32 = 16_777_216;
 #[cfg(modern_retail_api)]
 const SPELL_PASSIVE_ATTRIBUTE_MASK: u32 = 64;
 #[cfg(modern_retail_api)]
@@ -773,26 +773,50 @@ fn has_book_type_arg(state: &LuaState) -> bool {
     !matches!(stack_val(state, 2), Val::Nil)
 }
 
-fn spell_power_cost_table(
-    state: &mut LuaState,
-    cost: &crate::spell_power::SpellPowerCost,
-    (min_cost, total_cost): (i32, i32),
-) -> Val {
+/// An entry of `GetSpellPowerCost`.
+struct PowerCostEntry {
+    cost: &'static crate::spell_power::SpellPowerCost,
+    min_cost: i32,
+    total_cost: i32,
+    per_second: i32,
+    has_required_aura: bool,
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 321, C3): all costs of the table are entries. The
+/// amounts of a cost whose aura the player does not have are 0. INFERRED for the amount per second.
+fn power_cost_entry(
+    sim: &crate::lua_api::SimState,
+    cost: &'static crate::spell_power::SpellPowerCost,
+) -> PowerCostEntry {
+    let applies = cost_applies(sim, cost);
+    let amount = |points: i32| if applies { points } else { 0 };
+    PowerCostEntry {
+        cost,
+        min_cost: amount(min_cost_points(sim, cost)),
+        total_cost: amount(total_cost_points(sim, cost)),
+        per_second: amount(points_per_second(sim, cost)),
+        has_required_aura: has_required_aura(sim, cost),
+    }
+}
+
+fn power_cost_entry_table(state: &mut LuaState, entry: &PowerCostEntry) -> Val {
+    let cost = entry.cost;
     let info = create_table(state);
-    let name = create_string(state, crate::spell_power::power_type_name(cost.power_type));
+    let token = crate::spell_power::power_type_token(cost.power_type).unwrap_or_default();
+    let name = create_string(state, token);
     table_set_static(state, info, "name", name);
     for (field, value) in [
         ("type", f64::from(cost.power_type)),
-        ("cost", f64::from(total_cost)),
-        ("minCost", f64::from(min_cost)),
+        ("cost", f64::from(entry.total_cost)),
+        ("minCost", f64::from(entry.min_cost)),
         ("costPercent", f64::from(cost.cost_pct)),
-        ("costPerSec", f64::from(cost.cost_per_sec)),
+        ("costPerSec", f64::from(entry.per_second)),
         ("requiredAuraID", f64::from(cost.required_aura_id)),
     ] {
         table_set_static(state, info, field, Val::Num(value));
     }
-    let needs_no_aura = Val::Bool(cost.required_aura_id == 0);
-    table_set_static(state, info, "hasRequiredAura", needs_no_aura);
+    let has_aura = Val::Bool(entry.has_required_aura);
+    table_set_static(state, info, "hasRequiredAura", has_aura);
     info
 }
 
@@ -803,11 +827,8 @@ pub(super) fn spell_power_costs_value(state: &mut LuaState, spell_id: u32) -> Lu
     };
     let list = create_table(state);
     for (index, cost) in costs.iter().enumerate() {
-        let points = {
-            let sim = borrow_state(state)?;
-            (min_cost_points(&sim, cost), total_cost_points(&sim, cost))
-        };
-        let info = spell_power_cost_table(state, cost, points);
+        let entry = power_cost_entry(&*borrow_state(state)?, cost);
+        let info = power_cost_entry_table(state, &entry);
         if let Val::Table(list) = list {
             table_set_num(state, list, (index + 1) as f64, info);
         }
@@ -890,6 +911,8 @@ fn get_spell_link(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Nil for a spell that the player and the pet do not know, also with a valid unit (VERIFIED on
+/// Retail and Mists, clean room answer 299). A range fact of the host is before this rule.
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = resolve_spell_argument(state, 1);
     let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_else(|| "target".to_string());
@@ -902,7 +925,7 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
             state.push(result.map_or(Val::Nil, Val::Bool));
             return Ok(1);
         }
-        if !spell_id.is_some_and(|id| spells::get_spell(id).is_some())
+        if !spell_id.is_some_and(|id| super::c_spell_book::is_known_or_in_book(&sim, id))
             || !crate::lua_api::globals::group_queries::unit_exists_in_state(&sim, &unit)
         {
             None
@@ -939,29 +962,18 @@ fn get_spell_subtext(state: &mut LuaState) -> LuaResult<u32> {
         state.push(subtext);
         return Ok(1);
     }
-    let Some(spell_id) = spell_id.filter(|&id| spells::spell_exists(id)) else {
+    let Some(spell) = spell_id.and_then(spells::get_spell) else {
         return Ok(0);
     };
-    let subtext = create_string_static(state, own_subtext(spell_id));
+    let subtext = create_string_static(state, spell.subtext);
     state.push(subtext);
     Ok(1)
 }
 
-#[cfg(not(classic_client_api))]
-fn own_subtext(spell_id: u32) -> &'static str {
-    spells::get_spell(spell_id).map_or("", |spell| spell.subtext)
-}
-
-/// The shared spell rows are those of Retail. Only the class spells of Era and Anniversary have
-/// rows of their client; the subtext of all other spells is empty.
-#[cfg(classic_client_api)]
-fn own_subtext(spell_id: u32) -> &'static str {
-    super::classic_class_trainer::spell_info(spell_id).map_or("", |spell| spell.subtext)
-}
-
 /// `C_Spell.GetSpellCooldown(spellID)` → `SpellCooldownInfo` table.
 ///
-/// Retail fields: `startTime, duration, isEnabled, isActive, modRate`.
+/// Retail fields: `startTime, duration, isEnabled, isActive, modRate`. No value for a spell that
+/// the client does not have.
 fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let is_text = matches!(stack_val(state, 1), Val::Str(_));
     if is_text && resolve_spell_argument(state, 1).is_none() {
@@ -981,6 +993,9 @@ fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         Some(spell_id) => spell_id,
         None => read_spell_number_or_name(state)?,
     };
+    if !has_cooldown_data(state, spell_id)? {
+        return Ok(0);
+    }
     push_spell_cooldown_info(state, spell_id)
 }
 
@@ -1115,20 +1130,13 @@ fn read_modeled_u32_spell_id(state: &LuaState) -> LuaResult<u32> {
     read_spell_number_or_name(state)
 }
 
+/// No value for a spell without charges, known or not (clean room answer 299).
 #[cfg(spell_display_api)]
 fn get_spell_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_duration_spell_identifier(state)?;
-    if uses_r17_duration_behavior()
-        && let Some(spell_id) = spell_id
-    {
-        let known = {
-            let sim = borrow_state(state)?;
-            spells::get_spell(spell_id).is_some()
-                || super::charge_state::read_charge_state(&sim, Some(spell_id)).is_some()
-        };
-        if !known {
-            return Ok(0);
-        }
+    let charges = super::charge_state::read_charge_state(&*borrow_state(state)?, spell_id);
+    if charges.is_none() {
+        return Ok(0);
     }
     super::charge_state::push_charge_duration(state, spell_id)
 }
@@ -1147,14 +1155,8 @@ fn get_spell_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         super::cooldown_duration::read_ignore_gcd(state, 2)
     };
-    if uses_r17_duration_behavior() {
-        let known = {
-            let sim = borrow_state(state)?;
-            spells::get_spell(spell_id).is_some() || sim.spell_cooldowns.contains_key(&spell_id)
-        };
-        if !known {
-            return Ok(0);
-        }
+    if !has_cooldown_data(state, spell_id)? {
+        return Ok(0);
     }
     let (start, seconds) = {
         let sim = borrow_state(state)?;
@@ -1199,6 +1201,13 @@ fn has_spell_data(state: &LuaState, id: u32) -> LuaResult<bool> {
     Ok(spells::spell_exists(id) || is_supplied_pet_spell(&*borrow_state(state)?, id))
 }
 
+/// The gate of the cooldown queries: the client has the spell, or the host gave it a cooldown.
+/// Whether the player knows the spell does not matter (VERIFIED on Retail and Mists, clean room
+/// answer 299).
+fn has_cooldown_data(state: &LuaState, id: u32) -> LuaResult<bool> {
+    Ok(has_spell_data(state, id)? || borrow_state(state)?.spell_cooldowns.contains_key(&id))
+}
+
 /// The vendor pet bar loads the data of each spell on it, so a spell that the
 /// host put on the bar or in the pet book exists without a catalog row.
 fn is_supplied_pet_spell(sim: &crate::lua_api::SimState, id: u32) -> bool {
@@ -1216,16 +1225,18 @@ fn is_spell_data_cached(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The passive attribute: that of a host mask, else that of the client table.
 #[cfg(modern_retail_api)]
 pub(crate) fn has_passive_attribute(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {
-    sim.spell_passive_attribute_masks
-        .get(&spell_id)
-        .is_some_and(|attributes| attributes & SPELL_PASSIVE_ATTRIBUTE_MASK != 0)
+    match sim.spell_passive_attribute_masks.get(&spell_id) {
+        Some(attributes) => attributes & SPELL_PASSIVE_ATTRIBUTE_MASK != 0,
+        None => spells::has_flag(spell_id, SpellFlag::Passive),
+    }
 }
 
 /// VERIFIED (Forever SpellDocumentation.lua:965–977): accepts a SpellIdentifier and returns bool.
-/// INFERRED (Forever): reuse Retail's host mask model; R88i.14 tests mask 64 on existing records.
-/// UNKNOWN (R88i.14): native table and field identity; the host mask map is empty by default.
+/// R88i.14: the client tests mask 64 on an existing record. INFERRED: that is `Attributes_0` of
+/// `SpellMisc`, and Forever does as Retail.
 #[cfg(modern_retail_api)]
 fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_retail_spell_identifier(
@@ -1235,23 +1246,13 @@ fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
         SPELL_PASSIVE_USAGE,
     )?;
     let is_passive = match spell_id {
-        Some(spell_id) if spell_id != 0 && spell_record_exists(spell_id) => {
+        Some(spell_id) if spells::spell_exists(spell_id) => {
             has_passive_attribute(&*borrow_state(state)?, spell_id)
         }
         _ => false,
     };
     state.push(Val::Bool(is_passive));
     Ok(1)
-}
-
-#[cfg(modern_retail_api)]
-fn spell_record_exists(spell_id: u32) -> bool {
-    // Forever's selected records come from the profile-aware runtime catalog.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        spells::get_spell(spell_id).is_some()
-    } else {
-        SPELL_DB.contains_key(&spell_id)
-    }
 }
 
 #[cfg(modern_retail_api)]
@@ -1307,11 +1308,7 @@ fn parse_retail_spell_number(number: f64, api: &str, usage: &str) -> LuaResult<O
 
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn record_ranged_auto_attack_spell(sim: &mut crate::lua_api::SimState, spell_id: u32) {
-    let metadata_selects_ranged_id = SPELL_DB
-        .get(&spell_id)
-        .and_then(|spell| spell.attributes_9)
-        .is_some_and(|attributes| attributes & RANGED_AUTO_ATTACK_ATTRIBUTE_MASK != 0);
-    if metadata_selects_ranged_id {
+    if spells::has_flag(spell_id, SpellFlag::RangedAutoAttack) {
         sim.ranged_auto_attack_spell_id = spell_id;
     }
 }

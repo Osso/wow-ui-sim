@@ -29,7 +29,7 @@ Forever 1.60.1.70707 uses the Camelot-specific trait, class, challenge, renown a
 
 - `src/lua_api/globals/currency_data.rs` — profile-selected currency list and seeded metadata.
 - `src/lua_api/state/defaults/lfg/forever.rs` — exact category, group and activity rows; `src/lua_api/state_defaults.rs` supplies corresponding example listings.
-- `src/spell_lookup.rs` — exact recipe spell metadata for the original asynchronous form loader.
+- `src/spell_lookup.rs` — the client rows of the recipe spells for the original asynchronous form loader.
 
 ## Tests asserting this spec
 

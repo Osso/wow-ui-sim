@@ -26,7 +26,7 @@ pub(crate) fn player_cast_args(
 }
 
 /// The name and rank that the 3.3.5 cast queries and events give. The rank is empty for a spell
-/// without a simulator record.
+/// without a subtext.
 pub(crate) fn spell_name_and_rank(spell_id: u32) -> Option<(&'static str, &'static str)> {
     let name = crate::spell_lookup::get_spell_name(spell_id)?;
     let rank = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);

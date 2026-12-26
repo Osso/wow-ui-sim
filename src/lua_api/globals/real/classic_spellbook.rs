@@ -47,7 +47,7 @@ fn book_spell(id: u32) -> BookSpell {
         spell: id,
         name: spell.map_or("", |spell| spell.name),
         rank: spell.map_or("", |spell| spell.subtext),
-        icon: spell.map_or(136243, |spell| spell.icon_file_data_id),
+        icon: spell.map_or(0, |spell| spell.icon_file_data_id),
     }
 }
 

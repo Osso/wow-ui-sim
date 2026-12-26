@@ -2196,12 +2196,8 @@ pub(super) fn dispatch_power_events(
 
 /// The unit and power token arguments of the power events; nothing for a type without a token.
 fn power_event_args(state: &mut LuaState, unit: &str, power_type: i32) -> Option<[Val; 2]> {
-    let token = match power_type {
-        16 => "ARCANE_CHARGES",
-        18 => "PAIN",
-        -2 | 0..=13 | 17 | 19 => crate::spell_power::power_type_name(power_type as i8),
-        _ => return None,
-    };
+    let power_type = i8::try_from(power_type).ok()?;
+    let token = crate::spell_power::power_type_token(power_type)?;
     let unit = crate::lua_api::methods::create_string(state, unit);
     let token = crate::lua_api::methods::create_string(state, token);
     Some([unit, token])

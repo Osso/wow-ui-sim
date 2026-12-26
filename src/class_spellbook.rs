@@ -7,7 +7,6 @@ use std::sync::OnceLock;
 
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::state::SimState;
-use crate::spells::SpellInfo;
 
 #[cfg(feature = "client-wrath")]
 const ROWS: &str = include_str!("../data/spellbook/wrath.tsv");
@@ -54,7 +53,6 @@ impl Tab {
 
 pub(crate) struct CatalogSpell {
     pub(crate) id: u32,
-    pub(crate) info: SpellInfo,
     pub(crate) passive: bool,
     #[cfg(feature = "client-wrath")]
     description: &'static str,
@@ -109,8 +107,6 @@ struct Catalog {
     /// Spells that the client does not put in the book.
     #[cfg(feature = "client-mists")]
     hidden: HashSet<u32>,
-    /// Pet abilities, which no tab lists. Era and Forever only.
-    pet_records: HashMap<u32, SpellInfo>,
 }
 
 fn catalog() -> &'static Catalog {
@@ -135,10 +131,6 @@ fn parse(rows: &'static str) -> Catalog {
             ["H", id] => {
                 catalog.hidden.insert(number(id));
             }
-            ["P", id, name, subtext, icon, school, target] => {
-                let record = spell_info([name, subtext, icon, school, target]);
-                catalog.pet_records.insert(number(id), record);
-            }
             _ => panic!("spellbook table: unknown row {row:?}"),
         }
     }
@@ -146,25 +138,11 @@ fn parse(rows: &'static str) -> Catalog {
 }
 
 fn parse_spell(fields: &[&'static str], tab: usize) -> CatalogSpell {
-    let &[
-        id,
-        name,
-        subtext,
-        icon,
-        level,
-        race_mask,
-        class_mask,
-        passive,
-        school,
-        target,
-        _description,
-    ] = fields
-    else {
+    let &[id, level, race_mask, class_mask, passive, _description] = fields else {
         panic!("spellbook table: spell row with {} fields", fields.len());
     };
     CatalogSpell {
         id: number(id),
-        info: spell_info([name, subtext, icon, school, target]),
         passive: passive == "1",
         #[cfg(feature = "client-wrath")]
         description: _description,
@@ -172,18 +150,6 @@ fn parse_spell(fields: &[&'static str], tab: usize) -> CatalogSpell {
         level: number(level),
         race_mask: number(race_mask),
         class_mask: number(class_mask),
-    }
-}
-
-/// The record of the name, rank, icon, school and target fields of a row.
-fn spell_info([name, subtext, icon, school, target]: [&'static str; 5]) -> SpellInfo {
-    SpellInfo {
-        name,
-        subtext,
-        icon_file_data_id: number(icon),
-        school_mask: number(school),
-        implicit_target: number(target),
-        attributes_9: None,
     }
 }
 
@@ -198,17 +164,11 @@ pub(crate) fn spell(id: u32) -> Option<&'static CatalogSpell> {
     catalog.by_id.get(&id).map(|&index| &catalog.spells[index])
 }
 
-/// The record of a spell of a tab or of a pet ability.
-pub(crate) fn record(id: u32) -> Option<&'static SpellInfo> {
-    let in_tab = spell(id).map(|spell| &spell.info);
-    in_tab.or_else(|| catalog().pet_records.get(&id))
-}
-
 /// Icon file IDs of all spells in the catalog.
 #[cfg(feature = "client-wrath")]
 pub(crate) fn icon_ids() -> impl Iterator<Item = u32> {
     let spells = catalog().spells.iter();
-    spells.map(|spell| spell.info.icon_file_data_id)
+    spells.filter_map(|spell| crate::spell_lookup::get_spell_icon(spell.id))
 }
 
 /// The General tab, then the tabs of the class.
@@ -351,7 +311,10 @@ pub(crate) fn bar_candidates(sim: &SimState) -> Vec<(i32, u32, &'static str)> {
     #[cfg(feature = "client-mists")]
     let spells = spells.filter(|spell| !catalog.hidden.contains(&spell.id));
     spells
-        .map(|spell| (spell.level, spell.id, spell.info.name))
+        .filter_map(|spell| {
+            let name = crate::spell_lookup::get_spell_name(spell.id)?;
+            Some((spell.level, spell.id, name))
+        })
         .collect()
 }
 

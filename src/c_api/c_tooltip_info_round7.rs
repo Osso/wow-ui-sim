@@ -9,7 +9,7 @@ use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, build_item_interaction_cleansing_tooltip, build_quest_party_progress_tooltip,
     build_unresolved_conversion_item_tooltip, format_global_text, global_text, item_quality_color,
-    named_color, tooltip_for_item_context, tooltip_for_spell,
+    named_color, tooltip_for_button_spell, tooltip_for_item_context,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table, table_get,
@@ -370,7 +370,7 @@ fn get_possession(state: &mut LuaState) -> LuaResult<u32> {
     if !crate::spell_lookup::spell_exists(spell_id) {
         return no_values();
     }
-    let tooltip = tooltip_for_spell(state, spell_id);
+    let tooltip = tooltip_for_button_spell(state, spell_id);
     state.push(tooltip);
     Ok(1)
 }

@@ -405,8 +405,8 @@ pub(crate) fn cancel_or_cast_spell(
     execute_spell_on_optional_unit(state, spell_id, unit)
 }
 
-/// An ID that the client does not have casts nothing and sends no event (INFERRED). A spell of
-/// the client without a simulator record is cast with its own cast time.
+/// An ID that the client does not have casts nothing and sends no event (INFERRED). Each
+/// spell of the client is cast with its own cast time.
 fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     let spell_id = request.spell_id;
     if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {

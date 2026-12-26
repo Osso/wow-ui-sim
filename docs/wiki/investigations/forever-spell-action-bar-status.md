@@ -24,7 +24,7 @@ Forever's full UI uses the same spell-passive and action-slot queries as Retail'
 ## Fix
 
 - Publish the two `C_Spell` queries on Retail 12.1.5 and Forever only; do not publish them on Mists or Wrath.
-- Use `spell_lookup::get_spell` for Forever's runtime-loaded catalog while preserving Retail's `SPELL_DB` lookup.
+- Use `spell_lookup::get_spell` for Forever's runtime-loaded catalog while Retail reads its [client spell table](../../specs/client-spell-table.md).
 - Publish only `C_ActionBar.FindSpellActionButtons` on Forever through the existing direct-slot model. Keep the other action-bar slot queries and the Mists/Wrath empty producer unchanged.
 
 ## Behavioral proof

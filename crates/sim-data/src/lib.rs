@@ -88,8 +88,6 @@ pub mod specializations;
 pub mod spell_descriptions;
 #[path = "../data/spell_effects.rs"]
 pub mod spell_effects;
-#[path = "../data/spells.rs"]
-pub mod spells;
 #[path = "../data/traits.rs"]
 pub mod traits;
 #[path = "../data/ui_maps.rs"]

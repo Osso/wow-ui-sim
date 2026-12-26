@@ -49,6 +49,7 @@ fn forever_action_button_spell_status_uses_passive_and_bar_inputs() {
             'known non-passive spell off all bars must be missing')
         assert(C_Spell.IsSpellPassive(131), 'seeded passive mask is honored')
         assert(not C_Spell.IsSpellPassive(0), 'ID 0 is not passive')
+        assert(C_Spell.IsSpellPassive(81), 'Dodge has the attribute in the client table')
         assert(C_Spell.IsRangedAutoAttackSpell(467))
         assert(not C_Spell.IsRangedAutoAttackSpell(782))
         "#,

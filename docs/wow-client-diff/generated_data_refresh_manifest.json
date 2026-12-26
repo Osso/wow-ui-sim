@@ -1,17 +1,6 @@
 {
   "generated_files": [
     {
-      "path": "crates/sim-data/data/spells.rs",
-      "source": "data/spell-catalog/70391-refresh-source.json",
-      "source_build": "12.1.5.70391",
-      "source_sha256": "f09e793705340f96cb8941ddafcbe6c2e0328bb1d25c6f02c1422fde16469658",
-      "sha256": "6927f7767b31c67976952f1eda4262eb442d2fd9b097917bc07f17e549372180",
-      "bytes": 2751046,
-      "lines": 100558,
-      "mode": "wow-cli generate spells --csv-dir <pinned 70391>",
-      "scope": "full regeneration (5a5f9cca21, dd6800bdd3); source_sha256 is SpellMisc.csv"
-    },
-    {
       "path": "src/lua_api/globals/enum_data/missing_enums.lua",
       "source": "~/Repos/wowless/data/products/wow/globals.yaml",
       "sha256": "f64c5d4ebdff41fb1f2329fece14396bb3c1ed31e449be4c4467cb3a2175759e",
@@ -21,9 +10,9 @@
     {
       "path": "src/lua_api/globals/enum_data/missing_constants.lua",
       "source": "docs/wow-client-diff/diff_constants_missing.txt",
-      "sha256": "d5fcc4b6a4d197bb9090cb6c996b022cb9807f8dc19b693e26d1a25111c402ff",
-      "bytes": 135511,
-      "lines": 1420
+      "sha256": "582f00dd1de73fc760954519faf47d93bbcbf0acd6124a84e6b4de6d4a7862ac",
+      "bytes": 18530,
+      "lines": 225
     }
   ]
 }

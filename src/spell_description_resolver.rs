@@ -3,6 +3,7 @@
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::state::SimState;
 
+pub(crate) mod amount_text;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod effect;
 #[cfg(feature = "client-wowforever")]
@@ -113,7 +114,7 @@ fn select_positive_aura_branch<'a>(
     let (index, digits) = parse_number_prefix(token);
     let branches = token[digits..].strip_prefix(">0")?;
     let (positive, otherwise, consumed) = parse_two_branch_conditional(branches)?;
-    let amount = retail_effects::amount(sim, spell_id, index?)?;
+    let amount = retail_effects::amount(sim, spell_id, index?)?.abs();
     Some((
         if amount > 0.0 {
             positive
@@ -239,19 +240,47 @@ fn replace_expressions(sim: &SimState, spell_id: u32, text: &str) -> String {
             return out;
         };
         let expression = &rest[expression_start..expression_start + end];
-        let numeric = replace_expression_variables(sim, spell_id, expression);
-        match evaluate_number_expression(&numeric) {
-            Some(value) => out.push_str(&format_tooltip_value(value)),
-            // Forever: an unevaluable amount drops (audit-60 precedent);
-            // Retail keeps its established cleanup text unchanged.
-            #[cfg(feature = "client-wowforever")]
-            None if !expression_vars_resolved(sim, spell_id, expression) => {}
-            None => out.push_str(&cleanup_control_tokens(expression)),
-        }
         rest = &rest[expression_start + end + 1..];
+        let decimals = expression_decimals(rest);
+        if decimals.is_some() {
+            rest = &rest[2..];
+        }
+        out.push_str(&expression_text(
+            sim,
+            spell_id,
+            expression,
+            decimals.unwrap_or(0),
+        ));
     }
     out.push_str(rest);
     out
+}
+
+/// The N of `${...}.N`, from the text after the brace.
+fn expression_decimals(rest: &str) -> Option<usize> {
+    let digit = rest.strip_prefix('.')?.chars().next()?.to_digit(10)?;
+    Some(digit as usize)
+}
+
+fn expression_text(sim: &SimState, spell_id: u32, expression: &str, decimals: usize) -> String {
+    if let Some((low, high)) = spread_limits(expression) {
+        return amount_text::points_text(sim, low, high);
+    }
+    let numeric = replace_expression_variables(sim, spell_id, expression);
+    match evaluate_number_expression(&numeric) {
+        Some(value) => amount_text::expression_text(sim, value, decimals),
+        // Forever: an unevaluable amount drops (audit-60 precedent);
+        // Retail keeps its established cleanup text unchanged.
+        #[cfg(feature = "client-wowforever")]
+        None if !expression_vars_resolved(sim, spell_id, expression) => String::new(),
+        None => cleanup_control_tokens(expression),
+    }
+}
+
+/// `${280:360}` in the generated texts: the limits of an amount with a spread.
+fn spread_limits(expression: &str) -> Option<(f64, f64)> {
+    let (low, high) = expression.split_once(':')?;
+    Some((low.parse().ok()?, high.parse().ok()?))
 }
 
 fn replace_expression_variables(sim: &SimState, spell_id: u32, expression: &str) -> String {
@@ -304,6 +333,7 @@ fn expression_vars_resolved(sim: &SimState, spell_id: u32, expression: &str) -> 
     true
 }
 
+/// INFERRED: a `$<variable>` has the form of a `${...}`, because its text is one.
 fn replace_angle_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
     let damage =
         named_variable_value(sim, spell_id, "damage").or_else(|| spell_amount(sim, spell_id, 1));
@@ -311,19 +341,22 @@ fn replace_angle_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
         named_variable_value(sim, spell_id, "shield").or_else(|| shield_amount(sim, spell_id));
     let mut out = text.to_owned();
     if let Some(damage) = damage {
-        out = out.replace("$<damage>", &format_tooltip_value(damage));
+        out = out.replace("$<damage>", &amount_text::expression_text(sim, damage, 0));
     }
     if let Some(value) = spell_amount(sim, spell_id, 1) {
-        out = out.replace("$<damageValue>", &format_tooltip_value(value));
+        out = out.replace(
+            "$<damageValue>",
+            &amount_text::expression_text(sim, value, 0),
+        );
     }
     if let Some(shield) = shield {
-        out = out.replace("$<shield>", &format_tooltip_value(shield));
+        out = out.replace("$<shield>", &amount_text::expression_text(sim, shield, 0));
     }
 
     for (name, _expression) in spell_variables(spell_id) {
         let token = format!("$<{name}>");
         if let Some(value) = named_variable_value(sim, spell_id, name) {
-            out = out.replace(&token, &format_tooltip_value(value));
+            out = out.replace(&token, &amount_text::expression_text(sim, value, 0));
         }
     }
 
@@ -523,7 +556,13 @@ fn display_value_token(
     }
     let (value, consumed) = parse_value_token(sim, spell_id, token)?;
     *last = value;
-    let display = format_tooltip_value(value);
+    let display = match variable_letter(sim, token) {
+        Some('s' | 'S' | 'm' | 'M' | 'o' | 'O' | 'c' | 'C' | 'p' | 'P') => {
+            amount_text::amount_text(sim, value)
+        }
+        Some('t') => amount_text::period_text(value),
+        _ => format_tooltip_value(value),
+    };
     #[cfg(feature = "client-wowforever")]
     let display = if forever_effects::is_duration_token(spell_id, token) {
         format_forever_spell_duration(value)
@@ -531,6 +570,15 @@ fn display_value_token(
         display
     };
     Some((display, consumed))
+}
+
+/// The letter of a variable of a spell; none for a value of the player.
+fn variable_letter(sim: &SimState, token: &str) -> Option<char> {
+    let (_, digits) = parse_number_prefix(token);
+    parse_special_value_token(sim, token)
+        .is_none()
+        .then(|| token[digits..].chars().next())
+        .flatten()
 }
 
 // INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs;
@@ -587,13 +635,13 @@ fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option
         #[cfg(feature = "retail-12-1-5")]
         'a' => retail_effects::radius(spell_id, index)?,
         #[cfg(feature = "retail-12-1-5")]
-        'w' => retail_effects::amount(sim, spell_id, index)?,
+        'w' => retail_effects::amount(sim, spell_id, index)?.abs(),
         'x' => spell_count(spell_id, index),
         't' => spell_tick_time_value(spell_id, index)?,
         // Forever (R88h276): `$w` binds the same effect index as `$s`;
         // 467 uses `$w` in both texts, 1244 mixes `$s`/`$w` per field.
         #[cfg(feature = "client-wowforever")]
-        'w' => forever_effects::amount(sim, spell_id, index)?,
+        'w' => forever_effects::amount(sim, spell_id, index)?.abs(),
         'u' => spell_stack_count(spell_id),
         'h' => spell_proc_chance(spell_id),
         's' | 'm' => spell_amount(sim, spell_id, index)?,
@@ -822,16 +870,17 @@ fn spell_proc_chance(_spell_id: u32) -> f64 {
     0.0
 }
 
+/// VERIFIED (answer 319): each number and each step has 32 bits.
 fn evaluate_number_expression(expression: &str) -> Option<f64> {
     let tokens = tokenize_expression(expression)?;
     let mut parser = NumberExpressionParser { tokens, index: 0 };
     let value = parser.parse_sum()?;
-    (parser.index == parser.tokens.len()).then_some(value)
+    (parser.index == parser.tokens.len()).then_some(f64::from(value))
 }
 
 #[derive(Clone, Copy)]
 enum NumberToken {
-    Number(f64),
+    Number(f32),
     Plus,
     Minus,
     Star,
@@ -875,7 +924,7 @@ fn operator_token(ch: char) -> Option<NumberToken> {
     }
 }
 
-fn parse_number_token(expression: &str, index: &mut usize) -> Option<f64> {
+fn parse_number_token(expression: &str, index: &mut usize) -> Option<f32> {
     let bytes = expression.as_bytes();
     let start = *index;
     match bytes.get(*index).copied().map(char::from)? {
@@ -1031,7 +1080,7 @@ struct NumberExpressionParser {
 }
 
 impl NumberExpressionParser {
-    fn parse_sum(&mut self) -> Option<f64> {
+    fn parse_sum(&mut self) -> Option<f32> {
         let mut value = self.parse_product()?;
         while let Some(token) = self.current() {
             match token {
@@ -1049,7 +1098,7 @@ impl NumberExpressionParser {
         Some(value)
     }
 
-    fn parse_product(&mut self) -> Option<f64> {
+    fn parse_product(&mut self) -> Option<f32> {
         let mut value = self.parse_factor()?;
         while let Some(token) = self.current() {
             match token {
@@ -1071,7 +1120,7 @@ impl NumberExpressionParser {
         Some(value)
     }
 
-    fn parse_factor(&mut self) -> Option<f64> {
+    fn parse_factor(&mut self) -> Option<f32> {
         match self.current()? {
             NumberToken::Number(value) => {
                 self.index += 1;
@@ -1084,13 +1133,13 @@ impl NumberExpressionParser {
             NumberToken::LeftParen => self.parse_group(),
             NumberToken::Ceil => {
                 self.index += 1;
-                self.parse_group().map(f64::ceil)
+                self.parse_group().map(f32::ceil)
             }
             _ => None,
         }
     }
 
-    fn parse_group(&mut self) -> Option<f64> {
+    fn parse_group(&mut self) -> Option<f32> {
         if !matches!(self.current(), Some(NumberToken::LeftParen)) {
             return None;
         }
@@ -1317,7 +1366,7 @@ mod tests {
         sim.player.stats.intellect = 100.0;
         assert_eq!(
             resolve_text(&sim, 133, "Fire $s1 over $d.", 0),
-            "Fire 60.9 over 4 sec."
+            "Fire 60 over 4 sec."
         );
         assert_eq!(
             resolve_text(&sim, 1243, "Stamina by $s1 for $d.", 0),
@@ -1329,6 +1378,32 @@ mod tests {
             resolve_text(&sim, 430, "Restores ${($s1/5)*$d} mana over $d.", 0),
             "Restores 151 mana over 18 sec."
         );
+    }
+
+    #[test]
+    fn marked_amounts_of_the_generated_texts_are_formatted() {
+        let sim = SimState::default();
+        sim.cvars.set_temporary("breakUpLargeNumbers", "1");
+        let text = "Restores ${14000} health and ${280:360} mana, 1500 times, by ${5/2}.1%.";
+        assert_eq!(
+            resolve_text(&sim, 0, text, 0),
+            "Restores 14,000 health and 280 to 360 mana, 1500 times, by 2.5%."
+        );
+    }
+
+    #[test]
+    fn a_value_of_the_player_is_not_a_variable_of_a_spell() {
+        let sim = SimState::default();
+        for (token, letter) in [
+            ("s1", Some('s')),
+            ("390578s2", Some('s')),
+            ("M1", Some('M')),
+            ("t1", Some('t')),
+            ("MHP", None),
+            ("AP", None),
+        ] {
+            assert_eq!(variable_letter(&sim, token), letter, "{token}");
+        }
     }
 
     #[test]

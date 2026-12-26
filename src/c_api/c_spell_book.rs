@@ -965,9 +965,7 @@ fn c_spell_book_get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u
         state.push(Val::Nil);
         return Ok(1);
     };
-    let icon_id = spellbook_data::spell_metadata(entry.spell_id)
-        .map(|(_, _, icon)| icon)
-        .unwrap_or(136243);
+    let (_, _, icon_id) = spellbook_data::spell_metadata(entry.spell_id).unwrap_or_default();
     state.push(Val::Num(icon_id as f64));
     Ok(1)
 }
@@ -1383,6 +1381,17 @@ fn base_spells(sim: &SimState, spell_id: u32) -> Vec<u32> {
     steps.split_off(1)
 }
 
+/// The known gate of `C_Spell.IsSpellInRange` (VERIFIED on Retail and Mists, clean room answer
+/// 299): the player or the pet knows the spell, or the book of the player has it or a spell that
+/// it overrides as a normal item.
+pub(crate) fn is_known_or_in_book(sim: &SimState, spell_id: u32) -> bool {
+    let has_item = |id| bank_has_item(sim, id, PLAYER_SPELL_BANK);
+    bank_knows_spell(sim, spell_id, PLAYER_SPELL_BANK)
+        || bank_knows_spell(sim, spell_id, PET_SPELL_BANK)
+        || has_item(spell_id)
+        || base_spells(sim, spell_id).into_iter().any(has_item)
+}
+
 /// `includeOverrides`, true by default, adds the spells that the given spell overrides. It never
 /// goes from a base to its override (VERIFIED, clean room 279).
 fn is_in_book(state: &LuaState, spell_id: u32, bank: i32) -> LuaResult<bool> {
@@ -1654,8 +1663,7 @@ fn spell_book_item_type(entry: &spellbook_data::SpellBookEntry) -> f64 {
 
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
-    let (name, _, icon_id) =
-        spellbook_data::spell_metadata(entry.spell_id).unwrap_or(("Unknown", "", 136243));
+    let (name, _, icon_id) = spellbook_data::spell_metadata(entry.spell_id).unwrap_or_default();
     let name_val = create_string_static(state, name);
     let sub_name_val = create_string_static(state, "");
 

@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_spell_table import CLIENTS, DATA, build_table, check_table, read_table, write_table
+from gen_spell_table import CLIENTS, DATA, Spell, build_table, check_table, read_table, write_table
 
 FIXTURE = DATA.parent / "testdata/spells_fixture.bin"
 SPELL_NAME = """ID,Name_lang
@@ -22,31 +22,48 @@ SPELL_NAME = """ID,Name_lang
 44511,No Icon
 4,No Misc Row
 """
-SPELL_MISC = """SpellID,DifficultyID,SpellIconFileDataID
-7,2,999
-7,0,135812
-300,0,11
-70000,0,135812
-20,0,136243
-44511,0,0
-4,5,12
+SPELL_MISC = """SpellID,DifficultyID,SpellIconFileDataID,SchoolMask,Attributes_0,Attributes_9
+7,2,999,127,96,0
+7,0,135812,4,0,0
+300,0,11,16,65,0
+70000,0,135812,1,33,0
+20,0,136243,2,16,16777217
+44511,0,0,0,96,-1
+4,5,12,4,64,0
+"""
+SPELL = """ID,NameSubtext_lang
+70000,Rang 1
+7,Rank 1
+300,Rank 1
+"""
+SPELL_EFFECT = """SpellID,DifficultyID,EffectIndex,ImplicitTarget_0
+7,0,1,1
+7,0,0,6
+300,4,0,6
+70000,0,0,25
 """
 ROWS = [
-    (4, "No Misc Row", 0),
-    (7, "Fireball", 135812),
-    (20, "", 136243),
-    (300, "Fireball", 11),
-    (44511, "No Icon", 0),
-    (70000, "Épée", 135812),
+    (4, Spell("No Misc Row")),
+    (7, Spell("Fireball", 135812, "Rank 1", school=4, target=6)),
+    (20, Spell("", 136243, school=2, flags=4)),
+    (300, Spell("Fireball", 11, "Rank 1", school=16, flags=1)),
+    (44511, Spell("No Icon", flags=7)),
+    (70000, Spell("Épée", 135812, "Rang 1", school=1, target=25, flags=2)),
 ]
+SOURCES = {
+    "SpellName": SPELL_NAME,
+    "SpellMisc": SPELL_MISC,
+    "Spell": SPELL,
+    "SpellEffect": SPELL_EFFECT,
+}
 
 
 class SpellTableTest(unittest.TestCase):
-    def test_a_table_has_the_names_and_icons_of_its_source_tables(self):
+    def test_a_table_has_the_values_of_its_source_tables(self):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
-            (folder / "era-SpellName.csv").write_text(SPELL_NAME)
-            (folder / "era-SpellMisc.csv").write_text(SPELL_MISC)
+            for table, text in SOURCES.items():
+                (folder / f"era-{table}.csv").write_text(text)
             write_table("era", folder, folder)
             data = (folder / "spells_era.bin").read_bytes()
             self.assertEqual(read_table(data), ROWS)
@@ -56,10 +73,16 @@ class SpellTableTest(unittest.TestCase):
             self.assertEqual(counts, [6, 2, 1])
 
     def test_a_different_table_is_refused(self):
-        spells = {spell: (name, icon) for spell, name, icon in ROWS}
+        spells = dict(ROWS)
         data = build_table(spells)
         check_table(data, spells)
-        changes = ({7: ("Frostbolt", 135812)}, {7: ("Fireball", 1)}, {8: ("New", 1)})
+        fireball = spells[7]
+        changes = (
+            {7: fireball._replace(name="Frostbolt")},
+            {7: fireball._replace(icon=1)},
+            {7: fireball._replace(subtext="Rank 2")},
+            {8: Spell("New", 1)},
+        )
         for change in changes:
             with self.subTest(change), self.assertRaises(ValueError):
                 check_table(data, spells | change)

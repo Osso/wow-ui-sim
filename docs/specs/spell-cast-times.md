@@ -79,7 +79,7 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   profession lines, and then the pet book. A cast reads the player's book only. Wrath reads the
   slot records of its own book for both.
 - [ ] Era, Anniversary and Forever: each spell of a `Pet - ` skill line has a record by ID
-  (name, rank, icon, school, target) from the client's tables, so a query by name of a pet book
+  in the [client spell table](client-spell-table.md), so a query by name of a pet book
   spell gives a record. No tab of the player has these spells and no query by name finds them
   without the pet book. Test: `tests/ranked_spell_names.rs`.
 - [ ] A name or a rank that the player does not know casts nothing, on every client.
@@ -96,11 +96,9 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   checked and still cast the spell. Known gaps: the exception list of the client (INFERRED: the
   spells of the scenario step) and the slot subtypes that skip the test. Tests:
   `tests/combat_verbs.rs`, module `unknown_spells`; `tests/known_and_book_spells.rs`.
-- [x] A spell of the client without a simulator record (most item spells and recipes) is cast with
-  its own time. Its name comes from the item and recipe data; without a name there it is
-  `Spell <ID>`. Known gaps: its icon is the question mark, it counts as a spell without a target,
-  and on Retail, PTR and Forever it has the default global cooldown and no own cooldown, except the
-  use spell of an item (see [item use](item-use.md)). Tests:
+- [x] An item spell and a recipe are cast with their own time and target. A spell with an empty
+  name is `Spell <ID>`. Known gap: on Retail, PTR and
+  Forever such a spell has the default global cooldown and no own cooldown, except the use spell of an item (see [item use](item-use.md)). Tests:
   `the_spells_of_a_mount_an_item_and_a_recipe_are_cast`, `the_spell_of_a_toy_is_cast`.
 - [x] `CastSpellByName` finds a collected mount (VERIFIED on Retail for a known mount spell, clean
   room answer 248; INFERRED elsewhere). Test: `the_name_of_a_collected_mount_is_cast`.
@@ -134,17 +132,13 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   spell, ID and milliseconds as little endian u32, sorted by ID.
 - The tables have all spells of the client: Retail 12.1.5.70783, PTR 12.1.7.70493,
   Forever 1.60.1.70707, Mists, Wrath and Era.
-- Retail and PTR: the catalogue includes the 917 spells of the class skill lines and
-  specializations (`data/db2/retail-12.1.5.70783/SpellMisc-class-spellbook-subset.csv`), with
-  name, subtext, icon, school and first target. VERIFIED: names, icons, schools and targets of
-  PTR 12.1.7.70493 are equal. Before, 800 of them had no record, for example Judgment 20271.
 - The Wrath values are from build 3.4.3.53788. The tool source has no table of
   3.3.5a (12340); a difference between the two builds is UNVERIFIED.
 - `isTradeSkill` of `UnitCastingInfo` and `UnitChannelInfo` is `SpellMisc.Attributes[0]`
   bit 0x20 of the spell: true for a recipe, false for gathering, Disenchant and a spell
   without a row (clean room answer 282, VERIFIED on Retail, PTR, Mists and Forever;
-  INFERRED on Era, Anniversary and on Wrath 3.3.5a, whose table is from build 3.4.3.53788). `data/trade_spells/` has the spell IDs, for all
-  spells of the client. Ten enchanting recipes of the Era profession data do not have the bit.
+  INFERRED on Era, Anniversary and on Wrath 3.3.5a, whose table is from build 3.4.3.53788). The attribute is in the
+  [client spell table](client-spell-table.md). Ten enchanting recipes of the Era profession data do not have the bit.
 - VERIFIED (same answer): a spell ID without a `SpellName` row gives no values. Lua cannot cast
   such an ID. Known gap: a cast of `A_Admin` with such an ID gives values, except on Wrath.
 - Haste, talents and forms do not change the time. The native

@@ -125,14 +125,14 @@ OPERATORS = {
 }
 
 
-def arithmetic(expression):
-    """Evaluate the `${...}` arithmetic of a spell description."""
+def arithmetic(expression, precision=lambda value: value):
+    """Evaluate the `${...}` arithmetic of a spell description. `precision` rounds each step."""
 
     def walk(node):
         if isinstance(node, ast.Constant):
-            return node.value
+            return precision(node.value)
         if isinstance(node, ast.BinOp):
-            return OPERATORS[type(node.op)](walk(node.left), walk(node.right))
+            return precision(OPERATORS[type(node.op)](walk(node.left), walk(node.right)))
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return -walk(node.operand)
         raise ValueError(expression)
@@ -182,6 +182,8 @@ class SpellText:
     """Resolve spell description tokens from SpellEffect and related tables."""
 
     TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])([123])?(?![A-Za-z])")
+
+    EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
 
     def __init__(self, tables):
         self.spells = tables.by_id("Spell")
@@ -270,16 +272,16 @@ class SpellText:
             text = number(value)
         return str(value) if numeric else text
 
-    def resolve(self, spell, text):
-        def expression(match):
-            body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match.group(1))
-            try:
-                return number(arithmetic(body))
-            except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
-                return match.group(0)
+    def expression(self, spell, match):
+        body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match.group(1))
+        try:
+            return number(arithmetic(body))
+        except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
+            return match.group(0)
 
+    def resolve(self, spell, text):
         text = strip_conditionals(text)
-        text = re.sub(r"\$\{([^}]*)\}(?:\.\d)?", expression, text)
+        text = self.EXPRESSION.sub(lambda m: self.expression(spell, m), text)
         text = self.TOKEN.sub(lambda m: self.token(spell, m, False), text)
         text = re.sub(r"(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);", self.plural, text)
         return re.sub(r"\$[gG]([^:;]*):[^;]*;", r"\1", text)

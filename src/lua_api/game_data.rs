@@ -193,8 +193,7 @@ pub enum SpellTargetType {
     SelfOnly,
 }
 
-/// Classify a spell by its target type using the `implicit_target` field
-/// from SpellEffect.db2 (auto-generated into `crates/sim-data/data/spells.rs`).
+/// Classify a spell by its target type using the first target of the client table.
 ///
 /// ImplicitTarget_0 values (from first effect, DifficultyID=0):
 ///   1=CASTER, 6=TARGET_ENEMY, 18=DEST_CASTER, 21=TARGET_ALLY,

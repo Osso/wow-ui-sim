@@ -418,9 +418,10 @@ fn test_clear_lines_clears_spell_id() {
     assert!(is_nil, "ClearLines should clear spell_id");
 }
 
-/// Spell 3 has no simulator record: the tooltip has only the name.
+/// Spell 3 has no description. Its cost and its cast time are in the tables
+/// of all clients.
 #[test]
-fn a_spell_without_a_simulator_record_shows_its_name() {
+fn an_unused_spell_shows_its_name_cost_and_cast_time() {
     WowLuaEnv::new()
         .unwrap()
         .exec(
@@ -433,8 +434,10 @@ fn a_spell_without_a_simulator_record_shows_its_name() {
                 show()
                 local name, id = GameTooltip:GetSpell()
                 assert(name == "Word of Mass Recall (OLD)" and id == 3, tostring(name))
-                assert(GameTooltip:NumLines() == 1, GameTooltip:NumLines())
+                assert(GameTooltip:NumLines() == 3, GameTooltip:NumLines())
                 assert(GameTooltip:GetLeftLine(1):GetText() == name)
+                assert(GameTooltip:GetLeftLine(2):GetText() == MANA_COST:format(10))
+                assert(GameTooltip:GetLeftLine(3):GetText() == SPELL_CAST_TIME_SEC:format(20))
             end
             "#,
         )

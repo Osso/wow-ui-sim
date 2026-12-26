@@ -10,11 +10,10 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 /// `GetSpellBaseCooldown(spellID)` returns `(cooldownMS, gcdMS)` without haste and charges.
-/// INFERRED: an unknown spell gives nothing. On Retail, PTR and Forever a spell without a simulator
-/// record also gives nothing, because the tables do not have its cooldown.
+/// A spell that the client does not have gives nothing (clean room answer 299).
 fn get_spell_base_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    if !crate::spell_recovery::has_cooldown_data(spell_id) {
+    if !crate::spell_lookup::spell_exists(spell_id) {
         return Ok(0);
     }
     let (cooldown, global) = crate::spell_recovery::base_cooldown_ms(spell_id);

@@ -1,7 +1,10 @@
 //! Pet action, possession and totem setters for the clients without Retail tooltip data. The rules are
 //! those of Mists 5.5.4 (clean room answer 195); INFERRED for the other clients.
 
-use super::content::{apply_tooltip_lines, plain_tooltip_line, replace_with_spell_then_show};
+use super::content::{
+    apply_tooltip_lines, plain_tooltip_line, replace_with_button_spell_then_show,
+    replace_with_spell_then_show,
+};
 use super::merchant_loot::{position, row_argument};
 use crate::c_api::c_tooltip_info_totem::format_remaining_time;
 use crate::c_api::helpers::global_val;
@@ -35,7 +38,7 @@ fn set_possession(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let slot = row_argument(state, 2)?;
     if let Some(spell_id) = possess_spell(state, slot)? {
-        replace_with_spell_then_show(state, tooltip_id, spell_id)?;
+        replace_with_button_spell_then_show(state, tooltip_id, spell_id)?;
     }
     Ok(0)
 }

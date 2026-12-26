@@ -18,8 +18,8 @@
 
 - `src/c_api/c_zone_ability_icon.rs`: catalog query, secret authentication and exact u32 validation.
 - `src/lua_api/globals/missing_surface/zone_ability.rs`: existing namespace/state setup calls the modeled registrar; placeholder query removed.
-- `data/spells.rs`: generated catalog, including required Skyward Ascent372610 sourced through `SpellMisc.SpellID`, not the unrelated row-ID372610.
-- `src/bin/wow_cli/gen_spells.rs`: baseline required-ID selection retains372610 for normal regeneration; no new runtime fallback or CLI flag.
+- [Client spell table](client-spell-table.md): the icon, for example of Skyward Ascent 372610.
+- `src/bin/wow_cli/gen_spells.rs`: the required IDs keep the description of 372610.
 
 ## Tests asserting this spec
 

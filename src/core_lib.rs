@@ -117,6 +117,7 @@ pub mod spell_description_resolver;
 pub mod spell_descriptions;
 pub mod spell_lookup;
 pub mod spell_power;
+pub mod spell_ranges;
 pub mod spell_recovery;
 pub mod spells;
 pub mod stack;
@@ -125,7 +126,6 @@ pub mod texture;
 pub mod toc;
 #[cfg(feature = "gui")]
 pub mod tooltip_measure;
-pub mod trade_spells;
 #[cfg(feature = "client-wowforever")]
 pub use c_api::forever_talents::catalog as traits;
 #[cfg(not(feature = "client-wowforever"))]

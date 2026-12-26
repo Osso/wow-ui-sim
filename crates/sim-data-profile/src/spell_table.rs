@@ -1,10 +1,11 @@
-//! The name and the icon of each spell of the active client, written by
+//! The name, the icon and some attributes of each spell of the active client, written by
 //! `tools/gen_spell_table.py`. That file has the layout. Lookups search the bytes; nothing is
 //! loaded at start.
 
-const HEADER_BYTES: usize = 8;
+const HEADER_BYTES: usize = 12;
 const WORD_BYTES: usize = 4;
-const ICON_INDEX_BYTES: usize = 2;
+const INDEX_BYTES: usize = 2;
+const DETAIL_BYTES: usize = 8;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_retail.bin");
@@ -20,11 +21,32 @@ static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_wrath.bin");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_era.bin");
 
-/// Icon 0: the client has none for the spell. The name can be empty.
+/// One attribute of a spell. The values are those of the generator.
+#[derive(Clone, Copy, Debug)]
+#[repr(u16)]
+pub enum SpellFlag {
+    Passive = 1,
+    TradeSpell = 2,
+    RangedAutoAttack = 4,
+}
+
+/// Icon 0: the client has none for the spell. The name can be empty. The other values are 0 or
+/// empty where the client has none.
 #[derive(Debug, PartialEq, Eq)]
 pub struct SpellRow {
     pub name: &'static str,
     pub icon: u32,
+    pub subtext: &'static str,
+    pub school_mask: u8,
+    /// `ImplicitTarget_0` of the first effect.
+    pub implicit_target: u8,
+    flags: u16,
+}
+
+impl SpellRow {
+    pub fn has(&self, flag: SpellFlag) -> bool {
+        self.flags & flag as u16 != 0
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -47,20 +69,29 @@ impl SpellTable {
         let offsets = HEADER_BYTES + spells * WORD_BYTES;
         let icons = offsets + spells * WORD_BYTES;
         let icon_indexes = icons + self.icon_count() * WORD_BYTES;
-        let names = icon_indexes + spells * ICON_INDEX_BYTES;
-        let icon = self.u16_at(icon_indexes + index * ICON_INDEX_BYTES);
+        let detail_indexes = icon_indexes + spells * INDEX_BYTES;
+        let details = detail_indexes + spells * INDEX_BYTES;
+        let texts = details + self.detail_count() * DETAIL_BYTES;
+        let text = |offset| self.text(texts + self.u32_at(offset) as usize);
+        let icon = usize::from(self.u16_at(icon_indexes + index * INDEX_BYTES));
+        let detail_index = usize::from(self.u16_at(detail_indexes + index * INDEX_BYTES));
+        let detail = details + detail_index * DETAIL_BYTES;
         Some(SpellRow {
-            name: self.name(names + self.u32_at(offsets + index * WORD_BYTES) as usize),
-            icon: self.u32_at(icons + usize::from(icon) * WORD_BYTES),
+            name: text(offsets + index * WORD_BYTES),
+            icon: self.u32_at(icons + icon * WORD_BYTES),
+            subtext: text(detail),
+            school_mask: self.bytes[detail + 4],
+            implicit_target: self.bytes[detail + 5],
+            flags: self.u16_at(detail + 6),
         })
     }
 
-    /// The name from the byte offset to the next zero byte.
-    fn name(self, start: usize) -> &'static str {
-        let name = std::ffi::CStr::from_bytes_until_nul(&self.bytes[start..]);
-        name.expect("a zero byte ends each spell name")
+    /// The text from the byte offset to the next zero byte.
+    fn text(self, start: usize) -> &'static str {
+        let text = std::ffi::CStr::from_bytes_until_nul(&self.bytes[start..]);
+        text.expect("a zero byte ends each text")
             .to_str()
-            .expect("spell names are UTF-8")
+            .expect("the texts are UTF-8")
     }
 
     /// Position of the spell in the ascending IDs.
@@ -85,6 +116,10 @@ impl SpellTable {
         self.u32_at(WORD_BYTES) as usize
     }
 
+    fn detail_count(self) -> usize {
+        self.u32_at(2 * WORD_BYTES) as usize
+    }
+
     fn u32_at(self, offset: usize) -> u32 {
         let bytes = &self.bytes[offset..offset + WORD_BYTES];
         u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])
@@ -104,18 +139,35 @@ mod tests {
         bytes: include_bytes!("../testdata/spells_fixture.bin"),
     };
 
-    fn row(name: &'static str, icon: u32) -> Option<SpellRow> {
-        Some(SpellRow { name, icon })
+    #[test]
+    fn a_row_has_the_values_of_the_generator() {
+        let rows = [
+            (4, "No Misc Row", 0, "", [0, 0], 0),
+            (7, "Fireball", 135812, "Rank 1", [4, 6], 0),
+            (20, "", 136243, "", [2, 0], 4),
+            (300, "Fireball", 11, "Rank 1", [16, 0], 1),
+            (44511, "No Icon", 0, "", [0, 0], 7),
+            (70000, "Épée", 135812, "Rang 1", [1, 25], 2),
+        ];
+        for (id, name, icon, subtext, [school_mask, implicit_target], flags) in rows {
+            let expected = SpellRow {
+                name,
+                icon,
+                subtext,
+                school_mask,
+                implicit_target,
+                flags,
+            };
+            assert_eq!(FIXTURE.row(id), Some(expected), "spell {id}");
+        }
     }
 
     #[test]
-    fn a_row_has_the_name_and_the_icon_of_the_generator() {
-        assert_eq!(FIXTURE.row(4), row("No Misc Row", 0));
-        assert_eq!(FIXTURE.row(7), row("Fireball", 135812));
-        assert_eq!(FIXTURE.row(20), row("", 136243));
-        assert_eq!(FIXTURE.row(300), row("Fireball", 11));
-        assert_eq!(FIXTURE.row(44511), row("No Icon", 0));
-        assert_eq!(FIXTURE.row(70000), row("Épée", 135812));
+    fn each_flag_is_one_attribute() {
+        let has = |id, flag| FIXTURE.row(id).unwrap().has(flag);
+        assert!(has(300, SpellFlag::Passive) && !has(300, SpellFlag::TradeSpell));
+        assert!(has(70000, SpellFlag::TradeSpell) && !has(70000, SpellFlag::Passive));
+        assert!(has(20, SpellFlag::RangedAutoAttack) && !has(20, SpellFlag::Passive));
     }
 
     #[test]
@@ -169,7 +221,9 @@ mod tests {
         #[test]
         fn the_table_has_its_first_and_its_common_spells() {
             assert_eq!(client_table().row(1).unwrap().name, "Word of Recall (OLD)");
-            assert_eq!(client_table().row(133), row("Fireball", 135812));
+            let fireball = client_table().row(133).unwrap();
+            assert_eq!((fireball.name, fireball.icon), ("Fireball", 135812));
+            assert_eq!((fireball.school_mask, fireball.implicit_target), (4, 6));
             assert_eq!(client_table().row(u32::MAX), None);
         }
 
@@ -181,12 +235,17 @@ mod tests {
             assert!(ids.is_sorted_by(|left, right| left < right));
             let rows = ids.iter().map(|&id| client_table().row(id).unwrap());
             let (mut without_name, mut without_icon) = (0, 0);
+            let (mut with_subtext, mut passive) = (0, 0);
             for row in rows {
                 without_name += usize::from(row.name.is_empty());
                 without_icon += usize::from(row.icon == 0);
+                with_subtext += usize::from(!row.subtext.is_empty());
+                passive += usize::from(row.has(SpellFlag::Passive));
             }
             assert_eq!(without_name, provenance_number("without_name"));
             assert_eq!(without_icon, provenance_number("without_icon"));
+            assert_eq!(with_subtext, provenance_number("with_subtext"));
+            assert_eq!(passive, provenance_number("passive"));
         }
     }
 }

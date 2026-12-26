@@ -1,0 +1,50 @@
+{
+  "era": {
+    "build": "1.15.9.70003",
+    "spells": 13813,
+    "sha256": "d82209d4e422f1330ac1fc7feaa083a8b4ba6d5635a73f52395b580270116262",
+    "SpellMisc sha256": "ba4785728e61aef9df2345035873f444f22d372d4d215b8d64df8abe8d4c40eb",
+    "SpellPower sha256": "da7bcf68a340b72d69ab4057e71cffb857b5a51b66e1c6594d21195c4f6dab2d",
+    "SpellRange sha256": "fce3afe3f2beafae959a9d0402ac5238efc0e02eaaf5cee8d2b3299fe78f4ec7"
+  },
+  "wrath": {
+    "build": "3.4.3.53788",
+    "spells": 20822,
+    "sha256": "5f986c5531c54544609f6aff80f3a60f11bd3954b4d2c65ebd3e8edf48e72bfe",
+    "SpellMisc sha256": "48937d6c028916ef75c57de0559603221eab3e0e066fc1c3f514d121d9518bc4",
+    "SpellPower sha256": "02cb4b3569849f842a047de482e28ccef5bcace527ae81a27c3931120e41c29c",
+    "SpellRange sha256": "02010e0df945486f2f3518ecbe31c0dc03d2bafc49b3abb29b5b8a8ff14b3af8"
+  },
+  "mists": {
+    "build": "5.5.4.70268",
+    "spells": 45941,
+    "sha256": "9048bc7e6a22049398c0238ea65e648afd9cf698adc70c51cb0b7279b9e56f4c",
+    "SpellMisc sha256": "5eb1c7cfdf08974d8d1085c79ba21c86a71cca7f5718e99538bcb436b5465308",
+    "SpellPower sha256": "d4bb0dfb43455e1a5241c1492f44388183f510102a830777248a61d7f9891dba",
+    "SpellRange sha256": "73f21b3a37a5fa54d9bb45366c60fc80cd98da63dc77e6440e059af851bf9ee9"
+  },
+  "retail": {
+    "build": "12.1.5.70783",
+    "spells": 180280,
+    "sha256": "3dd3736b9c512ba6eaf555b39392ae4ccdfbd72981defff0d0d2b2641e8735f8",
+    "SpellMisc sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
+    "SpellPower sha256": "08959a9edae8e5c7646194a6bb8d01ffb8da03147c87acff03a0bcee79ee33e0",
+    "SpellRange sha256": "97ca333390180ea36c30ed8b50af360f913a516857eabf0d7c12fa39d1701092"
+  },
+  "ptr": {
+    "build": "12.1.7.70493",
+    "spells": 181595,
+    "sha256": "32e1f8d80a29fa01cd080091afcfaf06dcb427b4028bcc11b08ef66cfdedcdcf",
+    "SpellMisc sha256": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59",
+    "SpellPower sha256": "506a75285df7351d8adbb439a2a172cbef030f69b73624aee5f45992f5afe224",
+    "SpellRange sha256": "97ca333390180ea36c30ed8b50af360f913a516857eabf0d7c12fa39d1701092"
+  },
+  "wowforever": {
+    "build": "1.60.1.70707",
+    "spells": 12162,
+    "sha256": "647c91f12ecab9abc845e0f1ea2c76c607b712c5dcba6f5c409796becc871d90",
+    "SpellMisc sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
+    "SpellPower sha256": "1c28245454e8e28eb995157828b6e2d21c8c6595de5b950a38bc31771587e033",
+    "SpellRange sha256": "30734ead3acfb44c57737ed7c9f8ff2feafda2fbffa291711d4c4afef989b1b3"
+  }
+}

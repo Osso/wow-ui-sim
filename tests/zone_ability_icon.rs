@@ -1,7 +1,7 @@
 //! Catalog-backed numeric icons, explicit nil misses and sourced input policy.
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Fireball, and Healing Potion, which has no simulator record.
+/// Fireball, and Healing Potion.
 #[test]
 fn zone_ability_icon_returns_catalog_file_id_for_known_spell() {
     let env = WowLuaEnv::new().unwrap();

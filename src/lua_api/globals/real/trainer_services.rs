@@ -2,6 +2,7 @@ use crate::c_api::trainer_service::{TrainerService, TrainerServiceType};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::spell_description_resolver::resolve_spell_description_or_empty;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -294,17 +295,18 @@ fn close_trainer(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_trainer_service_description(state: &mut LuaState) -> LuaResult<u32> {
-    let description = service_from_stack(state)?
-        .and_then(|service| u32::try_from(service.spell_id).ok())
-        .and_then(crate::spell_descriptions::get_spell_description)
-        .filter(|description| !description.is_empty());
-    match description {
-        Some(description) => {
-            let description = create_string(state, description);
-            state.push(description);
-        }
-        None => state.push(Val::Nil),
-    }
+    let spell_id =
+        service_from_stack(state)?.and_then(|service| u32::try_from(service.spell_id).ok());
+    let description = match spell_id {
+        Some(spell_id) => resolve_spell_description_or_empty(&*borrow_state(state)?, spell_id),
+        None => String::new(),
+    };
+    let description = if description.is_empty() {
+        Val::Nil
+    } else {
+        create_string(state, &description)
+    };
+    state.push(description);
     Ok(1)
 }
 

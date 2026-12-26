@@ -10,7 +10,6 @@ use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners, r
 use crate::lua_api::talent_state;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::specializations;
-use crate::spell_descriptions;
 use crate::traits::{
     TRAIT_COND_DB, TRAIT_CURRENCY_DB, TRAIT_DEFINITION_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB,
     TRAIT_SUBTREE_DB, TRAIT_TREE_DB,

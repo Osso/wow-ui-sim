@@ -39,7 +39,7 @@ fn autocast_flags(state: &LuaState, id: u32) -> LuaResult<Option<(bool, bool)>> 
         return Ok(read_auto_cast_flags(state, slot as u32, bank)?
             .map(|flags| (flags.auto_cast_allowed, flags.auto_cast_enabled)));
     }
-    Ok(crate::spell_lookup::get_spell(id).map(|_| (false, false)))
+    Ok(crate::spell_lookup::spell_exists(id).then_some((false, false)))
 }
 
 fn get_autocast(state: &mut LuaState) -> LuaResult<u32> {

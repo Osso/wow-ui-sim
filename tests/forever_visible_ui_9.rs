@@ -353,7 +353,7 @@ const TOOLTIP_WIDTH: &str = r#"
     for _, id in ipairs({133,19750}) do
         hover(id)
         local width = GameTooltip:GetWidth()
-        local line = GameTooltipTextLeft3 -- after the name and the cast time
+        local line = GameTooltipTextLeft4 -- after the name, the cost and the cast time
         assert(width > GameTooltipTextLeft1:GetUnboundedStringWidth()*1.5 and width < 400, 'wrong tooltip width: '..width)
         assert(line:GetStringHeight() > 0 and GameTooltip:GetHeight() < 150, 'description wrap is not readable')
     end
