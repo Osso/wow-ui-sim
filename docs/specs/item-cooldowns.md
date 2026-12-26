@@ -6,12 +6,12 @@ Item cooldown queries must project independently supplied start/duration pairs u
 
 - [x] Simulator-only `A_Admin.SetItemCooldown(itemID, duration)` sets the item's start to current `GetTime()` and supplied duration; duration `0` clears the input. [Admin API](../admin-api/combat.md#a_adminsetitemcooldownitemid-duration).
 - [x] On Retail and Forever, a supplied cooldown change updates the open backpack's original slot widget through `BAG_UPDATE_COOLDOWN`. A positive active timer makes the swipe visible. Clearing the input resets the timer and hides the cooldown child without hiding the item button (VERIFIED native behavior, R88h198).
-- [ ] INFERRED (R88h209): in Forever, `C_ActionBar.GetActionCooldown` uses the placed bag item's supplied cooldown while active and reports ready at or after expiry; the bag tuple read remains unchanged. The original action button reads the slot in `Blizzard_ActionBar/Shared/ActionButton.lua:867–906`; `ActionBarFrameDocumentation.lua:164` declares the query. Native notification and category rules are UNKNOWN.
+- [ ] INFERRED (R88h209 in Forever, and the other clients): `C_ActionBar.GetActionCooldown` uses the placed item's cooldown while active and reports ready at or after expiry. The original action button reads the slot in `Blizzard_ActionBar/Shared/ActionButton.lua:867–906`; `ActionBarFrameDocumentation.lua:164` declares the query. The rules of a real use are in [item use](item-use.md).
 - [x] `C_Item.GetItemCooldown` resolves numeric ItemInfo and item hyperlinks to the same item ID and returns exactly `(number, number, boolean)`, with the supplied pair unchanged and enabled `true`.
 - [x] `C_Container.GetItemCooldown(itemID)` selects a numeric item ID and returns exactly `(number, number, number)`, with the supplied pair unchanged and enabled `1`; it does not select an equipment slot.
 - [x] `C_Container.GetContainerItemCooldown(bag, slot)` resolves the occupied item ID and returns its unchanged pair with numeric enabled `1`; this route is distinct from the single-item-ID query.
 - [x] Explicit simulator assumption, not native parity: missing item records and empty bag slots return three ready values `(0, 0, true)` for C_Item or `(0, 0, 1)` for Container. The Container item-ID declaration permits no returns; this model instead requires the ready tuple.
-- [x] Legacy `GetInventoryItemCooldown(unit, slot)` preserves independent equipment-slot pairs and three numeric returns, including `(0, 0, 1)` for a missing slot record. Item ID 13 must not alias equipment slot 13.
+- [ ] `GetInventoryItemCooldown(unit, slot)` gives the cooldown of the worn item, with three numeric returns, and `(0, 0, 1)` for an empty slot. Item ID 13 must not alias equipment slot 13.
 
 ## How it works
 
@@ -19,14 +19,14 @@ Item cooldown queries must project independently supplied start/duration pairs u
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: item-ID cooldown map and empty initializer, separate from equipment-slot input.
+- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: item-ID cooldown map and empty initializer.
 - `src/lua_api/globals/admin.rs`: simulator-only item cooldown input setter.
 - `src/lua_api/globals/quest_surface/task_quest.rs`: legacy quest-special-item cooldown query over the item-ID map.
 - `src/lua_api/game_data.rs`: existing `SpellCooldownState` start/duration pair.
 - `src/c_api/item_spell/helpers.rs`: pure item-map pair projection; absent input yields `(0, 0)` by explicit model policy, not fallback compatibility or native parity.
 - `src/c_api/item_spell/c_item.rs`: existing ItemInfo parser selects the passive item-map pair; boolean enabled `true`.
 - `src/c_api/item_spell/c_container.rs`: separate numeric item-ID and bag/slot selectors project the same item map; numeric enabled `1`. Archived `ffb` execution proves these bounded routes, not current-HEAD coverage.
-- `src/lua_api/globals/cooldown_probes.rs`: unchanged legacy equipment-slot getter.
+- `src/lua_api/globals/cooldown_probes.rs`: the getter of an equipment slot.
 
 ## Tests asserting this spec
 
@@ -41,7 +41,7 @@ Independent concise reports bind execution to source `ffb6d7d7d8ab5a13be9bdd5c60
 - C_Item numeric/full hyperlink 6948: `(11,31,true)`; item 13: `(22,47,true)`; missing 999999: `(0,0,true)`.
 - Container item-ID 6948/13/missing: `(11,31,1)` / `(22,47,1)` / `(0,0,1)`.
 - Bag occupants `(0,8)=6948`, `(0,13)=13` yield the corresponding numeric tuples; empty `(0,15)` yields `(0,0,1)`.
-- Legacy equipment slot 13 yields `(33,59,1)`, independent of item ID 13; missing equipment slot 15 yields `(0,0,1)`.
+- Legacy equipment slot 13 yields `(33,59,1)` from its own input, which later source removed; missing equipment slot 15 yields `(0,0,1)`.
 
 Core producer `ee1bc9038` remains unchanged; association with that producer does not extend `ffb` execution coverage to later source. Retail visibility includes a passing intentional precall-error handling case, not globally clean Lua execution. Zero `[store-dispatch]` output does not establish the inherited trace flag was unset: inherited environment was not captured.
 

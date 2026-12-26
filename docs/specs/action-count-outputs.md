@@ -8,12 +8,22 @@ Both blocks declare `RequiresValidActionSlot=true`, `SecretWhenCooldownsRestrict
 
 ## What it must do
 
+### What the count of a slot reads
+
+VERIFIED on Retail and Mists (clean room answers 308 and 309); INFERRED: PTR and Forever as Retail, Wrath, Era and Anniversary as Mists. A macro slot reads the item of the macro, or else its spell.
+
+- [ ] Each slot has one count. An item that stacks counts its pieces. An item that does not stack counts its charges that are left if its last charge destroys it, else the casts that the reagents of its use spell permit, else its pieces. A toy of the player counts 1 on Retail, PTR and Forever. A spell counts the casts of its reagents.
+- [ ] `IsConsumableAction` is true for ammunition and thrown weapons (inventory type 25, on the original clients also 24), for negative `ItemEffect.Charges`, and for a spell with reagents. `IsStackableAction` is true for an item that stacks, on Retail, PTR and Forever not for a toy of the player.
+- [ ] `GetActionDisplayCount` shows the count of a consumable or stackable slot, also 0; else the spell charges if their maximum is above 1; else an empty text.
+- Known gap: no client table of the simulator has the reagents of ordinary spells. Only `A_Admin.SetSpellReagent` (Retail, PTR, Forever) and `action_use_counts` supply them, so without them such a spell is not consumable.
+- Known gap: before `Blizzard_DeprecatedActionBar` loads, the globals `GetActionCount`, `IsConsumableAction` and `IsStackableAction` of Mists are fixed values.
+
 ### Explicit inputs and selection
 
 - [x] Public `Debug + Clone + Copy + PartialEq + Eq` `ActionUseCountInfo { spell_id:u32, count:u32 }` and `SimState.action_use_counts:HashMap<u32,ActionUseCountInfo>` exist on all clients; the map is slot-keyed and empty by default. **Inferred simulator width/domain policy**, not a native cap or populated inventory.
 - [x] Match stored `spell_id` to the slot's current `action_bars` binding. Distinct slots17→19750/count7 and19→642/count2 remain independent, even when both bind the same spell. No hidden inventory links, fake production counts, acquisition, catalog, or consumption.
 - [x] **Inferred absence policy:** no assignment, missing record or stale identity yields use NUM0. Display with no source yields STRING`""`; explicit count0 yields `"0"`, distinct from absence. An empty slot of the bars follows the same policy, without pruning stale host records.
-- [x] **Inferred charge classification/priority:** mapped spell's existing typed `SpellChargeState.current_charges` supplies display quantity only when `max_charges>1` (a maximum of 1 shows no number); otherwise use matched explicit count. Preserve existing valid-charge read semantics, including zero current charges and ignored max0 entries. Charges never supply use counts. Explicit current3/max5 plus host use7 yields use7/display`"3"`.
+- [x] Charge classification: the count of a consumable or stackable slot comes first. Otherwise the mapped spell's existing typed `SpellChargeState.current_charges` supplies display quantity only when `max_charges>1` (a maximum of 1 shows no number). Preserve existing valid-charge read semantics, including zero current charges and ignored max0 entries. Charges never supply use counts. Explicit current3/max5 plus host use7 yields use7/display`"7"`.
 - [x] Mapping swaps and clears, count replacement/removal, charge replacement/clear and restriction-flag updates are immediately visible. Swap slot17 to642 invalidates old count without mutation; supplying count9 for642 yields use9/display`"9"` when no charges. Slot19 remains unchanged.
 - [x] Reads, scalar/root replacement and aliases leave bindings, counts and charges unchanged; environments remain isolated. A slot of the bars returns exactly ONE scalar, never a table, nil or multi-value DTO.
 
@@ -33,7 +43,7 @@ Both blocks declare `RequiresValidActionSlot=true`, `SecretWhenCooldownsRestrict
 
 ### Action slot argument
 
-One reader serves `GetActionDisplayCount`, `GetActionUseCount`, `GetActionCooldown`, `GetActionCharges`, `GetActionLossOfControlCooldownInfo`, `IsUsableAction`, `GetActionTexture` and `HasAction`. Source: clean room answers 224 and 234 for Retail, PTR, Forever and Mists.
+One reader serves `GetActionDisplayCount`, `GetActionUseCount`, `GetActionCooldown`, `GetActionCharges`, `GetActionLossOfControlCooldownInfo`, `IsUsableAction`, `GetActionTexture`, `HasAction`, `IsConsumableAction` and `IsStackableAction`. Source: clean room answers 224 and 234 for Retail, PTR, Forever and Mists.
 
 - [ ] VERIFIED: nil or no argument is the usage error. A number below 0 or above 4294967295, NaN and infinity are the range error, with the texts of the client.
 - [ ] VERIFIED: the client subtracts 1 and then truncates. Thus 0.5 and 1.5 select slot 1. VERIFIED (clean room answer 234): a numeric string is a number; a string that is no number, a boolean and a table are the range error.

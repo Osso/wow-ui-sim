@@ -8,7 +8,7 @@
 - [x] VERIFIED (70688 producer): distinguish missing mount/display selection, a missing spell-name record, and a present record with an empty caption. The simulator exposes these as nil, an empty string, and a full hyperlink with empty brackets.
 - [x] VERIFIED (R88h244, 70688): walk supplied mount display rows in iterator order. Skip a zero display. With mask bit 6 clear, accept a nonzero display without checking its condition; otherwise accept an unconditional row, or a conditional row only when bit 7 is set and the supplied condition succeeds. With no passing row, do not insert a link.
 - [x] VERIFIED (R88h244, 70688): only exactly one matching model relationship permits the appearance query. A nonzero replacement changes the selected creature display ID; a zero replacement leaves it unchanged. Without an eligible appearance, use empty customization text.
-- [x] Use the spell name, not the mount's journal label. The simulator reads the [profile spell-name rows](item-spell-query.md#profile-data-and-provenance); this does not verify the exact captions of those spells in build 70688.
+- [x] Use the spell name, not the mount's journal label. The simulator reads the [client spell table](client-spell-table.md); this does not verify the exact captions of those spells in build 70688.
 
 ## How it works
 

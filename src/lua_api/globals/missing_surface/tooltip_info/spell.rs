@@ -9,6 +9,7 @@ use super::builders::{
 use crate::lua_api::game_data;
 use crate::lua_api::methods::{borrow_state, table_get, table_set};
 use crate::spell_cast_times::cast_time_ms;
+use crate::spell_lookup::{get_spell_name, spell_exists};
 use crate::spells;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -80,6 +81,7 @@ pub(super) fn resolved_spell_description(state: &LuaState, spell_id: u32) -> Str
     }
 }
 
+/// A spell without a simulator record has the name row only: no other data of it is known.
 fn push_spell_tooltip_lines(
     state: &mut LuaState,
     lines: Val,
@@ -89,6 +91,9 @@ fn push_spell_tooltip_lines(
     is_link: bool,
 ) -> rilua::LuaResult<()> {
     push_spell_name_line(state, lines, first_line, spell_name);
+    if crate::spell_lookup::get_spell(spell_id).is_none() {
+        return Ok(());
+    }
     push_spell_detail_lines(state, lines, first_line + 1, spell_id, is_link)
 }
 
@@ -180,10 +185,10 @@ fn push_replacement_spell_line(
     if input.suppress_replacement || input.overrides_spell_id == 0 {
         return Ok(index);
     }
-    let Some(replaced) = spells::get_spell(input.overrides_spell_id) else {
+    let Some(replaced) = get_spell_name(input.overrides_spell_id) else {
         return Ok(index);
     };
-    let text = super::format_global_text(state, "REPLACES_SPELL", replaced.name)?;
+    let text = super::format_global_text(state, "REPLACES_SPELL", replaced)?;
     let color = spell_color(state, b"NORMAL_FONT_COLOR", (1.0, 0.82, 0.0));
     push_tooltip_line(state, lines, index, 0.0, &text, Some(color), false);
     Ok(index + 1)
@@ -310,14 +315,14 @@ pub(super) fn append_spell_to_tooltip(
     tooltip: Val,
     spell_id: u32,
 ) -> rilua::LuaResult<()> {
-    let Some(spell) = spells::get_spell(spell_id) else {
+    let Some(name) = get_spell_name(spell_id) else {
         return Ok(());
     };
     let saved_top = state.top;
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
     let first_line = tooltip_line_count(state, lines) + 1;
-    let result = push_spell_tooltip_lines(state, lines, first_line, spell_id, spell.name, false);
+    let result = push_spell_tooltip_lines(state, lines, first_line, spell_id, name, false);
     state.top = saved_top;
     result
 }
@@ -335,14 +340,14 @@ pub(super) fn tooltip_for_trait_rank(
         return tooltip_for_spell_id(state, spell_id);
     };
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_SPELL, spell_id);
-    let Some(spell) = crate::spell_lookup::get_spell(spell_id) else {
+    let Some(name) = get_spell_name(spell_id) else {
         return tooltip;
     };
     let saved_top = state.top;
     state.push(tooltip);
     stamp_data_instance(state, tooltip);
     let lines = table_get(state, tooltip, "lines");
-    push_spell_name_line(state, lines, 1, spell.name);
+    push_spell_name_line(state, lines, 1, name);
     push_tooltip_line(
         state,
         lines,
@@ -398,14 +403,14 @@ fn effective_spell_id(state: &LuaState, spell_id: u32, dont_override: bool) -> u
 
 fn tooltip_for_spell_source(state: &mut LuaState, spell_id: u32, is_link: bool) -> Val {
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_SPELL, spell_id);
-    let Some(spell) = crate::spell_lookup::get_spell(spell_id) else {
+    let Some(name) = get_spell_name(spell_id) else {
         return tooltip;
     };
     let saved_top = state.top;
     state.push(tooltip);
     stamp_data_instance(state, tooltip);
     let lines = table_get(state, tooltip, "lines");
-    if let Err(error) = push_spell_tooltip_lines(state, lines, 1, spell_id, spell.name, is_link) {
+    if let Err(error) = push_spell_tooltip_lines(state, lines, 1, spell_id, name, is_link) {
         crate::lua_api::script_helpers::collect_lua_error(
             state,
             &format!("spell tooltip: {error}"),
@@ -545,11 +550,10 @@ fn append_collected_toy_effect(state: &mut LuaState, lines: Val, item_id: u32) {
 
 fn toy_remaining_cooldown(state: &LuaState, item_id: u32) -> Option<f64> {
     let sim = borrow_state(state).ok()?;
-    let (start, duration) =
-        crate::c_api::item_spell::helpers::item_cooldown_pair(&sim, Some(item_id));
-    let remaining = start + duration - sim.clock_elapsed().as_secs_f64();
     // INFERRED (R88h209): an elapsed modeled cooldown has no current duration.
-    (duration > 0.0 && remaining > 0.0).then_some(remaining)
+    let (start, duration) =
+        crate::c_api::item_spell::item_cast::item_cooldown_without_global(&sim, item_id)?;
+    Some(start + duration - sim.clock_elapsed().as_secs_f64())
 }
 
 fn append_toy_cooldown(state: &mut LuaState, lines: Val, item_id: u32) {
@@ -631,7 +635,7 @@ fn build_named_toy_tooltip(state: &mut LuaState, item_id: u32, toy_name: &str) -
 }
 
 pub(super) fn tooltip_for_mount_spell_id(state: &mut LuaState, spell_id: u32) -> Val {
-    if spells::get_spell(spell_id).is_some() {
+    if spell_exists(spell_id) {
         return tooltip_for_spell_id(state, spell_id);
     }
     let Some(mount_name) = find_mount_name_for_spell(state, spell_id) else {
@@ -643,7 +647,7 @@ pub(super) fn tooltip_for_mount_spell_id(state: &mut LuaState, spell_id: u32) ->
 /// INFERRED R88h226: project a known mount, even without a spell catalog row.
 pub(crate) fn tooltip_for_mount_link(state: &mut LuaState, spell_id: u32) -> Option<Val> {
     let name = find_mount_name_for_spell(state, spell_id)?;
-    Some(if crate::spell_lookup::get_spell(spell_id).is_some() {
+    Some(if spell_exists(spell_id) {
         tooltip_for_spell_options(state, spell_id, true, true)
     } else {
         build_mount_tooltip(state, spell_id, &name)

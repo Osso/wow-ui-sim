@@ -119,18 +119,17 @@ fn player_has_toy(state: &mut LuaState) -> LuaResult<u32> {
     has_toy.into_stack(state)
 }
 
+/// Retail and PTR give no result.
 fn use_toy(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = i32::from_stack(state, 1)? as u32;
-    let can_use = owned_toy_is_usable(state, item_id)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    use_owned_toy(state, item_id)?;
     #[cfg(feature = "retail-12-1-5")]
     {
-        if can_use && borrow_state(state)?.player.present {
-            submit_toy_use(state, item_id)?;
-        }
         Ok(0)
     }
     #[cfg(not(feature = "retail-12-1-5"))]
-    can_use.into_stack(state)
+    owned_toy_is_usable(state, item_id)?.into_stack(state)
 }
 
 fn owned_toy_is_usable(state: &LuaState, item_id: u32) -> LuaResult<bool> {
@@ -141,23 +140,28 @@ fn owned_toy_is_usable(state: &LuaState, item_id: u32) -> LuaResult<bool> {
         .any(|toy| toy.item_id == item_id && toy.is_collected && toy.is_usable))
 }
 
-// Shared modeled request; native Forever settlement and cooldown effects are UNKNOWN.
+/// Send the request, and cast the use spell of a toy that the player has. INFERRED: the cast is the
+/// cast of an item that is in no bag.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn submit_toy_use(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
-    borrow_state_mut(state)?.world.last_toy_use_request = Some(item_id);
-    Ok(0)
+pub(crate) fn use_owned_toy(state: &mut LuaState, item_id: u32) -> LuaResult<()> {
+    if owned_toy_is_usable(state, item_id)? && borrow_state(state)?.player.present {
+        borrow_state_mut(state)?.world.last_toy_use_request = Some(item_id);
+        crate::c_api::item_spell::item_cast::cast_toy(state, item_id)?;
+    }
+    Ok(())
 }
 
+/// Retail and PTR also send the request of a toy that the player cannot use.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn use_toy_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let id = resolve_toy_name(state, &name)?;
-    // INFERRED for Forever: the named action uses the existing toy eligibility rule.
-    #[cfg(feature = "client-wowforever")]
-    if !owned_toy_is_usable(state, id)? || !borrow_state(state)?.player.present {
-        return Ok(0);
+    #[cfg(feature = "retail-12-1-5")]
+    {
+        borrow_state_mut(state)?.world.last_toy_use_request = Some(id);
     }
-    submit_toy_use(state, id)
+    use_owned_toy(state, id)?;
+    Ok(0)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

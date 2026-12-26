@@ -629,7 +629,11 @@ fn assign_action_to_slot(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> 
 }
 
 fn assign_collection_action(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
-    if !ACTIVE.shares_retail_12_api() {
+    let holds_item = matches!(
+        cursor,
+        CursorInfo::Item { .. } | CursorInfo::ActionBar { .. }
+    );
+    if !holds_item && !ACTIVE.shares_retail_12_api() {
         return Ok(false);
     }
     // Camelot's dragonriding tutorial matches the mount ID on summonmount actions.
@@ -659,21 +663,13 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
             mount_id: *mount_id,
             spell_id: *spell_id,
         }),
-        CursorInfo::ActionBar { item_id } if ACTIVE == ClientProfile::WowForever => {
-            Some(classify_item_id_action(sim, *item_id))
-        }
         // R88h183 (70688): a Retail toy action retains toy identity in the slot.
-        CursorInfo::ActionBar { item_id } if ACTIVE.uses_retail_model() => {
-            match classify_item_id_action(sim, *item_id) {
-                action @ CollectionAction::Toy(_) => Some(action),
-                _ => None,
-            }
-        }
+        CursorInfo::ActionBar { item_id } => Some(classify_item_id_action(sim, *item_id)),
         CursorInfo::Item {
             item_id,
-            origin: crate::lua_api::state_types::CursorItemOrigin::Bag { .. },
+            origin: CursorItemOrigin::Bag { .. } | CursorItemOrigin::Equipped { .. },
             ..
-        } if ACTIVE.shares_retail_12_api() => Some(CollectionAction::Item(*item_id)),
+        } => Some(CollectionAction::Item(*item_id)),
         CursorInfo::EquipmentSet { set_id } => equipment_set_action(sim, *set_id),
         CursorInfo::BattlePet { pet_id } => Some(CollectionAction::BattlePet(pet_id.clone())),
         _ => None,

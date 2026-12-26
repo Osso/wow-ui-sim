@@ -9,6 +9,9 @@ for _, name in ipairs({'Flash of Light', secondSpell}) do
     assert(not UnitCastingInfo('player'), 'cast reset did not clear the active spell')
 end
 assert(C_Spell.DoesSpellExist('19750') and not C_Spell.DoesSpellExist('2147483647'))
+submit('/cast Swift Palomino')
+assert(UnitCastingInfo('player') == 'Swift Palomino', '/cast did not find the mount')
+SpellStopCasting()
 submit('/cast 19750')
 assert(not UnitCastingInfo('player'), 'cast by name reinterpreted numeric text as an ID')
 submit('/cast No Such Audit Spell')

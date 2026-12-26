@@ -368,6 +368,8 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
         return Ok(RESULT_NO_CHANGES);
     }
     talents.switch_to_loadout(spec_id, config_id);
+    // The committed ranks of the other loadout can give other spells.
+    sim.usability_watch.mark_dirty();
     drop(sim);
     fire_named_event_with_arg(
         state,

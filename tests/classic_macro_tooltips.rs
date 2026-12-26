@@ -279,7 +279,7 @@ fn a_collected_mount_is_a_known_name_and_no_book_spell() {
         r##"
         Macro("#showtooltip\n/cast Brown Horse")
         assert(ShownId() == 458, tostring(ShownId()))
-        assert(not IsSpellKnown(458))
+        assert(not C_SpellBook.IsSpellInSpellBook(458))
         A_Admin.UncollectMount(6)
         AssertNameOnly()
         A_Admin.CollectMount(6)
@@ -358,7 +358,6 @@ fn the_tooltip_methods_return_the_values_of_the_result() {
     );
 }
 
-/// `PlaceAction` puts no item on a slot of these clients, so the host state does.
 #[test]
 fn plain_spell_and_item_slots_give_the_values_of_get_spell_and_get_item() {
     use wow_ui_sim::lua_api::state::CollectionAction;

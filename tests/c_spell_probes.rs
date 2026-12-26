@@ -14,6 +14,7 @@ fn spell_subtext_returns_catalog_text_and_distinguishes_empty_from_unknown() {
         r#"
         local getSubtext = assert(rawget(C_Spell, "GetSpellSubtext"))
         assert(getSubtext(395296) == "Black")
+        A_Admin.LearnSpell(395296)
         assert(getSubtext("ebon might(Black)") == "Black")
         assert(getSubtext(C_Spell.GetSpellLink(395296)) == "Black")
         assert(getSubtext("Brown Horse") == "")
@@ -32,7 +33,7 @@ fn spell_subtext_does_not_show_a_retail_row_on_classic() {
     let env = env();
     env.exec(
         r#"
-        assert(C_Spell.GetSpellSubtext(395296) == "")
+        assert(select('#', C_Spell.GetSpellSubtext(395296)) == 0)
         assert(select('#', C_Spell.GetSpellSubtext(999999999)) == 0)
         "#,
     )
@@ -47,11 +48,12 @@ fn spell_subtext_by_id_and_link_reads_all_forever_spells() {
     env.exec(
         r#"
         local getSubtext = assert(rawget(C_Spell, "GetSpellSubtext"))
-        assert(getSubtext(395296) == "Black")
-        assert(getSubtext(C_Spell.GetSpellLink(395296)) == "Black")
+        assert(getSubtext(467) == "Rank 1")
+        assert(getSubtext(C_Spell.GetSpellLink(467)) == "Rank 1")
+        assert(select('#', getSubtext(395296)) == 0, "395296 is a spell of Retail")
         assert(select('#', getSubtext(458)) == 1 and getSubtext(458) == "")
         assert(select('#', getSubtext(999999999)) == 0)
-        assert(select('#', getSubtext("Ebon Might(Black)")) == 0)
+        assert(select('#', getSubtext("Thorns(Rank 1)")) == 0)
         "#,
     )
     .unwrap();
@@ -94,21 +96,36 @@ fn formatted_player_attack_power_damage(env: &WowLuaEnv, formula: &str) -> Strin
     env.eval(&lua).unwrap()
 }
 
+const HAS_RETAIL_SPELLS: bool = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+
 #[test]
 fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
-    env().exec(r#"
-        for _, row in ipairs({
-            {171851, 'Garn Nighthowl', 132224, 'Summons and dismisses your Garn Nighthowl.'},
-            {171850, 'Llothien Prowler', 1338908, 'Summons and dismisses your Llothien Prowler.'},
-            {23227, 'Swift Palomino', 132261, 'Summons and dismisses a rideable Swift Palomino.'},
-            {2656, 'Mining Journal', 4625105, 'Access info about mining skills, deposits, and specializations. Also manage your mining equipment.'},
-        }) do
+    let mut rows = vec![
+        "{23227, 'Swift Palomino', 132261, 'Summons and dismisses a rideable Swift Palomino.'}",
+    ];
+    if HAS_RETAIL_SPELLS {
+        rows.extend([
+            "{171851, 'Garn Nighthowl', 132224, 'Summons and dismisses your Garn Nighthowl.'}",
+            "{171850, 'Llothien Prowler', 1338908, 'Summons and dismisses your Llothien Prowler.'}",
+            "{2656, 'Mining Journal', 4625105, 'Access info about mining skills, deposits, and specializations. Also manage your mining equipment.'}",
+        ]);
+    } else {
+        // The simulator has no text of these clients for it.
+        rows.push("{2656, 'Smelting', 135811}");
+    }
+    env()
+        .exec(&format!(
+            r#"
+        for _, row in ipairs({{{}}}) do
             local info = assert(C_Spell.GetSpellInfo(row[1]), row[2])
             assert(info.spellID == row[1] and info.name == row[2], row[2])
             assert(info.iconID == row[3], row[2] .. ': icon')
-            assert(C_Spell.GetSpellDescription(row[1]) == row[4], row[2] .. ': description')
+            assert(not row[4] or C_Spell.GetSpellDescription(row[1]) == row[4], row[2] .. ': description')
         end
-    "#).unwrap();
+    "#,
+            rows.join(",")
+        ))
+        .unwrap();
 }
 
 // ── GetSpellInfo ─────────────────────────────────────────────────────────────
@@ -145,111 +162,216 @@ fn test_get_spell_info_has_required_fields() {
     assert_eq!(cast_time, expected);
 }
 
+/// 395296 (Ebon Might) came with a Retail expansion; 999999999 is no spell.
+#[test]
+fn a_spell_that_the_client_does_not_have_gives_no_value() {
+    let missing = if HAS_RETAIL_SPELLS {
+        "{999999999}"
+    } else {
+        "{999999999, 395296}"
+    };
+    // Wrath has no GetSpellSubtext.
+    let subtext = if cfg!(feature = "client-wrath") {
+        ""
+    } else {
+        r#""GetSpellSubtext","#
+    };
+    env()
+        .exec(&format!(
+            r#"
+            for _, id in ipairs({missing}) do
+                for _, query in ipairs({{
+                    "GetSpellInfo", "GetSpellName", "GetSpellTexture", "GetSpellLink",
+                    {subtext} "GetSpellDescription",
+                }}) do
+                    assert(select('#', C_Spell[query](id)) == 0, query .. " " .. id)
+                end
+                assert(not C_Spell.DoesSpellExist(id) and not C_Spell.IsSpellDataCached(id))
+            end
+            "#
+        ))
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_get_spell_info_ebon_might_self_buff() {
-    let env = env();
-    let (name, icon_id): (String, i64) = env
-        .eval(
+    env()
+        .exec(
             r#"
             local info = C_Spell.GetSpellInfo(395296)
-            return info.name, info.iconID
+            assert(info.name == "Ebon Might" and info.iconID == 5061347)
             "#,
         )
         .unwrap();
-    assert_eq!(name, "Ebon Might");
-    assert_eq!(icon_id, 5061347);
 }
 
+/// The global `GetSpellInfo` and `GetSpellLink`: VERIFIED for Mists, INFERRED for the others
+/// (clean-room answers 294 and 295).
+#[cfg(any(classic_client_api, feature = "client-wrath"))]
 #[test]
-fn test_get_spell_info_includes_cell_default_indicator_spells() {
-    let env = env();
-    let names: Vec<String> = env
-        .eval(
+fn the_globals_give_no_info_and_an_empty_link_for_a_missing_spell() {
+    env()
+        .exec(
             r#"
-            local ids = {
-                377509, -- Dream Projection
-                52042,  -- Healing Stream Totem
-                170906, -- Food & Drink
-                167152, -- Refreshment
-                430,    -- Drink
-                43182,  -- Drink
-                172786, -- Drink
-                308433, -- Food & Drink
-                369162, -- Drink
-                456574, -- Cinder Nectar
-                461063, -- Quiet Contemplation
-                132403, -- Shield of the Righteous
-                132404, -- Shield Block
-            }
-            local names = {}
-            for i, spellID in ipairs(ids) do
-                local info = C_Spell.GetSpellInfo(spellID)
-                names[i] = info and info.name or ""
-            end
-            return names
+            assert(select('#', GetSpellInfo(395296)) == 0)
+            local link = GetSpellLink(395296)
+            assert(link == "", tostring(link))
             "#,
         )
         .unwrap();
-
-    assert_eq!(
-        names,
-        vec![
-            "Dream Projection",
-            "Healing Stream Totem",
-            "Food & Drink",
-            "Refreshment",
-            "Drink",
-            "Drink",
-            "Drink",
-            "Food & Drink",
-            "Drink",
-            "Cinder Nectar",
-            "Quiet Contemplation",
-            "Shield of the Righteous",
-            "Shield Block",
-        ]
-    );
 }
 
+/// Spell 44511 has a name and no icon (clean-room answer 295). Era and Forever do not have it.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists",
+    feature = "client-wrath"
+))]
 #[test]
-fn test_get_spell_info_includes_cell_click_casting_resurrections() {
-    let env = env();
-    let names: Vec<String> = env
-        .eval(
+fn a_spell_without_an_icon_has_no_icon_value() {
+    env()
+        .exec(
             r#"
-            local ids = {
-                61999,  -- Raise Ally
-                20484,  -- Rebirth
-                361227, -- Return
-                115178, -- Resuscitate
-                391054, -- Intercession
-                2006,   -- Resurrection
-                2008,   -- Ancestral Spirit
-                20707,  -- Soulstone
-            }
-            local names = {}
-            for i, spellID in ipairs(ids) do
-                local info = C_Spell.GetSpellInfo(spellID)
-                names[i] = info and info.name or ""
-            end
-            return names
+            local info = C_Spell.GetSpellInfo(44511)
+            assert(info.name == "Spell School")
+            assert(info.iconID == nil and info.originalIconID == nil)
+            assert(C_Spell.GetSpellTexture(44511) == nil)
+            assert(C_Spell.GetSpellLink(44511))
             "#,
         )
         .unwrap();
+}
 
-    assert_eq!(
-        names,
-        vec![
-            "Raise Ally",
-            "Rebirth",
-            "Return",
-            "Resuscitate",
-            "Intercession",
-            "Resurrection",
-            "Ancestral Spirit",
-            "Soulstone",
-        ]
-    );
+/// Spell 230508 has an empty name and no `SpellMisc` row (clean-room answer 294).
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_spell_with_an_empty_name_exists() {
+    env()
+        .exec(
+            r#"
+            assert(C_Spell.GetSpellInfo(230508).name == "")
+            assert(select('#', C_Spell.GetSpellName(230508)) == 0)
+            assert(C_Spell.GetSpellLink(230508):find("|h[]|h", 1, true))
+            assert(C_Spell.DoesSpellExist(230508))
+            "#,
+        )
+        .unwrap();
+}
+
+/// Spell 3 had no record in the simulator.
+#[test]
+fn a_spell_without_a_simulator_record_has_the_data_of_the_client() {
+    let icon = if cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )) {
+        136235
+    } else {
+        136243
+    };
+    env()
+        .exec(&format!(
+            r#"
+            local name = "Word of Mass Recall (OLD)"
+            local info = C_Spell.GetSpellInfo(3)
+            assert(info.name == name and info.spellID == 3)
+            assert(info.iconID == {icon} and info.originalIconID == {icon}, info.iconID)
+            assert(C_Spell.GetSpellName(3) == name)
+            assert(C_Spell.GetSpellTexture(3) == {icon})
+            assert(C_Spell.GetSpellLink(3):find("|Hspell:3|h[" .. name .. "]|h", 1, true))
+            assert(C_Spell.DoesSpellExist(3) and C_Spell.IsSpellDataCached(3))
+            "#
+        ))
+        .unwrap();
+}
+
+/// Wrath finds a name in the slots of its book, which this spell does not have.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_learned_spell_without_a_simulator_record_is_found_by_name() {
+    env()
+        .exec(
+            r#"
+            assert(C_Spell.GetSpellInfo("Healing Potion") == nil)
+            A_Admin.LearnSpell(439)
+            assert(C_Spell.GetSpellInfo("Healing Potion").spellID == 439)
+            "#,
+        )
+        .unwrap();
+}
+
+/// The event comes inside the call, also for a missing spell, and no text event follows: the
+/// simulator has all data from the start (clean-room answers 296 and 297).
+#[cfg(spell_display_api)]
+#[test]
+fn a_load_request_gives_its_result_at_once() {
+    env()
+        .exec(
+            r#"
+            local results = {}
+            local listener = CreateFrame("Frame")
+            listener:RegisterEvent("SPELL_DATA_LOAD_RESULT")
+            listener:RegisterEvent("SPELL_TEXT_UPDATE")
+            listener:SetScript("OnEvent", function(_, event, id, success)
+                table.insert(results, ("%s %d %s"):format(event, id, tostring(success)))
+            end)
+            C_Spell.RequestLoadSpellData(3)
+            C_Spell.RequestLoadSpellData(999999999)
+            C_Spell.GetSpellDescription(3)
+            C_Spell.GetSpellSubtext(3)
+            assert(table.concat(results, ", ") ==
+                "SPELL_DATA_LOAD_RESULT 3 true, SPELL_DATA_LOAD_RESULT 999999999 false")
+            "#,
+        )
+        .unwrap();
+}
+
+/// Spells that addons ask for: the client has the name, or it does not have the spell.
+#[test]
+fn spell_info_has_the_names_that_addons_ask_for() {
+    let retail = HAS_RETAIL_SPELLS;
+    let mists = retail || cfg!(feature = "client-mists");
+    let wrath = mists || cfg!(feature = "client-wrath");
+    let forever = retail || cfg!(feature = "client-wowforever");
+    let soulstone = if mists {
+        "Soulstone"
+    } else {
+        "Soulstone Resurrection"
+    };
+    let env = env();
+    for (id, name, exists) in [
+        (377509, "Dream Projection", retail),
+        (170906, "Food & Drink", retail),
+        (172786, "Drink", retail),
+        (308433, "Food & Drink", retail),
+        (369162, "Drink", retail),
+        (456574, "Cinder Nectar", retail),
+        (461063, "Quiet Contemplation", retail),
+        (361227, "Return", retail),
+        (391054, "Intercession", retail),
+        (167152, "Refreshment", forever),
+        (132403, "Shield of the Righteous", mists),
+        (132404, "Shield Block", mists),
+        (115178, "Resuscitate", mists),
+        (52042, "Healing Stream Totem", wrath),
+        (43182, "Drink", wrath),
+        (61999, "Raise Ally", wrath),
+        (430, "Drink", true),
+        (20484, "Rebirth", true),
+        (2006, "Resurrection", true),
+        (2008, "Ancestral Spirit", true),
+        (20707, soulstone, true),
+    ] {
+        let found: String = env
+            .eval(&format!(
+                "local info = C_Spell.GetSpellInfo({id}); return info and info.name or ''"
+            ))
+            .unwrap();
+        assert_eq!(found, if exists { name } else { "" }, "spell {id}");
+    }
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -385,6 +507,12 @@ fn test_get_spell_info_original_icon_matches_icon() {
     assert!(matches);
 }
 
+/// Avenger's Shield came with The Burning Crusade.
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_get_spell_description_resolves_spell_placeholders() {
     let env = env();
@@ -403,6 +531,8 @@ fn test_get_spell_description_resolves_spell_placeholders() {
     );
 }
 
+/// Eye Beam is a Demon Hunter spell.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_get_spell_description_resolves_named_dmg_variable() {
     let env = env();
@@ -458,21 +588,33 @@ fn test_get_spell_description_resolves_hammer_of_justice_duration() {
 #[test]
 fn test_get_spell_description_resolves_main_action_bar_durations() {
     let env = env();
+    // Hand of Reckoning, Ardent Defender, Guardian of Ancient Kings, Divine Shield.
+    let (ids, expected) = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    )) {
+        (
+            "62124, 31850, 86659, 642",
+            vec!["for 6", "for 8", "for 8", "for 8"],
+        )
+    } else {
+        ("642", vec!["for 8"])
+    };
     let duration_snippets: Vec<String> = env
-        .eval(
+        .eval(&format!(
             r#"
-            local ids = {62124, 31850, 86659, 642}
             local snippets = {}
-            for _, spellID in ipairs(ids) do
+            for _, spellID in ipairs({{{ids}}}) do
                 local desc = C_Spell.GetSpellDescription(spellID)
                 table.insert(snippets, string.match(desc, "for %d+"))
             end
             return snippets
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
-    assert_eq!(duration_snippets, vec!["for 6", "for 8", "for 8", "for 8"]);
+    assert_eq!(duration_snippets, expected);
 }
 
 // ui-fix-81 (retail-visible-ui-62 rank 1): other-spell amount, radius and

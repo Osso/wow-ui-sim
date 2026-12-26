@@ -126,11 +126,11 @@ fn get_num_tracking_types(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The name and the icon of a tracking spell.
 fn name_and_icon(state: &mut LuaState, id: u32) -> (Val, Val) {
-    let Some(spell) = crate::spells::get_spell(id) else {
+    let Some((name, _, icon)) = crate::lua_api::globals::spellbook_data::spell_metadata(id) else {
         return (Val::Nil, Val::Nil);
     };
-    let name = create_string(state, spell.name);
-    (name, texture_value(state, spell.icon_file_data_id))
+    let name = create_string(state, name);
+    (name, texture_value(state, icon))
 }
 
 /// `name, texture, active, category`; an unknown row returns no value.

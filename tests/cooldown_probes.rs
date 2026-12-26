@@ -816,16 +816,19 @@ fn get_inventory_item_cooldown_zero_when_no_cooldown() {
 }
 
 #[test]
-fn get_inventory_item_cooldown_reads_state_entry() {
+fn get_inventory_item_cooldown_reads_the_worn_item() {
     let env = env();
     let now = env.state().borrow().start_time.elapsed().as_secs_f64();
-    env.state().borrow_mut().inventory_item_cooldowns.insert(
-        13,
-        SpellCooldownState {
+    {
+        let mut sim = env.state().borrow_mut();
+        let trinket = wow_ui_sim::lua_api::state::EquippedItem::new(18820);
+        sim.player.equipped_items.insert(13, trinket);
+        let cooldown = SpellCooldownState {
             start: now,
             duration: 120.0,
-        },
-    );
+        };
+        sim.item_cooldowns.insert(18820, cooldown);
+    }
     let (start, duration, enable): (f64, f64, i32) = env
         .eval(r#"return GetInventoryItemCooldown("player", 13)"#)
         .unwrap();

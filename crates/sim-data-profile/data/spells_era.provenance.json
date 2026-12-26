@@ -1,0 +1,13 @@
+{
+  "build": "1.15.9.70003",
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_spell_table.py",
+  "csv_sha256": {
+    "SpellMisc": "ba4785728e61aef9df2345035873f444f22d372d4d215b8d64df8abe8d4c40eb",
+    "SpellName": "5ac8f81bc9b8aae4838c40cceb2e97bf5ca461838d9133eb2dd602cc7b0ebdd8"
+  },
+  "spells": 31249,
+  "without_icon": 198,
+  "without_name": 0,
+  "sha256": "a8dd05d71178f7e58b3668441d9003a96904f9953e8d809428c3c09ec0149b88"
+}

@@ -41,6 +41,8 @@ fn refresh_possess_bar(state: &mut LuaState) -> LuaResult<()> {
     super::state_backed_queries::dispatch_event_now(state, event, &[])
 }
 
+/// `A_Admin.SetActionSlot(slot, spellID)`. The main bar shows the slots of the active form, for
+/// example 73 to 84 in Battle Stance, and slots 1 to 12 without a form page.
 pub(super) fn set_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     let spell_id = u32::from_stack(state, 2)?;

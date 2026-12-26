@@ -373,12 +373,7 @@ fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "retail-12-1-5")]
 fn loadout_slot_locked(sim: &crate::lua_api::state::SimState, slot: usize) -> bool {
     match slot {
-        0 => {
-            !sim.known_spells.contains(&119467)
-                && !crate::lua_api::globals::spellbook_data::player_knows_catalogue_spell(
-                    sim, 119467,
-                )
-        }
+        0 => !crate::lua_api::globals::spellbook_data::player_knows_spell(sim, 119467),
         1 => !sim.world.earned_achievements.contains(&7433),
         2 => !sim.world.earned_achievements.contains(&6566),
         _ => false,

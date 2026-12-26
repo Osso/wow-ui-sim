@@ -209,6 +209,19 @@ fn check_limits(sim: &SimState, item_id: u32, target: i32) -> Result<(), Refusal
     Ok(())
 }
 
+/// The error of a character that cannot use the item: the name after `ERR_`. VERIFIED on Retail and
+/// Mists (clean room answer 306, A); INFERRED: PTR and Forever as Retail, the others as Mists.
+pub(crate) fn missing_requirement(sim: &SimState, item_id: u32) -> Option<&'static str> {
+    if unmet_level(sim, item_id).is_some() {
+        return Some(if ACTIVE.shares_retail_12_api() {
+            "SCALING_STAT_ITEM_LEVEL_TOO_LOW"
+        } else {
+            "CANT_USE_ITEM"
+        });
+    }
+    (!class_allows(sim, item_id)).then_some("CANT_USE_ITEM")
+}
+
 /// The level that the item needs and the character does not have.
 fn unmet_level(sim: &SimState, item_id: u32) -> Option<u16> {
     let required = sim.item_info(item_id).map(|item| item.required_level);

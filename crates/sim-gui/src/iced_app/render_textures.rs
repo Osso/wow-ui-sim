@@ -403,12 +403,10 @@ impl App {
         else {
             return;
         };
-        let Some(spell) = wow_ui_sim::spells::get_spell(spell_id) else {
+        let Some(icon) = wow_ui_sim::spell_lookup::get_spell_icon(spell_id) else {
             return;
         };
-        let Some(path) =
-            wow_ui_sim::manifest_interface_data::get_texture_path(spell.icon_file_data_id)
-        else {
+        let Some(path) = wow_ui_sim::manifest_interface_data::get_texture_path(icon) else {
             return;
         };
         let tex_path = format!("Interface\\{}", path.replace('/', "\\"));

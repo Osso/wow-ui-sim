@@ -695,12 +695,8 @@ pub(super) fn get_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn resolve_tooltip_spell_name(spell_id: u32) -> String {
-    #[cfg(feature = "client-wowforever")]
-    if let Some(name) = crate::lua_api::state::forever_stances::spell_name(spell_id) {
-        return name.to_string();
-    }
-    crate::spells::get_spell(spell_id)
-        .map(|spell| spell.name.to_string())
+    crate::spell_lookup::get_spell_name(spell_id)
+        .map(str::to_string)
         .unwrap_or_else(|| format!("Spell {spell_id}"))
 }
 

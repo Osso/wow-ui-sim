@@ -1,12 +1,12 @@
 //! One resolved result per macro or plain action slot. `GetActionInfo`, the tooltip, the
-//! icon and the action charges of a macro read it on all clients, the action cooldown on
-//! Retail, PTR and Forever. On the original clients plain slots read it too.
+//! icon, the cooldown, the charges and the count of a macro read it on all clients. On the
+//! original clients the tooltip of plain slots reads it too.
 //! See `docs/specs/macro-action-showtooltip.md`.
 
 use super::macro_at_action_slot;
 use crate::c_api::charge_state::read_charge_state;
 use crate::c_api::cooldown_duration::running_spell_cooldown;
-use crate::c_api::item_spell::helpers::item_cooldown_pair;
+use crate::c_api::item_spell::item_cast::item_cooldown_without_global;
 use crate::c_api::item_spell::owned_item_id_by_name;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
@@ -72,10 +72,7 @@ pub(crate) fn counts_down(sim: &SimState, target: MacroTarget) -> bool {
                 || read_charge_state(sim, Some(id))
                     .is_some_and(|charge| charge.current_charges < charge.max_charges)
         }
-        MacroTarget::Item(id) => {
-            let (start, duration) = item_cooldown_pair(sim, Some(id));
-            duration > 0.0 && start + duration > now
-        }
+        MacroTarget::Item(id) => item_cooldown_without_global(sim, id).is_some(),
         MacroTarget::EquipmentSet(_) => false,
     }
 }
@@ -113,12 +110,27 @@ pub(crate) fn resolve_action(state: &mut LuaState, slot: u32) -> LuaResult<Optio
 }
 
 /// The spell or item of a slot without a macro.
-pub(crate) fn plain_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
+fn plain_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
     match sim.action_collections.get(&slot) {
         Some(CollectionAction::Item(id)) => Some(MacroTarget::Item(*id)),
         Some(_) => None,
         None => sim.action_bars.get(&slot).copied().map(MacroTarget::Spell),
     }
+}
+
+/// The spell or item that the cooldown, the charges and the count of a slot read: the result of its
+/// macro, else its spell or item. VERIFIED on Retail and Mists (clean room answer 308, D); INFERRED
+/// on the other clients. A toy stands for its item here and not in `plain_target`, because the
+/// tooltip of a toy is not that of its item.
+pub(crate) fn action_target(state: &mut LuaState, slot: u32) -> LuaResult<Option<MacroTarget>> {
+    if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
+        return Ok(resolved.target());
+    }
+    let sim = borrow_state(state)?;
+    Ok(match sim.action_collections.get(&slot) {
+        Some(CollectionAction::Toy(id)) => Some(MacroTarget::Item(*id)),
+        _ => plain_target(&sim, slot),
+    })
 }
 
 /// The name and the result of the macro in `slot`.

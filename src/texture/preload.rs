@@ -211,7 +211,7 @@ fn talent_entry_icon_file_data_id(entry_id: u32) -> Option<u32> {
     let icon_id = if def.override_icon != 0 {
         def.override_icon
     } else {
-        crate::spells::get_spell(def.spell_id)?.icon_file_data_id
+        crate::spell_lookup::get_spell_icon(def.spell_id)?
     };
     (icon_id != 0).then_some(icon_id)
 }
@@ -235,15 +235,10 @@ fn collect_spellbook_skill_line_icons(file_data_ids: &mut HashSet<u32>, skill_li
 
     file_data_ids.insert(skill_line.icon_id);
     for entry in skill_line.spells {
-        if let Some(icon_id) = spellbook_entry_icon_file_data_id(entry.spell_id) {
+        if let Some(icon_id) = crate::spell_lookup::get_spell_icon(entry.spell_id) {
             file_data_ids.insert(icon_id);
         }
     }
-}
-
-fn spellbook_entry_icon_file_data_id(spell_id: u32) -> Option<u32> {
-    let spell = crate::spells::get_spell(spell_id)?;
-    (spell.icon_file_data_id != 0).then_some(spell.icon_file_data_id)
 }
 
 pub(super) fn normalize_talent_class_key(class_name: &str) -> Option<String> {

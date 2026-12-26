@@ -432,6 +432,12 @@ fn has_reagent_display_mode(sim: &crate::lua_api::SimState, spell_id: u32) -> bo
     })
 }
 
+/// The number of casts that the reagents of the spell permit; `None` for a spell without reagents.
+#[cfg(modern_retail_api)]
+pub(crate) fn reagent_casts(sim: &crate::lua_api::SimState, spell_id: u32) -> Option<i64> {
+    has_reagent_display_mode(sim, spell_id).then(|| retail_spell_cast_count(sim, spell_id))
+}
+
 /// True when a supplied reagent does not suffice for one cast.
 #[cfg(modern_retail_api)]
 pub(crate) fn lacks_reagent(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {

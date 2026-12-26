@@ -13,6 +13,12 @@ fn packed_tooltip_color(color: (f32, f32, f32)) -> (f32, f32, f32) {
     (pack(color.0), pack(color.1), pack(color.2))
 }
 
+/// Shield of the Righteous (53600) came with Wrath of the Lich King.
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
     let env = crate::common::env_with_tooltip_data();
@@ -54,6 +60,11 @@ fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
     let env = crate::common::env_with_tooltip_data();
@@ -84,6 +95,11 @@ fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_add_line_does_not_invent_processing_info_value_color_segments() {
     let env = WowLuaEnv::new().unwrap();
@@ -223,6 +239,7 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_set_spell_by_id_applies_named_inline_color_markup() {
     let env = crate::common::env_with_tooltip_data();
@@ -271,6 +288,7 @@ fn test_set_spell_by_id_applies_named_inline_color_markup() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_set_spell_by_id_preserves_partial_inline_color_segments() {
     let env = crate::common::env_with_tooltip_data();
@@ -398,6 +416,29 @@ fn test_clear_lines_clears_spell_id() {
         .eval("return (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip) == nil")
         .unwrap();
     assert!(is_nil, "ClearLines should clear spell_id");
+}
+
+/// Spell 3 has no simulator record: the tooltip has only the name.
+#[test]
+fn a_spell_without_a_simulator_record_shows_its_name() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            for _, show in ipairs({
+                function() GameTooltip:SetSpellByID(3) end,
+                function() GameTooltip:SetHyperlink("spell:3") end,
+            }) do
+                GameTooltip:ClearLines()
+                show()
+                local name, id = GameTooltip:GetSpell()
+                assert(name == "Word of Mass Recall (OLD)" and id == 3, tostring(name))
+                assert(GameTooltip:NumLines() == 1, GameTooltip:NumLines())
+                assert(GameTooltip:GetLeftLine(1):GetText() == name)
+            end
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]

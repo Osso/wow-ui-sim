@@ -963,18 +963,18 @@ fn original_earthbind_swipe_and_duration_use_distinct_rates() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn original_pet_drag_swaps_roar_onto_kill_command() {
+fn original_pet_drag_swaps_growl_onto_claw() {
     replay_fix_50(
-        "local source, destination, firstID, secondID = 1, 3, 53480, 34026",
+        "local source, destination, firstID, secondID = 1, 3, 2649, 16827",
         include_str!("fixtures/forever_fix_51/pet_drag.lua"),
     );
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn original_pet_drag_swaps_kill_command_onto_roar() {
+fn original_pet_drag_swaps_claw_onto_growl() {
     replay_fix_50(
-        "local source, destination, firstID, secondID = 2, 4, 34026, 53480",
+        "local source, destination, firstID, secondID = 2, 4, 16827, 2649",
         include_str!("fixtures/forever_fix_51/pet_drag.lua"),
     );
 }
@@ -1155,14 +1155,14 @@ fn replay_pet_cursor(slot: usize, spell_id: u32, action_word: u32) {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn original_roar_drag_publishes_four_pet_cursor_values() {
-    replay_pet_cursor(1, 53480, 0x0100_d0e8);
+fn original_growl_drag_publishes_four_pet_cursor_values() {
+    replay_pet_cursor(1, 2649, 0x0100_0a59);
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn original_kill_command_drag_publishes_four_pet_cursor_values() {
-    replay_pet_cursor(2, 34026, 0xc100_84ea);
+fn original_claw_drag_publishes_four_pet_cursor_values() {
+    replay_pet_cursor(2, 16827, 0xc100_41bb);
 }
 
 #[cfg(feature = "client-wowforever")]

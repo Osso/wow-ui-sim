@@ -123,6 +123,7 @@ fn start_crafting_cast(state: &mut LuaState, plan: &CraftPlan) {
         target: None,
         empower: None,
         delay_time: 0.0,
+        item: None,
     });
     drop(sim);
 

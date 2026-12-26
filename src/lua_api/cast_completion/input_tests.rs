@@ -5,6 +5,7 @@ use crate::lua_api::WowLuaEnv;
 fn listen(env: &WowLuaEnv) {
     env.exec(
         r#"
+        A_Admin.LearnSpell(82326)
         inputEvents = {}
         local f = CreateFrame('Frame')
         for _, e in ipairs({'UNIT_SPELLCAST_START','UNIT_SPELLCAST_DELAYED',

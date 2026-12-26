@@ -10,13 +10,11 @@ VERIFIED: the argument list, the `false` defaults and the single `count` return 
 - [ ] `includeBank` adds the character bank: bank tabs on Retail, PTR and Forever; the bank slots, the bank bags and the bags in the bank bag slots on the classic clients.
 - [ ] `includeAccountBank` adds the account bank tabs (Retail 12 to 16). An unavailable account bank adds nothing.
 - [ ] `includeReagentBank` adds nothing, because no supported client has a reagent bank. VERIFIED for Retail and PTR, INFERRED for the others.
-- [ ] `includeUses` gives the sum of charges only if the count is above zero, the item does not stack and its last charge destroys it (negative `ItemEffect.Charges`). All other items keep their count. VERIFIED for Retail and PTR, INFERRED for the others.
+- [ ] `includeUses` gives the sum of the [charges that are left](item-use.md#stack) only if the count is above zero, the item does not stack and its last charge destroys it (negative `ItemEffect.Charges`). All other items keep their count. VERIFIED for Retail and PTR, INFERRED for the others.
 - [ ] INFERRED: the charge sum reads carried items only. Such an item only in the bank gives 0 with `includeBank` and `includeUses`.
 
 ## Known gaps
 
-- Used charges are not tracked, so a partly used item counts as full.
-- An item with one destroying charge is not in the charge data. It counts as one, also in the bank, where the rule above gives 0.
 - UNKNOWN: a use-spell field of the item can change the native `includeUses` result.
 - An item on the cursor stays in its slot and counts. INFERRED (clean room 172).
 
@@ -31,7 +29,7 @@ VERIFIED: the argument list, the `false` defaults and the single `count` return 
 
 - `src/c_api/item_count.rs`: places, flags and the sum.
 - `crates/sim-inventory/src/lib.rs`: `modern_bank_type`.
-- `tools/gen_item_charges.py`: negative `ItemEffect.Charges` of on-use effects and `ItemSparse.Stackable`, one file per client in `crates/sim-data-profile/data/item_charges_*.rs`.
+- `src/c_api/item_spell/item_charges.rs`: the charges of an owned item.
 
 ## Tests
 

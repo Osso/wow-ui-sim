@@ -30,10 +30,22 @@ Evidence: clean room answer 186.
 
 A spell that the user places on the bar without knowing it is unusable (INFERRED).
 
+- [ ] The player has three lists (clean room answers 287, 300, 303: VERIFIED on Retail and Mists, INFERRED on PTR and Forever). The known set is stored state: the spells of the class and specialization, committed talents, learned spells, collected mounts, professions and imported bar spells. `C_SpellBook.IsSpellKnown`, spell slots and usability read it. Tests: `tests/known_and_book_spells.rs`.
+- [ ] The name list is each known spell; Retail, PTR, Mists and Forever leave out recipes. `CastSpellByName`, macros and the name queries read it, on every client.
+- [ ] The book list is each known spell with a book item: no mount, recipe or imported bar spell, and no spell that another known spell has as its override now. `C_SpellBook.IsSpellInSpellBook` reads it; with its default argument it also finds the current override of a book spell. `CastSpellByID` casts a spell of this list, with overrides, or of the pet, and else does nothing.
+- [ ] The end of a cast of a mount spell mounts the player as `C_MountJournal.SummonByID` does, with the same events. `CastSpellByName`, a macro line and `UseAction` with the active mount dismount the player without a cast (clean room answer 305: VERIFIED on Retail and Mists, INFERRED elsewhere and for the mount action of a slot). `!Name` and `CastSpellByID` do not make this test. Tests: `tests/known_and_book_spells.rs`.
+- [ ] Era, Anniversary and Wrath have the same known set. `CastSpellByID` has no list check there, and a name also finds a recipe; natively this was not examined.
+- [ ] The global `IsSpellKnown` is native only on Wrath. On the other clients the stock `Blizzard_DeprecatedSpellBook` defines it, together with `IsSpellKnownOrOverridesKnown` and `IsPlayerSpell`.
 - [ ] Change of class, race, level or specialization: the known spells and the seeded bar follow the class data of the client. A bar that the user changed stays.
 - [ ] Each spell on the seeded bar is known.
+- [ ] The seeded bar also fills the pages of the forms, slots 73-120. This is a scenario choice (INFERRED): natively the server supplies the slots. Mists and Retail: the first twelve known active spells with the page in their [page mask](spell-auto-place.md). Wrath, Era, Anniversary, Forever, PTR: a copy of page 1 on page 6 + the bonus bar offset of each known [form](shapeshift-forms.md). Mists uses only the pages of known forms too. The authored paladin bars have no form pages.
+- [ ] Retail, PTR: the book of a Paladin has the line of the active specialization as his; the two other lines are off-spec and not known. Test: `a_paladin_casts_the_spells_of_the_active_specialization_only`.
+- [ ] Retail, PTR: the spell of a committed rank of the active class talents is known, in the class and specialization of its node; a staged rank gives nothing before the commit (INFERRED). Known gaps: the talent model has no ranks that the client grants without a purchase, and Mists has no chosen talents; `A_Admin.LearnSpell` gives such a spell. The spell counts as a book item, although the fixed catalogue has no row for it (INFERRED). A loaded or deleted loadout can change the known spells; the next refresh announces it. Tests: `a_paladin_casts_the_spell_of_a_committed_talent`, `a_committed_talent_is_known_has_a_name_and_is_in_the_book`, `a_loadout_change_that_takes_a_spell_is_announced_at_the_next_refresh`.
+- [ ] The spells of an imported action bar are known until the next import or `A_Admin.UnlearnSpell`, also after a change of class or level: a slot with a spell of the old class still casts it. The spell book does not list them. Tests: `server_snapshot_teaches_the_spells_of_its_slots`, `an_imported_slot_still_casts_after_a_level_and_a_class_reapply`.
+- [ ] Retail, PTR, Mists, Forever: the spell of each collected mount is known (INFERRED) and in no book. Test: `the_spell_of_a_mount_is_known_while_the_mount_is_collected`.
+- [ ] The spells of the seeded professions (2018, 2575, 2576, 2657) are known until the player abandons the profession. A profession rank is known by its exact ID. Test: `the_spells_of_a_profession_are_known_until_it_is_abandoned`.
 - [ ] A change of class, race, level or specialization sends `ACTIONBAR_SLOT_CHANGED` once for each slot whose content changed, and for no other slot. The host verbs and the class and race dropdowns use this one path.
-- [ ] Classic and Forever: known spells are the class spells of the class, race and level in `data/spellbook/<client>.tsv`, not a Retail catalogue. Wrath, Era, Mists and Forever have one table each; Anniversary reads the Era table. Mists also follows the specialization. `tools/gen_classic_spellbook.py` makes the tables from the DB2 tables of the client's UI file build (Wrath 3.4.3.53788, Era 1.15.9.70003, Mists 5.5.4.70268, Forever 1.60.1.70707). Era and Mists name their build in `CLIENT_BUILD` (`src/client_profile.rs`). Its header lists the INFERRED rules.
+- [ ] Classic and Forever: known spells are the class spells of the class, race and level in `data/spellbook/<client>.tsv`, not a Retail catalogue. Wrath, Era, Mists and Forever have one table each; Anniversary reads the Era table. Mists also follows the specialization. `tools/gen_classic_spellbook.py` makes the tables from the DB2 tables of the client's UI file build (Wrath 3.4.3.53788, Era 1.15.9.70003, Mists 5.5.4.70268, Forever 1.60.1.70707). Era and Mists name their build in `CLIENT_BUILD` (`src/client_profile.rs`). Its header lists the INFERRED rules. The Mists class line gives the automatic spells and a trainer spell that replaces one of them; that is only Swift Flight Form (40120). Other Mists trainer spells, such as the Shattrath teleports and the Polymorph variants, are missing.
 - [ ] Wrath, Mists, Era, Anniversary, Forever: `C_SpellBook` and `C_SpecializationInfo.GetSpellsDisplay` read the class table of the active class: General, the class and specialization tabs, and the professions. Only Retail and PTR use the Retail paladin catalogue. INFERRED: tabs and spells are in name order; the spells of a Mists tab have their own rule.
 - [ ] Mists, order in a tab: `SPELL` before `FUTURESPELL`; a spell above the player level after the others, by level; active before passive; name byte by byte; rank; subtext. VERIFIED code (answer 274). INFERRED: the level key also in the tabs of the other specializations. Not modeled: the player flag that turns the level key off. A level change sorts the book again.
 - [ ] Mists: a spell with `Attributes[0]` 0x80 or 0x20, `Attributes[4]` 0x8000 or `Attributes[7]` 0x10000 is in no tab, also when the player has it (VERIFIED code, answer 274; INFERRED for the data build). These are Dodge, Block, Attack 88163 and Demonic Fury 109145, the `H` rows of the table. They stay known, and their records stay. `C_SpellBook.IsSpellKnown` is true and `FindSpellBookSlotBySpellID` is nil for them (VERIFIED code, answer 275).
@@ -64,6 +76,12 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 
 ## Known gaps
 
+- `C_MountJournal.SummonByID`, `CallCompanion` and the mount action of a slot mount the player at once, without a cast or its events.
+- The cast of a mount adds no aura to the player. The test for a second cast reads the active mount instead.
+- A mount whose record has the flag 0x100 gets a normal book item (VERIFIED, clean room answer 300). The mount data has no flags, so the simulator leaves out every mount.
+- The spells of a scenario step are not in the known set. Recipes of the profession model (`A_Admin.LearnRecipe`) are not either; a recipe that `A_Admin.LearnSpell` gives is.
+- Smelt Copper (2657) is a recipe with a row in the book catalogue, so it has a book item and `CastSpellByID` casts it.
+- The override of a talent definition (`overrides_spell_id`) is not read, so a talent spell that replaces another one stays a book item of its own.
 - Forever: the class table has no taunt and no active mitigation spell for the paladin; the bar has Righteous Fury and Hammer of the Righteous in their places. Spells of the class table do not replace each other: all learned ranks stay known.
 
 No simulator state per spell exists for these native conditions, so they do not change the result:
@@ -89,6 +107,7 @@ No simulator state per spell exists for these native conditions, so they do not 
 ## Tests asserting this spec
 
 - `tests/spell_usable.rs`
+- `tests/form_page_seed.rs`
 - `tests/classic_spellbook_sources.rs` (Wrath, Mists, Era, Anniversary)
 - `tests/talent_spec_probes.rs`, `tests/click_targeting.rs`
 - `tests/spell_state_probes.rs`, `tests/c_spell_probes.rs`, `tests/spellbook_catalog_projections.rs`

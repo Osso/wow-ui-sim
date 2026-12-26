@@ -2,29 +2,60 @@
 //! of the client. See `docs/specs/spell-usability.md`.
 
 use super::SimState;
+use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use std::collections::HashMap;
 
 impl SimState {
     /// Call after a change of class, race, level or specialization.
     pub fn refresh_class_kit(&mut self) {
         source::learn_class_spells(self);
+        self.refresh_shapeshift_forms();
         self.reseed_action_bar();
+        // The pages of the bar decide if the start stance is entered.
+        self.enter_start_stance();
         self.usability_watch.mark_dirty();
     }
 
-    /// A trainer and `A_Admin.LearnSpell` add one spell here. No action moves and no empty
-    /// slot is filled: the new spell takes the slots of the spells that it replaces.
-    /// Returns false for a known spell.
-    pub(crate) fn learn_spell(&mut self, spell_id: u32) -> bool {
+    /// A trainer and `A_Admin.LearnSpell` add one spell here. It takes the slots of the spells
+    /// that it replaces. Mists and Retail put another new spell in empty slots and get these
+    /// slots back. Returns `None` for a spell that was added before.
+    pub(crate) fn learn_spell(&mut self, spell_id: u32) -> Option<Vec<u32>> {
+        // Retail also knows the spells of its class catalogue.
+        let was_known = player_knows_spell(self, spell_id);
         if !self.known_spells.insert(spell_id) {
-            return false;
+            return None;
         }
         let replaced = source::remove_replaced_by(self, spell_id);
+        self.refresh_shapeshift_forms();
+        self.enter_start_stance();
         replace_on_bar(&mut self.action_bars, &replaced, spell_id);
         // The seeded copy too, so that a seeded bar stays one.
         replace_on_bar(&mut self.player.seeded_action_bars, &replaced, spell_id);
         self.usability_watch.mark_dirty();
-        true
+        if was_known || !replaced.is_empty() {
+            return Some(Vec::new());
+        }
+        Some(crate::spell_auto_place::place(self, spell_id))
+    }
+
+    /// The captured character knew the spells of its slots. Call after an import of the action
+    /// bars. Not `learn_spell`: that would put the spells in more slots, and a higher rank would
+    /// take the slot of a lower rank.
+    pub(crate) fn know_imported_bar_spells(&mut self) {
+        self.imported_bar_spells = self.action_bars.values().copied().collect();
+        self.refresh_shapeshift_forms();
+        self.restart_stance();
+        self.usability_watch.mark_dirty();
+    }
+
+    /// `A_Admin.UnlearnSpell`. Returns whether the spell was known.
+    pub(crate) fn unlearn_spell(&mut self, spell_id: u32) -> bool {
+        let was_known =
+            self.known_spells.remove(&spell_id) | self.imported_bar_spells.remove(&spell_id);
+        self.refresh_shapeshift_forms();
+        self.enter_start_stance();
+        self.usability_watch.mark_dirty();
+        was_known
     }
 
     /// A bar that differs from the last seeded bar is the user's and stays.
@@ -43,9 +74,10 @@ fn replace_on_bar(bar: &mut HashMap<u32, u32>, replaced: &[u32], new_spell: u32)
     }
 }
 
-fn numbered(spells: impl Iterator<Item = u32>) -> HashMap<u32, u32> {
-    // The main action bar has twelve slots.
-    (1..).zip(spells.take(12)).collect()
+fn fill_page(bar: &mut HashMap<u32, u32>, page: u32, spells: impl Iterator<Item = u32>) {
+    const SLOTS: u32 = 12;
+    let first = (page - 1) * SLOTS + 1;
+    bar.extend((first..first + SLOTS).zip(spells));
 }
 
 /// Classic and Forever: the class spells of the level are learned. The bar holds the
@@ -59,7 +91,7 @@ fn numbered(spells: impl Iterator<Item = u32>) -> HashMap<u32, u32> {
     feature = "client-wowforever"
 ))]
 mod source {
-    use super::{HashMap, SimState, numbered};
+    use super::{HashMap, SimState, fill_page};
     use crate::class_spellbook as class_data;
     use std::collections::HashSet;
 
@@ -74,9 +106,36 @@ mod source {
         }
         let mut spells = class_data::bar_candidates(sim);
         spells.sort_unstable();
+        let mut bar = HashMap::new();
+        fill_page(&mut bar, 1, one_rank_each(&spells, |_| true));
+        for page in sim.form_pages() {
+            let is_wanted = |spell| belongs_on(spell, page);
+            fill_page(&mut bar, page, one_rank_each(&spells, is_wanted));
+        }
+        bar
+    }
+
+    type Candidate = (i32, u32, &'static str);
+
+    fn one_rank_each(
+        spells: &[Candidate],
+        is_wanted: impl Fn(u32) -> bool,
+    ) -> impl Iterator<Item = u32> {
         let mut names = HashSet::new();
-        spells.retain(|&(_, _, name)| names.insert(name));
-        numbered(spells.into_iter().map(|(_, spell, _)| spell))
+        let spells = spells.iter().filter(move |spell| is_wanted(spell.1));
+        spells
+            .filter(move |spell| names.insert(spell.2))
+            .map(|spell| spell.1)
+    }
+
+    /// Mists: the spells that the client data puts on the page.
+    #[cfg(feature = "client-mists")]
+    use crate::spell_auto_place::has_page as belongs_on;
+
+    /// Without page data the page of a form is a copy of the first page.
+    #[cfg(not(feature = "client-mists"))]
+    fn belongs_on(_spell: u32, _page: u32) -> bool {
+        true
     }
 }
 
@@ -89,7 +148,7 @@ mod source {
     feature = "client-wowforever"
 )))]
 mod source {
-    use super::{HashMap, SimState};
+    use super::{HashMap, SimState, player_knows_spell};
     use crate::lua_api::game_data::default_action_bars;
 
     pub(super) fn learn_class_spells(_sim: &mut SimState) {}
@@ -102,9 +161,25 @@ mod source {
         #[cfg(feature = "retail-12-1-5")]
         if sim.player.class_index != 2 {
             use crate::lua_api::globals::spellbook_data::starter_class_actions;
-            return super::numbered(starter_class_actions(sim));
+            let mut bar = HashMap::new();
+            super::fill_page(&mut bar, 1, starter_class_actions(sim));
+            // The pages that a form shows.
+            #[cfg(feature = "client-retail")]
+            for page in 7..=10 {
+                let spells = starter_class_actions(sim)
+                    .filter(|&spell| crate::spell_auto_place::has_page(spell, page));
+                super::fill_page(&mut bar, page, spells);
+            }
+            // Without page data the page of a form is a copy of the first page.
+            #[cfg(feature = "client-ptr")]
+            for page in sim.form_pages() {
+                super::fill_page(&mut bar, page, starter_class_actions(sim));
+            }
+            return bar;
         }
-        let _ = sim;
-        default_action_bars()
+        let mut bar = default_action_bars();
+        // The authored bar is for Protection.
+        bar.retain(|_, spell| player_knows_spell(sim, *spell));
+        bar
     }
 }

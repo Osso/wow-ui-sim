@@ -31,18 +31,28 @@
 //! `missing_surface` so the real Rust bodies overwrite any pre-existing
 //! stub_nil entries that slipped through the stubs pass.
 
+#[cfg(not(collections_api))]
 use crate::c_api::action_macros::find_mount_spell;
+use crate::c_api::action_usability::{may_cast_by_id, may_cast_from_slot};
+use crate::c_api::item_spell::item_cast::cooldown_error;
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
-    self, CastTargetSnapshot, CastingState, SpellEffectResult, SpellTargetType,
+    self, CastItem, CastRequest, CastTargetSnapshot, CastingState, SpellEffectResult,
+    SpellTargetType,
 };
+use crate::lua_api::globals::font_strings_collection::mount_journal;
 use crate::lua_api::globals::spellbook_data;
+use crate::lua_api::globals::state_backed_queries::{
+    dispatch_game_error, dispatch_named_game_error,
+};
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id, table_get,
+    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
+    table_get, val_to_string,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, stack_val};
+use crate::peaceful_spells::is_peaceful_spell;
 use crate::widget::AttributeValue;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -64,13 +74,13 @@ const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
 
 fn spell_name(spell_id: u32) -> String {
     crate::spell_lookup::get_spell_name(spell_id)
-        .or_else(|| crate::spell_lookup::item_spell_name(spell_id))
+        .filter(|name| !name.is_empty())
         .map_or_else(|| format!("Spell {spell_id}"), str::to_string)
 }
 
 fn spell_icon(spell_id: u32) -> String {
-    crate::spell_lookup::get_spell(spell_id)
-        .and_then(|spell| crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id))
+    crate::spell_lookup::get_spell_icon(spell_id)
+        .and_then(crate::manifest_interface_data::get_texture_path)
         .unwrap_or(DEFAULT_ICON)
         .to_string()
 }
@@ -105,6 +115,7 @@ fn cast_payload(spell_id: u32, name: &str, icon: &str, duration: f64) -> Casting
         target: None,
         empower: None,
         delay_time: 0.0,
+        item: None,
     }
 }
 
@@ -211,30 +222,14 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     }
 }
 
-/// The spell that the text of a cast names. Mists, Wrath, Era and Anniversary find only
-/// spells of the player's book. Forever also searches the catalogue, which names spells
-/// outside `known_spells`.
-#[cfg(not(feature = "retail-12-1-5"))]
-fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    let known = known_spell_by_name(state, name);
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return known;
-    }
-    known.or_else(|| {
-        spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
-    })
-}
-
 /// The spell that a macro names: only a spell that the player knows (clean room answers 241
-/// section 4 and 243 section 4), in a book or as a collected mount (answer 248). One leading
-/// `!` is not part of the name.
+/// section 4 and 243 section 4), also of a collected mount (answer 248). One leading `!` is not
+/// part of the name.
 pub(crate) fn known_macro_spell(state: &LuaState, text: &str) -> Option<u32> {
-    let name = text.strip_prefix('!').unwrap_or(text);
     #[cfg(modern_retail_api)]
-    let in_books = crate::c_api::action_macros::find_known_spell(state, text);
+    return crate::c_api::action_macros::find_known_spell(state, text);
     #[cfg(not(modern_retail_api))]
-    let in_books = known_spell_by_name(state, name);
-    in_books.or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
+    castable_spell_by_name(state, text.strip_prefix('!').unwrap_or(text))
 }
 
 /// The known spell of `Name` or `Name(subtext)`.
@@ -296,6 +291,9 @@ fn spell_can_execute_now(
     if spellbook_data::is_future_spell(spellbook_data::player_catalogue(&st), spell_id) {
         return Ok(false);
     }
+    if st.missing_form(spell_id).is_some() {
+        return Ok(false);
+    }
     let target_type = game_data::spell_target_type(spell_id);
     if let Some(unit) = recipient {
         return Ok(match target_type {
@@ -308,24 +306,29 @@ fn spell_can_execute_now(
         || st.current_target.as_ref().is_some_and(|unit| unit.is_enemy))
 }
 
-fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+fn start_instant_spell_cooldowns(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     let mut notice = CooldownNotice::default();
     {
         let mut sim = borrow_state_mut(state)?;
-        notice.start_global_cooldown(&mut sim, spell_id);
-        notice.start_spell_cooldowns(&mut sim, spell_id);
+        notice.start_global_cooldown(&mut sim, request);
+        notice.finish_cast(&mut sim, request.spell_id, request.item.as_ref());
     }
     notice.publish(state);
     Ok(())
 }
 
-/// Cast on the unit of the token, not on the current target. INFERRED: a unit for which `UnitExists`
-/// is false is a bad target, and a spell that needs no target unit is cast anyway.
 pub(crate) fn execute_spell_on_unit(
     state: &mut LuaState,
     spell_id: u32,
     token: &str,
 ) -> LuaResult<()> {
+    execute_on_unit(state, CastRequest::of_spell(spell_id), token)
+}
+
+/// Cast on the unit of the token, not on the current target. INFERRED: a unit for which `UnitExists`
+/// is false is a bad target, and a spell that needs no target unit is cast anyway.
+fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) -> LuaResult<()> {
+    let spell_id = request.spell_id;
     let token = super::unit_misc::normalize_unit_token(token);
     // The cast keeps the unit, not the pointer: `mouseover` is read once.
     let token = super::unit_api::resolve_mouseover(&*borrow_state(state)?, &token).to_owned();
@@ -337,37 +340,74 @@ pub(crate) fn execute_spell_on_unit(
     );
     let Some(mut target) = target else {
         if target_type == SpellTargetType::SelfOnly {
-            return execute_spell(state, spell_id, None);
+            return execute_spell(state, &request);
         }
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     };
     target.name = super::group_queries::unit_name_for(state, &token)?;
-    execute_spell(state, spell_id, Some(&target))
+    request.recipient = Some(target);
+    execute_spell(state, &request)
 }
 
-/// Cast on the unit, or on the current target without a unit.
 fn execute_spell_on_optional_unit(
     state: &mut LuaState,
     spell_id: u32,
     unit: Option<&str>,
 ) -> LuaResult<()> {
+    execute_on_optional_unit(state, CastRequest::of_spell(spell_id), unit)
+}
+
+/// Cast on the unit, or on the current target without a unit.
+fn execute_on_optional_unit(
+    state: &mut LuaState,
+    request: CastRequest,
+    unit: Option<&str>,
+) -> LuaResult<()> {
     match unit {
-        Some(unit) if !unit.is_empty() => execute_spell_on_unit(state, spell_id, unit),
-        _ => execute_spell_by_id(state, spell_id),
+        Some(unit) if !unit.is_empty() => execute_on_unit(state, request, unit),
+        _ => execute_spell(state, &request),
     }
 }
 
-pub(crate) fn execute_spell_by_id(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
-    execute_spell(state, spell_id, None)
+/// The optional unit token of a use. A string or a number is a token; the other types, as the
+/// `onSelf` flag of old callers, name no unit.
+pub(crate) fn read_unit_argument(state: &LuaState, index: i32) -> Option<String> {
+    match stack_val(state, index) {
+        Val::Num(number) => Some(number.to_string()),
+        value => val_to_string(state, value),
+    }
+}
+
+/// Cast the use spell of an item. The player does not have to know the spell.
+pub(crate) fn cast_item_spell(
+    state: &mut LuaState,
+    spell_id: u32,
+    item: CastItem,
+    unit: Option<&str>,
+) -> LuaResult<()> {
+    let request = CastRequest {
+        item: Some(item),
+        ..CastRequest::of_spell(spell_id)
+    };
+    execute_on_optional_unit(state, request, unit)
+}
+
+/// The player clicks or names a spell: cancel it if it is active, or else cast it.
+pub(crate) fn cancel_or_cast_spell(
+    state: &mut LuaState,
+    spell_id: u32,
+    unit: Option<&str>,
+) -> LuaResult<()> {
+    if super::real::shapeshift::cancel_active_spell(state, spell_id)? {
+        return Ok(());
+    }
+    execute_spell_on_optional_unit(state, spell_id, unit)
 }
 
 /// An ID that the client does not have casts nothing and sends no event (INFERRED). A spell of
 /// the client without a simulator record is cast with its own cast time.
-fn execute_spell(
-    state: &mut LuaState,
-    spell_id: u32,
-    recipient: Option<&TargetInfo>,
-) -> LuaResult<()> {
+fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
+    let spell_id = request.spell_id;
     if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {
         return open_spell_profession(state, spell_id, skill_line_id);
     }
@@ -375,10 +415,11 @@ fn execute_spell(
         return Ok(());
     }
 
-    if !spell_can_execute_now(state, spell_id, recipient)? {
+    if !spell_can_execute_now(state, spell_id, request.recipient.as_ref())? {
         crate::logging::eprintln_elapsed(&format!(
             "[spellcast] BLOCKED spell_id={spell_id} reason=spell_can_execute_now_false"
         ));
+        report_missing_form(state, spell_id)?;
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     }
 
@@ -386,44 +427,94 @@ fn execute_spell(
     if crate::c_api::c_spell::auto_repeat::start_auto_repeat_if_capable(state, spell_id)? {
         return Ok(());
     }
+    if refuse_in_combat(state, spell_id)? || is_repeated_item_cast(&*borrow_state(state)?, request)
+    {
+        return Ok(());
+    }
     // UNKNOWN: native can also queue the cast (clean room answer 119, item 1). INFERRED: the player
     // sees "Another action is in progress", and the running cast continues.
     if spell_cast_in_progress(&*borrow_state(state)?) {
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED_QUIET");
     }
-    if !spell_is_ready(&*borrow_state(state)?, spell_id, recipient) {
-        return queue_or_refuse_cast(state, spell_id, recipient);
+    if !spell_is_ready(&*borrow_state(state)?, request) {
+        return queue_or_refuse_cast(state, request);
     }
-    let cast_id = send_cast(state, spell_id, recipient)?;
-    if start_timed_spell_cast(state, cast_id, spell_id, recipient)? {
+    let cast_id = send_cast(state, spell_id, request.recipient.as_ref())?;
+    if start_timed_spell_cast(state, cast_id, request)? {
         return Ok(());
     }
-    execute_instant_spell(state, cast_id, spell_id, recipient)
+    execute_instant_spell(state, cast_id, request)
 }
 
-fn spell_is_ready(sim: &SimState, spell_id: u32, recipient: Option<&TargetInfo>) -> bool {
-    let target = recipient.or_else(|| current_target_for(sim, spell_id));
-    refusal::cast_is_ready(sim, spell_id, target)
+/// VERIFIED on Mists and Retail: the text (clean room answer 305), and the error before the event of
+/// the cast (answer 306, A). INFERRED: it has the number of the other spell errors.
+fn report_missing_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let Some(form) = borrow_state(state)?.missing_form(spell_id) else {
+        return Ok(());
+    };
+    let format = crate::c_api::global_val(state, "SPELL_FAILED_ONLY_SHAPESHIFT");
+    let text = val_to_string(state, format).unwrap_or_default();
+    let message = create_string(state, &text.replacen("%s", form, 1));
+    dispatch_game_error(state, "LE_GAME_ERR_SPELL_FAILED_S", message)
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 306, A and B): the error, then the event of the
+/// cast, without `UNIT_SPELLCAST_SENT`. INFERRED on the other clients.
+fn refuse_in_combat(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    let refused = borrow_state(state)?.player.in_combat && is_peaceful_spell(spell_id);
+    if refused {
+        let message = crate::c_api::global_val(state, "SPELL_FAILED_AFFECTING_COMBAT");
+        dispatch_game_error(state, "LE_GAME_ERR_SPELL_FAILED_S", message)?;
+        refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
+    }
+    Ok(refused)
+}
+
+/// A second use of an item while its spell is cast ends silently. VERIFIED on Mists (clean room
+/// answer 306, A); INFERRED on the other clients.
+fn is_repeated_item_cast(sim: &SimState, request: &CastRequest) -> bool {
+    let running = sim.casting.as_ref().map(|cast| cast.spell_id);
+    request.item.is_some() && running == Some(request.spell_id)
+}
+
+fn spell_is_ready(sim: &SimState, request: &CastRequest) -> bool {
+    refusal::cast_is_ready(sim, request, target_of(sim, request))
+}
+
+fn target_of<'a>(sim: &'a SimState, request: &'a CastRequest) -> Option<&'a TargetInfo> {
+    let recipient = request.recipient.as_ref();
+    recipient.or_else(|| current_target_for(sim, request.spell_id))
 }
 
 /// Keep the cast until its cooldown is over if that is soon, or refuse it. VERIFIED: the cast checks
 /// of Retail and Mists consider the queue window (clean room answer 147, item 1). INFERRED: one cast
 /// waits, the last one, and it sends its events when it starts.
-fn queue_or_refuse_cast(
-    state: &mut LuaState,
-    spell_id: u32,
-    recipient: Option<&TargetInfo>,
-) -> LuaResult<()> {
+fn queue_or_refuse_cast(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     let can_wait = {
         let sim = borrow_state(state)?;
-        let target = recipient.or_else(|| current_target_for(&sim, spell_id));
-        refusal::cast_can_wait(&sim, spell_id, target)
+        refusal::cast_can_wait(&sim, request, target_of(&sim, request))
     };
     if !can_wait {
-        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
+        report_item_cooldown(state, request)?;
+        return refuse_cast(state, request.spell_id, "UNIT_SPELLCAST_FAILED");
     }
-    borrow_state_mut(state)?.queued_cast = Some((spell_id, recipient.cloned()));
+    borrow_state_mut(state)?.queued_cast = Some(request.clone());
     Ok(())
+}
+
+/// VERIFIED (clean room answer 306, A): the error comes before the event of the cast. UNKNOWN: the
+/// error of a spell without an item.
+fn report_item_cooldown(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
+    let waits = refusal::remaining_cooldown(&*borrow_state(state)?, request) > 0.0;
+    let Some(item) = request.item.as_ref().filter(|_| waits) else {
+        return Ok(());
+    };
+    let error = cooldown_error(item, request.spell_id);
+    dispatch_named_game_error(
+        state,
+        &format!("LE_GAME_ERR_{error}"),
+        &format!("ERR_{error}"),
+    )
 }
 
 /// Start the queued cast when its cooldown is over.
@@ -434,16 +525,16 @@ pub(crate) fn run_queued_cast(state: &mut LuaState) -> LuaResult<()> {
             && sim
                 .queued_cast
                 .as_ref()
-                .is_some_and(|(spell_id, _)| refusal::remaining_cooldown(&sim, *spell_id) <= 0.0)
+                .is_some_and(|request| refusal::remaining_cooldown(&sim, request) <= 0.0)
     };
     if !is_due {
         return Ok(());
     }
     let queued = borrow_state_mut(state)?.queued_cast.take();
-    let Some((spell_id, recipient)) = queued else {
+    let Some(request) = queued else {
         return Ok(());
     };
-    execute_spell(state, spell_id, recipient.as_ref())
+    execute_spell(state, &request)
 }
 
 /// `SpellCancelQueuedSpell()`, for the `/cancelqueuedspell` command.
@@ -472,9 +563,9 @@ fn refuse_cast(state: &mut LuaState, spell_id: u32, event: &str) -> LuaResult<()
 fn execute_instant_spell(
     state: &mut LuaState,
     cast_id: u32,
-    spell_id: u32,
-    recipient: Option<&TargetInfo>,
+    request: &CastRequest,
 ) -> LuaResult<()> {
+    let spell_id = request.spell_id;
     crate::logging::eprintln_elapsed(&format!("[spellcast] INSTANT spell_id={spell_id}"));
     // INFERRED: before the channel, as after a cast time (clean room request 106, item 6).
     crate::lua_api::spellcast_events::fire_player_cast_event(
@@ -484,8 +575,11 @@ fn execute_instant_spell(
         spell_id,
     );
     start_spell_channel(state, spell_id)?;
-    start_instant_spell_cooldowns(state, spell_id)?;
-    dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))
+    start_instant_spell_cooldowns(state, request)?;
+    super::real::shapeshift::cast_form_spell(state, spell_id)?;
+    let recipient = request.recipient.as_ref().map(|unit| unit.guid.as_str());
+    dispatch_instant_spell_effect(state, spell_id, recipient)?;
+    mount_journal::finish_mount_spell(state, spell_id)
 }
 
 /// Reserve the ID that all events of the cast carry, and publish the request to the server.
@@ -532,19 +626,25 @@ fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -
 fn start_timed_spell_cast(
     state: &mut LuaState,
     cast_id: u32,
-    spell_id: u32,
-    recipient: Option<&TargetInfo>,
+    request: &CastRequest,
 ) -> LuaResult<bool> {
+    let spell_id = request.spell_id;
     let cast_time_ms = crate::spell_cast_times::cast_time_ms(spell_id);
     if cast_time_ms <= 0 {
         return Ok(false);
     }
 
     let spell_name = spell_name(spell_id);
-    let mut cast = timed_cast_payload(spell_id, &spell_name, cast_time_ms, recipient);
+    let mut cast = timed_cast_payload(
+        spell_id,
+        &spell_name,
+        cast_time_ms,
+        request.recipient.as_ref(),
+    );
     cast.cast_id = cast_id;
+    cast.item = request.item.clone();
     let mut notice = CooldownNotice::default();
-    notice.start_global_cooldown(&mut *borrow_state_mut(state)?, spell_id);
+    notice.start_global_cooldown(&mut *borrow_state_mut(state)?, request);
     let Some(cast_id) = publish_cast(state, cast) else {
         return Ok(false);
     };
@@ -604,11 +704,6 @@ fn dispatch_instant_spell_effect(
         Some(SpellEffectResult::UnitHealthChanged(unit_id)) => {
             let unit = create_string(state, &unit_id);
             fire_named_event_state(state, "UNIT_HEALTH", &[unit]);
-        }
-        Some(SpellEffectResult::PlayerAurasChanged) => {
-            let update_info = crate::c_api::unit_aura_access::full_update_payload(state, "player")?;
-            let unit = create_string(state, "player");
-            fire_named_event_state(state, "UNIT_AURA", &[unit, update_info]);
         }
         #[cfg(not(modern_retail_api))]
         Some(SpellEffectResult::TrackingChanged) => {
@@ -719,14 +814,29 @@ fn dispatch_nonmacro_action_slot(
         }
         Some(CollectionAction::Mount { mount_id, .. }) => {
             // INFERRED R88h226: action identity is the journal mount ID.
-            return crate::lua_api::globals::font_strings_collection::mount_journal::summon_mount_by_id(state, mount_id);
+            return Ok(mount_journal::dismiss_if_active(state, Some(mount_id))?
+                || mount_journal::summon_mount_by_id(state, mount_id)?);
+        }
+        // INFERRED: an action button uses the item as its name does.
+        Some(CollectionAction::Item(item_id)) => {
+            crate::c_api::item_spell::use_item_by_id(state, item_id, unit)?;
+            return Ok(true);
+        }
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        Some(CollectionAction::Toy(item_id)) => {
+            crate::lua_api::globals::font_strings_collection::toy_box::use_owned_toy(
+                state, item_id,
+            )?;
+            return Ok(true);
         }
         _ => {}
     }
     let Some(spell_id) = spell_id else {
         return Ok(false);
     };
-    execute_spell_on_optional_unit(state, spell_id, unit)?;
+    if may_cast_from_slot(&*borrow_state(state)?, spell_id) {
+        cancel_or_cast_spell(state, spell_id, unit)?;
+    }
     Ok(true)
 }
 
@@ -752,23 +862,34 @@ fn integer_table_entry(
         .unwrap_or(Val::Nil)
 }
 
-/// `CastSpellByID(spellId [, unit])` — set `SimState.casting` to the spell.
+/// `CastSpellByID(spellId [, unit [, tryToggleSpell]])` — set `SimState.casting` to the spell.
+/// See [`may_cast_by_id`]. Only a true third argument of Retail can cancel an active spell; Mists
+/// always casts (VERIFIED, clean room answer 305). INFERRED: PTR and Forever do as Retail, the
+/// others as Mists, and the cancel comes before the test of the book, which has no mount.
 pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = stack_u32(state, 1) else {
         return Ok(0);
     };
     let unit = Option::<String>::from_stack(state, 2)?;
-    execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
+    let can_cancel = crate::client_profile::ACTIVE.shares_retail_12_api()
+        && matches!(stack_val(state, 3), Val::Bool(true));
+    if can_cancel && super::real::shapeshift::cancel_active_spell(state, spell_id)? {
+        return Ok(0);
+    }
+    if may_cast_by_id(&*borrow_state(state)?, spell_id) {
+        execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
+    }
     Ok(0)
 }
 
-/// `CastSpell(spellId [, unit])` or `CastSpell(slot, bookType)` — legacy entry.
+/// `CastSpell(spellId [, unit])` or `CastSpell(slot, bookType)` — legacy entry. INFERRED: a slot
+/// of the book cancels an active spell, as an action button does.
 fn cast_spell(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "client-wrath")]
     {
         let spell = super::real::wrath_spell_slots::spell_id_argument(state, "CastSpell")?;
         if let Some(spell_id) = spell {
-            execute_spell_by_id(state, spell_id)?;
+            cancel_or_cast_spell(state, spell_id, None)?;
         }
         Ok(0)
     }
@@ -789,7 +910,7 @@ fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
         && is_spellbook_book_type(&book_type)
     {
         if let Some(spell_id) = spell_id_for_spellbook_slot(state, first_arg) {
-            execute_spell_by_id(state, spell_id)?;
+            cancel_or_cast_spell(state, spell_id, None)?;
         }
         return Ok(0);
     }
@@ -822,20 +943,25 @@ fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
     spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
 }
 
-/// The spell that `CastSpellByName` casts. VERIFIED (Retail, answer 248 section 4): the lookup of
-/// the macros, so only a known spell, also of a mount. INFERRED: PTR does the same, and the other
-/// clients find a known mount too.
+/// The spell that `CastSpellByName` casts. VERIFIED (Retail, answers 248 section 4 and 303): the
+/// lookup of the macros, so only a known spell, also of a mount, and no recipe. INFERRED: PTR and
+/// Forever do the same, and the other clients find a collected mount too.
 fn castable_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     return known_macro_spell(state, name);
-    #[cfg(not(feature = "retail-12-1-5"))]
-    resolve_spell_id_by_name(state, name)
-        .or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
+    #[cfg(not(modern_retail_api))]
+    {
+        let known = known_spell_by_name(state, name);
+        #[cfg(not(collections_api))]
+        let known = known.or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name));
+        known
+    }
 }
 
 /// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell. A name without
 /// a spell casts nothing; on Classic also a name or rank that the player does not know (clean
-/// room request 105).
+/// room request 105). The name of an active spell cancels it, but `!Name` always casts (VERIFIED on
+/// Mists and Retail, clean room answer 305).
 pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = Option::<String>::from_stack(state, 1)? else {
         return Ok(0);
@@ -845,9 +971,15 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     if name.is_empty() || name.trim().parse::<f64>().is_ok() {
         return Ok(0);
     }
-    if let Some(spell_id) = castable_spell_by_name(state, &name) {
-        let unit = Option::<String>::from_stack(state, 2)?;
+    let forced_name = name.strip_prefix('!');
+    let Some(spell_id) = castable_spell_by_name(state, forced_name.unwrap_or(&name)) else {
+        return Ok(0);
+    };
+    let unit = Option::<String>::from_stack(state, 2)?;
+    if forced_name.is_some() {
         execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
+    } else {
+        cancel_or_cast_spell(state, spell_id, unit.as_deref())?;
     }
     Ok(0)
 }

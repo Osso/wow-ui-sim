@@ -6,6 +6,7 @@
 //! `state.shapeshift_cooldowns`. `GetNumShapeshiftForms` is exercised by
 //! `tests/social_probes.rs`.
 
+use wow_ui_sim::client_profile::LEARNS_FROM_CLASS_DATA;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{ShapeshiftForm, SpellCooldownState};
 
@@ -36,21 +37,21 @@ fn env_with_druid_forms() -> WowLuaEnv {
 }
 
 #[test]
-fn seeded_paladin_exposes_three_aura_forms() {
+fn seeded_paladin_exposes_its_forms() {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
     env.exec("A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)")
         .unwrap();
-    let expected = if cfg!(feature = "client-wowforever") {
-        "Devotion Aura,Retribution Aura,Concentration Aura".to_string()
-    } else {
-        format!(
-            "Devotion Aura,{},Retribution Aura",
-            crate::common::SPELL_32223
-        )
-    };
     let (count, names): (i32, String) = env.eval(PALADIN_AURA_NAMES).unwrap();
-    assert_eq!(count, 3);
-    assert_eq!(names, expected);
+    if cfg!(feature = "client-mists") {
+        assert_eq!((count, names.as_str()), (1, "Seal of Command"));
+        return;
+    }
+    let expected = if LEARNS_FROM_CLASS_DATA {
+        "Devotion Aura,Retribution Aura,Concentration Aura"
+    } else {
+        "Devotion Aura,Crusader Aura,Retribution Aura"
+    };
+    assert_eq!((count, names.as_str()), (3, expected));
 }
 
 const PALADIN_AURA_NAMES: &str = if WRATH_INFO {

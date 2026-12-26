@@ -50,8 +50,8 @@ fn is_submerged(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_stealthed(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = borrow_state(state)?;
-    state.push(Val::Bool(false));
+    let stealthed = borrow_state(state)?.is_stealthed();
+    state.push(Val::Bool(stealthed));
     Ok(1)
 }
 

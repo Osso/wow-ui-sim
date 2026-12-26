@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 use crate::lua_api::game_data::{AuraIcon, AuraInfo, CastingState, SpellCooldownState};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::root_dispatch_values;
-use crate::lua_api::state::{DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS, SimState};
+use crate::lua_api::state::{DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS, FormChange, SimState};
 use crate::lua_api::state_types::SecondaryPowerState;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::closure::RustFn;
@@ -1432,8 +1432,8 @@ fn set_player_name(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
     let class_index = i32::from_stack(state, 1)?;
-    let (changed, slots) =
-        change_and_compare_bar(state, |sim| sim.select_player_class(class_index))?;
+    let (changed, bars) =
+        change_and_compare_bars(state, |sim| sim.select_player_class(class_index))?;
     if cfg!(feature = "client-wowforever") && changed {
         let player_unit = Val::Str(state.gc.intern_string(b"player"));
         super::state_backed_queries::dispatch_event_now(
@@ -1442,13 +1442,13 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
             &[player_unit],
         )?;
     }
-    publish_class_change(state, changed, &slots)?;
+    publish_class_change(state, changed, &bars)?;
     Ok(0)
 }
 
 /// INFERRED host notifications of a class change: the spellbook, the stance bar and the
 /// action slots. `SPELLS_CHANGED` is sent once.
-fn publish_class_change(state: &mut LuaState, changed: bool, slots: &[u32]) -> LuaResult<()> {
+fn publish_class_change(state: &mut LuaState, changed: bool, bars: &BarChanges) -> LuaResult<()> {
     let refreshes_bars = changed
         && cfg!(any(
             feature = "retail-12-1-5",
@@ -1456,22 +1456,35 @@ fn publish_class_change(state: &mut LuaState, changed: bool, slots: &[u32]) -> L
         ));
     if refreshes_bars {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
-        publish_class_bar_updates(state)?;
+        publish_class_bar_updates(state, &bars.form)?;
+        publish_active_form(state, bars)?;
     }
-    publish_slot_changes(state, slots)?;
+    publish_slot_changes(state, &bars.slots)?;
     if !refreshes_bars {
-        notify_classic_spells_changed(state)?;
+        notify_classic_spells_changed(state, bars)?;
     }
     Ok(())
 }
 
-/// Apply `change` and return its result and the action slots whose content it changed.
-pub(crate) fn change_and_compare_bar<T>(
+/// What a change of the player did to the bars.
+pub(crate) struct BarChanges {
+    /// The action slots whose content changed.
+    slots: Vec<u32>,
+    /// Whether the list of the stance bar changed.
+    forms: bool,
+    /// A changed list can also change the active form.
+    form: FormChange,
+}
+
+/// Apply `change` and return its result and its effect on the bars.
+pub(crate) fn change_and_compare_bars<T>(
     state: &mut LuaState,
     change: impl FnOnce(&mut SimState) -> T,
-) -> LuaResult<(T, Vec<u32>)> {
+) -> LuaResult<(T, BarChanges)> {
     let mut sim = borrow_state_mut(state)?;
     let before = sim.action_bars.clone();
+    let forms_before: Vec<u32> = sim.form_spells().collect();
+    let form_before = sim.form_state();
     let result = change(&mut sim);
     let after = &sim.action_bars;
     let mut slots: Vec<u32> = before
@@ -1482,16 +1495,18 @@ pub(crate) fn change_and_compare_bar<T>(
         .collect();
     slots.sort_unstable();
     slots.dedup();
+    let forms = !sim.form_spells().eq(forms_before);
+    let form = sim.form_change_since(form_before);
     #[cfg(not(modern_retail_api))]
     {
         drop(sim);
         crate::c_api::classic_tracking::forget_unknown(state)?;
     }
-    Ok((result, slots))
+    Ok((result, BarChanges { slots, forms, form }))
 }
 
 /// Action buttons read a slot again only for its `ACTIONBAR_SLOT_CHANGED`.
-pub(super) fn publish_slot_changes(state: &mut LuaState, slots: &[u32]) -> LuaResult<()> {
+pub(crate) fn publish_slot_changes(state: &mut LuaState, slots: &[u32]) -> LuaResult<()> {
     for &slot in slots {
         super::state_backed_queries::dispatch_event_now(
             state,
@@ -1506,38 +1521,58 @@ pub(super) fn publish_slot_changes(state: &mut LuaState, slots: &[u32]) -> LuaRe
 /// seeded bar follow, as for a class change. INFERRED: the action slot events and then
 /// `SPELLS_CHANGED` come before the specialization events.
 pub(crate) fn change_specialization(state: &mut LuaState, spec_index: i32) -> LuaResult<()> {
-    let ((), slots) = change_and_compare_bar(state, |sim| {
+    let ((), bars) = change_and_compare_bars(state, |sim| {
         sim.player.active_spec_index = spec_index;
         sim.refresh_class_kit();
     })?;
-    publish_slot_changes(state, &slots)?;
-    super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])
+    publish_slot_changes(state, &bars.slots)?;
+    super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
+    publish_form_changes(state, &bars)
+}
+
+/// INFERRED for all clients: after `SPELLS_CHANGED`, as the client queues it when a login or
+/// a new spell changes the list. A list that stays the same sends no event.
+fn publish_form_changes(state: &mut LuaState, bars: &BarChanges) -> LuaResult<()> {
+    if bars.forms {
+        super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
+    }
+    publish_active_form(state, bars)
+}
+
+fn publish_active_form(state: &mut LuaState, bars: &BarChanges) -> LuaResult<()> {
+    use super::real::shapeshift::{publish_auras, publish_form_change};
+    let auras = publish_form_change(state, &bars.form);
+    publish_auras(state, &auras)
 }
 
 /// INFERRED: a host change of class, race, level or known spells refreshes an open Classic
 /// or Forever spellbook.
-fn notify_classic_spells_changed(state: &mut LuaState) -> LuaResult<()> {
+fn notify_classic_spells_changed(state: &mut LuaState, bars: &BarChanges) -> LuaResult<()> {
     if crate::client_profile::LEARNS_FROM_CLASS_DATA {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
     }
-    Ok(())
+    publish_form_changes(state, bars)
 }
 
-fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
+/// A change of the form that changes the power sends its own `UNIT_DISPLAYPOWER`.
+fn publish_class_bar_updates(state: &mut LuaState, form: &FormChange) -> LuaResult<()> {
     use super::state_backed_queries::dispatch_event_now;
     dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
+    if form.has_power_event() {
+        return Ok(());
+    }
     let player_unit = Val::Str(state.gc.intern_string(b"player"));
     dispatch_event_now(state, "UNIT_DISPLAYPOWER", &[player_unit])
 }
 
 fn set_player_race(state: &mut LuaState) -> LuaResult<u32> {
     let race_index = i32::from_stack(state, 1)?;
-    let ((), slots) = change_and_compare_bar(state, |sim| {
+    let ((), bars) = change_and_compare_bars(state, |sim| {
         sim.player.race_index = race_index as usize;
         sim.refresh_class_kit();
     })?;
-    publish_slot_changes(state, &slots)?;
-    notify_classic_spells_changed(state)?;
+    publish_slot_changes(state, &bars.slots)?;
+    notify_classic_spells_changed(state, &bars)?;
     Ok(0)
 }
 
@@ -1572,15 +1607,13 @@ fn set_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
 fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let level = i32::from_stack(state, 1)?;
-    let (previous, slots) = change_and_compare_bar(state, |sim| {
+    let (previous, bars) = change_and_compare_bars(state, |sim| {
         let previous = std::mem::replace(&mut sim.player.level, level);
-        #[cfg(feature = "client-wowforever")]
-        sim.update_class_stances();
         sim.refresh_class_kit();
         previous
     })?;
-    publish_slot_changes(state, &slots)?;
-    notify_classic_spells_changed(state)?;
+    publish_slot_changes(state, &bars.slots)?;
+    notify_classic_spells_changed(state, &bars)?;
     if ACTIVE == ClientProfile::WowForever {
         publish_forever_level_refresh(state, previous, level)?;
     }
@@ -1727,47 +1760,57 @@ fn set_spell_targeting(state: &mut LuaState) -> LuaResult<u32> {
 
 fn learn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let (is_new, slots) = change_and_compare_bar(state, |sim| {
-        let is_new = sim.learn_spell(id);
+    let (placed, bars) = change_and_compare_bars(state, |sim| {
+        let placed = sim.learn_spell(id);
         #[cfg(feature = "retail-12-1-5")]
         if crate::client_profile::ACTIVE.uses_retail_model() {
             // INFERRED host wiring: LearnSpell supplies a ranged-ID update input.
             crate::c_api::c_spell::record_ranged_auto_attack_spell(sim, id);
             sim.usability_watch.mark_dirty();
         }
-        is_new
+        placed
     })?;
-    if is_new {
-        publish_learned_spell(state, id, &slots)?;
+    if let Some(placed) = placed {
+        publish_learned_spell(state, id, &bars, &placed)?;
     }
     Ok(0)
 }
 
 /// The notifications of a learned spell, for a trainer and `A_Admin.LearnSpell`. INFERRED
-/// order: the learned event, the action slots, `SPELLS_CHANGED`.
-pub(crate) fn publish_learned_spell(state: &mut LuaState, id: u32, slots: &[u32]) -> LuaResult<()> {
+/// order: the learned event, the changed action slots, the slots where the client puts the
+/// spell, `SPELLS_CHANGED`.
+pub(crate) fn publish_learned_spell(
+    state: &mut LuaState,
+    id: u32,
+    bars: &BarChanges,
+    placed: &[u32],
+) -> LuaResult<()> {
     announce_learned_spell(state, id)?;
-    publish_slot_changes(state, slots)?;
-    notify_classic_spells_changed(state)
+    publish_slot_changes(state, &bars.slots)?;
+    for &slot in placed {
+        let position = crate::spell_auto_place::position_on_page(slot);
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "SPELL_PUSHED_TO_ACTIONBAR",
+            &[id, slot, position].map(|number| Val::Num(f64::from(number))),
+        )?;
+    }
+    notify_classic_spells_changed(state, bars)
 }
 
 fn unlearn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let was_known = {
-        let mut sim = borrow_state_mut(state)?;
-        let was_known = sim.known_spells.remove(&id);
-        sim.usability_watch.mark_dirty();
+    let (was_known, bars) = change_and_compare_bars(state, |sim| {
+        let was_known = sim.unlearn_spell(id);
         #[cfg(feature = "retail-12-1-5")]
         if crate::client_profile::ACTIVE.uses_retail_model() {
             // INFERRED host wiring: UnlearnSpell supplies a ranged-ID removal input.
-            crate::c_api::c_spell::clear_ranged_auto_attack_spell(&mut sim, id);
+            crate::c_api::c_spell::clear_ranged_auto_attack_spell(sim, id);
         }
         was_known
-    };
-    #[cfg(not(modern_retail_api))]
-    crate::c_api::classic_tracking::forget_unknown(state)?;
+    })?;
     if was_known {
-        notify_classic_spells_changed(state)?;
+        notify_classic_spells_changed(state, &bars)?;
     }
     Ok(0)
 }
@@ -1876,6 +1919,7 @@ fn set_casting(state: &mut LuaState) -> LuaResult<u32> {
         target: None,
         empower: None,
         delay_time: 0.0,
+        item: None,
     });
     drop(st);
     crate::lua_api::channeling::cancel_for_cast(state)?;

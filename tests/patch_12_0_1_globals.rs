@@ -1,7 +1,10 @@
 #![cfg(feature = "retail-12-0-5")]
 use rilua::{LuaApi, LuaApiMut};
-use wow_ui_sim::lua_api::{WowLuaEnv, state::{CastTargetSnapshot, CastingState}};
 use wow_ui_sim::lua_api::globals::real::totems::Totem;
+use wow_ui_sim::lua_api::{
+    WowLuaEnv,
+    state::{CastTargetSnapshot, CastingState},
+};
 
 #[test]
 fn patch_12_0_1_totem_slots_and_duration_share_info_inputs() {
@@ -47,7 +50,10 @@ fn assert_secret_target(env: &WowLuaEnv, unit: &str, expected: bool) {
     let mut lua = loader.rilua_mut();
     let value = lua.get_global_val("SpellTargetResult");
     assert!(rilua::table_security::is_secret_value(lua.state(), value));
-    assert_eq!(rilua::table_security::unwrap_secret(lua.state(), value).unwrap(), rilua::Val::Bool(expected));
+    assert_eq!(
+        rilua::table_security::unwrap_secret(lua.state(), value).unwrap(),
+        rilua::Val::Bool(expected)
+    );
 }
 
 #[test]
@@ -56,12 +62,31 @@ fn patch_12_0_1_player_spell_target_is_a_secret_boolean() {
     assert_secret_target(&env, "player", false);
     let guid: String = env.eval("return UnitGUID('player')").unwrap();
     env.state().borrow_mut().casting = Some(CastingState {
-        spell_id: 19750, spell_name: "Flash of Light".into(), icon_path: String::new(),
-        start_time: 0.0, duration: 3600.0, cast_id: 1, empower: None, delay_time: 0.0,
-        target: Some(CastTargetSnapshot { guid, name: "Self".into(), is_player: true }),
+        spell_id: 19750,
+        spell_name: "Flash of Light".into(),
+        icon_path: String::new(),
+        start_time: 0.0,
+        duration: 3600.0,
+        cast_id: 1,
+        empower: None,
+        delay_time: 0.0,
+        item: None,
+        target: Some(CastTargetSnapshot {
+            guid,
+            name: "Self".into(),
+            is_player: true,
+        }),
     });
     assert_secret_target(&env, "player", true);
     assert_secret_target(&env, "missingunit", false);
-    env.state().borrow_mut().casting.as_mut().unwrap().target.as_mut().unwrap().guid = "Player-Other".into();
+    env.state()
+        .borrow_mut()
+        .casting
+        .as_mut()
+        .unwrap()
+        .target
+        .as_mut()
+        .unwrap()
+        .guid = "Player-Other".into();
     assert_secret_target(&env, "player", false);
 }

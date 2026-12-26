@@ -377,12 +377,12 @@ fn publish_retail_pvp_talent(
     let Some(context) = context else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
-    if crate::spells::get_spell(context.record.spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(context.record.spell_id) {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     }
     let resolved_spell_id = resolve_spell_id(state, context.record.spell_id, None)?;
     let ordinary_content =
-        context.player_present && crate::spells::get_spell(resolved_spell_id).is_some();
+        context.player_present && crate::spell_lookup::spell_exists(resolved_spell_id);
     compose_retail_pvp_talent(
         state,
         arguments,
@@ -458,20 +458,21 @@ fn append_replacement_line(
     }
 
     let replacement_id = resolve_spell_id(state, record.overrides_spell_id, Some(record.spell_id))?;
-    let Some(replacement) = crate::spells::get_spell(replacement_id) else {
+    let Some(replacement) = crate::spell_lookup::get_spell_name(replacement_id) else {
         return Ok(());
     };
-    let Some(override_record) = crate::spells::get_spell(record.overrides_spell_id) else {
+    if !crate::spell_lookup::spell_exists(record.overrides_spell_id) {
         return Ok(());
-    };
-    let suppressed = override_record
-        .attributes_9
+    }
+    // Without a simulator record the attribute is unknown, and the line shows.
+    let suppressed = crate::spells::get_spell(record.overrides_spell_id)
+        .and_then(|spell| spell.attributes_9)
         .is_some_and(|attributes| attributes & SUPPRESSED_OVERRIDE_ATTRIBUTE != 0);
     if suppressed {
         return Ok(());
     }
 
-    let text = format_global_text(state, "REPLACES_SPELL", replacement.name)?;
+    let text = format_global_text(state, "REPLACES_SPELL", replacement)?;
     append_line(state, tooltip, PLAIN_LINE_TYPE, &text, None);
     Ok(())
 }

@@ -837,7 +837,7 @@ pub(super) fn set_reforge_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Rows of a known spell; an unknown spell has none.
 pub(super) fn spell_lines(state: &mut LuaState, spell_id: u32) -> LuaResult<Vec<TooltipLine>> {
-    if crate::spells::get_spell(spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(spell_id) {
         return Ok(Vec::new());
     }
     let args = [Val::Num(f64::from(spell_id))];
@@ -896,7 +896,7 @@ pub(super) fn replace_with_spell_then_show(
     tooltip_id: u64,
     spell_id: u32,
 ) -> LuaResult<bool> {
-    if crate::spells::get_spell(spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(spell_id) {
         return Ok(false);
     }
     let args = [Val::Num(f64::from(spell_id))];

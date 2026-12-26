@@ -29,7 +29,6 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
-use crate::spells;
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -243,11 +242,7 @@ fn ability_icon_for_section(row: &data::Section) -> Option<u32> {
         return None;
     }
 
-    Some(
-        spells::get_spell(row.spell_id)
-            .map(|spell| spell.icon_file_data_id)
-            .unwrap_or(FALLBACK_ABILITY_ICON),
-    )
+    Some(crate::spell_lookup::get_spell_icon(row.spell_id).unwrap_or(FALLBACK_ABILITY_ICON))
 }
 
 fn get_section_icon_flags(state: &mut LuaState) -> LuaResult<u32> {

@@ -285,6 +285,62 @@ fn server_snapshot_action_bars_seed_get_action_info() {
     assert!(!slot3_has, "empty snapshot entries stay empty");
 }
 
+/// The default paladin does not know Frostbolt. The import teaches it and fills no other slot.
+fn env_with_imported_frostbolt() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Lua env");
+    env.exec(
+        r#"
+        assert(not C_SpellBook.IsSpellKnown(116))
+        ServerSnapshotDB = { characters = { Mage = { capturedAt = 1, actionBars = { slots = {
+            [5] = { type = "spell", id = 116 },
+        } } } } }
+        "#,
+    )
+    .expect("seed ServerSnapshotDB");
+    wow_ui_sim::server_snapshot_import::apply_loaded_snapshot(&env).expect("import snapshot");
+    env
+}
+
+#[test]
+fn server_snapshot_teaches_the_spells_of_its_slots() {
+    env_with_imported_frostbolt()
+        .exec(
+            r#"
+        assert(C_SpellBook.IsSpellKnown(116))
+        assert(not C_SpellBook.IsSpellInSpellBook(116), "Frostbolt in the paladin book")
+        for slot = 1, 120 do
+            local _, id = GetActionInfo(slot)
+            assert((id == 116) == (slot == 5), slot)
+        end
+        "#,
+        )
+        .expect("known imported spell");
+}
+
+/// The startup applies the class again after the import.
+#[test]
+fn an_imported_slot_still_casts_after_a_level_and_a_class_reapply() {
+    env_with_imported_frostbolt()
+        .exec(
+            r#"
+            A_Admin.SetTarget("Boss", 63, 1, true)
+            for _, reapply in ipairs({
+                function() A_Admin.SetPlayerLevel(UnitLevel("player")) end,
+                function() A_Admin.SetPlayerClass(2) end,
+            }) do
+                reapply()
+                A_Admin.SetPlayerPower(100000, 100000, 0)
+                A_Admin.SetGCD(0)
+                assert(C_SpellBook.IsSpellKnown(116) and select(2, GetActionInfo(5)) == 116)
+                UseAction(5)
+                assert(UnitCastingInfo("player"), "Frostbolt does not start")
+                assert(SpellStopCasting())
+            end
+            "#,
+        )
+        .expect("cast from the imported slot");
+}
+
 #[test]
 fn server_snapshot_uses_latest_character_when_last_key_missing() {
     let env = WowLuaEnv::new().expect("Lua env");
@@ -461,4 +517,71 @@ fn server_snapshot_addon_loads_edit_mode_before_capturing_layout_name() {
 
     assert!(load_calls >= 1);
     assert_eq!(active_layout_name, "Ultrawide");
+}
+
+/// The import teaches a form that the class does not have. The next import takes it away.
+/// The stance bar of Retail and PTR depends only on the class.
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn an_imported_form_is_on_the_stance_bar_until_the_next_import() {
+    let env = WowLuaEnv::new().expect("Lua env");
+    let import = |slots: &str| {
+        env.exec(&format!(
+            "ServerSnapshotDB = {{ characters = {{ Captured = {{ capturedAt = 1,
+                actionBars = {{ slots = {{ {slots} }} }} }} }} }}"
+        ))
+        .expect("seed ServerSnapshotDB");
+        wow_ui_sim::server_snapshot_import::apply_loaded_snapshot(&env).expect("import snapshot");
+    };
+    let form_spells = || -> Vec<u32> {
+        let sim = env.state().borrow();
+        sim.shapeshift_forms
+            .iter()
+            .map(|form| form.spell_id)
+            .collect()
+    };
+    let paladin = form_spells();
+    // Cat Form twice, and the first aura or seal of the paladin, which he also learned.
+    let known = paladin[0];
+    import(&format!(
+        r#"[1] = {{ type = "spell", id = 768 }}, [2] = {{ type = "spell", id = 768 }},
+           [3] = {{ type = "spell", id = {known} }}"#
+    ));
+    let imported = form_spells();
+    assert_eq!(imported.len(), paladin.len() + 1, "{imported:?}");
+    assert!(imported.contains(&768));
+
+    import(r#"[1] = { type = "spell", id = 6603 }"#);
+    assert_eq!(form_spells(), paladin);
+}
+
+/// The class has a stance with its own page: the monk on Mists, else the warrior. The stances of
+/// Retail and PTR have none.
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn an_import_without_a_stance_page_shows_page_1() {
+    let class = if cfg!(feature = "client-mists") {
+        10
+    } else {
+        1
+    };
+    for (slot, offset) in [(1, 0), (73, 1)] {
+        let env = WowLuaEnv::new().expect("Lua env");
+        env.exec(&format!(
+            r#"
+            A_Admin.SetPlayerLevel(60)
+            A_Admin.SetPlayerClass({class})
+            assert(C_ActionBar.GetBonusBarOffset() == 1)
+            ServerSnapshotDB = {{ characters = {{ Captured = {{ capturedAt = 1, actionBars = {{
+                slots = {{ [{slot}] = {{ type = "spell", id = 6603 }} }},
+            }} }} }} }}
+            "#
+        ))
+        .expect("seed ServerSnapshotDB");
+        wow_ui_sim::server_snapshot_import::apply_loaded_snapshot(&env).expect("import snapshot");
+        let actual: i32 = env
+            .eval("return C_ActionBar.GetBonusBarOffset()")
+            .expect("read the bonus bar");
+        assert_eq!(actual, offset, "slot {slot}");
+    }
 }

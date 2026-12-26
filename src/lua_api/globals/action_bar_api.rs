@@ -11,7 +11,10 @@ use crate::c_api::action_usability::is_usable_action;
 use crate::c_api::c_action_bar::{
     action_texture_path, get_action_cooldown, get_action_cooldown_duration,
 };
-use crate::c_api::c_action_bar_counts::{get_action_display_count, get_action_use_count};
+use crate::c_api::c_action_bar_counts::{
+    get_action_count, get_action_display_count, get_action_use_count, is_consumable_action,
+    is_stackable_action,
+};
 #[cfg(feature = "retail-12-0-5")]
 use crate::c_api::c_action_bar_loss_of_control::get_action_loss_of_control_cooldown_info;
 use crate::c_api::cooldown_duration;
@@ -24,6 +27,7 @@ use crate::lua_api::methods::{
     extract_frame_id, frame_ref, table_get, table_set,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state_types::CollectionAction;
 use crate::lua_bridge::stack_val;
 use charges::{get_action_charge_duration, get_action_charges};
 use rilua::LuaApiMut;
@@ -82,9 +86,14 @@ fn push_no_results(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The page of a slot on the bonus pages, for every class and form. VERIFIED on Retail (clean
+/// room answer 292), INFERRED on PTR and Forever.
+#[cfg(modern_retail_api)]
 fn get_bonus_bar_index_for_slot(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_i32(state, 0)
+    match stack_slot(state) {
+        Some(slot @ 73..=132) => push_i32(state, (slot as i32 - 1) / 12 + 1),
+        _ => push_nil(state),
+    }
 }
 
 fn get_current_action_bar_by_class(state: &mut LuaState) -> LuaResult<u32> {
@@ -221,24 +230,17 @@ fn is_possess_bar_visible(state: &mut LuaState) -> LuaResult<u32> {
     push_bool(state, visible)
 }
 
-fn get_action_count(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_i32(state, 0)
-}
-
-fn is_consumable_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
-fn is_stackable_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
+/// The item of the slot. A macro is not an item action.
+fn action_item(sim: &SimState, slot: Option<u32>) -> Option<u32> {
+    match sim.action_collections.get(&slot?)? {
+        CollectionAction::Item(id) | CollectionAction::Toy(id) => Some(*id),
+        _ => None,
+    }
 }
 
 fn is_item_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
+    let is_item = action_item(&*borrow_state(state)?, stack_slot(state)).is_some();
+    push_bool(state, is_item)
 }
 
 fn is_attack_action(state: &mut LuaState) -> LuaResult<u32> {
@@ -256,8 +258,16 @@ fn is_auto_repeat_action(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_equipped_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
+    let worn = {
+        let sim = borrow_state(state)?;
+        action_item(&sim, stack_slot(state)).is_some_and(|id| {
+            sim.player
+                .equipped_items
+                .values()
+                .any(|item| item.item_id == id)
+        })
+    };
+    push_bool(state, worn)
 }
 
 fn is_equipped_gear_outfit_action(state: &mut LuaState) -> LuaResult<u32> {

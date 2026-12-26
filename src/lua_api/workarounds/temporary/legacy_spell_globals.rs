@@ -15,7 +15,7 @@ if GetSpellInfo == nil and C_Spell ~= nil then
     function GetSpellInfo(spellID)
         local info = C_Spell.GetSpellInfo(spellID)
         if info == nil then
-            return nil
+            return
         end
         return info.name, nil, info.iconID, info.castTime, info.minRange, info.maxRange, info.spellID
     end

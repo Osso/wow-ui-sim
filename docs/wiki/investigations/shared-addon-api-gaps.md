@@ -42,8 +42,7 @@ one named activated spell per item would discard that information. The mapping
 now lives in `sim-data-profile`, replacing the shared runtime mapping.
 
 Each profile has a flat `ITEM_EFFECTS` table containing
-`(item_id, effect_id, signed_spell_id, trigger, legacy_slot)`, a spell-ID-keyed
-`ITEM_SPELL_NAMES` table, and sparse `ITEM_EFFECT_METADATA` rows keyed by effect ID.
+`(item_id, effect_id, signed_spell_id, trigger, legacy_slot)` and sparse `ITEM_EFFECT_METADATA` rows keyed by effect ID.
 Metadata rows contain specialization and condition values only when at least one
 available value is nonzero. These fields are sparse enough to keep outside the
 core rows; splitting the core associations further would add a lookup while
@@ -74,12 +73,12 @@ links can address the larger effect mapping.
 
 ### Retail preservation and generation
 
-Retail retains all 60,638 historical association tuples and 36,875 names, then
+Retail retains all 60,638 historical association tuples, then
 adds seven raw associations for five new items from its pinned CSV export. The
-result is one 60,645-row profile mapping, including item `285065` and the original
-non-breaking-space spelling in spell `1262474`'s name. The generator's historical
+result is one 60,645-row profile mapping, including item `285065`. The spell names
+come from the [client spell table](../../specs/client-spell-table.md). The generator's historical
 input is pinned by commit, Git blob and canonical-LF SHA-256; historical
-association values and name spelling take precedence over the CSV source.
+association values take precedence over the CSV source.
 No historical table or supplement participates in runtime lookup.
 
 `wow-cli generate items --profile PROFILE --build VERSION [--csv-dir DIR]`
@@ -92,7 +91,7 @@ data build. Retail, PTR and Forever use `ItemXItemEffect`; the other four Classi
 profiles use `ItemEffect.ParentItemID`.
 
 Provenance records CSV URLs, hashes and byte counts, association source, metadata
-availability, resolved/output counts, unresolved pairs and missing names. Retail
+availability, resolved/output counts, and unresolved pairs. Retail
 also records the historical input and merge policy. Era and Anniversary retain
 separate outputs for their shared Vanilla source build. Forever's item snapshot
 remains 70532 despite its 70707 UI pin; Wrath's 3.4.3 data remains distinct from

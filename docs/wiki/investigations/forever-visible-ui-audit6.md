@@ -4,7 +4,7 @@ The Camelot 70707 audit found six producer defects and one partial Death Recap r
 
 ## Content
 
-- **VERIFIED (simulator baseline):** the constructor populated the same Paladin forms for two classes. The [Camelot class roster](../../specs/forever-class-stances.md) uses exact build spell rows; its display eligibility and order are **INFERRED**.
+- **VERIFIED (simulator baseline):** the constructor populated the same Paladin forms for two classes. The [form list](../../specs/shapeshift-forms.md) uses exact build spell rows; its display eligibility and order are **INFERRED**.
 - **VERIFIED (simulator baseline):** the Group Loot timer replayed duration and the ready check read a fixed constant. The two deadlines use the simulation clock. The [roll deadline](../../specs/group-loot-roll-deadline.md) deliberately clamps instead of exposing unsigned wrap. The [ready-check expiry](../../specs/ready-check-deadline.md) lets the original party portraits show the final icon; its event order is **INFERRED**.
 - **VERIFIED (simulator baseline):** the Group Loot descriptor parser accepted a bare item payload, but did not delimit full hyperlink display text. The [roll tooltip](../../specs/tooltip-loot-buyback.md) uses the same bounded descriptor reader as other full hyperlink consumers. This does not make unknown item catalog records valid.
 - **VERIFIED (simulator baseline):** Settings read its defaults from a separate forward path and did not renew its rows after mutation. The [working binding map](../../specs/keybinding-working-map.md) unifies the projections; notification timing is **INFERRED**.

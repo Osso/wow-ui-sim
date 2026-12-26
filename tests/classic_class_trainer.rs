@@ -121,7 +121,7 @@ fn buying_a_spell_takes_money_and_adds_it_to_the_spellbook() {
         ClassTrainerTrainButton:Click()
         assert(changed == 1)
         assert(knownInTabs() == before + 1)
-        assert(IsSpellKnown(639))
+        assert(C_SpellBook.IsSpellKnown(639))
         assert(not serviceIndex("Holy Light", "Rank 2"), "used services are hidden")
         assert(select(3, GetTrainerServiceInfo(serviceIndex("Holy Light", "Rank 3"))) == "available")
     "#,
@@ -141,7 +141,7 @@ fn trainer_refuses_a_spell_above_the_money() {
         r#"
         selectService("Holy Light", "Rank 2")
         BuyTrainerService(GetTrainerSelectionIndex())
-        assert(not IsSpellKnown(639))
+        assert(not C_SpellBook.IsSpellKnown(639))
     "#,
     );
     assert_no_lua_errors(&env);

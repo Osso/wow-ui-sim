@@ -124,6 +124,9 @@ pub fn apply_loaded_snapshot(env: &WowLuaEnv) -> crate::Result<i64> {
     let bags = bags::read(env)?;
     apply_keybindings(env)?;
     let imported = env.eval(&snapshot_chunk(APPLY_SNAPSHOT_BODY))?;
+    if imported > 0 {
+        env.state().borrow_mut().know_imported_bar_spells();
+    }
     if let Some(bags) = bags {
         let changed = bags::apply(env, bags);
         bags::notify(env, &changed)?;

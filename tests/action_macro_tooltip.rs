@@ -182,7 +182,7 @@ fn a_collected_mount_is_a_known_spell_name() {
         Expect(horse, 200, "MOUNT")
         Expect("!" .. horse:lower() .. "()", 200, "MOUNT")
         Expect(brutosaur, id, "")
-        assert(not IsSpellKnown(horseSpell) and not C_SpellBook.IsSpellInSpellBook(horseSpell))
+        assert(not C_SpellBook.IsSpellInSpellBook(horseSpell))
         A_Admin.UncollectMount(6)
         Expect(horse, id, "")
         A_Admin.CollectMount(6)
