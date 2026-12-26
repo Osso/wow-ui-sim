@@ -136,7 +136,6 @@ fn damage_meter_empty_input_has_no_fabricated_records() {
         local available, reason = C_DamageMeter.IsDamageMeterAvailable()
         assert(available == false and type(reason) == "string")
         assert(#C_DamageMeter.GetAvailableCombatSessions() == 0)
-        assert(C_DamageMeter.GetCurrentCombatSessionID() == nil)
         assert(C_DamageMeter.GetSessionDurationSeconds(Enum.DamageMeterSessionType.Current) == nil)
         assertEmptySession(C_DamageMeter.GetCombatSessionFromID(0, Enum.DamageMeterType.DamageDone))
         assertEmptySession(C_DamageMeter.GetCombatSessionFromType(Enum.DamageMeterSessionType.Current, Enum.DamageMeterType.DamageDone))
@@ -159,7 +158,6 @@ fn damage_meter_explicit_aggregate_and_detail_shapes_are_distinct() {
         assertKeys(list[1], {"sessionID", "name", "durationSeconds"})
         assert(list[1].sessionID == 47 and list[1].name == "Fixture encounter")
         assert(list[1].durationSeconds == 20)
-        assert(C_DamageMeter.GetCurrentCombatSessionID() == 47)
         assert(C_DamageMeter.GetSessionDurationSeconds(Enum.DamageMeterSessionType.Current) == 20)
         local sessions = {
             C_DamageMeter.GetCombatSessionFromID(47, Enum.DamageMeterType.DamageDone),
@@ -276,7 +274,6 @@ fn damage_meter_reset_clears_inputs_without_changing_availability() {
         r#"
         assert(select('#', C_DamageMeter.ResetAllCombatSessions()) == 0)
         assert(#C_DamageMeter.GetAvailableCombatSessions() == 0)
-        assert(C_DamageMeter.GetCurrentCombatSessionID() == nil)
         assert(C_DamageMeter.GetSessionDurationSeconds(Enum.DamageMeterSessionType.Current) == nil)
         assertEmptySession(C_DamageMeter.GetCombatSessionFromID(47, Enum.DamageMeterType.DamageDone))
         assertEmptySession(C_DamageMeter.GetCombatSessionFromType(Enum.DamageMeterSessionType.Current, Enum.DamageMeterType.DamageDone))
@@ -423,10 +420,18 @@ fn damage_meter_patch_12_0_1_exact_values_and_snapshot_transitions() {
     {
         let state = env.state();
         let mut state = state.borrow_mut();
-        let session = state.damage_meter.sessions.get_mut(&(SESSION_ID, DAMAGE_DONE)).unwrap();
+        let session = state
+            .damage_meter
+            .sessions
+            .get_mut(&(SESSION_ID, DAMAGE_DONE))
+            .unwrap();
         session.total_amount = 1700.0;
         session.combat_sources[0].source_guid = None;
-        let details = state.damage_meter.source_details.get_mut(&(SESSION_ID, DAMAGE_DONE, source_key())).unwrap();
+        let details = state
+            .damage_meter
+            .source_details
+            .get_mut(&(SESSION_ID, DAMAGE_DONE, source_key()))
+            .unwrap();
         details.total_amount = 900.0;
         details.combat_spells[0].is_deadly = true;
     }

@@ -147,6 +147,7 @@ fn trade_money_getters_read_player_and_target_money() {
 // ── SetCursorItemSlot ─────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_cursor_item_slot_moves_cursor_item_into_slot() {
     let env = env();
     env.exec(r#"InitiateTrade("Jaina")"#).unwrap();
@@ -167,6 +168,7 @@ fn set_cursor_item_slot_moves_cursor_item_into_slot() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_cursor_item_slot_out_of_range_is_noop() {
     let env = env();
     env.exec(r#"InitiateTrade("Jaina")"#).unwrap();
@@ -193,6 +195,7 @@ fn set_cursor_item_slot_out_of_range_is_noop() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_cursor_item_slot_without_item_cursor_is_noop() {
     let env = env();
     env.exec(

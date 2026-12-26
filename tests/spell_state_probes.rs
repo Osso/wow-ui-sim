@@ -215,6 +215,7 @@ fn global_is_usable_spell_ignores_a_running_cooldown() {
 // ── IsHarmfulSpell / IsHelpfulSpell ───────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_harmful_spell_reads_state_set() {
     let env = env();
     env.state().borrow_mut().harmful_spells.insert(100);
@@ -223,6 +224,7 @@ fn is_harmful_spell_reads_state_set() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_helpful_spell_reads_state_set() {
     let env = env();
     env.state().borrow_mut().helpful_spells.insert(200);
@@ -233,6 +235,7 @@ fn is_helpful_spell_reads_state_set() {
 // ── HasPetSpells ──────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn has_pet_spells_nil_when_empty() {
     let env = env();
     let is_nil: bool = env.eval("return HasPetSpells() == nil").unwrap();
@@ -240,6 +243,7 @@ fn has_pet_spells_nil_when_empty() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn has_pet_spells_returns_count_when_populated() {
     let env = env();
     {

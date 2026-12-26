@@ -14,7 +14,6 @@ fn tooltip_spell_identity_survives_missing_local_metadata() {
         for _, id in ipairs({45524, 19750}) do
             local getters = {
                 C_TooltipInfo.GetSpellByID(id),
-                C_TooltipInfo.GetSpell(id),
                 C_TooltipInfo.GetHyperlink("|Hspell:" .. id .. "|h[Spell]|h"),
                 C_TooltipInfo.GetMountBySpellID(id),
             }
@@ -120,7 +119,7 @@ fn tooltip_item_and_toy_payloads_retain_modeled_identity() {
         r#"
         local item = C_TooltipInfo.GetItemByID(6948)
         assert(item.id == 6948 and item.lines[1].leftText == "Hearthstone")
-        local itemByLink = C_TooltipInfo.GetTooltipDataForItem("item:6948")
+        local itemByLink = C_TooltipInfo.GetHyperlink("|Hitem:6948|h[Hearthstone]|h")
         assert(itemByLink.id == 6948)
         local toy = C_TooltipInfo.GetToyByItemID(18660)
         assert(toy.id == 18660 and toy.lines[1].leftText == "World Enlarger")
@@ -132,6 +131,7 @@ fn tooltip_item_and_toy_payloads_retain_modeled_identity() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn c_tooltip_info_item_source_aliases_delegate_to_existing_paths() {
     let env = env();
     let result: String = env

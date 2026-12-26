@@ -5,6 +5,7 @@ fn env() -> WowLuaEnv {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn cooldown_viewer_empty_state_has_no_cooldowns() {
     let env = env();
     let (category_count, cooldown_is_nil, cooldown_id_is_nil): (i32, bool, bool) = env

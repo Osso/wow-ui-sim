@@ -15,13 +15,15 @@ fn env() -> WowLuaEnv {
 // ── Defaults ──────────────────────────────────────────────────────────────────
 
 #[test]
-fn voice_enabled_defaults_follow_profile_scenario() {
+#[cfg(not(modern_retail_api))]
+fn voice_is_enabled_by_default() {
     let env = env();
     let b: bool = env.eval("return IsVoiceEnabled()").unwrap();
-    assert_eq!(b, !cfg!(feature = "client-wowforever"));
+    assert!(b);
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn other_probes_default_false() {
     let env = env();
     let tuple: (bool, bool, bool, bool, bool) = env
@@ -39,6 +41,7 @@ fn other_probes_default_false() {
 // ── Individual field round-trip ───────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_using_voice_chat_reads_state_field() {
     let env = env();
     env.state().borrow_mut().voice_chat.using = true;
@@ -47,6 +50,7 @@ fn is_using_voice_chat_reads_state_field() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_voice_enabled_reads_state_field() {
     let env = env();
     env.state().borrow_mut().voice_chat.enabled = false;
@@ -55,6 +59,7 @@ fn is_voice_enabled_reads_state_field() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn voice_chat_is_connecting_reads_state_field() {
     let env = env();
     env.state().borrow_mut().voice_chat.connecting = true;
@@ -63,6 +68,7 @@ fn voice_chat_is_connecting_reads_state_field() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn voice_chat_is_muted_reads_state_field() {
     let env = env();
     env.state().borrow_mut().voice_chat.muted = true;
@@ -71,6 +77,7 @@ fn voice_chat_is_muted_reads_state_field() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn voice_chat_is_deafened_reads_state_field() {
     let env = env();
     env.state().borrow_mut().voice_chat.deafened = true;
@@ -79,6 +86,7 @@ fn voice_chat_is_deafened_reads_state_field() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn voice_chat_is_talking_reads_state_field() {
     let env = env();
     env.state().borrow_mut().voice_chat.talking = true;

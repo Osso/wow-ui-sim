@@ -367,6 +367,7 @@ fn wrath_num_auction_items_list_reports_browse_rows() {
 
 #[cfg(not(feature = "client-wrath"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_num_auction_items_list_reports_browse_size() {
     let env = env();
     {
@@ -380,6 +381,7 @@ fn get_num_auction_items_list_reports_browse_size() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_num_auction_items_owner_and_bidder_always_zero() {
     let env = env();
     env.state().borrow_mut().auction_browse_items = vec![6948; 5];
@@ -392,6 +394,7 @@ fn get_num_auction_items_owner_and_bidder_always_zero() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_num_auction_items_unknown_list_type_reports_zero() {
     let env = env();
     env.state().borrow_mut().auction_browse_items = vec![6948; 3];

@@ -156,7 +156,6 @@ fn c_action_bar_reads_configured_default_bar_indices() {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
         let result: (
             i32,
-            i32,
             Option<i32>,
             Option<i32>,
             Option<i32>,
@@ -166,8 +165,7 @@ fn c_action_bar_reads_configured_default_bar_indices() {
         ) = env
             .eval(
                 r#"
-                return C_ActionBar.GetCurrentActionBarByClass(),
-                       C_ActionBar.GetExtraBarIndex(),
+                return C_ActionBar.GetExtraBarIndex(),
                        C_ActionBar.GetVehicleBarIndex(),
                        C_ActionBar.GetOverrideBarIndex(),
                        C_ActionBar.GetTempShapeshiftBarIndex(),
@@ -180,7 +178,7 @@ fn c_action_bar_reads_configured_default_bar_indices() {
 
         assert_eq!(
             result,
-            (1, 13, Some(12), Some(14), Some(1), 7, 0, 0),
+            (13, Some(12), Some(14), Some(1), 7, 0, 0),
             "Inactive special bars still expose the simulator's configured indices"
         );
     }

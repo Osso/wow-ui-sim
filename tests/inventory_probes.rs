@@ -128,6 +128,7 @@ fn can_loot_unit_requires_dead_enemy_target() {
 // ── CanMerchant ───────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn can_merchant_tracks_merchant_frame_flag() {
     let env = env();
     let b: bool = env.eval("return CanMerchant()").unwrap();

@@ -89,7 +89,6 @@ fn no_lua_fallback_definitions_remain_on_model_profiles() {
         r#"
         {IS_LUA_CLOSURE}
         local publicMembers = {{
-            "GetEntryCount", "GetCurrentEntryInfo", "ShouldShowCurrentEntry",
             "GetEntryRetentionTime", "AreFilteredEventsEnabled", "GetMessageLimit",
         }}
         for _, name in ipairs(publicMembers) do

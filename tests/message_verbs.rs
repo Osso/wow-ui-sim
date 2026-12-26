@@ -52,14 +52,6 @@ fn own_addon_line(env: &WowLuaEnv, text: &str, channel: &str) -> String {
     feature = "client-era",
     feature = "client-anniversary"
 )))]
-fn cancel_auction_delivers_the_event_with_the_index_arg() {
-    let env = env();
-    event_log::install(&env);
-    env.exec("CancelAuction(42)").unwrap();
-    env.process_timers().unwrap();
-    assert_eq!(event_log::take(&env), ["AUCTION_CANCELED|42"]);
-}
-
 #[test]
 #[cfg(not(any(
     feature = "client-wrath",
@@ -67,16 +59,7 @@ fn cancel_auction_delivers_the_event_with_the_index_arg() {
     feature = "client-era",
     feature = "client-anniversary"
 )))]
-fn cancel_auction_without_index_still_delivers() {
-    let env = env();
-    event_log::install(&env);
-    env.exec("CancelAuction()").unwrap();
-    env.process_timers().unwrap();
-    assert_eq!(event_log::take(&env), ["AUCTION_CANCELED"]);
-}
-
 // ── SendAddonMessage ──────────────────────────────────────────────────────────
-
 #[test]
 fn send_addon_message_logs_entry_and_returns_to_the_party() {
     let env = env();

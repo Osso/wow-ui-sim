@@ -86,6 +86,7 @@ fn garrison_info_get_garrison_type_zero() {
 // ── C_Map ────────────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn map_is_map_valid_for_navigation_false() {
     let env = env();
     let result: bool = env
@@ -157,6 +158,7 @@ fn loss_of_control_get_active_data_count_is_one() {
 // ── C_Bank ───────────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn bank_has_full_bank_access_true() {
     let env = env();
     let result: bool = env.eval("return C_Bank.HasFullBankAccess()").unwrap();

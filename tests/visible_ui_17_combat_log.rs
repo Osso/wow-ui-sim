@@ -30,12 +30,13 @@ fn original_combat_log_clear_removes_two_distinct_histories() {
 const CLEAR_HISTORY: &str = r#"
     assert(C_AddOns.IsAddOnLoaded('Blizzard_DeprecatedCombatLog'))
     assert(C_AddOns.IsAddOnLoaded('Blizzard_CombatLog'))
+    local secure = __secureenv and __secureenv.C_CombatLogSecure or C_CombatLogSecure
     for _, row in ipairs({{100, 'First history'}, {200, 'Second history'}}) do
         A_Admin.SetCombatLogEntries({{row[1], 'SWING_DAMAGE', false}})
         ChatFrame2:AddMessage(row[2]); assert(ChatFrame2:GetNumMessages() > 0)
-        assert(C_CombatLog.GetEntryCount() == 1)
+        assert(secure.GetEntryCount() == 1)
         CombatLogClearEntries()
-        assert(C_CombatLog.GetEntryCount() == 0 and ChatFrame2:GetNumMessages() == 0)
+        assert(secure.GetEntryCount() == 0 and ChatFrame2:GetNumMessages() == 0)
     end
 "#;
 

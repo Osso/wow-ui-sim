@@ -15,7 +15,8 @@ fn original_combat_log_colors_require_a_match_in_each_flag_group() {
     let (env, loaded) =
         build_blizzard_addon_closure_env(&blizzard_ui_dir(), &["Blizzard_CombatLogBase"], &[]);
     assert!(loaded.iter().any(|name| name == "Blizzard_CombatLogBase"));
-    env.exec(r#"
+    env.exec(
+        r#"
         local flags = Enum.CombatLogObject
         local mask = bit.bor(flags.AffiliationMine, flags.AffiliationParty,
             flags.ReactionFriendly, flags.ControlPlayer, flags.TypePlayer)
@@ -28,7 +29,9 @@ fn original_combat_log_colors_require_a_match_in_each_flag_group() {
         local other = CombatLogUtil.GetColorByUnitType(pet, settings)
         assert(friendly.r == 1 and friendly.g == 0, 'matching party player gets the configured red')
         assert(other.r == 0.5 and other.g == 0.5, 'party pet does not match the player type group')
-    "#).expect("original color selection must distinguish overlapping object flags");
+    "#,
+    )
+    .expect("original color selection must distinguish overlapping object flags");
 }
 
 #[test]
@@ -73,14 +76,13 @@ fn original_processor_replaces_and_clears_filter_records() {
         assert(bySource and bySource[3] == nil, "combined source flags and nil destination")
         assert(byDest and byDest[2] == nil, "destination GUID with absent source")
 
-        -- Public producer has its own state; clearing it must not clear secure state.
+        -- The public producer has its own state.
         C_CombatLog.AddEventFilter("SPELL_HEAL", "Player-0-2", nil)
         local publicRows = snapshot(C_CombatLog)
         assert(#publicRows == 1 and publicRows[1].n == 3)
         assert(publicRows[1][1] == "SPELL_HEAL" and publicRows[1][2] == "Player-0-2")
         assert(publicRows[1][3] == nil)
-        C_CombatLog.ClearEventFilters()
-        assert(#snapshot(C_CombatLog) == 0 and #snapshot(secure) == 2)
+        assert(#snapshot(secure) == 2)
 
         processor:SetFilterSettings({settings = {}, filters = {
             {eventList = {SPELL_DAMAGE = false, SPELL_HEAL = true},

@@ -3,22 +3,6 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
-fn spell_targeting_admin_input_updates_existing_classification_sets() {
-    let env = WowLuaEnv::new().expect("Lua environment should initialize");
-    env.exec(
-        r#"
-        A_Admin.SetSpellTargeting(123456, "helpful")
-        A_Admin.SetSpellTargeting(234567, "harmful")
-        assert(IsHelpfulSpell(123456) and not IsHarmfulSpell(123456))
-        assert(IsHarmfulSpell(234567) and not IsHelpfulSpell(234567))
-        A_Admin.SetSpellTargeting(123456, nil)
-        assert(not IsHelpfulSpell(123456) and not IsHarmfulSpell(123456))
-        "#,
-    )
-    .expect("spell targeting input should update the existing spell sets");
-}
-
-#[test]
 fn item_targeting_uses_item_use_spells_and_returns_false_without_one() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
     env.exec(
@@ -34,6 +18,8 @@ fn item_targeting_uses_item_use_spells_and_returns_false_without_one() {
         assert(C_Item.IsHarmfulItem(6948) == true)
         assert(C_Item.IsHarmfulItem(5512) == false)
         assert(C_Item.IsHelpfulItem(6948) == false)
+        A_Admin.SetSpellTargeting(helpfulSpell, nil)
+        assert(C_Item.IsHelpfulItem(5512) == false, "the classification is removed")
         assert(C_Item.DoesItemExistByID(25), "no-spell fixture must be a mapped item")
         assert(select("#", C_Item.GetItemSpell(25)) == 0, "fixture must have no use spell")
         assert(C_Item.IsHelpfulItem(25) == false)
@@ -42,4 +28,3 @@ fn item_targeting_uses_item_use_spells_and_returns_false_without_one() {
     )
     .expect("item targeting should classify supplied use spells");
 }
-

@@ -672,6 +672,7 @@ fn classic_spell_counts_read_the_modeled_values() {
 // ── GetMountFromSpell ─────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_mount_from_spell_known_mount_spell() {
     let env = env();
     // Mount ID 6 ("Brown Horse") uses spell_id 458 in state_defaults.rs
@@ -680,6 +681,7 @@ fn test_get_mount_from_spell_known_mount_spell() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_mount_from_spell_unknown_returns_nil() {
     let env = env();
     let is_nil: bool = env

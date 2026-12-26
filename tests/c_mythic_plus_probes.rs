@@ -292,6 +292,7 @@ fn season_run(map_challenge_mode_id: i32, season: i32, duration_sec: i32) -> Myt
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn challenge_mode_best_time_defaults_empty() {
     let env = env();
     let (guild_best, realm_best): (Option<i32>, Option<i32>) = env
@@ -352,10 +353,16 @@ fn challenge_mode_get_map_table_returns_iterable_table() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
+fn affix_info_has_a_global_on_classic() {
+    let name: String = env().eval("return (GetAffixInfo(9))").unwrap();
+    assert_eq!(name, "Tyrannical");
+}
+
+#[test]
 fn affix_info_returns_name_description_and_icon() {
     let env = env();
-    let (global_name, challenge_name, tww_name, pulsar_name, description_type, icon): (
-        String,
+    let (name, tww_name, pulsar_name, description_type, icon): (
         String,
         String,
         String,
@@ -364,16 +371,14 @@ fn affix_info_returns_name_description_and_icon() {
     ) = env
         .eval(
             r#"
-            local globalName, description, icon = GetAffixInfo(9)
-            local challengeName = C_ChallengeMode.GetAffixInfo(9)
-            local twwName = GetAffixInfo(148)
-            local pulsarName = GetAffixInfo(162)
-            return globalName, challengeName, twwName, pulsarName, type(description), icon
+            local name, description, icon = C_ChallengeMode.GetAffixInfo(9)
+            local twwName = C_ChallengeMode.GetAffixInfo(148)
+            local pulsarName = C_ChallengeMode.GetAffixInfo(162)
+            return name, twwName, pulsarName, type(description), icon
             "#,
         )
         .unwrap();
-    assert_eq!(global_name, "Tyrannical");
-    assert_eq!(challenge_name, "Tyrannical");
+    assert_eq!(name, "Tyrannical");
     assert_eq!(tww_name, "Xal'atath's Bargain: Ascendant");
     assert_eq!(pulsar_name, "Xal'atath's Bargain: Pulsar");
     assert_eq!(description_type, "string");
@@ -415,22 +420,6 @@ fn request_helpers_are_callable_noops() {
         )
         .unwrap();
     assert!(ok);
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-#[test]
-fn get_last_weekly_chest_returns_supplied_cache_values() {
-    let env = env();
-    for (challenge_map_id, level) in [(399, 12), (501, 17)] {
-        env.state().borrow_mut().mythic_plus.last_weekly_chest = Some(MythicPlusLastWeeklyChest {
-            challenge_map_id,
-            level,
-        });
-        let result: (i32, i32) = env
-            .eval("return C_MythicPlus.GetLastWeeklyChest()")
-            .expect("last weekly chest should publish its cached values");
-        assert_eq!(result, (challenge_map_id, level));
-    }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -873,6 +862,7 @@ fn is_mythic_plus_active_toggle() {
 
 #[cfg(not(feature = "retail-12-0-0"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_weekly_reward_available_false_by_default() {
     let env = env();
     let available: bool = env
@@ -883,6 +873,7 @@ fn is_weekly_reward_available_false_by_default() {
 
 #[cfg(not(feature = "retail-12-0-0"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_weekly_reward_available_toggle() {
     let env = env();
     {

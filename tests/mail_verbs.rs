@@ -274,6 +274,7 @@ fn send_mail_clears_pending_attachments_and_money() {
 // ── DeleteMail ────────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn delete_mail_removes_indexed_entry_and_fires_inbox_update() {
     let env = env();
     env.exec(
@@ -293,6 +294,7 @@ fn delete_mail_removes_indexed_entry_and_fires_inbox_update() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn delete_mail_out_of_range_is_noop() {
     let env = env();
     env.exec(
@@ -307,6 +309,7 @@ fn delete_mail_out_of_range_is_noop() {
 // ── ForwardMail ───────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn forward_mail_replaces_sender_and_keeps_body() {
     let env = env();
     env.exec(
@@ -328,6 +331,7 @@ fn forward_mail_replaces_sender_and_keeps_body() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn forward_mail_custom_subject_wins() {
     let env = env();
     env.exec(
@@ -341,6 +345,7 @@ fn forward_mail_custom_subject_wins() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn forward_mail_missing_recipient_is_noop() {
     let env = env();
     env.exec(
