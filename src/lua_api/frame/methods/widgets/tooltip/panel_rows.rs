@@ -96,7 +96,7 @@ fn set_glyph_by_id(state: &mut LuaState) -> LuaResult<u32> {
     };
     if let Some(name) = glyph_name_by_id(state, glyph_id)? {
         let lines = vec![plain_tooltip_line(name)];
-        apply_tooltip_lines(state, tooltip_id, lines, None, None, true)?;
+        apply_tooltip_lines(state, tooltip_id, lines, None, true)?;
     }
     Ok(0)
 }
