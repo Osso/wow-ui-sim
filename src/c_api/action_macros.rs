@@ -18,8 +18,8 @@ pub(crate) use known_spell::find_known_spell;
 pub(crate) use mount_spells::find_mount_spell;
 pub(crate) use mount_spells::{is_mount_spell, known_mount_spells};
 pub(crate) use resolved::{
-    MacroTarget, ResolvedAction, plain_cooldown_target, resolve_action, resolve_macro,
-    resolve_slot_macro, takes_attack_branch,
+    MacroTarget, ResolvedAction, action_target, resolve_action, resolve_macro, resolve_slot_macro,
+    takes_attack_branch,
 };
 
 pub fn clear_slot(sim: &mut SimState, slot: u32) {

@@ -428,12 +428,6 @@ if rawget(_G, "GetPVPRankInfo") == nil then
   end
 end
 
-if rawget(_G, "IsConsumableAction") == nil then
-  function IsConsumableAction(slot)
-    return false
-  end
-end
-
 if rawget(_G, "UnitCharacterPoints") == nil then
   function UnitCharacterPoints(unit)
     return 0, 0

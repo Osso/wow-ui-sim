@@ -87,7 +87,7 @@ pub(crate) use helpers::current_item_upgrade_location;
 pub(crate) use helpers::item_class_name;
 pub(crate) use item_attachments::{equipped_from_bag_item, set_link_gem};
 pub(crate) use item_cursor_grid::owned_item_shows_grid;
-pub(crate) use item_effects::{get_item_spell, selected_use_spell};
+pub(crate) use item_effects::{get_item_spell, selected_use_spell, taught_spell};
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_equip::equip_item_by_name;
 pub(crate) use item_name_lookup::owned_item_id_by_name;

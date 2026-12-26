@@ -14,18 +14,25 @@ pub(crate) fn full_charges(item_id: u32) -> i32 {
     selected_use_effect(item_id).map_or(0, |&(_, effect, ..)| item_use(effect).charges)
 }
 
-/// The charges that the item still has. Only the top piece of a stack has used charges.
+/// The charges that the item still has. All pieces of a stack share one value (VERIFIED, clean room
+/// answer 309, E).
 pub(crate) fn charges_left(sim: &SimState, item_id: u32, identity: Option<u64>) -> u32 {
     let used = sim.item_equip.used_charges(identity);
     full_charges(item_id).unsigned_abs().saturating_sub(used)
 }
 
+/// What the use of an item changed. The two changes have different events.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum UsedItem {
+    /// The item stays with one charge less.
+    Charge,
+    /// One piece left the stack in this place.
+    Piece(ItemSlot),
+}
+
 /// Use one charge of the item of a finished cast. The last charge of a negative count takes one item
-/// from its stack. Returns the place that changed.
-///
-/// UNKNOWN: the events of a charge that the item survives. The simulator reports the bag, and nothing
-/// for a worn item.
-pub(crate) fn spend_item_charge(sim: &mut SimState, item: &CastItem) -> Option<ItemSlot> {
+/// from its stack. Our choice: the rest of that stack is full again.
+pub(crate) fn spend_item_charge(sim: &mut SimState, item: &CastItem) -> Option<UsedItem> {
     let identity = item.identity?;
     let slot = find_identity_slot(sim, identity)?;
     let left = charges_left(sim, item.item_id, item.identity);
@@ -36,10 +43,10 @@ pub(crate) fn spend_item_charge(sim: &mut SimState, item: &CastItem) -> Option<I
         sim.item_equip.refill_charges(identity);
         let taken = take_from_slot(sim, slot, 1)?;
         forget_stack(sim, taken.owned_identity);
-        return Some(slot);
+        return Some(UsedItem::Piece(slot));
     }
     sim.item_equip.use_charge(identity);
-    matches!(slot, ItemSlot::Bag(..)).then_some(slot)
+    Some(UsedItem::Charge)
 }
 
 #[cfg(test)]
@@ -76,24 +83,34 @@ mod tests {
     }
 
     #[test]
-    fn the_last_charge_takes_one_piece_and_the_next_piece_is_full() {
+    fn the_last_charge_takes_one_piece_and_the_rest_is_full() {
         let mut sim = sim_with_stack(2);
-        for expected in [4, 3, 2, 1, 5] {
-            assert_eq!(spend_item_charge(&mut sim, &ITEM), Some(SLOT));
+        for expected in [4, 3, 2, 1] {
+            assert_eq!(spend_item_charge(&mut sim, &ITEM), Some(UsedItem::Charge));
             assert_eq!(left(&sim), expected);
         }
+        assert_eq!(
+            spend_item_charge(&mut sim, &ITEM),
+            Some(UsedItem::Piece(SLOT))
+        );
+        assert_eq!(left(&sim), 5);
         assert_eq!(sim.bag_items[&(0, 1)].stack_count, 1);
     }
 
     #[test]
-    fn used_charges_keep_stacks_apart_and_a_split_part_is_full() {
+    fn a_split_part_has_the_charges_of_its_stack_and_joins_only_an_equal_one() {
         let mut sim = sim_with_stack(2);
         assert!(merge_records(&sim, ITEM.identity) == merge_records(&sim, None));
         spend_item_charge(&mut sim, &ITEM);
         assert!(merge_records(&sim, ITEM.identity) != merge_records(&sim, None));
 
         let part = take_from_slot(&mut sim, SLOT, 1).unwrap();
-        assert_eq!(charges_left(&sim, part.item_id, part.owned_identity), 5);
-        assert_eq!(left(&sim), 4);
+        assert_ne!(part.owned_identity, ITEM.identity);
+        assert_eq!(charges_left(&sim, part.item_id, part.owned_identity), 4);
+        assert!(merge_records(&sim, ITEM.identity) == merge_records(&sim, part.owned_identity));
+
+        spend_item_charge(&mut sim, &ITEM);
+        assert_eq!(left(&sim), 3);
+        assert_eq!(charges_left(&sim, part.item_id, part.owned_identity), 4);
     }
 }

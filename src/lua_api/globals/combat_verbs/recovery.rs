@@ -1,10 +1,11 @@
 //! The cooldowns that a cast starts. See `docs/specs/spell-recovery.md`.
 
+use crate::c_api::c_action_bar_counts::refresh_item_slots;
 use crate::c_api::charge_state::{spend_charge, store_recovered_charges};
 use crate::c_api::cursor_hold;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::item_cast::CastTimes;
-use crate::c_api::item_spell::item_charges::spend_item_charge;
+use crate::c_api::item_spell::item_charges::{UsedItem, spend_item_charge};
 use crate::c_api::new_items::publish_bag_updates;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
@@ -26,8 +27,8 @@ pub(crate) struct CooldownNotice {
     /// The spells whose cooldown started; nothing for a change without a spell.
     sources: Vec<Option<u32>>,
     bag_cooldown: bool,
-    /// The place of the used item.
-    changed_slot: Option<ItemSlot>,
+    /// The used item and its change.
+    used_item: Option<(u32, UsedItem)>,
 }
 
 impl CooldownNotice {
@@ -74,7 +75,7 @@ impl CooldownNotice {
         );
         self.start_own_cooldown(sim, spell_id, item, times.own_ms);
         self.start_category_cooldown(sim, spell_id, item, &times);
-        self.changed_slot = item.and_then(|item| spend_item_charge(sim, item));
+        self.used_item = item.and_then(|item| Some((item.item_id, spend_item_charge(sim, item)?)));
     }
 
     fn start_own_cooldown(
@@ -137,23 +138,31 @@ impl CooldownNotice {
         }
     }
 
-    /// Send the events. VERIFIED on Retail and Mists (item 5, and answer 306, C): this order, with
-    /// `BAG_UPDATE` before the others. UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the
+    /// Send the events. VERIFIED on Retail and Mists (item 5, answer 306, C, and answers 308, E and
+    /// 309, D): this order, with the action slots and `BAG_UPDATE` before the others. A used charge
+    /// has no `BAG_UPDATE`. INFERRED: PTR and Forever send `ITEM_COUNT_CHANGED` as Retail. UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the
     /// charges; the simulator does not send it.
     pub(crate) fn publish(self, state: &mut LuaState) {
-        if let Some(slot) = self.changed_slot
-            && let Err(error) = publish_used_item(state, slot)
+        if let Some((item_id, change)) = &self.used_item
+            && let Err(error) = publish_used_item(state, *item_id, change)
         {
-            tracing::error!(%error, ?slot, "failed to publish the place of a used item");
+            tracing::error!(%error, item_id, "failed to publish the change of a used item");
         }
-        if !self.sources.is_empty() {
+        let change = self.used_item.as_ref().map(|(_, change)| change);
+        if !self.sources.is_empty() || change.is_some() {
             fire_named_event_state(state, "ACTIONBAR_UPDATE_COOLDOWN", &[]);
         }
-        if self.bag_cooldown {
+        if self.bag_cooldown || change == Some(&UsedItem::Charge) {
             fire_named_event_state(state, "BAG_UPDATE_COOLDOWN", &[]);
         }
-        if matches!(self.changed_slot, Some(ItemSlot::Bag(..))) {
+        if matches!(change, Some(UsedItem::Piece(ItemSlot::Bag(..)))) {
             fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
+        }
+        if let Some((item_id, UsedItem::Piece(_))) = self.used_item
+            && ACTIVE.shares_retail_12_api()
+        {
+            let item_id = Val::Num(f64::from(item_id));
+            fire_named_event_state(state, "ITEM_COUNT_CHANGED", &[item_id]);
         }
         if self.charges {
             fire_named_event_state(state, "SPELL_UPDATE_CHARGES", &[]);
@@ -164,11 +173,14 @@ impl CooldownNotice {
     }
 }
 
-/// The events of a worn item are those of any item that leaves its slot (INFERRED).
-fn publish_used_item(state: &mut LuaState, slot: ItemSlot) -> LuaResult<()> {
-    match slot {
-        ItemSlot::Bag(bag, _) => publish_bag_updates(state, [bag]),
-        ItemSlot::Equipment(_) => cursor_hold::publish_source(state, Some(slot)),
+/// The changes that are sent at once. The events of a worn item that is used up are those of any
+/// item that leaves its slot (INFERRED).
+fn publish_used_item(state: &mut LuaState, item_id: u32, change: &UsedItem) -> LuaResult<()> {
+    refresh_item_slots(state, item_id)?;
+    match *change {
+        UsedItem::Charge => Ok(()),
+        UsedItem::Piece(ItemSlot::Bag(bag, _)) => publish_bag_updates(state, [bag]),
+        UsedItem::Piece(slot) => cursor_hold::publish_source(state, Some(slot)),
     }
 }
 

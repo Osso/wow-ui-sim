@@ -12,7 +12,8 @@ use crate::c_api::c_action_bar::{
     action_texture_path, get_action_cooldown, get_action_cooldown_duration,
 };
 use crate::c_api::c_action_bar_counts::{
-    get_action_display_count, get_action_use_count, ordinary_item_display_quantity,
+    get_action_count, get_action_display_count, get_action_use_count, is_consumable_action,
+    is_stackable_action,
 };
 #[cfg(feature = "retail-12-0-5")]
 use crate::c_api::c_action_bar_loss_of_control::get_action_loss_of_control_cooldown_info;
@@ -229,35 +230,12 @@ fn is_possess_bar_visible(state: &mut LuaState) -> LuaResult<u32> {
     push_bool(state, visible)
 }
 
-fn get_action_count(state: &mut LuaState) -> LuaResult<u32> {
-    let count = {
-        let sim = borrow_state(state)?;
-        stack_slot(state).and_then(|slot| ordinary_item_display_quantity(&sim, slot))
-    };
-    push_i32(state, count.map_or(0, |count| count as i32))
-}
-
 /// The item of the slot. A macro is not an item action.
 fn action_item(sim: &SimState, slot: Option<u32>) -> Option<u32> {
     match sim.action_collections.get(&slot?)? {
         CollectionAction::Item(id) | CollectionAction::Toy(id) => Some(*id),
         _ => None,
     }
-}
-
-fn is_consumable_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
-fn is_stackable_action(state: &mut LuaState) -> LuaResult<u32> {
-    let stackable = {
-        let sim = borrow_state(state)?;
-        action_item(&sim, stack_slot(state))
-            .and_then(|id| sim.item_info(id))
-            .is_some_and(|item| item.stackable > 1)
-    };
-    push_bool(state, stackable)
 }
 
 fn is_item_action(state: &mut LuaState) -> LuaResult<u32> {

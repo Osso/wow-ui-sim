@@ -158,6 +158,13 @@ impl ItemEquipState {
         *self.used_charges.entry(identity).or_default() += 1;
     }
 
+    /// A split part has the charges of its stack: the client has one value for each stack (VERIFIED,
+    /// clean room answer 309, E). The part needs an identity only for used charges.
+    fn keep_used_charges(&mut self, identity: u64, used: u32) {
+        self.used_charges.insert(identity, used);
+        self.next_identity = identity;
+    }
+
     pub(super) fn refill_charges(&mut self, identity: u64) {
         self.used_charges.remove(&identity);
     }
@@ -170,7 +177,7 @@ pub(crate) struct MergeRecords {
     context: OwnedItemContext,
     refund: Option<PurchaseRecord>,
     battle_pay: bool,
-    /// Our choice: the native rule for a stack of items with charges is UNKNOWN.
+    /// Our choice: stacks with different charges do not join. The rule of the server is UNKNOWN.
     used_charges: u32,
 }
 
@@ -237,6 +244,17 @@ pub(crate) fn ensure_identity(sim: &mut SimState, slot: ItemSlot) -> Option<u64>
     write_identity(sim, slot, id)?;
     sim.item_equip.next_identity = id;
     Some(id)
+}
+
+/// The identity of a part that leaves the stack of `source`.
+pub(crate) fn split_part_identity(sim: &mut SimState, source: Option<u64>) -> Option<u64> {
+    let used = sim.item_equip.used_charges(source);
+    if used == 0 {
+        return None;
+    }
+    let part = allocate_identity(sim)?;
+    sim.item_equip.keep_used_charges(part, used);
+    Some(part)
 }
 
 fn allocate_identity(sim: &SimState) -> Option<u64> {

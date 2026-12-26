@@ -1,6 +1,6 @@
 //! One resolved result per macro or plain action slot. `GetActionInfo`, the tooltip, the
-//! icon and the action charges of a macro read it on all clients, the action cooldown on
-//! Retail, PTR and Forever. On the original clients plain slots read it too.
+//! icon, the cooldown, the charges and the count of a macro read it on all clients. On the
+//! original clients the tooltip of plain slots reads it too.
 //! See `docs/specs/macro-action-showtooltip.md`.
 
 use super::macro_at_action_slot;
@@ -118,13 +118,19 @@ fn plain_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
     }
 }
 
-/// The spell or item whose cooldown a slot without a macro shows. A toy has the cooldown of its
-/// item; `plain_target` has no toy, because the tooltip of a toy is not that of its item.
-pub(crate) fn plain_cooldown_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
-    match sim.action_collections.get(&slot) {
-        Some(CollectionAction::Toy(id)) => Some(MacroTarget::Item(*id)),
-        _ => plain_target(sim, slot),
+/// The spell or item that the cooldown, the charges and the count of a slot read: the result of its
+/// macro, else its spell or item. VERIFIED on Retail and Mists (clean room answer 308, D); INFERRED
+/// on the other clients. A toy stands for its item here and not in `plain_target`, because the
+/// tooltip of a toy is not that of its item.
+pub(crate) fn action_target(state: &mut LuaState, slot: u32) -> LuaResult<Option<MacroTarget>> {
+    if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
+        return Ok(resolved.target());
     }
+    let sim = borrow_state(state)?;
+    Ok(match sim.action_collections.get(&slot) {
+        Some(CollectionAction::Toy(id)) => Some(MacroTarget::Item(*id)),
+        _ => plain_target(&sim, slot),
+    })
 }
 
 /// The name and the result of the macro in `slot`.
