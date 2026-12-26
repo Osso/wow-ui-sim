@@ -43,6 +43,9 @@ jobs:
       - name: Compile tests without WoW install
         run: cargo check --all-targets --features prefork-full-ui
 
+      - name: Check wow-sim and wow-cli without the gui feature
+        run: cargo check --locked --bin wow-sim --bin wow-cli --no-default-features --features "tools casc client-retail"
+
   client-profile-smoke:
     name: ${{ matrix.profile }} build + lua-errors smoke
     runs-on: ubuntu-latest
