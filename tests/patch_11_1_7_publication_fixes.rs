@@ -28,7 +28,7 @@ fn patch_11_1_7_graphics_commands_are_catalog_records_not_cvars() {
         r#"
         for _, name in ipairs({'GxMemReport', 'GxSimulateEvent'}) do
             local count = 0
-            for _, record in ipairs(C_Console.GetAllCommands()) do
+            for _, record in ipairs(ConsoleGetAllCommands()) do
                 if record.command == name then
                     count = count + 1
                     assert(record.commandType == Enum.ConsoleCommandType.Command)

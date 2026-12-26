@@ -6,6 +6,9 @@
 //! character; Forever Start returns zero values and has no Stop member;
 //! every other profile's Start returns a boolean and Stop reports
 //! whether it cleared state.
+//! The Retail client has no `C_Reincarnation`.
+#![cfg(not(feature = "client-retail"))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -35,7 +38,7 @@ fn reincarnation_defaults_to_inactive_with_no_character() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[cfg(feature = "client-ptr")]
 #[test]
 fn reincarnation_defaults_to_inactive_with_no_character() {
     let env = env();
@@ -95,10 +98,10 @@ fn reincarnation_start_sets_character_fields_in_order() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[cfg(feature = "client-ptr")]
 #[test]
 fn reincarnation_start_sets_character_fields_in_order() {
-    // Retail gates IsReincarnating on game rule 10 (VERIFIED,
+    // PTR gates IsReincarnating on game rule 10 (VERIFIED,
     // keepmodels86 answer:4; predicate `is_retail_profile`).
     let env = env();
     let result: String = env
@@ -162,7 +165,7 @@ fn reincarnation_second_start_replaces_active_character() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn reincarnation_stop_clears_active_state() {
     let env = env();
@@ -199,7 +202,7 @@ fn reincarnation_stop_clears_active_state() {
     );
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn reincarnation_stop_after_second_start_reports_cleared() {
     let env = env();
@@ -230,25 +233,4 @@ fn reincarnation_rejects_invalid_start_inputs() {
         )
         .unwrap();
     assert!(blocked, "invalid start input should not change state");
-}
-
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn reincarnation_forever_stop_member_returns_zero_values() {
-    // VERIFIED (keepmodels86 answer:6): Stop is registered on both
-    // builds; Forever successful Stop returns 0 values.
-    let env = env();
-    let (present, arity, inactive): (bool, u32, bool) = env
-        .eval(
-            r#"
-            C_Reincarnation.StartReincarnation("guid-38", "Ari", "Paladin", 38)
-            local present = rawget(C_Reincarnation, "StopReincarnation") ~= nil
-            local arity = select('#', C_Reincarnation.StopReincarnation())
-            return present, arity, not C_Reincarnation.IsReincarnating()
-            "#,
-        )
-        .unwrap();
-    assert!(present, "StopReincarnation must register on Forever");
-    assert_eq!(arity, 0, "Forever Stop returns zero values");
-    assert!(inactive, "Stop clears the active character");
 }

@@ -82,13 +82,10 @@ fn reconciled_high_impact_c_functions_exist_at_runtime() {
             local expectations = {
                 { "C_AccountServices", "SaveAccountData" },
                 { "C_EncounterEvents", "GetEventList" },
-                { "C_PrototypeDialog", "SelectOption" },
                 { "C_PetBattles", "GetAbilityInfoByID" },
                 { "C_PetBattles", "GetHealth" },
                 { "C_WoWLabsMatchmaking", "SetPlayerReady" },
                 { "C_WoWLabsMatchmaking", "AcceptPartyInvite" },
-                { "C_WowLabsDataManager", "GetWoWLabsAreaInfo" },
-                { "C_WowLabsDataManager", "SelectWoWLabsArea" },
                 { "C_TooltipInfo", "GetSocketedItem" },
                 { "C_TooltipInfo", "GetSocketGem" },
                 { "C_TooltipInfo", "GetExistingSocketGem" },

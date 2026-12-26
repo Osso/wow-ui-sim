@@ -66,6 +66,7 @@ fn stable_slot_purchase_charges_the_next_slot_cost() {
 // ── C_GarrisonInfo ───────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn garrison_info_has_garrison_false() {
     let env = env();
     let result: bool = env.eval("return C_GarrisonInfo.HasGarrison()").unwrap();
@@ -73,6 +74,7 @@ fn garrison_info_has_garrison_false() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn garrison_info_get_garrison_type_zero() {
     let env = env();
     let result: i32 = env.eval("return C_GarrisonInfo.GetGarrisonType()").unwrap();

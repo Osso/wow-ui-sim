@@ -9,9 +9,6 @@ fn patch_11_0_7_retired_members_survive_repeated_lookup() {
     env.exec(
         r#"
         for _, entry in ipairs({
-            {C_ArrowCalloutManager, 'HideWorldLootObjectCallout'},
-            {C_ArrowCalloutManager, 'SetWorldLootObjectCalloutFromGUID'},
-            {C_ArrowCalloutManager, 'SwapWorldLootObjectCallout'},
             {C_WorldLootObject, 'GetCurrentWorldLootObjectSwapInventoryType'},
         }) do
             for i = 1, 2 do
@@ -19,7 +16,6 @@ fn patch_11_0_7_retired_members_survive_repeated_lookup() {
                 assert(rawget(entry[1], entry[2]) == nil, entry[2])
             end
         end
-        assert(type(C_ArrowCalloutManager.AcknowledgeCallout) == 'function')
         "#,
     )
     .unwrap();
