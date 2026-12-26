@@ -238,11 +238,18 @@ fn load_panel_harness_blizzard_ui(env: &WowLuaEnv) -> HashSet<String> {
 ///   addon calls `OptionsList_ClearSelection`, which no file defines.
 /// - `Blizzard_EngravingUI` (Mists): only Blizzard_CharacterFrame/Vanilla/PaperDollFrame.lua:944
 ///   loads it, and Blizzard_CharacterFrame.toc:18 restricts that file to `vanilla`.
+/// - `Blizzard_Transmog` (Era, Anniversary): only `Transmog_LoadUI` loads it, and only the
+///   Wrath, Cata and Mists UIParent.lua define that function; TRANSMOGRIFY_OPEN opens
+///   `WardrobeFrame` (Blizzard_UIParent/Vanilla/UIParent.lua:940, TBC/UIParent.lua:948). Its TOC
+///   runs Blizzard_Transmog.lua, which reads `TransmogItemModelMixin` at line 1589, before the
+///   templates file that defines the mixin; the Retail and Mists TOCs have the other order.
 fn addons_the_client_never_opens() -> &'static [&'static str] {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     match ACTIVE {
         ClientProfile::Mists => &["Blizzard_BindingUI", "Blizzard_EngravingUI"],
-        ClientProfile::Era | ClientProfile::Anniversary => &["Blizzard_BindingUI"],
+        ClientProfile::Era | ClientProfile::Anniversary => {
+            &["Blizzard_BindingUI", "Blizzard_Transmog"]
+        }
         _ => &[],
     }
 }
