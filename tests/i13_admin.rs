@@ -135,23 +135,34 @@ fn spell_membership_env() -> WowLuaEnv {
 
 #[test]
 fn admin_spell_membership_is_consistent() {
-    spell_membership_env()
-        .eval::<()>(
-            r#"
+    let env = spell_membership_env();
+    env.eval::<()>(
+        r#"
         local id = 9876543
         assert(not IsSpellKnown(id) and not IsPlayerSpell(id))
         assert(not C_SpellBook.IsSpellKnown(id))
         A_Admin.LearnSpell(id)
         assert(IsSpellKnown(id) and IsPlayerSpell(id), 'legacy spell queries')
         assert(C_SpellBook.IsSpellKnown(id), 'spellbook known')
-        assert(C_SpellBook.IsSpellKnownOrInSpellBook(id), 'spellbook membership')
         A_Admin.UnlearnSpell(id)
         assert(not IsSpellKnown(id) and not IsPlayerSpell(id))
         assert(not C_SpellBook.IsSpellKnown(id))
-        assert(not C_SpellBook.IsSpellKnownOrInSpellBook(id))
     "#,
-        )
-        .unwrap();
+    )
+    .unwrap();
+    env.eval::<()>(if cfg!(feature = "client-wrath") {
+        "assert(C_SpellBook.IsSpellKnownOrInSpellBook == nil)"
+    } else {
+        r#"
+        local id = 9876543
+        assert(not C_SpellBook.IsSpellKnownOrInSpellBook(id))
+        A_Admin.LearnSpell(id)
+        assert(C_SpellBook.IsSpellKnownOrInSpellBook(id), 'spellbook membership')
+        A_Admin.UnlearnSpell(id)
+        assert(not C_SpellBook.IsSpellKnownOrInSpellBook(id))
+        "#
+    })
+    .unwrap();
 }
 
 #[test]

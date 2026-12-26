@@ -529,11 +529,8 @@ fn register_spell_book_state_queries(
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     register_spell_book_owned_state_queries(state, table_ref)?;
-    if cfg!(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )) {
+    // The API documentation of every client except Wrath declares it.
+    if !cfg!(feature = "client-wrath") {
         table_set_rust_fn_static(
             state,
             table_ref,
