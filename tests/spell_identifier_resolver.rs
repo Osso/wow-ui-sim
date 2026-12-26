@@ -69,7 +69,7 @@ fn a_book_search_uses_the_base_spell() {
         local slot, bank = find(19750)
         assert(slot and bank == Enum.SpellBookSpellBank.Player)
         assert(find(133) == slot, "the slot of the base spell")
-        assert(select("#", find("Fireball")) == 0, "unknown name")
+        assert(select('#', find("Fireball")) == 0, "unknown name")
         assert(find("Flash of Light") == slot, "name")
         "#,
     )
