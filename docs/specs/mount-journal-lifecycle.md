@@ -6,13 +6,18 @@ The mount journal and player movement state describe the same summon/dismiss tra
 
 - [ ] Summoning a collected usable mount updates `IsMounted` and the active mount tuple; dismissing clears both. The original button displays Mount or Dismount.
 - [ ] `SetIsFavorite` changes the favorite projection of the same mount ID and refreshes the original star. Clearing reverses the projection.
-- [ ] INFERRED: publish `PLAYER_MOUNT_DISPLAY_CHANGED`, `COMPANION_UPDATE` and a model-scene refresh when the mounted presentation changes; publish a journal search refresh after a favorite change. Native acknowledgment and notification order are unknown.
+- [ ] The end of a mount cast stores the mount, puts the aura of its spell on the player and sends `COMPANION_UPDATE "MOUNT"`, then `PLAYER_MOUNT_DISPLAY_CHANGED`. A dismount takes the aura and sends the same two. VERIFIED on Retail and Mists (clean room answer 307): both are direct, and the second comes only for a changed value, after the store. The order after `UNIT_SPELLCAST_SUCCEEDED` is a **choice of the simulator**, not a proved fact: `SUCCEEDED`, `STOP`, `COMPANION_UPDATE`, `PLAYER_MOUNT_DISPLAY_CHANGED`.
+- [ ] `UNIT_AURA` for the mount comes at the next frame (VERIFIED: the client sends it from the frame update). INFERRED: as a full update.
+- [ ] A mount ends with its aura, also when the host or `CancelUnitBuff` removes the aura.
+- [ ] A mount or dismount does not send `MOUNT_JOURNAL_USABILITY_CHANGED` (answer 307: no send found in that path).
+- [ ] INFERRED: a model-scene refresh follows a changed mount, and a journal search refresh a changed favorite.
 
 - [ ] **VERIFIED (Retail 70688 native collector):** Variant reads preserve provider order and duplicate IDs, skip zero source rows, and return an empty collection with no provider. `MountJournalDocumentation.lua:53–65` declares the Lua array. The original Retail Trading Post consumes it at `Blizzard_PerksProgram.lua:508–530`; unknown-ID provider behavior remains **UNKNOWN**.
 
 ## Implementation inventory
 
 - `src/lua_api/globals/font_strings_collection/mount_journal.rs` — journal projections and mutations.
+- `src/c_api/mount_summon.rs` — the summon, the aura and the dismount.
 - `src/lua_api/globals/real/player_actions.rs` — legacy dismount.
 
 ## Evidence
@@ -22,6 +27,7 @@ VERIFIED: Retail Collections Mainline `Blizzard_MountCollection.lua:298–305,32
 ## Tests asserting this spec
 
 - `tests/startup_collection_regressions.rs`
+- `tests/mount_summon.rs`
 
 ## Out of scope
 

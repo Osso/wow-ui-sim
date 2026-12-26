@@ -1,0 +1,123 @@
+//! The mount of the player: its summon, its aura and its end. See
+//! `docs/specs/mount-journal-lifecycle.md`.
+
+use crate::lua_api::globals::font_strings_collection::mount_journal::summon_mount_by_id;
+use crate::lua_api::globals::real::shapeshift::{AuraChanges, publish_auras};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::SimState;
+use rilua::LuaResult;
+use rilua::vm::state::LuaState;
+
+/// The end of a cast of a mount spell. Another spell does nothing.
+pub(crate) fn finish_mount_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let mount_id = mount_id_of_spell(&*borrow_state(state)?, spell_id);
+    if let Some(mount_id) = mount_id {
+        summon_mount_by_id(state, mount_id)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn mount_id_of_spell(sim: &SimState, spell_id: u32) -> Option<u32> {
+    let mut mounts = sim.world.mounts.iter();
+    mounts
+        .find(|mount| mount.spell_id == spell_id)
+        .map(|mount| mount.mount_id)
+}
+
+fn spell_of_mount(sim: &SimState, mount_id: u32) -> Option<u32> {
+    let mut mounts = sim.world.mounts.iter();
+    mounts
+        .find(|mount| mount.mount_id == mount_id)
+        .map(|mount| mount.spell_id)
+}
+
+/// The mount of the journal that the player rides. The host can also mount the player without one.
+fn active_mount(sim: &SimState) -> Option<u32> {
+    let is_mounted = sim.player.movement.mounted;
+    sim.world.active_mount_id.filter(|_| is_mounted)
+}
+
+/// Dismount if this mount is the active one, and tell whether it was. The part for a mount of
+/// `cancel_active_spell`.
+pub(crate) fn dismiss_if_active(state: &mut LuaState, mount_id: Option<u32>) -> LuaResult<bool> {
+    let is_active = mount_id.is_some() && active_mount(&*borrow_state(state)?) == mount_id;
+    if is_active {
+        set_player_mount(state, None)?;
+    }
+    Ok(is_active)
+}
+
+pub(crate) fn dismiss(state: &mut LuaState) -> LuaResult<u32> {
+    set_player_mount(state, None)?;
+    Ok(0)
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 307, D): `PLAYER_MOUNT_DISPLAY_CHANGED` comes
+/// after the store, only for a changed value. The order of the two events is a choice of the
+/// simulator. `UNIT_AURA` follows at the next frame.
+pub(crate) fn set_player_mount(state: &mut LuaState, mount_id: Option<u32>) -> LuaResult<()> {
+    let (journal_changed, display_changed) = {
+        let mut sim = borrow_state_mut(state)?;
+        let journal_changed = sim.world.active_mount_id != mount_id;
+        let mounted = mount_id.is_some();
+        let display_changed = journal_changed || sim.player.movement.mounted != mounted;
+        if journal_changed {
+            change_mount_aura(&mut sim, mount_id);
+        }
+        sim.world.active_mount_id = mount_id;
+        sim.player.movement.mounted = mounted;
+        (journal_changed, display_changed)
+    };
+    if journal_changed {
+        let companion_type = create_string(state, "MOUNT");
+        dispatch_event_now(state, "COMPANION_UPDATE", &[companion_type])?;
+    }
+    if display_changed {
+        dispatch_event_now(state, "PLAYER_MOUNT_DISPLAY_CHANGED", &[])?;
+    }
+    if journal_changed {
+        // INFERRED: the pinned Journal refreshes only equipment for the player
+        // display event; its model-scene observer also refreshes the button.
+        dispatch_event_now(state, "UI_MODEL_SCENE_INFO_UPDATED", &[])?;
+    }
+    Ok(())
+}
+
+/// Replace the aura of the active mount with that of the new one.
+fn change_mount_aura(sim: &mut SimState, mount_id: Option<u32>) {
+    let old = active_mount_spell(sim);
+    let new = mount_id.and_then(|id| spell_of_mount(sim, id));
+    let count = sim.player.buffs.len();
+    sim.player
+        .buffs
+        .retain(|aura| Some(aura.spell_id as u32) != old);
+    let aura = new.and_then(|spell| crate::lua_api::game_data::player_aura(sim, spell));
+    sim.mount_aura_changed |= aura.is_some() || sim.player.buffs.len() != count;
+    sim.player.buffs.extend(aura);
+}
+
+fn active_mount_spell(sim: &SimState) -> Option<u32> {
+    let mount_id = sim.world.active_mount_id?;
+    spell_of_mount(sim, mount_id)
+}
+
+/// Whether the player has the aura of the active mount. Without it the mount ends.
+pub(crate) fn has_mount_aura(sim: &SimState) -> bool {
+    let mut auras = sim.player.buffs.iter();
+    active_mount_spell(sim).is_some_and(|spell| auras.any(|aura| aura.spell_id as u32 == spell))
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 307, D): the client collects the aura changes
+/// and sends `UNIT_AURA` from the update of the frame.
+pub(crate) fn publish_mount_aura(state: &mut LuaState) -> LuaResult<()> {
+    let changed = std::mem::take(&mut borrow_state_mut(state)?.mount_aura_changed);
+    if changed {
+        let changes = AuraChanges {
+            removed: Vec::new(),
+            added: true,
+        };
+        publish_auras(state, &changes)?;
+    }
+    Ok(())
+}

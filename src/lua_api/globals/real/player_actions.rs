@@ -110,7 +110,7 @@ fn push_bool(state: &mut LuaState, read: fn(&SimState) -> bool) -> LuaResult<u32
 }
 
 fn dismount(state: &mut LuaState) -> LuaResult<u32> {
-    crate::lua_api::globals::font_strings_collection::mount_journal::mount_dismiss(state)
+    crate::c_api::mount_summon::dismiss(state)
 }
 
 fn get_sheath_state(state: &mut LuaState) -> LuaResult<u32> {

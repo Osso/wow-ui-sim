@@ -1,5 +1,6 @@
 //! C_MountJournal namespace.
 
+use crate::c_api::mount_summon;
 use crate::lua_api::client_events;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
@@ -481,7 +482,7 @@ fn register_mount_favorite_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_mount_action_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
     tb.set_function("Summon", |_state| Ok(0))?
         .set_function("SummonByID", mount_summon_by_id)?
-        .set_function("Dismiss", mount_dismiss)?
+        .set_function("Dismiss", mount_summon::dismiss)?
         .set_function("SetSearch", mount_set_search)?
         .set_function("GetDynamicFlightModeSpellID", |state| {
             (0i32).into_stack(state)
@@ -555,71 +556,10 @@ pub(crate) fn summon_mount_by_id(state: &mut LuaState, requested_id: u32) -> Lua
             .min()
     };
     if let Some(target) = target {
-        set_player_mount(state, Some(target))?;
+        mount_summon::set_player_mount(state, Some(target))?;
         return Ok(true);
     }
     Ok(false)
-}
-
-/// The end of a cast of a mount spell: the same as `C_MountJournal.SummonByID`. Another spell does
-/// nothing.
-pub(crate) fn finish_mount_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
-    let mount_id = mount_id_of_spell(&*borrow_state(state)?, spell_id);
-    if let Some(mount_id) = mount_id {
-        summon_mount_by_id(state, mount_id)?;
-    }
-    Ok(())
-}
-
-pub(crate) fn mount_id_of_spell(
-    sim: &crate::lua_api::state::SimState,
-    spell_id: u32,
-) -> Option<u32> {
-    let mut mounts = sim.world.mounts.iter();
-    mounts
-        .find(|mount| mount.spell_id == spell_id)
-        .map(|mount| mount.mount_id)
-}
-
-/// Dismount if this mount is the active one, and tell whether it was. The part for a mount of
-/// `cancel_active_spell`. INFERRED for the mount action of a slot.
-pub(crate) fn dismiss_if_active(state: &mut LuaState, mount_id: Option<u32>) -> LuaResult<bool> {
-    let is_active = {
-        let sim = borrow_state(state)?;
-        mount_id.is_some() && sim.world.active_mount_id == mount_id && sim.player.movement.mounted
-    };
-    if is_active {
-        set_player_mount(state, None)?;
-    }
-    Ok(is_active)
-}
-
-pub(crate) fn mount_dismiss(state: &mut LuaState) -> LuaResult<u32> {
-    set_player_mount(state, None)?;
-    Ok(0)
-}
-
-fn set_player_mount(state: &mut LuaState, mount_id: Option<u32>) -> LuaResult<()> {
-    let journal_changed = {
-        let mut sim = borrow_state_mut(state)?;
-        let mounted = mount_id.is_some();
-        let journal_changed = sim.world.active_mount_id != mount_id;
-        if !journal_changed && sim.player.movement.mounted == mounted {
-            return Ok(());
-        }
-        sim.world.active_mount_id = mount_id;
-        sim.player.movement.mounted = mounted;
-        journal_changed
-    };
-    dispatch_event_now(state, "PLAYER_MOUNT_DISPLAY_CHANGED", &[])?;
-    if journal_changed {
-        let companion_type = create_string(state, "MOUNT");
-        dispatch_event_now(state, "COMPANION_UPDATE", &[companion_type])?;
-        // INFERRED: the pinned Journal refreshes only equipment for the player
-        // display event; its model-scene observer also refreshes the button.
-        dispatch_event_now(state, "UI_MODEL_SCENE_INFO_UPDATED", &[])?;
-    }
-    Ok(())
 }
 
 fn mount_set_search(state: &mut LuaState) -> LuaResult<u32> {

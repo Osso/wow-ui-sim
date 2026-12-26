@@ -1,4 +1,5 @@
 //! Legacy companion projection from explicit host eligibility and creature metadata.
+use crate::c_api::mount_summon;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::font_strings_collection::mount_journal;
 use crate::lua_api::globals::real::cursor_model;
@@ -213,9 +214,7 @@ fn call_companion(state: &mut LuaState) -> LuaResult<u32> {
 
 fn dismiss_companion(state: &mut LuaState) -> LuaResult<u32> {
     match read_companion_kind(state)? {
-        CompanionKind::Mount => {
-            mount_journal::mount_dismiss(state)?;
-        }
+        CompanionKind::Mount => return mount_summon::dismiss(state),
         CompanionKind::Critter => set_active_critter(state, None)?,
     }
     notify_companion_update(state)

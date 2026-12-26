@@ -77,7 +77,6 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 ## Known gaps
 
 - `C_MountJournal.SummonByID`, `CallCompanion` and the mount action of a slot mount the player at once, without a cast or its events.
-- The cast of a mount adds no aura to the player. The test for a second cast reads the active mount instead.
 - A mount whose record has the flag 0x100 gets a normal book item (VERIFIED, clean room answer 300). The mount data has no flags, so the simulator leaves out every mount.
 - The spells of a scenario step are not in the known set. Recipes of the profession model (`A_Admin.LearnRecipe`) are not either; a recipe that `A_Admin.LearnSpell` gives is.
 - Smelt Copper (2657) is a recipe with a row in the book catalogue, so it has a book item and `CastSpellByID` casts it.

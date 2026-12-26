@@ -35,6 +35,7 @@
 use crate::c_api::action_macros::find_mount_spell;
 use crate::c_api::action_usability::{may_cast_by_id, may_cast_from_slot};
 use crate::c_api::item_spell::item_cast::cooldown_error;
+use crate::c_api::mount_summon;
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
@@ -579,7 +580,7 @@ fn execute_instant_spell(
     super::real::shapeshift::cast_form_spell(state, spell_id)?;
     let recipient = request.recipient.as_ref().map(|unit| unit.guid.as_str());
     dispatch_instant_spell_effect(state, spell_id, recipient)?;
-    mount_journal::finish_mount_spell(state, spell_id)
+    mount_summon::finish_mount_spell(state, spell_id)
 }
 
 /// Reserve the ID that all events of the cast carry, and publish the request to the server.
@@ -814,7 +815,7 @@ fn dispatch_nonmacro_action_slot(
         }
         Some(CollectionAction::Mount { mount_id, .. }) => {
             // INFERRED R88h226: action identity is the journal mount ID.
-            return Ok(mount_journal::dismiss_if_active(state, Some(mount_id))?
+            return Ok(mount_summon::dismiss_if_active(state, Some(mount_id))?
                 || mount_journal::summon_mount_by_id(state, mount_id)?);
         }
         // INFERRED: an action button uses the item as its name does.
