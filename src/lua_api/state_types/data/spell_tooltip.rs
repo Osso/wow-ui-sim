@@ -30,9 +30,7 @@ impl SpellTooltipInput {
 
     /// The row of the cast time and of the full cooldown.
     pub(crate) fn cast_row_is_visible(&self) -> bool {
-        self.mode != 1
-            && !self.alternate_header
-            && !matches!(self.first_effect_kind, Some(47 | 78))
+        self.mode != 1 && !self.alternate_header && !matches!(self.first_effect_kind, Some(47 | 78))
     }
 }
 
