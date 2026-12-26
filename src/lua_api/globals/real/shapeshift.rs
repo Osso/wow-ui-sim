@@ -268,10 +268,14 @@ pub(crate) fn publish_bonus_bar(state: &mut LuaState) -> LuaResult<()> {
 }
 
 // VERIFIED R88h175: require player and current form. The active record
-// represents the matched effect.
+// represents the matched effect. INFERRED: a paladin aura or a stance is no form and stays.
 #[cfg(feature = "retail-12-1-5")]
 fn cancel_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
-    if borrow_state(state)?.player.present {
+    let is_in_form = {
+        let sim = borrow_state(state)?;
+        sim.player.present && sim.active_form_id().is_some()
+    };
+    if is_in_form {
         let auras = change_form(state, |sim| sim.set_form(None))?;
         publish_auras(state, &auras)?;
     }

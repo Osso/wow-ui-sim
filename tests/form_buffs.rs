@@ -178,3 +178,42 @@ fn a_lower_rank_replaces_the_buff_of_the_last_rank() {
         "#,
     );
 }
+
+fn buff_instances(env: &WowLuaEnv, spell: i32) -> Vec<i32> {
+    let sim = env.state().borrow();
+    let buffs = sim.player.buffs.iter();
+    buffs
+        .filter(|aura| aura.spell_id == spell)
+        .map(|aura| aura.aura_instance_id)
+        .collect()
+}
+
+/// Devotion Aura, or Aspect of the Hawk on Mists: on the stance bar without a form.
+#[test]
+fn a_second_cast_keeps_an_aura() {
+    let (class, spell) = if cfg!(feature = "client-mists") {
+        (3, 13165)
+    } else {
+        (2, 465)
+    };
+    let env = player(class);
+    let cast = format!("A_Admin.LearnSpell({spell}) cast({spell})");
+    run(&env, &cast);
+    let first = buff_instances(&env, spell);
+    assert_eq!(first.len(), 1);
+    run(&env, &cast);
+    assert_eq!(buff_instances(&env, spell), first);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn cancel_shapeshift_form_leaves_a_form_and_keeps_an_aura() {
+    run(
+        &player(2),
+        "cast(465) CancelShapeshiftForm() check_form(465, true)",
+    );
+    run(
+        &druid(),
+        "cast(CAT_FORM) CancelShapeshiftForm() check_form(CAT_FORM, false)",
+    );
+}

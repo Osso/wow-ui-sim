@@ -69,13 +69,13 @@ impl SimState {
     }
 
     /// INFERRED scenario policy: a warrior or monk of the Classic clients and Forever always has
-    /// a stance, because a second cast does not leave it. Without one, the first known stance is
-    /// active. The stances of Retail and PTR are no forms.
+    /// a stance, because it is a form that a second cast does not leave. Without one, the first
+    /// known stance is active. The stances of Retail and PTR are no forms.
     fn enter_start_stance(&mut self) {
         if self.active_form_spell().is_none() {
             let start = self
                 .form_spells()
-                .find(|&form| !source::second_cast_leaves(form));
+                .find(|&form| source::form_id(form) != 0 && !source::second_cast_leaves(form));
             if start.is_some() {
                 self.set_form(start);
             }
@@ -422,8 +422,9 @@ mod source {
         is_form_spell(spell_id)
     }
 
-    pub(super) fn second_cast_leaves(_spell_id: u32) -> bool {
-        true
+    /// INFERRED: a second cast keeps an aura or a stance, which have no form.
+    pub(super) fn second_cast_leaves(spell_id: u32) -> bool {
+        form_id(spell_id) != 0
     }
 
     pub(super) fn forms_of_player(sim: &SimState) -> Vec<ShapeshiftForm> {

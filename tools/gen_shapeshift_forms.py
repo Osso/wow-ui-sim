@@ -2,7 +2,8 @@
 
 docs/specs/shapeshift-forms.md has the rules. Anniversary reads the Era table.
 Columns: spell ID, order on the bar, SpellShapeshiftForm ID (0 for an aura or seal without
-a form), action bar offset of the form, 1 if a second cast leaves the form, the spell that
+a form), action bar offset of the form, 1 if a second cast leaves the form (INFERRED: 0
+without a form, a second cast of an aura or seal keeps it), the spell that
 this spell replaces (0 for none), and 1 if the spell shows a buff.
 """
 
@@ -75,7 +76,7 @@ def form_rows(tables):
         form = forms.get(spell, 0)
         record = records.get(form)
         offset = bar_offset(record) if record else 0
-        toggles = 0 if record and int(record["Flags"]) & NOT_TOGGLEABLE else 1
+        toggles = int(record is not None and not int(record["Flags"]) & NOT_TOGGLEABLE)
         yield spell, order.get(spell, 0), form, offset, toggles, replaced[spell], int(spell not in hidden)
 
 

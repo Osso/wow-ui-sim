@@ -14,7 +14,8 @@
 - [ ] Retail and PTR keep a scenario list for each class (INFERRED membership and order).
 - [ ] The list follows a change of class, level, race, specialization and known spells. A form that stays in the list stays active.
 - [ ] `UPDATE_SHAPESHIFT_FORMS` follows `SPELLS_CHANGED` and only when the list changed. A class change on Retail, PTR and Forever always sends it.
-- [ ] A completed cast of a listed spell and `CastShapeshiftForm` do the same: they enter the form, or leave it when it is active. A spell whose form has the flag 0x2 of `SpellShapeshiftForm.Flags` (warrior stances, monk stances) stays active and sends no event.
+- [ ] A completed cast of a listed spell and `CastShapeshiftForm` do the same: they enter the form, or leave it when it is active. A spell whose form has the flag 0x2 of `SpellShapeshiftForm.Flags` (warrior stances, monk stances) stays active and sends no event. INFERRED: a listed spell without a form (paladin auras, seals, aspects, presences, the stances of Retail) also stays, with the same buff.
+- [ ] Retail and PTR: `CancelShapeshiftForm()` leaves a form. INFERRED: it does nothing for a listed spell without a form.
 - [ ] The active form is the last active one of the list. VERIFIED on Mists and Retail (clean room answer 292, as all VERIFIED rules below), INFERRED on the other clients.
 - [ ] `GetShapeshiftFormID()` is the `SpellShapeshiftForm` ID of the active form. It is one nil without a form and for a listed spell without a form (paladin auras, seals, aspects, presences). `GetShapeshiftForm(true)` is 0 for such a spell.
 - [ ] Classic clients and Forever: a warrior or monk without a stance enters the first known one (Battle Stance for a new warrior). INFERRED scenario policy.
