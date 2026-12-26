@@ -5,6 +5,8 @@
 
 use crate::common;
 
+// Classic clients have no Blizzard_ArrowCalloutFrame folder.
+#[cfg(modern_retail_api)]
 #[path = "blizzard_ui/blizzard_arrow_callout_frame/load.rs"]
 mod load;
 
