@@ -287,6 +287,21 @@ fn a_spell_without_a_simulator_record_has_the_data_of_the_client() {
         .unwrap();
 }
 
+/// Wrath finds a name in the slots of its book, which this spell does not have.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_learned_spell_without_a_simulator_record_is_found_by_name() {
+    env()
+        .exec(
+            r#"
+            assert(C_Spell.GetSpellInfo("Healing Potion") == nil)
+            A_Admin.LearnSpell(439)
+            assert(C_Spell.GetSpellInfo("Healing Potion").spellID == 439)
+            "#,
+        )
+        .unwrap();
+}
+
 /// The event comes inside the call, also for a missing spell, and no text event follows: the
 /// simulator has all data from the start (clean-room answers 296 and 297).
 #[cfg(spell_display_api)]
