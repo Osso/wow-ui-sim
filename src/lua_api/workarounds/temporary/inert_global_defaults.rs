@@ -318,7 +318,7 @@ if EXPECTED_BNET_INFO == "absent" then
 elseif EXPECTED_BNET_INFO == "base" and BNGetFriendInfo(1) ~= nil then return "bnet_info" end
 local languageName, languageID = GetDefaultLanguage()
 if languageName ~= "Common" or languageID ~= 7 then return "language" end
-if GetAlternativeDefaultLanguage() ~= nil then return "alt_language" end
+if GetAlternativeDefaultLanguage and GetAlternativeDefaultLanguage() ~= "Common" then return "alt_language" end
 if GetNumLanguages() ~= 1 then return "num_languages" end
 local indexedLanguageName, indexedLanguageID = GetLanguageByIndex(1)
 if indexedLanguageName ~= "Common" or indexedLanguageID ~= 7 then return "indexed_language" end

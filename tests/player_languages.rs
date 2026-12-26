@@ -67,11 +67,11 @@ fn chat_language_menu_uses_the_player_race() {
     assert_eq!(observed.0, "Common");
     assert_eq!(observed.1, "Common");
     assert_eq!(observed.2, "Common");
-    assert_eq!(observed.3, "nil");
+    assert_eq!(observed.3, "Common");
     let expected = if cfg!(feature = "client-wowforever") {
-        "Orcish,Troll|Orcish|Orcish|Troll"
+        "Orcish,Troll|Orcish|Orcish|Orcish"
     } else {
-        "Orcish,Zandali|Orcish|Orcish|Zandali"
+        "Orcish,Zandali|Orcish|Orcish|Orcish"
     };
     assert_eq!(observed.4, expected);
 }
