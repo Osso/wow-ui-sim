@@ -20,8 +20,7 @@ assert(not C_EquipmentSet.EquipmentSetContainsLockedItems(set))
 open_bag()
 find_bag(1):Click('LeftButton'); assert(GetCursorInfo()=='item')
 slot:Click('LeftButton'); tick()
-local cur,cursorId=GetCursorInfo(); assert(cur=='item' and cursorId==saved, 'swap failed')
-find_bag(1):Click('LeftButton'); tick()
+assert(not GetCursorInfo(), 'the displaced item goes to the source slot, not on the cursor')
 assert(GetInventoryItemID('player',16)==other and C_Container.GetContainerItemID(0,1)==saved and GetCursorInfo()==nil, 'original swap control failed')
 local row
 for _,b in ipairs({pane.ScrollBox.ScrollTarget:GetChildren()}) do if b:IsVisible() and b.setID==set then row=b; break end end
