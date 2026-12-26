@@ -1317,6 +1317,28 @@ mod tests {
         assert_eq!(storage.get("addonNew").as_deref(), Some("3"));
     }
 
+    /// Lua cannot take over a CVar of the client, so its value stays in the file.
+    #[test]
+    fn the_file_keeps_the_value_of_a_client_cvar_that_lua_registers() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cvars.json");
+        let storage = CVarStorage::with_path(path.clone());
+        assert!(storage.set("Sound_MasterVolume", "0.73"));
+        assert!(storage.set("hideHelptips", "0")); // from cvars.yaml only
+        for name in sim_data_profile::cvar_profile::CVARS.keys() {
+            storage.register(name, Some("7"));
+            assert!(!storage.is_runtime_registered(name), "{name}");
+        }
+        storage.register("Sound_MasterVolume", Some("7"));
+        storage.register("hideHelptips", Some("7"));
+        storage.set("checkAddonVersion", "0");
+
+        let saved: HashMap<String, String> =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["sound_mastervolume"], "0.73");
+        assert_eq!(saved["hidehelptips"], "0");
+    }
+
     /// 12.1.0: autoLootDefault is account wide and survives a new session;
     /// tooltipShowAuraSpellIDs resets to its default every session.
     #[cfg(feature = "retail-12-1-0")]
