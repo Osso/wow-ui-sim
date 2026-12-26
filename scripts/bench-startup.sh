@@ -12,8 +12,10 @@
 #   scripts/bench-startup.sh wrath mists           # subset
 #   scripts/bench-startup.sh --runs 10             # custom run count
 #   scripts/bench-startup.sh --release             # release builds
-#   scripts/bench-startup.sh --no-addons           # skip third-party addons
+#   scripts/bench-startup.sh --with-addons         # also load third-party addons
 #   scripts/bench-startup.sh --tsv > out.tsv       # tab-separated output
+#
+# Third-party addons load only with --with-addons. Saved variables never load.
 #
 # Exit codes:
 #   0  measurements completed (regardless of error counts)
@@ -24,7 +26,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RUNS=5
 PROFILE="dev"
-NO_ADDONS=0
+WITH_ADDONS=0
 TSV=0
 PROFILES_REQUESTED=()
 
@@ -32,7 +34,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --runs)       RUNS="$2"; shift 2 ;;
         --release)    PROFILE="release"; shift ;;
-        --no-addons)  NO_ADDONS=1; shift ;;
+        --with-addons) WITH_ADDONS=1; shift ;;
         --tsv)        TSV=1; shift ;;
         --help|-h)
             sed -n '2,/^set -euo/p' "$0" | sed 's/^# \?//;$d'
@@ -51,8 +53,13 @@ target_dir="$REPO_ROOT/target/$([ "$PROFILE" = "release" ] && echo release || ec
 build_flag=""
 [ "$PROFILE" = "release" ] && build_flag="--release"
 
+# `--no-saved-vars` still imports the Edit Mode files, so the WTF folder is an empty one.
+WOW_SIM_WTF_PATH="$(mktemp -d)"
+export WOW_SIM_WTF_PATH
+trap 'rmdir "$WOW_SIM_WTF_PATH"' EXIT
+
 env_prefix="WOW_SIM_NO_SAVED_VARS=1"
-[ "$NO_ADDONS" -eq 1 ] && env_prefix="$env_prefix WOW_SIM_NO_ADDONS=1"
+[ "$WITH_ADDONS" -eq 0 ] && env_prefix="$env_prefix WOW_SIM_NO_ADDONS=1"
 
 if [ "$TSV" -eq 1 ]; then
     printf "profile\tbuild\truns\tmin\tmedian\tmax\n"

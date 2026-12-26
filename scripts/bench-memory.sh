@@ -22,7 +22,9 @@
 #   scripts/bench-memory.sh                   # all profiles
 #   scripts/bench-memory.sh wrath mists       # subset
 #   scripts/bench-memory.sh --tsv             # tab-separated for diff/dashboard
-#   scripts/bench-memory.sh --no-addons       # skip third-party addons
+#   scripts/bench-memory.sh --with-addons     # also load third-party addons
+#
+# Third-party addons load only with --with-addons. Saved variables never load.
 #
 # Exit codes:
 #   0  measurements completed
@@ -32,13 +34,13 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TSV=0
-NO_ADDONS=0
+WITH_ADDONS=0
 PROFILES_REQUESTED=()
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --tsv)        TSV=1; shift ;;
-        --no-addons)  NO_ADDONS=1; shift ;;
+        --with-addons) WITH_ADDONS=1; shift ;;
         --help|-h)
             sed -n '2,/^set -euo/p' "$0" | sed 's/^# \?//;$d'
             exit 0
@@ -52,8 +54,13 @@ if [ ${#PROFILES_REQUESTED[@]} -eq 0 ]; then
     PROFILES_REQUESTED=(retail wrath mists era anniversary)
 fi
 
-env_prefix="WOW_SIM_NO_SAVED_VARS=1"
-[ "$NO_ADDONS" -eq 1 ] && env_prefix="$env_prefix WOW_SIM_NO_ADDONS=1"
+# `--no-saved-vars` still imports the Edit Mode files, so the WTF folder is an empty one.
+WOW_SIM_WTF_PATH="$(mktemp -d)"
+export WOW_SIM_WTF_PATH
+trap 'rmdir "$WOW_SIM_WTF_PATH"' EXIT
+
+sim_args=(--no-saved-vars)
+[ "$WITH_ADDONS" -eq 0 ] && sim_args+=(--no-addons)
 
 EXEC_LUA='io.stdout:write("__METRIC__ heap_kb="..tostring(collectgarbage("count")).."\n"); io.stdout:flush()'
 
@@ -90,14 +97,11 @@ for prof in "${PROFILES_REQUESTED[@]}"; do
     out_file=$(mktemp)
     rss_file=$(mktemp)
 
-    extra_env=""
-    [ "$NO_ADDONS" -eq 1 ] && extra_env="WOW_SIM_NO_ADDONS=1"
     # Launch wow-sim directly (no shell wrapper) so $! captures its real
     # PID. Otherwise /proc/<pid>/status reports the wrapping subshell's
     # RSS, which is tiny and useless for our purposes.
-    WOW_SIM_NO_SAVED_VARS=1 $extra_env \
-        "$REPO_ROOT/target/debug/wow-sim" \
-        --no-saved-vars --exec-lua "$EXEC_LUA" dump-tree \
+    "$REPO_ROOT/target/debug/wow-sim" \
+        "${sim_args[@]}" --exec-lua "$EXEC_LUA" dump-tree \
         > "$out_file" 2>/dev/null &
     sim_pid=$!
     sample_rss_peak "$sim_pid" "$rss_file" &
