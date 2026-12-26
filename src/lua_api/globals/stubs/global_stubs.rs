@@ -225,7 +225,7 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetXPExhaustion is SimState-backed in real/xp_honor_rest.rs, not a stub.
     // UnitArmor / UnitAttackBothHands / UnitAttackPower / UnitAttackSpeed /
     // UnitRangedAttack / UnitCriticalStrike / UnitDamage /
-    // UnitDefense / UnitDodge / UnitParry / UnitSpellHaste / UnitStat /
+    // UnitDefense / UnitDefenseSkill / UnitDodge / UnitParry / UnitSpellHaste / UnitStat /
     // UnitResistance / UnitRangedAttackPower / UnitRangedCriticalStrike /
     // UnitRangedDamage / UnitReaction / UnitHealthMax / UnitPowerMax /
     // UnitXP / UnitXPMax are SimState-backed in unit_stats.rs, not stubs.

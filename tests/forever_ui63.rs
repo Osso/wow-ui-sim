@@ -140,6 +140,7 @@ fn defense_row_refreshes_with_negative_modifier() {
 const DEFENSE_POS: &str = r#"
     A_Admin.SetPlayerClass(1)
     A_Admin.SetPlayerLevel(level)
+    A_Admin.SetSkillLines({{skillID=95, name='Defense', rank=level*5, maxRank=level*5}})
     A_Admin.SetPlayerDefenseModifier(0)
     ToggleCharacter('PaperDollFrame')
     Tick()
@@ -168,6 +169,7 @@ const DEFENSE_POS: &str = r#"
 const DEFENSE_NEG: &str = r#"
     A_Admin.SetPlayerClass(1)
     A_Admin.SetPlayerLevel(level)
+    A_Admin.SetSkillLines({{skillID=95, name='Defense', rank=level*5, maxRank=level*5}})
     A_Admin.SetPlayerDefenseModifier(0)
     ToggleCharacter('PaperDollFrame')
     Tick()

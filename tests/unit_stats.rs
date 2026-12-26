@@ -127,24 +127,48 @@ fn legacy_weapon_speed_and_ranged_attack_are_numeric() {
 
 // ── Defense / Dodge / Parry ───────────────────────────────────────────────────
 
-/// The Classic clients read the Defense skill line: `tests/unit_attack_both_hands.rs`.
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+/// Clean-room answer 274: the modern clients have no `UnitDefense`, and Retail has no
+/// `UnitDefenseSkill`. The Classic clients: `tests/unit_attack_both_hands.rs`.
+#[cfg(modern_retail_api)]
 #[test]
-fn unit_defense_scales_with_level() {
-    let env = env();
-    let def: i32 = env.eval(r#"return UnitDefense("player")"#).unwrap();
-    // Five points per level: the seeded player is level 60 at the Forever
-    // level cap, else level 70.
-    let expected = if cfg!(feature = "client-wowforever") {
-        300
+fn defense_globals_exist_only_where_the_client_has_them() {
+    let types: (String, String) = env()
+        .eval("return type(UnitDefense), type(UnitDefenseSkill)")
+        .unwrap();
+    let skill = if cfg!(ptr_forever_api) {
+        "function"
     } else {
-        350
+        "nil"
     };
-    assert_eq!(def, expected);
+    assert_eq!(types, ("nil".into(), skill.into()));
+}
+
+/// The player has no Defense skill line here, so the level gives no value.
+#[cfg(ptr_forever_api)]
+#[test]
+fn defense_skill_uses_the_level_only_for_other_units() {
+    let env = env();
+    env.exec(
+        r#"
+        local function check(unit, base)
+            local first, second = UnitDefenseSkill(unit)
+            assert(first == base and second == 0, unit .. ': ' .. first .. ', ' .. second)
+        end
+        assert(UnitLevel('player') > 0)
+        check('player', 0)
+        check('mouseover', 0)
+        check('no such unit', 0)
+        A_Admin.SetTarget('Kobold', 23, 1, true)
+        check('target', 115)
+        for _, bad in ipairs({false, {}}) do
+            local ok, message = pcall(UnitDefenseSkill, bad)
+            assert(not ok and message:find('Usage: local base, modifier = UnitDefenseSkill(unit)', 1, true))
+        end
+        local ok, message = pcall(UnitDefenseSkill)
+        assert(not ok and message:find('Usage: local base, modifier = UnitDefenseSkill(unit)', 1, true))
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
