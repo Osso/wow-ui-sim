@@ -2,6 +2,7 @@
 //! Data: `tools/gen_auto_place.py`. See `docs/specs/spell-auto-place.md`.
 
 use crate::c_api::action_macros::{clear_slot, macro_at_action_slot};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::state::SimState;
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -126,8 +127,7 @@ fn place_on_page(sim: &mut SimState, spell: u32, page: u32, queued: bool) -> Opt
 /// Retail queues a spell once.
 fn queue_accepts(sim: &SimState, spell: u32) -> bool {
     let queue = &sim.spell_intro_queue;
-    let repeated =
-        cfg!(feature = "client-retail") && queue.iter().any(|entry| entry.spell == spell);
+    let repeated = ACTIVE.uses_retail_model() && queue.iter().any(|entry| entry.spell == spell);
     queue.len() < QUEUE_LENGTH && !repeated
 }
 

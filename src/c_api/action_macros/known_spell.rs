@@ -2,14 +2,14 @@
 //! answer 243 sections 4 and 5).
 
 use crate::c_api::c_spell::{effective_player_spell, has_passive_attribute};
-use crate::client_profile::LEARNS_FROM_CLASS_DATA;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::spellbook_data::{
-    player_catalogue, player_knows_spell, spell_metadata,
+    known_name_spells, player_catalogue, player_knows_spell, spell_metadata,
 };
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use std::cmp::Reverse;
+use std::collections::HashSet;
 
 struct KnownSpell<'a> {
     id: u32,
@@ -57,16 +57,17 @@ fn known_spells<'a>(sim: &'a SimState, passive_text: &'a str) -> Vec<KnownSpell<
     spells
 }
 
-/// The spells of the player's book in catalogue order. Retail and PTR then add the other
-/// known spells by ID.
+/// The name list: the spells of the player's book in catalogue order, then the other known
+/// spells by ID (INFERRED order).
 fn player_spells<'a>(sim: &SimState, passive_text: &'a str) -> Vec<KnownSpell<'a>> {
-    let mut entries = book_entries(sim);
-    if !LEARNS_FROM_CLASS_DATA {
-        let mut others: Vec<u32> = sim.known_spells.iter().copied().collect();
-        others.retain(|id| entries.iter().all(|(own, _)| own != id));
-        others.sort_unstable();
-        entries.extend(others.into_iter().map(|id| (id, false)));
+    let mut others: HashSet<u32> = known_name_spells(sim).collect();
+    let mut entries = book_entries(sim, &others);
+    for (id, _) in &entries {
+        others.remove(id);
     }
+    let mut others: Vec<u32> = others.into_iter().collect();
+    others.sort_unstable();
+    entries.extend(others.into_iter().map(|id| (id, false)));
     entries
         .into_iter()
         .filter_map(|(id, is_passive_entry)| {
@@ -83,21 +84,13 @@ fn player_spells<'a>(sim: &SimState, passive_text: &'a str) -> Vec<KnownSpell<'a
         .collect()
 }
 
-/// ID and passive flag of each known spell of the catalogue. A `FUTURESPELL` is not known.
-/// Forever knows the spells of its book lines that are not of another specialization.
-fn book_entries(sim: &SimState) -> Vec<(u32, bool)> {
+/// ID and passive flag of each named spell of the catalogue.
+fn book_entries(sim: &SimState, named: &HashSet<u32>) -> Vec<(u32, bool)> {
     let lines = player_catalogue(sim).iter();
     lines
-        .flat_map(|line| line.spells.iter().map(move |entry| (line, entry)))
-        .filter(|(line, entry)| {
-            !entry.is_future()
-                && if LEARNS_FROM_CLASS_DATA {
-                    line.off_spec_id.is_none()
-                } else {
-                    player_knows_spell(sim, entry.spell_id)
-                }
-        })
-        .map(|(_, entry)| (entry.spell_id, entry.is_passive))
+        .flat_map(|line| line.spells)
+        .filter(|entry| named.contains(&entry.spell_id))
+        .map(|entry| (entry.spell_id, entry.is_passive))
         .collect()
 }
 

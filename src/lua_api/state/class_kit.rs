@@ -38,9 +38,19 @@ impl SimState {
         Some(crate::spell_auto_place::place(self, spell_id))
     }
 
+    /// The captured character knew the spells of its slots. Call after an import of the action
+    /// bars. Not `learn_spell`: that would put the spells in more slots, and a higher rank would
+    /// take the slot of a lower rank.
+    pub(crate) fn know_imported_bar_spells(&mut self) {
+        self.imported_bar_spells = self.action_bars.values().copied().collect();
+        self.restart_stance();
+        self.usability_watch.mark_dirty();
+    }
+
     /// `A_Admin.UnlearnSpell`. Returns whether the spell was known.
     pub(crate) fn unlearn_spell(&mut self, spell_id: u32) -> bool {
-        let was_known = self.known_spells.remove(&spell_id);
+        let was_known =
+            self.known_spells.remove(&spell_id) | self.imported_bar_spells.remove(&spell_id);
         self.refresh_shapeshift_forms();
         self.enter_start_stance();
         self.usability_watch.mark_dirty();
@@ -137,7 +147,7 @@ mod source {
     feature = "client-wowforever"
 )))]
 mod source {
-    use super::{HashMap, SimState};
+    use super::{HashMap, SimState, player_knows_spell};
     use crate::lua_api::game_data::default_action_bars;
 
     pub(super) fn learn_class_spells(_sim: &mut SimState) {}
@@ -166,7 +176,9 @@ mod source {
             }
             return bar;
         }
-        let _ = sim;
-        default_action_bars()
+        let mut bar = default_action_bars();
+        // The authored bar is for Protection.
+        bar.retain(|_, spell| player_knows_spell(sim, *spell));
+        bar
     }
 }

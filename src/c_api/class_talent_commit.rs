@@ -23,7 +23,12 @@ pub(crate) fn commit_active_trait_config(state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn finish_commit(state: &mut LuaState, saved: Option<i32>) -> LuaResult<u32> {
-    let committed = commit_working_config(&mut borrow_state_mut(state)?.talents, saved);
+    let committed = {
+        let mut sim = borrow_state_mut(state)?;
+        // A committed rank can give a spell.
+        sim.usability_watch.mark_dirty();
+        commit_working_config(&mut sim.talents, saved)
+    };
     if let Some(config) = committed {
         dispatch_event_now(state, "TRAIT_CONFIG_UPDATED", &[Val::Num(config.into())])?;
     }

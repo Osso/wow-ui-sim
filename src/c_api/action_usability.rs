@@ -51,14 +51,29 @@ fn classify_spell(sim: &SimState, spell_id: u32, admitted: bool) -> ActionUsabil
 }
 
 /// The player or the pet has the spell, or the player has the spell that replaces it.
-pub(crate) fn is_member(sim: &SimState, spell_id: u32) -> bool {
+fn is_member(sim: &SimState, spell_id: u32) -> bool {
     knows(sim, spell_id) || knows(sim, replacement(sim, spell_id))
 }
 
-/// Whether `CastSpellByID` and a spell slot in `UseAction` try the cast. A refused spell gives
-/// no event and no error. The client also accepts the spell that replaces a known one.
-pub(crate) fn may_cast(sim: &SimState, spell_id: u32) -> bool {
-    !ACTIVE.refuses_unknown_casts() || is_member(sim, spell_id) || is_replacement(sim, spell_id)
+/// Whether `CastSpellByID` tries the cast: only for an item of a book, so not for a mount, a
+/// recipe or an override. A refused spell gives no event and no error. Known gap: the scenario
+/// spells, which the simulator does not have.
+pub(crate) fn may_cast_by_id(sim: &SimState, spell_id: u32) -> bool {
+    !ACTIVE.separates_known_and_book_spells()
+        || crate::c_api::c_spell_book::is_castable_by_id(sim, spell_id)
+}
+
+/// Whether a spell slot in `UseAction` tries the cast: for a known spell, also one without a book
+/// item, and for the spell that replaces a known one. A refused spell gives no event and no error.
+pub(crate) fn may_cast_from_slot(sim: &SimState, spell_id: u32) -> bool {
+    !ACTIVE.separates_known_and_book_spells()
+        || is_member(sim, spell_id)
+        || is_replacement(sim, spell_id)
+}
+
+/// The range query by name of Mists needs a book slot, which a mount does not have.
+pub(crate) fn has_slot_for_range(sim: &SimState, spell_id: u32) -> bool {
+    ACTIVE != ClientProfile::Mists || crate::c_api::c_spell_book::is_castable_by_id(sim, spell_id)
 }
 
 fn knows(sim: &SimState, spell_id: u32) -> bool {

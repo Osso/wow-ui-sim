@@ -282,7 +282,7 @@ fn a_collected_mount_is_a_known_name_and_no_book_spell() {
         r##"
         Macro("#showtooltip\n/cast Brown Horse")
         assert(ShownId() == 458, tostring(ShownId()))
-        assert(not IsSpellKnown(458))
+        assert(not C_SpellBook.IsSpellInSpellBook(458))
         A_Admin.UncollectMount(6)
         AssertNameOnly()
         A_Admin.CollectMount(6)

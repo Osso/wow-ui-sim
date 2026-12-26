@@ -298,15 +298,17 @@ impl ClientProfile {
 
     /// The client puts a learned spell on the action bars and has the global
     /// `SetBarSlotFromIntro` (clean room answers 275 and 276). `data/auto_place` has these two.
-    pub const fn places_learned_spells(self) -> bool {
+    /// The other clients were not checked.
+    pub const fn has_checked_learned_spell_rules(self) -> bool {
         matches!(self, Self::Mists | Self::Retail)
     }
 
-    /// `CastSpellByID` and a spell slot in `UseAction` do nothing for a spell that the player
-    /// does not know (clean room answer 287: VERIFIED on Retail, the silent end INFERRED on
-    /// Mists). The other clients were not checked.
-    pub const fn refuses_unknown_casts(self) -> bool {
-        matches!(self, Self::Mists | Self::Retail)
+    /// The known set, the name list and the book list differ: a mount or a recipe is known and has
+    /// no book item, `CastSpellByID` casts a book item only, and a spell slot in `UseAction` casts
+    /// a known spell only (clean room answers 287, 300 and 303: VERIFIED on Retail and Mists,
+    /// INFERRED on PTR and Forever). The other clients were not checked.
+    pub const fn separates_known_and_book_spells(self) -> bool {
+        self.shares_retail_12_api() || matches!(self, Self::Mists)
     }
 
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.

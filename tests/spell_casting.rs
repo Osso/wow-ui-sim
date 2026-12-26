@@ -154,7 +154,7 @@ fn instant_spell_does_not_show_cast_bar() {
         env.exec("TargetUnit('enemy1')").expect("target enemy1");
 
         // Avenger's Shield is an instant cast.
-        env.exec("A_Admin.SetActionSlot(2, 31935)").expect("place Avenger's Shield");
+        env.exec("A_Admin.LearnSpell(31935); A_Admin.SetActionSlot(2, 31935)").expect("place Avenger's Shield");
         env.exec("UseAction(2)").expect("UseAction(2)");
 
         let casting: bool = env

@@ -1637,6 +1637,7 @@ macro_rules! build_empty_sim_state {
             wrath_spell_slots: Default::default(),
             wrath_spell_selection: (None, None),
             known_spells: ::std::collections::HashSet::new(),
+            imported_bar_spells: ::std::collections::HashSet::new(),
             harmful_spells: ::std::collections::HashSet::new(),
             helpful_spells: ::std::collections::HashSet::new(),
             item_dressability: HashMap::new(),

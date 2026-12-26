@@ -116,7 +116,7 @@ impl SimState {
     }
 
     /// Call after a host replaced the action bars.
-    pub(crate) fn restart_stance(&mut self) {
+    pub(super) fn restart_stance(&mut self) {
         if self.active_form_spell().is_some_and(is_permanent_form) {
             self.set_form(None);
         }

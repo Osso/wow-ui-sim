@@ -199,7 +199,12 @@ fn edit_saved_loadout(
 #[cfg(feature = "retail-12-1-5")]
 fn delete_config(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    let removed = remove_saved_loadout(&mut borrow_state_mut(state)?.talents, id);
+    let removed = {
+        let mut sim = borrow_state_mut(state)?;
+        // The fallback to the base loadout can take a talent spell.
+        sim.usability_watch.mark_dirty();
+        remove_saved_loadout(&mut sim.talents, id)
+    };
     if removed {
         dispatch_event_now(state, "TRAIT_CONFIG_DELETED", &[Val::Num(id.into())])?;
     }

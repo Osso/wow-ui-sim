@@ -15,6 +15,7 @@ fn a_ten_second_spell_fills_the_original_cast_bar() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
     env.exec(
         r#"
+        A_Admin.LearnSpell(8690)
         CastSpellByID(8690)
         local name, _, _, first, last, _, _, _, spellID = UnitCastingInfo("player")
         assert(name == "Hearthstone" and spellID == 8690, tostring(name))

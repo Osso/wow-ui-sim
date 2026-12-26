@@ -31,7 +31,7 @@ fn forever_reporter_buff_name_and_range() {
         assert(name == 'Arcane Intellect', 'Forever rank name')
         assert(C_Spell.GetSpellInfo(10157).name == name, 'spell info name')
         A_Admin.LearnSpell(10157)
-        assert(IsSpellKnown(10157), 'learned spell')
+        assert(C_SpellBook.IsSpellKnown(10157), 'learned spell')
         A_Admin.SetTarget('Range target', 60, 1, true)
         assert(C_Spell.IsSpellInRange(name, 'target') == true, 'name range')
     "#,
@@ -85,7 +85,7 @@ fn legacy_name_and_spellbook_range() {
         assert(spellName ~= nil)
         assert(IsSpellInRange(1, 'spell', 'player') == 1)
         local spellID = C_SpellBook.GetSpellBookItemInfo(1).spellID
-        if IsSpellKnown(spellID) then
+        if C_SpellBook.IsSpellKnown(spellID) then
             assert(IsSpellInRange(spellName, 'player') == 1)
         end
     "#,
