@@ -1,8 +1,14 @@
 //! Bare Wrath auction model probes; other profiles retain their UI fixture.
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Wrath, Era and Anniversary open `Blizzard_AuctionUI`: the TOC files of their
+/// `Blizzard_AuctionHouseUI`, if present, admit only `mainline`, `cata` and `mists`.
+pub fn has_legacy_auction_ui() -> bool {
+    cfg!(any(vanilla_client_api, feature = "client-wrath"))
+}
+
 pub fn auction_root() -> &'static str {
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
+    if has_legacy_auction_ui() {
         "Blizzard_AuctionUI"
     } else {
         "Blizzard_AuctionHouseUI"
@@ -21,7 +27,7 @@ pub fn with_model(assertions: impl FnOnce(&WowLuaEnv)) {
 }
 
 pub fn load_ui_for_model(env: &WowLuaEnv) {
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
+    if has_legacy_auction_ui() {
         return;
     }
     if matches!(
@@ -44,7 +50,7 @@ pub fn load_ui_for_model(env: &WowLuaEnv) {
 }
 
 pub fn with_auction_ui(assertions: impl FnOnce(&WowLuaEnv)) {
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
+    if has_legacy_auction_ui() {
         let env = super::panel_fixtures::setup_env();
         assertions(&env);
     } else {
@@ -56,7 +62,7 @@ pub fn with_auction_ui(assertions: impl FnOnce(&WowLuaEnv)) {
 
 /// Bind the generic visibility oracle to the original legacy frame, not a stand-in.
 pub fn select_native_frame(probe: &str) -> String {
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
+    if has_legacy_auction_ui() {
         format!("local AuctionHouseFrame = AuctionFrame\n{probe}")
     } else {
         probe.to_owned()

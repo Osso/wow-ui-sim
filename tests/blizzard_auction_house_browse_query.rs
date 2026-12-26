@@ -1,4 +1,8 @@
 //! Browse-query coverage for `Blizzard_AuctionHouseUI`.
+//!
+//! Era and Anniversary have the older `Blizzard_AuctionUI` and no `C_AuctionHouse`:
+//! see `classic_auction_house`.
+#![cfg(not(vanilla_client_api))]
 
 use crate::common;
 

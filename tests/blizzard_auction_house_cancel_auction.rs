@@ -1,5 +1,9 @@
 //! Classic profiles retain the legacy supplied-row policy. Retail and Forever
 //! remove canceled supplied rows without modeling remote settlement.
+//!
+//! Era and Anniversary have the older `Blizzard_AuctionUI` and no `C_AuctionHouse`:
+//! see `classic_auction_house`.
+#![cfg(not(vanilla_client_api))]
 #![cfg(not(feature = "client-wowforever"))]
 
 use crate::common;
