@@ -10,8 +10,8 @@
 - [x] Explicit newlines and wrapped lines use the same spacing policy; text scale does not scale the spacing (answer 213).
 - [x] `GetNumLines` counts layout lines rather than treating spacing as extra lines, including without an attached font system.
 - [x] Rendering and text-height/line-count measurement wrap at the local resolved span when opposing horizontal anchors constrain the FontString, even if its stored width was automatically measured from text. A single-anchor text-derived width remains unconstrained. `GetLineHeight` uses the same simulator line metric as `GetStringHeight` so consumer max-line budgets fit complete lines. INFERRED from the original SpellBookItem, CommunitiesListEntry and MountJournal XML/Lua consumers; exact native glyph and line-height metrics remain unknown.
-- [ ] A text in exactly its own width keeps all words on one line at every UI scale: `GetNumLines`, `IsTruncated`, the drawn glyphs and inline icons use the one limit of `wrap_limit` (`src/render/indented_wrap.rs`), the width plus 0.01 layout units (screen pixels when drawn). A wider text wraps.
-- [ ] A change of the UI scale or the screen size measures the auto height of every anchored wrapped text again (`tests/wrap_display_change.rs`).
+- [ ] A text in exactly its own width keeps all words on one line at every UI scale: `GetNumLines`, `IsTruncated`, the drawn glyphs and inline icons use the one limit of `wrap_limit` (`src/render/indented_wrap.rs`): the width rounded up to a whole pixel of the face ([letter steps](fontstring-letter-steps.md)), plus 0.01 against rounding errors. A wider text wraps.
+- [ ] A change of the UI scale or the screen size measures the auto height of every anchored wrapped text and the auto width of every FontString again (`tests/wrap_display_change.rs`).
 - [x] Segmented, colored FontString text applies spacing when wrapping to another line.
 - [x] The regular glyph-layout cache keys spacing, stores spaced line coordinates and total height, and receives spacing scaled by the FontString effective scale.
 - [x] Initial FontString construction with an explicitly spaced FontObject copies that spacing into the FontString snapshot.

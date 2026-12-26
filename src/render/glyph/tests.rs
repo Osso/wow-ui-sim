@@ -3,10 +3,16 @@ use super::{
     build_glyph_entry, emit_prepared_buffer_text_quads, emit_text_quads, glyph_atlas_pixel_offset,
     shape_text_to_runs, subpixel_mask_alpha, write_glyph_pixels,
 };
-use crate::font::{LineRule, WowFontSystem};
+use crate::font::{LineRule, TextFace, WowFontSystem};
 use crate::render::shader::QuadBatch;
 use crate::widget::{TextJustify, TextOutline};
 use iced::{Point, Rectangle, Size};
+
+/// Nothing but the steps of the letters follows whole pixels.
+const SMOOTH: LineRule = LineRule::Smooth {
+    px_per_unit: 1.0,
+    drawn: true,
+};
 
 #[test]
 fn subpixel_mask_alpha_averages_rgb_channels() {
@@ -85,7 +91,7 @@ fn zero_font_size_emits_no_text_quads() {
                 word_wrap: false,
                 max_lines: 0,
                 spacing: 0.0,
-                rule: LineRule::Exact,
+                rule: SMOOTH,
                 indent: 0.0,
             },
             style: crate::render::glyph::TextStyle {
@@ -114,14 +120,17 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
         &mut fonts,
         TextShapeRequest {
             text: "M",
-            font_path: None,
-            font_size: 16.0,
+            face: TextFace {
+                path: None,
+                size: 16.0,
+                outline: TextOutline::None,
+                rule,
+            },
             bounds_width: bounds.width,
             bounds_height: bounds.height,
             word_wrap: false,
             max_lines: 0,
             spacing: 0.0,
-            rule,
             indent: 0.0,
         },
     );
@@ -257,7 +266,7 @@ fn emitted_text(
                 word_wrap: true,
                 max_lines: 0,
                 spacing: 0.0,
-                rule: LineRule::Exact,
+                rule: SMOOTH,
                 indent,
             },
             style: crate::render::glyph::TextStyle {

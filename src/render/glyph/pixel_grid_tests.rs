@@ -11,6 +11,11 @@ use iced::{Point, Rectangle, Size};
 
 const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
 
+fn smooth(px_per_unit: f32) -> LineRule {
+    let drawn = true;
+    LineRule::Smooth { px_per_unit, drawn }
+}
+
 /// The top left of each glyph of `text` in picture pixels, at the font size of
 /// a 12 unit font in a frame of scale 0.71.
 fn corners(text: &str, at: Point, rule: LineRule, scale: f32) -> Vec<[f32; 2]> {
@@ -78,11 +83,11 @@ fn a_fractional_top_moves_all_letters_to_the_next_pixel_row() {
 
 // After `SetSmoothScaling(true)` the origin is not rounded, at any scale.
 #[test]
-fn exact_text_keeps_its_fractional_origin() {
+fn smooth_text_keeps_its_fractional_origin() {
     for scale in [1.0, 2.0] {
-        let whole = corners("Mi\nMi", Point::ORIGIN, LineRule::Exact, scale);
+        let whole = corners("Mi\nMi", Point::ORIGIN, smooth(scale), scale);
         let at = Point::new(0.375 / scale, 0.625 / scale);
-        let fractional = corners("Mi\nMi", at, LineRule::Exact, scale);
+        let fractional = corners("Mi\nMi", at, smooth(scale), scale);
         assert_moved(&whole, &fractional, [0.375, 0.625]);
     }
 }
@@ -123,7 +128,7 @@ fn the_sides_hold_a_line_as_wide_as_the_bounds() {
     let sides = PixelGrid::new(PIXEL, 1.0).sides(bounds, TextJustify::Left);
     assert_eq!((sides.x, sides.width), (20.0, 51.0));
     assert_eq!((sides.y, sides.height), (5.5, 10.0));
-    let exact = PixelGrid::new(LineRule::Exact, 1.0).sides(bounds, TextJustify::Left);
+    let exact = PixelGrid::new(smooth(1.0), 1.0).sides(bounds, TextJustify::Left);
     assert_eq!(exact, bounds);
 }
 

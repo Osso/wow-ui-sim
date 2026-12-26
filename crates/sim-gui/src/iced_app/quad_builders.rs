@@ -2,7 +2,7 @@
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height, line_metrics};
+use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem, line_height, line_metrics};
 use wow_ui_sim::render::glyph::{
     GlyphAtlas, InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest,
     TextLayoutCacheRequest, TextStyle, emit_inline_markup_quads, emit_styled_text_quads,
@@ -397,6 +397,12 @@ fn emit_widget_text_segment_quads(
     let Some(line) = line_metrics(font_size, spacing, rule) else {
         return;
     };
+    let face = TextFace {
+        path: f.font.as_deref(),
+        size: font_size,
+        outline: f.font_outline,
+        rule,
+    };
     let line_height = line.height;
     let atlas = &text_renderer.glyph_atlas;
     let left = atlas.text_sides(layout.bounds, TextJustify::Left, rule).x;
@@ -405,36 +411,43 @@ fn emit_widget_text_segment_quads(
     let right = layout.bounds.x + layout.bounds.width;
     let mut gradient = fontstring_alpha_gradient(f);
 
-    for segment in &f.text_segments {
-        let color = color_with_alpha(&segment.color, layout.alpha);
-        for chunk in text_chunks(&segment.text) {
-            let width =
-                text_renderer
-                    .font_sys
-                    .measure_text_advance(chunk, f.font.as_deref(), font_size);
-            if starts_new_segment_line(&layout, chunk, x, width, right) {
-                x = left;
-                y += line_height + line.spacing;
-            }
-            let start = Point::new(text_renderer.glyph_atlas.text_start(x, rule), y);
-            let bounds = Rectangle::new(start, Size::new(width.max(1.0), line_height));
-            emit_text_segment_chunk(
-                text_renderer,
-                f,
-                chunk,
-                bounds,
-                font_size,
-                color,
-                shadow,
-                gradient,
-            );
-            if let Some(gradient) = gradient.as_mut() {
-                gradient.start -=
-                    wow_ui_sim::render::strip_wow_markup(chunk).chars().count() as f32;
-            }
-            x += width;
+    let mut chunks = segment_chunks(f).peekable();
+    while let Some((color, chunk)) = chunks.next() {
+        let color = color_with_alpha(color, layout.alpha);
+        let after = chunks.peek().and_then(|(_, next)| next.chars().next());
+        let width = text_renderer
+            .font_sys
+            .measure_text_advance((chunk, after), &face);
+        if starts_new_segment_line(&layout, chunk, x, width, right) {
+            x = left;
+            y += line_height + line.spacing;
         }
+        let start = Point::new(text_renderer.glyph_atlas.text_start(x, rule), y);
+        let bounds = Rectangle::new(start, Size::new(width.max(1.0), line_height));
+        emit_text_segment_chunk(
+            text_renderer,
+            f,
+            chunk,
+            bounds,
+            font_size,
+            color,
+            shadow,
+            gradient,
+        );
+        if let Some(gradient) = gradient.as_mut() {
+            gradient.start -= wow_ui_sim::render::strip_wow_markup(chunk).chars().count() as f32;
+        }
+        x += width;
     }
+}
+
+/// The chunks of the color segments of `f` in reading order.
+fn segment_chunks(
+    f: &wow_ui_sim::widget::Frame,
+) -> impl Iterator<Item = (&wow_ui_sim::widget::Color, &str)> {
+    f.text_segments
+        .iter()
+        .flat_map(|segment| text_chunks(&segment.text).map(move |chunk| (&segment.color, chunk)))
 }
 
 fn starts_new_segment_line(
@@ -834,8 +847,12 @@ fn one_line(
     let pixels_per_unit = atlas.raster_scale() * f.effective_scale;
     let line = Line {
         text,
-        font: f.font.as_deref(),
-        font_size: f.font_size,
+        face: TextFace {
+            path: f.font.as_deref(),
+            size: f.font_size,
+            outline: f.font_outline,
+            rule: f.measured_line_rule(atlas.line_px_per_unit()),
+        },
         width: width.map(|width| width / text_scale),
         lines: permitted_lines(
             f,

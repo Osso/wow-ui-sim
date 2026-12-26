@@ -669,8 +669,9 @@ fn check_fontstring_text_scale(repeat_text: &str) {
     env.exec(
         r#"
         local _, _, w, h = Text:GetScaledRect()
-        assert(Text:GetStringWidth() == 2 * OldWidth and Text:GetStringHeight() == 2 * OldHeight)
-        assert(w == 2 * OldWidth and h == 2 * OldHeight,
+        -- The steps of the letters are whole pixels at both sizes.
+        assert(Text:GetStringWidth() > 1.5 * OldWidth and Text:GetStringHeight() == 2 * OldHeight)
+        assert(math.abs(w - Text:GetStringWidth()) < 0.01 and h == 2 * OldHeight,
             ('stale scaled extent: %s x %s; expected %s x %s'):format(
                 w, h, Text:GetStringWidth(), Text:GetStringHeight()))
         assert(Invalidated, 'changed text scale did not invalidate the rectangle')

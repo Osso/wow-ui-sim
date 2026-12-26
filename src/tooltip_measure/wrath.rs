@@ -1,12 +1,12 @@
 //! Wrath's ordered left-string width refinement, using simulator font metrics.
 
 use super::{
-    measure_tooltip_text_height, measure_tooltip_text_width, tooltip_column_gap,
-    tooltip_line_font_size, tooltip_line_rule, tooltip_text_insets,
+    tooltip_column_gap, tooltip_face, tooltip_line_font_size, tooltip_line_rule,
+    tooltip_text_insets,
 };
 use crate::lua_api::SimState;
 use crate::lua_api::tooltip::{TooltipData, TooltipLine};
-use crate::render::font::WowFontSystem;
+use crate::render::font::{LineRule, TextFace, WowFontSystem};
 
 // Local UI values confirmed by clean-room report wow-tooltip-units-12340-facts.md
 // (reconstruction0e4e9fe0). Left-wrap candidate, not a universal final-width cap.
@@ -22,18 +22,17 @@ pub(super) fn measure_tooltip(
     let Some(td) = state.tooltips.get(&id).cloned() else {
         return (0.0, 0.0);
     };
-    let mut width = unwrapped_width(state, &td, fonts);
-    let mut height = 0.0;
     let rule = tooltip_line_rule(state, id);
+    let mut width = unwrapped_width(state, &td, fonts, rule);
+    let mut height = 0.0;
     for (index, line) in td.lines.iter().enumerate() {
-        let font_size = tooltip_line_font_size(index);
+        let face = tooltip_face(tooltip_line_font_size(index), rule);
         let left_id = td.left_line_ids.get(index).copied();
-        let left_width = refine_left_width(state, left_id, line, width, fonts, font_size);
+        let left_width = refine_left_width(state, left_id, line, width, fonts, &face);
         let extra = attachment_width(state, &td, index);
         width = width.max(left_width + extra);
         let wrap_width = line.wrap.then_some(left_width);
-        let wrap = (wrap_width, rule);
-        height += measure_tooltip_text_height(fonts, &line.left_text, font_size, wrap);
+        height += fonts.measure_markup_height(&line.left_text, &face, wrap_width, 0.0);
         if index > 0 {
             height += td.line_spacing.unwrap_or(ROW_GAP);
         }
@@ -45,17 +44,23 @@ pub(super) fn measure_tooltip(
     )
 }
 
-fn unwrapped_width(state: &SimState, td: &TooltipData, fonts: &mut WowFontSystem) -> f32 {
+fn unwrapped_width(
+    state: &SimState,
+    td: &TooltipData,
+    fonts: &mut WowFontSystem,
+    rule: LineRule,
+) -> f32 {
     td.lines
         .iter()
         .enumerate()
         .filter(|(_, line)| !line.wrap)
         .fold(td.min_width, |width, (index, line)| {
-            let font_size = tooltip_line_font_size(index);
-            let left = measure_tooltip_text_width(fonts, &line.left_text, font_size);
-            let right = line.right_text.as_deref().map_or(0.0, |text| {
-                measure_tooltip_text_width(fonts, text, font_size)
-            });
+            let face = tooltip_face(tooltip_line_font_size(index), rule);
+            let left = fonts.measure_markup_width(&line.left_text, &face);
+            let right = line
+                .right_text
+                .as_deref()
+                .map_or(0.0, |text| fonts.measure_markup_width(text, &face));
             let gap = tooltip_column_gap(&line.left_text, line.right_text.as_deref(), 1.0);
             width.max(left + right + gap + attachment_width(state, td, index))
         })
@@ -67,9 +72,9 @@ fn refine_left_width(
     line: &TooltipLine,
     shared: f32,
     fonts: &mut WowFontSystem,
-    font_size: f32,
+    face: &TextFace<'_>,
 ) -> f32 {
-    let measured = measure_tooltip_text_width(fonts, &line.left_text, font_size);
+    let measured = fonts.measure_markup_width(&line.left_text, face);
     if !line.wrap {
         return measured;
     }
@@ -80,8 +85,8 @@ fn refine_left_width(
             .map_or(shared, |frame| frame.width);
     }
     let text = crate::render::strip_wow_markup(&line.left_text);
-    let starts = fonts.measure_wrap_starts(&text, font_size, candidate);
-    let Some(width) = wrapped_segment_width(fonts, &text, &starts, font_size) else {
+    let starts = fonts.measure_wrap_starts(&text, face, candidate);
+    let Some(width) = wrapped_segment_width(fonts, &text, &starts, face) else {
         return shared;
     };
     let width = width.max(shared);
@@ -99,7 +104,7 @@ fn wrapped_segment_width(
     fonts: &mut WowFontSystem,
     text: &str,
     starts: &[usize],
-    font_size: f32,
+    face: &TextFace<'_>,
 ) -> Option<f32> {
     let starts = &starts[..starts.len().min(MAX_WRAP_STARTS)];
     if starts.is_empty() {
@@ -111,7 +116,7 @@ fn wrapped_segment_width(
             .enumerate()
             .map(|(index, &start)| {
                 let end = starts.get(index + 1).copied().unwrap_or(text.len());
-                measure_tooltip_text_width(fonts, &text[start..end], font_size)
+                fonts.measure_markup_width(&text[start..end], face)
             })
             .fold(0.0, f32::max),
     )

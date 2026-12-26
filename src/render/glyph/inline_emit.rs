@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use super::text_emit::{StyledTextRequest, TextLayoutCacheRequest, emit_colored_text_quads};
 use super::{GlyphAtlas, PixelGrid};
-use crate::render::font::{LineRule, WowFontSystem, line_metrics};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, line_metrics};
 use crate::render::indented_wrap::line_x;
 use crate::render::inline_layout::{
     InlineBlock, InlineItem, InlineLayoutSpec, InlineLine, InlineText, InlineTextRun, PlacedItem,
@@ -54,13 +54,16 @@ impl InlineTextRequest<'_> {
     pub(crate) fn layout_spec(&self) -> InlineLayoutSpec<'_> {
         InlineLayoutSpec {
             runs: self.runs,
-            font_path: self.font_path,
-            font_size: self.font_size,
+            face: TextFace {
+                path: self.font_path,
+                size: self.font_size,
+                outline: self.outline,
+                rule: self.rule,
+            },
             icon_scale: self.icon_scale,
             wrap_width: self.bounds.width,
             word_wrap: self.word_wrap,
             max_lines: self.max_lines,
-            rule: self.rule,
             indent: self.indent,
         }
     }
@@ -237,15 +240,10 @@ fn inline_cache_key(spec: &InlineLayoutSpec<'_>, overrides: &QualityOverrides) -
         (run.text, run.color.map(f32::to_bits)).hash(&mut hasher);
     }
     overrides.hash(&mut hasher);
-    spec.font_path.hash(&mut hasher);
-    let sizes = [
-        spec.font_size,
-        spec.icon_scale,
-        spec.wrap_width,
-        spec.indent,
-    ];
+    spec.face.hash(&mut hasher);
+    let sizes = [spec.icon_scale, spec.wrap_width, spec.indent];
     sizes.map(f32::to_bits).hash(&mut hasher);
-    (spec.word_wrap, spec.max_lines, spec.rule).hash(&mut hasher);
+    (spec.word_wrap, spec.max_lines).hash(&mut hasher);
     hasher.finish()
 }
 
@@ -429,7 +427,7 @@ mod tests {
             word_wrap,
             max_lines: 0,
             spacing: 0.0,
-            rule: LineRule::Exact,
+            rule: SMOOTH,
             glyph_tex_index: 0,
             shadow_color: None,
             shadow_offset: (0.0, 0.0),
@@ -439,6 +437,11 @@ mod tests {
         }
     }
 
+    /// Nothing but the steps of the letters follows whole pixels.
+    const SMOOTH: LineRule = LineRule::Smooth {
+        px_per_unit: 1.0,
+        drawn: true,
+    };
     const GLYPHS: i32 = 7;
     const WHITE: [f32; 4] = [1.0; 4];
     const GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];
@@ -570,7 +573,7 @@ mod tests {
                 word_wrap: false,
                 max_lines: 0,
                 spacing: 0.0,
-                rule: LineRule::Exact,
+                rule: SMOOTH,
                 indent: 0.0,
             },
             style: inline_text_style(&base, WHITE),
@@ -579,7 +582,7 @@ mod tests {
     }
 
     /// Five pixels per character.
-    fn measure(text: &str) -> f32 {
+    fn measure((text, _): (&str, Option<char>)) -> f32 {
         text.chars().count() as f32 * 5.0
     }
 

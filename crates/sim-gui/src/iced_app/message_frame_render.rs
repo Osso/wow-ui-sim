@@ -74,7 +74,7 @@ impl SlotGrid {
         }
         let ppu = atlas.line_px_per_unit();
         let (font_size, spacing) = scaled_text(f);
-        let line = line_height(font_size, f.line_rule(ppu))?;
+        let line = line_height(font_size, f.drawn_line_rule(ppu))?;
         let pitch = message_slot_pitch(font_size, spacing, ppu);
         let count = ((box_height + SLOT_TOLERANCE) / pitch).floor() as usize;
         Some(Self { line, pitch, count })
@@ -241,7 +241,7 @@ fn message_height(
         };
         let layout = message_layout(text.atlas, f);
         let shape = message_shape(f, &msg.text, bounds, layout);
-        return measure_text_height(text.fonts, text.atlas, shape);
+        return measure_text_height(text.fonts, text.atlas, (shape, f.font_outline));
     }
     icon_message_height(text, f, msg, width)
 }
@@ -337,7 +337,7 @@ fn message_shape<'a>(
 /// in, and the line rule of its messages.
 fn message_layout(atlas: &GlyphAtlas, f: &Frame) -> (f32, LineRule) {
     let indent = indent_in_units(f.indented_word_wrap, atlas.raster_scale());
-    (indent, f.line_rule(atlas.line_px_per_unit()))
+    (indent, f.drawn_line_rule(atlas.line_px_per_unit()))
 }
 
 fn message_run<'a>(f: &Frame, line: &MessageLine<'a>) -> InlineTextRun<'a> {

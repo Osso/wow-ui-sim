@@ -1,7 +1,8 @@
 //! Natural FontString width with glyph overhang (issue #89, item 53).
 //!
-//! `overhang.ttf` advances every glyph by half an em. At 20 px the ink of `f`
-//! ends 18 px and that of `n` 9 px from its origin; `j` starts 6 px left of it.
+//! `overhang.ttf` advances every glyph by half an em: 10 px at 20 px, a step of
+//! 11 px. The last letter takes its bitmap and its left bearing: 16 + 2 px for
+//! `f`, 8 + 1 px for `n` and 15 - 6 px for `j` (answers 214 and 291).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -31,18 +32,13 @@ fn widths(text: &str) -> (f64, f64) {
 fn only_the_last_glyph_adds_its_overhang() {
     for (text, expected) in [
         ("f", 18.0),
-        ("nf", 28.0),
+        ("nf", 29.0),
         ("fn", 20.0),
-        ("n", 10.0),
-        ("j", 10.0),
+        ("n", 9.0),
+        ("j", 9.0),
     ] {
         let (string_width, width) = widths(text);
-        // The rasterizer may pad the bitmap edge by one pixel.
-        let padding = if text.ends_with('f') { 1.0 } else { 0.0 };
-        assert!(
-            (expected..=expected + padding).contains(&string_width),
-            "{text}: {string_width}, expected {expected}"
-        );
+        assert_eq!(string_width, expected, "{text}");
         assert_eq!(width, string_width, "{text}");
     }
 }

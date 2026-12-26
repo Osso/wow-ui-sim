@@ -1,6 +1,6 @@
 use super::*;
 use wow_ui_sim::render::glyph::GlyphAtlas;
-use wow_ui_sim::widget::{Frame, TextSegment, WidgetRegistry, WidgetType};
+use wow_ui_sim::widget::{Frame, TextOutline, TextSegment, WidgetRegistry, WidgetType};
 
 fn has_glyph_color(batch: &QuadBatch, color: [f32; 4]) -> bool {
     batch
@@ -349,7 +349,13 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
             color: wow_ui_sim::widget::Color::new(0.0, 1.0, 0.0, 1.0),
         },
     ];
-    let width = WowFontSystem::new_without_casc().measure_text_width("H ", None, 16.0) + 1.0;
+    let face = TextFace {
+        path: None,
+        size: 16.0,
+        outline: TextOutline::None,
+        rule: LineRule::Pixel { px_per_unit: 1.0 },
+    };
+    let width = WowFontSystem::new_without_casc().measure_text_width("H ", &face) + 1.0;
     // Only a constrained FontString wraps (f244c4223e).
     frame.width = width;
     frame.width_is_text_auto = false;
@@ -468,21 +474,29 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         assert!(last > first, "fixture must actually wrap");
         let line_height = if smooth { 13.2 } else { 13.0 };
         let rendered_height = last - first + line_height;
-        let rule = wow_ui_sim::render::font::LineRule::new(smooth, atlas.line_px_per_unit());
+        let px_per_unit = atlas.line_px_per_unit();
+        let rule = if smooth {
+            let drawn = true;
+            LineRule::Smooth { px_per_unit, drawn }
+        } else {
+            LineRule::Pixel { px_per_unit }
+        };
+        let shape = wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+            text: "H H H H",
+            bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(24.0, 0.0)),
+            font_path: Some("Fonts\\FRIZQT__.TTF"),
+            font_size: 12.0 * 1.1,
+            word_wrap: true,
+            max_lines: 0,
+            spacing: 0.0,
+            rule,
+            indent: 0.0,
+        };
+        let outline = TextOutline::None;
         let cached_height = wow_ui_sim::render::glyph::measure_text_height(
             &mut fonts,
             &mut atlas,
-            wow_ui_sim::render::glyph::TextLayoutCacheRequest {
-                text: "H H H H",
-                bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(24.0, 0.0)),
-                font_path: Some("Fonts\\FRIZQT__.TTF"),
-                font_size: 12.0 * 1.1,
-                word_wrap: true,
-                max_lines: 0,
-                spacing: 0.0,
-                rule,
-                indent: 0.0,
-            },
+            (shape, outline),
         );
         assert!((cached_height - rendered_height).abs() < 0.01);
         if exact {

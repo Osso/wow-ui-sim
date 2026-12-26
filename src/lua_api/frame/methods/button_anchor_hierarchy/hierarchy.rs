@@ -5,6 +5,9 @@ use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
+use crate::lua_api::frame::methods::text_attribute_event::{
+    refresh_text_after_scale_change, refresh_text_wrap_after_parent_change,
+};
 use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, clear_child_from_rilua_parent_key,
@@ -82,17 +85,27 @@ pub(super) fn set_parent(state: &mut LuaState) -> LuaResult<u32> {
     reparent_frame_and_notify(state, id, new_parent_id)
 }
 
+fn read_effective_scale(state: &LuaState, id: u64) -> LuaResult<Option<f32>> {
+    let sim = borrow_state(state)?;
+    Ok(sim.widgets.get(id).map(|frame| frame.effective_scale))
+}
+
 fn reparent_frame_and_notify(
     state: &mut LuaState,
     id: u64,
     new_parent_id: Option<u64>,
 ) -> LuaResult<u32> {
     let was_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
+    let old_scale = read_effective_scale(state, id)?;
     {
         let mut sim = borrow_state_mut(state)?;
         apply_parent_change(&mut sim, id, new_parent_id);
     }
-    super::super::text_attribute_event::refresh_text_wrap_after_scale_change(state, id);
+    if read_effective_scale(state, id)? == old_scale {
+        refresh_text_wrap_after_parent_change(state, id);
+    } else {
+        refresh_text_after_scale_change(state, id);
+    }
     let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
     release_invisible_focus(state)?;
     if was_visible != is_visible {

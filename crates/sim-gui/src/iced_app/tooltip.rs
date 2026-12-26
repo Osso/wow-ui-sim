@@ -14,8 +14,8 @@ use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 use wow_ui_sim::tooltip_measure::{
-    TOOLTIP_LINE_SPACING, legacy_line_height, measure_tooltip, measure_tooltip_text_width,
-    scaled_tooltip_text_insets, tooltip_column_gap, tooltip_line_font_size, tooltip_line_rule,
+    TOOLTIP_LINE_SPACING, legacy_line_height, measure_tooltip, scaled_tooltip_text_insets,
+    tooltip_column_gap, tooltip_face, tooltip_line_font_size, tooltip_line_rule,
     tooltip_nine_slice,
 };
 
@@ -378,21 +378,19 @@ fn emit_tooltip_lines(
         ) {
             line.measured_height * eff_scale
         } else if line.wrap && !line.left_text.is_empty() {
+            let face = tooltip_face(font_size, text_renderer.glyph_atlas.pixel_rule());
             text_renderer.font_sys.measure_text_height(
                 &line.left_text,
-                None,
-                font_size,
+                &face,
                 Some(content_width),
                 0.0,
-                text_renderer.glyph_atlas.pixel_rule(),
             )
         } else {
             let px_per_unit = text_renderer.glyph_atlas.line_px_per_unit() * eff_scale;
             legacy_line_height(
                 text_renderer.font_sys,
                 (&line.left_text, line.right_text.as_deref()),
-                line.font_size,
-                LineRule::Pixel { px_per_unit },
+                &tooltip_face(line.font_size, LineRule::Pixel { px_per_unit }),
             ) * eff_scale
         };
 
@@ -489,10 +487,11 @@ fn emit_tooltip_line(
     right_offset: Option<f32>,
 ) {
     let font_size = scaled_tooltip_font_size(line.font_size, eff_scale);
+    let face = tooltip_face(font_size, tr.glyph_atlas.pixel_rule());
     let right_width = line
         .right_text
         .as_ref()
-        .map(|t| measure_tooltip_text_width(tr.font_sys, t, font_size));
+        .map(|t| tr.font_sys.measure_markup_width(t, &face));
 
     let gap = tooltip_column_gap(&line.left_text, line.right_text.as_deref(), eff_scale);
     let left_width = match (line.left_width, right_width) {
@@ -616,8 +615,10 @@ fn emit_tooltip_text_segments(
     let sides = atlas.text_sides(segment_run.bounds, TextJustify::Left, atlas.pixel_rule());
     segment_run.bounds.x = sides.x;
     let mut flow = tooltip_segment_flow(tr, segment_run);
-    for segment in segment_run.segments {
-        emit_tooltip_segment_chunks(tr, segment_run, segment, &mut flow);
+    let mut chunks = tooltip_chunks(segment_run.segments, segment_run.wrap).peekable();
+    while let Some((color, chunk)) = chunks.next() {
+        let after = chunks.peek().and_then(|(_, next)| next.chars().next());
+        emit_tooltip_segment_chunk(tr, segment_run, (chunk, after, color), &mut flow);
     }
 }
 
@@ -719,8 +720,7 @@ fn tooltip_segment_flow(
 ) -> TooltipSegmentFlow {
     let rule = tr.glyph_atlas.pixel_rule();
     let line_height = line_height(segment_run.font_size, rule).unwrap_or(0.0);
-    let total_width =
-        measure_tooltip_segments_width(tr, segment_run.segments, segment_run.font_size);
+    let total_width = measure_tooltip_segments_width(tr, segment_run, rule);
     let x = tooltip_segment_start_x(
         segment_run.bounds,
         segment_run.justify,
@@ -737,58 +737,64 @@ fn tooltip_segment_flow(
     }
 }
 
-fn emit_tooltip_segment_chunks(
+/// Draw one chunk, which the letter `after` follows.
+fn emit_tooltip_segment_chunk(
     tr: &mut TooltipTextRenderer<'_>,
     segment_run: TooltipTextSegments<'_>,
-    segment: &TooltipTextSegmentRender,
+    (chunk, after, color): (&str, Option<char>, [f32; 4]),
     flow: &mut TooltipSegmentFlow,
 ) {
-    for chunk in tooltip_segment_chunks(&segment.text, segment_run.wrap) {
-        let chunk_width = tr
-            .font_sys
-            .measure_text_advance(chunk, None, segment_run.font_size);
-        if starts_wrapped_tooltip_segment_line(
-            segment_run.wrap,
-            chunk,
-            flow.x,
-            chunk_width,
-            segment_run.bounds.x,
-            flow.right,
-        ) {
-            flow.x = segment_run.bounds.x;
-            flow.y += flow.line_height;
-        }
-        let atlas = &tr.glyph_atlas;
-        let chunk_bounds = tooltip_line_bounds(
-            atlas.text_start(flow.x, atlas.pixel_rule()),
-            flow.y,
-            chunk_width.max(1.0),
-            flow.line_height.min(segment_run.bounds.height),
-        );
-        tr.emit(
-            chunk,
-            chunk_bounds,
-            TextJustify::Left,
-            segment_run.font_size,
-            segment.color,
-            false,
-        );
-        flow.x += chunk_width;
+    let rule = tr.glyph_atlas.pixel_rule();
+    let face = tooltip_face(segment_run.font_size, rule);
+    let chunk_width = tr.font_sys.measure_text_advance((chunk, after), &face);
+    if starts_wrapped_tooltip_segment_line(
+        segment_run.wrap,
+        chunk,
+        flow.x,
+        chunk_width,
+        segment_run.bounds.x,
+        flow.right,
+    ) {
+        flow.x = segment_run.bounds.x;
+        flow.y += flow.line_height;
     }
+    let chunk_bounds = tooltip_line_bounds(
+        tr.glyph_atlas.text_start(flow.x, rule),
+        flow.y,
+        chunk_width.max(1.0),
+        flow.line_height.min(segment_run.bounds.height),
+    );
+    tr.emit(
+        chunk,
+        chunk_bounds,
+        TextJustify::Left,
+        segment_run.font_size,
+        color,
+        false,
+    );
+    flow.x += chunk_width;
 }
 
 fn measure_tooltip_segments_width(
     tr: &mut TooltipTextRenderer<'_>,
-    segments: &[TooltipTextSegmentRender],
-    font_size: f32,
+    segment_run: TooltipTextSegments<'_>,
+    rule: LineRule,
 ) -> f32 {
-    segments
-        .iter()
-        .map(|segment| {
-            tr.font_sys
-                .measure_markup_width(&segment.text, None, font_size)
-        })
-        .sum()
+    let line: String = tooltip_chunks(segment_run.segments, false)
+        .map(|(_, text)| text)
+        .collect();
+    let face = tooltip_face(segment_run.font_size, rule);
+    tr.font_sys.measure_text_advance((&line, None), &face)
+}
+
+/// The colored chunks of `segments` in reading order.
+fn tooltip_chunks(
+    segments: &[TooltipTextSegmentRender],
+    wrap: bool,
+) -> impl Iterator<Item = ([f32; 4], &str)> {
+    segments.iter().flat_map(move |segment| {
+        tooltip_segment_chunks(&segment.text, wrap).map(move |chunk| (segment.color, chunk))
+    })
 }
 
 fn tooltip_segment_start_x(

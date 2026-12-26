@@ -10,6 +10,8 @@ use wow_ui_sim::tooltip_measure::{
 };
 use wow_ui_sim::widget::{Frame, WidgetType};
 
+const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
+
 fn request_bounds(batch: &QuadBatch, request: &TextureRequest) -> (f32, f32, f32, f32) {
     let start = request.vertex_start as usize;
     let end = start + request.vertex_count as usize;
@@ -429,8 +431,10 @@ fn tooltip_measurement_ignores_hidden_wow_markup_payload() {
         &tooltip,
         &wow_ui_sim::widget::WidgetRegistry::default(),
         &mut font_sys,
+        PIXEL,
     );
-    let visible_width = font_sys.measure_text_width(visible_name, None, TOOLTIP_HEADER_FONT_SIZE);
+    let face = tooltip_face(TOOLTIP_HEADER_FONT_SIZE, PIXEL);
+    let visible_width = font_sys.measure_text_width(visible_name, &face);
 
     assert!(
         measured <= visible_width + 1.0,
@@ -532,7 +536,8 @@ fn tooltip_renderer_scales_text_with_effective_scale() {
     let mut font_sys = WowFontSystem::new();
     let line = single_header_tooltip_line();
     let insets = tooltip_text_insets();
-    let text_width = font_sys.measure_text_width(&line.left_text, None, line.font_size);
+    let text_width =
+        font_sys.measure_text_width(&line.left_text, &tooltip_face(line.font_size, PIXEL));
     let unscaled_width = text_width + insets.left + insets.right;
     let scaled_bounds = Rectangle::new(
         Point::new(100.0, 200.0),

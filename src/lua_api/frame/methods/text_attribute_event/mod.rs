@@ -17,8 +17,9 @@ pub(super) use text::{
     MeasurementInputChange, refresh_after_measurement_input_change, refresh_text_measurements,
 };
 pub(crate) use text::{
-    fire_editbox_text_script, font_string_raw_size, refresh_text_wrap_after_scale_change,
-    refresh_wrap_heights_after_display_change, set_frame_text_value, set_smooth_scaling,
+    fire_editbox_text_script, font_string_raw_size, refresh_text_after_display_change,
+    refresh_text_after_scale_change, refresh_text_wrap_after_parent_change, set_frame_text_value,
+    set_smooth_scaling,
 };
 mod unit_event;
 

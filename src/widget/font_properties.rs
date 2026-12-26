@@ -36,19 +36,27 @@ impl Frame {
     /// The line rule that measures the text of this frame, for a size in units
     /// of `px_per_unit` screen pixels.
     pub fn line_rule(&self, px_per_unit: f32) -> LineRule {
-        LineRule::new(self.font_string_exact_line_height, px_per_unit)
+        if self.font_string_smooth_scaling {
+            let drawn = false;
+            LineRule::Smooth { px_per_unit, drawn }
+        } else if self.font_string_exact_line_height {
+            LineRule::Exact { px_per_unit }
+        } else {
+            LineRule::Pixel { px_per_unit }
+        }
     }
 
     /// The line rule that draws the text of this frame. Only smooth scaling
     /// stops its rounding: a changed `SetTextHeight` value makes the measured
     /// line exact and leaves the drawn one on whole pixels (answer 289).
     pub fn drawn_line_rule(&self, px_per_unit: f32) -> LineRule {
-        if self.font_string_smooth_scaling {
-            LineRule::Exact
-        } else if self.font_string_exact_line_height {
-            LineRule::Scaled { px_per_unit }
-        } else {
-            LineRule::Pixel { px_per_unit }
+        match self.line_rule(px_per_unit) {
+            LineRule::Exact { .. } => LineRule::Scaled { px_per_unit },
+            LineRule::Smooth { .. } => {
+                let drawn = true;
+                LineRule::Smooth { px_per_unit, drawn }
+            }
+            rule => rule,
         }
     }
 

@@ -4,14 +4,16 @@ use super::{
     SimpleHtmlData, TextStyle,
     document::{Block, parse_document},
 };
-use crate::render::font::{LineRule, WowFontSystem, ceil_to_pixel, line_metrics};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, ceil_to_pixel, line_metrics};
 #[cfg(feature = "gui")]
 use crate::render::glyph::{InlineTextRequest, InlineTextRun};
+use crate::render::indented_wrap::wrap_limit;
 #[cfg(feature = "gui")]
 use crate::render::inline_layout::lay_out_block;
 #[cfg(feature = "gui")]
 use crate::render::inline_markup::has_inline_icons;
-use crate::widget::{Frame, TextJustify};
+use crate::render::letter_steps::ShapeLimits;
+use crate::widget::{Frame, TextJustify, TextOutline};
 
 pub struct LaidOutBlock {
     pub block: Block,
@@ -122,18 +124,16 @@ fn shape_text_block(
     let Some(line) = line_metrics(style.font_size, style.spacing, rule) else {
         return 0.0;
     };
-    let attrs = fonts.attrs_owned(style.font.as_deref());
-    let metrics = cosmic_text::Metrics::new(style.font_size, line.height);
-    let mut buffer = cosmic_text::Buffer::new(&mut fonts.font_system, metrics);
-    buffer.set_size(&mut fonts.font_system, Some(width.max(1.0)), None);
-    buffer.set_text(
-        &mut fonts.font_system,
-        &block.text,
-        &attrs.as_attrs(),
-        cosmic_text::Shaping::Advanced,
-        None,
-    );
-    buffer.shape_until_scroll(&mut fonts.font_system, true);
+    let face = TextFace {
+        path: style.font.as_deref(),
+        size: style.font_size,
+        outline: TextOutline::None,
+        rule,
+    };
+    let limits = ShapeLimits::wrapped(Some(wrap_limit(width, &face)));
+    let Some(buffer) = fonts.shape_text((&block.text, None), &face, limits) else {
+        return 0.0;
+    };
     buffer
         .layout_runs()
         .count()
@@ -167,7 +167,7 @@ pub fn block_inline_request<'a>(
         glyph_tex_index: crate::render::shader::GLYPH_ATLAS_TEX_INDEX,
         shadow_color: None,
         shadow_offset: (0.0, 0.0),
-        outline: crate::widget::TextOutline::None,
+        outline: TextOutline::None,
         alpha: 1.0,
         indent: 0.0,
     }

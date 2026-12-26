@@ -306,8 +306,18 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
     let first_size = data[&id].lines[0].font_size;
     let second_size = data[&id].lines[1].font_size;
     let rule = glyphs.pixel_rule();
-    let first_height = fonts.measure_text_height("Anchor", None, first_size, None, 0.0, rule);
-    let second_height = fonts.measure_text_height("Anchor", None, second_size, None, 0.0, rule);
+    let first_height = fonts.measure_text_height(
+        "Anchor",
+        &wow_ui_sim::tooltip_measure::tooltip_face(first_size, rule),
+        None,
+        0.0,
+    );
+    let second_height = fonts.measure_text_height(
+        "Anchor",
+        &wow_ui_sim::tooltip_measure::tooltip_face(second_size, rule),
+        None,
+        0.0,
+    );
     let mut expected = QuadBatch::new();
     emit_text_quads(
         &mut expected,

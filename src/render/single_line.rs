@@ -1,8 +1,8 @@
 //! The text a FontString draws, with "..." where it does not fit
 //! (clean-room answers 205 and 206). Text sizes are in FontString units.
 
-use crate::font::{LineMetrics, LineRule, WowFontSystem, line_metrics};
-use crate::render::indented_wrap::{SIZE_TOLERANCE, Wrap, wrap_limit};
+use crate::font::{LineMetrics, TextFace, WowFontSystem, line_metrics};
+use crate::render::indented_wrap::{SIZE_TOLERANCE, Wrap, line_room};
 use crate::render::inline_markup::has_inline_icons;
 use crate::render::wow_markup::{ColorToken, read_color_escape};
 use crate::widget::{AttributeValue, Frame, WidgetType};
@@ -118,34 +118,35 @@ fn lines_in(height: f32, line: LineMetrics) -> u32 {
 pub fn widest_line_width(
     fonts: &mut WowFontSystem,
     (text, markup): (&str, Option<&str>),
-    (font, font_size): (Option<&str>, f32),
+    face: &TextFace<'_>,
     wrap_width: Option<f32>,
 ) -> f32 {
     let Some(markup) = markup else {
-        return fonts.widest_line_width(text, font, font_size, wrap_width);
+        return fonts.widest_line_width(text, face, wrap_width);
     };
-    markup_extent(fonts, markup, (font, font_size), Wrap::from(wrap_width)).0
+    markup_extent(fonts, markup, face, Wrap::from(wrap_width)).0
 }
 
 /// The widest line and the line count of text with icons.
 fn markup_extent(
     fonts: &mut WowFontSystem,
     markup: &str,
-    (font, font_size): (Option<&str>, f32),
+    face: &TextFace<'_>,
     wrap: Wrap,
 ) -> (f32, usize) {
-    let block = fonts.lay_out_markup(markup, font, font_size, wrap, LineRule::Exact);
+    let block = fonts.lay_out_markup(markup, face, wrap);
     block.map_or((0.0, 0), |block| {
         let widths = block.lines.iter().map(|line| line.width);
-        (widths.fold(0.0, f32::max), block.lines.len())
+        let widest = widths.fold(0.0, f32::max) + face.outline_start();
+        (widest, block.lines.len())
     })
 }
 
 /// The text of one FontString and what limits it.
 pub struct Line<'a> {
     pub text: &'a str,
-    pub font: Option<&'a str>,
-    pub font_size: f32,
+    /// The font and the rule that measures it. Without a path nothing is cut.
+    pub face: TextFace<'a>,
     /// The explicit or anchored width; none when the text sets it.
     pub width: Option<f32>,
     /// [`permitted_lines`].
@@ -174,14 +175,14 @@ pub struct Cut {
 }
 
 /// Whether text leaves the limits of a FontString: the test of `IsTruncated()`
-/// and of the cut. `line_count` does not count a newline at the end.
+/// and of the cut. `width` is their [`line_room`]. `line_count` does not count a newline at the end.
 pub fn leaves_limits(
     (width, lines, non_space_wrap): (Option<f32>, u32, bool),
     line_count: impl FnOnce() -> usize,
     widest: impl FnOnce() -> f32,
 ) -> bool {
     lines > 0 && line_count() > lines as usize
-        || !non_space_wrap && width.is_some_and(|width| widest() > wrap_limit(width))
+        || !non_space_wrap && width.is_some_and(|width| widest() > width)
 }
 
 /// The one cut function, for word wrap on and off.
@@ -205,13 +206,14 @@ pub fn drawn_line(fonts: &mut WowFontSystem, line: &Line<'_>) -> DrawnLine {
 
 /// Whether any limit of `line` can cut; without one nothing is measured.
 fn can_cut(line: &Line<'_>) -> bool {
-    line.font.is_some()
+    line.face.path.is_some()
         && line.width.is_none_or(|width| width > 0.0)
         && (line.lines > 0 || line.width.is_some() && !line.non_space_wrap)
 }
 
 fn fits(fonts: &mut WowFontSystem, line: &Line<'_>, text: &str) -> bool {
-    let limits = (line.width, line.lines, line.non_space_wrap);
+    let room = line.width.map(|width| line_room(width, &line.face));
+    let limits = (room, line.lines, line.non_space_wrap);
     if line.width.is_none() {
         return !leaves_limits(limits, || hard_line_count(text), || 0.0);
     }
@@ -227,27 +229,26 @@ fn extent(fonts: &mut WowFontSystem, line: &Line<'_>, text: &str) -> (f32, usize
         indent: line.indent,
         max_lines: 0,
     };
-    let font = (line.font, line.font_size);
     if has_inline_icons(text) {
         let markup = text.strip_suffix('\n').unwrap_or(text);
-        return markup_extent(fonts, markup, font, wrap);
+        return markup_extent(fonts, markup, &line.face, wrap);
     }
     let visible = crate::render::strip_wow_markup(text);
     let visible = visible.strip_suffix('\n').unwrap_or(&visible);
-    plain_extent(fonts, visible, (font, line.non_space_wrap), wrap)
+    plain_extent(fonts, visible, (&line.face, line.non_space_wrap), wrap)
 }
 
 fn plain_extent(
     fonts: &mut WowFontSystem,
     visible: &str,
-    ((font, font_size), glyph_wrap): ((Option<&str>, f32), bool),
+    (face, glyph_wrap): (&TextFace<'_>, bool),
     wrap: Wrap,
 ) -> (f32, usize) {
-    let (widest, count) = fonts.line_extent(visible, font, font_size, (wrap.width, glyph_wrap));
+    let (widest, count) = fonts.line_extent(visible, face, (wrap.width, glyph_wrap));
     if wrap.indent <= 0.0 || wrap.width.is_none() {
         return (widest, count);
     }
-    let indented = fonts.measure_text_layout(visible, font, font_size, wrap, 0.0, LineRule::Exact);
+    let indented = fonts.measure_text_layout(visible, face, wrap, 0.0);
     (widest, indented.1)
 }
 
@@ -278,10 +279,12 @@ fn cut_positions(body: &str) -> Vec<usize> {
 /// rows as far as wrapping and the line limit permit (answer 206, point 6).
 /// `lead` holds the escapes before the text.
 fn fitting_dots(fonts: &mut WowFontSystem, line: &Line<'_>, lead: &str) -> (String, Option<Cut>) {
-    let width = wrap_limit(line.width.unwrap_or(f32::MAX));
+    let width = line
+        .width
+        .map_or(f32::MAX, |width| line_room(width, &line.face));
     let per_row = (1..DOTS.len())
         .rev()
-        .find(|&n| fonts.measure_text_width(&DOTS[..n], line.font, line.font_size) <= width);
+        .find(|&n| fonts.measure_text_width(&DOTS[..n], &line.face) <= width);
     let rows = match (line.word_wrap || line.non_space_wrap, line.lines) {
         (false, _) => 1,
         (true, 0) => DOTS.len(),
@@ -305,12 +308,12 @@ fn dot_rows(per_row: usize, rows: usize) -> String {
 fn widest_drawn(fonts: &mut WowFontSystem, line: &Line<'_>, text: &str) -> f32 {
     if has_inline_icons(text) {
         let pair = ("", Some(text));
-        return widest_line_width(fonts, pair, (line.font, line.font_size), None);
+        return widest_line_width(fonts, pair, &line.face, None);
     }
     let visible = crate::render::strip_wow_markup(text);
     visible
         .split('\n')
-        .map(|row| fonts.measure_text_width(row, line.font, line.font_size))
+        .map(|row| fonts.measure_text_width(row, &line.face))
         .fold(0.0, f32::max)
 }
 
