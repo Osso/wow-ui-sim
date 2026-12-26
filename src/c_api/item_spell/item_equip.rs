@@ -106,6 +106,8 @@ pub struct ItemEquipState {
     /// The place and the count of each item that kept its pickup lock after the cursor was
     /// cleared, by identity.
     left_over_locks: HashMap<u64, (ItemSlot, i32)>,
+    /// The used charges of each item that is not full, by identity.
+    used_charges: HashMap<u64, u32>,
     /// UI initialization enables pickup control (WM57 Q7).
     pub pickup_control_enabled: bool,
     /// Native enable marker for two-handed weapons in the off hand (WM67).
@@ -124,6 +126,7 @@ impl Default for ItemEquipState {
             confirmations: Vec::new(),
             staged: None,
             left_over_locks: HashMap::new(),
+            used_charges: HashMap::new(),
             pickup_control_enabled: true,
             offhand_two_hand_marker: false,
         }
@@ -145,6 +148,26 @@ impl ItemEquipState {
             .and_then(|id| self.inputs.get(&id))
             .is_some_and(owned_item_is_locked)
     }
+
+    pub(crate) fn used_charges(&self, identity: Option<u64>) -> u32 {
+        let used = identity.and_then(|id| self.used_charges.get(&id));
+        used.copied().unwrap_or_default()
+    }
+
+    pub(super) fn use_charge(&mut self, identity: u64) {
+        *self.used_charges.entry(identity).or_default() += 1;
+    }
+
+    /// A split part has the charges of its stack: the client has one value for each stack (VERIFIED,
+    /// clean room answer 309, E). The part needs an identity only for used charges.
+    fn keep_used_charges(&mut self, identity: u64, used: u32) {
+        self.used_charges.insert(identity, used);
+        self.next_identity = identity;
+    }
+
+    pub(super) fn refill_charges(&mut self, identity: u64) {
+        self.used_charges.remove(&identity);
+    }
 }
 
 /// The records of an identity that keep two stacks apart. INFERRED: the server decides this.
@@ -154,6 +177,8 @@ pub(crate) struct MergeRecords {
     context: OwnedItemContext,
     refund: Option<PurchaseRecord>,
     battle_pay: bool,
+    /// Our choice: stacks with different charges do not join. The rule of the server is UNKNOWN.
+    used_charges: u32,
 }
 
 /// An identity without a record equals no identity. A lock is not a record.
@@ -169,15 +194,17 @@ pub(crate) fn merge_records(sim: &SimState, identity: Option<u64>) -> MergeRecor
         context: sim.owned_item_context.get(&id).cloned().unwrap_or_default(),
         refund: sim.purchase_inputs.records.get(&id).cloned(),
         battle_pay: sim.purchase_inputs.battle_pay.contains(&id),
+        used_charges: sim.item_equip.used_charges(identity),
     }
 }
 
-/// The stack of this identity went into another stack: its records and locks go too.
-pub(crate) fn forget_merged_stack(sim: &mut SimState, identity: Option<u64>) {
+/// The stack of this identity went into another stack or was used up: its records and locks go too.
+pub(crate) fn forget_stack(sim: &mut SimState, identity: Option<u64>) {
     let Some(id) = identity else {
         return;
     };
     sim.item_equip.inputs.remove(&id);
+    sim.item_equip.refill_charges(id);
     sim.owned_item_context.remove(&id);
     sim.purchase_inputs.records.remove(&id);
     sim.purchase_inputs.details.remove(&id);
@@ -217,6 +244,17 @@ pub(crate) fn ensure_identity(sim: &mut SimState, slot: ItemSlot) -> Option<u64>
     write_identity(sim, slot, id)?;
     sim.item_equip.next_identity = id;
     Some(id)
+}
+
+/// The identity of a part that leaves the stack of `source`.
+pub(crate) fn split_part_identity(sim: &mut SimState, source: Option<u64>) -> Option<u64> {
+    let used = sim.item_equip.used_charges(source);
+    if used == 0 {
+        return None;
+    }
+    let part = allocate_identity(sim)?;
+    sim.item_equip.keep_used_charges(part, used);
+    Some(part)
 }
 
 fn allocate_identity(sim: &SimState) -> Option<u64> {

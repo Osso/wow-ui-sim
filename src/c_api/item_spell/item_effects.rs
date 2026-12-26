@@ -53,6 +53,15 @@ pub(crate) fn selected_use_spell(item: u32) -> Option<(u32, Option<&'static str>
     selected_use_effect(item).map(|effect| with_spell_name(effect.2 as u32))
 }
 
+/// The spell that the item teaches (`ItemEffect.TriggerType` 6).
+pub(crate) fn taught_spell(item: u32) -> Option<u32> {
+    const LEARN: i32 = 6;
+    let start = ITEM_EFFECTS.partition_point(|row| row.0 < item);
+    let mut effects = ITEM_EFFECTS[start..].iter().take_while(|row| row.0 == item);
+    let taught = effects.find(|row| row.3 == LEARN && row.2 > 0)?;
+    u32::try_from(taught.2).ok()
+}
+
 fn with_spell_name(spell: u32) -> (u32, Option<&'static str>) {
     (spell, get_spell_name(spell))
 }

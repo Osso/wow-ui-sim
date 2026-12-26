@@ -791,17 +791,11 @@ end
 
 -- Additional action-slot probes called from Classic/ActionButton.lua's
 -- ActionButton_Update hot path. Default returns mirror "no spell here":
-if rawget(_G, "HasAction") == nil then
-  function HasAction(slot) return false end
-end
 if rawget(_G, "HasZoneAbility") == nil then
   function HasZoneAbility() return false end
 end
 if rawget(_G, "IsItemAction") == nil then
   function IsItemAction(slot) return false end
-end
-if rawget(_G, "IsCurrentAction") == nil then
-  function IsCurrentAction(slot) return false end
 end
 if rawget(_G, "IsAutoCastPetAction") == nil then
   function IsAutoCastPetAction(slot) return false end
@@ -815,12 +809,6 @@ end
 if rawget(_G, "IsBindingForGamePad") == nil then
   function IsBindingForGamePad() return false end
 end
-if rawget(_G, "GetActionInfo") == nil then
-  function GetActionInfo(slot) return nil, nil, nil end
-end
-if rawget(_G, "GetActionTexture") == nil then
-  function GetActionTexture(slot) return nil end
-end
 if rawget(_G, "GetActionText") == nil then
   function GetActionText(slot) return "" end
 end
@@ -832,9 +820,6 @@ if rawget(_G, "UnitInPhase") == nil then
 end
 if rawget(_G, "GetActionCount") == nil then
   function GetActionCount(slot) return 0 end
-end
-if rawget(_G, "GetActionCooldown") == nil then
-  function GetActionCooldown(slot) return 0, 0, 0 end
 end
 if rawget(_G, "GetActionButtonForID") == nil then
   function GetActionButtonForID(id) return nil end

@@ -31,6 +31,15 @@ pub(crate) const USE_COUNT: SlotQuery = SlotQuery {
     name: "GetActionUseCount",
     usage: "Usage: local count = C_ActionBar.GetActionUseCount(actionID)",
 };
+// INFERRED: the texts, from the documentation of the client and the queries above.
+pub(crate) const CONSUMABLE: SlotQuery = SlotQuery {
+    name: "IsConsumableAction",
+    usage: "Usage: local isConsumableAction = C_ActionBar.IsConsumableAction(actionID)",
+};
+pub(crate) const STACKABLE: SlotQuery = SlotQuery {
+    name: "IsStackableAction",
+    usage: "Usage: local isStackableAction = C_ActionBar.IsStackableAction(actionID)",
+};
 pub(crate) const COOLDOWN: SlotQuery = SlotQuery {
     name: "?",
     usage: "Usage: local cooldownInfo = C_ActionBar.GetActionCooldown(actionID)",

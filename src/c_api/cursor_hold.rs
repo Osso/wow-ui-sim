@@ -10,7 +10,7 @@
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::cursor_slot_compatibility::{bag_fits_container, is_item_compatible};
 use crate::c_api::item_spell::item_equip::{
-    dispatch_lock_transition, forget_merged_stack, is_locked_at, is_selected_for_mail,
+    dispatch_lock_transition, forget_stack, is_locked_at, is_selected_for_mail, split_part_identity,
 };
 use crate::c_api::item_spell::{ChangedSlots, item_id_is_keystone, publish_changes};
 use crate::c_api::{classic_bag_slots, container_inventory, item_upgrade_eligibility};
@@ -100,7 +100,7 @@ pub(crate) fn is_split(sim: &SimState) -> bool {
     rest.is_some_and(|rest| rest > 0)
 }
 
-/// The split part has no identity of its own.
+/// The part on the cursor has no identity; `take_from_slot` gives it one for used charges.
 fn part_of(stack: BagItem, count: i32) -> Option<BagItem> {
     if count >= stack.stack_count {
         return Some(stack);
@@ -196,12 +196,14 @@ pub(crate) fn publish_source(state: &mut LuaState, source: Option<ItemSlot>) -> 
 }
 
 /// `None`: the slot has no such item, or it has a bag with contents.
-fn take_from_slot(sim: &mut SimState, slot: ItemSlot, count: i32) -> Option<BagItem> {
+pub(crate) fn take_from_slot(sim: &mut SimState, slot: ItemSlot, count: i32) -> Option<BagItem> {
     if let ItemSlot::Bag(bag, index) = slot {
         let stack = sim.bag_items.get_mut(&(bag, index))?;
         if count < stack.stack_count {
-            let part = part_of(stack.clone(), count)?;
+            let mut part = part_of(stack.clone(), count)?;
             stack.stack_count -= count;
+            let source = stack.owned_identity;
+            part.owned_identity = split_part_identity(sim, source);
             return Some(part);
         }
     }
@@ -416,7 +418,7 @@ fn merge(sim: &mut SimState, source: ItemSlot, target: ItemSlot, count: i32) -> 
     let Some(taken) = take_from_slot(sim, source, count) else {
         return false;
     };
-    forget_merged_stack(sim, taken.owned_identity);
+    forget_stack(sim, taken.owned_identity);
     if let Some(stack) = sim.bag_items.get_mut(&(bag, index)) {
         stack.stack_count += count;
     }
@@ -493,7 +495,7 @@ fn fill_from_cursor(sim: &mut SimState, target: ItemSlot) -> Option<i32> {
         *stack_count = rest;
     }
     if rest == 0 {
-        forget_merged_stack(sim, held.owned_identity);
+        forget_stack(sim, held.owned_identity);
     }
     Some(rest)
 }

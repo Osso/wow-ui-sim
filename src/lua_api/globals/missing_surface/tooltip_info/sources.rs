@@ -1,8 +1,8 @@
 use super::super::{LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_CURRENCY, TOOLTIP_TYPE_ITEM};
 use super::builders::{
-    RetailSellPriceRequest, empty_tooltip, item_quality_color, push_tooltip_line,
-    stamp_data_instance, tooltip_for_bag_item_id, tooltip_for_item_id,
-    tooltip_for_item_info_with_request,
+    OwnedPresentation, RetailSellPriceRequest, empty_tooltip, item_quality_color,
+    push_tooltip_line, stamp_data_instance, tooltip_for_item_id,
+    tooltip_for_item_info_with_request, tooltip_for_owned_item_id,
 };
 use crate::lua_api::globals::missing_surface::item_spell::parse_prefixed_id;
 use crate::lua_api::globals::{currency_data, profession_data};
@@ -72,8 +72,10 @@ fn item_link_player_level(state: &mut LuaState) -> LuaResult<i32> {
 
 fn tooltip_for_item_location(state: &mut LuaState, location: Val) -> Val {
     if let Some(slot) = table_i32_field(state, location, "equipmentSlotIndex") {
-        let item_id = inventory_slot_item_id(state, slot);
-        return tooltip_for_optional_item_id(state, item_id);
+        return match inventory_slot_item_id(state, slot) {
+            Some(item_id) => tooltip_for_equipped_item(state, slot, item_id),
+            None => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
+        };
     }
 
     let bag = table_i32_field(state, location, "bagID");
@@ -213,20 +215,14 @@ fn compose_bag_item_with_request(
 ) -> Val {
     let instance = borrow_state(state).ok().and_then(|sim| {
         let item = sim.bag_items.get(&(bag, slot))?;
-        let projection = sim
-            .inventory()
-            .owned_socket_rows(item.owned_identity)
-            .to_vec();
-        let selected_level = selected_level.or_else(|| {
-            use crate::c_api::item_location::ItemSlot;
-            crate::c_api::item_upgrade_preview::owned_level(&sim, ItemSlot::Bag(bag, slot))
-        });
-        Some((item.item_id, projection, selected_level))
+        let mut owned = OwnedPresentation::of_item(&sim, item.item_id, item.owned_identity);
+        owned.level = selected_level.or(owned.level);
+        Some((item.item_id, owned))
     });
-    let Some((item_id, projection, level)) = instance else {
-        return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
-    };
-    tooltip_for_bag_item_id(state, item_id, request, &projection, level)
+    match instance {
+        Some((id, owned)) => tooltip_for_owned_item_id(state, id, request, &owned),
+        None => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
+    }
 }
 
 pub(super) fn inventory_slot_item_id(state: &LuaState, slot: i32) -> Option<u32> {
@@ -323,24 +319,24 @@ pub(super) fn tooltip_for_send_mail_item(state: &mut LuaState, index: Option<i32
         let draft = sim.player.send_mail_items.get(index)?.as_ref()?;
         Some((
             draft.item.item_id,
-            owned_presentation(&sim, draft.item.owned_identity),
+            OwnedPresentation::of_item(&sim, draft.item.item_id, draft.item.owned_identity),
         ))
     });
     match instance {
-        Some((id, (rows, level))) => tooltip_for_bag_item_id(state, id, None, &rows, level),
+        Some((id, owned)) => tooltip_for_owned_item_id(state, id, None, &owned),
         None => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
     }
 }
 
-#[cfg(feature = "retail-12-1-5")]
 pub(super) fn tooltip_for_equipped_item(state: &mut LuaState, slot: i32, id: u32) -> Val {
     use crate::c_api::item_location::ItemSlot;
     use crate::c_api::item_spell::item_equip::identity_at;
-    let presentation = borrow_state(state)
-        .ok()
-        .map(|sim| owned_presentation(&sim, identity_at(&sim, ItemSlot::Equipment(slot))));
-    match presentation {
-        Some((rows, level)) => tooltip_for_bag_item_id(state, id, None, &rows, level),
+    let owned = borrow_state(state).ok().map(|sim| {
+        let identity = identity_at(&sim, ItemSlot::Equipment(slot));
+        OwnedPresentation::of_item(&sim, id, identity)
+    });
+    match owned {
+        Some(owned) => tooltip_for_owned_item_id(state, id, None, &owned),
         None => tooltip_for_item_id(state, id),
     }
 }
@@ -366,31 +362,27 @@ pub(super) fn tooltip_for_trade_player_item(state: &mut LuaState, slot: i32) -> 
     let Some(item_id) = trade_slot_item_id(state, slot, true) else {
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     };
-    let owned = trade_offer_presentation(state, slot);
-    if let Some((rows, level)) = owned {
-        tooltip_for_bag_item_id(state, item_id, None, &rows, level)
-    } else {
-        tooltip_for_item_id(state, item_id)
+    match trade_offer_presentation(state, slot) {
+        Some(owned) => tooltip_for_owned_item_id(state, item_id, None, &owned),
+        None => tooltip_for_item_id(state, item_id),
     }
 }
 
-fn trade_offer_presentation(
-    state: &LuaState,
-    slot: i32,
-) -> Option<(Vec<sim_inventory::ItemSocketProjectionRow>, Option<u32>)> {
+fn trade_offer_presentation(state: &LuaState, slot: i32) -> Option<OwnedPresentation> {
     let index = usize::try_from(slot.checked_sub(1)?).ok()?;
     let sim = borrow_state(state).ok()?;
-    let offer = sim.active_trade.as_ref()?.bag_offers.get(index)?.as_ref()?;
-    Some(owned_presentation(&sim, offer.item.owned_identity))
-}
-
-fn owned_presentation(
-    sim: &crate::lua_api::state::SimState,
-    identity: Option<u64>,
-) -> (Vec<sim_inventory::ItemSocketProjectionRow>, Option<u32>) {
-    let rows = sim.inventory().owned_socket_rows(identity).to_vec();
-    let level = crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity);
-    (rows, level)
+    let item = &sim
+        .active_trade
+        .as_ref()?
+        .bag_offers
+        .get(index)?
+        .as_ref()?
+        .item;
+    Some(OwnedPresentation::of_item(
+        &sim,
+        item.item_id,
+        item.owned_identity,
+    ))
 }
 
 pub(super) fn trade_slot_item_id(

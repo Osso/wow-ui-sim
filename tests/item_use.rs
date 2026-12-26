@@ -364,6 +364,236 @@ fn an_action_button_uses_a_worn_item() {
     );
 }
 
+/// Items with charges: Toasting Goblet (3) and Ice Deflector (5) go with their last charge, Flare
+/// Gun (10) stays. None of them stacks.
+const CHARGES: &str = r#"
+    GOBLET, DEFLECTOR, FLARE = 21267, 4386, 8051
+    function uses(item) return C_Item.GetItemCount(item, false, true) end
+"#;
+
+/// `script` and the end of its cast and cooldown.
+fn finish(env: &WowLuaEnv, script: &str) {
+    run(env, script);
+    run(env, "A_Admin.AdvanceTime(5)");
+    tick_casting(env);
+    run(env, "A_Admin.AdvanceTime(1000)");
+}
+
+/// All delivered events of `script` with their arguments.
+fn all_events(env: &WowLuaEnv, script: &str) -> Vec<String> {
+    event_log::take(env);
+    finish(env, script);
+    event_log::take(env)
+}
+
+fn has(events: &[String], event: &str) -> bool {
+    events.iter().any(|line| line == event)
+}
+
+#[test]
+fn each_use_takes_one_charge_and_the_last_one_takes_the_item() {
+    let env = env();
+    run(&env, CHARGES);
+    run(&env, "A_Admin.AddBagItem(0, 3, GOBLET, 1)");
+    for left in [2, 1] {
+        finish(&env, "UseContainerItem(0, 3)");
+        run(
+            &env,
+            &format!(
+                "check(stack(3), 1) check(C_Item.GetItemCount(GOBLET), 1) check(uses(GOBLET), {left})"
+            ),
+        );
+    }
+    finish(&env, "UseContainerItem(0, 3)");
+    run(&env, "check(stack(3), nil) check(uses(GOBLET), 0)");
+}
+
+#[test]
+fn a_moved_item_keeps_its_used_charges() {
+    let env = env();
+    run(&env, CHARGES);
+    run(&env, "A_Admin.AddBagItem(0, 3, DEFLECTOR, 1)");
+    finish(&env, "UseContainerItem(0, 3)");
+    run(
+        &env,
+        r#"
+        C_Container.PickupContainerItem(0, 3)
+        C_Container.PickupContainerItem(0, 4)
+        check(stack(3), nil)
+        check(stack(4), 1)
+        check(uses(DEFLECTOR), 4)
+        A_Admin.AddBagItem(0, 3, DEFLECTOR, 1)
+        check(uses(DEFLECTOR), 9)
+        "#,
+    );
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 309, C): the error only, no event of a cast.
+#[test]
+fn an_item_that_stays_is_refused_without_charges() {
+    let env = env();
+    run(&env, CHARGES);
+    run(&env, "A_Admin.AddBagItem(0, 3, FLARE, 1)");
+    for _ in 0..10 {
+        finish(&env, "UseContainerItem(0, 3)");
+    }
+    run(&env, "check(stack(3), 1) check(uses(FLARE), 1)");
+    let shoot = "UseContainerItem(0, 3)";
+    assert_eq!(events(&env, shoot), ["UI_ERROR_MESSAGE"]);
+    assert_eq!(
+        error_text(&env, shoot),
+        global_text(&env, "SPELL_FAILED_NO_CHARGES_REMAIN")
+    );
+}
+
+/// VERIFIED on Retail and Mists (clean room answers 308 and 309): the button of an item that its
+/// last charge destroys shows the charges of all such items.
+#[test]
+fn a_button_shows_the_charges_and_hears_of_each_use() {
+    let env = env();
+    run(&env, CHARGES);
+    run(
+        &env,
+        r#"
+        A_Admin.ClearActionSlot(1)
+        A_Admin.AddBagItem(0, 3, GOBLET, 1)
+        PickupContainerItem(0, 3)
+        PlaceAction(1)
+        ClearCursor()
+        assert(C_ActionBar.IsConsumableAction(1) and not C_ActionBar.IsStackableAction(1))
+        check(C_ActionBar.GetActionDisplayCount(1), "3")
+        "#,
+    );
+    let events = all_events(&env, "UseAction(1)");
+    assert!(has(&events, "ACTIONBAR_SLOT_CHANGED|1"), "{events:?}");
+    assert!(!has(&events, "BAG_UPDATE|0"), "{events:?}");
+    run(&env, r#"check(C_ActionBar.GetActionDisplayCount(1), "2")"#);
+    finish(&env, "UseAction(1)");
+    let last = all_events(&env, "UseAction(1)");
+    assert!(has(&last, "ACTIONBAR_SLOT_CHANGED|1"), "{last:?}");
+    assert!(has(&last, "BAG_UPDATE|0"), "{last:?}");
+    run(
+        &env,
+        r#"
+        check(C_ActionBar.GetActionDisplayCount(1), "0")
+        assert(HasAction(1))
+        "#,
+    );
+}
+
+/// Positive charges do not make an action consumable, so the button shows no count.
+#[test]
+fn a_button_of_an_item_that_stays_shows_no_count() {
+    let env = env();
+    run(&env, CHARGES);
+    run(
+        &env,
+        r#"
+        A_Admin.ClearActionSlot(1)
+        A_Admin.AddBagItem(0, 3, FLARE, 1)
+        PickupContainerItem(0, 3)
+        PlaceAction(1)
+        ClearCursor()
+        assert(not C_ActionBar.IsConsumableAction(1))
+        check(C_ActionBar.GetActionDisplayCount(1), "")
+        "#,
+    );
+}
+
+/// The slot of a macro reads the item of the macro.
+#[test]
+fn a_macro_slot_counts_and_cools_its_item() {
+    let env = env();
+    env.state().borrow_mut().macros.clear();
+    run(
+        &env,
+        r##"
+        A_Admin.ClearActionSlot(1)
+        local id = CreateMacro("Drink", 134400, "#showtooltip item:118")
+        A_Admin.SetMacroActionSlot(1, id)
+        assert(C_ActionBar.IsConsumableAction(1) and C_ActionBar.IsStackableAction(1))
+        check(C_ActionBar.GetActionDisplayCount(1), "5")
+        "##,
+    );
+    event_log::take(&env);
+    run(&env, "UseContainerItem(0, 2)");
+    let events = event_log::take(&env);
+    assert!(has(&events, "ACTIONBAR_SLOT_CHANGED|1"), "{events:?}");
+    run(
+        &env,
+        r#"
+        check(C_ActionBar.GetActionDisplayCount(1), "4")
+        assert(C_ActionBar.GetActionCooldown(1).duration >= 60)
+        "#,
+    );
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 308, C). Recipe: Elixir of Minor Agility teaches
+/// spell 3230; Era and Anniversary have no such effect on it.
+#[cfg(not(vanilla_client_api))]
+#[test]
+fn the_slot_of_a_used_recipe_shows_the_learned_spell() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        A_Admin.ClearActionSlot(1)
+        A_Admin.AddBagItem(0, 3, 2553, 1)
+        PickupContainerItem(0, 3)
+        PlaceAction(1)
+        ClearCursor()
+        check((GetActionInfo(1)), "item")
+        A_Admin.LearnSpell(3230)
+        "#,
+    );
+    finish(&env, "UseContainerItem(0, 3)");
+    run(
+        &env,
+        r#"
+        check(stack(3), nil)
+        local kind, id = GetActionInfo(1)
+        check(kind, "spell")
+        check(id, 3230)
+        "#,
+    );
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 309, B), INFERRED on the other clients.
+#[test]
+fn a_tooltip_shows_the_charges_that_are_left() {
+    let env = env();
+    run(&env, CHARGES);
+    run(
+        &env,
+        r#"
+        A_Admin.AddBagItem(0, 3, FLARE, 1)
+        function line(data)
+            local last
+            for _, entry in ipairs(data.lines) do
+                if entry.leftText == ITEM_SPELL_CHARGES_NONE
+                    or entry.leftText:find(ITEM_SPELL_CHARGES:sub(3), 1, true) then
+                    assert(not last, "one line only")
+                    last = entry.leftText
+                end
+            end
+            return last
+        end
+        check(line(C_TooltipInfo.GetBagItem(0, 3)), (ITEM_SPELL_CHARGES:gsub("%%d", "10")))
+        check(line(C_TooltipInfo.GetBagItem(0, 2)), nil)
+        "#,
+    );
+    for _ in 0..10 {
+        finish(&env, "UseContainerItem(0, 3)");
+    }
+    run(
+        &env,
+        r#"
+        check(line(C_TooltipInfo.GetBagItem(0, 3)), ITEM_SPELL_CHARGES_NONE)
+        check(line(C_TooltipInfo.GetItemByID(FLARE)), (ITEM_SPELL_CHARGES:gsub("%%d", "10")))
+        "#,
+    );
+}
+
 /// On the other clients the use of this item teaches the mount.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]

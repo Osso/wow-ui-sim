@@ -1,11 +1,9 @@
 //! `C_ActionBar.GetActionCharges` and `GetActionChargeDuration`: the spell of each action kind.
 //! See `docs/specs/spell-recovery.md`.
 
-use crate::c_api::action_macros::{MacroTarget, resolve_slot_macro};
+use crate::c_api::action_macros::{MacroTarget, action_target};
 use crate::c_api::action_slot::{self, read_action_slot};
 use crate::c_api::item_spell::selected_use_spell;
-use crate::lua_api::methods::borrow_state;
-use crate::lua_api::state_types::CollectionAction;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
@@ -29,25 +27,11 @@ pub(super) fn get_action_charge_duration(state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn action_spell(state: &mut LuaState, slot: u32) -> LuaResult<Option<u32>> {
-    if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
-        return Ok(target_spell(resolved.target()));
-    }
-    let sim = borrow_state(state)?;
-    if let Some(&spell_id) = sim.action_bars.get(&slot) {
-        return Ok(Some(spell_id));
-    }
-    Ok(match sim.action_collections.get(&slot) {
-        Some(CollectionAction::Item(item) | CollectionAction::Toy(item)) => item_spell(*item),
-        _ => None,
+    Ok(match action_target(state, slot)? {
+        Some(MacroTarget::Spell(spell)) => Some(spell),
+        Some(MacroTarget::Item(item)) => item_spell(item),
+        Some(MacroTarget::EquipmentSet(_)) | None => None,
     })
-}
-
-fn target_spell(target: Option<MacroTarget>) -> Option<u32> {
-    match target? {
-        MacroTarget::Spell(spell) => Some(spell),
-        MacroTarget::Item(item) => item_spell(item),
-        MacroTarget::EquipmentSet(_) => None,
-    }
 }
 
 fn item_spell(item: u32) -> Option<u32> {

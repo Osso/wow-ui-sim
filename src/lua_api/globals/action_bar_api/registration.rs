@@ -102,6 +102,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
     for (name, query) in [
         ("GetActionCount", get_action_count as RustFn),
+        ("IsConsumableAction", is_consumable_action),
         ("IsStackableAction", is_stackable_action),
         ("IsEquippedAction", is_equipped_action),
     ] {

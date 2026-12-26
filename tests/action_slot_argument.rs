@@ -14,7 +14,7 @@ const HELPERS: &str = r#"
     QUERIES = {
         GetActionDisplayCount = 1, GetActionUseCount = 1, GetActionCooldown = 1,
         GetActionCharges = 1, GetActionLossOfControlCooldownInfo = 1, IsUsableAction = 2,
-        GetActionTexture = 1, HasAction = 1,
+        GetActionTexture = 1, HasAction = 1, IsConsumableAction = 1, IsStackableAction = 1,
     }
     function expectCount(slot, wanted)
         for name, results in pairs(QUERIES) do
@@ -104,6 +104,8 @@ fn the_errors_have_the_text_of_the_client() {
             IsUsableAction = {'IsUsableAction', 'local isUsable, isLackingResources = '},
             GetActionTexture = {'GetActionTexture', 'local textureFileID = '},
             HasAction = {'HasAction', 'local hasAction = '},
+            IsConsumableAction = {'IsConsumableAction', 'local isConsumableAction = '},
+            IsStackableAction = {'IsStackableAction', 'local isStackableAction = '},
         }
         local function expect(name, slot, text)
             local _, err = pcall(C_ActionBar[name], slot)

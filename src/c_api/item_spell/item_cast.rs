@@ -1,10 +1,10 @@
-//! The use of an item: the checks of the item, the cast of its use spell, its cooldown and its
-//! stack. See `docs/specs/item-use.md`.
+//! The use of an item: the checks of the item, the cast of its use spell, and its cooldown.
+//! See `docs/specs/item-use.md`.
 
+use super::item_charges::{charges_left, full_charges};
 use super::item_effects::{ItemEffect, selected_item_spell, selected_use_effect};
-use super::item_equip::{ensure_identity, find_identity_slot, missing_requirement};
+use super::item_equip::{ensure_identity, identity_at, missing_requirement};
 use crate::c_api::charge_state::spent_charge_recovery;
-use crate::c_api::gem_socketing::use_up_one;
 use crate::c_api::item_location::ItemSlot;
 use crate::item_use_data::item_use;
 use crate::lua_api::game_data::{CastItem, SpellCooldownState};
@@ -15,9 +15,6 @@ use crate::lua_api::state::SimState;
 use crate::spell_recovery::{category_cooldown_ms, own_cooldown_ms, use_spell_waits_for_global};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-
-/// `ItemEffect.Charges` of an item that one use takes from its stack.
-const TAKES_ONE: i32 = -1;
 
 /// The cooldowns that a cast starts, in milliseconds; 0 is no cooldown and no category.
 pub(crate) struct CastTimes {
@@ -134,9 +131,30 @@ pub(crate) fn submit_item_use(
         )?;
         return Ok(false);
     }
+    if refuse_without_charge(state, item_id, slot)? {
+        return Ok(false);
+    }
     let identity = ensure_identity(&mut *borrow_state_mut(state)?, slot);
     cast_item_spell(state, spell_id, CastItem { item_id, identity }, unit)?;
     Ok(true)
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 309, C): an error and no cast event.
+fn refuse_without_charge(state: &mut LuaState, item_id: u32, slot: ItemSlot) -> LuaResult<bool> {
+    let refused = has_no_charge_left(&*borrow_state(state)?, item_id, slot);
+    if refused {
+        dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_SPELL_FAILED_S",
+            "SPELL_FAILED_NO_CHARGES_REMAIN",
+        )?;
+    }
+    Ok(refused)
+}
+
+/// Only an item that stays after its last charge can have none.
+fn has_no_charge_left(sim: &SimState, item_id: u32, slot: ItemSlot) -> bool {
+    full_charges(item_id) > 0 && charges_left(sim, item_id, identity_at(sim, slot)) == 0
 }
 
 /// Cast the use spell of a toy. A toy is in no bag, so the use takes no item.
@@ -150,22 +168,6 @@ pub(crate) fn cast_toy(state: &mut LuaState, item_id: u32) -> LuaResult<()> {
         identity: None,
     };
     cast_item_spell(state, spell_id, item, None)
-}
-
-/// Take the used item from its stack. Returns the bag that changed.
-///
-/// Items with more than one charge keep their count, and a worn item stays: the bag and equipment
-/// records have no field for the charges.
-pub(crate) fn take_used_item(sim: &mut SimState, item: &CastItem) -> Option<i32> {
-    let &(_, effect, ..) = selected_use_effect(item.item_id)?;
-    if item_use(effect).charges != TAKES_ONE {
-        return None;
-    }
-    let ItemSlot::Bag(bag, slot) = find_identity_slot(sim, item.identity?)? else {
-        return None;
-    };
-    use_up_one(sim, (bag, slot));
-    Some(bag)
 }
 
 /// The error of an item that waits for its cooldown. VERIFIED on Retail and Mists (clean room answer
