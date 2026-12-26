@@ -19,6 +19,7 @@ pub mod game_menu_fixture;
 pub mod grouped_fixture;
 pub mod lua_error_assertions;
 pub mod panel_fixtures;
+pub mod player_cast;
 #[cfg(target_os = "linux")]
 pub(crate) mod prefork_process;
 #[cfg(feature = "client-retail")]

@@ -550,12 +550,9 @@ fn extract_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<Option<C
     if hides_ended_cast(slot) && sim.clock_elapsed().as_secs_f64() >= cast.end_time() {
         return Ok(None);
     }
-    let Some(spell_subtext) = read_cast_subtext(cast) else {
-        return Ok(None);
-    };
     Ok(Some(CastInfoSnapshot {
         spell_name: cast.spell_name.clone(),
-        spell_subtext,
+        spell_subtext: read_cast_subtext(cast),
         icon_path: cast.icon_path.clone(),
         start_time: cast.start_time,
         end_time: cast.end_time(),
@@ -577,11 +574,13 @@ fn hides_ended_cast(slot: CastSlot) -> bool {
         || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
 }
 
-fn read_cast_subtext(cast: &crate::lua_api::game_data::CastingState) -> Option<&'static str> {
+/// The rank text, which only the 3.3.5 tuple has. The spell of a recipe has no spell row here,
+/// and no rank.
+fn read_cast_subtext(cast: &crate::lua_api::game_data::CastingState) -> &'static str {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        return Some("");
+        return "";
     }
-    crate::spells::get_spell(cast.spell_id).map(|spell| spell.subtext)
+    crate::spells::get_spell(cast.spell_id).map_or("", |spell| spell.subtext)
 }
 
 fn legacy_cast_icon_filename(path: &str) -> String {

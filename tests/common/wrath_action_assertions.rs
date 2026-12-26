@@ -235,6 +235,18 @@ pub fn icon_identity() {
     .unwrap();
 }
 
+/// The 3.3.5 `UnitCastingInfo` ends with the cast ID and the interrupt flag: it has no spell ID.
+fn assert_casting(env: &WowLuaEnv, spell: u32) {
+    env.exec(&format!(
+        r#"
+        local name = GetSpellInfo({spell})
+        local casting = UnitCastingInfo("player")
+        assert(name and casting == name, tostring(casting))
+        "#
+    ))
+    .unwrap();
+}
+
 pub fn key_release_cast() {
     let env = wrath_env();
     seed_slot(&env, 1, 19750);
@@ -245,10 +257,10 @@ pub fn key_release_cast() {
         assert(ActionButton1:GetButtonState() == "PUSHED" and UnitCastingInfo("player") == nil)
         ActionButtonUp(1)
         assert(ActionButton1:GetButtonState() == "NORMAL")
-        assert(select(9, UnitCastingInfo("player")) == 19750)
     "#,
     )
     .unwrap();
+    assert_casting(&env, 19750);
 }
 
 pub fn multibar_release_cast() {
@@ -260,8 +272,8 @@ pub fn multibar_release_cast() {
         assert(MultiBarBottomLeftButton1:GetButtonState() == "PUSHED" and UnitCastingInfo("player") == nil)
         MultiActionButtonUp("MultiBarBottomLeft", 1)
         assert(MultiBarBottomLeftButton1:GetButtonState() == "NORMAL")
-        assert(select(9, UnitCastingInfo("player")) == 19750)
     "#).unwrap();
+    assert_casting(&env, 19750);
 }
 
 pub fn slot_changed() {

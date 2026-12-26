@@ -2,6 +2,7 @@
 //!
 //! Each client has its own recipe list, so the tests use `CRAFTED_RECIPE`.
 
+use crate::common::player_cast::PLAYER_CAST_LUA;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -258,9 +259,10 @@ fn craft_recipe_starts_player_cast_with_output_item_name_for_cast_bar() {
     assert!(!before, "player should not already be casting");
 
     let result: String = env
-        .eval(
+        .eval(&format!(
             r#"
-            local events = {}
+            {PLAYER_CAST_LUA}
+            local events = {{}}
             local listener = CreateFrame("Frame")
             listener:RegisterEvent("UNIT_SPELLCAST_START")
             listener:SetScript("OnEvent", function(_, event, unit)
@@ -268,19 +270,24 @@ fn craft_recipe_starts_player_cast_with_output_item_name_for_cast_bar() {
             end)
 
             C_TradeSkillUI.CraftRecipe(CRAFTED_RECIPE, 1)
-            local name, _, _, startTime, endTime, _, _, _, spellID = UnitCastingInfo("player")
+            local name, startTime, endTime, spellID = playerCast()
             if not name then return "not_casting" end
             if events[1] ~= "UNIT_SPELLCAST_START:player" then
                 return "event=" .. tostring(events[1])
             end
             if endTime <= startTime then return "bad_times" end
             return name .. ":" .. tostring(spellID)
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
     let (recipe, _, name, _) = CRAFTED_RECIPE;
-    assert_eq!(result, format!("{name}:{recipe}"));
+    let spell_id = if cfg!(feature = "client-wrath") {
+        "nil".to_string()
+    } else {
+        recipe.to_string()
+    };
+    assert_eq!(result, format!("{name}:{spell_id}"));
 }
 
 #[cfg(trade_skill_ui_api)]
@@ -299,13 +306,14 @@ fn craft_recipe_uses_profession_cast_duration() {
     .unwrap();
 
     let duration_ms: f64 = env
-        .eval(
+        .eval(&format!(
             r#"
+            {PLAYER_CAST_LUA}
             C_TradeSkillUI.CraftRecipe(CRAFTED_RECIPE, 1)
-            local _, _, _, startTime, endTime = UnitCastingInfo("player")
+            local _, startTime, endTime = playerCast()
             return endTime - startTime
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
     assert!(

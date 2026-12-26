@@ -330,7 +330,10 @@ fn cast_bar_times_are_in_milliseconds() {
         env.exec("UseAction(1)").expect("UseAction(1)");
 
         let (start_ms, end_ms): (f64, f64) = env
-            .eval("local _, _, _, s, e = UnitCastingInfo('player'); return s, e")
+            .eval(&format!(
+                "{} local _, s, e = playerCast(); return s, e",
+                common::player_cast::PLAYER_CAST_LUA
+            ))
             .unwrap();
 
         // GetTime() returns seconds; UnitCastingInfo returns milliseconds.
