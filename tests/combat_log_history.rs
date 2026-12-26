@@ -42,6 +42,29 @@ fn original_processor_respects_distinct_message_limits() {
     assert_observed_backfill_lines(&env);
 }
 
+#[test]
+fn clear_and_message_limit_notify_with_exact_arguments() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local seen = {}
+        local frame = CreateFrame('Frame')
+        frame:RegisterEvent('COMBAT_LOG_ENTRIES_CLEARED')
+        frame:RegisterEvent('COMBAT_LOG_MESSAGE_LIMIT_CHANGED')
+        frame:SetScript('OnEvent', function(_, event, ...)
+            table.insert(seen, strjoin('|', event, select('#', ...), tostringall(...)))
+        end)
+        C_CombatLog.SetMessageLimit(12)
+        C_CombatLog.ClearEntries()
+        C_CombatLog.ClearEntries()
+        local cleared = 'COMBAT_LOG_ENTRIES_CLEARED|0'
+        local expected = { 'COMBAT_LOG_MESSAGE_LIMIT_CHANGED|1|12', cleared, cleared }
+        assert(table.concat(seen, ',') == table.concat(expected, ','), table.concat(seen, ','))
+    "#,
+    )
+    .unwrap();
+}
+
 fn install_message_event_observer(env: &WowLuaEnv) {
     env.exec(
         r#"

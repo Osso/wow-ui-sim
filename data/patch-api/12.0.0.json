@@ -1583,12 +1583,12 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Focused retail 12.0.0 test invokes the real producer path and asserts synchronous delivery, exact payload arity/types/values, corresponding temporary-state mutation where applicable, and repeated explicit calls."
+          "reference": "tests/combat_log_history.rs",
+          "summary": "Retail and Forever: the test calls the producer and checks its notification."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/combat_log_state.rs::patch_12_0_0_combat_log_producers_dispatch_exact_notifications"
+        "tests/combat_log_history.rs::original_processor_refilters_empty_and_host_supplied_history"
       ],
       "assertions": [],
       "commit": "6bcd6ded2ada37c5f78ba4b98387549f2430369c",
@@ -1622,12 +1622,12 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Focused retail 12.0.0 test invokes the real producer path and asserts synchronous delivery, exact payload arity/types/values, corresponding temporary-state mutation where applicable, and repeated explicit calls."
+          "reference": "tests/combat_log_history.rs",
+          "summary": "Retail and Forever: the test calls the producer and checks its notification."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/combat_log_state.rs::patch_12_0_0_combat_log_producers_dispatch_exact_notifications"
+        "tests/combat_log_history.rs::clear_and_message_limit_notify_with_exact_arguments"
       ],
       "assertions": [],
       "commit": "6bcd6ded2ada37c5f78ba4b98387549f2430369c",
@@ -1661,12 +1661,12 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Focused retail 12.0.0 test invokes the real producer path and asserts synchronous delivery, exact payload arity/types/values, corresponding temporary-state mutation where applicable, and repeated explicit calls."
+          "reference": "tests/combat_log_history.rs",
+          "summary": "Retail and Forever: the test calls the producer and checks its notification."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/combat_log_state.rs::patch_12_0_0_combat_log_producers_dispatch_exact_notifications"
+        "tests/combat_log_history.rs::original_processor_respects_distinct_message_limits"
       ],
       "assertions": [],
       "commit": "6bcd6ded2ada37c5f78ba4b98387549f2430369c",
@@ -1700,12 +1700,12 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Focused retail 12.0.0 test invokes the real producer path and asserts synchronous delivery, exact payload arity/types/values, corresponding temporary-state mutation where applicable, and repeated explicit calls."
+          "reference": "tests/combat_log_history.rs",
+          "summary": "Retail and Forever: the test calls the producer and checks its notification."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/combat_log_state.rs::patch_12_0_0_combat_log_producers_dispatch_exact_notifications"
+        "tests/combat_log_history.rs::clear_and_message_limit_notify_with_exact_arguments"
       ],
       "assertions": [],
       "commit": "6bcd6ded2ada37c5f78ba4b98387549f2430369c",
@@ -1744,12 +1744,12 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Focused retail 12.0.0 test invokes the real producer path and asserts synchronous delivery, exact payload arity/types/values, corresponding temporary-state mutation where applicable, and repeated explicit calls."
+          "reference": "tests/combat_log_history.rs",
+          "summary": "Retail and Forever: the test calls the producer and checks its notification."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/combat_log_state.rs::patch_12_0_0_combat_log_producers_dispatch_exact_notifications"
+        "tests/combat_log_history.rs::original_processor_refilters_empty_and_host_supplied_history"
       ],
       "assertions": [],
       "commit": "6bcd6ded2ada37c5f78ba4b98387549f2430369c",
@@ -5624,12 +5624,12 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Focused retail 12.0.0 test invokes the real API producer and asserts synchronous notification, exact payload arity/types/values, corresponding temporary-state mutation where applicable, and repeated explicit calls."
+          "reference": "tests/combat_log_history.rs",
+          "summary": "Retail and Forever: the test calls the producer and checks its notification."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/combat_log_state.rs::patch_12_0_0_combat_log_producers_dispatch_exact_notifications"
+        "tests/combat_log_history.rs::original_processor_refilters_empty_and_host_supplied_history"
       ],
       "assertions": [],
       "commit": "6bcd6ded2ada37c5f78ba4b98387549f2430369c",
@@ -5710,12 +5710,12 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Focused retail 12.0.0 test invokes the real API producer and asserts synchronous notification, exact payload arity/types/values, corresponding temporary-state mutation where applicable, and repeated explicit calls."
+          "reference": "tests/combat_log_history.rs",
+          "summary": "Retail and Forever: the test calls the producer and checks its notification."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/combat_log_state.rs::patch_12_0_0_combat_log_producers_dispatch_exact_notifications"
+        "tests/combat_log_history.rs::clear_and_message_limit_notify_with_exact_arguments"
       ],
       "assertions": [],
       "commit": "6bcd6ded2ada37c5f78ba4b98387549f2430369c",
@@ -5896,12 +5896,12 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Focused retail 12.0.0 test invokes the real API producer and asserts synchronous notification, exact payload arity/types/values, corresponding temporary-state mutation where applicable, and repeated explicit calls."
+          "reference": "tests/combat_log_history.rs",
+          "summary": "Retail and Forever: the test calls the producer and checks its notification."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/combat_log_state.rs::patch_12_0_0_combat_log_producers_dispatch_exact_notifications"
+        "tests/combat_log_history.rs::original_processor_refilters_empty_and_host_supplied_history"
       ],
       "assertions": [],
       "commit": "6bcd6ded2ada37c5f78ba4b98387549f2430369c",
@@ -6034,12 +6034,13 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Focused retail 12.0.0 test invokes the real API producer and asserts synchronous notification, exact payload arity/types/values, corresponding temporary-state mutation where applicable, and repeated explicit calls."
+          "reference": "tests/combat_log_history.rs",
+          "summary": "Retail and Forever: the test calls the producer and checks its notification."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/combat_log_state.rs::patch_12_0_0_combat_log_producers_dispatch_exact_notifications"
+        "tests/combat_log_history.rs::original_processor_respects_distinct_message_limits",
+        "tests/combat_log_history.rs::clear_and_message_limit_notify_with_exact_arguments"
       ],
       "assertions": [],
       "commit": "6bcd6ded2ada37c5f78ba4b98387549f2430369c",
@@ -6122,12 +6123,12 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Focused retail 12.0.0 test invokes the real API producer and asserts synchronous notification, exact payload arity/types/values, corresponding temporary-state mutation where applicable, and repeated explicit calls."
+          "reference": "tests/combat_log_history.rs",
+          "summary": "Retail and Forever: the test calls the producer and checks its notification."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/combat_log_state.rs::patch_12_0_0_combat_log_producers_dispatch_exact_notifications"
+        "tests/combat_log_history.rs::original_processor_respects_distinct_message_limits"
       ],
       "assertions": [],
       "commit": "6bcd6ded2ada37c5f78ba4b98387549f2430369c",
@@ -96093,7 +96094,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.MissingItem as Lua number 31, with source change 30\u219231. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.MissingItem as Lua number 31, with source change 30→31. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.MissingNpc",
@@ -96132,7 +96133,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.MissingNpc as Lua number 32, with source change 31\u219232. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.MissingNpc as Lua number 32, with source change 31→32. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.MissingOrder",
@@ -96171,7 +96172,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.MissingOrder as Lua number 33, with source change 32\u219233. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.MissingOrder as Lua number 33, with source change 32→33. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.MissingRecraftItem",
@@ -96210,7 +96211,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.MissingRecraftItem as Lua number 34, with source change 33\u219234. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.MissingRecraftItem as Lua number 34, with source change 33→34. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.NoAccountItems",
@@ -96249,7 +96250,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.NoAccountItems as Lua number 35, with source change 34\u219235. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.NoAccountItems as Lua number 35, with source change 34→35. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.NotClaimed",
@@ -96288,7 +96289,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.NotClaimed as Lua number 36, with source change 35\u219236. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.NotClaimed as Lua number 36, with source change 35→36. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.NotCrafted",
@@ -96327,7 +96328,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.NotCrafted as Lua number 37, with source change 36\u219237. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.NotCrafted as Lua number 37, with source change 36→37. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.NotInGuild",
@@ -96366,7 +96367,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.NotInGuild as Lua number 38, with source change 37\u219238. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.NotInGuild as Lua number 38, with source change 37→38. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.NotYetImplemented",
@@ -96405,7 +96406,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.NotYetImplemented as Lua number 39, with source change 38\u219239. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.NotYetImplemented as Lua number 39, with source change 38→39. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.OutOfPublicOrderCapacity",
@@ -96444,7 +96445,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.OutOfPublicOrderCapacity as Lua number 40, with source change 39\u219240. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.OutOfPublicOrderCapacity as Lua number 40, with source change 39→40. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.ServerIsNotAvailable",
@@ -96483,7 +96484,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.ServerIsNotAvailable as Lua number 41, with source change 40\u219241. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.ServerIsNotAvailable as Lua number 41, with source change 40→41. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.TargetCannotCraft",
@@ -96522,7 +96523,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.TargetCannotCraft as Lua number 43, with source change 42\u219243. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.TargetCannotCraft as Lua number 43, with source change 42→43. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.TargetLocked",
@@ -96561,7 +96562,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.TargetLocked as Lua number 44, with source change 43\u219244. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.TargetLocked as Lua number 44, with source change 43→44. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.ThrottleViolation",
@@ -96600,7 +96601,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.ThrottleViolation as Lua number 42, with source change 41\u219242. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.ThrottleViolation as Lua number 42, with source change 41→42. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.Timeout",
@@ -96639,7 +96640,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.Timeout as Lua number 45, with source change 44\u219245. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.Timeout as Lua number 45, with source change 44→45. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.TooManyItems",
@@ -96678,7 +96679,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.TooManyItems as Lua number 47, with source change 45\u219247. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.TooManyItems as Lua number 47, with source change 45→47. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResult.WrongVersion",
@@ -96717,7 +96718,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.WrongVersion as Lua number 48, with source change 46\u219248. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResult.WrongVersion as Lua number 48, with source change 46→48. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order production, interpretation, consumer, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResultMeta.MaxValue",
@@ -96756,7 +96757,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResultMeta.MaxValue as Lua number 48, with source change 46\u219248. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order producer, interpretation, consumer, mutation, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResultMeta.MaxValue as Lua number 48, with source change 46→48. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order producer, interpretation, consumer, mutation, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingOrderResultMeta.NumValues",
@@ -96795,7 +96796,7 @@
       "commit": "f6db33a61",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResultMeta.NumValues as Lua number 49, with source change 47\u219249. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order producer, interpretation, consumer, mutation, persistence, transition, or lifecycle semantics are claimed."
+      "notes": "Best-effort behavioral evidence is limited to retail 12.0.0 startup publication of Enum.CraftingOrderResultMeta.NumValues as Lua number 49, with source change 47→49. Guarded runtime publication matches and the focused proof covers the complete changed family plus metadata MinValue=0, MaxValue=48, NumValues=49. No crafting-order producer, interpretation, consumer, mutation, persistence, transition, or lifecycle semantics are claimed."
     },
     {
       "id": "changed:Enum.CraftingReagentItemFlag.TooltipShowsAsStatModifications",
