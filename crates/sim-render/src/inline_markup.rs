@@ -145,30 +145,33 @@ fn read_icon_escape(text: &str, start: usize, close: &str) -> Option<(usize, Opt
     Some((marker_start + 2, icon))
 }
 
-/// Width of the first line of `text` (up to the first line break), with
-/// inline icons sized for lines of `line_height` units. R88e.6 verifies that
-/// accepted icon widths contribute to measured text width. `measure` gives
-/// the width of a text piece that holds no escapes.
-pub fn first_line_width(text: &str, line_height: f32, mut measure: impl FnMut(&str) -> f32) -> f32 {
-    let mut width = 0.0;
+/// Width of the widest explicit line of `text` (answer 214), with inline icons
+/// sized for lines of `line_height` units. R88e.6 verifies that accepted icon
+/// widths contribute to measured text width. `measure` gives the width of a
+/// text piece that holds no escapes and no line break.
+pub fn widest_line_width(
+    text: &str,
+    line_height: f32,
+    mut measure: impl FnMut(&str) -> f32,
+) -> f32 {
+    let (mut widest, mut width) = (0.0_f32, 0.0);
     for piece in split_inline_markup(text) {
         match piece {
             InlinePiece::Text(text) => {
-                let (line, broken) = match text.split_once('\n') {
-                    Some((line, _)) => (line, true),
-                    None => (text.as_str(), false),
-                };
-                if !line.is_empty() {
-                    width += measure(line);
-                }
-                if broken {
-                    break;
+                for (index, line) in text.split('\n').enumerate() {
+                    if index > 0 {
+                        widest = widest.max(width);
+                        width = 0.0;
+                    }
+                    if !line.is_empty() {
+                        width += measure(line);
+                    }
                 }
             }
             InlinePiece::Icon(icon) => width += icon.size(line_height).0,
         }
     }
-    width
+    widest.max(width)
 }
 
 /// Snap an icon's absolute right edge to the nearest pixel, with halves up.
@@ -586,10 +589,10 @@ mod tests {
     }
 
     #[test]
-    fn first_line_width_adds_icon_widths() {
-        let width = first_line_width("|A:a:14:14|a 3|nsecond |A:b:30:30|a", 12.0, |text| {
-            text.chars().count() as f32 * 5.0
-        });
-        assert_eq!(width, 14.0 + 2.0 * 5.0);
+    fn the_widest_line_adds_its_icon_widths() {
+        let width = |text| widest_line_width(text, 12.0, |text| text.chars().count() as f32 * 5.0);
+        // ` 3` after an icon of 14, `second ` before one of 30.
+        assert_eq!(width("|A:a:14:14|a 3|nsecond |A:b:30:30|a"), 65.0);
+        assert_eq!(width("second |A:b:30:30|a|n|A:a:14:14|a 3"), 65.0);
     }
 }

@@ -90,3 +90,10 @@ fn set_font_loads_a_new_face_after_set_text_height() {
     let (_, after) = widths_around(10.0, change);
     assert!((after - 20.0).abs() < 0.001, "{after}");
 }
+
+#[test]
+fn the_widest_explicit_line_gives_the_width() {
+    for text in ["n\\nnf", "nf\\nn", "n\\nnf\\n"] {
+        assert_eq!(widths(text), (29.0, 29.0), "{text}");
+    }
+}

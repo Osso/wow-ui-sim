@@ -581,8 +581,8 @@ impl WowFontSystem {
         true
     }
 
-    /// Width of the first line, as `GetStringWidth` reports it: the steps of its
-    /// letters, the width of the last one and the room of the outline before
+    /// Width of the widest explicit line, as `GetStringWidth` reports it: the steps
+    /// of its letters, the width of the last one and the room of the outline before
     /// the first (answer 214).
     pub fn measure_text_width(&mut self, text: &str, face: &TextFace<'_>) -> f32 {
         if text.is_empty() {
@@ -591,8 +591,8 @@ impl WowFontSystem {
         self.measure_text_advance((text, None), face) + face.outline_start()
     }
 
-    /// Width from the first letter of a line of `text` to `after`, the letter
-    /// that follows on the same line. Without one the last letter has its end
+    /// Width from the first letter of the widest line of `text` to `after`, the letter
+    /// that follows its last line. Without one the last letter has its end
     /// width, as before an icon.
     pub fn measure_text_advance(
         &mut self,
@@ -604,22 +604,24 @@ impl WowFontSystem {
         }
         let limits = ShapeLimits::wrapped(None);
         self.shape_text((text, after), face, limits)
-            .and_then(|buffer| buffer.layout_runs().next().map(|run| run.line_w))
-            .unwrap_or(0.0)
+            .map_or(0.0, |buffer| {
+                let widths = buffer.layout_runs().map(|run| run.line_w);
+                widths.fold(0.0, f32::max)
+            })
     }
 
-    /// Width of the first line of text that may hold WoW escapes: colors and
+    /// Width of the widest explicit line of text that may hold WoW escapes: colors and
     /// hyperlinks take no room, inline `|T`/`|A` icons take their width, as
     /// the client's `GetStringWidth` reports it.
     pub fn measure_markup_width(&mut self, text: &str, face: &TextFace<'_>) -> f32 {
-        use crate::render::inline_markup::{first_line_width, has_inline_icons};
+        use crate::render::inline_markup::{has_inline_icons, widest_line_width};
         if !has_inline_icons(text) {
             let stripped = crate::render::strip_wow_markup(text);
             return self.measure_text_width(&stripped, face);
         }
         let line_height = line_height(face.size, face.rule).unwrap_or(face.size);
         let measure = |piece: &str| self.measure_text_advance((piece, None), face);
-        first_line_width(text, line_height, measure) + face.outline_start()
+        widest_line_width(text, line_height, measure) + face.outline_start()
     }
 
     /// Height of text that may hold WoW escapes. Text with inline `|T`/`|A`

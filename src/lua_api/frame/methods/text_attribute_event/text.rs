@@ -891,19 +891,19 @@ pub(super) fn measure_text_width(state: &LuaState, id: u64) -> f64 {
         (Some(fonts), None) => fonts
             .borrow_mut()
             .measure_text_width(&source.text, &source.face()),
-        (None, markup) => approximate_first_line_width(&source, markup.as_deref()),
+        (None, markup) => approximate_widest_line_width(&source, markup.as_deref()),
     };
     f64::from(width) * frame_text_scale_value(state, id)
 }
 
 /// The width without a font system. Inline |T/|A icons take their width.
-fn approximate_first_line_width(source: &FrameText, markup: Option<&str>) -> f32 {
+fn approximate_widest_line_width(source: &FrameText, markup: Option<&str>) -> f32 {
     let size = source.font_size;
     let Some(markup) = markup else {
         return approximate_text_width(&source.text, size);
     };
     let line_height = line_height(size, source.rule).unwrap_or(size);
-    crate::render::inline_markup::first_line_width(markup, line_height, |piece| {
+    crate::render::inline_markup::widest_line_width(markup, line_height, |piece| {
         approximate_text_width(piece, size)
     })
 }

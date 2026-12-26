@@ -11,6 +11,7 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 289 and 291
 - [ ] A changed `SetTextHeight` value keeps the loaded face and its `P`; an equal value does nothing (answer 288). `SetFont`, `SetFontObject` and (**INFERRED**) `SetFontHeight` load a face again, also at the height that the text already has.
 - [ ] Text in a size that is not the face size (after `SetTextHeight` or with smooth scaling) has the step `K * drawn size / P`. Drawing rounds each step to the nearest pixel; measuring does not (**INFERRED**). The room of an outline scales in the same way.
 - [ ] The last letter of a line takes `bitmap width + ceil(left bearing)`, and 2 pixels more with `OUTLINE`, 4 with `THICKOUTLINE`. The same 2 or 4 pixels stand before the first letter of a measured text.
+- [ ] `GetStringWidth` is the width of the widest explicit line (answer 214).
 - [ ] A line wraps only when it is wider than its region. The region is rounded up to a whole pixel of the face. The space at the break does not count.
 - [ ] A letter before an inline icon has the width of a last letter, and no pair crosses the icon. Drawing starts the text after an icon on a whole pixel; measuring and wrapping do not round it. A color code changes nothing.
 - [ ] A change of the effective scale or of the screen size measures the text again, because the steps are whole screen pixels.
@@ -25,13 +26,12 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 289 and 291
 ## Tests asserting this spec
 
 - `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, wrap limit and letter starts.
-- `tests/fontstring_natural_width.rs`: the width that Lua reads, also after `SetTextHeight`.
+- `tests/fontstring_natural_width.rs`: the width that Lua reads, also after `SetTextHeight` and of two lines.
 - `tests/inline_icon_width.rs`: icons in measured text, and a wide icon wraps it.
 - `crates/sim-gui/src/iced_app/issue89_render_tests.rs`: the overhanging pixels stay visible.
 
 ## Known gaps
 
-- `GetStringWidth` measures the first line; native returns the widest one (answer 214).
 - A letter that the font file does not have keeps the advance of the font that draws it.
 - The bearing of a font that is opened with the `FILTER` flag, and fixed-width text, are not modelled.
 - A justified line with inline icons counts the space at its break.
