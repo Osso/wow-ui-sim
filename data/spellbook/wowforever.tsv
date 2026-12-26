@@ -573,11 +573,11 @@ S	21564	60	0	16	0	Power infuses all party and raid members, increasing their Sta
 S	27681	60	0	16	0	Power infuses all party and raid members, increasing their Spirit by 40 for 1 hr.
 S	27841	60	0	16	0	Holy power infuses the target, increasing their Spirit by 40 for 1 hr.
 S	1277455	10	64	16	0	
-S	1277462	20	64	16	0	
-S	1277634	30	64	16	0	
-S	1277638	40	64	16	0	
-S	1277639	50	64	16	0	
-S	1277640	60	64	16	0	
+S	1277462	20	64	16	0	Place a Holy ward on an ally for 30 sec. The next time this ally takes damage dropping their Health below 35%, they will gain a shield absorbing 155 damage and begin healing for 125 Health over 15 sec. A target may be affected by only one Contingency Plan.
+S	1277634	30	64	16	0	Place a Holy ward on an ally for 30 sec. The next time this ally takes damage that drops their Health below 35%, they will gain a shield absorbing 290 damage and begin healing for 200 Health over 15 sec. A target may be affected by only one Contingency Plan.
+S	1277638	40	64	16	0	Place a Holy ward on an ally for 30 sec. The next time this ally takes damage that drops their Health below 35%, they will gain a shield absorbing 467 damage and begin healing for 280 Health over 15 sec. A target may be affected by only one Contingency Plan.
+S	1277639	50	64	16	0	Place a Holy ward on an ally for 30 sec. The next time this ally takes damage that drops their Health below 35%, they will gain a shield absorbing 596 damage and begin healing for 510 Health over 15 sec. A target may be affected by only one Contingency Plan.
+S	1277640	60	64	16	0	Place a Holy ward on an ally for 30 sec. The next time this ally takes damage dropping their Health below 35%, they will gain a shield absorbing 926 damage and begin healing for 670 Health over 15 sec. A target may be affected by only one Contingency Plan.
 L	5	Holy	135920
 S	139	8	0	16	0	Heals the target of 45 damage over 15 sec.
 S	528	14	0	16	0	Removes 1 disease from the friendly target.

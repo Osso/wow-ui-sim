@@ -9,10 +9,9 @@ order: ID, tier, column, icon, name, rank spell IDs, `talent:rank` prerequisites
 and one description for each rank.
 """
 
-import sys
 from pathlib import Path
 
-from classic_db2 import TREE_CLIENTS, SpellText, Tables
+from classic_db2 import TREE_CLIENTS, SpellText, Tables, cache_argument
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/talents"
 
@@ -76,5 +75,6 @@ def generate(client, cache):
 
 
 if __name__ == "__main__":
+    cache = cache_argument(__doc__)
     for name in TREE_CLIENTS:
-        generate(name, sys.argv[1])
+        generate(name, cache)

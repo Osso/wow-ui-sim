@@ -10,10 +10,12 @@ name, icon and rank are in the spell table of the client.
 """
 
 import re
-import sys
 from pathlib import Path
 
-from classic_db2 import TREE_CLIENTS, SpellText, Tables, is_seasonal, race_mask
+from classic_db2 import (
+    TREE_CLIENTS, SpellText, Tables,
+    cache_argument, is_seasonal, race_mask,
+)
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
 CLIENT_PROFILE = Path(__file__).resolve().parents[1] / "src/client_profile.rs"
@@ -146,5 +148,6 @@ def generate(client, cache):
 
 
 if __name__ == "__main__":
+    cache = cache_argument(__doc__)
     for client in TREE_CLIENTS:
-        generate(client, sys.argv[1])
+        generate(client, cache)

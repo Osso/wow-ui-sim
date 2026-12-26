@@ -11,6 +11,7 @@ from classic_db2 import SpellText, Tables
 CSV_FILES = {
     "Spell": """ID,Description_lang
 1,Roll $s1d6 for $s4% or $2s6s.
+3,Deals $1s0 or $1s9 or $1s3.
 2,Heals for $sp.
 """,
     "SpellDuration": "ID,Duration\n",
@@ -34,6 +35,7 @@ class TokenTest(unittest.TestCase):
             text = SpellText(Tables("mists", cache))
         self.assertEqual(text.description(1), "Roll 2d6 for 50% or 9s.")
         self.assertEqual(text.description(2), "Heals for $sp.")
+        self.assertEqual(text.description(3), "Deals 2 or 2 or 0.")
 
 
 if __name__ == "__main__":

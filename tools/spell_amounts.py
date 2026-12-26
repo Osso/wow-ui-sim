@@ -68,7 +68,8 @@ CLASS_COLUMNS = {
     -1: "Item", -2: "Consumable", -3: "Gem1", -4: "Gem2", -5: "Gem3", -6: "Health", -7: "Item",
     -8: "DamageReplaceStat", -9: "DamageSecondary", -10: "Mana Consumable",
 }
-# INFERRED: the columns with a fraction, as in the game tables; the others are the same numbers, cut.
+# VERIFIED on Retail, PTR and Forever (answer 327, C): the columns with a fraction. Mists reads the whole
+# numbers. INFERRED: the names of the columns of the classes -8 and -9.
 BUDGET_COLUMNS = {-8: "DamageReplaceStatF", -9: "DamageSecondaryF"}
 MULTIPLIERS = {-7: "CombatRatingsMultByILvl", -6: "StaminaMultByILvl"}
 

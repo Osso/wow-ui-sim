@@ -3527,6 +3527,7 @@
 370831		Affix the bolts to your neck, applying a positive or negative charge at random that grants 1% increased damage and healing. This effect stacks while near allies who have a similar charge, and deals Nature damage to allies who have an opposite charge.
 370832		Pierce yourself with the fang, increasing movement speed, attack speed, and cast speed by 15% for 1 hr.
 381599		Summons and dismisses a skeletal steed. This steed is obedient to the summoner and can be used as a mount within Naxxramas. Any hostile action towards the rider forces the steed to run away in fear.
+398117		Open the bag of treats and palm it into your target's pocket, increasing the damage of Beasts against this target by 20.
 398608		Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy, slowing their movement speed by 50% for 12 sec.
 401617		Dig up treasure at the marked location
 401681		Decipher the spell notes with a Comphrehension Primer to learn a new Engraving spell.
@@ -4459,6 +4460,7 @@
 473900		Emits a high frequency sound, forcing a silithid tank to burrow out from its home beneath the Temple of Ahn'Qiraj. The silithid is obedient to the summoner and can be used as a mount within the Temple of Ahn'Qiraj. Any hostile action towards the rider forces the tank underground.
 474116		Absorbs ${1906:2374} nature damage. Lasts 15 sec.
 474127		Your damaging non-periodic Nature spell critical strikes have a chance to grant you 40 increased spell damage for 10 sec.
+474142		Your damaging non-periodic spells increase your spell damage by 15 for 15 sec. If the target is player controlled, gain 100 spell penetration for 15 sec instead.
 474196		Your damaging spell casts have a chance to summon Visions of the Qiraji Prophets.
 474236		Next spell cast within 6 sec will cast instantly.
 474386		Removes all movement impairing effects and all effects which cause loss of control of your character.
@@ -4671,6 +4673,7 @@
 1216027		Transmute 100 Blood-Caked Copper Coins into 1 Blood-Caked Silver Coin.
 1216968		When struck in combat has a 20% chance of inflicting ${35:65} Nature damage to the attacker.
 1216971		Increases healing done by up to 44 and damage done by up to 24 for all magical spells and effects.
+1216997		Reduces all damage taken from players and their pets by 5%. This effect cannot be combined from multiple sources.
 1217084		Increases all damage caused against targets in Silithus, Ahn'Qiraj, Eastern Plaguelands, and Naxxramas by 3% and increases critical damage caused against targets in these areas by an additional 3%.
 1217141		Summons and dismisses a rideable Qiraji battle tank. This is a very fast mount.
 1217145		Summons and dismisses a rideable Qiraji battle tank. This is a very fast mount.
@@ -4678,6 +4681,7 @@
 1217153		Summons and dismisses a rideable Qiraji battle tank. This is a very fast mount.
 1217206		Attaches a permanent scope to a bow or gun that increases its damage by 10.
 1217297		Reduces the mana cost of all shapeshifting by 10%.
+1217511		Increases your chance to dodge an attack by 0%.
 1218071		Summon a songflower that grants all your party or raid members 5% increased chance for a melee, ranged, or spell critical and 15 increased attributes for 1 hr. Exclusive with similar world effects. Unaffected by Chronoboons.
 1218072		Grants all your nearby party or raid members 200 increased attack power, 15% increased Stamina, and 3% increased spell critical strike chance for 2 hr. Exclusive with similar world effects. Unaffected by Chronoboons.
 1218073		Grants all your party or raid members 10% increased damage done for 2 hr.
@@ -5017,6 +5021,7 @@
 1231254		Increase Defense by 20 and Armor by 750 for 10 sec.
 1231267		Firing a regular ranged attack at a target prepares you for battle, increasing your Defense by 20 and melee attack speed by 10% for 15 sec.
 1231289		Invoke the Will of the Mountain, increasing physical damage dealt by 5%, armor by 500, and size by 20% for 15 sec.
+1231330		Steals ${475:525} life from up to 5 enemies, granting 30 Strength or Agility per enemy siphoned, stacking up to 5 times.
 1231382		Remaining in Cat Form for 5 seconds, causes your Energy Regeneration to increase by 25%.
 1231402		Increases your attack speed by 10% for 15 sec.
 1231417		The blade does not respond to your presence.

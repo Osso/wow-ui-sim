@@ -72,7 +72,16 @@ The tables of one client do not all have one build. Retail: 70448, the spell tab
 
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23072, PTR 23285, Forever 3914, Wrath 5627, Mists 6459, Era and Anniversary 5094. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23135, PTR 23348, Forever 3922, Wrath 5630, Mists 6478, Era and Anniversary 5099. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
+
+Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFERRED on Wrath, Era and Anniversary, if no other label stands here):
+
+- [ ] The effect index of `$s`, `$S`, `$m`, `$M`, `$o` and `$O` has at most two digits, a leading 0 does not count, also in `${...}`. No index, the index 0 and an index above the effects of the spell are the first effect.
+- [ ] An effect that the spell does not have (a gap in the list, or no effects) has the amount 0.
+- [ ] An amount of 0 is printed: "0", and "0%" before a percent sign. One 0 stands for equal limits. "At least 1" is for amounts above 0 only.
+- [ ] The item level factor is the column with a fraction (`SuperiorF_0`, `DamageReplaceStatF`, `DamageSecondaryF`) on Retail, PTR and Forever and the whole number (`Superior_0`) on Mists. INFERRED: the names of the last two float columns.
+- [ ] Without a row for the item level Retail reads a default row, and without that the factor is 0. The simulator uses 0; which row is the default is UNKNOWN. The tables have no gap in their range.
+- [ ] A row of `ConditionalContentTuning` replaces the content tuning only if its flag is in a list of flags of the player. The simulator has an empty list, so the tuning of `SpellMisc` stays. INFERRED: the server fills this list and the client does not calculate it for a tooltip, thus no static table says which flags a player has. On Retail 27 of 112 pairs of spell and effect have such rows. Forever has no rows, Mists has no such step.
 
 INFERRED: where a description depends on the player (`$?` with a known spell, aura, class, player condition, quest, level or faction), the text is the last branch. Item spells with such a branch: Retail 286, PTR 289, Forever 22, Mists 10, Wrath 2, Era and Anniversary 9. A later step can choose the branch when the tooltip is made.
 
@@ -106,8 +115,7 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - A spell attribute that adds one tick to `$o` is not modelled.
 - An effect flag can give `$t` another default period (answer 319). The column of this flag in the tables is UNKNOWN.
 - The amounts in the hand-written item effects of Retail and Forever do not depend on a level.
-- INFERRED, a choice of the simulator: an item effect whose amount is 0 gives no line. No answer has such a rule for the client; the server supplies most of these amounts, so the 0 of the table is not certain.
 - Without the aura, the client has the value 0 for `$w` and marks the variable as failed (VERIFIED, answer 323). What the text then shows is UNKNOWN; the simulator shows the amount of the spell.
-- An amount whose content tuning depends on a condition of the player (`ConditionalContentTuning`) uses the row without the condition. Which condition a player meets is UNKNOWN. On Retail 27 of 112 pairs of spell and effect have such rows, and for 23 the amount then differs, up to about 10 times.
-- UNKNOWN: how the client reads the effect index 0, `$s0` or `$M0`. The 20 texts with it on Retail and on PTR are left out.
+- An amount whose base in the tables is 0 and that has a coefficient for spell power or attack power is not known, so its text is left out (Retail and PTR 69, Mists and Wrath 1).
+- A resolver text with an index above the effects of the spell keeps the token: the modeled effects do not give their number. The generated texts follow the rule.
 - UNKNOWN: when Retail puts a blank line before the first effect.

@@ -465,7 +465,7 @@ fn unresolved_token_len(tail: &str) -> Option<usize> {
     if !kind.is_ascii_alphabetic() && kind != '%' {
         return None;
     }
-    let (_, index_digits) = parse_number_prefix(&suffix[kind.len_utf8()..]);
+    let (_, index_digits) = parse_effect_index(kind, &suffix[kind.len_utf8()..]);
     Some(digits + kind.len_utf8() + index_digits)
 }
 
@@ -653,8 +653,7 @@ fn parse_value_token(sim: &SimState, current_spell_id: u32, token: &str) -> Opti
     let spell_id = referenced_id.unwrap_or(current_spell_id);
     let suffix = &token[digits..];
     let (kind, length) = split_letter(suffix)?;
-    let (effect_index, effect_digits) = parse_number_prefix(&suffix[length..]);
-    let effect_index = effect_index.unwrap_or(1);
+    let (effect_index, effect_digits) = parse_effect_index(kind, &suffix[length..]);
     let consumed = digits + length + effect_digits;
     let value = effect_value(sim, spell_id, effect_index, kind)?;
     Some((value, consumed))
@@ -735,6 +734,20 @@ fn parse_angle_value_token(sim: &SimState, spell_id: u32, token: &str) -> Option
     let end = variable.find('>')?;
     let name = &variable[..end];
     named_variable_value(sim, spell_id, name).map(|value| (value, end + 2))
+}
+
+/// The effect index, from 1, behind the letter of a variable and the length of its digits. VERIFIED
+/// for the amounts (clean room answer 327, A): the index has at most two digits, and 0 is the first
+/// effect. Known gap: an index above the effects of the spell is the first effect too, but the
+/// modeled effects do not give their number.
+fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
+    if !matches!(kind, 's' | 'S' | 'm' | 'M' | 'o' | 'O') {
+        let (index, digits) = parse_number_prefix(text);
+        return (index.unwrap_or(1), digits);
+    }
+    let digits = parse_number_prefix(text).1.min(2);
+    let index = text[..digits].parse().unwrap_or(1);
+    (index.max(1), digits)
 }
 
 fn parse_number_prefix(text: &str) -> (Option<u32>, usize) {
@@ -1273,6 +1286,22 @@ mod tests {
             resolve_text(&sim, 19750, text, 0),
             "Heal for boosted amount."
         );
+    }
+
+    #[test]
+    fn an_amount_reads_two_digits_and_the_index_0_is_the_first_effect() {
+        for kind in ['s', 'S', 'm', 'M', 'o', 'O'] {
+            for (text, expected) in [
+                ("", (1, 0)),
+                ("0 damage", (1, 1)),
+                ("2%", (2, 1)),
+                ("02", (2, 2)),
+                ("10", (10, 2)),
+                ("105", (10, 2)),
+            ] {
+                assert_eq!(parse_effect_index(kind, text), expected, "{kind}{text}");
+            }
+        }
     }
 
     // Standalone `$?a` chains (Combustion 190319 shape): single-branch

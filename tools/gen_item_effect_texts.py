@@ -43,6 +43,7 @@ AVERAGE_CLIENTS = {"retail", "ptr"}
 # VERIFIED on Retail (answer 320): the types whose limits stay exact.
 EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
 AMOUNTS = set("smoSMO")
+POWER_COEFFICIENTS = ("EffectBonusCoefficient", "BonusCoefficientFromAP")
 # An amount that depends on a level: see spell_amounts.py.
 LEVEL_AMOUNT = r"\$#\d+[smoSMO]"
 MARKED = re.compile(
@@ -72,9 +73,8 @@ class NamedDurations(Tables):
 class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
-    # After an index any text can follow, `$s1d6`; without one a letter makes another name, `$sp`.
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbqeSDMAOTU])(?:([1-9])|(?![A-Za-z]))"
+        r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbqeSDMAOTU])" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spelldesc(\d+)")
 
@@ -131,7 +131,10 @@ class EffectText(SpellText):
         return found
 
     def amount(self, spell, code, index):
-        """The limits of `$s`, `$m`, `$M` or `$o`, before a factor."""
+        """The limits of `$s`, `$m`, `$M` or `$o`, before a factor. VERIFIED (answer 327, D): the client
+        prints an amount of 0."""
+        if self.has_no_amount(spell, index):
+            return 0.0, 0.0
         limits = (self.total if code in "oO" else self.points)(spell, index)
         if limits is None:
             return None
@@ -140,10 +143,9 @@ class EffectText(SpellText):
         scales = float(effect.get("Coefficient") or 0) or float(effect["EffectRealPointsPerLevel"])
         if scales and self.level_amounts is None:
             self.doubts.add("amount scales with a level")
-        elif sum(limits) == 0:
-            # INFERRED, our choice: the client has no known rule that hides a 0. The server
-            # supplies such an amount in most cases, so the text of the table is not certain.
-            self.doubts.add("amount of 0")
+        elif sum(limits) == 0 and any(float(effect.get(name) or 0) for name in POWER_COEFFICIENTS):
+            # The 0 is only the base. The part of the spell power or the attack power is missing.
+            self.doubts.add("amount from the power of the player only")
         return limits
 
     def effect_value(self, spell, code, index):
@@ -161,12 +163,10 @@ class EffectText(SpellText):
         """VERIFIED (answer 323): the factor changes both limits. The number for `${...}` is their
         average, with its sign and its fraction (answer 320)."""
         sign, factor, other, code, index = match.groups()
-        if index is None and match.string.startswith("0", match.end()):
-            # UNKNOWN: how the client reads `$s0`.
-            self.doubts.add("effect index 0")
         if code not in AMOUNTS:
             return super().token(spell, match, numeric)
-        source, place = int(other or spell), int(index or 1) - 1
+        source = int(other or spell)
+        place = self.amount_place(source, index)
         if number := self.level_amount(source, code, place):
             if factor:
                 # No client has such a text, so the simulator has no mark for it.

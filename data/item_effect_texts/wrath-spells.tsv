@@ -4147,6 +4147,7 @@
 54710		Creates a portable mailbox for 10 min. MOLL-E is not destroyed after use.
 54711		Creates a mechanical Scrapbot that repairs equipment and buys nearly anything. The scrapbot leaves after 5 min.
 54721		While applied to target weapon it increases damage dealt by direct spells by 1% and spell critical strike rating by 35. Lasts for 1 hour.
+54730		While applied to target weapon it increases periodic spell power by 50 and increases spell haste rating by 50. Lasts for 1 hour.
 54732		A grand master engineer can overload the knife's battery to attempt to shock a dead player back to life. Cannot be used in combat.
 54736		Permanently attaches a high-powered device to your belt, allowing you to confuse nearby mechanicals. Only a skilled engineer can activate the modified belt. Can only be attached to your own belt, and doing so causes the belt to become soulbound.
 54738		Chance on spell critical hit to increase your critical strike rating by 167 for 10 secs.
@@ -4244,6 +4245,7 @@
 55537		Your Chain Heal heals 1 additional target.
 55538		Your Chain Lightning strikes 1 additional target.
 55539		Your Lava Burst spell gains an additional 10% of your spellpower.
+55540		Reduces your global cooldown when casting your shock spells by 0.5 sec.
 55541		Increases the chance for your Earthliving weapon to trigger by 5%.
 55542		Reduces the cooldown of your Fire Elemental Totem by 5 min.
 55544		Reduces the cooldown of your Fire Nova spell by 3 seconds.
@@ -4618,6 +4620,7 @@
 58500		Bad Clams make you angry.
 58501		Assume the form of an Iron Dwarf for 10 min.
 58502		Haunted Herring makes you scared.
+58503		Restores ${22500} health and 0 mana over 30 sec. If you spend at least 10 seconds eating you will become well fed and appear human for 1 hr or until you are in combat.
 58515		Lays a Watcher's Corpse on the Ahn'kahet Brazier.
 58614		Increases the chance for your Dark Command ability to work successfully by 8%.
 58641		Burn a Festering Corpse at the Fleshwerks.

@@ -1179,6 +1179,7 @@
 21935		Allows an experienced engineer to turn water into a snowball. The Snowmaster requires a day to build up enough chill to freeze another snowball.
 21949		Wounds the target causing them to bleed for 210 damage over 7 sec.
 21950		Right click to recite the words on the scroll.
+21951		Restores 32 mana. Restore 32 times as much if attacking an Earth Elementals, Golems, or Titan-forged enermy.
 21952		Poisons target for 13 Nature damage every 1 sec for 7 sec.
 21954		Removes 1 poison effect.
 21955		Restores 600 health and mana over 10 sec.
@@ -1827,6 +1828,7 @@
 370831		Affix the bolts to your neck, applying a positive or negative charge at random that grants 1% increased damage and healing. This effect stacks while near allies who have a similar charge, and deals Nature damage to allies who have an opposite charge.
 370832		Pierce yourself with the fang, increasing movement speed, attack speed, and cast speed by 15% for 1 hr.
 381599		Summons and dismisses a skeletal steed. This steed is obedient to the summoner and can be used as a mount within Naxxramas. Any hostile action towards the rider forces the steed to run away in fear.
+398117		Open the bag of treats and palm it into your target's pocket, increasing the damage of Beasts against this target by 20.
 398608		Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy, slowing their movement speed by 50% for 12 sec.
 401617		Dig up treasure at the marked location
 401681		Decipher the spell notes with a Comphrehension Primer to learn a new Engraving spell.
@@ -1996,6 +1998,7 @@
 434957		Catch an exotic bug, and keep it as a specimen.
 434994		Combine 10 Conjuror's Pendants and a Soul of the Void near a Void Prism.
 435120		Focus on the Vision to learn a new spell. Requires a glimpse of corrupt knowledge.
+435167		Randomly channels between 0 and 150 health into between 0 and 150 mana every 1 sec for 10 sec.
 435185		Combine the collected Partial Spell Notes into a scroll that will teach a new Engraving spell.
 435218		Make an Offering to the Wind Spirit and show your faith.
 435317		Opens Cougar Cage
@@ -2591,6 +2594,7 @@
 473881		Summons and dismisses a rideable Qiraji battle tank. This is a very fast mount.
 474116		Absorbs ${1906:2374} nature damage. Lasts 15 sec.
 474127		Your damaging non-periodic Nature spell critical strikes have a chance to grant you 40 increased spell damage for 10 sec.
+474142		Your damaging non-periodic spells increase your spell damage by 15 for 15 sec. If the target is player controlled, gain 100 spell penetration for 15 sec instead.
 474196		Your damaging spell casts have a chance to summon Visions of the Qiraji Prophets.
 474236		Next spell cast within 6 sec will cast instantly.
 474386		Removes all movement impairing effects and all effects which cause loss of control of your character.
@@ -2683,6 +2687,7 @@
 1216026		Transmute 100 Blood-Caked Silver Coins into 1 Blood-Caked Gold Coin.
 1216027		Transmute 100 Blood-Caked Copper Coins into 1 Blood-Caked Silver Coin.
 1216968		When struck in combat has a 20% chance of inflicting ${35:65} Nature damage to the attacker.
+1216997		Reduces all damage taken from players and their pets by 5%. This effect cannot be combined from multiple sources.
 1217084		Increases all damage caused against targets in Silithus, Ahn'Qiraj, Eastern Plaguelands, and Naxxramas by 3% and increases critical damage caused against targets in these areas by an additional 3%.
 1217130		Purge satyr corruption from a weakened Mosshoof Courser or Thunderhead Skystormer.
 1217141		Summons and dismisses a rideable Qiraji battle tank. This is a very fast mount.
@@ -2694,6 +2699,7 @@
 1217203		Permanently enchant bracers to increase Agility by 9.
 1217206		Attaches a permanent scope to a bow or gun that increases its damage by 10.
 1217297		Reduces the mana cost of all shapeshifting by 10%.
+1217511		Increases your chance to dodge an attack by 0%.
 1218071		Summon a songflower that grants all your party or raid members 5% increased chance for a melee, ranged, or spell critical and 15 increased attributes for 1 hr. Exclusive with similar world effects. Unaffected by Chronoboons.
 1218072		Grants all your nearby party or raid members 200 increased attack power, 15% increased Stamina, and 3% increased spell critical strike chance for 2 hr. Exclusive with similar world effects. Unaffected by Chronoboons.
 1218073		Grants all your party or raid members 10% increased damage done for 2 hr.
@@ -3034,6 +3040,7 @@
 1231254		Increase Defense by 20 and Armor by 750 for 10 sec.
 1231267		Firing a regular ranged attack at a target prepares you for battle, increasing your Defense by 20 and melee attack speed by 10% for 15 sec.
 1231289		Invoke the Will of the Mountain, increasing physical damage dealt by 5%, armor by 500, and size by 20% for 15 sec.
+1231330		Steals ${475:525} life from up to 5 enemies, granting 30 Strength or Agility per enemy siphoned, stacking up to 5 times.
 1231382		Remaining in Cat Form for 5.2 seconds, causes your Energy Regeneration to increase by 25%.
 1231402		Increases your attack speed by 10% for 15 sec.
 1231417		The blade does not respond to your presence.
@@ -3232,6 +3239,7 @@
 1251948		Increases Spell Healing by 88 for 30 sec.
 1251986		Gain 10 doses of Venomous Blood. Whenever you suffer Bleed damage, one dose is spread to a nearby enemy within 8 yds. Lasts up to 20 sec. Venomous Blood deals 325 Nature damage per dose when it expires.
 1252525		Throw a fragile concoction at the target area, revealing a cloud of Caustic Smog for 12 sec. Enemies standing within the cloud suffer ${31:35} Nature damage every 1 sec.
+1252544		Throw a fragile concoction at the target area, revealing a cloud of Disorienting Smog for 8 sec. Enemies standing within the cloud have their Hit Chance reduced by 10%. Ineffective against targets above level 10.
 1252554		Unleash a belch of dragonfire, dealing 280 Fire damage instantly in a narrow cone in front of you. Affected targets will suffer 35 additional damage every 2 sec for 8 sec.
 1252558		Increases Spell Damage by 105 against Elementals. Lasts 5 min.
 1252559		Increases Attack Power by 180 against Beasts. Lasts 5 min.
