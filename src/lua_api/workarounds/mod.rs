@@ -464,8 +464,6 @@ fn apply_inventory_and_spell_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
     temporary::inventory_query_defaults::apply_bootstrap(lua)?;
     temporary::item_button_helper_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::item_targeting_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::item_upgrade_availability_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::spell_metadata_defaults::apply_bootstrap(lua)?;

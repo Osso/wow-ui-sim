@@ -139,8 +139,6 @@ pub(crate) mod item_button_helper_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod item_quality_color_data_methods;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod item_targeting_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod item_upgrade_availability_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod kiosk_namespace_defaults;

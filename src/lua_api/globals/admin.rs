@@ -1766,8 +1766,6 @@ fn learn_spell(state: &mut LuaState) -> LuaResult<u32> {
         let placed = sim.learn_spell(id);
         #[cfg(feature = "retail-12-1-5")]
         if crate::client_profile::ACTIVE.uses_retail_model() {
-            // INFERRED host wiring: LearnSpell supplies a ranged-ID update input.
-            crate::c_api::c_spell::record_ranged_auto_attack_spell(sim, id);
             sim.usability_watch.mark_dirty();
         }
         placed
@@ -1802,15 +1800,7 @@ pub(crate) fn publish_learned_spell(
 
 fn unlearn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let (was_known, bars) = change_and_compare_bars(state, |sim| {
-        let was_known = sim.unlearn_spell(id);
-        #[cfg(feature = "retail-12-1-5")]
-        if crate::client_profile::ACTIVE.uses_retail_model() {
-            // INFERRED host wiring: UnlearnSpell supplies a ranged-ID removal input.
-            crate::c_api::c_spell::clear_ranged_auto_attack_spell(sim, id);
-        }
-        was_known
-    })?;
+    let (was_known, bars) = change_and_compare_bars(state, |sim| sim.unlearn_spell(id))?;
     if was_known {
         notify_classic_spells_changed(state, &bars)?;
     }

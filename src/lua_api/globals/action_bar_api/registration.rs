@@ -3,6 +3,7 @@ use super::pet_actions::{
     has_pet_action_pet_bar_indices, is_auto_cast_pet_action, is_enabled_auto_cast_pet_action,
     toggle_auto_cast_pet_action,
 };
+use super::targeting::{is_harmful_action, is_helpful_action};
 use super::*;
 #[cfg(not(feature = "client-wrath"))]
 use crate::c_api::action_range_check::enable_action_range_check;

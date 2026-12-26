@@ -295,13 +295,14 @@ fn spell_can_execute_now(
     if st.missing_form(spell_id).is_some() {
         return Ok(false);
     }
-    let target_type = game_data::spell_target_type(spell_id);
     if let Some(unit) = recipient {
-        return Ok(target_type.accepts(unit));
+        return Ok(game_data::spell_accepts(spell_id, unit));
     }
     let target = st.current_target.as_ref();
-    Ok(target_type != SpellTargetType::Harmful
-        || target.is_some_and(|unit| target_type.accepts(unit)))
+    Ok(
+        game_data::spell_target_type(spell_id) != SpellTargetType::Harmful
+            || target.is_some_and(|unit| game_data::spell_accepts(spell_id, unit)),
+    )
 }
 
 fn start_instant_spell_cooldowns(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
@@ -615,14 +616,8 @@ fn send_cast(
 /// The current target if it is a valid target of the spell. UNKNOWN: the native SENT name for a
 /// helpful spell that falls back to the player.
 fn current_target_for(sim: &SimState, spell_id: u32) -> Option<&TargetInfo> {
-    let wants_enemy = match game_data::spell_target_type(spell_id) {
-        SpellTargetType::Harmful => true,
-        SpellTargetType::Helpful => false,
-        SpellTargetType::SelfOnly => return None,
-    };
-    sim.current_target
-        .as_ref()
-        .filter(|unit| unit.is_enemy == wants_enemy)
+    let target = sim.current_target.as_ref();
+    target.filter(|unit| game_data::spell_has_reaction(spell_id, unit))
 }
 
 fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -> LuaResult<()> {

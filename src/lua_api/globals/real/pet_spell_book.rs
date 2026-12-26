@@ -246,10 +246,4 @@ pub(crate) mod book_items {
             1
         })
     }
-
-    pub(crate) fn is_passive(state: &mut LuaState) -> LuaResult<u32> {
-        let passive = slot_spell(state, 1)?.is_some_and(|spell| spell.passive);
-        state.push(Val::Bool(passive));
-        Ok(1)
-    }
 }

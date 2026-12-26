@@ -1,12 +1,12 @@
 //! Spell queries of the Wrath spellbook, action bars and tooltips.
 //! A spell is `(slot, bookType)`, `(name [, rank])` or `(spellID)`.
 
-use super::{Aliases, Functions, flag};
+use super::{Aliases, Functions};
 use crate::c_api::item_spell::spell_link_for_id;
 use crate::lua_api::globals::action_bar_api::spell_cooldown_times;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::wrath_spell_slots::spell_id_argument;
-use crate::lua_api::globals::real::wrath_spellbook::{catalog, icon_path};
+use crate::lua_api::globals::real::wrath_spellbook::icon_path;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state_types::CursorInfo;
 use crate::spell_cast_times::cast_time_ms;
@@ -19,7 +19,6 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetSpellCooldown", get_spell_cooldown),
     ("GetSpellInfo", get_spell_info),
     ("GetSpellLink", get_spell_link),
-    ("IsPassiveSpell", is_passive_spell),
     ("PickupSpell", pickup_spell),
 ];
 
@@ -71,15 +70,6 @@ fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(duration));
     state.push(Val::Num(1.0));
     Ok(3)
-}
-
-fn is_passive_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let id = spell_id_argument(state, "IsPassiveSpell")?;
-    let passive = id
-        .and_then(catalog::spell)
-        .is_some_and(|spell| spell.passive);
-    state.push(flag(passive));
-    Ok(1)
 }
 
 fn pickup_spell(state: &mut LuaState) -> LuaResult<u32> {

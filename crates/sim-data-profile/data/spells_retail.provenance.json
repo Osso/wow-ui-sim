@@ -13,6 +13,8 @@
   "without_icon": 5397,
   "with_subtext": 5812,
   "passive": 17295,
+  "harmful": 63576,
+  "helpful": 233641,
   "without_name": 9,
-  "sha256": "8e4564df4c7c8de386203b56f38986ec8c773a88eba2cadac5b877eb5ce8abe9"
+  "sha256": "c19a23f3415f91263aabbd3f058d6b349b5c8acc9c011ae0a5f23c60faefdada"
 }

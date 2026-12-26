@@ -43,11 +43,11 @@ The current predicate projection uses battle phases 1 or 3 for pet selection, an
 
 ### A_Admin.LearnSpell(spellID) / A_Admin.UnlearnSpell(spellID)
 
-Adds or removes a supplied player-known spell ID. The known-spell queries include this supplied membership as well as the simulator's fixed spellbook data. These inputs do not add spellbook slots or fire events.
+Adds or removes a supplied player-known spell ID. The known-spell queries include this supplied membership as well as the simulator's fixed spellbook data. These inputs do not add spellbook slots or fire events. A ranged auto attack becomes the spell of `C_Spell.IsRangedAutoAttackSpell`.
 
 ### A_Admin.SetSpellTargeting(spellID, classification) (Retail and WoWForever)
 
-Supplies whether a spell is classified as helpful or harmful. Pass `"helpful"`, `"harmful"`, or `nil`; each call replaces that spell's prior classification, and `nil` removes it. `C_Spell.IsSpellHelpful` and `C_Spell.IsSpellHarmful` use this input before the spell table. `C_Item.IsHelpfulItem` and `C_Item.IsHarmfulItem` read only this input for the use spell of the item. It does not create spell or item data.
+Supplies whether a spell is classified as helpful or harmful. Pass `"helpful"`, `"harmful"`, or `nil`; each call replaces that spell's prior classification, and `nil` removes it. `C_Spell.IsSpellHelpful` and `C_Spell.IsSpellHarmful` use this input before the spell table. The queries of items, actions and the spellbook read the same [class](../specs/spell-class.md). It does not create spell or item data.
 
 ### A_Admin.SetSpellInRange(spellID, unit, inRange)
 

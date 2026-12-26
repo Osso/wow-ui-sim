@@ -5,7 +5,7 @@ use super::helpers::{
 };
 use super::item_name_lookup::owned_item_id_by_name;
 use super::item_type::equip_location_token;
-use crate::c_api::c_spell::{SpellTargeting, supplied_spell_targeting};
+use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, ItemKind};
@@ -133,13 +133,19 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_Item")?;
     register_c_item_data_request(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "GetItemSpell", super::get_item_spell)?;
+    register_c_item_methods(
+        state,
+        table_ref,
+        &[
+            ("IsHelpfulItem", c_item_is_helpful_item),
+            ("IsHarmfulItem", c_item_is_harmful_item),
+        ],
+    )?;
     if ACTIVE.shares_retail_12_api() {
         register_c_item_methods(
             state,
             table_ref,
             &[
-                ("IsHelpfulItem", c_item_is_helpful_item),
-                ("IsHarmfulItem", c_item_is_harmful_item),
                 // ItemDocumentation.lua:689-718 (Retail) and 711-740 (Forever).
                 ("GetItemInventoryType", c_item_get_item_inventory_type),
                 (
@@ -217,9 +223,9 @@ fn request_load_item_data(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// INFERRED: R88g9 (native evidence pending). Classify an item's selected use
-// spell with the supplied classification only: no evidence gives the class of an
-// unsupplied use spell. The pinned ItemDocumentation.lua declares AllowedWhenUntainted.
+// The class of the use spell; an item without one is neither. VERIFIED on Retail, PTR, Forever and
+// Mists (clean room answer 324, B1), INFERRED on the other clients. The pinned ItemDocumentation.lua
+// declares AllowedWhenUntainted.
 fn item_spell_classification(
     state: &mut LuaState,
     expected: SpellTargeting,
@@ -229,11 +235,10 @@ fn item_spell_classification(
     let item = super::parse_item_id_key(state, value)
         .ok_or_else(|| runtime_error(format!("C_Item.{api_name}: expected itemInfo")))?;
     let spell = super::item_effects::selected_use_spell(item).map(|(spell, _)| spell);
-    let supplied = match spell {
-        Some(spell) => supplied_spell_targeting(state, spell)?,
-        None => None,
-    };
-    state.push(Val::Bool(supplied == Some(expected)));
+    let sim = borrow_state(state)?;
+    let targeting = spell.and_then(|spell| spell_targeting(&sim, spell));
+    drop(sim);
+    state.push(Val::Bool(targeting == Some(expected)));
     Ok(1)
 }
 

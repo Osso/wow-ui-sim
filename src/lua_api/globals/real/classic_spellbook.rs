@@ -20,7 +20,6 @@ const GLOBALS: &[Global] = &[
     ("GetSpellBookItemInfo", get_item_info),
     ("GetSpellBookItemTexture", get_item_texture),
     ("GetSpellTexture", get_texture),
-    ("IsPassiveSpell", is_passive),
     ("IsSelectedSpellBookItem", is_selected),
 ];
 
@@ -233,15 +232,6 @@ fn get_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 /// No modeled spell is hidden from the book.
 fn is_hidden(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-/// The class trainer data names no passive spell; the rows of the pet book do.
-fn is_passive(state: &mut LuaState) -> LuaResult<u32> {
-    if is_pet_book(state, 2) {
-        return book_items::is_passive(state);
-    }
     state.push(Val::Bool(false));
     Ok(1)
 }
