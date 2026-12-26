@@ -300,7 +300,7 @@ mod mists {
 
     /// `finds(name, id)`: every query by name finds this spell. `misses(name)`: none finds any
     /// and each has the return values of clean-room answer 276, part E.
-    const NAME_QUERIES: &str = r#"
+    const NAME_QUERIES: &str = r##"
         A_Admin.SetPlayerClass(1)
         A_Admin.SetPlayerLevel(70)
         A_Admin.SetSpec(1)
@@ -327,7 +327,7 @@ mod mists {
             assert(select("#", IsSpellInRange(name, "player")) == 0, name)
             assert(macroSpell(name) == nil, name)
         end
-    "#;
+    "##;
 
     /// Clean-room answer 275: a level 70 Arms warrior. An ID is never blocked.
     #[test]
