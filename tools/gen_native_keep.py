@@ -119,9 +119,20 @@ def blank_lines(match):
 
 def without_comments(path, text):
     if path.suffix.lower() == ".xml":
-        return re.sub(r"<!--.*?-->", blank_lines, text, flags=re.S)
+        return xml_code(re.sub(r"<!--.*?-->", blank_lines, text, flags=re.S))
     text = re.sub(r"--\[\[.*?\]\]", blank_lines, text, flags=re.S)
     return re.sub(r"--[^\n]*", "", text)
+
+
+def xml_code(text):
+    """Script bodies, `function` attributes and global key values; line numbers stay."""
+    def code_of(match):
+        tag = match[0]
+        names = re.findall(r"\bfunction=\"([^\"]+)\"", tag)
+        if 'type="global"' in tag:
+            names += re.findall(r"\bvalue=\"([^\"]+)\"", tag)
+        return " ".join(names) + blank_lines(match)
+    return re.sub(r"<[^>]*>", code_of, text)
 
 
 def file_locals(text):
@@ -130,6 +141,24 @@ def file_locals(text):
     groups += re.findall(r"\blocal\s+(?:function\s+)?([\w, ]+)", text)
     names = {name for group in groups for name in re.findall(r"\w+", group)}
     return names - set(re.findall(r"\blocal\s+(\w+)\s*=\s*(?:_G\.)?\1\b", text))
+
+
+# In-game stock uses that do not need the name: the real client does not have it there.
+UNNEEDED_USES = {
+    "C_AzeriteEmpoweredItem.CloseAzeriteEmpoweredItemRespec": "optional field of UIPanelWindows",
+    "C_CombatLog.ClearEventFilters": "alias in Deprecated_CombatLog.lua, value only",
+    "C_CombatLog.GetCurrentEntryInfo": "alias in Deprecated_CombatLog.lua, value only",
+    "C_CombatLog.GetCurrentEventInfo": "alias in Deprecated_CombatLog.lua, value only",
+    "C_CombatLog.GetEntryCount": "alias in Deprecated_CombatLog.lua, value only",
+    "C_CombatLog.ShouldShowCurrentEntry": "alias in Deprecated_CombatLog.lua, value only",
+    "C_Debug.PrintToDebugWindow": "nil check in InterfaceUtil.lua",
+    "C_Debug.ViewInDebugWindow": "nil check in InterfaceUtil.lua",
+    "GetContainerItemID": "Blizzard_BoostTutorial, only in the boost tutorial scenario",
+    "GetContainerItemInfo": "Blizzard_BoostTutorial, only in the boost tutorial scenario",
+    "GetContainerNumSlots": "Blizzard_BoostTutorial, only in the boost tutorial scenario",
+    "GetNumQuestLogEntries": "GameDialogDefs.lua takes C_QuestLog.GetNumQuestLogEntries",
+    "GetQuestLogIndexByID": "TutorialFrame.lua takes C_QuestLog.GetLogIndexForQuestID",
+}
 
 
 def is_definition(name, line):
@@ -165,6 +194,8 @@ def stock_reasons(addons, client, wanted):
         if "APIDocumentation" in str(path):
             continue
         for name, number, defined in names_in(path):
+            if name in UNNEEDED_USES and not defined:
+                continue
             if not wanted(name) or (name in found and (found[name][0] or not defined)):
                 continue
             found[name] = (defined, f"{path.relative_to(addons)}:{number}")
