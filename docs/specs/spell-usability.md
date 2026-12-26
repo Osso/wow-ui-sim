@@ -32,6 +32,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 
 - [ ] Change of class, race, level or specialization: the known spells and the seeded bar follow the class data of the client. A bar that the user changed stays.
 - [ ] Each spell on the seeded bar is known.
+- [ ] The seeded bar also fills the pages of the forms, slots 73-120. This is a scenario choice (INFERRED): natively the server supplies the slots. Mists and Retail: the first twelve known active spells with the page in their [page mask](spell-auto-place.md). Wrath, Era, Anniversary, Forever: a copy of page 1 on page 6 + the bonus bar offset of each known [form](shapeshift-forms.md). Mists uses only the pages of known forms too. The authored paladin bars and PTR, which has no page data, have no form pages.
 - [ ] Retail, PTR, Mists, Forever: the spell of each collected mount is known (INFERRED) and in no book. Test: `the_spell_of_a_mount_is_known_while_the_mount_is_collected`.
 - [ ] Mists, Forever: the spells of the seeded professions (2018, 2575, 2576, 2657) are known until the player abandons the profession. Retail and PTR have them in the catalogue. Test: `the_spells_of_a_profession_are_known_until_it_is_abandoned`.
 - [ ] A change of class, race, level or specialization sends `ACTIONBAR_SLOT_CHANGED` once for each slot whose content changed, and for no other slot. The host verbs and the class and race dropdowns use this one path.
@@ -91,6 +92,7 @@ No simulator state per spell exists for these native conditions, so they do not 
 ## Tests asserting this spec
 
 - `tests/spell_usable.rs`
+- `tests/form_page_seed.rs`
 - `tests/classic_spellbook_sources.rs` (Wrath, Mists, Era, Anniversary)
 - `tests/talent_spec_probes.rs`, `tests/click_targeting.rs`
 - `tests/spell_state_probes.rs`, `tests/c_spell_probes.rs`, `tests/spellbook_catalog_projections.rs`

@@ -45,6 +45,20 @@ impl SimState {
         self.active_form_spell().is_some_and(source::is_stealth)
     }
 
+    /// The action bar pages of the known forms. INFERRED: page 6 plus the bonus bar offset.
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    ))]
+    pub(super) fn form_pages(&self) -> impl Iterator<Item = u32> + '_ {
+        self.form_spells()
+            .filter_map(source::bar_offset)
+            .map(|offset| 6 + offset)
+    }
+
     /// Enter the form, or leave it if it is active and a second cast leaves it. Returns
     /// whether the active form changed.
     pub(crate) fn toggle_shapeshift_form(&mut self, index: usize) -> bool {
@@ -94,6 +108,8 @@ mod source {
         order: i32,
         /// `SpellShapeshiftForm` ID; 0 for an aura, a seal or a presence without a form.
         form: i32,
+        /// 0 for a form without a bonus bar.
+        bar_offset: u32,
         second_cast_leaves: bool,
         /// The spell that this one replaces; 0 for none.
         replaces: u32,
@@ -109,12 +125,13 @@ mod source {
 
     fn parse_row(row: &str) -> (u32, FormSpell) {
         let fields: Option<Vec<i32>> = row.split('\t').map(|field| field.parse().ok()).collect();
-        let Some(&[spell, order, form, _offset, leaves, replaces]) = fields.as_deref() else {
+        let Some(&[spell, order, form, bar_offset, leaves, replaces]) = fields.as_deref() else {
             panic!("shapeshift form table: bad row {row:?}");
         };
         let form_spell = FormSpell {
             order,
             form,
+            bar_offset: bar_offset as u32,
             second_cast_leaves: leaves == 1,
             replaces: replaces as u32,
         };
@@ -125,6 +142,11 @@ mod source {
         form_spells()
             .get(&spell_id)
             .is_none_or(|spell| spell.second_cast_leaves)
+    }
+
+    pub(super) fn bar_offset(spell_id: u32) -> Option<u32> {
+        let spell = form_spells().get(&spell_id)?;
+        (spell.bar_offset != 0).then_some(spell.bar_offset)
     }
 
     pub(super) fn is_stealth(spell_id: u32) -> bool {

@@ -19,7 +19,7 @@
 
 ## Known gaps
 
-- The table has the bonus bar offset of each form, but no code reads it: the page of a form is not modeled.
+- The bonus bar offset of the table selects only the [seeded form pages](spell-usability.md). A form does not show its page yet.
 - UNKNOWN: which form a new warrior or monk has. The simulator starts without one.
 - The active state of a paladin aura does not follow the buff: a second cast makes the button inactive and the buff stays.
 

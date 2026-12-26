@@ -3,6 +3,8 @@
 
 use crate::c_api::action_macros::{clear_slot, macro_at_action_slot};
 use crate::lua_api::state::SimState;
+use std::collections::HashMap;
+use std::sync::OnceLock;
 
 const SLOTS_PER_PAGE: u32 = 12;
 /// Slots 61-72, for a spell that no page of its mask took.
@@ -75,13 +77,22 @@ fn may_place(sim: &SimState, spell: u32) -> bool {
 
 /// No row and an empty mask are page 1.
 fn page_mask(spell: u32) -> u32 {
-    PAGE_MASKS
-        .lines()
-        .filter_map(|line| line.split_once('\t'))
-        .find(|(id, _)| id.parse() == Ok(spell))
-        .and_then(|(_, mask)| mask.parse().ok())
+    static MASKS: OnceLock<HashMap<u32, u32>> = OnceLock::new();
+    let masks = MASKS.get_or_init(|| {
+        let rows = PAGE_MASKS.lines().filter_map(|line| line.split_once('\t'));
+        rows.filter_map(|(id, mask)| Some((id.parse().ok()?, mask.parse().ok()?)))
+            .collect()
+    });
+    masks
+        .get(&spell)
+        .copied()
         .filter(|&mask| mask != 0)
         .unwrap_or(1)
+}
+
+#[cfg(any(feature = "client-mists", feature = "client-retail"))]
+pub(crate) fn has_page(spell: u32, page: u32) -> bool {
+    page_mask(spell) & (1 << (page - 1)) != 0
 }
 
 /// The page of the main bar. `None` when the player turned to another page.

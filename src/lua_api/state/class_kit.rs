@@ -59,9 +59,10 @@ fn replace_on_bar(bar: &mut HashMap<u32, u32>, replaced: &[u32], new_spell: u32)
     }
 }
 
-fn numbered(spells: impl Iterator<Item = u32>) -> HashMap<u32, u32> {
-    // The main action bar has twelve slots.
-    (1..).zip(spells.take(12)).collect()
+fn fill_page(bar: &mut HashMap<u32, u32>, page: u32, spells: impl Iterator<Item = u32>) {
+    const SLOTS: u32 = 12;
+    let first = (page - 1) * SLOTS + 1;
+    bar.extend((first..first + SLOTS).zip(spells));
 }
 
 /// Classic and Forever: the class spells of the level are learned. The bar holds the
@@ -75,7 +76,7 @@ fn numbered(spells: impl Iterator<Item = u32>) -> HashMap<u32, u32> {
     feature = "client-wowforever"
 ))]
 mod source {
-    use super::{HashMap, SimState, numbered};
+    use super::{HashMap, SimState, fill_page};
     use crate::class_spellbook as class_data;
     use std::collections::HashSet;
 
@@ -90,9 +91,36 @@ mod source {
         }
         let mut spells = class_data::bar_candidates(sim);
         spells.sort_unstable();
+        let mut bar = HashMap::new();
+        fill_page(&mut bar, 1, one_rank_each(&spells, |_| true));
+        for page in sim.form_pages() {
+            let is_wanted = |spell| belongs_on(spell, page);
+            fill_page(&mut bar, page, one_rank_each(&spells, is_wanted));
+        }
+        bar
+    }
+
+    type Candidate = (i32, u32, &'static str);
+
+    fn one_rank_each(
+        spells: &[Candidate],
+        is_wanted: impl Fn(u32) -> bool,
+    ) -> impl Iterator<Item = u32> {
         let mut names = HashSet::new();
-        spells.retain(|&(_, _, name)| names.insert(name));
-        numbered(spells.into_iter().map(|(_, spell, _)| spell))
+        let spells = spells.iter().filter(move |spell| is_wanted(spell.1));
+        spells
+            .filter(move |spell| names.insert(spell.2))
+            .map(|spell| spell.1)
+    }
+
+    /// Mists: the spells that the client data puts on the page.
+    #[cfg(feature = "client-mists")]
+    use crate::spell_auto_place::has_page as belongs_on;
+
+    /// Without page data the page of a form is a copy of the first page.
+    #[cfg(not(feature = "client-mists"))]
+    fn belongs_on(_spell: u32, _page: u32) -> bool {
+        true
     }
 }
 
@@ -118,7 +146,16 @@ mod source {
         #[cfg(feature = "retail-12-1-5")]
         if sim.player.class_index != 2 {
             use crate::lua_api::globals::spellbook_data::starter_class_actions;
-            return super::numbered(starter_class_actions(sim));
+            let mut bar = HashMap::new();
+            super::fill_page(&mut bar, 1, starter_class_actions(sim));
+            // The pages that a form shows. PTR has no page data.
+            #[cfg(feature = "client-retail")]
+            for page in 7..=10 {
+                let spells = starter_class_actions(sim)
+                    .filter(|&spell| crate::spell_auto_place::has_page(spell, page));
+                super::fill_page(&mut bar, page, spells);
+            }
+            return bar;
         }
         let _ = sim;
         default_action_bars()
