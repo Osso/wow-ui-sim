@@ -572,6 +572,7 @@ pub struct SimState {
     /// Explicit spell-ID usability inputs; missing entries classify as usable.
     pub spell_action_usability: HashMap<u32, crate::c_api::action_usability::ActionUsability>,
     pub usability_watch: crate::c_api::action_usability::UsabilityWatch,
+    pub stock_watch: crate::c_api::owned_stock::StockWatch,
     pub action_outfits: HashMap<u32, i64>,
     pub action_macros: HashMap<u32, u32>,
     pub equipped_gear_outfit_action_slots: HashSet<u32>,

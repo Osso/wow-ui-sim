@@ -186,6 +186,7 @@ impl WowLuaEnv {
             post_startup_exec_hook: RefCell::new(None),
         };
         env.install_final_runtime_globals();
+        crate::c_api::owned_stock::accept_stock(&mut env.state.borrow_mut());
         crate::logging::eprintln_elapsed("[Startup] WowLuaEnv::new complete");
         Ok(env)
     }

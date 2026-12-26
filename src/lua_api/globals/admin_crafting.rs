@@ -9,18 +9,19 @@
 
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_upgrade_eligibility::discard_location;
+use crate::c_api::new_items::publish_bag_receipts;
 use crate::lua_api::globals::missing_surface::professions::{
     abandon_profession_impl, relearn_profession_impl,
 };
 use crate::lua_api::globals::profession_data;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_inventory::BagItem;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn learn_recipe(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = i32::from_stack(state, 1)?;
@@ -92,7 +93,8 @@ pub(super) fn set_spell_reagent(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_reagent_count(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = u32::from_stack(state, 1)?;
     let qty = i32::from_stack(state, 2)?;
-    apply_reagent_count(state, item_id, qty);
+    let bags = apply_reagent_count(&mut *borrow_state_mut(state)?, item_id, qty);
+    publish_bag_receipts(state, bags)?;
     Ok(0)
 }
 
@@ -115,9 +117,15 @@ pub(super) fn seed_reagents_for_recipe(state: &mut LuaState) -> LuaResult<u32> {
     for r in &recipe.reagents {
         seed_reagent_plan(&mut plan, r, count);
     }
+    let mut bags = BTreeSet::new();
     for (item_id, qty) in plan {
-        apply_reagent_count(state, item_id, qty);
+        bags.extend(apply_reagent_count(
+            &mut *borrow_state_mut(state)?,
+            item_id,
+            qty,
+        ));
     }
+    publish_bag_receipts(state, bags)?;
     state.push(Val::Bool(true));
     Ok(1)
 }
@@ -133,30 +141,23 @@ fn seed_reagent_plan(
     }
 }
 
-fn apply_reagent_count(state: &mut LuaState, item_id: u32, qty: i32) {
-    let existing_slots = collect_slots_for_item(state, item_id);
-    let mut sim = match borrow_state_mut(state) {
-        Ok(sim) => sim,
-        Err(_) => return,
-    };
+/// Returns the changed bags.
+fn apply_reagent_count(sim: &mut SimState, item_id: u32, qty: i32) -> BTreeSet<i32> {
+    let slots = collect_slots_for_item(sim, item_id);
+    let mut bags: BTreeSet<i32> = slots.iter().map(|&(bag, _)| bag).collect();
     sim.usability_watch.mark_dirty();
-    if qty <= 0 {
-        for key in existing_slots {
-            remove_reagent_slot(&mut sim, key);
-        }
-        return;
+    // The first stack holds the new total.
+    let kept = slots.first().filter(|_| qty > 0);
+    for &slot in slots.iter().skip(usize::from(kept.is_some())) {
+        remove_reagent_slot(sim, slot);
     }
-    if let Some(first_key) = existing_slots.first() {
-        // Collapse extras, then set the primary stack to the new total.
-        for key in existing_slots.iter().skip(1) {
-            remove_reagent_slot(&mut sim, *key);
-        }
-        if let Some(slot) = sim.bag_items.get_mut(first_key) {
-            slot.stack_count = qty;
-        }
-        return;
+    if let Some(stack) = kept.and_then(|slot| sim.bag_items.get_mut(slot)) {
+        stack.stack_count = qty;
+    } else if qty > 0 {
+        insert_reagent_stack(sim, item_id, qty);
+        bags.insert(0);
     }
-    insert_reagent_stack(&mut sim, item_id, qty);
+    bags
 }
 
 fn remove_reagent_slot(sim: &mut SimState, key: (i32, i32)) {
@@ -181,10 +182,7 @@ fn insert_reagent_stack(sim: &mut SimState, item_id: u32, qty: i32) {
     );
 }
 
-fn collect_slots_for_item(state: &LuaState, item_id: u32) -> Vec<(i32, i32)> {
-    let Ok(sim) = borrow_state(state) else {
-        return Vec::new();
-    };
+fn collect_slots_for_item(sim: &SimState, item_id: u32) -> Vec<(i32, i32)> {
     let mut keys: Vec<(i32, i32)> = sim
         .bag_items
         .iter()

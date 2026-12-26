@@ -171,7 +171,7 @@ fn publish_bag_refresh(state: &mut LuaState, bag: i32, change: BagChange) -> Lua
     if ACTIVE != ClientProfile::Wrath {
         dispatch_event_now(state, "BAG_CONTAINER_UPDATE", &[])?;
     }
-    dispatch_event_now(state, "BAG_UPDATE_DELAYED", &[])
+    crate::c_api::owned_stock::publish_bag_update_delayed(state)
 }
 
 /// `PutItemInBag(invSlot)`: a held bag goes into the slot, another held item into

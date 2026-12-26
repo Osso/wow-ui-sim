@@ -17,6 +17,7 @@ use crate::lua_bridge::stack_val;
 use rilua::table_security::{unwrap_secret, wrap_host_secret_number, wrap_host_secret_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use std::collections::BTreeSet;
 
 const DISPLAY_API: &str = "C_ActionBar.GetActionDisplayCount";
 const USE_API: &str = "C_ActionBar.GetActionUseCount";
@@ -202,10 +203,13 @@ fn push_slot_test(
     Ok(1)
 }
 
-/// The count or the charges of the item changed: its slots, also those of a macro, are read again.
+/// The count or the charges of the items changed: their slots, also those of a macro, are read again.
 /// VERIFIED on Retail and Mists (clean room answer 308, C and E).
-pub(crate) fn refresh_item_slots(state: &mut LuaState, item_id: u32) -> LuaResult<()> {
-    for slot in item_slots(state, item_id)? {
+pub(crate) fn refresh_item_slots(state: &mut LuaState, items: &BTreeSet<u32>) -> LuaResult<()> {
+    if items.is_empty() {
+        return Ok(());
+    }
+    for (slot, item_id) in item_slots(state, items)? {
         show_learned_spell(&mut *borrow_state_mut(state)?, slot, item_id);
         let argument = Val::Num(f64::from(slot));
         dispatch_event_now(state, "ACTIONBAR_SLOT_CHANGED", &[argument])?;
@@ -213,7 +217,7 @@ pub(crate) fn refresh_item_slots(state: &mut LuaState, item_id: u32) -> LuaResul
     Ok(())
 }
 
-fn item_slots(state: &mut LuaState, item_id: u32) -> LuaResult<Vec<u32>> {
+fn item_slots(state: &mut LuaState, items: &BTreeSet<u32>) -> LuaResult<Vec<(u32, u32)>> {
     let mut candidates: Vec<u32> = {
         let sim = borrow_state(state)?;
         let macros = sim.action_macros.keys();
@@ -226,8 +230,10 @@ fn item_slots(state: &mut LuaState, item_id: u32) -> LuaResult<Vec<u32>> {
     candidates.sort_unstable();
     let mut slots = Vec::new();
     for slot in candidates {
-        if action_target(state, slot)? == Some(MacroTarget::Item(item_id)) {
-            slots.push(slot);
+        if let Some(MacroTarget::Item(item_id)) = action_target(state, slot)?
+            && items.contains(&item_id)
+        {
+            slots.push((slot, item_id));
         }
     }
     Ok(slots)

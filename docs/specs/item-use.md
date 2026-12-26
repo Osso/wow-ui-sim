@@ -36,7 +36,7 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 
 - [ ] A cast that succeeds takes one charge. A negative `ItemEffect.Charges` takes one item from the stack with its last charge; an item with a positive value stays with 0 charges; 0 takes nothing. A stopped or refused cast takes nothing.
 - [ ] The charges belong to the stack and move with it (VERIFIED, answer 309: one set of values for each stack). Choices of the simulator: a split copies the charges, stacks with different charges do not join, and after the last charge of a stack the other pieces are full again.
-- [ ] A change of the charges sends `ACTIONBAR_SLOT_CHANGED` for each slot of the item, also of a macro, then `ACTIONBAR_UPDATE_COOLDOWN` and `BAG_UPDATE_COOLDOWN`, and no `BAG_UPDATE`. A change of the stack sends the slot events, `BAG_UPDATE` and `BAG_UPDATE_DELAYED`, and on Retail `ITEM_COUNT_CHANGED` (VERIFIED, answers 308 and 309).
+- [ ] A change of the charges sends `ACTIONBAR_SLOT_CHANGED` for each slot of the item, also of a macro, then `ACTIONBAR_UPDATE_COOLDOWN` and `BAG_UPDATE_COOLDOWN`, and no `BAG_UPDATE` (VERIFIED, answers 308 and 309). A change of the stack sends [the events of each change of the owned items](owned-item-events.md).
 
 ### Tooltip
 
@@ -69,7 +69,6 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 ## Known gaps
 
 - A Hearthstone runs its cast and its cooldown, but the player does not travel.
-- Only the use of an item sends the slot events and `ITEM_COUNT_CHANGED`. Loot, purchase, trade and mail also change stacks, and do not send them.
 - PTR and the original clients have no `Use:` line in the tooltip of an item, so no line for the charges.
 - Food, drink and most potions have no effect on health, mana or auras.
 - The error text of a normal spell on cooldown is UNKNOWN; it sends `UNIT_SPELLCAST_FAILED` only.

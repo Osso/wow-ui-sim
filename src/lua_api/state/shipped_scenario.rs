@@ -73,6 +73,7 @@ impl SimState {
             self.seed_vanilla_skills();
         }
         self.seed_scenario_mail();
+        crate::c_api::owned_stock::accept_stock(self);
     }
 
     #[cfg(feature = "client-retail")]
