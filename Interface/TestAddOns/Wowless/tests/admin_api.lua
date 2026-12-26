@@ -286,9 +286,9 @@ end)
 -- Buffs
 -- ============================================================================
 
--- Only Wrath has no C_UnitAuras; newer clients have no UnitBuff.
+-- Clients without UnitBuff have C_UnitAuras.
 local function firstBuffName()
-    if not C_UnitAuras then
+    if UnitBuff then
         return (UnitBuff("player", 1))
     end
     local aura = C_UnitAuras.GetBuffDataByIndex("player", 1)
