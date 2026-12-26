@@ -232,9 +232,10 @@ fn hidden_type_specific_method(widget_type: WidgetType, name: &str) -> Option<bo
         "AllowAttributeChanges" => Some(is_region(widget_type)),
         "SetHyperlinkCompareItem" => Some(widget_type != WidgetType::GameTooltip),
         "GetHitRectThickness" | "SetHitRectThickness" => Some(widget_type != WidgetType::Line),
-        "ClearText" | "GetScaleAnimationMode" | "SetScaleAnimationMode" => {
+        "ClearText" | "GetScaleAnimationMode" | "SetScaleAnimationMode" | "SetTextToFit" => {
             Some(widget_type != WidgetType::FontString)
         }
+        "SetFormattedText" => Some(widget_type == WidgetType::EditBox),
         _ => None,
     }
 }

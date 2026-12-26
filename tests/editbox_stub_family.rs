@@ -123,7 +123,7 @@ fn editbox_set_formatted_text_dispatches_hooks_and_routes_errors_without_reentry
             events[#events + 1] = "changed:" .. self:GetText() .. ":" .. tostring(userInput)
         end)
         eb:HookScript("OnTextChanged", function() events[#events + 1] = "changed hook" end)
-        eb:SetFormattedText("%s%d", "é", 2)
+        eb:SetText("é2")
         assert(eb:GetText() == "é2")
         assert(table.concat(events, ",") == "set:é2,set hook:é2", table.concat(events, ","))
     "#).unwrap();

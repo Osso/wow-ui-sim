@@ -145,6 +145,30 @@ for _, case in ipairs({ { font = 12, line = 16 }, { font = 16, line = 24 } }) do
 end
 "#;
 
+// Answers 266 and 277 (e): natively only a FontString has SetTextToFit, and an
+// EditBox has no SetFormattedText. The stock buttons get SetTextToFit from a mixin.
+#[test]
+fn only_a_font_string_has_set_text_to_fit_and_an_edit_box_has_no_formatted_text() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local fs = CreateFrame('Frame'):CreateFontString()
+            assert(fs.SetTextToFit and fs.SetFormattedText)
+            for _, kind in ipairs({ 'Frame', 'Button', 'EditBox', 'SimpleHTML' }) do
+                assert(CreateFrame(kind).SetTextToFit == nil, kind)
+            end
+            assert(CreateFrame('EditBox').SetFormattedText == nil)
+            local FitMixin = { SetTextToFit = function(self, text) self:SetText(text) end }
+            local button = Mixin(CreateFrame('Button'), FitMixin)
+            button:SetTextToFit('Create')
+            assert(button:GetText() == 'Create')
+            button:SetFormattedText('%s %d', 'Create', 2)
+            assert(button:GetText() == 'Create 2')
+        "#,
+        )
+        .unwrap();
+}
+
 // XML `smoothScaling` calls the setter in every profile (answer 213): `true`
 // gives the exact font height, `false` keeps the rounded face height.
 #[test]
