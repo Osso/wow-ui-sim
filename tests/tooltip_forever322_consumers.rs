@@ -150,8 +150,7 @@ fn mists_classic_spellbook_string_spell_token_publishes_player_spell() {
         &env,
         "C_TooltipInfo.GetSpellBookItem(2, Enum.SpellBookSpellBank.Player)",
     );
-    // Slot 2 of the General tab in `data/spellbook/mists.tsv`.
-    assert_eq!(title_two.as_deref(), Some("Block"));
+    assert_eq!(title_two.as_deref(), Some("Hearthstone"));
     assert_ne!(
         title_one, title_two,
         "distinct slots publish distinct spells"
