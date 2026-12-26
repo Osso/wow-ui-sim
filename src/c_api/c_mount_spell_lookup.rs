@@ -64,7 +64,7 @@ fn mount_link(world: &WorldState, mount: &MountData) -> Option<String> {
             ));
         }
     };
-    let caption = find_mount_spell_caption(mount.spell_id);
+    let caption = crate::spell_lookup::item_spell_name(mount.spell_id);
     Some(format_mount_link(mount.spell_id, &selection, caption))
 }
 
@@ -107,14 +107,6 @@ fn display_passes(row: &MountDisplayRow, inputs: &RetailMountLinkInputs) -> bool
         }
         None => false,
     }
-}
-
-fn find_mount_spell_caption(spell_id: u32) -> Option<&'static str> {
-    use sim_data_profile::item_effects::ITEM_SPELL_NAMES;
-    let index = ITEM_SPELL_NAMES
-        .binary_search_by_key(&spell_id, |&(id, _)| id)
-        .ok()?;
-    Some(ITEM_SPELL_NAMES[index].1)
 }
 
 // VERIFIED 70688/70707: a missing name record gives present empty text. An empty

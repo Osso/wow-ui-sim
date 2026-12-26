@@ -98,6 +98,127 @@ fn a_spell_that_does_not_exist_casts_nothing() {
         .expect("casts without a spell");
 }
 
+/// A spell that `CastSpellByID` casts, with the cast time of the client's `SpellCastTimes`.
+struct ClientSpell {
+    id: u32,
+    name: &'static str,
+    millis: u32,
+}
+
+const MOUNT: ClientSpell = ClientSpell {
+    id: 23227,
+    name: "Swift Palomino",
+    millis: if cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )) {
+        3000
+    } else {
+        1500
+    },
+};
+
+/// The use spell of item 118 (Minor Healing Potion). No client has a simulator record of it.
+const USABLE_ITEM: ClientSpell = ClientSpell {
+    id: 439,
+    name: "Healing Potion",
+    millis: 0,
+};
+
+/// The time on Era and Anniversary changes with the level by an unknown formula: 0.
+const RECIPE: ClientSpell = ClientSpell {
+    id: 2660,
+    name: "Rough Sharpening Stone",
+    millis: if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        2000
+    } else if cfg!(feature = "client-wowforever") {
+        5125
+    } else if cfg!(any(feature = "client-mists", feature = "client-wrath")) {
+        1500
+    } else {
+        0
+    },
+};
+
+/// The spell of toy 13379.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+const TOY: ClientSpell = ClientSpell {
+    id: if cfg!(feature = "client-mists") {
+        18400
+    } else {
+        182346
+    },
+    name: "Piccolo of the Flaming Fire",
+    millis: 0,
+};
+
+fn assert_casts(spell: &ClientSpell) {
+    let env = env();
+    let events: String = env
+        .eval(&format!(
+            r#"
+            local events = {{}}
+            local frame = CreateFrame("Frame")
+            for _, name in ipairs({{ "SENT", "START", "SUCCEEDED", "FAILED", "FAILED_QUIET" }}) do
+                frame:RegisterEvent("UNIT_SPELLCAST_" .. name)
+            end
+            frame:SetScript("OnEvent", function(_, event)
+                table.insert(events, (event:gsub("UNIT_SPELLCAST_", "")))
+            end)
+            CastSpellByID({})
+            return table.concat(events, " ")
+            "#,
+            spell.id
+        ))
+        .expect("CastSpellByID");
+    if spell.millis == 0 {
+        assert_eq!(events, "SENT SUCCEEDED", "{}", spell.name);
+        return;
+    }
+    assert_eq!(events, "SENT START", "{}", spell.name);
+    let state = env.state().borrow();
+    let cast = state.casting.as_ref().expect("a running cast");
+    assert_eq!(cast.spell_name, spell.name);
+    assert_eq!((cast.duration * 1000.0).round() as u32, spell.millis);
+}
+
+#[test]
+fn the_spells_of_a_mount_an_item_and_a_recipe_are_cast() {
+    for spell in [MOUNT, USABLE_ITEM, RECIPE] {
+        assert_casts(&spell);
+    }
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn the_spell_of_a_toy_is_cast() {
+    assert_casts(&TOY);
+}
+
+/// The clients with a mount journal, whose default state has this mount collected.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_name_of_a_collected_mount_is_cast() {
+    let env = env();
+    env.exec(r#"CastSpellByName("Swift Palomino")"#)
+        .expect("CastSpellByName");
+    assert_eq!(cast_marker(&env).as_deref(), Some(MOUNT.name));
+}
+
 /// Fireball is in the spell table of each client, but a paladin does not know it.
 #[cfg(feature = "client-retail")]
 #[test]

@@ -64,9 +64,9 @@ const AUTO_ATTACK_NAME: &str = "Auto Attack";
 const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
 
 fn spell_name(spell_id: u32) -> String {
-    crate::spell_lookup::get_spell(spell_id)
-        .map(|spell| spell.name.to_string())
-        .unwrap_or_else(|| format!("Spell {spell_id}"))
+    crate::spell_lookup::get_spell_name(spell_id)
+        .or_else(|| crate::spell_lookup::item_spell_name(spell_id))
+        .map_or_else(|| format!("Spell {spell_id}"), str::to_string)
 }
 
 fn spell_icon(spell_id: u32) -> String {
@@ -360,7 +360,8 @@ pub(crate) fn execute_spell_by_id(state: &mut LuaState, spell_id: u32) -> LuaRes
     execute_spell(state, spell_id, None)
 }
 
-/// An ID without a spell record casts nothing and sends no event (INFERRED).
+/// An ID that the client does not have casts nothing and sends no event (INFERRED). A spell of
+/// the client without a simulator record is cast with its own cast time.
 fn execute_spell(
     state: &mut LuaState,
     spell_id: u32,
@@ -369,7 +370,7 @@ fn execute_spell(
     if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {
         return open_spell_profession(state, spell_id, skill_line_id);
     }
-    if crate::spell_lookup::get_spell(spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(spell_id) {
         return Ok(());
     }
 
@@ -554,14 +555,11 @@ fn start_timed_spell_cast(
     Ok(true)
 }
 
-/// Start the channel of a known spell that has one: at once, or after its cast time.
+/// Start the channel of a spell that has one: at once, or after its cast time.
 pub(crate) fn start_spell_channel(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     let Some(millis) = crate::spell_channel_times::channel_time_ms(spell_id) else {
         return Ok(());
     };
-    if crate::spells::get_spell(spell_id).is_none() {
-        return Ok(());
-    }
     let duration = f64::from(millis) / 1000.0;
     let mut channel = cast_payload(
         spell_id,
@@ -824,12 +822,14 @@ fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
 }
 
 /// The spell that `CastSpellByName` casts. VERIFIED (Retail, answer 248 section 4): the lookup of
-/// the macros, so only a known spell.
+/// the macros, so only a known spell, also of a mount. INFERRED: the other clients find a known
+/// mount too.
 fn castable_spell_by_name(state: &mut LuaState, name: &str) -> Option<u32> {
     if cfg!(feature = "client-retail") {
         known_macro_spell(state, name)
     } else {
         resolve_spell_id_by_name(state, name)
+            .or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
     }
 }
 
