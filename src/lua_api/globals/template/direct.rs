@@ -10,9 +10,11 @@ mod frame_level;
 
 pub use editbox::apply_xml_editbox_attributes;
 mod message_frame;
+mod node_flags;
 mod xml_region_anchor;
 
 pub use message_frame::apply_xml_message_frame_attributes;
+pub(crate) use node_flags::apply_node_flags;
 
 pub(crate) use xml_region_anchor::{relative_frame_for_xml, relative_key_for_xml};
 
@@ -300,42 +302,6 @@ pub fn set_scale(state: &Rc<RefCell<SimState>>, frame_id: u64, scale: f32) {
     s.widgets.mark_rect_dirty(frame_id);
 }
 
-/// Set top-level show ordering directly.
-pub fn set_toplevel(state: &Rc<RefCell<SimState>>, frame_id: u64, toplevel: bool) {
-    state.borrow_mut().set_frame_toplevel(frame_id, toplevel);
-}
-
-/// Set enableMouse directly.
-pub fn enable_mouse(state: &Rc<RefCell<SimState>>, frame_id: u64, enable: bool) {
-    let mut s = state.borrow_mut();
-    if let Some(frame) = s.widgets.get_mut(frame_id) {
-        frame.set_mouse_enabled(enable);
-    }
-}
-
-/// Set hit rect insets directly.
-pub fn set_hit_rect_insets(
-    state: &Rc<RefCell<SimState>>,
-    frame_id: u64,
-    left: f32,
-    right: f32,
-    top: f32,
-    bottom: f32,
-) {
-    let mut s = state.borrow_mut();
-    if let Some(frame) = s.widgets.get_mut(frame_id) {
-        frame.hit_rect_insets = (left, right, top, bottom);
-    }
-}
-
-/// Set clamped to screen directly.
-pub fn set_clamped_to_screen(state: &Rc<RefCell<SimState>>, frame_id: u64, clamped: bool) {
-    let mut s = state.borrow_mut();
-    if let Some(frame) = s.widgets.get_mut(frame_id) {
-        frame.clamped_to_screen = clamped;
-    }
-}
-
 /// Set frame ID (from XML `id` attribute) directly.
 pub fn set_id(state: &Rc<RefCell<SimState>>, frame_id: u64, id: i32) {
     let mut s = state.borrow_mut();
@@ -445,26 +411,6 @@ pub fn apply_xml_hidden(
     }
 }
 
-/// Resolve and apply toplevel from template chain + instance XML.
-pub fn apply_xml_toplevel(
-    state: &Rc<RefCell<SimState>>,
-    frame_id: u64,
-    frame: &FrameXml,
-    inherits: &str,
-) {
-    let toplevel = frame.toplevel.or_else(|| {
-        if inherits.is_empty() {
-            return None;
-        }
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .find_map(|e| e.frame.toplevel)
-    });
-    if toplevel == Some(true) {
-        set_toplevel(state, frame_id, true);
-    }
-}
-
 /// Resolve and apply roleset tags from template chain + instance XML.
 pub fn apply_xml_roleset(
     state: &Rc<RefCell<SimState>>,
@@ -531,72 +477,6 @@ pub fn apply_xml_scale(
     }
 }
 
-/// Resolve and apply enableMouse from template chain + instance XML.
-pub fn apply_xml_enable_mouse(
-    state: &Rc<RefCell<SimState>>,
-    frame_id: u64,
-    frame: &FrameXml,
-    inherits: &str,
-) {
-    let mut em = frame.enable_mouse;
-    if em.is_none() && !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
-            if let Some(e) = entry.frame.enable_mouse {
-                em = Some(e);
-            }
-        }
-    }
-    if let Some(enabled) = em {
-        enable_mouse(state, frame_id, enabled);
-    }
-}
-
-/// Apply the motion-only input attribute without changing mouse click input.
-pub(crate) fn apply_xml_enable_mouse_motion(
-    state: &Rc<RefCell<SimState>>,
-    frame_id: u64,
-    frame: &FrameXml,
-    inherits: &str,
-) {
-    let enabled = frame.enable_mouse_motion.or_else(|| {
-        if inherits.is_empty() {
-            return None;
-        }
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .rev()
-            .find_map(|entry| entry.frame.enable_mouse_motion)
-    });
-    let Some(enabled) = enabled else { return };
-    if let Some(frame) = state.borrow_mut().widgets.get_mut(frame_id) {
-        frame.mouse_motion_enabled = enabled;
-    }
-}
-
-/// An XML wheel script enables wheel input by default. Explicit opt-out leaves
-/// the input flag alone, including when a template already enabled it.
-pub(crate) fn apply_xml_mouse_wheel_script(
-    state: &Rc<RefCell<SimState>>,
-    frame_id: u64,
-    scripts: &crate::xml::ScriptsXml,
-) {
-    let Some(script) = scripts.on_mouse_wheel.last() else {
-        return;
-    };
-    if script.auto_enable_input == Some(false)
-        || crate::loader::helpers::script_clears_handler(script)
-    {
-        return;
-    }
-    let mut state = state.borrow_mut();
-    if let Some(frame) = state.widgets.get_mut(frame_id)
-        && !frame.mouse_wheel_enabled
-    {
-        frame.mouse_wheel_enabled = true;
-        state.queue_hit_grid_eligibility_change(frame_id);
-    }
-}
-
 /// Apply the Button XML motion flag, preserving explicit false overrides.
 pub fn apply_xml_motion_scripts_while_disabled(
     state: &Rc<RefCell<SimState>>,
@@ -639,28 +519,6 @@ pub fn apply_xml_register_for_clicks(
         .collect();
     if let Some(frame) = state.borrow_mut().widgets.get_mut(frame_id) {
         frame.registered_click_buttons = buttons;
-    }
-}
-
-/// Resolve and apply enableKeyboard from template chain + instance XML.
-pub fn apply_xml_enable_keyboard(
-    state: &Rc<RefCell<SimState>>,
-    frame_id: u64,
-    frame: &FrameXml,
-    inherits: &str,
-) {
-    let mut enabled = frame.enable_keyboard;
-    if enabled.is_none() && !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
-            if let Some(template_enabled) = entry.frame.enable_keyboard {
-                enabled = Some(template_enabled);
-            }
-        }
-    }
-    if let Some(enabled) = enabled
-        && let Some(frame) = state.borrow_mut().widgets.get_mut(frame_id)
-    {
-        frame.keyboard_enabled = enabled;
     }
 }
 
@@ -770,20 +628,6 @@ pub fn apply_xml_clips_children(
     }
 }
 
-/// Apply hitRectInsets from instance XML (no template chain resolution).
-pub fn apply_xml_hit_rect_insets(state: &Rc<RefCell<SimState>>, frame_id: u64, frame: &FrameXml) {
-    if let Some(insets) = frame.hit_rect_insets() {
-        set_hit_rect_insets(
-            state,
-            frame_id,
-            insets.left(),
-            insets.right(),
-            insets.top(),
-            insets.bottom(),
-        );
-    }
-}
-
 /// Apply text insets from instance XML, else from the nearest template in
 /// the chain that sets them (SearchBoxTemplate's `<TextInsets left="16"/>`).
 pub fn apply_xml_text_insets(
@@ -804,26 +648,6 @@ pub fn apply_xml_text_insets(
         && let Some(frame) = state.borrow_mut().widgets.get_mut_visual(frame_id)
     {
         frame.editbox_text_insets = (insets.left(), insets.right(), insets.top(), insets.bottom());
-    }
-}
-
-/// Resolve and apply clampedToScreen from template chain + instance XML.
-pub fn apply_xml_clamped_to_screen(
-    state: &Rc<RefCell<SimState>>,
-    frame_id: u64,
-    frame: &FrameXml,
-    inherits: &str,
-) {
-    let mut clamped = frame.clamped_to_screen;
-    if clamped.is_none() && !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
-            if let Some(c) = entry.frame.clamped_to_screen {
-                clamped = Some(c);
-            }
-        }
-    }
-    if let Some(c) = clamped {
-        set_clamped_to_screen(state, frame_id, c);
     }
 }
 

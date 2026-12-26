@@ -468,7 +468,6 @@ OutageDetected # not-yet
 ReportBug # not-yet
 ReportSuggestion # not-yet
 RestartGx # not-yet
-Screenshot # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet

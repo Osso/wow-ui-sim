@@ -1,3 +1,8 @@
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+// The panel tests need Blizzard_PlayerSpells and `PlayerSpellsUtil`; the caches of Mists, Era,
+// Anniversary and Wrath have neither.
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 use crate::common;
 
@@ -8,7 +13,6 @@ use std::time::{Duration, Instant};
 
 #[cfg(feature = "optional-tests")]
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
-use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "optional-tests")]
 use wow_ui_sim::screen::ScreenKind;
 #[cfg(feature = "optional-tests")]
@@ -66,6 +70,7 @@ fn open_talent_panel(env: &WowLuaEnv) {
         .expect("Talent panel visibility query should succeed");
     assert!(shown, "Talent panel should be visible after opening");
 }
+}
 
 fn capture_visible_onupdate(env: &WowLuaEnv) -> (usize, Vec<String>) {
     let state = env.state().borrow();
@@ -89,6 +94,7 @@ fn capture_visible_onupdate(env: &WowLuaEnv) -> (usize, Vec<String>) {
     (visible_ids.len(), names)
 }
 
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 fn sample_on_update_ticks(env: &WowLuaEnv, samples: usize, phase: &str) -> Vec<Duration> {
     (0..samples)
@@ -129,6 +135,7 @@ fn max_duration(samples: &[Duration]) -> Duration {
         .copied()
         .max()
         .expect("sample set should not be empty")
+}
 }
 
 #[test]
@@ -230,6 +237,7 @@ fn visible_onupdate_collector_tracks_child_parent_visibility() {
     );
 }
 
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn talent_panel_open_visible_onupdate_handlers_stay_within_ceiling() {
@@ -305,4 +313,5 @@ fn talent_panel_open_onupdate_tick_latency_stays_under_budget() {
                 TALENT_PANEL_ONUPDATE_DELTA_BUDGET
             );
     }
+}
 }

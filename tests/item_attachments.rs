@@ -224,6 +224,37 @@ fn an_equipment_set_keeps_the_attachments_of_both_items() {
     .unwrap();
 }
 
+/// The cursor puts the knife on; the displaced axe goes to the bag slot of the knife.
+#[test]
+fn a_cursor_swap_keeps_the_attachments_of_both_items() {
+    let env = env_with_knife();
+    {
+        let state = env.state();
+        let mut sim = state.borrow_mut();
+        let axe = EquippedItem {
+            hyperlink: Some("|Hitem:2845:803:::::::|h[Copper Axe]|h".into()),
+            ..EquippedItem::new(COPPER_AXE)
+        };
+        sim.player.equipped_items.insert(16, axe);
+        sim.equipped_item_durability.insert(16, (7, 30));
+    }
+    env.exec(
+        r#"
+        pickupKnife()
+        PickupInventoryItem(16)
+        assert(not CursorHasItem(), "the displaced axe is not on the cursor")
+        assertAttached(GetInventoryItemLink("player", 16), "worn by swap")
+        local axe = C_Container.GetContainerItemLink(0, 1)
+        assert(axe and axe:find("item:2845:803:", 1, true), tostring(axe))
+        "#,
+    )
+    .unwrap();
+    let state = env.state();
+    let sim = state.borrow();
+    assert_eq!(sim.equipped_item_durability[&16], (12, 20));
+    assert_eq!(sim.bag_items[&(0, 1)].durability, Some((7, 30)));
+}
+
 /// The classic auction house mails a withdrawn item back.
 #[cfg(any(
     feature = "client-mists",

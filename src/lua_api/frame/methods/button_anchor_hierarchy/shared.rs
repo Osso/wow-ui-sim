@@ -93,7 +93,7 @@ fn region_id_by_name(state: &mut LuaState, frame_id: u64, name: &str) -> Option<
 
 /// How an anchor error names its object: the name, or the result of `GetObjectType` (VERIFIED for
 /// Retail and Mists, clean-room 184).
-pub(super) fn region_label(sim: &SimState, id: u64) -> String {
+pub(crate) fn region_label(sim: &SimState, id: u64) -> String {
     sim.widgets.get(id).map_or_else(String::new, |frame| {
         public_name(frame)
             .unwrap_or_else(|| object_type_name(frame))

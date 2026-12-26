@@ -1,7 +1,6 @@
 //! Integration tests for `src/lua_api/globals/inventory_probes.rs`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
 
 use crate::common::event_log;
 
@@ -21,13 +20,8 @@ fn is_inventory_item_locked_false_without_cursor_item() {
 #[test]
 fn is_inventory_item_locked_true_when_cursor_holds_that_slot() {
     let env = env();
-    env.state().borrow_mut().cursor_item = Some(CursorInfo::Item {
-        owned_identity: None,
-        item_id: 1,
-        stack_count: 1,
-        origin: CursorItemOrigin::Equipped { slot: 16 },
-        applied_transmog: None,
-    });
+    env.exec("A_Admin.EquipItem(16, 19019); PickupInventoryItem(16); assert(CursorHasItem())")
+        .unwrap();
     let b: bool = env.eval("return IsInventoryItemLocked(16)").unwrap();
     assert!(b);
     // Different slot should still be false.

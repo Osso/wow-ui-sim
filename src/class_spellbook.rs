@@ -109,6 +109,8 @@ struct Catalog {
     /// Spells that the client does not put in the book.
     #[cfg(feature = "client-mists")]
     hidden: HashSet<u32>,
+    /// Pet abilities, which no tab lists. Era and Forever only.
+    pet_records: HashMap<u32, SpellInfo>,
 }
 
 fn catalog() -> &'static Catalog {
@@ -132,6 +134,10 @@ fn parse(rows: &'static str) -> Catalog {
             #[cfg(feature = "client-mists")]
             ["H", id] => {
                 catalog.hidden.insert(number(id));
+            }
+            ["P", id, name, subtext, icon, school, target] => {
+                let record = spell_info([name, subtext, icon, school, target]);
+                catalog.pet_records.insert(number(id), record);
             }
             _ => panic!("spellbook table: unknown row {row:?}"),
         }
@@ -158,14 +164,7 @@ fn parse_spell(fields: &[&'static str], tab: usize) -> CatalogSpell {
     };
     CatalogSpell {
         id: number(id),
-        info: SpellInfo {
-            name,
-            subtext,
-            icon_file_data_id: number(icon),
-            school_mask: number(school),
-            implicit_target: number(target),
-            attributes_9: None,
-        },
+        info: spell_info([name, subtext, icon, school, target]),
         passive: passive == "1",
         #[cfg(feature = "client-wrath")]
         description: _description,
@@ -173,6 +172,18 @@ fn parse_spell(fields: &[&'static str], tab: usize) -> CatalogSpell {
         level: number(level),
         race_mask: number(race_mask),
         class_mask: number(class_mask),
+    }
+}
+
+/// The record of the name, rank, icon, school and target fields of a row.
+fn spell_info([name, subtext, icon, school, target]: [&'static str; 5]) -> SpellInfo {
+    SpellInfo {
+        name,
+        subtext,
+        icon_file_data_id: number(icon),
+        school_mask: number(school),
+        implicit_target: number(target),
+        attributes_9: None,
     }
 }
 
@@ -185,6 +196,12 @@ fn number<T: std::str::FromStr>(field: &str) -> T {
 pub(crate) fn spell(id: u32) -> Option<&'static CatalogSpell> {
     let catalog = catalog();
     catalog.by_id.get(&id).map(|&index| &catalog.spells[index])
+}
+
+/// The record of a spell of a tab or of a pet ability.
+pub(crate) fn record(id: u32) -> Option<&'static SpellInfo> {
+    let in_tab = spell(id).map(|spell| &spell.info);
+    in_tab.or_else(|| catalog().pet_records.get(&id))
 }
 
 /// Icon file IDs of all spells in the catalog.
@@ -323,7 +340,8 @@ pub(crate) fn parse_rank(subtext: &str) -> i32 {
     rank
 }
 
-/// `(level, spell, name)` of the known active spells of the class tabs.
+/// `(level, spell, name)` of the known active spells of the class tabs. A spell that the
+/// client hides from the book is not one: it never goes on a bar by itself (answer 275).
 pub(crate) fn bar_candidates(sim: &SimState) -> Vec<(i32, u32, &'static str)> {
     let catalog = catalog();
     let class_id = sim.player.class_index;
@@ -332,6 +350,8 @@ pub(crate) fn bar_candidates(sim: &SimState) -> Vec<(i32, u32, &'static str)> {
             && catalog.tabs[spell.tab].class_id == class_id
             && sim.known_spells.contains(&spell.id)
     });
+    #[cfg(feature = "client-mists")]
+    let spells = spells.filter(|spell| !catalog.hidden.contains(&spell.id));
     spells
         .map(|spell| (spell.level, spell.id, spell.info.name))
         .collect()

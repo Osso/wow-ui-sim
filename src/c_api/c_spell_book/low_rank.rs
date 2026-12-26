@@ -3,7 +3,8 @@
 //! The answer follows from the player book. Not modeled: the native client tests the ID of an
 //! active override, but the list of low ranks has base IDs.
 
-use crate::c_api::helpers::{bad_argument, read_untainted_signed32_argument};
+use super::read_spell_bank_argument;
+use crate::c_api::helpers::read_untainted_signed32_argument;
 use crate::class_spellbook;
 use crate::lua_api::globals::spellbook_data::{self, SkillLineData};
 use crate::lua_api::methods::borrow_state;
@@ -23,7 +24,7 @@ pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
 /// has the same ID as a low rank.
 fn is_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_untainted_signed32_argument(state, 1, API, USAGE)?;
-    let bank = read_bank(state)?;
+    let bank = read_spell_bank_argument(state, API, USAGE)?;
     let low = {
         let sim = borrow_state(state)?;
         let tabs = spellbook_data::player_catalogue(&sim);
@@ -32,17 +33,6 @@ fn is_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(low));
     Ok(1)
-}
-
-fn read_bank(state: &LuaState) -> LuaResult<i32> {
-    let bank = read_untainted_signed32_argument(state, 2, API, USAGE)?;
-    if matches!(bank, 0 | 1) {
-        return Ok(bank);
-    }
-    let error = format!(
-        "Invalid spellBank value {bank}. Must be an Enum.SpellBookSpellBank value. - {USAGE}"
-    );
-    Err(bad_argument(2, API, &error))
 }
 
 fn spell_in_slot(

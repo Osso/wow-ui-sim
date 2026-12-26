@@ -1,37 +1,43 @@
-# Legacy tutorial requests
+# Legacy tutorial trigger
 
-`TriggerTutorial` records legacy tutorial requests in environment-local simulator state. The native boundary lives in `src/lua_api/globals/real/tutorial_requests.rs`; [consumer evidence](../wiki/investigations/invented-query-defaults.md#legacy-tutorial-request-boundary) explains the bounded contract.
+`TriggerTutorial` starts a tutorial of the stock `TutorialFrame`. The sources are the clean-room answers 253, 255 and 256: VERIFIED for Mists and Retail where the text says so.
 
 ## What it must do
 
-- [x] Publish only on Mists, Era, Anniversary and Wrath, whose pinned UI has selected legacy consumers.
-- [x] Record each supplied numeric tutorial identifier in call order, including repeated requests, without sharing requests between environments.
-- [x] Do not invent tutorial events, flag transitions, UI presentation or persistence. This is a call recorder, not complete native tutorial behavior.
-- [x] Move the unchanged old Mists storage flow beyond the original `ContainerFrame_Shared.lua:976` call; report successor failures separately.
+- [x] Exist on every client, with `GetPrevCompleatedTutorial` and `GetNextCompleatedTutorial`. VERIFIED (wowless lists) for every client but Wrath.
+- [x] Accept the IDs 1–61 on Mists, Era and Anniversary and 1–65 on the other clients. Another number does nothing.
+- [x] Keep two sets, as the client does: *triggered* (`TriggerTutorial` checks it) and *flagged* (`IsTutorialFlagged` reads it).
+- [x] Keep the ordered list of the flagged tutorials: a new one goes to the end, no duplicates. `ResetTutorials` empties the sets and the list. `ClearTutorials` fills the sets, but adds nothing to the list.
+- [x] `TriggerTutorial` returns no values and does nothing for a triggered ID. For another ID:
 
-The consumers discard all results. Returning no Lua values is the bounded simulator contract, not a claim about unobserved native return arity.
+| Clients | `showTutorials` not zero | `showTutorials` zero |
+|---|---|---|
+| Mists (VERIFIED), Era and Anniversary (INFERRED) | flags the ID (sets and list), then the event | flags the ID, no event |
+| Retail (VERIFIED), PTR, Forever and Wrath (INFERRED) | only the event; the next call sends it again until something flags the ID | flags the ID, no event |
 
-## How it works
+- [x] The event is `TUTORIAL_TRIGGER(id, false)`. INFERRED: its name and arguments.
+- [x] `GetPrevCompleatedTutorial(id)` and `GetNextCompleatedTutorial(id)` walk the ordered list. No value: at an end, for an ID that is not in the list, and for Next when the neighbor is the last ID (61 or 65). A fraction is cut off; another type is the error `Usage: GetNextCompleatedTutorial("tutorial")` (or `GetPrev…`). VERIFIED for Mists and Retail, INFERRED for the others.
 
-- [Pinned consumers and loading](../wiki/investigations/invented-query-defaults.md#legacy-tutorial-request-boundary)
+## Native quirk: the neighbor plus 1
 
-## Implementation inventory
+VERIFIED for Mists and Retail (answer 256), INFERRED for the others: the result is the ID of the neighbor **plus 1**. With 5 and 9 in the list, `Next(5)` is 10 and `Prev(9)` is 6. This is an error of the client. Do not repair it here, and do not patch the stock window.
 
-- `src/lua_api/globals/real/tutorial_requests.rs`: profile-gated native call recorder.
-- `src/lua_api/globals/register.rs`: invokes registration.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: empty per-environment `tutorial_requests` vector.
+The effect in the stock window (probed): on Wrath the previous button of tutorial 2, after 42, opens 43. Retail and Forever skip an ID without tutorial data, so a button can stay off. No Lua error: `DISPLAY_DATA` answers an unknown ID with fallback data.
+
+## Why two rules
+
+The windows of Wrath and Retail return at once for a flagged tutorial and call `FlagTutorial` themselves. The window of Mists, Era and Anniversary does not ask, so it opens although the ID is flagged before the event.
 
 ## Tests asserting this spec
 
-- `tests/legacy_trigger_tutorial.rs`: publication, ordered repeated requests, environment isolation and no invented synchronous event dispatch.
-- `tests/mists_bank_storage_panel.rs`: unchanged original bank/guild-bank storage flow.
+- `tests/legacy_trigger_tutorial.rs`: publication, both rules, reset, order and neighbors.
+- `tests/classic_tutorial_settings.rs`: the stock Classic window and its alert button.
+- `tests/wrath_option_toggles.rs`: the stock Wrath window with its previous and next buttons.
+- `tests/test_camera_tutorial_consumers.rs`, `tests/forever_camera_tutorial_consumers.rs`, `tests/task_quest_interactions.rs`: stock callers.
 
-## Known gaps (current cycle)
+## Known gaps
 
-The four affected profiles pass request-history and publication tests. Their stock maps are byte-identical before/after (Mists 6/12; Era, Anniversary and Wrath 0/0). All seven all-target checks have zero compiler warnings.
-
-The unchanged old storage-flow test still exits101: the Lua body now completes all assertions, but callback/startup errors fail the process-status check. Its next newly exposed boundary is missing `C_Engraving` at original `ContainerFrame_Shared.lua:315`. That successor is outside this lane; the later [engraving investigation](../wiki/investigations/mists-engraving-inputs.md#historical-bag-lane-proof) records its replacement by a named unsupplied-state error, not a passing storage flow.
-
-## Out of scope
-
-Native tutorial enablement, flags, event admission/forceShow policy, display, text, persistence, undocumented argument validation and unrelated successor API failures require evidence beyond the pinned call sites.
+- The client keeps the ordered list in the CVar `flaggedTutorials`; the simulator does not store the tutorials between sessions.
+- `GetPrevCompleatedTutorial(0)` matches an empty slot of the native list and returns the last entry plus 1. The simulator returns no value.
+- Kiosk mode does not restrict `CanResetTutorials`.
+- The simulator default of `showTutorials` is 0; the native default is 1.

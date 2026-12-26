@@ -38,7 +38,12 @@ fn bag_change_with_empty_gamepad_buttons_gives_no_lua_error() {
         .unwrap();
         clear_recorded_lua_errors(&env);
         env.exec(
-            "C_Container.PickupContainerItem(0, 1) assert(CursorHasItem() and bagUpdates > 0)",
+            r#"
+            C_Container.PickupContainerItem(0, 1)
+            C_Container.PickupContainerItem(0, 2)
+            assert(not CursorHasItem() and C_Container.GetContainerItemID(0, 2) == 6948)
+            assert(bagUpdates > 0)
+            "#,
         )
         .unwrap();
         assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
@@ -71,7 +76,9 @@ assert(GetNumLootItems()==0 and C_Item.GetItemCount(2840)==8)
 "#;
 
 #[test]
-fn loot_claim_reaches_bag() { run_consumer(LOOT); }
+fn loot_claim_reaches_bag() {
+    run_consumer(LOOT);
+}
 
 const MAIL: &str = r#"
 A_Admin.ClearBags()
@@ -96,7 +103,9 @@ assert(GetMoney()==22721)
 "#;
 
 #[test]
-fn inbox_claim_reaches_bag_and_balance() { run_consumer(MAIL); }
+fn inbox_claim_reaches_bag_and_balance() {
+    run_consumer(MAIL);
+}
 
 const TRADE: &str = r#"
 A_Admin.SetTarget('Audit Partner',20,8,false)
@@ -113,7 +122,9 @@ assert(TradePlayerItem2Name:GetText()==C_Item.GetItemNameByID(2840))
 "#;
 
 #[test]
-fn trade_placement_refreshes_original_names() { run_consumer(TRADE); }
+fn trade_placement_refreshes_original_names() {
+    run_consumer(TRADE);
+}
 
 const BANK: &str = r#"
 A_Admin.ClearBags()
@@ -142,7 +153,9 @@ assert(select(6,GetGuildBankTabInfo(1))==0)
 "#;
 
 #[test]
-fn guild_bank_withdrawal_reaches_player_bags() { run_consumer(BANK); }
+fn guild_bank_withdrawal_reaches_player_bags() {
+    run_consumer(BANK);
+}
 
 const POWER: &str = r#"
 local function check(kind, current, maximum)
@@ -168,7 +181,9 @@ check(0,mana,maxMana)
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn class_and_form_change_original_power_bar() { run_consumer(POWER); }
+fn class_and_form_change_original_power_bar() {
+    run_consumer(POWER);
+}
 
 const BUYOUT: &str = r#"
 A_Admin.SetManualClock(100)
@@ -214,7 +229,9 @@ assert(quantity1==1 and quantity2==2)
 "#;
 
 #[test]
-fn buyout_closes_confirmation_and_delivers_mail() { run_consumer(BUYOUT); }
+fn buyout_closes_confirmation_and_delivers_mail() {
+    run_consumer(BUYOUT);
+}
 
 const BID: &str = r#"
 A_Admin.SetManualClock(100)
@@ -354,4 +371,6 @@ end
 "#;
 
 #[test]
-fn guild_bank_search_dims_nonmatching_items() { run_consumer(GUILD_SEARCH); }
+fn guild_bank_search_dims_nonmatching_items() {
+    run_consumer(GUILD_SEARCH);
+}

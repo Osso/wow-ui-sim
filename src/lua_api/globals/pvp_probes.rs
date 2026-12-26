@@ -289,10 +289,14 @@ fn get_num_battleground_types(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `GetBattlegroundInfo` of the clients that do not have `C_PvP.GetBattlegroundInfo`.
+/// INFERRED: without an index it reads the battleground that the battlemaster offers.
 #[cfg(not(modern_retail_api))]
 fn get_battleground_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = stack_i32(state, 1).unwrap_or(0);
-    let Some(row) = usize::try_from(index).ok().and_then(|i| i.checked_sub(1)) else {
+    let row = match stack_i32(state, 1) {
+        Some(index) => usize::try_from(index).ok().and_then(|i| i.checked_sub(1)),
+        None => borrow_state(state)?.battlemaster_offer.battleground_row,
+    };
+    let Some(row) = row else {
         return Ok(0);
     };
     let (record, is_world_area) = {

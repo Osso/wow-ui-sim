@@ -1,6 +1,6 @@
 # Aura expiration-time query — B86
 
-`C_UnitAuras.DoesAuraHaveExpirationTime(auraInstanceUnit, auraInstanceID)` reports whether a stored aura record has an expiration time. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 364–365 change its argument policy: `# SecretArguments AllowedWhenTainted -> AllowedWhenUntainted`. Source ID: `global api-C_UnitAuras-DoesAuraHaveExpirationTime-365`.
+`C_UnitAuras.DoesAuraHaveExpirationTime(auraInstanceUnit, auraInstanceID)` reports whether a stored aura record has an expiration time. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 364–365 change its argument policy: `# SecretArguments AllowedWhenTainted -> AllowedWhenUntainted`. Source ID: `global api-C_UnitAuras-DoesAuraHaveExpirationTime-365`. Mists, Era and Anniversary publish it too: their `UnitAuraDocumentation.lua` declares the same arguments and returns, and the wowless lists have the name (VERIFIED). Wrath has none. Test on those clients: `classic_client_gaps::aura_duration_queries_read_the_stored_aura`.
 
 Cached retail `Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua` lines 107–125 declare nonnil `auraInstanceUnit: UnitToken`, nonnil `auraInstanceID: number`, one nonnil `hasExpirationTime: bool`, `SecretArguments = "AllowedWhenUntainted"`, `RequiresUnitAuraAccess`, `RequiresValidUnitAuraInstance` and `SecretWhenUnitAuraRestricted`. Contract context, not native execution evidence.
 

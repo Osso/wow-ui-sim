@@ -48,12 +48,13 @@ mod queue;
 #[cfg(feature = "retail-12-1-5")]
 mod reward_links;
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_num};
-use crate::lua_api::state::BattlefieldStatus;
+use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus};
 use crate::lua_api::state_types::LfdDungeonInfo;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -74,45 +75,123 @@ fn is_default_lfd_enabled(d: &LfdDungeonInfo, player_level: i32) -> bool {
         && player_level <= d.max_level
 }
 
-/// R88ei: returns the supplied maximum queue slot, independent of active queues.
+/// The highest slot ID given out, independent of active queues.
 fn get_max_battlefield_id(state: &mut LuaState) -> LuaResult<u32> {
     let max_id = borrow_state(state)?.max_battlefield_id;
     state.push(Val::Num(max_id as f64));
     Ok(1)
 }
 
-/// `GetBattlefieldStatus(index)` — retail returns 9 values. The sim
-/// only models a single active queue, so any index other than the
-/// one stored in `battlefield_queue` reports `"none"` with default
-/// zeros.
+/// Mainline order: status, mapName, teamSize, registeredMatch, suspend, queueType,
+/// gameType, role, asGroup. The queue model has no team size, types or role.
+fn mainline_battlefield_status(state: &mut LuaState, queue: &BattlefieldQueue) -> Vec<Val> {
+    vec![
+        create_string(state, queue.status.as_wow_str()),
+        create_string(state, &queue.name),
+        Val::Num(0.0),
+        Val::Bool(false),
+        Val::Bool(queue.suspended),
+        Val::Num(0.0),
+        Val::Bool(false),
+        Val::Bool(true),
+        Val::Bool(false),
+    ]
+}
+
+/// Values 2 to 15 of an empty Classic slot.
+/// VERIFIED for Mists; INFERRED for Era, Anniversary and the first seven of Wrath.
+const EMPTY_CLASSIC_SLOT: [Val; 14] = [
+    Val::Nil,
+    Val::Num(0.0),
+    Val::Num(0.0),
+    Val::Num(0.0),
+    Val::Num(0.0),
+    Val::Bool(false),
+    Val::Bool(false),
+    Val::Bool(false),
+    Val::Nil,
+    Val::Nil,
+    Val::Nil,
+    Val::Nil,
+    Val::Nil,
+    Val::Nil,
+];
+
+/// Classic order (docs/specs/classic-battleground-queue.md). The queue model has no level
+/// range, team size, role, group flag or map texts.
+fn classic_battlefield_status(
+    state: &mut LuaState,
+    queue: &BattlefieldQueue,
+    game_type: Option<&str>,
+) -> Vec<Val> {
+    let mut values = vec![create_string(state, queue.status.as_wow_str())];
+    if queue.status == BattlefieldStatus::None {
+        values.extend(EMPTY_CLASSIC_SLOT);
+        return values;
+    }
+    values.extend([
+        create_string(state, &queue.name),
+        Val::Num(f64::from(queue.instance_id)),
+        // levelRangeMin, levelRangeMax, teamSize, registeredMatch, eligibleInQueue
+        Val::Num(0.0),
+        Val::Num(0.0),
+        Val::Num(0.0),
+        Val::Bool(false),
+        Val::Bool(true),
+        // waitingOnOtherActivity
+        Val::Bool(queue.suspended),
+        create_string(state, "BATTLEGROUND"),
+        game_type.map_or(Val::Nil, |text| create_string(state, text)),
+        // role (UNKNOWN: the native value without a role), asGroup
+        Val::Nil,
+        Val::Bool(false),
+        // shortDescription and longDescription of the map
+        Val::Nil,
+        Val::Nil,
+    ]);
+    values
+}
+
+/// The callers of Wrath read only this many values.
+const WRATH_STATUS_VALUE_COUNT: usize = 7;
+
+/// `GetBattlefieldStatus(index)`. The sim models one queue slot; every other index is empty.
 fn get_battlefield_status(state: &mut LuaState) -> LuaResult<u32> {
-    let index = stack_i32(state, 1).unwrap_or(1);
-    let (status, map_name, suspended) = {
+    let index = match stack_i32(state, 1) {
+        Some(index) => index,
+        // VERIFIED for Mists, INFERRED for Era and Anniversary.
+        None if cfg!(classic_client_api) => {
+            return Err(runtime_error("Usage: GetBattlefieldStatus(id)"));
+        }
+        None => 1,
+    };
+    let (queue, game_type) = {
         let sim = borrow_state(state)?;
-        if sim.battlefield_queue.status == BattlefieldStatus::None
-            || sim.battlefield_queue.index != index
-        {
-            (BattlefieldStatus::None, String::new(), false)
+        let queue = &sim.battlefield_queue;
+        if queue.index == index && queue.status != BattlefieldStatus::None {
+            let record = sim
+                .pvp_catalog
+                .battlegrounds
+                .iter()
+                .find(|record| record.name == queue.name);
+            (queue.clone(), record.map(|record| record.game_type.clone()))
         } else {
-            (
-                sim.battlefield_queue.status,
-                sim.battlefield_queue.name.clone(),
-                sim.battlefield_queue.suspended,
-            )
+            (BattlefieldQueue::default(), None)
         }
     };
-    let status_val = create_string(state, status.as_wow_str());
-    state.push(status_val); // 1: status
-    let map_val = create_string(state, &map_name);
-    state.push(map_val); // 2: mapName
-    state.push(Val::Num(0.0)); // 3: teamSize (unmodeled)
-    state.push(Val::Bool(false)); // 4: registeredMatch (unmodeled)
-    state.push(Val::Bool(suspended)); // 5: suspend (Mainline QueueStatusFrame)
-    state.push(Val::Num(0.0)); // 6: unmodeled legacy field
-    state.push(Val::Bool(false)); // 7: registeredMatch
-    state.push(Val::Bool(true)); // 8: eligibleInQueue (matches retail default)
-    state.push(Val::Bool(false)); // 9: waitingOnOtherActivity
-    Ok(9)
+    let mut values = if ACTIVE.shares_retail_12_api() {
+        mainline_battlefield_status(state, &queue)
+    } else {
+        classic_battlefield_status(state, &queue, game_type.as_deref())
+    };
+    if ACTIVE == ClientProfile::Wrath {
+        values.truncate(WRATH_STATUS_VALUE_COUNT);
+    }
+    let count = values.len() as u32;
+    for value in values {
+        state.push(value);
+    }
+    Ok(count)
 }
 
 // INFERRED: original PVPHelper.lua:42 converts the remaining milliseconds to seconds.
@@ -120,14 +199,29 @@ fn get_battlefield_instance_expiration(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
     let queue = &sim.battlefield_queue;
     let remaining_ms = if queue.status == BattlefieldStatus::Active {
-        queue.expiration_deadline.map_or(0, |deadline| {
-            deadline.saturating_sub(sim.clock_elapsed()).as_millis()
-        })
+        queue.time_to_expiration(sim.clock_elapsed()).as_millis()
     } else {
         0
     };
     drop(sim);
     state.push(Val::Num(remaining_ms as f64));
+    Ok(1)
+}
+
+/// `GetBattlefieldPortExpiration(index)`: whole seconds left to enter the battleground.
+/// INFERRED: Wrath BattlefieldFrame.lua:148 prints the value; :283 and
+/// Classic/Minimap.lua:424 give it to `SecondsToTime`.
+fn get_battlefield_port_expiration(state: &mut LuaState) -> LuaResult<u32> {
+    let index = stack_i32(state, 1);
+    let sim = borrow_state(state)?;
+    let queue = &sim.battlefield_queue;
+    let seconds = if queue.status == BattlefieldStatus::Confirm && index == Some(queue.index) {
+        queue.time_to_expiration(sim.clock_elapsed()).as_secs()
+    } else {
+        0
+    };
+    drop(sim);
+    state.push(Val::Num(seconds as f64));
     Ok(1)
 }
 
@@ -825,7 +919,6 @@ fn get_lfg_dungeon_rewards(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn reward_group(state: &LuaState, id: i32) -> Option<crate::lua_api::state::LfgTooltipRewardGroup> {
-    use crate::client_profile::ACTIVE;
     if !ACTIVE.shares_retail_12_api() {
         return None;
     }
@@ -1029,19 +1122,23 @@ fn get_battlefield_estimated_wait_time(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    // VERIFIED: patch 4.3.0 added this function, and no Wrath file calls it.
+    if ACTIVE != ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetMaxBattlefieldID", get_max_battlefield_id)?;
     }
-    let active = crate::client_profile::ACTIVE;
-    if active.shares_retail_12_api() || active == crate::client_profile::ClientProfile::Wrath {
-        LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
-        // VERIFIED: Both selected results panels read the remaining milliseconds.
-        LuaApiMut::register_function(
-            lua,
-            "GetBattlefieldInstanceExpiration",
-            get_battlefield_instance_expiration,
-        )?;
-    }
+    LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
+    // VERIFIED: the results panels and Classic/PVPHelper.lua:123 read the remaining milliseconds.
+    LuaApiMut::register_function(
+        lua,
+        "GetBattlefieldInstanceExpiration",
+        get_battlefield_instance_expiration,
+    )?;
+    // VERIFIED: the wowless lists of the six other clients have it; Wrath files call it.
+    LuaApiMut::register_function(
+        lua,
+        "GetBattlefieldPortExpiration",
+        get_battlefield_port_expiration,
+    )?;
     LuaApiMut::register_function(lua, "GetBattlefieldStatus", get_battlefield_status)?;
     register_battlefield_observation_globals(lua)?;
     LuaApiMut::register_function(

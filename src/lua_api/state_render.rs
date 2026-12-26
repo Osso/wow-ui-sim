@@ -736,6 +736,18 @@ impl SimState {
         }
     }
 
+    /// Set whether a frame renders its children's layers as its own.
+    pub fn set_frame_flattens_render_layers(&mut self, id: u64, flattens: bool) {
+        let Some(frame) = self.widgets.get_mut(id) else {
+            return;
+        };
+        if frame.flattens_render_layers != flattens {
+            frame.flattens_render_layers = flattens;
+            self.widgets.mark_visual_dirty(id);
+            self.invalidate_strata_buckets();
+        }
+    }
+
     /// Set a frame's visibility and eagerly propagate effective_alpha.
     /// Surgically updates strata_buckets: inserts on show, removes on hide.
     pub fn set_frame_visible(&mut self, id: u64, visible: bool) {

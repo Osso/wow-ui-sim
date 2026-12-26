@@ -873,11 +873,50 @@ pub struct BattlefieldQueue {
     pub status: BattlefieldStatus,
     pub index: i32,
     pub name: String,
+    /// End of the offer to enter in state `Confirm`, end of the match in state `Active`.
     pub expiration_deadline: Option<std::time::Duration>,
     pub assigned_spec: Option<i32>,
     pub queued_at: Option<std::time::Duration>,
     pub estimated_wait_ms: u32,
     pub suspended: bool,
+    /// The battleground instance that the player selected; 0 is the first available one.
+    pub instance_id: i32,
+}
+
+impl BattlefieldQueue {
+    pub(crate) fn time_to_expiration(&self, now: std::time::Duration) -> std::time::Duration {
+        self.expiration_deadline
+            .map_or(std::time::Duration::ZERO, |deadline| {
+                deadline.saturating_sub(now)
+            })
+    }
+
+    pub(crate) fn port_has_expired(&self, now: std::time::Duration) -> bool {
+        self.expiration_deadline
+            .is_some_and(|deadline| deadline <= now)
+    }
+}
+
+/// The battleground that a battlemaster offers in the stock battleground window of
+/// Classic. The host supplies it; without it the window lists no instance. On Wrath,
+/// `RequestBattlegroundInstanceInfo` selects the battleground.
+#[derive(Debug, Default, Clone)]
+pub struct BattlemasterOffer {
+    /// Row of `PvpCatalog::battlegrounds`, from zero.
+    pub battleground_row: Option<usize>,
+    pub instance_ids: Vec<i32>,
+    pub can_join_as_group: bool,
+    /// Selected line of the window, from zero. Line 0 is "First Available".
+    pub selected_line: usize,
+}
+
+impl BattlemasterOffer {
+    /// Instance of a window line, from zero; 0 for "First Available".
+    pub(crate) fn instance_on_line(&self, line: usize) -> i32 {
+        line.checked_sub(1)
+            .and_then(|row| self.instance_ids.get(row).copied())
+            .unwrap_or(0)
+    }
 }
 
 /// Battlefield-queue status machine. Mirrors retail's

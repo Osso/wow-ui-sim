@@ -13,6 +13,7 @@ pub fn emit() {
     println!("cargo:rustc-check-cfg=cfg(ptr_forever_api)");
     emit_classic_client_api();
     emit_vanilla_client_api();
+    emit_chat_lockdown_api();
     emit_collections_api();
     emit_local_channel_api();
     emit_client_map_tables();
@@ -57,6 +58,25 @@ fn emit_classic_client_api() {
         println!("cargo:rerun-if-env-changed={variable}");
         if std::env::var_os(variable).is_some() {
             println!("cargo:rustc-cfg=classic_client_api");
+        }
+    }
+}
+
+/// Clients whose `ChatInfoDocumentation.lua` declares
+/// `C_ChatInfo.InChatMessagingLockdown`: all but Wrath, Retail from 12.0.5.
+fn emit_chat_lockdown_api() {
+    println!("cargo:rustc-check-cfg=cfg(chat_lockdown_api)");
+    for feature in [
+        "RETAIL_12_0_5",
+        "CLIENT_WOWFOREVER",
+        "CLIENT_MISTS",
+        "CLIENT_ERA",
+        "CLIENT_ANNIVERSARY",
+    ] {
+        let variable = format!("CARGO_FEATURE_{feature}");
+        println!("cargo:rerun-if-env-changed={variable}");
+        if std::env::var_os(variable).is_some() {
+            println!("cargo:rustc-cfg=chat_lockdown_api");
         }
     }
 }

@@ -43,7 +43,7 @@ fn identity_survives_bag_cursor_equipment_and_backpack_transfers() {
 }
 
 #[test]
-fn equipped_bag_alias_does_not_duplicate_identity_on_the_cursor() {
+fn equipped_bag_alias_keeps_its_identity_through_a_canceled_pickup() {
     use wow_ui_sim::lua_api::state::EquippedItem;
     let env = WowLuaEnv::new().unwrap();
     // Slot 21 belongs to the second bag on Wrath, Era and Anniversary.
@@ -67,7 +67,8 @@ fn equipped_bag_alias_does_not_duplicate_identity_on_the_cursor() {
     env.exec(&format!("PickupInventoryItem({slot})")).unwrap();
     {
         let sim = env.state().borrow();
-        assert_eq!(sim.bag_info[&1].owned_identity, None);
+        // The held bag stays in its slot (clean room 172).
+        assert_eq!(sim.bag_info[&1].owned_identity, Some(71));
         assert!(matches!(
             sim.cursor_item,
             Some(CursorInfo::Item {

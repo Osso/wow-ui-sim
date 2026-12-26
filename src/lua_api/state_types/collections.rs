@@ -746,7 +746,6 @@ impl MailAttachment {
 #[derive(Debug, Clone)]
 pub struct MailDraftAttachment {
     pub item: BagItem,
-    pub origin: super::CursorItemOrigin,
     pub quality: i32,
 }
 

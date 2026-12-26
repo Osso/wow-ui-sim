@@ -65,7 +65,7 @@ fn a_start_of_zero_and_a_duration_setter_of_zero_do_nothing() {
     "#);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_secret_zero_that_sets_nothing_keeps_the_secret_mark() {
     run(r#"

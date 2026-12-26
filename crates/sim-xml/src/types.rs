@@ -194,6 +194,8 @@ pub struct FrameXml {
     pub resize_to_fit_contents: Option<bool>,
     #[serde(rename = "@enableMouse")]
     pub enable_mouse: Option<bool>,
+    #[serde(rename = "@enableMouseClicks")]
+    pub enable_mouse_clicks: Option<bool>,
     #[serde(rename = "@enableMouseMotion")]
     pub enable_mouse_motion: Option<bool>,
     #[serde(rename = "@motionScriptsWhileDisabled")]
@@ -232,6 +234,14 @@ pub struct FrameXml {
     pub use_parent_level: Option<bool>,
     #[serde(rename = "@toplevel")]
     pub toplevel: Option<bool>,
+    #[serde(rename = "@movable")]
+    pub movable: Option<bool>,
+    #[serde(rename = "@resizable")]
+    pub resizable: Option<bool>,
+    #[serde(rename = "@flattenRenderLayers")]
+    pub flatten_render_layers: Option<bool>,
+    #[serde(rename = "@dontSavePosition")]
+    pub dont_save_position: Option<bool>,
     #[serde(rename = "@protected")]
     pub protected: Option<bool>,
     #[serde(rename = "@onUpdateMode")]
@@ -244,6 +254,10 @@ pub struct FrameXml {
     pub secure_reference_key: Option<String>,
     #[serde(rename = "@multiLine")]
     pub multi_line: Option<bool>,
+    #[serde(rename = "@securityDisableSetText")]
+    pub security_disable_set_text: Option<bool>,
+    #[serde(rename = "@securityDisablePaste")]
+    pub security_disable_paste: Option<bool>,
     /// Initial EditBox MaxLetters value from XML.
     #[serde(rename = "@letters")]
     pub letters: Option<i32>,

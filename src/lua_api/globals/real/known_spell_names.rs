@@ -14,7 +14,8 @@ use std::cmp::Reverse;
 type Row<'a> = (u32, &'a str, &'a str);
 
 /// The spell of the player's book that `Name`, `Name()` or `Name(subtext)` names, in any
-/// case. The whole text is a name first (clean room request 105). A subtext that no spell
+/// case. A hidden, future or off-spec spell has no name here (Mists: answer 275). The whole
+/// text is a name first (clean room request 105). A subtext that no spell
 /// of the book has gives nothing.
 pub(crate) fn known_spell_for_text(state: &LuaState, text: &str) -> Option<u32> {
     let sim = borrow_state(state).ok()?;
@@ -28,7 +29,6 @@ pub(crate) fn known_spell_for_text(state: &LuaState, text: &str) -> Option<u32> 
 }
 
 /// [`known_spell_for_text`] for the pet book, which shows the names of its own rows.
-#[cfg(not(feature = "client-mists"))]
 pub(crate) fn pet_spell_for_text(state: &LuaState, text: &str) -> Option<u32> {
     let sim = borrow_state(state).ok()?;
     let spells = sim.pet.spells.iter();

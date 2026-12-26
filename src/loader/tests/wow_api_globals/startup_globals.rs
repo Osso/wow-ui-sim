@@ -227,14 +227,7 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
                 if r ~= 1 or g ~= 1 or b ~= 1 or a ~= 1 then return "modeled-event-color" end
                 if C_EncounterTimeline.GetEventColor(id + 1) ~= nil then return "unknown-event-color" end
             else
-                local r, g, b, a = C_EncounterTimeline.GetEventColor(1)
-                if r ~= 1 or g ~= 1 or b ~= 1 or a ~= 1 then return "event-color" end
-                C_EncounterEvents.SetEventColor(1, { r = 0.2, g = 0.4, b = 0.6, a = 0.8 })
-                r, g, b, a = C_EncounterTimeline.GetEventColor(1)
-                if r ~= 0.2 or g ~= 0.4 or b ~= 0.6 or a ~= 0.8 then return "event-color-state" end
-                C_EncounterEvents.SetEventColor(1, nil)
-                r, g, b, a = C_EncounterTimeline.GetEventColor(1)
-                if r ~= 1 or g ~= 1 or b ~= 1 or a ~= 1 then return "event-color-cleared" end
+                return "no-timeline"
             end
             if C_HousingCatalog.GetCatalogCategoryAndSubcategoryNames(1) ~= nil then return "housing-catalog" end
             if C_HousingCustomizeMode.RoomConnectionSupportsDoorType(1, 1) ~= false then return "housing-door" end
@@ -1320,32 +1313,86 @@ fn test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path() {
     let cleanup: (String, i64) = env
         .eval("return type(rawget(_G, 'C_WowTokenSecure')), LE_GAME_ERR_SPELL_COOLDOWN")
         .unwrap();
-    let spell_cooldown = if cfg!(feature = "client-mists") {
-        55
-    } else {
-        61
-    };
+    let spell_cooldown = if cfg!(classic_client_api) { 55 } else { 61 };
     assert_eq!(cleanup, ("nil".to_string(), spell_cooldown));
 }
 
-/// Clean-room VERIFIED for Mists 5.5.4.70631 (request 111).
+/// Each client has the numbers of its own table (`string_data/game_errors`).
+#[cfg(not(feature = "client-wrath"))]
+fn assert_game_errors(expected: &[(&str, i32)], absent: &str) {
+    let env = WowLuaEnv::new().unwrap();
+    for &(name, number) in expected {
+        let actual: i32 = env.eval(&format!("return LE_GAME_ERR_{name}")).unwrap();
+        assert_eq!(actual, number, "{name}");
+    }
+    let lua = format!("return LE_GAME_ERR_{absent} == nil");
+    assert!(env.eval::<bool>(&lua).unwrap(), "{absent}");
+}
+
+/// VERIFIED: native Retail 12.1.5.70688 registration order.
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_game_errors_have_the_native_numbers() {
+    assert_game_errors(
+        &[
+            ("PLAYER_DEAD", 172),
+            ("QUEST_MUST_CHOOSE", 204),
+            ("VOICE_CHAT_GENERIC_UNABLE_TO_CONNECT", 1083),
+        ],
+        "FULL_NAME_REQUIRED",
+    );
+}
+
+/// UNKNOWN on a native client: these are the wowless PTR 12.1.7.71238 numbers.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_game_errors_have_the_source_numbers() {
+    assert_game_errors(
+        &[("PLAYER_DEAD", 174), ("VOICE_CHAT_DISABLED", 1103)],
+        "CHARTER_NEIGHBORHOOD_RENAME_NOTIFICATION_S",
+    );
+}
+
+/// VERIFIED: clean room R88h225, Forever 1.60.1.70707.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_game_errors_have_the_native_numbers() {
+    assert_game_errors(
+        &[
+            ("INV_FULL", 3),
+            ("MUST_EQUIP_ITEM", 213),
+            ("VOICE_CHAT_DISABLED", 1099),
+        ],
+        "CHARTER_NEIGHBORHOOD_RENAME_NOTIFICATION_S",
+    );
+}
+
+/// VERIFIED: clean room requests 109 and 111, Mists 5.5.4.70631.
 #[cfg(feature = "client-mists")]
 #[test]
 fn mists_game_errors_have_the_native_numbers() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        assert(LE_GAME_ERR_SPELL_FAILED_S == 51)
-        assert(LE_GAME_ERR_SPELL_FAILED_TOTEMS == 256)
-        assert(LE_GAME_ERR_NEWTAXIPATH == 291)
-        assert(LE_GAME_ERR_BANKSLOT_INSUFFICIENT_FUNDS == 306)
-        assert(LE_GAME_ERR_OUT_OF_MANA == 340)
-        assert(LE_GAME_ERR_EQUIPMENT_MANAGER_BAGS_FULL == 1057)
-        assert(LE_GAME_ERR_VOICE_CHAT_DISABLED == 1092)
-        assert(LE_GAME_ERR_VENDOR_REFUSE_SCRAPPABLE_AZERITE == nil)
-        "#,
-    )
-    .unwrap();
+    assert_game_errors(
+        &[
+            ("SPELL_FAILED_S", 51),
+            ("SPELL_FAILED_TOTEMS", 256),
+            ("NEWTAXIPATH", 291),
+            ("BANKSLOT_INSUFFICIENT_FUNDS", 306),
+            ("OUT_OF_MANA", 340),
+            ("EQUIPMENT_MANAGER_BAGS_FULL", 1057),
+            ("VOICE_CHAT_DISABLED", 1092),
+        ],
+        "VENDOR_REFUSE_SCRAPPABLE_AZERITE",
+    );
+}
+
+/// UNKNOWN on a native client: these are the wowless Era 1.15.9.71313 numbers.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[test]
+fn classic_era_game_errors_have_the_source_numbers() {
+    assert_game_errors(
+        &[("ITEM_LOCKED", 36), ("PLAYER_DEAD", 159)],
+        "VENDOR_REFUSE_SCRAPPABLE_AZERITE",
+    );
 }
 
 const STARTUP_SOCIAL_LFG_QUERY: &str = r#"

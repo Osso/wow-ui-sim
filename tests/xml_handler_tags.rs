@@ -226,6 +226,23 @@ fn xml_installs_every_handler_tag_with_its_argument_names() {
     }
 }
 
+/// Patch 10.2.0 removed the subtitle scripts; of the simulated clients only Wrath has them.
+#[test]
+fn only_the_wrath_movie_frame_has_the_subtitle_scripts() {
+    let env = WowLuaEnv::new().unwrap();
+    let supported: (bool, bool, bool) = env
+        .eval(
+            r#"
+            local movie = CreateFrame("MovieFrame")
+            return movie:HasScript("OnMovieShowSubtitle"), movie:HasScript("OnMovieHideSubtitle"),
+                movie:HasScript("OnMovieFinished")
+            "#,
+        )
+        .unwrap();
+    let wrath = cfg!(feature = "client-wrath");
+    assert_eq!(supported, (wrath, wrath, true));
+}
+
 /// The solid fill that `SetColorTexture` commits.
 #[cfg(any(feature = "client-retail", feature = "client-mists"))]
 fn assert_color(swatch: &wow_ui_sim::widget::Frame, expected: [f32; 3]) {
@@ -270,7 +287,7 @@ fn retail_original_color_picker_follows_an_hsv_change() {
             env.exec(
                 r#"
                 ColorPickerFrame:SetupColorPickerAndShow({ r = 0.2, g = 0.4, b = 0.6 })
-                ColorPickerFrame:SetColorHSV(120, 1, 1)
+                ColorPickerFrame.Content.ColorPicker:SetColorHSV(120, 1, 1)
                 "#,
             )
             .unwrap();

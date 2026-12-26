@@ -1,6 +1,6 @@
 # Forever gamepad player storage
 
-The original Forever gamepad consumers require a non-nil player-action storage base from `C_GamepadUI.GetFirstGamepadActionStorageSlotIndex()`. This is distinct from the [pet storage contract](forever-gamepad-pet-storage.md). The user selected simulator-owned disjoint allocation on 2026-10-16. This contract does not claim native numbering or native parity.
+The original Forever gamepad consumers require a non-nil player-action storage base from `C_GamepadUI.GetFirstGamepadActionStorageSlotIndex()`. This is distinct from the [pet storage contract](forever-gamepad-pet-storage.md). The numbers are those of the client (clean room answer 235, Forever 1.60.1.70707 and PTR 12.1.7.70668). They replace the simulator allocation 4096–4179 of 2026-10-16.
 
 ## What it must do
 
@@ -8,9 +8,16 @@ The original Forever gamepad consumers require a non-nil player-action storage b
 - [x] Normal XML-created main and edit PageUnits complete initial OnLoad without replay or preseeded maps; real possess/stance bars resolve default4/default3 to bottom/right anchors and page1.
 - [x] Under no-bonus-action state, original registered stance handlers for `UPDATE_BONUS_ACTIONBAR` and `PLAYER_ENTERING_WORLD` preserve linked parents and inactive hidden stance bars without the recorded storage/map errors.
 
-## Simulator allocation contract
+## Storage of the client
 
-Player gamepad storage occupies **4096–4179 inclusive**, 84 slots in the existing player action storage: three standard pages times (32 positions minus four reserved positions). The getter returns **4096**. Ordinary and special bars retain their existing low slot IDs (default special indices through 14, with 12 buttons per bar); pet APIs retain their separate ten-slot, one-based storage. The new range shares no IDs with those existing allocations. The gap below 4096 avoids remapping ordinary/special bars. This is a simulator reservation, not a measured native base; explicit writes to these IDs intentionally address gamepad storage.
+PTR and Forever have the namespace `C_GamepadUI` with the same five functions. The other clients do not have it.
+
+- [ ] VERIFIED: the storage is slots **181–360**, 180 slots, and the getter returns **181**. `IsValidGamepadActionStorageSlotIndex` accepts exactly this range.
+- [ ] INFERRED: `FindSpellActionButtons` and `FindFlyoutActionButtons` give no value for a miss in the gamepad set. Stock Lua reads nil as "missing from all bars" (`ActionButtonUtil.lua:418–424,463–466`).
+- [ ] VERIFIED: slots 1–180 and 361–408 are the ordinary set (`Enum.ActionBarSet.Mkb`).
+- [ ] VERIFIED from the stock Lua: the three standard pages use 181–264, 28 slots each without the reserved positions 5–8 (`ActionBindingUtil.lua:88`, `ActionButtonUtil.lua:388`).
+- [ ] VERIFIED: `GetFirstGamepadActionBarStorageSlotIndexForActiveStance` gives `257 + 8 * GetBonusBarOffset()`, thus 265 for offset 1. Offset 0 and a result above 360 give one nil.
+- [ ] UNKNOWN: which Forever stances have which offset, the use of 305–360, and the bars of 361–408.
 
 `GetActionInfo`, `PlaceAction` and `PickupAction` use the same existing player action maps at these IDs, with no copied state or alias translation. Original main/edit buttons reference the same gamepad slots. Pet storage is neither moved nor mirrored.
 
@@ -23,11 +30,13 @@ Player gamepad storage occupies **4096–4179 inclusive**, 84 slots in the exist
 
 ## Implementation inventory
 
-- `src/c_api/c_gamepad_ui.rs`: Forever-only namespace publishes the reserved player base and unchanged pet base. Existing player action maps supply storage; no legacy API changes.
+- `src/c_api/c_gamepad_ui.rs`: the PTR and Forever namespace publishes the player and pet storage of the client. Existing player action maps supply storage; no legacy API changes.
 - `tests/wowforever_batch5_surface.rs`: original cache binding consumer and dependency-closure XML lifecycle regressions; no vendor changes.
 
 ## Tests asserting this spec
 
+- `gamepad_storage_has_the_numbers_and_the_bar_set_of_the_client`, `gamepad_storage_is_profile_scoped`: PTR and Forever.
+- `forever_stance_bars_and_validator_follow_the_storage_of_the_client`.
 - `forever_player_storage_original_binding_consumer_uses_relative_offsets`.
 - `forever_player_storage_normal_xml_initializes_both_page_units`.
 - `forever_player_storage_disjoint_actions_preserve_player_and_pet_slots`.
@@ -35,7 +44,6 @@ Player gamepad storage occupies **4096–4179 inclusive**, 84 slots in the exist
 ## Known gaps (current cycle)
 
 - [x] Behavioral RED at test revision `7cdd8e705`: original consumer nil arithmetic, normal XML mapping errors and selected-base assertion fail; existing pet control passes. Normal Forever library/binary build succeeded. Private proof: `forever-gamepad-producer/red-component-20261016T211328411373Z` under the handoff directory.
-- [x] Select simulator-owned disjoint allocation and execute the action/pet acceptance fixture.
 - [x] Re-capture normal startup and compare all10 historical records/14 occurrences. Historical JSON remains intact; this receipt supersedes its counts for the bounded configuration below.
 - [ ] Parent integration verification, whole integration target, native/hardware and GUI evidence remain separate.
 
@@ -49,10 +57,6 @@ The normal build retains the pre-existing unused `UnitRole` variants warning. Th
 
 ## Out of scope
 
-Hardware input, active-stance storage, other validators, vendor changes, native numbering claims and clean-startup acceptance without replay evidence.
+Hardware input, vendor changes and clean-startup acceptance without replay evidence.
 
-**INFERRED:** `C_GamepadUI.IsValidGamepadActionStorageSlotIndex` accepts exactly the existing 84-slot player allocation. `C_GamepadUI.IsValidGamepadPossessBarStorageSlotIndex` accepts the eight [possess-bar slots](forever-gamepad-pet-storage.md). `GamepadUIDocumentation.lua:38–66` declares both predicates; `Blizzard_GamepadActionBars.toc` selects `ActionBindingUtil.lua`, whose `ClearActionFromGamepadSlot` validates before modifying either cursor/action domain. The ordinary player slots and remaining legacy pet slots are not gamepad storage.
-
-## Producer staging — 2026-10-16
-
-The generated API declares a non-nil luaIndex but no numeric base. Pet slot1 does not establish player numbering. The selected simulator allocation above supersedes the earlier unresolved staging decision. Implementation belongs in `src/c_api/c_gamepad_ui.rs`; downstream maps and Blizzard Lua remain unchanged.
+`GamepadUIDocumentation.lua:38–66` declares the two validators; `Blizzard_GamepadActionBars.toc` selects `ActionBindingUtil.lua`, whose `ClearActionFromGamepadSlot` validates before modifying either cursor/action domain. The other validator belongs to the [pet storage](forever-gamepad-pet-storage.md).

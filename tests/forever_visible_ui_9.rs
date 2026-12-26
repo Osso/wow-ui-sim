@@ -438,6 +438,11 @@ const ACTION_HOVER_SETUP: &str = r#"
         b:GetScript('OnEnter')(b, true); tick()
         assert(GameTooltip:IsVisible(), 'missing tooltip for '..title)
         assert(GameTooltip:GetLeftLine(1):GetText() == title, 'wrong tooltip for '..title)
+        -- The empty nested line of a macro spell gives no row (clean room answer 245).
+        if kind == 'macro' and subtype == 'spell' then
+            local lines = GameTooltip:GetTooltipData().lines
+            assert(lines[1].lineIndex == 0 and lines[2].lineIndex == 1, title)
+        end
         b:GetScript('OnLeave')(b); tick()
     end
 "#;
@@ -451,7 +456,7 @@ const MACRO_HOVER: &str = r#"
         {'Hello Audit','/say Hello','Hello Audit'}}) do
         local id = CreateMacro(row[1],134400,row[2],false)
         PickupMacro(id)
-        receive('macro', row[4] or id, row[3], row[4] and 'spell' or nil)
+        receive('macro', row[4] or id, row[3], row[4] and 'spell' or '')
     end
 "#;
 

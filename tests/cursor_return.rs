@@ -43,7 +43,8 @@ fn supplied_env() -> WowLuaEnv {
     env
 }
 
-/// The count of each owned item, held ones included, and the copper of wallet and cursor.
+/// The count of each owned item and the copper of wallet and cursor. A held item is still
+/// in its slot (clean room 172), so the cursor adds no item.
 fn property(env: &WowLuaEnv) -> (BTreeMap<u32, i32>, i64) {
     let sim = env.state().borrow();
     let mut items = BTreeMap::new();
@@ -55,15 +56,8 @@ fn property(env: &WowLuaEnv) -> (BTreeMap<u32, i32>, i64) {
         *items.entry(item.item_id).or_default() += 1;
     }
     let mut copper = sim.player.money;
-    match &sim.cursor_item {
-        Some(CursorInfo::Item {
-            item_id,
-            stack_count,
-            origin: CursorItemOrigin::Bag { .. } | CursorItemOrigin::Equipped { .. },
-            ..
-        }) => *items.entry(*item_id).or_default() += stack_count,
-        Some(CursorInfo::Money { copper: held }) => copper += *held as i64,
-        _ => {}
+    if let Some(CursorInfo::Money { copper: held }) = &sim.cursor_item {
+        copper += *held as i64;
     }
     (items, copper)
 }
@@ -84,13 +78,14 @@ fn holds_something(env: &WowLuaEnv) -> bool {
 }
 
 #[test]
-fn clear_cursor_returns_each_kind_of_payload_to_its_place() {
+fn a_held_item_stays_in_its_place_and_copper_comes_back() {
     for held in HELD {
         let env = supplied_env();
         let before = places(&env);
         env.exec(held).unwrap();
         assert!(holds_something(&env), "{held}");
-        assert_ne!(places(&env), before, "{held}");
+        let is_copper = held.starts_with("PickupPlayerMoney");
+        assert_eq!(places(&env) != before, is_copper, "{held}");
         env.exec("ClearCursor()").unwrap();
         assert!(!holds_something(&env), "{held}");
         assert_eq!(places(&env), before, "{held}");
@@ -112,44 +107,14 @@ fn a_new_pickup_with_a_full_cursor_loses_and_doubles_nothing() {
 }
 
 #[test]
-fn a_displaced_item_returns_to_the_slot_of_the_dropped_item() {
+fn a_displaced_item_goes_to_the_slot_of_the_dropped_item() {
     let env = supplied_env();
-    env.exec(
-        "container.PickupContainerItem(0, 1); container.PickupContainerItem(0, 2); ClearCursor()",
-    )
-    .unwrap();
+    env.exec("container.PickupContainerItem(0, 1); container.PickupContainerItem(0, 2)")
+        .unwrap();
     assert!(!holds_something(&env));
     let (bags, ..) = places(&env);
     assert_eq!(bags[&(0, 1)], (25, 1));
     assert_eq!(bags[&(0, 2)], (2840, 8));
-}
-
-#[test]
-fn a_held_item_without_a_free_place_stays_on_the_cursor() {
-    let env = supplied_env();
-    env.exec("container.PickupContainerItem(0, 1)").unwrap();
-    env.exec("A_Admin.AddBagItem(0, 1, 25, 1)").unwrap();
-    let before = property(&env);
-    for call in [
-        "ClearCursor()",
-        "PickupPlayerMoney(100)",
-        "pickupSpell(6603)",
-    ] {
-        env.exec(call).unwrap();
-        assert_eq!(property(&env), before, "{call}");
-        let held = env.state().borrow().cursor_item.clone();
-        assert!(
-            matches!(
-                held,
-                Some(CursorInfo::Item {
-                    item_id: 2840,
-                    stack_count: 8,
-                    ..
-                })
-            ),
-            "{call}"
-        );
-    }
 }
 
 #[test]
@@ -212,30 +177,68 @@ fn copper_from_a_trade_offer_is_not_doubled() {
 
 /// Era and Anniversary select no Blizzard_GuildBankUI TOC and register no guild bank globals.
 #[cfg(not(vanilla_client_api))]
-#[test]
-fn a_canceled_guild_bank_split_returns_to_its_slot() {
-    let env = supplied_env();
-    env.exec(
-        r#"
-        A_Admin.ClearGuildBank()
-        A_Admin.ClearGuildBankTabs()
-        A_Admin.AddGuildBankTab("Supplies", "", true, false, 4, 4, false)
-        A_Admin.AddGuildBankItem(1, 1, 2840, 9)
-        "#,
-    )
-    .unwrap();
-    env.state().borrow_mut().guild_bank_frame_open = true;
-    let supplied = env.state().borrow().guild_bank_tabs[0].remaining_withdrawals;
-    env.exec("SplitGuildBankItem(1, 1, 4)").unwrap();
-    assert_eq!(
-        env.state().borrow().guild_bank_items[&(1, 1)].stack_count,
-        5
-    );
-    env.exec("ClearCursor()").unwrap();
-    assert!(!holds_something(&env));
-    let sim = env.state().borrow();
-    assert_eq!(sim.guild_bank_items[&(1, 1)].stack_count, 9);
-    assert_eq!(sim.guild_bank_tabs[0].remaining_withdrawals, supplied);
+mod guild_bank {
+    use super::*;
+
+    /// Nine Copper Bars in the first slot of an open guild bank; the cursor takes four.
+    fn split_env() -> WowLuaEnv {
+        let env = supplied_env();
+        env.exec(
+            r#"
+            A_Admin.ClearGuildBank()
+            A_Admin.ClearGuildBankTabs()
+            A_Admin.AddGuildBankTab("Supplies", "", true, false, 4, 4, false)
+            A_Admin.AddGuildBankItem(1, 1, 2840, 9)
+            "#,
+        )
+        .unwrap();
+        env.state().borrow_mut().guild_bank_frame_open = true;
+        env.exec("SplitGuildBankItem(1, 1, 4)").unwrap();
+        env
+    }
+
+    #[test]
+    fn a_canceled_split_returns_to_its_slot() {
+        let env = split_env();
+        {
+            let sim = env.state().borrow();
+            assert_eq!(sim.guild_bank_items[&(1, 1)].stack_count, 5);
+            assert_eq!(sim.guild_bank_tabs[0].remaining_withdrawals, 3);
+        }
+        env.exec("ClearCursor()").unwrap();
+        assert!(!holds_something(&env));
+        let sim = env.state().borrow();
+        assert_eq!(sim.guild_bank_items[&(1, 1)].stack_count, 9);
+        assert_eq!(sim.guild_bank_tabs[0].remaining_withdrawals, 4);
+    }
+
+    /// INFERRED: the cursor keeps an item that has no place to go back to.
+    #[test]
+    fn a_split_without_a_free_place_stays_on_the_cursor() {
+        let env = split_env();
+        env.exec("A_Admin.AddGuildBankItem(1, 1, 25, 1)").unwrap();
+        let before = property(&env);
+        for call in [
+            "ClearCursor()",
+            "PickupPlayerMoney(100)",
+            "pickupSpell(6603)",
+        ] {
+            env.exec(call).unwrap();
+            assert_eq!(property(&env), before, "{call}");
+            let held = env.state().borrow().cursor_item.clone();
+            assert!(
+                matches!(
+                    held,
+                    Some(CursorInfo::Item {
+                        item_id: 2840,
+                        stack_count: 4,
+                        ..
+                    })
+                ),
+                "{call}"
+            );
+        }
+    }
 }
 
 #[test]

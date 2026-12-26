@@ -35,7 +35,7 @@ VERIFIED on Mists and Retail (clean room request 109) unless a line says otherwi
 - [ ] `GetSendMailPrice()` is the stored money plus 30 copper per attachment, and at least 30. `SendMail` takes that price.
 - [ ] INFERRED: the vendor Send button ignores a refused amount (VERIFIED: Retail `MailFrame.lua:929-947`), so the letter leaves with its items, without money, and costs only the postage.
 - Gap: on PTR and the four Classic clients the stored money stays after the mailbox closes. Native behavior: UNKNOWN.
-- The Lua error number is 43 on Mists (VERIFIED) and 48 on Retail (INFERRED from the native index 47).
+- The Lua error number is 43 on Mists (VERIFIED), Era and Anniversary, and 48 on Retail ([game error numbers](game-error-numbers.md)).
 - Not modeled: `SECURE_TRANSFER_CONFIRM_SEND_MAIL` before the send to an untrusted recipient.
 - Tests: `tests/mail_verbs.rs`.
 

@@ -6,12 +6,11 @@
 //!
 //! Modern API shape:
 //!
-//! - `GetNumPetActions()` → `state.pet_actions.len()` (always 10).
 //! - `GetPetActionInfo(index)` → 9-tuple
 //!   `(name, texture, isToken, isActive, autoCastAllowed, autoCastEnabled,
 //!   spellID, _unused, passive)`. Empty slots return
 //!   `(nil, nil, false, false, false, false, nil, false, false)` to match
-//!   the bootstrap stub's previous shape.
+//!   the bootstrap stub's previous shape. PTR and Forever return no values.
 //! - `GetPetActionCooldown(index)` → `(start, duration, enable)` from
 //!   `slot.cooldown`. Missing entries report `(0, 0, 1)`.
 //! - `GetPetActionSlotUsable(index)` → true for bound pet action slots.
@@ -116,7 +115,11 @@ fn push_forever_pet_command_info(state: &mut LuaState, slot: &PetActionSlot) -> 
     9
 }
 
+/// VERIFIED (clean room answer 236): an empty entry gives no values on PTR and Forever.
 fn push_empty_pet_action_info(state: &mut LuaState) -> u32 {
+    if cfg!(ptr_forever_api) {
+        return 0;
+    }
     if WRATH_INFO {
         for _ in 0..7 {
             state.push(Val::Nil);
@@ -133,13 +136,6 @@ fn push_empty_pet_action_info(state: &mut LuaState) -> u32 {
     state.push(Val::Bool(false));
     state.push(Val::Bool(false));
     9
-}
-
-/// `GetNumPetActions()` — fixed at `state.pet_actions.len()` (10 by default).
-fn get_num_pet_actions(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.pet_actions.len() as f64;
-    state.push(Val::Num(count));
-    Ok(1)
 }
 
 fn pet_action_info_index(state: &LuaState) -> LuaResult<Option<i32>> {
@@ -368,7 +364,6 @@ fn is_pet_attack_action(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(lua, "GetNumPetActions", get_num_pet_actions)?;
     LuaApiMut::register_function(lua, "GetPetActionInfo", get_pet_action_info)?;
     LuaApiMut::register_function(lua, "GetPetActionCooldown", get_pet_action_cooldown)?;
     LuaApiMut::register_function(lua, "GetPetActionSlotUsable", get_pet_action_slot_usable)?;

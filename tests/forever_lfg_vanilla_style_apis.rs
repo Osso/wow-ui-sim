@@ -36,7 +36,8 @@ fn with_forever_lua_errors(body: impl FnOnce(&WowLuaEnv)) {
 fn with_vanilla_style(body: fn(&WowLuaEnv)) {
     common::with_perf_lock(move || {
         common::with_timeout(240, move || {
-            with_blizzard_addon_smoke_shape(&[], &[], move |env, _loaded| {
+            // The listing frame requests raid info; the chat frames read `RaidFrame` on the reply.
+            with_blizzard_addon_smoke_shape(&["Blizzard_RaidFrame"], &[], move |env, _loaded| {
                 clear_recorded_lua_errors(env);
                 env.exec(LOAD_VANILLA_STYLE)
                     .expect("VanillaStyle should load");
@@ -147,9 +148,13 @@ fn solo_role_buttons_follow_saved_roles_and_role_updates() {
     });
 }
 
+const SELECT_CATEGORY: &str = r#"
+    local activityID = C_LFGList.GetAvailableActivities()[1]
+    LFGListingFrame:SetCategorySelection(C_LFGList.GetActivityInfoTable(activityID).categoryID)
+"#;
+
 const CREATE_WITH_COMMENT: &str = r#"
     local comment = LFGListingFrame.ActivityView.Comment.EditBox
-    comment:SetText("Weekly run, chill")
     local activityID = C_LFGList.GetAvailableActivities()[1]
     assert(C_LFGList.CreateListing({ activityIDs = { activityID } }))
     local entryComment = C_LFGList.GetActiveEntryInfo().comment
@@ -160,6 +165,9 @@ const CREATE_WITH_COMMENT: &str = r#"
 #[test]
 fn creation_fields_clear_and_reload_from_the_active_entry() {
     with_vanilla_style(|env| {
+        env.exec(SELECT_CATEGORY).unwrap();
+        let comment = "LFGListingFrame.ActivityView.Comment.EditBox";
+        common::type_into_editbox(env, comment, "Weekly run, chill");
         let (entry_comment, cleared): (String, String) = env.eval(CREATE_WITH_COMMENT).unwrap();
         assert_eq!(entry_comment, "Weekly run, chill");
         assert_eq!(cleared, "");

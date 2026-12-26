@@ -408,6 +408,7 @@ pub struct PlayerState {
     pub combo_points_target_guid: Option<String>,
     pub in_combat: bool,
     pub afk_message: Option<String>,
+    pub dnd_message: Option<String>,
     pub is_resting: bool,
     pub money: i64,
     pub item_level: f32,
@@ -566,6 +567,12 @@ pub struct AccountTypeState {
     pub expansion_trial_expiry: f64,
     pub restricted_level: i32,
     pub restricted_money: i64,
+}
+
+impl AccountTypeState {
+    pub(crate) fn is_veteran_trial(&self) -> bool {
+        self.account_type == 4
+    }
 }
 
 impl Default for AccountTypeState {

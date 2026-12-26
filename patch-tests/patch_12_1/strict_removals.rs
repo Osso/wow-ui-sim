@@ -397,16 +397,23 @@ fn removed_remaining_runtime_apis_are_absent_after_full_lod_load() {
                 {"C_PlayerInfo", "IsExpansionLandingPageUnlockedForPlayer"},
                 {"C_StorePublic", "IsEnabled"},
             }
+            -- C_PingSecure is published only in the secure environment
+            -- (docs/specs/ping-secure-publication.md). The retained CreateFrame row fails
+            -- without that namespace, so the removed rows cannot pass on a missing table.
+            local function publishedNamespace(name)
+                local environment = name == "C_PingSecure" and __secureenv or _G
+                return rawget(environment, name)
+            end
             local removedPublished = {}
             for _, entry in ipairs(removed) do
-                local namespace = rawget(_G, entry[1])
+                local namespace = publishedNamespace(entry[1])
                 if type(namespace) == "table" and rawget(namespace, entry[2]) ~= nil then
                     table.insert(removedPublished, entry[1] .. "." .. entry[2])
                 end
             end
             local retainedNonFunctions = {}
             for _, entry in ipairs(retained) do
-                local namespace = rawget(_G, entry[1])
+                local namespace = publishedNamespace(entry[1])
                 if type(namespace) ~= "table" or type(rawget(namespace, entry[2])) ~= "function" then
                     table.insert(retainedNonFunctions, entry[1] .. "." .. entry[2])
                 end

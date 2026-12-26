@@ -427,7 +427,7 @@ fn c_auction_house_request_more_item_search_results(state: &mut LuaState) -> Lua
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    let already_full = {
+    let has_full_results = {
         let sim = borrow_state(state)?;
         item_search_buckets(&sim, key)
             .iter()
@@ -435,18 +435,9 @@ fn c_auction_house_request_more_item_search_results(state: &mut LuaState) -> Lua
     };
     let item_key = push_item_key_table_from_search_key(state, key);
     dispatch_event_now(state, ITEM_SEARCH_RESULTS_UPDATED, &[item_key])?;
-    state.push(Val::Bool(request_more_item_result(already_full)));
+    // The vendor declares `hasFullResults`: the original buy view stops asking when it is true.
+    state.push(Val::Bool(has_full_results));
     Ok(1)
-}
-
-/// The declared result is `hasFullResults`: the original buy view stops asking when it is
-/// true. The other clients keep the inverse until their programs are built again.
-fn request_more_item_result(already_full: bool) -> bool {
-    if cfg!(feature = "retail-12-1-5") {
-        already_full
-    } else {
-        !already_full
-    }
 }
 
 fn c_auction_house_has_search_results(state: &mut LuaState) -> LuaResult<u32> {

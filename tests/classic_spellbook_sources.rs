@@ -298,6 +298,102 @@ mod mists {
         );
     }
 
+    /// `finds(name, id)`: every query by name finds this spell. `misses(name)`: none finds any
+    /// and each has the return values of clean-room answer 276, part E.
+    const NAME_QUERIES: &str = r##"
+        A_Admin.SetPlayerClass(1)
+        A_Admin.SetPlayerLevel(70)
+        A_Admin.SetSpec(1)
+        CreateMacro("Named", 134400, "/say a")
+        local function macroSpell(name)
+            EditMacro("Named", "Named", 134400, "/cast " .. name)
+            return GetMacroSpell("Named")
+        end
+        function finds(name, id)
+            assert(select(7, GetSpellInfo(name)) == id, name)
+            assert(C_Spell.GetSpellInfo(name).spellID == id, name)
+            assert(select(2, GetSpellTexture(name)) == select(2, GetSpellTexture(id)), name)
+            assert(IsPassiveSpell(name) == IsPassiveSpell(id), name)
+            assert(C_Spell.DoesSpellExist(name), name)
+            assert(IsSpellInRange(name, "player") == 1, name)
+            assert(macroSpell(name) == id, name)
+        end
+        function misses(name)
+            assert(GetSpellInfo(name) == nil and C_Spell.GetSpellInfo(name) == nil, name)
+            assert(select("#", GetSpellTexture(name)) == 2, name)
+            assert(GetSpellTexture(name) == nil and select(2, GetSpellTexture(name)) == nil, name)
+            assert(IsPassiveSpell(name) == false and C_Spell.DoesSpellExist(name) == false, name)
+            assert(not IsUsableSpell(name), name)
+            assert(select("#", IsSpellInRange(name, "player")) == 0, name)
+            assert(macroSpell(name) == nil, name)
+        end
+    "##;
+
+    /// Clean-room answer 275: a level 70 Arms warrior. An ID is never blocked.
+    #[test]
+    fn a_query_by_name_finds_only_known_spells_that_are_not_hidden() {
+        let env = env(NAME_QUERIES);
+        run(
+            &env,
+            r#"
+            finds("Charge", 100)
+            finds("mortal strike", 12294)
+            finds("Auto Attack", 6603)
+            assert(IsUsableSpell(6673) and IsUsableSpell("Battle Shout"))
+            misses("Heroic Leap") -- level 85
+            misses("Bloodthirst") -- Fury
+            misses("Crusader Strike") -- paladin
+            for id, name in pairs({ [81] = "Dodge", [107] = "Block", [88163] = "Attack" }) do
+                assert(IsSpellKnown(id), id)
+                misses(name)
+            end
+            for _, id in ipairs({ 6544, 23881, 35395, 81, 88163 }) do
+                assert(C_Spell.GetSpellInfo(id).spellID == id and C_Spell.DoesSpellExist(id), id)
+                assert(select(7, GetSpellInfo(id)) == id, id)
+            end
+        "#,
+        );
+    }
+
+    /// Answer 275: the hidden 109145 does not hide the known 104315 of the same name.
+    #[test]
+    fn a_hidden_spell_leaves_its_name_to_another_known_spell() {
+        run(
+            &env(NAME_QUERIES),
+            r#"
+            A_Admin.LearnSpell(109145)
+            misses("Demonic Fury")
+            A_Admin.LearnSpell(104315)
+            finds("Demonic Fury", 104315)
+        "#,
+        );
+    }
+
+    /// 81 is Dodge. No trainer of this client has rows; the subtext is that of the spell book.
+    #[test]
+    fn a_book_spell_has_the_subtext_of_its_row() {
+        run(
+            &env(""),
+            r#"assert(C_Spell.GetSpellSubtext(81) == "Passive", C_Spell.GetSpellSubtext(81))"#,
+        );
+    }
+
+    /// Answer 275: the client never puts a hidden spell on the bar by itself.
+    #[test]
+    fn the_seeded_warrior_bar_has_no_hidden_spell_and_no_gap() {
+        run(
+            &env(NAME_QUERIES),
+            r#"
+            for slot = 1, 12 do
+                local kind, id = GetActionInfo(slot)
+                assert(kind == "spell" and IsSpellKnown(id), slot)
+                assert(id ~= 88163, slot)
+            end
+            assert(not HasAction(13))
+        "#,
+        );
+    }
+
     /// Clean-room answer 274: in each tab, spells above the player level go last by level;
     /// active spells stand before passive ones, both by name. The Fire mage gets Fireball
     /// 133 at level 12 and has Pyroblast 11366 at 10; Frostbolt 116 is off spec.

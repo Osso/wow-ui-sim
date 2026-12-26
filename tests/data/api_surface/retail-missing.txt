@@ -644,7 +644,6 @@ CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
 CanItemBeSocketedToArtifact # not-yet
 CanJoinBattlefieldAsGroup # not-yet
-CanResetTutorials # not-yet
 CanSwitchVehicleSeats # not-yet
 CancelMasterLootRoll # not-yet
 CancelScene # not-yet
@@ -702,7 +701,6 @@ GetActiveLevel # not-yet
 GetArchaeologyRaceInfoByID # not-yet
 GetAvailableLevel # not-yet
 GetBattlefieldMapIconScale # not-yet
-GetBattlefieldPortExpiration # not-yet
 GetBattlefieldTeamInfo # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
@@ -822,8 +820,6 @@ Is64BitClient # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
-IsChatAFK # not-yet
-IsChatDND # not-yet
 IsDemonHunterAvailable # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsInAuthenticatedRank # not-yet
@@ -894,7 +890,6 @@ RestartGx # not-yet
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet
 SaveView # intentionally-unsupported: 3D camera/model
-Screenshot # not-yet
 SearchLFGGetEncounterResults # not-yet
 SearchLFGGetJoinedID # not-yet
 SearchLFGGetNumResults # not-yet

@@ -280,8 +280,8 @@ A_Admin.AddBagItem(0,5,2835,28)
 if forever then OpenProfessionUIToSkillLine(164)
 else
     ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
-    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
-    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
+    -- The page opens with the newest expansion line; these recipes are Classic ones.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(2477))
 end
 tick(); tick()
 local page = ProfessionsFrame.CraftingPage
@@ -399,8 +399,8 @@ A_Admin.ClearBags(); A_Admin.AddBagItem(0,4,reagent,28)
 if forever then OpenProfessionUIToSkillLine(164)
 else
     ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
-    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
-    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
+    -- The page opens with the newest expansion line; these recipes are Classic ones.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(2477))
 end
 tick(); tick()
 local page = ProfessionsFrame.CraftingPage

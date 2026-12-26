@@ -97,6 +97,43 @@ fn test_adddoubleline_and_numlines() {
     assert_eq!(count, 2);
 }
 
+/// Clean room answer 245: a row needs text on one side. VERIFIED on Forever, Retail and PTR,
+/// INFERRED on the other clients.
+#[test]
+fn rows_without_text_on_both_sides_are_not_added() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function Rows(count, label)
+            assert(GameTooltip:NumLines() == count, label .. ": " .. GameTooltip:NumLines())
+        end
+        GameTooltip:ClearLines()
+        GameTooltip:AddLine("")
+        GameTooltip:AddLine(nil)
+        GameTooltip:AddLine()
+        GameTooltip:AddLine(false)
+        GameTooltip:AddLine({})
+        GameTooltip:AddDoubleLine("", "")
+        GameTooltip:AddDoubleLine(nil, nil)
+        GameTooltip:AddDoubleLine("", nil)
+        GameTooltip:AddDoubleLine(nil, "")
+        Rows(0, "no text")
+        GameTooltip:AddLine(" ")
+        Rows(1, "one space")
+        GameTooltip:AddLine(5)
+        Rows(2, "number")
+        assert(GameTooltipTextLeft2:GetText() == "5", tostring(GameTooltipTextLeft2:GetText()))
+        GameTooltip:AddDoubleLine("", "x")
+        GameTooltip:AddDoubleLine(nil, "x")
+        GameTooltip:AddDoubleLine("x", "")
+        Rows(5, "text on one side")
+        assert(GameTooltipTextRight3:GetText() == "x" and GameTooltipTextRight4:GetText() == "x")
+        assert(GameTooltipTextLeft5:GetText() == "x")
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_clearlines_resets_count() {
     let env = WowLuaEnv::new().unwrap();

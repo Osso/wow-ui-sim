@@ -424,6 +424,19 @@ fn apply_child_template_properties(
     if let Some(intrinsic) = intrinsic {
         crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic);
     }
+    apply_child_node_data(state, child_id, frame)?;
+    if let Some(scripts) = frame.scripts_merged() {
+        super::apply_template_scripts(state, child_id, &scripts)?;
+    }
+    Ok(())
+}
+
+/// Apply the data of a template child's own node, before its scripts.
+fn apply_child_node_data(
+    state: &mut LuaState,
+    child_id: u64,
+    frame: &crate::xml::FrameXml,
+) -> LuaResult<()> {
     crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
         state, child_id, frame,
     )?;
@@ -436,9 +449,11 @@ fn apply_child_template_properties(
     super::apply_block_mixins(state, child_id, frame.mixins())?;
     super::apply_template_key_values(state, child_id, frame.all_key_values());
     super::attributes::apply_xml_attributes(state, child_id, frame)?;
-    if let Some(scripts) = frame.scripts_merged() {
-        super::apply_template_scripts(state, child_id, &scripts)?;
-    }
+    crate::lua_api::globals::template::direct::apply_node_flags(
+        &mut *borrow_state_mut(state)?,
+        child_id,
+        frame,
+    );
     Ok(())
 }
 
@@ -696,7 +711,6 @@ fn apply_widget_properties(
     direct::apply_xml_message_frame_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_orientation(state, frame_id, frame, inherits);
     apply_runtime_child_input_and_layers(state, frame_id, frame, inherits);
-    direct::apply_xml_enable_mouse_motion(state, frame_id, frame, inherits);
 }
 
 fn apply_runtime_child_input_and_layers(
@@ -706,14 +720,6 @@ fn apply_runtime_child_input_and_layers(
     inherits: &str,
 ) {
     use crate::lua_api::globals::template::direct;
-    let is_slider = state
-        .borrow()
-        .widgets
-        .get(frame_id)
-        .is_some_and(|widget| widget.widget_type == crate::widget::WidgetType::Slider);
-    if is_slider {
-        direct::apply_xml_enable_mouse(state, frame_id, frame, inherits);
-    }
     direct::apply_xml_widget_values(state, frame_id, frame, inherits);
     direct::apply_xml_statusbar_rotation(state, frame_id, frame, inherits);
     direct::apply_xml_propagate_mouse_input(state, frame_id, frame, inherits);

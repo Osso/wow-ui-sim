@@ -36,7 +36,7 @@ pub struct PurchaseInputs {
     pub battle_pay: HashSet<u64>,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PurchaseRecord {
     pub money: u64,
     pub expiration: i64,

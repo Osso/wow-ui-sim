@@ -1,7 +1,9 @@
 //! Globals that Mists, Era and Anniversary vendor code calls.
 #![cfg(classic_client_api)]
 
+use wow_ui_sim::c_api::aura_duration::SpellAuraDuration;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::{AuraIcon, AuraInfo};
 
 /// `Blizzard_FrameXMLBase/{Vanilla,Mists}/Constants.lua` give the caps.
 #[test]
@@ -89,4 +91,66 @@ fn unit_menu_reads_and_sets_the_loot_threshold() {
             .unwrap();
         },
     );
+}
+
+fn timed_aura(id: i32, is_helpful: bool, expiration_time: f64) -> AuraInfo {
+    AuraInfo {
+        name: format!("Duration fixture {id}"),
+        spell_id: 98000 + id,
+        icon: AuraIcon::FileId(134973),
+        duration: if expiration_time == 0.0 { 0.0 } else { 30.0 },
+        expiration_time,
+        applications: 1,
+        source_unit: "player".into(),
+        is_helpful,
+        is_raid: false,
+        is_nameplate_only: false,
+        is_stealable: false,
+        can_apply_aura: true,
+        is_from_player_or_player_pet: true,
+        dispel_type: None,
+        aura_instance_id: id,
+    }
+}
+
+/// `UnitAuraDocumentation.lua` of each of these clients declares the four queries;
+/// `CooldownViewer.lua:517` calls two of them. None has `GetRefreshCarryOverDuration`.
+/// The base and refresh formulas are a user-approved default, not native evidence.
+#[test]
+fn aura_duration_queries_read_the_stored_aura() {
+    let env = WowLuaEnv::new().unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.player.buffs = vec![
+            timed_aura(301, true, 130.0),
+            timed_aura(302, true, 0.0),
+            timed_aura(303, false, 115.0),
+        ];
+        sim.spell_aura_durations.insert(
+            98301,
+            SpellAuraDuration {
+                base_duration_seconds: 20.0,
+                max_carryover_seconds: 6.0,
+            },
+        );
+    }
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(100)
+        local auras = C_UnitAuras
+        local timed = auras.GetAuraDuration("player", 301)
+        assert(timed:GetStartTime() == 100 and timed:GetEndTime() == 130)
+        assert(auras.GetAuraDuration("player", 303):GetEndTime() == 115, "a harmful aura")
+        assert(auras.GetAuraDuration("player", 302):IsZero(), "a permanent aura")
+        assert(not pcall(auras.GetAuraDuration, "player", 999), "an unknown aura")
+        assert(auras.DoesAuraHaveExpirationTime("player", 301) == true)
+        assert(auras.DoesAuraHaveExpirationTime("player", 302) == false)
+        assert(auras.GetAuraBaseDuration("player", 301) == 20)
+        assert(auras.GetRefreshExtendedDuration("player", 301) == 26)
+        assert(auras.GetAuraBaseDuration("player", 303) == nil, "no recast data")
+        assert(auras.GetRefreshExtendedDuration("player", 303) == nil, "no recast data")
+        assert(rawget(auras, "GetRefreshCarryOverDuration") == nil)
+        "#,
+    )
+    .unwrap();
 }

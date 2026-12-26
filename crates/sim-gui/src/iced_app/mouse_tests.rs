@@ -208,6 +208,8 @@ fn mouse_wheel_dispatch_requires_frame_mouse_wheel_enabled() {
             MouseWheelDispatchFrame:SetScript("OnMouseWheel", function(_, delta)
                 __wheel_delta = (__wheel_delta or 0) + delta
             end)
+            -- SetScript switched the wheel on.
+            MouseWheelDispatchFrame:EnableMouseWheel(false)
             __wheel_delta = 0
             "#,
         )

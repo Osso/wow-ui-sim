@@ -49,6 +49,14 @@ pub(crate) fn runtime_error_with_taint(state: &LuaState, message: &str) -> rilua
     rilua::runtime_error(format!("{message}\n{taint}"))
 }
 
+/// Append the taint line only when the caller is tainted.
+pub(crate) fn error_with_taint_if_tainted(state: &LuaState, message: &str) -> rilua::LuaError {
+    let taint = rilua::api::stack_taint_origin(state)
+        .map(|origin| format!("\nLua Taint: {origin}"))
+        .unwrap_or_default();
+    rilua::runtime_error(format!("{message}{taint}"))
+}
+
 /// VERIFIED (F5): only a tagged Lua closure installs its own tag. Any other
 /// function runs under the source stored for its script or hook.
 pub(crate) fn tagged_lua_closure_taint(state: &mut LuaState, value: rilua::Val) -> Option<String> {

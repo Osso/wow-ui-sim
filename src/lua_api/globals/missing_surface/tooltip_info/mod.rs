@@ -3,6 +3,7 @@ mod builders;
 mod mists_currency;
 mod probes;
 mod recipe_rank;
+mod resolved_action;
 mod sources;
 mod spell;
 mod unit;

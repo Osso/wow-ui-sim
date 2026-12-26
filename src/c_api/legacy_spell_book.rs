@@ -4,11 +4,12 @@
 //! namespaced `C_SpellBook` API. These wrappers keep the legacy return shapes
 //! while sharing the same data source as the C API.
 
+use crate::c_api::c_spell::legacy_spell_argument;
 use crate::lua_api::globals::action_bar_api::spell_cooldown_times;
 use crate::lua_api::globals::real::pet_spell_book;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use crate::spells;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -138,9 +139,7 @@ fn is_passive_spell(state: &mut LuaState) -> LuaResult<u32> {
     if pet_spell_book::is_pet_book(state, 2) {
         return pet_spell_book::book_items::is_passive(state);
     }
-    let first_arg = i32::from_stack(state, 1)?;
-    let spell_id = legacy_spell_id_from_arg(state, first_arg);
-    let is_passive = spell_id
+    let is_passive = legacy_spell_argument(state)?
         .and_then(|id| spellbook_entry(state, id))
         .is_some_and(|(_, entry, _)| entry.is_passive);
     state.push(Val::Bool(is_passive));
@@ -150,8 +149,7 @@ fn is_passive_spell(state: &mut LuaState) -> LuaResult<u32> {
 /// `IsTalentSpell(slot, bookType)`, `Mists/SpellBookFrame.lua:366`. A pet spell is no talent.
 fn is_talent_spell(state: &mut LuaState) -> LuaResult<u32> {
     let is_talent = !pet_spell_book::is_pet_book(state, 2)
-        && legacy_spell_id_from_arg(state, i32::from_stack(state, 1)?)
-            .is_some_and(super::mists_talents::is_talent_spell);
+        && legacy_spell_argument(state)?.is_some_and(super::mists_talents::is_talent_spell);
     state.push(Val::Bool(is_talent));
     Ok(1)
 }
@@ -160,8 +158,7 @@ fn get_specs_for_spell(state: &mut LuaState) -> LuaResult<u32> {
     if pet_spell_book::is_pet_book(state, 2) {
         return Ok(0);
     }
-    let first_arg = i32::from_stack(state, 1)?;
-    let spell_id = legacy_spell_id_from_arg(state, first_arg);
+    let spell_id = legacy_spell_argument(state)?;
     let Some((_, _, skill_line)) = spell_id.and_then(|id| spellbook_entry(state, id)) else {
         return Ok(0);
     };
@@ -204,14 +201,6 @@ fn get_spell_book_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(1.0));
     state.push(Val::Num(1.0));
     Ok(4)
-}
-
-/// With a book type the argument is a slot, else a spell ID.
-fn legacy_spell_id_from_arg(state: &LuaState, first_arg: i32) -> Option<u32> {
-    if !matches!(stack_val(state, 2), Val::Nil) {
-        return spellbook_data::player_slot(state, first_arg).map(|(_, entry, _)| entry.spell_id);
-    }
-    u32::try_from(first_arg).ok()
 }
 
 fn spellbook_entry(state: &LuaState, spell_id: u32) -> Option<spellbook_data::SpellbookSlot> {

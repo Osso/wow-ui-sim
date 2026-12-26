@@ -81,13 +81,16 @@ assert(MerchantRepairAllButton:IsVisible())
 "#;
 
 fn assert_repair_button_quote(env: &WowLuaEnv, expected: i64) {
-    env.exec(&format!(r#"
+    env.exec(&format!(
+        r#"
         MerchantFrame_UpdateCanRepairAll()
         local value = C_TooltipInfo.GetBagItem(0, 1).repairCost
         assert((value or 0) == {expected}, 'unexpected bag quote: '..tostring(value))
         assert((value ~= nil) == ({expected} > 0), 'zero must omit repairCost')
         assert(MerchantRepairAllButton:IsEnabled() == ({expected} > 0), 'repair button state')
-    "#)).unwrap();
+    "#
+    ))
+    .unwrap();
 }
 
 prefork_full_ui_case! {
@@ -259,7 +262,6 @@ fn guild_bank_repaints_after_four_gold_withdrawal(env: &WowLuaEnv) {
 }
 }
 
-
 const MACRO_HOVER: &str = r#"
 SetCVar('UberTooltips', 1)
 local button = ActionButton1
@@ -275,6 +277,8 @@ end
 C_Spell.PickupSpell(spell); PlaceAction(1)
 A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 1); A_Admin.AdvanceTime(.9)
 assert(hover(Enum.TooltipDataType.Spell, spell), 'direct spell hover control')
+-- A macro finds only known spells (clean room answer 241 section 4).
+A_Admin.LearnSpell(spell)
 local name = C_Spell.GetSpellName(spell)
 if spell == 133 then CreateMacro('Other', 'Interface\\Icons\\INV_Misc_Star_01', '/say Other') end
 local id = CreateMacro('Audit', 'Interface\\Icons\\INV_Misc_QuestionMark', '#showtooltip '..name..'\n/cast '..name)
@@ -546,11 +550,22 @@ fn audit53_aura_fortitude(env: &WowLuaEnv) {
 
 // R88h247: the equipped durability pair is suppressed at zero maximum.
 fn audit52_zero_max_durability(env: &WowLuaEnv, slot: i32, item: u32) {
-    env.exec(&format!("A_Admin.EquipItem({slot},{item}); A_Admin.SetEquippedItemDurability({slot},0,100)")).unwrap();
+    env.exec(&format!(
+        "A_Admin.EquipItem({slot},{item}); A_Admin.SetEquippedItemDurability({slot},0,100)"
+    ))
+    .unwrap();
     let location = format!("ITEM_INVENTORY_LOCATION_PLAYER + {slot}");
-    let query = format!("local id,_,_,_,current,maximum=EquipmentManager_GetItemInfoByLocation({location});");
-    env.exec(&format!("{query} assert(id=={item} and current==0 and maximum==100)")).unwrap();
-    env.state().borrow_mut().equipped_item_durability.insert(slot, (0, 0));
+    let query = format!(
+        "local id,_,_,_,current,maximum=EquipmentManager_GetItemInfoByLocation({location});"
+    );
+    env.exec(&format!(
+        "{query} assert(id=={item} and current==0 and maximum==100)"
+    ))
+    .unwrap();
+    env.state()
+        .borrow_mut()
+        .equipped_item_durability
+        .insert(slot, (0, 0));
     env.exec(&format!("{query} assert(id=={item} and current==nil and maximum==nil, 'zero maximum published a durability pair'); assert(select('#',GetInventoryItemDurability({slot}))==0)")).unwrap();
     env.exec(&format!("A_Admin.UnequipItem({slot}); assert(select('#',GetInventoryItemDurability({slot}))==0, 'empty slot published a value')")).unwrap();
 }

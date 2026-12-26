@@ -2,7 +2,7 @@
 
 use super::ensure_namespace;
 use super::set_table_array;
-use crate::lua_api::methods::{create_string, create_table, table_set};
+use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -17,6 +17,9 @@ const REQUEST_TYPE_GUILD: f64 = 1.0;
 const REQUEST_TYPE_COMMUNITY: f64 = 2.0;
 const PLAYER_CLUB_REQUEST_STATUS_PENDING: f64 = 1.0;
 const CLUB_FINDER_FLAG_DUNGEONS: f64 = 1.0;
+const CLUB_FINDER_DISABLE_REASON_MUTED: f64 = 0.0;
+const CLUB_FINDER_DISABLE_REASON_SILENCED: f64 = 1.0;
+const CLUB_FINDER_DISABLE_REASON_VETERAN_TRIAL: f64 = 2.0;
 
 pub(super) fn register_club_finder_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ClubFinder")?;
@@ -33,7 +36,6 @@ fn register_club_finder_default_handlers(
     register_same_handler(state, table_ref, NOOP_METHODS, noop)?;
     register_same_handler(state, table_ref, TRUE_METHODS, return_true)?;
     register_same_handler(state, table_ref, FALSE_METHODS, return_false)?;
-    register_same_handler(state, table_ref, ZERO_METHODS, return_zero)?;
     Ok(())
 }
 
@@ -62,6 +64,12 @@ fn register_club_finder_status_handlers(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "GetClubFinderDisableReason",
+        get_club_finder_disable_reason,
+    )?;
     table_set_rust_fn_static(state, table_ref, "GetClubTypeFromFinderGUID", get_club_type)?;
     table_set_rust_fn_static(
         state,
@@ -148,8 +156,6 @@ const FALSE_METHODS: &[&str] = &[
     "IsListingEnabledFromFlags",
     "IsPostingBanned",
 ];
-
-const ZERO_METHODS: &[&str] = &["GetClubFinderDisableReason"];
 
 const NOOP_METHODS: &[&str] = &[
     "ApplicantAcceptClubInvite",
@@ -403,7 +409,22 @@ fn return_false(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn return_zero(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+/// `ClubFinderDocumentation.lua`: a nilable `Enum.ClubFinderDisableReason`. Muted is 0, which
+/// is true in Lua, so an enabled finder must answer nil.
+/// VERIFIED for Mists and Retail (answer 250): the order of the conditions.
+fn get_club_finder_disable_reason(state: &mut LuaState) -> LuaResult<u32> {
+    let reason = {
+        let sim = borrow_state(state)?;
+        if sim.social_restrictions.is_muted {
+            Some(CLUB_FINDER_DISABLE_REASON_MUTED)
+        } else if sim.social_restrictions.silenced() || sim.social_restrictions.is_squelched {
+            Some(CLUB_FINDER_DISABLE_REASON_SILENCED)
+        } else if sim.account_type.is_veteran_trial() {
+            Some(CLUB_FINDER_DISABLE_REASON_VETERAN_TRIAL)
+        } else {
+            None
+        }
+    };
+    state.push(reason.map_or(Val::Nil, Val::Num));
     Ok(1)
 }

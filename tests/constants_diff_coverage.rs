@@ -21,13 +21,22 @@ fn diff_constants_wrong_path() -> PathBuf {
         .join("diff_constants_wrong.txt")
 }
 
-fn missing_constants_lua_path() -> PathBuf {
+fn constants_lua_path(file: &str) -> PathBuf {
     PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("src")
         .join("lua_api")
         .join("globals")
         .join("enum_data")
-        .join("missing_constants.lua")
+        .join(file)
+}
+
+/// Wrath keeps its game error numbers in a second file; the other clients have tables.
+fn constant_files() -> &'static [&'static str] {
+    if cfg!(feature = "client-wrath") {
+        &["missing_constants.lua", "wrath_game_errors.lua"]
+    } else {
+        &["missing_constants.lua"]
+    }
 }
 
 fn parse_missing_constant_line(line: &str) -> Option<(String, i32)> {
@@ -54,28 +63,15 @@ fn parse_missing_constant_line(line: &str) -> Option<(String, i32)> {
 
 fn targeted_constant_entries() -> Vec<(String, i32)> {
     let prefixes = ["LE_GAME_", "LE_AUTOCOMPLETE_", "LE_LFG_"];
-    fs::read_to_string(missing_constants_lua_path())
-        .expect("failed to read missing_constants.lua")
+    let sources: String = constant_files()
+        .iter()
+        .map(|file| fs::read_to_string(constants_lua_path(file)).expect("failed to read constants"))
+        .collect();
+    sources
         .lines()
         .filter_map(parse_missing_constant_line)
         .filter(|(name, _)| prefixes.iter().any(|prefix| name.starts_with(prefix)))
         .collect()
-}
-
-/// Mists has its own game error numbers (clean room request 111). `None`: Mists has no such error.
-#[cfg(feature = "client-mists")]
-fn expected_value(name: &str, shared: i32) -> Option<i32> {
-    use wow_ui_sim::lua_api::globals::strings::string_data::MISTS_GAME_ERRORS;
-    if name == "LE_GAME_ERR_VENDOR_REFUSE_SCRAPPABLE_AZERITE" {
-        return None;
-    }
-    let native = MISTS_GAME_ERRORS.iter().find(|(entry, _)| *entry == name);
-    Some(native.map_or(shared, |&(_, number)| number))
-}
-
-#[cfg(not(feature = "client-mists"))]
-fn expected_value(_name: &str, shared: i32) -> Option<i32> {
-    Some(shared)
 }
 
 #[cfg(feature = "optional-tests")]
@@ -122,16 +118,12 @@ fn targeted_missing_constant_families_resolve_at_runtime_with_expected_values() 
     let entries = targeted_constant_entries();
     assert!(
         !entries.is_empty(),
-        "expected targeted constants to be present in missing_constants.lua"
+        "expected targeted constants to be present in the constant files"
     );
 
     let checks = entries
         .iter()
-        .map(|(name, shared)| {
-            let expected =
-                expected_value(name, *shared).map_or("nil".to_owned(), |number| number.to_string());
-            format!("{{{name:?}, {expected}}}")
-        })
+        .map(|(name, expected)| format!("{{{name:?}, {expected}}}"))
         .collect::<Vec<_>>()
         .join(",\n                ");
     let env = env();
@@ -156,6 +148,6 @@ fn targeted_missing_constant_families_resolve_at_runtime_with_expected_values() 
 
     assert_eq!(
         result, "ok",
-        "all LE_GAME_*, LE_AUTOCOMPLETE_*, and LE_LFG_* constants from missing_constants.lua should resolve at runtime with the expected values"
+        "all LE_GAME_*, LE_AUTOCOMPLETE_*, and LE_LFG_* constants from the constant files should resolve at runtime with the expected values"
     );
 }

@@ -245,12 +245,12 @@ selectPending(first, true, 'first selection')
 assert(C_Item.IsLocked(first) and PendingSelectionEvents[1] == 128910)
 assert(not CursorHasItem())
 
+-- INFERRED (clean room 269 b): the pickup of a locked item puts nothing on the cursor.
 C_Container.PickupContainerItem(0, 1)
 PendingSelectionEvents = {}
 PendingOrderEvents = {}
 selectPending(first, true, 'same-item fast path')
-assert(CursorHasItem() and #PendingSelectionEvents == 0 and #PendingOrderEvents == 0, 'same-item side effects')
-ClearCursor()
+assert(not CursorHasItem() and #PendingSelectionEvents == 0 and #PendingOrderEvents == 0, 'same-item side effects')
 
 PendingSelectionEvents = {}
 selectPending(second, false, 'rejected selection')

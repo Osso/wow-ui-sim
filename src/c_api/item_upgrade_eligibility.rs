@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use crate::c_api::item_location::{ItemLocationReadError, ItemSlot, read_r88s_item_slot};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::state::{CursorInfo, CursorItemOrigin, SimState};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -19,7 +19,6 @@ struct Observation {
 #[derive(Debug, Default)]
 pub struct ItemUpgradeEligibility {
     locations: HashMap<ItemSlot, Observation>,
-    cursor: Option<(CursorItemOrigin, Observation)>,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -56,34 +55,18 @@ fn can_upgrade_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn location_eligibility(sim: &SimState, slot: ItemSlot) -> bool {
-    if let Some(item_id) = slot.item_id(sim) {
-        return sim
-            .item_upgrade_eligibility
+    slot.item_id(sim).is_some_and(|item_id| {
+        sim.item_upgrade_eligibility
             .locations
             .get(&slot)
-            .is_some_and(|row| row.eligible && row.item_id == item_id);
-    }
-    ACTIVE.shares_retail_12_api() && eligible_cursor_slot(sim) == Some(slot)
+            .is_some_and(|row| row.eligible && row.item_id == item_id)
+    })
 }
 
+/// The bag slot of a held item with a positive observation.
 pub(crate) fn eligible_cursor_slot(sim: &SimState) -> Option<ItemSlot> {
-    let (origin, observation) = sim.item_upgrade_eligibility.cursor?;
-    let Some(CursorInfo::Item {
-        item_id,
-        origin: current,
-        ..
-    }) = sim.cursor_item.as_ref()
-    else {
-        return None;
-    };
-    if !observation.eligible || origin != *current || observation.item_id != *item_id {
-        return None;
-    }
-    let CursorItemOrigin::Bag { bag, slot } = origin else {
-        return None;
-    };
-    let slot = ItemSlot::Bag(bag, slot);
-    slot.item_id(sim).is_none().then_some(slot)
+    super::cursor_hold::held_slot(sim)
+        .filter(|&slot| matches!(slot, ItemSlot::Bag(..)) && location_eligibility(sim, slot))
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -135,31 +118,6 @@ fn take_location_observation(sim: &mut SimState, slot: ItemSlot) -> Option<Obser
         .filter(|observation| Some(observation.item_id) == item_id)
 }
 
-fn take_cursor_observation(sim: &mut SimState) -> Option<Observation> {
-    let (origin, observation) = sim.item_upgrade_eligibility.cursor.take()?;
-    match &sim.cursor_item {
-        Some(CursorInfo::Item {
-            item_id,
-            origin: current_origin,
-            ..
-        }) if *item_id == observation.item_id && *current_origin == origin => Some(observation),
-        _ => None,
-    }
-}
-
-/// Call immediately before the existing inventory swap, while both items resolve.
-pub(crate) fn swap_with_cursor(sim: &mut SimState, slot: ItemSlot) {
-    let incoming = take_cursor_observation(sim);
-    let displaced = take_location_observation(sim, slot);
-    if let Some(observation) = incoming {
-        sim.item_upgrade_eligibility
-            .locations
-            .insert(slot, observation);
-    }
-    sim.item_upgrade_eligibility.cursor =
-        displaced.map(|observation| (slot.cursor_origin(), observation));
-}
-
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn move_bag_observations(sim: &mut SimState, moves: &[((i32, i32), (i32, i32))]) {
     let moved = moves
@@ -198,15 +156,4 @@ pub(crate) fn discard_bags(sim: &mut SimState) {
     sim.item_upgrade_eligibility
         .locations
         .retain(|slot, _| matches!(slot, ItemSlot::Equipment(_)));
-}
-
-/// Follow a cursor item whose source changed.
-pub(crate) fn set_cursor_origin(sim: &mut SimState, source: CursorItemOrigin) {
-    if let Some((origin, _)) = &mut sim.item_upgrade_eligibility.cursor {
-        *origin = source;
-    }
-}
-
-pub(crate) fn discard_cursor(sim: &mut SimState) {
-    sim.item_upgrade_eligibility.cursor = None;
 }

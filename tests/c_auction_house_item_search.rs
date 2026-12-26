@@ -356,8 +356,7 @@ fn request_more_item_search_results_reports_complete_results() {
             "#,
         )
         .unwrap();
-    // Declared result `hasFullResults`; other clients still return the inverse.
-    assert_eq!(result, cfg!(feature = "retail-12-1-5"));
+    assert!(result, "hasFullResults is true for a complete bucket");
 }
 
 #[test]
@@ -372,7 +371,7 @@ fn request_more_item_search_results_reports_partial_results() {
             "#,
         )
         .unwrap();
-    assert_eq!(result, !cfg!(feature = "retail-12-1-5"));
+    assert!(!result, "hasFullResults is false for a partial bucket");
 }
 
 #[test]

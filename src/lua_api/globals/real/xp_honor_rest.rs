@@ -128,7 +128,7 @@ fn is_trial_account(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_veteran_trial_account(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?.account_type.account_type == 4;
+    let value = borrow_state(state)?.account_type.is_veteran_trial();
     state.push(Val::Bool(value));
     Ok(1)
 }

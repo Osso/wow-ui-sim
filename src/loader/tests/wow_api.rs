@@ -303,7 +303,8 @@ fn test_wrong_constant_snapshot_matches_expected_values() {
             "#,
         )
         .unwrap();
-    assert_eq!(game_errors, (1, 14, 106, 12));
+    let not_in_group = if cfg!(classic_client_api) { 97 } else { 106 };
+    assert_eq!(game_errors, (1, 14, not_in_group, 12));
 
     let max_lengths: (i32, i32, i32) = env
         .eval(

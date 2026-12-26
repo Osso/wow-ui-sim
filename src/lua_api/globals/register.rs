@@ -188,7 +188,7 @@ fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::c_unit_aura_classification::register(lua.state_mut())?;
     #[cfg(feature = "unit-aura-queries")]
     register_bootstrap_unit_aura_queries(lua)?;
-    #[cfg(feature = "aura-instance-enumeration")]
+    #[cfg(not(feature = "client-wrath"))]
     crate::c_api::aura_duration::register(lua.state_mut())?;
     crate::c_api::private_aura_anchors::register(lua.state_mut())?;
     #[cfg(feature = "aura-instance-enumeration")]
@@ -352,8 +352,8 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     {
         super::real::guild_invites::register_all(lua)?;
         super::real::guild_membership::register_all(lua)?;
-        super::real::death_release::register_all(lua)?;
     }
+    super::real::death_release::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::merchant_repair::register_all(lua)?;
     #[cfg(classic_client_api)]
@@ -569,7 +569,7 @@ fn register_action_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
-    super::real::tutorial_requests::register_all(lua)?;
+    super::real::legacy_tutorials::register_all(lua)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Era

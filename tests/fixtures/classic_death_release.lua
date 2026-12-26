@@ -1,0 +1,27 @@
+-- The player dies, releases the spirit at the stock window and comes back at the corpse.
+A_Admin.SetManualClock(100)
+A_Admin.SetPlayerHealth(0, 650)
+A_Admin.SetReleaseTimeRemaining(360)
+A_Admin.FireEvent('PLAYER_DEAD')
+A_Admin.AdvanceTime(.2)
+local death = assert(StaticPopup_FindVisible('DEATH'), 'the death must open the window')
+assert(UnitIsDead('player') and not UnitIsGhost('player'), 'dead before the release')
+death:GetButton1():Click()
+assert(UnitIsGhost('player') and not UnitIsDead('player') and UnitIsDeadOrGhost('player'), 'a ghost after the release')
+assert(GetReleaseTimeRemaining() == 0 and not StaticPopup_FindVisible('DEATH'), 'the release closes the window')
+
+A_Admin.SetAreaSpiritHealer(25)
+local healer = assert(StaticPopup_FindVisible('AREA_SPIRIT_HEAL'), 'a spirit healer is near')
+assert(healer.timeleft == 25 and not healer:GetButton1():IsShown(), 'no cemetery selection')
+healer:GetButton2():Click()
+assert(GetAreaSpiritHealerTime() == 0, 'the player left the queue')
+A_Admin.SetAreaSpiritHealer(nil)
+assert(not StaticPopup_FindVisible('AREA_SPIRIT_HEAL'), 'no spirit healer is near')
+
+A_Admin.FireEvent('CORPSE_IN_RANGE')
+local corpse = assert(StaticPopup_FindVisible('RECOVER_CORPSE'), 'the corpse is near')
+corpse:GetButton1():Click()
+assert(not UnitIsGhost('player') and UnitHealth('player') == 650, 'alive at the corpse')
+-- OnAccept keeps the window open; the next tick delivers CORPSE_OUT_OF_RANGE, which hides it.
+A_Admin.AdvanceTime(.2)
+assert(not StaticPopup_FindVisible('RECOVER_CORPSE'), 'CORPSE_OUT_OF_RANGE must close the window')

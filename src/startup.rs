@@ -298,14 +298,20 @@ pub fn fire_startup_events_for_screen(env: &WowLuaEnv, screen: ScreenKind) {
     }
 }
 
-/// Run startup events, workarounds, timers, and a few extra update ticks so
-/// headless commands see the same settled UI state.
-pub fn settle_headless_startup(env: &WowLuaEnv) {
+/// Run the startup events of the asked screen and close the warning that covers it.
+fn show_startup_screen(env: &WowLuaEnv) -> ScreenKind {
     let screen = env.state().borrow().screen_kind;
     fire_startup_events_for_screen(env, screen);
     env.apply_post_event_workarounds();
     settle_startup_animation_groups(env);
     dismiss_headless_glue_overlays(env);
+    screen
+}
+
+/// Run startup events, workarounds, timers, and a few extra update ticks so
+/// headless commands see the same settled UI state.
+pub fn settle_headless_startup(env: &WowLuaEnv) {
+    let screen = show_startup_screen(env);
     {
         let mut state = env.state().borrow_mut();
         state.widgets.rebuild_anchor_index();
@@ -324,11 +330,10 @@ pub fn settle_headless_startup(env: &WowLuaEnv) {
     run_extra_update_ticks(env, 2);
 }
 
-/// Fire startup events needed for `lua-errors` without doing render/layout
+/// Show the asked screen for `lua-errors` without doing render/layout
 /// settling that only dump and screenshot commands need.
 pub fn collect_lua_error_startup(env: &WowLuaEnv) {
-    let screen = env.state().borrow().screen_kind;
-    fire_startup_events_for_screen(env, screen);
+    show_startup_screen(env);
     run_lua_error_update_ticks(env);
 }
 

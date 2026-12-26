@@ -96,12 +96,6 @@ if GetGraphicsAPIs == nil then
   end
 end
 
-if GetReleaseTimeRemaining == nil then
-  function GetReleaseTimeRemaining()
-    return 0
-  end
-end
-
 "#;
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

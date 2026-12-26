@@ -157,9 +157,11 @@ fn select_from_original_flyout(env: &WowLuaEnv, slot: u32) {
     );
 }
 
+/// A second pickup of a held item puts it back, so the cursor is cleared first.
 fn stage_cursor_item(env: &WowLuaEnv) {
     env.exec(&format!(
-        "A_Admin.AddBagItem(0, 3, {CURSOR_ITEM}, 1); C_Container.PickupContainerItem(0, 3)"
+        "ClearCursor(); A_Admin.AddBagItem(0, 3, {CURSOR_ITEM}, 1); \
+         C_Container.PickupContainerItem(0, 3); assert(CursorHasItem())"
     ))
     .unwrap();
 }
@@ -181,11 +183,11 @@ fn assert_accept_order(env: &WowLuaEnv) {
         for index, event in ipairs(PendingOrderEvents) do
             positions[event] = positions[event] or index
         end
-        local lockChanged = assert(positions["ITEM_LOCK_CHANGED"])
-        local locked = assert(positions["ITEM_LOCKED"])
+        -- The held item is locked already, so its lock does not change (clean room 172).
+        assert(not positions["ITEM_LOCK_CHANGED"])
         local selected = assert(positions["ITEM_INTERACTION_ITEM_SELECTION_UPDATED"])
         local cursorChanged = assert(positions["CURSOR_CHANGED"])
-        assert(lockChanged < locked and locked < selected and selected < cursorChanged)
+        assert(selected < cursorChanged)
         "#,
     )
     .unwrap();
@@ -281,7 +283,7 @@ fn pending_item_accepts_distinct_backed_items_and_updates_tooltip() {
     env.exec(
         "assert(not CursorHasItem() and C_Container.GetContainerItemInfo(0, 1).itemID == 128910)",
     )
-    .expect("INFERRED: the accepted item is in its bag slot again");
+    .expect("the accepted item stays in its bag slot");
     assert_item_locked(&env, 1, true);
     select_from_original_flyout(&env, 2);
     assert_item_locked(&env, 1, false);
@@ -294,9 +296,10 @@ fn pending_item_accepts_distinct_backed_items_and_updates_tooltip() {
         .unwrap();
 }
 
-/// INFERRED: the selection clears the cursor without a loss of the held item.
+/// VERIFIED (clean room 269): the selection always clears the cursor, and the clear does not
+/// remove the pickup lock of another held item.
 #[test]
-fn pending_item_selection_returns_another_held_item_or_refuses() {
+fn pending_item_selection_clears_the_cursor_and_keeps_the_lock_of_another_held_item() {
     let env = pending_env(&[ITEM_A]);
     stage_cursor_item(&env);
     select_from_original_flyout(&env, 1);
@@ -305,15 +308,209 @@ fn pending_item_selection_returns_another_held_item_or_refuses() {
     )
     .unwrap();
     assert_item_locked(&env, 1, true);
+    assert_item_locked(&env, 3, true);
+    assert_event_sequence(
+        &env,
+        "ITEM_LOCK_CHANGED ITEM_LOCKED ITEM_INTERACTION_ITEM_SELECTION_UPDATED CURSOR_CHANGED",
+    );
+}
 
-    let env = pending_env(&[ITEM_A]);
-    stage_cursor_item(&env);
-    env.exec(&format!("A_Admin.AddBagItem(0, 3, {ITEM_B}, 1)"))
+fn assert_event_sequence(env: &WowLuaEnv, expected: &str) {
+    let events: String = env
+        .eval("return table.concat(PendingOrderEvents, ' ')")
         .unwrap();
+    assert_eq!(events, expected);
+}
+
+/// Slot 1 is pending. Slot 2 keeps the pickup lock of a drag that the selection ended.
+fn env_with_left_over_lock() -> WowLuaEnv {
+    let env = pending_env(&[ITEM_A, ITEM_B]);
+    env.exec("C_Container.PickupContainerItem(0, 2)").unwrap();
     select_from_original_flyout(&env, 1);
-    env.exec("assert(select(2, GetCursorInfo()) == 6948)")
-        .unwrap();
+    assert_item_locked(&env, 2, true);
+    clear_event_history(&env);
+    env
+}
+
+/// VERIFIED (clean room 270): a new selection of the item takes the lock over, so its clear
+/// unlocks the item.
+#[test]
+fn pending_item_clear_releases_a_left_over_pickup_lock() {
+    let env = env_with_left_over_lock();
+    select_from_original_flyout(&env, 2);
+    assert_event_sequence(
+        &env,
+        "ITEM_LOCK_CHANGED ITEM_UNLOCKED ITEM_INTERACTION_ITEM_SELECTION_UPDATED",
+    );
     assert_item_locked(&env, 1, false);
+    assert_item_locked(&env, 2, true);
+    clear_from_original_slot(&env);
+    assert_event_sequence(
+        &env,
+        "ITEM_LOCK_CHANGED ITEM_UNLOCKED ITEM_INTERACTION_ITEM_SELECTION_UPDATED",
+    );
+    assert_item_locked(&env, 2, false);
+}
+
+/// VERIFIED (clean room 270): the locked item gives nothing to an empty cursor and takes no
+/// whole item.
+#[test]
+fn left_over_pickup_lock_refuses_a_pickup_and_a_drop() {
+    let env = env_with_left_over_lock();
+    env.exec("C_Container.PickupContainerItem(0, 2); assert(not CursorHasItem())")
+        .unwrap();
+    assert_event_sequence(&env, "");
+    env.exec("C_Container.PickupContainerItem(0, 3)").unwrap();
+    clear_event_history(&env);
+    env.exec(&format!(
+        "C_Container.PickupContainerItem(0, 2)
+         assert(select(2, GetCursorInfo()) == {CURSOR_ITEM})
+         assert(C_Container.GetContainerItemID(0, 2) == {ITEM_B})"
+    ))
+    .unwrap();
+    assert_event_sequence(&env, "");
+}
+
+/// VERIFIED (clean room 270): one locked carried item refuses the whole sort.
+#[test]
+fn left_over_pickup_lock_refuses_the_bag_sort() {
+    let env = env_with_left_over_lock();
+    env.exec("C_ItemInteraction.ClearPendingItem()").unwrap();
+    env.exec(&format!(
+        r#"
+        local code
+        PendingEventProbe:RegisterEvent("UI_ERROR_MESSAGE")
+        PendingEventProbe:SetScript("OnEvent", function(_, event, errorType)
+            if event == "UI_ERROR_MESSAGE" then code = errorType end
+        end)
+        C_Container.SortBags()
+        assert(code and code == LE_GAME_ERR_ITEM_LOCKED, tostring(code))
+        for slot, item in ipairs({{{ITEM_A}, {ITEM_B}, {CURSOR_ITEM}}}) do
+            assert(C_Container.GetContainerItemID(0, slot) == item, slot)
+        end
+        "#
+    ))
+    .unwrap();
+    assert_item_locked(&env, 2, true);
+}
+
+/// VERIFIED (clean room 270): `C_Item.LockItem` and `C_Item.UnlockItem` use another reason.
+#[test]
+fn script_unlock_keeps_a_left_over_pickup_lock() {
+    let env = env_with_left_over_lock();
+    env.exec(
+        "local location = ItemLocation:CreateFromBagAndSlot(0, 2)
+         C_Item.LockItem(location); C_Item.UnlockItem(location)",
+    )
+    .unwrap();
+    assert_event_sequence(&env, "");
+    assert_item_locked(&env, 2, true);
+}
+
+/// VERIFIED (clean room 270): the return to life removes the pickup reason from all carried
+/// items, just before PLAYER_ALIVE. Another reason keeps its lock.
+#[test]
+fn return_to_life_releases_a_left_over_pickup_lock() {
+    let env = env_with_left_over_lock();
+    env.exec(
+        "C_ItemInteraction.ClearPendingItem()
+         C_Item.LockItem(ItemLocation:CreateFromBagAndSlot(0, 1))
+         PendingEventProbe:RegisterEvent('PLAYER_ALIVE')",
+    )
+    .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.pending_resurrect = Some("Tyrande".into());
+        sim.player.health = 0;
+    }
+    clear_event_history(&env);
+    env.exec("AcceptResurrect()").unwrap();
+    env.process_timers().unwrap();
+    assert_event_sequence(&env, "ITEM_LOCK_CHANGED ITEM_UNLOCKED PLAYER_ALIVE");
+    assert_item_locked(&env, 1, true);
+    assert_item_locked(&env, 2, false);
+}
+
+/// VERIFIED (clean room 269): no nil selection event comes between the two items.
+#[test]
+fn pending_item_replacement_and_clear_send_lock_events_before_one_selection_event() {
+    let env = pending_env(&[ITEM_A, ITEM_B]);
+    select_from_original_flyout(&env, 1);
+    clear_event_history(&env);
+    select_from_original_flyout(&env, 2);
+    assert_event_sequence(
+        &env,
+        "ITEM_LOCK_CHANGED ITEM_UNLOCKED ITEM_LOCK_CHANGED ITEM_LOCKED \
+         ITEM_INTERACTION_ITEM_SELECTION_UPDATED",
+    );
+    env.exec(&format!(
+        "assert(#PendingSelectionEvents == 1 and PendingSelectionEvents[1] == {ITEM_B})"
+    ))
+    .unwrap();
+    clear_from_original_slot(&env);
+    assert_event_sequence(
+        &env,
+        "ITEM_LOCK_CHANGED ITEM_UNLOCKED ITEM_INTERACTION_ITEM_SELECTION_UPDATED",
+    );
+}
+
+/// VERIFIED (clean room 269): each clear announces nil, also when nothing is pending.
+#[test]
+fn pending_item_clear_without_a_pending_item_announces_nil() {
+    let env = pending_env(&[]);
+    env.exec(
+        r##"
+        assert(select("#", C_ItemInteraction.ClearPendingItem()) == 0)
+        assert(C_ItemInteraction.SetPendingItem(nil) == false)
+        assert(#PendingSelectionEvents == 2)
+        assert(PendingSelectionEvents[1] == false and PendingSelectionEvents[2] == false)
+        assert(#PendingOrderEvents == 2)
+        "##,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean room 269): a refused held item keeps the cursor and its pickup lock.
+#[test]
+fn pending_item_refusal_of_the_held_item_loses_the_old_selection_only() {
+    let env = pending_env(&[ITEM_A]);
+    select_from_original_flyout(&env, 1);
+    stage_cursor_item(&env);
+    clear_event_history(&env);
+    env.exec(
+        "assert(C_ItemInteraction.SetPendingItem(ItemLocation:CreateFromBagAndSlot(0, 3)) == false)",
+    )
+    .unwrap();
+    assert_event_sequence(
+        &env,
+        "ITEM_LOCK_CHANGED ITEM_UNLOCKED ITEM_INTERACTION_ITEM_SELECTION_UPDATED",
+    );
+    env.exec(&format!(
+        "assert(PendingSelectionEvents[1] == false and select(2, GetCursorInfo()) == {CURSOR_ITEM})"
+    ))
+    .unwrap();
+    assert_item_locked(&env, 1, false);
+    assert_item_locked(&env, 3, true);
+    assert_no_selected_tooltip(&env);
+}
+
+/// VERIFIED (clean room 269): an argument that is no item is an argument error.
+#[test]
+fn pending_item_bad_argument_names_the_first_argument() {
+    let env = pending_env(&[ITEM_A]);
+    env.exec(
+        r##"
+        for _, value in ipairs({5, {}, ItemLocation:CreateFromBagAndSlot(0, 4)}) do
+            local ok, reason = pcall(C_ItemInteraction.SetPendingItem, value)
+            assert(not ok)
+            assert(tostring(reason):find("bad argument #1", 1, true), tostring(reason))
+            assert(tostring(reason):find(
+                "Usage: local success = C_ItemInteraction.SetPendingItem([item])", 1, true))
+        end
+        assert(#PendingOrderEvents == 0)
+        "##,
+    )
+    .unwrap();
 }
 
 #[test]

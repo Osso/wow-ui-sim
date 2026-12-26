@@ -34,7 +34,7 @@ pub(super) fn select_supplied_result(
     key: i32,
 ) -> Option<SuppliedCombatRangeResult> {
     let mut result = *supplied_results.get(&key)?;
-    if !(0..408).contains(&key) {
+    if crate::c_api::action_slot::slot_index(key).is_none() {
         result.available = false;
     }
     Some(result)

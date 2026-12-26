@@ -770,23 +770,12 @@ impl Frame {
     }
 
     pub fn new(widget_type: WidgetType, name: Option<String>, parent_id: Option<u64>) -> Self {
-        let mouse_enabled = matches!(
-            widget_type,
-            WidgetType::Button
-                | WidgetType::CheckButton
-                | WidgetType::EditBox
-                | WidgetType::Slider
-                | WidgetType::SimpleHTML
-        );
         let mut frame = Self {
             widget_type,
             name,
             parent_id,
             ..Default::default()
         };
-        frame.mouse_enabled = mouse_enabled;
-        frame.mouse_motion_enabled = mouse_enabled;
-        frame.hyperlinks_enabled = widget_type == WidgetType::SimpleHTML;
         frame.clips_children = false;
         frame.initialize_for_type();
         frame
@@ -794,6 +783,7 @@ impl Frame {
 
     /// The defaults that only one object type has.
     fn initialize_for_type(&mut self) {
+        self.initialize_input_for_type();
         if self.widget_type == WidgetType::GameTooltip {
             self.frame_strata = FrameStrata::Tooltip;
             self.has_fixed_frame_strata = true;
@@ -804,6 +794,21 @@ impl Frame {
         if self.widget_type == WidgetType::FontString {
             self.initialize_font_string();
         }
+    }
+
+    /// The input a new object takes (`docs/specs/frame-input.md`). The wheel
+    /// is off for every type. SimpleHTML takes its links, not the mouse.
+    fn initialize_input_for_type(&mut self) {
+        self.set_mouse_enabled(matches!(
+            self.widget_type,
+            WidgetType::Button
+                | WidgetType::CheckButton
+                | WidgetType::EditBox
+                | WidgetType::Slider
+                | WidgetType::ColorSelect
+        ));
+        self.keyboard_enabled = self.widget_type == WidgetType::EditBox;
+        self.hyperlinks_enabled = self.widget_type == WidgetType::SimpleHTML;
     }
 
     fn initialize_font_string(&mut self) {
@@ -822,6 +827,15 @@ impl Frame {
         } else {
             size
         }
+    }
+
+    /// Whether `SetSecurityDisableSetText` blocks Lua text writes to this box (VERIFIED for
+    /// Retail, PTR, Mists and Forever, INFERRED for Era and Anniversary, clean-room 266). The
+    /// Wrath client has no such method (INFERRED).
+    pub(crate) fn editbox_rejects_lua_text(&self) -> bool {
+        crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath
+            && self.widget_type == WidgetType::EditBox
+            && self.editbox_security_disable_set_text
     }
 
     pub(crate) fn has_no_text(&self) -> bool {

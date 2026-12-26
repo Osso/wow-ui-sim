@@ -404,6 +404,6 @@ fn join(state: &mut LuaState) -> LuaResult<u32> {
             .ok_or_else(|| rilua::runtime_error("training ground is unknown or not enterable"))?
     };
     // INFERRED one queue slot; use the same event/state transition as JoinBattlefield.
-    crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, 1, name)?;
+    crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, name)?;
     Ok(0)
 }

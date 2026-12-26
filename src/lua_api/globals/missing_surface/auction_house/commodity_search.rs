@@ -61,11 +61,11 @@ fn c_auction_house_refresh_commodity_search_results(state: &mut LuaState) -> Lua
 
 fn c_auction_house_request_more_commodity_search_results(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = i32::from_stack(state, 1)?;
-    let already_full = borrow_state(state)?
+    let has_full_results = borrow_state(state)?
         .auction_commodity_searches
         .get(&item_id)
         .is_none_or(|bucket| bucket.has_full_results);
-    state.push(Val::Bool(!already_full));
+    state.push(Val::Bool(has_full_results));
     Ok(1)
 }
 

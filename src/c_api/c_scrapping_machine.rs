@@ -1,9 +1,11 @@
 //! Pending scrapping selection, using owned bag locations and supplied eligibility.
 
+use crate::c_api::cursor_hold::held_slot;
+use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::{real::cursor_model, state_backed_queries::dispatch_event_now};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
+use crate::lua_api::state_types::CursorItemOrigin;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -194,12 +196,10 @@ fn remove_index(state: &mut LuaState, index: u32) -> LuaResult<u32> {
 
 fn eligible_cursor(state: &LuaState, index: u32) -> LuaResult<Option<(i32, i32, u32)>> {
     let sim = borrow_state(state)?;
-    let Some(CursorInfo::Item {
-        origin: CursorItemOrigin::Bag { bag, slot },
-        item_id,
-        ..
-    }) = sim.cursor_item
-    else {
+    let Some(source @ ItemSlot::Bag(bag, slot)) = held_slot(&sim) else {
+        return Ok(None);
+    };
+    let Some(item_id) = source.item_id(&sim) else {
         return Ok(None);
     };
     let selection = &sim.scrapping_selection;
@@ -218,15 +218,11 @@ fn drop_cursor(state: &mut LuaState) -> LuaResult<u32> {
     let Some((bag, slot, id)) = eligible_cursor(state, index)? else {
         return Ok(0);
     };
-    if !super::container_inventory::restore_cursor_to_empty_bag_slot(state, bag, slot)? {
-        return Ok(0);
-    }
     borrow_state_mut(state)?
         .scrapping_selection
         .slots
         .insert(index, (bag, slot, id));
-    cursor_model::clear(state)?;
-    cursor_model::legacy_changed(state);
+    cursor_model::clear_and_announce(state)?;
     dispatch_event_now(
         state,
         "SCRAPPING_MACHINE_ITEM_ADDED",

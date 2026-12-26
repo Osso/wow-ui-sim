@@ -7,7 +7,7 @@
 //! have UNKNOWN conditions.
 
 use super::item_effects::selected_use_spell;
-use super::item_equip::{find_carried_item, find_root_item};
+use super::item_equip::{find_carried_item, find_root_item, is_locked_at};
 use super::item_use_confirm::use_item_at;
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::ACTIVE;
@@ -22,7 +22,12 @@ pub(crate) fn use_item_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let item = rilua::table_security::unwrap_secret(state, value)?;
     let item_id = super::parse_item_id_key(state, item)
         .ok_or_else(|| rilua::runtime_error("C_Item.UseItemByName: expected itemInfo"))?;
-    let slot = find_usable_copy(&*borrow_state(state)?, item_id);
+    // VERIFIED (answer 260, Retail and Mists): the search does not read the lock. A locked first
+    // match ends the call before the must-equip check, and no other copy is tried.
+    let slot = {
+        let sim = borrow_state(state)?;
+        find_usable_copy(&sim, item_id).filter(|&slot| !is_locked_at(&sim, slot))
+    };
     let Some(slot) = slot else {
         return Ok(0);
     };

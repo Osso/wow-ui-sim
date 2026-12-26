@@ -425,27 +425,33 @@ fn an_action_without_a_charge_category_has_a_table_of_zeros() {
     );
 }
 
-/// Slots 1 to 228 always give one table. VERIFIED on Retail (clean room answer 159).
+/// Each slot of the bars gives one table. VERIFIED on Retail (clean room answer 159).
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn action_charges_have_a_table_for_each_slot_and_no_value_outside_the_bars() {
+    let last = if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
+        408
+    } else {
+        228
+    };
     let env = caster(0);
+    run(&env, &format!("LAST = {last}"));
     {
         let mut sim = env.state().borrow_mut();
-        sim.action_bars.remove(&228);
+        sim.action_bars.remove(&last);
         sim.action_bars.remove(&1);
     }
     run(
         &env,
         r#"
-        for _, slot in ipairs({1, 228}) do
+        for _, slot in ipairs({1, LAST}) do
             assert(select('#', C_ActionBar.GetActionCharges(slot)) == 1)
             local info = C_ActionBar.GetActionCharges(slot)
             assert(info.maxCharges == 0 and info.currentCharges == 0)
             assert(info.chargeModRate == 1 and info.isActive == false)
         end
         assert(select('#', C_ActionBar.GetActionCharges(0)) == 0)
-        assert(select('#', C_ActionBar.GetActionCharges(229)) == 0)
+        assert(select('#', C_ActionBar.GetActionCharges(LAST + 1)) == 0)
     "#,
     );
 }
@@ -539,6 +545,36 @@ fn action_charges_of_items_and_macros_use_their_spell() {
             local info = C_ActionBar.GetActionCharges(slot)
             assert(info.maxCharges == maximum, slot .. ": " .. info.maxCharges)
         end
+    "#,
+    );
+}
+
+/// The macro slot has the charges of the spell that its macro casts, before and after a use.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn a_macro_slot_has_the_charges_of_its_spell() {
+    let env = caster_with_two_charges();
+    let name: String = env
+        .eval("A_Admin.LearnSpell(SPELL); return C_Spell.GetSpellName(SPELL)")
+        .expect("the spell of the macro");
+    place_macros(&env, 202, &[&format!("/cast {name}")]);
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        local function expectMacroCharges(count, start)
+            local info = C_ActionBar.GetActionCharges(202)
+            assert(info.currentCharges == count and info.maxCharges == 2, info.currentCharges)
+            near(info.cooldownStartTime, start)
+            near(info.cooldownDuration, SECONDS)
+        end
+        expectMacroCharges(2, 0)
+        UseAction(202)
+        expectMacroCharges(1, 1000)
     "#,
     );
 }

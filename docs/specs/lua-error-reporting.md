@@ -6,6 +6,8 @@ The `lua-errors` command in `src/lua_errors.rs` reports uncaught failures collec
 
 - [x] Return exit status 1 and nonempty JSON for addon chunk execution, Lua syntax, script/event, nested `C_AddOns.LoadAddOn`, and uncaught `--exec-lua` failures.
 - [x] Include messages and positive occurrence counts in JSON, retaining source context where supplied by the runtime.
+- [x] With `--screen login`, `character-select` or `character-create`, show the asked screen as `screenshot` and `dump-tree` do (the photosensitivity warning is closed), so that its `OnShow` code runs.
+- [x] Report an error when the frame of the asked screen is not visible after startup, or when the client has no such screen. An empty list thus proves that the screen was shown.
 - [x] Return exit status 0 and `[]` for clean startup; errors caught and handled with `pcall` must not be reported as uncaught failures.
 - [x] Collect an uncaught `--exec-lua` error through the normal error sink before printing JSON, including when the configured Lua error handler is a no-op.
 

@@ -115,7 +115,8 @@ fn colour_readback_uses_display_byte_rgb_values() {
         height: HEIGHT,
     };
     pipeline.render_clear(&mut encoder, &view, &clip, [0.0, 0.0, 0.0, 1.0]);
-    let image = read_back_pixels(&device, &queue, encoder, &target, WIDTH, HEIGHT);
+    let image = read_back_pixels(&device, &queue, encoder, &target, WIDTH, HEIGHT)
+        .expect("colour readback");
 
     // UI and image RGB values are display bytes. Half-alpha blending still occurs
     // in linear space before the sRGB attachment encodes the result.

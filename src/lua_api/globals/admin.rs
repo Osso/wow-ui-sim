@@ -173,7 +173,6 @@ fn register_pvp_match_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_admin_login_services(builder)?;
     let builder = super::real::release_timer::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = super::real::death_release::register_admin(builder)?;
     #[cfg(any(
         feature = "retail-12-1-5",
@@ -228,6 +227,9 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
         .set_function("SetTutorialsEnabled", set_tutorials_enabled)?
         .set_function("SetPlayerNPERestricted", set_player_npe_restricted)?;
     let builder = register_player(builder)?;
+    let builder = crate::c_api::c_encounter_events::register_admin(builder)?;
+    #[cfg(chat_lockdown_api)]
+    let builder = crate::c_api::chat_messaging_lockdown::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::chat_lines::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -262,12 +264,17 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn register_admin_chat_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
+    crate::c_api::c_chat_info::register_cautionary_admin(builder)
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "retail-12-1-5")]
     let builder = super::real::glue_state::undelete::register_admin(builder)?;
     let builder = super::admin_chat_windows::register_admin(builder)?;
-    let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
-    let builder = crate::c_api::c_chat_info::register_cautionary_admin(builder)?;
+    let builder = register_admin_chat_info(builder)?;
     let builder = crate::c_api::chat_channel_observations::register_admin(builder)?;
     let builder = crate::c_api::retained_chat_lines::register_admin(builder)?;
     let builder = super::channel_verbs::register_admin(builder)?;
@@ -298,7 +305,6 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_ping_secure::forever_actions::register_admin(builder)?;
     let builder = crate::c_api::c_ping_secure::forever_world::register_admin(builder)?;
     let builder = crate::c_api::c_flyout::register_admin(builder)?;
-    let builder = crate::c_api::c_chat_info::register_admin(builder)?;
     let builder = crate::c_api::c_timerunning_ui::register_admin(builder)?;
     let builder = crate::c_api::item_stats::register_admin(builder)?;
     let builder = crate::c_api::item_set_bonuses::register_admin(builder)?;
@@ -429,8 +435,6 @@ fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBu
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_map::register_admin(builder)?;
     let builder = crate::c_api::c_loot::register_admin(builder)?;
-    #[cfg(feature = "client-wowforever")]
-    let builder = crate::c_api::c_gamepad_ui::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     let builder = crate::c_api::c_prey::register_admin(builder)?;
     let builder = crate::c_api::c_auto_complete::register_admin(builder)?;
@@ -821,6 +825,8 @@ fn register_forever_player_stats(b: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_combat_casting(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetSpellTargeting", set_spell_targeting)?;
+    #[cfg(feature = "client-ptr")]
+    let b = b.set_function("SetSpellBookItemLowRank", set_spellbook_item_low_rank)?;
     b.set_function("LearnSpell", learn_spell)?
         .set_function("UnlearnSpell", unlearn_spell)?
         .set_function("SetInCombat", set_in_combat)?
@@ -833,7 +839,6 @@ fn register_combat_casting(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetGCD", set_gcd)?
         .set_function("SetSpellCooldown", set_spell_cooldown)?
         .set_function("SetItemCooldown", set_item_cooldown)?
-        .set_function("SetSpellBookItemLowRank", set_spellbook_item_low_rank)?
         .set_function("SetMoving", set_moving)?
         .set_function("SetMounted", set_mounted)?
         .set_function("SetFlying", set_flying)?
@@ -1282,21 +1287,12 @@ fn register_vault_and_premade(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_battlefield_arena_admin<'lua>(b: TableBuilder<'lua>) -> LuaResult<TableBuilder<'lua>> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Mists
-    ) {
-        let b = b.set_function("SetBattlefieldArena", set_battlefield_arena)?;
-        if crate::client_profile::ACTIVE.shares_retail_12_api() {
-            return b
-                .set_function("SetGuildPerks", set_guild_perks)?
-                .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
-                .set_function("SetBattlefieldQueue", set_battlefield_queue);
-        }
-        return Ok(b);
+    let b = b.set_function("SetBattlefieldArena", set_battlefield_arena)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return b
+            .set_function("SetGuildPerks", set_guild_perks)?
+            .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
+            .set_function("SetBattlefieldQueue", set_battlefield_queue);
     }
     Ok(b)
 }
@@ -1905,28 +1901,15 @@ fn set_spec_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-wowforever")]
-fn set_spellbook_item_low_rank(_state: &mut LuaState) -> LuaResult<u32> {
-    Err(rilua::runtime_error(
-        "SetSpellBookItemLowRank: this client computes low ranks from the spell book",
-    ))
-}
-
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(feature = "client-ptr")]
 fn set_spellbook_item_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let low_rank = bool::from_stack(state, 2)?;
-    let changed = {
-        let mut sim = borrow_state_mut(state)?;
-        if low_rank {
-            sim.spellbook_low_rank.insert(spell_id)
-        } else {
-            sim.spellbook_low_rank.remove(&spell_id)
-        }
-    };
-    // INFERRED host notification: R88h255 verifies the stock refresh, not native emission.
-    if cfg!(feature = "client-wowforever") && changed {
-        super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
+    let mut sim = borrow_state_mut(state)?;
+    if low_rank {
+        sim.spellbook_low_rank.insert(spell_id);
+    } else {
+        sim.spellbook_low_rank.remove(&spell_id);
     }
     Ok(0)
 }
