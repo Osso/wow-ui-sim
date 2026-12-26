@@ -442,7 +442,7 @@ fn set_atlas_same_call_is_a_true_noop() {
         let env = atlas_env();
         for call in [
             SAME_ATLAS,
-            r#"NoopAtlas:SetAtlas("sim-missing-atlas")"#,
+            r#"NoopAtlas:SetAtlas("checkbox-minimal")"#,
             "NoopAtlas:SetAtlas(nil)",
         ] {
             env.exec(call).expect("first SetAtlas should succeed");
