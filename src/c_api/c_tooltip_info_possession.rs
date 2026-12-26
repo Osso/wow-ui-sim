@@ -136,7 +136,7 @@ fn candidate_is_accepted(
     if candidate.tested {
         return false;
     }
-    if crate::spells::get_spell(candidate.spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(candidate.spell_id) {
         return false;
     }
     if candidate.effects.is_empty() {

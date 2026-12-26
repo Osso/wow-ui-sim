@@ -2055,14 +2055,12 @@ fn retail_class_form(spell_id: u32) -> Option<ShapeshiftForm> {
 }
 
 fn spell_name_or_fallback<'a>(spell_id: u32, fallback: &'a str) -> &'a str {
-    crate::spells::get_spell(spell_id)
-        .map(|spell| spell.name)
-        .unwrap_or(fallback)
+    crate::spell_lookup::get_spell_name(spell_id).unwrap_or(fallback)
 }
 
 fn spell_texture_path(spell_id: u32) -> String {
-    crate::spells::get_spell(spell_id)
-        .and_then(|spell| crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id))
+    crate::spell_lookup::get_spell_icon(spell_id)
+        .and_then(crate::manifest_interface_data::get_texture_path)
         .unwrap_or("Interface/Icons/INV_Misc_QuestionMark")
         .to_string()
 }

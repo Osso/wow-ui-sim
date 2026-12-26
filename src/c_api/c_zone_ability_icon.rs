@@ -30,8 +30,8 @@ fn query_icon(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "retail-12-0-5")]
     let value = rilua::table_security::unwrap_secret(state, value)?;
     let spell_id = read_spell_id(value)?;
-    let icon = crate::spells::get_spell(spell_id)
-        .map(|spell| Val::Num(f64::from(spell.icon_file_data_id)))
+    let icon = crate::spell_lookup::get_spell_icon(spell_id)
+        .map(|icon| Val::Num(f64::from(icon)))
         .unwrap_or(Val::Nil);
     state.push(icon);
     Ok(1)

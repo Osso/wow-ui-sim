@@ -367,7 +367,7 @@ fn get_possession(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = first_possession_spell_id(state)? else {
         return no_values();
     };
-    if crate::spells::get_spell(spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(spell_id) {
         return no_values();
     }
     let tooltip = tooltip_for_spell(state, spell_id);

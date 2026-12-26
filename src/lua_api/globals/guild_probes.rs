@@ -377,16 +377,16 @@ fn get_guild_perk_info(state: &mut LuaState) -> LuaResult<u32> {
         }
         return Ok(3);
     };
-    let Some(spell) = crate::spell_lookup::get_spell(perk.spell_id) else {
+    let Some((name, _, icon)) = super::spellbook_data::spell_metadata(perk.spell_id) else {
         for _ in 0..3 {
             state.push(Val::Nil);
         }
         return Ok(3);
     };
-    let name = create_string(state, spell.name);
+    let name = create_string(state, name);
     state.push(name);
     state.push(Val::Num(f64::from(perk.spell_id)));
-    state.push(Val::Num(f64::from(spell.icon_file_data_id)));
+    state.push(Val::Num(f64::from(icon)));
     Ok(3)
 }
 

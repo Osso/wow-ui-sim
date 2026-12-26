@@ -105,10 +105,10 @@ fn publish_tooltip_lines(state: &mut LuaState, tooltip: Val, lines: Vec<RecipeRa
 fn prepare_recipe_rank_info(sim: &SimState, recipe_id: i32) -> Option<PreparedRecipeRankInfo> {
     // INFERRED: this host model treats a missing parent record or base spell as producer failure.
     let (base_id, base_record) = find_base_recipe(&sim.recipe_rank_tooltip_cache, recipe_id)?;
-    let base_spell = crate::spells::get_spell(base_record.spell_id)?;
+    let base_name = crate::spell_lookup::get_spell_name(base_record.spell_id)?;
     let title = match base_record.label.as_deref() {
-        Some(label) => format!("{label}{RECIPE_LABEL_SEPARATOR}{}", base_spell.name),
-        None => base_spell.name.to_owned(),
+        Some(label) => format!("{label}{RECIPE_LABEL_SEPARATOR}{base_name}"),
+        None => base_name.to_owned(),
     };
     let ranks = collect_rank_rows(sim, &sim.recipe_rank_tooltip_cache, base_id)?;
     Some(PreparedRecipeRankInfo { title, ranks })
@@ -150,7 +150,7 @@ fn collect_rank_rows(
         let Some(record) = cache.get(current_id) else {
             break;
         };
-        if crate::spells::get_spell(record.spell_id).is_none() {
+        if !crate::spell_lookup::spell_exists(record.spell_id) {
             break;
         }
         let description = crate::spell_description_resolver::resolve_spell_description_or_empty(
