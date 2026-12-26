@@ -5,7 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn c_spell_range_valid_and_invalid_inputs() {
     let env = WowLuaEnv::new().unwrap();
-    // Forever reads a name from the known spells.
+    // A name finds a known spell.
     env.state().borrow_mut().known_spells.insert(100);
     env.exec(
         r#"

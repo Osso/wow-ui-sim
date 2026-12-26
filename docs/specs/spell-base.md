@@ -5,7 +5,7 @@ Forever and Retail 12.0.5+ `C_Spell.GetBaseSpell` resolve public identifiers aga
 ## What it must do
 
 - [x] Return the supplied positive spell ID when no relationship is modeled, including the twelve observed default action spells. The pinned Forever `SpellDocumentation.lua:90–104` explicitly documents no-override identity.
-- [x] Resolve public numeric strings and known spell names through the existing spell identifier resolver; case-insensitive names follow existing simulator behavior.
+- [x] Resolve public numeric strings and known spell names through the [spell identifier resolver](spell-identifier-resolver.md).
 - [x] Resolve an explicitly configured relationship for the requested specialization. Omitted/zero specialization uses the player's current class specialization. Treating explicit specialization numbers as specialization IDs is a simulator policy, not native-probed behavior.
 - [x] Keep specialization relationships separate from identifier aliases; never infer a base by reversing arbitrary aliases.
 - [x] Reject invalid identifiers, malformed specialization arguments, and secret arguments explicitly without unwrapping secrets. Invalid-input errors are bounded simulator policy.

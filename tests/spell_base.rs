@@ -32,7 +32,6 @@ fn configured_relations_follow_explicit_and_current_specialization() {
         // Test-owned relationships, not claims about live Paladin or Mage overrides.
         state.base_spell_relationships.set(1486, 19750, 642);
         state.base_spell_relationships.set(1482, 19750, 853);
-        state.spell_id_aliases.insert("19750".into(), 26573);
     }
     env.exec(
         r#"

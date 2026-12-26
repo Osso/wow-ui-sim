@@ -74,7 +74,7 @@ fn supply_toggle(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn is_active_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell = super::read_public_spell_identifier_at(state, 1, "C_Spell.IsActiveSpell")?;
+    let spell = super::read_strict_spell_argument(state, "C_Spell.IsActiveSpell")?;
     let unit = Option::<String>::from_stack(state, 2)?;
     let active = {
         let sim = borrow_state(state)?;

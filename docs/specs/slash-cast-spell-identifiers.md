@@ -4,8 +4,8 @@ VERIFIED: `SpellDocumentation.lua:22` (Retail) and `:46` (Forever) declare `C_Sp
 
 ## What it must do
 
-- [ ] INFERRED: Submit a catalog spell by name through `/cast`; an absent spell does not take the spell branch.
-- [ ] VERIFIED (R88h174, Forever): Numeric text and numeric IDs use the same existence lookup; `CastSpellByName` does not reparse the original bare numeric text as an ID. The existence query does not require the player to have learned the spell.
+- [ ] INFERRED: Submit a known spell by name through `/cast`; on Retail and PTR the name of an unknown spell does not take the spell branch ([resolver](spell-identifier-resolver.md)).
+- [ ] VERIFIED (R88h174, Forever): Numeric text and numeric IDs use the same existence lookup; `CastSpellByName` does not reparse the original bare numeric text as an ID. The existence query by ID does not require the player to have learned the spell.
 - [ ] INFERRED: Spell existence and spell-data load results use the same selected spell-name catalog, including modeled profession recipes. A spell without combat metadata can still load; absent IDs do not load.
 
 ## How it works

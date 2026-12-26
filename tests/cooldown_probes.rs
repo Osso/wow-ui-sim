@@ -250,13 +250,13 @@ fn get_spell_cooldown_duration_reads_active_spell_and_runtime_clock() {
 
 #[cfg(feature = "retail-12-0-0")]
 #[test]
-fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
+fn get_spell_cooldown_duration_resolves_name_and_snapshots_state() {
     let env = env();
+    crate::common::named_spells::name_spell(&env, 12345, "Test Spell");
     let start = {
         let mut state = env.state().borrow_mut();
         let start = state.start_time.elapsed().as_secs_f64() - 5.0;
         state.gcd = None;
-        state.spell_id_aliases.insert("test spell".into(), 12345);
         state.spell_cooldowns.insert(
             12345,
             SpellCooldownState {
@@ -268,7 +268,6 @@ fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
     };
     env.exec(
         r#"
-        -- Seeded alias policy, not a claim about real spell-name search.
         oldSpellDuration = C_Spell.GetSpellCooldownDuration('TeSt SpElL')
         local lower = C_Spell.GetSpellCooldownDuration('test spell')
         assert(oldSpellDuration:GetStartTime() == lower:GetStartTime())
@@ -276,7 +275,7 @@ fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
         assert(lower:GetTotalDuration() == 30)
         "#,
     )
-    .expect("seeded spell alias resolves case variants");
+    .expect("a known spell name resolves case variants");
     {
         let mut state = env.state().borrow_mut();
         state.spell_cooldowns.insert(
@@ -286,7 +285,6 @@ fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
                 duration: 45.0,
             },
         );
-        state.spell_id_aliases.insert("test spell".into(), 54321);
         state.spell_cooldowns.insert(
             54321,
             SpellCooldownState {
@@ -295,6 +293,7 @@ fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
             },
         );
     }
+    crate::common::named_spells::name_spell(&env, 54321, "Test Spell");
     let (old_start, old_total, new_start, new_total, numeric_total): (f64, f64, f64, f64, f64) =
         env.eval(
             r#"
@@ -304,7 +303,7 @@ fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
                 current:GetStartTime(), current:GetTotalDuration(), numeric:GetTotalDuration()
             "#,
         )
-        .expect("new queries reflect changed alias and cooldown state");
+        .expect("new queries reflect changed name and cooldown state");
     assert_close(old_start, start);
     assert_close(old_total, 30.0);
     assert_close(new_start, start + 1.0);
@@ -349,7 +348,7 @@ fn get_spell_cooldown_duration_selects_later_ending_gcd() {
 
 #[cfg(feature = "retail-12-0-0")]
 #[test]
-fn get_spell_cooldown_duration_inactive_numeric_and_unresolved_alias() {
+fn get_spell_cooldown_duration_inactive_numeric_and_unresolved_name() {
     let env = env();
     let spell_id: u32 = if cfg!(feature = "retail-12-1-5") {
         19750
@@ -366,7 +365,6 @@ fn get_spell_cooldown_duration_inactive_numeric_and_unresolved_alias() {
                 duration: 0.0,
             },
         );
-        state.spell_id_aliases.remove("unresolved test spell");
     }
     env.exec(&format!(
         r#"
@@ -382,7 +380,7 @@ fn get_spell_cooldown_duration_inactive_numeric_and_unresolved_alias() {
         assert(C_Spell.GetSpellCooldownDuration('unresolved test spell') == nil)
         "#
     ))
-    .expect("inactive supported identifiers yield zero timing and unresolved aliases yield nil");
+    .expect("inactive supported identifiers yield zero timing and unresolved names yield nil");
 
     if cfg!(feature = "retail-12-1-5") {
         env.exec(&format!(

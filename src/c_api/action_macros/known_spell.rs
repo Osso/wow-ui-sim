@@ -1,14 +1,13 @@
 //! The known spell that the text of a macro names on Retail, PTR and Forever (clean room
 //! answer 243 sections 4 and 5).
 
-use crate::c_api::c_spell::has_passive_attribute;
+use crate::c_api::c_spell::{effective_player_spell, has_passive_attribute};
 use crate::client_profile::LEARNS_FROM_CLASS_DATA;
 use crate::lua_api::SimState;
-use crate::lua_api::global_colors::global_value;
 use crate::lua_api::globals::spellbook_data::{
     player_catalogue, player_knows_spell, spell_metadata,
 };
-use crate::lua_api::methods::{borrow_state, val_to_string};
+use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use std::cmp::Reverse;
 
@@ -22,17 +21,16 @@ struct KnownSpell<'a> {
 
 /// The known spell of `Name`, `Name()` or `Name(subtext)`, in any case, after one leading
 /// `!`. The whole text is a name first. A space before `(` stays in the name.
-pub(crate) fn find_known_spell(state: &mut LuaState, text: &str) -> Option<u32> {
-    let value = global_value(state, "SPELL_PASSIVE");
-    let passive_text = val_to_string(state, value).unwrap_or_default();
+pub(crate) fn find_known_spell(state: &LuaState, text: &str) -> Option<u32> {
+    let passive_text = crate::global_strings::get_global_string("SPELL_PASSIVE")?;
     let sim = borrow_state(state).ok()?;
-    let spells = known_spells(&sim, &passive_text);
+    let spells = known_spells(&sim, passive_text);
     let text = text.strip_prefix('!').unwrap_or(text);
-    find_by_name(&spells, text).or_else(|| {
+    find_by_name(&sim, &spells, text).or_else(|| {
         let (name, rest) = text.split_once('(')?;
         let (subtext, _) = rest.rsplit_once(')')?;
         if subtext.is_empty() {
-            find_by_name(&spells, name)
+            find_by_name(&sim, &spells, name)
         } else {
             find_by_subtext(&spells, name, subtext)
         }
@@ -114,17 +112,31 @@ fn sort_number(subtext: &str) -> u32 {
     digits.parse().unwrap_or(0)
 }
 
-/// The first spell of the name without a subtext, else the first spell of the name.
-fn find_by_name(spells: &[KnownSpell], name: &str) -> Option<u32> {
+/// The first spell of the name without a subtext, else the first spell of the name. PTR and
+/// Forever first look for a spell that passes [`has_known_override`] (VERIFIED code).
+fn find_by_name(sim: &SimState, spells: &[KnownSpell], name: &str) -> Option<u32> {
     let name = name.to_lowercase();
     let mut named = spells
         .iter()
         .filter(|spell| spell.name.to_lowercase() == name);
     let first = named.clone().next();
     named
+        .clone()
         .find(|spell| spell.subtext.is_empty())
+        .or_else(|| {
+            cfg!(ptr_forever_api)
+                .then(|| named.find(|spell| has_known_override(sim, spell.id)))
+                .flatten()
+        })
         .or(first)
         .map(|spell| spell.id)
+}
+
+/// True without an active override. INFERRED: the set in which the client looks for the
+/// override is the known-spell set.
+fn has_known_override(sim: &SimState, spell_id: u32) -> bool {
+    let effective = effective_player_spell(sim, spell_id);
+    effective == spell_id || player_knows_spell(sim, effective)
 }
 
 fn find_by_subtext(spells: &[KnownSpell], name: &str, subtext: &str) -> Option<u32> {

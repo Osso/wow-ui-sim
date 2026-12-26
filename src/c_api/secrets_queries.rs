@@ -110,7 +110,7 @@ fn read_unit(state: &LuaState, position: i32) -> LuaResult<String> {
 
 fn read_spell(state: &LuaState, position: i32) -> LuaResult<Option<u32>> {
     let value = unwrap_secret(state, stack_val(state, position))?;
-    Ok(c_spell::numeric_spell_id_value(state, value))
+    Ok(c_spell::resolve_spell_identifier(state, value))
 }
 
 #[cfg(feature = "retail-12-0-5")]

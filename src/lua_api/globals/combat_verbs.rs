@@ -228,7 +228,7 @@ pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u
 /// The spell that a macro names: only a spell that the player knows (clean room answers 241
 /// section 4 and 243 section 4), in a book or as a collected mount (answer 248). One leading
 /// `!` is not part of the name.
-pub(crate) fn known_macro_spell(state: &mut LuaState, text: &str) -> Option<u32> {
+pub(crate) fn known_macro_spell(state: &LuaState, text: &str) -> Option<u32> {
     let name = text.strip_prefix('!').unwrap_or(text);
     #[cfg(modern_retail_api)]
     let in_books = crate::c_api::action_macros::find_known_spell(state, text);
@@ -237,7 +237,8 @@ pub(crate) fn known_macro_spell(state: &mut LuaState, text: &str) -> Option<u32>
     in_books.or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
 }
 
-/// The known spell of `Name` or `Name(subtext)`. Retail and PTR have no such rule.
+/// The known spell of `Name` or `Name(subtext)`.
+#[cfg(not(feature = "retail-12-1-5"))]
 fn known_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(feature = "client-wrath")]
     return super::real::wrath_spell_slots::spell_id_for_text(state, name);
@@ -248,30 +249,21 @@ fn known_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
         feature = "client-wowforever"
     ))]
     return super::real::known_spell_names::known_spell_for_text(state, name);
-    #[cfg(not(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    )))]
-    {
-        let _ = (state, name);
-        None
-    }
 }
 
 /// The spell queries by name: the player's book, then the pet book. With spell ranks, a name
-/// gives the highest known rank and `Name(Rank N)` gives that rank if it is known.
+/// gives the highest known rank and `Name(Rank N)` gives that rank if it is known. Retail and
+/// PTR use the lookup of the macros (VERIFIED, answer 285 part 4).
 pub(crate) fn known_rank_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    if !crate::client_profile::ACTIVE.queries_known_spell_names() {
-        return None;
-    }
+    #[cfg(feature = "retail-12-1-5")]
+    return known_macro_spell(state, name);
+    #[cfg(not(feature = "retail-12-1-5"))]
     known_spell_by_name(state, name).or_else(|| pet_spell_by_name(state, name))
 }
 
 /// A cast does not read the pet book, because the player does not cast a pet spell. On Wrath
 /// the slot records of [`known_spell_by_name`] hold the pet book.
+#[cfg(not(feature = "retail-12-1-5"))]
 fn pet_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(any(
         feature = "client-mists",
@@ -280,19 +272,15 @@ fn pet_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
         feature = "client-wowforever"
     ))]
     return super::real::known_spell_names::pet_spell_for_text(state, name);
-    #[cfg(not(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(feature = "client-wrath")]
     {
         let _ = (state, name);
         None
     }
 }
 
-/// [`known_rank_by_name`] for a Lua argument. A number or another client gives `None`.
+/// [`known_rank_by_name`] for a Lua argument. A number gives `None`.
+#[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) fn known_rank_argument(state: &LuaState, index: i32) -> Option<u32> {
     known_rank_by_name(state, &val_to_string(state, stack_val(state, index))?)
 }

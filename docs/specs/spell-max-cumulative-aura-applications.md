@@ -8,7 +8,7 @@ Cached retail `SpellDocumentation.lua` lines 461–475 declare nonnil `spellID: 
 
 ### Identifier and value — row 315
 
-- [ ] Resolve public arguments through the shared alias-first spell identifier resolver: a non-negative integral number, or a seeded case-normalized string alias. Numeric alias precedence remains unchanged. Retail125/PTR numeric secrets use the [bounded selector extension](secret-selector-count-usability.md), not shared-reader widening.
+- [ ] Resolve public arguments through the shared [spell identifier resolver](spell-identifier-resolver.md). Retail125/PTR numeric secrets use the [bounded selector extension](secret-selector-count-usability.md), not shared-reader widening.
 - [x] Return exactly one number: the explicit `spell_max_cumulative_aura_applications` entry for the resolved spell, read live, independent of any currently applied aura stacks.
 - [x] Return one zero for an undeclared spell or an unseeded string. Inferred miss policy; the map is empty by default and per environment.
 - [x] Reject missing, nil, non-string/non-number, negative, fractional and non-finite identifiers. Inferred representation policy.

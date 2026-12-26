@@ -40,9 +40,8 @@ fn seeded_env() -> WowLuaEnv {
         state
             .spell_max_cumulative_aura_applications
             .extend([(101, 7), (202, 13)]);
-        state.spell_id_aliases.clear();
-        state.spell_id_aliases.insert("maximum fixture".into(), 101);
     }
+    crate::common::named_spells::name_spell(&env, 101, "Maximum Fixture");
     env
 }
 
@@ -57,18 +56,15 @@ fn numeric_and_seeded_name_identifiers_return_the_declared_maximum() {
         AssertMaxApplications('MAXIMUM Fixture', 7, false)
         "#,
     )
-    .expect("public number and case-normalized alias resolve the same key");
+    .expect("public number and case-normalized name resolve the same key");
 }
 
 #[test]
-fn numeric_alias_takes_precedence_over_numeric_identity() {
+fn a_number_text_is_an_id_and_not_a_name() {
     let env = seeded_env();
-    env.state()
-        .borrow_mut()
-        .spell_id_aliases
-        .insert("101".into(), 202);
-    env.exec("AssertMaxApplications(101, 13, false); AssertMaxApplications('101', 13, false)")
-        .expect("alias-first resolution");
+    crate::common::named_spells::name_spell(&env, 202, "101");
+    env.exec("AssertMaxApplications(101, 7, false); AssertMaxApplications('101', 7, false)")
+        .expect("no name lookup for a number");
 }
 
 #[test]

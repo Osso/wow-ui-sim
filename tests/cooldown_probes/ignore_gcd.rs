@@ -4,10 +4,10 @@ use super::{SpellCooldownState, WowLuaEnv, env};
 use std::time::{Duration, Instant};
 
 fn seed_intervals(env: &WowLuaEnv, spell: bool, gcd: bool) {
+    crate::common::named_spells::name_spell(env, 19750, "Fixture Heal");
     let mut state = env.state().borrow_mut();
     state.start_time = Instant::now() - Duration::from_secs(35);
     state.action_bars.insert(17, 19750);
-    state.spell_id_aliases.insert("fixture heal".into(), 19750);
     state.spell_cooldowns.clear();
     if spell {
         state.spell_cooldowns.insert(

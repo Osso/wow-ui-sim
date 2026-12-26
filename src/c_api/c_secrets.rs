@@ -208,7 +208,7 @@ fn should_unit_stats_be_secret(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "aura-containers")]
 fn get_spell_aura_secrecy(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(spell_id) = super::c_spell::numeric_spell_id(state, 1) else {
+    let Some(spell_id) = super::c_spell::resolve_spell_argument(state, 1) else {
         state.push(Val::Nil);
         return Ok(1);
     };

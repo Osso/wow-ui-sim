@@ -51,9 +51,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 #[cfg(not(feature = "maw-power-rarity-info"))]
 fn get_maw_power_border_atlas_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
-    let atlas = match super::c_spell::read_public_spell_identifier_at(
+    let atlas = match super::c_spell::read_strict_spell_argument(
         state,
-        1,
         "C_Spell.GetMawPowerBorderAtlasBySpellID",
     )? {
         Some(spell_id) => borrow_state(state)?
@@ -73,9 +72,8 @@ fn get_maw_power_border_atlas_by_spell_id(state: &mut LuaState) -> LuaResult<u32
 /// nothing (MayReturnNothing with two nonnil returns).
 #[cfg(feature = "maw-power-rarity-info")]
 fn get_maw_power_rarity_info_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
-    let info = match super::c_spell::read_public_spell_identifier_at(
+    let info = match super::c_spell::read_strict_spell_argument(
         state,
-        1,
         "C_Spell.GetMawPowerRarityInfoBySpellID",
     )? {
         Some(spell_id) => {
@@ -124,9 +122,8 @@ fn set_maw_power_link(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn get_maw_power_link_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
-    let link = match super::c_spell::read_public_spell_identifier_at(
+    let link = match super::c_spell::read_strict_spell_argument(
         state,
-        1,
         "C_Spell.GetMawPowerLinkBySpellID",
     )? {
         Some(spell_id) => borrow_state(state)?

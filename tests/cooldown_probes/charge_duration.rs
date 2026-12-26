@@ -17,10 +17,10 @@ fn assert_invalid_spellbook_bank(env: &WowLuaEnv) {
 }
 
 fn seed_noncharge_spell_with_cooldown(env: &WowLuaEnv) {
+    crate::common::named_spells::name_spell(env, 19750, "Fixture Heal");
     let mut state = env.state().borrow_mut();
     state.start_time = Instant::now() - Duration::from_secs(20);
     state.action_bars.insert(17, 19750);
-    state.spell_id_aliases.insert("fixture heal".into(), 19750);
     state.spell_cooldowns.insert(
         19750,
         SpellCooldownState {
@@ -59,12 +59,12 @@ fn charge_duration_unknown_spell_and_alias_return_no_recharge() {
         assert(C_Spell.GetSpellChargeDuration(99999) == nil,
             'unknown numeric spell must not fabricate recharge')
         assert(C_Spell.GetSpellChargeDuration('unmapped charge spell') == nil,
-            'unresolved alias must not fabricate recharge')
+            'unresolved name must not fabricate recharge')
         assert(C_Spell.GetSpellChargeDuration('FIXTURE HEAL') == nil,
-            'resolved alias without charge input still has no recharge')
+            'resolved name without charge input still has no recharge')
         "#,
     )
-    .expect("unknown spells and unmodeled aliases have no charge duration");
+    .expect("unknown spells and unmodeled names have no charge duration");
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn charge_query_tables_do_not_fabricate_counts_without_charge_input() {
         assert(action.currentCharges == 0 and action.maxCharges == 0,
             'action table must agree with absent spell charge state')
         assert(C_Spell.GetSpellCharges('FIXTURE HEAL') == nil,
-            'alias must agree with numeric spell charge state')
+            'name must agree with numeric spell charge state')
         assert(C_Spell.GetSpellCharges(99999) == nil,
             'unknown spell must not fabricate a charge table')
         local empty = C_ActionBar.GetActionCharges(99)
@@ -300,10 +300,10 @@ fn charge_duration_snapshots_survive_changed_state_alias_mapping_and_clock() {
                 charge_mod_rate: 3.0,
             },
         );
-        state.spell_id_aliases.insert("fixture heal".into(), 54321);
         state.action_bars.insert(17, 54321);
         state.spell_charges.remove(&19750);
     }
+    crate::common::named_spells::name_spell(&env, 54321, "Fixture Heal");
     env.exec(
         r#"
         for _, old in ipairs({oldSpellCharge, oldActionCharge, oldBookCharge}) do

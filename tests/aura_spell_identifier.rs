@@ -134,15 +134,12 @@ fn explicitly_seeded_aliases_reuse_shared_spell_resolution_case_normalization() 
     env.exec(
         r#"
         -- INFERRED resolver reuse; labels are not native names, links or locales.
-        local playerID = C_Spell.GetSpellIDForSpellIdentifier('FIXTURE Player Label')
-        assert(playerID == 99001)
         local player = C_UnitAuras.GetPlayerAuraBySpellID('FIXTURE Player Label')
-        assert(player.spellId == playerID and player.auraInstanceID == 101)
+        assert(player.spellId == 99001 and player.auraInstanceID == 101)
         assert(C_UnitAuras.GetUnitAuraBySpellID('player', 'fixture player label')
             .auraInstanceID == 101)
-        local partyID = C_Spell.GetSpellIDForSpellIdentifier('Fixture PARTY Label')
         local party = C_UnitAuras.GetUnitAuraBySpellID('party1', 'Fixture PARTY Label')
-        assert(partyID == 99012 and party.spellId == partyID)
+        assert(party.spellId == 99012)
         assert(party.auraInstanceID == 202 and party.isHarmful == true)
         "#,
     )
@@ -159,7 +156,7 @@ fn numeric_alias_precedence_matches_shared_resolver_without_changing_legacy() {
     }
     env.exec(
         r#"
-        assert(C_Spell.GetSpellIDForSpellIdentifier(99001) == 99003)
+        assert(C_Spell.GetSpellIDForSpellIdentifier(99001) == 99001)
         assert(C_UnitAuras.GetPlayerAuraBySpellID(99001).auraInstanceID == 104)
         assert(C_UnitAuras.GetUnitAuraBySpellID('player', 99001).auraInstanceID == 104)
         assert(C_UnitAuras.GetPlayerAuraBySpellID('99001').auraInstanceID == 104)
