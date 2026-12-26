@@ -36,7 +36,11 @@ VERIFIED on Retail, Mists and Forever by clean room answer 317; INFERRED on the 
 
 - [ ] An amount of 1000 or more has groups of three digits, and its fraction is cut. The separator is the client string `LARGE_NUMBER_SEPERATOR`.
 - [ ] From 1,000,000 the text is short: `1.2 million`. One decimal, cut, only after a whole part of one or two digits; `1 million` for 1,050,000.
-- [ ] The CVar `breakUpLargeNumbers` off gives plain digits. Its default is off on Era and Anniversary and on for the other clients.
+- [ ] The CVar `breakUpLargeNumbers` off gives plain digits. Its default comes from [the captured CVar tables](native-cvar-profile-defaults.md):
+  - VERIFIED in the capture: "0" on Era (`data/products/wow_classic_era/cvars.yaml`, build 1.15.9.70003, wowless `3f355e4`; generated `cvar_profile_era.rs`).
+  - INFERRED: "0" on Anniversary, which runs the 1.15.9 UI and uses the Era table.
+  - VERIFIED by answer 317: "1" on Retail, Mists and Forever; their tables agree. The PTR table also has "1".
+  - INFERRED: "1" on Wrath, which has no capture and uses the Retail value of `src/cvars.yaml`.
 - [ ] Only `$s`, `$m`, `$o`, `$c`, `$p`, their capitals and `${...}` are amounts. Times, charges, radii, values of the player and numbers typed in the text stay as they are.
 - [ ] `${...}` below 1000 is a whole number; `${...}.N` has N decimals.
 - [ ] `$s` and `$o` with a spread: the average on Retail and PTR; `INT_SPELL_POINTS_SPREAD_TEMPLATE` with both limits elsewhere. On Forever `tooltipPointsShowMinAndMax` off gives the average.
