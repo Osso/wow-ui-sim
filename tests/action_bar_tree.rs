@@ -284,7 +284,7 @@ fn action_button1_hotkey_shows_slot_one() {
 
 /// Standard clients keep the XML end-cap anchors (MAIN_ACTION_BAR_MANAGE_END_CAPS = true,
 /// Standard/EditModePresetLayoutConstants.lua:10).
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-wowforever", classic_client_api)))]
 const ENDCAP_ANCHOR_ASSERTIONS: &str = r#"
             assert(approx(leR, bL + 9), "LeftEndCap right anchor offset changed")
             assert(approx(reL, bR - 8), "RightEndCap left anchor offset changed")
@@ -304,6 +304,47 @@ const ENDCAP_ANCHOR_ASSERTIONS: &str = r#"
             assert(approx(reB + reH / 2, (bagsB + bagsT) / 2 + 5), "RightEndCap vertical anchor offset changed")
 "#;
 
+/// Classic has 36 unit buttons (`Classic/ActionButtonTemplate.xml`) and a padding of 6
+/// (`Classic/EditModePresetLayouts.lua`), so 12 buttons take 12 * 36 + 11 * 6 = 498. The page
+/// number (`Classic/MainActionBar.xml`) starts at the right edge of the bar, one unit lower.
+#[cfg(classic_client_api)]
+#[test]
+fn main_action_bar_layout_is_locked() {
+    test_timeout! {
+        let env = load_settled_game_ui();
+        env.exec(
+            r#"
+            local function check_rect(name, frame, x, y, width, height)
+                assert(frame and frame:IsVisible(), name .. " must be visible")
+                local got = { frame:GetRect() }
+                for i, want in ipairs({ x, y, width, height }) do
+                    assert(math.abs(got[i] - want) < 0.1,
+                        name .. " value " .. i .. ": " .. got[i] .. ", want " .. want)
+                end
+            end
+            local bar = MainActionBar
+            local left, bottom = bar:GetRect()
+            check_rect("bar", bar, left, bottom, 498, 36)
+            assert(bar:GetAlpha() == 1, "bar alpha")
+            for i = 1, 12 do
+                local x = left + (i - 1) * 42
+                local button = _G["ActionButton" .. i]
+                check_rect("container " .. i, _G["MainActionBarButtonContainer" .. i], x, bottom, 36, 36)
+                check_rect("button " .. i, button, x, bottom, 36, 36)
+                check_rect("icon " .. i, _G["ActionButton" .. i .. "Icon"], x, bottom, 36, 36)
+                assert(button:GetAlpha() > 0.95, "button alpha " .. i)
+            end
+            local page = bar.ActionBarPageNumber
+            check_rect("page number", page, left + 498, bottom - 1, 42, 36)
+            assert(page.UpButton:IsVisible() and page.DownButton:IsVisible(), "page buttons")
+            assert(page.Text:GetText() == "1", "page text")
+            "#,
+        )
+        .expect("main action bar layout lock assertions");
+    }
+}
+
+#[cfg(not(classic_client_api))]
 #[test]
 fn main_action_bar_layout_is_locked() {
     wrath_action_case!(main_layout);
