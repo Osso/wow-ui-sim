@@ -349,6 +349,7 @@ fn camera_or_select_or_move_start(state: &mut LuaState) -> LuaResult<u32> {
 
 fn camera_or_select_or_move_stop(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::pet_orders::confirm_screen_click(state)?;
+    super::super::combat_verbs::targeting_cursor::click_unit(state, "mouseover")?;
     Ok(0)
 }
 
@@ -381,7 +382,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         commands::register_classic(lua)?;
     }
     register_move_to(lua)?;
-    register_forever(lua)
+    register_world_click(lua)
 }
 
 fn register_move_to(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -393,8 +394,9 @@ fn register_move_to(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn register_forever(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+/// The stock bindings of these clients call them. The Wrath cache has no caller.
+fn register_world_click(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(
             lua,
             "CameraOrSelectOrMoveStart",

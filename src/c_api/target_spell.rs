@@ -3,6 +3,7 @@
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::client_profile::ACTIVE;
+use crate::lua_api::game_data::CastRequest;
 use crate::lua_api::methods::borrow_state;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
@@ -12,9 +13,10 @@ use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[derive(Clone, Copy, Debug, Default)]
+/// The cast that waits for its target. The flags are supplied; a cast of the player has none.
+#[derive(Clone, Default)]
 pub(crate) struct PendingTargetSpell {
-    spell_id: Option<i32>,
+    request: Option<CastRequest>,
     is_enchanting: bool,
     jumps_upgrade_track: bool,
     replaces_bonus_tree: bool,
@@ -50,7 +52,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_pending_target_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = i32::from_stack(state, 1)?;
+    let spell_id = u32::from_stack(state, 1)?;
     let is_enchanting = bool::from_stack(state, 2)?;
     let jumps_upgrade_track = bool::from_stack(state, 3)?;
     let replaces_bonus_tree = bool::from_stack(state, 4)?;
@@ -60,7 +62,7 @@ fn set_pending_target_spell(state: &mut LuaState) -> LuaResult<u32> {
     replace_pending(
         state,
         PendingTargetSpell {
-            spell_id: Some(spell_id),
+            request: Some(CastRequest::of_spell(spell_id)),
             is_enchanting,
             jumps_upgrade_track,
             replaces_bonus_tree,
@@ -73,17 +75,33 @@ fn set_pending_target_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 impl PendingTargetSpell {
-    pub(crate) fn spell_id(self) -> Option<i32> {
-        self.spell_id
+    pub(crate) fn of_cast(request: CastRequest) -> Self {
+        Self {
+            request: Some(request),
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn request(&self) -> Option<&CastRequest> {
+        self.request.as_ref()
+    }
+
+    pub(crate) fn into_request(self) -> Option<CastRequest> {
+        self.request
+    }
+
+    pub(crate) fn spell_id(&self) -> Option<i32> {
+        self.request()
+            .and_then(|request| i32::try_from(request.spell_id).ok())
     }
 
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-    pub(crate) fn item_condition_spell(self) -> Option<i32> {
+    pub(crate) fn item_condition_spell(&self) -> Option<i32> {
         self.spell_id().filter(|_| self.checks_item_condition)
     }
 
-    pub(crate) fn can_target_quest(self) -> bool {
-        self.spell_id.is_some() && self.can_target_quest
+    pub(crate) fn can_target_quest(&self) -> bool {
+        self.request.is_some() && self.can_target_quest
     }
 }
 
@@ -101,15 +119,10 @@ fn replace_pending(state: &mut LuaState, pending: PendingTargetSpell) -> LuaResu
         crate::lua_api::script_helpers::fire_named_event_state(
             state,
             "CURRENT_SPELL_CAST_CHANGED",
-            &[],
+            &[Val::Bool(false)],
         );
     }
     Ok(())
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn clear_pending(state: &mut LuaState) -> LuaResult<()> {
-    replace_pending(state, PendingTargetSpell::default())
 }
 
 fn is_enchanting(state: &mut LuaState) -> LuaResult<u32> {
@@ -134,9 +147,11 @@ fn push_pending_flag(
     state: &mut LuaState,
     select: impl FnOnce(&PendingTargetSpell) -> bool,
 ) -> LuaResult<u32> {
-    let pending = borrow_state(state)?.pending_target_spell;
-    state.push(Val::Bool(
-        pending.spell_id.is_some_and(|_| select(&pending)),
-    ));
+    let selected = {
+        let sim = borrow_state(state)?;
+        let pending = &sim.pending_target_spell;
+        pending.request.is_some() && select(pending)
+    };
+    state.push(Val::Bool(selected));
     Ok(1)
 }
