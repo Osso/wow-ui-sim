@@ -1,6 +1,6 @@
 //! The Wrath parts of the companion lists: the critters, the rows and the cooldown, from explicit
 //! host eligibility and creature metadata.
-use crate::lua_api::globals::real::companions::{read_companion, read_kind};
+use crate::lua_api::globals::real::companions::{read_companion, read_kind, read_position};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
@@ -68,7 +68,8 @@ fn is_active_mount(sim: &SimState, spell_id: u32) -> bool {
 fn get_companion_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: GetCompanionCooldown(type, index)";
     let kind = read_kind(state, USAGE)?;
-    let Some(spell_id) = read_companion(state, kind, USAGE)? else {
+    let position = read_position(state, USAGE)?;
+    let Some(spell_id) = read_companion(state, kind, position)? else {
         return Ok(0);
     };
     let (start, duration, enable) = {

@@ -12,7 +12,7 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::CursorInfo;
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
@@ -34,7 +34,7 @@ pub(super) fn read_kind(state: &LuaState, usage: &'static str) -> LuaResult<Comp
 
 /// The place in the list of the second argument, without its fraction. A negative index has none;
 /// 0 and a value that is not a number are the usage error.
-fn read_position(state: &LuaState, usage: &'static str) -> LuaResult<Option<usize>> {
+pub(super) fn read_position(state: &LuaState, usage: &'static str) -> LuaResult<Option<usize>> {
     let value = stack_val(state, 2);
     let index = match value {
         Val::Num(index) => Some(index),
@@ -45,6 +45,15 @@ fn read_position(state: &LuaState, usage: &'static str) -> LuaResult<Option<usiz
         Some(index) if index != 0.0 => Ok((index as usize).checked_sub(1)),
         _ => Err(runtime_error(usage)),
     }
+}
+
+/// The second argument of `CallCompanion` and `PickupCompanion`. UNKNOWN on Wrath: there 0 does
+/// nothing, and only a number is an index.
+fn read_action_position(state: &LuaState, usage: &'static str) -> LuaResult<Option<usize>> {
+    if cfg!(feature = "client-wrath") {
+        return Ok((f64::from_stack(state, 2)? as usize).checked_sub(1));
+    }
+    read_position(state, usage)
 }
 
 /// The spells of a list. `None` is a critter of the Wrath host input without a spell.
@@ -74,13 +83,12 @@ pub(crate) fn mount_spells(sim: &SimState) -> Vec<u32> {
     spells
 }
 
-/// The spell at the index of the second argument.
+/// The spell at a place in the list.
 pub(super) fn read_companion(
     state: &LuaState,
     kind: CompanionKind,
-    usage: &'static str,
+    position: Option<usize>,
 ) -> LuaResult<Option<u32>> {
-    let position = read_position(state, usage)?;
     let spells = companion_spells(&*borrow_state(state)?, kind);
     Ok(position.and_then(|position| spells.get(position).copied().flatten()))
 }
@@ -121,7 +129,8 @@ fn get_num_companions(state: &mut LuaState) -> LuaResult<u32> {
 fn get_companion_info(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: GetCompanionInfo(type, index)";
     let kind = read_kind(state, USAGE)?;
-    match read_companion(state, kind, USAGE)? {
+    let position = read_position(state, USAGE)?;
+    match read_companion(state, kind, position)? {
         #[cfg(feature = "client-wrath")]
         Some(spell) => wrath::push_companion_info(state, spell),
         _ => Ok(0),
@@ -132,7 +141,8 @@ fn get_companion_info(state: &mut LuaState) -> LuaResult<u32> {
 fn call_companion(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: CallCompanion(type, index)";
     let kind = read_kind(state, USAGE)?;
-    let Some(spell) = read_companion(state, kind, USAGE)? else {
+    let position = read_action_position(state, USAGE)?;
+    let Some(spell) = read_companion(state, kind, position)? else {
         return Ok(0);
     };
     #[cfg(feature = "client-wrath")]
@@ -165,7 +175,8 @@ fn pickup_companion(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let kind = read_kind(state, USAGE)?;
-    let Some(spell_id) = read_companion(state, kind, USAGE)? else {
+    let position = read_action_position(state, USAGE)?;
+    let Some(spell_id) = read_companion(state, kind, position)? else {
         return Ok(0);
     };
     if cursor_model::current_mode(state)? == cursor_model::MODE_SPELL {

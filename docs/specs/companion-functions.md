@@ -6,7 +6,7 @@ Unless a line says otherwise: VERIFIED on Retail and Mists (clean room answer 31
 
 ## What it must do
 
-- [ ] The type is in upper or lower case. A missing or bad type, and an index that is 0 or not a number, give the error `Usage: NAME(type, index)`, or `Usage: NAME(type)` for the two functions without an index. An index outside the list does nothing.
+- [ ] The type is in upper or lower case. A missing or bad type, and an index that is 0 or not a number, give the error `Usage: NAME(type, index)`, or `Usage: NAME(type)` for the two functions without an index. An index outside the list does nothing. UNKNOWN on Wrath: there `CallCompanion` and `PickupCompanion` do nothing for the index 0, and an index that is not a number is an argument error.
 - [ ] The "MOUNT" list has the spell of each collected mount one time, in the order of the names. INFERRED: the name of the mount stands for the name of its creature, without its case.
 - [ ] `GetNumCompanions(type)` gives the length of the list.
 - [ ] `GetCompanionInfo(type, index)` gives no values for a mount of the journal. On Wrath, which has no journal, it gives the creature ID, the name, the spell ID, the icon and 1 or nil for the active companion.
