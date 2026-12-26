@@ -119,42 +119,21 @@ const NAMES_WITHOUT_NATIVE_LIST: [&str; 9] = [
     "SimpleWindow",
 ];
 
-/// A native type that wowless does not list. `UI.xsd` of each client except Wrath has its tag.
+/// A native type that wowless does not list. It inherits the methods of its `WidgetType`.
 struct UnlistedType {
     name: &'static str,
-    /// The type whose methods it surely inherits.
-    parent: WidgetType,
-    /// The methods that the generated API documentation of the client gives to the type itself.
+    /// The methods of the type itself (clean room answer 273 and the generated API documentation).
     methods: &'static [(&'static str, rilua::RustFn)],
 }
 
-static UNLISTED_TYPES: [UnlistedType; 4] = [
-    // Stock login screens call Model methods on it.
+static UNLISTED_TYPES: [UnlistedType; 2] = [
     UnlistedType {
         name: "ModelFFX",
-        parent: WidgetType::Model,
         methods: MODEL_FFX_METHODS,
     },
-    // The schema gives the next two the attributes of Model; no source shows its methods on them.
     UnlistedType {
         name: "MapScene",
-        parent: WidgetType::Frame,
-        methods: if crate::client_profile::ACTIVE.shares_retail_12_api() {
-            MAP_SCENE_METHODS
-        } else {
-            &[]
-        },
-    },
-    // No documentation file names the last two: their own methods are UNKNOWN and absent.
-    UnlistedType {
-        name: "UiCamera",
-        parent: WidgetType::Frame,
-        methods: &[],
-    },
-    UnlistedType {
-        name: "TaxiRouteFrame",
-        parent: WidgetType::Frame,
-        methods: &[],
+        methods: MAP_SCENE_METHODS,
     },
 ];
 
@@ -261,9 +240,7 @@ fn native_widget(
         // The lists use the class name, not the name that `GetObjectType` returns.
         Some("ModelSceneActor") => "Actor",
         Some("TextureCoordTranslation") => "TextureCoord",
-        Some(name) if !has_no_list(name) => {
-            UnlistedType::find(name).map_or(name, |unlisted| unlisted.parent.as_str())
-        }
+        Some(name) if !has_no_list(name) && UnlistedType::find(name).is_none() => name,
         _ => widget_type.as_str(),
     };
     NativeWidget::find(name)

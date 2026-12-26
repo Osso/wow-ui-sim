@@ -6,7 +6,8 @@ Each widget type exposes the methods of the same type in the native client, and 
 
 - [x] Retail, PTR, Forever, Mists, Era and Anniversary give each object only the methods in the generated native list of its type and of the parents of that type.
 - [x] A type name without a list is an error (`no native method list for widget type '...'`). The exceptions are the XML intrinsics before their template is loaded and `SimpleWindow`; they use the list of their `WidgetType`.
-- [x] `ModelFFX`, `MapScene`, `UiCamera` and `TaxiRouteFrame` are native types that wowless does not list. `CreateFrame` accepts them. `ModelFFX` has the methods of `Model` and the others those of `Frame`. `ModelFFX` also has `AddCharacterLight`, `AddLight`, `AddPetLight` and `ResetLights`; on Retail, PTR and Forever `MapScene` also has `GetMaxCharacterSlotCount`, `GetModelDrawLayer`, `GetViewInsets`, `SetModelDrawLayer` and `SetViewInsets`. Source: `SimpleModelFFXAPIDocumentation.lua` and `SimpleMapSceneAPIDocumentation.lua` in the UI cache. The lights have no effect (3D is out of scope); the insets and the layer are kept. Evidence: `UI.xsd` of the six clients declares the tags; stock login screens use `ModelFFX` on all six and `MapScene` on Retail, PTR and Forever.
+- [x] `ModelFFX` (parent `Model`) and `MapScene` (parent `Frame`) are native types that wowless does not list. **VERIFIED** (clean room answer 273; Era INFERRED, Anniversary treated as Era): the client creates them only at the login and character screens, and only Retail, PTR and Forever have `MapScene`. In game `CreateFrame` raises `Unknown frame type`. `ModelFFX` adds `AddCharacterLight`, `AddLight`, `AddPetLight` and `ResetLights`; the light methods check their arguments and have no effect (3D is out of scope). `MapScene` adds `GetMaxCharacterSlotCount` (4), `GetModelDrawLayer`, `GetViewInsets`, `SetModelDrawLayer` and `SetViewInsets`; the insets and the layer are kept.
+- [x] `UiCamera` and `TaxiRouteFrame` are XML tags without a frame type on every client; `CreateFrame` rejects them. **INFERRED:** an XML element of a type that the client cannot create makes no frame and is logged as `Unable to create frame type`, without a Lua error.
 - [x] `CreateFrame` rejects a name that the client does not have. Era and Anniversary have no `ArchaeologyDigSiteFrame`, `QuestPOIFrame` and `ScenarioPOIFrame`; only Retail, PTR and Forever have `RadialProgress`.
 - [x] On Retail, PTR and Forever, `CreateFrame` knows the type `Checkout` and `GetObjectType()` of that object returns `BlizzardCheckout`. **VERIFIED** (clean room answer 238). **INFERRED:** `CreateFrame("BlizzardCheckout")` fails.
 - [x] `WorldFrame` has the methods of `Frame`.
@@ -41,10 +42,8 @@ Each widget type exposes the methods of the same type in the native client, and 
 ## Known gaps (current cycle)
 
 - [ ] The missing-method rows were made on 2026-12-25 from programs older than the filter, corrected by hand for the later method registrations. The first run of the test must confirm them.
-- [ ] Seven client types are not in the wowless data. **INFERRED:** `ModelFFX`, `MapScene`, `UiCamera` and `TaxiRouteFrame` are four of them. The other names are unknown and `CreateFrame` rejects them like any unknown name.
-- [ ] **UNKNOWN:** the own methods of `UiCamera` and `TaxiRouteFrame`. No generated documentation file names these types, so the methods are absent.
-- [ ] **UNKNOWN:** the native value of `MapScene:GetMaxCharacterSlotCount()` (here 0), the sublayer of `GetModelDrawLayer()` (here 0), and the insets and layer before the first set call (here 0 and `ARTWORK`).
-- [ ] **UNKNOWN:** whether the game (not the login screen) can create the four types. The wowless test suite calls `ModelFFX` "glue only".
+- [ ] Seven client types are not in the wowless data. **INFERRED:** `ModelFFX` and `MapScene` are two of them. The other names are unknown and `CreateFrame` rejects them like any unknown name.
+- [ ] **UNKNOWN:** the native result of `MapScene:SetModelDrawLayer` for a layer name that does not exist (here the layer stays).
 - [ ] **UNKNOWN:** what `IsObjectType` of a `Checkout` accepts.
 - [ ] `VectorGraphics` has a list on Retail, PTR and Forever, but no known way to create the object.
 

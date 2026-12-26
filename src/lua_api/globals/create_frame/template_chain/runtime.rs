@@ -128,6 +128,10 @@ fn create_template_child_frame(
     else {
         return Ok(None);
     };
+    let screen = borrow_state(state)?.screen_kind;
+    if crate::lua_api::globals::create_frame::log_uncreatable_xml_type(widget_type_name, screen) {
+        return Ok(None);
+    }
     let inherited_chain = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
     let child_name = super::template_child_name(frame.name.as_deref(), subst_parent);
     let child_id =
