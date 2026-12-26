@@ -68,6 +68,6 @@ promoted into `docs/baselines/mists-panels.md` and
 | Blizzard_TimeManager | Added | `Time manager and move pad LoD utilities`. |
 | Blizzard_TradeSkillUI | Added | `TradeSkill panel`. |
 | Blizzard_TrainerUI | Added | `Class trainer LoD panel`. |
-| Blizzard_Transmog | Gap | Player panel at the transmogrifier, opened by `TRANSMOGRIFY_OPEN`; no row in the panel matrix. |
+| Blizzard_Transmog | Added | `Transmogrifier`. |
 | Blizzard_TransmogShared | Support | Dependency of `Blizzard_Collections` and `Blizzard_Transmog`. |
 | Blizzard_WowSurveyUI | Support/service | Survey prompt surface, not normal panel parity. |
