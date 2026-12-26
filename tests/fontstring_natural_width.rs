@@ -93,7 +93,8 @@ fn set_font_loads_a_new_face_after_set_text_height() {
 
 #[test]
 fn the_widest_explicit_line_gives_the_width() {
-    for text in ["n\\nnf", "nf\\nn", "n\\nnf\\n"] {
-        assert_eq!(widths(text), (29.0, 29.0), "{text}");
+    // A later line also has the step from the letter before it, 11 px (answer 304).
+    for (text, width) in [("n\\nnf", 40.0), ("nnnf\\nn", 51.0), ("n\\nnf\\n", 40.0)] {
+        assert_eq!(widths(text), (width, width), "{text}");
     }
 }

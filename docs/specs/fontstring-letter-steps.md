@@ -11,7 +11,7 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 2
 - [ ] A changed `SetTextHeight` value keeps the loaded face and its `P`; an equal value does nothing (answer 288). `SetFont`, `SetFontObject` and (**INFERRED**) `SetFontHeight` load a face again, also at the height that the text already has.
 - [ ] Text in a size that is not the face size (after `SetTextHeight` or with smooth scaling) has the step `K * drawn size / P`. Drawing rounds each step to the nearest pixel; measuring multiplies the whole sum, with the outline and the end width, by `drawn size / P` once.
 - [ ] The last letter of a line takes `bitmap width + ceil(left bearing)`, and 2 pixels more with `OUTLINE`, 4 with `THICKOUTLINE`. The same 2 or 4 pixels stand before the first letter of a measured text.
-- [ ] `GetStringWidth` is the width of the widest explicit line (answer 214).
+- [ ] `GetStringWidth` is the width of the widest explicit line. Each later line also has the step from the last letter before it to its first letter, and only the first line has the room of the outline before it. Drawing and wrapping do not add this step. **INFERRED**: an empty line keeps the letter before it, and no step crosses an icon.
 - [ ] A line wraps only when it is wider than its region. The region is rounded up to a whole pixel of the face. The space at the break does not count.
 - [ ] A letter before an inline icon has the width of a last letter, and no pair crosses the icon. Drawing starts the text after an icon on a whole pixel; measuring and wrapping do not round it. A color code changes nothing.
 - [ ] A change of the effective scale or of the screen size measures the text again, because the steps are whole screen pixels.
@@ -38,7 +38,7 @@ In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+0
 
 - INFERRED: a letter without a picture that is no white space keeps its step at the end.
 - A letter that the font file does not have keeps the advance of the font that draws it.
-- The bearing of a font that is opened with the `FILTER` flag, and fixed-width text, are not modelled.
+- Fixed-width text is not modelled, nor the `FILTER` flag: there the end width takes `left bearing * k` without rounding (answer 304).
 - A justified line with inline icons counts the space at its break.
 - After a changed `SetTextHeight` native draws the bitmaps of the old face at the new size; the simulator draws the outlines at the new size. The steps are the native ones; the letters are sharper.
 - UNKNOWN: whether the client cuts glyph ink at the FontString rect. The simulator cuts it.

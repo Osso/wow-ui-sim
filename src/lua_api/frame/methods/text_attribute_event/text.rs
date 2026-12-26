@@ -903,7 +903,7 @@ fn approximate_widest_line_width(source: &FrameText, markup: Option<&str>) -> f3
         return approximate_text_width(&source.text, size);
     };
     let line_height = line_height(size, source.rule).unwrap_or(size);
-    crate::render::inline_markup::widest_line_width(markup, line_height, |piece| {
+    crate::render::inline_markup::widest_line_width(markup, (line_height, 0.0), |_, piece| {
         approximate_text_width(piece, size)
     })
 }

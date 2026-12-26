@@ -145,26 +145,38 @@ fn read_icon_escape(text: &str, start: usize, close: &str) -> Option<(usize, Opt
     Some((marker_start + 2, icon))
 }
 
+/// The explicit lines of `text`, each with the last letter before its line break.
+/// The client measures the step from that letter to the line too (answer 304).
+pub fn measured_lines(text: &str) -> impl Iterator<Item = (Option<char>, &str)> {
+    let mut last = None;
+    text.split(['\n', '\r']).map(move |line| {
+        let before = last;
+        last = line.chars().next_back().or(last);
+        (before, line)
+    })
+}
+
 /// Width of the widest explicit line of `text` (answer 214), with inline icons
 /// sized for lines of `line_height` units. R88e.6 verifies that accepted icon
 /// widths contribute to measured text width. `measure` gives the width of a
-/// text piece that holds no escapes and no line break.
+/// piece of a line that holds no escapes, after the letter before its line break.
+/// The first line starts at `start`.
 pub fn widest_line_width(
     text: &str,
-    line_height: f32,
-    mut measure: impl FnMut(&str) -> f32,
+    (line_height, start): (f32, f32),
+    mut measure: impl FnMut(Option<char>, &str) -> f32,
 ) -> f32 {
-    let (mut widest, mut width) = (0.0_f32, 0.0);
+    let (mut widest, mut width) = (0.0_f32, start);
     for piece in split_inline_markup(text) {
         match piece {
             InlinePiece::Text(text) => {
-                for (index, line) in text.split('\n').enumerate() {
+                for (index, (before, line)) in measured_lines(&text).enumerate() {
                     if index > 0 {
                         widest = widest.max(width);
                         width = 0.0;
                     }
                     if !line.is_empty() {
-                        width += measure(line);
+                        width += measure(before, line);
                     }
                 }
             }
@@ -589,8 +601,18 @@ mod tests {
     }
 
     #[test]
+    fn a_later_line_follows_the_last_letter_before_it() {
+        let lines: Vec<_> = measured_lines("ab \n\ncd").collect();
+        assert_eq!(lines, [(None, "ab "), (Some(' '), ""), (Some(' '), "cd")]);
+    }
+
+    #[test]
     fn the_widest_line_adds_its_icon_widths() {
-        let width = |text| widest_line_width(text, 12.0, |text| text.chars().count() as f32 * 5.0);
+        let width = |text| {
+            widest_line_width(text, (12.0, 0.0), |_, text| {
+                text.chars().count() as f32 * 5.0
+            })
+        };
         // ` 3` after an icon of 14, `second ` before one of 30.
         assert_eq!(width("|A:a:14:14|a 3|nsecond |A:b:30:30|a"), 65.0);
         assert_eq!(width("second |A:b:30:30|a|n|A:a:14:14|a 3"), 65.0);

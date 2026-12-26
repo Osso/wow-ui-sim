@@ -582,17 +582,38 @@ impl WowFontSystem {
     }
 
     /// Width of the widest explicit line, as `GetStringWidth` reports it: the steps
-    /// of its letters, the width of the last one and the room of the outline before
-    /// the first (answer 214).
+    /// of its letters and the width of the last one. The room of the outline is only
+    /// before the first line, the step from the line before in each later one
+    /// (answers 214 and 304).
     pub fn measure_text_width(&mut self, text: &str, face: &TextFace<'_>) -> f32 {
+        use crate::render::inline_markup::measured_lines;
         if text.is_empty() {
             return 0.0;
         }
-        self.measure_text_advance((text, None), face) + face.outline_start()
+        let start = face.outline_start();
+        let widths = measured_lines(text).enumerate().map(|(index, line)| {
+            let start = if index == 0 { start } else { 0.0 };
+            start + self.measured_line_width(line, face)
+        });
+        widths.fold(0.0, f32::max)
     }
 
-    /// Width from the first letter of the widest line of `text` to `after`, the letter
-    /// that follows its last line. Without one the last letter has its end
+    /// The width of a line that follows the letter `before` its line break.
+    fn measured_line_width(
+        &mut self,
+        (before, line): (Option<char>, &str),
+        face: &TextFace<'_>,
+    ) -> f32 {
+        let step = before
+            .zip(line.chars().next())
+            .map_or(0.0, |(before, first)| {
+                self.measure_text_advance((&before.to_string(), Some(first)), face)
+            });
+        step + self.measure_text_advance((line, None), face)
+    }
+
+    /// Width from the first letter of `text`, a part of one line, to `after`, the letter
+    /// that follows on the same line. Without one the last letter has its end
     /// width, as before an icon.
     pub fn measure_text_advance(
         &mut self,
@@ -604,10 +625,8 @@ impl WowFontSystem {
         }
         let limits = ShapeLimits::wrapped(None);
         self.shape_text((text, after), face, limits)
-            .map_or(0.0, |buffer| {
-                let widths = buffer.layout_runs().map(|run| run.line_w);
-                widths.fold(0.0, f32::max)
-            })
+            .and_then(|buffer| buffer.layout_runs().next().map(|run| run.line_w))
+            .unwrap_or(0.0)
     }
 
     /// Width of the widest explicit line of text that may hold WoW escapes: colors and
@@ -620,8 +639,8 @@ impl WowFontSystem {
             return self.measure_text_width(&stripped, face);
         }
         let line_height = line_height(face.size, face.rule).unwrap_or(face.size);
-        let measure = |piece: &str| self.measure_text_advance((piece, None), face);
-        widest_line_width(text, line_height, measure) + face.outline_start()
+        let measure = |before, piece: &str| self.measured_line_width((before, piece), face);
+        widest_line_width(text, (line_height, face.outline_start()), measure)
     }
 
     /// Height of text that may hold WoW escapes. Text with inline `|T`/`|A`

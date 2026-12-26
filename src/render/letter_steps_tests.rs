@@ -192,6 +192,26 @@ fn a_space_at_the_end_has_a_quarter_of_the_face() {
     }
 }
 
+/// A later line starts with the step from the last letter before it; the room of the
+/// outline is only in the first line (answer 304).
+#[test]
+fn a_later_line_adds_the_step_from_the_line_before() {
+    let mut fonts = fonts();
+    for (text, outline, width) in [
+        ("A \nAV", TextOutline::None, 4.0 + 8.0 + 7.0),
+        ("V\nAV", TextOutline::None, 7.0 + 8.0 + 7.0),
+        ("AV \nV", TextOutline::None, 8.0 + 8.0 + 3.0),
+        ("A\nAV", TextOutline::Outline, 8.0 + 8.0 + 9.0),
+    ] {
+        let face = face(10.0, PIXEL, outline);
+        assert_near(
+            fonts.measure_text_width(text, &face),
+            width,
+            &format!("{text:?}"),
+        );
+    }
+}
+
 /// The sum of the face pixels is scaled once: 10 px letters in 15 px text (answer 304).
 #[test]
 fn a_measured_width_scales_the_sum_with_its_end_and_outline() {
