@@ -158,7 +158,7 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
             C_ItemUpgrade.SetItemUpgradeFromLocation({ bagID = 0, slotIndex = 1 })
             return C_TooltipInfo.GetUpgradeItem()
         end)(), Enum.TooltipDataType.Item, false),
-        tooltipShapeOk(C_TooltipInfo.GetInventoryItem("player", 1), Enum.TooltipDataType.Item, false),
+        tooltipShapeOk(C_TooltipInfo.GetInventoryItem("player", __WORN_SLOT__), Enum.TooltipDataType.Item, false),
         tooltipShapeOk(C_TooltipInfo.GetSpellBookItem(1, Enum.SpellBookSpellBank.Player), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetSpellByID(19750), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetUnitBuff("player", 1, "HELPFUL"), Enum.TooltipDataType.UnitAura, false),
@@ -184,11 +184,14 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
 "#;
 
 pub(super) fn tooltip_shape_checks_match_handler(env: &WowLuaEnv) -> bool {
-    let tree_id = if cfg!(feature = "client-wowforever") {
-        "1100"
+    // The Forever start character wears no head item.
+    let (tree_id, worn_slot) = if cfg!(feature = "client-wowforever") {
+        ("1100", "5")
     } else {
-        "790"
+        ("790", "1")
     };
-    env.eval(&TOOLTIP_DATA_SHAPE_LUA.replace("__TREE_ID__", tree_id))
-        .unwrap()
+    let checks = TOOLTIP_DATA_SHAPE_LUA
+        .replace("__TREE_ID__", tree_id)
+        .replace("__WORN_SLOT__", worn_slot);
+    env.eval(&checks).unwrap()
 }
