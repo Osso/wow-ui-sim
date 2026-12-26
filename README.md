@@ -179,7 +179,23 @@ These are the variables a player normally sets:
 
 ## Native development
 
-Normal builds and runs use the shared desktop/local host selection:
+Build and run with Cargo. On x86-64 Linux, `.cargo/config.toml` needs `clang` and `mold`:
+
+```sh
+cargo build --bin wow-sim
+cargo run --bin wow-sim
+cargo test --test integration FILTER -- --nocapture
+```
+
+Another client needs its profile, for example Forever:
+
+```sh
+cargo build --bin wow-sim --no-default-features --features sound,gui,casc,client-wowforever
+```
+
+### Maintainer build hosts
+
+`scripts/build-host.py` selects the shared desktop or local host. It needs scripts from a private repository, so it works only for maintainers:
 
 ```sh
 python3 scripts/build-host.py --run
