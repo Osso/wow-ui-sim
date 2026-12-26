@@ -694,21 +694,22 @@ fn test_spell_get_spell_name() {
     assert_eq!(name, "Charge");
 }
 
-#[cfg(feature = "client-retail")]
+/// Names that need the current table of the client, not an older list.
 #[test]
 fn test_retail_spell_name_overrides_match_db2_rows() {
+    let has_retail_spells = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    let has_active = has_retail_spells || cfg!(feature = "client-mists");
     let env = env();
-    let names: (String, String, String) = env
-        .eval("return C_Spell.GetSpellName(275825), C_Spell.GetSpellName(133137), C_Spell.GetSpellName(251097)")
-        .unwrap();
-    assert_eq!(
-        names,
-        (
-            "Heart of Azeroth".into(),
-            "Active".into(),
-            "Orange Path".into()
-        )
-    );
+    for (id, name, exists) in [
+        (275825, "Heart of Azeroth", has_retail_spells),
+        (133137, "Active", has_active),
+        (251097, "Orange Path", has_retail_spells),
+    ] {
+        let found: String = env
+            .eval(&format!("return C_Spell.GetSpellName({id}) or ''"))
+            .unwrap();
+        assert_eq!(found, if exists { name } else { "" }, "spell {id}");
+    }
 }
 
 #[test]

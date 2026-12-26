@@ -1,0 +1,33 @@
+# Client spell table
+
+Each client reads the name and the icon of its spells from the `SpellName` and `SpellMisc` rows of its own build. Era and Anniversary are the same product and build (1.15.9), so they read one table.
+
+## Data
+
+- `tools/gen_spell_table.py` writes `crates/sim-data-profile/data/spells_<client>.bin` from wago.tools exports. The script has the format; provenance is beside the tables. The program contains only the table of the active client.
+- Builds: Retail 12.1.5.70783, PTR 12.1.7.70493, Forever 1.60.1.70707, Mists 5.5.4.70268, Wrath 3.4.3.53788, Era 1.15.9.70003.
+- Other Retail data files use other builds: 12.1.5.70688, 12.1.5.70391 (for example `crates/sim-data/data/spells.rs`), 12.1.5.70575 (`item_effects_retail.rs`), 12.1.5.70448 and 12.1.5.70961. The provenance of each file names its build. A spell of one file can thus be absent from another.
+- `spell_lookup::{get_spell_name, get_spell_icon, spell_exists}` are the lookups. On Forever a spell that the host supplies is before the table.
+- `spell_lookup::get_spell` gives the simulator record (target, school, passive, subtext). It does not decide whether a spell exists.
+
+## Behavior
+
+A spell exists if the table has a row for it. Clean-room answers 294 to 297 give the rules:
+
+- **No row.** `C_Spell.GetSpellInfo`, `GetSpellName`, `GetSpellTexture`, `GetSpellLink`, `GetSpellSubtext` and `GetSpellDescription` give no value. VERIFIED on Retail for Info, Name and Link; INFERRED for the rest. `DoesSpellExist` is false. The global `GetSpellInfo` gives no value and the global `GetSpellLink` gives an empty text: VERIFIED on Mists, INFERRED on Era, Anniversary and Wrath.
+- **No icon** (icon 0 or no `SpellMisc` row). There is no default icon. The table of `C_Spell.GetSpellInfo` has no `iconID` and no `originalIconID`; `C_Spell.GetSpellTexture` gives nil. The third value of the Mists global `GetSpellInfo` is nil, and its global `GetSpellTexture` gives nil two times. VERIFIED on Retail and Mists, INFERRED on the other clients. Icon 136243 in the data is a real icon.
+- **Empty name** (nine Retail spells, for example 230508). `GetSpellInfo` has the name `""`, `GetSpellName` gives no value, the link has the text `[]` and the spell exists. VERIFIED on Retail.
+- **Encrypted rows.** The export does not have them; the client without the key does not either.
+- **Load state.** All data is in memory from the start. `IsSpellDataCached` is true for each spell that exists. `RequestLoadSpellData` sends `SPELL_DATA_LOAD_RESULT` inside the call, with `false` for a missing spell. No `SPELL_TEXT_UPDATE` follows. This is the state that we choose. A real client can give false or an empty text first and send the event later, and an addon must be ready for both.
+
+## Tests asserting this spec
+
+- `tests/c_spell_probes.rs`, `tests/spell_api.rs`, `tests/trait_spell_catalog.rs`, `tests/secret_spell_presentation.rs`, `tests/quest_async.rs`
+- `crates/sim-data-profile/src/spell_table.rs`, `tools/test_gen_spell_table.py`
+
+## Known gaps (current cycle)
+
+- [ ] `IsSpellDataCached` is true and the description is empty for a spell without a text in our data. The empty text is a gap of the data, not a load state.
+- [ ] `SpellXSpellVisual` icons are not read. VERIFIED (data): they would change the icon of 77 spells on Retail and on PTR, most with a condition on the caster, and of 2 on Era and Forever (436516, 425187).
+- [ ] The subtext of a spell without a simulator record is empty.
+- [ ] Special icons of Attack, ranged and pet family spells (answer 295) are not modeled here.

@@ -133,12 +133,12 @@ fn spell_event_listener_callback_runs_from_request_load() {
         .eval(
             r#"
             local fired = false
-            local spell = Spell:CreateFromSpellID(35395)
+            local spell = Spell:CreateFromSpellID(19750)
             spell:ContinueOnSpellLoad(function()
                 fired = true
             end)
 
-            C_Spell.RequestLoadSpellData(35395)
+            C_Spell.RequestLoadSpellData(19750)
             return fired
             "#,
         )
@@ -178,7 +178,7 @@ fn original_spell_load_callbacks_distinguish_catalog_membership() {
         .eval(
             r#"
         local fired = {}
-        for _, spellID in ipairs({35395, 116}) do
+        for _, spellID in ipairs({19750, 116}) do
             Spell:CreateFromSpellID(spellID):ContinueOnSpellLoad(function(id, success)
                 fired[#fired + 1] = spellID .. ':' .. tostring(id) .. ':' .. tostring(success)
             end)
@@ -190,9 +190,9 @@ fn original_spell_load_callbacks_distinguish_catalog_membership() {
         )
         .unwrap();
     let expected = if cfg!(feature = "client-wowforever") {
-        "35395:35395:true,116:116:true"
+        "19750:19750:true,116:116:true"
     } else {
-        "35395:nil:nil,116:nil:nil"
+        "19750:nil:nil,116:nil:nil"
     };
     assert_eq!(fired, expected);
     let rejected =
@@ -236,7 +236,7 @@ fn spell_cancel_callback_is_spent_after_sync_load() {
         .eval(
             r#"
             local fired = false
-            local spell = Spell:CreateFromSpellID(35395)
+            local spell = Spell:CreateFromSpellID(19750)
             local cancel = spell:ContinueWithCancelOnSpellLoad(function()
                 fired = true
             end)
@@ -258,7 +258,7 @@ fn spell_cancel_callback_is_spent_after_sync_load() {
 }
 
 #[cfg(not(classic_client_api))]
-const SECOND_CONTINUABLE: &str = "Spell:CreateFromSpellID(35395)";
+const SECOND_CONTINUABLE: &str = "Spell:CreateFromSpellID(19750)";
 /// The container calls `IsDataEvictable`, which `Classic/Spell.lua` does not declare.
 #[cfg(classic_client_api)]
 const SECOND_CONTINUABLE: &str = "Item:CreateFromItemID(2589)";

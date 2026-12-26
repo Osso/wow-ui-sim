@@ -550,6 +550,9 @@ fn get_spell_description(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
     };
+    if description_text.is_empty() && !has_spell_data(state, spell_id)? {
+        return Ok(0);
+    }
     let description = create_string(state, &description_text);
     state.push(description);
     Ok(1)
@@ -650,30 +653,34 @@ fn get_spell_level_learned(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `C_Spell.GetSpellInfo(spellID)` → `SpellInfo` table or nil.
+/// `C_Spell.GetSpellInfo(spellID)` → `SpellInfo` table, or no value for a spell that the client
+/// does not have. A name can be empty and an icon can be missing (clean-room answers 294, 295).
 ///
 /// Retail fields: `name, iconID, originalIconID, castTime, minRange, maxRange, spellID`.
 fn get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = read_modeled_numeric_spell_id(state)? else {
-        state.push(Val::Nil);
-        return Ok(1);
+        return Ok(0);
     };
-    let Some(spell) = spells::get_spell(spell_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
+    let Some(name) = spells::get_spell_name(spell_id) else {
+        return Ok(0);
     };
-    push_spell_info(state, spell.name, spell.icon_file_data_id, spell_id);
+    push_spell_info(state, name, spell_id);
     Ok(1)
 }
 
-fn push_spell_info(state: &mut LuaState, name: &str, icon_id: u32, spell_id: u32) {
+/// The client has no default icon: a spell without one gives nil (clean-room answer 295).
+fn icon_value(spell_id: u32) -> Val {
+    spells::get_spell_icon(spell_id).map_or(Val::Nil, |icon| Val::Num(f64::from(icon)))
+}
+
+fn push_spell_info(state: &mut LuaState, name: &str, spell_id: u32) {
     let info = create_table_with_capacity(state, SPELL_INFO_HASH_FIELDS);
     // Keep the DTO reachable while the identity wrapper allocates.
     state.push(info);
     let name = create_string(state, name);
     table_set_static(state, info, "name", name);
     for field in ["iconID", "originalIconID"] {
-        table_set_static(state, info, field, Val::Num(f64::from(icon_id)));
+        table_set_static(state, info, field, icon_value(spell_id));
     }
     let cast_time = crate::spell_cast_times::cast_time_ms(spell_id);
     table_set_static(state, info, "castTime", Val::Num(f64::from(cast_time)));
@@ -693,10 +700,10 @@ fn get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = read_modeled_numeric_spell_id(state)? else {
         return Ok(0);
     };
-    let Some(spell) = spells::get_spell(spell_id) else {
+    if !spells::spell_exists(spell_id) {
         return Ok(0);
-    };
-    let icon_id = Val::Num(f64::from(spell.icon_file_data_id));
+    }
+    let icon_id = icon_value(spell_id);
     state.push(icon_id);
     state.push(icon_id);
     #[cfg(feature = "retail-12-1-0")]
@@ -710,29 +717,28 @@ fn get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 fn legacy_get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id_arg) = resolve_spell_argument(state, 1) else {
-        state.push(Val::Nil);
-        return Ok(1);
+        return Ok(0);
     };
-    let Some(spell) = spells::get_spell(spell_id_arg) else {
-        state.push(Val::Nil);
-        return Ok(1);
+    let Some(name) = spells::get_spell_name(spell_id_arg) else {
+        return Ok(0);
     };
 
-    let name = create_string(state, spell.name);
+    let name = create_string(state, name);
     let sub_name = create_string(state, "");
     state.push(name);
     state.push(sub_name);
-    state.push(Val::Num(spell.icon_file_data_id as f64));
+    state.push(icon_value(spell_id_arg));
     let cast_time = crate::spell_cast_times::cast_time_ms(spell_id_arg);
     state.push(Val::Num(f64::from(cast_time)));
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));
     state.push(Val::Num(spell_id_arg as f64));
-    state.push(Val::Num(spell.icon_file_data_id as f64));
+    state.push(icon_value(spell_id_arg));
     Ok(8)
 }
 
-/// Mists. A name without a known spell gives `nil, nil` (answer 276 E, INFERRED values).
+/// The icon and the original icon. VERIFIED for Mists: always two values, each nil without an
+/// icon (clean-room answer 295); INFERRED for the other clients.
 fn legacy_get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = legacy_spell_argument(state)? else {
         state.push(Val::Nil);
@@ -740,12 +746,9 @@ fn legacy_get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(2);
     };
 
-    let icon_id = spells::get_spell(spell_id)
-        .map(|spell| spell.icon_file_data_id)
-        .unwrap_or(136243);
-    let texture_path = create_string(state, "Interface\\ICONS\\INV_Misc_QuestionMark");
-    state.push(texture_path);
-    state.push(Val::Num(icon_id as f64));
+    let icon = icon_value(spell_id);
+    state.push(icon);
+    state.push(icon);
     Ok(2)
 }
 
@@ -876,22 +879,15 @@ fn get_spell_link(state: &mut LuaState) -> LuaResult<u32> {
             "C_Spell.GetSpellLink: argument 2 rejects secret values under NeverSecret policy",
         ));
     }
-    let Some(spell_id) = read_modeled_numeric_spell_id(state)? else {
-        state.push(Val::Nil);
-        return Ok(1);
+    let Some(link) = read_modeled_numeric_spell_id(state)?.and_then(spell_link_for_id) else {
+        return Ok(0);
     };
-    match spell_link_for_id(spell_id) {
-        Some(link) => {
-            let link_string = if rilua::table_security::is_secret_value(state, stack_val(state, 1))
-            {
-                rilua::table_security::wrap_host_secret_string(state, &link)
-            } else {
-                create_string(state, &link)
-            };
-            state.push(link_string);
-        }
-        None => state.push(Val::Nil),
-    }
+    let link_string = if rilua::table_security::is_secret_value(state, stack_val(state, 1)) {
+        rilua::table_security::wrap_host_secret_string(state, &link)
+    } else {
+        create_string(state, &link)
+    };
+    state.push(link_string);
     Ok(1)
 }
 
@@ -925,7 +921,8 @@ fn get_spell_name(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_modeled_u32_spell_id(state)?;
     // Retail SpellDocumentation.lua:477-490 and Forever :518-531 declare
     // MayReturnNothing for missing spells.
-    let Some(name) = spells::get_spell_name(spell_id) else {
+    // VERIFIED (clean-room answer 294): an empty name gives no value either.
+    let Some(name) = spells::get_spell_name(spell_id).filter(|name| !name.is_empty()) else {
         return Ok(0);
     };
     let name_string = create_string_static(state, name);
@@ -943,26 +940,24 @@ fn get_spell_subtext(state: &mut LuaState) -> LuaResult<u32> {
         state.push(subtext);
         return Ok(1);
     }
-    let Some(spell) = spell_id.and_then(spells::get_spell) else {
+    let Some(spell_id) = spell_id.filter(|&id| spells::spell_exists(id)) else {
         return Ok(0);
     };
-    let subtext = create_string_static(state, own_subtext(spell_id, spell));
+    let subtext = create_string_static(state, own_subtext(spell_id));
     state.push(subtext);
     Ok(1)
 }
 
 #[cfg(not(classic_client_api))]
-fn own_subtext(_spell_id: Option<u32>, spell: &'static crate::spells::SpellInfo) -> &'static str {
-    spell.subtext
+fn own_subtext(spell_id: u32) -> &'static str {
+    spells::get_spell(spell_id).map_or("", |spell| spell.subtext)
 }
 
 /// The shared spell rows are those of Retail. Only the class spells of Era and Anniversary have
 /// rows of their client; the subtext of all other spells is empty.
 #[cfg(classic_client_api)]
-fn own_subtext(spell_id: Option<u32>, _spell: &'static crate::spells::SpellInfo) -> &'static str {
-    spell_id
-        .and_then(super::classic_class_trainer::spell_info)
-        .map_or("", |spell| spell.subtext)
+fn own_subtext(spell_id: u32) -> &'static str {
+    super::classic_class_trainer::spell_info(spell_id).map_or("", |spell| spell.subtext)
 }
 
 /// `C_Spell.GetSpellCooldown(spellID)` → `SpellCooldownInfo` table.
@@ -1230,10 +1225,13 @@ fn find_recorded_spell(text: &str) -> Option<u32> {
     })
 }
 
-/// `C_Spell.IsSpellDataCached(spellID)` -> `true` for non-zero spell IDs.
+/// `C_Spell.IsSpellDataCached(spellID)`: whether the spell exists. The simulator has the data of
+/// all spells of the client in memory from the start, a valid state of the client. A real client
+/// can also give false until a request (clean-room answers 296 and 297).
 fn is_spell_data_cached(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_spell_number_or_name(state)?;
-    state.push(Val::Bool(spell_id != 0));
+    let cached = has_spell_data(state, spell_id)?;
+    state.push(Val::Bool(cached));
     Ok(1)
 }
 

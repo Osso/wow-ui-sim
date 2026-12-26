@@ -104,8 +104,8 @@ pub(crate) fn item_link_payload(item_id: u32, fields: &[i64]) -> String {
 }
 
 pub(crate) fn spell_link_for_id(spell_id: u32) -> Option<String> {
-    let spell = crate::spell_lookup::get_spell(spell_id)?;
-    Some(format_spell_link(spell_id, spell.name))
+    let name = crate::spell_lookup::get_spell_name(spell_id)?;
+    Some(format_spell_link(spell_id, name))
 }
 
 pub(crate) fn format_spell_link(spell_id: u32, name: &str) -> String {

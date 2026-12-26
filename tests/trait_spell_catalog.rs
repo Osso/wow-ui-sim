@@ -19,7 +19,10 @@ fn dangling_70391_trait_spells_return_nil_info_and_no_texture() {
     // Concrete export census prevents an empty/vacuous unknown-lookup test.
     if cfg!(feature = "client-wowforever") {
         // camelot-traits-provenance.json: no SpellName or SpellMisc rows for these IDs.
-        assert_eq!(missing, BTreeSet::from([20234,22571,407669,426158,1309389,1310310,1322612]));
+        assert_eq!(
+            missing,
+            BTreeSet::from([20234, 22571, 407669, 426158, 1309389, 1310310, 1322612])
+        );
     } else {
         assert_eq!(missing.len(), 184);
         assert!(missing.contains(&316099));
@@ -39,7 +42,7 @@ fn same_build_trait_definitions_retain_missing_and_revised_spell_ids() {
     if cfg!(feature = "client-wowforever") {
         env.exec(r#"
             for _,row in ipairs({{134244,22571},{137633,20234}}) do
-                local missing=C_Traits.GetDefinitionInfo(row[1]); assert(missing.spellID==row[2]); assert(C_Spell.GetSpellInfo(row[2])==nil); assert(C_Spell.GetSpellDescription(row[2])=='')
+                local missing=C_Traits.GetDefinitionInfo(row[1]); assert(missing.spellID==row[2]); assert(C_Spell.GetSpellInfo(row[2])==nil); assert(select('#', C_Spell.GetSpellDescription(row[2]))==0)
             end
             for _,row in ipairs({{134816,5923},{134817,1224553}}) do
                 local definition=C_Traits.GetDefinitionInfo(row[1]); assert(definition.spellID==row[2]); local spell=C_Spell.GetSpellInfo(row[2]); assert(spell and spell.spellID==row[2])
@@ -52,7 +55,7 @@ fn same_build_trait_definitions_retain_missing_and_revised_spell_ids() {
         local missing = C_Traits.GetDefinitionInfo(121056)
         assert(missing.spellID == 316099)
         assert(C_Spell.GetSpellInfo(missing.spellID) == nil)
-        assert(C_Spell.GetSpellDescription(missing.spellID) == "")
+        assert(select('#', C_Spell.GetSpellDescription(missing.spellID)) == 0)
         local revised = C_Traits.GetDefinitionInfo(108697)
         assert(revised.spellID == 1252217)
         local spell = C_Spell.GetSpellInfo(revised.spellID)

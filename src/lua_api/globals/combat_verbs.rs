@@ -65,13 +65,13 @@ const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
 
 fn spell_name(spell_id: u32) -> String {
     crate::spell_lookup::get_spell_name(spell_id)
-        .or_else(|| crate::spell_lookup::item_spell_name(spell_id))
+        .filter(|name| !name.is_empty())
         .map_or_else(|| format!("Spell {spell_id}"), str::to_string)
 }
 
 fn spell_icon(spell_id: u32) -> String {
-    crate::spell_lookup::get_spell(spell_id)
-        .and_then(|spell| crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id))
+    crate::spell_lookup::get_spell_icon(spell_id)
+        .and_then(crate::manifest_interface_data::get_texture_path)
         .unwrap_or(DEFAULT_ICON)
         .to_string()
 }
@@ -372,7 +372,9 @@ fn execute_spell(
     if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {
         return open_spell_profession(state, spell_id, skill_line_id);
     }
-    if !crate::spell_lookup::spell_exists(spell_id) {
+    if !crate::spell_lookup::spell_exists(spell_id)
+        && crate::spell_lookup::get_spell(spell_id).is_none()
+    {
         return Ok(());
     }
 

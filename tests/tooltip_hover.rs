@@ -930,7 +930,7 @@ fn action_button_hover_preserves_spell_identity_for_tooltip_postcall() {
     let env = setup_full_env();
     let button_id = {
         let mut state = env.state().borrow_mut();
-        state.action_bars.insert(5, 45524);
+        state.action_bars.insert(5, 853);
         let id = state.widgets.get_id_by_name("ActionButton5").unwrap();
         state.hovered_frame = Some(id);
         id
@@ -960,9 +960,9 @@ fn action_button_hover_preserves_spell_identity_for_tooltip_postcall() {
     env.exec(
         r#"
         assert(ClickedStylePostcall.calls > 0, "spell postcall never completed")
-        assert(ClickedStylePostcall.id == 45524, "postcall lost action spell identity")
-        assert(ClickedStylePostcall.name == C_Spell.GetSpellName(45524))
-        assert(GameTooltip:GetPrimaryTooltipData().id == 45524)
+        assert(ClickedStylePostcall.id == 853, "postcall lost action spell identity")
+        assert(ClickedStylePostcall.name == C_Spell.GetSpellName(853))
+        assert(GameTooltip:GetPrimaryTooltipData().id == 853)
         assert(GameTooltip:IsShown())
         local found = false
         for i = 1, GameTooltip:NumLines() do

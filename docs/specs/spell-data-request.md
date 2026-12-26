@@ -4,7 +4,7 @@ Retail, PTR, Forever, Mists, Era and Anniversary declare `C_Spell.RequestLoadSpe
 
 ## What it must do
 
-- [ ] INFERRED simulator policy: a resolved catalog ID emits the documented success event; an absent catalog ID emits the failure event. Original `Spell:ContinueOnSpellLoad` listeners run only for successful requests.
+- [ ] INFERRED simulator policy: a spell of the [client table](client-spell-table.md) emits the documented success event; an absent ID emits the failure event. Original `Spell:ContinueOnSpellLoad` listeners run only for successful requests.
 - [ ] On Mists, Era and Anniversary the global `GetSpellDescription(spell)` gives the text of `C_Spell.GetSpellDescription`; `Classic/Spell.lua:47` calls it from load callbacks.
 - [ ] An unresolved string identifier has no spell ID to publish; it returns no values. The simulator does not infer an ID from an unknown name.
 

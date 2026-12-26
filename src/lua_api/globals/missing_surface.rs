@@ -40,7 +40,6 @@ mod zone_ability;
 use crate::c_api;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val};
-use crate::spells;
 
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -403,22 +402,25 @@ fn get_spell_link_global(state: &mut LuaState) -> LuaResult<u32> {
             let link = create_string(state, &link);
             state.push(link);
         }
-        None => state.push(Val::Nil),
+        None => return push_missing_spell_link(state),
     }
+    Ok(1)
+}
+
+/// VERIFIED for Mists: the first value is an empty text (clean-room answer 294); INFERRED for
+/// Era, Anniversary and Wrath. The native clients with the Retail 12 API have no such global.
+fn push_missing_spell_link(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return Ok(0);
+    }
+    let empty = create_string(state, "");
+    state.push(empty);
     Ok(1)
 }
 
 fn get_spell_icon_global(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    let icon = spells::get_spell(spell_id)
-        .map(|spell| {
-            if spell.icon_file_data_id == 0 {
-                136243
-            } else {
-                spell.icon_file_data_id
-            }
-        })
-        .unwrap_or(136243);
+    let icon = crate::spell_lookup::get_spell_icon(spell_id).unwrap_or(136243);
     state.push(Val::Num(icon as f64));
     Ok(1)
 }

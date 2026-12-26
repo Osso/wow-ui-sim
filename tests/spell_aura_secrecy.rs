@@ -29,15 +29,13 @@ fn spell_aura_secrecy_uses_native_attribute_flags_and_contextual_default() {
 #[test]
 fn spell_aura_secrecy_reuses_existing_spell_identifier_resolution() {
     let env = WowLuaEnv::new().unwrap();
-    // A name finds a known spell, and Crusader Strike is not in data/spellbook/wowforever.tsv.
-    env.state().borrow_mut().known_spells.insert(35395);
     env.exec(
         r#"
-        local info = C_Spell.GetSpellInfo("Crusader Strike")
+        local info = C_Spell.GetSpellInfo("Flash of Light")
         assert(info and info.spellID, "fixture spell must resolve through C_Spell")
-        assert(C_Secrets.GetSpellAuraSecrecy("Crusader Strike") ==
+        assert(C_Secrets.GetSpellAuraSecrecy("Flash of Light") ==
             C_Secrets.GetSpellAuraSecrecy(info.spellID))
-        assert(C_Secrets.GetSpellAuraSecrecy("cRuSaDeR sTrIkE") ==
+        assert(C_Secrets.GetSpellAuraSecrecy("fLaSh Of LiGhT") ==
             Enum.SecrecyLevel.ContextuallySecret)
         assert(C_Secrets.GetSpellAuraSecrecy("1126") == Enum.SecrecyLevel.NeverSecret)
         "#,

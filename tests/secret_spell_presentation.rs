@@ -197,8 +197,7 @@ fn presentation_miss_and_invalid_numeric_secret_controls() {
         invoke(
             &env,
             r#"
-            assert(select('#', C_Spell.GetSpellInfo(Missing)) == 1)
-            assert(C_Spell.GetSpellInfo(Missing) == nil)
+            assert(select('#', C_Spell.GetSpellInfo(Missing)) == 0)
             assert(select('#', C_Spell.GetSpellTexture(Missing)) == 0)
             assert(select('#', C_Spell.GetSpellName(Missing)) == 0)
             assert(C_Spell.GetSpellName(Missing) == nil)
@@ -280,8 +279,7 @@ fn original_contribution_tooltip_numeric_secret_description() {
         invoke(
             &env,
             r#"
-            assert(select('#', C_Spell.GetSpellDescription(Missing)) == 1)
-            assert(C_Spell.GetSpellDescription(Missing) == '')
+            assert(select('#', C_Spell.GetSpellDescription(Missing)) == 0)
             for _, invalid in ipairs({Fraction,Negative,Overflow,Nan,Infinite,SecretString,SecretBool}) do
                 assert(not pcall(C_Spell.GetSpellDescription, invalid))
             end
