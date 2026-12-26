@@ -47,6 +47,7 @@ mod item_use;
 mod item_use_by_name;
 pub(crate) mod item_use_confirm;
 pub(crate) mod limited_currency;
+pub(crate) mod shown_effects;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod spell_item_condition;
 

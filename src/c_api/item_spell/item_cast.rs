@@ -42,7 +42,7 @@ impl CastTimes {
 
     /// VERIFIED on Retail and Mists (clean room answer 306, D): the item replaces each value of the
     /// spell separately. A time of 0 replaces it too; a negative time or a category of 0 does not.
-    fn of_effect(&(_, effect, ..): &ItemEffect, spell_id: u32) -> Self {
+    pub(super) fn of_effect(&(_, effect, ..): &ItemEffect, spell_id: u32) -> Self {
         let spell = Self::of_spell(spell_id);
         let item = item_use(effect);
         Self {
@@ -73,6 +73,13 @@ pub(crate) fn running_item_cooldown(sim: &SimState, item_id: u32) -> Option<(f64
 /// The same without the global cooldown.
 pub(crate) fn item_cooldown_without_global(sim: &SimState, item_id: u32) -> Option<(f64, f64)> {
     stored_cooldown(sim, item_id, selected_use_effect(item_id))
+}
+
+/// The milliseconds until the cooldown of the item ends, without the global cooldown.
+pub(crate) fn item_cooldown_left_ms(sim: &SimState, item_id: u32) -> Option<u64> {
+    let (start, duration) = item_cooldown_without_global(sim, item_id)?;
+    let seconds = start + duration - sim.clock_elapsed().as_secs_f64();
+    Some((seconds * 1000.0).round() as u64).filter(|left| *left > 0)
 }
 
 /// The cooldown of the item, of its category, or of the charges of its use spell.

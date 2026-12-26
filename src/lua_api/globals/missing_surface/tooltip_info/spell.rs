@@ -6,6 +6,8 @@ use super::builders::{
     create_identified_tooltip, empty_tooltip, item_quality_color, push_tooltip_line,
     stamp_data_instance, tooltip_for_item_id,
 };
+use super::cooldown_text::cooldown_text;
+use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::lua_api::game_data;
 use crate::lua_api::methods::{borrow_state, table_get, table_set};
 use crate::spell_cast_times::cast_time_ms;
@@ -482,16 +484,10 @@ pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val
         return build_collected_toy_tooltip(state, item_id, &name);
     }
     let known = borrow_state(state).is_ok_and(|sim| sim.item_info(item_id).is_some());
-    let tooltip = if known {
-        let item = tooltip_for_item_id(state, item_id);
-        // The Retail item request already includes the use description.
-        if ACTIVE.uses_retail_model() {
-            return item;
-        }
-        item
-    } else {
-        tooltip_for_named_toy(state, item_id)
-    };
+    if known {
+        return tooltip_for_item_id(state, item_id);
+    }
+    let tooltip = tooltip_for_named_toy(state, item_id);
     append_toy_use_description(state, tooltip, item_id);
     tooltip
 }
@@ -548,34 +544,23 @@ fn append_collected_toy_effect(state: &mut LuaState, lines: Val, item_id: u32) {
     );
 }
 
-fn toy_remaining_cooldown(state: &LuaState, item_id: u32) -> Option<f64> {
-    let sim = borrow_state(state).ok()?;
-    // INFERRED (R88h209): an elapsed modeled cooldown has no current duration.
-    let (start, duration) =
-        crate::c_api::item_spell::item_cast::item_cooldown_without_global(&sim, item_id)?;
-    Some(start + duration - sim.clock_elapsed().as_secs_f64())
-}
-
 fn append_toy_cooldown(state: &mut LuaState, lines: Val, item_id: u32) {
-    let Some(remaining) = toy_remaining_cooldown(state, item_id) else {
+    let left = borrow_state(state)
+        .ok()
+        .and_then(|sim| item_cooldown_left_ms(&sim, item_id));
+    let Some(text) = left.and_then(|left| cooldown_text(state, "ITEM_COOLDOWN_TIME", left)) else {
         return;
     };
-    // R88h183 verifies the remaining time, not its localized formatting.
-    let duration = format!("{:.0} s", remaining);
-    let format = super::global_text(state, "ITEM_COOLDOWN_TIME");
-    if let Some(format) = format {
-        let text = format.replace("%s", &duration);
-        let index = tooltip_line_count(state, lines) + 1;
-        push_tooltip_line(
-            state,
-            lines,
-            index,
-            LINE_TYPE_TOY_DURATION,
-            &text,
-            None,
-            false,
-        );
-    }
+    let index = tooltip_line_count(state, lines) + 1;
+    push_tooltip_line(
+        state,
+        lines,
+        index,
+        LINE_TYPE_TOY_DURATION,
+        &text,
+        None,
+        false,
+    );
 }
 
 fn append_toy_use_description(state: &mut LuaState, tooltip: Val, item_id: u32) {
