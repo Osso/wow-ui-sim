@@ -8,7 +8,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::font::WowFontSystem;
+use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem};
+use wow_ui_sim::widget::TextOutline;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
@@ -234,7 +235,13 @@ fn fontstring_spacing_changes_wrapped_height_with_text_scale() {
     let env = env();
     let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
     // Two lines at text scale 1.5: the width holds "H " at that scale.
-    let width = fonts.borrow_mut().measure_text_width("H ", None, 16.0) * 1.5 + 1.0;
+    let face = TextFace {
+        path: Some("Fonts\\FRIZQT__.TTF"),
+        size: 16.0,
+        outline: TextOutline::None,
+        rule: LineRule::Pixel { px_per_unit: 1.5 },
+    };
+    let width = fonts.borrow_mut().measure_text_width("H ", &face) * 1.5 + 1.0;
     env.set_font_system(fonts);
     let (before, after, unwrapped, after_unwrapped): (f64, f64, f64, f64) = env
         .eval(&format!(

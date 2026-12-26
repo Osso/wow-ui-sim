@@ -747,6 +747,12 @@ fn blizzard_line_handler_only_adds_nonempty_rows() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+fn pixel_tooltip_face(size: f32) -> wow_ui_sim::render::font::TextFace<'static> {
+    let rule = wow_ui_sim::render::font::LineRule::Pixel { px_per_unit: 1.0 };
+    wow_ui_sim::tooltip_measure::tooltip_face(size, rule)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn blizzard_double_line_nonempty_right_disables_requested_wrap() {
     let env = setup_full_env();
@@ -761,8 +767,9 @@ fn blizzard_double_line_nonempty_right_disables_requested_wrap() {
     .unwrap();
     let width: f32 = env.eval("return GameTooltip:GetWidth()").unwrap();
     let mut font = wow_ui_sim::render::WowFontSystem::new();
-    let expected = font.measure_text_width("First", None, 14.0)
-        + font.measure_text_width("Value", None, 14.0)
+    let face = pixel_tooltip_face(14.0);
+    let expected = font.measure_text_width("First", &face)
+        + font.measure_text_width("Value", &face)
         + 38.4
         + 20.48;
     assert!(
@@ -786,8 +793,9 @@ fn blizzard_double_line_reserves_native_column_gap() {
     .unwrap();
     let width: f32 = env.eval("return GameTooltip:GetWidth()").unwrap();
     let mut font = wow_ui_sim::render::WowFontSystem::new();
-    let left = font.measure_text_width("First", None, 14.0);
-    let right = font.measure_text_width("Value", None, 14.0);
+    let face = pixel_tooltip_face(14.0);
+    let left = font.measure_text_width("First", &face);
+    let right = font.measure_text_width("Value", &face);
     let expected = left + right + 38.4 + 20.48;
     assert!(
         (width - expected).abs() < 0.01,
