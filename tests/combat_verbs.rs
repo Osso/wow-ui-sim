@@ -220,7 +220,7 @@ fn the_name_of_a_collected_mount_is_cast() {
 }
 
 /// Fireball is in the spell table of each client, but a paladin does not know it.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_name_that_the_player_does_not_know_casts_nothing() {
     env()

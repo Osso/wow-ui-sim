@@ -15,7 +15,7 @@
 
 use super::cursor_model;
 use super::merchant_filter::visible_merchant_item;
-use crate::c_api::bag_placement::plan_placement;
+use crate::c_api::bag_placement::{plan_placement, plan_placement_in_bag};
 use crate::c_api::cursor_hold;
 use crate::c_api::item_count::is_carried_container;
 use crate::c_api::item_location::ItemSlot;
@@ -264,7 +264,7 @@ fn store_purchase(
         }
         Destination::AnyBag => plan_placement(sim, CARRIED_BAG_IDS, item_id, quantity),
         Destination::Bag(bag) if GENERAL_BAGS.contains(&bag) => {
-            plan_placement(sim, bag..=bag, item_id, quantity)
+            plan_placement_in_bag(sim, bag, item_id, quantity)
         }
         Destination::Bag(_) => None,
     }?;
