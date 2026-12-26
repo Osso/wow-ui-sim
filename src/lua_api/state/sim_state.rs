@@ -1778,8 +1778,11 @@ pub struct SimState {
         Option<Vec<crate::c_api::c_character_creation_customizations::Category>>,
     /// Byte copied from Forever's Glue feature-status update.
     pub name_reservation_feature_status: u8,
-    /// Supplied native validator statuses keyed by the submitted name.
-    pub character_create_name_validation: HashMap<String, u32>,
+    /// Names that a client data list holds, which the text does not show.
+    pub character_create_name_validation:
+        HashMap<String, crate::c_api::c_character_creation_naming::NameListMatch>,
+    /// Name of the availability request that has no result yet.
+    pub character_create_name_check: Option<Vec<u8>>,
     #[cfg(feature = "client-ptr")]
     pub ptr_character_creation:
         crate::c_api::c_character_creation_submit_ptr::PtrCharacterCreationState,

@@ -273,17 +273,6 @@ if rawget(C_CharacterCreation, "IsGuildNameValid") == nil then
 end
 "#;
 
-// guessed; native evidence pending for remaining legacy profiles
-#[cfg(not(feature = "retail-12-1-5"))]
-const LEGACY_NAME_VALIDATION_LUA: &str = r#"
--- Guessed; retain the legacy name-only method outside the evidenced Retail route.
-if rawget(C_CharacterCreation, "IsCharacterNameValid") == nil then
-    function C_CharacterCreation.IsCharacterNameValid(_name)
-        return true, ""
-    end
-end
-"#;
-
 #[cfg(not(any(
     feature = "client-retail",
     feature = "client-wowforever",
@@ -586,8 +575,6 @@ fn apply_legacy_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn creation_namespace_source() -> String {
     [
         CHARACTER_CREATION_NAMESPACE_DEFAULTS_LUA,
-        #[cfg(not(feature = "retail-12-1-5"))]
-        LEGACY_NAME_VALIDATION_LUA,
         #[cfg(not(any(
             feature = "client-retail",
             feature = "client-wowforever",
