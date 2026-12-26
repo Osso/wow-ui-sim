@@ -23,10 +23,8 @@ fn check(env: &WowLuaEnv, conditions: &[(&str, bool)]) {
 
 #[test]
 fn stance_and_form_read_the_active_form() {
-    // Three stances on every client.
-    let env = player(1);
     check(
-        &env,
+        &player(4),
         &[
             ("stance", false),
             ("nostance", true),
@@ -34,6 +32,8 @@ fn stance_and_form_read_the_active_form() {
             ("stance:1/2", false),
         ],
     );
+    // Three stances on every client.
+    let env = player(1);
     env.exec("CastShapeshiftForm(2)").expect("enter a stance");
     check(
         &env,

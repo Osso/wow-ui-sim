@@ -15,6 +15,8 @@ const WARRIOR: i32 = 1;
 const PALADIN: i32 = 2;
 const ROGUE: i32 = 4;
 const SHAMAN: i32 = 7;
+#[cfg(feature = "client-mists")]
+const MONK: i32 = 10;
 const DRUID: i32 = 11;
 
 const BATTLE_STANCE: u32 = 2457;
@@ -156,4 +158,64 @@ fn the_list_event_follows_only_a_changed_list() {
             "#
         ),
     );
+}
+
+#[test]
+fn a_new_warrior_is_in_battle_stance() {
+    let env = player(WARRIOR, 1);
+    assert_eq!(active_form(&env), Some(BATTLE_STANCE));
+    let bonus_bar = if cfg!(feature = "client-mists") { 0 } else { 1 };
+    run(
+        &env,
+        &format!(
+            "assert(GetShapeshiftForm() == 1 and C_ActionBar.GetBonusBarOffset() == {bonus_bar})"
+        ),
+    );
+    // A new stance or another level does not change the active stance.
+    run(
+        &env,
+        "CastShapeshiftForm(1) A_Admin.SetPlayerLevel(60) CastShapeshiftForm(2)",
+    );
+    run(&env, "A_Admin.SetPlayerLevel(59)");
+    assert_eq!(active_form(&env), Some(DEFENSIVE_STANCE));
+    // Without its stance the warrior is in the first known one.
+    run(&env, &format!("A_Admin.UnlearnSpell({DEFENSIVE_STANCE})"));
+    assert_eq!(active_form(&env), Some(BATTLE_STANCE));
+    run(&env, "A_Admin.SetPlayerClass(8)");
+    assert_eq!(active_form(&env), None);
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_monk_is_in_the_first_known_stance() {
+    let env = player(MONK, 60);
+    assert_eq!(active_form(&env), forms(&env).first().copied());
+    assert!(active_form(&env).is_some());
+}
+
+#[test]
+fn the_login_sends_the_form_event_only_for_a_character_in_a_form() {
+    for (class, expected) in [
+        (WARRIOR, "UPDATE_SHAPESHIFT_FORM,PLAYER_LOGIN"),
+        (8, "PLAYER_LOGIN"),
+    ] {
+        let env = player(class, 60);
+        run(
+            &env,
+            r#"
+            events = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+            frame:RegisterEvent("PLAYER_LOGIN")
+            frame:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
+            "#,
+        );
+        wow_ui_sim::startup::fire_startup_events_headless(&env);
+        run(
+            &env,
+            &format!(
+                "local actual = table.concat(events, ',') assert(actual == '{expected}', actual)"
+            ),
+        );
+    }
 }

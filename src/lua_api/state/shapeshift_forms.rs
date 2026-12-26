@@ -65,6 +65,21 @@ impl SimState {
             self.leave_unlisted_form(spell);
         }
         self.follow_form_buffs();
+        self.enter_start_stance();
+    }
+
+    /// INFERRED scenario policy: a warrior or monk of the Classic clients and Forever always has
+    /// a stance, because a second cast does not leave it. Without one, the first known stance is
+    /// active. The stances of Retail and PTR are no forms.
+    fn enter_start_stance(&mut self) {
+        if self.active_form_spell().is_none() {
+            let start = self
+                .form_spells()
+                .find(|&form| !source::second_cast_leaves(form));
+            if start.is_some() {
+                self.set_form(start);
+            }
+        }
     }
 
     /// A higher rank replaces the form in the list, and the buff of the lower rank stays. A

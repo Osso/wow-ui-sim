@@ -17,6 +17,8 @@
 - [ ] A completed cast of a listed spell and `CastShapeshiftForm` do the same: they enter the form, or leave it when it is active. A spell whose form has the flag 0x2 of `SpellShapeshiftForm.Flags` (warrior stances, monk stances) stays active and sends no event.
 - [ ] The active form is the last active one of the list. VERIFIED on Mists and Retail (clean room answer 292, as all VERIFIED rules below), INFERRED on the other clients.
 - [ ] `GetShapeshiftFormID()` is the `SpellShapeshiftForm` ID of the active form. It is one nil without a form and for a listed spell without a form (paladin auras, seals, aspects, presences). `GetShapeshiftForm(true)` is 0 for such a spell.
+- [ ] Classic clients and Forever: a warrior or monk without a stance enters the first known one (Battle Stance for a new warrior). INFERRED scenario policy.
+- [ ] The login sends `UPDATE_SHAPESHIFT_FORM` before `PLAYER_LOGIN`, only for a character that is already in a form. VERIFIED on Mists and Retail (clean room answer 107), INFERRED on the other clients. A UI reload does not send it.
 - [ ] Retail and PTR: Stealth is form 30. INFERRED from its aura 443 with the value 30. The warrior stances and the paladin auras are no forms there.
 - [ ] The texture is a path on Wrath and a file ID on the other clients of the table.
 
@@ -41,7 +43,7 @@
 
 - An aura of type 446 (Skyriding, page 11) is read before the form natively. The simulator has no such aura.
 - Shadow Dance of Retail (185422, page 7) is not in the Retail list.
-- UNKNOWN: which form a new warrior or monk has. The simulator starts without one.
+- UNKNOWN: which stance a new warrior or monk has natively.
 - `ACTIONBAR_SLOT_CHANGED` for the slots with the spell of a new aura, before `UPDATE_SHAPESHIFT_FORM` (VERIFIED natively), is not sent.
 - Prowl does not enter Cat Form on Retail and PTR.
 - Vanish and Shadowmeld are not stealth. The forms have no duration.
