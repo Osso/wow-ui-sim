@@ -237,6 +237,7 @@ fn check_paper_doll_shield(env: &WowLuaEnv, shield: i32, weapon: i32) {
     env.exec(&checks).unwrap();
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn paper_doll_displays_block_for_shield_but_not_weapon() {
     #[cfg(feature = "client-retail")]

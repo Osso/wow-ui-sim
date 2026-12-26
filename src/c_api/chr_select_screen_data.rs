@@ -66,11 +66,10 @@ mod tests {
         }
     }
 
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     #[test]
     fn profiles_without_select_screen_exports_return_none() {
-        if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-            assert_eq!(class_select_screen_fdid(1), None);
-            assert_eq!(race_select_screen_fdids(1), None);
-        }
+        assert_eq!(class_select_screen_fdid(1), None);
+        assert_eq!(race_select_screen_fdids(1), None);
     }
 }

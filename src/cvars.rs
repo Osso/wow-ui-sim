@@ -1201,16 +1201,10 @@ mod tests {
         );
     }
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn store_mirror_cvars_have_the_pinned_client_defaults() {
         use crate::client_profile::{ACTIVE, ClientProfile};
-
-        if !matches!(
-            ACTIVE,
-            ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-        ) {
-            return;
-        }
 
         let directory = tempfile::tempdir().unwrap();
         let storage = CVarStorage::with_path(directory.path().join("cvars.json"));

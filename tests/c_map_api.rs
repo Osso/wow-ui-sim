@@ -1461,6 +1461,7 @@ fn assert_untracked_minimap_defaults(env: &WowLuaEnv) {
     assert_eq!((count, info_is_nil, filter_id, spell_id), (0, true, 0, 0));
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_objective_tracker_quest_blob_observation() {
     use crate::common::blizzard_addon_harness::{
@@ -1471,12 +1472,6 @@ fn test_objective_tracker_quest_blob_observation() {
     use wow_ui_sim::screen::ScreenKind;
     use wow_ui_sim::toc::TocFile;
 
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        return;
-    }
     let ui = blizzard_ui_dir();
     let toc =
         TocFile::from_file(&find_toc_file(&ui.join("Blizzard_ObjectiveTracker")).unwrap()).unwrap();

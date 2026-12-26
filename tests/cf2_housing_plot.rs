@@ -127,11 +127,9 @@ fn assert_world_branch(env: &WowLuaEnv, expected: bool) {
     .expect("one non-nil boolean from the supplied spatial area");
 }
 
+#[cfg(feature = "client-ptr")]
 #[test]
 fn ptr_original_microbutton_keeps_texture_for_unresolved_atlas() {
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Ptr {
-        return;
-    }
     let env = load_original_world_handler();
     env.exec(
         r#"
@@ -146,11 +144,9 @@ fn ptr_original_microbutton_keeps_texture_for_unresolved_atlas() {
     .expect("original PTR template must retain its highlight region even without atlas pixels");
 }
 
+#[cfg(feature = "client-ptr")]
 #[test]
 fn ptr_talent_button_reaches_original_world_event() {
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Ptr {
-        return;
-    }
     let env = load_original_world_handler();
     let before = env.state().borrow().lua_errors.len();
     env.fire_event_with_args(
@@ -160,7 +156,9 @@ fn ptr_talent_button_reaches_original_world_event() {
     .expect("fire original registered world event");
     let errors = env.state().borrow().lua_errors[before..].to_vec();
     assert!(
-        !errors.iter().any(|error| error.contains("HasPlayerEarnedATalentPoint")),
+        !errors
+            .iter()
+            .any(|error| error.contains("HasPlayerEarnedATalentPoint")),
         "original talent microbutton must accept the supplied history: {errors:?}"
     );
     env.exec(
@@ -177,7 +175,9 @@ fn ptr_talent_button_reaches_original_world_event() {
         )
         .expect("reenter through the original event with supplied award history");
         let enabled: bool = env.eval("return TalentMicroButton:IsEnabled()").unwrap();
-        let minimum_absent: bool = env.eval("return TalentMicroButton.minLevel == nil").unwrap();
+        let minimum_absent: bool = env
+            .eval("return TalentMicroButton.minLevel == nil")
+            .unwrap();
         assert_eq!(enabled, has_earned);
         assert_eq!(minimum_absent, has_earned);
         env.exec(&format!(

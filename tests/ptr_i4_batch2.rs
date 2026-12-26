@@ -1,9 +1,12 @@
 //! PTR 70493 original consumers; supplied inputs do not establish native policy.
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+#[cfg(feature = "retail-12-1-5")]
 use wow_ui_sim::loader::{discover_blizzard_addon_closure_for_screen_with_overrides, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(feature = "retail-12-1-5")]
 use wow_ui_sim::screen::ScreenKind;
 
+#[cfg(feature = "retail-12-1-5")]
 fn load_consumers(root_name: &str, screen: ScreenKind, hardcore: bool) -> WowLuaEnv {
     let root = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     let env = match screen {
@@ -26,6 +29,7 @@ fn load_consumers(root_name: &str, screen: ScreenKind, hardcore: bool) -> WowLua
     env
 }
 
+#[cfg(feature = "retail-12-1-5")]
 fn report_and_reject_target_gaps(warnings: &[String]) {
     for warning in warnings {
         eprintln!("original consumer warning: {warning}");
@@ -36,6 +40,7 @@ fn report_and_reject_target_gaps(warnings: &[String]) {
     }
 }
 
+#[cfg(feature = "retail-12-1-5")]
 fn assert_selected_consumer(toc: &std::path::Path, name: &str) {
     let relative = match name {
         "Blizzard_StaticPopup_Game" => "GameDialogDefs.lua",
@@ -56,6 +61,7 @@ fn assert_selected_consumer(toc: &std::path::Path, name: &str) {
     eprintln!("runtime-selected original consumer: {name}/{relative}");
 }
 
+#[cfg(feature = "retail-12-1-5")]
 fn assert_boolean_query_shape(env: &WowLuaEnv, query: &str) {
     env.exec(&format!(
         "assert(type(C_GameRules.{query}()) == 'boolean'); assert(select('#', C_GameRules.{query}()) == 1)"
@@ -63,11 +69,9 @@ fn assert_boolean_query_shape(env: &WowLuaEnv, query: &str) {
     .unwrap();
 }
 
+#[cfg(feature = "client-ptr")]
 #[test]
 fn hardcore_popup_consumes_changed_supplied_mode() {
-    if ACTIVE != ClientProfile::Ptr {
-        return;
-    }
     for active in [false, true] {
         let env = load_consumers("Blizzard_StaticPopup_Game", ScreenKind::Game, active);
         assert_boolean_query_shape(&env, "IsHardcoreActive");
@@ -79,11 +83,9 @@ fn hardcore_popup_consumes_changed_supplied_mode() {
     }
 }
 
+#[cfg(feature = "client-ptr")]
 #[test]
 fn barbershop_visibility_consumes_toggle_capability() {
-    if ACTIVE != ClientProfile::Ptr {
-        return;
-    }
     let env = load_consumers("Blizzard_BarbershopUI", ScreenKind::Game, false);
     env.exec("I4Toggle = CreateFrame('CheckButton'); I4Toggle:Hide()")
         .unwrap();
@@ -99,11 +101,9 @@ fn barbershop_visibility_consumes_toggle_capability() {
     }
 }
 
+#[cfg(feature = "client-ptr")]
 #[test]
 fn barbershop_checked_state_consumes_account_sd() {
-    if ACTIVE != ClientProfile::Ptr {
-        return;
-    }
     let env = load_consumers("Blizzard_BarbershopUI", ScreenKind::Game, false);
     env.exec("I4Toggle = CreateFrame('CheckButton')").unwrap();
     for enabled in [true, false, true] {
@@ -119,11 +119,9 @@ fn barbershop_checked_state_consumes_account_sd() {
     }
 }
 
+#[cfg(feature = "client-ptr")]
 #[test]
 fn barbershop_click_updates_supplied_sd_selection() {
-    if ACTIVE != ClientProfile::Ptr {
-        return;
-    }
     let env = load_consumers("Blizzard_BarbershopUI", ScreenKind::Game, false);
     env.exec("I4Toggle = CreateFrame('CheckButton')").unwrap();
     for checked in [false, true, false] {
@@ -148,11 +146,9 @@ fn barbershop_click_updates_supplied_sd_selection() {
     );
 }
 
+#[cfg(feature = "client-ptr")]
 #[test]
 fn character_create_consumes_self_found_capability() {
-    if ACTIVE != ClientProfile::Ptr {
-        return;
-    }
     let env = load_consumers(
         "Blizzard_CharacterCreate",
         ScreenKind::CharacterSelect,
@@ -170,11 +166,9 @@ fn character_create_consumes_self_found_capability() {
     }
 }
 
+#[cfg(feature = "client-ptr")]
 #[test]
 fn recent_allies_original_labels_consume_documented_enum() {
-    if ACTIVE != ClientProfile::Ptr {
-        return;
-    }
     let env = load_consumers("Blizzard_RecentAllies", ScreenKind::Game, false);
     env.exec(r#"
         local names = {'Professions', 'PvP', 'Raiding', 'Dungeons', 'Delves', 'Questing'}
@@ -196,11 +190,9 @@ fn recent_allies_original_labels_consume_documented_enum() {
     "#).unwrap();
 }
 
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn micro_menu_onload_consumes_supplied_wowhack_mode() {
-    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::Retail) {
-        return;
-    }
     let env = load_consumers("Blizzard_MicroMenu", ScreenKind::Game, false);
     for mode in ["Standard", "WoWHack", "Plunderstorm", "WoWHack"] {
         let mode_id = env
@@ -211,7 +203,10 @@ fn micro_menu_onload_consumes_supplied_wowhack_mode() {
         env.exec("MicroMenu:OnLoad()").unwrap();
         assert_boolean_query_shape(&env, "IsWoWHack");
         let wowhack = mode == "WoWHack";
-        assert_eq!(env.eval::<bool>("return C_GameRules.IsWoWHack()").unwrap(), wowhack);
+        assert_eq!(
+            env.eval::<bool>("return C_GameRules.IsWoWHack()").unwrap(),
+            wowhack
+        );
         // The pinned Retail override always uses PlayerSpells; PTR selects separate buttons.
         let separated = ACTIVE == ClientProfile::Ptr && wowhack;
         assert_eq!(
@@ -221,7 +216,11 @@ fn micro_menu_onload_consumes_supplied_wowhack_mode() {
             "{mode}: PlayerSpellsMicroButton"
         );
         if ACTIVE == ClientProfile::Ptr {
-            for button in ["SpellbookMicroButton", "TalentMicroButton", "ScribeMicroButton"] {
+            for button in [
+                "SpellbookMicroButton",
+                "TalentMicroButton",
+                "ScribeMicroButton",
+            ] {
                 assert_eq!(
                     env.eval::<bool>(&format!(
                         "return {button}:GetParent() == MicroMenu and type({button}.layoutIndex) == 'number'"
@@ -241,11 +240,9 @@ fn micro_menu_onload_consumes_supplied_wowhack_mode() {
     );
 }
 
+#[cfg(feature = "client-ptr")]
 #[test]
 fn ui_errors_onload_consumes_supplied_wowhack_mode() {
-    if ACTIVE != ClientProfile::Ptr {
-        return;
-    }
     let env = load_consumers("Blizzard_UIErrorsFrame", ScreenKind::Game, false);
     for mode in ["Standard", "WoWHack", "Plunderstorm", "WoWHack"] {
         let mode_id = env
@@ -274,11 +271,9 @@ fn ui_errors_onload_consumes_supplied_wowhack_mode() {
     }
 }
 
+#[cfg(not(feature = "client-ptr"))]
 #[test]
 fn non_ptr_publication_is_unchanged() {
-    if ACTIVE == ClientProfile::Ptr {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     if ACTIVE == ClientProfile::Retail {
         env.exec(

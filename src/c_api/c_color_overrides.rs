@@ -507,13 +507,17 @@ fn publish_override_updated(state: &mut LuaState, override_type: u8) -> LuaResul
     )
 }
 
-#[cfg(test)]
+#[cfg(all(test, any(modern_retail_api, feature = "client-mists")))]
 mod tests {
+    #[cfg(modern_retail_api)]
     use super::*;
     use crate::lua_api::WowLuaEnv;
+    #[cfg(feature = "retail-12-1-5")]
     use crate::lua_api::methods::{registry_get, table_get_static};
+    #[cfg(modern_retail_api)]
     use rilua::LuaApiMut;
 
+    #[cfg(feature = "retail-12-1-5")]
     const SECURE_COLOR_OVERRIDE_HANDLERS_PROBE: &str = r#"
                 ColorMixin = {}
                 local ordinary = rawget(_G, "C_ColorOverrides")
@@ -573,16 +577,19 @@ mod tests {
                 return "ok"
                 "#;
 
+    #[cfg(feature = "retail-12-1-5")]
     const INITIAL_OVERRIDES_LUA: &str = r#"
         ColorMixin = {}
         C_ColorOverrides.SetColorOverride(0, { r = 0.2, g = 0.4, b = 0.6, a = 0.8 })
         C_ColorOverrides.SetColorOverride(5, { r = 0.1, g = 0.3, b = 0.5, a = 0.7 })
     "#;
+    #[cfg(feature = "retail-12-1-5")]
     const MUTATE_BEFORE_LOAD_LUA: &str = r#"
         ColorMixin = {}
         C_ColorOverrides.SetColorOverride(0, { r = 1, g = 1, b = 1, a = 1 })
         C_ColorOverrides.SetColorOverride(2, { r = 1, g = 0, b = 0, a = 1 })
     "#;
+    #[cfg(feature = "retail-12-1-5")]
     const ASSERT_RESTORED_OVERRIDES_LUA: &str = r#"
         local poor = C_ColorOverrides.GetColorForQuality(0)
         local legendary = C_ColorOverrides.GetColorForQuality(5)
@@ -595,11 +602,9 @@ mod tests {
         return "ok"
     "#;
 
+    #[cfg(modern_retail_api)]
     #[test]
     fn item_quality_provider_preserves_null_and_empty_text_70688_70707() {
-        if !ACTIVE.shares_retail_12_api() {
-            return;
-        }
         let env = WowLuaEnv::new().unwrap();
         for text in [None, Some("")] {
             {
@@ -618,11 +623,9 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "retail-12-1-5")]
     #[test]
     fn secure_color_override_namespace_matches_verified_r88y_members() {
-        if !ACTIVE.uses_retail_model() {
-            return;
-        }
         let env = WowLuaEnv::new().expect("Lua environment should initialize");
         let members = secure_color_override_member_names(&env);
         assert_eq!(
@@ -638,11 +641,9 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "retail-12-1-5")]
     #[test]
     fn secure_color_override_handlers_are_distinct_and_share_state() {
-        if !ACTIVE.uses_retail_model() {
-            return;
-        }
         let env = WowLuaEnv::new().expect("Lua environment should initialize");
         let result: String = env
             .eval(SECURE_COLOR_OVERRIDE_HANDLERS_PROBE)
@@ -650,14 +651,13 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
+    #[cfg(feature = "retail-12-1-5")]
     #[test]
     fn player_color_overrides_setting_roundtrips_and_replaces_active_records() {
-        if !ACTIVE.uses_retail_model() {
-            return;
-        }
         assert_eq!(roundtrip_player_color_overrides_setting(), "ok");
     }
 
+    #[cfg(feature = "retail-12-1-5")]
     fn roundtrip_player_color_overrides_setting() -> String {
         let session = tempfile::tempdir().expect("CVar session directory should create");
         let session_path = session.path().to_path_buf();
@@ -679,16 +679,19 @@ mod tests {
             .expect("loaded records should be queryable")
     }
 
+    #[cfg(feature = "retail-12-1-5")]
     fn save_player_color_overrides(env: &WowLuaEnv) {
         let mut lua = env.rilua_mut();
         save_color_overrides(lua.state_mut()).expect("setting save should succeed");
     }
 
+    #[cfg(feature = "retail-12-1-5")]
     fn load_player_color_overrides(env: &WowLuaEnv) {
         let mut lua = env.rilua_mut();
         load_color_overrides(lua.state_mut()).expect("setting load should succeed");
     }
 
+    #[cfg(feature = "retail-12-1-5")]
     fn assert_setting_contains_overrides(env: &WowLuaEnv) {
         let saved = env
             .state()
@@ -699,6 +702,7 @@ mod tests {
         assert!(!saved.is_empty());
     }
 
+    #[cfg(feature = "retail-12-1-5")]
     fn secure_color_override_member_names(env: &WowLuaEnv) -> Vec<String> {
         let mut lua = env.rilua_mut();
         let state = lua.state_mut();

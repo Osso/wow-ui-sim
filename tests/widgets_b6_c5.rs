@@ -1,5 +1,6 @@
 //! Wrath12340 history reports, reconstruction0e4e9fe0; not native-run.
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+#![cfg(feature = "client-wrath")]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn history_env(capacity: usize) -> WowLuaEnv {
@@ -18,9 +19,6 @@ fn recall(env: &WowLuaEnv, key: &str, expected: &str) {
 
 #[test]
 fn b6_c5_worked_physical_prefix_example() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = history_env(3);
     env.exec("for _,v in ipairs({'A','B','C','D'}) do H:AddHistoryLine(v) end; H:SetHistoryLines(2); H:SetText('draft')").unwrap();
     for expected in ["D", "B", "D"] {
@@ -30,9 +28,6 @@ fn b6_c5_worked_physical_prefix_example() {
 
 #[test]
 fn b6_c5_default_zero_disables_and_duplicates_remain() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = history_env(0);
     env.exec("assert(H:GetHistoryLines()==0); H:AddHistoryLine('discard'); H:SetText('draft')")
         .unwrap();
@@ -49,9 +44,6 @@ fn b6_c5_default_zero_disables_and_duplicates_remain() {
 
 #[test]
 fn b6_c5_first_down_reads_a_first_up_reads_c() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     for (key, expected) in [("DOWN", "A"), ("UP", "C")] {
         let env = history_env(4);
         env.exec("assert(H:GetHistoryLines()==4); H:AddHistoryLine('A'); H:AddHistoryLine('B'); H:AddHistoryLine('C'); H:SetText('draft')").unwrap();
@@ -61,9 +53,6 @@ fn b6_c5_first_down_reads_a_first_up_reads_c() {
 
 #[test]
 fn b6_c5_clear_keeps_capacity_display_and_resets_shared_index() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = history_env(4);
     env.exec("H:AddHistoryLine('A'); H:AddHistoryLine('B'); H:AddHistoryLine('C'); H:SetText('draft'); H:ClearHistory(); assert(H:GetHistoryLines()==4 and H:GetText()=='draft')").unwrap();
     recall(&env, "UP", "draft");
@@ -75,9 +64,6 @@ fn b6_c5_clear_keeps_capacity_display_and_resets_shared_index() {
 
 #[test]
 fn b6_c5_empty_slots_skip_and_growth_preserves_slots() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = history_env(2);
     env.exec(
         "H:AddHistoryLine('A'); H:AddHistoryLine('B'); H:SetHistoryLines(4); H:SetText('draft')",
@@ -94,9 +80,6 @@ fn b6_c5_empty_slots_skip_and_growth_preserves_slots() {
 
 #[test]
 fn b6_c5_lua_setter_conversion_and_rejected_inputs_are_atomic() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     for input in [
         "0",
         "-1",
@@ -119,9 +102,6 @@ fn b6_c5_lua_setter_conversion_and_rejected_inputs_are_atomic() {
 
 #[test]
 fn b6_c5_shrink_clamps_index_and_next_append_overwrites_physical_b() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = history_env(4);
     env.exec(
         "H:AddHistoryLine('A'); H:AddHistoryLine('B'); H:AddHistoryLine('C'); H:SetHistoryLines(2)",
@@ -136,9 +116,6 @@ fn b6_c5_shrink_clamps_index_and_next_append_overwrites_physical_b() {
 
 #[test]
 fn b6_c5_recall_obeys_alt_admission_without_arrow_script() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = history_env(2);
     env.exec("H:AddHistoryLine('A'); H:AddHistoryLine('B'); H:SetText('draft'); assert(select('#',H:HasScript('OnArrowPressed'))==1 and H:HasScript('OnArrowPressed')==nil)").unwrap();
     recall(&env, "UP", "B");
@@ -149,9 +126,6 @@ fn b6_c5_recall_obeys_alt_admission_without_arrow_script() {
 
 #[test]
 fn b6_c5_xml_history_capacity_clamps_nonpositive_before_onload() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("History.xml"), r#"<Ui>

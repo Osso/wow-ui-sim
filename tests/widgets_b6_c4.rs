@@ -1,12 +1,10 @@
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+#![cfg(feature = "client-wrath")]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "gui")]
 #[test]
 fn b6_c4_utf8_password_matches_byte_count_stars_and_caret() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     use std::{cell::RefCell, rc::Rc};
     use wow_ui_sim::render::WowFontSystem;
     let env = WowLuaEnv::new().unwrap();
@@ -54,9 +52,6 @@ fn b6_c4_utf8_password_matches_byte_count_stars_and_caret() {
 }
 #[test]
 fn b6_c4_xml_password_one_precedes_onload() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("B6.xml"),r#"<Ui><EditBox name="B6XmlPassword" password="1"><Scripts><OnLoad>self.loadedPassword=self:IsPassword()</OnLoad></Scripts></EditBox></Ui>"#).unwrap();
@@ -71,9 +66,6 @@ fn b6_c4_xml_password_one_precedes_onload() {
 #[cfg(feature = "gui")]
 #[test]
 fn b6_c4_masked_utf8_glyphs_match_five_stars() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use std::{cell::RefCell, rc::Rc};
     use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
@@ -130,9 +122,6 @@ fn b6_c4_masked_utf8_glyphs_match_five_stars() {
 }
 #[test]
 fn b6_c4_virtual_xml_password_inherited_before_onload() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("P.xml"),r#"<Ui><EditBox name="B6PasswordTemplate" virtual="true" password="1"><Scripts><OnLoad>self.passwordAtLoad=self:IsPassword()</OnLoad></Scripts></EditBox></Ui>"#).unwrap();

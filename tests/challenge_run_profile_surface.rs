@@ -2,11 +2,9 @@
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn supplied_criteria_order_step_selection_and_detached_snapshots() {
-    if ACTIVE == ClientProfile::Wrath {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
@@ -52,14 +50,9 @@ fn supplied_criteria_order_step_selection_and_detached_snapshots() {
         .unwrap();
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn active_keystone_affixes_fill_four_slots_and_stop_at_zero() {
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     let (level, capped, zero_stops, leading_zero): (i32, i32, i32, i32) = env
         .eval(

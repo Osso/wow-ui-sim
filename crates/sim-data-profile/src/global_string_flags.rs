@@ -53,13 +53,13 @@ pub fn flags_of(name: &str) -> Option<u8> {
     Some(exceptions.get(name).copied().unwrap_or(1))
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "client-wrath")))]
 mod tests {
     use super::*;
 
     #[test]
     fn every_flags_row_names_one_global_string() {
-        let Some(data) = DATA else { return };
+        let data = DATA.unwrap();
         let parsed = parse(data);
         assert_eq!(parsed.len(), rows(data).count(), "duplicate flags row");
         for (name, bits) in parsed {
