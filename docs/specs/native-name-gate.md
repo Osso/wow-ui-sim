@@ -19,6 +19,7 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 
 - The absence of a removed name is INFERRED, not VERIFIED: the name is in neither the wowless list nor the census, and neither source is proved complete.
 - The census (`data/secure-publication`, Retail 70688) proves that the client image registers a name. It does not prove that a normal game session has the name. PTR and Forever use the same census (INFERRED). The census is wrong for the eight event members of `C_CombatLog`: these builds do not register them.
+- The gate does not check the peer `C_*` tables that only the secure environment has, such as `C_CombatLogSecure`.
 - Undeclared members of `string`, `table` and `math` are not removed.
 - The secure environment shares the `C_*` tables with `_G`. A name that only a secure file uses is visible in both.
 
@@ -30,3 +31,4 @@ These stock lines call a function that the client does not have, so they raise a
 - `Blizzard_ArtifactUI.lua:115`: `ARTIFACT_UPDATE` while the frame is hidden calls `C_ArtifactRelicForgeUI.IsAtForge`.
 - `HelpFrame.lua:146`: `HelpFrame_ShowReportCheatingDialog` calls `C_ReportSystem.InitiateReportPlayer`.
 - `HelpFrame.xml:385` and `GameDialogDefs.lua:123,126,139,142`: the report buttons call `C_ReportSystem.SendReportPlayer`.
+- `Blizzard_BoostTutorial/Blizzard_TutorialLogic.lua:200,203,1255`: the boost tutorial scenario calls the globals `GetContainerNumSlots`, `GetContainerItemInfo` and `GetContainerItemID` on all three clients.
