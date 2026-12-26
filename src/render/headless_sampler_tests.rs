@@ -1,4 +1,4 @@
-use super::HeadlessRenderContext;
+use super::{HeadlessRenderContext, render_to_image};
 use crate::render::QuadBatch;
 use crate::render::shader::{FLAG_BORDER_SHIFT, FLAG_NEAREST, GpuTextureData, WowUiPrimitive};
 use iced::{Point, Rectangle, Size};
@@ -343,4 +343,48 @@ fn render_with(batch: QuadBatch, texture: GpuTextureData) -> image::RgbaImage {
         .expect("headless GPU")
         .render(&mut primitive)
         .expect("read back")
+}
+
+/// A 64x64 DXT1 file: of each four block columns one is white, the others are black.
+fn write_dxt1_columns(path: &std::path::Path) {
+    const DATA_START: usize = 1172;
+    const DATA_SIZE: usize = 16 * 16 * 8;
+    let mut bytes = vec![0u8; DATA_START];
+    bytes[..12].copy_from_slice(b"BLP2\x01\0\0\0\x02\0\0\x01");
+    for (offset, value) in [(12, 64), (16, 64), (20, DATA_START), (84, DATA_SIZE)] {
+        bytes[offset..offset + 4].copy_from_slice(&(value as u32).to_le_bytes());
+    }
+    for block in 0..16 * 16 {
+        let colour = if block % 4 == 3 { 0xff } else { 0 };
+        bytes.extend([colour, colour, 0, 0, 0, 0, 0, 0]);
+    }
+    std::fs::write(path, bytes).unwrap();
+}
+
+/// Minified, a BC upload samples level 0 and an RGBA upload its mip levels, so
+/// the two formats give other pixels.
+#[test]
+fn the_first_picture_of_a_process_has_the_texture_format_of_the_next() {
+    let directory = tempfile::tempdir().unwrap();
+    let addon = directory.path().join("FirstPicture");
+    std::fs::create_dir(&addon).unwrap();
+    write_dxt1_columns(&addon.join("columns.blp"));
+    let mut batch = QuadBatch::new();
+    batch.push_textured_path(
+        Rectangle::new(Point::ORIGIN, Size::new(4.0, 4.0)),
+        "Interface/AddOns/FirstPicture/columns.blp",
+        [1.0; 4],
+        crate::BlendMode::Alpha,
+    );
+    let picture = || {
+        let mut textures = crate::texture::TextureManager::new().with_addons_path(directory.path());
+        render_to_image(&batch, &mut textures, 4, 4, None).expect("headless render")
+    };
+
+    // As in a new process, where no device exists yet.
+    crate::render::shader::atlas::set_bc_supported_for_tests(false);
+    let first = picture();
+
+    assert_eq!(first.get_pixel(1, 1).0[3], 255, "the file is drawn");
+    assert_eq!(first, picture());
 }

@@ -200,8 +200,9 @@ Headless rendering uses the same WGPU pipeline without a window or swapchain:
 1. Create a headless wgpu device + queue.
 2. Create an `Rgba8UnormSrgb` render target (`RENDER_ATTACHMENT | COPY_SRC`).
 3. Create `WowUiPipeline` (the same pipeline used by the GUI).
-4. Prepare batches: upload textures and resolve atlas indices.
-5. Clear, render, and read back pixels via `copy_texture_to_buffer()` and `map_async()`.
+4. Load the textures. This comes after step 3, which finds out whether the device takes BC data: so the first picture of a process has the texture formats of the window and of each later picture.
+5. Prepare batches: upload textures and resolve atlas indices.
+6. Clear, render, and read back pixels via `copy_texture_to_buffer()` and `map_async()`.
 
 `render_to_image()` renders one batch with a fresh headless context. Related before/after images should use `render_batches_to_images(&[&QuadBatch], ...)`: it preloads the union of primary, mask, and glyph textures, then renders every batch through one device, pipeline, render target, and GPU atlas. This models the live renderer's persistent atlas. Separate one-image calls can repack atlas slots independently; bilinear sampling and remapped UVs then produce packing-dependent edge differences outside the geometry change being tested.
 
