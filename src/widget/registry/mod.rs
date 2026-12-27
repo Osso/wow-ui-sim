@@ -855,10 +855,29 @@ impl WidgetRegistry {
     /// Descendants discover dirtiness lazily via `is_rect_dirty` ancestor walk.
     pub fn mark_rect_dirty(&mut self, id: u64) {
         if self.widgets.contains_key(&id) {
-            self.rect_dirty_ids.insert(id);
-            self.heartbeat_deferred_ids.remove(&id);
-            self.hit_grid_dirty_ids.insert(id);
-            self.record_visual_dirty(id);
+            self.queue_rect(id);
+            self.mark_rect_moved(id);
+        }
+    }
+
+    /// Queue a layout root without a claim that its rectangle changes.
+    fn queue_rect(&mut self, id: u64) {
+        self.rect_dirty_ids.insert(id);
+        self.heartbeat_deferred_ids.remove(&id);
+    }
+
+    /// The hit grid and the picture need the new rectangle of `id`.
+    fn mark_rect_moved(&mut self, id: u64) {
+        self.hit_grid_dirty_ids.insert(id);
+        self.record_visual_dirty(id);
+    }
+
+    /// The store of a queued region gave it another rectangle. An anchor edit
+    /// compares with the rectangle before the edit instead (`settle_anchor_edits`).
+    pub(crate) fn mark_queued_rect_moved(&mut self, id: u64) {
+        let edited = self.anchor_edit_baselines.borrow().contains_key(&id);
+        if self.rect_dirty_ids.contains(&id) && !edited {
+            self.mark_rect_moved(id);
         }
     }
 
