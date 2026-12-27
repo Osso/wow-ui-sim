@@ -234,39 +234,29 @@ pub(crate) fn known_macro_spell(state: &LuaState, text: &str) -> Option<u32> {
 }
 
 /// The known spell of `Name` or `Name(subtext)`.
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(modern_retail_api))]
 fn known_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(feature = "client-wrath")]
     return super::real::wrath_spell_slots::spell_id_for_text(state, name);
-    #[cfg(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(classic_client_api)]
     return super::real::known_spell_names::known_spell_for_text(state, name);
 }
 
 /// The spell queries by name: the player's book, then the pet book. With spell ranks, a name
-/// gives the highest known rank and `Name(Rank N)` gives that rank if it is known. Retail and
-/// PTR use the lookup of the macros (VERIFIED, answer 285 part 4).
+/// gives the highest known rank and `Name(Rank N)` gives that rank if it is known. Retail,
+/// PTR and Forever use the lookup of the macros (VERIFIED, answers 285 part 4 and 363).
 pub(crate) fn known_rank_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     return known_macro_spell(state, name);
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     known_spell_by_name(state, name).or_else(|| pet_spell_by_name(state, name))
 }
 
 /// A cast does not read the pet book, because the player does not cast a pet spell. On Wrath
 /// the slot records of [`known_spell_by_name`] hold the pet book.
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(modern_retail_api))]
 fn pet_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    #[cfg(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(classic_client_api)]
     return super::real::known_spell_names::pet_spell_for_text(state, name);
     #[cfg(feature = "client-wrath")]
     {
