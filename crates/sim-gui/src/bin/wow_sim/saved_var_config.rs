@@ -21,8 +21,8 @@ pub fn configure_saved_vars(
     };
     if let Some(wtf) = wow_ui_sim::paths::try_default_wtf_config()? {
         logging::println_elapsed(&format!(
-            "WTF import source (read-only): {} @ {}/{}",
-            wtf.account, wtf.realm, wtf.character
+            "WTF import source (read-only): {}",
+            wow_ui_sim::paths::wtf_identity_rule(&wtf)
         ));
         saved_vars.set_wtf_config(wtf);
     } else {
@@ -40,8 +40,8 @@ pub fn configure_edit_mode_cache_vars(
     );
     if let Some(wtf) = wow_ui_sim::paths::try_default_wtf_config()? {
         logging::println_elapsed(&format!(
-            "EditMode cache source (read-only): {} @ {}/{}",
-            wtf.account, wtf.realm, wtf.character
+            "EditMode cache source (read-only): {}",
+            wow_ui_sim::paths::wtf_identity_rule(&wtf)
         ));
         saved_vars.set_wtf_config(wtf);
         Ok(Some(saved_vars))

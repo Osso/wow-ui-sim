@@ -5,9 +5,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::saved_variables::WtfConfig;
 
-const DEFAULT_ACCOUNT: &str = "50868465#2";
-const DEFAULT_REALM: &str = "Burning Blade";
-const DEFAULT_CHARACTER: &str = "Haky";
 const ENV_WTF_PATH: &str = "WOW_SIM_WTF_PATH";
 const ENV_WTF_ACCOUNT: &str = "WOW_SIM_WTF_ACCOUNT";
 const ENV_WTF_REALM: &str = "WOW_SIM_WTF_REALM";
@@ -170,11 +167,33 @@ pub fn default_blizzard_ui_addons_path() -> crate::Result<PathBuf> {
     )))
 }
 
+/// The WTF character that the environment and the folder order select. Contract:
+/// docs/specs/character-identity.md.
 pub fn default_wtf_config() -> Option<WtfConfig> {
     let wtf_path = discover_wow_resources().wtf_path?;
-    let (account, realm, character) =
-        discover_wtf_identity(&wtf_path).unwrap_or_else(|| default_wtf_identity(&wtf_path));
+    let selected = [ENV_WTF_ACCOUNT, ENV_WTF_REALM, ENV_WTF_CHARACTER].map(env_string);
+    let [account, realm, character] = preferred_wtf_identity(
+        wtf_identities(&wtf_path),
+        selected.each_ref().map(Option::as_deref),
+    )?;
     Some(WtfConfig::new(wtf_path, &account, &realm, &character))
+}
+
+/// Which rule selected each part of the identity. It holds no name, so it can go to a log.
+pub fn wtf_identity_rule(config: &WtfConfig) -> String {
+    [
+        ("account", ENV_WTF_ACCOUNT, &config.account),
+        ("realm", ENV_WTF_REALM, &config.realm),
+        ("character", ENV_WTF_CHARACTER, &config.character),
+    ]
+    .map(|(part, variable, name)| {
+        let by_variable = env_string(variable).is_some_and(|value| same_folder_name(&value, name));
+        format!(
+            "{part} by {}",
+            if by_variable { variable } else { "name order" }
+        )
+    })
+    .join(", ")
 }
 
 /// Keep optional discovery, but require an explicitly selected character to exist.
@@ -208,20 +227,27 @@ fn explicit_wtf_config(
 ) -> crate::Result<WtfConfig> {
     require_wtf_directory(&wtf_path, "root")?;
     let account_root = wtf_path.join("Account");
-    let account = account.map(str::to_owned).unwrap_or_else(|| {
-        preferred_child_dir(&account_root, DEFAULT_ACCOUNT)
-            .unwrap_or_else(|| DEFAULT_ACCOUNT.to_owned())
-    });
-    let account_path = account_root.join(&account);
-    require_wtf_directory(&account_path, "account")?;
-    let realm = realm.map(str::to_owned).unwrap_or_else(|| {
-        preferred_child_dir(&account_path, DEFAULT_REALM)
-            .unwrap_or_else(|| DEFAULT_REALM.to_owned())
-    });
-    let realm_path = account_path.join(&realm);
-    require_wtf_directory(&realm_path, "realm")?;
-    require_wtf_directory(&realm_path.join(character), "character")?;
-    Ok(WtfConfig::new(wtf_path, &account, &realm, character))
+    if let Some(account) = account {
+        let account_path = account_root.join(account);
+        require_wtf_directory(&account_path, "account")?;
+        if let Some(realm) = realm {
+            let realm_path = account_path.join(realm);
+            require_wtf_directory(&realm_path, "realm")?;
+            require_wtf_directory(&realm_path.join(character), "character")?;
+            return Ok(WtfConfig::new(wtf_path, account, realm, character));
+        }
+    }
+    let selected = [account, realm, Some(character)];
+    let [account, realm, character] = wtf_identities(&wtf_path)
+        .into_iter()
+        .find(|identity| (0..3).all(|part| is_selected(identity, selected, part)))
+        .ok_or_else(|| {
+            crate::Error::Other(format!(
+                "no matching account and realm folder holds the selected WTF character {character:?}: {}",
+                account_root.display()
+            ))
+        })?;
+    Ok(WtfConfig::new(wtf_path, &account, &realm, &character))
 }
 
 fn require_wtf_directory(path: &Path, component: &str) -> crate::Result<()> {
@@ -510,51 +536,64 @@ fn wow_install_roots() -> Vec<PathBuf> {
     roots
 }
 
-fn discover_wtf_identity(wtf_path: &std::path::Path) -> Option<(String, String, String)> {
+/// Account, realm and character folder name.
+type WtfIdentity = [String; 3];
+
+/// Every character folder of the WTF directory, in name order of account, realm and character.
+fn wtf_identities(wtf_path: &Path) -> Vec<WtfIdentity> {
     let account_root = wtf_path.join("Account");
-    let account = preferred_child_dir(&account_root, &preferred_wtf_account())?;
-    let account_path = account_root.join(&account);
-    let realm = preferred_child_dir(&account_path, &preferred_wtf_realm())?;
-    let character = preferred_child_dir(&account_path.join(&realm), &preferred_wtf_character())?;
-    Some((account, realm, character))
-}
-
-fn default_wtf_identity(wtf_path: &std::path::Path) -> (String, String, String) {
-    let account_root = wtf_path.join("Account");
-    let account = preferred_wtf_account();
-    let account = preferred_child_dir(&account_root, &account).unwrap_or(account);
-    let account_path = account_root.join(&account);
-    let realm = preferred_wtf_realm();
-    let realm = preferred_child_dir(&account_path, &realm).unwrap_or(realm);
-    let character = preferred_wtf_character();
-    let character =
-        preferred_child_dir(&account_path.join(&realm), &character).unwrap_or(character);
-    (account, realm, character)
-}
-
-fn preferred_wtf_account() -> String {
-    env_string(ENV_WTF_ACCOUNT).unwrap_or_else(|| DEFAULT_ACCOUNT.to_string())
-}
-
-fn preferred_wtf_realm() -> String {
-    env_string(ENV_WTF_REALM).unwrap_or_else(|| DEFAULT_REALM.to_string())
-}
-
-fn preferred_wtf_character() -> String {
-    env_string(ENV_WTF_CHARACTER).unwrap_or_else(|| DEFAULT_CHARACTER.to_string())
-}
-
-fn preferred_child_dir(parent: &std::path::Path, preferred: &str) -> Option<String> {
-    let preferred_path = parent.join(preferred);
-    if preferred_path.is_dir() {
-        return Some(preferred.to_string());
+    let mut identities = Vec::new();
+    for account in child_folder_names(&account_root) {
+        let account_path = account_root.join(&account);
+        for realm in child_folder_names(&account_path) {
+            for character in child_folder_names(&account_path.join(&realm)) {
+                identities.push([account.clone(), realm.clone(), character]);
+            }
+        }
     }
+    identities.sort();
+    identities
+}
 
-    std::fs::read_dir(parent)
-        .ok()?
+/// The first identity that agrees with the selected names. A selected name that no remaining
+/// identity has does not count.
+fn preferred_wtf_identity(
+    mut identities: Vec<WtfIdentity>,
+    selected: [Option<&str>; 3],
+) -> Option<WtfIdentity> {
+    for part in 0..3 {
+        if identities
+            .iter()
+            .any(|identity| is_selected(identity, selected, part))
+        {
+            identities.retain(|identity| is_selected(identity, selected, part));
+        }
+    }
+    identities.into_iter().next()
+}
+
+fn is_selected(identity: &WtfIdentity, selected: [Option<&str>; 3], part: usize) -> bool {
+    selected[part].is_none_or(|name| same_folder_name(name, &identity[part]))
+}
+
+/// Windows and macOS open a folder whatever the letter case of its name is.
+fn same_folder_name(one: &str, other: &str) -> bool {
+    if cfg!(any(windows, target_os = "macos")) {
+        one.to_lowercase() == other.to_lowercase()
+    } else {
+        one == other
+    }
+}
+
+fn child_folder_names(parent: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return Vec::new();
+    };
+    entries
         .flatten()
-        .find(|entry| entry.path().is_dir() && entry.file_name() != "SavedVariables")
+        .filter(|entry| entry.path().is_dir() && entry.file_name() != "SavedVariables")
         .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .collect()
 }
 
 fn first_existing_path(paths: Vec<PathBuf>) -> Option<PathBuf> {
@@ -952,41 +991,68 @@ mod tests {
         );
     }
 
+    fn wtf_with_characters(characters: &[&str]) -> tempfile::TempDir {
+        let root = tempfile::tempdir().unwrap();
+        for character in characters {
+            std::fs::create_dir_all(root.path().join("Account").join(character)).unwrap();
+        }
+        root
+    }
+
+    fn chosen(root: &tempfile::TempDir, selected: [Option<&str>; 3]) -> Option<String> {
+        preferred_wtf_identity(wtf_identities(root.path()), selected).map(|names| names.join("/"))
+    }
+
     #[test]
-    fn wtf_identity_can_target_palaky_from_environment() {
-        let temp = tempfile::tempdir().expect("create temp dir");
-        let palaky_path = temp.path().join("Account/50868465#2/Burning Blade/Palaky");
-        std::fs::create_dir_all(&palaky_path).expect("create Palaky WTF path");
-
-        let _guard = EnvVarGuard::set("WOW_SIM_WTF_CHARACTER", "Palaky");
-        let (_account, _realm, character) = default_wtf_identity(temp.path());
-
-        assert_eq!(character, "Palaky");
+    fn wtf_discovery_takes_the_first_complete_identity_in_name_order() {
+        let root = wtf_with_characters(&[
+            "ACCOUNT2/Realm A/Alpha",
+            "ACCOUNT1/Realm B/Alpha",
+            "ACCOUNT1/Realm A/Beta",
+            "ACCOUNT1/Realm A/Alpha",
+            "ACCOUNT1/Realm A/SavedVariables",
+            "ACCOUNT1/SavedVariables/Alpha",
+            "ACCOUNT0/Realm A",
+        ]);
+        assert_eq!(chosen(&root, [None; 3]).unwrap(), "ACCOUNT1/Realm A/Alpha");
     }
 
-    struct EnvVarGuard {
-        key: &'static str,
-        previous: Option<std::ffi::OsString>,
-    }
-
-    impl EnvVarGuard {
-        fn set(key: &'static str, value: &str) -> Self {
-            let previous = std::env::var_os(key);
-            unsafe {
-                std::env::set_var(key, value);
-            }
-            Self { key, previous }
+    #[test]
+    fn each_wtf_name_selects_alone() {
+        let root = wtf_with_characters(&["ONE/East/Alpha", "ONE/West/Beta", "TWO/North/Gamma"]);
+        for (selected, expected) in [
+            ([Some("TWO"), None, None], "TWO/North/Gamma"),
+            ([None, Some("West"), None], "ONE/West/Beta"),
+            ([None, Some("North"), None], "TWO/North/Gamma"),
+            ([None, None, Some("Gamma")], "TWO/North/Gamma"),
+            ([Some("ONE"), Some("Absent"), None], "ONE/East/Alpha"),
+        ] {
+            assert_eq!(chosen(&root, selected).unwrap(), expected, "{selected:?}");
         }
     }
 
-    impl Drop for EnvVarGuard {
-        fn drop(&mut self) {
-            unsafe {
-                match &self.previous {
-                    Some(value) => std::env::set_var(self.key, value),
-                    None => std::env::remove_var(self.key),
-                }
-            }
+    #[test]
+    fn a_wtf_folder_without_a_character_gives_no_identity() {
+        let cases: [&[&str]; 3] = [&[], &["ONE"], &["ONE/SavedVariables", "ONE/East"]];
+        for characters in cases {
+            let root = wtf_with_characters(characters);
+            assert_eq!(chosen(&root, [Some("ONE"), None, Some("Alpha")]), None);
+        }
+    }
+
+    #[test]
+    fn explicit_wtf_character_is_found_without_account_and_realm() {
+        let root = wtf_with_characters(&["ONE/East/Alpha", "TWO/North/Gamma"]);
+        let explicit = |account, realm, character| {
+            explicit_wtf_config(root.path().to_path_buf(), account, realm, character)
+        };
+        for (account, realm) in [(None, None), (Some("TWO"), None), (None, Some("North"))] {
+            let config = explicit(account, realm, "Gamma").unwrap();
+            assert_eq!((&*config.account, &*config.realm), ("TWO", "North"));
+        }
+        for (account, realm) in [(Some("ONE"), None), (None, Some("East"))] {
+            let error = explicit(account, realm, "Gamma").err().unwrap().to_string();
+            assert!(error.contains("Gamma"), "{error}");
         }
     }
 
