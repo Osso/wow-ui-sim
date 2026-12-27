@@ -16,6 +16,9 @@ mod quest_scenario;
 #[path = "../achievement_display_mixin_set_achievements.rs"]
 mod achievement_display_mixin_set_achievements;
 
+#[path = "../achievement_eligible_watch_frame.rs"]
+mod achievement_eligible_watch_frame;
+
 #[path = "../achievement_search_bootstrap_boundaries.rs"]
 mod achievement_search_bootstrap_boundaries;
 
@@ -399,6 +402,9 @@ mod classic_guild_commands;
 #[path = "../classic_item_tooltips.rs"]
 mod classic_item_tooltips;
 
+#[path = "../classic_loot_history.rs"]
+mod classic_loot_history;
+
 #[path = "../classic_merchant.rs"]
 mod classic_merchant;
 
@@ -449,6 +455,9 @@ mod classic_tracking;
 
 #[path = "../classic_unit_chat_queries.rs"]
 mod classic_unit_chat_queries;
+
+#[path = "../classic_widget_recognition.rs"]
+mod classic_widget_recognition;
 
 #[path = "../close_frames.rs"]
 mod close_frames;
@@ -668,6 +677,9 @@ mod mists_pvp_ui_panel;
 
 #[path = "../mists_raid_arena_unit_frames.rs"]
 mod mists_raid_arena_unit_frames;
+
+#[path = "../mists_scenario_state.rs"]
+mod mists_scenario_state;
 
 #[path = "../mists_start_map.rs"]
 mod mists_start_map;

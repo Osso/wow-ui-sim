@@ -316,6 +316,9 @@ mod classic_collections_producers;
 #[path = "../classic_cursor_slot.rs"]
 mod classic_cursor_slot;
 
+#[path = "../classic_guild_event_log.rs"]
+mod classic_guild_event_log;
+
 #[path = "../classic_inspect_panel.rs"]
 mod classic_inspect_panel;
 
@@ -351,6 +354,9 @@ mod colour_markup;
 
 #[path = "../combat_audio_manager_consumer.rs"]
 mod combat_audio_manager_consumer;
+
+#[path = "../combat_log_refilter.rs"]
+mod combat_log_refilter;
 
 #[path = "../combat_probes.rs"]
 mod combat_probes;
@@ -403,8 +409,14 @@ mod event_delivery;
 #[path = "../event_gc_rooting.rs"]
 mod event_gc_rooting;
 
+#[path = "../fastrandom.rs"]
+mod fastrandom;
+
 #[path = "../file_id_from_path.rs"]
 mod file_id_from_path;
+
+#[path = "../fontstring_text_limits.rs"]
+mod fontstring_text_limits;
 
 #[path = "../forever_api_gaps_28.rs"]
 mod forever_api_gaps_28;
@@ -640,6 +652,9 @@ mod model_scene_clear_scene;
 #[path = "../model_scene_get_actor_by_tag.rs"]
 mod model_scene_get_actor_by_tag;
 
+#[path = "../modern_bank_close.rs"]
+mod modern_bank_close;
+
 #[path = "../mount_from_item.rs"]
 mod mount_from_item;
 
@@ -663,6 +678,9 @@ mod neighborhood_initiative;
 
 #[path = "../nil_symbol_access.rs"]
 mod nil_symbol_access;
+
+#[path = "../number_argument_errors.rs"]
+mod number_argument_errors;
 
 #[path = "../on_update_modes.rs"]
 mod on_update_modes;
@@ -860,6 +878,9 @@ mod publication_sweep_client_lines;
 #[path = "../pvp_lifetime_stats.rs"]
 mod pvp_lifetime_stats;
 
+#[path = "../quest_log_quest_type.rs"]
+mod quest_log_quest_type;
+
 #[path = "../recent_runtime_bootstrap_boundaries.rs"]
 mod recent_runtime_bootstrap_boundaries;
 
@@ -880,6 +901,9 @@ mod root_region_order;
 
 #[path = "../runtime_bootstrap_boundaries.rs"]
 mod runtime_bootstrap_boundaries;
+
+#[path = "../scenario_model.rs"]
+mod scenario_model;
 
 #[path = "../scenario_unit_criteria.rs"]
 mod scenario_unit_criteria;
@@ -980,6 +1004,9 @@ mod test_showuipanel_professions_crafting;
 #[path = "../texture_file_dimensions.rs"]
 mod texture_file_dimensions;
 
+#[path = "../texture_xml_wrap_modes.rs"]
+mod texture_xml_wrap_modes;
+
 #[path = "../time_and_run_binding.rs"]
 mod time_and_run_binding;
 
@@ -1001,8 +1028,17 @@ mod tooltip_appearance_item;
 #[path = "../tooltip_azerite_essence.rs"]
 mod tooltip_azerite_essence;
 
+#[path = "../tooltip_compare_item.rs"]
+mod tooltip_compare_item;
+
 #[path = "../tooltip_cursor_dirty.rs"]
 mod tooltip_cursor_dirty;
+
+#[path = "../tooltip_health_bar.rs"]
+mod tooltip_health_bar;
+
+#[path = "../tooltip_is_unit.rs"]
+mod tooltip_is_unit;
 
 #[path = "../tooltip_item_spell.rs"]
 mod tooltip_item_spell;
@@ -1024,6 +1060,9 @@ mod tooltip_rust_bypass;
 
 #[path = "../tooltip_serializer_fields.rs"]
 mod tooltip_serializer_fields;
+
+#[path = "../tooltip_show_hide.rs"]
+mod tooltip_show_hide;
 
 #[path = "../tooltip_shown_item.rs"]
 mod tooltip_shown_item;

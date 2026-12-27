@@ -55,6 +55,9 @@ mod archaeology_close_research;
 #[path = "../arena_crowd_control_spell.rs"]
 mod arena_crowd_control_spell;
 
+#[path = "../auth_challenge_dialog.rs"]
+mod auth_challenge_dialog;
+
 #[path = "../bag_slot_changes.rs"]
 mod bag_slot_changes;
 
@@ -351,6 +354,9 @@ mod client_spell_records;
 #[path = "../combat_rating_indices.rs"]
 mod combat_rating_indices;
 
+#[path = "../combat_text_stagger.rs"]
+mod combat_text_stagger;
+
 #[path = "../companion_functions.rs"]
 mod companion_functions;
 
@@ -380,6 +386,9 @@ mod edit_mode_layout_sharing;
 
 #[path = "../editbox_arrow_pressed.rs"]
 mod editbox_arrow_pressed;
+
+#[path = "../editbox_tick_boundary.rs"]
+mod editbox_tick_boundary;
 
 #[path = "../encounter_event_sound_no_error.rs"]
 mod encounter_event_sound_no_error;
@@ -488,6 +497,9 @@ mod guild_logo;
 
 #[path = "../heartbeat_layout_geometry.rs"]
 mod heartbeat_layout_geometry;
+
+#[path = "../host_call_depth.rs"]
+mod host_call_depth;
 
 #[path = "../housing_category_search.rs"]
 mod housing_category_search;
@@ -620,6 +632,9 @@ mod net_stats;
 
 #[path = "../noop_hot_setters.rs"]
 mod noop_hot_setters;
+
+#[path = "../number_ids.rs"]
+mod number_ids;
 
 #[path = "../objective_tracker_bootstrap_boundaries.rs"]
 mod objective_tracker_bootstrap_boundaries;
@@ -950,8 +965,14 @@ mod test_keybindings_panels;
 #[path = "../test_keybindings_world_map_events.rs"]
 mod test_keybindings_world_map_events;
 
+#[path = "../text_base_color.rs"]
+mod text_base_color;
+
 #[path = "../text_layer_order.rs"]
 mod text_layer_order;
+
+#[path = "../texture_filter_modes.rs"]
+mod texture_filter_modes;
 
 #[path = "../tooltip_currency.rs"]
 mod tooltip_currency;
@@ -977,8 +998,20 @@ mod tooltip_loot_roll;
 #[path = "../tooltip_r7_slotted_keystone_info.rs"]
 mod tooltip_r7_slotted_keystone_info;
 
+#[path = "../tooltip_row_source.rs"]
+mod tooltip_row_source;
+
 #[path = "../tooltip_serializer_consumer_output.rs"]
 mod tooltip_serializer_consumer_output;
+
+#[path = "../tooltip_setter_show.rs"]
+mod tooltip_setter_show;
+
+#[path = "../tooltip_stock_rows.rs"]
+mod tooltip_stock_rows;
+
+#[path = "../tooltip_template_textures.rs"]
+mod tooltip_template_textures;
 
 #[path = "../tooltip_unit_buff_security.rs"]
 mod tooltip_unit_buff_security;
@@ -1036,6 +1069,9 @@ mod visible_ui_17_targeting;
 
 #[path = "../voice_speak_for_me_active_input.rs"]
 mod voice_speak_for_me_active_input;
+
+#[path = "../widget_class_queries.rs"]
+mod widget_class_queries;
 
 #[path = "../widget_methods.rs"]
 mod widget_methods;
