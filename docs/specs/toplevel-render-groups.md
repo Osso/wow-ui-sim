@@ -12,6 +12,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - [ ] Mouse input goes to the topmost eligible frame under the pointer. A parent above its child takes it.
 - [ ] Mouse order compares strata, raised value and frame level, with the key of a group root against frames outside the group, and ignores draw layers. At a full tie the deeper frame wins (simulator choice), at any parent depth, then the frame that entered the mouse list first. A frame enters at creation, at show and when it becomes mouse-enabled.
 - [ ] A group is below the regions of other frames with its strata, raised value and level.
+- [ ] A raised toplevel tooltip, as the stock `ItemRefTooltip`, draws its background frame below its rows, as `GameTooltip` does.
 - [ ] Show and hide give the same order as a new sort, with each visible member once.
 - [ ] `SetFrameStrata`, `UIDropDownMenu_SetFrameStrata` (as `SetFrameStrata`, simulator choice) and `SetParent` remove the quads of the moved subtree from the strata that drew them before.
 - [x] Stop group and raised-level ancestry at UIParent and WorldFrame.
