@@ -1,6 +1,6 @@
 //! The comparison tooltips of the stock `GameTooltip_ShowCompareItem`: clean room answer 339,
-//! VERIFIED on Mists, INFERRED on Era and Anniversary. See `docs/specs/classic-item-tooltips.md`.
-#![cfg(classic_client_api)]
+//! VERIFIED on Mists, INFERRED on Era, Anniversary and Wrath. See `docs/specs/classic-item-tooltips.md`.
+#![cfg(any(classic_client_api, feature = "client-wrath"))]
 
 use crate::common;
 use wow_ui_sim::c_api::item_tooltip::{ItemTooltipInput, ItemTooltipStat};
@@ -21,6 +21,9 @@ const HELPERS: &str = r#"
         return rows
     end
     function Change(sign, amount)
+        if not TOOLTIP_ITEM_COMPARE_FORMAT then -- Wrath
+            return (sign == "+" and "|cff1aff1a" or "|cffff1a1a") .. sign .. amount .. "|r Stamina"
+        end
         local color = sign == "+" and INCREASE_STAT_COLOR or DECREASE_STAT_COLOR
         return TOOLTIP_ITEM_COMPARE_FORMAT:format(
             color:GenerateHexColor(), sign:byte(), tostring(amount), "Stamina")
@@ -42,7 +45,8 @@ const HELPERS: &str = r#"
         end
         if #tail == 0 then
             assert(not text:find(ITEM_DELTA_DESCRIPTION, 1, true), text)
-            assert(not text:find(ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION, 1, true), text)
+            local combined = ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION
+            assert(not combined or not text:find(combined, 1, true), text)
         end
     end
     function ExpectHidden(tooltip)
@@ -116,16 +120,21 @@ fn an_item_without_a_change_has_no_change_rows() {
 }
 
 #[test]
-fn a_two_hander_compares_once_with_both_hands() {
+fn a_two_hander_compares_with_both_hands() {
     env()
         .exec(
             r#"
             A_Admin.EquipItem(16, MAIN_HAND_SWORD)
             A_Admin.EquipItem(17, BUCKLER)
             Compare(TWO_HAND_SWORD)
-            ExpectWorn(FIRST, MAIN_HAND_SWORD,
-                " ", ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION, Change("-", 1))
-            ExpectWorn(SECOND, BUCKLER)
+            if ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION then
+                ExpectWorn(FIRST, MAIN_HAND_SWORD,
+                    " ", ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION, Change("-", 1))
+                ExpectWorn(SECOND, BUCKLER)
+            else -- Wrath: each tooltip has the change for its own item.
+                ExpectWorn(FIRST, MAIN_HAND_SWORD, " ", ITEM_DELTA_DESCRIPTION, Change("+", 3))
+                ExpectWorn(SECOND, BUCKLER, " ", ITEM_DELTA_DESCRIPTION, Change("+", 2))
+            end
 
             A_Admin.UnequipItem(16)
             Compare(TWO_HAND_SWORD)
@@ -175,8 +184,13 @@ fn nothing_worn_gives_no_comparison_and_keeps_the_tooltips() {
 
             FIRST:SetOwner(UIParent, "ANCHOR_NONE")
             FIRST:SetText("Old text")
-            local first, second = FIRST:SetCompareItem(SECOND, GameTooltip)
-            assert(first == false and second == false)
+            if FIRST.SetCompareItem then
+                local first, second = FIRST:SetCompareItem(SECOND, GameTooltip)
+                assert(first == false and second == false)
+            else
+                local _, link = GameTooltip:GetItem()
+                assert(FIRST:SetHyperlinkCompareItem(link, 1, 1, GameTooltip) == false)
+            end
             assert(FIRST:IsShown() and Rows(FIRST)[1] == "Old text")
 
             -- A bag is not worn in a compared slot, also with a two-hander in hand.
@@ -188,6 +202,7 @@ fn nothing_worn_gives_no_comparison_and_keeps_the_tooltips() {
         .unwrap();
 }
 
+#[cfg(classic_client_api)]
 #[test]
 fn the_item_script_runs_once_before_the_change_rows() {
     env()
@@ -208,6 +223,7 @@ fn the_item_script_runs_once_before_the_change_rows() {
         .unwrap();
 }
 
+#[cfg(classic_client_api)]
 #[test]
 fn the_arguments_must_be_tooltips() {
     env()

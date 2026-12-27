@@ -32,7 +32,6 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 - [ ] A bag or worn item gives the link of that item, with its enchants and gems. A bare `item:` link gets the catalog color and name (INFERRED). Every other item row gives the catalog link.
 - [ ] `OnTooltipSetItem` already sees the new item. A spell, a unit, `SetText`, `ClearLines`, `SetOwner` and `Hide` leave no item. On every client, not only these, `Hide` of a tooltip clears its item link (`release_tooltip_owner`).
 - [ ] Retail, PTR and Forever always return two nils.
-- [ ] Known gap: `GameTooltip:SetHyperlinkCompareItem(link, index, shift, owner)` exists on Wrath only and always returns false. The stock `GameTooltip_ShowCompareItem` (`GameTooltip.lua:217`) then raises no error and shows no comparison tooltip. This is not the native behavior; the comparison with the worn item is still to do.
 
 ### `SetCompareItem`
 
@@ -47,6 +46,15 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 - [ ] `IsEquippedItem()` is true only while the item that `SetInventoryItem` named is in slot 1 to 19. It is false for a link.
 - [ ] `ResetSecondaryCompareItem` and `AdvanceSecondaryCompareItem` have no visible effect and return nothing.
 - [ ] Known gaps: the stats are the host-supplied ones of [tooltip comparison](tooltip-comparison.md), in label order and not in stat-ID order. An item without supplied stats has no change rows. The rows for damage per second and sockets, and the skipped and hidden stats, are not modeled.
+
+### `SetHyperlinkCompareItem` (Wrath)
+
+`hasComparison = tooltip:SetHyperlinkCompareItem(link, index, shift, owner)` fills one tooltip with the worn item number `index` for the item of `link`. No native source of Wrath was examined, so everything here is INFERRED. The basis is the stock `GameTooltip_ShowCompareItem` (`GameTooltip.lua:217`) and the public API note of patch 2.1.0 (`data/patch-api/sources/2.1.0-api-changes.txt:37`).
+
+- [ ] The result is true if there is that comparison item, else false, and false keeps the tooltip as it is.
+- [ ] Index 1 and 2 are the first and the second tooltip of `SetCompareItem`, with the same slots, rows and script order. The owner does not change.
+- [ ] Each tooltip has the change for its own item, also for a two-hander: Wrath has `ITEM_DELTA_DESCRIPTION`, but no text for two items. The rows use `GREEN_FONT_COLOR` and `RED_FONT_COLOR`, because Wrath has no stat colors and no `TOOLTIP_ITEM_COMPARE_FORMAT`.
+- [ ] UNKNOWN: index 3 and `shift`. The stock code asks for index 3 and passes `shift` = 1 from an item tooltip and nil from the auction house. Index 3 gives false; `shift` and `owner` are not read.
 
 ### Quest rewards
 
@@ -72,7 +80,7 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 
 - `tests/classic_item_tooltips.rs` (Mists, Era, Anniversary)
 - `tests/tooltip_shown_item.rs` (Mists, Era, Anniversary, Wrath)
-- `tests/tooltip_compare_item.rs` (Mists, Era, Anniversary)
+- `tests/tooltip_compare_item.rs` (Mists, Era, Anniversary, Wrath)
 - `tests/classic_merchant.rs` (Mists, Era, Anniversary)
 - `tests/wrath_world_trade/merchant.rs` (Wrath)
 - `tests/wrath_world_trade/quest_tooltips.rs` (Wrath)

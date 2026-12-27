@@ -170,7 +170,7 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
             state,
             metatable,
             "SetHyperlinkCompareItem",
-            set_hyperlink_compare_item,
+            compare::set_hyperlink_compare_item,
         )?;
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {

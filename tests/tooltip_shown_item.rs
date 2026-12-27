@@ -128,16 +128,21 @@ fn only_the_worn_item_that_the_setter_named_is_equipped() {
         .unwrap();
 }
 
-/// Known gap: no worn item is found, so the stock compare function shows nothing more.
 #[cfg(feature = "client-wrath")]
 #[test]
-fn the_compare_method_is_on_tooltips_only_and_finds_no_item() {
+fn the_compare_method_is_on_tooltips_only_and_takes_two_indexes() {
     env()
         .exec(
             r#"
             Tip:SetInventoryItem("player", 1)
             local _, link = Tip:GetItem()
-            assert(Tip:SetHyperlinkCompareItem(link, 1, 1, Tip) == false)
+            local other = CreateFrame("GameTooltip", "CompareTip", UIParent)
+            other:SetOwner(UIParent, "ANCHOR_NONE")
+            assert(other:SetHyperlinkCompareItem(link, 1, 1, Tip) == true)
+            assert(other:GetItem() == GetItemInfo(12640))
+            assert(other:SetHyperlinkCompareItem(link, 2, 1, Tip) == false)
+            assert(other:SetHyperlinkCompareItem(link, 3, 1, Tip) == false)
+            assert(other:GetItem() == GetItemInfo(12640), "false keeps the content")
             AssertItem(12640, "after the compare call")
             assert(CreateFrame("Frame").SetHyperlinkCompareItem == nil)
             "#,

@@ -1,6 +1,7 @@
-//! The worn items beside an item tooltip: `SetCompareItem`.
+//! The worn items beside an item tooltip: `SetCompareItem`, and `SetHyperlinkCompareItem` of
+//! Wrath.
 //!
-//! VERIFIED for Mists (clean room answer 339, part 3); INFERRED for Era and Anniversary.
+//! VERIFIED for Mists (clean room answer 339, part 3); INFERRED for Era, Anniversary and Wrath.
 //! Contract: `docs/specs/classic-item-tooltips.md`.
 
 use super::content::{
@@ -11,16 +12,43 @@ use super::owner::{own_in_place, usage_error};
 use super::pet_totem::{colored_line, global_text};
 use super::shown_item::shown_link;
 use crate::c_api::c_tooltip_comparison::{WornComparison, link_stat_changes, worn_comparison};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::global_colors::client_color_argb;
 use crate::lua_api::globals::inventory_probes::inventory_item_link;
 use crate::lua_api::globals::missing_surface::tooltip_info::format_text;
 use crate::lua_api::methods::{borrow_state, create_string, frame_id_from_stack};
 use crate::lua_api::tooltip::TooltipLine;
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 const SIGNATURE: &str = "SetCompareItem(shoppingTooltipTwo, primaryMouseover)";
+
+/// The names of the colors and the format of a change row.
+struct Style {
+    heading: &'static str,
+    increase: &'static str,
+    decrease: &'static str,
+    /// `None`: the global string `TOOLTIP_ITEM_COMPARE_FORMAT`.
+    change_format: Option<&'static str>,
+}
+
+/// Wrath has neither the stat colors nor the format string, so its style is INFERRED.
+const STYLE: Style = if matches!(ACTIVE, ClientProfile::Wrath) {
+    Style {
+        heading: "GRAY_FONT_COLOR",
+        increase: "GREEN_FONT_COLOR",
+        decrease: "RED_FONT_COLOR",
+        change_format: Some("|c%s%c%s|r %s"),
+    }
+} else {
+    Style {
+        heading: "DISABLED_FONT_COLOR",
+        increase: "INCREASE_STAT_COLOR",
+        decrease: "DECREASE_STAT_COLOR",
+        change_format: None,
+    }
+};
 
 /// `firstShown, secondShown = first:SetCompareItem(second, source)`. A false result leaves
 /// that tooltip as it is.
@@ -45,6 +73,29 @@ pub(super) fn set_compare_item(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(worn.is_some()));
     state.push(Val::Bool(second_shown));
     Ok(2)
+}
+
+/// `hasComparison = tooltip:SetHyperlinkCompareItem(link, index, shift, owner)` of Wrath: the
+/// worn item number `index` for the item of `link`. INFERRED: index 1 and 2 are the first and
+/// the second tooltip of `SetCompareItem`. No source shows what index 3 and `shift` select, so
+/// index 3 finds no item, and `shift` and `owner` are not read.
+pub(super) fn set_hyperlink_compare_item(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let link = String::from_stack(state, 2)?;
+    let index = i32::from_stack(state, 3)?;
+    let worn = worn_comparison(&*borrow_state(state)?, &link);
+    let slot = worn.and_then(|worn| match index {
+        1 => Some(worn.first),
+        2 => worn.second,
+        _ => None,
+    });
+    if let Some(slot) = slot {
+        clear(state, tooltip_id)?;
+        show_worn_item(state, tooltip_id, slot)?;
+        add_change_rows(state, tooltip_id, &link, slot, None)?;
+    }
+    state.push(Val::Bool(slot.is_some()));
+    Ok(1)
 }
 
 fn tooltip_argument(state: &LuaState, tooltip_id: u64, index: i32) -> LuaResult<u64> {
@@ -107,7 +158,7 @@ fn clear(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
 
 fn show_worn_item(state: &mut LuaState, tooltip_id: u64, slot: i32) -> LuaResult<()> {
     let heading = named_text(state, "CURRENTLY_EQUIPPED")?;
-    let heading = colored_line(state, heading, "DISABLED_FONT_COLOR")?;
+    let heading = colored_line(state, heading, STYLE.heading)?;
     let args = [create_string(state, "player"), Val::Num(f64::from(slot))];
     let tooltip = c_tooltip_info_method(state, "GetInventoryItem", &args)?;
     apply_item_below_heading_then_show(state, tooltip_id, tooltip, heading)?;
@@ -162,9 +213,9 @@ fn change_heading(state: &mut LuaState, combined: bool) -> LuaResult<Vec<Tooltip
 
 fn change_row(state: &mut LuaState, stat: &str, amount: i64) -> LuaResult<TooltipLine> {
     let (color, sign) = if amount > 0 {
-        ("INCREASE_STAT_COLOR", b'+')
+        (STYLE.increase, b'+')
     } else {
-        ("DECREASE_STAT_COLOR", b'-')
+        (STYLE.decrease, b'-')
     };
     let color = client_color_argb(state, color)
         .ok_or_else(|| runtime_error(format!("SetCompareItem requires {color}")))?;
@@ -174,7 +225,10 @@ fn change_row(state: &mut LuaState, stat: &str, amount: i64) -> LuaResult<Toolti
         create_string(state, &amount.unsigned_abs().to_string()),
         create_string(state, stat),
     ];
-    let format = named_text(state, "TOOLTIP_ITEM_COMPARE_FORMAT")?;
+    let format = match STYLE.change_format {
+        Some(format) => format.to_owned(),
+        None => named_text(state, "TOOLTIP_ITEM_COMPARE_FORMAT")?,
+    };
     let text = format_text(state, &format, &args)?;
     colored_line(state, text, "HIGHLIGHT_FONT_COLOR")
 }
