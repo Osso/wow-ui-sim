@@ -106,13 +106,19 @@ const ASSERTIONS: &str = r#"
     end
     function ITCheck(level, ...)
         local data = ITData(C_TooltipInfo.GetItemByID(...))
-        -- R80 Q2: four preserved header rows plus four explicitly supplied stat rows.
-        assert(data.id == 211995 and #data.lines == 8,
-            'headers plus supplied stat rows: id='..tostring(data.id)..', count='..#data.lines)
+        -- R80 Q2: five item rows plus four explicitly supplied stat rows.
+        assert(data.id == 211995 and #data.lines == 9,
+            'item rows plus supplied stat rows: id='..tostring(data.id)..', count='..#data.lines)
         assert(data.lines[1].type == 22 and data.lines[1].leftText == "Entombed Seraph's Sabatons")
         assert(data.lines[2].type == 31 and data.lines[2].leftText == 'Item Level '..level)
         assert(data.lines[3].type == 21 and data.lines[3].leftText == 'Feet')
-        assert(data.lines[4].type == 20 and data.lines[4].leftText == ITEM_BIND_ON_PICKUP)
+        -- Plate of quality 4 for the feet, calculated from the 12.1.5.70783 armor tables.
+        local armor = {
+            [571]='1,887', [601]='2,472', [602]='2,494', [603]='2,517', [604]='2,540', [605]='2,563',
+            [606]='2,586', [607]='2,610', [608]='2,634', [609]='2,658', [610]='2,682',
+        }
+        assert(data.lines[4].type == 0 and data.lines[4].leftText == armor[level]..' Armor')
+        assert(data.lines[5].type == 20 and data.lines[5].leftText == ITEM_BIND_ON_PICKUP)
         local name = ITRGB(data.lines[1].leftColor)
         assert(name)
         -- D56 packed bytes 163/54/237 multiplied by float32 1/255.
@@ -129,18 +135,19 @@ const ASSERTIONS: &str = r#"
         local labels = {ITEM_MOD_STRENGTH_SHORT, ITEM_MOD_STAMINA_SHORT,
             ITEM_MOD_MASTERY_RATING_SHORT, ITEM_MOD_VERSATILITY}
         for i,label in ipairs(labels) do
-            local line = data.lines[i+4]
+            local line = data.lines[i+5]
             local value = supplied[level][i]
             assert(line.type == 13 and line.leftText == '+'..value..' '..label, 'R80 supplied final amount')
             local rgb = ITRGB(line.leftColor)
             assert(rgb and rgb[2] > rgb[1] and line.leftColor.a == nil, 'D56 RGB green stat')
         end
         if ITBase then
-            -- Compare every existing DTO field; only level/stat text may differ.
+            -- Compare every existing DTO field; only level/armor/stat text may differ.
             local texts = {}
             for i,line in ipairs(data.lines) do texts[i] = line.leftText end
             data.lines[2].leftText = ITBase.lines[2].leftText
-            for i=5,8 do data.lines[i].leftText = ITBase.lines[i].leftText end
+            data.lines[4].leftText = ITBase.lines[4].leftText
+            for i=6,9 do data.lines[i].leftText = ITBase.lines[i].leftText end
             ITEqual(data, ITBase)
             for i,line in ipairs(data.lines) do line.leftText = texts[i] end
         end
@@ -449,17 +456,17 @@ fn default_no_map_is_meaningful_base_catalog_not_a_missing_provider() {
 }
 
 #[test]
-fn context_without_final_stat_inputs_preserves_only_four_header_rows() {
+fn context_without_final_stat_inputs_preserves_only_five_item_rows() {
     let env = seeded_env();
     env.state().borrow_mut().item_tooltip_inputs.clear();
     env.exec(
         r#"
-        -- R80 Q2: 8 becomes 4 only because the four unsupplied stat rows are omitted.
+        -- R80 Q2: 9 becomes 5 only because the four unsupplied stat rows are omitted.
         for _,data in ipairs({C_TooltipInfo.GetItemByID(211995),
             C_TooltipInfo.GetItemByID(211995,nil,1)}) do
-            assert(#data.lines == 4)
+            assert(#data.lines == 5)
             assert(data.lines[1].leftText == "Entombed Seraph's Sabatons")
-            assert(data.lines[4].leftText == ITEM_BIND_ON_PICKUP)
+            assert(data.lines[5].leftText == ITEM_BIND_ON_PICKUP)
         end
     "#,
     )
@@ -470,7 +477,7 @@ fn context_without_final_stat_inputs_preserves_only_four_header_rows() {
 fn context_one_changes_level_and_derived_stats_preserving_every_other_value() {
     probe(
         &seeded_env(),
-        "local a=ITCheck(601,211995,nil,1); assert(a.lines[5].leftText ~= ITBase.lines[5].leftText)",
+        "local a=ITCheck(601,211995,nil,1); assert(a.lines[6].leftText ~= ITBase.lines[6].leftText)",
     );
 }
 
