@@ -159,25 +159,30 @@ pub(super) struct SingleStrataEmit<'a> {
     elapsed_secs: f64,
 }
 
+/// Id, rect, clip rect and effective alpha.
+pub(super) type RenderListEntry = (
+    u64,
+    wow_ui_sim::LayoutRect,
+    Option<wow_ui_sim::LayoutRect>,
+    f32,
+);
+
 /// Build the render list: visible frames with resolved rects and effective alpha.
 pub(super) fn build_render_list(
     bucket: &[u64],
     registry: &wow_ui_sim::widget::WidgetRegistry,
     screen_size: (f32, f32),
-) -> Vec<(
-    u64,
-    wow_ui_sim::LayoutRect,
-    Option<wow_ui_sim::LayoutRect>,
-    f32,
-)> {
+) -> Vec<RenderListEntry> {
     let mut list = Vec::new();
     let mut offsets = wow_ui_sim::layout::ScrollOffsetCache::default();
     for &id in bucket {
-        let Some(f) = registry.get(id) else { continue };
-        if !has_renderable_rect(registry, f, id) {
+        let Some(f) = rect_owner(registry, id) else {
+            continue;
+        };
+        if !has_renderable_rect(registry, f, f.id) {
             continue;
         }
-        let rect = render_rect_for_frame(f, registry, id, screen_size, &mut offsets);
+        let rect = render_rect_for_frame(f, registry, f.id, screen_size, &mut offsets);
         let clip_rect = resolve_clip_rect(id, registry, &mut offsets);
         let eff_alpha = resolve_eff_alpha(f, registry);
         if eff_alpha <= 0.0 {
@@ -189,6 +194,17 @@ pub(super) fn build_render_list(
         list.push((id, rect, clip_rect, eff_alpha));
     }
     list
+}
+
+/// The frame whose rect and alpha `id` is drawn with: a Cooldown part is drawn
+/// where its Cooldown is.
+fn rect_owner(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+    id: u64,
+) -> Option<&wow_ui_sim::widget::Frame> {
+    let frame = registry.get(id)?;
+    let owner = registry.cooldown_part(frame).map(|(cooldown, _)| cooldown);
+    Some(owner.unwrap_or(frame))
 }
 
 /// Lines, deformed textures and animated regions can reach a clip that their

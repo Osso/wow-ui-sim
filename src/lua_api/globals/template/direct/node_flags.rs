@@ -3,6 +3,7 @@
 //! Every node applies them the same way: the intrinsic node, each template and
 //! then the element. An absent attribute changes nothing.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::xml::FrameXml;
 
@@ -35,9 +36,7 @@ fn set_node_flags(state: &mut SimState, frame_id: u64, node: &FrameXml) {
     if let Some(toplevel) = node.toplevel {
         state.set_frame_toplevel(frame_id, toplevel);
     }
-    if let Some(flattens) = node.flatten_render_layers {
-        state.set_frame_flattens_render_layers(frame_id, flattens);
-    }
+    set_render_group_flags(state, frame_id, node);
     if let Some(clamped) = node.clamped_to_screen {
         state.widgets.set_screen_clamp_enabled(frame_id, clamped);
     }
@@ -52,6 +51,20 @@ fn set_node_flags(state: &mut SimState, frame_id: u64, node: &FrameXml) {
     }
     if let Some(dont_save) = node.dont_save_position {
         frame.dont_save_position = dont_save;
+    }
+}
+
+/// `flattenRenderLayers` and `frameBuffer` make a render group. The Wrath schema
+/// declares neither attribute, so Wrath ignores them.
+fn set_render_group_flags(state: &mut SimState, frame_id: u64, node: &FrameXml) {
+    if ACTIVE == ClientProfile::Wrath {
+        return;
+    }
+    if let Some(flattens) = node.flatten_render_layers {
+        state.set_frame_flattens_render_layers(frame_id, flattens);
+    }
+    if let Some(enabled) = node.frame_buffer {
+        state.set_frame_is_frame_buffer(frame_id, enabled);
     }
 }
 

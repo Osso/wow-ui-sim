@@ -9,7 +9,6 @@ use wow_ui_sim::widget::WidgetType;
 /// Frame names excluded from hit testing (full-screen or non-interactive overlays).
 pub const HIT_TEST_EXCLUDED: &[&str] = &[
     "UIParent",
-    "Minimap",
     "WorldFrame",
     "DEFAULT_CHAT_FRAME",
     "ChatFrame1",
@@ -20,15 +19,15 @@ pub const HIT_TEST_EXCLUDED: &[&str] = &[
 static HIT_TEST_EXCLUDED_NAMES: LazyLock<FxHashSet<&'static str>> =
     LazyLock::new(|| HIT_TEST_EXCLUDED.iter().copied().collect());
 
-/// Frame position in the flattened, low-to-high render buckets.
+/// Frame position in the flattened, low-to-high mouse list.
 pub type HitOrderKey = usize;
 
 /// Result of collecting frames for hit testing.
 ///
 /// Rects are in unscaled WoW coordinates (caller applies UI_SCALE).
 pub struct CollectedFrames {
-    /// Frames eligible for hit testing with their render-order key, sorted
-    /// by the renderer's bucket order (low to high).
+    /// Frames eligible for hit testing with their mouse-list key, sorted
+    /// from the bottom of the list to the top.
     pub hittable: Vec<(u64, HitOrderKey, wow_ui_sim::LayoutRect)>,
 }
 
@@ -93,60 +92,6 @@ fn count_subtree_frames(registry: &wow_ui_sim::widget::WidgetRegistry, root_id: 
     count
 }
 
-/// Sort key type for frame rendering order within a strata bucket.
-pub type IntraStrataKey = (i32, i32, u64, u8, i32, i32, u8, u64);
-
-/// Intra-strata sort key for rendering order within the same frame strata.
-///
-/// In WoW, regions (Texture/FontString) render as part of their parent frame,
-/// not independently. Regions use their parent's frame_level and group with
-/// their parent via `parent_id`, ensuring all regions of a frame render
-/// immediately after that frame (before any higher-level content).
-///
-/// Non-regions sort by raw `frame_level`, then `raise_order` as a same-level
-/// tie-breaker. Retail does not expose or apply Raise()/Lower() as a way to
-/// cross raw frame levels in the simple sibling probes.
-/// Regions follow the same parent ordering within the same parent draw
-/// layer so later-created overlays do not get buried under earlier background
-/// textures. FontStrings (type_flag=1) render above Textures (type_flag=0) in
-/// the same draw layer per WoW rules.
-pub fn intra_strata_sort_key(
-    f: &wow_ui_sim::widget::Frame,
-    id: u64,
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-) -> IntraStrataKey {
-    if matches!(
-        f.widget_type,
-        WidgetType::Texture | WidgetType::FontString | WidgetType::Line
-    ) {
-        let (parent_frame_level, parent_raise_order, parent_id) = f
-            .parent_id
-            .and_then(|pid| {
-                registry
-                    .get(pid)
-                    .map(|p| (p.frame_level, p.raise_order, pid))
-            })
-            .unwrap_or((f.frame_level, f.raise_order, id));
-        let type_flag = if f.widget_type == WidgetType::FontString {
-            1u8
-        } else {
-            0u8
-        };
-        (
-            parent_frame_level,
-            parent_raise_order,
-            parent_id,
-            1,
-            f.draw_layer as i32,
-            f.draw_sub_layer,
-            type_flag,
-            id,
-        )
-    } else {
-        (f.frame_level, f.raise_order, id, 0, 0, 0, 0, 0)
-    }
-}
-
 /// Build a hit-test list from the widget registry.
 ///
 /// Returns visible, mouse-enabled frames in the supplied render order,
@@ -155,9 +100,9 @@ pub fn intra_strata_sort_key(
 /// frames still receive mouse events.
 pub fn collect_hittable_frames(
     registry: &wow_ui_sim::widget::WidgetRegistry,
-    strata_buckets: &[Vec<u64>],
+    mouse_buckets: &[Vec<u64>],
 ) -> CollectedFrames {
-    let hittable = strata_buckets
+    let hittable = mouse_buckets
         .iter()
         .flatten()
         .enumerate()
@@ -247,7 +192,6 @@ fn registration_set_matches(
 mod tests {
     #[cfg(feature = "gui")]
     use super::collect_subtree_ids;
-    use super::intra_strata_sort_key;
     use wow_ui_sim::widget::{AnchorPoint, Frame, WidgetRegistry, WidgetType};
 
     #[cfg(feature = "gui")]
@@ -429,42 +373,6 @@ mod tests {
         );
         registry.add_child(parent, id);
         id
-    }
-
-    #[test]
-    fn later_created_regions_sort_after_earlier_regions_in_same_layer() {
-        let mut registry = WidgetRegistry::new();
-
-        let parent = Frame::new(WidgetType::Frame, Some("Parent".to_string()), None);
-        let parent_id = parent.id;
-        registry.register(parent);
-
-        let first = Frame::new(
-            WidgetType::Texture,
-            Some("First".to_string()),
-            Some(parent_id),
-        );
-        let first_id = first.id;
-        registry.register(first);
-        registry.add_child(parent_id, first_id);
-
-        let second = Frame::new(
-            WidgetType::Texture,
-            Some("Second".to_string()),
-            Some(parent_id),
-        );
-        let second_id = second.id;
-        registry.register(second);
-        registry.add_child(parent_id, second_id);
-
-        let first_key = intra_strata_sort_key(registry.get(first_id).unwrap(), first_id, &registry);
-        let second_key =
-            intra_strata_sort_key(registry.get(second_id).unwrap(), second_id, &registry);
-
-        assert!(
-            first_key < second_key,
-            "later-created texture should sort later/on top within the same parent layer"
-        );
     }
 
     fn register_hittable_frame(registry: &mut WidgetRegistry, name: &str, x: i32) -> u64 {

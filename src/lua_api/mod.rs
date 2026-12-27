@@ -65,6 +65,7 @@ pub mod state;
 mod state_defaults;
 pub(crate) mod state_frame_level;
 mod state_hit_grid;
+mod state_raise;
 pub(crate) mod state_render;
 pub(crate) mod state_types;
 pub(crate) mod string_format;

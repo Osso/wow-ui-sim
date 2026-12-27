@@ -6,6 +6,7 @@ mod anchor_edits;
 mod frame_storage;
 mod pixel_scale;
 mod region_animation;
+mod render_groups;
 mod screen_clamp;
 mod size_changes;
 
@@ -17,6 +18,8 @@ use super::{Frame, WidgetType};
 use crate::lua_api::animation::AnimationType;
 pub use anchor::AnchorCyclePath;
 pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
+pub use render_groups::CooldownPart;
+pub(crate) use render_groups::{is_region, is_strata_root_boundary, starts_render_group};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 
@@ -85,6 +88,8 @@ pub struct WidgetRegistry {
     all_event_listeners: FxHashSet<u64>,
     /// Frame IDs whose visual properties changed since last render.
     render_dirty_ids: RefCell<FxHashSet<u64>>,
+    /// Strata that a moved subtree left; the next dirty batch includes them.
+    render_dirty_strata: std::cell::Cell<u16>,
     /// Dirty provenance captured while a specific script/method is running.
     render_dirty_sources: RefCell<FxHashMap<u64, FxHashSet<RenderDirtySource>>>,
     /// Current source context for dirty attribution.
@@ -491,9 +496,45 @@ impl WidgetRegistry {
         };
         if new_link {
             self.copy_window_movement_context(child_id, Some(parent_id));
+            self.inherit_raised(child_id, Some(parent_id));
         }
         self.propagate_effective_alpha(child_id, parent_eff_alpha);
         self.propagate_effective_scale(child_id, parent_eff_scale);
+    }
+
+    /// `SetParent` and construction: the moved frame takes the value of its new
+    /// parent, zero without one, by the walk of a raise (answer 210).
+    pub(crate) fn inherit_raised(&mut self, child_id: u64, parent_id: Option<u64>) {
+        let value = parent_id
+            .and_then(|id| self.widgets.get(&id))
+            .map_or(0, |parent| parent.raised);
+        self.spread_raised(child_id, value);
+    }
+
+    /// Write `value` to `root` and downward. A child with a strata other than its
+    /// parent's is skipped with its subtree. A frame that holds `value` already
+    /// ends the walk there. Only this function writes `Frame::raised` (answers
+    /// 208, section 5, and 210). Returns whether a value changed.
+    pub(crate) fn spread_raised(&mut self, root: u64, value: u64) -> bool {
+        let mut changed = false;
+        let mut queue = vec![root];
+        while let Some(id) = queue.pop() {
+            let Some(frame) = self.widgets.get_mut(&id).filter(|f| f.raised != value) else {
+                continue;
+            };
+            frame.raised = value;
+            changed = true;
+            let (strata, children) = (frame.frame_strata, frame.children.clone());
+            queue.extend(children.into_iter().filter(|child| {
+                self.widgets
+                    .get(child)
+                    .is_some_and(|child| child.frame_strata == strata)
+            }));
+        }
+        if changed {
+            self.mark_visual_dirty(root);
+        }
+        changed
     }
 
     fn reparent_child_if_needed(&mut self, parent_id: u64, child_id: u64) {
@@ -671,6 +712,7 @@ impl WidgetRegistry {
 
     fn build_render_dirty_batch(&self, ids: &mut FxHashSet<u64>) -> RenderDirtyBatch {
         let (strata_mask, has_sentinel) = self.render_dirty_mask(ids);
+        let strata_mask = strata_mask | self.render_dirty_strata.take();
         let frame_ids = Self::drain_render_dirty_ids(ids, has_sentinel);
 
         RenderDirtyBatch {
@@ -721,24 +763,10 @@ impl WidgetRegistry {
         std::mem::take(&mut *self.render_dirty_sources.borrow_mut())
     }
 
-    /// Return the strata bitmask for a single frame ID.
-    ///
-    /// Regions (Texture, FontString, Line) use their parent's strata.
+    /// Return the bit of the strata bucket that draws a frame ID.
     fn strata_bit_for(&self, id: u64) -> u16 {
-        let Some(f) = self.widgets.get(&id) else {
-            return 0;
-        };
-        let strata = match f.widget_type {
-            super::WidgetType::Texture
-            | super::WidgetType::FontString
-            | super::WidgetType::Line => f
-                .parent_id
-                .and_then(|pid| self.widgets.get(&pid))
-                .map(|p| p.frame_strata)
-                .unwrap_or(f.frame_strata),
-            _ => f.frame_strata,
-        };
-        1u16 << strata.as_index()
+        self.draw_strata(id)
+            .map_or(0, |strata| 1u16 << strata.as_index())
     }
 
     /// Set a widget's visibility flag and mark it visually dirty.

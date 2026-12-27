@@ -9,7 +9,7 @@ use super::update::{
     TickStageTimings, log_slow_tick, request_redraw_task, should_drop_stale_timer_tick,
 };
 use super::update_helpers::{
-    apply_hit_grid_batch, get_checked_attribute, is_toggleable_checkbutton,
+    apply_hit_grid_batch, build_hit_grid, get_checked_attribute, is_toggleable_checkbutton,
 };
 
 struct TimerTickOutcome {
@@ -226,14 +226,11 @@ impl App {
         let Some(grid) = grid_ref.as_mut() else {
             return;
         };
-        let buckets = state
-            .get_strata_buckets()
-            .expect("hit-grid updates require current render buckets")
-            .clone();
+        let (widgets, mouse_buckets) = state.mouse_order();
         apply_hit_grid_batch(
             grid,
-            &state.widgets,
-            &buckets,
+            widgets,
+            mouse_buckets,
             hit_grid_roots.into_iter().chain(layout_roots),
             &changes,
         );
@@ -312,13 +309,7 @@ impl App {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
-        let Some(strata_buckets) = state.get_strata_buckets().cloned() else {
-            return;
-        };
-        let collected =
-            super::frame_collect::collect_hittable_frames(&state.widgets, &strata_buckets);
-        let hittable = super::strata_emit::build_hittable_rects(&collected, &state.widgets);
-        let grid = super::hit_grid::HitGrid::new(hittable, size.width, size.height);
+        let grid = build_hit_grid(&mut state, size.width, size.height);
         *self.cached_hittable.borrow_mut() = Some(grid);
     }
 

@@ -329,33 +329,35 @@ The simulator ignores the `BLIZZARD` input token; it does not participate as a d
 BACKGROUND < BORDER < ARTWORK < OVERLAY < HIGHLIGHT
 ```
 
-### Sorting Logic (`src/lua_api/state_render.rs`)
+### Sorting Logic (`src/lua_api/state_render.rs`, `state_render_order.rs`)
 
-The simulator builds one bucket per frame strata. Ordinary frames and regions retain
-raw frame-level ordering; `raise_order` is only a tie-breaker between siblings with
-the same raw frame level, and `Raise()`/`Lower()` cannot move a frame across a
-higher- or lower-level sibling.
+The simulator builds one bucket per frame strata and sorts it by one key per listed
+frame or region (contract: [render groups](specs/toplevel-render-groups.md)):
 
-`toplevel="true"` uses a separate monotonic active show-order sequence. Showing a
-top-level frame assigns the next sequence value; hiding removes it, and showing it
-again assigns a newer value. This is intentionally separate from `raise_order`.
-After normal per-strata emission, IDs belonging to a top-level frame are grouped by their nearest top-level ancestor while walking through intermediate strata. This applies even before that owner has a positive active show-order value. Each group is emitted contiguously at the owner's raw strata, with the owner anchored first. Thus a `HIGH` child of an unraised `LOW` top-level parent remains in the LOW group behind independent `MEDIUM`; an independent `HIGH`, `DIALOG`, plain `TOOLTIP`, or actual `GameTooltip` retains its own higher-strata group. Top-level visibility changes rebuild the affected bucket grouping; ordinary shows may use the incremental repair path. A `SetParent` change also invalidates the cached grouping and hit eligibility even if the moved frame's raw strata is unchanged, so a stale prior owner cannot determine its draw or input rank. `UIParent` and `WorldFrame` remain strata-root boundaries.
+- Entry: strata, raised value, frame level, layer, sublevel, creation order, ID. A
+  region takes strata, raised value and level from its parent.
+- Layers from the bottom: render group, frame slot with a fill or backdrop, then
+  `BACKGROUND` to `HIGHLIGHT`. A font string is above each texture sublevel of its
+  layer. Slots that draw text (EditBox, GameTooltip, MessageFrame, SimpleHTML,
+  CheckButton) are at the top of `ARTWORK`.
+- A Cooldown draws swipe and bling with the key of an `ARTWORK` 0 texture, above
+  such textures (simulator choice). Its edge is a Texture region in `OVERLAY` 0,
+  created by `SetEdgeTexture`, and its countdown text is the FontString region
+  in `OVERLAY`; both draw in the rect of the Cooldown.
+- Key: the group entry of each enclosing render group, outermost first, then the
+  own entry. Groups are toplevel, flattened, frame-buffer, clipping and
+  scroll-child frames. The first entry selects the bucket, so a member of another
+  strata stays with its group. `UIParent` and `WorldFrame` are never groups.
 
-This boundary comes from the controlled retail 12.1.0.69587 capture at physical 1440-pixel display height, not a 768-unit logical canvas: case 1 is blue and cases 2–5 red in created, hide/show, and Raise phases (`/tmp/pi-native-control-pixels.json`). Raw raised values are transition observations, not global z-index values.
-
-Within ordinary content, DFS determines frame slots and same-key ties. The final
-bucket orders ordinary region slots in each render group by owner strata and
-level, then draw layer and effective sublevel (FontString: +8). Nested
-render groups (top-level, flattened, clipped, and scroll-child frames) isolate
-this order. EditBox and GameTooltip subtrees retain their special emitter order.
-The cached DFS buckets remain available for contiguous subtree repairs; the same
-region-order pass derives the render and hit-test buckets after every repair.
+A change of raised value, level, strata, parent, layer or group flag drops the
+buckets; the next access sorts again. Show and hide keep them: the IDs of the
+subtree are removed, then the shown ones are merged at their key positions. The
+sort does not run for a frame draw without such a change.
 
 **VERIFIED (prior native evidence R14, relayed in R88h78):** ordinary render commands
 in a shared group sort by priority, strata, raised value, level, layer and effective
-sublevel. Native fully equal-key order is not established. The simulator preserves
-its existing DFS ties and frame-slot ordering; it does not implement a new global
-frame-level sort.
+sublevel. The order at fully equal keys is a simulator choice.
+
 
 ---
 
@@ -365,15 +367,15 @@ frame-level sort.
 
 ### Excluded Frames (`frame_collect.rs` lines 10-19)
 
-`HIT_TEST_EXCLUDED`: `UIParent`, `Minimap`, `WorldFrame`, `DEFAULT_CHAT_FRAME`, `ChatFrame1`, `EventToastManagerFrame`, `EditModeManagerFrame`
+`HIT_TEST_EXCLUDED`: `UIParent`, `WorldFrame`, `DEFAULT_CHAT_FRAME`, `ChatFrame1`, `EventToastManagerFrame`, `EditModeManagerFrame`
 
 ### Hit-Test Building (`frame_collect.rs` lines 156-190)
 
-`collect_hittable_frames()` filters visible, mouse-enabled, non-excluded frames. Hit ordering consumes flattened render-bucket rank rather than reconstructing raw strata/level order, so grouped descendants cannot steal input through an independent panel. The rank persists through coalesced Hide→Show and is invalidated when reparenting changes owner groups.
+`collect_hittable_frames()` filters visible, mouse-enabled, non-excluded frames. Hit order is the rank in `SimState::mouse_order()`, a second sorted list next to the draw buckets (`src/lua_api/state_render_order.rs`): the same group keys without draw layers, so grouped descendants cannot take input through an independent panel. At a full tie the deeper frame wins (simulator choice), then the earlier `Frame::mouse_entry`. Both lists are cached and invalidated together.
 
-### Query (`view/hit_testing.rs` lines 34-47)
+### Query (`view/hit_testing.rs`)
 
-`hit_test()` asks `HitGrid::topmost_matching_at()` for the topmost mouse-accepting frame, then descends to the deepest eligible child under the pointer.
+Each selector takes the topmost grid frame that is eligible for the input and that the pointer reaches (line test and clipping ancestors). A parent above its child takes the input; parents and children have no precedence of their own. Motion stops at the topmost mouse-accepting frame: a click-only frame there gives no hover.
 
 ---
 

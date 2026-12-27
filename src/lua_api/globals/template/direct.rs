@@ -679,24 +679,19 @@ pub fn apply_xml_set_all_points(
     }
 }
 
-/// Resolve and apply protected from template chain + instance XML.
+/// Apply `protected`: an applied `true` stays, a later `false` does not remove it.
 pub fn apply_xml_protected(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
 ) {
-    let protected = frame.protected.or_else(|| {
-        if inherits.is_empty() {
-            return None;
-        }
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .find_map(|e| e.frame.protected)
-    });
-    if protected == Some(true)
-        && let Some(f) = state.borrow_mut().widgets.get_mut_visual(frame_id)
-    {
+    let protected = frame.protected == Some(true)
+        || (!inherits.is_empty()
+            && crate::xml::get_template_chain(inherits)
+                .iter()
+                .any(|entry| entry.frame.protected == Some(true)));
+    if protected && let Some(f) = state.borrow_mut().widgets.get_mut_visual(frame_id) {
         f.is_protected = true;
     }
 }
@@ -829,6 +824,31 @@ fn merge_size(
         if let Some(y) = y {
             *height = Some(y);
         }
+    }
+}
+
+#[cfg(all(test, not(feature = "client-wrath")))]
+mod render_group_flag_tests {
+    use super::{SimState, apply_node_flags};
+    use crate::widget::{Frame, FrameStrata, WidgetType};
+    use crate::xml::FrameXml;
+
+    #[test]
+    fn xml_group_flags_dirty_every_strata_like_the_lua_setters() {
+        let mut sim = SimState::default();
+        let frame = Frame::new(WidgetType::Frame, None, None);
+        let id = frame.id;
+        sim.widgets.register(frame);
+        let _ = sim.widgets.take_render_dirty();
+
+        let node = FrameXml {
+            flatten_render_layers: Some(true),
+            ..FrameXml::default()
+        };
+        apply_node_flags(&mut sim, id, &node);
+
+        let every_strata = (1u16 << FrameStrata::COUNT) - 1;
+        assert_eq!(sim.widgets.take_render_dirty(), every_strata);
     }
 }
 

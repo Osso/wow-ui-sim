@@ -779,9 +779,14 @@ fn protected_transition_raise() {
     assert_protected_transition(
         "Frame",
         "Raise",
-        "frame:SetToplevel(true); frame:Show(); local previous = frame:GetRaisedFrameLevel()",
+        // A raise of the frame that is already on top does nothing (answer 208,
+        // section 5), so `other` takes the top before each checked Raise.
+        "frame:SetToplevel(true); frame:Show(); \
+         local other = CreateFrame('Frame', nil, UIParent); other:SetToplevel(true); \
+         other:Hide(); other:Show(); local previous = frame:GetRaisedFrameLevel()",
         "frame:Raise()",
-        "frame:Raise(); previous = frame:GetRaisedFrameLevel()",
+        "other:Hide(); other:Show(); frame:Raise(); previous = frame:GetRaisedFrameLevel(); \
+         other:Hide(); other:Show()",
         "frame:Raise()",
         "frame:GetRaisedFrameLevel() > previous",
         "frame:GetRaisedFrameLevel() == previous",
@@ -801,6 +806,8 @@ fn protected_lower_preserves_hit_order_in_combat() {
             frame:SetFrameStrata('DIALOG')
             frame:SetFrameLevel(100)
             frame:EnableMouse(true)
+            -- Raise and Lower act on toplevel frames only (answer 208, section 5).
+            frame:SetToplevel(true)
             frame:Show()
         end
         target:Raise()

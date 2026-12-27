@@ -4,11 +4,7 @@ How the simulator determines which frame is under the mouse cursor.
 
 ## Algorithm
 
-Hit testing runs on every mouse event (move, click, scroll) in two phases:
-
-**Phase 1 — Grid lookup.** A `HitGrid` indexes the hittable frames in render order. The selector finds the topmost candidate at the pointer for the current input event.
-
-**Phase 2 — Drill down.** The selector descends through visible children, using scrolled bounds and clipping. The child must qualify for the current input event to become the target.
+A `HitGrid` indexes the hittable frames in render order. For each mouse event the selector takes the topmost frame at the pointer that is eligible for the input and that the pointer reaches (line test and clipping ancestors). There is no descent from a parent into its children.
 
 ## Hittable Frame Conditions
 

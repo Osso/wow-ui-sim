@@ -31,32 +31,13 @@ impl ScriptInput {
     }
 
     pub(crate) fn switch_on(self, sim: &mut SimState, frame_id: u64) {
-        let Some(frame) = sim.widgets.get_mut(frame_id) else {
-            return;
-        };
-        let changes_hit_grid = match self {
-            Self::Mouse => {
-                let was_on = frame.mouse_enabled && frame.mouse_motion_enabled;
-                frame.set_mouse_enabled(true);
-                !was_on
-            }
-            Self::Wheel => !std::mem::replace(&mut frame.mouse_wheel_enabled, true),
-            Self::Keyboard => {
-                frame.keyboard_enabled = true;
-                false
-            }
-            Self::GamePadButton => {
-                frame.gamepad_button_enabled = true;
-                false
-            }
-            Self::GamePadStick => {
-                frame.gamepad_stick_enabled = true;
-                false
-            }
-        };
-        if changes_hit_grid {
-            sim.queue_hit_grid_eligibility_change(frame_id);
-        }
+        sim.change_hit_grid_input(frame_id, |frame| match self {
+            Self::Mouse => frame.set_mouse_enabled(true),
+            Self::Wheel => frame.mouse_wheel_enabled = true,
+            Self::Keyboard => frame.keyboard_enabled = true,
+            Self::GamePadButton => frame.gamepad_button_enabled = true,
+            Self::GamePadStick => frame.gamepad_stick_enabled = true,
+        });
     }
 }
 

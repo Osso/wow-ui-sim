@@ -24,6 +24,13 @@ fn refresh_hovered_button_fonts(env: &wow_ui_sim::lua_api::WowLuaEnv, hovered: [
     }
 }
 
+fn fire_right_click_on_down(env: &wow_ui_sim::lua_api::WowLuaEnv, frame_id: u64) {
+    for script in ["OnClick", "PostClick"] {
+        let args = vec![env.lua_string_static("RightButton"), Val::Bool(true)];
+        let _ = env.fire_script_handler(frame_id, script, args);
+    }
+}
+
 impl App {
     pub(super) fn handle_mouse_move(&mut self, pos: Point) {
         let previous_pos = self.mouse_position;
@@ -297,6 +304,7 @@ impl App {
         let clicks_on_down = self.frame_clicks_on_edge(frame_id, "LeftButton", true);
         let env = self.env.borrow();
         let button_val = env.lua_string_static("LeftButton");
+        env.state().borrow_mut().raise_frame(frame_id);
         if self.frame_mouse_on_edge(frame_id, "LeftButton", true) {
             let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
         }
@@ -540,21 +548,12 @@ impl App {
         {
             let env = self.env.borrow();
             let button_val = env.lua_string_static("RightButton");
+            env.state().borrow_mut().raise_frame(frame_id);
             if self.frame_mouse_on_edge(frame_id, "RightButton", true) {
                 let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
             }
             if clicks_on_down {
-                let down_val = Val::Bool(true);
-                let _ = env.fire_script_handler(
-                    frame_id,
-                    "OnClick",
-                    vec![env.lua_string_static("RightButton"), down_val.clone()],
-                );
-                let _ = env.fire_script_handler(
-                    frame_id,
-                    "PostClick",
-                    vec![env.lua_string_static("RightButton"), down_val],
-                );
+                fire_right_click_on_down(&env, frame_id);
             }
             self.fire_propagated_mouse_script(frame_id, &env, "RightButton", &button_val, true);
         }

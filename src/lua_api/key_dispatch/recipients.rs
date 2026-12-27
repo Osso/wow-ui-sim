@@ -100,7 +100,7 @@ impl WowLuaEnv {
                 state
                     .widgets
                     .get(id)
-                    .map(|frame| (frame.frame_strata, frame.frame_level, frame.raise_order, id)),
+                    .map(|frame| (frame.frame_strata, frame.raised, frame.frame_level, id)),
             )
         });
         ids.into_iter()

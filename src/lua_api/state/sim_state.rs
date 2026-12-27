@@ -460,10 +460,10 @@ pub struct SimState {
     pub(crate) pending_scroll_range_updates: HashSet<u64>,
     pub visible_on_update_cache: Option<Vec<u64>>,
     pub strata_buckets: Option<Vec<Vec<u64>>>,
-    /// DFS order before same-level region interleaving, for subtree repairs.
-    pub(crate) strata_tree_buckets: Option<Vec<Vec<u64>>>,
-    pub(crate) active_toplevel_show_orders: HashMap<u64, u64>,
-    pub(crate) next_toplevel_show_order: u64,
+    /// The mouse list, cached and invalidated like `strata_buckets`.
+    pub(crate) mouse_buckets: Option<Vec<Vec<u64>>>,
+    /// Last value the raise operation wrote.
+    pub(crate) raise_counter: u64,
     pub pending_hit_grid_changes: Vec<(u64, bool)>,
     pub pending_texture_preloads: BTreeSet<String>,
     pub animation_groups: HashMap<u64, AnimGroupState>,
