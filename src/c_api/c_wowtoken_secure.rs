@@ -2,7 +2,9 @@
 
 mod retail;
 
-use crate::lua_api::methods::{create_table, val_to_string};
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::protected_globals::refuse_tainted_secure_call;
+use crate::lua_api::methods::{borrow_state, create_table, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -61,9 +63,30 @@ pub fn register_c_wowtoken_secure(state: &mut LuaState) -> LuaResult<()> {
         }
     }
     if retail {
-        retail::register(state)?;
+        return retail::register(state);
+    }
+    // wowless lists no such name for Wrath.
+    if ACTIVE != ClientProfile::Wrath {
+        table_set_rust_fn_static(
+            state,
+            t_ref,
+            "GetValidRedemptionTypes",
+            valid_redemption_types,
+        )?;
     }
     Ok(())
+}
+
+/// Game time, then Battle.net balance, as the server allows them. VERIFIED on Mists, Retail and
+/// Forever (answer 345, part 7c); INFERRED on PTR, Era and Anniversary.
+fn valid_redemption_types(state: &mut LuaState) -> LuaResult<u32> {
+    if refuse_tainted_secure_call(state)? {
+        return Ok(0);
+    }
+    let types = borrow_state(state)?.wow_token.secure.redemption_types;
+    state.push(Val::Bool(types & 1 != 0));
+    state.push(Val::Bool(types & 2 != 0));
+    Ok(2)
 }
 
 fn wowtoken_state_table(state: &mut LuaState) -> Val {

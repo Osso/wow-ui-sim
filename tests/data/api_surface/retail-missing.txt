@@ -620,7 +620,6 @@ C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-C_WowTokenPublic.IsConsumableWowToken # not-yet
 C_WowTokenSecure.CanRedeemForBalance # not-yet
 C_WowTokenSecure.GetBalanceRedeemAmount # not-yet
 C_WowTokenSecure.GetBalanceRedemptionInfo # not-yet

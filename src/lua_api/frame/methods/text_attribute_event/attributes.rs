@@ -4,7 +4,7 @@ use super::helpers::{attribute_to_val, store_simple_attribute, val_to_f32};
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_attribute_for, can_change_protected_state_for, lockdown_covers_frame,
 };
-use crate::lua_api::globals::real::protected_globals::refuse_tainted_set_forbidden;
+use crate::lua_api::globals::real::protected_globals::refuse_tainted_secure_call;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
     frame_ref, val_to_string,
@@ -379,7 +379,7 @@ pub(super) fn get_frame_ref(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_forbidden(state: &mut LuaState) -> LuaResult<u32> {
     // The native gate runs before the self argument is read.
-    if refuse_tainted_set_forbidden(state)? {
+    if refuse_tainted_secure_call(state)? {
         return Ok(0);
     }
     let id = frame_id_from_stack(state, 1)?;
