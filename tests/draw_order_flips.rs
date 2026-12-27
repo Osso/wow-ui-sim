@@ -1,5 +1,6 @@
 #![cfg(feature = "gui")]
-//! Lists overlapping visible pairs whose draw order differs between two orders.
+//! A comparison tool, not a test of the draw order. Its tests test only the tool.
+//! It lists overlapping visible pairs whose draw order differs between two orders.
 //! The orders can come from two builds, so a snapshot converts to plain text.
 //! Rects ignore clipping and hidden button states: the list can only be too long.
 
