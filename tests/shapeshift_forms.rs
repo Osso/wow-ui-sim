@@ -136,6 +136,7 @@ fn a_second_click_leaves_a_form_but_not_a_stance() {
 #[test]
 fn a_form_with_a_cast_time_starts_when_the_cast_ends() {
     let env = player(SHAMAN, 60);
+    run(&env, "A_Admin.SetManualClock(100)");
     cast(&env, GHOST_WOLF);
     run(&env, "A_Admin.AdvanceTime(5)");
     tick_casting(&env);
