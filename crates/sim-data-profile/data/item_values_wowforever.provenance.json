@@ -21,8 +21,8 @@
     "ItemSparse": "98333a70d1a3f01489a3525cb8e8cdde14be5d1cab84c69bb43ef1ee6d87da8e"
   },
   "entries": {
-    "weapons": 1777,
-    "modifiers": 427,
+    "weapons": 1813,
+    "modifiers": 28,
     "row_damages": 0,
     "row_armor": 0,
     "row_resistances": 0,
@@ -40,5 +40,5 @@
     "ArmorLocation": 23,
     "block": 100
   },
-  "sha256": "17d648f1f72605f6174116b02a8aee506af34431301fd82f2a4252f39e0d8f24"
+  "sha256": "ad2eb5437b2fc56eca8583922432be26b42c1a4063e9b710ccaf32356bf68471"
 }

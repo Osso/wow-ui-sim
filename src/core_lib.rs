@@ -53,6 +53,7 @@ pub mod inspector_server_stub;
 pub mod install_paths;
 pub mod item_effect_texts;
 pub mod item_use_data;
+pub(crate) mod item_values;
 pub mod items;
 mod key_names;
 pub use key_names::ascii_control_key_to_letter;

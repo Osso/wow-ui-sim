@@ -58,9 +58,14 @@ class WeaponTest(unittest.TestCase):
             9: sparse(9, ItemDelay="2600", DmgVariance="0.6000000238", DamageType="3", Flags_1="512", Flags_4="256"),
             8: sparse(8, ItemDelay="1000"),
         }
-        entries = values.weapons({9: item(2), 8: item(4)}, rows)
+        entries = values.weapons({9: item(2), 8: item(4)}, rows, (2,))
         both = values.CASTER | values.REDUCED
         self.assertEqual([values.WEAPON.unpack(entry) for entry in entries], [(9, 2600, 60, 3, both)])
+
+    def test_only_weapons_have_a_modifier(self):
+        rows = {8: sparse(8, QualityModifier="5"), 9: sparse(9, QualityModifier="-20"), 10: sparse(10)}
+        entries = values.modifiers({8: item(4), 9: item(2), 10: item(2)}, rows)
+        self.assertEqual([values.MODIFIER.unpack(entry) for entry in entries], [(9, -20.0)])
 
     def test_a_variance_that_the_format_cannot_hold_is_an_error(self):
         with self.assertRaises(ValueError):

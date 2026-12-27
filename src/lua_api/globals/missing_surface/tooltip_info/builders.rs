@@ -7,6 +7,7 @@ use super::item_effect_lines::{
 };
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
+use crate::item_values::{ValueLine, damage_and_armor_lines, item_values, resistance_lines};
 use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
     TooltipColorSegment, tooltip_line_text_and_color,
@@ -1144,11 +1145,10 @@ fn populate_item_tooltip_lines(
 
     let mut next_index = 3;
     push_item_equip_slot_line(state, lines, item.inventory_type, &mut next_index);
+    let values = item_value_lines(state, item_id, item);
+    push_value_lines(state, tooltip, values, &mut next_index);
     push_item_binding_line(state, lines, &mut next_index, item);
-    if let Some(input) = supplied_item_input(state, item_id, item) {
-        publish_item_metadata(state, tooltip, &input);
-        push_item_stat_lines(state, lines, &input.stats, &mut next_index);
-    }
+    push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
     if let Some(owned) = owned {
         append_item_socket_projection(state, tooltip, &owned.sockets);
         next_index += owned.sockets.len() as i64;
@@ -1156,6 +1156,44 @@ fn populate_item_tooltip_lines(
     push_effect_and_cooldown_lines(state, lines, item_id, item, owned, &mut next_index);
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     state.top = saved_top;
+}
+
+fn push_stats_and_resistances(
+    state: &mut LuaState,
+    tooltip: Val,
+    item_id: u32,
+    item: &items::ItemInfo,
+    next_index: &mut i64,
+) {
+    if let Some(input) = supplied_item_input(state, item_id, item) {
+        publish_item_metadata(state, tooltip, &input);
+        let lines = table_get(state, tooltip, "lines");
+        push_item_stat_lines(state, lines, &input.stats, next_index);
+    }
+    push_value_lines(state, tooltip, resistance_lines(item_id, item), next_index);
+}
+
+/// Damage, speed, armor and block. A standalone Lua state has none.
+fn item_value_lines(state: &LuaState, item_id: u32, item: &items::ItemInfo) -> Vec<ValueLine> {
+    borrow_state(state).map_or_else(
+        |_| Vec::new(),
+        |sim| damage_and_armor_lines(&sim, &item_values(item_id, item, item.item_level)),
+    )
+}
+
+fn push_value_lines(
+    state: &mut LuaState,
+    tooltip: Val,
+    lines: Vec<ValueLine>,
+    next_index: &mut i64,
+) {
+    const LINE_TYPE_NONE: f64 = 0.0;
+    let color = Some(tooltip_detail_color(state));
+    for ValueLine { left, right } in lines {
+        let right = right.as_deref();
+        super::append_line_with_right(state, tooltip, LINE_TYPE_NONE, &left, color, right, color);
+        *next_index += 1;
+    }
 }
 
 fn push_effect_and_cooldown_lines(

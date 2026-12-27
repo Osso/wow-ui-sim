@@ -16,7 +16,7 @@
   },
   "entries": {
     "weapons": 12263,
-    "modifiers": 86,
+    "modifiers": 53,
     "row_damages": 0,
     "row_armor": 0,
     "row_resistances": 3,
@@ -34,5 +34,5 @@
     "ArmorLocation": 23,
     "block": 0
   },
-  "sha256": "1972ed4e2899cbf44a81b5e14b970b8e111dea4b27f238d12891cdb5a3393acf"
+  "sha256": "8f85926e89829aacf5b73d040d08c0e02eded1ed44f5f82c5dbfa9d3f9252c20"
 }

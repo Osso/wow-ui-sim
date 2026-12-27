@@ -1,0 +1,47 @@
+# Item values: damage, armor, block, resistances
+
+The tooltip shows the damage, speed, damage per second, armor, block and row resistances of an item. `$mwb`, `$owb`, `$rwb` and `$mws`, `$ows`, `$rws` in spell texts read the same values. The function is `item_values(id, item, level)` in `src/item_values.rs`; the level is that of the owned item.
+
+VERIFIED and INFERRED name the clean room answers 366, 369, 379 and 380. Where no client is named, the fact is for Retail, Mists and Forever. PTR follows Retail (INFERRED).
+
+## Data
+
+- `tools/gen_item_values.py` writes `crates/sim-data-profile/data/item_values_<client>.bin` from wago.tools exports; provenance is beside the files. The program contains only the file of its client, and nothing is decoded at start. Era and Anniversary read one file.
+- Retail uses 12.1.5.70783, the build of its item table. VERIFIED: all columns that the generator reads give the same values in 70448; only `Flags_1` of 251903 differs, in a bit that is not used.
+- Wrath uses 3.4.3.54261, and its item table 53788. VERIFIED: all columns that the generator reads are equal.
+
+## Source
+
+- Era, Anniversary and Wrath: the finished numbers of the item row (INFERRED from the older branch of the Mists code).
+- Mists: the tables by item level (VERIFIED code; that its servers select them is INFERRED). Example: 647 shows 112 - 168; its row has 36 to 55. The resistances are those of the row.
+- Retail, PTR and Forever: the tables. They have no row numbers.
+
+## Row
+
+- All calculation is in single precision. `QualityModifier` is added to the damage per second of the first damage, which is then at least 1. The result is not rounded.
+- Shown minimum: cut. Shown maximum: 0.99995 is added, then cut. Damage per second: the average of the shown numbers of all damages x 999.99994 / delay, with one decimal; a delay of 0 gives 0.
+- Each damage has the school of its place in `Item.DamageType_N`. Damages after the first shown one use the `PLUS_` strings.
+- Wowhead rounds to the nearest number, so a difference of 1 is possible. Example: 17103 is 63 - 140 and 42.3 here, 64 - 140 and 42.5 there.
+- Known difference: players reported (classic-era-bugs, issue 41) that live Era shows the school only for two Nature weapons. The state in 1.15.9 is UNKNOWN. We follow the table and the Mists code.
+- UNKNOWN: whether the client shows the armor of a row that is not class 4 (52 weapons on Era). We show it.
+
+## Tables
+
+- Average = damage per second x delay / 1000; the limits are `average x (1 - variance / 2)`, cut, and `average x (1 + variance / 2) + 0.5`, cut, each at least 1. Then the modifier.
+- The slot, the subclass and the caster flag (`Flags_1` 0x200) select the table (answer 369, A4). A weapon without a table has a damage of 1; VERIFIED for thrown weapons of Mists and Retail.
+- Quality 7 reads the column of quality 3. A level above the table reads the last row.
+- Forever: `Flags_4` 0x100 takes a third of the one-hand value away. Ammunition has its own table, without the delay.
+- Shown maximum: rounded up. UNKNOWN whether with 0.99995 as in the row.
+- Damage per second: Mists as in the row. Retail and Forever divide the numbers before the display rounding and group from 1,000.
+- Armor: shields have their own table. Other armor is level x quality x slot, rounded once. It needs class 4, material 1 to 4 and an armor slot.
+- Block: Retail 2.5 x armor, cut. Forever: a curve by quality and level. Mists has no line. Era, Anniversary and Wrath have no known source, so there is no line.
+
+## Lines
+
+- Damage and speed, further damages, damage per second, armor and block follow the slot line. Resistances follow the stats. All have type 0 and the highlight color. Numbers are grouped, except the damage per second of Mists.
+- A damage of 0 to 0 has no line. Speed and damage per second are only for class 2. Class 6 uses the `AMMO_` strings with the average (the number of its decimals is UNKNOWN; we show one if it is not whole).
+- Resistances: Arcane, Fire, Nature, Frost, Shadow; only above 0, and not if the item has a stat of the same resistance.
+
+## Not covered
+
+- Item stats, `GetItemStats`, green armor of Mists, heirlooms by `ScalingStatValues` on Mists, the runtime flag of Forever that lowers the damage (bit 18), and the block of the classic row clients.
