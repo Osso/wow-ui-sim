@@ -54,6 +54,9 @@ fn stock_money_and_progress_frames_stay_on_their_rows() {
 #[test]
 fn the_item_ref_title_leaves_room_for_the_close_button() {
     let env = setup_full_env();
+    // The measured text widths make the room.
+    let fonts = wow_ui_sim::render::font::WowFontSystem::new();
+    env.set_font_system(std::rc::Rc::new(std::cell::RefCell::new(fonts)));
     env.exec(
         r#"
         SetItemRef("item:19019", "[Thunderfury]", "LeftButton")

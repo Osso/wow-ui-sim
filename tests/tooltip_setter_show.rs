@@ -25,7 +25,9 @@ const HELPERS: &str = r#"
         end
         Steps = {}
     end
+    -- SetOwner with the same owner does not hide a shown tooltip (answer 343).
     function Own()
+        Tip:Hide()
         Tip:SetOwner(UIParent, "ANCHOR_NONE")
         Steps = {}
     end
