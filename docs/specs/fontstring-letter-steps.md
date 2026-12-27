@@ -10,7 +10,7 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 2
 - [ ] Only negative pairs of the `kern` table count: `K = A - floor(-kerning in pixels)`. A positive pair does nothing.
 - [ ] A changed `SetTextHeight` value keeps the loaded face and its `P`; an equal value does nothing (answer 288). `SetFont`, `SetFontObject` and (**INFERRED**) `SetFontHeight` load a face again, also at the height that the text already has.
 - [ ] Text in a size that is not the face size (after `SetTextHeight` or with smooth scaling) has the step `K * drawn size / P`. Drawing rounds each step to the nearest pixel; measuring multiplies the whole sum, with the outline and the end width, by `drawn size / P` once.
-- [ ] The last letter of a line takes `bitmap width + ceil(left bearing)`, and 2 pixels more with `OUTLINE`, 4 with `THICKOUTLINE`. The same 2 or 4 pixels stand before the first letter of a measured text.
+- [ ] The last letter of a line takes `bitmap width + ceil(left bearing)`, and 2 pixels more with `OUTLINE`, 4 with `THICKOUTLINE`. The same 2 or 4 pixels stand before the first letter of a measured text. The bitmap and the bearing come from the outline in 1/64 pixel, scaled as FreeType does it: a 16.16 scale and one rounding (`W` of Morpheus at 45 pixels is 50 wide, not 51).
 - [ ] `GetStringWidth` is the width of the widest explicit line. Each later line also has the step from the last letter before it to its first letter, and only the first line has the room of the outline before it. Drawing and wrapping do not add this step. **INFERRED**: an empty line keeps the letter before it, and no step crosses an icon.
 - [ ] A line wraps only when it is wider than its region. The region is rounded up to a whole pixel of the face. The space at the break does not count.
 - [ ] A letter before an inline icon has the width of a last letter, and no pair crosses the icon. Drawing starts the text after an icon on a whole pixel; measuring and wrapping do not round it. A color code changes nothing.
@@ -29,7 +29,7 @@ In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+0
 
 ## Tests asserting this spec
 
-- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts and the caret.
+- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts and the caret. One test reads two game fonts and passes over a font that is not available.
 - `tests/fontstring_natural_width.rs`: the width that Lua reads, also after `SetTextHeight` and of two lines.
 - `tests/wrap_display_change.rs`: the automatic height of fixed-width text after a change of the parent scale and of the window.
 - `tests/inline_icon_width.rs`: icons in measured text, and a wide icon wraps it.
