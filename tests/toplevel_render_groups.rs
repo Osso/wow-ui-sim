@@ -260,7 +260,7 @@ fn a_raised_toplevel_tooltip_draws_its_background_below_its_rows() {
         tip:SetFrameStrata("TOOLTIP")
         local slice = CreateFrame("Frame", nil, tip)
         tip.NineSlice = slice
-        slice:SetUsingParentLevel(true)
+        slice:SetFrameLevel(tip:GetFrameLevel())
         slice:SetAllPoints()
         slice:CreateTexture("RaisedTipCenter", "BACKGROUND"):SetAllPoints()
         slice:CreateTexture("RaisedTipBorder", "BORDER"):SetAllPoints()
