@@ -16,7 +16,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - [ ] A raised toplevel tooltip, as the stock `ItemRefTooltip`, draws its background frame below its rows, as `GameTooltip` does.
 - [ ] Another raised toplevel frame keeps its own slot first in its group; its FontStrings stay above a NineSlice child with the same level.
 - [ ] Show and hide give the same order as a new sort, with each visible member once.
-- [ ] `SetFrameStrata`, `UIDropDownMenu_SetFrameStrata` (as `SetFrameStrata`, simulator choice) and `SetParent` remove the quads of the moved subtree from the strata that drew them before.
+- [ ] `SetFrameStrata`, `UIDropDownMenu_SetFrameStrata` (the simulator version, see below) and `SetParent` remove the quads of the moved subtree from the strata that drew them before.
 - [x] Stop group and raised-level ancestry at UIParent and WorldFrame.
 - [ ] Every frame has a raised value; a new frame has the value of its parent. The raise operation (`Raise`, mouse down before `OnMouseDown`, show of a toplevel frame, `StartMoving`, `StartSizing`, size change of a held resize) writes a new value of one counter into the nearest toplevel frame at or above the target, and does nothing without one or when that frame holds the current value. `Lower` writes zero the same way. Neither changes strata or frame level.
 - [ ] Each frame that gets a mouse down raises, also through click propagation, before its `OnMouseDown`. A button outside its `RegisterForMouse` set, and a press on the frame that is being dragged, does neither.
@@ -28,6 +28,8 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 
 - [ ] For `toplevel`, `flattenRenderLayers` and `frameBuffer`, the last applied explicit value wins: templates of a list from left to right, each after its bases, then the node; an explicit `false` removes an inherited `true`. XML frames, `CreateFrame` with a template and child frames of templates follow this. A base that two templates of one list share applies once, with the first (simulator limit).
 - [ ] Each XML node applies `hidden`, then `toplevel`. A node that shows the frame raises it after its children when an earlier node made it toplevel. The end of a creation does not raise.
+- [ ] The Rust `UIDropDownMenu_SetFrameStrata` changes the strata of its frame. The stock function only sets `frame.listFrameStrata` and replaces the Rust one when `Blizzard_SharedXML` loads. Wrath has no stock function of this name.
+- [ ] The key and the raise rules are VERIFIED on Retail, Mists, PTR and Forever. Era, Anniversary and Wrath use the same rules (INFERRED; native behavior UNKNOWN).
 - [ ] An applied `protected="true"` stays; a later `false` does not remove it. Whether native `protected` needs a permission check of the declaring file is unknown and not modeled.
 
 ## How it works
