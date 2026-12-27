@@ -1489,11 +1489,11 @@ mod tests {
     #[test]
     fn marked_amounts_of_the_generated_texts_are_formatted() {
         let sim = SimState::default();
-        sim.cvars.set_temporary("breakUpLargeNumbers", "1");
         // Wrath does not have this CVar.
         let health = if cfg!(feature = "client-wrath") {
             "14000"
         } else {
+            sim.cvars.set_temporary("breakUpLargeNumbers", "1");
             "14,000"
         };
         let text = "Restores ${14000} health and ${280:360} mana, 1500 times, by ${5/2}.1%.";
