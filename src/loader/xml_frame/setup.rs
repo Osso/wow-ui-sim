@@ -452,9 +452,9 @@ fn apply_xml_hidden_with_child_on_show(
     frame: &crate::xml::FrameXml,
     inherits: &str,
 ) -> Result<(), LoadError> {
-    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
+    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_visibility;
     let _xml_load_addon_guard = crate::loader::enter_xml_load_addon_context(env);
-    env.with_state(|state| apply_xml_node_hidden(state, env.state(), frame_id, frame, inherits))
+    env.with_state(|state| apply_xml_node_visibility(state, env.state(), frame_id, frame, inherits))
         .map_err(|error| LoadError::Lua(error.to_string()))
 }
 

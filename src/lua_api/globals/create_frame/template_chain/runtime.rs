@@ -682,7 +682,7 @@ fn apply_layout_properties(
     name_parent: &str,
     apply_anchors: bool,
 ) -> LuaResult<()> {
-    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
+    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_visibility;
     use crate::lua_api::globals::template::direct;
     direct::apply_xml_size(state_rc, frame_id, frame, inherits);
     // The chain pass already placed the points of the templates, unless the
@@ -696,7 +696,7 @@ fn apply_layout_properties(
     if apply_anchors {
         direct::apply_xml_anchors(state_rc, frame_id, frame, point_templates, name_parent);
     }
-    apply_xml_node_hidden(state, state_rc, frame_id, frame, inherits)?;
+    apply_xml_node_visibility(state, state_rc, frame_id, frame, inherits)?;
     direct::apply_xml_alpha(state_rc, frame_id, frame, inherits);
     direct::apply_xml_scale(state_rc, frame_id, frame, inherits);
     Ok(())

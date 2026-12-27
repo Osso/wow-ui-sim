@@ -407,7 +407,9 @@ pub fn apply_xml_hidden(
         }
     }
     if let Some(hidden) = hidden {
-        state.borrow_mut().set_frame_visible(frame_id, !hidden);
+        state
+            .borrow_mut()
+            .set_frame_visible_before_walk(frame_id, !hidden);
     }
 }
 

@@ -171,6 +171,52 @@ fn toplevel_takes_the_last_applied_value_and_protected_stays() {
     .expect("toplevel and protected inheritance");
 }
 
+/// Clean-room answer 395, section 3. Each node applies `hidden`, then `toplevel`,
+/// and the end of a creation does not raise.
+#[test]
+fn a_creation_raises_only_a_show_after_the_toplevel_flag() {
+    let env = WowLuaEnv::new().expect("environment");
+    load_xml(
+        &env,
+        r#"<Frame name="RVHidden" virtual="true" hidden="true"/>
+<Frame name="RVHiddenTop" virtual="true" hidden="true" toplevel="true">
+  <Frames><Frame name="$parentChild" toplevel="true" frameStrata="HIGH"/></Frames>
+</Frame>
+<Frame name="RVLateTop" virtual="true" inherits="RVHidden" hidden="false" toplevel="true"/>
+<Frame name="RVHolder" virtual="true">
+  <Frames><Frame parentKey="Late" inherits="RVHidden" hidden="false" toplevel="true"/></Frames>
+</Frame>
+<Frame name="RVShownAgain" parent="UIParent" inherits="RVHiddenTop" hidden="false"/>
+<Frame name="RVPlain" parent="UIParent" toplevel="true"/>
+<Frame name="RVLateOwn" parent="UIParent" inherits="RVHidden" hidden="false" toplevel="true"/>
+<Frame name="RVLateTemplate" parent="UIParent" inherits="RVLateTop"/>
+<Frame name="RVLateChild" parent="UIParent" inherits="RVHolder"/>
+<Frame name="RVOnLoad" parent="UIParent" toplevel="true">
+  <Scripts><OnLoad>self:Hide() self:Show()</OnLoad></Scripts>
+</Frame>
+<Frame name="RVHiddenParent" parent="UIParent" hidden="true">
+  <Frames><Frame name="RVBelowHidden" toplevel="true"/></Frames>
+</Frame>"#,
+    );
+    env.exec(
+        r#"
+        local function raised(frame) return frame:GetRaisedFrameLevel() end
+        assert(raised(RVShownAgainChild) > 0, 'the child shows first')
+        assert(raised(RVShownAgain) > raised(RVShownAgainChild), 'hidden=false over a template')
+        assert(RVPlain:IsToplevel() and raised(RVPlain) == 0, 'shown from the start')
+        assert(RVLateOwn:IsToplevel() and raised(RVLateOwn) == 0, 'flag of the element')
+        assert(RVLateTemplate:IsToplevel() and raised(RVLateTemplate) == 0, 'flag of the last template')
+        assert(RVLateChild.Late:IsToplevel() and raised(RVLateChild.Late) == 0, 'template child')
+        assert(raised(CreateFrame('Frame', nil, UIParent, 'RVLateTop')) == 0, 'CreateFrame')
+        assert(raised(RVOnLoad) > 0, 'Hide and Show in OnLoad')
+        assert(raised(RVBelowHidden) == 0, 'below a hidden parent')
+        RVHiddenParent:Show()
+        assert(raised(RVBelowHidden) > 0, 'the parent shows')
+        "#,
+    )
+    .expect("raised values after creation");
+}
+
 #[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_ignores_the_attributes() {

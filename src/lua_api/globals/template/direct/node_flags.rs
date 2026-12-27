@@ -31,11 +31,9 @@ fn enable_node_input(state: &mut SimState, frame_id: u64, node: &FrameXml) {
     }
 }
 
-/// The last explicit value of these attributes wins.
+/// The last explicit value of these attributes wins. `toplevel` follows `hidden`:
+/// see `apply_xml_node_visibility`.
 fn set_node_flags(state: &mut SimState, frame_id: u64, node: &FrameXml) {
-    if let Some(toplevel) = node.toplevel {
-        state.set_frame_toplevel(frame_id, toplevel);
-    }
     set_render_group_flags(state, frame_id, node);
     if let Some(clamped) = node.clamped_to_screen {
         state.widgets.set_screen_clamp_enabled(frame_id, clamped);

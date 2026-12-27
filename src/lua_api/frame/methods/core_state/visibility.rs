@@ -297,14 +297,17 @@ fn fire_children_visibility_handlers(
     Ok(())
 }
 
-/// Apply the `hidden` attribute of an XML node to a frame under construction.
+/// Apply `hidden`, then `toplevel` of an XML node to a frame under construction.
 ///
 /// A frame is created shown, and each node can then hide or show it. The children of the
 /// earlier nodes get OnHide or OnShow here, before the OnLoad of the frame. The frame itself
 /// gets nothing here: its OnShow comes after its OnLoad. VERIFIED on Mists and Retail
 /// (item 75). On Forever and PTR the steps are VERIFIED and the sequence INFERRED. INFERRED for
 /// Era, Anniversary and Wrath.
-pub(crate) fn apply_xml_node_hidden(
+///
+/// A show raises a frame that an earlier node made toplevel. `toplevel` of the same node comes
+/// too late for that (clean-room answer 395, section 3).
+pub(crate) fn apply_xml_node_visibility(
     state: &mut LuaState,
     state_rc: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
@@ -318,6 +321,12 @@ pub(crate) fn apply_xml_node_hidden(
     if was_visible != is_visible {
         let handler_name = if is_visible { "OnShow" } else { "OnHide" };
         fire_children_visibility_handlers(state, frame_id, handler_name)?;
+        if is_visible {
+            borrow_state_mut(state)?.raise_shown_toplevel(frame_id);
+        }
+    }
+    if let Some(toplevel) = node.toplevel {
+        borrow_state_mut(state)?.set_frame_toplevel(frame_id, toplevel);
     }
     Ok(())
 }
