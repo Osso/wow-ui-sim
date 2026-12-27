@@ -118,6 +118,22 @@ fn a_known_spell_is_an_aura_only_if_it_is_passive() {
     assert!(!holds(&reader, &format!("a{OTHER}")));
 }
 
+/// 137010 is a hidden passive spell of Guardian (104), the third specialization of the druid.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+#[test]
+fn a_passive_spell_of_the_specialization_is_an_aura_and_not_a_known_spell() {
+    const GUARDIAN: i32 = 3;
+    let mut sim = SimState::default();
+    sim.player.class_index = 11;
+    for place in 1..=4 {
+        sim.player.active_spec_index = place;
+        check(&sim, &[("a137010", place == GUARDIAN), ("s137010", false)]);
+    }
+    sim.player.class_index = 2;
+    sim.player.active_spec_index = GUARDIAN;
+    check(&sim, &[("a137010", false)]);
+}
+
 #[test]
 fn an_amount_of_an_aura_is_known_only_in_its_text() {
     let sim = SimState::default();
