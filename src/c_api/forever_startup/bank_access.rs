@@ -327,18 +327,38 @@ fn purchased_ids(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `Enum.PlayerInteractionType.Banker`, the type of a normal banker. The bank model has no
+/// session of a character or account banker.
+#[cfg(modern_retail_api)]
+const BANKER_INTERACTION: f64 = 8.0;
+
+/// VERIFIED (clean room answer 346, part 3; Retail, PTR and Forever): the bank is still open
+/// while `BANKFRAME_CLOSED` runs. A second hide of type 0 follows the hide of the banker.
 #[cfg(modern_retail_api)]
 fn close(state: &mut LuaState) -> LuaResult<u32> {
-    let was_open = {
-        let mut host = borrow_state_mut(state)?;
-        let open = !host.forever_startup.viewable_bank_types.is_empty();
-        host.forever_startup.viewable_bank_types.clear();
-        open
-    };
-    if was_open {
-        dispatch_event_now(state, "BANKFRAME_CLOSED", &[])?;
+    if !is_bank_open(state)? {
+        return Ok(0);
+    }
+    dispatch_event_now(state, "BANKFRAME_CLOSED", &[])?;
+    // A handler that closed the bank again has sent the rest.
+    if !is_bank_open(state)? {
+        return Ok(0);
+    }
+    borrow_state_mut(state)?
+        .forever_startup
+        .viewable_bank_types
+        .clear();
+    for interaction in [BANKER_INTERACTION, 0.0] {
+        let args = [Val::Num(interaction)];
+        dispatch_event_now(state, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", &args)?;
     }
     Ok(0)
+}
+
+#[cfg(modern_retail_api)]
+fn is_bank_open(state: &LuaState) -> LuaResult<bool> {
+    let host = borrow_state(state)?;
+    Ok(!host.forever_startup.viewable_bank_types.is_empty())
 }
 
 #[cfg(modern_retail_api)]
