@@ -159,7 +159,7 @@ pub(super) fn append_rows(
         sim.tooltips.entry(id).or_default().lines.push(line);
         drop(sim);
         write_row_frames(state, id, line_index, double)?;
-        invalidate_tooltip_line_layout(&mut borrow_state_mut(state)?, id);
+        invalidate_tooltip_line_layout(&mut *borrow_state_mut(state)?, id);
     }
     Ok(())
 }
@@ -244,7 +244,7 @@ fn add_row(state: &mut LuaState, id: u64, args: RowArgs) -> LuaResult<u32> {
     if is_double {
         set_line_secret_origin(state, id, true, line_index, right_secret)?;
     }
-    invalidate_tooltip_line_layout(&mut borrow_state_mut(state)?, id);
+    invalidate_tooltip_line_layout(&mut *borrow_state_mut(state)?, id);
     Ok(0)
 }
 
