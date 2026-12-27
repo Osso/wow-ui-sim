@@ -1223,6 +1223,73 @@ fn load_micro_menu_fixture_addons(env: &WowLuaEnv) {
     install_encounter_journal_bootstrap(env, &ui);
 }
 
+/// The micro buttons of Camelot without the Encounter Journal button, in menu order
+/// (Blizzard_MicroMenu/Camelot/MicroMenuContainerOverrides.lua:2-18).
+#[cfg(feature = "client-wowforever")]
+const FOREVER_MICRO_BUTTONS: &str = r#"
+    FOREVER_MICRO_BUTTONS = {
+        "CharacterMicroButton", "ProfessionMicroButton", "SpellbookMicroButton",
+        "TalentMicroButton", "LegacyMicroButton", "QuestLogMicroButton",
+        "HousingMicroButton", "GuildMicroButton", "LFDMicroButton",
+        "CollectionsMicroButton", "HelpMicroButton", "StoreMicroButton",
+        "MainMenuMicroButton",
+    }
+"#;
+
+/// The start value of rule 42 is an assumption: docs/specs/game-rule-values.md.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_micro_menu_starts_without_the_encounter_journal_button() {
+    with_grouped_micro_menu(|env| {
+        env.exec(FOREVER_MICRO_BUTTONS).unwrap();
+        env.exec(
+            r#"
+            assert(EJMicroButton:GetParent() ~= MicroMenu, "journal button in the menu")
+            assert(EJMicroButton:GetNumPoints() == 0, "journal button has a place")
+            assert(MicroMenu.numButtons == #FOREVER_MICRO_BUTTONS, MicroMenu.numButtons)
+            for index, name in ipairs(FOREVER_MICRO_BUTTONS) do
+                local button = _G[name]
+                assert(button:GetParent() == MicroMenu, name .. " is not in the menu")
+                assert(button.layoutIndex == index, name .. " at " .. tostring(button.layoutIndex))
+            end
+            "#,
+        )
+        .unwrap();
+    });
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_micro_buttons_open_their_panels_without_lua_errors() {
+    with_grouped_micro_menu(|env| {
+        env.exec(FOREVER_MICRO_BUTTONS).unwrap();
+        let errors: String = env
+            .eval(
+                r#"
+                local current, errors, clicked = nil, {}, 0
+                seterrorhandler(function(message)
+                    errors[#errors + 1] = current .. ": " .. tostring(message)
+                end)
+                for _, name in ipairs(FOREVER_MICRO_BUTTONS) do
+                    local button = _G[name]
+                    if button:IsVisible() and button:IsEnabled() then
+                        current, clicked = name, clicked + 1
+                        A_Admin.SetMouseOverFrame(button)
+                        button:Click("LeftButton")
+                        A_Admin.AdvanceTime(0.5)
+                        CloseAllWindows()
+                        A_Admin.AdvanceTime(0.5)
+                    end
+                end
+                assert(clicked > 5, "clicked buttons: " .. clicked)
+                return table.concat(errors, "\n")
+                "#,
+            )
+            .unwrap();
+        assert_eq!(errors, "");
+    });
+}
+
 /// Camelot LegacyMicroButton (MainMenuBarMicroButtons.lua:1064-1073,1094-1102)
 /// is disabled until Legacy renown is positive and then calls
 /// `ToggleLegacySystemUI` (Blizzard_LegacySystem_Bootstrap.lua:7-21).

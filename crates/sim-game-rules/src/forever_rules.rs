@@ -1,5 +1,8 @@
 //! `Enum.GameRule` of the Forever client.
 
+/// `Enum.GameRule.EncounterJournalDisabled`.
+pub const ENCOUNTER_JOURNAL_DISABLED: i32 = 42;
+
 /// All names and ids in id order, VERIFIED on Forever 1.60.1.70707 (item 76). The client
 /// accepts exactly these ids (item 73, addendum). Other clients have other lists.
 pub const FOREVER_GAME_RULES: &[(&str, i32)] = &[
@@ -41,7 +44,7 @@ pub const FOREVER_GAME_RULES: &[(&str, i32)] = &[
     ("TalentsPanelDisabled", 39),
     ("AchievementsPanelDisabled", 40),
     ("CommunitiesPanelDisabled", 41),
-    ("EncounterJournalDisabled", 42),
+    ("EncounterJournalDisabled", ENCOUNTER_JOURNAL_DISABLED),
     ("FinderPanelDisabled", 43),
     ("StoreDisabled", 44),
     ("HelpPanelDisabled", 45),
