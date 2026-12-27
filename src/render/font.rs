@@ -66,7 +66,6 @@ const WOW_FONT_FILES: &[WowFontFile] = &[
         #[cfg(feature = "casc")]
         encoding_key_hex: Some("78AEBA943ABCFF292438DA989CC1E728"),
     },
-    #[cfg(feature = "client-mists")]
     WowFontFile {
         filename: "MORPHEUS.TTF",
         wow_paths: &["Fonts\\MORPHEUS.TTF", "Fonts\\MORPHEUS.ttf"],
@@ -80,7 +79,6 @@ const WOW_FONT_FILES: &[WowFontFile] = &[
         #[cfg(feature = "casc")]
         encoding_key_hex: Some("6F7F97CE27CC21B3CE3FB7DEC042EF6F"),
     },
-    #[cfg(feature = "client-mists")]
     WowFontFile {
         filename: "SKURRI.TTF",
         wow_paths: &["Fonts\\SKURRI.TTF", "Fonts\\skurri.ttf"],
@@ -1111,6 +1109,21 @@ mod tests {
         assert_eq!(name, default_name);
     }
 
+    #[test]
+    fn script_fonts_have_their_own_family_on_every_client() {
+        if !asset_resolver_available() {
+            return;
+        }
+
+        let fs = WowFontSystem::new();
+        for (path, family) in [
+            ("Fonts\\MORPHEUS.ttf", "Morpheus"),
+            ("Fonts\\skurri.ttf", "Skurri"),
+        ] {
+            assert_eq!(fs.family_name(Some(path)), Some(family), "{path}");
+        }
+    }
+
     #[cfg(feature = "client-mists")]
     #[test]
     fn mists_specialty_fonts_resolve_without_default_fallback() {
@@ -1121,12 +1134,7 @@ mod tests {
         let fs = WowFontSystem::new();
         let default_name = fs.family_name(Some(DEFAULT_WOW_FONT)).unwrap();
 
-        for path in [
-            "Fonts\\MORPHEUS.ttf",
-            "Fonts\\skurri.ttf",
-            "Fonts\\K_Pagetext.ttf",
-            "Fonts\\K_Damage.ttf",
-        ] {
+        for path in ["Fonts\\K_Pagetext.ttf", "Fonts\\K_Damage.ttf"] {
             let family = fs.family_name(Some(path)).unwrap();
             assert_ne!(
                 family, default_name,
