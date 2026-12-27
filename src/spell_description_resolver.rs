@@ -5,7 +5,7 @@ use std::ops::Deref;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::state::SimState;
-use crate::player_power::unit_attack_power;
+use crate::player_power::{best_spell_power, unit_attack_power};
 use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
 
 pub(crate) mod amount_text;
@@ -110,7 +110,8 @@ fn spell_description(reader: &Reader, spell_id: u32) -> Option<String> {
         return Some(description.clone());
     }
     let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
-    let text = level_amounts::fill_level_amounts(reader, raw);
+    let selected = level_amounts::select_branches(reader, raw);
+    let text = level_amounts::fill_level_amounts(reader, &selected);
     Some(resolve_text(reader, spell_id, &text, 0))
 }
 
@@ -125,8 +126,8 @@ pub fn resolve_aura_description(
 ) -> String {
     let reader = &Reader {
         has_modifiers: is_from_player && ACTIVE != ClientProfile::Mists,
-        ..Reader::new(sim)
         aura_points: points.map(|points| (spell_id, points)),
+        ..Reader::new(sim)
     };
     #[cfg(feature = "retail-12-1-5")]
     if let Some(raw) = retail_effects::aura_description(spell_id) {
@@ -747,7 +748,6 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
     })
 }
 
-/// The average, with its sign: the value of an amount in `${...}` (VERIFIED, answers 320, 323).
 /// The amount of an aura that the server sends. VERIFIED on Forever and Retail (answer 362, c): the client
 /// calculates none, so an effect without a sent amount has 0. Without a supplied aura the calculated
 /// amount, not cut, is the one that the server of the simulator sends (a decision of this project).
@@ -761,6 +761,7 @@ fn server_amount(sim: &Reader, spell_id: u32, index: u32) -> Option<f64> {
     }
 }
 
+/// The average, with its sign: the value of an amount in `${...}` (VERIFIED, answers 320, 323).
 fn effect_amount(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     let (low, high) = effect_limits(sim, spell_id, index, kind)?;
     Some(average(low, high))
@@ -814,10 +815,41 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
         value if value.starts_with("MHP") => Some((sim.player.health_max as f64, 3)),
         value if value.starts_with("STR") => Some((sim.player.stats.strength, 3)),
         value if value.starts_with("INT") => Some((sim.player.stats.intellect, 3)),
-        value if value.starts_with("AP") => Some((unit_attack_power(&sim.player), 2)),
+        value if value.starts_with("RAP") => Some((unit_attack_power(&sim.player), 3)),
+        value if value.starts_with("AP") || value.starts_with("ap") => {
+            Some((unit_attack_power(&sim.player), 2))
+        }
+        value if value.starts_with("SP") || is_lower_spell_power(value) => {
+            let school = spell_power_school(&value[2..]);
+            Some((best_spell_power(&sim.player, school.0), 2 + school.1))
+        }
         value if value.starts_with("pl") => Some((sim.player.level as f64, 2)),
         _ => None,
     }
+}
+
+/// `$sp`, but not another name with this start.
+fn is_lower_spell_power(token: &str) -> bool {
+    token
+        .strip_prefix("sp")
+        .is_some_and(|rest| !rest.starts_with(|letter: char| letter.is_ascii_alphanumeric()))
+}
+
+/// The school mask of `$SPH`, `$SPFR` and so on from the letters behind `SP`, and their number.
+/// INFERRED: without letters it is the best value of all schools.
+fn spell_power_school(letters: &str) -> (u32, usize) {
+    const SCHOOLS: [(&str, u32); 6] = [
+        ("FI", 1 << 2),
+        ("FR", 1 << 4),
+        ("H", 1 << 1),
+        ("N", 1 << 3),
+        ("S", 1 << 5),
+        ("A", 1 << 6),
+    ];
+    SCHOOLS
+        .iter()
+        .find(|(name, _)| letters.starts_with(name))
+        .map_or((0x7f, 0), |(name, mask)| (*mask, name.len()))
 }
 
 fn parse_angle_value_token(sim: &Reader, spell_id: u32, token: &str) -> Option<(f64, usize)> {
@@ -1474,6 +1506,37 @@ mod tests {
         }
     }
 
+    /// VERIFIED (answer 362, c): 33 + 0.3 x 9 = 35.7 is 35 for `$s` and 36 for `$w`.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn an_aura_amount_is_rounded_and_a_spell_amount_is_cut() {
+        let mut sim = SimState::default();
+        sim.player.level = 31;
+        assert_eq!(resolve_text(&sim, 6192, "by $s1.", 0), "by 35.");
+        assert_eq!(resolve_text(&sim, 6192, "by $w1.", 0), "by 36.");
+    }
+
+    /// VERIFIED (answer 362, c): `$w` has only the amounts of the server, and `$s` never has them.
+    #[cfg(any(feature = "client-wowforever", feature = "retail-12-1-5"))]
+    #[test]
+    fn a_supplied_aura_has_the_amounts_of_the_server() {
+        let spell = if cfg!(feature = "client-wowforever") {
+            6192
+        } else {
+            498
+        };
+        let sim = SimState::default();
+        let calculated = super::resolve_text(&Reader::new(&sim), spell, "$s1", 0);
+        for (points, want) in [(&[-35.7][..], "36"), (&[34.5][..], "35"), (&[][..], "0")] {
+            let reader = Reader {
+                aura_points: Some((spell, points)),
+                ..Reader::new(&sim)
+            };
+            assert_eq!(super::resolve_text(&reader, spell, "$w1", 0), want);
+            assert_eq!(super::resolve_text(&reader, spell, "$s1", 0), calculated);
+        }
+    }
+
     // Literal yardage in a template must survive untouched; only an
     // unresolved `$aN` token omits its own ` within $aN yards` span.
     #[cfg(feature = "client-wowforever")]
@@ -1506,37 +1569,6 @@ mod tests {
 
     #[cfg(feature = "client-wowforever")]
     #[test]
-    /// VERIFIED (answer 362, c): 33 + 0.3 x 9 = 35.7 is 35 for `$s` and 36 for `$w`.
-    #[cfg(feature = "client-wowforever")]
-    #[test]
-    fn an_aura_amount_is_rounded_and_a_spell_amount_is_cut() {
-        let mut sim = SimState::default();
-        sim.player.level = 31;
-        assert_eq!(resolve_text(&sim, 6192, "by $s1.", 0), "by 35.");
-        assert_eq!(resolve_text(&sim, 6192, "by $w1.", 0), "by 36.");
-    }
-
-    /// VERIFIED (answer 362, c): `$w` has only the amounts of the server, and `$s` never has them.
-    #[cfg(any(feature = "client-wowforever", feature = "retail-12-1-5"))]
-    #[test]
-    fn a_supplied_aura_has_the_amounts_of_the_server() {
-        let spell = if cfg!(feature = "client-wowforever") {
-            6192
-        } else {
-            498
-        };
-        let sim = SimState::default();
-        let calculated = super::resolve_text(&Reader::new(&sim), spell, "$s1", 0);
-        for (points, want) in [(&[-35.7][..], "36"), (&[34.5][..], "35"), (&[][..], "0")] {
-            let reader = Reader {
-                aura_points: Some((spell, points)),
-                ..Reader::new(&sim)
-            };
-            assert_eq!(super::resolve_text(&reader, spell, "$w1", 0), want);
-            assert_eq!(super::resolve_text(&reader, spell, "$s1", 0), calculated);
-        }
-    }
-
     fn forever_modeled_values_still_render() {
         let mut sim = SimState::default();
         sim.player.level = 1;

@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_db2 import Tables
 from gen_item_effect_texts import MARKED, OUTPUT, EffectText
 from spell_amounts import can_have_power
+from spell_conditions import mark_conditions
 
 CLIENTS = {"era", "wrath", "mists", "retail", "ptr", "wowforever"}
 CSV_FILES = {
@@ -33,47 +34,71 @@ CSV_FILES = {
 17,Heals for $s1.
 18,Heals for $m1 to $M1.
 19,Skill $m1 to $M1.
+20,"Hits $i within $A1 yards, up to $r yards away: $?s1&!a2[one $?s3[two][three]][four] and $?c1[five][six]."
+21,"Burns for ${$m1*$<mult>} and $<burn>$?a2[ and $<none>][]."
+22,"Freezes for ${$m1+$SPN*0.5}, ${$clamp($m1,1,2)}."
+23,"Freezes for ${$m1+$SPN*0.5}."
+24,"Burns for ${$m1*$<half>}."
+25,"Burns for ${$m1*$?s1[$PL][2]}."
+26,"Burns for ${$m1*$AP)}."
 """,
     "SpellDuration": "ID,Duration\n9,60000\n",
-    "SpellRadius": "ID,Radius\n",
+    "SpellRadius": "ID,Radius\n5,12\n",
+    "SpellRange": "ID,RangeMax_0\n4,30\n",
+    "SpellTargetRestrictions": "SpellID,DifficultyID,MaxTargets\n20,0,3\n",
+    "SpellXDescriptionVariables": "SpellID,SpellDescriptionVariablesID\n21,1\n24,1\n",
+    "SpellDescriptionVariables": """ID,Variables
+1,"$one=$?s5[${1.1}][${1.0}]
+$mult=$?s6[${1.2}][${$<one>}]
+$burn=${$AP*2}
+$half=$?s7[${1/2}.1][${1}]"
+""",
     "SpellAuraOptions": "SpellID\n",
     "SpellScaling": "SpellID\n",
     "SpellLevels": "SpellID,MaxLevel\n17,25\n",
     "ContentTuning": "ID\n",
     "ExpectedStatMod": "ID\n",
     "SpellCategories": "SpellID,DefenseType\n14,2\n15,2\n16,2\n",
-    "SpellMisc": f"""SpellID,DifficultyID,DurationIndex,SchoolMask,{",".join(f"Attributes_{word}" for word in range(17))}
-2,0,9,1{",0" * 17}
-8,0,0,4{",0" * 17}
-12,0,9,36{",0" * 17}
-13,0,0,2{",0" * 17}
-14,0,0,1{",0" * 17}
-15,0,0,1,0,0,0,{1 << 24}{",0" * 13}
-16,0,0,1,0,0,0,{1 << 24 | 1 << 10}{",0" * 13}
-17,0,0,2{",0" * 16},16
-18,0,0,4{",0" * 17}
-19,0,0,1{",0" * 17}
+    "SpellMisc": f"""SpellID,DifficultyID,RangeIndex,DurationIndex,SchoolMask,{",".join(f"Attributes_{word}" for word in range(17))}
+2,0,0,9,1{",0" * 17}
+8,0,0,0,4{",0" * 17}
+12,0,0,9,36{",0" * 17}
+13,0,0,0,2{",0" * 17}
+14,0,0,0,1{",0" * 17}
+15,0,0,0,1,0,0,0,{1 << 24}{",0" * 13}
+16,0,0,0,1,0,0,0,{1 << 24 | 1 << 10}{",0" * 13}
+17,0,0,0,2{",0" * 16},16
+18,0,0,0,4{",0" * 17}
+19,0,0,0,1{",0" * 17}
+20,0,4,0,1{",0" * 17}
 """,
-    "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod
-1,0,0,3,0,2,0,0,0,0,0,0,0
-1,0,1,3,0,5,0,0,0,0,0,0,0
-2,0,0,3,0,90,0,0,0,0,0,0,0
-2,0,3,3,0,20,0,0,0,0,0,0,0
-5,0,0,3,0,4,0,0,0,0,0,0,0
-5,0,1,3,0,6,0,0,0,0,0,0,0
-6,0,0,3,0,8,0,0,0,0,0,0,0
-6,0,2,3,0,0,0,0,0,0,0,0,0
-8,0,0,2,0,0,0,0,0,0,0.5,0,0
-11,0,0,3,0,1,0,0,0,0,0,0,0
-11,0,9,3,0,30,0,0,0,0,0,0,0
-12,0,0,6,70,7,0,0,0,0,0.25,0,0
-13,0,0,67,0,40,0,0,0,0,0.5,0,0
-14,0,0,121,0,3,0,0,0,0,0,1.5,0
-15,0,0,121,0,3,0,0,0,0,0,1.5,0
-16,0,0,121,0,3,0,0,0,0,0,1.5,0
-17,0,0,67,0,40,0,0,0,0,0.5,0,0
-18,0,0,67,0,100,0.2,0,0,0,0,0,0
-19,0,0,3,0,100,0.2,0,0,0,0,0,0
+    "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1
+1,0,0,3,0,2,0,0,0,0,0,0,0,0,0
+1,0,1,3,0,5,0,0,0,0,0,0,0,0,0
+2,0,0,3,0,90,0,0,0,0,0,0,0,0,0
+2,0,3,3,0,20,0,0,0,0,0,0,0,0,0
+5,0,0,3,0,4,0,0,0,0,0,0,0,0,0
+5,0,1,3,0,6,0,0,0,0,0,0,0,0,0
+6,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+6,0,2,3,0,0,0,0,0,0,0,0,0,0,0
+8,0,0,2,0,0,0,0,0,0,0.5,0,0,0,0
+11,0,0,3,0,1,0,0,0,0,0,0,0,0,0
+11,0,9,3,0,30,0,0,0,0,0,0,0,0,0
+12,0,0,6,70,7,0,0,0,0,0.25,0,0,0,0
+13,0,0,67,0,40,0,0,0,0,0.5,0,0,0,0
+14,0,0,121,0,3,0,0,0,0,0,1.5,0,0,0
+15,0,0,121,0,3,0,0,0,0,0,1.5,0,0,0
+16,0,0,121,0,3,0,0,0,0,0,1.5,0,0,0
+17,0,0,67,0,40,0,0,0,0,0.5,0,0,0,0
+18,0,0,67,0,100,0.2,0,0,0,0,0,0,0,0
+19,0,0,3,0,100,0.2,0,0,0,0,0,0,0,0
+20,0,0,3,0,1,0,0,0,0,0,0,0,0,5
+21,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+22,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+23,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+24,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+25,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+26,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 """,
 }
 
@@ -167,6 +192,45 @@ class TokenTest(unittest.TestCase):
         self.assertTrue(can_have_power("retail", absorb))
         self.assertFalse(can_have_power("mists", absorb))
         self.assertTrue(can_have_power("mists", {"Effect": "6", "EffectAura": "3"}))
+
+    def test_a_condition_stays_if_the_simulator_can_test_it(self):
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(
+                effect_text(cache).certain_text(20)[0],
+                "Hits 3 within 12 yards, up to 30 yards away: $#?s1&!a2[one $#?s3[two][three]][four] and six.",
+            )
+
+    def test_a_variable_is_replaced_by_its_definition(self):
+        """An unknown name in one branch: the text has the last branches only."""
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(
+                effect_text(cache).certain_text(21)[0], "Burns for 8 and ${($AP*2)}."
+            )
+
+    def test_the_power_in_an_expression_stays(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(23)[0], "Freezes for ${8.0+$SPN*0.5}.")
+            self.assertEqual(text.certain_text(22), ("", "${expression}"))
+            self.assertEqual(text.certain_text(26), ("", "${expression}"))
+
+    def test_each_branch_in_an_expression_is_calculated(self):
+        """The first branch of 25 has a value of the player, so its text has the last branch only."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(
+                text.certain_text(24)[0], "Burns for ${8.0*$#?s7[(1/2)][(1)]}."
+            )
+            self.assertEqual(text.certain_text(25)[0], "Burns for 16.")
+
+    def test_conditions(self):
+        for text, marked in (
+            ("$?a1[x]?s2[y][z].", "$#?a1[x][$#?s2[y][z]]."),
+            ("$?s1[x].", "$#?s1[x][]."),
+            ("$?c1[x]?s2[y][z].", "$#?s2[y][z]."),
+            ("$?(s1|s2)[x][$?c3[y][z]].", "$#?s1|s2[x][z]."),
+        ):
+            self.assertEqual(mark_conditions(text), marked)
 
     def test_a_raw_text_gets_the_rows_of_its_effects(self):
         with tempfile.TemporaryDirectory() as cache:

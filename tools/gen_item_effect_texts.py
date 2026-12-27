@@ -29,6 +29,7 @@ from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
 from raw_spell_texts import raw_texts, replaced_texts
 from spell_amounts import EXTRA_TICK, POWER_COEFFICIENTS, SpellAmounts, has, single
+from spell_conditions import MARK, Variables, mark_conditions, variants
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -50,9 +51,15 @@ AMOUNTS = set("smoSMO")
 RAW_AMOUNT = re.compile(r"\$(\d*)(signw|[smoSMOwWt])(\d{0,2})")
 # An amount that depends on the player or on the item: see spell_amounts.py.
 LEVEL_AMOUNT = r"\$#\d+[smoSMO]"
+# The attack power or the spell power in `${...}`; the resolver has the value.
+POWER = r"\$(?:RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp)(?![A-Za-z0-9])"
+# The start of a condition that the resolver tests: see spell_conditions.py.
+TESTED = r"\$#\?[as\d&|!]+"
 MARKED = re.compile(
-    rf"\$z|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}|\$\{{(?:[-+*/(). \d]|{LEVEL_AMOUNT})+\}}(?:\.\d)?"
+    rf"\$z|{TESTED}|\$@spell(?:name|icon)\d+|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
+    rf"|\$\{{(?:[-+*/(). \d\[\]]|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
 )
+LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
 RAW_PARTS = (
     ("reference to another text", r"\$@"),
     ("$<variable>", r"\$<"),
@@ -78,7 +85,7 @@ class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbqeSDMAOTU])" + SpellText.INDEX
+        r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbqeirSDMAOTU])" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spelldesc(\d+)")
 
@@ -91,6 +98,15 @@ class EffectText(SpellText):
         self.shows_average = tables.client in AVERAGE_CLIENTS
         has_levels = tables.client in LEVEL_CLIENTS
         self.level_amounts = SpellAmounts(self, tables, is_exact) if has_levels else None
+        self.has_conditions = has_levels
+        if has_levels:
+            self.variables = Variables(tables)
+            self.targets = {
+                int(row["SpellID"]): row
+                for row in tables.rows("SpellTargetRestrictions")
+                if row["DifficultyID"] == "0"
+            }
+            self.ranges = tables.by_id("SpellRange")
 
     def exact_points(self, spell, index):
         """The limits before the client rounds them, in 32 bits."""
@@ -132,10 +148,31 @@ class EffectText(SpellText):
         return single(self.duration(spell) / self.period(spell, index) + extra)
 
     def value(self, spell, code, index):
+        if code in "ir":
+            return self.target_value(spell, code)
         found = super().value(spell, code, index)
         if code == "d" and found is not None and self.duration(spell) <= 0:
             self.doubts.add("no duration")
         return found
+
+    def target_value(self, spell, code):
+        """`$i` is the largest number of targets and `$r` the largest range."""
+        if self.level_amounts is None:
+            return None
+        if code == "i":
+            row, column = self.targets.get(spell), "MaxTargets"
+        else:
+            misc = self.misc.get(spell)
+            row, column = self.ranges.get(int(misc["RangeIndex"])) if misc else None, "RangeMax_0"
+        return self._plain(float(row[column])) if row and float(row[column]) else None
+
+    def radius(self, effect, columns):
+        """INFERRED from the rows: `$a` is the first radius and `$A` the second. A spell with only one of
+        them has it for both letters: 596 says "$a1 yards" and has only the second."""
+        for column in columns:
+            if row := self.radii.get(int(effect[column])):
+                return self._plain(float(row["Radius"]))
+        return None
 
     def amount(self, spell, code, index):
         """The limits of `$s`, `$m`, `$M` or `$o`, before a factor. VERIFIED (answer 327, D): the client
@@ -162,6 +199,8 @@ class EffectText(SpellText):
         if effect and code == "t":
             seconds = self.period(spell, index) / 1000
             return (seconds, period_text(seconds))
+        if effect and code == "a" and self.level_amounts:
+            return self.radius(effect, ("EffectRadiusIndex_0", "EffectRadiusIndex_1"))
         if effect and code == "e":
             return self._plain(float(effect["EffectAmplitude"]))
         return super().effect_value(spell, code, index)
@@ -170,6 +209,10 @@ class EffectText(SpellText):
         """VERIFIED (answer 323): the factor changes both limits. The number for `${...}` is their
         average, with its sign and its fraction (answer 320)."""
         sign, factor, other, code, index = match.groups()
+        if code == "A" and self.level_amounts:
+            effect = self.effects.get((int(other or spell), int(index or 1) - 1))
+            found = self.radius(effect, ("EffectRadiusIndex_1", "EffectRadiusIndex_0")) if effect else None
+            return found[1] if found else match[0]
         if code not in AMOUNTS:
             return super().token(spell, match, numeric)
         source = int(other or spell)
@@ -240,7 +283,9 @@ class EffectText(SpellText):
         return marked(f"{whole(low)}:{whole(high)}")
 
     def resolve(self, spell, text):
-        text = strip_conditionals(text)
+        if self.level_amounts:
+            text = self.variables.expand(spell, text)
+        text = mark_conditions(text) if self.has_conditions else strip_conditionals(text)
         if self.depth < 4:
             self.depth += 1
             text = self.REFERENCE.sub(lambda m: self.description(int(m[1])) or m[0], text)
@@ -251,7 +296,10 @@ class EffectText(SpellText):
         """VERIFIED (answers 317, 319): in 32 bits. Below 1000 `${...}.2` has two decimals and
         `${...}` is a whole number; from 1000 the fraction is cut."""
         body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match[1])
-        if "$#" in body:
+        if LATER.search(body) or MARK in body:
+            if not is_arithmetic(body):
+                self.doubts.add("${expression}")
+                return match[0]
             return f"${{{body}}}" + (f".{match[2]}" if match[2] else "")
         try:
             result = arithmetic(body, single)
@@ -260,7 +308,16 @@ class EffectText(SpellText):
         return marked(int(result)) if result >= 1000 else f"{result:.{match[2] or 0}f}"
 
     def certain_text(self, spell):
-        """The text and the reason why it is left out; one of them is empty."""
+        """The text and the reason why it is left out; one of them is empty. A text whose other
+        branches are not certain has the last branches only."""
+        self.has_conditions = self.level_amounts is not None
+        text, reason = self.read_text(spell)
+        if reason and self.has_conditions:
+            self.has_conditions = False
+            text, reason = self.read_text(spell)
+        return text, reason
+
+    def read_text(self, spell):
         self.doubts = set()
         text = one_line(self.description(spell).replace("\\n", " "))
         raw = MARKED.sub("", text)
@@ -269,6 +326,16 @@ class EffectText(SpellText):
         if self.doubts:
             return "", min(self.doubts)
         return text, "" if text else "empty"
+
+
+def is_arithmetic(body):
+    """Whether the resolver can calculate `body` with each branch, tested with 1 for each amount."""
+    try:
+        for variant in variants(LATER.sub("1", body)):
+            arithmetic(variant)
+    except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
+        return False
+    return True
 
 
 def is_exact(effect):

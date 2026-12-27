@@ -66,7 +66,7 @@ VERIFIED on Retail and Forever by clean room answer 322 and on Mists by answer 3
 - INFERRED: Mists does not replace the level with an item level; without an item the level of the player is the item level; the item type comes from the inventory type.
 - INFERRED: where a table has more than one row for a spell or a curve, the first row by ID is used.
 
-The mark is `$#12s`: row 12 of `<client>-amounts.tsv` with the letter of the variable; it can be in `${...}`. No text has such an amount with a factor, so there is no mark for one: the generator leaves such a text out. A text that keeps its variables (the shared extract, the texts of the starter spells, talents and auras) uses the rows with the key `<spell>.<effect>`: Retail 9138, PTR 9138, Forever 837, Mists 209. All rows: Retail and PTR 592 KB, Mists 137 KB, Forever 31 KB; curves 190, 192, 17 and 1 KB. The tables are in the program and a binary search finds a row; nothing is read at the start.
+The mark is `$#12s`: row 12 of `<client>-amounts.tsv` with the letter of the variable; it can be in `${...}`. No text has such an amount with a factor, so there is no mark for one: the generator leaves such a text out. A text that keeps its variables (the shared extract, the texts of the starter spells, talents and auras) uses the rows with the key `<spell>.<effect>`: Retail 9109, PTR 9109, Forever 826, Mists 121. All rows: Retail and PTR 607 KB, Mists 135 KB, Forever 30 KB; curves 190, 192, 17 and 1 KB. The tables are in the program and a binary search finds a row; nothing is read at the start.
 
 ### The part of the spell power and the attack power
 
@@ -89,7 +89,7 @@ The tables of one client do not all have one build. Retail: 70448, the spell tab
 
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23204, PTR 23417, Forever 4004, Wrath 5630, Mists 6701, Era and Anniversary 5099. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines. Mists and Forever: a spell of that extract has the text of the client if its amounts are not the ones of the Retail text, because the Retail text names effects that the spell of the client does not have in that place. Gap: 76 texts of Mists and 17 of Forever cannot be generated and keep the Retail text with the rows of the client, for example 53600.
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23902, PTR 24117, Forever 4039, Wrath 5630, Mists 6846, Era and Anniversary 5099. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines. Mists and Forever: a spell of that extract has the text of the client if its amounts are not the ones of the Retail text, because the Retail text names effects that the spell of the client does not have in that place. Gap: 18 texts of Mists and 5 of Forever cannot be generated and keep the Retail text with the rows of the client, for example 53600 (`$clamp`).
 
 Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFERRED on Wrath, Era and Anniversary, if no other label stands here):
 
@@ -100,7 +100,15 @@ Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFE
 - [ ] Without a row for the item level Retail reads a default row, and without that the factor is 0. The simulator uses 0; which row is the default is UNKNOWN. The tables have no gap in their range.
 - [ ] A row of `ConditionalContentTuning` replaces the content tuning only if its flag is in a list of flags of the player. The simulator has an empty list, so the tuning of `SpellMisc` stays. INFERRED: the server fills this list and the client does not calculate it for a tooltip, thus no static table says which flags a player has. On Retail 27 of 112 pairs of spell and effect have such rows. Forever has no rows, Mists has no such step.
 
-INFERRED: where a description depends on the player (`$?` with a known spell, aura, class, player condition, quest, level or faction), the text is the last branch. Item spells with such a branch: Retail 286, PTR 289, Forever 22, Mists 10, Wrath 2, Era and Anniversary 9. A later step can choose the branch when the tooltip is made.
+Retail, PTR, Forever and Mists (`tools/spell_conditions.py`):
+
+- [ ] A condition for a known spell (`s`) or an aura of the player (`a`), with `!`, `&` and `|`, stays in the text as `$#?s12&!a5[yes][no]`. The branch is chosen when the text is shown.
+- [ ] Each other condition (class or specialization, player condition, quest, level, faction) has the last branch (INFERRED). If another branch has a token that cannot be generated, all conditions of that text have the last branch.
+- [ ] `$<name>` is replaced by its definition in `SpellDescriptionVariables`, with its conditions.
+- [ ] `$i` is the largest number of targets, `$r` the largest range, `$a` the first radius and `$A` the second; with only one radius both letters have it (INFERRED from the rows).
+- [ ] `$AP`, `$RAP`, `$SP` and `$SPH`, `$SPFR` and so on in `${...}` have the value of the player. INFERRED: `$SP` without a school is the best school.
+
+Wrath, Era and Anniversary: INFERRED, each condition has the last branch. Item spells with such a branch: Wrath 2, Era and Anniversary 9.
 
 ## Implementation inventory
 
@@ -119,7 +127,7 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - `tests/spell_text_markers.rs`: no spell, recipe or trait description shows the mark of an amount.
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.
 - `tests/forever_fix_63.rs`, `tests/forever_fix_64.rs`, `tests/forever_items_66.rs`: food and potions on Forever.
-- `tools/test_gen_item_effect_texts.py`: tokens with text behind the index, and no raw token in a committed text.
+- `tools/test_gen_item_effect_texts.py`: tokens with text behind the index, conditions, variables, the power of the player, and no raw token in a committed text.
 - `src/spell_amounts/tests.rs`: the amounts of the examples of answers 322 and 323.
 - Unit tests in `cooldown_text.rs`, `item_effect_texts.rs` and `spell_description_resolver/amount_text.rs`.
 
