@@ -1094,6 +1094,9 @@ mod voice_settings_access;
 #[path = "../widget_methods_model.rs"]
 mod widget_methods_model;
 
+#[path = "../widget_methods_model_scene.rs"]
+mod widget_methods_model_scene;
+
 #[cfg(feature = "optional-tests")]
 #[path = "../widget_registry_perf.rs"]
 mod widget_registry_perf;

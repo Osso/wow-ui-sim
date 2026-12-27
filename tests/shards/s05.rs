@@ -557,6 +557,9 @@ mod forever_visible_ui_16;
 #[path = "../forever_visible_ui_57.rs"]
 mod forever_visible_ui_57;
 
+#[path = "../frame_creation.rs"]
+mod frame_creation;
+
 #[path = "../frame_edit_mode_method_surface.rs"]
 mod frame_edit_mode_method_surface;
 
