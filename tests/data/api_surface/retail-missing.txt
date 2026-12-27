@@ -965,7 +965,5 @@ WarGameRespond # not-yet
 debuglocals # not-yet: temporary Lua workaround
 debugstack # not-yet: temporary Lua workaround
 loadstring_untainted # not-yet
-pcallwithenv # not-yet
 secretunwrap # not-yet
-setsecurehookforbidden # not-yet
 table.removemulti # not-yet

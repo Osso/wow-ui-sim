@@ -28,7 +28,9 @@ pub(crate) use cmd_option::resolve_cmd_option_with_explicit_unit;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) use cmd_option::resolve_cmd_option_with_unit;
 mod environment;
+mod hook_forbidden;
 mod loader_env;
+mod pcall_with_env;
 mod retail_secret_helpers;
 pub(super) mod secret_values;
 mod secure_env;

@@ -37,6 +37,7 @@ const ABSENT_FROM_SECUREENV: &[&str] = &[
     "print",
     "rawequal",
     "seterrorhandler",
+    "setsecurehookforbidden",
     "strsplittable",
     "xpcall",
 ];

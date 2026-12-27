@@ -35,6 +35,7 @@ const ONLY_IN_G: &[&str] = &[
     "print",
     "rawequal",
     "seterrorhandler",
+    "setsecurehookforbidden",
     "strsplittable",
     "xpcall",
 ];
@@ -132,11 +133,9 @@ fn the_secure_environment_has_only_the_native_base_names() {
     let env = env();
     assert_eq!(present(&env, "__secureenv", ONLY_IN_G), "");
     assert_eq!(present(&env, "__secureenv", &["debug"]), "");
-    // `_G` of the simulator has no `pcallwithenv` yet.
-    assert_eq!(
-        present(&env, "__secureenv", SECURE_BASE),
-        present(&env, "_G", SECURE_BASE)
-    );
+    let base = SECURE_BASE.join(" ");
+    assert_eq!(present(&env, "__secureenv", SECURE_BASE), base);
+    assert_eq!(present(&env, "_G", SECURE_BASE), base);
 }
 
 /// An addon with `UseSecureEnvironment` makes PTR and Forever copy the names that are
