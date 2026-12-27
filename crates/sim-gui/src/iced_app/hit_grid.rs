@@ -97,6 +97,12 @@ impl HitGrid {
         }
     }
 
+    /// The cells and the rectangles, for the comparison of two grids.
+    #[cfg(test)]
+    pub(super) fn contents(&self) -> (Vec<Vec<u64>>, FxHashMap<u64, Rectangle>) {
+        (self.cells.clone(), self.rects.clone())
+    }
+
     pub fn render_order_key(&self, id: u64) -> Option<HitOrderKey> {
         self.keys.get(&id).copied()
     }

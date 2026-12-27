@@ -1,6 +1,5 @@
-//! Tests for resolve_rect_if_dirty fast path: directly dirty frames skip the
-//! ancestor walk, while frames inheriting dirtiness from ancestors still resolve
-//! correctly.
+//! A geometry query resolves a dirty frame, also when only an ancestor or an
+//! anchor target of it changed.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -9,10 +8,10 @@ fn env() -> WowLuaEnv {
 }
 
 #[test]
-fn directly_dirty_frame_resolves_via_fast_path() {
+fn directly_dirty_frame_resolves() {
     let env = env();
     // Create a frame, set its anchor and size (marks it dirty), then query its
-    // rect. The fast path should resolve it without walking ancestors.
+    // rect.
     let (w, h): (f64, f64) = env
         .eval(
             r#"
@@ -116,7 +115,11 @@ fn layout_refreshes_a_dependent_beyond_a_shared_anchor_target() {
     let env = env();
     env.exec(ANCHOR_DIAMOND).unwrap();
     let state = env.state();
-    let id = state.borrow().widgets.get_id_by_name("LaneLayoutTail").unwrap();
+    let id = state
+        .borrow()
+        .widgets
+        .get_id_by_name("LaneLayoutTail")
+        .unwrap();
     let resolve_tail = || {
         let mut state = state.borrow_mut();
         state.ensure_layout_rects();

@@ -624,6 +624,32 @@ fn target_that_becomes_valid_in_place_marks_dependents_once() {
     assert!(!dependent_marked(&mut state), "and stays valid");
 }
 
+/// A target that changes and comes back to its rectangle gives its dependents no
+/// visual change. A dependent that moves for another reason has one.
+#[test]
+fn dependents_of_a_target_in_place_get_no_visual_change() {
+    let mut state = external_dependent_fixture();
+    for id in [1, 2, 3, 4, 5] {
+        state.widgets.get_mut(id).unwrap().layout_rect = None;
+        state.widgets.mark_rect_dirty(id);
+    }
+    state.ensure_layout_rects();
+    let changed_with_target_5 = |state: &mut SimState| {
+        let _ = state.widgets.take_render_dirty_with_ids();
+        state.widgets.queue_geometry_change(5);
+        state.ensure_layout_rects();
+        let ids = state.widgets.take_render_dirty_with_ids().1;
+        let mut ids: Vec<u64> = ids.into_iter().flatten().collect();
+        ids.sort_unstable();
+        ids
+    };
+    assert_eq!(changed_with_target_5(&mut state), [5], "in place");
+    // As if the target had no valid rectangle before: the dependent now moves.
+    state.widgets.get_mut(3).unwrap().layout_rect = Some(crate::LayoutRect::default());
+    let moved = changed_with_target_5(&mut state);
+    assert!(moved.contains(&3) && moved.contains(&4), "{moved:?}");
+}
+
 fn pending_anchor_chain() -> SimState {
     use crate::widget::AnchorPoint::TopLeft;
     let mut state = SimState::default();

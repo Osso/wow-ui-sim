@@ -126,7 +126,7 @@ impl WidgetRegistry {
             }
             // A dirty root from another operation need not have invalidated
             // anchor dependents yet. Deduplicate each node, not the traversal.
-            if !self.rect_dirty_ids.contains_key(&current) {
+            if !self.rect_dirty_ids.contains(&current) {
                 self.mark_rect_dirty(current);
             }
             if let Some(dependents) = self.anchor_dependents.get(&current) {

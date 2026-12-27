@@ -64,13 +64,6 @@ pub(crate) fn is_region_object(frame: &Frame) -> bool {
     is_frame_type(frame) || is_drawn_region(frame)
 }
 
-/// Why a rectangle is dirty: `Own` = the frame or an anchor target of it changed; `Parent` = only its parent was resolved.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum RectDirtyCause {
-    Own,
-    Parent,
-}
-
 /// Registry of all widgets in the UI.
 #[derive(Debug, Default)]
 pub struct WidgetRegistry {
@@ -103,7 +96,7 @@ pub struct WidgetRegistry {
     /// Forward index: frame_id -> set of target IDs it is anchored to.
     pub(super) frame_anchor_targets: FxHashMap<u64, FxHashSet<u64>>,
     /// Frames with `rect_dirty = true`, for fast lookup in `ensure_layout_rects`.
-    rect_dirty_ids: FxHashMap<u64, RectDirtyCause>,
+    rect_dirty_ids: FxHashSet<u64>,
     /// Dirty roots the heartbeat deferred because no visible consumer needs them.
     heartbeat_deferred_ids: FxHashSet<u64>,
     /// Reverse index: line endpoint target -> line frame IDs.
@@ -161,7 +154,7 @@ impl WidgetRegistry {
 
     fn configure_heartbeat_storage(&mut self) {
         self.frame_anchor_targets = Self::reserved_widget_map(Self::INITIAL_CAPACITY);
-        self.rect_dirty_ids = Self::reserved_widget_map(Self::INITIAL_CAPACITY);
+        self.rect_dirty_ids = Self::initial_id_set();
         self.hit_grid_dirty_ids = Self::initial_id_set();
         self.pending_layout_ids = Self::initial_id_set();
     }
@@ -847,7 +840,8 @@ impl WidgetRegistry {
     /// Recompute `effective_scale` for a frame and propagate to all descendants.
     ///
     /// Frames that ignore parent scale use only their own scale. All other
-    /// frames inherit the parent's effective scale.
+    /// frames inherit the parent's effective scale. Each frame whose effective
+    /// scale changes loses its valid rectangle (answer 372 b).
     pub fn propagate_effective_scale(&mut self, id: u64, parent_effective_scale: f32) {
         let Some(f) = self.widgets.get_mut(&id) else {
             return;
@@ -863,6 +857,7 @@ impl WidgetRegistry {
         let _ = f;
         if became_dirty {
             self.record_visual_dirty(id);
+            self.invalidate_rect_chain(id);
         }
         for child_id in children {
             self.propagate_effective_scale(child_id, eff);
@@ -873,10 +868,29 @@ impl WidgetRegistry {
     /// Descendants discover dirtiness lazily via `is_rect_dirty` ancestor walk.
     pub fn mark_rect_dirty(&mut self, id: u64) {
         if self.widgets.contains_key(&id) {
-            self.rect_dirty_ids.insert(id, RectDirtyCause::Own);
-            self.heartbeat_deferred_ids.remove(&id);
-            self.hit_grid_dirty_ids.insert(id);
-            self.record_visual_dirty(id);
+            self.queue_rect(id);
+            self.mark_rect_moved(id);
+        }
+    }
+
+    /// Queue a layout root without a claim that its rectangle changes.
+    fn queue_rect(&mut self, id: u64) {
+        self.rect_dirty_ids.insert(id);
+        self.heartbeat_deferred_ids.remove(&id);
+    }
+
+    /// The hit grid and the picture need the new rectangle of `id`.
+    fn mark_rect_moved(&mut self, id: u64) {
+        self.hit_grid_dirty_ids.insert(id);
+        self.record_visual_dirty(id);
+    }
+
+    /// The store of a queued region gave it another rectangle. An anchor edit
+    /// compares with the rectangle before the edit instead (`settle_anchor_edits`).
+    pub(crate) fn mark_queued_rect_moved(&mut self, id: u64) {
+        let edited = self.anchor_edit_baselines.borrow().contains_key(&id);
+        if self.rect_dirty_ids.contains(&id) && !edited {
+            self.mark_rect_moved(id);
         }
     }
 
@@ -902,7 +916,7 @@ impl WidgetRegistry {
     /// Snapshot pending layout roots before a layout pass drains them.
     pub fn pending_layout_roots(&self) -> Vec<u64> {
         let mut roots: FxHashSet<u64> = self.pending_layout_ids.clone();
-        roots.extend(self.rect_dirty_ids.keys().copied());
+        roots.extend(self.rect_dirty_ids.iter().copied());
         self.prune_descendant_layout_roots(roots)
     }
 
@@ -931,12 +945,7 @@ impl WidgetRegistry {
     }
 
     pub fn is_rect_dirty_self(&self, id: u64) -> bool {
-        self.rect_dirty_ids.contains_key(&id)
-    }
-
-    /// Like `is_rect_dirty_self`, without the frames that only the resolve of their parent queued.
-    pub(crate) fn has_own_rect_change(&self, id: u64) -> bool {
-        self.rect_dirty_ids.get(&id) == Some(&RectDirtyCause::Own)
+        self.rect_dirty_ids.contains(&id)
     }
 
     /// Whether any frame is rect-dirty (cheap whole-set check for subtree clears).
@@ -951,26 +960,12 @@ impl WidgetRegistry {
         }
         let mut current = Some(id);
         while let Some(cid) = current {
-            if self.rect_dirty_ids.contains_key(&cid) {
+            if self.rect_dirty_ids.contains(&cid) {
                 return true;
             }
             current = self.widgets.get(&cid).and_then(|f| f.parent_id);
         }
         false
-    }
-
-    /// Walk up the parent chain and collect all frame IDs (including `id`)
-    /// that are in `rect_dirty_ids`. Returns in bottom-up order.
-    pub fn collect_dirty_ancestor_roots(&self, id: u64) -> Vec<u64> {
-        let mut roots = Vec::new();
-        let mut current = Some(id);
-        while let Some(cid) = current {
-            if self.is_rect_dirty_self(cid) {
-                roots.push(cid);
-            }
-            current = self.widgets.get(&cid).and_then(|f| f.parent_id);
-        }
-        roots
     }
 
     pub fn clear_rect_dirty(&mut self, id: u64) {
@@ -995,11 +990,9 @@ impl WidgetRegistry {
         }
     }
 
-    pub fn drain_rect_dirty(&mut self) -> Vec<u64> {
+    pub fn drain_rect_dirty(&mut self) -> FxHashSet<u64> {
         self.heartbeat_deferred_ids.clear();
         std::mem::take(&mut self.rect_dirty_ids)
-            .into_keys()
-            .collect()
     }
 
     pub fn drain_pending_layout(&mut self) -> FxHashSet<u64> {
