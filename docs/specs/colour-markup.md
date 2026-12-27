@@ -9,6 +9,8 @@
 - [ ] VERIFIED (answer 178): `|cnIQ<n>:` reads what `GetItemQualityColor` reads: the override store first (quality 8 reads override 7), then the quality row.
 - [ ] VERIFIED (answer 178): the number is the decimal prefix of a nonempty suffix, and its low byte must be at most 8. `IQ4x` is 4; `IQ`, `IQ9` and `IQ-1` are rejected. INFERRED: `IQx` and `IQ256` are 0.
 - [ ] The colour is resolved when glyphs are built. An override change does not mark text dirty: shown tooltip lines keep the colour they were built with, and other text takes the new colour when its quads are next rebuilt. UNKNOWN whether native updates shown text.
+- [ ] VERIFIED (answer 371; Retail, PTR, Mists, Forever): `|C` reads as `|c`, `|CN` as `|cn` and `|R` as `|r`. Other escapes keep a different meaning in capitals. INFERRED for Era, Anniversary and Wrath.
+- [ ] VERIFIED (answer 371; Retail, Mists, Forever): `|c` without eight hexadecimal digits after it starts no colour. INFERRED: its characters are drawn.
 - [ ] `GetText` returns the markup.
 - [ ] VERIFIED (answer 334): the text of a FontString, a button or a SimpleHTML block never changes its stored color. INFERRED: `GetTextColor` stays, also when the escape covers the full text, and the same is true for an EditBox.
 - [ ] VERIFIED (answer 334): the glyphs start with the present text color. `|c` adds a level, `|r` removes one, and `|r` without an open level does nothing. Text after the last `|r` follows a later `SetTextColor`. INFERRED: an escape without `|r` colors the rest of the text, and its letters keep their color after `SetTextColor`.
@@ -38,7 +40,3 @@
 ## Known gaps
 
 - On Forever, a colour catalog that the host supplies reaches tooltip lines only; FontString glyphs read the committed rows.
-
-## Out of scope
-
-- Native behaviour of a malformed `|c` hex word: the escape is removed and gives the enclosing line colour.

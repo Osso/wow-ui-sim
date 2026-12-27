@@ -138,7 +138,7 @@ fn styled_visible_text<'a>(
     pre_stripped: Option<&'a str>,
     overrides: &sim_render::wow_markup::QualityOverrides,
 ) -> (Cow<'a, str>, Vec<sim_render::wow_markup::InlineColorChange>) {
-    if text.contains("|c") {
+    if text.contains("|c") || text.contains("|C") {
         let (visible, colors) = sim_render::wow_markup::strip_markup_with_colors(text, overrides);
         (Cow::Owned(visible), colors)
     } else {
