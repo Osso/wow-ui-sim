@@ -45,6 +45,7 @@ fn event_scheduler_defaults_to_hidden_without_events() {
     );
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn event_scheduler_starts_with_seeded_events_and_default_visibility() {
     let env = env();
@@ -64,6 +65,7 @@ fn event_scheduler_starts_with_seeded_events_and_default_visibility() {
     assert_eq!(first_scheduled_key, "pvp-brawl-blitz");
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 const SEEDED_SCHEDULER_EVENTS: &str = r#"
             local canShow = C_EventScheduler.CanShowEvents()
             local ongoing = debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents
@@ -156,6 +158,28 @@ const EVENT_LIST_VISIBILITY: &str = r#"
             return ongoingVisible, scheduledVisible, suppressedHidden
             "#;
 
+/// The seeded events name points of interest of The War Within. WoW Forever has none of them.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_event_scheduler_has_no_events_also_after_a_request() {
+    env()
+        .exec(
+            r#"
+            local function checkEmpty(when)
+                assert(#C_EventScheduler.GetOngoingEvents() == 0, when)
+                assert(#C_EventScheduler.GetScheduledEvents() == 0, when)
+                assert(not C_EventScheduler.HasData(), when)
+                assert(not C_EventScheduler.CanShowEvents(), when)
+            end
+            checkEmpty("start")
+            C_EventScheduler.RequestEvents()
+            checkEmpty("after the request")
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn event_scheduler_request_events_repopulates_seeded_state() {
     let env = env();
@@ -181,6 +205,7 @@ fn event_scheduler_request_events_repopulates_seeded_state() {
     );
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 const REQUEST_EVENTS_RESEEDS_DATA: &str = r#"
             debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
             debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = false
