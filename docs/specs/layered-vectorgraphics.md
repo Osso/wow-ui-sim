@@ -8,7 +8,7 @@ Retail and Forever load `<VectorGraphics>` from `<Layers><Layer>` in addon XML a
 - [x] Apply `<Color>` RGBA as vertex color on Forever. Retail does not apply child colors.
 - [x] On a missing layered template, report `Couldn't find inherited node: NAME`, using the cursor from before the region load when source locations are enabled. Load the local region, following regions, child frames, and animations. Layered Texture reports the same miss without changing its existing template application. A direct Lua `CreateVectorGraphics` call still rejects a missing template.
 - [x] Use the enclosing layer's draw sub-level, clamped to `[-8, 7]`.
-- [x] Give an anchorless region with no explicit `setAllPoints` request two corner points relative to its parent. Preserve explicit points.
+- [x] Give a region two corner points relative to its parent only when neither the element nor its templates have an anchor or `setAllPoints`. The points of the element, else those of the template, are the only points, as for `<Texture>` and `<MaskTexture>` (INFERRED for `<VectorGraphics>` from the shared Region loader of item 46). A `<Line>` never gets default corners.
 
 ## How it works
 
