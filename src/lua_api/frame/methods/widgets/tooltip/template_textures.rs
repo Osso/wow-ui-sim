@@ -11,6 +11,7 @@ use super::attachments::{
     store_attachment, texture_argument,
 };
 use super::line_frames::tooltip_line_frame;
+use super::sizing::anchor_row_after_image;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::tooltip::TooltipAttachment;
 use crate::lua_bridge::stack_val;
@@ -36,12 +37,14 @@ pub(super) fn add_texture(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()
         return Ok(());
     };
     let left_id = tooltip_line_frame(state, tooltip_id, false, row + 1)?;
+    let previous_id = tooltip_line_frame(state, tooltip_id, false, row)?;
     let mut sim = borrow_state_mut(state)?;
-    let attachment = image_before_text(
-        texture_id,
-        show_image(&mut sim, texture_id, &source, coords),
-    );
+    let width = show_image(&mut sim, texture_id, &source, coords);
+    let attachment = image_before_text(texture_id, width);
     anchor_texture(&mut sim, &attachment, left_id);
+    if let (Some(left_id), Some(previous_id)) = (left_id, previous_id) {
+        anchor_row_after_image(&mut sim, left_id, previous_id, width + GAP);
+    }
     let td = sim.tooltips.entry(tooltip_id).or_default();
     if !td.attachment_texture_ids.contains(&texture_id) {
         td.attachment_texture_ids.push(texture_id);

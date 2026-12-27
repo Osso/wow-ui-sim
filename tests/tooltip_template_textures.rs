@@ -103,3 +103,47 @@ fn texture_coordinates_come_in_fours() {
         assert(SHOWN() == 1, "the failed call takes no texture")
         "#);
 }
+
+/// Clean room answer 340 (VERIFIED on Mists, INFERRED on Era and Anniversary): the text moves in
+/// `AddTexture`, the width follows at the next layout.
+#[test]
+fn an_image_moves_the_text_at_once_and_widens_the_tooltip_at_the_next_layout() {
+    let env = setup_full_env();
+    env.exec(HELPERS).expect("install the helpers");
+    env.exec(
+        r#"
+        local long, short = "A row that is much wider than the other row of it", "Row"
+        local function x() return TplTipTextLeft2:GetLeft() - TIP:GetLeft() end
+        local function check(first, second, growth)
+            TIP:ClearLines()
+            TIP:AddLine(first)
+            TIP:AddLine(second)
+            TIP:Show()
+            local width, left = TIP:GetWidth(), x()
+            TIP:AddTexture(ICON)
+            local point, relative, relativePoint, offset, y = TplTipTextLeft2:GetPoint(1)
+            assert(point == "TOPLEFT" and relative == TplTipTextLeft1 and relativePoint == "BOTTOMLEFT")
+            NEAR(offset, 17.12, "offset")
+            NEAR(y, -2, "y")
+            NEAR(x(), left + 17.12, "text after AddTexture")
+            NEAR(TIP:GetWidth(), width, "width after AddTexture")
+            TIP:Show()
+            NEAR(x(), left + 17.12, "text after Show")
+            NEAR(TIP:GetWidth(), width + growth, "width after Show")
+        end
+        check(long, short, 0)
+        TIP:ClearLines()
+        NEAR(select(4, TplTipTextLeft2:GetPoint(1)), 0, "offset after ClearLines")
+        check(short, long, 17.12)
+        "#,
+    )
+    .unwrap();
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("TplTip").unwrap();
+    let data = sim_gui::iced_app::tooltip::collect_tooltip_data(&state);
+    let [x, y] = data[&id].left_text_offsets[1].expect("the painter has the place of the row");
+    assert!(
+        (x - 27.12).abs() < 0.01 && (y - 2.0).abs() < 0.01,
+        "{x} {y}"
+    );
+}

@@ -21,6 +21,15 @@
 - [x] Width selection and wrapped width use the row inset plus that sum. The left text anchor adds the inset and the outward-left group. The right text anchor subtracts the inset and both outward groups.
 - [x] Top and bottom overflow are the per-row maxima of the WM84 candidates, each at least zero. Row height adds both to the measured left text. A row's TOP anchor subtracts its top overflow and the preceding indexed row's bottom overflow.
 
+### When a row moves
+
+Clean room answer 340: **VERIFIED** on Retail and Forever, **INFERRED** on PTR.
+
+- [ ] A layout places the left text only of rows that no earlier layout has placed. It calculates widths, heights and right texts for each row.
+- [ ] `AddTexture` or `AddAtlas` that attaches an image runs no layout and moves no text. The next layout places each row again. A call at the limit of 30 images changes nothing.
+- [ ] `ClearLines`, `SetPadding`, `ClearPadding`, `SetCustomLineSpacing`, `SetCustomWordWrapMinWidth`, `AddFontStrings` and a new row FontString have the same effect. `SetMinimumWidth` and `SetShrinkToFitWrapped` do not. `ClearPadding` runs no layout.
+- [ ] The space left of a text is that of its widest left image, not the sum. An image at the right side of a text adds width and does not move the text.
+
 ### Mists, Era and Anniversary
 
 Clean room answer 337: **VERIFIED** on Mists, **INFERRED** on Era and Anniversary, whose stock template has the same textures.
@@ -29,6 +38,7 @@ Clean room answer 337: **VERIFIED** on Mists, **INFERRED** on Era and Anniversar
 - [ ] The images are `<tooltip>Texture1` to `Texture10` of the template, with the size from the XML. More calls attach nothing.
 - [ ] When the first coordinate is given, all four are necessary; if not, the call raises its usage error.
 - [ ] The TOPRIGHT of the image is at the TOPLEFT of the left text, 5.12 units to the left. The text moves right by the image width and 5.12.
+- [ ] `AddTexture` moves the row at once: its TOPLEFT is at the BOTTOMLEFT of the left text above, x = the image width and 5.12, y = -2. The tooltip gets wider only at the next layout, which does not move the row again. `ClearLines` sets that x to 0. Answer 340: **VERIFIED** on Mists, **INFERRED** on Era and Anniversary.
 - [ ] A row without wrap gets wider by that amount. A wrapped text gets narrower and the tooltip width does not change. An image does not change a height.
 - [ ] There is no `AddAtlas`.
 

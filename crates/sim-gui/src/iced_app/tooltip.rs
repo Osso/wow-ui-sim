@@ -132,9 +132,6 @@ fn left_text_anchor_offset(
 ) -> Option<[f32; 2]> {
     use wow_ui_sim::widget::AnchorPoint;
 
-    if td.anchored_left_lines <= index {
-        return None;
-    }
     let id = *td.left_line_ids.get(index)?;
     let frame = state.widgets.get(id)?;
     let (previous, relative_point) = if index == 0 {
@@ -142,6 +139,16 @@ fn left_text_anchor_offset(
     } else {
         (*td.left_line_ids.get(index - 1)?, AnchorPoint::Bottom)
     };
+    // Mists, Era and Anniversary: `AddTexture` puts the row beside the text of the row above.
+    if let Some(beside) = frame.anchors.iter().find(|anchor| {
+        index > 0
+            && anchor.point == AnchorPoint::TopLeft
+            && anchor.relative_point == AnchorPoint::BottomLeft
+            && anchor.relative_to_id == Some(previous as usize)
+    }) {
+        let above = left_text_anchor_offset(state, tooltip_id, td, index - 1)?;
+        return Some([above[0] + beside.x_offset, -beside.y_offset]);
+    }
     let top = frame.anchors.iter().find(|anchor| {
         anchor.point == AnchorPoint::Top
             && anchor.relative_point == relative_point

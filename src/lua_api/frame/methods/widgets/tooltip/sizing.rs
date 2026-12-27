@@ -144,7 +144,8 @@ fn anchor_tooltip_rows(
             break;
         };
         if index >= anchored
-            && anchor_left_tooltip_line(sim, layout, rows, index, line_id, previous)
+            && (image_places_row(&row.4)
+                || anchor_left_tooltip_line(sim, layout, rows, index, line_id, previous))
         {
             anchored = index + 1;
         }
@@ -153,6 +154,53 @@ fn anchor_tooltip_rows(
         }
     }
     anchored
+}
+
+/// On Mists, Era and Anniversary `AddTexture` places the row, and no layout moves it.
+fn image_places_row(reservation: &TooltipRowReservation) -> bool {
+    crate::client_profile::ACTIVE.is_classic() && reservation.outward_left > 0.0
+}
+
+/// Clean room answer 340 (VERIFIED on Mists): the row moves at once. Natively the TOP and LEFT
+/// anchors stay without effect; here the new anchor replaces them.
+pub(super) fn anchor_row_after_image(
+    sim: &mut TooltipSimState,
+    line_id: u64,
+    previous: u64,
+    x_offset: f32,
+) {
+    let anchor = tooltip_line_anchor(
+        crate::widget::AnchorPoint::TopLeft,
+        previous,
+        crate::widget::AnchorPoint::BottomLeft,
+        x_offset,
+        -TOOLTIP_LINE_SPACING,
+    );
+    set_line_anchors(sim, line_id, vec![anchor]);
+}
+
+/// Undo `anchor_row_after_image` for the row of a released image.
+pub(super) fn remove_image_offset(sim: &mut TooltipSimState, texture_id: u64) {
+    if !crate::client_profile::ACTIVE.is_classic() {
+        return;
+    }
+    let texture = sim.widgets.get(texture_id);
+    let Some(line_id) = texture
+        .and_then(|texture| texture.anchors.first())
+        .and_then(|anchor| anchor.relative_to_id)
+        .map(|id| id as u64)
+    else {
+        return;
+    };
+    let Some(mut anchors) = sim.widgets.get(line_id).map(|line| line.anchors.clone()) else {
+        return;
+    };
+    for anchor in &mut anchors {
+        if anchor.point == crate::widget::AnchorPoint::TopLeft {
+            anchor.x_offset = 0.0;
+        }
+    }
+    set_line_anchors(sim, line_id, anchors);
 }
 
 fn anchor_left_tooltip_line(

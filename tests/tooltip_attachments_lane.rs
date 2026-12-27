@@ -309,6 +309,100 @@ fn tooltip_attachment_inward_groups_share_first_selection() {
     .unwrap();
 }
 
+/// Clean room answer 340 (VERIFIED on Retail and Forever, INFERRED on PTR).
+#[test]
+fn an_image_on_a_placed_row_moves_the_text_at_the_next_layout() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local tip = GameTooltip
+        local long, short = "A row that is much wider than the other row of it", "Row"
+        -- Returns the growth of the tooltip and the place of the second text.
+        local function attach(first, second, settings, count)
+            tip:SetOwner(UIParent, "ANCHOR_NONE")
+            tip:AddLine(first)
+            tip:AddLine(second)
+            tip:Show()
+            local width = tip:GetWidth()
+            TTNear(TTLeftX(tip, 2), 10, "text before the image")
+            for _ = 1, count or 1 do tip:AddTexture(134400, settings) end
+            TTNear(TTLeftX(tip, 2), 10, "text after AddTexture")
+            TTNear(tip:GetWidth(), width, "width after AddTexture")
+            tip:Show()
+            return tip:GetWidth() - width, TTLeftX(tip, 2)
+        end
+        local function check(label, growth, x, ...)
+            local realGrowth, realX = attach(...)
+            TTNear(realGrowth, growth, label .. ", growth")
+            TTNear(realX, x, label .. ", text")
+        end
+        check("the widest row", 20, 30, short, long)
+        check("a narrow row", 0, 30, long, short)
+        check("two equal images", 20, 30, short, long, nil, 2)
+        check("an image at the right side", 20, 10, short, long,
+            { anchor = Enum.TooltipTextureAnchor.RightTop })
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean room answer 340: a layout skips the rows that it has placed, and an image, but not a call
+/// at the limit, makes it place each row again.
+#[test]
+fn an_image_places_a_row_again_that_lua_moved() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local tip = GameTooltip
+        tip:SetOwner(UIParent, "ANCHOR_NONE")
+        tip:AddLine("First")
+        tip:AddLine("Second")
+        tip:Show()
+        local function move()
+            tip:GetLeftLine(1):SetPoint("LEFT", tip, "LEFT", 55, 0)
+        end
+        move()
+        tip:SetMinimumWidth(150)
+        tip:SetShrinkToFitWrapped(false)
+        tip:Show()
+        TTNear(TTLeftX(tip, 1), 55, "a placed row stays")
+        tip:AddTexture(134400)
+        tip:Show()
+        TTNear(TTLeftX(tip, 1), 10, "the image places the row again")
+        for _ = 2, 30 do tip:AddTexture(134400) end
+        tip:Show()
+        move()
+        tip:AddTexture(134400)
+        tip:Show()
+        TTNear(TTLeftX(tip, 1), 55, "a call at the limit has no effect")
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn clear_padding_waits_for_the_next_layout() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local tip = GameTooltip
+        tip:SetOwner(UIParent, "ANCHOR_NONE")
+        tip:AddLine("First")
+        tip:Show()
+        local width = tip:GetWidth()
+        tip:SetPadding(0, 0, 7, 0)
+        TTNear(tip:GetWidth(), width + 7, "SetPadding")
+        tip:ClearPadding()
+        TTNear(tip:GetWidth(), width + 7, "ClearPadding")
+        TTNear(TTLeftX(tip, 1), 17, "text after ClearPadding")
+        tip:Show()
+        TTNear(tip:GetWidth(), width, "Show")
+        TTNear(TTLeftX(tip, 1), 10, "text after Show")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn tooltip_attachment_cap_is_per_tooltip_and_clear_releases_it() {
     let env = env_with_helpers();

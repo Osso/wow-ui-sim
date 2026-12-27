@@ -227,10 +227,9 @@ pub struct TooltipData {
     /// Parallel zero-initialized numeric slots, indexed by stored pair.
     /// `f64` is the simulator representation; native element type is unknown.
     pub font_string_numeric_slots: Vec<f64>,
-    /// Native AddFontStrings resets this progress count to zero. Its later use is unknown.
-    pub font_string_layout_progress: usize,
     /// Right, bottom, left, top, in layout units.
     pub padding: [f32; 4],
+    /// Rows whose left text a layout has placed; the next layout skips them (answer 340).
     pub anchored_left_lines: usize,
     /// Spell ID set by `SetSpellByID`, returned by `GetSpell`.
     pub spell_id: Option<u32>,
@@ -279,7 +278,15 @@ impl TooltipData {
         self.font_string_line_states.resize(pair_count, false);
         self.font_string_numeric_slots.resize(pair_count, 0.0);
         self.font_string_line_states[pair_count - 1] = false;
-        self.font_string_layout_progress = 0;
+        self.anchored_left_lines = 0;
+    }
+
+    /// An image or a new row FontString: the next layout places each row again. VERIFIED on Retail
+    /// and Forever (clean room answer 340). Mists has no such count: its layout moves no row.
+    pub(crate) fn place_rows_again(&mut self) {
+        if crate::client_profile::ACTIVE.shares_retail_12_api() {
+            self.anchored_left_lines = 0;
+        }
     }
 
     /// Attachments across the whole tooltip; the native limit is 30 (WM63 S8L).
@@ -497,7 +504,6 @@ const EMPTY_TOOLTIP_DATA: TooltipData = TooltipData {
     font_string_pairs: Vec::new(),
     font_string_line_states: Vec::new(),
     font_string_numeric_slots: Vec::new(),
-    font_string_layout_progress: 0,
     padding: [0.0; 4],
     anchored_left_lines: 0,
     spell_id: None,

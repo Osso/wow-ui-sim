@@ -113,6 +113,12 @@ fn create_tooltip_line_id(
     let mut sim = borrow_state_mut(state)?;
     configure_tooltip_line_child(&mut sim, child_id, right_side, line_index);
     record_tooltip_line_child_id(&mut sim, tooltip_id, child_id, right_side, line_index);
+    if !right_side {
+        sim.tooltips
+            .entry(tooltip_id)
+            .or_default()
+            .place_rows_again();
+    }
     Ok(child_id)
 }
 

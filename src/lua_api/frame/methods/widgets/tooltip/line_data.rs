@@ -777,7 +777,8 @@ pub(super) fn clear_padding(state: &mut LuaState) -> LuaResult<u32> {
         td.padding = [0.0; 4];
         td.anchored_left_lines = 0;
     }
-    size_tooltip_on_native_trigger(state, &mut sim, id);
+    // No layout: the size follows at the next one (clean room answer 340).
+    sim.widgets.mark_rect_dirty(id);
     Ok(0)
 }
 
