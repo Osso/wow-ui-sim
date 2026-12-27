@@ -38,20 +38,18 @@ pub(crate) fn selected_item(
     let Some(item) = sim.bag_items.get(&(bag, slot)) else {
         return Ok(None);
     };
-    // The older clients have no supplied rows: a bag item reads its record and link, as a worn one.
-    if ACTIVE.is_classic() {
+    let supplied = sim.inventory().owned_socket_rows(item.owned_identity);
+    // Without supplied rows a bag item reads its record and link, as a worn one.
+    if supplied.is_empty() {
         let gems = super::item_spell::equipped_from_bag_item(item).gem_ids();
         let rows = sim
             .item_info(item.item_id)
             .and_then(|info| panel_socket_rows(info, gems));
         return Ok(rows.map(|rows| (item.item_id, rows)));
     }
-    let rows = sim.inventory().owned_socket_rows(item.owned_identity);
-    // INFERRED: only an owned item with supplied, typed sockets is eligible.
-    if rows.is_empty() || rows.iter().any(|row| row.socket_type.is_none()) {
-        return Ok(None);
-    }
-    Ok(Some((item.item_id, rows.to_vec())))
+    // INFERRED: an item with a supplied socket without a type is not eligible.
+    let typed = supplied.iter().all(|row| row.socket_type.is_some());
+    Ok(typed.then(|| (item.item_id, supplied.to_vec())))
 }
 
 pub(crate) fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {

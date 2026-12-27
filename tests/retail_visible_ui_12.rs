@@ -111,8 +111,11 @@ const BACKPACK_EXPAND_OPENS_SELECTED_SOCKET_TYPES: &str = r#"
     A_Admin.AddBagItem(0,2,211993,1); A_Admin.AddBagItem(0,3,221125,1)
     A_Admin.SetItemTooltipSocketProjection(0,2,{{socketType='Red'}})
     A_Admin.SetItemTooltipSocketProjection(0,3,{{socketType='Blue'},{socketType='Yellow'}})
+    -- Spellfire Belt without supplied rows: the two sockets of its record.
+    A_Admin.AddBagItem(0,4,21846,1)
+    local expected = {[2]={'Red'}, [3]={'Blue','Yellow'}, [4]={'Prismatic','Prismatic'}}
     OpenBackpack(); A_Admin.AdvanceTime(.3)
-    for slot=2,3 do
+    for slot=2,4 do
         local button
         for _,v in ipairs({ContainerFrame1:GetChildren()}) do
             if v:IsVisible() and v.GetBagID and v:GetBagID()==0 and v:GetID()==slot then button=v; break end
@@ -121,14 +124,15 @@ const BACKPACK_EXPAND_OPENS_SELECTED_SOCKET_TYPES: &str = r#"
         A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('EXPANDITEM'))
         button:Click('RightButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.4)
         assert(ItemSocketingFrame and ItemSocketingFrame:IsVisible(),'socket panel did not open')
-        assert(C_ItemSocketInfo.GetNumSockets()==slot-1)
+        assert(C_ItemSocketInfo.GetNumSockets()==#expected[slot])
         local shown=0
         for _, socket in ipairs(ItemSocketingFrame.SocketingContainer.SocketFrames) do
             if socket:IsVisible() then shown=shown+1 end
         end
-        assert(shown==slot-1)
-        assert(C_ItemSocketInfo.GetSocketTypes(1)==(slot==2 and 'Red' or 'Blue'))
-        if slot==3 then assert(C_ItemSocketInfo.GetSocketTypes(2)=='Yellow') end
+        assert(shown==#expected[slot])
+        for index, kind in ipairs(expected[slot]) do
+            assert(C_ItemSocketInfo.GetSocketTypes(index)==kind)
+        end
         HideUIPanel(ItemSocketingFrame); A_Admin.AdvanceTime(.3)
     end
 "#;

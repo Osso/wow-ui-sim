@@ -4,7 +4,8 @@ Contract for the original Retail panel consumer.
 
 ## What it must do
 
-- [x] INFERRED: an owned bag item with supplied typed socket rows opens the original socketing panel; item identity, socket count and types follow the selected bag slot. Empty slots and items without supplied typed sockets do not open it.
+- [x] INFERRED: an owned bag item with supplied typed socket rows, or else with sockets in its own record, opens the original socketing panel; item identity, socket count and types follow the selected bag slot. Empty slots, items without sockets, relic sockets and a supplied socket without a type do not open it.
+- [ ] The gems of a bag item without supplied rows come from its link.
 
 - [x] INFERRED (R88h247): The original panel description shows the selected copy’s effective item level. The panel still renders its socket buttons separately; the socket lines of the description follow [tooltip-item-sockets](tooltip-item-sockets.md).
 
