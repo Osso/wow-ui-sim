@@ -603,14 +603,11 @@ fn display_value_token(
     }
     let (value, consumed) = parse_value_token(sim, spell_id, token)?;
     *last = value;
-    let display = display_value(sim, token, value);
     #[cfg(feature = "client-wowforever")]
-    let display = if forever_effects::is_duration_token(spell_id, token) {
-        format_forever_spell_duration(value)
-    } else {
-        display
-    };
-    Some((display, consumed))
+    if forever_effects::is_duration_token(spell_id, token) {
+        return Some((format_forever_spell_duration(value), consumed));
+    }
+    Some((display_value(sim, token, value), consumed))
 }
 
 /// The text of an amount with both of its limits, its average and the length of the token.

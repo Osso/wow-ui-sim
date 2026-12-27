@@ -575,6 +575,25 @@ fn test_get_spell_description_resolves_named_dmg_variable() {
     );
 }
 
+/// The text of the client, not the one of the shared Retail extract.
+#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+#[test]
+fn consecration_has_the_text_of_the_client() {
+    let env = env();
+    let desc: String = env
+        .eval("return C_Spell.GetSpellDescription(26573)")
+        .unwrap();
+    let start = if cfg!(feature = "client-mists") {
+        "Consecrates the land beneath you, causing "
+    } else {
+        "Consecrates the land beneath the Paladin, doing 16 Holy damage over 8 sec to enemies who \
+         enter the area. The first 4 enemies who enter the area will take an additional "
+    };
+    assert!(desc.starts_with(start), "{desc}");
+    assert!(!desc.contains(['$', '#']), "{desc}");
+}
+
+#[cfg(not(any(feature = "client-mists", feature = "client-wowforever")))]
 #[test]
 fn test_get_spell_description_resolves_consecration_dmg_expression() {
     let env = env();

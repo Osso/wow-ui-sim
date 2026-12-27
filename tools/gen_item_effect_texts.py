@@ -27,7 +27,7 @@ from pathlib import Path
 from classic_db2 import SpellText, Tables, arithmetic, number, strip_conditionals
 from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
-from raw_spell_texts import raw_texts
+from raw_spell_texts import raw_texts, replaced_texts
 from spell_amounts import EXTRA_TICK, POWER_COEFFICIENTS, SpellAmounts, has, single
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -354,6 +354,8 @@ def write_client(client, cache):
             taught.setdefault(item, spell)
     left_out = collections.Counter()
     text = EffectText(tables)
+    if text.level_amounts:
+        spells.update(replaced_texts(tables))
     texts = list(spell_rows(text, spells, left_out))
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)

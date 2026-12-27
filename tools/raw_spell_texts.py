@@ -27,6 +27,7 @@ MATCH_ARM = re.compile(r"\b(\d+)(?:u32)?\s*=>[\s{]*(?:return\s+)?(?:Some\(\s*)?"
 # The variables `$<name>` of a spell in the resolver.
 VARIABLES_ARM = re.compile(r"\b(\d+) => &\[(.*?)\]", re.S)
 VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
+AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*[smoSMO]\d*|<\w+>)")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
 
 
@@ -62,6 +63,16 @@ def forever_texts(tables):
 def retail_aura_texts():
     for spell, row in json.loads((ROOT / RETAIL_AURAS).read_text())["spells"].items():
         yield int(spell), row["aura_description"] or ""
+
+
+def replaced_texts(tables):
+    """The spells of the shared Retail extract whose amounts are others in the text of the client. The
+    effects of such a Retail text do not fit the spell of the client."""
+    rows = tables.by_id("Spell")
+    for spell, text in entries(SHARED, SHARED_ENTRY):
+        own = rows[spell]["Description_lang"] if spell in rows else ""
+        if own and AMOUNT.findall(own) != AMOUNT.findall(text):
+            yield spell
 
 
 def raw_texts(tables, generated):

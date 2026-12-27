@@ -706,9 +706,11 @@ fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
     );
 }
 
+// The text of Retail. Its row on Mists is no armor: -25, a part of the physical damage.
 #[cfg(not(any(
     feature = "client-era",
     feature = "client-anniversary",
+    feature = "client-mists",
     feature = "client-wowforever"
 )))]
 #[test]

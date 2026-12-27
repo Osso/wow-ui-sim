@@ -199,11 +199,18 @@ fn test_add_line_preserves_processing_info_inline_colors() {
 fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
-    env.exec("GameTooltip:SetSpellByID(5143)").unwrap();
-    let description: String = env
-        .eval("return C_Spell.GetSpellDescription(5143)")
+    // Mists has its own text of 5143, without a color.
+    let (spell_id, white) = if cfg!(feature = "client-mists") {
+        (35395, "Weakened Blows")
+    } else {
+        (5143, "Requires Clearcasting")
+    };
+    env.exec(&format!("GameTooltip:SetSpellByID({spell_id})"))
         .unwrap();
-    assert!(description.starts_with("|cFFFFFFFFRequires Clearcasting|r"));
+    let description: String = env
+        .eval(&format!("return C_Spell.GetSpellDescription({spell_id})"))
+        .unwrap();
+    assert!(description.contains(&format!("|cFFFFFFFF{white}|r")));
     let expected = description.replace("|cFFFFFFFF", "").replace("|r", "");
     let base: (f32, f32, f32) = env.eval("return NORMAL_FONT_COLOR:GetRGB()").unwrap();
     let state = env.state().borrow();
@@ -214,7 +221,7 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let line = td
         .lines
         .iter()
-        .find(|line| line.left_text.contains("Requires Clearcasting"))
+        .find(|line| line.left_text.contains(white))
         .unwrap();
     if d56_tooltip_data() {
         assert_eq!(line.left_text, description);
@@ -230,7 +237,7 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let segment = line
         .left_segments
         .iter()
-        .find(|segment| segment.text == "Requires Clearcasting")
+        .find(|segment| segment.text == white)
         .expect("white inline segment");
     assert!(
         (segment.color.0 - 1.0).abs() < 0.01

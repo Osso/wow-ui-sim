@@ -166,6 +166,13 @@ class CommittedTextTest(unittest.TestCase):
             found = {row.split("\t")[0] for row in rows if row.split("\t")[2]}
             self.assertEqual(spells - found, set(), client)
 
+    def test_a_retail_text_with_other_effects_is_replaced(self):
+        for client, start in (("mists", "Consecrates the land beneath you, causing ${$#"),
+                              ("wowforever", "Consecrates the land beneath the Paladin, doing 16 Holy")):
+            rows = (OUTPUT / f"{client}-spells.tsv").read_text().splitlines()
+            text = next(row for row in rows if row.startswith("26573\t"))
+            self.assertIn(start, text)
+
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""
         lost_index = re.compile(r"(?:\}|\$#\d+[smoSMO])\d")

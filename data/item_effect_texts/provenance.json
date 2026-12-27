@@ -30,7 +30,7 @@
   },
   "mists": {
     "build": "5.5.4.70268",
-    "effects of raw texts": 488,
+    "effects of raw texts": 209,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -53,23 +53,27 @@
       "SpellScaling": "729202a6b3ebb98f93f80cf1f824d952a38ea131aa6b2060886787abb02f340d"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6479,
+    "spells": 6701,
     "spells left out": {
-      "$<variable>": 2,
+      "$<variable>": 26,
       "$? condition": 1,
-      "$A": 30,
+      "$A": 59,
+      "$F": 1,
       "$R": 1,
-      "$a": 7,
+      "$a": 8,
       "$d": 4,
-      "$i": 3,
-      "$r": 43,
+      "$i": 4,
+      "$l": 1,
+      "$r": 44,
       "$s": 1,
+      "$t": 1,
       "$w": 1,
-      "${expression}": 86,
+      "${expression}": 96,
+      "amount with a second low-level factor": 2,
       "empty": 334,
-      "no duration": 3,
+      "no duration": 4,
       "no spell row": 255,
-      "reference to another text": 65
+      "reference to another text": 69
     }
   },
   "ptr": {
@@ -216,7 +220,7 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
-    "effects of raw texts": 902,
+    "effects of raw texts": 837,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -234,15 +238,15 @@
       "SpellRadius": "c45efa9792d9be30af61aac2e2499493834bc030f6a29d0c119be76f9fe336ed"
     },
     "source": "https://wago.tools/db2",
-    "spells": 3922,
+    "spells": 4004,
     "spells left out": {
-      "$<variable>": 1,
-      "$a": 9,
+      "$<variable>": 6,
+      "$a": 16,
       "$d": 1,
       "$e": 22,
-      "$i": 3,
+      "$i": 7,
       "$r": 6,
-      "$s": 2,
+      "$s": 3,
       "$v": 1,
       "${expression}": 4,
       "empty": 331,

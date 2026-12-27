@@ -87,7 +87,7 @@ The tables of one client do not all have one build. Retail: 70448, the spell tab
 
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23135, PTR 23348, Forever 3922, Wrath 5630, Mists 6478, Era and Anniversary 5099. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23204, PTR 23417, Forever 4004, Wrath 5630, Mists 6701, Era and Anniversary 5099. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines. Mists and Forever: a spell of that extract has the text of the client if its amounts are not the ones of the Retail text, because the Retail text names effects that the spell of the client does not have in that place. Gap: 76 texts of Mists and 17 of Forever cannot be generated and keep the Retail text with the rows of the client, for example 53600.
 
 Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFERRED on Wrath, Era and Anniversary, if no other label stands here):
 
