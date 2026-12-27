@@ -539,7 +539,7 @@ impl SimState {
             if profile.uses_wowless_pass_geometry() {
                 cache.heartbeat_demand = Some(demanded);
             }
-            roots.into_iter().collect()
+            roots
         } else {
             self.widgets.drain_rect_dirty()
         };
@@ -562,7 +562,7 @@ impl SimState {
         &mut self,
         cache: &mut crate::layout::LayoutCache,
         has_pending: bool,
-        dirty: &[u64],
+        dirty: &FxHashSet<u64>,
     ) {
         if dirty.is_empty() {
             return;
@@ -606,7 +606,11 @@ impl SimState {
         }
     }
 
-    fn resolve_dirty_layout(&mut self, dirty: &[u64], cache: &mut crate::layout::LayoutCache) {
+    fn resolve_dirty_layout(
+        &mut self,
+        dirty: &FxHashSet<u64>,
+        cache: &mut crate::layout::LayoutCache,
+    ) {
         let sw = self.screen_width;
         let sh = self.screen_height;
         for &id in dirty {

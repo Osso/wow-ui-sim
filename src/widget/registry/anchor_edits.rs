@@ -6,7 +6,7 @@
 //! anchors and rect before its first edit, and the frame is only marked
 //! visually dirty when the dirty set is read and the edit changed something.
 
-use super::{RectDirtyCause, WidgetRegistry};
+use super::WidgetRegistry;
 use crate::LayoutRect;
 use crate::widget::{Anchor, AnchorPoint, Frame};
 
@@ -50,7 +50,7 @@ impl WidgetRegistry {
         self.invalidate_rect_chain(id);
         if let Some(frame) = self.widgets.get_mut(&id) {
             frame.anchor_invalidated = true;
-            self.rect_dirty_ids.insert(id, RectDirtyCause::Own);
+            self.rect_dirty_ids.insert(id);
             self.heartbeat_deferred_ids.remove(&id);
             self.hit_grid_dirty_ids.insert(id);
         }

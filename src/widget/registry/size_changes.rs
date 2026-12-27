@@ -1,6 +1,6 @@
 //! Resolved frame sizes and the OnSizeChanged change set fed by layout resolution.
 
-use super::{RectDirtyCause, WidgetRegistry, pixel_scale::LayoutPixelScale};
+use super::{WidgetRegistry, pixel_scale::LayoutPixelScale};
 use crate::layout::CachedFrameLayout;
 use crate::widget::{Frame, WidgetType};
 
@@ -27,9 +27,7 @@ impl WidgetRegistry {
             None => return,
         };
         for child_id in children {
-            self.rect_dirty_ids
-                .entry(child_id)
-                .or_insert(RectDirtyCause::Parent);
+            self.rect_dirty_ids.insert(child_id);
             self.heartbeat_deferred_ids.remove(&child_id);
         }
     }
@@ -47,7 +45,7 @@ impl WidgetRegistry {
     ) -> (rustc_hash::FxHashSet<u64>, rustc_hash::FxHashSet<u64>) {
         let roots: rustc_hash::FxHashSet<u64> = self
             .rect_dirty_ids
-            .keys()
+            .iter()
             .copied()
             .filter(|id| !self.heartbeat_deferred_ids.contains(id))
             .collect();
