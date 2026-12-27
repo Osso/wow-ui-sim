@@ -736,6 +736,7 @@ pub mod c_weekly_rewards;
 pub mod c_widget;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_wow_survey;
+pub mod c_wow_token_glue;
 pub mod c_wow_token_public;
 pub mod c_wow_token_ui;
 pub mod c_wowtoken_secure;

@@ -247,6 +247,11 @@ impl WowLuaEnv {
             screen_kind,
         )
         .expect("queued-upgrade registration should follow screen mode");
+        crate::c_api::c_wow_token_glue::update_screen_registration(
+            self.lua.borrow_mut().state_mut(),
+            screen_kind,
+        )
+        .expect("C_WowTokenGlue registration should follow screen mode");
     }
 
     fn update_screen_mode_registrations(&self, screen_kind: ScreenKind) {
