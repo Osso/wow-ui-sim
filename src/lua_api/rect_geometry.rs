@@ -64,12 +64,10 @@ fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> Lu
         return Ok(false);
     }
     let mut sim = borrow_state_mut(state)?;
-    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() && (needs_resolve || force) {
-        sim.resolve_queried_layout(id);
-    } else if plan.is_dirty {
+    if plan.is_dirty && !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
         sim.resolve_rect_if_dirty(id);
-    } else if plan.layout_missing || force {
-        sim.invalidate_layout(id);
+    } else if needs_resolve || force {
+        sim.resolve_queried_layout(id);
     }
     if plan.is_root
         && let Some(frame) = sim.widgets.get_mut(id)
@@ -189,16 +187,18 @@ fn resolve_bounds_targets(state: &mut LuaState, id: u64) -> LuaResult<Option<cra
 }
 
 fn refresh_ptr_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    let pending = {
+    let (dirty, invalid) = {
         let sim = borrow_state(state)?;
-        sim.widgets.is_rect_dirty(id)
-            || sim
-                .widgets
-                .get(id)
-                .is_some_and(|frame| frame.rect_needs_resolution)
+        let frame = sim.widgets.get(id);
+        (
+            sim.widgets.is_rect_dirty(id),
+            frame.is_some_and(|frame| frame.rect_needs_resolution),
+        )
     };
-    if pending {
+    if dirty {
         borrow_state_mut(state)?.resolve_rect_if_dirty(id);
+    } else if invalid {
+        resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
     }
     Ok(())
 }
