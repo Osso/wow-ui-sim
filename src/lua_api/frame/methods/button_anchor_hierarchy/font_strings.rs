@@ -538,6 +538,12 @@ fn apply_font_fields_to_frame(
     Ok(())
 }
 
+/// The Font object that a FontString is linked to, or nil.
+pub(crate) fn font_object_of_font_string(state: &mut LuaState, id: u64) -> Val {
+    let store = registry_table_or_create(state, FONT_OBJECTS_REGISTRY_KEY);
+    table_get(state, store, &id.to_string())
+}
+
 /// Link a frame to a Font object, or unlink it with nil. Returns whether the link changed.
 pub(crate) fn store_font_object_for_frame(
     state: &mut LuaState,

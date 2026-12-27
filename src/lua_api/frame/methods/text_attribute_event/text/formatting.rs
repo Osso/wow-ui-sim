@@ -4,8 +4,8 @@ use super::{
     refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
-    apply_font_source_to_frame, is_edit_box, is_font_string, read_font_object_fields,
-    relink_font_dependent, store_font_object_for_frame,
+    apply_font_source_to_frame, font_object_of_font_string, is_edit_box, is_font_string,
+    read_font_object_fields, relink_font_dependent, store_font_object_for_frame,
 };
 use crate::lua_api::frame::methods::core_state::size::store_width;
 use crate::lua_api::globals::font_strings_collection::fonts::{
@@ -590,8 +590,7 @@ fn simple_html_font_flags(outline: crate::widget::TextOutline) -> String {
 pub(crate) fn get_font_object(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let font_object = if is_font_string(&*borrow_state(state)?, id) {
-        let store = get_or_create_font_object_store(state);
-        table_get(state, store, &id.to_string())
+        font_object_of_font_string(state, id)
     } else {
         get_or_create_frame_font(state, id)
     };
