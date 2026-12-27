@@ -31,7 +31,7 @@ VERIFIED and INFERRED name the clean room answers 366, 369, 379 and 380. Where n
 - The slot, the subclass and the caster flag (`Flags_1` 0x200) select the table (answer 369, A4). A weapon without a table has a damage of 1; VERIFIED for thrown weapons of Mists and Retail.
 - Quality 7 reads the column of quality 3. A level above the table reads the last row.
 - Forever: `Flags_4` 0x100 takes a third of the one-hand value away. Ammunition has its own table, without the delay.
-- Shown maximum: rounded up. UNKNOWN whether with 0.99995 as in the row.
+- Shown maximum: rounded up. UNKNOWN whether with 0.99995 as in the row. That would change six weapons: on Forever 17802 and 19019 (116 to 115), 18608 (156 to 155) and 21407 (91 to 90); on Mists 81310 (2238 to 2239) and 248945 (1633 to 1634).
 - Damage per second: Mists as in the row. Retail and Forever divide the numbers before the display rounding and group from 1,000.
 - Armor: shields have their own table. Other armor is level x quality x slot, rounded once. It needs class 4, material 1 to 4 and an armor slot.
 - Block: Retail 2.5 x armor, cut. Forever: a curve by quality and level. Mists has no line. Era, Anniversary and Wrath have no known source, so there is no line.
