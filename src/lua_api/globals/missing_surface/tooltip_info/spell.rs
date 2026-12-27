@@ -26,7 +26,7 @@ use rilua::vm::state::LuaState;
 const SPELL_TOOLTIP_WORD_WRAP_MIN_WIDTH: f64 = 240.0;
 
 #[derive(Clone, Copy, PartialEq)]
-enum SpellTooltipSource {
+pub(super) enum SpellTooltipSource {
     Direct,
     Link,
     /// A button while CVar `UberTooltips` is 0.
@@ -138,9 +138,21 @@ fn push_spell_detail_lines(
     spell_id: u32,
     source: SpellTooltipSource,
 ) -> rilua::LuaResult<()> {
-    let (mut index, added_spells) =
+    let (index, added_spells) =
         push_rows_to_description(state, lines, first_line, spell_id, source)?;
-    for added in added_spells {
+    let index = push_added_tooltips(state, lines, index, &added_spells, source)?;
+    push_last_row(state, lines, index, spell_id)
+}
+
+/// The tooltips of `spells`, one behind the other. Returns the index of the next row.
+pub(super) fn push_added_tooltips(
+    state: &mut LuaState,
+    lines: Val,
+    mut index: i64,
+    spells: &[u32],
+    source: SpellTooltipSource,
+) -> rilua::LuaResult<i64> {
+    for &added in spells {
         push_spell_name_line(
             state,
             lines,
@@ -151,7 +163,7 @@ fn push_spell_detail_lines(
         push_last_row(state, lines, index, added)?;
         index = tooltip_line_count(state, lines) + 1;
     }
-    push_last_row(state, lines, index, spell_id)
+    Ok(index)
 }
 
 fn push_rows_to_description(

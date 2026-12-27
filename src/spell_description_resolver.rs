@@ -32,7 +32,7 @@ struct Reader<'a> {
     /// The number of texts around this one, and the rank that the last of them gives.
     depth: u32,
     rank: u32,
-    /// Where the spell tooltip collects the spells of `$@spelltooltip`.
+    /// Where a tooltip collects the spells of `$@spelltooltip`.
     added_tooltips: Option<&'a RefCell<Vec<u32>>>,
 }
 
@@ -89,7 +89,7 @@ pub fn resolve_spell_description_or_empty(sim: &SimState, spell_id: u32) -> Stri
     spell_description(&Reader::new(sim), spell_id).unwrap_or_default()
 }
 
-/// The description in the tooltip of a spell, and the spells whose tooltips it adds.
+/// The description in a tooltip, and the spells whose tooltips it adds.
 #[derive(Default)]
 pub struct TooltipDescription {
     pub text: String,
@@ -120,24 +120,30 @@ fn described(reader: &Reader, spell_id: u32) -> String {
 }
 
 /// The description in the data of this client, without the shared Retail extract. `item` is the
-/// item that shows it.
+/// item that shows it. VERIFIED (answer 378, b): the item adds the tooltips of `$@spelltooltip` on Retail, PTR and
+/// Forever, but not on Mists. INFERRED: Wrath, Era and Anniversary do as Mists.
 pub fn resolve_item_spell_description(
     sim: &SimState,
     spell_id: u32,
     item: (u32, ItemKind),
-) -> String {
+) -> TooltipDescription {
     let is_supplied = sim
         .spell_tooltip_inputs
         .get(&spell_id)
         .is_some_and(|input| input.description.is_some());
-    if is_supplied || crate::spell_descriptions::client_spell_description(spell_id).is_some() {
-        let reader = Reader {
-            item: Some(item),
-            ..Reader::new(sim)
-        };
-        spell_description(&reader, spell_id).unwrap_or_default()
-    } else {
-        String::new()
+    if !is_supplied && crate::spell_descriptions::client_spell_description(spell_id).is_none() {
+        return TooltipDescription::default();
+    }
+    let added = RefCell::default();
+    let reader = Reader {
+        item: Some(item),
+        added_tooltips: ACTIVE.shares_retail_12_api().then_some(&added),
+        ..Reader::new(sim)
+    };
+    let text = spell_description(&reader, spell_id).unwrap_or_default();
+    TooltipDescription {
+        text,
+        added_spells: added.take(),
     }
 }
 
