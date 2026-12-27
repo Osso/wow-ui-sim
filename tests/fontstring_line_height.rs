@@ -199,6 +199,13 @@ fn a_line_limit_keeps_the_rect_after_a_query_of_the_sized_parent() {
     );
 }
 
+#[test]
+fn a_line_limit_keeps_the_rect_after_a_query_of_the_unresolved_parent() {
+    check_limit_after_resolve(
+        "CheckLimitAfterResolve(CreateFrame('Frame', nil, UIParent), function(parent) parent:GetRect() end)",
+    );
+}
+
 const PARENT_CHANGE: &str = r#"
 function HeightsAroundChange(change)
     local parent = CreateFrame('Frame', nil, UIParent)

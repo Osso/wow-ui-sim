@@ -339,6 +339,46 @@ impl WidgetRegistry {
         }
     }
 
+    /// The resolve of a rectangle query changes no size and no scale. It makes only
+    /// the rectangles invalid whose anchors lead to `root` (answer 201; INFERRED for
+    /// a query without an own change). Of the frames outside `root`, only Retail walks
+    /// the anchored ones, as in `invalidate_rect_chain`.
+    pub(crate) fn invalidate_queried_rect_chain(&mut self, root: u64) {
+        let mut pending = vec![root];
+        while let Some(id) = pending.pop() {
+            let Some(frame) = self.widgets.get_mut(&id) else {
+                continue;
+            };
+            if frame.rect_needs_resolution {
+                continue;
+            }
+            frame.rect_needs_resolution = true;
+            frame.rect_valid = false;
+            self.push_queried_dependents(root, id, &mut pending);
+        }
+    }
+
+    /// Children can read the rectangle of `id` without an anchor in the reverse
+    /// index: a scroll child, a slider thumb, an anchor without a target.
+    fn push_queried_dependents(&self, root: u64, id: u64, pending: &mut Vec<u64>) {
+        let children = self.widgets.get(&id).into_iter().flat_map(|f| &f.children);
+        pending.extend(
+            children
+                .copied()
+                .filter(|child| self.anchor_geometry_target_ids(*child).contains(&id)),
+        );
+        let walks_outside = crate::client_profile::ACTIVE.uses_retail_model();
+        let outside = self.get_anchor_dependents(id).filter(|_| walks_outside);
+        pending.extend(self.layout_dependents(id).filter(|dependent| {
+            outside.is_some_and(|ids| ids.contains(dependent)) || self.is_inside(*dependent, root)
+        }));
+    }
+
+    fn is_inside(&self, id: u64, root: u64) -> bool {
+        let parent_of = |id: &u64| self.widgets.get(id).and_then(|frame| frame.parent_id);
+        std::iter::successors(parent_of(&id), parent_of).any(|parent| parent == root)
+    }
+
     /// Write resolved geometry and schedule size notifications with one frame lookup.
     pub(crate) fn store_resolved_layout(
         &mut self,
