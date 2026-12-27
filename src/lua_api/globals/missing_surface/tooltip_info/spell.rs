@@ -12,9 +12,11 @@ use super::spell_cooldown_lines::{push_cooldown_rows, push_last_row};
 use super::spell_cost_range::{cost_range_rows, push_use_all_row};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::lua_api::game_data;
+use crate::lua_api::globals::group_queries::unit_name_for;
 use crate::lua_api::methods::{borrow_state, table_get, table_set};
+use crate::lua_api::state::SimState;
 use crate::spell_description_resolver::{
-    resolve_aura_description, resolve_link_description_or_empty, resolve_spell_description_or_empty,
+    ShownAura, resolve_aura_description, resolve_tooltip_description,
 };
 use crate::spell_lookup::{get_spell_name, spell_exists};
 use crate::spells;
@@ -54,7 +56,7 @@ fn push_spell_name_line(state: &mut LuaState, lines: Val, index: i64, text: &str
     );
 }
 
-/// Return the index of the next row. INFERRED: a spell without a description has no row, instead
+/// Return the index of the next row and the spells whose tooltips follow. INFERRED: a spell without a description has no row, instead
 /// of a text that the client does not have.
 fn push_spell_description_line(
     state: &mut LuaState,
@@ -62,28 +64,23 @@ fn push_spell_description_line(
     index: i64,
     spell_id: u32,
     is_link: bool,
-) -> i64 {
-    let resolve = if is_link {
-        resolve_link_description_or_empty
-    } else {
-        resolve_spell_description_or_empty
-    };
+) -> (i64, Vec<u32>) {
     let description = borrow_state(state)
-        .map(|sim| resolve(&sim, spell_id))
+        .map(|sim| resolve_tooltip_description(&sim, spell_id, is_link))
         .unwrap_or_default();
-    if description.is_empty() {
-        return index;
+    if description.text.is_empty() {
+        return (index, description.added_spells);
     }
     push_tooltip_line(
         state,
         lines,
         index,
         LINE_TYPE_SPELL_DESCRIPTION,
-        &description,
+        &description.text,
         None,
         true,
     );
-    index + 1
+    (index + 1, description.added_spells)
 }
 
 fn spell_color(
@@ -132,6 +129,8 @@ fn push_spell_tooltip_lines(
     push_spell_detail_lines(state, lines, first_line + 1, spell_id, source)
 }
 
+/// VERIFIED (answer 376): the tooltip of each `$@spelltooltip` follows the description. UNKNOWN: what the client leaves
+/// out of it. Here it adds no other tooltip.
 fn push_spell_detail_lines(
     state: &mut LuaState,
     lines: Val,
@@ -139,6 +138,29 @@ fn push_spell_detail_lines(
     spell_id: u32,
     source: SpellTooltipSource,
 ) -> rilua::LuaResult<()> {
+    let (mut index, added_spells) =
+        push_rows_to_description(state, lines, first_line, spell_id, source)?;
+    for added in added_spells {
+        push_spell_name_line(
+            state,
+            lines,
+            index,
+            get_spell_name(added).unwrap_or_default(),
+        );
+        (index, _) = push_rows_to_description(state, lines, index + 1, added, source)?;
+        push_last_row(state, lines, index, added)?;
+        index = tooltip_line_count(state, lines) + 1;
+    }
+    push_last_row(state, lines, index, spell_id)
+}
+
+fn push_rows_to_description(
+    state: &mut LuaState,
+    lines: Val,
+    first_line: i64,
+    spell_id: u32,
+    source: SpellTooltipSource,
+) -> rilua::LuaResult<(i64, Vec<u32>)> {
     let is_link = source == SpellTooltipSource::Link;
     let is_compact = source == SpellTooltipSource::CompactButton;
     let input = read_spell_tooltip_input(state, spell_id);
@@ -149,11 +171,13 @@ fn push_spell_detail_lines(
         index = push_cast_row(state, lines, index, spell_id, &input, is_link)?;
     }
     index = push_cooldown_rows(state, lines, index, spell_id, is_link)?;
-    if !is_compact {
-        index = push_use_all_row(state, lines, index, spell_id);
-        index = push_spell_description_line(state, lines, index, spell_id, is_link);
+    if is_compact {
+        return Ok((index, Vec::new()));
     }
-    push_last_row(state, lines, index, spell_id)
+    index = push_use_all_row(state, lines, index, spell_id);
+    Ok(push_spell_description_line(
+        state, lines, index, spell_id, is_link,
+    ))
 }
 
 // R88h194: the name row carries subtext in both modes. The ordinary details
@@ -472,15 +496,12 @@ fn push_aura_description_line(
     index: i64,
     aura: &game_data::AuraInfo,
 ) {
-    let is_from_player = aura.source_unit == "player";
+    let caster_name = unit_name_for(state, &aura.source_unit)
+        .ok()
+        .filter(|name| name != "Unknown")
+        .unwrap_or_default();
     let description = match borrow_state(state) {
-        Ok(sim) => {
-            let points = sim
-                .aura_tooltip_inputs
-                .get(&aura.aura_instance_id)
-                .and_then(|input| input.points.as_deref());
-            resolve_aura_description(&sim, aura.spell_id as u32, is_from_player, points)
-        }
+        Ok(sim) => shown_aura_description(&sim, aura, &caster_name),
         Err(_) => "No description available.".to_string(),
     };
     push_tooltip_line(
@@ -492,6 +513,17 @@ fn push_aura_description_line(
         None,
         true,
     );
+}
+
+fn shown_aura_description(sim: &SimState, aura: &game_data::AuraInfo, caster_name: &str) -> String {
+    let input = sim.aura_tooltip_inputs.get(&aura.aura_instance_id);
+    let shown = ShownAura {
+        spell_id: aura.spell_id as u32,
+        caster: &aura.source_unit,
+        caster_name,
+        points: input.and_then(|input| input.points.as_deref()),
+    };
+    resolve_aura_description(sim, shown)
 }
 
 // R88h183 (Retail 70688, Forever 70707); TooltipInfoSharedDocumentation.lua:58–61.

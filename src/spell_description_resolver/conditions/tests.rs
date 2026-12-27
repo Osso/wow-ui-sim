@@ -1,4 +1,5 @@
-use super::super::tests::aura;
+use super::super::ShownAura;
+use super::super::tests::{aura, own_aura};
 use super::*;
 use crate::lua_api::state::EquippedItem;
 use sim_data_profile::spell_table;
@@ -156,8 +157,10 @@ fn an_amount_of_an_aura_is_known_only_in_its_text() {
     let sim = SimState::default();
     let points = [-5.0, 3.0];
     let aura = Reader {
-        shown_aura: Some(498),
-        aura_points: Some((498, &points)),
+        aura: Some(ShownAura {
+            points: Some(&points),
+            ..own_aura(498)
+        }),
         ..Reader::new(&sim)
     };
     for (condition, want) in [

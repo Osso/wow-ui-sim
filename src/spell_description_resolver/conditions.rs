@@ -1,6 +1,7 @@
 //! The conditions of a text (answer 365): `$?c1[x]?s12[y][z]` of the client, and `$#?s12&!a5[yes][no]`, the mark
 //! of `tools/spell_conditions.py`, whose branches can contain other marks.
 
+use super::references::closed_length;
 use super::{Reader, server_amount, weapon_values};
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::state::SimState;
@@ -37,18 +38,8 @@ fn select_marked<'a>(reader: &Reader, marked: &'a str, out: &mut String) -> &'a 
 
 /// `[a[b]c] rest` as `a[b]c` and ` rest`.
 fn split_marked_branch(text: &str) -> (&str, &str) {
-    let mut depth = 0;
-    let end = text
-        .find(|letter: char| {
-            depth += match letter {
-                '[' => 1,
-                ']' => -1,
-                _ => 0,
-            };
-            depth == 0
-        })
-        .expect("a closed branch");
-    (&text[1..end], &text[end + 1..])
+    let length = closed_length(text, '[', ']').expect("a closed branch");
+    (&text[1..length - 1], &text[length..])
 }
 
 /// A condition and its text.
@@ -176,7 +167,7 @@ impl<'a> Parser<'a> {
             "pl" => Some(self.reader.player.level.into()),
             "w" => {
                 let index = digits.parse().unwrap_or(1).max(1);
-                server_amount(self.reader, self.reader.shown_aura?, index)
+                server_amount(self.reader, self.reader.aura?.spell_id, index)
             }
             // LATER: the damage of a weapon is not known, only that there is some.
             "owb" => Some(weapon_values::weapon_value(self.reader, "owb").map_or(1.0, |v| v.0)),
@@ -277,7 +268,7 @@ fn specialization_has(_specialization: u32, _id: u32) -> bool {
     false
 }
 
-fn active_specialization(sim: &SimState) -> Option<&'static SpecInfo> {
+pub(super) fn active_specialization(sim: &SimState) -> Option<&'static SpecInfo> {
     let place = usize::try_from(sim.player.active_spec_index - 1).ok()?;
     specializations::specs_for_class(sim.player.class_index as u32).nth(place)
 }
@@ -292,11 +283,14 @@ fn is_specialization(sim: &SimState, number: u32) -> bool {
     }
 }
 
-/// The role of the loot specialization, or of the active one.
-fn loot_role(sim: &SimState) -> Option<u32> {
+/// The loot specialization, or the active one.
+pub(super) fn loot_specialization(sim: &SimState) -> Option<&'static SpecInfo> {
     let chosen = specializations::spec_by_id(sim.loot_specialization);
-    let role = chosen.or_else(|| active_specialization(sim))?.role;
-    Some(match role {
+    chosen.or_else(|| active_specialization(sim))
+}
+
+fn loot_role(sim: &SimState) -> Option<u32> {
+    Some(match loot_specialization(sim)?.role {
         "TANK" => 0,
         "HEALER" => 1,
         _ => 2,

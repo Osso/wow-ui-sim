@@ -2,9 +2,7 @@ use super::*;
 use crate::item_effect_texts::spell_description;
 use crate::lua_api::state::SimState;
 #[cfg(feature = "client-mists")]
-use crate::spell_description_resolver::{
-    resolve_link_description_or_empty, resolve_spell_description,
-};
+use crate::spell_description_resolver::{resolve_spell_description, resolve_tooltip_description};
 
 /// The limits of the first amount in the generated text of the spell.
 fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
@@ -152,7 +150,8 @@ mod mists {
             let text = resolve_spell_description(&sim, 76671);
             assert_eq!(text.matches(&format!(" {percent}%")).count(), 3, "{text}");
         }
-        assert!(!resolve_link_description_or_empty(&sim, 76671).contains("10%"));
+        let link = resolve_tooltip_description(&sim, 76671, true);
+        assert!(!link.text.contains("10%"));
     }
 
     /// The mastery of a warlock, 77220, has the coefficient 3. 10 percent give the factor 1.3.

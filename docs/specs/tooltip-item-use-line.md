@@ -89,7 +89,7 @@ The tables of one client do not all have one build. Retail: 70448, the spell tab
 
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23964, PTR 24179, Forever 4056, Wrath 5671, Mists 6914, Era and Anniversary 5103. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines. Mists and Forever: a spell of that extract has the text of the client if its amounts, periods, radii or durations are not the ones of the Retail text, because the Retail text names effects that the spell of the client does not have in that place. Gap: 2 texts of Forever cannot be generated: 116 (a stray `$`) has a text by hand with the amounts of the client, 974 (a `$<name>` without a definition) keeps the Retail text with the rows of the client. VERIFIED (answer 366, b): the client prints both as they are.
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 24977, PTR 25192, Forever 4117, Wrath 5671, Mists 6983, Era and Anniversary 5104. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines. Mists and Forever: a spell of that extract has the text of the client if its amounts, periods, radii or durations are not the ones of the Retail text, because the Retail text names effects that the spell of the client does not have in that place. Gap: 2 texts of Forever cannot be generated: 116 (a stray `$`) has a text by hand with the amounts of the client, 974 (a `$<name>` without a definition) keeps the Retail text with the rows of the client. VERIFIED (answer 366, b): the client prints both as they are.
 
 Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFERRED on Wrath, Era and Anniversary, if no other label stands here):
 
@@ -129,6 +129,16 @@ Retail, PTR, Forever and Mists (`tools/spell_conditions.py`):
 - [ ] `$mw` and `$MW` are the limits of `UnitDamage` for the main hand, the minimum rounded down and the maximum rounded up, at least 1 (VERIFIED on Mists, INFERRED on Retail and Forever, answer 366, a). `$ow` is the same for the off hand, `$rw` for `UnitRangedDamage`.
 - [ ] Without a weapon in the slot the damage of the item (`$mwb`, `$owb`, `$rwb`) is 0 and its delay is 2 seconds (`$mws`, `$ows`; VERIFIED on Mists, INFERRED on the others) or 0 (`$rws`, VERIFIED).
 - [ ] Gap: the simulator has no damage and no delay of an item. With a weapon in the slot a text with these values stays as before: the text of the shared Retail extract, or no line on an item. Mists: 100780, 107428, 113656, 116847, 121253. Retail and PTR: 243988, 256819, 256825.
+- [ ] `$@name`: the longest name of the client counts, in lower case only. An unknown name stays in the text with its `$` (VERIFIED on Mists, Retail and Forever, answer 376). `src/spell_description_resolver/references.rs` has all names. Unless stated, a result is VERIFIED on Retail and Forever and INFERRED on PTR, Wrath, Era and Anniversary. A result is not read again for tokens.
+- [ ] `$@spelldesc12` and `$@spellaura12` are the description and the aura text of spell 12, with the amounts of spell 12. A reference to the spell itself, a spell that the client does not have, and a text below 50 others are empty. `$@spelldesc` has no aura; `$@spellaura` has the aura of spell 12 on the player, of the same caster. `[2]` behind the ID is the rank of `$@rank` and `$@rankswitch`, else 1.
+- [ ] `$@spellname12` is the name in white, `|cffffffff...|r`; `$@spellicon12` is `|T<file>:24|t` of the spell that replaces 12, file 136243 without an icon. `$@auracaster` is the name of the caster of the shown aura.
+- [ ] `$@switch<value>[a][b]`: the value is a text, read as a whole number of C. Brackets that touch belong to it, also with brackets in them. 0 and more than 16 leave the brackets in the text; a number above the last bracket gives nothing. Without `>` or `]` the rest of the text is lost.
+- [ ] `$@lootspec` is the name of the loot specialization or of the active one, `$@classspec` of the active one, `$@class` of the class. `$@currency12` is the amount of the player without groups. `$@null` is empty.
+- [ ] `$@versadmg` in `${...}` is a fraction (INFERRED: all 326 uses are `1+$@versadmg`), alone it is the percentage with at most two decimals.
+- [ ] `$@spelltooltip12` adds no text. The tooltip of a spell adds the name and the rows of spell 12 behind the description. UNKNOWN: what the client leaves out there; the added tooltip adds no other one. UNKNOWN: whether the tooltip of an item does it (15 texts); it does not here.
+- [ ] `$@expandkey[a][b]` is `b` (PTR and Forever only). LATER: `a` while the key is held or with the setting.
+- [ ] Gap: values that the simulator does not have. `$@adataelem`, `$@cdataelem` and `$@traitentryrank` are 0, `$@languages` and `$@runecarveability` are empty, `$@versadmgred` stays. Mists does not have the names `garrbuilding`, `runecarveability` and `languages`, so they stay. A text with `$@garrabdesc`, `$@garrbuilding` or `$@runecarveability` is not generated: Retail and PTR 225.
+- The client cuts a value of `$@switch` and its text at 255 characters and a description at 2047 (VERIFIED, answer 376). No text of our data reaches one of them, so there is no cut.
 - [ ] A division or a modulo by 0 in `${...}` is 0 (VERIFIED on Mists, INFERRED on the others, answer 366, d).
 - [ ] `$AP`, `$RAP`, `$SP` and `$SPH`, `$SPFR` and so on in `${...}` have the value of the player. INFERRED: `$SP` without a school is the best school.
 
@@ -142,6 +152,7 @@ Wrath, Era and Anniversary: INFERRED, each condition has the last branch. Item s
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs`: the order of all lines.
 - `src/spell_amounts.rs`, `src/spell_description_resolver/level_amounts.rs`: the amounts that depend on a level, and their marks; `tools/spell_amounts.py` writes the rows.
 - `src/spell_description_resolver/conditions.rs`: the conditions; `tools/spell_conditions.py` writes their marks.
+- `src/spell_description_resolver/references.rs`: the names behind `$@`; `tools/gen_item_effect_texts.py` puts the texts of other spells into the text.
 - `src/item_effect_texts.rs`: the descriptions; `src/spell_descriptions.rs`: the order of the sources.
 
 ## Tests asserting this spec
@@ -153,6 +164,7 @@ Wrath, Era and Anniversary: INFERRED, each condition has the last branch. Item s
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.
 - `tests/forever_fix_63.rs`, `tests/forever_fix_64.rs`, `tests/forever_items_66.rs`: food and potions on Forever.
 - `tools/test_gen_item_effect_texts.py`: tokens with text behind the index, conditions, variables, the power of the player, and no raw token in a committed text.
+- `src/spell_description_resolver/references/tests.rs`: the names behind `$@`, with the forms of answer 376.
 - `src/spell_description_resolver/conditions/tests.rs`: the conditions, and the texts of answer 373.
 - `src/spell_amounts/tests.rs`: the amounts of the examples of answers 322 and 323.
 - Unit tests in `cooldown_text.rs`, `item_effect_texts.rs` and `spell_description_resolver/amount_text.rs`.

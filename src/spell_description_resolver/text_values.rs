@@ -4,10 +4,10 @@ use super::level_amounts::{marker_limits, parse_marker};
 #[cfg(feature = "client-wowforever")]
 use super::{ExpressionFunction, forever_effects, parse_angle_value_token, parse_effect_index};
 use super::{
-    Reader, amount_text, average, cleanup_control_tokens, effect_amount, effect_limits,
-    evaluate_number_expression, format_tooltip_value, is_amount, named_variable_value,
-    parse_effect_token, parse_number_prefix, parse_special_value_token, parse_value_token,
-    replace_expression_variables, split_letter,
+    Reader, amount_text, average, effect_amount, effect_limits, evaluate_number_expression,
+    format_tooltip_value, is_amount, named_variable_value, parse_effect_token, parse_number_prefix,
+    parse_special_value_token, parse_value_token, references, replace_expression_variables,
+    split_letter,
 };
 use crate::global_strings::get_global_string;
 use crate::spell_amounts::{AmountKey, shown_limits};
@@ -50,7 +50,14 @@ fn read_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Part
     if let Some(body) = token.strip_prefix('<') {
         return variable_part(sim, spell_id, body);
     }
-    plural_part(token, last)
+    if let Some((text, length)) = references::read(sim, spell_id, token) {
+        return Some(Part {
+            text,
+            number: None,
+            length,
+        });
+    }
+    plural_part(sim, spell_id, token, last)
         .or_else(|| bind_location_part(sim, token))
         .or_else(|| amount_part(sim, spell_id, token))
         .or_else(|| value_part(sim, spell_id, token))
@@ -94,7 +101,7 @@ fn expression_text(
         // Retail keeps its established cleanup text unchanged.
         #[cfg(feature = "client-wowforever")]
         None if !expression_vars_resolved(sim, spell_id, expression) => (String::new(), None),
-        None => (cleanup_control_tokens(expression), None),
+        None => (expression.replace('$', ""), None),
     }
 }
 
@@ -141,13 +148,13 @@ fn variable_part(sim: &Reader, spell_id: u32, body: &str) -> Option<Part> {
 
 /// `$lone:many;`. VERIFIED (answer 366, f): the client ignores the spell of `$104316lImp:Imps;` and the spaces
 /// around the forms.
-fn plural_part(token: &str, last: f64) -> Option<Part> {
+fn plural_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Part> {
     let (_, digits) = parse_number_prefix(token);
     let (forms, rest) = token[digits..].strip_prefix(['l', 'L'])?.split_once(';')?;
     let (one, many) = forms.split_once(':')?;
     let form = if last == 1.0 { one } else { many };
     Some(Part {
-        text: form.trim().to_owned(),
+        text: replace_values(sim, spell_id, form.trim()),
         number: None,
         length: token.len() - rest.len(),
     })
@@ -266,10 +273,13 @@ fn forever_duration_text(seconds: f64) -> String {
     format!("{} sec", format_tooltip_value(seconds))
 }
 
-/// VERIFIED (answer 366, b): a `$` that is not a token stays, and the text goes on.
+/// VERIFIED (answer 376): an unknown name stays, with its `$`. The other `$` do not show (LATER: the client shows
+/// them, answer 366, b), and the text goes on.
 #[cfg(not(feature = "client-wowforever"))]
-fn skip_unknown_token(_token: &str, out: &mut String) -> usize {
-    out.push('$');
+fn skip_unknown_token(token: &str, out: &mut String) -> usize {
+    if token.starts_with('@') {
+        out.push('$');
+    }
     0
 }
 
@@ -280,7 +290,9 @@ fn skip_unknown_token(token: &str, out: &mut String) -> usize {
     const BEFORE: &str = " within ";
     const BEHIND: &str = " yards";
     let Some(length) = unknown_token_length(token) else {
-        out.push('$');
+        if token.starts_with('@') {
+            out.push('$');
+        }
         return 0;
     };
     let (_, digits) = parse_number_prefix(token);
