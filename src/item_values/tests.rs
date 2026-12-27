@@ -1,7 +1,7 @@
 use super::*;
 use crate::lua_api::SimState;
 
-/// The lines of the item at the level, "left | right".
+/// The lines of the item at the level, "left | right"; a green line has "(green)".
 fn lines_at(id: u32, level: Option<u16>) -> Vec<String> {
     let sim = SimState::default();
     sim.cvars.set_temporary("breakUpLargeNumbers", "1");
@@ -11,6 +11,7 @@ fn lines_at(id: u32, level: Option<u16>) -> Vec<String> {
         .into_iter()
         .map(|line| match line.right {
             Some(right) => format!("{} | {right}", line.left),
+            None if line.is_raised => format!("{} (green)", line.left),
             None => line.left,
         })
         .collect()
@@ -61,6 +62,36 @@ fn era_shows_the_row() {
         ),
         (17066, &["2,539 Armor"]),
     ]);
+}
+
+/// Answer 381. Naglering has only the modifier; Ardent Custodian is a weapon with armor.
+#[cfg(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+))]
+#[test]
+fn the_armor_of_a_row_adds_its_modifier() {
+    check(&[
+        (1717, &["278 Armor (green)"]),
+        (11669, &["50 Armor (green)"]),
+        (6725, &["775 Armor"]),
+        (
+            868,
+            &[
+                "48 - 90 Damage | Speed 2.10",
+                "(32.9 damage per second)",
+                "100 Armor",
+            ],
+        ),
+    ]);
+}
+
+/// The modifier takes all of its armor away.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn a_row_without_armor_after_the_modifier_has_no_line() {
+    check(&[(6787, &[])]);
 }
 
 #[cfg(any(

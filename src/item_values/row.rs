@@ -1,6 +1,6 @@
 //! The finished numbers of the item row (answers 379 and 380).
 
-use super::{Damage, ItemValues, modifier_of};
+use super::{ARMOR, Damage, ItemValues, modifier_of};
 use sim_data_profile::item_value_table::{RowDamage, client_table};
 
 pub(super) fn with_row_values(values: ItemValues, id: u32) -> ItemValues {
@@ -9,9 +9,16 @@ pub(super) fn with_row_values(values: ItemValues, id: u32) -> ItemValues {
         .row_damages(id)
         .map(|row| damage(&row, values.delay_ms, modifier))
         .collect();
+    // VERIFIED (answer 381): only armor adds its modifier, without decimals.
+    let added = if values.class == ARMOR {
+        client_table().modifier(id)
+    } else {
+        0.0
+    };
     ItemValues {
         damages,
-        armor: client_table().row_armor(id).map_or(0, i32::from),
+        armor: client_table().row_armor(id).map_or(0, i32::from) + added as i32,
+        armor_is_raised: added > 0.0,
         ..values
     }
 }

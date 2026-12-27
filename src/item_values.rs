@@ -32,6 +32,8 @@ pub(crate) struct ItemValues {
     /// Only the row of an item has more than one.
     pub damages: Vec<Damage>,
     pub armor: i32,
+    /// The row of an armor item has a positive modifier.
+    armor_is_raised: bool,
     pub block: i32,
 }
 

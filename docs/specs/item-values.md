@@ -23,7 +23,7 @@ VERIFIED and INFERRED name the clean room answers 366, 369 and 379 to 381. Where
 - Each damage has the school of its place in `Item.DamageType_N`. Damages after the first shown one use the `PLUS_` strings.
 - Wowhead rounds to the nearest number, so a difference of 1 is possible. Example: 17103 is 63 - 140 and 42.3 here, 64 - 140 and 42.5 there.
 - Known difference: players reported (classic-era-bugs, issue 41) that live Era shows the school only for two Nature weapons. The state in 1.15.9 is UNKNOWN. We follow the table and the Mists code.
-- UNKNOWN: whether the client shows the armor of a row that is not class 4 (52 weapons on Era). We show it.
+- Armor (VERIFIED for the row code of Mists, INFERRED for the three clients; answer 381): each item class shows it if it is above 0, also the weapons with armor (52 on Era). Class 4 adds its `QualityModifier`, without decimals, before that test, and a positive modifier makes the line green (`FRIENDLY_STATUS_COLOR`). Examples: 1717 has 218 + 60; 11669 has 0 + 50; 6725 has 776 - 1 and stays white.
 
 ## Tables
 
@@ -38,7 +38,7 @@ VERIFIED and INFERRED name the clean room answers 366, 369 and 379 to 381. Where
 
 ## Lines
 
-- Damage and speed, further damages, damage per second, armor and block follow the slot line. Resistances follow the stats. All have type 0 and the highlight color. Numbers are grouped, except the damage per second of Mists.
+- Damage and speed, further damages, damage per second, armor and block follow the slot line. Resistances follow the stats. All have type 0 and the highlight color, except the green armor of a row. Numbers are grouped, except the damage per second of Mists.
 - A damage of 0 to 0 has no line. Speed and damage per second are only for class 2. Class 6 uses the `AMMO_` strings with the average of the shown limits, with one decimal if it is not whole (VERIFIED, answer 381).
 - Resistances: Arcane, Fire, Nature, Frost, Shadow; only above 0. The client also skips one that is a stat of the item; VERIFIED: no item of Mists, Era or Wrath has both.
 

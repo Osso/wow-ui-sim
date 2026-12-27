@@ -9,11 +9,17 @@ use sim_data_profile::item_value_table::client_table;
 pub(crate) struct ValueLine {
     pub left: String,
     pub right: Option<String>,
+    /// Green, not white.
+    pub is_raised: bool,
 }
 
 impl From<String> for ValueLine {
     fn from(left: String) -> Self {
-        Self { left, right: None }
+        Self {
+            left,
+            right: None,
+            is_raised: false,
+        }
     }
 }
 
@@ -26,12 +32,16 @@ pub(crate) fn damage_and_armor_lines(sim: &SimState, values: &ItemValues) -> Vec
         let per_second = per_second_text(sim, values);
         lines.push(filled("DPS_TEMPLATE", &[&per_second]).into());
     }
-    for (value, template) in [
-        (values.armor, "ARMOR_TEMPLATE"),
-        (values.block, "SHIELD_BLOCK_TEMPLATE"),
+    for (value, template, is_raised) in [
+        (values.armor, "ARMOR_TEMPLATE", values.armor_is_raised),
+        (values.block, "SHIELD_BLOCK_TEMPLATE", false),
     ] {
         if value > 0 {
-            lines.push(filled(template, &[&plain_integer_text(sim, value)]).into());
+            let left = filled(template, &[&plain_integer_text(sim, value)]);
+            lines.push(ValueLine {
+                is_raised,
+                ..left.into()
+            });
         }
     }
     lines

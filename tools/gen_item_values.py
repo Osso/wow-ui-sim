@@ -3,13 +3,14 @@
 
 Usage: gen_item_values.py CLIENT --cache DIR [--out DIR]
 
-The clients have two sources for damage and armor (clean room answers 369, 379 and 380): the item row on
+The clients have two sources for damage and armor (clean room answers 369 and 379 to 381): the item row on
 Era, Anniversary and Wrath, and tables by item level on the others. All files have the same layout, little
 endian, and a section that the client does not use has the length 0. Each section starts with its number of
 entries as u32:
 
     WEAPON       weapons, and on Forever also ammunition, sorted by ID
-    MODIFIER     weapons with a `QualityModifier`, sorted by ID; no rule reads it for another class
+    MODIFIER     `QualityModifier` that is not 0, sorted by ID: weapons, and on the row clients also armor,
+                 because the armor of the row adds it (answer 381) and the armor of the tables does not
     DAMAGE       damages of the row, sorted by ID and place
     ARMOR        armor of the row, sorted by ID
     RESISTANCE   resistances of the row (arcane, fire, nature, frost, shadow), sorted by ID
@@ -37,7 +38,7 @@ ARMOR = struct.Struct("<Ih")
 RESISTANCE = struct.Struct("<I5h")
 
 CASTER, REDUCED = 1, 2
-WEAPON_CLASS, AMMO_CLASS = 2, 6
+WEAPON_CLASS, ARMOR_CLASS, AMMO_CLASS = 2, 4, 6
 ROW_CLIENTS = ("era", "wrath")
 # Only Forever reads these tables (answer 369, A4).
 RANGED_TABLES = ("ItemDamageRanged", "ItemDamageThrown", "ItemDamageWand", "ItemDamageAmmo")
@@ -97,8 +98,8 @@ def weapons(items, sparse, classes):
     return [weapon(row) for _, row in rows_of_classes(items, sparse, classes)]
 
 
-def modifiers(items, sparse):
-    rows = rows_of_classes(items, sparse, (WEAPON_CLASS,))
+def modifiers(items, sparse, classes):
+    rows = rows_of_classes(items, sparse, classes)
     values = ((item_id, float(row["QualityModifier"])) for item_id, row in rows)
     return [MODIFIER.pack(item_id, value) for item_id, value in values if value]
 
@@ -179,9 +180,10 @@ def build_sections(tables):
     has_rows = client in ROW_CLIENTS
     # Only Forever calculates the damage of ammunition (answer 369, A4).
     classes = (WEAPON_CLASS, AMMO_CLASS) if client == "wowforever" else (WEAPON_CLASS,)
+    modified = (WEAPON_CLASS, ARMOR_CLASS) if has_rows else (WEAPON_CLASS,)
     sections = {
         "weapons": weapons(items, sparse, classes),
-        "modifiers": modifiers(items, sparse),
+        "modifiers": modifiers(items, sparse, modified),
         "row_damages": row_damages(items, sparse) if has_rows else [],
         "row_armor": row_armor(sparse) if has_rows else [],
         # VERIFIED on Mists (answer 369, A8), INFERRED on Era and Wrath. The others do not show them.

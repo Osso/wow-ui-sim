@@ -1188,8 +1188,15 @@ fn push_value_lines(
     next_index: &mut i64,
 ) {
     const LINE_TYPE_NONE: f64 = 0.0;
-    let color = Some(tooltip_detail_color(state));
-    for ValueLine { left, right } in lines {
+    let detail = tooltip_detail_color(state);
+    let raised = client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0));
+    for line in lines {
+        let ValueLine {
+            left,
+            right,
+            is_raised,
+        } = line;
+        let color = Some(if is_raised { raised } else { detail });
         let right = right.as_deref();
         super::append_line_with_right(state, tooltip, LINE_TYPE_NONE, &left, color, right, color);
         *next_index += 1;
