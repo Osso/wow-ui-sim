@@ -388,7 +388,7 @@ pub mod spell_flyout_legacy;
 pub(crate) mod spell_intro;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
-pub(super) mod stdlib_arguments;
+pub(crate) mod stdlib_arguments;
 #[cfg(modern_retail_api)]
 pub mod string_extensions;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

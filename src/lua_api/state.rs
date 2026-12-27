@@ -1281,6 +1281,8 @@ macro_rules! build_empty_sim_state {
             raf_system_supported: false,
             loot_method: LootMethodState::default(),
             loot_history: LootHistoryState::default(),
+            #[cfg(classic_client_api)]
+            classic_loot_history: Default::default(),
             gossip: GossipState::default(),
             torghast: TorghastState::default(),
             titles: Vec::new(),

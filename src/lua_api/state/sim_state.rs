@@ -1594,6 +1594,8 @@ pub struct SimState {
     pub auction_browse_items: Vec<u32>,
     pub loot_method: LootMethodState,
     pub loot_history: LootHistoryState,
+    #[cfg(classic_client_api)]
+    pub(crate) classic_loot_history: crate::c_api::classic_loot_history::ClassicLootHistory,
     pub gossip: GossipState,
     pub torghast: TorghastState,
     pub titles: Vec<String>,

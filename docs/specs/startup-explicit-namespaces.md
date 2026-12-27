@@ -2,8 +2,8 @@
 
 ## Era / Anniversary startup extension
 
-- [x] `C_LootHistory.GetNumItems()` returns zero pending a Classic roll-history
-  model; original OnLoad and full-update handlers clear/recycle stale UI rows.
+- [x] `C_LootHistory` has a model ([classic loot history](classic-loot-history.md)); without
+  a roll the original OnLoad and full-update handlers clear/recycle stale UI rows.
 - [x] `C_ProductChoice.GetChoices()` returns a fresh empty identifier array pending
   a product-entitlement catalog; original OnLoad initializes the reward panel,
   and login/update handlers complete without creating reward alerts.
@@ -12,20 +12,19 @@
   after exported-constructor reuse. Existing non-strict factories remain unchanged.
 
 Only IsEngravingEnabled has a cached generated signature (non-nil bool).
-GetNumItems and GetChoices are consumer-inferred number/array queries: Classic
-caches omit their generated documentation. These policies are not client defaults.
+GetChoices is a consumer-inferred array query: Classic caches omit its generated
+documentation. This policy is not a client default.
 
-`workarounds/temporary/classic_startup_defaults.rs` owns the empty loot/product
-queries. Its former engraving block was relocated from `src/era/compat_bootstrap.lua`
+`workarounds/temporary/classic_startup_defaults.rs` owns the empty product
+query. Its former engraving block was relocated from `src/era/compat_bootstrap.lua`
 on 2026-10-17, then removed by the [supplied availability implementation](era-engraving-availability.md).
 The [shared contract and input supply](../wiki/investigations/mists-engraving-inputs.md#shared-availability-and-input-supply)
 now govern engraving; no false default remains. Strict namespace policy remains
 in the runtime bootstrap. The following receipts describe the historical default, not current engraving behavior. The fresh b6c603498 Era gate
 passes all five unchanged namespace tests, including original rune-control hiding
 and strict/factory preservation, plus the original empty-history startup test.
-No fresh Anniversary or whole-profile acceptance is inferred. Retire each default when its named system is modeled under c_api. Retail's encounter/time API and active
-loot-roll state are not Classic completed-roll/player history; C_PlayerChoice is
-not C_ProductChoice. Mists's pre-existing empty loot/product defaults are not a
+No fresh Anniversary or whole-profile acceptance is inferred. Retire each default when its named system is modeled under c_api. C_PlayerChoice is
+not C_ProductChoice. Mists's pre-existing empty product default is not a
 backing model. This extension changes no Mists/Forever/Wrath/ Retail/PTR surface.
 
 `tests/classic_startup_namespaces.rs` loads complete hash-pinned cached consumers
@@ -42,7 +41,7 @@ are LootHistory OnLoad :55, ProductChoice OnLoad and OnEvent :63, and rune-contr
 OnLoad PaperDollFrame :951, each with its Lua Error mirror and count one.
 These are still failing startups, not full-profile acceptance. Build/runtime
 receipts and exact-message deltas live in the private classic-ns-apply handoff.
-Populated loot history, product selection, engraving modes/runes, reporter repair,
+Product selection, engraving modes/runes, reporter repair,
 and full startup acceptance are outside this bounded extension.
 
 ### Explicit consumer exclusions

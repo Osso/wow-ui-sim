@@ -37,4 +37,13 @@ A_Admin.StartLootRoll(71, 60000, "Example roll", 134400, 2, 0, "", {
 })
 ```
 
+On Mists, Era and Anniversary each roll also adds a row to the [loot history](../specs/classic-loot-history.md). `A_Admin.EndLootRoll(rollID, results)` ends the roll with optional results; the player indexes are those of the open roll:
+
+```lua
+A_Admin.EndLootRoll(71, {
+    winner = 2,
+    players = { [1] = { roll = 12 }, [2] = { rollType = 1, roll = 87 } },
+})
+```
+
 These values are scenario inputs, not a native item or currency catalog. Reason fields (`reasonNeed`, `reasonGreed`, `reasonDisenchant`) remain nil when omitted; the source of live native reason codes is **UNKNOWN**. The host supplies `deSkillRequired` and `canTransmog`; existing scenarios default to zero and false. **VERIFIED** (Retail 70688 and Forever 70707): results 12 and 13 are disenchant skill requirement and Transmog availability. The Mainline row reads the latter to select the visible roll button. The legacy profiles retain their existing ten-value projection.

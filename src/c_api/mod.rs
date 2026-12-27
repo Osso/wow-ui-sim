@@ -94,6 +94,8 @@ pub(crate) mod c_tooltip_info_weekly;
 pub mod chr_select_screen_data;
 pub(crate) mod class_catalog;
 pub(crate) mod classic_bag_slots;
+#[cfg(classic_client_api)]
+pub(crate) mod classic_loot_history;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_startup_data;
 pub(crate) mod collections_availability;
@@ -962,6 +964,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     c_loot::register(state)?;
     c_mail::register(state)?;
     c_loot_history::register_c_loot_history(state)?;
+    #[cfg(classic_client_api)]
+    classic_loot_history::register(state)?;
     c_date_and_time::register(state)?;
     register_chat_utility_tables(state)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
