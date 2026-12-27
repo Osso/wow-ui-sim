@@ -1,10 +1,18 @@
 //! The events of `C_Bank.CloseBankFrame`. Contract: docs/specs/bank-session-access.md.
 #![cfg(modern_retail_api)]
 
+use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use crate::common::event_log;
+use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const OPEN: &str = "A_Admin.SetBankViewableTypes({Enum.BankType.Character})";
+
+const CLOSE_EVENTS: [&str; 3] = [
+    "BANKFRAME_CLOSED",
+    "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|8",
+    "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|0",
+];
 
 fn sent_by(env: &WowLuaEnv, code: &str) -> Vec<String> {
     event_log::install(env);
@@ -17,14 +25,7 @@ fn an_open_bank_ends_its_interaction_in_the_same_call() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(OPEN).unwrap();
     let close = "C_Bank.CloseBankFrame() assert(not C_Bank.AreAnyBankTypesViewable())";
-    assert_eq!(
-        sent_by(&env, close),
-        [
-            "BANKFRAME_CLOSED",
-            "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|8",
-            "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|0",
-        ]
-    );
+    assert_eq!(sent_by(&env, close), CLOSE_EVENTS);
     assert!(sent_by(&env, close).is_empty());
 }
 
@@ -47,4 +48,61 @@ fn the_bank_is_open_until_its_close_event_has_run() {
         "#,
     )
     .unwrap();
+}
+
+/// A close handler without a condition starts itself again. The call depth limit of the Lua VM
+/// ends it. That depth needs the stack size of the program.
+#[test]
+fn a_close_handler_without_a_condition_ends_in_a_lua_error() {
+    std::thread::Builder::new()
+        .stack_size(wow_ui_sim::stack::PROGRAM_STACK_BYTES)
+        .spawn(check_close_handler_without_a_condition)
+        .unwrap()
+        .join()
+        .expect("the recursion ends without a crash");
+}
+
+fn check_close_handler_without_a_condition() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(OPEN).unwrap();
+    env.exec(
+        r#"
+        local errors, calls = {}, 0
+        seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("BANKFRAME_CLOSED")
+        frame:SetScript("OnEvent", function()
+            calls = calls + 1
+            C_Bank.CloseBankFrame()
+        end)
+        C_Bank.CloseBankFrame()
+        assert(calls > 1 and #errors > 0, calls .. " calls")
+        assert(errors[1]:find("stack overflow", 1, true), errors[1])
+        assert(not C_Bank.AreAnyBankTypesViewable())
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn hiding_the_stock_bank_frame_closes_the_bank_once() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        env.exec(OPEN).unwrap();
+        env.exec(
+            r#"
+            local banker = Enum.PlayerInteractionType.Banker
+            A_Admin.FireEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", banker)
+            assert(BankFrame:IsShown())
+            "#,
+        )
+        .unwrap();
+        clear_recorded_lua_errors(env);
+        let mut sent = sent_by(
+            env,
+            "HideUIPanel(BankFrame) assert(not BankFrame:IsShown())",
+        );
+        sent.retain(|event| event.starts_with("BANKFRAME") || event.contains("INTERACTION"));
+        assert_eq!(sent, CLOSE_EVENTS);
+        assert!(recorded_lua_errors(env).is_empty());
+    });
 }
