@@ -179,19 +179,22 @@ pub(super) fn anchor_row_after_image(
     set_line_anchors(sim, line_id, vec![anchor]);
 }
 
-/// Undo `anchor_row_after_image` for the row of a released image.
-pub(super) fn remove_image_offset(sim: &mut TooltipSimState, texture_id: u64) {
+/// Undo `anchor_row_after_image` for the rows of released images and the rows after them.
+pub(super) fn remove_image_offsets(sim: &mut TooltipSimState, tooltip_id: u64) {
     if !crate::client_profile::ACTIVE.is_classic() {
         return;
     }
-    let texture = sim.widgets.get(texture_id);
-    let Some(line_id) = texture
-        .and_then(|texture| texture.anchors.first())
-        .and_then(|anchor| anchor.relative_to_id)
-        .map(|id| id as u64)
-    else {
+    let Some(td) = sim.tooltips.get(&tooltip_id) else {
         return;
     };
+    // The first row takes no image.
+    let rows: Vec<u64> = td.left_line_ids.iter().skip(1).copied().collect();
+    for line_id in rows {
+        remove_row_offset(sim, line_id);
+    }
+}
+
+fn remove_row_offset(sim: &mut TooltipSimState, line_id: u64) {
     let Some(mut anchors) = sim.widgets.get(line_id).map(|line| line.anchors.clone()) else {
         return;
     };

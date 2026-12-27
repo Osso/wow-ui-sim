@@ -1,3 +1,7 @@
+## [2026-12-27] fix | Tooltip center below textures and texts
+
+The black fill over a Lua-owned tooltip `NineSlice` is gone, and a toplevel tooltip keeps its background below its rows ([investigation](investigations/tooltip-double-shell.md)).
+
 ## [2026-12-27] fix | Mip levels only for TRILINEAR
 
 `LINEAR` and `NEAREST` draw level 0 of a smaller picture, as the client does (answer 367). `TRILINEAR` mixes two levels of the file. The simulator makes no levels. See [mip levels](../specs/bc-mip-levels.md) and [rendering pipeline](systems/rendering-pipeline.md).

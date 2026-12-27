@@ -169,9 +169,18 @@ impl SimState {
 
         bucket.extend(regular_ids);
         for mut segment in segments {
-            anchor_toplevel_owner(&mut segment.ids, segment.owner_id);
+            if !self.draws_rows_above_its_background(segment.owner_id) {
+                anchor_toplevel_owner(&mut segment.ids, segment.owner_id);
+            }
             bucket.extend(segment.ids);
         }
+    }
+
+    /// A tooltip draws its row texts in its own slot, so its NineSlice and textures stay before it.
+    fn draws_rows_above_its_background(&self, owner_id: u64) -> bool {
+        self.widgets
+            .get(owner_id)
+            .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::GameTooltip)
     }
 
     fn partition_raised_toplevel_segments(

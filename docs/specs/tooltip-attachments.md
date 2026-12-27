@@ -39,6 +39,8 @@ Clean room answer 337: **VERIFIED** on Mists, **INFERRED** on Era and Anniversar
 - [ ] When the first coordinate is given, all four are necessary; if not, the call raises its usage error.
 - [ ] The TOPRIGHT of the image is at the TOPLEFT of the left text, 5.12 units to the left. The text moves right by the image width and 5.12.
 - [ ] `AddTexture` moves the row at once: its TOPLEFT is at the BOTTOMLEFT of the left text above, x = the image width and 5.12, y = -2. The tooltip gets wider only at the next layout, which does not move the row again. `ClearLines` sets that x to 0. Answer 340: **VERIFIED** on Mists, **INFERRED** on Era and Anniversary.
+- [ ] That x is 0 when the last image before this one is on the row above, so image rows one below the other have one left edge. A second image on a row below an image row adds the offset again. `AddTexture` also puts the next left row of the template, if there is one, at x = -(the image width and 5.12), so it returns to the margin. Answer 391: **VERIFIED** on Mists, **INFERRED** on Era and Anniversary; Wrath: [the same rule](wrath-tooltip-attachment.md).
+- [ ] Known difference: after `ClearLines` the client puts the row below an image row at y = 0, not -2.
 - [ ] A row without wrap gets wider by that amount. A wrapped text gets narrower and the tooltip width does not change. An image does not change a height.
 - [ ] There is no `AddAtlas`.
 

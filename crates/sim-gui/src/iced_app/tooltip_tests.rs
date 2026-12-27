@@ -69,13 +69,6 @@ fn has_glyph_color(batch: &QuadBatch, color: [f32; 4]) -> bool {
         .any(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX && vertex.color == color)
 }
 
-fn has_solid_color(batch: &QuadBatch, color: [f32; 4]) -> bool {
-    batch
-        .vertices
-        .iter()
-        .any(|vertex| vertex.tex_index == -1 && vertex.color == color)
-}
-
 fn glyph_bounds_for_color(batch: &QuadBatch, color: [f32; 4]) -> Option<(f32, f32, f32, f32)> {
     union_bounds(batch.vertices.iter().filter_map(|vertex| {
         (vertex.tex_index == GLYPH_ATLAS_TEX_INDEX && vertex.color == color).then_some((
@@ -597,52 +590,5 @@ fn tooltip_renderer_skips_fallback_background_when_lua_nineslice_exists() {
     assert!(
         glyph_bounds(&batch).is_some(),
         "Skipping the fallback background must still render tooltip text"
-    );
-}
-
-#[test]
-fn tooltip_renderer_keeps_opaque_center_when_lua_nineslice_exists() {
-    let data = TooltipRenderData {
-        lines: vec![TooltipLineRender {
-            left_text: "Header".to_string(),
-            left_color: [1.0, 1.0, 1.0, 1.0],
-            left_segments: Vec::new(),
-            right_text: None,
-            right_color: [1.0, 1.0, 1.0, 1.0],
-            right_segments: Vec::new(),
-            font_size: TOOLTIP_HEADER_FONT_SIZE,
-            wrap: false,
-            measured_height: (TOOLTIP_HEADER_FONT_SIZE * 1.2).ceil(),
-            left_width: None,
-            left_hidden: false,
-        }],
-        line_spacing: TOOLTIP_LINE_SPACING,
-        left_text_offsets: vec![Some([10.0; 2])],
-        right_text_offsets: Vec::new(),
-    };
-
-    let mut batch = QuadBatch::new();
-    let mut font_sys = WowFontSystem::new();
-    let mut glyph_atlas = GlyphAtlas::new();
-    let tooltip_data = HashMap::from([(42_u64, data)]);
-    let mut text_ctx = Some((&mut font_sys, &mut glyph_atlas));
-
-    build_tooltip_quads(
-        TooltipRender {
-            batch: &mut batch,
-            bounds: Rectangle::new(Point::new(100.0, 200.0), Size::new(160.0, 80.0)),
-            tooltip_data: Some(&tooltip_data),
-            id: 42,
-            eff_alpha: 1.0,
-            eff_scale: 1.0,
-            draw_background: false,
-            has_backdrop: false,
-        },
-        &mut text_ctx,
-    );
-
-    assert!(
-        has_solid_color(&batch, [0.0, 0.0, 0.0, 1.0]),
-        "Lua-owned tooltip NineSlice should still get an opaque black center fill"
     );
 }
