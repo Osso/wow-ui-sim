@@ -15,7 +15,7 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::spellcast_events::fire_player_cast_event;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
 
 pub(crate) const HAS_CURSOR: bool = !matches!(ACTIVE, ClientProfile::Wrath);
