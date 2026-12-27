@@ -44,7 +44,7 @@ pub(crate) fn set_formatted_text(state: &mut LuaState) -> LuaResult<u32> {
     let formatted_text = if let Some(cached) = &cached {
         cached.result.clone()
     } else {
-        format_text_arg(state, formatter)?
+        limited_format_text(state, id, formatter)?
     };
 
     let cached_width_hint = cached.as_ref().and_then(|cached| cached.width_hint);
@@ -68,6 +68,14 @@ fn apply_formatted_text_update(
     replace_text_stack_arg(state, &formatted_text);
     set_text(state)?;
     ensure_intrinsic_formatted_text_width(state, id)
+}
+
+fn limited_format_text(state: &mut LuaState, id: u64, formatter: Val) -> LuaResult<String> {
+    let mut text = format_text_arg(state, formatter)?;
+    if let Some(frame) = borrow_state(state)?.widgets.get(id) {
+        frame.limit_formatted_text(&mut text);
+    }
+    Ok(text)
 }
 
 fn format_text_arg(state: &mut LuaState, formatter: Val) -> LuaResult<String> {

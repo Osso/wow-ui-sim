@@ -17,6 +17,7 @@ mod frame_size;
 use sim_widget::widget::frame_types;
 mod registry;
 mod string_height;
+mod text_limits;
 mod vertex_color;
 
 pub use crate::atlas::NineSliceAtlasInfo;

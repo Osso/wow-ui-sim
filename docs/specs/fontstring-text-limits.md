@@ -10,8 +10,17 @@ Source: clean-room answer 341 (Mists 5.5.4, Retail 12.1.5, WoW Forever 1.60.1).
 - [ ] Only a FontString has the method.
 - [ ] The stock guild event log (`GuildEventLog_Update`; Mists, Era, Anniversary, Wrath) shows the newest events first and stops before 8191 bytes.
 
+### `SetText` and `SetFormattedText`
+
+These rules are **VERIFIED** on Mists, Retail and WoW Forever and **INFERRED** on PTR, Era and Anniversary. On Wrath they are **UNKNOWN**: the text is not cut there. No cut raises an error.
+
+- [ ] `SetText` keeps a text of 30000 bytes or less. Of a longer text it keeps the first 29997 bytes.
+- [ ] `SetFormattedText` keeps the first 4095 bytes of the formatted text.
+- [ ] Known difference: the client counts bytes and can cut a character in two. The simulator stores UTF-8 text, so it drops that whole character.
+
 ## How it works
 
+- `src/widget/text_limits.rs` — the limits and the cut.
 - `src/lua_api/frame/methods/text_attribute_event/text.rs` — `get_field_size`.
 
 ## Tests asserting this spec

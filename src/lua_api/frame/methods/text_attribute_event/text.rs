@@ -103,9 +103,12 @@ pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
 fn assign_text(
     state: &mut LuaState,
     id: u64,
-    text: Option<String>,
+    mut text: Option<String>,
     secret: bool,
 ) -> LuaResult<u32> {
+    if let (Some(frame), Some(text)) = (borrow_state(state)?.widgets.get(id), &mut text) {
+        frame.limit_text(text);
+    }
     if borrow_state(state)?
         .widgets
         .get(id)
