@@ -1,4 +1,4 @@
-use super::{RenderDirtySource, WidgetRegistry};
+use super::{RectDirtyCause, RenderDirtySource, WidgetRegistry};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 pub(super) fn registry_storage_estimate_bytes(registry: &WidgetRegistry) -> usize {
@@ -17,7 +17,7 @@ pub(super) fn registry_storage_estimate_bytes(registry: &WidgetRegistry) -> usiz
             .map(|ids| ids.capacity() * std::mem::size_of::<u64>())
             .sum::<usize>()
         + hash_map_u64_hash_set_u64_bytes(&registry.frame_anchor_targets)
-        + hash_set_u64_bytes(&registry.rect_dirty_ids)
+        + registry.rect_dirty_ids.capacity() * std::mem::size_of::<(u64, RectDirtyCause)>()
         + hash_set_u64_bytes(&registry.heartbeat_deferred_ids)
         + registry.line_endpoint_dependents.storage_estimate_bytes()
         + hash_set_u64_bytes(&registry.hit_grid_dirty_ids)

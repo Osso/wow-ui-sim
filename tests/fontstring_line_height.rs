@@ -142,6 +142,121 @@ fn a_resolve_lets_the_string_height_follow_a_later_line_limit() {
     env_at(768.0).exec(&format!("{FIVE_LINES}{case}")).unwrap();
 }
 
+const LIMIT_AFTER_RESOLVE: &str = r#"
+local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
+function CheckLimitAfterResolve(parent, before_limit)
+    local fs = parent:CreateFontString()
+    fs:SetPoint('CENTER', UIParent)
+    fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+    fs:SetWidth(200)
+    fs:SetText('a\na\na\na\na')
+    near(fs:GetHeight(), 60)
+    if before_limit then before_limit(parent) end
+    fs:SetMaxLines(1)
+    near(fs:GetStringHeight(), 12)
+    near(fs:GetHeight(), 60)
+end
+function SizedParent()
+    local parent = CreateFrame('Frame', nil, UIParent)
+    parent:SetPoint('CENTER')
+    parent:SetSize(10, 10)
+    return parent
+end
+"#;
+
+/// A later line limit keeps the resolved rectangle of a text anchored to UIParent
+/// (answer 201 d), for each state of its parent.
+fn check_limit_after_resolve(case: &str) {
+    env_at(768.0)
+        .exec(&format!("{LIMIT_AFTER_RESOLVE}{case}"))
+        .unwrap();
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_under_an_unresolved_parent() {
+    check_limit_after_resolve("CheckLimitAfterResolve(CreateFrame('Frame', nil, UIParent))");
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_under_ui_parent() {
+    check_limit_after_resolve("CheckLimitAfterResolve(UIParent)");
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_under_a_parent_without_parent() {
+    check_limit_after_resolve("CheckLimitAfterResolve(CreateFrame('Frame'))");
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_under_a_sized_parent() {
+    check_limit_after_resolve("CheckLimitAfterResolve(SizedParent())");
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_after_a_query_of_the_sized_parent() {
+    check_limit_after_resolve(
+        "CheckLimitAfterResolve(SizedParent(), function(parent) parent:GetRect() end)",
+    );
+}
+
+const PARENT_CHANGE: &str = r#"
+function HeightsAroundChange(change)
+    local parent = CreateFrame('Frame', nil, UIParent)
+    parent:SetPoint('CENTER')
+    parent:SetSize(200, 100)
+    local fs = parent:CreateFontString()
+    fs:SetPoint('TOPLEFT')
+    fs:SetPoint('TOPRIGHT')
+    fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+    fs:SetText('aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll')
+    local before = fs:GetHeight()
+    assert(before > 12, before)
+    change(parent)
+    fs:SetMaxLines(1)
+    return before, fs:GetHeight()
+end
+"#;
+
+fn check_parent_change(case: &str) {
+    env_at(768.0)
+        .exec(&format!("{PARENT_CHANGE}{case}"))
+        .unwrap();
+}
+
+// UNKNOWN: no native fact for the next three. They keep the simulator result.
+#[test]
+fn a_line_limit_after_a_parent_move_keeps_the_height() {
+    check_parent_change(
+        r#"
+        local before, after = HeightsAroundChange(function(parent)
+            parent:ClearAllPoints()
+            parent:SetPoint('CENTER', 50, 20)
+        end)
+        assert(math.abs(before - after) < .001, before .. ' vs ' .. after)
+    "#,
+    );
+}
+
+#[test]
+fn a_line_limit_after_a_narrower_parent_keeps_all_lines() {
+    check_parent_change(
+        r#"
+        local before, after = HeightsAroundChange(function(parent) parent:SetWidth(80) end)
+        assert(after > before, before .. ' vs ' .. after)
+    "#,
+    );
+}
+
+#[test]
+fn a_line_limit_after_a_parent_scale_change_keeps_the_height() {
+    check_parent_change(
+        r#"
+        local before, after = HeightsAroundChange(function(parent) parent:SetScale(.5) end)
+        assert(math.abs(before - after) < .001, before .. ' vs ' .. after)
+    "#,
+    );
+}
+
 // Answer 286 (a), cases 2 and 3: a height read without a rectangle, or after the
 // last resolve, stays until a clear such as an equal `SetWidth`.
 #[test]
