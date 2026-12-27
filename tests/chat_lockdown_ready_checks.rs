@@ -189,19 +189,3 @@ fn unlocked_public_lifecycle_ignores_combat_for_both_responses() {
         }
     }
 }
-
-#[test]
-fn legacy_ready_check_cannot_bypass_lockdown_and_recovers_after_unlock() {
-    for combat in [false, true] {
-        for (active, response) in [(false, None), (true, Some(false)), (true, Some(true))] {
-            let env = create_observed_env(combat);
-            set_ready_input(&env, true, active, response);
-            assert_ready_state(&env, active, response);
-            assert_blocked(&env, "ReadyCheck()", active, response);
-            env.state().borrow_mut().chat_messaging_lockdown = false;
-            assert_unlocked_start(&env, "ReadyCheck()");
-            assert_unlocked_confirm(&env, true, 1);
-            assert_eq!(env.state().borrow().player.in_combat, combat);
-        }
-    }
-}

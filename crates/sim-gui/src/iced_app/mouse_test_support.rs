@@ -116,3 +116,30 @@ pub(super) fn clear_pass_through_buttons(app: &App) {
     )
     .expect("clearing pass-through buttons should succeed");
 }
+
+/// Load a Blizzard addon and the addons it depends on from the UI cache.
+#[cfg(not(feature = "client-wrath"))]
+pub(super) fn load_blizzard_addon_closure(app: &App, addon: &str) {
+    let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().expect("Blizzard UI cache");
+    let env = app.env.borrow();
+    env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
+    let addons = wow_ui_sim::loader::discover_blizzard_addon_closure_with_overrides_and_tocs(
+        &env.toc_cache(),
+        &ui,
+        ScreenKind::Game,
+        &[addon],
+        &[],
+    );
+    for (name, toc) in addons {
+        let already_loaded = env
+            .state()
+            .borrow()
+            .addons
+            .iter()
+            .any(|loaded| loaded.folder_name == name);
+        if !already_loaded {
+            wow_ui_sim::loader::load_addon(&env.loader_env(), &toc)
+                .unwrap_or_else(|error| panic!("{name} should load: {error}"));
+        }
+    }
+}

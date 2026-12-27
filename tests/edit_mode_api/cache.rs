@@ -142,14 +142,20 @@ fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
 #[test]
 fn edit_mode_set_specialization_uses_current_spec_slot() {
     let env = WowLuaEnv::new().expect("create Lua environment");
+    // `C_SpecializationInfo.SetSpecialization` only starts a cast.
+    let first_spec = if cfg!(modern_retail_api) {
+        "A_Admin.SetSpec(1)"
+    } else {
+        "assert(SetSpecialization(1))"
+    };
     let (first, second) = (other_preset(), unset_layout());
     env.exec(&format!(
         r#"
-        assert(SetSpecialization(1))
+        {first_spec}
         C_EditMode.SetActiveLayout({first})
         A_Admin.SetSpec(2)
         C_EditMode.SetActiveLayout({second})
-        assert(SetSpecialization(1))
+        {first_spec}
         local active = C_EditMode.GetLayouts().activeLayout
         assert(active == {first}, "legacy spec switch must read current spec slot, got " .. tostring(active))
         "#,

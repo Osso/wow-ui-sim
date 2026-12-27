@@ -345,6 +345,8 @@ fn assert_motd_notification(value: &str) {
         local d = CommunitiesFrame.GuildDetailsFrame
         assert(d.Info:IsEventRegistered('GUILD_MOTD') and d.News:IsEventRegistered('GUILD_MOTD'))
         local motd = d.Info.MOTDScrollFrame.MOTD
+        -- The MOTD is a SimpleHTML, which has no GetText in the wowless Forever list.
+        local function motd_text() return motd:GetTextData()[1].text end
         local function news_has(expected)
             local found = false
             d.News.ScrollBox:ForEachFrame(function(row)
@@ -352,11 +354,11 @@ fn assert_motd_notification(value: &str) {
             end)
             return found
         end
-        assert(motd:IsVisible() and motd:GetText() == 'Old message' and news_has('Old message'))
+        assert(motd:IsVisible() and motd_text() == 'Old message' and news_has('Old message'))
         A_Admin.SetGuildMOTD('{value}')
         A_Admin.AdvanceTime(0.6)
         assert(C_GuildInfo.GetMOTD() == '{value}')
-        assert(motd:GetText() == '{value}', 'MOTD text must refresh')
+        assert(motd_text() == '{value}', 'MOTD text must refresh')
         assert(news_has('{value}'), 'visible news row must refresh')
     "#)).unwrap();
 }

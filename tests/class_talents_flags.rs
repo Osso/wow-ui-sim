@@ -3,7 +3,7 @@
 //! - `C_ClassTalents.CanChangeTalents()` — `(canChange, canAdd,
 //!   changeError_nilable)`
 //! - `C_ClassTalents.GetHasStarterBuild()`
-//! - `C_ClassTalents.IsStarterBuildActive()`
+//! - `C_ClassTalents.GetStarterBuildActive()`
 //!
 //! Replaces the former `stub_false` entries in
 //! `NAMESPACE_FALSE_STUBS`. Defaults: `canChange=true`,
@@ -78,7 +78,7 @@ fn get_has_starter_build_reflects_talent_state_field() {
 fn is_starter_build_active_defaults_to_false() {
     let env = env();
     let active: bool = env
-        .eval("return C_ClassTalents.IsStarterBuildActive()")
+        .eval("return C_ClassTalents.GetStarterBuildActive()")
         .unwrap();
     assert!(!active);
 }
@@ -91,7 +91,7 @@ fn is_starter_build_active_reflects_talent_state_field() {
         state.talents.is_starter_build_active = true;
     }
     let active: bool = env
-        .eval("return C_ClassTalents.IsStarterBuildActive()")
+        .eval("return C_ClassTalents.GetStarterBuildActive()")
         .unwrap();
     assert!(active);
 }
@@ -101,13 +101,16 @@ fn has_unspent_hero_talent_points_defaults_to_remaining_points_for_active_subtre
     let env = env();
     if cfg!(feature = "client-wowforever") {
         // Camelot class trees contain no hero subtalent rows.
-        env.exec(r#"
+        env.exec(
+            r#"
             for _, classID in ipairs({2,8}) do
                 A_Admin.SetPlayerClass(classID)
                 local canSpend, points=C_ClassTalents.HasUnspentHeroTalentPoints()
                 assert(canSpend==false and points==0)
             end
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         return;
     }
     let (has_unspent, num_points): (bool, i32) = env

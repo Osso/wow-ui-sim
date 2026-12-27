@@ -6,16 +6,34 @@ use super::builders::{
     create_identified_tooltip, empty_tooltip, item_quality_color, push_tooltip_line,
     stamp_data_instance, tooltip_for_item_id,
 };
+use super::cooldown_text::cooldown_text;
+use super::spell_cast_row::push_cast_row;
+use super::spell_cooldown_lines::{push_cooldown_rows, push_last_row};
+use super::spell_cost_range::{cost_range_rows, push_use_all_row};
+use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::lua_api::game_data;
 use crate::lua_api::methods::{borrow_state, table_get, table_set};
-use crate::spell_cast_times::cast_time_ms;
+use crate::spell_lookup::{get_spell_name, spell_exists};
 use crate::spells;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
 const SPELL_TOOLTIP_WORD_WRAP_MIN_WIDTH: f64 = 240.0;
 
-fn push_highlight_spell_line(state: &mut LuaState, lines: Val, index: i64, text: &str) -> Val {
+#[derive(Clone, Copy, PartialEq)]
+enum SpellTooltipSource {
+    Direct,
+    Link,
+    /// A button while CVar `UberTooltips` is 0.
+    CompactButton,
+}
+
+pub(super) fn push_highlight_spell_line(
+    state: &mut LuaState,
+    lines: Val,
+    index: i64,
+    text: &str,
+) -> Val {
     let color = spell_color(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 1.0, 1.0));
     push_tooltip_line(state, lines, index, 0.0, text, Some(color), false)
 }
@@ -33,8 +51,17 @@ fn push_spell_name_line(state: &mut LuaState, lines: Val, index: i64, text: &str
     );
 }
 
-fn push_spell_description_line(state: &mut LuaState, lines: Val, index: i64, spell_id: u32) {
-    let description = resolved_spell_description(state, spell_id);
+/// Return the index of the next row. INFERRED: a spell without a description has no row, instead
+/// of a text that the client does not have.
+fn push_spell_description_line(state: &mut LuaState, lines: Val, index: i64, spell_id: u32) -> i64 {
+    let description = borrow_state(state)
+        .map(|sim| {
+            crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
+        })
+        .unwrap_or_default();
+    if description.is_empty() {
+        return index;
+    }
     push_tooltip_line(
         state,
         lines,
@@ -44,6 +71,7 @@ fn push_spell_description_line(state: &mut LuaState, lines: Val, index: i64, spe
         None,
         true,
     );
+    index + 1
 }
 
 fn spell_color(
@@ -86,10 +114,10 @@ fn push_spell_tooltip_lines(
     first_line: i64,
     spell_id: u32,
     spell_name: &str,
-    is_link: bool,
+    source: SpellTooltipSource,
 ) -> rilua::LuaResult<()> {
     push_spell_name_line(state, lines, first_line, spell_name);
-    push_spell_detail_lines(state, lines, first_line + 1, spell_id, is_link)
+    push_spell_detail_lines(state, lines, first_line + 1, spell_id, source)
 }
 
 fn push_spell_detail_lines(
@@ -97,16 +125,23 @@ fn push_spell_detail_lines(
     lines: Val,
     first_line: i64,
     spell_id: u32,
-    is_link: bool,
+    source: SpellTooltipSource,
 ) -> rilua::LuaResult<()> {
+    let is_link = source == SpellTooltipSource::Link;
+    let is_compact = source == SpellTooltipSource::CompactButton;
     let input = read_spell_tooltip_input(state, spell_id);
-    let index = push_replacement_spell_line(state, lines, first_line, &input)?;
-    let index = push_azerite_annotation_line(state, lines, index, &input);
-    let index = push_cost_range_lines(state, lines, index, spell_id, &input);
-    let index = push_cast_and_recast_lines(state, lines, index, &input, is_link)?;
-    let index = push_cooldown_line(state, lines, index, &input);
-    push_spell_description_line(state, lines, index, spell_id);
-    Ok(())
+    let mut index = push_replacement_spell_line(state, lines, first_line, &input)?;
+    index = push_azerite_annotation_line(state, lines, index, &input);
+    if !is_compact {
+        index = push_cost_range_lines(state, lines, index, spell_id)?;
+        index = push_cast_row(state, lines, index, spell_id, &input, is_link)?;
+    }
+    index = push_cooldown_rows(state, lines, index, spell_id, is_link)?;
+    if !is_compact {
+        index = push_use_all_row(state, lines, index, spell_id);
+        index = push_spell_description_line(state, lines, index, spell_id);
+    }
+    push_last_row(state, lines, index, spell_id)
 }
 
 // R88h194: the name row carries subtext in both modes. The ordinary details
@@ -124,11 +159,11 @@ pub(super) fn append_stance_spell_content(
         return Ok(());
     }
     append_stance_title(state, tooltip, spell_id, name);
-    let enhanced = borrow_state(state)?.cvars.get_bool("UberTooltips");
+    let enhanced = shows_button_details(&*borrow_state(state)?);
     let has_description = crate::spell_descriptions::get_spell_description(spell_id)
         .is_some_and(|description| !description.is_empty());
     if enhanced && has_description {
-        push_spell_detail_lines(state, lines, 2, spell_id, false)?;
+        push_spell_detail_lines(state, lines, 2, spell_id, SpellTooltipSource::Direct)?;
         set_spell_tooltip_width_hint(state, tooltip);
     }
     Ok(())
@@ -154,21 +189,15 @@ fn append_stance_title(state: &mut LuaState, tooltip: Val, spell_id: u32, name: 
     }
 }
 
-fn read_spell_tooltip_input(
+pub(super) fn read_spell_tooltip_input(
     state: &LuaState,
     spell_id: u32,
 ) -> crate::c_api::spell_tooltip::SpellTooltipInput {
     let sim = borrow_state(state).expect("spell tooltip requires simulator state");
-    let mut input = sim
-        .spell_tooltip_inputs
+    sim.spell_tooltip_inputs
         .get(&spell_id)
         .cloned()
-        .unwrap_or_default();
-    let is_supplied = input.cast_ms.is_some() || input.alternate_cast_text.is_some();
-    if !is_supplied {
-        input.cast_ms = Some(cast_time_ms(spell_id));
-    }
-    input
+        .unwrap_or_default()
 }
 
 fn push_replacement_spell_line(
@@ -180,10 +209,10 @@ fn push_replacement_spell_line(
     if input.suppress_replacement || input.overrides_spell_id == 0 {
         return Ok(index);
     }
-    let Some(replaced) = spells::get_spell(input.overrides_spell_id) else {
+    let Some(replaced) = get_spell_name(input.overrides_spell_id) else {
         return Ok(index);
     };
-    let text = super::format_global_text(state, "REPLACES_SPELL", replaced.name)?;
+    let text = super::format_global_text(state, "REPLACES_SPELL", replaced)?;
     let color = spell_color(state, b"NORMAL_FONT_COLOR", (1.0, 0.82, 0.0));
     push_tooltip_line(state, lines, index, 0.0, &text, Some(color), false);
     Ok(index + 1)
@@ -207,73 +236,33 @@ fn push_azerite_annotation_line(
     index + 1
 }
 
-fn push_cast_and_recast_lines(
-    state: &mut LuaState,
-    lines: Val,
-    mut index: i64,
-    input: &crate::c_api::spell_tooltip::SpellTooltipInput,
-    is_link: bool,
-) -> rilua::LuaResult<i64> {
-    if !input.cast_is_visible() {
-        return Ok(index);
-    }
-    if let Some(text) = spell_cast_text(state, input, is_link)? {
-        push_highlight_spell_line(state, lines, index, &text);
-        index += 1;
-    }
-    if let Some(text) = input.recast_text.as_deref().filter(|text| !text.is_empty()) {
-        push_highlight_spell_line(state, lines, index, text);
-        index += 1;
-    }
-    Ok(index)
-}
-
-fn push_cooldown_line(
+pub(super) fn push_highlight_pair(
     state: &mut LuaState,
     lines: Val,
     index: i64,
-    input: &crate::c_api::spell_tooltip::SpellTooltipInput,
-) -> i64 {
-    let Some(text) = input
-        .cooldown_text
-        .as_deref()
-        .filter(|text| !text.is_empty())
-    else {
-        return index;
-    };
-    push_highlight_spell_line(state, lines, index, text);
-    index + 1
+    left: &str,
+    right: Option<&str>,
+) {
+    let line = push_highlight_spell_line(state, lines, index, left);
+    if let Some(right) = right {
+        // The parent line already roots its color before any further Lua allocation.
+        let color = table_get(state, line, "leftColor");
+        crate::c_api::tooltip_data::publish_side(state, line, true, Some(right), color);
+    }
 }
 
 fn push_cost_range_lines(
     state: &mut LuaState,
     lines: Val,
-    mut index: i64,
+    first_line: i64,
     spell_id: u32,
-    input: &crate::c_api::spell_tooltip::SpellTooltipInput,
-) -> i64 {
-    let cost = {
-        let sim = borrow_state(state).expect("spell tooltip requires simulator state");
-        crate::c_api::spell_tooltip_cost::spell_cost_line(&sim, spell_id).map(str::to_owned)
-    };
-    let mut ranges = input
-        .ranges
-        .iter()
-        .filter(|text| !text.is_empty() && input.range_is_visible());
-    if let Some(cost) = cost {
-        let line = push_highlight_spell_line(state, lines, index, &cost);
-        if let Some(range) = ranges.next() {
-            // The parent line already roots its color before any further Lua allocation.
-            let color = table_get(state, line, "leftColor");
-            crate::c_api::tooltip_data::publish_side(state, line, true, Some(range), color);
-        }
+) -> rilua::LuaResult<i64> {
+    let mut index = first_line;
+    for row in cost_range_rows(state, spell_id)? {
+        push_highlight_pair(state, lines, index, &row.left, row.right.as_deref());
         index += 1;
     }
-    for range in ranges {
-        push_highlight_spell_line(state, lines, index, range);
-        index += 1;
-    }
-    index
+    Ok(index)
 }
 
 /// `1.5 sec cast` or `1 min cast`.
@@ -286,44 +275,50 @@ pub(crate) fn cast_time_text(state: &mut LuaState, cast_ms: i32) -> rilua::LuaRe
     super::format_global_numeric(state, token, f64::from(cast_ms) / divisor)
 }
 
-fn spell_cast_text(
-    state: &mut LuaState,
-    input: &crate::c_api::spell_tooltip::SpellTooltipInput,
-    is_link: bool,
-) -> rilua::LuaResult<Option<String>> {
-    let cast_ms = if is_link {
-        input.link_cast_ms.or(input.cast_ms)
-    } else {
-        input.cast_ms
-    };
-    match cast_ms {
-        Some(ms) if ms > 0 => cast_time_text(state, ms).map(Some),
-        _ => Ok(input
-            .alternate_cast_text
-            .clone()
-            .filter(|text| !text.is_empty())),
-    }
-}
-
 pub(super) fn append_spell_to_tooltip(
     state: &mut LuaState,
     tooltip: Val,
     spell_id: u32,
 ) -> rilua::LuaResult<()> {
-    let Some(spell) = spells::get_spell(spell_id) else {
+    let Some(name) = get_spell_name(spell_id) else {
         return Ok(());
     };
     let saved_top = state.top;
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
     let first_line = tooltip_line_count(state, lines) + 1;
-    let result = push_spell_tooltip_lines(state, lines, first_line, spell_id, spell.name, false);
+    let result = push_spell_tooltip_lines(
+        state,
+        lines,
+        first_line,
+        spell_id,
+        name,
+        SpellTooltipSource::Direct,
+    );
     state.top = saved_top;
     result
 }
 
 pub(super) fn tooltip_for_spell_id(state: &mut LuaState, spell_id: u32) -> Val {
     tooltip_for_spell_options(state, spell_id, false, false)
+}
+
+/// The spell of an action, macro or possession button. CVar `UberTooltips` 0 leaves out the costs and
+/// the range (VERIFIED, clean room answer 321, G1), the cast row (answer 314) and `Uses 100% mana`
+/// (answer 325, E). INFERRED from the stance button: also the description.
+pub(crate) fn tooltip_for_button_spell(state: &mut LuaState, spell_id: u32) -> Val {
+    let has_details = borrow_state(state).is_ok_and(|sim| shows_button_details(&sim));
+    let source = if has_details {
+        SpellTooltipSource::Direct
+    } else {
+        SpellTooltipSource::CompactButton
+    };
+    let effective = effective_spell_id(state, spell_id, false);
+    tooltip_for_spell_source(state, effective, source)
+}
+
+fn shows_button_details(sim: &crate::lua_api::SimState) -> bool {
+    sim.cvars.get_bool("UberTooltips")
 }
 
 pub(super) fn tooltip_for_trait_rank(
@@ -335,14 +330,14 @@ pub(super) fn tooltip_for_trait_rank(
         return tooltip_for_spell_id(state, spell_id);
     };
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_SPELL, spell_id);
-    let Some(spell) = crate::spell_lookup::get_spell(spell_id) else {
+    let Some(name) = get_spell_name(spell_id) else {
         return tooltip;
     };
     let saved_top = state.top;
     state.push(tooltip);
     stamp_data_instance(state, tooltip);
     let lines = table_get(state, tooltip, "lines");
-    push_spell_name_line(state, lines, 1, spell.name);
+    push_spell_name_line(state, lines, 1, name);
     push_tooltip_line(
         state,
         lines,
@@ -363,32 +358,61 @@ pub(super) fn tooltip_for_spell_options(
     dont_override: bool,
     is_link: bool,
 ) -> Val {
-    let effective = if dont_override {
-        spell_id
-    } else {
-        borrow_state(state)
-            .ok()
-            .and_then(|sim| {
-                sim.spell_tooltip_inputs
-                    .get(&spell_id)
-                    .and_then(|input| input.resolved_spell_id)
-            })
-            .filter(|id| *id != 0)
-            .unwrap_or(spell_id)
-    };
-    tooltip_for_spell_source(state, effective, is_link)
+    let effective = effective_spell_id(state, spell_id, dont_override);
+    tooltip_for_spell_source(state, effective, query_source(is_link))
 }
 
-fn tooltip_for_spell_source(state: &mut LuaState, spell_id: u32, is_link: bool) -> Val {
+/// The result of `GetSpellByID`. An unknown spell gives no value on Retail, PTR and Forever
+/// (VERIFIED, clean room answer 238).
+pub(super) fn tooltip_for_spell_query(
+    state: &mut LuaState,
+    spell_id: u32,
+    dont_override: bool,
+    is_link: bool,
+) -> Option<Val> {
+    let effective = effective_spell_id(state, spell_id, dont_override);
+    let has_result = !crate::client_profile::ACTIVE.shares_retail_12_api()
+        || crate::spell_lookup::spell_exists(effective);
+    has_result.then(|| tooltip_for_spell_source(state, effective, query_source(is_link)))
+}
+
+fn effective_spell_id(state: &LuaState, spell_id: u32, dont_override: bool) -> u32 {
+    if dont_override {
+        return spell_id;
+    }
+    borrow_state(state)
+        .ok()
+        .and_then(|sim| {
+            sim.spell_tooltip_inputs
+                .get(&spell_id)
+                .and_then(|input| input.resolved_spell_id)
+        })
+        .filter(|id| *id != 0)
+        .unwrap_or(spell_id)
+}
+
+fn query_source(is_link: bool) -> SpellTooltipSource {
+    if is_link {
+        SpellTooltipSource::Link
+    } else {
+        SpellTooltipSource::Direct
+    }
+}
+
+fn tooltip_for_spell_source(
+    state: &mut LuaState,
+    spell_id: u32,
+    source: SpellTooltipSource,
+) -> Val {
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_SPELL, spell_id);
-    let Some(spell) = crate::spell_lookup::get_spell(spell_id) else {
+    let Some(name) = get_spell_name(spell_id) else {
         return tooltip;
     };
     let saved_top = state.top;
     state.push(tooltip);
     stamp_data_instance(state, tooltip);
     let lines = table_get(state, tooltip, "lines");
-    if let Err(error) = push_spell_tooltip_lines(state, lines, 1, spell_id, spell.name, is_link) {
+    if let Err(error) = push_spell_tooltip_lines(state, lines, 1, spell_id, name, source) {
         crate::lua_api::script_helpers::collect_lua_error(
             state,
             &format!("spell tooltip: {error}"),
@@ -460,16 +484,10 @@ pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val
         return build_collected_toy_tooltip(state, item_id, &name);
     }
     let known = borrow_state(state).is_ok_and(|sim| sim.item_info(item_id).is_some());
-    let tooltip = if known {
-        let item = tooltip_for_item_id(state, item_id);
-        // The Retail item request already includes the use description.
-        if ACTIVE.uses_retail_model() {
-            return item;
-        }
-        item
-    } else {
-        tooltip_for_named_toy(state, item_id)
-    };
+    if known {
+        return tooltip_for_item_id(state, item_id);
+    }
+    let tooltip = tooltip_for_named_toy(state, item_id);
     append_toy_use_description(state, tooltip, item_id);
     tooltip
 }
@@ -526,51 +544,29 @@ fn append_collected_toy_effect(state: &mut LuaState, lines: Val, item_id: u32) {
     );
 }
 
-fn toy_remaining_cooldown(state: &LuaState, item_id: u32) -> Option<f64> {
-    let sim = borrow_state(state).ok()?;
-    let (start, duration) =
-        crate::c_api::item_spell::helpers::item_cooldown_pair(&sim, Some(item_id));
-    let remaining = start + duration - sim.clock_elapsed().as_secs_f64();
-    // INFERRED (R88h209): an elapsed modeled cooldown has no current duration.
-    (duration > 0.0 && remaining > 0.0).then_some(remaining)
-}
-
 fn append_toy_cooldown(state: &mut LuaState, lines: Val, item_id: u32) {
-    let Some(remaining) = toy_remaining_cooldown(state, item_id) else {
+    let left = borrow_state(state)
+        .ok()
+        .and_then(|sim| item_cooldown_left_ms(&sim, item_id));
+    let Some(text) = left.and_then(|left| cooldown_text(state, "ITEM_COOLDOWN_TIME", left)) else {
         return;
     };
-    // R88h183 verifies the remaining time, not its localized formatting.
-    let duration = format!("{:.0} s", remaining);
-    let format = super::global_text(state, "ITEM_COOLDOWN_TIME");
-    if let Some(format) = format {
-        let text = format.replace("%s", &duration);
-        let index = tooltip_line_count(state, lines) + 1;
-        push_tooltip_line(
-            state,
-            lines,
-            index,
-            LINE_TYPE_TOY_DURATION,
-            &text,
-            None,
-            false,
-        );
-    }
+    let index = tooltip_line_count(state, lines) + 1;
+    push_tooltip_line(
+        state,
+        lines,
+        index,
+        LINE_TYPE_TOY_DURATION,
+        &text,
+        None,
+        false,
+    );
 }
 
 fn append_toy_use_description(state: &mut LuaState, tooltip: Val, item_id: u32) {
     let Some((spell_id, _)) = crate::c_api::item_spell::selected_use_spell(item_id) else {
         return;
     };
-    // INFERRED (R88h272 pending, audit retail-visible-ui-63 rank 3): when the
-    // use spell has no catalogued description, omit the generic fallback
-    // line instead of printing placeholder text on an ordinary item route.
-    let described = borrow_state(state).is_ok_and(|sim| {
-        !crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
-            .is_empty()
-    });
-    if !described {
-        return;
-    }
     let saved_top = state.top;
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
@@ -614,7 +610,7 @@ fn build_named_toy_tooltip(state: &mut LuaState, item_id: u32, toy_name: &str) -
 }
 
 pub(super) fn tooltip_for_mount_spell_id(state: &mut LuaState, spell_id: u32) -> Val {
-    if spells::get_spell(spell_id).is_some() {
+    if spell_exists(spell_id) {
         return tooltip_for_spell_id(state, spell_id);
     }
     let Some(mount_name) = find_mount_name_for_spell(state, spell_id) else {
@@ -626,7 +622,7 @@ pub(super) fn tooltip_for_mount_spell_id(state: &mut LuaState, spell_id: u32) ->
 /// INFERRED R88h226: project a known mount, even without a spell catalog row.
 pub(crate) fn tooltip_for_mount_link(state: &mut LuaState, spell_id: u32) -> Option<Val> {
     let name = find_mount_name_for_spell(state, spell_id)?;
-    Some(if crate::spell_lookup::get_spell(spell_id).is_some() {
+    Some(if spell_exists(spell_id) {
         tooltip_for_spell_options(state, spell_id, true, true)
     } else {
         build_mount_tooltip(state, spell_id, &name)
@@ -681,11 +677,12 @@ fn set_spell_tooltip_width_hint(state: &mut LuaState, tooltip: Val) {
     );
 }
 
-#[cfg(not(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
+#[cfg(feature = "client-mists")]
+pub(super) fn spell_id_for_talent_id(_state: &LuaState, talent_id: u32) -> Option<u32> {
+    crate::c_api::mists_talents::talent_spell(talent_id)
+}
+
+#[cfg(modern_retail_api)]
 pub(super) fn spell_id_for_talent_id(state: &LuaState, talent_id: u32) -> Option<u32> {
     let selected_entry_id = borrow_state(state)
         .ok()

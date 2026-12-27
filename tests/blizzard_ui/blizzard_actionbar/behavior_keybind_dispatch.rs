@@ -47,8 +47,8 @@
 //!
 //! Simulator wiring (`src/lua_api/globals/combat_verbs.rs`):
 //! - `UseAction(slot)` (`use_action`, line 404) reads
-//!   `state.action_bars[slot]` and calls `execute_spell_by_id`.
-//! - `execute_spell_by_id` (line 183) for a cast-time spell calls `start_cast`
+//!   `state.action_bars[slot]` and calls `execute_spell`.
+//! - `execute_spell` (line 183) for a cast-time spell calls `start_cast`
 //!   which populates `state.casting: Option<CastingState>` with `spell_id`,
 //!   `spell_name`, `icon_path`, `start_time`, `end_time`, `cast_id` — the
 //!   field defined at `src/lua_api/state.rs:1459` and modeled by
@@ -58,7 +58,7 @@
 //!
 //! Spell choice: Flash of Light (spell id 19750). `spell_cast_time(19750)`
 //! returns 1500ms (`src/lua_api/globals/spell_api.rs:14`), so the
-//! `cast_time_ms > 0` branch in `execute_spell_by_id` runs `start_cast`
+//! `cast_time_ms > 0` branch in `execute_spell` runs `start_cast`
 //! (populating `state.casting`) instead of the instant
 //! `start_instant_spell_cooldowns + apply_spell_to_target` branch which would
 //! leave `state.casting` untouched. Flash of Light is `Helpful`
@@ -80,9 +80,9 @@
 //!      `combat_verbs.rs:522`.
 //!   3. **`ActionButtonDown(1)` populates `state.casting` with spell 19750.**
 //!      Proves the chain reached `UseAction(1)` and that the cast-time
-//!      branch of `execute_spell_by_id` ran. `UnitCastingInfo("player")`
+//!      branch of `execute_spell` ran. `UnitCastingInfo("player")`
 //!      returns `select(1, ...) == "Flash of Light"` — pins both the
-//!      end-to-end routing AND the spell-id round-trip through SPELL_DB.
+//!      end-to-end routing AND the spell-id round-trip through the spell table.
 //!   4. **`ActionButtonUp(1)` transitions the button back to `NORMAL`.**
 //!      Proves the symmetric release path at lua:158-160 ran the
 //!      `PUSHED→NORMAL` transition.
@@ -98,7 +98,7 @@
 //!   - Blizzard's `function ActionButtonDown(id)` redefinition not running:
 //!     the Rust-registered `action_button_down` (combat_verbs.rs:457) would
 //!     still fire — it also calls `dispatch_action_for_button` →
-//!     `execute_spell_by_id`, so the `state.casting` observation would still
+//!     `execute_spell`, so the `state.casting` observation would still
 //!     pass, but the `:GetButtonState()` transition flow proves the Blizzard
 //!     Lua chain ran (the Rust path uses `set_button_state` directly without
 //!     calling the Lua `:SetButtonState` mixin override).
@@ -189,7 +189,7 @@ fn action_button_down_routes_through_try_use_action_button_and_populates_state_c
              (lua:754) → `PerformAction` → `SECURE_ACTIONS.action` (lua:334) \
              → `UseAction(action, ...)`. The simulator's `UseAction` \
              (combat_verbs.rs:404) reads `state.action_bars[1] = 19750` and \
-             calls `execute_spell_by_id(state, 19750)`; with \
+             calls `execute_spell(state, 19750)`; with \
              `spell_cast_time(19750) = 1500ms` (spell_api.rs:14), the \
              `cast_time_ms > 0` branch at combat_verbs.rs:204 calls \
              `start_cast` which populates `state.casting`. A nil reading \
@@ -208,7 +208,7 @@ fn action_button_down_routes_through_try_use_action_button_and_populates_state_c
             "The cast spell name must be `{FLASH_OF_LIGHT_NAME}` — the \
              round-trip from `state.action_bars[{SLOT}] = {FLASH_OF_LIGHT_SPELL_ID}` \
              through `UseAction({SLOT})` must resolve to spell id \
-             {FLASH_OF_LIGHT_SPELL_ID} via SPELL_DB and store the spell name \
+             {FLASH_OF_LIGHT_SPELL_ID} via the spell table and store the spell name \
              in `state.casting.spell_name` (CastingState at game_data.rs:80). \
              A different name means either `UseAction` resolved the wrong \
              slot, or `start_cast` wrote a stale name from an earlier cast."

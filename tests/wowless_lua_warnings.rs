@@ -1063,6 +1063,22 @@ const ACTOR_SIX_XML: &str = r#"<Ui>
   </Actor>
 </Ui>"#;
 
+/// The scripts of an actor (clean-room answer 249).
+const ACTOR_SCRIPTS: [&str; 6] = [
+    "OnLoad",
+    "OnUpdate",
+    "OnModelLoading",
+    "OnModelLoaded",
+    "OnModelCleared",
+    "OnAnimFinished",
+];
+
+fn fire_actor_script(env: &WowLuaEnv, actor: &str, script: &str) {
+    let id = env.state().borrow().widgets.get_id_by_name(actor);
+    env.fire_script_handler(id.expect("actor"), script, Vec::new())
+        .expect("actor script");
+}
+
 #[test]
 fn actor_template_binds_all_six_valid_scripts() {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -1073,17 +1089,64 @@ fn actor_template_binds_all_six_valid_scripts() {
         &[("probe.xml", ACTOR_SIX_XML)],
     );
     load_fixture(&env, &fixture);
-    let (on_load, missing): (bool, String) = env.eval(r#"
+    let on_load: bool = env
+        .eval(
+            r#"
         ActorSixBound = {}
-        local actor = CreateFrame("ModelScene"):CreateActor(nil, "ActorSix")
-        local missing = {}
-        for _, name in ipairs({"OnUpdate", "OnLoad", "OnModelLoading", "OnModelLoaded", "OnModelCleared", "OnAnimFinished"}) do
-            if not actor:GetScript(name) then table.insert(missing, name) end
-        end
-        return ActorSixBound.OnLoad == true, table.concat(missing, ",")
-    "#).expect("actor six scripts");
+        CreateFrame("ModelScene"):CreateActor("ActorSixObject", "ActorSix")
+        return ActorSixBound.OnLoad == true
+    "#,
+        )
+        .expect("actor six scripts");
     assert!(on_load, "actor OnLoad body must run");
-    assert_eq!(missing, "", "all six actor handlers must bind");
+    env.exec("wipe(ActorSixBound)").expect("reset");
+    for name in ACTOR_SCRIPTS {
+        fire_actor_script(&env, "ActorSixObject", name);
+        let ran: bool = env
+            .eval(&format!("return ActorSixBound.{name} == true"))
+            .expect("actor script result");
+        assert!(ran, "{name} must bind");
+    }
+    assert_eq!(drain_and_capture(&env), Vec::<String>::new());
+}
+
+#[test]
+fn actor_template_mixin_is_on_the_actor_before_its_scripts() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "ActorMixinProbe",
+        "## Title: ActorMixinProbe\nprobe.lua\nprobe.xml\n",
+        &[
+            (
+                "probe.lua",
+                "ActorProbeMixin = { OnLoad = function(self) self.loaded = true end, OnReleased = function() return 'released' end }\n",
+            ),
+            (
+                "probe.xml",
+                r#"<Ui>
+                  <Actor name="ActorWithMixin" mixin="ActorProbeMixin" virtual="true"><Scripts><OnLoad method="OnLoad"/></Scripts></Actor>
+                  <Actor name="ActorMixinOnly" mixin="ActorProbeMixin" virtual="true"/>
+                </Ui>"#,
+            ),
+        ],
+    );
+    load_fixture(&env, &fixture);
+    let result: String = env
+        .eval(
+            r#"
+        local scene = CreateFrame("ModelScene")
+        local actor = scene:CreateActor(nil, "ActorWithMixin")
+        local only = scene:CreateActor(nil, "ActorMixinOnly")
+        local plain = scene:CreateActor()
+        return table.concat({ tostring(actor.loaded), actor:OnReleased(), only:OnReleased(),
+            tostring(plain.OnReleased), tostring(plain.ApplyFromModelSceneActorInfo),
+            tostring(actor.SetScript), tostring(actor.GetScript), tostring(actor.HasScript),
+            tostring(actor.HookScript) }, " ")
+    "#,
+        )
+        .expect("actor mixin");
+    assert_eq!(result, "true released released nil nil nil nil nil nil");
     assert_eq!(drain_and_capture(&env), Vec::<String>::new());
 }
 
@@ -1096,16 +1159,27 @@ fn actor_template_slow_script_install_accepts_actor_handlers() {
         "## Title: ActorSlowProbe\nprobe.xml\n",
         &[(
             "probe.xml",
-            r#"<Ui><Actor name="ActorSlow" virtual="true"><Scripts><OnAnimFinished>repeat until true</OnAnimFinished><OnModelLoading function="ActorSlowFunction"/></Scripts></Actor></Ui>"#,
+            r#"<Ui><Actor name="ActorSlow" virtual="true"><Scripts><OnAnimFinished>repeat until true</OnAnimFinished><OnModelLoading function="ActorSlowFunction"/><OnModelLoaded>repeat ActorSlowRan = "body" until true</OnModelLoaded></Scripts></Actor></Ui>"#,
         )],
     );
     load_fixture(&env, &fixture);
-    let bound: bool = env.eval(r#"
-        ActorSlowFunction = function() end
-        local actor = CreateFrame("ModelScene"):CreateActor(nil, "ActorSlow")
-        return actor:GetScript("OnAnimFinished") ~= nil and actor:GetScript("OnModelLoading") == ActorSlowFunction
-    "#).expect("actor slow script install");
-    assert!(bound, "slow script install must bind every actor handler");
+    env.exec(
+        r#"
+        ActorSlowFunction = function(self) ActorSlowRan = self:GetName() end
+        CreateFrame("ModelScene"):CreateActor("ActorSlowObject", "ActorSlow")
+    "#,
+    )
+    .expect("actor slow script install");
+    for (script, expected) in [
+        ("OnModelLoading", "ActorSlowObject"),
+        ("OnModelLoaded", "body"),
+    ] {
+        fire_actor_script(&env, "ActorSlowObject", script);
+        let ran: String = env
+            .eval("return ActorSlowRan")
+            .expect("actor script result");
+        assert_eq!(ran, expected, "{script}");
+    }
     assert_eq!(drain_and_capture(&env), Vec::<String>::new());
 }
 

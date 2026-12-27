@@ -140,6 +140,10 @@ fn fixture_env() -> WowLuaEnv {
             TMPublic(data)
             return data
         end
+        -- Clean room answer 238: an unknown spell gives no value.
+        function TMNoSpell(identifier)
+            assert(select('#', C_TooltipInfo.GetSpellByID(identifier)) == 0, 'no spell tooltip')
+        end
         function TMCheck(query, identifier, expectedID, expectedName)
             local data = TMData(query(identifier))
             assert(data.id == expectedID, 'resolved ID, never invented miss ID')
@@ -512,16 +516,17 @@ fn live_alias_changes_are_visible_without_cached_query_results() {
         .borrow_mut()
         .spell_id_aliases
         .remove("flash of light");
-    env.exec("TMCheck(C_TooltipInfo.GetSpellByID, 'flash of light', nil, nil); TMCheck(C_TooltipInfo.GetMountBySpellID, 'flash of light', nil, nil)").unwrap();
+    env.exec("TMNoSpell('flash of light'); TMCheck(C_TooltipInfo.GetMountBySpellID, 'flash of light', nil, nil)").unwrap();
 }
 
 #[test]
-fn numeric_unknowns_preserve_identified_line_empty_spell_tooltips() {
+fn numeric_unknowns_give_no_spell_tooltip_and_an_identified_empty_mount_tooltip() {
     fixture_env()
         .exec(
             r#"
-        for _, query in ipairs({C_TooltipInfo.GetSpellByID, C_TooltipInfo.GetMountBySpellID}) do
-            for _, id in ipairs({0, 4294967294, 4294967295}) do TMCheck(query, id, id, nil) end
+        for _, id in ipairs({0, 4294967294, 4294967295}) do
+            TMNoSpell(id)
+            TMCheck(C_TooltipInfo.GetMountBySpellID, id, id, nil)
         end
     "#,
         )
@@ -529,16 +534,15 @@ fn numeric_unknowns_preserve_identified_line_empty_spell_tooltips() {
 }
 
 #[test]
-fn unseeded_public_strings_return_one_unidentified_empty_spell_tooltip() {
+fn unseeded_public_strings_give_no_spell_tooltip_and_an_unidentified_empty_mount_tooltip() {
     let env = fixture_env();
     env.state().borrow_mut().spell_id_aliases.clear();
     env.exec(&format!(
         r#"
-        for _, query in ipairs({{C_TooltipInfo.GetSpellByID, C_TooltipInfo.GetMountBySpellID}}) do
-            for _, text in ipairs({{'', 'unknown', '19750', 'Flash of Light',
-                'Brown Horse', 'spell:19750', '{SPELL_LINK}', '{MOUNT_LINK}'}}) do
-                TMCheck(query, text, nil, nil)
-            end
+        for _, text in ipairs({{'', 'unknown', '19750', 'Flash of Light',
+            'Brown Horse', 'spell:19750', '{SPELL_LINK}', '{MOUNT_LINK}'}}) do
+            TMNoSpell(text)
+            TMCheck(C_TooltipInfo.GetMountBySpellID, text, nil, nil)
         end
     "#
     ))
@@ -560,13 +564,12 @@ fn result_mutation_and_repeated_queries_leave_payload_sources_read_only() {
             TMCheck(unpack(case))
             assert(b.id == case[3] and b.lines[1].leftText == case[4])
         end
-        for _, query in ipairs({C_TooltipInfo.GetSpellByID, C_TooltipInfo.GetMountBySpellID}) do
-            local a, b = TMCheck(query, 'missing', nil, nil), TMCheck(query, 'missing', nil, nil)
-            assert(not rawequal(a, b) and not rawequal(a.lines, b.lines), 'fresh miss')
-            a.id = 17; a.lines[1] = {leftText = 'mutated miss'}
-            TMCheck(query, 'missing', nil, nil)
-            assert(b.id == nil and next(b.lines) == nil)
-        end
+        local query = C_TooltipInfo.GetMountBySpellID
+        local a, b = TMCheck(query, 'missing', nil, nil), TMCheck(query, 'missing', nil, nil)
+        assert(not rawequal(a, b) and not rawequal(a.lines, b.lines), 'fresh miss')
+        a.id = 17; a.lines[1] = {leftText = 'mutated miss'}
+        TMCheck(query, 'missing', nil, nil)
+        assert(b.id == nil and next(b.lines) == nil)
         TMProperties()
     "#).unwrap();
     assert_eq!(env.state().borrow().spell_id_aliases, aliases);
@@ -736,6 +739,7 @@ fn spell_never_secret_all_five_positions_reject_wrapped_real_frame_and_table() {
 #[test]
 fn original_frame_identifier_routes_match_direct_dto_and_actual_rendered_lines() {
     let env = seeded_env();
+    crate::common::add_tooltip_data_setters(&env);
     for (method, query, id, name, link) in [
         (
             "SetSpellByID",
@@ -778,6 +782,7 @@ fn original_frame_identifier_routes_match_direct_dto_and_actual_rendered_lines()
 #[test]
 fn frame_nonnumeric_secret_inputs_fail_without_mutating_prior_actual_tooltip_payload() {
     let env = secret_env();
+    crate::common::add_tooltip_data_setters(&env);
     env.exec("GameTooltip:SetSpellByID(19750)").unwrap();
     let prior = rendered_lines(&env);
     exec_secret_probe(

@@ -822,6 +822,12 @@ fn dress_up_scene_uses_player_fallback_and_exported_race_actor() {
         local tauren = scene:GetActorByTag('tauren-male')
         _G.ModelBlendActor = player
         if not player or not tauren then return false end
+        local info = C_ModelInfo.GetModelSceneActorInfoByID(449)
+        local x, y, z = info.position:GetXYZ()
+        if x ~= 0 or y ~= 0 or math.abs(z - 0.1) > 1e-6 or math.abs(info.yaw + 0.9599311) > 1e-6 then return false end
+        if not info.useCenterForOriginX or info.useCenterForOriginY or info.useCenterForOriginZ then return false end
+        if C_ModelInfo.GetModelSceneActorDisplayInfoByID(info.modelActorDisplayID).scale ~= 1 then return false end
+        if player.OnReleased ~= ModelSceneActorMixin.OnReleased or player:GetRequestedScale() ~= 1 then return false end
         if type(player.SetAnimationBlendOperation) ~= 'function' or CreateFrame('Frame').SetAnimationBlendOperation ~= nil or CreateFrame('PlayerModel').SetAnimationBlendOperation ~= nil then return false end
         if scene:GetPlayerActor(nil, nil, 'Human', 2) ~= player then return false end
         SetupPlayerForModelScene(scene, nil, nil, nil, nil, nil, nil, 'Human', 2)
@@ -861,12 +867,13 @@ fn allied_races_original_update_uses_generated_scene_actors() {
         }
     }
     assert!(found, "AlliedRacesUI must be Game eligible");
+    env.exec("AlliedRacesFrame:UpdateModel(82735)")
+        .expect("original AlliedRaces UpdateModel uses the generated actors");
+    let actor = "AlliedRacesFrame.ModelScene:GetActorByTag('voidelf-female')";
+    assert_eq!(common::actor_display_info(&env, actor), Some(82735));
     let ok: bool = env
         .eval(
             r#"
-        AlliedRacesFrame:UpdateModel(82735)
-        local actor = AlliedRacesFrame.ModelScene:GetActorByTag('voidelf-female')
-        if not actor or actor:GetDisplayInfo() ~= 82735 then return false end
         AlliedRacesFrame:UpdateModel(0)
         return AlliedRacesFrame.ModelScene:GetActorByTag('player') ~= nil
     "#,
@@ -954,16 +961,11 @@ fn perks_celebration_scene_has_generated_fanfare_actor() {
     assert!(found);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn selected_scrapping_machine_profiles_expose_closed_state() {
     let _full_ui = lock_full_ui();
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        return;
-    }
     let toc = TocFile::from_file(
         &blizzard_ui_dir().join("Blizzard_ScrappingMachineUI/Blizzard_ScrappingMachineUI.toc"),
     )

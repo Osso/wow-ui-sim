@@ -42,6 +42,29 @@ fn original_processor_respects_distinct_message_limits() {
     assert_observed_backfill_lines(&env);
 }
 
+#[test]
+fn clear_and_message_limit_notify_with_exact_arguments() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local seen = {}
+        local frame = CreateFrame('Frame')
+        frame:RegisterEvent('COMBAT_LOG_ENTRIES_CLEARED')
+        frame:RegisterEvent('COMBAT_LOG_MESSAGE_LIMIT_CHANGED')
+        frame:SetScript('OnEvent', function(_, event, ...)
+            table.insert(seen, strjoin('|', event, select('#', ...), ...))
+        end)
+        C_CombatLog.SetMessageLimit(12)
+        C_CombatLog.ClearEntries()
+        C_CombatLog.ClearEntries()
+        local cleared = 'COMBAT_LOG_ENTRIES_CLEARED|0'
+        local expected = { 'COMBAT_LOG_MESSAGE_LIMIT_CHANGED|1|12', cleared, cleared }
+        assert(table.concat(seen, ',') == table.concat(expected, ','), table.concat(seen, ','))
+    "#,
+    )
+    .unwrap();
+}
+
 fn install_message_event_observer(env: &WowLuaEnv) {
     env.exec(
         r#"
@@ -139,8 +162,6 @@ fn assert_empty_api_results(env: &WowLuaEnv) {
     assert_eq!(env.eval::<i32>(probe).unwrap(), expected_entry_count);
     env.exec(
         r##"
-        assert(C_CombatLog.GetEntryCount() == 0)
-        assert(C_CombatLog.GetCurrentEntryInfo() == 0)
         assert(C_CombatLog.GetEntryRetentionTime() == 300)
         assert(C_CombatLog.GetMessageLimit() == 300)
         assert(C_CombatLog.AreFilteredEventsEnabled() == false)
@@ -151,7 +172,7 @@ fn assert_empty_api_results(env: &WowLuaEnv) {
         assert(eventCount == 1 and event == nil, "empty current-event is one nil")
         assert(__combatLogHistoryTestSecure.SeekToNewestEntry() == false)
         assert(__combatLogHistoryTestSecure.SeekToPreviousEntry() == false)
-        assert(C_CombatLog.ShouldShowCurrentEntry() == false)
+        assert(__combatLogHistoryTestSecure.ShouldShowCurrentEntry() == false)
         "##,
     )
     .expect("empty history API results should match the previous fixture");

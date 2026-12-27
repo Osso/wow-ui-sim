@@ -39,7 +39,7 @@ fn can_trade_skill_show_crafting_ui(state: &mut LuaState) -> LuaResult<u32> {
         .opaque_helper_non_null;
     let can_show = helper_non_null
         && u32::try_from(spell_id).ok().is_some_and(|spell_id| {
-            crate::spells::get_spell(spell_id).is_some()
+            crate::spell_lookup::spell_exists(spell_id)
                 && sim_data::spell_effects::spell_effect_0(spell_id) == Some(CRAFTING_UI_EFFECT)
         });
     state.push(Val::Bool(can_show));

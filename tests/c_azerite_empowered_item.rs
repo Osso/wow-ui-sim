@@ -11,10 +11,10 @@ fn namespace_is_present() {
     let env = WowLuaEnv::new().expect("env");
     let ns_type: String = env.eval("return type(C_AzeriteEmpoweredItem)").unwrap();
     assert_eq!(ns_type, "table");
-    let close_type: String = env
-        .eval("return type(C_AzeriteEmpoweredItem.CloseAzeriteEmpoweredItemRespec)")
+    let confirm_type: String = env
+        .eval("return type(C_AzeriteEmpoweredItem.ConfirmAzeriteEmpoweredItemRespec)")
         .unwrap();
-    assert_eq!(close_type, "function");
+    assert_eq!(confirm_type, "function");
 }
 
 #[test]
@@ -152,6 +152,7 @@ fn confirm_respec_is_noop_with_nil_location() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn close_respec_fires_event_and_records_location() {
     let env = WowLuaEnv::new().expect("env");
     env.exec(
@@ -398,6 +399,7 @@ fn confirm_respec_clears_selections_for_resolved_item() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn close_respec_with_no_arg_still_fires_event() {
     let env = WowLuaEnv::new().expect("env");
     env.exec(

@@ -8,21 +8,29 @@ local function place(spell, id, slot)
     button:GetScript('OnReceiveDrag')(button); tick()
     local kind, token = GetActionInfo(slot)
     assert(kind == 'summonmount' and token == id)
-    return button
 end
-local first = place(458, 6, 1)
-local second = place(23227, 91, 2)
+place(458, 6, 1)
+place(23227, 91, 2)
 ToggleCollectionsJournal(1); tick()
-local function click(button)
+function click(button)
     assert(button:IsVisible() and button:IsEnabled())
     local handler = assert(button:GetScript('OnClick'))
-    handler(button, 'LeftButton', true); handler(button, 'LeftButton', false); tick()
+    handler(button, 'LeftButton', true); handler(button, 'LeftButton', false)
 end
-click(first)
-assert(IsMounted() and select(4, C_MountJournal.GetMountInfoByID(6)), 'Brown Horse did not mount')
-click(second)
-assert(IsMounted() and select(4, C_MountJournal.GetMountInfoByID(91)), 'Palomino action did not switch mounts')
-assert(not select(4, C_MountJournal.GetMountInfoByID(6)))
-UseAction(1); tick()
-assert(IsMounted() and select(4, C_MountJournal.GetMountInfoByID(6)), 'UseAction did not switch back')
-assert(not select(4, C_MountJournal.GetMountInfoByID(91)))
+function waitForCast(name)
+    assert(not IsMounted() and UnitCastingInfo('player') == name, 'no cast of '..name)
+    A_Admin.AdvanceTime(3)
+end
+function checkSwitch(active, other)
+    assert(IsMounted() and select(4, C_MountJournal.GetMountInfoByID(active)), 'not on mount '..active)
+    assert(not select(4, C_MountJournal.GetMountInfoByID(other)))
+end
+click(ActionButton1); waitForCast('Brown Horse')
+--@ the cast ends
+checkSwitch(6, 91)
+click(ActionButton2); waitForCast('Swift Palomino')
+--@ the cast ends
+checkSwitch(91, 6)
+UseAction(1); waitForCast('Brown Horse')
+--@ the cast ends
+checkSwitch(6, 91)

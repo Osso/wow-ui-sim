@@ -1,18 +1,18 @@
-//! Supplied-state container actions. No native stack/use-policy claim.
-use wow_ui_sim::c_api::container_actions::ContainerUseRequest;
+//! Container actions on supplied bags.
+use crate::common::item_use::take_used;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
 
 const ITEM: u32 = 6948;
-/// An item that no equipment slot takes: a right click leaves it in the bag.
-const CONTROL: u32 = 4540;
+/// Linen Cloth has no use spell and no equipment slot: a right click leaves it in the bag.
+const CONTROL: u32 = 2589;
 
 fn supplied_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         "A_Admin.ClearBags(); ClearCursor(); \
          A_Admin.AddBagItem(0, 3, 6948, 5); \
-         A_Admin.AddBagItem(0, 4, 4540, 7)",
+         A_Admin.AddBagItem(0, 4, 2589, 7)",
     )
     .unwrap();
     env
@@ -162,13 +162,8 @@ fn b1_occupied_cursor_and_missing_source_are_inert() {
 }
 
 #[test]
-fn b3_namespaced_and_legacy_use_record_the_same_supplied_request_model() {
+fn b3_namespaced_and_legacy_use_cast_the_item_and_leave_the_cursor() {
     let env = supplied_env();
-    env.state()
-        .borrow_mut()
-        .container_actions
-        .usable_items
-        .insert(ITEM);
     env.state().borrow_mut().cursor_item = Some(CursorInfo::Item {
         owned_identity: None,
         item_id: CONTROL,
@@ -176,76 +171,24 @@ fn b3_namespaced_and_legacy_use_record_the_same_supplied_request_model() {
         origin: CursorItemOrigin::Unknown,
         applied_transmog: None,
     });
-    for (index, action) in use_actions().iter().enumerate() {
+    for action in use_actions() {
         attempt(&env, action, "0, 3");
-        let requests = env.state().borrow().container_actions.use_requests.clone();
-        assert_eq!(
-            requests,
-            vec![
-                ContainerUseRequest {
-                    bag: 0,
-                    slot: 3,
-                    item_id: ITEM
-                };
-                index + 1
-            ],
-            "each accepted use is an observable dispatch, not item consumption"
-        );
+        assert_eq!(take_used(&env), Some((Some(0), 3)));
         assert_eq!(bag(&env, 3), Some((ITEM, 5)));
         assert_eq!(bag(&env, 4), Some((CONTROL, 7)));
         assert_eq!(cursor(&env), Some((CONTROL, 9, CursorItemOrigin::Unknown)));
     }
-    let other = supplied_env();
-    assert!(
-        other
-            .state()
-            .borrow()
-            .container_actions
-            .use_requests
-            .is_empty()
-    );
-    assert!(
-        other
-            .state()
-            .borrow()
-            .container_actions
-            .usable_items
-            .is_empty()
-    );
 }
 
 #[test]
-fn b3_unsupplied_and_empty_use_are_inert_then_eligible_use_records() {
+fn b3_a_use_of_an_empty_slot_or_of_an_item_without_a_spell_casts_nothing() {
     for action in use_actions() {
         let env = supplied_env();
-        attempt(&env, action, "0, 3");
-        env.state()
-            .borrow_mut()
-            .container_actions
-            .usable_items
-            .insert(ITEM);
         attempt(&env, action, "0, 16");
         attempt(&env, action, "0, 4");
-        assert!(
-            env.state()
-                .borrow()
-                .container_actions
-                .use_requests
-                .is_empty()
-        );
+        assert_eq!(take_used(&env), None);
         assert_eq!(bag(&env, 3), Some((ITEM, 5)));
         assert_eq!(bag(&env, 4), Some((CONTROL, 7)));
-        assert_eq!(cursor(&env), None);
-        attempt(&env, action, "0, 3");
-        assert_eq!(
-            env.state().borrow().container_actions.use_requests,
-            vec![ContainerUseRequest {
-                bag: 0,
-                slot: 3,
-                item_id: ITEM
-            }]
-        );
-        assert_eq!(bag(&env, 3), Some((ITEM, 5)));
         assert_eq!(cursor(&env), None);
     }
 }

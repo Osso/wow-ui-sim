@@ -217,9 +217,9 @@ fn faction_info_without_a_record_has_thirteen_values() {
 
 #[test]
 fn skill_currency_and_companion_lists_have_rows() {
-    scenario_env()
-        .exec(
-            r#"
+    let env = scenario_env();
+    env.exec(
+        r#"
             ShowUIPanel(CharacterFrame)
             ToggleCharacter("SkillFrame")
             local count = GetNumSkillLines()
@@ -234,7 +234,18 @@ fn skill_currency_and_companion_lists_have_rows() {
             ToggleCharacter("PetPaperDollFrame")
             PetPaperDollFrame_SetTab(3)
             assert(CompanionButton1:IsEnabled() and CompanionButton1.creatureID)
+            A_Admin.SetManualClock(1000)
+            CallCompanion("MOUNT", 99)
+            assert(UnitCastingInfo("player") == nil, "a bad index does nothing")
             CallCompanion("MOUNT", 1)
+            assert(UnitCastingInfo("player") and not IsMounted())
+            A_Admin.AdvanceTime(3)
+            "#,
+    )
+    .expect("skills, currency and the cast of a mount");
+    wow_ui_sim::lua_api::cast_completion::tick_casting(&env);
+    env.exec(
+        r#"
             assert(select(5, GetCompanionInfo("MOUNT", 1)) and IsMounted())
             DismissCompanion("MOUNT")
             assert(not select(5, GetCompanionInfo("MOUNT", 1)) and not IsMounted())
@@ -242,8 +253,8 @@ fn skill_currency_and_companion_lists_have_rows() {
             assert(select(5, GetCompanionInfo("CRITTER", 2)))
             assert(not select(5, GetCompanionInfo("CRITTER", 1)))
             "#,
-        )
-        .expect("skills, currency and companions");
+    )
+    .expect("companions");
 }
 
 /// `PetPaperDollFrame.lua:588-594` multiplies the gains by the modifiers of the pet.

@@ -198,23 +198,22 @@ const CONSUMABLES: &str = r#"
             'level line for ' .. id .. ': ' .. tip)
         assert(tip:find(use_line, 1, true), 'Use line for ' .. id .. ': ' .. tip)
     end
-    -- VERIFIED bases 17/115 (70707); totals use the single modeled
-    -- formula floor(duration/5s) x base (Drink divisor + Food 434
-    -- precedent); EffectAuraPeriod is 0, so native ticks are UNKNOWN
-    -- (R88h279). 17x3 = 51 over INFERRED 18 sec; 115x4 = 460 over 24 sec.
+    -- Answer 317: total = amount * duration / period, cut to an integer. A
+    -- row without a period has 5200 ms: 17 * 18000 / 5200 and 115 * 24000 / 5200.
+    -- An amount with a variance shows both limits.
     check(117, 'Tough Jerky', 5,
-        'Use: Restores 51 health over 18 sec.')
+        'Use: Restores 58 health over 18 sec.')
     check(422, 'Dwarven Mild', 25,
-        'Use: Restores 460 health over 24 sec.')
+        'Use: Restores 530 health over 24 sec.')
     check(858, 'Lesser Healing Potion', 13,
-        'Use: Restores 160 health.')
+        'Use: Restores 140 to 180 health.')
     check(929, 'Healing Potion', 22,
-        'Use: Restores 320 health.')
+        'Use: Restores 280 to 360 health.')
     local water = item_lines(159)
     assert(water:find('Use: Restores 151 mana over 18 sec', 1, true),
         'Spring Water invariant: ' .. water)
     local minor = item_lines(118)
-    assert(minor:find('Use: Restores 80 health', 1, true),
+    assert(minor:find('Use: Restores 70 to 90 health', 1, true),
         'Minor Healing Potion control: ' .. minor)
 "#;
 

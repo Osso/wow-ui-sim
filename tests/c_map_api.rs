@@ -1016,7 +1016,7 @@ fn test_get_map_art_layer_textures_returns_filedata_ids() {
     let count: i32 = env
         .eval(
             r#"
-        local mapID = C_Map.GetCurrentMapID()
+        local mapID = C_Map.GetBestMapForUnit('player')
         local textures = C_Map.GetMapArtLayerTextures(mapID, 1)
         if type(textures) ~= "table" then return 0 end
         local n = 0
@@ -1038,7 +1038,7 @@ fn test_get_map_art_layer_textures_count_matches_grid() {
     let matches: bool = env
         .eval(
             r#"
-        local mapID = C_Map.GetCurrentMapID()
+        local mapID = C_Map.GetBestMapForUnit('player')
         local layers = C_Map.GetMapArtLayers(mapID)
         local layerInfo = layers[1]
         local numRows = math.ceil(layerInfo.layerHeight / layerInfo.tileHeight)
@@ -1065,7 +1065,7 @@ fn test_get_map_art_layer_textures_values_are_numbers() {
     let all_numbers: bool = env
         .eval(
             r#"
-        local mapID = C_Map.GetCurrentMapID()
+        local mapID = C_Map.GetBestMapForUnit('player')
         local textures = C_Map.GetMapArtLayerTextures(mapID, 1)
         for k, v in pairs(textures) do
             if type(v) ~= "number" or v <= 0 then return false end
@@ -1084,7 +1084,7 @@ fn test_get_map_art_layer_textures_values_are_numbers() {
 fn test_get_map_art_id_returns_nonzero() {
     let env = env();
     let art_id: i32 = env
-        .eval("return C_Map.GetMapArtID(C_Map.GetCurrentMapID())")
+        .eval("return C_Map.GetMapArtID(C_Map.GetBestMapForUnit('player'))")
         .unwrap();
     assert!(
         art_id > 0,
@@ -1096,7 +1096,7 @@ fn test_get_map_art_id_returns_nonzero() {
 fn test_get_map_art_background_atlas_returns_world_map_tile_background() {
     let env = env();
     let atlas: String = env
-        .eval("return C_Map.GetMapArtBackgroundAtlas(C_Map.GetCurrentMapID())")
+        .eval("return C_Map.GetMapArtBackgroundAtlas(C_Map.GetBestMapForUnit('player'))")
         .unwrap();
     assert_eq!(
         atlas, "AdventureMap_TileBg",
@@ -1461,6 +1461,7 @@ fn assert_untracked_minimap_defaults(env: &WowLuaEnv) {
     assert_eq!((count, info_is_nil, filter_id, spell_id), (0, true, 0, 0));
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_objective_tracker_quest_blob_observation() {
     use crate::common::blizzard_addon_harness::{
@@ -1471,12 +1472,6 @@ fn test_objective_tracker_quest_blob_observation() {
     use wow_ui_sim::screen::ScreenKind;
     use wow_ui_sim::toc::TocFile;
 
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        return;
-    }
     let ui = blizzard_ui_dir();
     let toc =
         TocFile::from_file(&find_toc_file(&ui.join("Blizzard_ObjectiveTracker")).unwrap()).unwrap();
@@ -1552,7 +1547,7 @@ fn test_get_explored_area_ids_follow_real_overlay_positions() {
     if cfg!(feature = "client-wowforever") {
         env.exec(
             r#"
-            assert(C_Map.GetCurrentMapID()==1436)
+            assert(C_Map.GetBestMapForUnit('player')==1436)
             local function at(x,y)
                 return C_MapExplorationInfo.GetExploredAreaIDsAtPosition(1436,{x=x/1002,y=y/668})
             end
@@ -1568,7 +1563,7 @@ fn test_get_explored_area_ids_follow_real_overlay_positions() {
     let (left_count, right_count, gap_count): (i32, i32, i32) = env
         .eval(
             r#"
-        local mapID = C_Map.GetCurrentMapID()
+        local mapID = C_Map.GetBestMapForUnit('player')
         local overlays = C_MapExplorationInfo.GetExploredMapTextures(mapID)
         assert(type(overlays) == "table" and #overlays > 0, "expected explored overlays on the default map")
 
@@ -1632,7 +1627,7 @@ fn test_get_explored_area_ids_leave_one_current_map_sub_zone_unexplored() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
         env.exec(r#"
-            local mapID=C_Map.GetCurrentMapID(); assert(mapID==1436)
+            local mapID=C_Map.GetBestMapForUnit('player'); assert(mapID==1436)
             local hidden=C_MapExplorationInfo.GetExploredAreaIDsAtPosition(mapID,{x=320/1002,y=575/668})
             local nearby=C_MapExplorationInfo.GetExploredAreaIDsAtPosition(mapID,{x=470/1002,y=527/668})
             assert(#hidden==0)
@@ -1643,7 +1638,7 @@ fn test_get_explored_area_ids_leave_one_current_map_sub_zone_unexplored() {
     let (seeded_unexplored_count, nearby_count): (i32, i32) = env
         .eval(
             r#"
-        local mapID = C_Map.GetCurrentMapID()
+        local mapID = C_Map.GetBestMapForUnit('player')
         local layer = C_Map.GetMapArtLayers(mapID)[1]
 
         local function count(list)
@@ -1690,7 +1685,7 @@ fn test_get_explored_map_textures_return_real_irregular_overlays_for_current_map
     let env = env();
     if cfg!(feature = "client-wowforever") {
         env.exec(r#"
-            local mapID=C_Map.GetCurrentMapID(); assert(mapID==1436)
+            local mapID=C_Map.GetBestMapForUnit('player'); assert(mapID==1436)
             local overlays=C_MapExplorationInfo.GetExploredMapTextures(mapID)
             assert(type(overlays)=='table' and #overlays==13)
             local first, second, minX,maxX,minY,maxY=nil,nil,1002,0,668,0
@@ -1710,7 +1705,7 @@ fn test_get_explored_map_textures_return_real_irregular_overlays_for_current_map
     let matches_expected_overlay: bool = env
         .eval(
             r#"
-        local mapID = C_Map.GetCurrentMapID()
+        local mapID = C_Map.GetBestMapForUnit('player')
         local layer = C_Map.GetMapArtLayers(mapID)[1]
         local explored = C_MapExplorationInfo.GetExploredMapTextures(mapID)
         if type(explored) ~= "table" or #explored == 0 then
@@ -1771,7 +1766,7 @@ fn test_c_fog_of_war_returns_nil_for_current_map_without_fog_data() {
     let (fog_id, background, mask, scalar): (Option<i32>, Option<String>, Option<String>, f64) =
         env.eval(
             r#"
-            local mapID = C_Map.GetCurrentMapID()
+            local mapID = C_Map.GetBestMapForUnit('player')
             local fogID = C_FogOfWar.GetFogOfWarForMap(mapID)
             local info = C_FogOfWar.GetFogOfWarInfo(fogID)
             return fogID, info.backgroundAtlas, info.maskAtlas, info.maskScalar

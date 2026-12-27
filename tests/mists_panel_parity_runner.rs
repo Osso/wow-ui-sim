@@ -122,9 +122,11 @@ fn runner_manifest_accepts_addon_mode() {
 }
 
 #[test]
-fn addon_panel_matrix_validates_installed_mists_addons() {
+fn addon_panel_matrix_validates_mists_addon_fixtures() {
+    let no_addons = tempfile::tempdir().expect("create empty addon folder");
     let output = Command::new(repo_root().join("scripts/test-mists-addon-panels.sh"))
         .arg("--validate-only")
+        .env("MISTS_ADDON_ROOT", no_addons.path())
         .current_dir(repo_root())
         .output()
         .expect("failed to run Mists addon panel matrix");
@@ -256,8 +258,10 @@ fn live_gui_smoke_runner_accepts_focused_button_validation() {
 
 #[test]
 fn release_proof_command_validates_required_mists_lanes() {
+    let no_addons = tempfile::tempdir().expect("create empty addon folder");
     let output = Command::new(repo_root().join("scripts/ci-mists-release-proof.sh"))
         .arg("--validate-only")
+        .env("MISTS_ADDON_ROOT", no_addons.path())
         .current_dir(repo_root())
         .output()
         .expect("failed to run Mists release proof validation");
@@ -651,18 +655,9 @@ fn create_release_proof_artifact_fixture(out_dir: &std::path::Path) {
 
     let slugs = mists_panel_slugs();
     mists_panel_artifact_checks::write_panel_artifacts(&out_dir.join("panel-parity"), &slugs);
-    mists_panel_artifact_checks::write_panel_artifacts(
-        &out_dir.join("panel-parity-with-saved-vars"),
-        &slugs,
-    );
 
     let addons = mists_addon_names();
     create_addon_panel_matrix_fixture(&out_dir.join("addon-panel-parity"), &addons, &slugs);
-    create_addon_panel_matrix_fixture(
-        &out_dir.join("addon-panel-parity-with-saved-vars"),
-        &addons,
-        &slugs,
-    );
 }
 
 fn create_required_lane_logs(out_dir: &std::path::Path) {
@@ -672,8 +667,6 @@ fn create_required_lane_logs(out_dir: &std::path::Path) {
         "installed-addon-matrix.log",
         "panel-parity-and-visual-comparison.log",
         "installed-addon-panel-matrix.log",
-        "panel-parity-with-saved-vars.log",
-        "installed-addon-panel-matrix-with-saved-vars.log",
         "live-gui-smoke.log",
         "interaction-audit.log",
         "artifact-completeness.log",

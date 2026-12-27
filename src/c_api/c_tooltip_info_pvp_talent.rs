@@ -24,6 +24,8 @@ use crate::lua_api::methods::table_set;
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+#[cfg(feature = "retail-12-1-5")]
+use crate::spell_ranges::{SpellRangeRule, spell_range};
 use rilua::LuaResult;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::Val;
@@ -42,8 +44,6 @@ const PLAIN_LINE_TYPE: f64 = 0.0;
 const BLANK_LINE_TYPE: f64 = 1.0;
 #[cfg(feature = "retail-12-1-5")]
 const TALENT_POSITION_COUNT: i32 = 4;
-#[cfg(feature = "retail-12-1-5")]
-const SUPPRESSED_OVERRIDE_ATTRIBUTE: u32 = 32768;
 #[cfg(feature = "retail-12-1-5")]
 const BLANK_LINE_TEXT: &str = " ";
 
@@ -377,12 +377,12 @@ fn publish_retail_pvp_talent(
     let Some(context) = context else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
-    if crate::spells::get_spell(context.record.spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(context.record.spell_id) {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     }
     let resolved_spell_id = resolve_spell_id(state, context.record.spell_id, None)?;
     let ordinary_content =
-        context.player_present && crate::spells::get_spell(resolved_spell_id).is_some();
+        context.player_present && crate::spell_lookup::spell_exists(resolved_spell_id);
     compose_retail_pvp_talent(
         state,
         arguments,
@@ -458,20 +458,18 @@ fn append_replacement_line(
     }
 
     let replacement_id = resolve_spell_id(state, record.overrides_spell_id, Some(record.spell_id))?;
-    let Some(replacement) = crate::spells::get_spell(replacement_id) else {
+    let Some(replacement) = crate::spell_lookup::get_spell_name(replacement_id) else {
         return Ok(());
     };
-    let Some(override_record) = crate::spells::get_spell(record.overrides_spell_id) else {
+    if !crate::spell_lookup::spell_exists(record.overrides_spell_id) {
         return Ok(());
-    };
-    let suppressed = override_record
-        .attributes_9
-        .is_some_and(|attributes| attributes & SUPPRESSED_OVERRIDE_ATTRIBUTE != 0);
-    if suppressed {
+    }
+    // Attribute 32768 of the ninth group also hides the cost line of a spell.
+    if spell_range(record.overrides_spell_id).has(SpellRangeRule::HidesCost) {
         return Ok(());
     }
 
-    let text = format_global_text(state, "REPLACES_SPELL", replacement.name)?;
+    let text = format_global_text(state, "REPLACES_SPELL", replacement)?;
     append_line(state, tooltip, PLAIN_LINE_TYPE, &text, None);
     Ok(())
 }

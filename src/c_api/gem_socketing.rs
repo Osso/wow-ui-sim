@@ -140,12 +140,13 @@ fn insert_gem(state: &mut LuaState, target: Target, index: i32, proposal: Val) -
         used
     };
     if used {
-        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(bag.into())])?;
+        super::new_items::publish_bag_receipt(state, bag)?;
     }
     Ok(())
 }
 
-fn use_up_one(sim: &mut SimState, slot: (i32, i32)) {
+/// Take one from the stack of a bag slot; an empty stack leaves the slot.
+pub(crate) fn use_up_one(sim: &mut SimState, slot: (i32, i32)) {
     let Some(item) = sim.bag_items.get_mut(&slot) else {
         return;
     };

@@ -1141,19 +1141,13 @@ pub(crate) fn removal_info(state: &mut LuaState, instance_ids: &[i32]) -> Val {
 /// R88h156: removal before HUD refresh is modeled; native timing is UNKNOWN.
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn expire_player_auras(state: &mut LuaState) -> LuaResult<()> {
-    let removed = {
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let removed = super::real::shapeshift::change_form(state, |sim| {
         let now = sim.clock_elapsed().as_secs_f64();
-        let mut removed = Vec::new();
-        sim.player.buffs.retain(|aura| {
-            let expired = aura.expiration_time > 0.0 && aura.expiration_time <= now;
-            if expired {
-                removed.push(aura.aura_instance_id);
-            }
-            !expired
-        });
-        removed
-    };
+        let auras = &mut sim.player.buffs;
+        auras.retain(|aura| aura.expiration_time <= 0.0 || aura.expiration_time > now);
+        sim.follow_form_buffs();
+    })?
+    .removed;
     if !removed.is_empty() {
         let unit = create_string(state, "player");
         state.push(unit);

@@ -9,7 +9,6 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 mod bounded_process;
 
 const CLOSED_QUERY: &str = r#"
-    assert(CanMerchant() == false)
     assert(CanMerchantRepair() == false, "no merchant cannot repair")
     assert(select('#', CanMerchantRepair()) == 1)
 "#;
@@ -52,11 +51,9 @@ fn merchant_repair_requires_open_and_configured_capability() {
         state.merchant_frame_open = true;
         state.merchant_items = vec![6948, 117];
     }
-    env.exec("assert(CanMerchant()); assert(CanMerchantRepair() == false)")
-        .unwrap();
+    env.exec("assert(CanMerchantRepair() == false)").unwrap();
     env.state().borrow_mut().merchant_repair_capable = true;
-    env.exec("assert(CanMerchant()); assert(CanMerchantRepair() == true)")
-        .unwrap();
+    env.exec("assert(CanMerchantRepair() == true)").unwrap();
     {
         let state = env.state().borrow();
         assert!(state.merchant_frame_open);

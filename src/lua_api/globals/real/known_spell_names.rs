@@ -1,25 +1,25 @@
-//! The spell of the player's books that a spell text names on Mists, Era, Anniversary and
-//! Forever. Wrath uses the slots of its own spellbook (`wrath_spell_slots`). The callers are
+//! The spell of the player's books that a spell text names on Mists, Era and
+//! Anniversary. Wrath uses the slots of its own spellbook (`wrath_spell_slots`). The callers are
 //! in `combat_verbs`.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::spellbook_data::{
-    held_book_spells, spell_metadata, split_spell_subtext,
+    known_name_spells, spell_metadata, split_spell_subtext,
 };
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use std::cmp::Reverse;
 
-/// ID, name and subtext of a book entry.
+/// ID, name and subtext of a spell.
 type Row<'a> = (u32, &'a str, &'a str);
 
-/// The spell of the player's book that `Name`, `Name()` or `Name(subtext)` names, in any
-/// case. A hidden, future or off-spec spell has no name here (Mists: answer 275). The whole
-/// text is a name first (clean room request 105). A subtext that no spell
-/// of the book has gives nothing.
+/// The known spell that `Name`, `Name()` or `Name(subtext)` names, in any case. A hidden, future
+/// or off-spec spell has no name here (Mists: answer 275), a mount has one (answer 303). The
+/// whole text is a name first (clean room request 105). A subtext that no known spell has gives
+/// nothing.
 pub(crate) fn known_spell_for_text(state: &LuaState, text: &str) -> Option<u32> {
     let sim = borrow_state(state).ok()?;
-    let rows: Vec<Row> = held_book_spells(&sim)
+    let rows: Vec<Row> = known_name_spells(&sim)
         .filter_map(|id| {
             let (name, subtext, _) = spell_metadata(id)?;
             Some((id, name, subtext))

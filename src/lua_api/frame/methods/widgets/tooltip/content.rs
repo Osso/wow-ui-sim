@@ -6,10 +6,13 @@ use super::sizing::refresh_tooltip_geometry;
 use crate::c_api::action_macros::{
     MacroTarget, ResolvedAction, resolve_action, takes_attack_branch,
 };
+use crate::c_api::c_tooltip_info_equipment_set::equipment_set_tooltip;
 use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
-use crate::lua_api::globals::missing_surface::tooltip_info::cast_time_text;
+use crate::lua_api::globals::missing_surface::tooltip_info::{
+    cast_time_text, cost_range_rows, tooltip_for_button_spell, trade_skill_item_tooltip,
+};
 use crate::lua_api::globals::real::wrath_spell_slots::{SpellSlot, spell_description};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, call_function_state_multi, create_string,
@@ -21,7 +24,7 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
 use crate::lua_api::tooltip::TooltipLine;
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -288,7 +291,7 @@ pub(super) fn set_wrath_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Name with the rank on the right, cast time, description.
+/// Name with the rank on the right, cost with the range on the right, cast time, description.
 fn wrath_spell_lines(state: &mut LuaState, record: SpellSlot) -> LuaResult<Vec<TooltipLine>> {
     let cast_ms = crate::spell_cast_times::cast_time_ms(record.spell_id);
     let description = spell_description(record.spell_id);
@@ -303,6 +306,12 @@ fn wrath_spell_lines(state: &mut LuaState, record: SpellSlot) -> LuaResult<Vec<T
         ..plain_tooltip_line(description)
     };
     let mut lines = vec![title];
+    for row in cost_range_rows(state, record.spell_id)? {
+        lines.push(TooltipLine {
+            right_text: row.right,
+            ..plain_tooltip_line(row.left)
+        });
+    }
     if cast_ms > 0 {
         let text = cast_time_text(state, cast_ms)?;
         lines.push(plain_tooltip_line(text));
@@ -837,7 +846,7 @@ pub(super) fn set_reforge_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Rows of a known spell; an unknown spell has none.
 pub(super) fn spell_lines(state: &mut LuaState, spell_id: u32) -> LuaResult<Vec<TooltipLine>> {
-    if crate::spells::get_spell(spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(spell_id) {
         return Ok(Vec::new());
     }
     let args = [Val::Num(f64::from(spell_id))];
@@ -896,11 +905,33 @@ pub(super) fn replace_with_spell_then_show(
     tooltip_id: u64,
     spell_id: u32,
 ) -> LuaResult<bool> {
-    if crate::spells::get_spell(spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(spell_id) {
         return Ok(false);
     }
     let args = [Val::Num(f64::from(spell_id))];
     let tooltip = c_tooltip_info_method(state, "GetSpellByID", &args)?;
+    apply_spell_then_show(state, tooltip_id, tooltip, spell_id)
+}
+
+/// As `replace_with_spell_then_show`, with the rows of a button.
+pub(super) fn replace_with_button_spell_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    spell_id: u32,
+) -> LuaResult<bool> {
+    if !crate::spell_lookup::spell_exists(spell_id) {
+        return Ok(false);
+    }
+    let tooltip = tooltip_for_button_spell(state, spell_id);
+    apply_spell_then_show(state, tooltip_id, tooltip, spell_id)
+}
+
+fn apply_spell_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    tooltip: Val,
+    spell_id: u32,
+) -> LuaResult<bool> {
     let script = "OnTooltipSetSpell";
     apply_then_show(state, tooltip_id, tooltip, Some(spell_id), script)
 }
@@ -946,9 +977,10 @@ pub(super) fn set_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
     let Some(set_id) = equipment_set_id(state, stack_val(state, 2))? else {
         return Ok(0);
     };
-    let args = [Val::Num(f64::from(set_id))];
-    let script = Some("OnTooltipSetEquipmentSet");
-    replace_then_show(state, tooltip_id, "GetEquipmentSet", &args, script)?;
+    if let Some(tooltip) = equipment_set_tooltip(state, set_id)? {
+        let script = "OnTooltipSetEquipmentSet";
+        apply_then_show(state, tooltip_id, tooltip, None, script)?;
+    }
     Ok(0)
 }
 
@@ -1051,9 +1083,12 @@ pub(super) fn set_send_mail_item(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_trade_skill_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
+    let recipe_id = i32::from_stack(state, 2)?;
+    let reagent_index = Option::<i32>::from_stack(state, 3)?;
+    let tooltip = trade_skill_item_tooltip(state, recipe_id, reagent_index)?;
     let args = [stack_val(state, 2), stack_val(state, 3)];
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetTradeSkillItem", &args, None)?;
+    super::shown_item::stamp_link(state, tooltip, "GetTradeSkillItem", &args)?;
+    let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, None)?;
     if has_lines {
         fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
     }

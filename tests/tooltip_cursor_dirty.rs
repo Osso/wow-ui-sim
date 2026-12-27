@@ -65,7 +65,7 @@ fn adding_visible_tooltip_line_dirties_tooltip_rect() {
 
 #[test]
 fn inventory_tooltip_population_dirties_tooltip_rect() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec(
         r#"
@@ -80,7 +80,10 @@ fn inventory_tooltip_population_dirties_tooltip_rect() {
         .eval(r#"return GameTooltip:SetInventoryItem("player", 16)"#)
         .unwrap();
 
-    assert!(has_item, "test inventory slot should populate tooltip lines");
+    assert!(
+        has_item,
+        "test inventory slot should populate tooltip lines"
+    );
     assert_render_dirty_contains(&env, "GameTooltip", "GameTooltip:SetInventoryItem");
 }
 

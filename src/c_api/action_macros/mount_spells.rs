@@ -1,11 +1,14 @@
-//! The known spell names that no spellbook holds: the spells of the collected mounts of this
-//! character (clean room answer 248). Only the macro name lookup reads them, so no mount is a
-//! book row or a result of `IsSpellKnown`.
+//! The spells of the collected mounts of this character. The clients with a mount collection know
+//! them (clean room answers 248 and 303): `known_player_spells` reads them. The name lookup of
+//! the other clients asks for them here. No mount is a book row.
 
 use crate::lua_api::SimState;
+#[cfg(not(collections_api))]
 use crate::lua_api::globals::spellbook_data::spell_metadata;
+use crate::lua_api::state_types::MountData;
 
 /// The collected mount spell of `Name` or `Name()`, in any case. A mount spell has no subtext.
+#[cfg(not(collections_api))]
 pub(crate) fn find_mount_spell(sim: &SimState, text: &str) -> Option<u32> {
     let name = text.strip_suffix("()").unwrap_or(text).to_lowercase();
     collected_mount_spells(sim).find(|&spell| {
@@ -13,12 +16,26 @@ pub(crate) fn find_mount_spell(sim: &SimState, text: &str) -> Option<u32> {
     })
 }
 
+/// INFERRED: a client with a mount collection knows the spell of each collected mount.
+pub(crate) fn known_mount_spells(sim: &SimState) -> impl Iterator<Item = u32> {
+    let collected = cfg!(collections_api).then(|| collected_mount_spells(sim));
+    collected.into_iter().flatten()
+}
+
+/// Whether the spell summons a mount, collected or not.
+pub(crate) fn is_mount_spell(sim: &SimState, spell_id: u32) -> bool {
+    let mut mounts = sim.world.mounts.iter();
+    mounts.any(|mount| mount.spell_id == spell_id)
+}
+
 /// Read from the mount journal state. Its mounts have no faction, so none is left out for it.
-fn collected_mount_spells(sim: &SimState) -> impl Iterator<Item = u32> {
+pub(crate) fn collected_mounts(sim: &SimState) -> impl Iterator<Item = &MountData> {
     let mounts = sim.world.mounts.iter();
-    mounts
-        .filter(|mount| mount.is_collected && client_has_mount(sim, mount.mount_id))
-        .map(|mount| mount.spell_id)
+    mounts.filter(|mount| mount.is_collected && client_has_mount(sim, mount.mount_id))
+}
+
+fn collected_mount_spells(sim: &SimState) -> impl Iterator<Item = u32> {
+    collected_mounts(sim).map(|mount| mount.spell_id)
 }
 
 /// Wrath has the mounts of its companion list only.

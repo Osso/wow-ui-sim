@@ -40,7 +40,7 @@ Supplies a reward milestone for a positive honor level. Pass nil for `name` to r
 Sets the player's honor level.
 
 - **level** `number` -- Honor level (1-500)
-- **Affects:** `UnitHonorLevel("player")`
+- **Affects:** `UnitHonorLevel("player")`, which Mists, Era and Anniversary do not have, and `UnitPVPRank("player")`
 - **Example:**
 ```lua
 A_Admin.SetHonorLevel(50)

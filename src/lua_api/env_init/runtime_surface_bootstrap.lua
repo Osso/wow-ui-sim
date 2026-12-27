@@ -477,7 +477,7 @@ C_StoreSecure.GetCurrencyInfo = function()
 end
 C_StoreSecure.GetPurchaseList = function()
   if StoreFrame and type(StoreFrame.IsShown) == "function" and StoreFrame:IsShown() then
-    FireEvent("STORE_PURCHASE_LIST_UPDATED")
+    A_Admin.FireEvent("STORE_PURCHASE_LIST_UPDATED")
   end
   return true
 end
@@ -485,8 +485,8 @@ C_StoreSecure.GetProductList = function()
   local storeFrame = __wow_store_frame()
   local storeShown = storeFrame and type(storeFrame.IsShown) == "function" and storeFrame:IsShown()
   if storeShown then
-    FireEvent("STORE_PRODUCTS_UPDATED")
-    FireEvent("PRODUCT_DISTRIBUTIONS_UPDATED")
+    A_Admin.FireEvent("STORE_PRODUCTS_UPDATED")
+    A_Admin.FireEvent("PRODUCT_DISTRIBUTIONS_UPDATED")
     if type(StoreFrame_OnEvent) == "function" then
       StoreFrame_OnEvent(storeFrame, "STORE_PRODUCTS_UPDATED")
     elseif type(StoreFrame_UpdateSelectedCategory) == "function" then
@@ -521,7 +521,7 @@ C_StoreSecure.GetWoWAccountGUIDFromName = function(accountName, isLocalAccount)
   return __wow_store_state.remoteAccounts[accountName]
 end
 C_StoreSecure.ValidateBnetTransfer = function(_email)
-  FireEvent("VAS_TRANSFER_VALIDATION_UPDATE", false)
+  A_Admin.FireEvent("VAS_TRANSFER_VALIDATION_UPDATE", false)
 end
 C_StoreSecure.GetBnetTransferInfo = function()
   return __wow_store_state.bnetGuid, __wow_store_state.gameAccounts
@@ -584,10 +584,10 @@ if not modeledStoreGlue then
 end
 if not modeledStoreVas then
 C_StoreSecure.RequestRealmGuildMasterInfo = function(virtualRealmAddress)
-  FireEvent("STORE_GUILD_MASTER_INFO_RECEIVED", virtualRealmAddress)
+  A_Admin.FireEvent("STORE_GUILD_MASTER_INFO_RECEIVED", virtualRealmAddress)
 end
 C_StoreSecure.RequestCharacterGuildFollowInfo = function(guid, _virtualRealmAddress)
-  FireEvent("STORE_GUILD_FOLLOW_INFO_RECEIVED", guid, { transferredRealm = "Kalimdor" })
+  A_Admin.FireEvent("STORE_GUILD_FOLLOW_INFO_RECEIVED", guid, { transferredRealm = "Kalimdor" })
 end
 end
 if not modeledStoreVas then
@@ -637,7 +637,7 @@ if not modeledStoreGlue then
   end
   C_StoreSecure.SetVASProductReady = function(isReady)
     if isReady then
-      FireEvent("STORE_VAS_PURCHASE_COMPLETE")
+      A_Admin.FireEvent("STORE_VAS_PURCHASE_COMPLETE")
     end
   end
 end
@@ -990,7 +990,7 @@ if not modeledStoreCatalog then
 if rawget(C_StoreSecure, "GetProductList") == nil then
   function C_StoreSecure.GetProductList()
     __wow_store_secure_state.has_product_list = true
-    FireEvent("STORE_PRODUCTS_UPDATED")
+    A_Admin.FireEvent("STORE_PRODUCTS_UPDATED")
     local storeFrame = __wow_store_frame()
     if storeFrame and type(StoreFrame_OnEvent) == "function" then
       StoreFrame_OnEvent(storeFrame, "STORE_PRODUCTS_UPDATED")
@@ -1001,16 +1001,10 @@ end
 if rawget(C_StoreSecure, "GetPurchaseList") == nil then
   function C_StoreSecure.GetPurchaseList()
     __wow_store_secure_state.has_purchase_list = true
-    FireEvent("STORE_PURCHASE_LIST_UPDATED")
+    A_Admin.FireEvent("STORE_PURCHASE_LIST_UPDATED")
     return nil
   end
 end
-end
-if rawget(C_StoreSecure, "GetDistributionList") == nil then
-  function C_StoreSecure.GetDistributionList()
-    __wow_store_secure_state.has_distribution_list = true
-    return {}
-  end
 end
 if not modeledStoreVas then
 function C_StoreSecure.GetFailureInfo()
@@ -1057,7 +1051,7 @@ if not modeledStoreGlue then
   function C_StoreSecure.SetVASProductReady(ready)
     if ready and __wow_store_secure_state.completion_product_id then
       __wow_store_secure_state.purchase_in_progress = false
-      FireEvent("STORE_VAS_PURCHASE_COMPLETE")
+      A_Admin.FireEvent("STORE_VAS_PURCHASE_COMPLETE")
     end
   end
 end
@@ -1098,7 +1092,7 @@ if rawget(C_StoreSecure, "PurchaseProductConfirm") == nil then
   function C_StoreSecure.PurchaseProductConfirm(confirm, _dollars, _cents)
     if confirm and __wow_store_secure_state.completion_product_id then
       __wow_store_secure_state.purchase_in_progress = false
-      FireEvent("STORE_VAS_PURCHASE_COMPLETE")
+      A_Admin.FireEvent("STORE_VAS_PURCHASE_COMPLETE")
     end
     return true
   end
@@ -1106,7 +1100,7 @@ end
 if rawget(C_StoreSecure, "ValidateBnetTransfer") == nil then
   function C_StoreSecure.ValidateBnetTransfer(_email)
     __wow_store_secure_state.bnet_transfer_validated = true
-    FireEvent("VAS_TRANSFER_VALIDATION_UPDATE", false)
+    A_Admin.FireEvent("VAS_TRANSFER_VALIDATION_UPDATE", false)
   end
 end
 if rawget(C_StoreSecure, "GetBnetTransferInfo") == nil then
@@ -1178,12 +1172,12 @@ if rawget(C_StoreSecure, "GetVasServiceType") == nil then
 end
 if rawget(C_StoreSecure, "RequestRealmGuildMasterInfo") == nil then
   function C_StoreSecure.RequestRealmGuildMasterInfo(realmAddress)
-    FireEvent("STORE_GUILD_MASTER_INFO_RECEIVED", realmAddress)
+    A_Admin.FireEvent("STORE_GUILD_MASTER_INFO_RECEIVED", realmAddress)
   end
 end
 if rawget(C_StoreSecure, "RequestCharacterGuildFollowInfo") == nil then
   function C_StoreSecure.RequestCharacterGuildFollowInfo(guid, realmAddress)
-    FireEvent("STORE_GUILD_FOLLOW_INFO_RECEIVED", guid, { transferredRealm = __wow_store_realm_name(realmAddress) })
+    A_Admin.FireEvent("STORE_GUILD_FOLLOW_INFO_RECEIVED", guid, { transferredRealm = __wow_store_realm_name(realmAddress) })
   end
 end
 if rawget(C_StoreSecure, "AckFailure") == nil then
@@ -1333,8 +1327,8 @@ local function __wow_patch_fog_of_war_pin_methods()
         end
       end
 
-      if (mapID == nil or mapID == 0) and C_Map ~= nil and type(C_Map.GetCurrentMapID) == "function" then
-        mapID = C_Map.GetCurrentMapID()
+      if (mapID == nil or mapID == 0) and C_Map ~= nil then
+        mapID = C_Map.GetBestMapForUnit("player")
       end
 
       if type(self.SetUiMapID) == "function" then
@@ -1448,8 +1442,7 @@ __wow_patch_uiparent_onupdate_worklists()
 -- hooksecurefunc(C_AddOns, "LoadAddOn", ...) is deliberately refused by the
 -- shared bootstrap, so these re-apply hooks run from Rust via
 -- apply_blizzard_post_load_patches (patch_runtime_surface_for_addon_load).
--- Exposed as globals so post-load patch snippets (and the CreateFrame wrapper
--- in frame_helper_defaults.rs) can reach them from other chunks.
+-- Exposed as globals so post-load patch snippets can reach them from other chunks.
 rawset(_G, "__wow_patch_character_select_nav_bar", __wow_patch_character_select_nav_bar)
 rawset(_G, "__wow_patch_uiparent_onupdate_worklists", __wow_patch_uiparent_onupdate_worklists)
 if not retireMapCanvasScrollContainer then

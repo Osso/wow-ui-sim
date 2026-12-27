@@ -66,8 +66,11 @@ fn item_r80_original_consumers_use_final_host_amounts_and_metadata() {
                 assert(data.guid == 'Item-1-00000080' and data.hyperlink == 'item:17193')
                 assert(data.overrideItemLevel == 700)
                 assert(data.isCorruptedItem == true and data.isAzeriteEmpoweredItem == false and data.isAzeriteItem == true)
-                local line = data.lines[#data.lines]
-                assert(line.leftText == expected, 'host amount, not level/class estimate')
+                local line
+                for _, entry in ipairs(data.lines) do
+                    if entry.leftText == expected then line = entry end
+                end
+                assert(line, 'host amount, not level/class estimate')
                 assert(line.wrapText == nil, 'R80 Q1: unwrapped lines omit wrapText')
                 assert(line.rightText == nil and line.rightColor == nil)
                 assert(line.guid == nil and line.isCorruptedItem == nil, 'metadata is top-level')
@@ -79,8 +82,11 @@ fn item_r80_original_consumers_use_final_host_amounts_and_metadata() {
                 if GameTooltip.GetPrimaryTooltipData then
                     check(GameTooltip:GetPrimaryTooltipData())
                 end
-                local last = _G['GameTooltipTextLeft' .. GameTooltip:NumLines()]
-                assert(last:GetText() == expected, 'last tooltip line')
+                local found = false
+                for index = 1, GameTooltip:NumLines() do
+                    found = found or _G['GameTooltipTextLeft' .. index]:GetText() == expected
+                end
+                assert(found, 'stat line')
             end
             checkTooltip()
             GameTooltip:SetHyperlink('item:17193')

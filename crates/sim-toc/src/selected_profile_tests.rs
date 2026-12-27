@@ -727,6 +727,11 @@ Shared\Localization.lua
     assert_eq!(toc.files[2], PathBuf::from("Shared/Localization.lua"));
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn native_game_type_masks_filter_headers_and_files() {
     let is_forever = matches!(
@@ -742,9 +747,6 @@ fn native_game_type_masks_filter_headers_and_files() {
         crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     );
-    if !(is_retail || camelot_known) {
-        return;
-    }
     for (value, allowed) in [
         ("unknown, nonsense", true),
         ("MaInLiNe,classic", true),

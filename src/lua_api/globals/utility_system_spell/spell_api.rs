@@ -11,6 +11,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table as RiluaTable;
 use rilua::{LuaError, RuntimeError};
 use rilua::{LuaResult, Val};
+use sim_data_profile::spell_table::SpellFlag;
 
 // ── Unit vitals ──────────────────────────────────────────────────────────────
 
@@ -609,7 +610,7 @@ fn push_common_cast_fields(state: &mut LuaState, cast_info: &CastInfoSnapshot, s
     state.push(icon_path_val);
     state.push(Val::Num(cast_info.start_time * 1000.0));
     state.push(Val::Num(cast_info.end_time * 1000.0));
-    let is_trade_skill = crate::trade_spells::is_trade_spell(cast_info.spell_id);
+    let is_trade_skill = crate::spell_lookup::has_flag(cast_info.spell_id, SpellFlag::TradeSpell);
     state.push(Val::Bool(is_trade_skill));
 }
 

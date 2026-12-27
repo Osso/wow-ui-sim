@@ -1,7 +1,0 @@
-{
-  "url": "https://wago.tools/db2/SpellMisc/csv?build=12.1.5.70783",
-  "full_csv_sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
-  "subset_csv_sha256": "86893b7d432be9774f8c642ef2391c39c7b823881f0ea1a869f27674d12a78ba",
-  "subset_rows": 909,
-  "selection": "all difficulties of the spells in EncounterEvent.csv"
-}

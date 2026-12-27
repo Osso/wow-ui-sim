@@ -97,9 +97,12 @@ const RESIZE_BOUNDS_TRIGGER: &str = r#"
     ResizeBoundsBox:Show()
 "#;
 
-// Roleset filtering hides the new slot without changing its shown flag.
+// The hidden parent hides the new slot without changing its shown flag.
 const REPLACE_HIGHLIGHT_FIXTURE: &str = r#"
-    local button = CreateFrame('Button', 'ReplaceProbeButton', UIParent)
+    local holder = CreateFrame('Frame', 'ReplaceProbeHolder', UIParent)
+    holder:SetAllPoints()
+    holder:Hide()
+    local button = CreateFrame('Button', 'ReplaceProbeButton', holder)
     button:SetSize(100, 40)
     button:SetPoint('CENTER')
     button:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square')
@@ -110,8 +113,6 @@ const REPLACE_HIGHLIGHT_FIXTURE: &str = r#"
     second:ClearAllPoints()
     second:SetPoint('CENTER')
     second:SetSize(40, 20)
-    second:SetRolesets('replaceProbeHidden')
-    C_Roleset.ApplyRolesetFilters({ 'replaceProbeHidden' }, {})
 "#;
 
 const REPLACE_HIGHLIGHT_TRIGGER: &str = r#"
@@ -668,7 +669,7 @@ fn assert_replaced_highlight_slots(env: &WowLuaEnv, new_id: u64, old_id: u64) {
     let (_old_rect, old_valid) = cached_rect_by_id(env, old_id);
     assert!(
         new_valid,
-        "shown highlight slot must resolve after roleset reveal"
+        "shown highlight slot must resolve after its parent shows"
     );
     assert!(
         (new_rect.width - 80.0).abs() < 0.01,
@@ -701,7 +702,7 @@ fn button_highlight_replacement_keeps_hidden_slots_invalid_until_visible() {
     env.fire_on_update(0.016).unwrap();
     assert!(!cached_rect_by_id(&env, new_id).1);
     assert!(!cached_rect_by_id(&env, old_id).1);
-    env.exec("C_Roleset.ApplyRolesetFilters({}, {})").unwrap();
+    env.exec("ReplaceProbeHolder:Show()").unwrap();
     env.fire_on_update(0.016).unwrap();
     assert_replaced_highlight_slots(&env, new_id, old_id);
 }

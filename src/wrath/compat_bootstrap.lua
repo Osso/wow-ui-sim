@@ -41,6 +41,7 @@ sin = sin or function(x) return math.sin(math.rad(x)) end
 sqrt = sqrt or math.sqrt
 tan = tan or function(x) return math.tan(math.rad(x)) end
 if rawget(_G, "PI") == nil then PI = math.pi end
+if table.unpack == nil then table.unpack = unpack end
 
 -- Math aliases with the semantics of later clients' `Compat.lua`: angles are degrees.
 local math = math
@@ -130,12 +131,6 @@ end
 if GetAvailableRoles == nil then
   function GetAvailableRoles()
     return false, false, false
-  end
-end
-
-if GetCompanionInfo == nil then
-  function GetCompanionInfo()
-    return nil
   end
 end
 
@@ -377,12 +372,6 @@ if InitWorldMapPing == nil then
   end
 end
 
-if IsEquippedAction == nil then
-  function IsEquippedAction()
-    return false
-  end
-end
-
 if IsRaidOfficer == nil then
   function IsRaidOfficer()
     return false
@@ -434,12 +423,6 @@ if rawget(_G, "GetPVPRankInfo") == nil then
   end
 end
 
-if rawget(_G, "IsConsumableAction") == nil then
-  function IsConsumableAction(slot)
-    return false
-  end
-end
-
 if rawget(_G, "UnitCharacterPoints") == nil then
   function UnitCharacterPoints(unit)
     return 0, 0
@@ -477,12 +460,6 @@ if rawget(_G, "GetVideoCaps") == nil then
   -- fallback — callers do `caps.foo` lookups that all return nil.
   function GetVideoCaps()
     return {}
-  end
-end
-
-if rawget(_G, "IsStackableAction") == nil then
-  function IsStackableAction(slot)
-    return false
   end
 end
 

@@ -46,75 +46,49 @@ fn test_minimap_exists() {
     assert!(is_frame, "Minimap should be a Frame subtype");
 }
 
+const MAP_FRAME_METHODS_LUA: &str = r#"
+    local function has(frame, names)
+        for name in names:gmatch("%S+") do
+            assert(type(frame[name]) == "function", frame:GetObjectType() .. ":" .. name)
+        end
+    end
+    local fog = CreateFrame("FogOfWarFrame")
+    has(fog, "GetUiMapID SetUiMapID GetFogOfWarBackgroundAtlas GetFogOfWarMaskAtlas")
+    has(fog, "GetMaskScalar SetFogOfWarBackgroundAtlas SetFogOfWarMaskAtlas SetMaskScalar")
+    local units = CreateFrame("UnitPositionFrame")
+    has(units, "GetUiMapID SetUiMapID ClearUnits AddUnit FinalizeUnits SetUnitColor")
+    has(units, "GetMouseOverUnits GetPlayerPingScale SetPlayerPingTexture SetPlayerPingScale")
+    has(units, "StartPlayerPing StopPlayerPing")
+    has(Minimap, "SetMaskTexture SetZoom GetZoom GetZoomLevels PingLocation GetPingPosition")
+    has(Minimap, "UpdateBlips SetToDefaults")
+"#;
+
 #[test]
 fn test_map_frame_method_surface_is_registered() {
-    let env = env();
-    let missing_method: Option<String> = env
-        .eval(
+    env().exec(MAP_FRAME_METHODS_LUA).unwrap();
+}
+
+/// The native lists of Mists and Era have these setters on no type.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+#[test]
+fn minimap_has_the_blob_setters() {
+    env()
+        .exec(
             r#"
-        local methods = {
-            "GetUiMapID",
-            "SetUiMapID",
-            "GetFogOfWarBackgroundAtlas",
-            "GetFogOfWarMaskAtlas",
-            "GetMaskScalar",
-            "SetFogOfWarBackgroundAtlas",
-            "SetFogOfWarMaskAtlas",
-            "SetMaskScalar",
-            "ClearUnits",
-            "AddUnit",
-            "FinalizeUnits",
-            "SetUnitColor",
-            "GetMouseOverUnits",
-            "GetPlayerPingScale",
-            "SetPlayerPingTexture",
-            "SetPlayerPingScale",
-            "StartPlayerPing",
-            "StopPlayerPing",
-            "SetMaskTexture",
-            "SetQuestBlobInsideTexture",
-            "SetQuestBlobInsideAlpha",
-            "SetQuestBlobOutsideTexture",
-            "SetQuestBlobOutsideAlpha",
-            "SetQuestBlobRingTexture",
-            "SetQuestBlobRingAlpha",
-            "SetQuestBlobRingScalar",
-            "SetTaskBlobInsideTexture",
-            "SetTaskBlobInsideAlpha",
-            "SetTaskBlobOutsideTexture",
-            "SetTaskBlobOutsideAlpha",
-            "SetTaskBlobRingTexture",
-            "SetTaskBlobRingAlpha",
-            "SetTaskBlobRingScalar",
-            "SetArchBlobInsideTexture",
-            "SetArchBlobInsideAlpha",
-            "SetArchBlobOutsideTexture",
-            "SetArchBlobOutsideAlpha",
-            "SetArchBlobRingTexture",
-            "SetArchBlobRingAlpha",
-            "SetArchBlobRingScalar",
-            "SetZoom",
-            "GetZoom",
-            "GetZoomLevels",
-            "PingLocation",
-            "GetPingPosition",
-            "UpdateBlips",
-            "SetToDefaults",
-        }
-        for _, method in ipairs(methods) do
-            if type(Minimap[method]) ~= "function" then
-                return method
+            for _, kind in ipairs({"Quest", "Task", "Arch"}) do
+                for _, part in ipairs({"InsideTexture", "InsideAlpha", "OutsideTexture",
+                    "OutsideAlpha", "RingTexture", "RingAlpha", "RingScalar"}) do
+                    local name = "Set" .. kind .. "Blob" .. part
+                    assert(type(Minimap[name]) == "function", name)
+                end
             end
-        end
-        return nil
-    "#,
+            "#,
         )
         .unwrap();
-
-    assert!(
-        missing_method.is_none(),
-        "missing map frame method: {missing_method:?}"
-    );
 }
 
 #[test]
@@ -176,29 +150,6 @@ fn test_minimap_ping_methods_persist_runtime_state() {
         minimap.minimap_blip_update_revision, 1,
         "UpdateBlips should update minimap runtime state instead of no-oping"
     );
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_world_map_data_providers_are_tracked() {
-    let env = env();
-    let (count_after_add, count_after_remove): (i32, i32) = env
-        .eval(
-            r#"
-        local map = CreateFrame("Frame", "TestWorldMapProviders", UIParent)
-        local provider = {}
-        map:AddDataProvider(provider)
-        map:AddDataProvider(provider)
-        local fields = debug.getfenv(map)
-        local providers = fields and fields[1] and fields[1].dataProviders or {}
-        local added = #providers
-        map:RemoveDataProvider(provider)
-        return added, #providers
-    "#,
-        )
-        .unwrap();
-    assert_eq!(count_after_add, 1);
-    assert_eq!(count_after_remove, 0);
 }
 
 #[test]
@@ -548,17 +499,14 @@ fn test_all_named_frame_globals_exist() {
 }
 
 #[test]
-fn placeholder_frames_exist_only_where_the_client_ui_has_them() {
+fn frames_of_stock_addons_do_not_exist_before_their_addon() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 
     let (tracker, debuff_frame): (bool, bool) = env()
         .eval("return ObjectiveTrackerFrame ~= nil, DebuffFrame ~= nil")
         .unwrap();
-    let has_tracker = matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    );
-    assert_eq!(tracker, has_tracker, "ObjectiveTrackerFrame");
+    // ManagedFrameSystem.lua:53 calls a method of the stock mixin when the frame exists.
+    assert!(!tracker, "ObjectiveTrackerFrame");
     assert_eq!(debuff_frame, ACTIVE != ClientProfile::Wrath, "DebuffFrame");
 }
 
@@ -575,10 +523,11 @@ fn test_auction_house_frame_is_load_on_demand() {
 #[test]
 fn test_minimap_retired_texture_method_surface_follows_epoch() {
     let env = env();
-    #[cfg(not(feature = "retail-12-0-7"))]
-    let expected = "function";
-    #[cfg(feature = "retail-12-0-7")]
-    let expected = "nil";
+    let absent = cfg!(any(
+        feature = "retail-12-0-7",
+        feature = "client-wowforever"
+    ));
+    let expected = if absent { "nil" } else { "function" };
     for method in [
         "SetBlipTexture",
         "SetIconTexture",

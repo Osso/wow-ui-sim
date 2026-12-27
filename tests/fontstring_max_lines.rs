@@ -276,7 +276,8 @@ fn automatic_height_counts_only_the_permitted_lines() {
     .unwrap();
 }
 
-// Answer 203 (c).
+// Answer 203 (c). A stored height ignores a later line limit or wrap flag until
+// a clear, here an equal `SetWidth` (answer 286 a).
 #[test]
 fn line_count_and_string_height_count_their_own_lines() {
     let env = WowLuaEnv::new().unwrap();
@@ -297,6 +298,8 @@ fn line_count_and_string_height_count_their_own_lines() {
         end
         height(all, "a height for all lines")
         fs:SetMaxLines(1)
+        height(all, "a stored height under a later line limit")
+        fs:SetWidth(200)
         height(1, "a line limit")
         fs:SetMaxLines(0)
         fs:SetHeight(2 * line + 1)
@@ -304,6 +307,8 @@ fn line_count_and_string_height_count_their_own_lines() {
 
         fs:SetMaxLines(1)
         fs:SetWordWrap(false)
+        height(2, "a stored height after the word wrap flag")
+        fs:SetWidth(200)
         local actual = fs:GetStringHeight()
         assert(math.abs(actual - line) < 0.5, "word wrap off: " .. actual)
         assert(fs:GetNumLines() > 1, "word wrap off stopped the line counter")
@@ -504,7 +509,13 @@ fn wrap_in_own_width(env: &WowLuaEnv, case: &str, args: (usize, f64, bool, i32))
 #[test]
 fn a_text_in_exactly_its_own_width_draws_its_last_word() {
     let env = one_line_env();
-    for (scale_name, ui_scale) in [("Full", 1.0), ("Small", 0.64)] {
+    let scales = [
+        ("Full", 1.0),
+        ("Small", 0.64),
+        ("Rounded", 0.71),
+        ("Large", 0.9),
+    ];
+    for (scale_name, ui_scale) in scales {
         for non_space in [false, true] {
             for words in 2..=12 {
                 let case = format!("{scale_name}{non_space}{words}");

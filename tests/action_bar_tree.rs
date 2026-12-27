@@ -109,9 +109,13 @@ fn fire_startup_events(env: &WowLuaEnv) {
 }
 
 fn load_settled_game_ui() -> common::LockedEnv {
+    load_settled_game_ui_on(1024.0, 768.0)
+}
+
+fn load_settled_game_ui_on(width: f32, height: f32) -> common::LockedEnv {
     common::lock_env(|| {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-        env.set_screen_size(1024.0, 768.0);
+        env.set_screen_size(width, height);
         env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
 
         if !common::load_non_retail_game_startup_inventory(&env) {
@@ -295,13 +299,24 @@ const ENDCAP_ANCHOR_ASSERTIONS: &str = r#"
 /// Camelot end caps are Edit Mode systems (MAIN_ACTION_BAR_MANAGE_END_CAPS = false,
 /// Camelot/EditModePresetLayoutConstants.lua:11). Mainline/EditModePresetLayouts.lua:628-653
 /// anchors Left RIGHT->MainActionBar LEFT (30,5) and Right LEFT->BagsBar RIGHT (-30,5).
+/// The caps are clamped to the screen with a bottom inset of 2
+/// (`Shared/EditModeSystemTemplates.lua`, `AnchorSelectionFrame`), so they stop at -2.
 #[cfg(feature = "client-wowforever")]
 const ENDCAP_ANCHOR_ASSERTIONS: &str = r#"
             local bagsL, bagsR, bagsT, bagsB = rect("BagsBar", require_frame("BagsBar", BagsBar))
+            local function check_anchor(name, cap, want)
+                assert(cap:GetNumPoints() == 1, name .. " anchor count changed")
+                local got = { cap:GetPoint(1) }
+                for i = 1, 5 do
+                    assert(got[i] == want[i], name .. " anchor value " .. i .. " changed: " .. tostring(got[i]))
+                end
+            end
+            check_anchor("LeftEndCap", leftEndCap, { "RIGHT", bar, "LEFT", 30, 5 })
+            check_anchor("RightEndCap", rightEndCap, { "LEFT", BagsBar, "RIGHT", -30, 5 })
             assert(approx(leR, bL + 30), "LeftEndCap right anchor offset changed")
-            assert(approx(leB + leH / 2, (bB + bT) / 2 + 5), "LeftEndCap vertical anchor offset changed")
+            assert(approx(leB, math.max((bB + bT) / 2 + 5 - leH / 2, -2)), "LeftEndCap bottom changed")
             assert(approx(reL, bagsR - 30), "RightEndCap left anchor offset changed")
-            assert(approx(reB + reH / 2, (bagsB + bagsT) / 2 + 5), "RightEndCap vertical anchor offset changed")
+            assert(approx(reB, math.max((bagsB + bagsT) / 2 + 5 - reH / 2, -2)), "RightEndCap bottom changed")
 "#;
 
 /// Classic has 36 unit buttons (`Classic/ActionButtonTemplate.xml`) and a padding of 6
@@ -350,7 +365,12 @@ fn main_action_bar_layout_is_locked() {
     wrath_action_case!(main_layout);
 
     test_timeout! {
-        let env = load_settled_game_ui();
+        // The Forever bars do not fit in 1024 units: the screen clamp would move the bar and the caps.
+        let env = if cfg!(feature = "client-wowforever") {
+            load_settled_game_ui_on(1600.0, 1200.0)
+        } else {
+            load_settled_game_ui()
+        };
 
         // PTR and Forever (Camelot/MainMenuBarEndCaps.xml:8-12) nest the atlas in a Texture child.
         let endcap_texture_access = if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {

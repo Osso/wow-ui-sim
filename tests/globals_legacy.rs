@@ -298,7 +298,7 @@ fn test_frame_runtime_lookup_filters_message_frame_methods_from_scrollframe() {
             return frame.ScrollUp == nil,
                    scroll.ScrollUp == nil,
                    scroll.SetMaxLines == nil,
-                   type(message.ScrollUp) == "function"
+                   type(message.AddMessage) == "function"
             "#,
         )
         .unwrap();
@@ -313,7 +313,7 @@ fn test_frame_runtime_lookup_filters_message_frame_methods_from_scrollframe() {
     );
     assert!(
         result.3,
-        "ScrollingMessageFrame should still expose MessageFrame ScrollUp"
+        "ScrollingMessageFrame should have the MessageFrame methods"
     );
 }
 
@@ -372,13 +372,13 @@ fn test_statusbar_runtime_lookup_hides_extra_methods() {
         .eval(
             r#"
             local sb = CreateFrame("StatusBar", "StatusBarMethodFilter")
-            return type(sb.GetStatusBarDesaturated) == "function",
+            return type(sb.IsStatusBarDesaturated) == "function",
                    sb.SetStatusBarAtlas == nil,
                    type(sb.SetStatusBarTexture) == "function"
             "#,
         )
         .unwrap();
-    assert!(result.0, "StatusBar should expose GetStatusBarDesaturated");
+    assert!(result.0, "StatusBar should expose IsStatusBarDesaturated");
     assert!(result.1, "StatusBar should not expose SetStatusBarAtlas");
     assert!(
         result.2,
@@ -423,13 +423,13 @@ fn test_submodule_apis_registered() {
     let env = env();
     // Spot-check a few functions/namespaces from sub-modules
     for name in &[
-        "GetLocale",    // locale_api
-        "GetAddOnMetadata", // addon_api
-        "UnitName",     // unit_api
-        "Mixin",        // mixin_api
-        "strsplit",     // utility_api
-        "GetCVar",      // cvar_api
-        "CreateFont",   // font_api
+        "GetLocale",  // locale_api
+        "date",       // system_api
+        "UnitName",   // unit_api
+        "Mixin",      // mixin_api
+        "strsplit",   // utility_api
+        "GetCVar",    // cvar_api
+        "CreateFont", // font_api
     ] {
         let is_func: bool = env
             .eval(&format!("return type({}) == 'function'", name))

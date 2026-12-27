@@ -103,7 +103,7 @@ fn player_model_variants_all_map_to_player_model() {
     );
     assert_eq!(
         resolve(&XmlElement::DressUpModel(f.clone())),
-        Some(("PlayerModel", None))
+        Some(("DressUpModel", None))
     );
 }
 
@@ -154,6 +154,10 @@ fn frame_like_elements_preserve_supported_alias_types() {
         XmlElement::ScenarioPOIFrame(f.clone()),
         XmlElement::Browser(f.clone()),
         XmlElement::MovieFrame(f.clone()),
+        XmlElement::TaxiRouteFrame(f.clone()),
+        XmlElement::ModelFFX(f.clone()),
+        XmlElement::UiCamera(f.clone()),
+        XmlElement::MapScene(f.clone()),
     ];
     for elem in &preserved_aliases {
         let (_, tag) = elem.as_frame_data().unwrap();
@@ -170,11 +174,7 @@ fn frame_like_elements_preserve_supported_alias_types() {
 fn unsupported_frame_like_elements_still_fall_back_to_frame() {
     let f = default_frame();
     let frame_likes = [
-        XmlElement::TaxiRouteFrame(f.clone()),
-        XmlElement::ModelFFX(f.clone()),
-        XmlElement::UiCamera(f.clone()),
         XmlElement::UIThemeContainerFrame(f.clone()),
-        XmlElement::MapScene(f.clone()),
         XmlElement::Line(f.clone()),
         XmlElement::WorldFrame(f.clone()),
     ];

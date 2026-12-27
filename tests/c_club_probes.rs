@@ -1,10 +1,13 @@
 //! Tests for `C_Club` probes backed by `WorldState.guild_*` fields.
 
+use crate::common::guild::supply_default_guild;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::GuildMember;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    supply_default_guild(&env);
+    env
 }
 
 #[test]
@@ -228,6 +231,37 @@ fn members_are_ready_for_seeded_guild_club() {
 
     assert_eq!(club_id, "guild-0");
     assert!(ready);
+}
+
+#[test]
+fn a_supplied_club_id_moves_the_guild_club() {
+    env()
+        .exec(
+            r#"
+            local members = C_Club.GetClubMembers("guild-0")
+            assert(#members > 0)
+            A_Admin.SetGuildClubId("4242")
+            assert(C_Club.GetGuildClubId() == "4242")
+            local clubs = C_Club.GetSubscribedClubs()
+            assert(#clubs == 1 and clubs[1].clubId == "4242")
+            assert(C_Club.GetClubInfo("4242").clubType == 2)
+            assert(C_Club.GetClubMembers("4242")[1] == members[1], "the members stay")
+            assert(#C_Club.GetMessageRanges("4242", 1) == 1)
+            assert(#C_Club.GetMessageRanges("guild-0", 1) == 0, "the old ID has no messages")
+
+            local eventClub
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("CLUB_MESSAGE_ADDED")
+            frame:SetScript("OnEvent", function(_, _, clubID) eventClub = clubID end)
+            C_Club.SendMessage("4242", 1, "Hello")
+            assert(eventClub == "4242")
+
+            A_Admin.SetGuildClubId(nil)
+            assert(C_Club.GetGuildClubId() == "guild-0")
+            assert(#C_Club.GetSubscribedClubs() == 1)
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]

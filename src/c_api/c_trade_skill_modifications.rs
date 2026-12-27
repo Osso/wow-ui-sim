@@ -2,6 +2,7 @@
 use super::{array_entry, identity, number, rooted_table};
 use crate::c_api::crafting_reagents::ItemSlotModification;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::profession_data::is_recipe_known;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -42,7 +43,7 @@ fn original_recipe_learned(state: &mut LuaState) -> LuaResult<u32> {
             .reagents
             .original_recipe_ids
             .get(&guid)
-            .is_some_and(|recipe_id| crafting.known_recipe_ids.contains(recipe_id))
+            .is_some_and(|&recipe_id| is_recipe_known(crafting, recipe_id))
     };
     state.push(Val::Bool(learned));
     Ok(1)

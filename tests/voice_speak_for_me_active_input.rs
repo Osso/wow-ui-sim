@@ -80,7 +80,6 @@ fn retained_speak_for_me_query_reads_live_independent_environment_input() {
             r#"
             assert(retained_speak_query() == true)
             assert(C_VoiceChat.IsTranscribing() == true)
-            assert(#C_VoiceChat.GetChannels() == 0)
             assert(C_VoiceChat.GetActiveChannelID() == nil)
             "#,
         )

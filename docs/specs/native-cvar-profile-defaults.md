@@ -24,7 +24,8 @@ INFERRED: the six-decimal text for float-registered defaults follows the general
 Source: wowless `10b4a6c1b19c`, product `wow`, build 12.1.5.70783: the last capture of `wow` before 12.1.7. `tools/gen_cvar_profiles.py` pins one revision for each profile and writes `crates/sim-data-profile/data/cvar_profile_retail.rs`.
 
 - [ ] `C_CVar.GetCVarInfo` and the console list know only the CVars of 12.1.5. For a CVar that only newer clients have, `GetCVar` and `GetCVarDefault` return `nil`, and `GetCVarInfo` returns nothing.
-- [ ] A value that the user stored for such a CVar is kept: it is loaded, `GetCVar` returns it, and later writes save it again.
+- [ ] A value that the user stored for such a CVar is kept in the file. `GetCVar` returns it only after `RegisterCVar` ([registration](cvar-registration.md)).
+- [ ] All clients: `heroTalentsCollapse` is not registered, so `SetCVar` and a stored value have no effect. Patch 11.1.5 removed it (`data/patch-api/sources/11.1.5-api-changes.wikitext`), and no wowless capture has it (VERIFIED), but the stock hero talent frame still writes it. So the frame opens expanded in each session.
 - [ ] `src/cvars.yaml` has precedence over the captured defaults. `volumeFogUse16BitTexture` is not in the YAML and has the captured default `"1"`; the 11.2.0 page documents `0`.
 
 ## Classic clients
@@ -34,7 +35,7 @@ Source: the wowless captures `wow_classic` 5.5.4.70268 (Mists) and `wow_classic_
 - [ ] Each captured default replaces the value of `src/cvars.yaml`, which holds Retail values. A CVar that the YAML lacks gets its captured default.
 - [ ] `showTutorials` and `lockActionBars` keep the simulator choice `"0"` of all clients (captured: `"1"`). `lastCharacterGuid` keeps its YAML value: the captured `(null)` is a login value (INFERRED).
 - [ ] `C_CVar.GetCVarInfo` returns the captured account, character, locked, secure and readonly flags. It returns nothing for a CVar that is only in the simulator, and the console list omits such a CVar.
-- CVars that only the simulator has stay readable, as on Retail.
+- KNOWN DIFFERENCE from the native client, on all clients: `src/cvars.yaml` has names that no capture has (Retail 28, PTR 32, Forever 34, Mists 163, Era and Anniversary 169; most are Retail names on Classic). The simulator treats them as built-in CVars and gives their value. The native client gives `nil`. `C_CVar.GetCVarInfo` and the console list omit them.
 - The captures have lowercase names. A CVar that the YAML lacks appears in lowercase in the console list.
 - The Anniversary profile runs the 1.15.9 UI, so it uses the Era capture. The capture `wow_anniversary` is from the 2.5.6 client and is not used.
 

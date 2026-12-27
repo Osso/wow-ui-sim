@@ -43,11 +43,31 @@ The current predicate projection uses battle phases 1 or 3 for pet selection, an
 
 ### A_Admin.LearnSpell(spellID) / A_Admin.UnlearnSpell(spellID)
 
-Adds or removes a supplied player-known spell ID. The known-spell queries include this supplied membership as well as the simulator's fixed spellbook data. These inputs do not add spellbook slots or fire events.
+Adds or removes a supplied player-known spell ID. The known-spell queries include this supplied membership as well as the simulator's fixed spellbook data. These inputs do not add spellbook slots or fire events. A ranged auto attack becomes the spell of `C_Spell.IsRangedAutoAttackSpell`.
 
-### A_Admin.SetSpellTargeting(spellID, classification) (Retail and WoWForever)
+### A_Admin.SetSpellTargeting(spellID, classification)
 
-Supplies whether a spell is classified as helpful or harmful. Pass `"helpful"`, `"harmful"`, or `nil`; each call replaces that spell's prior classification, and `nil` clears both sets. `IsHelpfulSpell`, `IsHarmfulSpell`, `C_Item.IsHelpfulItem`, and `C_Item.IsHarmfulItem` read this scenario input. It does not create spell or item data.
+Supplies whether a spell is classified as helpful or harmful. Pass `"helpful"`, `"harmful"`, or `nil`; each call replaces that spell's prior classification, and `nil` removes it. `C_Spell.IsSpellHelpful`, `C_Spell.IsSpellHarmful` and the old globals `IsHelpfulSpell` and `IsHarmfulSpell` use this input before the spell table. The queries of items, actions and the spellbook read the same [class](../specs/spell-class.md). It does not create spell or item data.
+
+### A_Admin.SetSpellInRange(spellID, unit, inRange)
+
+Supplies whether a unit is in range of a spell. The simulator does not compute distances.
+
+- **spellID** `number` -- a spell of the client; another value raises an error
+- **unit** `string` -- a unit that exists now, for example `"target"`; another value raises an error. The value stays with this unit, also when it is no longer the target.
+- **inRange** `boolean` or `nil` -- `nil` clears the value, so the spell has no range check for this unit
+- **Affects:** `C_ActionBar.IsActionInRange` and `C_ActionBar.HasRangeRequirements` for a slot with the spell, the spell range query of the client (`C_Spell.IsSpellInRange` on Retail, PTR and Forever, `IsSpellInRange` on the others), and on Wrath `IsActionInRange`. The player cannot cast the spell at a unit for which the value is `false`.
+- The spell queries keep their rules for the spell and their return form: `C_Spell.IsSpellInRange` gives `true` or `false`, `IsSpellInRange` gives 1 or 0. Without a value, a unit that they can reach is in range.
+- **Fires:** nothing
+- **Example:**
+```lua
+TargetUnit("enemy1")
+A_Admin.SetActionSlot(1, 853)
+A_Admin.SetSpellInRange(853, "target", false)
+print(C_ActionBar.IsActionInRange(1))   -- false
+A_Admin.SetSpellInRange(853, "target", nil)
+print(C_ActionBar.IsActionInRange(1))   -- nil
+```
 
 ### A_Admin.SetSpellBookItemLowRank(spellID, lowRank) (PTR)
 
@@ -147,12 +167,12 @@ These are state-backed simulator queries. The pinned Forever `UnitDocumentation.
 Triggers the global cooldown.
 
 - **duration** `number` -- GCD duration in seconds (typically 1.5)
-- **Affects:** `GetSpellCooldown(61304)` -- spell ID 61304 is the GCD sentinel
+- **Affects:** `C_Spell.GetSpellCooldown(61304)` -- spell ID 61304 is the GCD sentinel
 - **Example:**
 ```lua
 A_Admin.SetGCD(1.5)
-local start, dur, enabled = GetSpellCooldown(61304)
--- start=current_time, dur=1.5, enabled=1
+local info = C_Spell.GetSpellCooldown(61304)
+-- info.startTime=current_time, info.duration=1.5, info.isEnabled=true
 ```
 
 ### A_Admin.SetSpellCooldown(spellId, duration)
@@ -161,12 +181,12 @@ Sets a cooldown on a specific spell.
 
 - **spellId** `number` -- Spell ID to put on cooldown
 - **duration** `number` -- Cooldown duration in seconds
-- **Affects:** `GetSpellCooldown(spellId)`
+- **Affects:** `C_Spell.GetSpellCooldown(spellId)`
 - **Example:**
 ```lua
 A_Admin.SetSpellCooldown(31935, 15.0)   -- Avenger's Shield on 15s CD
-local start, dur, enabled = GetSpellCooldown(31935)
--- dur=15.0
+local info = C_Spell.GetSpellCooldown(31935)
+-- info.duration=15.0
 ```
 
 ### A_Admin.SetItemCooldown(itemID, duration)
@@ -194,16 +214,16 @@ events; this is the only input of that history.
   of the values that `GetCurrentEventInfo` returns. Values must be booleans,
   finite numbers or strings; other values raise an error.
 - The current entry resets to the newest entry.
-- **Affects:** `C_CombatLog.GetEntryCount`, `C_CombatLogSecure.GetCurrentEventInfo`,
-  `SeekToNewestEntry`/`SeekToPreviousEntry`, `ShouldShowCurrentEntry` and,
-  on WoW Forever, `C_CombatLogInternal.GetCurrentEventInfo`. On Mists these
-  functions are in public `C_CombatLog`.
+- **Affects:** `C_CombatLogSecure.GetEntryCount`, `GetCurrentEventInfo`,
+  `SeekToNewestEntry`/`SeekToPreviousEntry`, `ShouldShowCurrentEntry`. On Mists these
+  functions are in public `C_CombatLog`. `C_CombatLogSecure` is only in the secure
+  environment.
 
 ```lua
 A_Admin.SetCombatLogEntries({
     { "SPELL_DAMAGE", 19750, 150 },
     { "SPELL_HEAL", 19750, 275 },
 })
-local event, spell, amount = C_CombatLogSecure.GetCurrentEventInfo()
+local event, spell, amount = __secureenv.C_CombatLogSecure.GetCurrentEventInfo()
 -- "SPELL_HEAL", 19750, 275
 ```

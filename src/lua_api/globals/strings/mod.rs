@@ -125,6 +125,18 @@ pub(crate) fn build_info_string(
         .expect("every GlobalStrings table has the build strings")
 }
 
+/// The text of a GlobalStrings row for a message of the client itself, also of a row that is no Lua
+/// global on this screen. INFERRED: a Lua program that changes the global does not change it. Wrath
+/// and the historical Retail epochs have no table of their own; there the Lua global has the text.
+pub(crate) fn client_string(state: &mut LuaState, name: &str) -> rilua::LuaResult<Val> {
+    if !global_string_flags::has_flags() {
+        return Ok(crate::c_api::global_val(state, name));
+    }
+    let text = crate::global_strings::get_global_string(name)
+        .ok_or_else(|| rilua::runtime_error(format!("GlobalStrings has no row {name}")))?;
+    Ok(create_string(state, &resolve_lua_escapes(text)))
+}
+
 /// A table without flags publishes every row on every screen.
 fn db2_row_visible(name: &str, screen_kind: crate::screen::ScreenKind) -> bool {
     global_string_flags::flags_of(name).is_none_or(|flags| flags_visible(flags, screen_kind))
@@ -291,9 +303,10 @@ fn should_register_int_constant(name: &str, epoch: RetailApiEpoch) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{register_all_ui_strings, restore_missing_ui_strings};
+    #[cfg(not(feature = "client-wrath"))]
     use crate::lua_api::WowLuaEnv;
+    #[cfg(not(feature = "client-wrath"))]
     use crate::screen::ScreenKind;
-    use sim_data_profile::global_string_flags::has_flags;
 
     #[test]
     fn ui_string_restore_preserves_all_non_nil_values_and_fills_deleted_keys() {
@@ -375,6 +388,7 @@ mod tests {
     // In every client table with flags, `OKAY` is a Game and Glue row,
     // `BACKPACK_TOOLTIP` Game only, `ACCOUNT_SAVE_CONFIRM_STRING` Glue only and
     // the criteria operator neither.
+    #[cfg(not(feature = "client-wrath"))]
     fn assert_world_rows(env: &WowLuaEnv) {
         env.exec(
             r#"
@@ -386,6 +400,7 @@ mod tests {
         .unwrap();
     }
 
+    #[cfg(not(feature = "client-wrath"))]
     fn assert_login_rows(env: &WowLuaEnv) {
         env.exec(
             r#"
@@ -397,25 +412,21 @@ mod tests {
         .unwrap();
     }
 
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn game_world_publishes_only_game_rows() {
-        if has_flags() {
-            assert_world_rows(&WowLuaEnv::new().unwrap());
-        }
+        assert_world_rows(&WowLuaEnv::new().unwrap());
     }
 
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn login_screen_publishes_only_glue_rows() {
-        if has_flags() {
-            assert_login_rows(&WowLuaEnv::new_for_screen(ScreenKind::Login).unwrap());
-        }
+        assert_login_rows(&WowLuaEnv::new_for_screen(ScreenKind::Login).unwrap());
     }
 
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn crossing_between_world_and_login_republishes_rows() {
-        if !has_flags() {
-            return;
-        }
         let env = WowLuaEnv::new().unwrap();
         env.set_screen_mode(ScreenKind::Login);
         assert_login_rows(&env);
@@ -448,6 +459,7 @@ mod tests {
         env.exec("assert(UnrelatedSentinel == 'keep-me')").unwrap();
     }
 
+    #[cfg(feature = "client-retail")]
     fn assert_game_mask(env: &WowLuaEnv) {
         env.exec(
             r#"
@@ -463,6 +475,7 @@ mod tests {
         .unwrap();
     }
 
+    #[cfg(feature = "client-retail")]
     fn assert_glue_mask(env: &WowLuaEnv) {
         env.exec(
             r#"
@@ -481,11 +494,9 @@ mod tests {
     /// `new_for_screen(Login)` prepares Glue globals while `SimState`
     /// still starts at Game, so the first `set_screen_mode(Game)` must
     /// republish Game rows even though the stored kind never changed.
+    #[cfg(feature = "client-retail")]
     #[test]
     fn retail_first_game_mode_after_glue_bootstrap_republishes_game_rows() {
-        if !crate::client_profile::is_active_retail_12_1_5() {
-            return;
-        }
         let env = WowLuaEnv::new_for_screen(ScreenKind::Login).unwrap();
         assert_glue_mask(&env);
         env.set_screen_mode(ScreenKind::Game);

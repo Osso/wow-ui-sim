@@ -187,22 +187,15 @@ fn test_ignore_parent_alpha_flag_round_trip() {
         "layout-ignore-parent-alpha-flag",
         r#"
         local f = CreateFrame("Frame")
-        BEFORE = f:GetIgnoreParentAlpha()
-        BEFORE_ALIAS = f:IsIgnoringParentAlpha()
+        BEFORE = f:IsIgnoringParentAlpha()
         f:SetIgnoreParentAlpha(true)
-        AFTER_ENABLE = f:GetIgnoreParentAlpha()
-        AFTER_ENABLE_ALIAS = f:IsIgnoringParentAlpha()
+        AFTER_ENABLE = f:IsIgnoringParentAlpha()
         f:SetIgnoreParentAlpha(false)
-        AFTER_DISABLE = f:GetIgnoreParentAlpha()
-        AFTER_DISABLE_ALIAS = f:IsIgnoringParentAlpha()
+        AFTER_DISABLE = f:IsIgnoringParentAlpha()
     "#,
     );
     assert!(
         !t.env.eval::<bool>("return BEFORE").unwrap(),
-        "frames should default to GetIgnoreParentAlpha() == false",
-    );
-    assert!(
-        !t.env.eval::<bool>("return BEFORE_ALIAS").unwrap(),
         "frames should default to IsIgnoringParentAlpha() == false",
     );
     assert!(
@@ -210,16 +203,8 @@ fn test_ignore_parent_alpha_flag_round_trip() {
         "SetIgnoreParentAlpha(true) should persist on the frame",
     );
     assert!(
-        t.env.eval::<bool>("return AFTER_ENABLE_ALIAS").unwrap(),
-        "IsIgnoringParentAlpha() should reflect SetIgnoreParentAlpha(true)",
-    );
-    assert!(
         !t.env.eval::<bool>("return AFTER_DISABLE").unwrap(),
         "SetIgnoreParentAlpha(false) should clear the frame state",
-    );
-    assert!(
-        !t.env.eval::<bool>("return AFTER_DISABLE_ALIAS").unwrap(),
-        "IsIgnoringParentAlpha() should reflect SetIgnoreParentAlpha(false)",
     );
 }
 
@@ -323,10 +308,13 @@ fn test_xml_alpha_zero_child_textures_invisible() {
         </Ui>"#,
     );
 
-    let child_eff: f64 = t
-        .env
-        .eval("return TestAlphaZeroNormal:GetEffectiveAlpha()")
+    t.env
+        .exec("assert(TestAlphaZeroNormal == TestAlphaZeroBtn2:GetNormalTexture())")
         .unwrap();
+    let state = t.env.state().borrow();
+    let button = state.widgets.get_id_by_name("TestAlphaZeroBtn2").unwrap();
+    let texture = state.widgets.get(button).unwrap().children_keys["NormalTexture"];
+    let child_eff = state.widgets.get(texture).unwrap().effective_alpha;
     assert!(
         child_eff.abs() < 0.001,
         "Child texture of alpha=0 button should have effective alpha=0, got {child_eff}"

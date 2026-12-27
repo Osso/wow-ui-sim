@@ -48,13 +48,6 @@ fn push_cmd_option_results(
     2
 }
 
-pub(crate) fn resolve_cmd_option<'a>(
-    text: &'a str,
-    sim: &crate::lua_api::SimState,
-) -> Option<&'a str> {
-    resolve_cmd_option_with_explicit_unit(text, sim).map(|(value, _)| value)
-}
-
 #[cfg(feature = "retail-12-0-5")]
 /// Select one clause using the existing condition grammar and unit selector.
 pub(crate) fn resolve_cmd_option_with_unit<'a>(
@@ -65,7 +58,7 @@ pub(crate) fn resolve_cmd_option_with_unit<'a>(
         .map(|(value, unit)| (value, unit.unwrap_or("target")))
 }
 
-fn resolve_cmd_option_with_explicit_unit<'a>(
+pub(crate) fn resolve_cmd_option_with_explicit_unit<'a>(
     text: &'a str,
     sim: &crate::lua_api::SimState,
 ) -> Option<(&'a str, Option<&'a str>)> {
@@ -154,10 +147,39 @@ fn condition_matches(condition: &str, unit: &str, sim: &crate::lua_api::SimState
         "noexists" => !unit_exists_for_option(unit, sim),
         "dead" => unit_is_dead(unit, sim),
         "nodead" => !unit_is_dead(unit, sim),
+        "stance" | "form" => number_matches(argument, sim.active_form_index()),
+        "nostance" | "noform" => !number_matches(argument, sim.active_form_index()),
+        "bonusbar" => bonus_bar_matches(argument, sim),
+        "nobonusbar" => !bonus_bar_matches(argument, sim),
+        "actionbar" | "bar" => number_matches(argument, sim.action_bar_page as usize),
+        "noactionbar" | "nobar" => !number_matches(argument, sim.action_bar_page as usize),
+        "stealth" => sim.is_stealthed(),
+        "nostealth" => !sim.is_stealthed(),
         "group" => group_condition_matches(argument, sim),
         "nogroup" => !group_condition_matches(argument, sim),
         _ => false,
     }
+}
+
+/// `/` separates the numbers. Without a number, every value but 0 matches.
+fn number_matches(argument: &str, value: usize) -> bool {
+    if argument.is_empty() {
+        return value != 0;
+    }
+    lists_number(argument, value)
+}
+
+fn lists_number(argument: &str, value: usize) -> bool {
+    argument
+        .split('/')
+        .any(|number| number.trim().parse() == Ok(value))
+}
+
+/// VERIFIED on Mists and Retail (clean room answer 292): the client compares only the given
+/// numbers with the offset, and only while there is a bonus bar.
+fn bonus_bar_matches(argument: &str, sim: &crate::lua_api::SimState) -> bool {
+    let offset = crate::lua_api::globals::action_bar_api::bonus_bar_offset(sim.bonus_bar_index);
+    offset != 0 && lists_number(argument, offset as usize)
 }
 
 fn modifier_condition_matches(

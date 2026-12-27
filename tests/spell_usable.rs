@@ -21,10 +21,7 @@ const HELPERS: &str = r#"
         pair(false, false, "action query", C_ActionBar.IsUsableAction(slot))
     end
     function cooldownDuration(spell)
-        if C_Spell.GetSpellCooldown then
-            return C_Spell.GetSpellCooldown(spell).duration
-        end
-        return select(2, GetSpellCooldown(spell))
+        return C_Spell.GetSpellCooldown(spell).duration
     end
 "#;
 
@@ -95,8 +92,8 @@ fn a_running_global_cooldown_does_not_change_the_result() {
     );
 }
 
-/// The legacy globals of the clients before Retail 12.0.0.
-#[cfg(not(feature = "retail-12-0-0"))]
+/// The legacy global of the Classic clients.
+#[cfg(not(modern_retail_api))]
 #[test]
 fn the_legacy_spell_query_has_the_same_three_results() {
     run(
@@ -199,6 +196,26 @@ fn the_seeded_bar_holds_usable_spells_of_the_class() {
     );
 }
 
+/// The authored bar is for Protection. The other specializations keep the spells they know.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_seeded_bar_follows_the_specialization_of_the_paladin() {
+    let env = WowLuaEnv::new().expect("create env");
+    run(&env, SEEDED_BAR);
+    run(
+        &env,
+        r#"
+        local protection = seededBar(0)
+        for _, spec in ipairs({1, 3}) do
+            A_Admin.SetSpec(spec)
+            assert(seededBar(0) ~= protection, "Avenger's Shield is not on the bar")
+        end
+        A_Admin.SetSpec(2)
+        assert(seededBar(0) == protection, "the Protection bar returns")
+    "#,
+    );
+}
+
 #[test]
 fn a_bar_that_the_user_changed_stays_and_its_unknown_spell_is_unusable() {
     run(
@@ -245,7 +262,7 @@ fn a_class_change_announces_each_changed_slot_once_and_no_other() {
 /// only, so `expectEvents` drops the other names there.
 const EVENT_HELPERS: &str = r#"
     A_Admin.AdvanceTime(0) -- the first refresh reports the usable slots of the start
-    local log, changes = {}, {}
+    log, changes = {}, {}
     local watcher = CreateFrame('Frame')
     for _, name in ipairs({'UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT', 'ACTION_USABLE_CHANGED',
         'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE'}) do
@@ -381,6 +398,27 @@ fn a_learned_spell_is_announced_at_the_next_refresh() {
         refresh()
         expectEvents('ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')
         expectChange(2, 'true,false')
+    "#,
+    );
+}
+
+/// Sentinel, node 81497 of the Protection tree, is a spell of the first loadout only.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_loadout_change_that_takes_a_spell_is_announced_at_the_next_refresh() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.SetTalentRank(81497, 1)
+        assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
+        A_Admin.SetActionSlot(2, 389539)
+        refresh()
+        log, changes = {}, {}
+        local loadouts = C_ClassTalents.GetConfigIDsBySpecID(66)
+        assert(C_ClassTalents.LoadConfig(loadouts[2], true) == Enum.LoadConfigResult.Ready)
+        refresh()
+        assert(C_SpellBook.IsSpellKnown(389539) == false)
+        expectChange(2, 'false,false')
     "#,
     );
 }

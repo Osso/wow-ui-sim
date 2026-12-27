@@ -391,6 +391,8 @@ pub struct PlayerState {
     pub power: i32,
     pub power_max: i32,
     pub power_type: i32,
+    /// The base mana that the host supplies; `None` uses the table (`crate::base_mana`).
+    pub supplied_base_mana: Option<i32>,
     /// Secondary power pools keyed by Enum.PowerType value (e.g. Holy Power).
     pub secondary_powers: HashMap<i32, SecondaryPowerState>,
     #[cfg(feature = "retail-12-1-5")]
@@ -774,6 +776,8 @@ pub struct RewardPack {
     pub title: Option<u32>,
 }
 
+const SCENARIO_GUILD_CLUB_ID: &str = "guild-0";
+
 /// World/instance state: zone, guild, collections, vault, loot.
 ///
 /// `Default::default()` produces a fully-empty / zero-valued state. The
@@ -887,7 +891,6 @@ pub struct WorldState {
     pub transmog_search_text: HashMap<i32, String>,
     /// Applied transmog per equipment slot: slotID → sourceID.
     pub applied_transmog_slots: HashMap<i32, i32>,
-    pub collected_mounts: HashSet<i32>,
     pub mounts: Vec<MountData>,
     pub favorite_mounts: HashSet<u32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -900,13 +903,11 @@ pub struct WorldState {
     /// `C_HeirloomInfo.HeirloomsAvailable` and
     /// `C_MountJournal.MountEquipmentAvailable` getters on PTR and WowForever.
     pub collections_availability: crate::c_api::collections_availability::CollectionsAvailability,
-    pub collected_pets: HashSet<i32>,
     pub pets: Vec<PetData>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
-    pub collected_toys: HashSet<i32>,
     pub toys: Vec<ToyData>,
     pub toy_fanfare: crate::c_api::c_toy_box_info::ToyFanfare,
     #[cfg(collections_api)]
@@ -958,9 +959,8 @@ pub struct WorldState {
     /// `GuildControlGetRankName()` / `GetRankFlags()` without an explicit
     /// index return the selected rank's fields. `0` = nothing selected.
     pub guild_selected_rank: i32,
-    /// Club id exposed by `C_GuildInfo.GetClubId()`. WoW returns a string
-    /// (Battle.net community id) or nil when the player has no guild.
-    pub guild_club_id: Option<String>,
+    /// Club ID from `A_Admin.SetGuildClubId`. Read it with [`Self::guild_club_id`].
+    pub supplied_guild_club_id: Option<String>,
     /// Whether the player holds officer rank in their guild. Drives
     /// `C_GuildInfo.IsGuildOfficer()`. Default false (no guild).
     pub guild_is_officer: bool,
@@ -1004,6 +1004,13 @@ pub enum TransmogSearch {
 }
 
 impl WorldState {
+    /// The club of the guild: the supplied ID, else the ID of the scenario; none without a guild.
+    pub fn guild_club_id(&self) -> Option<&str> {
+        self.guild_name.as_ref()?;
+        let supplied = self.supplied_guild_club_id.as_deref();
+        Some(supplied.unwrap_or(SCENARIO_GUILD_CLUB_ID))
+    }
+
     /// Whether the player collected a look of this item; `modifier` selects one look.
     /// `collected_transmogs` also holds IDs without a row, supplied by `A_Admin.AddTransmog`.
     pub fn has_collected_item(&self, item_id: i32, modifier: Option<i32>) -> bool {

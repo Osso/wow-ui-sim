@@ -22,7 +22,7 @@ fn screenshot_succeeded_shows_success_text_and_resets_fade_state() {
                 ActionStatus.startTime = -1
 
                 local beforeEvent = GetTime()
-                FireEvent("SCREENSHOT_SUCCEEDED")
+                A_Admin.FireEvent("SCREENSHOT_SUCCEEDED")
                 local afterEvent = GetTime()
 
                 return ActionStatus:IsShown(),

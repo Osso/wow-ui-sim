@@ -5,6 +5,7 @@ use super::helpers::{
 };
 use super::item_name_lookup::owned_item_id_by_name;
 use super::item_type::equip_location_token;
+use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, ItemKind};
@@ -104,8 +105,8 @@ pub(crate) fn item_link_payload(item_id: u32, fields: &[i64]) -> String {
 }
 
 pub(crate) fn spell_link_for_id(spell_id: u32) -> Option<String> {
-    let spell = crate::spell_lookup::get_spell(spell_id)?;
-    Some(format_spell_link(spell_id, spell.name))
+    let name = crate::spell_lookup::get_spell_name(spell_id)?;
+    Some(format_spell_link(spell_id, name))
 }
 
 pub(crate) fn format_spell_link(spell_id: u32, name: &str) -> String {
@@ -132,13 +133,19 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_Item")?;
     register_c_item_data_request(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "GetItemSpell", super::get_item_spell)?;
+    register_c_item_methods(
+        state,
+        table_ref,
+        &[
+            ("IsHelpfulItem", c_item_is_helpful_item),
+            ("IsHarmfulItem", c_item_is_harmful_item),
+        ],
+    )?;
     if ACTIVE.shares_retail_12_api() {
         register_c_item_methods(
             state,
             table_ref,
             &[
-                ("IsHelpfulItem", c_item_is_helpful_item),
-                ("IsHarmfulItem", c_item_is_harmful_item),
                 // ItemDocumentation.lua:689-718 (Retail) and 711-740 (Forever).
                 ("GetItemInventoryType", c_item_get_item_inventory_type),
                 (
@@ -169,6 +176,12 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
             table_ref,
             "GetItemNumAddedSockets",
             c_item_get_item_num_added_sockets,
+        )?;
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "PickupItem",
+            super::item_pickup::pickup_item,
         )?;
     }
     // Forever ItemDocumentation.lua:262 and Mists :141 declare the same ItemLocation query.
@@ -216,38 +229,31 @@ fn request_load_item_data(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// INFERRED: R88g9 (native evidence pending). Classify an item's selected use
-// spell with the same supplied classification sets as IsHelpfulSpell/
-// IsHarmfulSpell. The pinned ItemDocumentation.lua declares AllowedWhenUntainted.
+// The class of the use spell; an item without one is neither. VERIFIED on Retail, PTR, Forever and
+// Mists (clean room answer 324, B1), INFERRED on the other clients. The pinned ItemDocumentation.lua
+// declares AllowedWhenUntainted.
 fn item_spell_classification(
     state: &mut LuaState,
-    helpful: bool,
+    expected: SpellTargeting,
     api_name: &str,
 ) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let item = super::parse_item_id_key(state, value)
         .ok_or_else(|| runtime_error(format!("C_Item.{api_name}: expected itemInfo")))?;
     let spell = super::item_effects::selected_use_spell(item).map(|(spell, _)| spell);
-    let classified = if let Some(spell) = spell {
-        let sim = borrow_state(state)?;
-        if helpful {
-            sim.helpful_spells.contains(&spell)
-        } else {
-            sim.harmful_spells.contains(&spell)
-        }
-    } else {
-        false
-    };
-    state.push(Val::Bool(classified));
+    let sim = borrow_state(state)?;
+    let targeting = spell.and_then(|spell| spell_targeting(&sim, spell));
+    drop(sim);
+    state.push(Val::Bool(targeting == Some(expected)));
     Ok(1)
 }
 
 fn c_item_is_helpful_item(state: &mut LuaState) -> LuaResult<u32> {
-    item_spell_classification(state, true, "IsHelpfulItem")
+    item_spell_classification(state, SpellTargeting::Helpful, "IsHelpfulItem")
 }
 
 fn c_item_is_harmful_item(state: &mut LuaState) -> LuaResult<u32> {
-    item_spell_classification(state, false, "IsHarmfulItem")
+    item_spell_classification(state, SpellTargeting::Harmful, "IsHarmfulItem")
 }
 
 /// GetItemInventoryType(itemLocation) -> inventoryType (Nilable,
@@ -556,7 +562,6 @@ fn register_owned_item_queries(state: &mut LuaState, table_ref: GcRef<Table>) ->
             ("IsLocked", super::item_equip::is_locked),
             ("EquipItemByName", super::item_equip::equip_item_by_name),
             ("IsUsableItem", super::item_use::is_usable_item),
-            ("PickupItem", super::item_pickup::pickup_item),
             ("GetItemSetInfo", super::item_set::get_item_set_info),
         ],
     )

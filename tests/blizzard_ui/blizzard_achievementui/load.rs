@@ -11,11 +11,19 @@ use wow_ui_sim::loader::find_toc_file;
 use wow_ui_sim::toc::TocFile;
 
 const ROOT: &str = "Blizzard_AchievementUI";
+/// The mixin of the tracking checkbox. The PTR and Forever sources corrected the
+/// spelling; Retail still has `Achivement`.
+pub(super) const BUTTON_CHECK_MIXIN: &str =
+    if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
+        "AchievementButtonCheckMixin"
+    } else {
+        "AchivementButtonCheckMixin"
+    };
 const LANE_FILE_SCOPE_MIXINS: &[&str] = &[
     "AchievementCategoryTemplateMixin",
     "AchievementCategoryTemplateButtonMixin",
     "AchievementTemplateMixin",
-    "AchivementButtonCheckMixin",
+    BUTTON_CHECK_MIXIN,
     "AchievementsObjectivesMixin",
     "AchievementStatTemplateMixin",
     "AchievementMetaCriteriaMixin",
@@ -111,7 +119,7 @@ fn achievement_ui_dependency_closure_includes_current_declared_dependencies() {
         r#"
         assert(type(AchievementFrame_OnLoad) == "function")
         assert(type(UIPanelWindows.AchievementFrame) == "table")
-        assert(IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         assert(type(PanelTemplates_SetNumTabs) == "function")
         "#,
     ) {
@@ -245,7 +253,7 @@ fn achievement_ui_loaded_set_contains_every_declared_toc_dependency() {
         r#"
         assert(type(AchievementFrame_OnLoad) == "function")
         assert(type(UIPanelWindows.AchievementFrame) == "table")
-        assert(IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         assert(type(PanelTemplates_SetNumTabs) == "function")
         "#,
     ) {
@@ -266,8 +274,7 @@ fn achievement_ui_loaded_set_contains_every_declared_toc_dependency() {
     declared_deps.extend(toc.optional_deps());
 
     assert_eq!(
-        declared_deps,
-        CURRENT_TOC_DEPENDENCIES,
+        declared_deps, CURRENT_TOC_DEPENDENCIES,
         "`{ROOT}` currently declares these direct dependencies. Update this source \
          contract with the TOC if retail changes it."
     );
@@ -320,11 +327,11 @@ fn achievement_ui_loaded_set_contains_every_declared_toc_dependency() {
 fn achievement_ui_load_on_demand_triggers_via_lua_load_addon_api() {
     if crate::common::wrath_achievement_fixtures::assert_lazy(
         r#"
-        assert(not IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(not C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         assert(AchievementFrame == nil)
-        local loaded, reason = LoadAddOn("Blizzard_AchievementUI")
+        local loaded, reason = C_AddOns.LoadAddOn("Blizzard_AchievementUI")
         assert(loaded, tostring(reason))
-        assert(IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         assert(type(AchievementFrame_OnLoad) == "function")
         assert(AchievementFrame and AchievementFrame.selectedTab == 1)
         "#,

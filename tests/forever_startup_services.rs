@@ -1267,7 +1267,6 @@ fn original_promo_missing_record_clears_labels() {
     });
 }
 
-
 #[test]
 fn original_voice_status_reads_native_message_rows() {
     startup().exec(r#"
@@ -1304,7 +1303,9 @@ const VOICE_STATUS_MESSAGES: &str = r#"
 
 #[test]
 fn lane22_benchmark_slash_command_sets_and_clears_mode() {
-    startup().exec(r#"
+    startup()
+        .exec(
+            r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrameBase'))
         local command = assert(SlashCmdList.BENCHMARK)
         A_Admin.SetGlobalObservations('{"taxiBenchmarkMode":false}')
@@ -1312,20 +1313,28 @@ fn lane22_benchmark_slash_command_sets_and_clears_mode() {
         assert(GetTaxiBenchmarkMode() == true)
         command('0')
         assert(GetTaxiBenchmarkMode() == false)
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
 }
-
 
 fn assert_ping_action_observations(field: &str, first: u32, second: u32) {
     let env = ping_ui();
-    env.exec(&format!("PingActionField = {field:?}; PingFirst = {first}; PingSecond = {second}")).unwrap();
+    env.exec(&format!(
+        "PingActionField = {field:?}; PingFirst = {first}; PingSecond = {second}"
+    ))
+    .unwrap();
     supply_ping_kit(&env, 6, "Assist");
     supply_ping_kit(&env, 7, "Attack");
     env.exec(PING_ACTION_OBSERVATIONS).unwrap();
 }
 
 fn supply_ping_kit(env: &WowLuaEnv, id: i32, name: &str) {
-    env.state().borrow_mut().ping_texture_kits.by_type.insert(id, name.into());
+    env.state()
+        .borrow_mut()
+        .ping_texture_kits
+        .by_type
+        .insert(id, name.into());
 }
 
 const PING_ACTION_OBSERVATIONS: &str = r#"
@@ -1363,7 +1372,8 @@ fn lane22_player_spell_category_ping_distinguishes_action_observations() {
 fn lane22_world_ping_target_selection_uses_supplied_hit() {
     let env = ping_ui();
     env.set_screen_size(1600.0, 1200.0);
-    env.exec(r#"
+    env.exec(
+        r#"
         local function worldPoint(x, y)
             return not __secureenv.C_PingSecure.GetTargetPingReceiver(x, y)
         end
@@ -1380,7 +1390,9 @@ fn lane22_world_ping_target_selection_uses_supplied_hit() {
         local second = Manager:DeterminePingTarget(unpack(b))
         assert(second.targetState == Enum.PingSetTargetState.Ok and not second.hasUITarget)
         assert(second.allowRadialWheel)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -1389,11 +1401,14 @@ fn lane22_immediate_world_ping_selects_at_cursor() {
     let height = env.state().borrow().screen_height;
     env.state().borrow_mut().mouse_position = Some((850.0, height - 650.0));
     supply_ping_kit(&env, 5, "Assist");
-    env.exec(r#"
+    env.exec(
+        r#"
         Manager:SendContextualWorldPing(850, 650)
         assert(#PingErrors == 1 and PingErrors[1] == PING_FAILED_GENERIC)
         A_Admin.SetPingWorldHit(950, 650, UnitGUID('player'))
-        "#).unwrap();
+        "#,
+    )
+    .unwrap();
     let height = env.state().borrow().screen_height;
     env.state().borrow_mut().mouse_position = Some((950.0, height - 650.0));
     env.exec("Manager:SendContextualWorldPing(950, 650); assert(#PingErrors == 1); assert(Manager.pingSpotPool:GetNumActive() == 1)").unwrap();
@@ -1404,20 +1419,38 @@ fn lane22_stabled_pet_diet_tooltip_uses_two_food_lists() {
     let env = startup();
     env.exec(STABLE_DIET).unwrap();
     for (slot, family) in [(2, "Cat"), (3, "Turtle")] {
-        env.state().borrow_mut().stable_reads.pets.insert(slot, diet_pet(family, slot));
+        env.state()
+            .borrow_mut()
+            .stable_reads
+            .pets
+            .insert(slot, diet_pet(family, slot));
     }
     env.exec(STABLE_DIET_ROWS).unwrap();
 }
 
 fn diet_pet(family: &str, slot: u32) -> wow_ui_sim::c_api::c_stable_info::forever::PetInfo {
     wow_ui_sim::c_api::c_stable_info::forever::PetInfo {
-        native_record_id: slot, native_flags: 2, icon: 132203,
-        name: family.into(), level: 42, family_name: family.into(),
-        specialization: String::new(), pet_type: "Beast".into(),
-        pet_abilities: vec![], spec_abilities: vec![], display_id: 1166,
-        is_favorite: false, is_exotic: false, ui_model_scene_id: 718,
-        pet_number: slot, creature_id: 299, spec_id: 1, loyalty_level: 6,
-        loyalty_name: "Best Friend".into(), happiness_level: 3, experience: 0,
+        native_record_id: slot,
+        native_flags: 2,
+        icon: 132203,
+        name: family.into(),
+        level: 42,
+        family_name: family.into(),
+        specialization: String::new(),
+        pet_type: "Beast".into(),
+        pet_abilities: vec![],
+        spec_abilities: vec![],
+        display_id: 1166,
+        is_favorite: false,
+        is_exotic: false,
+        ui_model_scene_id: 718,
+        pet_number: slot,
+        creature_id: 299,
+        spec_id: 1,
+        loyalty_level: 6,
+        loyalty_name: "Best Friend".into(),
+        happiness_level: 3,
+        experience: 0,
         experience_needed: 0,
     }
 }
@@ -1446,7 +1479,8 @@ const STABLE_DIET_ROWS: &str = r#"
 #[test]
 fn lane22_nearest_enemy_player_slash_ignores_creatures_and_cycles_players() {
     let env = startup();
-    env.exec("A_Admin.SetEnemyPool({name='Creature'}, {name='Red Player'}, {name='Blue Player'})").unwrap();
+    env.exec("A_Admin.SetEnemyPool({name='Creature'}, {name='Red Player'}, {name='Blue Player'})")
+        .unwrap();
     for unit in env.state().borrow_mut().enemy_pool.iter_mut().skip(1) {
         unit.is_player = true;
     }
@@ -1465,7 +1499,9 @@ const NEAREST_ENEMY_PLAYER: &str = r#"
 
 #[test]
 fn lane22_unit_popup_requests_invite_only_for_grouped_remote_player() {
-    startup().exec(r#"
+    startup()
+        .exec(
+            r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopup'))
         A_Admin.SetTarget('Liora', 60, 1, false)
         local context = {unit='target'}
@@ -1474,19 +1510,25 @@ fn lane22_unit_popup_requests_invite_only_for_grouped_remote_player() {
         A_Admin.SetUnitGroupMembershipObservation(UnitGUID('target'), LE_PARTY_CATEGORY_HOME, true)
         assert(not UnitPopupInviteButtonMixin:CanShow(context))
         assert(UnitPopupRequestInviteButtonMixin:CanShow(context))
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
 }
 
 fn original_camelot_binding(name: &str) -> String {
     use wow_ui_sim::xml::{XmlElement, parse_xml_file};
-    let path = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap()
+    let path = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path()
+        .unwrap()
         .join("Blizzard_FrameXML/Bindings_Camelot.xml");
-    parse_xml_file(&path).unwrap().elements.into_iter().find_map(|element| {
-        match element {
+    parse_xml_file(&path)
+        .unwrap()
+        .elements
+        .into_iter()
+        .find_map(|element| match element {
             XmlElement::Binding(binding) if binding.name.as_deref() == Some(name) => binding.body,
             _ => None,
-        }
-    }).unwrap()
+        })
+        .unwrap()
 }
 
 #[test]
@@ -1496,7 +1538,8 @@ fn lane23_self_highlight_binding_reports_each_state() {
     for expected in ["SELF_HIGHLIGHT_OFF", "SELF_HIGHLIGHT_ON"] {
         env.exec("UIErrorsFrame:Clear()").unwrap();
         env.exec(&body).unwrap();
-        env.exec(&format!("assert(UIErrorsFrame:GetMessageInfo(1) == {expected})")).unwrap();
+        let text: String = env.eval(&format!("return {expected}")).unwrap();
+        assert_eq!(crate::common::message_texts(&env, "UIErrorsFrame"), [text]);
     }
 }
 
@@ -1505,13 +1548,17 @@ fn lane23_ghost_button_ports_to_supplied_destination() {
     let env = startup();
     env.state().borrow_mut().player.can_port_graveyard = true;
     env.state().borrow_mut().death_release.is_ghost = true;
-    env.exec("assert(GhostFrame and GhostFrame:GetScript('OnClick'))").unwrap();
+    env.exec("assert(GhostFrame and GhostFrame:GetScript('OnClick'))")
+        .unwrap();
     for world in [(123.0, 456.0), (789.0, 321.0)] {
         let destination = wow_ui_sim::c_api::c_map::PlayerWorldPosition {
-            ui_map: 12, continent: 0, world,
+            ui_map: 12,
+            continent: 0,
+            world,
         };
         env.state().borrow_mut().death_release.port_destination = Some(destination);
-        env.exec("SetGhostFrameShown(true); GhostFrame:GetScript('OnClick')(GhostFrame)").unwrap();
+        env.exec("SetGhostFrameShown(true); GhostFrame:GetScript('OnClick')(GhostFrame)")
+            .unwrap();
         assert_eq!(env.state().borrow().player_world_position.world, world);
     }
 }
@@ -1519,19 +1566,31 @@ fn lane23_ghost_button_ports_to_supplied_destination() {
 #[test]
 fn lane23_url_confirmation_selects_index_and_map() {
     let env = startup();
-    let rows = [(41, Some(12), "https://example.invalid/one"), (41, Some(13), "https://example.invalid/two")];
+    let rows = [
+        (41, Some(12), "https://example.invalid/one"),
+        (41, Some(13), "https://example.invalid/two"),
+    ];
     for (index, param, url) in rows {
-        env.state().borrow_mut().indexed_urls.insert((index, param), url.to_owned());
+        env.state()
+            .borrow_mut()
+            .indexed_urls
+            .insert((index, param), url.to_owned());
     }
     for (index, param, url) in rows {
-        env.exec(&format!("StaticPopupDialogs.CONFIRM_LAUNCH_URL.OnAccept(nil, {{index={index}, mapID={}}})", param.unwrap())).unwrap();
+        env.exec(&format!(
+            "StaticPopupDialogs.CONFIRM_LAUNCH_URL.OnAccept(nil, {{index={index}, mapID={}}})",
+            param.unwrap()
+        ))
+        .unwrap();
         assert_eq!(env.state().borrow().last_launched_url.as_deref(), Some(url));
     }
 }
 
 #[test]
 fn lane23_raf_summon_menu_uses_relationships() {
-    startup().exec(r#"
+    startup()
+        .exec(
+            r#"
         A_Admin.SetTarget('Liora', 60, 1, false)
         local context = {unit='target'}
         local guid = UnitGUID('target')
@@ -1539,24 +1598,35 @@ fn lane23_raf_summon_menu_uses_relationships() {
         assert(not UnitPopupRafSummonButtonMixin:CanShow(context))
         A_Admin.SetRAFLinkedGUID(guid, true)
         assert(UnitPopupRafSummonButtonMixin:CanShow(context))
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
 }
 
 #[test]
 fn lane23_pet_duel_menu_uses_pair_eligibility() {
     let env = startup();
-    env.exec("A_Admin.SetTarget('Liora', 60, 1, false)").unwrap();
+    env.exec("A_Admin.SetTarget('Liora', 60, 1, false)")
+        .unwrap();
     let player: String = env.eval("return UnitGUID('player')").unwrap();
     let target: String = env.eval("return UnitGUID('target')").unwrap();
-    env.exec("assert(not UnitPopupPetBattleDuelButtonMixin:CanShow({unit='target'}))").unwrap();
-    env.state().borrow_mut().pet_battles.runtime.duel_eligible_pairs.insert((player, target));
-    env.exec("assert(UnitPopupPetBattleDuelButtonMixin:CanShow({unit='target'}))").unwrap();
+    env.exec("assert(not UnitPopupPetBattleDuelButtonMixin:CanShow({unit='target'}))")
+        .unwrap();
+    env.state()
+        .borrow_mut()
+        .pet_battles
+        .runtime
+        .duel_eligible_pairs
+        .insert((player, target));
+    env.exec("assert(UnitPopupPetBattleDuelButtonMixin:CanShow({unit='target'}))")
+        .unwrap();
 }
 
 #[test]
 fn lane23_report_frame_submits_distinct_targets() {
     let env = startup();
-    env.exec(r#"
+    env.exec(
+        r#"
         for _, guid in ipairs({'Player-1-00000031', 'Player-1-00000042'}) do
             ReportFrame.reportInfo = ReportInfo:CreateReportInfoFromType(Enum.ReportType.Friend)
             ReportFrame.reportPlayerLocation = PlayerLocation:CreateFromGUID(guid)
@@ -1565,7 +1635,9 @@ fn lane23_report_frame_submits_distinct_targets() {
             ReportFrame.Comment.EditBox:SetText('Report probe '..guid)
             ReportFrame:SendReport()
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     let sim = env.state().borrow();
     let reports = &sim.submitted_reports;
     assert_eq!(reports.len(), 2);
@@ -1578,7 +1650,8 @@ fn lane23_interact_binding_targets_eligible_units() {
     let env = startup();
     let binding = original_camelot_binding("INTERACTTARGET");
     for name in ["Liora", "Maren"] {
-        env.exec(&format!("A_Admin.SetTarget('{name}', 60, 1, false)")).unwrap();
+        env.exec(&format!("A_Admin.SetTarget('{name}', 60, 1, false)"))
+            .unwrap();
         let guid = {
             let mut sim = env.state().borrow_mut();
             let target = sim.current_target.as_mut().unwrap();
@@ -1587,14 +1660,18 @@ fn lane23_interact_binding_targets_eligible_units() {
             target.guid.clone()
         };
         env.exec(&binding).unwrap();
-        assert_eq!(env.state().borrow().last_interacted_guid.as_deref(), Some(guid.as_str()));
+        assert_eq!(
+            env.state().borrow().last_interacted_guid.as_deref(),
+            Some(guid.as_str())
+        );
     }
 }
 
 #[test]
 fn lane23_interact_icon_uses_supplied_cursor_art() {
     let env = startup();
-    env.exec(r#"
+    env.exec(
+        r#"
         TargetUnit('enemy1')
         local f = CreateFrame('Frame')
         icon = f:CreateTexture()
@@ -1603,8 +1680,13 @@ fn lane23_interact_icon_uses_supplied_cursor_art() {
             ActionButton1 = { SpecialActionIcon = icon }
         } } } } }
         Mixin(bar, GamepadMainActionBarFrameMixin)
-    "#).unwrap();
-    for texture in [r"Interface\Cursor\Interact", r"Interface\Cursor\UnableLootAll"] {
+    "#,
+    )
+    .unwrap();
+    for texture in [
+        r"Interface\Cursor\Interact",
+        r"Interface\Cursor\UnableLootAll",
+    ] {
         let mut sim = env.state().borrow_mut();
         let target = sim.current_target.as_mut().unwrap();
         target.interaction.interactable = true;
@@ -1618,7 +1700,9 @@ fn lane23_interact_icon_uses_supplied_cursor_art() {
 
 #[test]
 fn lane23_censored_chat_report_selects_sender_guid_and_name() {
-    startup().exec(r#"
+    startup()
+        .exec(
+            r#"
         for i, name in ipairs({'Lyria-TestRealm', 'Maren-TestRealm'}) do
             local id = 91000 + i
             local guid = 'Player-1-0000000' .. i
@@ -1631,18 +1715,23 @@ fn lane23_censored_chat_report_selects_sender_guid_and_name() {
             assert(report.reportInfo.reportTarget == guid)
             assert(report.playerName == name)
         end
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
 }
 
 #[test]
 fn lane23_pvp_report_submits_two_afk_requests() {
     let env = startup();
-    env.exec(r#"
+    env.exec(
+        r#"
         for _, name in ipairs({'Liora', 'Maren'}) do
             ReportFrame.reportInfo = ReportInfo:CreateReportInfoFromType(Enum.ReportType.PvP)
             ReportFrame.playerName = name
             ReportFrame:SendReport()
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_eq!(env.state().borrow().afk_report_requests, ["Liora", "Maren"]);
 }

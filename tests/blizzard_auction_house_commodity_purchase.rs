@@ -11,8 +11,6 @@ use common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 
 const ROOT: &str = "Blizzard_AuctionHouseUI";
 const MOONCLOTH_ID: i32 = 14342;
-const PURCHASE_BAG: i32 = 4;
-const PURCHASE_SLOT: i32 = 0;
 const SETUP_AND_START_LUA: &str = r#"
 local failures = {}
 
@@ -142,10 +140,9 @@ fn assert_post_purchase_state(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     assert_eq!(bucket.entries[1].unit_price, 300);
     assert_eq!(bucket.entries[1].quantity, 2);
 
-    let slot = state
-        .bag_items
-        .get(&(PURCHASE_BAG, PURCHASE_SLOT))
-        .expect("purchase should land in deterministic bag slot");
-    assert_eq!(slot.item_id, MOONCLOTH_ID as u32);
-    assert_eq!(slot.stack_count, 5);
+    let mut stacks = state.bag_items.values();
+    let stack = stacks
+        .find(|item| item.item_id == MOONCLOTH_ID as u32)
+        .expect("purchase should land in the bags");
+    assert_eq!(stack.stack_count, 5);
 }

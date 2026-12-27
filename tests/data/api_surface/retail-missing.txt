@@ -65,11 +65,7 @@ C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
-C_CombatLog.AddEventFilter # not-yet: temporary Lua workaround
-C_CombatLog.ClearEventFilters # not-yet: temporary Lua workaround
-C_CombatLog.SeekToNewestEntry # not-yet
-C_CombatLog.SeekToPreviousEntry # not-yet
-C_CombatLogInternal.GetCurrentEventInfo # not-yet
+C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
 C_CombatLogSecure.AddEventFilter # not-yet: native secure environment only
 C_CombatLogSecure.ClearEventFilters # not-yet: native secure environment only
 C_CombatLogSecure.CreateCombatLogMessage # not-yet: native secure environment only
@@ -636,7 +632,6 @@ C_WowTokenSecure.GetRemainingGameTime # not-yet
 C_WowTokenSecure.GetValidRedemptionTypes # not-yet
 C_WowTokenSecure.SetBalanceAmountString # not-yet
 C_XMLUtil.GetTemplates # not-yet
-CallCompanion # not-yet
 CameraOrSelectOrMoveStart # intentionally-unsupported: 3D camera/model
 CameraOrSelectOrMoveStop # intentionally-unsupported: 3D camera/model
 CanCancelScene # not-yet
@@ -671,7 +666,6 @@ DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
 DetectWowMouse # not-yet
-DismissCompanion # not-yet
 DoMasterLootRoll # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EJ_GetInstanceForMap # not-yet
@@ -704,7 +698,6 @@ GetBattlefieldMapIconScale # not-yet
 GetBattlefieldTeamInfo # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
-GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
 GetCurrentLevelFeatures # not-yet
 GetCurrentScaledResolution # not-yet
@@ -750,7 +743,6 @@ GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetMouseButtonName # not-yet
 GetNumBattlefieldVehicles # not-yet
-GetNumCompanions # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumDeclensionSets # not-yet
 GetNumFlexRaidDungeons # not-yet
@@ -860,7 +852,6 @@ OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet
-PickupCompanion # not-yet
 PickupPetSpell # not-yet
 PitchDownStart # intentionally-unsupported: 3D camera/model
 PitchDownStop # intentionally-unsupported: 3D camera/model
@@ -898,7 +889,6 @@ SearchLFGJoin # not-yet
 SearchLFGLeave # not-yet
 SearchLFGSort # not-yet
 SendSubscriptionInterstitialResponse # not-yet
-SetBarSlotFromIntro # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet

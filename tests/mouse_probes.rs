@@ -48,12 +48,12 @@ fn get_cursor_position_flips_renderer_y_to_lua_screen_y() {
     assert_eq!(y, 744.0);
 }
 
-// ── GetMouseFocus ─────────────────────────────────────────────────────────────
+// ── GetMouseFoci ─────────────────────────────────────────────────────────────
 
 #[test]
 fn get_mouse_focus_nil_when_no_hovered_frame() {
     let env = env();
-    let v: Option<String> = env.eval("return GetMouseFocus()").unwrap();
+    let v: Option<String> = env.eval("return GetMouseFoci()[1]").unwrap();
     assert_eq!(v, None);
 }
 
@@ -74,7 +74,7 @@ fn get_mouse_focus_returns_hovered_frame_userdata() {
         let _ = frame_id; // silence unused when GetID returned 0
     }
 
-    let name: String = env.eval("return GetMouseFocus():GetName()").unwrap();
+    let name: String = env.eval("return GetMouseFoci()[1]:GetName()").unwrap();
     assert_eq!(name, "MouseFocusTestFrame");
 }
 

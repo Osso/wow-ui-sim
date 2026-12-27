@@ -23,17 +23,21 @@
 //! the backpack range and the equipment range are UNKNOWN, and the bank is not
 //! part of the modelled carried inventory, so neither is searched.
 //!
-//! Explicit host-supplied bag-instance socket rows are copied into the shared
+//! Explicit host-supplied socket rows of the bag or worn instance are copied into the shared
 //! producer. Pinned TooltipInfoSharedDocumentation declares GemSocket as line
 //! type 3 and the original TooltipDataRules consumer renders `gemIcon` or
 //! `socketType`. Native row selection remains UNKNOWN. An equipped copy can
 //! also publish an explicit opaque GUID supplied through `A_Admin`; the native
 //! equipped-GUID writer and format remain UNKNOWN.
 
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_equip::identity_at;
 use crate::c_api::item_spell::item_guid_for_bag_slot;
 use crate::c_api::tooltip_data::unknown_getter_failure;
 use crate::c_api::tooltip_getter_args::signed;
-use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_item_context_with_socket_projection;
+use crate::lua_api::globals::missing_surface::tooltip_info::{
+    OwnedPresentation, tooltip_for_owned_item_context,
+};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, table_get, table_set, val_to_string,
 };
@@ -51,7 +55,7 @@ const LAST_CARRIED_BAG: i32 = 4;
 /// The selected copy and the simulator instance identity the request carries.
 struct OwnedInstance {
     guid: Option<String>,
-    socket_projection: Vec<ItemSocketProjectionRow>,
+    owned: OwnedPresentation,
 }
 
 /// Where the selected copy sits in the modelled player inventory.
@@ -65,21 +69,19 @@ impl Location {
     /// Bag copies use the simulator's `C_Item.GetItemGUID` shape. Equipment
     /// copies use the explicit opaque host GUID when one was supplied.
     fn instance(self, item_id: u32, sim: &SimState) -> OwnedInstance {
-        let (guid, socket_projection) = match self {
+        let (guid, place) = match self {
             Location::Bag { bag, slot } => (
                 Some(item_guid_for_bag_slot(bag, slot, item_id)),
-                sim.inventory()
-                    .owned_socket_rows(sim.bag_items[&(bag, slot)].owned_identity)
-                    .to_vec(),
+                ItemSlot::Bag(bag, slot),
             ),
             Location::Equipment { slot } => (
                 sim.equipped_item_tooltip_guids.get(&slot).cloned(),
-                Vec::new(),
+                ItemSlot::Equipment(slot),
             ),
         };
         OwnedInstance {
             guid,
-            socket_projection,
+            owned: OwnedPresentation::of_item(sim, item_id, identity_at(sim, place)),
         }
     }
 }
@@ -224,12 +226,7 @@ fn get_inventory_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(item) = borrow_state(state)?.item_info(item_id) else {
         return unknown_getter_failure();
     };
-    let tooltip = tooltip_for_item_context_with_socket_projection(
-        state,
-        item_id,
-        Some(item),
-        &instance.socket_projection,
-    );
+    let tooltip = tooltip_for_owned_item_context(state, item_id, Some(item), &instance.owned);
     if let Some(guid) = instance.guid {
         let guid = create_string(state, &guid);
         table_set(state, tooltip, "guid", guid);

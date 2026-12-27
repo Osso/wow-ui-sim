@@ -147,11 +147,9 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
     use crate::screen::ScreenKind;
 
+    #[cfg(not(feature = "retail-12-1-5"))]
     #[test]
     fn installs_adventure_journal_fallback_shapes_when_missing() {
-        if crate::client_profile::ACTIVE.uses_retail_model() {
-            return;
-        }
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(
             r#"

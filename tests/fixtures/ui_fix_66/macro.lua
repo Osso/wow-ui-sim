@@ -1,8 +1,10 @@
 SetCVar('UberTooltips', 1)
 local castSpell = assert(C_Spell.GetSpellInfo(castID))
 local tipSpell = assert(C_Spell.GetSpellInfo(tooltipID))
--- A macro tooltip finds only known spells (clean room answer 241 section 4).
+-- A macro tooltip finds only known spells (clean room answer 241 section 4), and a slot casts
+-- only a known spell (answer 287).
 A_Admin.LearnSpell(tooltipID)
+A_Admin.LearnSpell(castID)
 local body = '#showtooltip '..tipSpell.name..'\n/cast '..castSpell.name
 local macro = CreateMacro('AuditPlacedCast', tipSpell.iconID, body, false)
 local button = ActionButton1

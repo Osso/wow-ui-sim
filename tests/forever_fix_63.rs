@@ -54,7 +54,7 @@ const SPELL_TOOLTIPS: &str = r#"
     assert(tip:find('Frost damage', 1, true), 'Frostbolt tooltip lines: ' .. tip)
     assert(not tip:find('$', 1, true), 'Frostbolt tooltip leaks $: ' .. tip)
     local fireball = C_Spell.GetSpellDescription(133)
-    assert(fireball:find('60.9', 1, true), 'Fireball control amount missing: ' .. fireball)
+    assert(fireball:find('causes 60 Fire damage', 1, true), 'Fireball control amount missing: ' .. fireball)
 "#;
 
 #[test]
@@ -117,7 +117,7 @@ const SPRING_WATER: &str = r#"
     assert(hearth:find('Use: Returns you to Stormwind City', 1, true),
         'Hearthstone control Use line: ' .. hearth)
     local food = C_Spell.GetSpellDescription(434)
-    assert(food:find('Restores 232 health over 21 sec', 1, true),
+    assert(food:find('Restores 234 health over 21 sec', 1, true),
         'Food $o1 periodic total preserved: ' .. food)
 "#;
 
@@ -159,11 +159,11 @@ const HEALING_POTION: &str = r#"
         return table.concat(lines, ' || ')
     end
     local potion = item_lines(118)
-    assert(potion:find('Use: Restores 80 health', 1, true),
+    assert(potion:find('Use: Restores 70 to 90 health', 1, true),
         'Minor Healing Potion Use line: ' .. potion)
     assert(not potion:find('$', 1, true), 'Minor Healing Potion leaks $: ' .. potion)
     local heal = C_Spell.GetSpellDescription(439)
-    assert(heal:find('Restores 80 health', 1, true), 'Healing Potion description: ' .. heal)
+    assert(heal:find('Restores 70 to 90 health', 1, true), 'Healing Potion description: ' .. heal)
     local hearth = item_lines(6948)
     assert(hearth:find('Use: Returns you to Stormwind City', 1, true),
         'Hearthstone control Use line: ' .. hearth)

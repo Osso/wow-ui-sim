@@ -30,6 +30,8 @@ fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
     );
 }
 
+// Era and Anniversary do not have `C_TooltipInfo.GetTraitEntry`.
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
     let env = WowLuaEnv::new().unwrap();
@@ -45,8 +47,13 @@ fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
             local entryID
             for _, nodeID in ipairs(nodeIDs) do
                 local nodeInfo = C_Traits.GetNodeInfo(1, nodeID)
-                if nodeInfo and nodeInfo.entryIDs and nodeInfo.entryIDs[1] then
-                    entryID = nodeInfo.entryIDs[1]
+                local candidate = nodeInfo and nodeInfo.entryIDs and nodeInfo.entryIDs[1]
+                local entry = candidate and C_Traits.GetEntryInfo(1, candidate)
+                local definition = entry and entry.definitionID
+                    and C_Traits.GetDefinitionInfo(entry.definitionID)
+                -- The older clients do not have each spell of the Retail tree.
+                if definition and definition.spellID and C_Spell.GetSpellInfo(definition.spellID) then
+                    entryID = candidate
                     break
                 end
             end
@@ -412,7 +419,7 @@ fn test_c_tooltip_info_get_hyperlink_returns_item_and_spell_tooltips() {
         .eval(
             r#"
             local itemTooltip = C_TooltipInfo.GetHyperlink("|cff0070dd|Hitem:2852:0:0:0:0:0:0:0:0:0|h[Copper Chain Pants]|h|r")
-            local spellTooltip = C_TooltipInfo.GetHyperlink(GetSpellLink(19750))
+            local spellTooltip = C_TooltipInfo.GetHyperlink(C_Spell.GetSpellLink(19750))
             if not itemTooltip or not spellTooltip then
                 return false
             end
@@ -498,18 +505,12 @@ fn test_c_tooltip_info_get_spell_by_id_returns_spell_tooltip_lines() {
 #[test]
 fn test_c_tooltip_info_get_spell_by_id_resolves_hammer_of_justice_duration() {
     let env = WowLuaEnv::new().unwrap();
-    // R81 Q3: preserve the existing description position with supplied alternate text.
-    env.state()
-        .borrow_mut()
-        .spell_tooltip_inputs
-        .entry(853)
-        .or_default()
-        .alternate_cast_text = Some("Instant".into());
+    // The cost is in the second row, and the cast time with the cooldown in the third.
     let description: String = env
         .eval(
             r#"
             local tooltip = C_TooltipInfo.GetSpellByID(853)
-            return tooltip.lines[3].leftText
+            return tooltip.lines[4].leftText
             "#,
         )
         .unwrap();

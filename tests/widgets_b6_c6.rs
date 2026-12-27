@@ -1,7 +1,9 @@
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(feature = "client-wrath")]
 #[path = "common/wrath_original_consumer.rs"]
 mod originals;
+#[cfg(feature = "client-wrath")]
 fn errors_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     originals::load_original_files(&env, &["Fonts.xml", "FontStyles.xml", "UIErrorsFrame.xml"]);
@@ -9,10 +11,12 @@ fn errors_env() -> WowLuaEnv {
         .unwrap();
     env
 }
+#[cfg(feature = "client-wrath")]
 fn original_error(env: &WowLuaEnv, message: &str) {
     env.exec(&format!("assert(UIErrorsFrame:GetScript('OnEvent')); UIErrorsFrame:GetScript('OnEvent')(UIErrorsFrame,'UI_ERROR_MESSAGE','{message}')")).unwrap();
     env.fire_on_update(0.0).unwrap();
 }
+#[cfg(feature = "client-wrath")]
 fn advance_clock(env: &WowLuaEnv, seconds: f64) {
     let mut sim = env.state().borrow_mut();
     sim.start_time = sim
@@ -23,6 +27,7 @@ fn advance_clock(env: &WowLuaEnv, seconds: f64) {
     // Exercise production update boundary; never rewrite individual message timestamps.
     env.fire_on_update(seconds).unwrap();
 }
+#[cfg(feature = "client-wrath")]
 #[cfg(feature = "gui")]
 fn glyph_alphas(env: &WowLuaEnv) -> Vec<f32> {
     use sim_gui::iced_app::{DirtyStrataRebuildParams, rebuild_dirty_strata_batches_for_registry};
@@ -72,6 +77,7 @@ fn glyph_alphas(env: &WowLuaEnv) -> Vec<f32> {
         .map(|vertex| vertex.color[3])
         .collect()
 }
+#[cfg(feature = "client-wrath")]
 #[cfg(feature = "gui")]
 fn assert_alpha(env: &WowLuaEnv, expected: f32) {
     let alpha = glyph_alphas(env);
@@ -85,22 +91,18 @@ fn assert_alpha(env: &WowLuaEnv, expected: f32) {
         "expected alpha {expected}, got {alpha:?}"
     );
 }
+#[cfg(feature = "client-wrath")]
 #[test]
 fn b6_c6_defaults_and_original_xml_duration() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     env.exec("local f=CreateFrame('MessageFrame'); assert(f:GetFading()); assert(f:GetTimeVisible()==10 and f:GetFadeDuration()==3)").unwrap();
     errors_env()
         .exec("assert(UIErrorsFrame:GetTimeVisible()==5 and UIErrorsFrame:GetFadeDuration()==3)")
         .unwrap();
 }
+#[cfg(feature = "client-wrath")]
 #[test]
 fn b6_c6_original_consumer_queues_one_row_per_update() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = errors_env();
     env.exec(
         r#"
@@ -132,21 +134,23 @@ fn b6_c6_retail_scrolling_history_remains_immediate_across_update() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        B6Retail = CreateFrame('ScrollingMessageFrame')
-        B6Retail:AddMessage('retained', 0.25, 0.5, 0.75)
-        assert(B6Retail:GetNumMessages() == 1)
+        local f = CreateFrame('ScrollingMessageFrame', 'B6Retail')
+        f:AddMessage('retained', 0.25, 0.5, 0.75)
     "#,
     )
     .unwrap();
+    let assert_retained = || {
+        let sim = env.state().borrow();
+        let id = sim.widgets.get_id_by_name("B6Retail").unwrap();
+        let [message] = sim.message_frames[&id].messages.as_slice() else {
+            panic!("expected one message");
+        };
+        assert_eq!(message.text, "retained");
+        assert_eq!([message.r, message.g, message.b], [0.25, 0.5, 0.75]);
+    };
+    assert_retained();
     env.fire_on_update(0.0).unwrap();
-    env.exec(
-        r#"
-        assert(B6Retail:GetNumMessages() == 1)
-        local text, r, g, b = B6Retail:GetMessageInfo(1)
-        assert(text == 'retained' and r == 0.25 and g == 0.5 and b == 0.75)
-    "#,
-    )
-    .unwrap();
+    assert_retained();
 }
 
 #[test]
@@ -216,11 +220,9 @@ fn assert_scrolling_history_lifecycle(env: &WowLuaEnv, name: &str) {
 }
 
 #[cfg(feature = "gui")]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn b6_c6_set_time_visible_restarts_nonzero_active_timer() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = errors_env();
     env.exec("UIErrorsFrame:SetTimeVisible(5); UIErrorsFrame:SetFadeDuration(3)")
         .unwrap();
@@ -233,11 +235,9 @@ fn b6_c6_set_time_visible_restarts_nonzero_active_timer() {
     assert_alpha(&env, 2.0 / 3.0); // six seconds after reset: one second into 3-second linear fade.
 }
 #[cfg(feature = "gui")]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn b6_c6_set_fade_duration_restarts_nonzero_fade_timer() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = errors_env();
     env.exec("UIErrorsFrame:SetTimeVisible(5); UIErrorsFrame:SetFadeDuration(3)")
         .unwrap();
@@ -249,11 +249,9 @@ fn b6_c6_set_fade_duration_restarts_nonzero_fade_timer() {
     assert_alpha(&env, 2.0 / 3.0); // old model predicts 1/3.
 }
 #[cfg(feature = "gui")]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn b6_c6_expired_rows_not_revived_by_duration_setters() {
-    if ACTIVE != ClientProfile::Wrath {
-        return;
-    }
     let env = errors_env();
     env.exec("UIErrorsFrame:SetTimeVisible(5); UIErrorsFrame:SetFadeDuration(3)")
         .unwrap();

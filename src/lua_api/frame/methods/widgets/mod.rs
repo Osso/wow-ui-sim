@@ -20,15 +20,18 @@ pub(crate) use editbox::{
 };
 pub mod message_frame;
 mod model;
-pub(crate) use model::{register_cinematic_methods, register_model_scene_actor_methods};
+pub(crate) use model::{
+    MAP_SCENE_METHODS, MODEL_FFX_METHODS, register_cinematic_methods,
+    register_model_scene_actor_methods,
+};
 mod movie;
 pub(super) mod shared;
 mod slider;
-#[cfg(feature = "gui")]
 pub use slider::set_slider_value_from_drag;
 pub(crate) use slider::{tick_editor_scroll_range, tick_scroll_range_updates};
 mod statusbar;
 pub(super) mod texture;
+pub(crate) use texture::texture_file_size;
 pub(crate) mod tooltip;
 pub(crate) use tooltip::{
     clear_tooltip_for_hide, release_tooltip_attachments, size_tooltip_on_native_trigger,

@@ -1,14 +1,11 @@
 //! Item use: the confirmation prompts and the actions that answer them
 //! (WM44-C, WM44-D, clean room answer 164).
-//!
-//! Confirmed use enters the same container-use request model as
-//! `C_Container.UseContainerItem`; casting and server results are not modeled.
 
+use super::item_cast::submit_item_use;
 use super::item_equip::{
     OwnedItemEquipInputs, ensure_identity, find_identity_slot, identity_at, is_locked_at,
     is_refundable,
 };
-use crate::c_api::container_inventory::submit_item_use;
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -28,28 +25,28 @@ enum UsePrompt {
     EndBoundTradeable,
 }
 
-/// Use the item at a slot. The first prompt that applies holds it as pending and
+/// Use the item at a slot, on the unit or on the current target. The first prompt that applies holds it as pending and
 /// stops; without one the use is submitted. VERIFIED
 /// (answer 260, Retail and Mists): a locked slot ends the use without an error.
-pub(crate) fn use_item_at(state: &mut LuaState, slot: ItemSlot) -> LuaResult<()> {
+pub(crate) fn use_item_at(
+    state: &mut LuaState,
+    slot: ItemSlot,
+    unit: Option<&str>,
+) -> LuaResult<()> {
     if is_locked_at(&*borrow_state(state)?, slot) {
         return Ok(());
     }
     let prompt = {
         let mut sim = borrow_state_mut(state)?;
         let prompt = select_prompt(&sim, slot);
-        match prompt {
-            Some(_) => {
-                let identity = ensure_identity(&mut sim, slot);
-                sim.pending_item_use = identity;
-            }
-            None => submit_item_use(&mut sim, slot),
+        if prompt.is_some() {
+            sim.pending_item_use = ensure_identity(&mut sim, slot);
         }
         prompt
     };
     match prompt {
         Some(prompt) => publish_prompt(state, prompt),
-        None => Ok(()),
+        None => submit_item_use(state, slot, unit).map(drop),
     }
 }
 
@@ -118,15 +115,15 @@ pub(super) fn end_bound_tradeable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Dispatch the resolved pending item, then clear it even after a miss or
-/// refusal (WM44-C).
+/// refusal (WM44-C). INFERRED: the use goes to the current target, because the pending
+/// state holds only the item.
 fn dispatch_pending_use(state: &mut LuaState) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    let slot = sim
-        .pending_item_use
-        .and_then(|identity| find_identity_slot(&sim, identity));
-    if let Some(slot) = slot {
-        submit_item_use(&mut sim, slot);
-    }
-    sim.pending_item_use = None;
-    Ok(())
+    let slot = {
+        let sim = borrow_state(state)?;
+        sim.pending_item_use
+            .and_then(|identity| find_identity_slot(&sim, identity))
+    };
+    let submitted = slot.map_or(Ok(false), |slot| submit_item_use(state, slot, None));
+    borrow_state_mut(state)?.pending_item_use = None;
+    submitted.map(drop)
 }

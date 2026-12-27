@@ -11,8 +11,8 @@ use rilua::vm::table::Table;
 
 pub(super) fn register_browser(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, mt, "NavigateHome", navigate)?;
-    // Not a native method in the Retail 70688 and Forever 70707 images (supplier
-    // UNKNOWN), but Blizzard_PhotoSharingBrowser.lua:66 calls it on a Browser.
+    // In no native list, so only Wrath publishes it. Blizzard_PhotoSharingBrowser.lua:66
+    // calls it on a Browser; the supplier in the client is UNKNOWN.
     table_set_rust_fn_static(state, mt, "NavigateTo", navigate)?;
     Ok(())
 }

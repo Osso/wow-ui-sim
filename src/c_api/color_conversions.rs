@@ -1,8 +1,10 @@
-//! Unpacked HSL/HSV conversions. VERIFIED (clean-room 293 and 301; Retail, PTR
-//! and Mists): the argument reader limits every number before the conversion.
+//! Unpacked HSL/HSV conversions. VERIFIED (clean-room 293, 301 and 302; Retail,
+//! PTR, Mists and Forever): the argument reader limits every number before the conversion.
 //! Hue is in degrees, 0 to 360 without a wrap; all other values are 0 to 1; NaN
-//! is 0. A grey color gives hue -1. A missing or nil argument raises an error
-//! (INFERRED). Forever is INFERRED.
+//! is 0. A grey color gives hue -1, which goes in as 0. A missing or nil argument
+//! raises an error (INFERRED). Era has the four functions by name (VERIFIED, 302);
+//! that they act as on Mists is INFERRED. Anniversary is an assumption: no client
+//! was available.
 use super::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{create_string, table_get_static, val_to_string};
@@ -16,20 +18,11 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let ns = ensure_namespace(state, "C_ColorUtil")?;
-    // Era and Anniversary keep their Lua conversions.
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail
-            | ClientProfile::Ptr
-            | ClientProfile::WowForever
-            | ClientProfile::Mists
-    ) {
-        // Retail and Forever ColorUtilDocumentation.lua:11,30,51,70.
-        table_set_rust_fn_static(state, ns, "ConvertHSLToHSV", hsl_to_hsv)?;
-        table_set_rust_fn_static(state, ns, "ConvertHSVToRGB", hsv_to_rgb)?;
-        table_set_rust_fn_static(state, ns, "ConvertHSVToHSL", hsv_to_hsl)?;
-        table_set_rust_fn_static(state, ns, "ConvertRGBToHSV", rgb_to_hsv)?;
-    }
+    // ColorUtilDocumentation.lua: Retail and Forever 11,30,51,70; Era and Anniversary 11,30,49,68.
+    table_set_rust_fn_static(state, ns, "ConvertHSLToHSV", hsl_to_hsv)?;
+    table_set_rust_fn_static(state, ns, "ConvertHSVToRGB", hsv_to_rgb)?;
+    table_set_rust_fn_static(state, ns, "ConvertHSVToHSL", hsv_to_hsl)?;
+    table_set_rust_fn_static(state, ns, "ConvertRGBToHSV", rgb_to_hsv)?;
     // ColorUtilDocumentation.lua: Retail 91,107,124; PTR 91,107,124; Mists 87,102,118.
     table_set_rust_fn_static(state, ns, "GenerateTextColorCode", generate_color_code)?;
     table_set_rust_fn_static(state, ns, "WrapTextInColor", wrap_text_color)?;
@@ -92,7 +85,7 @@ fn wrap_text(state: &mut LuaState, code: &str) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// VERIFIED (clean-room 293, 301): limits the number without an error; NaN is 0.
+/// VERIFIED (clean-room 293, 301, 302): limits the number without an error; NaN is 0.
 fn limited_number(state: &mut LuaState, index: i32, maximum: f64) -> LuaResult<f64> {
     let number = f64::from_stack(state, index)
         .map_err(|_| rilua::runtime_error("ColorUtil conversion expects a number argument"))?;
@@ -186,15 +179,7 @@ fn rgb_to_hsv(state: &mut LuaState) -> LuaResult<u32> {
     )
 }
 
-#[cfg(all(
-    test,
-    any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    )
-))]
+#[cfg(all(test, not(feature = "client-wrath")))]
 const COLOR_UTIL_CONVERSION_PROBE: &str = r#"
         local function near(actual, expected) assert(math.abs(actual - expected) < 0.000001) end
         local h, s, v = C_ColorUtil.ConvertRGBToHSV(1, 0, 0)
@@ -240,15 +225,7 @@ const COLOR_UTIL_CONVERSION_PROBE: &str = r#"
         assert(not pcall(toRGB, 0, nil, 1))
     "#;
 
-#[cfg(all(
-    test,
-    any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    )
-))]
+#[cfg(all(test, not(feature = "client-wrath")))]
 #[test]
 fn color_util_conversions_use_degrees_and_native_edges() {
     crate::lua_api::WowLuaEnv::new()
@@ -257,7 +234,7 @@ fn color_util_conversions_use_degrees_and_native_edges() {
         .unwrap();
 }
 
-#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(all(test, not(feature = "client-wrath")))]
 #[test]
 fn inverse_color_conversions_project_chromatic_and_gray_inputs() {
     crate::lua_api::WowLuaEnv::new()
@@ -282,7 +259,7 @@ fn inverse_color_conversions_project_chromatic_and_gray_inputs() {
         .unwrap();
 }
 
-#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(all(test, not(feature = "client-wrath")))]
 #[test]
 fn normalized_color_conversions_project_chromatic_and_gray_inputs() {
     crate::lua_api::WowLuaEnv::new()

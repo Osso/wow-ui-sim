@@ -33,18 +33,18 @@ their provenance in `data/item-effects/`. The no-profile command continues to
 generate common item data but no longer emits the moved effect mapping. The four
 official Classic profiles read associations from `ItemEffect.ParentItemID`, while
 Retail, PTR and Forever use `ItemXItemEffect`. Retail generation merges the pinned
-historical mapping with its CSV source to retain existing rows and name bytes;
+historical mapping with its CSV source to retain existing rows;
 only the resulting profile catalog participates in runtime lookup. See the
 [item-spell contract](../../specs/item-spell-query.md) for source pins, sparse
 metadata semantics and reproducible generation options.
 
 ## Retail DB2 name indexes
 
-**VERIFIED (simulator source):** Retail `C_Spell.GetSpellName` consults the full readable `SpellName` export only when the normal spell catalog misses, and `C_Map.GetAreaInfo` uses the full `AreaName_lang` export. **VERIFIED (generator source):** `wow-cli generate spell-names` and `generate area-table` regenerate outputs stored beside their data crates with adjacent provenance.
+**VERIFIED (simulator source):** `C_Map.GetAreaInfo` uses the full `AreaName_lang` export, which `wow-cli generate area-table` writes with its provenance beside the data crate. The Retail `SpellName` index of this page was the first of its kind; the tables of all clients replaced it ([client spell table](../../specs/client-spell-table.md)). The figures below about spells are its measurements.
 
 **VERIFIED (Retail 12.1.5.70783 provenance):** SpellName records `rows=416,213`, `usable_name_rows=416,204`, `unreadable_records=101`, and `empty_names=9` as separate export counts. AreaTable records 10,046 names and zero unreadable rows. **VERIFIED (committed artifacts):** the indexes are 11,066,429 bytes and 245,983 bytes (11,312,412 bytes total). Each file has a four-byte little-endian row count, sorted eight-byte `(ID, name offset)` entries, then a NUL-terminated UTF-8 name blob. **VERIFIED (simulator source):** runtime code searches the index with binary search, does not parse or allocate a decoded copy of the full catalog at startup, and scans/validates only the selected name before returning its static string slice.
 
-**VERIFIED (crate features and simulator source):** `sim-data` includes the spell index; `sim-data-profile` includes area names only with `profile-retail`; non-Retail `C_Map.GetAreaInfo` keeps its small Lua fallback. **VERIFIED (targeted Retail tests):** spell IDs 275825, 133137, and 251097 return names, unknown spell IDs preserve no-value behavior, area IDs 7288/7290/7291 return names, and absent area IDs return nil.
+**VERIFIED (crate features and simulator source):** `sim-data` included the spell index; `sim-data-profile` includes area names only with `profile-retail`; non-Retail `C_Map.GetAreaInfo` keeps its small Lua fallback. **VERIFIED (targeted Retail tests):** spell IDs 275825, 133137, and 251097 return names, unknown spell IDs preserve no-value behavior, area IDs 7288/7290/7291 return names, and absent area IDs return nil.
 
 **VERIFIED (slot-3 warm Forever `--no-run` rebuild):** after touching only
 `src/lib.rs`, branch `13aef4259` took 29.05 Cargo seconds and its base
@@ -78,7 +78,7 @@ Data unit tests now belong to their owning packages; run `cargo test -p sim-data
 - [Contract](../../specs/generated-data-crates.md)
 - [Workspace manifest](../../../Cargo.toml)
 - [Root facade](../../../src/lib.rs)
-- [SpellName generator](../../../crates/sim-data/data/gen_spell_names.rs) and [provenance](../../../crates/sim-data/data/spell_names_retail.provenance.json)
+- [Client spell table](../../specs/client-spell-table.md)
 - [AreaTable generator](../../../crates/sim-data-profile/data/gen_area_table.rs) and [provenance](../../../crates/sim-data-profile/data/area_names_retail.provenance.json)
 
 ## See Also

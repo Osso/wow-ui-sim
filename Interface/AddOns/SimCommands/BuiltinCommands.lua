@@ -12,11 +12,11 @@ SimCommands:Register("Open Mailbox", "Open simulated mailbox interaction", funct
 end, "UI Panels", { WOW_PROJECT_CLASSIC = MAILBOX_APIS })
 
 SimCommands:Register("Open Bank", "Fire BANKFRAME_OPENED event", function()
-    FireEvent("BANKFRAME_OPENED")
+    A_Admin.FireEvent("BANKFRAME_OPENED")
 end, "UI Panels", { WOW_PROJECT_CLASSIC = BANK_APIS, WOW_PROJECT_WRATH_CLASSIC = BANK_APIS })
 
 SimCommands:Register("Open Merchant", "Fire MERCHANT_SHOW event", function()
-    FireEvent("MERCHANT_SHOW")
+    A_Admin.FireEvent("MERCHANT_SHOW")
 end, "UI Panels", { WOW_PROJECT_WRATH_CLASSIC = { "CanMerchantRepair" } })
 
 SimCommands:Register("Talk to Quest NPC", "Open old single-quest gossip dialog", function()
@@ -39,7 +39,7 @@ SimCommands:Register("Talk to Multi-Quest NPC", "Open quest gossip with complete
 end, "UI Panels", { WOW_PROJECT_MISTS_CLASSIC = { "GetQuestBackgroundMaterial" } })
 
 SimCommands:Register("Open Guild Bank", "Fire GUILDBANKFRAME_OPENED event", function()
-    FireEvent("GUILDBANKFRAME_OPENED")
+    A_Admin.FireEvent("GUILDBANKFRAME_OPENED")
 end, "UI Panels", { WOW_PROJECT_WRATH_CLASSIC = GUILD_BANK_APIS })
 
 local function ResolveProfessionSkillLineID(professionEnumID, fallbackSkillLineID)
@@ -239,14 +239,17 @@ SimCommands:Register("Set LFG Queue Pop Delay", "Seconds before an LFG queue pro
     end)
 end, "Group Finder")
 
-SimCommands:Register("Set Honor Level", "Change PvP honor level (1-500)", function()
-    SimCommands:Prompt("Enter honor level (1-500):", function(text)
-        local level = tonumber(text)
-        if level and level >= 1 and level <= 500 then
-            A_Admin.SetHonorLevel(level)
-        end
-    end)
-end, "Player State")
+-- Mists, Era and Anniversary have no honor level.
+if UnitHonorLevel then
+    SimCommands:Register("Set Honor Level", "Change PvP honor level (1-500)", function()
+        SimCommands:Prompt("Enter honor level (1-500):", function(text)
+            local level = tonumber(text)
+            if level and level >= 1 and level <= 500 then
+                A_Admin.SetHonorLevel(level)
+            end
+        end)
+    end, "Player State")
+end
 
 SimCommands:Register("Set Player Level", "Change player level (1-80)", function()
     SimCommands:Prompt("Enter level (1-80):", function(text)

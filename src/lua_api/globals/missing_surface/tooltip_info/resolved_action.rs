@@ -7,7 +7,7 @@ use super::builders::{
     client_color, empty_tooltip, push_tooltip_line, stamp_data_instance, tooltip_for_item_id,
 };
 use super::global_text;
-use super::spell::{is_collected_toy, tooltip_for_spell_id, tooltip_for_toy_item_id};
+use super::spell::{is_collected_toy, tooltip_for_button_spell, tooltip_for_toy_item_id};
 use crate::c_api::action_macros::{
     MacroTarget, macro_at_action_slot, resolve_action, resolve_slot_macro, takes_attack_branch,
 };
@@ -77,7 +77,7 @@ fn nest_shown(state: &mut LuaState, tooltip: Val, target: MacroTarget) {
 fn push_shown(state: &mut LuaState, slot: u32, shown: Option<MacroTarget>) -> LuaResult<()> {
     let tooltip = match shown {
         Some(MacroTarget::Spell(id)) if takes_attack_branch(id) => attack_tooltip(state)?,
-        Some(MacroTarget::Spell(id)) => tooltip_for_spell_id(state, id),
+        Some(MacroTarget::Spell(id)) => tooltip_for_button_spell(state, id),
         Some(MacroTarget::Item(id)) if is_collected_toy(state, id) => {
             tooltip_for_toy_item_id(state, id)
         }

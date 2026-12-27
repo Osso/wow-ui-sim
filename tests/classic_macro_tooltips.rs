@@ -164,9 +164,13 @@ fn set_action_returns_true_while_a_cooldown_or_a_recharge_counts_down() {
     {
         let mut sim = env.state().borrow_mut();
         let now = sim.clock_elapsed().as_secs_f64();
-        // The global cooldown alone does not count.
         sim.gcd = Some((now, 1.5));
     }
+    run(
+        &env,
+        "assert(Hover() == true, 'INFERRED: the global cooldown alone counts')",
+    );
+    env.state().borrow_mut().gcd = None;
     run(&env, "assert(Hover() == false)");
     run(
         &env,
@@ -279,7 +283,7 @@ fn a_collected_mount_is_a_known_name_and_no_book_spell() {
         r##"
         Macro("#showtooltip\n/cast Brown Horse")
         assert(ShownId() == 458, tostring(ShownId()))
-        assert(not IsSpellKnown(458))
+        assert(not C_SpellBook.IsSpellInSpellBook(458))
         A_Admin.UncollectMount(6)
         AssertNameOnly()
         A_Admin.CollectMount(6)
@@ -287,7 +291,8 @@ fn a_collected_mount_is_a_known_name_and_no_book_spell() {
         EditMacro("Heal", nil, nil, "#showtooltip\n/cast Invincible")
         "##,
     );
-    if cfg!(feature = "client-wrath") {
+    // Era and Anniversary do not have the spell.
+    if cfg!(any(feature = "client-wrath", vanilla_client_api)) {
         run(&env, "AssertNameOnly()");
     } else {
         run(&env, "assert(ShownId() == 72286, tostring(ShownId()))");
@@ -358,7 +363,6 @@ fn the_tooltip_methods_return_the_values_of_the_result() {
     );
 }
 
-/// `PlaceAction` puts no item on a slot of these clients, so the host state does.
 #[test]
 fn plain_spell_and_item_slots_give_the_values_of_get_spell_and_get_item() {
     use wow_ui_sim::lua_api::state::CollectionAction;

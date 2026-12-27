@@ -1,7 +1,6 @@
 //! Backing state for the panel-side `C_ArtifactUI` surface consumed by
 //! `Blizzard_ArtifactUI` (the LoD artifact panel) plus the sibling
-//! probes `C_ArtifactRelicForgeUI.IsAtForge` and
-//! `C_ItemSocketInfo.IsArtifactRelicItem`.
+//! probe `C_ItemSocketInfo.IsArtifactRelicItem`.
 //!
 //! The action-bar subset of `C_ArtifactUI` (already wired in
 //! `c_artifact_ui.rs`) reads from `state.equipped_artifact`; the panel
@@ -144,8 +143,7 @@ pub struct ViewedArtifactState {
     /// `ARTIFACTS_NUM_PURCHASED_RANKS` tooltip line.
     pub total_purchased_ranks: i32,
     /// Whether the player is currently at the artifact forge — mirrors
-    /// `IsAtForge`. Distinct from
-    /// `state.relic_forge_at_forge`, which is the relic-forge probe.
+    /// `IsAtForge`.
     pub is_at_forge: bool,
     /// Whether the panel-side artifact is disabled (`IsArtifactDisabled`).
     pub is_disabled: bool,

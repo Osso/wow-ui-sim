@@ -380,6 +380,7 @@ fn native_action_button_binding_tracks_down_and_up() {
         record_native_binding_caller(&env, "ActionButtonDown");
         record_native_binding_caller(&env, "ActionButtonUp");
 
+        env.exec("A_Admin.LearnSpell(635)").expect("learn the second spell");
         for spell_id in [19750, 635] {
             {
                 let mut state = env.state().borrow_mut();

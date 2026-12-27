@@ -1,4 +1,5 @@
-//! Tests for widget_misc methods: SetupMenu, SetAlertContainer, mixin delegation, etc.
+//! Frame field storage, and the mixin method names that the simulator adds to each Wrath frame.
+//! The six clients with a native method list do not have them (`tests/widget_type_methods.rs`).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -10,7 +11,7 @@ fn test_frame_debug_env_does_not_change_table_length() {
         .eval(
             r#"
             local frame = CreateFrame("Frame", "TestFrameDebugEnvLength", UIParent)
-            frame:SetupMenu(function() end)
+            frame.menuGenerator = function() end
             local fields = debug.getfenv(frame)[1]
             return #frame, type(fields) == "table", tostring(rawget(frame, 1))
         "#,
@@ -50,6 +51,7 @@ fn test_frame_debug_env_exposes_live_newindex_fields() {
     assert_eq!(result.4, 2.0);
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_widget_misc_group_timer_method_surface_is_registered() {
     let env = WowLuaEnv::new().unwrap();
@@ -77,7 +79,6 @@ fn test_widget_misc_group_timer_method_surface_is_registered() {
                 "GetTooltipIndex",
                 "SetAlertContainer",
                 "SetDefaultText",
-                "UpdateHeight",
                 "SetSelectionTranslator",
                 "SetItemButtonScale",
                 "UpdateItemContextMatching",
@@ -102,6 +103,7 @@ fn test_widget_misc_group_timer_method_surface_is_registered() {
     );
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_widget_misc_setup_and_alert_methods_persist_runtime_fields() {
     let env = WowLuaEnv::new().unwrap();
@@ -147,6 +149,7 @@ fn test_widget_misc_setup_and_alert_methods_persist_runtime_fields() {
     );
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_widget_misc_is_menu_open_uses_dropdown_menu_state() {
     let env = WowLuaEnv::new().unwrap();
@@ -173,6 +176,7 @@ fn test_widget_misc_is_menu_open_uses_dropdown_menu_state() {
     );
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_widget_misc_set_owning_dialog_delegates_or_stores_state() {
     let env = WowLuaEnv::new().unwrap();
@@ -210,6 +214,7 @@ fn test_widget_misc_set_owning_dialog_delegates_or_stores_state() {
     );
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_widget_misc_registration_methods_delegate_or_store_state() {
     let env = WowLuaEnv::new().unwrap();
@@ -266,6 +271,7 @@ fn test_widget_misc_registration_methods_delegate_or_store_state() {
     );
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_widget_misc_register_font_string_delegates_or_adds_to_set() {
     let env = WowLuaEnv::new().unwrap();
@@ -312,6 +318,7 @@ fn test_widget_misc_register_font_string_delegates_or_adds_to_set() {
     );
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_widget_misc_item_button_methods_delegate_or_store_state() {
     let env = WowLuaEnv::new().unwrap();
@@ -376,11 +383,12 @@ fn test_widget_misc_item_button_methods_delegate_or_store_state() {
     );
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_widget_misc_visual_methods_delegate_or_store_state() {
     let env = WowLuaEnv::new().unwrap();
 
-    let result: (bool, bool, bool, bool) = env
+    let result: (bool, bool, bool) = env
         .eval(
             r##"
             local frame = CreateFrame("Frame", "TestWidgetMiscVisualFrame", UIParent)
@@ -401,9 +409,6 @@ fn test_widget_misc_visual_methods_delegate_or_store_state() {
             overrideFrameFields.SetDefaultText = function(self, text)
                 rawset(overrideFrameFields, "storedDefaultText", text)
             end
-            overrideFrameFields.UpdateHeight = function(self)
-                rawset(overrideFrameFields, "heightUpdated", true)
-            end
 
             local overrideTexture = overrideFrame:CreateTexture(nil, "ARTWORK")
             local overrideTextureFields = debug.getfenv(overrideTexture)[1]
@@ -413,15 +418,13 @@ fn test_widget_misc_visual_methods_delegate_or_store_state() {
             end
 
             overrideFrame:SetDefaultText("override")
-            overrideFrame:UpdateHeight()
             overrideTexture:SetVisuals("tierSlot", 7, false)
 
             return defaultStored,
                 visualStored,
                 overrideFrameFields.storedDefaultText == "override"
                     and overrideTextureFields.visualCount == 3
-                    and overrideTextureFields.visualFirst == "tierSlot",
-                overrideFrameFields.heightUpdated == true
+                    and overrideTextureFields.visualFirst == "tierSlot"
         "##,
         )
         .unwrap();
@@ -438,12 +441,9 @@ fn test_widget_misc_visual_methods_delegate_or_store_state() {
         result.2,
         "SetDefaultText and SetVisuals should delegate to existing mixin overrides"
     );
-    assert!(
-        result.3,
-        "UpdateHeight should delegate to an existing mixin override"
-    );
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_widget_misc_widget_set_methods_delegate_or_store_registration() {
     let env = WowLuaEnv::new().unwrap();

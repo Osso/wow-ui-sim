@@ -227,6 +227,7 @@ fn suspend_queue_for_instance(env: &WowLuaEnv, instance_id: i32) {
 // ── QueueForLFG ───────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn queue_for_lfg_sets_queued_status_with_lfg_name() {
     let env = env();
     env.exec("QueueForLFG(789)").unwrap();

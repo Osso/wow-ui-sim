@@ -158,8 +158,8 @@ fn show_mail_frame_loads_and_populates_inbox_rows() {
             if not InboxFrame or not InboxFrame:IsShown() then
                 return "inbox_frame_not_shown"
             end
-            if C_Mail.GetNumItems() ~= 2 then
-                return "c_mail_count=" .. tostring(C_Mail.GetNumItems())
+            if GetInboxNumItems() ~= 2 then
+                return "inbox_count=" .. tostring(GetInboxNumItems())
             end
 
             local firstButton = MailItem1Button

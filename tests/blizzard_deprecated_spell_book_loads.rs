@@ -117,11 +117,9 @@ fn blizzard_deprecated_spell_book_installs_six_function_shims(env: &WowLuaEnv) {
         installed,
         "Deprecated_SpellBook.lua lines 11-38 publish 6 forwarding global functions — all \
          locally-defined wrappers (NOT direct table-read aliases): IsPlayerSpell (calls \
-         C_SpellBook.IsSpellKnown with Player bank); IsSpellKnown (re-DEFINES the existing \
-         IsSpellKnown global from src/lua_api/globals/spell_state_probes.rs:183, replacing \
-         it with a wrapper that calls C_SpellBook.IsSpellInSpellBook with Player/Pet bank); \
-         IsSpellKnownOrOverridesKnown (re-DEFINES the existing global, calls IsSpellInSpellBook \
-         with includeOverrides=true); FindFlyoutSlotBySpellID (calls \
+         C_SpellBook.IsSpellKnown with Player bank); IsSpellKnown (calls \
+         C_SpellBook.IsSpellInSpellBook with Player/Pet bank); IsSpellKnownOrOverridesKnown \
+         (calls IsSpellInSpellBook with includeOverrides=true); FindFlyoutSlotBySpellID (calls \
          C_SpellBook.FindFlyoutSlotBySpellID — UNSTUBBED, resolves to no-op); \
          FindSpellOverrideByID (calls C_SpellBook.FindSpellOverrideByID — registered at \
          c_spell_book.rs:180 backed by the GetOverrideSpell impl); FindBaseSpellByID (calls \
@@ -156,7 +154,7 @@ fn blizzard_deprecated_spell_book_global_wrappers_are_not_identity_equal_to_c_sp
 }
 
 prefork_full_ui_case! {
-fn blizzard_deprecated_spell_book_shim_overrides_existing_is_spell_known_global(env: &WowLuaEnv) {
+fn blizzard_deprecated_spell_book_shim_publishes_is_spell_known(env: &WowLuaEnv) {
 
     let calls_through_namespace: bool = env
         .eval(
@@ -168,11 +166,8 @@ fn blizzard_deprecated_spell_book_shim_overrides_existing_is_spell_known_global(
         .expect("pcall(IsSpellKnown) probe should succeed");
     assert!(
         calls_through_namespace,
-        "The shim's `function IsSpellKnown(spellID, isPet)` at line 16 OVERWRITES the \
-         simulator's pre-existing IsSpellKnown global registered at \
-         src/lua_api/globals/spell_state_probes.rs:183 (the load-order-dependent overwrite \
-         is intentional — Blizzard's deprecation shim wants the new spellBank-aware \
-         signature exposed to legacy code). The replacement wrapper calls \
+        "Only the shim at line 16 publishes the global IsSpellKnown; the simulator has no \
+         native one on this client. The wrapper calls \
          C_SpellBook.IsSpellInSpellBook(spellID, Enum.SpellBookSpellBank.Player, false) \
          which is a registered Rust impl (c_spell_book.rs:484) returning a single bool. \
          pcall returns ok=true with a boolean result"
@@ -237,9 +232,7 @@ fn blizzard_deprecated_spell_book_load_deprecation_fallbacks_cvar_is_default_on(
         "The `loadDeprecationFallbacks` CVar must default to true (src/cvars.yaml:899 sets \
          '1') so the early-return guard at Deprecated_SpellBook.lua:4 doesn't bail before \
          the 6 spellbook globals and HUNTER_DISMISS_PET constant are defined. If this CVar \
-         flips to false, the entire shim is skipped — including the IsSpellKnown override, \
-         meaning the simulator's pre-existing 1-arg IsSpellKnown would survive instead of \
-         the 2-arg (spellID, isPet) wrapper"
+         flips to false, the entire shim is skipped and IsSpellKnown is nil"
     );
 }
 }
@@ -259,12 +252,7 @@ fn deprecated_spell_book_wrapper_fallbacks_follow_original_cvar_gate() {
     load_addon(&env.loader_env(), &toc)
         .expect("selected Blizzard deprecated spellbook addon should load");
 
-    let (loaded, cvar_disabled, fallbacks_absent, existing_global_callable): (
-        bool,
-        bool,
-        bool,
-        bool,
-    ) = env
+    let (loaded, cvar_disabled, fallbacks_absent): (bool, bool, bool) = env
         .eval(
             r#"
             return C_AddOns.IsAddOnLoaded("Blizzard_DeprecatedSpellBook"),
@@ -272,9 +260,9 @@ fn deprecated_spell_book_wrapper_fallbacks_follow_original_cvar_gate() {
                    IsPlayerSpell == nil
                        and FindFlyoutSlotBySpellID == nil
                        and FindSpellOverrideByID == nil
-                       and FindBaseSpellByID == nil,
-                   type(IsSpellKnownOrOverridesKnown) == "function"
-                       and type(IsSpellKnownOrOverridesKnown(116)) == "boolean"
+                       and FindBaseSpellByID == nil
+                       and IsSpellKnown == nil
+                       and IsSpellKnownOrOverridesKnown == nil
             "#,
         )
         .expect("deprecated spell wrapper state should be readable");
@@ -286,11 +274,7 @@ fn deprecated_spell_book_wrapper_fallbacks_follow_original_cvar_gate() {
     );
     assert!(
         fallbacks_absent,
-        "the four bootstrap-only globals stay absent when their selected owner declines to publish them"
-    );
-    assert!(
-        existing_global_callable,
-        "the existing IsSpellKnownOrOverridesKnown global remains available"
+        "the six globals stay absent when their selected owner declines to publish them"
     );
 }
 

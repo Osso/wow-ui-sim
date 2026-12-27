@@ -2,7 +2,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::TradeState;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    crate::common::env_with_tooltip_data()
 }
 
 #[test]

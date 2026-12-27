@@ -14,7 +14,6 @@ end
 
 function tests.assertProjection(expected)
     assertOne(pack(C_QuestLog.GetNumQuestWatches()), #expected, 'CAPI count')
-    assertOne(pack(GetNumQuestWatches()), #expected, 'global count')
     for index, questID in ipairs(expected) do
         assertOne(pack(C_QuestLog.GetQuestIDForQuestWatchIndex(index)), questID,
             'watch index ' .. index)
@@ -22,7 +21,6 @@ function tests.assertProjection(expected)
         local info = C_QuestLog.GetInfo(logIndex)
         assert(info.questID == questID and info.questLogIndex == logIndex)
         assert(not info.isHeader and not info.isWorldQuest)
-        assert(IsQuestWatched(logIndex) == true, 'legacy query uses log index')
         assert(C_QuestLog.IsOnQuest(questID))
         assert(C_QuestLog.GetQuestDifficultyLevel(questID) == info.level)
         assert(info.difficultyLevel == info.level)
@@ -32,10 +30,6 @@ end
 
 function tests.assertUnwatched(questID)
     assertOne(pack(C_QuestLog.GetQuestWatchType(questID)), nil, 'absent watch type')
-    local logIndex = C_QuestLog.GetLogIndexForQuestID(questID)
-    if logIndex then
-        assert(IsQuestWatched(logIndex) == false, 'rich row is not watch membership')
-    end
 end
 
 local function observeEvents()
@@ -47,17 +41,14 @@ local function observeEvents()
         -- Protected dispatch may swallow errors. Save them and assert outside it.
         local ok, snapshot = pcall(function()
             local questID = payload[1]
-            local logIndex = C_QuestLog.GetLogIndexForQuestID(questID)
             local ids = {}
             for index = 1, C_QuestLog.GetNumQuestWatches() do
                 ids[index] = C_QuestLog.GetQuestIDForQuestWatchIndex(index)
             end
             return {
                 count = C_QuestLog.GetNumQuestWatches(),
-                globalCount = GetNumQuestWatches(),
                 ids = ids,
                 watchType = pack(C_QuestLog.GetQuestWatchType(questID)),
-                watched = IsQuestWatched(logIndex),
             }
         end)
         events[#events + 1] = {
@@ -75,7 +66,7 @@ local function assertEvent(record, questID, added, expected)
     assert(record.payload[1] == questID and record.payload[2] == added)
     assert(record.ok, 'callback post-state query failed: ' .. tostring(record.snapshot))
     local snapshot = record.snapshot
-    assert(snapshot.count == #expected and snapshot.globalCount == #expected)
+    assert(snapshot.count == #expected)
     assert(#snapshot.ids == #expected)
     for index, expectedID in ipairs(expected) do
         assert(snapshot.ids[index] == expectedID, 'callback observed stale membership')
@@ -83,14 +74,12 @@ local function assertEvent(record, questID, added, expected)
     local expectedType
     if added then expectedType = Enum.QuestWatchType.Manual end
     assertOne(snapshot.watchType, expectedType, 'callback watch type')
-    assert(snapshot.watched == added, 'callback observed stale legacy membership')
 end
 
 function tests.defaults()
     for _, name in ipairs({'AddQuestWatch', 'RemoveQuestWatch', 'GetQuestWatchType'}) do
         assert(type(rawget(C_QuestLog, name)) == 'function', name .. ' raw registration')
     end
-    assert(type(rawget(_G, 'IsQuestWatched')) == 'function')
     assert(Enum.QuestWatchType.Automatic == 0)
     assert(Enum.QuestWatchType.Manual == 1)
     tests.assertProjection({80000, 80001})

@@ -25,7 +25,8 @@ Mists has no class trainer list: its characters learn class spells by level.
 ## Sources
 
 - VERIFIED, client tables (`tools/gen_classic_class_trainers.py`): spell, class,
-  level, rank, skill line, icon and text. Trainer spells are the rows with
+  level, skill line and text. Name, icon and rank come from the
+  [client spell table](client-spell-table.md). Trainer spells are the rows with
   `AcquireMethod` 0 of the class skill lines, up to the level cap of the client
   (`DEFAULT_MAX_PLAYER_LEVEL`: Era and Anniversary 60, Wrath 80). Anniversary
   reads the Era file.

@@ -3,8 +3,11 @@ use super::{extract_completed_cast, tick_casting};
 use crate::lua_api::WowLuaEnv;
 
 fn listen(env: &WowLuaEnv) {
+    // The book of a Holy paladin has 82326; `CastSpellByID` refuses a spell that is not in the book.
+    env.state().borrow_mut().player.active_spec_index = 1;
     env.exec(
         r#"
+        A_Admin.LearnSpell(82326)
         inputEvents = {}
         local f = CreateFrame('Frame')
         for _, e in ipairs({'UNIT_SPELLCAST_START','UNIT_SPELLCAST_DELAYED',

@@ -3,12 +3,15 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(not(vanilla_client_api))]
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    crate::common::env_with_tooltip_data()
 }
 
 #[cfg(not(vanilla_client_api))]
 const TALENT_SPELL_PAIRS: &[(u32, u32)] = if cfg!(feature = "client-wowforever") {
     &[(134816, 5923), (134817, 1224553)]
+} else if cfg!(feature = "client-mists") {
+    // Repentance and Blinding Light, by the talent IDs of `C_SpecializationInfo.GetTalentInfo`.
+    &[(17575, 20066), (17577, 115750)]
 } else {
     &[(122583, 467911)]
 };
@@ -19,22 +22,15 @@ const TALENT_SPELL_PAIRS: &[(u32, u32)] = if cfg!(feature = "client-wowforever")
 fn c_tooltip_info_talent_reuses_spell_tooltips() {
     let env = env();
     for &(definition, spell) in TALENT_SPELL_PAIRS {
-        // R81 Q3: preserve description index 3 with explicit alternate helper text.
-        env.state()
-            .borrow_mut()
-            .spell_tooltip_inputs
-            .entry(spell)
-            .or_default()
-            .alternate_cast_text = Some("host alternate".into());
         let (talent_name, talent_desc, spell_name, spell_desc): (String, String, String, String) =
             env.eval(&format!(
                 r#"
             local talentTip = C_TooltipInfo.GetTalent({definition})
             local spellTip = C_TooltipInfo.GetSpellByID({spell})
             return talentTip.lines[1].leftText,
-                   talentTip.lines[3].leftText,
+                   talentTip.lines[#talentTip.lines].leftText,
                    spellTip.lines[1].leftText,
-                   spellTip.lines[3].leftText
+                   spellTip.lines[#spellTip.lines].leftText
             "#
             ))
             .unwrap();

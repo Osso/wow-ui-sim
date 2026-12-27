@@ -68,7 +68,6 @@ fn optional_test_module(name: &str) -> bool {
                 | "layout_perf"
                 | "lfg_panel_perf"
                 | "lua_memory_perf"
-                | "method_diff_coverage"
                 | "mists_panel_artifact_logs"
                 | "perf_infra"
                 | "text_perf"

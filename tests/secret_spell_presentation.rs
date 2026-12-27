@@ -197,8 +197,7 @@ fn presentation_miss_and_invalid_numeric_secret_controls() {
         invoke(
             &env,
             r#"
-            assert(select('#', C_Spell.GetSpellInfo(Missing)) == 1)
-            assert(C_Spell.GetSpellInfo(Missing) == nil)
+            assert(select('#', C_Spell.GetSpellInfo(Missing)) == 0)
             assert(select('#', C_Spell.GetSpellTexture(Missing)) == 0)
             assert(select('#', C_Spell.GetSpellName(Missing)) == 0)
             assert(C_Spell.GetSpellName(Missing) == nil)
@@ -214,8 +213,7 @@ fn presentation_miss_and_invalid_numeric_secret_controls() {
             end
             assert(not pcall(C_Spell.GetSpellName, Fraction), 'typed name rejects fractional selector')
             for _, value in ipairs({Negative, Infinite, Nan, Overflow, SecretString, SecretBool}) do
-                assert(select('#', C_Spell.GetSpellInfo(value)) == 1)
-                assert(C_Spell.GetSpellInfo(value) == nil)
+                assert(select('#', C_Spell.GetSpellInfo(value)) == 0)
                 assert(select('#', C_Spell.GetSpellTexture(value)) == 0)
                 assert(not pcall(C_Spell.GetSpellName, value), 'invalid typed name selector')
                 assert(issecretvalue(value), 'invalid wrapper unchanged')
@@ -280,8 +278,7 @@ fn original_contribution_tooltip_numeric_secret_description() {
         invoke(
             &env,
             r#"
-            assert(select('#', C_Spell.GetSpellDescription(Missing)) == 1)
-            assert(C_Spell.GetSpellDescription(Missing) == '')
+            assert(select('#', C_Spell.GetSpellDescription(Missing)) == 0)
             for _, invalid in ipairs({Fraction,Negative,Overflow,Nan,Infinite,SecretString,SecretBool}) do
                 assert(not pcall(C_Spell.GetSpellDescription, invalid))
             end

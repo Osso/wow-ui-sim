@@ -61,7 +61,8 @@ fn selected_supplied_quest_material_is_live_environment_local_and_not_invented()
     env.state().borrow_mut().selected_quest_log_id = Some(80001);
     assert_eq!(supplied_material(&env), None);
     env.state().borrow_mut().selected_quest_log_id = Some(80000);
-    env.exec("SetAbandonQuest()").unwrap();
+    env.exec("C_QuestLog.SetAbandonQuest(); C_QuestLog.AbandonQuest()")
+        .unwrap();
     env.state().borrow_mut().selected_quest_log_id = Some(80000);
     assert_eq!(
         supplied_material(&env),

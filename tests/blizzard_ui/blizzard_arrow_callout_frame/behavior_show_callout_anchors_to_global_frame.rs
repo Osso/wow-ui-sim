@@ -19,7 +19,7 @@ anchor:SetSize(100, 40)
 anchor:ClearAllPoints()
 anchor:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 200, -200)
 
-local shown = C_ArrowCalloutManager.ShowCallout({
+A_Admin.FireEvent("SHOW_ARROW_CALLOUT", {
     calloutID = 1,
     calloutFrame = "TestCalloutAnchor",
     calloutDirection = Enum.ArrowCalloutDirection.Up,
@@ -28,7 +28,6 @@ local shown = C_ArrowCalloutManager.ShowCallout({
     offsetX = 0,
     offsetY = 0,
 })
-expect(shown == true, "ShowCallout should accept the seeded callout info")
 
 local manager = ArrowCalloutFrameManager
 local callout = manager and manager.currentCallouts and manager.currentCallouts[1]

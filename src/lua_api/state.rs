@@ -313,7 +313,7 @@ macro_rules! build_empty_sim_state {
             social_queue: Default::default(),
             #[cfg(not(feature = "client-wrath"))]
             party_invite_confirmations: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(black_market_api)]
             black_market: Default::default(),
             #[cfg(feature = "retail-12-1-5")]
             talking_head: Default::default(),
@@ -497,6 +497,8 @@ macro_rules! build_empty_sim_state {
             temp_shapeshift_bar_index: 1,
             has_bonus_action_bar: false,
             bonus_bar_index: 0,
+            bonus_bar_changed: false,
+            mount_aura_changed: false,
             spell_labels: HashMap::new(),
             action_bars: $collections.action_bars,
             action_flyout_ids: HashMap::new(),
@@ -509,6 +511,7 @@ macro_rules! build_empty_sim_state {
             action_use_counts: HashMap::new(),
             spell_action_usability: HashMap::new(),
             usability_watch: Default::default(),
+            stock_watch: Default::default(),
             action_outfits: $collections.action_outfits,
             action_macros: $collections.action_macros,
             equipped_gear_outfit_action_slots: $collections.equipped_gear_outfit_action_slots,
@@ -691,7 +694,6 @@ macro_rules! build_empty_sim_state {
             is_active_battlefield: false,
             spell_trade_skill_links: HashMap::new(),
             spell_id_aliases: HashMap::new(),
-            #[cfg(modern_retail_api)]
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             spell_ui_flags: HashMap::new(),
@@ -719,6 +721,7 @@ macro_rules! build_empty_sim_state {
             spellbook_auto_cast: HashMap::new(),
             #[cfg(modern_retail_api)]
             pending_spell_intros: Default::default(),
+            spell_intro_queue: Vec::new(),
             #[cfg(feature = "client-ptr")]
             spellbook_low_rank: HashSet::new(),
             spellbook_class_talents: HashSet::new(),
@@ -897,7 +900,9 @@ macro_rules! build_empty_sim_state {
             limited_input_allowed: [false; 4],
             #[cfg(feature = "action-spell-range")]
             action_spell_ranges: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
+            action_range_checks: Default::default(),
+            #[cfg(not(feature = "client-wrath"))]
             spell_range_checks: Default::default(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             weekly_reward_progress: Default::default(),
@@ -966,12 +971,11 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "aura-instance-enumeration")]
             group_buff_settings: Default::default(),
             target_auras: crate::lua_api::globals::auras::target_fixture_auras(),
-            inventory_item_cooldowns: ::std::collections::HashMap::new(),
+            category_cooldowns: ::std::collections::HashMap::new(),
             item_cooldowns: ::std::collections::HashMap::new(),
             action_ui_buttons: $collections.action_ui_buttons,
             cursor_item: $runtime.cursor_item,
             cursor_storage: Default::default(),
-            container_actions: Default::default(),
             item_upgrade_eligibility: Default::default(),
             item_upgrade_previews: Default::default(),
             reforge: Default::default(),
@@ -1170,7 +1174,6 @@ macro_rules! build_empty_sim_state {
             arrow_callouts: ArrowCalloutState::default(),
             gardenweald: GardenwealdState::default(),
             viewed_artifact: ViewedArtifactState::default(),
-            relic_forge_at_forge: false,
             artifact_relic_items: HashSet::new(),
             quest_log: Vec::new(),
             quest_watch_types: crate::c_api::seed_quest_watch_types(&quest_log_entries.entries),
@@ -1285,11 +1288,7 @@ macro_rules! build_empty_sim_state {
             current_title: -1,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             runes: Default::default(),
-            shapeshift_forms: if cfg!(feature = "client-wowforever") {
-                Vec::new()
-            } else {
-                default_paladin_aura_forms()
-            },
+            shapeshift_forms: Vec::new(),
             shapeshift_cooldowns: ::std::collections::HashMap::new(),
             pet_actions: vec![PetActionSlot::default(); PET_ACTION_SLOT_COUNT],
             glyph: GlyphState::default(),
@@ -1354,8 +1353,6 @@ macro_rules! build_empty_sim_state {
             achievement_search: AchievementSearchState::default(),
             focused_achievement: None,
             area_pois: default_area_pois(),
-            #[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-            quest_hub_dragonriding_races: ::std::collections::HashMap::new(),
             bnet_friends: default_bnet_friends(),
             bnet_selected_friend_id: None,
             legacy_bnet: Default::default(),
@@ -1482,8 +1479,6 @@ macro_rules! build_empty_sim_state {
             totem_slots: vec![None; 4],
             totem_cannot_dismiss: BTreeSet::new(),
             death_release: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever",
-                feature = "client-wrath"))]
             player_actions: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_guild_invite: None,
@@ -1639,8 +1634,8 @@ macro_rules! build_empty_sim_state {
             wrath_spell_slots: Default::default(),
             wrath_spell_selection: (None, None),
             known_spells: ::std::collections::HashSet::new(),
-            harmful_spells: ::std::collections::HashSet::new(),
-            helpful_spells: ::std::collections::HashSet::new(),
+            imported_bar_spells: ::std::collections::HashSet::new(),
+            supplied_spell_targeting: Default::default(),
             item_dressability: HashMap::new(),
             item_families: HashMap::new(),
             item_children: crate::c_api::item_spell::item_child::default_child_equipment(),
@@ -1763,9 +1758,9 @@ mod class_kit;
 pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
-#[cfg(feature = "client-wowforever")]
-pub(crate) mod forever_stances;
 mod inventory;
+mod shapeshift_forms;
+pub(crate) use shapeshift_forms::FormChange;
 mod shipped_scenario;
 mod sim_state;
 mod support_types;
@@ -1994,77 +1989,6 @@ const INITIAL_CAST_ID: u32 = 1;
 const DEFAULT_SCREEN_WIDTH: f32 = 1024.0;
 const DEFAULT_SCREEN_HEIGHT: f32 = 768.0;
 
-fn default_paladin_aura_forms() -> Vec<ShapeshiftForm> {
-    const PALADIN_AURA_FORMS: &[(u32, &str)] = &[
-        (465, "Devotion Aura"),
-        (32223, "Crusader Aura"),
-        (183435, "Retribution Aura"),
-    ];
-
-    PALADIN_AURA_FORMS
-        .iter()
-        .map(|(spell_id, fallback_name)| ShapeshiftForm {
-            name: spell_name_or_fallback(*spell_id, fallback_name).to_string(),
-            texture: spell_texture_path(*spell_id),
-            spell_id: *spell_id,
-            is_active: false,
-            is_castable: true,
-        })
-        .collect()
-}
-
-#[cfg(feature = "retail-12-1-5")]
-const TRAVEL_FORM: u32 = 783;
-
-#[cfg(feature = "retail-12-1-5")]
-fn retail_class_forms(class_id: i32) -> Vec<ShapeshiftForm> {
-    // INFERRED scenario membership and order. Spell IDs and icons are catalog data.
-    let spells: &[u32] = match class_id {
-        1 => &[386164, 386208, 386196],
-        2 => return default_paladin_aura_forms(),
-        4 => &[1784],
-        11 => &[768, 5487, TRAVEL_FORM],
-        _ => &[],
-    };
-    spells
-        .iter()
-        .copied()
-        .filter_map(retail_class_form)
-        .collect()
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn retail_class_form(spell_id: u32) -> Option<ShapeshiftForm> {
-    // The spellbook catalog records Travel Form's display data under its learned entry.
-    const TRAVEL_FORM_LEARNED_ENTRY: u32 = 159456;
-    let display_id = if spell_id == TRAVEL_FORM {
-        TRAVEL_FORM_LEARNED_ENTRY
-    } else {
-        spell_id
-    };
-    let (name, _, icon) = super::globals::spellbook_data::spell_metadata(display_id)?;
-    Some(ShapeshiftForm {
-        name: name.to_owned(),
-        texture: icon.to_string(),
-        spell_id,
-        is_active: false,
-        is_castable: true,
-    })
-}
-
-fn spell_name_or_fallback<'a>(spell_id: u32, fallback: &'a str) -> &'a str {
-    crate::spells::get_spell(spell_id)
-        .map(|spell| spell.name)
-        .unwrap_or(fallback)
-}
-
-fn spell_texture_path(spell_id: u32) -> String {
-    crate::spells::get_spell(spell_id)
-        .and_then(|spell| crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id))
-        .unwrap_or("Interface/Icons/INV_Misc_QuestionMark")
-        .to_string()
-}
-
 impl EmptyRuntimeState {
     fn new() -> Self {
         build_initialized_empty_runtime_state(Instant::now())
@@ -2153,8 +2077,6 @@ impl SimState {
         self.player.power = 50_000;
         self.player.power_max = 100_000;
         self.player.buffs = default_player_buffs();
-        #[cfg(feature = "client-wowforever")]
-        self.update_class_stances();
         self.seed_titles();
         #[cfg(feature = "client-mists")]
         {

@@ -12,7 +12,7 @@ use std::sync::Arc;
 use cosmic_text::{Buffer, CacheKey, Metrics, Shaping, SwashContent};
 use iced::Rectangle;
 
-use super::font::{LineRule, WowFontSystem, line_height, spaced_text_height};
+use super::font::{GLYPH_ATLAS_SIZE, LineRule, WowFontSystem, line_height, spaced_text_height};
 use super::indented_wrap::{
     IndentedTail, PlacedRun, drawn_line_count, line_x, placed_runs, second_line_start, shape_tail,
     wrap_limit,
@@ -32,9 +32,6 @@ pub use text_emit::{
     PreparedBufferTextRequest, emit_prepared_buffer_text_quads, emit_styled_text_quads,
 };
 pub use text_emit::{StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads};
-
-/// Size of the glyph atlas texture in pixels.
-pub(crate) const GLYPH_ATLAS_SIZE: u32 = 2048;
 
 /// A rasterized glyph in the atlas.
 #[derive(Debug, Clone, Copy)]

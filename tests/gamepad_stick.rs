@@ -4,6 +4,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn gamepad_stick_lua_aliases_share_binding_and_dispatch_arguments() {
     let env = WowLuaEnv::new().unwrap();
+    // The native lookup ignores case (clean-room answer 187); Wrath has a hand list.
+    let native_lists = !cfg!(feature = "client-wrath");
+    env.exec(&format!("NATIVE_LISTS = {native_lists}")).unwrap();
     env.exec(
         r#"
         StickFrame = CreateFrame('Frame', 'StickFrame')
@@ -21,7 +24,7 @@ fn gamepad_stick_lua_aliases_share_binding_and_dispatch_arguments() {
             StickCalls = StickCalls .. 'hook;'
         end)
         assert(StickFrame:GetScript('OnGamepadStick') == StickFrame:GetScript('OnGamePadStick'))
-        assert(not pcall(function() StickFrame:SetScript('ongamepadstick', original) end))
+        assert(StickFrame:HasScript('ongamepadstick') == NATIVE_LISTS)
     "#,
     )
     .unwrap();

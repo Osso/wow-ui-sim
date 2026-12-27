@@ -31,8 +31,8 @@ local function __wow_resolve_fog_of_war_map_id(pin)
         end
     end
 
-    if (mapID == nil or mapID == 0) and C_Map ~= nil and type(C_Map.GetCurrentMapID) == "function" then
-        mapID = C_Map.GetCurrentMapID()
+    if (mapID == nil or mapID == 0) and C_Map ~= nil then
+        mapID = C_Map.GetBestMapForUnit("player")
     end
 
     return mapID or 0
@@ -138,7 +138,7 @@ mod tests {
         env.exec(
             r#"
             C_Map = {
-                GetCurrentMapID = function()
+                GetBestMapForUnit = function()
                     return 99
                 end,
             }
@@ -209,7 +209,7 @@ mod tests {
     fn hides_pin_when_no_map_id_is_available() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         install_fog_of_war_fixture(&env);
-        env.exec("C_Map.GetCurrentMapID = function() return 0 end")
+        env.exec("C_Map.GetBestMapForUnit = function() return 0 end")
             .expect("current map fixture should update");
         patch(&env);
 

@@ -18,8 +18,7 @@ fn loot_env() -> WowLuaEnv {
             assert(select('#', ...) == 0, 'bounded change event carries no payload')
             LootNotifications = LootNotifications + 1
             LootObservedNumeric = C_PartyInfo.GetLootMethod()
-            LootObservedLegacy = GetLootMethod()
-            LootObservedThreshold = GetMasterLooterThreshold()
+            LootObservedThreshold = GetLootThreshold()
         end)
         "#,
     )
@@ -42,9 +41,7 @@ fn assert_seeded_master(env: &WowLuaEnv) {
         assert(select('#', C_PartyInfo.GetLootMethod()) == 3)
         local method, party, raid = C_PartyInfo.GetLootMethod()
         assert(method == 2 and party == 2 and raid == 5)
-        local token, legacyParty, legacyRaid = GetLootMethod()
-        assert(token == 'master' and legacyParty == 2 and legacyRaid == 5)
-        assert(GetMasterLooterThreshold() == 4)
+        assert(GetLootThreshold() == 4)
         "#,
     )
     .expect("rejected call preserves shared master state");
@@ -69,8 +66,7 @@ fn assert_change_events(env: &WowLuaEnv, expected: i32) {
         env.exec(
             r#"
             assert(LootObservedNumeric == C_PartyInfo.GetLootMethod())
-            assert(LootObservedLegacy == GetLootMethod())
-            assert(LootObservedThreshold == GetMasterLooterThreshold())
+            assert(LootObservedThreshold == GetLootThreshold())
             "#,
         )
         .expect("listener observes committed shared state");
@@ -97,13 +93,10 @@ fn fresh_getters_share_personal_default_and_preserve_threshold() {
         local method, party, raid = C_PartyInfo.GetLootMethod()
         assert(type(method) == 'number' and method == Enum.LootMethod.Personal)
         assert(party == nil and raid == nil)
-        assert(select('#', GetLootMethod()) == 3)
-        local token, legacyParty, legacyRaid = GetLootMethod()
-        assert(token == 'personalloot' and legacyParty == 0 and legacyRaid == 0)
-        assert(GetMasterLooterThreshold() == 2)
+        assert(GetLootThreshold() == 2)
         "#,
     )
-    .expect("numeric C getter joins unchanged legacy default");
+    .expect("numeric C getter has the default");
     assert_change_events(&env, 0);
 }
 
@@ -125,16 +118,15 @@ fn getter_translates_all_six_existing_tokens_from_shared_input() {
             local method, party, raid = C_PartyInfo.GetLootMethod()
             assert(type(method) == 'number' and method == {numeric})
             assert(party == nil and raid == nil)
-            assert(GetLootMethod() == '{token}')
             "#,
         ))
-        .expect("translate concrete legacy token");
+        .expect("translate the state token");
     }
     assert_change_events(&env, 0);
 }
 
 #[test]
-fn getter_exposes_only_positive_existing_master_indices_without_changing_legacy() {
+fn getter_exposes_only_positive_existing_master_indices() {
     let env = loot_env();
     seed_master(&env);
     assert_seeded_master(&env);
@@ -149,9 +141,6 @@ fn getter_exposes_only_positive_existing_master_indices_without_changing_legacy(
         assert_eq!(method, 2);
         assert_eq!(party_result, (party > 0).then_some(party));
         assert_eq!(raid_result, (raid > 0).then_some(raid));
-        let (_, legacy_party, legacy_raid): (String, i32, i32) =
-            env.eval("return GetLootMethod()").unwrap();
-        assert_eq!((legacy_party, legacy_raid), (party, raid));
     }
     assert_change_events(&env, 0);
 }
@@ -175,12 +164,10 @@ fn non_master_setters_roundtrip_clear_indices_and_leave_threshold_unchanged() {
             assert(count == 1 and type(success) == 'boolean' and success)
             local method, party, raid = C_PartyInfo.GetLootMethod()
             assert(method == {numeric} and party == nil and raid == nil)
-            local legacy, legacyParty, legacyRaid = GetLootMethod()
-            assert(legacy == '{token}' and legacyParty == 0 and legacyRaid == 0)
-            assert(GetMasterLooterThreshold() == 4)
+            assert(GetLootThreshold() == 4)
             "#,
         ))
-        .expect("accepted non-master enum updates both public views");
+        .expect("accepted non-master enum updates the public view");
         let state = env.state();
         let state = state.borrow();
         assert_eq!(state.loot_method.method, token);
@@ -202,8 +189,8 @@ fn repeated_unchanged_selection_succeeds_without_duplicate_change_event() {
         r#"
         assert(select('#', C_PartyInfo.SetLootMethod(3, nil)) == 1)
         assert(C_PartyInfo.SetLootMethod(3) == true)
-        assert(C_PartyInfo.GetLootMethod() == 3 and GetLootMethod() == 'group')
-        assert(GetMasterLooterThreshold() == 2)
+        assert(C_PartyInfo.GetLootMethod() == 3)
+        assert(GetLootThreshold() == 2)
         assert(LootNotifications == 1)
         "#,
     )
@@ -227,9 +214,7 @@ fn master_selection_resolves_modeled_party_and_player_roster_identity() {
         assert(count == 1 and type(success) == 'boolean' and success)
         local method, party, raid = C_PartyInfo.GetLootMethod()
         assert(method == 2 and party == 2 and raid == nil)
-        local token, legacyParty, legacyRaid = GetLootMethod()
-        assert(token == 'master' and legacyParty == 2 and legacyRaid == 0)
-        assert(GetMasterLooterThreshold() == 4, 'undocumented third arg is not threshold')
+        assert(GetLootThreshold() == 4, 'undocumented third arg is not threshold')
         "#,
     )
     .expect("master name resolves existing 1-based party member");
@@ -248,9 +233,7 @@ fn master_selection_resolves_modeled_party_and_player_roster_identity() {
         assert(C_PartyInfo.SetLootMethod(2, 'LootPlayer') == true)
         local method, party, raid = C_PartyInfo.GetLootMethod()
         assert(method == 2 and party == nil and raid == 1)
-        local token, legacyParty, legacyRaid = GetLootMethod()
-        assert(token == 'master' and legacyParty == 0 and legacyRaid == 1)
-        assert(GetMasterLooterThreshold() == 4)
+        assert(GetLootThreshold() == 4)
         "#,
     )
     .expect("resolve existing player raid roster position without fabricating identity");
@@ -299,8 +282,10 @@ fn public_setter_mutations_are_isolated_between_environments() {
         1
     );
     assert_eq!(
-        second.eval::<String>("return GetLootMethod()").unwrap(),
-        "needbeforegreed"
+        second
+            .eval::<i32>("return (C_PartyInfo.GetLootMethod())")
+            .unwrap(),
+        4
     );
     assert_change_events(&first, 1);
     assert_change_events(&second, 1);
@@ -332,8 +317,8 @@ fn lockdown_blocks_before_effects_while_combat_alone_allows_changes_and_reads() 
             assert(ok == {allowed}, 'only explicit chat lockdown blocks')
             if ok then
                 assert(result == true)
-                assert(C_PartyInfo.GetLootMethod() == 0 and GetLootMethod() == 'freeforall')
-                assert(GetMasterLooterThreshold() == 4)
+                assert(C_PartyInfo.GetLootMethod() == 0)
+                assert(GetLootThreshold() == 4)
             else
                 assert(type(result) == 'string' and #result > 0)
             end
@@ -387,7 +372,7 @@ fn optional_master_requires_ordinary_string_even_for_non_master_methods() {
         for _, value in ipairs({0, true, false, {}, function() end}) do
             local ok, err = pcall(C_PartyInfo.SetLootMethod, 0, value)
             assert(not ok and type(err) == 'string' and #err > 0)
-            assert(GetLootMethod() == 'master')
+            assert(C_PartyInfo.GetLootMethod() == Enum.LootMethod.Masterlooter)
         end
         "#,
     )
@@ -426,7 +411,7 @@ fn actual_secret_enum_and_master_reject_for_secure_and_tainted_callers() {
             assert(issecretvalue(SecretLootMethod) and issecretvalue(SecretLootMaster))
             local method, party, raid = C_PartyInfo.GetLootMethod()
             assert(method == 2 and party == 2 and raid == 5)
-            assert(GetLootMethod() == 'master' and GetMasterLooterThreshold() == 4)
+            assert(GetLootThreshold() == 4)
         end
         local function probe()
             reject(SecretLootMethod)
@@ -462,7 +447,7 @@ fn loot_method_style_reads_rule_157_and_ignores_loot_method() {
         assert(select('#', query('ignored')) == 1, 'one result with ignored extra arguments')
         assert(query() == 0, 'missing style rule defaults to Mainline')
         A_Admin.SetGameRule('LootMethodStyle', Enum.LootMethodStyles.Vanilla)
-        assert(C_GameRules.GetGameRuleAsInt(157) == 1, 'rule state accepts numeric ID lookup')
+        assert(C_GameRules.GetGameRuleAsFloat(157) == 1, 'rule state accepts numeric ID lookup')
         assert(query() == Enum.LootMethodStyles.Vanilla, 'getter reads rule 157')
         for _, method in ipairs({0, 1}) do
             assert(C_PartyInfo.SetLootMethod(method), 'set loot method ' .. method)
@@ -473,7 +458,7 @@ fn loot_method_style_reads_rule_157_and_ignores_loot_method() {
         assert(C_PartyInfo.SetLootMethod(3), 'set group loot')
         assert(query() == Enum.LootMethodStyles.Vanilla, 'group loot does not change style')
         A_Admin.SetGameRule('LootMethodStyle', nil)
-        assert(C_GameRules.GetGameRuleAsInt(157) == 0, 'removed rule defaults to zero')
+        assert(C_GameRules.GetGameRuleAsFloat(157) == 0, 'removed rule defaults to zero')
         assert(query() == 0, 'getter follows removal of rule 157')
         "#,
     )

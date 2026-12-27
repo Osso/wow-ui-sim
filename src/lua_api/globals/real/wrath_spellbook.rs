@@ -247,14 +247,14 @@ mod tests {
     #[test]
     fn ordered_and_compact_views_choose_rank_not_spell_id() {
         let mut state = SimState::default();
-        state.known_spells = [1248891, 1248890, 1248888, 6603].into();
+        state.known_spells = [29206, 29205, 29202, 6603].into();
         let full = ordered_known_spells(&state);
-        assert_eq!(full, [6603, 1248891, 1248890, 1248888]);
+        assert_eq!(full, [6603, 29206, 29205, 29202]);
         let compact: Vec<_> = compact_slots(&full)
             .into_iter()
             .map(|slot| full[slot])
             .collect();
-        assert_eq!(compact, [6603, 1248888]);
+        assert_eq!(compact, [6603, 29202]);
     }
 
     #[test]

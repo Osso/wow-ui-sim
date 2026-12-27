@@ -13,59 +13,31 @@ C_ArrowCalloutManager.AcknowledgeCallout(7)
 C_ArrowCalloutManager.AcknowledgeCallout(13)
 C_ArrowCalloutManager.AcknowledgeCallout(99)
 
-return C_ArrowCalloutManager.IsCalloutAcknowledged(7),
-       C_ArrowCalloutManager.IsCalloutAcknowledged(13),
-       C_ArrowCalloutManager.IsCalloutAcknowledged(99),
-       GetCVar("acknowledgedArrowCallouts")
+return GetCVar("acknowledgedArrowCallouts")
 "#;
-const RELOAD_ACKNOWLEDGED_CALLOUTS_PROBE: &str = r#"
-local acknowledgedBeforeRewrite = {
-    C_ArrowCalloutManager.IsCalloutAcknowledged(7),
-    C_ArrowCalloutManager.IsCalloutAcknowledged(13),
-    C_ArrowCalloutManager.IsCalloutAcknowledged(99),
-}
+const ACKNOWLEDGE_ANOTHER_CALLOUT_PROBE: &str = r#"
+C_ArrowCalloutManager.AcknowledgeCallout(8)
 
-C_ArrowCalloutManager.AcknowledgeCallout(7)
-
-return acknowledgedBeforeRewrite[1],
-       acknowledgedBeforeRewrite[2],
-       acknowledgedBeforeRewrite[3],
-       GetCVar("acknowledgedArrowCallouts")
+return GetCVar("acknowledgedArrowCallouts")
 "#;
 
 #[test]
 fn acknowledged_callouts_persist_through_cvar_across_fresh_load() {
-    let persisted_cvar = {
-        let env = load_arrow_callout_env(None);
-        let (ack7, ack13, ack99, cvar): (bool, bool, bool, String) = env
-            .eval(ACKNOWLEDGE_CALLOUTS_PROBE)
-            .expect("acknowledging callouts should run cleanly");
-
-        assert_acknowledged_triplet((ack7, ack13, ack99), "initial load");
-        assert_eq!(
-            cvar, "7,13,99",
-            "acknowledgedArrowCallouts should serialize the acknowledged set in sorted order"
-        );
-
-        cvar
-    };
-
-    let env = load_arrow_callout_env(Some(&persisted_cvar));
-    let (ack7, ack13, ack99, rewritten_cvar): (bool, bool, bool, String) = env
-        .eval(RELOAD_ACKNOWLEDGED_CALLOUTS_PROBE)
-        .expect("reloaded acknowledged callout probe should run cleanly");
-
-    assert_acknowledged_triplet((ack7, ack13, ack99), "fresh load from cvar");
+    let persisted_cvar: String = load_arrow_callout_env(None)
+        .eval(ACKNOWLEDGE_CALLOUTS_PROBE)
+        .expect("acknowledging callouts should run cleanly");
     assert_eq!(
-        rewritten_cvar, persisted_cvar,
-        "acknowledgedArrowCallouts should parse and serialize back to the same set"
+        persisted_cvar, "7,13,99",
+        "acknowledgedArrowCallouts should serialize the acknowledged set in sorted order"
     );
-}
 
-fn assert_acknowledged_triplet(values: (bool, bool, bool), context: &str) {
-    assert!(values.0, "{context}: callout 7 should be acknowledged");
-    assert!(values.1, "{context}: callout 13 should be acknowledged");
-    assert!(values.2, "{context}: callout 99 should be acknowledged");
+    let rewritten_cvar: String = load_arrow_callout_env(Some(&persisted_cvar))
+        .eval(ACKNOWLEDGE_ANOTHER_CALLOUT_PROBE)
+        .expect("reloaded acknowledged callout probe should run cleanly");
+    assert_eq!(
+        rewritten_cvar, "7,8,13,99",
+        "a fresh load should keep the callouts that the CVar has"
+    );
 }
 
 fn load_arrow_callout_env(acknowledged_cvar: Option<&str>) -> wow_ui_sim::lua_api::WowLuaEnv {

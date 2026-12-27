@@ -38,7 +38,7 @@ fn find_toc_file_resolves_bare_toc() {
          flavor-specific variants. The actual selector widget code (SelectorMixin, \
          GridSelectorMixin, ScrollBoxSelector) lives inside Blizzard_SharedXML's \
          body — this folder is a vestigial empty shell that exists only so other \
-         code can `IsAddOnLoaded('Blizzard_SelectorUI')` against a registered name"
+         code can `C_AddOns.IsAddOnLoaded('Blizzard_SelectorUI')` against a registered name"
     );
 }
 }

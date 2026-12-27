@@ -20,6 +20,7 @@ fn retail_does_not_publish_new_timer_id() {
 
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn non_retail_preserves_new_timer_id() {
     let env = env();
     let present: bool = env

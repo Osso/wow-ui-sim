@@ -10,7 +10,7 @@ pub(crate) mod azerite_essence_spell_selector;
 mod c_account_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_behavioral_messaging;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(black_market_api)]
 pub(crate) mod c_black_market;
 #[cfg(feature = "retail-12-1-5")]
 pub mod c_cinematic_list;
@@ -117,6 +117,7 @@ pub(crate) mod journal_collected;
 pub mod mount_filters;
 #[cfg(collections_api)]
 pub(crate) mod mount_pickup;
+pub(crate) mod mount_summon;
 pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
@@ -153,6 +154,8 @@ pub use action_count_info::ActionUseCountInfo;
 pub mod action_button_hover;
 pub mod action_combat_range_check;
 pub mod action_macros;
+#[cfg(not(feature = "client-wrath"))]
+pub mod action_range_check;
 pub mod action_repeat;
 pub(crate) mod action_slot;
 #[cfg(feature = "action-spell-range")]
@@ -173,6 +176,7 @@ pub mod aura_entry_ids;
 #[cfg(feature = "aura-instance-enumeration")]
 pub(crate) mod aura_filter;
 pub mod bag_info;
+pub(crate) mod bag_placement;
 pub mod c_account_services;
 pub(crate) mod c_achievement_info_relations;
 pub(crate) mod c_action_bar;
@@ -195,7 +199,6 @@ pub mod c_allied_races;
 pub mod c_ardenweald_gardening;
 pub mod c_area_poi_info;
 pub mod c_arrow_callout_manager;
-pub mod c_artifact_relic_forge_ui;
 pub mod c_artifact_ui;
 pub(crate) mod c_assisted_combat_action;
 #[cfg(feature = "aura-containers")]
@@ -358,11 +361,7 @@ pub mod c_map_exploration_info;
 pub mod c_merchant_frame;
 pub(crate) mod c_minimap_quest_blob;
 pub(crate) mod c_minimap_tracking;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 mod c_mount_item;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_mount_spell_lookup;
@@ -659,6 +658,7 @@ pub(crate) mod patch_12_0_7_inputs;
 pub(crate) mod spell_affordability;
 mod spell_cooldown_output;
 pub mod spell_tooltip;
+pub(crate) mod spell_tooltip_cooldown;
 pub(crate) mod spell_tooltip_cost;
 #[cfg(test)]
 mod spell_tooltip_cost_tests;
@@ -742,7 +742,6 @@ pub mod c_wowtoken_secure;
 pub mod c_xml_util;
 pub(crate) mod c_zone_ability_icon;
 pub mod charge_state;
-pub mod container_actions;
 pub(crate) mod container_inventory;
 pub(crate) mod cooldown_duration;
 pub(crate) mod cursor_hold;
@@ -763,6 +762,7 @@ pub(crate) mod item_upgrade_preview;
 pub(crate) mod luaobject;
 pub mod merchant_repair;
 pub(crate) mod new_items;
+pub(crate) mod owned_stock;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_stats::ItemStatsState;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -811,7 +811,7 @@ mod combat_audio_throttle;
 pub mod legacy_spell_book;
 pub(crate) mod loss_of_control;
 #[cfg(feature = "client-mists")]
-mod mists_talents;
+pub(crate) mod mists_talents;
 #[cfg(feature = "native-duration-formatting")]
 pub(crate) mod native_icu;
 pub(crate) mod numeric_formatter;
@@ -924,6 +924,8 @@ pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> 
         c_live_event::update_screen_registration(state)?;
         game_mode_display::forever::update_screen_registration(state)?;
     }
+    #[cfg(feature = "client-mists")]
+    c_black_market::update_screen_registration(state)?;
     c_character_creation_trial_boost::update_screen_registration(state)
 }
 
@@ -1154,6 +1156,7 @@ mod pet_battle_effects;
 pub(crate) mod pet_battle_runtime;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_runtime_queries;
+pub(crate) mod pet_battle_stats;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_type_chart;

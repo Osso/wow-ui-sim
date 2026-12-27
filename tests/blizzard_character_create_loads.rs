@@ -126,8 +126,12 @@ fn original_name_check_shows_the_delayed_availability_result() {
     let env = load_character_create_screen();
     let edit_box = "CharacterCreateFrame.NameChoiceFrame.EditBox";
     let status = format!("{edit_box}.NameAvailabilityState");
-    env.exec(&format!("{status}:SetCheckDelaySeconds(0)"))
-        .unwrap();
+    // The stock screen shows the name box in its last step only; a hidden edit box gets no
+    // OnTextChanged.
+    env.exec(&format!(
+        "CharacterCreateFrame.NameChoiceFrame:Show() {status}:SetCheckDelaySeconds(0)"
+    ))
+    .unwrap();
     for (name, reason) in [
         ("Arianna", "CHAR_CREATE_NAME_AVILABLE"),
         ("lightbringer", "CHAR_CREATE_NAME_IN_USE"),

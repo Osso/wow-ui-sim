@@ -19,6 +19,9 @@ const WOW_FONT_ARIAL_NARROW: &str = "Fonts\\ARIALN.TTF";
 /// Default WoW font (Friz Quadrata).
 pub const DEFAULT_WOW_FONT: &str = WOW_FONT_FRIZ;
 
+/// Size of the glyph atlas texture in pixels.
+pub(crate) const GLYPH_ATLAS_SIZE: u32 = 2048;
+
 pub(crate) use sim_render::font::spaced_text_height;
 pub use sim_render::font::{
     LineMetrics, LineRule, baseline_offset, ceil_to_pixel, line_height, line_metrics,
@@ -518,11 +521,7 @@ impl WowFontSystem {
     }
 
     /// [`baseline_offset`] of the lines of `buffer` in the face of its font.
-    pub(crate) fn line_baseline(
-        &mut self,
-        buffer: &cosmic_text::Buffer,
-        rule: LineRule,
-    ) -> Option<f32> {
+    pub fn line_baseline(&mut self, buffer: &cosmic_text::Buffer, rule: LineRule) -> Option<f32> {
         let attrs = buffer.lines.first()?.attrs_list().defaults();
         let db = self.font_system.db();
         let face = db.query(&fontdb::Query {
@@ -607,9 +606,7 @@ impl WowFontSystem {
         };
         let physical = glyph.physical((0.0, 0.0), 1.0);
         // Bound the raster em size before Swash allocates a bitmap.
-        if !(glyph.font_size > 0.0
-            && glyph.font_size <= crate::render::glyph::GLYPH_ATLAS_SIZE as f32)
-        {
+        if !(glyph.font_size > 0.0 && glyph.font_size <= GLYPH_ATLAS_SIZE as f32) {
             return run.line_w;
         }
         let image = self
@@ -800,7 +797,6 @@ impl WowFontSystem {
     }
 
     /// Width of the widest shaped run at the supplied wrapping width.
-    #[cfg(feature = "gui")]
     pub(crate) fn measure_fitted_text_width(
         &mut self,
         text: &str,
@@ -833,7 +829,6 @@ impl WowFontSystem {
     }
 
     /// Byte starts of wrapped runs, for consumers that measure the resulting ranges.
-    #[cfg(feature = "gui")]
     pub(crate) fn measure_wrap_starts(
         &mut self,
         text: &str,

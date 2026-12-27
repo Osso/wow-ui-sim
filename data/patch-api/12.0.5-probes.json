@@ -560,17 +560,17 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/loader/tests/xml_text_region_defaults.rs::justify_probe_message_regions_stay_absent_with_owner_insets",
-          "summary": "MessageFrame and ScrollingMessageFrame owners remain unanchored, expose no FontString regions, and retain explicit owner TextInsets."
+          "reference": "src/loader/tests/xml_text_region_defaults.rs::justify_probe_message_regions_stay_absent",
+          "summary": "MessageFrame and ScrollingMessageFrame owners remain unanchored and expose no FontString regions."
         }
       ],
       "tests": [
-        "src/loader/tests/xml_text_region_defaults.rs::justify_probe_message_regions_stay_absent_with_owner_insets"
+        "src/loader/tests/xml_text_region_defaults.rs::justify_probe_message_regions_stay_absent"
       ],
       "assertions": [],
       "commit": "ce7b2c3cd",
       "approval_id": null,
-      "notes": "The retained MessageFrame and ScrollingMessageFrame owner/region/TextInsets observations are directly regression-tested."
+      "notes": "The retained MessageFrame and ScrollingMessageFrame owner and region observations are directly regression-tested."
     },
     {
       "id": "changed:ProtectedRetailProbe.PlainFrame",

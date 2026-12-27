@@ -41,12 +41,12 @@ fn modeled_c_death_recap_lives_in_c_api() {
 }
 
 #[test]
-fn modeled_c_social_returns_friend_status_defaults() {
+fn friend_info_returns_status_defaults() {
     let env = env();
     let (afk, dnd, raf_link_type): (bool, bool, i32) = env
         .eval(
             r#"
-            local friend = C_Social.GetFriendInfo(1)
+            local friend = C_FriendList.GetFriendInfoByIndex(1)
             return friend.afk, friend.dnd, friend.rafLinkType
             "#,
         )
@@ -78,6 +78,7 @@ fn modeled_c_chat_bubbles_returns_empty_default_collection() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn modeled_c_party_info_has_no_active_group_by_default() {
     let env = env();
     let group_type: Option<i32> = env.eval("return C_PartyInfo.GetActiveGroupType()").unwrap();
@@ -102,6 +103,8 @@ fn modeled_c_character_services_have_no_active_boosts_by_default() {
     assert!(trial.is_none(), "no class trial boost is active by default");
 }
 
+/// Retail, PTR and Forever do not have this function (VERIFIED, clean room answer 311).
+#[cfg(not(modern_retail_api))]
 #[test]
 fn modeled_c_report_system_allocates_positive_report_token() {
     let env = env();
@@ -138,6 +141,7 @@ fn modeled_c_summon_info_exposes_inactive_request_shape() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn modeled_c_stable_info_reports_closed_stable_by_default() {
     let env = env();
     let at_pet_stable: bool = env.eval("return C_StableInfo.IsAtPetStable()").unwrap();

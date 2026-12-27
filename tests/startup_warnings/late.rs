@@ -391,14 +391,15 @@ fn test_blizzard_framexml_load_registers_boss_banner_cvar_without_warning() {
             register_cvar_warnings.join("\n  ")
         );
 
+        // The first registration gives a value and no default (clean room 318).
         let (value, default_value): (String, String) = env
-            .eval(r#"return GetCVar("PraiseTheSun"), GetCVarDefault("PraiseTheSun")"#)
+            .eval(r#"return GetCVar("PraiseTheSun"), tostring(GetCVarDefault("PraiseTheSun"))"#)
             .expect("BossBanner cvar should be readable after Blizzard_FrameXML load");
         assert!(
             value == "0" || value == "1",
             "BossBanner cvar should be readable after registration, got {value:?}"
         );
-        assert_eq!(default_value, "0");
+        assert_eq!(default_value, "nil");
     }
 }
 

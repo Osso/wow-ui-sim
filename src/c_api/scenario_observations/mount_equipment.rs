@@ -128,8 +128,7 @@ fn complete(state: &mut LuaState) -> LuaResult<u32> {
     let (request, success) = finish_pending(&mut *borrow_state_mut(state)?, supplied_success)?;
     dispatch_event_now(state, "MOUNT_EQUIPMENT_APPLY_RESULT", &[Val::Bool(success)])?;
     if success {
-        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(request.origin.0.into())])?;
-        dispatch_event_now(state, "BAG_UPDATE_DELAYED", &[])?;
+        crate::c_api::new_items::publish_bag_receipt(state, request.origin.0)?;
     }
     Ok(0)
 }

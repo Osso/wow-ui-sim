@@ -2,7 +2,7 @@
 //!
 //! Migrates 5 entries off the namespace stub tables:
 //!
-//! - `C_BattleNet.GetNumFriends()` — returns the count of seeded bnet
+//! - `C_BattleNet.GetNumFriends()` — Wrath only; returns the count of seeded bnet
 //!   friends.
 //! - `C_BattleNet.GetFriendAccountInfo(friendIndex, [wowAccountGUID])`
 //!   — returns a `BNetAccountInfo` table for a 1-based friend index,
@@ -15,11 +15,13 @@
 //! - `C_BattleNet.GetGameAccountInfoByGUID(wowAccountGUID)` — returns a
 //!   `BNetGameAccountInfo` table for the game account matching the given
 //!   WoW account GUID, or nil when unknown.
-//! - `C_BattleNet.GetFriendNumAccounts(friendIndex)` — returns the
+//! - `C_BattleNet.GetFriendNumGameAccounts(friendIndex)` — returns the
 //!   number of game accounts for a 1-based friend index, or 0 when out
 //!   of range.
 
-use crate::c_api::c_friend_list::{bnet_friend_at, bnet_friends_in_display_order};
+use crate::c_api::c_friend_list::bnet_friend_at;
+#[cfg(feature = "client-wrath")]
+use crate::c_api::c_friend_list::bnet_friends_in_display_order;
 use crate::c_api::helpers::{ensure_namespace, parse_numeric_string};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -196,9 +198,8 @@ fn register_friend_account_queries(
     state: &mut LuaState,
     table_ref: BattleNetTable,
 ) -> LuaResult<()> {
-    let methods: [(&str, rilua::RustFn); 4] = [
+    let methods: [(&str, rilua::RustFn); 3] = [
         ("InviteFriend", c_bnet_invite_friend),
-        ("GetNumFriends", c_bnet_get_num_friends),
         ("GetFriendAccountInfo", c_bnet_get_friend_account_info),
         ("GetAccountInfoByGUID", c_bnet_get_account_info_by_guid),
     ];
@@ -212,11 +213,23 @@ fn register_friend_game_account_queries(
     state: &mut LuaState,
     table_ref: BattleNetTable,
 ) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "GetGameAccountInfoByGUID",
+        c_bnet_get_game_account_info_by_guid,
+    )?;
+    #[cfg(feature = "client-wrath")]
+    register_wrath_friend_counts(state, table_ref)?;
+    Ok(())
+}
+
+/// The other clients count with `GetFriendNumGameAccounts` and `BNGetNumFriends`. No
+/// function list exists for Wrath, so its names stay.
+#[cfg(feature = "client-wrath")]
+fn register_wrath_friend_counts(state: &mut LuaState, table_ref: BattleNetTable) -> LuaResult<()> {
     let methods: [(&str, rilua::RustFn); 2] = [
-        (
-            "GetGameAccountInfoByGUID",
-            c_bnet_get_game_account_info_by_guid,
-        ),
+        ("GetNumFriends", c_bnet_get_num_friends),
         ("GetFriendNumAccounts", c_bnet_get_friend_num_accounts),
     ];
     for (name, method) in methods {
@@ -606,6 +619,7 @@ fn c_bnet_are_high_res_textures_installed(state: &mut LuaState) -> LuaResult<u32
     Ok(1)
 }
 
+#[cfg(feature = "client-wrath")]
 fn c_bnet_get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
     let count = bnet_friends_in_display_order(&*borrow_state(state)?).len();
     state.push(Val::Num(count as f64));

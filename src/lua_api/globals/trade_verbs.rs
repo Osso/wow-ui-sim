@@ -117,6 +117,7 @@ fn accept_trade(state: &mut LuaState) -> LuaResult<u32> {
     };
     push_accept_update(state, true, target_accepted)?;
     if target_accepted {
+        crate::c_api::owned_stock::publish_owned_counts(state)?;
         push_event(state, "TRADE_CLOSED")?;
     }
     Ok(0)
@@ -145,9 +146,7 @@ fn cancel_trade(state: &mut LuaState) -> LuaResult<u32> {
     }
     let rollback = rollback_trade(&mut *borrow_state_mut(state)?);
     if let Some(bags) = rollback {
-        for bag in bags {
-            crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-        }
+        crate::c_api::new_items::publish_bag_receipts(state, bags)?;
         push_event(state, "TRADE_CLOSED")?;
     }
     Ok(0)
@@ -234,9 +233,7 @@ pub(crate) fn rejoin_split_stack(
 
 fn close_trade(state: &mut LuaState) -> LuaResult<u32> {
     let rollback = rollback_trade(&mut *borrow_state_mut(state)?);
-    for bag in rollback.into_iter().flatten() {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
+    crate::c_api::new_items::publish_bag_receipts(state, rollback.into_iter().flatten())?;
     Ok(0)
 }
 

@@ -201,6 +201,7 @@ fn test_mount_journal_set_is_favorite() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_mount_journal_summon() {
     let env = env();
     env.eval::<()>("C_MountJournal.Summon(1)").unwrap();

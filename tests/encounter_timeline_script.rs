@@ -52,6 +52,20 @@ fn encounter_script_defaults_info_and_atomic_validation() {
     "#).unwrap();
 }
 
+/// Spell 3 is an unused spell.
+#[cfg(feature = "retail-12-1-0")]
+#[test]
+fn a_script_event_has_the_client_name_of_its_spell() {
+    environment()
+        .exec(
+            r#"
+            local info = timeline.GetEventInfo(add(5, { spellID = 3 }))
+            assert(info.spellName == "Word of Mass Recall (OLD)", info.spellName)
+            "#,
+        )
+        .unwrap();
+}
+
 #[cfg(feature = "retail-12-1-0")]
 #[test]
 fn encounter_script_clock_pause_resume_and_retained_timer() {

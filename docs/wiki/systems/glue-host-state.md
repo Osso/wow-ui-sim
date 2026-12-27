@@ -12,7 +12,8 @@ The [contract](../../specs/glue-state-r88ad.md) carries the per-fact evidence la
 
 - **Saved account (R88ad.7):** the `accountName`, `accountList` and
   `g_accountUsesToken` CVars. A name with no value in the store is an absent
-  setting: getters publish `""` and setters skip the write. Seed one with
+  setting: getters publish `""` and setters skip the write. The last two are not
+  registered CVars, so `GetCVar` does not show them. Seed one with
   `CVarStorage::set_imported` (the WTF import path).
 - **Connection (R88ad.8):** `GlueServerState`. `available` gates both
   `GetServerName` (zero values when clear) and `IsConnectedToServer`. It is

@@ -55,6 +55,8 @@ pub struct AnimationXml {
     pub name: Option<String>,
     #[serde(rename = "@inherits")]
     pub inherits: Option<String>,
+    #[serde(rename = "@mixin")]
+    pub mixin: Option<String>,
     #[serde(rename = "@virtual")]
     pub is_virtual: Option<bool>,
     #[serde(rename = "Scripts")]

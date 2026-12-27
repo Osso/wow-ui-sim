@@ -2,7 +2,7 @@
 
 ### A_Admin.SetSpecSelectionEnabled(enabled)
 
-Sets the scenario input for `C_SpecializationInfo.IsSpecSelectionEnabled` on PTR and WoWForever. The scenario defaults to true; this does not describe native eligibility.
+Sets the scenario input for `C_SpecializationInfo.IsSpecSelectionEnabled` on PTR and WoWForever. The scenario defaults to true on PTR and to false on WoWForever; this does not describe native eligibility.
 
 ### Wrath scenario inputs
 
@@ -13,15 +13,15 @@ Sets the scenario input for `C_SpecializationInfo.IsSpecSelectionEnabled` on PTR
 Sets the player's active specialization.
 
 - **specIndex** `number` -- 1-based spec index within the player's class
-- **Affects:** `GetSpecialization()`, `GetSpecializationInfo()` (WoWForever uses the `C_SpecializationInfo` equivalents).
+- **Affects:** `C_SpecializationInfo.GetSpecialization()`, `C_SpecializationInfo.GetSpecializationInfo()`.
 - **Fires:** `PLAYER_SPECIALIZATION_CHANGED` with `"player"` after the state changes, on Retail, PTR, Mists, Era, Anniversary, and WoWForever. Wrath does not declare this event and does not fire it.
 - Setting the current index again is a simulator no-op and fires no event.
 - **Example:**
 ```lua
 -- For a Paladin: 1=Holy, 2=Protection, 3=Retribution
 A_Admin.SetSpec(3)
-print(GetSpecialization())  -- 3
-local id, name = GetSpecializationInfo(3)
+print(C_SpecializationInfo.GetSpecialization())  -- 3
+local id, name = C_SpecializationInfo.GetSpecializationInfo(3)
 -- name="Retribution"
 ```
 

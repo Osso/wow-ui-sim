@@ -96,17 +96,21 @@ fn apply_actor_template(
     actor_id: u64,
     template: &crate::xml::ActorXml,
 ) -> LuaResult<()> {
-    let Some(scripts) = template.scripts.as_ref() else {
-        return Ok(());
-    };
-    let handlers = actor_handlers_in_order(scripts);
     let source = crate::lua_api::globals::create_frame::declaration_source(
         state,
         template.declaration_taint.as_deref(),
         false,
     )?;
     crate::loader::stack_taint::with_source(state, source.as_deref(), |state| {
-        apply_actor_handlers(state, actor_id, scripts, &handlers)
+        crate::lua_api::globals::create_frame::apply_frame_mixins(
+            state,
+            actor_id,
+            template.mixin.as_deref(),
+        )?;
+        let Some(scripts) = template.scripts.as_ref() else {
+            return Ok(());
+        };
+        apply_actor_handlers(state, actor_id, scripts, &actor_handlers_in_order(scripts))
     })?;
     crate::lua_api::globals::create_frame::fire_template_on_load(state, actor_id)
 }
@@ -130,9 +134,7 @@ fn apply_actor_handlers(
     for handler in handlers {
         if crate::lua_api::globals::create_frame::is_actor_script_handler(handler) {
             let filtered = scripts.handler_scripts(handler);
-            crate::lua_api::globals::create_frame::apply_template_scripts(
-                state, actor_id, &filtered,
-            )?;
+            crate::lua_api::globals::create_frame::apply_actor_scripts(state, actor_id, &filtered)?;
         } else if crate::xml::has_script_type(handler) {
             queue_unknown_actor_script(state, handler, scripts.handler_count(handler));
         }
@@ -334,7 +336,7 @@ pub(super) fn scene_get_view_insets(state: &mut LuaState) -> LuaResult<u32> {
     (l as f64, r as f64, t as f64, b as f64).into_stack(state)
 }
 
-pub(super) fn scene_is_allow_overlapped_models(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn scene_get_allow_overlapped_models(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let allow = borrow_state(state)?
         .widgets

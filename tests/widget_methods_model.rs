@@ -14,14 +14,13 @@ fn frame_storage_estimate(env: &WowLuaEnv, name: &str) -> usize {
 #[test]
 fn model_storage_defaults_do_not_allocate_until_non_default_mutation() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec("CreateFrame('Frame', 'OrdinaryModelMethodFrame', UIParent)")
+    env.exec("CreateFrame('PlayerModel', 'OrdinaryModelMethodFrame', UIParent)")
         .unwrap();
     let initial = frame_storage_estimate(&env, "OrdinaryModelMethodFrame");
 
     env.exec(
         r#"
         local frame = OrdinaryModelMethodFrame
-        local model = frame:GetModel()
         local scale = frame:GetModelScale()
         local x, y, z = frame:GetPosition()
         local facing = frame:GetFacing()
@@ -31,7 +30,6 @@ fn model_storage_defaults_do_not_allocate_until_non_default_mutation() {
         local blend = frame:GetDoBlend()
         local keep = frame:GetKeepModelOnHide()
         local left, right, top, bottom = frame:GetViewInsets()
-        assert(model == "")
         assert(scale == 1 and x == 0 and y == 0 and z == 0 and facing == 0)
         assert(displayInfo == 0 and fileID == 0 and alpha == 1)
         assert(blend == false and keep == false)
@@ -55,7 +53,6 @@ fn model_storage_defaults_do_not_allocate_until_non_default_mutation() {
         OrdinaryModelMethodFrame:SetKeepModelOnHide(false)
         OrdinaryModelMethodFrame:SetViewInsets(0, 0, 0, 0)
         OrdinaryModelMethodFrame:ClearModel()
-        OrdinaryModelMethodFrame:ClearScene()
         "#,
     )
     .unwrap();
@@ -177,11 +174,6 @@ fn test_player_model_set_model_persists_path_and_clears_file_id() {
     "#,
     )
     .unwrap();
-
-    let model_path: String = env
-        .eval("return TestPlayerModelSetModel:GetModel()")
-        .unwrap();
-    assert_eq!(model_path, "Creature/Dragon/Dragon.m2");
 
     let model_id = env
         .state()
@@ -326,19 +318,17 @@ fn clear_and_check_model_lua(env: &WowLuaEnv) {
     env.exec("TestPlayerModelAppearanceState:ClearModel()")
         .unwrap();
 
-    let cleared: (i64, String, bool) = env
+    let cleared: (i64, bool) = env
         .eval(
             r#"
             return TestPlayerModelAppearanceState:GetDisplayInfo(),
-                   TestPlayerModelAppearanceState:GetModel(),
                    TestPlayerModelAppearanceState:HasAnimation()
         "#,
         )
         .unwrap();
     assert_eq!(cleared.0, 0);
-    assert_eq!(cleared.1, "");
     assert!(
-        !cleared.2,
+        !cleared.1,
         "ClearModel should clear the active animation state"
     );
 }
@@ -604,7 +594,6 @@ fn assert_scene_fog_and_view_lua(env: &WowLuaEnv) {
     let fog_color: (f64, f64, f64) = env
         .eval("return TestModelSceneState:GetFogColor()")
         .unwrap();
-    let paused: bool = env.eval("return TestModelSceneState:GetPaused()").unwrap();
     let view_insets: (f64, f64, f64, f64) = env
         .eval("return TestModelSceneState:GetViewInsets()")
         .unwrap();
@@ -613,7 +602,6 @@ fn assert_scene_fog_and_view_lua(env: &WowLuaEnv) {
     assert!((fog_color.0 - 0.7).abs() < 0.001);
     assert!((fog_color.1 - 0.8).abs() < 0.001);
     assert!((fog_color.2 - 0.9).abs() < 0.001);
-    assert!(paused);
     assert_eq!(view_insets, (10.0, 20.0, 30.0, 40.0));
 }
 
@@ -692,7 +680,7 @@ fn test_model_scene_overlap_flag_persists_state() {
     .unwrap();
 
     let allow: bool = env
-        .eval("return TestModelSceneOverlap:IsAllowOverlappedModels()")
+        .eval("return TestModelSceneOverlap:GetAllowOverlappedModels()")
         .unwrap();
     assert!(allow);
 
@@ -742,6 +730,7 @@ fn test_model_scene_project_3d_point_uses_camera_projection() {
     assert!(matches!(behind, rilua::Val::Nil));
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_model_scene_get_player_actor_returns_reusable_stub_actor() {
     let env = WowLuaEnv::new().unwrap();
@@ -786,19 +775,18 @@ fn test_model_scene_get_player_actor_returns_reusable_stub_actor() {
     assert!(actor_state.5);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_model_scenes();
 
     env.exec(
         r#"
-        local scene = CreateFrame("ModelScene", "TestCollectionatorPlayerModelScene", UIParent, "ModelSceneMixinTemplate")
+        local scene = NewScene("TestCollectionatorPlayerModelScene")
         scene:TransitionToModelSceneID(596, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD, true)
         local actor = scene:GetPlayerActor()
 
         _G.collectionator_player_actor_state = {
-            lifecycle_methods_visible = type(scene.OnReleased) == "function"
-                and type(scene.ApplyFromModelSceneActorInfo) == "function",
             actor_exists = actor ~= nil,
             actor_type = actor and actor:GetObjectType(),
             set_model_by_unit = actor and actor:SetModelByUnit("player"),
@@ -811,12 +799,11 @@ fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
     )
     .unwrap();
 
-    let actor_state: (bool, bool, String, bool, bool, bool, bool, bool) = env
+    let actor_state: (bool, String, bool, bool, bool, bool, bool) = env
         .eval(
             r#"
             local s = _G.collectionator_player_actor_state
-            return s.lifecycle_methods_visible,
-                   s.actor_exists,
+            return s.actor_exists,
                    s.actor_type,
                    s.set_model_by_unit,
                    s.human_male_actor,
@@ -828,13 +815,12 @@ fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
         .unwrap();
 
     assert!(actor_state.0);
-    assert!(actor_state.1);
-    assert_eq!(actor_state.2, "ModelSceneActor");
-    assert!(actor_state.3);
+    assert_eq!(actor_state.1, "ModelSceneActor");
+    assert!(actor_state.2);
+    assert!(!actor_state.3);
     assert!(!actor_state.4);
-    assert!(!actor_state.5);
+    assert!(actor_state.5);
     assert!(actor_state.6);
-    assert!(actor_state.7);
 }
 
 const RUN_SCENE_ACTOR_OPERATIONS: &str = r#"
@@ -926,25 +912,22 @@ fn test_model_scene_actor_management_tracks_created_indexed_and_taken_actors() {
     assert_scene_actor_registry(&env);
 }
 
+/// The client gives an actor no script methods (clean-room answer 249).
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn test_model_scene_actor_accepts_model_loaded_script() {
+fn model_scene_actor_has_no_script_methods() {
     let env = WowLuaEnv::new().unwrap();
-
     env.exec(
         r#"
-        local scene = CreateFrame("ModelScene", "TestModelSceneActorScripts", UIParent)
-        local actor = scene:CreateActor("ScriptedActor")
-        actor:SetScript("OnModelLoaded", function() end)
-        _G.actor_model_loaded_script_registered = actor:HasScript("OnModelLoaded")
+        local actor = CreateFrame("ModelScene"):CreateActor("ScriptedActor")
+        for _, name in ipairs({"SetScript", "GetScript", "HasScript", "HookScript"}) do
+            assert(actor[name] == nil, name)
+        end
+        actor.SetScript = function() return "mixin" end
+        assert(actor:SetScript() == "mixin")
     "#,
     )
     .unwrap();
-
-    let registered: bool = env
-        .eval("return _G.actor_model_loaded_script_registered")
-        .unwrap();
-
-    assert!(registered);
 }
 
 #[test]

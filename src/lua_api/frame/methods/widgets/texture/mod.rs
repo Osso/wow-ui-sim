@@ -9,6 +9,7 @@ mod draw_shadow;
 mod radial;
 mod rotation_mask;
 
+pub(crate) use atlas::texture_file_size;
 pub(super) use atlas::{AtlasLayout, apply_atlas_to_frame, resolve_texture_value};
 pub(in crate::lua_api::frame::methods) use color::store_texture_vertex_color_bytes;
 pub(super) use coords::apply_rect_tex_coords;

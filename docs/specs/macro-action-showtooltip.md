@@ -19,7 +19,7 @@ The PTR `C_ActionBar.IsMacroActionWithShowTooltip(actionID)` query reads the bod
 
 ## Resolved result and tooltip
 
-Each macro has one result: a spell, an item, an equipment set or nothing. The tooltip, `GetActionInfo`, the icon and the action charges of all clients read this result. On Retail, PTR and Forever the action cooldown reads it too; on Wrath, Mists, Era and Anniversary `GetMacroSpell` does. VERIFIED on Mists 5.5.4 (clean room answers 241 and 242), and for the parser and the tooltip choice on Retail 12.1.5 (answer 241). INFERRED on PTR, Forever, Wrath, Era and Anniversary, unless a line has another label.
+Each macro has one result: a spell, an item, an equipment set or nothing. The tooltip, `GetActionInfo`, the icon, the action cooldown, the count and the action charges of all clients read this result; on Wrath, Mists, Era and Anniversary `GetMacroSpell` does. VERIFIED on Mists 5.5.4 (clean room answers 241 and 242), and for the parser and the tooltip choice on Retail 12.1.5 (answer 241). INFERRED on PTR, Forever, Wrath, Era and Anniversary, unless a line has another label.
 
 - [x] The command words are the strings `SLASH_CAST1`..`SLASH_CAST9` and the same for `USE`, `USE_TOY`, `CASTRANDOM`, `USERANDOM`, `CASTSEQUENCE`, `EQUIP`, `EQUIP_TO_SLOT` and `EQUIP_SET`. The first missing or empty string ends a list. Letter case has no effect. There is no other list.
 - [x] `#show` and `#showtooltip` are case-sensitive. With text they give the result of the text. No command line replaces an unknown name. The text reads a spell, then an item, and never an equipment set. It reads an item first if a `/use` or `/userandom` line stands before the directive.
@@ -42,13 +42,13 @@ Each macro has one result: a spell, an item, an equipment set or nothing. The to
 
 The next four items are for Wrath, Mists, Era and Anniversary.
 
-- [x] `GameTooltip:SetAction` of a macro returns one boolean: false for the name only. It is true if the macro is re-evaluated (it has `[`, `/castsequence`, or the selected text starts with a digit). For another macro it is true only while the tooltip has a line that counts down: a cooldown or a recharge of the spell, or a cooldown of the item. UNKNOWN: the value when only the global cooldown runs; the simulator returns false.
+- [x] `GameTooltip:SetAction` of a macro returns one boolean: false for the name only. It is true if the macro is re-evaluated (it has `[`, `/castsequence`, or the selected text starts with a digit). For another macro it is true only while the tooltip has a line that counts down: a cooldown or a recharge of the spell, or a cooldown of the item. INFERRED: the global cooldown alone counts if the spell or the item waits for it, because the tooltip shows it.
 - [x] `GameTooltip:GetSpell` gives `name, spellID` and `GetItem` gives `name, link`; with nothing they give zero values.
 - [x] A plain spell slot gives `GetSpell` = `name, spellID`; a plain item slot gives `GetItem` = `name, link`. `SetAction` returns one boolean from the same rule as for a macro that is not re-evaluated. Another or an empty slot returns nothing. INFERRED: the client also applies the spell override step, which the simulator does not. `PlaceAction` puts no item on a slot of these clients; only the host state does.
 - [x] The Attack spell (spell effect `4e`) shows one line with `ATTACK`: from a macro, also without a directive, and from a plain slot. `SetAction` returns false and `GetSpell` gives no spell. INFERRED on all of these clients but Mists. UNVERIFIED: the color of the line. The effect data is that of Retail 12.1.5. Retail, PTR and Forever have no such branch: Attack is a spell like any other (VERIFIED on Retail for dispatch and builder; PTR and Forever have no direct call of the test).
 - [x] `GetActionInfo` returns two values, `"macro", index`.
 
-Not modeled: the spell override step, `SetMacroSpell` and `SetMacroItem` overrides, the cooldown of a macro action on Wrath, Mists, Era and Anniversary, the macro cooldown of the global `GetActionCooldown`, the usability, range, count and current-action state of macro actions, the resolved icon of `GetMacroInfo`, and the re-evaluation of a shown tooltip on each frame. For the `SetAction` boolean: the line for a cooldown that starts after combat, an item duration line, a locked item and a toy tooltip. The spell and item tooltips of these clients show no line for a running cooldown or recharge.
+Not modeled: the spell override step, `SetMacroSpell` and `SetMacroItem` overrides, the usability, range and current-action state of macro actions, the resolved icon of `GetMacroInfo`, and the re-evaluation of a shown tooltip on each frame. For the `SetAction` boolean: the line for a cooldown that starts after combat, an item duration line, a locked item and a toy tooltip. The spell and item tooltips of these clients show no line for a running cooldown or recharge.
 
 ## Name lookup on Retail, PTR and Forever
 
@@ -110,8 +110,7 @@ Not modeled: `"CRITTER"` for a companion spell, `"pet"` and `"assistedcombat"`, 
 
 - [ ] Native directive parsing, validation, secret/taint access and valid-slot boundaries remain unverified. The existing tests exercise positive slots, a nonexistent macro ID, and slot zero; empty-name macro assignment remains an untested simulator rule.
 - [ ] Existing macro UI info/count fixtures and macro execution do not model full native macro storage or execution.
-- [ ] `GetActionDisplayCount` of a macro slot does not read the macro's spell. Native behaviour is unverified.
-- [ ] `/cast <mount>` does not summon by name: the cast does not read the mount names.
+- [ ] The count of a macro slot reads the item of the macro, or else its spell. See [action counts](action-count-outputs.md#what-the-count-of-a-slot-reads).
 - [ ] The toy step tests ownership and the item-name step reads only owned items; natively neither does (answer 248).
 
 ## Out of scope

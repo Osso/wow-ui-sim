@@ -25,11 +25,7 @@ assert(parent.Texture == nil and texture:GetParentKey() == nil)
 "#;
 
 pub(crate) const RETIREMENT_ASSERTIONS: &str = r#"
-for _, name in ipairs({'GetFontHeight', 'PrintAllMatchingCommands', 'SetFontHeight'}) do
-    assert(rawget(C_Console, name) == nil)
-    assert(C_Console[name] == nil)
-    assert(C_Console[name] == nil)
-end
+assert(C_Console == nil)
 assert(type(ConsoleGetFontHeight) == 'function')
 assert(type(ConsoleSetFontHeight) == 'function')
 assert(type(ConsoleGetAllCommands) == 'function')
@@ -38,7 +34,7 @@ for _, name in ipairs({'GetNumAddOns', 'IsAddOnLoaded', 'GetAddOnEnableState', '
     assert(_G[name] == nil)
     assert(type(C_AddOns[name]) == 'function')
 end
-assert(type(GetAddOnMetadata) == 'function')
+assert(GetAddOnMetadata == nil)
 "#;
 
 #[test]

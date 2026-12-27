@@ -165,11 +165,11 @@ const ITEM_SUBCLASS_NAMES: &[(i32, i32, &str)] = &[
     (15, 4, "Other"),
 ];
 
-/// Model policy: absent item cooldown input projects a ready pair, not native parity.
+/// The running cooldown of the item, or zeros.
 pub(crate) fn item_cooldown_pair(sim: &SimState, item_id: Option<u32>) -> (f64, f64) {
     item_id
-        .and_then(|id| sim.item_cooldowns.get(&id))
-        .map_or((0.0, 0.0), |cooldown| (cooldown.start, cooldown.duration))
+        .and_then(|id| super::item_cast::running_item_cooldown(sim, id))
+        .unwrap_or_default()
 }
 
 pub(crate) fn item_class_name(class_id: i32) -> &'static str {

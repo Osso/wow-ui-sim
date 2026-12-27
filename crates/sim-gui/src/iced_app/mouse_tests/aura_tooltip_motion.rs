@@ -4,31 +4,6 @@
 use super::*;
 use wow_ui_sim::lua_api::state::AuraInfo;
 
-fn load_aura_container_addon(app: &App) {
-    let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().expect("Blizzard UI cache");
-    let env = app.env.borrow();
-    env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
-    let addons = wow_ui_sim::loader::discover_blizzard_addon_closure_with_overrides_and_tocs(
-        &env.toc_cache(),
-        &ui,
-        ScreenKind::Game,
-        &["Blizzard_AuraContainer"],
-        &[],
-    );
-    for (name, toc) in addons {
-        let already_loaded = env
-            .state()
-            .borrow()
-            .addons
-            .iter()
-            .any(|addon| addon.folder_name == name);
-        if !already_loaded {
-            wow_ui_sim::loader::load_addon(&env.loader_env(), &toc)
-                .unwrap_or_else(|error| panic!("{name} should load: {error}"));
-        }
-    }
-}
-
 fn player_aura(id: i32) -> AuraInfo {
     AuraInfo {
         name: format!("Hover Aura {id}"),
@@ -100,7 +75,7 @@ fn hover(app: &mut App, x: f32, y: f32) {
 #[test]
 fn managed_aura_button_tooltip_follows_hover_unless_motion_is_disabled() {
     let mut app = build_test_app(ScreenKind::Game);
-    load_aura_container_addon(&app);
+    load_blizzard_addon_closure(&app, "Blizzard_AuraContainer");
     {
         let env = app.env.borrow();
         env.state().borrow_mut().player.buffs = vec![player_aura(101)];

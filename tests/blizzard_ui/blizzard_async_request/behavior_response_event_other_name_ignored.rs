@@ -20,7 +20,7 @@ fn non_matching_response_event_is_ignored() {
                 })
 
                 request:StartRequest()
-                FireEvent("PLAYER_LOGOUT")
+                A_Admin.FireEvent("PLAYER_LOGOUT")
                 local callbackCountAfterEvent = callbackCount
 
                 request:GetScript("OnEvent")(request, "PLAYER_LOGOUT")

@@ -5,11 +5,11 @@ Retail, WoW Forever and Mists expose a shared Rust-backed history model in `src/
 ## What it must do
 
 - [x] Start with no history. Do not create combat events automatically; accept records only through explicit host input.
-- [x] Preserve the prior fixture's empty results: count `0`, one `nil` from secure current-event queries and Forever current-entry queries; zero values from Retail secure current-entry when absent (VERIFIED, R88h169), `false` from empty seeks, and `false` from `ShouldShowCurrentEntry`.
+- [x] Preserve the prior fixture's empty results: count `0`, one `nil` from secure current-event queries and Forever secure current-entry queries; zero values from Retail secure current-entry when absent (VERIFIED, R88h169), `false` from empty seeks, and `false` from `ShouldShowCurrentEntry`.
 - [x] Return each supplied record's values in order. Start traversal at the newest record and move to the previous record when the secure processor requests it.
 - [ ] Default seeks apply the selected event filters. `ignoreFilter` traverses all records. VERIFIED (Retail 70688, R88h206): the previous seek scans from the current record and selects the second eligible record. Exhaustion clears the cursor. UNKNOWN: final native Lua sentinel at exhaustion; the simulator keeps its existing Boolean result.
 - [ ] VERIFIED (Retail 70688, R88h206): secure `GetEntryCount` counts the filtered records when a filter is active; `ignoreFilter=true` counts all records. The original quick filters use the count to report refilter progress.
-- [ ] INFERRED (simulator restriction policy, R88h206): on Retail, secure members are not available in `_G`. A tainted caller holding an alias cannot read or change history through these members. The simulator reports the refusal through its existing forbidden-action reporter. UNKNOWN: exact native refusal behavior.
+- [ ] VERIFIED (clean room answer 311, C): on Retail, PTR and Forever, `C_CombatLogSecure` is not in `_G`, and public `C_CombatLog` does not have its members. INFERRED (simulator restriction policy, R88h206): on Retail, a tainted caller holding an alias cannot read or change history through these members. The simulator reports the refusal through its existing forbidden-action reporter. UNKNOWN: exact native refusal behavior.
 - [x] Keep retention time, message limit, filtered-event enablement and current-entry state isolated per simulator environment. `ApplyFilterSettings` does not retain the supplied value in the simulator (no Rust handle, no Lua `_state`/`filterSettings` field); it dispatches the payload to the processor, which stores it on `self` (see Clear and refilter commands). Defaults `300`, `300`, `false` and `0` are **INFERRED** from the previous fixture.
 - [x] Run the selected original Blizzard_CombatLogProcessor against empty history and at least two distinct host records on Retail and Forever.
 - [x] Keep other profiles on their existing compatibility shims.
@@ -19,7 +19,7 @@ Retail, WoW Forever and Mists expose a shared Rust-backed history model in `src/
 ### Clear and refilter commands
 
 - [ ] **INFERRED:** Apply passes the selected settings to the original processor, and refilter asks that processor to replay the selected history. The two original quick buttons must display different matching records.
-- [ ] Clear removes host history before dispatching `COMBAT_LOG_ENTRIES_CLEARED`. The original combat-log driver clears its chat frame. Forever's selected deprecation addon exposes the original `CombatLogClearEntries` alias.
+- [ ] Clear removes host history before dispatching `COMBAT_LOG_ENTRIES_CLEARED`. The original combat-log driver clears its chat frame. Forever's selected deprecation addon exposes the original `CombatLogClearEntries` alias. The six aliases of absent members stay nil on Retail, PTR and Forever (`CombatLogAddFilter`, `CombatLogResetFilter`, `CombatLogGetCurrentEntry`, `CombatLogGetCurrentEventInfo`, `CombatLogGetNumEntries`, `CombatLogShowCurrentEntry`).
 - [ ] **INFERRED:** The Forever color helper uses the four-group predicate, not any shared bit. It must distinguish players and pets with shared affiliation, reaction and control.
 
 **VERIFIED (R88h196, Forever 70707):** Clear notifies synchronously after clearing. Apply and refilter call native notifications inline; Lua delivery timing is UNKNOWN. Both generated `CombatLogDocumentation.lua` files declare the commands at lines 11, 31 and 78; Forever declares the object predicate at line 35.

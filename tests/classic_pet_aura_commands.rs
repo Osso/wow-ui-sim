@@ -6,7 +6,7 @@
     feature = "client-anniversary"
 ))]
 
-use crate::common::{event_log, panel_fixtures::setup_env, with_timeout};
+use crate::common::{event_log, item_use::take_used, panel_fixtures::setup_env, with_timeout};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, EquippedItem, PetOrder};
 
@@ -290,7 +290,6 @@ fn a_duel_request_and_an_equipped_item_reach_their_models() {
             applied_transmog: None,
         };
         sim.player.equipped_items.insert(13, trinket);
-        sim.container_actions.usable_items.insert(HEARTHSTONE);
     }
     event_log::install(&env);
     // INFERRED: the end of the duel is a later server message. An empty slot gives no error.
@@ -307,11 +306,8 @@ fn a_duel_request_and_an_equipped_item_reach_their_models() {
     )
     .unwrap();
     assert_eq!(event_log::count_after_pass(&env, "DUEL_FINISHED"), 1);
-    let sim = env.state().borrow();
-    assert!(sim.pending_duel.is_none());
-    let requests = &sim.container_actions.equipped_use_requests;
-    assert_eq!(requests.len(), 1);
-    assert_eq!((requests[0].slot, requests[0].item_id), (13, HEARTHSTONE));
+    assert!(env.state().borrow().pending_duel.is_none());
+    assert_eq!(take_used(&env), Some((None, 13)));
 }
 
 /// The original `/equip` and `/equipslot` of `Shared/SlashCommands.lua:415-440` give slot numbers

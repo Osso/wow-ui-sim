@@ -3,58 +3,77 @@
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::stack_val;
+use crate::spell_lookup::get_spell_name;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use sim_data::item_enchants::ENCHANT_SPELLS;
-use sim_data_profile::item_effects::{ITEM_EFFECTS, ITEM_SPELL_NAMES};
+use sim_data_profile::item_effects::ITEM_EFFECTS;
 
-type ItemEffect = (u32, u32, i32, i32, i32);
+/// (item, effect ID, spell, trigger type, slot).
+pub(super) type ItemEffect = (u32, u32, i32, i32, i32);
 
-fn use_spell_for_item(item: u32, effects: &[ItemEffect], profile: ClientProfile) -> Option<u32> {
+/// The trigger type of an effect that teaches its spell.
+pub(crate) const LEARN_TRIGGER: i32 = 6;
+
+/// All effects of the item.
+pub(super) fn effects_of(item: u32) -> &'static [ItemEffect] {
+    rows_of(item, ITEM_EFFECTS)
+}
+
+fn rows_of(item: u32, effects: &[ItemEffect]) -> &[ItemEffect] {
     let start = effects.partition_point(|row| row.0 < item);
     let end = effects.partition_point(|row| row.0 <= item);
-    let effects = &effects[start..end];
+    &effects[start..end]
+}
+
+fn use_effect_for_item(
+    item: u32,
+    effects: &[ItemEffect],
+    profile: ClientProfile,
+) -> Option<&ItemEffect> {
+    let effects = rows_of(item, effects);
     if !profile.uses_retail_model() {
         // Preserve the profile catalogs' selection order. Only Retail has
         // evidence for rejecting slots occupied by non-use effects.
         return effects
             .iter()
             .filter(|row| row.3 == 0 && row.2 > 0)
-            .min_by_key(|row| (row.4, row.1))
-            .map(|row| row.2 as u32);
+            .min_by_key(|row| (row.4, row.1));
     }
     let mut slots = [None; 5];
-    for &(_, _, spell, trigger, slot) in effects {
-        let slot = usize::try_from(slot)
+    for effect in effects {
+        let slot = usize::try_from(effect.4)
             .ok()
             .filter(|slot| *slot < slots.len())?;
         if slots[slot].is_some() {
             return None;
         }
-        slots[slot] = Some((spell, trigger));
+        slots[slot] = Some(effect);
     }
     slots
         .into_iter()
         .flatten()
-        .find_map(|(spell, trigger)| (trigger == 0 && spell > 0).then_some(spell as u32))
+        .find(|effect| effect.3 == 0 && effect.2 > 0)
+}
+
+/// The effect whose spell a use of the item casts.
+pub(super) fn selected_use_effect(item: u32) -> Option<&'static ItemEffect> {
+    use_effect_for_item(item, ITEM_EFFECTS, ACTIVE)
 }
 
 pub(crate) fn selected_use_spell(item: u32) -> Option<(u32, Option<&'static str>)> {
-    selected_use_spell_from_catalog(item, ITEM_EFFECTS, ITEM_SPELL_NAMES, ACTIVE)
+    selected_use_effect(item).map(|effect| with_spell_name(effect.2 as u32))
 }
 
-fn selected_use_spell_from_catalog<'a>(
-    item: u32,
-    effects: &[ItemEffect],
-    names: &[(u32, &'a str)],
-    profile: ClientProfile,
-) -> Option<(u32, Option<&'a str>)> {
-    let spell = use_spell_for_item(item, effects, profile)?;
-    let name = names
-        .binary_search_by_key(&spell, |entry| entry.0)
-        .ok()
-        .map(|index| names[index].1);
-    Some((spell, name))
+/// The spell that the item teaches (`ItemEffect.TriggerType` 6).
+pub(crate) fn taught_spell(item: u32) -> Option<u32> {
+    let mut effects = effects_of(item).iter();
+    let taught = effects.find(|row| row.3 == LEARN_TRIGGER && row.2 > 0)?;
+    u32::try_from(taught.2).ok()
+}
+
+fn with_spell_name(spell: u32) -> (u32, Option<&'static str>) {
+    (spell, get_spell_name(spell))
 }
 
 fn equipped_enchant_spell(
@@ -108,8 +127,16 @@ pub(crate) fn get_item_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{selected_use_spell_from_catalog, use_spell_for_item};
+    use super::{ItemEffect, selected_use_spell, use_effect_for_item, with_spell_name};
     use crate::client_profile::ClientProfile;
+
+    fn use_spell_for_item(
+        item: u32,
+        effects: &[ItemEffect],
+        profile: ClientProfile,
+    ) -> Option<u32> {
+        use_effect_for_item(item, effects, profile).map(|effect| effect.2 as u32)
+    }
 
     #[test]
     fn use_selection_keeps_passive_rows_and_follows_legacy_slot_order() {
@@ -168,27 +195,11 @@ mod tests {
         );
     }
 
+    /// The item effects and the spell names can come from different builds.
     #[test]
-    fn missing_name_preserves_the_selected_spell() {
-        let effects = [(10, 1, 100, 0, 0)];
-        assert_eq!(
-            selected_use_spell_from_catalog(
-                10,
-                &effects,
-                &[(200, "Another spell")],
-                ClientProfile::Retail
-            ),
-            Some((100, None))
-        );
-        assert_eq!(
-            selected_use_spell_from_catalog(
-                10,
-                &effects,
-                &[(100, "Use spell")],
-                ClientProfile::Retail
-            ),
-            Some((100, Some("Use spell")))
-        );
+    fn a_missing_name_keeps_the_selected_spell() {
+        assert_eq!(with_spell_name(u32::MAX), (u32::MAX, None));
+        assert_eq!(selected_use_spell(6948), Some((8690, Some("Hearthstone"))));
     }
 
     #[test]
@@ -205,8 +216,8 @@ mod tests {
             ClientProfile::WowForever,
         ] {
             assert_eq!(
-                selected_use_spell_from_catalog(239695, &effects, &[(55884, "Learning")], profile),
-                Some((55884, Some("Learning"))),
+                use_spell_for_item(239695, &effects, profile),
+                Some(55884),
                 "{profile:?}"
             );
         }

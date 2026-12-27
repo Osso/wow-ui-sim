@@ -1,4 +1,4 @@
-#![cfg(not(feature = "retail-12-0-0"))]
+#![cfg(not(modern_retail_api))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

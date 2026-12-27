@@ -23,7 +23,7 @@ pub(crate) fn execute_pet_spell(state: &mut LuaState, spell_id: u32) -> LuaResul
     }
     fire_pet_cast_event(state, "UNIT_SPELLCAST_SUCCEEDED", cast_id, spell_id);
     let mut notice = CooldownNotice::default();
-    notice.start_spell_cooldowns(&mut *borrow_state_mut(state)?, spell_id);
+    notice.finish_cast(&mut *borrow_state_mut(state)?, spell_id, None);
     notice.publish(state);
     Ok(())
 }

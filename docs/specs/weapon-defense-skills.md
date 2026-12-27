@@ -19,7 +19,18 @@ Wrath, Mists, Era and Anniversary. VERIFIED for Mists (clean-room answer 215); I
 - [ ] Defense reads the line Defense. The defense rating term is 0, because the simulator has no defense rating.
 - [ ] Mists has no skill lines (INFERRED), so the player has zeros.
 
-Retail, PTR and Forever do not have `UnitAttackBothHands` (absence INFERRED). Their `UnitDefense` still returns one number, 5 x level; whether the native clients have this function is UNKNOWN.
+Retail, PTR and Forever do not have `UnitAttackBothHands` (absence INFERRED). They do not have `UnitDefense` either: the name is not in the image (VERIFIED, clean-room answer 274).
+
+### `UnitDefenseSkill(unit)`, PTR and Forever
+
+VERIFIED (answer 274): PTR 12.1.7 and Forever have the name, Retail 12.1.5 does not.
+
+- [ ] It returns base and modifier.
+- [ ] Player on Forever: base = rank + temporary points of skill line 95, or 0 at rank 0 or without the line. Modifier = the modifier of the line + the supplied modifier, which stands for the rating bonus.
+- [ ] Player on PTR: 0, 0, because the simulator has no Defense line and no defense rating there (INFERRED).
+- [ ] Other units: 5 x level, 0. A unit that does not resolve: 0, 0.
+- [ ] An argument that is missing or is not a string or a number raises `Usage: local base, modifier = UnitDefenseSkill(unit)`.
+- [ ] A shipped Forever session has the Defense line at 5 x level (scenario data).
 
 A disarmed hand is not modelled.
 

@@ -65,24 +65,20 @@ fn range_required(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(value));
     Ok(1)
 }
-fn read_target(state: &LuaState) -> LuaResult<String> {
+fn read_target(state: &LuaState) -> LuaResult<Option<String>> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
     match value {
-        Val::Nil => Ok("target".into()),
-        Val::Str(_) => {
-            val_to_string(state, value).ok_or_else(|| rilua::runtime_error("target must be UTF-8"))
-        }
+        Val::Nil => Ok(None),
+        Val::Str(_) => val_to_string(state, value)
+            .map(Some)
+            .ok_or_else(|| rilua::runtime_error("target must be UTF-8")),
         _ => Err(rilua::runtime_error("target must be a unit token or nil")),
     }
 }
 fn in_range(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_slot(state)?;
     let token = read_target(state)?;
-    let result = {
-        let sim = borrow_state(state)?;
-        super::action_spell_range::lookup_range(&sim, slot, &token)
-    };
-    // INFERRED: absent host range data is indeterminate even for unranged actions.
+    let result = super::action_spell_range::action_range(state, slot, token.as_deref())?;
     state.push(result.map_or(Val::Nil, Val::Bool));
     Ok(1)
 }

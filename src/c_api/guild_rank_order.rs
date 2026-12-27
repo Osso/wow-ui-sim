@@ -42,7 +42,7 @@ fn member_name_for_guid<'a>(
     clubs: &'a super::club_model::ClubState,
     guid: &str,
 ) -> Option<&'a str> {
-    let guild = clubs.clubs.get(super::club_model::GUILD_ID)?;
+    let guild = clubs.guild()?;
     guild
         .members
         .iter()

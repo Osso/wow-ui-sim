@@ -10,12 +10,13 @@ Retail 12.0.5 `C_TooltipInfo.GetMountBySpellID` and `GetSpellByID` must accept t
 ### Identifiers and meaningful payloads
 
 - [x] Use the existing strict public `c_spell::read_public_spell_identifier_at` contract: finite integral u32 NUMBER or UTF-8 STRING, with seeded lowercase aliases preceding numeric identity. This representation/validation policy is **inferred**, not native argument-type evidence.
-- [x] Numeric 19750 retains the real generated Flash of Light title, modeled cast/description lines, spell type, ID and width. Numeric mount 458 retains the actual default `world.mounts` match, Brown Horse, its generated spell tooltip and title. The build 70391 spell catalog in `crates/sim-data/data/spells.rs` identifies spell 458 as Brown Horse.
+- [x] Numeric 19750 retains the real generated Flash of Light title, modeled cast/description lines, spell type, ID and width. Numeric mount 458 retains the actual default `world.mounts` match, Brown Horse, its generated spell tooltip and title. The [client spell table](client-spell-table.md) identifies spell 458 as Brown Horse.
 - [x] DTO equivalence compares Color values through exactly four public numeric RGBA components (`GetRGBA()` or public numeric `r/g/b/a`), not per-instance method/object identity. All non-color fields retain strict recursive value/type equality with diagnostic paths.
 - [x] Explicit numeric-string, case-normalized name and full colored-link aliases produce DTO-equivalent results to their resolved numeric IDs for both queries. A seeded numeric alias wins over numeric identity; a full-link alias wins over its embedded number. Output ID is the resolved ID.
 - [x] Read alias changes/removal live. Queries do not mutate aliases or declared mounts; independent environments remain isolated. Mutating a returned DTO cannot change later results or another returned DTO.
-- [x] Preserve current unknown numeric policy: exactly one identified, line-empty, Spell-typed tooltip, including valid u32 endpoints.
-- [x] **INFERRED new unresolved-public-STRING miss policy:** exactly one fresh, unidentified, empty Spell-typed TooltipData with a fresh lines table. Never invent an ID. Unseeded numeric strings, catalog names, short links and full colored links remain misses; no general parsing/catalog-name lookup/acquisition/override graph.
+- [x] `GetSpellByID` returns no value for an unknown spell or an unresolved string on Retail, PTR and Forever. **VERIFIED** (clean room answer 238). The override is applied before the lookup (**INFERRED**). Mists, Era and Anniversary are **UNKNOWN** and keep the identified tooltip without lines.
+- [x] `GetMountBySpellID` keeps the previous policy for an unknown number: exactly one identified, line-empty, Spell-typed tooltip, including valid u32 endpoints. Its native result is **UNKNOWN**.
+- [x] **INFERRED miss policy of `GetMountBySpellID` for an unresolved public string:** exactly one fresh, unidentified, empty Spell-typed TooltipData with a fresh lines table. Never invent an ID. Unseeded numeric strings, catalog names, short links and full colored links remain misses; no general parsing/catalog-name lookup/acquisition/override graph.
 - [x] Public-selector results and nested DTO fields retain their existing public contract.
 - [x] Explicit user policy (2026-10-20): numeric-secret selection keeps presentation and containers public, while returned `id`/`spellID` fields remain authentic secrets, including retained unknown numeric identities. Native output secrecy remains INFERRED.
 
@@ -81,8 +82,7 @@ Both declare `SecretArguments = "AllowedWhenTainted"`, `MayReturnNothing = true`
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: both old numeric handlers and registrations compile only without `retail-12-0-5`; earlier profile behavior remains unchanged.
 - `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: shared finite spell builder and mount builder, spell catalog first then `world.mounts`; retains numeric unknown identity. Mount description is currently at sparse lines index3.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs`: existing fresh empty/identified TooltipData builders and line/color construction; reused later, never copied.
-- `data/spells.rs`: real generated 19750 entry at lines52582–52588, name `Flash of Light`; no fake production catalog entry.
-- `src/spell_lookup.rs`: existing spell catalog facade; 23338 has no spell row in inspected generated catalog and reaches host mount state.
+- `src/spell_lookup.rs`: lookups in the client spell table.
 - `src/lua_api/state_defaults.rs`: actual default mount6 Brown Horse, spell458, icon132261, collected/usable true, mount_type230. Tests assert the existing fixture precondition rather than fabricate catalog data.
 - `src/lua_api/state_types/collections.rs`: declared `MountData` fields; no new state/producer fixtures or modified model.
 - `src/c_api/c_spell.rs`: already crate-visible strict public identifier helper and shared alias-first value resolver over existing `spell_id_aliases`; unchanged by this extension.

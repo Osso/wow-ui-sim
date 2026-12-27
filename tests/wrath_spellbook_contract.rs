@@ -15,8 +15,8 @@ fn assert_no_errors(env: &WowLuaEnv, boundary: &str) {
 #[test]
 fn wrath_spell_tab_info_exposes_full_and_compact_counts_and_exact_arguments() {
     let env = WowLuaEnv::new().unwrap();
-    // Ebon Crown ranks 1/4, 2/4, 4/4: the highest rank has the LOWEST ID.
-    env.state().borrow_mut().known_spells = [1248891, 1248890, 1248888, 6603].into();
+    // Healing Way ranks 1, 2, 3: the highest rank has the LOWEST ID.
+    env.state().borrow_mut().known_spells = [29206, 29205, 29202, 6603].into();
     env.exec(
         r#"
         local function check(index)
@@ -57,7 +57,7 @@ fn wrath_spell_tab_info_exposes_full_and_compact_counts_and_exact_arguments() {
 #[test]
 fn wrath_highest_rank_slot_maps_to_sorted_full_known_slot_or_zero() {
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().known_spells = [1248891, 1248890, 1248888, 6603].into();
+    env.state().borrow_mut().known_spells = [29206, 29205, 29202, 6603].into();
     env.exec(
         r#"
         assert(select('#', GetKnownSlotFromHighestRankSlot(1)) == 1)

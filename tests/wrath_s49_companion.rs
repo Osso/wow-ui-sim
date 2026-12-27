@@ -89,6 +89,25 @@ fn supplied_companion_metadata_preserves_identity_and_optional_slots() {
     .expect("exact positional metadata and nil slots");
 }
 
+/// UNKNOWN in the client: the simulator keeps its behavior for the index 0.
+#[test]
+fn a_call_and_a_pickup_of_the_index_zero_do_nothing() {
+    let env = WowLuaEnv::new().expect("create explicit-input environment");
+    seed_mount_inputs(&env);
+    env.exec(
+        r#"
+        for _, kind in ipairs({"MOUNT", "CRITTER"}) do
+            CallCompanion(kind, 0)
+            PickupCompanion(kind, 0)
+        end
+        assert(UnitCastingInfo("player") == nil and GetCursorInfo() == nil)
+        assert(not pcall(CallCompanion, "MOUNT", "none"))
+        assert(not pcall(PickupCompanion, "MOUNT", "none"))
+        "#,
+    )
+    .expect("the index 0 has no companion");
+}
+
 #[test]
 fn learned_mount_refreshes_original_companion_buttons_inline() {
     test_timeout! {

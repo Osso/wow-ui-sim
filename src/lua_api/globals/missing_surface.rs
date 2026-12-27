@@ -40,7 +40,6 @@ mod zone_ability;
 use crate::c_api;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val};
-use crate::spells;
 
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -352,7 +351,7 @@ fn register_group_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_lfg_info::register_c_lfg_info_surface(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_islands_queue::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(black_market_api)]
     c_api::c_black_market::register(state)?;
     #[cfg(feature = "client-ptr")]
     c_api::c_macro::register_ptr_constants(state)?;
@@ -362,6 +361,7 @@ fn register_group_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_macro::register_classic(state)?;
     c_api::c_pet_battles::register_c_pet_battles_surface(state)?;
     pet_battles::register_pet_battles_surface(state)?;
+    c_api::pet_battle_stats::register(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::pet_battle_runtime::register(state)?;
     #[cfg(feature = "client-ptr")]
@@ -396,29 +396,32 @@ fn can_hearth_and_resurrect_from_area(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn get_spell_link_global(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_spell_link_global(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     match item_spell::spell_link_for_id(spell_id) {
         Some(link) => {
             let link = create_string(state, &link);
             state.push(link);
         }
-        None => state.push(Val::Nil),
+        None => return push_missing_spell_link(state),
     }
+    Ok(1)
+}
+
+/// VERIFIED for Mists: the first value is an empty text (clean-room answer 294); INFERRED for
+/// Era, Anniversary and Wrath. The native clients with the Retail 12 API have no such global.
+fn push_missing_spell_link(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return Ok(0);
+    }
+    let empty = create_string(state, "");
+    state.push(empty);
     Ok(1)
 }
 
 fn get_spell_icon_global(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    let icon = spells::get_spell(spell_id)
-        .map(|spell| {
-            if spell.icon_file_data_id == 0 {
-                136243
-            } else {
-                spell.icon_file_data_id
-            }
-        })
-        .unwrap_or(136243);
+    let icon = crate::spell_lookup::get_spell_icon(spell_id).unwrap_or(136243);
     state.push(Val::Num(icon as f64));
     Ok(1)
 }
@@ -590,15 +593,16 @@ fn strcmputf8i(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// VERIFIED (clean room 279, Mists and Retail): an override spell gives the slot of its base spell.
+/// VERIFIED (275 B, Mists): a future or hidden spell gives nil. INFERRED: a spell of an off-spec
+/// line gives nil too, because the book search of 279 rejects it.
 fn find_spell_book_slot_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::globals::spellbook_data::{find_catalogue_slot, player_catalogue};
     let spell_id = u32::from_stack(state, 1)?;
     let slot = {
         let sim = crate::lua_api::methods::borrow_state(state)?;
         let base = crate::c_api::c_spell_book::overridden_spell(&sim, spell_id);
-        find_catalogue_slot(player_catalogue(&sim), base.unwrap_or(spell_id))
+        crate::lua_api::globals::spellbook_data::held_book_slot(&sim, base.unwrap_or(spell_id))
     };
-    state.push(slot.map_or(Val::Nil, |(slot, _bank)| Val::Num(f64::from(slot))));
+    state.push(slot.map_or(Val::Nil, |slot| Val::Num(f64::from(slot))));
     Ok(1)
 }
 

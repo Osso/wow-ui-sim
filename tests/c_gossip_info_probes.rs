@@ -214,22 +214,17 @@ fn admin_open_quest_npc_seeds_available_quest_and_fires_gossip_show() {
 
     env.exec("A_Admin.OpenQuestNpc()").unwrap();
 
-    let (fired, active, count, quest_id, title): (bool, bool, i32, i32, String) = env
+    let (fired, count, quest_id, title): (bool, i32, i32, String) = env
         .eval(
             r#"
             local quests = C_GossipInfo.GetAvailableQuests()
-            return __gossip_show_fired, GetGossipNumAvailableQuests() == 1,
-                #quests, quests[1].questID, quests[1].title
+            return __gossip_show_fired, #quests, quests[1].questID, quests[1].title
             "#,
         )
         .unwrap();
     assert!(
         fired,
         "OpenQuestNpc should dispatch GOSSIP_SHOW immediately"
-    );
-    assert!(
-        active,
-        "legacy gossip count should reflect the available quest"
     );
     assert_eq!(count, 1);
     assert_eq!(quest_id, 80000);

@@ -212,7 +212,7 @@ fn test_set_gcd_shows_on_spell_cooldown() {
         .eval(
             r#"
             A_Admin.SetGCD(1.5)
-            local info = C_Spell.GetSpellCooldown(12345)
+            local info = C_Spell.GetSpellCooldown(853)
             return info.duration
             "#,
         )
@@ -230,7 +230,7 @@ fn test_set_gcd_is_enabled() {
         .eval(
             r#"
             A_Admin.SetGCD(1.5)
-            local info = C_Spell.GetSpellCooldown(12345)
+            local info = C_Spell.GetSpellCooldown(853)
             return info.isEnabled
             "#,
         )
@@ -297,4 +297,128 @@ fn test_set_spell_cooldown_mod_rate_is_one() {
         )
         .unwrap();
     assert!((mod_rate - 1.0).abs() < 0.001);
+}
+
+// ============================================================================
+// SetSpellInRange
+// ============================================================================
+
+/// Hammer of Justice (853) is in slot 1. Wrath has the global query only, with 1 and 0.
+const RANGE_HELPERS: &str = r#"
+    A_Admin.SetActionSlot(1, 853)
+    function expectRange(unit, expected)
+        local actual
+        if C_ActionBar and C_ActionBar.IsActionInRange then
+            actual = C_ActionBar.IsActionInRange(1, unit)
+        else
+            actual = IsActionInRange(1, unit)
+            if actual ~= nil then actual = actual == 1 end
+        end
+        assert(actual == expected, tostring(unit) .. ": " .. tostring(actual))
+    end
+"#;
+
+fn range_env() -> WowLuaEnv {
+    let env = env();
+    env.exec(RANGE_HELPERS).unwrap();
+    env
+}
+
+/// Flash of Light (19750) is helpful, so the player and a member of the party are both possible units.
+#[test]
+fn a_supplied_range_belongs_to_one_unit_until_it_is_cleared() {
+    range_env()
+        .exec(
+            r#"
+            A_Admin.SetPartySize(1)
+            A_Admin.SetActionSlot(1, 19750)
+            expectRange("player", nil)
+            TargetUnit("party1")
+            A_Admin.SetSpellInRange(19750, "target", false)
+            expectRange(nil, false)
+            expectRange("player", nil)
+            A_Admin.SetSpellInRange(19750, "player", true)
+            expectRange(nil, false)
+            TargetUnit("player")
+            expectRange(nil, true)
+            A_Admin.SetSpellInRange(19750, "player", nil)
+            expectRange(nil, nil)
+            expectRange("party1", false)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_supplied_range_needs_a_real_spell_a_present_unit_and_a_boolean() {
+    range_env()
+        .exec(
+            r#"
+            TargetUnit("enemy1")
+            A_Admin.SetSpellInRange(853, "target", true)
+            local function refused(...)
+                local ok, message = pcall(A_Admin.SetSpellInRange, ...)
+                assert(not ok, "accepted")
+                assert(message:find("A_Admin.SetSpellInRange", 1, true), message)
+            end
+            refused(0, "target", false)
+            refused(853.5, "target", false)
+            refused("853", "target", false)
+            refused(999999999, "target", false)
+            refused(853, "missing", false)
+            refused(853, nil, false)
+            refused(853, "target", 0)
+            expectRange("target", true)
+            "#,
+        )
+        .unwrap();
+}
+
+/// `C_Spell.IsSpellInRange` gives booleans; Wrath does not have it. The global function gives 1 and 0;
+/// Retail, PTR and Forever do not have it. Mists, Era and Anniversary have both. The spell needs a
+/// unit that it can have (clean room answer 328, A2).
+#[test]
+fn a_supplied_range_is_the_result_of_the_spell_query_of_the_client() {
+    range_env()
+        .exec(
+            r#"
+            A_Admin.LearnSpell(853)
+            local namespaced = C_Spell and C_Spell.IsSpellInRange
+            assert(namespaced or IsSpellInRange, "a spell query")
+            local legacy = { [true] = 1, [false] = 0 }
+            local function expect(unit, value)
+                assert(not namespaced or namespaced(853, unit) == value, unit)
+                local global = IsSpellInRange
+                assert(not global or global(853, unit) == legacy[value], unit .. " global")
+            end
+            -- A harmful spell cannot have the player: no check, also with a supplied value.
+            expect("player", nil)
+            A_Admin.SetSpellInRange(853, "player", false)
+            expect("player", nil)
+            A_Admin.SetSpellInRange(853, "player", nil)
+            TargetUnit("enemy1")
+            expect("target", true)
+            A_Admin.SetSpellInRange(853, "target", false)
+            expect("target", false)
+            A_Admin.SetSpellInRange(853, "target", nil)
+            expect("target", true)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn a_supplied_range_gives_the_action_a_range_requirement() {
+    range_env()
+        .exec(
+            r#"
+            assert(not C_ActionBar.HasRangeRequirements(1))
+            A_Admin.SetSpellInRange(853, "player", false)
+            assert(C_ActionBar.HasRangeRequirements(1))
+            A_Admin.SetSpellInRange(853, "player", nil)
+            assert(not C_ActionBar.HasRangeRequirements(1))
+            "#,
+        )
+        .unwrap();
 }

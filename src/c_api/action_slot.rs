@@ -31,6 +31,15 @@ pub(crate) const USE_COUNT: SlotQuery = SlotQuery {
     name: "GetActionUseCount",
     usage: "Usage: local count = C_ActionBar.GetActionUseCount(actionID)",
 };
+// INFERRED: the texts, from the documentation of the client and the queries above.
+pub(crate) const CONSUMABLE: SlotQuery = SlotQuery {
+    name: "IsConsumableAction",
+    usage: "Usage: local isConsumableAction = C_ActionBar.IsConsumableAction(actionID)",
+};
+pub(crate) const STACKABLE: SlotQuery = SlotQuery {
+    name: "IsStackableAction",
+    usage: "Usage: local isStackableAction = C_ActionBar.IsStackableAction(actionID)",
+};
 pub(crate) const COOLDOWN: SlotQuery = SlotQuery {
     name: "?",
     usage: "Usage: local cooldownInfo = C_ActionBar.GetActionCooldown(actionID)",
@@ -54,6 +63,11 @@ pub(crate) const TEXTURE: SlotQuery = SlotQuery {
 pub(crate) const HAS_ACTION: SlotQuery = SlotQuery {
     name: "HasAction",
     usage: "Usage: local hasAction = C_ActionBar.HasAction(actionID)",
+};
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) const RANGE_CHECK: SlotQuery = SlotQuery {
+    name: "EnableActionRangeCheck",
+    usage: "Usage: C_ActionBar.EnableActionRangeCheck(actionID, enable)",
 };
 
 /// The slot (from 1) in argument 1. `None` is a slot outside the bars: the query then returns

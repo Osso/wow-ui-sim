@@ -483,7 +483,7 @@ fn issue90_mask_cuts_a_line() {
         mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
         mask:SetSize(100, 100)
         mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 50, 0)
-        Owner.Fill:AddMaskTexture(mask)
+        Owner:CreateTexture().AddMaskTexture(Owner.Fill, mask)
         "#,
     )
     .unwrap();
@@ -661,8 +661,13 @@ fn issue90_plain_translation_and_scale_act_on_a_line() {
 #[test]
 fn issue90_diagonal_line_mask_is_in_screen_space_and_limited_to_three() {
     let env = env_with(ANIMATED_LINE);
+    // The simulator has no method list of Wrath.
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec("assert(Owner.Fill.AddMaskTexture == nil and Owner:CreateMaskTexture().AddMaskTexture == nil)")
+        .unwrap();
     env.exec(
         r#"
+        local texture, line = Owner:CreateTexture(), Owner.Fill
         Owner.Fill:SetStartPoint("TOPLEFT", Owner, 20, -90)
         Owner.Fill:SetEndPoint("TOPLEFT", Owner, 220, -10)
         for index = 1, 3 do
@@ -670,12 +675,12 @@ fn issue90_diagonal_line_mask_is_in_screen_space_and_limited_to_three() {
             mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
             mask:SetSize(100, 100)
             mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 50, 0)
-            Owner.Fill:AddMaskTexture(mask)
+            texture.AddMaskTexture(line, mask)
         end
         local extra = Owner:CreateMaskTexture()
-        local ok, message = pcall(Owner.Fill.AddMaskTexture, Owner.Fill, extra)
+        local ok, message = pcall(texture.AddMaskTexture, line, extra)
         assert(not ok and message:find("maximum number of mask textures (3)", 1, true), message)
-        assert(Owner.Fill:GetNumMaskTextures() == 3)
+        assert(texture.GetNumMaskTextures(line) == 3)
         "#,
     )
     .unwrap();

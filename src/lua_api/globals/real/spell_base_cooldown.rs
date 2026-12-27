@@ -10,10 +10,10 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 /// `GetSpellBaseCooldown(spellID)` returns `(cooldownMS, gcdMS)` without haste and charges.
-/// INFERRED: an unknown spell gives nothing.
+/// A spell that the client does not have gives nothing (clean room answer 299).
 fn get_spell_base_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    if crate::spell_lookup::get_spell(spell_id).is_none() {
+    if !crate::spell_lookup::spell_exists(spell_id) {
         return Ok(0);
     }
     let (cooldown, global) = crate::spell_recovery::base_cooldown_ms(spell_id);

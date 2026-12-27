@@ -483,6 +483,46 @@ fn blizzard_ui_dir() -> std::path::PathBuf {
     default_blizzard_ui_addons_path().expect("Blizzard UI cache should be synced")
 }
 
+/// The store is open or closed; `StoreFrame_EscapePressed` is the stock function in both cases.
+#[cfg(feature = "client-wowforever")]
+fn assert_forever_escape_closes_the_store(screen: ScreenKind) {
+    let env = load_blizzard_screen(screen);
+    let source: String = env
+        .eval("return debug.getinfo(StoreFrame_EscapePressed, 'S').source")
+        .unwrap();
+    assert!(
+        source.contains("Blizzard_Shared_StoreUIInbound.lua"),
+        "{source}"
+    );
+    let press = |setup: &str| {
+        env.exec(setup).unwrap();
+        let errors_before = env.state().borrow().lua_errors.len();
+        env.send_key_press("ESCAPE", None).unwrap();
+        let errors = env.state().borrow().lua_errors[errors_before..].to_vec();
+        assert!(errors.is_empty(), "{screen:?} Escape: {errors:#?}");
+        assert!(!env.eval::<bool>("return StoreFrame:IsShown()").unwrap());
+    };
+    press("StoreFrame_SetShown(true) assert(StoreFrame:IsShown())");
+    let closed: bool = env.eval("return StoreFrame_EscapePressed()").unwrap();
+    assert!(!closed, "a closed store does not use Escape");
+    env.exec("StoreFrame_SetShown(true)").unwrap();
+    let used: bool = env.eval("return StoreFrame_EscapePressed()").unwrap();
+    assert!(used, "an open store uses Escape");
+    press("assert(not StoreFrame:IsShown())");
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_escape_closes_the_store_on_character_select() {
+    test_timeout! { assert_forever_escape_closes_the_store(ScreenKind::CharacterSelect); }
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_escape_closes_the_store_on_login() {
+    test_timeout! { assert_forever_escape_closes_the_store(ScreenKind::Login); }
+}
+
 fn load_blizzard_screen(screen: ScreenKind) -> common::LockedEnv {
     load_blizzard_screen_before_workarounds(screen, |_| {})
 }
@@ -1061,10 +1101,12 @@ fn character_select_screen_shows_character_select_not_login() {
 }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn character_select_boot_skips_core_missing_stub_errors() {
     test_timeout! {
         let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+        env.exec("assert(CharacterSelect, 'no glue screen')").unwrap();
 
         let errors = env.state().borrow().lua_errors.clone();
         let unexpected: Vec<String> = errors
@@ -1100,7 +1142,6 @@ fn character_select_boot_skips_core_missing_stub_errors() {
                     || msg.contains("IsTimerunningEnabled")
                     || msg.contains("IsTrialBoostEnabled")
                     || msg.contains("GetCharacterTimerunningSeasonID")
-                    || msg.contains("IsCharacterTimerunningConversionAllowed")
                     || msg.contains("GetLiveRegionCharacterCopySourceRegions")
                     || msg.contains("IsTimerunningSeasonActive")
                     || msg.contains("RequestAutoRealmJoin")
@@ -1293,10 +1334,12 @@ fn character_select_builds_scrollbox_entries() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn character_select_configuration_warnings_returns_a_table() {
     test_timeout! {
         let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+        env.exec("assert(CharacterSelect, 'no glue screen')").unwrap();
 
         let warnings_type: String = env
             .eval("return type(C_ConfigurationWarnings.GetConfigurationWarnings(false))")
@@ -1715,16 +1758,7 @@ fn submit_real_character_creation(env: &WowLuaEnv) {
         .first()
         .map(|error| error.lines().next().unwrap_or_default().to_owned());
     if let Some(first_error) = first_error {
-        const EXPECTED_R79_STOP: &str = concat!(
-            "bad argument #1 to 'SetCameraZoomLevel' ",
-            "(Usage: C_CharacterCreation.SetCameraZoomLevel(zoomLevel [, keepCustomZoom]))"
-        );
-        assert_eq!(
-            first_error, EXPECTED_R79_STOP,
-            "unexpected real-control first error"
-        );
-        // Assert the exact boundary, then remain RED: this is not error tolerance.
-        panic!("R79 real Create-button RED at verified first error: {first_error}");
+        panic!("the real creation controls must raise no Lua error: {first_error}");
     }
     submission.expect("real character creation controls should submit");
     let observed: (i32, i32, String) = env
@@ -1864,18 +1898,14 @@ fn assert_creation_usage(env: &WowLuaEnv, arguments: &str, usage: &str) {
     assert!(error.to_string().contains(usage), "{error}");
 }
 
-// Stays RED until the R79 DB2-backed customization provider lands; it runs
-// under optional-tests until then and returns to the normal suite when GREEN.
+// The step Customize sends the camera zoom of the selected DB2 category to
+// `SetCameraZoomLevel`, which rejects nil.
 #[test]
 #[cfg(all(
     feature = "optional-tests",
     any(feature = "client-retail", feature = "client-wowforever")
 ))]
 fn character_creation_submit_real_controls_wait_for_host_result() {
-    // Current reachability RED (#228): customization category cameraZoomLevel is nil.
-    // Exact first line: bad argument #1 to 'SetCameraZoomLevel'
-    // (Usage: C_CharacterCreation.SetCameraZoomLevel(zoomLevel [, keepCustomZoom])).
-    // Do not tolerate/skip it or weaken the evidenced zoom argument gate.
     test_timeout! {
         let env = load_blizzard_screen(ScreenKind::CharacterSelect);
         let original_name: String = env.eval("return UnitName('player')").unwrap();
@@ -2337,12 +2367,7 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
         let first_error = env.state().borrow().lua_errors[errors_before..]
             .first().map(|error| error.lines().next().unwrap_or_default().to_owned());
         if let Some(first_error) = first_error {
-            const EXPECTED_PTR_STOP: &str = concat!(
-                "bad argument #1 to 'SetCameraZoomLevel' ",
-                "(Usage: C_CharacterCreation.SetCameraZoomLevel(zoomLevel [, keepCustomZoom]))"
-            );
-            assert_eq!(first_error, EXPECTED_PTR_STOP, "unexpected PTR first error");
-            panic!("PTR real Create-button reachability RED: {first_error}");
+            panic!("the PTR creation controls must raise no Lua error: {first_error}");
         }
         submission.expect("PTR real controls must submit");
         assert_eq!(env.eval::<String>("return UnitName('player')").unwrap(), original_name);
@@ -2736,8 +2761,10 @@ fn character_create_screen_populates_races_classes_and_customizations() {
         // Forever 1.60.1.70707 ChrClasses has nine rows.
         let expected_classes = if cfg!(feature = "client-wowforever") { 9 } else { 13 };
         assert!(class_count >= expected_classes, "expected a full class list, got {class_count}");
+        // Forever 1.60.1.70707: the Human options are in "Main" and "Appearance".
+        let expected_categories = if cfg!(feature = "client-wowforever") { 2 } else { 3 };
         assert!(
-            category_count >= 3 && option_count >= 6,
+            category_count >= expected_categories && option_count >= 6,
             "expected populated customization categories/options, got {category_count} categories and {option_count} options"
         );
         assert!(
@@ -2890,15 +2917,15 @@ fn retail_trial_boost_host_selector_selects_first_matching_row() {
 #[cfg(feature = "client-ptr")]
 fn ptr_trial_boost_level_uses_the_retail_rows_on_glue() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    let game_level: i32 = env
-        .eval("return C_CharacterCreation.GetTrialBoostStartingLevel()")
-        .expect("existing PTR fallback should remain callable");
+    let is_absent_in_game: bool = env
+        .eval("return C_CharacterCreation.GetTrialBoostStartingLevel == nil")
+        .expect("read the namespace in the game");
     env.set_screen_mode(ScreenKind::CharacterCreate);
     let glue_level: i32 = env
         .eval("return C_CharacterCreation.GetTrialBoostStartingLevel()")
         .expect("the native PTR query should be callable on Glue");
 
-    assert_eq!(game_level, 0);
+    assert!(is_absent_in_game, "the client registers it on Glue only");
     // INFERRED: PTR uses the CharacterServiceInfo rows of Retail.
     assert_eq!(glue_level, 100);
 }
@@ -3056,16 +3083,8 @@ fn retail_glue_tooltip_preserves_shared_nineslice() {
     }
 }
 
-// INFERRED applicability only; Retail consumer/assertion/input semantics are unchanged.
-#[cfg(feature = "optional-tests")]
-fn r88q_profile_active() -> bool {
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    )
-}
-
+// Each store glue module below needs the glue screen of Retail, PTR or Forever.
+// VERIFIED on Retail; INFERRED on PTR and Forever (#1283, #1306).
 // R88q original-consumer regression; inputs are explicit host fixtures.
 #[cfg(all(
     feature = "optional-tests",
@@ -3123,7 +3142,7 @@ mod storeglue_r88q_tuple {
 
 // Host input structs are simulator seams, not claims about native packet names
 // or record acquisition. Tests invoke the original selected Glue consumers.
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 mod storeglue_r88q_host {
     use super::r88q_routes::{
         self as c_store_glue, CompletionInput, VasPurchaseRecord, VasQueueCharacter,
@@ -3183,7 +3202,6 @@ mod storeglue_r88q_host {
     #[test]
     fn shared_boolean_writers_drive_original_glue_update() {
         test_timeout! {
-            if !r88q_profile_active() { return; }
             let env = fixture();
             assert_records(&env);
             assert_original_owners(&env);
@@ -3212,7 +3230,6 @@ mod storeglue_r88q_host {
     #[test]
     fn queue_requests_and_responses_drive_original_rows_and_event_owner() {
         test_timeout! {
-            if !r88q_profile_active() { return; }
             let env = fixture();
             assert_records(&env);
             install_listener(&env);
@@ -3253,7 +3270,6 @@ mod storeglue_r88q_host {
     #[test]
     fn bulk_receive_replaces_before_original_glue_event_observation() {
         test_timeout! {
-            if !r88q_profile_active() { return; }
             let env = fixture();
             assert_records(&env);
             install_listener(&env);
@@ -3270,7 +3286,6 @@ mod storeglue_r88q_host {
     #[test]
     fn removal_copies_separate_errors_before_post_removal_state_notification() {
         test_timeout! {
-            if !r88q_profile_active() { return; }
             let env = fixture();
             assert_records(&env);
             install_listener(&env);
@@ -3331,7 +3346,6 @@ mod storeglue_r88q_host {
     #[test]
     fn completion_notification_is_zero_payload_and_not_proof_of_ready() {
         test_timeout! {
-            if !r88q_profile_active() { return; }
             let env = fixture();
             assert_records(&env);
             exercise_initial_completion_consumer(&env);
@@ -3346,7 +3360,7 @@ mod storeglue_r88q_host {
 
 // Original consumer calls and assertions, unchanged while extracting constants.
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_03: &str = r#"
             local stateA, errorsA, productA = CharacterSelectListUtil.GetVASInfoForGUID('Player-1-a1')
             local stateB, errorsB, productB = CharacterSelectListUtil.GetVASInfoForGUID('Player-2-b2')
@@ -3357,7 +3371,7 @@ const R88Q_LUA_03: &str = r#"
             assert(stateNone == 0 and type(errorsNone) == 'table' and #errorsNone == 0)
         "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_04: &str = r#"
             R88qEvents = {}
             R88qListener = CreateFrame('Frame')
@@ -3375,7 +3389,7 @@ const R88Q_LUA_04: &str = r#"
             end)
         "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_05: &str = r#"
             for _, callback in ipairs({CharacterSelectFrameMixin.OnShow,
                     CharacterSelectFrameMixin.OnUpdate, CharacterSelectFrameMixin.OnEvent}) do
@@ -3385,7 +3399,7 @@ const R88Q_LUA_05: &str = r#"
                 find('CharacterSelectListUtil.lua', 1, true))
         "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_06: &str = r#"
                 C_StoreSecure.SetDisconnectOnLogout(false)
                 assert(not C_StoreGlue.GetDisconnectOnLogout())
@@ -3406,7 +3420,7 @@ const R88Q_LUA_06: &str = r#"
                 assert(not C_StoreGlue.GetVASProductReady())
             "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_07: &str = r#"
             R88qRows = {}
             for index, guid in ipairs({'Player-1-a1','Player-2-b2','Player-3-c3'}) do
@@ -3422,7 +3436,7 @@ const R88Q_LUA_07: &str = r#"
             end
         "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_08: &str = r#"
                 assert(#R88qEvents == 2)
                 for i, expected in ipairs({{'Player-1-a1',-17},{'Player-2-b2',29}}) do
@@ -3440,7 +3454,7 @@ const R88Q_LUA_08: &str = r#"
                 assert(sn == 0 and type(en) == 'table' and #en == 0)
             "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_09: &str = r#"
             R88qRows['Player-1-a1']:UpdateCharacterDisplayInfo()
             R88qRows['Player-2-b2']:UpdateCharacterDisplayInfo()
@@ -3449,7 +3463,7 @@ const R88Q_LUA_09: &str = r#"
             assert(#R88qEvents == 0)
         "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_10: &str = r#"
                 local stateA = CharacterSelectListUtil.GetVASInfoForGUID('Player-1-a1')
                 local stateB = CharacterSelectListUtil.GetVASInfoForGUID('Player-2-b2')
@@ -3463,14 +3477,14 @@ const R88Q_LUA_10: &str = r#"
                 assert(stateB == 2 and stateAbsent == 0)
             "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_11: &str = r#"
                 assert(#R88qEvents == 2 and R88qEvents[2].event == 'VAS_CHARACTER_STATE_CHANGED')
                 assert(R88qEvents[2].pa == 0 and R88qEvents[2].sa == 0 and #R88qEvents[2].ea == 0)
                 assert(R88qEvents[2].pb == 0 and R88qEvents[2].sb == 0 and #R88qEvents[2].eb == 0)
             "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_12: &str = r#"
                 assert(#R88qEvents == 1 and R88qEvents[1].event == 'VAS_CHARACTER_STATE_CHANGED')
                 assert(R88qBeforeA[1] == 3 and R88qBeforeA[3].productID == 2003)
@@ -3483,13 +3497,13 @@ const R88Q_LUA_12: &str = r#"
                 assert(event.pn == 0 and event.sn == 0 and #event.en == 0)
             "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_13: &str = r#"
                 assert(#R88qEvents == 2 and R88qEvents[2].event == 'VAS_CHARACTER_STATE_CHANGED')
                 assert(R88qEvents[2].pa == 0 and R88qEvents[2].pb == 0)
             "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_LUA_14: &str = r#"
                 CharacterServicesMaster.pendingGuid = 'completion-consumer-probe'
                 CharacterSelectFrameMixin.OnUpdate(CharacterSelect, 0)
@@ -3502,7 +3516,7 @@ const R88Q_LUA_14: &str = r#"
                 assert(CharacterServicesMaster.pendingGuid == nil)
             "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_REMOVAL_BEFORE: &str = r#"
     R88qBeforeA = {CharacterSelectListUtil.GetVASInfoForGUID('Player-1-a1')}
     R88qBeforeB = {CharacterSelectListUtil.GetVASInfoForGUID('Player-2-b2')}
@@ -3533,14 +3547,18 @@ fn seed_r88q_product_inputs(env: &WowLuaEnv) {
 }
 
 // Other profiles still expose the compatibility bootstrap's Lua product table.
-#[cfg(all(feature = "optional-tests", not(feature = "retail-12-1-5")))]
+#[cfg(all(
+    feature = "optional-tests",
+    modern_retail_api,
+    not(feature = "retail-12-1-5")
+))]
 fn seed_r88q_product_inputs(env: &WowLuaEnv) {
     env.exec(
         "__wow_store_state.productsByID[189] = {productID=189, sharedData={name='Fixture B'}}",
     )
     .expect("seed explicit host product input for original Glue consumers");
 }
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 mod r88q_routes {
     pub use super::r88q_receive::{
         receive_bulk, receive_completion, receive_queue_response, receive_removal,
@@ -3594,7 +3612,7 @@ mod r88q_routes {
     }
 }
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 mod r88q_receive {
     pub use wow_ui_sim::c_api::c_store_glue::{
         receive_bulk, receive_completion, receive_queue_response, receive_removal,
@@ -3603,15 +3621,12 @@ mod r88q_receive {
 // Supplemental direct API contract, not the frozen original-consumer RED selector.
 // Each independent fixture proves two distinct original consumer records plus
 // absence before exercising the supplementary contract.
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 mod storeglue_r88q_supplemental {
     use super::*;
     use rilua::LuaApiMut;
     use wow_ui_sim::c_api::store_glue_model::{RestrictedExecution, VasPurchaseRecord};
 
-    fn active() -> bool {
-        r88q_profile_active()
-    }
     fn fixture() -> common::LockedEnv {
         let env = load_blizzard_screen(ScreenKind::CharacterSelect);
         seed_r88q_product_inputs(&env);
@@ -3649,7 +3664,6 @@ mod storeglue_r88q_supplemental {
     #[test]
     fn supplemental_guid_arguments_signed_errors_and_dual_publication() {
         test_timeout! {
-            if !active() { return; }
             let env=fixture();
             env.exec(R88Q_CONTRACT_ARGUMENTS).unwrap();
             env.exec(R88Q_CONTRACT_SIGNED_PUBLICATION).unwrap();
@@ -3658,7 +3672,6 @@ mod storeglue_r88q_supplemental {
     #[test]
     fn supplemental_execution_metadata_precedes_parser_and_store() {
         test_timeout! {
-            if !active() { return; }
             let env=fixture();
             restrict(&env);
             env.exec(R88Q_CONTRACT_RESTRICTED).unwrap();
@@ -3678,7 +3691,6 @@ mod storeglue_r88q_supplemental {
     #[test]
     fn supplemental_pending_error_does_not_rollback_successful_store() {
         test_timeout! {
-            if !active() { return; }
             let env=fixture();
             pending_ready(&env);
             pending_disconnect(&env);
@@ -3712,7 +3724,6 @@ mod storeglue_r88q_supplemental {
     #[test]
     fn supplemental_secret_denials_use_only_explicit_access_metadata() {
         test_timeout! {
-            if !active() { return; }
             let env=fixture();
             // None is a neutral host seam. No native behavior is asserted for it.
             assert!(env.state().borrow().store_glue.secret_access_mode.is_none());
@@ -3751,7 +3762,6 @@ mod storeglue_r88q_supplemental {
     #[test]
     fn supplemental_queue_matches_advance_while_disconnected_and_submit_on_reconnect() {
         test_timeout! {
-            if !active() { return; }
             let env = fixture();
             seed_queue_inputs(&env);
             env.exec("C_StoreGlue.RequestCharacterQueueTime('Player-1-a1'); C_StoreGlue.RequestCharacterQueueTime('Player-1-a1'); C_StoreGlue.RequestCharacterQueueTime('Player-2-b2')").unwrap();
@@ -3786,7 +3796,6 @@ mod storeglue_r88q_supplemental {
     #[test]
     fn supplemental_queue_response_empty_identity_is_nil_and_unmatched_is_silent() {
         test_timeout! {
-            if !active() { return; }
             let env = fixture();
             seed_queue_inputs(&env);
             env.exec(R88Q_CONTRACT_QUEUE_LISTENER).unwrap();
@@ -3812,7 +3821,6 @@ mod storeglue_r88q_supplemental {
     #[test]
     fn supplemental_service_update_requires_explicit_host_permission() {
         test_timeout! {
-            if !active() { return; }
             let env = fixture();
             env.state().borrow_mut().store_glue.callbacks.state_changed = true;
             env.exec(R88Q_CONTRACT_SERVICE_LISTENER).unwrap();
@@ -3837,7 +3845,7 @@ mod storeglue_r88q_supplemental {
         lua.state_mut().pop();
     }
 }
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_CONTRACT_RECORDS: &str = r#"
     local a, ae, ap = CharacterSelectListUtil.GetVASInfoForGUID('Player-1-a1')
     local b, be, bp = CharacterSelectListUtil.GetVASInfoForGUID('Player-2-b2')
@@ -3846,7 +3854,7 @@ const R88Q_CONTRACT_RECORDS: &str = r#"
     assert(b==4 and bp.productID==189 and type(be)=='table' and #be==0)
     assert(n==0 and type(ne)=='table' and #ne==0)
 "#;
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_CONTRACT_ARGUMENTS: &str = r#"
     local function reject(...)
         for _, api in ipairs({
@@ -3871,7 +3879,7 @@ const R88Q_CONTRACT_ARGUMENTS: &str = r#"
         assert(select('#',setter(false))==0)
     end
 "#;
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_CONTRACT_SIGNED_PUBLICATION: &str = r#"
     assert(type(__secureenv)=='table')
     assert(type(rawget(__secureenv,'C_StoreGlue'))=='table')
@@ -3900,7 +3908,7 @@ const R88Q_CONTRACT_SIGNED_PUBLICATION: &str = r#"
     C_StoreSecure.SetDisconnectOnLogout(false)
     assert(not __secureenv.C_StoreGlue.GetDisconnectOnLogout())
 "#;
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_CONTRACT_RESTRICTED: &str = r#"
     -- Explicit restriction metadata, not Lua taint, must precede missing-argument errors.
     assert(select('#',C_StoreSecure.SetVASProductReady())==0)
@@ -3908,7 +3916,7 @@ const R88Q_CONTRACT_RESTRICTED: &str = r#"
     assert(select('#',C_StoreSecure.SetDisconnectOnLogout(nil))==0)
     assert(select('#',C_StoreSecure.SetDisconnectOnLogout(false))==0)
 "#;
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_CONTRACT_SECRET_MODE_ONE: &str = r#"
     local p,s,e=C_StoreGlue.GetVASPurchaseStateInfo(R88qSecret)
     assert(p==2003 and s==3 and e[1]==17)
@@ -3919,7 +3927,7 @@ const R88Q_CONTRACT_SECRET_MODE_ONE: &str = r#"
     debug.setobjecttaint(denied,'R88qContractFixture');denied()
 "#;
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_CONTRACT_QUEUE_LISTENER: &str = r#"
     R88qSupplementQueue = {}
     local frame = CreateFrame('Frame')
@@ -3930,7 +3938,7 @@ const R88Q_CONTRACT_QUEUE_LISTENER: &str = r#"
     end)
     R88qSupplementQueueFrame = frame
 "#;
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_CONTRACT_QUEUE_RESULTS: &str = r#"
     assert(#R88qSupplementQueue == 3)
     local a,b,empty = unpack(R88qSupplementQueue)
@@ -3938,7 +3946,7 @@ const R88Q_CONTRACT_QUEUE_RESULTS: &str = r#"
     assert(b.argc==2 and b.guid=='Player-2-b2' and b.value==29)
     assert(empty.argc==2 and empty.guid==nil and empty.value==-31)
 "#;
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_CONTRACT_SERVICE_LISTENER: &str = r#"
     R88qSupplementService = {}
     local frame = CreateFrame('Frame')
@@ -3951,7 +3959,7 @@ const R88Q_CONTRACT_SERVICE_LISTENER: &str = r#"
     end)
     R88qSupplementServiceFrame = frame
 "#;
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const R88Q_CONTRACT_SERVICE_RESULTS: &str = r#"
     assert(#R88qSupplementService==2)
     local first,second = unpack(R88qSupplementService)
@@ -3965,17 +3973,13 @@ const R88Q_CONTRACT_SERVICE_RESULTS: &str = r#"
 
 // R88w native contracts exercised through selected original Glue consumers.
 // R88w consumer/assertion bodies stay identical across the thin host-route adapters.
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 mod storeglue_r88w {
     use super::*;
     use wow_ui_sim::c_api::store_glue_model::VasPurchaseRecord;
     const A: &str = "Player-1-a1";
     const B: &str = "Player-2-b2";
     const N: &str = "Player-3-c3";
-    fn active() -> bool {
-        // VERIFIED Retail; INFERRED PTR/Forever applicability (#1283/#1306).
-        r88q_profile_active()
-    }
     fn record(product_id: i32, state: i32, errors: &[i32]) -> VasPurchaseRecord {
         VasPurchaseRecord {
             product_id,
@@ -4009,7 +4013,6 @@ mod storeglue_r88w {
     #[test]
     fn error_notification_is_zero_payload_before_record_removal_including_lookup_miss() {
         test_timeout! {
-            if !active() {return;}
             let env=fixture();
             r88w_input::remove(&env,A,0,vec![51,0,-4]);
             env.exec("R88wCountAfterA=#R88wEvents").unwrap();
@@ -4024,7 +4027,6 @@ mod storeglue_r88w {
     #[test]
     fn native_shared_error_copy_gate_replaces_and_clears_independently_of_record_match() {
         test_timeout! {
-            if !active() {return;}
             let env=fixture();
             let mut snapshots=Vec::new();
             for (state,errors) in [(0,vec![0,29]),(1,vec![51,0,-4]),(0,vec![-37]),(1,vec![]),(0,vec![19])] {
@@ -4047,7 +4049,6 @@ mod storeglue_r88w {
     #[test]
     fn bulk_state_changed_is_single_zero_payload_after_full_replacement_and_empty_list() {
         test_timeout! {
-            if !active() {return;}
             let env=fixture();
             r88w_input::bulk(&env,vec![(A.into(),record(189,6,&[31])),(B.into(),record(2003,2,&[-23]))]);
             env.exec("R88wBulkA=CharacterSelectListUtil.GetVASInfoForGUID('Player-1-a1'); R88wBulkB=CharacterSelectListUtil.GetVASInfoForGUID('Player-2-b2'); R88wBulkCount=#R88wEvents").unwrap();
@@ -4059,7 +4060,6 @@ mod storeglue_r88w {
     #[test]
     fn removal_state_changed_is_zero_payload_only_after_matching_removal() {
         test_timeout! {
-            if !active() {return;}
             let env=fixture();
             r88w_input::remove(&env,N,0,vec![]);
             r88w_input::remove(&env,A,0,vec![]);
@@ -4070,7 +4070,6 @@ mod storeglue_r88w {
     #[test]
     fn service_state_changed_is_zero_payload_after_permitted_update_only() {
         test_timeout! {
-            if !active() {return;}
             let env=fixture();
             r88w_input::service(&env,N,record(189,6,&[31]),None);
             r88w_input::service(&env,A,record(189,6,&[31]),Some(true));
@@ -4087,7 +4086,6 @@ mod storeglue_r88w {
     #[test]
     fn shared_error_reader_original_message_consumer_sees_sorted_unique_snapshots() {
         test_timeout! {
-            if !active() {return;}
             let env=fixture();
             env.exec(R88W_READER_CAPTURE).unwrap();
             let a=probe_reader(&env,"a",A,vec![-3,-7,-3]);
@@ -4104,7 +4102,6 @@ mod storeglue_r88w {
     #[test]
     fn shared_error_reader_entry_rejection_returns_no_values_without_reading_source() {
         test_timeout! {
-            if !active() {return;}
             let env=fixture();
             r88w_input::set_entry_rejected(&env,true);
             let a=denied_probe(&env,A,vec![-3,-7,-3]);
@@ -4126,7 +4123,6 @@ mod storeglue_r88w {
     #[test]
     fn shared_error_reader_sorts_source_before_pending_error_without_reducing_count() {
         test_timeout! {
-            if !active() {return;}
             let env=fixture();
             let a=pending_probe(&env,A,vec![-3,-7,-3]);
             let b=pending_probe(&env,B,vec![-2,-11,-2,-11]);
@@ -4245,7 +4241,7 @@ mod storeglue_r88w {
 }
 
 // Original-consumer integration, R88w.w2 / disposition #1310. Draft, uncompiled.
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 mod storeglue_r88w_guid {
     use super::*;
     fn fixture(a: &str, b: &str) -> common::LockedEnv {
@@ -4265,7 +4261,6 @@ mod storeglue_r88w_guid {
     #[test]
     fn ordinary_ascii_case_and_numeric_spelling_reach_two_original_records() {
         test_timeout! {
-            if !r88q_profile_active() {return;}
             let env=fixture("Player-1-a1","Player-2-b2");
             capture(&env,"pLaYeR-0001-00A1",1);
             capture(&env,"PLAYER-0002-0xB2",2);
@@ -4276,7 +4271,6 @@ mod storeglue_r88w_guid {
     #[test]
     fn player_native_trailing_and_hex_prefix_advance_examples_reach_original_records() {
         test_timeout! {
-            if !r88q_profile_active() {return;}
             let env=fixture("Player-1-12","Player-2-0");
             capture(&env,"Player-1-12-FF",1);
             capture(&env,"Player-2-0xZ",2);
@@ -4287,7 +4281,6 @@ mod storeglue_r88w_guid {
     #[test]
     fn party_zero_hex_and_verified_lmmparty_kind_alias_reach_original_records() {
         test_timeout! {
-            if !r88q_profile_active() {return;}
             let env=fixture("Party-1-2-0","Party-3-4-a1");
             capture(&env,"Party-1-2-Z",1);
             capture(&env,"LMMParty-3-4-A1",2);
@@ -4298,7 +4291,6 @@ mod storeglue_r88w_guid {
     #[test]
     fn opaque_exact_case_wrapping_and_empty_alias_fallback_reach_original_records() {
         test_timeout! {
-            if !r88q_profile_active() {return;}
             let env=fixture("Player-1-a1","Player-2-b2");
             input::opaque_aliases(&env,"Player-1-a1","Player-2-b2");
             capture(&env,"Opaque-4294967297",1);
@@ -4314,7 +4306,6 @@ mod storeglue_r88w_guid {
     #[test]
     fn bounded_player_and_party_decimal_limits_do_not_fabricate_matching_records() {
         test_timeout! {
-            if !r88q_profile_active() {return;}
             let env=fixture("Player-65535-a1","Party-65535-4294967295-b2");
             capture(&env,"PLAYER-65535-A1",1);
             capture(&env,"party-65535-4294967295-B2",2);
@@ -4719,6 +4710,131 @@ fn original_warband_group_scene_tracks_supplied_records() {
             )
         );
     }
+}
+
+/// Clicks the header of the first group row and returns the stored state, the shown state
+/// of the row and the state in a new list.
+#[cfg(modern_retail_api)]
+const CLICK_GROUP_HEADER: &str = r#"
+    local row
+    CharacterSelectCharacterFrame.ScrollBox:ForEachFrame(function(frame)
+        if frame.groupButtons then row = row or frame end
+    end)
+    assert(row, 'no group row')
+    assert(row.Header:IsEnabled(), 'the header is disabled')
+    row.Header:Click()
+    local stored = GetCharacterListGroupsInfo()[1].isCollapsed
+    local contents = row.Contents:IsShown()
+    CharacterSelectCharacterFrame:UpdateCharacterSelection()
+    local first
+    CharacterSelectCharacterFrame.ScrollBox:ForEachElementData(function(data)
+        first = first or data
+    end)
+    return stored, contents, first.isGroup and first.collapsed
+"#;
+
+#[test]
+#[cfg(modern_retail_api)]
+fn click_on_a_group_header_stores_the_collapsed_state() {
+    use wow_ui_sim::lua_api::globals::real::glue_state::CharacterGroupInput;
+    // The photosensitivity screen hides the list until the player has seen it.
+    let env = load_blizzard_screen_before_workarounds(ScreenKind::CharacterSelect, |env| {
+        env.exec("SetCVar('showPhotosensitivityWarning', LE_EXPANSION_LEVEL_CURRENT)")
+            .unwrap();
+        env.state().borrow_mut().glue_state.character_groups = vec![CharacterGroupInput {
+            group_id: 7,
+            name: "Expedition".into(),
+            warband_scene_id: 0,
+            random_warband_scene_id: 0,
+            num_char_slots: 2,
+            char_start_index: 1,
+            is_collapsed: false,
+        }];
+    });
+    let click = || -> (bool, bool, bool) { env.eval(CLICK_GROUP_HEADER).unwrap() };
+    assert_eq!(click(), (true, false, true), "first click collapses");
+    assert_eq!(click(), (false, true, false), "second click expands");
+}
+
+#[cfg(modern_retail_api)]
+fn env_with_character_groups() -> WowLuaEnv {
+    use wow_ui_sim::lua_api::globals::real::glue_state::CharacterGroupInput;
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(ScreenKind::Login);
+    env.state().borrow_mut().glue_state.character_groups = [7, 9]
+        .map(|group_id| CharacterGroupInput {
+            group_id,
+            name: format!("Group {group_id}"),
+            warband_scene_id: 0,
+            random_warband_scene_id: 0,
+            num_char_slots: 2,
+            char_start_index: 1,
+            is_collapsed: false,
+        })
+        .into();
+    env
+}
+
+#[test]
+#[cfg(modern_retail_api)]
+fn collapsed_state_changes_only_the_named_group() {
+    let env = env_with_character_groups();
+    env.exec(
+        r#"
+        local function check(first, second)
+            local groups = GetCharacterListGroupsInfo()
+            assert(groups[1].isCollapsed == first and groups[2].isCollapsed == second)
+        end
+        assert(select('#', SetWarbandGroupCollapsedState(9, true)) == 0)
+        SetWarbandGroupCollapsedState(11, true)
+        SetWarbandGroupCollapsedState(-9, false)
+        check(false, true)
+        SetWarbandGroupCollapsedState('9', false)
+        SetWarbandGroupCollapsedState(7, 0)
+        check(true, false)
+        "#,
+    )
+    .unwrap();
+    env.set_screen_mode(ScreenKind::Game);
+    env.exec("assert(SetWarbandGroupCollapsedState == nil)")
+        .unwrap();
+}
+
+#[test]
+#[cfg(modern_retail_api)]
+fn collapsed_state_needs_both_arguments() {
+    env_with_character_groups()
+        .exec(
+            r#"
+            local function fails(...)
+                local ok, message = pcall(SetWarbandGroupCollapsedState, ...)
+                local usage = 'Usage: SetWarbandGroupCollapsedState(groupID, isCollapsed)'
+                assert(not ok and message:find(usage, 1, true), tostring(message))
+            end
+            fails()
+            fails(nil, true)
+            fails('group', true)
+            fails(2147483648, true)
+            fails(7, nil)
+            "#,
+        )
+        .unwrap();
+}
+
+/// VERIFIED (Retail and Forever, answer 285 part 2); UNKNOWN for PTR.
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn a_missing_collapsed_state_expands_the_group_before_the_error() {
+    let is_collapsed: bool = env_with_character_groups()
+        .eval(
+            r#"
+            SetWarbandGroupCollapsedState(7, true)
+            assert(not pcall(SetWarbandGroupCollapsedState, 7))
+            return GetCharacterListGroupsInfo()[1].isCollapsed
+            "#,
+        )
+        .unwrap();
+    assert!(!is_collapsed);
 }
 
 #[test]

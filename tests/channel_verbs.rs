@@ -119,6 +119,7 @@ fn chat_info_channel_identifier_matches_joined_channel() {
 // ── ChannelLeave ──────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn channel_leave_removes_channel() {
     let env = env();
     env.exec(
@@ -239,6 +240,7 @@ fn channel_moderator_and_unmoderator_round_trip() {
 // ── SwapChatChannelLinks ──────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn swap_chat_channel_links_swaps_positions() {
     let env = env();
     env.exec(
@@ -255,6 +257,7 @@ fn swap_chat_channel_links_swaps_positions() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn swap_chat_channel_links_out_of_range_is_noop() {
     let env = env();
     env.exec(

@@ -1,7 +1,7 @@
 //! `C_Spell` flyout/spell-book probes consumed by Blizzard_ActionBar.
 //!
 //! - `GetSpellTradeSkillLink` reads `state.spell_trade_skill_links`.
-//! - `GetSpellIDForSpellIdentifier` resolves through `state.spell_id_aliases`, then the spellbook.
+//! - `GetSpellIDForSpellIdentifier` resolves the names of the spellbooks.
 //! - `IsCurrentSpell` reads `state.casting.spell_id`.
 //! - `GetSpellLossOfControlCooldownInfo` reads `state.spell_loss_of_control`.
 
@@ -43,7 +43,7 @@ fn trade_skill_link_invalid_input_returns_nil() {
 }
 
 #[test]
-fn id_for_identifier_passes_numeric_through_when_no_alias() {
+fn id_for_identifier_passes_numeric_through() {
     let env = env();
     let result: i64 = env
         .eval("return C_Spell.GetSpellIDForSpellIdentifier(133)")
@@ -52,33 +52,31 @@ fn id_for_identifier_passes_numeric_through_when_no_alias() {
 }
 
 #[test]
-fn id_for_identifier_resolves_numeric_alias() {
-    let env = env();
-    env.state()
-        .borrow_mut()
-        .spell_id_aliases
-        .insert("100".into(), 200);
-    let result: i64 = env
-        .eval("return C_Spell.GetSpellIDForSpellIdentifier(100)")
+fn id_for_identifier_reads_an_id_or_a_link_as_given() {
+    env()
+        .exec(
+            r#"
+            local resolve = C_Spell.GetSpellIDForSpellIdentifier
+            assert(resolve("133") == 133, "number text")
+            assert(resolve("spell:133") == 133, "short link")
+            assert(resolve("|cff71d5ff|Hspell:133:0|h[Flash of Light]|h|r") == 133, "link")
+            "#,
+        )
         .unwrap();
-    assert_eq!(result, 200, "registered alias should resolve");
 }
 
 #[test]
-fn id_for_identifier_resolves_name_alias_case_insensitive() {
+fn id_for_identifier_resolves_name_case_insensitive() {
     let env = env();
-    env.state()
-        .borrow_mut()
-        .spell_id_aliases
-        .insert("fireball".into(), 133);
-    let from_lower: i64 = env
-        .eval(r#"return C_Spell.GetSpellIDForSpellIdentifier("fireball")"#)
-        .unwrap();
-    let from_mixed: i64 = env
-        .eval(r#"return C_Spell.GetSpellIDForSpellIdentifier("FireBall")"#)
-        .unwrap();
-    assert_eq!(from_lower, 133);
-    assert_eq!(from_mixed, 133, "name lookup should be case-insensitive");
+    let id_of = |name: &str| -> i64 {
+        env.eval(&format!(
+            r#"return C_Spell.GetSpellIDForSpellIdentifier("{name}")"#
+        ))
+        .unwrap()
+    };
+    let exact = id_of("Flash of Light");
+    assert_eq!(id_of("flash of light"), exact);
+    assert_eq!(id_of("FLASH of light"), exact);
 }
 
 /// Clean room answer 117: the spellbook names, then the override of the spell.
@@ -118,7 +116,7 @@ fn id_for_identifier_unknown_name_is_nil() {
         .unwrap();
     assert!(
         result.is_none(),
-        "string input without alias should return nil"
+        "a name that is not known should return nil"
     );
 }
 
@@ -151,6 +149,7 @@ fn is_current_spell_matches_casting_state() {
         cast_id: 1,
         empower: None,
         delay_time: 0.0,
+        item: None,
     });
     let matches: bool = env.eval("return C_Spell.IsCurrentSpell(133)").unwrap();
     let other: bool = env.eval("return C_Spell.IsCurrentSpell(999)").unwrap();
@@ -173,6 +172,7 @@ fn flyout_update_state_branches_on_current_spell() {
         cast_id: 1,
         empower: None,
         delay_time: 0.0,
+        item: None,
     });
     let (checked_match, checked_other): (bool, bool) = env
         .eval(

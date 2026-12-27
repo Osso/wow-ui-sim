@@ -11,7 +11,7 @@
 //!   wow-cli screenshot -o out.webp   # Render screenshot via running server
 //!   wow-cli extract-textures         # Extract textures to WebP (standalone)
 //!   wow-cli convert-texture foo.BLP  # Convert single BLP to WebP (standalone)
-//!   wow-cli generate spells          # Regenerate crates/sim-data/data/spells.rs from CSVs
+//!   wow-cli generate spells          # Regenerate the spell descriptions from CSVs
 //!   wow-cli generate global-colors   # Regenerate Retail GlobalColor DB2 rows
 //!   wow-cli startup-intern-stats      # Measure startup intern-string churn
 //!   wow-cli global-slot-coverage      # Report Track 3 slot coverage after bootstrap
@@ -30,8 +30,6 @@ mod gen_manifest;
 mod gen_map_art;
 mod gen_patch_api_docs;
 mod gen_quest_poi;
-#[path = "../../../crates/sim-data/data/gen_spell_names.rs"]
-mod gen_spell_names;
 mod gen_spells;
 mod gen_teleport_selection;
 mod gen_traits;
@@ -273,10 +271,8 @@ struct AuditApiArgs {
 enum GenerateTarget {
     /// Compare pinned generated Blizzard API documentation snapshots
     PatchApiDocs(gen_patch_api_docs::Options),
-    /// Generate crates/sim-data/data/spells.rs from SpellName/Spell/SpellMisc CSVs
+    /// Generate crates/sim-data/data/spell_descriptions.rs from the spell CSVs
     Spells(gen_spells::Options),
-    /// Generate the small Retail name-only spell supplement
-    SpellNames,
     /// Generate shared item data or profile-pinned full item effects
     Items(gen_items::Options),
     /// Generate crates/sim-data-profile/data/atlas.rs from UiTextureAtlas CSVs
@@ -408,7 +404,6 @@ fn run_generator(target: GenerateTarget) {
     let result = match target {
         GenerateTarget::PatchApiDocs(options) => gen_patch_api_docs::run(options),
         GenerateTarget::Spells(options) => gen_spells::run(options),
-        GenerateTarget::SpellNames => gen_spell_names::run(),
         GenerateTarget::Items(options) => gen_items::run(options),
         GenerateTarget::Atlas(options) => gen_atlas::run(options),
         GenerateTarget::Currencies => gen_currencies::run(),

@@ -65,11 +65,17 @@ fn has_hearthstone(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn use_hearthstone(state: &mut LuaState) -> LuaResult<u32> {
-    let used = {
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        carried_hearthstone_slot(&sim).is_some_and(|(bag, slot)| {
-            super::container_inventory::try_submit_container_use(&mut sim, bag, slot)
-        })
+    use super::item_location::ItemSlot;
+    use super::item_spell::{item_cast::submit_item_use, item_equip::is_locked_at};
+    let slot = {
+        let sim = borrow_state(state)?;
+        carried_hearthstone_slot(&sim)
+            .map(|(bag, slot)| ItemSlot::Bag(bag, slot))
+            .filter(|&slot| !is_locked_at(&sim, slot))
+    };
+    let used = match slot {
+        Some(slot) => submit_item_use(state, slot, None)?,
+        None => false,
     };
     state.push(Val::Bool(used));
     Ok(1)

@@ -6,12 +6,11 @@ use super::{
 };
 use crate::render::font::{LineRule, WowFontSystem, ceil_to_pixel, line_metrics};
 #[cfg(feature = "gui")]
-use crate::render::glyph::{InlineTextRequest, InlineTextRun};
-#[cfg(feature = "gui")]
-use crate::render::inline_layout::lay_out_block;
-#[cfg(feature = "gui")]
+use crate::render::glyph::InlineTextRequest;
+use crate::render::indented_wrap::wrap_limit;
+use crate::render::inline_layout::{InlineLayoutSpec, InlineTextRun, lay_out_block};
 use crate::render::inline_markup::has_inline_icons;
-use crate::widget::{Frame, TextJustify};
+use crate::widget::Frame;
 
 pub struct LaidOutBlock {
     pub block: Block,
@@ -106,7 +105,6 @@ fn shape_block(
     (width, rule): (f32, LineRule),
     fonts: &mut WowFontSystem,
 ) -> f32 {
-    #[cfg(feature = "gui")]
     if has_inline_icons(&block.marked) {
         return shape_icon_block(block, style, (width, rule), fonts);
     }
@@ -125,7 +123,11 @@ fn shape_text_block(
     let attrs = fonts.attrs_owned(style.font.as_deref());
     let metrics = cosmic_text::Metrics::new(style.font_size, line.height);
     let mut buffer = cosmic_text::Buffer::new(&mut fonts.font_system, metrics);
-    buffer.set_size(&mut fonts.font_system, Some(width.max(1.0)), None);
+    buffer.set_size(
+        &mut fonts.font_system,
+        Some(wrap_limit(width.max(1.0))),
+        None,
+    );
     buffer.set_text(
         &mut fonts.font_system,
         &block.text,
@@ -143,6 +145,27 @@ fn shape_text_block(
         })
 }
 
+/// How the lines of a block with inline icons break. `scale` is in screen
+/// pixels per UI unit.
+fn block_layout_spec<'a>(
+    style: &'a TextStyle,
+    runs: &'a [InlineTextRun<'a>],
+    wrap_width: f32,
+    (scale, rule): (f32, LineRule),
+) -> InlineLayoutSpec<'a> {
+    InlineLayoutSpec {
+        runs,
+        font_path: style.font.as_deref(),
+        font_size: style.font_size * scale,
+        icon_scale: scale,
+        wrap_width,
+        word_wrap: true,
+        max_lines: 0,
+        rule,
+        indent: 0.0,
+    }
+}
+
 /// The request that lays out and draws a block with inline icons, by the
 /// function FontStrings use. `scale` is in screen pixels per UI unit.
 #[cfg(feature = "gui")]
@@ -152,29 +175,29 @@ pub fn block_inline_request<'a>(
     bounds: iced::Rectangle,
     (scale, rule): (f32, LineRule),
 ) -> InlineTextRequest<'a> {
+    let spec = block_layout_spec(style, runs, bounds.width, (scale, rule));
     InlineTextRequest {
-        runs,
+        runs: spec.runs,
         bounds,
-        font_path: style.font.as_deref(),
-        font_size: style.font_size * scale,
-        icon_scale: scale,
-        justify_h: TextJustify::from_wow_str(&style.justify_h),
-        justify_v: TextJustify::Left,
-        word_wrap: true,
-        max_lines: 0,
+        font_path: spec.font_path,
+        font_size: spec.font_size,
+        icon_scale: spec.icon_scale,
+        justify_h: crate::widget::TextJustify::from_wow_str(&style.justify_h),
+        justify_v: crate::widget::TextJustify::Left,
+        word_wrap: spec.word_wrap,
+        max_lines: spec.max_lines,
         spacing: style.spacing * scale,
-        rule,
+        rule: spec.rule,
         glyph_tex_index: crate::render::shader::GLYPH_ATLAS_TEX_INDEX,
         shadow_color: None,
         shadow_offset: (0.0, 0.0),
         outline: crate::widget::TextOutline::None,
         alpha: 1.0,
-        indent: 0.0,
+        indent: spec.indent,
     }
 }
 
 /// Height of a block with inline icons.
-#[cfg(feature = "gui")]
 fn shape_icon_block(
     block: &Block,
     style: &TextStyle,
@@ -185,8 +208,60 @@ fn shape_icon_block(
         text: &block.marked,
         color: [1.0; 4],
     }];
-    let bounds = iced::Rectangle::new(iced::Point::ORIGIN, iced::Size::new(width.max(1.0), 0.0));
-    let request = block_inline_request(style, &runs, bounds, (1.0, rule));
-    lay_out_block(fonts, &Default::default(), &request.layout_spec())
-        .map_or(0.0, |block| block.total_height(request.line_spacing()))
+    let spec = block_layout_spec(style, &runs, width.max(1.0), (1.0, rule));
+    let spacing =
+        line_metrics(style.font_size, style.spacing, rule).map_or(0.0, |line| line.spacing);
+    lay_out_block(fonts, &Default::default(), &spec)
+        .map_or(0.0, |block| block.total_height(spacing))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const RULE: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
+
+    fn block(text: &str) -> Block {
+        parse_document(&format!("<p>{text}</p>"), "|H%s|h%s|h").remove(0)
+    }
+
+    fn style() -> TextStyle {
+        TextStyle {
+            font_size: 14.0,
+            ..TextStyle::default()
+        }
+    }
+
+    fn icon_line_width(block: &Block, fonts: &mut WowFontSystem) -> f32 {
+        let style = style();
+        let runs = [InlineTextRun {
+            text: &block.marked,
+            color: [1.0; 4],
+        }];
+        let spec = block_layout_spec(&style, &runs, 1000.0, (1.0, RULE));
+        lay_out_block(fonts, &Default::default(), &spec)
+            .expect("the size gives a line")
+            .lines[0]
+            .width
+    }
+
+    /// One line is 14 high. The drawing wraps at `wrap_limit`, so a width that is
+    /// smaller by a rounding error still holds the line.
+    fn assert_one_line_in(block: &Block, width: f32, fonts: &mut WowFontSystem) {
+        let mut height = |width| shape_block(block, &style(), (width, RULE), fonts);
+        assert_eq!(height(width), 14.0, "exact width");
+        assert_eq!(height(width - 0.005), 14.0, "rounding error");
+        assert_eq!(height(width - 1.0), 28.0, "too narrow");
+    }
+
+    #[test]
+    fn a_line_that_fits_exactly_is_one_line_with_and_without_an_icon() {
+        let mut fonts = WowFontSystem::new();
+        let width = fonts.measure_text_advance("A A", None, 14.0);
+        assert_one_line_in(&block("A A"), width, &mut fonts);
+
+        let with_icon = block(r"|TInterface\Icons\Tall:14|tA A");
+        let width = icon_line_width(&with_icon, &mut fonts);
+        assert_one_line_in(&with_icon, width, &mut fonts);
+    }
 }

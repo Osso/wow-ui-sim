@@ -1,0 +1,1615 @@
+1	mists	coefficient=2.20000004768 curve=SpellScaling.Unknown1 max=12
+2	mists	coefficient=-6.5 curve=SpellScaling.Unknown1 max=11 cast=1500,3000,20
+3	mists	coefficient=-3.25 curve=SpellScaling.Unknown1 max=11 cast=1500,3000,20
+4	mists	coefficient=1.5 variance=0.23999999464 curve=SpellScaling.Mage cast=1500,2250,20
+5	mists	coefficient=1.13999998569 variance=0.13300000131 curve=SpellScaling.Shaman cast=1500,2500,20
+6	mists	coefficient=0.25 curve=SpellScaling.Unknown2 max=1
+7	mists	coefficient=0.60000002384 curve=SpellScaling.Unknown2 max=1
+8	mists	coefficient=0.30000001192 curve=SpellScaling.Unknown2 max=10
+9	mists	coefficient=0.125 curve=SpellScaling.Unknown2 max=1
+10	mists	coefficient=0.30000001192 curve=SpellScaling.Unknown2 max=1 ticks=4.19999981
+11	mists	coefficient=0.20200000703 curve=SpellScaling.Unknown2 max=10 ticks=4.80000019
+12	mists	coefficient=0.80000001192 variance=0.25 curve=SpellScaling.Unknown2 max=5
+13	mists	coefficient=0.63499999046 variance=0.25 curve=SpellScaling.Unknown2 max=14 cast=1500,3000,20
+14	mists	coefficient=0.40000000596 variance=0.25 curve=SpellScaling.Unknown2 max=1
+15	mists	coefficient=0.80000001192 variance=0.25 curve=SpellScaling.Unknown2 max=3
+16	mists	coefficient=0.53200000525 variance=0.25 curve=SpellScaling.Unknown2 max=12
+17	mists	coefficient=16.5 curve=SpellScaling.Unknown1 max=1 cast=1500,3000,20
+19	mists	coefficient=0.0549999997 curve=SpellScaling.Unknown2 max=1 ticks=6
+20	mists	coefficient=1.29999995232 curve=SpellScaling.Unknown1 max=15
+21	mists	coefficient=1.39999997616 curve=SpellScaling.Unknown1 max=15
+22	mists	coefficient=0.30000001192 curve=SpellScaling.Unknown2 max=4 cast=1500,3000,20
+23	mists	coefficient=0.30000001192 curve=SpellScaling.Unknown2 max=4 cast=1500,3000,20 ticks=2
+24	mists	coefficient=6.81029987335 variance=0.13300000131 curve=SpellScaling.Shaman cast=2500,2500,20
+25	mists	coefficient=0.25 curve=SpellScaling.Unknown2 max=20
+26	mists	coefficient=0.12399999797 curve=SpellScaling.Unknown2 max=30 ticks=6
+27	mists	coefficient=0.14100000262 curve=SpellScaling.Unknown2 max=40 ticks=6
+28	mists	coefficient=0.20000000298 curve=SpellScaling.Unknown2 max=20
+29	mists	coefficient=0.15000000596 curve=SpellScaling.Unknown2 max=30
+30	mists	coefficient=0.15000000596 curve=SpellScaling.Unknown2 max=40
+31	mists	coefficient=0.09499999881 curve=SpellScaling.Unknown2 max=1 ticks=6
+32	mists	coefficient=4.25 variance=0.15000000596 curve=SpellScaling.Unknown1 min=8 max=8
+33	mists	coefficient=0.40000000596 variance=0.25 curve=SpellScaling.Unknown2 max=22 cast=1500,3000,20
+34	mists	coefficient=0.43299999833 variance=0.25 curve=SpellScaling.Unknown2 max=21
+35	mists	coefficient=1.29999995232 curve=SpellScaling.Unknown1 max=1
+36	mists	coefficient=0.60000002384 variance=0.5 curve=SpellScaling.Unknown2 max=5
+37	mists	coefficient=2.5 curve=SpellScaling.Unknown1 max=2 cast=1500,3000,20
+38	mists	coefficient=0.25999999046 curve=SpellScaling.Unknown2 max=2 cast=1500,3000,20
+39	level	low=23 high=25 per=0.5 max=9 base=4
+40	mists	coefficient=0.34999999404 curve=SpellScaling.Unknown2 max=1 ticks=4.19999981
+41	mists	coefficient=0.66670000553 curve=SpellScaling.Unknown1 max=1
+42	mists	coefficient=0.36370000243 curve=SpellScaling.Unknown1 max=15
+43	mists	coefficient=1.33299994469 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+44	mists	coefficient=2.66599988937 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+45	mists	coefficient=4 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+46	mists	coefficient=1 curve=SpellScaling.Unknown1 max=1
+47	mists	coefficient=0.69999998808 curve=SpellScaling.Unknown1 max=18 cast=1500,3000,20
+48	mists	coefficient=0.60000002384 curve=SpellScaling.Unknown1 max=20 cast=1500,3000,20
+49	mists	coefficient=1 curve=SpellScaling.Unknown1 max=10 cast=1500,3000,20
+50	mists	coefficient=-4.28000020981 curve=SpellScaling.Unknown1 max=45 cast=1500,3000,20
+51	mists	coefficient=1 curve=SpellScaling.Unknown1 max=1 cast=1500,3000,20
+52	mists	coefficient=4.09999895096 curve=SpellScaling.Unknown1 max=16 cast=1500,3000,20
+53	mists	coefficient=0.60000002384 curve=SpellScaling.Unknown1 max=15 cast=1500,3000,20
+54	mists	coefficient=0.69999998808 curve=SpellScaling.Unknown1 max=26 cast=1500,3000,20
+55	mists	coefficient=0.11500000209 curve=SpellScaling.Unknown2 max=1 ticks=7
+56	mists	coefficient=0.21500000358 curve=SpellScaling.Unknown2 max=1 ticks=7
+57	mists	coefficient=0.09250000119 curve=SpellScaling.Unknown2 max=25 cast=1500,3000,20
+58	mists	coefficient=0.16599999368 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+59	mists	coefficient=0.33300000429 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+60	mists	coefficient=0.5 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+61	mists	coefficient=0.4280000031 variance=0.25 curve=SpellScaling.Unknown2 max=35
+62	mists	coefficient=30 variance=0.30000001192 curve=SpellScaling.Unknown1 max=1 cast=1500,3000,20
+63	mists	coefficient=0.95999997854 curve=SpellScaling.Unknown2 max=15 cast=1500,3000,20
+64	mists	coefficient=-1.89999997616 curve=SpellScaling.Unknown1 max=32 cast=1500,3000,20
+65	mists	coefficient=-0.94999998808 curve=SpellScaling.Unknown1 max=32 cast=1500,3000,20
+66	mists	coefficient=6.34999990463 curve=SpellScaling.Unknown1 max=20 cast=1500,3000,20
+67	mists	coefficient=7.5 curve=SpellScaling.Unknown1 max=30 cast=1500,3000,20
+68	mists	coefficient=3 variance=0.30000001192 curve=SpellScaling.Unknown1 max=14 cast=1500,3000,20
+69	mists	coefficient=3 variance=0.30000001192 curve=SpellScaling.Unknown1 max=26 cast=1500,3000,20
+70	mists	coefficient=4.40000009537 variance=0.30000001192 curve=SpellScaling.Unknown1 max=29 cast=1500,3000,20
+71	mists	coefficient=5 variance=0.30000001192 curve=SpellScaling.Unknown1 max=33 cast=1500,3000,20
+72	mists	coefficient=7.69999980927 variance=0.5 curve=SpellScaling.Unknown1 max=35 cast=1500,3000,20
+73	mists	coefficient=6.75 variance=0.30000001192 curve=SpellScaling.Unknown1 max=43 cast=1500,3000,20
+74	mists	coefficient=12.5 curve=Superior_0 level=item cast=1500,3000,20
+75	mists	coefficient=7.5 variance=0.20000000298 curve=SpellScaling.Unknown1 max=30
+76	mists	coefficient=0.46299999952 curve=SpellScaling.Unknown2 max=21 cast=1500,3000,20
+77	mists	coefficient=18 variance=0.25 curve=SpellScaling.Unknown1 max=39
+78	mists	coefficient=0.5 curve=SpellScaling.Unknown1 max=37 cast=1500,3000,20
+79	mists	coefficient=48 curve=SpellScaling.Unknown1 max=33 cast=1500,3000,20
+80	mists	coefficient=0.23199999332 curve=SpellScaling.Unknown2 max=1 ticks=3.5999999
+81	mists	coefficient=0.40000000596 curve=SpellScaling.Unknown3 max=1
+82	mists	coefficient=0.80000001192 curve=SpellScaling.Unknown3 max=1
+83	mists	coefficient=0.75 curve=SpellScaling.Unknown1 max=10
+84	mists	coefficient=0.13500000536 curve=SpellScaling.Unknown2 max=20 ticks=5.4000001
+85	mists	coefficient=0.60000002384 curve=SpellScaling.Unknown1 max=20
+86	mists	coefficient=0.40000000596 curve=SpellScaling.Unknown1 max=15 cast=1500,3000,20
+87	mists	coefficient=-0.5 curve=SpellScaling.Unknown1 max=15 cast=1500,3000,20
+88	mists	coefficient=10 variance=0.5 curve=SpellScaling.Unknown1 max=5 cast=1500,3000,20
+89	mists	coefficient=-1.29999995232 curve=SpellScaling.Unknown1 max=5 cast=1500,3000,20
+90	mists	coefficient=17 variance=0.125 curve=SpellScaling.Unknown1 max=5 cast=1500,3000,20
+91	mists	coefficient=0.44999998808 variance=0.10000000149 curve=SpellScaling.Unknown2 max=80
+92	mists	coefficient=0.10000000149 curve=SpellScaling.Unknown1 max=12 cast=1500,3000,20
+93	mists	coefficient=0.31299999356 curve=Superior_0 level=item
+94	mists	coefficient=0.5 curve=SpellScaling.Unknown1 max=1 cast=1500,3000,20
+95	mists	coefficient=-0.5 curve=SpellScaling.Unknown1 max=1 cast=1500,3000,20
+96	mists	coefficient=0.37000000477 curve=SpellScaling.Unknown1 max=18 cast=1500,3000,20
+97	mists	coefficient=-0.44999998808 curve=SpellScaling.Unknown1 max=18 cast=1500,3000,20
+98	mists	coefficient=1.83299994469 variance=0.5 curve=SpellScaling.Unknown4 max=60
+99	mists	coefficient=3.33299994469 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+100	mists	coefficient=1.35000002384 variance=0.5 curve=SpellScaling.Unknown2 max=23 cast=1500,3000,20
+101	mists	coefficient=1.39999997616 variance=0.5 curve=SpellScaling.Unknown2 max=28 cast=1500,3000,20
+102	mists	coefficient=2.20000004768 variance=0.5 curve=SpellScaling.Unknown2 max=17 cast=1500,3000,20
+103	mists	coefficient=0.89999997616 variance=0.5 curve=SpellScaling.Unknown2 max=10 cast=1500,3000,20
+104	mists	coefficient=7.15000009537 curve=SpellScaling.Unknown1 max=21
+105	mists	coefficient=0.83300000429 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+106	mists	coefficient=1.65999996662 curve=SpellScaling.Unknown4 max=60
+107	mists	coefficient=0.33300000429 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+108	mists	coefficient=0.16599999368 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+109	mists	coefficient=7.14300012589 variance=0.5 curve=Superior_0 level=item
+110	mists	coefficient=6.08699989319 variance=0.5 curve=Superior_0 level=item
+111	mists	coefficient=0.13600000739 curve=SpellScaling.Unknown2 max=1 ticks=3
+112	mists	coefficient=2.5 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+113	mists	coefficient=1.66600000858 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+114	mists	coefficient=3.33299994469 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+115	mists	coefficient=0.5 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+116	mists	coefficient=0.89999997616 curve=SpellScaling.Unknown1 max=18 cast=1500,3000,20
+117	mists	coefficient=4.16599988937 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+118	mists	coefficient=0.25 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
+119	mists	coefficient=0.40000000596 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
+120	mists	coefficient=2.79999995232 curve=SpellScaling.Unknown1 max=24 cast=1500,3000,20 ticks=4
+121	mists	coefficient=8 curve=SpellScaling.Unknown1 max=1 cast=1500,3000,20
+122	mists	coefficient=1.85000002384 curve=SpellScaling.Unknown1 max=15
+123	mists	coefficient=1.60000002384 curve=SpellScaling.Unknown1 max=30 cast=1500,3000,20
+124	mists	coefficient=0.5 curve=SpellScaling.Unknown1 max=15
+125	mists	coefficient=0.40000000596 curve=SpellScaling.Unknown1 max=30 cast=1500,3000,20
+126	mists	coefficient=0.44999998808 curve=SpellScaling.Unknown1 max=15
+127	mists	coefficient=1 curve=SpellScaling.Unknown1 max=1 cast=1,1,1
+128	mists	coefficient=2 curve=SpellScaling.Unknown1 max=1 cast=1500,3000,20
+129	mists	coefficient=0.5 curve=SpellScaling.Unknown1 max=15 cast=1500,3000,20
+130	mists	coefficient=0.27799999714 curve=Superior_0 level=item
+131	mists	coefficient=4.16699981689 curve=Superior_0 level=item
+132	mists	coefficient=1.60000002384 curve=SpellScaling.Unknown1 max=8 cast=1500,3000,20
+133	mists	coefficient=-1.60000002384 curve=SpellScaling.Unknown1 max=5 cast=1500,3000,20
+134	mists	coefficient=0.28600001335 curve=Superior_0 level=item
+135	mists	coefficient=10.10000038147 variance=0.30000001192 curve=SpellScaling.Unknown1 max=10 cast=1500,3000,20
+136	mists	coefficient=-0.41699999571 curve=Superior_0 level=item
+137	mists	coefficient=23.80999946594 variance=0.20000000298 curve=Superior_0 level=item
+138	mists	coefficient=1.5379999876 variance=0.5 curve=Superior_0 level=item
+139	mists	coefficient=0.23800000548 curve=Superior_0 level=item
+140	mists	coefficient=2.85700011253 variance=0.5 curve=Superior_0 level=item
+141	mists	coefficient=1.78600001335 curve=Superior_0 level=item
+142	mists	coefficient=0.35699999332 curve=Superior_0 level=item ticks=5
+143	mists	coefficient=-3.57100009918 curve=Superior_0 level=item
+144	mists	coefficient=0.35299998522 curve=SpellScaling.Unknown1 max=25
+145	mists	coefficient=0.60000002384 curve=SpellScaling.Unknown1 max=30
+146	mists	coefficient=0.5379999876 curve=SpellScaling.Unknown1 max=40
+147	mists	coefficient=5.33300018311 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+148	mists	coefficient=2.38100004196 curve=Superior_0 level=item
+149	mists	coefficient=13.04300022125 variance=0.33500000834 curve=Superior_0 level=item
+150	mists	coefficient=17.85700035095 variance=0.23800000548 curve=Superior_0 level=item
+151	mists	coefficient=0.35699999332 curve=Superior_0 level=item ticks=4
+152	mists	coefficient=20.69000053406 curve=Superior_0 level=item
+153	mists	coefficient=1.10000002384 curve=SpellScaling.Unknown1 max=36 cast=1500,3000,20
+154	mists	coefficient=0.5 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
+155	mists	coefficient=0.05999999866 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
+156	mists	coefficient=0.47999998927 curve=SpellScaling.Unknown1 max=50
+157	mists	coefficient=1.04999995232 curve=SpellScaling.Unknown1 max=38 cast=1500,3000,20
+158	mists	coefficient=4.44999980927 curve=SpellScaling.Unknown1 max=43 cast=1500,3000,20
+159	mists	coefficient=5.25 curve=SpellScaling.Unknown1 max=29 cast=1500,3000,20
+161	mists	coefficient=0.33000001311 curve=SpellScaling.Unknown1 max=38 cast=1500,3000,20
+162	mists	coefficient=0.66000002623 variance=1 curve=SpellScaling.Unknown2 max=35
+163	mists	coefficient=1.04999995232 curve=SpellScaling.Unknown1 max=37 cast=1500,3000,20
+164	mists	coefficient=4.05000019073 curve=SpellScaling.Unknown1 max=40 cast=1500,3000,20
+165	mists	coefficient=1.54999995232 curve=SpellScaling.Unknown1 max=40 cast=1500,3000,20
+166	mists	coefficient=2.5 variance=0.44999998808 curve=Superior_0 level=item
+167	mists	coefficient=-0.53600001335 curve=Superior_0 level=item
+168	mists	coefficient=5.35699987411 variance=0.80000001192 curve=Superior_0 level=item
+169	mists	coefficient=0.89300000668 curve=Superior_0 level=item ticks=5
+170	mists	coefficient=-4.34800004959 curve=Superior_0 level=item
+171	level	low=147 high=167 per=1 max=37 base=32
+172	mists	coefficient=0.34999999404 variance=0.25 curve=SpellScaling.Unknown2 max=31 cast=1500,3000,20
+173	mists	coefficient=0.37000000477 curve=Superior_0 level=item
+174	mists	coefficient=0.37999999523 curve=SpellScaling.Unknown1 max=40 cast=1500,3000,20
+175	mists	coefficient=2 curve=Superior_0 level=item
+176	mists	coefficient=11 variance=0.30000001192 curve=SpellScaling.Unknown1 max=35 cast=1500,3000,20
+177	mists	coefficient=6.5 curve=SpellScaling.Unknown1 max=43 cast=1500,3000,20
+178	mists	coefficient=0.83300000429 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+179	mists	coefficient=1.16600000858 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+180	mists	coefficient=10 variance=0.30000001192 curve=SpellScaling.Unknown1 max=47 cast=1500,3000,20
+181	mists	coefficient=17.39100074768 variance=0.5 curve=Superior_0 level=item
+182	mists	coefficient=14.39999961853 variance=0.30000001192 curve=SpellScaling.Unknown1 max=45 cast=1500,3000,20
+183	level	low=20 high=20 per=1 base=50
+184	level	low=50 high=50 per=-1 base=50
+185	mists	coefficient=0.43500000238 curve=Superior_0 level=item
+186	mists	coefficient=0.35699999332 curve=Superior_0 level=item
+188	mists	coefficient=-10.86999988556 curve=Superior_0 level=item
+189	mists	coefficient=2.40700006485 variance=0.15000000596 curve=Superior_0 level=item
+190	mists	coefficient=20.83300018311 curve=Superior_0 level=item
+191	mists	coefficient=19.56500053406 variance=0.30000001192 curve=Superior_0 level=item max=41
+192	mists	coefficient=23.20000076294 variance=0.5 curve=SpellScaling.Unknown1 max=41 cast=1500,3000,20
+193	mists	coefficient=19 variance=0.5 curve=SpellScaling.Unknown1 max=41 cast=1500,3000,20
+194	mists	coefficient=0.31299999356 curve=Superior_0 level=item ticks=10
+195	mists	coefficient=8.32999992371 curve=SpellScaling.Unknown1 max=7
+196	mists	coefficient=1.73899996281 curve=Superior_0 level=item
+197	mists	coefficient=0.12999999523 curve=Superior_0 level=item ticks=3
+198	mists	coefficient=0.80599999428 variance=0.40000000596 curve=Superior_0 level=item
+199	mists	coefficient=1.20000004768 curve=Superior_0 level=item
+200	mists	coefficient=2.30800008774 variance=0.34999999404 curve=Superior_0 level=item cast=1500,3000,20
+201	mists	coefficient=1.02899897099 curve=Superior_0 level=item
+202	mists	coefficient=5 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+203	mists	coefficient=6.25 curve=Superior_0 level=item
+204	mists	coefficient=0.6819999814 variance=0.69999998808 curve=Superior_0 level=item
+205	mists	coefficient=-1.5 curve=Superior_0 level=item
+206	mists	coefficient=31.25 curve=Superior_0 level=item
+207	mists	coefficient=1.11111104488 curve=Superior_0 level=item
+208	mists	coefficient=0.23299999535 curve=Superior_0 level=item
+209	mists	coefficient=-1.66700005531 curve=Superior_0 level=item
+210	mists	coefficient=5.625 variance=0.23999999464 curve=Superior_0 level=item
+211	mists	coefficient=-0.5 curve=Superior_0 level=item
+212	mists	coefficient=0.75 curve=Superior_0 level=item ticks=3
+213	mists	coefficient=13.04300022125 curve=Superior_0 level=item
+214	mists	coefficient=5.82999992371 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+215	mists	coefficient=0.82999998331 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+216	mists	coefficient=1 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+217	mists	coefficient=8.33300018311 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+218	mists	coefficient=2.08299994469 curve=Superior_0 level=item
+219	mists	coefficient=-1.04200005531 curve=Superior_0 level=item
+220	mists	coefficient=5.30000019073 variance=0.30000001192 curve=SpellScaling.Unknown1 max=53 cast=1500,3000,20
+221	mists	coefficient=1.16600000858 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+222	mists	coefficient=6.66599988937 curve=SpellScaling.Unknown4 max=60
+223	mists	coefficient=10.83300018311 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+224	mists	coefficient=0.66600000858 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+225	mists	coefficient=1.11099994183 variance=0.60000002384 curve=Superior_0 level=item
+226	mists	coefficient=5.76900005341 variance=0.20000000298 curve=Superior_0 level=item
+227	mists	coefficient=1.04699897766 curve=Superior_0 level=item
+228	mists	coefficient=2.92499995232 curve=Superior_0 level=item
+229	mists	coefficient=2.35299992561 variance=0.25 curve=Superior_0 level=item
+230	mists	coefficient=0.48399999738 curve=Superior_0 level=item ticks=10
+231	mists	coefficient=2.5 curve=Superior_0 level=item
+232	mists	coefficient=5.65199995041 curve=Superior_0 level=item
+233	mists	coefficient=1.875 curve=Superior_0 level=item
+234	mists	coefficient=0.21209999919 curve=SpellScaling.Unknown2 max=40
+235	mists	coefficient=0.03099999949 curve=SpellScaling.Unknown2 max=55 cast=1500,3000,20 ticks=5
+236	mists	coefficient=0.87000000477 curve=SpellScaling.Unknown1 max=55 cast=1500,3000,20
+237	mists	coefficient=6 curve=SpellScaling.Unknown1 max=55 cast=1500,3000,20
+238	mists	coefficient=-6 curve=SpellScaling.Unknown1 max=55 cast=1500,3000,20
+239	mists	coefficient=13.25 variance=0.30000001192 curve=SpellScaling.Unknown1 max=55 cast=1500,3000,20
+240	mists	coefficient=0.34999999404 curve=SpellScaling.Unknown1 max=55 cast=1500,3000,20
+241	mists	coefficient=-9.09099960327 curve=Superior_0 level=item
+242	mists	coefficient=25 curve=SpellScaling.Unknown4 max=60 cast=4000,4000,20
+243	mists	coefficient=16.66600036621 curve=SpellScaling.Unknown4 max=60 cast=4000,4000,20
+244	mists	coefficient=20.83300018311 curve=SpellScaling.Unknown4 max=60 cast=4000,4000,20
+245	mists	coefficient=1.33299994469 curve=SpellScaling.Unknown4 max=60 cast=4000,4000,20
+246	mists	coefficient=0.07699999958 curve=Superior_0 level=item
+247	mists	coefficient=-0.78100001812 curve=Superior_0 level=item
+248	mists	coefficient=1.56299996376 curve=Superior_0 level=item
+249	mists	coefficient=4.12699985504 curve=Superior_0 level=item
+250	mists	coefficient=0.93800002337 curve=Superior_0 level=item
+251	mists	coefficient=-3.125 curve=Superior_0 level=item
+252	mists	coefficient=4.35500001907 curve=Superior_0 level=item
+253	mists	coefficient=0.16099999845 curve=Superior_0 level=item ticks=3
+254	mists	coefficient=0.42899999022 variance=0.25 curve=SpellScaling.Unknown2 max=45
+255	mists	coefficient=0.12999999523 variance=0.15000000596 curve=SpellScaling.Unknown2 max=45 cast=1500,3000,20
+256	mists	coefficient=4.6875 variance=0.5 curve=Superior_0 level=item max=56
+257	mists	coefficient=0.13099999726 curve=SpellScaling.Unknown2 min=40 max=40 ticks=4
+258	mists	coefficient=0.34799998999 curve=SpellScaling.Unknown1 max=35
+259	mists	coefficient=1.22000002861 curve=SpellScaling.Unknown1 max=60 cast=1500,3000,20
+260	mists	coefficient=0.62000000477 curve=SpellScaling.Unknown1 max=60
+261	mists	coefficient=0.61000001431 curve=SpellScaling.Unknown1 max=60 cast=1500,3000,20
+262	mists	coefficient=0.30000001192 curve=SpellScaling.Unknown1 max=60 cast=1500,3000,20
+263	mists	coefficient=0.81999999285 curve=SpellScaling.Unknown1 max=60 cast=1500,3000,20
+264	mists	coefficient=20.5 variance=0.5 curve=SpellScaling.Unknown1 max=9 cast=1500,3000,20
+265	mists	coefficient=0.40000000596 curve=Superior_0 level=item
+266	mists	coefficient=1.5 curve=Superior_0 level=item
+267	mists	coefficient=0.44999998808 curve=Superior_0 level=item ticks=5
+268	mists	coefficient=2.34400010109 curve=Superior_0 level=item
+269	mists	coefficient=0.2349999994 curve=Superior_0 level=item ticks=10
+270	mists	coefficient=1.42900002003 curve=Superior_0 level=item
+271	mists	coefficient=1.94400000572 curve=Superior_0 level=item
+272	mists	coefficient=5.83300018311 curve=Superior_0 level=item
+273	mists	coefficient=0.25 curve=Superior_0 level=item ticks=3
+274	mists	coefficient=1.40600001812 curve=Superior_0 level=item
+275	mists	coefficient=6.666659832 variance=0.20000000298 curve=Superior_0 level=item
+276	mists	coefficient=0.30000001192 curve=Superior_0 level=item ticks=4
+277	mists	coefficient=0.625 curve=Superior_0 level=item
+278	mists	coefficient=1.875 curve=Superior_0 level=item cast=1500,3000,20
+279	mists	coefficient=0.31299999356 curve=Superior_0 level=item cast=1500,3000,20
+280	mists	coefficient=0.29399999976 curve=Superior_0 level=item
+281	mists	coefficient=12.70600032806 variance=0.5 curve=Superior_0 level=item
+282	mists	coefficient=2.20600008965 variance=0.40000000596 curve=Superior_0 level=item
+283	mists	coefficient=4.68800020218 curve=Superior_0 level=item
+284	mists	coefficient=0.9089999795 curve=Superior_0 level=item ticks=4
+285	mists	coefficient=0.27500000596 variance=0.5 curve=SpellScaling.Unknown2 max=50 cast=1500,3000,20
+286	mists	coefficient=0.17499999702 variance=0.5 curve=SpellScaling.Unknown2 max=50 cast=1500,3000,20
+287	mists	coefficient=-0.80599999428 curve=Superior_0 level=item
+288	mists	coefficient=6.10200023651 variance=0.5 curve=Superior_0 level=item
+289	mists	coefficient=2.03399896622 curve=Superior_0 level=item
+290	mists	coefficient=3.47199988365 variance=0.33000001311 curve=Superior_0 level=item
+291	mists	coefficient=-5.5560002327 curve=Superior_0 level=item
+292	mists	coefficient=1.32400000095 curve=Superior_0 level=item
+293	mists	coefficient=1.25 curve=Superior_0 level=item min=45 max=45 cast=1500,3000,20
+294	mists	coefficient=7.35300016403 variance=0.40000000596 curve=Superior_0 level=item
+295	mists	coefficient=-0.73500001431 curve=Superior_0 level=item
+296	mists	coefficient=6.0609998703 curve=Superior_0 level=item
+297	mists	coefficient=2 curve=Superior_0 level=item ticks=10
+298	mists	coefficient=14.70600032806 curve=Superior_0 level=item
+299	mists	coefficient=1.29400002956 curve=Superior_0 level=item
+300	mists	coefficient=3.57100009918 curve=Superior_0 level=item
+301	mists	coefficient=16.12899971008 variance=0.25 curve=SpellScaling.Unknown1 max=50 cast=1500,3000,20
+302	mists	coefficient=-5.88199996948 curve=Superior_0 level=item
+303	mists	coefficient=2.25 curve=Superior_0 level=item
+304	mists	coefficient=0.58799999952 curve=Superior_0 level=item
+305	mists	coefficient=5.55499982834 curve=Superior_0 level=item
+306	mists	coefficient=5.55555486679 curve=Superior_0 level=item
+307	mists	coefficient=1.48099994659 curve=Superior_0 level=item
+308	mists	coefficient=0.06700000167 curve=Superior_0 level=item
+309	mists	coefficient=0.66699999571 variance=1.5 curve=Superior_0 level=item
+310	mists	coefficient=0.42899999022 curve=Superior_0 level=item ticks=10
+311	mists	coefficient=-0.55554997921 curve=Superior_0 level=item
+312	mists	coefficient=0.44400000572 curve=Superior_0 level=item
+313	mists	coefficient=0.66666597128 curve=Superior_0 level=item ticks=3
+314	mists	coefficient=0.22900000215 curve=Superior_0 level=item
+315	mists	coefficient=2.06999897957 curve=SpellScaling.Unknown1 max=46 cast=1500,3000,20
+316	mists	coefficient=0.375 variance=0.5 curve=SpellScaling.Unknown2 max=41 cast=1500,3000,20
+317	mists	coefficient=0.20450000465 variance=0.5 curve=SpellScaling.Unknown2 max=60
+318	mists	coefficient=0.15908999741 variance=0.5 curve=SpellScaling.Unknown2 max=60
+319	mists	coefficient=6.42500019073 curve=SpellScaling.Unknown1 max=44 cast=1500,3000,20
+320	mists	coefficient=0.64999997616 curve=SpellScaling.Unknown1 max=44 cast=1500,3000,20
+321	mists	coefficient=0.64999997616 curve=SpellScaling.Unknown1 max=45 cast=1500,3000,20
+322	mists	coefficient=0.85000002384 curve=SpellScaling.Unknown1 max=46 cast=1500,3000,20
+323	mists	coefficient=0.33000001311 curve=SpellScaling.Unknown1 max=46 cast=1500,3000,20
+324	mists	coefficient=1.15999996662 curve=SpellScaling.Unknown1 max=47 cast=1500,3000,20
+325	mists	coefficient=0.33000001311 curve=SpellScaling.Unknown1 max=47 cast=1500,3000,20
+326	mists	coefficient=68.94999694824 curve=SpellScaling.Unknown1 max=46 cast=1500,3000,20
+327	mists	coefficient=0.79000002146 variance=0.5 curve=SpellScaling.Unknown2 max=48 cast=1500,3000,20
+328	mists	coefficient=0.79000002146 curve=SpellScaling.Unknown2 max=48 cast=1500,3000,20
+329	mists	coefficient=1.375 curve=SpellScaling.Unknown2 max=50 cast=1500,3000,20
+330	mists	coefficient=0.09099999815 curve=SpellScaling.Unknown2 max=50 cast=1500,3000,20
+331	mists	coefficient=2.09999990463 curve=SpellScaling.Unknown1 max=50 cast=1500,3000,20
+332	mists	coefficient=2.25 curve=SpellScaling.Unknown1 max=50 cast=1500,3000,20
+333	mists	coefficient=6.66699981689 curve=Superior_0 level=item
+334	mists	coefficient=15.625 variance=0.80000001192 curve=Superior_0 level=item
+335	mists	coefficient=0.1099999994 curve=SpellScaling.Unknown2 max=45 ticks=6
+336	mists	coefficient=0.22269999981 curve=SpellScaling.Unknown2 max=45 ticks=6
+337	mists	coefficient=1.25 curve=Superior_0 level=item
+338	mists	coefficient=0.57700002193 curve=Superior_0 level=item ticks=5
+339	mists	coefficient=0.27300000191 curve=Superior_0 level=item
+340	mists	coefficient=0.375 curve=Superior_0 level=item ticks=5
+341	mists	coefficient=0.97100001574 curve=Superior_0 level=item
+342	mists	coefficient=3.59999990463 curve=Superior_0 level=item
+343	mists	coefficient=3.45499992371 variance=0.25 curve=Superior_0 level=item
+344	mists	coefficient=0.1819999963 curve=Superior_0 level=item ticks=3
+345	mists	coefficient=4.17399978638 curve=Superior_0 level=item
+346	mists	coefficient=0.96799999475 curve=Superior_0 level=item
+347	mists	coefficient=4.05399990082 curve=Superior_0 level=item
+348	mists	coefficient=1.875 variance=0.5 curve=Superior_0 level=item
+349	mists	coefficient=4.43499994278 curve=Superior_0 level=item
+350	mists	coefficient=4.25 curve=Superior_0 level=item
+351	mists	coefficient=3.1819999218 curve=Superior_0 level=item
+352	mists	coefficient=0.12999999523 curve=Superior_0 level=item
+353	mists	coefficient=2.1740000248 curve=Superior_0 level=item
+354	mists	coefficient=3.27300000191 variance=0.33000001311 curve=Superior_0 level=item
+355	mists	coefficient=4.15399980545 curve=Superior_0 level=item
+356	mists	coefficient=0.1099999994 curve=SpellScaling.Unknown2 min=55 max=55 ticks=5.4000001
+357	mists	coefficient=0.34999999404 curve=SpellScaling.Unknown1 max=45 cast=1500,3000,20
+358	mists	coefficient=2.90700006485 variance=0.25 curve=Superior_0 level=item
+359	mists	coefficient=0.23000000417 curve=SpellScaling.Unknown2 max=45 ticks=6
+360	mists	coefficient=0.63599997759 curve=Superior_0 level=item
+361	mists	coefficient=2.86999988556 curve=Superior_0 level=item
+362	mists	coefficient=5.33333301544 variance=0.25 curve=Superior_0 level=item
+363	mists	coefficient=0.33333298564 curve=Superior_0 level=item ticks=3
+364	mists	coefficient=0.72200000286 curve=Superior_0 level=item ticks=10
+365	mists	coefficient=0.80000001192 curve=Superior_0 level=item
+366	mists	coefficient=0.36700001359 curve=Superior_0 level=item ticks=10
+367	mists	coefficient=0.20600000024 curve=Superior_0 level=item
+368	mists	coefficient=6.0529999733 variance=0.10000000149 curve=Superior_0 level=item cast=1500,3000,20
+369	mists	coefficient=1.89199995995 variance=0.44999998808 curve=Superior_0 level=item
+370	mists	coefficient=6.07100009918 variance=0.11999999732 curve=Superior_0 level=item
+371	mists	coefficient=1.5379999876 curve=Superior_0 level=item
+372	mists	coefficient=0.5910000205 curve=Superior_0 level=item
+373	mists	coefficient=5 curve=Superior_0 level=item
+374	mists	coefficient=3 curve=Superior_0 level=item
+375	mists	coefficient=6 curve=Superior_0 level=item
+376	mists	coefficient=7.27299976349 curve=Superior_0 level=item
+377	mists	coefficient=0.07100000232 curve=SpellScaling.Unknown2 max=35 ticks=5.4000001
+378	mists	coefficient=0.41999998689 curve=SpellScaling.Unknown1 max=35 cast=1500,3000,20
+379	mists	coefficient=0.07999999821 curve=SpellScaling.Unknown2 max=35 ticks=5.4000001
+380	mists	coefficient=0.25 curve=SpellScaling.Unknown1 max=35 cast=1500,3000,20
+381	mists	coefficient=0.43999999762 curve=SpellScaling.Unknown1 max=35 cast=1500,3000,20
+382	mists	coefficient=0.7689999938 curve=Superior_0 level=item
+383	mists	coefficient=3.46199989319 curve=Superior_0 level=item
+384	mists	coefficient=2.11500000954 curve=Superior_0 level=item
+385	mists	coefficient=0.80599999428 curve=Superior_0 level=item
+386	mists	coefficient=-2.27300000191 curve=Superior_0 level=item
+387	mists	coefficient=13.88899993896 variance=0.5 curve=Superior_0 level=item
+388	mists	coefficient=16.66699981689 variance=0.5 curve=Superior_0 level=item
+389	mists	coefficient=1.2159999609 curve=Superior_0 level=item
+390	mists	coefficient=0.07500000298 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
+391	mists	coefficient=0.11500000209 curve=SpellScaling.Unknown2 max=35 ticks=8
+392	mists	coefficient=0.30799999833 curve=Superior_0 level=item
+393	mists	coefficient=1.15400004387 curve=Superior_0 level=item
+394	mists	coefficient=2.69199991226 curve=Superior_0 level=item ticks=3
+395	mists	coefficient=0.125 curve=Superior_0 level=item
+396	mists	coefficient=2.77800011635 curve=Superior_0 level=item
+397	mists	coefficient=7.65199995041 variance=0.23999999464 curve=Superior_0 level=item
+398	mists	coefficient=0.34799998999 curve=Superior_0 level=item ticks=3
+399	mists	coefficient=8.88799953461 curve=Superior_0 level=item
+400	mists	coefficient=13.33300018311 variance=0.5 curve=Superior_0 level=item
+401	mists	coefficient=2.94099998474 variance=0.5 curve=Superior_0 level=item
+402	mists	coefficient=0.13750000298 variance=0.25 curve=SpellScaling.Unknown2 min=50 max=50
+403	mists	coefficient=2.5 variance=0.34999999404 curve=Superior_0 level=item
+404	mists	coefficient=6.66599988937 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+405	mists	coefficient=0.31999999285 variance=0.5 curve=SpellScaling.Unknown2 min=55 max=55
+406	mists	coefficient=6.02899980545 variance=0.43999999762 curve=Superior_0 level=item
+407	mists	coefficient=5.35699987411 curve=Superior_0 level=item
+408	mists	coefficient=0.85699999332 curve=Superior_0 level=item
+409	mists	coefficient=-0.38499999046 curve=Superior_0 level=item
+410	mists	coefficient=12.10000038147 variance=0.5 curve=SpellScaling.Unknown1 max=52 cast=1500,3000,20
+411	mists	coefficient=3.5 variance=1 curve=SpellScaling.Unknown1 max=57 cast=1500,3000,20
+412	mists	coefficient=29.03300094604 variance=0.5 curve=SpellScaling.Unknown1 max=50
+413	mists	coefficient=5.97200012207 curve=Superior_0 level=item
+414	mists	coefficient=1.5 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+415	mists	coefficient=11.66600036621 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+416	mists	coefficient=16.66600036621 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+417	mists	coefficient=16.66600036621 curve=SpellScaling.Unknown4 cast=1500,1500,20
+418	mists	coefficient=16.66600036621 variance=0.5 curve=SpellScaling.Unknown4 max=60
+419	mists	coefficient=16.66600036621 curve=SpellScaling.Unknown4 max=60
+420	mists	coefficient=6.9439997673 curve=Superior_0 level=item
+421	mists	coefficient=4.41200017929 curve=Superior_0 level=item
+422	mists	coefficient=5.58099985123 curve=Superior_0 level=item
+423	mists	coefficient=0.10899999738 curve=Superior_0 level=item
+424	mists	coefficient=0.10000000149 curve=SpellScaling.Unknown2 min=5 max=5 ticks=3.5999999
+425	mists	coefficient=-0.625 curve=Superior_0 level=item
+426	mists	coefficient=2.22199988365 curve=Superior_0 level=item
+427	mists	coefficient=2.35899996758 variance=0.20000000298 curve=Superior_0 level=item
+428	mists	coefficient=0.10300000012 curve=Superior_0 level=item ticks=4
+429	mists	coefficient=6.58699989319 variance=0.20000000298 curve=Superior_0 level=item
+430	mists	coefficient=0.32600000501 curve=Superior_0 level=item ticks=5
+431	mists	coefficient=2.617000103 curve=Superior_0 level=item
+432	mists	coefficient=0.625 variance=0.57999998331 curve=Superior_0 level=item
+433	mists	coefficient=0.89300000668 variance=0.5 curve=Superior_0 level=item
+434	mists	coefficient=3.40899991989 curve=Superior_0 level=item
+435	mists	coefficient=0.34999999404 variance=0.25 curve=SpellScaling.Unknown2 min=35 max=35
+436	mists	coefficient=0.28000000119 variance=0.25 curve=SpellScaling.Unknown2 min=45 max=45
+437	mists	coefficient=0.34000000358 variance=0.25 curve=SpellScaling.Unknown2 max=45 cast=1500,3000,20
+438	mists	coefficient=0.28000000119 curve=SpellScaling.Unknown2 max=35 cast=1500,3000,20
+439	mists	coefficient=0.21400000155 curve=Superior_0 level=item
+440	mists	coefficient=0.15199999511 curve=Superior_0 level=item
+441	mists	coefficient=0.2310000062 curve=Superior_0 level=item
+442	mists	coefficient=0.85000002384 curve=SpellScaling.Unknown1 max=28 cast=1500,3000,20
+443	mists	coefficient=1.04499900341 curve=Superior_0 level=item ticks=10
+444	mists	coefficient=2.27300000191 curve=Superior_0 level=item
+445	mists	coefficient=0.42899999022 curve=Superior_0 level=item
+446	mists	coefficient=0.0270000007 curve=SpellScaling.Unknown2 min=50 max=50 ticks=10
+447	mists	coefficient=-4.54500007629 curve=Superior_0 level=item
+448	mists	coefficient=4.54500007629 curve=Superior_0 level=item
+449	mists	coefficient=6.52199983597 curve=Superior_0 level=item
+450	mists	coefficient=-0.54299998283 curve=Superior_0 level=item
+451	mists	coefficient=0.83300000429 curve=SpellScaling.Unknown4 max=60 cast=5000,5000,20
+452	mists	coefficient=0.39500001073 curve=Superior_0 level=item ticks=10
+453	mists	coefficient=7.89499998093 curve=Superior_0 level=item
+454	mists	coefficient=0.83329999447 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+455	mists	coefficient=0.37000000477 variance=0.20000000298 curve=SpellScaling.Unknown2 min=35 max=35
+456	mists	coefficient=0.14100000262 curve=SpellScaling.Unknown2 max=40 ticks=5.4000001
+457	mists	coefficient=0.18000000715 curve=SpellScaling.Unknown2 max=50
+458	mists	coefficient=0.90329998732 curve=SpellScaling.Unknown1 max=50
+459	mists	coefficient=5 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+460	mists	coefficient=1.66600000858 curve=SpellScaling.Unknown4 max=60 cast=4000,4000,20
+461	mists	coefficient=2 curve=SpellScaling.Unknown4 max=60 cast=4000,4000,20
+462	mists	coefficient=0.48800000548 curve=Superior_0 level=item
+463	mists	coefficient=7.31699991226 curve=Superior_0 level=item
+464	mists	coefficient=12.5 variance=0.30000001192 curve=SpellScaling.Unknown1 max=30 cast=1500,3000,20
+465	mists	coefficient=7.91699981689 curve=Superior_0 level=item
+466	mists	coefficient=14.5 variance=0.30000001192 curve=SpellScaling.Unknown1 max=45 cast=1500,3000,20
+467	mists	coefficient=16.12899971008 variance=0.5 curve=Superior_0 level=item
+468	mists	coefficient=0.30199998617 curve=Superior_0 level=item
+469	mists	coefficient=1.06700003147 variance=0.34999999404 curve=Superior_0 level=item
+470	mists	coefficient=4.60500001907 curve=Superior_0 level=item
+471	mists	coefficient=0.31700000167 curve=Superior_0 level=item
+472	mists	coefficient=32.25799942017 variance=0.5 curve=Superior_0 level=item
+473	mists	coefficient=0.22300000489 curve=SpellScaling.Unknown2 max=30 ticks=6
+474	mists	coefficient=0.23960000277 curve=SpellScaling.Unknown2 max=30 ticks=6
+475	mists	coefficient=0.1400000006 curve=SpellScaling.Unknown2 max=25 ticks=6
+476	mists	coefficient=0.28200000525 curve=SpellScaling.Unknown2 max=25 ticks=6
+477	mists	coefficient=0.07599999756 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
+478	mists	coefficient=0.0615000017 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
+479	mists	coefficient=6.57899999619 variance=0.40000000596 curve=Superior_0 level=item
+480	mists	coefficient=3.9470000267 variance=0.40000000596 curve=Superior_0 level=item
+481	mists	coefficient=0.28999999166 curve=SpellScaling.Unknown2 max=50 ticks=6
+482	mists	coefficient=0.16699999571 curve=SpellScaling.Unknown2 max=50 ticks=6
+483	mists	coefficient=0.17000000179 curve=SpellScaling.Unknown2 max=55 cast=1500,3000,20 ticks=6
+484	mists	coefficient=7.14300012589 curve=Superior_0 level=item
+485	mists	coefficient=7.3860001564 curve=Superior_0 level=item
+486	mists	coefficient=4.54500007629 variance=0.15000000596 curve=Superior_0 level=item
+487	mists	coefficient=7.5 curve=Superior_0 level=item
+488	mists	coefficient=-12.5 curve=Superior_0 level=item
+489	mists	coefficient=34.09099960327 curve=Superior_0 level=item
+490	mists	coefficient=1.47699999809 curve=Superior_0 level=item
+491	mists	coefficient=0.5 curve=Superior_0 level=item
+492	mists	coefficient=5.68200016022 curve=Superior_0 level=item
+493	mists	coefficient=11.36400032043 curve=Superior_0 level=item cast=1500,3000,20
+494	mists	coefficient=0.79500001669 curve=Superior_0 level=item
+495	mists	coefficient=3.66599988937 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+496	mists	coefficient=2.31399989128 curve=Superior_0 level=item
+497	mists	coefficient=15.27799987793 variance=0.20000000298 curve=Superior_0 level=item
+498	mists	coefficient=4.66599988937 curve=SpellScaling.Unknown4 cast=4000,4000,20
+499	mists	coefficient=2 curve=SpellScaling.Unknown4 cast=4000,4000,20
+500	mists	coefficient=4 curve=SpellScaling.Unknown4 max=60 cast=4000,4000,20
+501	mists	coefficient=2.5 curve=SpellScaling.Unknown4 max=60 cast=4000,4000,20
+502	mists	coefficient=2.16599988937 curve=SpellScaling.Unknown4 max=60 cast=4000,4000,20
+503	mists	coefficient=3 curve=SpellScaling.Unknown4 max=60 cast=4000,4000,20
+504	mists	coefficient=1.3710000515 curve=Superior_0 level=item
+505	mists	coefficient=2.15400004387 variance=0.30000001192 curve=Superior_0 level=item
+506	mists	coefficient=2.10800004005 variance=0.40000000596 curve=Superior_0 level=item
+507	mists	coefficient=5.67600011826 variance=0.10000000149 curve=Superior_0 level=item
+508	mists	coefficient=1.23099994659 curve=Superior_0 level=item
+509	mists	coefficient=5 curve=Superior_0 level=item cast=1500,3000,20
+510	mists	coefficient=0.66699999571 curve=Superior_0 level=item cast=1500,3000,20
+511	mists	coefficient=3.367000103 curve=Superior_0 level=item
+512	mists	coefficient=0.11999999732 curve=SpellScaling.Unknown2 min=55 max=55 ticks=4
+513	mists	coefficient=0.60000002384 curve=SpellScaling.Unknown1 max=53 cast=1500,3000,20
+514	mists	coefficient=1.14999997616 curve=SpellScaling.Unknown1 max=40 cast=1500,3000,20
+515	mists	coefficient=0.73000001907 curve=SpellScaling.Unknown1 max=55 cast=1500,3000,20
+516	mists	coefficient=0.16359999776 curve=SpellScaling.Unknown2 max=55 ticks=6
+517	mists	coefficient=0.17000000179 curve=SpellScaling.Unknown2 max=55 ticks=6
+518	mists	coefficient=6.75699996948 variance=0.40000000596 curve=Superior_0 level=item
+519	mists	coefficient=-0.67599999905 curve=Superior_0 level=item
+520	mists	coefficient=8.33300018311 variance=1 curve=Superior_0 level=item cast=1500,3000,20
+521	mists	coefficient=3.33299994469 curve=Superior_0 level=item cast=1500,3000,20
+522	mists	coefficient=1.66700005531 curve=Superior_0 level=item
+523	mists	coefficient=0.06599999964 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
+524	mists	coefficient=0.06499999762 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
+525	mists	coefficient=0.07699999958 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
+526	mists	coefficient=3 curve=SpellScaling.Unknown4 max=60 cast=5000,5000,20
+527	mists	coefficient=5 curve=SpellScaling.Unknown4 max=60 cast=5000,5000,20
+528	mists	coefficient=0.30000001192 curve=Superior_0 level=item
+529	mists	coefficient=3.78399991989 curve=Superior_0 level=item
+530	mists	coefficient=8.24300003052 curve=Superior_0 level=item
+531	mists	coefficient=0.86500000954 curve=Superior_0 level=item
+532	mists	coefficient=1.89199995995 curve=Superior_0 level=item
+533	mists	coefficient=5.40500020981 curve=Superior_0 level=item
+534	mists	coefficient=1.89199995995 curve=Superior_0 level=item cast=1500,3000,20
+535	mists	coefficient=5.12799978256 curve=Superior_0 level=item
+536	mists	coefficient=0.12800000608 curve=Superior_0 level=item
+537	mists	coefficient=1.12699997425 curve=Superior_0 level=item
+538	mists	coefficient=2.05100011826 curve=Superior_0 level=item
+539	mists	coefficient=0.43599998951 curve=Superior_0 level=item
+540	mists	coefficient=0.05099999905 curve=Superior_0 level=item
+541	mists	coefficient=0.7689999938 curve=SpellScaling.Unknown1 max=40
+542	mists	coefficient=9.67700004578 curve=SpellScaling.Unknown1 max=50
+543	mists	coefficient=12.90299987793 curve=SpellScaling.Unknown1 max=50
+544	mists	coefficient=1.39999997616 curve=Superior_0 level=item
+545	mists	coefficient=0.16599999368 curve=SpellScaling.Unknown2 max=80 ticks=6
+546	mists	coefficient=0.2119999975 curve=SpellScaling.Unknown1 max=85
+547	mists	coefficient=1.33299994469 curve=Superior_0 level=item ticks=10
+548	mists	coefficient=2.34100008011 curve=Superior_0 level=item
+549	mists	coefficient=4.53700017929 curve=Superior_0 level=item
+550	mists	coefficient=2.66599988937 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+551	mists	coefficient=1.33299994469 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+552	mists	coefficient=2 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+553	mists	coefficient=0.22599999607 curve=SpellScaling.Unknown1 max=50
+554	mists	coefficient=0.48399999738 curve=SpellScaling.Unknown1 max=50
+555	mists	coefficient=0.96799999475 curve=SpellScaling.Unknown1 max=50
+556	mists	coefficient=0.38800001144 curve=SpellScaling.Unknown1 max=50
+557	mists	coefficient=0.75 curve=Superior_0 level=item
+558	mists	coefficient=0.13600000739 curve=Superior_0 level=item
+559	mists	coefficient=0.16359999776 curve=SpellScaling.Unknown2 max=50 ticks=6
+560	mists	coefficient=0.80599999428 curve=SpellScaling.Unknown1 max=50
+561	mists	coefficient=14.84200000763 variance=0.40000000596 curve=Superior_0 level=item
+562	mists	coefficient=0.15000000596 curve=SpellScaling.Unknown2 max=10 ticks=4.19999981
+563	mists	coefficient=0.22499999404 curve=SpellScaling.Unknown2 max=10 ticks=4.19999981
+564	mists	coefficient=0.5 curve=SpellScaling.Unknown1 max=10
+565	mists	coefficient=0.0869999975 curve=SpellScaling.Unknown2 max=30 ticks=4.19999981
+566	mists	coefficient=0.13039700687 curve=SpellScaling.Unknown2 max=30 ticks=4.19999981
+567	mists	coefficient=0.40000000596 curve=SpellScaling.Unknown1 max=30
+568	mists	coefficient=0.18500000238 curve=SpellScaling.Unknown2 max=1 ticks=4.19999981
+569	mists	coefficient=0.375 curve=SpellScaling.Unknown2 max=1 ticks=4.19999981
+570	mists	coefficient=0.10379999876 curve=SpellScaling.Unknown2 max=20 ticks=4.19999981
+571	mists	coefficient=0.16150000691 curve=SpellScaling.Unknown2 max=20 ticks=4.19999981
+572	mists	coefficient=14.5 variance=0.20000000298 curve=Superior_0 level=item
+573	mists	coefficient=14.33300018311 variance=0.20000000298 curve=Superior_0 level=item
+574	mists	coefficient=8.38899993896 variance=1 curve=Superior_0 level=item
+575	mists	coefficient=-1.1629999876 curve=Superior_0 level=item
+576	mists	coefficient=7.36800003052 curve=Superior_0 level=item cast=1500,3000,20
+577	mists	coefficient=0.14100000262 curve=SpellScaling.Unknown2 max=45 ticks=5.4000001
+578	mists	coefficient=1.1629999876 curve=Superior_0 level=item
+579	mists	coefficient=-2.3259999752 curve=Superior_0 level=item
+580	mists	coefficient=0.59500002861 curve=Superior_0 level=item
+581	mists	coefficient=1.28999996185 curve=SpellScaling.Unknown1 max=50
+582	mists	coefficient=5.4889998436 curve=Superior_0 level=item
+583	mists	coefficient=0.22699999809 curve=Superior_0 level=item
+584	mists	coefficient=1.30400002003 curve=Superior_0 level=item
+585	mists	coefficient=3.75 curve=Superior_0 level=item cast=1500,3000,20
+586	mists	coefficient=-0.7689999938 curve=Superior_0 level=item
+587	mists	coefficient=3.33299994469 curve=Superior_0 level=item
+588	mists	coefficient=1.93499994278 curve=Superior_0 level=item cast=1500,3000,20
+589	mists	coefficient=0.40500000119 variance=0.40000000596 curve=Superior_0 level=item
+590	mists	coefficient=-1.02899897099 curve=Superior_0 level=item
+591	mists	coefficient=0.44100001454 curve=Superior_0 level=item
+592	mists	coefficient=3.70700001717 variance=0.15000000596 curve=Superior_0 level=item
+593	mists	coefficient=9.79100036621 variance=0.10000000149 curve=Superior_0 level=item
+594	mists	coefficient=0.29100000858 curve=SpellScaling.Unknown2 max=35 ticks=8
+595	mists	coefficient=0.35299998522 curve=SpellScaling.Unknown2 max=35 ticks=8
+596	mists	coefficient=0.13639999926 curve=SpellScaling.Unknown2 max=60
+597	mists	coefficient=0.2840000093 curve=SpellScaling.Unknown2 max=50 ticks=6
+598	mists	coefficient=-0.23800000548 curve=Superior_0 level=item
+599	mists	coefficient=0.20000000298 curve=Superior_0 level=item
+600	mists	coefficient=0.11360000074 curve=SpellScaling.Unknown2 max=50
+601	mists	coefficient=1.16100001335 curve=SpellScaling.Unknown1 max=50
+602	mists	coefficient=4.41200017929 variance=0.40000000596 curve=Superior_0 level=item
+603	mists	coefficient=2.94099998474 curve=Superior_0 level=item
+604	mists	coefficient=0.36359998584 variance=0.5 curve=SpellScaling.Unknown2 max=40
+605	mists	coefficient=0.18179999292 variance=0.5 curve=SpellScaling.Unknown2 max=40
+606	mists	coefficient=1.5 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+607	mists	coefficient=0.5 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+608	mists	coefficient=1.75 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+609	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+610	mists	coefficient=0.25 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+611	mists	coefficient=1.25 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+612	mists	coefficient=18.75 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+613	mists	coefficient=31.25 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+614	mists	coefficient=0.75 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+615	mists	coefficient=15 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+616	mists	coefficient=0.875 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+617	mists	coefficient=3.75 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+618	mists	coefficient=8.75 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+619	mists	coefficient=2.5 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+620	mists	coefficient=5 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+621	mists	coefficient=4.375 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+622	mists	coefficient=6.25 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+623	mists	coefficient=6.75 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+624	mists	coefficient=15 curve=SpellScaling.Unknown4 max=70
+625	mists	coefficient=3.75 curve=SpellScaling.Unknown4 max=70
+626	mists	coefficient=12.5 curve=SpellScaling.Unknown4 max=70
+627	mists	coefficient=30 variance=0.5 curve=SpellScaling.Unknown4 max=70
+628	mists	coefficient=0.80650001764 curve=SpellScaling.Unknown1 max=50
+629	mists	coefficient=1.29100000858 curve=SpellScaling.Unknown1 max=50
+630	mists	coefficient=0.5379999876 curve=Superior_0 level=item max=90
+631	mists	coefficient=0.63499999046 curve=Superior_0 level=item max=90
+632	mists	coefficient=1.17599999905 curve=Superior_0 level=item
+633	mists	coefficient=10 curve=SpellScaling.Unknown1 max=1
+634	mists	coefficient=0.30599999428 curve=SpellScaling.Unknown1 max=60
+635	mists	coefficient=0.71399998665 curve=SpellScaling.Unknown1 max=60
+636	mists	coefficient=0.49000000954 curve=SpellScaling.Unknown1 max=60
+637	mists	coefficient=1.12199997902 curve=SpellScaling.Unknown1 max=60
+638	mists	coefficient=2.44899988174 curve=SpellScaling.Unknown1 max=60
+639	mists	coefficient=-1.52999997139 curve=SpellScaling.Unknown1 max=60
+640	mists	coefficient=0.22730000317 variance=0.5 curve=SpellScaling.Unknown2 max=60
+641	mists	coefficient=0.5 curve=SpellScaling.Unknown1 max=70
+642	mists	coefficient=0.27270001173 variance=0.5 curve=SpellScaling.Unknown2 max=60
+643	mists	coefficient=2.85700011253 curve=SpellScaling.Unknown1 max=60
+644	mists	coefficient=18.36700057983 curve=SpellScaling.Unknown1 max=60
+645	mists	coefficient=1.42900002003 curve=SpellScaling.Unknown1 max=60
+646	mists	coefficient=14.28600025177 curve=SpellScaling.Unknown1 max=60
+647	mists	coefficient=8.16300010681 curve=SpellScaling.Unknown1 max=60
+648	mists	coefficient=0.81599998474 curve=SpellScaling.Unknown1 max=60
+649	mists	coefficient=0.38635998964 variance=0.35299998522 curve=SpellScaling.Unknown2 max=60
+650	mists	coefficient=51.02000045776 curve=SpellScaling.Unknown1 max=60
+651	mists	coefficient=0.25 variance=0.09099999815 curve=SpellScaling.Unknown2 max=60
+652	mists	coefficient=0.20399999619 curve=SpellScaling.Unknown1 max=60
+653	mists	coefficient=10.20400047302 curve=SpellScaling.Unknown1 max=60
+654	mists	coefficient=1.26499998569 curve=SpellScaling.Unknown1 max=60
+655	mists	coefficient=1.63300001621 curve=SpellScaling.Unknown1 max=60
+656	mists	coefficient=20.40800094604 variance=0.5 curve=SpellScaling.Unknown1 max=60
+657	mists	coefficient=69.38800048828 variance=0.35299998522 curve=SpellScaling.Unknown1 max=60
+658	mists	coefficient=40.81600189209 curve=SpellScaling.Unknown1 max=60
+659	mists	coefficient=10.20400047302 curve=Superior_0 level=item
+660	mists	coefficient=0.81599998474 curve=Superior_0 level=item
+661	mists	coefficient=4.61499977112 curve=Superior_0 level=item
+662	mists	coefficient=4.08199977875 curve=Superior_0 level=item
+663	mists	coefficient=0.72200000286 curve=Superior_0 level=item
+664	mists	coefficient=3.46900010109 curve=SpellScaling.Unknown1 max=60
+665	mists	coefficient=2.03999996185 curve=SpellScaling.Unknown1 max=60
+666	mists	coefficient=0.14820000529 curve=SpellScaling.Unknown2 max=40 ticks=6
+667	mists	coefficient=0.19200000167 curve=SpellScaling.Unknown2 max=30 ticks=6
+668	mists	coefficient=2.88499999046 curve=Superior_0 level=item
+669	mists	coefficient=1.63499999046 curve=Superior_0 level=item
+670	mists	coefficient=2.08299994469 variance=0.40000000596 curve=Superior_0 level=item
+671	mists	coefficient=4 variance=0.15000000596 curve=Superior_0 level=item
+672	mists	coefficient=0.31000000238 variance=0.25 curve=SpellScaling.Unknown2 max=15 cast=1500,3000,20
+673	mists	coefficient=0.11999999732 variance=0.5 curve=SpellScaling.Unknown2 max=1
+674	mists	coefficient=5 curve=SpellScaling.Unknown1 max=1
+675	mists	coefficient=20 curve=SpellScaling.Unknown1 max=1
+676	mists	coefficient=8.33300018311 curve=SpellScaling.Unknown1 max=1
+677	mists	coefficient=33.33330154419 curve=SpellScaling.Unknown1 max=1
+678	mists	coefficient=12.24400043488 variance=0.5 curve=SpellScaling.Unknown1 max=60
+679	mists	coefficient=10.20400047302 variance=0.5 curve=SpellScaling.Unknown1 max=60
+680	mists	coefficient=0.40799999237 curve=SpellScaling.Unknown1 max=60
+681	mists	coefficient=0.61199998856 curve=SpellScaling.Unknown1 max=60
+682	mists	coefficient=0.89800000191 curve=SpellScaling.Unknown1 max=60
+683	mists	coefficient=9 curve=SpellScaling.Unknown1 max=1
+684	mists	coefficient=64.51599884033 variance=0.5 curve=SpellScaling.Unknown1 max=50
+685	mists	coefficient=0.24500000477 curve=SpellScaling.Unknown1 max=60
+686	mists	coefficient=0.28600001335 curve=SpellScaling.Unknown1 max=60
+687	mists	coefficient=2.5 curve=SpellScaling.Unknown4 max=60 cast=5000,5000,20
+688	mists	coefficient=2.33299994469 curve=SpellScaling.Unknown4 max=60 cast=5000,5000,20
+689	mists	coefficient=2.66599988937 curve=SpellScaling.Unknown4 max=60 cast=5000,5000,20
+690	mists	coefficient=1 curve=SpellScaling.Unknown4 max=60 cast=5000,5000,20
+691	mists	coefficient=16.66600036621 curve=SpellScaling.Unknown4 max=60 cast=5000,5000,20
+692	mists	coefficient=4.33300018311 curve=SpellScaling.Unknown4 max=60 cast=5000,5000,20
+693	mists	coefficient=1.26699995995 curve=Superior_0 level=item
+694	mists	coefficient=19.14900016785 curve=Superior_0 level=item
+695	mists	coefficient=20.40800094604 curve=SpellScaling.Unknown1 max=60
+696	mists	coefficient=0.82499998808 curve=Superior_0 level=item
+697	mists	coefficient=1.38300001621 curve=Superior_0 level=item
+698	mists	coefficient=0.91699999571 variance=0.40000000596 curve=Superior_0 level=item
+699	mists	coefficient=1.24199998379 variance=0.40000000596 curve=Superior_0 level=item
+700	mists	coefficient=0.5 variance=0.40000000596 curve=Superior_0 level=item
+701	mists	coefficient=0.65200001001 curve=Superior_0 level=item
+702	mists	coefficient=3.15400004387 variance=0.40000000596 curve=Superior_0 level=item
+703	mists	coefficient=0.66699999571 variance=0.40000000596 curve=Superior_0 level=item
+704	mists	coefficient=3.45499992371 variance=0.40000000596 curve=Superior_0 level=item
+705	mists	coefficient=0.8180000186 variance=0.40000000596 curve=Superior_0 level=item
+706	mists	coefficient=11.22490024567 variance=0.80000001192 curve=SpellScaling.Unknown1 max=60
+707	mists	coefficient=12.24489974976 variance=0.5 curve=SpellScaling.Unknown1 max=60
+708	mists	coefficient=1.66670000553 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+709	mists	coefficient=2 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+710	mists	coefficient=4.66669988632 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+711	mists	coefficient=16.32699966431 variance=0.5 curve=SpellScaling.Unknown1 max=60
+712	mists	coefficient=24.48999977112 variance=0.5 curve=SpellScaling.Unknown1 max=60
+713	mists	coefficient=18.36700057983 variance=0.5 curve=SpellScaling.Unknown1 max=60
+714	mists	coefficient=1.66670000553 curve=SpellScaling.Unknown1 max=1
+715	mists	coefficient=1.66659998894 curve=SpellScaling.Unknown1 max=1
+716	mists	coefficient=3.33299994469 curve=SpellScaling.Unknown1 max=1
+717	mists	coefficient=1.98399996758 curve=Superior_0 level=item
+718	mists	coefficient=1.19000005722 curve=Superior_0 level=item ticks=12
+719	mists	coefficient=5.07899999619 curve=Superior_0 level=item
+720	mists	coefficient=3.125 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+721	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+722	mists	coefficient=4.375 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+723	mists	coefficient=2.5 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+724	mists	coefficient=8.30200004578 curve=Superior_0 level=item
+725	mists	coefficient=-4.21600008011 curve=Superior_0 level=item
+726	mists	coefficient=0.01159999985 curve=SpellScaling.Unknown2 max=60 ticks=5
+727	mists	coefficient=17.75 variance=0.10000000149 curve=Superior_0 level=item
+728	mists	coefficient=4.08160018921 curve=SpellScaling.Unknown1 max=60
+729	mists	coefficient=-1.01999998093 curve=SpellScaling.Unknown1 max=60
+730	mists	coefficient=1.89100003242 curve=Superior_0 level=item
+731	mists	coefficient=3.2460000515 curve=Superior_0 level=item
+732	mists	coefficient=1.91499996185 curve=Superior_0 level=item
+733	mists	coefficient=1 curve=SpellScaling.Unknown4 max=70 cast=3000,3000,20
+734	mists	coefficient=3.55599999428 curve=Superior_0 level=item
+735	mists	coefficient=2.40000009537 curve=Superior_0 level=item
+736	mists	coefficient=1.60000002384 curve=Superior_0 level=item cast=9,9,20
+737	mists	coefficient=15.7889995575 curve=Superior_0 level=item
+738	mists	coefficient=1.22399997711 curve=SpellScaling.Unknown1 max=60
+739	mists	coefficient=1.90499997139 curve=Superior_0 level=item
+740	mists	coefficient=0.64499998093 curve=SpellScaling.Unknown1 max=50
+741	mists	coefficient=0.14200000465 curve=SpellScaling.Unknown2 max=60 ticks=6
+742	mists	coefficient=0.4090000093 curve=SpellScaling.Unknown1 max=60
+743	mists	coefficient=1.29999995232 curve=SpellScaling.Unknown1 max=50
+744	mists	coefficient=0.64999997616 curve=SpellScaling.Unknown1 max=50
+745	mists	coefficient=0.46900001168 curve=SpellScaling.Unknown1 max=60
+746	mists	coefficient=0.31999999285 curve=SpellScaling.Unknown1 max=50
+747	mists	coefficient=20.64500045776 curve=Superior_0 level=item
+748	mists	coefficient=2.1289999485 curve=Superior_0 level=item
+749	mists	coefficient=1.98099994659 variance=0.30000001192 curve=Superior_0 level=item
+750	mists	coefficient=2.82999992371 variance=0.30000001192 curve=Superior_0 level=item
+751	mists	coefficient=6.75699996948 curve=Superior_0 level=item
+752	mists	coefficient=2.35299992561 curve=Superior_0 level=item
+753	mists	coefficient=3.92199993134 curve=Superior_0 level=item
+754	mists	coefficient=17.64699935913 curve=Superior_0 level=item
+755	mists	coefficient=1.2244900465 curve=SpellScaling.Unknown1 max=60
+756	mists	coefficient=0.63999998569 curve=SpellScaling.Unknown1 max=70
+757	mists	coefficient=3.63599991798 curve=Superior_0 level=item
+758	mists	coefficient=3.41199994087 curve=Superior_0 level=item
+759	mists	coefficient=3.25 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+760	mists	coefficient=2.65100002289 curve=Superior_0 level=item
+761	mists	coefficient=3 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+762	mists	coefficient=2 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+763	mists	coefficient=1.125 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+764	mists	coefficient=2.25 curve=SpellScaling.Unknown4 max=70 cast=1500,1500,20
+765	mists	coefficient=1.34899997711 curve=Superior_0 level=item
+766	mists	coefficient=1.82500004768 curve=Superior_0 level=item
+767	mists	coefficient=43.65100097656 curve=Superior_0 level=item
+768	mists	coefficient=2.06299996376 curve=Superior_0 level=item
+769	mists	coefficient=0.09660000354 curve=SpellScaling.Unknown2 max=60
+770	mists	coefficient=3.57100009918 curve=Superior_0 level=item cast=1500,3000,20
+771	mists	coefficient=0.24490000308 curve=SpellScaling.Unknown1 max=60
+772	mists	coefficient=0.28569999337 curve=SpellScaling.Unknown1 max=60
+773	mists	coefficient=16.85400009155 curve=Superior_0 level=item
+774	mists	coefficient=1.68499994278 curve=Superior_0 level=item
+775	mists	coefficient=1.23500001431 curve=Superior_0 level=item
+776	mists	coefficient=4.76200008392 curve=Superior_0 level=item
+777	mists	coefficient=9.52400016785 curve=Superior_0 level=item
+778	mists	coefficient=4.39699983597 variance=0.40000000596 curve=Superior_0 level=item
+779	mists	coefficient=4.11000013351 variance=0.10000000149 curve=Superior_0 level=item
+780	mists	coefficient=2.32899999619 curve=Superior_0 level=item
+781	mists	coefficient=4.45200014114 curve=Superior_0 level=item
+782	mists	coefficient=3.05100011826 curve=Superior_0 level=item
+783	mists	coefficient=2.58999991417 curve=Superior_0 level=item
+784	mists	coefficient=4.55700016022 curve=Superior_0 level=item
+785	mists	coefficient=1.625 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+786	mists	coefficient=1.25 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+787	mists	coefficient=2.25 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+788	mists	coefficient=3.25 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+789	mists	coefficient=3.75 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+790	mists	coefficient=1.5 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+791	mists	coefficient=2 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+792	mists	coefficient=0.875 curve=SpellScaling.Unknown4 max=70 cast=5000,5000,20
+793	mists	coefficient=0.50999999046 curve=SpellScaling.Unknown1 max=60
+794	mists	coefficient=0.88888001442 curve=SpellScaling.Unknown1 max=70
+795	mists	coefficient=0.01360000018 curve=SpellScaling.Unknown2 max=60 ticks=5
+796	mists	coefficient=2.5 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+797	mists	coefficient=0.625 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+798	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+799	mists	coefficient=3.125 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+800	mists	coefficient=0.75 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+801	mists	coefficient=3.375 curve=Superior_0 level=item
+802	mists	coefficient=2.08199906349 curve=Superior_0 level=item
+803	mists	coefficient=0.85500001907 curve=Superior_0 level=item
+804	mists	coefficient=1.89300000668 curve=Superior_0 level=item
+805	mists	coefficient=3.867000103 curve=Superior_0 level=item
+806	mists	coefficient=7.39699983597 variance=0.10000000149 curve=Superior_0 level=item
+807	mists	coefficient=4.46700000763 curve=Superior_0 level=item
+808	mists	coefficient=0.53299999237 curve=Superior_0 level=item
+809	mists	coefficient=1.46700000763 curve=Superior_0 level=item
+810	mists	coefficient=1.47599995136 curve=Superior_0 level=item
+811	mists	coefficient=2.04299998283 curve=Superior_0 level=item
+812	mists	coefficient=11.90499973297 variance=0.15000000596 curve=Superior_0 level=item
+813	mists	coefficient=-6.16400003433 curve=Superior_0 level=item
+814	mists	coefficient=-0.34900000691 curve=Superior_0 level=item
+815	mists	coefficient=7.01800012589 curve=Superior_0 level=item
+816	mists	coefficient=4.3860001564 curve=Superior_0 level=item
+817	mists	coefficient=1.66700005531 curve=Superior_0 level=item ticks=4
+818	mists	coefficient=1.08800005913 curve=Superior_0 level=item
+819	mists	coefficient=-3.50900006294 curve=Superior_0 level=item
+820	mists	coefficient=4.91200017929 curve=Superior_0 level=item
+821	mists	coefficient=4.33300018311 curve=Superior_0 level=item ticks=4
+822	mists	coefficient=0.47600001097 curve=Superior_0 level=item
+823	mists	coefficient=2.53299999237 curve=Superior_0 level=item
+824	mists	coefficient=2.20000004768 curve=Superior_0 level=item
+825	mists	coefficient=-4.40000009537 curve=Superior_0 level=item
+826	mists	coefficient=0.03409099951 curve=SpellScaling.Unknown2 max=60
+827	mists	coefficient=1.01999998093 variance=0.25999999046 curve=SpellScaling.Unknown1 max=60
+828	mists	coefficient=0.04544999823 curve=SpellScaling.Unknown2 max=60 ticks=8
+829	mists	coefficient=-0.30000001192 curve=SpellScaling.Unknown1 max=60
+830	mists	coefficient=-0.51999998093 curve=SpellScaling.Unknown1 max=60
+831	mists	coefficient=1.8370000124 curve=SpellScaling.Unknown1 max=60
+832	mists	coefficient=-0.20399999619 curve=SpellScaling.Unknown1 max=60
+833	mists	coefficient=1.07899999619 curve=Superior_0 level=item
+834	mists	coefficient=18.25399971008 curve=Superior_0 level=item
+835	mists	coefficient=0.29800000787 curve=Superior_0 level=item
+836	mists	coefficient=1.84200000763 variance=0.20000000298 curve=Superior_0 level=item
+837	mists	coefficient=5.10200023651 curve=SpellScaling.Unknown1 max=60
+838	mists	coefficient=-0.40799999237 curve=SpellScaling.Unknown1 max=60
+839	mists	coefficient=6.12239980698 curve=SpellScaling.Unknown1 max=60
+840	mists	coefficient=0.61220002174 curve=SpellScaling.Unknown1 max=60
+841	mists	coefficient=2.03999996185 variance=0.5 curve=SpellScaling.Unknown1 max=60
+842	mists	coefficient=1.88199996948 curve=Superior_0 level=item
+843	mists	coefficient=4 curve=Superior_0 level=item
+844	mists	coefficient=2.58800005913 curve=Superior_0 level=item
+845	mists	coefficient=1.37600004673 curve=Superior_0 level=item
+846	mists	coefficient=1.64699995518 curve=Superior_0 level=item
+847	mists	coefficient=1.76499998569 curve=Superior_0 level=item
+848	mists	coefficient=1.31799995899 curve=Superior_0 level=item
+849	mists	coefficient=3.88199996948 curve=Superior_0 level=item
+850	mists	coefficient=0.64700001478 curve=Superior_0 level=item
+851	mists	coefficient=1.60599994659 curve=SpellScaling.Unknown1
+852	mists	coefficient=3.2349998951 curve=Superior_0 level=item
+853	mists	coefficient=20.58799934387 curve=Superior_0 level=item
+854	mists	coefficient=2.2349998951 curve=Superior_0 level=item ticks=4
+855	mists	coefficient=1.41199994087 curve=Superior_0 level=item ticks=4
+856	mists	coefficient=0.49399998784 curve=Superior_0 level=item
+857	mists	coefficient=1.70599997044 curve=Superior_0 level=item
+858	mists	coefficient=19.84099960327 curve=Superior_0 level=item
+859	mists	coefficient=0.11100000143 curve=Superior_0 level=item
+860	mists	coefficient=3.42899990082 curve=Superior_0 level=item
+861	mists	coefficient=2.15100002289 curve=Superior_0 level=item
+862	mists	coefficient=0.11360000074 curve=SpellScaling.Unknown2 max=60 ticks=6
+863	mists	coefficient=0.08179999888 curve=SpellScaling.Unknown2 max=60 ticks=6
+864	mists	coefficient=2.37299990654 curve=Superior_0 level=item
+865	mists	coefficient=1.35599994659 curve=Superior_0 level=item
+866	mists	coefficient=1.26530003548 curve=SpellScaling.Unknown1 max=60
+867	mists	coefficient=0.27272701263 variance=0.5 curve=SpellScaling.Unknown2 max=60
+868	mists	coefficient=0.22727000713 variance=0.5 curve=SpellScaling.Unknown2 max=60
+869	mists	coefficient=4.53299999237 curve=Superior_0 level=item
+870	mists	coefficient=0.13639999926 curve=SpellScaling.Unknown2 max=60 ticks=6
+871	mists	coefficient=2.5 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+872	mists	coefficient=0.17110000551 curve=SpellScaling.Unknown2 max=70 ticks=6
+873	mists	coefficient=0.11890000105 curve=SpellScaling.Unknown2 max=70
+874	mists	coefficient=0.03200000152 curve=SpellScaling.Unknown2 max=80
+875	mists	coefficient=0.20000000298 variance=0.5 curve=SpellScaling.Unknown2 max=70
+876	mists	coefficient=0.23890000582 variance=0.04679999873 curve=SpellScaling.Unknown2 max=70
+877	mists	coefficient=0.2222200036 curve=SpellScaling.Unknown1 max=70
+878	mists	coefficient=0.22220000625 curve=SpellScaling.Unknown1 max=70
+879	mists	coefficient=0.22200000286 curve=SpellScaling.Unknown1 max=70
+880	mists	coefficient=2.67100000381 curve=Superior_0 level=item
+881	mists	coefficient=31.64599990845 curve=Superior_0 level=item
+882	mists	coefficient=0.02500000037 curve=SpellScaling.Unknown2 max=70
+883	mists	coefficient=22.15200042725 curve=Superior_0 level=item
+884	mists	coefficient=0.20999999344 curve=SpellScaling.Unknown2 max=1
+885	mists	coefficient=0.51999998093 curve=SpellScaling.Unknown2 max=1
+886	mists	coefficient=0.28999999166 curve=SpellScaling.Unknown2 max=10
+887	mists	coefficient=0.19149999321 curve=SpellScaling.Unknown2 max=20
+888	mists	coefficient=0.14429999888 curve=SpellScaling.Unknown2 max=30
+889	mists	coefficient=0.14820000529 curve=SpellScaling.Unknown2 max=40
+890	mists	coefficient=0.55000001192 curve=SpellScaling.Unknown1 max=40
+891	mists	coefficient=0.15909999609 curve=SpellScaling.Unknown2 max=50
+892	mists	coefficient=0.9375 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+893	mists	coefficient=1.25 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+894	mists	coefficient=12.5 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+895	mists	coefficient=1 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+896	mists	coefficient=1.125 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+897	mists	coefficient=2.8125 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+898	mists	coefficient=2.1875 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+899	mists	coefficient=1.375 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+900	mists	coefficient=3.125 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+901	mists	coefficient=1.75 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+902	mists	coefficient=0.875 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+903	mists	coefficient=8.75 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+904	mists	coefficient=0.375 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+905	mists	coefficient=0.5 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+906	mists	coefficient=0.625 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+907	mists	coefficient=5.3125 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+908	mists	coefficient=2.5 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+909	mists	coefficient=1.625 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+910	mists	coefficient=1.4375 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+911	mists	coefficient=1.66666996479 curve=SpellScaling.Unknown4 max=60 cast=3000,3000,20
+912	mists	coefficient=0.14429999888 curve=SpellScaling.Unknown2 max=30 ticks=6
+913	mists	coefficient=0.25 variance=0.5 curve=SpellScaling.Unknown2 max=60
+914	mists	coefficient=2.60400009155 curve=Superior_0 level=item
+915	mists	coefficient=6.03200006485 variance=0.5 curve=Superior_0 level=item
+916	mists	coefficient=2.41300010681 curve=Superior_0 level=item
+917	mists	coefficient=1.5870000124 curve=Superior_0 level=item
+918	mists	coefficient=3.65100002289 curve=Superior_0 level=item
+919	mists	coefficient=0.45800000429 curve=Superior_0 level=item
+920	mists	coefficient=3.367000103 curve=SpellScaling.Unknown1 max=60
+921	mists	coefficient=6.12200021744 curve=SpellScaling.Unknown1 max=60
+922	mists	coefficient=0.03333000094 curve=SpellScaling.Unknown2 max=70 ticks=8
+923	mists	coefficient=0.04030000046 curve=SpellScaling.Unknown2 max=70 ticks=8
+924	mists	coefficient=0.20835000277 curve=SpellScaling.Unknown2 max=70 ticks=6
+925	mists	coefficient=30 variance=0.40000000596 curve=Superior_0 level=item max=70
+926	mists	coefficient=6.66666984558 variance=0.5 curve=SpellScaling.Unknown1 max=70
+927	mists	coefficient=0.19200000167 curve=SpellScaling.Unknown2 max=30 ticks=5.4000001
+928	mists	coefficient=2.25999999046 curve=Superior_0 level=item
+929	mists	coefficient=2.05500006676 curve=Superior_0 level=item
+930	mists	coefficient=4.38399982452 curve=Superior_0 level=item cast=1500,3000,20
+931	mists	coefficient=1.02699899673 curve=Superior_0 level=item ticks=12
+932	mists	coefficient=0.14769999683 curve=SpellScaling.Unknown2 max=60 ticks=6
+933	mists	coefficient=1.20000004768 curve=SpellScaling.Unknown1 max=30 cast=1500,3000,20
+934	mists	coefficient=2.14499998093 curve=Superior_0 level=item
+935	mists	coefficient=3.95199990273 curve=Superior_0 level=item
+936	mists	coefficient=1.5625 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+937	mists	coefficient=3.37299990654 curve=Superior_0 level=item
+938	mists	coefficient=2.08400011063 curve=Superior_0 level=item
+939	mists	coefficient=2.20499992371 curve=Superior_0 level=item
+940	mists	coefficient=17.1875 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+941	mists	coefficient=0.42221999168 curve=SpellScaling.Unknown1 max=70
+942	mists	coefficient=0.27777799964 curve=SpellScaling.Unknown1 max=70
+943	mists	coefficient=0.33333000541 curve=SpellScaling.Unknown1 max=70
+944	mists	coefficient=0.2777799964 curve=SpellScaling.Unknown1 max=70
+945	mists	coefficient=1.79499995708 curve=Superior_0 level=item
+946	mists	coefficient=2.98799991608 curve=Superior_0 level=item
+947	mists	coefficient=3.66300010681 curve=Superior_0 level=item
+948	mists	coefficient=1.47000002861 curve=Superior_0 level=item
+949	mists	coefficient=1.49399995804 curve=Superior_0 level=item
+950	mists	coefficient=1.68700003624 curve=Superior_0 level=item
+951	mists	coefficient=1.50999999046 curve=Superior_0 level=item
+952	mists	coefficient=6 variance=0.5 curve=SpellScaling.Unknown1 max=1
+953	mists	coefficient=0.10000000149 curve=SpellScaling.Unknown1 max=1 ticks=2
+954	mists	coefficient=1.68900001049 curve=Superior_0 level=item
+955	mists	coefficient=0.2222200036 curve=SpellScaling.Unknown2 max=70
+956	mists	coefficient=0.16665999591 curve=SpellScaling.Unknown1 max=70
+957	mists	coefficient=2.8125 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+958	mists	coefficient=0.9375 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+959	mists	coefficient=3.4375 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+960	mists	coefficient=1.5 curve=SpellScaling.Unknown4 max=70 cast=3000,3000,20
+961	mists	coefficient=2.25 curve=SpellScaling.Unknown4 max=70 cast=3000,3000,20
+962	mists	coefficient=6.25 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+963	mists	coefficient=2.25 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+964	mists	coefficient=-0.48199999332 curve=Superior_0 level=item
+965	mists	coefficient=7.14300012589 variance=0.15000000596 curve=Superior_0 level=item
+966	mists	coefficient=0.05694400147 curve=SpellScaling.Unknown2 max=70 ticks=4
+967	mists	coefficient=0.04720000178 curve=SpellScaling.Unknown2 max=70 ticks=4
+968	mists	coefficient=1.08200001717 curve=Superior_0 level=item
+969	mists	coefficient=2.54099988937 curve=Superior_0 level=item
+970	mists	coefficient=2.507999897 curve=Superior_0 level=item
+971	mists	coefficient=2.96600008011 curve=Superior_0 level=item
+972	mists	coefficient=1.75 curve=Superior_0 level=item
+973	mists	coefficient=1.6629999876 curve=Superior_0 level=item
+974	mists	coefficient=3.14599990845 curve=Superior_0 level=item
+975	mists	coefficient=2.25 curve=Superior_0 level=item cast=1500,3000,20
+976	mists	coefficient=0.11110000312 variance=0.5 curve=SpellScaling.Unknown2 max=70
+977	mists	coefficient=0.17779999971 curve=SpellScaling.Unknown2 max=70 ticks=6
+978	mists	coefficient=0.27799999714 curve=SpellScaling.Unknown1 max=70
+979	mists	coefficient=0.06666000187 curve=SpellScaling.Unknown2 max=70 ticks=6
+980	mists	coefficient=0.13889999688 variance=0.40000000596 curve=SpellScaling.Unknown2 max=70
+981	mists	coefficient=1 curve=SpellScaling.Unknown1 max=70
+982	mists	coefficient=0.55549997091 curve=SpellScaling.Unknown1 max=70
+983	mists	coefficient=0.55554997921 curve=SpellScaling.Unknown1 max=70
+984	mists	coefficient=0.18333299458 variance=0.12150000036 curve=SpellScaling.Unknown2 max=70
+985	mists	coefficient=0.23332999647 curve=SpellScaling.Unknown2 max=70
+986	mists	coefficient=3.88888001442 curve=SpellScaling.Unknown1 max=70
+987	mists	coefficient=1.38900005817 curve=SpellScaling.Unknown1 max=70
+988	mists	coefficient=14.44400024414 curve=SpellScaling.Unknown1 max=70
+989	mists	coefficient=2 curve=SpellScaling.Unknown1 max=70 cast=1500,3000,20
+990	mists	coefficient=0.18332999945 variance=0.5 curve=SpellScaling.Unknown2 max=70
+991	mists	coefficient=38.88890075684 curve=SpellScaling.Unknown1 max=70
+992	mists	coefficient=2.44444394112 curve=SpellScaling.Unknown1 max=70
+993	mists	coefficient=0.66666597128 curve=SpellScaling.Unknown1 max=70
+994	mists	coefficient=5.55550003052 curve=SpellScaling.Unknown1 max=70
+995	mists	coefficient=2.22219991684 curve=SpellScaling.Unknown1 max=70
+996	mists	coefficient=0.28333300352 variance=0.35299998522 curve=SpellScaling.Unknown2 max=70
+997	mists	coefficient=0.28332999349 variance=0.35299998522 curve=SpellScaling.Unknown2 max=70
+998	mists	coefficient=0.28332999349 variance=0.35299998522 curve=SpellScaling.Unknown2
+999	mists	coefficient=0.47999998927 curve=SpellScaling.Unknown1 max=60
+1000	mists	coefficient=8 variance=0.5 curve=SpellScaling.Unknown1 max=70
+1001	mists	coefficient=7.09999990463 curve=SpellScaling.Unknown1 min=8 max=8
+1002	mists	coefficient=0.18099999428 curve=Superior_0 level=item
+1003	mists	coefficient=3.98099994659 curve=Superior_0 level=item
+1004	mists	coefficient=2.01200008392 curve=Superior_0 level=item
+1005	mists	coefficient=30 curve=SpellScaling.Unknown4 max=70
+1006	mists	coefficient=10.9375 variance=0.28700000048 curve=SpellScaling.Unknown4 max=70
+1007	mists	coefficient=10.18500041962 curve=Superior_0 level=item
+1008	mists	coefficient=2.49399995804 curve=Superior_0 level=item
+1009	mists	coefficient=14.33699989319 variance=0.15000000596 curve=Superior_0 level=item
+1010	mists	coefficient=14.58749961853 variance=0.20000000298 curve=SpellScaling.Unknown4 max=70
+1011	mists	coefficient=11.48600006104 variance=0.20000000298 curve=Superior_0 level=item
+1012	mists	coefficient=5 curve=SpellScaling.Unknown4 max=70 cast=3000,3000,20
+1013	mists	coefficient=0.10400000215 curve=Superior_0 level=item
+1014	mists	coefficient=6.25 curve=SpellScaling.Unknown4 max=70 cast=4000,4000,20
+1015	mists	coefficient=0.10199999809 curve=Superior_0 level=item
+1016	mists	coefficient=12.80000019073 variance=0.40000000596 curve=Superior_0 level=item
+1017	mists	coefficient=0.10199999809 variance=0.40000000596 curve=Superior_0 level=item
+1018	mists	coefficient=3.5 curve=SpellScaling.Unknown4 max=70 cast=3000,3000,20
+1019	mists	coefficient=20.26899909973 curve=Superior_0 level=item
+1020	mists	coefficient=1.97300004959 curve=Superior_0 level=item
+1021	mists	coefficient=1.31799995899 curve=Superior_0 level=item ticks=12
+1022	mists	coefficient=14.72200012207 variance=0.26499998569 curve=SpellScaling.Unknown1 max=70
+1023	mists	coefficient=3.5 variance=0.40000000596 curve=SpellScaling.Unknown4 max=80
+1024	mists	coefficient=27.77799987793 variance=0.25 curve=SpellScaling.Unknown1 max=70
+1025	mists	coefficient=0.17779999971 curve=SpellScaling.Unknown2 max=70
+1026	mists	coefficient=0.66699999571 curve=SpellScaling.Unknown1 max=70
+1027	mists	coefficient=0.44400000572 curve=SpellScaling.Unknown1 max=70
+1028	mists	coefficient=0.38899999857 curve=SpellScaling.Unknown1 max=70
+1029	mists	coefficient=0.33300000429 curve=SpellScaling.Unknown1 max=70
+1030	mists	coefficient=0.66699999571 curve=SpellScaling.Unknown1 max=70 cast=1500,3000,20
+1031	mists	coefficient=0.38899999857 curve=SpellScaling.Unknown1 max=70 cast=1500,3000,20
+1032	mists	coefficient=0.33300000429 curve=SpellScaling.Unknown1 max=70 cast=1500,3000,20
+1033	mists	coefficient=0.88800001144 curve=SpellScaling.Unknown1 max=70
+1034	mists	coefficient=0.51099997759 curve=SpellScaling.Unknown1 max=70
+1035	mists	coefficient=2.02699995041 curve=Superior_0 level=item
+1036	mists	coefficient=10.13500022888 curve=Superior_0 level=item
+1037	mists	coefficient=0.23600000143 curve=Superior_0 level=item
+1038	mists	coefficient=13.51399993896 variance=0.25 curve=Superior_0 level=item
+1039	mists	coefficient=0.88800001144 curve=SpellScaling.Unknown1 max=70 cast=1500,3000,20
+1040	mists	coefficient=0.51099997759 curve=SpellScaling.Unknown1 max=70 cast=1500,3000,20
+1041	mists	coefficient=0.44400000572 curve=SpellScaling.Unknown1 max=70 cast=1500,3000,20
+1042	mists	coefficient=7.125 curve=SpellScaling.Unknown4 max=70 cast=5000,5000,20
+1043	mists	coefficient=1.25 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+1044	mists	coefficient=1.375 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+1045	mists	coefficient=0.03333000094 curve=SpellScaling.Unknown2 max=70
+1046	mists	coefficient=1.66600000858 variance=0.20000000298 curve=SpellScaling.Unknown1 max=70
+1047	mists	coefficient=1.11099994183 curve=SpellScaling.Unknown1 max=70
+1048	mists	coefficient=1.33299994469 curve=SpellScaling.Unknown1 max=70
+1049	mists	coefficient=5 variance=0.15000000596 curve=SpellScaling.Unknown1 max=70
+1050	mists	coefficient=2.76999998093 curve=Superior_0 level=item
+1051	mists	coefficient=15 variance=0.20000000298 curve=Superior_0 level=item
+1052	mists	coefficient=11.53800010681 variance=0.15000000596 curve=Superior_0 level=item
+1053	mists	coefficient=13.46199989319 curve=Superior_0 level=item
+1054	mists	coefficient=13.09700012207 variance=1.94500005245 curve=Superior_0 level=item
+1055	mists	coefficient=2.22399997711 curve=Superior_0 level=item
+1056	mists	coefficient=25 curve=SpellScaling.Unknown4 max=80
+1057	mists	coefficient=15.625 curve=SpellScaling.Unknown4 max=80
+1058	mists	coefficient=2.42199993134 curve=Superior_0 level=item
+1059	mists	coefficient=3.72399997711 curve=Superior_0 level=item
+1060	mists	coefficient=1.4375 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+1061	mists	coefficient=1.125 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+1062	mists	coefficient=1.3125 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+1063	mists	coefficient=1 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+1064	mists	coefficient=1.5 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+1065	mists	coefficient=2.26399993896 curve=Superior_0 level=item
+1066	mists	coefficient=1.61300003529 curve=Superior_0 level=item
+1067	mists	coefficient=3.98600006104 curve=Superior_0 level=item
+1068	mists	coefficient=4.83900022507 curve=Superior_0 level=item
+1069	mists	coefficient=20.43899917603 curve=Superior_0 level=item
+1070	mists	coefficient=27.25200080872 curve=Superior_0 level=item
+1071	mists	coefficient=0.98600000143 curve=Superior_0 level=item
+1072	mists	coefficient=0.94599997997 curve=Superior_0 level=item
+1073	mists	coefficient=2.2460000515 curve=Superior_0 level=item
+1074	mists	coefficient=2.72499990463 curve=Superior_0 level=item
+1075	mists	coefficient=1.9659999609 curve=Superior_0 level=item
+1076	mists	coefficient=4.52699995041 curve=Superior_0 level=item
+1077	mists	coefficient=0.09600000083 curve=Superior_0 level=item
+1078	mists	coefficient=0.84500002861 curve=Superior_0 level=item
+1079	mists	coefficient=2.61199998856 curve=Superior_0 level=item
+1080	mists	coefficient=2 curve=SpellScaling.Unknown1 max=70
+1081	mists	coefficient=3.66499996185 curve=Superior_0 level=item
+1082	mists	coefficient=11.25699996948 variance=0.40000000596 curve=Superior_0 level=item
+1083	mists	coefficient=1.95399999619 curve=Superior_0 level=item
+1084	mists	coefficient=3.45900011063 curve=Superior_0 level=item
+1085	mists	coefficient=2.33800005913 curve=Superior_0 level=item
+1086	mists	coefficient=9.86499977112 variance=0.40000000596 curve=Superior_0 level=item
+1087	mists	coefficient=0.11999999732 curve=Superior_0 level=item
+1088	mists	coefficient=6.28700017929 variance=0.5 curve=Superior_0 level=item
+1089	mists	coefficient=4.58099985123 curve=Superior_0 level=item
+1090	mists	coefficient=-6.10699987411 curve=Superior_0 level=item
+1091	mists	coefficient=0.39199998975 curve=Superior_0 level=item
+1092	mists	coefficient=2.97300004959 curve=Superior_0 level=item
+1093	mists	coefficient=0.12200000137 curve=Superior_0 level=item
+1094	mists	coefficient=14.41499996185 curve=Superior_0 level=item
+1095	mists	coefficient=2.26999998093 curve=Superior_0 level=item
+1096	mists	coefficient=5.34700012207 curve=Superior_0 level=item ticks=4
+1097	mists	coefficient=5.38899993896 curve=Superior_0 level=item
+1098	mists	coefficient=4.6875 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+1099	mists	coefficient=1.5 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1100	mists	coefficient=2.375 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1101	mists	coefficient=0.75 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1102	mists	coefficient=2.75 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1103	mists	coefficient=6.875 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1104	mists	coefficient=4.0625 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1105	mists	coefficient=3.9375 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1106	mists	coefficient=2 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1107	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1108	mists	coefficient=0.5339999795 curve=Superior_0 level=item
+1109	mists	coefficient=16.85400009155 variance=0.10000000149 curve=Superior_0 level=item
+1110	mists	coefficient=0.11999999732 curve=SpellScaling.Unknown2 max=70
+1111	mists	coefficient=0.13889999688 curve=SpellScaling.Unknown2 max=70 ticks=6
+1112	mists	coefficient=1.58599996567 curve=Superior_0 level=item
+1113	mists	coefficient=1.79299998283 curve=Superior_0 level=item
+1114	mists	coefficient=1.74100005627 curve=Superior_0 level=item
+1115	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=70 cast=3000,3000,20
+1116	mists	coefficient=1.82799994946 curve=Superior_0 level=item
+1117	mists	coefficient=2.58299994469 curve=Superior_0 level=item
+1118	mists	coefficient=1.83000004292 curve=Superior_0 level=item
+1119	mists	coefficient=29.09099960327 variance=0.25 curve=Superior_0 level=item
+1120	mists	coefficient=1.75 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+1121	mists	coefficient=5.0625 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1122	mists	coefficient=4.3125 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1123	mists	coefficient=2.21600008011 curve=Superior_0 level=item
+1124	mists	coefficient=2 curve=SpellScaling.Unknown3 max=1
+1125	mists	coefficient=0.3125 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
+1126	mists	coefficient=0.1630000025 curve=SpellScaling.Unknown2 min=50 max=50 ticks=6
+1127	mists	coefficient=0.92299997807 curve=SpellScaling.Unknown1 max=40
+1128	mists	coefficient=0.4620000124 curve=SpellScaling.Unknown1 max=40
+1129	mists	coefficient=0.20835000277 curve=SpellScaling.Unknown2 max=70 ticks=12
+1130	mists	coefficient=12.5 curve=SpellScaling.Unknown4 max=80
+1131	mists	coefficient=4.50299978256 curve=Superior_0 level=item
+1132	mists	coefficient=2.63499999046 curve=Superior_0 level=item
+1133	mists	coefficient=25 variance=0.20000000298 curve=SpellScaling.Unknown4 max=80
+1134	mists	coefficient=2.29800009727 curve=Superior_0 level=item
+1135	mists	coefficient=4.00899982452 curve=Superior_0 level=item
+1136	mists	coefficient=2.27399992943 curve=Superior_0 level=item
+1137	mists	coefficient=3.99499988556 curve=Superior_0 level=item
+1138	mists	coefficient=1.09000003338 curve=Superior_0 level=item
+1139	mists	coefficient=3.42499995232 curve=Superior_0 level=item
+1140	mists	coefficient=6.82999992371 curve=Superior_0 level=item
+1141	mists	coefficient=0.63800001144 curve=Superior_0 level=item
+1142	mists	coefficient=2.07399892807 curve=Superior_0 level=item
+1143	mists	coefficient=0.14200000465 curve=Superior_0 level=item
+1144	mists	coefficient=2.3180000782 curve=Superior_0 level=item
+1145	mists	coefficient=-0.32100000978 curve=Superior_0 level=item
+1146	mists	coefficient=29.27300071716 curve=Superior_0 level=item
+1147	mists	coefficient=2.15899991989 curve=Superior_0 level=item
+1148	mists	coefficient=7.0110001564 curve=Superior_0 level=item
+1149	mists	coefficient=3.53699994087 curve=Superior_0 level=item
+1150	mists	coefficient=0.17779999971 curve=SpellScaling.Unknown2 max=70 cast=1500,3000,20 ticks=6
+1151	mists	coefficient=0.30500000715 curve=SpellScaling.Unknown1 max=80
+1152	mists	coefficient=2.83800005913 variance=0.14499999583 curve=Superior_0 level=item max=200
+1153	mists	coefficient=0.0120000001 curve=SpellScaling.Unknown2 max=80
+1154	mists	coefficient=20.57099914551 curve=Superior_0 level=item
+1155	mists	coefficient=47.67599868774 curve=Superior_0 level=item
+1156	mists	coefficient=3.37800002098 curve=Superior_0 level=item
+1157	mists	coefficient=6.8109998703 curve=Superior_0 level=item
+1158	mists	coefficient=2.28600001335 curve=Superior_0 level=item
+1159	mists	coefficient=2.6740000248 curve=Superior_0 level=item
+1160	mists	coefficient=4.57100009918 curve=Superior_0 level=item
+1161	mists	coefficient=0.14300000668 curve=Superior_0 level=item
+1162	mists	coefficient=20.57999992371 curve=Superior_0 level=item
+1163	mists	coefficient=2.00900006294 curve=Superior_0 level=item
+1164	mists	coefficient=8.40200042725 variance=0.15000000596 curve=Superior_0 level=item
+1165	mists	coefficient=0.33199998736 curve=Superior_0 level=item
+1166	mists	coefficient=6.35699987411 curve=Superior_0 level=item
+1167	mists	coefficient=1.08000004292 curve=Superior_0 level=item
+1168	mists	coefficient=0.33000001311 curve=Superior_0 level=item
+1169	mists	coefficient=6.34800004959 curve=Superior_0 level=item
+1170	mists	coefficient=1.11600005627 curve=Superior_0 level=item
+1171	mists	coefficient=20.49799919128 curve=Superior_0 level=item
+1172	mists	coefficient=8.36800003052 variance=0.15000000596 curve=Superior_0 level=item
+1173	mists	coefficient=2.01600003242 curve=Superior_0 level=item
+1174	mists	coefficient=1.80900001526 curve=Superior_0 level=item
+1175	mists	coefficient=-0.60299998522 curve=Superior_0 level=item
+1176	mists	coefficient=-0.57999998331 curve=Superior_0 level=item
+1177	mists	coefficient=0.50300002098 curve=Superior_0 level=item
+1178	mists	coefficient=7.03499984741 curve=Superior_0 level=item
+1179	mists	coefficient=0.49099999666 curve=Superior_0 level=item
+1180	mists	coefficient=6.92000007629 curve=Superior_0 level=item
+1181	mists	coefficient=10.05000019073 curve=Superior_0 level=item
+1182	mists	coefficient=9.92000007629 curve=Superior_0 level=item
+1183	mists	coefficient=7.53800010681 variance=0.25 curve=Superior_0 level=item
+1184	mists	coefficient=7.43800020218 curve=Superior_0 level=item
+1185	mists	coefficient=0.61100000143 curve=SpellScaling.Unknown1 max=80
+1186	mists	coefficient=15 curve=SpellScaling.Unknown3 max=1
+1187	mists	coefficient=9 curve=SpellScaling.Unknown3 max=1
+1188	mists	coefficient=4 curve=SpellScaling.Unknown3 max=1
+1189	mists	coefficient=0.06300000101 curve=Superior_0 level=item
+1190	mists	coefficient=4.64099979401 curve=Superior_0 level=item
+1191	mists	coefficient=3.40700006485 curve=Superior_0 level=item
+1192	mists	coefficient=4.66400003433 curve=Superior_0 level=item
+1193	mists	coefficient=0.92500001192 curve=Superior_0 level=item
+1194	mists	coefficient=6.85699987411 curve=Superior_0 level=item
+1195	mists	coefficient=0.0549999997 curve=Superior_0 level=item
+1196	mists	coefficient=2.33200001717 curve=Superior_0 level=item
+1197	mists	coefficient=20.62299919128 curve=Superior_0 level=item
+1198	mists	coefficient=0.07599999756 curve=Superior_0 level=item
+1199	mists	coefficient=0.07500000298 curve=Superior_0 level=item
+1200	mists	coefficient=6.82800006866 curve=Superior_0 level=item
+1201	mists	coefficient=0.10100000352 curve=Superior_0 level=item
+1202	mists	coefficient=2.67199993134 curve=Superior_0 level=item
+1203	mists	coefficient=2.26900005341 curve=Superior_0 level=item
+1204	mists	coefficient=23.8810005188 curve=Superior_0 level=item
+1205	mists	coefficient=4.00699901581 curve=Superior_0 level=item
+1206	mists	coefficient=29.85099983215 variance=0.15000000596 curve=Superior_0 level=item
+1207	mists	coefficient=22.38800048828 variance=0.15000000596 curve=Superior_0 level=item
+1208	mists	coefficient=21.31299972534 curve=Superior_0 level=item
+1209	mists	coefficient=0.89200001955 curve=Superior_0 level=item
+1210	mists	coefficient=3.99699997902 curve=Superior_0 level=item
+1211	mists	coefficient=0.88700002432 curve=Superior_0 level=item
+1212	mists	coefficient=21.27799987793 curve=Superior_0 level=item
+1213	mists	coefficient=22.47999954224 variance=0.15000000596 curve=Superior_0 level=item
+1214	mists	coefficient=0.40099999309 curve=Superior_0 level=item
+1215	mists	coefficient=29.97699928284 curve=Superior_0 level=item
+1216	mists	coefficient=3.43499994278 variance=1 curve=SpellScaling.Unknown1 max=80
+1217	mists	coefficient=8.39599990845 variance=0.10000000149 curve=Superior_0 level=item
+1218	mists	coefficient=8.40400028229 variance=0.10000000149 curve=Superior_0 level=item
+1219	mists	coefficient=0.81000000238 curve=Superior_0 level=item
+1220	mists	coefficient=0.81099998951 curve=Superior_0 level=item
+1221	mists	coefficient=0.33100000024 curve=Superior_0 level=item
+1222	mists	coefficient=0.99299997091 curve=Superior_0 level=item
+1223	mists	coefficient=0.38100001216 curve=Superior_0 level=item
+1224	mists	coefficient=1.12600004673 curve=Superior_0 level=item
+1225	mists	coefficient=0.09300000221 curve=Superior_0 level=item
+1226	mists	coefficient=6.19199991226 variance=0.10000000149 curve=Superior_0 level=item
+1228	mists	coefficient=2.47799992561 curve=Superior_0 level=item
+1229	mists	coefficient=1.25 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1230	mists	coefficient=0.75 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1231	mists	coefficient=0.375 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1232	mists	coefficient=1.39999997616 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1233	mists	coefficient=12.5 variance=0.15000000596 curve=SpellScaling.Unknown4 max=85
+1234	mists	coefficient=1.375 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1235	mists	coefficient=0.40000000596 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1236	mists	coefficient=0.875 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1237	mists	coefficient=1 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1238	mists	coefficient=11.25 curve=SpellScaling.Unknown4 max=85
+1239	mists	coefficient=5 curve=SpellScaling.Unknown4 max=85
+1240	mists	coefficient=12.5 curve=SpellScaling.Unknown4 max=85
+1241	mists	coefficient=15 curve=SpellScaling.Unknown4 max=85
+1242	mists	coefficient=25 curve=SpellScaling.Unknown4 max=85
+1243	mists	coefficient=1.625 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1244	mists	coefficient=0.5 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1245	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1246	mists	coefficient=0.625 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1247	mists	coefficient=0.9455999732 curve=SpellScaling.Unknown2 max=30 ticks=8
+1248	mists	coefficient=1.90199995041 curve=SpellScaling.Unknown2 max=30 ticks=8
+1249	mists	coefficient=2.47000002861 curve=SpellScaling.Unknown2 max=30 ticks=8
+1251	mists	coefficient=1.375 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1252	mists	coefficient=1.125 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1253	mists	coefficient=2.375 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1254	mists	coefficient=1.625 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1255	mists	coefficient=2 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1256	mists	coefficient=4.55900001526 curve=Superior_0 level=item
+1257	mists	coefficient=2.66799998283 curve=Superior_0 level=item
+1258	mists	coefficient=2.66599988937 curve=Superior_0 level=item
+1259	mists	coefficient=2.56299996376 curve=Superior_0 level=item
+1260	mists	coefficient=1.24500000477 curve=Superior_0 level=item
+1261	mists	coefficient=0.38199999928 curve=SpellScaling.Unknown1 max=80
+1262	mists	coefficient=4.4439997673 curve=SpellScaling.Unknown1 max=70 ticks=5
+1263	mists	coefficient=0.89999997616 curve=SpellScaling.Unknown4 max=85 cast=3000,3000,20
+1264	mists	coefficient=1.10000002384 curve=SpellScaling.Unknown4 max=85 cast=3000,3000,20
+1265	mists	coefficient=6.875 curve=SpellScaling.Unknown4 max=80 cast=4000,4000,20
+1266	mists	coefficient=2.125 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1267	mists	coefficient=4.75 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1268	mists	coefficient=3.625 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1269	mists	coefficient=0.25 variance=2 curve=SpellScaling.Unknown2 max=80
+1270	mists	coefficient=0.10000000149 variance=2 curve=SpellScaling.Unknown2 max=80
+1271	mists	coefficient=4.03800010681 curve=Superior_0 level=item
+1272	mists	coefficient=0.25 variance=0.20000000298 curve=SpellScaling.Unknown2 max=80
+1273	mists	coefficient=0.10000000149 variance=0.15000000596 curve=SpellScaling.Unknown2 max=80
+1274	mists	coefficient=0.10000000149 variance=0.20000000298 curve=SpellScaling.Unknown2 max=80
+1275	mists	coefficient=0.01999999955 variance=0.20000000298 curve=SpellScaling.Unknown2 max=80
+1276	mists	coefficient=1.71800005436 curve=SpellScaling.Unknown1 max=80
+1277	mists	coefficient=3.43499994278 curve=SpellScaling.Unknown1 max=80
+1278	mists	coefficient=2.28999996185 curve=SpellScaling.Unknown1 max=80
+1279	mists	coefficient=36.64099884033 curve=SpellScaling.Unknown1 max=80
+1280	mists	coefficient=9.16030025482 curve=SpellScaling.Unknown1 max=80
+1281	mists	coefficient=5.15299987793 curve=SpellScaling.Unknown1 max=80
+1282	mists	coefficient=3.81699991226 variance=0.10000000149 curve=SpellScaling.Unknown1 max=80 ticks=4
+1283	mists	coefficient=0.07500000298 curve=SpellScaling.Unknown2 max=80
+1284	mists	coefficient=0.15999999642 curve=SpellScaling.Unknown2 max=80
+1285	mists	coefficient=0.11249999702 curve=SpellScaling.Unknown2 max=80 ticks=6
+1286	mists	coefficient=0.15999999642 curve=SpellScaling.Unknown2 max=80 ticks=6
+1287	mists	coefficient=50 curve=SpellScaling.Unknown4 max=80
+1288	mists	coefficient=5.5 curve=SpellScaling.Unknown4 max=80 cast=3000,3000,20
+1289	mists	coefficient=20 variance=0.40000000596 curve=SpellScaling.Unknown1 max=85
+1290	mists	coefficient=4.51900005341 curve=Superior_0 level=item
+1291	mists	coefficient=3.27900004387 curve=Superior_0 level=item
+1292	mists	coefficient=26.59399986267 curve=Superior_0 level=item
+1293	mists	coefficient=2.6400001049 curve=Superior_0 level=item
+1294	mists	coefficient=1.58399999142 curve=Superior_0 level=item
+1295	mists	coefficient=0.5 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1296	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1297	mists	coefficient=0.625 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1298	mists	coefficient=0.75 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1299	mists	coefficient=1.25 curve=SpellScaling.Unknown4 max=85 cast=4000,4000,20
+1300	mists	coefficient=0.45800000429 curve=SpellScaling.Unknown1 max=80
+1301	mists	coefficient=0.45579999685 curve=SpellScaling.Unknown1 max=80
+1302	mists	coefficient=0.68699997663 curve=SpellScaling.Unknown1 max=80
+1303	mists	coefficient=0.57300001383 curve=SpellScaling.Unknown1 max=80
+1304	mists	coefficient=0.83999997377 curve=SpellScaling.Unknown1 max=80
+1305	mists	coefficient=0.09000000358 variance=0.5 curve=SpellScaling.Unknown2 max=80
+1306	mists	coefficient=10.78600025177 variance=0.5 curve=Superior_0 level=item
+1307	mists	coefficient=1.84899997711 variance=0.5 curve=Superior_0 level=item
+1308	mists	coefficient=2.46499991417 curve=Superior_0 level=item
+1309	mists	coefficient=23.88299942017 curve=Superior_0 level=item
+1310	mists	coefficient=0.1230000034 curve=Superior_0 level=item
+1311	mists	coefficient=0.76340001822 curve=SpellScaling.Unknown1 max=80
+1312	mists	coefficient=3.05340003967 curve=SpellScaling.Unknown1 max=80
+1313	mists	coefficient=1.14499998093 curve=SpellScaling.Unknown1 max=80
+1314	mists	coefficient=0.04374999925 curve=SpellScaling.Unknown2 max=80 ticks=8
+1315	mists	coefficient=38.16799926758 variance=0.5 curve=SpellScaling.Unknown1 max=80 cast=500,500,85
+1316	mists	coefficient=2.08699989319 variance=0.20000000298 curve=Superior_0 level=item
+1317	mists	coefficient=2.27200007439 curve=Superior_0 level=item
+1318	mists	coefficient=2.97399997711 curve=Superior_0 level=item
+1319	mists	coefficient=2.47399997711 curve=Superior_0 level=item
+1320	mists	coefficient=2.96900010109 curve=Superior_0 level=item
+1321	mists	coefficient=0.70700001717 curve=Superior_0 level=item
+1322	mists	coefficient=0.02899999917 curve=Superior_0 level=item
+1323	mists	coefficient=0.02999999933 curve=Superior_0 level=item
+1324	mists	coefficient=2.97099995613 curve=Superior_0 level=item
+1325	mists	coefficient=0.06100000069 curve=Superior_0 level=item
+1326	mists	coefficient=2.97000002861 curve=Superior_0 level=item
+1327	mists	coefficient=2.96799993515 curve=Superior_0 level=item
+1328	mists	coefficient=0.11900000274 curve=Superior_0 level=item
+1329	mists	coefficient=0.49500000477 curve=Superior_0 level=item
+1330	mists	coefficient=2.65499997139 curve=Superior_0 level=item
+1331	mists	coefficient=1.89400005341 curve=Superior_0 level=item
+1332	mists	coefficient=-0.26199999452 curve=Superior_0 level=item
+1333	mists	coefficient=7.97599983215 curve=Superior_0 level=item
+1334	mists	coefficient=7.98299980164 curve=Superior_0 level=item
+1335	mists	coefficient=0.1589999944 curve=Superior_0 level=item
+1336	mists	coefficient=9.89200019836 curve=Superior_0 level=item
+1337	mists	coefficient=0.05900000036 curve=Superior_0 level=item
+1338	mists	coefficient=1.50300002098 curve=Superior_0 level=item
+1339	mists	coefficient=2.47099995613 curve=Superior_0 level=item
+1340	mists	coefficient=2.47499990463 curve=Superior_0 level=item
+1341	mists	coefficient=2.47300004959 curve=Superior_0 level=item
+1342	mists	coefficient=1.95299994946 curve=Superior_0 level=item
+1343	mists	coefficient=2.96399998665 curve=Superior_0 level=item
+1344	mists	coefficient=2.47199988365 curve=Superior_0 level=item
+1345	mists	coefficient=1.94099998474 curve=Superior_0 level=item
+1346	mists	coefficient=17.81900024414 curve=Superior_0 level=item
+1347	mists	coefficient=5.9310002327 curve=Superior_0 level=item
+1348	mists	coefficient=5.94799995422 curve=Superior_0 level=item
+1349	mists	coefficient=17.73900032043 curve=Superior_0 level=item
+1350	mists	coefficient=17.84300041199 curve=Superior_0 level=item
+1351	mists	coefficient=2.9470000267 curve=Superior_0 level=item
+1352	mists	coefficient=1.69200003147 curve=Superior_0 level=item
+1353	mists	coefficient=0.61599999666 curve=Superior_0 level=item
+1354	mists	coefficient=28.4139995575 curve=Superior_0 level=item
+1355	mists	coefficient=2.81999993324 curve=Superior_0 level=item
+1356	mists	coefficient=1.48399996758 curve=Superior_0 level=item
+1357	mists	coefficient=6.47100019455 curve=Superior_0 level=item
+1358	mists	coefficient=0.15800000727 curve=Superior_0 level=item
+1359	mists	coefficient=9.90499973297 curve=Superior_0 level=item
+1360	mists	coefficient=1.48599994183 curve=Superior_0 level=item
+1361	mists	coefficient=2.47600007057 curve=Superior_0 level=item
+1362	mists	coefficient=2.79999995232 variance=0.40000000596 curve=SpellScaling.Unknown4 max=85
+1363	mists	coefficient=7 variance=0.5 curve=SpellScaling.Unknown4 max=85
+1364	mists	coefficient=0.23849999905 curve=SpellScaling.Unknown2 max=20 ticks=6
+1365	mists	coefficient=0.1589999944 curve=SpellScaling.Unknown2 max=50
+1366	mists	coefficient=25.80599975586 variance=0.15000000596 curve=Superior_0 level=item
+1367	mists	coefficient=1 curve=SpellScaling.Unknown4 max=85 cast=3000,3000,20
+1368	mists	coefficient=6.35879993439 curve=SpellScaling.Unknown1 max=80
+1369	mists	coefficient=17.85700035095 variance=0.5 curve=Superior_0 level=item
+1370	mists	coefficient=0.10750000179 variance=0.04651200026 curve=SpellScaling.Unknown2 max=80
+1371	mists	coefficient=2.29010009766 curve=SpellScaling.Unknown1 max=80
+1372	mists	coefficient=25.80599975586 variance=0.20000000298 curve=Superior_0 level=item cast=1500,3000,20
+1373	mists	coefficient=1.55599999428 curve=Superior_0 level=item cast=1500,3000,20
+1374	mists	coefficient=3.25 curve=SpellScaling.Unknown4 max=85 cast=1500,1500,20
+1375	mists	coefficient=0.28499999642 curve=Superior_0 level=item
+1376	mists	coefficient=1.47099995613 curve=Superior_0 level=item
+1377	mists	coefficient=1.59500002861 curve=Superior_0 level=item
+1378	mists	coefficient=1.36500000954 curve=Superior_0 level=item
+1379	mists	coefficient=1.3029999733 curve=Superior_0 level=item
+1380	mists	coefficient=1.77300000191 curve=Superior_0 level=item
+1381	mists	coefficient=1.54200005531 curve=Superior_0 level=item
+1382	mists	coefficient=1.70799994469 curve=Superior_0 level=item
+1383	mists	coefficient=22.05800056458 curve=SpellScaling.Unknown1
+1384	mists	coefficient=3.57299995422 curve=Superior_0 level=item
+1385	mists	coefficient=-0.14200000465 curve=Superior_0 level=item
+1386	mists	coefficient=1.97699999809 curve=Superior_0 level=item
+1387	mists	coefficient=0.65799999237 curve=Superior_0 level=item
+1388	mists	coefficient=22.05800056458 curve=Superior_0 level=item
+1389	mists	coefficient=0.05000000075 curve=Superior_0 level=item
+1390	mists	coefficient=19.5060005188 variance=0.15000000596 curve=Superior_0 level=item
+1391	mists	coefficient=1.98300004005 curve=Superior_0 level=item
+1392	mists	coefficient=0.10000000149 curve=Superior_0 level=item
+1393	mists	coefficient=73.52300262451 curve=Superior_0 level=item
+1394	mists	coefficient=1.64800000191 curve=Superior_0 level=item
+1395	mists	coefficient=22.06299972534 curve=Superior_0 level=item
+1396	mists	coefficient=-0.14300000668 curve=Superior_0 level=item
+1397	mists	coefficient=1.97899997234 curve=Superior_0 level=item
+1398	mists	coefficient=19.55500030518 variance=0.15000000596 curve=Superior_0 level=item
+1399	mists	coefficient=0.09899999946 curve=Superior_0 level=item
+1400	mists	coefficient=73.54699707031 curve=Superior_0 level=item
+1401	mists	coefficient=1.64900004864 curve=Superior_0 level=item
+1402	mists	coefficient=18.75 curve=SpellScaling.Unknown4 max=80
+1403	mists	coefficient=2.78999996185 curve=Superior_0 level=item
+1404	mists	coefficient=28.12299919128 curve=Superior_0 level=item
+1405	mists	coefficient=1.67499995232 curve=Superior_0 level=item
+1406	mists	coefficient=28.16799926758 curve=Superior_0 level=item
+1407	mists	coefficient=2.79500007629 curve=Superior_0 level=item
+1408	mists	coefficient=1.6779999733 curve=Superior_0 level=item
+1409	mists	coefficient=1.48699998856 curve=Superior_0 level=item
+1410	mists	coefficient=0.23999999464 curve=SpellScaling.Unknown2 max=80
+1411	mists	coefficient=1.20000004768 curve=SpellScaling.Unknown2 max=80 ticks=1
+1412	mists	coefficient=1.20000004768 curve=SpellScaling.Unknown2 max=80 cast=1500,3000,20 ticks=1
+1413	mists	coefficient=5.83099985123 curve=Superior_0 level=item
+1414	mists	coefficient=28.17200088501 curve=Superior_0 level=item
+1415	mists	coefficient=1.48300004005 curve=Superior_0 level=item
+1416	mists	coefficient=0.02999999933 curve=SpellScaling.Unknown2 max=85 ticks=8
+1417	mists	coefficient=0.03999999911 curve=SpellScaling.Unknown2 max=85 ticks=8
+1418	mists	coefficient=1.28100001812 curve=Superior_0 level=item
+1419	mists	coefficient=0.16666600108 curve=SpellScaling.Unknown2 max=85 ticks=4
+1420	mists	coefficient=0.16666699946 curve=SpellScaling.Unknown2 max=85
+1421	mists	coefficient=0.49099999666 curve=SpellScaling.Unknown1 max=85
+1422	mists	coefficient=0.25 curve=SpellScaling.Unknown2 max=85
+1423	mists	coefficient=0.25 curve=SpellScaling.Unknown2 max=85 ticks=4
+1424	mists	coefficient=0.54000002146 curve=SpellScaling.Unknown1 max=85
+1425	mists	coefficient=0.58899998665 curve=SpellScaling.Unknown1 max=85
+1426	mists	coefficient=0.73699998856 curve=SpellScaling.Unknown1 max=85
+1427	mists	coefficient=0.81499999762 curve=SpellScaling.Unknown1 max=85
+1428	mists	coefficient=0.88400000334 curve=SpellScaling.Unknown1 max=85
+1429	mists	coefficient=1.0625 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1430	mists	coefficient=1.125 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1431	mists	coefficient=1.25 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1432	mists	coefficient=0.5 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1433	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1434	mists	coefficient=1.09375 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1435	mists	coefficient=0.875 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1436	mists	coefficient=9.375 curve=SpellScaling.Unknown4 max=90
+1437	mists	coefficient=10.3125 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1438	mists	coefficient=4.6875 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1439	mists	coefficient=18.75 variance=0.15000000596 curve=SpellScaling.Unknown4 max=90
+1440	mists	coefficient=46.875 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1441	mists	coefficient=10.3125 curve=SpellScaling.Unknown4 max=90
+1442	mists	coefficient=1.03125 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1443	mists	coefficient=2.79299998283 curve=Superior_0 level=item
+1444	mists	coefficient=1.67700004578 curve=Superior_0 level=item
+1445	mists	coefficient=28.14999961853 curve=Superior_0 level=item
+1446	mists	coefficient=0.16666600108 curve=SpellScaling.Unknown2 max=85
+1447	mists	coefficient=2.66700005531 curve=Superior_0 level=item
+1448	mists	coefficient=2 curve=SpellScaling.Unknown4 max=90
+1449	mists	coefficient=4.42000007629 curve=SpellScaling.Unknown1 max=85
+1450	mists	coefficient=1.47350001335 curve=SpellScaling.Unknown1 max=85
+1451	mists	coefficient=1.964599967 curve=SpellScaling.Unknown1 max=85
+1452	mists	coefficient=2.9470000267 curve=SpellScaling.Unknown1 max=85
+1453	mists	coefficient=7.85850000381 curve=SpellScaling.Unknown1 max=85
+1454	mists	coefficient=23.57559967041 curve=SpellScaling.Unknown1 max=85
+1455	mists	coefficient=0.01499999966 curve=SpellScaling.Unknown2 max=85
+1456	mists	coefficient=0.40000000596 variance=0.10000000149 curve=SpellScaling.Unknown2 max=85
+1457	mists	coefficient=0.10000000149 variance=0.10000000149 curve=SpellScaling.Unknown2 max=85
+1458	mists	coefficient=0.40000000596 curve=SpellScaling.Unknown2 max=85
+1459	mists	coefficient=9.78299999237 variance=0.40000000596 curve=Superior_0 level=item
+1460	mists	coefficient=1.57700002193 curve=Superior_0 level=item
+1461	mists	coefficient=0.39500001073 curve=Superior_0 level=item
+1462	mists	coefficient=1.78100001812 curve=Superior_0 level=item ticks=5
+1463	mists	coefficient=6.74800014496 curve=Superior_0 level=item
+1464	mists	coefficient=2.47600007057 curve=Superior_0 level=item cast=1500,3000,20
+1465	mists	coefficient=0.09000000358 curve=Superior_0 level=item
+1466	mists	coefficient=3.13899993896 curve=Superior_0 level=item
+1468	mists	coefficient=12.14099979401 variance=0.15000000596 curve=Superior_0 level=item
+1470	mists	coefficient=0.08500000089 curve=SpellScaling.Unknown2 max=1 ticks=3.5999999
+1471	mists	coefficient=0.40000000596 curve=SpellScaling.Unknown4 max=1
+1472	mists	coefficient=11.25 curve=SpellScaling.Unknown4 max=90
+1473	mists	coefficient=5.625 curve=SpellScaling.Unknown4 max=90
+1474	mists	coefficient=3.14199995995 curve=Superior_0 level=item
+1475	mists	coefficient=3.1400001049 curve=Superior_0 level=item
+1476	mists	coefficient=2.47699999809 curve=Superior_0 level=item
+1481	mists	coefficient=2.47699999809 curve=Superior_0 level=item cast=1500,3000,20
+1484	mists	coefficient=12.14799976349 variance=0.15000000596 curve=Superior_0 level=item
+1485	mists	coefficient=12.14200019836 variance=0.15000000596 curve=Superior_0 level=item
+1486	mists	coefficient=0.3939999938 curve=Superior_0 level=item
+1487	mists	coefficient=6.75099992752 variance=0.40000000596 curve=Superior_0 level=item
+1488	mists	coefficient=6.74800014496 variance=0.40000000596 curve=Superior_0 level=item
+1489	mists	coefficient=1.78199994564 curve=Superior_0 level=item ticks=5
+1490	mists	coefficient=0.1099999994 curve=Superior_0 level=item
+1491	mists	coefficient=9.78800010681 variance=0.40000000596 curve=Superior_0 level=item
+1492	mists	coefficient=1.01499998569 curve=SpellScaling.Unknown1
+1493	mists	coefficient=0.60000002384 curve=SpellScaling.Unknown2 max=80 ticks=2
+1494	mists	coefficient=2.47740006447 curve=SpellScaling.Unknown1
+1495	mists	coefficient=3.25 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1496	mists	coefficient=0.625 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1497	mists	coefficient=4.875 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1498	mists	coefficient=0.30000001192 curve=SpellScaling.Unknown2 max=85
+1499	mists	coefficient=0.41999998689 curve=SpellScaling.Unknown2 max=85 ticks=3
+1500	mists	coefficient=0.34999999404 curve=SpellScaling.Unknown1
+1501	mists	coefficient=1.56799995899 curve=Superior_0 level=item
+1502	mists	coefficient=1.48500001431 curve=Superior_0 level=item
+1503	mists	coefficient=1.25 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1504	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1505	mists	coefficient=2.6875 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1506	mists	coefficient=1.03125 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1507	mists	coefficient=1.78125 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1508	mists	coefficient=1.3789999485 curve=Superior_0 level=item
+1509	mists	coefficient=0.9375 curve=SpellScaling.Unknown4 max=90 cast=3000,3000,20
+1510	mists	coefficient=1.5625 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1511	mists	coefficient=1.0625 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1513	mists	coefficient=0.19599999487 curve=SpellScaling.Unknown1 max=85
+1514	mists	coefficient=0.39300000668 curve=SpellScaling.Unknown1 max=85
+1515	mists	coefficient=2.33920001984 curve=Superior_0 level=item min=463 max=463
+1516	mists	coefficient=0.33333298564 curve=SpellScaling.Unknown2 max=85 ticks=2
+1517	mists	coefficient=13.67800045013 variance=0.40000000596 curve=Superior_0 level=item
+1518	mists	coefficient=0.58200001717 curve=Superior_0 level=item
+1519	mists	coefficient=1.98000001907 curve=Superior_0 level=item
+1520	mists	coefficient=2.48000001907 curve=Superior_0 level=item
+1521	mists	coefficient=8.84099960327 variance=0.15000000596 curve=SpellScaling.Unknown1 max=85
+1524	mists	coefficient=1.64999997616 curve=Superior_0 level=item
+1525	mists	coefficient=1.23849999905 curve=Superior_0 level=item
+1526	mists	coefficient=24.92200088501 curve=Superior_0 level=item
+1527	mists	coefficient=1.74800002575 curve=Superior_0 level=item
+1528	mists	coefficient=1.125 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1529	mists	coefficient=0.5 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1530	mists	coefficient=0.75 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1531	mists	coefficient=0.98199999332 curve=SpellScaling.Unknown1 max=85
+1532	mists	coefficient=24.95800018311 curve=Superior_0 level=item
+1533	mists	coefficient=11.88399982452 curve=Superior_0 level=item
+1534	mists	coefficient=3.71799993515 curve=Superior_0 level=item
+1535	mists	coefficient=1.61199998856 variance=0.10000000149 curve=Superior_0 level=item min=384 max=384
+1536	mists	coefficient=2.68799996376 variance=0.20000000298 curve=Superior_0 level=item
+1537	mists	coefficient=32.25799942017 variance=1 curve=Superior_0 level=item
+1538	mists	coefficient=0.19400000572 curve=Superior_0 level=item
+1540	mists	coefficient=5.9439997673 curve=Superior_0 level=item cast=1500,3000,20
+1541	mists	coefficient=2.67600011826 curve=Superior_0 level=item cast=1500,3000,20
+1542	mists	coefficient=16.11100006104 curve=Superior_0 level=item min=429 max=429 cast=300,300,20
+1543	mists	coefficient=1.25 curve=SpellScaling.Unknown4 max=90 cast=3000,3000,20
+1545	mists	coefficient=2.82999992371 curve=Superior_0 level=item
+1546	mists	coefficient=1.56840002537 curve=Superior_0 level=item
+1547	mists	coefficient=1.33500003815 curve=Superior_0 level=item
+1548	mists	coefficient=3.29999995232 curve=Superior_0 level=item
+1549	mists	coefficient=4.59639978409 curve=Superior_0 level=item cast=0,3000,20
+1550	mists	coefficient=0.25 curve=SpellScaling.Unknown2 max=20 ticks=4
+1551	mists	coefficient=0.71399998665 curve=SpellScaling.Unknown1 max=20
+1552	mists	coefficient=0.2173999995 curve=SpellScaling.Unknown2 max=30
+1553	mists	coefficient=0.2173999995 curve=SpellScaling.Unknown2 max=30 ticks=4
+1554	mists	coefficient=0.75 curve=SpellScaling.Unknown1 max=30
+1555	mists	coefficient=0.22730000317 curve=SpellScaling.Unknown2 max=40
+1556	mists	coefficient=0.22730000317 curve=SpellScaling.Unknown2 max=40 ticks=4
+1557	mists	coefficient=0.23860000074 curve=SpellScaling.Unknown2 max=50
+1558	mists	coefficient=0.36930000782 curve=SpellScaling.Unknown2 max=50 ticks=4
+1559	mists	coefficient=0.20450000465 curve=SpellScaling.Unknown2 max=60
+1560	mists	coefficient=0.21310000122 curve=SpellScaling.Unknown2 max=60 ticks=4
+1561	mists	coefficient=0.18054999411 curve=SpellScaling.Unknown2 max=70
+1562	mists	coefficient=0.26390001178 curve=SpellScaling.Unknown2 max=70 ticks=4
+1563	mists	coefficient=0.11249999702 curve=SpellScaling.Unknown2 max=80
+1564	mists	coefficient=0.16875000298 curve=SpellScaling.Unknown2 max=80 ticks=4
+1565	mists	coefficient=0.06666599959 curve=SpellScaling.Unknown2 max=85 ticks=6
+1566	mists	coefficient=0.01666600071 curve=SpellScaling.Unknown2 max=85 ticks=6
+1567	mists	coefficient=2.61374998093 curve=Superior_0 level=item
+1568	mists	coefficient=4.85200023651 curve=Superior_0 level=item
+1569	mists	coefficient=2.42600011826 curve=Superior_0 level=item
+1570	mists	coefficient=0.20000000298 curve=SpellScaling.Unknown2 max=85
+1571	mists	coefficient=1.66666698456 curve=SpellScaling.Unknown2 max=85
+1572	mists	coefficient=10.05900001526 curve=Superior_0 level=item cast=1500,3000,20
+1573	mists	coefficient=0.54000002146 curve=Superior_0 level=item cast=1500,3000,20
+1578	mists	coefficient=3.15199995041 curve=Superior_0 level=item
+1579	mists	coefficient=13.61499977112 curve=Superior_0 level=item
+1580	mists	coefficient=3.78200006485 curve=Superior_0 level=item
+1582	mists	coefficient=3.75 curve=SpellScaling.Unknown4 max=90 cast=1500,1500,20
+1583	mists	coefficient=0.11599999666 curve=Superior_0 level=item
+1584	mists	coefficient=0.12600000203 curve=Superior_0 level=item
+1585	mists	coefficient=0.08500000089 curve=Superior_0 level=item
+1586	mists	coefficient=0.04800000042 curve=Superior_0 level=item
+1588	mists	coefficient=0.0615000017 curve=Superior_0 level=item
+1589	mists	coefficient=2.10500001907 curve=Superior_0 level=item
+1590	mists	coefficient=3.50900006294 curve=Superior_0 level=item
+1591	mists	coefficient=1.34800004959 curve=Superior_0 level=item
+1592	mists	coefficient=17.85700035095 curve=Superior_0 level=item
+1593	mists	coefficient=1.45000004768 curve=Superior_0 level=item
+1594	mists	coefficient=1.00499904156 variance=0.5 curve=Superior_0 level=item
+1595	mists	coefficient=0.70399999619 variance=0.57999998331 curve=Superior_0 level=item
+1596	mists	coefficient=1.38900005817 curve=Superior_0 level=item
+1597	mists	coefficient=2.94400000572 curve=Superior_0 level=item
+1598	mists	coefficient=3.53299999237 curve=Superior_0 level=item
+1599	mists	coefficient=1.30799996853 curve=Superior_0 level=item
+1600	mists	coefficient=5.57899999619 curve=Superior_0 level=item
+1601	mists	coefficient=10 variance=0.5 curve=Superior_0 level=item
+1602	mists	coefficient=5.55499982834 variance=0.5 curve=Superior_0 level=item
+1603	mists	coefficient=3.88899993896 variance=0.57999998331 curve=Superior_0 level=item
+1604	mists	coefficient=1.6740000248 curve=Superior_0 level=item
+1605	mists	coefficient=2.41899991035 curve=Superior_0 level=item
+1606	mists	coefficient=4.16699981689 variance=0.25 curve=Superior_0 level=item
+1607	mists	coefficient=0.9620000124 variance=0.40000000596 curve=Superior_0 level=item
+1608	mists	coefficient=8 curve=Superior_0 level=item
+1609	mists	coefficient=1.0870000124 variance=0.40000000596 curve=Superior_0 level=item
+1610	mists	coefficient=5.59200000763 variance=0.25 curve=Superior_0 level=item
+1611	mists	coefficient=2.14299988747 curve=Superior_0 level=item
+1612	mists	coefficient=3.5 variance=0.44999998808 curve=Superior_0 level=item
+1613	mists	coefficient=1.57899999619 curve=Superior_0 level=item
+1614	mists	coefficient=-6.25 curve=Superior_0 level=item
+1615	mists	coefficient=0.93800002337 variance=0.69999998808 curve=Superior_0 level=item
+1616	mists	coefficient=0.73299998045 curve=Superior_0 level=item ticks=10
+1617	mists	coefficient=0.71399998665 curve=Superior_0 level=item ticks=10
+1618	mists	coefficient=2.30800008774 curve=Superior_0 level=item
+1619	mists	coefficient=6.3639998436 variance=0.44999998808 curve=Superior_0 level=item
+1620	mists	coefficient=20 curve=Superior_0 level=item
+1621	mists	coefficient=0.33899998665 curve=Superior_0 level=item
+1622	mists	coefficient=0.52600002289 curve=Superior_0 level=item
+1623	mists	coefficient=0.55599999428 curve=Superior_0 level=item
+1624	mists	coefficient=0.24699999392 curve=Superior_0 level=item
+1625	mists	coefficient=0.13500000536 curve=Superior_0 level=item
+1626	mists	coefficient=6.95100021362 curve=Superior_0 level=item
+1627	mists	coefficient=1 curve=Superior_0 level=item
+1628	mists	coefficient=1 curve=SpellScaling.Unknown2 max=85
+1629	mists	coefficient=0.92000001669 variance=0.20200000703 curve=SpellScaling.Mage max=20 cast=2000,2000,20
+1630	mists	coefficient=0.23999999464 curve=SpellScaling.Mage max=20 cast=2000,2000,20 ticks=4
+1631	mists	coefficient=0.00989999995 curve=Superior_0 level=item
+1632	mists	coefficient=0.00494999997 curve=Superior_0 level=item
+1633	mists	coefficient=0.00176999997 curve=Superior_0 level=item exact=1
+1634	mists	coefficient=0.03539999947 curve=Superior_0 level=item
+1635	mists	coefficient=0.07859999686 curve=Superior_0 level=item
+1640	mists	coefficient=-0.00829999987 curve=Superior_0 level=item
+1641	mists	coefficient=2.42600011826 curve=Superior_0 level=item cast=1500,3000,20
+1642	mists	coefficient=0.03750000149 curve=SpellScaling.Unknown2 max=90 cast=1500,3000,20
+1644	mists	coefficient=3.75 curve=SpellScaling.Unknown4 max=90

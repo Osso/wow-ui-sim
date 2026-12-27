@@ -3,9 +3,12 @@
 //! Organizes spells into skill lines matching WoW's spellbook structure:
 //! - General (racial/class-neutral spells)
 //! - Class (Paladin baseline spells)
-//! - Protection (active spec)
-//! - Holy (off-spec)
-//! - Retribution (off-spec)
+//! - The active spec (Protection for the default player)
+//! - The two other specs (off-spec)
+
+use crate::c_api::action_macros::{is_mount_spell, known_mount_spells};
+use crate::client_profile::ACTIVE;
+use sim_data_profile::spell_table::SpellFlag;
 
 /// A single spell entry in the spellbook.
 #[derive(Debug, Clone, Copy)]
@@ -104,7 +107,7 @@ static PROTECTION_SPELLS: &[SpellBookEntry] = &[
     passive(280373), // Redoubt
 ];
 
-/// Holy specialization spells (off-spec when Protection is active).
+/// Holy specialization spells.
 static HOLY_SPELLS: &[SpellBookEntry] = &[
     spell(20473),    // Holy Shock
     spell(82326),    // Holy Light
@@ -117,7 +120,7 @@ static HOLY_SPELLS: &[SpellBookEntry] = &[
     passive(183997), // Mastery: Lightbringer
 ];
 
-/// Retribution specialization spells (off-spec when Protection is active).
+/// Retribution specialization spells.
 static RETRIBUTION_SPELLS: &[SpellBookEntry] = &[
     spell(184575),   // Blade of Justice
     spell(85256),    // Templar's Verdict
@@ -194,71 +197,89 @@ const MINING_LINE: SkillLineData = SkillLineData {
     spells: MINING_SPELLS,
 };
 
-/// All skill lines for a Protection Paladin, in WoW skill line index order.
-/// Index 1 = General, 2 = Class, 3 = MainSpec (Protection), 4+ = OffSpecs.
-static SKILL_LINES: &[SkillLineData] = &[
-    PALADIN_GENERAL_LINE,
+const PALADIN_CLASS_LINE: SkillLineData = SkillLineData {
+    name: "Paladin",
+    icon_id: 135920,
+    spec_id: None,
+    off_spec_id: None,
+    spells: CLASS_SPELLS,
+};
+const PROTECTION_LINE: SkillLineData = SkillLineData {
+    name: "Protection",
+    icon_id: 236264,
+    spec_id: Some(66),
+    off_spec_id: None,
+    spells: PROTECTION_SPELLS,
+};
+const HOLY_LINE: SkillLineData = SkillLineData {
+    name: "Holy",
+    icon_id: 135920,
+    spec_id: Some(65),
+    off_spec_id: None,
+    spells: HOLY_SPELLS,
+};
+const RETRIBUTION_LINE: SkillLineData = SkillLineData {
+    name: "Retribution",
+    icon_id: 135873,
+    spec_id: Some(70),
+    off_spec_id: None,
+    spells: RETRIBUTION_SPELLS,
+};
+
+/// The skill lines of a Paladin, in WoW skill line index order.
+/// Index 1 = General, 2 = Class, 3 = MainSpec, 4 and 5 = OffSpecs.
+const fn paladin_book(active: SkillLineData, off_specs: [&SkillLineData; 2]) -> [SkillLineData; 7] {
+    [
+        PALADIN_GENERAL_LINE,
+        PALADIN_CLASS_LINE,
+        active,
+        off_spec(off_specs[0]),
+        off_spec(off_specs[1]),
+        BLACKSMITHING_LINE,
+        MINING_LINE,
+    ]
+}
+
+const fn off_spec(line: &SkillLineData) -> SkillLineData {
     SkillLineData {
-        name: "Paladin",
-        icon_id: 135920,
-        spec_id: None,
-        off_spec_id: None,
-        spells: CLASS_SPELLS,
-    },
-    SkillLineData {
-        name: "Protection",
-        icon_id: 236264,
-        spec_id: Some(66),
-        off_spec_id: None,
-        spells: PROTECTION_SPELLS,
-    },
-    SkillLineData {
-        name: "Holy",
-        icon_id: 135920,
-        spec_id: Some(65),
-        off_spec_id: Some(65),
-        spells: HOLY_SPELLS,
-    },
-    SkillLineData {
-        name: "Retribution",
-        icon_id: 135873,
-        spec_id: Some(70),
-        off_spec_id: Some(70),
-        spells: RETRIBUTION_SPELLS,
-    },
-    BLACKSMITHING_LINE,
-    MINING_LINE,
-];
+        off_spec_id: line.spec_id,
+        ..*line
+    }
+}
+
+static PROTECTION_BOOK: [SkillLineData; 7] =
+    paladin_book(PROTECTION_LINE, [&HOLY_LINE, &RETRIBUTION_LINE]);
+#[cfg(feature = "retail-12-1-5")]
+static HOLY_BOOK: [SkillLineData; 7] =
+    paladin_book(HOLY_LINE, [&PROTECTION_LINE, &RETRIBUTION_LINE]);
+#[cfg(feature = "retail-12-1-5")]
+static RETRIBUTION_BOOK: [SkillLineData; 7] =
+    paladin_book(RETRIBUTION_LINE, [&HOLY_LINE, &PROTECTION_LINE]);
+/// The book of the default player, a Protection Paladin.
+static SKILL_LINES: &[SkillLineData] = &PROTECTION_BOOK;
 
 pub(crate) type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
 
 pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     #[cfg(feature = "retail-12-1-5")]
-    if sim.player.class_index != 2 {
-        return retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index)
-            .unwrap_or(&[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE]);
-    }
-    #[cfg(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    ))]
-    {
-        class_book::player_book(sim)
-    }
-    // Retail and PTR.
-    #[cfg(not(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    )))]
-    {
-        let _ = sim;
-        SKILL_LINES
+    let book = retail_book(sim);
+    #[cfg(not(feature = "retail-12-1-5"))]
+    let book = class_book::player_book(sim);
+    book
+}
+
+#[cfg(feature = "retail-12-1-5")]
+fn retail_book(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
+    let player = &sim.player;
+    match (player.class_index, player.active_spec_index) {
+        (2, 1) => &HOLY_BOOK,
+        (2, 3) => &RETRIBUTION_BOOK,
+        (2, _) => SKILL_LINES,
+        (class, spec) => retail::class_catalogue(class, spec).unwrap_or(&[
+            NEUTRAL_GENERAL_LINE,
+            BLACKSMITHING_LINE,
+            MINING_LINE,
+        ]),
     }
 }
 
@@ -314,45 +335,112 @@ pub(crate) fn line_offset(lines: &[SkillLineData], index: i32) -> i32 {
         .sum()
 }
 
-pub(crate) fn is_known_in_catalogue(lines: &[SkillLineData], spell_id: u32) -> bool {
-    lines
-        .iter()
-        .filter(|line| line.off_spec_id.is_none())
-        .flat_map(|line| line.spells)
-        .any(|entry| entry.spell_id == spell_id)
-}
-
 /// Whether the book has the spell as `FUTURESPELL`.
 pub(crate) fn is_future_spell(lines: &[SkillLineData], spell_id: u32) -> bool {
     let mut entries = lines.iter().flat_map(|line| line.spells);
     entries.any(|entry| entry.spell_id == spell_id && entry.is_future())
 }
 
-/// A learned spell or a spell of the player's catalogue.
-pub(crate) fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
-    sim.known_spells.contains(&spell_id) || player_knows_catalogue_spell(sim, spell_id)
+/// The known set of the client: the learned spells and the spells that the model supplies without
+/// `known_spells`. The name list and the book list follow from it (clean room answers 300 and
+/// 303). A spell can come more than once.
+pub(crate) fn known_player_spells(
+    sim: &crate::lua_api::state::SimState,
+) -> impl Iterator<Item = u32> {
+    known_book_spells(sim)
+        .chain(sim.known_spells.iter().copied())
+        .chain(sim.imported_bar_spells.iter().copied())
+        .chain(known_mount_spells(sim))
+        .chain(talent_spells(sim))
 }
 
-pub(crate) fn player_knows_catalogue_spell(
+pub(crate) fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    sim.known_spells.contains(&spell_id) || known_player_spells(sim).any(|known| known == spell_id)
+}
+
+/// The name list: the known spells that a text can name. A recipe is not in it, and on Mists no
+/// hidden spell. A mount is. Wrath reads the slots of its own spellbook.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn known_name_spells(
     sim: &crate::lua_api::state::SimState,
-    spell_id: u32,
-) -> bool {
-    // Classic and Forever know what they learned from their class data.
-    if crate::client_profile::LEARNS_FROM_CLASS_DATA
-        || !is_known_in_catalogue(player_catalogue(sim), spell_id)
+) -> impl Iterator<Item = u32> {
+    known_player_spells(sim).filter(|&spell_id| !is_recipe(spell_id) && !is_hidden(spell_id))
+}
+
+/// INFERRED: a recipe is a spell with the trade spell attribute.
+fn is_recipe(spell_id: u32) -> bool {
+    ACTIVE.separates_known_and_book_spells()
+        && crate::spell_lookup::has_flag(spell_id, SpellFlag::TradeSpell)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn is_hidden(spell_id: u32) -> bool {
+    #[cfg(feature = "client-mists")]
+    return crate::class_spellbook::is_hidden(spell_id);
+    #[cfg(not(feature = "client-mists"))]
     {
-        return false;
+        let _ = spell_id;
+        false
     }
+}
+
+/// A recipe or a mount is known and has no item in the book. Known gap: the `Mount` record flag
+/// 0x100, which gives an item, is not in the mount data.
+fn has_no_book_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    ACTIVE.separates_known_and_book_spells()
+        && (is_recipe(spell_id) || is_mount_spell(sim, spell_id))
+}
+
+/// The known spells of the book lines that `known_spells` does not hold: the catalogue of Retail
+/// and PTR, and the professions of the other clients.
+fn known_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
     #[cfg(feature = "retail-12-1-5")]
-    if sim.player.class_index != 2 {
-        let level = sim
-            .spell_learn_levels
-            .get(&spell_id)
-            .copied()
-            .or_else(|| learned_level(spell_id));
-        return level.is_none_or(|level| i64::from(level) <= i64::from(sim.player.level));
+    let lines = player_catalogue(sim);
+    #[cfg(not(feature = "retail-12-1-5"))]
+    let lines: &'static [SkillLineData] = &class_book::PROFESSION_LINES;
+    let own_lines = lines.iter().filter(|line| line.off_spec_id.is_none());
+    own_lines
+        .flat_map(|line| line.spells)
+        .map(|entry| entry.spell_id)
+        .filter(move |&spell_id| {
+            !is_of_abandoned_profession(sim, spell_id) && level_is_reached(sim, spell_id)
+        })
+}
+
+fn is_of_abandoned_profession(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    let skill_line = match spell_id {
+        2018 => 164,
+        2575 | 2576 | 2656 | 2657 => 186,
+        _ => return false,
+    };
+    sim.crafting.unlearned_profession_ids.contains(&skill_line)
+}
+
+/// The Retail paladin has the spells of his catalogue at each level.
+#[cfg(feature = "retail-12-1-5")]
+fn level_is_reached(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    if sim.player.class_index == 2 {
+        return true;
     }
+    let supplied = sim.spell_learn_levels.get(&spell_id).copied();
+    let level = supplied.or_else(|| learned_level(spell_id));
+    level.is_none_or(|level| i64::from(level) <= i64::from(sim.player.level))
+}
+
+#[cfg(not(feature = "retail-12-1-5"))]
+fn level_is_reached(_sim: &crate::lua_api::state::SimState, _spell_id: u32) -> bool {
     true
+}
+
+/// Only Retail and PTR have the class talents of the `C_Traits` model.
+fn talent_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
+    #[cfg(feature = "retail-12-1-5")]
+    return super::missing_surface::traits::committed_talent_spells(sim);
+    #[cfg(not(feature = "retail-12-1-5"))]
+    {
+        let _ = sim;
+        std::iter::empty()
+    }
 }
 
 pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Option<(i32, i32)> {
@@ -363,9 +451,8 @@ pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Opt
         .map(|index| (index as i32 + 1, 0))
 }
 
-/// The spells that the player's book shows as his: no `FUTURESPELL` and no off-spec line.
-/// The name lookups of the clients with `known_spells` read this.
-pub(crate) fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
+/// The spells that the player's book lists as his: no `FUTURESPELL` and no off-spec line.
+fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
     let lines = player_catalogue(sim).iter();
     lines
         .filter(|line| line.off_spec_id.is_none())
@@ -374,19 +461,45 @@ pub(crate) fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl It
         .map(|entry| entry.spell_id)
 }
 
-/// Whether the player's book has the spell as a normal item. Retail and PTR have a fixed
-/// catalogue: a spell above the player level is not his, and a learned spell that no line lists
-/// counts as an item (INFERRED: the native book gives it one; the catalogue marks no hidden spell).
+/// The book list: whether the player's book has the spell as a normal item. An override of a known
+/// spell has no item (clean room answer 300).
 pub(crate) fn book_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
-    let held = held_book_spells(sim).any(|held| held == spell_id);
-    if crate::client_profile::LEARNS_FROM_CLASS_DATA {
-        return held;
+    let is_held = held_book_spells(sim).any(|held| held == spell_id);
+    if !ACTIVE.separates_known_and_book_spells() {
+        return is_held;
     }
-    if held {
-        return player_knows_spell(sim, spell_id);
+    let base = crate::c_api::c_spell_book::overridden_spell(sim, spell_id);
+    if !player_knows_spell(sim, spell_id) || base.is_some_and(|base| player_knows_spell(sim, base))
+    {
+        return false;
     }
-    sim.known_spells.contains(&spell_id)
+    is_held || has_unlisted_item(sim, spell_id)
+}
+
+/// Retail and PTR have a fixed catalogue: a learned spell or a talent spell that no line lists
+/// counts as an item (INFERRED: the native book gives it one; the catalogue marks no hidden
+/// spell). A spell of an imported bar does not. The books of the other clients list each learned
+/// spell.
+fn has_unlisted_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    let is_learned = || {
+        sim.known_spells.contains(&spell_id) || talent_spells(sim).any(|spell| spell == spell_id)
+    };
+    !crate::client_profile::LEARNS_FROM_CLASS_DATA
+        && !has_no_book_item(sim, spell_id)
         && find_catalogue_slot(player_catalogue(sim), spell_id).is_none()
+        && is_learned()
+}
+
+/// The slot of the spell in the player's book, if the book shows it as his: see
+/// [`held_book_spells`].
+pub(crate) fn held_book_slot(sim: &crate::lua_api::state::SimState, spell_id: u32) -> Option<i32> {
+    let lines = player_catalogue(sim).iter();
+    let index = lines
+        .flat_map(|line| line.spells.iter().map(move |entry| (line, entry)))
+        .position(|(line, entry)| {
+            entry.spell_id == spell_id && line.off_spec_id.is_none() && !entry.is_future()
+        })?;
+    book_has_spell(sim, spell_id).then_some(index as i32 + 1)
 }
 
 /// The one-based skill line of the player's book that holds the spell as his.
@@ -404,33 +517,18 @@ pub(crate) fn held_skill_line(
     Some(index + 1)
 }
 
-/// A `FUTURESPELL` is not found by name.
-pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Option<u32> {
-    let entries = lines.iter().flat_map(|line| line.spells);
-    entries
-        .filter(|entry| !entry.is_future())
-        .find_map(|entry| {
-            let (entry_name, _, _) = spell_metadata(entry.spell_id)?;
-            entry_name
-                .eq_ignore_ascii_case(name)
-                .then_some(entry.spell_id)
-        })
-}
-
 /// The name and the subtext of `Name(subtext)`. The name keeps a space before the parenthesis.
 pub(crate) fn split_spell_subtext(text: &str) -> Option<(&str, &str)> {
     let (name, rest) = text.rsplit_once('(')?;
     Some((name, rest.split(')').next().unwrap_or(rest)))
 }
 
+/// Name, subtext and icon of a spell of the client. Icon 0 is none.
 pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static str, u32)> {
-    #[cfg(feature = "retail-12-1-5")]
-    if let Some((name, icon)) = retail::metadata(spell_id) {
-        let subtext = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);
-        return Some((name, subtext, icon));
-    }
-    crate::spells::get_spell(spell_id)
-        .map(|spell| (spell.name, spell.subtext, spell.icon_file_data_id))
+    let name = crate::spell_lookup::get_spell_name(spell_id)?;
+    let subtext = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);
+    let icon = crate::spell_lookup::get_spell_icon(spell_id).unwrap_or(0);
+    Some((name, subtext, icon))
 }
 
 #[cfg(feature = "retail-12-1-5")]

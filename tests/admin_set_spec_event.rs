@@ -51,10 +51,10 @@ fn admin_set_spec_dispatches_to_observers_and_micro_menu() {
         local observer = CreateFrame("Frame")
         observer:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
         observer:SetScript("OnEvent", function(_, event, ...)
-            table.insert(specEvents, {event, select('#', ...), ..., GetSpecialization()})
+            table.insert(specEvents, {event, select('#', ...), ..., C_SpecializationInfo.GetSpecialization()})
         end)
         PlayerSpellsMicroButton.dirty = nil
-        initialSpec = GetSpecialization()
+        initialSpec = C_SpecializationInfo.GetSpecialization()
         firstSpec = initialSpec == 1 and 2 or 1
         secondSpec = initialSpec == 3 and 2 or 3
         A_Admin.SetSpec(firstSpec)
@@ -74,4 +74,3 @@ fn admin_set_spec_dispatches_to_observers_and_micro_menu() {
     )
     .expect("second spec event and same-spec no-op");
 }
-

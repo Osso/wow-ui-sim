@@ -78,6 +78,7 @@ pub(crate) mod container_portrait_texture;
 pub(crate) mod content_tracking_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod contribution_collector_defaults;
+#[cfg(not(modern_retail_api))]
 pub(crate) mod cooldown_viewer_defaults;
 pub(crate) mod cpp_mixin_stubs;
 pub(crate) mod damage_meter_scrollbox;
@@ -111,7 +112,6 @@ pub(crate) mod fog_of_war_pin;
 #[cfg(all(test, feature = "client-wowforever"))]
 pub(crate) mod forever_bank_capability_defaults;
 pub(crate) mod formatting_utility_defaults;
-pub(crate) mod frame_helper_defaults;
 pub(crate) mod game_rules_namespace_fallback;
 pub(crate) mod game_time_calendar_invites;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -139,15 +139,14 @@ pub(crate) mod item_button_helper_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod item_quality_color_data_methods;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod item_targeting_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod item_upgrade_availability_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod kiosk_namespace_defaults;
+pub(crate) mod layout_dirty_bridge;
 pub(crate) mod legacy_action_bar_globals;
 pub(crate) mod legacy_container_globals;
 pub(crate) mod legacy_spell_globals;
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod legacy_store_ui;
 pub(crate) mod legacy_talent_skill_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

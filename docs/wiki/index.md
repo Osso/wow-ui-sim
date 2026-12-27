@@ -1044,7 +1044,7 @@ describes one full effect mapping per profile, sparse specialization/condition
 metadata, Classic legacy wrappers and profile-aware selection. Retail retains its
 slot validation and enchantment precedence; other profiles retain candidate
 ordering, including Forever use spells with a non-use effect in the same slot.
-The generator preserves historical Retail rows and name bytes while adding CSV
+The generator preserves historical Retail rows while adding CSV
 associations; passive, signed and unnamed effects remain available to runtime
 consumers. Explicit data builds and provenance preserve source identity
 independently of UI pins. Native selection limits remain in the
@@ -3174,11 +3174,11 @@ RED and pending producer
 
 ## [2026-10-02] evidence | Accept exact formatter and eight stat annotations
 
-[Combined53/54 acceptance SSOT](../specs/break-up-large-numbers.md#independent-bounded-acceptance--2026-10-02) and [exact-eight stat scope](../specs/unit-stat-output-restriction.md#exact-eight-annotation-acceptance--2026-10-02) record parent-accepted443 plus446 owned-format supplement. Only411/426/428/444/448/450/494/506/510 promote;353 unrelated rows and60 prior capabilities retained. Globalfmt remains failed on unowned source; dirty-combined/inferred/native/profile/model limits explicit. Parent owns postcommit validation; broader goal open.
+[Combined53/54 acceptance SSOT](../specs/break-up-large-numbers.md) and [exact-eight stat scope](../specs/unit-stat-output-restriction.md#exact-eight-annotation-acceptance--2026-10-02) record parent-accepted443 plus446 owned-format supplement. Only411/426/428/444/448/450/494/506/510 promote;353 unrelated rows and60 prior capabilities retained. Globalfmt remains failed on unowned source; dirty-combined/inferred/native/profile/model limits explicit. Parent owns postcommit validation; broader goal open.
 
 ## [2026-10-02] evidence | Reconcile batch53 saved corrected GREEN
 
-[Formatter proof SSOT](../specs/break-up-large-numbers.md#reconciled-batch53-saved-parent-green--2026-10-02) records genuine16FAIL, historical17PASS/3FAIL and fixture-only corrected20PASS +90 reusable controls =110 distinct selectedPASS/startup0 `[]`. Invalid tainted secret-BOOL equality guard corrected without security relaxation; host wrapper identity and callback failure/GC coverage retained. Dirty revision-bound proof; runtime/compile costs separate. Verifier443 and source411/accounting/unchecked requirements pending; native semantics/errors/permissions/secrecy remain unknown.
+[BreakUpLargeNumbers](../specs/break-up-large-numbers.md): the texts of clean room answer 319 and the local argument policy; the proof records of batch 53 are in the Git history of that file.
 
 ## [2026-10-02] evidence | Accept exact batch51/52 bounded rows
 
@@ -5204,7 +5204,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | [[lfd-dungeon-list-empty]] | Dungeons & Raids panel showed empty Specific list: missing `GetLFGLockList` etc., never-fired `LFG_UPDATE_RANDOM_INFO`, header marked `is_random` |
 | [[lfd-role-icon-slowness]] | LFD role icons use small button atlas crops from a 2048x2048 shared LFG prompt BLP; persistent crop caching avoids re-decoding the full source texture for repeated crop requests |
 | [[mask-texture]] | UV computation, flipped coordinate clamping, useAtlasSize default, SmallActionButtonMixin override |
-| [[method-dispatch-refactor]] | Runtime pollution fixed; target: direct Rust dispatch |
+| [[method-dispatch-refactor]] | Each type has only its native methods since 2026-12-25; history of the dispatch |
 | [[modelscene-player-actor-stub]] | ModelScene keeps 3D rendering stubbed, but `GetPlayerActor():SetModelByUnit("player")` must return a reusable actor for addon probes |
 | [[micro-menu-atlas-revert]] | Micro menu normal icons could disappear after hover because button atlas setters skipped child `atlas_tex_coords`, preventing restored normal textures from using isolated atlas crop requests |
 | [[minimap]] | Basic circular placeholder; missing real content/mask/blips/POIs |

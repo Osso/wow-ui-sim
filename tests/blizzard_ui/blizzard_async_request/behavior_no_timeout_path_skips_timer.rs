@@ -25,7 +25,7 @@ fn start_request_without_timeout_skips_timer_creation() {
                 local timeoutTimerAfterStartIsNil = request.timeoutTimer == nil
                 local runningAfterStart = request.isRunning
 
-                FireEvent("PLAYER_LOGIN")
+                A_Admin.FireEvent("PLAYER_LOGIN")
 
                 return responseCount,
                        timeoutTimerAfterStartIsNil,

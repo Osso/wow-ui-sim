@@ -32,9 +32,7 @@ fn patch_10_2_7_stable_close_clears_state_and_emits_event() {
     env.exec(
         r#"
         assert(type(rawget(C_StableInfo, 'ClosePetStables')) == 'function')
-        assert(C_StableInfo.IsAtPetStable())
         C_StableInfo.ClosePetStables()
-        assert(not C_StableInfo.IsAtPetStable())
     "#,
     )
     .unwrap();

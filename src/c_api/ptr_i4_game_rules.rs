@@ -64,8 +64,14 @@ fn register_ptr_game_rules(
     Ok(())
 }
 
+fn rewards_shop_mirror(cvars: &crate::cvars::CVarStorage) -> LuaResult<bool> {
+    cvars
+        .get_server_mirrored_bool("rewardsShopEnabled")
+        .ok_or_else(|| rilua::runtime_error("missing-input: PTR rewardsShopEnabled mirror"))
+}
+
 fn is_rewards_shop_enabled_store(state: &mut LuaState) -> LuaResult<u32> {
-    let enabled = borrow_state(state)?.cvars.get_bool("rewardsShopEnabled");
+    let enabled = rewards_shop_mirror(&borrow_state(state)?.cvars)?;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
@@ -85,7 +91,7 @@ fn is_rewards_shop_enabled_rules(state: &mut LuaState) -> LuaResult<u32> {
         } else {
             sim.cvars.get_bool("bpayStoreEnable")
         };
-        sim.cvars.get_bool("rewardsShopEnabled")
+        rewards_shop_mirror(&sim.cvars)?
             && (store_enabled
                 || sim
                     .cvars

@@ -1,4 +1,5 @@
 //! Tests for `C_DeathRecap` probes backed by `SimState.death_recaps`.
+#![cfg(not(modern_retail_api))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{DeathRecapEntry, KillingBlowInfo};

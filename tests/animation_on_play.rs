@@ -34,7 +34,7 @@ fn animation_on_play_observes_committed_group_and_preserves_reentrant_stop() {
 }
 
 #[test]
-fn animation_on_play_routes_set_playing_and_play_synced() {
+fn animation_on_play_routes_set_playing_and_play() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
@@ -50,7 +50,7 @@ fn animation_on_play_routes_set_playing_and_play_synced() {
         group:SetPlaying(true)
         assert(calls == 1)
         group:Pause()
-        group:PlaySynced()
+        group:Play()
         assert(calls == 2)
         group:Stop()
         group:Play()

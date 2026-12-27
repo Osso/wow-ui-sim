@@ -295,9 +295,8 @@ fn register_recipe_queries(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn recipe_rank(state: &mut LuaState) -> LuaResult<u32> {
-    let id = super::super::c_spell::read_public_spell_identifier_at(
+    let id = super::super::c_spell::read_strict_spell_argument(
         state,
-        1,
         "C_Spell.GetSpellSkillLineAbilityRank",
     )?;
     let Some(id) = id else {

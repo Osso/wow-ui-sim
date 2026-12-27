@@ -1,7 +1,8 @@
 //! Consumer-derived simulator contract, not native-parity evidence.
+#![cfg(feature = "client-wrath")]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(feature = "client-wrath")]
 fn create_tagged_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
@@ -19,7 +20,6 @@ fn create_tagged_env() -> WowLuaEnv {
     env
 }
 
-#[cfg(feature = "client-wrath")]
 fn assert_access_counts() {
     let env = create_tagged_env();
     env.exec(
@@ -39,7 +39,6 @@ fn assert_access_counts() {
 }
 
 #[test]
-#[cfg(feature = "client-wrath")]
 fn c11_plain_message_frame_queues_and_clear_cancels_before_drain_inferred() {
     // Both laptop 12340 answers exclude history queries on plain MessageFrame.
     // Queue timing remains INFERRED: message-frame-access-12340.md disagrees on it.
@@ -76,13 +75,11 @@ fn c11_plain_message_frame_queues_and_clear_cancels_before_drain_inferred() {
 }
 
 #[test]
-#[cfg(feature = "client-wrath")]
 fn c11_scrolling_message_frame_counts_only_selected_access_id() {
     assert_access_counts();
 }
 
 #[test]
-#[cfg(feature = "client-wrath")]
 fn c11_filtered_info_indexes_selected_history_and_returns_transfer_metadata() {
     let env = create_tagged_env();
     env.exec(
@@ -103,7 +100,6 @@ fn c11_filtered_info_indexes_selected_history_and_returns_transfer_metadata() {
 }
 
 #[test]
-#[cfg(feature = "client-wrath")]
 fn c11_remove_selected_access_id_preserves_other_and_untagged_messages() {
     let env = create_tagged_env();
     env.exec(
@@ -120,7 +116,6 @@ fn c11_remove_selected_access_id_preserves_other_and_untagged_messages() {
     .unwrap();
 }
 
-#[cfg(feature = "client-wrath")]
 fn read_wrath_source(name: &str, expected_digest: &str) -> String {
     use sha2::{Digest, Sha256};
     let toc = wow_ui_sim::client_profile::blizzard_ui_framexml_toc()
@@ -140,7 +135,6 @@ fn read_wrath_source(name: &str, expected_digest: &str) -> String {
 }
 
 #[test]
-#[cfg(feature = "client-wrath")]
 fn c11_original_wrath_temporary_window_moves_only_selected_access_history() {
     let env = WowLuaEnv::new().unwrap();
     env.exec("NUM_CHAT_WINDOWS = 10; C11Errors = {}; seterrorhandler(function(e) C11Errors[#C11Errors+1] = tostring(e) end)").unwrap();
@@ -248,20 +242,4 @@ fn c11_original_wrath_temporary_window_moves_only_selected_access_history() {
     env.exec(r#"assert(#C11Errors == 0, table.concat(C11Errors, '\n'))"#)
         .unwrap();
     assert!(env.state().borrow().lua_errors.is_empty());
-}
-
-
-#[test]
-#[cfg(feature = "client-retail")]
-fn c11_retail_scrolling_history_retains_color_tuple() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
-        local f = CreateFrame('ScrollingMessageFrame')
-        f:AddMessage('retail', 0.25, 0.5, 0.75, 0.8, 42)
-        assert(select('#', f:GetMessageInfo(1)) == 6)
-        local text, r, g, b, alpha, timestamp = f:GetMessageInfo(1)
-        assert(text == 'retail' and r == 0.25 and g == 0.5 and b == 0.75)
-        assert(math.abs(alpha - 0.8) < 0.00001 and type(timestamp) == 'number')
-        assert(f:HasMessageByID(42) and f:GetNumMessages() == 1)
-    "#).unwrap();
 }

@@ -12,7 +12,7 @@ use super::builders::{
 use super::resolved_action::push_resolved_action_tooltip;
 use super::sources::{
     inbox_attachment_item_id, merchant_item_id, parse_spell_source, recipe_output_item,
-    tooltip_for_bag_item, tooltip_for_currency, tooltip_for_item_source,
+    tooltip_for_bag_item, tooltip_for_currency, tooltip_for_equipped_item, tooltip_for_item_source,
     tooltip_for_send_mail_item, tooltip_for_trade_player_item, trade_skill_item_id,
     trade_slot_item_id,
 };
@@ -26,7 +26,9 @@ use super::spell::lookup_player_aura_by_instance_id;
     feature = "client-anniversary"
 )))]
 use super::spell::spell_id_for_talent_id;
-use super::spell::{tooltip_for_spell_id, tooltip_for_toy_item_id, tooltip_for_unit_aura};
+use super::spell::{
+    tooltip_for_button_spell, tooltip_for_spell_id, tooltip_for_toy_item_id, tooltip_for_unit_aura,
+};
 use super::unit::{tooltip_for_unit, tooltip_for_world_cursor, tooltip_for_world_loot};
 use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -94,7 +96,7 @@ fn project_action_tooltip(
     if let Some(CollectionAction::Mount { spell_id, .. }) = collection {
         super::spell::tooltip_for_mount_spell_id(state, spell_id)
     } else {
-        action_spell.map_or(Val::Nil, |id| tooltip_for_spell_id(state, id))
+        action_spell.map_or(Val::Nil, |id| tooltip_for_button_spell(state, id))
     }
 }
 
@@ -269,7 +271,7 @@ fn owned_guid_tooltip(state: &mut LuaState, guid: &str) -> Option<Val> {
         };
         return Some(match slot {
             ItemSlot::Bag(bag, index) => tooltip_for_bag_item(state, bag, index),
-            ItemSlot::Equipment(slot) => super::sources::tooltip_for_equipped_item(state, slot, id),
+            ItemSlot::Equipment(slot) => tooltip_for_equipped_item(state, slot, id),
         });
     }
     #[cfg(not(feature = "retail-12-1-5"))]
@@ -306,20 +308,10 @@ fn owned_item_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<Val> {
     drop(sim);
     Ok(match (bag, equipped, known) {
         (Some((bag, slot)), _, _) => tooltip_for_bag_item(state, bag, slot),
-        (None, Some(slot), _) => owned_equipped_tooltip(state, slot, item_id),
+        (None, Some(slot), _) => tooltip_for_equipped_item(state, slot, item_id),
         (None, None, true) => tooltip_for_item_id(state, item_id),
         (None, None, false) => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
     })
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Val {
-    super::sources::tooltip_for_equipped_item(state, slot, item_id)
-}
-
-#[cfg(not(feature = "retail-12-1-5"))]
-fn owned_equipped_tooltip(state: &mut LuaState, _slot: i32, item_id: u32) -> Val {
-    tooltip_for_item_id(state, item_id)
 }
 
 pub(super) fn c_tooltip_get_recipe_reagent_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -357,11 +349,21 @@ pub(super) fn c_tooltip_get_recipe_result_item_for_order(state: &mut LuaState) -
 pub(super) fn c_tooltip_get_trade_skill_item(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = i32::from_stack(state, 1)?;
     let reagent_index = Option::<i32>::from_stack(state, 2)?;
-    let tooltip = trade_skill_tooltip_item(state, recipe_id, reagent_index)?
-        .map(|item_id| tooltip_for_item_id(state, item_id))
-        .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
+    let tooltip = trade_skill_item_tooltip(state, recipe_id, reagent_index)?;
     state.push(tooltip);
     Ok(1)
+}
+
+pub(crate) fn trade_skill_item_tooltip(
+    state: &mut LuaState,
+    recipe_id: i32,
+    reagent_index: Option<i32>,
+) -> LuaResult<Val> {
+    let item_id = trade_skill_tooltip_item(state, recipe_id, reagent_index)?;
+    Ok(match item_id {
+        Some(item_id) => tooltip_for_item_id(state, item_id),
+        None => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
+    })
 }
 
 /// Vanilla, TBC and Wrath pass a TradeSkillFrame row, not a recipe ID.
@@ -633,10 +635,7 @@ pub(super) fn c_tooltip_get_inventory_item(state: &mut LuaState) -> LuaResult<u3
     else {
         return Ok(0);
     };
-    #[cfg(feature = "retail-12-1-5")]
-    let tooltip = super::sources::tooltip_for_equipped_item(state, slot, item_id);
-    #[cfg(not(feature = "retail-12-1-5"))]
-    let tooltip = tooltip_for_item_id(state, item_id);
+    let tooltip = tooltip_for_equipped_item(state, slot, item_id);
     #[cfg(feature = "retail-12-1-5")]
     {
         let cost = {
@@ -689,7 +688,11 @@ pub(super) fn c_tooltip_get_spell_by_id(state: &mut LuaState) -> LuaResult<u32> 
     let spell_id = u32::from_stack(state, 1)?;
     let dont_override = stack_val(state, 4).is_truthy();
     let is_link = stack_val(state, 6).is_truthy();
-    let tooltip = super::spell::tooltip_for_spell_options(state, spell_id, dont_override, is_link);
+    let Some(tooltip) =
+        super::spell::tooltip_for_spell_query(state, spell_id, dont_override, is_link)
+    else {
+        return Ok(0);
+    };
     state.push(tooltip);
     Ok(1)
 }
@@ -817,7 +820,9 @@ pub(super) fn c_tooltip_get_world_loot_object(state: &mut LuaState) -> LuaResult
 
 pub(super) fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let tooltip = tooltip_for_unit(state, &unit);
+    let Some(tooltip) = tooltip_for_unit(state, &unit) else {
+        return Ok(0);
+    };
     state.push(tooltip);
     Ok(1)
 }

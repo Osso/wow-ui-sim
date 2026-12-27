@@ -1,42 +1,71 @@
-# Method surface baselines
+# Method surface of the widget types
 
-Method-surface comparisons must select the baseline for the current compiled configuration, rather than compare every profile against Retail expectations. The comparison and refresh helpers live in [`tests/method_diff_coverage.rs`](../../tests/method_diff_coverage.rs). See the [comparison documentation](../wow-client-diff/README.md#compiled-configuration-method-baselines) for baseline locations and proof status.
+Each widget type exposes the methods of the same type in the native client, and no other method. Lua code tests for a method to find the kind of an object (`if frame.UpdateItemContextMatching then`), so an extra method changes the behavior of stock code.
 
 ## What it must do
 
-- [x] Select exactly one baseline using `ACTIVE.cache_subdir`, the highest actually enabled `retail-*` epoch cfg, and the `forbidden-aspects` and `on-update-modes` flags.
-- [x] Use `no-retail-epoch` when no Retail epoch cfg is enabled; do not infer an epoch from metadata or substitute `1207`.
-- [x] Preserve root `docs/wow-client-diff/diff_methods_{extra,missing}.txt` for `retail` / `retail-12-1-0` with both flags enabled. Use `docs/wow-client-diff/method-baselines/<profile>/<epoch>/forbidden-<N>-on-update-<N>/` otherwise, with each flag encoded as `0` or `1`.
-- [x] Keep the two existing exact assertions and method discovery unchanged; ordinary execution compares only the current compiled configuration, not a loop over all profiles or epochs. The default Retail build therefore uses one Retail baseline.
-- [x] Make the ignored refresh helper create the selected directory and write only that configuration's two files, including when no baseline exists. Ordinary comparison assertions must fail explicitly when the selected file cannot be read, without fallback or guessed fixtures.
+- [x] Retail, PTR, Forever, Mists, Era and Anniversary give each object only the methods in the generated native list of its type and of the parents of that type.
+- [x] A type name without a list is an error (`no native method list for widget type '...'`). The exceptions are the XML intrinsics before their template is loaded and `SimpleWindow`; they use the list of their `WidgetType`.
+- [x] `ModelFFX`, `MapScene`, `UiCamera` and `TaxiRouteFrame` follow the section below.
+- [x] `CreateFrame` rejects a name that the client does not have. Era and Anniversary have no `ArchaeologyDigSiteFrame`, `QuestPOIFrame` and `ScenarioPOIFrame`; only Retail, PTR and Forever have `RadialProgress`.
+- [x] On Retail, PTR and Forever, `CreateFrame` knows the type `Checkout` and `GetObjectType()` of that object returns `BlizzardCheckout`. **VERIFIED** (clean room answer 238). **INFERRED:** `CreateFrame("BlizzardCheckout")` fails.
+- [x] `WorldFrame` has the methods of `Frame`.
+- [x] Wrath has no native list. It keeps the hand-written exclusions in `wrath_filter.rs`.
+- [x] A test compares each type with the native list. It accepts no extra method. The missing methods must be the rows of `crates/sim-data-profile/data/missing_methods/<client>.txt`: a new row and an outdated row both fail.
+- [x] `self-test` expects the methods of the wowless data without the rows of that list and without the rows of `widget_method_corrections.tsv`. Another absent method, an extra method and an outdated row fail. It prints each type that it does not compare.
+- [x] The methods of a type are on the index table of that type, not on each object.
+- [x] A missing method gets a row only when the native list gains it. Do not add a row for a method that the simulator had.
+
+### ModelFFX and MapScene
+
+wowless does not list these two native types. The source of each label is clean room answer 273.
+
+- [x] `ModelFFX` has the methods of `Model` and accepts `IsObjectType("Model")`. **VERIFIED** for Retail, PTR, Forever and Mists; **INFERRED** for Era.
+- [x] Its own methods are `AddCharacterLight`, `AddLight`, `AddPetLight` and `ResetLights`. **VERIFIED** for Retail and PTR. **VERIFIED** for Forever, Mists and Era that the four names exist; **INFERRED** that they are the complete list there.
+- [x] An `Add…Light` method needs an index position (nil or a number that is not negative) and a table with `point`, else it raises its usage text. **VERIFIED** for Retail; **INFERRED** for the other clients. No light is stored, because 3D is out of scope.
+- [x] `MapScene` has the methods of `Frame`, not of `Model`. **VERIFIED** for Retail.
+- [x] Its own methods are `GetMaxCharacterSlotCount`, `GetModelDrawLayer`, `GetViewInsets`, `SetModelDrawLayer` and `SetViewInsets`. **VERIFIED** for Retail and PTR; Forever has the same five names. The slot count is 4 (**VERIFIED** for Retail). A new object has the layer `ARTWORK`, the sublayer 0 and the insets 0, 0, 0, 0 (**VERIFIED**).
+- [x] `SetModelDrawLayer(nil)` is an error (**VERIFIED**). The error text is ours; the native text is **UNKNOWN**.
+- [x] The client creates both types only at the login and character screens. **VERIFIED** for `ModelFFX` on Retail, PTR, Forever and Mists, and for `MapScene` on Retail, PTR and Forever. Mists has no `MapScene` (**VERIFIED**), and Era has none (**INFERRED**). The screen rule of Era is **UNKNOWN**; the simulator uses the same rule there. Anniversary and Wrath were not examined (**UNKNOWN**) and are treated as Era.
+- [x] In game, `CreateFrame` raises `Unknown frame type`. **VERIFIED** for Retail; **INFERRED** for the other clients.
+- [x] No client creates `UiCamera` or `TaxiRouteFrame`; `CreateFrame` rejects them. **VERIFIED** for Retail, PTR, Forever and Mists that they are not frame types; **INFERRED** for Era.
+- [x] An XML element of a type that the client cannot create makes no frame and no Lua error, and the simulator logs `Unable to create frame type: <name>`. **INFERRED**.
 
 ## How it works
 
-- [Method comparison investigation](../wiki/investigations/method-dispatch-refactor.md#cross-profile-comparisons--2026-10-11-utc)
-- [Baseline selection and proof status](../wow-client-diff/README.md#compiled-configuration-method-baselines)
+- [Method lookup and its history](../wiki/investigations/method-dispatch-refactor.md)
 
 ## Implementation inventory
 
-- `tests/method_diff_coverage.rs` — existing exact method comparisons, discovery, and ignored refresh helper; configuration selection is source-audited and executed for default Retail and explicitly selected Wrath.
-- `src/client_profile.rs` — active compiled profile identity.
-- `docs/wow-client-diff/diff_methods_extra.txt`, `diff_methods_missing.txt` — retained default-configuration comparison fixtures.
-- `docs/wow-client-diff/method-baselines/` — non-default configuration fixture location required by this contract.
+- `tools/gen_widget_methods.py`, `crates/sim-data-profile/data/widget_method_corrections.tsv` — make the lists from the wowless data.
+- `crates/sim-data-profile/data/widget_methods_<client>.rs` — the lists. Anniversary uses the Era list.
+- `crates/sim-data-profile/src/missing_methods.rs` — the known absent methods of each type, for the test and for `self-test`.
+- `crates/sim-data-profile/src/native_widget.rs` — lookup of a type and its inherited methods.
+- `src/lua_api/methods/frame_metatable.rs` — one method table for each native type.
+- `src/lua_api/methods/frame_metatable/wrath_filter.rs` — the Wrath exclusions.
 
 ## Tests asserting this spec
 
-- `tests/method_diff_coverage.rs` — both exact assertions pass for default Retail and explicitly selected Wrath (four cases). Wrath controls detect one deleted row and one absent fixture; ignored refresh passes with all protected bytes unchanged. Selected-only writes are additionally source-inspected. See [retained receipts](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/narrow-repairs-2026-10-09/integrated/method-baseline-selection).
-
-## Path receiver reconciliation
-
-Current `6b522c595` default-Retail comparison executes missing PASS and extra FAIL solely on sixteen stale `CreateControlPoint` entries (Button, CheckButton, ColorSelect, Cooldown, EditBox, FontString, Frame, GameTooltip, MessageFrame, Model, PlayerModel, ScrollFrame, SimpleHTML, Slider, StatusBar, Texture). Path creation now attaches that method only to Path tables, rather than the shared ordinary-frame index. Remove exactly those observed resolved entries from the selected root extra fixture; discovery, missing fixture, other configurations and native captures remain unchanged. This records simulator surface, not native parity. The baseline is read at runtime; corrected extra assertion remains pending without rebuilding unchanged source or rerunning unaffected tests.
+- `tests/method_diff_coverage.rs` — extra, missing and creatable types on the six clients with a list.
+- `tests/widget_type_methods.rs` — method tests of stock code, unknown type names, native types that wowless does not list, and the types that Era does not have.
+- `src/lua_api/methods/frame_metatable.rs` (unit test) — a type name without a list is an error.
+- `crates/sim-data-profile/src/native_widget_tests.rs` — inheritance and case of the names.
+- `src/self_test.rs` (unit test) — known, unknown and outdated absent methods.
+- `tests/animation_transforms.rs` — transform methods are on the type.
 
 ## Known gaps (current cycle)
 
-- [x] Verify selection, exact assertions, selected-only refresh, and explicit missing-baseline failure at `67598f430`: source audit, Retail/Wrath positives and Wrath controls independently accepted; formatting/check exit 0 with existing warnings.
-- [ ] PTR/Mists/Era/Anniversary/Forever fixture copies are byte-verified but lack fresh assertions under the new selection code. Older Retail epochs still lack baseline data and runtime proof. No full matrix or native acceptance is claimed.
+- [ ] The missing-method rows were made on 2026-12-25 from programs older than the filter, corrected by hand for the later method registrations. The first run of the test must confirm them.
+- [ ] Seven client types are not in the wowless data. **INFERRED:** `ModelFFX` and `MapScene` are two of them. The other names are unknown and `CreateFrame` rejects them like any unknown name.
+- [ ] **UNKNOWN:** the native result of `MapScene:SetModelDrawLayer` for a layer name that does not exist (here the layer stays).
+- [ ] **UNKNOWN:** what `IsObjectType` of a `Checkout` accepts.
+- [ ] `VectorGraphics` has a list on Retail, PTR and Forever, but no known way to create the object.
+
+## Accepted errors of stock code
+
+- `Blizzard_PhotoSharingBrowser.lua:66,73` calls `NavigateTo` on a `Browser`. Retail, PTR and Forever have no native `NavigateTo` (**VERIFIED**, clean room answer 238), and no file of the stock UI supplies it. **INFERRED:** the call is an error in the native client too. The simulator has no method and no stub for it.
 
 ## Out of scope
 
-- Running all baselines on every default test invocation: baseline selection follows the current build only.
-- Changing discovery, native reference data, method implementations, model behavior, or receiver semantics: this change selects comparison expectations only.
-- Establishing native parity or closing historical failures: historical suite FAIL and parent OPEN remain until separately proven resolved.
+- Wrath parity: no source gives the 3.3.5a methods for each type.
+- The behavior of the methods.

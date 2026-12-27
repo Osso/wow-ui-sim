@@ -59,6 +59,7 @@ fn fired(env: &WowLuaEnv, name: &str) -> bool {
 // ── GetActiveGroupType ────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_active_group_type_nil_when_solo() {
     let env = env();
     let is_nil: bool = env
@@ -68,6 +69,7 @@ fn get_active_group_type_nil_when_solo() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_active_group_type_zero_for_party() {
     let env = env();
     let group_type: i32 = env
@@ -82,6 +84,7 @@ fn get_active_group_type_zero_for_party() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_active_group_type_one_for_raid() {
     let env = env();
     let group_type: i32 = env

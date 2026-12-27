@@ -3,7 +3,10 @@ use super::pet_actions::{
     has_pet_action_pet_bar_indices, is_auto_cast_pet_action, is_enabled_auto_cast_pet_action,
     toggle_auto_cast_pet_action,
 };
+use super::targeting::{is_harmful_action, is_helpful_action};
 use super::*;
+#[cfg(not(feature = "client-wrath"))]
+use crate::c_api::action_range_check::enable_action_range_check;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::table::Table;
@@ -12,12 +15,14 @@ use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 type ActionBarMethod = (&'static str, RustFn);
 
 const GENERAL_METHODS: &[ActionBarMethod] = &[
+    #[cfg(modern_retail_api)]
     ("GetBonusBarIndexForSlot", get_bonus_bar_index_for_slot),
     (
         "GetCurrentActionBarByClass",
         get_current_action_bar_by_class,
     ),
     ("HasFlyoutActionButtons", has_flyout_action_buttons),
+    #[cfg(not(feature = "client-wrath"))]
     ("EnableActionRangeCheck", enable_action_range_check),
     ("IsAssistedCombatAction", is_assisted_combat_action),
     (
@@ -97,6 +102,16 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         "IsAttackAction",
         crate::lua_api::workarounds::wrath_attack_action::query_non_attack,
     )?;
+    // The original Wrath button shows the count of an item through these globals.
+    #[cfg(feature = "client-wrath")]
+    for (name, query) in [
+        ("GetActionCount", get_action_count as RustFn),
+        ("IsConsumableAction", is_consumable_action),
+        ("IsStackableAction", is_stackable_action),
+        ("IsEquippedAction", is_equipped_action),
+    ] {
+        LuaApiMut::register_function(state, name, query)?;
+    }
     // These approved legacy consumers share the namespaced state-backed query.
     if matches!(
         crate::client_profile::ACTIVE,

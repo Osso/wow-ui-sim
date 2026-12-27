@@ -1,18 +1,19 @@
-//! Forever SpellDocumentation.lua:62,1034,1129; Retail :38,960,1055.
-use crate::lua_api::SimState;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
+//! `C_Spell.EnableSpellRangeCheck`, `SPELL_RANGE_CHECK_UPDATE` and `C_Spell.SpellHasRange`.
+//! Forever SpellDocumentation.lua:62,1034,1129; Retail :38,960,1055; Mists, Era and Anniversary
+//! :36,666,740. See `docs/specs/issue13-spell-range.md`.
+use crate::c_api::action_range_check::{RangeEvent, count_call};
+use crate::c_api::action_spell_range::checked_range;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
-/// R88h189: one entry per parsed spell ID until the last subscriber releases it.
-#[derive(Debug, Clone, Copy)]
-pub struct Registration {
-    count: usize,
-    previous: Option<bool>,
-}
+/// INFERRED: the unit is that of `C_Spell.IsSpellInRange` without a named unit.
+const SPELL_EVENT: RangeEvent = RangeEvent {
+    name: "SPELL_RANGE_CHECK_UPDATE",
+    checks: |sim| &mut sim.spell_range_checks,
+    observe: |state, spell| checked_range(state, spell, None),
+};
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "SpellHasRange", has_range)?;
@@ -20,7 +21,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 }
 
 fn has_range(state: &mut LuaState) -> LuaResult<u32> {
-    let id = super::read_public_spell_identifier_at(state, 1, "C_Spell.SpellHasRange")?;
+    let id = super::read_strict_spell_argument(state, "C_Spell.SpellHasRange")?;
     let sim = borrow_state(state)?;
     let result = id
         .and_then(|id| sim.action_spell_ranges.get(&id))
@@ -30,68 +31,23 @@ fn has_range(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(super) fn observe(sim: &SimState, id: u32, unit: &str) -> Option<bool> {
-    let range = sim.action_spell_ranges.get(&id)?;
-    if !range.has_range_requirements {
-        return None;
-    }
-    let target = resolve_unit_snapshot(sim, unit)?;
-    range.in_range_by_guid.get(&target.guid).copied()
-}
-
+/// The registrations are counted by spell ID, also below 0, and go away at exactly 0. The call makes no
+/// check: the next world update does (VERIFIED on Retail, PTR, Forever and Mists, clean room answer
+/// 329, E).
 fn enable(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) =
-        super::read_public_spell_identifier_at(state, 1, "C_Spell.EnableSpellRangeCheck")?
+    let Some(id) = super::read_strict_spell_argument(state, "C_Spell.EnableSpellRangeCheck")?
     else {
         return Ok(0);
     };
     let enabled = bool::from_stack(state, 2)?;
-    let mut sim = borrow_state_mut(state)?;
-    if enabled {
-        let current = observe(&sim, id, "target");
-        let registration = sim.spell_range_checks.entry(id).or_insert(Registration {
-            count: 0,
-            previous: current,
-        });
-        registration.count += 1;
-    } else if let Some(registration) = sim.spell_range_checks.get_mut(&id) {
-        registration.count -= 1;
-        if registration.count == 0 {
-            sim.spell_range_checks.remove(&id);
-        }
-    }
+    count_call(
+        &mut borrow_state_mut(state)?.spell_range_checks,
+        id,
+        enabled,
+    );
     Ok(0)
 }
 
 pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
-    let changes = {
-        let mut sim = borrow_state_mut(state)?;
-        let changes = collect_changes(&sim);
-        for &(id, current) in &changes {
-            sim.spell_range_checks.get_mut(&id).unwrap().previous = current;
-        }
-        changes
-    };
-    for (id, current) in changes {
-        dispatch_event_now(
-            state,
-            "SPELL_RANGE_CHECK_UPDATE",
-            &[
-                Val::Num(id.into()),
-                Val::Bool(current.unwrap_or(false)),
-                Val::Bool(current.is_some()),
-            ],
-        )?;
-    }
-    Ok(())
-}
-
-fn collect_changes(sim: &SimState) -> Vec<(u32, Option<bool>)> {
-    sim.spell_range_checks
-        .iter()
-        .filter_map(|(&id, registration)| {
-            let current = observe(sim, id, "target");
-            (current != registration.previous).then_some((id, current))
-        })
-        .collect()
+    SPELL_EVENT.sweep(state)
 }

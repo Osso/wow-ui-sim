@@ -373,12 +373,7 @@ fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "retail-12-1-5")]
 fn loadout_slot_locked(sim: &crate::lua_api::state::SimState, slot: usize) -> bool {
     match slot {
-        0 => {
-            !sim.known_spells.contains(&119467)
-                && !crate::lua_api::globals::spellbook_data::player_knows_catalogue_spell(
-                    sim, 119467,
-                )
-        }
+        0 => !crate::lua_api::globals::spellbook_data::player_knows_spell(sim, 119467),
         1 => !sim.world.earned_achievements.contains(&7433),
         2 => !sim.world.earned_achievements.contains(&6566),
         _ => false,
@@ -618,30 +613,21 @@ fn release_owned_pet(sim: &mut SimState, guid: &str) -> bool {
     let Some(pet) = owned_pet_mut(sim, guid).filter(|pet| pet.release_allowed) else {
         return false;
     };
-    let species = pet.species_id;
     pet.is_collected = false;
     pet.pet_id.clear();
     pet.is_favorite = false;
     pet.custom_name = None;
     pet.release_allowed = false;
-    remember_release(sim, guid, species);
+    remember_release(sim, guid);
     true
 }
 
 #[cfg(feature = "retail-12-1-5")]
-fn remember_release(sim: &mut SimState, guid: &str, species: u32) {
+fn remember_release(sim: &mut SimState, guid: &str) {
     sim.world
         .pet_journal_state
         .retired_ids
         .insert(guid.to_owned());
-    if !sim
-        .world
-        .pets
-        .iter()
-        .any(|pet| pet.is_collected && pet.species_id == species)
-    {
-        sim.world.collected_pets.remove(&(species as i32));
-    }
     if sim.pet.summoned_battle_pet_guid.as_deref() == Some(guid) {
         sim.pet.summoned_battle_pet_guid = None;
     }

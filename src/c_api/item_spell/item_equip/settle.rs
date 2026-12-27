@@ -14,9 +14,9 @@ use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::state_backed_queries::{
-    dispatch_event_now, dispatch_game_error, dispatch_named_game_error,
+    dispatch_event_now, dispatch_formatted_game_error, dispatch_named_game_error,
 };
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{CursorInfo, SimState};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
@@ -207,6 +207,19 @@ fn check_limits(sim: &SimState, item_id: u32, target: i32) -> Result<(), Refusal
         return Err(Refusal::WrongClass);
     }
     Ok(())
+}
+
+/// The error of a character that cannot use the item: the name after `ERR_`. VERIFIED on Retail and
+/// Mists (clean room answer 306, A); INFERRED: PTR and Forever as Retail, the others as Mists.
+pub(crate) fn missing_requirement(sim: &SimState, item_id: u32) -> Option<&'static str> {
+    if unmet_level(sim, item_id).is_some() {
+        return Some(if ACTIVE.shares_retail_12_api() {
+            "SCALING_STAT_ITEM_LEVEL_TOO_LOW"
+        } else {
+            "CANT_USE_ITEM"
+        });
+    }
+    (!class_allows(sim, item_id)).then_some("CANT_USE_ITEM")
 }
 
 /// The level that the item needs and the character does not have.
@@ -428,8 +441,10 @@ fn refuse(state: &mut LuaState, identity: u64, refusal: Refusal) -> LuaResult<()
 }
 
 fn publish_level_error(state: &mut LuaState, level: u16) -> LuaResult<()> {
-    let format = crate::c_api::global_val(state, "ERR_CANT_EQUIP_LEVEL_I");
-    let text = val_to_string(state, format).unwrap_or_default();
-    let message = create_string(state, &text.replacen("%d", &level.to_string(), 1));
-    dispatch_game_error(state, "LE_GAME_ERR_CANT_EQUIP_LEVEL_I", message)
+    dispatch_formatted_game_error(
+        state,
+        "LE_GAME_ERR_CANT_EQUIP_LEVEL_I",
+        "ERR_CANT_EQUIP_LEVEL_I",
+        ("%d", &level.to_string()),
+    )
 }

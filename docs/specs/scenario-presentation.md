@@ -41,7 +41,7 @@ This spec covers the active step's reward quest ID and five `C_Scenario` bonus a
 - `tests/challenge_mode_run.rs`, `tests/player_actions_consumers.rs`: original trackers and Retail alerts. Add active-step result 11 and original reward-icon coverage in `tests/challenge_mode_run.rs`.
 - `tests/forever_scenario_bonus.rs`: reuse the original Forever bonus block across a pending reward, no reward and the pending reward again. Only the pending reward shows `RETRIEVING_DATA`. Leaving hides the tooltip and clears the block flag. This checks the waiting state, not delivery.
 
-- `tests/blizzard_shared_map_data_providers_loads.rs`, `tests/globals_legacy_quest_blobs.rs`: original map icon and area providers.
+- `tests/blizzard_shared_map_data_providers_loads.rs`, `tests/globals_legacy_quest_blobs/blob_frames.rs`: original map icon and area providers.
 
 ## Out of scope
 

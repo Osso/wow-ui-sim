@@ -74,7 +74,7 @@ fn forever_pet_move_order_cancel_preserves_dragged_cursor_and_survives_cleanup()
     summon_pet(&env);
     env.exec(
         r#"
-        PickupSpell(133)
+        C_Spell.PickupSpell(133)
         local cursorType, cursorID = GetCursorInfo()
         assert(cursorType == 'spell')
         PetMoveTo()

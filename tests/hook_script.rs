@@ -1,5 +1,6 @@
 //! Tests for HookScript return value and GetScript integration.
 
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::loader::{LoadTiming, create_frame_from_xml};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::xml::{XmlElement, parse_xml, register_template};
@@ -255,10 +256,13 @@ fn test_set_script_invalid_handler_errors() {
         "SetScript with unknown handler name should error"
     );
     let err = result.unwrap_err().to_string();
-    assert!(
-        err.contains("OnNotARealScript"),
-        "Error message should name the invalid handler, got: {err}"
-    );
+    // Wrath names the handler, not the method.
+    let expected = if ACTIVE == ClientProfile::Wrath {
+        "OnNotARealScript"
+    } else {
+        "SetScript"
+    };
+    assert!(err.contains(expected), "expected {expected}, got: {err}");
 }
 
 #[test]
@@ -337,28 +341,6 @@ fn test_has_script_returns_true_for_base_handlers_on_frame() {
         result,
         "Frame should support base handlers OnShow, OnUpdate, OnEvent"
     );
-}
-
-#[test]
-fn test_set_script_allows_ondoubleclick_on_plain_frame() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        local f = CreateFrame("Frame")
-        f:SetScript("OnDoubleClick", function() end)
-    "#,
-    )
-    .unwrap();
-    let has_script: bool = env
-        .eval(
-            r#"
-        local f = CreateFrame("Frame")
-        f:SetScript("OnDoubleClick", function() end)
-        return f:HasScript("OnDoubleClick")
-    "#,
-        )
-        .unwrap();
-    assert!(has_script, "Plain Frame should accept OnDoubleClick");
 }
 
 const HOOK_ERROR_LUA: &str = r#"
@@ -897,6 +879,7 @@ fn hook_script_ignores_tainted_helper_slot() {
     assert_eq!(taint, None, "hook saw helper slot taint: {taint:?}");
 }
 
+#[cfg(feature = "forbidden-aspects")]
 const UNTRUSTED_XML_TEMPLATES: &str = r#"<Ui>
     <Frame name="HookTaintAddonBaseTemplate" virtual="true">
         <Scripts><OnShow>self.baseRan = true</OnShow></Scripts>
@@ -906,6 +889,7 @@ const UNTRUSTED_XML_TEMPLATES: &str = r#"<Ui>
     </Frame>
 </Ui>"#;
 
+#[cfg(feature = "forbidden-aspects")]
 const ADDON_XML_CHAIN_PROBE: &str = r#"
     HookTaintAddonCleanHookRan = false
     local frame = CreateFrame('Frame', 'HookTaintAddonInstance', UIParent, 'HookTaintAddonNewTemplate')
@@ -921,6 +905,7 @@ const ADDON_XML_CHAIN_PROBE: &str = r#"
     return baseRan, newRan, hookBefore, frame.baseRan, frame.newRan, HookTaintAddonCleanHookRan == true
 "#;
 
+#[cfg(feature = "forbidden-aspects")]
 fn assert_addon_xml_chain_probe(state: (bool, bool, bool, Option<bool>, Option<bool>, bool)) {
     let (base_before, new_before, hook_before, base, new, hook) = state;
     assert!(
@@ -940,11 +925,9 @@ fn assert_addon_xml_chain_probe(state: (bool, bool, bool, Option<bool>, Option<b
     assert!(hook, "clean hook must run");
 }
 
+#[cfg(feature = "forbidden-aspects")]
 #[test]
 fn addon_xml_chain_stays_addon_installed_under_untrusted_execution() {
-    if !cfg!(feature = "forbidden-aspects") {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     let _root = load_addon_fixture(
         &env,

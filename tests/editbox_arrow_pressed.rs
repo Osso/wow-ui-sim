@@ -1,5 +1,7 @@
+#[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::loader::{LoadTiming, create_frame_from_xml};
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::xml::{XmlElement, parse_xml_file};
 
 fn focused_editbox() -> WowLuaEnv {
@@ -72,11 +74,9 @@ fn wrath_arrow_alt_mode_controls_engine_motion() {
         .unwrap();
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_xml_ignore_arrows_aliases_alt_mode_before_onload() {
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Wrath {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(
@@ -241,19 +241,7 @@ fn editbox_arrow_pressed_alt_mode_requires_alt_and_releases_plain_arrows_to_bind
 
 // Audited all seven shipped caches on 2026-10-18. Wrath has neither
 // AutoCompleteEditBox_OnArrowPressed nor its XML binding.
-fn has_original_arrow_consumer() -> bool {
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail
-            | ClientProfile::Ptr
-            | ClientProfile::Mists
-            | ClientProfile::Era
-            | ClientProfile::Anniversary
-            | ClientProfile::WowForever
-    )
-}
-
+#[cfg(not(feature = "client-wrath"))]
 fn load_original_arrow_lua(env: &WowLuaEnv, root: &std::path::Path) {
     for path in [
         "Blizzard_SharedXMLBase/Compat.lua",
@@ -264,6 +252,7 @@ fn load_original_arrow_lua(env: &WowLuaEnv, root: &std::path::Path) {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn load_original_arrow_template(env: &WowLuaEnv) {
     let root = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     load_original_arrow_lua(env, &root);
@@ -292,6 +281,7 @@ fn load_original_arrow_template(env: &WowLuaEnv) {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 const ORIGINAL_ARROW_SETUP: &str = r#"
         arrowBox = CreateFrame("EditBox", "OriginalArrowConsumer", UIParent, "AutoCompleteEditBoxTemplate")
         assert(arrowBox:GetScript("OnArrowPressed") == AutoCompleteEditBox_OnArrowPressed)
@@ -310,11 +300,9 @@ const ORIGINAL_ARROW_SETUP: &str = r#"
         arrowBox:SetFocus()
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
-    if !has_original_arrow_consumer() {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_color_globals(&env);
     load_original_arrow_template(&env);

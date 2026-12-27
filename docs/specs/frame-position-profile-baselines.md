@@ -20,7 +20,8 @@
 
 - [ ] Load the files in the order of the game start: the top-level Wrath FrameXML first, then the startup addons.
 - [ ] On Wrath, compare the native frames with rectangles from the Wrath FrameXML anchors, and assert that the Edit Mode era frames do not exist (`wrath_position`).
-- [ ] Do not create `ObjectiveTrackerFrame` or `DebuffFrame` on Wrath: no Wrath vendor file names them.
+- [x] Do not create `ObjectiveTrackerFrame` before `Blizzard_ObjectiveTracker` loads: stock code calls its mixin method `UpdateHeight` when the frame exists.
+- [ ] Do not create `DebuffFrame` on Wrath: no Wrath vendor file names it.
 
 ## Action-bar fixture stages
 

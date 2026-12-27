@@ -5,15 +5,17 @@ Usage: python3 tools/gen_classic_class_trainers.py CACHE_DIR
 
 One row is one spell that a class trainer teaches: class ID, spell ID, required
 level, required spell (0 for none), `talent` when that spell is a talent, race
-mask, skill line name, icon, name, rank text and description. Prices are not in
-the client tables.
+mask, skill line name and description. Prices are not in the client tables; the
+name, icon and rank are in the spell table of the client.
 """
 
 import re
-import sys
 from pathlib import Path
 
-from classic_db2 import TREE_CLIENTS, SpellText, Tables, is_seasonal, race_mask
+from classic_db2 import (
+    TREE_CLIENTS, SpellText, Tables,
+    cache_argument, is_seasonal, race_mask,
+)
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
 CLIENT_PROFILE = Path(__file__).resolve().parents[1] / "src/client_profile.rs"
@@ -131,8 +133,7 @@ class Catalog:
         if not talent and self.level(previous) <= 1:
             previous = 0  # a starting spell
         fields = [class_id, spell, self.level(spell), previous, "talent" if talent else "",
-                  race_mask(ability), line, self.misc[spell]["SpellIconFileDataID"], self.name(spell),
-                  self.subtext(spell), without_stats(self.text.description(spell))]
+                  race_mask(ability), line, without_stats(self.text.description(spell))]
         return "\t".join(map(str, fields))
 
 
@@ -147,5 +148,6 @@ def generate(client, cache):
 
 
 if __name__ == "__main__":
+    cache = cache_argument(__doc__)
     for client in TREE_CLIENTS:
-        generate(client, sys.argv[1])
+        generate(client, cache)

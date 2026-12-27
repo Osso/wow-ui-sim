@@ -51,7 +51,11 @@ fn item_interaction_tooltip_preserves_ptr_and_forever_boundaries() {
     let check = if ACTIVE == ClientProfile::Ptr {
         "assert(rawget(C_TooltipInfo, 'GetItemInteractionItem') == nil)"
     } else {
-        "assert(select('#', C_TooltipInfo.GetItemInteractionItem()) == 0)"
+        // An object of another kind gives one table with `lines` only (tooltip-r7-getters.md).
+        "assert(select('#', C_TooltipInfo.GetItemInteractionItem()) == 1)
+        local data = C_TooltipInfo.GetItemInteractionItem()
+        assert(type(data.lines) == 'table' and next(data.lines) == nil)
+        assert(next(data) == 'lines' and next(data, 'lines') == nil)"
     };
     env.exec(check).unwrap();
 }
@@ -248,11 +252,9 @@ tooltip_selection_getters_fixture! {
         "#)).unwrap();
     }
 
+    #[cfg(not(feature = "client-ptr"))]
     #[test]
     fn tooltip_round7_runeforge_original_accessor_uses_owned_guid_and_level() {
-        if ACTIVE == ClientProfile::Ptr {
-            return;
-        }
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(r#"
             A_Admin.AddBagItem(0, 3, 19168, 1)

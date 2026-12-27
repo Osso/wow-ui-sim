@@ -89,6 +89,7 @@ fn confirm_accept_quest_is_idempotent_for_same_id() {
 // ── CloseQuestFrame ───────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn close_quest_frame_fires_quest_finished_and_clears_offer() {
     let env = env();
     select_offer(&env, 7);
@@ -103,6 +104,7 @@ fn close_quest_frame_fires_quest_finished_and_clears_offer() {
 // ── AcknowledgeAutoQuestPopUp ─────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn acknowledge_auto_quest_popup_is_silent_dismiss() {
     let env = env();
     env.exec("AcknowledgeAutoQuestPopUp(123)").unwrap();
@@ -115,6 +117,7 @@ fn acknowledge_auto_quest_popup_is_silent_dismiss() {
 // ── QuestChoiceFrame_SetActiveChoice ──────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn quest_choice_set_active_writes_choice_id() {
     let env = env();
     env.exec("QuestChoiceFrame_SetActiveChoice(4567)").unwrap();
@@ -154,30 +157,8 @@ fn quest_map_log_title_button_click_records_selected_id() {
 
 // ── SetAbandonQuest ───────────────────────────────────────────────────────────
 
-/// Wrath and Classic `SetAbandonQuest` only names the quest; `AbandonQuest` removes it
-/// (docs/specs/wrath-quest-abandon.md, docs/specs/classic-quest-rewards.md).
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 #[test]
-fn set_abandon_quest_removes_selected_and_fires_removed() {
-    let env = env();
-    {
-        let mut st = env.state().borrow_mut();
-        st.quest_log = vec![1, 2, 3];
-        st.selected_quest_log_id = Some(2);
-    }
-    env.exec("SetAbandonQuest()").unwrap();
-    let st = env.state().borrow();
-    assert_eq!(st.quest_log, vec![1, 3]);
-    assert_eq!(st.abandon_quest_id, Some(2));
-    drop(st);
-    assert_eq!(delivered(&env, "QUEST_REMOVED"), ["QUEST_REMOVED|2|false"]);
-}
-
-#[test]
+#[cfg(not(modern_retail_api))]
 fn set_abandon_quest_without_selection_is_noop() {
     let env = env();
     env.state().borrow_mut().selected_quest_log_id = None;
@@ -189,6 +170,7 @@ fn set_abandon_quest_without_selection_is_noop() {
 // ── SetTrackedAchievement / UntrackAchievement ────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_tracked_achievement_add_and_remove() {
     let env = env();
     env.exec("SetTrackedAchievement(100, true)").unwrap();
@@ -198,6 +180,7 @@ fn set_tracked_achievement_add_and_remove() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_tracked_achievement_default_tracked_is_true() {
     let env = env();
     // Second arg omitted → default true.
@@ -206,6 +189,7 @@ fn set_tracked_achievement_default_tracked_is_true() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn untrack_achievement_removes_entry() {
     let env = env();
     env.exec("SetTrackedAchievement(300, true)").unwrap();
@@ -214,6 +198,7 @@ fn untrack_achievement_removes_entry() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn untrack_achievement_unknown_is_noop() {
     let env = env();
     let before = env.state().borrow().tracked_achievements.len();

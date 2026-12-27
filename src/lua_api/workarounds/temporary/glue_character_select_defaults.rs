@@ -37,7 +37,7 @@ if ShouldShowExpansionUpgradeBanner == nil then
 end
 "#;
 
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(modern_retail_api))]
 const LEGACY_CHARACTER_GROUPS_LUA: &str = r#"
 if GetCharacterListGroupsInfo == nil then
   function GetCharacterListGroupsInfo()
@@ -140,7 +140,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_classic_glue_defaults(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(SPECIALIZATION_INFO_DEFAULT_LUA)?;
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     lua.exec(LEGACY_CHARACTER_GROUPS_LUA)?;
     lua.exec(GLUE_CHARACTER_SELECT_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

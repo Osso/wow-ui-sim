@@ -51,6 +51,8 @@ pub use sim_data_profile::global_strings;
 #[cfg(not(target_os = "linux"))]
 pub mod inspector_server_stub;
 pub mod install_paths;
+pub mod item_effect_texts;
+pub mod item_use_data;
 pub mod items;
 mod key_names;
 pub use key_names::ascii_control_key_to_letter;
@@ -98,6 +100,7 @@ pub use c_api::forever_talents::specializations;
 pub use sim_data::spec_display_spells;
 #[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::specializations;
+pub(crate) mod base_mana;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",
@@ -106,21 +109,24 @@ pub use sim_data::specializations;
     feature = "client-wowforever"
 ))]
 pub(crate) mod class_spellbook;
+pub mod peaceful_spells;
+pub mod spell_amounts;
+pub mod spell_auto_place;
+pub mod spell_cast_rows;
 pub mod spell_cast_times;
 pub mod spell_channel_times;
 pub mod spell_description_resolver;
 pub mod spell_descriptions;
 pub mod spell_lookup;
 pub mod spell_power;
+pub mod spell_ranges;
 pub mod spell_recovery;
 pub mod spells;
 pub mod stack;
 pub mod startup;
 pub mod texture;
 pub mod toc;
-#[cfg(feature = "gui")]
 pub mod tooltip_measure;
-pub mod trade_spells;
 #[cfg(feature = "client-wowforever")]
 pub use c_api::forever_talents::catalog as traits;
 #[cfg(not(feature = "client-wowforever"))]

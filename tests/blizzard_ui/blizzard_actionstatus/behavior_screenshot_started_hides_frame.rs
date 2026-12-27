@@ -13,7 +13,7 @@ fn screenshot_started_hides_visible_action_status() {
                 ActionStatus:Show()
                 local shownBeforeEvent = ActionStatus:IsShown()
 
-                FireEvent("SCREENSHOT_STARTED")
+                A_Admin.FireEvent("SCREENSHOT_STARTED")
 
                 return shownBeforeEvent, ActionStatus:IsShown()
                 "#,

@@ -73,6 +73,7 @@ impl SimState {
             self.seed_vanilla_skills();
         }
         self.seed_scenario_mail();
+        crate::c_api::owned_stock::accept_stock(self);
     }
 
     #[cfg(feature = "client-retail")]
@@ -98,7 +99,6 @@ impl SimState {
         self.player.level = level;
         self.player.effective_level = 0; // Unscaled: effective level follows the actual level.
         self.player_xp.is_max_level = false; // The default seed is at the cap; this one is not.
-        self.update_class_stances();
         self.player.item_level = 20.0;
         self.player.equipped_items = crate::lua_api::state_defaults::default_equipped_items();
         self.player.stats = crate::lua_api::state_types::CharacterStats::compute(
@@ -108,7 +108,7 @@ impl SimState {
         );
         self.player.health = 650;
         self.player.health_max = 650;
-        self.seed_forever_mana_pool();
+        self.seed_full_mana_pool(500);
         self.player.xp = 4_800;
         self.player.xp_max = 23_200;
         self.world.zone_name = "Westfall".into();
@@ -116,14 +116,15 @@ impl SimState {
         self.world.sub_zone_name = "Sentinel Hill".into();
         self.quest_log_selected_map_id = Some(1436.0); // 70707 UiMap.csv
         self.talents.seed_camelot_primary_config();
+        self.skill_info.lines = vec![forever_defense_line(level * 5)];
         crate::c_api::c_major_factions::legacy_track::set_progress(self, 1);
     }
 
-    #[cfg(feature = "client-wowforever")]
-    fn seed_forever_mana_pool(&mut self) {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    fn seed_full_mana_pool(&mut self, amount: i32) {
         let mana = SecondaryPowerState {
-            current: 500,
-            max: 500,
+            current: amount,
+            max: amount,
         };
         if self.player.power_type == 0 {
             self.player.power = mana.current;
@@ -149,10 +150,8 @@ impl SimState {
 
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn seed_scenario_guild(&mut self) {
-        use crate::c_api::club_model::GUILD_ID;
         self.world.guild_id = 1;
         self.world.guild_player_rank = 2;
-        self.world.guild_club_id = Some(GUILD_ID.into());
         self.world.guild_members = vec![
             guild_member(&self.player.name, 2, true),
             guild_member("Arthax", 0, true),
@@ -160,8 +159,7 @@ impl SimState {
             guild_member("Jaina", 2, false),
         ];
         self.world.guild_num_members = self.world.guild_members.len() as i32;
-        self.clubs
-            .sync_guild(self.world.guild_name.as_deref(), &self.world.guild_members);
+        self.clubs.sync_guild(&self.world);
     }
 
     #[cfg(feature = "client-retail")]
@@ -172,6 +170,11 @@ impl SimState {
         self.player.xp = 0;
         self.player.xp_max = 0;
         self.player_xp.is_max_level = true;
+        // A scenario choice, not native behavior: full mana without a bonus of equipment.
+        let base_mana = crate::base_mana::player_base_mana(self);
+        if let Some(amount) = base_mana.filter(|&amount| amount > 0) {
+            self.seed_full_mana_pool(amount);
+        }
     }
 
     #[cfg(feature = "client-retail")]
@@ -647,6 +650,23 @@ fn scenario_bank_tab(id: u32, name: &str, icon: u32) -> crate::c_api::forever_st
         deposit_flags: 0,
         tab_cleanup_confirmation: String::new(),
         tab_name_edit_box_header: String::new(),
+    }
+}
+
+/// The Defense line at the cap of the level; the Defense row of the character panel reads it.
+/// Name, ID and description: 70707 SkillLine.csv. The rank is scenario data and does not
+/// follow a later level change.
+#[cfg(feature = "client-wowforever")]
+fn forever_defense_line(cap: i32) -> crate::c_api::c_skill_info::SkillLine {
+    crate::c_api::c_skill_info::SkillLine {
+        id: 95,
+        name: "Defense".into(),
+        description: "Higher defense makes you harder to hit and makes monsters less likely to \
+                      land a crushing blow."
+            .into(),
+        rank: cap,
+        max_rank: cap,
+        ..Default::default()
     }
 }
 

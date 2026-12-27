@@ -26,7 +26,7 @@ const JOIN_AND_QUERY: &str = r#"
         assert(JoinPermanentChannel('') == nil)
         assert(JoinPermanentChannel() == nil)
         assert(#{GetChannelList()} == 6, 'invalid names must not add membership')
-        ChannelLeave(name)
+        LeaveChannelByName(name)
         assert(GetChannelName(name) == 0)
         JoinPermanentChannel(name)
         assert(GetChannelName(name) > 0)
@@ -43,11 +43,15 @@ fn forever_permanent_channel_returns_kind_and_committed_membership() {
 }
 
 const JOIN_NOTICES: &str = r#"
-        ChannelJoinNotices, ChannelJoinUpdates = 0, 0
+        ChannelJoinNotices, ChannelJoinUpdates, ChannelLeaveEvents = 0, 0, 0
         local listener = CreateFrame('Frame')
         listener:RegisterEvent('CHAT_MSG_CHANNEL_NOTICE')
         listener:RegisterEvent('CHANNEL_UI_UPDATE')
         listener:SetScript('OnEvent', function(_, event, ...)
+            if (...) == 'YOU_LEFT' or ChannelIsLeaving then
+                ChannelLeaveEvents = ChannelLeaveEvents + 1
+                return
+            end
             local id, name = GetChannelName('SimulatorFriends')
             assert(id > 0 and name == 'SimulatorFriends')
             local channel, zoneID = GetChatWindowChannels(3)
@@ -75,7 +79,10 @@ const JOIN_NOTICES: &str = r#"
 
 const REJOIN_NOTICE: &str = r#"
         assert(type(rawget(_G, 'JoinPermanentChannel')) == 'function')
-        ChannelLeave('SimulatorFriends')
+        ChannelIsLeaving = true
+        LeaveChannelByName('SimulatorFriends')
+        ChannelIsLeaving = false
+        assert(ChannelLeaveEvents == 2, 'a notice and an update for the channel that was left')
         JoinPermanentChannel('SimulatorFriends', nil, 3)
         assert(ChannelJoinNotices == 2 and ChannelJoinUpdates == 2)
         "#;
@@ -122,7 +129,7 @@ const LOCKINTOOLS_CHECKS: &str = r#"
         assert(DEFAULT_CHAT_FRAME.channelList[1] == name)
         local channel, zoneID = GetChatWindowChannels(1)
         assert(channel == name and zoneID == 0)
-        ChannelLeave(name)
+        LeaveChannelByName(name)
         assert(consumer:ConfirmChatMembership() == false, 'reject constant membership')
         consumer.chatState.wanted = true
         assert(consumer:JoinChatChannel(false) == true)

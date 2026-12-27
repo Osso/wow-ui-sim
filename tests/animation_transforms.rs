@@ -792,3 +792,35 @@ fn flipbook_cells_come_from_the_whole_file_and_stay() {
     env.exec("assert(not group:IsPlaying()); cell(0.5, 0.5)")
         .unwrap();
 }
+
+/// wowless `uiobjects.yaml` lists these methods on the type, for every client product.
+#[test]
+fn transform_methods_are_on_the_type_and_not_on_the_object() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local group = CreateFrame('Frame'):CreateAnimationGroup()
+        local path = group:CreateAnimation('Path')
+        local function check(object, names)
+            local index = getmetatable(object).__index
+            for _, name in ipairs(names) do
+                local label = object:GetObjectType() .. ':' .. name
+                assert(type(index[name]) == 'function', label .. ' is not on the type')
+                assert(rawget(object, name) == nil, label .. ' is on the object')
+            end
+        end
+        for _, kind in ipairs({ 'Translation', 'LineTranslation', 'TextureCoordTranslation' }) do
+            check(group:CreateAnimation(kind), { 'SetOffset', 'GetOffset' })
+        end
+        for _, kind in ipairs({ 'Scale', 'LineScale' }) do
+            check(group:CreateAnimation(kind), { 'GetScale', 'GetScaleFrom', 'GetScaleTo', 'GetOrigin' })
+        end
+        check(group:CreateAnimation('Rotation'), { 'GetDegrees', 'GetRadians', 'GetOrigin' })
+        check(path, { 'CreateControlPoint', 'GetControlPoints', 'GetMaxControlPointOrder', 'GetCurveType' })
+        check(path:CreateControlPoint(), { 'GetOffset', 'GetOrder' })
+        assert(getmetatable(group:CreateAnimation('Alpha')).__index.GetOffset == nil)
+        assert(getmetatable(CreateFrame('Frame')).__index.GetControlPoints == nil)
+        "#,
+    )
+    .unwrap();
+}

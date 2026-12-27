@@ -1,21 +1,15 @@
 //! Supplied device catalogs through the pinned Audio.lua InitVoiceSettings, not a UI rewrite.
 use wow_ui_sim::c_api::c_voice_chat_devices::VoiceAudioDevice;
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(modern_retail_api)]
 use crate::voice_settings_access::original_audio_env_with_roots;
 
 /// Forever InitVoiceSettings calls CustomBindingManager, defined by always-loaded
 /// Blizzard_FrameXML (Forever Audio.lua:470-473, Blizzard_FrameXML.toc:30).
+#[cfg(modern_retail_api)]
 fn original_audio_env() -> WowLuaEnv {
     original_audio_env_with_roots(&["Blizzard_FrameXML"])
-}
-
-fn publishes_devices() -> bool {
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    )
 }
 
 fn device(id: &str, name: &str, active: bool, system_default: bool) -> VoiceAudioDevice {
@@ -28,6 +22,7 @@ fn device(id: &str, name: &str, active: bool, system_default: bool) -> VoiceAudi
     }
 }
 
+#[cfg(modern_retail_api)]
 fn initialized_audio_env(
     output: Option<Vec<VoiceAudioDevice>>,
     input: Option<Vec<VoiceAudioDevice>>,
@@ -46,16 +41,15 @@ fn initialized_audio_env(
     env
 }
 
+#[cfg(modern_retail_api)]
 fn observe(env: &WowLuaEnv, kind: &str) -> (String, String, String) {
     env.eval(&format!("return ObserveOriginalDeviceSetting('{kind}')"))
         .unwrap()
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn original_voice_initialization_selects_best_guess_system_default() {
-    if !publishes_devices() {
-        return;
-    }
     let env = original_audio_env();
     let defaults = env.state().borrow().voice_chat.clone();
     let system = Some(vec![VoiceAudioDevice::system_default()]);
@@ -81,11 +75,9 @@ fn original_voice_initialization_selects_best_guess_system_default() {
     }
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn original_voice_dropdowns_read_supplied_devices() {
-    if !publishes_devices() {
-        return;
-    }
     let output = vec![
         device("headset-1", "Headset", true, false),
         device("speakers-2", "Speakers", false, true),
@@ -115,11 +107,9 @@ fn original_voice_dropdowns_read_supplied_devices() {
     assert!(options.starts_with("usb-3="), "{options}");
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn original_voice_dropdowns_mark_unsupplied_catalog_invalid() {
-    if !publishes_devices() {
-        return;
-    }
     let env = initialized_audio_env(None, Some(Vec::new()));
     let invalid: String = env.eval("return VOICE_CHAT_INVALID_DEVICE").unwrap();
     assert_eq!(
@@ -135,7 +125,7 @@ fn original_voice_dropdowns_mark_unsupplied_catalog_invalid() {
 #[test]
 fn device_queries_match_documented_shape() {
     let env = WowLuaEnv::new().unwrap();
-    if !publishes_devices() {
+    if cfg!(not(modern_retail_api)) {
         assert!(
             env.eval::<bool>(
                 "return rawget(C_VoiceChat, 'GetAvailableInputDevices') == nil \
@@ -204,14 +194,17 @@ fn original_voice_settings_round_trip() {
 #[test]
 fn forever_original_voice_ducking_slider() {
     let env = initialized_audio_env(None, None);
-    env.exec(r#"
+    env.exec(
+        r#"
         local setting = assert(Settings.GetSetting('PROXY_VOICE_DUCKING'))
         setting:SetValue(.25, true)
         assert(math.abs(C_VoiceChat.GetMasterVolumeScale() - .75) < .0001)
         setting:SetValue(.60, true)
         assert(math.abs(C_VoiceChat.GetMasterVolumeScale() - .40) < .0001)
         assert(math.abs(setting:GetValue() - .60) < .0001)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -231,20 +224,24 @@ fn ready_voice_settings_env() -> WowLuaEnv {
 #[test]
 fn forever_original_voice_output_slider() {
     let env = ready_voice_settings_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         local setting = assert(Settings.GetSetting('PROXY_VOICE_OUTPUT_VOLUME'))
         setting:SetValue(27, true)
         assert(setting:GetValue() == 27)
         setting:SetValue(83, true)
         assert(setting:GetValue() == 83)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_push_to_talk_binding_manager() {
     let env = ready_voice_settings_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         local manager = assert(CustomBindingManager)
         local kind = Enum.CustomBindingType.VoicePushToTalk
         manager:MutateValue(kind, {'F8'})
@@ -253,7 +250,9 @@ fn forever_original_push_to_talk_binding_manager() {
         assert(manager:GetBindingText(kind) == GetBindingText('CTRL-F9'))
         manager:MutateValue(kind, {})
         assert(manager:GetBindingText(kind) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -275,7 +274,8 @@ const VOICE_CHANNELS: &str = r#"
 fn forever_original_voice_slash_channel_selection_and_leave() {
     let env = ready_voice_settings_env();
     env.exec(VOICE_CHANNELS).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local slash = assert(SlashCmdList[SLASH_COMMAND.VOICECHAT])
         slash(VOICE_LEAVE_COMMAND)
         assert(C_VoiceChat.GetActiveChannelID() == nil)
@@ -283,14 +283,17 @@ fn forever_original_voice_slash_channel_selection_and_leave() {
         assert(C_VoiceChat.GetActiveChannelID() == 31)
         slash(VOICE_LEAVE_COMMAND)
         assert(C_VoiceChat.GetActiveChannelID() == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_voice_login_queues_channel_request() {
     let env = ready_voice_settings_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetVoiceChannel(31, Enum.ChatChannelType.PrivateParty, 'Party fixture')
         A_Admin.SetVoiceChannel(72, Enum.ChatChannelType.PublicParty, 'Instance fixture')
         local slash = assert(SlashCmdList[SLASH_COMMAND.VOICECHAT])
@@ -305,14 +308,17 @@ fn forever_original_voice_login_queues_channel_request() {
         A_Admin.FireEvent('VOICE_CHAT_LOGIN', Enum.VoiceChatStatusCode.Success)
         assert(C_VoiceChat.GetActiveChannelID() == 31)
         assert(ChannelFrame.queuedVoiceChannelCommands == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_voice_discovery_consumes_host_flag() {
     let env = ready_voice_settings_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetVoiceDiscoveryPending(false)
         assert(not C_VoiceChat.ShouldDiscoverChannels())
         ChannelFrame:CheckDiscoverChannels()
@@ -321,7 +327,9 @@ fn forever_original_voice_discovery_consumes_host_flag() {
         assert(C_VoiceChat.ShouldDiscoverChannels())
         ChannelFrame:CheckDiscoverChannels()
         assert(not C_VoiceChat.ShouldDiscoverChannels())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -331,9 +339,23 @@ fn forever_original_microphone_test_restores_two_channels() {
     env.exec(VOICE_CHANNELS).unwrap();
     for (command, expected) in [("INSTANCE", 72), ("PARTY", 31)] {
         begin_mic_test(&env, command);
-        assert_eq!(env.state().borrow().voice_chat.forever_session.capture_listens_to_local_user, Some(true));
+        assert_eq!(
+            env.state()
+                .borrow()
+                .voice_chat
+                .forever_session
+                .capture_listens_to_local_user,
+            Some(true)
+        );
         end_mic_test(&env, expected);
-        assert_eq!(env.state().borrow().voice_chat.forever_session.capture_listens_to_local_user, None);
+        assert_eq!(
+            env.state()
+                .borrow()
+                .voice_chat
+                .forever_session
+                .capture_listens_to_local_user,
+            None
+        );
     }
 }
 
@@ -366,7 +388,8 @@ fn end_mic_test(env: &WowLuaEnv, expected: i32) {
 fn forever_original_voice_restores_preferred_and_party_provider() {
     let env = ready_voice_settings_env();
     env.exec(VOICE_CHANNELS).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local slash = SlashCmdList[SLASH_COMMAND.VOICECHAT]
         local legacy, discord = Enum.VoiceProviderID.Legacy, Enum.VoiceProviderID.Discord
         A_Admin.SetVoiceChannel(93, Enum.ChatChannelType.DiscordParty, 'Discord fixture')
@@ -382,14 +405,17 @@ fn forever_original_voice_restores_preferred_and_party_provider() {
         slash(INSTANCE); slash(PARTY)
         assert(C_VoiceChat.GetActiveVoiceProviderID() == discord)
         assert(C_VoiceChat.GetActiveChannelID() == 93)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_voice_mute_icon_tracks_restrictions() {
     let env = ready_voice_settings_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetVoiceChatEnabled(true)
         A_Admin.SetVoiceChatLoggedIn(true)
         A_Admin.FireEvent('VOICE_CHAT_LOGIN', Enum.VoiceChatStatusCode.Success)
@@ -404,7 +430,9 @@ fn forever_original_voice_mute_icon_tracks_restrictions() {
         check(true, false, 'chatframe-button-icon-mic-silenced')
         check(false, true, 'voicechat-icon-mic-silenced')
         check(false, false, 'chatframe-button-icon-mic-on')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert!(env.state().borrow().lua_errors.is_empty());
 }
 
@@ -413,7 +441,8 @@ fn forever_original_voice_mute_icon_tracks_restrictions() {
 fn retail_ui32_voice_volume() {
     let env = ready_voice_settings_env();
     env.exec("A_Admin.AdvanceTime(1); Settings.OpenToCategory(Settings.AUDIO_CATEGORY_ID); A_Admin.AdvanceTime(.3)").unwrap();
-    env.exec(include_str!("fixtures/ui32_voice_volume.lua")).unwrap();
+    env.exec(include_str!("fixtures/ui32_voice_volume.lua"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -421,14 +450,16 @@ fn retail_ui32_voice_volume() {
 fn retail_ui32_voice_mic() {
     let env = ready_voice_settings_env();
     env.exec("A_Admin.AdvanceTime(1); Settings.OpenToCategory(Settings.AUDIO_CATEGORY_ID); A_Admin.AdvanceTime(.3)").unwrap();
-    env.exec(include_str!("fixtures/ui32_voice_mic.lua")).unwrap();
+    env.exec(include_str!("fixtures/ui32_voice_mic.lua"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_original_voice_binding_manager() {
     let env = ready_voice_settings_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         local manager = assert(CustomBindingManager)
         local kind = Enum.CustomBindingType.VoicePushToTalk
         manager:MutateValue(kind, {'F8'})
@@ -437,7 +468,9 @@ fn retail_original_voice_binding_manager() {
         assert(manager:GetBindingText(kind) == GetBindingText('CTRL-F9'))
         manager:MutateValue(kind, {})
         assert(manager:GetBindingText(kind) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -453,7 +486,8 @@ const RETAIL_CHANNEL_SETUP: &str = r#"
 fn retail_original_voice_slash_channel_selection_and_leave() {
     let env = ready_voice_settings_env();
     env.exec(RETAIL_CHANNEL_SETUP).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetVoiceChatLoggedIn(true)
         local slash = assert(SlashCmdList[SLASH_COMMAND.VOICECHAT])
         for _, row in ipairs({{PARTY, 31}, {INSTANCE, 72}}) do
@@ -462,7 +496,9 @@ fn retail_original_voice_slash_channel_selection_and_leave() {
             slash(VOICE_LEAVE_COMMAND); assert(C_VoiceChat.GetActiveChannelID() == nil)
             assert(not C_VoiceChat.GetChannel(row[2]).isActive)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert!(env.state().borrow().lua_errors.is_empty());
 }
 
@@ -492,21 +528,25 @@ fn retail_original_voice_login_queues_channel_request() {
 #[test]
 fn retail_original_voice_discovery_consumes_host_flag() {
     let env = ready_voice_settings_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         for _, pending in ipairs({false, true}) do
             A_Admin.SetVoiceDiscoveryPending(pending)
             assert(C_VoiceChat.ShouldDiscoverChannels() == pending)
             ChannelFrame:CheckDiscoverChannels()
             assert(not C_VoiceChat.ShouldDiscoverChannels())
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_original_voice_mute_icon_tracks_restrictions() {
     let env = ready_voice_settings_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetVoiceChatEnabled(true)
         C_VoiceChat.SetMuted(false)
         A_Admin.SetVoiceChatLoggedIn(true)
@@ -522,5 +562,7 @@ fn retail_original_voice_mute_icon_tracks_restrictions() {
         check(true, false, 'chatframe-button-icon-mic-silenced')
         check(false, true, 'voicechat-icon-mic-silenced')
         check(false, false, 'chatframe-button-icon-mic-on')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

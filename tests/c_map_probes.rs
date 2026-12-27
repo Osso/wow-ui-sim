@@ -89,14 +89,10 @@ fn original_map_util_reads_shared_selection_after_two_changes() {
     for id in [STORMWIND, DUN_MOROGH] {
         let selected: i32 = env
             .eval(&format!(
-                "C_Map.SetMapForQuestLog({id}); return MapUtil.GetDisplayableMapForPlayer()"
+                "A_Admin.SetPlayerMap({id}); return MapUtil.GetDisplayableMapForPlayer()"
             ))
             .unwrap();
         assert_eq!(selected, id);
-        assert_eq!(
-            env.eval::<i32>("return C_Map.GetCurrentMapID()").unwrap(),
-            id
-        );
     }
 }
 
@@ -1062,14 +1058,14 @@ fn get_map_rect_on_map_drives_get_map_center_on_map_helper() {
 }
 
 #[test]
-fn set_map_for_quest_log_updates_current_map_id() {
+fn the_player_map_follows_the_host() {
     let env = env();
     let (before, after): (i32, i32) = env
         .eval(
             r#"
-            local before = C_Map.GetCurrentMapID()
-            C_Map.SetMapForQuestLog(FIXTURE_DUN_MOROGH)
-            return before, C_Map.GetCurrentMapID()
+            local before = C_Map.GetBestMapForUnit('player')
+            A_Admin.SetPlayerMap(FIXTURE_DUN_MOROGH)
+            return before, C_Map.GetBestMapForUnit('player')
             "#,
         )
         .unwrap();

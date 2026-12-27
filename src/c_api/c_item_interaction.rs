@@ -1,7 +1,7 @@
 //! Host-provided item-interaction frame data and pending-item lifecycle.
 use super::helpers::ensure_namespace;
 use crate::c_api::item_location::{ItemSlot, read_r88s_item_slot};
-use crate::c_api::item_spell::item_equip::{PICKUP_LOCK_REASON, ensure_identity};
+use crate::c_api::item_spell::item_equip::{PICKUP_LOCK_REASON, ensure_identity, keep_pickup_lock};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -365,20 +365,12 @@ fn update_pending_selection(
 }
 
 /// VERIFIED (clean room 269, Retail 70688): this cursor clear does not remove the pickup lock,
-/// also not that of another item. `release_pickup_locks` names what removes it later.
+/// also not that of another item. `release_pickup_locks` and
+/// `release_changed_left_over_locks` remove it later.
 fn keep_lock_of_held_item(state: &mut LuaState) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    let Some(slot) = super::cursor_hold::held_slot(&sim) else {
-        return Ok(());
-    };
-    if let Some(identity) = ensure_identity(&mut sim, slot) {
-        crate::c_api::item_spell::item_equip::set_lock_reason(
-            &mut sim,
-            slot,
-            identity,
-            PICKUP_LOCK_REASON,
-            true,
-        );
+    if let Some(slot) = super::cursor_hold::held_slot(&sim) {
+        keep_pickup_lock(&mut sim, slot);
     }
     Ok(())
 }

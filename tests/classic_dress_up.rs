@@ -64,6 +64,7 @@ fn the_dressing_room_forgets_sheathed_weapons_when_it_closes() {
         r#"
         DressUpItemLink('item:19019')
         local model = DressUpModelFrame
+        assert(model:GetObjectType() == 'DressUpModel')
         assert(model:GetSheathed() == false)
         model:SetSheathed(true)
         assert(model:GetSheathed() == true)

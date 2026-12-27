@@ -17,11 +17,15 @@ mod event_helpers;
 pub mod event_log;
 pub mod game_menu_fixture;
 pub mod grouped_fixture;
+pub mod guild;
+pub mod item_use;
 pub mod lua_error_assertions;
+pub mod named_spells;
 pub mod panel_fixtures;
 pub mod player_cast;
 #[cfg(target_os = "linux")]
 pub(crate) mod prefork_process;
+pub mod spell_tooltip;
 #[cfg(feature = "client-retail")]
 pub mod store_catalog_fixture;
 #[cfg(target_os = "linux")]
@@ -40,13 +44,6 @@ use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-/// The Mists name is in `data/spellbook/mists.tsv`, the other name in the Retail `SpellName`.
-pub const SPELL_32223: &str = if cfg!(feature = "client-mists") {
-    "Heart of the Crusader"
-} else {
-    "Crusader Aura"
-};
 
 /// Declare bindings as a client's binding file does, for a test that does not
 /// load the Blizzard UI: load a `Bindings.xml` that holds `declarations`.
@@ -273,6 +270,17 @@ pub fn try_create_gpu_device() -> Option<TestGpuDevice> {
         queue,
         _lifetime: lifetime,
     })
+}
+
+/// Rows that a message frame holds. A plain `MessageFrame` has no Lua reader for them.
+pub fn message_texts(env: &WowLuaEnv, name: &str) -> Vec<String> {
+    let sim = env.state().borrow();
+    let id = sim.widgets.get_id_by_name(name).unwrap();
+    let messages = &sim.message_frames[&id].messages;
+    messages
+        .iter()
+        .map(|message| message.text.clone())
+        .collect()
 }
 
 #[cfg(feature = "client-retail")]
@@ -621,6 +629,65 @@ pub fn env_with_shared_xml() -> WowLuaEnv {
     env
 }
 
+/// Give `GameTooltip` its data setters (`SetSpellByID`, ...). They are native methods on Wrath,
+/// Mists and Era; Retail, PTR and Forever take them from the original `TooltipDataHandlerMixin`.
+pub fn add_tooltip_data_setters(env: &WowLuaEnv) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        let ui = blizzard_ui_dir();
+        for addon in [
+            "Blizzard_SharedXMLBase",
+            "Blizzard_Colors",
+            "Blizzard_SharedXML",
+            "Blizzard_SharedXMLGame",
+        ] {
+            load_required_blizzard_addon(env, &ui, addon);
+        }
+        env.exec("Mixin(GameTooltip, TooltipDataHandlerMixin)")
+            .expect("add the original tooltip data setters");
+    }
+    env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')")
+        .expect("own GameTooltip");
+}
+
+/// The creature display that a scene actor shows. `actor` is a Lua expression.
+#[cfg(not(feature = "client-wrath"))]
+pub fn actor_display_info(env: &WowLuaEnv, actor: &str) -> Option<i32> {
+    let debug_name: String = env
+        .eval(&format!("return ({actor}):GetDebugName()"))
+        .unwrap();
+    let id = debug_name.strip_prefix("Frame:").unwrap().parse().unwrap();
+    let sim = env.state().borrow();
+    let actor = sim.widgets.get(id).unwrap();
+    actor.model_state().model_appearance.display_info
+}
+
+/// A new environment with an owned `GameTooltip` that has its data setters.
+pub fn env_with_tooltip_data() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    add_tooltip_data_setters(&env);
+    env
+}
+
+/// The original panel templates and `NewScene(name)`: a ModelScene with the original `ModelSceneMixin`.
+/// The Wrath client does not ship that mixin.
+#[cfg(not(feature = "client-wrath"))]
+pub fn env_with_model_scenes() -> WowLuaEnv {
+    let env = env_with_shared_xml();
+    env.exec(
+        r#"
+        function NewScene(name)
+            return CreateFrame("ModelScene", name, UIParent, "ModelSceneMixinTemplate")
+        end
+        "#,
+    )
+    .expect("define NewScene");
+    env
+}
+
 fn load_wrath_panel_templates(env: &WowLuaEnv) {
     let toc_path = wow_ui_sim::client_profile::blizzard_ui_framexml_toc()
         .expect("Wrath FrameXML cache should be synced");
@@ -709,7 +776,7 @@ pub fn supply_connected_battle_net(env: &WowLuaEnv) {
 pub fn bnet_friend_index(env: &WowLuaEnv, account_name: &str) -> i32 {
     env.eval(&format!(
         r#"
-        for index = 1, C_BattleNet.GetNumFriends() do
+        for index = 1, (BNGetNumFriends()) do
             if C_BattleNet.GetFriendAccountInfo(index).accountName == {account_name:?} then
                 return index
             end
@@ -809,6 +876,18 @@ pub fn texture_text(file_id: u32, path: &str) -> String {
         format!("Interface\\{path}")
     } else {
         file_id.to_string()
+    }
+}
+
+/// The path that the client gives for a file. The file list names the icon folder `ICONS`;
+/// each Wrath stock file writes `Interface\Icons` (`TalentFrameBase.lua:18`, `Minimap.xml:115`).
+pub fn texture_file_path(file_id: u32) -> String {
+    let path = wow_ui_sim::manifest_interface_data::get_texture_path(file_id)
+        .expect("the manifest has the file")
+        .replace('/', "\\");
+    match path.strip_prefix("ICONS\\") {
+        Some(name) if cfg!(feature = "client-wrath") => format!("Interface\\Icons\\{name}"),
+        _ => format!("Interface\\{path}"),
     }
 }
 

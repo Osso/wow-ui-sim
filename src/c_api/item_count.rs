@@ -1,6 +1,10 @@
 //! `C_Item.GetItemCount`: owned items by the place that holds them.
 //! See `docs/specs/item-count.md`.
 
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_charges::{charges_left, last_charge_destroys};
+use crate::c_api::item_spell::item_equip::identity_at;
+use crate::c_api::item_spell::selected_use_spell;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state;
@@ -8,7 +12,6 @@ use crate::lua_api::state::classic_bag_layout::{BANK_CONTAINER, KEYRING_CONTAINE
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_data_profile::item_charges::ITEM_CHARGES;
 use sim_inventory::{ACCOUNT_BANK_TYPE, CARRIED_BAG_IDS, modern_bank_type};
 
 /// `Enum.BagIndex.Keyring` of Forever; Retail and PTR keep a bank there.
@@ -30,13 +33,13 @@ struct CountScope {
     account_bank: bool,
 }
 
-impl CountScope {
-    const CARRIED: Self = Self {
-        bank: false,
-        uses: false,
-        account_bank: false,
-    };
+const CARRIED: CountScope = CountScope {
+    bank: false,
+    uses: false,
+    account_bank: false,
+};
 
+impl CountScope {
     fn from_arguments(state: &LuaState) -> Self {
         let is_set = |index| !matches!(stack_val(state, index), Val::Nil | Val::Bool(false));
         Self {
@@ -89,8 +92,13 @@ fn store_of_inventory_slot(sim: &SimState, slot: i32) -> Option<Store> {
     bag.map_or(Some(Store::Carried), |(&bag, _)| store_of_container(bag))
 }
 
+/// The slot belongs to what the character carries: all slots except those of bank bags.
+pub(crate) fn is_carried_inventory_slot(sim: &SimState, slot: i32) -> bool {
+    store_of_inventory_slot(sim, slot) == Some(Store::Carried)
+}
+
 /// Worn items, with the equipped bags that only `bag_info` records.
-fn worn_items(sim: &SimState) -> impl Iterator<Item = (i32, u32)> + '_ {
+pub(crate) fn worn_items(sim: &SimState) -> impl Iterator<Item = (i32, u32)> + '_ {
     let equipped = &sim.player.equipped_items;
     let bags = sim.bag_info.values().filter_map(move |info| {
         let slot = info.inventory_slot?;
@@ -116,21 +124,69 @@ fn count_items(sim: &SimState, item_id: u32, scope: &CountScope) -> i64 {
     stored + worn
 }
 
-/// Charges of an unstackable item that its last charge destroys. INFERRED: the item
-/// has all of them; the simulator does not track used ones.
-fn destroying_charges(item_id: u32) -> Option<i64> {
-    ITEM_CHARGES
-        .binary_search_by_key(&item_id, |&(item, _)| item)
-        .ok()
-        .map(|index| i64::from(ITEM_CHARGES[index].1))
+/// The item has stacks of more than one piece.
+pub(crate) fn stacks(sim: &SimState, item_id: u32) -> bool {
+    sim.item_info(item_id)
+        .is_some_and(|item| item.stackable > 1)
 }
 
-/// The charge scan replaces the count and reads only carried items (clean-room 99).
+/// The number of casts that the supplied reagents of a spell permit; `None` for a spell without
+/// reagents. No client table of the simulator has the reagents of a spell, and only these clients
+/// have an input for them.
+#[cfg(modern_retail_api)]
+pub(crate) use super::c_spell_counts::reagent_casts;
+#[cfg(not(modern_retail_api))]
+pub(crate) fn reagent_casts(_sim: &SimState, _spell_id: u32) -> Option<i64> {
+    None
+}
+
+fn use_spell_casts(sim: &SimState, item_id: u32) -> Option<i64> {
+    let (spell_id, _) = selected_use_spell(item_id)?;
+    reagent_casts(sim, spell_id)
+}
+
+/// The charges left of the carried items (clean-room 99).
+fn carried_charges(sim: &SimState, item_id: u32) -> i64 {
+    let stored = sim
+        .bag_items
+        .iter()
+        .filter(|&(&(bag, _), item)| item.item_id == item_id && is_carried_container(bag))
+        .map(|(_, item)| item.owned_identity);
+    let worn = worn_items(sim)
+        .filter(|&(slot, id)| id == item_id && is_carried_inventory_slot(sim, slot))
+        .map(|(slot, _)| identity_at(sim, ItemSlot::Equipment(slot)));
+    stored
+        .chain(worn)
+        .map(|identity| i64::from(charges_left(sim, item_id, identity)))
+        .sum()
+}
+
+/// `includeUses`. VERIFIED on Retail and Mists (clean room answer 308, B): the pieces of an item that
+/// stacks. For the others, the charges replace the count of an item that its last charge destroys, and
+/// a number of casts above 0 replaces both. The charge scan replaces a count above zero.
 fn count_with_uses(sim: &SimState, item_id: u32, count: i64) -> i64 {
-    match destroying_charges(item_id) {
-        Some(charges) if count > 0 => charges * count_items(sim, item_id, &CountScope::CARRIED),
-        _ => count,
+    if stacks(sim, item_id) {
+        return count;
     }
+    let casts = use_spell_casts(sim, item_id).filter(|&casts| casts > 0);
+    casts.unwrap_or_else(|| {
+        if count > 0 && last_charge_destroys(item_id) {
+            carried_charges(sim, item_id)
+        } else {
+            count
+        }
+    })
+}
+
+/// The count of an item in an action slot, without the bank. VERIFIED on Retail and Mists (clean room
+/// answer 308, B): here the charges come before the casts, and 0 casts replace the pieces.
+pub(crate) fn action_item_count(sim: &SimState, item_id: u32) -> i64 {
+    let single = !stacks(sim, item_id);
+    if single && last_charge_destroys(item_id) {
+        return carried_charges(sim, item_id);
+    }
+    let casts = use_spell_casts(sim, item_id).filter(|_| single);
+    casts.unwrap_or_else(|| count_items(sim, item_id, &CARRIED))
 }
 
 pub(crate) fn get_item_count(state: &mut LuaState) -> LuaResult<u32> {

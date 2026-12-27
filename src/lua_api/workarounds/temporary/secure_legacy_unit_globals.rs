@@ -54,6 +54,12 @@ const RETAIL_PTR_FOREVER_PROFILES: &[ClientProfile] = &[
     ClientProfile::Ptr,
     ClientProfile::WowForever,
 ];
+const NOT_MISTS_ERA_ANNIVERSARY_PROFILES: &[ClientProfile] = &[
+    ClientProfile::Retail,
+    ClientProfile::Ptr,
+    ClientProfile::Wrath,
+    ClientProfile::WowForever,
+];
 const NON_WRATH_PROFILES: &[ClientProfile] = &[
     ClientProfile::Retail,
     ClientProfile::Ptr,
@@ -63,7 +69,7 @@ const NON_WRATH_PROFILES: &[ClientProfile] = &[
     ClientProfile::WowForever,
 ];
 const WRATH_MISTS_PROFILES: &[ClientProfile] = &[ClientProfile::Wrath, ClientProfile::Mists];
-const CLASSIC_PVP_PROFILES: &[ClientProfile] = &[
+const CLASSIC_PROFILES: &[ClientProfile] = &[
     ClientProfile::Wrath,
     ClientProfile::Mists,
     ClientProfile::Era,
@@ -72,6 +78,7 @@ const CLASSIC_PVP_PROFILES: &[ClientProfile] = &[
 const MISTS_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::Mists];
 const RETAIL_FOREVER_PROFILES: &[ClientProfile] =
     &[ClientProfile::Retail, ClientProfile::WowForever];
+const PTR_FOREVER_PROFILES: &[ClientProfile] = &[ClientProfile::Ptr, ClientProfile::WowForever];
 const FOREVER_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::WowForever];
 const WRATH_FOREVER_PROFILES: &[ClientProfile] = &[ClientProfile::Wrath, ClientProfile::WowForever];
 const WRATH_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::Wrath];
@@ -103,8 +110,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitAura",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/auras.rs:124; src/mists/compat_bootstrap.lua:822-824 (Mists override)",
     ),
     unit_global(
@@ -121,8 +128,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitBuff",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/auras.rs:122; src/mists/compat_bootstrap.lua:814-816 (Mists override)",
     ),
     unit_global(
@@ -223,8 +230,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitCriticalStrike",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:634",
     ),
     unit_global(
@@ -235,20 +242,20 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitDebuff",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/auras.rs:123; src/mists/compat_bootstrap.lua:818-820 (Mists override)",
     ),
     unit_global(
         "UnitDefense",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:641",
     ),
     unit_global(
         "UnitDefenseSkill",
-        FOREVER_ONLY_PROFILE,
-        FOREVER_ONLY_PROFILE,
+        PTR_FOREVER_PROFILES,
+        PTR_FOREVER_PROFILES,
         "src/lua_api/globals/unit_stats.rs:643",
     ),
     unit_global(
@@ -265,8 +272,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitDodge",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:644",
     ),
     unit_global(
@@ -415,26 +422,26 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitHonor",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
         "src/lua_api/globals/real/xp_honor_rest.rs:146",
     ),
     unit_global(
         "UnitHonorLevel",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
         "src/lua_api/globals/state_backed_queries.rs:35",
     ),
     unit_global(
         "UnitHonorMax",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
         "src/lua_api/globals/real/xp_honor_rest.rs:147",
     ),
     unit_global(
         "UnitInAura",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/stubs/global_stubs.rs:130",
     ),
     unit_global(
@@ -523,8 +530,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitIsCivilian",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/group_queries.rs:217",
     ),
     unit_global(
@@ -799,14 +806,14 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitPVPRank",
-        CLASSIC_PVP_PROFILES,
-        CLASSIC_PVP_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/pvp_probes.rs:560 (Mists/Era/Anniversary); src/wrath/compat_bootstrap.lua:507-510 (Wrath)",
     ),
     unit_global(
         "UnitParry",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:645",
     ),
     unit_global(
@@ -895,8 +902,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitRangedAttack",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:640",
     ),
     unit_global(
@@ -907,8 +914,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitRangedCriticalStrike",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:635",
     ),
     unit_global(

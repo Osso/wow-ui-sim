@@ -493,31 +493,3 @@ fn outbound_records_and_recipient_state_are_environment_local() {
     assert_eq!(records(&second).len(), 1);
     assert_eq!(records(&second)[0].2, "second whisper");
 }
-
-#[test]
-fn legacy_global_keeps_nil_return_permissive_log_and_returns_own_party_message() {
-    let env = env();
-    set_group(&env, 1);
-    env.exec("C_ChatInfo.RegisterAddonMessagePrefix('LEGACY')")
-        .unwrap();
-    event_log::install(&env);
-    let count: i32 = env
-        .eval("return select('#', SendAddonMessage('LEGACY', 'payload'))")
-        .unwrap();
-    assert_eq!(count, 0);
-    env.process_timers().unwrap();
-    let player: String = env.eval("return UnitName('player')").unwrap();
-    let realm: String = env.eval("return GetNormalizedRealmName()").unwrap();
-    assert_eq!(
-        event_log::take(&env),
-        [format!(
-            "CHAT_MSG_ADDON|LEGACY|payload|PARTY|{player}-{realm}||0|0||0"
-        )]
-    );
-    env.exec("assert(SendAddonMessage(nil, nil, nil, nil) == nil)")
-        .unwrap();
-    assert_eq!(
-        records(&env)[1],
-        ("addon".into(), "".into(), "".into(), "".into(), "".into())
-    );
-}

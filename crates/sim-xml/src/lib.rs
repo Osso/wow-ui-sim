@@ -12,8 +12,8 @@ mod types_support;
 
 // Re-export all public types and functions
 pub use animation_templates::{
-    find_animation_factory_node, register_animation_factory_font, register_animation_template,
-    resolve_animation_templates,
+    animation_factory_layers, collect_animation_mixins, find_animation_factory_node,
+    register_animation_factory_font, register_animation_template, resolve_animation_templates,
 };
 pub use parse::{XmlLoadError, parse_xml, parse_xml_file, parse_xml_file_with_source};
 pub use template::{
@@ -32,7 +32,7 @@ pub use types_animation::{AnimationElement, AnimationGroupXml, AnimationXml};
 pub use types_elements::{
     ActorXml, ActorsXml, FontStringXml, FrameElement, FramesXml, IncludeXml, LayerElement,
     LayerXml, LayersXml, ScriptXml, ShadowOffsetXml, ShadowXml, TextureXml, VectorGraphicsXml,
-    widget_type_for_tag,
+    native_type_spelling, widget_type_for_tag,
 };
 pub use types_fonts::{FontFamilyMemberXml, FontFamilyXml, FontXml};
 pub use types_support::{

@@ -45,9 +45,9 @@ fn a_class_race_or_level_change_sends_spells_changed() {
     );
 }
 
-/// 114154 names Ardent Defender (31850, a paladin spell) or Divine Protection.
-/// 394062 has a Thunder Clap (6343) sentence for a player who knows it.
-#[cfg(not(feature = "client-wrath"))]
+/// 114154 (Mists only) names Ardent Defender (31850) for a player who knows it, else Divine
+/// Protection.
+#[cfg(feature = "client-mists")]
 #[test]
 fn a_description_conditional_reads_the_spells_of_the_active_class() {
     let env = env(WARRIOR);
@@ -57,11 +57,11 @@ fn a_description_conditional_reads_the_spells_of_the_active_class() {
         local text = C_Spell.GetSpellDescription(114154)
         assert(text:find("Divine Protection", 1, true), text)
         assert(not text:find("Ardent Defender", 1, true), text)
-        text = C_Spell.GetSpellDescription(394062)
-        assert(text:find("Thunder Clap affects", 1, true), text)
-        A_Admin.SetPlayerClass(8)
-        text = C_Spell.GetSpellDescription(394062)
-        assert(not text:find("Thunder Clap affects", 1, true), text)
+        A_Admin.SetPlayerClass(2)
+        A_Admin.LearnSpell(31850)
+        text = C_Spell.GetSpellDescription(114154)
+        assert(text:find("Ardent Defender", 1, true), text)
+        assert(not text:find("Divine Protection", 1, true), text)
     "#,
     );
 }
@@ -247,13 +247,13 @@ mod mists {
             holds("Mage", 42955, "FUTURESPELL", 38)
             holds("Frost", 116, "SPELL", 0)
             holds("Frost", 84714, "SPELL", 0)
-            assert(IsSpellKnown(2136))
+            assert(C_SpellBook.IsSpellKnown(2136))
             for _, id in ipairs({ 133, 108853, 42955, 116 }) do
-                assert(not IsSpellKnown(id) and not C_SpellBook.IsSpellKnown(id), id)
+                assert(not C_SpellBook.IsSpellKnown(id), id)
             end
             for slot = 1, 120 do
                 local kind, id = GetActionInfo(slot)
-                assert(kind ~= "spell" or IsSpellKnown(id), "bar: " .. tostring(id))
+                assert(kind ~= "spell" or C_SpellBook.IsSpellKnown(id), "bar: " .. tostring(id))
             end
             assert(GetSpellLevelLearned(2136) == 5 and GetSpellLevelLearned(133) == 12)
             assert(C_Spell.GetSpellLevelLearned(84714) == 62)
@@ -285,13 +285,13 @@ mod mists {
                 assert(slots > 50, slots)
             end
             check()
-            assert(IsSpellKnown(81) and IsSpellKnown(107) and IsSpellKnown(88163))
+            assert(C_SpellBook.IsSpellKnown(81) and C_SpellBook.IsSpellKnown(107) and C_SpellBook.IsSpellKnown(88163))
             A_Admin.UnlearnSpell(107)
             A_Admin.LearnSpell(107)
             A_Admin.LearnSpell(109145)
             check()
             for id, name in pairs(hidden) do
-                assert(IsSpellKnown(id) and C_SpellBook.FindSpellBookSlotForSpell(id) == nil, id)
+                assert(C_SpellBook.IsSpellKnown(id) and C_SpellBook.FindSpellBookSlotForSpell(id) == nil, id)
                 assert(C_Spell.GetSpellName(id) == name and C_Spell.GetSpellTexture(id), id)
             end
         "#,
@@ -315,14 +315,16 @@ mod mists {
             assert(select(2, GetSpellTexture(name)) == select(2, GetSpellTexture(id)), name)
             assert(IsPassiveSpell(name) == IsPassiveSpell(id), name)
             assert(C_Spell.DoesSpellExist(name), name)
-            assert(IsSpellInRange(name, "player") == 1, name)
+            -- One value, which is nil: these spells have an enemy as the unit, or no range.
+            assert(select("#", IsSpellInRange(name, "player")) == 1, name)
+            assert(IsSpellInRange(name, "player") == nil, name)
             assert(macroSpell(name) == id, name)
         end
         function misses(name)
             assert(GetSpellInfo(name) == nil and C_Spell.GetSpellInfo(name) == nil, name)
             assert(select("#", GetSpellTexture(name)) == 2, name)
             assert(GetSpellTexture(name) == nil and select(2, GetSpellTexture(name)) == nil, name)
-            assert(IsPassiveSpell(name) == false and C_Spell.DoesSpellExist(name) == false, name)
+            assert(select("#", IsPassiveSpell(name)) == 0 and C_Spell.DoesSpellExist(name) == false, name)
             assert(not IsUsableSpell(name), name)
             assert(select("#", IsSpellInRange(name, "player")) == 0, name)
             assert(macroSpell(name) == nil, name)
@@ -344,7 +346,7 @@ mod mists {
             misses("Bloodthirst") -- Fury
             misses("Crusader Strike") -- paladin
             for id, name in pairs({ [81] = "Dodge", [107] = "Block", [88163] = "Attack" }) do
-                assert(IsSpellKnown(id), id)
+                assert(C_SpellBook.IsSpellKnown(id), id)
                 misses(name)
             end
             for _, id in ipairs({ 6544, 23881, 35395, 81, 88163 }) do
@@ -386,7 +388,7 @@ mod mists {
             r#"
             for slot = 1, 12 do
                 local kind, id = GetActionInfo(slot)
-                assert(kind == "spell" and IsSpellKnown(id), slot)
+                assert(kind == "spell" and C_SpellBook.IsSpellKnown(id), slot)
                 assert(id ~= 88163, slot)
             end
             assert(not HasAction(13))
@@ -466,7 +468,8 @@ mod mists {
             CastSpellByID(42955)
             CastSpell(slot, "spell")
             C_SpellBook.CastSpellBookItem(slot, Enum.SpellBookSpellBank.Player)
-            assert(#sent == 0 and #failed == 3 and failed[1] == 42955, #sent .. " " .. #failed)
+            -- CastSpellByID of an unknown spell sends no event (clean room answer 287).
+            assert(#sent == 0 and #failed == 2 and failed[1] == 42955, #sent .. " " .. #failed)
             A_Admin.SetPlayerLevel(38)
             CastSpellByID(42955)
             assert(#sent == 1 and sent[1] == 42955, #sent .. " " .. #failed)
@@ -554,8 +557,8 @@ mod mists {
             assert(slot > names.Fire.itemIndexOffset)
             assert(C_SpellBook.GetSpellBookItemName(slot, bank) == "Inferno Blast")
             assert(C_SpellBook.GetSpellBookItemInfo(slot, bank).spellID == 108853)
-            assert(C_SpellBook.IsSpellKnown(108853) and IsSpellKnown(108853))
-            assert(not C_SpellBook.IsSpellKnown(116) and not IsSpellKnown(116))
+            assert(C_SpellBook.IsSpellKnown(108853))
+            assert(not C_SpellBook.IsSpellKnown(116))
             local function displays(specID, spell)
                 for _, id in ipairs(C_SpecializationInfo.GetSpellsDisplay(specID)) do
                     if id == spell then return true end
@@ -587,7 +590,7 @@ mod mists {
             local frame = CreateFrame("Frame")
             frame:RegisterEvent("SPELLS_CHANGED")
             frame:SetScript("OnEvent", function()
-                table.insert(seen, IsSpellKnown(85256) and onBar(85256))
+                table.insert(seen, C_SpellBook.IsSpellKnown(85256) and onBar(85256))
             end)
             SetSpecialization(3)
             assert(#seen == 1 and seen[1], "in game: " .. #seen)
@@ -605,15 +608,15 @@ mod mists {
             &mage(2),
             r#"
             A_Admin.SetPlayerLevel(23)
-            assert(IsSpellKnown(2136) and not IsSpellKnown(108853))
+            assert(C_SpellBook.IsSpellKnown(2136) and not C_SpellBook.IsSpellKnown(108853))
             assert(tab("Mage")[2136])
             A_Admin.SetPlayerLevel(24)
-            assert(IsSpellKnown(108853) and not IsSpellKnown(2136))
+            assert(C_SpellBook.IsSpellKnown(108853) and not C_SpellBook.IsSpellKnown(2136))
             assert(C_SpellBook.FindSpellBookSlotForSpell(2136) == nil)
             SetSpecialization(3)
-            assert(IsSpellKnown(2136) and not IsSpellKnown(108853))
+            assert(C_SpellBook.IsSpellKnown(2136) and not C_SpellBook.IsSpellKnown(108853))
             A_Admin.SetSpec(2)
-            assert(IsSpellKnown(108853) and not IsSpellKnown(2136))
+            assert(C_SpellBook.IsSpellKnown(108853) and not C_SpellBook.IsSpellKnown(2136))
         "#,
         );
     }
@@ -625,9 +628,9 @@ mod mists {
             &mage(2),
             r#"
             A_Admin.SetPlayerLevel(23)
-            assert(IsSpellKnown(2136) and not IsSpellKnown(108853))
+            assert(C_SpellBook.IsSpellKnown(2136) and not C_SpellBook.IsSpellKnown(108853))
             A_Admin.LearnSpell(108853)
-            assert(IsSpellKnown(108853) and not IsSpellKnown(2136))
+            assert(C_SpellBook.IsSpellKnown(108853) and not C_SpellBook.IsSpellKnown(2136))
         "#,
         );
     }
@@ -662,10 +665,10 @@ mod mists {
             r#"
             A_Admin.SetPlayerClass(2)
             A_Admin.SetPlayerLevel(23)
-            assert(IsSpellKnown(105361) and tab("Paladin")[105361])
+            assert(C_SpellBook.IsSpellKnown(105361) and tab("Paladin")[105361])
             A_Admin.SetPlayerLevel(24)
-            assert(IsSpellKnown(31801) and tab("Paladin")[31801])
-            assert(not IsSpellKnown(105361) and not C_SpellBook.IsSpellKnown(105361))
+            assert(C_SpellBook.IsSpellKnown(31801) and tab("Paladin")[31801])
+            assert(not C_SpellBook.IsSpellKnown(105361))
             assert(C_SpellBook.FindSpellBookSlotForSpell(105361) == nil)
         "#,
         );

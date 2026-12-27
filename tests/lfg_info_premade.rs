@@ -30,6 +30,7 @@ fn no_arg_defaults_to_true() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn sibling_c_lfg_info_members_still_resolve() {
     // Other C_LFGInfo members (IsLFGModeActiveForCategory via namespace
     // false-stubs, CanPlayerUseLFD etc.) should still be callable.
@@ -51,6 +52,7 @@ fn sibling_c_lfg_info_members_still_resolve() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn lfg_mode_active_reads_state_set() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().lfg_active_categories.insert(3);

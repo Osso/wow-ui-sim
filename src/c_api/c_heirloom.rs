@@ -130,8 +130,7 @@ pub(crate) fn create_heirloom(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = u32::from_stack(state, 1)?;
     let bag = receive_heirloom_copy(&mut *borrow_state_mut(state)?, item_id);
     if let Some(bag) = bag {
-        fire_named_event_state(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))]);
-        fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
+        super::new_items::publish_bag_receipt(state, bag)?;
     }
     Ok(0)
 }

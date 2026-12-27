@@ -3,9 +3,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use crate::spells::SpellInfo;
 use serde::Deserialize;
 use serde_json::Value;
-use sim_data::spells::SpellInfo;
 
 static CATALOG: OnceLock<Result<Catalog, String>> = OnceLock::new();
 
@@ -220,7 +220,6 @@ fn parse_spell(
         subtext: text(texts, "NameSubtext_lang")?,
         icon_file_data_id: integer(misc, "SpellIconFileDataID")?,
         school_mask: integer(misc, "SchoolMask")?,
-        attributes_9: Some(number(misc, "Attributes_9")? as u32),
         implicit_target: u8::try_from(integer(effect, "ImplicitTarget_0")?)
             .map_err(|_| format!("Forever spell {id} has invalid target"))?,
     })
@@ -268,18 +267,6 @@ pub fn aura_description(id: u32) -> Option<&'static str> {
         .get(&id)
         .copied()
 }
-pub fn spell_id_by_name(name: &str, subtext: Option<&str>) -> Option<u32> {
-    catalog()
-        .unwrap_or_else(|e| panic!("{e}"))
-        .spells
-        .iter()
-        .find_map(|(id, spell)| {
-            (spell.name.eq_ignore_ascii_case(name)
-                && subtext.is_none_or(|text| spell.subtext.eq_ignore_ascii_case(text)))
-            .then_some(*id)
-        })
-}
-
 /// The single default effect row for a selected spell (always present:
 /// the catalog rejects selected spells without one). `None` only for IDs
 /// outside the selected set.

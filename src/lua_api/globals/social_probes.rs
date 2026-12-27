@@ -159,11 +159,6 @@ fn fill_class_names(state: &mut LuaState, classes: Val) {
     }
 }
 
-fn get_shapeshift_form_id(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    Ok(1)
-}
-
 /// `A_Admin.SetPlayerTitles(names)` (Forever only) replaces the host-supplied
 /// known-title names backing `GetNumTitles`/`GetTitleName`/`IsTitleKnown`.
 /// Index `i` (1-based) is `names[i-1]`. Every name must be a non-empty
@@ -243,6 +238,5 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "LocalizedClassList", localized_class_list)?;
     #[cfg(not(modern_retail_api))]
     LuaApiMut::register_function(lua, "FillLocalizedClassList", fill_localized_class_list)?;
-    LuaApiMut::register_function(lua, "GetShapeshiftFormID", get_shapeshift_form_id)?;
     Ok(())
 }

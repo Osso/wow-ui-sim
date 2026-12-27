@@ -256,7 +256,7 @@ Aura duration getters in `aura_duration.rs` admit numeric-secret instance select
 
 ## Container, message history and transform producers — 2026-10-16
 
-Producer `269ed6f17` replaces passive label scaffolds. The C API models remain first-class under `src/c_api/`: `container_inventory.rs` shares split/use transitions with legacy globals, `container_actions.rs` owns environment-local eligibility/request records, and `container_quest.rs` queries current slot item identity plus supplied item metadata and rich quest-log membership. Wrath legacy quest publication projects the same result as three positional values. [Split/use](../../specs/container-split-use.md) and [quest metadata](../../specs/container-item-quest-metadata.md) own policies, historical RED and bounded GREEN receipts; these are not native gameplay/catalog claims.
+Producer `269ed6f17` replaces passive label scaffolds. The C API models remain first-class under `src/c_api/`: `container_inventory.rs` shares split/use transitions with legacy globals, `item_spell/item_cast.rs` casts the use spell of an item ([contract](../../specs/item-use.md)), and `container_quest.rs` queries current slot item identity plus supplied item metadata and rich quest-log membership. Wrath legacy quest publication projects the same result as three positional values. [Split/use](../../specs/container-split-use.md) and [quest metadata](../../specs/container-item-quest-metadata.md) own policies, historical RED and bounded GREEN receipts; these are not native gameplay/catalog claims.
 
 Message history stores access ID, line ID and extraData separately. Wrath ScrollingMessageFrame count/info/removal uses those fields; unfiltered info returns the same four metadata values as filtered info. Wrath plain MessageFrame excludes the scrolling-only methods (including HasMessageByID and ResetMessageFadeByID), while Retail's existing surface and color tuple are preserved. [Message-frame access history](../../specs/message-frame-access-history.md) owns authenticated 12340 scope, the unknown-build baseline conflict, actual cached transfer-fixture coverage and proof limits. See [[widget-system]] for storage and method-index context.
 
@@ -464,9 +464,9 @@ The [numeric-secret extension](../../specs/tooltip-spell-mount-identifiers.md#nu
 
 [Tertiary contract and proof SSOT](../../specs/tertiary-stat-inputs.md#reconciled-batch55-saved-parent-green--2026-10-02) owns shared existing-rating lookup, inferred conversion, snapshot replacement and callback security evidence. Independent acceptance/accounting and native/profile gaps remain pending.
 
-## Retail 12.0.5 BreakUpLargeNumbers
+## BreakUpLargeNumbers
 
-[Formatter proof SSOT](../../specs/break-up-large-numbers.md#reconciled-batch53-saved-parent-green--2026-10-02) owns inferred decimal/natural behavior, corrected secret-wrapper identity and callback failure/GC evidence, saved commands/hashes and dirty-scope limits. Historical failures preserved; source411 and verifier443 acceptance pending. Native errors, permissions and result secrecy unknown.
+[The contract](../../specs/break-up-large-numbers.md) has the texts of clean room answer 319 and the local argument policy. The earlier `GetLocale` and ICU model is gone.
 
 ## WowLuaEnv (`src/lua_api/env.rs`)
 
@@ -1032,8 +1032,8 @@ inputs, then publishes 1-based `orderIndex` values per list. R79b/R79c answers o
 lt-a912 (#305/#314/#319) verify sorting, numbering and input-order ties for at most
 32 records. Larger lists use no extra tie-breaker; their exact tie order and the
 native depth-limit fallback are not modeled. Choice ordering and the collector
-remain unknown. Unseeded calls still use the unchanged temporary provider, so
-this does not unblock the real Create-button test. Icons enter after the gated
+rules remain unknown. Unseeded calls use the DB2 category projection of the
+client (Retail, PTR, Forever). Icons enter after the gated
 lookup, and `currentChoiceIndex` is not assumed to select the first match.
 
 Sources: [character-creation spec](../../specs/character-creation-submit.md#r79br79c-host-finalizer-305-314-319),
@@ -1057,9 +1057,8 @@ return/default policy remains a separate inference. R83b/R83c verify the shared
 signed32 setter, 0..100 clamp, and changed-only custom-marker clearing. PTR
 setter installation and ordinary zero returns/non-boolean optional truthiness
 remain in a separate droppable inferred registration, replacing only its old
-zoom no-op. Camera profile/model rendering effects remain unmodeled. The
-unseeded customization collector is unchanged pending native evidence, so
-camera API progress is not a claim of end-to-end character creation success.
+zoom no-op. Camera profile/model rendering effects remain unmodeled. Camera
+API progress is not a claim of end-to-end character creation success.
 
 
 ## Host category camera zoom (R83d)

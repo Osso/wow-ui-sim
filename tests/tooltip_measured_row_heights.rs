@@ -1,8 +1,7 @@
 //! Retail/PTR tooltip row heights are the row FontString's own measured height.
 //!
-//! Retail 6948 has four rows including its `Use:` line and header.
-//! PTR keeps three rows including the header. Heights still follow each
-//! row's own FontString measurement on both profiles.
+//! Item 6948 has four rows including its `Use:` line and header. Heights follow each row's own
+//! FontString measurement on both profiles.
 //!
 //! Native contract: WM63 L23 section 3 (lines 42-44). Height adds attachment
 //! overflow around the left FontString's measured height; layout uses
@@ -79,7 +78,7 @@ const ITEM_ROWS: &str = r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip:SetItemByID(6948), "item data must reach the tooltip")
         GameTooltip:Show()
-        local expectedRows = EXPECTED_ROWS
+        local expectedRows = 4
         assert(GameTooltip:NumLines() == expectedRows,
             "item 6948 lines on this profile: expected " .. tostring(expectedRows) ..
             ", got " .. tostring(GameTooltip:NumLines()))
@@ -101,22 +100,14 @@ const ITEM_ROWS: &str = r#"
                 tostring(later) .. "/" .. tostring(laterSize))
         end
         MTNear(heights[3], heights[2], "single-line binding uses body height")
-        if expectedRows == 4 then
-            assert(heights[4] > heights[2], "the Use description must wrap")
-            MTNear(GameTooltip:GetLeftLine(4):GetHeight(), heights[4], "stable wrapped height")
-        end
+        assert(heights[4] > heights[2], "the Use description must wrap")
+        MTNear(GameTooltip:GetLeftLine(4):GetHeight(), heights[4], "stable wrapped height")
     "#;
 
 #[test]
 fn blizzard_item_tooltip_body_rows_measure_the_declared_body_font() {
     let env = measured_env();
-    let rows = if cfg!(feature = "client-retail") {
-        4
-    } else {
-        3
-    };
-    env.exec(&format!("local EXPECTED_ROWS = {rows}\n{ITEM_ROWS}"))
-        .unwrap();
+    env.exec(ITEM_ROWS).unwrap();
 }
 
 #[test]

@@ -2,17 +2,11 @@
 
 use crate::item_effects::{
     HAS_PLAYER_CONDITION_IDS, HAS_SPECIALIZATION_IDS, ITEM_EFFECT_METADATA, ITEM_EFFECTS,
-    ITEM_SPELL_NAMES,
 };
 
 #[test]
 fn catalogs_support_binary_search_without_collapsing_effect_rows() {
     assert!(ITEM_EFFECTS.windows(2).all(|rows| rows[0] <= rows[1]));
-    assert!(
-        ITEM_SPELL_NAMES
-            .windows(2)
-            .all(|rows| rows[0].0 < rows[1].0)
-    );
     assert!(
         ITEM_EFFECT_METADATA
             .windows(2)
@@ -56,10 +50,9 @@ mod selected_profile {
     }
 
     fn name(spell: u32) -> Option<&'static str> {
-        ITEM_SPELL_NAMES
-            .binary_search_by_key(&spell, |row| row.0)
-            .ok()
-            .map(|index| ITEM_SPELL_NAMES[index].1)
+        crate::spell_table::client_table()
+            .row(spell)
+            .map(|row| row.name)
     }
 
     fn assert_use_association(item: u32, spell: i32, expected_name: &str) {
@@ -77,12 +70,11 @@ mod selected_profile {
     #[test]
     fn profile_retains_non_use_effects_and_spells_without_names() {
         assert!(ITEM_EFFECTS.iter().any(|row| row.3 != 0));
-        assert!(ITEM_EFFECTS.iter().any(|row| {
-            row.2 > 0
-                && ITEM_SPELL_NAMES
-                    .binary_search_by_key(&(row.2 as u32), |name| name.0)
-                    .is_err()
-        }));
+        assert!(
+            ITEM_EFFECTS
+                .iter()
+                .any(|row| { row.2 > 0 && name(row.2 as u32).is_none() })
+        );
     }
 
     #[test]
@@ -170,7 +162,6 @@ mod selected_profile {
 fn unselected_profile_has_no_borrowed_rows_or_claimed_source_columns() {
     assert!(ITEM_EFFECTS.is_empty());
     assert!(ITEM_EFFECT_METADATA.is_empty());
-    assert!(ITEM_SPELL_NAMES.is_empty());
     assert!(!HAS_SPECIALIZATION_IDS);
     assert!(!HAS_PLAYER_CONDITION_IDS);
 }

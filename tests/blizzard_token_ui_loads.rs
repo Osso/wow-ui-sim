@@ -731,7 +731,7 @@ fn token_frame_load_ui_is_absent_and_wow_token_ui_owns_secure_token_flow() {
             r#"
             assert(type(TokenFrame_LoadUI) == "function")
             TokenFrame_LoadUI()
-            assert(IsAddOnLoaded("Blizzard_TokenUI"))
+            assert(C_AddOns.IsAddOnLoaded("Blizzard_TokenUI"))
             ToggleCharacter("TokenFrame")
             assert(TokenFrame:IsVisible())
             ToggleCharacter("TokenFrame")

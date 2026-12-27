@@ -29,7 +29,7 @@ VERIFIED (WM46): the mode names and the PickupAction rule that the slot's conten
 - [x] Placing into an empty slot hides the grid, clears the cursor, notifies the target slot, then queues `ACTIONBAR_UPDATE_COOLDOWN`.
 - [x] Placing onto another action swaps the displaced action onto the cursor. A spell-to-spell swap shows the grid before notifying the target and suppresses the final `CURSOR_CHANGED` because the cursor mode stays Spell.
 - [x] Placing the same resolved spell clears the cursor without changing or notifying the target slot.
-- [x] During combat lockdown, a tainted caller's pickup is blocked before any change. A blocked place reports `ADDON_ACTION_BLOCKED`, clears the cursor, and does not assign the target.
+- [x] During combat lockdown, a tainted caller's pickup is blocked before any change. A blocked place reports `ADDON_ACTION_BLOCKED`, clears the cursor as `ClearCursor` does (held copper and a part of a stack go back), and does not assign the target.
 - [x] Action-bar lock settings are checked by the Lua drag consumer, not by `PickupAction` or `PlaceAction`; the receive-drag consumer has no lock check.
 - [x] PTR action slots are 1–360; Retail action slots are 1–180.
 - [x] PTR PetAction categories 6 and 7 return a book index or 0 as the third value and nil as the fourth. Retail returns nil as the third value for these categories.
@@ -147,7 +147,7 @@ UNKNOWN: native invalid-location behavior, hover interaction with the display se
 - `PickupPlayerMoney(0)` returns before the setter. The setter's zero-amount branch (clear only when the mode is already Money, install nothing) is therefore not reached; the public wrapper's guards are UNKNOWN.
 - The Spell setter's supplied clear-notification control is not modelled; its clear always notifies.
 - PTR R29 establishes the `PickupAction`/`PlaceAction` event order above; callback re-entry and queued-event delivery timing remain unverified.
-- `CursorInfo` has no mount, companion, flyout, or battle-pet variants, so their R29 cursor tuples do not have modeled producers.
+- `CursorInfo` has no flyout variant, so its R29 cursor tuple does not have a modeled producer.
 - Trade, mail and auction drops still release the cursor without the shared clear or its events.
 - `C_EquipmentSet.PickupEquipmentSet` accepts any ID: the wrapper guards are UNKNOWN. `PlaceAction` does not place equipment-set or currency cursors on action slots.
 - The simulator's pet book is an unordered set, so pet-book searches are misses: a spell only in the pet book projects slot 0 and `"spell"` instead of its pet slot and `"pet"`, and a category-1 pet action projects 0. Overrides are identity-only, so the override value is nil. Companion classification (the three-value `"companion"` tuple) is not modelled.
@@ -168,4 +168,4 @@ UNKNOWN: native invalid-location behavior, hover interaction with the display se
 
 ### Retail mount pickup
 
-VERIFIED pinned `MountJournalDocumentation.lua:504` declares `Pickup`; `CursorConstDocumentation.lua:144` declares `UICursorType.Mount` as 17. VERIFIED (R88h159, Retail 70688): a successful journal pickup publishes exactly `"mount", mountID, mountListIndex`, where the last value is the first one-based match in the native mount list or 0 if absent. A successful journal mount placement reads back as `"summonmount", mountID`; it is not a spell action. INFERRED: select a collected row from the same display filter as `GetDisplayedMountID`, and project the full supplied mount list (`GetMountIDs`) at readback. Random-favorite index zero, invalid-input policy and placement eligibility are UNKNOWN. The simulator retains the existing rejection for those pickup inputs. Forever retains its historical display-index cursor and spell action as INFERRED behavior.
+VERIFIED pinned `MountJournalDocumentation.lua:504` declares `Pickup`; `CursorConstDocumentation.lua:144` declares `UICursorType.Mount` as 17. The values of the cursor and the action, the random favorite and the clients that hold a spell instead: see [mount journal lifecycle](mount-journal-lifecycle.md). An addon that calls `PlaceAction` in combat only empties the cursor: VERIFIED on Retail and Mists (clean room answer 315, A), INFERRED on Forever, Era and Anniversary, UNKNOWN on Wrath, which has no check here.

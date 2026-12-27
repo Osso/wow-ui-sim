@@ -73,9 +73,7 @@ fn settle(state: &mut LuaState) -> LuaResult<()> {
         let message = crate::c_api::global_val(state, "ERR_INV_FULL");
         return dispatch_event_now(state, "UI_ERROR_MESSAGE", &[message]);
     };
-    for bag in bags {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
+    crate::c_api::new_items::publish_bag_receipts(state, bags)?;
     push_event(state, "PLAYER_MONEY")?;
     push_event(state, "TRADE_CLOSED")
 }

@@ -1,7 +1,8 @@
 //! Model and ModelScene widget methods (stubs + partial impl).
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod actor_transmog;
+mod map_scene;
 mod model_scene;
 mod model_scene_actors;
 #[cfg(all(
@@ -14,8 +15,12 @@ mod model_unit_guid;
 #[cfg(not(feature = "client-wrath"))]
 mod sheathed;
 
+pub(crate) use map_scene::MAP_SCENE_METHODS;
+
 use super::shared::{opt_bool, val_to_f64};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, frame_id_from_stack, table_get_static,
+};
 use crate::lua_bridge::{FromStack, IntoStack, stack_val, table_set_rust_fn};
 use model_scene::*;
 use model_scene_actors::*;
@@ -141,7 +146,7 @@ pub(super) fn set_display_info(state: &mut LuaState) -> LuaResult<u32> {
         let model = frame.model_state_mut();
         model.model_path = None;
         model.model_file_id = None;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        #[cfg(not(feature = "client-wrath"))]
         actor_transmog::clear_preview(model);
         model.model_appearance.display_info = Some(display_id);
         model.model_appearance.creature_id = None;
@@ -387,7 +392,7 @@ pub(super) fn set_model_by_unit(state: &mut LuaState) -> LuaResult<u32> {
     {
         let id = frame_id_from_stack(state, 1)?;
         let unit = stringish_arg(state, 2);
-        #[cfg(feature = "client-wowforever")]
+        #[cfg(not(feature = "client-wrath"))]
         actor_transmog::dress_by_unit(state, id, unit.as_deref())?;
         let mut sim = borrow_state_mut(state)?;
         if let Some(f) = sim.widgets.get_mut_visual(id) {
@@ -831,8 +836,6 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("MakeCurrentCameraCustom", SKIP_3D_RENDERING),
     // ModelSceneActorMixin lifecycle methods. The simulator does not render
     // 3D models, but Blizzard's ModelScene pools call these on acquired actors.
-    ("ApplyFromModelSceneActorInfo", stub_variadic),
-    ("OnReleased", stub_variadic),
     // DressUpModel / transmog wardrobe — no real 3D, just absorb the calls
     ("SetUseTransmogSkin", SKIP_3D_RENDERING),
     ("SetUseTransmogChoices", SKIP_3D_RENDERING),
@@ -910,7 +913,10 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "SetAllowOverlappedModels",
         scene_set_allow_overlapped_models,
     ),
-    ("IsAllowOverlappedModels", scene_is_allow_overlapped_models),
+    (
+        "GetAllowOverlappedModels",
+        scene_get_allow_overlapped_models,
+    ),
     ("SetViewInsets", scene_set_view_insets),
     ("GetViewInsets", scene_get_view_insets),
     ("SetViewTranslation", scene_set_view_translation),
@@ -924,6 +930,37 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetResetCallback", scene_set_reset_callback),
     ("ClearScene", scene_clear_scene),
 ];
+
+/// The own methods of `ModelFFX`. Permanent 3D non-goal: no light is stored, and no method reads one.
+pub(crate) const MODEL_FFX_METHODS: &[(&str, rilua::RustFn)] = &[
+    ("AddCharacterLight", |state| {
+        check_light(state, "Usage: self:AddCharacterLight([index], light)")
+    }),
+    ("AddLight", |state| {
+        check_light(state, "Usage: self:AddLight([index], light)")
+    }),
+    ("AddPetLight", |state| {
+        check_light(state, "Usage: self:AddPetLight([index], light)")
+    }),
+    ("ResetLights", SKIP_3D_RENDERING),
+];
+
+/// Clean room answer 273: the index position must be present, as nil or a number that is not
+/// negative. The light is a table, and only its `point` is required.
+fn check_light(state: &mut LuaState, usage: &str) -> LuaResult<u32> {
+    let index_is_valid = match stack_val(state, 2) {
+        Val::Nil => true,
+        Val::Num(index) => index >= 0.0,
+        _ => false,
+    };
+    let light = stack_val(state, 3);
+    let has_point =
+        matches!(light, Val::Table(_)) && !table_get_static(state, light, "point").is_nil();
+    if index_is_valid && has_point {
+        return Ok(0);
+    }
+    Err(rilua::runtime_error(usage))
+}
 
 /// Permanent 3D non-goal: accept CinematicModel camera inputs without rendering.
 pub(crate) fn register_cinematic_methods(
@@ -956,7 +993,7 @@ pub(crate) fn register_model_scene_actor_methods(
     state: &mut LuaState,
     index: GcRef<Table>,
 ) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     actor_transmog::register(state, index)?;
     // FrameAPIModelSceneFrameActorBaseDocumentation.lua:151,231,415,469,585.
     for (name, function) in [
@@ -969,6 +1006,13 @@ pub(crate) fn register_model_scene_actor_methods(
             "SetAnimationBlendOperation",
             actor_set_animation_blend_operation,
         ),
+        ("SetUseCenterForOrigin", SKIP_3D_RENDERING),
+        ("PlayAnimationKit", SKIP_3D_RENDERING),
+        ("StopAnimationKit", SKIP_3D_RENDERING),
+        ("SetSpellVisualKit", SKIP_3D_RENDERING),
+        // No model loads, so there is no box; ModelSceneActorMixin.lua accepts nil here.
+        ("GetActiveBoundingBox", SKIP_3D_RENDERING),
+        ("IsLoaded", stub_false),
     ] {
         table_set_rust_fn(state, index, name, function)?;
     }

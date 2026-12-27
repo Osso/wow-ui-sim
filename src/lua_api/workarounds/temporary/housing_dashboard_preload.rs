@@ -67,9 +67,7 @@ if type(C_Housing) == "table" then
         if HouseFinderFrame and type(HouseFinderFrame.OnEvent) == "function" then
             HouseFinderFrame:OnEvent("NEIGHBORHOOD_LIST_UPDATED", Enum.HousingResult.Success, HOUSING_SIM_NEIGHBORHOODS)
         end
-        if type(FireEvent) == "function" then
-            FireEvent("NEIGHBORHOOD_LIST_UPDATED", Enum.HousingResult.Success, HOUSING_SIM_NEIGHBORHOODS)
-        end
+        A_Admin.FireEvent("NEIGHBORHOOD_LIST_UPDATED", Enum.HousingResult.Success, HOUSING_SIM_NEIGHBORHOODS)
         local firstNeighborhood = HOUSING_SIM_NEIGHBORHOODS[1]
         if firstNeighborhood then
             C_Housing.RequestHouseFinderNeighborhoodData(firstNeighborhood.neighborhoodGUID, firstNeighborhood.neighborhoodName)
@@ -93,9 +91,7 @@ if type(C_Housing) == "table" then
             if HouseFinderFrame and type(HouseFinderFrame.OnEvent) == "function" then
                 HouseFinderFrame:OnEvent("HOUSE_FINDER_NEIGHBORHOOD_DATA_RECIEVED", mapPlotData)
             end
-            if type(FireEvent) == "function" then
-                FireEvent("HOUSE_FINDER_NEIGHBORHOOD_DATA_RECIEVED", mapPlotData)
-            end
+            A_Admin.FireEvent("HOUSE_FINDER_NEIGHBORHOOD_DATA_RECIEVED", mapPlotData)
         end
         if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
             C_Timer.After(0, dispatchNeighborhoodData)
@@ -175,7 +171,7 @@ mod tests {
                 end,
             }
             eventLog = {}
-            function FireEvent(eventName, ...)
+            function A_Admin.FireEvent(eventName, ...)
                 table.insert(eventLog, { eventName, ... })
             end
             HouseFinderFrame = {

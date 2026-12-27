@@ -38,9 +38,8 @@ is tracked in the wiki.
       collected-only branch and reads no CVar.
 - [ ] Whether `HasDisplayableMount` also requires mount usability: UNKNOWN. The
       contract reports ownership only.
-- [ ] Whether the predicates consider the legacy `collected_mounts`,
-      `collected_toys` and `collected_transmogs` admin sets: UNKNOWN. The
-      contract reads the journal state that the matching collection getters
+- [ ] Whether the predicates consider the legacy `collected_transmogs` admin
+      set: UNKNOWN. The contract reads the journal state that the matching collection getters
       already publish.
 
 ## How it works

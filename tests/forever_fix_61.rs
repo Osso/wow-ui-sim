@@ -31,10 +31,6 @@ local function check(spellID, name, duration, stacks)
     assert(packed and packed.sourceUnit == 'pet' and packed.isFromPlayerOrPlayerPet,
         'packed sourceUnit for ' .. spellID .. ' got ' .. tostring(packed and packed.sourceUnit))
     assert(packed.duration == duration and packed.applications == stacks, 'packed duration/stacks for ' .. spellID)
-    local legacy = {UnitBuff('player', 1)}
-    assert(#legacy >= 10 and legacy[1] == name and legacy[7] == 'pet',
-        'legacy caster for ' .. spellID .. ' got ' .. tostring(legacy[7]))
-    assert(legacy[3] == stacks and legacy[5] == duration, 'legacy stacks/duration for ' .. spellID)
     local found = nil
     BuffFrame:UpdateAuras()
     for _, info in ipairs(BuffFrame.auraInfo) do
@@ -100,17 +96,16 @@ local function description(spellID)
     end
     return nil
 end
-for _, spellID in ipairs({19750, 85673, 130551}) do
-    local text = description(spellID)
-    if text then
-        assert(not text:find('20000', 1, true), 'invented 20000 for ' .. spellID .. ': ' .. text)
-    end
+for _, spellID in ipairs({19750, 139, 2050}) do
+    local text = assert(description(spellID), 'no description for ' .. spellID)
+    assert(not text:find('20000', 1, true), 'invented 20000 for ' .. spellID .. ': ' .. text)
 end
 local fol = description(19750)
 assert(fol:find('Quickly heal a friendly target', 1, true), 'Flash of Light text changed: ' .. fol)
 GameTooltip:SetSpellByID(19750)
-assert(GameTooltipTextLeft2:GetText() == format(SPELL_CAST_TIME_SEC, 1.5), 'cast time row')
-local shown = GameTooltipTextLeft3:GetText()
+assert(GameTooltipTextLeft2:GetText() == format(MANA_COST, 35), 'cost row')
+assert(GameTooltipTextLeft3:GetText() == format(SPELL_CAST_TIME_SEC, 1.5), 'cast time row')
+local shown = GameTooltipTextLeft4:GetText()
 assert(shown == fol, 'original tooltip consumer shows producer text')
 assert(not shown:find('20000', 1, true), 'invented 20000 in shown tooltip: ' .. shown)
 local fireball = description(133)

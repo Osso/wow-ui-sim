@@ -597,12 +597,10 @@ fn blizzard_raid_ui_registers_extra_events_on_raid_frame(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn blizzard_raid_ui_xml_pulls_lua_via_script_directive() {
-    if toc_layout::classic_cache() {
-        // Mists Blizzard_RaidUI.toc:8-9 selects the Mists XML, not Mainline XML.
-        return;
-    }
+    // Mists Blizzard_RaidUI.toc:8-9 selects the Mists XML, not Mainline XML.
     if toc_layout::unified_toc_tree() {
         // PTR/Forever Blizzard_RaidUI.toc:5-6 lists Mainline Lua before XML.
         let body: Vec<String> = TocFile::from_file(&raid_ui_toc())
@@ -639,6 +637,7 @@ fn blizzard_raid_ui_xml_pulls_lua_via_script_directive() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn raid_ui_lua_loads_before_xml_for_active_profile() {
     blizzard_raid_ui_xml_pulls_lua_via_script_directive();

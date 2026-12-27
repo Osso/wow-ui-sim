@@ -2,7 +2,7 @@
 //! known spells by name and rank.
 
 use super::pet_spell_book::{book_items, is_pet_book};
-use crate::c_api::c_spell::numeric_spell_id;
+use crate::c_api::c_spell::resolve_spell_argument;
 use crate::class_spellbook;
 use crate::lua_api::globals::spellbook_data::{self, PROFESSION_LINES, SkillLineData};
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -20,7 +20,6 @@ const GLOBALS: &[Global] = &[
     ("GetSpellBookItemInfo", get_item_info),
     ("GetSpellBookItemTexture", get_item_texture),
     ("GetSpellTexture", get_texture),
-    ("IsPassiveSpell", is_passive),
     ("IsSelectedSpellBookItem", is_selected),
 ];
 
@@ -47,7 +46,7 @@ fn book_spell(id: u32) -> BookSpell {
         spell: id,
         name: spell.map_or("", |spell| spell.name),
         rank: spell.map_or("", |spell| spell.subtext),
-        icon: spell.map_or(136243, |spell| spell.icon_file_data_id),
+        icon: spell.map_or(0, |spell| spell.icon_file_data_id),
     }
 }
 
@@ -226,22 +225,13 @@ fn get_texture(state: &mut LuaState) -> LuaResult<u32> {
     if matches!(stack_val(state, 2), Val::Str(_)) {
         return get_item_texture(state);
     }
-    let icon = numeric_spell_id(state, 1).map(|id| book_spell(id).icon);
+    let icon = resolve_spell_argument(state, 1).map(|id| book_spell(id).icon);
     state.push(icon.map_or(Val::Nil, |icon| Val::Num(f64::from(icon))));
     Ok(1)
 }
 
 /// No modeled spell is hidden from the book.
 fn is_hidden(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-/// The class trainer data names no passive spell; the rows of the pet book do.
-fn is_passive(state: &mut LuaState) -> LuaResult<u32> {
-    if is_pet_book(state, 2) {
-        return book_items::is_passive(state);
-    }
     state.push(Val::Bool(false));
     Ok(1)
 }

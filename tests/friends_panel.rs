@@ -74,7 +74,7 @@ fn social_panel_uses_current_provider_without_legacy_wow_friend_rows() {
             ): (bool, bool, bool, i64, bool, String, String, bool) = env
                 .eval(
                     r#"
-                    ToggleSocialPanel()
+                    ToggleFriendsFrame(FRIEND_TAB_FRIENDS)
                     FriendsList_Update(true)
 
                     local provider = FriendsListFrame.ScrollBox:GetDataProvider()

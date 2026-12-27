@@ -4,10 +4,10 @@ use super::{SpellCooldownState, WowLuaEnv, env};
 use std::time::{Duration, Instant};
 
 fn seed_intervals(env: &WowLuaEnv, spell: bool, gcd: bool) {
+    crate::common::named_spells::name_spell(env, 19750, "Fixture Heal");
     let mut state = env.state().borrow_mut();
     state.start_time = Instant::now() - Duration::from_secs(35);
     state.action_bars.insert(17, 19750);
-    state.spell_id_aliases.insert("fixture heal".into(), 19750);
     state.spell_cooldowns.clear();
     if spell {
         state.spell_cooldowns.insert(
@@ -88,8 +88,8 @@ fn ignore_gcd_unknown_inputs_do_not_invent_slot_spell_or_bank_mappings() {
         for _, ignore in ipairs({false, true}) do
             local empty = C_ActionBar.GetActionCooldownDuration(99999, ignore)
             assert(empty:GetStartTime() == 0 and empty:GetTotalDuration() == 0)
-            local unknown = C_Spell.GetSpellCooldownDuration(99999, ignore)
-            assert(unknown == nil or unknown:GetStartTime() == (ignore and 0 or 30))
+            local unknown = C_Spell.GetSpellCooldownDuration(999999999, ignore)
+            assert(unknown == nil, 'the client does not have the spell')
             assert(C_Spell.GetSpellCooldownDuration('unmapped name', ignore) == nil)
             for _, bank in ipairs({0, 1, 99}) do
                 assert(C_SpellBook.GetSpellBookItemCooldownDuration(19750, bank, ignore) == nil)
@@ -108,7 +108,7 @@ fn ignore_gcd_unknown_inputs_do_not_invent_slot_spell_or_bank_mappings() {
         env.exec(
             r#"
             for _, ignore in ipairs({false, true}) do
-                assert(select('#', C_Spell.GetSpellCooldownDuration(99999, ignore)) == 0)
+                assert(select('#', C_Spell.GetSpellCooldownDuration(999999999, ignore)) == 0)
                 assert(not pcall(C_Spell.GetSpellCooldownDuration, {}, ignore))
             end
             "#,

@@ -2,7 +2,7 @@
 use super::fields::with_animation_state_mut;
 use crate::lua_api::animation::{AnimState, AnimationType};
 use crate::lua_api::methods::{borrow_state, create_string, frame_id_from_stack};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::FromStack;
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -28,24 +28,16 @@ const ROTATION_METHODS: &[(&str, RustFn)] = &[
     ("GetOrigin", get_origin),
 ];
 
-pub(super) fn attach_transform_methods(
-    state: &mut LuaState,
-    frame: Val,
-    anim_type: AnimationType,
-) -> LuaResult<()> {
-    let methods = match anim_type {
-        AnimationType::Translation | AnimationType::LineTranslation => TRANSLATION_METHODS,
+/// The transform methods that only this animation type has.
+pub(super) fn transform_methods(anim_type: AnimationType) -> &'static [(&'static str, RustFn)] {
+    match anim_type {
+        AnimationType::Translation
+        | AnimationType::LineTranslation
+        | AnimationType::TextureCoordTranslation => TRANSLATION_METHODS,
         AnimationType::Scale | AnimationType::LineScale => SCALE_METHODS,
         AnimationType::Rotation => ROTATION_METHODS,
-        _ => return Ok(()),
-    };
-    let Val::Table(table) = frame else {
-        return Err(runtime_error("animation reference must be a table"));
-    };
-    for (name, function) in methods {
-        table_set_rust_fn_static(state, table, name, *function)?;
+        _ => &[],
     }
-    Ok(())
 }
 
 fn read_animation<R>(state: &LuaState, select: impl FnOnce(&AnimState) -> R) -> LuaResult<R> {

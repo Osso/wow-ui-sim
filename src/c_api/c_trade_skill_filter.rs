@@ -13,7 +13,7 @@ use crate::c_api::ensure_namespace;
 use crate::lua_api::globals::profession_data::{self, RecipeEntry, RelativeDifficulty};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_api::state::SimState;
-use crate::lua_api::state_types::crafting::RecipeListFilters;
+use crate::lua_api::state_types::crafting::{CraftingState, RecipeListFilters};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -39,8 +39,9 @@ fn can_trade_skill_show_crafting_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn filters_show(filters: &RecipeListFilters, recipe: &RecipeEntry) -> bool {
-    let learned_visible = if recipe.learned {
+fn filters_show(crafting: &CraftingState, recipe: &RecipeEntry) -> bool {
+    let filters = &crafting.recipe_filters;
+    let learned_visible = if profession_data::is_recipe_known(crafting, recipe.recipe_id) {
         filters.show_learned
     } else {
         filters.show_unlearned
@@ -163,7 +164,7 @@ fn filter_recipe_ids(sim: &SimState) -> LuaResult<Vec<i32>> {
     let needle = sim.crafting.recipe_name_filter.to_lowercase();
     let mut ids = Vec::new();
     for recipe in profession_data::BLACKSMITHING_RECIPES.iter() {
-        if !filters_show(filters, recipe) || !recipe.name.to_lowercase().contains(&needle) {
+        if !filters_show(&sim.crafting, recipe) || !recipe.name.to_lowercase().contains(&needle) {
             continue;
         }
         if filters.only_skill_up && !gives_skill_up(sim, recipe) {

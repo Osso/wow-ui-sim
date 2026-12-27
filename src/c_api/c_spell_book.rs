@@ -3,6 +3,7 @@
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod supplemental;
 
+use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
 use crate::lua_api::globals::{combat_verbs, spellbook_data};
@@ -13,7 +14,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::state::{SimState, SpellFlyoutInfo, SpellFlyoutSlot};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
-use crate::spells;
+use crate::spell_lookup::spell_exists;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -251,26 +252,21 @@ fn catalog_trade_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn catalog_helpful(state: &mut LuaState) -> LuaResult<u32> {
-    catalog_reach(state, super::item_spell::item_range::Reach::Helpful)
+    catalog_targeting(state, SpellTargeting::Helpful)
 }
 
 fn catalog_harmful(state: &mut LuaState) -> LuaResult<u32> {
-    catalog_reach(state, super::item_spell::item_range::Reach::Harmful)
+    catalog_targeting(state, SpellTargeting::Harmful)
 }
 
-fn catalog_reach(
-    state: &mut LuaState,
-    reach: super::item_spell::item_range::Reach,
-) -> LuaResult<u32> {
+/// INFERRED: the class of `C_Spell.IsSpellHelpful` and `IsSpellHarmful`. The stock file
+/// `11_0_0_SpellBookAPITransitionGuide.lua` puts both pairs in the place of one old pair.
+fn catalog_targeting(state: &mut LuaState, expected: SpellTargeting) -> LuaResult<u32> {
     let id = catalog_spell_id(state)?;
-    let value = id.and_then(spells::get_spell).is_some_and(|spell| {
-        // The spell catalog carries the first effect's implicit target. An
-        // unrestricted unit target can be friendly or hostile.
-        let target = u32::from(spell.implicit_target);
-        target == 25
-            || super::item_spell::item_range::classify_reach(None, &[(0, target, 0)]) == reach
-    });
-    state.push(Val::Bool(value));
+    let sim = borrow_state(state)?;
+    let targeting = id.and_then(|id| spell_targeting(&sim, id));
+    drop(sim);
+    state.push(Val::Bool(targeting == Some(expected)));
     Ok(1)
 }
 
@@ -964,9 +960,7 @@ fn c_spell_book_get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u
         state.push(Val::Nil);
         return Ok(1);
     };
-    let icon_id = spellbook_data::spell_metadata(entry.spell_id)
-        .map(|(_, _, icon)| icon)
-        .unwrap_or(136243);
+    let (_, _, icon_id) = spellbook_data::spell_metadata(entry.spell_id).unwrap_or_default();
     state.push(Val::Num(icon_id as f64));
     Ok(1)
 }
@@ -994,11 +988,7 @@ fn set_spell_trade_skill_link(state: &mut LuaState) -> LuaResult<u32> {
     let id =
         read_untainted_u32_argument(state, 1, "A_Admin.SetSpellTradeSkillLink", "spellID, link")?;
     let link = Option::<String>::from_stack(state, 2)?;
-    let known_recipe = i32::try_from(id)
-        .ok()
-        .and_then(crate::lua_api::globals::profession_data::get_recipe)
-        .is_some();
-    if spells::get_spell(id).is_none() && !known_recipe {
+    if !spell_exists(id) {
         return Err(rilua::runtime_error("unknown spell in trade skill link"));
     }
     let mut sim = borrow_state_mut(state)?;
@@ -1026,7 +1016,7 @@ fn set_spell_book_override_observation(state: &mut LuaState) -> LuaResult<u32> {
     };
     let base = read_id(1)?;
     let result = read_id(2)?;
-    if spells::get_spell(result as u32).is_none() {
+    if !spell_exists(result as u32) {
         return Err(rilua::runtime_error(
             "A_Admin.SetSpellBookOverrideObservation: result is not in the spell catalog",
         ));
@@ -1255,7 +1245,7 @@ fn c_spell_book_find_spell_override_by_id(state: &mut LuaState) -> LuaResult<u32
         .get(&spell_id)
         .copied()
         .unwrap_or(spell_id);
-    state.push(if spells::get_spell(spell_id as u32).is_some() {
+    state.push(if spell_exists(spell_id as u32) {
         Val::Num(f64::from(spell_id))
     } else {
         Val::Nil
@@ -1287,7 +1277,7 @@ fn c_spell_book_find_base_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     // C_Spell BaseSpellRelationships fixture is not evidence for this resolver.
     let base = overridden_spell(&*borrow_state(state)?, spell_id as u32);
     let spell_id = base.map_or(spell_id, |base| base as i32);
-    state.push(if spells::get_spell(spell_id as u32).is_some() {
+    state.push(if spell_exists(spell_id as u32) {
         Val::Num(f64::from(spell_id))
     } else {
         Val::Nil
@@ -1345,6 +1335,11 @@ fn bank_has_item(sim: &SimState, spell_id: u32, bank: i32) -> bool {
         || (spell_id == KNOWN_IS_IN_BOOK_SPELL && spellbook_data::player_knows_spell(sim, spell_id))
 }
 
+/// The spells of the player's book and of the pet, and [`KNOWN_IS_IN_BOOK_SPELL`] if known.
+pub(crate) fn is_castable_by_id(sim: &SimState, spell_id: u32) -> bool {
+    bank_has_item(sim, spell_id, PLAYER_SPELL_BANK) || bank_has_item(sim, spell_id, PET_SPELL_BANK)
+}
+
 fn pet_bar_has_spell(sim: &SimState, spell_id: u32) -> bool {
     let mut slots = sim.pet_actions.iter();
     sim.pet.is_present() && slots.any(|slot| slot.has_action && slot.spell_id == Some(spell_id))
@@ -1379,6 +1374,17 @@ fn base_spells(sim: &SimState, spell_id: u32) -> Vec<u32> {
         current = base;
     }
     steps.split_off(1)
+}
+
+/// The known gate of `C_Spell.IsSpellInRange` (VERIFIED on Retail and Mists, clean room answer
+/// 299): the player or the pet knows the spell, or the book of the player has it or a spell that
+/// it overrides as a normal item.
+pub(crate) fn is_known_or_in_book(sim: &SimState, spell_id: u32) -> bool {
+    let has_item = |id| bank_has_item(sim, id, PLAYER_SPELL_BANK);
+    bank_knows_spell(sim, spell_id, PLAYER_SPELL_BANK)
+        || bank_knows_spell(sim, spell_id, PET_SPELL_BANK)
+        || has_item(spell_id)
+        || base_spells(sim, spell_id).into_iter().any(has_item)
 }
 
 /// `includeOverrides`, true by default, adds the spells that the given spell overrides. It never
@@ -1430,9 +1436,11 @@ pub(crate) fn place_spell_on_cursor(state: &mut LuaState, spell_id: u32) -> LuaR
 }
 
 /// Slot and bank, or nothing (`SpellBookDocumentation.lua`). The original `GoToSpell` needs both.
+/// VERIFIED (Retail and PTR, answer 285 parts 4 and 5): the search uses the base spell.
 #[cfg(modern_retail_api)]
 fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
+    let spell_id = super::c_spell::read_spell_number_or_name(state)?;
+    let spell_id = super::spell_base::player_base_spell(&*borrow_state(state)?, spell_id);
     let lines = spellbook_data::catalogue_for_lua(state);
     let Some((slot, bank)) = spellbook_data::find_catalogue_slot(lines, spell_id) else {
         return Ok(0);
@@ -1444,7 +1452,7 @@ fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResul
 
 #[cfg(not(modern_retail_api))]
 fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
+    let spell_id = super::c_spell::read_spell_number_or_name(state)?;
     match spellbook_data::find_catalogue_slot(spellbook_data::catalogue_for_lua(state), spell_id) {
         Some((slot, _spell_bank)) => state.push(Val::Num(slot as f64)),
         None => state.push(Val::Nil),
@@ -1460,9 +1468,9 @@ fn c_spell_book_cast_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = entry.spell_id;
     // `targetSelf`: `SpellBookDocumentation.lua`.
     if matches!(stack_val(state, 3), Val::Bool(true)) {
-        combat_verbs::execute_spell_on_unit(state, spell_id, "player")?;
+        combat_verbs::cancel_or_cast_spell(state, spell_id, Some("player"))?;
     } else {
-        combat_verbs::execute_spell_by_id(state, spell_id)?;
+        combat_verbs::cancel_or_cast_spell(state, spell_id, None)?;
     }
     Ok(0)
 }
@@ -1650,8 +1658,7 @@ fn spell_book_item_type(entry: &spellbook_data::SpellBookEntry) -> f64 {
 
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
-    let (name, _, icon_id) =
-        spellbook_data::spell_metadata(entry.spell_id).unwrap_or(("Unknown", "", 136243));
+    let (name, _, icon_id) = spellbook_data::spell_metadata(entry.spell_id).unwrap_or_default();
     let name_val = create_string_static(state, name);
     let sub_name_val = create_string_static(state, "");
 

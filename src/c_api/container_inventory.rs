@@ -3,11 +3,11 @@
 //! Bag payloads retain links and durability. Equipment enchants and gems are outside this transfer model.
 
 use crate::c_api::classic_bag_slots;
-use crate::c_api::container_actions::{ContainerUseRequest, EquippedUseRequest};
 use crate::c_api::cursor_hold;
 use crate::c_api::item_location::{ItemSlot, location_number};
 use crate::c_api::item_spell::item_equip::{is_selected_for_mail, merge_records};
 use crate::c_api::item_spell::item_use_confirm::use_item_at;
+use crate::lua_api::globals::combat_verbs::read_unit_argument;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::classic_bag_layout;
@@ -71,7 +71,7 @@ fn read_use_argument(state: &LuaState, index: i32) -> Option<i32> {
     (in_range && number.fract() == 0.0).then_some(number as i32)
 }
 
-// A merchant or bank transfers the item and an equippable item is equipped; else a use request.
+// A merchant or bank transfers the item and an equippable item is equipped; else its use spell is cast.
 pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let (Some(bag), Some(slot)) = (read_use_argument(state, 1), read_use_argument(state, 2)) else {
         return Ok(0);
@@ -105,7 +105,8 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     if crate::c_api::item_spell::item_equip::equip_used_bag_item(state, (bag, slot))? {
         return Ok(0);
     }
-    use_item_at(state, ItemSlot::Bag(bag, slot))?;
+    let unit = read_unit_argument(state, 3);
+    use_item_at(state, ItemSlot::Bag(bag, slot), unit.as_deref())?;
     Ok(0)
 }
 
@@ -118,7 +119,7 @@ fn try_bank_or_letter_use(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<b
     crate::lua_api::globals::real::interaction_dialogs::open_copied_letter(state, slot)
 }
 
-/// `UseInventoryItem(slot, target)`. The target is not modeled.
+/// `UseInventoryItem(slot, target)`.
 pub(crate) fn use_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(slot) = read_use_argument(state, 1) {
         // VERIFIED (answer 260, Retail and Mists): the cursor gives its payload back first, also
@@ -128,51 +129,10 @@ pub(crate) fn use_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
             crate::lua_api::globals::inventory_verbs::cancel_cursor_payload(state)?;
         }
         // INFERRED: a use by slot asks the same prompts as a use from a bag.
-        use_item_at(state, ItemSlot::Equipment(slot))?;
+        let unit = read_unit_argument(state, 2);
+        use_item_at(state, ItemSlot::Equipment(slot), unit.as_deref())?;
     }
     Ok(0)
-}
-
-/// Record an accepted use of a carried or equipped item.
-pub(crate) fn submit_item_use(sim: &mut SimState, slot: ItemSlot) {
-    match slot {
-        ItemSlot::Bag(bag, index) => submit_container_use(sim, bag, index),
-        ItemSlot::Equipment(index) => submit_equipped_use(sim, index),
-    }
-}
-
-fn submit_equipped_use(sim: &mut SimState, slot: i32) {
-    let Some(item_id) = sim
-        .player
-        .equipped_items
-        .get(&slot)
-        .map(|item| item.item_id)
-    else {
-        return;
-    };
-    if sim.container_actions.usable_items.contains(&item_id) {
-        sim.container_actions
-            .equipped_use_requests
-            .push(EquippedUseRequest { slot, item_id });
-    }
-}
-
-/// Record an accepted use of the item at a container slot.
-fn submit_container_use(sim: &mut SimState, bag: i32, slot: i32) {
-    try_submit_container_use(sim, bag, slot);
-}
-
-pub(crate) fn try_submit_container_use(sim: &mut SimState, bag: i32, slot: i32) -> bool {
-    let Some((item_id, count)) = sim.inventory().get_bag_item(bag, slot) else {
-        return false;
-    };
-    if count <= 0 || !sim.container_actions.usable_items.contains(&item_id) {
-        return false;
-    }
-    sim.container_actions
-        .use_requests
-        .push(ContainerUseRequest { bag, slot, item_id });
-    true
 }
 
 fn read_slot_argument(state: &LuaState, index: i32) -> Option<i32> {

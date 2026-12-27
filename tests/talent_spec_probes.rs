@@ -9,6 +9,7 @@ fn env() -> WowLuaEnv {
 // ── Talent tab / talent info ──────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_num_talent_tabs_counts_the_classic_talent_trees() {
     let env = env();
     let n: i32 = env.eval("return GetNumTalentTabs()").unwrap();
@@ -42,6 +43,7 @@ fn wrath_talent_info_returns_the_first_holy_talent() {
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wrath")))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_talent_info_returns_nil() {
     let env = env();
     let v: Option<String> = env.eval("return GetTalentInfo(1, 1)").unwrap();
@@ -65,6 +67,8 @@ fn load_original_specialization_addon(env: &WowLuaEnv) {
         .expect("selected specialization addon should load");
 }
 
+// Forever does not load the stock alias of Retail and PTR.
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn specialization_talent_info_uses_distinct_queries() {
     let env = env();
@@ -113,7 +117,7 @@ fn get_num_spell_book_skill_lines_returns_seeded_lines() {
 /// Retail and PTR have the authored paladin book. The other books are the class
 /// tables of `data/spellbook/` for the seeded human paladin: level 60 (Era,
 /// Anniversary, Forever) or 70 (Wrath, Mists). Era, Forever and Wrath tabs have no
-/// specialization ID. The Mists class line has 27 known spells and the 5 spells above
+/// specialization ID. The Mists class line has 28 known spells and the 5 spells above
 /// level 70, which the client lists as FUTURESPELL (answer 193).
 fn seeded_paladin_lines() -> (&'static str, i32, i32, i32, Option<i32>) {
     if cfg!(feature = "client-wrath") {
@@ -123,7 +127,7 @@ fn seeded_paladin_lines() -> (&'static str, i32, i32, i32, Option<i32>) {
     } else if cfg!(feature = "client-wowforever") {
         ("Holy", 8, 71, 4, None)
     } else if cfg!(feature = "client-mists") {
-        ("Paladin", 7, 32, 5, Some(70))
+        ("Paladin", 7, 33, 5, Some(70))
     } else {
         ("Paladin", 3, 25, 5, Some(70))
     }
@@ -292,6 +296,7 @@ fn specialization_class_id_preserves_non_retail_player_selection() {
 
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pvp_talent_slot_info_returns_table_for_valid_slots() {
     let env = env();
     let (slot_index, enabled, locked, selected): (i32, bool, bool, i32) = env
@@ -310,6 +315,7 @@ fn get_pvp_talent_slot_info_returns_table_for_valid_slots() {
 
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pvp_talent_slot_info_nil_for_out_of_range_slot() {
     let env = env();
     let v: Option<String> = env.eval("return GetPvpTalentSlotInfo(4)").unwrap();
@@ -330,9 +336,11 @@ fn get_arena_opponent_spec_zero() {
 /// The value of our temporary defaults, not of a client. Mists gives one selected header for
 /// the stock `Classic/SkillFrame.lua:290`, the other clients give none. UNVERIFIED: no evidence
 /// was found for the real result of `GetNumSkillLines` or `GetSelectedSkill`.
+#[cfg(not(modern_retail_api))]
 const DEFAULT_SKILL_LINES: i32 = if cfg!(feature = "client-mists") { 1 } else { 0 };
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_num_skill_lines_gives_the_default_count() {
     let env = env();
     let n: i32 = env.eval("return GetNumSkillLines()").unwrap();
@@ -341,6 +349,7 @@ fn get_num_skill_lines_gives_the_default_count() {
 
 /// The name of the one default header of Mists; UNVERIFIED like `DEFAULT_SKILL_LINES`.
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_skill_line_info_gives_the_default_line() {
     let env = env();
     let v: Option<String> = env.eval("return GetSkillLineInfo(1)").unwrap();
@@ -351,6 +360,7 @@ fn get_skill_line_info_gives_the_default_line() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_selected_skill_gives_the_default_line() {
     let env = env();
     let n: i32 = env.eval("return GetSelectedSkill()").unwrap();

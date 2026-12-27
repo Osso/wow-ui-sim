@@ -52,6 +52,7 @@ fn get_rest_state_reflects_normal_state() {
 
 #[cfg(not(feature = "retail-12-1-0"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_player_at_effective_max_level_reads_flag() {
     let env = WowLuaEnv::new().expect("env");
     // The seeded player is at the level cap only on Forever, Era and Anniversary.
@@ -88,6 +89,7 @@ fn game_limited_mode_globals_read_state() {
     assert!((limit - 60.0).abs() < 1e-6);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn unit_honor_returns_player_honor() {
     let env = WowLuaEnv::new().expect("env");
@@ -102,6 +104,7 @@ fn unit_honor_returns_player_honor() {
     assert!((honor_max - 8_500.0).abs() < 1e-6);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn unit_honor_returns_zero_for_non_player_units() {
     let env = WowLuaEnv::new().expect("env");

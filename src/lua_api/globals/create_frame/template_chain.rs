@@ -662,6 +662,19 @@ pub(crate) fn apply_template_scripts(
     apply_template_scripts_impl(state, frame_id, scripts, false)
 }
 
+/// Install the scripts of an `<Actor>`, which has no script methods.
+pub(crate) fn apply_actor_scripts(
+    state: &mut LuaState,
+    actor_id: u64,
+    scripts: &crate::xml::ScriptsXml,
+) -> LuaResult<()> {
+    if apply_fast_scripts(state, actor_id, scripts, false)? {
+        return Ok(());
+    }
+    let code = crate::loader::helpers::generate_methodless_scripts_code(scripts);
+    install_generated_scripts(state, actor_id, &code)
+}
+
 fn apply_template_scripts_impl(
     state: &mut LuaState,
     frame_id: u64,
@@ -694,7 +707,10 @@ fn install_generated_scripts(
     frame_id: u64,
     script_code: &str,
 ) -> LuaResult<()> {
-    let chunk = format!("local frame, __wow_evaluate_xml_wrapper = ...\n{script_code}");
+    let chunk = format!(
+        "local frame, {} = ...\n{script_code}",
+        crate::loader::helpers::XML_HELPER_LOCALS
+    );
     let saved_slots = state.global_slots.take();
     let func =
         crate::loader::chunk_cache::load_chunk(state, &chunk, "template-scripts-no-global-slots")
@@ -703,9 +719,9 @@ fn install_generated_scripts(
     let func = func?;
     crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &func)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    let evaluate =
-        crate::lua_api::globals::loader_script_bindings::evaluate_xml_wrapper_value(state);
-    let args = [frame_ref(state, frame_id)?, evaluate];
+    let [evaluate, accept, set_binding] =
+        crate::lua_api::globals::loader_script_bindings::xml_helper_values(state);
+    let args = [frame_ref(state, frame_id)?, evaluate, accept, set_binding];
     crate::lua_api::script_helpers::call_void_function_state(
         state,
         Val::Function(func.gc_ref()),
@@ -740,7 +756,7 @@ fn apply_fast_scripts(
 
     for (handler_name, install) in installs {
         use crate::lua_api::frame::methods::text_attribute_event::accept_xml_script;
-        if accept_xml_script(state, frame_id, handler_name) {
+        if accept_xml_script(state, frame_id, handler_name)? {
             builders::install_fast_handler(state, frame_id, handler_name, install)?;
         }
     }
@@ -983,18 +999,6 @@ pub(super) fn sim_state_rc(state: &LuaState) -> LuaResult<Rc<RefCell<crate::lua_
         .app_data::<crate::lua_api::env::WowLuaAppData>()
         .map(|app| app.sim_state.clone())
         .ok_or_else(|| rilua::runtime_error("missing WowLuaAppData"))
-}
-
-fn template_child_type<'a>(
-    frame: &'a crate::xml::FrameXml,
-    tag: &'static str,
-) -> Option<(&'a crate::xml::FrameXml, &'static str, Option<&'static str>)> {
-    match tag {
-        "DropDownToggleButton" => Some((frame, "Button", Some("DropDownToggleButton"))),
-        "EventButton" => Some((frame, "Button", Some("EventButton"))),
-        _ => crate::xml::widget_type_for_tag(tag)
-            .map(|(widget_type, intrinsic)| (frame, widget_type, intrinsic)),
-    }
 }
 
 fn resolve_inherited_string(

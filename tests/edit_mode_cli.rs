@@ -1,5 +1,7 @@
 use std::process::Command;
 
+// Wrath has no Edit Mode.
+#[cfg(not(feature = "client-wrath"))]
 fn run_with_cache(temp: &tempfile::TempDir, wtf_path: &std::path::Path) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_wow-sim"))
         .arg("--session-wtf-path")
@@ -22,6 +24,7 @@ error("CACHE_LAYOUT=" .. tostring(layout and layout.layoutName))"#,
         .expect("run wow-sim")
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn no_saved_vars_still_loads_edit_mode_cache() {
     let temp = tempfile::tempdir().expect("create temp dir");

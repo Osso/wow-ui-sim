@@ -1,7 +1,6 @@
 //! Unmodeled legacy store availability and missing StoreFrame escape lifecycle.
 //! The store visibility notification is now owned by c_api::store_public_eligibility.
 
-#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 pub(crate) fn apply_availability_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Preserve the pre-existing legacy scenario, not a native availability claim.
     lua.exec(

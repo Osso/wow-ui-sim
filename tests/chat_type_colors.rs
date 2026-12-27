@@ -100,7 +100,7 @@ fn chat_frames_get_native_colors_and_keep_user_changes() {
     assert_resets(&env);
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn assert_resets(env: &WowLuaEnv) {
     env.exec(
         r#"
@@ -123,7 +123,7 @@ fn assert_resets(env: &WowLuaEnv) {
         .expect("ResetChatWindows sends all again");
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(modern_retail_api))]
 fn assert_resets(env: &WowLuaEnv) {
     env.exec(
         r#"
@@ -135,6 +135,24 @@ fn assert_resets(env: &WowLuaEnv) {
     .expect("window reset contract");
     env.exec(SEND_ORDER)
         .expect("ResetChatWindows sends all again");
+}
+
+/// `GameDialogDefs.lua` calls `RedockChatWindows` when the player accepts the dialog.
+#[cfg(modern_retail_api)]
+#[test]
+fn accepting_the_redock_dialog_docks_each_shown_window() {
+    let env = game_env();
+    env.exec(
+        r#"
+        SetChatWindowShown(3, true)
+        SetChatWindowDocked(3, 0)
+        assert(select(9, GetChatWindowInfo(3)) == 0, "window 3 starts undocked")
+        StaticPopup_Show("CONFIRM_REDOCK_CHAT")
+        assert(StaticPopup_FindVisible("CONFIRM_REDOCK_CHAT")):GetButton1():Click()
+        assert((select(9, GetChatWindowInfo(3)) or 0) > 0, "window 3 is docked")
+        "#,
+    )
+    .expect("redock dialog");
 }
 
 const LOGIN_PROBE: &str = r#"

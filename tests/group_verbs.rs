@@ -25,6 +25,7 @@ fn roster_changed(env: &WowLuaEnv) -> bool {
 // ── InviteToGroup ─────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn invite_to_group_appends_member_and_flags_active() {
     let env = env();
     let before = env.state().borrow().party_members.len();
@@ -41,6 +42,7 @@ fn invite_to_group_appends_member_and_flags_active() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn invite_to_group_empty_name_is_noop() {
     let env = env();
     let before = env.state().borrow().party_members.len();
@@ -89,7 +91,12 @@ fn leave_party_clears_roster_and_fires_event() {
             st.party_assistant_exclusions.insert(player_name);
         }
     }
-    env.exec("LeaveParty()").unwrap();
+    env.exec(if cfg!(modern_retail_api) {
+        "C_PartyInfo.LeaveParty()"
+    } else {
+        "LeaveParty()"
+    })
+    .unwrap();
     let st = env.state().borrow();
     assert!(st.party_members.is_empty());
     assert!(!st.party_group_active);
@@ -110,6 +117,7 @@ fn leave_party_clears_roster_and_fires_event() {
 // ── RemoveFromParty ───────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn remove_from_party_by_name_succeeds() {
     let env = env();
     let first_name = env
@@ -130,6 +138,7 @@ fn remove_from_party_by_name_succeeds() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn remove_from_party_unknown_name_is_noop() {
     let env = env();
     let before = env.state().borrow().party_members.len();
@@ -187,6 +196,7 @@ fn uninvite_unit_by_name_removes_matching_member() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn kick_unit_aliases_uninvite_unit() {
     let env = env();
     let name = env.state().borrow().party_members[0].name.clone();
@@ -203,6 +213,7 @@ fn kick_unit_aliases_uninvite_unit() {
 // ── ReadyCheck ────────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn ready_check_fires_event() {
     let env = env();
     let delivered: bool = env

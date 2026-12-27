@@ -1,3 +1,4 @@
+use wow_ui_sim::client_profile::ACTIVE;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::TargetInfo;
 
@@ -8,13 +9,17 @@ fn env() -> WowLuaEnv {
 #[test]
 fn tooltip_spell_identity_survives_missing_local_metadata() {
     let env = env();
-    env.state().borrow_mut().action_bars.insert(5, 45524);
+    env.state().borrow_mut().action_bars.insert(5, 999999999);
+    // Clean room answer 238: no value on Retail, PTR and Forever.
+    let unknown_spell_has_data = ACTIVE.is_classic();
+    env.exec(&format!(
+        "UNKNOWN_SPELL_HAS_DATA = {unknown_spell_has_data}"
+    ))
+    .unwrap();
     env.exec(
         r#"
-        for _, id in ipairs({45524, 19750}) do
+        for _, id in ipairs({999999999, 19750}) do
             local getters = {
-                C_TooltipInfo.GetSpellByID(id),
-                C_TooltipInfo.GetSpell(id),
                 C_TooltipInfo.GetHyperlink("|Hspell:" .. id .. "|h[Spell]|h"),
                 C_TooltipInfo.GetMountBySpellID(id),
             }
@@ -23,8 +28,14 @@ fn tooltip_spell_identity_survives_missing_local_metadata() {
                 assert(data.id == id, "spell tooltip lost supplied identity " .. id)
             end
         end
+        assert(C_TooltipInfo.GetSpellByID(19750).id == 19750)
+        if UNKNOWN_SPELL_HAS_DATA then
+            assert(C_TooltipInfo.GetSpellByID(999999999).id == 999999999)
+        else
+            assert(select('#', C_TooltipInfo.GetSpellByID(999999999)) == 0)
+        end
         local action = C_TooltipInfo.GetAction(5)
-        assert(action.id == 45524, "action tooltip lost spell identity")
+        assert(action.id == 999999999, "action tooltip lost spell identity")
         -- R81 Q3: unsupported binding rows are omitted, even without catalog metadata.
         for _, line in ipairs(action.lines) do
             assert(not line.leftText:find('Key bound') and line.leftText ~= 'Not bound')
@@ -120,7 +131,7 @@ fn tooltip_item_and_toy_payloads_retain_modeled_identity() {
         r#"
         local item = C_TooltipInfo.GetItemByID(6948)
         assert(item.id == 6948 and item.lines[1].leftText == "Hearthstone")
-        local itemByLink = C_TooltipInfo.GetTooltipDataForItem("item:6948")
+        local itemByLink = C_TooltipInfo.GetHyperlink("|Hitem:6948|h[Hearthstone]|h")
         assert(itemByLink.id == 6948)
         local toy = C_TooltipInfo.GetToyByItemID(18660)
         assert(toy.id == 18660 and toy.lines[1].leftText == "World Enlarger")
@@ -132,6 +143,7 @@ fn tooltip_item_and_toy_payloads_retain_modeled_identity() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn c_tooltip_info_item_source_aliases_delegate_to_existing_paths() {
     let env = env();
     let result: String = env
@@ -147,7 +159,7 @@ fn c_tooltip_info_item_source_aliases_delegate_to_existing_paths() {
             local viaEquipmentLocation = C_TooltipInfo.GetItem({ equipmentSlotIndex = 16 })
 
             local spellBaseline = C_TooltipInfo.GetSpellByID(19750)
-            local spellByLink = C_TooltipInfo.GetSpell(GetSpellLink(19750))
+            local spellByLink = C_TooltipInfo.GetSpell(C_Spell.GetSpellLink(19750))
 
             if bagItem.lines[1].leftText ~= baseline.lines[1].leftText then
                 return "bag_item_should_match_item_by_id"

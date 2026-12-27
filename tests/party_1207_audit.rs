@@ -11,10 +11,10 @@ fn audit_env(grouped: bool) -> WowLuaEnv {
         let mut lua = loader.rilua_mut();
         rilua::table_security::register_table_security(&mut lua).unwrap();
     }
-    env.exec("LeaveParty()").unwrap();
+    env.exec("C_PartyInfo.LeaveParty()").unwrap();
     if grouped {
         env.exec(
-            "InviteToGroup('Ada-Realm'); InviteToGroup('Bea-Realm'); InviteToGroup('Cy-Realm')",
+            "C_PartyInfo.InviteUnit('Ada-Realm'); C_PartyInfo.InviteUnit('Bea-Realm'); C_PartyInfo.InviteUnit('Cy-Realm')",
         )
         .unwrap();
     }
@@ -94,7 +94,7 @@ fn p1207_assistant_roles_are_individual_and_read_host_changes_live() {
     }
     env.exec("assert(not UnitIsGroupAssistant('party1')); assert(UnitIsGroupAssistant('party3'))")
         .unwrap();
-    env.exec("InviteToGroup('Ada-Other'); C_PartyInfo.PromoteToAssistant('Ada', false); assert(not UnitIsGroupAssistant('party1')); assert(not UnitIsGroupAssistant('party4'))")
+    env.exec("C_PartyInfo.InviteUnit('Ada-Other'); C_PartyInfo.PromoteToAssistant('Ada', false); assert(not UnitIsGroupAssistant('party1')); assert(not UnitIsGroupAssistant('party4'))")
         .unwrap();
 }
 
@@ -153,7 +153,7 @@ fn p1207_uninvite_removes_one_member_rebases_leader_and_notifies_live_roster() {
         C_PartyInfo.UninviteUnit('Cy-Realm', nil, true)
         assert(UnitIsGroupLeader('player'))
         C_PartyInfo.PromoteToAssistant('party1')
-        LeaveParty()
+        C_PartyInfo.LeaveParty()
         assert(not UnitIsGroupAssistant('player'))
     "#,
     )

@@ -139,6 +139,7 @@ fn test_get_num_group_members_zero_when_no_party() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_num_raid_members_zero_for_party_size_under_six() {
     let env = env();
     let count: i32 = env
@@ -156,6 +157,7 @@ fn test_get_num_raid_members_zero_for_party_size_under_six() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_num_raid_members_counts_raid_including_player() {
     let env = env();
     let count: i32 = env
@@ -233,6 +235,7 @@ fn test_get_raid_roster_info_covers_forced_party_raid_frames() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_num_party_members_matches_subgroup_count() {
     let env = env();
     let count: i32 = env
@@ -368,7 +371,7 @@ fn test_set_party_leader_to_party_member_updates_group_leader_queries() {
             r#"
             A_Admin.SetPartySize(2)
             A_Admin.SetPartyLeader(1)
-            return IsGroupLeader(), UnitIsGroupLeader("party1"), UnitIsGroupLeader("party2")
+            return UnitIsGroupLeader("player"), UnitIsGroupLeader("party1"), UnitIsGroupLeader("party2")
             "#,
         )
         .unwrap();
@@ -390,7 +393,7 @@ fn test_set_party_size_defaults_leadership_to_player() {
         .eval(
             r#"
             A_Admin.SetPartySize(2)
-            return IsGroupLeader(), UnitIsGroupLeader("party1")
+            return UnitIsGroupLeader("player"), UnitIsGroupLeader("party1")
             "#,
         )
         .unwrap();
@@ -413,7 +416,7 @@ fn test_set_party_leader_zero_restores_player_leadership() {
             A_Admin.SetPartySize(2)
             A_Admin.SetPartyLeader(1)
             A_Admin.SetPartyLeader(0)
-            return IsGroupLeader(), UnitIsGroupLeader("party1")
+            return UnitIsGroupLeader("player"), UnitIsGroupLeader("party1")
             "#,
         )
         .unwrap();
@@ -476,6 +479,7 @@ fn test_set_party_member_level_readable_via_unit_level() {
     assert_eq!(level, 70);
 }
 
+/// On Wrath an invited player must accept first.
 /// The seeded, padded and invited members stay at or below the level cap of the client.
 #[test]
 fn default_party_members_respect_the_level_cap() {
@@ -488,8 +492,15 @@ fn default_party_members_respect_the_level_cap() {
         A_Admin.SetPartySize(0)
         A_Admin.SetPartySize(1)
         assert(UnitLevel('party1') == {expected}, 'padded')
+        "#
+    ))
+    .unwrap();
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec(&format!(
+        r#"
         A_Admin.SetPartySize(0)
-        InviteToGroup('Newcomer')
+        local invite = C_PartyInfo.InviteUnit or InviteUnit
+        invite('Newcomer')
         assert(UnitLevel('party1') == {expected}, 'invited')
         "#
     ))

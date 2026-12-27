@@ -47,7 +47,7 @@ fn generated_lua_refresh_manifest_matches_current_file_contents() {
 
     assert_eq!(
         manifest.generated_files.len(),
-        3,
+        2,
         "refresh manifest should track every generated artifact explicitly"
     );
 

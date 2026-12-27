@@ -60,14 +60,16 @@ fn test_c_item_get_item_info_returns_nothing_for_unknown_positive_id() {
 }
 
 #[test]
-fn test_c_item_targeting_defaults_false() {
+fn the_use_spell_of_an_item_gives_its_class() {
     let env = env();
-    let (helpful, harmful): (bool, bool) = env
-        .eval("return C_Item.IsHelpfulItem(6948), C_Item.IsHarmfulItem(6948)")
-        .unwrap();
-
-    assert!(!helpful);
-    assert!(!harmful);
+    env.exec(
+        r#"
+        -- The Hearthstone has the caster as its target; item 25 has no use spell.
+        assert(C_Item.IsHelpfulItem(6948) == true and C_Item.IsHarmfulItem(6948) == false)
+        assert(C_Item.IsHelpfulItem(25) == false and C_Item.IsHarmfulItem(25) == false)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

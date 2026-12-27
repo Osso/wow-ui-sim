@@ -26,7 +26,8 @@ fn build_initial_frame(
         frame.has_fixed_frame_strata = true;
     }
     if should_preserve_object_type_name(widget_type, frame_type) {
-        frame.object_type_name = Some(frame_type.to_string());
+        let native = crate::xml::native_type_spelling(frame_type);
+        frame.object_type_name = Some(native.unwrap_or(frame_type).to_string());
     }
     apply_addon_ownership(state, parent_id, &mut frame)?;
     if let Some(user_id) = id {
@@ -41,17 +42,7 @@ fn initialize_created_frame(
     frame_id: u64,
 ) -> LuaResult<()> {
     install_default_children(state, widget_type, frame_id)?;
-    crate::lua_api::frame::methods::misc::group_timer::install_scenario_blob_methods(
-        state, frame_id,
-    )?;
     mark_loading_forbidden_object_table_scope(state, frame_id)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    crate::lua_api::globals::real::tabard_vendor::install_for_tabard_model(state, frame_id)?;
-    if widget_type == WidgetType::MessageFrame {
-        crate::lua_api::frame::methods::widgets::message_frame::install_message_frame_fields(
-            state, frame_id,
-        )?;
-    }
     Ok(())
 }
 

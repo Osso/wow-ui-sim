@@ -5,8 +5,7 @@
 //! `commodity_purchase_quote` capture, listings drain math, money flow,
 //! bag deposit, and the BID_ADDED / BIDS_UPDATED /
 //! OWNED_AUCTION_BIDDER_INFO_RECEIVED / COMMODITY_PRICE_UPDATED /
-//! COMMODITY_PRICE_UNAVAILABLE / COMMODITY_PURCHASE_SUCCEEDED /
-//! COMMODITY_PURCHASED event dispatch.
+//! COMMODITY_PRICE_UNAVAILABLE / COMMODITY_PURCHASE_SUCCEEDED event dispatch.
 //!
 //! Wrath, Era and Anniversary have no `C_AuctionHouse`: see `classic_auction_house`.
 #![cfg(any(modern_retail_api, feature = "client-mists"))]
@@ -19,8 +18,6 @@ use wow_ui_sim::lua_api::state::{
 
 const MOONCLOTH_ID: i32 = 14342;
 const STARTING_MONEY: i64 = 1_000_000;
-const BAG_INDEX: i32 = 4;
-const BAG_SLOT: i32 = 0;
 
 fn env_with_money() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -328,7 +325,7 @@ fn confirm_commodities_purchase_drains_listings_cheapest_first() {
 }
 
 #[test]
-fn confirm_commodities_purchase_deducts_money_and_fires_succeeded_purchased_events() {
+fn confirm_commodities_purchase_deducts_money_and_fires_succeeded_event() {
     let env = env_with_money();
     seed_commodity_listings(&env, &[(5, 100), (10, 150)]);
     let script = format!(
@@ -342,7 +339,7 @@ fn confirm_commodities_purchase_deducts_money_and_fires_succeeded_purchased_even
     );
     let (succeeded_count, purchased_count): (i32, i32) = env.eval(&script).unwrap();
     assert_eq!(succeeded_count, 1);
-    assert_eq!(purchased_count, 1);
+    assert_eq!(purchased_count, 0, "no client sends COMMODITY_PURCHASED");
 
     let state = env.state().borrow();
     let expected_total = 5 * 100 + 7 * 150;
@@ -351,6 +348,68 @@ fn confirm_commodities_purchase_deducts_money_and_fires_succeeded_purchased_even
         state.commodity_purchase_quote.is_none(),
         "Confirm clears the quote after committing"
     );
+}
+
+/// Confirms a purchase of `quantity` after a quote for 7 units; returns each auction event with
+/// its payload.
+fn confirm_events(env: &WowLuaEnv, quantity: i32) -> String {
+    env.eval(&format!(
+        r#"
+        C_AuctionHouse.StartCommoditiesPurchase(14342, 7)
+        local events = {{}}
+        local frame = CreateFrame("Frame")
+        for _, event in ipairs({{
+            "AUCTION_HOUSE_THROTTLED_MESSAGE_SENT",
+            "AUCTION_HOUSE_THROTTLED_MESSAGE_RESPONSE_RECEIVED",
+            "COMMODITY_PURCHASE_SUCCEEDED",
+            "COMMODITY_PURCHASE_FAILED",
+            "AUCTION_HOUSE_SHOW_COMMODITY_WON_NOTIFICATION",
+        }}) do
+            frame:RegisterEvent(event)
+        end
+        frame:SetScript("OnEvent", function(_, ...)
+            local values = {{ ... }}
+            for index = 1, #values do values[index] = tostring(values[index]) end
+            events[#events + 1] = table.concat(values, " ")
+        end)
+        C_AuctionHouse.ConfirmCommoditiesPurchase(14342, {quantity})
+        return table.concat(events, "\n")
+        "#
+    ))
+    .unwrap()
+}
+
+/// Order of the reply: clean room answer 287, part 3 (VERIFIED on Retail).
+#[test]
+fn confirm_commodities_purchase_sends_the_reply_events_in_order() {
+    let env = env_with_money();
+    seed_commodity_listings(&env, &[(20, 50)]);
+    let name = {
+        let state = env.state().borrow();
+        state
+            .item_info(MOONCLOTH_ID as u32)
+            .unwrap()
+            .name
+            .to_string()
+    };
+    let expected = [
+        "AUCTION_HOUSE_THROTTLED_MESSAGE_SENT".to_string(),
+        "AUCTION_HOUSE_THROTTLED_MESSAGE_RESPONSE_RECEIVED".to_string(),
+        "COMMODITY_PURCHASE_SUCCEEDED".to_string(),
+        format!("AUCTION_HOUSE_SHOW_COMMODITY_WON_NOTIFICATION {name} 7"),
+    ];
+    assert_eq!(confirm_events(&env, 7), expected.join("\n"));
+}
+
+/// The client tests the quote and sends no request (clean room answer 287, part 3).
+#[test]
+fn confirm_commodities_purchase_with_another_quantity_does_nothing() {
+    let env = env_with_money();
+    seed_commodity_listings(&env, &[(20, 50)]);
+    assert_eq!(confirm_events(&env, 6), "");
+    let state = env.state().borrow();
+    assert_eq!(state.player.money, STARTING_MONEY);
+    assert!(state.commodity_purchase_quote.is_some());
 }
 
 #[test]
@@ -363,12 +422,11 @@ fn confirm_commodities_purchase_deposits_into_player_bag() {
         .unwrap();
 
     let state = env.state().borrow();
-    let slot = state
-        .bag_items
-        .get(&(BAG_INDEX, BAG_SLOT))
-        .expect("commodity lands in deterministic deposit slot");
-    assert_eq!(slot.item_id, MOONCLOTH_ID as u32);
-    assert_eq!(slot.stack_count, 7);
+    let mut stacks = state.bag_items.values();
+    let stack = stacks
+        .find(|item| item.item_id == MOONCLOTH_ID as u32)
+        .expect("commodity lands in the bags");
+    assert_eq!(stack.stack_count, 7);
 }
 
 #[test]

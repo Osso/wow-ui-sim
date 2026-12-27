@@ -324,11 +324,11 @@ Fires a specific handler type (not OnEvent) on a specific widget:
 
 Used for OnClick, OnEnter, OnLeave, OnMouseDown, OnMouseUp, OnMouseWheel, OnKeyDown, etc.
 
-### FireEvent (Lua Global)
+### A_Admin.FireEvent
 
 **File:** `src/lua_api/globals/system_api.rs:156-195`
 
-A simulator utility function exposed to Lua as `FireEvent(event, ...)`. Performs the same dispatch as `fire_event_with_args` but from within Lua code. Useful for testing.
+A simulator function exposed to Lua as `A_Admin.FireEvent(event, ...)`. Retail, PTR and Forever have no global `FireEvent`; Classic clients also keep that name. Performs the same dispatch as `fire_event_with_args` but from within Lua code. Useful for testing.
 
 ### has_script_handler
 

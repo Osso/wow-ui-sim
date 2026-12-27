@@ -46,8 +46,8 @@ fn install_social_status_listener(env: &WowLuaEnv) {
         r#"
         assert(GetCVarDefault("socialUIEnabledClient") == "0")
         assert(GetCVar("socialUIEnabledClient") == "0")
-        assert(SetCVar("socialUIEnabledClient", "1") == false)
-        assert(C_CVar.SetCVar("socialUIEnabledClient", "1") == false)
+        assert(select('#', SetCVar("socialUIEnabledClient", "1")) == 0)
+        assert(select('#', C_CVar.SetCVar("socialUIEnabledClient", "1")) == 0)
         assert(GetCVar("socialUIEnabledClient") == "0")
         socialStatusUpdates = 0
         local listener = CreateFrame("Frame")
@@ -150,9 +150,9 @@ fn assert_disabled_friends_consumer(env: &WowLuaEnv) {
 fn original_friends_subframes_follow_native_social_cvar() {
     let env = setup();
     install_social_status_listener(&env);
-    assert!(env.set_native_cvar("socialUIEnabledClient", "1").unwrap());
+    env.set_native_cvar("socialUIEnabledClient", "1").unwrap();
     assert_enabled_friends_consumer(&env);
-    assert!(env.set_native_cvar("socialUIEnabledClient", "0").unwrap());
+    env.set_native_cvar("socialUIEnabledClient", "0").unwrap();
     assert_disabled_friends_consumer(&env);
 }
 
@@ -169,7 +169,7 @@ fn social_system_enabled_has_one_boolean_and_ignores_arguments() {
         "##,
     )
     .unwrap();
-    assert!(env.set_native_cvar("socialUIEnabledClient", "2").unwrap());
+    env.set_native_cvar("socialUIEnabledClient", "2").unwrap();
     env.exec(
         r##"
         assert(C_SocialUI.IsSystemEnabled() == true)

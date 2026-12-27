@@ -25,7 +25,8 @@ fn forever_delves_cvar_load_migrates_the_legacy_mapping_without_writing() {
     let original = seed(fixture.path(), LEGACY);
     let cvars = CVarStorage::with_session_wtf_path(fixture.path());
     assert_eq!(cvars.get(KEY).as_deref(), Some(ENCODED));
-    assert_eq!(cvars.get("unrelated").as_deref(), Some(LEGACY));
+    assert_eq!(cvars.get("unrelated"), None);
+    assert_eq!(cvars.get_entry("unrelated").as_deref(), Some(LEGACY));
     assert_eq!(cvars.get_default(KEY).as_deref(), Some(""));
     assert_eq!(
         std::fs::read_to_string(fixture.path().join("cvars.json")).unwrap(),

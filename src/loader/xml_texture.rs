@@ -68,7 +68,7 @@ fn generate_texture_source_code(texture: &crate::xml::TextureXml, is_mask: bool)
     code.push_str(&emit_atlas_code(texture, is_mask));
     code.push_str(&emit_tex_coords_code(texture));
     code.push_str(&emit_region_size("tex", texture.size.as_ref()));
-    code.push_str(intrinsic_file_size_code(texture));
+    code.push_str(&intrinsic_file_size_code(texture));
     code
 }
 
@@ -81,24 +81,33 @@ fn unsized_texture_has_free_axis(texture: &crate::xml::TextureXml) -> bool {
         })
 }
 
-fn intrinsic_file_size_code(texture: &crate::xml::TextureXml) -> &'static str {
+fn intrinsic_file_size_code(texture: &crate::xml::TextureXml) -> String {
     if texture.file.is_none()
         || texture.atlas.is_some()
         || texture.size.is_some()
         || texture.set_all_points == Some(true)
     {
-        return "";
+        return String::new();
     }
     // Without authored anchors the loader supplies SetAllPoints.
     let Some(anchors) = &texture.anchors else {
-        return "";
+        return String::new();
     };
-    match intrinsic_texture_axes(anchors) {
-        (true, true) => "\n        tex:SetSize(tex:GetFileWidth(), tex:GetFileHeight())\n        ",
-        (true, false) => "\n        tex:SetWidth(tex:GetFileWidth())\n        ",
-        (false, true) => "\n        tex:SetHeight(tex:GetFileHeight())\n        ",
-        (false, false) => "",
-    }
+    let set_size = match intrinsic_texture_axes(anchors) {
+        (true, true) => "tex:SetSize(width, height)",
+        (true, false) => "tex:SetWidth(width)",
+        (false, true) => "tex:SetHeight(height)",
+        (false, false) => return String::new(),
+    };
+    format!(
+        r#"
+        do
+            local __registry = GetGlobalEnvironment().debug.getregistry()
+            local width, height = __registry["__wow_texture_file_size"](tex)
+            {set_size}
+        end
+        "#
+    )
 }
 
 fn intrinsic_texture_axes(anchors: &crate::xml::AnchorsXml) -> (bool, bool) {
@@ -312,14 +321,13 @@ fn emit_masked_textures(
         .filter_map(|entry| entry.child_key.as_deref())
     {
         let path = resolve_masked_texture_key(key);
-        let warn = args.bind_unresolved_mask_warning();
+        let mask = args.bind_texture_masker();
         let key = escape_lua_string(key);
         code.push_str(&format!(
             r#"
         do
             local __found, __masked = pcall(function() return {path} end)
-            if __found and __masked then __masked:AddMaskTexture(tex)
-            else {warn}(tex, "{key}") end
+            {mask}(tex, __found and __masked or nil, "{key}")
         end
         "#,
         ));

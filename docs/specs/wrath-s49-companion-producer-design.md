@@ -46,7 +46,7 @@ S49 creature IDs91001/91002 are labelled host fixture data, **not** native creat
 ## Known gaps (current cycle)
 
 - [ ] Execute staged GetCompanionCooldown selectors and original consumer at PetPaperDollFrame.lua:429. Source-derived contract is accepted laptop request11 Q5; no executed RED/GREEN claim in this edit-only cycle.
-- [ ] Default spell-to-creature metadata remains unsupplied. Request11 Q2 identifies `Spell.effectMiscValue[0]`, pushed even when zero; cache holds only the name. `data/spells.rs::SpellInfo` and `src/bin/wow_cli/gen_spells.rs` do not retain that field, so the explicit host input remains. Q3/Q4 provide no authentic fixture pairs or values for spells458/23338. Missing metadata blocks populated default-catalog consumers, not explicit host-input tests. Original master oracle stays byte-identical.
+- [ ] Default spell-to-creature metadata remains unsupplied. Request11 Q2 identifies `Spell.effectMiscValue[0]`, pushed even when zero; cache holds only the name. `spells::SpellInfo` does not have that field, so the explicit host input remains. Q3/Q4 provide no authentic fixture pairs or values for spells458/23338. Missing metadata blocks populated default-catalog consumers, not explicit host-input tests. Original master oracle stays byte-identical.
 - [ ] Independent UnitHasRelicSlot and scrolling-edit cursorOffset errors remain visible. Do not hide them or weaken S49's unchanged final empty-error assertion.
 
 ## Cooldown scope and proof boundary

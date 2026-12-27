@@ -32,13 +32,13 @@ fn try_use_action_button_fires_cast_when_checking_from_down() {
     let cast_name: String = env
         .eval(
             r#"
-            A_Admin.SetActionSlot(1, 12345)
+            A_Admin.SetActionSlot(1, 19750)
             TryUseActionButton(_G.ActionButton1, true)
             return (UnitCastingInfo("player"))
             "#,
         )
         .unwrap();
-    assert_eq!(cast_name, "Spell 12345");
+    assert_eq!(cast_name, "Flash of Light");
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn try_use_action_button_skips_cast_when_not_from_down() {
     let cast_name: Option<String> = env
         .eval(
             r#"
-            A_Admin.SetActionSlot(1, 12345)
+            A_Admin.SetActionSlot(1, 19750)
             TryUseActionButton(_G.ActionButton1, false)
             return (UnitCastingInfo("player"))
             "#,
@@ -65,14 +65,14 @@ fn action_button_down_pushes_state_and_fires_cast() {
     let (state_after, cast_name): (String, String) = env
         .eval(
             r#"
-            A_Admin.SetActionSlot(1, 4242)
+            A_Admin.SetActionSlot(1, 19750)
             ActionButtonDown(1)
             return _G.ActionButton1:GetButtonState(), (UnitCastingInfo("player"))
             "#,
         )
         .unwrap();
     assert_eq!(state_after, "PUSHED");
-    assert_eq!(cast_name, "Spell 4242");
+    assert_eq!(cast_name, "Flash of Light");
 }
 
 #[test]
@@ -82,7 +82,7 @@ fn action_button_up_releases_pushed_state() {
     let state_after: String = env
         .eval(
             r#"
-            A_Admin.SetActionSlot(1, 4242)
+            A_Admin.SetActionSlot(1, 19750)
             ActionButtonDown(1)
             ActionButtonUp(1)
             return _G.ActionButton1:GetButtonState()
@@ -118,7 +118,7 @@ fn action_button_up_only_acts_when_currently_pushed() {
     let state_after: String = env
         .eval(
             r#"
-            A_Admin.SetActionSlot(1, 4242)
+            A_Admin.SetActionSlot(1, 19750)
             ActionButtonUp(1)
             return _G.ActionButton1:GetButtonState()
             "#,
@@ -139,13 +139,13 @@ fn multi_action_button_down_dispatches_via_action_buttons_table() {
             btn.action = 13
             btn:SetButtonState("NORMAL")
             bar.actionButtons = { [1] = btn }
-            A_Admin.SetActionSlot(13, 7777)
+            A_Admin.SetActionSlot(13, 19750)
             MultiActionButtonDown("MultiBarBottomLeft", 1)
             return (UnitCastingInfo("player"))
             "#,
         )
         .unwrap();
-    assert_eq!(cast_name, "Spell 7777");
+    assert_eq!(cast_name, "Flash of Light");
 }
 
 #[test]
@@ -159,7 +159,7 @@ fn multi_action_button_up_releases_pushed_state() {
             btn.action = 13
             btn:SetButtonState("NORMAL")
             bar.actionButtons = { [1] = btn }
-            A_Admin.SetActionSlot(13, 7777)
+            A_Admin.SetActionSlot(13, 19750)
             MultiActionButtonDown("MultiBarBottomLeft", 1)
             MultiActionButtonUp("MultiBarBottomLeft", 1)
             return btn:GetButtonState()
@@ -177,13 +177,13 @@ fn extra_action_button_key_down_fires_cast() {
     let cast_name: String = env
         .eval(
             r#"
-            A_Admin.SetActionSlot(169, 9999)
+            A_Admin.SetActionSlot(169, 19750)
             ExtraActionButtonKey(1, true)
             return (UnitCastingInfo("player"))
             "#,
         )
         .unwrap();
-    assert_eq!(cast_name, "Spell 9999");
+    assert_eq!(cast_name, "Flash of Light");
 }
 
 #[test]
@@ -193,7 +193,7 @@ fn extra_action_button_key_up_releases_pushed_state() {
     let state_after: String = env
         .eval(
             r#"
-            A_Admin.SetActionSlot(169, 9999)
+            A_Admin.SetActionSlot(169, 19750)
             ExtraActionButtonKey(1, true)
             ExtraActionButtonKey(1, false)
             return _G.ExtraActionButton1:GetButtonState()

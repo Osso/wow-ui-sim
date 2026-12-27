@@ -63,12 +63,12 @@ fn get_enhanced_conduit(state: &mut LuaState) -> LuaResult<u32> {
     };
     let (item_level, quality) = rank_properties(original_rank);
     let tooltip = compose_tooltip(state, TOOLTIP_TYPE_CONDUIT, None);
-    if let Some(spell) = crate::spells::get_spell(spell_id) {
+    if let Some(name) = crate::spell_lookup::get_spell_name(spell_id) {
         append_line(
             state,
             tooltip,
             LINE_TYPE_SPELL_NAME,
-            spell.name,
+            name,
             Some(item_quality_color(quality)),
         );
     }

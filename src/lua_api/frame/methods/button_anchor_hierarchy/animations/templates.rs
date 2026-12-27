@@ -1,12 +1,15 @@
 //! Validate factory templates before allocation and apply them after registration.
 use crate::loader::helpers_anim::{
+    generate_animation_attributes_code, generate_animation_content_code,
     generate_animation_group_template_code, generate_animation_on_load_code,
-    generate_animation_template_code,
 };
+use crate::lua_api::animation::AnimationType;
 use crate::lua_api::globals::create_frame::validate_optional_child_template;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::warnings::queue_operation_warning_state;
-use crate::xml::{AnimationXml, find_animation_factory_node, xml_template_names};
+use crate::xml::{
+    AnimationXml, animation_factory_layers, find_animation_factory_node, xml_template_names,
+};
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaError, LuaResult, Val, runtime_error};
 
@@ -57,7 +60,14 @@ pub(super) fn apply_factory_template(
     state: &mut LuaState,
     template: FactoryTemplate,
     animation: Val,
+    anim_type: AnimationType,
 ) -> LuaResult<()> {
+    let layers = animation_factory_layers(&template.key, &template.node);
+    let attributes = compile_template(
+        state,
+        &generate_animation_attributes_code(&layers, anim_type),
+    )?;
+    run_template_chunk(state, attributes, animation)?;
     apply_factory_node(state, &template, animation)?;
     let on_load = compile_template(state, &generate_animation_on_load_code())?;
     run_template_chunk(state, on_load, animation)
@@ -71,14 +81,14 @@ fn apply_factory_node(
     borrow_state_mut(state)?
         .active_animation_template_nodes
         .insert(template.key.clone());
-    let result = apply_factory_node_properties(state, template, animation);
+    let result = apply_factory_node_content(state, template, animation);
     borrow_state_mut(state)?
         .active_animation_template_nodes
         .remove(&template.key);
     result
 }
 
-fn apply_factory_node_properties(
+fn apply_factory_node_content(
     state: &mut LuaState,
     template: &FactoryTemplate,
     animation: Val,
@@ -86,7 +96,7 @@ fn apply_factory_node_properties(
     for name in xml_template_names(template.node.inherits.as_deref()) {
         apply_factory_parent(state, name, animation)?;
     }
-    let code = generate_animation_template_code(&template.node);
+    let code = generate_animation_content_code(&template.node);
     let function = compile_template(state, &code)?;
     run_template_chunk(state, function, animation)
 }
@@ -144,12 +154,12 @@ pub(super) fn apply_template(
 }
 
 fn run_template_chunk(state: &mut LuaState, function: Function, animation: Val) -> LuaResult<()> {
-    let evaluate =
-        crate::lua_api::globals::loader_script_bindings::evaluate_xml_wrapper_value(state);
+    let [evaluate, accept, set_binding] =
+        crate::lua_api::globals::loader_script_bindings::xml_helper_values(state);
     crate::lua_api::script_helpers::call_void_function_state(
         state,
         Val::Function(function.gc_ref()),
-        &[animation, evaluate],
+        &[animation, evaluate, accept, set_binding],
     )
     .map_err(runtime_error)
 }

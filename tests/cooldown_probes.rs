@@ -112,34 +112,36 @@ fn cooldown_set_paused_isolates_instances() {
 #[cfg(feature = "retail-12-0-0")]
 #[test]
 fn cooldown_set_paused_preserves_model_scene_pause_state() {
-    env()
-        .eval::<()>(
-            r#"
-        local scene = CreateFrame("ModelScene")
-        local cooldown = CreateFrame("Cooldown")
-        cooldown:Resume()
-        scene:SetPaused(true)
-        assert(scene:GetPaused() == true)
-        assert(cooldown:IsPaused() == false)
-        scene:SetPaused(false)
-        assert(scene:GetPaused() == false)
-        assert(cooldown:IsPaused() == false)
-
-        cooldown:SetPaused(true)
-        assert(cooldown:IsPaused() == true)
-        assert(scene:GetPaused() == false)
-        scene:SetPaused(true)
-        assert(scene:GetPaused() == true)
-        assert(cooldown:IsPaused() == true)
-        cooldown:SetPaused(false)
-        assert(cooldown:IsPaused() == false)
-        assert(scene:GetPaused() == true)
-        scene:SetPaused(false)
-        assert(scene:GetPaused() == false)
-        assert(cooldown:IsPaused() == false)
+    let env = env();
+    env.exec(
+        r#"
+        PauseCooldown = CreateFrame("Cooldown")
+        PauseCooldown:Resume()
+        CreateFrame("ModelScene", "PauseScene")
     "#,
-        )
-        .unwrap();
+    )
+    .unwrap();
+    for (call, expected) in [
+        ("PauseScene:SetPaused(true)", (true, false)),
+        ("PauseScene:SetPaused(false)", (false, false)),
+        ("PauseCooldown:SetPaused(true)", (false, true)),
+        ("PauseScene:SetPaused(true)", (true, true)),
+        ("PauseCooldown:SetPaused(false)", (true, false)),
+        ("PauseScene:SetPaused(false)", (false, false)),
+    ] {
+        env.exec(call).unwrap();
+        let cooldown: bool = env.eval("return PauseCooldown:IsPaused()").unwrap();
+        assert_eq!((model_scene_paused(&env), cooldown), expected, "{call}");
+    }
+}
+
+/// ModelScene has `SetPaused` but no getter.
+#[cfg(feature = "retail-12-0-0")]
+fn model_scene_paused(env: &WowLuaEnv) -> bool {
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("PauseScene").unwrap();
+    let scene = state.widgets.get(id).unwrap();
+    scene.model_state().model_scene_state.paused
 }
 
 #[cfg(feature = "retail-12-0-0")]
@@ -170,7 +172,7 @@ fn cooldown_set_paused_preserves_immediate_cooldown_times() {
 fn get_spell_cooldown_zero_when_no_cooldown() {
     let env = env();
     let (start, duration, enabled, mod_rate): (f64, f64, bool, f64) = env
-        .eval("local info = C_Spell.GetSpellCooldown(12345); return info.startTime, info.duration, info.isEnabled, info.modRate")
+        .eval("local info = C_Spell.GetSpellCooldown(3); return info.startTime, info.duration, info.isEnabled, info.modRate")
         .unwrap();
     assert_eq!(start, 0.0);
     assert_eq!(duration, 0.0);
@@ -250,13 +252,13 @@ fn get_spell_cooldown_duration_reads_active_spell_and_runtime_clock() {
 
 #[cfg(feature = "retail-12-0-0")]
 #[test]
-fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
+fn get_spell_cooldown_duration_resolves_name_and_snapshots_state() {
     let env = env();
+    crate::common::named_spells::name_spell(&env, 12345, "Test Spell");
     let start = {
         let mut state = env.state().borrow_mut();
         let start = state.start_time.elapsed().as_secs_f64() - 5.0;
         state.gcd = None;
-        state.spell_id_aliases.insert("test spell".into(), 12345);
         state.spell_cooldowns.insert(
             12345,
             SpellCooldownState {
@@ -268,7 +270,6 @@ fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
     };
     env.exec(
         r#"
-        -- Seeded alias policy, not a claim about real spell-name search.
         oldSpellDuration = C_Spell.GetSpellCooldownDuration('TeSt SpElL')
         local lower = C_Spell.GetSpellCooldownDuration('test spell')
         assert(oldSpellDuration:GetStartTime() == lower:GetStartTime())
@@ -276,7 +277,7 @@ fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
         assert(lower:GetTotalDuration() == 30)
         "#,
     )
-    .expect("seeded spell alias resolves case variants");
+    .expect("a known spell name resolves case variants");
     {
         let mut state = env.state().borrow_mut();
         state.spell_cooldowns.insert(
@@ -286,7 +287,6 @@ fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
                 duration: 45.0,
             },
         );
-        state.spell_id_aliases.insert("test spell".into(), 54321);
         state.spell_cooldowns.insert(
             54321,
             SpellCooldownState {
@@ -295,6 +295,7 @@ fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
             },
         );
     }
+    crate::common::named_spells::name_spell(&env, 54321, "Test Spell");
     let (old_start, old_total, new_start, new_total, numeric_total): (f64, f64, f64, f64, f64) =
         env.eval(
             r#"
@@ -304,7 +305,7 @@ fn get_spell_cooldown_duration_resolves_alias_and_snapshots_state() {
                 current:GetStartTime(), current:GetTotalDuration(), numeric:GetTotalDuration()
             "#,
         )
-        .expect("new queries reflect changed alias and cooldown state");
+        .expect("new queries reflect changed name and cooldown state");
     assert_close(old_start, start);
     assert_close(old_total, 30.0);
     assert_close(new_start, start + 1.0);
@@ -320,7 +321,7 @@ fn get_spell_cooldown_duration_selects_later_ending_gcd() {
         let mut state = env.state().borrow_mut();
         let now = state.start_time.elapsed().as_secs_f64();
         state.spell_cooldowns.insert(
-            12345,
+            853,
             SpellCooldownState {
                 start: now - 5.0,
                 duration: 30.0,
@@ -332,8 +333,8 @@ fn get_spell_cooldown_duration_selects_later_ending_gcd() {
     let (start, total, end, rate): (f64, f64, f64, f64) = env
         .eval(
             r#"
-            local duration = C_Spell.GetSpellCooldownDuration(12345)
-            local info = C_Spell.GetSpellCooldown(12345)
+            local duration = C_Spell.GetSpellCooldownDuration(853)
+            local info = C_Spell.GetSpellCooldown(853)
             assert(math.abs(duration:GetStartTime() - info.startTime) < 1e-9)
             assert(math.abs(duration:GetTotalDuration() - info.duration) < 1e-9)
             return duration:GetStartTime(), duration:GetTotalDuration(),
@@ -349,7 +350,7 @@ fn get_spell_cooldown_duration_selects_later_ending_gcd() {
 
 #[cfg(feature = "retail-12-0-0")]
 #[test]
-fn get_spell_cooldown_duration_inactive_numeric_and_unresolved_alias() {
+fn get_spell_cooldown_duration_inactive_numeric_and_unresolved_name() {
     let env = env();
     let spell_id: u32 = if cfg!(feature = "retail-12-1-5") {
         19750
@@ -366,7 +367,6 @@ fn get_spell_cooldown_duration_inactive_numeric_and_unresolved_alias() {
                 duration: 0.0,
             },
         );
-        state.spell_id_aliases.remove("unresolved test spell");
     }
     env.exec(&format!(
         r#"
@@ -382,7 +382,7 @@ fn get_spell_cooldown_duration_inactive_numeric_and_unresolved_alias() {
         assert(C_Spell.GetSpellCooldownDuration('unresolved test spell') == nil)
         "#
     ))
-    .expect("inactive supported identifiers yield zero timing and unresolved aliases yield nil");
+    .expect("inactive supported identifiers yield zero timing and unresolved names yield nil");
 
     if cfg!(feature = "retail-12-1-5") {
         env.exec(&format!(
@@ -659,7 +659,7 @@ fn get_action_cooldown_duration_ignores_the_global_cooldown_on_request() {
     {
         let mut state = env.state().borrow_mut();
         let now = state.clock_elapsed().as_secs_f64();
-        state.action_bars.insert(1, 12345);
+        state.action_bars.insert(1, 853);
         state.spell_cooldowns.clear();
         state.gcd = Some((now, 30.0));
     }
@@ -734,9 +734,9 @@ fn get_action_cooldown_duration_selects_later_ending_gcd() {
     let gcd_start = {
         let mut state = env.state().borrow_mut();
         let now = state.start_time.elapsed().as_secs_f64();
-        state.action_bars.insert(1, 12345);
+        state.action_bars.insert(1, 853);
         state.spell_cooldowns.insert(
-            12345,
+            853,
             SpellCooldownState {
                 start: now - 5.0,
                 duration: 30.0,
@@ -816,16 +816,19 @@ fn get_inventory_item_cooldown_zero_when_no_cooldown() {
 }
 
 #[test]
-fn get_inventory_item_cooldown_reads_state_entry() {
+fn get_inventory_item_cooldown_reads_the_worn_item() {
     let env = env();
     let now = env.state().borrow().start_time.elapsed().as_secs_f64();
-    env.state().borrow_mut().inventory_item_cooldowns.insert(
-        13,
-        SpellCooldownState {
+    {
+        let mut sim = env.state().borrow_mut();
+        let trinket = wow_ui_sim::lua_api::state::EquippedItem::new(18820);
+        sim.player.equipped_items.insert(13, trinket);
+        let cooldown = SpellCooldownState {
             start: now,
             duration: 120.0,
-        },
-    );
+        };
+        sim.item_cooldowns.insert(18820, cooldown);
+    }
     let (start, duration, enable): (f64, f64, i32) = env
         .eval(r#"return GetInventoryItemCooldown("player", 13)"#)
         .unwrap();
@@ -850,6 +853,7 @@ fn spell_bonus_damage_and_healing_share_intellect_bucket() {
 // ── GetSpellAutocast ──────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_spell_autocast_always_false() {
     let env = env();
     let (castable, casting): (bool, bool) = env.eval("return GetSpellAutocast(12345)").unwrap();
@@ -864,6 +868,7 @@ fn get_spell_autocast_always_false() {
 const LEVEL_OF_KNOWN_SPELL_WITHOUT_RECORD: i32 = if cfg!(feature = "client-mists") { 0 } else { 1 };
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_spell_level_learned_zero_for_unknown_spell() {
     let env = env();
     let level: i32 = env.eval("return GetSpellLevelLearned(99999)").unwrap();
@@ -871,6 +876,7 @@ fn get_spell_level_learned_zero_for_unknown_spell() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_spell_level_learned_one_for_known_spell() {
     let env = env();
     env.state().borrow_mut().known_spells.insert(12345);

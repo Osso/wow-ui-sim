@@ -6,6 +6,10 @@
 
 `A_Admin.SetGuildChallenges(rows?)` replaces the supplied challenge rows (`challengeType`, `current`, `max`, `gold`, `maxGold`); nil clears them. Forever sends `GUILD_CHALLENGE_UPDATED()` after storage (INFERRED R88h257). The event has no declared payload (VERIFIED `GuildInfoDocumentation.lua:463–467`). Forever `GetNumGuildChallenges()` and `GetGuildChallengeInfo(ordinal)` scan physical slot IDs 0–5 in ascending order, include only `max > 0`, and return the selected physical ID and four values; an invalid or unmatched one-based ordinal returns no values (VERIFIED R88h257 getter evidence). Native category population, event timing and equal-write suppression are UNKNOWN.
 
+### A_Admin.SetGuildClubId(id?)
+
+Sets the club ID of the player's guild. `C_Club.GetGuildClubId()` returns it on every client, `C_GuildInfo.GetClubId()` on the clients that have it, and the guild club of `C_Club` moves to this ID with its members and streams. Nil or an empty string restores the ID of the scenario, `"guild-0"`. Without a guild there is no club ID. The function sends no event.
+
 ### A_Admin.SetGuildEventsEnabled(enabled)
 
 Sets the Boolean returned by `C_GuildInfo.AreGuildEventsEnabled()` on every client except Wrath. It defaults to `false` until the host supplies availability.

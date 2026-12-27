@@ -11,8 +11,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{ScriptBinding, remove_script_binding, set_script_binding};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
-use sim_addon_source::SET_SCRIPT_BINDING_GLOBAL;
+use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
 
 /// W13: compiles `return function(<args>) <body> end` in the caller's
 /// environment, protected-calls it once (discarding extra results) and
@@ -21,40 +20,48 @@ use sim_addon_source::SET_SCRIPT_BINDING_GLOBAL;
 /// never look it up by name (their scoped fenv has only `unpack`, so
 /// `debug.getregistry()` fails); host chunks receive it as a local
 /// argument from Rust instead. See `EVALUATE_SCRIPT_LOCAL` in
-/// `loader::helpers`.
+/// `loader::helpers`. Not registered on profiles without the native wrapper.
 pub const EVALUATE_SCRIPT_REGISTRY_KEY: &str = "__wow_uisim_evaluate_xml_wrapper";
 
-/// The registry-held evaluate helper, for passing to host chunks as an
-/// argument. Returns `Val::Nil` on profiles without the native wrapper.
-pub(crate) fn evaluate_xml_wrapper_value(state: &mut LuaState) -> Val {
-    crate::lua_api::methods::registry_get(state, EVALUATE_SCRIPT_REGISTRY_KEY)
+const ACCEPT_SCRIPT_REGISTRY_KEY: &str = "__wow_uisim_accept_xml_script";
+const SET_SCRIPT_BINDING_REGISTRY_KEY: &str = "__wow_uisim_set_script_binding";
+
+/// The helpers that a generated chunk receives after its own argument, in the order of
+/// `loader::helpers::XML_HELPER_LOCALS`. The registry holds them, so no addon sees them.
+pub(crate) fn xml_helper_values(state: &mut LuaState) -> [Val; 3] {
+    [
+        EVALUATE_SCRIPT_REGISTRY_KEY,
+        ACCEPT_SCRIPT_REGISTRY_KEY,
+        SET_SCRIPT_BINDING_REGISTRY_KEY,
+    ]
+    .map(|key| crate::lua_api::methods::registry_get(state, key))
 }
 
-/// Generated chunks call this when `HasScript` rejects a tooltip script.
-pub(crate) const REJECT_XML_SCRIPT_GLOBAL: &str = "__wow_uisim_reject_xml_script";
-
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, SET_SCRIPT_BINDING_GLOBAL, set_script_binding_global)?;
-    LuaApiMut::register_function(lua, REJECT_XML_SCRIPT_GLOBAL, reject_xml_script_global)?;
+    let state = lua.state_mut();
+    register_private(state, ACCEPT_SCRIPT_REGISTRY_KEY, accept_xml_script);
+    register_private(
+        state,
+        SET_SCRIPT_BINDING_REGISTRY_KEY,
+        set_script_binding_from_xml,
+    );
     if crate::loader::helpers::uses_native_xml_wrapper_text() {
-        register_evaluate_xml_wrapper(lua)?;
+        register_private(
+            state,
+            EVALUATE_SCRIPT_REGISTRY_KEY,
+            evaluate_xml_wrapper_global,
+        );
     }
     Ok(())
 }
 
-fn register_evaluate_xml_wrapper(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let state = lua.state_mut();
-    let closure = rilua::vm::closure::Closure::Rust(rilua::vm::closure::RustClosure::new(
-        evaluate_xml_wrapper_global,
-        EVALUATE_SCRIPT_REGISTRY_KEY,
-    ));
-    let closure_ref = state.gc.alloc_closure(closure);
-    registry_set(
-        state,
-        EVALUATE_SCRIPT_REGISTRY_KEY,
-        Val::Function(closure_ref),
-    );
-    Ok(())
+/// Holds a helper of the generated chunks in the registry.
+fn register_private(state: &mut LuaState, key: &'static str, function: RustFn) {
+    let closure = rilua::vm::closure::RustClosure::new(function, key);
+    let closure_ref = state
+        .gc
+        .alloc_closure(rilua::vm::closure::Closure::Rust(closure));
+    registry_set(state, key, Val::Function(closure_ref));
 }
 
 fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
@@ -234,19 +241,20 @@ fn current_function_env_info(state: &mut LuaState) -> Option<CallerEnv> {
         })
 }
 
-fn reject_xml_script_global(state: &mut LuaState) -> LuaResult<u32> {
+fn accept_xml_script(state: &mut LuaState) -> LuaResult<u32> {
     let frame_id = frame_id_from_stack(state, 1)?;
     let handler_name = val_to_string(state, stack_val(state, 2))
-        .ok_or_else(|| runtime_error("reject xml script: handler name required"))?;
-    crate::lua_api::frame::methods::text_attribute_event::accept_xml_script(
+        .ok_or_else(|| runtime_error("accept xml script: handler name required"))?;
+    let accepted = crate::lua_api::frame::methods::text_attribute_event::accept_xml_script(
         state,
         frame_id,
         &handler_name,
-    );
-    Ok(0)
+    )?;
+    state.push(Val::Bool(accepted));
+    Ok(1)
 }
 
-fn set_script_binding_global(state: &mut LuaState) -> LuaResult<u32> {
+fn set_script_binding_from_xml(state: &mut LuaState) -> LuaResult<u32> {
     let frame_id = frame_id_from_stack(state, 1)?;
     let handler_name = val_to_string(state, stack_val(state, 2))
         .ok_or_else(|| runtime_error("set script binding: handler name required"))?;

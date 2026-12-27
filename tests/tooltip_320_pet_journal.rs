@@ -146,9 +146,7 @@ fn locked_loadout_assignment_is_rejected_and_unlocked_assignment_succeeds() {
         assert(lockedAfterLearn == false, 'slot 1 must unlock after learning 119467')
         C_PetJournal.SetPetLoadOutInfo(1, ids[1])
         assert(C_PetJournal.GetPetLoadOutInfo(1) == ids[1], 'unlocked slot 1 rejected a pet')
-        -- The seeded digit-string identity alias resolves through the
-        -- shared spell identifier resolver (tooltip-320 side effect).
-        assert(C_Spell.GetSpellIDForSpellIdentifier('119467') == 119467, 'seeded 119467 alias missing')
+        assert(C_Spell.GetSpellIDForSpellIdentifier('119467') == 119467, 'number text')
         "#,
     );
 }

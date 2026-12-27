@@ -177,10 +177,14 @@ pub(crate) fn object_type_name(frame: &crate::widget::Frame) -> &str {
     if matches!(frame.widget_type, crate::widget::WidgetType::WorldFrame) {
         return "Frame";
     }
-    frame
-        .object_type_name
-        .as_deref()
-        .unwrap_or_else(|| frame.widget_type.as_str())
+    match frame.object_type_name.as_deref() {
+        // `CreateFrame` knows the type by another name (clean room answer 238).
+        Some("Checkout") if crate::client_profile::ACTIVE.shares_retail_12_api() => {
+            "BlizzardCheckout"
+        }
+        Some(name) => name,
+        None => frame.widget_type.as_str(),
+    }
 }
 
 pub fn get_object_type(state: &mut LuaState) -> LuaResult<u32> {

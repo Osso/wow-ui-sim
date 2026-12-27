@@ -24,6 +24,7 @@ fn toggle_character_flips_open_state() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn toggle_spell_book_roundtrips() {
     let env = env();
     env.exec("ToggleSpellBook()").unwrap();
@@ -31,6 +32,7 @@ fn toggle_spell_book_roundtrips() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn toggle_talent_frame_roundtrips() {
     let env = env();
     env.exec("ToggleTalentFrame()").unwrap();
@@ -82,6 +84,7 @@ fn toggle_help_frame_roundtrips() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn toggle_social_panel_roundtrips() {
     let env = env();
     env.exec(r#"CreateFrame("Frame", "FriendsFrame"); FriendsFrame:Hide()"#)

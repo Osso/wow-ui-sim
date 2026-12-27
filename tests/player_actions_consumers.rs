@@ -34,10 +34,11 @@ const FOLLOW_AND_DISMOUNT: &str = r#"
     assert(#begins == 2 and begins[2] == leader, "names match case-insensitively unless exact")
 
     A_Admin.SetMounted(true)
+    assert(IsMounted() and displays == 1)
     Dismount()
-    assert(not IsMounted() and displays == 1)
+    assert(not IsMounted() and displays == 2)
     Dismount()
-    assert(displays == 1, "dismounting on foot changes nothing")
+    assert(displays == 2, "dismounting on foot changes nothing")
     return true
 "#;
 

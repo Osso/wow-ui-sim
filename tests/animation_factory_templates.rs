@@ -1,4 +1,5 @@
 //! Real TOC/XML animation templates and CreateAnimation item 43 boundaries.
+use crate::common::{blizzard_ui_dir, load_blizzard_addon_lua_files};
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -370,6 +371,42 @@ fn animation_templates_apply_flipbook_properties_without_changing_requested_type
     .unwrap();
 }
 
+/// A plain Animation has no method for the attributes of the other types.
+#[test]
+fn a_plain_animation_takes_only_the_common_attributes_of_a_typed_template() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(
+        &env,
+        r#"<Ui>
+      <Alpha name="FactoryPlainAlpha" virtual="true" duration="2" fromAlpha="0" toAlpha="1"/>
+      <Translation name="FactoryPlainTranslation" virtual="true" duration="2" offsetX="5" offsetY="6"/>
+      <TextureCoordTranslation name="FactoryPlainCoord" virtual="true" duration="2" offsetX="1" offsetY="1"/>
+      <Scale name="FactoryPlainScale" virtual="true" duration="2" fromScaleX="1" fromScaleY="1"
+         toScaleX="2" toScaleY="2"><Origin point="TOP"/></Scale>
+      <Rotation name="FactoryPlainRotation" virtual="true" duration="2" degrees="90"/>
+      <VertexColor name="FactoryPlainColor" virtual="true" duration="2">
+        <StartColor r="1" g="0" b="0"/><EndColor r="0" g="1" b="0"/>
+      </VertexColor>
+      <Path name="FactoryPlainPath" virtual="true" duration="2" curve="SMOOTH">
+        <ControlPoints><ControlPoint offsetX="1" offsetY="2"/></ControlPoints>
+      </Path>
+    </Ui>"#,
+    );
+    env.exec(
+        r#"
+      local g = CreateFrame("Frame"):CreateAnimationGroup()
+      for _, kind in ipairs({ "Alpha", "Translation", "Coord", "Scale", "Rotation", "Color", "Path" }) do
+        local plain = g:CreateAnimation(nil, nil, "FactoryPlain" .. kind)
+        assert(plain:GetObjectType() == "Animation" and plain:GetDuration() == 2, kind)
+      end
+      local x, y = g:CreateAnimation("Translation", nil, "FactoryPlainTranslation"):GetOffset()
+      assert(x == 5 and y == 6)
+      assert(g:CreateAnimation("Rotation", nil, "FactoryPlainRotation"):GetDegrees() == 90)
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn animation_template_registry_is_cleared_for_a_new_environment() {
     {
@@ -389,4 +426,54 @@ fn animation_template_registry_is_cleared_for_a_new_environment() {
     "#,
     )
     .unwrap();
+}
+
+const STOCK_OFFSET_XML: &str = r#"<Ui>
+      <Frame name="OffsetFixture" parent="UIParent">
+        <Size x="10" y="10"/>
+        <Anchors><Anchor point="CENTER"/></Anchors>
+        <Animations><AnimationGroup parentKey="Swing">
+          <Animation parentKey="Move" inherits="PointsOffsetAnimationTemplate" duration="1">
+            <KeyValues><KeyValue key="offsetFromX" value="-30" type="number"/></KeyValues>
+          </Animation>
+        </AnimationGroup></Animations>
+      </Frame>
+    </Ui>"#;
+
+const CHECK_STOCK_OFFSET: &str = r#"
+      local swing = OffsetFixture.Swing
+      -- On its own frame: its OnUpdate runs too, although its group does not play.
+      local made = CreateFrame("Frame"):CreateAnimationGroup():CreateAnimation("Animation", nil, "PointsOffsetAnimationTemplate")
+      for name, method in pairs(PointsOffsetAnimationMixin) do
+        assert(swing.Move[name] == method and made[name] == method, name)
+      end
+      local x, y = swing.Move:GetOffsetFrom()
+      assert(x == -30 and y == 0, "the key value of the instance is not kept")
+      swing:Play()
+"#;
+
+/// `Blizzard_EncounterWarnings` moves its text and icons with this template.
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn the_stock_points_offset_template_gives_its_mixin_and_moves_the_target() {
+    let env = WowLuaEnv::new().unwrap();
+    let ui = blizzard_ui_dir();
+    load_blizzard_addon_lua_files(&env, &ui, "Blizzard_SharedXMLBase", &["MathUtil.lua"]);
+    load_blizzard_addon_lua_files(&env, &ui, "Blizzard_SharedXML", &["AnimationTemplates.lua"]);
+    let stock = ui.join("Blizzard_SharedXML/AnimationTemplates.xml");
+    let templates = std::fs::read_to_string(&stock).unwrap();
+    let start = templates
+        .find("<Animation name=\"PointsOffsetAnimationTemplate\"")
+        .unwrap();
+    let end = start + templates[start..].find("</Animation>").unwrap() + "</Animation>".len();
+    let _templates = load_fixture(&env, &format!("<Ui>{}</Ui>", &templates[start..end]));
+    let _fixture = load_fixture(&env, STOCK_OFFSET_XML);
+    env.exec(CHECK_STOCK_OFFSET).unwrap();
+    // The OnUpdate of the animation reads the progress of the tick before.
+    env.fire_on_update(0.5).unwrap();
+    env.fire_on_update(0.0).unwrap();
+    let x: f64 = env
+        .eval("return (select(4, OffsetFixture:GetPoint(1)))")
+        .unwrap();
+    assert_eq!(x, -15.0, "the target must be half way");
 }

@@ -1,0 +1,91 @@
+//! The generated spell texts mark their amounts as `${14000}`, `${280:360}`, `$#12s` and `$/10;#12s`.
+//! No Lua function may return such a mark: each one gives the text to the resolver.
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+macro_rules! item_spells {
+    ($client:literal) => {
+        include_str!(concat!(
+            "../data/item_effect_texts/",
+            $client,
+            "-spells.tsv"
+        ))
+    };
+}
+
+#[cfg(feature = "client-retail")]
+const ITEM_SPELLS: &str = item_spells!("retail");
+#[cfg(feature = "client-ptr")]
+const ITEM_SPELLS: &str = item_spells!("ptr");
+#[cfg(feature = "client-wowforever")]
+const ITEM_SPELLS: &str = item_spells!("wowforever");
+#[cfg(feature = "client-mists")]
+const ITEM_SPELLS: &str = item_spells!("mists");
+#[cfg(feature = "client-wrath")]
+const ITEM_SPELLS: &str = item_spells!("wrath");
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+const ITEM_SPELLS: &str = item_spells!("era");
+
+fn marked_spells() -> Vec<u32> {
+    let marked: Vec<u32> = ITEM_SPELLS
+        .lines()
+        .filter(|row| ["${", "$#", ";#"].iter().any(|mark| row.contains(mark)))
+        .map(|row| row.split('\t').next().unwrap().parse().expect("spell ID"))
+        .collect();
+    assert!(!marked.is_empty(), "the file of this client has marks");
+    marked
+}
+
+/// `call` is a Lua expression of the variable `id`.
+fn assert_no_mark(call: &str, ids: &[u32]) {
+    let env = WowLuaEnv::new().expect("environment");
+    let ids: Vec<String> = ids.iter().map(u32::to_string).collect();
+    let marked: String = env
+        .eval(&format!(
+            "local found = {{}} \
+             for _, id in ipairs({{{}}}) do \
+                 local text = {call} \
+                 if text and text:find('%$[{{#/*]') then found[#found + 1] = id .. ': ' .. text end \
+             end \
+             return table.concat(found, '\\n', 1, math.min(#found, 10))",
+            ids.join(",")
+        ))
+        .expect("texts");
+    assert_eq!(marked, "", "{call}");
+}
+
+#[test]
+fn spell_descriptions_have_no_mark() {
+    assert_no_mark("C_Spell.GetSpellDescription(id)", &marked_spells());
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn recipe_descriptions_have_no_mark() {
+    assert_no_mark("C_TradeSkillUI.GetRecipeDescription(id)", &marked_spells());
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn trait_descriptions_have_no_mark() {
+    use sim_data::traits::{TRAIT_DEFINITION_DB, TRAIT_ENTRY_DB};
+
+    let spells = marked_spells();
+    let entries: Vec<u32> = TRAIT_ENTRY_DB
+        .values()
+        .filter(|entry| {
+            TRAIT_DEFINITION_DB
+                .get(&entry.definition_id)
+                .is_some_and(|definition| spells.contains(&definition.spell_id))
+        })
+        .map(|entry| entry.id)
+        .collect();
+    assert_no_mark("C_Traits.GetTraitDescription(id, 1)", &entries);
+}
+
+/// Entry 137086 has spell 18833 with the text `${94:116}`.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn trait_descriptions_have_no_mark() {
+    assert_no_mark("C_Traits.GetTraitDescription(id, 1)", &[137_086]);
+}

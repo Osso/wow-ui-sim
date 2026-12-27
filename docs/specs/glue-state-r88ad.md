@@ -44,6 +44,28 @@ profile the getters return `""` and the setters write nothing. The native
 setter's runtime callback and its decline paths are not modelled. Non-UTF-8
 bytes are stored lossily because the CVar store holds UTF-8 text.
 
+### Character groups and Timerunning conversion (Retail, PTR, Forever)
+
+Evidence: clean room answer 285 parts 1 to 3 (Retail 12.1.5.70688, PTR 12.1.7.70668, Forever
+1.60.1.70707). VERIFIED: all three clients register both names through the Glue route.
+INFERRED: the names are absent in the game.
+
+- [ ] VERIFIED: `SetWarbandGroupCollapsedState(groupID, isCollapsed)` returns nothing and sends
+  no event. `GetCharacterListGroupsInfo` reports the new state. An unknown group is ignored.
+- [ ] VERIFIED: a missing `groupID` or `isCollapsed`, or a `groupID` that is no signed 32-bit
+  number, is a usage error. INFERRED: 0 and an empty text are true.
+- [ ] VERIFIED (Retail, Forever; UNKNOWN for PTR): with a missing `isCollapsed` the group
+  expands before the error.
+- [ ] VERIFIED: `IsCharacterTimerunningConversionAllowed(guid)` is true only if the server
+  setting is on, the character is in the list, its season ID is not 0, its timestamp plus the
+  server delay is not after the clock, and its season ID is not above the maximum (a negative
+  maximum is no limit). The first settings are off, 0 and -1.
+- [ ] VERIFIED: a GUID that is missing or is no text or number is a usage error.
+- The server supplies the settings (`glue_state.timerunning_conversion`) and the timestamp. The
+  meaning of the timestamp is UNKNOWN. The save of the collapsed state is not modeled.
+- `HideGMOnly` is not registered: no client image has the name (VERIFIED), so it is not a
+  native function (INFERRED). The stock files call it only after `IsGMClient()`, which is false.
+
 ### R88ad.8 connection, realm and expansion state
 
 - [x] VERIFIED: `GetServerName` reads no argument. While the connection-availability

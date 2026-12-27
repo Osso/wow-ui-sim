@@ -36,6 +36,7 @@ pub(super) fn dispatch_headless_click_probe(
         unreachable!("dispatch_headless_click_probe only fires for Commands::HeadlessClickProbe");
     };
     let plan = headless_click_probe_plan(&panel)?;
+    settle_headless_startup(&dispatch.env);
     sim_gui::iced_app::run_headless_named_click_probe(
         dispatch.env,
         dispatch.saved_vars,

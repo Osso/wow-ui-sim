@@ -1,23 +1,8 @@
-//! Tests for MessageFrame / ScrollingMessageFrame implementation.
+//! Tests for MessageFrame / ScrollingMessageFrame implementation. Only Wrath has the history
+//! and scroll methods; on the other clients they belong to the stock `ScrollingMessageFrameMixin`.
 
+use crate::common::message_texts;
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-#[cfg(feature = "profile-retail")]
-#[test]
-fn remove_messages_by_access_id_is_only_on_message_frames() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        local parent = CreateFrame("Frame")
-        assert(parent:CreateTexture().RemoveMessagesByAccessID == nil)
-        assert(CreateFrame("Button").RemoveMessagesByAccessID == nil)
-        assert(CreateFrame("StatusBar").RemoveMessagesByAccessID == nil)
-        assert(type(CreateFrame("ScrollingMessageFrame").RemoveMessagesByAccessID) == "function")
-        assert(type(CreateFrame("MessageFrame").RemoveMessagesByAccessID) == "function")
-        "#,
-    )
-    .unwrap();
-}
 
 #[test]
 fn test_create_message_frame_type() {
@@ -59,10 +44,10 @@ fn test_add_message_and_num_messages() {
     )
     .unwrap();
 
-    let count: i32 = env.eval("return TestMFAdd:GetNumMessages()").unwrap();
-    assert_eq!(count, 2);
+    assert_eq!(message_texts(&env, "TestMFAdd"), ["Hello", "World"]);
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_add_msg_alias() {
     let env = WowLuaEnv::new().unwrap();
@@ -77,36 +62,6 @@ fn test_add_msg_alias() {
 
     let count: i32 = env.eval("return TestMFAlias:GetNumMessages()").unwrap();
     assert_eq!(count, 1);
-}
-
-fn assert_clear_preserves_other_widgets(widget_type: &str) {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(&format!(
-        r#"local frame = CreateFrame("{widget_type}")
-        local other = CreateFrame("{widget_type}")
-        local cooldown = CreateFrame("Cooldown")
-        cooldown:SetCooldown(12, 8, 2)
-        frame:AddMessage("First")
-        frame:AddMessage("Second")
-        other:AddMessage("Keep")
-        assert(frame:GetNumMessages() == 2)
-        assert(select('#', frame:Clear()) == 0)
-        assert(frame:GetNumMessages() == 0)
-        assert(frame:GetScrollOffset() == 0)
-        assert(other:GetNumMessages() == 1)
-        assert(other:GetMessageInfo(1) == "Keep")
-        local start, duration = cooldown:GetCooldownTimes()
-        assert(start == 12000 and duration == 8000)
-        assert(cooldown:GetCooldownDisplayDuration() == 8000)
-        frame:AddMessage("After clear")
-        assert(frame:GetNumMessages() == 1)
-        assert(frame:GetMessageInfo(1) == "After clear")
-        assert(frame.ClearText == nil, "only a FontString has ClearText")
-        frame:Clear()
-        assert(frame:GetNumMessages() == 0)
-    "#
-    ))
-    .unwrap();
 }
 
 #[test]
@@ -137,7 +92,28 @@ fn clear_message_frame_history_preserves_other_widgets() {
 
 #[test]
 fn clear_scrolling_message_frame_history_preserves_other_widgets() {
-    assert_clear_preserves_other_widgets("ScrollingMessageFrame");
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local frame = CreateFrame("ScrollingMessageFrame", "ClearedMessages")
+        local other = CreateFrame("ScrollingMessageFrame", "ClearOther")
+        local cooldown = CreateFrame("Cooldown")
+        cooldown:SetCooldown(12, 8, 2)
+        frame:AddMessage("First")
+        other:AddMessage("Keep")
+        assert(select('#', frame:Clear()) == 0)
+        local start, duration = cooldown:GetCooldownTimes()
+        assert(start == 12000 and duration == 8000)
+        assert(cooldown:GetCooldownDisplayDuration() == 8000)
+        assert(frame.ClearText == nil, "only a FontString has ClearText")
+    "#,
+    )
+    .unwrap();
+    assert!(message_texts(&env, "ClearedMessages").is_empty());
+    assert_eq!(message_texts(&env, "ClearOther"), ["Keep"]);
+    env.exec("ClearedMessages:AddMessage('After clear')")
+        .unwrap();
+    assert_eq!(message_texts(&env, "ClearedMessages"), ["After clear"]);
 }
 
 #[test]
@@ -154,10 +130,10 @@ fn test_clear_messages() {
     )
     .unwrap();
 
-    let count: i32 = env.eval("return TestMFClear:GetNumMessages()").unwrap();
-    assert_eq!(count, 0);
+    assert!(message_texts(&env, "TestMFClear").is_empty());
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_set_max_lines_truncates() {
     let env = WowLuaEnv::new().unwrap();
@@ -244,6 +220,7 @@ fn test_insert_mode_set_get() {
     assert_eq!(mode, "TOP");
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_get_message_info() {
     let env = WowLuaEnv::new().unwrap();
@@ -259,14 +236,8 @@ fn test_get_message_info() {
     let (text, first, second, third): (String, f64, f64, f64) =
         env.eval("return TestMFInfo:GetMessageInfo(1)").unwrap();
     assert_eq!(text, "Hello");
-    let expected = if cfg!(feature = "client-wrath") {
-        [0.0, 0.0, 0.0] // accessID, typeID, extraData
-    } else {
-        [0.5, 0.6, 0.7] // r, g, b
-    };
-    for (actual, expected) in [first, second, third].into_iter().zip(expected) {
-        assert!((actual - expected).abs() < 0.01);
-    }
+    // accessID, typeID, extraData
+    assert_eq!([first, second, third], [0.0, 0.0, 0.0]);
 }
 
 #[test]
@@ -310,11 +281,7 @@ fn test_insert_mode_top_prepends() {
     )
     .unwrap();
 
-    // With TOP insert mode, "Second" should be at index 1
-    let text: String = env
-        .eval("local t = TestMFTop:GetMessageInfo(1); return t")
-        .unwrap();
-    assert_eq!(text, "Second");
+    assert_eq!(message_texts(&env, "TestMFTop"), ["Second", "First"]);
 }
 
 #[test]
@@ -335,6 +302,7 @@ fn test_message_frame_indented_word_wrap_round_trips() {
     assert!(wrapped);
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_backfill_message_prepends() {
     let env = WowLuaEnv::new().unwrap();
@@ -374,6 +342,7 @@ fn test_fade_power_set_get() {
     assert_eq!(power, 2.5);
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_scroll_offset_set_get() {
     let env = WowLuaEnv::new().unwrap();
@@ -391,6 +360,7 @@ fn test_scroll_offset_set_get() {
     assert_eq!(offset, 5);
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_scroll_allowed_set_get() {
     let env = WowLuaEnv::new().unwrap();
@@ -409,6 +379,7 @@ fn test_scroll_allowed_set_get() {
     assert!(!allowed);
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_text_copyable_set_get() {
     let env = WowLuaEnv::new().unwrap();
@@ -479,6 +450,7 @@ fn test_add_message_stores_timestamp() {
     assert!(ts > 0.0, "timestamp should be positive (GetTime-based)");
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_max_lines_truncates_existing() {
     let env = WowLuaEnv::new().unwrap();
@@ -498,6 +470,7 @@ fn test_max_lines_truncates_existing() {
     assert_eq!(count, 2, "SetMaxLines should truncate existing messages");
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_scroll_operations_update_offset_and_clamp_to_message_history() {
     let env = WowLuaEnv::new().unwrap();
@@ -548,6 +521,7 @@ fn test_scroll_operations_update_offset_and_clamp_to_message_history() {
     assert_eq!(result.5, 0, "ScrollDown should clamp at the bottom");
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_scroll_position_queries_follow_history_and_truncation() {
     let env = WowLuaEnv::new().unwrap();
@@ -593,6 +567,7 @@ fn test_scroll_position_queries_follow_history_and_truncation() {
     assert!(!result.5, "top position should no longer report bottom");
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_message_frame_callbacks_fire_for_scroll_and_display_refresh() {
     let env = WowLuaEnv::new().unwrap();
@@ -642,6 +617,7 @@ fn test_message_frame_callbacks_fire_for_scroll_and_display_refresh() {
     assert_eq!(result.3, "TestMFCallbacks");
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_message_frame_transform_and_filter_apis_update_history() {
     let env = WowLuaEnv::new().unwrap();
@@ -701,7 +677,7 @@ fn test_message_frame_transform_and_filter_apis_update_history() {
 }
 
 #[test]
-fn test_message_frame_fontstring_lookup_and_fade_reset_update_runtime_state() {
+fn test_message_frame_fontstring_lookup_and_fade_reset_by_id() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(&format!(
         "__SMF_WRATH_NATIVE = {}",
@@ -759,7 +735,25 @@ fn test_message_frame_fontstring_lookup_and_fade_reset_update_runtime_state() {
         reset_timestamp > original_timestamp,
         "ResetMessageFadeByID should refresh the stored timestamp"
     );
+}
 
+#[cfg(feature = "client-wrath")]
+#[test]
+fn test_message_frame_dirty_and_fade_reset_methods_update_runtime_state() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame("ScrollingMessageFrame", "TestMFDirty", UIParent)
+        f:AddMessage("Message")
+    "#,
+    )
+    .unwrap();
+    let frame_id = env
+        .state()
+        .borrow()
+        .widgets
+        .get_id_by_name("TestMFDirty")
+        .unwrap();
     {
         let mut state = env.state().borrow_mut();
         let data = state.message_frames.get_mut(&frame_id).unwrap();
@@ -767,13 +761,8 @@ fn test_message_frame_fontstring_lookup_and_fade_reset_update_runtime_state() {
         data.override_fade_timestamp = 0.0;
     }
 
-    env.exec(
-        r#"
-        TestMFFadeReset:MarkDisplayDirty()
-        TestMFFadeReset:ResetAllFadeTimes()
-    "#,
-    )
-    .unwrap();
+    env.exec("TestMFDirty:MarkDisplayDirty(); TestMFDirty:ResetAllFadeTimes()")
+        .unwrap();
 
     let state = env.state().borrow();
     let data = state.message_frames.get(&frame_id).unwrap();

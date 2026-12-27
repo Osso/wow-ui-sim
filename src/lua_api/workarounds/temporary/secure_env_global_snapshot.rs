@@ -19,9 +19,11 @@ const COPY_GLOBALS_INTO_SECUREENV_LUA: &str = r##"
     end
     local logNilSymbolAccess = rawget(genv, "__wow_log_nil_symbol_access")
     local debugTable = rawget(genv, "debug")
+    -- Only PTR has this table before the copy: c_tooltip_info_aura_instance::link_ptr_secure_table.
+    local ownTooltipInfo = rawget(secureenv, "C_TooltipInfo")
 
     for key, value in pairs(genv) do
-        if key ~= "__secureenv" then
+        if key ~= "__secureenv" and not (key == "C_TooltipInfo" and ownTooltipInfo) then
             rawset(secureenv, key, value)
         end
     end

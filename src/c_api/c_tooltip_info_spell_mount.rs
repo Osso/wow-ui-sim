@@ -41,8 +41,11 @@ fn push_tooltip(
     // R81 Q1: dontOverride controls effective selection; isLink reaches cast context.
     let dont_override = !is_mount && stack_val(state, 4).is_truthy();
     let is_link = !is_mount && stack_val(state, 6).is_truthy();
-    let tooltip =
-        tooltip_for_spell_identifier_options(state, spell_id, is_mount, dont_override, is_link);
+    let Some(tooltip) =
+        tooltip_for_spell_identifier_options(state, spell_id, is_mount, dont_override, is_link)
+    else {
+        return Ok(0);
+    };
     // Root the DTO before identity wrappers allocate.
     state.push(tooltip);
     if secret_selector {

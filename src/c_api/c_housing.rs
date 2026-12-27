@@ -438,8 +438,6 @@ fn register_decor_methods(state: &mut LuaState, decor: NamespaceTable) -> LuaRes
         "GetAllSpentPlacementBudgets",
         get_all_spent_placement_budgets,
     )?;
-    #[cfg(feature = "retail-12-1-0")]
-    register_both_placement_budgets(state, decor)?;
     table_set_rust_fn_static(
         state,
         decor,
@@ -463,24 +461,6 @@ fn register_decor_methods(state: &mut LuaState, decor: NamespaceTable) -> LuaRes
         decor,
         "GetSpentPetPlacementBudget",
         get_spent_pet_placement_budget,
-    )
-}
-
-/// Neither Retail nor Forever API docs declare the GetBoth* pair; Retail keeps
-/// publishing it, Forever does not.
-#[cfg(feature = "retail-12-1-0")]
-fn register_both_placement_budgets(state: &mut LuaState, decor: NamespaceTable) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        decor,
-        "GetBothMaxPlacementBudgets",
-        get_both_max_placement_budgets,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        decor,
-        "GetBothSpentPlacementBudgets",
-        get_both_spent_placement_budgets,
     )
 }
 
@@ -729,30 +709,6 @@ fn any_decor_placed_in_room(state: &mut LuaState) -> LuaResult<u32> {
         .contains(&room_id);
     state.push(Val::Bool(has_decor));
     Ok(1)
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn get_both_max_placement_budgets(state: &mut LuaState) -> LuaResult<u32> {
-    let budgets = {
-        let sim = borrow_state(state)?;
-        (
-            sim.housing.max_indoor_placement_budget,
-            sim.housing.max_outdoor_placement_budget,
-        )
-    };
-    push_optional_pair(state, budgets)
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn get_both_spent_placement_budgets(state: &mut LuaState) -> LuaResult<u32> {
-    let budgets = {
-        let sim = borrow_state(state)?;
-        (
-            sim.housing.spent_indoor_placement_budget,
-            sim.housing.spent_outdoor_placement_budget,
-        )
-    };
-    push_optional_pair(state, budgets)
 }
 
 #[cfg(feature = "housing-blueprints")]
@@ -1032,21 +988,6 @@ fn push_optional_i32(state: &mut LuaState, value: Option<i32>) {
         Some(value) => state.push(Val::Num(f64::from(value))),
         None => state.push(Val::Nil),
     }
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn push_optional_pair(state: &mut LuaState, pair: (Option<i32>, Option<i32>)) -> LuaResult<u32> {
-    let Some(first) = pair.0 else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let Some(second) = pair.1 else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    state.push(Val::Num(f64::from(first)));
-    state.push(Val::Num(f64::from(second)));
-    Ok(2)
 }
 
 #[cfg(feature = "housing-blueprints")]

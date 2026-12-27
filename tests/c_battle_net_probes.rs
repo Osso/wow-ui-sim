@@ -7,6 +7,13 @@ use wow_ui_sim::lua_api::state::{BnetFriend, BnetGameAccount};
 #[cfg(feature = "client-wowforever")]
 use std::fs;
 
+/// Wrath has no API documentation; the simulator keeps its older name there.
+const GAME_ACCOUNT_COUNT: &str = if cfg!(feature = "client-wrath") {
+    "GetFriendNumAccounts"
+} else {
+    "GetFriendNumGameAccounts"
+};
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
@@ -78,7 +85,7 @@ fn bnet_offline_toast_reads_friend_account_by_id() {
 #[test]
 fn get_num_friends_returns_seeded_count() {
     let env = env();
-    let count: i32 = env.eval("return C_BattleNet.GetNumFriends()").unwrap();
+    let count: i32 = env.eval("return (BNGetNumFriends())").unwrap();
     assert_eq!(count, 2, "two seeded friends");
 }
 
@@ -212,9 +219,9 @@ fn get_friend_num_accounts_returns_correct_count() {
     let (first, second, out_of_range): (i32, i32, i32) = env
         .eval(&format!(
             r#"
-            return C_BattleNet.GetFriendNumAccounts({uther}),
-                   C_BattleNet.GetFriendNumAccounts({thrall}),
-                   C_BattleNet.GetFriendNumAccounts(99)
+            return C_BattleNet.{GAME_ACCOUNT_COUNT}({uther}),
+                   C_BattleNet.{GAME_ACCOUNT_COUNT}({thrall}),
+                   C_BattleNet.{GAME_ACCOUNT_COUNT}(99)
             "#
         ))
         .unwrap();
@@ -280,15 +287,15 @@ fn bnet_friends_reflect_sim_state_mutation() {
         });
     }
     let (count, tag, char_name, num_accounts): (i32, String, String, i32) = env
-        .eval(
+        .eval(&format!(
             r#"
             local info = C_BattleNet.GetFriendAccountInfo(1)
-            return C_BattleNet.GetNumFriends(),
+            return (BNGetNumFriends()),
                    info.battleTag,
                    info.gameAccountInfo.characterName,
-                   C_BattleNet.GetFriendNumAccounts(1)
-            "#,
-        )
+                   C_BattleNet.{GAME_ACCOUNT_COUNT}(1)
+            "#
+        ))
         .unwrap();
     assert_eq!(count, 1);
     assert_eq!(tag, "Custom#9999");

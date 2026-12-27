@@ -4,31 +4,53 @@
 
 use crate::c_api::action_usability::ActionUsability;
 use crate::c_api::cooldown_duration::{global_cooldown_of, running_spell_cooldown};
+use crate::c_api::item_spell::item_cast::running_item_cooldown;
 use crate::c_api::spell_affordability::lacks_power;
 use crate::lua_api::SimState;
+use crate::lua_api::game_data::CastRequest;
 use sim_input::TargetInfo;
 
-pub(super) fn cast_is_ready(sim: &SimState, spell_id: u32, target: Option<&TargetInfo>) -> bool {
-    remaining_cooldown(sim, spell_id) <= 0.0 && !is_obstructed(sim, spell_id, target)
+pub(super) fn cast_is_ready(
+    sim: &SimState,
+    request: &CastRequest,
+    target: Option<&TargetInfo>,
+) -> bool {
+    remaining_cooldown(sim, request) <= 0.0 && !is_obstructed(sim, request.spell_id, target)
 }
 
-/// Only a cooldown that ends inside the queue window stops the cast.
-pub(super) fn cast_can_wait(sim: &SimState, spell_id: u32, target: Option<&TargetInfo>) -> bool {
-    let remaining_ms = remaining_cooldown(sim, spell_id) * 1000.0;
+/// Only a cooldown that ends inside the queue window stops the cast. An item does not wait: the
+/// check of its cooldown does not read the window (clean room answer 306, A).
+pub(super) fn cast_can_wait(
+    sim: &SimState,
+    request: &CastRequest,
+    target: Option<&TargetInfo>,
+) -> bool {
+    if request.item.is_some() {
+        return false;
+    }
+    let remaining_ms = remaining_cooldown(sim, request) * 1000.0;
     crate::c_api::c_spell::spell_queue_window_ms(sim).is_some_and(|window| remaining_ms <= window)
-        && !is_obstructed(sim, spell_id, target)
+        && !is_obstructed(sim, request.spell_id, target)
 }
 
 fn is_obstructed(sim: &SimState, spell_id: u32, target: Option<&TargetInfo>) -> bool {
     power_is_short(sim, spell_id) || target.is_some_and(|unit| is_out_of_range(sim, spell_id, unit))
 }
 
-/// The seconds until the global cooldown and the cooldown of the spell are over.
-pub(super) fn remaining_cooldown(sim: &SimState, spell_id: u32) -> f64 {
+/// The seconds until the global cooldown and the cooldown of the spell or of the item are over.
+pub(super) fn remaining_cooldown(sim: &SimState, request: &CastRequest) -> f64 {
+    let spell_id = request.spell_id;
     let now = sim.clock_elapsed().as_secs_f64();
-    global_cooldown_of(sim, spell_id)
+    let running = match &request.item {
+        Some(item) => [running_item_cooldown(sim, item.item_id), None],
+        None => [
+            global_cooldown_of(sim, spell_id),
+            running_spell_cooldown(sim, spell_id, now),
+        ],
+    };
+    running
         .into_iter()
-        .chain(running_spell_cooldown(sim, spell_id, now))
+        .flatten()
         .map(|(start, duration)| start + duration - now)
         .fold(0.0, f64::max)
 }
@@ -41,10 +63,7 @@ fn power_is_short(sim: &SimState, spell_id: u32) -> bool {
 /// Only a supplied range fact refuses a cast.
 #[cfg(feature = "action-spell-range")]
 fn is_out_of_range(sim: &SimState, spell_id: u32, unit: &TargetInfo) -> bool {
-    sim.action_spell_ranges
-        .get(&spell_id)
-        .filter(|range| range.has_range_requirements)
-        .is_some_and(|range| range.in_range_by_guid.get(&unit.guid) == Some(&false))
+    crate::c_api::action_spell_range::supplied_range(sim, spell_id, &unit.guid) == Some(false)
 }
 
 #[cfg(not(feature = "action-spell-range"))]

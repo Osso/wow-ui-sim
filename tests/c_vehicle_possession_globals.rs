@@ -232,6 +232,8 @@ fn unit_channel_info_returns_nil_when_not_channeling() {
     assert!(nil_first);
 }
 
+// Wrath has another tuple of 8 values: `wrath_casting_aura_contracts`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn unit_channel_info_returns_channel_state() {
     let env = WowLuaEnv::new().expect("env");
@@ -247,6 +249,7 @@ fn unit_channel_info_returns_channel_state() {
             target: None,
             empower: None,
             delay_time: 0.0,
+            item: None,
         });
     }
 
@@ -276,6 +279,7 @@ fn unit_channel_info_returns_channel_state() {
     assert_eq!(num_empower_stages, 0);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn unit_channel_info_returns_empower_stage_count() {
     let env = WowLuaEnv::new().expect("env");
@@ -294,6 +298,7 @@ fn unit_channel_info_returns_empower_stage_count() {
                 hold_at_max: 0.0,
             }),
             delay_time: 0.0,
+            item: None,
         });
     }
 
@@ -318,6 +323,7 @@ fn unit_channel_info_only_for_player() {
             target: None,
             empower: None,
             delay_time: 0.0,
+            item: None,
         });
     }
     let target_nil: bool = env.eval("return UnitChannelInfo('target') == nil").unwrap();

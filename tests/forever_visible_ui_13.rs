@@ -63,10 +63,10 @@ local function check(label, quality, pvpEnabled)
     Menu.GetManager():CloseMenus();
 end
 assert(C_PartyInfo.SetLootMethod(Enum.LootMethod.Group));
-assert(GetLootMethod()=="group");
+assert(C_PartyInfo.GetLootMethod()==Enum.LootMethod.Group);
 check(LOOT_GROUP_LOOT,ITEM_QUALITY2_DESC,true);
 assert(C_PartyInfo.SetLootMethod(Enum.LootMethod.Freeforall));
-assert(GetLootMethod()=="freeforall");
+assert(C_PartyInfo.GetLootMethod()==Enum.LootMethod.Freeforall);
 SetLootThreshold(4);
 A_Admin.SetWarModeObservation(false,true,false);
 check(LOOT_FREE_FOR_ALL,ITEM_QUALITY4_DESC,false);

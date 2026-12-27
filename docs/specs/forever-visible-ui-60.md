@@ -18,15 +18,13 @@ and duration-index records from the partial Spell and ItemSparse exports.
 - [x] Preserve Food (434) as a periodic total, not the Drink expression.
   **VERIFIED in the export:** the template uses `$o1` over `$d`; effect
   row 686231 has base 58 and `EffectAuraPeriod=0`. **VERIFIED in the
-  simulator:** it displays 232 health over 21 seconds using the modeled
-  formula documented in [audit 61](forever-visible-ui-61.md). The
-  duration is **INFERRED** from Forever index 86 and the Retail 70783
-  row. R88h279 does not establish native tick timing or total rounding.
+  data:** 234 health over 21 seconds, with the
+  [rule for totals](tooltip-item-use-line.md#amounts).
 - [x] Show names and item levels for Minor Healthstone (5512, item level
   10) and Dalaran Sharp (414, 15), **VERIFIED as exported** in the
   ItemSparse subset. Item 118 is Minor Healing Potion, not spell 118
   (Polymorph in the Spell subset). **VERIFIED in the simulator:** the
-  potion's Use line shows 80 health from spell 439.
+  potion's Use line shows 70 to 90 health from spell 439.
 - [ ] Omit unresolved tokens, radii, durations and expressions on Forever
   without changing Retail output.
 
@@ -56,8 +54,7 @@ and duration-index records from the partial Spell and ItemSparse exports.
 
 - [ ] **INFERRED:** duration seconds use Retail 70783 data with Forever
   duration indices, including index 28 (5 seconds) for Frostbolt.
-- [ ] **UNKNOWN:** native Frostbolt range and rounding, Food tick period,
-  and exact native item Use-line emission.
+- [ ] **UNKNOWN:** native Frostbolt range and rounding, and exact native item Use-line emission.
 
 ## Out of scope
 

@@ -235,7 +235,7 @@ pub fn opened_child(
     crafting: &CraftingState,
     base: &'static ProfessionInfo,
 ) -> Option<ProfessionLine> {
-    let recipe_lines = learned_recipe_lines();
+    let recipe_lines = learned_recipe_lines(crafting);
     let is_candidate = |line: &ProfessionLine| {
         recipe_lines.contains(&line.id)
             || (own_rank(crafting, line.id).current > 0 && flagged_category(line.id).is_some())

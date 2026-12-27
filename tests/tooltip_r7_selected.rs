@@ -1758,7 +1758,7 @@ fn a_removed_keystone_moves_once() {
         ("C_Container.PickupContainerItem(0, 5)", 1),
         ("PutItemInBackpack()", 1),
         ("PickupInventoryItem(16); ClearCursor()", 1),
-        ("PickupSpell(6603); ClearCursor()", 1),
+        ("C_Spell.PickupSpell(6603); ClearCursor()", 1),
         ("DeleteCursorItem()", 0),
     ] {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();

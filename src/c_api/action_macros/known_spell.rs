@@ -1,16 +1,16 @@
-//! The known spell that the text of a macro names on Retail, PTR and Forever (clean room
-//! answer 243 sections 4 and 5).
+//! The known spell that a text names on Retail, PTR and Forever, in a macro and in a spell query
+//! (clean room answers 243 sections 4 and 5, and 363).
 
 use crate::c_api::c_spell::has_passive_attribute;
-use crate::client_profile::LEARNS_FROM_CLASS_DATA;
+use crate::c_api::spell_base::player_base_spell;
 use crate::lua_api::SimState;
-use crate::lua_api::global_colors::global_value;
 use crate::lua_api::globals::spellbook_data::{
-    player_catalogue, player_knows_spell, spell_metadata,
+    known_name_spells, player_catalogue, player_knows_spell, spell_metadata,
 };
-use crate::lua_api::methods::{borrow_state, val_to_string};
+use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use std::cmp::Reverse;
+use std::collections::HashSet;
 
 struct KnownSpell<'a> {
     id: u32,
@@ -22,17 +22,16 @@ struct KnownSpell<'a> {
 
 /// The known spell of `Name`, `Name()` or `Name(subtext)`, in any case, after one leading
 /// `!`. The whole text is a name first. A space before `(` stays in the name.
-pub(crate) fn find_known_spell(state: &mut LuaState, text: &str) -> Option<u32> {
-    let value = global_value(state, "SPELL_PASSIVE");
-    let passive_text = val_to_string(state, value).unwrap_or_default();
+pub(crate) fn find_known_spell(state: &LuaState, text: &str) -> Option<u32> {
+    let passive_text = crate::global_strings::get_global_string("SPELL_PASSIVE")?;
     let sim = borrow_state(state).ok()?;
-    let spells = known_spells(&sim, &passive_text);
+    let spells = known_spells(&sim, passive_text);
     let text = text.strip_prefix('!').unwrap_or(text);
-    find_by_name(&spells, text).or_else(|| {
+    find_by_name(&sim, &spells, text).or_else(|| {
         let (name, rest) = text.split_once('(')?;
         let (subtext, _) = rest.rsplit_once(')')?;
         if subtext.is_empty() {
-            find_by_name(&spells, name)
+            find_by_name(&sim, &spells, name)
         } else {
             find_by_subtext(&spells, name, subtext)
         }
@@ -59,16 +58,17 @@ fn known_spells<'a>(sim: &'a SimState, passive_text: &'a str) -> Vec<KnownSpell<
     spells
 }
 
-/// The spells of the player's book in catalogue order. Retail and PTR then add the other
-/// known spells by ID.
+/// The name list: the spells of the player's book in catalogue order, then the other known
+/// spells by ID (INFERRED order).
 fn player_spells<'a>(sim: &SimState, passive_text: &'a str) -> Vec<KnownSpell<'a>> {
-    let mut entries = book_entries(sim);
-    if !LEARNS_FROM_CLASS_DATA {
-        let mut others: Vec<u32> = sim.known_spells.iter().copied().collect();
-        others.retain(|id| entries.iter().all(|(own, _)| own != id));
-        others.sort_unstable();
-        entries.extend(others.into_iter().map(|id| (id, false)));
+    let mut others: HashSet<u32> = known_name_spells(sim).collect();
+    let mut entries = book_entries(sim, &others);
+    for (id, _) in &entries {
+        others.remove(id);
     }
+    let mut others: Vec<u32> = others.into_iter().collect();
+    others.sort_unstable();
+    entries.extend(others.into_iter().map(|id| (id, false)));
     entries
         .into_iter()
         .filter_map(|(id, is_passive_entry)| {
@@ -85,21 +85,13 @@ fn player_spells<'a>(sim: &SimState, passive_text: &'a str) -> Vec<KnownSpell<'a
         .collect()
 }
 
-/// ID and passive flag of each known spell of the catalogue. A `FUTURESPELL` is not known.
-/// Forever knows the spells of its book lines that are not of another specialization.
-fn book_entries(sim: &SimState) -> Vec<(u32, bool)> {
+/// ID and passive flag of each named spell of the catalogue.
+fn book_entries(sim: &SimState, named: &HashSet<u32>) -> Vec<(u32, bool)> {
     let lines = player_catalogue(sim).iter();
     lines
-        .flat_map(|line| line.spells.iter().map(move |entry| (line, entry)))
-        .filter(|(line, entry)| {
-            !entry.is_future()
-                && if LEARNS_FROM_CLASS_DATA {
-                    line.off_spec_id.is_none()
-                } else {
-                    player_knows_spell(sim, entry.spell_id)
-                }
-        })
-        .map(|(_, entry)| (entry.spell_id, entry.is_passive))
+        .flat_map(|line| line.spells)
+        .filter(|entry| named.contains(&entry.spell_id))
+        .map(|entry| (entry.spell_id, entry.is_passive))
         .collect()
 }
 
@@ -114,17 +106,31 @@ fn sort_number(subtext: &str) -> u32 {
     digits.parse().unwrap_or(0)
 }
 
-/// The first spell of the name without a subtext, else the first spell of the name.
-fn find_by_name(spells: &[KnownSpell], name: &str) -> Option<u32> {
+/// The first spell of the name without a subtext, else the first spell of the name. PTR and
+/// Forever first look for a spell that passes [`has_known_base`].
+fn find_by_name(sim: &SimState, spells: &[KnownSpell], name: &str) -> Option<u32> {
     let name = name.to_lowercase();
     let mut named = spells
         .iter()
         .filter(|spell| spell.name.to_lowercase() == name);
     let first = named.clone().next();
     named
+        .clone()
         .find(|spell| spell.subtext.is_empty())
+        .or_else(|| {
+            cfg!(ptr_forever_api)
+                .then(|| named.find(|spell| has_known_base(sim, spell.id)))
+                .flatten()
+        })
         .or(first)
         .map(|spell| spell.id)
+}
+
+/// VERIFIED (answer 363): a spell that is an override of another spell needs a known base. A spell
+/// that only has an override is not tested.
+fn has_known_base(sim: &SimState, spell_id: u32) -> bool {
+    let base = player_base_spell(sim, spell_id);
+    base == spell_id || player_knows_spell(sim, base)
 }
 
 fn find_by_subtext(spells: &[KnownSpell], name: &str, subtext: &str) -> Option<u32> {

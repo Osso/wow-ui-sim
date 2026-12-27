@@ -4,8 +4,8 @@
 
 #[cfg(all(spell_display_api, not(feature = "client-wowforever")))]
 use super::c_action_bar_counts::format_display_count;
-use super::c_spell::read_public_spell_identifier_at;
-use super::c_spell::read_spell_identifier_value;
+use super::c_spell::read_strict_spell_argument;
+use super::c_spell::resolve_spell_identifier;
 use super::charge_state::cooldowns_are_restricted;
 #[cfg(spell_display_api)]
 use super::charge_state::read_charge_state;
@@ -77,10 +77,10 @@ fn read_count_identifier(state: &LuaState, api: &str) -> LuaResult<Option<u32>> 
                     "{api}: argument 1 requires a finite integral u32 secret spell selector"
                 )));
             }
-            read_spell_identifier_value(state, Val::Num(number))
+            Ok(resolve_spell_identifier(state, Val::Num(number)))
         });
     }
-    read_public_spell_identifier_at(state, 1, api)
+    read_strict_spell_argument(state, api)
 }
 
 fn read_cast_count_identifier(state: &LuaState) -> LuaResult<Option<u32>> {
@@ -147,8 +147,6 @@ fn read_native_count_identifier(
     if let Some(identifier) = read_numeric_or_link_count_string(state, value, api, usage)? {
         return Ok(identifier);
     }
-    // INFERRED host name-resolution/override seam: existing spell_id_aliases is empty
-    // by default. No native candidate-map contents or overridden value are asserted.
     super::c_spell::read_retail_spell_identifier(state, value, api, usage)
 }
 
@@ -269,7 +267,7 @@ pub(crate) fn register_max_applications_admin(
 
 #[cfg(feature = "client-wowforever")]
 fn set_max_applications(state: &mut LuaState) -> LuaResult<u32> {
-    let spell = read_public_spell_identifier_at(state, 1, "SetSpellMaxCumulativeAuraApplications")?
+    let spell = read_strict_spell_argument(state, "SetSpellMaxCumulativeAuraApplications")?
         .ok_or_else(|| {
             runtime_error("SetSpellMaxCumulativeAuraApplications: unresolved spell ID")
         })?;
@@ -315,7 +313,7 @@ fn read_display_identifier(state: &LuaState, identifier: Val) -> LuaResult<Optio
         return read_native_count_identifier(state, identifier, DISPLAY_API, DISPLAY_USAGE);
     }
     validate_identifier(state, identifier)?;
-    read_spell_identifier_value(state, identifier)
+    Ok(resolve_spell_identifier(state, identifier))
 }
 
 #[cfg(spell_display_api)]
@@ -417,7 +415,7 @@ fn read_retail_display_text(
 
 #[cfg(modern_retail_api)]
 fn read_retail_charge_display(sim: &crate::lua_api::SimState, spell_id: Option<u32>) -> String {
-    let existing_spell = spell_id.filter(|id| crate::spells::get_spell(*id).is_some());
+    let existing_spell = spell_id.filter(|&id| crate::spell_lookup::spell_exists(id));
     read_charge_state(sim, existing_spell)
         .and_then(|charge| charge.displayed_count())
         .map(|count| count.to_string())
@@ -432,6 +430,12 @@ fn has_reagent_display_mode(sim: &crate::lua_api::SimState, spell_id: u32) -> bo
             .take(SPELL_REAGENT_PAIR_LIMIT)
             .any(|(reagent_id, quantity)| *reagent_id != 0 && (*quantity as i16) > 0)
     })
+}
+
+/// The number of casts that the reagents of the spell permit; `None` for a spell without reagents.
+#[cfg(modern_retail_api)]
+pub(crate) fn reagent_casts(sim: &crate::lua_api::SimState, spell_id: u32) -> Option<i64> {
+    has_reagent_display_mode(sim, spell_id).then(|| retail_spell_cast_count(sim, spell_id))
 }
 
 /// True when a supplied reagent does not suffice for one cast.
@@ -456,7 +460,7 @@ fn format_retail_cast_display(count: i64, maximum: f64, replacement: &str) -> St
 
 #[cfg(modern_retail_api)]
 fn retail_spell_cast_count(sim: &crate::lua_api::SimState, spell_id: u32) -> i64 {
-    if crate::spells::get_spell(spell_id).is_none() || super::c_spell::spell_context_is_null(sim) {
+    if !crate::spell_lookup::spell_exists(spell_id) || super::c_spell::spell_context_is_null(sim) {
         return 0;
     }
     let Some(reagents) = sim.spell_reagent_pairs.get(&spell_id) else {

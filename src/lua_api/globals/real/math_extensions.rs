@@ -5,7 +5,7 @@
 
 use super::stdlib_arguments::{coerce_number, detailed_usage_error, optional_int32, usage_error};
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::table_get;
+use crate::lua_api::methods::{call_function_state, table_get};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -59,6 +59,20 @@ fn math_table(
         return Err(runtime_error("math table is unavailable"));
     };
     Ok(math)
+}
+
+/// An index below `count`, from the Lua function `math.random`. `None` without candidates.
+pub(crate) fn random_index(state: &mut LuaState, count: usize) -> LuaResult<Option<usize>> {
+    if count == 0 {
+        return Ok(None);
+    }
+    let math = math_table(state)?;
+    let random = table_get(state, Val::Table(math), "random");
+    let result = call_function_state(state, random, &[Val::Num(count as f64)])?;
+    let Val::Num(number) = result else {
+        return Ok(None);
+    };
+    Ok(Some((number as usize).saturating_sub(1)))
 }
 
 fn number(state: &LuaState, index: i32, usage: &str) -> LuaResult<f64> {

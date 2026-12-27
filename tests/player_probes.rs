@@ -27,6 +27,7 @@ fn is_logged_in_reads_sim_state() {
 // ── IsMenuOpen ────────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_menu_open_reads_sim_state() {
     let env = env();
     let b: bool = env.eval("return IsMenuOpen()").unwrap();
@@ -70,6 +71,23 @@ fn player_can_teleport_false_when_flag_off() {
 
 // ── PlayerHasHearthstone ──────────────────────────────────────────────────────
 
+/// Gives the item ID of a hearthstone in the bags, else nil.
+#[cfg(modern_retail_api)]
+#[test]
+fn player_has_hearthstone_names_the_item_in_the_bags() {
+    env()
+        .exec(
+            r#"
+            A_Admin.ClearBags()
+            assert(C_Container.PlayerHasHearthstone() == nil)
+            A_Admin.AddBagItem(0, 1, 6948, 1)
+            assert(C_Container.PlayerHasHearthstone() == 6948)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(modern_retail_api))]
 #[test]
 fn player_has_hearthstone_defaults_true() {
     let env = env();
@@ -77,6 +95,7 @@ fn player_has_hearthstone_defaults_true() {
     assert!(b);
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn player_has_hearthstone_false_when_flag_off() {
     let env = env();

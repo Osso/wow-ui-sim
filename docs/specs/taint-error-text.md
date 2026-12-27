@@ -59,7 +59,7 @@ Evidence levels:
 - [ ] UNKNOWN: whether the client raises at all for arithmetic or concatenation on secrets. rilua keeps its existing raises with best-guess text.
 - [ ] The unresolved tenth secret-formatter call site, the `compare` word and the per-site operation mapping are best-guess.
 - [ ] Host C API argument rejections still use `secret access requires an untainted caller without revoked access`. The native `%s. Secret values are only allowed during untainted execution for this argument.` needs per-argument descriptions that are not modelled.
-- [ ] Not emitted, because no simulator guard exists: `Cannot set point(s) to forbidden region '%s' from a tainted context`, `Cannot create a forbidden frame from a tainted context.`, `Cannot assign script handler for '%s' (...)`, `XML attribute or element '%s' not permitted due to forbidden aspect(s) '%s' (...)`, `attempted to %s a frozen table`, and the aura-specific `Auras cannot be accessed when secret while tainted by '%s'`.
+- [ ] Not emitted, because no simulator guard exists: `Cannot set point(s) to forbidden region '%s' from a tainted context`, `Cannot create a forbidden frame from a tainted context.`, `XML attribute or element '%s' not permitted due to forbidden aspect(s) '%s' (...)`, `attempted to %s a frozen table`, and the aura-specific `Auras cannot be accessed when secret while tainted by '%s'`.
 - [ ] Table guards and Rust stdlib violations have no `source:line:` prefix; native positioning is UNKNOWN.
 
 ## Native sources

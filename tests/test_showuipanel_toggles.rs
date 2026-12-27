@@ -178,7 +178,7 @@ fn player_spells_panel_replaces_character_frame() {
 }
 
 #[test]
-fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
+fn toggle_spellbook_opens_and_closes_spellbook_panel() {
     test_timeout! {
         let env = setup_env();
         if cfg!(feature = "client-wrath") || common::is_classic_ui_profile() {
@@ -193,11 +193,7 @@ fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
         load_player_spells(&env);
 
         let result: String = env.eval(r#"
-            if not ToggleSpellBook then
-                return "missing_toggle_spellbook"
-            end
-
-            ToggleSpellBook(BOOKTYPE_SPELL)
+            PlayerSpellsUtil.ToggleSpellBookFrame()
             if not PlayerSpellsFrame or not PlayerSpellsFrame:IsShown() then
                 return "spellbook_not_shown"
             end
@@ -205,7 +201,7 @@ fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
                 return "spellbook_tab_not_shown"
             end
 
-            ToggleSpellBook(BOOKTYPE_SPELL)
+            PlayerSpellsUtil.ToggleSpellBookFrame()
             if PlayerSpellsFrame:IsShown() then
                 return "spellbook_not_hidden"
             end
@@ -215,7 +211,7 @@ fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
         assert_eq!(
             result,
             "ok",
-            "ToggleSpellBook(BOOKTYPE_SPELL) should toggle the spellbook panel: {result}"
+            "PlayerSpellsUtil.ToggleSpellBookFrame() should toggle the spellbook panel: {result}"
         );
     }
 }
@@ -538,8 +534,10 @@ fn collections_mount_list_count_matches_displayed_mount_count() {
             {
                 let mut state = env.state().borrow_mut();
                 assert!(state.world.mounts.len() >= 2, "two catalog mounts for native fixture");
-                for mount in state.world.mounts.iter_mut().take(2) {
+                // The list has the order of the names.
+                for (mount, name) in state.world.mounts.iter_mut().zip(["Zulu", "Alpha"]) {
                     mount.is_collected = true;
+                    mount.name = name.into();
                 }
                 state.wrath_legacy.eligible_mounts = state.world.mounts.iter().take(2)
                     .map(|mount| mount.mount_id as i32).collect();
@@ -728,22 +726,21 @@ fn toggle_encounter_journal_opens_and_closes_panel() {
 }
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_trade_skill_initial_selection_is_empty() {
-    if cfg!(feature = "client-wrath") {
-        let env = setup_env();
-        env.exec(
-            r#"
-            assert(GetTradeSkillSelectionIndex() == 0, "initial selection")
-            SelectTradeSkill(2)
-            assert(GetTradeSkillSelectionIndex() == 0, "no rows before a window opens")
-            assert(C_TradeSkillUI.OpenTradeSkill(164))
-            SelectTradeSkill(3)
-            assert(GetTradeSkillSelectionIndex() == 3, "selection changes")
-        "#,
-        )
-        .expect("initial selection is empty and changes");
-    }
+    let env = setup_env();
+    env.exec(
+        r#"
+        assert(GetTradeSkillSelectionIndex() == 0, "initial selection")
+        SelectTradeSkill(2)
+        assert(GetTradeSkillSelectionIndex() == 0, "no rows before a window opens")
+        assert(C_TradeSkillUI.OpenTradeSkill(164))
+        SelectTradeSkill(3)
+        assert(GetTradeSkillSelectionIndex() == 3, "selection changes")
+    "#,
+    )
+    .expect("initial selection is empty and changes");
 }
 
 #[test]
@@ -1202,11 +1199,9 @@ fn admin_open_mailbox_opens_and_closes_mail_panel() {
     }
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_admin_mailbox_drives_original_mail_frame() {
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Wrath {
-        return;
-    }
     test_timeout! {
         let env = setup_env();
         env.exec(r#"
@@ -1220,11 +1215,9 @@ fn wrath_admin_mailbox_drives_original_mail_frame() {
     }
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_send_mail_update_renders_empty_and_occupied_attachment_counts() {
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Wrath {
-        return;
-    }
     test_timeout! {
         let env = setup_env();
         env.exec(r#"
@@ -1358,11 +1351,9 @@ fn housing_dashboard_loads_and_opens_panel() {
 }
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn supplied_reputation_rows_are_indexed_and_preserve_fields() {
-    if !cfg!(feature = "client-wrath") {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     use wow_ui_sim::lua_api::state::FactionEntry;
     let first = FactionEntry {
@@ -1450,11 +1441,9 @@ fn supplied_reputation_rows_are_indexed_and_preserve_fields() {
     .unwrap();
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_reputation_panel_renders_supplied_factions() {
-    if !cfg!(feature = "client-wrath") {
-        return;
-    }
     let env = setup_env();
     for (name, standing, earned) in [("Kirin Tor", 5, 1250), ("Wyrmrest Accord", 6, 3400)] {
         env.state().borrow_mut().factions = vec![wow_ui_sim::lua_api::state::FactionEntry {

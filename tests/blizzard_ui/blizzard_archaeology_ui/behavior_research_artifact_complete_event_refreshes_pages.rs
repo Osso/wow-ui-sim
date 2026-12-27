@@ -93,7 +93,7 @@ fn fire_completion_event_probe(env: &WowLuaEnv) -> CompletionEventProbe {
                 return completedUpdate(self)
             end
 
-            FireEvent("RESEARCH_ARTIFACT_COMPLETE", "Canopic Jar")
+            A_Admin.FireEvent("RESEARCH_ARTIFACT_COMPLETE", "Canopic Jar")
 
             return ArchaeologyFrame.artifactPage.glow.completeAnim:IsPlaying(),
                    ArchaeologyFrame.artifactPage.glow:GetFrameLevel(),
@@ -145,7 +145,7 @@ fn fire_generic_update_probe(env: &WowLuaEnv) -> GenericRefreshProbe {
                 return completedUpdate(self)
             end
 
-            FireEvent("CURRENCY_DISPLAY_UPDATE")
+            A_Admin.FireEvent("CURRENCY_DISPLAY_UPDATE")
 
             return summaryUpdates,
                    completedUpdates,

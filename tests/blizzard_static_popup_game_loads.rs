@@ -512,7 +512,7 @@ fn is_addon_loaded_reports_true_after_eager_sweep(env: &WowLuaEnv) {
         .expect("IsAddOnLoaded query");
     assert!(
         loaded,
-        "IsAddOnLoaded('Blizzard_StaticPopup_Game') = true after eager sweep"
+        "C_AddOns.IsAddOnLoaded('Blizzard_StaticPopup_Game') = true after eager sweep"
     );
 }
 }

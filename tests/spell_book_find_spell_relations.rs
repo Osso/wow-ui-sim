@@ -11,7 +11,7 @@ const LOOKUPS: &str = r##"
         return result.n .. ":" .. tostring(result[1])
     end
     local out = {}
-    for _, spellID in ipairs({ 19750, 642, 999999999 }) do
+    for _, spellID in ipairs({ 19750, 642, 3, 999999999 }) do
         out[#out + 1] = describe(capture(C_SpellBook.FindSpellOverrideByID(spellID)))
         out[#out + 1] = describe(capture(C_SpellBook.FindBaseSpellByID(spellID)))
         out[#out + 1] = describe(capture(C_SpellBook.FindFlyoutSlotBySpellID(spellID)))
@@ -25,8 +25,9 @@ fn spell_relation_lookups_keep_known_ids_and_reject_unknown_ones() {
     let observed: String = env.eval(LOOKUPS).unwrap();
     assert_eq!(
         observed,
-        "1:19750 1:19750 1:0 1:642 1:642 1:0 1:nil 1:nil 1:0",
-        "known spells keep their ID, unknown ones return nil, flyouts miss with 0"
+        "1:19750 1:19750 1:0 1:642 1:642 1:0 1:3 1:3 1:0 1:nil 1:nil 1:0",
+        "spells of the client keep their ID (also the unused 3), others return nil, flyouts \
+         miss with 0"
     );
 }
 

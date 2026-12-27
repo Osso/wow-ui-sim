@@ -2,7 +2,9 @@
 
 use super::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use super::cooldown_duration::{read_untainted_ignore_gcd, select_cooldown_duration_times};
-use crate::c_api::action_macros::{MacroTarget, plain_target, resolve_slot_macro};
+use crate::c_api::action_macros::{MacroTarget, action_target, resolve_slot_macro};
+use crate::c_api::item_spell::helpers::item_cooldown_pair;
+use crate::c_api::mount_summon::RANDOM_FAVORITE_MOUNT;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
 use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_set};
@@ -195,8 +197,8 @@ fn target_texture(sim: &crate::lua_api::SimState, target: MacroTarget) -> Option
 }
 
 fn spell_texture(spell_id: u32) -> Option<String> {
-    let spell = crate::spells::get_spell(spell_id)?;
-    crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id).map(str::to_string)
+    let icon = crate::spell_lookup::get_spell_icon(spell_id)?;
+    crate::manifest_interface_data::get_texture_path(icon).map(str::to_string)
 }
 
 fn stored_action_texture(sim: &crate::lua_api::SimState, slot: u32) -> Option<String> {
@@ -250,6 +252,10 @@ fn collection_action_texture(
         }
         CollectionAction::Item(id) => sim.item_icon(*id)?,
         CollectionAction::Toy(id) => sim.world.toys.iter().find(|toy| toy.item_id == *id)?.icon,
+        CollectionAction::Mount {
+            mount_id: RANDOM_FAVORITE_MOUNT,
+            spell_id,
+        } => return spell_texture(*spell_id),
         CollectionAction::Mount { mount_id, .. } => {
             sim.world
                 .mounts
@@ -298,7 +304,7 @@ pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_action_cooldown(state: &mut LuaState, slot: u32) -> LuaResult<(f64, f64)> {
-    read_action_cooldown_with_gcd(state, slot, false, ACTIVE.shares_retail_12_api())
+    read_action_cooldown_with_gcd(state, slot, false, true)
 }
 
 fn read_action_cooldown_with_gcd(
@@ -307,7 +313,7 @@ fn read_action_cooldown_with_gcd(
     ignore_gcd: bool,
     include_item_interval: bool,
 ) -> LuaResult<(f64, f64)> {
-    let target = cooldown_target(state, slot)?;
+    let target = action_target(state, slot)?;
     let sim = borrow_state(state)?;
     let now = sim.clock_elapsed().as_secs_f64();
     Ok(match target {
@@ -315,32 +321,10 @@ fn read_action_cooldown_with_gcd(
             select_cooldown_duration_times(&sim, spell, now, ignore_gcd)
         }
         Some(MacroTarget::Item(item)) if include_item_interval => {
-            item_action_cooldown(&sim, item, now)
+            item_cooldown_pair(&sim, Some(item))
         }
         _ => (0.0, 0.0),
     })
-}
-
-/// The spell or item whose cooldown the slot shows. The original clients model no macro
-/// cooldown.
-fn cooldown_target(state: &mut LuaState, slot: u32) -> LuaResult<Option<MacroTarget>> {
-    if ACTIVE.shares_retail_12_api() {
-        if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
-            return Ok(resolved.target());
-        }
-    }
-    Ok(plain_target(&*borrow_state(state)?, slot))
-}
-
-fn item_action_cooldown(sim: &crate::lua_api::SimState, item: u32, now: f64) -> (f64, f64) {
-    // INFERRED (R88h209 Forever, R88h262 Retail): a placed item uses its
-    // supplied item-ID interval. Native equality with bag timing is UNKNOWN.
-    let (start, duration) = super::item_spell::helpers::item_cooldown_pair(sim, Some(item));
-    if duration > 0.0 && now < start + duration {
-        (start, duration)
-    } else {
-        (0.0, 0.0)
-    }
 }
 
 pub(crate) fn get_action_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {

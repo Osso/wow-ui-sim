@@ -5,6 +5,7 @@ const TEST_CVAR: &str = "__codex_test_bitfield";
 fn seed_bitfield_state(env: &WowLuaEnv) {
     env.exec(&format!(
         r#"
+        RegisterCVar("{0}", "")
         TEST_INITIAL_BIT3 = GetCVarBitfield("{0}", 3)
         SetCVarBitfield("{0}", 3, true)
         TEST_AFTER_SET = GetCVarBitfield("{0}", 3)
@@ -35,6 +36,7 @@ fn c_cvar_bitfields_share_the_same_storage() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(&format!(
         r#"
+            C_CVar.RegisterCVar("{0}", "")
             C_CVar.SetCVarBitfield("{0}", 3, true)
             TEST_GLOBAL_READ = GetCVarBitfield("{0}", 3)
             SetCVarBitfield("{0}", 3, false)

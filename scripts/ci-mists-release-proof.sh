@@ -3,9 +3,15 @@
 #
 # Builds release binaries for the Mists profile, then runs the zero
 # `lua-errors` baseline, installed-addon startup matrix, base panel parity
-# with visual comparison, installed-addon panel matrix, saved-variable panel
-# parity, live GUI smoke, and interaction audit.
+# with visual comparison, installed-addon panel matrix, live GUI smoke, and
+# interaction audit.
 # Every step writes a tee-style log while preserving the command exit status.
+#
+# The proof reads no addons and no WTF folder of the user. It does not check:
+# - Real third-party addons: the installed-addon steps load the small fixtures
+#   in tools/classic-addon-fixtures/mists.
+# - Saved variables: the two panel steps with saved variables were removed.
+# docs/baselines/mists-release-proof.md names the manual checks for both.
 
 set -euo pipefail
 
@@ -15,6 +21,9 @@ LOG_DIR="$OUT_DIR/logs"
 WOW_SIM_BIN="$REPO_ROOT/target/release/wow-sim"
 WOW_CLI_BIN="$REPO_ROOT/target/release/wow-cli"
 PANEL_VISUAL_METRICS_BIN="$REPO_ROOT/target/release/panel-visual-metrics"
+
+# These variables select other addon sources than the committed fixtures.
+unset MISTS_ADDON_ROOT WOW_MISTS_ADDON_ROOT CLASSIC_ADDON_FIXTURE_ROOT
 
 SKIP_BUILD=0
 VALIDATE_ONLY=0
@@ -107,27 +116,8 @@ panel_parity_matrix() {
         "$REPO_ROOT/scripts/mists-panel-parity.sh" "${args[@]}"
 }
 
-panel_parity_with_saved_vars() {
-    local args=(--skip-build --with-saved-vars --out-dir "$OUT_DIR/panel-parity-with-saved-vars")
-    [ -n "$PANEL_FILTER" ] && args+=(--panel "$PANEL_FILTER")
-
-    WOW_SIM_BIN="$WOW_SIM_BIN" \
-    PANEL_VISUAL_METRICS_BIN="$PANEL_VISUAL_METRICS_BIN" \
-        "$REPO_ROOT/scripts/mists-panel-parity.sh" "${args[@]}"
-}
-
 installed_addon_panel_matrix() {
     local args=(--skip-build --out-dir "$OUT_DIR/addon-panel-parity")
-    [ -n "$PANEL_FILTER" ] && args+=(--panel "$PANEL_FILTER")
-    [ -n "$ADDON_FILTER" ] && args+=(--addon "$ADDON_FILTER")
-
-    WOW_SIM_BIN="$WOW_SIM_BIN" \
-    PANEL_VISUAL_METRICS_BIN="$PANEL_VISUAL_METRICS_BIN" \
-        "$REPO_ROOT/scripts/test-mists-addon-panels.sh" "${args[@]}"
-}
-
-installed_addon_panel_matrix_with_saved_vars() {
-    local args=(--skip-build --with-saved-vars --out-dir "$OUT_DIR/addon-panel-parity-with-saved-vars")
     [ -n "$PANEL_FILTER" ] && args+=(--panel "$PANEL_FILTER")
     [ -n "$ADDON_FILTER" ] && args+=(--addon "$ADDON_FILTER")
 
@@ -169,8 +159,6 @@ validate_lane_logs() {
         installed-addon-matrix.log \
         panel-parity-and-visual-comparison.log \
         installed-addon-panel-matrix.log \
-        panel-parity-with-saved-vars.log \
-        installed-addon-panel-matrix-with-saved-vars.log \
         live-gui-smoke.log \
         interaction-audit.log
     do
@@ -268,14 +256,22 @@ validate_release_artifacts() {
     validate_lane_logs || missing=1
     validate_base_lua_errors_artifact || missing=1
     validate_panel_matrix_artifacts "$OUT_DIR/panel-parity" || missing=1
-    validate_panel_matrix_artifacts "$OUT_DIR/panel-parity-with-saved-vars" || missing=1
     validate_addon_panel_matrix_artifacts "$OUT_DIR/addon-panel-parity" || missing=1
-    validate_addon_panel_matrix_artifacts "$OUT_DIR/addon-panel-parity-with-saved-vars" || missing=1
 
     if [ "$missing" -ne 0 ]; then
         return 1
     fi
     echo "Mists release proof artifacts are complete: $OUT_DIR"
+}
+
+# Git ignores other addons in this folder, but the addon steps would load them.
+require_only_committed_addons() {
+    local extra
+    extra="$(git -C "$REPO_ROOT" ls-files --others --directory -- Interface/AddOns)"
+    [ -z "$extra" ] && return 0
+    echo "ERROR: the proof needs an Interface/AddOns folder without other addons:" >&2
+    echo "$extra" >&2
+    return 1
 }
 
 validate_plan() {
@@ -291,8 +287,6 @@ validate_plan() {
     echo "release proof lane: visual-comparison"
     [ "${MISTS_PANEL_SIGNAL_ONLY:-0}" = "1" ] && echo "release proof lane: signal-only-visuals"
     echo "release proof lane: installed-addon-panel-matrix"
-    echo "release proof lane: panel-parity-with-saved-vars"
-    echo "release proof lane: installed-addon-panel-matrix-with-saved-vars"
     echo "release proof lane: live-gui-smoke"
     echo "release proof lane: interaction-audit"
     echo "release proof lane: artifact-completeness"
@@ -308,7 +302,13 @@ if [ "$VALIDATE_ARTIFACTS_ONLY" -eq 1 ]; then
     exit 0
 fi
 
+require_only_committed_addons
 mkdir -p "$LOG_DIR"
+
+# `--no-saved-vars` still imports the Edit Mode files, so the WTF folder is an empty one.
+WOW_SIM_WTF_PATH="$(mktemp -d)"
+export WOW_SIM_WTF_PATH
+trap 'rmdir "$WOW_SIM_WTF_PATH"' EXIT
 
 if [ "$SKIP_BUILD" -eq 0 ]; then
     run_logged_step build-release build_release_binaries
@@ -317,8 +317,6 @@ run_logged_step baseline-lua-errors baseline_lua_errors
 run_logged_step installed-addon-matrix installed_addon_matrix
 run_logged_step panel-parity-and-visual-comparison panel_parity_matrix
 run_logged_step installed-addon-panel-matrix installed_addon_panel_matrix
-run_logged_step panel-parity-with-saved-vars panel_parity_with_saved_vars
-run_logged_step installed-addon-panel-matrix-with-saved-vars installed_addon_panel_matrix_with_saved_vars
 run_logged_step live-gui-smoke live_gui_smoke
 run_logged_step interaction-audit interaction_audit
 run_logged_step artifact-completeness validate_release_artifacts

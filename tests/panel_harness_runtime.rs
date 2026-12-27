@@ -210,11 +210,11 @@ vanilla_absent_panel_fixture! {
 fn achievement_addon_reports_runtime_load_reason() {
     if crate::common::wrath_achievement_fixtures::assert_lazy(
         r#"
-        assert(not IsAddOnLoaded("Blizzard_AchievementUI"))
-        local loaded, reason = LoadAddOn("Blizzard_AchievementUI")
+        assert(not C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
+        local loaded, reason = C_AddOns.LoadAddOn("Blizzard_AchievementUI")
         assert(loaded, tostring(reason))
         assert(AchievementFrame and AchievementFrame.selectedTab == 1)
-        assert(IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         "#,
     ) {
         return;
@@ -252,10 +252,10 @@ fn achievement_error_handling_load_matches_raw_load_addon() {
         r#"
         assert(AchievementFrame == nil)
         AchievementFrame_LoadUI()
-        assert(IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         assert(AchievementFrame and type(AchievementFrame_OnLoad) == "function")
         -- Native UIParentLoadAddOn is the error-reporting wrapper in this profile.
-        local loaded, reason = LoadAddOn("Blizzard_AchievementUI")
+        local loaded, reason = C_AddOns.LoadAddOn("Blizzard_AchievementUI")
         assert(loaded, tostring(reason))
         assert(not AchievementFrame:IsShown())
         "#,
@@ -562,7 +562,7 @@ fn group_members_pin_acquire_keeps_data_provider_on_pin() {
             if not (map and map.ScrollContainer and map.ScrollContainer.Child) then
                 return "missing_map"
             end
-            map:SetMapID(C_Map.GetCurrentMapID())
+            map:SetMapID(C_Map.GetBestMapForUnit('player'))
 
             local provider = CreateFromMixins(GroupMembersDataProviderMixin)
             map:AddDataProvider(provider)
@@ -596,7 +596,7 @@ fn achievement_toggle_loads_and_shows_frame() {
         A_Admin.SetAchievementEarned(6, true)
         assert(AchievementFrame == nil)
         ToggleAchievementFrame()
-        assert(IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         assert(AchievementFrame and AchievementFrame:IsShown())
         assert(AchievementFrameSummary:IsShown())
         ToggleAchievementFrame()

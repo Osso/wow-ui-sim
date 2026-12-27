@@ -94,10 +94,9 @@ fn usability_by_name_needs_a_known_rank() {
     paladin()
         .exec(
             r#"
-            assert(IsUsableSpell("Flash of Light"))
-            assert(IsUsableSpell("Flash of Light(Rank 1)"))
-            assert(not IsUsableSpell("Flash of Light(Rank 3)"))
             assert(C_Spell.IsSpellUsable("Flash of Light"))
+            assert(C_Spell.IsSpellUsable("Flash of Light(Rank 1)"))
+            assert(not C_Spell.IsSpellUsable("Flash of Light(Rank 3)"))
             "#,
         )
         .expect("usability by name");
@@ -115,9 +114,8 @@ fn cooldown_by_name_reads_the_highest_known_rank() {
     );
     env.exec(
         r#"
-        assert(select(2, GetSpellCooldown("Flash of Light")) == 8)
-        assert(select(2, GetSpellCooldown("Flash of Light(Rank 1)")) == 0)
         assert(C_Spell.GetSpellCooldown("Flash of Light").duration == 8)
+        assert(C_Spell.GetSpellCooldown("Flash of Light(Rank 1)").duration == 0)
         "#,
     )
     .expect("cooldown by name");
@@ -130,12 +128,32 @@ fn spell_info_by_name_reads_the_highest_known_rank() {
             r#"
             assert(C_Spell.GetSpellInfo("Flash of Light").spellID == {RANK_2})
             assert(C_Spell.GetSpellInfo("flash of light(Rank 1)").spellID == {RANK_1})
-            assert(select(7, GetSpellInfo("Flash of Light")) == {RANK_2})
-            assert(select(7, GetSpellInfo("Flash of Light(Rank 1)")) == {RANK_1})
-            assert(GetSpellTexture("Flash of Light") == GetSpellTexture({RANK_2}))
+            assert(C_Spell.GetSpellTexture("Flash of Light") == C_Spell.GetSpellTexture({RANK_2}))
             "#
         ))
         .expect("spell info by name");
+}
+
+/// The globals of Era and Anniversary. Forever does not have them.
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn the_classic_globals_follow_the_same_name_rule() {
+    paladin()
+        .exec(&format!(
+            r#"
+            assert(select(7, GetSpellInfo("Flash of Light")) == {RANK_2})
+            assert(select(7, GetSpellInfo("Flash of Light(Rank 1)")) == {RANK_1})
+            assert(select(7, GetSpellInfo("Blacksmithing")) == 2018)
+            assert(GetSpellInfo("Flash of Light(Rank 3)") == nil)
+            assert(GetSpellInfo("Frostbolt") == nil)
+            assert(GetSpellTexture("Flash of Light") == GetSpellTexture({RANK_2}))
+            assert(GetSpellTexture("Frostbolt") == nil)
+            assert(IsUsableSpell("Flash of Light"))
+            assert(IsUsableSpell("Flash of Light(Rank 1)"))
+            assert(not IsUsableSpell("Flash of Light(Rank 3)"))
+            "#
+        ))
+        .expect("spell globals by name");
 }
 
 #[test]
@@ -144,10 +162,8 @@ fn a_name_that_the_player_does_not_know_gives_nil() {
         .exec(
             r#"
             assert(C_Spell.GetSpellInfo("Flash of Light(Rank 3)") == nil)
-            assert(GetSpellInfo("Flash of Light(Rank 3)") == nil)
             assert(C_Spell.GetSpellInfo("Frostbolt") == nil)
-            assert(GetSpellInfo("Frostbolt") == nil)
-            assert(GetSpellTexture("Frostbolt") == nil)
+            assert(C_Spell.GetSpellTexture("Frostbolt") == nil)
             -- An ID still gives the record of a spell that is not known.
             assert(C_Spell.GetSpellInfo(19940).spellID == 19940)
             assert(C_Spell.GetSpellInfo(116) ~= nil)
@@ -166,7 +182,7 @@ fn a_query_by_name_finds_the_profession_and_pet_spells_of_the_books() {
         r#"
         A_Admin.SetPetSpells('[{"spellId": 2649, "name": "Growl", "subtext": "Rank 1", "icon": 132270}]')
         assert(C_Spell.GetSpellInfo("Mining").spellID == 2575)
-        assert(select(7, GetSpellInfo("Blacksmithing")) == 2018)
+        assert(C_Spell.GetSpellInfo("Blacksmithing").spellID == 2018)
         assert(C_Spell.GetSpellInfo("Growl(Rank 1)").spellID == 2649)
         assert(C_Spell.GetSpellIDForSpellIdentifier("growl") == 2649)
         assert(C_Spell.GetSpellInfo("Growl(Rank 2)") == nil)
@@ -185,7 +201,7 @@ fn a_pet_ability_has_a_record_by_id_and_no_book_of_the_player_has_it() {
         r#"
         assert(C_Spell.GetSpellInfo(14916).name == "Growl")
         assert(C_Spell.GetSpellSubtext(14916) == "Rank 2")
-        assert(not IsSpellKnown(14916))
+        assert(not C_SpellBook.IsSpellKnown(14916))
         assert(C_Spell.GetSpellInfo("Growl") == nil)
         "#,
     )

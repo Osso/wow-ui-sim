@@ -82,6 +82,7 @@ fn get_active_pet_reflects_mutation() {
 // ── GetPetInfo ────────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pet_info_returns_seeded_player_pet_name() {
     let env = seeded_env();
     let name: String = env
@@ -91,6 +92,7 @@ fn get_pet_info_returns_seeded_player_pet_name() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pet_info_enemy_returns_rabbit() {
     let env = seeded_env();
     let name: String = env
@@ -100,6 +102,7 @@ fn get_pet_info_enemy_returns_rabbit() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pet_info_out_of_range_returns_nil() {
     let env = seeded_env();
     let result: Option<String> = env.eval("return C_PetBattles.GetPetInfo(1, 99)").unwrap();
@@ -161,8 +164,13 @@ fn get_pet_species_id_matches_journal_model_scenes_for_default_battle_pets() {
 #[test]
 fn get_pet_stats_returns_seeded_values() {
     let env = seeded_env();
-    let (hp, max_hp, power, speed, pet_type): (i32, i32, i32, i32, i32) =
-        env.eval("return C_PetBattles.GetPetStats(1, 1)").unwrap();
+    let (hp, max_hp, power, speed, pet_type): (i32, i32, i32, i32, i32) = env
+        .eval(
+            "return C_PetBattles.GetHealth(1, 1), C_PetBattles.GetMaxHealth(1, 1), \
+             C_PetBattles.GetPower(1, 1), C_PetBattles.GetSpeed(1, 1), \
+             C_PetBattles.GetPetType(1, 1)",
+        )
+        .unwrap();
     assert_eq!(hp, 289);
     assert_eq!(max_hp, 289);
     assert_eq!(power, 10);
@@ -178,8 +186,9 @@ fn get_pet_stats_mutation_reflects() {
         sim.pet_battles.player_pets[0].current_health = 150;
         sim.pet_battles.player_pets[0].power = 25;
     }
-    let (hp, _max_hp, power, _speed, _pt): (i32, i32, i32, i32, i32) =
-        env.eval("return C_PetBattles.GetPetStats(1, 1)").unwrap();
+    let (hp, power): (i32, i32) = env
+        .eval("return C_PetBattles.GetHealth(1, 1), C_PetBattles.GetPower(1, 1)")
+        .unwrap();
     assert_eq!(hp, 150);
     assert_eq!(power, 25);
 }
@@ -187,6 +196,7 @@ fn get_pet_stats_mutation_reflects() {
 // ── GetPetAbilityList ─────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pet_ability_list_returns_ability_count() {
     let env = seeded_env();
     let count: i32 = env
@@ -201,6 +211,7 @@ fn get_pet_ability_list_returns_ability_count() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pet_ability_list_first_id_correct() {
     let env = seeded_env();
     let first_id: i32 = env
@@ -212,6 +223,7 @@ fn get_pet_ability_list_first_id_correct() {
 // ── GetAllEffectiveAbilityIDs ─────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_all_effective_ability_ids_returns_array() {
     let env = seeded_env();
     let (count, id): (i32, i32) = env
@@ -229,6 +241,7 @@ fn get_all_effective_ability_ids_returns_array() {
 // ── GetRoundTimingInfo ────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_round_timing_info_defaults() {
     let env = env();
     let (remaining, turn_time): (f64, f64) = env
@@ -239,6 +252,7 @@ fn get_round_timing_info_defaults() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_round_timing_info_reflects_mutation() {
     let env = env();
     {
@@ -254,6 +268,7 @@ fn get_round_timing_info_reflects_mutation() {
 // ── GetTurnResult ─────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_turn_result_default_zero() {
     let env = env();
     let result: i32 = env.eval("return C_PetBattles.GetTurnResult(1)").unwrap();
@@ -369,6 +384,7 @@ fn start_pvp_matchmaking_sets_flag() {
 // ── GetPetAbilityInfo ─────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pet_ability_info_returns_name_and_charges() {
     let env = seeded_env();
     let (name, _icon, max_charges): (String, i32, i32) = env
@@ -381,7 +397,7 @@ fn get_pet_ability_info_returns_name_and_charges() {
 // ── custom seed ───────────────────────────────────────────────────────────────
 
 #[test]
-fn custom_seeded_pet_reflects_in_get_pet_info() {
+fn custom_seeded_pet_reflects_in_the_pet_queries() {
     let env = env();
     {
         let mut sim = env.state().borrow_mut();
@@ -401,6 +417,8 @@ fn custom_seeded_pet_reflects_in_get_pet_info() {
         }];
         sim.pet_battles.num_pets_player = 1;
     }
-    let name: String = env.eval("return C_PetBattles.GetPetInfo(1, 1)").unwrap();
-    assert_eq!(name, "Lil' Ragnaros");
+    let (level, pet_type): (i32, i32) = env
+        .eval("return C_PetBattles.GetLevel(1, 1), C_PetBattles.GetPetType(1, 1)")
+        .unwrap();
+    assert_eq!((level, pet_type), (25, 10));
 }

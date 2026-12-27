@@ -321,6 +321,10 @@ fn take_mail_money(state: &mut LuaState) -> LuaResult<u32> {
 
 fn complete_housing_purchase(state: &mut LuaState) -> LuaResult<u32> {
     clear_vc_purchase_product(state)?;
+    // PTR has no `C_CatalogShop.ConfirmHousingPurchase`.
+    if cfg!(feature = "client-ptr") {
+        return Ok(0);
+    }
     call_catalog_shop(state, "ConfirmHousingPurchase")
 }
 

@@ -1,15 +1,17 @@
 //! Crafting inventory transactions and result production for C_TradeSkillUI.
 
+use super::bag_placement::plan_placement;
 use super::{crafting_input, crafting_plan, crafting_tables};
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::CastingState;
 use crate::lua_api::globals::profession_data;
+use crate::lua_api::globals::state_backed_queries::dispatch_inventory_full;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_inventory::BagItem;
+use sim_inventory::{BagItem, CARRIED_BAG_IDS};
 use std::collections::{BTreeSet, HashMap};
 
 const CRAFTING_CAST_DURATION_SECONDS: f64 = 2.0;
@@ -36,54 +38,26 @@ pub(crate) fn craft_recipe(state: &mut LuaState, recipe_id: i32, count: i32) -> 
         return Ok(false);
     };
 
-    let (affected_bags, output_guid) = {
-        let mut sim = borrow_state_mut(state)?;
-        let Some(bags) = commit_inventory(&mut sim, &plan) else {
-            return Ok(false);
-        };
-        let (location, _) = sim
-            .bag_items
-            .iter()
-            .find(|(_, item)| item.item_id == plan.output_item_id)
-            .expect("crafted output inventory committed");
-        let guid =
-            super::item_spell::item_guid_for_bag_slot(location.0, location.1, plan.output_item_id);
-        (bags, guid)
+    let committed = commit_inventory(&mut *borrow_state_mut(state)?, &plan);
+    let Some((affected_bags, (bag, slot))) = committed else {
+        // INFERRED: the server gives this error; its error for a craft is UNKNOWN.
+        dispatch_inventory_full(state)?;
+        return Ok(false);
     };
+    let output_guid = super::item_spell::item_guid_for_bag_slot(bag, slot, plan.output_item_id);
 
     start_crafting_cast(state, &plan);
 
-    publish_bag_changes(state, &affected_bags)?;
+    super::new_items::publish_bag_receipts(state, affected_bags)?;
     publish_crafting_result(state, &plan, &output_guid);
     Ok(true)
 }
 
-pub(crate) fn publish_bag_changes(state: &mut LuaState, bags: &BTreeSet<i32>) -> LuaResult<()> {
-    // A reagent of a spell can be in the bags.
-    crate::lua_api::methods::borrow_state_mut(state)?
-        .usability_watch
-        .mark_dirty();
-    for bag_id in bags {
-        fire_named_event_state(state, "BAG_UPDATE", &[Val::Num(f64::from(*bag_id))]);
-    }
-    super::c_trade_skill_filter::schedule_after_bag_update(state, "BAG_UPDATE_DELAYED")?;
-    fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
-    Ok(())
-}
-
-fn commit_inventory(
-    sim: &mut crate::lua_api::state::SimState,
-    plan: &CraftPlan,
-) -> Option<BTreeSet<i32>> {
-    let has_output_stack = sim
-        .bag_items
-        .values()
-        .any(|slot| slot.item_id == plan.output_item_id);
-    if !has_output_stack && free_bag0_slot(sim).is_none() {
-        return None;
-    }
+/// Exchanges the reagents for the output; returns the changed bags and the first output slot.
+/// INFERRED: the bags need the room before the reagents go.
+fn commit_inventory(sim: &mut SimState, plan: &CraftPlan) -> Option<(BTreeSet<i32>, (i32, i32))> {
+    let output = plan_placement(sim, CARRIED_BAG_IDS, plan.output_item_id, plan.output_count)?;
     let mut affected_bags = BTreeSet::new();
-    let capacity = sim.inventory().bag_num_slots(0);
     consume_reagents(&mut sim.bag_items, &plan.reagents.items, &mut affected_bags);
     for (id, quantity) in &plan.reagents.currencies {
         sim.currency_info
@@ -91,27 +65,12 @@ fn commit_inventory(
             .expect("currency preflighted")
             .quantity -= quantity;
     }
-    affected_bags.insert(add_new_output(sim, capacity, plan));
-    sim.crafting.completed_recipe_ids.insert(plan.recipe_id);
-    Some(affected_bags)
-}
-
-fn add_new_output(
-    sim: &mut crate::lua_api::state::SimState,
-    capacity: i32,
-    plan: &CraftPlan,
-) -> i32 {
     sim.new_bag_items
         .retain(|slot| sim.bag_items.contains_key(slot));
-    let output_slot = add_output_item(
-        &mut sim.bag_items,
-        capacity,
-        plan.output_item_id,
-        plan.output_count,
-        |_| true,
-    );
-    sim.new_bag_items.insert(output_slot);
-    output_slot.0
+    let slots = output.store(sim);
+    affected_bags.extend(slots.iter().map(|(bag, _)| *bag));
+    sim.crafting.completed_recipe_ids.insert(plan.recipe_id);
+    Some((affected_bags, *slots.first()?))
 }
 
 struct CraftPlan {
@@ -164,6 +123,7 @@ fn start_crafting_cast(state: &mut LuaState, plan: &CraftPlan) {
         target: None,
         empower: None,
         delay_time: 0.0,
+        item: None,
     });
     drop(sim);
 
@@ -242,44 +202,6 @@ pub(crate) fn consume_item_stacks<'a>(
         needed -= taken;
         affected_bags.insert(*bag_id);
     }
-}
-
-pub(crate) fn add_output_item(
-    bag_items: &mut HashMap<(i32, i32), BagItem>,
-    backpack_capacity: i32,
-    item_id: u32,
-    count: i32,
-    stacks_in: impl Fn(i32) -> bool,
-) -> (i32, i32) {
-    if let Some((key, slot)) = bag_items
-        .iter_mut()
-        .find(|((bag, _), slot)| slot.item_id == item_id && stacks_in(*bag))
-    {
-        slot.stack_count += count;
-        return *key;
-    }
-    let key = (1..=backpack_capacity)
-        .map(|slot| (0, slot))
-        .find(|slot| !bag_items.contains_key(slot))
-        .expect("output slot preflighted before consuming reagents");
-    bag_items.insert(
-        key,
-        BagItem {
-            item_id,
-            stack_count: count,
-            hyperlink: None,
-            durability: None,
-            applied_transmog: None,
-            owned_identity: None,
-        },
-    );
-    key
-}
-
-pub(crate) fn free_bag0_slot(sim: &crate::lua_api::state::SimState) -> Option<(i32, i32)> {
-    (1..=sim.inventory().bag_num_slots(0))
-        .map(|slot| (0, slot))
-        .find(|slot| !sim.bag_items.contains_key(slot))
 }
 
 fn read_craft_allocations(

@@ -31,7 +31,7 @@
 - [Generated data crate design](../design/generated-data-crates.md)
 - [Generated data crate contract](../../specs/generated-data-crates.md)
 - [AreaName provenance](../../../crates/sim-data-profile/data/area_names_retail.provenance.json)
-- [SpellName provenance](../../../crates/sim-data/data/spell_names_retail.provenance.json)
+- [Client spell table](../../specs/client-spell-table.md), which replaced the Retail SpellName index
 - AllTheThings Retail consumer files: `locales/Default Locale.lua`, `db/Standard/LocalizationDB.lua`, `src/Settings/Pages/General - Unobtainables.lua`, and `src/Settings/Settings.lua`.
 
 ## See Also

@@ -2,6 +2,7 @@
 //! and `SimState.lfg_active_categories`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(not(modern_retail_api))]
 use wow_ui_sim::lua_api::state::LfgCategoryInfo;
 
 fn env() -> WowLuaEnv {
@@ -41,6 +42,7 @@ fn can_player_use_group_finder_returns_true_by_default() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_lfg_category_info_returns_dungeons_for_category_2() {
     let env = env();
     let (name, order): (String, i32) = env
@@ -51,9 +53,14 @@ fn get_lfg_category_info_returns_dungeons_for_category_2() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_lfg_category_info_returns_raids_for_category_3() {
     let env = env();
-    let raid_id = if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() { 114 } else { 3 };
+    let raid_id = if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
+        114
+    } else {
+        3
+    };
     let (name, order): (String, i32) = env
         .eval(&format!(
             "local info = C_LFGInfo.GetLFGCategoryInfo({raid_id}) return info.name, info.order"
@@ -64,6 +71,7 @@ fn get_lfg_category_info_returns_raids_for_category_3() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_lfg_category_info_returns_nil_for_unknown_id() {
     let env = env();
     let is_nil: bool = env
@@ -73,6 +81,7 @@ fn get_lfg_category_info_returns_nil_for_unknown_id() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_system_panel_data_returns_available() {
     let env = env();
     let (available, available_and_enabled): (bool, bool) = env
@@ -88,6 +97,7 @@ fn get_system_panel_data_returns_available() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_lfg_mode_active_returns_false_for_inactive_category() {
     let env = env();
     let active: bool = env
@@ -97,6 +107,7 @@ fn is_lfg_mode_active_returns_false_for_inactive_category() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_lfg_mode_active_reflects_state_mutation() {
     let env = env();
     {
@@ -116,6 +127,7 @@ fn is_lfg_mode_active_reflects_state_mutation() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_lfg_category_info_reflects_state_mutation() {
     let env = env();
     {
@@ -141,6 +153,7 @@ fn get_lfg_category_info_reflects_state_mutation() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_lfg_category_info_returns_state_flags() {
     let env = env();
     {

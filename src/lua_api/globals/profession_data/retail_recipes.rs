@@ -37,7 +37,6 @@ fn parse_recipe(row: &'static str) -> RecipeEntry {
     RecipeEntry {
         recipe_id: number(spell),
         name,
-        learned: true,
         craftable: true,
         yellow_rank: number(yellow),
         grey_rank: number(grey),

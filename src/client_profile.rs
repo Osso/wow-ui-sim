@@ -231,9 +231,9 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
-    /// Retail and PTR expose these item APIs through their C_ namespaces.
+    /// Retail, PTR and Forever have these item functions only in their `C_*` namespaces.
     pub const fn has_legacy_item_globals(self) -> bool {
-        !matches!(self, Self::Retail | Self::Ptr)
+        !self.shares_retail_12_api()
     }
 
     /// Disable Midnight secrets on the four official Classic profiles.
@@ -269,25 +269,6 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr)
     }
 
-    /// These clients keep each learned rank of a spell.
-    pub const fn has_spell_ranks(self) -> bool {
-        matches!(
-            self,
-            Self::Era | Self::Anniversary | Self::Wrath | Self::WowForever
-        )
-    }
-
-    /// A spell query by name reads the known spells, not all spell records.
-    pub const fn queries_known_spell_names(self) -> bool {
-        !self.uses_retail_model()
-    }
-
-    /// No query by name reads anything but the known spells (clean-room answer 275).
-    /// UNKNOWN for the other clients, where some queries go on to other spell records.
-    pub const fn has_only_known_spell_names(self) -> bool {
-        matches!(self, Self::Mists)
-    }
-
     /// The game world of these clients is the original one: Vanilla zones, dungeons and quests.
     pub const fn has_vanilla_world(self) -> bool {
         matches!(self, Self::Era | Self::Anniversary | Self::WowForever)
@@ -307,6 +288,21 @@ impl ClientProfile {
     /// Both run the 1.15.9 client with the same data and start character.
     pub const fn is_vanilla_client(self) -> bool {
         matches!(self, Self::Era | Self::Anniversary)
+    }
+
+    /// The client puts a learned spell on the action bars and has the global
+    /// `SetBarSlotFromIntro` (clean room answers 275 and 276). `data/auto_place` has these two.
+    /// The other clients were not checked.
+    pub const fn has_checked_learned_spell_rules(self) -> bool {
+        matches!(self, Self::Mists | Self::Retail)
+    }
+
+    /// The known set, the name list and the book list differ: a mount or a recipe is known and has
+    /// no book item, `CastSpellByID` casts a book item only, and a spell slot in `UseAction` casts
+    /// a known spell only (clean room answers 287, 300 and 303: VERIFIED on Retail and Mists,
+    /// INFERRED on PTR and Forever). The other clients were not checked.
+    pub const fn separates_known_and_book_spells(self) -> bool {
+        self.shares_retail_12_api() || matches!(self, Self::Mists)
     }
 
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
@@ -331,12 +327,6 @@ impl ClientProfile {
     /// Retail, PTR and Forever use the supplied C_VignetteInfo model.
     pub const fn uses_vignette_info_model(self) -> bool {
         self.shares_retail_12_api()
-    }
-
-    /// The simulator infers the `Use:` line from the selected trigger-0 spell.
-    /// Retail spell selection is VERIFIED; native line emission is UNKNOWN.
-    pub(crate) const fn publishes_item_use_line(self) -> bool {
-        matches!(self, Self::Retail | Self::WowForever)
     }
 
     /// Retail and Forever dispatch native MapCanvas pin map-change handlers.
@@ -665,11 +655,9 @@ mod tests {
         }
     }
 
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn classic_player_cap_is_the_cap_of_the_running_expansion() {
-        if ACTIVE.shares_retail_12_api() {
-            return;
-        }
         let running = (ACTIVE.current_expansion_level(), DEFAULT_MAX_PLAYER_LEVEL);
         assert!(EXPANSION_LEVEL_CAPS.contains(&running), "{running:?}");
     }

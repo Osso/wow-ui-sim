@@ -1,8 +1,5 @@
-//! Retail 12.0.5 journal spell lookup over existing mount records.
-//! Aliases use the shared explicit registry, not inferred name or link grammar.
-//! Native AllowedWhenTainted secret-input permissions remain unmodeled.
+//! Mount links and display rows over the existing mount records.
 
-use super::c_spell::read_public_spell_identifier_at;
 use super::helpers::ensure_namespace;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state_types::{
@@ -32,7 +29,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             read_mount_displays,
         )?;
     }
-    table_set_rust_fn_static(state, namespace, "GetMountFromSpell", get_mount_from_spell)
+    Ok(())
 }
 
 // MountJournalDocumentation.lua:325–337 declares a nilable string.
@@ -64,7 +61,7 @@ fn mount_link(world: &WorldState, mount: &MountData) -> Option<String> {
             ));
         }
     };
-    let caption = find_mount_spell_caption(mount.spell_id);
+    let caption = crate::spell_lookup::get_spell_name(mount.spell_id);
     Some(format_mount_link(mount.spell_id, &selection, caption))
 }
 
@@ -109,14 +106,6 @@ fn display_passes(row: &MountDisplayRow, inputs: &RetailMountLinkInputs) -> bool
     }
 }
 
-fn find_mount_spell_caption(spell_id: u32) -> Option<&'static str> {
-    use sim_data_profile::item_effects::ITEM_SPELL_NAMES;
-    let index = ITEM_SPELL_NAMES
-        .binary_search_by_key(&spell_id, |&(id, _)| id)
-        .ok()?;
-    Some(ITEM_SPELL_NAMES[index].1)
-}
-
 // VERIFIED 70688/70707: a missing name record gives present empty text. An empty
 // caption in a present record still gives a full hyperlink.
 fn format_mount_link(
@@ -135,23 +124,6 @@ fn format_mount_link(
     };
     let customization = &selection.customization_text;
     format!("|c{SPELL_LINK_COLOR}|Hmount:{spell_id}:{value}:{customization}|h[{caption}]|h|r")
-}
-
-fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_public_spell_identifier_at(state, 1, "C_MountJournal.GetMountFromSpell")?;
-    let mount_id = match spell_id {
-        Some(spell_id) => {
-            let sim = borrow_state(state)?;
-            sim.world
-                .mounts
-                .iter()
-                .find(|mount| mount.spell_id == spell_id)
-                .map(|mount| mount.mount_id)
-        }
-        None => None,
-    };
-    state.push(mount_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
-    Ok(1)
 }
 
 #[cfg(all(test, feature = "client-retail"))]

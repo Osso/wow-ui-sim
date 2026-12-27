@@ -106,7 +106,7 @@
 //! and texture path. The choice doesn't materially affect the test — any
 //! `(name, texture, spell_id)` triple would work — but a real pet ability
 //! makes the test data plausible if a future regression makes the test
-//! inspect `SPELL_DB` or any name-based lookup table.
+//! inspect the client spell table or any name-based lookup table.
 //!
 //! The test pins the following observations:
 //!   1. **`PetActionBar`, `PetActionButton1`, `PetActionButton2`, and

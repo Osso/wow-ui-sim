@@ -24,7 +24,7 @@ local beforeShow = {
     AnimaDiversionFrame:IsEventRegistered("CURRENCY_DISPLAY_UPDATE"),
 }
 
-AnimaDiversionFrame.mapID = C_Map.GetCurrentMapID()
+AnimaDiversionFrame.mapID = C_Map.GetBestMapForUnit('player')
 AnimaDiversionFrame.bolsterProgress = 0
 AnimaDiversionFrame.covenantData = { animaChannelActiveSoundKit = 0 }
 AnimaDiversionFrame:Show()
@@ -66,7 +66,7 @@ AnimaDiversionFrame:Hide()
 local provider = findProvider()
 local beforeShow = collect(provider)
 
-AnimaDiversionFrame.mapID = C_Map.GetCurrentMapID()
+AnimaDiversionFrame.mapID = C_Map.GetBestMapForUnit('player')
 AnimaDiversionFrame.bolsterProgress = 0
 AnimaDiversionFrame.covenantData = { animaChannelActiveSoundKit = 0 }
 AnimaDiversionFrame:Show()

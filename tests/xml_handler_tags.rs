@@ -47,7 +47,7 @@ const CASES: &[Case] = &[
         "1 0.5 0",
     ),
     bare("Model", "OnAnimStarted"),
-    bare("Model", "OnPanFinished"),
+    bare("CinematicModel", "OnPanFinished"),
     case(
         "DressUpModel",
         "OnDressModel",
@@ -62,8 +62,12 @@ const CASES: &[Case] = &[
         "7, 1, true",
         "7 1 true",
     ),
+    // Wrath has no browser frames.
+    #[cfg(not(feature = "client-wrath"))]
     case("Browser", "OnButtonUpdate", "action", "'back'", "back"),
+    #[cfg(not(feature = "client-wrath"))]
     case("Browser", "OnError", "msg", "'refused'", "refused"),
+    #[cfg(not(feature = "client-wrath"))]
     case(
         "Browser",
         "OnExternalLink",
@@ -71,6 +75,7 @@ const CASES: &[Case] = &[
         "'https://a'",
         "https://a",
     ),
+    #[cfg(not(feature = "client-wrath"))]
     case(
         "Checkout",
         "OnExternalLink",
@@ -78,6 +83,7 @@ const CASES: &[Case] = &[
         "'https://b'",
         "https://b",
     ),
+    #[cfg(not(feature = "client-wrath"))]
     case(
         "Checkout",
         "OnRequestNewSize",

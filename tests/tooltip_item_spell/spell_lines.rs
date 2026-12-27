@@ -13,9 +13,15 @@ fn packed_tooltip_color(color: (f32, f32, f32)) -> (f32, f32, f32) {
     (pack(color.0), pack(color.1), pack(color.2))
 }
 
+/// Shield of the Righteous (53600) came with Wrath of the Lich King.
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(53600)").unwrap();
 
@@ -54,9 +60,14 @@ fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(53600)").unwrap();
 
@@ -84,6 +95,11 @@ fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_add_line_does_not_invent_processing_info_value_color_segments() {
     let env = WowLuaEnv::new().unwrap();
@@ -181,7 +197,7 @@ fn test_add_line_preserves_processing_info_inline_colors() {
 // sends the complete parsed description to one AddLine call.
 #[test]
 fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(5143)").unwrap();
     let description: String = env
@@ -223,9 +239,10 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_set_spell_by_id_applies_named_inline_color_markup() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(448287)").unwrap();
     let description: String = env
@@ -271,9 +288,10 @@ fn test_set_spell_by_id_applies_named_inline_color_markup() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_set_spell_by_id_preserves_partial_inline_color_segments() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(1223268)").unwrap();
 
@@ -309,7 +327,7 @@ fn test_set_spell_by_id_preserves_partial_inline_color_segments() {
 
 #[test]
 fn test_set_spell_by_id_makes_tooltip_visible() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     let initially_visible: bool = env.eval("return GameTooltip:IsVisible()").unwrap();
     assert!(!initially_visible);
@@ -347,27 +365,27 @@ fn test_set_spell_by_id_fires_on_tooltip_set_spell() {
 
 #[test]
 fn test_get_spell_returns_spell_data_after_set() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(19750)").unwrap();
 
     let name: String = env
-        .eval("local name, id = GameTooltip:GetSpell(); return name")
+        .eval("local name, id = (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip); return name")
         .unwrap();
     assert_eq!(name, "Flash of Light");
 
     let id: i32 = env
-        .eval("local name, id = GameTooltip:GetSpell(); return id")
+        .eval("local name, id = (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip); return id")
         .unwrap();
     assert_eq!(id, 19750);
 }
 
 #[test]
 fn test_get_spell_returns_nil_when_no_spell() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     let is_nil: bool = env
-        .eval("local name, id = GameTooltip:GetSpell(); return name == nil and id == nil")
+        .eval("local name, id = (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip); return name == nil and id == nil")
         .unwrap();
     assert!(
         is_nil,
@@ -375,27 +393,60 @@ fn test_get_spell_returns_nil_when_no_spell() {
     );
 }
 
+/// The original data handler of Retail, PTR and Forever keeps its data after `ClearLines`; the
+/// tooltip calls `ClearHandlerInfo` when it hides.
 #[test]
 fn test_clear_lines_clears_spell_id() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec(
         r#"
         GameTooltip:SetSpellByID(19750)
         GameTooltip:ClearLines()
+        assert(GameTooltip:NumLines() == 0)
+        if GameTooltip.ClearHandlerInfo then
+            assert(select(2, TooltipUtil.GetDisplayedSpell(GameTooltip)) == 19750)
+            GameTooltip:ClearHandlerInfo()
+        end
     "#,
     )
     .unwrap();
 
     let is_nil: bool = env
-        .eval("local name, id = GameTooltip:GetSpell(); return name == nil")
+        .eval("return (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip) == nil")
         .unwrap();
     assert!(is_nil, "ClearLines should clear spell_id");
 }
 
+/// Spell 3 has no description. Its cost and its cast time are in the tables
+/// of all clients.
+#[test]
+fn an_unused_spell_shows_its_name_cost_and_cast_time() {
+    crate::common::env_with_tooltip_data()
+        .exec(
+            r#"
+            local getSpell = GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell
+            for _, show in ipairs({
+                function() GameTooltip:SetSpellByID(3) end,
+                function() GameTooltip:SetHyperlink("spell:3") end,
+            }) do
+                GameTooltip:ClearLines()
+                show()
+                local name, id = getSpell(GameTooltip)
+                assert(name == "Word of Mass Recall (OLD)" and id == 3, tostring(name))
+                assert(GameTooltip:NumLines() == 3, GameTooltip:NumLines())
+                assert(GameTooltip:GetLeftLine(1):GetText() == name)
+                assert(GameTooltip:GetLeftLine(2):GetText() == MANA_COST:format(10))
+                assert(GameTooltip:GetLeftLine(3):GetText() == SPELL_CAST_TIME_SEC:format(20))
+            end
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_set_spell_by_id_unknown_spell_is_noop() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(999999999)").unwrap();
 

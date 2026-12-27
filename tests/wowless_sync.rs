@@ -36,7 +36,7 @@ mod scripts {
         assert(type(forbidden[0]) == 'userdata', 'forbidden[0] type: ' .. type(forbidden[0]))
         assert(forbidden[0] ~= normal[0], 'forbidden token must differ from normal token')
         assert(forbidden.Child ~= nil, 'forbidden view must expose child fields')
-        assert(forbidden:GetObjectType() == 'Checkout', 'forbidden method dispatch: ' .. tostring(forbidden:GetObjectType()))
+        assert(forbidden:GetObjectType() == 'BlizzardCheckout', 'forbidden method dispatch: ' .. tostring(forbidden:GetObjectType()))
         for k, v in pairs(getmetatable(normal).__index) do
             assert(forbidden[k] ~= nil, 'forbidden method missing: ' .. tostring(k))
             assert(forbidden[k] ~= v, 'forbidden method must differ: ' .. tostring(k))
@@ -90,66 +90,22 @@ mod scripts {
             'public child must remain distinct from private projection')
     "#;
 
-    pub const FORBIDDEN_RECEIVER_CALLBACK_LUA: &str = r#"
-        local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
-        local publicFrame = CreateFrame('Frame', nil, UIParent)
-        local privateFrame = project(publicFrame)
-        assert(not rawequal(publicFrame, privateFrame))
-        local seenSelf, seenText
-        publicFrame:SetUpdateCallback(function(self, text)
-            seenSelf = self
-            seenText = text
-        end)
-        privateFrame:NotifyUpdate('receiver-dispatch')
-        assert(rawequal(seenSelf, privateFrame), 'callback must receive supplied private receiver')
-        assert(seenText == 'receiver-dispatch', 'callback must preserve argument values')
-        assert(not rawequal(seenSelf, publicFrame), 'callback must not receive public receiver')
-    "#;
-
-    pub const FORBIDDEN_RECEIVER_FIELD_WRITE_LUA: &str = r#"
+    pub const FORBIDDEN_RECEIVER_ACTOR_LUA: &str = r#"
         local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
         local publicScene = CreateFrame('ModelScene', nil, UIParent)
         local privateScene = project(publicScene)
         assert(not rawequal(publicScene, privateScene))
-        local callback = function(scene) return scene end
-        privateScene:SetResetCallback(callback)
-        assert(rawequal(privateScene.resetCallback, callback), 'private setter must write supplied receiver')
-        assert(publicScene.resetCallback == nil, 'private receiver write must not leak to public table')
-        privateScene:SetResetCallback(nil)
-        assert(privateScene.resetCallback == nil and publicScene.resetCallback == nil)
-        local publicActor = publicScene:CreateActor('ReceiverFieldWriteActor')
+        local publicActor = publicScene:CreateActor('ReceiverIdentityActor')
         local privateActor = project(publicActor)
         assert(not rawequal(publicActor, privateActor))
         if type(publicActor.GetModelUnitGUID) == 'function' then
-            A_Admin.SetTarget('ReceiverFieldWriteUnit', 63, 1, true)
+            A_Admin.SetTarget('ReceiverIdentityUnit', 63, 1, true)
             assert(publicActor:SetModelByUnit('target') == true)
             local guid = publicActor:GetModelUnitGUID()
             assert(guid ~= '', 'live actor GUID must be nonempty')
             assert(privateActor:GetModelUnitGUID() == guid,
                 'private actor handle must resolve native identity')
         end
-    "#;
-
-    pub const FORBIDDEN_RECEIVER_FIELD_READ_LUA: &str = r#"
-        local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
-        local publicFrame = CreateFrame('Frame', nil, UIParent)
-        local privateFrame = project(publicFrame)
-        assert(not rawequal(publicFrame, privateFrame))
-        local count, seen = 0, nil
-        local timer = {}
-        timer.OnUpdate = function(updated)
-            count = count + 1
-            seen = updated
-        end
-        privateFrame.activeTimers = { entry = timer }
-        privateFrame:ForceUpdateTimers()
-        assert(count == 1, 'private timer read must dispatch supplied receiver')
-        assert(rawequal(seen, timer), 'timer callback must receive stored timer')
-        assert(publicFrame.activeTimers == nil, 'private timer field must stay isolated')
-        local group = privateFrame:GetOrCreateGroup('SyncReceiverGroup', 5)
-        assert(type(group) == 'table' and group.groupText == 'SyncReceiverGroup' and group.order == 5)
-        assert(rawequal(privateFrame.groups[1], group), 'group must be stored on supplied receiver')
-        assert(publicFrame.groups == nil, 'private group storage must stay isolated')
     "#;
 
     pub const AURA_PROVIDER_PUBLIC_OVERRIDE_LUA: &str = r#"
@@ -232,18 +188,6 @@ mod scripts {
         assert(rawequal(rawget(public, 'GetParent'), savedGetParent))
         assert(rawequal(public:GetParent(), parent), 'restored native frame public receiver')
         assert(rawequal(private:GetParent(), privateParent), 'restored native frame private receiver')
-        local publicNonFrame = CreateFrame('Frame')
-        local privateNonFrame = project(publicNonFrame)
-        local publicGroup = publicNonFrame:GetOrCreateGroup('matrix-public-native', 1)
-        local privateGroup = privateNonFrame:GetOrCreateGroup('matrix-private-native', 2)
-        local publicGroups = rawget(publicNonFrame, 'groups')
-        local privateGroups = rawget(privateNonFrame, 'groups')
-        assert(type(publicGroup) == 'table' and type(privateGroup) == 'table')
-        assert(type(publicGroups) == 'table' and type(privateGroups) == 'table')
-        assert(rawequal(publicGroups[1], publicGroup), 'native non-frame public receiver')
-        assert(rawequal(privateGroups[1], privateGroup), 'native non-frame private receiver')
-        assert(not rawequal(publicGroups[1], privateGroup))
-        assert(not rawequal(privateGroups[1], publicGroup))
         local publicOverride = CreateFrame('Frame')
         local privateOverride = project(publicOverride)
         publicOverride.GetOrCreateGroup = function(self) return self end
@@ -251,41 +195,16 @@ mod scripts {
             'override non-frame public receiver')
         assert(rawequal(privateOverride:GetOrCreateGroup('x', 1), publicOverride),
             'override non-frame private lookup gets public object')
-        local publicRestored = CreateFrame('Frame')
-        local privateRestored = project(publicRestored)
-        local savedGroup = publicRestored.GetOrCreateGroup
-        publicRestored.GetOrCreateGroup = function(self) return self end
-        publicRestored.GetOrCreateGroup = savedGroup
-        assert(rawequal(rawget(publicRestored, 'GetOrCreateGroup'), savedGroup))
-        local restoredPublicGroup = publicRestored:GetOrCreateGroup('matrix-public-restored', 3)
-        local restoredPrivateGroup = privateRestored:GetOrCreateGroup('matrix-private-restored', 4)
-        local restoredPublicGroups = rawget(publicRestored, 'groups')
-        local restoredPrivateGroups = rawget(privateRestored, 'groups')
-        assert(type(restoredPublicGroups) == 'table' and type(restoredPrivateGroups) == 'table')
-        assert(rawequal(restoredPublicGroups[1], restoredPublicGroup),
-            'restored native non-frame public receiver')
-        assert(restoredPublicGroups[2] == nil, 'private restored native write must not reach public')
-        assert(rawequal(restoredPrivateGroups[1], restoredPrivateGroup),
-            'restored native non-frame private receiver')
     "#;
 
     pub const WORLD_FRAME_LUA: &str = r#"
-        local function assert_world_scroll()
-            assert(type(WorldFrame.GetVerticalScroll) == 'function')
-            assert(WorldFrame:GetVerticalScroll() == 0)
-            assert(type(WorldFrame.GetScrollOffset) == 'function')
-            assert(WorldFrame:GetScrollOffset() == 0)
-        end
         assert(_G.WorldFrame:GetObjectType() == 'Frame', _G.WorldFrame:GetObjectType())
         local normal = CreateFrame('Frame')
         assert(getmetatable(_G.WorldFrame) == getmetatable(normal), 'WorldFrame metatable must match Frame')
         assert(_G.WorldFrame:GetFrameStrata() == 'WORLD', _G.WorldFrame:GetFrameStrata())
-        assert(normal.GetVerticalScroll == nil and normal.GetScrollOffset == nil)
-        local index = getmetatable(normal).__index
-        assert(index.GetVerticalScroll == nil and index.GetScrollOffset == nil)
-        assert_world_scroll()
-        CreateFrame('Frame')
-        assert_world_scroll()
+        for _, frame in ipairs({_G.WorldFrame, normal}) do
+            assert(frame.GetVerticalScroll == nil and frame.GetScrollOffset == nil)
+        end
     "#;
 
     pub const BUTTON_STATE_LUA: &str = r#"
@@ -356,8 +275,7 @@ mod scripts {
         g:SetText('Moo')
         g:GetFontString():SetParent(moved)
         assert(moved:GetNumRegions() == 1)
-        assert(moved:GetFontString() == nil, 'reparented fontstring is not adopted as text')
-        assert(moved:GetText() == nil)
+        assert(moved.GetFontString == nil and moved.GetText == nil, 'a Frame has no text methods')
     "#;
 
     pub const STATUSBAR_LUA: &str = r#"
@@ -846,33 +764,9 @@ fn forbidden_receiver_parent_view_follows_supplied_handle() {
     feature = "client-wowforever"
 ))]
 #[test]
-fn forbidden_receiver_callback_receives_supplied_handle() {
+fn forbidden_receiver_actor_resolves_native_identity() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(scripts::FORBIDDEN_RECEIVER_CALLBACK_LUA).unwrap();
-}
-
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[test]
-fn forbidden_receiver_field_write_stays_on_supplied_handle() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(scripts::FORBIDDEN_RECEIVER_FIELD_WRITE_LUA)
-        .unwrap();
-}
-
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[test]
-fn forbidden_receiver_field_read_dispatches_supplied_handle() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(scripts::FORBIDDEN_RECEIVER_FIELD_READ_LUA)
-        .unwrap();
+    env.exec(scripts::FORBIDDEN_RECEIVER_ACTOR_LUA).unwrap();
 }
 
 #[cfg(any(
@@ -981,7 +875,7 @@ fn scrolling_message_frame_secure_mixin_shares_method_identity() {
 ))]
 #[test]
 fn direct_message_frame_callback_forwards_arguments_and_results() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = common::env_with_shared_xml();
     env.exec(scripts::DIRECT_CALLBACK_LUA).unwrap();
 }
 

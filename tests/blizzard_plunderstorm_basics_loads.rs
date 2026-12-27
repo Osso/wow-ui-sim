@@ -106,7 +106,7 @@ fn blizzard_plunderstorm_basics_toc_declares_load_on_demand_with_allow_load_both
         "TOC declares `## LoadOnDemand: 1` so `is_load_on_demand()` returns true — the \
          basics card is shown on demand when the player opens the Plunderstorm queue \
          dialog or returns to the lobby; lazy-loading defers the cost until the engine \
-         fires `LoadAddOn('Blizzard_PlunderstormBasics')` from the WoWLabs lobby flow"
+         fires `C_AddOns.LoadAddOn('Blizzard_PlunderstormBasics')` from the WoWLabs lobby flow"
     );
     assert!(!toc.is_load_first());
     assert!(!toc.is_secure_env());

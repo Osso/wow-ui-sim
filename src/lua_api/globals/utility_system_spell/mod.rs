@@ -830,6 +830,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> rilua::LuaResult<()> {
         state,
     )?;
     crate::lua_api::globals::real::loot_specialization::register(state)?;
+    if crate::client_profile::ACTIVE.has_checked_learned_spell_rules() {
+        crate::lua_api::globals::real::spell_intro::register(state)?;
+    }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::lua_api::globals::real::set_role_button::register(state)?;
     #[cfg(feature = "cinematic-summary")]

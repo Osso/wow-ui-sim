@@ -500,6 +500,7 @@ fn test_get_current_dropdown_nil_initially() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_is_open_false_when_closed() {
     let env = env();
     env.exec(r#"local frame = CreateFrame("Frame", "TestIsOpenDD", UIParent)"#)

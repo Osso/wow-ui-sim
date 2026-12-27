@@ -153,6 +153,8 @@ fn a_full_frame_drops_the_oldest_message_in_both_insert_modes() {
     assert_eq!(top, [None, Some((20.0, 50.0)), Some((0.0, 20.0))]);
 }
 
+/// On the other clients the scroll methods come from the stock mixin.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn a_scrolled_frame_hides_the_newest_message_in_both_insert_modes() {
     let scrolled = |mode: &str| {

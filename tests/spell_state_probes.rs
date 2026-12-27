@@ -1,6 +1,8 @@
 //! Integration tests for `src/lua_api/globals/spell_state_probes.rs`.
 
-use wow_ui_sim::lua_api::{WowLuaEnv, state::PetSpell};
+use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(not(modern_retail_api))]
+use wow_ui_sim::lua_api::state::PetSpell;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
@@ -11,24 +13,24 @@ fn env() -> WowLuaEnv {
 #[test]
 fn is_current_spell_matches_active_cast() {
     let env = env();
-    env.exec("CastSpellByID(42)").unwrap();
-    let b: bool = env.eval("return IsCurrentSpell(42)").unwrap();
+    env.exec("CastSpellByID(19750)").unwrap();
+    let b: bool = env.eval("return C_Spell.IsCurrentSpell(19750)").unwrap();
     assert!(b);
 }
 
 #[test]
 fn is_current_spell_false_for_different_id() {
     let env = env();
-    env.exec("CastSpellByID(42)").unwrap();
-    let b: bool = env.eval("return IsCurrentSpell(7)").unwrap();
+    env.exec("CastSpellByID(19750)").unwrap();
+    let b: bool = env.eval("return C_Spell.IsCurrentSpell(7)").unwrap();
     assert!(!b);
 }
 
 #[test]
 fn is_current_action_matches_action_bar_to_cast() {
     let env = env();
-    env.state().borrow_mut().action_bars.insert(99, 42);
-    env.exec("CastSpellByID(42)").unwrap();
+    env.state().borrow_mut().action_bars.insert(99, 19750);
+    env.exec("CastSpellByID(19750)").unwrap();
     let b: bool = env.eval("return IsCurrentAction(99)").unwrap();
     assert!(b);
 }
@@ -38,7 +40,7 @@ fn c_action_bar_is_current_action_follows_cast_lifecycle() {
     let env = env();
     {
         let mut state = env.state().borrow_mut();
-        state.action_bars.insert(99, 42);
+        state.action_bars.insert(99, 19750);
         state.action_bars.insert(98, 7);
         state.action_bars.remove(&97);
     }
@@ -54,14 +56,14 @@ fn c_action_bar_is_current_action_follows_cast_lifecycle() {
         assert_result(false, C_ActionBar.IsCurrentAction(98))
         assert_result(false, C_ActionBar.IsCurrentAction(97))
 
-        CastSpellByID(42)
-        assert(IsCurrentSpell(42), 'CastSpellByID must create the active cast')
+        CastSpellByID(19750)
+        assert(C_Spell.IsCurrentSpell(19750), 'CastSpellByID must create the active cast')
         assert_result(true, C_ActionBar.IsCurrentAction(99))
         assert_result(false, C_ActionBar.IsCurrentAction(98))
         assert_result(false, C_ActionBar.IsCurrentAction(97))
 
         assert(SpellStopCasting(), 'SpellStopCasting must stop the active cast')
-        assert(not IsCurrentSpell(42))
+        assert(not C_Spell.IsCurrentSpell(19750))
         assert_result(false, C_ActionBar.IsCurrentAction(99))
         assert_result(false, C_ActionBar.IsCurrentAction(98))
         assert_result(false, C_ActionBar.IsCurrentAction(97))
@@ -73,23 +75,29 @@ fn c_action_bar_is_current_action_follows_cast_lifecycle() {
 #[test]
 fn c_action_bar_is_current_action_reflects_slot_changes_during_cast() {
     let env = env();
-    env.state().borrow_mut().action_bars.insert(99, 42);
+    env.state().borrow_mut().action_bars.insert(99, 19750);
     env.exec(
-        "CastSpellByID(42); assert(IsCurrentSpell(42)); assert(C_ActionBar.IsCurrentAction(99))",
+        "CastSpellByID(19750); assert(C_Spell.IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99))",
     )
     .expect("the assigned spell is current after the actual cast producer runs");
 
     env.state().borrow_mut().action_bars.insert(99, 7);
-    env.exec("assert(IsCurrentSpell(42)); assert(C_ActionBar.IsCurrentAction(99) == false)")
-        .expect("remapping the slot changes the predicate without changing the cast");
+    env.exec(
+        "assert(C_Spell.IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == false)",
+    )
+    .expect("remapping the slot changes the predicate without changing the cast");
 
-    env.state().borrow_mut().action_bars.insert(99, 42);
-    env.exec("assert(IsCurrentSpell(42)); assert(C_ActionBar.IsCurrentAction(99) == true)")
-        .expect("restoring the slot observes the same active cast");
+    env.state().borrow_mut().action_bars.insert(99, 19750);
+    env.exec(
+        "assert(C_Spell.IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == true)",
+    )
+    .expect("restoring the slot observes the same active cast");
 
     env.state().borrow_mut().action_bars.remove(&99);
-    env.exec("assert(IsCurrentSpell(42)); assert(C_ActionBar.IsCurrentAction(99) == false)")
-        .expect("removing the slot clears the predicate while the cast stays active");
+    env.exec(
+        "assert(C_Spell.IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == false)",
+    )
+    .expect("removing the slot clears the predicate while the cast stays active");
 }
 
 // ── IsSpellKnown ──────────────────────────────────────────────────────────────
@@ -98,17 +106,64 @@ fn c_action_bar_is_current_action_reflects_slot_changes_during_cast() {
 fn is_spell_known_reads_state_set() {
     let env = env();
     env.state().borrow_mut().known_spells.insert(12345);
-    let b: bool = env.eval("return IsSpellKnown(12345)").unwrap();
+    let b: bool = env.eval("return C_SpellBook.IsSpellKnown(12345)").unwrap();
     assert!(b);
 }
 
 #[test]
 fn is_spell_known_false_for_unknown_id() {
     let env = env();
-    let b: bool = env.eval("return IsSpellKnown(99999)").unwrap();
+    let b: bool = env.eval("return C_SpellBook.IsSpellKnown(99999)").unwrap();
     assert!(!b);
 }
 
+/// Swift Palomino, a collected mount of the default character. No book lists it.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_spell_of_a_mount_is_known_while_the_mount_is_collected() {
+    env()
+        .exec(
+            r#"
+            local MOUNT, SPELL = C_MountJournal.GetMountFromSpell(23227), 23227
+            assert(C_SpellBook.IsSpellKnown(SPELL))
+            assert(C_SpellBook.IsSpellInSpellBook(SPELL) == false)
+            assert(C_SpellBook.FindSpellBookSlotForSpell(SPELL) == nil)
+            A_Admin.SetMountCollected(MOUNT, false)
+            assert(not C_SpellBook.IsSpellKnown(SPELL))
+            A_Admin.SetMountCollected(MOUNT, true)
+            assert(C_SpellBook.IsSpellKnown(SPELL))
+            "#,
+        )
+        .expect("known mount spell");
+}
+
+/// Blacksmithing and Mining are the two professions of the default character.
+#[test]
+fn the_spells_of_a_profession_are_known_until_it_is_abandoned() {
+    env()
+        .exec(
+            r#"
+            local function known(expected, ...)
+                for _, spell in ipairs({ ... }) do
+                    assert(C_SpellBook.IsSpellKnown(spell) == expected, spell)
+                end
+            end
+            known(true, 2018, 2575, 2576, 2657)
+            A_Admin.UnlearnProfession(186)
+            known(true, 2018)
+            known(false, 2575, 2576, 2657)
+            "#,
+        )
+        .expect("known profession spells");
+}
+
+/// The other clients have this global from the stock Blizzard_DeprecatedSpellBook.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn is_spell_known_or_overrides_alias() {
     let env = env();
@@ -120,15 +175,18 @@ fn is_spell_known_or_overrides_alias() {
 // ── IsSpellInRange / IsItemInRange ────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_spell_in_range_requires_known_spell_and_visible_unit() {
     let env = env();
-    env.state().borrow_mut().known_spells.insert(7);
+    env.state().borrow_mut().known_spells.insert(19750);
     // No target → nil; known spell and reachable player → 1.
     let missing: bool = env
-        .eval(r#"return IsSpellInRange(7, "target") == nil"#)
+        .eval(r#"return IsSpellInRange(19750, "target") == nil"#)
         .unwrap();
     assert!(missing);
-    let result: i32 = env.eval(r#"return IsSpellInRange(7, "player")"#).unwrap();
+    let result: i32 = env
+        .eval(r#"return IsSpellInRange(19750, "player")"#)
+        .unwrap();
     assert_eq!(result, 1);
 }
 
@@ -186,7 +244,7 @@ fn spell_readiness_false_on_cooldown() {
 }
 
 /// A cooldown does not change the result (`docs/specs/spell-usability.md`).
-#[cfg(not(feature = "retail-12-0-0"))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn global_is_usable_spell_ignores_a_running_cooldown() {
     let env = env();
@@ -205,27 +263,10 @@ fn global_is_usable_spell_ignores_a_running_cooldown() {
     .unwrap();
 }
 
-// ── IsHarmfulSpell / IsHelpfulSpell ───────────────────────────────────────────
-
-#[test]
-fn is_harmful_spell_reads_state_set() {
-    let env = env();
-    env.state().borrow_mut().harmful_spells.insert(100);
-    let b: bool = env.eval("return IsHarmfulSpell(100)").unwrap();
-    assert!(b);
-}
-
-#[test]
-fn is_helpful_spell_reads_state_set() {
-    let env = env();
-    env.state().borrow_mut().helpful_spells.insert(200);
-    let b: bool = env.eval("return IsHelpfulSpell(200)").unwrap();
-    assert!(b);
-}
-
 // ── HasPetSpells ──────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn has_pet_spells_nil_when_empty() {
     let env = env();
     let is_nil: bool = env.eval("return HasPetSpells() == nil").unwrap();
@@ -233,6 +274,7 @@ fn has_pet_spells_nil_when_empty() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn has_pet_spells_returns_count_when_populated() {
     let env = env();
     {

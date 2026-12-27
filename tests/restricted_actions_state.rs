@@ -43,14 +43,16 @@ fn forced_restrictions_follow_cvars_and_preserve_supplied_state() {
 
 /// No original consumer: searched pinned Retail AddOns for the restriction
 /// getters, forced CVars and restriction-change event; only API docs matched.
+/// `addonChatRestrictionsEnabled` is in no capture, so Lua cannot write it: a host input.
 #[test]
 fn supplied_restriction_context_controls_encounter_pvp_map_and_chat() {
     let env = WowLuaEnv::new().unwrap();
+    env.set_native_cvar("addonChatRestrictionsEnabled", "1")
+        .unwrap();
     env.exec(
         r#"
         local api = C_RestrictedActions
         local function active(kind) return api.IsAddOnRestrictionActive(kind) end
-        SetCVar('addonChatRestrictionsEnabled', '1')
         -- status, encounter count, PvP state, map classification, map flags, chat client flag
         A_Admin.SetRestrictionContext(false, 0, 0, 1, 0, true)
         assert(active(4) and not active(5))
@@ -70,11 +72,37 @@ fn supplied_restriction_context_controls_encounter_pvp_map_and_chat() {
         assert(active(1) and active(4) and not active(5), 'client flag gates chat')
         A_Admin.SetRestrictionContext(true, 0, 0, 1, 0, true)
         assert(active(5))
-        SetCVar('addonChatRestrictionsEnabled', '0')
-        assert(not active(5), 'chat policy gates activation')
     "#,
     )
     .unwrap();
+    env.set_native_cvar("addonChatRestrictionsEnabled", "0")
+        .unwrap();
+    env.exec("assert(not C_RestrictedActions.IsAddOnRestrictionActive(5), 'chat policy gates activation')")
+        .unwrap();
+}
+
+/// The host stores a value for a name without a registration. Lua still cannot read or write it.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_host_value_without_a_registration_stays_closed_to_lua() {
+    const NAME: &str = "addonChatRestrictionsEnabled";
+    let env = WowLuaEnv::new().unwrap();
+    env.set_native_cvar(NAME, "1").unwrap();
+    env.exec(&format!(
+        r#"
+        A_Admin.SetRestrictionContext(true, 0, 0, 1, 0, true)
+        assert(C_RestrictedActions.IsAddOnRestrictionActive(5), "the host value has its effect")
+        assert(GetCVar("{NAME}") == nil)
+        assert(not SetCVar("{NAME}", "0"))
+        A_Admin.SetRestrictionContext(true, 0, 0, 1, 0, true)
+        assert(C_RestrictedActions.IsAddOnRestrictionActive(5), "the refused call changes nothing")
+        "#
+    ))
+    .unwrap();
+    assert_eq!(
+        env.state().borrow().cvars.get_entry(NAME).as_deref(),
+        Some("1")
+    );
 }
 
 /// WM61 S1: Chat is derived from policy and context, not a direct input.
@@ -233,13 +261,13 @@ fn restricted_actions_follow_host_lifecycle_inputs() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
         local api = C_RestrictedActions
-        FireEvent('ENCOUNTER_START')
+        A_Admin.FireEvent('ENCOUNTER_START')
         assert(api.IsAddOnRestrictionActive(1))
-        FireEvent('ENCOUNTER_END')
+        A_Admin.FireEvent('ENCOUNTER_END')
         assert(not api.IsAddOnRestrictionActive(1))
-        FireEvent('PVP_MATCH_ACTIVE')
+        A_Admin.FireEvent('PVP_MATCH_ACTIVE')
         assert(api.IsAddOnRestrictionActive(3))
-        FireEvent('PVP_MATCH_COMPLETE')
+        A_Admin.FireEvent('PVP_MATCH_COMPLETE')
         assert(not api.IsAddOnRestrictionActive(3))
         A_Admin.StartChallengeRun({mapChallengeModeID=9001, eventMapID=7001, level=2, affixIDs={}, wasActiveKeystoneCharged=false, numDeaths=0, timeLost=0})
         assert(api.IsAddOnRestrictionActive(2))

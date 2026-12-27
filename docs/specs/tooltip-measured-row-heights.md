@@ -55,8 +55,9 @@ creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
 - `src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` —
   `apply_body_font_to_synthesized_line`, which gives a row after the two declared
   font slots the tooltip's declared body font.
-- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` — the estimator used only
-  by builds without glyph measurement.
+- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` — glyph measurement when
+  the client sizes the tooltip, with and without the `gui` feature; the estimator
+  sets the size on content changes before that.
 
 ## Tests asserting this spec
 

@@ -75,6 +75,7 @@ fn post(state: &mut LuaState) -> LuaResult<bool> {
         }
         Some(true) => {
             dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+            crate::c_api::owned_stock::publish_owned_counts(state)?;
             dispatch_event_now(state, "NEW_AUCTION_UPDATE", &[])?;
             dispatch_event_now(state, OWNED_LIST_UPDATE, &[])?;
             Ok(true)

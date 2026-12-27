@@ -177,7 +177,6 @@ fn test_patch_12_1_texture_radial_progress_surface_and_state() {
                 "GetRadialProgressBarFeather",
                 "SetRadialProgressBarReverse",
                 "GetRadialProgressBarReverse",
-                "SetVisualRadialProgressBarMode",
             }
             for _, method in ipairs(methods) do
                 if type(texture[method]) ~= "function" then return "missing:" .. method end
@@ -194,7 +193,6 @@ fn test_patch_12_1_texture_radial_progress_surface_and_state() {
             texture:SetRadialProgressBarEndOffset(0.875)
             texture:SetRadialProgressBarFeather(0.125)
             texture:SetRadialProgressBarReverse(true)
-            texture:SetVisualRadialProgressBarMode()
 
             if texture:GetRadialProgressBarPercent() ~= 0.75 then return "set-percent" end
             if texture:GetRadialProgressBarStartOffset() ~= 0.25 then return "set-start" end
@@ -544,16 +542,25 @@ fn test_set_attribute_fires_on_attribute_changed() {
 #[test]
 fn test_global_unpack_exists() {
     let env = WowLuaEnv::new().unwrap();
-    let (global_ty, table_ty, first, second, third): (String, String, i64, i64, i64) = env
-        .eval(
-            r#"
-            local values = {11, 22, 33}
-            return type(unpack), type(table.unpack), table.unpack(values)
-            "#,
-        )
-        .unwrap();
+    let values: (i64, i64, i64) = env.eval("return unpack({11, 22, 33})").unwrap();
+    assert_eq!(values, (11, 22, 33));
+}
 
-    assert_eq!(global_ty, "function");
-    assert_eq!(table_ty, "function");
-    assert_eq!((first, second, third), (11, 22, 33));
+/// No wowless product has these names. For Wrath there is no evidence about the last two.
+#[test]
+fn test_the_lua_libraries_have_only_names_of_the_client() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, name in ipairs({
+            "K_ReplaceVars", "K_AddDefaultValueText", "SetColorOrange", "SetColorYellow", "SetColorAddonBlue",
+        }) do
+            assert(string[name] == nil, name)
+        end
+        "#,
+    )
+    .unwrap();
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec("assert(math.mod == nil and table.unpack == nil)")
+        .unwrap();
 }

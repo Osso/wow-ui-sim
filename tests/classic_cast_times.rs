@@ -177,7 +177,7 @@ fn spell_stop_casting_does_not_end_auto_attack() {
 #[test]
 fn a_ten_second_spell_is_not_instant() {
     let env = caster();
-    run(&env, "CastSpellByID(8690)");
+    run(&env, "A_Admin.LearnSpell(8690) CastSpellByID(8690)");
     assert_eq!(casting_spell(&env), Some(8690));
     run(
         &env,
@@ -193,6 +193,41 @@ fn a_ten_second_spell_is_not_instant() {
     );
 }
 
+/// Holy Light (635) grows from 1.5 seconds at level 1 to 2.5 seconds at level 20.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_cast_time_grows_with_the_level_of_the_player() {
+    let env = caster();
+    run(&env, "A_Admin.LearnSpell(635)");
+    for (level, milliseconds) in [(90, 2500), (10, 1973), (1, 1500)] {
+        run(
+            &env,
+            &format!("A_Admin.SetPlayerLevel({level}) expected = {milliseconds}"),
+        );
+        run(
+            &env,
+            r#"
+            assert(castTimeOf(635) == expected, castTimeOf(635))
+            assert(C_Spell.GetSpellInfo(635).castTime == expected)
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip:SetSpellByID(635)
+            local want, found = format(SPELL_CAST_TIME_SEC, expected / 1000), false
+            for index = 1, GameTooltip:NumLines() do
+                found = found or _G["GameTooltipTextLeft" .. index]:GetText() == want
+            end
+            assert(found, want)
+        "#,
+        );
+    }
+    // A new level gives the spells of the class again, without the spell learned above.
+    run(
+        &env,
+        "A_Admin.SetPlayerLevel(10) A_Admin.LearnSpell(635) CastSpellByID(635)",
+    );
+    assert_eq!(casting_spell(&env), Some(635));
+    run(&env, "assert(castSpan() == 1973, castSpan())");
+}
+
 fn cooldown_seconds(env: &WowLuaEnv, spell: u32) -> Option<f64> {
     let sim = env.state().borrow();
     sim.spell_cooldowns.get(&spell).map(|state| state.duration)
@@ -206,7 +241,7 @@ fn the_cooldown_of_hearthstone_starts_when_its_cast_is_complete() {
     } else {
         3600.0
     };
-    run(&env, "CastSpellByID(8690)");
+    run(&env, "A_Admin.LearnSpell(8690) CastSpellByID(8690)");
     assert_eq!(cooldown_seconds(&env, 8690), None);
     run(&env, "A_Admin.AdvanceTime(11)");
     tick_casting(&env);
@@ -271,7 +306,9 @@ fn the_original_cast_sequence_advances_after_the_cast() {
         assert(#sent == 1, "a pending spell is not cast again")
         assert(QueryCastSequence(sequence) == 1)
         local unit, target, guid, spell = unpack(sent[1])
-        assert(sent[1].n == 4 and unit == "player" and target == nil, sent[1].n)
+        assert(sent[1].n == 4 and unit == "player", sent[1].n)
+        -- Without a target the heal goes to the player (clean room answer 331, A2, INFERRED).
+        assert(target == UnitName("player"), target)
         assert(guid == select(7, UnitCastingInfo("player")), guid)
         assert(spell == C_Spell.GetSpellIDForSpellIdentifier("flash of light"), spell)
         A_Admin.AdvanceTime(2)

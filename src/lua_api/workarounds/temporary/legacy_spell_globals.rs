@@ -4,8 +4,9 @@
 //! These legacy globals remain here for older Blizzard/addon callers until the
 //! compatibility boundary is narrowed further.
 
-#[cfg(not(feature = "retail-12-0-0"))]
-const PRE_12_0_0_SPELL_GLOBALS_LUA: &str = r#"
+// Retail, PTR and Forever publish these queries only in `C_Spell` and `C_SpellBook`.
+#[cfg(not(modern_retail_api))]
+const CLASSIC_SPELL_GLOBALS_LUA: &str = r#"
 if GetSpellBookItemName == nil and C_SpellBook ~= nil then
     function GetSpellBookItemName(...)
         return C_SpellBook.GetSpellBookItemName(...)
@@ -15,7 +16,7 @@ if GetSpellInfo == nil and C_Spell ~= nil then
     function GetSpellInfo(spellID)
         local info = C_Spell.GetSpellInfo(spellID)
         if info == nil then
-            return nil
+            return
         end
         return info.name, nil, info.iconID, info.castTime, info.minRange, info.maxRange, info.spellID
     end
@@ -27,21 +28,16 @@ if GetSpellTexture == nil and C_Spell ~= nil then
 end
 "#;
 
-// R88m.4 retirement is Retail-only: no selected original consumer calls these
-// aliases. Outside-census native publication is UNKNOWN, not disproved.
+#[cfg(not(modern_retail_api))]
 const NON_RETAIL_SPELL_ALIASES_LUA: &str = r#"
 if GetSpellBookItemInfo == nil and C_SpellBook ~= nil then
     function GetSpellBookItemInfo(...)
         return C_SpellBook.GetSpellBookItemInfo(...)
     end
 end
-if IsPassiveSpell == nil then
-    function IsPassiveSpell(_spellID)
-        return false
-    end
-end
 "#;
 
+#[cfg(not(modern_retail_api))]
 const LEGACY_SPELL_GLOBALS_LUA: &str = r#"
 if GetSpellBookItemTexture == nil and C_SpellBook ~= nil then
     function GetSpellBookItemTexture(...)
@@ -98,22 +94,25 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(feature = "retail-12-0-0"))]
-    lua.exec(PRE_12_0_0_SPELL_GLOBALS_LUA)?;
-    lua.exec(LEGACY_SPELL_GLOBALS_LUA)?;
+    #[cfg(not(modern_retail_api))]
+    for source in [
+        CLASSIC_SPELL_GLOBALS_LUA,
+        LEGACY_SPELL_GLOBALS_LUA,
+        NON_RETAIL_SPELL_ALIASES_LUA,
+    ] {
+        lua.exec(source)?;
+    }
     if !crate::client_profile::ACTIVE.uses_retail_model() {
-        lua.exec(NON_RETAIL_SPELL_ALIASES_LUA)?;
         lua.exec(NON_RETAIL_SELECTED_SPELL_BOOK_ITEM_LUA)?;
         lua.exec(NON_RETAIL_DEPRECATED_SPELL_BOOK_GLOBALS_LUA)?;
     }
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(modern_retail_api)))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(feature = "retail-12-0-0"))]
     #[test]
     fn keeps_state_backed_legacy_spell_globals_callable() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -153,7 +152,6 @@ mod tests {
         env.exec(
             r#"
             GetSpellInfo = function() return "existing" end
-            IsPassiveSpell = function() return true end
             IsPressHoldReleaseSpell = function() return true end
             IsSelectedSpellBookItem = function() return true end
             C_Spell = {
@@ -173,14 +171,11 @@ mod tests {
             super::apply_bootstrap(&mut lua).expect("legacy spell globals should apply");
         }
 
-        let (spell_name, passive, press_hold, selected): (String, bool, bool, bool) = env
-            .eval(
-                "return GetSpellInfo(1), IsPassiveSpell(1), IsPressHoldReleaseSpell(1), IsSelectedSpellBookItem(1)",
-            )
+        let (spell_name, press_hold, selected): (String, bool, bool) = env
+            .eval("return GetSpellInfo(1), IsPressHoldReleaseSpell(1), IsSelectedSpellBookItem(1)")
             .expect("legacy spell preservation probe should run");
 
         assert_eq!(spell_name, "existing");
-        assert!(passive);
         assert!(press_hold);
         assert!(selected);
     }

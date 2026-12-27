@@ -87,9 +87,7 @@ pub(super) fn sell_all_junk(state: &mut LuaState) -> LuaResult<u32> {
     let changed_bags = sell_junk_stacks(&mut *borrow_state_mut(state)?, &excluded);
     if !changed_bags.is_empty() {
         dispatch_event_now(state, "PLAYER_MONEY", &[])?;
-        for bag in changed_bags {
-            dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
-        }
+        crate::c_api::new_items::publish_bag_receipts(state, changed_bags)?;
         dispatch_event_now(state, "MERCHANT_UPDATE", &[])?;
     }
     Ok(0)

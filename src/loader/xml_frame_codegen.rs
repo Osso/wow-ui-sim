@@ -7,7 +7,7 @@
 use rustc_hash::FxHashSet;
 
 use super::helpers::{
-    escape_lua_string, generate_scripts_code, lua_global_ref, lua_table_field_ref,
+    escape_lua_string, generate_frame_scripts_code, lua_global_ref, lua_table_field_ref,
 };
 
 /// Build the complete Lua code string for creating a frame from XML.
@@ -390,7 +390,7 @@ pub(crate) fn append_xml_attributes_code(
 /// Append script handler registrations from the frame's Scripts element.
 fn append_scripts_code(lua_code: &mut String, frame: &crate::xml::FrameXml) {
     if let Some(scripts) = frame.scripts_merged() {
-        lua_code.push_str(&generate_scripts_code(&scripts));
+        lua_code.push_str(&generate_frame_scripts_code(&scripts));
     }
 }
 

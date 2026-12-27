@@ -1,7 +1,7 @@
 //! Tests for Minimap, UnitPositionFrame, and FogOfWarFrame widget methods.
 use super::*;
 
-#[cfg(not(feature = "retail-12-0-7"))]
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
 #[test]
 fn test_minimap_texture_setters_persist_asset_state() {
     let env = WowLuaEnv::new().unwrap();
@@ -58,10 +58,10 @@ fn test_minimap_texture_setters_persist_asset_state() {
 fn test_minimap_player_texture_and_defaults_follow_runtime_state() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"MinimapDefaultStateFrame = CreateFrame("Minimap", "MinimapDefaultStateFrame", UIParent)"#).unwrap();
-    #[cfg(not(feature = "retail-12-0-7"))]
+    #[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
     env.exec(r#"MinimapDefaultStateFrame:SetPlayerTexture("Interface\\Minimap\\MinimapArrow")"#)
         .unwrap();
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     env.exec("assert(MinimapDefaultStateFrame.SetPlayerTexture == nil)")
         .unwrap();
     env.exec(
@@ -83,12 +83,12 @@ fn test_minimap_player_texture_and_defaults_follow_runtime_state() {
             .get(minimap_id)
             .expect("minimap frame should be readable");
 
-        #[cfg(not(feature = "retail-12-0-7"))]
+        #[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
         assert_eq!(
             minimap.minimap_player_texture.as_deref(),
             Some("Interface\\Minimap\\MinimapArrow")
         );
-        #[cfg(feature = "retail-12-0-7")]
+        #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
         assert_eq!(minimap.minimap_player_texture, None);
         assert_eq!(minimap.minimap_ping_position, Some((0.25, 0.75)));
     }
@@ -122,6 +122,12 @@ fn test_minimap_player_texture_and_defaults_follow_runtime_state() {
     }
 }
 
+// No native blob methods on Mists, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_minimap_blob_setters_persist_blob_style_state() {
     let env = WowLuaEnv::new().unwrap();
@@ -417,7 +423,7 @@ fn test_fog_of_war_frame_allows_clearing_optional_atlases() {
     assert!((mask_scalar - 1.0).abs() < f64::EPSILON);
 }
 
-#[cfg(feature = "retail-12-0-7")]
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 #[test]
 fn test_minimap_mask_texture_remains_live_after_retired_texture_setters() {
     let env = WowLuaEnv::new().unwrap();

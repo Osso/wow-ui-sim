@@ -1,22 +1,10 @@
 use super::*;
 
-fn ptr_env() -> Option<WowLuaEnv> {
-    (ACTIVE == ClientProfile::Ptr).then(|| {
-        let env = WowLuaEnv::new().expect("create PTR Lua environment");
-        crate::common::load_game_startup_inventory(&env);
-        env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
-        wow_ui_sim::startup::settle_headless_startup(&env);
-        env
-    })
-}
-
-fn quest_currency_env() -> Option<WowLuaEnv> {
-    match ACTIVE {
-        ClientProfile::Retail => retail_env(),
-        ClientProfile::Ptr => ptr_env(),
-        ClientProfile::WowForever => forever_env(),
-        _ => None,
+fn quest_currency_env() -> WowLuaEnv {
+    if cfg!(feature = "client-ptr") {
+        startup_env()
+    } else {
+        tooltip_full_env_helpers::setup_full_env()
     }
 }
 
@@ -28,7 +16,7 @@ const QUEST_REWARD_CURRENCY_ID: i32 = if cfg!(feature = "client-wowforever") {
 
 fn npc_reward_quest(env: &WowLuaEnv) -> i32 {
     use wow_ui_sim::lua_api::state::CurrencyInfo;
-    if ACTIVE != ClientProfile::Ptr {
+    if cfg!(not(feature = "client-ptr")) {
         return env.state().borrow().quest_log_entries.entries[0].quest_id;
     }
     env.exec("A_Admin.SetQuestLogEntry(81234, 'Supplied NPC reward quest', false)")
@@ -86,9 +74,7 @@ fn supply_npc_currency(env: &WowLuaEnv, quest_id: i32) {
 
 #[test]
 fn quest_info_currency_reward_shows_supplied_tooltip() {
-    let Some(env) = quest_currency_env() else {
-        return;
-    };
+    let env = quest_currency_env();
     seed_active_quest_currency_reward(&env);
     env.exec(&format!("FixtureCurrencyID={QUEST_REWARD_CURRENCY_ID}"))
         .unwrap();
@@ -111,9 +97,7 @@ fn quest_info_currency_reward_shows_supplied_tooltip() {
 
 #[test]
 fn quest_currency_without_dialog_context_returns_no_data() {
-    let Some(env) = quest_currency_env() else {
-        return;
-    };
+    let env = quest_currency_env();
     seed_active_quest_currency_reward(&env);
     {
         let mut sim = env.state().borrow_mut();

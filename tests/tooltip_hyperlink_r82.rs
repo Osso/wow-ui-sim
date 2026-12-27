@@ -75,6 +75,8 @@ tooltip_selection_getters_fixture! {
         "#).unwrap();
     }
 
+    // The client tables of Forever have no artifact and none of its spells.
+    #[cfg(not(feature = "client-wowforever"))]
     #[test]
     fn tooltip_hyperlink_r82_apower_rank_colour_uses_adjusted_bonus() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -100,6 +102,8 @@ tooltip_selection_getters_fixture! {
         "#).unwrap();
     }
 
+    // The client tables of Forever have no conduit and none of its spells.
+    #[cfg(not(feature = "client-wowforever"))]
     #[test]
     fn tooltip_hyperlink_r82_conduit_clamps_rank_and_suppresses_soulbound() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -127,7 +131,7 @@ tooltip_selection_getters_fixture! {
         use wow_ui_sim::c_api::c_tooltip_info_hyperlink::inputs::EssenceSpells;
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.state().borrow_mut().hyperlink_tooltip.essence_spells.insert((7,1), EssenceSpells {
-            main_spell_id: 19750, passive_spell_id: 53563,
+            main_spell_id: 19750, passive_spell_id: 642,
             main_heading: "Supplied main power".into(), passive_heading: "Supplied passive power".into(),
         });
         env.exec(r#"
@@ -143,7 +147,7 @@ tooltip_selection_getters_fixture! {
                 if line.leftText == 'Supplied passive power' then passive = i end
             end
             assert(passive and passive > 2)
-            assert(data.lines[passive+1].leftText == C_Spell.GetSpellName(53563))
+            assert(data.lines[passive+1].leftText == C_Spell.GetSpellName(642))
         "#).unwrap();
     }
 

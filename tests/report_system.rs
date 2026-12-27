@@ -1,7 +1,8 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Wrath has no `C_AccountInfo`.
-#[cfg(not(feature = "client-wrath"))]
+/// Wrath has no `C_AccountInfo`. Retail, PTR and Forever do not have the two report functions
+/// (VERIFIED, clean room answer 311).
+#[cfg(classic_client_api)]
 #[test]
 fn report_system_player_report_flow_tracks_tokens_and_result_event() {
     use crate::common::event_log;

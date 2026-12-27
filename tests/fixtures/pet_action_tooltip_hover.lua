@@ -4,7 +4,7 @@ if popup then popup:GetButton2():Click() end
 A_Admin.AdvanceTime(.4)
 A_Admin.SetPlayerClass(3)
 A_Admin.SetSpec(1)
-local ids={53480,34026}
+local ids={FIRST_ID,SECOND_ID}
 for slot,id in ipairs(ids) do
     local info=assert(C_Spell.GetSpellInfo(id))
     local data=assert(C_TooltipInfo.GetSpellByID(id))

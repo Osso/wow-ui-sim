@@ -247,13 +247,13 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::math_extensions::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::table_extensions::register_all(lua)?;
-    // Forever 70707 publishes the Retail table/string extensions and
-    // BreakUpLargeNumbers with the same signatures (see the api-gaps-1 report).
+    // Forever 70707 publishes the Retail table/string extensions with the same signatures (see
+    // the api-gaps-1 report).
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::real::table_freeze::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::string_extensions::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::break_up_large_numbers::register_all(lua)?;
     super::real::net_stats::register_all(lua)?;
     // Added in 7.0.3; every client except Wrath documents it.
@@ -354,15 +354,11 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
         super::real::guild_membership::register_all(lua)?;
     }
     super::real::death_release::register_all(lua)?;
+    super::real::companions::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::merchant_repair::register_all(lua)?;
     #[cfg(classic_client_api)]
     super::real::game_message_info::register(lua)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     super::real::player_actions::register_all(lua)?;
     #[cfg(feature = "vehicle-seats")]
     super::real::vehicle_seats::register_all(lua)?;
@@ -444,6 +440,8 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::specialization_system::register(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     super::real::glue_state::register(lua.state_mut())?;
+    #[cfg(modern_retail_api)]
+    super::real::glue_state::register_groups(lua.state_mut())?;
     super::real::achievement_eligibility::register(lua)?;
     super::real::achievement_ui_access::register(lua)?;
     crate::c_api::encoding_util::register(lua.state_mut())?;
@@ -537,6 +535,8 @@ fn register_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_actor_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::combat_probes::register_all(lua)?;
     super::spell_state_probes::register_all(lua)?;
+    #[cfg(not(modern_retail_api))]
+    super::real::legacy_spell_class::register_all(lua)?;
     super::pvp_probes::register_all(lua)?;
     super::real::player_probes::register_all(lua)?;
     super::real::player_identity::register_all(lua)?;

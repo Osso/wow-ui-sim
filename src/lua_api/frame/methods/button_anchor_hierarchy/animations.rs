@@ -1,6 +1,6 @@
 //! Animation group and animation creation/control methods.
 
-use crate::lua_api::animation::AnimationTarget;
+use crate::lua_api::animation::{AnimationTarget, AnimationType};
 use crate::lua_api::globals::template::direct::starts_with_parent_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, extract_frame_slot_zero_id,
@@ -27,11 +27,6 @@ mod templates;
 mod transforms;
 mod vertex_color;
 
-pub(super) use vertex_color::{
-    animation_get_end_color, animation_get_start_color, animation_set_end_color,
-    animation_set_start_color,
-};
-
 pub(super) use ownership::resolve_animation_group_id;
 pub(super) use parent::reparent_animation;
 pub(super) use play::animation_group_play;
@@ -52,10 +47,23 @@ pub(crate) use runtime::{
     stop_animation_groups_for_hidden_subtree,
 };
 
+pub(crate) use path::CONTROL_POINT_METHODS;
+
 use fields::{push_anim_field, with_animation_state_mut};
 use path_runtime::apply_group_motion_state;
 use runtime::{apply_group_flipbook_state, sync_action_bar_busy_for_group};
 use vertex_color::apply_group_vertex_color_state;
+
+/// The methods that only this animation type has.
+pub(crate) fn own_animation_methods(
+    anim_type: AnimationType,
+) -> &'static [(&'static str, rilua::RustFn)] {
+    match anim_type {
+        AnimationType::Path => path::PATH_METHODS,
+        AnimationType::VertexColor => vertex_color::VERTEX_COLOR_METHODS,
+        _ => transforms::transform_methods(anim_type),
+    }
+}
 
 // ── Resolve helpers ───────────────────────────────────────────────────────────
 

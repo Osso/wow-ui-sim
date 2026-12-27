@@ -93,7 +93,7 @@ const CREATE_FIXTURE: &str = r#"
     end)
 
     function AssertCursorPending(count, byte, scalar)
-        assert(#CursorRecords == count, 'cursor callback must wait for layout tick')
+        assert(#CursorRecords == count, 'a cursor movement alone must wait for the layout tick')
         assert(CursorBox:GetCursorPosition() == byte, 'public byte cursor committed')
         assert(CursorBox:GetUTF8CursorPosition() == scalar, 'public scalar cursor committed')
         assert(CursorBox:GetText() == 'é\n猫z')
@@ -134,10 +134,12 @@ const CREATE_FIXTURE: &str = r#"
 #[test]
 fn programmatic_cursor_layout_delivers_before_onupdate_and_suppresses_unchanged_ticks() {
     let env = create_env_with_installed_fonts();
-    env.exec("AssertCursorPending(0, 0, 0); assert(#CursorUpdateObservations == 0)")
-        .unwrap();
+    env.exec(&format!(
+        "AssertCursorPending({CURSORS_BEFORE_UPDATE}, 0, 0); assert(#CursorUpdateObservations == 0)"
+    ))
+    .unwrap();
 
-    // First actual layout delivery must already be visible to the first OnUpdate.
+    // The first layout delivery must already be visible to the first OnUpdate.
     env.fire_on_update(TICK_SECONDS).unwrap();
     env.exec("AssertCursorDelivery(1, 0, 0, 5, -3); assert(#CursorUpdateObservations == 1)")
         .unwrap();
@@ -159,31 +161,21 @@ fn programmatic_cursor_layout_delivers_before_onupdate_and_suppresses_unchanged_
     env.exec("assert(#CursorUpdateObservations == 4)").unwrap();
 }
 
-/// Build 12340 sends the change from the dirty pass, after the cursor; other
-/// profiles send it when the outermost Lua call returns.
-const EXPECTED_TRACE: &str = if cfg!(feature = "client-wrath") {
-    r#"ExpectedTrace = {
-        atReturn = 'set,returned',
-        atCursor = 'set,returned,cursor',
-        atChanged = 'set,returned,cursor,changed',
-        atUpdate = 'set,returned,cursor,changed,update',
-        cursorsAtChanged = 1,
-    }"#
+/// Every client sends the cursor, then the change. Wrath sends them from the next update;
+/// the simulator sends them on the others when the outermost Lua call returns.
+const EXPECTED_AT_RETURN: &str = if cfg!(feature = "client-wrath") {
+    "ExpectedAtReturn, ExpectedCursorsAtReturn = 'set,returned', 0"
 } else {
-    r#"ExpectedTrace = {
-        atReturn = 'set,returned,changed',
-        atCursor = 'set,returned,changed,cursor',
-        atChanged = 'set,returned,changed',
-        atUpdate = 'set,returned,changed,cursor,update',
-        cursorsAtChanged = 0,
-    }"#
+    "ExpectedAtReturn, ExpectedCursorsAtReturn = 'set,returned,cursor,changed', 1"
 };
+
+/// The cursor deliveries of a visible box with text before the first update.
+const CURSORS_BEFORE_UPDATE: usize = if cfg!(feature = "client-wrath") { 0 } else { 1 };
 
 #[test]
 fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
-    let assignment = "CursorBox:SetText('x\\né猫')";
     let env = create_env_with_installed_fonts();
-    env.exec(EXPECTED_TRACE).unwrap();
+    env.exec(EXPECTED_AT_RETURN).unwrap();
     env.exec("CursorBox:SetCursorPosition(3)").unwrap();
     env.fire_on_update(TICK_SECONDS).unwrap();
     assert!(
@@ -192,7 +184,7 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
         env.state().borrow().lua_errors
     );
     env.exec(
-            r#"
+        r#"
             CursorRecords, CursorUpdateObservations, LifecycleTrace = {}, {}, {}
             LifecycleErrors = {}
             seterrorhandler(function(message)
@@ -228,7 +220,7 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
             CursorBox:HookScript('OnCursorChanged', function(self)
                 LifecycleTrace[#LifecycleTrace + 1] = 'cursor'
                 assert_current_cursor(self)
-                assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atCursor)
+                assert(table.concat(LifecycleTrace, ',') == 'set,returned,cursor')
             end)
             -- Public lifecycle observer, NOT a genuine cached ScrollingEdit consumer.
             CursorBox:SetScript('OnTextChanged', function(self, userInput)
@@ -236,14 +228,14 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
                 assert(self:GetText() == 'x\né猫', 'callback sees current text')
                 assert(self:GetCursorPosition() == 2, 'callback sees byte cursor')
                 assert(self:GetUTF8CursorPosition() == 2, 'callback sees scalar cursor')
-                assert(#CursorRecords == ExpectedTrace.cursorsAtChanged, 'cursor deliveries before the change')
+                assert(#CursorRecords == 1, 'the cursor comes before the change')
                 assert(userInput == false, 'programmatic assignment is not user input')
-                assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atChanged)
+                assert(table.concat(LifecycleTrace, ',') == 'set,returned,cursor,changed')
             end)
             CursorBox:HookScript('OnUpdate', function(self)
                 LifecycleTrace[#LifecycleTrace + 1] = 'update'
                 assert_current_cursor(self)
-                assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atUpdate)
+                assert(table.concat(LifecycleTrace, ',') == 'set,returned,cursor,changed,update')
                 assert(#CursorUpdateObservations == 1, 'existing OnUpdate observer preserved')
                 local observation = CursorUpdateObservations[1]
                 assert(observation.record == CursorRecords[1] and observation.count == 1)
@@ -251,11 +243,11 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
                 assert(observation.byte == 2 and observation.scalar == 2)
             end)
             "#,
-        )
-        .unwrap();
-    let assignment_result = env.exec(&format!(
+    )
+    .unwrap();
+    let assignment_result = env.exec(
             r#"
-            {assignment}
+            CursorBox:SetText('x\né猫')
             assert(CursorBox:GetText() == 'x\né猫', 'text commits before method returns')
             assert(table.concat(LifecycleTrace, ',') == 'set', 'only OnTextSet before return')
             LifecycleTrace[#LifecycleTrace + 1] = 'returned'
@@ -265,20 +257,20 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
             assert(#CursorUpdateObservations == 0, 'no update before actual tick')
             assert(table.concat(LifecycleTrace, ',') == 'set,returned', 'no immediate notification')
             "#
-        ));
+        );
     env.exec("assert(#LifecycleErrors == 0, table.concat(LifecycleErrors, '\\n'))")
         .unwrap();
     assert!(
         env.state().borrow().lua_errors.is_empty(),
-        "{assignment}: assignment recorded Lua errors: {:?}",
+        "assignment recorded Lua errors: {:?}",
         env.state().borrow().lua_errors
     );
     assignment_result.unwrap();
     env.exec(
         r#"
-            assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atReturn,
+            assert(table.concat(LifecycleTrace, ',') == ExpectedAtReturn,
                 table.concat(LifecycleTrace, ','))
-            assert(#CursorRecords == 0 and #CursorUpdateObservations == 0)
+            assert(#CursorRecords == ExpectedCursorsAtReturn and #CursorUpdateObservations == 0)
             "#,
     )
     .unwrap();
@@ -288,13 +280,13 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
         .unwrap();
     assert!(
         env.state().borrow().lua_errors.is_empty(),
-        "{assignment}: lifecycle tick recorded Lua errors: {:?}",
+        "lifecycle tick recorded Lua errors: {:?}",
         env.state().borrow().lua_errors
     );
     tick_result.unwrap();
     env.exec(
         r#"
-            assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atUpdate,
+            assert(table.concat(LifecycleTrace, ',') == 'set,returned,cursor,changed,update',
                 table.concat(LifecycleTrace, ','))
             assert(#CursorRecords == 1 and #CursorUpdateObservations == 1)
             assert(CursorBox:GetText() == 'x\né猫')
@@ -307,8 +299,10 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
 #[test]
 fn keyboard_cursor_layout_crosses_multibyte_and_newline_boundaries_on_real_ticks() {
     let env = create_env_with_installed_fonts();
-    env.exec("CursorBox:SetFocus(); AssertCursorPending(0, 0, 0)")
-        .unwrap();
+    env.exec(&format!(
+        "CursorBox:SetFocus(); AssertCursorPending({CURSORS_BEFORE_UPDATE}, 0, 0)"
+    ))
+    .unwrap();
     env.fire_on_update(TICK_SECONDS).unwrap();
     env.exec("AssertCursorDelivery(1, 0, 0, 5, -3); assert(#CursorUpdateObservations == 1)")
         .unwrap();
@@ -344,6 +338,42 @@ fn keyboard_cursor_layout_crosses_multibyte_and_newline_boundaries_on_real_ticks
         env.exec("AssertCursorDelivery(7, 0, 0, 5, -3)").unwrap();
     }
     env.exec("assert(#CursorUpdateObservations == 9)").unwrap();
+}
+
+// `ScrollingEdit_OnTextChanged` calculates with the cursor fields that only
+// `ScrollingEdit_OnCursorChanged` writes. `wrath_scrolling_cursor` has the Wrath test.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn stock_scrolling_edit_gets_its_cursor_before_the_text_change_of_the_same_call() {
+    let env = crate::common::env_with_shared_xml();
+    let fonts = WowFontSystem::new_without_casc();
+    env.set_font_system(Rc::new(RefCell::new(fonts)));
+    env.state().borrow_mut().lua_errors.clear();
+    env.exec(
+        r#"
+        ScrollTrace = {}
+        local scroll = CreateFrame('ScrollFrame', nil, UIParent, 'InputScrollFrameTemplate')
+        scroll:SetSize(200, 48)
+        scroll:SetPoint('CENTER')
+        local box = scroll.EditBox
+        assert(box:IsMultiLine() and box:IsVisible())
+        assert(box:GetScript('OnCursorChanged') == ScrollingEdit_OnCursorChanged)
+        assert(box:GetScript('OnTextChanged') == InputScrollFrame_OnTextChanged)
+        box:HookScript('OnCursorChanged', function() ScrollTrace[#ScrollTrace + 1] = 'cursor' end)
+        box:HookScript('OnTextChanged', function() ScrollTrace[#ScrollTrace + 1] = 'text' end)
+        assert(box:SetFont('Fonts\\FRIZQT__.TTF', 14))
+        box:SetSize(180, 240)
+        assert(scroll:GetVerticalScrollRange() > 0, 'the handler returns early without a range')
+        assert(box.cursorOffset == nil and #ScrollTrace == 0)
+        box:SetText(('line\n'):rep(20))
+        assert(#ScrollTrace == 0, 'no event before the call returns')
+        "#,
+    )
+    .expect("write a long text in the stock scrolling box");
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(errors.is_empty(), "{errors:?}");
+    let trace: String = env.eval("return table.concat(ScrollTrace, ',')").unwrap();
+    assert_eq!(trace, "cursor,text");
 }
 
 // Append after the existing cursor-layout tests. This is a public lifecycle
@@ -434,8 +464,10 @@ fn tick_dirty_flush(env: &WowLuaEnv) {
 
 fn create_dirty_flush_env() -> WowLuaEnv {
     let env = create_env_with_installed_fonts();
-    env.exec("CursorBox:SetFocus(); AssertCursorPending(0, 0, 0)")
-        .unwrap();
+    env.exec(&format!(
+        "CursorBox:SetFocus(); AssertCursorPending({CURSORS_BEFORE_UPDATE}, 0, 0)"
+    ))
+    .unwrap();
     env.fire_on_update(TICK_SECONDS).unwrap();
     assert!(
         env.state().borrow().lua_errors.is_empty(),
@@ -715,7 +747,7 @@ mod visible_text_publication {
     }
 
     #[test]
-    fn changed_settext_keeps_emitted_glyphs_until_tick_then_matches_fontstring() {
+    fn changed_settext_publishes_glyphs_with_the_change_and_matches_fontstring() {
         let env = create_env_with_installed_fonts();
         // Replace the fixture's font handle before any tick or batch; retain and
         // use this exact shared system for both environment layout and rendering.
@@ -759,11 +791,13 @@ mod visible_text_publication {
 
         env.exec("CursorBox:SetText('WWWWWW'); assert(CursorBox:GetText() == 'WWWWWW')")
             .unwrap();
-        // Building a real batch must not publish the newly committed logical text.
-        let pending = render_glyph_positions(&env, &fonts, &mut atlas, "C2CursorLayoutBox");
+        // Building a real batch must not publish the newly committed logical text: Wrath
+        // does it in the next update, the others when the outermost Lua call returns.
+        let at_return = render_glyph_positions(&env, &fonts, &mut atlas, "C2CursorLayoutBox");
         assert_eq!(
-            pending, before,
-            "pre-tick emitted glyph positions must remain old"
+            at_return == before,
+            cfg!(feature = "client-wrath"),
+            "only Wrath keeps the old glyphs until the update"
         );
 
         env.fire_on_update(TICK_SECONDS).unwrap();
@@ -776,6 +810,9 @@ mod visible_text_publication {
             flushed, before,
             "actual tick must publish changed visible glyphs"
         );
+        if cfg!(not(feature = "client-wrath")) {
+            assert_eq!(flushed, at_return, "the update has nothing new to publish");
+        }
         let flushed_normalized = normalize_glyph_positions(&flushed);
         assert_eq!(
             flushed_normalized.len(),

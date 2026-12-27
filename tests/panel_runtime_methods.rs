@@ -1,3 +1,7 @@
+//! Our own helper methods on bare frames. The other clients get them from stock mixins; see
+//! `widget_type_methods.rs`.
+#![cfg(feature = "client-wrath")]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]

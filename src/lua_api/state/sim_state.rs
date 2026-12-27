@@ -84,7 +84,7 @@ pub struct SimState {
     pub trade_skill_crafting_ui_inputs:
         crate::c_api::c_trade_skill_crafting_ui::TradeSkillCraftingUiInputs,
     /// Host-supplied Black Market listings; native semantics are pending R88em.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(black_market_api)]
     pub(crate) black_market: crate::c_api::c_black_market::BlackMarketState,
     /// Host-supplied rows and selection for Retail/Forever class trainer consumers.
     pub trainer: crate::c_api::trainer_service::TrainerState,
@@ -540,9 +540,10 @@ pub struct SimState {
     /// INFERRED empty host range inputs and tier-completion snapshots.
     #[cfg(feature = "action-spell-range")]
     pub action_spell_ranges: HashMap<u32, crate::c_api::action_spell_range::ActionSpellRange>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub spell_range_checks:
-        std::collections::BTreeMap<u32, crate::c_api::c_spell::range_check::Registration>,
+    #[cfg(not(feature = "client-wrath"))]
+    pub action_range_checks: crate::c_api::action_range_check::RangeChecks,
+    #[cfg(not(feature = "client-wrath"))]
+    pub spell_range_checks: crate::c_api::action_range_check::RangeChecks,
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub weekly_reward_progress:
         HashMap<i32, Vec<crate::c_api::c_weekly_rewards::ActivityTierProgress>>,
@@ -572,6 +573,7 @@ pub struct SimState {
     /// Explicit spell-ID usability inputs; missing entries classify as usable.
     pub spell_action_usability: HashMap<u32, crate::c_api::action_usability::ActionUsability>,
     pub usability_watch: crate::c_api::action_usability::UsabilityWatch,
+    pub stock_watch: crate::c_api::owned_stock::StockWatch,
     pub action_outfits: HashMap<u32, i64>,
     pub action_macros: HashMap<u32, u32>,
     pub equipped_gear_outfit_action_slots: HashSet<u32>,
@@ -589,6 +591,10 @@ pub struct SimState {
     pub temp_shapeshift_bar_index: i32,
     pub has_bonus_action_bar: bool,
     pub bonus_bar_index: i32,
+    /// The bonus bar changed since the last `UPDATE_BONUS_ACTIONBAR`.
+    pub(crate) bonus_bar_changed: bool,
+    /// The aura of the mount changed since the last frame, which sends `UNIT_AURA`.
+    pub(crate) mount_aura_changed: bool,
     pub action_bar_state: ActionBarStateInfo,
     pub spell_range_visualization: crate::c_api::action_button_hover::SpellRangeVisualizationState,
     pub action_combat_range: crate::c_api::action_combat_range_check::ActionCombatRangeState,
@@ -811,8 +817,7 @@ pub struct SimState {
     pub is_active_battlefield: bool,
     pub spell_trade_skill_links: HashMap<u32, String>,
     pub spell_id_aliases: HashMap<String, u32>,
-    /// UNKNOWN (R88i.14): host-supplied passive masks; empty by default.
-    #[cfg(modern_retail_api)]
+    /// Host-supplied passive masks (R88i.14), before the attribute of the client table.
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub spell_ui_flags: HashMap<u32, crate::c_api::c_spell::SpellUiFlags>,
@@ -849,6 +854,8 @@ pub struct SimState {
     pub spellbook_auto_cast: HashMap<(u32, i32), crate::c_api::c_spell_book::SpellBookItemAutoCast>,
     #[cfg(modern_retail_api)]
     pub pending_spell_intros: HashSet<u32>,
+    /// Learned spells whose action slot waits for the global `SetBarSlotFromIntro`.
+    pub spell_intro_queue: Vec<crate::spell_auto_place::QueuedSpell>,
     /// Supplied low-rank spell IDs for the current scenario. Forever computes them.
     #[cfg(feature = "client-ptr")]
     pub spellbook_low_rank: HashSet<u32>,
@@ -1059,11 +1066,6 @@ pub struct SimState {
     /// Ghost form, resurrect-offer attributes, area spirit healer and cemetery inputs.
     pub death_release: crate::lua_api::globals::real::death_release::DeathReleaseState,
     /// Sheath, follow, low-level raid, out-of-bounds and unit-control inputs.
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     pub player_actions: crate::lua_api::globals::real::player_actions::PlayerActionState,
     /// Guild invite awaiting AcceptGuild/DeclineGuild (`A_Admin.OfferGuildInvite`).
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1161,7 +1163,7 @@ pub struct SimState {
     /// Charges that casts spent or the host supplied. Read them with `read_charge_state`.
     pub spell_charges: HashMap<u32, crate::c_api::charge_state::SpellChargeState>,
     /// The spell that is cast when its cooldown is over, and its unit if the caller named one.
-    pub queued_cast: Option<(u32, Option<TargetInfo>)>,
+    pub queued_cast: Option<crate::lua_api::game_data::CastRequest>,
     /// Explicit ranged identifier input; zero is the pre-runtime image value, not a login claim.
     pub ranged_auto_attack_spell_id: u32,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1206,15 +1208,14 @@ pub struct SimState {
     pub(crate) group_buff_settings: crate::lua_api::globals::auras::GroupBuffSettings,
     /// Live target auras; seeded with the legacy target fixture.
     pub target_auras: Vec<crate::lua_api::game_data::AuraInfo>,
-    pub inventory_item_cooldowns: HashMap<i32, SpellCooldownState>,
-    /// Passive item-ID input owned by the C_Item/C_Container cooldown contract.
-    /// Independent of legacy equipment-slot cooldowns; no query producer yet.
+    /// The own cooldown of each item, by item ID. A use of the item starts it.
     pub item_cooldowns: HashMap<u32, SpellCooldownState>,
+    /// The cooldown of each spell category; its spells also have it in `spell_cooldowns`.
+    pub category_cooldowns: HashMap<u32, SpellCooldownState>,
     pub action_ui_buttons: Vec<(u64, u32)>,
     pub cursor_item: Option<CursorInfo>,
     /// Retail native cursor storage beside the payload (WM46).
     pub cursor_storage: crate::lua_api::globals::real::cursor_model::CursorStorage,
-    pub container_actions: crate::c_api::container_actions::ContainerActions,
     pub item_upgrade_eligibility: crate::c_api::item_upgrade_eligibility::ItemUpgradeEligibility,
     pub(crate) item_upgrade_previews: crate::c_api::item_upgrade_preview::ItemUpgradePreviews,
     pub(crate) reforge: crate::c_api::c_reforge::ReforgeState,
@@ -1461,7 +1462,6 @@ pub struct SimState {
     pub arrow_callouts: ArrowCalloutState,
     pub gardenweald: GardenwealdState,
     pub viewed_artifact: ViewedArtifactState,
-    pub relic_forge_at_forge: bool,
     pub artifact_relic_items: HashSet<i32>,
     pub quest_log: Vec<u32>,
     pub quest_log_entries: QuestLogState,
@@ -1686,9 +1686,6 @@ pub struct SimState {
     pub achievement_search: AchievementSearchState,
     pub focused_achievement: Option<i32>,
     pub area_pois: HashMap<i32, AreaPoiInfo>,
-    /// INFERRED row048: ordered race POI identifiers per hub POI; empty by default.
-    #[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-    pub quest_hub_dragonriding_races: HashMap<i32, Vec<i32>>,
     pub bnet_friends: Vec<BnetFriend>,
     /// INFERRED — R88g2 (native evidence pending): account of the selected Battle.net friend.
     /// The getter gives its current 1-based index.
@@ -2034,8 +2031,12 @@ pub struct SimState {
     pub wrath_spell_slots: crate::lua_api::globals::real::wrath_spell_slots::SpellSlots,
     pub wrath_spell_selection: (Option<u32>, Option<u32>),
     pub known_spells: ::std::collections::HashSet<u32>,
-    pub harmful_spells: ::std::collections::HashSet<u32>,
-    pub helpful_spells: ::std::collections::HashSet<u32>,
+    /// The spells of the imported action bars. The captured character knew them, so the player
+    /// knows them too, but his spell book does not list them. A class change keeps them.
+    pub imported_bar_spells: ::std::collections::HashSet<u32>,
+    /// Classification from `A_Admin.SetSpellTargeting`; it wins over the spell table.
+    pub supplied_spell_targeting:
+        ::std::collections::HashMap<u32, crate::c_api::c_spell::SpellTargeting>,
     /// Explicit host booleans; only Retail/PTR publish the query, never inferred.
     pub item_dressability: HashMap<u32, bool>,
     /// Family values supplied for cached item records; absence means cache miss.
@@ -2171,10 +2172,6 @@ impl SimState {
         if changed {
             self.runes = Default::default();
         }
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        if changed {
-            self.update_class_stances();
-        }
         if cfg!(feature = "client-wowforever") {
             self.player.active_spec_index = 1;
             if let Some(spec) = crate::specializations::specs_for_class(class_index as u32).next() {
@@ -2217,24 +2214,12 @@ impl SimState {
         if self.player.class_index != 11 {
             return;
         }
-        let active = self.shapeshift_forms.iter().find(|form| form.is_active);
-        let resource_class = match active.map(|form| form.spell_id) {
+        let resource_class = match self.active_form_spell() {
             Some(5487 | 9634) => 1,
             Some(768) => 4,
             _ => 11,
         };
         self.select_primary_power_for_class(resource_class);
-    }
-
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub(crate) fn update_class_stances(&mut self) {
-        #[cfg(feature = "retail-12-1-5")]
-        let forms = super::retail_class_forms(self.player.class_index);
-        #[cfg(feature = "client-wowforever")]
-        let forms =
-            super::forever_stances::forms_for_character(self.player.class_index, self.player.level);
-        self.shapeshift_forms = forms;
-        self.shapeshift_cooldowns.clear();
     }
 
     /// Share source lookup with every environment-associated renderer, synchronizing

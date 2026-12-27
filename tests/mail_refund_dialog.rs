@@ -3,14 +3,26 @@
 
 #[path = "common/selected_game_ui.rs"]
 mod selected_game_ui;
+#[cfg(modern_retail_api)]
+#[path = "common/token_ui_fixtures.rs"]
+mod token_ui_fixtures;
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use wow_ui_sim::c_api::container_purchase::PurchaseRecord;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::font::WowFontSystem;
 
 /// The send tab of an open mailbox. No simulator code writes a refund record, so the test
 /// supplies the one of the item in backpack slot 1.
 fn env_with_refundable_item() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &[]);
+    // `wow-sim` always has fonts. The letter body needs them for its cursor event.
+    let fonts = WowFontSystem::new_without_casc();
+    env.set_font_system(Rc::new(RefCell::new(fonts)));
+    // The mail tab opens the bags. The Mainline bag frame needs its token tracker.
+    #[cfg(modern_retail_api)]
+    token_ui_fixtures::load_token_ui(&env);
     env.state().borrow_mut().lua_errors.clear();
     env.exec(
         r#"

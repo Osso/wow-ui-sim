@@ -47,7 +47,7 @@ use crate::lua_bridge::stack_val;
 use crate::render::font::{LineRule, WowFontSystem, line_height};
 use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units};
 use crate::widget::editbox::content_width;
-use crate::widget::{Color, WidgetType};
+use crate::widget::{Color, TextScreen, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use simple_html::{build_simple_html_text_data, is_simple_html_frame};
@@ -157,6 +157,9 @@ fn commit_frame_text(
     refresh_text_measurements(state, id);
     if is_tooltip {
         sync_tooltip_text(state, id, text, tooltip)?;
+        crate::lua_api::frame::methods::widgets::tooltip::set_line_secret_origin(
+            state, id, false, 1, secret,
+        )?;
     }
     if editbox_text_changed {
         fire_editbox_text_script(state, id, "OnTextSet", &[], source)?;
@@ -314,7 +317,12 @@ fn sync_button_text_child(
     Ok(())
 }
 
-fn update_auto_text_height(state: &mut LuaState, id: u64, mark_rect_dirty: bool) {
+fn update_auto_text_height(
+    state: &mut LuaState,
+    id: u64,
+    mark_rect_dirty: bool,
+    string_height: fn(&LuaState, u64, Option<f32>) -> f64,
+) {
     let Some(current) = read_auto_text_height_state(state, id) else {
         return;
     };
@@ -337,7 +345,7 @@ fn update_auto_text_height(state: &mut LuaState, id: u64, mark_rect_dirty: bool)
     let height = if current.multiline_editbox {
         editbox_auto_height(state, id, wrap_width)
     } else {
-        measure_text_height(state, id, wrap_width) as f32
+        string_height(state, id, wrap_width) as f32
     };
     apply_auto_text_height(state, id, height, mark_rect_dirty);
 }
@@ -539,6 +547,27 @@ pub(crate) enum MeasurementInputChange {
     WrapWidth,
     HeightPreservingRect,
     FontResource,
+    /// `SetTextScale`: a string height measured at the same face size stays.
+    TextScale,
+    /// `SetSmoothScaling`: a stored string height stays (answer 288).
+    SmoothScaling,
+}
+
+impl MeasurementInputChange {
+    fn is_font_extent(&self) -> bool {
+        matches!(self, Self::FontResource | Self::TextScale)
+    }
+
+    fn clears_string_height(&self) -> bool {
+        matches!(
+            self,
+            Self::IntrinsicExtent | Self::FontResource | Self::HeightPreservingRect
+        )
+    }
+
+    fn changes_width(&self) -> bool {
+        !matches!(self, Self::WrapWidth | Self::HeightPreservingRect)
+    }
 }
 
 pub(crate) fn refresh_after_measurement_input_change(
@@ -546,18 +575,31 @@ pub(crate) fn refresh_after_measurement_input_change(
     id: u64,
     change: MeasurementInputChange,
 ) {
-    if matches!(change, MeasurementInputChange::FontResource) && !invalidate_font_extent(state, id)
-    {
+    if change.clears_string_height() {
+        clear_string_height(state, id);
+    }
+    if change.is_font_extent() && !invalidate_font_extent(state, id) {
         return;
     }
-    if matches!(
-        change,
-        MeasurementInputChange::IntrinsicExtent | MeasurementInputChange::FontResource
-    ) {
+    if change.changes_width() {
         update_auto_text_width(state, id);
     }
     let mark_rect_dirty = !matches!(change, MeasurementInputChange::HeightPreservingRect);
-    update_auto_text_height(state, id, mark_rect_dirty);
+    let string_height = match change {
+        MeasurementInputChange::TextScale | MeasurementInputChange::SmoothScaling => {
+            stored_or_measured_height
+        }
+        _ => measure_text_height,
+    };
+    update_auto_text_height(state, id, mark_rect_dirty, string_height);
+}
+
+fn clear_string_height(state: &LuaState, id: u64) {
+    if let Ok(mut sim) = borrow_state_mut(state)
+        && let Some(frame) = sim.widgets.get_mut(id)
+    {
+        frame.clear_string_height();
+    }
 }
 
 fn invalidate_font_extent(state: &LuaState, id: u64) -> bool {
@@ -900,6 +942,66 @@ pub(super) fn get_unbounded_string_width_for_text(state: &mut LuaState) -> LuaRe
     Ok(1)
 }
 
+fn text_screen(sim: &SimState) -> TextScreen {
+    TextScreen {
+        px_per_unit: sim.px_per_unit(),
+        window: (sim.physical_screen_width, sim.physical_screen_height),
+    }
+}
+
+fn stored_string_height(state: &LuaState, id: u64) -> Option<f64> {
+    let sim = borrow_state(state).expect("sim state should exist");
+    sim.widgets.get(id)?.stored_string_height(text_screen(&sim))
+}
+
+fn stored_or_measured_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f64 {
+    stored_string_height(state, id).unwrap_or_else(|| measure_text_height(state, id, wrap_width))
+}
+
+/// The string height of `id`. A FontString keeps it until its next clear
+/// (answer 286 a); reading it resolves no rectangle.
+fn read_string_height(state: &LuaState, id: u64) -> LuaResult<f64> {
+    if let Some(height) = stored_string_height(state, id) {
+        return Ok(height);
+    }
+    let wrap_width = text_measurement_wrap_width(state, id)?;
+    let height = measure_text_height(state, id, wrap_width);
+    let mut sim = borrow_state_mut(state)?;
+    let screen = text_screen(&sim);
+    if let Some(frame) = sim.widgets.get_mut(id)
+        && frame.widget_type == WidgetType::FontString
+    {
+        frame.store_string_height(screen, height);
+    }
+    Ok(height)
+}
+
+/// `GetHeight` and `GetSize` of a FontString without a rectangle measure its
+/// text, and the string height stays stored (answer 286 a, case 2).
+pub(crate) fn keep_unresolved_string_height(state: &LuaState, id: u64) -> LuaResult<()> {
+    let measures = borrow_state(state)?.widgets.get(id).is_some_and(|frame| {
+        frame.widget_type == WidgetType::FontString && frame.height_is_text_auto
+    });
+    if measures {
+        read_string_height(state, id)?;
+    }
+    Ok(())
+}
+
+/// A new line limit changes no stored height and no resolved rectangle. Before
+/// the resolve the automatic height is not measured natively, so it follows.
+/// A dirty parent is no sign of an open resolve: the resolve of an anchor target
+/// also queues the children of that target, and one can be the parent of the text.
+fn refresh_unresolved_height(state: &mut LuaState, id: u64) {
+    let resolved = borrow_state(state).is_ok_and(|sim| {
+        let valid = sim.widgets.get(id).is_some_and(|frame| frame.rect_valid);
+        valid && !sim.widgets.is_rect_dirty_self(id)
+    });
+    if !resolved && stored_string_height(state, id).is_none() {
+        refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);
+    }
+}
+
 fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f64 {
     let wrap = wrap_before_text_scale(state, id, wrap_width);
     MeasuredText::of(state, id).height(state, wrap)
@@ -1058,8 +1160,8 @@ pub(super) fn get_string_width(state: &mut LuaState) -> LuaResult<u32> {
 /// Return FontString-local height; R88d verifies native cached height is divided by FontString scale.
 pub(super) fn get_string_height(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let wrap_width = text_measurement_wrap_width(state, id)?;
-    state.push(Val::Num(measure_text_height(state, id, wrap_width)));
+    let height = read_string_height(state, id)?;
+    state.push(Val::Num(height));
     Ok(1)
 }
 

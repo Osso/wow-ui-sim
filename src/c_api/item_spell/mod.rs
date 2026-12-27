@@ -17,6 +17,8 @@ pub(crate) mod dressable_item;
 mod gem_link_field;
 pub(crate) mod helpers;
 mod item_attachments;
+pub(crate) mod item_cast;
+pub(crate) mod item_charges;
 pub mod item_child;
 mod item_classifiers;
 pub mod item_confirmations;
@@ -45,6 +47,7 @@ mod item_use;
 mod item_use_by_name;
 pub(crate) mod item_use_confirm;
 pub(crate) mod limited_currency;
+pub(crate) mod shown_effects;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod spell_item_condition;
 
@@ -85,10 +88,11 @@ pub(crate) use helpers::current_item_upgrade_location;
 pub(crate) use helpers::item_class_name;
 pub(crate) use item_attachments::{equipped_from_bag_item, set_link_gem};
 pub(crate) use item_cursor_grid::owned_item_shows_grid;
-pub(crate) use item_effects::{get_item_spell, selected_use_spell};
+pub(crate) use item_effects::{get_item_spell, selected_use_spell, taught_spell};
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_equip::equip_item_by_name;
 pub(crate) use item_name_lookup::owned_item_id_by_name;
+pub(crate) use item_use_by_name::use_item_by_id;
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_use_by_name::use_item_by_name;
 

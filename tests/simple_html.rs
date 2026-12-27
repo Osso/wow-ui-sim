@@ -48,14 +48,16 @@ fn test_settext_stores_plain_text() {
     )
     .unwrap();
 
-    let text: String = env.eval("return TestHTMLText:GetText()").unwrap();
+    let text: String = env
+        .eval("return TestHTMLText:GetTextData()[1].text")
+        .unwrap();
     assert_eq!(text, "Hello world");
 }
 
 #[test]
-fn test_settext_keeps_existing_plain_projection_not_document_geometry() {
-    // GetText's existing projection is preserved. This is not rendering proof;
-    // H1's original-consumer tests assert distinct presented block rectangles.
+fn test_settext_gives_one_text_block_for_each_html_block() {
+    // This is not rendering proof; H1's original-consumer tests assert distinct
+    // presented block rectangles.
     let env = WowLuaEnv::new().unwrap();
 
     env.exec(
@@ -66,8 +68,10 @@ fn test_settext_keeps_existing_plain_projection_not_document_geometry() {
     )
     .unwrap();
 
-    let text: String = env.eval("return TestHTMLStrip:GetText()").unwrap();
-    assert_eq!(text, "TitleBody text");
+    let blocks: (i64, String, String) = env
+        .eval("local d = TestHTMLStrip:GetTextData() return #d, d[1].text, d[2].text")
+        .unwrap();
+    assert_eq!(blocks, (2, "Title".into(), "Body text".into()));
 }
 
 #[test]
@@ -82,7 +86,9 @@ fn test_settext_strips_wow_markup_after_html_tags() {
     )
     .unwrap();
 
-    let text: String = env.eval("return TestHTMLWowMarkup:GetText()").unwrap();
+    let text: String = env
+        .eval("return TestHTMLWowMarkup:GetTextData()[1].text")
+        .unwrap();
     assert_eq!(text, "[Suppression Zones]\nNext");
 }
 
@@ -432,4 +438,25 @@ fn a_block_is_its_string_height_and_one_more_spacing() {
         .eval("return TestHTMLBlocks:GetContentHeight()")
         .unwrap();
     assert_eq!(height, 51.0);
+}
+
+// The same rule in a block with an inline icon, whose first line is as high as
+// the icon: 40 + 3 + 14 + 3 = 60. The next block is 17.
+#[test]
+fn a_block_with_an_icon_has_the_rounded_spacing() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame("SimpleHTML", "TestHTMLIconSpacing", UIParent)
+        f:SetSize(400, 300)
+        f:SetSpacing(2.5)
+        f:SetText("<html><body><p>|TInterface\\Icons\\Tall:40|ta<br/>b</p><p>c</p></body></html>")
+    "#,
+    )
+    .unwrap();
+
+    let height: f64 = env
+        .eval("return TestHTMLIconSpacing:GetContentHeight()")
+        .unwrap();
+    assert_eq!(height, 77.0);
 }

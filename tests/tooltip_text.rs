@@ -161,7 +161,7 @@ fn test_tooltip_fontstring_globals_exist() {
 
 #[test]
 fn test_get_left_line_after_set_item_by_id() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetItemByID(17193)").unwrap();
 
@@ -262,6 +262,12 @@ fn test_add_texture_increments_numlines() {
     }
 }
 
+// Not a native method on Mists, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_add_atlas_increments_numlines() {
     let env = WowLuaEnv::new().unwrap();
@@ -329,6 +335,12 @@ fn test_add_texture_stores_file_data_id() {
     }
 }
 
+// Not a native method on Mists, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_add_atlas_stores_atlas_name() {
     let env = WowLuaEnv::new().unwrap();
@@ -382,7 +394,7 @@ fn test_clearlines_clears_texture_lines() {
         r#"
         GameTooltip:AddLine("Header")
         GameTooltip:AddTexture(136243)
-        GameTooltip:AddAtlas("test-atlas")
+        if GameTooltip.AddAtlas then GameTooltip:AddAtlas("test-atlas") end
         GameTooltip:ClearLines()
     "#,
     )
@@ -395,6 +407,12 @@ fn test_clearlines_clears_texture_lines() {
 
 // --- SetCustomLineSpacing / GetCustomLineSpacing tests ---
 
+// Not a native method on Mists, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_set_custom_line_spacing_and_get() {
     let env = WowLuaEnv::new().unwrap();
@@ -407,6 +425,12 @@ fn test_set_custom_line_spacing_and_get() {
     assert!((spacing - 8.0).abs() < 0.01);
 }
 
+// Not a native method on Mists, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_get_custom_line_spacing_default_is_zero() {
     let env = WowLuaEnv::new().unwrap();
@@ -426,6 +450,12 @@ fn test_get_custom_line_spacing_default_is_zero() {
     }
 }
 
+// Not a native method on Mists, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_set_custom_line_spacing_stores_in_tooltip_data() {
     let env = WowLuaEnv::new().unwrap();
@@ -438,6 +468,12 @@ fn test_set_custom_line_spacing_stores_in_tooltip_data() {
     assert_eq!(td.line_spacing, Some(5.0));
 }
 
+// Not a native method on Mists, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_set_custom_line_spacing_on_custom_tooltip() {
     let env = WowLuaEnv::new().unwrap();

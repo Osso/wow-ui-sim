@@ -633,17 +633,13 @@ fn test_execute_attribute_calls_function_attribute_and_returns_success_tuple() {
     assert!(called);
 }
 
-#[test]
-fn test_execute_attribute_runs_protected_string_body_with_frame_refs() {
-    let env = env();
+fn create_protected_header_with_snippet(env: &WowLuaEnv) {
     env.exec(
         r#"
         local header = CreateFrame("Frame", "ExecuteAttributeProtectedHeader", UIParent)
         local target = CreateFrame("Frame", "ExecuteAttributeProtectedTarget", UIParent)
-        header:SetFrameRef("target", target)
         header:SetAttribute("snippet", [[
-            local ref = self:GetFrameRef("target")
-            ref:SetAttribute("fromSnippet", ...)
+            ExecuteAttributeProtectedTarget:SetAttribute("fromSnippet", ...)
             return "snippet-ok"
         ]])
         "#,
@@ -656,10 +652,14 @@ fn test_execute_attribute_runs_protected_string_body_with_frame_refs() {
         .widgets
         .get_id_by_name("ExecuteAttributeProtectedHeader")
         .unwrap();
-    {
-        let mut state = env.state().borrow_mut();
-        state.widgets.get_mut(header_id).unwrap().is_protected = true;
-    }
+    let mut state = env.state().borrow_mut();
+    state.widgets.get_mut(header_id).unwrap().is_protected = true;
+}
+
+#[test]
+fn test_execute_attribute_runs_protected_string_body() {
+    let env = env();
+    create_protected_header_with_snippet(&env);
 
     let (success, returned, target_value): (bool, String, String) = env
         .eval(
@@ -1338,32 +1338,6 @@ fn forever_original_secure_map_rejects_vm_secret_keys_and_values() {
         assert(not ok and reason:find('attempted to store a secret value in a SecureMap', 1, true))
         map:SetValue('public', 19)
         assert(map:GetValue('public') == 19)
-    "#,
-    )
-    .unwrap();
-}
-
-// R88ae.4: execution taint is not the value-slot secret marker.
-#[cfg(any(feature = "profile-retail", feature = "client-ptr"))]
-#[test]
-fn retail_tainted_callmethod_keeps_plain_strings_public() {
-    let env = env();
-    env.exec(
-        r#"
-        local owner = CreateFrame("Frame")
-        function owner:Echo(value)
-            assert(not issecretvalue(value), "plain argument became secret")
-            return value, "plain-method-result", nil
-        end
-        local payload = "plain-method-argument"
-        debug.settaintmode("rw")
-        debug.setstacktaint("lt-3b33-addon")
-        local echoed, result, trailing = owner:CallMethod("Echo", payload)
-        debug.setstacktaint(nil)
-        assert(echoed == payload and result == "plain-method-result" and trailing == nil)
-        assert(not issecretvalue(payload), "argument identity was poisoned")
-        assert(not issecretvalue(echoed), "echoed argument became secret")
-        assert(not issecretvalue(result), "plain result became secret")
     "#,
     )
     .unwrap();

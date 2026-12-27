@@ -7,8 +7,10 @@
 
 use super::admin::{AdminAuraInput, build_admin_aura, build_admin_buff, opt_string_stack};
 use crate::lua_api::game_data::AuraIcon;
+use crate::lua_api::globals::real::shapeshift::change_form;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
@@ -36,6 +38,15 @@ fn fire_player_unit_aura(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+/// The active form follows its buff.
+fn change_buffs(state: &mut LuaState, change: impl FnOnce(&mut SimState)) -> LuaResult<()> {
+    change_form(state, |sim| {
+        change(sim);
+        sim.follow_form_buffs();
+    })?;
+    fire_player_unit_aura(state)
+}
+
 pub(super) fn add_buff(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = i32::from_stack(state, 1)?;
     let name = String::from_stack(state, 2)?;
@@ -43,14 +54,12 @@ pub(super) fn add_buff(state: &mut LuaState) -> LuaResult<u32> {
     let duration = f64::from_stack(state, 4)?;
     let stacks = i32::from_stack(state, 5)?;
     let caster = opt_string_stack(state, 6, "player");
-    {
-        let mut st = borrow_state_mut(state)?;
-        let mut buff = build_admin_buff(&st, spell_id, name, icon, duration, stacks);
+    change_buffs(state, |sim| {
+        let mut buff = build_admin_buff(sim, spell_id, name, icon, duration, stacks);
         buff.is_from_player_or_player_pet = caster == "player" || caster == "pet";
         buff.source_unit = caster;
-        st.player.buffs.push(buff);
-    }
-    fire_player_unit_aura(state)?;
+        sim.player.buffs.push(buff);
+    })?;
     Ok(0)
 }
 
@@ -87,20 +96,14 @@ pub(super) fn add_debuff(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn remove_buff(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = i32::from_stack(state, 1)?;
-    {
-        let mut st = borrow_state_mut(state)?;
-        st.player.buffs.retain(|a| a.spell_id != spell_id);
-    }
-    fire_player_unit_aura(state)?;
+    change_buffs(state, |sim| {
+        sim.player.buffs.retain(|a| a.spell_id != spell_id);
+    })?;
     Ok(0)
 }
 
 pub(super) fn clear_buffs(state: &mut LuaState) -> LuaResult<u32> {
-    {
-        let mut st = borrow_state_mut(state)?;
-        st.player.buffs.clear();
-    }
-    fire_player_unit_aura(state)?;
+    change_buffs(state, |sim| sim.player.buffs.clear())?;
     Ok(0)
 }
 
@@ -108,43 +111,35 @@ pub(super) fn clear_buffs(state: &mut LuaState) -> LuaResult<u32> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
+    const ADD_DEBUFF: &str = r#"A_Admin.ClearBuffs(); A_Admin.AddDebuff(589, "Shadow Word: Pain", "136207", 30, 1, "Magic")"#;
+
     #[test]
     fn add_debuff_populates_player_harmful_aura_queries() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
+        env.exec(ADD_DEBUFF).unwrap();
+        env.exec(
+            r#"
+            local aura = C_UnitAuras.GetAuraDataByIndex("player", 1, "HARMFUL")
+            assert(aura.name == "Shadow Word: Pain" and aura.dispelName == "Magic")
+            "#,
+        )
+        .unwrap();
+    }
 
-        // Pinned Wrath `FrameXML/BuffFrame.lua:125` reads
-        // `name, rank, texture, count, debuffType, ...`, so the legacy tuple
-        // inserts `rank` at 2 and moves `debuffType` to 5. Other profiles use
-        // the rank-free tuple with `debuffType` at 4.
-        let dispel_index =
-            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-                5
-            } else {
-                4
-            };
-        let probe = r#"
-                A_Admin.ClearBuffs()
-                A_Admin.AddDebuff(589, "Shadow Word: Pain", "136207", 30, 1, "Magic")
-
-                local fields = {UnitDebuff("player", 1)}
-                local name, debuffName = fields[1], fields[DISPEL_INDEX]
-                if name ~= "Shadow Word: Pain" then
-                    return "missing_unit_debuff"
-                end
-                if debuffName ~= "Magic" then
-                    return "missing_dispel_name"
-                end
-
-                local aura = C_UnitAuras.GetAuraDataByIndex("player", 1, "HARMFUL")
-                if not aura or aura.dispelName ~= "Magic" then
-                    return "missing_harmful_aura_data"
-                end
-
-                return "ok"
-                "#
-        .replace("DISPEL_INDEX", &dispel_index.to_string());
-        let result: String = env.eval(&probe).expect("admin aura probe should run");
-
-        assert_eq!(result, "ok");
+    /// Wrath `FrameXML/BuffFrame.lua:125` reads `name, rank, texture, count, debuffType, ...`;
+    /// the other Classic clients have no `rank`.
+    #[cfg(not(modern_retail_api))]
+    #[test]
+    fn add_debuff_populates_unit_debuff() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        env.exec(ADD_DEBUFF).unwrap();
+        let dispel_index = if cfg!(feature = "client-wrath") { 5 } else { 4 };
+        env.exec(&format!(
+            r#"
+            local fields = {{UnitDebuff("player", 1)}}
+            assert(fields[1] == "Shadow Word: Pain" and fields[{dispel_index}] == "Magic")
+            "#
+        ))
+        .unwrap();
     }
 }

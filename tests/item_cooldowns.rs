@@ -1,5 +1,5 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{BagItem, SpellCooldownState};
+use wow_ui_sim::lua_api::state::{BagItem, EquippedItem, SpellCooldownState};
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const ADMIN_ITEM_COOLDOWN_INPUTS: &str = r#"
@@ -34,13 +34,16 @@ fn seed_item_cooldown_env() -> WowLuaEnv {
                 .item_cooldowns
                 .insert(item_id, SpellCooldownState { start, duration });
         }
-        state.inventory_item_cooldowns.insert(
-            13,
-            SpellCooldownState {
-                start: 33.0,
-                duration: 59.0,
-            },
-        );
+        let trinket = SpellCooldownState {
+            start: 33.0,
+            duration: 59.0,
+        };
+        state.item_cooldowns.insert(18820, trinket);
+        state.player.equipped_items.clear();
+        state
+            .player
+            .equipped_items
+            .insert(13, EquippedItem::new(18820));
         for (slot, item_id) in [(8, 6948), (13, 13)] {
             state.bag_items.insert(
                 (0, slot),
@@ -56,7 +59,6 @@ fn seed_item_cooldown_env() -> WowLuaEnv {
         }
         state.item_cooldowns.remove(&999999);
         state.bag_items.remove(&(0, 15));
-        state.inventory_item_cooldowns.remove(&15);
     }
     env.exec(
         r#"
@@ -123,7 +125,7 @@ fn item_cooldown_container_bag_slot() {
 }
 
 #[test]
-fn item_cooldown_legacy_equipment_slot_is_independent() {
+fn item_cooldown_of_an_equipment_slot_is_that_of_its_item() {
     let env = seed_item_cooldown_env();
     env.exec(
         r#"
@@ -131,5 +133,5 @@ fn item_cooldown_legacy_equipment_slot_is_independent() {
         assertItemCooldownTuple(0, 0, 1, GetInventoryItemCooldown('player', 15))
         "#,
     )
-    .expect("legacy equipment-slot input is independent of colliding item-ID input");
+    .expect("the slot number is not an item ID");
 }

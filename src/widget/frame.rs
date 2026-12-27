@@ -81,6 +81,8 @@ pub struct Frame {
     pub width_is_text_auto: bool,
     /// Whether height was set by text auto-sizing (vs explicit SetHeight/anchors).
     pub height_is_text_auto: bool,
+    /// The string height of a FontString since its last clear; see `string_height.rs`.
+    pub string_height: Option<super::StoredStringHeight>,
     /// Clamp rect insets (left, right, top, bottom) applied during layout resolution.
     pub clamp_rect_insets: (f32, f32, f32, f32),
     pub clamped_to_screen: bool,
@@ -226,7 +228,8 @@ pub struct FrameCold {
     pub movable: bool,
     pub resizable: bool,
     pub resize_bounds_min: (f32, f32),
-    pub resize_bounds_max: Option<(f32, f32)>,
+    /// A zero width or height is no limit.
+    pub resize_bounds_max: (f32, f32),
     pub user_placed: bool,
     pub dont_save_position: bool,
     pub registered_mouse_buttons: HashSet<String>,
@@ -706,7 +709,6 @@ impl Frame {
         }
     }
 
-    #[cfg(any(feature = "gui", feature = "retail-12-0-5"))]
     pub fn cooldown_remaining_seconds(&self, elapsed_secs: f64) -> Option<f64> {
         if self.cooldown_hide_countdown || self.cooldown_duration <= 0.0 {
             return None;

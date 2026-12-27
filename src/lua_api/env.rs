@@ -186,6 +186,7 @@ impl WowLuaEnv {
             post_startup_exec_hook: RefCell::new(None),
         };
         env.install_final_runtime_globals();
+        crate::c_api::owned_stock::accept_stock(&mut env.state.borrow_mut());
         crate::logging::eprintln_elapsed("[Startup] WowLuaEnv::new complete");
         Ok(env)
     }
@@ -573,7 +574,7 @@ impl WowLuaEnv {
     }
 
     /// Apply a host-owned CVar update and run its registered callbacks.
-    pub fn set_native_cvar(&self, name: &str, value: &str) -> Result<bool> {
+    pub fn set_native_cvar(&self, name: &str, value: &str) -> Result<()> {
         let mut lua = self.lua.borrow_mut();
         super::globals::set_cvar_verb::set_native_cvar(lua.state_mut(), name, value)
             .map_err(crate::Error::from)

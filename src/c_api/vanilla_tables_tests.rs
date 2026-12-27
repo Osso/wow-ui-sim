@@ -4,8 +4,9 @@
 use super::classic_class_trainer::{self, SPELLS};
 use super::classic_professions::{ENCHANTING, catalog as professions};
 use super::classic_talents::catalog as talents;
+use super::item_spell::item_charges::full_charges;
 use crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
-use sim_data_profile::{bag_capacities::BAG_CAPACITIES, item_charges::ITEM_CHARGES};
+use sim_data_profile::bag_capacities::BAG_CAPACITIES;
 
 /// A tier needs five points for each tier above it, and points start at level 10.
 fn talent_level(tier: u32) -> i32 {
@@ -37,8 +38,7 @@ fn both_clients_read_the_1_15_9_tables() {
     assert_eq!(bag(1537), Some((1537, 4, 0)));
     assert_eq!(bag(21872), Some((21872, 20, 0)));
 
-    let charges = |id| ITEM_CHARGES.iter().find(|row| row.0 == id).map(|row| row.1);
-    assert_eq!((charges(13508), charges(22044)), (Some(3), None));
+    assert_eq!((full_charges(13508), full_charges(22044)), (-3, 0));
 }
 
 #[test]

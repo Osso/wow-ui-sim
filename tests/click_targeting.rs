@@ -129,24 +129,15 @@ fn cast_spell_book_item_instant_spell() {
         let env = env();
         env.exec("TargetUnit('party1')").expect("target party1");
 
-        // Era, Wrath and Forever teach no Crusader Strike by level: data/spellbook/era.tsv,
-        // wrath.tsv and wowforever.tsv have no spell 35395, so the player learns it first.
-        #[cfg(any(
-            feature = "client-wrath",
-            feature = "client-era",
-            feature = "client-anniversary",
-            feature = "client-wowforever"
-        ))]
-        env.exec("A_Admin.LearnSpell(35395)").expect("learn Crusader Strike");
-
-        // Crusader Strike (35395) is instant — find its slot
+        // Hammer of Justice is instant and on each client.
+        env.exec("A_Admin.LearnSpell(853)").expect("learn Hammer of Justice");
         let slot: i32 = env
             .eval(r#"
-            local slot = C_SpellBook.FindSpellBookSlotForSpell(35395)
+            local slot = C_SpellBook.FindSpellBookSlotForSpell(853)
             return slot or 0
         "#)
             .unwrap();
-        assert!(slot > 0, "Crusader Strike should be in the spellbook");
+        assert!(slot > 0, "Hammer of Justice should be in the spellbook");
 
         env.exec(&format!("C_SpellBook.CastSpellBookItem({slot}, 0)"))
             .expect("CastSpellBookItem instant");
@@ -392,13 +383,8 @@ fn use_action_instant_spell_succeeds() {
         let env = env();
         env.exec("TargetUnit('party1')").expect("target");
 
-        // Avenger's Shield on Retail and PTR, whose spell table in the simulator has no 20271; else Judgement.
-        let instant = if wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
-            31935
-        } else {
-            20271
-        };
-        env.exec(&format!("A_Admin.SetActionSlot(2, {instant})"))
+        // Judgement
+        env.exec("A_Admin.LearnSpell(20271) A_Admin.SetActionSlot(2, 20271)")
             .expect("place the instant spell");
         env.exec("UseAction(2)").expect("UseAction(2)");
 

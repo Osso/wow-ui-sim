@@ -110,6 +110,13 @@ fn book_index(state: &LuaState, position: i32) -> Option<usize> {
     }
 }
 
+/// The spell of a one-based slot of the pet book. The commands and modes after the abilities have none.
+#[cfg(modern_retail_api)]
+pub(crate) fn book_spell(sim: &SimState, slot: u32) -> Option<u32> {
+    let index = usize::try_from(slot).ok()?.checked_sub(1)?;
+    sim.pet.spells.get(index).map(|spell| spell.spell_id)
+}
+
 /// The pet spell in the one-based book slot at `position`.
 pub(crate) fn slot_spell(state: &LuaState, position: i32) -> LuaResult<Option<PetSpell>> {
     let sim = borrow_state(state)?;
@@ -238,11 +245,5 @@ pub(crate) mod book_items {
             state.push(Val::Num(f64::from(spell.icon)));
             1
         })
-    }
-
-    pub(crate) fn is_passive(state: &mut LuaState) -> LuaResult<u32> {
-        let passive = slot_spell(state, 1)?.is_some_and(|spell| spell.passive);
-        state.push(Val::Bool(passive));
-        Ok(1)
     }
 }

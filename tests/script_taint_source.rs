@@ -356,7 +356,7 @@ fn rawset_installed_by_an_addon_taints_the_slot_it_writes() {
             local observer = CreateFrame('Frame')
             observer:RegisterEvent('PLAYER_LOGIN')
             as_addon('InstallingAddon', function() observer:SetScript('OnEvent', rawset) end)
-            FireEvent('PLAYER_LOGIN', 1)
+            A_Admin.FireEvent('PLAYER_LOGIN', 1)
             return issecurevariable(observer, 'PLAYER_LOGIN')
             "#,
         )

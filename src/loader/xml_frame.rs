@@ -9,10 +9,8 @@ use finalize::finalize_frame;
 use preparation::{PreparedFrameCreation, prepare_frame_creation, register_virtual_or_intrinsic};
 use setup::{SetupFrame, setup_frame};
 
-pub(crate) use preparation::current_loading_template_taint;
-
-#[cfg(test)]
 pub(crate) use finalize::frame_element_to_type;
+pub(crate) use preparation::current_loading_template_taint;
 
 #[path = "xml_frame/finalize.rs"]
 mod finalize;
@@ -75,6 +73,10 @@ pub(super) fn create_frame_from_xml_with_parent_id(
     if register_virtual_or_intrinsic(env, frame, widget_type, parent_override, intrinsic_base)
         .is_some()
     {
+        return Ok(None);
+    }
+    let screen = env.state().borrow().screen_kind;
+    if crate::lua_api::globals::create_frame::log_uncreatable_xml_type(widget_type, screen) {
         return Ok(None);
     }
     let Some(prepared) = prepare_frame_creation(

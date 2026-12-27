@@ -2,9 +2,9 @@
 
 Status: producer `269ed6f17` replaces the passive scaffold; historical behavioral RED accepted. Bounded producer GREEN accepted from the sealed component receipts below. No native, full-profile, startup, format or type-check acceptance is implied.
 
-Container splitting and accepted item-use requests share state across `C_Container` and legacy entry points. Backing behavior belongs in `src/c_api/container_inventory.rs`; passive eligibility and request records belong in `src/c_api/container_actions.rs`. See [inventory context](../wiki/systems/lua-api.md).
+Container splitting and item use share state across `C_Container` and legacy entry points. Backing behavior belongs in `src/c_api/container_inventory.rs`; the cast of a used item belongs to [item use](item-use.md). See [inventory context](../wiki/systems/lua-api.md).
 
-This is a **simulator-authored supplied-state policy**, not native parity. Public BankFrame callbacks establish split dispatch and HUDInventoryButton/ChatFrame establish use dispatch. They do not establish native validation, consumption, casting, cooldown, or event effects.
+This is a **simulator-authored supplied-state policy**, not native parity. Public BankFrame callbacks establish split dispatch and HUDInventoryButton/ChatFrame establish use dispatch. They do not establish native validation of a split.
 
 ## What it must do
 
@@ -15,11 +15,9 @@ This is a **simulator-authored supplied-state policy**, not native parity. Publi
 - [ ] Zero, negative, fractional, non-number (including numeric-string), or amounts above the source count are inert. Missing source and occupied cursor are inert. Positive controls prove that valid operations still mutate state.
 - [ ] Namespaced and evidenced Wrath legacy calls use the same state transition. Finite integer bag, slot, and amount inputs are required; existing supplied bag keys are used without inventing native bank/capacity rules.
 
-### Bounded use dispatch
+### Use
 
-- [ ] An occupied positive-count bag slot whose item ID is explicitly supplied in `container_actions.usable_items` appends one `{bag, slot, item_id}` to environment-local `use_requests` on each namespaced or legacy call.
-- [ ] Unsupplied eligibility and empty slots append nothing. Requests neither consume/move the stack nor replace an existing cursor. A second environment starts without eligibility or requests.
-- [ ] Eligibility is supplied simulator state, not an inference from item ID, quality, a native catalog, or callability. Supplied five-stack Hearthstone is deliberately synthetic; native stackability is not asserted.
+- [ ] The namespaced and the legacy use call the same code, which casts the use spell of the item. A use of an empty slot does nothing. A use does not change the cursor. See [item use](item-use.md).
 
 ## How it works
 
@@ -28,9 +26,6 @@ This is a **simulator-authored supplied-state policy**, not native parity. Publi
 
 ## Implementation inventory
 
-- `src/c_api/container_actions.rs` — passive eligibility/request types, installed with the tests-stage scaffold.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — per-environment passive state and initialization.
-- `src/c_api/mod.rs` — public fixture/model module.
 - `src/c_api/container_inventory.rs` — shared split/use producers and namespaced publication.
 - `src/lua_api/globals/inventory_verbs.rs` — shared legacy publication and item cursor-count projection.
 - `src/lua_api/globals/stubs/global_stubs.rs` — generic legacy UseContainerItem no-op removed in the scaffold; producer registers the shared state-backed action in `inventory_verbs.rs`.
@@ -43,10 +38,13 @@ This is a **simulator-authored supplied-state policy**, not native parity. Publi
 - `b1_split_moves_supplied_quantity_and_reports_cursor_count`
 - `b1_invalid_amounts_are_inert_then_valid_split_succeeds`
 - `b1_occupied_cursor_and_missing_source_are_inert`
-- `b3_namespaced_and_legacy_use_record_the_same_supplied_request_model`
-- `b3_unsupplied_and_empty_use_are_inert_then_eligible_use_records`
+- `b1_a_split_of_the_full_count_holds_the_whole_stack`
+- `b3_namespaced_and_legacy_use_cast_the_item_and_leave_the_cursor`
+- `b3_a_use_of_an_empty_slot_casts_nothing`
 
 ## Bounded RED and post-GREEN receipts — 2026-10-16
+
+The receipts for a use are of the old request model.
 
 Historical tests/passive scaffold: `680a35a1e`; producer: `269ed6f17`. The independent RED report authenticates production-input hashes despite the libraries' older recorded HEAD and documents the cfg-excluded Retail helper conversion difference; do not attribute producer behavior to the RED libraries.
 
@@ -64,8 +62,7 @@ Wrath public legacy calls: `~/.cache/wow-ui-sim/blizzard-ui/wrath/FrameXML/BankF
 
 - [x] Behavioral RED accepted for the passive scaffold; exact reached boundaries are recorded above.
 - [ ] Bounded GREEN/profile preservation is limited to the resolved receipts above; format/check/startup and other profiles require separate evidence.
-- [ ] Use dispatch is observable only through supplied model state. No gameplay effect or public event is established by the inspected call sites; B3 gameplay compatibility remains unproven.
 
 ## Out of scope
 
-Native effects, eligibility discovery, target argument behavior (including Wrath's optional target), bank transfer modes, combat/security gates, BAG_UPDATE/CURSOR_CHANGED timing, cooldowns, casting, healing, consumption, stack maxima, merging, richer cursor metadata, automatic ClearCursor return, and runtime reachability of cached public consumers. No vendor edits or reconstructed implementation evidence.
+Bank transfer modes, security gates, BAG_UPDATE/CURSOR_CHANGED timing of a split, stack maxima, merging, richer cursor metadata, automatic ClearCursor return, and runtime reachability of cached public consumers. No vendor edits or reconstructed implementation evidence.

@@ -15,11 +15,9 @@ client does not put in the book, by its attributes; the player still has the spe
 Builds: Era 1.15.9.70003 and Mists 5.5.4.70268 are `CLIENT_BUILD` of the client in
 `src/client_profile.rs`. Forever 1.60.1.70707 is its build in
 `data/blizzard-ui-builds`. The UI file list `data/blizzard-ui-files/` names no build.
-An `S` row is one spell of that tab: ID, name, rank, icon file ID, level, race mask,
-class mask, 1 for a passive spell, school mask, first target type, description.
-A mask of 0 means all. A description with a value that we cannot compute is empty.
-A `P` row of Era and Forever is the record of a spell of a `Pet - ` line, which no tab of
-the player lists: ID, name, rank, icon file ID, school mask, first target type.
+An `S` row is one spell of that tab: ID, level, race mask, class mask, 1 for a passive
+spell, description. A mask of 0 means all. A description with a value that we cannot
+compute is empty.
 
 Talents and spells that a talent gives are not listed. INFERRED: a spell that shares
 its name and rank with another one is a triggered copy if its ID is higher. The names
@@ -40,8 +38,8 @@ Mists: the class tab holds the spells of the class line that are learned automat
 (AcquireMethod 2); a specialization tab holds its SpecializationSpells.
 """
 
+import argparse
 import re
-import sys
 from pathlib import Path
 
 from classic_db2 import SEASONAL_LINES, SpellText, Tables, is_seasonal, race_mask
@@ -54,8 +52,6 @@ CLASSES = {
     "mists": (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11),
     "wowforever": (1, 2, 3, 4, 5, 7, 8, 9, 11),
 }
-# Clients whose table has `P` rows.
-PET_RECORD_CLIENTS = ("era", "wowforever")
 # Clients whose `L` rows have the icon file ID.
 ICON_ID_CLIENTS = ("mists", "wowforever")
 MISTS_CLASS_LINES = {1: 840, 2: 800, 3: 795, 4: 921, 5: 804, 6: 796, 7: 924, 8: 904, 9: 849, 10: 829, 11: 798}
@@ -77,8 +73,8 @@ GENERAL_ICON = "inv_misc_book_09"
 POWER = re.compile(r"\$(?:AP|RAP|SPS|SPH|SPFR|SPFI|SPA|SPN|SP|MWB|mwb|MWS|mws|RWB|rwb|hnd)\b", re.I)
 # Debuff of Judgement of Justice (ability 53407), old Seal of Righteousness (ability 21084).
 INTERNAL_IDS = {20184, 20154}
-# Forever starts a paladin with 20154.
-INTERNAL_IDS_OF_CLIENT = {"wowforever": {20184}}
+# Forever starts a paladin with 20154; in Mists it is Seal of Righteousness.
+INTERNAL_IDS_OF_CLIENT = {"wowforever": {20184}, "mists": {20184}}
 INTERNAL_SUFFIXES = (" (Passive)", " Effect")
 INTERNAL = {
     "Atrocity", "Blood Corruption", "Chilled", "Create Soulwell", "Focused", "Holy Vengeance",
@@ -184,15 +180,10 @@ class Catalog:
         fields = [
             "S",
             spell,
-            self.names[spell],
-            self.text.spells[spell]["NameSubtext_lang"],
-            self.text.misc[spell]["SpellIconFileDataID"],
             self.levels.get(spell, 1),
             race_mask(ability),
             class_mask(ability),
             int(bool(self.attributes(spell) & PASSIVE)),
-            self.text.misc[spell]["SchoolMask"],
-            self.text.effects.get((spell, 0), {}).get("ImplicitTarget_0", 0),
             self.description(spell),
         ]
         return "\t".join(map(str, fields))
@@ -317,14 +308,20 @@ def skill_line_tabs(catalog, class_id):
         yield info["DisplayName_lang"], info["SpellIconFileID"], lines[line], None
 
 
+def is_trained_rank(row, automatic):
+    """A trainer teaches it, and it replaces an automatic spell: Swift Flight Form."""
+    return row["AcquireMethod"] == LEARNED_FROM_TRAINER and row["SupercedesSpell"] in automatic
+
+
 def mists_line_abilities(catalog, class_id):
     line, mask = MISTS_CLASS_LINES[class_id], 1 << (class_id - 1)
     talents = catalog.talent_spells()
+    rows = [row for row in catalog.abilities if int(row["SkillLine"]) == line]
+    automatic = {row["Spell"] for row in rows if row["AcquireMethod"] == LEARNED_AUTOMATICALLY}
     return [
         row
-        for row in catalog.abilities
-        if int(row["SkillLine"]) == line
-        and row["AcquireMethod"] == LEARNED_AUTOMATICALLY
+        for row in rows
+        if (row["AcquireMethod"] == LEARNED_AUTOMATICALLY or is_trained_rank(row, automatic))
         and int(row["ClassMask"]) in (0, mask)
         and int(row["Spell"]) in catalog.levels
         and int(row["Spell"]) not in talents
@@ -378,26 +375,6 @@ def hidden_rows(catalog, rows):
     return [f"H\t{spell}" for spell in sorted(listed) if is_hidden(spell)]
 
 
-def pet_row(catalog, spell):
-    fields = [
-        "P",
-        spell,
-        catalog.names[spell],
-        catalog.text.spells[spell]["NameSubtext_lang"],
-        catalog.text.misc[spell]["SpellIconFileDataID"],
-        catalog.text.misc[spell]["SchoolMask"],
-        catalog.text.effects.get((spell, 0), {}).get("ImplicitTarget_0", 0),
-    ]
-    return "\t".join(map(str, fields))
-
-
-def pet_rows(catalog):
-    """The `P` rows, by spell ID."""
-    lines = {key for key, line in catalog.lines.items() if line["DisplayName_lang"].startswith(PET_LINE_PREFIX)}
-    spells = {int(row["Spell"]) for row in catalog.abilities if int(row["SkillLine"]) in lines}
-    return [pet_row(catalog, spell) for spell in sorted(spells)]
-
-
 def generate(client, cache):
     catalog = Catalog(client, cache)
     rows = catalog.tab(0, "General", catalog.general_icon(), general_abilities(catalog))
@@ -410,8 +387,6 @@ def generate(client, cache):
         counts[class_id] = sum(row.startswith("S\t") for row in rows[start:])
     if client == "mists":
         rows += replacement_rows(catalog, rows) + hidden_rows(catalog, rows)
-    if client in PET_RECORD_CLIENTS:
-        rows += pet_rows(catalog)
     title = f"{client.capitalize()} spellbook, generated by tools/gen_classic_spellbook.py"
     OUTPUT.mkdir(parents=True, exist_ok=True)
     (OUTPUT / f"{client}.tsv").write_text("\n".join(catalog.tables.header(title) + rows) + "\n")
@@ -420,8 +395,17 @@ def generate(client, cache):
 
 
 def main():
-    for client in sys.argv[2:] or CLASSES:
-        generate(client, sys.argv[1])
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("cache", help="folder of the DB2 tables")
+    parser.add_argument("clients", nargs="*", metavar="client", help=", ".join(CLASSES))
+    arguments = parser.parse_args()
+    unknown = set(arguments.clients) - set(CLASSES)
+    if unknown:
+        parser.error(f"unknown client: {', '.join(sorted(unknown))}")
+    for client in arguments.clients or CLASSES:
+        generate(client, arguments.cache)
 
 
 if __name__ == "__main__":

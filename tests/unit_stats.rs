@@ -47,6 +47,7 @@ fn unit_ranged_attack_power_matches_melee_in_sim() {
 // ── Crit / Haste ──────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn unit_critical_strike_reads_player_crit_rating() {
     let env = env();
     let pct: f64 = env.eval(r#"return UnitCriticalStrike("player")"#).unwrap();
@@ -54,6 +55,7 @@ fn unit_critical_strike_reads_player_crit_rating() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn unit_ranged_critical_strike_matches_melee_in_sim() {
     let env = env();
     let (melee, ranged): (f64, f64) = env
@@ -127,27 +129,52 @@ fn legacy_weapon_speed_and_ranged_attack_are_numeric() {
 
 // ── Defense / Dodge / Parry ───────────────────────────────────────────────────
 
-/// The Classic clients read the Defense skill line: `tests/unit_attack_both_hands.rs`.
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+/// Clean-room answer 274: the modern clients have no `UnitDefense`, and Retail has no
+/// `UnitDefenseSkill`. The Classic clients: `tests/unit_attack_both_hands.rs`.
+#[cfg(modern_retail_api)]
 #[test]
-fn unit_defense_scales_with_level() {
-    let env = env();
-    let def: i32 = env.eval(r#"return UnitDefense("player")"#).unwrap();
-    // Five points per level: the seeded player is level 60 at the Forever
-    // level cap, else level 70.
-    let expected = if cfg!(feature = "client-wowforever") {
-        300
+fn defense_globals_exist_only_where_the_client_has_them() {
+    let types: (String, String) = env()
+        .eval("return type(UnitDefense), type(UnitDefenseSkill)")
+        .unwrap();
+    let skill = if cfg!(ptr_forever_api) {
+        "function"
     } else {
-        350
+        "nil"
     };
-    assert_eq!(def, expected);
+    assert_eq!(types, ("nil".into(), skill.into()));
+}
+
+/// The player has no Defense skill line here, so the level gives no value.
+#[cfg(ptr_forever_api)]
+#[test]
+fn defense_skill_uses_the_level_only_for_other_units() {
+    let env = env();
+    env.exec(
+        r#"
+        local function check(unit, base)
+            local first, second = UnitDefenseSkill(unit)
+            assert(first == base and second == 0, unit .. ': ' .. first .. ', ' .. second)
+        end
+        assert(UnitLevel('player') > 0)
+        check('player', 0)
+        check('mouseover', 0)
+        check('no such unit', 0)
+        A_Admin.SetTarget('Kobold', 23, 1, true)
+        check('target', 115)
+        for _, bad in ipairs({false, {}}) do
+            local ok, message = pcall(UnitDefenseSkill, bad)
+            assert(not ok and message:find('Usage: local base, modifier = UnitDefenseSkill(unit)', 1, true))
+        end
+        local ok, message = pcall(UnitDefenseSkill)
+        assert(not ok and message:find('Usage: local base, modifier = UnitDefenseSkill(unit)', 1, true))
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn unit_dodge_and_parry_return_base_percents() {
     let env = env();
     let (dodge, parry): (f64, f64) = env
@@ -294,7 +321,14 @@ fn attack_power_for_stat_is_defined_for_strength_and_agility() {
         )
         .unwrap();
     // Forever has class-based AP; Retail uses the seeded Protection spec.
-    assert_eq!(str_ap, if cfg!(feature = "client-wowforever") { 300.0 } else { 150.0 });
+    assert_eq!(
+        str_ap,
+        if cfg!(feature = "client-wowforever") {
+            300.0
+        } else {
+            150.0
+        }
+    );
     assert_eq!(agi_ap, 0.0);
     assert_eq!(int_ap, 0.0);
 }
@@ -341,7 +375,11 @@ fn paperdoll_health_and_ap_sp_helpers_are_available() {
     assert!(hp_per_stam > 0.0);
     assert!(health_mod > 0.0);
     assert_eq!(health_mod_percent, 0.0);
-    assert_eq!(ap_to_sp, !cfg!(feature = "client-wowforever"), "only Retail's seeded Protection spec enables AP-to-SP");
+    assert_eq!(
+        ap_to_sp,
+        !cfg!(feature = "client-wowforever"),
+        "only Retail's seeded Protection spec enables AP-to-SP"
+    );
     assert!(!sp_to_ap);
 }
 
@@ -350,14 +388,17 @@ fn paperdoll_helpers_track_primary_stat_by_spec() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
         // Two class-only records, with distinct strength/agility contributions.
-        env.exec(r#"
+        env.exec(
+            r#"
             A_Admin.SetPlayerClass(4); A_Admin.SetSpec(1)
             assert(GetAttackPowerForStat(1, 200) == 200 and GetAttackPowerForStat(2, 120) == 120)
             assert(not HasAPEffectsSpellPower())
             A_Admin.SetPlayerClass(8); A_Admin.SetSpec(1)
             assert(GetAttackPowerForStat(1, 200) == 200 and GetAttackPowerForStat(2, 120) == 0)
             assert(not HasAPEffectsSpellPower())
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         return;
     }
     {
@@ -387,20 +428,28 @@ fn paperdoll_helpers_disable_ap_to_sp_on_intellect_spec() {
         st.player.class_index = 2; // Paladin
         st.player.active_spec_index = 1; // Holy on Retail; class-only Paladin on Forever.
     }
-    let (spec_id, primary_stat): (i32, i32) = env.eval(r#"
+    let (spec_id, primary_stat): (i32, i32) = env
+        .eval(
+            r#"
         local id, _, _, _, _, stat = C_SpecializationInfo.GetSpecializationInfo(1)
         return id, stat
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     let (expected_id, expected_stat, expected_str_ap) = if cfg!(feature = "client-wowforever") {
         (1486, 0, 400.0) // Camelot: two melee AP per Strength, no spec primary stat.
     } else {
         (65, 4, 0.0) // Holy: Intellect primary, no Strength contribution.
     };
     assert_eq!((spec_id, primary_stat), (expected_id, expected_stat));
-    let (str_ap, int_ap, ap_to_sp, sp_to_ap): (f64, f64, bool, bool) = env.eval(r#"
+    let (str_ap, int_ap, ap_to_sp, sp_to_ap): (f64, f64, bool, bool) = env
+        .eval(
+            r#"
         return GetAttackPowerForStat(1, 200), GetAttackPowerForStat(4, 200),
                HasAPEffectsSpellPower(), HasSPEffectsAttackPower()
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     assert_eq!(str_ap, expected_str_ap);
     assert_eq!(int_ap, 0.0);
     assert!(!ap_to_sp);

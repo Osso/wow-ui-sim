@@ -1,7 +1,7 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    crate::common::env_with_tooltip_data()
 }
 
 #[test]
@@ -21,6 +21,8 @@ fn c_tooltip_info_mount_by_spell_id_uses_seeded_mount_state() {
     assert_eq!(spell_id, 458);
 }
 
+// Era and Anniversary have no SetMountBySpellID.
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 #[test]
 fn game_tooltip_set_mount_by_spell_id_populates_mount_lines() {
     let env = env();

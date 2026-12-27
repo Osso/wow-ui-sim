@@ -2,7 +2,7 @@
 //!
 //! Local spell names, icons, targeting, and cooldowns are backed elsewhere.
 //! VERIFIED (R88i.14): Retail IsSpellPassive checks mask 64 for an existing record.
-//! UNKNOWN (R88i.14): its table and field; Retail receives an empty-default host mask input.
+//! INFERRED: that is `Attributes_0` of `SpellMisc`; `C_Spell` reads it from the client table.
 //! VERIFIED: Retail IsPriorityAura is false for identifier zero or a missing record.
 //! Its positive-record flag, ranged-auto shared ID, and press-hold status remain UNKNOWN.
 //! Cast and display counts retain numeric zero only on clients that do not declare them
@@ -71,7 +71,7 @@ fn apply_count_defaults(_lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+    #[cfg(classic_client_api)]
     #[test]
     fn installs_spell_metadata_functions() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

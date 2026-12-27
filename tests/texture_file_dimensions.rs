@@ -1,18 +1,14 @@
-//! Public actual-file dimension contract. No renderer, GPU, or CASC fixture required.
+//! Actual-file dimension contract of textures. No renderer, GPU, or CASC fixture required.
 
 use std::fs;
 
 use tempfile::TempDir;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const WIDE_PATH: &str = r"Interface\AddOns\FileDimensionProbe\wide";
-const TALL_PATH: &str = "Interface/AddOns/FileDimensionProbe/tall.webp";
-const MISSING_PATH: &str = "Interface/AddOns/FileDimensionProbe/missing";
-
 struct Fixture {
     env: WowLuaEnv,
     _empty_root: TempDir,
-    _image_root: TempDir,
+    image_root: TempDir,
 }
 
 impl Fixture {
@@ -44,171 +40,254 @@ impl Fixture {
         Self {
             env,
             _empty_root: empty_root,
-            _image_root: image_root,
+            image_root,
         }
     }
+}
 
-    fn set_texture(&self, path: &str) {
-        self.env
-            .exec(&format!("FileDimensionTexture:SetTexture([[{path}]])"))
-            .unwrap();
-    }
+const FREE_AXES_XML: &str = r#"
+<Ui>
+    <Frame name="FileSizeOwner" parent="UIParent">
+        <Size x="101" y="103"/>
+        <Anchors><Anchor point="TOPLEFT"/></Anchors>
+        <Layers>
+            <Layer level="ARTWORK">
+                <Texture name="FileSizeBoth" file="Interface\AddOns\FileDimensionProbe\wide">
+                    <Anchors><Anchor point="TOPLEFT"/></Anchors>
+                </Texture>
+                <Texture name="FileSizeHeight" file="Interface\AddOns\FileDimensionProbe\wide">
+                    <Anchors><Anchor point="TOPLEFT"/><Anchor point="TOPRIGHT"/></Anchors>
+                </Texture>
+                <Texture name="FileSizeWidth" file="Interface\AddOns\FileDimensionProbe\wide">
+                    <Anchors><Anchor point="TOPLEFT"/><Anchor point="BOTTOMLEFT"/></Anchors>
+                </Texture>
+            </Layer>
+        </Layers>
+    </Frame>
+</Ui>
+"#;
 
-    fn assert_dimensions(&self, expected: (i32, i32)) {
-        let dimensions: (i32, i32) = self
+#[test]
+fn xml_texture_without_a_size_takes_its_free_axes_from_the_file() {
+    let fixture = Fixture::new();
+    let directory = fixture.image_root.path().join("FileDimensionProbe");
+    let toc = directory.join("FileDimensionProbe.toc");
+    fs::write(&toc, "## Title: File size probe\nFreeAxes.xml\n").unwrap();
+    fs::write(directory.join("FreeAxes.xml"), FREE_AXES_XML).unwrap();
+    // Only Wrath has the public getters.
+    fixture
+        .env
+        .exec(
+            r#"
+            local methods = getmetatable(FileDimensionTexture).__index
+            methods.GetFileWidth, methods.GetFileHeight = nil, nil
+            assert(FileDimensionTexture.GetFileWidth == nil)
+            "#,
+        )
+        .unwrap();
+    let loaded = wow_ui_sim::loader::load_addon(&fixture.env.loader_env(), &toc).unwrap();
+    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+    let sizes: String = fixture
+        .env
+        .eval(
+            r#"
+            local sizes = {}
+            for _, texture in ipairs({FileSizeBoth, FileSizeHeight, FileSizeWidth}) do
+                sizes[#sizes + 1] = string.format('%dx%d', texture:GetSize())
+            end
+            return table.concat(sizes, ' ')
+            "#,
+        )
+        .unwrap();
+    assert_eq!(sizes, "7x5 101x5 7x103");
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn texture_has_no_file_dimension_getters() {
+    let fixture = Fixture::new();
+    let getters: (bool, bool) = fixture
+        .env
+        .eval(
+            "return FileDimensionTexture.GetFileWidth == nil, FileDimensionTexture.GetFileHeight == nil",
+        )
+        .unwrap();
+    assert_eq!(getters, (true, true));
+}
+
+/// The getters of patch 3.3.0. No list of a later client has them.
+#[cfg(feature = "client-wrath")]
+mod wrath_getters {
+    use super::Fixture;
+
+    const WIDE_PATH: &str = r"Interface\AddOns\FileDimensionProbe\wide";
+    const TALL_PATH: &str = "Interface/AddOns/FileDimensionProbe/tall.webp";
+    const MISSING_PATH: &str = "Interface/AddOns/FileDimensionProbe/missing";
+
+    impl Fixture {
+        fn set_texture(&self, path: &str) {
+            self.env
+                .exec(&format!("FileDimensionTexture:SetTexture([[{path}]])"))
+                .unwrap();
+        }
+
+        fn assert_dimensions(&self, expected: (i32, i32)) {
+            let dimensions: (i32, i32) = self
             .env
             .eval(
                 "return FileDimensionTexture:GetFileWidth(), FileDimensionTexture:GetFileHeight()",
             )
             .expect("both public Texture file-dimension methods must be callable");
-        assert_eq!(dimensions, expected);
+            assert_eq!(dimensions, expected);
+        }
     }
-}
 
-#[test]
-fn texture_get_file_width_reads_actual_source_not_widget_width() {
-    let fixture = Fixture::new();
-    for (path, expected) in [(WIDE_PATH, 7), (TALL_PATH, 3)] {
-        fixture.set_texture(path);
+    #[test]
+    fn texture_get_file_width_reads_actual_source_not_widget_width() {
+        let fixture = Fixture::new();
+        for (path, expected) in [(WIDE_PATH, 7), (TALL_PATH, 3)] {
+            fixture.set_texture(path);
+            let (file_width, widget_width): (i32, i32) = fixture
+                .env
+                .eval("return FileDimensionTexture:GetFileWidth(), FileDimensionTexture:GetWidth()")
+                .expect("GetFileWidth must be published on the public Texture object");
+            assert_eq!(file_width, expected);
+            assert_eq!(widget_width, 101);
+        }
+        fixture
+            .env
+            .exec("FileDimensionTexture:SetWidth(211)")
+            .unwrap();
         let (file_width, widget_width): (i32, i32) = fixture
             .env
             .eval("return FileDimensionTexture:GetFileWidth(), FileDimensionTexture:GetWidth()")
-            .expect("GetFileWidth must be published on the public Texture object");
-        assert_eq!(file_width, expected);
-        assert_eq!(widget_width, 101);
+            .unwrap();
+        assert_eq!((file_width, widget_width), (3, 211));
     }
-    fixture
-        .env
-        .exec("FileDimensionTexture:SetWidth(211)")
-        .unwrap();
-    let (file_width, widget_width): (i32, i32) = fixture
-        .env
-        .eval("return FileDimensionTexture:GetFileWidth(), FileDimensionTexture:GetWidth()")
-        .unwrap();
-    assert_eq!((file_width, widget_width), (3, 211));
-}
 
-#[test]
-fn texture_get_file_height_reads_actual_source_not_widget_height() {
-    let fixture = Fixture::new();
-    for (path, expected) in [(WIDE_PATH, 5), (TALL_PATH, 11)] {
-        fixture.set_texture(path);
+    #[test]
+    fn texture_get_file_height_reads_actual_source_not_widget_height() {
+        let fixture = Fixture::new();
+        for (path, expected) in [(WIDE_PATH, 5), (TALL_PATH, 11)] {
+            fixture.set_texture(path);
+            let (file_height, widget_height): (i32, i32) = fixture
+                .env
+                .eval(
+                    "return FileDimensionTexture:GetFileHeight(), FileDimensionTexture:GetHeight()",
+                )
+                .expect("GetFileHeight must be published on the public Texture object");
+            assert_eq!(file_height, expected);
+            assert_eq!(widget_height, 103);
+        }
+        fixture
+            .env
+            .exec("FileDimensionTexture:SetHeight(223)")
+            .unwrap();
         let (file_height, widget_height): (i32, i32) = fixture
             .env
             .eval("return FileDimensionTexture:GetFileHeight(), FileDimensionTexture:GetHeight()")
-            .expect("GetFileHeight must be published on the public Texture object");
-        assert_eq!(file_height, expected);
-        assert_eq!(widget_height, 103);
-    }
-    fixture
-        .env
-        .exec("FileDimensionTexture:SetHeight(223)")
-        .unwrap();
-    let (file_height, widget_height): (i32, i32) = fixture
-        .env
-        .eval("return FileDimensionTexture:GetFileHeight(), FileDimensionTexture:GetHeight()")
-        .unwrap();
-    assert_eq!((file_height, widget_height), (11, 223));
-}
-
-#[test]
-fn texture_file_dimensions_follow_source_changes_and_clearing() {
-    let fixture = Fixture::new();
-    fixture.set_texture(WIDE_PATH);
-    fixture.assert_dimensions((7, 5));
-    fixture.set_texture(TALL_PATH);
-    fixture.assert_dimensions((3, 11));
-    fixture.set_texture(MISSING_PATH);
-    fixture.assert_dimensions((0, 0));
-    fixture.set_texture(WIDE_PATH);
-    fixture.assert_dimensions((7, 5));
-    for clear in ["nil", "''", ""] {
-        fixture
-            .env
-            .exec(&format!("FileDimensionTexture:SetTexture({clear})"))
             .unwrap();
-        fixture.assert_dimensions((0, 0));
+        assert_eq!((file_height, widget_height), (11, 223));
+    }
+
+    #[test]
+    fn texture_file_dimensions_follow_source_changes_and_clearing() {
+        let fixture = Fixture::new();
+        fixture.set_texture(WIDE_PATH);
+        fixture.assert_dimensions((7, 5));
         fixture.set_texture(TALL_PATH);
         fixture.assert_dimensions((3, 11));
+        fixture.set_texture(MISSING_PATH);
+        fixture.assert_dimensions((0, 0));
+        fixture.set_texture(WIDE_PATH);
+        fixture.assert_dimensions((7, 5));
+        for clear in ["nil", "''", ""] {
+            fixture
+                .env
+                .exec(&format!("FileDimensionTexture:SetTexture({clear})"))
+                .unwrap();
+            fixture.assert_dimensions((0, 0));
+            fixture.set_texture(TALL_PATH);
+            fixture.assert_dimensions((3, 11));
+        }
     }
-}
 
-#[test]
-fn texture_file_dimensions_are_zero_without_accessible_image_metadata() {
-    let fixture = Fixture::new();
-    fixture.assert_dimensions((0, 0));
-    for path in [
-        MISSING_PATH,
-        "Interface/AddOns/FileDimensionProbe/invalid.webp",
-    ] {
-        fixture.set_texture(path);
+    #[test]
+    fn texture_file_dimensions_are_zero_without_accessible_image_metadata() {
+        let fixture = Fixture::new();
+        fixture.assert_dimensions((0, 0));
+        for path in [
+            MISSING_PATH,
+            "Interface/AddOns/FileDimensionProbe/invalid.webp",
+        ] {
+            fixture.set_texture(path);
+            fixture.assert_dimensions((0, 0));
+        }
+        fixture.set_texture(WIDE_PATH);
+        fixture.assert_dimensions((7, 5));
+        fixture
+            .env
+            .exec("FileDimensionTexture:SetColorTexture(1, 0, 0, 1)")
+            .unwrap();
         fixture.assert_dimensions((0, 0));
     }
-    fixture.set_texture(WIDE_PATH);
-    fixture.assert_dimensions((7, 5));
-    fixture
-        .env
-        .exec("FileDimensionTexture:SetColorTexture(1, 0, 0, 1)")
-        .unwrap();
-    fixture.assert_dimensions((0, 0));
-}
 
-#[test]
-fn texture_file_dimensions_ignore_uv_crop_and_tiling() {
-    let fixture = Fixture::new();
-    fixture.set_texture(WIDE_PATH);
-    fixture.assert_dimensions((7, 5));
-    fixture
-        .env
-        .exec(
-            r#"
+    #[test]
+    fn texture_file_dimensions_ignore_uv_crop_and_tiling() {
+        let fixture = Fixture::new();
+        fixture.set_texture(WIDE_PATH);
+        fixture.assert_dimensions((7, 5));
+        fixture
+            .env
+            .exec(
+                r#"
             FileDimensionTexture:SetTexCoord(0.25, 0.75, 0.2, 0.6)
             FileDimensionTexture:SetHorizTile(true)
             FileDimensionTexture:SetVertTile(true)
             FileDimensionTexture:SetSize(401, 409)
             "#,
-        )
-        .unwrap();
-    let controls: (f64, f64, f64, f64, i32, i32, bool, bool) = fixture
-        .env
-        .eval(
-            r#"
+            )
+            .unwrap();
+        let controls: (f64, f64, f64, f64, i32, i32, bool, bool) = fixture
+            .env
+            .eval(
+                r#"
             local left, top, _, bottom, right = FileDimensionTexture:GetTexCoord()
             return left, right, top, bottom,
                 FileDimensionTexture:GetWidth(), FileDimensionTexture:GetHeight(),
                 FileDimensionTexture:GetHorizTile(), FileDimensionTexture:GetVertTile()
             "#,
-        )
-        .unwrap();
-    let (left, right, top, bottom, width, height, horizontal, vertical) = controls;
-    for (actual, expected) in [(left, 0.25), (right, 0.75), (top, 0.2), (bottom, 0.6)] {
-        assert!((actual - expected).abs() < 0.0001);
-    }
-    assert_eq!(
-        (width, height, horizontal, vertical),
-        (401, 409, true, true)
-    );
-    fixture.assert_dimensions((7, 5));
-}
-
-#[test]
-fn texture_file_dimensions_obey_existing_secret_texture_read_policy() {
-    let fixture = Fixture::new();
-    fixture.set_texture(WIDE_PATH);
-    // Set the existing backing flag directly: this tests read policy, not secret ingestion.
-    {
-        let mut state = fixture.env.state().borrow_mut();
-        let id = state
-            .widgets
-            .get_id_by_name("FileDimensionTexture")
+            )
             .unwrap();
-        state.widgets.get_mut(id).unwrap().secret_texture = true;
+        let (left, right, top, bottom, width, height, horizontal, vertical) = controls;
+        for (actual, expected) in [(left, 0.25), (right, 0.75), (top, 0.2), (bottom, 0.6)] {
+            assert!((actual - expected).abs() < 0.0001);
+        }
+        assert_eq!(
+            (width, height, horizontal, vertical),
+            (401, 409, true, true)
+        );
+        fixture.assert_dimensions((7, 5));
     }
-    fixture.assert_dimensions((7, 5));
-    fixture
-        .env
-        .exec(
-            r#"
+
+    #[test]
+    fn texture_file_dimensions_obey_existing_secret_texture_read_policy() {
+        let fixture = Fixture::new();
+        fixture.set_texture(WIDE_PATH);
+        // Set the existing backing flag directly: this tests read policy, not secret ingestion.
+        {
+            let mut state = fixture.env.state().borrow_mut();
+            let id = state
+                .widgets
+                .get_id_by_name("FileDimensionTexture")
+                .unwrap();
+            state.widgets.get_mut(id).unwrap().secret_texture = true;
+        }
+        fixture.assert_dimensions((7, 5));
+        fixture
+            .env
+            .exec(
+                r#"
             local function addon()
                 for _, method in ipairs({'GetTexture', 'GetFileWidth', 'GetFileHeight'}) do
                     assert(type(FileDimensionTexture[method]) == 'function', method .. ' missing')
@@ -222,14 +301,14 @@ fn texture_file_dimensions_obey_existing_secret_texture_read_policy() {
             debug.setobjecttaint(addon, 'FileDimensionProbe')
             addon()
             "#,
-        )
-        .unwrap();
-    fixture.assert_dimensions((7, 5));
-    fixture.set_texture(TALL_PATH);
-    fixture
-        .env
-        .exec(
-            r#"
+            )
+            .unwrap();
+        fixture.assert_dimensions((7, 5));
+        fixture.set_texture(TALL_PATH);
+        fixture
+            .env
+            .exec(
+                r#"
             local function addon()
                 assert(FileDimensionTexture:GetFileWidth() == 3)
                 assert(FileDimensionTexture:GetFileHeight() == 11)
@@ -237,18 +316,18 @@ fn texture_file_dimensions_obey_existing_secret_texture_read_policy() {
             debug.setobjecttaint(addon, 'FileDimensionProbe')
             addon()
             "#,
-        )
-        .unwrap();
-}
+            )
+            .unwrap();
+    }
 
-#[test]
-fn texture_file_dimension_lookup_is_texture_only_and_preserves_world_frame_scroll() {
-    let fixture = Fixture::new();
-    fixture.set_texture(WIDE_PATH);
-    fixture
-        .env
-        .exec(
-            r#"
+    #[test]
+    fn texture_file_dimension_lookup_is_texture_only_and_preserves_world_frame_scroll() {
+        let fixture = Fixture::new();
+        fixture.set_texture(WIDE_PATH);
+        fixture
+            .env
+            .exec(
+                r#"
             local methods = {'GetFileWidth', 'GetFileHeight'}
             local function assert_absent(object, label)
                 local index = getmetatable(object).__index
@@ -288,7 +367,8 @@ fn texture_file_dimension_lookup_is_texture_only_and_preserves_world_frame_scrol
             assert(index.GetFileWidth(texture) == 7)
             assert(index.GetFileHeight(texture) == 5)
             "#,
-        )
-        .unwrap();
-    fixture.assert_dimensions((7, 5));
+            )
+            .unwrap();
+        fixture.assert_dimensions((7, 5));
+    }
 }

@@ -219,7 +219,6 @@ fn successful_test_stderr(output: Output) -> String {
 
 #[cfg(feature = "casc")]
 #[test]
-#[cfg(feature = "casc")]
 fn reload_xml_parent_marker_does_not_skip_compile_budget() {
     let mut command = exact_test_command(TEST_NAME);
     // Set only the subprocess environment; never mutate the parallel test runner.
@@ -247,7 +246,6 @@ fn reload_xml_parent_marker_does_not_skip_compile_budget() {
 
 #[cfg(feature = "casc")]
 #[test]
-#[cfg(feature = "casc")]
 fn reload_xml_layer_reconstruction_bounds_source_compiles() {
     // Fresh process: profiling/cache OnceLocks must not inherit other tests.
     // Fresh cache: unrelated previous runs must not hide ID-key churn.

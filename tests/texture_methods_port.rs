@@ -148,6 +148,7 @@ fn test_set_rotation_roundtrip() {
     assert!((radians - quarter_turn).abs() < 0.0001, "got {radians}");
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_set_radians_alias_roundtrip() {
     let env = env();
@@ -232,6 +233,7 @@ fn test_set_gradient_vertical_no_error() {
 // 7. SetCenterColor — no-op
 // ---------------------------------------------------------------------------
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_set_center_color_no_op() {
     let env = env();
@@ -248,6 +250,7 @@ fn test_set_center_color_no_op() {
 // 8. SetVisuals — no-op
 // ---------------------------------------------------------------------------
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn test_set_visuals_no_op() {
     let env = env();

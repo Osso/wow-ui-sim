@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Generate per-profile CVar defaults and flags from pinned wowless product data.
+"""Generate per-profile CVar defaults and flags from pinned wowless product data, and the name list.
 
-Usage: python3 tools/gen_cvar_profiles.py [WOWLESS_REPO]
-Default repo path is ~/Repos/wowless (honoring HOME). Standard library only.
-The clone must contain each revision in PRODUCTS; its checkout does not matter.
+Reads each revision in PRODUCTS from the git history of a wowless clone. The
+clone needs its history; its checkout does not matter. Standard library only.
+The name list has the CVars of all clients: the products, src/cvars.yaml and the
+client blocks of src/cvars.rs.
 """
-import os
+import argparse
+import re
 import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(os.path.expanduser("~/Repos/wowless"))
+DEFAULT_REPO = Path.home() / "Repos/wowless"
 OUT_DIR = ROOT / "crates" / "sim-data-profile" / "data"
+SIMULATOR_CVARS = ROOT / "src" / "cvars.rs"
 REVISION = "74352f0cca5771652346baf862081ec87ebbe129"
 # The last capture of product `wow` before it moved from 12.1.5 to 12.1.7.
 RETAIL_12_1_5_REVISION = "10b4a6c1b19c05ca0e0742b8d904038bcf001b67"
@@ -121,26 +123,46 @@ def rust_string(value):
     return "".join(out)
 
 
-def product_file(commit, product, name):
+def git(repo, *arguments):
+    return subprocess.run(["git", "-C", str(repo), *arguments], capture_output=True, encoding="utf-8")
+
+
+def require_history(repo):
+    """Stop before any output when the clone lacks a pinned revision."""
+    shallow = git(repo, "rev-parse", "--is-shallow-repository")
+    if shallow.returncode != 0:
+        raise SystemExit(f"error: {repo} is not a git clone: {shallow.stderr.strip()}")
+    revisions = dict.fromkeys(commit for _, _, commit in PRODUCTS)
+    missing = [commit for commit in revisions if git(repo, "cat-file", "-e", f"{commit}^{{commit}}").returncode != 0]
+    if not missing:
+        return
+    command = f"git -C {repo} fetch" + (" --unshallow" if shallow.stdout.strip() == "true" else "")
+    kind = "is a shallow clone and" if "--unshallow" in command else "is out of date:"
+    raise SystemExit(f"error: {repo} {kind} lacks {', '.join(missing)}\nrun: {command}")
+
+
+def product_file(repo, commit, product, name):
     source = f"{commit}:data/products/{product}/{name}"
-    command = ["git", "-C", str(REPO), "show", source]
-    return subprocess.run(command, check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
+    result = git(repo, "show", source)
+    if result.returncode != 0:
+        raise SystemExit(f"error: {repo}: {result.stderr.strip()}")
+    return result.stdout
 
 
-def capture_build(commit, product):
+def capture_build(repo, commit, product):
     fields = {}
-    for line in product_file(commit, product, "build.yaml").splitlines():
+    for line in product_file(repo, commit, product, "build.yaml").splitlines():
         key, _, value = line.partition(":")
         fields[key] = value.strip().strip("'")
     return f"{fields['version']}.{fields['build']}"
 
 
-def render(profile, product, commit):
-    data = parse_cvars(f"{product}/cvars.yaml", product_file(commit, product, "cvars.yaml"))
+def render(repo, profile, product, commit):
+    data = parse_cvars(f"{product}/cvars.yaml", product_file(repo, commit, product, "cvars.yaml"))
     lines = [
         f"//! Native CVar defaults and flags for {profile}, product {product}.",
         f"//! Source: wowless {commit},",
-        f"//! data/products/{product}/cvars.yaml, client build {capture_build(commit, product)}.",
+        f"//! data/products/{product}/cvars.yaml, client build {capture_build(repo, commit, product)}.",
         "//! Regenerate with `python3 tools/gen_cvar_profiles.py`.",
         "",
         "#[rustfmt::skip]",
@@ -157,11 +179,60 @@ def render(profile, product, commit):
     path = OUT_DIR / f"cvar_profile_{profile}.rs"
     path.write_text("\n".join(lines))
     print(f"wrote {path} ({len(data)} entries)")
+    return data
+
+
+def simulator_names(source):
+    """The names in the client blocks of cvars.rs: the first string of a pair and each string of a list."""
+    start = source.index("fn server_mirrored_store_defaults")
+    blocks = source[start : source.index("#[cfg(test)]\nmod ", start)]
+    lists = " ".join(re.findall(r"for name in \[([^\]]*)\]", blocks))
+    first = re.findall(r'(?:^\s*|\(|let name = )"([A-Za-z_]\w*)"', blocks, re.MULTILINE)
+    return first + re.findall(r'"(\w+)"', lists)
+
+
+def render_names(products):
+    yaml = SIMULATOR_CVARS.with_suffix(".yaml")
+    names = {*parse_cvar_keys(yaml.read_text()), *simulator_names(SIMULATOR_CVARS.read_text())}
+    names = sorted({name.lower() for name in names.union(*products)})
+    lines = [
+        "//! The lower-case names of the built-in CVars of all clients: the `cvar_profile_*` tables,",
+        "//! `src/cvars.yaml` and the client blocks of `src/cvars.rs`.",
+        "//! Regenerate with `python3 tools/gen_cvar_profiles.py`.",
+        "",
+        "#[rustfmt::skip]",
+        f"pub static CVAR_NAMES: [&str; {len(names)}] = [",
+        *(f"    {rust_string(name)}," for name in names),
+        "];",
+        "",
+    ]
+    path = OUT_DIR / "cvar_names.rs"
+    path.write_text("\n".join(lines))
+    print(f"wrote {path} ({len(names)} names)")
+
+
+def parse_cvar_keys(text):
+    """The keys of src/cvars.yaml, which has one `name: value` on each line."""
+    lines = (line for line in text.splitlines() if line.strip() and not line.startswith(("#", " ")))
+    return [line.partition(":")[0].strip("\"'") for line in lines]
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument(
+        "wowless_repo",
+        nargs="?",
+        type=Path,
+        default=DEFAULT_REPO,
+        help="wowless clone with history, not a shallow clone (default: %(default)s)",
+    )
+    return parser.parse_args()
 
 
 def main():
-    for profile, product, commit in PRODUCTS:
-        render(profile, product, commit)
+    repo = parse_args().wowless_repo
+    require_history(repo)
+    render_names([render(repo, *product) for product in PRODUCTS])
 
 
 if __name__ == "__main__":

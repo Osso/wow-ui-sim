@@ -5,13 +5,15 @@
 pub mod list;
 pub mod trainer;
 
-use crate::c_api::crafting_execution::{add_output_item, consume_item_stacks, free_bag0_slot};
+use crate::c_api::bag_placement::{Placement, plan_placement};
+use crate::c_api::crafting_execution::consume_item_stacks;
 use crate::c_api::item_count::is_carried_container;
 pub use crate::c_api::profession_catalog as catalog;
 use crate::lua_api::globals::profession_data::RelativeDifficulty;
 use crate::lua_api::globals::profession_data::skill_lines::{LineRank, line_rank};
 use crate::lua_api::state::SimState;
 use catalog::Recipe;
+use sim_inventory::CARRIED_BAG_IDS;
 use std::collections::BTreeSet;
 
 pub const BLACKSMITHING: u32 = 164;
@@ -105,6 +107,8 @@ pub struct Crafted {
     pub count: u32,
     pub bags: BTreeSet<i32>,
     pub ranks_gained: u32,
+    /// The bags had no room for the next product.
+    pub is_out_of_room: bool,
 }
 
 /// Craft up to `count` times while reagents and bag space last.
@@ -113,33 +117,37 @@ pub struct Crafted {
 /// is modeled for enchantments: they only use their reagents.
 pub fn craft(sim: &mut SimState, recipe: &Recipe, count: u32) -> Crafted {
     let mut crafted = Crafted::default();
-    while crafted.count < count && available(sim, recipe) > 0 && has_room(sim, recipe) {
-        craft_once(sim, recipe, &mut crafted);
+    while crafted.count < count && available(sim, recipe) > 0 {
+        let Some(product) = plan_product(sim, recipe) else {
+            crafted.is_out_of_room = true;
+            break;
+        };
+        craft_once(sim, recipe, product, &mut crafted);
     }
     crafted
 }
 
-fn has_room(sim: &SimState, recipe: &Recipe) -> bool {
-    recipe.item == 0 || item_count(sim, recipe.item) > 0 || free_bag0_slot(sim).is_some()
+/// The slots for the product of one craft. An enchantment makes no item.
+fn plan_product(sim: &SimState, recipe: &Recipe) -> Option<Placement> {
+    let made = if recipe.item == 0 {
+        0
+    } else {
+        recipe.min_made.max(1) as i32
+    };
+    plan_placement(sim, CARRIED_BAG_IDS, recipe.item, made)
 }
 
-fn craft_once(sim: &mut SimState, recipe: &Recipe, crafted: &mut Crafted) {
+fn craft_once(sim: &mut SimState, recipe: &Recipe, product: Placement, crafted: &mut Crafted) {
     let skill_line = recipe.skill_line as i32;
     let LineRank { current, maximum } = line_rank(&sim.crafting, skill_line);
-    let capacity = sim.inventory().bag_num_slots(0);
     for &(item, needed) in &recipe.reagents {
         let stacks = sim.bag_items.iter_mut();
         let carried = stacks.filter(|((bag, _), _)| is_carried_container(*bag));
         consume_item_stacks(carried, item, needed as i32, &mut crafted.bags);
     }
     sim.bag_items.retain(|_, item| item.stack_count > 0);
-    if recipe.item != 0 {
-        let made = recipe.min_made.max(1) as i32;
-        let bags = &mut sim.bag_items;
-        let slot = add_output_item(bags, capacity, recipe.item, made, is_carried_container);
-        sim.new_bag_items.insert(slot);
-        crafted.bags.insert(slot.0);
-    }
+    let slots = product.store(sim);
+    crafted.bags.extend(slots.into_iter().map(|(bag, _)| bag));
     if current < maximum && difficulty(recipe, current as u32) == "optimal" {
         let current = current + 1;
         let raised = LineRank { current, maximum };

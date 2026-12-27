@@ -128,17 +128,22 @@ fn is_forever() -> bool {
     ACTIVE == ClientProfile::WowForever
 }
 
-/// Forever `Enum.TransmogOutfitSlotOption` adds ArmorCloth..ArmorPlate (12-15).
+/// PTR 12.1.7 and Forever rename the weapon options to options: the function pair, the field
+/// `type` and the event (their `TransmogOutfitInfoDocumentation.lua`).
+fn has_general_options() -> bool {
+    matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever)
+}
+
+/// `Enum.TransmogOutfitSlotOption` of PTR and Forever adds ArmorCloth..ArmorPlate (12-15).
 pub(super) fn max_slot_option() -> i32 {
-    if is_forever() { 15 } else { 11 }
+    if has_general_options() { 15 } else { 11 }
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     for (name, handler) in MEMBERS {
         table_set_rust_fn_static(state, namespace, name, handler)?;
     }
-    // Forever TransmogOutfitInfoDocumentation.lua renames the weapon-option pair.
-    let (set_name, get_name) = if is_forever() {
+    let (set_name, get_name) = if has_general_options() {
         ("SetViewedOptionForSlot", "GetOptionsForSlot")
     } else {
         ("SetViewedWeaponOptionForSlot", "GetWeaponOptionsForSlot")
@@ -223,7 +228,7 @@ fn set_weapon_option(state: &mut LuaState) -> LuaResult<u32> {
     if !changed {
         return Ok(0);
     }
-    let event = if is_forever() {
+    let event = if has_general_options() {
         "VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED"
     } else {
         "VIEWED_TRANSMOG_OUTFIT_SLOT_WEAPON_OPTION_CHANGED"
@@ -283,7 +288,11 @@ fn get_weapon_options(state: &mut LuaState) -> LuaResult<u32> {
     for (index, (option, name)) in weapon_options(slot).iter().enumerate() {
         let row = create_table(state);
         let name = create_string(state, name);
-        let option_field = if is_forever() { "type" } else { "weaponOption" };
+        let option_field = if has_general_options() {
+            "type"
+        } else {
+            "weaponOption"
+        };
         table_set(state, row, option_field, Val::Num(*option as f64));
         table_set(state, row, "name", name);
         table_set(state, row, "enabled", Val::Bool(true));

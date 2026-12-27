@@ -1,0 +1,9 @@
+profile	widget	remove	source
+retail	Region	FocusEnter	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Region	FocusExit	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Region	MouseDown	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Region	MouseUp	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Minimap	SetUsingSoftCursor	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Actor	IsShowingFloatingProjectedTextures	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Actor	SetModelByUnitCreatureDisplayID	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Actor	SetShowFloatingProjectedTextures	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668

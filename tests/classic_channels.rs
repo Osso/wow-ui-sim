@@ -66,6 +66,10 @@ fn caster() -> common::LockedEnv {
 #[cfg(not(feature = "client-wrath"))]
 fn caster() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
+    run(
+        &env,
+        "for _, id in ipairs({605, 8690, 12051}) do A_Admin.LearnSpell(id) end",
+    );
     run(&env, HELPERS);
     env
 }

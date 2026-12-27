@@ -1,0 +1,20 @@
+{
+  "build": "12.1.7.70493",
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_spell_table.py",
+  "csv_sha256": {
+    "Spell": "3d17ab1ef2795c45ed5037af40644d070177ebba798be839bb146be61ff97768",
+    "SpellEffect": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
+    "SpellMisc": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59",
+    "SpellName": "506173317f588e4b0f6adfcd2c84f7267709eb3563c3e84d964563dd3ceff375",
+    "SpellTargetRestrictions": "ddf29547d628ae38ed0fc6438c604e2c06ed3f558b2be7c5e3624a491cad32ed"
+  },
+  "spells": 419971,
+  "without_icon": 5458,
+  "with_subtext": 5818,
+  "passive": 17440,
+  "harmful": 64169,
+  "helpful": 235922,
+  "without_name": 9,
+  "sha256": "179eba60ff8aab0d5346bd275355ffe3c81bbf5557cdd9443ba69e60a268f58c"
+}
