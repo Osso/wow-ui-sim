@@ -763,3 +763,11 @@ mod spell_lines;
 
 #[path = "tooltip_item_spell/inventory.rs"]
 mod inventory;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-mists",
+    feature = "client-wowforever"
+))]
+#[path = "tooltip_item_spell/chosen_branch.rs"]
+mod chosen_branch;
