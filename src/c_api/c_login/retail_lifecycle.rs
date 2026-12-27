@@ -30,11 +30,6 @@ pub(super) fn update_screen_registration(state: &mut LuaState, is_glue: bool) ->
             "DisconnectFromServer",
             disconnect_from_server,
         )?;
-        LuaApiMut::register_function(
-            state,
-            "IsCharacterListUpdatePending",
-            is_character_list_update_pending,
-        )
     } else {
         table_set_static(
             state,
@@ -42,15 +37,26 @@ pub(super) fn update_screen_registration(state: &mut LuaState, is_glue: bool) ->
             "DisconnectFromServer",
             Val::Nil,
         );
-        LuaApiMut::set_global_val(state, "IsCharacterListUpdatePending", Val::Nil)
+    }
+    update_list_query_registration(state, is_glue)
+}
+
+/// Glue global of Retail, PTR, Forever and Mists (VERIFIED, answer 370).
+/// INFERRED for Era and Anniversary, which call it from the same Classic file.
+pub(super) fn update_list_query_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
+    const NAME: &str = "IsCharacterListUpdatePending";
+    if is_glue {
+        LuaApiMut::register_function(state, NAME, is_character_list_update_pending)
+    } else {
+        LuaApiMut::set_global_val(state, NAME, Val::Nil)
     }
 }
 
-pub(super) fn mark_character_list_pending(login: &mut LoginState) {
+pub(crate) fn mark_character_list_pending(login: &mut LoginState) {
     login.retail_glue.character_list_completion_state = 0;
 }
 
-pub(super) fn complete_character_list(login: &mut LoginState) {
+pub(crate) fn complete_character_list(login: &mut LoginState) {
     login.retail_glue.character_list_completion_state = 0;
     login.retail_glue.character_list_completion_state = 1;
 }

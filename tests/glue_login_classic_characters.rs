@@ -105,6 +105,45 @@ fn classic_character_select_lists_and_selects_the_roster() {
     }
 }
 
+/// Runs before the stock frames load, so its handler sees each list event first.
+fn record_pending_in_list_events(env: &WowLuaEnv) {
+    env.set_screen_mode(ScreenKind::CharacterSelect);
+    check(env, "IsCharacterListUpdatePending()");
+    env.exec(
+        r#"
+        pendingInListEvents = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("CHARACTER_LIST_UPDATE")
+        listener:SetScript("OnEvent", function()
+            table.insert(pendingInListEvents, tostring(IsCharacterListUpdatePending()))
+        end)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn classic_character_list_is_pending_until_its_event() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, record_pending_in_list_events);
+        let first_name = "CharSelectCharacterButton1.buttonText.name";
+        check(&env, "#pendingInListEvents > 0 and not IsCharacterListUpdatePending()");
+        check(&env, &format!("{first_name}:GetText():find('Uther', 1, true)"));
+
+        run(&env, &format!("{first_name}:SetText('') CharacterSelect_UpdateIfUpdateIsNotPending()"));
+        check(&env, &format!("{first_name}:GetText():find('Uther', 1, true)"));
+
+        env.exec("wipe(pendingInListEvents) GetCharacterListUpdate()").unwrap();
+        check(&env, "IsCharacterListUpdatePending() and #pendingInListEvents == 0");
+        run_extra_update_ticks(&env, 3);
+        check(&env, "#pendingInListEvents == 1 and not IsCharacterListUpdatePending()");
+        check(&env, "not tContains(pendingInListEvents, 'true')");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
 #[test]
 fn classic_character_delete_dialog_removes_the_selected_character() {
     test_timeout! {

@@ -22,7 +22,7 @@ mod classic_cached_credentials;
 #[cfg(feature = "client-ptr")]
 pub mod ptr_state;
 mod realm_list;
-mod retail_lifecycle;
+pub(crate) mod retail_lifecycle;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod submission;
 #[cfg(feature = "client-wowforever")]
@@ -273,6 +273,8 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
     let state = lua.state_mut();
     update_selected_super_district_registration(state, screen.is_glue())
         .expect("register Glue-only C_Login.GetSelectedSuperDistrictID and SelectSuperDistrict");
+    retail_lifecycle::update_list_query_registration(state, screen.is_glue())
+        .expect("register Glue-only IsCharacterListUpdatePending");
 
     if screen == ScreenKind::Login {
         borrow_state_mut(state)
@@ -443,9 +445,7 @@ fn advance_login_connected(login: &mut LoginState) {
     login.aurora_state = 1;
     login.connected_to_wow = true;
     login.pending_step = 3;
-    if ACTIVE.uses_retail_model() {
-        retail_lifecycle::mark_character_list_pending(login);
-    }
+    retail_lifecycle::mark_character_list_pending(login);
 }
 
 fn process_character_list(login: &mut LoginState) {
@@ -453,9 +453,7 @@ fn process_character_list(login: &mut LoginState) {
     login.selected_character_index = -1;
     login.resolved_saved_character_index =
         character_roster::resolve_saved_candidate(&login.characters, login.saved_character_index);
-    if ACTIVE.uses_retail_model() {
-        retail_lifecycle::complete_character_list(login);
-    }
+    retail_lifecycle::complete_character_list(login);
     login.pending_step = 0;
 }
 

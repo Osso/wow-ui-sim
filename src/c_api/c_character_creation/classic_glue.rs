@@ -19,7 +19,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) use catalog::{class, race_by_name};
-pub(crate) use events::{EventArg, defer};
+pub(crate) use events::{EventArg, LIST_EVENT, defer};
 pub(crate) use state::ClassicCreation;
 pub(crate) use submit::server_character_limit;
 
