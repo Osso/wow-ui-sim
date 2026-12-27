@@ -752,7 +752,7 @@ fn ptr_action_button_drag_matches_r29_cursor_and_event_order() {
 
 #[cfg(feature = "client-ptr")]
 #[test]
-fn ptr_action_button_drag_swaps_occupied_spell_without_cursor_change() {
+fn ptr_action_button_drag_swaps_occupied_spell() {
     common::with_timeout(120, move || {
         let env = env_with_action_bar();
         env.exec("SetCVar('lockActionBars', '0')")
@@ -793,12 +793,12 @@ fn ptr_action_button_drag_swaps_occupied_spell_without_cursor_change() {
         assert_eq!((count, kind.as_str(), spell_id), (5, "spell", 642));
         assert_eq!(
             read_ptr_action_bar_trace(&env),
-            "ACTIONBAR_SHOWGRID;CURSOR_CHANGED,false,3,0,0;ACTIONBAR_SLOT_CHANGED,1;ACTIONBAR_SHOWGRID;ACTIONBAR_SLOT_CHANGED,2"
+            "ACTIONBAR_SHOWGRID;CURSOR_CHANGED,false,3,0,0;ACTIONBAR_SLOT_CHANGED,1;ACTIONBAR_HIDEGRID;CURSOR_CHANGED,true,0,3,0;ACTIONBAR_SHOWGRID;ACTIONBAR_SLOT_CHANGED,2"
         );
         env.fire_on_update(0.016).unwrap();
         assert_eq!(
             read_ptr_action_bar_trace(&env),
-            "ACTIONBAR_SHOWGRID;CURSOR_CHANGED,false,3,0,0;ACTIONBAR_SLOT_CHANGED,1;ACTIONBAR_SHOWGRID;ACTIONBAR_SLOT_CHANGED,2;ACTIONBAR_UPDATE_COOLDOWN"
+            "ACTIONBAR_SHOWGRID;CURSOR_CHANGED,false,3,0,0;ACTIONBAR_SLOT_CHANGED,1;ACTIONBAR_HIDEGRID;CURSOR_CHANGED,true,0,3,0;ACTIONBAR_SHOWGRID;ACTIONBAR_SLOT_CHANGED,2;ACTIONBAR_UPDATE_COOLDOWN"
         );
     });
 }
@@ -977,17 +977,17 @@ fn action_slot_limits_match_the_client_profile() {
             0
         );
     } else {
-        seed_action_slot(&env, 201, 853);
-        env.exec("PickupAction(201)").unwrap();
-        assert!(!env.eval::<bool>("return HasAction(201)").unwrap());
+        seed_action_slot(&env, 171, 853);
+        env.exec("PickupAction(171)").unwrap();
+        assert!(!env.eval::<bool>("return HasAction(171)").unwrap());
         let (kind, spell_id): (String, i64) = env
             .eval("local kind, _, _, spellID = GetCursorInfo(); return kind, spellID")
             .unwrap();
         assert_eq!((kind.as_str(), spell_id), ("spell", 853));
 
-        env.exec("PlaceAction(202)").unwrap();
+        env.exec("PlaceAction(172)").unwrap();
         let (kind, spell_id): (String, i64) = env
-            .eval("local kind, id = GetActionInfo(202); return kind, id")
+            .eval("local kind, id = GetActionInfo(172); return kind, id")
             .unwrap();
         assert_eq!((kind.as_str(), spell_id), ("spell", 853));
         assert_eq!(

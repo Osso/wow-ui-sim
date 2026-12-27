@@ -8,7 +8,7 @@ The PTR `C_ActionBar.IsMacroActionWithShowTooltip(actionID)` query reads the bod
 - [x] Query reads current `MacroInfo.body`, so `EditMacro` changes results without reassignment.
 - [x] INFERRED (R88h234 on Retail, each client): An action slot dispatched by the original secure button runs the stored macro body through the existing macro executor. An explicit `#showtooltip` changes hover, not which spell the body casts.
 - [x] `A_Admin.SetMacroActionSlot(slot, macroID)` assigns an existing macro; `GetActionInfo` reports `"macro"` and `HasAction` recognizes it. Existing spell assignment positional arguments remain unchanged.
-- [x] Admin clear/replace, cursor macro pickup/place, and `PutActionInSlot` preserve a single action kind per slot and remove obsolete associations.
+- [x] Admin clear/replace, and cursor macro pickup/place preserve a single action kind per slot and remove obsolete associations.
 - [x] `CreateMacro` creates an assignable macro whose body is queried; `DeleteMacro` clears bound slots and matching cursor/running state without renumbering IDs. Reusing a deleted ID does not restore old assignments.
 
 ### Simulator assumptions, not native facts

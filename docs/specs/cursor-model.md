@@ -27,12 +27,26 @@ VERIFIED (WM46): the mode names and the PickupAction rule that the slot's conten
 - [x] `PickupAction(slot)` removes the action before notifying its source slot. `PickupAction(slot, true)` copies it without removing the source.
 - [x] Pickup event order is `ACTIONBAR_SHOWGRID`, `CURSOR_CHANGED`, `ACTIONBAR_SLOT_CHANGED(sourceSlot)`, then one queued/coalesced `ACTIONBAR_UPDATE_COOLDOWN`; no `ACTIONBAR_UPDATE_STATE` post is sent.
 - [x] Placing into an empty slot hides the grid, clears the cursor, notifies the target slot, then queues `ACTIONBAR_UPDATE_COOLDOWN`.
-- [x] Placing onto another action swaps the displaced action onto the cursor. A spell-to-spell swap shows the grid before notifying the target and suppresses the final `CURSOR_CHANGED` because the cursor mode stays Spell.
-- [x] Placing the same resolved spell clears the cursor without changing or notifying the target slot.
+- [x] A place onto another action follows [the swap order](#place-into-an-action-slot-answer-353). Answer 353 replaces the R29 statement that a spell-to-spell swap has no `CURSOR_CHANGED`: the clear sends one first. The queued `ACTIONBAR_UPDATE_COOLDOWN` of R29 stays.
 - [x] During combat lockdown, a tainted caller's pickup is blocked before any change. A blocked place reports `ADDON_ACTION_BLOCKED`, clears the cursor as `ClearCursor` does (held copper and a part of a stack go back), and does not assign the target.
 - [x] Action-bar lock settings are checked by the Lua drag consumer, not by `PickupAction` or `PlaceAction`; the receive-drag consumer has no lock check.
-- [x] PTR action slots are 1–360; Retail action slots are 1–180.
+- [x] PTR action slots are 1–360; see answer 353 below for the other clients.
 - [x] PTR PetAction categories 6 and 7 return a book index or 0 as the third value and nil as the fourth. Retail returns nil as the third value for these categories.
+
+### Place into an action slot (answer 353)
+
+`PlaceAction(slot)`, `C_ActionBar.PutActionInSlot(slotID)` and `PickupAction(slot)` with a held action use one place function. VERIFIED for Retail, PTR, Forever and Mists, except where a client is named. Era and Anniversary: INFERRED from Mists, because answer 353 could not read their code. Wrath: UNKNOWN; a replaced action is lost there, as before.
+
+- [ ] The replaced action goes to the cursor. An empty slot leaves an empty cursor.
+- [ ] The order is: clear (`ACTIONBAR_HIDEGRID`, `CURSOR_CHANGED(true, 0, placed)`), then the replaced action ([placement](#placement) events), then the slot is written, then `ACTIONBAR_SLOT_CHANGED(slot)`. Until that last event the slot has the old action.
+- [ ] A replaced item always sends its own `CURSOR_CHANGED(false, 6, 0)`. A replaced spell or macro sends it only when the type differs from the placed one.
+- [ ] The same action (kind and ID) only clears the cursor: no slot write and no `ACTIONBAR_SLOT_CHANGED`.
+- [ ] A deleted macro or equipment set in the slot leaves an empty cursor, and the new action is stored.
+- [ ] Content that cannot be an action, for example money, changes nothing and stays on the cursor.
+- [ ] A slot out of range changes nothing: 1–180 on Retail and Mists, 1–360 on PTR and Forever.
+- [ ] `PickupAction` with a held action swaps too. VERIFIED for Retail; PTR and Forever have the same call; Mists UNKNOWN.
+- [ ] Mists has no branch for a held pet ability: it stays on the cursor.
+- [ ] `C_ActionBar.PutActionInSlot` takes one slot and gives no result. **Do not add it on Mists, Era or Anniversary:** the name is absent from the Mists and Era clients (VERIFIED) and from the wowless lists of all three. The stock `ActionButton.lua:1371` calls it there only in the quick keybind mode with something on the cursor, and the real client then has the same error.
 
 ### Merchant cursor contract (R37, answer 130)
 
@@ -137,11 +151,17 @@ UNKNOWN: native invalid-location behavior, hover interaction with the display se
 
 - `tests/cursor_model_api.rs` — Retail cursor modes, projections, and clear/place events.
 - `tests/tooltip_hover.rs` — original equipment tooltip reports two slot locations, its leave handler clears the current location, and recipient trade hover scripts switch the trade hover flag.
+- `tests/action_swap.rs` — place, swap, same action, deleted macro, refused content and slot range on six clients.
 - `tests/action_bar_drag.rs` — PTR ActionButton drag, swap, security, locking, tuple, and slot-range behavior.
 - `tests/merchant_cursor.rs` — PTR and Retail merchant pickup projection, index handling, clear behavior, and PTR PlaceAction behavior.
 
 ## Known gaps
 
+- Forever, Mists, Era and Anniversary send one `CURSOR_CHANGED` without arguments and no grid events, for every pickup. A place follows this: the content of cursor and slot is right, but the event order of answer 353 is absent. An `ACTIONBAR_SHOWGRID` from a place alone would leave the grid on, because no later clear would hide it. The order is VERIFIED for Forever and Mists and UNKNOWN for Era; it needs the native cursor model for all pickups.
+- A pet ability in an action slot is stored as its spell. So it comes back as a spell, and `PET_BAR_HIDEGRID` and `PET_BAR_SHOWGRID` are not sent.
+- Answer 353 compares a held spell with the current override of the slot's spell; the simulator compares the stored IDs.
+- Assisted combat is no action kind here. Natively it gives spell 1229376 to the cursor when the player has that spell, and otherwise does not touch the cursor (Retail, PTR, Forever).
+- The spell restrictions of slots 133–144, of some PTR bars and of a Mists spell attribute are not checked on a place.
 - Talent and PvP-talent pickups keep their payload without a native mode. WM54 Q3 selects Flyout 14 or a gated Spell 3 from talent-list membership, the talent's spell attributes, spell relationships and flyout records; the build 70391 export has no talent, PvP-talent, spell-relationship or flyout tables. Clearing a talent cursor emits the argument-less `CURSOR_CHANGED`.
 - Mode 1's item-action eligibility sub-branch (appearance selection, class/subclass and native flags) is not modelled; only the use-spell and InventoryType disjuncts are.
 - `PickupPlayerMoney(0)` returns before the setter. The setter's zero-amount branch (clear only when the mode is already Money, install nothing) is therefore not reached; the public wrapper's guards are UNKNOWN.
@@ -149,7 +169,7 @@ UNKNOWN: native invalid-location behavior, hover interaction with the display se
 - PTR R29 establishes the `PickupAction`/`PlaceAction` event order above; callback re-entry and queued-event delivery timing remain unverified.
 - `CursorInfo` has no flyout variant, so its R29 cursor tuple does not have a modeled producer.
 - Trade, mail and auction drops still release the cursor without the shared clear or its events.
-- `C_EquipmentSet.PickupEquipmentSet` accepts any ID: the wrapper guards are UNKNOWN. `PlaceAction` does not place equipment-set or currency cursors on action slots.
+- `C_EquipmentSet.PickupEquipmentSet` accepts any ID: the wrapper guards are UNKNOWN. `PlaceAction` does not place currency cursors on action slots.
 - The simulator's pet book is an unordered set, so pet-book searches are misses: a spell only in the pet book projects slot 0 and `"spell"` instead of its pet slot and `"pet"`, and a category-1 pet action projects 0. Overrides are identity-only, so the override value is nil. Companion classification (the three-value `"companion"` tuple) is not modelled.
 - `PickupPetAction` installs the slot's supplied word even when it is zero; native entry guards are UNKNOWN. The autocast writers that change the word's high flags (WM56) are not modelled.
 - Macro 7 projects the picked-up index. Native matches a macro handle and follows the macro when slots move; the simulator has no handles.

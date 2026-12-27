@@ -8,7 +8,7 @@ All following label rules are **best-supported simulator inferences, not native-
 
 - [x] An action associated with an existing macro with a nonempty name returns one plain, non-secret boolean `true` and one text result equal to the exact stored name, preserving whitespace. Macro body and `#showtooltip` do not select label usage.
 - [x] Rename/body edits are visible without reassignment. An empty name marks an unused macro entry: `false` and nil; restoring a name restores the associated label.
-- [x] Cursor pickup/place and `C_ActionBar.PutActionInSlot` follow current slot assignments. Moving, clearing, deleting or replacing with a spell clears obsolete labels; reuse of a deleted macro ID does not restore old assignments.
+- [x] Cursor pickup and place follow current slot assignments. Moving, clearing, deleting or replacing with a spell clears obsolete labels; reuse of a deleted macro ID does not restore old assignments.
 - [x] Empty and ordinary spell slots return `false` and nil. An item cursor rejected by the existing placement model leaves an empty destination returning `false` and nil; this is not native item-action-slot coverage.
 - [ ] Queries retain existing cross-profile registration, without a new retail patch gate.
 
