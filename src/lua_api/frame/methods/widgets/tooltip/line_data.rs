@@ -19,15 +19,22 @@ use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let had_lines = clear_rows(state, id)?;
-    if had_lines || fires_cleared_when_empty() {
-        fire_tooltip_script(state, id, "OnTooltipCleared");
-    }
+    clear_tooltip(state, id)?;
     Ok(0)
 }
 
-/// Returns whether the tooltip had rows. Runs no script.
-pub(super) fn clear_rows(state: &LuaState, id: u64) -> LuaResult<bool> {
+/// Hides the health bar, removes the rows and the content, then runs `OnTooltipCleared` if there
+/// were rows. VERIFIED on Retail (cleanroom-187), Mists and Forever (clean room answer 343).
+pub(super) fn clear_tooltip(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    super::health_bar::hide_health_bar(state, id)?;
+    if clear_rows(state, id)? {
+        fire_tooltip_script(state, id, "OnTooltipCleared");
+    }
+    Ok(())
+}
+
+/// Returns whether the tooltip had rows.
+fn clear_rows(state: &LuaState, id: u64) -> LuaResult<bool> {
     let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
     let mut sim = borrow_state_mut(state)?;
@@ -369,17 +376,6 @@ fn push_tooltip_row(
         inset,
     });
     Ok(())
-}
-
-/// Retail dispatches `OnTooltipCleared` only when lines existed (cleanroom-187);
-/// PTR and Forever are INFERRED as Retail.
-fn fires_cleared_when_empty() -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Mists
-            | crate::client_profile::ClientProfile::Era
-            | crate::client_profile::ClientProfile::Anniversary
-    )
 }
 
 fn native_sizing_timing() -> bool {

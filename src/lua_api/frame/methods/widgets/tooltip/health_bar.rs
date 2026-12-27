@@ -70,16 +70,17 @@ pub(super) fn follow_unit_health(
     Ok(())
 }
 
-/// A clear ends the watch of the unit and hides its bar.
-pub(super) fn hide_health_bar(sim: &mut SimState, tooltip_id: u64) {
-    let Some(td) = sim.tooltips.get_mut(&tooltip_id) else {
-        return;
-    };
-    if td.health_bar_guid.take().is_none() {
-        return;
-    }
-    if let Some(bar_id) = td.health_bar_id {
-        sim.set_frame_visible(bar_id, false);
+/// A clear ends the watch of the unit and hides its bar, also when the bar was shown again by Lua.
+/// A bar of a tooltip without a watched unit stays. `OnHide` runs here if the bar was visible, thus
+/// before `OnTooltipCleared`. VERIFIED on Mists (clean room answer 343, part 3a).
+pub(crate) fn hide_health_bar(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
+    let bar_id = borrow_state_mut(state)?
+        .tooltips
+        .get_mut(&tooltip_id)
+        .and_then(|td| td.health_bar_guid.take().and(td.health_bar_id));
+    match bar_id {
+        Some(bar_id) => show_or_hide(state, bar_id, false),
+        None => Ok(()),
     }
 }
 

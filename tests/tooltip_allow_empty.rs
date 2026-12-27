@@ -18,8 +18,9 @@ fn test_allow_show_with_no_lines_keeps_zero_line_tooltip_renderable() {
         r#"
         local owner = CreateFrame("Frame", "ZeroLineTooltipOwner", UIParent)
         GameTooltip:SetOwner(owner, "ANCHOR_NONE")
-        GameTooltip:SetAllowShowWithNoLines(true)
+        -- ClearLines and SetOwner end the permission (clean room answer 343).
         GameTooltip:ClearLines()
+        GameTooltip:SetAllowShowWithNoLines(true)
         GameTooltip:Show()
     "#,
     )

@@ -337,6 +337,9 @@ fn test_set_unit_aura_invalid_index_no_crash() {
 #[test]
 fn test_set_unit_player_populates_tooltip() {
     let env = crate::common::env_with_tooltip_data();
+    // Show hides a tooltip without an owner (clean room answer 343).
+    env.exec(r#"GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")"#)
+        .unwrap();
 
     let result: bool = env
         .eval(r#"return GameTooltip:SetUnit("player") == true"#)
@@ -367,6 +370,7 @@ fn test_set_unit_party_member_populates_tooltip_and_fires_event() {
     let result: String = env
         .eval(
             r#"
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
             local eventCount = 0
             local eventName, eventUnit, eventGuid
             if GameTooltip:HasScript("OnTooltipSetUnit") then

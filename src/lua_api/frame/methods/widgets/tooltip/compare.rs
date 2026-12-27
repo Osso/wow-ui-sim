@@ -4,10 +4,8 @@
 //! VERIFIED for Mists (clean room answer 339, part 3); INFERRED for Era, Anniversary and Wrath.
 //! Contract: `docs/specs/classic-item-tooltips.md`.
 
-use super::content::{
-    apply_item_below_heading_then_show, c_tooltip_info_method, fire_tooltip_script,
-};
-use super::line_data::{append_rows, clear_rows, require_tooltip_argument};
+use super::content::{apply_item_below_heading_then_show, c_tooltip_info_method};
+use super::line_data::{append_rows, clear_tooltip, require_tooltip_argument};
 use super::owner::{own_in_place, usage_error};
 use super::pet_totem::{colored_line, global_text};
 use super::shown_item::shown_link;
@@ -90,7 +88,7 @@ pub(super) fn set_hyperlink_compare_item(state: &mut LuaState) -> LuaResult<u32>
         _ => None,
     });
     if let Some(slot) = slot {
-        clear(state, tooltip_id)?;
+        clear_tooltip(state, tooltip_id)?;
         show_worn_item(state, tooltip_id, slot)?;
         add_change_rows(state, tooltip_id, &link, slot, None)?;
     }
@@ -120,7 +118,7 @@ fn show_pieces(
     source: u64,
 ) -> LuaResult<()> {
     for &(tooltip_id, slot) in tooltips {
-        clear(state, tooltip_id)?;
+        clear_tooltip(state, tooltip_id)?;
         own_in_place(state, tooltip_id, source)?;
         show_worn_item(state, tooltip_id, slot)?;
         add_change_rows(state, tooltip_id, link, slot, None)?;
@@ -137,7 +135,7 @@ fn show_hands(
     worn: &WornComparison,
 ) -> LuaResult<()> {
     for &(tooltip_id, slot) in tooltips {
-        clear(state, tooltip_id)?;
+        clear_tooltip(state, tooltip_id)?;
         show_worn_item(state, tooltip_id, slot)?;
     }
     if worn.combined {
@@ -145,13 +143,6 @@ fn show_hands(
     }
     for &(tooltip_id, slot) in tooltips {
         add_change_rows(state, tooltip_id, link, slot, None)?;
-    }
-    Ok(())
-}
-
-fn clear(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
-    if clear_rows(state, tooltip_id)? {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipCleared");
     }
     Ok(())
 }
