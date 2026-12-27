@@ -41,7 +41,10 @@ jobs:
         run: cargo test -- --test-threads=1
 
       - name: Compile tests without WoW install
-        run: cargo check --all-targets
+        run: cargo check --all-targets --features prefork-full-ui
+
+      - name: Check wow-sim and wow-cli without the gui feature
+        run: cargo check --locked --bin wow-sim --bin wow-cli --no-default-features --features "tools casc client-retail"
 
   client-profile-smoke:
     name: ${{ matrix.profile }} build + lua-errors smoke
@@ -73,7 +76,7 @@ jobs:
         run: cargo build --bin wow-sim --no-default-features --features "sound gui casc client-${{ matrix.profile }}"
 
       - name: cargo check --tests (catch profile-gated test rot)
-        run: cargo check --tests --no-default-features --features "sound gui casc client-${{ matrix.profile }}"
+        run: cargo check --tests --no-default-features --features "sound gui casc client-${{ matrix.profile }} prefork-full-ui"
 
       - name: lua-errors smoke (requires WoW install)
         if: ${{ env.WOW_INSTALL_PATH != '' || env.WOW_DATA_PATH != '' }}
