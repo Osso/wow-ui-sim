@@ -106,7 +106,7 @@ const BLEND_MODULATE: u32 = 2u;
 const BLEND_OPAQUE: u32 = 3u;
 const FLAG_NEAREST: u32 = 0x1000u;
 const FLAG_BORDER_SHIFT: u32 = 13u;
-const FLAG_TRILINEAR: u32 = 0x8000u;
+const MAX_LEVEL_SHIFT: u32 = 15u;
 const TEX_INDEX_GLYPH: i32 = 5;
 const ATLAS_SIZE: f32 = 4096.0;
 const MAX_ATLAS_UV: f32 = 4095.5 / 4096.0;
@@ -166,14 +166,6 @@ fn clamp_cell_uv_for_mip(
     return clamp(uv, min_uv, max_uv);
 }
 
-// The common tint/desaturation path works on straight RGB.
-fn unpremultiply_sample(sample: vec4<f32>) -> vec4<f32> {
-    if sample.a <= 0.0 {
-        return vec4<f32>(0.0);
-    }
-    return vec4<f32>(min(sample.rgb / sample.a, vec3<f32>(1.0)), sample.a);
-}
-
 fn sample_tier_mip(
     tex: texture_2d<f32>,
     uv: vec2<f32>,
@@ -185,125 +177,54 @@ fn sample_tier_mip(
     return textureSampleLevel(tex, texture_sampler, mip_uv, lod);
 }
 
-// One level with premultiplied RGB. The levels before `first_premultiplied` hold
-// straight RGB.
-fn premultiplied_tier_mip(
-    tex: texture_2d<f32>,
-    uv: vec2<f32>,
-    cell_origin: vec2<f32>,
-    cell_uv: f32,
-    lod: f32,
-    first_premultiplied: f32,
-) -> vec4<f32> {
-    let texel = sample_tier_mip(tex, uv, cell_origin, cell_uv, lod);
-    if lod < first_premultiplied {
-        return vec4<f32>(texel.rgb * texel.a, texel.a);
-    }
-    return texel;
-}
-
-// filterMode LINEAR draws the nearest level, TRILINEAR a mix of two levels.
-fn sample_tier(
-    tex: texture_2d<f32>,
-    uv: vec2<f32>,
-    ddx: vec2<f32>,
-    ddy: vec2<f32>,
-    grid_size: f32,
-    max_lod: f32,
-    first_premultiplied: f32,
-    trilinear: bool,
-) -> vec4<f32> {
-    let rho = max(length(ddx * ATLAS_SIZE), length(ddy * ATLAS_SIZE));
-    var lod = clamp(log2(max(rho, 1.0)), 0.0, max_lod);
-    if !trilinear {
-        lod = floor(lod + 0.5);
-    }
+// Level 0, or with `lod` above 0 (filterMode TRILINEAR) a mix of two levels.
+fn sample_tier(tex: texture_2d<f32>, uv: vec2<f32>, grid_size: f32, lod: f32) -> vec4<f32> {
     let cell_origin = floor(uv * grid_size) / grid_size;
     let cell_uv = 1.0 / grid_size;
-    let mip_floor = floor(lod);
-    let frac_lod = fract(lod);
-    if frac_lod <= 0.001 {
-        let texel = sample_tier_mip(tex, uv, cell_origin, cell_uv, mip_floor);
-        return select(unpremultiply_sample(texel), texel, mip_floor < first_premultiplied);
+    let level = floor(lod);
+    let weight = fract(lod);
+    let larger = sample_tier_mip(tex, uv, cell_origin, cell_uv, level);
+    if weight == 0.0 {
+        return larger;
     }
-    let mip_ceil = min(mip_floor + 1.0, max_lod);
-    let sample_floor =
-        premultiplied_tier_mip(tex, uv, cell_origin, cell_uv, mip_floor, first_premultiplied);
-    let sample_ceil =
-        premultiplied_tier_mip(tex, uv, cell_origin, cell_uv, mip_ceil, first_premultiplied);
-    return unpremultiply_sample(mix(sample_floor, sample_ceil, frac_lod));
-}
-
-// A BC atlas has cells of 256 texels and 7 levels. All of them come from the file
-// and hold straight RGB.
-fn sample_bc_atlas(
-    tex: texture_2d<f32>,
-    uv: vec2<f32>,
-    ddx: vec2<f32>,
-    ddy: vec2<f32>,
-    trilinear: bool,
-) -> vec4<f32> {
-    return sample_tier(tex, uv, ddx, ddy, 16.0, 6.0, 7.0, trilinear);
-}
-
-fn sample_rgba_tier(
-    tex_index: i32,
-    uv: vec2<f32>,
-    ddx: vec2<f32>,
-    ddy: vec2<f32>,
-    trilinear: bool,
-) -> vec4<f32> {
-    switch tex_index {
-        case 0: { return sample_tier(tier_64, uv, ddx, ddy, 64.0, 6.0, 1.0, trilinear); }
-        case 1: { return sample_tier(tier_128, uv, ddx, ddy, 32.0, 7.0, 1.0, trilinear); }
-        case 2: { return sample_tier(tier_256, uv, ddx, ddy, 16.0, 8.0, 1.0, trilinear); }
-        case 3: { return sample_tier(tier_512, uv, ddx, ddy, 8.0, 9.0, 1.0, trilinear); }
-        default: { return sample_tier(tier_2048, uv, ddx, ddy, 2.0, 11.0, 1.0, trilinear); }
-    }
+    return mix(larger, sample_tier_mip(tex, uv, cell_origin, cell_uv, level + 1.0), weight);
 }
 
 // Sample from the appropriate tier based on tex_index
 // tex_index 0-4: tiered RGBA atlases, 5: glyph atlas, 6: BC1 atlas, 7: BC3 atlas
 // UV coordinates are already transformed to the correct sub-region
-fn sample_tiered_texture(
-    tex_index: i32,
-    tex_coords: vec2<f32>,
-    ddx: vec2<f32>,
-    ddy: vec2<f32>,
-    trilinear: bool,
-) -> vec4<f32> {
+fn sample_tiered_texture(tex_index: i32, tex_coords: vec2<f32>, lod: f32) -> vec4<f32> {
     let uv = clamp(tex_coords, vec2<f32>(0.0), vec2<f32>(MAX_ATLAS_UV));
+    switch tex_index {
+        case 0: { return sample_tier(tier_64, uv, 64.0, lod); }
+        case 1: { return sample_tier(tier_128, uv, 32.0, lod); }
+        case 2: { return sample_tier(tier_256, uv, 16.0, lod); }
+        case 3: { return sample_tier(tier_512, uv, 8.0, lod); }
+        case 4: { return sample_tier(tier_2048, uv, 2.0, lod); }
+        case 6: { return sample_tier(bc1_atlas, uv, 16.0, lod); }
+        case 7: { return sample_tier(bc3_atlas, uv, 16.0, lod); }
+        default: { return textureSampleLevel(glyph_atlas, glyph_sampler, uv, 0.0); }
+    }
+}
 
-    if tex_index >= 0 && tex_index < 5 {
-        return sample_rgba_tier(tex_index, uv, ddx, ddy, trilinear);
-    }
-    if tex_index == 6 {
-        return sample_bc_atlas(bc1_atlas, uv, ddx, ddy, trilinear);
-    }
-    if tex_index == 7 {
-        return sample_bc_atlas(bc3_atlas, uv, ddx, ddy, trilinear);
-    }
-    return textureSampleLevel(glyph_atlas, glyph_sampler, uv, 0.0);
+// The mip level of a pixel. A quad without levels has `max_level` 0.
+fn quad_lod(ddx: vec2<f32>, ddy: vec2<f32>, max_level: u32) -> f32 {
+    let texels = max(length(ddx * ATLAS_SIZE), length(ddy * ATLAS_SIZE));
+    return clamp(log2(max(texels, 1.0)), 0.0, f32(max_level));
 }
 
 // Alpha of one more mask; a free slot covers nothing away.
-fn extra_mask_coverage(tex_index: i32, uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>) -> f32 {
+fn extra_mask_coverage(tex_index: i32, uv: vec2<f32>) -> f32 {
     if tex_index < 0 {
         return 1.0;
     }
-    return sample_tiered_texture(tex_index, uv, ddx, ddy, false).a;
+    return sample_tiered_texture(tex_index, uv, 0.0).a;
 }
 
 // filterMode NEAREST: sample level 0 at the centre of the texel that holds `uv`.
 fn sample_nearest_texture(tex_index: i32, uv: vec2<f32>) -> vec4<f32> {
-    var size = vec2<f32>(ATLAS_SIZE);
-    if tex_index == 6 {
-        size = vec2<f32>(textureDimensions(bc1_atlas));
-    } else if tex_index == 7 {
-        size = vec2<f32>(textureDimensions(bc3_atlas));
-    }
-    let texel = (floor(uv * size) + 0.5) / size;
-    return sample_tiered_texture(tex_index, texel, vec2<f32>(0.0), vec2<f32>(0.0), false);
+    let texel = (floor(uv * ATLAS_SIZE) + 0.5) / ATLAS_SIZE;
+    return sample_tiered_texture(tex_index, texel, 0.0);
 }
 
 // Border colour of CLAMPTOBLACK, CLAMPTOBLACKADDITIVE and CLAMPTOWHITE.
@@ -335,10 +256,6 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // Compute derivatives before any control-flow branch (WGSL uniformity requirement).
     let tex_ddx = dpdx(in.tex_coords);
     let tex_ddy = dpdy(in.tex_coords);
-    let mask_ddx = dpdx(in.mask_tex_coords);
-    let mask_ddy = dpdy(in.mask_tex_coords);
-    let extra_ddx = dpdx(in.extra_mask_tex_coords);
-    let extra_ddy = dpdy(in.extra_mask_tex_coords);
 
     var color: vec4<f32>;
     const FLAG_COOLDOWN_SWIPE: u32 = 0x200u;
@@ -349,8 +266,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         } else {
             // Cooldown swipes use mask_tex_coords as sample UVs because tex_coords.x
             // is reserved for the radial progress value.
-            let tex_color =
-                sample_tiered_texture(in.tex_index, in.mask_tex_coords, mask_ddx, mask_ddy, false);
+            let tex_color = sample_tiered_texture(in.tex_index, in.mask_tex_coords, 0.0);
             color = modulate_texture(
                 tex_color,
                 in.color,
@@ -366,9 +282,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         if (in.flags & FLAG_NEAREST) != 0u && in.tex_index != TEX_INDEX_GLYPH {
             tex_color = sample_nearest_texture(in.tex_index, in.tex_coords);
         } else {
-            let trilinear = (in.flags & FLAG_TRILINEAR) != 0u;
-            tex_color =
-                sample_tiered_texture(in.tex_index, in.tex_coords, tex_ddx, tex_ddy, trilinear);
+            let lod = quad_lod(tex_ddx, tex_ddy, (in.flags >> MAX_LEVEL_SHIFT) & 15u);
+            tex_color = sample_tiered_texture(in.tex_index, in.tex_coords, lod);
         }
         color = modulate_texture(
             apply_wrap_border(tex_color, in.flags, in.local_uv),
@@ -419,8 +334,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // Mask coverage comes from alpha; opaque mask pixels may have black RGB.
     var mask_coverage = 1.0;
     if in.mask_tex_index >= 0 {
-        let mask_color =
-            sample_tiered_texture(in.mask_tex_index, in.mask_tex_coords, mask_ddx, mask_ddy, false);
+        let mask_color = sample_tiered_texture(in.mask_tex_index, in.mask_tex_coords, 0.0);
         mask_coverage = mask_color.a;
         // Minimap accepts the native opaque grayscale circle and alpha masks.
         const FLAG_MASK_LUMINANCE: u32 = 0x800u;
@@ -431,8 +345,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // INFERRED: the coverages of several masks multiply.
     let extra_index = in.extra_mask_tex_index;
     let extra_uv = in.extra_mask_tex_coords;
-    mask_coverage *= extra_mask_coverage(extra_index.x, extra_uv.xy, extra_ddx.xy, extra_ddy.xy);
-    mask_coverage *= extra_mask_coverage(extra_index.y, extra_uv.zw, extra_ddx.zw, extra_ddy.zw);
+    mask_coverage *= extra_mask_coverage(extra_index.x, extra_uv.xy);
+    mask_coverage *= extra_mask_coverage(extra_index.y, extra_uv.zw);
     if blend_mode == BLEND_MODULATE {
         // A fully masked fragment has a neutral multiplicative color.
         return vec4f(mix(vec3f(1.0), color.rgb, mask_coverage), 1.0);

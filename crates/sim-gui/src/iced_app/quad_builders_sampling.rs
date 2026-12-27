@@ -2,8 +2,9 @@
 
 use iced::Rectangle;
 
-use wow_ui_sim::render::shader::{FLAG_BORDER_SHIFT, FLAG_NEAREST, FLAG_TRILINEAR};
+use wow_ui_sim::render::shader::{FLAG_BORDER_SHIFT, FLAG_NEAREST};
 use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};
+use wow_ui_sim::texture::LEVELS_SUFFIX;
 use wow_ui_sim::widget::{TextureFilter, WrapMode};
 
 use super::super::slice_render::{decode_crop_path, full_uv_rect};
@@ -30,13 +31,14 @@ pub(super) fn apply_texture_sampling(
     modes: [WrapMode; 2],
     filter: TextureFilter,
 ) {
-    let filter_flag = match filter {
-        TextureFilter::Nearest => FLAG_NEAREST,
-        TextureFilter::Linear => 0,
-        TextureFilter::Trilinear => FLAG_TRILINEAR,
-    };
-    for vertex in &mut batch.vertices[start..] {
-        vertex.flags |= filter_flag;
+    match filter {
+        TextureFilter::Nearest => {
+            for vertex in &mut batch.vertices[start..] {
+                vertex.flags |= FLAG_NEAREST;
+            }
+        }
+        TextureFilter::Linear => {}
+        TextureFilter::Trilinear => request_levels(batch, start),
     }
     let codes = modes.map(border_code);
     // INFERRED: a quad takes one border colour, the horizontal one first.
@@ -46,6 +48,16 @@ pub(super) fn apply_texture_sampling(
     let bordered = codes.map(|code| code.is_some());
     split_at_file_middle(batch, start, bordered);
     write_edge_distances(batch, start, bordered, code << FLAG_BORDER_SHIFT);
+}
+
+/// Request the files of the quads since `start` with their mip levels. A cropped
+/// part of a file has level 0 only.
+fn request_levels(batch: &mut QuadBatch, start: usize) {
+    for request in &mut batch.texture_requests {
+        if request.vertex_start as usize >= start && decode_crop_path(&request.path).is_none() {
+            request.path.push_str(LEVELS_SUFFIX);
+        }
+    }
 }
 
 /// The distance to the nearer file edge turns at the middle of the file: cut the
@@ -147,13 +159,11 @@ fn file_crop(path: &str) -> Rectangle {
 mod tests {
     use super::super::textures::build_texture_quads;
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::render::shader::{
-        FLAG_BORDER_MASK, FLAG_BORDER_SHIFT, FLAG_NEAREST, FLAG_TRILINEAR,
-    };
+    use wow_ui_sim::render::shader::{FLAG_BORDER_MASK, FLAG_BORDER_SHIFT, FLAG_NEAREST};
     use wow_ui_sim::render::{QuadBatch, QuadVertex};
     use wow_ui_sim::widget::{Frame, TextureFilter, WidgetType, WrapMode};
 
-    const SAMPLING_FLAGS: u32 = FLAG_NEAREST | FLAG_TRILINEAR | FLAG_BORDER_MASK;
+    const SAMPLING_FLAGS: u32 = FLAG_NEAREST | FLAG_BORDER_MASK;
 
     const UNIT_CORNERS: [[f32; 2]; 4] = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
 
@@ -194,16 +204,21 @@ mod tests {
     }
 
     #[test]
-    fn a_filter_only_adds_its_flag() {
-        for (filter, flag) in [
-            (TextureFilter::Nearest, FLAG_NEAREST),
-            (TextureFilter::Trilinear, FLAG_TRILINEAR),
+    fn nearest_sets_its_flag_and_trilinear_requests_the_levels_of_the_file() {
+        const FILE: &str = r"Interface\AddOns\Test\file";
+        const LEVELS: &str = r"Interface\AddOns\Test\file@levels";
+        for (filter, flag, path) in [
+            (TextureFilter::Linear, 0, FILE),
+            (TextureFilter::Nearest, FLAG_NEAREST, FILE),
+            (TextureFilter::Trilinear, 0, LEVELS),
         ] {
             let mut frame = texture([WrapMode::Clamp; 2]);
             frame.texture_filter = filter;
 
             let batch = quads(&frame);
 
+            assert_eq!(batch.texture_requests.len(), 1);
+            assert_eq!(batch.texture_requests[0].path, path, "{filter:?}");
             assert_eq!(batch.vertices.len(), 4);
             for (vertex, corner) in batch.vertices.iter().zip(UNIT_CORNERS) {
                 assert_eq!(vertex.flags & SAMPLING_FLAGS, flag, "{filter:?}");

@@ -135,96 +135,6 @@ fn assert_checker_row(image: &image::RgbaImage, y: u32) {
 }
 
 #[test]
-fn minified_thin_lines_stay_continuous_with_mipmaps() {
-    let image = render_minified_cross();
-    let background = image.get_pixel(16, 16);
-    assert_eq!(image.get_pixel(0, 0), background, "transparent corner");
-    assert_cross_row_is_visible(&image, background.0[0]);
-}
-
-fn render_minified_cross() -> image::RgbaImage {
-    let path = "minified-cross-128";
-    let mut batch = QuadBatch::default();
-    batch.push_textured_path(
-        Rectangle::new(Point::ORIGIN, Size::new(16.0, 16.0)),
-        path,
-        [1.0; 4],
-        crate::BlendMode::Alpha,
-    );
-    let texture = GpuTextureData {
-        path: path.into(),
-        width: 128,
-        height: 128,
-        rgba: minified_cross_pixels().into(),
-    };
-    let mut primitive =
-        WowUiPrimitive::new_merged_with_textures(Arc::new(batch), vec![texture], Vec::new());
-    HeadlessRenderContext::new(17, 17)
-        .expect("headless GPU")
-        .render(&mut primitive)
-        .expect("read back")
-}
-
-fn minified_cross_pixels() -> Vec<u8> {
-    let mut pixels = vec![0u8; 128 * 128 * 4];
-    for i in 16..112 {
-        for band in [63, 64] {
-            for offset in [(band * 128 + i) * 4, (i * 128 + band) * 4] {
-                pixels[offset..offset + 4].copy_from_slice(&[255, 255, 255, 255]);
-            }
-        }
-    }
-    pixels
-}
-
-fn assert_cross_row_is_visible(image: &image::RgbaImage, background: u8) {
-    for x in 3..13 {
-        let peak = image.get_pixel(x, 7).0[0].max(image.get_pixel(x, 8).0[0]);
-        assert!(
-            peak.saturating_sub(background) >= 20,
-            "minified 2px line at x={x}: peak red={peak}, background red={background}"
-        );
-    }
-}
-
-#[test]
-fn downscaled_white_stroke_does_not_darken_white_background() {
-    let path = "white-stroke-on-transparent";
-    let mut batch = QuadBatch::default();
-    for (x, background) in [(0.0, 1.0), (24.0, 0.0)] {
-        let bounds = Rectangle::new(Point::new(x, 0.0), Size::new(24.0, 8.0));
-        batch.push_solid(bounds, [background, background, background, 1.0]);
-        batch.push_textured_path(bounds, path, [1.0; 4], crate::BlendMode::Alpha);
-    }
-    let row = [[0u8; 4]; 24]
-        .into_iter()
-        .chain([[255; 4]; 4])
-        .chain([[0; 4]; 36])
-        .flatten()
-        .collect::<Vec<_>>();
-    let texture = GpuTextureData {
-        path: path.into(),
-        width: 64,
-        height: 64,
-        rgba: row.repeat(64).into(),
-    };
-    let mut primitive =
-        WowUiPrimitive::new_merged_with_textures(Arc::new(batch), vec![texture], Vec::new());
-    let image = HeadlessRenderContext::new(48, 8)
-        .expect("headless GPU")
-        .render(&mut primitive)
-        .expect("read back");
-
-    // Confirm a partially covered stroke over black, not just a white background.
-    let stroke = image.get_pixel(34, 4).0[0];
-    assert!((80..200).contains(&stroke), "stroke on black: {stroke}");
-    for x in 0..24 {
-        let pixel = image.get_pixel(x, 4).0;
-        assert!(pixel[0] >= 252, "white on white at x={x}: {pixel:?}");
-    }
-}
-
-#[test]
 fn minified_adjacent_atlas_slots_never_bleed_across_cell_edges() {
     let image = render_adjacent_slots();
     assert_green_slot_without_bleed(&image);
@@ -361,8 +271,8 @@ fn write_dxt1_columns(path: &std::path::Path) {
     std::fs::write(path, bytes).unwrap();
 }
 
-/// Minified, a BC upload samples level 0 and an RGBA upload its mip levels, so
-/// the two formats give other pixels.
+/// The pictures of the two upload formats are equal, so the loaded RGBA pixels show
+/// the format.
 fn assert_first_picture_equals_the_next() {
     let directory = tempfile::tempdir().unwrap();
     let addon = directory.path().join("FirstPicture");
@@ -377,12 +287,14 @@ fn assert_first_picture_equals_the_next() {
     );
     let picture = || {
         let mut textures = crate::texture::TextureManager::new().with_addons_path(directory.path());
-        render_to_image(&batch, &mut textures, 4, 4, None).expect("headless render")
+        let image = render_to_image(&batch, &mut textures, 4, 4, None).expect("headless render");
+        let has_rgba = textures.get(&batch.texture_requests[0].path).is_some();
+        (image, has_rgba)
     };
 
     let first = picture();
 
-    assert_eq!(first.get_pixel(1, 1).0[3], 255, "the file is drawn");
+    assert_eq!(first.0.get_pixel(1, 1).0[3], 255, "the file is drawn");
     assert_eq!(first, picture());
 }
 

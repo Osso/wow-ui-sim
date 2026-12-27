@@ -15,10 +15,12 @@ use std::collections::HashMap;
 
 use super::atlas_bc::{BcAtlasTier, build_bc_entry, init_bc_atlases, write_bc_slot};
 use super::atlas_bind_groups::{
-    create_atlas_bind_groups, create_glyph_atlas, create_texture_sampler,
+    create_atlas_bind_group, create_atlas_bind_group_layout, create_glyph_atlas,
 };
-use super::atlas_mipmaps::{mip_chain_bytes, tier_mip_level_count, upload_cell_mip_chain};
-use super::bc_mip_levels::cell_levels;
+use super::atlas_mipmaps::{
+    add_levels, mip_chain_bytes, smaller_rgba_levels, tier_mip_level_count, write_cell_level,
+};
+use super::bc_mip_levels::smaller_levels;
 
 pub use super::atlas_bc::set_bc_supported_for_tests;
 pub use super::atlas_bc::{BC_CELL_SIZE, BcFormat, BcTextureEntry, is_bc_supported};
@@ -50,6 +52,8 @@ pub struct TextureEntry {
     pub uv_y: f32,
     pub uv_width: f32,
     pub uv_height: f32,
+    /// The last mip level; 0 without smaller levels.
+    pub max_level: u32,
 }
 
 impl TextureEntry {
@@ -72,7 +76,6 @@ struct TierAtlas {
     texture: wgpu::Texture,
     view: wgpu::TextureView,
     cell_size: u32,
-    mip_level_count: u32,
     /// Grid dimensions (how many cells fit in each direction).
     grid_size: u32,
     /// Next available grid position (linear index).
@@ -82,7 +85,6 @@ struct TierAtlas {
 impl TierAtlas {
     fn new(device: &wgpu::Device, cell_size: u32, tier_index: usize) -> Self {
         let grid_size = ATLAS_SIZE / cell_size;
-        let mip_level_count = tier_mip_level_count(cell_size);
 
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some(&format!(
@@ -94,11 +96,13 @@ impl TierAtlas {
                 height: ATLAS_SIZE,
                 depth_or_array_layers: 1,
             },
-            mip_level_count,
+            mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8UnormSrgb,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::COPY_DST
+                | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
 
@@ -112,7 +116,6 @@ impl TierAtlas {
             texture,
             view,
             cell_size,
-            mip_level_count,
             grid_size,
             next_slot: 0,
         }
@@ -131,6 +134,11 @@ impl TierAtlas {
         let grid_x = slot % self.grid_size;
         let grid_y = slot / self.grid_size;
         Some((grid_x, grid_y))
+    }
+
+    fn add_levels(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+        let atlas = (&mut self.texture, &mut self.view);
+        add_levels(device, queue, atlas, tier_mip_level_count(self.cell_size));
     }
 
     /// Get pixel offset for a grid position.
@@ -156,6 +164,7 @@ pub const BC3_ATLAS_TEX_INDEX: i32 = 7;
 
 /// GPU texture atlas with multiple size tiers.
 pub struct GpuTextureAtlas {
+    device: wgpu::Device,
     /// 2D texture atlases for each tier.
     tiers: [TierAtlas; NUM_TIERS],
     /// Glyph atlas texture for text rendering.
@@ -193,6 +202,7 @@ impl GpuTextureAtlas {
         let backing = create_atlas_backing(device, &tiers);
 
         Self {
+            device: device.clone(),
             tiers,
             glyph_texture: backing.glyph_texture,
             glyph_atlas_size: GLYPH_ATLAS_SIZE,
@@ -242,7 +252,19 @@ impl GpuTextureAtlas {
         (0..NUM_TIERS).rev().find(|&i| !self.tiers[i].is_full())
     }
 
-    /// Upload a texture to the atlas, returning its entry.
+    fn rebuild_bind_group(&mut self) {
+        self.bind_group = create_atlas_bind_group(
+            &self.device,
+            &self.bind_group_layout,
+            tier_views(&self.tiers),
+            &self.glyph_texture.create_view(&Default::default()),
+            &self.bc1_atlas.view,
+            &self.bc3_atlas.view,
+        );
+    }
+
+    /// Upload a texture to the atlas, returning its entry. `rgba_data` holds level 0
+    /// and, for a TRILINEAR request, the smaller levels of the file.
     pub fn upload(
         &mut self,
         queue: &wgpu::Queue,
@@ -259,31 +281,29 @@ impl GpuTextureAtlas {
         let cell_size = self.tiers[tier_idx].cell_size;
         let (grid_x, grid_y) = self.tiers[tier_idx].allocate_slot()?;
 
-        upload_cell_to_gpu(
-            queue,
-            AtlasCell {
-                tier: &self.tiers[tier_idx],
-                grid_x,
-                grid_y,
-                cell_size,
-            },
-            TextureUploadSource {
-                width,
-                height,
-                rgba_data,
-            },
-        );
+        let smaller = if width.max(height) <= cell_size {
+            smaller_rgba_levels(width, height, rgba_data)
+        } else {
+            Vec::new()
+        };
+        if !smaller.is_empty() {
+            self.tiers[tier_idx].add_levels(&self.device, queue);
+            self.rebuild_bind_group();
+        }
+        let tier = &self.tiers[tier_idx];
+        let data = Self::prepare_texture_data_static(width, height, rgba_data, cell_size);
+        let origin = tier.pixel_offset(grid_x, grid_y);
+        write_cell_level(queue, &tier.texture, 0, origin, cell_size, &data);
+        for (level, &(width, height, rgba)) in (1..).zip(&smaller) {
+            let size = cell_size >> level;
+            let data = pad_texture_replicate(width, height, rgba, size);
+            write_cell_level(queue, &tier.texture, level, origin, size, &data);
+        }
 
-        let entry = compute_texture_entry(
-            &self.tiers[tier_idx],
-            tier_idx,
-            grid_x,
-            grid_y,
-            width,
-            height,
-            cell_size,
-        );
-
+        let entry = TextureEntry {
+            max_level: smaller.len() as u32,
+            ..compute_texture_entry(tier, tier_idx, grid_x, grid_y, width, height, cell_size)
+        };
         self.texture_map.insert(path.to_string(), entry);
         Some(entry)
     }
@@ -295,8 +315,9 @@ impl GpuTextureAtlas {
 
     /// Upload a BC-compressed texture directly to the BC atlas.
     ///
-    /// The `bc_data` must be raw DXT block data of all mip levels, the largest first.
-    /// Returns `None` if BC compression is unsupported, the atlas is full, or a level is absent.
+    /// The `bc_data` must be raw DXT block data of mip level 0 and, for a TRILINEAR
+    /// request, of the smaller levels of the file.
+    /// Returns `None` if BC compression is unsupported, atlas is full, or level 0 is not complete.
     pub fn upload_bc(
         &mut self,
         queue: &wgpu::Queue,
@@ -312,8 +333,12 @@ impl GpuTextureAtlas {
         if let Some(entry) = self.cached_bc_entry(path) {
             return Some(*entry);
         }
+        let device = self.device.clone();
         let atlas = self.bc_atlas_mut(format);
-        let entry = upload_new_bc_texture(queue, atlas, width, height, bc_data, format)?;
+        let entry = upload_new_bc_texture(&device, queue, atlas, (width, height), bc_data, format)?;
+        if entry.max_level > 0 {
+            self.rebuild_bind_group();
+        }
         self.bc_texture_map.insert(path.to_string(), entry);
         Some(entry)
     }
@@ -417,10 +442,10 @@ impl GpuTextureAtlas {
     pub fn memory_stats(&self) -> TierStats {
         let mut stats = TierStats::default();
         for (i, tier) in self.tiers.iter().enumerate() {
-            let tier_bytes = mip_chain_bytes(ATLAS_SIZE, tier.mip_level_count);
+            let tier_bytes = mip_chain_bytes(ATLAS_SIZE, tier.texture.mip_level_count());
             stats.allocated_bytes += tier_bytes;
             stats.used_slots[i] = tier.next_slot as usize;
-            let slot_bytes = mip_chain_bytes(tier.cell_size, tier.mip_level_count);
+            let slot_bytes = mip_chain_bytes(tier.cell_size, tier.texture.mip_level_count());
             stats.used_bytes += slot_bytes * tier.next_slot as usize;
         }
         // Glyph atlas
@@ -435,37 +460,43 @@ fn create_tier_atlases(device: &wgpu::Device) -> [TierAtlas; NUM_TIERS] {
 }
 
 fn upload_new_bc_texture(
+    device: &wgpu::Device,
     queue: &wgpu::Queue,
     atlas: &mut BcAtlasTier,
-    width: u32,
-    height: u32,
+    (width, height): (u32, u32),
     bc_data: &[u8],
     format: BcFormat,
 ) -> Option<BcTextureEntry> {
-    let levels = cell_levels(width, height, bc_data, format)?;
-    let (grid_x, grid_y) = atlas.allocate_slot()?;
-    write_bc_slot(queue, atlas, (grid_x, grid_y), &levels, format);
-    Some(build_bc_entry(atlas, format, grid_x, grid_y, width, height))
+    let blocks = sim_texture::bc_level_blocks(width, height, 0);
+    let first_size = (blocks.0 * blocks.1 * format.bytes_per_block()) as usize;
+    let first_level = bc_data.get(..first_size)?;
+    let slot = atlas.allocate_slot()?;
+    let smaller = smaller_levels(width, height, bc_data, format);
+    if !smaller.is_empty() {
+        atlas.add_levels(device, queue);
+    }
+    write_bc_slot(queue, atlas, slot, blocks, first_level, &smaller, format);
+    let max_level = smaller.len() as u32;
+    Some(build_bc_entry(
+        atlas, format, slot.0, slot.1, width, height, max_level,
+    ))
+}
+
+fn tier_views(tiers: &[TierAtlas; NUM_TIERS]) -> [&wgpu::TextureView; NUM_TIERS] {
+    tiers.each_ref().map(|tier| &tier.view)
 }
 
 fn create_atlas_backing(device: &wgpu::Device, tiers: &[TierAtlas; NUM_TIERS]) -> AtlasBacking {
     let (glyph_texture, glyph_view) = create_glyph_atlas(device, GLYPH_ATLAS_SIZE);
     let (bc1_atlas, bc3_atlas, has_bc_support) = init_bc_atlases(device);
-    let sampler = create_texture_sampler(device);
-    let tier_views = [
-        &tiers[0].view,
-        &tiers[1].view,
-        &tiers[2].view,
-        &tiers[3].view,
-        &tiers[4].view,
-    ];
-    let (bind_group_layout, bind_group) = create_atlas_bind_groups(
+    let bind_group_layout = create_atlas_bind_group_layout(device);
+    let bind_group = create_atlas_bind_group(
         device,
-        tier_views,
+        &bind_group_layout,
+        tier_views(tiers),
         &glyph_view,
         &bc1_atlas.view,
         &bc3_atlas.view,
-        &sampler,
     );
     AtlasBacking {
         glyph_texture,
@@ -529,39 +560,6 @@ fn pad_texture_replicate(width: u32, height: u32, rgba_data: &[u8], cell_size: u
     padded
 }
 
-/// Upload texture data to a specific cell in a tier atlas.
-struct AtlasCell<'a> {
-    tier: &'a TierAtlas,
-    grid_x: u32,
-    grid_y: u32,
-    cell_size: u32,
-}
-
-struct TextureUploadSource<'a> {
-    width: u32,
-    height: u32,
-    rgba_data: &'a [u8],
-}
-
-fn upload_cell_to_gpu(queue: &wgpu::Queue, cell: AtlasCell<'_>, source: TextureUploadSource<'_>) {
-    let data = GpuTextureAtlas::prepare_texture_data_static(
-        source.width,
-        source.height,
-        source.rgba_data,
-        cell.cell_size,
-    );
-    let (pixel_x, pixel_y) = cell.tier.pixel_offset(cell.grid_x, cell.grid_y);
-
-    upload_cell_mip_chain(
-        queue,
-        &cell.tier.texture,
-        (pixel_x, pixel_y),
-        cell.cell_size,
-        cell.tier.mip_level_count,
-        &data,
-    );
-}
-
 /// Compute the UV coordinates and TextureEntry for a newly uploaded texture.
 fn compute_texture_entry(
     tier: &TierAtlas,
@@ -594,6 +592,7 @@ fn compute_texture_entry(
         uv_y: uv_base_y,
         uv_width,
         uv_height,
+        max_level: 0,
     }
 }
 
@@ -633,7 +632,14 @@ mod tests {
         let mut atlas = create_test_bc_atlas(&device);
         while atlas.allocate_slot().is_some() {}
 
-        let entry = upload_new_bc_texture(&queue, &mut atlas, 256, 256, &[], BcFormat::Bc1);
+        let entry = upload_new_bc_texture(
+            &device,
+            &queue,
+            &mut atlas,
+            (256, 256),
+            &[0; 64 * 64 * 8],
+            BcFormat::Bc1,
+        );
 
         assert!(entry.is_none(), "full atlas should reject a new BC upload");
     }
@@ -646,10 +652,7 @@ mod tests {
 
         for (index, tier) in tiers.iter().enumerate() {
             assert_eq!(tier.cell_size, TIER_SIZES[index]);
-            assert_eq!(
-                tier.mip_level_count,
-                tier_mip_level_count(TIER_SIZES[index])
-            );
+            assert_eq!(tier.texture.mip_level_count(), 1);
             assert_eq!(tier.grid_size, ATLAS_SIZE / TIER_SIZES[index]);
             assert_eq!(tier.next_slot, 0);
         }
@@ -670,6 +673,7 @@ mod tests {
             uv_y: 0.0,
             uv_width: 0.25,
             uv_height: 0.25,
+            max_level: 0,
         };
         atlas.bc_texture_map.insert("foo".to_string(), expected);
 

@@ -4,6 +4,7 @@
 //! `BcAtlasTier` plus helper functions for GPU upload and slot management.
 
 use super::atlas::{BC1_ATLAS_TEX_INDEX, BC3_ATLAS_TEX_INDEX};
+use super::atlas_mipmaps::add_levels;
 use super::bc_mip_levels::{BC_MIP_LEVEL_COUNT, BcLevel};
 
 /// Cell size for BC atlas slots (256x256, matching map tile size).
@@ -84,6 +85,8 @@ pub struct BcTextureEntry {
     pub uv_y: f32,
     pub uv_width: f32,
     pub uv_height: f32,
+    /// The last mip level; 0 without smaller levels.
+    pub max_level: u32,
 }
 
 impl BcTextureEntry {
@@ -124,11 +127,13 @@ impl BcAtlasTier {
                 height: BC_ATLAS_SIZE,
                 depth_or_array_layers: 1,
             },
-            mip_level_count: BC_MIP_LEVEL_COUNT,
+            mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: format.wgpu_format(),
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::COPY_DST
+                | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor {
@@ -171,6 +176,11 @@ impl BcAtlasTier {
             grid_size: 0,
             next_slot: 0,
         }
+    }
+
+    pub(super) fn add_levels(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+        let atlas = (&mut self.texture, &mut self.view);
+        add_levels(device, queue, atlas, BC_MIP_LEVEL_COUNT);
     }
 
     pub(super) fn reset(&mut self) {
@@ -231,22 +241,40 @@ pub(super) fn init_bc_atlases(device: &wgpu::Device) -> (BcAtlasTier, BcAtlasTie
     (bc1, bc3, has_bc_support)
 }
 
-/// Write the mip levels of one file into an allocated atlas slot.
+/// Write a file into an allocated atlas slot: the blocks of level 0 as they are,
+/// then the smaller levels.
 pub(super) fn write_bc_slot(
     queue: &wgpu::Queue,
     atlas: &BcAtlasTier,
     (grid_x, grid_y): (u32, u32),
-    levels: &[BcLevel],
+    (blocks_wide, blocks_high): (u32, u32),
+    bc_data: &[u8],
+    smaller_levels: &[BcLevel],
     format: BcFormat,
 ) {
-    let (pixel_x, pixel_y) = atlas.pixel_offset(grid_x, grid_y);
-    for (mip_level, blocks) in (0u32..).zip(levels) {
+    let (x, y) = atlas.pixel_offset(grid_x, grid_y);
+    let write = |mip_level: u32, blocks, data| {
         let origin = wgpu::Origin3d {
-            x: pixel_x >> mip_level,
-            y: pixel_y >> mip_level,
+            x: x >> mip_level,
+            y: y >> mip_level,
             z: 0,
         };
-        write_bc_level(queue, &atlas.texture, (mip_level, origin), blocks, format);
+        write_bc_level(
+            queue,
+            &atlas.texture,
+            (mip_level, origin),
+            blocks,
+            data,
+            format,
+        );
+    };
+    write(0, (blocks_wide, blocks_high), bc_data);
+    for (mip_level, level) in (1..).zip(smaller_levels) {
+        write(
+            mip_level,
+            (level.blocks_wide, level.blocks_high),
+            &level.data,
+        );
     }
 }
 
@@ -254,7 +282,8 @@ fn write_bc_level(
     queue: &wgpu::Queue,
     texture: &wgpu::Texture,
     (mip_level, origin): (u32, wgpu::Origin3d),
-    blocks: &BcLevel,
+    (blocks_wide, blocks_high): (u32, u32),
+    data: &[u8],
     format: BcFormat,
 ) {
     queue.write_texture(
@@ -264,15 +293,15 @@ fn write_bc_level(
             origin,
             aspect: wgpu::TextureAspect::All,
         },
-        &blocks.data,
+        data,
         wgpu::TexelCopyBufferLayout {
             offset: 0,
-            bytes_per_row: Some(blocks.blocks_wide * format.bytes_per_block()),
-            rows_per_image: Some(blocks.blocks_high),
+            bytes_per_row: Some(blocks_wide * format.bytes_per_block()),
+            rows_per_image: Some(blocks_high),
         },
         wgpu::Extent3d {
-            width: blocks.blocks_wide * 4,
-            height: blocks.blocks_high * 4,
+            width: blocks_wide * 4,
+            height: blocks_high * 4,
             depth_or_array_layers: 1,
         },
     );
@@ -286,6 +315,7 @@ pub(super) fn build_bc_entry(
     grid_y: u32,
     width: u32,
     height: u32,
+    max_level: u32,
 ) -> BcTextureEntry {
     let (uv_base_x, uv_base_y) = atlas.uv_offset(grid_x, grid_y);
     let cell_uv = BC_CELL_SIZE as f32 / BC_ATLAS_SIZE as f32;
@@ -299,5 +329,6 @@ pub(super) fn build_bc_entry(
         uv_y: uv_base_y,
         uv_width: (width as f32 / BC_ATLAS_SIZE as f32).min(cell_uv),
         uv_height: (height as f32 / BC_ATLAS_SIZE as f32).min(cell_uv),
+        max_level,
     }
 }

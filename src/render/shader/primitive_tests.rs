@@ -332,16 +332,6 @@ fn unresolved_pending_textures_become_transparent() {
     );
 }
 
-/// All mip levels of a BC1 file of the cell size.
-fn empty_bc1_cell() -> Vec<u8> {
-    let size = crate::render::shader::atlas::BC_CELL_SIZE;
-    let blocks: u32 = (0..sim_texture::bc_level_count(size, size))
-        .map(|level| sim_texture::bc_level_blocks(size, size, level))
-        .map(|(wide, high)| wide * high)
-        .sum();
-    vec![0; blocks as usize * 8]
-}
-
 #[test]
 fn prepare_bc_upload_failure_keeps_path_unready_and_requests_rgba_retry() {
     let _gpu = crate::render::headless::lock_gpu_device_lifetime();
@@ -359,7 +349,12 @@ fn prepare_bc_upload_failure_keeps_path_unready_and_requests_rgba_retry() {
 
     let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8UnormSrgb);
     if crate::render::shader::atlas::is_bc_supported() {
-        let bc_blocks = empty_bc1_cell();
+        let bc_blocks = vec![
+            0u8;
+            ((crate::render::shader::atlas::BC_CELL_SIZE / 4)
+                * (crate::render::shader::atlas::BC_CELL_SIZE / 4)
+                * 8) as usize
+        ];
         let mut slot = 0usize;
         while pipeline
             .texture_atlas_mut()
@@ -385,7 +380,12 @@ fn prepare_bc_upload_failure_keeps_path_unready_and_requests_rgba_retry() {
         path: path.clone(),
         width: crate::render::shader::atlas::BC_CELL_SIZE,
         height: crate::render::shader::atlas::BC_CELL_SIZE,
-        bc_data: empty_bc1_cell().into(),
+        bc_data: Arc::<[u8]>::from(vec![
+            0u8;
+            ((crate::render::shader::atlas::BC_CELL_SIZE / 4)
+                * (crate::render::shader::atlas::BC_CELL_SIZE / 4)
+                * 8) as usize
+        ]),
         bc_format: BcFormat::Bc1,
     });
     let tracker = Arc::new(Mutex::new(super::TextureRequestTracker::default()));
@@ -484,6 +484,7 @@ fn resolved_bc_entries_remap_quad_uvs_into_bc_slot() {
         uv_y: 0.5,
         uv_width: 0.125,
         uv_height: 0.25,
+        max_level: 0,
     };
     let mut vertices = [
         QuadVertex {
@@ -522,6 +523,7 @@ fn resolved_bc_entries_remap_mask_uvs_into_bc_slot() {
         uv_y: 0.5,
         uv_width: 0.125,
         uv_height: 0.25,
+        max_level: 0,
     };
     let mut vertices = [
         QuadVertex {
@@ -563,6 +565,7 @@ fn a_mask_request_resolves_only_its_slot() {
         uv_y: 0.5,
         uv_width: 0.125,
         uv_height: 0.25,
+        max_level: 0,
     };
     let mut vertices = [QuadVertex {
         mask_tex_index: -2,

@@ -3,7 +3,10 @@ mod blp;
 pub mod logging;
 pub mod resolve;
 pub mod source_index;
-use image_blp::{convert::blp_to_image, types::BlpContent};
+use image_blp::{
+    convert::blp_to_image,
+    types::{BlpContent, BlpImage},
+};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -13,7 +16,8 @@ use std::time::{Duration, Instant};
 pub struct TextureData {
     pub width: u32,
     pub height: u32,
-    pub pixels: Arc<[u8]>, // RGBA
+    /// RGBA of level 0, then of the smaller mip levels if they were requested.
+    pub pixels: Arc<[u8]>,
 }
 
 /// Result of a BC-compressed texture load.
@@ -28,7 +32,8 @@ pub enum BcTextureFormat {
 pub struct BcTextureResult {
     pub width: u32,
     pub height: u32,
-    /// Raw BC block data of all mip levels, the largest first.
+    /// Raw BC block data of mip level 0, then of the smaller levels if they were
+    /// requested.
     pub bc_data: Arc<[u8]>,
     /// BC compression format.
     pub format: BcTextureFormat,
@@ -57,50 +62,19 @@ pub fn is_blp_file(file_path: &Path) -> bool {
     ext.eq_ignore_ascii_case("blp")
 }
 
-pub fn load_bc_texture_from_blp(
-    file_path: &Path,
-    telemetry: &mut BcLoadTelemetry,
-) -> Option<BcTextureResult> {
-    let parse_start = Instant::now();
-    let blp = blp::load(file_path).ok();
-    telemetry.parse_elapsed = parse_start.elapsed();
+/// Ends the request path of a texture that keeps the mip levels of its file. The
+/// client also makes one texture for each filter mode.
+pub const LEVELS_SUFFIX: &str = "@levels";
 
-    let blp = blp?;
-    let extract_start = Instant::now();
-    let bc_texture = bc_texture_result(blp.header.width, blp.header.height, blp.content);
-    telemetry.extract_elapsed = extract_start.elapsed();
-    bc_texture
-}
-
-pub fn bc_texture_result(width: u32, height: u32, content: BlpContent) -> Option<BcTextureResult> {
-    let (bc_data, format) = bc_texture_data(width, height, content)?;
-    Some(BcTextureResult {
-        width,
-        height,
-        bc_data,
-        format,
-    })
-}
-
-pub fn bc_texture_data(
-    width: u32,
-    height: u32,
-    content: BlpContent,
-) -> Option<(Arc<[u8]>, BcTextureFormat)> {
-    let levels = |dxtn| bc_levels(width, height, dxtn);
-    match content {
-        BlpContent::Dxt1(dxtn) => levels(dxtn).map(|bc_data| (bc_data, BcTextureFormat::Bc1)),
-        // DXT3 is BC2, not BC3. The renderer has no BC2 atlas yet, so let
-        // DXT3 fall back through the RGBA path instead of decoding alpha as BC3.
-        BlpContent::Dxt3(_) => None,
-        BlpContent::Dxt5(dxtn) => levels(dxtn).map(|bc_data| (bc_data, BcTextureFormat::Bc3)),
-        _ => None,
-    }
-}
-
-/// The mip levels of a full chain, down to 1x1.
-pub fn bc_level_count(width: u32, height: u32) -> u32 {
-    width.max(height).max(1).ilog2() + 1
+/// The mip levels that TRILINEAR uses. Block formats stop at a smaller side of 4
+/// or less, the others at 1x1.
+pub fn level_count(width: u32, height: u32, blocks: bool) -> u32 {
+    let (side, last) = if blocks {
+        (width.min(height), 4)
+    } else {
+        (width.max(height), 1)
+    };
+    1 + (0..u32::BITS).filter(|level| side >> level > last).count() as u32
 }
 
 /// The size of one mip level in blocks of 4x4 texels.
@@ -109,21 +83,72 @@ pub fn bc_level_blocks(width: u32, height: u32, level: u32) -> (u32, u32) {
     (blocks(width), blocks(height))
 }
 
-/// The blocks of a full mip chain. A file with fewer levels has no BC result: the
-/// RGBA path makes its levels, and the renderer cannot encode blocks.
-fn bc_levels(
-    width: u32,
-    height: u32,
-    dxtn: image_blp::types::direct::dxtn::BlpDxtn,
-) -> Option<Arc<[u8]>> {
-    let mut chain = Vec::new();
-    for level in 0..bc_level_count(width, height) {
-        let (blocks_wide, blocks_high) = bc_level_blocks(width, height, level);
-        let size = blocks_wide as usize * blocks_high as usize * dxtn.format.block_size();
-        let image = dxtn.images.get(level as usize)?;
-        chain.extend_from_slice(image.content.get(..size)?);
+/// The blocks of all levels, the largest first. Ends at the first absent level.
+fn bc_file_levels(blp: &BlpImage) -> Option<Arc<[u8]>> {
+    let (BlpContent::Dxt1(dxtn) | BlpContent::Dxt5(dxtn)) = &blp.content else {
+        return None;
+    };
+    let (width, height) = (blp.header.width, blp.header.height);
+    let levels = (0..level_count(width, height, true)).map_while(|level| {
+        let (wide, high) = bc_level_blocks(width, height, level);
+        let size = wide as usize * high as usize * dxtn.format.block_size();
+        dxtn.images.get(level as usize)?.content.get(..size)
+    });
+    let chain = levels.collect::<Vec<_>>().concat();
+    (!chain.is_empty()).then(|| chain.into())
+}
+
+pub fn load_bc_texture_from_blp(
+    file_path: &Path,
+    all_levels: bool,
+    telemetry: &mut BcLoadTelemetry,
+) -> Option<BcTextureResult> {
+    let parse_start = Instant::now();
+    let blp = blp::load(file_path).ok();
+    telemetry.parse_elapsed = parse_start.elapsed();
+
+    let blp = blp?;
+    let extract_start = Instant::now();
+    let chain = all_levels.then(|| bc_file_levels(&blp)).flatten();
+    let bc_texture = bc_texture_result(blp.header.width, blp.header.height, blp.content);
+    telemetry.extract_elapsed = extract_start.elapsed();
+    bc_texture.map(|texture| BcTextureResult {
+        bc_data: chain.unwrap_or(texture.bc_data),
+        ..texture
+    })
+}
+
+pub fn bc_texture_result(width: u32, height: u32, content: BlpContent) -> Option<BcTextureResult> {
+    let (bc_data, format) = bc_texture_data(content)?;
+    Some(BcTextureResult {
+        width,
+        height,
+        bc_data,
+        format,
+    })
+}
+
+pub fn bc_texture_data(content: BlpContent) -> Option<(Arc<[u8]>, BcTextureFormat)> {
+    match content {
+        BlpContent::Dxt1(dxtn) => {
+            first_bc_image(dxtn).map(|bc_data| (bc_data, BcTextureFormat::Bc1))
+        }
+        // DXT3 is BC2, not BC3. The renderer has no BC2 atlas yet, so let
+        // DXT3 fall back through the RGBA path instead of decoding alpha as BC3.
+        BlpContent::Dxt3(_) => None,
+        BlpContent::Dxt5(dxtn) => {
+            first_bc_image(dxtn).map(|bc_data| (bc_data, BcTextureFormat::Bc3))
+        }
+        _ => None,
     }
-    Some(chain.into())
+}
+
+fn first_bc_image(dxtn: image_blp::types::direct::dxtn::BlpDxtn) -> Option<Arc<[u8]>> {
+    let image = dxtn.images.into_iter().next()?;
+    if image.content.is_empty() {
+        return None;
+    }
+    Some(Arc::<[u8]>::from(image.content))
 }
 
 /// Normalize a WoW texture path.
@@ -174,9 +199,24 @@ pub fn fix_1bit_alpha(pixels: &mut [u8]) {
     }
 }
 
-/// Load texture data from a file.
+/// Straight RGBA of the levels after level 0. Ends at the first absent level.
+fn smaller_rgba_levels(blp: &BlpImage) -> Vec<u8> {
+    let blocks = matches!(
+        blp.content,
+        BlpContent::Dxt1(_) | BlpContent::Dxt3(_) | BlpContent::Dxt5(_)
+    );
+    let count = level_count(blp.header.width, blp.header.height, blocks) as usize;
+    (1..count.min(blp.image_count()))
+        .map_while(|level| blp_to_image(blp, level).ok())
+        .flat_map(|image| image.to_rgba8().into_raw())
+        .collect()
+}
+
+/// Load texture data from a file. `all_levels` adds the smaller mip levels of a
+/// BLP file after the pixels of level 0.
 pub fn load_texture_file(
     path: &Path,
+    all_levels: bool,
 ) -> Result<TextureData, Box<dyn std::error::Error + Send + Sync>> {
     if !path.is_file() {
         return Err(format!("texture path is not a file: {}", path.display()).into());
@@ -195,6 +235,9 @@ pub fn load_texture_file(
         let width = rgba.width();
         let height = rgba.height();
         let mut pixels = rgba.into_raw();
+        if all_levels {
+            pixels.extend(smaller_rgba_levels(&blp));
+        }
         // Fix 1-bit alpha: image-blp decodes 1-bit alpha as literal 0/1 byte values
         // instead of 0/255. Remap any alpha > 0 to 255 for correct rendering.
         fix_1bit_alpha(&mut pixels);

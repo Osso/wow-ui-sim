@@ -153,20 +153,17 @@ fn renderer_retries_bc_after_non_bc_source_is_replaced() {
     let request = "interface/addons/f1/media/logo";
     assert!(manager.load_bc(request).is_none());
     // Concrete BLP2: direct DXT1, 4x4, palette padding required by image-blp,
-    // three eight-byte mips following the 148-byte header and 1024-byte palette.
+    // one eight-byte mip following the 148-byte header and 1024-byte palette.
     const MIP_OFFSET: usize = 148 + 1024;
-    let mut blp = vec![0u8; MIP_OFFSET + 24];
+    let mut blp = vec![0u8; MIP_OFFSET + 8];
     blp[..4].copy_from_slice(b"BLP2");
     blp[4..8].copy_from_slice(&1u32.to_le_bytes());
     blp[8] = 2;
     blp[11] = 1;
     blp[12..16].copy_from_slice(&4u32.to_le_bytes());
     blp[16..20].copy_from_slice(&4u32.to_le_bytes());
-    for level in 0..3 {
-        let offset = (MIP_OFFSET + 8 * level) as u32;
-        blp[20 + 4 * level..][..4].copy_from_slice(&offset.to_le_bytes());
-        blp[84 + 4 * level..][..4].copy_from_slice(&8u32.to_le_bytes());
-    }
+    blp[20..24].copy_from_slice(&(MIP_OFFSET as u32).to_le_bytes());
+    blp[84..88].copy_from_slice(&8u32.to_le_bytes());
     blp[MIP_OFFSET..].fill(0xaa);
     image_blp::parser::load_blp_from_buf(&blp).expect("valid BC fixture");
     fs::write(root.path().join("F1/Media/Logo.blp"), blp).unwrap();
@@ -175,7 +172,7 @@ fn renderer_retries_bc_after_non_bc_source_is_replaced() {
         .expect("new higher-priority BLP must replace non-BC decision");
     assert_eq!((loaded.width, loaded.height), (4, 4));
     assert_eq!(loaded.format, BcTextureFormat::Bc1);
-    assert_eq!(&*loaded.bc_data, &[0xaa; 24]);
+    assert_eq!(&*loaded.bc_data, &[0xaa; 8]);
 }
 
 #[test]

@@ -570,7 +570,7 @@ fn apply_rgba_entry(
         axis(entry.uv_x, entry.uv_width, entry.original_width),
         axis(entry.uv_y, entry.uv_height, entry.original_height),
     ];
-    remap_pending_vertices(vertices, entry.tex_index(), axes);
+    remap_pending_vertices(vertices, entry.tex_index(), entry.max_level, axes);
 }
 
 fn apply_bc_entry(
@@ -581,18 +581,20 @@ fn apply_bc_entry(
         UvRemap::bc_axis(entry.uv_x, entry.uv_width, entry.original_width),
         UvRemap::bc_axis(entry.uv_y, entry.uv_height, entry.original_height),
     ];
-    remap_pending_vertices(vertices, entry.tex_index(), axes);
+    remap_pending_vertices(vertices, entry.tex_index(), entry.max_level, axes);
 }
 
 /// Point the pending vertices at their atlas entry, one `UvRemap` per axis.
 fn remap_pending_vertices(
     vertices: &mut [crate::render::QuadVertex],
     tex_index: i32,
+    max_level: u32,
     axes: [UvRemap; 2],
 ) {
     for vertex in vertices.iter_mut().filter(|vertex| vertex.tex_index == -2) {
         let nearest = vertex.flags & crate::render::shader::FLAG_NEAREST != 0;
         vertex.tex_index = tex_index;
+        vertex.flags |= max_level << crate::render::shader::MAX_LEVEL_SHIFT;
         vertex.tex_coords = std::array::from_fn(|i| {
             remap_entry_uv(vertex.tex_coords[i], axes[i].with_nearest(nearest))
         });

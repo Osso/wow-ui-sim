@@ -493,7 +493,7 @@ fn resolve_path_ignores_directories() {
 fn load_texture_file_rejects_directories_before_image_decode() {
     let temp_dir = TempDir::new().unwrap();
 
-    let err = load_texture_file(temp_dir.path()).expect_err("directory should not decode");
+    let err = load_texture_file(temp_dir.path(), false).expect_err("directory should not decode");
 
     assert!(
         err.to_string().contains("texture path is not a file"),
@@ -501,48 +501,41 @@ fn load_texture_file_rejects_directories_before_image_decode() {
     );
 }
 
-fn test_dxtn(levels: &[Vec<u8>], format: DxtnFormat) -> BlpDxtn {
-    let images = levels.iter().cloned();
+fn test_dxtn(content: Vec<u8>, format: DxtnFormat) -> BlpDxtn {
     BlpDxtn {
         format,
         cmap: Vec::new(),
-        images: images.map(|content| DxtnImage { content }).collect(),
+        images: vec![DxtnImage { content }],
     }
 }
 
 #[test]
 fn bc_texture_result_maps_supported_dxt_formats() {
-    // The second level has eight bytes after its block.
-    let levels = [vec![0x11; 8], vec![0x22; 16], vec![0x33; 8]];
-    let dxt1 = bc_texture_result(4, 4, BlpContent::Dxt1(test_dxtn(&levels, DxtnFormat::Dxt1)))
-        .expect("DXT1 content should map to a BC texture result");
+    let dxt1 = bc_texture_result(
+        4,
+        4,
+        BlpContent::Dxt1(test_dxtn(vec![0x11; 8], DxtnFormat::Dxt1)),
+    )
+    .expect("DXT1 content should map to a BC texture result");
     assert_eq!(dxt1.format, BcTextureFormat::Bc1);
-    let expected = [[0x11u8; 8], [0x22; 8], [0x33; 8]].concat();
-    assert_eq!(dxt1.bc_data.as_ref(), expected);
+    assert_eq!(dxt1.bc_data.as_ref(), [0x11; 8]);
 
-    let levels = [vec![1; 64], vec![2; 16], vec![3; 16], vec![4; 16]];
-    let dxt5 = bc_texture_result(8, 8, BlpContent::Dxt5(test_dxtn(&levels, DxtnFormat::Dxt5)))
-        .expect("DXT5 content should map to a BC texture result");
+    let dxt5 = bc_texture_result(
+        8,
+        8,
+        BlpContent::Dxt5(test_dxtn(vec![0x33; 16], DxtnFormat::Dxt5)),
+    )
+    .expect("DXT5 content should map to a BC texture result");
     assert_eq!(dxt5.format, BcTextureFormat::Bc3);
-    assert_eq!(dxt5.bc_data.as_ref(), levels.concat());
-}
-
-#[test]
-fn bc_texture_result_rejects_a_file_without_all_mip_levels() {
-    let levels = [vec![1; 32], vec![2; 8], vec![3; 8], vec![4; 8]];
-    let result = |levels: &[Vec<u8>]| {
-        bc_texture_result(8, 8, BlpContent::Dxt1(test_dxtn(levels, DxtnFormat::Dxt1)))
-    };
-
-    assert!(result(&levels).is_some());
-    assert!(result(&levels[..1]).is_none(), "one level");
-    assert!(result(&levels[..3]).is_none(), "no 1x1 level");
 }
 
 #[test]
 fn bc_texture_result_rejects_dxt3_without_bc2_support() {
-    let levels = [vec![1; 64], vec![2; 16], vec![3; 16], vec![4; 16]];
-    let dxt3 = bc_texture_result(8, 8, BlpContent::Dxt3(test_dxtn(&levels, DxtnFormat::Dxt3)));
+    let dxt3 = bc_texture_result(
+        8,
+        8,
+        BlpContent::Dxt3(test_dxtn(vec![0x22; 16], DxtnFormat::Dxt3)),
+    );
 
     assert!(dxt3.is_none());
 }
@@ -550,19 +543,20 @@ fn bc_texture_result_rejects_dxt3_without_bc2_support() {
 #[test]
 fn bc_texture_result_rejects_empty_and_unsupported_content() {
     assert!(
-        bc_texture_result(4, 4, BlpContent::Dxt1(test_dxtn(&[], DxtnFormat::Dxt1)),).is_none(),
+        bc_texture_result(
+            4,
+            4,
+            BlpContent::Dxt1(test_dxtn(Vec::new(), DxtnFormat::Dxt1)),
+        )
+        .is_none(),
         "DXT content without mip data should be ignored"
     );
 
     assert!(
-        bc_texture_data(
-            4,
-            4,
-            BlpContent::Raw3(image_blp::types::BlpRaw3 {
-                cmap: Vec::new(),
-                images: Vec::new(),
-            }),
-        )
+        bc_texture_data(BlpContent::Raw3(image_blp::types::BlpRaw3 {
+            cmap: Vec::new(),
+            images: Vec::new(),
+        }))
         .is_none(),
         "non-BC BLP content should stay on the RGBA path"
     );

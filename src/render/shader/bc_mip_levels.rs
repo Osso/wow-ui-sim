@@ -1,13 +1,13 @@
-//! The mip levels of one BC atlas cell, made from the levels of the file.
+//! The smaller mip levels of one BC atlas cell, made from the levels of the file.
 //!
 //! The blocks are not encoded again. A cell gets one more block after the right
 //! and bottom edge, and texels outside the level repeat its edge texel, so
 //! filtering at an edge reads the colour of that edge.
 
 use super::atlas_bc::{BC_CELL_SIZE, BcFormat};
-use sim_texture::{bc_level_blocks, bc_level_count};
+use sim_texture::{bc_level_blocks, level_count};
 
-/// The levels of a BC atlas: down to one block for each cell, so two cells never
+/// The levels of a BC atlas with mip levels: down to one block for each cell, so two cells never
 /// share a block.
 pub(super) const BC_MIP_LEVEL_COUNT: u32 = (BC_CELL_SIZE / 4).ilog2() + 1;
 
@@ -28,44 +28,31 @@ struct SourceLevel<'a> {
     data: &'a [u8],
 }
 
-/// All levels of a cell for a file whose `chain` holds each level down to 1x1.
-/// The levels after 1x1 repeat it. `None` if the chain is too short.
-pub(super) fn cell_levels(
-    width: u32,
-    height: u32,
-    chain: &[u8],
-    format: BcFormat,
-) -> Option<Vec<BcLevel>> {
-    let sources = source_levels(width, height, chain, format)?;
-    let last = sources.last()?;
-    let levels = (0..BC_MIP_LEVEL_COUNT).map(|level| {
-        let source = sources.get(level as usize).unwrap_or(last);
-        extend_level(source, (BC_CELL_SIZE / 4) >> level, format)
-    });
-    Some(levels.collect())
-}
-
-fn source_levels(
+/// The levels of a cell after level 0, as many as `chain` holds.
+pub(super) fn smaller_levels(
     width: u32,
     height: u32,
     mut chain: &[u8],
     format: BcFormat,
-) -> Option<Vec<SourceLevel<'_>>> {
-    let mut levels = Vec::new();
-    for level in 0..bc_level_count(width, height) {
+) -> Vec<BcLevel> {
+    let sources = (0..level_count(width, height, true)).map_while(|level| {
         let (blocks_wide, blocks_high) = bc_level_blocks(width, height, level);
         let size = (blocks_wide * blocks_high * format.bytes_per_block()) as usize;
         let (data, rest) = chain.split_at_checked(size)?;
         chain = rest;
-        levels.push(SourceLevel {
-            width: (width >> level).max(1),
-            height: (height >> level).max(1),
+        Some(SourceLevel {
+            width: width >> level,
+            height: height >> level,
             blocks_wide,
             blocks_high,
             data,
-        });
-    }
-    Some(levels)
+        })
+    });
+    (0..)
+        .zip(sources)
+        .skip(1)
+        .map(|(level, source)| extend_level(&source, (BC_CELL_SIZE / 4) >> level, format))
+        .collect()
 }
 
 fn extend_level(source: &SourceLevel<'_>, cell_blocks: u32, format: BcFormat) -> BcLevel {

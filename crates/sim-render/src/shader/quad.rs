@@ -22,9 +22,9 @@ pub const FLAG_MASK_LUMINANCE: u32 = 0x800;
 /// Flag bit: sample the texel that holds the UV (`filterMode` NEAREST).
 pub const FLAG_NEAREST: u32 = 0x1000;
 
-/// Flag bit: mix two mip levels (`filterMode` TRILINEAR). Without it a smaller
-/// picture draws the nearest level.
-pub const FLAG_TRILINEAR: u32 = 0x8000;
+/// The last mip level of the texture in four bits, written with the atlas UVs. It is
+/// above 0 only for a `filterMode` TRILINEAR request of a file with smaller levels.
+pub const MAX_LEVEL_SHIFT: u32 = 15;
 
 /// Border colour of a clamping wrap mode in two bits: 0 none, 1 black, 2
 /// transparent black, 3 white. A bordered quad holds in `local_uv` the distance

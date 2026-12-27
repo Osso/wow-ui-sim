@@ -794,8 +794,8 @@ mod colour_tests;
 mod sampler_tests;
 
 #[cfg(test)]
-#[path = "headless_bc_mip_tests.rs"]
-mod bc_mip_tests;
+#[path = "headless_mip_level_tests.rs"]
+mod mip_level_tests;
 
 #[cfg(test)]
 #[path = "headless_atlas_edge_tests.rs"]

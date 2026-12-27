@@ -26,7 +26,8 @@ The tests of this spec were written without a build and have not run, so no item
 
 - [ ] A `CLAMP` + `LINEAR` quad has no sampling flag, and its vertices do not change.
 - [ ] `NEAREST` draws the colour of the texel that holds the sample point.
-- [ ] A smaller picture draws one mip level, the nearest, with `LINEAR`, and a mix of two levels with `TRILINEAR` (request VERIFIED, meaning in Direct3D INFERRED).
+- [ ] `LINEAR` and `NEAREST` draw level 0, also in a smaller picture. `TRILINEAR` draws a mix of two [mip levels](bc-mip-levels.md) of the file, with anisotropy 1 (answer 367).
+- [ ] The filter belongs to the quad: one frame can draw a file with and without its smaller levels.
 - [ ] `CLAMPTOBLACK` draws (0,0,0,1), `CLAMPTOBLACKADDITIVE` (0,0,0,0) and `CLAMPTOWHITE` white outside the file.
 
 ## Implementation inventory
@@ -46,7 +47,7 @@ The tests of this spec were written without a build and have not run, so no item
 - `tests/methods_texture.rs` (`test_set_atlas_unknown`)
 - `crates/sim-gui/src/iced_app/quad_builders_sampling.rs`
 - `src/render/headless_sampler_tests.rs`
-- `src/render/headless_bc_mip_tests.rs`
+- `src/render/headless_mip_level_tests.rs`
 - `crates/sim-gui/src/iced_app/issue89_render_tests.rs` (`reversed_tex_coords_with_a_border_mirror_the_file`)
 
 ## Known gaps
@@ -57,8 +58,7 @@ The tests of this spec were written without a build and have not run, so no item
 - [ ] A crop or atlas member does not sample its neighbour texels outside 0..1.
 - [ ] One quad takes one border colour: `hWrapMode` first (INFERRED).
 - [ ] Filtering is in linear light: a 50% blend of black and white shows byte 188.
-- [ ] A file with one level gets levels made by the simulator, where the client draws level 0 with `LINEAR` and `TRILINEAR`. Glyph textures have one level. See [mip levels](bc-mip-levels.md).
-- [ ] `NEAREST` draws level 0 of a smaller picture, the client the nearest level.
+- [ ] A tiled or sliced `TRILINEAR` texture draws level 0: its pieces are cut from level 0.
 - [ ] Button state slots draw from the parent's `normal_texture`/`pushed_texture`, without wrap modes or filter.
 - [ ] Lua `CreateTexture(..., template)` applies no template wrap modes.
 - [ ] No getter reports the wrap modes or the filter.

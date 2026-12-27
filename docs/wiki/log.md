@@ -1,3 +1,7 @@
+## [2026-12-27] fix | Mip levels only for TRILINEAR
+
+`LINEAR` and `NEAREST` draw level 0 of a smaller picture, as the client does (answer 367). `TRILINEAR` mixes two levels of the file. The simulator makes no levels. See [mip levels](../specs/bc-mip-levels.md) and [rendering pipeline](systems/rendering-pipeline.md).
+
 ## [2026-12-25] implementation | Native method lists for widget types
 
 On six clients an object has only the methods that the native list of its type has ([rule](../specs/method-surface-baselines.md)). Wrath has no list and keeps its hand-written exclusions. Not compiled yet when this entry was written.

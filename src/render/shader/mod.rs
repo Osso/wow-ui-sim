@@ -28,7 +28,7 @@ pub use quad::FLAG_CIRCLE_CLIP;
 pub use quad::FLAG_DESATURATE;
 pub use quad::FLAG_MASK_LUMINANCE;
 pub use quad::FLAG_NEAREST;
-pub use quad::FLAG_TRILINEAR;
+pub use quad::MAX_LEVEL_SHIFT;
 pub use quad::{BlendMode, FrameQuadSnapshot, QuadBatch, QuadVertex, TextureRequest};
 pub use quad_batch_extras::ThreeSlicePathParams;
 pub use quad_nine_slice::NineSliceTextures;
