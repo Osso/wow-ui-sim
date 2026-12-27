@@ -273,8 +273,8 @@ fn values(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(all(test, modern_retail_api))]
 mod usage_tests;
 
-#[cfg(feature = "retail-12-1-5")]
-#[cfg(test)]
+/// The R88y publication flags are Retail measurements; PTR publishes ordinary functions only.
+#[cfg(all(test, feature = "client-retail", feature = "retail-12-1-5"))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
