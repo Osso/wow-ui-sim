@@ -998,7 +998,7 @@ fn spell_tick_time_value(spell_id: u32, effect_index: u32) -> Option<f64> {
     // the constant 1 must never render (audit-61 rank 2).
     #[cfg(feature = "client-wowforever")]
     if ACTIVE == ClientProfile::WowForever {
-        return forever_effects::tick_period(spell_id, effect_index);
+        return crate::spell_amounts::tick_period(spell_id, effect_index);
     }
     Some(spell_tick_time(spell_id, effect_index))
 }
