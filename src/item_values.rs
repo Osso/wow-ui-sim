@@ -60,14 +60,8 @@ fn reads_the_row() -> bool {
     )
 }
 
-/// `QualityModifier` changes the damage per second, which is at least 1 after it. The order and the single
-/// precision are of the client (answer 379): 17103 has a minimum of 63.999996.
-fn with_modifier(damage: f32, delay_ms: u16, modifier: f32) -> f32 {
-    let per_second = 1000.0 / f32::from(delay_ms);
-    (per_second * damage + modifier).max(1.0) / per_second
-}
-
-/// The modifier of a weapon that has a delay.
+/// The modifier of a weapon that has a delay. It changes the damage per second, which is at least 1 after
+/// it. The row and the tables go back to the damage in different orders, and the shown numbers can differ.
 fn modifier_of(id: u32, class: u8, delay_ms: u16) -> Option<f32> {
     let modifier = client_table().modifier(id);
     (class == WEAPON && delay_ms != 0 && modifier != 0.0).then_some(modifier)

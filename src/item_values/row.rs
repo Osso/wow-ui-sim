@@ -1,6 +1,6 @@
 //! The finished numbers of the item row (answers 379 and 380).
 
-use super::{Damage, ItemValues, modifier_of, with_modifier};
+use super::{Damage, ItemValues, modifier_of};
 use sim_data_profile::item_value_table::{RowDamage, client_table};
 
 pub(super) fn with_row_values(values: ItemValues, id: u32) -> ItemValues {
@@ -14,6 +14,12 @@ pub(super) fn with_row_values(values: ItemValues, id: u32) -> ItemValues {
         armor: client_table().row_armor(id).map_or(0, i32::from),
         ..values
     }
+}
+
+/// VERIFIED (answer 379): the order and the single precision. 17103 has a minimum of 63.999996.
+fn with_modifier(damage: f32, delay_ms: u16, modifier: f32) -> f32 {
+    let per_second = 1000.0 / f32::from(delay_ms);
+    (per_second * damage + modifier).max(1.0) / per_second
 }
 
 /// Only the first damage has the modifier.

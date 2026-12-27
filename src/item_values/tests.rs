@@ -106,6 +106,7 @@ fn retail_shows_the_tables_and_the_block_of_the_armor() {
 }
 
 /// The maximum of 19019 is 115.00001; a true ceil would show 116.
+/// The minimum of 21413 is 32 only in the order of the tables; the order of the row gives 31.
 /// `Flags_4` 0x100 of 3851 takes a third of the one-hand damage away.
 #[cfg(feature = "client-wowforever")]
 #[test]
@@ -122,6 +123,10 @@ fn forever_shows_its_tables_and_its_block_curve() {
         (
             3851,
             &["43 - 66 Damage | Speed 3.50", "(15.6 damage per second)"],
+        ),
+        (
+            21413,
+            &["32 - 80 Damage | Speed 2.30", "(24.3 damage per second)"],
         ),
         (18042, &["Adds 17.5 damage per second"]),
         (1201, &["161 Armor", "3 Block"]),

@@ -1,6 +1,6 @@
 //! The numbers of the tables by item level (answer 369).
 
-use super::{AMMUNITION, ARMOR, Damage, ItemValues, SHIELD, modifier_of, with_modifier};
+use super::{AMMUNITION, ARMOR, Damage, ItemValues, SHIELD, modifier_of};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::ItemInfo;
 use sim_data_profile::item_value_table::{LevelTable, WeaponRow, client_table};
@@ -49,6 +49,13 @@ fn damage(weapon: &WeaponRow, id: u32, item: &ItemInfo, level: u32) -> Damage {
         maximum: limit(average * (1.0 + half) + 0.5),
         school: weapon.school,
     }
+}
+
+/// VERIFIED (answer 381): the order and the single precision.
+fn with_modifier(damage: f32, delay_ms: u16, modifier: f32) -> f32 {
+    let per_second = 1000.0 / f32::from(delay_ms);
+    let changed = (per_second * damage + modifier).max(1.0);
+    (changed * (1.0 / per_second)).max(1.0)
 }
 
 /// 0 without a table: the damage is then 1 (VERIFIED for thrown weapons of Mists and Retail).

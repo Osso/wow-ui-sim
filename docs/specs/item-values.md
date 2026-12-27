@@ -18,7 +18,7 @@ VERIFIED and INFERRED name the clean room answers 366, 369 and 379 to 381. Where
 
 ## Row
 
-- All calculation is in single precision. `QualityModifier` is added to the damage per second of the first damage, which is then at least 1. The result is not rounded.
+- All calculation is in single precision. `QualityModifier` is added to the damage per second of the first damage, which is then at least 1. The way back is a division by k = 1000 / delay (VERIFIED, answer 379), not the product of the tables. The product would show other numbers for Era 18842, 21407 and 216884 and Wrath 18842 and 25836. The result is not rounded.
 - Shown minimum: cut. Shown maximum: 0.99995 is added, then cut. Damage per second: the average of the shown numbers of all damages x 999.99994 / delay, with one decimal; a delay of 0 gives 0.
 - Each damage has the school of its place in `Item.DamageType_N`. Damages after the first shown one use the `PLUS_` strings.
 - Wowhead rounds to the nearest number, so a difference of 1 is possible. Example: 17103 is 63 - 140 and 42.3 here, 64 - 140 and 42.5 there.
@@ -27,7 +27,7 @@ VERIFIED and INFERRED name the clean room answers 366, 369 and 379 to 381. Where
 
 ## Tables
 
-- Average = damage per second x delay / 1000; the limits are `average x (1 - variance / 2)`, cut, and `average x (1 + variance / 2) + 0.5`, cut, each at least 1. Then the modifier.
+- Average = damage per second x delay / 1000; the limits are `average x (1 - variance / 2)`, cut, and `average x (1 + variance / 2) + 0.5`, cut, each at least 1. Then the modifier: k = 1000 / delay; v = k x limit + modifier, at least 1; result = v x (1 / k), at least 1 (VERIFIED, answer 381).
 - The slot, the subclass and the caster flag (`Flags_1` 0x200) select the table (answer 369, A4). A weapon without a table has a damage of 1; VERIFIED for thrown weapons of Mists and Retail.
 - Quality 7 reads the column of quality 3. A level above the table reads the last row.
 - Forever: `Flags_4` 0x100 takes a third of the one-hand value away. Ammunition has its own table, without the delay.
