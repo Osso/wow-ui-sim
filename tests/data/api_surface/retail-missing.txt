@@ -25,11 +25,6 @@ C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
-C_AuthChallenge.Cancel # not-yet
-C_AuthChallenge.DidChallengeSucceed # not-yet
-C_AuthChallenge.OnTabPressed # not-yet
-C_AuthChallenge.SetFrame # not-yet
-C_AuthChallenge.Submit # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet

@@ -205,6 +205,7 @@ pub mod c_artifact_ui;
 pub(crate) mod c_assisted_combat_action;
 #[cfg(feature = "aura-containers")]
 pub mod c_aura_container_util;
+pub mod c_auth_challenge;
 pub mod c_auto_complete;
 pub mod c_azerite_empowered_item;
 pub mod c_azerite_essence;

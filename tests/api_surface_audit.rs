@@ -15,6 +15,11 @@ const CATEGORIES: [&str; 2] = ["intentionally-unsupported", "not-yet"];
 const WORKAROUND: &str = "not-yet: temporary Lua workaround";
 // Keep secure behavior gaps listed until their original consumers have RED/GREEN proof.
 const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
+    "C_AuthChallenge.Cancel",
+    "C_AuthChallenge.DidChallengeSucceed",
+    "C_AuthChallenge.OnTabPressed",
+    "C_AuthChallenge.SetFrame",
+    "C_AuthChallenge.Submit",
     "C_CombatLogSecure.GetEntryCount",
     "C_PingSecure.DisplayError",
     "C_PingSecure.SendHitTestPing",
