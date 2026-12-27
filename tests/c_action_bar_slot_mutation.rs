@@ -10,6 +10,18 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("env")
 }
 
+/// The stock `ActionButton.lua` of Mists, Era and Anniversary names it, but the clients do not have
+/// it (clean room 353). No stock Wrath file uses `C_ActionBar`.
+#[cfg(not(modern_retail_api))]
+#[test]
+fn put_action_in_slot_is_absent_on_classic_clients() {
+    assert!(
+        env()
+            .eval::<bool>("return C_ActionBar.PutActionInSlot == nil")
+            .unwrap()
+    );
+}
+
 #[test]
 fn force_update_action_fires_event_for_slot() {
     let env = env();

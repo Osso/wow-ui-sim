@@ -7,7 +7,7 @@ use super::targeting::{is_harmful_action, is_helpful_action};
 use super::*;
 #[cfg(not(feature = "client-wrath"))]
 use crate::c_api::action_range_check::enable_action_range_check;
-#[cfg(any(modern_retail_api, feature = "client-wrath"))]
+#[cfg(modern_retail_api)]
 use crate::lua_api::globals::inventory_verbs::put_action_in_slot;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
@@ -80,8 +80,8 @@ const COOLDOWN_SLOT_METHODS: &[ActionBarMethod] = &[
 ];
 
 const SLOT_MUTATION_METHODS: &[ActionBarMethod] = &[
-    // Mists, Era and Anniversary do not have this name (clean room 353 and the wowless lists).
-    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
+    // The classic clients do not have this name (clean room 353 and the wowless lists).
+    #[cfg(modern_retail_api)]
     ("PutActionInSlot", put_action_in_slot),
     ("ForceUpdateAction", force_update_action),
     ("GetProfessionQualityInfo", get_profession_quality_info),

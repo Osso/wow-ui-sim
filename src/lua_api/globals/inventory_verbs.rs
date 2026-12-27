@@ -806,7 +806,7 @@ fn place_action(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `C_ActionBar.PutActionInSlot(slotID)` — the same native place function as `PlaceAction`
 /// (VERIFIED on Retail, PTR and Forever, clean room 353). The other clients do not have it.
-#[cfg(any(modern_retail_api, feature = "client-wrath"))]
+#[cfg(modern_retail_api)]
 pub(crate) fn put_action_in_slot(state: &mut LuaState) -> LuaResult<u32> {
     place_at_requested_slot(state, "PutActionInSlot")
 }

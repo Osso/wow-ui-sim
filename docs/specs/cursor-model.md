@@ -46,7 +46,7 @@ VERIFIED (WM46): the mode names and the PickupAction rule that the slot's conten
 - [ ] A slot out of range changes nothing: 1–180 on Retail and Mists, 1–360 on PTR and Forever.
 - [ ] `PickupAction` with a held action swaps too. VERIFIED for Retail; PTR and Forever have the same call; Mists UNKNOWN.
 - [ ] Mists has no branch for a held pet ability: it stays on the cursor.
-- [ ] `C_ActionBar.PutActionInSlot` takes one slot and gives no result. **Do not add it on Mists, Era or Anniversary:** the name is absent from the Mists and Era clients (VERIFIED) and from the wowless lists of all three. The stock `ActionButton.lua:1371` calls it there only in the quick keybind mode with something on the cursor, and the real client then has the same error.
+- [ ] `C_ActionBar.PutActionInSlot` takes one slot and gives no result. **Do not add it on Mists, Era, Anniversary or Wrath:** the name is absent from the Mists and Era clients (VERIFIED) and from the wowless lists of Mists, Era and Anniversary, and no stock Wrath file uses `C_ActionBar` (VERIFIED). The stock `ActionButton.lua:1371` of Mists, Era and Anniversary calls it only in the quick keybind mode with something on the cursor, and the real client then has the same error.
 
 ### Merchant cursor contract (R37, answer 130)
 
@@ -152,6 +152,7 @@ UNKNOWN: native invalid-location behavior, hover interaction with the display se
 - `tests/cursor_model_api.rs` — Retail cursor modes, projections, and clear/place events.
 - `tests/tooltip_hover.rs` — original equipment tooltip reports two slot locations, its leave handler clears the current location, and recipient trade hover scripts switch the trade hover flag.
 - `tests/action_swap.rs` — place, swap, same action, deleted macro, refused content and slot range on six clients.
+- `tests/c_action_bar_slot_mutation.rs` — `PutActionInSlot` is absent on the classic clients.
 - `tests/action_bar_drag.rs` — PTR ActionButton drag, swap, security, locking, tuple, and slot-range behavior.
 - `tests/merchant_cursor.rs` — PTR and Retail merchant pickup projection, index handling, clear behavior, and PTR PlaceAction behavior.
 

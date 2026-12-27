@@ -258,18 +258,3 @@ fn put_action_in_slot_swaps_as_place_action_does() {
     assert_eq!(slot(&env, SLOT), format!("spell:{HAMMER}"));
     assert_eq!(cursor(&env), format!("spell:{SHIELD}"));
 }
-
-/// The stock `ActionButton.lua` of these clients names it, but the clients do not have it.
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
-#[test]
-fn put_action_in_slot_is_absent() {
-    assert!(
-        env()
-            .eval::<bool>("return C_ActionBar.PutActionInSlot == nil")
-            .unwrap()
-    );
-}
