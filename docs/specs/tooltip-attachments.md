@@ -58,6 +58,7 @@ Clean room answer 337: **VERIFIED** on Mists, **INFERRED** on Era and Anniversar
 - `tests/tooltip_texture_rows.rs`: the seven anchor ordinals with their resolved bottom edges, the setting defaults and conversions (truncation, out-of-range fallback, tint and desaturation clamps, explicit texture coordinates, zero-dimension atlas extent), and the original `TooltipDataRules.AzeriteEssenceSlot` essence-plus-border row (two attachments, outward-left maximum, bottom overflow).
 - `tests/tooltip_separator_u1.rs`: original `SocialUIUtil.AddSeparatorToTooltip` All divider and its rendered quad.
 - `tests/tooltip_text.rs`, `tests/tooltip_texture_secrecy.rs`: no appended rows.
+- `tests/tooltip_stock_rows.rs`: stock money and progress frames, and the title of `ItemRefTooltip`.
 - `tests/tooltip_template_textures.rs`: Mists, Era and Anniversary with the stock template.
 
 ## Known gaps (current cycle)
