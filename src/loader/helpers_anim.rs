@@ -2,6 +2,7 @@
 
 use super::helpers::{XML_HELPER_LOCALS, escape_lua_string, generate_scripts_code_for_target};
 use super::xml_color::lua_channels;
+use crate::lua_api::animation::AnimationType;
 
 /// Generate Lua code for creating an animation group and its child animations from XML.
 pub fn generate_animation_group_code(
@@ -225,7 +226,7 @@ fn generate_animation_code(anim: &crate::xml::AnimationXml, anim_type: &str) -> 
     layers.push(anim.clone());
     let mut code = String::from("\n        do\n");
     emit_animation_header(&mut code, anim, anim_type);
-    emit_animation_attributes(&mut code, &layers);
+    emit_animation_attributes(&mut code, &layers, AnimationType::from_str(anim_type));
     for layer in &layers {
         emit_animation_content(&mut code, layer);
     }
@@ -235,9 +236,12 @@ fn generate_animation_code(anim: &crate::xml::AnimationXml, anim_type: &str) -> 
 }
 
 /// Emit the attributes and the mixins of the nodes that the factory applies.
-pub(crate) fn generate_animation_attributes_code(layers: &[crate::xml::AnimationXml]) -> String {
+pub(crate) fn generate_animation_attributes_code(
+    layers: &[crate::xml::AnimationXml],
+    anim_type: AnimationType,
+) -> String {
     let mut code = String::from("local __anim = ...\n");
-    emit_animation_attributes(&mut code, layers);
+    emit_animation_attributes(&mut code, layers, anim_type);
     code
 }
 
@@ -263,9 +267,13 @@ fn animation_template_layers(
 
 /// Emit the attributes of all nodes (templates first), then their mixins. An XML attribute thus
 /// never calls a mixin method, and a script `method` of a template finds the last mixin.
-fn emit_animation_attributes(code: &mut String, layers: &[crate::xml::AnimationXml]) {
+fn emit_animation_attributes(
+    code: &mut String,
+    layers: &[crate::xml::AnimationXml],
+    anim_type: AnimationType,
+) {
     for layer in layers {
-        emit_animation_properties(code, layer);
+        emit_animation_properties(code, layer, anim_type);
     }
     emit_mixins(
         code,
@@ -274,10 +282,36 @@ fn emit_animation_attributes(code: &mut String, layers: &[crate::xml::AnimationX
     );
 }
 
-fn emit_animation_properties(code: &mut String, anim: &crate::xml::AnimationXml) {
-    emit_animation_common_props(code, anim);
-    emit_animation_flipbook_props(code, anim);
-    emit_animation_path_props(code, anim);
+/// Emit the attributes that an animation of this type has. A template can be of another type than
+/// the animation that inherits it; the attributes of only that other type have no effect.
+fn emit_animation_properties(
+    code: &mut String,
+    anim: &crate::xml::AnimationXml,
+    anim_type: AnimationType,
+) {
+    emit_animation_timing_props(code, anim);
+    emit_animation_target_props(code, anim);
+    match anim_type {
+        AnimationType::Alpha => emit_animation_alpha_props(code, anim),
+        AnimationType::VertexColor => emit_animation_color_props(code, anim),
+        AnimationType::FlipBook => emit_animation_flipbook_props(code, anim),
+        AnimationType::Path => emit_animation_path_props(code, anim),
+        AnimationType::Translation
+        | AnimationType::LineTranslation
+        | AnimationType::TextureCoordTranslation => emit_animation_offset_props(code, anim),
+        AnimationType::Scale | AnimationType::LineScale => {
+            emit_animation_scale_props(code, anim);
+            emit_animation_origin_props(code, anim);
+        }
+        AnimationType::Rotation => {
+            emit_num_call(code, "__anim", "SetDegrees", anim.degrees);
+            emit_animation_origin_props(code, anim);
+        }
+        AnimationType::RadialProgress | AnimationType::Animation => {}
+    }
+}
+
+fn emit_animation_origin_props(code: &mut String, anim: &crate::xml::AnimationXml) {
     if let Some(origin) = &anim.origin {
         code.push_str(&format!(
             "\n__anim:SetOrigin({}, {}, {})\n",
@@ -330,14 +364,6 @@ fn emit_animation_header(code: &mut String, anim: &crate::xml::AnimationXml, ani
     }
 }
 
-fn emit_animation_common_props(code: &mut String, anim: &crate::xml::AnimationXml) {
-    emit_animation_timing_props(code, anim);
-    emit_animation_alpha_props(code, anim);
-    emit_animation_color_props(code, anim);
-    emit_animation_transform_props(code, anim);
-    emit_animation_target_props(code, anim);
-}
-
 fn emit_animation_timing_props(code: &mut String, anim: &crate::xml::AnimationXml) {
     emit_num_call(code, "__anim", "SetDuration", anim.duration);
     if let Some(order) = anim.order {
@@ -365,7 +391,7 @@ fn emit_animation_color_props(code: &mut String, anim: &crate::xml::AnimationXml
     }
 }
 
-fn emit_animation_transform_props(code: &mut String, anim: &crate::xml::AnimationXml) {
+fn emit_animation_offset_props(code: &mut String, anim: &crate::xml::AnimationXml) {
     emit_pair_call(
         code,
         "__anim",
@@ -374,8 +400,6 @@ fn emit_animation_transform_props(code: &mut String, anim: &crate::xml::Animatio
         anim.offset_y,
         0.0,
     );
-    emit_animation_scale_props(code, anim);
-    emit_num_call(code, "__anim", "SetDegrees", anim.degrees);
 }
 
 /// VERIFIED (clean-room 140): the plain pair applies first, From second and To

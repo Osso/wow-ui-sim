@@ -3,6 +3,7 @@ use crate::loader::helpers_anim::{
     generate_animation_attributes_code, generate_animation_content_code,
     generate_animation_group_template_code, generate_animation_on_load_code,
 };
+use crate::lua_api::animation::AnimationType;
 use crate::lua_api::globals::create_frame::validate_optional_child_template;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::warnings::queue_operation_warning_state;
@@ -59,9 +60,13 @@ pub(super) fn apply_factory_template(
     state: &mut LuaState,
     template: FactoryTemplate,
     animation: Val,
+    anim_type: AnimationType,
 ) -> LuaResult<()> {
     let layers = animation_factory_layers(&template.key, &template.node);
-    let attributes = compile_template(state, &generate_animation_attributes_code(&layers))?;
+    let attributes = compile_template(
+        state,
+        &generate_animation_attributes_code(&layers, anim_type),
+    )?;
     run_template_chunk(state, attributes, animation)?;
     apply_factory_node(state, &template, animation)?;
     let on_load = compile_template(state, &generate_animation_on_load_code())?;
