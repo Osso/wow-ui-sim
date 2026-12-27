@@ -1,6 +1,8 @@
 //! The full item table of the active client, written by `tools/gen_item_catalog.py`.
 //! That file has the layout. Lookups search the bytes; nothing is loaded at start.
 
+use crate::sorted_entries::{Entries, u16_at, u32_at};
+
 const HEADER_BYTES: usize = 8;
 const RECORD_BYTES: usize = 33;
 const ITEM_ONLY_BYTES: usize = 11;
@@ -60,80 +62,58 @@ pub fn client_table() -> ItemTable {
 
 impl ItemTable {
     pub fn row(self, id: u32) -> Option<ItemRow> {
-        self.find(HEADER_BYTES, RECORD_BYTES, self.record_count(), id)
-            .map(|record| self.read_row(record))
+        self.records().first(id).map(|record| self.read_row(record))
     }
 
     /// The client has an `Item` row but no `ItemSparse` row for the ID.
     pub fn item_only_row(self, id: u32) -> Option<ItemOnlyRow> {
-        let (start, count) = (self.item_only_start(), self.item_only_count());
-        self.find(start, ITEM_ONLY_BYTES, count, id)
-            .map(|entry| ItemOnlyRow {
-                icon: self.u32_at(entry + 4),
-                inventory_type: self.bytes[entry + 8],
-                class: self.bytes[entry + 9],
-                subclass: self.bytes[entry + 10],
-            })
+        self.item_only().first(id).map(|entry| ItemOnlyRow {
+            icon: u32_at(entry, 4),
+            inventory_type: entry[8],
+            class: entry[9],
+            subclass: entry[10],
+        })
     }
 
-    fn read_row(self, record: usize) -> ItemRow {
-        let byte = |offset: usize| self.bytes[record + offset];
+    fn read_row(self, record: &[u8]) -> ItemRow {
         ItemRow {
-            name: self.name(self.u32_at(record + 4) as usize, usize::from(byte(32))),
-            icon: self.u32_at(record + 8),
-            sell_price: self.u32_at(record + 12),
-            stackable: self.u32_at(record + 16),
-            item_level: self.u16_at(record + 20),
-            required_level: self.u16_at(record + 22),
-            item_set: self.u16_at(record + 24),
-            quality: byte(26),
-            bonding: byte(27),
-            inventory_type: byte(28),
-            expansion_id: byte(29),
-            class: byte(30),
-            subclass: byte(31),
+            name: self.name(u32_at(record, 4) as usize, usize::from(record[32])),
+            icon: u32_at(record, 8),
+            sell_price: u32_at(record, 12),
+            stackable: u32_at(record, 16),
+            item_level: u16_at(record, 20),
+            required_level: u16_at(record, 22),
+            item_set: u16_at(record, 24),
+            quality: record[26],
+            bonding: record[27],
+            inventory_type: record[28],
+            expansion_id: record[29],
+            class: record[30],
+            subclass: record[31],
         }
     }
 
     fn name(self, offset: usize, length: usize) -> &'static str {
-        let start = self.item_only_start() + self.item_only_count() * ITEM_ONLY_BYTES + offset;
+        let start = self.item_only().end() + offset;
         std::str::from_utf8(&self.bytes[start..start + length]).expect("item names are UTF-8")
     }
 
-    /// Byte offset of the entry with the ID. Entries begin with their ID and are sorted by it.
-    fn find(self, start: usize, stride: usize, count: usize, id: u32) -> Option<usize> {
-        let (mut low, mut high) = (0, count);
-        while low < high {
-            let middle = low + (high - low) / 2;
-            let entry = start + middle * stride;
-            match self.u32_at(entry).cmp(&id) {
-                std::cmp::Ordering::Less => low = middle + 1,
-                std::cmp::Ordering::Greater => high = middle,
-                std::cmp::Ordering::Equal => return Some(entry),
-            }
+    fn records(self) -> Entries {
+        Entries {
+            bytes: self.bytes,
+            start: HEADER_BYTES,
+            stride: RECORD_BYTES,
+            count: u32_at(self.bytes, 0) as usize,
         }
-        None
     }
 
-    fn record_count(self) -> usize {
-        self.u32_at(0) as usize
-    }
-
-    fn item_only_count(self) -> usize {
-        self.u32_at(4) as usize
-    }
-
-    fn item_only_start(self) -> usize {
-        HEADER_BYTES + self.record_count() * RECORD_BYTES
-    }
-
-    fn u32_at(self, offset: usize) -> u32 {
-        let bytes = &self.bytes[offset..offset + 4];
-        u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])
-    }
-
-    fn u16_at(self, offset: usize) -> u16 {
-        u16::from_le_bytes([self.bytes[offset], self.bytes[offset + 1]])
+    fn item_only(self) -> Entries {
+        Entries {
+            bytes: self.bytes,
+            start: self.records().end(),
+            stride: ITEM_ONLY_BYTES,
+            count: u32_at(self.bytes, 4) as usize,
+        }
     }
 }
 
