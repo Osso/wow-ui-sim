@@ -1,4 +1,5 @@
 //! Wowless generated.apiNamespaces.table.create.genusage.arg{1,2}.toobig.
+#![cfg(not(feature = "client-wrath"))]
 
 #[test]
 fn rejects_out_of_range_array_and_node_hints() {

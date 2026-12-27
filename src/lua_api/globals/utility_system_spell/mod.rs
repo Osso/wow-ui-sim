@@ -11,6 +11,8 @@
 mod c_addon_profiler;
 mod c_addons;
 mod spell_api;
+#[cfg(not(feature = "client-wrath"))]
+mod table_library;
 mod table_util;
 
 use crate::lua_api::methods::call_function_state_multi;
@@ -843,6 +845,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> rilua::LuaResult<()> {
 }
 
 fn register_system_tables(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(not(feature = "client-wrath"))]
+    table_library::register(state)?;
     table_util::register_table_util(state)?;
     c_addons::register_c_addons(state)?;
     c_addon_profiler::register_c_addon_profiler(state)?;
