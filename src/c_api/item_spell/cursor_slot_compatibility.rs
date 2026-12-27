@@ -72,10 +72,13 @@ const UNLISTED_PROFESSION_KEY: u32 = 15;
 /// Fixed keys without a player-field comparison; their names are UNKNOWN.
 const FIXED_KEY_25_26: u32 = 5;
 const FIXED_KEY_27_29: u32 = 10;
-/// The Wrath, Era and Anniversary paper dolls have a ranged slot (slot 18).
+/// The paper dolls with a ranged slot (slot 18). VERIFIED for Forever (clean room answer 393, b).
 const HAS_RANGED_SLOT: bool = matches!(
     ACTIVE,
-    ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary
+    ClientProfile::Wrath
+        | ClientProfile::Era
+        | ClientProfile::Anniversary
+        | ClientProfile::WowForever
 );
 /// Bow, thrown, gun or wand, and relic.
 const RANGED_TYPES: [u8; 4] = [15, 25, 26, 28];
@@ -188,11 +191,7 @@ fn is_cursor_compatible(sim: &SimState, native_slot: u32, primaries: [Option<i32
 
 /// Whether the item type goes in the ranged slot (slot 18) of this client.
 pub(crate) fn goes_in_ranged_slot(inventory_type: u8) -> bool {
-    HAS_RANGED_SLOT && is_ranged_type(inventory_type)
-}
-
-pub(crate) fn is_ranged_type(inventory_type: u8) -> bool {
-    RANGED_TYPES.contains(&inventory_type)
+    HAS_RANGED_SLOT && RANGED_TYPES.contains(&inventory_type)
 }
 
 pub(crate) fn is_item_compatible(

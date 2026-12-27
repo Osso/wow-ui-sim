@@ -6,9 +6,8 @@
 use super::model::{stat_changes, supported_slots};
 use super::{ComparisonItem, ItemIdentity};
 use crate::c_api::item_descriptor::parse_bounded_item_link;
-use crate::c_api::item_spell::cursor_slot_compatibility::{goes_in_ranged_slot, is_ranged_type};
+use crate::c_api::item_spell::cursor_slot_compatibility::goes_in_ranged_slot;
 use crate::c_api::item_spell::item_equip::{dual_wield, takes_both_hands};
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::ItemKind;
 use crate::lua_api::state::SimState;
 
@@ -46,7 +45,7 @@ pub(crate) fn worn_comparison(sim: &SimState, link: &str) -> Option<WornComparis
 /// `worn_comparison` for an item ID.
 pub(super) fn worn_items_for(sim: &SimState, item_id: u32) -> Option<WornComparison> {
     let kind = sim.item_kind(item_id)?;
-    let slots = if is_compared_in_ranged_slot(kind.inventory_type) {
+    let slots = if goes_in_ranged_slot(kind.inventory_type) {
         &[RANGED]
     } else {
         supported_slots(kind.inventory_type)
@@ -62,12 +61,6 @@ pub(super) fn worn_items_for(sim: &SimState, item_id: u32) -> Option<WornCompari
         combined: false,
         in_hands: false,
     })
-}
-
-/// Forever has a ranged slot too (`INVSLOT_RANGED`), which `goes_in_ranged_slot` does not know.
-fn is_compared_in_ranged_slot(inventory_type: u8) -> bool {
-    let is_forever = matches!(ACTIVE, ClientProfile::WowForever);
-    goes_in_ranged_slot(inventory_type) || (is_forever && is_ranged_type(inventory_type))
 }
 
 /// The second worn item is the first one of the comparison. `worn` is in slot order.
@@ -95,7 +88,7 @@ impl Hands {
     /// `None` for an item that no hand holds.
     pub(super) fn of_item(sim: &SimState, item_id: u32) -> Option<Self> {
         let kind = sim.item_kind(item_id)?;
-        if is_compared_in_ranged_slot(kind.inventory_type) {
+        if goes_in_ranged_slot(kind.inventory_type) {
             return None;
         }
         let takes_both = takes_both_hands(sim, item_id, [None; 2]);
