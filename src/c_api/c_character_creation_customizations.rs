@@ -1,8 +1,15 @@
 //! R79 publisher for host-supplied or DB2-backed customization records.
 mod catalog;
+mod rules;
+mod selection;
+
+pub use rules::Selection;
+use rules::{Character, Rules};
+
 use crate::c_api::helpers::set_table_array;
+use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::methods::{
-    borrow_state, create_string_bytes, create_table, table_set, table_set_static,
+    borrow_state, borrow_state_mut, create_string_bytes, create_table, table_set, table_set_static,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
@@ -67,10 +74,20 @@ pub struct Choice {
     pub fields: Vec<(String, PublishedValue)>,
 }
 
+impl Choice {
+    fn id(&self) -> Option<i32> {
+        self.fields.iter().find_map(|(key, value)| match value {
+            PublishedValue::Number(id) if key == "id" => Some(*id as i32),
+            _ => None,
+        })
+    }
+}
+
 pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     let namespace = super::ensure_namespace(state, "C_CharacterCreation")?;
     table_set_rust_fn_static(state, namespace, "GetAvailableCustomizations", publish)?;
+    table_set_rust_fn_static(state, namespace, "SaveSeenChoices", save_seen_choices)?;
     Ok(())
 }
 
@@ -114,18 +131,56 @@ const CHOICE_FIELDS: &[&str] = &[
 ];
 
 fn publish(state: &mut LuaState) -> LuaResult<u32> {
-    let mut records = select_customization_records(state)?;
+    let records = select_customization_records(state)?;
+    push_categories(state, records)
+}
+
+fn push_categories(state: &mut LuaState, mut records: Vec<Category>) -> LuaResult<u32> {
     finalize(&mut records);
     push_sequence(state, &records, push_category);
     Ok(1)
 }
 
+/// User-approved, not native evidence: record all choices that are offered now.
+fn save_seen_choices(state: &mut LuaState) -> LuaResult<u32> {
+    let mut records = select_customization_records(state)?;
+    let ids: Vec<_> = choices_of(&mut records)
+        .filter_map(|choice| choice.id())
+        .collect();
+    borrow_state_mut(state)?
+        .barber_shop
+        .seen_choices
+        .extend(ids);
+    Ok(0)
+}
+
+fn choices_of(records: &mut [Category]) -> impl Iterator<Item = &mut Choice> {
+    let options = records
+        .iter_mut()
+        .flat_map(|category| &mut category.options);
+    options.flat_map(|option| &mut option.choices)
+}
+
 fn select_customization_records(state: &mut LuaState) -> LuaResult<Vec<Category>> {
     let supplied = borrow_state(state)?.character_customizations.clone();
     match supplied {
-        Some(records) => Ok(records),
+        Some(records) => without_seen_novelty(state, records),
         None => client_catalog(state),
     }
+}
+
+fn without_seen_novelty(state: &LuaState, mut records: Vec<Category>) -> LuaResult<Vec<Category>> {
+    let sim = borrow_state(state)?;
+    let seen = &sim.barber_shop.seen_choices;
+    for choice in choices_of(&mut records) {
+        if choice.id().is_some_and(|id| seen.contains(&id)) {
+            choice.fields.retain(|(key, _)| key != "isNew");
+            choice
+                .fields
+                .push(("isNew".into(), PublishedValue::Boolean(false)));
+        }
+    }
+    Ok(records)
 }
 
 fn client_catalog(state: &mut LuaState) -> LuaResult<Vec<Category>> {
@@ -133,8 +188,66 @@ fn client_catalog(state: &mut LuaState) -> LuaResult<Vec<Category>> {
     let Some(race) = read_creation_race_id(state)? else {
         return Ok(Vec::new());
     };
-    let sex = borrow_state(state)?.character_create_selected_sex;
-    Ok(catalog::categories_for_model(race, sex))
+    let character = {
+        let sim = borrow_state(state)?;
+        Character {
+            race,
+            sex: sim.character_create_selected_sex,
+            class: sim.character_create_selected_class_id,
+        }
+    };
+    let selection = selection::stored(state, character)?;
+    catalog_records(state, character, &selection)
+}
+
+fn catalog_records(
+    state: &LuaState,
+    character: Character,
+    selection: &Selection,
+) -> LuaResult<Vec<Category>> {
+    let sim = borrow_state(state)?;
+    Ok(catalog::categories(&Rules {
+        sim: &sim,
+        character,
+        selection,
+    }))
+}
+
+/// The barber offers the same list for the player, with the choices made in the chair. Known
+/// gap: the forms of a druid or warlock are other models, which the catalog does not have.
+pub(crate) fn publish_for_barber(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(character) = barber_character(state)? else {
+        // VERIFIED (retail-ui85 answer:5): fill failure returns ZERO Lua values (not nil).
+        return Ok(0);
+    };
+    let worn = selection::stored(state, character)?;
+    let mut selection = worn.clone();
+    let chair = borrow_state(state)?.barber_shop.choices.clone();
+    selection.extend(
+        chair
+            .iter()
+            .map(|(&option, &choice)| (option as u32, choice as u32)),
+    );
+    let selection = selection::settle(state, character, selection)?;
+    let forced = selection
+        .iter()
+        .filter(|(option, choice)| worn.get(option) != Some(choice))
+        .map(|(&option, &choice)| (option as i32, choice as i32));
+    borrow_state_mut(state)?.barber_shop.choices.extend(forced);
+    let records = catalog_records(state, character, &selection)?;
+    push_categories(state, records)
+}
+
+fn barber_character(state: &LuaState) -> LuaResult<Option<Character>> {
+    let sim = borrow_state(state)?;
+    let race = RACE_DATA.get(sim.player.race_index);
+    let race = race.and_then(|race| super::c_character_creation::race_id_of_file_name(race.1));
+    let sitting = sim.barber_shop.current_character.as_ref();
+    Ok(sitting.zip(race).map(|(sitting, race)| Character {
+        race,
+        sex: i64::from(sitting.sex),
+        class: i64::from(sim.player.class_index),
+    }))
 }
 
 // VERIFIED R79b/R79c (#305/#314/#319): sort stored keys, then assign 1-based

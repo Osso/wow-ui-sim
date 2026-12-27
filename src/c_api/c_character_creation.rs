@@ -73,6 +73,8 @@ mod class_visual_requests;
 pub(crate) mod classic_glue;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod race_catalog;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) use race_catalog::race_id_of_file_name;
 
 /// One racial ability row and its signed DB2 comparison key.
 #[derive(Clone, Debug, serde::Deserialize)]

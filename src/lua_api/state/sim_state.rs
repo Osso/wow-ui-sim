@@ -1773,6 +1773,10 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub character_customizations:
         Option<Vec<crate::c_api::c_character_creation_customizations::Category>>,
+    /// Selected customization choices, keyed by race ID and sex.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub customization_selections:
+        HashMap<(i64, i64), crate::c_api::c_character_creation_customizations::Selection>,
     /// Byte copied from Forever's Glue feature-status update.
     pub name_reservation_feature_status: u8,
     /// Names that a client data list holds, which the text does not show.

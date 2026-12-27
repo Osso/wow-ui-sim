@@ -609,7 +609,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     )?;
     #[cfg(not(feature = "retail-12-1-5"))]
     apply_legacy_catalog_defaults(lua)?;
-    crate::c_api::c_character_creation_seen::install(lua)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    crate::c_api::c_character_creation_customizations::install(lua)?;
     patch_preview_defaults(lua)?;
     patch_ptr_defaults(lua)
 }

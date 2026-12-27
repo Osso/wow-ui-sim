@@ -1939,6 +1939,70 @@ fn assert_no_new_character_create_lua_errors(env: &WowLuaEnv, errors_before: usi
     );
 }
 
+/// The stock Customize step with the client catalog. Face 20 permits the Death Knight skins.
+#[cfg(all(
+    feature = "optional-tests",
+    any(feature = "client-retail", feature = "client-wowforever")
+))]
+fn open_customize_step_as(class: i64) -> common::LockedEnv {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    let errors_before = enter_character_create_for_starting_zone_test(&env);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.character_customizations = None;
+        let face = std::collections::BTreeMap::from([(10, 20)]);
+        sim.customization_selections.insert((1, 0), face);
+    }
+    env.exec(&format!(
+        r#"
+        CharacterCreateFrame.RaceAndClassFrame:SetCharacterRace(1)
+        CharacterCreateFrame.RaceAndClassFrame:SetCharacterSex(0)
+        CharacterCreateFrame.RaceAndClassFrame:SetCharacterClass({class})
+        assert(C_CharacterCreation.GetSelectedClass().classID == {class})
+        "#
+    ))
+    .unwrap();
+    click_character_create_forward(&env);
+    assert_no_new_character_create_lua_errors(&env, errors_before);
+    env.exec(
+        r#"
+        assert(CharCustomizeFrame:IsShown() and not CharCustomizeFrame:HasMissingOptions())
+        OfferedChoices = {}
+        for _, category in ipairs(CharCustomizeFrame:GetCategories()) do
+            for _, option in ipairs(category.options) do
+                for _, choice in ipairs(option.choices) do OfferedChoices[choice.id] = true end
+            end
+        end
+        assert(OfferedChoices[1], "the first skin color is for all classes")
+        "#,
+    )
+    .unwrap();
+    env
+}
+
+#[test]
+#[cfg(all(
+    feature = "optional-tests",
+    any(feature = "client-retail", feature = "client-wowforever")
+))]
+fn customize_step_of_a_warrior_has_no_death_knight_choices() {
+    test_timeout! {
+        let env = open_customize_step_as(1);
+        env.exec("assert(OfferedChoices[4134] and not OfferedChoices[4534] and not OfferedChoices[13])")
+            .unwrap();
+    }
+}
+
+// Forever has no Death Knight.
+#[test]
+#[cfg(all(feature = "optional-tests", feature = "client-retail"))]
+fn customize_step_of_a_death_knight_has_the_death_knight_skins() {
+    test_timeout! {
+        let env = open_customize_step_as(6);
+        env.exec("assert(OfferedChoices[13] and not OfferedChoices[4134])").unwrap();
+    }
+}
+
 #[test]
 #[cfg(all(feature = "optional-tests", feature = "client-retail"))]
 fn retail_character_creation_default_starting_zone_reaches_customize_screen() {

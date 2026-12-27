@@ -77,9 +77,9 @@ pub struct BarberShopState {
     /// Currently-previewed shapeshift form id (Druid forms). The addon
     /// hides body-type buttons whenever this is non-nil.
     pub viewing_shapeshift_form: Option<i32>,
-    /// Customization category rows. `None` returns nil from
-    /// `GetAvailableCustomizations`; `Some(empty)` returns a non-nil
-    /// empty table, which the addon would hand to CharCustomizeFrame.
+    /// Customization category rows from the host. `None` selects the client
+    /// catalog for `current_character` on Retail, PTR and Forever, and returns
+    /// no values without a character or on another client.
     pub available_customizations: Option<Vec<BarberShopCategory>>,
     /// Saved choices keyed by `optionID`. Mutated by
     /// `SetCustomizationChoice`; cleared by `ResetCustomizationChoices`.

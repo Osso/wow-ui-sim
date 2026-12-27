@@ -220,8 +220,8 @@ native source ordering remain **UNKNOWN**. The verified R79b/R79c finalizer belo
 
 `SimState.character_customizations` is an optional host-owned input. `None`
 selects the DB2 category projection below on Retail, PTR and Forever;
-`Some(records)` replaces it, including `Some([])` returning an empty table. The
-SaveSeenChoices wrapper captures this provider and retains its semantics.
+`Some(records)` replaces it, including `Some([])` returning an empty table. `SaveSeenChoices`
+records all choices of the selected provider as seen, and the barber uses the same set.
 
 VERIFIED publication contract (#275):
 
@@ -378,7 +378,24 @@ application to the existing RF host publisher only.
 
 **VERIFIED (Forever, DB2 build 1.60.1.70707):** races 1-8 use the categories 74 "Main" and 75 "Appearance", both with zoom 100; Undead also uses 1 "Body" with zoom 20. Goblin uses only category 1. No category has a nil zoom.
 
-**INFERRED (Retail, PTR, Forever; R88h207 and question 351 pending):** the offline collector selects the first `ChrRaceXChrModel` relationship for the chosen race and sex and groups its options by the actual category key. It projects the model's choice rows in `UiOrderIndex` order with the first choice selected. Dynamic requirements, unlocks, alternate models and color swatches are not modeled by this projection. Thus Forever also offers choices whose requirement names only the Death Knight class (`ClassMask` 32), a class that this client does not have. An explicit host-supplied list (including empty) overrides the projection.
+**INFERRED (Retail, PTR, Forever; R88h207):** the collector uses the first `ChrRaceXChrModel` relationship of the chosen race and sex. A host-supplied list (also an empty one) replaces the catalog.
+
+Rules of the list, **VERIFIED (Forever, Retail; answer 351)** unless a line says otherwise. On PTR the requirement test, the choice order and the first selection are VERIFIED; the hide/lock branches, the "fewer than two" rule and `isNew` are INFERRED from Retail.
+
+- A `ChrCustomizationReq` row passes only when all its parts pass: `ReqType` bit 0 is set; `OverrideArchive` is -1 or equal to the CVar `overrideArchive`; the class mask is 0 or has the class; the race mask is 0 or has the race; the achievement and the quest are done; and each option in `ChrCustomizationReqChoice` has one of its named choices selected. No row is a pass.
+- **INFERRED:** a race mask bit is `ChrRaces.PlayableRaceBit`. With it, the masks 12261800583900083122 and 6130900294268439629 give exactly the Horde and the Alliance races.
+- A choice that passes is shown. A choice that fails is shown locked and ineligible, with `lockedText` = `ReqSource`, when its Flags have 0x40. If not, and the option has Flags 0x40 and only the other choices are missing, it is shown as ineligible. All other failed choices are hidden.
+- A failed requirement of an option hides the option. An option with fewer than two listed choices and a category without options are not returned.
+- Categories are in `OrderIndex` order, options in `SecondaryOrderIndex` order, choices in `UiOrderIndex` order. `orderIndex` is the position, from 1.
+- The first selection of a race and sex is random for each option, from the choices that pass and do not have Flags 8. It is kept for that race and sex. A choice that is no longer valid is replaced by a random valid one.
+- `isNew`: this client patch added the choice, or its achievement or quest is now done; and the player has not seen it. `hasNewChoices` follows from the listed choices. The pinned exports have no choice of their own patch, and Forever has no unlock choice, so there it is always false.
+- The barber uses the same list for the player when `current_character` is set, and returns no values without it.
+
+The catalog does not have all rows of the exports. The generator leaves out a choice whose requirement has `ReqType` bit 0 clear when the choice does not have Flags 0x40, and an option whose requirement has `ReqType` bit 0 clear: no player can ever see them. This is not a data fault. The generator stops when a used requirement has a region or an item appearance, because the reader has no rule for them. Retail and PTR have separate files because their exports of `ChrRaces` and `UiTextureAtlasElement` differ.
+
+Not modeled: option Flags 0x80 (a conflict with other choices makes a choice ineligible; the exact test is UNKNOWN), the first-choice rule for a restricted new account, color swatches, and shapeshift or alternate models. The exports have no option with Flags 4 and no listed choice with Flags 0x80, so these two rules of answer 351 have no code. No category of these models has a shapeshift form, so the creation filter has no code.
+
+Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` in `tests/glue_character_select.rs`, `barber_offers_the_choices_of_the_player` in `tests/retail_visible_ui_5.rs`.
 
 The original Retail call is in `Blizzard_CharacterCreate.toc:2–6` → `Blizzard_CharacterCreate.lua:426`; the result schema is `CharacterCustomizationSharedDocumentation.lua:80–97`. Forever uses `Camelot/Blizzard_CharacterCreate.lua:523` → `Blizzard_CustomizationUI.lua:664`. Mists, Era, Anniversary and Wrath have no stock caller of `C_CharacterCreation.GetAvailableCustomizations`.
 

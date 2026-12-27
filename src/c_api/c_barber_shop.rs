@@ -234,15 +234,21 @@ fn has_any_changes(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use super::c_character_creation_customizations::publish_for_barber as publish_client_customizations;
+
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+fn publish_client_customizations(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
+}
+
 fn get_available_customizations(state: &mut LuaState) -> LuaResult<u32> {
     let Some(categories) = borrow_state(state)?
         .barber_shop
         .available_customizations
         .clone()
     else {
-        // VERIFIED (retail-ui85 answer:5): fill failure returns ZERO
-        // Lua values (not nil).
-        return Ok(0);
+        return publish_client_customizations(state);
     };
     let table_val = create_table(state);
     let Val::Table(table_ref) = table_val else {

@@ -1424,6 +1424,8 @@ macro_rules! build_empty_sim_state {
             character_creation: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             character_customizations: None,
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            customization_selections: HashMap::new(),
             name_reservation_feature_status: 0,
             character_create_name_validation: HashMap::new(),
             character_create_name_check: None,

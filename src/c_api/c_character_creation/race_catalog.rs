@@ -529,14 +529,19 @@ pub(super) fn publish_race_id_from_name(state: &mut LuaState) -> LuaResult<u32> 
     // repo order). Duplicate file strings (e.g. Skyborne 95/96) have
     // an UNKNOWN native winner; no tie-break is asserted. Iteration
     // follows race_inputs() row order, which preserves export order.
+    let found = race_id_of_file_name(&wanted);
+    state.push(Val::Num(found.map_or(0.0, |id| id as f64)));
+    Ok(1)
+}
+
+pub(crate) fn race_id_of_file_name(wanted: &str) -> Option<i64> {
     let found = race_inputs().rows.iter().find(|row| {
         catalog()
             .races
             .get(&row.id)
-            .is_some_and(|race| race.file_name.eq_ignore_ascii_case(&wanted))
+            .is_some_and(|race| race.file_name.eq_ignore_ascii_case(wanted))
     });
-    state.push(Val::Num(found.map_or(0.0, |row| row.id as f64)));
-    Ok(1)
+    found.map(|row| row.id)
 }
 
 fn merge_abilities(
