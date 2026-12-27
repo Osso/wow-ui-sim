@@ -1,6 +1,8 @@
 //! C_TableUtil and tInvert implementations.
 
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::stack_val;
+#[cfg(not(feature = "retail-12-1-5"))]
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
