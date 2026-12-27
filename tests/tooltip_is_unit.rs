@@ -25,6 +25,23 @@ fn is_unit_names_the_shown_unit() {
         assert(GameTooltip:IsUnit("player") == false and GameTooltip:IsUnit("mouseover") == false)
         ShowUnit("player")
         assert(GameTooltip:IsUnit("player") == true and GameTooltip:IsUnit("target") == false)
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        assert(GameTooltip:IsUnit("player") == false, "new owner")
+        "#,
+    )
+    .unwrap();
+}
+
+/// `Hide` clears the tooltip on every client but Wrath (clean room answer 343, part 1d).
+#[cfg(classic_client_api)]
+#[test]
+fn is_unit_is_false_after_hide() {
+    let env = setup_env();
+    env.exec(HELPERS).unwrap();
+    env.exec(
+        r#"
+        ShowUnit("player")
+        assert(GameTooltip:IsUnit("player") == true)
         GameTooltip:Hide()
         assert(GameTooltip:IsUnit("player") == false, "hidden")
         "#,

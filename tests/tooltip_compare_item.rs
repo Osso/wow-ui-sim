@@ -128,7 +128,7 @@ fn a_two_hander_compares_with_both_hands() {
             A_Admin.EquipItem(16, MAIN_HAND_SWORD)
             A_Admin.EquipItem(17, BUCKLER)
             Compare(TWO_HAND_SWORD)
-            if ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION then
+            if INCREASE_STAT_COLOR then
                 ExpectWorn(FIRST, MAIN_HAND_SWORD,
                     " ", ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION, Change("-", 1))
                 ExpectWorn(SECOND, BUCKLER)
