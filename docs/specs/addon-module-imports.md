@@ -1,6 +1,6 @@
 # Addon module imports
 
-PTR and World of Warcraft: Forever have `import(moduleName)`: it returns the value of an already-finished addon Lua file. It is no filesystem or package loader. The path and dependency rules come from Warcraft Wiki revision 6879760, which gives this contract for a Forever `require`. The Forever 1.60.1.70707 image does not contain the name `require` (VERIFIED, answer 374), so the simulator has only `import`. That `import` obeys the rules of the wiki page is INFERRED; implementation notes live in [addon module imports](../wiki/systems/addon-module-imports.md).
+PTR and World of Warcraft: Forever have `import(moduleName)`: it returns the value of an already-finished addon Lua file. It is no filesystem or package loader. The rules are VERIFIED in the code of PTR 12.1.7.70668 and Forever 1.60.1.70707 (answer 375 d1-d9), unless a line says more. `import` is absent in the images of Retail 12.1.5.70688 and Mists 5.5.4.70631 (VERIFIED, same answer); Era, Anniversary and Wrath have no readable image. Implementation notes live in [addon module imports](../wiki/systems/addon-module-imports.md).
 
 ## What it must do
 
@@ -8,38 +8,45 @@ PTR and World of Warcraft: Forever have `import(moduleName)`: it returns the val
 
 - [x] Publish values only after successful execution at the actual TOC/XML Lua-file loading boundary; imports do not execute files.
 - [x] Return one original completed file value, including `nil`, `false`, tables and functions, preserving identity through garbage collection.
-- [x] Reject imports of missing, self, or unfinished files with `Invalid import: No module with that name exists`.
+- [x] Reject imports of missing, self, or unfinished files with `Invalid import: No module with that name exists`; a failed file gives the same error.
+- [ ] Keep only the first return value of a file. No return value and `nil` give `nil` without an error; `false` stays `false`.
 
 ### Module paths and addon boundaries
 
 - [ ] Load TOC files from the selected addon directory without an implicit repository-local replacement; physical source paths must remain consistent with the root used for module provenance.
+- [ ] The module name of a file is the addon folder, the folders and the file name without its last extension, joined with dots. The case of ASCII letters has no effect. That the first part is the addon folder name is INFERRED.
+- [ ] A file whose path leaves the addon folder (`../Other/File.lua`) runs, but it is no module.
+- [ ] An addon name alone means its init file: `import("Foo")` finds `Foo/init.lua`.
 - [x] Resolve absolute logical paths as `Addon.Module` components without filesystem lookup; preserve requested addon and module spelling in the resolved identity.
 - [x] Resolve a leading-dot path from the caller file directory; each additional leading dot ascends one directory.
 - [x] Reject a relative path without a caller-file origin with `Invalid import: Can't perform a relative import from a non-module`.
 - [x] Reject a relative path that escapes its caller addon with `Invalid import: Relative imports may only be used within the same addon`.
-- [x] Reject empty logical components, path separators, and control characters with `Invalid import: No module with that name exists`.
+- [ ] Dots alone are allowed only when they lead to the addon root, and then mean its init file. If not: `Invalid import: Relative imports without a trailing identifier may only refer to the addon root`.
+- [ ] An empty name gives `Invalid import: Module name is empty`. An argument that is not a string gives `Usage: import(moduleName)`.
+- [x] Reject an empty part inside a name, path separators, and control characters with `Invalid import: No module with that name exists`: no file has such a name.
 
 ### Dependencies and dynamic callers
 
 - [x] Permit a disk-file caller to import another addon only when its direct required or optional dependency matches the target addon case-insensitively; same-addon imports do not need a dependency.
 - [x] Reject an undeclared cross-addon disk-file import with `Invalid import: Modules from other addons may only be imported if the calling addon has a direct dependency on the addon being imported`.
-- [x] Exempt a dynamic caller from the cross-addon direct-dependency check for absolute paths.
+- [x] Exempt a caller that is no module (a dynamic chunk, a file outside its addon) from the cross-addon direct-dependency check for absolute paths.
 - [x] Preserve registered file provenance for delayed nested closures; dynamically compiled chunks remain dynamic even with a spoofed addon filename.
 
-### Forever import binding (simulator compatibility policy)
+### Environments
 
-- [x] Expose global `import` on Forever before secure-environment copying with the completed-module backend. Other-profile absence remains a separate gate below.
-- [x] Return the same completed table to insecure and secure addon consumers, preserving callable members and single file execution; reject unfinished/failed/missing/non-TOC modules and undeclared dependencies without autoload or host-package fallback.
+- [ ] `_G` and the secure environment have separate `import` functions and separate modules. A file belongs to the environment that it was loaded for.
+- [ ] Neither function sees a module of the other environment. A file that is loaded for both has two separate values (INFERRED).
+- [x] Reject unfinished, failed, missing and non-TOC modules and undeclared dependencies without autoload or host-package fallback.
 
-These executed Forever requirements reuse simulator policy justified by vendor `import('.Utility')` after the TOC-loaded `Utility.lua` returns a table. Native import/require semantics, identity, grammar and error parity remain UNKNOWN.
+The client also has `Internal error: Modules not yet initialized`. That state cannot occur here: the module state exists before `import` does. Open point, UNKNOWN: the file identity of a caller that uses the `import` of the other environment; the simulator keeps the identity of the file.
 
 ### PTR original module consumers
 
-- [x] Expose `import` on PTR before secure-environment copying and track completed TOC/XML modules through the same `ModuleRegistry` used by Forever.
+- [x] Expose `import` on PTR and track completed TOC/XML modules through the same `ModuleRegistry` used by Forever.
 - [x] Resolve both original `Blizzard_GamepadSmartNavigation/SmartNavigation.lua:1` and `Debug.lua:1` imports to the original Utility table, preserving identity and callable behavior through garbage collection.
 - [x] Reject an unresolved Utility dependency even when its file exists on disk; imports do not execute it.
 
-PTR's pinned 12.1.7.70493 `Blizzard_GamepadSmartNavigation.toc:6` loads `Utility.lua` before both consumers (:8, :11). `Utility.lua:1` constructs a local table and :551 returns it. Both consumers begin with `local Utility = import(".Utility");`. `SmartNavigationMixin:RefreshButtonGroups` uses its captured table at `SmartNavigation.lua:1642`; `SmartNavigationDebug:OnUpdate` uses its captured iterators at `Debug.lua:88,92`. No generated APIDocumentation declaration or Lua definition for `import` was found in this pinned cache. These original statements justify extending the existing loader contract, not publishing a C_* API or claiming undocumented native parity.
+PTR's pinned 12.1.7.70493 `Blizzard_GamepadSmartNavigation.toc:6` loads `Utility.lua` before both consumers (:8, :11). `Utility.lua:1` constructs a local table and :551 returns it. Both consumers begin with `local Utility = import(".Utility");`. `SmartNavigationMixin:RefreshButtonGroups` uses its captured table at `SmartNavigation.lua:1642`; `SmartNavigationDebug:OnUpdate` uses its captured iterators at `Debug.lua:88,92`. No generated APIDocumentation declaration or Lua definition for `import` was found in this pinned cache.
 
 ### Profile isolation
 
@@ -63,7 +70,7 @@ Pure resolver tests cover path/dependency requirements; actual-rilua unit tests 
 - `src/lua_api/mod.rs` — declares `addon_modules`; internal VM context re-export used by `addon_modules` on every profile; it does not publish Lua globals.
 - `src/loader/lua_file.rs` — registers compiled-file provenance and publishes the existing execution helper's first return only after success.
 - `src/loader/addon.rs` — loads files from the selected TOC source rather than substituting a same-named repository-local file.
-- `src/lua_api/env_init/mod.rs` — installs PTR/Forever imports before secure-environment copying.
+- `src/lua_api/env_init/mod.rs` — installs the import of `_G`, and that of the secure environment after its copy of `_G`.
 - `src/client_profile.rs` — selects the distinct Forever profile and interface version.
 
 ## Tests asserting this spec

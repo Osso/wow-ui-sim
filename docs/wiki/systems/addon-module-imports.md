@@ -6,17 +6,17 @@
 
 `src/loader/lua_file.rs` registers each TOC or XML Lua file before execution, then publishes its first return only after successful completion. Missing, self, forward, and failed files therefore have no completed value. Registry roots retain returned values, including `nil`, `false`, tables, and functions, across GC; separate stored prototype metadata retains disk-file caller identity for delayed closures. Dynamically compiled chunks remain dynamic even when their source text resembles an addon path. A Lua forwarding wrapper would replace the source module’s frame at a Lua-to-Lua tail call. The direct callable preserves caller attribution. This is simulator policy, not evidence of native callable identity.
 
-`crates/sim-addon-source/src/import.rs` resolves logical `Addon.Module` and leading-dot relative paths without file lookup. Disk-file cross-addon imports need a direct `## Dep:` or `## OptionalDeps:` target, compared ASCII-case-insensitively. Same-addon imports need no dependency. Dynamic callers may use absolute imports without that dependency check, but cannot make relative imports because they have no disk-file origin. The registry returns the documented errors for no completed module, cross-addon escape, and a missing direct dependency.
+`crates/sim-addon-source/src/import.rs` resolves logical `Addon.Module` and leading-dot relative paths without file lookup. Disk-file cross-addon imports need a direct `## Dep:` or `## OptionalDeps:` target, compared ASCII-case-insensitively. Same-addon imports need no dependency. A caller that is no module may use absolute imports without that dependency check, but no relative import. The rules and the error texts are VERIFIED (answer 375 d); the [spec](../../specs/addon-module-imports.md) lists them.
 
-`src/lua_api/env_init/mod.rs` installs the completed-module bindings before secure-environment copying. `addon_modules::enabled()` uses ACTIVE to select PTR and Forever for both publication and TOC/XML completion tracking. Forever had `require` as an alias until 2026-12-27. The name is not in the image of build 70707 (VERIFIED, answer 374) and no stock file calls it, so the alias is gone. This does not add Lua `package`, `dofile`, `loadfile`, or host filesystem behavior.
+`_G` and the secure environment have their own `import` and their own modules (answer 375 d9). One `ModuleRegistry` serves both: `ModuleEnvironment` is part of each module key, and the file identity of a caller is common. `loader/lua_file.rs` gives a file to the secure environment when it runs there (`UseSecureEnvironment` or a secure replay). `src/lua_api/env_init/mod.rs` installs the function of `_G`, and the secure one after the copy of `_G`. `addon_modules::enabled()` uses ACTIVE to select PTR and Forever for both publication and TOC/XML completion tracking. Forever had `require` as an alias until 2026-12-27. The name is not in the image of build 70707 (VERIFIED, answer 374) and no stock file calls it, so the alias is gone. This does not add Lua `package`, `dofile`, `loadfile`, or host filesystem behavior.
 
-Native Forever was not run. Multiple returns, module-name normalization, duplicate modules, failed-load replacement, and registration annotations remain source-unspecified and are not native-conformance claims.
+Native Forever was not run. Duplicate modules, failed-load replacement and registration annotations are UNKNOWN.
 
 ## Forever import binding — 2026-10-15
 
 The completed-module registry and `require` already work. Vendor `Blizzard_GamepadSmartNavigation` orders `Utility.lua` before consumers `SmartNavigation.lua` and `Debug.lua`; Utility returns a table, while both consumers call `import('.Utility')`. Commit `012df1e45` adds a direct Rust `import` registration using the same backend, only under `client-wowforever` at the existing pre-secure-copy seam. Current runtime-code `c2bf42c4f`, built at `57f8e0b10`, has saved bounded compilation/execution; independent bounded reconciliation PASS. No stub, new loader, autoload, host-package fallback or changed `require` contract.
 
-Reused completion, dependency, identity, grammar and error behavior is **simulator compatibility policy** justified by those vendor calls. Native `import=require` semantics, identity, grammar and error parity are UNKNOWN; native new-test authorship alone is not execution proof.
+At that time the behavior was simulator policy. Answer 375 d (2026-12-27) replaced it by VERIFIED rules.
 
 | Capability | Evidence / remaining gate |
 | --- | --- |
@@ -45,7 +45,7 @@ Stock at frozen master `8b9e4b62e` changes from **270 keys / 376 occurrences to 
 
 Original runtime and PTR/Forever/Retail all-target proof is from `de3754ea8^` (`610cc8e91`). `de3754ea8` removes only the internal WowLuaAppData re-export cfg: its old predicate was already true on those three profiles, so nothing they compile changes. The four classic normal-library scopes have fresh zero-warning checks. The later oracle-only test change reruns just the two changed PTR selectors on RED and GREEN; no producer changes or other runtime reruns are included.
 
-C_GamePad publication and event registration are separate gaps, not part of this loader repair. Native import grammar/error parity remains unknown.
+C_GamePad publication and event registration are separate gaps, not part of this loader repair.
 
 ## Sources
 

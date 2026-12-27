@@ -4,11 +4,14 @@
 use std::path::Path;
 
 use crate::lua_api::WowLuaAppData;
+use crate::lua_api::globals::security::secure_env_table;
 use crate::lua_api::methods::{create_table, registry_get, registry_set, table_get, table_set};
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{stack_val, table_set_rust_fn};
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaApiMut, LuaResult, Val, runtime_error};
-use sim_addon_source::{ImportError, ModuleIdentity, ModuleRegistry, ModuleToken};
+use sim_addon_source::{
+    ImportError, ModuleEnvironment, ModuleIdentity, ModuleRegistry, ModuleToken, import_error,
+};
 
 const VALUES: &str = "__wow_addon_module_values";
 const PROTOTYPE_ROOTS: &str = "__wow_addon_module_functions";
@@ -19,7 +22,7 @@ pub(crate) const fn enabled() -> bool {
     matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever)
 }
 
-/// Install before secure-environment copying.
+/// Create the module state and the `import` of `_G`.
 pub(crate) fn initialize(state: &mut LuaState) -> LuaResult<()> {
     let app = state
         .app_data_mut::<WowLuaAppData>()
@@ -32,19 +35,28 @@ pub(crate) fn initialize(state: &mut LuaState) -> LuaResult<()> {
         }
     }
     // A Lua forwarder could replace the caller frame at a tail call.
-    state.register_function("import", import_module)
+    state.register_function("import", import_global_module)
+}
+
+/// Give the secure environment its own `import`, after the copy of `_G`.
+pub(crate) fn install_secure_import(state: &mut LuaState) -> LuaResult<()> {
+    let secure = secure_env_table(state)?;
+    table_set_rust_fn(state, secure, "import", import_secure_module)
 }
 
 /// Register file provenance before execution and hide its previous completed value.
+/// `None`: the file runs, but it is no module.
 pub(crate) fn begin_file(
     state: &mut LuaState,
+    environment: ModuleEnvironment,
     function: &Function,
     addon: &str,
     relative_path: &Path,
     direct_deps: &[String],
-) -> LuaResult<ModuleToken> {
-    let identity = ModuleIdentity::from_file(addon, relative_path)
-        .map_err(|error| runtime_error(error.to_string()))?;
+) -> LuaResult<Option<ModuleToken>> {
+    let Some(identity) = ModuleIdentity::from_file(addon, relative_path) else {
+        return Ok(None);
+    };
     let proto = state
         .gc
         .closures
@@ -52,7 +64,7 @@ pub(crate) fn begin_file(
         .and_then(|closure| closure.as_lua())
         .map(|closure| closure.proto.clone())
         .ok_or_else(|| runtime_error("addon module must be a Lua function"))?;
-    let token = module_registry_mut(state)?.begin(identity, &proto, direct_deps);
+    let token = module_registry_mut(state)?.begin(environment, identity, &proto, direct_deps);
 
     // Root the top closure, not merely its Rust prototype pointer: GC must trace
     // constants in it and its nested prototypes, including after failed loads.
@@ -61,7 +73,7 @@ pub(crate) fn begin_file(
     table_set(state, roots, &root_key, Val::Function(function.gc_ref()));
     let values = registry_get(state, VALUES);
     table_set(state, values, token.key(), Val::Nil);
-    Ok(token)
+    Ok(Some(token))
 }
 
 /// Publish one original return value; nil membership is held separately.
@@ -103,21 +115,23 @@ fn module_registry_mut(state: &mut LuaState) -> LuaResult<&mut ModuleRegistry> {
         .ok_or_else(|| runtime_error("addon module registry not initialized"))
 }
 
-fn no_module() -> rilua::LuaError {
-    runtime_error(ImportError::NoModule.to_string())
+fn import_global_module(state: &mut LuaState) -> LuaResult<u32> {
+    import_module(state, ModuleEnvironment::Global)
 }
 
-fn import_module(state: &mut LuaState) -> LuaResult<u32> {
+fn import_secure_module(state: &mut LuaState) -> LuaResult<u32> {
+    import_module(state, ModuleEnvironment::Secure)
+}
+
+fn import_module(state: &mut LuaState, environment: ModuleEnvironment) -> LuaResult<u32> {
     let Val::Str(name) = stack_val(state, 1) else {
-        return Err(no_module());
+        return Err(import_error(state, ImportError::Usage));
     };
-    let request = state
-        .gc
-        .string_arena
-        .get(name)
+    let name = state.gc.string_arena.get(name);
+    let request = name
         .and_then(|name| std::str::from_utf8(name.data()).ok())
-        .ok_or_else(no_module)?;
-    let key = module_registry(state)?.completed_key(state, request)?;
+        .ok_or_else(|| import_error(state, ImportError::NoModule))?;
+    let key = module_registry(state)?.completed_key(state, environment, request)?;
     let values = registry_get(state, VALUES);
     let value = table_get(state, values, &key);
     state.push(value);
@@ -161,7 +175,10 @@ mod tests {
             .iter()
             .map(|name| (*name).to_owned())
             .collect::<Vec<_>>();
-        let token = begin_file(lua.state_mut(), &function, addon, Path::new(path), &deps)?;
+        let global = ModuleEnvironment::Global;
+        let path = Path::new(path);
+        let token = begin_file(lua.state_mut(), global, &function, addon, path, &deps)?;
+        let token = token.expect("the file is in its addon");
         match lua.call_function(&function, &[]) {
             Ok(values) => finish_file(
                 lua.state_mut(),
@@ -414,8 +431,10 @@ mod tests {
                     &format!("@Interface/AddOns/Addon/{name}"),
                 )
                 .unwrap();
-            let token =
-                begin_file(lua.state_mut(), &function, "Addon", Path::new(&name), &[]).unwrap();
+            let global = ModuleEnvironment::Global;
+            let path = Path::new(&name);
+            let token = begin_file(lua.state_mut(), global, &function, "Addon", path, &[]);
+            let token = token.unwrap().expect("the file is in its addon");
             let returned = lua.call_function(&function, &[]).unwrap();
             let first = returned[0];
             drop(returned);
@@ -489,6 +508,25 @@ mod tests {
         run(
             &mut lua,
             "assert(import('Addon.Once') == 1); assert(import('Addon.Once') == 1); assert(executions == 1)",
+        );
+    }
+
+    #[test]
+    fn a_wrong_type_gives_the_usage_and_an_empty_name_its_own_error() {
+        let mut lua = environment();
+        run(
+            &mut lua,
+            r#"
+            local function check(expected, ...)
+                local ok, err = pcall(function(...) return import(...) end, ...)
+                assert(not ok and err:find(expected, 1, true), tostring(err))
+            end
+            check('Usage: import(moduleName)')
+            check('Usage: import(moduleName)', nil)
+            check('Usage: import(moduleName)', {})
+            check('Usage: import(moduleName)', false)
+            check('Invalid import: Module name is empty', '')
+        "#,
         );
     }
 

@@ -282,6 +282,9 @@ fn install_secure_runtime_surface(
     // temporary: master's `_G` snapshot where native publication is UNKNOWN.
     // Master took it after protected-global wrapping, before color overrides.
     copy_globals_into_secureenv_without_publication_evidence(lua)?;
+    if crate::lua_api::addon_modules::enabled() {
+        crate::lua_api::addon_modules::install_secure_import(lua.state_mut())?;
+    }
     // retire-workarounds-96: Forever flag-3 counterparts for the six retired
     // Unit globals; must run after the snapshot above. Other profiles no-op.
     publish_forever_verified_unit_globals(lua)?;

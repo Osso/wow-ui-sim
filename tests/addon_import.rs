@@ -49,9 +49,13 @@ mod forever {
     #[test]
     fn import_reads_completed_utility_once_in_insecure_and_secure_addons() {
         let addons = Addons::new();
-        for (name, metadata) in [
-            ("ImportNavigation", ""),
-            ("Blizzard_ImportNavigation", "## UseSecureEnvironment: 1"),
+        for (name, metadata, import) in [
+            ("ImportNavigation", "", "import"),
+            (
+                "Blizzard_ImportNavigation",
+                "## UseSecureEnvironment: 1",
+                "__secureenv.import",
+            ),
         ] {
             addons.load(
                 name,
@@ -96,9 +100,9 @@ mod forever {
                 ],
             );
             addons.check(&format!(
-                "local value = import('{name}.Utility'); \
+                "local value = {import}('{name}.Utility'); \
                  assert(value.calls == 2); \
-                 assert(value == import('{name}.Utility'))"
+                 assert(value == {import}('{name}.Utility'))"
             ));
         }
     }
@@ -154,33 +158,31 @@ mod forever {
         assert!(result.warnings.is_empty(), "{:?}", result.warnings);
     }
 
+    /// Answer 375 d1: a path that starts with `../` gives no module.
     #[test]
-    fn toc_sibling_files_execute_with_source_module_identity() {
+    fn toc_sibling_files_execute_without_a_module() {
         let addons = Addons::new();
         addons.load("ImportUnrelated", "", &[("Value.lua", "return 71")]);
         addons.load("ImportHost", "", &[
             ("../ImportSibling/Value.lua", "return 67"),
             ("../ImportSibling/Reader.lua", r#"
                 BorrowedTocOwner = ...
-                function ReadBorrowedModule()
-                    return import('.Value')
+                function BorrowedFileIsNoModule()
+                    local ok, err = pcall(function() return import('.Value') end)
+                    assert(not ok and err:find("Can't perform a relative import from a non-module", 1, true))
+                    assert(import('ImportUnrelated.Value') == 71)
                 end
-                function BorrowedModuleCannotEscape()
-                    local ok, err = pcall(function() return import('..Value') end)
-                    assert(not ok and err:find('Relative imports may only be used within the same addon', 1, true))
-                    ok, err = pcall(function() return import('ImportUnrelated.Value') end)
-                    assert(not ok and err:find('direct dependency', 1, true))
-                end
-                return ReadBorrowedModule
+                return 1
             "#),
         ]);
         addons.check(
             r#"
             assert(BorrowedTocOwner == 'ImportHost')
-            assert(ReadBorrowedModule() == 67)
-            assert(import('ImportSibling.Value') == 67)
-            assert(rawequal(import('ImportSibling.Reader'), ReadBorrowedModule))
-            BorrowedModuleCannotEscape()
+            BorrowedFileIsNoModule()
+            for _, name in ipairs({'ImportSibling.Value', 'ImportHost.Value', 'ImportSibling.Reader'}) do
+                local ok, err = pcall(import, name)
+                assert(not ok and err:find('No module with that name exists', 1, true), name)
+            end
         "#,
         );
     }
@@ -443,7 +445,7 @@ mod forever {
     }
 
     #[test]
-    fn secure_addon_files_share_the_profile_module_registry() {
+    fn each_environment_has_its_own_modules() {
         let addons = Addons::new();
         addons.load(
             "Blizzard_ModuleFixture",
@@ -456,7 +458,22 @@ mod forever {
                 ),
             ],
         );
-        addons.check("assert(import('Blizzard_ModuleFixture.Value').answer == 59)");
+        addons.load("PublicModules", "", &[("Value.lua", "return 61")]);
+        addons.check(
+            r#"
+            local secure = __secureenv.import
+            assert(secure ~= import)
+            assert(secure('Blizzard_ModuleFixture.Value').answer == 59)
+            assert(import('PublicModules.Value') == 61)
+            for name, other in pairs({
+                ['Blizzard_ModuleFixture.Value'] = import,
+                ['PublicModules.Value'] = secure,
+            }) do
+                local ok, err = pcall(other, name)
+                assert(not ok and err:find('Invalid import: No module with that name exists', 1, true), name)
+            end
+        "#,
+        );
     }
 
     #[test]
