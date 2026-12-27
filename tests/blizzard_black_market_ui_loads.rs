@@ -203,17 +203,17 @@ fn mainline_black_market_bootstrap_hide_wrapper_hides_the_open_frame() {
     assert_eq!(result, ("function".to_string(), true));
 }
 
-#[cfg(feature = "client-mists")]
 const ONE_LISTING: &str = r#"{"items":[{"marketID":701,"itemID":19019,"name":"Supplied Relic",
     "texture":"Interface\\Icons\\INV_Misc_Gem_01","quantity":1,"itemType":"Armor","usable":true,
     "level":80,"levelType":"item level","sellerName":"Seller One","minBid":10000,
     "minIncrement":10000,"currBid":20000,"youHaveHighBid":false,"numBids":1,"timeLeft":2,
     "link":"item:19019","quality":4}],"hotItemMarketID":701,"viewOnly":false}"#;
 
-/// `Blizzard_UIParent/Mists/UIParent.lua:1181` loads the panel at `BLACK_MARKET_OPEN`.
-#[cfg(feature = "client-mists")]
+/// The panel opens at the interaction event: `PlayerInteractionFrameManager.lua:122` on Mists,
+/// `Blizzard_BlackMarketUI_Bootstrap.lua` on the other clients. No stock file registers
+/// `BLACK_MARKET_OPEN`, so the branch in `Mists/UIParent.lua:1181` does not run.
 #[test]
-fn the_mists_open_event_loads_and_shows_the_stock_panel() {
+fn the_market_state_opens_and_closes_the_stock_panel() {
     let env = load_full_game_ui();
     let loaded_before: bool = env.eval("return BlackMarketFrame ~= nil").unwrap();
     assert!(!loaded_before, "the panel must load on demand");
@@ -221,6 +221,7 @@ fn the_mists_open_event_loads_and_shows_the_stock_panel() {
 
     env.exec(&format!("A_Admin.SetBlackMarketState([[{ONE_LISTING}]])"))
         .expect("the host opens the black market");
+    env.process_timers().expect("the list answer");
     let open: (bool, String, String, i64) = env
         .eval(
             "local rows = {}

@@ -23,6 +23,12 @@ Retail 12.1.5 exposes native `table` helpers that `Blizzard_SharedXMLBase/TableU
 - [x] Clear every entry in place and return the input table. Wowless `data/test/table.wipe.lua` checks this successful path; it does not test argument errors.
 - **INFERRED (PTR):** The simulator applies the item 7 `table.wipe` behavior to PTR; the verdict covers only Retail 70688 and Forever 70707.
 
+### `table.count` on the classic clients
+
+- [ ] **VERIFIED for Mists, INFERRED for Era and Anniversary (clean room 358):** Return three numbers: all non-nil entries, the entries with a whole-number key from 1 to 2147483647, and the highest such key. A value that is no table gives no result and no error.
+- [ ] **VERIFIED for Mists, INFERRED for Era and Anniversary (clean room 358):** Nil or no argument is the error `bad argument #1 to '?' (Usage: local numTableNodes, numArrayNodes, maxArrayIndex = table.count(table))`, without a file and line.
+- [ ] Wrath 3.3.5a has no `table.count` and no `table.create`. No stock Wrath file uses them.
+
 ### `table.create`
 
 Source: corrected clean-room answers from Retail UI Decompilation session `623b7b8c-22b8-437c-8327-b9ed1c76b728` for Retail 12.1.5.70688 and Forever 1.60.1.70707. Labels describe native evidence, not simulator test results.
@@ -48,7 +54,7 @@ Source: corrected clean-room answers from Retail UI Decompilation session `623b7
 
 ## Implementation inventory
 
-- `src/lua_api/globals/utility_system_spell/table_util.rs`: `table.create` hint validation and preallocation.
+- `src/lua_api/globals/utility_system_spell/table_library.rs`: `table.create`, `table.getcountinfo` and the classic `table.count`. Not compiled for Wrath.
 - `src/lua_api/globals/real/table_extensions.rs`: native table registrations and mixed-table/array operations.
 - `src/lua_api/globals/register.rs`: epoch-gated registration.
 - `patch-tests/patch_12_1/table_extensions.rs`: observable PTR behavior.
@@ -57,6 +63,8 @@ Source: corrected clean-room answers from Retail UI Decompilation session `623b7
 
 - `patch-tests/patch_12_1/table_extensions.rs`
 - `tests/utility_api.rs` — `table.wipe` argument-error reason, in-place clearing, and returned identity.
+- `tests/table_util.rs` — the classic `table.count` values and error.
+- `tests/wowforever_table.rs` — no `table.count` and no `table.create` on Wrath.
 - `tests/wowless_table_create.rs` — rejects `2^31` in either position.
 - `tests/utility_api.rs` — argument numbers and exact reasons, validation order, signed bounds, fractions, numeric strings, allocated array and node sizes, and writable tables.
 - `src/loader/tests/wow_api_globals/patch_12_1_5_table_count_info.rs` — required array hint, optional node hint, and fresh empty tables.
