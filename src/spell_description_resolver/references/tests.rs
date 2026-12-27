@@ -27,11 +27,17 @@ fn the_longest_name_counts_and_an_unknown_one_stays() {
     let mut sim = SimState::default();
     sim.player.class_index = 2;
     sim.player.active_spec_index = 1;
+    // Forever has one specialization for each class, with the name of the class.
+    let specialization = if cfg!(feature = "client-wowforever") {
+        "a Paladin b"
+    } else {
+        "a Holy b"
+    };
     check(
         &Reader::new(&sim),
         &[
             ("a $@class b", "a Paladin b"),
-            ("a $@classspec b", "a Holy b"),
+            ("a $@classspec b", specialization),
             ("a $@classy b", "a Paladiny b"),
             ("a $@auradesc12 b", "a $@auradesc12 b"),
             ("a $@Class b", "a $@Class b"),

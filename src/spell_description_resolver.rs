@@ -943,6 +943,23 @@ mod tests {
         assert_eq!(shown(1, "Lasts ${$111400d+1}."), "Lasts 1.");
     }
 
+    /// `$o1` of 102694 is a real 0: its effect has no points and no factor in the client tables. 120573 has
+    /// 10 points and 6 ticks.
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn a_total_is_the_points_by_the_ticks() {
+        let sim = SimState::default();
+        assert_eq!(
+            resolve_spell_description(&sim, 102694),
+            "Heals 0 damage over 8 sec."
+        );
+        let healing = resolve_spell_description(&sim, 120573);
+        assert!(
+            healing.contains("for 60% of their health over 6 sec."),
+            "{healing}"
+        );
+    }
+
     /// Clean room answer 366, a and b: Death Strike and the effigy of the White Tiger.
     #[cfg(feature = "client-mists")]
     #[test]
@@ -1019,6 +1036,7 @@ mod tests {
             assert_eq!(existing_effect_index(kind, spell, count + 1), 1, "{kind}");
             assert_eq!(existing_effect_index(kind, u32::MAX, 9), 9, "no table row");
         }
+        assert_eq!(existing_effect_index('a', spell, count + 1), 1);
         assert_eq!(existing_effect_index('t', spell, count + 1), count + 1);
     }
 
@@ -1150,7 +1168,7 @@ mod tests {
             ClientProfile::Mists => &[
                 (135862, "every $t2 sec", "every 5 sec"),
                 (133507, "$a1 yards", "0 yards"),
-                (105421, "$A1 yards", "10 yards"),
+                (8122, "$A1 yards", "8 yards"),
             ],
             // 12323 has one effect, and 408120 a radius of 43.5.
             ClientProfile::WowForever => &[
@@ -1266,12 +1284,20 @@ mod tests {
     #[test]
     fn a_plural_ignores_a_time_and_a_radius() {
         let sim = SimState::default();
-        for (text, want) in [
-            ("${1} in $105421A1 yd $lhit:hits;", "1 in 10 yd hit"),
-            ("${1} by $105421s1 $lhit:hits;", "1 by 20 hits"),
-        ] {
-            assert_eq!(resolve_text(&sim, 0, text), want, "{text}");
-        }
+        let (spell, amount) = if cfg!(feature = "client-mists") {
+            (106898, 60)
+        } else {
+            (105421, 20)
+        };
+        let shown = |text: String| resolve_text(&sim, 0, &text);
+        assert_eq!(
+            shown(format!("${{1}} in ${spell}A1 yd $lhit:hits;")),
+            "1 in 10 yd hit"
+        );
+        assert_eq!(
+            shown(format!("${{1}} by ${spell}s1 $lhit:hits;")),
+            format!("1 by {amount} hits")
+        );
     }
 
     /// Answer 366, b: the client of the profile does not have the spell of the token.
@@ -1283,13 +1309,13 @@ mod tests {
     #[test]
     fn a_spell_that_the_client_does_not_have_is_the_current_spell() {
         let sim = SimState::default();
-        let missing = if cfg!(feature = "client-mists") {
-            163178
+        let (missing, current, want) = if cfg!(feature = "client-mists") {
+            (185099, 106898, "60 and 120")
         } else {
-            213363
+            (213363, 105421, "20 and 40")
         };
         let text = format!("${missing}s1 and ${{${missing}s1*2}}");
-        assert_eq!(resolve_text(&sim, 105421, &text), "20 and 40");
+        assert_eq!(resolve_text(&sim, current, &text), want);
     }
 
     /// Texts of 22842, 135288 and 65420 of Mists. The raw text has `$` in front of a function.
