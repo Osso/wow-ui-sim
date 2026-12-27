@@ -120,7 +120,7 @@ const HAS_RETAIL_SPELLS: bool = cfg!(any(feature = "client-retail", feature = "c
 fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
     // The text of the item spell of Era and Anniversary has a second sentence.
     let speed = if cfg!(vanilla_client_api) {
-        " This is a very fast mount."
+        "  This is a very fast mount."
     } else {
         ""
     };

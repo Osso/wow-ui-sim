@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_db2 import Tables
-from gen_item_effect_texts import MARKED, OUTPUT, EffectText
+from gen_item_effect_texts import MARKED, OUTPUT, EffectText, read_rows, write_rows
 from spell_amounts import can_have_power
 from spell_conditions import mark_conditions
 
@@ -466,10 +466,21 @@ class TokenTest(unittest.TestCase):
             )
 
 
+class RowTest(unittest.TestCase):
+    def test_a_text_keeps_its_line_breaks(self):
+        rows = [("2", "", "One.\r\n\r\n Two.  Three. "), ("5", "h", "\nFour\n"), ("9", "", "Last.\n5 x")]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "rows.tsv"
+            write_rows(path, rows)
+            self.assertEqual(read_rows(path), rows)
+            with self.assertRaises(ValueError):
+                write_rows(path, [("2", "", "a\tb")])
+
+
 class CommittedTextTest(unittest.TestCase):
     def test_word_of_glory_has_the_second_low_level_factor(self):
         """The row of 130551 in the text of 85673: clean room answer 323, A3."""
-        texts = dict(row.split("\t\t") for row in (OUTPUT / "mists-spells.tsv").read_text().splitlines() if "\t\t" in row)
+        texts = {key: text for key, _, text in read_rows(OUTPUT / "mists-spells.tsv")}
         amounts = dict(row.split("\t", 1) for row in (OUTPUT / "mists-amounts.tsv").read_text().splitlines())
         row = re.search(r"\$#(\d+)s", texts["85673"])[1]
         self.assertIn(" nerf=0.25 nerf_level=80 ", amounts[row])
@@ -478,24 +489,21 @@ class CommittedTextTest(unittest.TestCase):
         """The seven spells of clean room answer 327, A8."""
         spells = {"1253133", "282553", "383675", "449340", "405066", "422652", "1241529"}
         for client in ("retail", "ptr"):
-            rows = (OUTPUT / f"{client}-spells.tsv").read_text().splitlines()
-            found = {row.split("\t")[0] for row in rows if row.split("\t")[2]}
+            found = {key for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv") if text}
             self.assertEqual(spells - found, set(), client)
 
     def test_a_retail_text_with_other_effects_is_replaced(self):
         for client, start in (("mists", "Consecrates the land beneath you, causing ${$#"),
                               ("wowforever", "Consecrates the land beneath the Paladin, doing 16 Holy")):
-            rows = (OUTPUT / f"{client}-spells.tsv").read_text().splitlines()
-            text = next(row for row in rows if row.startswith("26573\t"))
-            self.assertIn(start, text)
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertIn(start, texts["26573"])
 
     def test_a_retail_text_with_another_duration_or_radius_is_replaced(self):
         """The amounts of these texts are the same, or there are none."""
         for client, spell, start in (("mists", "3411", "while the target remains within 25 yards"),
                                      ("mists", "91023", "that enemy's armor for 10 sec"),
                                      ("wowforever", "8122", "within 8 yards to flee for 8 sec")):
-            rows = (OUTPUT / f"{client}-spells.tsv").read_text().splitlines()
-            texts = {row.split("\t")[0]: row.split("\t")[2] for row in rows}
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertIn(start, texts.get(spell, ""), spell)
 
     def test_no_text_has_a_raw_token(self):
@@ -504,8 +512,10 @@ class CommittedTextTest(unittest.TestCase):
         paths = sorted(OUTPUT.glob("*-spells.tsv")) + sorted(OUTPUT.glob("*-learn.tsv"))
         self.assertEqual({path.stem.split("-")[0] for path in paths}, CLIENTS)
         for path in paths:
-            for row in path.read_text().splitlines():
-                text = row.split("\t")[2]
+            rows = read_rows(path)
+            self.assertEqual("".join("\t".join(row) + "\n" for row in rows), path.read_bytes().decode())
+            for row in rows:
+                text = row[2]
                 self.assertNotIn("$", MARKED.sub("", text), f"{path.name} {row}")
                 self.assertIsNone(lost_index.search(text), f"{path.name} {row}")
 

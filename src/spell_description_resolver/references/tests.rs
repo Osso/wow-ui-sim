@@ -36,7 +36,7 @@ fn the_longest_name_counts_and_an_unknown_one_stays() {
             ("a $@auradesc12 b", "a $@auradesc12 b"),
             ("a $@Class b", "a $@Class b"),
             ("a $@versadmgred b", "a $@versadmgred b"),
-            ("a $@null b", "a b"),
+            ("a $@null b", "a  b"),
             ("a$@traitentryrank12 $@cdataelem3", "a0 0"),
         ],
     );
@@ -73,13 +73,13 @@ fn a_switch_shows_the_text_of_its_number() {
             ),
             ("$@switch<0x2>[a][b[c]] d", "b[c] d"),
             ("$@switch<2x>[a][b] [c]", "b [c]"),
-            ("$@switch<3>[a][b] c", "c"),
+            ("$@switch<3>[a][b] c", " c"),
             ("$@switch<17>[a][b] c", "[a][b] c"),
             ("$@switch<-1>[a] c", "[a] c"),
             ("$@switch[a] c", "[a] c"),
-            ("x $@switch<1[a] c", "x"),
-            ("$@switch<1> c", "c"),
-            ("x $@switch<1>[a][b c", "x"),
+            ("x $@switch<1[a] c", "x "),
+            ("$@switch<1> c", " c"),
+            ("x $@switch<1>[a][b c", "x "),
             ("$@switch<2>[a][$@switch<1>[b][c]] d", "b d"),
             ("$@rankswitch[a][b] $@rank", "a 1"),
         ],
@@ -99,8 +99,8 @@ fn a_text_of_another_spell_has_its_own_spell_and_rank() {
         depth: MAX_DEPTH,
         ..reader
     };
-    check(&deepest, &[("a $@spelldesc133 b", "a b")]);
-    check(&reader, &[("a $@spelldesc4000002[2] b", "a b")]);
+    check(&deepest, &[("a $@spelldesc133 b", "a  b")]);
+    check(&reader, &[("a $@spelldesc4000002[2] b", "a  b")]);
     assert_eq!(rank_argument("[2] b"), (2, 3));
     assert_eq!(rank_argument("[b]"), (1, 0));
 }
@@ -114,7 +114,7 @@ fn the_caster_and_the_aura_are_known_only_in_the_text_of_an_aura() {
         ..Reader::new(&sim)
     };
     check(&shown, &[("$@auracaster acts", "Caster acts")]);
-    check(&Reader::new(&sim), &[("$@auracaster acts", "acts")]);
+    check(&Reader::new(&sim), &[("$@auracaster acts", " acts")]);
     assert_eq!(aura_of(&shown, 498).expect("aura").caster_name, "Caster");
     let foreign = Reader {
         aura: Some(ShownAura {
@@ -138,7 +138,7 @@ fn a_tooltip_reference_goes_to_the_tooltip() {
     };
     check(
         &reader,
-        &[("a $@spelltooltip133 $@spelltooltip4000001 b", "a b")],
+        &[("a $@spelltooltip133 $@spelltooltip4000001 b", "a   b")],
     );
     assert_eq!(added.take(), [FIREBALL]);
     let mut sim = SimState::default();

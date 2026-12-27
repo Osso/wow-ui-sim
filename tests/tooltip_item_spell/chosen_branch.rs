@@ -11,11 +11,11 @@ fn rows(env: &WowLuaEnv, spell_id: u32) -> Vec<String> {
             for index, line in ipairs(C_TooltipInfo.GetSpellByID({spell_id}).lines) do
                 rows[index] = line.leftText .. "|" .. (line.rightText or "")
             end
-            return table.concat(rows, "\n")
+            return table.concat(rows, "\1")
             "#
         ))
         .unwrap();
-    text.lines().map(str::to_owned).collect()
+    text.split('\u{1}').map(str::to_owned).collect()
 }
 
 #[cfg(feature = "client-retail")]
@@ -80,7 +80,7 @@ fn an_aura_and_a_known_spell_select_the_parts_of_tigers_fury() {
     let env = crate::common::env_with_tooltip_data();
     let expected = |color: &str, energy: &str| {
         let description = format!(
-            "|C{color}Requires Cat Form|R Increases Physical damage done by 15% for 6 sec{energy}.|"
+            "|C{color}Requires Cat Form|R\r\nIncreases Physical damage done by 15% for 6 sec{energy}.|"
         );
         [
             "Tiger's Fury|".to_owned(),

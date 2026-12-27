@@ -207,11 +207,11 @@ fn raw_aura_text(_spell_id: u32) -> Option<&'static str> {
     None
 }
 
+/// VERIFIED (answer 378, c): the line breaks and the spaces of the text stay, also at its ends.
 fn resolve_text(sim: &Reader, spell_id: u32, text: &str) -> String {
     // The branches first: a number of a branch that is not shown does not select a plural.
     let selected = conditions::select_branches(sim, text);
-    let shown = text_values::replace_values(sim, spell_id, &selected);
-    shown.split_whitespace().collect::<Vec<_>>().join(" ")
+    text_values::replace_values(sim, spell_id, &selected)
 }
 
 fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {
@@ -713,7 +713,7 @@ fn tokenize_expression(expression: &str) -> Option<Vec<NumberToken>> {
         } else if let Some(token) = operator_token(ch) {
             tokens.push(token);
             index += 1;
-        } else if ch == ' ' {
+        } else if ch.is_ascii_whitespace() {
             index += 1;
         } else {
             let number = parse_number_token(expression, &mut index)?;
@@ -1024,6 +1024,16 @@ mod tests {
         assert_eq!(existing_effect_index('a', 133, count + 1), count + 1);
     }
 
+    /// VERIFIED (answer 378, c): the client does not join lines or spaces, and does not cut the ends.
+    #[test]
+    fn a_text_keeps_its_line_breaks_and_spaces() {
+        let sim = SimState::default();
+        for text in [" One.  Two.\r\n\r\nThree.\n", "\n"] {
+            assert_eq!(resolve_text(&sim, 0, text), text);
+        }
+        assert_eq!(resolve_text(&sim, 0, "By ${(1+2)\r\n*3}."), "By 9.");
+    }
+
     // The shape of Combustion 190319: the first active aura; a number without a letter is unknown.
     #[test]
     fn standalone_aura_chain_still_selects_first_active() {
@@ -1054,6 +1064,12 @@ mod tests {
             resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d."),
             "Restores mana over ."
         );
+        for (text, want) in [
+            ("$s1 damage", "damage"),
+            ("Deals  $s1 damage by $s1", "Deals  damage by"),
+        ] {
+            assert_eq!(resolve_text(&sim, 77, text), want, "{text}");
+        }
     }
 
     #[cfg(feature = "client-wowforever")]
@@ -1337,7 +1353,7 @@ mod tests {
                 (12323, "within 10 yds"),
                 (
                     8042,
-                    "from being cast for 2 sec. Causes a high amount of threat.",
+                    "from being cast for 2 sec.  Causes a high amount of threat.",
                 ),
                 (120, "The first 4 targets hit by this cone are slowed"),
             ]
