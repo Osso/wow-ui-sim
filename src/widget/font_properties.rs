@@ -87,7 +87,8 @@ impl Frame {
 
     /// A changed `SetTextHeight` value: the loaded face stays (answer 288).
     pub fn scale_text_to_height(&mut self, height: f32) {
-        self.loaded_font_size.get_or_insert(self.font_size);
+        let loaded = self.font_size;
+        self.loaded_font_size.get_or_insert(loaded);
         self.font_size = height;
         self.font_string_exact_line_height = true;
     }
