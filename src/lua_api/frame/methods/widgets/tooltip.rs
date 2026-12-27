@@ -81,6 +81,8 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     // Content — spell/unit/item getters + setters
     ("GetSpell", get_spell),
     ("GetUnit", get_unit),
+    #[cfg(classic_client_api)]
+    ("IsUnit", line_data::is_unit),
     ("GetItem", shown_item::get_item),
     ("SetSpellByID", set_spell_by_id),
     ("SetSpellBookItem", set_spell_book_item),

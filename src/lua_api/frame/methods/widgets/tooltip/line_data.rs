@@ -707,6 +707,21 @@ fn resolve_tooltip_spell_name(spell_id: u32) -> String {
         .unwrap_or_else(|| format!("Spell {spell_id}"))
 }
 
+/// `IsUnit(unit)`: true while the tooltip shows this unit. INFERRED from the stock handler, which
+/// reads it for the unit under the pointer (`Classic/GameTooltip.lua:499`).
+#[cfg(classic_client_api)]
+pub(super) fn is_unit(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::missing_surface::tooltip_info::unit_guid;
+    let id = frame_id_from_stack(state, 1)?;
+    let shown = {
+        let sim = borrow_state(state)?;
+        sim.tooltips.get(&id).and_then(|tip| tip.unit_guid.clone())
+    };
+    let asked = opt_string(state, 2).and_then(|unit| unit_guid(state, &unit));
+    state.push(Val::Bool(shown.is_some() && shown == asked));
+    Ok(1)
+}
+
 pub(super) fn get_unit(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let unit = {
