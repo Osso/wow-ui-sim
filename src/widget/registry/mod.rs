@@ -936,20 +936,6 @@ impl WidgetRegistry {
         false
     }
 
-    /// Walk up the parent chain and collect all frame IDs (including `id`)
-    /// that are in `rect_dirty_ids`. Returns in bottom-up order.
-    pub fn collect_dirty_ancestor_roots(&self, id: u64) -> Vec<u64> {
-        let mut roots = Vec::new();
-        let mut current = Some(id);
-        while let Some(cid) = current {
-            if self.is_rect_dirty_self(cid) {
-                roots.push(cid);
-            }
-            current = self.widgets.get(&cid).and_then(|f| f.parent_id);
-        }
-        roots
-    }
-
     pub fn clear_rect_dirty(&mut self, id: u64) {
         self.rect_dirty_ids.remove(&id);
         self.heartbeat_deferred_ids.remove(&id);

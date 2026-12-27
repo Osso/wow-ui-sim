@@ -34,8 +34,7 @@ use rilua::{LuaResult, Val};
 use rustc_hash::FxHashMap;
 
 struct FrameResolution {
-    layout_missing: bool,
-    is_dirty: bool,
+    needs_resolve: bool,
     is_root: bool,
     root_stale: bool,
 }
@@ -48,8 +47,9 @@ fn frame_resolution(state: &LuaState, id: u64) -> LuaResult<Option<FrameResoluti
     let is_root =
         frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1);
     Ok(Some(FrameResolution {
-        layout_missing: frame.layout_rect.is_none() || frame.rect_needs_resolution,
-        is_dirty: sim.widgets.is_rect_dirty(id),
+        needs_resolve: frame.layout_rect.is_none()
+            || frame.rect_needs_resolution
+            || sim.widgets.is_rect_dirty(id),
         is_root,
         root_stale: is_root && (!frame.rect_valid || frame.anchor_invalidated),
     }))
@@ -59,14 +59,12 @@ fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> Lu
     let Some(plan) = frame_resolution(state, id)? else {
         return Ok(false);
     };
-    let needs_resolve = plan.layout_missing || plan.is_dirty;
-    if !needs_resolve && !force && !plan.root_stale {
+    let resolves = plan.needs_resolve || force;
+    if !resolves && !plan.root_stale {
         return Ok(false);
     }
     let mut sim = borrow_state_mut(state)?;
-    if plan.is_dirty && !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-        sim.resolve_rect_if_dirty(id);
-    } else if needs_resolve || force {
+    if resolves {
         sim.resolve_queried_layout(id);
     }
     if plan.is_root
@@ -75,7 +73,7 @@ fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> Lu
         frame.rect_valid = true;
         frame.anchor_invalidated = false;
     }
-    Ok(needs_resolve || force)
+    Ok(resolves)
 }
 
 fn anchor_targets(state: &LuaState, id: u64) -> LuaResult<(Vec<(u64, bool)>, bool)> {
@@ -105,7 +103,6 @@ fn clear_rect_valid(state: &mut LuaState, id: u64, usable: bool) -> LuaResult<()
     Ok(())
 }
 
-#[cfg(test)]
 #[cfg(test)]
 fn note_resolver_visit(state: &LuaState) -> LuaResult<()> {
     let sim = borrow_state(state)?;
@@ -175,7 +172,12 @@ fn read_only_fresh_rect(state: &LuaState, id: u64) -> LuaResult<crate::LayoutRec
     Ok(layout.rect)
 }
 
-fn resolve_bounds_targets(state: &mut LuaState, id: u64) -> LuaResult<Option<crate::LayoutRect>> {
+/// Bounds and hit queries consume the stored rect even when it is invalid.
+/// A reverse anchor can be invalidated without being a queued layout root.
+pub(crate) fn refresh_cached_rect(
+    state: &mut LuaState,
+    id: u64,
+) -> LuaResult<Option<crate::LayoutRect>> {
     if !has_pending_geometry_work(state, id)? {
         return Ok(None);
     }
@@ -183,36 +185,6 @@ fn resolve_bounds_targets(state: &mut LuaState, id: u64) -> LuaResult<Option<cra
         return read_only_fresh_rect(state, id).map(Some);
     }
     resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
-    Ok(None)
-}
-
-fn refresh_ptr_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    let (dirty, invalid) = {
-        let sim = borrow_state(state)?;
-        let frame = sim.widgets.get(id);
-        (
-            sim.widgets.is_rect_dirty(id),
-            frame.is_some_and(|frame| frame.rect_needs_resolution),
-        )
-    };
-    if dirty {
-        borrow_state_mut(state)?.resolve_rect_if_dirty(id);
-    } else if invalid {
-        resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
-    }
-    Ok(())
-}
-
-/// Bounds and hit queries consume the stored rect even when it is invalid.
-/// A reverse anchor can be invalidated without being a queued layout root.
-pub(crate) fn refresh_cached_rect(
-    state: &mut LuaState,
-    id: u64,
-) -> LuaResult<Option<crate::LayoutRect>> {
-    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-        return resolve_bounds_targets(state, id);
-    }
-    refresh_ptr_rect(state, id)?;
     Ok(None)
 }
 
@@ -450,30 +422,22 @@ mod tests {
     fn clean_transitive_anchor_query_visits_each_target_once() {
         let env = WowLuaEnv::new().unwrap();
         env.exec(CHAIN_SCRIPT).unwrap();
-        let modern = crate::client_profile::ACTIVE.uses_wowless_pass_geometry();
-        let cases = [
-            ("assert(ChainedTarget:IsMouseOver() == false)", modern),
-            (
-                "assert(select(3, ChainedTarget:GetBoundsRect()) > 0)",
-                modern,
-            ),
-            ("assert(ChainedTarget:GetRect())", true),
+        let scripts = [
+            "assert(ChainedTarget:IsMouseOver() == false)",
+            "assert(select(3, ChainedTarget:GetBoundsRect()) > 0)",
+            "assert(ChainedTarget:GetRect())",
         ];
-        for (script, expected_scans) in cases {
+        for script in scripts {
             let (computations, scans, visits) = exec_counts(&env, script);
             assert_eq!(computations, 0, "clean read computes no layout: {script}");
-            assert_eq!(scans, u64::from(expected_scans), "pending scans: {script}");
+            assert_eq!(scans, 1, "pending scans: {script}");
             assert_eq!(visits, 0, "clean read resolves no target: {script}");
         }
         let (_, scans, _) = exec_counts(
             &env,
             "ChainedTarget:SetWidth(321); assert(ChainedTarget:IsMouseOver() == false)",
         );
-        assert_eq!(
-            scans,
-            u64::from(modern),
-            "edited query scans pending work once"
-        );
+        assert_eq!(scans, 1, "edited query scans pending work once");
     }
 
     #[test]
@@ -486,8 +450,6 @@ mod tests {
             .unwrap();
         let after = query_counts(&env);
         assert_eq!(width, 200.0);
-        if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-            assert_eq!(after.1 - before.1, 1, "edited query runs one pending scan");
-        }
+        assert_eq!(after.1 - before.1, 1, "edited query runs one pending scan");
     }
 }

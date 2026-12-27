@@ -108,7 +108,9 @@ pub(super) fn set_mouse_position(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn frame_center(st: &mut SimState, id: u64) -> Option<(f32, f32)> {
-    st.resolve_rect_if_dirty(id);
+    if st.widgets.has_pending_geometry_chain(id) {
+        st.resolve_queried_layout(id);
+    }
     let rect = st.widgets.get(id)?.layout_rect?;
     Some((rect.x + rect.width / 2.0, rect.y + rect.height / 2.0))
 }

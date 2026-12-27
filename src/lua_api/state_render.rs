@@ -625,7 +625,7 @@ impl SimState {
         self.geometry_layout_computations.set(count + 1);
     }
 
-    /// A modern geometry getter commits just its target. Leave dependent
+    /// A geometry getter commits just its target. Leave dependent
     /// rectangles for their own queries or the regular layout pass (W3).
     pub(crate) fn resolve_queried_layout(&mut self, id: u64) {
         #[cfg(test)]
@@ -654,54 +654,6 @@ impl SimState {
         }
         if changed {
             self.widgets.queue_child_layout(id);
-        }
-    }
-
-    /// Resolve the dirty subtree for legacy getters and render queries.
-    ///
-    /// Fast path: when `id` is directly in `rect_dirty_ids` (common during
-    /// loading — SetPoint marks dirty, then GetRect resolves), skips the
-    /// ancestor walk but still resolves anchor dependents so immediate Lua
-    /// geometry queries observe sibling frames that track `id`.
-    /// Slow path: when `id` inherits dirtiness from an ancestor, resolves
-    /// dirty ancestor subtrees first.
-    pub fn resolve_rect_if_dirty(&mut self, id: u64) {
-        if !self.widgets.is_rect_dirty(id) {
-            return;
-        }
-        #[cfg(test)]
-        self.note_layout_computation();
-        let dirty_roots = self.widgets.collect_dirty_ancestor_roots(id);
-        // Fast path: only `id` itself is dirty, so no ancestor layout can be stale.
-        if dirty_roots.len() == 1 && dirty_roots[0] == id {
-            self.invalidate_layout_with_dependents(id);
-            self.widgets.clear_rect_dirty(id);
-            return;
-        }
-        // Slow path: dirty ancestor(s) need subtree recomputation first.
-        self.resolve_dirty_roots(dirty_roots);
-        self.invalidate_layout(id);
-        self.widgets.clear_rect_dirty(id);
-    }
-
-    /// Resolve dirty ancestor roots that cause `id` to appear dirty via the
-    /// `is_rect_dirty` ancestor walk. Computes their layout rects and clears
-    /// their dirty flags so descendants become clean.
-    fn resolve_dirty_roots(&mut self, dirty_roots: Vec<u64>) {
-        if dirty_roots.is_empty() {
-            return;
-        }
-        let sw = self.screen_width;
-        let sh = self.screen_height;
-        let mut cache = crate::layout::LayoutCache::default();
-        // Process topmost first (reverse of bottom-up collection order).
-        // Recompute the full subtree so siblings of `id` also get updated
-        // layout_rects before we clear the dirty flag.
-        for &root_id in dirty_roots.iter().rev() {
-            Self::recompute_layout_subtree(&mut self.widgets, root_id, sw, sh, &mut cache);
-            Self::recompute_anchor_dependents(&mut self.widgets, root_id, sw, sh, &mut cache, 0);
-            self.queue_hit_grid_layout_changes(root_id);
-            self.widgets.clear_rect_dirty(root_id);
         }
     }
 
