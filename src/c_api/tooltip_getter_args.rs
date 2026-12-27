@@ -4,6 +4,7 @@
 //! passes a secret-access check before conversion, signed conversion rejects
 //! non-integers, and unsigned/index conversion rejects negatives.
 
+use super::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::methods::val_to_string;
 use crate::lua_bridge::{stack_val, val_to_i32};
 use rilua::table_security::{can_access_secrets, is_secret_value, unwrap_secret};
@@ -32,18 +33,9 @@ pub(crate) fn allowed_when_untainted(
     unwrap_secret(state, value)
 }
 
-/// Round 7 numeric parser: accepts numeric strings, checks the full numeric
-/// range before truncating toward zero, and reports the getter's baked usage.
+/// A signed number, truncated toward zero.
 pub(crate) fn round7_signed(state: &LuaState, position: i32, usage: &str) -> LuaResult<i32> {
-    let value = allowed_when_untainted(state, position, tooltip_api_name(usage))?;
-    let number =
-        numeric_argument(state, value).ok_or_else(|| rilua::runtime_error(usage.to_string()))?;
-    if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
-        return Err(rilua::runtime_error(format!(
-            "outside of expected range -2147483648 to 2147483647 - {usage}"
-        )));
-    }
-    Ok(number.trunc() as i32)
+    read_usage_number(state, position, NumberKind::Int32, usage).map(|number| number.trunc() as i32)
 }
 
 /// Round 7 optional unsigned rank. Absent or nil is not an argument error.
@@ -55,15 +47,8 @@ pub(crate) fn round7_optional_unsigned(
     if stack_val(state, position).is_nil() {
         return Ok(None);
     }
-    let value = allowed_when_untainted(state, position, tooltip_api_name(usage))?;
-    let number =
-        numeric_argument(state, value).ok_or_else(|| rilua::runtime_error(usage.to_string()))?;
-    if !number.is_finite() || number < 0.0 || number > f64::from(u32::MAX) {
-        return Err(rilua::runtime_error(format!(
-            "outside of expected range 0 to 4294967295 - {usage}"
-        )));
-    }
-    Ok(Some(number.trunc() as u32))
+    read_usage_number(state, position, NumberKind::Uint32, usage)
+        .map(|number| Some(number.trunc() as u32))
 }
 
 /// Optional strict boolean used by Round 7's party-progress flags. The native
@@ -98,14 +83,6 @@ fn tooltip_api_name(usage: &str) -> &str {
         .unwrap_or("C_TooltipInfo")
 }
 
-fn numeric_argument(state: &LuaState, value: Val) -> Option<f64> {
-    match value {
-        Val::Num(number) => Some(number),
-        Val::Str(_) => val_to_string(state, value)?.trim().parse().ok(),
-        _ => None,
-    }
-}
-
 /// Unsigned numeric argument (WM94 §1: `outside of expected range 0 to 4294967295`).
 pub(crate) fn unsigned(state: &LuaState, position: i32) -> LuaResult<u32> {
     match unwrap_secret(state, stack_val(state, position))? {
@@ -125,10 +102,10 @@ pub(crate) fn unsigned(state: &LuaState, position: i32) -> LuaResult<u32> {
 /// One-based index argument (Round 6 §GetBuybackItem(a); the same reader family
 /// serves the loot getters and `GetTotem`).
 ///
-/// VERIFIED: a number is required, the accepted domain is 0 to 4294967295, and the
-/// value is reduced by 1.0 then truncated toward zero with no integral test, so 1.9
-/// selects the first entry. A raw 0 becomes unsigned all-ones, which the caller's
-/// live-count bound rejects like any other past-count index.
+/// VERIFIED: the accepted domain is 0 to 4294967295, and the value is reduced by 1.0
+/// then truncated toward zero with no integral test, so 1.9 selects the first entry.
+/// A raw 0 becomes unsigned all-ones, which the caller's live-count bound rejects
+/// like any other past-count index.
 ///
 /// `None` means "past the end of the list": the caller publishes its miss arm.
 pub(crate) fn one_based_index(
@@ -136,17 +113,7 @@ pub(crate) fn one_based_index(
     position: i32,
     usage: &str,
 ) -> LuaResult<Option<usize>> {
-    // VERIFIED: a non-number takes the same argument-error route as a missing one.
-    let Val::Num(number) = unwrap_secret(state, stack_val(state, position))? else {
-        return Err(rilua::runtime_error(usage.to_string()));
-    };
-    // VERIFIED: negatives, values above 4294967295 and non-finite values compose
-    // `outside of expected range 0 to 4294967295 - <usage>`.
-    if !(0.0..=f64::from(u32::MAX)).contains(&number) {
-        return Err(rilua::runtime_error(format!(
-            "outside of expected range 0 to 4294967295 - {usage}"
-        )));
-    }
+    let number = read_usage_number(state, position, NumberKind::Uint32, usage)?;
     let truncated = (number - 1.0).trunc();
     Ok((truncated >= 0.0).then_some(truncated as usize))
 }
@@ -196,16 +163,8 @@ pub(crate) fn forever_lua_index(
     position: i32,
     usage: &str,
 ) -> LuaResult<Option<usize>> {
-    let value = allowed_when_untainted(state, position, tooltip_api_name(usage))?;
-    let number =
-        numeric_argument(state, value).ok_or_else(|| rilua::runtime_error(usage.to_string()))?;
-    if !number.is_finite() || !(0.0..=f64::from(u32::MAX)).contains(&number) {
-        return Err(rilua::runtime_error(format!(
-            "outside of expected range 0 to 4294967295 - {usage}"
-        )));
-    }
-    let index = (number - 1.0).trunc() as i32;
-    Ok(usize::try_from(index).ok())
+    let number = read_usage_number(state, position, NumberKind::Uint32, usage)?;
+    Ok(usize::try_from((number - 1.0).trunc() as i32).ok())
 }
 
 /// Optional boolean flag; a missing/nil value defaults false and a present value

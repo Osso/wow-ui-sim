@@ -1,4 +1,4 @@
-//! Numbers as spell and item IDs (clean room answer 347, part 3; spec spell-identifier-resolver).
+//! Numbers as spell and item IDs (clean room answers 347, part 3, and 348; spec spell-identifier-resolver).
 #![cfg(any(modern_retail_api, feature = "client-mists"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -37,15 +37,15 @@ fn a_plain_spell_id_is_truncated_and_has_a_range_error() {
                 "Usage: local isExternalDefensive = C_Spell.IsExternalDefensive(spellID)",
             CancelSpellByID = "Usage: C_Spell.CancelSpellByID(spellID)",
         }
-        local range = " - outside of expected range -2147483648 to 2147483647)"
+        local range = "outside of expected range -2147483648 to 2147483647 - "
         for name, usage in pairs(usages) do
             for _, spell in ipairs({6603.9, "6603", -1, -2147483648, 2147483647}) do
                 local ok, message = pcall(C_Spell[name], spell)
                 assert(ok, message)
             end
-            for _, spell in ipairs({2147483648, -2147483649, 0/0, math.huge, -math.huge}) do
+            for _, spell in ipairs({2147483648, 0/0, -math.huge, {}, true, print, "x"}) do
                 local ok, message = pcall(C_Spell[name], spell)
-                local text = "bad argument #1 to '" .. name .. "' (" .. usage .. range
+                local text = "bad argument #1 to '" .. name .. "' (" .. range .. usage .. ")"
                 assert(not ok and message:find(text, 1, true), message)
             end
         end

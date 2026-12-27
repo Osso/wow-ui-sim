@@ -1511,7 +1511,7 @@ pub(super) fn read_plain_spell_id(
     function: &str,
     usage: &str,
 ) -> LuaResult<Option<u32>> {
-    let id = super::helpers::read_plain_id_argument(state, function, usage)?;
+    let id = super::helpers::read_untainted_signed32_argument(state, 1, function, usage)?;
     Ok(u32::try_from(id).ok())
 }
 

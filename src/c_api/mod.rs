@@ -876,6 +876,7 @@ mod voice_provider_enum;
 
 pub(crate) mod c_tts_settings;
 pub(crate) mod helpers;
+pub(crate) mod number_argument;
 mod secure_publication;
 mod secure_publication_data;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -884,9 +885,7 @@ pub(crate) use helpers::bad_argument;
 pub(crate) use helpers::read_untainted_signed32_argument;
 pub(crate) use helpers::{parse_numeric_string, read_untainted_signed32};
 #[cfg(feature = "retail-12-1-5")]
-pub(crate) use helpers::{
-    read_untainted_string_argument, read_untainted_truthy_argument, read_untainted_value,
-};
+pub(crate) use helpers::{read_untainted_string_argument, read_untainted_truthy_argument};
 #[cfg(feature = "retail-12-0-0")]
 mod patch_retired_members;
 #[cfg(feature = "retail-12-0-0")]

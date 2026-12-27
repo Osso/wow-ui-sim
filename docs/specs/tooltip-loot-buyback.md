@@ -32,9 +32,9 @@ Evidence: Round 6 of `pr46-49-decomp-answers.md`, Retail 12.1.5 (**70688**) and 
       target).
 - [x] An entry whose item does not resolve takes that same miss arm, so no empty tooltip table is
       published (**VERIFIED** that an unresolvable item is a miss condition).
-- [x] A missing or non-number argument reports the getter's own usage text,
+- [x] A missing argument reports the getter's own usage text,
       `Usage: local data = C_TooltipInfo.GetBuybackItem(index)` (**VERIFIED** literal and route).
-- [x] A negative, above-domain or non-finite number reports
+- [x] A negative, above-domain or non-finite number and a value that is no number report
       `outside of expected range 0 to 4294967295` followed by the usage text (**VERIFIED**
       composition). The final Lua envelope around either message is **UNKNOWN**, so only those
       fragments are guaranteed text.
@@ -65,7 +65,7 @@ Evidence: Round 6-B §1 of `pr46-49-decomp-answers.md`, Retail 12.1.5 (**70688**
       (**VERIFIED**). INFERRED: an empty identity is item id `0`.
 - [x] A missing or non-number argument reports `Usage: local data = C_TooltipInfo.GetLootItem(slot)`
       (**VERIFIED** literal, character for character, in both images).
-- [x] A negative, above-domain or non-finite number reports
+- [x] A negative, above-domain or non-finite number and a value that is no number report
       `outside of expected range 0 to 4294967295` followed by the usage text (**VERIFIED**
       composition). The final Lua envelope is **UNKNOWN**, so only those fragments are guaranteed.
 - [x] The getters never consult loot window or frame state: they read a process-global slot count

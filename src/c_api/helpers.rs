@@ -1,3 +1,4 @@
+use super::number_argument::{NumberKind, number_or_reason, read_number};
 use crate::lua_bridge::{table_set_rust_fn, table_set_rust_fn_unpaired};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -88,7 +89,7 @@ pub(crate) fn read_untainted_value(
         .map_err(|reason| bad_argument(index, function, &reason))
 }
 
-fn require_untainted_value(
+pub(super) fn require_untainted_value(
     state: &LuaState,
     index: i32,
     usage: &str,
@@ -106,16 +107,15 @@ fn require_untainted_value(
     Ok((value, marked))
 }
 
-/// Read one required, untainted value using the shared argument-error format.
-/// The signed-32 and truthiness converters use this same absence and access path.
+/// Read one required, untainted signed 32-bit number.
 pub(crate) fn read_untainted_signed32_argument(
     state: &LuaState,
     index: i32,
     function: &str,
     usage: &str,
 ) -> LuaResult<i32> {
-    read_untainted_signed32(state, index, usage)
-        .map_err(|reason| bad_argument(index, function, &reason))
+    read_number(state, index, function, NumberKind::Int32, usage)
+        .map(|number| number.trunc() as i32)
 }
 
 /// Return only the detail so Lua callers can resolve the call site on failure.
@@ -124,39 +124,7 @@ pub(crate) fn read_untainted_signed32(
     index: i32,
     usage: &str,
 ) -> Result<i32, String> {
-    let (value, marked) = require_untainted_value(state, index, usage)?;
-    signed32_in_range(state, value, marked).ok_or_else(|| format!("{SIGNED32_RANGE} - {usage}"))
-}
-
-/// The same reader with the usage before the range, the order of the plain `spellID` functions
-/// (clean room answer 347, part 3).
-pub(crate) fn read_plain_id_argument(
-    state: &LuaState,
-    function: &str,
-    usage: &str,
-) -> LuaResult<i32> {
-    let (value, marked) = require_untainted_value(state, 1, usage)
-        .map_err(|reason| bad_argument(1, function, &reason))?;
-    signed32_in_range(state, value, marked)
-        .ok_or_else(|| bad_argument(1, function, &format!("{usage} - {SIGNED32_RANGE}")))
-}
-
-const SIGNED32_RANGE: &str = "outside of expected range -2147483648 to 2147483647";
-
-fn signed32_in_range(state: &LuaState, value: Val, marked: bool) -> Option<i32> {
-    let number = match value {
-        Val::Num(number) => Some(number),
-        Val::Str(reference) if !marked => state
-            .gc
-            .string_arena
-            .get(reference)
-            .and_then(|string| parse_numeric_string(string.data())),
-        _ => None,
-    };
-    let range = f64::from(i32::MIN)..=f64::from(i32::MAX);
-    number
-        .filter(|value| range.contains(value))
-        .map(|value| value.trunc() as i32)
+    number_or_reason(state, index, NumberKind::Int32, usage).map(|number| number.trunc() as i32)
 }
 
 /// The conversion of a number that is a `spellIdentifier` or an `itemInfo`: truncation, without a

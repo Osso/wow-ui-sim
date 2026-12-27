@@ -98,9 +98,12 @@ fn build_essence_tooltip(
 fn produce_azerite_essence_slot_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     let slot = tooltip_getter_args::round7_signed(state, 1, ESSENCE_SLOT_USAGE)? as u8;
     if slot > MAX_ESSENCE_SLOT {
-        return Err(rilua::runtime_error(format!(
-            "outside of expected range 0 to 3 - {ESSENCE_SLOT_USAGE}"
-        )));
+        // Answer 348: an enum value outside the enum gives the usage alone.
+        return Err(super::helpers::bad_argument(
+            1,
+            "GetAzeriteEssenceSlot",
+            ESSENCE_SLOT_USAGE,
+        ));
     }
     // INFERRED for Forever: reuse Retail's supplied milestone and essence state.
     if !ACTIVE.shares_retail_12_api() {

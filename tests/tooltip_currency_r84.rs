@@ -385,8 +385,8 @@ fn quest_currency_index_uses_the_verified_usage_and_range_errors() {
     let usage_error: String = env
         .eval(
             r#"
-            local ok, err = pcall(C_TooltipInfo.GetQuestLogCurrency, 'reward', '1')
-            assert(not ok, 'string currencyIndex must fail argument conversion')
+            local ok, err = pcall(C_TooltipInfo.GetQuestLogCurrency, 'reward', nil)
+            assert(not ok, 'nil currencyIndex must fail argument conversion')
             return tostring(err)
             "#,
         )
