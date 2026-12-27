@@ -156,7 +156,7 @@ fn enabling_toplevel_on_created_frames_does_not_allocate_raised_level() {
 }
 
 #[test]
-fn native_show_and_raise_update_parent_derived_level_not_tooltip_owner() {
+fn native_show_and_raise_reach_same_strata_children_not_tooltip_owner() {
     let env = create_controls();
     env.exec(
         r#"
