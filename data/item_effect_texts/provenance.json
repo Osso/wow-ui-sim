@@ -31,7 +31,7 @@
   },
   "mists": {
     "build": "5.5.4.70268",
-    "effects of raw texts": 119,
+    "effects of raw texts": 136,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -63,9 +63,8 @@
       "$? condition": 1,
       "$F": 1,
       "$R": 1,
-      "$d": 4,
+      "$d": 5,
       "$o": 1,
-      "$s": 1,
       "$w": 1,
       "${expression}": 78,
       "empty": 334,
@@ -75,7 +74,7 @@
   },
   "ptr": {
     "build": "12.1.7.70493",
-    "effects of raw texts": 9202,
+    "effects of raw texts": 9217,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -118,7 +117,7 @@
       "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897"
     },
     "source": "https://wago.tools/db2",
-    "spells": 24133,
+    "spells": 24139,
     "spells left out": {
       "$? condition": 3,
       "$H": 3,
@@ -127,12 +126,12 @@
       "$R": 7,
       "$V": 2,
       "$c": 131,
-      "$d": 13,
+      "$d": 12,
       "$e": 905,
       "$l plural": 1,
       "$m": 40,
       "$p": 6,
-      "$s": 8,
+      "$s": 3,
       "$u": 1,
       "$v": 1,
       "$w": 7,
@@ -146,7 +145,7 @@
   },
   "retail": {
     "build": "12.1.5.70575",
-    "effects of raw texts": 9202,
+    "effects of raw texts": 9217,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -189,7 +188,7 @@
       "SpellXDescriptionVariables": "d47f745da7ad172b9e3724cd7286f3959b9dd2e14cef5101d0d9c722e06f3cc7"
     },
     "source": "https://wago.tools/db2",
-    "spells": 23918,
+    "spells": 23924,
     "spells left out": {
       "$? condition": 3,
       "$H": 3,
@@ -198,12 +197,12 @@
       "$R": 7,
       "$V": 2,
       "$c": 131,
-      "$d": 13,
+      "$d": 12,
       "$e": 905,
       "$l plural": 1,
       "$m": 40,
       "$p": 6,
-      "$s": 8,
+      "$s": 3,
       "$u": 1,
       "$v": 1,
       "$w": 7,
@@ -217,7 +216,7 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
-    "effects of raw texts": 827,
+    "effects of raw texts": 842,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -241,12 +240,11 @@
       "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105"
     },
     "source": "https://wago.tools/db2",
-    "spells": 4045,
+    "spells": 4048,
     "spells left out": {
       "$<variable>": 1,
       "$d": 1,
       "$e": 22,
-      "$s": 3,
       "$v": 1,
       "${expression}": 3,
       "empty": 329,

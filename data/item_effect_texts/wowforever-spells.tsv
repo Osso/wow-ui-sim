@@ -1905,6 +1905,7 @@
 30331		Increases the chance that the player will reflect hostile spells cast on them by 3% for 2 hr. Will automatically reflect the first offensive spell cast against the user. Only one type of Zanza potion may be active at any given time.
 30336		Increases the player's Spirit by 50 and Stamina by 50 for 2 hr. You can only have the effect of one Zanza potion at a time.
 30338		Increases the player's run speed by 20% for 2 hr. You can only have the effect of one Zanza potion at a time.
+34433		Creates a shadowy fiend to attack the target. Caster receives 0% mana when the Shadowfiend attacks. Damage taken by area of effect attacks is reduced. Lasts 15 sec.
 45440		Summon and control your steam tonk.
 65183		Summons your Venomhide Hatchling. May only be used in Un'Goro Crater, Tanaris, or Silithus.
 330659		Right Click to summon and dismiss your panda cub.
@@ -2856,6 +2857,7 @@
 1219753		Permanently imbue your shoulders with the Soul of the Savage: You gain 1 extra Rage every time you take any damage or deal auto attack damage.
 1219754		Permanently imbue your shoulders with the Soul of Enmity: Increases all threat you generate in Defensive Stance by an additional 10% and increases all damage you deal in Gladiator Stance by 4%.
 1219755		Permanently imbue your shoulders with the Soul of the Deflective: You gain 10 Rage every time you Parry or one of your attacks is Parried.
+1219756		Permanently imbue your shoulders with the Soul of the Revenger: Revenge also grants you Flurry, increasing your attack speed by 100% for the next 0 swings.
 1219757		Permanently imbue your shoulders with the Soul of the Incessant: When your target Parries an attack, you instantly Retaliate for 200% weapon damage to that target. Retaliate cannot be Dodged, Blocked, or Parried, but can only occur once every 30 sec per target.
 1219758		Permanently imbue your shoulders with the Soul of the Thunderbringer: Reduces the cooldown on Thunder Clap by 100%.
 1219760		Permanently imbue your shoulders with the Soul of the Sentinel: Your Shield Slam deals 100% increased threat and its cooldown is reset if it is Dodged, Parried, or Blocked.
@@ -2981,6 +2983,7 @@
 1219884		Permanently imbue your shoulders with the Soul of the Lightbringer: Increases damage done by your Holy Shock spell by 50%.
 1219885		Permanently imbue your shoulders with the Soul of the Exile: Reduces the cooldown of your Exorcism spell by 3 sec and increases its damage done by 50%.
 1219886		Permanently imbue your shoulders with the Soul of the Templar: While a one-handed weapon is equipped, Crusader Strike now unleashes the Judgement effect of your Seals, but does not consume the Seal.
+1219887		Permanently imbue your shoulders with the Soul of the Windwalker: Increases your attack speed by 1% for your next 3 swings after you parry, dodge, or block.
 1219888		Permanently imbue your shoulders with the Soul of the Shield Master: Your parries and dodges also activate your Shield Mastery rune ability.
 1219889		Permanently imbue your shoulders with the Soul of the Totemic Protector: Your Stoneskin Totem also reduces Physical damage taken by 5% and your Windwall Totem also reduces Magical damage taken by 5%.
 1219890		Permanently imbue your shoulders with the Soul of the Shock-Absorber: Your Flame Shock also grants 30% increased chance to Block for 5 sec or until you Block an attack.

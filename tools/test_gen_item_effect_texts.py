@@ -23,7 +23,7 @@ CSV_FILES = {
 6,Gap $s2 and $s3%.
 7,Nothing $s1%.
 8,Burns for $s1 damage.
-9,Unknown $77s1 damage.
+9,No spell $77s1 damage.
 10,Radius $a0.
 11,Tenth $s10.
 12,Burns for $s1 and $o1 damage over $d.
@@ -52,6 +52,7 @@ CSV_FILES = {
 35,"Within $a1, $A1, $rad1 and $RAD1 yards, or $a2, $a3 and $a4, every $t1 or $t2 sec."
 36,"Adds $s1%, or ${$m1/100}."
 37,"$s1 $lhit:hits; in $1s2 sec, $d $lhit:hits; ${$s1*2} $lhit:hits; $36s1 $lhit : hits;"
+39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
 38,"$lnone:many; $?s1[$37s1][$1s1] $lhit:hits;, ${3.5-2.6} $lhit:hits;, $18s1 $lhit:hits; $37a1 $lyd:yds;"
 """,
     "SpellDuration": "ID,Duration\n9,60000\n21,-1\n",
@@ -89,6 +90,7 @@ $half=$?s7[${1/2}.1][${1}]"
 20,0,4,0,1{",0" * 17}
 34,0,0,21,1{",0" * 17}
 37,0,0,9,1{",0" * 17}
+39,0,0,9,1{",0" * 17}
 36,0,0,0,1{",0" * 8},{1 << 29}{",0" * 8}
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1
@@ -130,6 +132,7 @@ $half=$?s7[${1/2}.1][${1}]"
 35,0,3,179,0,4,0,0,0,80,0,0,0,0,0
 36,0,0,6,4,0,0,0,0,0,1.5,0,0,0,0
 37,0,0,3,0,1,0,0,0,0,0,0,0,0,0
+39,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 """,
 }
 
@@ -166,7 +169,7 @@ class TokenTest(unittest.TestCase):
             text = effect_text(cache)
             self.assertEqual(text.certain_text(6)[0], "Gap 0 and 0%.")
             self.assertEqual(text.certain_text(7)[0], "Nothing 0%.")
-            self.assertEqual(text.certain_text(9), ("", "$s"))
+            self.assertEqual(text.certain_text(9)[0], "No spell 0 damage.")
 
     def test_the_power_of_the_player_has_a_row(self):
         """Clean room answer 355: a link shows the part only without a base."""
@@ -280,6 +283,22 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(
                 text.certain_text(38)[0],
                 "many $#?s1[1][2] $#?s1[hit][hits], 1 hit, ${90:110} hits 0 yds",
+            )
+
+    def test_a_spell_that_the_client_does_not_have_is_the_current_spell(self):
+        """Clean room answer 366, b."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(39)[0], "Deals 8 for 1 min, 4 and 24.")
+            text.keep_raw_amounts([(39, "$999s1 for $998d and $1s1")])
+            self.assertEqual(
+                text.level_amounts.effect_rows,
+                {
+                    (999, 0): "missing\t",
+                    (998, 0): "missing\t",
+                    (39, 1): "level\tlow=8 high=8",
+                    (1, 1): "level\tlow=2 high=2",
+                },
             )
 
     def test_two_plurals_use_the_number_in_front(self):

@@ -86,6 +86,7 @@
 782.1	level	low=6 high=6
 871.1	level	low=-60 high=-60
 974.1	level	low=150 high=150
+974.2	level	low=30 high=30
 976.1	level	low=30 high=30
 1038.1	level	low=-30 high=-30
 1075.1	level	low=9 high=9
@@ -96,7 +97,7 @@
 1459.1	level	low=2 high=2
 1460.1	level	low=7 high=7
 1461.1	level	low=15 high=15
-1714.1	level	low=-50 high=-50
+1714.1	level	low=-50 high=-50 A=0.0
 1752.1	level	low=3 high=3 sp=1 schools=1
 1752.2	level	low=1 high=1
 1850.1	level	low=50 high=50
@@ -521,6 +522,7 @@
 19615.1	level	low=30 high=30
 19616.1	level	low=20 high=20
 19621.1	level	low=20 high=20
+19718.0	missing	
 19740.1	level	low=14 high=14
 19742.1	level	low=12 high=12 t=5
 19746.1	level	low=35 high=35 a=30.0
@@ -622,6 +624,7 @@
 25916.1	level	low=133 high=133
 25918.1	level	low=40 high=40 t=5
 26022.1	level	low=15 high=15
+26573.1	level	low=30 high=30
 27681.1	level	low=40 high=40
 27683.1	level	low=60 high=60
 27789.1	level	low=10 high=10
@@ -651,10 +654,19 @@
 30894.2	level	low=-6 high=-6
 30902.1	level	low=10 high=10
 30919.1	level	low=2 high=2
-34433.1	level	
-34433.2	level	
+66196.0	missing	
+81297.0	missing	
+104224.0	missing	
 167152.1	level	low=5 high=5 ticks=20
 167152.3	level	low=5 high=5 ticks=20
+198030.0	missing	
+205708.0	missing	
+222026.0	missing	
+228597.0	missing	
+320763.0	missing	
+325464.0	missing	
+378285.0	missing	
+378286.0	missing	
 400573.1	level	low=15 high=15
 400573.2	level	low=175 high=175
 400574.1	level	low=30 high=34 per=0.5 max=28 base=20 sp=0.42899999 schools=64
@@ -730,6 +742,7 @@
 440870.2	level	low=-90 high=-90
 440870.3	level	low=35 high=35
 440870.4	level	
+462454.0	missing	
 462708.1	level	low=15 high=15
 1223030.1	level	low=-45 high=-45
 1223031.1	level	low=20 high=20
@@ -805,6 +818,7 @@
 1237268.1	level	low=-40 high=-40
 1238931.1	level	low=50 high=50
 1242688.1	level	low=50 high=50
+1246769.0	missing	
 1248384.2	level	low=3 high=3
 1261698.1	level	low=20 high=20
 1289682.1	level	low=15 high=15
@@ -897,3 +911,4 @@
 1326079.1	level	low=108 high=132 per=1.39999997616 max=35 base=25 sp=1 schools=64
 1326079.2	level	low=5 high=5
 1326159.1	level	low=15 high=15
+1326891.0	missing	

@@ -223,6 +223,11 @@ fn low_rank_factor(fields: Fields, player_level: i32) -> f32 {
     1.0 - 0.9 * above as f32 / (LOWEST - FULL) as f32
 }
 
+/// Whether the client does not have a spell that a raw text names.
+pub(crate) fn is_missing_spell(spell_id: u32) -> bool {
+    AmountKey::Effect(spell_id, 0).row().is_some()
+}
+
 /// The seconds of `$t` or the yards of `$a` and `$A`: the field with the name of the letter.
 pub(crate) fn period_or_radius(spell_id: u32, effect: u32, letter: char) -> Option<f64> {
     let (_, fields) = AmountKey::Effect(spell_id, effect).row()?;

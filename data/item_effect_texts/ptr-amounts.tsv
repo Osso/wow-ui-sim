@@ -2069,6 +2069,7 @@
 2251	scaled	coefficient=1.04294478893 curve=DamageReplaceStatF level=item
 2252	scaled	coefficient=66.23926544189 curve=DamageReplaceStatF level=item
 2253	scaled	coefficient=2.38177323341 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+2254	expected	points=5.919008255 variance=0.10000000149 curve=CreatureSpellDamage.7 limits=10,60
 2255	scaled	coefficient=2.30061364174 curve=DamageReplaceStatF level=item
 2256	scaled	coefficient=0.33435112238 curve=SuperiorF_0 level=item
 2257	scaled	coefficient=33.7799987793 curve=DamageReplaceStatF level=item
@@ -3705,305 +3706,306 @@
 4053	scaled	coefficient=4.00088691711 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 4054	scaled	coefficient=0.1589999944 curve=SpellScaling.Consumable min=90 max=90 ticks=4
 4056	scaled	coefficient=11.45658493042 curve=DamageSecondaryF level=item
-4057	scaled	coefficient=0.1607786566 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=90 max=90
-4058	scaled	coefficient=0.38144502044 curve=SpellScaling.Item min=90 max=90
-4059	scaled	coefficient=479.09411621094 curve=DamageReplaceStatF level=item
-4060	scaled	coefficient=1.24172782898 curve=SuperiorF_0 level=item
-4062	scaled	coefficient=0.32658165693 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=90 max=90
-4063	scaled	coefficient=157.85870361328 curve=DamageSecondaryF level=item
-4073	scaled	coefficient=0.23353105783 curve=SuperiorF_0 level=item
-4074	scaled	coefficient=34.4616355896 curve=DamageSecondaryF level=item
-4076	scaled	coefficient=1.4664876461 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4077	scaled	coefficient=967.86761474609 curve=SuperiorF_0 level=item
-4079	scaled	coefficient=0.6998668313 curve=SuperiorF_0 level=item
-4080	scaled	coefficient=0.68197357655 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4081	expected	points=30 variance=0.20000000298 curve=CreatureSpellDamage.10 limits=80,80
-4082	scaled	coefficient=20.81826591492 curve=DamageSecondaryF level=item
-4083	scaled	coefficient=55.44585418701 curve=DamageSecondaryF level=item
-4086	scaled	coefficient=188.75497436523 curve=DamageReplaceStatF level=item
-4087	scaled	coefficient=150.74189758301 curve=DamageReplaceStatF level=item
-4088	scaled	coefficient=22.68130874634 curve=DamageSecondaryF level=item
-4089	scaled	coefficient=28.26509666443 curve=DamageSecondaryF level=item
-4090	scaled	coefficient=6.44636058807 curve=DamageSecondaryF level=item
-4091	scaled	coefficient=225.58697509766 curve=DamageSecondaryF level=item
-4092	scaled	coefficient=92.8676071167 curve=DamageReplaceStatF level=item
-4093	scaled	coefficient=245.15280151367 curve=SuperiorF_0 multiplier=StaminaMultByILvl level=item
-4094	scaled	coefficient=304.26620483398 curve=DamageSecondaryF level=item
-4095	level	sp=3.5250001 schools=4 always=1
-4096	level	sp=2.5 heal=1 always=1
-4097	level	ap=1.5 defense=3 always=1
-4098	level	sp=4 schools=8 always=1
-4099	level	sp=5 heal=1 always=1
-4100	level	sp=14 heal=1 always=1
-4101	level	sp=9.60000038 schools=8 always=1
-4102	level	sp=2.79306006 schools=32 always=1
-4103	level	sp=1.86208999 schools=32 always=1
-4104	level	sp=5.02813005 schools=4 always=1
-4105	level	sp=3.35172009 schools=4 always=1
-4106	level	ap=1.5 defense=1 always=1
-4109	scaled	coefficient=2.78763985634 curve=SuperiorF_0 level=item
-4110	scaled	coefficient=105.08801269531 curve=SuperiorF_0 level=item
-4111	scaled	coefficient=0.180494681 curve=SuperiorF_0 level=item
-4112	scaled	coefficient=0.05414840207 curve=SuperiorF_0 level=item
-4113	scaled	coefficient=7.12972307205 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4114	scaled	coefficient=-0.96021878719 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4120	scaled	coefficient=0.41933700442 curve=DamageSecondaryF level=item
-4121	scaled	coefficient=6.22899675369 curve=DamageSecondaryF level=item
-4122	scaled	coefficient=39.03619384766 curve=DamageSecondaryF level=item
-4124	scaled	coefficient=30.69647789001 curve=DamageSecondaryF level=item
-4125	scaled	coefficient=2 curve=SpellScaling.Gem1 max=1
-4126	scaled	coefficient=15.76320171356 curve=SuperiorF_0 level=item
-4127	scaled	coefficient=0.09024733305 curve=SuperiorF_0 level=item
-4128	scaled	coefficient=0.07835005969 curve=SpellScaling.Item max=80
-4129	scaled	coefficient=0.05223337188 curve=SpellScaling.Item max=80
-4130	scaled	coefficient=3.264585495 curve=SpellScaling.Item max=80
-4131	scaled	coefficient=0.39175030589 curve=SpellScaling.Item max=80
-4132	scaled	coefficient=0.00870556198 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
-4133	scaled	coefficient=0.1305834353 curve=SpellScaling.Item max=80
-4134	scaled	coefficient=0.0652917102 curve=SpellScaling.Item max=80
-4135	scaled	coefficient=14.99279594421 curve=DamageSecondaryF level=item
-4136	scaled	coefficient=19.37102890015 curve=DamageSecondaryF level=item
-4137	scaled	coefficient=0.68280690908 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
-4139	scaled	coefficient=2.16051101685 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4140	scaled	coefficient=65.96164703369 curve=DamageSecondaryF level=item
-4141	scaled	coefficient=0.10790608823 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4142	scaled	coefficient=2.7000412941 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4143	scaled	coefficient=42.77878570557 curve=DamageSecondaryF level=item
-4144	scaled	coefficient=53.20258712769 curve=SuperiorF_0 level=item
-4145	scaled	coefficient=6.94975709915 curve=DamageReplaceStatF level=item
-4146	scaled	coefficient=0.5771086216 curve=SuperiorF_0 level=item
-4147	scaled	coefficient=0.05693023279 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
-4148	scaled	coefficient=41.69557189941 curve=DamageReplaceStatF level=item
-4149	scaled	coefficient=1.02963411808 curve=DamageReplaceStatF level=item
-4150	scaled	coefficient=0.56930232048 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
-4151	scaled	coefficient=4.02732372284 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4152	scaled	coefficient=50.81837844849 curve=DamageReplaceStatF level=item
-4153	scaled	coefficient=7.41118240356 curve=DamageReplaceStatF level=item
-4154	scaled	coefficient=0.66544091702 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4155	scaled	coefficient=0.12024959177 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4156	scaled	coefficient=2.09043169022 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4157	scaled	coefficient=62.76677703857 curve=DamageReplaceStatF level=item
-4158	scaled	coefficient=363.58367919922 curve=DamageReplaceStatF level=item
-4159	scaled	coefficient=26.86844444275 curve=DamageSecondaryF level=item
-4160	scaled	coefficient=2.16051077843 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4161	scaled	coefficient=22.60279464722 curve=DamageReplaceStatF level=item
-4162	scaled	coefficient=1216.0240478516 curve=DamageReplaceStatF level=item
-4163	scaled	coefficient=2.39724063873 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4164	scaled	coefficient=1.2127250433 curve=DamageSecondaryF level=item
-4165	scaled	coefficient=0.90929812193 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4166	scaled	coefficient=1.12001681328 curve=DamageSecondaryF level=item
-4167	scaled	coefficient=0.58282262087 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
-4168	scaled	coefficient=0.48233598471 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
-4169	scaled	coefficient=0.98488527536 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4170	scaled	coefficient=427.9612121582 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
-4171	scaled	coefficient=1195.6833496094 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
-4172	expected	points=1 curve=PlayerHealth.0 limits=1,1
-4173	expected	points=15 curve=CreatureSpellDamage.11 limits=80,90
-4174	expected	points=8 curve=CreatureSpellDamage.11 limits=80,90
-4175	expected	points=12 curve=CreatureSpellDamage.11 limits=80,90
-4176	scaled	coefficient=30 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl
-4177	scaled	coefficient=0.33000001311 curve=SpellScaling.Health multiplier=StaminaMultByILvl min=90 max=90
-4178	scaled	coefficient=3.40573477745 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4179	scaled	coefficient=1.05809235573 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4180	scaled	coefficient=0.40009117126 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4181	scaled	coefficient=0.69850623608 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4182	scaled	coefficient=4.42243719101 curve=DamageSecondaryF level=item
-4183	scaled	coefficient=7.61711645126 curve=DamageSecondaryF level=item
-4184	scaled	coefficient=121.0997467041 curve=DamageSecondaryF level=item
-4185	scaled	coefficient=1.5652307272 curve=SuperiorF_0 level=item
-4186	scaled	coefficient=1.20027351379 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4187	scaled	coefficient=0.08573382348 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4188	scaled	coefficient=74.23592376709 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4189	scaled	coefficient=0.67370724678 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4190	scaled	coefficient=0.09092981368 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4191	scaled	coefficient=0.98369526863 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4192	scaled	coefficient=133.03895568848 curve=DamageSecondaryF level=item
-4193	scaled	coefficient=1.43665909767 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4194	scaled	coefficient=34.50253295898 curve=DamageSecondaryF level=item
-4195	scaled	coefficient=209.32537841797 curve=DamageSecondaryF level=item
-4196	scaled	coefficient=90.76145172119 curve=DamageSecondaryF level=item
-4197	scaled	coefficient=515.45825195313 curve=DamageSecondaryF level=item
-4198	scaled	coefficient=0.2975884974 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4199	scaled	coefficient=193.05465698242 curve=DamageReplaceStatF level=item
-4200	scaled	coefficient=46.88159561157 curve=DamageSecondaryF level=item
-4201	scaled	coefficient=35.90668869019 curve=DamageSecondaryF level=item
-4202	scaled	coefficient=158.09851074219 curve=DamageSecondaryF level=item
-4203	scaled	coefficient=90.34201049805 curve=DamageSecondaryF level=item
-4204	scaled	coefficient=102.42516326904 curve=DamageSecondaryF level=item
-4205	scaled	coefficient=0.36382597685 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4206	scaled	coefficient=1.12422311306 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4207	scaled	coefficient=52.50297546387 curve=DamageSecondaryF level=item
-4209	scaled	coefficient=10.10821437836 curve=DamageSecondaryF level=item
-4210	scaled	coefficient=26.32515716553 curve=DamageSecondaryF level=item
-4211	scaled	coefficient=3.74458885193 curve=DamageReplaceStatF level=item
-4212	scaled	coefficient=2.49686288834 curve=DamageReplaceStatF level=item
-4213	scaled	coefficient=3.22187924385 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4214	scaled	coefficient=0.10733803362 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
-4215	scaled	coefficient=457.0920715332 curve=DamageReplaceStatF level=item
-4216	scaled	coefficient=1.56428718567 curve=SuperiorF_0 level=item
-4217	scaled	coefficient=25.00148391724 curve=DamageSecondaryF level=item
-4218	scaled	coefficient=1.7841886282 curve=DamageSecondaryF level=item
-4219	scaled	coefficient=0.41939985752 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4220	scaled	coefficient=0.51851814985 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4221	scaled	coefficient=0.86419689655 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4222	scaled	coefficient=1.5623395443 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4223	scaled	coefficient=15.40461540222 curve=DamageSecondaryF level=item
-4224	scaled	coefficient=2.21412277222 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4225	scaled	coefficient=13.30954170227 curve=DamageSecondaryF level=item
-4226	scaled	coefficient=122.4323425293 curve=DamageSecondaryF level=item
-4227	scaled	coefficient=0.11248111725 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4228	expected	points=30.7633972168 variance=0.2006379962 curve=CreatureSpellDamage.11 limits=90,90 wider=0.200637996
-4229	scaled	coefficient=5.81306266785 curve=DamageSecondaryF level=item
-4230	scaled	coefficient=22.2825717926 curve=DamageSecondaryF level=item
-4231	scaled	coefficient=3.34228730202 curve=DamageSecondaryF level=item
-4232	scaled	coefficient=155.9404296875 curve=DamageSecondaryF level=item
-4233	scaled	coefficient=103.95860290527 curve=DamageSecondaryF level=item
-4234	scaled	coefficient=34.83577728271 curve=DamageSecondaryF level=item
-4235	scaled	coefficient=1209.3192138672 curve=DamageSecondaryF level=item
-4236	scaled	coefficient=463.86624145508 curve=DamageSecondaryF level=item
-4237	scaled	coefficient=18.40636062622 curve=DamageSecondaryF level=item
-4238	scaled	coefficient=572.73449707031 curve=DamageSecondaryF level=item
-4239	scaled	coefficient=1.80206358433 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4240	scaled	coefficient=0.00413317326 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4241	scaled	coefficient=1.23995196819 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4242	scaled	coefficient=610.91778564453 curve=DamageSecondaryF level=item
-4243	scaled	coefficient=15.85061836243 curve=DamageSecondaryF level=item
-4244	scaled	coefficient=9.05785369873 curve=DamageSecondaryF level=item
-4245	scaled	coefficient=0.26865628362 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4246	scaled	coefficient=21.72130966187 curve=DamageSecondaryF level=item
-4248	scaled	coefficient=18.51911354065 curve=DamageSecondaryF level=item
-4249	scaled	coefficient=303.48196411133 curve=DamageSecondaryF level=item
-4250	scaled	coefficient=202.79093933105 curve=DamageSecondaryF level=item
-4251	scaled	coefficient=1.6119376421 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4252	scaled	coefficient=0.6309427619 curve=DamageSecondaryF level=item
-4253	scaled	coefficient=62.94184112549 curve=DamageSecondaryF level=item
-4255	scaled	coefficient=49.0737991333 curve=DamageSecondaryF level=item
-4256	scaled	coefficient=0.85835248232 curve=SuperiorF_0 level=item
-4257	scaled	coefficient=0.3048850894 curve=DamageSecondaryF level=item
-4258	scaled	coefficient=58.61709213257 curve=DamageSecondaryF level=item
-4259	scaled	coefficient=38.12334442139 curve=DamageSecondaryF level=item
-4260	scaled	coefficient=1.14032506943 curve=SuperiorF_0 level=item
-4261	scaled	coefficient=65.2555770874 curve=DamageSecondaryF level=item
-4262	scaled	coefficient=0.57255601883 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4263	scaled	coefficient=2.88082170486 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4264	scaled	coefficient=0.7201641202 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4265	scaled	coefficient=0.74763226509 curve=SpellScaling.Item min=90 max=90
-4266	scaled	coefficient=37.77488327026 curve=DamageSecondaryF level=item
-4267	scaled	coefficient=10.33823108673 curve=DamageSecondaryF level=item
-4268	scaled	coefficient=204.46781921387 curve=DamageSecondaryF level=item
-4269	scaled	coefficient=4.66693115234 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4270	scaled	coefficient=1.20027339458 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4271	scaled	coefficient=590.77789306641 curve=DamageReplaceStatF level=item
-4272	scaled	coefficient=4.30263328552 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4273	scaled	coefficient=6.47668266296 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4274	scaled	coefficient=3.64857745171 curve=SpellScaling.DamageReplaceStat max=90
-4275	scaled	coefficient=7.7249288559 curve=SpellScaling.DamageReplaceStat max=90
-4276	scaled	coefficient=8.62261486053 curve=SpellScaling.DamageSecondary max=90
-4277	scaled	coefficient=10.43790054321 curve=SpellScaling.DamageSecondary max=90
-4278	scaled	coefficient=0.50745761395 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
-4279	scaled	coefficient=0.63306593895 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
-4280	scaled	coefficient=66.50694274902 curve=DamageSecondaryF level=item
-4281	scaled	coefficient=51.50974655151 curve=DamageSecondaryF level=item
-4282	scaled	coefficient=463.64733886719 curve=DamageSecondaryF level=item
-4284	level	ap=1.79999995 defense=1 always=1
-4285	level	sp=0.136000007 schools=72 always=1
-4286	level	ap=0.5 defense=1 always=1
-4287	scaled	coefficient=0.5951769352 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4288	scaled	coefficient=2.2815117836 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4289	scaled	coefficient=1195.7574462891 curve=DamageReplaceStatF level=item
-4290	scaled	coefficient=553.21282958984 curve=DamageReplaceStatF level=item
-4291	scaled	coefficient=9.68676757813 curve=DamageSecondaryF level=item
-4294	scaled	coefficient=1.18208754063 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4295	scaled	coefficient=3.48783731461 curve=DamageSecondaryF level=item
-4296	scaled	coefficient=0.56211149693 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4297	scaled	coefficient=2151.9985351562 curve=DamageReplaceStatF level=item
-4298	scaled	coefficient=776.82061767578 curve=DamageSecondaryF level=item
-4299	scaled	coefficient=327.4758605957 curve=DamageSecondaryF level=item
-4300	scaled	coefficient=1.5 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4301	scaled	coefficient=1.12708902359 curve=SuperiorF_0 level=item
-4302	scaled	coefficient=116.12169647217 curve=DamageReplaceStatF level=item
-4303	scaled	coefficient=0.00143999991 curve=SpellScaling.Consumable min=90 max=90
-4304	scaled	coefficient=0.00115200004 curve=SpellScaling.Consumable min=90 max=90
-4305	scaled	coefficient=1.02916014194 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4306	scaled	coefficient=1.0308252573 curve=SuperiorF_0 level=item
-4307	expected	points=10 curve=CreatureSpellDamage.11 limits=90,90
-4308	expected	points=5 curve=CreatureSpellDamage.11 limits=90,90
-4310	scaled	coefficient=60.00233078003 curve=DamageSecondaryF level=item
-4311	scaled	coefficient=1.40941202641 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4312	scaled	coefficient=9.68676662445 curve=DamageSecondaryF level=item
-4313	scaled	coefficient=110.10491943359 curve=DamageSecondaryF level=item
-4314	scaled	coefficient=15.19221591949 curve=DamageSecondaryF level=item
-4315	scaled	coefficient=1.24780404568 curve=DamageSecondaryF level=item
-4316	scaled	coefficient=3.27485871315 curve=DamageSecondaryF level=item
-4317	scaled	coefficient=62.78858947754 curve=DamageSecondaryF level=item
-4318	scaled	coefficient=428.74291992188 curve=DamageSecondaryF level=item
-4319	scaled	coefficient=0.44224953651 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4320	scaled	coefficient=30.15751647949 curve=DamageSecondaryF level=item
-4322	scaled	coefficient=3.36026978493 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4323	scaled	coefficient=-0.4801094234 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4324	scaled	coefficient=2.00045585632 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4325	scaled	coefficient=0.19105601311 curve=SpellScaling.Consumable min=90 max=90 ticks=4
-4326	scaled	coefficient=996.34222412109 curve=DamageReplaceStatF level=item
-4327	scaled	coefficient=0.3600820601 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4328	scaled	coefficient=0.06063625589 curve=DamageSecondaryF level=item
-4329	scaled	coefficient=1.40941214561 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4330	scaled	coefficient=0.70478606224 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4331	scaled	coefficient=1722.0717773438 curve=DamageReplaceStatF level=item
-4332	scaled	coefficient=12.62139701843 curve=DamageReplaceStatF level=item
-4333	scaled	coefficient=0.33829727769 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4334	scaled	coefficient=227.45610046387 curve=DamageSecondaryF level=item
-4335	scaled	coefficient=14.21694660187 curve=DamageSecondaryF level=item
-4336	scaled	coefficient=50.39812469482 curve=SuperiorF_0 level=item
-4337	scaled	coefficient=1.68461704254 curve=SuperiorF_0 level=item
-4338	scaled	coefficient=0.38035467267 curve=DamageSecondaryF level=item
-4339	scaled	coefficient=1689.4302978516 curve=SuperiorF_0 level=item
-4340	scaled	coefficient=3.66612458229 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4341	scaled	coefficient=687.18914794922 curve=DamageSecondaryF level=item
-4342	scaled	coefficient=34.18932723999 curve=DamageSecondaryF level=item
-4343	scaled	coefficient=144.75953674316 curve=DamageSecondaryF level=item
-4344	scaled	coefficient=1.52457845211 curve=SuperiorF_0 level=item
-4345	scaled	coefficient=0.4959807992 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4346	scaled	coefficient=843.11224365234 curve=DamageReplaceStatF level=item
-4347	scaled	coefficient=82.43899536133 curve=DamageSecondaryF level=item
-4349	scaled	coefficient=0.09871053696 curve=SuperiorF_0 level=item
-4350	level	sp=0.30399999 schools=72 always=1
-4351	level	ap=0.540000021 defense=1 always=1
-4352	level	ap=0.270000011 defense=1 always=1
-4353	level	sp=6 schools=106 always=1
-4354	level	ap=0.25 defense=1 always=1
-4355	level	sp=2.79999995 heal=1 always=1
-4356	level	ap=0.76186198 defense=2 always=1 ticks=4
-4357	level	ap=9 defense=1 always=1
-4358	level	ap=6 defense=1 always=1
-4359	level	ap=10.125 defense=2 always=1
-4360	level	ap=4.7249999 defense=2 always=1
-4361	scaled	coefficient=8.18589401245 curve=DamageSecondaryF level=item
-4362	scaled	coefficient=20.46598815918 curve=DamageSecondaryF level=item
-4363	scaled	coefficient=21.24082565308 curve=DamageReplaceStatF level=item
-4364	scaled	coefficient=0.41331732273 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl
-4365	scaled	coefficient=1.21833908558 curve=SuperiorF_0 level=item
-4366	scaled	coefficient=19.86443710327 curve=DamageSecondaryF level=item
-4367	scaled	coefficient=0.13637375832 curve=SuperiorF_0 level=item
-4368	scaled	coefficient=3218.3850097656 curve=DamageReplaceStatF level=item
-4369	scaled	coefficient=566.38830566406 curve=DamageReplaceStatF level=item
-4370	scaled	coefficient=20.69149589539 curve=DamageSecondaryF level=item
-4371	scaled	coefficient=0.46291539073 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4372	scaled	coefficient=0.0005777778 curve=SpellScaling.Consumable min=90 max=90
-4373	scaled	coefficient=0.00072000001 curve=SpellScaling.Consumable min=90 max=90
-4374	scaled	coefficient=663.83477783203 curve=DamageReplaceStatF level=item
-4375	scaled	coefficient=338.96917724609 curve=DamageSecondaryF level=item
-4376	scaled	coefficient=59.16544723511 curve=DamageSecondaryF level=item
-4377	scaled	coefficient=53.25717544556 curve=DamageSecondaryF level=item
-4378	scaled	coefficient=4.00091171265 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4379	scaled	coefficient=83.83588409424 curve=DamageSecondaryF level=item
-4380	scaled	coefficient=4072.7595214844 curve=DamageReplaceStatF level=item
-4381	scaled	coefficient=2.63283133507 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4382	scaled	coefficient=14.22947406769 curve=DamageSecondaryF level=item
-4383	scaled	coefficient=0.94484138489 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4384	scaled	coefficient=0.00674886722 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-4385	scaled	coefficient=9.82313919067 curve=DamageSecondaryF level=item
-4386	scaled	coefficient=8.83986377716 curve=DamageSecondaryF level=item
-4387	scaled	coefficient=18.56421470642 curve=DamageSecondaryF level=item
+4057	scaled	coefficient=0.5204179287 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4058	scaled	coefficient=0.1607786566 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=90 max=90
+4059	scaled	coefficient=0.38144502044 curve=SpellScaling.Item min=90 max=90
+4060	scaled	coefficient=479.09411621094 curve=DamageReplaceStatF level=item
+4061	scaled	coefficient=1.24172782898 curve=SuperiorF_0 level=item
+4063	scaled	coefficient=0.32658165693 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=90 max=90
+4064	scaled	coefficient=157.85870361328 curve=DamageSecondaryF level=item
+4074	scaled	coefficient=0.23353105783 curve=SuperiorF_0 level=item
+4075	scaled	coefficient=34.4616355896 curve=DamageSecondaryF level=item
+4077	scaled	coefficient=1.4664876461 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4078	scaled	coefficient=967.86761474609 curve=SuperiorF_0 level=item
+4080	scaled	coefficient=0.6998668313 curve=SuperiorF_0 level=item
+4081	scaled	coefficient=0.68197357655 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4082	expected	points=30 variance=0.20000000298 curve=CreatureSpellDamage.10 limits=80,80
+4083	scaled	coefficient=20.81826591492 curve=DamageSecondaryF level=item
+4084	scaled	coefficient=55.44585418701 curve=DamageSecondaryF level=item
+4087	scaled	coefficient=188.75497436523 curve=DamageReplaceStatF level=item
+4088	scaled	coefficient=150.74189758301 curve=DamageReplaceStatF level=item
+4089	scaled	coefficient=22.68130874634 curve=DamageSecondaryF level=item
+4090	scaled	coefficient=28.26509666443 curve=DamageSecondaryF level=item
+4091	scaled	coefficient=6.44636058807 curve=DamageSecondaryF level=item
+4092	scaled	coefficient=225.58697509766 curve=DamageSecondaryF level=item
+4093	scaled	coefficient=92.8676071167 curve=DamageReplaceStatF level=item
+4094	scaled	coefficient=245.15280151367 curve=SuperiorF_0 multiplier=StaminaMultByILvl level=item
+4095	scaled	coefficient=304.26620483398 curve=DamageSecondaryF level=item
+4096	level	sp=3.5250001 schools=4 always=1
+4097	level	sp=2.5 heal=1 always=1
+4098	level	ap=1.5 defense=3 always=1
+4099	level	sp=4 schools=8 always=1
+4100	level	sp=5 heal=1 always=1
+4101	level	sp=14 heal=1 always=1
+4102	level	sp=9.60000038 schools=8 always=1
+4103	level	sp=2.79306006 schools=32 always=1
+4104	level	sp=1.86208999 schools=32 always=1
+4105	level	sp=5.02813005 schools=4 always=1
+4106	level	sp=3.35172009 schools=4 always=1
+4107	level	ap=1.5 defense=1 always=1
+4110	scaled	coefficient=2.78763985634 curve=SuperiorF_0 level=item
+4111	scaled	coefficient=105.08801269531 curve=SuperiorF_0 level=item
+4112	scaled	coefficient=0.180494681 curve=SuperiorF_0 level=item
+4113	scaled	coefficient=0.05414840207 curve=SuperiorF_0 level=item
+4114	scaled	coefficient=7.12972307205 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4115	scaled	coefficient=-0.96021878719 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4121	scaled	coefficient=0.41933700442 curve=DamageSecondaryF level=item
+4122	scaled	coefficient=6.22899675369 curve=DamageSecondaryF level=item
+4123	scaled	coefficient=39.03619384766 curve=DamageSecondaryF level=item
+4125	scaled	coefficient=30.69647789001 curve=DamageSecondaryF level=item
+4126	scaled	coefficient=2 curve=SpellScaling.Gem1 max=1
+4127	scaled	coefficient=15.76320171356 curve=SuperiorF_0 level=item
+4128	scaled	coefficient=0.09024733305 curve=SuperiorF_0 level=item
+4129	scaled	coefficient=0.07835005969 curve=SpellScaling.Item max=80
+4130	scaled	coefficient=0.05223337188 curve=SpellScaling.Item max=80
+4131	scaled	coefficient=3.264585495 curve=SpellScaling.Item max=80
+4132	scaled	coefficient=0.39175030589 curve=SpellScaling.Item max=80
+4133	scaled	coefficient=0.00870556198 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+4134	scaled	coefficient=0.1305834353 curve=SpellScaling.Item max=80
+4135	scaled	coefficient=0.0652917102 curve=SpellScaling.Item max=80
+4136	scaled	coefficient=14.99279594421 curve=DamageSecondaryF level=item
+4137	scaled	coefficient=19.37102890015 curve=DamageSecondaryF level=item
+4138	scaled	coefficient=0.68280690908 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+4140	scaled	coefficient=2.16051101685 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4141	scaled	coefficient=65.96164703369 curve=DamageSecondaryF level=item
+4142	scaled	coefficient=0.10790608823 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4143	scaled	coefficient=2.7000412941 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4144	scaled	coefficient=42.77878570557 curve=DamageSecondaryF level=item
+4145	scaled	coefficient=53.20258712769 curve=SuperiorF_0 level=item
+4146	scaled	coefficient=6.94975709915 curve=DamageReplaceStatF level=item
+4147	scaled	coefficient=0.5771086216 curve=SuperiorF_0 level=item
+4148	scaled	coefficient=0.05693023279 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+4149	scaled	coefficient=41.69557189941 curve=DamageReplaceStatF level=item
+4150	scaled	coefficient=1.02963411808 curve=DamageReplaceStatF level=item
+4151	scaled	coefficient=0.56930232048 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+4152	scaled	coefficient=4.02732372284 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4153	scaled	coefficient=50.81837844849 curve=DamageReplaceStatF level=item
+4154	scaled	coefficient=7.41118240356 curve=DamageReplaceStatF level=item
+4155	scaled	coefficient=0.66544091702 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4156	scaled	coefficient=0.12024959177 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4157	scaled	coefficient=2.09043169022 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4158	scaled	coefficient=62.76677703857 curve=DamageReplaceStatF level=item
+4159	scaled	coefficient=363.58367919922 curve=DamageReplaceStatF level=item
+4160	scaled	coefficient=26.86844444275 curve=DamageSecondaryF level=item
+4161	scaled	coefficient=2.16051077843 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4162	scaled	coefficient=22.60279464722 curve=DamageReplaceStatF level=item
+4163	scaled	coefficient=1216.0240478516 curve=DamageReplaceStatF level=item
+4164	scaled	coefficient=2.39724063873 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4165	scaled	coefficient=1.2127250433 curve=DamageSecondaryF level=item
+4166	scaled	coefficient=0.90929812193 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4167	scaled	coefficient=1.12001681328 curve=DamageSecondaryF level=item
+4168	scaled	coefficient=0.58282262087 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+4169	scaled	coefficient=0.48233598471 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+4170	scaled	coefficient=0.98488527536 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4171	scaled	coefficient=427.9612121582 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+4172	scaled	coefficient=1195.6833496094 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+4173	expected	points=1 curve=PlayerHealth.0 limits=1,1
+4174	expected	points=15 curve=CreatureSpellDamage.11 limits=80,90
+4175	expected	points=8 curve=CreatureSpellDamage.11 limits=80,90
+4176	expected	points=12 curve=CreatureSpellDamage.11 limits=80,90
+4177	scaled	coefficient=30 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl
+4178	scaled	coefficient=0.33000001311 curve=SpellScaling.Health multiplier=StaminaMultByILvl min=90 max=90
+4179	scaled	coefficient=3.40573477745 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4180	scaled	coefficient=1.05809235573 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4181	scaled	coefficient=0.40009117126 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4182	scaled	coefficient=0.69850623608 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4183	scaled	coefficient=4.42243719101 curve=DamageSecondaryF level=item
+4184	scaled	coefficient=7.61711645126 curve=DamageSecondaryF level=item
+4185	scaled	coefficient=121.0997467041 curve=DamageSecondaryF level=item
+4186	scaled	coefficient=1.5652307272 curve=SuperiorF_0 level=item
+4187	scaled	coefficient=1.20027351379 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4188	scaled	coefficient=0.08573382348 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4189	scaled	coefficient=74.23592376709 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4190	scaled	coefficient=0.67370724678 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4191	scaled	coefficient=0.09092981368 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4192	scaled	coefficient=0.98369526863 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4193	scaled	coefficient=133.03895568848 curve=DamageSecondaryF level=item
+4194	scaled	coefficient=1.43665909767 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4195	scaled	coefficient=34.50253295898 curve=DamageSecondaryF level=item
+4196	scaled	coefficient=209.32537841797 curve=DamageSecondaryF level=item
+4197	scaled	coefficient=90.76145172119 curve=DamageSecondaryF level=item
+4198	scaled	coefficient=515.45825195313 curve=DamageSecondaryF level=item
+4199	scaled	coefficient=0.2975884974 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4200	scaled	coefficient=193.05465698242 curve=DamageReplaceStatF level=item
+4201	scaled	coefficient=46.88159561157 curve=DamageSecondaryF level=item
+4202	scaled	coefficient=35.90668869019 curve=DamageSecondaryF level=item
+4203	scaled	coefficient=158.09851074219 curve=DamageSecondaryF level=item
+4204	scaled	coefficient=90.34201049805 curve=DamageSecondaryF level=item
+4205	scaled	coefficient=102.42516326904 curve=DamageSecondaryF level=item
+4206	scaled	coefficient=0.36382597685 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4207	scaled	coefficient=1.12422311306 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4208	scaled	coefficient=52.50297546387 curve=DamageSecondaryF level=item
+4210	scaled	coefficient=10.10821437836 curve=DamageSecondaryF level=item
+4211	scaled	coefficient=26.32515716553 curve=DamageSecondaryF level=item
+4212	scaled	coefficient=3.74458885193 curve=DamageReplaceStatF level=item
+4213	scaled	coefficient=2.49686288834 curve=DamageReplaceStatF level=item
+4214	scaled	coefficient=3.22187924385 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4215	scaled	coefficient=0.10733803362 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+4216	scaled	coefficient=457.0920715332 curve=DamageReplaceStatF level=item
+4217	scaled	coefficient=1.56428718567 curve=SuperiorF_0 level=item
+4218	scaled	coefficient=25.00148391724 curve=DamageSecondaryF level=item
+4219	scaled	coefficient=1.7841886282 curve=DamageSecondaryF level=item
+4220	scaled	coefficient=0.41939985752 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4221	scaled	coefficient=0.51851814985 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4222	scaled	coefficient=0.86419689655 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4223	scaled	coefficient=1.5623395443 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4224	scaled	coefficient=15.40461540222 curve=DamageSecondaryF level=item
+4225	scaled	coefficient=2.21412277222 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4226	scaled	coefficient=13.30954170227 curve=DamageSecondaryF level=item
+4227	scaled	coefficient=122.4323425293 curve=DamageSecondaryF level=item
+4228	scaled	coefficient=0.11248111725 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4229	expected	points=30.7633972168 variance=0.2006379962 curve=CreatureSpellDamage.11 limits=90,90 wider=0.200637996
+4230	scaled	coefficient=5.81306266785 curve=DamageSecondaryF level=item
+4231	scaled	coefficient=22.2825717926 curve=DamageSecondaryF level=item
+4232	scaled	coefficient=3.34228730202 curve=DamageSecondaryF level=item
+4233	scaled	coefficient=155.9404296875 curve=DamageSecondaryF level=item
+4234	scaled	coefficient=103.95860290527 curve=DamageSecondaryF level=item
+4235	scaled	coefficient=34.83577728271 curve=DamageSecondaryF level=item
+4236	scaled	coefficient=1209.3192138672 curve=DamageSecondaryF level=item
+4237	scaled	coefficient=463.86624145508 curve=DamageSecondaryF level=item
+4238	scaled	coefficient=18.40636062622 curve=DamageSecondaryF level=item
+4239	scaled	coefficient=572.73449707031 curve=DamageSecondaryF level=item
+4240	scaled	coefficient=1.80206358433 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4241	scaled	coefficient=0.00413317326 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4242	scaled	coefficient=1.23995196819 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4243	scaled	coefficient=610.91778564453 curve=DamageSecondaryF level=item
+4244	scaled	coefficient=15.85061836243 curve=DamageSecondaryF level=item
+4245	scaled	coefficient=9.05785369873 curve=DamageSecondaryF level=item
+4246	scaled	coefficient=0.26865628362 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4247	scaled	coefficient=21.72130966187 curve=DamageSecondaryF level=item
+4249	scaled	coefficient=18.51911354065 curve=DamageSecondaryF level=item
+4250	scaled	coefficient=303.48196411133 curve=DamageSecondaryF level=item
+4251	scaled	coefficient=202.79093933105 curve=DamageSecondaryF level=item
+4252	scaled	coefficient=1.6119376421 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4253	scaled	coefficient=0.6309427619 curve=DamageSecondaryF level=item
+4254	scaled	coefficient=62.94184112549 curve=DamageSecondaryF level=item
+4256	scaled	coefficient=49.0737991333 curve=DamageSecondaryF level=item
+4257	scaled	coefficient=0.85835248232 curve=SuperiorF_0 level=item
+4258	scaled	coefficient=0.3048850894 curve=DamageSecondaryF level=item
+4259	scaled	coefficient=58.61709213257 curve=DamageSecondaryF level=item
+4260	scaled	coefficient=38.12334442139 curve=DamageSecondaryF level=item
+4261	scaled	coefficient=1.14032506943 curve=SuperiorF_0 level=item
+4262	scaled	coefficient=65.2555770874 curve=DamageSecondaryF level=item
+4263	scaled	coefficient=0.57255601883 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4264	scaled	coefficient=2.88082170486 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4265	scaled	coefficient=0.7201641202 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4266	scaled	coefficient=0.74763226509 curve=SpellScaling.Item min=90 max=90
+4267	scaled	coefficient=37.77488327026 curve=DamageSecondaryF level=item
+4268	scaled	coefficient=10.33823108673 curve=DamageSecondaryF level=item
+4269	scaled	coefficient=204.46781921387 curve=DamageSecondaryF level=item
+4270	scaled	coefficient=4.66693115234 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4271	scaled	coefficient=1.20027339458 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4272	scaled	coefficient=590.77789306641 curve=DamageReplaceStatF level=item
+4273	scaled	coefficient=4.30263328552 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4274	scaled	coefficient=6.47668266296 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4275	scaled	coefficient=3.64857745171 curve=SpellScaling.DamageReplaceStat max=90
+4276	scaled	coefficient=7.7249288559 curve=SpellScaling.DamageReplaceStat max=90
+4277	scaled	coefficient=8.62261486053 curve=SpellScaling.DamageSecondary max=90
+4278	scaled	coefficient=10.43790054321 curve=SpellScaling.DamageSecondary max=90
+4279	scaled	coefficient=0.50745761395 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+4280	scaled	coefficient=0.63306593895 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+4281	scaled	coefficient=66.50694274902 curve=DamageSecondaryF level=item
+4282	scaled	coefficient=51.50974655151 curve=DamageSecondaryF level=item
+4283	scaled	coefficient=463.64733886719 curve=DamageSecondaryF level=item
+4285	level	ap=1.79999995 defense=1 always=1
+4286	level	sp=0.136000007 schools=72 always=1
+4287	level	ap=0.5 defense=1 always=1
+4288	scaled	coefficient=0.5951769352 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4289	scaled	coefficient=2.2815117836 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4290	scaled	coefficient=1195.7574462891 curve=DamageReplaceStatF level=item
+4291	scaled	coefficient=553.21282958984 curve=DamageReplaceStatF level=item
+4292	scaled	coefficient=9.68676757813 curve=DamageSecondaryF level=item
+4295	scaled	coefficient=1.18208754063 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4296	scaled	coefficient=3.48783731461 curve=DamageSecondaryF level=item
+4297	scaled	coefficient=0.56211149693 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4298	scaled	coefficient=2151.9985351562 curve=DamageReplaceStatF level=item
+4299	scaled	coefficient=776.82061767578 curve=DamageSecondaryF level=item
+4300	scaled	coefficient=327.4758605957 curve=DamageSecondaryF level=item
+4301	scaled	coefficient=1.5 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4302	scaled	coefficient=1.12708902359 curve=SuperiorF_0 level=item
+4303	scaled	coefficient=116.12169647217 curve=DamageReplaceStatF level=item
+4304	scaled	coefficient=0.00143999991 curve=SpellScaling.Consumable min=90 max=90
+4305	scaled	coefficient=0.00115200004 curve=SpellScaling.Consumable min=90 max=90
+4306	scaled	coefficient=1.02916014194 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4307	scaled	coefficient=1.0308252573 curve=SuperiorF_0 level=item
+4308	expected	points=10 curve=CreatureSpellDamage.11 limits=90,90
+4309	expected	points=5 curve=CreatureSpellDamage.11 limits=90,90
+4311	scaled	coefficient=60.00233078003 curve=DamageSecondaryF level=item
+4312	scaled	coefficient=1.40941202641 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4313	scaled	coefficient=9.68676662445 curve=DamageSecondaryF level=item
+4314	scaled	coefficient=110.10491943359 curve=DamageSecondaryF level=item
+4315	scaled	coefficient=15.19221591949 curve=DamageSecondaryF level=item
+4316	scaled	coefficient=1.24780404568 curve=DamageSecondaryF level=item
+4317	scaled	coefficient=3.27485871315 curve=DamageSecondaryF level=item
+4318	scaled	coefficient=62.78858947754 curve=DamageSecondaryF level=item
+4319	scaled	coefficient=428.74291992188 curve=DamageSecondaryF level=item
+4320	scaled	coefficient=0.44224953651 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4321	scaled	coefficient=30.15751647949 curve=DamageSecondaryF level=item
+4323	scaled	coefficient=3.36026978493 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4324	scaled	coefficient=-0.4801094234 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4325	scaled	coefficient=2.00045585632 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4326	scaled	coefficient=0.19105601311 curve=SpellScaling.Consumable min=90 max=90 ticks=4
+4327	scaled	coefficient=996.34222412109 curve=DamageReplaceStatF level=item
+4328	scaled	coefficient=0.3600820601 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4329	scaled	coefficient=0.06063625589 curve=DamageSecondaryF level=item
+4330	scaled	coefficient=1.40941214561 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4331	scaled	coefficient=0.70478606224 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4332	scaled	coefficient=1722.0717773438 curve=DamageReplaceStatF level=item
+4333	scaled	coefficient=12.62139701843 curve=DamageReplaceStatF level=item
+4334	scaled	coefficient=0.33829727769 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4335	scaled	coefficient=227.45610046387 curve=DamageSecondaryF level=item
+4336	scaled	coefficient=14.21694660187 curve=DamageSecondaryF level=item
+4337	scaled	coefficient=50.39812469482 curve=SuperiorF_0 level=item
+4338	scaled	coefficient=1.68461704254 curve=SuperiorF_0 level=item
+4339	scaled	coefficient=0.38035467267 curve=DamageSecondaryF level=item
+4340	scaled	coefficient=1689.4302978516 curve=SuperiorF_0 level=item
+4341	scaled	coefficient=3.66612458229 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4342	scaled	coefficient=687.18914794922 curve=DamageSecondaryF level=item
+4343	scaled	coefficient=34.18932723999 curve=DamageSecondaryF level=item
+4344	scaled	coefficient=144.75953674316 curve=DamageSecondaryF level=item
+4345	scaled	coefficient=1.52457845211 curve=SuperiorF_0 level=item
+4346	scaled	coefficient=0.4959807992 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4347	scaled	coefficient=843.11224365234 curve=DamageReplaceStatF level=item
+4348	scaled	coefficient=82.43899536133 curve=DamageSecondaryF level=item
+4350	scaled	coefficient=0.09871053696 curve=SuperiorF_0 level=item
+4351	level	sp=0.30399999 schools=72 always=1
+4352	level	ap=0.540000021 defense=1 always=1
+4353	level	ap=0.270000011 defense=1 always=1
+4354	level	sp=6 schools=106 always=1
+4355	level	ap=0.25 defense=1 always=1
+4356	level	sp=2.79999995 heal=1 always=1
+4357	level	ap=0.76186198 defense=2 always=1 ticks=4
+4358	level	ap=9 defense=1 always=1
+4359	level	ap=6 defense=1 always=1
+4360	level	ap=10.125 defense=2 always=1
+4361	level	ap=4.7249999 defense=2 always=1
+4362	scaled	coefficient=8.18589401245 curve=DamageSecondaryF level=item
+4363	scaled	coefficient=20.46598815918 curve=DamageSecondaryF level=item
+4364	scaled	coefficient=21.24082565308 curve=DamageReplaceStatF level=item
+4365	scaled	coefficient=0.41331732273 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl
+4366	scaled	coefficient=1.21833908558 curve=SuperiorF_0 level=item
+4367	scaled	coefficient=19.86443710327 curve=DamageSecondaryF level=item
+4368	scaled	coefficient=0.13637375832 curve=SuperiorF_0 level=item
+4369	scaled	coefficient=3218.3850097656 curve=DamageReplaceStatF level=item
+4370	scaled	coefficient=566.38830566406 curve=DamageReplaceStatF level=item
+4371	scaled	coefficient=20.69149589539 curve=DamageSecondaryF level=item
+4372	scaled	coefficient=0.46291539073 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4373	scaled	coefficient=0.0005777778 curve=SpellScaling.Consumable min=90 max=90
+4374	scaled	coefficient=0.00072000001 curve=SpellScaling.Consumable min=90 max=90
+4375	scaled	coefficient=663.83477783203 curve=DamageReplaceStatF level=item
+4376	scaled	coefficient=338.96917724609 curve=DamageSecondaryF level=item
+4377	scaled	coefficient=59.16544723511 curve=DamageSecondaryF level=item
+4378	scaled	coefficient=53.25717544556 curve=DamageSecondaryF level=item
+4379	scaled	coefficient=4.00091171265 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4380	scaled	coefficient=83.83588409424 curve=DamageSecondaryF level=item
+4381	scaled	coefficient=4072.7595214844 curve=DamageReplaceStatF level=item
+4382	scaled	coefficient=2.63283133507 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4383	scaled	coefficient=14.22947406769 curve=DamageSecondaryF level=item
+4384	scaled	coefficient=0.94484138489 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4385	scaled	coefficient=0.00674886722 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+4386	scaled	coefficient=9.82313919067 curve=DamageSecondaryF level=item
+4387	scaled	coefficient=8.83986377716 curve=DamageSecondaryF level=item
+4388	scaled	coefficient=18.56421470642 curve=DamageSecondaryF level=item
 53.2	level	ap=1.07309997 defense=2 always=1 wider=0.0500000007
 53.3	level	low=1 high=1
 53.4	level	low=20 high=20
@@ -4017,6 +4019,7 @@
 379.1	level	sp=0.730000019 heal=1 always=1 wider=0.0500000007
 465.1	level	low=-3 high=-3 a=40.0
 465.2	level	low=-3 high=-3
+475.1	level	low=100 high=100
 498.1	level	low=-20 high=-20
 528.1	level	low=1 high=1
 589.1	level	sp=0.167999998 schools=32 always=1 wider=0.0500000007
@@ -4054,7 +4057,7 @@
 1459.1	level	low=3 high=3
 1464.1	level	ap=3.03484988 defense=2 always=1 wider=0.0500000007
 1680.1	level	low=5 high=5
-1714.1	level	low=-30 high=-30
+1714.1	level	low=-30 high=-30 A=10.0
 1719.1	level	low=50 high=50
 1719.3	level	
 1719.4	level	low=20 high=20
@@ -4107,6 +4110,7 @@
 7268.1	level	sp=1.07799995 schools=64 always=1 wider=0.0500000007
 7328.1	level	low=35 high=35
 7384.1	level	ap=3.8561399 defense=2 always=1 wider=0.0500000007
+7922.0	missing	
 8042.1	level	sp=7.90005016 schools=8 always=1 wider=0.0500000007
 8092.1	level	sp=0.783360004 schools=32 always=1 wider=0.0500000007
 8092.2	level	
@@ -4398,6 +4402,7 @@
 85222.2	level	low=5 high=5
 85288.1	level	low=25 high=25
 85288.2	level	low=120 high=120
+85673.1	level	sp=4.15799999 heal=1 always=1 wider=0.0500000007
 85739.1	level	low=4 high=4
 85739.2	level	low=65 high=65
 86040.1	level	sp=0.50118798 schools=36 always=1 wider=0.0500000007 A=8.0
@@ -4438,6 +4443,7 @@
 102793.1	level	low=-50 high=-50 A=8.0
 103827.1	level	low=1 high=1
 103827.2	level	low=-3000 high=-3000
+104224.0	missing	
 104316.1	level	low=2 high=2
 104317.1	level	low=1 high=1
 105174.1	level	low=3 high=3
@@ -4518,6 +4524,7 @@
 115069.5	level	low=58 high=58
 115098.1	level	low=7 high=7
 115129.1	level	A=20.0
+115151.1	level	
 115151.2	level	low=4 high=4
 115173.1	level	low=-5000 high=-5000
 115173.2	level	low=1 high=1
@@ -4532,6 +4539,7 @@
 115396.1	level	low=1 high=1
 115396.2	level	low=10 high=10
 115396.3	level	low=20 high=20
+115701.0	missing	
 115804.1	level	low=-50 high=-50
 115869.1	level	low=10 high=10
 115939.1	level	low=70 high=70
@@ -4609,6 +4617,7 @@
 126318.1	level	low=1 high=1 A=40.0
 126664.1	level	ap=0.209999993 defense=2 always=1 wider=0.0500000007
 128846.1	level	low=1 high=1 A=6.0
+130551.0	missing	
 130654.1	level	ap=2.20000005 heal=1 defense=1 always=1 wider=0.0500000007
 131511.1	level	low=10 high=10
 131768.1	level	low=15 high=15
@@ -4688,6 +4697,7 @@
 155228.3	level	low=5 high=5
 155271.1	level	low=15 high=15
 155271.2	level	low=100 high=100
+155577.0	missing	
 155625.3	level	low=1 high=1
 155722.1	level	ap=0.294 defense=2 always=1 ticks=5
 156000.1	level	ap=0.150000006 defense=1 always=1 wider=0.0500000007
@@ -5118,6 +5128,7 @@
 196840.2	level	low=-50 high=-50
 196861.2	level	low=5 high=5
 196922.1	level	low=15 high=15
+196924.0	missing	
 196926.1	level	low=-1500 high=-1500
 196926.2	level	low=-1500 high=-1500
 196938.1	level	low=20 high=20
@@ -5136,6 +5147,7 @@
 197162.1	level	low=10 high=10
 197163.2	level	low=50 high=50
 197199.1	level	low=15 high=15
+197206.0	missing	
 197214.1	level	ap=2.53920007 defense=2 always=1 wider=0.0500000007
 197231.1	level	low=5 high=5
 197233.1	level	low=5 high=5
@@ -5703,6 +5715,7 @@
 210725.1	level	low=15 high=15
 210732.1	level	low=-50 high=-50 A=5.0
 210738.1	level	low=20 high=20
+210803.0	missing	
 210817.1	expected	points=1 curve=CreatureSpellDamage.-2 sp=0.5 schools=64 A=10.0
 210853.1	level	low=20 high=20
 210853.2	level	low=1 high=1
@@ -5787,6 +5800,7 @@
 213243.1	level	low=1 high=1
 213243.3	level	low=15 high=15
 213341.1	level	low=25 high=25
+213363.0	missing	
 213405.1	level	low=-50 high=-50
 213410.1	level	low=5000 high=5000
 213570.1	level	low=6 high=6
@@ -6042,6 +6056,7 @@
 235870.2	level	low=50 high=50
 235893.1	level	low=-60000 high=-60000
 235893.2	level	low=10 high=10
+236058.2	level	low=30 high=30
 236060.1	level	low=30 high=30
 236068.1	level	low=1 high=1
 236068.2	level	low=30 high=30
@@ -7905,6 +7920,7 @@
 375891.4	level	low=3 high=3
 375893.1	level	ap=0.632000029 defense=3 always=1 wider=0.0500000007
 375893.2	level	low=10 high=10
+375939.0	missing	
 375982.5	level	low=5 high=5
 375984.1	level	sp=5.25 schools=28 always=1 wider=0.0500000007
 375985.1	level	sp=4.5 heal=1 always=1 wider=0.0500000007
@@ -12234,6 +12250,7 @@
 1254194.1	level	low=-60000 high=-60000
 1254210.1	level	low=40 high=40
 1254251.1	level	low=-1000 high=-1000
+1254311.0	missing	
 1254512.1	level	low=20 high=20
 1254512.2	level	low=10 high=10
 1254552.1	level	low=3000 high=3000

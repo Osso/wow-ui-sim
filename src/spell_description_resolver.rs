@@ -427,9 +427,16 @@ struct EffectToken {
     length: usize,
 }
 
+/// VERIFIED (answer 366, b): a spell that the client does not have is the current spell.
+fn token_spell(current_spell_id: u32, referenced_id: Option<u32>) -> u32 {
+    referenced_id
+        .filter(|id| !crate::spell_amounts::is_missing_spell(*id))
+        .unwrap_or(current_spell_id)
+}
+
 fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken> {
     let (referenced_id, digits) = parse_number_prefix(token);
-    let spell_id = referenced_id.unwrap_or(current_spell_id);
+    let spell_id = token_spell(current_spell_id, referenced_id);
     let suffix = &token[digits..];
     let (kind, letters) = split_letter(suffix)?;
     let (named_index, effect_digits) = parse_effect_index(kind, &suffix[letters..]);
@@ -1449,6 +1456,24 @@ mod tests {
         ] {
             assert_eq!(resolve_text(&sim, 0, text, 0), want, "{text}");
         }
+    }
+
+    /// Answer 366, b: the client of the profile does not have the spell of the token.
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    ))]
+    #[test]
+    fn a_spell_that_the_client_does_not_have_is_the_current_spell() {
+        let sim = SimState::default();
+        let missing = if cfg!(feature = "client-mists") {
+            163178
+        } else {
+            213363
+        };
+        let text = format!("${missing}s1 and ${{${missing}s1*2}}");
+        assert_eq!(resolve_text(&sim, 105421, &text, 0), "20 and 40");
     }
 
     /// Texts of 22842, 135288 and 65420 of Mists. The raw text has `$` in front of a function.

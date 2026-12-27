@@ -14,7 +14,7 @@ const CACHE_SPELLS: &[u32] = &[
 /// `$d` uses the current spell. `$1248422d` uses the referenced buff.
 pub(super) fn is_duration_token(current: u32, token: &str) -> bool {
     let (reference, digits) = super::parse_number_prefix(token);
-    token[digits..].starts_with('d') && duration(reference.unwrap_or(current)).is_some()
+    token[digits..].starts_with('d') && duration(super::token_spell(current, reference)).is_some()
 }
 
 pub(super) fn duration(spell_id: u32) -> Option<f64> {

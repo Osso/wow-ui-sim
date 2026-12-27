@@ -55,6 +55,8 @@ LATER_NUMBER = None
 RADII = {"a", "A", "rad", "RAD"}
 # A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period or a radius.
 RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smoSMOwW]|[taA](?![A-Za-z]))(\d{0,2})")
+# A token of another spell, `$12s1` or `$/10;12s1`.
+OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
 # An amount that depends on the player or on the item: see spell_amounts.py.
 LEVEL_AMOUNT = r"\$#\d+[smoSMO]"
 # The attack power, the spell power, the agility, the stamina or the level in `${...}`; the resolver has the value.
@@ -263,10 +265,14 @@ class EffectText(SpellText):
             return None
 
     def keep_raw_amounts(self, texts):
-        """The rows for the effects that `texts` name. An effect without a known amount has no row."""
+        """The rows for the effects that `texts` name. An effect without a known amount has no row. The row
+        for effect 0 has the mark of a spell that the client does not have."""
         letters = collections.defaultdict(set)
         for spell, text in texts:
-            for other, code, index in RAW_AMOUNT.findall(text):
+            for _, other in OTHER_SPELL.findall(text):
+                if int(other) not in self.spells:
+                    self.level_amounts.effect_rows[(int(other), 0)] = "missing\t"
+            for other, code, index in RAW_AMOUNT.findall(self.with_known_spells(text)):
                 source = int(other or spell)
                 place = int(index or 1) - 1 if code == "t" else self.amount_place(source, index)
                 letters[(source, place)].add(code)
@@ -301,7 +307,7 @@ class EffectText(SpellText):
 
     def resolve(self, spell, text):
         if self.level_amounts:
-            text = self.variables.expand(spell, text)
+            text = self.with_known_spells(self.variables.expand(spell, text))
         text = mark_conditions(text) if self.has_conditions else strip_conditionals(text)
         if self.depth < 4:
             self.depth += 1
@@ -314,6 +320,10 @@ class EffectText(SpellText):
         while (replaced := self.PLURAL.sub(self.plural, text)) != text:
             text = replaced
         return text
+
+    def with_known_spells(self, text):
+        """VERIFIED (answer 366, b): a token with a spell that the client does not have is of the current spell."""
+        return OTHER_SPELL.sub(lambda m: m[0] if int(m[2]) in self.spells else f"${m[1]}", text)
 
     def read(self, spell, text, last):
         """`text` with its values, from the left to the right, and the last number, for the next `$l`.
