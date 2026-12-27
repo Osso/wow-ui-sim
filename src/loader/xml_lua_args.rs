@@ -119,7 +119,9 @@ impl XmlLuaArgs {
         if let Some(id) = Self::frame_id(name) {
             self.values.push(GeneratedChunkArg::Number(id as f64));
             let index = self.positional_count();
-            return format!("debug.getregistry().__rilua_frame_refs[__args[{index}]]");
+            return format!(
+                "GetGlobalEnvironment().debug.getregistry().__rilua_frame_refs[__args[{index}]]"
+            );
         }
         let argument = self.bind_string(name);
         format!("_G[{argument}]")

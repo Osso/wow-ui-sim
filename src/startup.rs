@@ -949,8 +949,8 @@ mod seed_buff_duration_tests {
         let env = WowLuaEnv::new().unwrap();
         env.exec(
             r#"DELAY_COUNT = 0; local f = CreateFrame('Frame'); f:SetScript('OnUpdate', function()
-                local deadline = os.clock() + 0.02
-                while os.clock() < deadline do end
+                local deadline = GetTime() + 0.02
+                while GetTime() < deadline do end
                 DELAY_COUNT = DELAY_COUNT + 1
             end)"#,
         )

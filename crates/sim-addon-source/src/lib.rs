@@ -2,7 +2,7 @@
 //! a Lua caller came from.
 //!
 //! The host owns Lua values and GC roots, selects the client profile, and
-//! publishes the `import` and `require` functions.
+//! publishes the `import` function.
 
 mod caller;
 mod import;
@@ -13,4 +13,4 @@ pub use import::{ImportError, ModuleIdentity};
 pub use names::{
     addon_chunk_name, addon_virtual_path, normalize_virtual_path, xml_file_chunk_name,
 };
-pub use registry::{ModuleRegistry, ModuleToken};
+pub use registry::{ModuleEnvironment, ModuleRegistry, ModuleToken, import_error};

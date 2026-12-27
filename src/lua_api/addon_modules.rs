@@ -4,11 +4,14 @@
 use std::path::Path;
 
 use crate::lua_api::WowLuaAppData;
+use crate::lua_api::globals::security::secure_env_table;
 use crate::lua_api::methods::{create_table, registry_get, registry_set, table_get, table_set};
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{stack_val, table_set_rust_fn};
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaApiMut, LuaResult, Val, runtime_error};
-use sim_addon_source::{ImportError, ModuleIdentity, ModuleRegistry, ModuleToken};
+use sim_addon_source::{
+    ImportError, ModuleEnvironment, ModuleIdentity, ModuleRegistry, ModuleToken, import_error,
+};
 
 const VALUES: &str = "__wow_addon_module_values";
 const PROTOTYPE_ROOTS: &str = "__wow_addon_module_functions";
@@ -19,13 +22,8 @@ pub(crate) const fn enabled() -> bool {
     matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever)
 }
 
-pub(crate) const fn publishes_require() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::WowForever)
-}
-
-/// Install before secure-environment copying; only Forever publishes `require`.
-pub(crate) fn initialize(state: &mut LuaState, publish_require: bool) -> LuaResult<()> {
+/// Create the module state and the `import` of `_G`.
+pub(crate) fn initialize(state: &mut LuaState) -> LuaResult<()> {
     let app = state
         .app_data_mut::<WowLuaAppData>()
         .ok_or_else(|| runtime_error("missing WowLuaAppData"))?;
@@ -36,26 +34,29 @@ pub(crate) fn initialize(state: &mut LuaState, publish_require: bool) -> LuaResu
             registry_set(state, key, table);
         }
     }
-    // Both spellings use the same direct C call in the simulator. A Lua
-    // forwarder could replace the caller frame at a tail call.
-    state.register_function("import", require_module)?;
-    if publish_require {
-        let import = state.get_global_val("import");
-        state.set_global_val("require", import)?;
-    }
-    Ok(())
+    // A Lua forwarder could replace the caller frame at a tail call.
+    state.register_function("import", import_global_module)
+}
+
+/// Give the secure environment its own `import`, after the copy of `_G`.
+pub(crate) fn install_secure_import(state: &mut LuaState) -> LuaResult<()> {
+    let secure = secure_env_table(state)?;
+    table_set_rust_fn(state, secure, "import", import_secure_module)
 }
 
 /// Register file provenance before execution and hide its previous completed value.
+/// `None`: the file runs, but it is no module.
 pub(crate) fn begin_file(
     state: &mut LuaState,
+    environment: ModuleEnvironment,
     function: &Function,
     addon: &str,
     relative_path: &Path,
     direct_deps: &[String],
-) -> LuaResult<ModuleToken> {
-    let identity = ModuleIdentity::from_file(addon, relative_path)
-        .map_err(|error| runtime_error(error.to_string()))?;
+) -> LuaResult<Option<ModuleToken>> {
+    let Some(identity) = ModuleIdentity::from_file(addon, relative_path) else {
+        return Ok(None);
+    };
     let proto = state
         .gc
         .closures
@@ -63,7 +64,7 @@ pub(crate) fn begin_file(
         .and_then(|closure| closure.as_lua())
         .map(|closure| closure.proto.clone())
         .ok_or_else(|| runtime_error("addon module must be a Lua function"))?;
-    let token = module_registry_mut(state)?.begin(identity, &proto, direct_deps);
+    let token = module_registry_mut(state)?.begin(environment, identity, &proto, direct_deps);
 
     // Root the top closure, not merely its Rust prototype pointer: GC must trace
     // constants in it and its nested prototypes, including after failed loads.
@@ -72,7 +73,7 @@ pub(crate) fn begin_file(
     table_set(state, roots, &root_key, Val::Function(function.gc_ref()));
     let values = registry_get(state, VALUES);
     table_set(state, values, token.key(), Val::Nil);
-    Ok(token)
+    Ok(Some(token))
 }
 
 /// Publish one original return value; nil membership is held separately.
@@ -114,21 +115,23 @@ fn module_registry_mut(state: &mut LuaState) -> LuaResult<&mut ModuleRegistry> {
         .ok_or_else(|| runtime_error("addon module registry not initialized"))
 }
 
-fn no_module() -> rilua::LuaError {
-    runtime_error(ImportError::NoModule.to_string())
+fn import_global_module(state: &mut LuaState) -> LuaResult<u32> {
+    import_module(state, ModuleEnvironment::Global)
 }
 
-fn require_module(state: &mut LuaState) -> LuaResult<u32> {
+fn import_secure_module(state: &mut LuaState) -> LuaResult<u32> {
+    import_module(state, ModuleEnvironment::Secure)
+}
+
+fn import_module(state: &mut LuaState, environment: ModuleEnvironment) -> LuaResult<u32> {
     let Val::Str(name) = stack_val(state, 1) else {
-        return Err(no_module());
+        return Err(import_error(state, ImportError::Usage));
     };
-    let request = state
-        .gc
-        .string_arena
-        .get(name)
+    let name = state.gc.string_arena.get(name);
+    let request = name
         .and_then(|name| std::str::from_utf8(name.data()).ok())
-        .ok_or_else(no_module)?;
-    let key = module_registry(state)?.completed_key(state, request)?;
+        .ok_or_else(|| import_error(state, ImportError::NoModule))?;
+    let key = module_registry(state)?.completed_key(state, environment, request)?;
     let values = registry_get(state, VALUES);
     let value = table_get(state, values, &key);
     state.push(value);
@@ -155,7 +158,7 @@ mod tests {
             global_slots: None,
             addon_modules: None,
         });
-        initialize(lua.state_mut(), true).unwrap();
+        initialize(lua.state_mut()).unwrap();
         lua
     }
 
@@ -172,7 +175,10 @@ mod tests {
             .iter()
             .map(|name| (*name).to_owned())
             .collect::<Vec<_>>();
-        let token = begin_file(lua.state_mut(), &function, addon, Path::new(path), &deps)?;
+        let global = ModuleEnvironment::Global;
+        let path = Path::new(path);
+        let token = begin_file(lua.state_mut(), global, &function, addon, path, &deps)?;
+        let token = token.expect("the file is in its addon");
         match lua.call_function(&function, &[]) {
             Ok(values) => finish_file(
                 lua.state_mut(),
@@ -234,15 +240,15 @@ mod tests {
         run(
             &mut lua,
             r#"
-            assert(require('Library.Table').answer == 42)
-            assert(rawequal(require('Library.Table'), require('Library.Table')))
-            assert(require('Library.Function')().answer == 71)
-            assert(rawequal(require('Library.Function'), require('Library.Function')))
-            assert(require('Library.False') == false)
-            assert(select('#', require('Library.Nil')) == 1)
-            assert(require('Library.Nil') == nil)
-            assert(require('Library.Number') == 17)
-            assert(require('Library.String') == 'module text')
+            assert(import('Library.Table').answer == 42)
+            assert(rawequal(import('Library.Table'), import('Library.Table')))
+            assert(import('Library.Function')().answer == 71)
+            assert(rawequal(import('Library.Function'), import('Library.Function')))
+            assert(import('Library.False') == false)
+            assert(select('#', import('Library.Nil')) == 1)
+            assert(import('Library.Nil') == nil)
+            assert(import('Library.Number') == 17)
+            assert(import('Library.String') == 'module text')
         "#,
         );
     }
@@ -257,7 +263,7 @@ mod tests {
             &[],
             r#"
             for _, name in ipairs({'Addon.Core.First', 'Addon.Core.Later'}) do
-                local ok, err = pcall(require, name)
+                local ok, err = pcall(import, name)
                 assert(not ok)
                 assert(string.find(err, 'Invalid import: No module with that name exists', 1, true))
             end
@@ -270,10 +276,10 @@ mod tests {
             "Addon",
             "Core/Later.lua",
             &[],
-            "return require('.First') + 1",
+            "return import('.First') + 1",
         )
         .unwrap();
-        run(&mut lua, "assert(require('Addon.Core.Later') == 42)");
+        run(&mut lua, "assert(import('Addon.Core.Later') == 42)");
     }
 
     #[test]
@@ -294,7 +300,7 @@ mod tests {
             &[],
             r#"
             return function()
-                return function() return require('..Data.Value') end
+                return function() return import('..Data.Value') end
             end
         "#,
         )
@@ -302,7 +308,7 @@ mod tests {
         lua.gc_collect().unwrap();
         run(
             &mut lua,
-            "assert(require('Addon.Core.Entry')()().value == 23)",
+            "assert(import('Addon.Core.Entry')()().value == 23)",
         );
     }
 
@@ -326,13 +332,13 @@ mod tests {
                 addon,
                 "Main.lua",
                 &[dependency],
-                "return require('ExampleLibrary.Formatting.Text')",
+                "return import('ExampleLibrary.Formatting.Text')",
             )
             .unwrap();
         }
         run(
             &mut lua,
-            "assert(require('Required.Main') == 123); assert(require('Optional.Main') == 123)",
+            "assert(import('Required.Main') == 123); assert(import('Optional.Main') == 123)",
         );
     }
 
@@ -345,7 +351,7 @@ mod tests {
             "Middle",
             "Main.lua",
             &["Library"],
-            "return require('Library.Value')",
+            "return import('Library.Value')",
         )
         .unwrap();
         load_file(
@@ -353,13 +359,13 @@ mod tests {
             "Consumer",
             "Main.lua",
             &["Middle"],
-            "return function() return require('Library.Value') end",
+            "return function() return import('Library.Value') end",
         )
         .unwrap();
         run(
             &mut lua,
             r#"
-            local ok, err = pcall(require('Consumer.Main'))
+            local ok, err = pcall(import('Consumer.Main'))
             assert(not ok)
             assert(string.find(err, 'Invalid import: Modules from other addons may only be imported if the calling addon has a direct dependency on the addon being imported', 1, true))
         "#,
@@ -372,11 +378,11 @@ mod tests {
         load_file(&mut lua, "Library", "Value.lua", &[], "return 91").unwrap();
         load_file(&mut lua, "Consumer", "Main.lua", &[], r#"
             return function()
-                local f = assert(loadstring("return require('Library.Value')", '@Interface/AddOns/Consumer/Main.lua'))
+                local f = assert(loadstring("return import('Library.Value')", '@Interface/AddOns/Consumer/Main.lua'))
                 return f()
             end
         "#).unwrap();
-        run(&mut lua, "assert(require('Consumer.Main')() == 91)");
+        run(&mut lua, "assert(import('Consumer.Main')() == 91)");
     }
 
     #[test]
@@ -384,7 +390,7 @@ mod tests {
         let mut lua = environment();
         load_file(&mut lua, "Library", "Value.lua", &[], "return 8").unwrap();
         load_file(&mut lua, "Consumer", "Core/Main.lua", &["Library"], r#"
-            local ok, err = pcall(function() return require('...Library.Value') end)
+            local ok, err = pcall(function() return import('...Library.Value') end)
             assert(not ok)
             assert(string.find(err, 'Invalid import: Relative imports may only be used within the same addon', 1, true))
             return true
@@ -395,11 +401,11 @@ mod tests {
     fn aborted_files_are_missing_and_later_completion_can_replace_them() {
         let mut lua = environment();
         assert!(load_file(&mut lua, "Addon", "Main.lua", &[], "error('broken module')").is_err());
-        run(&mut lua, "assert(not pcall(require, 'Addon.Main'))");
+        run(&mut lua, "assert(not pcall(import, 'Addon.Main'))");
         load_file(&mut lua, "Addon", "Main.lua", &[], "return 52").unwrap();
-        run(&mut lua, "assert(require('Addon.Main') == 52)");
+        run(&mut lua, "assert(import('Addon.Main') == 52)");
         assert!(load_file(&mut lua, "Addon", "Main.lua", &[], "error('broken reload')").is_err());
-        run(&mut lua, "assert(not pcall(require, 'Addon.Main'))");
+        run(&mut lua, "assert(not pcall(import, 'Addon.Main'))");
     }
 
     #[test]
@@ -408,7 +414,7 @@ mod tests {
         load_file(&mut lua, "Addon", "Core/Value.lua", &[], "return 73").unwrap();
         run(
             &mut lua,
-            "assert(require('aDdOn.Core.Value') == 73); assert(require('Addon.core.Value') == 73)",
+            "assert(import('aDdOn.Core.Value') == 73); assert(import('Addon.core.Value') == 73)",
         );
     }
 
@@ -425,8 +431,10 @@ mod tests {
                     &format!("@Interface/AddOns/Addon/{name}"),
                 )
                 .unwrap();
-            let token =
-                begin_file(lua.state_mut(), &function, "Addon", Path::new(&name), &[]).unwrap();
+            let global = ModuleEnvironment::Global;
+            let path = Path::new(&name);
+            let token = begin_file(lua.state_mut(), global, &function, "Addon", path, &[]);
+            let token = token.unwrap().expect("the file is in its addon");
             let returned = lua.call_function(&function, &[]).unwrap();
             let first = returned[0];
             drop(returned);
@@ -437,7 +445,7 @@ mod tests {
             lua.gc_collect().unwrap();
             run(
                 &mut lua,
-                &format!("assert(require('Addon.Ephemeral{index}')().text == 'rooted return')"),
+                &format!("assert(import('Addon.Ephemeral{index}')().text == 'rooted return')"),
             );
         }
     }
@@ -453,7 +461,7 @@ mod tests {
                 "Failed.lua",
                 &[],
                 r#"
-            escaped = function() return require('Library.Value') end
+            escaped = function() return import('Library.Value') end
             error('load failed after assigning closure')
         "#
             )
@@ -476,13 +484,13 @@ mod tests {
         load_file(&mut lua, "Addon", "Core/Value.lua", &[], "return 4").unwrap();
         load_file(&mut lua, "Addon", "Core/Entry.lua", &[], r#"
             return function()
-                local dynamic = assert(loadstring("return require('.Value')"))
+                local dynamic = assert(loadstring("return import('.Value')"))
                 local ok, err = pcall(dynamic)
                 assert(not ok)
                 assert(string.find(err, "Can't perform a relative import from a non-module", 1, true))
             end
         "#).unwrap();
-        run(&mut lua, "require('Addon.Core.Entry')()");
+        run(&mut lua, "import('Addon.Core.Entry')()");
     }
 
     #[test]
@@ -496,10 +504,29 @@ mod tests {
             "executions = (executions or 0) + 1; return executions",
         )
         .unwrap();
-        initialize(lua.state_mut(), true).unwrap();
+        initialize(lua.state_mut()).unwrap();
         run(
             &mut lua,
-            "assert(require('Addon.Once') == 1); assert(require('Addon.Once') == 1); assert(executions == 1)",
+            "assert(import('Addon.Once') == 1); assert(import('Addon.Once') == 1); assert(executions == 1)",
+        );
+    }
+
+    #[test]
+    fn a_wrong_type_gives_the_usage_and_an_empty_name_its_own_error() {
+        let mut lua = environment();
+        run(
+            &mut lua,
+            r#"
+            local function check(expected, ...)
+                local ok, err = pcall(function(...) return import(...) end, ...)
+                assert(not ok and err:find(expected, 1, true), tostring(err))
+            end
+            check('Usage: import(moduleName)')
+            check('Usage: import(moduleName)', nil)
+            check('Usage: import(moduleName)', {})
+            check('Usage: import(moduleName)', false)
+            check('Invalid import: Module name is empty', '')
+        "#,
         );
     }
 
@@ -508,7 +535,7 @@ mod tests {
         let mut first = environment();
         let mut second = environment();
         load_file(&mut first, "Addon", "Main.lua", &[], "return 17").unwrap();
-        run(&mut second, "assert(not pcall(require, 'Addon.Main'))");
-        run(&mut first, "assert(require('Addon.Main') == 17)");
+        run(&mut second, "assert(not pcall(import, 'Addon.Main'))");
+        run(&mut first, "assert(import('Addon.Main') == 17)");
     }
 }

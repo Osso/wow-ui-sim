@@ -62,7 +62,8 @@ trap 'rmdir "$WOW_SIM_WTF_PATH"' EXIT
 sim_args=(--no-saved-vars)
 [ "$WITH_ADDONS" -eq 0 ] && sim_args+=(--no-addons)
 
-EXEC_LUA='io.stdout:write("__METRIC__ heap_kb="..tostring(collectgarbage("count")).."\n"); io.stdout:flush()'
+# `print` of a `dump-tree` script goes to the standard error output.
+EXEC_LUA='print("__METRIC__ heap_kb="..tostring(collectgarbage("count")))'
 
 # Sample /proc/<pid>/status in the background while $1 (pid) is alive.
 # Writes peak VmRSS in KB to $2 (output file).
@@ -102,7 +103,7 @@ for prof in "${PROFILES_REQUESTED[@]}"; do
     # RSS, which is tiny and useless for our purposes.
     "$REPO_ROOT/target/debug/wow-sim" \
         "${sim_args[@]}" --exec-lua "$EXEC_LUA" dump-tree \
-        > "$out_file" 2>/dev/null &
+        > "$out_file" 2>&1 &
     sim_pid=$!
     sample_rss_peak "$sim_pid" "$rss_file" &
     sampler_pid=$!

@@ -8,6 +8,7 @@ use crate::lua_api::script_helpers::call_error_handler_raw_state;
 use crate::lua_api::taint::stamp_addon_taint_state;
 use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
+use sim_addon_source::{ModuleEnvironment, ModuleToken};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -55,7 +56,8 @@ fn load_lua_file_with_environment(
     let timing_before = LuaFileTimingSnapshot::from_load_timing(timing);
     let func = compile_lua_file(env, &patched_source, chunk_name, timing)?;
     let module = if addon_modules::enabled() {
-        Some(begin_addon_module(env, &func, path, ctx)?)
+        let environment = module_environment(ctx, use_replay_environment);
+        begin_addon_module(env, environment, &func, path, ctx)?
     } else {
         None
     };
@@ -69,12 +71,21 @@ fn load_lua_file_with_environment(
     Ok(())
 }
 
+fn module_environment(ctx: &AddonContext<'_>, use_replay_environment: bool) -> ModuleEnvironment {
+    if use_replay_environment || ctx.use_secure_env {
+        ModuleEnvironment::Secure
+    } else {
+        ModuleEnvironment::Global
+    }
+}
+
 fn begin_addon_module(
     env: &LoaderEnv<'_>,
+    environment: ModuleEnvironment,
     function: &rilua::Function,
     path: &Path,
     ctx: &AddonContext<'_>,
-) -> Result<sim_addon_source::ModuleToken, LoadError> {
+) -> Result<Option<ModuleToken>, LoadError> {
     let relative_path = path.strip_prefix(ctx.addon_root).map_err(|_| {
         LoadError::Lua(format!(
             "addon module path {} is outside {}",
@@ -84,8 +95,15 @@ fn begin_addon_module(
     })?;
     let dependencies = read_addon_module_dependencies(env, ctx.name);
     env.with_state(|state| {
-        addon_modules::begin_file(state, function, ctx.name, relative_path, &dependencies)
-            .map_err(|error| LoadError::Lua(error.to_string()))
+        addon_modules::begin_file(
+            state,
+            environment,
+            function,
+            ctx.name,
+            relative_path,
+            &dependencies,
+        )
+        .map_err(|error| LoadError::Lua(error.to_string()))
     })
 }
 
@@ -113,7 +131,7 @@ fn read_addon_module_dependencies(env: &LoaderEnv<'_>, name: &str) -> Vec<String
 
 fn complete_addon_module(
     env: &LoaderEnv<'_>,
-    token: sim_addon_source::ModuleToken,
+    token: ModuleToken,
     execution: &Result<rilua::Val, LoadError>,
 ) -> Result<(), LoadError> {
     env.with_state(|state| {

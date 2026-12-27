@@ -63,6 +63,7 @@ pub(super) fn init_lua_state(
     bootstrap_screen: crate::screen::ScreenKind,
 ) -> crate::Result<()> {
     trace_debug_getter_values(lua, "init_entry");
+    remove_non_native_base_names(lua)?;
     initialize_bootstrap_registry_and_secure_base(lua, &state)?;
     initialize_secure_environment_core(lua)?;
     let skip_chat_frame_placeholder =
@@ -109,7 +110,6 @@ fn initialize_bootstrap_registry_and_secure_base(
     LuaApiMut::register_function(lua, "forceinsecure", forceinsecure)?;
     if crate::client_profile::is_active_retail_12_1_5() {
         super::globals::utility_system_spell::register_secure_environment_base_globals(lua)?;
-        crate::lua_api::workarounds::register_secure_environment_base(lua)?;
         // The secure environment snapshots `_G`, so install the native table first.
         super::globals::real::bit_library::register_all(lua)?;
         crate::c_api::prepare_verified_string_library_copy(lua.state_mut())?;
@@ -268,8 +268,7 @@ fn register_profile_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "retail-12-1-0")]
     crate::ptr::compat_bootstrap::init(lua)?;
     if crate::lua_api::addon_modules::enabled() {
-        let publish_require = crate::lua_api::addon_modules::publishes_require();
-        crate::lua_api::addon_modules::initialize(lua.state_mut(), publish_require)?;
+        crate::lua_api::addon_modules::initialize(lua.state_mut())?;
     }
     #[cfg(feature = "client-wowforever")]
     rilua::table_security::register_table_security(lua)?;
@@ -281,9 +280,13 @@ fn install_secure_runtime_surface(
     screen_kind: ScreenKind,
 ) -> crate::Result<()> {
     super::globals::real::protected_globals::install(lua)?;
+    remove_host_libraries(lua)?;
     // temporary: master's `_G` snapshot where native publication is UNKNOWN.
     // Master took it after protected-global wrapping, before color overrides.
     copy_globals_into_secureenv_without_publication_evidence(lua)?;
+    if crate::lua_api::addon_modules::enabled() {
+        crate::lua_api::addon_modules::install_secure_import(lua.state_mut())?;
+    }
     // retire-workarounds-96: Forever flag-3 counterparts for the six retired
     // Unit globals; must run after the snapshot above. Other profiles no-op.
     publish_forever_verified_unit_globals(lua)?;
@@ -295,7 +298,7 @@ fn install_secure_runtime_surface(
     enable_taint_and_wrap_loadstring(lua)?;
     // temporary: lt-635e. Keep the full snapshot private to secure-mode and replay chunks.
     super::globals::security::create_secure_replay_environment(lua)?;
-    remove_sandbox_globals(lua)?;
+    remove_wrath_sandbox_globals(lua)?;
     publish_verified_members(lua, screen_kind)
 }
 
@@ -486,42 +489,59 @@ fn taint_calling_frame(state: &mut LuaState, taint: &str) {
     }
 }
 
-/// Nil WoW-forbidden globals from `_G`: the filesystem / module
-/// loaders (`dofile`, `loadfile`, and non-Forever `require`), the bytecode dumper
-/// (`string.dump`), and the process-global RNG seeder
-/// (`math.randomseed`).
-///
-/// Runs AFTER `create_secure_environment` so `__secureenv` keeps its
-/// shallow copy — secure chunks (audited Blizzard code) retain these
-/// tools. Insecure addon code that reads through `_G` sees nil.
-///
-/// Covered by `tests/sandbox_dangerous_globals.rs`.
-fn remove_sandbox_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use rilua::LuaApiMut;
-    for name in ["dofile", "loadfile"] {
-        LuaApiMut::set_global_val(lua, name, rilua::Val::Nil)?;
+/// Remove the names of the Lua base libraries that no native client has in either
+/// environment (answers 344 and 374). It runs before the first copy of `_G`, so the
+/// secure environment does not get them. The native lists of Wrath are UNKNOWN:
+/// `remove_wrath_sandbox_globals` keeps its rule.
+fn remove_non_native_base_names(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if is_wrath() {
+        return Ok(());
     }
-    // Forever's require imports completed addon modules; it is not a filesystem loader.
-    #[cfg(not(feature = "client-wowforever"))]
-    LuaApiMut::set_global_val(lua, "require", rilua::Val::Nil)?;
-    // `string` and `math` are shared tables: secureenv's shallow copy
-    // holds the same reference. Niling a field would mutate both. Swap
-    // `_G.string` and `_G.math` for fresh shallow copies minus the
-    // dangerous fields — secureenv keeps the originals intact.
     lua.exec(
         r#"
-        if string then
-            local safe_string = {}
-            for k, v in pairs(string) do safe_string[k] = v end
-            safe_string.dump = nil
-            rawset(_G, "string", safe_string)
+        dofile, loadfile, load, require, package, module = nil
+        string.dump = nil
+        math.randomseed = nil
+        "#,
+    )?;
+    Ok(())
+}
+
+/// Remove `io` and `os`: no native client has them (answer 374). The bootstrap reads
+/// `os.date` and `os.difftime`, so it runs after the bootstrap and before the copies of
+/// `_G`. The native lists of Wrath are UNKNOWN.
+fn remove_host_libraries(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if !is_wrath() {
+        lua.exec("io, os = nil")?;
+    }
+    Ok(())
+}
+
+fn is_wrath() -> bool {
+    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
+}
+
+/// Take the file and module loaders, `string.dump` and `math.randomseed` from `_G`
+/// of Wrath. It runs after the secure snapshot, which keeps them.
+///
+/// Covered by `tests/sandbox_dangerous_globals.rs`.
+fn remove_wrath_sandbox_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if !is_wrath() {
+        return Ok(());
+    }
+    // `string` and `math` are shared with the secure environment: replace them in
+    // `_G` with copies instead of clearing the fields.
+    lua.exec(
+        r#"
+        dofile, loadfile, require = nil
+        local function copyWithout(library, name)
+            local copy = {}
+            for key, value in pairs(library) do copy[key] = value end
+            copy[name] = nil
+            return copy
         end
-        if math then
-            local safe_math = {}
-            for k, v in pairs(math) do safe_math[k] = v end
-            safe_math.randomseed = nil
-            rawset(_G, "math", safe_math)
-        end
+        rawset(_G, "string", copyWithout(string, "dump"))
+        rawset(_G, "math", copyWithout(math, "randomseed"))
         "#,
     )?;
     sync_string_metatable_to_global_string(lua)?;

@@ -1,7 +1,5 @@
-local output = io.stdout
 local function mark(phase, value)
-    output:write('BIGWIGS_TESTBAR\t' .. phase .. '\t' .. tostring(value) .. '\n')
-    output:flush()
+    print('BIGWIGS_TESTBAR\t' .. phase .. '\t' .. tostring(value))
 end
 
 assert(SlashCmdList.BigWigs, 'BigWigs slash missing')()

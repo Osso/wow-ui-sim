@@ -9,6 +9,23 @@ use rilua::{LuaError, LuaResult, runtime_error};
 use crate::caller::Caller;
 use crate::import::{ImportError, ModuleIdentity, resolve_import};
 
+/// Each Lua environment has its own `import` and its own modules (answer 375 d9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ModuleEnvironment {
+    Global,
+    Secure,
+}
+
+impl ModuleEnvironment {
+    fn key(self, identity: &ModuleIdentity) -> String {
+        let prefix = match self {
+            Self::Global => "global:",
+            Self::Secure => "secure:",
+        };
+        prefix.to_owned() + &identity.key()
+    }
+}
+
 #[derive(Clone)]
 struct FileOrigin {
     identity: ModuleIdentity,
@@ -47,11 +64,12 @@ impl ModuleRegistry {
     /// would give this file's origin to an unrelated chunk.
     pub fn begin(
         &mut self,
+        environment: ModuleEnvironment,
         identity: ModuleIdentity,
         proto: &Proto,
         direct_deps: &[String],
     ) -> ModuleToken {
-        let key = identity.key();
+        let key = environment.key(&identity);
         self.next_generation += 1;
         let generation = self.next_generation;
         let origin = FileOrigin {
@@ -86,13 +104,18 @@ impl ModuleRegistry {
     }
 
     /// Key of the completed module that the immediate Lua caller requests.
-    pub fn completed_key(&self, state: &LuaState, request: &str) -> LuaResult<String> {
+    pub fn completed_key(
+        &self,
+        state: &LuaState,
+        environment: ModuleEnvironment,
+        request: &str,
+    ) -> LuaResult<String> {
         let origin = self.caller_origin(state);
         let caller = origin.map(|origin| &origin.identity);
         let dependencies = origin.map_or(&[][..], |origin| origin.direct_deps.as_slice());
-        let key = resolve_import(request, caller, dependencies)
-            .map_err(|error| import_error(state, error))?
-            .key();
+        let identity = resolve_import(request, caller, dependencies)
+            .map_err(|error| import_error(state, error))?;
+        let key = environment.key(&identity);
         if !self.completed.contains(&key) {
             return Err(import_error(state, ImportError::NoModule));
         }
@@ -121,7 +144,8 @@ fn register_prototypes(
     }
 }
 
-fn import_error(state: &LuaState, error: ImportError) -> LuaError {
+/// The error with the file and the line of the immediate Lua caller.
+pub fn import_error(state: &LuaState, error: ImportError) -> LuaError {
     let location = Caller::immediate(state).and_then(|caller| caller.location());
     runtime_error(format!("{}{error}", location.unwrap_or_default()))
 }

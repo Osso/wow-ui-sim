@@ -1236,6 +1236,8 @@ fn maybe_replay_blizzard_lua_in_secure_env(
 
 const SECURE_REPLAY_LIBRARY_ADDONS: &[&str] = &[
     "Blizzard_SharedXMLBase",
+    // The secure copy of `print` (answer 375 c4).
+    "Blizzard_PrintHandler",
     "Blizzard_SharedXML",
     "Blizzard_FrameXMLUtil",
     "Blizzard_CombatLogBase",

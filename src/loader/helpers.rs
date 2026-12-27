@@ -292,14 +292,17 @@ pub fn region_mixin_code(target: &str, mixin: &str, from_template: bool) -> Stri
     format!("\nif {mixin} then {call}{target}, {mixin}) end\n")
 }
 
+/// Return a Lua expression that references a frame by its ID.
+///
+/// The secure environment has no `debug`.
+pub fn lua_frame_ref_by_id(id: u64) -> String {
+    format!("GetGlobalEnvironment().debug.getregistry().__rilua_frame_refs[{id}]")
+}
+
 /// Return a Lua expression that references a frame by its global name.
 ///
 /// Uses `_G["name"]` to safely handle frame names containing characters
 /// that aren't valid in Lua identifiers (e.g., `$TankMarkerCheckButton`).
-pub fn lua_frame_ref_by_id(id: u64) -> String {
-    format!("debug.getregistry().__rilua_frame_refs[{id}]")
-}
-
 pub fn lua_global_ref(name: &str) -> String {
     if let Some(id) = name
         .strip_prefix("__frame_")

@@ -44,7 +44,7 @@ end
 
 -- INFERRED: retain simulator demo events, not live server records.
 local function EventSchedulerSeedState()
-    local now = (os and type(os.time) == "function") and os.time() or 0
+    local now = time()
     return {
         canShowEvents = nil,
         suppressDisplay = false,

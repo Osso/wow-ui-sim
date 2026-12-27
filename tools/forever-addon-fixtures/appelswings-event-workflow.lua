@@ -1,10 +1,8 @@
 -- Observe actual addon frame ticks, not a timer that can fire before its first update.
 local main = assert(AppelSwingsForevermhBar, 'main-hand bar missing')
 local ranged = assert(AppelSwingsForeverrangedBar, 'ranged bar missing')
-local output = io.stdout
 local function mark(name, value)
-    output:write('SWING_WORKFLOW\t' .. name .. '\t' .. tostring(value) .. '\n')
-    output:flush()
+    print('SWING_WORKFLOW\t' .. name .. '\t' .. tostring(value))
 end
 A_Admin.FireEvent('PLAYER_SWING', 4.0, Enum.PlayerSwingType.MainHand)
 A_Admin.FireEvent('PLAYER_SWING', 6.0, Enum.PlayerSwingType.Ranged)
