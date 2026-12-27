@@ -16,16 +16,28 @@ These rules are **VERIFIED** on Mists, Retail and WoW Forever and **INFERRED** o
 
 - [ ] `SetText` keeps a text of 30000 bytes or less. Of a longer text it keeps the first 29997 bytes.
 - [ ] `SetFormattedText` keeps the first 4095 bytes of the formatted text.
+- [ ] After these cuts the limit of XML `bytes` applies.
 - [ ] Known difference: the client counts bytes and can cut a character in two. The simulator stores UTF-8 text, so it drops that whole character.
+
+### XML `bytes`
+
+The same clients and proof levels as above, unless a rule names its own.
+
+- [ ] `<FontString bytes="N">` keeps the first N - 1 bytes of each later text. `bytes="0"` is no limit.
+- [ ] A FontString takes the limit of its virtual template, in XML and with `CreateFontString`. Its own `bytes` replaces it. **INFERRED**.
+- [ ] The element sets `text` first and `bytes` after it. A new limit that is not 0 and is not the present one empties the text; with the same N in the template the text stays, cut to N - 1 bytes. **INFERRED**. No stock file has both attributes on one FontString.
+- [ ] `bytes` of an EditBox is another limit: see `docs/specs/editbox-text-position-selection.md`.
 
 ## How it works
 
 - `src/widget/text_limits.rs` — the limits and the cut.
-- `src/lua_api/frame/methods/text_attribute_event/text.rs` — `get_field_size`.
+- `src/lua_api/frame/methods/text_attribute_event/text.rs` — `get_field_size`, `set_text_byte_limit`.
+- `src/loader/xml_fontstring.rs`, `src/lua_api/frame/methods/button_anchor_hierarchy/font_strings.rs` — XML `bytes` of the element and of its template.
 
 ## Tests asserting this spec
 
 - `tests/fontstring_text_limits.rs`
+- `src/loader/tests/xml_font_string_bytes.rs`
 - `tests/classic_guild_event_log.rs` (Mists, Era, Anniversary, Wrath)
 
 ## Out of scope

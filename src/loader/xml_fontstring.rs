@@ -202,6 +202,10 @@ pub(super) fn sync_fontstring_text_to_rust(env: &LoaderEnv<'_>, frame_id: u64, t
     let state = env.state();
     let mut state_ref = state.borrow_mut();
     if let Some(frame) = state_ref.widgets.get_mut_visual(frame_id) {
+        if frame.text_byte_limit != 0 {
+            // `SetText` and the limit already made the final text.
+            return;
+        }
         frame.text_stripped = Some(crate::render::strip_wow_markup(text));
         frame.text = Some(text.to_string());
     }
@@ -272,6 +276,7 @@ fn build_fontstring_extra_code(
     // Before the text: the first measurement uses the indent.
     generate_fontstring_line_style(&mut code, fontstring);
     append_fontstring_text_code(&mut code, resolved_text);
+    append_fontstring_byte_limit_code(&mut code, fontstring, args);
     code.push_str(&generate_fontstring_visual_code(fontstring, args));
     code.push_str(&generate_fontstring_parent_code(fontstring));
     append_fontstring_anchor_code(&mut code, fontstring, parent_name, args);
@@ -296,6 +301,18 @@ fn append_fontstring_text_code(code: &mut String, resolved_text: &Option<String>
             "\n        fs:SetText(\"{}\")\n        ",
             escape_lua_string(text)
         ));
+    }
+}
+
+/// After the text, as the client does: a new limit empties the text.
+fn append_fontstring_byte_limit_code(
+    code: &mut String,
+    fontstring: &crate::xml::FontStringXml,
+    args: &mut XmlLuaArgs,
+) {
+    if let Some(bytes) = fontstring.bytes {
+        let setter = args.bind_text_byte_limit_setter();
+        code.push_str(&format!("\n        {setter}(fs, {bytes})\n        "));
     }
 }
 

@@ -263,6 +263,8 @@ pub struct FrameCold {
     pub word_wrap: bool,
     /// Maximum number of lines to display (0 = unlimited, for FontString widgets).
     pub max_lines: u32,
+    /// XML `bytes` of a FontString (0 = no limit).
+    pub text_byte_limit: u32,
     /// Text scale factor (for FontString widgets).
     pub text_scale: f64,
     pub font_string_scale_animation_mode: u8,

@@ -470,6 +470,9 @@ fn apply_font_string_template(
     apply_font_string_template_fields(state, fontstring, template);
     apply_font_string_template_line_style(fontstring, template);
     apply_font_string_template_wrapping(fontstring, template);
+    if let Some(bytes) = template.bytes {
+        fontstring.set_text_byte_limit(bytes);
+    }
     inherited_font_object
 }
 

@@ -137,6 +137,7 @@ macro_rules! frame_defaults {
                 sizing_point: crate::widget::AnchorPoint::BottomRight,
                 word_wrap: true,
                 max_lines: 0,
+                text_byte_limit: 0,
                 text_scale: 1.0,
                 font_string_scale_animation_mode: 0,
                 font_string_smooth_scaling: false,

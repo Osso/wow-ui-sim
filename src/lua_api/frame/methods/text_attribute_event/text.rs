@@ -814,6 +814,23 @@ fn push_text_result(
 }
 
 /// `FontString:ClearText()` is `SetText("")`, so the automatic size follows.
+/// `setter(fontString, bytes)` for XML `bytes`.
+pub(crate) fn set_text_byte_limit(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let limit = match stack_val(state, 2) {
+        Val::Num(bytes) => bytes as u32,
+        _ => return Err(rilua::runtime_error("the byte limit is not a number")),
+    };
+    let empties = borrow_state_mut(state)?
+        .widgets
+        .get_mut(id)
+        .is_some_and(|frame| frame.set_text_byte_limit(limit) && frame.text.is_some());
+    if empties {
+        assign_text(state, id, Some(String::new()), false)?;
+    }
+    Ok(0)
+}
+
 /// `FontString:GetFieldSize()`: a constant of the client. It is not the limit of
 /// `SetText` (answer 341).
 pub(super) fn get_field_size(state: &mut LuaState) -> LuaResult<u32> {

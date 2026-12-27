@@ -74,6 +74,14 @@ impl XmlLuaArgs {
         )
     }
 
+    /// The setter of XML `bytes` on a FontString, which has no Lua method.
+    pub fn bind_text_byte_limit_setter(&mut self) -> String {
+        self.bind_native_function(
+            "__setTextByteLimit",
+            crate::lua_api::frame::methods::text_attribute_event::set_text_byte_limit,
+        )
+    }
+
     /// The mask function of XML. The Lua method is only on textures, and an addon
     /// can replace it.
     pub fn bind_texture_masker(&mut self) -> String {
