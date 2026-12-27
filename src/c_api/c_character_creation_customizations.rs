@@ -163,7 +163,7 @@ fn mark_seen(state: &mut LuaState, matches: impl Fn(i32, i32) -> bool) -> LuaRes
     let supplied = borrow_state(state)?.character_customizations.clone();
     let new = match supplied {
         Some(records) => new_supplied_choices(&without_seen_novelty(state, records)?),
-        None => catalog::new_choices(&borrow_state(state)?),
+        None => catalog::new_choices(&*borrow_state(state)?),
     };
     let marked = new
         .into_iter()

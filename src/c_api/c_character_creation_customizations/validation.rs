@@ -69,7 +69,7 @@ pub(super) fn revalidate(
     options.sort_by_key(|option| option.id);
     for option in options {
         let found = replacement(
-            &borrow_state(state)?,
+            &*borrow_state(state)?,
             character,
             (start, &selection),
             option,
