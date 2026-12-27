@@ -974,11 +974,20 @@ mod text_layer_order;
 #[path = "../texture_filter_modes.rs"]
 mod texture_filter_modes;
 
+#[path = "../tooltip_added_row_font.rs"]
+mod tooltip_added_row_font;
+
 #[path = "../tooltip_currency.rs"]
 mod tooltip_currency;
 
 #[path = "../tooltip_currency_r84.rs"]
 mod tooltip_currency_r84;
+
+#[path = "../tooltip_draw_order.rs"]
+mod tooltip_draw_order;
+
+#[path = "../tooltip_icon_row_width.rs"]
+mod tooltip_icon_row_width;
 
 #[path = "../tooltip_item_key.rs"]
 mod tooltip_item_key;
