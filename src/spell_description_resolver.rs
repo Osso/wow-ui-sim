@@ -6,7 +6,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::state::SimState;
 use crate::player_power::{best_spell_power, unit_attack_power};
-use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
+use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount, shown_limits};
 
 pub(crate) mod amount_text;
 #[cfg(feature = "client-wowforever")]
@@ -628,7 +628,9 @@ fn display_amount_token(sim: &Reader, spell_id: u32, token: &str) -> Option<(Str
     if !is_amount(effect.kind) {
         return None;
     }
-    let (low, high) = effect_limits(sim, effect.spell_id, effect.index, effect.kind)?;
+    let limits = effect_limits(sim, effect.spell_id, effect.index, effect.kind)?;
+    let key = AmountKey::Effect(effect.spell_id, effect.index);
+    let (low, high) = shown_limits(key, limits);
     let text = amount_text::limits_text(sim, effect.kind, low, high);
     Some((text, average(low, high), effect.length))
 }

@@ -50,6 +50,7 @@ CSV_FILES = {
 33,"Pulses every $t2 sec within $a2 or $A2 yards."
 34,"Lasts $d."
 35,"Within $a1, $A1, $rad1 and $RAD1 yards, or $a2, $a3 and $a4, every $t1 or $t2 sec."
+36,"Adds $s1%, or ${$m1/100}."
 """,
     "SpellDuration": "ID,Duration\n9,60000\n21,-1\n",
     "SpellRadius": "ID,Radius\n5,12\n6,8.5\n",
@@ -85,6 +86,7 @@ $half=$?s7[${1/2}.1][${1}]"
 19,0,0,0,1{",0" * 17}
 20,0,4,0,1{",0" * 17}
 34,0,0,21,1{",0" * 17}
+36,0,0,0,1{",0" * 8},{1 << 29}{",0" * 8}
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1
 1,0,0,3,0,2,0,0,0,0,0,0,0,0,0
@@ -123,6 +125,7 @@ $half=$?s7[${1/2}.1][${1}]"
 35,0,1,3,0,4,0,0,0,0,0,0,0,0,0
 35,0,2,6,395,4,0,0,0,70,0,0,0,0,0
 35,0,3,179,0,4,0,0,0,80,0,0,0,0,0
+36,0,0,6,4,0,0,0,0,0,1.5,0,0,0,0
 """,
 }
 
@@ -248,11 +251,19 @@ class TokenTest(unittest.TestCase):
                 text.certain_text(29)[0], "Burns for ${max($AP-2*$AGI,$STA*2)} at ${floor($pl/2)}."
             )
 
-    def test_a_function_does_not_hide_the_unknown_mastery(self):
+    def test_a_mastery_spell_has_a_row_with_its_coefficient(self):
+        """Clean room answer 366, e."""
         with tempfile.TemporaryDirectory() as cache:
             text = effect_text(cache)
-            self.assertEqual(text.certain_text(30), ("", "amount from the mastery of the player"))
-            self.assertEqual(text.certain_text(31)[0], "Burns for 8.")
+            self.assertEqual(text.certain_text(36)[0], "Adds $#1s%, or ${$#1m/100}.")
+            text.keep_raw_amounts([(1, "$36s1")])
+            self.assertEqual(text.level_amounts.effect_rows[(36, 1)], "level\tmastery=1.5")
+
+    def test_a_variable_with_a_function_has_its_value_in_each_branch(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(30)[0], "Burns for 9$#?a1[ and 8][].")
+            self.assertEqual(text.certain_text(31)[0], "Burns for $#?a1[9][8].")
 
     def test_two_plurals_use_the_number_in_front(self):
         with tempfile.TemporaryDirectory() as cache:

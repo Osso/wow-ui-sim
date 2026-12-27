@@ -5,7 +5,7 @@
 use super::amount_text::limits_text;
 use super::{Reader, aura_is_active};
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
-use crate::spell_amounts::AmountKey;
+use crate::spell_amounts::{AmountKey, shown_limits};
 
 struct Marker {
     row: u32,
@@ -90,13 +90,15 @@ pub(super) fn fill_level_amounts(reader: &Reader, text: &str) -> String {
 }
 
 fn marker_text(reader: &Reader, marker: &Marker, in_expression: bool) -> String {
+    let key = AmountKey::Number(marker.row);
     let (low, high) = reader
-        .amount(AmountKey::Number(marker.row), marker.letter)
+        .amount(key, marker.letter)
         .unwrap_or_else(|| panic!("no amount with the number {}", marker.row));
     if in_expression {
         // VERIFIED (answers 320, 323): the average, with its sign and its fraction.
         return ((low + high) / 2.0).to_string();
     }
+    let (low, high) = shown_limits(key, (low, high));
     limits_text(reader, marker.letter, low, high)
 }
 

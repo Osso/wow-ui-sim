@@ -1,6 +1,10 @@
 use super::*;
 use crate::item_effect_texts::spell_description;
 use crate::lua_api::state::SimState;
+#[cfg(feature = "client-mists")]
+use crate::spell_description_resolver::{
+    resolve_link_description_or_empty, resolve_spell_description,
+};
 
 /// The limits of the first amount in the generated text of the spell.
 fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
@@ -47,6 +51,20 @@ fn assert_near(actual: f32, expected: f32) {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 mod retail {
     use super::*;
+
+    /// Answer 366, e. 183997 is a mastery spell with the coefficient 1.5.
+    #[test]
+    fn a_mastery_spell_adds_the_mastery_of_the_player() {
+        let mut unit = SimState::default().player;
+        unit.stats.mastery_rating = 1_300;
+        let key = AmountKey::Effect(183997, 1);
+        assert_eq!(limits_of(key, 's', player(90), &unit), (0.0, 0.0));
+        let power = Power {
+            player: &unit,
+            has_modifiers: true,
+        };
+        assert_eq!(amount(key, 's', player(90), power), Some((15.0, 15.0)));
+    }
 
     /// Clean room answer 322, F1. The average is not rounded.
     #[test]
@@ -124,6 +142,58 @@ mod mists {
     use super::*;
 
     const FIREBALL: Fields = Fields("cast=1500,2250,20");
+
+    /// Clean room answers 326, D and 366, e: the sign is not in the text and the fraction is cut.
+    #[test]
+    fn a_mastery_spell_shows_the_mastery_of_the_player() {
+        let mut sim = SimState::default();
+        for (rating, percent) in [(0, "0"), (1_781, "13"), (1_300, "10")] {
+            sim.player.stats.mastery_rating = rating;
+            let text = resolve_spell_description(&sim, 76671);
+            assert_eq!(text.matches(&format!(" {percent}%")).count(), 3, "{text}");
+        }
+        assert!(!resolve_link_description_or_empty(&sim, 76671).contains("10%"));
+    }
+
+    /// The mastery of a warlock, 77220, has the coefficient 3. 10 percent give the factor 1.3.
+    #[test]
+    fn chaos_bolt_grows_with_the_mastery_from_level_80() {
+        let first_number = |level, rating| {
+            let mut sim = SimState::default();
+            sim.player.level = level;
+            sim.player.stats.mastery_rating = rating;
+            let text = resolve_spell_description(&sim, 116858);
+            let (_, numbers) = text.split_once("causing ").expect("a number");
+            let number = numbers
+                .split(' ')
+                .next()
+                .expect("a number")
+                .replace(',', "");
+            number.parse::<f64>().expect("a number")
+        };
+        assert_eq!(first_number(79, 0), first_number(79, 1_300));
+        let factor = first_number(90, 1_300) / first_number(90, 0);
+        assert!((factor - 1.3).abs() < 0.001, "{factor}");
+    }
+
+    #[test]
+    fn a_shown_mastery_is_rounded_before_it_is_cut() {
+        let key = (1..)
+            .map(AmountKey::Number)
+            .find(|key| {
+                key.row()
+                    .expect("a mastery row")
+                    .1
+                    .text("mastery")
+                    .is_some()
+            })
+            .expect("a mastery row");
+        assert_eq!(shown_limits(key, (30.997, -30.99)), (31.0, -30.992_188));
+        assert_eq!(
+            shown_limits(AmountKey::Number(1), (30.997, 30.99)),
+            (30.997, 30.99)
+        );
+    }
 
     /// Clean room answer 323, A3.
     #[test]

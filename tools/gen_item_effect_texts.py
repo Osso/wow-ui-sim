@@ -48,8 +48,6 @@ AVERAGE_CLIENTS = {"retail"}
 # VERIFIED on Retail (answer 320): the types whose limits stay exact.
 EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
 AMOUNTS = set("smoSMO")
-# UNKNOWN: the mastery of the player. Such an amount is 0 in the tables; the variables of the spell name it.
-MASTERY_AMOUNT = "amount from the mastery of the player"
 RADII = {"a", "A", "rad", "RAD"}
 # A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period or a radius.
 RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smoSMOwW]|[taA](?![A-Za-z]))(\d{0,2})")
@@ -315,9 +313,6 @@ class EffectText(SpellText):
         """VERIFIED (answers 317, 319): in 32 bits. Below 1000 `${...}.2` has two decimals and
         `${...}` is a whole number; from 1000 the fraction is cut."""
         body = CLIENT_FUNCTION.sub(lambda m: m[1].lower(), match[1])
-        has_function = body != match[1]
-        if self.level_amounts and has_function and "mastery" in self.variables.texts.get(spell, "").lower():
-            self.doubts.add(MASTERY_AMOUNT)
         body = self.TOKEN.sub(lambda m: self.token(spell, m, True), body)
         if LATER.search(body) or MARK in body:
             if not is_arithmetic(body):
@@ -332,16 +327,12 @@ class EffectText(SpellText):
 
     def certain_text(self, spell):
         """The text and the reason why it is left out; one of them is empty. A text whose other
-        branches are not certain has the last branches only, but not if a function then hides the missing
-        mastery (Rip, 1079)."""
+        branches are not certain has the last branches only."""
         self.has_conditions = self.level_amounts is not None
         text, reason = self.read_text(spell)
         if reason and self.has_conditions:
             self.has_conditions = False
-            needs_mastery = reason == MASTERY_AMOUNT
             text, reason = self.read_text(spell)
-            if needs_mastery and re.search(FUNCTION, text):
-                return "", MASTERY_AMOUNT
         return text, reason
 
     def read_text(self, spell):

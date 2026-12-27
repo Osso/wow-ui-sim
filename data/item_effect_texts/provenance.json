@@ -31,7 +31,7 @@
   },
   "mists": {
     "build": "5.5.4.70268",
-    "effects of raw texts": 121,
+    "effects of raw texts": 119,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -58,7 +58,7 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6869,
+    "spells": 6871,
     "spells left out": {
       "$? condition": 1,
       "$F": 1,
@@ -68,7 +68,6 @@
       "$s": 1,
       "$w": 1,
       "${expression}": 78,
-      "amount from the mastery of the player": 2,
       "empty": 334,
       "no spell row": 255,
       "reference to another text": 65

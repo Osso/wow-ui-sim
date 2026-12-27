@@ -140,7 +140,7 @@ pub(crate) fn amount(
         "level" => amount_per_level(fields, levels.start()),
         _ => panic!("unknown kind of amount: {kind}"),
     };
-    let bonus = power_bonus(fields, power);
+    let bonus = power_bonus(fields, power) + mastery_bonus(fields, power);
     let ticks = if matches!(letter, 'o' | 'O') {
         fields.text("ticks").map(|_| fields.number("ticks"))?
     } else {
@@ -185,6 +185,29 @@ fn power_bonus(fields: Fields, power: Power) -> f32 {
     let bonus =
         spell_power as f32 * fields.number("sp") + attack_power as f32 * fields.number("ap");
     bonus * low_rank_factor(fields, power.player.level)
+}
+
+/// VERIFIED (answer 366, e): the coefficient by the value of `GetMastery`, a number of percent. There is no test
+/// for the class or the specialization of the player (VERIFIED on Mists, answer 326, D).
+fn mastery_bonus(fields: Fields, power: Power) -> f32 {
+    if power.has_modifiers {
+        power.player.stats.mastery_pct() as f32 * fields.number("mastery")
+    } else {
+        0.0
+    }
+}
+
+/// The limits that a text shows. VERIFIED on Mists (answer 326, D), INFERRED on Retail and PTR: the client
+/// rounds an amount with a mastery part to 1/128 before it cuts the amount to a whole number.
+pub(crate) fn shown_limits(key: AmountKey, limits: (f32, f32)) -> (f32, f32) {
+    let has_mastery = key
+        .row()
+        .is_some_and(|(_, fields)| fields.text("mastery").is_some());
+    if !has_mastery {
+        return limits;
+    }
+    let rounded = |limit: f32| (limit * 128.0).round() / 128.0;
+    (rounded(limits.0), rounded(limits.1))
 }
 
 /// VERIFIED (answer 360, e): on Forever the part of a low rank gets smaller when the player is more than

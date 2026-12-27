@@ -74,6 +74,7 @@ EXTRA_TICK = (5, 0x200)
 NO_SPELL_POWER = (6, 1 << 29)
 POWER_WITHOUT_MODIFIERS = (14, 0x4)
 MAIN_HAND = (3, 1 << 10)
+MASTERY_AMOUNT = (8, 1 << 29)
 OFF_HAND = (3, 1 << 24)
 ITEM_LEVEL_AMOUNT = (11, 0x4)
 MISTS_NOT_ROUNDED = (12, 0x200000)
@@ -164,7 +165,13 @@ class SpellAmounts:
             or self.by_expected_stat(effect, misc)
             or self.by_level(spell, effect, points)
         )
-        return kind, fields | self.power(spell, effect, misc) | self.second_variance(effect, misc)
+        parts = self.power(spell, effect, misc) | self.mastery(effect, misc) | self.second_variance(effect, misc)
+        return kind, fields | parts
+
+    def mastery(self, effect, misc):
+        """Answer 366, e: the coefficient for the mastery of the player."""
+        coefficient = single(float(effect["EffectBonusCoefficient"] or 0)) if has(misc, MASTERY_AMOUNT) else 0
+        return {"mastery": f"{coefficient:.9g}"} if coefficient else {}
 
     def second_variance(self, effect, misc):
         """355, 2c and 362, a: `$m` and `$M` get the variance again. VERIFIED on Retail and, without the
