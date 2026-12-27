@@ -27,7 +27,7 @@ from pathlib import Path
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number
 from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
-from raw_spell_texts import client_names, raw_texts, replaced_texts
+from raw_spell_texts import client_names, raw_texts, replaced_texts, unread_texts
 from spell_amounts import EXTRA_TICK, PASSIVE, POWER_COEFFICIENTS, SpellAmounts, effect_text, has, single
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
@@ -607,7 +607,7 @@ def write_client(client, cache):
     left_out = collections.Counter()
     text = EffectText(tables)
     if text.level_amounts:
-        spells.update(replaced_texts(tables), text.failing_spells())
+        spells.update(replaced_texts(tables), text.failing_spells(), unread_texts())
     texts = list(spell_rows(text, spells, left_out))
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
@@ -618,15 +618,17 @@ def write_client(client, cache):
     if text.level_amounts:
         text.keep_raw_amounts(raw)
         text.level_amounts.write(OUTPUT, [row[2] for row in texts])
+        effect_rows = text.level_amounts.effect_rows
     else:
-        (OUTPUT / f"{client}-amounts.tsv").write_text(effect_text(text.named_spell_rows(raw)))
+        effect_rows = text.named_spell_rows(raw)
+        (OUTPUT / f"{client}-amounts.tsv").write_text(effect_text(effect_rows))
     print(client, tables.build, len(texts), "spells,", len(learned), "items", dict(left_out))
     return {
         "build": tables.build,
         "source": "https://wago.tools/db2",
         "spells": len(texts),
         "learn items": len(learned),
-        "effects of raw texts": len(text.level_amounts.effect_rows) if text.level_amounts else 0,
+        "effects of raw texts": len(effect_rows),
         "spells left out": dict(left_out.most_common()),
         "sha256": dict(sorted(tables.used.items())),
         "game tables": text.level_amounts.sources if text.level_amounts else {},

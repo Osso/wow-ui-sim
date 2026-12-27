@@ -537,6 +537,18 @@ class CommittedTextTest(unittest.TestCase):
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertIn(start, texts.get(spell, ""), spell)
 
+    def test_a_retail_text_with_an_unreadable_variable_is_replaced(self):
+        """14161 has `$b1`. The resolver has the variables of 31935, so its text stays."""
+        for client in ("retail", "ptr", "mists"):
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertIn("20% chance per combo point", texts.get("14161", ""), client)
+            self.assertEqual("31935" in texts, client == "mists", client)
+
+    def test_a_text_in_a_constant_has_rows(self):
+        """Devotion Aura 465 of Forever."""
+        rows = (OUTPUT / "wowforever-amounts.tsv").read_text().splitlines()
+        self.assertIn("465.1\tlevel\tlow=55 high=55 a=30.0", rows)
+
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""
         lost_index = re.compile(r"(?:\}|\$#\d+[smoSMO])\d")
