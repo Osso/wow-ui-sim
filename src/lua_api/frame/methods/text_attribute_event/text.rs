@@ -723,7 +723,7 @@ fn tooltip_text_line(
         right_color: (1.0, 1.0, 1.0),
         right_segments: Vec::new(),
         wrap: matches!(tooltip.wrap, Val::Bool(true)),
-        texture: None,
+        attachments: Vec::new(),
         inset: 0.0,
     }
 }

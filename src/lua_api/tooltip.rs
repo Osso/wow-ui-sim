@@ -4,16 +4,6 @@ pub(crate) mod inferred;
 
 use crate::widget::{Anchor, AnchorPoint, Color, TextSegment};
 
-/// Inline texture/atlas icon embedded in a tooltip line.
-#[derive(Clone)]
-pub enum TooltipTexture {
-    FileDataId(u32),
-    Path(String),
-    Atlas(String),
-    /// Retail/PTR images attached to this existing row (WM63 S8L, WM84).
-    Attachments(Vec<TooltipAttachment>),
-}
-
 /// `Enum.TooltipTextureAnchor.All`: two points span the selected text.
 pub const TOOLTIP_TEXTURE_ANCHOR_ALL: i32 = 6;
 /// `Enum.TooltipTextureRelativeRegion.RightLine`.
@@ -168,21 +158,15 @@ pub struct TooltipLine {
     pub right_color: (f32, f32, f32),
     pub right_segments: Vec<TextSegment>,
     pub wrap: bool,
-    /// Inline texture icon (from `AddTexture` / `AddAtlas`).
-    pub texture: Option<TooltipTexture>,
+    /// The images of `AddTexture` and `AddAtlas` (WM63 S8L, WM84). Wrath has its own list,
+    /// [`TooltipData::wrath_texture_rows`].
+    pub attachments: Vec<TooltipAttachment>,
     /// Stored row inset: explicit row inset plus the tooltip-wide extra inset
     /// at append time (WM84 §3).
     pub inset: f32,
 }
 
 impl TooltipLine {
-    pub fn attachments(&self) -> &[TooltipAttachment] {
-        match &self.texture {
-            Some(TooltipTexture::Attachments(attachments)) => attachments,
-            _ => &[],
-        }
-    }
-
     pub(crate) fn content(&self, right: bool) -> TooltipRow<'_> {
         let (text, (r, g, b), segments) = if right {
             (
@@ -278,7 +262,7 @@ pub struct TooltipData {
 
 /// One tooltip row's measured contributions to the WM63 L23 content width.
 pub(crate) struct TooltipWidthRow {
-    /// Row inset that counts (`width_inset`) plus the row's attachment width reservation.
+    /// The width of the row's inset and images (`TooltipData::reserved_width`).
     pub(crate) reserved: f32,
     /// Measured intrinsic left text width; zero when a row without wrap is hidden.
     pub(crate) left: f32,
@@ -300,7 +284,7 @@ impl TooltipData {
 
     /// Attachments across the whole tooltip; the native limit is 30 (WM63 S8L).
     pub(crate) fn attachment_count(&self) -> usize {
-        self.lines.iter().map(|line| line.attachments().len()).sum()
+        self.lines.iter().map(|line| line.attachments.len()).sum()
     }
 
     pub fn row_reservation(&self, index: usize) -> TooltipRowReservation {
@@ -350,7 +334,7 @@ impl TooltipData {
             right_text: right.text.map(str::to_owned),
             right_color: rgb(right.color),
             right_segments: right.segments.to_vec(),
-            texture: line.texture.clone(),
+            attachments: line.attachments.clone(),
             ..*line
         }
     }
@@ -390,15 +374,24 @@ impl TooltipData {
         !hidden || !rows_have_geometry() || self.row_wraps(index)
     }
 
-    /// The part of a row's stored inset that adds width; it belongs to the left text. The
-    /// Classic clients do not add it for a wrapped row (answer 336).
-    pub(crate) fn width_inset(&self, widgets: &crate::widget::WidgetRegistry, index: usize) -> f32 {
-        let wrapped_classic = crate::client_profile::ACTIVE.is_classic() && self.row_wraps(index);
-        if self.side_adds_width(widgets, index, false) && !wrapped_classic {
+    /// The width that the stored inset and the images of a row add to its text. The inset
+    /// belongs to the left text. In a wrapped row the Classic clients add nothing (answers
+    /// 336 and 337).
+    pub(crate) fn reserved_width(
+        &self,
+        widgets: &crate::widget::WidgetRegistry,
+        index: usize,
+        images: &TooltipRowReservation,
+    ) -> f32 {
+        if crate::client_profile::ACTIVE.is_classic() && self.row_wraps(index) {
+            return 0.0;
+        }
+        let inset = if self.side_adds_width(widgets, index, false) {
             self.lines[index].inset
         } else {
             0.0
-        }
+        };
+        inset + images.width()
     }
 
     /// The text of a row side that can add width.

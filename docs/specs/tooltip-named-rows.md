@@ -32,7 +32,6 @@ Retail and PTR fill the rows through the vendor `TooltipDataHandler.lua`, which 
 
 ## Limits
 
-- On Forever, Mists, Era and Anniversary, `AddTexture` and `AddAtlas` add a row without text. It is hidden and has no height; the painter does not draw its texture.
 - Whether `Hide` on a row starts a layout is **UNKNOWN**; here its effect comes at the next layout.
 - On Forever, `SetText` without `ClearLines` leaves the text of the later rows in their FontStrings.
 - The tooltip painter draws the rows at their FontString anchors ([layout timing](tooltip-layout-timing.md)). Wrath does not anchor them; the painter places its rows.

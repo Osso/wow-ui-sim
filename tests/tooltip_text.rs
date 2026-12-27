@@ -199,16 +199,6 @@ fn test_get_right_line_no_right_text_returns_nil_text() {
 
 // --- AddTexture / AddAtlas tests ---
 
-/// Retail/PTR attach images to the last existing row (WM63 S8L); other
-/// non-Wrath profiles still append a separate texture row.
-fn native_attachments() -> bool {
-    matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-    )
-}
-
 /// Wrath 12340 uses the template-backed `<name>TextureN` slots instead.
 fn wrath_template_attachments() -> bool {
     wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath
@@ -221,7 +211,7 @@ fn attachment_texture_ids(env: &WowLuaEnv) -> Vec<u64> {
     state.tooltips[&gt_id]
         .lines
         .iter()
-        .flat_map(|line| line.attachments().iter().map(|a| a.texture_id))
+        .flat_map(|line| line.attachments.iter().map(|a| a.texture_id))
         .collect()
 }
 
@@ -236,11 +226,14 @@ fn wrath_texture_slot_names(env: &WowLuaEnv) -> Vec<String> {
         .collect()
 }
 
-/// Stored filename of a Wrath template texture slot is not observable in the bare
-/// environment: the `TextureN` slots live in Blizzard XML, so `widgets_b6_u1.rs`
-/// owns the slot coverage. The Wrath branch here rejects the legacy FileDataID row.
+/// `AddTexture` never makes a row. Retail, PTR and Forever attach the image to the last row
+/// (WM63 S8L; clean room answer 337). Wrath needs two rows (tooltip-addtexture-12340.md), as
+/// does Mists (answer 337), and Era and Anniversary follow Mists.
+///
+/// The `TextureN` slots of the older clients live in Blizzard XML, so `widgets_b6_u1.rs` and
+/// `tooltip_template_textures.rs` own the slot coverage.
 #[test]
-fn test_add_texture_increments_numlines() {
+fn test_add_texture_makes_no_row() {
     let env = WowLuaEnv::new().unwrap();
 
     env.exec(
@@ -252,28 +245,15 @@ fn test_add_texture_increments_numlines() {
     .unwrap();
 
     let count: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
-    if native_attachments() {
-        assert_eq!(count, 1, "AddTexture attaches to the existing row");
-        assert_eq!(attachment_texture_ids(&env).len(), 1);
-    } else if wrath_template_attachments() {
-        // 12340 AddTexture rejects fewer than two rows, so this one-row
-        // tooltip keeps its single row and records no texture slot
-        // (handoff/laptop-labels-answers-20261018/tooltip-addtexture-12340.md).
-        assert_eq!(count, 1, "a one-row tooltip has no row to attach to");
-        assert_eq!(wrath_texture_slot_names(&env), Vec::<String>::new());
-    } else {
-        assert_eq!(count, 2, "AddTexture should add a line");
-    }
+    assert_eq!(count, 1);
+    let images = attachment_texture_ids(&env).len() + wrath_texture_slot_names(&env).len();
+    assert_eq!(images, usize::from(cfg!(modern_retail_api)));
 }
 
-// Not a native method on Mists, Era and Anniversary.
-#[cfg(not(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
+/// Not a native method on the older clients (clean room answer 337, VERIFIED on Mists).
+#[cfg(modern_retail_api)]
 #[test]
-fn test_add_atlas_increments_numlines() {
+fn test_add_atlas_makes_no_row() {
     let env = WowLuaEnv::new().unwrap();
 
     env.exec(
@@ -285,94 +265,34 @@ fn test_add_atlas_increments_numlines() {
     .unwrap();
 
     let count: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
-    if native_attachments() {
-        assert_eq!(count, 1, "AddAtlas attaches to the existing row");
-        assert_eq!(attachment_texture_ids(&env).len(), 1);
-    } else {
-        assert_eq!(count, 2, "AddAtlas should add a line");
-    }
+    assert_eq!(count, 1, "AddAtlas attaches to the existing row");
+    assert_eq!(attachment_texture_ids(&env).len(), 1);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_add_texture_stores_file_data_id() {
     let env = WowLuaEnv::new().unwrap();
 
-    if native_attachments() {
-        env.exec("GameTooltip:AddLine('Header'); GameTooltip:AddTexture(136243)")
-            .unwrap();
-        let ids = attachment_texture_ids(&env);
-        let state = env.state().borrow();
-        let texture = state.widgets.get(ids[0]).unwrap();
-        assert_eq!(texture.texture_file_data_id, Some(136243));
-        return;
-    }
-    if wrath_template_attachments() {
-        // 12340 reads the argument with lua_tolstring, so a number is a FILENAME
-        // and is never resolved as a FileDataID (tooltip-addtexture-12340.md).
-        // The filled `TextureN` slot is asserted in tests/widgets_b6_u1.rs.
-        env.exec(
-            "GameTooltip:AddLine('Header'); GameTooltip:AddLine('Body'); GameTooltip:AddTexture(136243)",
-        )
+    env.exec("GameTooltip:AddLine('Header'); GameTooltip:AddTexture(136243)")
         .unwrap();
-        let state = env.state().borrow();
-        let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
-        assert!(
-            state.tooltips[&gt_id]
-                .lines
-                .iter()
-                .all(|line| line.texture.is_none()),
-            "a numeric AddTexture argument must not become a FileDataID row"
-        );
-        return;
-    }
-    env.exec("GameTooltip:AddTexture(136243)").unwrap();
-
+    let ids = attachment_texture_ids(&env);
     let state = env.state().borrow();
-    let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
-    let td = state.tooltips.get(&gt_id).unwrap();
-    assert_eq!(td.lines.len(), 1);
-    match &td.lines[0].texture {
-        Some(wow_ui_sim::lua_api::tooltip::TooltipTexture::FileDataId(id)) => {
-            assert_eq!(*id, 136243);
-        }
-        other => panic!("Expected FileDataId, got {:?}", other.is_some()),
-    }
+    let texture = state.widgets.get(ids[0]).unwrap();
+    assert_eq!(texture.texture_file_data_id, Some(136243));
 }
 
-// Not a native method on Mists, Era and Anniversary.
-#[cfg(not(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
+#[cfg(modern_retail_api)]
 #[test]
 fn test_add_atlas_stores_atlas_name() {
     let env = WowLuaEnv::new().unwrap();
 
-    if native_attachments() {
-        env.exec(
-            r#"GameTooltip:AddLine("Header"); GameTooltip:AddAtlas("groupfinder-icon-friend")"#,
-        )
+    env.exec(r#"GameTooltip:AddLine("Header"); GameTooltip:AddAtlas("groupfinder-icon-friend")"#)
         .unwrap();
-        let ids = attachment_texture_ids(&env);
-        let state = env.state().borrow();
-        let texture = state.widgets.get(ids[0]).unwrap();
-        assert_eq!(texture.atlas.as_deref(), Some("groupfinder-icon-friend"));
-        return;
-    }
-    env.exec(r#"GameTooltip:AddAtlas("groupfinder-icon-friend")"#)
-        .unwrap();
-
+    let ids = attachment_texture_ids(&env);
     let state = env.state().borrow();
-    let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
-    let td = state.tooltips.get(&gt_id).unwrap();
-    assert_eq!(td.lines.len(), 1);
-    match &td.lines[0].texture {
-        Some(wow_ui_sim::lua_api::tooltip::TooltipTexture::Atlas(name)) => {
-            assert_eq!(name, "groupfinder-icon-friend");
-        }
-        other => panic!("Expected Atlas, got {:?}", other.is_some()),
-    }
+    let texture = state.widgets.get(ids[0]).unwrap();
+    assert_eq!(texture.atlas.as_deref(), Some("groupfinder-icon-friend"));
 }
 
 #[test]
@@ -383,11 +303,7 @@ fn test_add_texture_with_string_id() {
     env.exec(r#"GameTooltip:AddTexture("136243")"#).unwrap();
 
     let count: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
-    if native_attachments() || wrath_template_attachments() {
-        assert_eq!(count, 0, "an empty tooltip has no row to attach to");
-    } else {
-        assert_eq!(count, 1, "AddTexture with string ID should add a line");
-    }
+    assert_eq!(count, 0, "an empty tooltip has no row to attach to");
 }
 
 #[test]

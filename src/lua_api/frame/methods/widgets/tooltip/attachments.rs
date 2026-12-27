@@ -1,6 +1,6 @@
-//! Retail/PTR texture and atlas attachments on existing tooltip rows.
+//! Retail, PTR and Forever texture and atlas attachments on existing tooltip rows.
 //!
-//! WM63 S8L and WM84: an attachment selects the last existing text row,
+//! WM63 S8L and WM84 for Retail, clean room answer 337 for Forever: an attachment selects the last existing text row,
 //! anchors independently to that row's left or right text and never creates a
 //! row. Layout reads the stored settings to reserve width and overflow.
 
@@ -13,7 +13,7 @@ use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_api::state::SimState;
 use crate::lua_api::tooltip::{
-    TOOLTIP_TEXTURE_ANCHOR_ALL, TOOLTIP_TEXTURE_REGION_RIGHT, TooltipAttachment, TooltipTexture,
+    TOOLTIP_TEXTURE_ANCHOR_ALL, TOOLTIP_TEXTURE_REGION_RIGHT, TooltipAttachment,
 };
 use crate::lua_bridge::stack_val;
 use crate::widget::{Anchor, Color, DrawLayer, WidgetType};
@@ -28,7 +28,7 @@ const MAX_ATTACHMENTS: usize = 30;
 /// layer; pooled textures draw in creation order within it.
 const ATTACHMENT_DRAW_LAYER: DrawLayer = DrawLayer::Artwork;
 
-enum AttachmentSource {
+pub(super) enum AttachmentSource {
     Texture {
         path: Option<String>,
         file_data_id: Option<i64>,
@@ -49,18 +49,17 @@ struct AttachmentSettings {
 }
 
 pub(super) fn add_texture(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
-    let value = stack_val(state, 2);
-    let Some((path, file_data_id)) = resolve_texture_value(state, value) else {
-        return Ok(());
-    };
-    if path.is_none() && file_data_id.is_none() {
-        return Ok(());
+    match texture_argument(state) {
+        Some(source) => attach(state, tooltip_id, source),
+        None => Ok(()),
     }
-    attach(
-        state,
-        tooltip_id,
-        AttachmentSource::Texture { path, file_data_id },
-    )
+}
+
+/// The first argument of `AddTexture`.
+pub(super) fn texture_argument(state: &LuaState) -> Option<AttachmentSource> {
+    let (path, file_data_id) = resolve_texture_value(state, stack_val(state, 2))?;
+    (path.is_some() || file_data_id.is_some())
+        .then_some(AttachmentSource::Texture { path, file_data_id })
 }
 
 pub(super) fn add_atlas(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
@@ -86,7 +85,7 @@ pub(crate) fn release_tooltip_attachments(sim: &mut SimState, tooltip_id: u64) {
 }
 
 fn attach(state: &mut LuaState, tooltip_id: u64, source: AttachmentSource) -> LuaResult<()> {
-    let Some((row, slot)) = attachment_row(state, tooltip_id)? else {
+    let Some((row, slot)) = attachment_row(state, tooltip_id, 1, MAX_ATTACHMENTS)? else {
         return Ok(());
     };
     let options = stack_val(state, 3);
@@ -106,28 +105,37 @@ fn attach(state: &mut LuaState, tooltip_id: u64, source: AttachmentSource) -> Lu
     };
     apply_texture(&mut sim, &attachment, &source, &settings);
     anchor_texture(&mut sim, &attachment, target);
-    if let Some(line) = sim
-        .tooltips
-        .get_mut(&tooltip_id)
-        .and_then(|td| td.lines.get_mut(row))
-    {
-        match &mut line.texture {
-            Some(TooltipTexture::Attachments(attachments)) => attachments.push(attachment),
-            texture => *texture = Some(TooltipTexture::Attachments(vec![attachment])),
-        }
-    }
-    sim.widgets.mark_rect_dirty(tooltip_id);
+    store_attachment(&mut sim, tooltip_id, row, attachment);
     Ok(())
 }
 
-/// Zero-based last row and pool slot, or `None` for an empty or full tooltip.
-fn attachment_row(state: &LuaState, tooltip_id: u64) -> LuaResult<Option<(usize, usize)>> {
+pub(super) fn store_attachment(
+    sim: &mut SimState,
+    tooltip_id: u64,
+    row: usize,
+    attachment: TooltipAttachment,
+) {
+    if let Some(td) = sim.tooltips.get_mut(&tooltip_id) {
+        td.lines[row].attachments.push(attachment);
+    }
+    sim.widgets.mark_rect_dirty(tooltip_id);
+}
+
+/// Zero-based last row and texture slot, or `None` for a tooltip with fewer than `least_rows`
+/// rows or with `most` images.
+pub(super) fn attachment_row(
+    state: &LuaState,
+    tooltip_id: u64,
+    least_rows: usize,
+    most: usize,
+) -> LuaResult<Option<(usize, usize)>> {
     let sim = borrow_state(state)?;
     let Some(td) = sim.tooltips.get(&tooltip_id) else {
         return Ok(None);
     };
     let count = td.attachment_count();
-    Ok((!td.lines.is_empty() && count < MAX_ATTACHMENTS).then(|| (td.lines.len() - 1, count)))
+    let has_place = td.lines.len() >= least_rows && count < most;
+    Ok(has_place.then(|| (td.lines.len() - 1, count)))
 }
 
 fn pooled_texture(state: &mut LuaState, tooltip_id: u64, slot: usize) -> LuaResult<u64> {
@@ -310,7 +318,10 @@ fn apply_texture(
     frame.desaturated = settings.desaturation > 0.0;
 }
 
-fn set_attachment_texture_source(frame: &mut crate::widget::Frame, source: &AttachmentSource) {
+pub(super) fn set_attachment_texture_source(
+    frame: &mut crate::widget::Frame,
+    source: &AttachmentSource,
+) {
     match source {
         AttachmentSource::Texture { path, file_data_id } => {
             frame.texture = path.clone();
@@ -352,7 +363,11 @@ fn apply_attachment_atlas(sim: &mut SimState, id: u64, source: &AttachmentSource
 
 /// WM63 S8L anchor table against the selected text object. Renderer clipping
 /// of attachments is UNKNOWN; none is applied.
-fn anchor_texture(sim: &mut SimState, attachment: &TooltipAttachment, target: Option<u64>) {
+pub(super) fn anchor_texture(
+    sim: &mut SimState,
+    attachment: &TooltipAttachment,
+    target: Option<u64>,
+) {
     let id = attachment.texture_id;
     sim.widgets.remove_all_anchor_dependents_for(id);
     let anchors = target.map_or_else(Vec::new, |target| {

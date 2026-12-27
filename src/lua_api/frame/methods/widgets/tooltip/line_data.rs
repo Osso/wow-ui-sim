@@ -360,7 +360,7 @@ fn push_tooltip_row(
         right_color: args.right_color,
         right_segments,
         wrap: args.wrap,
-        texture: None,
+        attachments: Vec::new(),
         inset,
     });
     Ok(())

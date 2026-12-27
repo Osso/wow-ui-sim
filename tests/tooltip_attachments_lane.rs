@@ -1,12 +1,9 @@
-//! Retail/PTR texture and atlas attachments on existing tooltip rows.
+//! Retail, PTR and Forever texture and atlas attachments on existing tooltip rows.
 //! Native contract: WM63 S8L (anchors, settings, cap) and WM84 (reservation
 //! groups, overflow, row inset). Original consumers: Mainline
 //! `Blizzard_SharedXMLGame/Tooltip/TooltipDataRules.lua:18-223` post-callbacks
 //! and `Blizzard_SharedXML/SharedTooltipTemplates.lua:166-181` inset forwarding.
-#![cfg(all(
-    feature = "gui",
-    any(feature = "client-retail", feature = "client-ptr")
-))]
+#![cfg(all(feature = "gui", modern_retail_api))]
 
 mod tooltip_full_env_helpers;
 

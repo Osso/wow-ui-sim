@@ -21,6 +21,7 @@ mod quest;
 mod rows;
 mod shown_item;
 mod sizing;
+mod template_textures;
 pub(crate) mod text_markup;
 #[cfg(not(modern_retail_api))]
 mod tracking;
@@ -57,7 +58,6 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("AddLine", add_line),
     ("AddDoubleLine", add_double_line),
     ("AddTexture", add_texture),
-    ("AddAtlas", add_atlas),
     ("NumLines", num_lines),
     ("GetNumLines", num_lines),
     ("GetLeftLine", get_left_line),
@@ -179,6 +179,11 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
             "SetAchievementByID",
             set_achievement_by_id,
         )?;
+    }
+    // Clean room answer 337: VERIFIED that Mists has no such method, INFERRED for the older
+    // clients.
+    if !crate::client_profile::ACTIVE.is_classic() {
+        table_set_rust_fn(state, metatable, "AddAtlas", add_atlas)?;
     }
     // The Retail family gets these from the `TooltipDataHandler` accessors.
     if !crate::client_profile::ACTIVE.shares_retail_12_api() {

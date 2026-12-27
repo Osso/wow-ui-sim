@@ -216,7 +216,7 @@ fn collect_tooltip_data_applies_alpha_and_font_sizes() {
                     right_color: (0.2, 0.3, 0.4),
                     right_segments: Vec::new(),
                     wrap: false,
-                    texture: None,
+                    attachments: Vec::new(),
                     inset: 0.0,
                 },
                 TooltipLine {
@@ -227,7 +227,7 @@ fn collect_tooltip_data_applies_alpha_and_font_sizes() {
                     right_color: (0.0, 0.0, 0.0),
                     right_segments: Vec::new(),
                     wrap: true,
-                    texture: None,
+                    attachments: Vec::new(),
                     inset: 0.0,
                 },
             ],
@@ -275,7 +275,7 @@ fn collect_tooltip_data_preserves_inline_color_segments() {
                 right_color: (1.0, 1.0, 1.0),
                 right_segments: Vec::new(),
                 wrap: false,
-                texture: None,
+                attachments: Vec::new(),
                 inset: 0.0,
             }],
             ..TooltipData::default()
@@ -431,7 +431,7 @@ fn one_line_tooltip_width(text: &str) -> f32 {
         right_color: (1.0, 1.0, 1.0),
         right_segments: Vec::new(),
         wrap: false,
-        texture: None,
+        attachments: Vec::new(),
         inset: 0.0,
     };
     let tooltip = TooltipData {

@@ -529,9 +529,7 @@ pub(super) fn copy_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     // textures belong to the source, so copied rows carry no attachments.
     target.attachment_texture_ids = preserved_pool;
     for line in &mut target.lines {
-        if !line.attachments().is_empty() {
-            line.texture = None;
-        }
+        line.attachments.clear();
     }
     target.owner_id = preserved_owner;
     target.anchor_type = preserved_anchor;
@@ -631,7 +629,7 @@ fn frame_stack_primary_line(primary: String) -> TooltipLine {
         right_color: (1.0, 1.0, 1.0),
         right_segments: Vec::new(),
         wrap: false,
-        texture: None,
+        attachments: Vec::new(),
         inset: 0.0,
     }
 }
@@ -645,7 +643,7 @@ fn frame_stack_parent_line(parent_label: String) -> TooltipLine {
         right_color: (1.0, 1.0, 1.0),
         right_segments: Vec::new(),
         wrap: false,
-        texture: None,
+        attachments: Vec::new(),
         inset: 0.0,
     }
 }

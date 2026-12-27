@@ -522,7 +522,7 @@ pub(super) fn plain_tooltip_line(text: String) -> TooltipLine {
         right_color: (1.0, 1.0, 1.0),
         right_segments: Vec::new(),
         wrap: false,
-        texture: None,
+        attachments: Vec::new(),
         inset: 0.0,
     }
 }

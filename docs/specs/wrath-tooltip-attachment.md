@@ -7,8 +7,7 @@ when the tooltip is shown. Native evidence is the reconstructed 12340 source in
 `batch8-tooltip-precision.md`. The original consumers are pinned
 `FrameXML/GameTooltip.lua`, `FrameXML/LFRFrame.lua:619-662`,
 `FrameXML/KnowledgeBaseFrame.lua:516-585` and `FrameXML/PaperDollFrame.lua:1056-1084`.
-Retail/PTR keep the separate contract in [tooltip-attachments](tooltip-attachments.md);
-Mists, Era, Anniversary and Wowforever keep their separate texture rows.
+The other clients keep the separate contracts in [tooltip-attachments](tooltip-attachments.md).
 
 ## What it must do
 

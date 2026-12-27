@@ -145,7 +145,7 @@ fn line(text: &str, color: (f32, f32, f32), wrap: bool) -> TooltipLine {
         right_color: color,
         right_segments: Vec::new(),
         wrap,
-        texture: None,
+        attachments: Vec::new(),
         inset: 0.0,
     }
 }

@@ -5,8 +5,7 @@
 //! frame's stored size plausible as soon as tooltip content changes.
 
 use crate::lua_api::tooltip::{
-    TooltipData, TooltipLine, TooltipRowReservation, TooltipTexture, attachment_overflow,
-    attachment_width_groups,
+    TooltipData, TooltipRowReservation, attachment_overflow, attachment_width_groups,
 };
 use crate::render::font::{LineRule, WowFontSystem, line_height};
 use crate::tooltip_measure::{lay_out_tooltip, tooltip_line_rule};
@@ -15,7 +14,6 @@ const TOOLTIP_LINE_SPACING: f32 = 2.0;
 const TOOLTIP_HEADER_FONT_SIZE: f32 = 14.0;
 const TOOLTIP_BODY_FONT_SIZE: f32 = 12.0;
 const APPROX_GLYPH_WIDTH: f32 = 0.55;
-pub(super) const TEXTURE_LINE_SIZE: f32 = 28.0;
 
 pub(crate) fn refresh_tooltip_geometry(sim: &mut crate::lua_api::state::SimState, tooltip_id: u64) {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
@@ -296,7 +294,7 @@ fn estimated_tooltip_size(
     let width = estimated_content_width(td, &reservations, &sim.widgets);
     let mut height = 0.0;
     let line_spacing = td.line_spacing.unwrap_or(TOOLTIP_LINE_SPACING);
-    for (index, line) in td.lines.iter().enumerate() {
+    for index in 0..td.lines.len() {
         let font_size = tooltip_line_font_size(index);
         let reservation = reservations[index];
         if td.row_has_no_height(&sim.widgets, index) {
@@ -306,7 +304,7 @@ fn estimated_tooltip_size(
             height += line_spacing;
         }
         height +=
-            estimated_line_height(line, font_size, rule) + reservation.top + reservation.bottom;
+            line_height(font_size, rule).unwrap_or(0.0) + reservation.top + reservation.bottom;
     }
 
     let (horizontal_padding, vertical_padding) = td.native_outer_padding();
@@ -324,27 +322,13 @@ fn estimated_content_width(
 ) -> f32 {
     let rows: Vec<_> = (0..td.lines.len())
         .map(|index| crate::lua_api::tooltip::TooltipWidthRow {
-            reserved: td.width_inset(widgets, index) + reservations[index].width(),
-            left: estimated_left_width(td, widgets, index),
+            reserved: td.reserved_width(widgets, index, &reservations[index]),
+            left: estimated_side_width(td, widgets, index, false),
             right: estimated_side_width(td, widgets, index, true),
             hidden: td.left_line_is_hidden(widgets, index),
         })
         .collect();
     td.select_content_width(&rows, |index, assigned| rows[index].left.min(assigned))
-}
-
-/// Estimated width of the left side; a separate texture row is as wide as its texture.
-fn estimated_left_width(
-    td: &TooltipData,
-    widgets: &crate::widget::WidgetRegistry,
-    index: usize,
-) -> f32 {
-    let text_width = estimated_side_width(td, widgets, index, false);
-    if has_texture_row(&td.lines[index]) {
-        text_width.max(TEXTURE_LINE_SIZE)
-    } else {
-        text_width
-    }
 }
 
 /// Estimated intrinsic text width of one row side.
@@ -360,22 +344,6 @@ fn estimated_side_width(
 
 fn estimated_text_width(text: &str, font_size: f32) -> f32 {
     crate::render::strip_wow_markup(text).chars().count() as f32 * font_size * APPROX_GLYPH_WIDTH
-}
-
-fn estimated_line_height(line: &TooltipLine, font_size: f32, rule: LineRule) -> f32 {
-    if has_texture_row(line) {
-        TEXTURE_LINE_SIZE
-    } else {
-        line_height(font_size, rule).unwrap_or(0.0)
-    }
-}
-
-/// Profiles without native attachments append a separate texture row.
-fn has_texture_row(line: &TooltipLine) -> bool {
-    matches!(
-        line.texture,
-        Some(TooltipTexture::FileDataId(_) | TooltipTexture::Path(_) | TooltipTexture::Atlas(_))
-    )
 }
 
 /// WM84 reservations from estimated text heights, for builds without glyph
@@ -395,9 +363,9 @@ fn estimated_row_reservations(
             } else {
                 0.0
             };
-            let mut reservation = attachment_width_groups(line.attachments());
+            let mut reservation = attachment_width_groups(&line.attachments);
             (reservation.top, reservation.bottom) =
-                attachment_overflow(line.attachments(), text_height, right_height);
+                attachment_overflow(&line.attachments, text_height, right_height);
             reservation
         })
         .collect()
@@ -427,7 +395,7 @@ mod tests {
             right_color: (1.0, 1.0, 1.0),
             right_segments: Vec::new(),
             wrap: false,
-            texture: None,
+            attachments: Vec::new(),
             inset: 0.0,
         }
     }

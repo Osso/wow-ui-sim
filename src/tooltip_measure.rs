@@ -93,7 +93,7 @@ fn measure_native_tooltip(state: &mut SimState, id: u64, fonts: &mut WowFontSyst
     let mut reservations: Vec<_> = td
         .lines
         .iter()
-        .map(|line| attachment_width_groups(line.attachments()))
+        .map(|line| attachment_width_groups(&line.attachments))
         .collect();
     let rows = native_tooltip_width_rows(state, &td, &reservations, fonts);
     let wrap_fonts = native_tooltip_wrap_fonts(state, &td);
@@ -129,7 +129,7 @@ fn native_tooltip_width_rows(
 ) -> Vec<crate::lua_api::tooltip::TooltipWidthRow> {
     (0..td.lines.len())
         .map(|index| crate::lua_api::tooltip::TooltipWidthRow {
-            reserved: td.width_inset(&state.widgets, index) + reservations[index].width(),
+            reserved: td.reserved_width(&state.widgets, index, &reservations[index]),
             left: native_line_width(state, td, index, false, fonts),
             right: native_line_width(state, td, index, true, fonts),
             hidden: td.left_line_is_hidden(&state.widgets, index),
@@ -202,8 +202,8 @@ fn measure_native_tooltip_row(
     reservation: &mut crate::lua_api::tooltip::TooltipRowReservation,
 ) -> Option<f32> {
     let wrapped = td.row_wraps(index);
-    // The offset makes the text narrower also on the Classic clients, where it adds no width
-    // (clean room answer 337, Q4).
+    // The offset and the images make the text narrower also on the Classic clients, where
+    // they add no width (clean room answer 337, Q1 and Q4).
     let wrap_width = (width - line.inset - reservation.width()).max(0.0);
     if wrapped {
         set_native_tooltip_wrap_width(state, td, index, wrap_width);
@@ -214,7 +214,7 @@ fn measure_native_tooltip_row(
     let measured = measure_native_left_text(state, td, index, wrapped, wrap_width, fonts);
     reservation.left_text_size = Some([wrap_width, measured]);
     let right = native_right_text_height(state, td, index, fonts);
-    let (top, bottom) = attachment_overflow(line.attachments(), measured, right);
+    let (top, bottom) = attachment_overflow(&line.attachments, measured, right);
     reservation.top = top;
     reservation.bottom = bottom;
     Some(measured + top + bottom)
@@ -293,7 +293,7 @@ fn native_right_text_height(
 ) -> f32 {
     let line = &td.lines[index];
     let selects_right = line
-        .attachments()
+        .attachments
         .iter()
         .any(|attachment| attachment.region == TOOLTIP_TEXTURE_REGION_RIGHT);
     let right = td.row(&state.widgets, index, true);

@@ -1,13 +1,12 @@
 //! Tooltip line frame helpers.
 
-use super::super::shared::{opt_f32, opt_string};
-use super::sizing::refresh_tooltip_geometry;
+use super::super::shared::opt_f32;
 use crate::lua_api::frame::methods::text_attribute_event::refresh_text_measurements;
 use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, table_get, val_to_string,
 };
-use crate::lua_api::tooltip::{TooltipLine, TooltipRow, TooltipTexture, rows_have_geometry};
+use crate::lua_api::tooltip::{TooltipLine, TooltipRow, rows_have_geometry};
 use crate::lua_bridge::stack_val;
 use crate::widget::{Color, Frame, TextJustify, TextSegment, WidgetType};
 use rilua::vm::state::LuaState;
@@ -348,93 +347,24 @@ fn declared_tooltip_line_id(
     }))
 }
 
-fn add_texture_line(
-    state: &mut LuaState,
-    tooltip_id: u64,
-    texture: TooltipTexture,
-) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    let lines = &mut sim.tooltips.entry(tooltip_id).or_default().lines;
-    lines.push(TooltipLine {
-        left_text: legacy_texture_row_text(&texture),
-        left_color: (1.0, 1.0, 1.0),
-        left_segments: Vec::new(),
-        right_text: None,
-        right_color: (1.0, 1.0, 1.0),
-        right_segments: Vec::new(),
-        wrap: false,
-        texture: Some(texture),
-        inset: 0.0,
-    });
-    let line_index = lines.len();
-    drop(sim);
-    super::line_data::write_row_frames(state, tooltip_id, line_index, false)?;
-    let mut sim = borrow_state_mut(state)?;
-    refresh_tooltip_geometry(&mut sim, tooltip_id);
-    Ok(0)
-}
-
 pub(super) fn add_texture(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::client_profile::ClientProfile;
+
     let tooltip_id = frame_id_from_stack(state, 1)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        return super::wrath::attach_texture(state, tooltip_id);
-    }
-    if native_attachments() {
-        super::attachments::add_texture(state, tooltip_id)?;
-        return Ok(0);
-    }
-    let texture = legacy_texture_source(state);
-    let Some(texture) = texture else {
-        return Ok(0);
-    };
-    add_texture_line(state, tooltip_id, texture)
-}
-
-fn legacy_texture_source(state: &LuaState) -> Option<TooltipTexture> {
-    match stack_val(state, 2) {
-        Val::Num(value) if value >= 0.0 => Some(TooltipTexture::FileDataId(value as u32)),
-        value => {
-            let text = val_to_string(state, value)?;
-            if let Ok(id) = text.parse::<u32>() {
-                Some(TooltipTexture::FileDataId(id))
-            } else if crate::client_profile::ACTIVE
-                == crate::client_profile::ClientProfile::WowForever
-                && !text.trim().is_empty()
-            {
-                Some(TooltipTexture::Path(text))
-            } else {
-                None
-            }
+    match crate::client_profile::ACTIVE {
+        ClientProfile::Wrath => return super::wrath::attach_texture(state, tooltip_id),
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => {
+            super::template_textures::add_texture(state, tooltip_id)?;
         }
+        _ => super::attachments::add_texture(state, tooltip_id)?,
     }
-}
-
-/// INFERRED Camelot presentation: preserve the separate texture-row policy,
-/// using the same existing inline icon renderer as ordinary tooltip text.
-fn legacy_texture_row_text(texture: &TooltipTexture) -> String {
-    match texture {
-        TooltipTexture::Path(path) => format!("|T{path}:{}|t", super::sizing::TEXTURE_LINE_SIZE),
-        _ => String::new(),
-    }
+    Ok(0)
 }
 
 pub(super) fn add_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
-    if native_attachments() {
-        super::attachments::add_atlas(state, tooltip_id)?;
-        return Ok(0);
-    }
-    let Some(atlas) = opt_string(state, 2) else {
-        return Ok(0);
-    };
-    add_texture_line(state, tooltip_id, TooltipTexture::Atlas(atlas))
-}
-
-fn native_attachments() -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    )
+    super::attachments::add_atlas(state, tooltip_id)?;
+    Ok(0)
 }
 
 pub(super) fn get_left_line(state: &mut LuaState) -> LuaResult<u32> {
@@ -547,7 +477,7 @@ pub(super) fn tooltip_line_from_table(state: &mut LuaState, line: Val) -> Option
         right_color,
         right_segments,
         wrap,
-        texture: None,
+        attachments: Vec::new(),
         inset: 0.0,
     })
 }
