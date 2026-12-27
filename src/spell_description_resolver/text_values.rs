@@ -9,6 +9,7 @@ use super::{
     parse_effect_token, parse_number_prefix, parse_special_value_token, parse_value_token,
     replace_expression_variables, split_letter,
 };
+use crate::global_strings::get_global_string;
 use crate::spell_amounts::{AmountKey, shown_limits};
 
 /// The text of a token.
@@ -204,13 +205,17 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
     let (value, length) = parse_value_token(sim, spell_id, token)?;
     let letter = variable_letter(sim, token);
     let text = match letter {
+        Some('d') if has_no_end(spell_id, token) => {
+            get_global_string("SPELL_DURATION_UNTIL_CANCELLED")?.to_string()
+        }
         #[cfg(feature = "client-wowforever")]
         Some('d') if forever_effects::is_duration_token(spell_id, token) => {
             forever_duration_text(value)
         }
         Some('t') => amount_text::period_text(value),
         Some('a' | 'A') => value.trunc().to_string(),
-        Some('W') => format!("{value:.1}"),
+        Some('W' | 'f') => format!("{value:.1}"),
+        Some('F') => format!("{value:.0}"),
         _ => format_tooltip_value(value),
     };
     Some(Part {
@@ -220,6 +225,12 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
             .map(|_| value.abs().round()),
         length,
     })
+}
+
+/// Whether `$d` or `$12d` is the duration of a spell without an end (VERIFIED, answer 366, b).
+fn has_no_end(spell_id: u32, token: &str) -> bool {
+    parse_effect_token(spell_id, token)
+        .is_some_and(|effect| crate::spell_amounts::has_no_end(effect.spell_id))
 }
 
 /// VERIFIED (answer 366, f): the letters, without the amounts, whose number selects the form of `$l`. The

@@ -1435,6 +1435,7 @@
 1544	expected	points=19.43242073059 curve=CreatureSpellDamage.-2
 1545	scaled	coefficient=4.44444417953 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 1546	scaled	coefficient=3.33299994469 curve=SpellScaling.Gem2 max=25
+1547	scaled	coefficient=0.125 curve=SuperiorF_0 level=item min=30 max=30
 1549	scaled	coefficient=0.76516199112 curve=SuperiorF_0 level=item max=40
 1550	scaled	coefficient=0.76516199112 curve=SpellScaling.Item max=40
 1551	scaled	coefficient=1.14775002003 curve=SuperiorF_0 level=item max=40
@@ -1464,6 +1465,7 @@
 1582	scaled	coefficient=1.19843316078 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 1583	scaled	coefficient=0.17649999261 curve=SpellScaling.Consumable max=40 ticks=8
 1584	scaled	coefficient=1.5 curve=SpellScaling.Consumable max=40
+1585	scaled	coefficient=26 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item min=31 max=31
 1586	scaled	coefficient=1915.7099609375 curve=SpellScaling.Item max=40
 1587	scaled	coefficient=66.08000183105 variance=0.40000000596 curve=DamageSecondaryF level=item
 1588	scaled	coefficient=0.32499998808 curve=SpellScaling.Consumable max=40 ticks=3.84615374
@@ -2325,6 +2327,7 @@
 2508	scaled	coefficient=0.4075331986 curve=DamageReplaceStatF level=item
 2509	scaled	coefficient=14.72200012207 variance=0.26499998569 curve=SpellScaling.DamageReplaceStat max=50
 2510	scaled	coefficient=9.67857170105 variance=0.40000000596 curve=DamageSecondaryF level=item
+2511	scaled	coefficient=0.97000002861 curve=DamageReplaceStatF level=item
 2512	scaled	coefficient=9.07975482941 curve=DamageReplaceStatF level=item
 2513	scaled	coefficient=2.94478535652 curve=DamageReplaceStatF level=item
 2514	scaled	coefficient=0.2250803858 curve=SuperiorF_0 level=item
@@ -2684,6 +2687,7 @@
 2923	scaled	coefficient=0.15999999642 curve=SuperiorF_0 level=item max=60
 2924	scaled	coefficient=3.125 curve=DamageReplaceStatF level=item min=60 max=60
 2925	scaled	coefficient=41.37261581421 curve=SpellScaling.DamageReplaceStat max=60
+2926	scaled	coefficient=0.40877982974 curve=SuperiorF_0 level=item min=60 max=60
 2927	scaled	coefficient=207.84481811523 curve=DamageSecondaryF level=item
 2928	scaled	coefficient=415.70690917969 curve=DamageSecondaryF level=item
 2929	scaled	coefficient=-0.73684209585 curve=SpellScaling.Item max=60
@@ -3462,6 +3466,7 @@
 3780	scaled	coefficient=1.44903230667 curve=DamageSecondaryF level=item
 3781	scaled	coefficient=1.30807673931 curve=DamageSecondaryF level=item
 3782	scaled	coefficient=0.13076385856 curve=DamageSecondaryF level=item
+3783	scaled	coefficient=13.04086208344 curve=DamageSecondaryF level=item
 3785	scaled	coefficient=0.10877534747 curve=SuperiorF_0 level=item
 3788	scaled	coefficient=154.42892456055 curve=DamageSecondaryF level=item
 3789	scaled	coefficient=12.19524860382 curve=DamageSecondaryF level=item
@@ -4015,6 +4020,7 @@
 53.3	level	low=1 high=1
 53.4	level	low=20 high=20
 99.1	level	A=10.0
+100.0	endless	
 120.1	level	sp=0.431250006 schools=16 always=1 wider=0.0500000007
 122.2	level	sp=0.0514900014 schools=16 always=1 wider=0.0500000007 A=12.0
 136.1	level	low=10 high=10 t=2
@@ -4024,6 +4030,7 @@
 379.1	level	sp=0.730000019 heal=1 always=1 wider=0.0500000007
 465.1	level	low=-3 high=-3 a=40.0
 465.2	level	low=-3 high=-3
+475.0	endless	
 475.1	level	low=100 high=100
 498.1	level	low=-20 high=-20
 528.1	level	low=1 high=1
@@ -4273,12 +4280,10 @@
 48743.1	level	low=50 high=50
 48743.3	level	low=30 high=30
 48792.3	level	low=-30 high=-30
-49020.1	level	
-49143.1	level	low=1 high=1
 49184.1	level	ap=0.50681901 defense=1 always=1 wider=0.0500000007
 49206.4	level	low=1 high=1
 49530.2	level	low=35 high=35
-49998.1	level	ap=1.76100004 defense=2 always=1 wider=0.0500000007
+49998.1	level	ap=1.76100004 defense=2 always=1 wider=0.0500000007 f=0.600000024
 49998.2	level	low=20 high=20
 49998.3	level	low=7 high=7
 49998.4	level	low=5 high=5
@@ -4494,6 +4499,7 @@
 109186.1	level	low=8 high=8
 109215.1	level	low=50 high=50
 109248.2	level	low=5 high=5
+111400.0	endless	
 111400.1	level	low=50 high=50
 111400.2	level	low=4 high=4 t=1
 111400.3	level	low=100 high=100
@@ -4655,6 +4661,7 @@
 135288.1	level	low=20 high=20
 135299.1	level	low=-50 high=-50
 135601.1	level	low=-12 high=-12
+135780.0	endless	
 135862.2	level	t=5.2
 135865.1	expected	points=17.71788978577 variance=0.10000000149 curve=CreatureSpellDamage.-2 wider=0.100000001
 135874.1	level	low=1 high=1 t=1
@@ -5026,7 +5033,7 @@
 194318.1	level	low=5 high=5
 194329.1	level	low=2 high=2
 194431.1	level	low=1 high=1
-194466.1	level	sp=0.973500013 schools=4 always=1
+194466.1	level	sp=0.973500013 schools=4 always=1 f=0.75
 194509.2	level	sp=5.75 heal=1 always=1 wider=0.0500000007 A=40.0
 194509.3	level	low=4 high=4
 194509.4	level	low=60 high=60
@@ -5072,6 +5079,7 @@
 195679.3	level	low=15 high=15
 196061.1	expected	points=0.00011195118 curve=CreatureSpellDamage.-2 ap=1 defense=2
 196082.1	level	low=25 high=25
+196099.0	endless	
 196100.1	level	sp=0.371874988 schools=32 always=1 wider=0.0500000007
 196102.2	level	low=18 high=18
 196102.3	level	low=4 high=4
@@ -6621,7 +6629,8 @@
 275339.3	level	low=6 high=6
 275488.1	scaled	coefficient=4.25766849518 curve=DamageReplaceStatF level=item
 275495.1	level	t=3
-275779.1	level	sp=1.89999998 schools=2 always=1 wider=0.0500000007
+275499.1	level	f=0.699999988
+275779.1	level	sp=1.89999998 schools=2 always=1 wider=0.0500000007 f=0.5
 276007.1	scaled	coefficient=8.0552148819 curve=DamageReplaceStatF level=item
 276023.1	level	low=1 high=1
 276023.2	level	low=30 high=30
@@ -6644,7 +6653,6 @@
 279302.1	level	low=40 high=40
 279303.1	level	ap=2.96600008 defense=1 always=1 wider=0.0500000007
 279303.2	level	low=-50 high=-50
-279524.2	scaled	coefficient=0.97000002861 curve=DamageReplaceStatF level=item
 279620.1	level	low=15 high=15
 279620.2	level	low=10 high=10
 279876.1	level	low=30 high=30
@@ -7620,6 +7628,7 @@
 342231.1	level	low=8 high=8
 342231.3	level	low=5 high=5
 342232.1	level	sp=0.100000001 schools=64 always=1 wider=0.0500000007
+342240.0	endless	
 342240.1	level	ap=2.85660005 defense=2 always=1 wider=0.0500000007
 342240.2	level	
 342245.3	level	
@@ -12634,7 +12643,7 @@
 1265051.2	level	low=15 high=15
 1265052.1	level	low=100 high=100
 1265063.1	level	low=-33 high=-33
-1265133.1	level	ap=3 defense=2 always=1
+1265133.1	level	ap=3 defense=2 always=1 f=0.800000012
 1265138.1	level	low=10 high=10
 1265138.2	level	
 1265141.1	level	low=2 high=2

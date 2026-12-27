@@ -53,6 +53,7 @@ CSV_FILES = {
 36,"Adds $s1%, or ${$m1/100}."
 37,"$s1 $lhit:hits; in $1s2 sec, $d $lhit:hits; ${$s1*2} $lhit:hits; $36s1 $lhit : hits;"
 40,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, not $mwx."
+42,"Jumps with $f1, $F2%, ${$f1*100}% and $f; $34o1 over $34d or ${$34d+1}."
 41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
 38,"$lnone:many; $?s1[$37s1][$1s1] $lhit:hits;, ${3.5-2.6} $lhit:hits;, $18s1 $lhit:hits; $37a1 $lyd:yds;"
@@ -95,7 +96,7 @@ $half=$?s7[${1/2}.1][${1}]"
 39,0,0,9,1{",0" * 17}
 36,0,0,0,1{",0" * 8},{1 << 29}{",0" * 8}
 """,
-    "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1
+    "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1,EffectChainAmplitude
 1,0,0,3,0,2,0,0,0,0,0,0,0,0,0
 1,0,1,3,0,5,0,0,0,0,0,0,0,0,0
 2,0,0,3,0,90,0,0,0,0,0,0,0,0,0
@@ -136,6 +137,9 @@ $half=$?s7[${1/2}.1][${1}]"
 37,0,0,3,0,1,0,0,0,0,0,0,0,0,0
 39,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 41,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+42,0,0,3,0,8,0,0,0,0,0,0,0,0,0,0.5
+42,0,1,3,0,8,0,0,0,0,0,0,0,0,0,20
+34,0,0,3,0,3,0,0,0,0,0,0,1000,0,0,1
 """,
 }
 
@@ -310,6 +314,24 @@ class TokenTest(unittest.TestCase):
             text = effect_text(cache)
             self.assertEqual(text.certain_text(41)[0], "Deals ${$mwb/$MWS*8.0} or $mw to $MW, 1.")
             self.assertEqual(text.certain_text(40)[0], "")
+
+    def test_a_chain_amplitude_and_a_duration_without_an_end(self):
+        """Clean room answer 366, a and b."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(
+                text.certain_text(42)[0], "Jumps with 0.5, 20%, 50% and 0.5; 0 over until canceled or 1."
+            )
+            text.keep_raw_amounts([(42, "$f1 $F2 $34o1 $34d")])
+            self.assertEqual(
+                text.level_amounts.effect_rows,
+                {
+                    (34, 0): "endless\t",
+                    (34, 1): "level\tlow=3 high=3 ticks=0.0",
+                    (42, 1): "level\tlow=8 high=8 f=0.5",
+                    (42, 2): "level\tlow=8 high=8 F=20",
+                },
+            )
 
     def test_two_plurals_use_the_number_in_front(self):
         with tempfile.TemporaryDirectory() as cache:

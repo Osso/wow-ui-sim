@@ -468,7 +468,7 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
 fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     Some(match kind {
         'd' => spell_duration_value(spell_id)?,
-        'a' | 'A' | 't' => period_or_radius(spell_id, index, kind)?,
+        'a' | 'A' | 't' | 'f' | 'F' => effect_field(spell_id, index, kind)?,
         'x' => spell_count(spell_id, index),
         // VERIFIED (answer 323): `$w` and `$signw` are whole, .5 away from zero, also in `${...}`.
         // They have the effect index of `$s` (R88h276).
@@ -522,6 +522,9 @@ fn effect_limits(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<
 /// Duration seconds, or None on Forever when unmodelled (token drops
 /// instead of rendering `0`). Retail keeps its established default.
 fn spell_duration_value(spell_id: u32) -> Option<f64> {
+    if crate::spell_amounts::has_no_end(spell_id) {
+        return Some(0.0);
+    }
     #[cfg(feature = "client-wowforever")]
     if ACTIVE == ClientProfile::WowForever
         && forever_effects::duration(spell_id).is_none()
@@ -532,8 +535,9 @@ fn spell_duration_value(spell_id: u32) -> Option<f64> {
     Some(spell_duration(spell_id))
 }
 
-/// The seconds of `$t` or the yards of `$a` and `$A` (answer 366, c). None: the data has no row for the effect.
-fn period_or_radius(spell_id: u32, index: u32, kind: char) -> Option<f64> {
+/// The seconds of `$t`, the yards of `$a` and `$A` (answer 366, c) or the chain amplitude of `$f` and `$F`
+/// (answer 366, a). None: the data has no row for the effect.
+fn effect_field(spell_id: u32, index: u32, kind: char) -> Option<f64> {
     // These clients have no rows (LATER: the texts and values of the client).
     if matches!(
         ACTIVE,
@@ -546,7 +550,7 @@ fn period_or_radius(spell_id: u32, index: u32, kind: char) -> Option<f64> {
             _ => None,
         };
     }
-    crate::spell_amounts::period_or_radius(spell_id, index, kind)
+    crate::spell_amounts::effect_field(spell_id, index, kind)
 }
 
 fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> {
@@ -624,7 +628,8 @@ fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
 /// answers 327, A and 366, c), but not the index of a period. `amount_place` in `tools/classic_db2.py`
 /// is this rule for the generated texts.
 fn existing_effect_index(kind: char, spell_id: u32, index: u32) -> u32 {
-    let is_above = |count| (is_amount(kind) || matches!(kind, 'a' | 'A')) && index > count;
+    let is_above =
+        |count| (is_amount(kind) || matches!(kind, 'a' | 'A' | 'f' | 'F')) && index > count;
     if crate::spell_lookup::effect_count(spell_id).is_some_and(is_above) {
         1
     } else {
@@ -1168,6 +1173,30 @@ mod tests {
         let mut sim = SimState::default();
         sim.player.class_index = 2;
         sim
+    }
+
+    /// Clean room answer 366, a and b: Phoenix Flames (194466), Burning Rush (111400) and a spell with
+    /// the duration 0 (49143).
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn a_chain_amplitude_and_a_duration_without_an_end() {
+        let sim = SimState::default();
+        let shown = |spell_id, text| resolve_text(&sim, spell_id, text, 0);
+        assert_eq!(shown(238127, "${$194466f1*100}% damage"), "75% damage");
+        assert_eq!(shown(194466, "$f1 of it"), "0.8 of it");
+        assert_eq!(shown(111400, "Lasts $d."), "Lasts until canceled.");
+        assert_eq!(shown(1, "Lasts ${$111400d+1}."), "Lasts 1.");
+        assert_eq!(shown(49143, "$o1 over time"), "0 over time");
+    }
+
+    /// Clean room answer 366, a and b: Death Strike and the effigy of the White Tiger.
+    #[cfg(feature = "client-mists")]
+    #[test]
+    fn a_chain_amplitude_and_a_duration_without_an_end() {
+        let sim = SimState::default();
+        assert!(resolve_spell_description(&sim, 49998).contains("heals you for 20% of the damage"));
+        let effigy = resolve_spell_description(&sim, 132578);
+        assert!(effigy.contains("dealing 0 damage over until cancelled. Lasts for 45 sec."));
     }
 
     // Flash of Light 19750 shape: the `$?a` sits inside a `$?$c&$?a`

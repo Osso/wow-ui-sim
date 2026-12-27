@@ -54,7 +54,8 @@ NUMBERS = set("mosrxhnbuviq")
 LATER_NUMBER = None
 RADII = {"a", "A", "rad", "RAD"}
 # A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period or a radius.
-RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smoSMOwW]|[taA](?![A-Za-z]))(\d{0,2})")
+RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|[taAfF](?![A-Za-z]))(\d{0,2})")
+RAW_DURATION = re.compile(r"\$(\d*)[dD](?![A-Za-z0])")
 # A token of another spell, `$12s1` or `$/10;12s1`.
 OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
 # An amount that depends on the player or on the item: see spell_amounts.py.
@@ -68,7 +69,7 @@ POWER = rf"\$(?:RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|pl|{WEAPON})(?![A-Za-z0
 # A function in `${...}`, in a text of the client with a `$` and also in upper case.
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
 CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
-# INFERRED from the strings SPELL_DURATION_UNTIL_CANCELLED of each client: `$d` of a spell whose duration is -1.
+# INFERRED from the strings SPELL_DURATION_UNTIL_CANCELLED of each client: `$d` of a spell without an end.
 UNTIL_CANCELLED = {client: "until canceled" for client in LEVEL_CLIENTS} | {"mists": "until cancelled"}
 # The start of a condition that the resolver tests: see spell_conditions.py.
 TESTED = r"\$#\?[as\d&|!]+"
@@ -102,7 +103,7 @@ class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)(rad|RAD|[smoatdhnuxbqeirSDMAOTU])" + SpellText.INDEX
+        r"\$(?:([*/])(\d+);)?(\d*)(rad|RAD|[smoatdhnuxbqeirfSDMAOTUF])" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spelldesc(\d+)")
     # VERIFIED (answer 366, f): the client ignores the spell in `$104316lWild Imp:Wild Imps;`.
@@ -232,8 +233,14 @@ class EffectText(SpellText):
         if code in RADII and self.level_amounts:
             radius = self.radius(int(other or spell), code, index)
             return match[0] if radius is None else str(radius if numeric else int(radius))
-        if code in "dD" and not numeric and self.duration(int(other or spell)) == -1 and self.level_amounts:
-            return UNTIL_CANCELLED[self.tables.client]
+        if code in "dD" and self.level_amounts and self.has_no_end(int(other or spell)):
+            # VERIFIED (answer 366, b).
+            return "0" if numeric else UNTIL_CANCELLED[self.tables.client]
+        if code in "fF" and self.level_amounts:
+            chain = self.chain_amplitude(int(other or spell), index)
+            return str(chain) if numeric else f"{chain:.{1 if code == 'f' else 0}f}"
+        if code in "oO" and self.level_amounts and self.has_no_end(int(other or spell)):
+            return "0"
         if code not in AMOUNTS:
             return super().token(spell, match, numeric)
         source = int(other or spell)
@@ -251,6 +258,15 @@ class EffectText(SpellText):
         if numeric:
             return str((low + high) / 2)
         return grouped(self.amount_text(code, low, high))
+
+    def has_no_end(self, spell):
+        """A duration of -1, of 0 or none."""
+        return (self.duration(spell) or 0) <= 0
+
+    def chain_amplitude(self, spell, index):
+        """VERIFIED (answer 366, a): the chain amplitude of the effect, 1 without the effect."""
+        effect = self.effects.get((spell, self.amount_place(spell, index)))
+        return single(float(effect["EffectChainAmplitude"])) if effect else 1.0
 
     def level_amount(self, spell, code, index):
         """The number of the row of an amount that depends on a level."""
@@ -276,7 +292,11 @@ class EffectText(SpellText):
             for _, other in OTHER_SPELL.findall(text):
                 if int(other) not in self.spells:
                     self.level_amounts.effect_rows[(int(other), 0)] = "missing\t"
-            for other, code, index in RAW_AMOUNT.findall(self.with_known_spells(text)):
+            text = self.with_known_spells(text)
+            for other in RAW_DURATION.findall(text):
+                if self.has_no_end(int(other or spell)):
+                    self.level_amounts.effect_rows[(int(other or spell), 0)] = "endless\t"
+            for other, code, index in RAW_AMOUNT.findall(text):
                 source = int(other or spell)
                 place = int(index or 1) - 1 if code == "t" else self.amount_place(source, index)
                 letters[(source, place)].add(code)
@@ -287,13 +307,16 @@ class EffectText(SpellText):
     def keep_raw_amount(self, spell, index, codes):
         """The fields of the row that are not for an amount have the name of their token."""
         added = {code: str(self.radius(spell, code, index + 1)) for code in sorted(codes & RADII)}
+        for code in codes & {"f", "F"}:
+            added[code] = f"{self.chain_amplitude(spell, index + 1):.9g}"
         if "t" in codes:
             added["t"] = f"{self.period(spell, index) / 1000:g}"
         if self.has_no_amount(spell, index):
             self.level_amounts.keep_effect(spell, index, None, added | {"ticks": 1 if codes & {"o", "O"} else None})
         elif (points := self.points(spell, index)) is not None:
-            if codes & {"o", "O"} and (self.duration(spell) or 0) > 0:
-                added["ticks"] = f"{self.ticks(spell, index):.9g}"
+            if codes & {"o", "O"}:
+                # `row_text` leaves a "0" out.
+                added["ticks"] = "0.0" if self.has_no_end(spell) else f"{self.ticks(spell, index):.9g}"
             self.level_amounts.keep_effect(spell, index, points, added)
 
     def amount_text(self, code, low, high):

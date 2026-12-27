@@ -711,6 +711,7 @@
 20814		Fill at the Dire Pool.
 20847		When struck in combat has a 1% chance of increasing all party member's armor by $#362s for 30 sec.
 20869		Blasts a target for $#363s Frost damage.
+20875		Increases Stamina by 0 for until canceled and gets you drunk to boot!
 20883		Blasts a target for $#364s Arcane damage.
 20885		Restores $#365s health per 5 sec.
 20888		When struck in combat inflicts $#366s Arcane damage to the attacker.
@@ -1590,6 +1591,7 @@
 36111		Increases the critical strike of your next attack made within 4 seconds by 900.
 36310		Reduces the Bloodmaul dire wolf's size and aggression. Multiples of this spell may not be applied to the same wolf at the same time. Cannot be used upon a hibernating wolf.
 36314		Use on Socrethar to release the energy contained in this item, weakening him and making him vulnerable to your attacks.
+36342		Fire a powerful rocket at the enemy that does 0 damage and stuns them for until canceled. This thing has quite a kick though...
 36347		Increases spell power by $#722s for 15 sec.
 36372		Increases dodge by $#723s for 15 sec.
 36374		Place underneath a Zeth'Gor tower.
@@ -5507,6 +5509,7 @@
 155449		Heals you for 2% of your maximum health whenever you kill a target that yields experience or honor.
 155692		Permanently enchant gloves to increase Fire spell power by $#1546s.
 155853		Increases swim speed by 15%.
+155918		Place a fire trap that explodes when an enemy approaches, causing $#1547s Fire damage. Trap will exist for until canceled.
 156064		Increases Agility by $#1549s for 1 hr. Counts as both a Battle and Guardian elixir. This effect persists through death.
 156067		Increases Versatility by $#1550s for 1 hr. Counts as both a Battle and Guardian elixir. This effect persists through death.
 156069		Increases haste by $#1550s for 1 hr. Counts as both a Battle and Guardian elixir. This effect persists through death.
@@ -5898,6 +5901,8 @@
 170443		Combine 10 fractured temporal crystals into one temporal crystal.
 170453		Emits a pleasing tune, calling indigenous wildlife to assist you in battle against enemy Players within 60 yards.
 170470		Combine 300 Elemental Runes into an Elemental Tablet.
+170479		Place a Battle Standard with ${300000} health that increases the Versatility of all members that stay within 45 yards of the Battle Standard by $#1585s. Lasts until canceled. May only be used in Ashran.
+170482		Place a Battle Standard at your location with ${300000} health. In Ashran, the Battle Standard increases the Versatility of all members that stay within 45 yards by $#1585s. Lasts until canceled.
 170493		Increases Honor earned from Battleground objectives and wins by 20% for 1 hr. This effect persists through death.
 170495		Allows you to instantly mount for 1 hr while in Ashran.
 170522		Grants vision into enemy players loot bags, indicating those who are carrying Artifact Fragments. Lasts for 1 hr.
@@ -9318,6 +9323,7 @@
 248011		Regenerates 10% of maximum health every 2 sec while not in combat. Grants a connection to the Fel Heart of Argus that allows you to be brought back to life should you take fatal damage and knocks back enemies and stuns them for 5 sec. Cannot be protected from fatal damage more than once per 30 min. Can only be used on Argus.
 248029		You have a $#?s17364[0.12%][0.10%] chance per Maelstrom spent to gain Ascendance for 10 sec.
 248034		Wild Growth has a 15% chance to grant you Incarnation: Tree of Life for 12 sec.
+248035		Essence Font has a 20% chance to summon Chi-Ji for until canceled.
 248036		Healing Rain has a 15% chance to grant you Ascendance for 6 sec.
 248037		Power Word: Radiance has a 35% chance to grant you Power Infusion for 9 sec.
 248044		Keg Smash gains 1 additional charge and deals 25% increased damage.
@@ -10467,6 +10473,7 @@
 279078		Swing the thurible, purifying nearby sources of corruption.
 279083		Place the skull on the ground so it can see the cool place you are at.
 279092		Read a magic scroll to destroy nearby critters.
+279100		Hurls a Repurposed Explosive Device at an enemy, exploding after a until canceled and inflicting 1 Fire damage to enemies within 3 yards.
 279151		Increases your Intellect by $#2505s for 25 sec.
 279152		Increases your Agility by $#2505s for 25 sec.
 279153		Increases your Strength by $#2505s for 25 sec.
@@ -10491,6 +10498,7 @@
 279497		Upgrade your outpost at Mugamba Overlook in Zuldazar.
 279508		Prick the target to see if they're a witch in disguise.
 279521		Upgrade your outpost at Mistvine Ledge in Zuldazar.
+279524		Rake deals ${$#2511s*5} additional damage over its duration, and has a chance to grant you Berserk for until canceled. Cannot occur while $#?s102543[Incarnation: King of the Jungle][Berserk] is active.
 279527		Shred deals $#2512s additional damage, and $#?s202028[Brutal Slash][Swipe] deals $#2513s additional damage, to enemies suffering from your Thrash.
 279531		Douse the flames.
 279552		Ironfur increases your Agility by $#2514s, and has a 10% chance to grant 2 applications.
@@ -12142,6 +12150,7 @@
 332770		Cleanse an area of the Scourge's plague, preventing the spread of infection.
 332892		Arcane Barrage deals an additional 130% damage against targets below 35% health.
 332928		Evocation grants 1 Arcane Charge, and while channeling Evocation, your Intellect is increased by 2% every 0.5 sec. Lasts 30 sec.
+332992		Completing a World Quest increases Primary Stat by $#2926s for until canceled, stacking up to 5 times.
 333030		Each consecutive critical strike you deal increases critical strike damage you deal by 3%, up to 15%.
 333097		When Hot Streak activates, you have a low chance to cause all Pyroblasts and Flamestrikes to have no cast time and be guaranteed critical strikes for 4 sec.
 333167		Damaging an enemy with 18 Fireballs or Pyroblasts causes your next Fireball to call down a Meteor on your target. Hitting an enemy player counts as double.
@@ -15285,6 +15294,7 @@
 407428		Grants a dampening shield that will absorb $#3526s Physical damage on each attack up to a total of $#3527s damage.
 407431		The shard grants your attacks a chance to deal 0 Fire damage to stone drakonid targets.
 407434		Grants a dampening shield that will absorb $#3526s Physical damage on each attack up to a total of $#3527s damage.
+407440		Attempt to bind a Flickering Flame or Roaming Shards to your will as a guardian for until canceled.
 407446		Draws out the life force of a fiery being dealing ${$#3528s*7} Frost damage over 30 sec, and stacking up to 5 times.
 407453		Plant a Shikaar Banner onto all nearby Nokhud corpses.
 407512		Release the stored heat within, dealing $#3529s Fire damage split between enemies in front of you.
@@ -16197,6 +16207,7 @@
 434916		Deals $#3698s Nature damage to the current enemy target, jumping to nearby targets with... unpredictable results. May also jump to non-test creatures.
 435035		Your harmful spells and abilities have a chance to release a cloud of essential oil, whose overwhelming odor deals 5 Nature damage split between all enemies within 8 yards.
 435055		Your harmful spells and abilities have a chance to release a cloud of essential oil, whose overwhelming odor deals 5 Nature damage split between all enemies within 8 yards.
+435228		Chance on being hit for a beam of light to lash out at your attacker, dealing until canceled Holy damage.
 435273		Dispel Rotbark's Rot Frenzy. Reduce the target's health by 10%.
 435299		Collect the appearances of the Gleaming Burden of Unrelenting Justice.
 435300		Collect the appearances of the Moonlit Burden of Unrelenting Justice.
@@ -16740,6 +16751,7 @@
 444667		Learn the following spell. $@spellicon444677 $@spellname444677 Tether your soul to an ally for 1 hr, redirecting 20% of their damage taken to you as Shadow damage. This effect can be used on up to 5 allies. Recasting on a tethered ally or moving further than 100 yards away removes the effect.
 444691		Combine Offering of Pure Water and Jar of Mucus.
 444700		Begin an ominous ritual.
+444755		Coats your weapons in a Bubbling Wax that lasts for until canceled. Applying poisonous effects to your target has a chance to spill a 4 yd wide pool of boiling wax on top of the target, dealing $#3783s Fire damage split between enemies. Damage is increased for each enemy struck, up to 5 enemies.
 444959		Use your accumulated knowledge to strike when the time is right, granting $#3785s Intellect per report for 20 sec and consuming their passive effect.
 444977		Learn the following spell. $@spellicon444954 $@spellname444954 Shroud your party members within 40 yards with Void, granting them a shield absorbing damage for 20 sec and reducing their health to 10%. Damage taken from this effect is added to the absorb.
 445046		Your Leech is increased by 10%. Grant 10% of your Leech to your party.

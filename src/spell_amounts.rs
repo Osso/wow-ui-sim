@@ -225,11 +225,21 @@ fn low_rank_factor(fields: Fields, player_level: i32) -> f32 {
 
 /// Whether the client does not have a spell that a raw text names.
 pub(crate) fn is_missing_spell(spell_id: u32) -> bool {
-    AmountKey::Effect(spell_id, 0).row().is_some()
+    spell_mark(spell_id) == Some("missing")
 }
 
-/// The seconds of `$t` or the yards of `$a` and `$A`: the field with the name of the letter.
-pub(crate) fn period_or_radius(spell_id: u32, effect: u32, letter: char) -> Option<f64> {
+/// Whether a spell that a raw text names has a duration of -1, of 0 or none.
+pub(crate) fn has_no_end(spell_id: u32) -> bool {
+    spell_mark(spell_id) == Some("endless")
+}
+
+/// The kind of the row for the whole spell.
+fn spell_mark(spell_id: u32) -> Option<&'static str> {
+    Some(AmountKey::Effect(spell_id, 0).row()?.0)
+}
+
+/// The seconds of `$t`, the yards of `$a` and `$A` or the chain amplitude of `$f` and `$F`: the field with the name of the letter.
+pub(crate) fn effect_field(spell_id: u32, effect: u32, letter: char) -> Option<f64> {
     let (_, fields) = AmountKey::Effect(spell_id, effect).row()?;
     fields.text(letter.encode_utf8(&mut [0; 4]))?.parse().ok()
 }
