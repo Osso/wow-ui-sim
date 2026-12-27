@@ -24,7 +24,7 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 - The gate does not check the peer `C_*` tables that only the secure environment has, such as `C_CombatLogSecure`.
 - Mists has no gate, but it also lost one name: `C_TooltipInfo.GetEquipmentSet` (commit b93ca4280c). Source: the wowless list of its build 70268 (wowless commit 3f355e4d) has 3065 `C_*` functions and none of `C_TooltipInfo`. So its absence is INFERRED. `GameTooltip:SetEquipmentSet` shows the same summary without it.
 - Undeclared members of `string`, `table` and `math` are not removed.
-- The secure environment shares the `C_*` tables with `_G`. A name that only a secure file uses is visible in both. Example: Forever keeps `C_TooltipInfo.GetUnitPrivateAura`, which the wowless list does not have, for `Blizzard_PrivateAurasUI/Mainline/PrivateAurasTooltip.lua:1`. Add-ons can see it there. On Retail the function is only in the secure table.
+- Outside Retail the secure environment shares the `C_*` tables with `_G`. A name that only a secure file uses is visible in both. Example: Forever keeps `C_TooltipInfo.GetUnitPrivateAura`, which the wowless list does not have, for `Blizzard_PrivateAurasUI/Mainline/PrivateAurasTooltip.lua:1`. Add-ons can see it there. On Retail and PTR the function is only in the secure table; for it, PTR has a secure `C_TooltipInfo` of its own with all public getters.
 
 ## Known stock faults
 
