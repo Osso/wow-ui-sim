@@ -10,7 +10,7 @@ use super::attachments::{
     AttachmentSource, anchor_texture, attachment_row, set_attachment_texture_source,
     store_attachment, texture_argument,
 };
-use super::line_frames::tooltip_line_frame;
+use super::line_frames::{record_next_left_row, tooltip_line_frame};
 use super::sizing::anchor_row_after_image;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::tooltip::TooltipAttachment;
@@ -38,12 +38,18 @@ pub(super) fn add_texture(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()
     };
     let left_id = tooltip_line_frame(state, tooltip_id, false, row + 1)?;
     let previous_id = tooltip_line_frame(state, tooltip_id, false, row)?;
+    let next_id = record_next_left_row(state, tooltip_id, row + 2)?;
     let mut sim = borrow_state_mut(state)?;
     let width = show_image(&mut sim, texture_id, &source, coords);
     let attachment = image_before_text(texture_id, width);
     anchor_texture(&mut sim, &attachment, left_id);
     if let (Some(left_id), Some(previous_id)) = (left_id, previous_id) {
-        anchor_row_after_image(&mut sim, left_id, previous_id, width + GAP);
+        let above_is_moved = last_image_is_above(&sim, tooltip_id, row);
+        let offset = if above_is_moved { 0.0 } else { width + GAP };
+        anchor_row_after_image(&mut sim, left_id, previous_id, offset);
+        if let Some(next_id) = next_id {
+            anchor_row_after_image(&mut sim, next_id, left_id, -(width + GAP));
+        }
     }
     let td = sim.tooltips.entry(tooltip_id).or_default();
     if !td.attachment_texture_ids.contains(&texture_id) {
@@ -51,6 +57,19 @@ pub(super) fn add_texture(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()
     }
     store_attachment(&mut sim, tooltip_id, row, attachment);
     Ok(())
+}
+
+/// The last image is on the row before `row`, so that row already has the offset. A second image
+/// on one row adds it again (clean room answer 391, VERIFIED on Mists).
+fn last_image_is_above(sim: &crate::lua_api::state::SimState, tooltip_id: u64, row: usize) -> bool {
+    let has_image = |index: usize| {
+        let line = sim
+            .tooltips
+            .get(&tooltip_id)
+            .and_then(|td| td.lines.get(index));
+        line.is_some_and(|line| !line.attachments.is_empty())
+    };
+    row > 0 && has_image(row - 1) && !has_image(row)
 }
 
 /// No coordinates, or all four.

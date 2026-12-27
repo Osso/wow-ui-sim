@@ -93,6 +93,19 @@ fn record_existing_tooltip_line_id(
     Ok(())
 }
 
+/// The left FontString of a row that has no content yet, if the template has it.
+pub(super) fn record_next_left_row(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    line_index: usize,
+) -> LuaResult<Option<u64>> {
+    let line_id = find_existing_tooltip_line_id(state, tooltip_id, false, line_index);
+    if let Some(line_id) = line_id {
+        record_existing_tooltip_line_id(state, tooltip_id, line_id, false, line_index)?;
+    }
+    Ok(line_id)
+}
+
 fn create_tooltip_line_id(
     state: &mut LuaState,
     tooltip_id: u64,

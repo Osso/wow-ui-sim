@@ -76,8 +76,10 @@ pub(crate) fn release_tooltip_attachments(sim: &mut SimState, tooltip_id: u64) {
         .get(&tooltip_id)
         .map(|td| td.attachment_texture_ids.clone())
         .unwrap_or_default();
+    if !ids.is_empty() {
+        super::sizing::remove_image_offsets(sim, tooltip_id);
+    }
     for id in ids {
-        super::sizing::remove_image_offset(sim, id);
         if let Some(frame) = sim.widgets.get_mut_visual(id) {
             frame.visible = false;
         }

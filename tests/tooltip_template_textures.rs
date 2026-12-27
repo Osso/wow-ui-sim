@@ -147,3 +147,46 @@ fn an_image_moves_the_text_at_once_and_widens_the_tooltip_at_the_next_layout() {
         "{x} {y}"
     );
 }
+
+/// Clean room answer 391 (VERIFIED on Mists, INFERRED on Era and Anniversary).
+#[test]
+fn image_rows_one_below_the_other_have_one_left_edge() {
+    run(r#"
+        local function x(row) return _G["TplTipTextLeft" .. row]:GetLeft() - TIP:GetLeft() end
+        local text = string.rep("fire damage ", 20)
+        TIP:AddLine("Title")
+        TIP:AddLine("Fire")
+        TIP:AddTexture(ICON)
+        NEAR(select(4, TplTipTextLeft3:GetPoint(1)), -17.12, "the next row returns to the margin")
+        TIP:AddLine(text, 1, 1, 1, true)
+        TIP:AddTexture(ICON)
+        TIP:AddLine("Plain")
+        TIP:Show()
+        local margin = x(1)
+        NEAR(x(2), margin + 17.12, "first image row")
+        NEAR(x(3), margin + 17.12, "second image row")
+        NEAR(x(4), margin, "plain row")
+        local right = TplTipTextLeft3:GetRight()
+        assert(right <= TIP:GetRight() - 10 + 0.05, "the wrapped text stays in the tooltip")
+        TIP:ClearLines()
+        for row = 2, 5 do
+            NEAR(select(4, _G["TplTipTextLeft" .. row]:GetPoint(1)), 0, "row " .. row .. " after ClearLines")
+        end
+        "#);
+}
+
+#[test]
+fn a_second_image_on_a_row_below_an_image_row_adds_the_offset_again() {
+    run(r#"
+        TIP:AddLine("Title")
+        TIP:AddLine("Fire")
+        TIP:AddTexture(ICON)
+        TIP:AddLine("Frost")
+        TIP:AddTexture(ICON)
+        TIP:AddTexture(ICON)
+        TIP:Show()
+        local left = TplTipTextLeft1:GetLeft()
+        NEAR(TplTipTextLeft2:GetLeft() - left, 17.12, "first image row")
+        NEAR(TplTipTextLeft3:GetLeft() - left, 34.24, "row with two images")
+        "#);
+}
