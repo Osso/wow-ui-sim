@@ -171,6 +171,25 @@ fn toplevel_takes_the_last_applied_value_and_protected_stays() {
     .expect("toplevel and protected inheritance");
 }
 
+/// Clean-room answer 396: `textureSubLevel` of a layer is for its textures only.
+#[test]
+fn a_font_string_of_a_layer_with_a_sublevel_has_sublevel_zero() {
+    let env = WowLuaEnv::new().expect("environment");
+    load_xml(
+        &env,
+        r#"<Frame name="RSLayer" parent="UIParent"><Layers>
+  <Layer level="ARTWORK" textureSubLevel="3">
+    <FontString name="RSText"/>
+    <Texture name="RSTexture"/>
+  </Layer>
+</Layers></Frame>"#,
+    );
+    let sublevels: (i32, i32) = env
+        .eval("return (select(2, RSText:GetDrawLayer())), (select(2, RSTexture:GetDrawLayer()))")
+        .expect("sublevels");
+    assert_eq!(sublevels, (0, 3));
+}
+
 /// Clean-room answer 395, section 3. Each node applies `hidden`, then `toplevel`,
 /// and the end of a creation does not raise.
 #[test]
