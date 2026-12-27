@@ -42,8 +42,8 @@ use crate::c_api::spell_affordability::{
 use crate::lua_api::globals::combat_verbs::{known_rank_by_name, targeting_cursor};
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_string_static, create_table, create_table_with_capacity,
-    frame_ref, table_set_num, table_set_static, val_to_string,
+    borrow_state, create_string, create_string_bytes, create_string_static, create_table,
+    create_table_with_capacity, frame_ref, table_set_num, table_set_static, val_to_string,
 };
 use crate::lua_api::script_helpers::{
     call_error_handler_state, for_each_dispatch_script, get_event_listeners,
@@ -52,6 +52,7 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_cast_times::player_cast_time_ms;
+use crate::spell_description_resolver::{client_buffer, resolve_spell_description_or_empty};
 use crate::spell_lookup as spells;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -547,28 +548,26 @@ fn get_spell_description(state: &mut LuaState) -> LuaResult<u32> {
     if !has_spell_data(state, spell_id)? {
         return Ok(0);
     }
-    push_spell_description(state, spell_id)
-}
-
-fn push_spell_description(state: &mut LuaState, spell_id: u32) -> LuaResult<u32> {
-    let text = {
-        let sim = borrow_state(state)?;
-        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
-    };
-    let description = create_string(state, &text);
+    let text = resolve_spell_description_or_empty(&*borrow_state(state)?, spell_id);
+    let description =
+        create_string_bytes(state, client_buffer::cut(&text, client_buffer::API_BYTES));
     state.push(description);
     Ok(1)
 }
 
 /// Item-scaled spell text is unmodeled, so the item location selects the plain
-/// description; unknown spells return nothing.
+/// description; unknown spells return nothing. The buffer size of the client is
+/// UNKNOWN here, so the text is not cut.
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn get_spell_description_for_item_location(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = resolve_spell_argument(state, 1).filter(|&id| spells::spell_exists(id))
     else {
         return Ok(0);
     };
-    push_spell_description(state, spell_id)
+    let text = resolve_spell_description_or_empty(&*borrow_state(state)?, spell_id);
+    let description = create_string(state, &text);
+    state.push(description);
+    Ok(1)
 }
 
 /// Most recent cooldown start among spells in `spellCategory`, with the item

@@ -13,10 +13,10 @@ use super::spell_cost_range::{cost_range_rows, push_use_all_row};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::lua_api::game_data;
 use crate::lua_api::globals::group_queries::unit_name_for;
-use crate::lua_api::methods::{borrow_state, table_get, table_set};
+use crate::lua_api::methods::{borrow_state, create_string_bytes, table_get, table_set};
 use crate::lua_api::state::SimState;
 use crate::spell_description_resolver::{
-    ShownAura, resolve_aura_description, resolve_tooltip_description,
+    ShownAura, client_buffer, resolve_aura_description, resolve_tooltip_description,
 };
 use crate::spell_lookup::{get_spell_name, spell_exists};
 use crate::spells;
@@ -57,13 +57,15 @@ fn push_spell_name_line(state: &mut LuaState, lines: Val, index: i64, text: &str
 }
 
 /// Return the index of the next row and the spells whose tooltips follow. INFERRED: a spell without a
-/// description has no row, instead of a text that the client does not have.
+/// description has no row, instead of a text that the client does not have. `size` is the number of bytes that
+/// the client shows of the text.
 fn push_spell_description_line(
     state: &mut LuaState,
     lines: Val,
     index: i64,
     spell_id: u32,
     is_link: bool,
+    size: usize,
 ) -> (i64, Vec<u32>) {
     let description = borrow_state(state)
         .map(|sim| resolve_tooltip_description(&sim, spell_id, is_link))
@@ -71,16 +73,39 @@ fn push_spell_description_line(
     if description.text.is_empty() {
         return (index, description.added_spells);
     }
-    push_tooltip_line(
+    let (text, broken_character) = client_buffer::cut_characters(&description.text, size);
+    let line = push_tooltip_line(
         state,
         lines,
         index,
         LINE_TYPE_SPELL_DESCRIPTION,
-        &description.text,
+        text,
         None,
         true,
     );
+    append_bytes(state, line, broken_character);
     (index + 1, description.added_spells)
+}
+
+/// Lua gets the exact bytes of the client, also the first ones of a character that the cut breaks.
+fn append_bytes(state: &mut LuaState, line: Val, bytes: &[u8]) {
+    if bytes.is_empty() {
+        return;
+    }
+    let Val::Str(text) = table_get(state, line, "leftText") else {
+        return;
+    };
+    let Some(mut whole) = state
+        .gc
+        .string_arena
+        .get(text)
+        .map(|text| text.data().to_vec())
+    else {
+        return;
+    };
+    whole.extend_from_slice(bytes);
+    let whole = create_string_bytes(state, &whole);
+    table_set(state, line, "leftText", whole);
 }
 
 fn spell_color(
@@ -188,7 +213,12 @@ fn push_rows_to_description(
     }
     index = push_use_all_row(state, lines, index, spell_id);
     Ok(push_spell_description_line(
-        state, lines, index, spell_id, is_link,
+        state,
+        lines,
+        index,
+        spell_id,
+        is_link,
+        client_buffer::TOOLTIP_BYTES,
     ))
 }
 
@@ -639,7 +669,8 @@ fn append_toy_use_description(state: &mut LuaState, tooltip: Val, item_id: u32) 
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
     let index = tooltip_line_count(state, lines) + 1;
-    push_spell_description_line(state, lines, index, spell_id, false);
+    // The buffer size of this row is UNKNOWN, so its text is not cut.
+    push_spell_description_line(state, lines, index, spell_id, false, usize::MAX);
     state.top = saved_top;
 }
 

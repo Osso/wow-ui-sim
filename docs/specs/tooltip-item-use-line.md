@@ -124,6 +124,9 @@ Retail, PTR, Forever and Mists (`tools/spell_conditions.py`):
 - [ ] `$d` of a spell with the duration -1, 0 or none is the string `SPELL_DURATION_UNTIL_CANCELLED`, "until canceled", on Mists "until cancelled", and 0 in `${...}`. `$o` of such a spell is 0. VERIFIED on Mists, Retail and Forever, INFERRED on PTR (answer 366, b).
 - [ ] `$f` is the chain amplitude of the effect with one decimal, `$F` the same as a whole number, 1 without the effect (VERIFIED, answer 366, a). LATER: the modifiers of the player.
 - [ ] The line breaks (CR LF or LF), the repeated spaces and the spaces at the ends of the text stay: `C_Spell.GetSpellDescription` returns them, and the description is one row of the tooltip. VERIFIED (answer 378, c). A token that only the simulator drops (Forever, an unknown amount) takes one of the two spaces around it with it. INFERRED: the text of an item that teaches a spell keeps its spaces too.
+- [ ] A long description is cut at a number of bytes: `C_Spell.GetSpellDescription` gives the first 1,023, the description row of a spell tooltip the first 2,047. The cut can break a character or a colour code; Lua gets the exact bytes. VERIFIED on Forever, Retail, PTR and Mists (answer 382), INFERRED on Wrath, Era and Anniversary. The client cuts an included text at 2,047 bytes first; that does not change these two results.
+- [ ] A frame text and a tooltip row show U+FFFD for the broken character, so `GetText` also gives it. UNKNOWN: what the client draws and gives there.
+- [ ] Not cut, because the buffer size is UNKNOWN: `GetSpellDescriptionForItemLocation`, `C_SpellBook.GetSpellBookItemDescription`, item rows, toy tooltips, auras, traits, trainer services, professions and recipe ranks, and the tooltips of conduits, Azerite essences, artifact powers and the spell catalog.
 - [ ] `$lone:many;` shows `one` only if the last written number is 1 (VERIFIED on Mists, Retail and Forever, answer 366, f). These write a number: `$m`, `$o`, `$s`, `$r`, `$x`, `$h`, `$n`, `$b`, `$u`, `$v`, `$i`, `$q`, also in upper case, and `${...}` and `$<name>`, rounded to a whole number. `$m`, `$s` and `$o` with a fraction write 2. A time, a radius, an amount of an aura, a value of the player and a token in `${...}` write nothing. The spell in front of `l`, as in `$104316lWild Imp:Wild Imps;`, does not count, and the spaces around the forms are removed.
 - [ ] A text starts without a number, so `$l` shows `many` (a decision of this project; the client keeps the number of the text before, INFERRED). A branch that is not shown writes nothing: Retail 1215611 has "2 allies" or "1 ally". Era, Anniversary and Wrath: the generated texts use the number in front of `$l`.
 - [ ] `$AGI`, `$STA` and `$pl` (also `$PL`) in `${...}` are the agility, the stamina and the level of the player (INFERRED from the names).
@@ -155,6 +158,7 @@ Wrath, Era and Anniversary: INFERRED, each condition has the last branch. Item s
 - `src/spell_amounts.rs`, `src/spell_description_resolver/level_amounts.rs`: the amounts that depend on a level, and their marks; `tools/spell_amounts.py` writes the rows.
 - `src/spell_description_resolver/conditions.rs`: the conditions; `tools/spell_conditions.py` writes their marks.
 - `src/spell_description_resolver/references.rs`: the names behind `$@`; `tools/gen_item_effect_texts.py` puts the texts of other spells into the text.
+- `src/spell_description_resolver/client_buffer.rs`: the cut of a long description, with the size of each caller.
 - `src/item_effect_texts.rs`: the descriptions; `src/spell_descriptions.rs`: the order of the sources.
 
 ## Tests asserting this spec
@@ -168,6 +172,7 @@ Wrath, Era and Anniversary: INFERRED, each condition has the last branch. Item s
 - `tools/test_gen_item_effect_texts.py`: tokens with text behind the index, conditions, variables, the power of the player, and no raw token in a committed text.
 - `src/spell_description_resolver/references/tests.rs`: the names behind `$@`, with the forms of answer 376.
 - `src/spell_description_resolver/conditions/tests.rs`: the conditions, and the texts of answer 373.
+- `src/spell_description_resolver/client_buffer/tests.rs`: the cut, through `GetSpellDescription`, the tooltip data and the tooltip rows.
 - `src/spell_amounts/tests.rs`: the amounts of the examples of answers 322 and 323.
 - Unit tests in `cooldown_text.rs`, `item_effect_texts.rs` and `spell_description_resolver/amount_text.rs`.
 

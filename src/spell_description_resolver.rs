@@ -9,6 +9,7 @@ use crate::player_power::{best_spell_power, unit_attack_power};
 use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
 
 pub(crate) mod amount_text;
+pub(crate) mod client_buffer;
 mod conditions;
 #[cfg(feature = "client-wowforever")]
 mod forever_effects;
