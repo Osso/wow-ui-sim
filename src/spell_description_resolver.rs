@@ -297,8 +297,8 @@ fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -
     out
 }
 
-/// The digit behind `$h`, `$u`, `$n` or `$i` in `${...}` is not a part of the number: `${$u1+1}` is one more than `$u`.
-/// INFERRED from this text of spell 351682; waits for clean room answer 397.
+/// The digit behind `$h`, `$u`, `$n` or `$i` in `${...}` has no effect: `${$u1+1}` is one more than `$u` (VERIFIED on
+/// Retail, PTR, Forever and Mists, answer 397).
 fn count_index(token: &str, length: usize) -> usize {
     let is_count = token[..length].ends_with(['h', 'u', 'n', 'i', 'H', 'U', 'N', 'I']);
     usize::from(is_count && starts_with_index(&token[length..]))
