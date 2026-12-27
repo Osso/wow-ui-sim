@@ -944,3 +944,51 @@ fn propagated_mouse_clicks_fire_parent_mouse_handlers() {
     assert_eq!(child_down, "LeftButton;");
     assert_eq!(parent_down, "LeftButton;");
 }
+
+/// A press raises the window of the pressed frame before `OnMouseDown`, above a window with a
+/// higher level (clean-room 204 and 208).
+#[test]
+fn a_press_brings_the_lower_of_two_overlapping_windows_to_the_front() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            local function window(name, x, level)
+                local frame = CreateFrame("Frame", name, UIParent)
+                frame:SetToplevel(true)
+                frame:SetFrameLevel(level)
+                frame:SetSize(100, 100)
+                frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, -100)
+                frame:EnableMouse(true)
+                return frame
+            end
+            local lower = window("PressLower", 100, 1)
+            local upper = window("PressUpper", 150, 20)
+            lower:SetScript("OnMouseDown", function(self)
+                PressSawRaise = self:GetRaisedFrameLevel() > upper:GetRaisedFrameLevel()
+            end)
+            "#,
+        )
+        .expect("two overlapping windows");
+    rebuild_hittable_cache(&app);
+    let overlap = Point::new(175.0, 150.0);
+    app.handle_mouse_move(overlap);
+    assert_eq!(hovered_name(&app).as_deref(), Some("PressUpper"));
+
+    let free_part = Point::new(125.0, 150.0);
+    app.handle_mouse_down(free_part);
+    app.handle_mouse_up(free_part);
+    app.handle_mouse_move(overlap);
+
+    assert_eq!(hovered_name(&app).as_deref(), Some("PressLower"));
+    let saw_raise: bool = app.env.borrow().eval("return PressSawRaise").unwrap();
+    assert!(saw_raise, "the raise comes before OnMouseDown");
+}
+
+fn hovered_name(app: &App) -> Option<String> {
+    let env = app.env.borrow();
+    let state = env.state().borrow();
+    let hovered = state.widgets.get(state.hovered_frame?)?;
+    hovered.name.clone()
+}

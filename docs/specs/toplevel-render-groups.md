@@ -49,6 +49,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - `tests/toplevel_render_groups.rs` — controlled native matrix, transitions, tooltip-owner independence and grouped visibility.
 - `tests/tooltip_draw_order.rs` — pixels of center, texture and text in the stock `GameTooltip` and `ItemRefTooltip`.
 - `tests/message_frame.rs` — message text between ARTWORK and OVERLAY textures.
+- `a_press_brings_the_lower_of_two_overlapping_windows_to_the_front` (`sim-gui`, `mouse_tests.rs`).
 - `tests/raised_value.rs` — raise target, strata skip, end of walk, no-op, `Lower`, construction and `SetParent` copy, strata change and show order.
 - `tests/xml_render_groups.rs` — XML and Lua render-group flags, template inheritance and stock frames.
 - `tests/spellbook.rs` — actual Blizzard panel and reproduced addon overlay render boundary.
