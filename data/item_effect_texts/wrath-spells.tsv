@@ -54,7 +54,7 @@
 1159		Heals 114 damage over 6 sec.
 1459		Increases the target's Intellect by 2 for 30 min.
 1538		Charges the Rod of Helcular when used at the three ceremonial pyres.
-1908		Heal target to full every until canceled seconds
+1908		Heal target to full every until cancelled seconds
 1940		Inflicts ${28:32} Fire damage in a 3 yard radius.
 2006		Brings a dead player back to life with 70 health and 135 mana.  Cannot be cast when in combat.
 2023		Restores ${455:585} mana.
@@ -140,7 +140,7 @@ Attaching this scope to a ranged weapon causes it to become soulbound.
 4318		Increases your Agility by 12 for 30 min.
 4336		Activate the jumpbot's jump jets to propel it through the air to your target destination.
 4506		Will release Yenniku from his imprisonment
-4941		Increases armor by ${1000} for 1.5 min.
+4941		Increases armor by ${1000} for 1.50 min.
 4945		Place upon the Seaworn Altar, if you dare...
 4954		Right click near a forge to break.
 4960		Creates a Potion of Fervor.
@@ -1587,7 +1587,7 @@ Enchanting the item causes it to become soulbound.
 23126		Enlarges the entire world for 5 min or until you attack.
 23131		Reflects Frost spells back at their caster for 5 sec.  Chance to be resisted when used by players over level 60.
 23132		Reflects Shadow spells back at their caster for 5 sec.  Chance to be resisted when used by players over level 60.
-23133		Creates a Battle Chicken that will fight for you for 1.5 min or until it is destroyed.
+23133		Creates a Battle Chicken that will fight for you for 1.50 min or until it is destroyed.
 23134		Creates a mobile bomb that charges the nearest enemy and explodes for ${315:385} fire damage.
 23135		Throw the ball to a friendly player.   If they have free room in their pack they will catch it!
 23136		Release the imp J'eevee in the center of the Pedestal of Immol'thar in Dire Maul.
@@ -2547,7 +2547,7 @@ Attaching the armor kit causes the item to become soulbound.
 32575		Combines with Pages 1, 3 & 4.
 32576		Combines with Pages 1, 2 & 4.
 32577		Combines with Pages 1, 2 & 3.
-32578		Bolsters the Thunderlord dire wolf's size and damage done for 1.5 min.  However, it might also anger the wolf and turn it against you.  Multiples of this spell may not be applied to the same wolf at the same time.
+32578		Bolsters the Thunderlord dire wolf's size and damage done for 1.50 min.  However, it might also anger the wolf and turn it against you.  Multiples of this spell may not be applied to the same wolf at the same time.
 32580		Summons forth an evil spirit, which, when slain, will curse an ogre building in either Bladespire Hold or Bloodmaul Outpost.
 32584		Increases spell power by 50.
 32599		Reduces your threat to enemy targets within 30 yards, making them less likely to attack you.
@@ -3096,7 +3096,7 @@ Enchanting the item causes it to become soulbound.
 37346		Destroys technological terror constructs.
 37360		Imbue your weapon with power, increasing attack power against undead and demons by 150.  Lasts 5 min.  Cannot be used on items level 138 and higher.
 37386		Increases your pet's resistances by 130 and increases your spell power by 48.
-37390		Places an oscillating frequency scanner on the ground, which lasts for 3.5 min.  It cannot be placed within 25 yards of another scanner.  The oscillation field from each scanner extends out in a 40 yard radius.
+37390		Places an oscillating frequency scanner on the ground, which lasts for 3.50 min.  It cannot be placed within 25 yards of another scanner.  The oscillation field from each scanner extends out in a 40 yard radius.
 37426		Use 6 Ruuan'ok Claws to summon a Harbinger of the Raven at the Ruuan'ok Oracle Circle.
 37447		You gain 25% more mana when you use a mana gem.  In addition, using a mana gem grants you 225 spell power for 15 sec.
 37452		Opens the Doctor's Strongbox.

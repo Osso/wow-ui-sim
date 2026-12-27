@@ -245,7 +245,7 @@ class SpellText:
         return (base + min(die, 1), base + die)
 
     def duration(self, spell):
-        """The milliseconds of the table, for `$o`. `self.durations` has the ones that `$d` shows."""
+        """The milliseconds of the table, for `$o` (waits for clean room answer 397). `self.durations` has the ones that `$d` shows."""
         row = self.durations.row(spell)
         return float(row["Duration"]) if row else None
 
@@ -312,7 +312,7 @@ class SpellText:
         return str(value) if numeric else text
 
     def with_numbers(self, spell, body):
-        """The body of a `${...}`. INFERRED from `${$u1+1}` of spell 351682: the digit behind `$u`, `$h`, `$n` or `$i` has
+        """The body of a `${...}`. INFERRED from `${$u1+1}` of spell 351682, waits for answer 397: the digit behind `$u`, `$h`, `$n` or `$i` has
         no effect here."""
         body = re.sub(r"(\$\d*[huniHUNI])[1-9]", r"\1", body)
         return self.TOKEN.sub(lambda m: self.token(spell, m, True), body)

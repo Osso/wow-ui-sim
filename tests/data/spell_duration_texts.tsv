@@ -1,7 +1,7 @@
 # The text of a duration in milliseconds, before the font string selects a form of `|4`. Clean room answer 394: retail, ptr
-# and wowforever, and mists. INFERRED: wrath, era and anniversary, from their global strings.
+# and wowforever, and mists. INFERRED: the rules of wrath, era and anniversary; their strings are VERIFIED in their own files.
 # tools/test_spell_durations.py and src/spell_description_resolver/duration_text.rs read it.
-milliseconds	retail ptr wowforever wrath	mists	era anniversary
+milliseconds	retail ptr wowforever	mists wrath	era anniversary
 -1	until canceled	until cancelled	until cancelled
 0	until canceled	until cancelled	until cancelled
 5	0 sec	0 sec	0 sec
