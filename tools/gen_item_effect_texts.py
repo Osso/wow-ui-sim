@@ -28,7 +28,7 @@ from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number
 from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
 from raw_spell_texts import client_names, raw_texts, replaced_texts
-from spell_amounts import EXTRA_TICK, PASSIVE, POWER_COEFFICIENTS, SpellAmounts, has, single
+from spell_amounts import EXTRA_TICK, PASSIVE, POWER_COEFFICIENTS, SpellAmounts, effect_text, has, single
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
 
@@ -55,7 +55,7 @@ LATER_NUMBER = None
 RADII = {"a", "A", "rad", "RAD"}
 # A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period or a radius.
 RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|[taAfF](?![A-Za-z]))(\d{0,2})")
-RAW_DURATION = re.compile(r"\$(\d*)[dD](?![A-Za-z0])")
+RAW_DURATION = re.compile(r"\$(?:[*/]\d+;)?(\d*)[dD](?![A-Za-z0])")
 AURA_AMOUNT = re.compile(r"\$(\d*)w(?=\d|\b)")
 # A token of another spell, `$12s1` or `$/10;12s1`.
 OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
@@ -300,18 +300,30 @@ class EffectText(SpellText):
             self.doubts.add(str(error))
             return None
 
-    def keep_raw_amounts(self, texts):
-        """The rows for the effects that `texts` name. An effect without a known amount has no row. The row
-        for effect 0 has the mark of a spell that the client does not have."""
-        letters = collections.defaultdict(set)
+    def named_spell_rows(self, texts):
+        """The rows for effect 0 of the spells that `texts` name: the client does not have the spell, or its duration
+        in seconds."""
+        rows = {}
         for spell, text in texts:
             for _, other in OTHER_SPELL.findall(text):
                 if int(other) not in self.spells:
-                    self.level_amounts.effect_rows[(int(other), 0)] = "missing\t"
+                    rows[(int(other), 0)] = "missing\t"
+            for other in RAW_DURATION.findall(self.with_known_spells(text)):
+                source = int(other or spell)
+                if source in self.spells:
+                    rows[(source, 0)] = self.duration_row(source)
+        return rows
+
+    def duration_row(self, spell):
+        return "endless\t" if self.has_no_end(spell) else f"lasts\td={self.duration(spell) / 1000:.9g}"
+
+    def keep_raw_amounts(self, texts):
+        """The rows for the effects that `texts` name. An effect without a known amount has no row."""
+        texts = list(texts)
+        self.level_amounts.effect_rows.update(self.named_spell_rows(texts))
+        letters = collections.defaultdict(set)
+        for spell, text in texts:
             text = self.with_known_spells(text)
-            for other in RAW_DURATION.findall(text):
-                if self.has_no_end(int(other or spell)):
-                    self.level_amounts.effect_rows[(int(other or spell), 0)] = "endless\t"
             for other, code, index in RAW_AMOUNT.findall(text):
                 source = int(other or spell)
                 place = int(index or 1) - 1 if code == "t" else self.amount_place(source, index)
@@ -600,11 +612,14 @@ def write_client(client, cache):
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
     write_rows(OUTPUT / f"{client}-learn.tsv", learned)
+    # With a weapon in the slot such a spell has its raw text.
+    generated = {spell for spell, _, shown in texts if not WEAPON_TOKEN.search(shown)}
+    raw = list(raw_texts(tables, generated))
     if text.level_amounts:
-        # With a weapon in the slot such a spell has its raw text.
-        generated = {spell for spell, _, shown in texts if not WEAPON_TOKEN.search(shown)}
-        text.keep_raw_amounts(raw_texts(tables, generated))
+        text.keep_raw_amounts(raw)
         text.level_amounts.write(OUTPUT, [row[2] for row in texts])
+    else:
+        (OUTPUT / f"{client}-amounts.tsv").write_text(effect_text(text.named_spell_rows(raw)))
     print(client, tables.build, len(texts), "spells,", len(learned), "items", dict(left_out))
     return {
         "build": tables.build,

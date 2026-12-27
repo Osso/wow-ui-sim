@@ -1781,17 +1781,35 @@
 1795	mists	coefficient=0.03750000149 curve=SpellScaling.Unknown2 max=90 cast=1500,3000,20
 1796	mists	coefficient=29.23999977112 curve=SpellScaling.Unknown1 max=90
 1797	mists	coefficient=3.75 curve=SpellScaling.Unknown4 max=90
+99.0	lasts	d=3
 99.1	level	A=10.0
+118.0	lasts	d=50
 528.1	level	low=1 high=1
+853.0	lasts	d=6
+871.0	lasts	d=12
 871.1	level	low=-40 high=-40
+1022.0	lasts	d=10
+1513.0	lasts	d=20
+1850.0	lasts	d=15
 1850.1	level	low=70 high=70
 2008.1	level	low=35 high=35
+2094.0	lasts	d=60
+2637.0	lasts	d=40
+5211.0	lasts	d=5
+5277.0	lasts	d=10
 5277.1	level	low=100 high=100
+5740.0	lasts	d=6
+6770.0	lasts	d=60
 7328.1	level	low=35 high=35
 8092.1	mists	coefficient=2.63800001144 variance=0.0549999997 curve=SpellScaling.Priest cast=1500,1500,20 sp=1.90900004 schools=32
 8092.2	level	low=1 high=1
+8122.0	lasts	d=8
 8122.1	level	A=8.0
+9484.0	lasts	d=50
+10326.0	lasts	d=40
+12975.0	lasts	d=20
 12975.1	level	low=30 high=30
+14914.0	lasts	d=7
 14914.1	mists	coefficient=1.08299994469 variance=0.23800000548 curve=SpellScaling.Priest sp=1.11000001 schools=2
 14914.2	mists	coefficient=0.0540000014 curve=SpellScaling.Priest sp=0.0311999992 schools=2 ticks=7
 19801.1	level	low=1 high=1
@@ -1799,87 +1817,128 @@
 20484.1	level	low=20 high=20
 20484.2	level	low=60 high=60
 22570.2	level	
+24705.0	lasts	d=7200
 24705.1	level	low=10 high=10
 25504.1	level	sp=1 schools=1
+25771.0	lasts	d=60
+30283.0	lasts	d=3
 30283.1	level	a=8.0
+31850.0	lasts	d=10
 31850.1	level	low=20 high=20
 31850.2	level	low=15 high=15
 31935.1	mists	coefficient=5.89499998093 variance=0.20000000298 curve=SpellScaling.Paladin sp=0.314999998 ap=0.817499995 schools=2 defense=1
 31935.2	level	
 33757.0	endless	
+33786.0	lasts	d=6
 33873.1	level	low=100 high=100
 35395.1	mists	coefficient=0.55400002003 curve=SpellScaling.Paladin
 41695.1	level	low=20 high=20
 42223.1	mists	coefficient=0.25 curve=SpellScaling.Warlock sp=0.25 schools=4
+46585.0	lasts	d=60
+47528.0	lasts	d=4
+48792.0	lasts	d=12
 48792.3	level	low=-20 high=-20
+50322.0	lasts	d=12
 50322.1	level	low=-50 high=-50
 50769.1	level	low=35 high=35
+51514.0	lasts	d=60
 55564.1	level	low=15 high=15
 56315.1	level	low=20 high=20
 56377.1	level	low=1 high=1
 56377.2	level	low=50 high=50
+57994.0	lasts	d=3
 58081.1	level	low=50 high=50
+58875.0	lasts	d=15
 58875.1	level	low=60 high=60
 61999.1	level	low=20 high=20
 61999.2	level	low=60 high=60
+62124.0	lasts	d=3
 62124.2	level	low=200 high=200
+65081.0	lasts	d=4
 65081.1	level	low=60 high=60
 66196.1	level	low=1 high=1
 77472.1	mists	coefficient=13.62100028992 variance=0.13300000131 curve=SpellScaling.Shaman cast=2500,2500,20 sp=1.37699997 heal=1
+78675.0	lasts	d=8
 81297.1	mists	coefficient=0.80000001192 curve=SpellScaling.Paladin ap=0.0799999982 defense=1
+96231.0	lasts	d=4
 100780.1	mists	coefficient=0.83099997044 curve=SpellScaling.Monk sp=1 schools=1
 100780.2	level	low=1 high=1
+106898.0	lasts	d=8
 106898.1	level	low=60 high=60 A=10.0
 107270.1	mists	coefficient=1.26499998569 curve=SpellScaling.Monk sp=1 schools=1 A=8.0
 107428.1	mists	coefficient=0.89999997616 curve=SpellScaling.Monk
 108238.1	level	low=30 high=30
+108271.0	lasts	d=6
 108271.1	level	low=-40 high=-40
 108299.1	level	low=100 high=100
 108968.1	level	low=25 high=25
+113656.0	lasts	d=4
 113656.1	level	
 114154.1	level	low=-50 high=-50
+115175.0	lasts	d=8
 115175.1	mists	coefficient=2.53600001335 variance=0.15000000596 curve=SpellScaling.Monk sp=0.179199994 heal=1 ticks=9
 115178.1	level	low=35 high=35
+115701.0	lasts	d=10
 115701.1	level	low=5 high=5
+115804.0	lasts	d=10
 115869.1	level	low=100 high=100
+116841.0	lasts	d=6
 116841.1	level	low=70 high=70
+116847.0	lasts	d=6
 116847.1	level	t=0.75
+116888.0	lasts	d=3
 117013.1	level	low=80 high=80
 117418.1	mists	coefficient=0.53299999237 curve=SpellScaling.Monk
+118038.0	lasts	d=8
 118038.1	level	low=100 high=100
 118038.2	level	low=-20 high=-20
 121253.0	endless	
 121253.1	level	low=1 high=1 A=8.0
+122783.0	lasts	d=6
 122783.1	level	low=-90 high=-90
+123981.0	lasts	d=180
 131768.1	level	low=15 high=15
+132103.0	lasts	d=3
 132103.1	level	low=-50 high=-50
+132218.0	lasts	d=8
 132218.1	level	low=3 high=3
 132256.1	level	low=902500 high=997500
+132293.0	lasts	d=50
 132293.1	level	low=39000 high=41000 t=2
+132413.0	lasts	d=20
 132413.1	level	low=30 high=30
 133296.1	level	low=250 high=250
 133507.1	level	a=0.0
 133651.1	level	low=237500 high=262500
+134208.0	lasts	d=10
 134208.1	level	low=30 high=30
 134208.2	level	low=-50 high=-50
+134915.0	lasts	d=8
 134916.1	level	low=3000000 high=3000000
 134916.2	level	low=100 high=100
+134920.0	lasts	d=1
 134920.1	level	low=65 high=65
 135780.0	endless	
+135862.0	lasts	d=15
 135862.2	level	t=5
 135865.1	level	low=61750 high=68250
 135874.1	level	low=1 high=1 t=1
 135879.1	level	low=1 high=1 t=1
+135889.0	lasts	d=15
 135908.1	level	low=30000 high=30000 t=3
+136094.0	lasts	d=15
 136094.2	level	t=5
 136219.1	level	t=5
 136220.1	level	low=100000 high=100000 A=5.0
 136228.1	level	t=1
 136231.1	level	low=100000 high=100000
 137384.1	level	low=12 high=12
+137619.0	lasts	d=60
 137619.1	level	low=5 high=5
+141425.0	lasts	d=4
 146956.1	level	low=10 high=10
 146956.2	level	low=5 high=5
+147362.0	lasts	d=3
 148187.1	mists	coefficient=0.75900000334 curve=SpellScaling.Monk sp=1 schools=1
 185099.0	missing	
 198030.0	missing	

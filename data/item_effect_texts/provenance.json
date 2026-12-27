@@ -29,7 +29,7 @@
   },
   "mists": {
     "build": "5.5.4.70268",
-    "effects of raw texts": 108,
+    "effects of raw texts": 167,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -68,7 +68,7 @@
   },
   "ptr": {
     "build": "12.1.7.70493",
-    "effects of raw texts": 9043,
+    "effects of raw texts": 10491,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -139,7 +139,7 @@
   },
   "retail": {
     "build": "12.1.5.70575",
-    "effects of raw texts": 9043,
+    "effects of raw texts": 10491,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -210,7 +210,7 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
-    "effects of raw texts": 831,
+    "effects of raw texts": 1045,
     "game tables": {},
     "learn items": 2904,
     "sha256": {

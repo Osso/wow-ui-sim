@@ -29,19 +29,6 @@ pub(super) fn aura_description(spell_id: u32) -> Option<&'static str> {
         .as_deref()
 }
 
-pub(super) fn duration(spell_id: u32) -> Option<f64> {
-    // VERIFIED (R88h270): SpellMisc DurationIndex -> SpellDuration seconds.
-    match spell_id {
-        356995 | 370898 => Some(3.0),                   // SpellDuration row 27
-        207771 => Some(12.0),                           // SpellDuration row 29
-        498 | 205708 => Some(8.0),                      // Misc row 31
-        45438 | 190319 => Some(10.0),                   // Misc row 1
-        41425 | 195181 | 392503 | 404996 => Some(30.0), // Misc row 9
-        183435 => Some(1.0),                            // Misc row 36
-        _ => None,
-    }
-}
-
 pub(super) const FROST_STRIKE_VARIABLES: &[(&str, &str)] = &[
     // SpellXDescriptionVariables 879 links Frost Strike to SpellDescriptionVariables 609.
     ("2hDamage", "$325464s1"),

@@ -365,6 +365,7 @@ class TokenTest(unittest.TestCase):
                 {
                     (999, 0): "missing\t",
                     (998, 0): "missing\t",
+                    (39, 0): "lasts\td=60",
                     (39, 1): "level\tlow=8 high=8",
                     (1, 1): "level\tlow=2 high=2",
                 },

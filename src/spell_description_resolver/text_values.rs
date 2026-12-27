@@ -2,7 +2,7 @@
 
 use super::level_amounts::{marker_limits, parse_marker};
 #[cfg(feature = "client-wowforever")]
-use super::{ExpressionFunction, forever_effects, parse_angle_value_token, parse_effect_index};
+use super::{ExpressionFunction, parse_angle_value_token, parse_effect_index};
 use super::{
     Reader, amount_text, average, effect_amount, effect_limits, evaluate_number_expression,
     format_tooltip_value, is_amount, named_variable_value, parse_effect_token, parse_number_prefix,
@@ -224,9 +224,7 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
             get_global_string("SPELL_DURATION_UNTIL_CANCELLED")?.to_string()
         }
         #[cfg(feature = "client-wowforever")]
-        Some('d') if forever_effects::is_duration_token(spell_id, token) => {
-            forever_duration_text(value)
-        }
+        Some('d') => forever_duration_text(value),
         Some('t') => amount_text::period_text(value),
         Some('a' | 'A') => value.trunc().to_string(),
         Some('W' | 'f') => format!("{value:.1}"),

@@ -233,6 +233,17 @@ pub(crate) fn has_no_end(spell_id: u32) -> bool {
     spell_mark(spell_id) == Some("endless")
 }
 
+/// The duration, in seconds, of a spell that a raw text names. 0 for a spell without an end; none for a spell
+/// without a row.
+pub(crate) fn duration(spell_id: u32) -> Option<f64> {
+    let (kind, fields) = AmountKey::Effect(spell_id, 0).row()?;
+    match kind {
+        "endless" => Some(0.0),
+        "lasts" => Some(f64::from(fields.number("d"))),
+        _ => None,
+    }
+}
+
 /// The kind of the row for the whole spell.
 fn spell_mark(spell_id: u32) -> Option<&'static str> {
     Some(AmountKey::Effect(spell_id, 0).row()?.0)

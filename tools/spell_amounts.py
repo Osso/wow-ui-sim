@@ -395,8 +395,7 @@ class SpellAmounts:
         """Only the numbered rows that `texts` show, the rows of the effects, and their curves."""
         shown = {int(number) for text in texts for number in re.findall(r"\$#(\d+)", text)}
         rows = "".join(f"{number}\t{row}\n" for row, number in self.rows.items() if number in shown)
-        effects = sorted(self.effect_rows.items())
-        rows += "".join(f"{spell}.{effect}\t{row}\n" for (spell, effect), row in effects)
+        rows += effect_text(self.effect_rows)
         (output / f"{self.client}-amounts.tsv").write_text(rows)
         used = set(re.findall(r"(?:curve|multiplier)=(\S+)", rows))
         names = [name for name in sorted(self.curves) if name in used or name.split(".")[0] in used]
@@ -410,6 +409,10 @@ class SpellAmounts:
             minimum, maximum, last_level = cast_times(scaling)
             if maximum and last_level > 1 and minimum != maximum:
                 yield f"{spell}\t\tcast={minimum},{maximum},{last_level}\n"
+
+
+def effect_text(effect_rows):
+    return "".join(f"{spell}.{effect}\t{row}\n" for (spell, effect), row in sorted(effect_rows.items()))
 
 
 def row_text(kind, fields):

@@ -12,8 +12,6 @@ use unread_tokens::Failures;
 pub(crate) mod amount_text;
 pub(crate) mod client_buffer;
 mod conditions;
-#[cfg(feature = "client-wowforever")]
-mod forever_effects;
 mod level_amounts;
 mod references;
 #[cfg(feature = "retail-12-1-5")]
@@ -356,7 +354,7 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
 
 fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     Some(match kind {
-        'd' => spell_duration_value(spell_id)?,
+        'd' => crate::spell_amounts::duration(spell_id)?,
         'a' | 'A' | 't' | 'f' | 'F' => effect_field(spell_id, index, kind)?,
         'x' => spell_count(spell_id, index),
         // VERIFIED (answer 323): `$w` and `$signw` are whole, .5 away from zero, also in `${...}`.
@@ -410,22 +408,6 @@ fn effect_limits(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<
         return Some((amount, amount));
     }
     sim.amount(AmountKey::Effect(spell_id, index), kind)
-}
-
-/// Duration seconds, or None on Forever when unmodelled (token drops
-/// instead of rendering `0`). Retail keeps its established default.
-fn spell_duration_value(spell_id: u32) -> Option<f64> {
-    if crate::spell_amounts::has_no_end(spell_id) {
-        return Some(0.0);
-    }
-    #[cfg(feature = "client-wowforever")]
-    if ACTIVE == ClientProfile::WowForever
-        && forever_effects::duration(spell_id).is_none()
-        && !existing_spell_duration_evidence(spell_id)
-    {
-        return None;
-    }
-    Some(spell_duration(spell_id))
 }
 
 /// The seconds of `$t`, the yards of `$a` and `$A` (answer 366, c) or the chain amplitude of `$f` and `$F`
@@ -569,56 +551,6 @@ fn retail_text_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Optio
         (132403, 1 | 2) => 160.0,
         _ => return None,
     })
-}
-
-fn spell_duration(spell_id: u32) -> f64 {
-    #[cfg(feature = "retail-12-1-5")]
-    if let Some(seconds) = retail_effects::duration(spell_id) {
-        return seconds;
-    }
-    #[cfg(feature = "client-wowforever")]
-    if let Some(seconds) = forever_effects::duration(spell_id) {
-        return seconds;
-    }
-    existing_spell_duration(spell_id)
-}
-
-fn existing_spell_duration(spell_id: u32) -> f64 {
-    match spell_id {
-        // R88h267 VERIFIED (70391): 642 uses duration row 31 (8s); the named
-        // Forbearance spell 25771 uses duration row 9 (30s).
-        25771 => 30.0,
-        642 => 8.0,
-        853 => 6.0,
-        62124 => 6.0,
-        31935 => 3.0,
-        198013 => 2.0,
-        26573 => 12.0,
-        31850 => 8.0,
-        132403 => 4.5,
-        209388 => 8.0,
-        184662 => 15.0,
-        86659 => 8.0,
-        _ => 0.0,
-    }
-}
-
-#[cfg(feature = "client-wowforever")]
-fn existing_spell_duration_evidence(spell_id: u32) -> bool {
-    matches!(
-        spell_id,
-        642 | 853
-            | 86659
-            | 132403
-            | 184662
-            | 198013
-            | 209388
-            | 25771
-            | 26573
-            | 31850
-            | 31935
-            | 62124
-    )
 }
 
 fn spell_count(spell_id: u32, effect_index: u32) -> f64 {
@@ -997,6 +929,24 @@ mod tests {
         assert!(resolve_spell_description(&sim, 49998).contains("heals you for 20% of the damage"));
         let effigy = resolve_spell_description(&sim, 132578);
         assert!(effigy.contains("dealing 0 damage over until cancelled. Lasts for 45 sec."));
+    }
+
+    /// `SpellMisc` and `SpellDuration` of each client. A spell without a row keeps no number, not a 0.
+    #[test]
+    fn a_duration_is_the_one_of_the_client() {
+        let (stun, forbearance) = match ACTIVE {
+            ClientProfile::Retail | ClientProfile::Ptr => ("6", "30"),
+            ClientProfile::Mists => ("6", "60"),
+            ClientProfile::Wrath => ("3", "120"),
+            ClientProfile::WowForever | ClientProfile::Era | ClientProfile::Anniversary => {
+                ("3", "60")
+            }
+        };
+        let sim = SimState::default();
+        let seconds = |text| replace_expression_variables(&Reader::new(&sim), 853, text);
+        assert_eq!(seconds("$d"), stun);
+        assert_eq!(seconds("$25771d"), forbearance);
+        assert_eq!(crate::spell_amounts::duration(1), None);
     }
 
     /// Clean room answer 366, d.
