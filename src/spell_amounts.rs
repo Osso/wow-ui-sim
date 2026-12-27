@@ -148,7 +148,11 @@ pub(crate) fn amount(
     };
     let (low, high) = ((low + bonus) * ticks, (high + bonus) * ticks);
     // Answer 355, 2c: the second variance changes both limits but not their average.
-    let wider = low * fields.number("wider") * 0.5;
+    let wider = if modifiers_apply(fields, power) {
+        low * fields.number("wider") * 0.5
+    } else {
+        0.0
+    };
     Some(match letter {
         'm' => (low - wider, low - wider),
         'M' => (high + wider, high + wider),
@@ -156,9 +160,15 @@ pub(crate) fn amount(
     })
 }
 
+/// Without the modifiers of the player, only an amount of 0 gets the part of the power (answer 355, 4d) and
+/// the second variance (VERIFIED on Retail and PTR, answer 362, a3).
+fn modifiers_apply(fields: Fields, power: Power) -> bool {
+    power.has_modifiers || fields.text("always").is_some()
+}
+
 /// Answer 355, 1: both limits get the same part, after they are rounded.
 fn power_bonus(fields: Fields, power: Power) -> f32 {
-    if !power.has_modifiers && fields.text("always").is_none() {
+    if !modifiers_apply(fields, power) {
         return 0.0;
     }
     let spell_power = if fields.text("heal").is_some() {

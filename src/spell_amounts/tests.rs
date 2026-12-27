@@ -75,12 +75,22 @@ mod retail {
     #[test]
     fn the_second_variance_makes_the_two_limits_wider() {
         let unit = SimState::default().player;
-        let of = |letter| limits_of(AmountKey::Effect(133651, 1), letter, player(90), &unit);
-        let (low, high) = of('s');
+        let of = |letter, has_modifiers| {
+            let power = Power {
+                player: &unit,
+                has_modifiers,
+            };
+            amount(AmountKey::Effect(133651, 1), letter, player(90), power).expect("amount")
+        };
+        let (low, high) = of('s', true);
         let step = low * 0.05;
         assert!(step > 0.0);
-        assert_near(of('m').0, low - step);
-        assert_near(of('M').1, high + step);
+        assert_near(of('m', true).0, low - step);
+        assert_near(of('M', true).1, high + step);
+        // Answer 362, a3: not for a link or for the aura of another unit.
+        let (low, high) = of('s', false);
+        assert_eq!(of('m', false).0, low);
+        assert_eq!(of('M', false).1, high);
     }
 
     /// Answer 322, D: the row stops at level 20.
