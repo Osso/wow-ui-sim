@@ -584,11 +584,10 @@ fn display_value_token(
     token: &str,
     last: &mut f64,
 ) -> Option<(String, usize)> {
-    if let Some((text, consumed)) = parse_plural_token(token, *last) {
-        return Some((text, consumed));
+    if let Some(display) = parse_plural_token(token, *last) {
+        return Some(display);
     }
-    // INFERRED (R88h212): the `$z` destination token resolves to the live bind location. The
-    // plural `$l`/`$L` branch below stays Forever-gated.
+    // INFERRED (R88h212): the `$z` destination token resolves to the live bind location.
     if let Some(display) = display_bind_location_token(sim, token) {
         return Some(display);
     }
