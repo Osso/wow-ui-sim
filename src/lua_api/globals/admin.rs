@@ -175,11 +175,6 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = register_admin_login_services(builder)?;
     let builder = super::real::release_timer::register_admin(builder)?;
     let builder = super::real::death_release::register_admin(builder)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     let builder = super::real::player_actions::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = super::real::guild_membership::register_admin(builder)?;

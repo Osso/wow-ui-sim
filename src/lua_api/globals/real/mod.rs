@@ -299,11 +299,6 @@ pub(crate) mod performance_observations;
 pub mod pet_bar;
 pub(crate) mod pet_spell_book;
 pub mod pet_stats;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) mod player_actions;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod player_facing;
