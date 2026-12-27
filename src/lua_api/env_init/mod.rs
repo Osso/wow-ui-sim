@@ -266,8 +266,7 @@ fn register_profile_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "retail-12-1-0")]
     crate::ptr::compat_bootstrap::init(lua)?;
     if crate::lua_api::addon_modules::enabled() {
-        let publish_require = crate::lua_api::addon_modules::publishes_require();
-        crate::lua_api::addon_modules::initialize(lua.state_mut(), publish_require)?;
+        crate::lua_api::addon_modules::initialize(lua.state_mut())?;
     }
     #[cfg(feature = "client-wowforever")]
     rilua::table_security::register_table_security(lua)?;
@@ -485,7 +484,7 @@ fn taint_calling_frame(state: &mut LuaState, taint: &str) {
 }
 
 /// Nil WoW-forbidden globals from `_G`: the filesystem / module
-/// loaders (`dofile`, `loadfile`, and non-Forever `require`), the bytecode dumper
+/// loaders (`dofile`, `loadfile`, `require`), the bytecode dumper
 /// (`string.dump`), and the process-global RNG seeder
 /// (`math.randomseed`).
 ///
@@ -496,12 +495,9 @@ fn taint_calling_frame(state: &mut LuaState, taint: &str) {
 /// Covered by `tests/sandbox_dangerous_globals.rs`.
 fn remove_sandbox_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     use rilua::LuaApiMut;
-    for name in ["dofile", "loadfile"] {
+    for name in ["dofile", "loadfile", "require"] {
         LuaApiMut::set_global_val(lua, name, rilua::Val::Nil)?;
     }
-    // Forever's require imports completed addon modules; it is not a filesystem loader.
-    #[cfg(not(feature = "client-wowforever"))]
-    LuaApiMut::set_global_val(lua, "require", rilua::Val::Nil)?;
     // `string` and `math` are shared tables: secureenv's shallow copy
     // holds the same reference. Niling a field would mutate both. Swap
     // `_G.string` and `_G.math` for fresh shallow copies minus the

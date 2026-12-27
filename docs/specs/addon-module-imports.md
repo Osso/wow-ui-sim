@@ -1,6 +1,6 @@
 # Addon module imports
 
-World of Warcraft: Forever 1.60.1 Beta exposes `require(moduleName)` as an import of an already-finished addon Lua file, not a filesystem or package loader. The `require` source contract is Warcraft Wiki revision 6879760. The PTR and Forever `import` callable reuses simulator compatibility policy, not an established native `import=require` contract; implementation notes live in [addon module imports](../wiki/systems/addon-module-imports.md).
+PTR and World of Warcraft: Forever have `import(moduleName)`: it returns the value of an already-finished addon Lua file. It is no filesystem or package loader. The path and dependency rules come from Warcraft Wiki revision 6879760, which gives this contract for a Forever `require`. The Forever 1.60.1.70707 image does not contain the name `require` (VERIFIED, answer 374), so the simulator has only `import`. That `import` obeys the rules of the wiki page is INFERRED; implementation notes live in [addon module imports](../wiki/systems/addon-module-imports.md).
 
 ## What it must do
 
@@ -28,7 +28,7 @@ World of Warcraft: Forever 1.60.1 Beta exposes `require(moduleName)` as an impor
 
 ### Forever import binding (simulator compatibility policy)
 
-- [x] Expose global `import` on Forever before secure-environment copying, through the same direct Rust completed-module backend as `require`; preserve the existing `require` contract. Other-profile absence remains a separate gate below.
+- [x] Expose global `import` on Forever before secure-environment copying with the completed-module backend. Other-profile absence remains a separate gate below.
 - [x] Return the same completed table to insecure and secure addon consumers, preserving callable members and single file execution; reject unfinished/failed/missing/non-TOC modules and undeclared dependencies without autoload or host-package fallback.
 
 These executed Forever requirements reuse simulator policy justified by vendor `import('.Utility')` after the TOC-loaded `Utility.lua` returns a table. Native import/require semantics, identity, grammar and error parity remain UNKNOWN.
@@ -43,8 +43,9 @@ PTR's pinned 12.1.7.70493 `Blizzard_GamepadSmartNavigation.toc:6` loads `Utility
 
 ### Profile isolation
 
-- [x] Publish `import` in both PTR and Forever environments; preserve their existing `require` surfaces (completed-module lookup on Forever, restricted insecure lookup on PTR).
-- [ ] Keep `import` absent and preserve `require` on the five unsupported profiles. The gate and tests exist, but their runtime absence selectors were not executed in this cycle.
+- [x] Publish `import` in both PTR and Forever environments.
+- [ ] `require` is absent in both environments of each client except the secure one of Wrath, whose native list is UNKNOWN.
+- [ ] Keep `import` absent on the five unsupported profiles. The gate and tests exist, but their runtime absence selectors were not executed in this cycle.
 
 Pure resolver tests cover path/dependency requirements; actual-rilua unit tests cover registry/value/provenance requirements. Grouped integration tests exercise the real TOC/XML loader, delayed/coroutine imports, dynamic chunks, secure environments, addon varargs and existing peer-file taint behavior. Current original-consumer execution and seven-profile compilation are recorded in the [PTR checkpoint](../wiki/systems/addon-module-imports.md#ptr-original-consumers--2026-10-25); unsupported-profile runtime isolation remains unverified.
 
@@ -57,12 +58,12 @@ Pure resolver tests cover path/dependency requirements; actual-rilua unit tests 
 ## Implementation inventory
 
 - `crates/sim-addon-source/src/` — file identity, logical path and direct-dependency resolver, load attempts and prototype-identity caller provenance.
-- `src/lua_api/addon_modules.rs` — completed values, GC roots, and direct Rust Forever `require` and PTR/Forever `import` installation seam; ACTIVE gates publication and completion tracking.
+- `src/lua_api/addon_modules.rs` — completed values, GC roots, and PTR/Forever `import` installation seam; ACTIVE gates publication and completion tracking.
 - `src/lua_api/env.rs` — per-VM module metadata; module values and source closures are rooted in the Lua registry.
 - `src/lua_api/mod.rs` — declares `addon_modules`; internal VM context re-export used by `addon_modules` on every profile; it does not publish Lua globals.
 - `src/loader/lua_file.rs` — registers compiled-file provenance and publishes the existing execution helper's first return only after success.
 - `src/loader/addon.rs` — loads files from the selected TOC source rather than substituting a same-named repository-local file.
-- `src/lua_api/env_init/mod.rs` — installs PTR/Forever imports before secure-environment copying and preserves non-Forever `require` sandbox behavior.
+- `src/lua_api/env_init/mod.rs` — installs PTR/Forever imports before secure-environment copying.
 - `src/client_profile.rs` — selects the distinct Forever profile and interface version.
 
 ## Tests asserting this spec
@@ -71,7 +72,7 @@ Pure resolver tests cover path/dependency requirements; actual-rilua unit tests 
 - `src/lua_api/addon_modules.rs` — actual-rilua tests for completed values/GC identity and stack restoration, load boundaries, delayed/escaped closures, direct dependencies, spoofed dynamic sources, nearest dynamic origins, failed loads/replacement, non-reexecution and VM isolation.
 
 - `tests/ptr_module_import.rs` — original selected SmartNavigation/Debug closure, original Utility identity/GC and real button-group changes, missing absolute lookup, and on-disk non-TOC rejection followed by completed-file success in a fresh environment. Each selector rejects constant/no-op import producers independently.
-- `tests/addon_require.rs` — current Forever loader-boundary tests, including TOC dependencies, XML files, values, failed/self/forward imports and caller provenance.
+- `tests/addon_import.rs` — current Forever loader-boundary tests, including TOC dependencies, XML files, values, failed/self/forward imports and caller provenance.
 - `tests/forever_bug_capture.rs` — absolute local TOC loading followed by real error-capture consumers; requires the local BugGrabber/BugSack sources.
 - `tests/sandbox_dangerous_globals.rs` — profile-specific global/secure-environment exposure and absence of host package loading.
 - `tests/wowforever_profile.rs` — distinct profile identity, client paths, TOC routing and build information.

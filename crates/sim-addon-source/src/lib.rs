@@ -2,7 +2,7 @@
 //! a Lua caller came from.
 //!
 //! The host owns Lua values and GC roots, selects the client profile, and
-//! publishes the `import` and `require` functions.
+//! publishes the `import` function.
 
 mod caller;
 mod import;

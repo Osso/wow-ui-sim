@@ -73,13 +73,13 @@ mod forever {
                     (
                         "SmartNavigation.lua",
                         r#"
-                        assert(rawequal(import, require), 'module surfaces must share the direct callable')
+                        assert(require == nil, 'answer 374: the client has no require')
                         local Utility = import('.Utility')
                         local _, private = ...
                         private.utility = Utility
                         assert(Utility.Add(7, 11) == 18)
                         assert(Utility.secure == issecure())
-                        assert(rawequal(Utility, require('.Utility')))
+                        assert(Utility == import('.Utility'))
                         "#,
                     ),
                     (
@@ -87,7 +87,7 @@ mod forever {
                         r#"
                         local Utility = import('.Utility')
                         local _, private = ...
-                        assert(rawequal(Utility, private.utility))
+                        assert(Utility == private.utility)
                         assert(Utility.Add(19, 23) == 42)
                         assert(Utility.calls == 2 and private.utilityRuns == 1)
                         assert(Utility.secure == issecure())
@@ -98,7 +98,7 @@ mod forever {
             addons.check(&format!(
                 "local value = import('{name}.Utility'); \
                  assert(value.calls == 2); \
-                 assert(rawequal(value, require('{name}.Utility')))"
+                 assert(value == import('{name}.Utility'))"
             ));
         }
     }
@@ -217,7 +217,7 @@ mod forever {
         let addons = Addons::new();
         addons.load("MainlineDependency", "", &[("Value.lua", "return 17")]);
         let toc = addons.write("AnnotatedFamily", "", &[
-            ("Mainline/Base.lua", "AnnotationValue = require('MainlineDependency.Value'); AnnotationOrder = 'base'"),
+            ("Mainline/Base.lua", "AnnotationValue = import('MainlineDependency.Value'); AnnotationOrder = 'base'"),
             ("Camelot/Override.lua", "assert(AnnotationValue == 17); AnnotationValue = 29; AnnotationOrder = AnnotationOrder .. ',camelot'"),
             ("Classic.lua", "error('classic file must not load')"),
             ("Standard.lua", "error('standard file must not load')"),
@@ -265,15 +265,15 @@ mod forever {
                 (
                     "Check.lua",
                     r#"
-                assert(require('ExampleAddon.Empty') == nil)
-                assert(require('ExampleAddon.False') == false)
-                assert(require('ExampleAddon.Number') == 37)
-                assert(require('ExampleAddon.Text') == 'module value')
-                local first = require('ExampleAddon.Object')
+                assert(import('ExampleAddon.Empty') == nil)
+                assert(import('ExampleAddon.False') == false)
+                assert(import('ExampleAddon.Number') == 37)
+                assert(import('ExampleAddon.Text') == 'module value')
+                local first = import('ExampleAddon.Object')
                 first.value = 23
-                assert(rawequal(first, require('ExampleAddon.Object')))
-                assert(require('ExampleAddon.Object').value == 23)
-                assert(require('ExampleAddon.Function')() == 41)
+                assert(rawequal(first, import('ExampleAddon.Object')))
+                assert(import('ExampleAddon.Object').value == 23)
+                assert(import('ExampleAddon.Function')() == 41)
                 assert(ModuleRuns == 1)
                 ModuleValuesChecked = true
             "#,
@@ -282,16 +282,16 @@ mod forever {
         );
         addons.check("assert(ModuleValuesChecked)");
         addons
-            .check("collectgarbage('collect'); assert(require('ExampleAddon.Object').value == 23)");
+            .check("collectgarbage('collect'); assert(import('ExampleAddon.Object').value == 23)");
     }
 
     #[test]
-    fn unfinished_and_absent_files_do_not_load_on_require() {
+    fn unfinished_and_absent_files_do_not_load_on_import() {
         let addons = Addons::new();
         addons.load("Ordering", "", &[
             ("First.lua", r#"
                 for _, name in ipairs({'Ordering.First', 'Ordering.Later', 'Ordering.Absent'}) do
-                    local ok, err = pcall(require, name)
+                    local ok, err = pcall(import, name)
                     assert(not ok and string.find(err, 'Invalid import: No module with that name exists', 1, true))
                 end
                 assert(LaterRuns == nil)
@@ -299,7 +299,7 @@ mod forever {
             "#),
             ("Later.lua", "LaterRuns = (LaterRuns or 0) + 1; return 13"),
         ]);
-        addons.check("assert(OrderChecked and LaterRuns == 1 and require('Ordering.Later') == 13)");
+        addons.check("assert(OrderChecked and LaterRuns == 1 and import('Ordering.Later') == 13)");
     }
 
     #[test]
@@ -310,10 +310,10 @@ mod forever {
             ("UI/Panel.lua", "return 'panel'"),
             ("Core/Logging.lua", r#"
                 function DelayedModuleImports()
-                    assert(require('.Startup') == 'startup')
-                    assert(require('..UI.Panel') == 'panel')
+                    assert(import('.Startup') == 'startup')
+                    assert(import('..UI.Panel') == 'panel')
                     local ok, err = pcall(function()
-                        return require('...ExampleLibrary.Formatting.Text')
+                        return import('...ExampleLibrary.Formatting.Text')
                     end)
                     assert(not ok and string.find(err, 'Invalid import: Relative imports may only be used within the same addon', 1, true))
                     return true
@@ -346,7 +346,7 @@ mod forever {
                 &[(
                     "Read.lua",
                     r#"
-                local value = require('ExampleLibrary.Formatting.Text')
+                local value = import('ExampleLibrary.Formatting.Text')
                 assert(value.prefix == 'ok')
             "#,
                 )],
@@ -364,13 +364,13 @@ mod forever {
             &[(
                 "Read.lua",
                 r#"
-            function MiddleImport() return require('Library.Value') end
+            function MiddleImport() return import('Library.Value') end
         "#,
             )],
         );
         addons.load("Outer", "## Dep: Middle", &[("Read.lua", r#"
             function OuterImport()
-                local ok, err = pcall(function() return require('Library.Value') end)
+                local ok, err = pcall(function() return import('Library.Value') end)
                 assert(not ok and string.find(err, 'Invalid import: Modules from other addons may only be imported if the calling addon has a direct dependency on the addon being imported', 1, true))
                 assert(MiddleImport() == 29)
             end
@@ -384,12 +384,12 @@ mod forever {
         addons.load("Library", "", &[("Value.lua", "return 43")]);
         addons.load("NoDependency", "", &[("Dynamic.lua", r#"
             function DynamicModuleImports()
-                local normal = assert(loadstring("return require('Library.Value')"))
-                local renamed = assert(loadstring("return require('Library.Value')", '@Interface/AddOns/NoDependency/Dynamic.lua'))
+                local normal = assert(loadstring("return import('Library.Value')"))
+                local renamed = assert(loadstring("return import('Library.Value')", '@Interface/AddOns/NoDependency/Dynamic.lua'))
                 assert(normal() == 43 and renamed() == 43)
             end
         "#)]);
-        addons.check("DynamicModuleImports(); assert(require('Library.Value') == 43)");
+        addons.check("DynamicModuleImports(); assert(import('Library.Value') == 43)");
     }
 
     #[test]
@@ -410,7 +410,7 @@ mod forever {
         .unwrap();
         std::fs::write(
             toc.parent().unwrap().join("Read.lua"),
-            "assert(require('.Data').answer == 47); XmlImportChecked = true",
+            "assert(import('.Data').answer == 47); XmlImportChecked = true",
         )
         .unwrap();
         load_addon(&addons.env.loader_env(), &toc).unwrap();
@@ -428,12 +428,12 @@ mod forever {
             "#),
             ("Core/Export.lua", r#"
                 local name, private = ...
-                local value = require('.Value')
+                local value = import('.Value')
                 assert(value.owner == name, 'module addon name changed')
                 assert(value.private == private, 'module private table changed')
                 assert(value.insecure == not issecure(), 'module taint differs from peer file')
                 function CoroutineImport()
-                    local thread = coroutine.create(function() return require('.Value').private.answer end)
+                    local thread = coroutine.create(function() return import('.Value').private.answer end)
                     local ok, answer = coroutine.resume(thread)
                     assert(ok and answer == 53)
                 end
@@ -452,11 +452,11 @@ mod forever {
                 ("Value.lua", "return { answer = 59 }"),
                 (
                     "Read.lua",
-                    "assert(require('.Value').answer == 59); return require('.Value')",
+                    "assert(import('.Value').answer == 59); return import('.Value')",
                 ),
             ],
         );
-        addons.check("assert(require('Blizzard_ModuleFixture.Value').answer == 59)");
+        addons.check("assert(import('Blizzard_ModuleFixture.Value').answer == 59)");
     }
 
     #[test]
@@ -465,10 +465,8 @@ mod forever {
         let toc = addons.write("Broken", "", &[("Bad.lua", "error('module failure')")]);
         let _ = load_addon(&addons.env.loader_env(), &toc);
         addons.check(r#"
-            for _, lookup in ipairs({require, import}) do
-                local ok, err = pcall(lookup, 'Broken.Bad')
-                assert(not ok and string.find(err, 'Invalid import: No module with that name exists', 1, true))
-            end
+            local ok, err = pcall(import, 'Broken.Bad')
+            assert(not ok and string.find(err, 'Invalid import: No module with that name exists', 1, true))
         "#);
     }
 }
