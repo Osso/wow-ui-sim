@@ -523,10 +523,11 @@ fn test_auction_house_frame_is_load_on_demand() {
 #[test]
 fn test_minimap_retired_texture_method_surface_follows_epoch() {
     let env = env();
-    #[cfg(not(feature = "retail-12-0-7"))]
-    let expected = "function";
-    #[cfg(feature = "retail-12-0-7")]
-    let expected = "nil";
+    let absent = cfg!(any(
+        feature = "retail-12-0-7",
+        feature = "client-wowforever"
+    ));
+    let expected = if absent { "nil" } else { "function" };
     for method in [
         "SetBlipTexture",
         "SetIconTexture",

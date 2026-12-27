@@ -313,7 +313,7 @@ macro_rules! build_empty_sim_state {
             social_queue: Default::default(),
             #[cfg(not(feature = "client-wrath"))]
             party_invite_confirmations: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(black_market_api)]
             black_market: Default::default(),
             #[cfg(feature = "retail-12-1-5")]
             talking_head: Default::default(),
@@ -1479,8 +1479,6 @@ macro_rules! build_empty_sim_state {
             totem_slots: vec![None; 4],
             totem_cannot_dismiss: BTreeSet::new(),
             death_release: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever",
-                feature = "client-wrath"))]
             player_actions: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_guild_invite: None,

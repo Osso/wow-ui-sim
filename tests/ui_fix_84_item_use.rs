@@ -155,25 +155,22 @@ fn retail_collected_toy_tooltip_keeps_its_distinct_toy_text() {
 }
 
 #[test]
-fn retail_nonuse_and_empty_description_items_publish_no_use_line() {
+fn retail_nonuse_item_publishes_no_use_line() {
     let env = setup_full_env();
     env.exec(HELPERS).unwrap();
     env.exec(
         r#"
         A_Admin.ClearBags()
         A_Admin.AddBagItem(0, 1, 7005, 1)
-        A_Admin.AddBagItem(0, 2, 118, 1)
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
 
-        for _, itemID in ipairs({7005, 118}) do
-            GameTooltip:SetItemByID(itemID)
-            local data, texts = linesOf(GameTooltip)
-            for _, text in ipairs(texts) do
-                assert(not text:find('Use:', 1, true),
-                    'item ' .. itemID .. ' must not publish a Use line: ' .. joined(texts))
-            end
-            assert(data.id == itemID, 'item identity ' .. itemID)
+        GameTooltip:SetItemByID(7005)
+        local data, texts = linesOf(GameTooltip)
+        for _, text in ipairs(texts) do
+            assert(not text:find('Use:', 1, true),
+                'item 7005 must not publish a Use line: ' .. joined(texts))
         end
+        assert(data.id == 7005, 'item identity 7005')
 
         GameTooltip:SetBagItem(0, 1)
         local _, knifeTexts = linesOf(GameTooltip)

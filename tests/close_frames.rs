@@ -22,7 +22,14 @@ fn sent_by_next_pass(env: &WowLuaEnv, code: &str) -> Vec<String> {
     event_log::take(env)
 }
 
-/// What `CloseBankFrame()` sends for an open bank. Mists, Era and Anniversary
+/// The modern clients have no global `CloseBankFrame`.
+const CLOSE_BANK: &str = if cfg!(modern_retail_api) {
+    "C_Bank.CloseBankFrame()"
+} else {
+    "CloseBankFrame()"
+};
+
+/// What `CLOSE_BANK` sends for an open bank. Mists, Era and Anniversary
 /// also end the banker interaction; 12340 has no event for that.
 fn bank_close_events() -> &'static [&'static str] {
     if cfg!(any(
@@ -54,11 +61,15 @@ fn tabard_close_events(interaction: i32) -> Vec<String> {
 #[test]
 fn close_bank_frame_clears_flag_and_fires_bankframe_closed() {
     let env = env();
-    env.state().borrow_mut().bank_frame_open = true;
-    assert_eq!(
-        sent_by_next_pass(&env, "CloseBankFrame()"),
-        bank_close_events()
-    );
+    env.state().borrow_mut().bank_frame_open = !cfg!(modern_retail_api);
+    // An open bank of the modern clients is a bank type that the player can view.
+    #[cfg(modern_retail_api)]
+    env.exec("A_Admin.SetBankViewableTypes({Enum.BankType.Character})")
+        .unwrap();
+    assert_eq!(sent_by_next_pass(&env, CLOSE_BANK), bank_close_events());
+    #[cfg(modern_retail_api)]
+    env.exec("assert(not C_Bank.AreAnyBankTypesViewable())")
+        .unwrap();
     assert!(!env.state().borrow().bank_frame_open);
 }
 
@@ -179,23 +190,22 @@ fn close_pet_stables_fires_pet_stable_closed() {
 }
 
 /// Mists 5.5.4 closes only while the banker interaction is active (clean-room
-/// VERIFIED; the other classic clients follow it).
+/// VERIFIED); the other clients follow it (INFERRED).
 #[test]
-fn close_already_closed_bank_frame_fires_only_on_modern_clients() {
+fn close_already_closed_bank_frame_sends_nothing() {
     let env = env();
-    let classic = cfg!(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ));
-    let (close, expected): (&str, &[&str]) = if classic {
-        ("CloseBankFrame()", &[])
-    } else {
-        ("C_Bank.CloseBankFrame()", &["BANKFRAME_CLOSED"])
-    };
-    assert_eq!(sent_by_next_pass(&env, close), expected);
+    assert!(sent_by_next_pass(&env, CLOSE_BANK).is_empty());
     assert!(!env.state().borrow().bank_frame_open);
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn close_of_an_open_modern_bank_sends_bankframe_closed_once() {
+    let env = env();
+    env.exec("A_Admin.SetBankViewableTypes({Enum.BankType.Character})")
+        .unwrap();
+    let close = "C_Bank.CloseBankFrame() C_Bank.CloseBankFrame()";
+    assert_eq!(sent_by_next_pass(&env, close), ["BANKFRAME_CLOSED"]);
 }
 
 #[test]

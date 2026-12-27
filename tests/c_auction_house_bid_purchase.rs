@@ -368,7 +368,9 @@ fn confirm_events(env: &WowLuaEnv, quantity: i32) -> String {
             frame:RegisterEvent(event)
         end
         frame:SetScript("OnEvent", function(_, ...)
-            events[#events + 1] = strjoin(" ", tostringall(...))
+            local values = {{ ... }}
+            for index = 1, #values do values[index] = tostring(values[index]) end
+            events[#events + 1] = table.concat(values, " ")
         end)
         C_AuctionHouse.ConfirmCommoditiesPurchase(14342, {quantity})
         return table.concat(events, "\n")

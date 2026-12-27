@@ -69,6 +69,8 @@ pub(super) fn register_pet_info_surface(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_c_tooltip_info(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_TooltipInfo")?;
+    #[cfg(feature = "client-ptr")]
+    crate::c_api::c_tooltip_info_aura_instance::link_ptr_secure_table(state, table_ref)?;
     register_mainline_tooltip_info(state, table_ref)?;
     register_tooltip_loot_info(state, table_ref)?;
     register_socketed_relic_tooltip_info(state, table_ref)?;

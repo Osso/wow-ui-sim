@@ -731,9 +731,10 @@ fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
 #[test]
 fn test_set_spell_by_id_replaces_armor_placeholder_for_shield_of_the_righteous() {
     let env = env_with_owned_tooltip();
-    let expected_armor: i32 = env
+    let armor: i32 = env
         .eval("local str = UnitStat('player', 1); return math.floor(str * 1.60 + 0.5)")
         .unwrap();
+    let expected_armor = shown_number(armor.into());
 
     env.exec("GameTooltip:SetSpellByID(53600)").unwrap();
 

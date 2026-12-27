@@ -75,6 +75,8 @@ tooltip_selection_getters_fixture! {
         "#).unwrap();
     }
 
+    // The client tables of Forever have no artifact and none of its spells.
+    #[cfg(not(feature = "client-wowforever"))]
     #[test]
     fn tooltip_hyperlink_r82_apower_rank_colour_uses_adjusted_bonus() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -100,6 +102,8 @@ tooltip_selection_getters_fixture! {
         "#).unwrap();
     }
 
+    // The client tables of Forever have no conduit and none of its spells.
+    #[cfg(not(feature = "client-wowforever"))]
     #[test]
     fn tooltip_hyperlink_r82_conduit_clamps_rank_and_suppresses_soulbound() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();

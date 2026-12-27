@@ -219,7 +219,11 @@ fn a_cast_time_grows_with_the_level_of_the_player() {
         "#,
         );
     }
-    run(&env, "A_Admin.SetPlayerLevel(10) CastSpellByID(635)");
+    // A new level gives the spells of the class again, without the spell learned above.
+    run(
+        &env,
+        "A_Admin.SetPlayerLevel(10) A_Admin.LearnSpell(635) CastSpellByID(635)",
+    );
     assert_eq!(casting_spell(&env), Some(635));
     run(&env, "assert(castSpan() == 1973, castSpan())");
 }

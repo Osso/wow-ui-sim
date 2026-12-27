@@ -146,6 +146,7 @@ fn the_range_of_a_book_item_is_the_range_of_its_spell() {
             local item = C_SpellBook.IsSpellBookItemInRange(slot, bank, unit)
             assert(spell == value and item == value, tostring(spell) .. " " .. tostring(item))
         end
+        A_Admin.SetPartySize(1)
         SetModifiedClick("SELFCAST", "ALT")
         C_CVar.SetCVar("autoSelfCast", "1")
         A_Admin.SetSpellInRange(19750, "player", true)

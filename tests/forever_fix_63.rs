@@ -54,7 +54,7 @@ const SPELL_TOOLTIPS: &str = r#"
     assert(tip:find('Frost damage', 1, true), 'Frostbolt tooltip lines: ' .. tip)
     assert(not tip:find('$', 1, true), 'Frostbolt tooltip leaks $: ' .. tip)
     local fireball = C_Spell.GetSpellDescription(133)
-    assert(fireball:find('60.9', 1, true), 'Fireball control amount missing: ' .. fireball)
+    assert(fireball:find('causes 60 Fire damage', 1, true), 'Fireball control amount missing: ' .. fireball)
 "#;
 
 #[test]

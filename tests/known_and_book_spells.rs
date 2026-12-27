@@ -158,6 +158,7 @@ fn a_mount_on_the_action_bar_is_summoned() {
     env.exec(
         r#"
         A_Admin.SetManualClock(1000)
+        C_MountJournal.SetDefaultFilters()
         for index = 1, C_MountJournal.GetNumDisplayedMounts() do
             if C_MountJournal.GetDisplayedMountID(index) == 91 then
                 C_MountJournal.Pickup(index)

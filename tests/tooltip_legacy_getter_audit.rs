@@ -21,6 +21,7 @@ for _, essenceID in ipairs({2, 3}) do
 end
 "#;
 
+#[cfg(not(feature = "client-wowforever"))]
 const ESSENCE_SLOT_ASSERTIONS: &str = r#"
 local previous
 for _, case in ipairs({{0, 2}, {1, 3}}) do
@@ -37,6 +38,7 @@ for _, case in ipairs({{0, 2}, {1, 3}}) do
 end
 "#;
 
+#[cfg(not(feature = "client-wowforever"))]
 const CONDUIT_ASSERTIONS: &str = r#"
 for _, case in ipairs({{5, 1}, {7, 2}}) do
     local direct = C_TooltipInfo.GetConduit(case[1], case[2])
@@ -54,6 +56,7 @@ assert(first.lines[1].leftText ~= second.lines[1].leftText,
     'conduit entries must differ')
 "#;
 
+#[cfg(not(feature = "client-wowforever"))]
 const ENHANCED_CONDUIT_ASSERTIONS: &str = r#"
 for _, case in ipairs({{5, 1}, {7, 2}}) do
     local direct = C_TooltipInfo.GetEnhancedConduit(case[1], case[2])
@@ -199,6 +202,8 @@ fn selected_azerite_essence_getter_publishes_two_supplied_entries() {
     env.exec(ESSENCE_ASSERTIONS).unwrap();
 }
 
+// The client tables of Forever have no azerite essence and none of its spells.
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn selected_azerite_essence_slot_getter_publishes_two_supplied_entries() {
     let env = item_env();
@@ -206,12 +211,16 @@ fn selected_azerite_essence_slot_getter_publishes_two_supplied_entries() {
     env.exec(ESSENCE_SLOT_ASSERTIONS).unwrap();
 }
 
+// The client tables of Forever have no conduit and none of its spells.
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn selected_conduit_getter_publishes_two_catalog_entries() {
     let env = item_env();
     env.exec(CONDUIT_ASSERTIONS).unwrap();
 }
 
+// The client tables of Forever have no conduit and none of its spells.
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn selected_enhanced_conduit_getter_publishes_two_catalog_entries() {
     let env = item_env();

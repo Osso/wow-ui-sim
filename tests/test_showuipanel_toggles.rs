@@ -534,8 +534,10 @@ fn collections_mount_list_count_matches_displayed_mount_count() {
             {
                 let mut state = env.state().borrow_mut();
                 assert!(state.world.mounts.len() >= 2, "two catalog mounts for native fixture");
-                for mount in state.world.mounts.iter_mut().take(2) {
+                // The list has the order of the names.
+                for (mount, name) in state.world.mounts.iter_mut().zip(["Zulu", "Alpha"]) {
                     mount.is_collected = true;
+                    mount.name = name.into();
                 }
                 state.wrath_legacy.eligible_mounts = state.world.mounts.iter().take(2)
                     .map(|mount| mount.mount_id as i32).collect();
