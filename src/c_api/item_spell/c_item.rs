@@ -8,11 +8,15 @@ use super::item_type::equip_location_token;
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{parse_numeric_string, truncate_to_int32};
+use crate::c_api::item_descriptor::{LinkCharacter, ParsedItemLink};
+use crate::c_api::item_location::read_numeric_item_slot;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, ItemKind};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::texture_result::push_texture;
-use crate::lua_api::methods::{borrow_state, create_string, table_get, val_to_string};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, table_get, val_to_string,
+};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -61,9 +65,19 @@ pub(crate) fn parse_item_id_key(state: &LuaState, value: Val) -> Option<u32> {
     parse_item_id_from_val(state, value).map(|id| id as u32)
 }
 
+/// The level and the specialization in the links that the simulator builds.
+const LINK_CHARACTER: LinkCharacter = LinkCharacter {
+    level: 80,
+    specialization: 70,
+};
+
 /// Payload fields after the item ID: enchant, four gems, suffix, unique ID, level, ...
-pub(crate) const DEFAULT_LINK_FIELDS: [i64; 18] =
-    [0, 0, 0, 0, 0, 0, 0, 80, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+pub(crate) const DEFAULT_LINK_FIELDS: [i64; 18] = {
+    let mut fields = [0; 18];
+    fields[7] = LINK_CHARACTER.level as i64;
+    fields[8] = LINK_CHARACTER.specialization as i64;
+    fields
+};
 
 pub(crate) fn item_link_for_id(sim: &SimState, item_id: u32) -> Option<String> {
     item_link_with_fields(sim, item_id, &DEFAULT_LINK_FIELDS)
@@ -78,15 +92,18 @@ pub(crate) fn item_link_with_fields(
     fields: &[i64],
 ) -> Option<String> {
     sim.item_info(item_id)
-        .map(|item| item_link(item, item_id, fields))
+        .map(|item| item_link(item, &item_link_payload(item_id, fields)))
 }
 
-fn item_link(item: &ItemInfo, item_id: u32, fields: &[i64]) -> String {
+/// The new link that the client builds for the item of a link (clean room answer 392, a).
+pub(crate) fn item_link_for_parsed(item: &ItemInfo, parsed: &ParsedItemLink) -> String {
+    item_link(item, &parsed.payload(LINK_CHARACTER))
+}
+
+fn item_link(item: &ItemInfo, payload: &str) -> String {
     format!(
-        "|cnIQ{}:|Hitem:{}|h[{}]|h|r",
-        item.quality,
-        item_link_payload(item_id, fields),
-        item.name
+        "|cnIQ{}:|Hitem:{payload}|h[{}]|h|r",
+        item.quality, item.name
     )
 }
 
@@ -270,7 +287,7 @@ fn c_item_get_item_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
     }
     // INFERRED: R88g9 (native evidence pending). A location table that names
     // no resolvable bag or equipment item publishes nil instead of raising.
-    let slot = crate::c_api::item_location::read_numeric_item_slot(state, location);
+    let slot = read_numeric_item_slot(state, location);
     let item_id = {
         let sim = borrow_state(state)?;
         slot.and_then(|slot| slot.item_id(&sim))
@@ -1154,7 +1171,7 @@ fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
         super::item_info_miss::report_once(state, item_id)?;
         return Ok(0);
     };
-    let link = item_link(item, item_id, &DEFAULT_LINK_FIELDS);
+    let link = item_link(item, &item_link_payload(item_id, &DEFAULT_LINK_FIELDS));
     push_item_identity(state, item, &link, kind);
     push_texture(state, icon_or_question_mark(item.icon_file_data_id));
     state.push(Val::Num(f64::from(item.sell_price)));
@@ -1208,7 +1225,7 @@ fn c_item_get_detailed_item_level_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_item_get_current_item_level(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
-    if let Some(slot) = crate::c_api::item_location::read_numeric_item_slot(state, input) {
+    if let Some(slot) = read_numeric_item_slot(state, input) {
         let level = crate::c_api::item_upgrade_preview::owned_level(&*borrow_state(state)?, slot);
         if let Some(level) = level {
             state.push(Val::Num(f64::from(level)));
@@ -1339,25 +1356,12 @@ fn c_item_get_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_item_get_item_guid(state: &mut LuaState) -> LuaResult<u32> {
     let location = stack_val(state, 1);
-    let bag = match table_get(state, location, "bagID") {
-        Val::Num(value) => value as i32,
-        _ => 0,
+    let guid = match read_numeric_item_slot(state, location) {
+        Some(place) => super::item_guid::item_guid_at(&mut *borrow_state_mut(state)?, place),
+        None => None,
     };
-    let slot = match table_get(state, location, "slotIndex") {
-        Val::Num(value) => value as i32,
-        _ => 0,
-    };
-    let item_id = borrow_state(state)?
-        .inventory()
-        .get_bag_item(bag, slot)
-        .map(|(item_id, _)| item_id);
-    match item_id {
-        Some(item_id) => {
-            let guid = create_string(state, &item_guid_for_bag_slot(bag, slot, item_id));
-            state.push(guid);
-        }
-        None => state.push(Val::Nil),
-    }
+    let guid = guid.map_or(Val::Nil, |guid| create_string(state, &guid));
+    state.push(guid);
     Ok(1)
 }
 

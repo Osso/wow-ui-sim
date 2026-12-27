@@ -23,7 +23,7 @@ pub(crate) use builders::OwnedPresentation;
 pub(crate) use builders::empty_untyped_tooltip;
 pub(crate) use builders::{
     build_item_interaction_cleansing_tooltip, build_quest_party_progress_tooltip,
-    build_unresolved_conversion_item_tooltip, format_text,
+    build_unresolved_conversion_item_tooltip, format_text, name_by_guid,
 };
 use builders::{
     ensure_pet_info_state, get_pet_tamers_for_map, get_spell_for_pet_action, is_pet_action_passive,

@@ -119,7 +119,7 @@ fn read_item(state: &mut LuaState, index: i32, api: Api) -> LuaResult<Comparison
 /// complete native Item GUID grammar and other GUID families are not modeled.
 fn comparison_guid(guid: Option<&str>) -> Option<ItemIdentity> {
     let guid = guid?;
-    if crate::client_profile::ACTIVE.uses_retail_model()
+    if crate::client_profile::ACTIVE.shares_retail_12_api()
         && let Some(id) = crate::c_api::item_spell::item_equip::parse_owned_tooltip_guid(guid)
     {
         return Some(ItemIdentity::Owned(id));

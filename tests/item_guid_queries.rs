@@ -94,6 +94,68 @@ fn item_guid_queries_resolve_the_bag_slot_that_holds_the_item() {
     env.exec(LOCK_REQUESTS).expect("lock requests");
 }
 
+#[test]
+fn a_worn_item_has_a_guid_that_resolves_to_its_slot() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.EquipItem(11, 862)
+        A_Admin.EquipItem(12, 942)
+        local first = C_Item.GetItemGUID({ equipmentSlotIndex = 11 })
+        local second = C_Item.GetItemGUID({ equipmentSlotIndex = 12 })
+        assert(first and second and first ~= second, "each ring has its own GUID")
+        assert(C_Item.GetItemGUID({ equipmentSlotIndex = 11 }) == first, "the GUID is stable")
+        assert(C_Item.GetItemIDByGUID(first) == 862 and C_Item.GetItemIDByGUID(second) == 942)
+        assert(C_Item.GetItemLinkByGUID(second) == GetInventoryItemLink("player", 12))
+        assert(C_Item.IsItemGUIDInInventory(second))
+        assert(C_Item.GetItemLocation(second).equipmentSlotIndex == 12)
+        A_Admin.UnequipItem(12)
+        assert(C_Item.GetItemIDByGUID(second) == nil and C_Item.GetItemIDByGUID(first) == 862)
+        "#,
+    )
+    .expect("GUID of a worn item");
+}
+
+/// Clean room answer 392, a: data of the type Item has one of `guid` and `hyperlink`.
+#[test]
+fn tooltip_data_names_an_owned_item_by_guid_and_another_item_by_link() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(SETUP).expect("bag fixture");
+    env.exec(
+        r#"
+        A_Admin.EquipItem(11, 862)
+        local function checkGuid(data, guid)
+            assert(guid and data.guid == guid and data.hyperlink == nil, tostring(data.guid))
+        end
+        local function checkLink(data, itemID)
+            assert(data.guid == nil and type(data.hyperlink) == "string", tostring(data.guid))
+            assert(data.hyperlink:find("|Hitem:" .. itemID .. ":", 1, true), data.hyperlink)
+        end
+        local wornGUID = C_Item.GetItemGUID({ equipmentSlotIndex = 11 })
+        checkGuid(C_TooltipInfo.GetBagItem(0, 2), WaterGUID)
+        checkGuid(C_TooltipInfo.GetInventoryItem("player", 11), wornGUID)
+        checkGuid(C_TooltipInfo.GetInventoryItemByID(862), wornGUID)
+        checkGuid(C_TooltipInfo.GetItemByGUID(WaterGUID), WaterGUID)
+        checkGuid(C_TooltipInfo.GetItemByGUID(wornGUID), wornGUID)
+        assert(C_TooltipInfo.GetItemByGUID(wornGUID).id == 862)
+
+        checkLink(C_TooltipInfo.GetItemByID(159), 159)
+        checkLink(C_TooltipInfo.GetHyperlink("item:159"), 159)
+        A_Admin.SetMerchantItems({ 6948, 159 })
+        checkLink(C_TooltipInfo.GetMerchantItem(2), 159)
+        local key = C_TooltipInfo.GetItemKey(19168, 40, 0, 0)
+        checkLink(key, 19168)
+        assert(key.overrideItemLevel == 40)
+
+        local given = "item:19168:1:::::::50:2"
+        local new = C_TooltipInfo.GetHyperlink(given).hyperlink
+        assert(new:find("|H" .. given .. ":", 1, true) and new:find("|h[", 1, true), new)
+        "#,
+    )
+    .expect("names of the shown items");
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_item_metadata_and_actions_read_owned_records() {

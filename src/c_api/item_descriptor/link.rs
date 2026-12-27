@@ -19,6 +19,67 @@ pub struct ParsedItemLink {
     pub trailing_scalar: u32,
 }
 
+impl ParsedItemLink {
+    /// The fields of a new link, without the leading `item:`. INFERRED: the suffix, the unique ID
+    /// and the legacy upgrades, which the parser discards, stay empty. The client writes the level
+    /// and the specialization of the character; a link without them gets the values of
+    /// `character`.
+    pub(crate) fn payload(&self, character: LinkCharacter) -> String {
+        let descriptor = &self.descriptor;
+        let mut fields = vec![descriptor.item_id, self.enchant_id];
+        fields.extend(self.socket_item_ids);
+        fields.extend([self.fourth_gem_scalar, 0, 0]);
+        fields.push(nonzero_or(self.link_level, character.level));
+        fields.push(nonzero_or(self.request_context, character.specialization));
+        fields.push(0);
+        push_bonus_fields(&mut fields, descriptor.bonus_context.as_ref());
+        fields.push(descriptor.modifiers.len() as u32);
+        for modifier in &descriptor.modifiers {
+            fields.extend([u32::from(modifier.key), modifier.value]);
+        }
+        for group in &self.socket_bonus_groups {
+            push_counted(&mut fields, group);
+        }
+        let numbers: Vec<_> = fields.into_iter().map(field_text).collect();
+        let trailing = field_text(self.trailing_scalar);
+        format!("{}:{}:{trailing}", numbers.join(":"), self.crafter_guid)
+    }
+}
+
+/// The level and the specialization in the links that the client builds.
+#[derive(Clone, Copy)]
+pub(crate) struct LinkCharacter {
+    pub level: u32,
+    pub specialization: u32,
+}
+
+fn nonzero_or(value: u32, default: u32) -> u32 {
+    if value == 0 { default } else { value }
+}
+
+fn push_bonus_fields(fields: &mut Vec<u32>, context: Option<&ItemBonusContext>) {
+    let Some(context) = context else {
+        fields.extend([0, 0]);
+        return;
+    };
+    fields.push(u32::from(context.creation_context));
+    push_counted(fields, &context.bonus_list_ids);
+}
+
+fn push_counted(fields: &mut Vec<u32>, values: &[u32]) {
+    fields.push(values.len() as u32);
+    fields.extend(values);
+}
+
+/// A zero field is empty.
+fn field_text(value: u32) -> String {
+    if value == 0 {
+        String::new()
+    } else {
+        value.to_string()
+    }
+}
+
 /// Parse the first `item:` link and keep the descriptor's stored bonus/modifier order.
 pub fn parse_item_link(text: &str) -> Option<ParsedItemLink> {
     let payload = text.get(text.find("item:")? + 5..)?;
@@ -212,5 +273,19 @@ mod bounded_tests {
         let link = parse_bounded_item_link("|cnIQ3:|Hitem:211993|h[Catalog helm]|h|r").unwrap();
         assert_eq!(link.descriptor.item_id, 211993);
         assert!(parse_bounded_item_link("item:211993:0:0:0:0:0:0:0:0:0:0:0:30").is_none());
+    }
+
+    #[test]
+    fn new_link_keeps_the_fields_of_the_parsed_link() {
+        let character = LinkCharacter {
+            level: 80,
+            specialization: 70,
+        };
+        let full =
+            "19168:1:2:3:4:5:::50:2::3:2:5809:5810:2:9:70:10:80:2:101:102:1:103::Player-1-ABC:99";
+        let parsed = parse_bounded_item_link(&format!("item:{full}")).unwrap();
+        assert_eq!(parsed.payload(character), full);
+        let short = parse_bounded_item_link("item:19168").unwrap();
+        assert_eq!(short.payload(character), "19168::::::::80:70:::::::::");
     }
 }
