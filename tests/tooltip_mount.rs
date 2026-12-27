@@ -26,7 +26,13 @@ fn c_tooltip_info_mount_by_spell_id_uses_seeded_mount_state() {
 #[test]
 fn game_tooltip_set_mount_by_spell_id_populates_mount_lines() {
     let env = env();
-    env.exec("GameTooltip:SetMountBySpellID(72286)").unwrap();
+    let (spell_id, name) = if cfg!(feature = "client-wowforever") {
+        (23338, "Swift Stormsaber")
+    } else {
+        (72286, "Invincible")
+    };
+    env.exec(&format!("GameTooltip:SetMountBySpellID({spell_id})"))
+        .unwrap();
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
@@ -34,5 +40,5 @@ fn game_tooltip_set_mount_by_spell_id_populates_mount_lines() {
         .tooltips
         .get(&gt_id)
         .expect("tooltip data should exist");
-    assert_eq!(tooltip.lines[0].left_text, "Invincible");
+    assert_eq!(tooltip.lines[0].left_text, name);
 }

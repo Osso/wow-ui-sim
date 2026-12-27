@@ -7,6 +7,8 @@ use std::collections::HashMap;
 
 mod client_items;
 pub(super) use client_items::CLIENT_ITEMS;
+mod forever_seeds;
+pub(super) use forever_seeds::titles as forever_titles;
 
 pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
     let worn = CLIENT_ITEMS.worn.iter();
@@ -56,6 +58,11 @@ fn shape_classic_bags(
         let bag = classic::FIRST_BANK_BAG + index - 1;
         set(bag, 0, Some(layout.bank_bag_inventory_slot(index)));
     }
+}
+
+fn is_forever() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    ACTIVE == ClientProfile::WowForever
 }
 
 struct MountSeed {
@@ -186,6 +193,9 @@ const MOUNT_SEEDS: &[MountSeed] = &[
 ];
 
 pub(super) fn default_mounts() -> Vec<MountData> {
+    if is_forever() {
+        return forever_seeds::mounts();
+    }
     MOUNT_SEEDS
         .iter()
         .map(|seed| MountData {
@@ -263,6 +273,9 @@ fn mount_link_data_pairs(rows: &str) -> impl Iterator<Item = (u32, u32)> + '_ {
 type PetSeed = (u32, &'static str, u32, i32, i32, i32, bool);
 
 pub(super) fn default_pets() -> Vec<PetData> {
+    if is_forever() {
+        return forever_seeds::pets();
+    }
     let rows: [PetSeed; 10] = [
         (39, "Mechanical Squirrel", 132932, 9, 25, 3, true),
         (87, "Phoenix Hatchling", 132837, 6, 25, 3, true),
@@ -305,7 +318,6 @@ fn pet_from_seed((index, seed): (usize, PetSeed)) -> PetData {
 fn companion_species_name(species: u32, scenario_name: &'static str) -> &'static str {
     use crate::client_profile::{ACTIVE, ClientProfile};
     match ACTIVE {
-        ClientProfile::WowForever => forever_companion_name(species).unwrap_or(scenario_name),
         // R88h226/R88h230: Retail species 87 is Sprite Darter, not Phoenix (175).
         ClientProfile::Retail if species == 87 => "Sprite Darter Hatchling",
         _ => scenario_name,

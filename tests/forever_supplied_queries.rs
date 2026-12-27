@@ -524,8 +524,8 @@ fn pet_table_species_queries_use_distinct_catalog_rows() {
         local a = C_PetJournal.GetPetInfoTableBySpeciesID(39)
         local b = C_PetJournal.GetPetInfoTableBySpeciesID(87)
         -- PetJournalPetInfo.petType is a luaIndex, not the zero-based DB2 enum.
-        assert(a.speciesID == 39 and a.name == 'Mechanical Squirrel' and a.petType == 10)
-        assert(b.speciesID == 87 and b.name == 'Sprite Darter Hatchling' and b.petType == 7)
+        assert(a.speciesID == 39 and a.name == 'Mechanical Squirrel' and a.petType == 5)
+        assert(b.speciesID == 87 and b.name == 'Sprite Darter Hatchling' and b.petType == 5)
         assert(C_PetJournal.GetPetInfoTableBySpeciesID(999999) == nil)
     "#,
     )

@@ -2094,11 +2094,11 @@ impl SimState {
                 (98, "Ambassador %s"),
                 (137, "%s the Patient"),
             ];
-            self.titles.resize(137, String::new());
-            for (mask, format) in records {
-                self.titles[mask as usize - 1] = format.replace("%s", "").trim().to_owned();
-                self.title_display_formats.insert(mask, format.to_owned());
-            }
+            self.seed_title_rows(137, records);
+            return;
+        }
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            self.seed_title_rows(39, super::state_defaults::forever_titles());
             return;
         }
         self.titles = vec![
@@ -2108,6 +2108,19 @@ impl SimState {
             "Hand of A'dal".to_string(),
             "the Argent Champion".to_string(),
         ];
+    }
+
+    /// Store the known titles of a client with this highest title mask.
+    fn seed_title_rows(
+        &mut self,
+        highest_mask: usize,
+        rows: impl IntoIterator<Item = (i32, &'static str)>,
+    ) {
+        self.titles.resize(highest_mask, String::new());
+        for (mask, format) in rows {
+            self.titles[mask as usize - 1] = format.replace("%s", "").trim().to_owned();
+            self.title_display_formats.insert(mask, format.to_owned());
+        }
     }
 
     fn build_empty_state(

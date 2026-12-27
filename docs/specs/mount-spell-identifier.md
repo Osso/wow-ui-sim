@@ -8,7 +8,7 @@ Exact291 changes `C_MountJournal.GetMountFromSpell` argument 1 from `number` to 
 
 - [x] Resolve public numeric spell 458 to existing mount 6; return nil for unknown spell 999999.
 - [x] Resolve explicit same-ID aliases without changing the mount relation.
-- [x] Prefer an explicit numeric-key alias over numeric identity: alias key `"458"` to existing spell 40192 returns mount 107 for numeric 458 and string `"458"`.
+- [x] Prefer an explicit numeric-key alias over numeric identity: alias key `"458"` to existing spell 40192 returns mount 183 for numeric 458 and string `"458"`.
 - [x] Resolve explicit name aliases through lowercase registry keys. An explicitly registered numeric string or link-shaped string may resolve to spell 458. The link fixture embeds 40192 but maps to 458; its registered value wins.
 - [x] Return nil for unregistered strings, including a mount name, numeric string, empty string, or link-shaped string; return nil for an alias whose spell has no mount relation.
 - [x] Reflect updates to an existing mount's `mount_id` and `spell_id`, and removal of that actual record, without stale lookup results.
@@ -32,7 +32,7 @@ These bounded simulator requirements passed all 16 focused cases locally and on 
 
 - `tests/mount_spell_identifier.rs` — 16 focused retail-12-0-5-gated tests calling the real `C_MountJournal.GetMountFromSpell`; no API override or stub.
 - `src/lua_api/state_types/collections.rs` — existing `MountData` fields `mount_id: u32` and `spell_id: u32`.
-- `src/lua_api/state_defaults.rs` — Brown Horse 458→6 and Ashes of Al'ar 40192→183 fixtures. Retail 70688 Mount CSV verifies 183; the old 107 fixture was Swift Stormsaber.
+- `src/lua_api/state_defaults.rs` — Brown Horse 458→6 and Ashes of Al'ar 40192→183 fixtures. Retail 70688 Mount CSV verifies 183; the old 107 fixture was Swift Stormsaber. WoW Forever has other rows: [seeded content](forever-seeded-content.md).
 - `src/lua_api/state.rs` — existing `spell_id_aliases` registry, explicitly populated only by these tests.
 - `src/c_api/c_spell.rs` — existing alias-first identifier helper and inferred public validator; existing `C_Spell.GetMountFromSpell` companion remains unchanged. No native intent or removal claim.
 
