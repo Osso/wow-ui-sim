@@ -29,6 +29,22 @@ class ForeverStringGeneratorTests(unittest.TestCase):
                 GEN.generate(source, output)
             self.assertEqual(output.read_text(), "unchanged")
 
+    def test_lua_strings_keep_their_escapes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "GlobalStrings.lua"
+            output = Path(directory) / "output.rs"
+            source.write_text('-- GENERATED\n\nA = "One\\n\\"two\\" \\124T";\n')
+            GEN.generate(source, output)
+            self.assertIn('"A" => "One\\\\n\\\\\\"two\\\\\\" \\\\124T",', output.read_text())
+
+    def test_an_unknown_or_duplicate_lua_line_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "GlobalStrings.lua"
+            for text in ('A = B;\n', 'A = "1";\nA = "2";\n'):
+                source.write_text(text)
+                with self.assertRaisesRegex(ValueError, "unknown line or duplicate"):
+                    GEN.read_lua_strings(source)
+
 
 if __name__ == "__main__":
     unittest.main()

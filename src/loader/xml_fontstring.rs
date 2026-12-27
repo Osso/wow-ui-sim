@@ -18,8 +18,8 @@ use rilua::LuaApiMut;
 
 /// Resolve a text key through the global strings.
 ///
-/// Wrath sets its strings in FrameXML/GlobalStrings.lua. The simulator table has
-/// strings of a later client, so the Lua value comes first there.
+/// Wrath sets its strings in FrameXML/GlobalStrings.lua, and an addon can set more of them, so the
+/// Lua value comes first there.
 pub(super) fn resolve_fontstring_text(
     env: &LoaderEnv<'_>,
     text_key: Option<&str>,
