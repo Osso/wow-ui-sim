@@ -55,12 +55,12 @@ AURA_STATS = by_type(
 )
 AURAS_WITHOUT_MISC = {24, 35, 73, 85, 162, 418}
 
-# Answer 355, 5a: the types with a part from the power of the player. VERIFIED on Retail and PTR, INFERRED
-# on Forever. The answer saw no list on Mists. INFERRED from the data that Mists has one too: 8,736 effects of
-# other types have the coefficient 1, for example the -20% of Devotion Aura (31821).
+# Answers 355, 5a and 362, b: the types with a part from the power of the player. VERIFIED on Retail, PTR and
+# Mists, INFERRED on Forever. The list of Mists does not have the absorbs.
 POWER_EFFECTS = {2, 9, 10, 17, 31, 58, 67, 75, 121}
 POWER_AURA_EFFECTS = AURA_EFFECTS - {271}
 POWER_AURAS = {3, 8, 15, 43, 53, 62, 69, 70, 301}
+ABSORB_AURAS = {69, 301}
 # 355, 1c (VERIFIED): the types with the spell power of damage; the others have the one of healing.
 DAMAGE_EFFECTS = {2, 9, 17, 31, 58, 62, 121}
 DAMAGE_AURAS = {3, 15, 43, 53, 70}
@@ -103,9 +103,10 @@ def has(misc, attribute):
     return bool(misc) and bool(int(misc[f"Attributes_{word}"]) & bit)
 
 
-def can_have_power(effect):
+def can_have_power(client, effect):
     kind, aura = int(effect["Effect"]), int(effect["EffectAura"])
-    return kind in POWER_EFFECTS or kind in POWER_AURA_EFFECTS and aura in POWER_AURAS
+    auras = POWER_AURAS - ABSORB_AURAS if client == "mists" else POWER_AURAS
+    return kind in POWER_EFFECTS or kind in POWER_AURA_EFFECTS and aura in auras
 
 
 def scaled_stat(effect, misc):
@@ -166,17 +167,17 @@ class SpellAmounts:
         return kind, fields | self.power(spell, effect, misc) | self.second_variance(effect, misc)
 
     def second_variance(self, effect, misc):
-        """355, 2c: `$m` and `$M` get the variance again. VERIFIED on Retail and, without the bit, on PTR;
-        Mists has no such step, and the bit is on in the rows of Forever. INFERRED: the effects are the ones
-        that can have a part of the power, so not the skill of 85857 ("by 150, up to 225")."""
+        """355, 2c and 362, a: `$m` and `$M` get the variance again. VERIFIED on Retail and, without the
+        bit, on PTR; Mists has no such step, and the bit is on in the rows of Forever. VERIFIED: the effects are
+        the ones that can have a part of the power, so not the skill of 85857 ("by 150, up to 225")."""
         has_step = self.client == "retail" or self.client == "ptr" and not has(misc, PTR_ONE_VARIANCE)
-        applies = has_step and can_have_power(effect)
+        applies = has_step and can_have_power(self.client, effect)
         variance = float(effect["Variance"] or 0) if applies else 0
         return {"wider": f"{single(variance):.9g}"} if variance else {}
 
     def power(self, spell, effect, misc):
         """Answer 355: the coefficients for the spell power and the attack power."""
-        if not can_have_power(effect):
+        if not can_have_power(self.client, effect):
             return {}
         kind, aura = int(effect["Effect"]), int(effect["EffectAura"])
         heals = kind not in DAMAGE_EFFECTS and aura not in DAMAGE_AURAS

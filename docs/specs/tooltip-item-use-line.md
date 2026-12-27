@@ -73,7 +73,7 @@ The mark is `$#12s`: row 12 of `<client>-amounts.tsv` with the letter of the var
 Clean room answers 355, 360 and 361. VERIFIED on Retail, PTR, Forever and Mists, if no other label stands here. Wrath, Era and Anniversary have no rows and no bonus.
 
 - [ ] The effect has a part of `spell power * EffectBonusCoefficient + attack power * BonusCoefficientFromAP`. It comes after the limits are rounded and before the ticks of `$o`, equal for both limits.
-- [ ] Only the effect and aura types of a list have the part. INFERRED on Forever and Mists: 8,736 effects of other types have the coefficient 1 on Mists.
+- [ ] Only the effect and aura types of a list have the part (VERIFIED on Retail, PTR and Mists, answers 355 and 362; INFERRED on Forever). The list of Mists does not have the absorbs, auras 69 and 301.
 - [ ] The spell power is the value of `GetSpellBonusDamage(school)`, for more than one school the best one, or of `GetSpellBonusHealing()`.
 - [ ] The attack power is a value of `PlayerEffectiveAttackPower`: the melee value for the defense type 2, the ranged value for 3, the larger one for each other type. Without supplied values both are `UnitAttackPower("player")`.
 - [ ] Retail and PTR: a spell for the off hand only (`offhand=1`, from the bits 0x400 and 0x1000000 of the fourth attribute word) uses the second value of `PlayerEffectiveAttackPower` as the melee value. It already contains the half, so there is no other factor; without supplied values it is half of `UnitAttackPower("player")`. No test for a weapon in the off hand.

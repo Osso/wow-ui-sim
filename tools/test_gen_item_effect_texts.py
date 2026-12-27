@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_db2 import Tables
 from gen_item_effect_texts import MARKED, OUTPUT, EffectText
+from spell_amounts import can_have_power
 
 CLIENTS = {"era", "wrath", "mists", "retail", "ptr", "wowforever"}
 CSV_FILES = {
@@ -159,6 +160,13 @@ class TokenTest(unittest.TestCase):
                 text = effect_text(cache, client)
                 self.assertEqual(text.certain_text(18)[0], heals)
                 self.assertEqual(text.certain_text(19)[0], "Skill 90 to 110.")
+
+    def test_an_absorb_has_no_part_of_the_power_on_mists(self):
+        """Clean room answer 362, b."""
+        absorb = {"Effect": "6", "EffectAura": "69"}
+        self.assertTrue(can_have_power("retail", absorb))
+        self.assertFalse(can_have_power("mists", absorb))
+        self.assertTrue(can_have_power("mists", {"Effect": "6", "EffectAura": "3"}))
 
     def test_a_raw_text_gets_the_rows_of_its_effects(self):
         with tempfile.TemporaryDirectory() as cache:
