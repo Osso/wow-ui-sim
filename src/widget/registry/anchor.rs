@@ -365,7 +365,7 @@ impl WidgetRegistry {
         (targets, has_layout_path)
     }
 
-    fn anchor_geometry_target_ids(&self, id: u64) -> Vec<u64> {
+    pub(super) fn anchor_geometry_target_ids(&self, id: u64) -> Vec<u64> {
         let Some(frame) = self.widgets.get(&id) else {
             return Vec::new();
         };
