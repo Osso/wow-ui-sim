@@ -43,7 +43,7 @@ fn texture(path: &str, size: u32, block: impl Fn(u32) -> Vec<u8>) -> GpuBcTextur
 /// The last texture on white, `drawn` pixels wide and high. `None` on a device
 /// that takes no BC data.
 fn render(textures: Vec<GpuBcTextureData>, drawn: u32, flags: u32) -> Option<image::RgbaImage> {
-    let context = HeadlessRenderContext::new(drawn, drawn).expect("headless GPU");
+    let mut context = HeadlessRenderContext::new(drawn, drawn).expect("headless GPU");
     if !crate::render::shader::atlas_bc::is_bc_supported() {
         return None;
     }
