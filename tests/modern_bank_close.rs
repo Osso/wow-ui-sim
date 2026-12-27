@@ -63,16 +63,36 @@ fn a_close_handler_without_a_condition_ends_in_a_lua_error() {
     );
 }
 
-/// The same for a callback of the frame, which has its own dispatch.
+/// The same for a callback of a frame, which has its own dispatch. `BANKFRAME_CLOSED` is no
+/// callback event, so the callback repeats another call that sends its event at once.
 #[test]
-fn a_close_callback_without_a_condition_ends_in_a_lua_error() {
-    ends_in_a_lua_error(r#"frame:RegisterEventCallback("BANKFRAME_CLOSED", close)"#);
+fn a_frame_callback_that_starts_itself_ends_in_a_lua_error() {
+    on_the_program_stack(|| {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            Calls = 0
+            CreateFrame("Frame"):RegisterEventCallback("COMBAT_LOG_REFILTER_ENTRIES", function()
+                Calls = Calls + 1
+                C_CombatLog.RefilterEntries()
+            end)
+            C_CombatLog.RefilterEntries()
+            assert(Calls > 1, Calls)
+            "#,
+        )
+        .unwrap();
+        assert_depth_error(&env);
+    });
 }
 
 fn ends_in_a_lua_error(register: &'static str) {
+    on_the_program_stack(move || check_close_without_a_condition(register));
+}
+
+fn on_the_program_stack(check: impl FnOnce() + Send + 'static) {
     std::thread::Builder::new()
         .stack_size(wow_ui_sim::stack::PROGRAM_STACK_BYTES)
-        .spawn(move || check_close_without_a_condition(register))
+        .spawn(check)
         .unwrap()
         .join()
         .expect("the recursion ends without a crash");
@@ -96,7 +116,11 @@ fn check_close_without_a_condition(register: &str) {
         "#
     ))
     .unwrap();
-    let errors = recorded_lua_errors(&env);
+    assert_depth_error(&env);
+}
+
+fn assert_depth_error(env: &WowLuaEnv) {
+    let errors = recorded_lua_errors(env);
     let is_depth_error = |error: &String| {
         error.contains("stack overflow") || error.contains("error in error handling")
     };
