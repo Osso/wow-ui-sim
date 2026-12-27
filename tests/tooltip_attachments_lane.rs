@@ -351,9 +351,10 @@ fn an_image_on_a_placed_row_moves_the_text_at_the_next_layout() {
 #[test]
 fn an_image_places_a_row_again_that_lua_moved() {
     let env = env_with_helpers();
+    // `GameTooltip_OnShow` calls `ClearPadding`, which also makes the layout place each row again.
     env.exec(
         r#"
-        local tip = GameTooltip
+        local tip = CreateFrame("GameTooltip", "PlacedRows", UIParent, "SharedTooltipTemplate")
         tip:SetOwner(UIParent, "ANCHOR_NONE")
         tip:AddLine("First")
         tip:AddLine("Second")
