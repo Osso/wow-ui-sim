@@ -1,6 +1,6 @@
 //! Native widget methods and scripts for mists, product wow_classic.
-//! Source: wowless 74352f0cca5771652346baf862081ec87ebbe129,
-//! data/products/wow_classic/uiobjects.yaml, client build 5.5.4.71317,
+//! Source: wowless 3f355e4de3b285280555d8f2d140e9b508cf1c2c,
+//! data/products/wow_classic/uiobjects.yaml, client build 5.5.4.70268,
 //! without the rows of widget_method_corrections.tsv.
 //! Regenerate with `uv run tools/gen_widget_methods.py`.
 

@@ -459,12 +459,12 @@ fn parse_default_cvars() -> (
     insert_profile_cvars(&mut defaults, &mut original_names);
     insert_script_bucket_cvars(&mut defaults, &mut original_names);
     remove_profile_cvars(&mut defaults, &mut original_names);
-    #[cfg(classic_client_api)]
+    #[cfg(not(modern_retail_api))]
     remove_classic_absent_cvars(&mut defaults, &mut original_names);
     (defaults, original_names, no_default)
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 const CLASSIC_ABSENT_CVARS: &[&str] = &[
     "showingamenavigation",
     "empowertapcontrols",
@@ -476,7 +476,7 @@ const CLASSIC_ABSENT_CVARS: &[&str] = &[
 
 /// Classic GlobalStrings have no name for these settings, and the Settings code
 /// skips a row whose CVar is absent. INFERRED: the classic clients lack them.
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 fn remove_classic_absent_cvars(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
@@ -1450,6 +1450,7 @@ mod tests {
         ] {
             assert_eq!(storage.get_default(name).as_deref(), Some(value), "{name}");
         }
+        assert_eq!(storage.get_default("breakUpLargeNumbers"), None);
     }
 
     #[test]

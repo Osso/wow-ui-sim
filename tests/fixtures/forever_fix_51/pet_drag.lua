@@ -2,6 +2,8 @@ SetCVar('lockActionBars', '1')
 assert(Settings.GetValue('lockActionBars'), 'action bars must be locked')
 SetModifiedClick('PICKUPACTION', 'SHIFT')
 A_Admin.SetShiftKeyDown(true)
+-- PetActionBar.lua:69 shows the bar only for a pet.
+A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 10, healthMax = 100 })
 local function supply(slot, id)
     local spell = assert(C_Spell.GetSpellInfo(id))
     A_Admin.SetPetActionSlot(slot, spell.name, tostring(spell.iconID), id)

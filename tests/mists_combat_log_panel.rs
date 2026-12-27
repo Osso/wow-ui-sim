@@ -40,7 +40,7 @@ local function shown()
     local amounts = {}
     for index = 1, ChatFrame2:GetNumMessages() do
         local text = ChatFrame2:GetMessageInfo(index)
-        amounts[index] = text:find("4001") and "dealt" or text:find("5002") and "taken" or "?"
+        amounts[index] = text:find("4,001") and "dealt" or text:find("5,002") and "taken" or "?"
     end
     return table.concat(amounts, ",")
 end

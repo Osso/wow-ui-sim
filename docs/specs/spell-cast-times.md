@@ -72,7 +72,7 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   <https://us.forums.blizzard.com/en/wow/t/macro-help/354179> (Classic forum, 2019). That the
   queries use the rank of the cast is a simulator consistency rule (INFERRED).
 - [ ] Era, Anniversary, Wrath and Forever: a query by name reads the spells of the player only,
-  with the rule above: `GetSpellInfo`, `C_Spell.GetSpellInfo`, `GetSpellTexture`,
+  with the rule above, or on Forever with [its own](spell-identifier-resolver.md): `GetSpellInfo`, `C_Spell.GetSpellInfo`, `GetSpellTexture`,
   `C_Spell.GetSpellTexture`, `C_Spell.GetSpellSubtext`, `C_Spell.GetSpellLink`,
   `C_Spell.GetBaseSpell` and the other C_Spell queries that resolve a spell name. A name or rank that is not known gives nil; an ID is not
   limited. INFERRED: <https://warcraft.wiki.gg/wiki/API:GetSpellInfo> ("When passing a name

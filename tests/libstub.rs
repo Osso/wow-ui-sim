@@ -7,6 +7,8 @@ const LIBSTUB: &str = include_str!("fixtures/libstub/LibStub.lua");
 
 fn env_with_libstub() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    // The Classic clients get this alias from the stock Lua files, which this environment has not.
+    env.exec("strmatch = string.match").unwrap();
     env.exec(LIBSTUB).expect("LibStub loads");
     env
 }

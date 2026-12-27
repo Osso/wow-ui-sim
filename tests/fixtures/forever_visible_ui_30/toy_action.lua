@@ -49,9 +49,10 @@ local function remaining(data)
     end
 end
 assert(not remaining(checkData()))
+-- The text rounds down (answer 312 B).
 A_Admin.SetItemCooldown(id, 35); tick()
-assert(remaining(checkData()):find('35', 1, true))
+assert(remaining(checkData()):find('34', 1, true))
 A_Admin.AdvanceTime(10)
-assert(remaining(checkData()):find('25', 1, true))
+assert(remaining(checkData()):find('24', 1, true))
 A_Admin.SetItemCooldown(id, 0)
 assert(not remaining(checkData()))

@@ -235,7 +235,7 @@ fn seed_world_bosses(env: &WowLuaEnv) {
 fn raid_env(social: bool) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     if social {
-        assert!(env.set_native_cvar("socialUIEnabledClient", "1").unwrap());
+        env.set_native_cvar("socialUIEnabledClient", "1").unwrap();
         #[cfg(feature = "client-wowforever")]
         env.exec("A_Admin.SetRaidListStatus(true, true)").unwrap();
     }

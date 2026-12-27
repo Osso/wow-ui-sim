@@ -1,38 +1,44 @@
 #![cfg(feature = "client-wowforever")]
 
+use wow_ui_sim::c_api::c_character_creation_customizations::{
+    Category, Choice, OptionRecord, PublishedValue,
+};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+fn new_choice(id: f64) -> Choice {
+    Choice {
+        fields: vec![
+            ("id".into(), PublishedValue::Number(id)),
+            ("isNew".into(), PublishedValue::Boolean(true)),
+        ],
+    }
+}
+
+/// The client catalog marks no choice as new, so the host supplies new choices.
+fn category_with_new_choices() -> Category {
+    let mut category = Category::new(100);
+    category.options = vec![OptionRecord {
+        choices: vec![new_choice(1.0), new_choice(2.0)],
+        ..Default::default()
+    }];
+    category
+}
+
 #[test]
-fn saved_seen_choices_mark_the_offered_character_creation_catalog() {
+fn saved_seen_choices_are_no_longer_new() {
     let env = WowLuaEnv::new().expect("create Forever environment");
+    env.state().borrow_mut().character_customizations = Some(vec![category_with_new_choices()]);
     env.exec(
         r#"
-        local offered = {}
-        local offeredCount = 0
-        for _, category in ipairs(C_CharacterCreation.GetAvailableCustomizations()) do
-            for _, option in ipairs(category.options) do
-                for _, choice in ipairs(option.choices) do
-                    assert(choice.isNew ~= false)
-                    offered[choice.id] = true
-                    offeredCount = offeredCount + 1
-                end
-            end
+        local function assertNew(expected)
+            local choices = C_CharacterCreation.GetAvailableCustomizations()[1].options[1].choices
+            assert(#choices == 2 and choices[1].id == 1 and choices[2].id == 2)
+            assert(choices[1].isNew == expected and choices[2].isNew == expected)
         end
-        assert(offeredCount > 0, "the existing offered catalog must be populated")
+        assertNew(true)
         assert(select('#', C_CharacterCreation.SaveSeenChoices()) == 0)
-
-        local seenCount = 0
-        for _, category in ipairs(C_CharacterCreation.GetAvailableCustomizations()) do
-            for _, option in ipairs(category.options) do
-                for _, choice in ipairs(option.choices) do
-                    assert(offered[choice.id], "saving seen choices must preserve the catalog")
-                    assert(choice.isNew == false, "offered choices must now be marked seen")
-                    seenCount = seenCount + 1
-                end
-            end
-        end
-        assert(seenCount == offeredCount)
+        assertNew(false)
         "#,
     )
-    .expect("Forever should share the existing offered-choice seen tracker");
+    .expect("saving the offered choices must mark them seen");
 }

@@ -56,12 +56,15 @@ fn original_startattack_addresses_both_requested_enemies() {
 }
 
 /// The Forever tables have no Holy Light (82326), so it is instant there. Redemption has a time.
-/// It costs 400 mana there, more than the test player has by default.
+/// It costs 400 mana there, more than the test player has by default, and needs a dead friend.
 #[test]
 fn original_cast_submits_two_named_spells() {
     // Holy Light is a spell of another specialization: the player learns it.
     let (second_spell, learn) = if cfg!(feature = "client-wowforever") {
-        ("Redemption", "")
+        (
+            "Redemption",
+            "A_Admin.SetPartySize(1) A_Admin.KillPartyMember(1)",
+        )
     } else {
         ("Holy Light", "A_Admin.LearnSpell(82326)")
     };
