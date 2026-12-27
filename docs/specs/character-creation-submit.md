@@ -220,8 +220,8 @@ native source ordering remain **UNKNOWN**. The verified R79b/R79c finalizer belo
 
 `SimState.character_customizations` is an optional host-owned input. `None`
 selects the DB2 category projection below on Retail, PTR and Forever;
-`Some(records)` replaces it, including `Some([])` returning an empty table. `SaveSeenChoices`
-records all choices of the selected provider as seen, and the barber uses the same set.
+`Some(records)` replaces it, including `Some([])` returning an empty table. The Mark functions
+and `SaveSeenChoices` work on the selected provider; the barber uses the same set of seen choices.
 
 VERIFIED publication contract (#275):
 
@@ -387,7 +387,7 @@ Rules of the list, **VERIFIED (Forever, Retail; answer 351)** unless a line says
 - A choice that passes is shown. A choice that fails is shown locked and ineligible, with `lockedText` = `ReqSource`, when its Flags have 0x40. If not, and the option has Flags 0x40 and only the other choices are missing, it is shown as ineligible. All other failed choices are hidden.
 - A failed requirement of an option hides the option. An option with fewer than two listed choices and a category without options are not returned.
 - Categories are in `OrderIndex` order, options in `SecondaryOrderIndex` order, choices in `UiOrderIndex` order. `orderIndex` is the position, from 1.
-- The first selection of a race and sex is random for each option, from the choices that pass and do not have Flags 8. It is kept for that race and sex. A choice that is no longer valid is replaced by a random valid one.
+- The first selection of a race and sex is random for each option, from the choices that pass and do not have Flags 8. It is kept for that race and sex. When the list is read, a choice that is no longer valid is replaced by a random valid one.
 - `isNew`: this client patch added the choice, or its achievement or quest is now done; and the player has not seen it. `hasNewChoices` follows from the listed choices. The pinned exports have no choice of their own patch, and Forever has no unlock choice, so there it is always false.
 - The barber uses the same list for the player when `current_character` is set, and returns no values without it.
 
@@ -396,6 +396,29 @@ The catalog does not have all rows of the exports. The generator leaves out a ch
 Not modeled: option Flags 0x80 (a conflict with other choices makes a choice ineligible; the exact test is UNKNOWN), the first-choice rule for a restricted new account, color swatches, and shapeshift or alternate models. The exports have no option with Flags 4 and no listed choice with Flags 0x80, so these two rules of answer 351 have no code. No category of these models has a shapeshift form, so the creation filter has no code.
 
 Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` in `tests/glue_character_select.rs`, `barber_offers_the_choices_of_the_player` in `tests/retail_visible_ui_5.rs`.
+
+#### Set, Preview, Randomize and the seen choices
+
+**VERIFIED (Forever, Retail; PTR for most rules; answer 356)** unless a line says otherwise. These functions return nothing and fire no event; the stock UI reads the list again.
+
+- IDs are required int32 values; a numeric string is accepted and a fraction is cut. An unknown option or choice writes nothing and gives no error. That a choice of another option also writes nothing is INFERRED.
+- `SetCustomizationChoice` writes the choice, then goes once through the other options in ascending ID. A choice that is no longer valid is replaced by the first of these that is valid: the remembered checkbox state, the last choice of the player, the newest of the 6 recent choices, the choice at the same position when the number of valid choices is equal, a random choice.
+- With option Flags 0x40, a choice that fails only because of a required choice first selects a random valid required choice.
+- `PreviewCustomizationChoice` changes the live selection with the same rules and keeps one snapshot. A second preview restores the snapshot first. The exception for linked previews is not modeled.
+- `ClearPreviewChoices(clearSavedChoices)` restores the snapshot. A true argument also forgets the last, recent and checkbox choices. `SetCustomizationChoice` drops the snapshot without a restore, so a preview of another option stays.
+- **INFERRED:** the snapshot belongs to the race and sex of the preview. After a race or sex change it restores only that look. Answer 356 does not cover this case.
+- `RandomizeCharCustomization` rolls all options from their valid choices without Flags 8, forgets the checkbox states and keeps the snapshot.
+- The Mark functions mark only choices that are new now. A marked choice stays new until `SaveSeenChoices`. The seen choices are not saved to disk.
+
+#### Camera steps, paid service and auxiliary models
+
+**VERIFIED (answer 357)** unless a line says otherwise. The members exist only on the glue screens.
+
+- `ZoomCamera(amount, time, force)` cuts the amount to an integer. The getter gives the target at once. Without `force` the zoom stays in 0..100 and a changed zoom counts as a zoom of the player; with `force` it has no limit and does not count as one. An equal zoom changes nothing.
+- `SetPaidService` stores its flag. The simulator has no race or class limits that it could lift.
+- `CreateAuxModel` returns the lowest free index, from 0. `DestroyAuxModel` frees the index at the next timer pass. A changed race, an accepted class (also the same one) and each sex call remove all models. The models are not rendered (permanent gap). Known gap: an unknown positive display ID gets an index; the client gives nil.
+
+Tests: `tests/character_creation_customization_rules.rs`, `tests/character_creation_modern_glue.rs`; in `tests/glue_character_select.rs` `customize_step_buttons_change_the_look_and_the_zoom` and `retail_druid_animation_creates_and_destroys_its_auxiliary_model`.
 
 The original Retail call is in `Blizzard_CharacterCreate.toc:2–6` → `Blizzard_CharacterCreate.lua:426`; the result schema is `CharacterCustomizationSharedDocumentation.lua:80–97`. Forever uses `Camelot/Blizzard_CharacterCreate.lua:523` → `Blizzard_CustomizationUI.lua:664`. Mists, Era, Anniversary and Wrath have no stock caller of `C_CharacterCreation.GetAvailableCustomizations`.
 

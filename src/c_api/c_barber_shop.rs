@@ -235,7 +235,7 @@ fn has_any_changes(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-use super::c_character_creation_customizations::publish_for_barber as publish_client_customizations;
+use super::c_character_creation_customizations::barber::publish as publish_client_customizations;
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn publish_client_customizations(_state: &mut LuaState) -> LuaResult<u32> {

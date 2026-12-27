@@ -1,13 +1,15 @@
 //! Glue customization projection from the pinned DB2 exports of the client.
 
-use super::rules::{Character, Listing, Rules};
+use super::rules::{Character, Listing, Rules, is_new};
 use super::{Category, Choice, Icon, OptionRecord, PublishedValue};
+use crate::lua_api::SimState;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 const UNDRESS_MODEL: u32 = 1;
 const SUBCATEGORY: u32 = 2;
+const CHECKBOX: u32 = 1;
 
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 const CATALOG_JSON: &str =
@@ -112,6 +114,27 @@ pub(super) fn options_of(character: Character) -> &'static [OptionRow] {
     options.map_or(&[], Vec::as_slice)
 }
 
+/// The option of the character's model and its choice.
+pub(super) fn find(
+    character: Character,
+    (option, choice): (u32, u32),
+) -> Option<(&'static OptionRow, &'static ChoiceRow)> {
+    let mut options = options_of(character).iter();
+    let option = options.find(|row| row.id == option)?;
+    let choice = option.choices.iter().find(|row| row.id == choice)?;
+    Some((option, choice))
+}
+
+/// The option and choice IDs of all models that count as new.
+pub(super) fn new_choices(sim: &SimState) -> Vec<(i32, i32)> {
+    let options = CATALOG.options.values().flatten();
+    let choices = options.flat_map(|option| option.choices.iter().map(move |row| (option, row)));
+    choices
+        .filter(|(_, choice)| is_new(sim, choice))
+        .map(|(option, choice)| (option.id as i32, choice.id as i32))
+        .collect()
+}
+
 struct ListedChoice {
     row: &'static ChoiceRow,
     listing: Listing,
@@ -172,6 +195,10 @@ impl CategoryRow {
 }
 
 impl OptionRow {
+    pub(super) fn is_checkbox(&self) -> bool {
+        self.option_type == CHECKBOX
+    }
+
     /// An option with fewer than two listed choices is not offered.
     fn list(&'static self, rules: &Rules) -> Option<ListedOption> {
         if !rules.shows_option(self) {
@@ -184,7 +211,7 @@ impl OptionRow {
                 Some(ListedChoice {
                     row,
                     listing: rules.listing(self, row)?,
-                    is_new: rules.is_new(row),
+                    is_new: is_new(rules.sim, row),
                 })
             })
             .collect();

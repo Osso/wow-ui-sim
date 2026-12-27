@@ -1,6 +1,6 @@
 //! Which customization options and choices a character can see (clean-room answer 351).
 
-use super::catalog::{ChoiceRow, Novelty, OptionRow, RequirementRow, requirement};
+use super::catalog::{ChoiceRow, Novelty, OptionRow, RequirementRow, options_of, requirement};
 use crate::lua_api::SimState;
 use std::collections::BTreeMap;
 
@@ -62,18 +62,38 @@ impl Rules<'_> {
         requirement(id).is_none_or(|row| self.admits(row) && self.has_required_choices(row))
     }
 
-    pub(super) fn is_new(&self, choice: &ChoiceRow) -> bool {
-        let novel = match choice.new {
-            None => false,
-            Some(Novelty::Patch) => true,
-            Some(Novelty::Unlock) => requirement(choice.req).is_some_and(|row| self.unlocked(row)),
-        };
-        novel
-            && !self
-                .sim
-                .barber_shop
-                .seen_choices
-                .contains(&(choice.id as i32))
+    pub(super) fn valid_choices<'b>(
+        &'b self,
+        option: &'b OptionRow,
+    ) -> impl Iterator<Item = &'b ChoiceRow> {
+        let choices = option.choices.iter();
+        choices.filter(move |choice| self.shows_option(option) && self.passes(choice.req))
+    }
+
+    /// The other options that alone block this choice, each with the choices that unblock it.
+    /// Only an option that shows ineligible choices has them.
+    pub(super) fn blocking_options(
+        &self,
+        option: &OptionRow,
+        choice: &ChoiceRow,
+    ) -> Vec<(u32, Vec<u32>)> {
+        let row = requirement(choice.req)
+            .filter(|row| option.flags & SHOW_INELIGIBLE != 0 && self.admits(row));
+        let required = row.map_or(&[][..], |row| row.choices.as_slice());
+        let blocking = required
+            .iter()
+            .filter(|(id, choices)| !self.selects_one_of(*id, choices));
+        let options = options_of(self.character);
+        blocking
+            .map(|(id, choices)| {
+                let parent = options.iter().find(|option| option.id == *id);
+                let valid = parent
+                    .into_iter()
+                    .flat_map(|parent| self.valid_choices(parent));
+                let ids = valid.map(|choice| choice.id);
+                (*id, ids.filter(|id| choices.contains(id)).collect())
+            })
+            .collect()
     }
 
     /// All conditions but the other choices of the character.
@@ -82,7 +102,7 @@ impl Rules<'_> {
             && self.archive_matches(row)
             && self.class_matches(row)
             && self.race_matches(row)
-            && self.unlocked(row)
+            && unlocked(self.sim, row)
     }
 
     fn archive_matches(&self, row: &RequirementRow) -> bool {
@@ -100,18 +120,30 @@ impl Rules<'_> {
         row.races.is_empty() || row.races.contains(&self.character.race)
     }
 
-    fn unlocked(&self, row: &RequirementRow) -> bool {
-        let achievements = &self.sim.world.earned_achievements;
-        let quests = &self.sim.quest_log_entries.completed_quest_ids;
-        (row.achievement == 0 || achievements.contains(&row.achievement))
-            && (row.quest == 0 || quests.contains(&row.quest))
-    }
-
     /// Each option of the requirement needs one of its named choices.
     fn has_required_choices(&self, row: &RequirementRow) -> bool {
-        row.choices.iter().all(|(option, choices)| {
-            let selected = self.selection.get(option);
-            selected.is_some_and(|selected| choices.contains(selected))
-        })
+        let mut required = row.choices.iter();
+        required.all(|(option, choices)| self.selects_one_of(*option, choices))
     }
+
+    fn selects_one_of(&self, option: u32, choices: &[u32]) -> bool {
+        let selected = self.selection.get(&option);
+        selected.is_some_and(|selected| choices.contains(selected))
+    }
+}
+
+pub(super) fn is_new(sim: &SimState, choice: &ChoiceRow) -> bool {
+    let novel = match choice.new {
+        None => false,
+        Some(Novelty::Patch) => true,
+        Some(Novelty::Unlock) => requirement(choice.req).is_some_and(|row| unlocked(sim, row)),
+    };
+    novel && !sim.barber_shop.seen_choices.contains(&(choice.id as i32))
+}
+
+fn unlocked(sim: &SimState, row: &RequirementRow) -> bool {
+    let achievements = &sim.world.earned_achievements;
+    let quests = &sim.quest_log_entries.completed_quest_ids;
+    (row.achievement == 0 || achievements.contains(&row.achievement))
+        && (row.quest == 0 || quests.contains(&row.quest))
 }

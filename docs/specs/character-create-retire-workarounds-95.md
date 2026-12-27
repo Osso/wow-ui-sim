@@ -200,7 +200,7 @@ the Rust lookups over its own 12.1.7.70493 ChrRaces rows.
 - Remaining noop preview/model setters: `ClearCharacterTemplate`,
   `SetCharCustomizeFrame`, `SetCharCustomizeBackground`,
   `PlayClassIdleAnimationOnCharacter`,
-  `PlayCustomizationIdleAnimationOnCharacter`, `DestroyAuxModel`
+  `PlayCustomizationIdleAnimationOnCharacter`
   (VERIFIED registered with zero returns on both builds, but their
   downstream state is UNKNOWN; no modelled state beyond the noop).
 - `IsGuildNameValid` (no Retail/Forever shipped consumer found).
@@ -213,8 +213,7 @@ the Rust lookups over its own 12.1.7.70493 ChrRaces rows.
 - Legacy-only blocks: name-validation guess, submit guesses, creation
   selection/policy/background/template/class-restriction/blocked-race
   Lua for non-Retail/Forever profiles.
-- `ClearPreviewChoices` patches (user-approved guesses, not native
-  evidence), PTR Lua facing/altered-form/trial-boost/preview fallbacks,
+- PTR Lua facing/altered-form/trial-boost/preview fallbacks,
   and the non-Retail frame-seeding `patch()` wrappers.
 
 ## Tests asserting this spec

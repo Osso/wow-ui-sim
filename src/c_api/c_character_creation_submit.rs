@@ -1,6 +1,7 @@
 //! R78 character-creation inputs. Host delivery is separate from submission:
 //! neither network serialization nor a roster refresh is inferred here.
 
+pub use crate::c_api::permanent_shims::character_create_aux_models::AuxSlot;
 use crate::lua_api::WowLuaEnv;
 use rilua::Val;
 
@@ -33,6 +34,10 @@ pub struct CharacterCreationState {
     pub last_call: Option<CreateCharacterCall>,
     /// R78 Q8 writes one; the byte's readers and meaning remain unknown.
     pub interaction_state: u8,
+    /// Argument of `SetPaidService`. The client then skips the race and class limits of the
+    /// server; the simulator has no such limits.
+    pub is_paid_service: bool,
+    pub aux_models: Vec<AuxSlot>,
     /// R78 Q9 clears this even without a model.
     pub visual_kit_active: bool,
     /// R78 Q9/#208: native qword is cleared with the flag.

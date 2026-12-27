@@ -147,9 +147,227 @@ fn the_archive_cvar_selects_between_two_sets_of_choices() {
     env.exec("assert(FindChoice(58, 913) == nil)").unwrap();
 }
 
+const EYES: u32 = 463;
+
+#[test]
+fn a_set_choice_is_selected_and_the_functions_return_nothing() {
+    let env = env_for(HUMAN, WARRIOR, &[(FACE, FACE_FOR_DEATH_KNIGHT_SKIN)]);
+    env.exec(
+        r#"
+        local api = C_CharacterCreation
+        assert(select('#', api.SetCustomizationChoice(463, 4129)) == 0 and Selected(463) == 4129)
+        api.SetCustomizationChoice("463", 4130.9)
+        assert(Selected(463) == 4130, "a fraction is cut")
+        api.SetCustomizationChoice(463, 99999999)
+        api.SetCustomizationChoice(-1, 4129)
+        assert(Selected(463) == 4130, "an unknown ID writes nothing")
+        assert(select('#', api.PreviewCustomizationChoice(463, 4129)) == 0)
+        assert(select('#', api.ClearPreviewChoices()) == 0)
+        assert(select('#', api.RandomizeCharCustomization()) == 0)
+        local ok, message = pcall(api.SetCustomizationChoice, 463)
+        assert(not ok)
+        assert(message:find("Usage: C_CharacterCreation.SetCustomizationChoice(", 1, true), message)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_choice_with_a_required_choice_selects_the_required_one() {
+    let env = env_for(HUMAN, DEATH_KNIGHT, &[(FACE, OTHER_FACE)]);
+    env.exec(
+        r#"
+        C_CharacterCreation.SetCustomizationChoice(9, 13)
+        local face = Selected(10)
+        assert(Selected(9) == 13 and (face == 20 or face == 22 or face == 31), face)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Warrior with a known face, eye color and face shape.
+fn preview_env() -> WowLuaEnv {
+    let look = [
+        (FACE, FACE_FOR_DEATH_KNIGHT_SKIN),
+        (EYES, 4134),
+        (525, 5056),
+    ];
+    env_for(HUMAN, WARRIOR, &look)
+}
+
+#[test]
+fn previews_do_not_add_up_and_clear_restores_the_look() {
+    preview_env()
+        .exec(
+            r#"
+            local api = C_CharacterCreation
+            api.PreviewCustomizationChoice(463, 4129)
+            assert(Selected(463) == 4129)
+            api.PreviewCustomizationChoice(525, 5057)
+            assert(Selected(463) == 4134 and Selected(525) == 5057)
+            api.ClearPreviewChoices(false)
+            assert(Selected(463) == 4134 and Selected(525) == 5056)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_set_choice_makes_the_preview_of_another_option_permanent() {
+    preview_env()
+        .exec(
+            r#"
+            local api = C_CharacterCreation
+            api.PreviewCustomizationChoice(463, 4129)
+            api.SetCustomizationChoice(525, 5057)
+            api.ClearPreviewChoices(false)
+            assert(Selected(463) == 4129 and Selected(525) == 5057)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_random_look_does_not_drop_the_preview_snapshot() {
+    preview_env()
+        .exec(
+            r#"
+            local api = C_CharacterCreation
+            api.PreviewCustomizationChoice(525, 5057)
+            api.RandomizeCharCustomization()
+            api.ClearPreviewChoices(false)
+            assert(Selected(10) == 20 and Selected(463) == 4134 and Selected(525) == 5056)
+            "#,
+        )
+        .unwrap();
+}
+
+/// INFERRED: answer 356 does not say what the client does with a preview of another race or sex.
+#[test]
+fn clear_after_a_race_or_sex_change_restores_only_the_old_look() {
+    const DWARF: i64 = 3;
+    for (race, sex) in [(HUMAN, 1), (DWARF, 0)] {
+        let env = preview_env();
+        env.exec("C_CharacterCreation.PreviewCustomizationChoice(10, 21)")
+            .unwrap();
+        select(&env, race, sex);
+        env.exec("C_CharacterCreation.GetAvailableCustomizations()")
+            .unwrap();
+        let new_look = env.state().borrow().customization_selections[&(race, sex)].clone();
+        assert!(!new_look.is_empty());
+        env.exec("C_CharacterCreation.ClearPreviewChoices(false)")
+            .unwrap();
+        env.exec("C_CharacterCreation.GetAvailableCustomizations()")
+            .unwrap();
+        assert_eq!(
+            env.state().borrow().customization_selections[&(race, sex)],
+            new_look
+        );
+        select(&env, HUMAN, 0);
+        env.exec("assert(Selected(10) == 20)").unwrap();
+    }
+}
+
+fn select(env: &WowLuaEnv, race: i64, sex: i64) {
+    let mut sim = env.state().borrow_mut();
+    sim.character_create_selected_race_id = race;
+    sim.character_create_selected_sex = sex;
+}
+
+#[test]
+fn randomize_rolls_only_valid_choices() {
+    preview_env()
+        .exec(
+            r#"
+            local faces, count = {}, 0
+            for _ = 1, 30 do
+                C_CharacterCreation.RandomizeCharCustomization()
+                local face = Selected(10)
+                if not faces[face] then faces[face] = true; count = count + 1 end
+                local eyes = Selected(463)
+                assert(eyes >= 4126 and eyes <= 4144, eyes)
+                assert(FindOption(9).currentChoiceIndex)
+            end
+            assert(count > 1, "30 rolls gave one face")
+            "#,
+        )
+        .unwrap();
+}
+
 #[cfg(feature = "client-retail")]
 mod retail {
     use super::*;
+
+    /// Skin 3 needs a face from 20 to 31; face 15416 needs another skin.
+    #[test]
+    fn a_choice_of_the_player_returns_when_it_is_valid_again() {
+        let env = env_for(HUMAN, WARRIOR, &[(FACE, FACE_FOR_DEATH_KNIGHT_SKIN)]);
+        env.exec(
+            r#"
+            local api = C_CharacterCreation
+            api.SetCustomizationChoice(9, 3)
+            api.SetCustomizationChoice(10, 15416)
+            assert(Selected(9) ~= 3)
+            api.SetCustomizationChoice(10, 20)
+            assert(Selected(9) == 3)
+            "#,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn clear_with_the_saved_choices_forgets_the_choice_of_the_player() {
+        let env = env_for(HUMAN, WARRIOR, &[(FACE, FACE_FOR_DEATH_KNIGHT_SKIN)]);
+        env.exec(
+            r#"
+            local api = C_CharacterCreation
+            local function skinAfterFaceChange()
+                api.SetCustomizationChoice(10, 20)
+                api.SetCustomizationChoice(9, 3)
+                api.SetCustomizationChoice(10, 15416)
+                api.ClearPreviewChoices(true)
+                api.SetCustomizationChoice(10, 20)
+                return Selected(9)
+            end
+            local other = false
+            for _ = 1, 30 do other = other or skinAfterFaceChange() ~= 3 end
+            assert(other, "skin 3 was still known")
+            "#,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn randomize_leaves_out_choices_with_the_never_random_flag() {
+        let env = env_for(HUMAN, WARRIOR, &[]);
+        env.exec(
+            r#"
+            for _ = 1, 30 do
+                C_CharacterCreation.RandomizeCharCustomization()
+                assert(Selected(6338) == 45086)
+            end
+            "#,
+        )
+        .unwrap();
+    }
+
+    /// The circlet of a Draenei is a checkbox that hair style 1913 does not permit.
+    #[test]
+    fn a_checked_box_is_checked_again_when_it_is_valid() {
+        const DRAENEI: i64 = 11;
+        let env = env_for(DRAENEI, WARRIOR, &[(130, 1910), (703, 7801)]);
+        env.exec(
+            r#"
+            local api = C_CharacterCreation
+            api.SetCustomizationChoice(703, 7802)
+            assert(Selected(703) == 7802)
+            api.SetCustomizationChoice(130, 1913)
+            api.SetCustomizationChoice(130, 1910)
+            assert(Selected(703) == 7802)
+            "#,
+        )
+        .unwrap();
+    }
 
     /// A mount model: its quest rewards are the locked choices of the client data.
     const DRAKE: i64 = 71;
@@ -202,6 +420,8 @@ mod retail {
             assert(heavy.isLocked == false and heavy.lockedText == nil and heavy.isNew == true)
             local option, category = FindOption(1610)
             assert(option.hasNewChoices == true and category.hasNewChoices == true)
+            C_CharacterCreation.MarkCustomizationChoiceAsSeen(19596)
+            assert(FindChoice(1610, 19596).isNew == true)
             C_CharacterCreation.SaveSeenChoices()
             option, category = FindOption(1610)
             assert(FindChoice(1610, 19596).isNew == false)

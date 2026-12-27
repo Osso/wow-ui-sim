@@ -100,6 +100,9 @@ pub struct BarberShopState {
     /// Whether the previewed character model is shown dressed. Mirrors
     /// `SetModelDressState`'s argument. Test-observable only.
     pub model_dressed: bool,
+    /// Choices that the Mark functions of character creation marked.
+    /// `SaveSeenChoices` moves them to `seen_choices`.
+    pub marked_choices: HashSet<i32>,
     /// "Seen" choice ids — `MarkCustomizationChoiceAsSeen` inserts.
     /// `SaveSeenChoices` is a no-op because the set already lives in
     /// SimState (which tests can inspect directly).
@@ -132,6 +135,11 @@ impl Default for BarberStyleRing {
 }
 
 impl BarberShopState {
+    pub(crate) fn save_marked_choices(&mut self) {
+        let marked = std::mem::take(&mut self.marked_choices);
+        self.seen_choices.extend(marked);
+    }
+
     /// Move one attribute to its neighbouring style, wrapping at both ends.
     pub fn cycle_style(&mut self, ring: usize, backward: bool) {
         let Some(style) = self.classic_styles.get_mut(ring) else {
