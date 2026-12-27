@@ -73,7 +73,7 @@ fn replies(env: &WowLuaEnv) -> Vec<AuthChallengeReply> {
 }
 
 fn succeeded(env: &WowLuaEnv) -> bool {
-    env.eval("return C_AuthChallenge.DidChallengeSucceed()")
+    env.eval("return __secureenv.C_AuthChallenge.DidChallengeSucceed()")
         .expect("read the result")
 }
 
@@ -103,7 +103,7 @@ fn check_tab_wraps(env: &WowLuaEnv) {
         assert(form.Input2:HasFocus(), "Tab selects the next input")
         press(form.Input2)
         assert(form.Input1:HasFocus(), "Tab wraps in the shown inputs")
-        C_AuthChallenge.OnTabPressed(form.Input1, true)
+        __secureenv.C_AuthChallenge.OnTabPressed(form.Input1, true)
         assert(form.Input2:HasFocus(), "Shift-Tab selects the previous input")
         "#,
     )
@@ -193,9 +193,9 @@ fn auth_challenge_refuses_a_bad_frame_and_tainted_callers() {
     with_stock_dialog(|env| {
         env.exec(
             r##"
-            local ok, message = pcall(C_AuthChallenge.SetFrame, {})
+            local ok, message = pcall(__secureenv.C_AuthChallenge.SetFrame, {})
             assert(not ok and message:find("Invalid challenge frame", 1, true), message)
-            assert(select("#", C_AuthChallenge.SetFrame(nil)) == 0, "only a table counts")
+            assert(select("#", __secureenv.C_AuthChallenge.SetFrame(nil)) == 0, "only a table counts")
             AuthChallengeFrame.DeniedFrame = {}
             A_Admin.StartAuthChallenge()
             assert(not AuthChallengeFrame:IsShown())
@@ -207,7 +207,7 @@ fn auth_challenge_refuses_a_bad_frame_and_tainted_callers() {
             .eval(
                 r##"
                 debug.setstacktaint("TestAddon")
-                return select("#", C_AuthChallenge.DidChallengeSucceed())
+                return select("#", __secureenv.C_AuthChallenge.DidChallengeSucceed())
                 "##,
             )
             .expect("tainted call");
