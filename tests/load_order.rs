@@ -236,7 +236,7 @@ fn startup_kind(
 /// catches it. Update the snapshot deliberately when the order changes for a
 /// good reason (e.g. new addon added, wow-ui-source updated, dependency changed).
 ///
-/// To regenerate: `cargo test --test integration load_order::dump_load_order -- --ignored --nocapture`
+/// To regenerate: `cargo test --test 'integration_*' load_order::dump_load_order -- --ignored --nocapture`
 #[cfg(not(any(
     feature = "client-mists",
     feature = "client-era",
@@ -477,7 +477,7 @@ fn test_blizzard_addon_load_order_snapshot() {
         assert_eq!(
             names, expected,
             "Blizzard addon load order changed. If intentional, update the snapshot.\n\
-             To regenerate: cargo test --test integration load_order::dump_load_order -- --ignored --nocapture"
+             To regenerate: cargo test --test 'integration_*' load_order::dump_load_order -- --ignored --nocapture"
         );
     }
 }

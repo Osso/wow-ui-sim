@@ -111,7 +111,7 @@ Unchanged observed cache/manifest/marker stat fields and marker text belong only
 
 ### Retail and Mists target eligibility
 
-- [ ] Admit `prefork_full_ui` for the Retail and Mists client bundles without admitting other profiles through their bundles.
+- [ ] Build `prefork_full_ui` for `client-retail` and `client-mists` when the feature `prefork-full-ui` is passed; no client bundle enables that feature. The full suite must pass it for these two profiles and must fail when the target is absent or runs no test.
 - [x] Reject the exact unsupported manual combination `--no-default-features --features profile-retail,retail-12-0-0,prefork-full-ui` without `client-retail` or `client-mists`; capability admission must not imply profile support. Other unsupported combinations remain unverified.
 - [ ] Preserve Retail's default full-UI registry/preload and exact fixture groups.
 - [x] Under Mists, list and dispatch only the original chat pair when GUI is enabled and the original cast-bar case; do not run Retail full-UI preload or registry checks. Saved GUI-enabled Mists compile/list/original dispatch proof below; this does not imply all original bodies pass.

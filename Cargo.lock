@@ -7754,7 +7754,6 @@ dependencies = [
  "winresource",
  "wow-ui-sim-core",
  "wow-ui-sim-dylib",
- "wow-ui-sim-test-harness",
 ]
 
 [[package]]
