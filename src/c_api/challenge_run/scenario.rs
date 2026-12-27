@@ -1,5 +1,5 @@
 use super::inputs::{array, field};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
@@ -59,10 +59,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = crate::c_api::ensure_namespace(state, "C_ScenarioInfo")?;
     table_set_rust_fn_static(state, ns, "GetCriteriaInfo", current_criterion)?;
     table_set_rust_fn_static(state, ns, "GetCriteriaInfoByStep", step_criterion)?;
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    // Era and Anniversary have no `C_Scenario`.
+    if !ACTIVE.is_vanilla_client() {
         let scenario = crate::c_api::ensure_namespace(state, "C_Scenario")?;
         table_set_rust_fn_static(state, scenario, "ShouldShowCriteria", should_show_criteria)?;
     }

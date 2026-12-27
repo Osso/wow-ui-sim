@@ -1,12 +1,15 @@
 //! Shared tracker projection. PTR 70493 consumes the same active fields at
 //! Blizzard_ScenarioObjectiveTracker.lua:183,202. Its inactive tuple is preserved.
-use super::{
-    LuaResult, LuaState, Val, borrow_state, create_string, ensure_namespace,
-    table_set_rust_fn_static,
-};
+use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::ScenarioStep;
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+
+/// INFERRED: Mists keeps the inactive tuples of PTR 70493 until its own are known.
+const HAS_ZERO_INACTIVE_TUPLES: bool = matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::Mists);
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let scenario = ensure_namespace(state, "C_Scenario")?;
@@ -38,7 +41,7 @@ fn get_scenario_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn read_scenario_info(state: &LuaState) -> LuaResult<ScenarioInfoSnapshot> {
     let scenario = &borrow_state(state)?.scenario;
-    if ACTIVE == ClientProfile::Ptr && !scenario.in_scenario {
+    if HAS_ZERO_INACTIVE_TUPLES && !scenario.in_scenario {
         return Ok(ScenarioInfoSnapshot {
             texture_kit: "evergreen-scenario".into(),
             ..Default::default()
@@ -68,6 +71,8 @@ fn push_scenario_info(state: &mut LuaState, snapshot: ScenarioInfoSnapshot) {
     for value in [snapshot.current_step, snapshot.num_steps, snapshot.flags] {
         state.push(Val::Num(f64::from(value)));
     }
+    // Results 5 and 6 (`hasBonusStep`, `isBonusStepComplete`) stay nil. With a true value the
+    // Mists `WatchFrame.lua:1822` calls `GetBonusStepInfo`, which the client does not have.
     state.push(Val::Nil);
     state.push(Val::Nil);
     state.push(Val::Nil);
@@ -110,8 +115,11 @@ fn get_step_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_empty_step_info(state: &mut LuaState) -> LuaResult<u32> {
-    let ptr = ACTIVE == ClientProfile::Ptr;
-    let empty = if ptr { Val::Num(0.0) } else { Val::Nil };
+    let empty = if HAS_ZERO_INACTIVE_TUPLES {
+        Val::Num(0.0)
+    } else {
+        Val::Nil
+    };
     state.push(Val::Nil);
     state.push(empty);
     state.push(Val::Num(0.0));
@@ -123,7 +131,7 @@ fn push_empty_step_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(empty);
     state.push(Val::Bool(false));
     state.push(Val::Bool(false));
-    if ptr {
+    if HAS_ZERO_INACTIVE_TUPLES {
         return Ok(11);
     }
     state.push(Val::Nil);

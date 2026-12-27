@@ -10,8 +10,17 @@ use {
     rilua::{LuaResult, Val},
 };
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(scenario_api)]
+mod map_icons;
+#[cfg(any(feature = "retail-12-0-5", scenario_api))]
 mod tracker;
+
+/// Mists has the scenario queries of its objective frames, alerts and World Map.
+#[cfg(feature = "client-mists")]
+pub(super) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
+    map_icons::register(state)?;
+    tracker::register(state)
+}
 
 /// Supplied M+ Enemy Forces credit; percent and display text are not derived.
 #[derive(Debug, Clone)]
@@ -33,13 +42,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetUnitCriteriaProgressValues",
         get_unit_criteria_progress_values,
     )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetScenarioIconInfo",
-        get_scenario_icon_info,
-    )?;
+    #[cfg(scenario_api)]
+    map_icons::register(state)?;
     tracker::register(state)?;
     table_set_rust_fn_static(state, namespace, "GetDisplayInfo", get_display_info)?;
     table_set_rust_fn_static(
@@ -48,45 +52,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetTieredEntranceActiveSpells",
         get_tiered_entrance_active_spells,
     )
-}
-
-// Retail and Forever ScenarioInfoDocumentation.lua:69,293 (R88h195).
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn get_scenario_icon_info(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let map_id = i32::from_stack(state, 1)?;
-    let icons = {
-        let sim = borrow_state(state)?;
-        let pois = sim.scenario_presentation.map_pois.get(&map_id);
-        if pois.is_none() && !super::c_map::has_known_map(&sim.maps, map_id) {
-            return Ok(0);
-        }
-        pois.filter(|_| sim.scenario.in_scenario)
-            .map(|row| row.icons.clone())
-            .unwrap_or_default()
-    };
-    let result = create_table(state);
-    for (index, icon) in icons.into_iter().enumerate() {
-        let row = create_scenario_icon_row(state, icon);
-        super::helpers::set_table_array(state, result, index as i64 + 1, row);
-    }
-    state.push(result);
-    Ok(1)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn create_scenario_icon_row(
-    state: &mut LuaState,
-    icon: crate::lua_api::state::ScenarioMapIcon,
-) -> Val {
-    let row = create_table(state);
-    let atlas = create_string(state, &icon.atlas);
-    let description = create_string(state, &icon.description);
-    table_set_static(state, row, "x", Val::Num(icon.x));
-    table_set_static(state, row, "y", Val::Num(icon.y));
-    table_set_static(state, row, "atlas", atlas);
-    table_set_static(state, row, "description", description);
-    row
 }
 
 /// Returns nothing outside a scenario or when it has no theme color.

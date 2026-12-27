@@ -95,7 +95,7 @@ Native evidence for `C_Scenario.ShouldShowCriteria` comes from decompilation `62
 
 Simulator contract: one flag per environment, default true, held independently of scenario data. Supplying or replacing scenario criteria does not change it, and the getter always returns one boolean.
 
-- [x] `C_Scenario.ShouldShowCriteria()` (Retail, PTR, Forever) returns one boolean, true by default, unaffected by scenario presence.
+- [x] `C_Scenario.ShouldShowCriteria()` (Retail, PTR, Forever; INFERRED: Mists) returns one boolean, true by default, unaffected by scenario presence.
 - [x] `A_Admin.SetScenarioCriteriaShown(shown)` stores the flag and fires `SCENARIO_CRITERIA_SHOW_STATE_UPDATE(shown)`.
 **VERIFIED (native registration):** The nine-member list above applies only to the inspected Retail and Forever builds. **VERIFIED (PTR 70493 simulator baseline):** The selected `Blizzard_ScenarioObjectiveTracker.lua` calls `GetInfo` and `GetStepInfo` at lines 183 and 202. The temporary readers stayed inactive after both supplied stage updates, even though `C_ScenarioInfo` reported the new state.
 

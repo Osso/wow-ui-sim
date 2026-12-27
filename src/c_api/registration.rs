@@ -314,9 +314,9 @@ fn register_interaction_social_log(state: &mut LuaState) -> LuaResult<()> {
     ) {
         super::c_log::register_error_sink(state)?;
     }
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-0-5", scenario_api))]
     super::c_scenario_info::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(scenario_api)]
     super::c_scenario_bonus::register(state)?;
     Ok(())
 }
