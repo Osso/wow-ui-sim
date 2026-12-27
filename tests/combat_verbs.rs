@@ -550,6 +550,8 @@ fn successive_casts_advance_cast_id() {
     };
     let (first, second) = if cfg!(feature = "client-wrath") {
         (19750, 19939)
+    } else if cfg!(classic_client_api) {
+        (19750, 635)
     } else {
         (1, 2)
     };

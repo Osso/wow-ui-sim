@@ -331,6 +331,9 @@ mod classic_nameplate_manager;
 #[path = "../classic_pet_constants.rs"]
 mod classic_pet_constants;
 
+#[path = "../classic_player_actions.rs"]
+mod classic_player_actions;
+
 #[path = "../classic_wrath_backdrop.rs"]
 mod classic_wrath_backdrop;
 

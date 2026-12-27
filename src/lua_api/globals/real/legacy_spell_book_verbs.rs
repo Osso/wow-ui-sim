@@ -5,8 +5,9 @@ use super::pet_spell_book::{is_pet_book, slot_spell};
 use crate::c_api::c_spell_book::place_spell_on_cursor;
 use crate::c_api::item_spell::spell_link_for_id;
 use crate::lua_api::globals::combat_verbs::spell_id_for_spellbook_slot;
+use crate::lua_api::globals::missing_surface::get_spell_link_global;
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_bridge::{FromStack, stack_val};
+use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -46,11 +47,10 @@ fn pickup_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `GetSpellLink(slot, bookType)` or `GetSpellLink(spellID)`.
 fn get_link(state: &mut LuaState) -> LuaResult<u32> {
-    let spell = match stack_val(state, 2) {
-        Val::Str(_) => book_spell(state)?,
-        _ => Some(u32::from_stack(state, 1)?),
-    };
-    let link = match spell.and_then(spell_link_for_id) {
+    if !matches!(stack_val(state, 2), Val::Str(_)) {
+        return get_spell_link_global(state);
+    }
+    let link = match book_spell(state)?.and_then(spell_link_for_id) {
         Some(link) => create_string(state, &link),
         None => Val::Nil,
     };

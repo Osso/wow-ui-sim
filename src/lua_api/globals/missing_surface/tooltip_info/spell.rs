@@ -677,11 +677,12 @@ fn set_spell_tooltip_width_hint(state: &mut LuaState, tooltip: Val) {
     );
 }
 
-#[cfg(not(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
+#[cfg(feature = "client-mists")]
+pub(super) fn spell_id_for_talent_id(_state: &LuaState, talent_id: u32) -> Option<u32> {
+    crate::c_api::mists_talents::talent_spell(talent_id)
+}
+
+#[cfg(modern_retail_api)]
 pub(super) fn spell_id_for_talent_id(state: &LuaState, talent_id: u32) -> Option<u32> {
     let selected_entry_id = borrow_state(state)
         .ok()

@@ -192,7 +192,10 @@ pub(crate) fn set_supplied_context(state: &mut LuaState) -> LuaResult<u32> {
 fn recompute_chat(state: &mut LuaState) -> LuaResult<()> {
     let chat = {
         let sim = borrow_state(state)?;
-        sim.cvars.get_bool("addonChatRestrictionsEnabled")
+        sim.cvars
+            .get_entry("addonChatRestrictionsEnabled")
+            .as_deref()
+            == Some("1")
             && sim.restriction_chat_client_flag
             && sim.restriction_map_matches
             && [1, 2, 3]
