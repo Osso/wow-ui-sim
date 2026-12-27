@@ -20,7 +20,10 @@ const THROUGH_SHARED_CALL: &str = r#"
     assert(deepest > 150 and deepest <= 200, deepest)
 "#;
 
-/// The message frame methods have their own call code.
+/// The message frame methods have their own call code. Wrath only: elsewhere
+/// `RemoveMessagesByPredicate` is Lua code (`Blizzard_SharedXML/ScrollingMessageFrame.lua`), and
+/// no client has it in the method list of the widget (wowless `uiobjects.yaml`).
+#[cfg(feature = "client-wrath")]
 const THROUGH_MESSAGE_FRAME: &str = r#"
     local frame = CreateFrame("ScrollingMessageFrame")
     frame:AddMessage("line")
@@ -40,6 +43,7 @@ fn run_with_stack(bytes: usize) {
         .spawn(|| {
             let env = WowLuaEnv::new().unwrap();
             env.exec(THROUGH_SHARED_CALL).unwrap();
+            #[cfg(feature = "client-wrath")]
             env.exec(THROUGH_MESSAGE_FRAME).unwrap();
             env.exec("assert(tostring(1) == '1')").unwrap();
         })
