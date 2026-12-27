@@ -48,7 +48,7 @@ VERIFIED on Retail, Mists and Forever by clean room answers 317, 319, 320 and 32
 - [ ] `$s` and `$o` with a spread (VERIFIED, answer 360, c and d2): Retail shows the average, cut; Mists both limits in `INT_SPELL_POINTS_SPREAD_TEMPLATE`. On Forever and PTR the CVar `tooltipPointsShowMinAndMax` selects it: on, the default of Forever, gives both limits; off, the default of PTR, the average. The other clients show both limits (INFERRED).
 - [ ] `$o` is duration / period * amount, without whole ticks. A row without a period has 5200 ms on Retail, PTR and Forever, and 5000 ms elsewhere. `$t` has the same period.
 - [ ] A factor, `$/10;s1`, multiplies both limits after the ticks of `$o`. Equal limits are one number. A limit is then cut, but `$s` first moves a maximum that is not whole up to the next whole number. So 450 and 750 with `/10` are `45 to 75` (VERIFIED on Mists; INFERRED on the other clients). In `${...}` the number is the average after the factor, not cut. `$S` with a limit that is not whole is the average with one decimal.
-- [ ] `$w` is a whole number without its sign and `$signw` a whole number with its sign, .5 away from zero; both are the same in `${...}`. `$W` has its sign and one decimal, and is not rounded in `${...}`. INFERRED: a whole `$W` also has its decimal, `-20.0`.
+- [ ] `$w` is a whole number without its sign and `$signw` a whole number with its sign, .5 away from zero; both are the same in `${...}`. `$s` in the text of an aura is calculated and cut: 6192 with 35.7 is 36 for `$w1` and 35 for `$s1` (VERIFIED on Forever and Retail, answer 362, c). `$W` has its sign and one decimal, and is not rounded in `${...}`. INFERRED: a whole `$W` also has its decimal, `-20.0`.
 - [ ] `$t` is in seconds, with one decimal if the time is not whole in its largest unit: `5.2`, `120`, but `90.0` for 90 seconds.
 
 The generated texts mark an amount of 1000 or more as `${14000}` and a spread as `${280:360}`; `src/spell_description_resolver/amount_text.rs` writes both.
@@ -132,6 +132,7 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - A spell attribute that adds one tick to `$o` is not modelled.
 - An effect flag can give `$t` another default period (answer 319). The column of this flag in the tables is UNKNOWN.
 - The amounts in the hand-written item effects of Retail and Forever do not depend on a level.
+- `$w` has only the amounts that the server sends (`AuraTooltipInput::points`); an effect without one is 0 (VERIFIED on Forever and Retail, answer 362, c). An aura without this input is one of the simulator: its calculated amount, not cut, is the one that the server sends (a decision of this project; what a real server sends is UNKNOWN).
 - Without the aura, the client has the value 0 for `$w` and marks the variable as failed (VERIFIED, answer 323). What the text then shows is UNKNOWN; the simulator shows the amount of the spell.
 - An amount whose base in the tables is 0 and that has a coefficient for spell power or attack power is not known, so its text is left out (Retail and PTR 69, Mists and Wrath 1).
 - UNKNOWN: when Retail puts a blank line before the first effect.

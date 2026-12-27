@@ -23,6 +23,8 @@ struct Reader<'a> {
     item: Option<(u32, ItemKind)>,
     /// Whether the spell power and the attack power of the player are in the amounts.
     has_modifiers: bool,
+    /// The spell of a supplied aura and its amounts from the server.
+    aura_points: Option<(u32, &'a [f64])>,
 }
 
 impl Deref for Reader<'_> {
@@ -39,6 +41,7 @@ impl<'a> Reader<'a> {
             sim,
             item: None,
             has_modifiers: true,
+            aura_points: None,
         }
     }
 
@@ -113,11 +116,17 @@ fn spell_description(reader: &Reader, spell_id: u32) -> Option<String> {
 
 /// Active-aura text is distinct from the cast description where catalogued. Only an aura of the player has
 /// the power of the player in its amounts: VERIFIED on Forever, INFERRED on Retail and PTR (answer 355,
-/// 4e). Mists never adds it (VERIFIED, answer 360, d3).
-pub fn resolve_aura_description(sim: &SimState, spell_id: u32, is_from_player: bool) -> String {
+/// 4e). Mists never adds it (VERIFIED, answer 360, d3). `points` are the amounts of the server for `$w`.
+pub fn resolve_aura_description(
+    sim: &SimState,
+    spell_id: u32,
+    is_from_player: bool,
+    points: Option<&[f64]>,
+) -> String {
     let reader = &Reader {
         has_modifiers: is_from_player && ACTIVE != ClientProfile::Mists,
         ..Reader::new(sim)
+        aura_points: points.map(|points| (spell_id, points)),
     };
     #[cfg(feature = "retail-12-1-5")]
     if let Some(raw) = retail_effects::aura_description(spell_id) {
@@ -163,7 +172,7 @@ fn select_positive_aura_branch<'a>(
     let (index, digits) = parse_number_prefix(token);
     let branches = token[digits..].strip_prefix(">0")?;
     let (positive, otherwise, consumed) = parse_two_branch_conditional(branches)?;
-    let amount = effect_amount(sim, spell_id, index?, 's')?.abs();
+    let amount = server_amount(sim, spell_id, index?)?.abs();
     Some((
         if amount > 0.0 {
             positive
@@ -728,9 +737,9 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
         't' => spell_tick_time_value(spell_id, index)?,
         // VERIFIED (answer 323): `$w` and `$signw` are whole, .5 away from zero, also in `${...}`.
         // They have the effect index of `$s` (R88h276).
-        'w' => effect_amount(sim, spell_id, index, 's')?.abs().round(),
-        SIGNED_AURA_AMOUNT => effect_amount(sim, spell_id, index, 's')?.round(),
-        'W' => effect_amount(sim, spell_id, index, 's')?,
+        'w' => server_amount(sim, spell_id, index)?.abs().round(),
+        SIGNED_AURA_AMOUNT => server_amount(sim, spell_id, index)?.round(),
+        'W' => server_amount(sim, spell_id, index)?,
         'u' => spell_stack_count(spell_id),
         'h' => spell_proc_chance(spell_id),
         kind if is_amount(kind) => effect_amount(sim, spell_id, index, kind)?,
@@ -739,6 +748,19 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
 }
 
 /// The average, with its sign: the value of an amount in `${...}` (VERIFIED, answers 320, 323).
+/// The amount of an aura that the server sends. VERIFIED on Forever and Retail (answer 362, c): the client
+/// calculates none, so an effect without a sent amount has 0. Without a supplied aura the calculated
+/// amount, not cut, is the one that the server of the simulator sends (a decision of this project).
+fn server_amount(sim: &Reader, spell_id: u32, index: u32) -> Option<f64> {
+    match sim.aura_points {
+        Some((aura, points)) if aura == spell_id => {
+            let place = index.checked_sub(1)? as usize;
+            Some(points.get(place).copied().unwrap_or(0.0))
+        }
+        _ => effect_amount(sim, spell_id, index, 's'),
+    }
+}
+
 fn effect_amount(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     let (low, high) = effect_limits(sim, spell_id, index, kind)?;
     Some(average(low, high))
@@ -1484,6 +1506,37 @@ mod tests {
 
     #[cfg(feature = "client-wowforever")]
     #[test]
+    /// VERIFIED (answer 362, c): 33 + 0.3 x 9 = 35.7 is 35 for `$s` and 36 for `$w`.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn an_aura_amount_is_rounded_and_a_spell_amount_is_cut() {
+        let mut sim = SimState::default();
+        sim.player.level = 31;
+        assert_eq!(resolve_text(&sim, 6192, "by $s1.", 0), "by 35.");
+        assert_eq!(resolve_text(&sim, 6192, "by $w1.", 0), "by 36.");
+    }
+
+    /// VERIFIED (answer 362, c): `$w` has only the amounts of the server, and `$s` never has them.
+    #[cfg(any(feature = "client-wowforever", feature = "retail-12-1-5"))]
+    #[test]
+    fn a_supplied_aura_has_the_amounts_of_the_server() {
+        let spell = if cfg!(feature = "client-wowforever") {
+            6192
+        } else {
+            498
+        };
+        let sim = SimState::default();
+        let calculated = super::resolve_text(&Reader::new(&sim), spell, "$s1", 0);
+        for (points, want) in [(&[-35.7][..], "36"), (&[34.5][..], "35"), (&[][..], "0")] {
+            let reader = Reader {
+                aura_points: Some((spell, points)),
+                ..Reader::new(&sim)
+            };
+            assert_eq!(super::resolve_text(&reader, spell, "$w1", 0), want);
+            assert_eq!(super::resolve_text(&reader, spell, "$s1", 0), calculated);
+        }
+    }
+
     fn forever_modeled_values_still_render() {
         let mut sim = SimState::default();
         sim.player.level = 1;
@@ -1557,8 +1610,8 @@ mod tests {
         // 5 or 25 in each of 6 ticks. The aura of 589 has no text of its own here.
         assert!(resolve_link_description_or_empty(&sim, 589).contains("causes 30 Shadow"));
         assert!(resolve_spell_description(&sim, 589).contains("causes 150 Shadow"));
-        assert!(resolve_aura_description(&sim, 589, false).contains("causes 30 Shadow"));
-        assert!(resolve_aura_description(&sim, 589, true).contains("causes 150 Shadow"));
+        assert!(resolve_aura_description(&sim, 589, false, None).contains("causes 30 Shadow"));
+        assert!(resolve_aura_description(&sim, 589, true, None).contains("causes 150 Shadow"));
     }
 
     /// VERIFIED (answer 360, d1): the bonus of these rows is in every text on Retail and PTR.

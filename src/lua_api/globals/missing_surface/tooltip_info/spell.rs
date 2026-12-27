@@ -474,7 +474,13 @@ fn push_aura_description_line(
 ) {
     let is_from_player = aura.source_unit == "player";
     let description = match borrow_state(state) {
-        Ok(sim) => resolve_aura_description(&sim, aura.spell_id as u32, is_from_player),
+        Ok(sim) => {
+            let points = sim
+                .aura_tooltip_inputs
+                .get(&aura.aura_instance_id)
+                .and_then(|input| input.points.as_deref());
+            resolve_aura_description(&sim, aura.spell_id as u32, is_from_player, points)
+        }
         Err(_) => "No description available.".to_string(),
     };
     push_tooltip_line(
