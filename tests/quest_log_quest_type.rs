@@ -28,7 +28,7 @@ fn the_type_belongs_to_the_quest_at_the_index_or_to_the_selected_quest() {
     supply_type(&env, quest);
     env.exec(&format!("QUEST = {quest}")).unwrap();
     env.exec(
-        r#"
+        r##"
         function expect(expected, ...)
             local count, value = select("#", GetQuestLogQuestType(...)), GetQuestLogQuestType(...)
             assert(count == 1 and value == expected, tostring((...)) .. " gave " .. tostring(value))
@@ -39,7 +39,7 @@ fn the_type_belongs_to_the_quest_at_the_index_or_to_the_selected_quest() {
         expect(98, tostring(index))
         assert(select(4, GetQuestLogTitle(1)), "row 1 is a header")
         for _, bad in ipairs({ 1, 0, -1, 9999 }) do expect(0, bad) end
-        "#,
+        "##,
     )
     .unwrap();
     env.state().borrow_mut().selected_quest_log_id = u32::try_from(quest).ok();

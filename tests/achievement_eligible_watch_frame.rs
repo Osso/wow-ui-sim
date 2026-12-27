@@ -16,7 +16,7 @@ const LEVEL_10: i32 = 6;
 fn the_expansion_level_decides_whether_there_is_a_result() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
-        r#"
+        r##"
         local usage = "Usage: IsAchievementEligible(achievementID)"
         if GetClassicExpansionLevel() < 2 then
             assert(select("#", IsAchievementEligible(6)) == 0)
@@ -26,7 +26,7 @@ fn the_expansion_level_decides_whether_there_is_a_result() {
             local ok, message = pcall(IsAchievementEligible)
             assert(not ok and message:find(usage, 1, true), message)
         end
-        "#,
+        "##,
     )
     .unwrap();
 }
