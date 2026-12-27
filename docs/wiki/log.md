@@ -1,3 +1,7 @@
+## [2026-12-27] fix | No garrison namespace on the Classic clients
+
+Mists, Era, Anniversary and Wrath have no `C_Garrison` and no `GetGarrisonTalentCostString`. The native lists of Mists, Era and Anniversary have no garrison function (answer 385); for Wrath, which has no list, this is INFERRED: no stock file uses the namespace. `C_GarrisonInfo` is on no client: it is in no stock file and in no native list. The Classic map and unit menus define garrison code but do not run it. Not compiled yet when this entry was written.
+
 ## [2026-12-27] fix | Mip levels only for TRILINEAR
 
 `LINEAR` and `NEAREST` draw level 0 of a smaller picture, as the client does (answer 367). `TRILINEAR` mixes two levels of the file. The simulator makes no levels. See [mip levels](../specs/bc-mip-levels.md) and [rendering pipeline](systems/rendering-pipeline.md).

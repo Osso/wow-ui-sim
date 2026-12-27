@@ -1,4 +1,6 @@
 //! Simulator-defined enUS school-mask labels, not a native catalog/order baseline.
+#![cfg(modern_retail_api)]
+
 #[cfg(feature = "client-retail")]
 use crate::common;
 

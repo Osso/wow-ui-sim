@@ -303,6 +303,7 @@ pub(crate) mod c_friend_list;
 pub(crate) mod c_friend_list_edit;
 pub(crate) mod c_game_rules;
 mod c_garrison_currency;
+#[cfg(modern_retail_api)]
 pub(crate) mod c_garrison_damage_classes;
 mod c_garrison_follower_xp;
 #[cfg(feature = "garrison-host-inputs")]
@@ -1052,6 +1053,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     guild_trade_skills::register(state)?;
     #[cfg(modern_retail_api)]
     startup_service_observations::register(state)?;
+    #[cfg(modern_retail_api)]
     c_garrison_damage_classes::register(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_garrison_trade_skill::register(state)?;

@@ -241,6 +241,7 @@ pub struct SimState {
     pub pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState,
     pub(crate) pet_journal_search: crate::c_api::collection_name_search::CollectionNameSearch,
     pub anima_diversion: AnimaDiversionState,
+    #[cfg(modern_retail_api)]
     pub garrison_talents: GarrisonTalentState,
     pub monument: crate::c_api::c_trophy::MonumentState,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

@@ -166,8 +166,6 @@ static NAMESPACE_FALSE_STUBS: &[NsStub] = &[
     // IsStarterBuildActive are TalentState-backed in
     // missing_surface/traits.rs, not stubs.
     // C_Club IsEnabled is WorldState-backed in missing_surface/club_info.rs, not a stub.
-    // C_GarrisonInfo.HasGarrison is registered in
-    // missing_surface/small_namespaces.rs, not a stub.
     // C_IncomingSummon
     (
         "C_IncomingSummon",
@@ -209,8 +207,6 @@ static NAMESPACE_ZERO_STUBS: &[NsStub] = &[
     // C_BattleNet GetFriendNumGameAccounts are
     // SimState-backed in missing_surface/battle_net.rs, not stubs.
     // C_Club GetClubCapacity is WorldState-backed in missing_surface/club_info.rs, not a stub.
-    // C_GarrisonInfo.GetGarrisonType is registered in
-    // missing_surface/small_namespaces.rs, not a stub.
     // C_MythicPlus GetOwnedKeystoneLevel / GetWeeklyBestForMap are SimState-backed
     // in missing_surface/mythic_plus.rs, not stubs.
     // C_PartyInfo GetActiveGroupType is registered in c_api/c_party_info.rs.
@@ -258,12 +254,15 @@ static NAMESPACE_EMPTY_TABLE_STUBS: &[NsStub] = &[
         stub_empty_table,
     ),
     ("C_EncounterJournal", "GetEncountersOnMap", stub_empty_table),
+    #[cfg(modern_retail_api)]
     (
         "C_Garrison",
         "GetGarrisonPlotsInstancesForMap",
         stub_empty_table,
     ),
+    #[cfg(modern_retail_api)]
     ("C_Garrison", "GetBuildingSizes", stub_empty_table),
+    #[cfg(modern_retail_api)]
     (
         "C_Garrison",
         "GetRecruiterAbilityCategories",
