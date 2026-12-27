@@ -106,13 +106,11 @@ QuestPOIFrame:SetNumSplinePoints
 RadialProgress:SetSmoothProgress
 Rotation:SetSmoothProgress
 Scale:SetSmoothProgress
-ScenarioPOIFrame:DrawAll
 ScenarioPOIFrame:EnableMerging
 ScenarioPOIFrame:EnableSmoothing
 ScenarioPOIFrame:GetScenarioTooltipText
 ScenarioPOIFrame:SetMergeThreshold
 ScenarioPOIFrame:SetNumSplinePoints
-TabardModel:CanSaveTabardNow
 TabardModel:GetLowerBackgroundFileName
 TabardModel:GetLowerBorderFile
 TabardModel:GetLowerEmblemFile
@@ -121,8 +119,6 @@ TabardModel:GetUpperBackgroundFileName
 TabardModel:GetUpperBorderFile
 TabardModel:GetUpperEmblemFile
 TabardModel:GetViewTranslation
-TabardModel:InitializeTabardColors
-TabardModel:IsGuildTabard
 TabardModel:Save
 TabardModel:SetBarberShopAlternateForm
 TabardModel:ZeroCachedCenterXY
