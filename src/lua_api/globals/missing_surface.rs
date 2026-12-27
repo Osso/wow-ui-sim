@@ -361,6 +361,7 @@ fn register_group_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_macro::register_classic(state)?;
     c_api::c_pet_battles::register_c_pet_battles_surface(state)?;
     pet_battles::register_pet_battles_surface(state)?;
+    c_api::pet_battle_stats::register(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::pet_battle_runtime::register(state)?;
     #[cfg(feature = "client-ptr")]

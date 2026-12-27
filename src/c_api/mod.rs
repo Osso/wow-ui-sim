@@ -1158,6 +1158,7 @@ mod pet_battle_effects;
 pub(crate) mod pet_battle_runtime;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_runtime_queries;
+pub(crate) mod pet_battle_stats;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_type_chart;
