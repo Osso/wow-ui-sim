@@ -831,7 +831,6 @@ IsUsingVehicleControls # not-yet
 IsVehicleAimAngleAdjustable # not-yet
 IsVehicleAimPowerAdjustable # not-yet
 IsWargame # not-yet
-ItemCanTargetGarrisonFollowerAbility # not-yet
 JoinArena # not-yet
 JoinRatedBattlefield # not-yet
 JoinRatedSoloShuffle # not-yet
@@ -916,9 +915,6 @@ SortBGList # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
-SpellCanTargetGarrisonFollower # not-yet
-SpellCanTargetGarrisonFollowerAbility # not-yet
-SpellCanTargetGarrisonMission # not-yet
 SpellTargetItem # not-yet
 StartSoloShuffleWarGameByName # not-yet
 StartSpectatorSoloShuffleWarGame # not-yet

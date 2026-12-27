@@ -461,6 +461,7 @@ pub mod external_event_url;
 #[cfg(feature = "client-wowforever")]
 mod forever_outfits;
 pub mod forever_startup;
+pub(crate) mod garrison_spell_targets;
 pub(crate) mod gem_socketing;
 pub mod generic_widget_display;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
