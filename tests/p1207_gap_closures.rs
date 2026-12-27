@@ -57,7 +57,7 @@ fn maw_power_rarity_info_requires_both_rarity_and_atlas() {
         assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(202)) == 0, 'rarity without atlas')
         assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(303)) == 0, 'atlas without rarity')
         assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(404)) == 0, 'unknown spell')
-        assert(not pcall(C_Spell.GetMawPowerRarityInfoBySpellID, -1))
+        assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(-1)) == 0, 'a number is the ID as given')
         assert(not pcall(C_Spell.GetMawPowerRarityInfoBySpellID))
         "#,
     )
