@@ -73,7 +73,8 @@ pub fn measure_tooltip(
     let line_spacing = td.line_spacing.unwrap_or(TOOLTIP_LINE_SPACING);
 
     // Pass 1: determine content width from non-wrapping lines.
-    let content_width = measure_tooltip_content_width(td, &state.widgets, font_system);
+    let content_width = measure_tooltip_content_width(td, &state.widgets, font_system)
+        .max(picture_rows_width(state, td, font_system));
 
     // Pass 2: sum line heights, using text measurement for wrapped lines.
     let mut total_height: f32 = 0.0;
@@ -487,6 +488,22 @@ pub fn measure_tooltip_content_width(
         max_width = max_width.max(wrapped_only_max_width);
     }
     max_width
+}
+
+/// The widest row that has a picture at its left.
+fn picture_rows_width(
+    state: &SimState,
+    td: &crate::lua_api::tooltip::TooltipData,
+    fonts: &mut WowFontSystem,
+) -> f32 {
+    td.row_textures
+        .iter()
+        .filter_map(|&(row, _)| Some((row, td.lines.get(row)?)))
+        .map(|(row, line)| {
+            measure_tooltip_text_width(fonts, &line.left_text, tooltip_line_font_size(row))
+                + wrath::attachment_width(state, td, row)
+        })
+        .fold(0.0, f32::max)
 }
 
 fn tooltip_wrapped_min_width(td: &crate::lua_api::tooltip::TooltipData) -> f32 {

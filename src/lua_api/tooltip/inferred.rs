@@ -28,7 +28,6 @@ pub(crate) fn inferred_clear_lines_preserving_font_string_state(
     tooltip.data_word_wrap_min_width = None;
     if is_wrath {
         tooltip.min_width = 0.0;
-        tooltip.wrath_texture_rows.clear();
     }
     tooltip.spell_id = None;
     tooltip.item_link = None;

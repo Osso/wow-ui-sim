@@ -58,6 +58,7 @@ fn apply_tooltip_table(
         spell_id,
         has_lines || allow_show_with_no_lines,
     )?;
+    super::row_textures::attach_socket_pictures(state, tooltip_id, lines_table)?;
     super::shown_item::record(state, tooltip_id, tooltip)?;
     Ok(has_lines)
 }

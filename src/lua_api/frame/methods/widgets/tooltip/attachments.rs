@@ -70,8 +70,9 @@ pub(super) fn add_atlas(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> 
     }
 }
 
-/// Hide every pooled attachment texture after the rows holding them are gone.
+/// Hide every attached texture after the rows holding them are gone.
 pub(crate) fn release_tooltip_attachments(sim: &mut SimState, tooltip_id: u64) {
+    super::row_textures::release_row_textures(sim, tooltip_id);
     let ids = sim
         .tooltips
         .get(&tooltip_id)

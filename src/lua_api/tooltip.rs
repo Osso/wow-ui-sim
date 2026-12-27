@@ -230,7 +230,7 @@ pub struct TooltipData {
     /// Widget IDs for right-side FontString children (`{Name}TextRight{N}`).
     pub right_line_ids: Vec<u64>,
     /// Wrath template texture slots in attachment order: zero-based row, widget ID.
-    pub wrath_texture_rows: Vec<(usize, u64)>,
+    pub row_textures: Vec<(usize, u64)>,
     /// Tooltip-wide extra row inset sampled by each appended row (WM84 §3).
     /// Construction and ClearLines set it to zero. No writer of a nonzero
     /// value is established (WM84 UNKNOWN), so nothing else assigns it.
@@ -397,7 +397,7 @@ const EMPTY_TOOLTIP_DATA: TooltipData = TooltipData {
     line_spacing: None,
     left_line_ids: Vec::new(),
     right_line_ids: Vec::new(),
-    wrath_texture_rows: Vec::new(),
+    row_textures: Vec::new(),
     extra_inset: 0.0,
     attachment_texture_ids: Vec::new(),
     row_reservations: Vec::new(),

@@ -79,6 +79,46 @@ fn a_bag_item_has_the_sockets_of_its_row() {
         "#);
 }
 
+/// The same answer, D: the picture is one of the named textures, at the left of the text of its row.
+/// INFERRED: the text goes back when the next tooltip has no picture.
+#[cfg(any(feature = "client-mists", feature = "client-wrath"))]
+#[test]
+fn each_empty_socket_has_its_picture_left_of_its_row() {
+    run(r#"
+        local tip = CreateFrame("GameTooltip", "SocketTip", UIParent)
+        for index = 1, 10 do
+            local texture = tip:CreateTexture("SocketTipTexture" .. index)
+            texture:SetSize(12, 12)
+            texture:Hide()
+        end
+        A_Admin.AddBagItem(0, 1, BELT, 1)
+        A_Admin.AddBagItem(0, 2, 6948, 1)
+        tip:SetOwner(UIParent, "ANCHOR_NONE")
+        tip:SetBagItem(0, 1)
+
+        local rows = {}
+        for index = 1, 2 do
+            local texture = _G["SocketTipTexture" .. index]
+            local _, row, relative, x = texture:GetPoint(1)
+            check(texture:IsShown() and true, true)
+            check(row:GetText(), index == 1 and EMPTY_SOCKET_YELLOW or EMPTY_SOCKET_BLUE)
+            check(relative, "TOPLEFT")
+            assert(x < 0, x)
+            rows[index] = row
+        end
+        assert(rows[1] ~= rows[2], "each picture has its own row")
+        local _, _, _, first = rows[1]:GetPoint(1)
+        local _, _, _, second = rows[2]:GetPoint(1)
+        assert(first > 12, first)
+        check(second, 0)
+        assert(not SocketTipTexture3:IsShown())
+
+        tip:SetBagItem(0, 2)
+        assert(not SocketTipTexture1:IsShown() and not SocketTipTexture2:IsShown())
+        check(select(4, rows[1]:GetPoint(1)), 0)
+        "#);
+}
+
 /// The same answer, B: a socket with a gem has no `socketType`. Its text is a gap of the simulator.
 #[test]
 fn a_gem_in_the_link_fills_its_socket() {
