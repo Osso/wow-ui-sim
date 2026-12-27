@@ -11,8 +11,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::cast_completion::tick_casting;
 
 /// Brown Horse is mount 6 with spell 458, Swift Palomino mount 91 with spell 23227. The default
-/// character has both.
+/// character has both. The list is empty before the login sets the default filters.
 const HELPERS: &str = r#"
+    C_MountJournal.SetDefaultFilters()
     A_Admin.SetManualClock(1000)
     local events = {}
     local watcher = CreateFrame("Frame")

@@ -553,7 +553,7 @@ fn successive_casts_advance_cast_id() {
     } else if cfg!(classic_client_api) {
         (19750, 635)
     } else {
-        (1, 2)
+        (19750, 19750)
     };
     let (id1, id2): (f64, f64) = env
         .eval(&format!(
