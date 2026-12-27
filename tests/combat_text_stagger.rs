@@ -27,8 +27,19 @@ fn a_staggered_combat_text_line_starts_inside_the_stagger_range(env: &WowLuaEnv)
 }
 }
 
+#[cfg(ptr_forever_api)]
+#[path = "common/prefork_full_ui_preload.rs"]
+mod stock_preload;
+
+/// The panel addons alone give the new line no rectangle on these clients.
+#[cfg(ptr_forever_api)]
+#[test]
+fn a_staggered_combat_text_line_starts_inside_the_stagger_range() {
+    assert_staggered_line_starts_inside_the_range(&stock_preload::load_full_game_ui().unwrap());
+}
+
 /// The other clients build no prefork cases.
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn a_staggered_combat_text_line_starts_inside_the_stagger_range() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
