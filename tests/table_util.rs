@@ -137,7 +137,7 @@ fn table_count_rejects_non_tables() {
 fn table_count_gives_three_numbers_on_classic_clients() {
     env()
         .exec(
-            r#"
+            r##"
             local function check(entries, total, array, highest)
                 assert(select("#", table.count(entries)) == 3)
                 local a, b, c = table.count(entries)
@@ -147,7 +147,7 @@ fn table_count_gives_three_numbers_on_classic_clients() {
             check({ [1] = 1, [1000] = 1 }, 2, 2, 1000)
             check({ [0] = 1, [-1] = 1, [1.5] = 1 }, 3, 0, 0)
             assert(select("#", table.count("x")) == 0, "no error and no value for a string")
-            "#,
+            "##,
         )
         .unwrap();
 }
