@@ -230,12 +230,27 @@ fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
 }
 
 /// An aura of the player. INFERRED: the server sends each passive spell that the player has as an aura, also the
-/// hidden ones of the specialization. Lua does not show them.
+/// hidden ones of the class and of the specialization. Lua does not show them.
 fn has_aura(sim: &SimState, id: u32) -> bool {
     let mut buffs = sim.player.buffs.iter();
     buffs.any(|aura| aura.spell_id as u32 == id)
         || crate::spell_lookup::has_flag(id, SpellFlag::Passive)
-            && (player_knows_spell(sim, id) || is_of_specialization(sim, id))
+            && (player_knows_spell(sim, id)
+                || is_of_class(sim, id)
+                || is_of_specialization(sim, id))
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+fn is_of_class(sim: &SimState, id: u32) -> bool {
+    use sim_data_profile::passive_auras::CLASS_PASSIVES;
+    let class = sim.player.class_index as u32;
+    CLASS_PASSIVES.binary_search(&(class, id)).is_ok()
+}
+
+/// No text of the other clients names such a spell.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-mists")))]
+fn is_of_class(_sim: &SimState, _id: u32) -> bool {
+    false
 }
 
 fn is_of_specialization(sim: &SimState, id: u32) -> bool {
@@ -250,7 +265,7 @@ fn specialization_has(specialization: u32, id: u32) -> bool {
 
 #[cfg(feature = "client-mists")]
 fn specialization_has(specialization: u32, id: u32) -> bool {
-    use sim_data_profile::specialization_passives::SPECIALIZATION_PASSIVES;
+    use sim_data_profile::passive_auras::SPECIALIZATION_PASSIVES;
     SPECIALIZATION_PASSIVES
         .binary_search(&(specialization, id))
         .is_ok()

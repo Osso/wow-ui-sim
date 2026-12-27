@@ -1,7 +1,32 @@
-//! The passive spells of the specializations, by tools/gen_specialization_passives.py.
+//! Passive spells that no spellbook lists, by tools/gen_passive_auras.py.
 //! Client build 5.5.4.70268, https://wago.tools/db2
+//! SkillLine sha256 6a0213cfc8a3ad069a7daeaa3e009c8ea9d199f6d76400dd7c585ff1c6d32779
+//! SkillLineAbility sha256 b37c77c2efe1190e9a1cede4b2a4fce9e268e2f3203bfd4be3917612c7ad2d0a
+//! SkillRaceClassInfo sha256 d17300930e01a86070d94b0167d9e2bf63d686a71fcb30ec4c4abb2870b13777
 //! SpecializationSpells sha256 09f71c7c776b8d0020648513bd97a16cf1e4b841a9c18b98da51a42011190b30
+//! SpellLevels sha256 d04fe94c33af007c80c324074c083167441750b2fad338dfc7d26b9d2a97e17e
 //! SpellMisc sha256 5eb1c7cfdf08974d8d1085c79ba21c86a71cca7f5718e99538bcb436b5465308
+
+/// `(class ID, spell ID)`, sorted.
+pub static CLASS_PASSIVES: &[(u32, u32)] = &[
+    (1, 128217),
+    (1, 137047),
+    (2, 137026),
+    (3, 137014),
+    (4, 137034),
+    (5, 137030),
+    (6, 89832),
+    (6, 137005),
+    (7, 137038),
+    (8, 137018),
+    (9, 87330),
+    (9, 137042),
+    (10, 108562),
+    (10, 108977),
+    (10, 120275),
+    (10, 137022),
+    (11, 137009),
+];
 
 /// `(specialization ID, spell ID)`, sorted.
 pub static SPECIALIZATION_PASSIVES: &[(u32, u32)] = &[

@@ -134,6 +134,23 @@ fn a_passive_spell_of_the_specialization_is_an_aura_and_not_a_known_spell() {
     check(&sim, &[("a137010", false)]);
 }
 
+/// 137009 is a hidden passive spell of the druid (11), 137047 one of the warrior. The text is of Retail 228450.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+#[test]
+fn a_hidden_passive_spell_of_the_class_is_an_aura_and_not_a_known_spell() {
+    let text = "maximum $?a137009[Mana, Rage, and Energy]?a137047[Rage][resource] by";
+    for (class, shown) in [
+        (11, "maximum Mana, Rage, and Energy by"),
+        (1, "maximum Rage by"),
+        (3, "maximum resource by"),
+    ] {
+        let mut sim = SimState::default();
+        sim.player.class_index = class;
+        check(&sim, &[("a137009", class == 11), ("s137009", false)]);
+        check_text(text, &[(sim, shown)]);
+    }
+}
+
 #[test]
 fn an_amount_of_an_aura_is_known_only_in_its_text() {
     let sim = SimState::default();
