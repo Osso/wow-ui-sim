@@ -14,7 +14,8 @@ const ABSENT_IN_BOTH: &[&str] = &[
     "dofile", "loadfile", "load", "require", "package", "module", "io", "os",
 ];
 
-/// Names that native code sets in `_G` and not in the secure environment.
+/// Names that `_G` has and native code does not set in the secure environment. `print`
+/// is native in neither; the simulator sets it in `_G` (`tests/secure_print.rs`).
 const ONLY_IN_G: &[&str] = &[
     "_VERSION",
     "addframetext",
@@ -31,6 +32,7 @@ const ONLY_IN_G: &[&str] = &[
     "loadstring",
     "loadstring_untainted",
     "newproxy",
+    "print",
     "rawequal",
     "seterrorhandler",
     "strsplittable",

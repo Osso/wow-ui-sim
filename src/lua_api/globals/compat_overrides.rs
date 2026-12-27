@@ -3,9 +3,10 @@
 //!
 //! What gets overridden and why:
 //!
-//! - **`print`** — intercepted so Lua `print(...)` writes to
-//!   `SimState.console_output` (the GUI log panel) and `eprintln!`s a
-//!   copy to stderr. The native print silently drops output.
+//! - **`print`** — the clients have no native one (answer 375 c2);
+//!   `Blizzard_PrintHandler.lua` defines it. This one is in `_G` only, for the
+//!   time before that file and for runs without it. It writes to
+//!   `SimState.console_output` (the GUI log panel) and to stderr.
 //! - **`A_Print`** — secure alias stored in the registry under
 //!   `__sim_print`. Lua wrapper so calls from tainted code still land
 //!   in the log panel. `self_test.rs` relies on this symbol (~7 sites).

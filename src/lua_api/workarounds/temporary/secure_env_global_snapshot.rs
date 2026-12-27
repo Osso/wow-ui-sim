@@ -15,10 +15,8 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 /// Native `_G` names that native code does not set in the secure environment:
 /// VERIFIED for PTR, Forever and Mists, INFERRED for Era and Anniversary, UNKNOWN for
-/// Wrath (answers 374 and 375). `debug` exists only in the simulator.
-///
-/// `print` stays although the 39 native names do not have it: the stock secure
-/// `Blizzard_CatalogShop_Elements.lua:830,875` calls it.
+/// Wrath (answers 374 and 375). `debug` exists only in the simulator. No client has a
+/// native `print`: secure code gets the stock one of `Blizzard_PrintHandler`.
 const ABSENT_FROM_SECUREENV: &[&str] = &[
     "_VERSION",
     "addframetext",
@@ -36,6 +34,7 @@ const ABSENT_FROM_SECUREENV: &[&str] = &[
     "loadstring",
     "loadstring_untainted",
     "newproxy",
+    "print",
     "rawequal",
     "seterrorhandler",
     "strsplittable",
