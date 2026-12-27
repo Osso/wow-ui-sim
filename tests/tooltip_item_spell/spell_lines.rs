@@ -211,19 +211,21 @@ fn test_add_line_preserves_processing_info_inline_colors() {
 fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
-    // Mists has its own text of 5143, without a color.
-    let (spell_id, white) = if cfg!(feature = "client-mists") {
-        (35395, "Weakened Blows")
+    // Mists and Forever have their own text of 5143, without a color. The quality 1 is white.
+    let (spell_id, code, white) = if cfg!(feature = "client-mists") {
+        (35395, "|cFFFFFFFF", "Weakened Blows")
+    } else if cfg!(feature = "client-wowforever") {
+        (1247427, "|cnIQ1:", " - 20 Copper Ore - 20 Tin Ore")
     } else {
-        (5143, "Requires Clearcasting")
+        (5143, "|cFFFFFFFF", "Requires Clearcasting")
     };
     env.exec(&format!("GameTooltip:SetSpellByID({spell_id})"))
         .unwrap();
     let description: String = env
         .eval(&format!("return C_Spell.GetSpellDescription({spell_id})"))
         .unwrap();
-    assert!(description.contains(&format!("|cFFFFFFFF{white}|r")));
-    let expected = description.replace("|cFFFFFFFF", "").replace("|r", "");
+    assert!(description.contains(&format!("{code}{white}|r")));
+    let expected = description.replace(code, "").replace("|r", "");
     let base: (f32, f32, f32) = env.eval("return NORMAL_FONT_COLOR:GetRGB()").unwrap();
     let state = env.state().borrow();
     let td = state

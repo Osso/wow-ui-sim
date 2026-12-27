@@ -441,6 +441,15 @@ class CommittedTextTest(unittest.TestCase):
             text = next(row for row in rows if row.startswith("26573\t"))
             self.assertIn(start, text)
 
+    def test_a_retail_text_with_another_duration_or_radius_is_replaced(self):
+        """The amounts of these texts are the same, or there are none."""
+        for client, spell, start in (("mists", "3411", "while the target remains within 25 yards"),
+                                     ("mists", "91023", "that enemy's armor for 10 sec"),
+                                     ("wowforever", "8122", "within 8 yards to flee for 8 sec")):
+            rows = (OUTPUT / f"{client}-spells.tsv").read_text().splitlines()
+            texts = {row.split("\t")[0]: row.split("\t")[2] for row in rows}
+            self.assertIn(start, texts.get(spell, ""), spell)
+
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""
         lost_index = re.compile(r"(?:\}|\$#\d+[smoSMO])\d")

@@ -1610,10 +1610,12 @@ mod tests {
                 (104316, "Summons 4 Wild Imps from"),
                 (111400, "Lasts until cancelled."),
                 (51485, "pulses every 5 sec"),
+                (102359, "Roots your target in place for 20 sec"),
             ]
         } else {
             &[
                 (12323, "within 10 yds"),
+                (8042, "from being cast for 2 sec. Causes a high amount of threat."),
                 (120, "The first 4 targets hit by this cone are slowed"),
             ]
         };

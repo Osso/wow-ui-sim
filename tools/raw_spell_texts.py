@@ -27,7 +27,8 @@ MATCH_ARM = re.compile(r"\b(\d+)(?:u32)?\s*=>[\s{]*(?:return\s+)?(?:Some\(\s*)?"
 # The variables `$<name>` of a spell in the resolver.
 VARIABLES_ARM = re.compile(r"\b(\d+) => &\[(.*?)\]", re.S)
 VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
-AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*[smoSMO]\d*|<\w+>)")
+# The values that come from the rows of a spell: amounts, periods, radii, chain amplitudes, durations.
+AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:[smoSMO]|[taAdfF](?![A-Za-z]))\d*|<\w+>)")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
 
 
@@ -66,7 +67,7 @@ def retail_aura_texts():
 
 
 def replaced_texts(tables):
-    """The spells of the shared Retail extract whose amounts are others in the text of the client. The
+    """The spells of the shared Retail extract whose values are others in the text of the client. The
     effects of such a Retail text do not fit the spell of the client."""
     rows = tables.by_id("Spell")
     for spell, text in entries(SHARED, SHARED_ENTRY):

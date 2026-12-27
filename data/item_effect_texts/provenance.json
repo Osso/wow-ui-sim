@@ -30,7 +30,7 @@
   },
   "mists": {
     "build": "5.5.4.70268",
-    "effects of raw texts": 135,
+    "effects of raw texts": 108,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -57,7 +57,7 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6886,
+    "spells": 6913,
     "spells left out": {
       "$? condition": 1,
       "$R": 1,
@@ -211,7 +211,7 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
-    "effects of raw texts": 843,
+    "effects of raw texts": 836,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -235,7 +235,7 @@
       "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105"
     },
     "source": "https://wago.tools/db2",
-    "spells": 4051,
+    "spells": 4056,
     "spells left out": {
       "$<variable>": 1,
       "$e": 22,
