@@ -872,8 +872,15 @@ fn test_is_spell_passive_returns_false_for_zero_id() {
 #[test]
 fn test_is_self_buff_true_for_self_target_spell() {
     let env = env();
-    // Spell 1272138 "Keen Edge" has implicit_target=1 (self)
-    let result: bool = env.eval("return C_Spell.IsSelfBuff(1272138)").unwrap();
+    // Keen Edge, or Divine Shield on the Classic clients: implicit_target=1 (self).
+    let spell = if cfg!(classic_client_api) {
+        642
+    } else {
+        1272138
+    };
+    let result: bool = env
+        .eval(&format!("return C_Spell.IsSelfBuff({spell})"))
+        .unwrap();
     assert!(result, "spell with implicit_target=1 should be a self-buff");
 }
 
