@@ -55,31 +55,46 @@ fn the_bank_is_open_until_its_close_event_has_run() {
 /// refuses the traceback handler. That depth needs the stack size of the program.
 #[test]
 fn a_close_handler_without_a_condition_ends_in_a_lua_error() {
+    ends_in_a_lua_error(
+        r#"
+        frame:RegisterEvent("BANKFRAME_CLOSED")
+        frame:SetScript("OnEvent", close)
+        "#,
+    );
+}
+
+/// The same for a callback of the frame, which has its own dispatch.
+#[test]
+fn a_close_callback_without_a_condition_ends_in_a_lua_error() {
+    ends_in_a_lua_error(r#"frame:RegisterEventCallback("BANKFRAME_CLOSED", close)"#);
+}
+
+fn ends_in_a_lua_error(register: &'static str) {
     std::thread::Builder::new()
         .stack_size(wow_ui_sim::stack::PROGRAM_STACK_BYTES)
-        .spawn(check_close_handler_without_a_condition)
+        .spawn(move || check_close_without_a_condition(register))
         .unwrap()
         .join()
         .expect("the recursion ends without a crash");
 }
 
-fn check_close_handler_without_a_condition() {
+fn check_close_without_a_condition(register: &str) {
     let env = WowLuaEnv::new().unwrap();
     env.exec(OPEN).unwrap();
-    env.exec(
+    env.exec(&format!(
         r#"
         CloseCalls = 0
         local frame = CreateFrame("Frame")
-        frame:RegisterEvent("BANKFRAME_CLOSED")
-        frame:SetScript("OnEvent", function()
+        local function close()
             CloseCalls = CloseCalls + 1
             C_Bank.CloseBankFrame()
-        end)
+        end
+        {register}
         C_Bank.CloseBankFrame()
         assert(CloseCalls > 1, CloseCalls)
         assert(not C_Bank.AreAnyBankTypesViewable())
-        "#,
-    )
+        "#
+    ))
     .unwrap();
     let errors = recorded_lua_errors(&env);
     let is_depth_error = |error: &String| {
