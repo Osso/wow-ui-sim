@@ -10,6 +10,11 @@ This clears content and ownership without resizing. An owned, allowed-empty
 `Show` can size empty content. The original `ProcessInfo` consumer follows
 these rules even when its supplied `lines` table is empty. Native evidence: WM63-L4 and WM63-L23, Retail 12.1.5.70688.
 
+**INFERRED (Mists, Era, Anniversary):** `Show` of a tooltip without rows hides it too.
+The stock `GameTooltip_ShowCompareItem` (`Classic/GameTooltip.lua`) calls `Show` on
+`ShoppingTooltip1` also when `SetCompareItem` found no worn item. Known gap: `Show` of a
+tooltip with rows but without an owner still shows it on these clients, on Wrath and on Forever.
+
 **VERIFIED (R88h200, Retail 70688 and Forever 70707):** A successful `SetText`
 adds the row and calls `Show` internally. `Show` sizes content synchronously
 when the tooltip has an owner. No later tick or explicit Lua `Show` call is

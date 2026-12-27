@@ -139,11 +139,12 @@ fn tooltip_sizes_on_show(state: &LuaState, id: u64) -> LuaResult<bool> {
     Ok(owned_tooltip && (!needs_rows || has_rows()))
 }
 
+/// VERIFIED for Retail (WM63 L4). INFERRED for Mists, Era and Anniversary, and only for a tooltip
+/// without rows: the stock `GameTooltip_ShowCompareItem` also calls `Show` when nothing is worn.
 fn tooltip_show_is_rejected(state: &LuaState, id: u64) -> LuaResult<bool> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let needs_owner = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
+    if !needs_owner && !ACTIVE.follows_mists_tooltip_rules() {
         return Ok(false);
     }
     let sim = borrow_state(state)?;
@@ -153,7 +154,7 @@ fn tooltip_show_is_rejected(state: &LuaState, id: u64) -> LuaResult<bool> {
     if frame.widget_type != WidgetType::GameTooltip {
         return Ok(false);
     }
-    Ok(frame.tooltip_owner_id.is_none()
+    Ok(needs_owner && frame.tooltip_owner_id.is_none()
         || sim
             .tooltips
             .get(&id)
