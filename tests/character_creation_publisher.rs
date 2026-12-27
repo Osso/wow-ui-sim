@@ -88,7 +88,8 @@ fn host_seeded_customizations_publish_nested_records() {
 #[test]
 fn retail_unseeded_categories_use_the_selected_race_and_sex_db2_rows() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         local api = C_CharacterCreation
         local function check(race, sex, categoryID, zoom, optionID, choiceID)
             api.SetSelectedRace(race)
@@ -102,11 +103,46 @@ fn retail_unseeded_categories_use_the_selected_race_and_sex_db2_rows() {
         check(1, 0, 2, 100, 10, 20)
         check(1, 1, 2, 100, 15, 102)
         check(3, 0, 16, 88, 31, 551)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_unseeded_categories_use_the_selected_race_and_sex_db2_rows() {
+    let env = env();
+    env.exec(
+        r#"
+        local api = C_CharacterCreation
+        local function check(race, sex, expected, optionID, choiceID)
+            api.SetSelectedRace(race)
+            api.SetSelectedSex(sex)
+            local rows = api.GetAvailableCustomizations()
+            assert(#rows == #expected)
+            for index, row in ipairs(rows) do
+                assert(row.id == expected[index][1] and row.name == expected[index][2])
+                assert(row.cameraZoomLevel == expected[index][3])
+            end
+            local option = rows[1].options[1]
+            assert(option.id == optionID and option.name == 'Skin Color')
+            assert(option.choices[1].id == choiceID)
+        end
+        local main, appearance = { 74, 'Main', 100 }, { 75, 'Appearance', 100 }
+        check(1, 0, { main, appearance }, 9, 1)
+        check(1, 1, { main, appearance }, 14, 85)
+        check(3, 0, { main, appearance }, 30, 524)
+        api.SetSelectedRace(5)
+        local body = api.GetAvailableCustomizations()[3]
+        assert(body.id == 1 and body.name == 'Body' and body.cameraZoomLevel == 20)
+        assert(body.icon == 'charactercreate-icon-customize-body')
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
-fn seeded_empty_is_distinct_from_unseeded_temporary_provider() {
+fn seeded_empty_is_distinct_from_the_client_catalog() {
     let env = env();
     env.exec("__beforeCustomizations = C_CharacterCreation.GetAvailableCustomizations()")
         .unwrap();

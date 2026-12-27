@@ -61,6 +61,29 @@ fn the_last_letter_has_its_end_width() {
     }
 }
 
+/// Sizes where the edge of the picture is near a whole pixel. The
+/// widths are those of FreeType.
+#[cfg(feature = "casc")]
+#[test]
+fn the_end_width_rounds_the_outline_as_freetype() {
+    if asset_resolver::wow_install_path().is_none() {
+        eprintln!("Skipping the end widths of the game fonts: no WoW install");
+        return;
+    }
+    let mut fonts = WowFontSystem::new();
+    for (path, family, letter, size, width) in [
+        ("Fonts\\ARIALN.TTF", "Arial Narrow", "A", 8.0, 6.0),
+        ("Fonts\\MORPHEUS.TTF", "Morpheus", "W", 45.0, 50.0),
+    ] {
+        assert_eq!(fonts.family_name(Some(path)), Some(family), "{path}");
+        let face = TextFace {
+            path: Some(path),
+            ..plain(size, PIXEL)
+        };
+        assert_near(fonts.measure_text_width(letter, &face), width, path);
+    }
+}
+
 #[test]
 fn an_outline_adds_its_room_at_both_ends() {
     let mut fonts = fonts();

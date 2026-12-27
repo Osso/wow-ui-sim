@@ -35,7 +35,12 @@ use wow_ui_sim::screen::ScreenKind;
 
 const ACH_ONE: i32 = 180001;
 const ACH_TWO: i32 = 180002;
-const DUNGEON_ID: i32 = 1203;
+/// Forever has the Classic dungeon list: Wailing Caverns.
+const DUNGEON_ID: i32 = if cfg!(feature = "client-wowforever") {
+    1
+} else {
+    1203
+};
 
 fn require_source(env: &WowLuaEnv, call: &str, suffix: &str) {
     env.exec(&format!(

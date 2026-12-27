@@ -118,6 +118,41 @@ fn rated_rewards_follow_the_offers_of_the_host() {
     .unwrap();
 }
 
+/// Mists, Era and Anniversary have a win and a loss query for the random and the holiday battleground.
+#[test]
+fn each_battleground_reward_query_gives_its_own_five_values() {
+    let env = classic_env();
+    let queries = [
+        "GetRandomBGRewards",
+        "GetRandomBGLossRewards",
+        "GetHolidayBGRewards",
+        "GetHolidayBGLossRewards",
+    ];
+    for query in queries {
+        env.exec(&format!(
+            r#"
+            local count = select('#', C_PvP.{query}())
+            local honor, experience, items, currencies, shortage = C_PvP.{query}()
+            assert(count == 5 and honor == 0 and experience == 0, "{query}")
+            assert(items == nil and currencies == nil and shortage == nil, "{query}")
+            "#
+        ))
+        .unwrap();
+    }
+    {
+        let state = env.state();
+        let caches = &mut state.borrow_mut().pvp_reward_caches;
+        caches.random_bg.honor = 11;
+        caches.random_bg_loss.honor = 12;
+        caches.holiday_bg.honor = 13;
+        caches.holiday_bg_loss.honor = 14;
+    }
+    for (query, honor) in queries.into_iter().zip(11..) {
+        let actual: i32 = env.eval(&format!("return (C_PvP.{query}())")).unwrap();
+        assert_eq!(actual, honor, "{query}");
+    }
+}
+
 /// The battlemaster window is the only path to `Cata/PVPFrame.lua` on Mists.
 #[cfg(feature = "client-mists")]
 #[test]

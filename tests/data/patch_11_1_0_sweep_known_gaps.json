@@ -4,6 +4,5 @@
   "wt-global-api-C_Debug.ToggleDebugCharInfo-64",
   "wt-global-api-ConsoleEcho-92",
   "wt-global-api-DeclineName-120",
-  "wt-global-api-GetNumDeclensionSets-122",
-  "wt-global-api-SetSpecialization-102"
+  "wt-global-api-GetNumDeclensionSets-122"
 ]

@@ -1,22 +1,32 @@
-//! Retail and Forever aura-instance tooltip input boundaries.
+//! Retail, PTR and Forever aura-instance tooltip input boundaries.
 //! Forever lookup semantics are inferred; restricted aura output remains unmodeled.
 
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     tooltip_for_aura_instance, tooltip_for_selected_indexed_aura,
 };
 use crate::lua_api::methods::{borrow_state, val_to_string};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static, table_set_rust_fn_unpaired};
 use rilua::table_security::unwrap_secret;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
+/// Give PTR a secure `C_TooltipInfo` of its own. Each getter that registers after this call
+/// reaches both tables; `GetUnitPrivateAura` is only in the secure one, as in PTR 12.1.7.
+/// Remove this, and its exception in `secure_env_global_snapshot`, when PTR has the full secure
+/// publication of Retail.
+#[cfg(feature = "client-ptr")]
+pub(crate) fn link_ptr_secure_table(state: &mut LuaState, ordinary: GcRef<Table>) -> LuaResult<()> {
+    let secure = super::ensure_secure_namespace(state, "C_TooltipInfo")?;
+    crate::lua_bridge::set_namespace_peer(state, ordinary, secure)
+}
+
 /// Publish getters into the profile's native `C_TooltipInfo` namespace.
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Retail => {
-            // Retail's verified C_TooltipInfo registration marks this getter secure-only.
+            // VERIFIED on Retail and PTR 12.1.7: the registration marks this getter secure-only.
             super::register_namespace_function_with_flags(
                 state,
                 "C_TooltipInfo",
@@ -24,6 +34,10 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
                 get_private_aura,
                 2,
             )?;
+        }
+        crate::client_profile::ClientProfile::Ptr => {
+            let secure = super::ensure_secure_namespace(state, "C_TooltipInfo")?;
+            table_set_rust_fn_unpaired(state, secure, "GetUnitPrivateAura", get_private_aura)?;
         }
         crate::client_profile::ClientProfile::WowForever => {
             table_set_rust_fn_static(state, namespace, "GetUnitPrivateAura", get_private_aura)?;

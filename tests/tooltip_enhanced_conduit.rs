@@ -6,6 +6,8 @@
 mod tooltip_full_env_helpers;
 
 tooltip_selection_getters_fixture! {
+    // The client tables of Forever have no conduit and none of its spells.
+    #[cfg(not(feature = "client-wowforever"))]
     #[test]
     fn tooltip_enhanced_conduit_original_accessor_adjusts_only_the_spell_rank() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();

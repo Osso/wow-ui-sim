@@ -11,7 +11,7 @@ prefork_full_ui_case! {
         env.state().borrow_mut().pet_stables_open = true;
         env.state().borrow_mut().events.drain();
         event_log::install(env);
-        env.exec("C_StableInfo.ClosePetStables(); assert(not C_StableInfo.IsAtPetStable())").unwrap();
+        env.exec("C_StableInfo.ClosePetStables(); assert(not C_StableInfo.IsAtStableMaster())").unwrap();
         env.process_timers().unwrap();
         let delivered = event_log::take(env);
         let closed = delivered.iter().filter(|line| *line == "PET_STABLE_CLOSED").count();

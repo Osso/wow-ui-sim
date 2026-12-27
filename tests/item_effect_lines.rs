@@ -56,6 +56,13 @@ fn a_use_line_has_label_description_and_total_cooldown_in_green() {
     );
 }
 
+/// An item with only an own cooldown, and its minutes.
+const OWN_COOLDOWN: (u32, u32) = if cfg!(feature = "client-wowforever") {
+    (1912, 30)
+} else {
+    (1933, 5)
+};
+
 /// The end of the "Use:" line of the item.
 fn check_total(item: u32, total: &str) {
     let script = format!(
@@ -69,16 +76,27 @@ fn check_total(item: u32, total: &str) {
 }
 
 /// VERIFIED on Retail and Mists (answer 316), INFERRED on the other clients. The own time of
-/// the Staff of Conjuring (1933) is 5 minutes; it has no category.
+/// the Staff of Conjuring (1933) is 5 minutes; it has no category. Forever has no such item; the
+/// item 1912 there has 30 minutes and no category.
 #[test]
 fn the_total_is_the_own_cooldown_of_the_item() {
-    check_total(1933, "ITEM_COOLDOWN_TOTAL:format(units(MINUTES_ABBR, 5))");
+    let (item, minutes) = OWN_COOLDOWN;
+    check_total(
+        item,
+        &format!("ITEM_COOLDOWN_TOTAL:format(units(MINUTES_ABBR, {minutes}))"),
+    );
 }
 
 /// The same answer: Thunderstrike (17074) has only a category time, of one minute.
 #[test]
 fn the_category_time_of_the_item_gives_no_total() {
-    check_total(17074, "nil");
+    // Forever has no Thunderstrike. Its Slumber Sand (3434) has the same times.
+    let item = if cfg!(feature = "client-wowforever") {
+        3434
+    } else {
+        17074
+    };
+    check_total(item, "nil");
 }
 
 /// The same answer: item 22589 has no time, and its spell 28148 has an own cooldown.
@@ -134,10 +152,12 @@ fn the_recharge_of_the_spell_gives_no_total() {
 /// water does not.
 #[test]
 fn a_global_cooldown_alone_gives_a_remaining_row() {
+    let env = env();
+    run(&env, &format!("STAFF = {}", OWN_COOLDOWN.0));
     run(
-        &env(),
+        &env,
         r#"
-        A_Admin.AddBagItem(0, 1, 1933, 1)
+        A_Admin.AddBagItem(0, 1, STAFF, 1)
         A_Admin.AddBagItem(0, 2, WATER, 1)
         A_Admin.SetGCD(1.5)
         local line = find(C_TooltipInfo.GetBagItem(0, 1), ITEM_COOLDOWN_TIME:sub(1, 8))
@@ -371,13 +391,14 @@ fn an_item_line_has_the_scaled_amount_of_its_spell() {
     );
 }
 
-/// VERIFIED on Forever (answer 322, C): the amount per level stops at level 5, and spell 16629 has
+/// VERIFIED on Forever (answer 322, C): the amount per level (1.5) counts from level 12
+/// to 17, and spell 16629 has
 /// the attribute that keeps the amount of its row.
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn a_spell_text_has_the_amount_for_the_level_of_the_player() {
-    check_description(1, 133, "14 to 22 Fire damage");
-    check_description(60, 133, "14 to 23 Fire damage");
+    check_description(1, 547, "Heals a friendly target for 119 to 143.");
+    check_description(60, 547, "Heals a friendly target for 126 to 151.");
     check_description(60, 16629, "525 to 675 arcane damage");
 }
 

@@ -479,6 +479,7 @@ fn test_set_party_member_level_readable_via_unit_level() {
     assert_eq!(level, 70);
 }
 
+/// On Wrath an invited player must accept first.
 /// The seeded, padded and invited members stay at or below the level cap of the client.
 #[test]
 fn default_party_members_respect_the_level_cap() {
@@ -491,6 +492,12 @@ fn default_party_members_respect_the_level_cap() {
         A_Admin.SetPartySize(0)
         A_Admin.SetPartySize(1)
         assert(UnitLevel('party1') == {expected}, 'padded')
+        "#
+    ))
+    .unwrap();
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec(&format!(
+        r#"
         A_Admin.SetPartySize(0)
         local invite = C_PartyInfo.InviteUnit or InviteUnit
         invite('Newcomer')

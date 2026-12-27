@@ -23,7 +23,7 @@ const MELEE_DRAWN: u8 = 2;
 #[derive(Debug)]
 pub struct PlayerActionState {
     pub sheath_state: u8,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub self_highlight: bool,
     pub allow_low_level_raid: bool,
     pub out_of_bounds: bool,
@@ -35,7 +35,8 @@ impl Default for PlayerActionState {
     fn default() -> Self {
         Self {
             sheath_state: SHEATHED,
-            #[cfg(feature = "retail-12-1-5")]
+            // UNKNOWN for Mists, Era and Anniversary; the value of Retail.
+            #[cfg(not(any(feature = "client-wowforever", feature = "client-wrath")))]
             self_highlight: false,
             // R88h228: the 70707 image byte is 1; the in-game startup value is INFERRED.
             #[cfg(feature = "client-wowforever")]
@@ -54,7 +55,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     if ACTIVE != ClientProfile::Wrath {
         register_later_actions(lua)?;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "ToggleSelfHighlight", toggle_self_highlight)?;
     Ok(())
 }
@@ -73,9 +74,9 @@ fn register_later_actions(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "SetAllowLowLevelRaid", set_allow_low_level_raid)
 }
 
-// Retail PlayerScriptDocumentation.lua:1606; Forever :1840.
+// Retail PlayerScriptDocumentation.lua:1606; Forever :1840; Era :785.
 // R88h232 VERIFIED (70688): flips a stored byte. INFERRED: return its new state.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn toggle_self_highlight(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = {
         let mut sim = borrow_state_mut(state)?;

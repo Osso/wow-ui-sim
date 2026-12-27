@@ -880,8 +880,14 @@ mod tests {
             class_count >= expected_classes,
             "expected many class defaults, got {class_count}"
         );
+        // Forever 1.60.1.70707: the Human options are in "Main" and "Appearance".
+        let expected_categories = if cfg!(feature = "client-wowforever") {
+            2
+        } else {
+            3
+        };
         assert!(
-            category_count >= 3,
+            category_count >= expected_categories,
             "expected customization categories, got {category_count}"
         );
         assert_eq!(selected_race, 2);

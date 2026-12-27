@@ -16,6 +16,7 @@ pub fn emit() {
     emit_chat_lockdown_api();
     emit_collections_api();
     emit_scenario_api();
+    emit_black_market_api();
     emit_local_channel_api();
     emit_client_map_tables();
     emit_trade_skill_ui_api();
@@ -29,6 +30,20 @@ pub fn emit() {
         || std::env::var_os("CARGO_FEATURE_CLIENT_WOWFOREVER").is_some()
     {
         println!("cargo:rustc-cfg=ptr_forever_api");
+    }
+}
+
+/// The clients of `modern_retail_api`, and Mists as the one exception to the native list:
+/// the captured `wow_classic` list has no `C_BlackMarket`, but the client registers it
+/// in each world Lua state. VERIFIED (clean-room answer 341, Mists 5.5.4.70631).
+fn emit_black_market_api() {
+    println!("cargo:rustc-check-cfg=cfg(black_market_api)");
+    for feature in ["RETAIL_12_1_5", "CLIENT_WOWFOREVER", "CLIENT_MISTS"] {
+        let variable = format!("CARGO_FEATURE_{feature}");
+        println!("cargo:rerun-if-env-changed={variable}");
+        if std::env::var_os(variable).is_some() {
+            println!("cargo:rustc-cfg=black_market_api");
+        }
     }
 }
 

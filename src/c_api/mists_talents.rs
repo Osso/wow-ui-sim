@@ -186,6 +186,14 @@ pub(super) fn is_talent_spell(spell_id: u32) -> bool {
         .any(|talent| talent.spell_id == spell_id)
 }
 
+/// `GameTooltip:SetTalent` gets the talent ID that `GetTalentInfo` gives.
+pub(crate) fn talent_spell(talent_id: u32) -> Option<u32> {
+    MISTS_TALENTS
+        .iter()
+        .find(|talent| talent.talent_id == talent_id)
+        .map(|talent| talent.spell_id)
+}
+
 fn mists_talent_by_position(tier: u8, column: u8) -> Option<&'static MistsTalentInfo> {
     MISTS_TALENTS
         .iter()

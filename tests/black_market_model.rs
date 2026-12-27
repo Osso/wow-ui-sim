@@ -1,4 +1,8 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 
 use std::path::PathBuf;
 
@@ -215,7 +219,8 @@ fn fresh_money_input_frame_set_copper_dispatches_after_return() {
     let errors_before = env.state().borrow().lua_errors.len();
     env.exec(
         r#"
-            FreshMoneyInputFrame = CreateFrame("Frame", nil, UIParent, "MoneyInputFrameTemplate")
+            -- The Classic file finds the edit boxes by the name of the frame (MoneyInputFrame.lua:64).
+            FreshMoneyInputFrame = CreateFrame("Frame", "FreshMoneyInputFrame", UIParent, "MoneyInputFrameTemplate")
             FreshMoneyInputFrame.changes = {}
             FreshMoneyInputFrame.callReturned = false
             FreshMoneyInputFrame.gold:HookScript("OnTextChanged", function()

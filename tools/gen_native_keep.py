@@ -44,6 +44,8 @@ BUILD_NAMES = {
         ),
         "wowless list of build 70783",
     ),
+    # VERIFIED (clean room answer R32): PTR registers it in the game and on Glue.
+    "ptr": {"C_DistrictUtils.GetSuperDistrictInfo": "registered in the PTR image"},
 }
 
 # The client does not register these, although a stock file uses them or the census has a row.
@@ -68,6 +70,8 @@ NOT_REGISTERED = {
 }
 
 TOKEN = re.compile(r"(?<![\w.:])(?:_G\.)?([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)")
+# `AddTooltipDataAccessor(mixin, "SetX", "GetX")` calls `C_TooltipInfo.GetX` (TooltipDataHandler.lua).
+TOOLTIP_ACCESSOR = re.compile(r'\bAddTooltipDataAccessor\([\w.]+,\s*"\w+",\s*"(\w+)"\)')
 LUA_STRING = re.compile(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'")
 
 
@@ -212,6 +216,8 @@ def names_in(path):
     is_lua = path.suffix.lower() == ".lua"
     for number, line in enumerate(without_comments(path, text).splitlines(), 1):
         if is_lua:
+            for match in TOOLTIP_ACCESSOR.finditer(line):
+                yield f"C_TooltipInfo.{match[1]}", number, False
             line = LUA_STRING.sub('""', line)
         for match in TOKEN.finditer(line):
             name = match[1]
