@@ -99,6 +99,7 @@ pub(super) fn assert_item_tooltip_has_name_level_and_slot(
     assert!(has_real_tooltip, "{message}");
 }
 
+#[cfg(not(vanilla_client_api))]
 const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
     local function colorShapeOk(color)
         return color == nil or (type(color) == "table" and type(color.GetRGB) == "function")
@@ -183,6 +184,7 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
     return true
 "#;
 
+#[cfg(not(vanilla_client_api))]
 pub(super) fn tooltip_shape_checks_match_handler(env: &WowLuaEnv) -> bool {
     // The Forever start character wears no head item.
     let (tree_id, worn_slot) = if cfg!(feature = "client-wowforever") {

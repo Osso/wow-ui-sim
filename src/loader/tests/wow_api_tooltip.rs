@@ -7,9 +7,10 @@ mod wow_api_tooltip_units;
 
 use super::*;
 use crate::client_profile::{ACTIVE, ClientProfile};
+#[cfg(not(vanilla_client_api))]
+use wow_api_tooltip_helpers::tooltip_shape_checks_match_handler;
 use wow_api_tooltip_helpers::{
     assert_item_tooltip_has_name_level_and_slot, seed_c_tooltip_info_test_state,
-    tooltip_shape_checks_match_handler,
 };
 
 #[test]
@@ -19,6 +20,8 @@ fn test_c_tooltip_info_exists() {
     assert_eq!(ty, "table");
 }
 
+// Era and Anniversary do not have the spells of the Retail talent tree that these two tests read.
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
     let env = WowLuaEnv::new().unwrap();
@@ -30,6 +33,7 @@ fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
     );
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
     let env = WowLuaEnv::new().unwrap();
