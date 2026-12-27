@@ -60,6 +60,8 @@ fn maw_power_rarity_info_requires_both_rarity_and_atlas() {
         assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(202)) == 0, 'rarity without atlas')
         assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(303)) == 0, 'atlas without rarity')
         assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(404)) == 0, 'unknown spell')
+        -- Clean room answer 285, parts 4 and 5 (VERIFIED on Retail and PTR): this function reads its
+        -- argument as `C_Spell.GetSpellInfo` does, which takes a number as the spell ID itself.
         assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(-1)) == 0, 'a number is the ID as given')
         assert(not pcall(C_Spell.GetMawPowerRarityInfoBySpellID))
         "#,

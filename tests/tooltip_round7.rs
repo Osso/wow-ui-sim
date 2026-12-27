@@ -131,6 +131,7 @@ tooltip_selection_getters_fixture! {
                     assert(not ok and message:find(usage, 1, true), name .. ': ' .. tostring(message))
                     copy[position] = {{}}
                     ok, message = pcall(getter, unpack(copy, 1, required))
+                    -- Clean room answer 350, part 5: VERIFIED on Retail, INFERRED on PTR and Forever.
                     if name == 'GetAzeriteEssenceSlot' then
                         assert(ok, 'an enum reader takes a table as 0: ' .. tostring(message))
                     else
@@ -158,6 +159,7 @@ tooltip_selection_getters_fixture! {
                             copy[position] = outside
                             local ok, message = pcall(getter, unpack(copy))
                             local reason = 'outside of expected range -2147483648 to 2147483647'
+                            -- Clean room answer 350, part 5: VERIFIED on Retail, PTR and Forever.
                             if name == 'GetAzeriteEssenceSlot' then
                                 reason = 'integer overflow attempting to store'
                             end

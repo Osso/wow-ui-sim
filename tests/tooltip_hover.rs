@@ -105,6 +105,8 @@ fn blizzard_tooltip_process_info_rejects_empty_or_ownerless_show() {
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         GameTooltip:SetAllowShowWithNoLines(true)
         assert(GameTooltip:ProcessInfo({ tooltipData = { lines = {} } }))
+        -- InternalProcessInfo (TooltipDataHandler.lua) calls ClearLines, and ClearLines sets the
+        -- permission back to false: clean room answer 343, VERIFIED on Forever.
         assert(not GameTooltip:IsShown(), "ClearLines of ProcessInfo ends the permission")
 
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
