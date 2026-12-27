@@ -19,7 +19,8 @@ const fn sublevel_rank(sublevel: i32) -> i32 {
     2 * sublevel
 }
 
-/// Font strings and text slots are above each texture sublevel of their layer.
+/// Font strings and text slots are above each texture sublevel of their layer
+/// (clean-room answers 209 and 261: VERIFIED on Retail and Mists).
 const TEXT_SUBLEVEL: i32 = sublevel_rank(8);
 /// A Cooldown draws swipe and bling with the key of an ARTWORK 0 texture
 /// (clean-room answer 209). Native order in that tie is unknown; the swipe is
