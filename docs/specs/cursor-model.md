@@ -162,7 +162,8 @@ UNKNOWN: native invalid-location behavior, hover interaction with the display se
 - A pet ability in an action slot is stored as its spell. So it comes back as a spell, and `PET_BAR_HIDEGRID` and `PET_BAR_SHOWGRID` are not sent.
 - Answer 353 compares a held spell with the current override of the slot's spell; the simulator compares the stored IDs.
 - Assisted combat is no action kind here. Natively it gives spell 1229376 to the cursor when the player has that spell, and otherwise does not touch the cursor (Retail, PTR, Forever).
-- The spell restrictions of slots 133–144, of some PTR bars and of a Mists spell attribute are not checked on a place.
+- Three native refusals are not checked on a place: the spell restrictions of slots 133–144, the bar restriction of PTR, and the refused passive spell of Mists.
+- A valid kind whose cursor setter refuses (no spell icon, no pet for a pet ability): natively the new action is stored and the cursor keeps it too. VERIFIED on Retail, INFERRED on PTR, Forever and Mists (answer 353, section 2). Here the setter never refuses, so the old action always comes to the cursor. Normal data should not reach this (INFERRED).
 - Talent and PvP-talent pickups keep their payload without a native mode. WM54 Q3 selects Flyout 14 or a gated Spell 3 from talent-list membership, the talent's spell attributes, spell relationships and flyout records; the build 70391 export has no talent, PvP-talent, spell-relationship or flyout tables. Clearing a talent cursor emits the argument-less `CURSOR_CHANGED`.
 - Mode 1's item-action eligibility sub-branch (appearance selection, class/subclass and native flags) is not modelled; only the use-spell and InventoryType disjuncts are.
 - `PickupPlayerMoney(0)` returns before the setter. The setter's zero-amount branch (clear only when the mode is already Money, install nothing) is therefore not reached; the public wrapper's guards are UNKNOWN.
