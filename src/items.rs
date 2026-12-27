@@ -3,6 +3,12 @@
 //! See `docs/specs/client-item-tables.md`.
 
 pub use sim_data::items::{ITEM_DB, ItemInfo};
+#[cfg(any(
+    feature = "profile-retail",
+    feature = "client-mists",
+    feature = "client-wrath"
+))]
+use sim_data_profile::item_socket_table::socket_types;
 use sim_data_profile::item_table::{ItemRow, client_table};
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
@@ -124,7 +130,7 @@ pub fn get_item(id: u32) -> Option<&'static ItemInfo> {
         return Some(*item);
     }
     let row = client_table().row(id)?;
-    let item: &'static ItemInfo = Box::leak(Box::new(item_from_row(row, detailed_item(id))));
+    let item: &'static ItemInfo = Box::leak(Box::new(item_from_row(id, row)));
     rows.insert(id, item);
     Some(item)
 }
@@ -195,8 +201,19 @@ pub(crate) fn detailed_item_kind(item: &ItemInfo) -> ItemKind {
     }
 }
 
-/// The table has no flags, stats, artifact, sockets or gem properties: `detail` gives them.
-fn item_from_row(row: ItemRow, detail: Option<&ItemInfo>) -> ItemInfo {
+/// No item of Era, Anniversary and Forever has a socket.
+#[cfg(not(any(
+    feature = "profile-retail",
+    feature = "client-mists",
+    feature = "client-wrath"
+)))]
+fn socket_types(_item_id: u32) -> [u8; 3] {
+    [0; 3]
+}
+
+/// The table has no flags, stats, artifact or gem properties: the detailed row gives them.
+fn item_from_row(id: u32, row: ItemRow) -> ItemInfo {
+    let detail = detailed_item(id);
     ItemInfo {
         name: row.name,
         quality: row.quality,
@@ -216,7 +233,7 @@ fn item_from_row(row: ItemRow, detail: Option<&ItemInfo>) -> ItemInfo {
         stat_percent_editor: detail.map_or([0; 10], |item| item.stat_percent_editor),
         stat_modifier_bonus_stat: detail.map_or([-1; 10], |item| item.stat_modifier_bonus_stat),
         artifact_id: detail.map_or(0, |item| item.artifact_id),
-        socket_types: detail.map_or([0; 3], |item| item.socket_types),
+        socket_types: socket_types(id),
         gem_properties: detail.map_or(0, |item| item.gem_properties),
     }
 }

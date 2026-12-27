@@ -147,8 +147,8 @@ fn c_item_probes_accept_item_hyperlinks() {
     assert_eq!(quality, 1);
 }
 
-/// Supplies sockets for an item that every client has. Only the Retail and PTR tables have an
-/// item whose detailed row has sockets.
+/// Supplies sockets for an item that every client has. Era, Anniversary and Forever have no item
+/// with a socket of its own.
 #[cfg(not(feature = "client-wrath"))]
 fn supply_sockets(env: &WowLuaEnv, item_id: u32, socket_types: [u8; 3]) {
     let row = wow_ui_sim::items::get_item(item_id).expect("every client has the item");
@@ -165,11 +165,20 @@ fn supply_sockets(env: &WowLuaEnv, item_id: u32, socket_types: [u8; 3]) {
 /// Strom'kar and Ashbringer declare two relic sockets each.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
-fn get_item_num_sockets_reads_the_detailed_row() {
+fn get_item_num_sockets_counts_the_relic_sockets() {
     let counts: (i32, i32) = env()
         .eval("return C_Item.GetItemNumSockets(128910), C_Item.GetItemNumSockets(120978)")
         .unwrap();
     assert_eq!(counts, (2, 2));
+}
+
+/// `ItemSparse` of 21846, Spellfire Belt: a yellow and a blue socket.
+#[cfg(any(feature = "client-mists", feature = "client-wrath"))]
+#[test]
+fn an_item_has_the_socket_types_of_its_client_row() {
+    let types = |id| wow_ui_sim::items::get_item(id).unwrap().socket_types;
+    assert_eq!(types(21846), [3, 4, 0]);
+    assert_eq!(types(12640), [0; 3]);
 }
 
 // Wrath pins no generated documentation; the reader is unpublished there.

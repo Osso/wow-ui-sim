@@ -8,7 +8,7 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
 - The format is in `crates/sim-data-profile/src/item_table.rs`. The program contains only the table of the active client.
 - A full row has both DB2 rows: name, quality, levels, price, stack size, binding, expansion, icon, inventory type, class and subclass. An `Item`-only row has class, subclass, inventory type and icon.
 - The table decides which items exist and wins for each field that it has, on every client. Example: item 25 has level 1 on Retail and level 2 on Era.
-- The detailed rows (`crates/sim-data/data/items.rs`, `src/items.rs`) give only flags, stats, artifact, sockets and gem properties. A detailed row without a table row does not exist on that client. Example: 211993 on Era.
+- The detailed rows (`crates/sim-data/data/items.rs`, `src/items.rs`) give only flags, stats, artifact and gem properties. The sockets come from a list of their own ([item-num-sockets](item-num-sockets.md)). A detailed row without a table row does not exist on that client. Example: 211993 on Era.
 - An item that the host supplied (`SimState.item_overrides`) wins over both. `ItemOverrides::item_info` is the one lookup; `SimState::item_info` and all readers use it (item queries, tooltips, auctions, mail, merchants, sockets, character stats). Without a class of its own, the item keeps the listed class. A supplied row stays in memory.
 - `items::get_item` gives the listed row only. The default data and `missing_required_item_id` use it.
 - `items::get_item` returns `'static` rows. It makes one allocation per item ID that was read and keeps it, so the number of items limits the memory.
@@ -62,7 +62,7 @@ Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_ap
 
 ## Known gaps
 
-- The tables have no flags, stats or sockets.
+- The tables have no flags or stats.
 - Set names come from Retail data; set IDs come from the table.
 - `C_TradeSkillUI` does not list trainer recipes. Enchanting recipes have a category ID without a category row.
 - `C_TradeSkillUI.CraftRecipe` does not raise a rank. The Classic windows raise it.
