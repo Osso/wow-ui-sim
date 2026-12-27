@@ -408,6 +408,28 @@ fn forever_name_reservation_blocks_original_character_select_consumer() {
 }
 
 #[test]
+#[cfg(not(feature = "client-wrath"))]
+fn the_trial_boost_status_exists_only_on_glue_screens() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    for (screen, expected) in [
+        (ScreenKind::Game, "nil"),
+        (ScreenKind::CharacterSelect, "false"),
+        (ScreenKind::Game, "nil"),
+    ] {
+        env.set_screen_mode(screen);
+        let status: String = env
+            .eval(
+                r#"
+                local query = C_CharacterServices.IsTrialBoostEnabled
+                return tostring(query and query())
+                "#,
+            )
+            .expect("read the trial boost status");
+        assert_eq!(status, expected);
+    }
+}
+
+#[test]
 #[cfg(feature = "client-wowforever")]
 fn forever_trial_boost_status_defaults_false_on_glue() {
     let env = WowLuaEnv::new().expect("create Lua environment");

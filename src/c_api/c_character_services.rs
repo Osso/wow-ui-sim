@@ -70,8 +70,6 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         get_active_class_trial_boost_type,
     )?;
     #[cfg(feature = "retail-12-1-5")]
-    table_set_rust_fn_static(state, table_ref, "IsTrialBoostEnabled", query_trial_boost)?;
-    #[cfg(feature = "retail-12-1-5")]
     display_queries::register(state, table_ref)?;
     register_automatic_boost_surface(state, table_ref)?;
     register_live_copy_surface(state, table_ref)?;
@@ -262,25 +260,18 @@ pub(crate) fn update_queued_upgrade_registration(
         table_set(state, Val::Table(namespace), "HasQueuedUpgrade", Val::Nil);
     }
 
-    if ACTIVE == ClientProfile::WowForever {
-        update_trial_boost_registration(state, namespace, screen_kind.is_glue())?;
-    }
-
-    Ok(())
+    update_trial_boost_registration(state, namespace, screen_kind.is_glue())
 }
 
+/// `IsTrialBoostEnabled` exists in the glue environment only (clean room answer 377).
+/// No stock Wrath file calls it.
 fn update_trial_boost_registration(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
     is_glue: bool,
 ) -> LuaResult<()> {
-    if is_glue {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "IsTrialBoostEnabled",
-            is_trial_boost_enabled,
-        )
+    if is_glue && ACTIVE != ClientProfile::Wrath {
+        table_set_rust_fn_static(state, namespace, "IsTrialBoostEnabled", query_trial_boost)
     } else {
         table_set(
             state,
@@ -292,7 +283,8 @@ fn update_trial_boost_registration(
     }
 }
 
-fn is_trial_boost_enabled(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(not(feature = "retail-12-1-5"))]
+fn query_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
     // The nonzero path also needs service-table data that the simulator does not model.
     let status_byte = borrow_state(state)?.name_reservation_feature_status;
     if status_byte != 0 {
