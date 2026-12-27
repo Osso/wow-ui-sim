@@ -18,7 +18,7 @@ pub type QualityOverrides = [Option<u32>; 9];
 
 /// One color escape.
 pub enum ColorToken {
-    /// `|cAARRGGBB` as RGBA; `None` for digits that are not a color.
+    /// `|cAARRGGBB` as RGBA; `None` for a `|cn` name that does not end.
     Literal(Option<[u8; 4]>),
     /// `|cnNAME:`. The caller resolves the name, or rejects the escape.
     Named(String),
@@ -39,18 +39,15 @@ pub struct InlineColorChange {
 }
 
 /// Read the color escape at the start of `code`, the characters after a `|`.
-/// Returns the number of characters it takes.
+/// Returns the number of characters it takes. `C`, `N` and `R` read as the small
+/// letters; other escapes have a different meaning in capitals (answer 371).
 pub fn read_color_token(mut code: impl Iterator<Item = char>) -> Option<(usize, ColorToken)> {
     match code.next()? {
         'r' | 'R' => Some((1, ColorToken::Reset)),
-        'c' => {
-            let first = code.next();
-            if first == Some('n') {
-                Some(read_named_token(code))
-            } else {
-                Some(read_literal_token(first.into_iter().chain(code)))
-            }
-        }
+        'c' | 'C' => match code.next()? {
+            'n' | 'N' => Some(read_named_token(code)),
+            first => read_literal_token(std::iter::once(first).chain(code)),
+        },
         _ => None,
     }
 }
@@ -81,20 +78,14 @@ fn read_named_token(code: impl Iterator<Item = char>) -> (usize, ColorToken) {
     (name.chars().count() + 2, ColorToken::Literal(None))
 }
 
-/// The part after `|c`: eight hexadecimal digits.
-fn read_literal_token(code: impl Iterator<Item = char>) -> (usize, ColorToken) {
-    let digits: Vec<char> = code.take(8).collect();
-    let word = (digits.len() == 8)
-        .then(|| {
-            digits
-                .iter()
-                .try_fold(0u32, |word, digit| Some((word << 4) | digit.to_digit(16)?))
-        })
-        .flatten();
-    (
-        digits.len() + 1,
-        ColorToken::Literal(word.map(rgba_from_word)),
-    )
+/// The part after `|c`: eight hexadecimal digits. Other characters reject the
+/// escape, which then stays as text (answer 371; INFERRED for the drawn text).
+fn read_literal_token(mut code: impl Iterator<Item = char>) -> Option<(usize, ColorToken)> {
+    let mut word = 0u32;
+    for _ in 0..8 {
+        word = (word << 4) | code.next()?.to_digit(16)?;
+    }
+    Some((9, ColorToken::Literal(Some(rgba_from_word(word)))))
 }
 
 /// `IQ<n>` names an item quality; every other name is a GlobalColor row. `None`
