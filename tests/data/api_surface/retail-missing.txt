@@ -370,7 +370,6 @@ C_Garrison.TargetSpellHasFollowerReroll # not-yet
 C_Garrison.TargetSpellHasFollowerTemporaryAbility # not-yet
 C_Garrison.UpgradeBuilding # not-yet
 C_Garrison.UpgradeGarrison # not-yet
-C_Heirloom.ShouldShowHeirloomHelp # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
 C_Housing.AcceptNeighborhoodOwnership # not-yet
 C_Housing.CanTakeReportScreenshot # not-yet
