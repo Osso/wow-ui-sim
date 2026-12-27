@@ -33,11 +33,18 @@ fn the_type_belongs_to_the_quest_at_the_index_or_to_the_selected_quest() {
             local count, value = select("#", GetQuestLogQuestType(...)), GetQuestLogQuestType(...)
             assert(count == 1 and value == expected, tostring((...)) .. " gave " .. tostring(value))
         end
-        local index = GetQuestLogIndexByID(QUEST)
+        -- Retail, PTR and Forever have no global functions for the index and the row.
+        local index = (GetQuestLogIndexByID or C_QuestLog.GetLogIndexForQuestID)(QUEST)
+        local header
+        if GetQuestLogTitle then
+            header = select(4, GetQuestLogTitle(1))
+        else
+            header = C_QuestLog.GetInfo(1).isHeader
+        end
         expect(98, index)
         expect(98, index + 0.9)
         expect(98, tostring(index))
-        assert(select(4, GetQuestLogTitle(1)), "row 1 is a header")
+        assert(header, "row 1 is a header")
         for _, bad in ipairs({ 1, 0, -1, 9999 }) do expect(0, bad) end
         "##,
     )

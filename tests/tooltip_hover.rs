@@ -515,12 +515,7 @@ fn assert_affix_title_geometry(env: &WowLuaEnv, title: &str) {
         Size::new(frame.width * scale, frame.height * scale),
     );
     let batch = render_affix_tooltip(&data, id, bounds, scale);
-    assert_title_glyph_extent(
-        &batch,
-        title,
-        bounds.height,
-        data[&id].lines[0].font_size * scale,
-    );
+    assert_title_glyph_extent(&batch, title, bounds.height);
 }
 
 #[cfg(feature = "client-retail")]
@@ -550,12 +545,7 @@ fn render_affix_tooltip(
 }
 
 #[cfg(feature = "client-retail")]
-fn assert_title_glyph_extent(
-    batch: &wow_ui_sim::render::QuadBatch,
-    title: &str,
-    height: f32,
-    font_size: f32,
-) {
+fn assert_title_glyph_extent(batch: &wow_ui_sim::render::QuadBatch, title: &str, height: f32) {
     let glyphs: Vec<_> = batch
         .vertices
         .iter()
@@ -563,15 +553,18 @@ fn assert_title_glyph_extent(
         .collect();
     assert!(glyphs.len() >= title.chars().count() * 4);
     let title_vertices = &glyphs[..title.chars().count() * 4];
-    let (top, bottom) = title_vertices
-        .iter()
-        .map(|v| v.position[1])
-        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), y| {
-            (lo.min(y), hi.max(y))
-        });
+    // The letters of one line share pixel rows; a letter on a second line has none in common with
+    // the first line. The font size is no limit: letters without hinting cover one row more.
+    let (lowest_top, highest_bottom) = title_vertices
+        .chunks(4)
+        .map(|quad| (quad[0].position[1], quad[2].position[1]))
+        .fold(
+            (f32::NEG_INFINITY, f32::INFINITY),
+            |(top, bottom), (y, end)| (top.max(y), bottom.min(end)),
+        );
     assert!(
-        bottom - top <= font_size,
-        "title wrapped: {title}, {top}..{bottom}"
+        lowest_top < highest_bottom,
+        "title wrapped: {title}, {lowest_top}..{highest_bottom}"
     );
     assert!(
         glyphs.iter().all(|v| v.position[1] <= height),

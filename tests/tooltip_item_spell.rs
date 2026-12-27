@@ -491,7 +491,7 @@ fn widest_two_sided_row(env: &WowLuaEnv) -> f32 {
             for row = 1, GameTooltip:NumLines() do
                 local left = _G["GameTooltipTextLeft" .. row]
                 local right = _G["GameTooltipTextRight" .. row]
-                if right:IsShown() then
+                if right and right:IsShown() then -- Retail: a row can have no right text
                     widest = math.max(widest, left:GetStringWidth() + right:GetStringWidth() + 38.4)
                 end
             end
