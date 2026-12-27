@@ -20,8 +20,9 @@ import collections
 import csv
 import hashlib
 import re
-import struct
 import urllib.request
+
+from spell_durations import has, single
 
 CLIENTS = {"retail", "ptr", "wowforever", "mists"}
 # Game tables: FileDataID and the clients that have it with rows.
@@ -70,7 +71,6 @@ WEAPON_PERCENT = 31
 # Attribute words of SpellMisc and their bits.
 AUTO_ATTACK_AMOUNT = (0, 0x80000)
 NO_POWER = (3, 1 << 29)
-PASSIVE = (0, 0x40)
 EXTRA_TICK = (5, 0x200)
 NO_SPELL_POWER = (6, 1 << 29)
 POWER_WITHOUT_MODIFIERS = (14, 0x4)
@@ -98,11 +98,6 @@ CLASS_COLUMNS = {
 # numbers. INFERRED: the names of the columns of the classes -8 and -9.
 BUDGET_COLUMNS = {-8: "DamageReplaceStatF", -9: "DamageSecondaryF"}
 MULTIPLIERS = {-7: "CombatRatingsMultByILvl", -6: "StaminaMultByILvl"}
-
-
-def has(misc, attribute):
-    word, bit = attribute
-    return bool(misc) and bool(int(misc[f"Attributes_{word}"]) & bit)
 
 
 def can_have_power(client, effect):
@@ -437,8 +432,3 @@ def numbered_unknowns(header):
 def curve_text(values):
     texts = (values.get(level) for level in range(max(values) + 1))
     return " ".join("-" if text is None else f"{float(text):.9g}" for text in texts)
-
-
-def single(value):
-    """The nearest 32-bit float."""
-    return struct.unpack("f", struct.pack("f", value))[0]

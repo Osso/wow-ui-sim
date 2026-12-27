@@ -4,12 +4,11 @@ use super::level_amounts::{marker_limits, parse_marker};
 #[cfg(feature = "client-wowforever")]
 use super::{ExpressionFunction, parse_angle_value_token, parse_effect_index};
 use super::{
-    Reader, amount_text, average, effect_amount, effect_limits, evaluate_number_expression,
-    format_tooltip_value, is_amount, named_variable_value, parse_effect_token, parse_number_prefix,
-    parse_special_value_token, parse_value_token, references, replace_expression_variables,
-    split_letter, unread_tokens,
+    Reader, amount_text, average, duration_text, effect_amount, effect_limits,
+    evaluate_number_expression, format_tooltip_value, is_amount, named_variable_value,
+    parse_effect_token, parse_number_prefix, parse_special_value_token, parse_value_token,
+    references, replace_expression_variables, split_letter, unread_tokens,
 };
-use crate::global_strings::get_global_string;
 use crate::spell_amounts::{AmountKey, shown_limits};
 
 /// The text of a token.
@@ -220,11 +219,7 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
     let (value, length) = parse_value_token(sim, spell_id, token)?;
     let letter = variable_letter(sim, token);
     let text = match letter {
-        Some('d') if has_no_end(spell_id, token) => {
-            get_global_string("SPELL_DURATION_UNTIL_CANCELLED")?.to_string()
-        }
-        #[cfg(feature = "client-wowforever")]
-        Some('d') => forever_duration_text(value),
+        Some('d' | 'D') => duration_text::duration_text(value),
         Some('t') => amount_text::period_text(value),
         Some('a' | 'A') => value.trunc().to_string(),
         Some('W' | 'f') => format!("{value:.1}"),
@@ -238,12 +233,6 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
             .map(|_| value.abs().round()),
         length,
     })
-}
-
-/// Whether `$d` or `$12d` is the duration of a spell without an end (VERIFIED, answer 366, b).
-fn has_no_end(spell_id: u32, token: &str) -> bool {
-    parse_effect_token(spell_id, token)
-        .is_some_and(|effect| crate::spell_amounts::has_no_end(effect.spell_id))
 }
 
 /// VERIFIED (answer 366, f): the letters, without the amounts, whose number selects the form of `$l`. The
@@ -260,23 +249,6 @@ pub(super) fn variable_letter(sim: &Reader, token: &str) -> Option<char> {
         .then(|| split_letter(&token[digits..]))
         .flatten()
         .map(|(letter, _)| letter)
-}
-
-// INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs;
-// whole minutes use `N min` (contract duration wording).
-#[cfg(feature = "client-wowforever")]
-fn forever_duration_text(seconds: f64) -> String {
-    const SECONDS_PER_MINUTE: f64 = 60.0;
-    const SECONDS_PER_HOUR: f64 = 3600.0;
-    if seconds >= SECONDS_PER_HOUR && seconds % SECONDS_PER_HOUR == 0.0 {
-        let hours = seconds / SECONDS_PER_HOUR;
-        let unit = if hours == 1.0 { "hour" } else { "hrs" };
-        return format!("{} {unit}", format_tooltip_value(hours));
-    }
-    if seconds >= SECONDS_PER_MINUTE && seconds % SECONDS_PER_MINUTE == 0.0 {
-        return format!("{} min", format_tooltip_value(seconds / SECONDS_PER_MINUTE));
-    }
-    format!("{} sec", format_tooltip_value(seconds))
 }
 
 /// VERIFIED (answers 366, b, 376 and 389): an unknown name and an undefined variable, here with the mark `#`, stay with

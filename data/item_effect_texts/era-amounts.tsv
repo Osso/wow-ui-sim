@@ -74,7 +74,7 @@
 13750.0	lasts	d=15
 13877.0	lasts	d=15
 14914.0	lasts	d=10
-16191.0	endless	
+16191.0	endless	d=-0.001
 17877.0	lasts	d=5
 17962.0	endless	
 18499.0	lasts	d=10

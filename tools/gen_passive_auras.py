@@ -10,7 +10,7 @@ import argparse
 from pathlib import Path
 
 from classic_db2 import Tables
-from spell_amounts import PASSIVE, has
+from spell_durations import PASSIVE, has
 
 OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
 CLASS_CATEGORY = "7"

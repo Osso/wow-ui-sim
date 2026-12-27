@@ -70,7 +70,12 @@ CSV_FILES = {
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
 38,"$lnone:many; $?s1[$37s1][$1s1] $lhit:hits;, ${3.5-2.6} $lhit:hits;, $18s1 $lhit:hits; $37a1 $lyd:yds;"
 """,
-    "SpellDuration": "ID,Duration\n9,60000\n21,-1\n",
+    "SpellDuration": """ID,Duration,DurationPerLevel,MaxDuration,DurationPerResource
+9,60000,0,60000,0
+21,-1,0,-1,0
+22,4000,0,30000,4000
+""",
+    "SpellPower": "SpellID,PowerType,ManaCost,OptionalCost\n",
     "SpellRadius": "ID,Radius\n5,12\n6,8.5\n",
     "AreaTriggerCreateProperties": "ID,ShapeType,StartShapeID\n70,4,71\n80,0,81\n",
     "AreaTriggerCylinder": "ID,Radius\n71,3\n",
@@ -389,7 +394,7 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(
                 text.level_amounts.effect_rows,
                 {
-                    (34, 0): "endless\t",
+                    (34, 0): "endless\td=-0.001",
                     (34, 1): "level\tlow=3 high=3 ticks=0.0",
                     (42, 1): "level\tlow=8 high=8 f=0.5",
                     (42, 2): "level\tlow=8 high=8 F=20",

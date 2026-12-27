@@ -48,7 +48,7 @@ const SPELL_TOOLTIPS: &str = r#"
         'Shadow Word: Pain amount/duration: ' .. pain)
     local fort = C_Spell.GetSpellDescription(1243)
     no_leaks(fort, 'Power Word: Fortitude')
-    assert(fort:find('Stamina by 4 for 1 hour', 1, true),
+    assert(fort:find('Stamina by 4 for 1 |4hour:hrs;', 1, true),
         'Power Word: Fortitude amount/duration: ' .. fort)
     local tip = spell_lines(116)
     assert(tip:find('Frost damage', 1, true), 'Frostbolt tooltip lines: ' .. tip)
@@ -76,15 +76,15 @@ const AURA_TOOLTIP: &str = r#"
     assert(not fort:find('for 0', 1, true), 'Fortitude aura shows for 0: ' .. fort)
     -- R88h276 (fix-64): Forever aura hover uses AuraDescription_lang
     -- (`Increases Stamina by $w1.`), which carries no duration; the
-    -- cast `for 1 hour` wording is covered by SPELL_TOOLTIPS above.
+    -- cast duration wording is covered by SPELL_TOOLTIPS above.
     assert(fort:find('Increases Stamina by 4', 1, true),
         'Fortitude aura amount: ' .. fort)
-    assert(not fort:find('for 1 hour', 1, true),
+    assert(not fort:find('for 1 |4hour:hrs;', 1, true),
         'Fortitude aura must reject appended cast duration: ' .. fort)
     local intellect = buff_line2(1459, 'Arcane Intellect', 135987, 60, 2)
     assert(intellect:find('Increases Intellect by 2', 1, true),
         'Arcane Intellect aura control: ' .. intellect)
-    assert(not intellect:find('for 1 hour', 1, true),
+    assert(not intellect:find('for 1 |4hour:hrs;', 1, true),
         'Intellect aura must reject appended cast duration: ' .. intellect)
 "#;
 

@@ -68,7 +68,7 @@
 657		Teaches Create Greater Healthstone.
 661		Teaches Blood Boil (Rank 3).
 662		Teaches Seal of Might (Rank 2).
-673		Increases armor by 50 for 1 hr.
+673		Increases armor by 50 for 1 |4hour:hrs;.
 689		Transfers $#15s health every 1 second from the target to the caster. Lasts 5 sec.
 700		Puts the enemy target to sleep for up to 20 sec.  Any damage caused will awaken the target.  Only one target can be asleep at a time.
 706		Protects the caster, increasing armor by 210, Shadow resistance by 3 and increases health regeneration by 7 health per 5 sec. for 30 min.
@@ -85,7 +85,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 789		Teaches Divine Escape (Rank 1).
 806		Increases Strength by 14 and does 15 damage to you every 15 sec for 1 min.
 833		Instantly heals 30 damage.  Also restores 57 mana over 10 sec.  Must remain seated while drinking.
-834		Increases armor by 100 for 1 hr.
+834		Increases armor by 100 for 1 |4hour:hrs;.
 835		Stuns target for 3 sec. Naga are Stunned for 5 sec and refund 80% of the cooldown.
 842		Teaches Ethereal Form (Rank 2).
 845		A sweeping attack that does your weapon damage plus $#20s to the target and a second nearby enemy.
@@ -138,7 +138,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 1385		Learn Summon Voidwalker.
 1403		Learn Summon Succubus.
 1449		Causes an explosion of arcane magic around the caster, causing $#26s Arcane damage to all targets within 10 yards.
-1459		Increases the target's Intellect by 2 for 1 hr.
+1459		Increases the target's Intellect by 2 for 1 |4hour:hrs;.
 1463		Absorbs 120 physical damage, draining mana instead.  Drains 2 mana per damage absorbed.  Lasts 1 min.
 1464		Slams the opponent, causing weapon damage plus $#27s.
 1538		Charges the Rod of Helcular when used at the three ceremonial pyres.
@@ -155,11 +155,11 @@ Conjured items disappear if logged out for more than 15 minutes.
 2050		Heal your target for $#28s.
 2052		Heal your target for $#29s.
 2120		Calls down a pillar of fire, burning all enemies within the area for $#30s Fire damage and an additional ${$#31m*4} Fire damage over 8 sec. Only one Flamestrike can be active per Mage at a time.
-2336		Allows you to comprehend the common language of the opposite faction for 1 hr.
-2367		Increases Strength by 4 for 1 hr.
+2336		Allows you to comprehend the common language of the opposite faction for 1 |4hour:hrs;.
+2367		Increases Strength by 4 for 1 |4hour:hrs;.
 2370		Restores ${90:150} mana and ${90:150} health.
-2374		Increases Agility by 4 for 1 hr.
-2378		Increases the player's maximum health by 27 for 1 hr.
+2374		Increases Agility by 4 for 1 |4hour:hrs;.
+2378		Increases the player's maximum health by 27 for 1 |4hour:hrs;.
 2379		Increases run speed by 50% for 15 sec.
 2380		Increases your resistance to all schools of magic by 25 for 3 min.
 2484		Summons an Earthbind Totem with 5 health at the feet of the caster for 45 sec that slows the movement speed of enemies within 10 yards.
@@ -167,7 +167,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 2639		Restores 282 health and 282 mana over 21 sec. Must remain seated while eating.
 2643		Fires several missiles, hitting 3 targets. Multi-Shot shares its cooldown with Aimed Shot.
 2782		Dispels 1 Curse or Bane from a friendly target.
-2791		Power infuses the target, increasing their Stamina by 42 for 1 hr.
+2791		Power infuses the target, increasing their Stamina by 42 for 1 |4hour:hrs;.
 2823		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 30% chance of poisoning the enemy for 24 Nature damage over 12 sec.  Stacks up to 5 times on a single target.  90 charges.
 2824		Coats a weapon with poison that lasts for 30 minutes.
@@ -190,16 +190,16 @@ Each strike has a 30% chance of poisoning the enemy for 36 Nature damage over 12
 3112		Increase the damage of a blunt weapon by 2 for 30 minutes.
 3113		Increase the damage of a blunt weapon by 3 for 30 minutes.
 3114		Increase the damage of a blunt weapon by 4 for 30 minutes.
-3160		Increases Agility by 8 for 1 hr.
-3164		Increases Strength by 8 for 1 hr.
+3160		Increases Agility by 8 for 1 |4hour:hrs;.
+3164		Increases Strength by 8 for 1 |4hour:hrs;.
 3166		Increases Intellect by 6 for 30 min.
 3169		Imbiber is immune to physical attacks for the next 6 sec.
 3214		Teaches Lightning Storm (Rank 3).
 3218		Teaches Call Spirit (Rank 2).
-3219		Regenerate 2 health every 5 sec for 1 hr.
-3220		Increases armor by 150 for 1 hr.
-3222		Regenerate 6 health every 5 sec for 1 hr.
-3223		Regenerate 12 health every 5 sec for 1 hr.
+3219		Regenerate 2 health every 5 sec for 1 |4hour:hrs;.
+3220		Increases armor by 150 for 1 |4hour:hrs;.
+3222		Regenerate 6 health every 5 sec for 1 |4hour:hrs;.
+3223		Regenerate 12 health every 5 sec for 1 |4hour:hrs;.
 3231		Permanently enchant a cloak to give 3 Agility.
 3267		Heals 161 damage over 7 sec.
 3268		Heals 301 damage over 7 sec.
@@ -209,7 +209,7 @@ Each strike has a 30% chance of poisoning the enemy, slowing their movement spee
 3559		Teaches Ethereal Form (Rank 1).
 3591		Blessing from the Holy Spring of Stranglethorn Vale.
 3592		Cures diseases and neutralizes poisons up to level 35.
-3593		Increases the player's maximum health by 120 for 1 hr.
+3593		Increases the player's maximum health by 120 for 1 |4hour:hrs;.
 3594		When applied to a melee weapon it gives a 15% chance of casting Shadowbolt III at the opponent when it hits.  Lasts 30 minutes.
 3595		When applied to a melee weapon it gives a 10% chance of casting Frostbolt at the opponent when it hits.  Lasts 30 minutes.
 3607		Will release Yenniku from his imprisonment
@@ -550,16 +550,16 @@ Each strike has a 20% chance of poisoning the enemy, increasing their casting ti
 Each strike has a 30% chance of poisoning the enemy, slowing their movement speed by 70% for 12 sec.
 11209		Summons a Hammer of Expertise.
 11319		Lets you walk on water for 30 min.
-11328		Increases Agility by 15 for 1 hr.
-11334		Increases Agility by 25 for 1 hr.
+11328		Increases Agility by 15 for 1 |4hour:hrs;.
+11334		Increases Agility by 25 for 1 |4hour:hrs;.
 11338		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${45:57} Nature damage.  130 charges.
 11339		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${62:80} Nature damage.  150 charges.
 11340		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${76:100} Nature damage.  175 charges.
-11348		Increases armor by 450 for 1 hr.
-11349		Increases armor by 250 for 1 hr.
+11348		Increases armor by 450 for 1 |4hour:hrs;.
+11349		Increases armor by 250 for 1 |4hour:hrs;.
 11350		Does 50 fire damage to any enemies within a 5 yard radius around the caster every 3 seconds for 15 sec
 11355		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 30% chance of poisoning the enemy for 56 Nature damage over 12 sec.  Stacks up to 5 times on a single target.  135 charges.
@@ -570,17 +570,17 @@ Each strike has a 30% chance of poisoning the enemy for 72 Nature damage over 12
 11366		Hurls an immense fiery boulder that causes $#46s Fire damage and an additional $#47o Fire damage over 12 sec.
 11371		Increases resistance to shadow by 10.  If an enemy strikes the imbiber, the attacker has a 30% chance of being inflicted with disease that increases their damage taken by 8 for 3 min.  Lasts for 30 min.
 11387		Restores ${0:1500} health and ${0:1500} mana.
-11389		Shows the location of all nearby undead on the minimap for 1 hr.
+11389		Shows the location of all nearby undead on the minimap for 1 |4hour:hrs;.
 11390		Increases spell damage by up to 20 for 30 min.
 11392		Gives the imbiber invisibility for 18 sec.
-11396		Increases Intellect by 25 for 1 hr.
+11396		Increases Intellect by 25 for 1 |4hour:hrs;.
 11399		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 20% chance of poisoning the enemy, increasing their casting time by 60% for 14 sec.  150 charges.
 11402		Ring to call Shay back to you.
 11403		Gives you a dream vision that lets you explore areas that are too dangerous to explore in person.
-11405		Increases your Strength by 25 for 1 hr.
+11405		Increases your Strength by 25 for 1 |4hour:hrs;.
 11406		Increases Attack Power by 180 against Demons.  Lasts 5 min.
-11407		Shows the location of all nearby demons on the minimap for 1 hr.
+11407		Shows the location of all nearby demons on the minimap for 1 |4hour:hrs;.
 11426		Instantly shields you, absorbing $#48s damage. Lasts 1 min. While the shield holds, your spellcasts will not be interrupted or delayed from taking damage.
 
 11435		Use at the Jintha'Alor Altar to create the Mallet of Zul'Farrak.
@@ -991,11 +991,11 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 17530		Restores ${900:1500} mana.
 17531		Restores ${1350:2250} mana.
 17534		Restores ${1050:1750} health.
-17535		Increases Intellect and Spirit by 18 for 1 hr.
+17535		Increases Intellect and Spirit by 18 for 1 |4hour:hrs;.
 17536		Awaken the sleeping druid.
-17537		Increases Strength and Stamina by 18 for 1 hr.
+17537		Increases Strength and Stamina by 18 for 1 |4hour:hrs;.
 17538		Increases Agility by 25 and chance to get a critical hit by 2%. Lasts for 30 min.
-17539		Increases spell damage by up to 35 for 1 hr.
+17539		Increases spell damage by up to 35 for 1 |4hour:hrs;.
 17540		Increases armor by ${2000} for 2 min.
 17543		Absorbs ${1950:3250} fire damage.  Lasts 2 min.
 17544		Absorbs ${1950:3250} frost damage.  Lasts 2 min.
@@ -1008,10 +1008,10 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 17619		Increases the effects that healing and mana potions have on the wearer by 20%.
 17624		You turn to stone, protecting you from all physical attacks and spells for 1 min, but during that time you cannot attack, move or cast spells. You can only have the effect of one flask at a time.
 17625		Increases movement speed by 8% and restores 60 health every 5.
-17626		Increases the player's maximum health by ${1200} for 2 hr. You can only have the effect of one flask at a time. This effect persists through death.
-17627		Increases the player's maximum Mana by ${2000} for 2 hr. You can only have the effect of one flask at a time. This effect persists through death.
-17628		Increases damage done by magical spells and effects by up to 150 for 2 hr. You can only have the effect of one flask at a time. This effect persists through death.
-17629		Increases your resistance to all schools of magic by 25 for 2 hr. You can only have the effect of one flask at a time. This effect persists through death and stacks with all other resistance spells and items.
+17626		Increases the player's maximum health by ${1200} for 2 |4hour:hrs;. You can only have the effect of one flask at a time. This effect persists through death.
+17627		Increases the player's maximum Mana by ${2000} for 2 |4hour:hrs;. You can only have the effect of one flask at a time. This effect persists through death.
+17628		Increases damage done by magical spells and effects by up to 150 for 2 |4hour:hrs;. You can only have the effect of one flask at a time. This effect persists through death.
+17629		Increases your resistance to all schools of magic by 25 for 2 |4hour:hrs;. You can only have the effect of one flask at a time. This effect persists through death and stacks with all other resistance spells and items.
 17639		Reduces an enemy's chance to hit with attacks by 10% for 12 sec.
 17712		Restores ${640:960} Health, increased by 1% for each 1% of your Health missing.
 17746		Increases your effective stealth level by 1.
@@ -1250,7 +1250,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 20530		Bind pages 5-8 into Chapter 2 of the Shredder Operating Manual.
 20531		Bind pages 9-12 into Chapter 3 of the Shredder Operating Manual.
 20586		Inflicts 21 Nature damage every 2 sec for 10 sec.
-20587		Increases Stamina by 40 and reduces physical damage taken by 20 for 2.08 min. However, lowers Strength and Agility by 10 and increases magical damage taken by up to 80.
+20587		Increases Stamina by 40 and reduces physical damage taken by 20 for 2.1 min. However, lowers Strength and Agility by 10 and increases magical damage taken by up to 80.
 20631		Restores 100 health every 1 sec for 10 sec.
 20707		Stores the friendly target's soul.  If the target dies while their soul is stored, they will be able to resurrect with 400 health and 700 mana.
 20709		Allows opening of hard locks.  The skeleton key is consumed in the process.
@@ -1374,7 +1374,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 22790		Increases Spirit by 25, but decreases Intelligence by 5 for 15 min.  Smoooooth.
 22792		Plants a Thornling which attracts nearby enemies.
 22801		Increases the speed of your Ghost Wolf ability by 15%.
-22807		Allows the Imbiber to breathe water for 1 hr.
+22807		Allows the Imbiber to breathe water for 1 |4hour:hrs;.
 22840		Permanently adds 1% haste to a leg or head slot item. Does not stack with other enchantments for the selected equipment slot.
 22842		Converts up to 10 Rage per second into health for 10 sec.  Each point of Rage is converted into 1% health.
 22844		Permanently adds +8 to your Healing and Damage from spells to a leg or head slot item. Does not stack with other enchantments for the selected equipment slot.
@@ -1562,12 +1562,12 @@ Can only be used while swimming. Some combat actions may break this effect.
 24354		Heal your target for ${583:713}. Usable while Silenced.
 24355		Restores 2% of your mana per second for 30 sec.  Must remain seated while drinking.
 24360		Puts the imbiber in a dreamless sleep for 12 sec.  During that time the imbiber heals 2100 health and 2100 mana.
-24361		Regenerate 20 health every 5 sec for 1 hr.
+24361		Regenerate 20 health every 5 sec for 1 |4hour:hrs;.
 24362		Increased Fist Weapons +4.
-24363		Regenerate 12 mana per 5 sec for 1 hr.
+24363		Regenerate 12 mana per 5 sec for 1 |4hour:hrs;.
 24364		Makes you immune to Stun and Movement Impairing effects for the next 5 sec.  Also removes existing Stun and Movement Impairing effects.
-24382		Increases the player's Spirit by 50 and Stamina by 50 for 2 hr.  You can only have the effect of one Zanza potion at a time.
-24383		Increases the player's run speed by 20% for 2 hr.  You can only have the effect of one Zanza potion at a time.
+24382		Increases the player's Spirit by 50 and Stamina by 50 for 2 |4hour:hrs;.  You can only have the effect of one Zanza potion at a time.
+24383		Increases the player's run speed by 20% for 2 |4hour:hrs;.  You can only have the effect of one Zanza potion at a time.
 24384		Restores ${2451} health and ${4240} mana over 30 sec.  Must remain seated while eating.
 24389		Refreshes the cooldown of Fire Ward and causes Fire damage absorbed by it to increase the damage of your next Fire Blast cast within 1 min by 50% of the damage absorbed.
 24392		Your Frostbolt spells have a 6% chance to restore 50 mana when cast.
@@ -1577,7 +1577,7 @@ Can only be used while swimming. Some combat actions may break this effect.
 24412		Heals 640 damage over 8 sec.  Usable only inside Arathi Basin.
 24413		Heals ${1104} damage over 8 sec.  Usable only inside Arathi Basin.
 24414		Heals ${2000} damage over 8 sec.  Usable only inside Arathi Basin.
-24417		Increases the chance that the player will reflect hostile spells cast on them by 3% for 2 hr. Will automatically reflect the first offensive spell cast against the user. Only one type of Zanza potion may be active at any given time.
+24417		Increases the chance that the player will reflect hostile spells cast on them by 3% for 2 |4hour:hrs;. Will automatically reflect the first offensive spell cast against the user. Only one type of Zanza potion may be active at any given time.
 24420		Permanently adds to a shoulder slot item increased healing done by spells and effects up to 33.
 24421		Permanently adds to a shoulder slot item increased damage and healing done by magical spells and effects up to 18.
 24422		Permanently adds 30 attack power to a shoulder slot item.
@@ -1604,7 +1604,7 @@ Can only be used while swimming. Some combat actions may break this effect.
 24661		Increases your melee and ranged damage by 40 for 20 sec. Every time you hit a target, this bonus is reduced by 2.
 24694		+574 Attack Power in Cat, Bear, and Dire Bear forms only.
 24697		+280 Attack Power in Cat, Bear, and Dire Bear forms only.
-24705		Increases health and mana regeneration by 25%, and Stamina by 25%.  Lasts 2 hr.
+24705		Increases health and mana regeneration by 25%, and Stamina by 25%.  Lasts 2 |4hour:hrs;.
 24706		Toss a stink bomb on Southshore.  P-U!
 24707		Restores 3% of your health and mana per second for 25 sec.  Must remain seated while eating.
 24717		Puts a pirate costume on targeted party member.
@@ -1832,10 +1832,10 @@ Each strike has a 30% chance of poisoning the enemy for 92 Nature damage over 12
 27717		Combines 5 Romantic Poems into a Book of Romantic Poetry.
 27718		Combines 5 Guardian's Moldy Cards into a Sheaf of Cards.
 27719		Combines 5 Pledges of Loyalty: Undercity into an Undercity Pledge Collection.
-27720		Increases Defense by 13 for 1 hr.
-27721		Increases damage done from spells by up to 23 for 1 hr.
-27722		Increases healing done by magical spells by up to 44 for 1 hr.
-27723		Improves your chance to hit with attacks by 2% for 1 hr.
+27720		Increases Defense by 13 for 1 |4hour:hrs;.
+27721		Increases damage done from spells by up to 23 for 1 |4hour:hrs;.
+27722		Increases healing done by magical spells by up to 44 for 1 |4hour:hrs;.
+27723		Improves your chance to hit with attacks by 2% for 1 |4hour:hrs;.
 27738		Recombines the left, right and top pieces of Lord Valthalak's Amulet into one whole.
 27739		Recombines the left, right and top pieces of Lord Valthalak's Amulet into one whole.
 27797		Reduces the Mana cost of Riptide by 5%.
@@ -1904,10 +1904,10 @@ Each strike has a 30% chance of poisoning the enemy for 92 Nature damage over 12
 29236		Restores ${140:180} mana.
 29305		Summons a Cinder Elemental that will protect you for 10 min.
 29324		Explodes when triggered dealing ${450:750} Fire damage to all enemies nearby and ${375:625} damage to you.
-29332		Improves your chance to hit with attacks by 2% for 1 hr.
-29333		Increases damage done from spells by up to 23 for 1 hr.
-29334		Increases healing done by magical spells by up to 44 for 1 hr.
-29335		Increases Defense by 13 for 1 hr.
+29332		Improves your chance to hit with attacks by 2% for 1 |4hour:hrs;.
+29333		Increases damage done from spells by up to 23 for 1 |4hour:hrs;.
+29334		Increases healing done by magical spells by up to 44 for 1 |4hour:hrs;.
+29335		Increases Defense by 13 for 1 |4hour:hrs;.
 29388		Sets your breath aflame!
 29413		Increases ranged attack speed by 13%.
 29414		Increases ranged attack speed by 15%.
@@ -1915,7 +1915,7 @@ Each strike has a 30% chance of poisoning the enemy for 92 Nature damage over 12
 29416		Increases ranged attack speed by 12%.
 29417		Increases ranged attack speed by 11%.
 29418		Increases ranged attack speed by 10%.
-29432		Absorbs ${1500:2500} fire damage.  Lasts 1 hr.
+29432		Absorbs ${1500:2500} fire damage.  Lasts 1 |4hour:hrs;.
 29443		Counters the enemy's spellcast, preventing any spell from that school of magic from being cast for 10 sec.  Generates a high amount of threat.
 29467		Permanently adds to a shoulder slot item increased damage and healing done by magical spells and effects up to 15 and also increases your chance to land a critical strike with spells by 1%.
 29475		Permanently adds to a shoulder slot item increased healing done by magical spells and effects up to 31 and also increases your mana regen by 5 mana per 5 sec.
@@ -1950,9 +1950,9 @@ Each strike has a 30% chance of poisoning the enemy for 92 Nature damage over 12
 30190		Permanently enchant gloves to grant a minor movement bonus while mounted.
 30229		Permanently enchant a 2H weapon to give 25 Agility.
 30297		Decreases your chance to be crit by 5%.
-30331		Increases the chance that the player will reflect hostile spells cast on them by 3% for 2 hr. Will automatically reflect the first offensive spell cast against the user. Only one type of Zanza potion may be active at any given time.
-30336		Increases the player's Spirit by 50 and Stamina by 50 for 2 hr.  You can only have the effect of one Zanza potion at a time.
-30338		Increases the player's run speed by 20% for 2 hr.  You can only have the effect of one Zanza potion at a time.
+30331		Increases the chance that the player will reflect hostile spells cast on them by 3% for 2 |4hour:hrs;. Will automatically reflect the first offensive spell cast against the user. Only one type of Zanza potion may be active at any given time.
+30336		Increases the player's Spirit by 50 and Stamina by 50 for 2 |4hour:hrs;.  You can only have the effect of one Zanza potion at a time.
+30338		Increases the player's run speed by 20% for 2 |4hour:hrs;.  You can only have the effect of one Zanza potion at a time.
 34433		Creates a shadowy fiend to attack the target.  Caster receives 0% mana when the Shadowfiend attacks. Damage taken by area of effect attacks is reduced. Lasts 15 sec.
 45440		Summon and control your steam tonk.
 65183		Summons your Venomhide Hatchling. May only be used in Un'Goro Crater, Tanaris, or Silithus.
@@ -1968,15 +1968,15 @@ Each strike has a 30% chance of poisoning the enemy for 92 Nature damage over 12
 370301		Transports you to the Antechamber in Naxxramas.
 370303		Crush the orb, increasing the amount of lesser deathstones absorbed from Kel'Thuzad's minions by 50% for 30 min.
 370308		Subdues the will of an undead target within Naxxramas, causing them to become charmed for 5 min.
-370336		Grants your offensive abilities a chance to summon a spore that affects nearby players with Fungal Bloom when killed. This effect lasts for 1 hr.
+370336		Grants your offensive abilities a chance to summon a spore that affects nearby players with Fungal Bloom when killed. This effect lasts for 1 |4hour:hrs;.
 
 $@spellicon370337$@spellname370337 
 Inflicts 150 Nature damage every 1 sec while increasing the chance for a melee, ranged, or spell critical by 15%.
 370343		Transports you to Frostwyrm's Lair in Naxxramas.
-370347		Absorb the life force of those around you, increasing stamina by 3 for each target hit. This effect stacks up to 40 and lasts for 1 hr.
+370347		Absorb the life force of those around you, increasing stamina by 3 for each target hit. This effect stacks up to 40 and lasts for 1 |4hour:hrs;.
 370391		Prevents an attack that would otherwise kill you. Triggering this effect also grants you 3 sec of damage immunity and shatters the phylactery.
 370423		Adopt the visage of a denizen of Naxxramas.
-370531		Entraps the soul of the dead target, granting you a beneficial effect. This effect lasts for 1 hr.
+370531		Entraps the soul of the dead target, granting you a beneficial effect. This effect lasts for 1 |4hour:hrs;.
 370630		Empowers Kel'Thuzad and his lieutenants with necromantic energy, granting them increased health and damage. Empowered foes will yield additional rewards upon defeat.
 
 This effect stacks and lasts for an entire week.
@@ -1987,7 +1987,7 @@ Party members may use the post to acquire a Skeletal Steed.
 370831		Affix the bolts to your neck, applying a positive or negative charge at random that grants 1% increased damage and healing. 
 
 This effect stacks while near allies who have a similar charge, and deals Nature damage to allies who have an opposite charge.
-370832		Pierce yourself with the fang, increasing movement speed, attack speed, and cast speed by 15% for 1 hr.
+370832		Pierce yourself with the fang, increasing movement speed, attack speed, and cast speed by 15% for 1 |4hour:hrs;.
 381599		Summons and dismisses a skeletal steed.  This steed is obedient to the summoner and can be used as a mount within Naxxramas.  Any hostile action towards the rider forces the steed to run away in fear.
 
 398117		Open the bag of treats and palm it into your target's pocket, increasing the damage of Beasts against this target by 20.
@@ -2114,7 +2114,7 @@ Each strike has a 30% chance of poisoning the enemy, slowing their movement spee
 429972		Consider at a certain secluded grave in Duskwood to receive a prophecy.
 430021		Consider at a Thistlefur dreamcatcher high in the canopy to receive a prophecy.
 430318		Brings a dead player back to life with 15% of their health and mana.  Cannot be used when in combat.
-430352		Increases all damage and healing done by 5% for 2 hr.
+430352		Increases all damage and healing done by 5% for 2 |4hour:hrs;.
 430374		Add 12 Bronze Bars to complete the shipment.
 430375		Add 6 Silver Bars to complete the shipment.
 430376		Add 12 Medium Leather to complete the shipment.
@@ -2179,7 +2179,7 @@ Each strike has a 30% chance of poisoning the enemy, slowing their movement spee
 435481		Permanently enchant a Weapon to cause all spells and attacks to sometimes deal ${60:90} additional damage to mechanical creatures.
 435531		+69 Attack Power in Cat, Bear, and Dire Bear forms only.
 435532		The staff will sometimes be able to shock a dead player back to life.  Cannot be used when in combat.
-435563		Increases your Comprehension skill by 15 for 1 hr.
+435563		Increases your Comprehension skill by 15 for 1 |4hour:hrs;.
 435895		Make target ally immune to Snare and Immobilizing effects for the next 5 sec.  Also removes existing Snare and Immobilizing effects.
 435900		Increase attack speed by 5%.  You may be able to push this experiment further.....
 435903		Teaches you how to permanently enchant a piece of chest armor to reflect 9 damage back to the attacker when the bearer is struck in Melee.
@@ -2239,7 +2239,7 @@ Each strike has a 30% chance of poisoning the enemy, slowing their movement spee
 
 436383		Instantly heal target ally for 300, but sacrifice 300 of your own health in return after 2 sec.
 
-436387		Increases all damage and healing done by 8% for 2 hr.
+436387		Increases all damage and healing done by 8% for 2 |4hour:hrs;.
 436414		Unleash a delayed explosion of blood and nature, causing 150 Plague damage to all targets within 10 yards.
 436432		Eat a handful and make up for lost time on the trail!
 436469		Chance on hit to increase Strength by 50 for 15 sec.
@@ -2472,7 +2472,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing the enemy's melee 
 447556		Combine the collected reagents into a fragile staff that can end Undying Slumber.
 447590		Weaken Calefactus the Unleashed.
 447894		Poison the enemy dealing $#71s Nature damage, reducing Nature resistance by 60 and increasing Holy and Nature damage taken by 8% for 20 sec. Only affects enemies level 55 and below.
-448084		Increases damage done by spells by up to 30, healing done by up to 45, and mana regeneration by 12 mana per 5 sec for 1 hr. The benefits of this flask only apply in areas under the influence of the nightmare.
+448084		Increases damage done by spells by up to 30, healing done by up to 45, and mana regeneration by 12 mana per 5 sec for 1 |4hour:hrs;. The benefits of this flask only apply in areas under the influence of the nightmare.
 448149		Learn a new Engraving ability.
 448381		Close a targeted Fel portal. May draw unwanted attention from the other side.
 448572		Puts the enemy target to sleep for up to 30 sec.  Any damage caused will awaken the target.  Only one target can be asleep at a time.
@@ -2613,7 +2613,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 463448		Inflicts Frost damage to nearby enemies, immobilizing them for up to 8 sec.
 463556		Transmute 100 Copper Slaughter Coins into 1 Silver Slaughter Coin.
 463564		Increases the block value of your shield by 128 for 20 sec.
-463864		Gain an enchanted sigil of Flowing Waters, empowering your raid to deal up to 30 increased damage and healing with spells, and increasing attack power by 30 for 1 hr.
+463864		Gain an enchanted sigil of Flowing Waters, empowering your raid to deal up to 30 increased damage and healing with spells, and increasing attack power by 30 for 1 |4hour:hrs;.
 463868		While applied to target shield it increases spell damage and healing by up to 24.  Lasts for 30 minutes.
 463871		Permanently enchant a Shield to add up to 30 damage to spells and up to 55 points of healing to healing spells.
 463946		Blasts up to 3 targets for ${105:145} Nature damage.
@@ -2776,7 +2776,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 471401		While applied to target shield it increases spell damage and healing by up to 36 and increases Spell Critical chance by 1%.  Lasts for 30 minutes.
 471698		Attune with the darkness within, allowing you better control over your inner demon.
 473384		Use the manual to call your Argent Squire for a training lesson in combat with the Silithid. Silithids killed in the squire's presence will increase your reputation with the Argent Dawn.
-473466		Summon a cauldron of Firewater for 10 min, useable by all members of your party or raid to increase melee attack power by 35 and size for 1 hr.
+473466		Summon a cauldron of Firewater for 10 min, useable by all members of your party or raid to increase melee attack power by 35 and size for 1 |4hour:hrs;.
 473482		Weakens Elemental members of the Abyssal Council in Silithus, reducing all damage they deal by 20%. Lasts 2 min.
 473493		Place a trap at a nearby location that explodes when a Silithid from Hive'Ashi, Hive'Regal, or Hive'Zora approaches, causing the Silithid to take 6% of its health in damage every 3 sec for 15 sec.
 473525		Freezes a Silithid within the Hive'Ashi, Hive'Regal, or Hive'Zora hives for 1 min. Effect broken by any damage.
@@ -2823,14 +2823,14 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 1213833		Permanently cause an item worn on the chest, legs, hands or feet to cause 20 Nature damage to the attacker when struck in combat.  Only usable on items level 45 and above.
 1213862		When struck in combat has a 20% chance of stealing 50 life from target enemy.
 1213874		When struck in combat has a 20% chance of stealing 40 life from target enemy.
-1213886		Increases healing done by magical spells and effects by up to 80, damage done by magical spells and effects by up to 27, and mana regeneration by 12 mana per 5 seconds for 2 hr.  You can only have the effect of one flask at a time.  This effect persists through death.
-1213892		Increases damage done by magical spells and effects by up to 180 for 2 hr.  You can only have the effect of one flask at a time.  This effect persists through death.
-1213897		Increases attack power by 50 for 2 hr.  You can only have the effect of one flask at a time.  This effect persists through death.
-1213901		Increases Stamina by 100 and defense value by 10 for 2 hr.  You can only have the effect of one flask at a time.  This effect persists through death.
-1213904		Increases Agility by 30, chance to get a critical hit by 2%, and Nature Resistance by 15 for 1 hr.
-1213914		Increases spell damage by up to 40 and Nature Resistance by 15 for 1 hr.
-1213917		Increases armor by 450, defense value by 5, and Nature Resistance by 15 for 1 hr.
-1213922		Increases the player's run speed by 15% for 1 hr.
+1213886		Increases healing done by magical spells and effects by up to 80, damage done by magical spells and effects by up to 27, and mana regeneration by 12 mana per 5 seconds for 2 |4hour:hrs;.  You can only have the effect of one flask at a time.  This effect persists through death.
+1213892		Increases damage done by magical spells and effects by up to 180 for 2 |4hour:hrs;.  You can only have the effect of one flask at a time.  This effect persists through death.
+1213897		Increases attack power by 50 for 2 |4hour:hrs;.  You can only have the effect of one flask at a time.  This effect persists through death.
+1213901		Increases Stamina by 100 and defense value by 10 for 2 |4hour:hrs;.  You can only have the effect of one flask at a time.  This effect persists through death.
+1213904		Increases Agility by 30, chance to get a critical hit by 2%, and Nature Resistance by 15 for 1 |4hour:hrs;.
+1213914		Increases spell damage by up to 40 and Nature Resistance by 15 for 1 |4hour:hrs;.
+1213917		Increases armor by 450, defense value by 5, and Nature Resistance by 15 for 1 |4hour:hrs;.
+1213922		Increases the player's run speed by 15% for 1 |4hour:hrs;.
 1213924		Drains ${1075:1525} mana from those in the blast radius and does 50% of the mana drained in damage to the target.  Also Silences targets in the blast for 5 sec.
 1213935		Explodes when triggered dealing ${650:950} Fire damage to all enemies nearby and ${475:725} damage to you.  Deals extra damage to Silithid creatures in Silithus.
 1213946		Inflicts ${530:670} Fire damage in a 5 yard radius.
@@ -2838,7 +2838,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 1213963		When the shield blocks it releases an electrical charge that damages all nearby enemies.
 1213967		Charge up the energy within the shield for 3 sec to deal ${450:750} Nature damage to all nearby enemies.  After use, the shield needs 10 sec to recharge.
 1213972		Increases run speed by 40% for 10 sec.
-1214001		Read from the scroll, evoking the Wrath of the Swarm, empowering your raid to deal up to 40 increased damage and healing with spells, and increasing attack power by 40 for 1 hr.
+1214001		Read from the scroll, evoking the Wrath of the Swarm, empowering your raid to deal up to 40 increased damage and healing with spells, and increasing attack power by 40 for 1 |4hour:hrs;.
 1214004		While applied to target weapon or shield it increases spell damage by up to 45 and increases Spell Critical chance by 1% .  Lasts for 30 minutes.
 1214058		Increases the amount healed by your Holy Light and Flash of Light spells by 3%.
 1214059		Increases the amount healed by your Chain Heal and Healing Wave spells by 3%.
@@ -2899,12 +2899,12 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 1217206		Attaches a permanent scope to a bow or gun that increases its damage by 10.
 1217297		Reduces the mana cost of all shapeshifting by 10%.
 1217511		Increases your chance to dodge an attack by 0%.
-1218071		Summon a songflower that grants all your party or raid members 5% increased chance for a melee, ranged, or spell critical and 15 increased attributes for 1 hr. Exclusive with similar world effects. Unaffected by Chronoboons.
-1218072		Grants all your nearby party or raid members 200 increased attack power, 15% increased Stamina, and 3% increased spell critical strike chance for 2 hr. Exclusive with similar world effects. Unaffected by Chronoboons.
-1218073		Grants all your party or raid members 10% increased damage done for 2 hr.
-1218074		Increases hitpoints by 300. 15% haste to melee attacks. 10 mana regen every 5 seconds. Lasts 1 hr.
-1218075		Grants all your party or raid members 10% increased movement speed and 15% increased stats for 2 hr.
-1218121		Rally your nearby party or raid members, granting them 10% increased spell critical strike chance, 5% increased melee and ranged critical strike chance, and 140 increased attack power. Lasts 2 hr. Exclusive with similar world effects and unaffected by Chronoboons.
+1218071		Summon a songflower that grants all your party or raid members 5% increased chance for a melee, ranged, or spell critical and 15 increased attributes for 1 |4hour:hrs;. Exclusive with similar world effects. Unaffected by Chronoboons.
+1218072		Grants all your nearby party or raid members 200 increased attack power, 15% increased Stamina, and 3% increased spell critical strike chance for 2 |4hour:hrs;. Exclusive with similar world effects. Unaffected by Chronoboons.
+1218073		Grants all your party or raid members 10% increased damage done for 2 |4hour:hrs;.
+1218074		Increases hitpoints by 300. 15% haste to melee attacks. 10 mana regen every 5 seconds. Lasts 1 |4hour:hrs;.
+1218075		Grants all your party or raid members 10% increased movement speed and 15% increased stats for 2 |4hour:hrs;.
+1218121		Rally your nearby party or raid members, granting them 10% increased spell critical strike chance, 5% increased melee and ranged critical strike chance, and 140 increased attack power. Lasts 2 |4hour:hrs;. Exclusive with similar world effects and unaffected by Chronoboons.
 1218367		Hold up the Enchanted Torch and attempt to dispel the darkness near Karazhan Crypts.
 1218485		Increases all damage caused against targets in Silithus, Ahn'Qiraj, Eastern Plaguelands, and Naxxramas by 2% and increases critical damage caused against targets in these areas by an additional 2%.
 1219019		Periodic shadow effects have a chance to apply Creeping Darkness up to 5 times. Spells which deal direct Shadow damage detonate this effect, dealing 100 damage per stack.
@@ -3565,7 +3565,7 @@ Your melee attacks have 5% less chance to be Dodged or Parried.
 1220521		When struck has a 15% chance of reducing the attacker's movement speed by 50% for 5 secs.
 1220533		Call forth the dead to grab hold of nearby enemies, rooting them in place for 6 sec.
 1220536		Chance to discharge electricity causing ${250:300} Nature damage to your target.
-1220538		Absorbs ${3500:4500} fire damage.  Lasts 1 hr.
+1220538		Absorbs ${3500:4500} fire damage.  Lasts 1 |4hour:hrs;.
 1220560		Transforms you into a Ghoul for 5 min.
 1220561		Transforms you into a Skeleton for 5 min.
 1220562		Transforms you into a Human for 5 min.
@@ -4206,7 +4206,7 @@ Characters that wish to display this title must have 300 skill in Tailoring.
 1289419		Collect the appearances of this armor set.
 1289422		Use to sketch a location on the Shapers Terrace map.
 1289490		Mimic the sound of a wounded tallstrider.
-1289654		Increases mounted movement speed by 10% for 360 hr, stacking with all other mounted movement speed bonuses. This expires while offline.
+1289654		Increases mounted movement speed by 10% for 15 |4day:days;, stacking with all other mounted movement speed bonuses. This expires while offline.
 1289714		Significantly reduces the target's power.
 1289718		Swat a Young Paletusk, sending them back to Bolder'ok.
 1289727		Repair a damaged pylon in Shen'dralas with 4 Coalesced Mana Crystals.
@@ -4296,7 +4296,7 @@ Characters that wish to display this title must have 300 skill in Tailoring.
 1293085		Restore 3 charges to a Manual Crowd Pummeler device in your possession.
 1293183		Hurl spikes at the target, dealing 45 Physical damage and jumping to 1 additional nearby enemy. Each jump reduces the damage by 50%.
 1293199		Increases movement speed by 3% in The Barrens, Thousand Needles, Razorfen Kraul, and Razorfen Downs.
-1293242		Smash the target item into scrap to recover a small quantity of usable crafting materials. All camping features share a cooldown of 1 hr.
+1293242		Smash the target item into scrap to recover a small quantity of usable crafting materials. All camping features share a cooldown of 1 |4hour:hrs;.
 1293306		Raise the severed head of Roogug, Horrifying and Silencing all Swine within 15 yds for 5 sec.
 1293329		Place on the hills along the north-western ridge of the summit.
 1293331		Your melee weapon attacks deal 2 Nature damage to both you and your target.
@@ -4319,16 +4319,16 @@ Characters that wish to display this title must have 300 skill in Tailoring.
 1293714		Launch a magic severing bolt at the target, dealing 36 Physical damage and interrupting the spell being cast for 5 sec.
 1293740		Increases your Stamina by 60. While in Mount Hyjal, Hyjal Summit, and the Barrow Deeps, you also gain 5% Hit Chance.
 
-Lasts for 2 hr. You can only have the effect of one flask at a time. This effect persists through death.
+Lasts for 2 |4hour:hrs;. You can only have the effect of one flask at a time. This effect persists through death.
 1293741		Increases your Stamina by 60. While in Mount Hyjal, Hyjal Summit, and the Barrow Deeps, you also gain 4% Critical Strike Chance.
 
-Lasts for 2 hr. You can only have the effect of one flask at a time. This effect persists through death.
+Lasts for 2 |4hour:hrs;. You can only have the effect of one flask at a time. This effect persists through death.
 1293742		Increases your Stamina by 60. While in Mount Hyjal, Hyjal Summit, and the Barrow Deeps, you also gain 5% reduced chance to be dodged or parried.
 
-Lasts for 2 hr. You can only have the effect of one flask at a time. This effect persists through death.
+Lasts for 2 |4hour:hrs;. You can only have the effect of one flask at a time. This effect persists through death.
 1293743		Increases your Stamina by 60. While in Mount Hyjal, Hyjal Summit, and the Barrow Deeps, you also gain 5% Haste.
 
-Lasts for 2 hr. You can only have the effect of one flask at a time. This effect persists through death.
+Lasts for 2 |4hour:hrs;. You can only have the effect of one flask at a time. This effect persists through death.
 1293783		Spells and attacks against Swine deal 2 Nature damage.
 1293787		Unleash a mighty swing, dealing ${33:51} Holy damage. Deals 3 times as much damage to Undead and Swine.
 1293790		Launches a bolt of frost at the enemy causing ${34:50} Frost damage and slowing movement speed by 50% for 5 sec.
@@ -4382,7 +4382,7 @@ Lasts for 2 hr. You can only have the effect of one flask at a time. This effect
 1295736		Launch a boulder, dealing 98 Physical damage.
 1295744		Diseases target for 24 Nature damage every 1 sec for 7 sec. Deals 2 times as much damage to Aquatic enemies.
 1295904		Equip: Increases attack power by X.
-1296202		Summon a faithful rat familiar for 1 hr. Its presence increases your Intellect by 2.
+1296202		Summon a faithful rat familiar for 1 |4hour:hrs;. Its presence increases your Intellect by 2.
 1296225		Imbue a dagger with magic for 1 hour, causing it to occasionally chill foes when hit.
 1296564		Stuns target Undead for 6 sec.
 1296664		Charm target Furbolg for 20 sec. Only works on targets not in combat.
@@ -4470,12 +4470,12 @@ Attacking or taking damage will cancel this effect.
 1302279		Shatter the target, dealing 49 Physical damage. Deals 3 times as much damage to Earth Elementals, Golems, and Titan-forged.
 1302283		Imbue a staff with magic for 1 hour, increasing damage done by Frost spells and effects by up to 8.
 1302284		Imbue a dagger with magic for 1 hour, causing it to occasionally freeze foes when hit.
-1302285		Summon a faithful frog familiar for 1 hr. Its presence increases your Intellect by 6.
+1302285		Summon a faithful frog familiar for 1 |4hour:hrs;. Its presence increases your Intellect by 6.
 1302286		Use on Hypnotic Blade to create a powerful weapon.
 1302293		Use on Blade of Silverlaine to create a powerful weapon.
 1302294		Use on Witchblade to create a powerful weapon.
 1302297		Magically open a lock of difficulty 125 or lower.
-1302303		Summon a faithful cat familiar for 1 hr. Its presence increases your Intellect by 12.
+1302303		Summon a faithful cat familiar for 1 |4hour:hrs;. Its presence increases your Intellect by 12.
 1302304		Imbue a staff with magic for 1 hour, increasing damage done with Fire spells and effects by up to 12.
 1302305		Imbue a staff with magic for 1 hour, reducing your spell targets' Frost resistance by 3.
 1302306		Imbue a staff with magic for 1 hour, increasing your chance to hit with spells by 0.5%.
@@ -4552,121 +4552,121 @@ Attacking or taking damage will cancel this effect.
 1307172		Places an Alchemy Laboratory usable for recipes that require it, and provides all of the benefits of a Mana Well. Requires a Campfire nearby. 
 
 May be placed over a Mana Well to replace it.
- All camping features share a cooldown of 1 hr.
+ All camping features share a cooldown of 1 |4hour:hrs;.
 1307174		Places an Anarchist's Workbench usable for recipes that require it. 
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307175		Places an anvil, and provides all of the benefits of a Sharpening Wheel. Requires a Campfire nearby. 
 
-May be placed over a Sharpening Wheel to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Sharpening Wheel to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307176		Places an Arcane Forge usable for recipes that require it, and provides all the benefits of an Enchanted Lute. Requires a Campfire nearby. 
 
-May be placed over an Enchanted Lute to replace it. All camping features share a cooldown of 1 hr.
+May be placed over an Enchanted Lute to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307208		Shock casts against Undead reduce the remaining cooldown on Stormstrike by 0.5 sec.
 1307223		Places an Arcane Salvager that enables more efficient disenchanting, and provides all the benefits of an Enchanted Lute. Requires a Campfire nearby. 
 
 May be placed over an Enchanted Lute to replace it.
- All camping features share a cooldown of 1 hr.
+ All camping features share a cooldown of 1 |4hour:hrs;.
 1307226		Places an Iron Oven required for the most advanced cooking recipes. 
 
-Requires a Cooking Fire nearby. All camping features share a cooldown of 1 hr.
+Requires a Cooking Fire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307227		Builds a basic campfire that allows cooking and the placement of up to 3 additional camp features. Players sitting or crafting nearby for 1 min will gain benefits from other camp features.
 1307229		Assembles a camp chair that allows you and others sitting nearby to gain 2% increased critical strike chance with all spells and attacks, mutually exclusive with Moonkin Aura.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307230		Builds a tent that allows you and others sitting nearby to increase Rested experience to 5% of a level. No effect if Rested experience already exceeds that value.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307234		Summons an enchanted lute that allows you and others sitting nearby to gain $#?PL<10[28][$#?PL<20[71][$#?PL<30[114][$#?PL<40[163][$#?PL<50[211][$#?PL<60[260][308 ]]]]]] Armor$#?PL<10[][$#?PL<30[ and ][, ]]$#?PL>59[13][$#?PL>49[12][$#?PL>39[9][$#?PL>29[7][$#?PL>19[4][$#?PL>9[2][]]]]]]$#?PL>9[ increase to all stats][]$#?PL>59[, and 22][$#?PL>49[, and 16][$#?PL>39[, and 12][$#?PL>29[, and 6][]]]]$#?PL>29[ increase to all resistances][], mutually exclusive with Mark of the Wild.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307237		Builds an expert campfire that allows cooking and the placement of up to 10 additional camp features. Players sitting or crafting nearby for 1 min will gain benefits from other camp features.
 1307239		Unrolls a banner that allows you and other members of the Alliance sitting nearby to gain $#?PL<40[14][$#?PL<50[19][$#?PL<60[27][32]]] increased Spirit, mutually exclusive with Divine Spirit.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307240		Unrolls a banner that allows you and other members of the Horde sitting nearby to gain $#?PL<40[14][$#?PL<50[19][$#?PL<60[27][32]]] increased Spirit, mutually exclusive with Divine Spirit.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307242		Places a fermenter that allows the creation of certain reagents, and provides all of the benefits of a Mana Well. Requires a Campfire nearby.
 
-May be placed over a Mana Well to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Mana Well to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307243		Places a Field Guide that allows players to read it and gain Track Beasts, and provides all the benefits of a Camp Chair. Requires a Campfire nearby. 
 
-May be placed over a Camp Chair to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Camp Chair to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307244		Unpacks a first aid kit that allows you and others sitting nearby to gain $#?PL<12[3][$#?PL<24[8][$#?PL<36[21][$#?PL<48[34][$#?PL<60[45][56]]]]] increased Stamina, mutually exclusive with Power Word: Fortitude.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307245		Places a small fish bowl that allows you and others sitting nearby to gain 8% increased stats, mutually exclusive with Blessing of Kings.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
-1307246		Places a Fishing Hut that grants the ability to catch rare fish for 1 hr, provides Fishing Skill lures, and provides all of the benefits of a Fish Bowl. Requires a Campfire nearby.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
+1307246		Places a Fishing Hut that grants the ability to catch rare fish for 1 |4hour:hrs;, provides Fishing Skill lures, and provides all of the benefits of a Fish Bowl. Requires a Campfire nearby.
 
-May be placed over a Fish Bowl to replace it. All camping features share a cooldown of 1 hr.
-1307247		Places a Fishing Rack that grants the ability to catch uncommon fish for 1 hr, provides Fishing Skill lures, and provides all of the benefits of a Fish Bowl. Requires a Campfire nearby.
+May be placed over a Fish Bowl to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
+1307247		Places a Fishing Rack that grants the ability to catch uncommon fish for 1 |4hour:hrs;, provides Fishing Skill lures, and provides all of the benefits of a Fish Bowl. Requires a Campfire nearby.
 
-May be placed over a Fish Bowl to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Fish Bowl to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307248		Places a Greenhouse that will grow herbs over time from seeds planted, and provides all of the benefits of an Incense Candle. Requires a Campfire nearby. 
 
-May be placed over an Incense Candle to replace it. All camping features share a cooldown of 1 hr.
+May be placed over an Incense Candle to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307251		Ignites an incense candle that allows you and others sitting nearby to gain $#?PL<14[2][$#?PL<28[6][$#?PL<42[12][$#?PL<56[18][25]]]] increased Intellect, mutually exclusive with Arcane Intellect.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307252		Builds a journeyman campfire that allows cooking and the placement of up to 5 additional camp features. Players sitting or crafting nearby for 1 min will gain benefits from other camp features.
 1307254		Erects a lodestone that allows you and others sitting nearby to gain $#?PL<12[12][$#?PL<22[20][$#?PL<32[32][$#?PL<42[49][$#?PL<52[67][90]]]]] increased melee Attack Power, mutually exclusive with Blessing of Might.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307255		Places a Loom usable for recipes that require it, and provides all the benefits of a Faction Banner. Requires a Campfire nearby. 
 
-May be placed over a Faction Banner to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Faction Banner to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307257		Lay out Cookie's Feast that contains Stamina-boosting food. 
 
-Requires a Cooking Fire nearby. All camping features share a cooldown of 1 hr.
+Requires a Cooking Fire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307259		Constructs a mana well that allows you and others sitting nearby to regenerate $#?PL<24[10][$#?PL<34[15][$#?PL<44[20][$#?PL<54[24][29]]]] Mana every 5 sec, mutually exclusive with Blessing of Wisdom.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307261		Places a Master Forge usable for recipes that require it, and provides all of the benefits of a Sharpening Wheel. Requires a Campfire nearby. 
 
-May be placed over a Sharpening Wheel to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Sharpening Wheel to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307264		Places a Molten Foundry usable for recipes that require it, and provides all the benefits of a Lodestone. Requires a Campfire nearby. 
 
-May be placed over a Lodestone to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Lodestone to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307265		Places a Plague Doctor's Laboratory that contains healing potions and poultices, and provides all of the benefits of a First Aid Kit. Requires a Campfire nearby.
 
-May be placed over a First Aid Kit to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a First Aid Kit to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307266		Summons a Reagent Bot that allows you and others nearby to purchase reagents.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307315		Chance on harmful spell cast to deal ${82:114} Shadow damage to the target and drain 98 Mana. Deals 3 times as much damage to Undead.
 
 1307334		Increases healing done by up to 18 and damage done by up to 6 for all magical spells and effects while in Haunted areas.
 1307385		Summons a Repair Bot that allows you and others nearby to buy reagents and repair gear. Requires a Campfire nearby. 
 
-May be placed over a Reagent Bot to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Reagent Bot to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307386		Places a Rock Garden that spawns a common mining node over time, and provides all the benefits of a Lodestone. Requires a Campfire nearby. 
 
-May be placed over a Lodestone to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Lodestone to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307387		Places a Seed Hybridizer that allows seeds to be multiplied or combined into rarer tiers, and provides all of the benefits of an Incense Candle. Requires a Campfire nearby. 
 
-May be placed over an Incense Candle to replace it. All camping features share a cooldown of 1 hr.
+May be placed over an Incense Candle to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307391		Places a Sewing Machine usable for recipes that require it, and provides all of the benefits of a Camp Tent. Requires a Campfire nearby. 
 
-May be placed over a Camp Tent to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Camp Tent to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307392		Constructs a sharpening wheel that grants you and others sitting nearby $#?PL<24[6][$#?PL<38[11][$#?PL<52[20][34]]] increased Strength, mutually exclusive with Strength of Earth Totem.
 
-Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+Requires a Campfire nearby. All camping features share a cooldown of 1 |4hour:hrs;.
 1307393		Places a Spinning Wheel that allows the creation of certain reagents, and provides all the benefits of a Faction Banner. Requires a Campfire nearby. 
 
-May be placed over a Faction Banner to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Faction Banner to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307395		Places a Tanning Rack that allows the creation of certain reagents, and provides all of the benefits of a Camp Tent. Requires a Campfire nearby. 
 
-May be placed over a Camp Tent to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Camp Tent to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307396		Places a Toxin Study that contains healing potions and anti-venom, and provides all of the benefits of a First Aid Kit. Requires a Campfire nearby. 
 
 May be placed over a First Aid Kit to replace it.
-All camping features share a cooldown of 1 hr.
+All camping features share a cooldown of 1 |4hour:hrs;.
 1307397		Places a Trapper's Workbench containing 1 trap, and provides all the benefits of a Camp Chair. Requires a Campfire nearby. 
 
-May be placed over a Camp Chair to replace it. All camping features share a cooldown of 1 hr.
+May be placed over a Camp Chair to replace it. All camping features share a cooldown of 1 |4hour:hrs;.
 1307400		Wrath critical strikes extend the duration of your Insect Swarm on the target by 1 sec. Against Beasts, this duration is extended by an additional 2 sec.
 1307411		Drink me. I'm delicious!
 1307423		Activate a Goaz Warder.

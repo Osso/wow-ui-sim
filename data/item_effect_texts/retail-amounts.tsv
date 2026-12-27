@@ -4429,7 +4429,7 @@
 980.1	level	sp=0.0931297019 schools=32 always=1 t=2
 1022.0	lasts	d=10
 1044.0	lasts	d=8
-1079.0	lasts	d=4
+1079.0	lasts	d=24
 1079.1	level	ap=0.311300009 defense=2 always=1 ticks=2
 1126.1	level	low=3 high=3
 1160.0	lasts	d=8
@@ -5004,7 +5004,7 @@
 109248.2	level	low=5 high=5
 110909.0	lasts	d=10
 110960.0	lasts	d=20
-111400.0	endless	
+111400.0	endless	d=-0.001
 111400.1	level	low=50 high=50
 111400.2	level	low=4 high=4 t=1
 111400.3	level	low=100 high=100
@@ -5679,7 +5679,7 @@
 195679.3	level	low=15 high=15
 196061.1	expected	points=0.00011195118 curve=CreatureSpellDamage.-2 ap=1 defense=2
 196082.1	level	low=25 high=25
-196099.0	endless	
+196099.0	endless	d=-0.001
 196100.1	level	sp=0.371874988 schools=32 always=1 wider=0.0500000007
 196102.2	level	low=18 high=18
 196102.3	level	low=4 high=4

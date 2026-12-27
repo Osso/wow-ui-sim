@@ -28,9 +28,10 @@ from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number
 from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
 from raw_spell_texts import client_names, raw_texts, replaced_texts, unread_texts
-from spell_amounts import EXTRA_TICK, PASSIVE, POWER_COEFFICIENTS, SpellAmounts, effect_text, has, single
+from spell_amounts import EXTRA_TICK, POWER_COEFFICIENTS, SpellAmounts, effect_text
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
+from spell_durations import PASSIVE, has, single
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -70,8 +71,6 @@ POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|RAP|AP|ap|S
 # A function in `${...}`, in a text of the client with a `$` and also in upper case.
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
 CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
-# INFERRED from the strings SPELL_DURATION_UNTIL_CANCELLED of each client: `$d` of a spell without an end.
-UNTIL_CANCELLED = {client: "until canceled" for client in LEVEL_CLIENTS} | {"mists": "until cancelled"}
 # The names behind `$@` whose text depends on the player or is a mark: `references.rs` writes it (answer 376).
 NAME = r"\$@(?:(?:spell(?:name|icon|tooltip)|[ac]dataelem)\d+|lootspec|class(?:spec)?|auracaster|versadmg(?!red)|switch(?=<))"
 # VERIFIED (answers 376, 383): another name fails in the client, and its text stays.
@@ -97,13 +96,14 @@ RAW_PARTS = (
 
 
 class NamedDurations(Tables):
-    """The PTR export has no column names for SpellDuration. Its first column is Duration."""
+    """The PTR export has no column names for SpellDuration. The order is INFERRED from the rows of Retail; column 2 is
+    always 0."""
 
     def rows(self, table):
         rows = super().rows(table)
         if table == "SpellDuration" and "Duration" not in rows[0]:
             for row in rows:
-                row["Duration"] = row[list(row)[1]]
+                _, row["Duration"], _, row["MaxDuration"], row["DurationPerResource"] = list(row.values())
         return rows
 
 
@@ -190,10 +190,7 @@ class EffectText(SpellText):
     def value(self, spell, code, index):
         if code in "ir":
             return self.target_value(spell, code)
-        found = super().value(spell, code, index)
-        if code == "d" and found is not None and self.duration(spell) <= 0:
-            self.doubts.add("no duration")
-        return found
+        return super().value(spell, code, index)
 
     def target_value(self, spell, code):
         """`$i` is the largest number of targets and `$r` the largest range."""
@@ -251,9 +248,6 @@ class EffectText(SpellText):
         if code in RADII and self.level_amounts:
             radius = self.radius(int(other or spell), code, index)
             return match[0] if radius is None else str(radius if numeric else int(radius))
-        if code in "dD" and self.level_amounts and self.has_no_end(int(other or spell)):
-            # VERIFIED (answer 366, b).
-            return "0" if numeric else UNTIL_CANCELLED[self.tables.client]
         if code in "fF" and self.level_amounts:
             chain = self.chain_amplitude(int(other or spell), index)
             return str(chain) if numeric else f"{chain:.{1 if code == 'f' else 0}f}"
@@ -315,7 +309,11 @@ class EffectText(SpellText):
         return rows
 
     def duration_row(self, spell):
-        return "endless\t" if self.has_no_end(spell) else f"lasts\td={self.duration(spell) / 1000:.9g}"
+        """VERIFIED (answer 394, 6): a duration of -1 is -0.001 in `${...}`, and none is 0."""
+        milliseconds = self.durations.milliseconds(spell)
+        if milliseconds == 0:
+            return "endless\t"
+        return f"{'lasts' if milliseconds > 0 else 'endless'}\td={milliseconds / 1000:.9g}"
 
     def keep_raw_amounts(self, texts):
         """The rows for the effects that `texts` name. An effect without a known amount has no row."""
@@ -460,7 +458,7 @@ class EffectText(SpellText):
         """VERIFIED (answers 317, 319): in 32 bits. Below 1000 `${...}.2` has two decimals and
         `${...}` is a whole number; from 1000 the fraction is cut."""
         body = CLIENT_FUNCTION.sub(lambda m: m[1].lower(), match[1])
-        body = self.TOKEN.sub(lambda m: self.token(spell, m, True), body)
+        body = self.with_numbers(spell, body)
         if LATER.search(body) or MARK in body:
             if not is_arithmetic(body):
                 self.doubts.add("${expression}")

@@ -458,7 +458,7 @@
 16187.2	level	low=5 high=5
 16190.0	lasts	d=13
 16190.1	level	low=5 high=5
-16191.0	endless	
+16191.0	endless	d=-0.001
 16191.1	level	low=88 high=88 a=30.0 t=3
 16194.1	level	low=1 high=1
 16246.1	level	low=-100 high=-100

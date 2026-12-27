@@ -95,67 +95,67 @@ const SCRIPT2: &str = r#"
     -- Wisdom R3-R5 cast texts: bases 24/30/36, period 5000 ms, DurationIndex 42.
     local w3 = C_Spell.GetSpellDescription(19852)
     no_broken(w3, 'Wisdom R3')
-    assert(w3:find('restoring 24 mana every 5 seconds for 1 hour', 1, true),
+    assert(w3:find('restoring 24 mana every 5 seconds for 1 |4hour:hrs;', 1, true),
         'Wisdom R3 amount/period/duration: ' .. w3)
     local w4 = C_Spell.GetSpellDescription(19853)
     no_broken(w4, 'Wisdom R4')
-    assert(w4:find('restoring 30 mana every 5 seconds for 1 hour', 1, true),
+    assert(w4:find('restoring 30 mana every 5 seconds for 1 |4hour:hrs;', 1, true),
         'Wisdom R4 amount/period/duration: ' .. w4)
     local w5 = C_Spell.GetSpellDescription(19854)
     no_broken(w5, 'Wisdom R5')
-    assert(w5:find('restoring 36 mana every 5 seconds for 1 hour', 1, true),
+    assert(w5:find('restoring 36 mana every 5 seconds for 1 |4hour:hrs;', 1, true),
         'Wisdom R5 amount/period/duration: ' .. w5)
     local w1 = C_Spell.GetSpellDescription(19742)
-    assert(w1:find('restoring 12 mana every 5 seconds for 1 hour', 1, true),
+    assert(w1:find('restoring 12 mana every 5 seconds for 1 |4hour:hrs;', 1, true),
         'Wisdom R1 control: ' .. w1)
 
     -- Divine Spirit R3/R4 + unchecked R1/R2: bases 33/40/17/23, DurationIndex 42.
     local spirit3 = C_Spell.GetSpellDescription(14819)
     no_broken(spirit3, 'Divine Spirit R3')
-    assert(spirit3:find('Spirit by 33 for 1 hour', 1, true),
+    assert(spirit3:find('Spirit by 33 for 1 |4hour:hrs;', 1, true),
         'Divine Spirit R3 amount/duration: ' .. spirit3)
     local spirit4 = C_Spell.GetSpellDescription(27841)
     no_broken(spirit4, 'Divine Spirit R4')
-    assert(spirit4:find('Spirit by 40 for 1 hour', 1, true),
+    assert(spirit4:find('Spirit by 40 for 1 |4hour:hrs;', 1, true),
         'Divine Spirit R4 amount/duration: ' .. spirit4)
     local spirit1 = C_Spell.GetSpellDescription(14752)
-    assert(spirit1:find('Spirit by 17 for 1 hour', 1, true),
+    assert(spirit1:find('Spirit by 17 for 1 |4hour:hrs;', 1, true),
         'Divine Spirit R1: ' .. spirit1)
     local spirit2 = C_Spell.GetSpellDescription(14818)
-    assert(spirit2:find('Spirit by 23 for 1 hour', 1, true),
+    assert(spirit2:find('Spirit by 23 for 1 |4hour:hrs;', 1, true),
         'Divine Spirit R2: ' .. spirit2)
 
     -- Blessing of Might R3-R7: bases 40/61/83/112/133, DurationIndex 42.
     local might3 = C_Spell.GetSpellDescription(19835)
     no_broken(might3, 'Might R3')
-    assert(might3:find('attack power by 40 for 1 hour', 1, true),
+    assert(might3:find('attack power by 40 for 1 |4hour:hrs;', 1, true),
         'Might R3 amount/duration: ' .. might3)
     local might4 = C_Spell.GetSpellDescription(19836)
-    assert(might4:find('attack power by 61 for 1 hour', 1, true),
+    assert(might4:find('attack power by 61 for 1 |4hour:hrs;', 1, true),
         'Might R4 amount/duration: ' .. might4)
     local might5 = C_Spell.GetSpellDescription(19837)
-    assert(might5:find('attack power by 83 for 1 hour', 1, true),
+    assert(might5:find('attack power by 83 for 1 |4hour:hrs;', 1, true),
         'Might R5 amount/duration: ' .. might5)
     local might6 = C_Spell.GetSpellDescription(19838)
-    assert(might6:find('attack power by 112 for 1 hour', 1, true),
+    assert(might6:find('attack power by 112 for 1 |4hour:hrs;', 1, true),
         'Might R6 amount/duration: ' .. might6)
     local might7 = C_Spell.GetSpellDescription(25291)
-    assert(might7:find('attack power by 133 for 1 hour', 1, true),
+    assert(might7:find('attack power by 133 for 1 |4hour:hrs;', 1, true),
         'Might R7 amount/duration: ' .. might7)
     local might1 = C_Spell.GetSpellDescription(19740)
-    assert(might1:find('attack power by 14 for 1 hour', 1, true),
+    assert(might1:find('attack power by 14 for 1 |4hour:hrs;', 1, true),
         'Might R1: ' .. might1)
     local might2 = C_Spell.GetSpellDescription(19834)
-    assert(might2:find('attack power by 25 for 1 hour', 1, true),
+    assert(might2:find('attack power by 25 for 1 |4hour:hrs;', 1, true),
         'Might R2: ' .. might2)
 
     -- Prayer of Fortitude R2: base 70, DurationIndex 42; R1 control 21562.
     local prayer2 = C_Spell.GetSpellDescription(21564)
     no_broken(prayer2, 'Prayer R2')
-    assert(prayer2:find('Stamina by 70 for 1 hour', 1, true),
+    assert(prayer2:find('Stamina by 70 for 1 |4hour:hrs;', 1, true),
         'Prayer R2 amount/duration: ' .. prayer2)
     local prayer1 = C_Spell.GetSpellDescription(21562)
-    assert(prayer1:find('Stamina by 56 for 1 hour', 1, true),
+    assert(prayer1:find('Stamina by 56 for 1 |4hour:hrs;', 1, true),
         'Prayer R1 control: ' .. prayer1)
 "#;
 
@@ -207,10 +207,10 @@ const SCRIPT4: &str = r#"
     assert(thorns6:find('causing 18 Nature damage', 1, true),
         'Thorns R6 candidate: ' .. thorns6)
     local spirit4 = C_Spell.GetSpellDescription(27841)
-    assert(spirit4:find('Spirit by 40 for 1 hour', 1, true),
+    assert(spirit4:find('Spirit by 40 for 1 |4hour:hrs;', 1, true),
         'Divine Spirit R4 candidate: ' .. spirit4)
     local might7 = C_Spell.GetSpellDescription(25291)
-    assert(might7:find('attack power by 133 for 1 hour', 1, true),
+    assert(might7:find('attack power by 133 for 1 |4hour:hrs;', 1, true),
         'Might R7 candidate: ' .. might7)
 "#;
 

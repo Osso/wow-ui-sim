@@ -1828,7 +1828,7 @@
 31850.2	level	low=15 high=15
 31935.1	mists	coefficient=5.89499998093 variance=0.20000000298 curve=SpellScaling.Paladin sp=0.314999998 ap=0.817499995 schools=2 defense=1
 31935.2	level	
-33757.0	endless	
+33757.0	endless	d=-0.001
 33786.0	lasts	d=6
 33873.1	level	low=100 high=100
 35395.1	mists	coefficient=0.55400002003 curve=SpellScaling.Paladin

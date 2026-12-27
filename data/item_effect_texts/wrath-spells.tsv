@@ -28,14 +28,14 @@
 580		Summons and dismisses a rideable Timber Wolf.
 581		Summons and dismisses a rideable winter wolf.
 611		Teaches Seal of Sacrifice (Rank 1).
-673		Increases armor by 50 for 1 hr.  Guardian Elixir.
+673		Increases armor by 50 for 1 |4hour:hrs;.  Guardian Elixir.
 689		Transfers 10 health every 1 sec from the target to the caster.  Lasts 5 sec.
 700		Puts the enemy target to sleep for up to 20 sec.  Any damage caused will awaken the target.  Only one target can be asleep at a time. Unreliable on targets above level 30.
 706		Protects the caster, increasing armor by 465, and increasing the amount of health generated through spells and effects by 20%. Only one type of Armor spell can be active on the Warlock at any time.  Lasts 30 min.
 746		Heals 66 damage over 6 sec.
 806		Increases Strength by 14 and does 15 damage to you every 15 sec for 1 min.
 833		Instantly heals 30 damage.  Also restores 60 mana over 10 sec.  Must remain seated while drinking.
-834		Increases armor by 100 for 1 hr.  Guardian Elixir.
+834		Increases armor by 100 for 1 |4hour:hrs;.  Guardian Elixir.
 835		Stuns target for 3 sec.  Increased chance to be resisted when used against targets over level 60.
 886		Teaches Invisibility.
 898		Creates a Potion of Fervor.
@@ -54,14 +54,15 @@
 1159		Heals 114 damage over 6 sec.
 1459		Increases the target's Intellect by 2 for 30 min.
 1538		Charges the Rod of Helcular when used at the three ceremonial pyres.
+1908		Heal target to full every until canceled seconds
 1940		Inflicts ${28:32} Fire damage in a 3 yard radius.
 2006		Brings a dead player back to life with 70 health and 135 mana.  Cannot be cast when in combat.
 2023		Restores ${455:585} mana.
 2024		Restores ${455:585} health.
-2367		Increases Strength by 4 for 1 hr.  Battle Elixir.
+2367		Increases Strength by 4 for 1 |4hour:hrs;.  Battle Elixir.
 2370		Restores ${90:150} mana and ${90:150} health.
-2374		Increases Agility by 4 for 1 hr.  Battle Elixir.
-2378		Increases the player's maximum health by 27 for 1 hr.  Guardian Elixir.
+2374		Increases Agility by 4 for 1 |4hour:hrs;.  Battle Elixir.
+2378		Increases the player's maximum health by 27 for 1 |4hour:hrs;.  Guardian Elixir.
 2379		Increases run speed by 50% for 15 sec.
 2380		Increases your resistance to all schools of magic by 25 for 3 min.
 2639		Restores 294 health and 294 mana over 21 sec. Must remain seated while eating.
@@ -79,14 +80,14 @@ Each strike has a 30% chance of poisoning the enemy for ${9.0*4+0.12*$AP} Nature
 3112		Increase the damage of a blunt weapon by 2 for 1 hour. Cannot be applied to items higher than level 165.
 3113		Increase the damage of a blunt weapon by 3 for 1 hour. Cannot be applied to items higher than level 165.
 3114		Increase the damage of a blunt weapon by 4 for 1 hour. Cannot be applied to items higher than level 165.
-3160		Increases Agility by 8 for 1 hr.  Battle Elixir.
-3164		Increases Strength by 8 for 1 hr.  Battle Elixir.
-3166		Increases Intellect by 6 for 1 hr.  Guardian Elixir.
+3160		Increases Agility by 8 for 1 |4hour:hrs;.  Battle Elixir.
+3164		Increases Strength by 8 for 1 |4hour:hrs;.  Battle Elixir.
+3166		Increases Intellect by 6 for 1 |4hour:hrs;.  Guardian Elixir.
 3169		Reduces physical damage taken by 120 for 8 sec.
-3219		Regenerate 2 health every 5 sec for 1 hr.  Guardian Elixir.
-3220		Increases armor by 150 for 1 hr.  Guardian Elixir.
-3222		Regenerate 6 health every 5 sec for 1 hr.  Guardian Elixir.
-3223		Regenerate 12 health every 5 sec for 1 hr.  Guardian Elixir.
+3219		Regenerate 2 health every 5 sec for 1 |4hour:hrs;.  Guardian Elixir.
+3220		Increases armor by 150 for 1 |4hour:hrs;.  Guardian Elixir.
+3222		Regenerate 6 health every 5 sec for 1 |4hour:hrs;.  Guardian Elixir.
+3223		Regenerate 12 health every 5 sec for 1 |4hour:hrs;.  Guardian Elixir.
 3231		Permanently enchant a cloak to give 3 Agility.
 3267		Heals 161 damage over 7 sec.
 3268		Heals 301 damage over 7 sec.
@@ -95,7 +96,7 @@ Each strike has a 30% chance of poisoning the enemy for ${9.0*4+0.12*$AP} Nature
 Each strike has a 50% chance of poisoning the enemy, slowing their movement speed by 70% for 12 sec.
 3591		Blessing from the Holy Spring of Stranglethorn Vale.
 3592		Cures diseases and neutralizes poisons. This effect is less effective against higher level poisons.
-3593		Increases the player's maximum health by 120 for 1 hr.  Guardian Elixir.
+3593		Increases the player's maximum health by 120 for 1 |4hour:hrs;.  Guardian Elixir.
 3594		When applied to a melee weapon it gives a 15% chance of casting Shadow Bolt (Rank 3) at the opponent when it hits.  Lasts 30 minutes. Cannot be applied to items higher than level 165.
 3595		When applied to a melee weapon it gives a 10% chance of casting Frostbolt at the opponent when it hits.  Lasts 30 minutes. Cannot be applied to items higher than level 165.
 3607		Will release Yenniku from his imprisonment.
@@ -272,7 +273,7 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 7825		Fishing skill increased by 15.
 7826		Fishing skill increased by 20.
 7840		Increases swim speed by 100% for 20 sec.
-7844		Increases Fire spell power by 10 for 1 hr.  Battle Elixir.
+7844		Increases Fire spell power by 10 for 1 |4hour:hrs;.  Battle Elixir.
 7857		Permanently enchant a piece of chest armor to increase the health of the wearer by 25.
 7859		Permanently enchant bracers to increase Spirit by 3.
 7861		Permanently enchant a cloak so that it increases resistance to fire by 5.
@@ -310,7 +311,7 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 8119		Increases the target's Strength by 5 for 30 min.
 8120		Increases the target's Strength by 8 for 30 min.
 8121		Teaches Defensive Stance, Sunder Armor (Rank 1), and Taunt (Rank 1).
-8176		Summons a guardian felhunter that will protect you for 1 hr.
+8176		Summons a guardian felhunter that will protect you for 1 |4hour:hrs;.
 8191		A burst of energy fills the caster, increasing his damage by 10 and armor by 150 for 15 sec.
 8202		Allows the shaman to see elemental spirits.
 8212		Your size is increased and your Strength goes up by 8 to match your new size.  Lasts 20 min.  Battle Elixir.
@@ -472,16 +473,16 @@ Each strike has a chance of poisoning the enemy which instantly inflicts ${30.0+
 11009		A strong alcoholic beverage.
 11209		Summons a Hammer of Expertise.
 11319		Allows you to walk across water for 10 min.  Any damage will cancel the effect.  Guardian elixir.
-11328		Increases Agility by 15 for 1 hr.  Battle Elixir.
-11334		Increases Agility by 25 for 1 hr.  Battle Elixir.
+11328		Increases Agility by 15 for 1 |4hour:hrs;.  Battle Elixir.
+11334		Increases Agility by 25 for 1 |4hour:hrs;.  Battle Elixir.
 11338		Coats a weapon with poison that lasts for 1 hour.
 Each strike has a chance of poisoning the enemy which instantly inflicts ${45.0+0.10*$AP} Nature damage.
 11339		Coats a weapon with poison that lasts for 1 hour.
 Each strike has a chance of poisoning the enemy which instantly inflicts ${62.0+0.10*$AP} Nature damage.
 11340		Coats a weapon with poison that lasts for 1 hour.
 Each strike has a chance of poisoning the enemy which instantly inflicts ${76.0+0.10*$AP} Nature damage.
-11348		Increases armor by 450 for 1 hr.  Guardian Elixir.
-11349		Increases armor by 250 for 1 hr.  Guardian Elixir.
+11348		Increases armor by 450 for 1 |4hour:hrs;.  Guardian Elixir.
+11349		Increases armor by 250 for 1 |4hour:hrs;.  Guardian Elixir.
 11350		Does 50 fire damage to any enemies within a 5 yard radius around the caster every 3 seconds for 15 sec.
 11355		Coats a weapon with poison that lasts for 1 hour.
 Each strike has a 30% chance of poisoning the enemy for ${14.0*4+0.12*$AP} Nature damage over 12 sec.  Stacks up to 5 times on a single target.   Once stacked to 5 times, each application of Deadly Poison also causes the poison on the Rogue's other weapon to apply.
@@ -491,18 +492,18 @@ Each strike has a 30% chance of poisoning the enemy for ${19.0*4+0.12*$AP} Natur
 11364		Increases your resistance to all schools of magic by 50 for 3 min.
 11371		Increases resistance to Shadow by 10.  If an enemy strikes the imbiber, the attacker has a 30% chance of being inflicted with a curse that increases their damage taken by 8 for 3 min.  Lasts for 30 min.  Guardian Elixir.
 11387		Restores ${1:1500} health and ${1:1500} mana.
-11389		Shows the location of all nearby undead on the minimap for 1 hr.
-11390		Increases spell power by 20 for 1 hr.  Battle Elixir.
+11389		Shows the location of all nearby undead on the minimap for 1 |4hour:hrs;.
+11390		Increases spell power by 20 for 1 |4hour:hrs;.  Battle Elixir.
 11392		Gives the imbiber invisibility for 18 sec.
-11396		Increases Intellect by 25 for 1 hr.  Guardian Elixir.
+11396		Increases Intellect by 25 for 1 |4hour:hrs;.  Guardian Elixir.
 11402		Ring to call Shay back to you.
 11403		Gives you a dream vision that lets you explore areas that are too dangerous to explore in person.
-11405		Increases your Strength by 25 for 1 hr.  Battle Elixir.
-11406		Increases attack power by 105 against demons.  Lasts 1 hr.    Battle Elixir.
-11407		Shows the location of all nearby demons on the minimap for 1 hr.
+11405		Increases your Strength by 25 for 1 |4hour:hrs;.  Battle Elixir.
+11406		Increases attack power by 105 against demons.  Lasts 1 |4hour:hrs;.    Battle Elixir.
+11407		Shows the location of all nearby demons on the minimap for 1 |4hour:hrs;.
 11435		Use at the Jintha'Alor Altar to create the Mallet of Zul'Farrak.
 11438		Join together the Lower, Middle and Upper Map Fragments.
-11474		Increases shadow spell power by 40 for 1 hr.  Battle Elixir.
+11474		Increases shadow spell power by 40 for 1 |4hour:hrs;.  Battle Elixir.
 11513		Captures radioactive fallout.
 11537		Energize at the Equinex Monolith.
 11540		Shoots a firework into the air that bursts into a thousand blue stars.
@@ -1015,11 +1016,11 @@ Enchanting the item causes it to become soulbound.
 17530		Restores ${900:1500} mana.
 17531		Restores ${1350:2250} mana.
 17534		Restores ${1050:1750} health.
-17535		Increases Intellect and Spirit by 18 for 1 hr.  Guardian Elixir.
+17535		Increases Intellect and Spirit by 18 for 1 |4hour:hrs;.  Guardian Elixir.
 17536		Awaken the sleeping druid.
-17537		Increases Strength and Stamina by 18 for 1 hr.  Battle Elixir.
-17538		Increases Agility by 25 and critical strike rating by 10 for 1 hr.  Battle Elixir.
-17539		Increases spell power by 35 and critical strike rating by 10 for 1 hr.  Battle Elixir.
+17537		Increases Strength and Stamina by 18 for 1 |4hour:hrs;.  Battle Elixir.
+17538		Increases Agility by 25 and critical strike rating by 10 for 1 |4hour:hrs;.  Battle Elixir.
+17539		Increases spell power by 35 and critical strike rating by 10 for 1 |4hour:hrs;.  Battle Elixir.
 17540		Increases armor by ${2000} for 2 min.
 17543		Absorbs ${1950:3250} fire damage.  Lasts 2 min.
 17544		Absorbs ${1950:3250} Frost damage.  Lasts 2 min.
@@ -1032,10 +1033,10 @@ Enchanting the item causes it to become soulbound.
 17619		Increases the effect that healing and mana potions have on the wearer by 40%.  This effect does not stack.
 17624		You turn to stone, absorbing up to ${6000} total damage, but you are unable to move, attack, or cast spells.  Lasts 30 sec.
 17625		Increases movement speed and life regeneration rate.
-17626		Increases the player's maximum health by 400 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
-17627		Increases Intellect by 65 for 1 hr. Counts as both a Battle and Guardian elixir. This effect persists through death.
-17628		Increases spell power by 70 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
-17629		Increases resistance to all schools of magic by 25 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+17626		Increases the player's maximum health by 400 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+17627		Increases Intellect by 65 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir. This effect persists through death.
+17628		Increases spell power by 70 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+17629		Increases resistance to all schools of magic by 25 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 17639		Reduces an enemy's chance to hit by 10% for 12 sec.  Chance to fizzle against targets over level 60.
 17668		Harness the power of lightning to strike down all enemies around you for 200 Nature damage.
 17712		Restores ${300:700} health.
@@ -1451,7 +1452,7 @@ Enchanting the item causes it to become soulbound.
 21884		Fill at the orange crystal pool in Maraudon.
 21885		Pour on Vylestem Vines to purge them of corruption.
 21919		Grants an extra attack on your next swing.
-21920		Increases Frost spell power by 15 for 1 hr.  Battle Elixir.
+21920		Increases Frost spell power by 15 for 1 |4hour:hrs;.  Battle Elixir.
 21931		Permanently enchant a melee weapon to increase Frost spell power by 7.
 21935		Allows an experienced engineer to turn water into a snowball.  The Snowmaster requires a day to build up enough chill to freeze another snowball.
 21949		Wounds the target causing them to bleed for 230 damage over 30 sec.
@@ -1535,7 +1536,7 @@ Attaching this scope to a ranged weapon causes it to become soulbound.
 22790		Increases Spirit by 25, but decreases Intellect by 5 for 15 min.  Smoooooth.
 22792		Plants a Thornling which attracts nearby enemies.
 22801		Increases the speed of your Ghost Wolf ability by 15%.  Does not function for players higher than level 60.
-22807		Allows the Imbiber to breathe water for 1 hr.
+22807		Allows the Imbiber to breathe water for 1 |4hour:hrs;.
 22836		Increases attack power by 36 when fighting Elementals.
 22840		Permanently adds 10 haste rating to a leg or head slot item.
 
@@ -1765,12 +1766,12 @@ Enchanting the item causes it to become soulbound.
 24354		Increases spell power by 101 for 20 sec.
 24355		Restores 2% of your mana per second for 30 sec.  Must remain seated while drinking.
 24360		Puts the imbiber in a dreamless sleep for 12 sec.  During that time the imbiber heals 2100 health and 2100 mana.
-24361		Regenerate 20 health every 5 sec for 1 hr.  Guardian Elixir.
-24363		Regenerate 15 mana per 5 sec for 1 hr.  Guardian Elixir.
+24361		Regenerate 20 health every 5 sec for 1 |4hour:hrs;.  Guardian Elixir.
+24363		Regenerate 15 mana per 5 sec for 1 |4hour:hrs;.  Guardian Elixir.
 24364		Makes you immune to Stun and Movement Impairing effects for the next 5 sec.  Also removes existing Stun and Movement Impairing effects.
 24377		Destroy at the Altar of Zanza to increase your reputation with the Zandalar Tribe.
-24382		Increases the player's Spirit by 25 and Stamina by 25 for 2 hr.  Guardian Elixir.
-24383		Increases the player's run speed by 20% for 2 hr.  Guardian Elixir.
+24382		Increases the player's Spirit by 25 and Stamina by 25 for 2 |4hour:hrs;.  Guardian Elixir.
+24383		Increases the player's run speed by 20% for 2 |4hour:hrs;.  Guardian Elixir.
 24384		Restores ${4320} health and ${4410} mana over 30 sec.  Must remain seated while eating.
 24388		Wounds the target for ${200:300} damage and lowers Intellect of target by 25 for 30 sec.
 24389		Restores ${1:500} mana and increases the spell power of your next Fire spell by 100.  Effect lasts for 1 min.
@@ -1781,7 +1782,7 @@ Enchanting the item causes it to become soulbound.
 24412		Heals 640 damage over 8 sec.  Usable only inside Arathi Basin.
 24413		Heals ${1104} damage over 8 sec.  Usable only inside Arathi Basin.
 24414		Heals ${2000} damage over 8 sec.  Usable only inside Arathi Basin.
-24417		Increases the chance that the player will reflect hostile spells cast on them by 3% for 2 hr. Will automatically reflect the first offensive spell cast against the user.  Guardian Elixir.
+24417		Increases the chance that the player will reflect hostile spells cast on them by 3% for 2 |4hour:hrs;. Will automatically reflect the first offensive spell cast against the user.  Guardian Elixir.
 24420		Permanently adds to a shoulder slot item increased spell power by 18.  Wearer must be level 55 or higher.
 24421		Permanently adds to a shoulder slot item increased spell power by 18.  Wearer must be level 55 or higher.
 24422		Permanently adds 30 attack power to a shoulder slot item.  Wearer must be level 55 or higher.
@@ -1939,7 +1940,7 @@ Each strike has a 30% chance of poisoning the enemy for ${24.0*4+0.12*$AP} Natur
 26228		Increases spell power by 64.
 26263		Restores 4% of your health and 3% of your mana per second for 25 sec.  Must remain seated while eating.
 26265		Create an Elune Stone.  Requires a Solid Stone.
-26276		Increases spell power by 40 for 1 hr.  Battle Elixir.
+26276		Increases spell power by 40 for 1 |4hour:hrs;.  Battle Elixir.
 26283		Increases your spell penetration by 20.
 26286		Throw into a firework launcher!
 26291		Throw into a firework launcher!
@@ -2200,42 +2201,42 @@ Each strike has a chance of poisoning the enemy, causing ${112.0+0.04*$AP} Natur
 28451		Burns mummified troll remains.
 28486		Increases attack power by 30 against undead.  Lasts 30 min.
 28488		Increases spell power by 15 against undead.  Lasts 30 min.
-28489		Imbiber cannot be tracked for 1 hr.
-28490		Increases your Strength by 35 for 1 hr.  Battle Elixir.
-28491		Increases spell power by 24 and Spirit by 24 for 1 hr.  Battle Elixir.
+28489		Imbiber cannot be tracked for 1 |4hour:hrs;.
+28490		Increases your Strength by 35 for 1 |4hour:hrs;.  Battle Elixir.
+28491		Increases spell power by 24 and Spirit by 24 for 1 |4hour:hrs;.  Battle Elixir.
 28492		Increases Stealth a great deal for 1 min.
-28493		Increases Frost spell power by 55 for 1 hr.  Battle Elixir.
+28493		Increases Frost spell power by 55 for 1 |4hour:hrs;.  Battle Elixir.
 28494		Increases your Strength by 120 and decreases your defense rating by 75 for 15 sec.
 28495		Restores ${1500:2500} health.
 28496		Increases your stealth detection for 10 min.
-28497		Increases your Agility by 45 for 1 hr.  Battle Elixir.
+28497		Increases your Agility by 45 for 1 |4hour:hrs;.  Battle Elixir.
 28499		Restores ${1800:3000} mana.
-28501		Increases fire spell power by 55 for 1 hr.  Battle Elixir.
-28502		Increases armor by 550 for 1 hr.  Guardian Elixir.
-28503		Increases shadow spell power by 55 for 1 hr.  Battle Elixir.
+28501		Increases fire spell power by 55 for 1 |4hour:hrs;.  Battle Elixir.
+28502		Increases armor by 550 for 1 |4hour:hrs;.  Guardian Elixir.
+28503		Increases shadow spell power by 55 for 1 |4hour:hrs;.  Battle Elixir.
 28504		Puts the imbiber in a dreamless sleep for 12 sec.  During that time the imbiber heals 3600 health and 3600 mana.
 28506		Increases Strength by 70 and temporarily increases health by 700 for 15 sec.
 28507		Increases haste rating by 400 for 15 sec.
 28508		Increases spell critical chance by 2% and spell power by 120 for 15 sec.
-28509		Regenerate 20 mana per 5 sec for 1 hr.  Guardian Elixir.
+28509		Regenerate 20 mana per 5 sec for 1 |4hour:hrs;.  Guardian Elixir.
 28511		Absorbs ${2800:4000} fire damage.  Lasts 2 min.
 28512		Absorbs ${2800:4000} Frost damage.  Lasts 2 min.
 28513		Absorbs ${2800:4000} nature damage.  Lasts 2 min.
-28514		Decreases the magical resistances of your spell targets by 30 for 1 hr.  Guardian Elixir.
+28514		Decreases the magical resistances of your spell targets by 30 for 1 |4hour:hrs;.  Guardian Elixir.
 28515		Increases armor by ${2500} for 2 min.
 28516		Use on Dar'Khan Drathir to release the energy contained in this item causing 500 Arcane damage over 5 sec and silencing the target.
 28517		Restores ${2100:2300} mana and health.
-28518		Increases maximum health by 500 and defense rating by 10 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
-28519		Increases mana regeneration by 31 mana per 5 seconds for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
-28520		Increases attack power by 120 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
-28521		Increases arcane, holy, and nature spell power by 80 for 1 hr.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
+28518		Increases maximum health by 500 and defense rating by 10 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+28519		Increases mana regeneration by 31 mana per 5 seconds for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+28520		Increases attack power by 120 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+28521		Increases arcane, holy, and nature spell power by 80 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
 28527		Absorbs ${750:1250} damage.  Lasts 15 sec.
 28530		Increases spell power by 132.
 28536		Absorbs ${2800:4000} arcane damage.  Lasts 2 min.
 28537		Absorbs ${2800:4000} shadow damage.  Lasts 2 min.
 28538		Absorbs ${2800:4000} holy damage.  Lasts 2 min.
 28539		Increases the damage done by your Multi-Shot by 5%.
-28540		Increases Shadow, Fire, and Frost spell power by 80 for 1 hr.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
+28540		Increases Shadow, Fire, and Frost spell power by 80 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
 28548		Shrouds you from nearby enemies so you seem less threatening to them.
 28624		Heals the targeted Draenei Survivor.
 28686		Increases spell power by 85.
@@ -2303,15 +2304,15 @@ Each strike has a chance of poisoning the enemy, causing ${112.0+0.04*$AP} Natur
 29312		Restores 100 mana.
 29314		Heals Debilitated Grunts, turning them into healthy Clan Grunts.  Target must not be in combat.
 29324		Explodes when triggered dealing ${450:750} Fire damage to all enemies nearby and ${375:625} damage to you.
-29332		Increases hit rating by 20 for 1 hr.
-29333		Increases haste rating by 30 for 1 hr.
-29334		Increases spell power by 44 for 1 hr.
-29335		Increases defense rating by 20 for 1 hr.
-29348		Increases the player's maximum health by 70 for 1 hr.
+29332		Increases hit rating by 20 for 1 |4hour:hrs;.
+29333		Increases haste rating by 30 for 1 |4hour:hrs;.
+29334		Increases spell power by 44 for 1 |4hour:hrs;.
+29335		Increases defense rating by 20 for 1 |4hour:hrs;.
+29348		Increases the player's maximum health by 70 for 1 |4hour:hrs;.
 29364		Unleash the crystal's magic to encapsulate the essence of an Uncontrolled Voidwalker near death.
 29369		Increases spell power by 71.
 29384		Sets light to the beacons in the Great Fissure.
-29432		Absorbs ${1500:2500} fire damage.  Lasts 1 hr.
+29432		Absorbs ${1500:2500} fire damage.  Lasts 1 |4hour:hrs;.
 29435		Use when near a Female Kaliri Hatchling to capture her.
 29443		Counters the enemy's spellcast, preventing any spell from that school of magic from being cast for 10 sec.  Generates a high amount of threat.  Chance of failure when used against targets over level 60.
 29451		Allows the bearer full access to everything that the party at Saltheril's Haven has to offer.
@@ -2406,9 +2407,9 @@ Attaching this scope to a ranged weapon causes it to become soulbound.
 30265		Throw a blue smoke flare at a specific location that lasts for 5 min.
 30297		Decreases your chance to be crit by 5%.
 30298		Transforms the user into a tree. Also roots the user in place.
-30331		Increases the chance that the player will reflect hostile spells cast on them by 3% for 2 hr. Will automatically reflect the first offensive spell cast against the user. Only one type of Zanza potion may be active at any given time.
-30336		Increases the player's Spirit by 50 and Stamina by 50 for 2 hr.  You can only have the effect of one Zanza potion at a time.
-30338		Increases the player's run speed by 20% for 2 hr.  You can only have the effect of one Zanza potion at a time.
+30331		Increases the chance that the player will reflect hostile spells cast on them by 3% for 2 |4hour:hrs;. Will automatically reflect the first offensive spell cast against the user. Only one type of Zanza potion may be active at any given time.
+30336		Increases the player's Spirit by 50 and Stamina by 50 for 2 |4hour:hrs;.  You can only have the effect of one Zanza potion at a time.
+30338		Increases the player's run speed by 20% for 2 |4hour:hrs;.  You can only have the effect of one Zanza potion at a time.
 30406		Unlocks Bristlelimb cages.
 30408		Pour the purest water into the barrel of filth.
 30419		Teaches the user to better understand Stillpine furbolg symbols.
@@ -2519,7 +2520,7 @@ Deals ${900:1100} fire damage and deals damage equal to 1% of the target's total
 32255		Unlocks Corki's Prison.
 32274		Enchant a piece of chest armor so it has a 25% chance per hit of giving you 200 points of physical damage absorption.  90 sec. cooldown.  Lasts for 1 hour.
 32282		Enchant a piece of chest armor so it has a 25% chance per hit of giving you 400 points of physical damage absorption.  90 sec. cooldown.  Lasts for 1 hour.
-32304		Shows the location of all nearby giants on the minimap for 1 hr.
+32304		Shows the location of all nearby giants on the minimap for 1 |4hour:hrs;.
 32305		Removes 1 poison effect.  Lowers Nature Resistance by 50 for 1 min.
 32307		Places Warmaul Ogre Banner on top of a fallen Kil'sorrow agent.
 32314		Places Kil'sorrow Banner on top of a fallen Warmaul ogre.
@@ -2674,10 +2675,10 @@ Attaching the armor kit causes the item to become soulbound.
 33705		Teaches Felguard Anguish (Rank 2).
 33706		Teaches Felguard Anguish (Rank 3).
 33715		Opens a Fel Orc Cage.
-33720		Increases attack power by 60 for 1 hr.  Battle Elixir.
-33721		Increases spell power by 58 for 1 hr.  Battle Elixir.
+33720		Increases attack power by 60 for 1 |4hour:hrs;.  Battle Elixir.
+33721		Increases spell power by 58 for 1 |4hour:hrs;.  Battle Elixir.
 33725		Restores ${7500} health over 30 sec.  Must remain seated while eating.
-33726		Increases all Stats by 15 for 1 hr.  Battle Elixir.
+33726		Increases all Stats by 15 for 1 |4hour:hrs;.  Battle Elixir.
 33744		Drops a super-powered bomb on top of Burning Legion transporters.
 33746		Restores 200 health when you kill a target that gives experience or honor. This effect cannot occur more than once every 10 seconds.
 33759		Restores 200 mana when you kill a target that gives experience or honor. This effect cannot occur more than once every 10 seconds.
@@ -3206,7 +3207,7 @@ Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${4
 38908		Restores ${3200} health over 24 sec, but at a cost.   All stats are reduced by 15 for 15 min.
 38915		Controls a Mo'arg at Forge Base: Gehenna.
 38929		Restores ${3200} mana over 24 sec, but at a cost.   Also reduces Spell Power by 25 for 15 min.
-38954		Increases attack power by 90 and decreases stamina by 10 for 1 hr.  Battle Elixir.
+38954		Increases attack power by 90 and decreases stamina by 10 for 1 |4hour:hrs;.  Battle Elixir.
 39010		Place upon the corpse of Force Commander Gorax!
 39094		Form a superior attunement to the Altar of Shadows. Can only be used while standing near the Altar of Shadows.
 39100		Increases the block value of your shield by 108.
@@ -3256,10 +3257,10 @@ Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${4
 39569		Increases spell power by 55.
 39585		Increases spell power by 168.
 39602		Increases spell power by 168.
-39625		Increases maximum health by 250 and restores 10 health every 5 seconds for 1 hr.  Guardian Elixir.
-39626		Prevents up to 20 damage done by a physical or magical attack for 1 hr.  Guardian Elixir.
-39627		Increases Intellect and Spirit by 30 for 1 hr.  Guardian Elixir.
-39628		Increases Resilience Rating by 30 for 1 hr.  Guardian Elixir.
+39625		Increases maximum health by 250 and restores 10 health every 5 seconds for 1 |4hour:hrs;.  Guardian Elixir.
+39626		Prevents up to 20 damage done by a physical or magical attack for 1 |4hour:hrs;.  Guardian Elixir.
+39627		Increases Intellect and Spirit by 30 for 1 |4hour:hrs;.  Guardian Elixir.
+39628		Increases Resilience Rating by 30 for 1 |4hour:hrs;.  Guardian Elixir.
 39629		Unlocks Ethereum Stasis Chamber Alpha.
 39640		Unlocks the Mana-Tombs Stasis Chamber.
 39677		Unlocks Nexus-Prince Shaffar's Stasis Chamber.
@@ -3325,12 +3326,12 @@ Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${4
 40543		A delicious grilled treat of questionable nutritional value.  Must remain seated while eating.
 40548		Combine with 10 Apexis Shards to create a Charged Crystal Focus.  The charged crystal can be used for instant healing and is rumored to have other uses.  Kronk in Ogri'la can likely tell you about this.
 40555		Increases armor penetration rating by 22.
-40567		Increases Agility by 20, attack power by 40, and Stamina by 30 for 1 hr.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
-40568		Increases Intellect by 25, Stamina by 30, and grants 12 mana per 5 sec. for 1 hr.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
-40572		Increases Agility by 20, Strength by 20, and Stamina by 30 for 1 hr.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
-40573		Increases Intellect by 20, Stamina by 30, and spell power by 23 for 1 hr.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
-40575		Increases critical strike rating by 20, Strength by 20, and Stamina by 30 for 1 hr.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
-40576		Increases Intellect by 20, Stamina by 30, and spell power by 23 for 1 hr.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
+40567		Increases Agility by 20, attack power by 40, and Stamina by 30 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
+40568		Increases Intellect by 25, Stamina by 30, and grants 12 mana per 5 sec. for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
+40572		Increases Agility by 20, Strength by 20, and Stamina by 30 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
+40573		Increases Intellect by 20, Stamina by 30, and spell power by 23 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
+40575		Increases critical strike rating by 20, Strength by 20, and Stamina by 30 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
+40576		Increases Intellect by 20, Stamina by 30, and spell power by 23 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  You can only have the effect of one flask at a time.  This effect persists through death, but only works in the Blade's Edge Mountains Plateaus and Gruul's Lair.
 40679		Increases armor penetration rating by 23.
 40680		Increases armor penetration rating by 18.
 40723		+7 Weapon Damage.
@@ -3395,16 +3396,16 @@ Conjured items disappear if logged out for more than 15 minutes.
 41498		Creates a cauldron that raid members can use to conjure a Major Shadow Protection Potion.  Cauldron has 25 uses and lasts for 5 min.
 
 Conjured items disappear if logged out for more than 15 minutes.
-41608		Increases attack power by 120 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+41608		Increases attack power by 120 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 
 Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal, Black Temple and the Sunwell Plateau.
-41609		Increases maximum health by 500 and defense rating by 10 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+41609		Increases maximum health by 500 and defense rating by 10 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 
 Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal, Black Temple and the Sunwell Plateau.
-41610		Increases mana regeneration by 31 mana per 5 seconds for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+41610		Increases mana regeneration by 31 mana per 5 seconds for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 
 Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal, Black Temple and the Sunwell Plateau.
-41611		Increases damage done by magical spells and effects by up to 70 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+41611		Increases damage done by magical spells and effects by up to 70 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 
 Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal, Black Temple and the Sunwell Plateau.
 41617		Restores ${1800:3000} mana.
@@ -3516,7 +3517,7 @@ Only works inside Tempest Keep: The Eye, The Arcatraz, The Botanica, The Mechana
 
 Attaching an adamantite weapon chain causes the item to become soulbound.
 42692		A rickety magic broom!  It barely works.
-42735		Increases resistance to all schools of magic by 35 and all stats by 18 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+42735		Increases resistance to all schools of magic by 35 and all stats by 18 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 42753		Right Click to create a kettle of spicy Goblin Gumbo.
 
 Goblin Gumbo disappears if logged out for more than 15 minutes.
@@ -3614,8 +3615,8 @@ Conjured items disappear if logged out for more than 15 minutes.
 43750		Your Lightning Bolt spell has a chance to grant 100 haste rating for 10 sec.
 43752		Reduces the base mana cost of Chain Heal by 20.
 43763		Restores ${7500} health over 30 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain 20 Hit Rating and Spirit for 30 min.
-43771		Increases the Strength and Stamina of your pet by 30.  Lasts 1 hr.
-43777		If you spend at least 5 seconds eating you will become Very Happy for 1 hr.
+43771		Increases the Strength and Stamina of your pet by 30.  Lasts 1 |4hour:hrs;.
+43777		If you spend at least 5 seconds eating you will become Very Happy for 1 |4hour:hrs;.
 43782		Increases your spell penetration by 14.
 43808		Right Click to tap a pony keg of delicious Brewfest Brew.
 
@@ -3800,7 +3801,7 @@ Brewfest Brew disappears if logged out for more than 15 minutes.
 45351		Drain residual Light energy from the ailing Blood Elf Magisters beneath the Blood Knight sanctum.
 45354		Chance on hit to increase your attack power by 230 for 20 sec.
 45355		Chance on melee or ranged hit to enter a Battle Trance, during which your melee or ranged attacks will each grant 44 attack power, stacking up to 10 times.  Expires after 20 sec.
-45373		Increases all Stats by 15 for 2 hr.  Battle Elixir.  This effect only works on the Sunwell Plateau.
+45373		Increases all Stats by 15 for 2 |4hour:hrs;.  Battle Elixir.  This effect only works on the Sunwell Plateau.
 45385		Breathe a short cone of fire that causes damage.
 45395		While applied to target weapon, wielder has a chance to regain 165 mana on each spell cast. Only functions on the Isle of Quel'Danas, on the Magisters' Terrace, and on the Sunwell Plateau.  Lasts for 1 hour.
 45397		While applied to target weapon, wielder has a chance to gain 300 attack power on every melee or ranged attack for 10 sec. Only functions on the Isle of Quel'Danas, on the Magisters' Terrace, and on the Sunwell Plateau.  Lasts for 1 hour.
@@ -3918,10 +3919,10 @@ Slow effect does not work on targets 73 or higher.
 46797		Place explosives on top of a Scourge sinkhole.
 46812		Restores ${7800} health over 30 sec.  Must remain seated while eating.
 46831		Empowers a Greater Glyph to grant your Viper Sting ability an additional 15% chance to resist dispel effects.
-46837		Increases spell damage caused by Shadow, Fire and Frost spells by up to 80 for 1 hr.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
+46837		Increases spell damage caused by Shadow, Fire and Frost spells by up to 80 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
 
 Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal, Black Temple and the Sunwell Plateau.
-46839		Increases spell damage caused by Arcane, Holy and Nature spells by up to 80 for 1 hr.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
+46839		Increases spell damage caused by Arcane, Holy and Nature spells by up to 80 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
 
 Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal, Black Temple and the Sunwell Plateau.
 46849		Fires a flare that will summon Keristrasza to your location.
@@ -4177,7 +4178,7 @@ Drinking mana potions inflicts Mana Sickness, draining all of your mana after 1 
 50070		Summon Pumpkin Soldiers to burn your foes.
 50133		Deactivates the shield protecting a scourging crystal. You must target and get within 10 yards of the crystal to use the controller.
 50141		Cuts the palm of your hand, enabling you to make a pact with Drakuru.
-50166		Increases all Stats by 15 for 1 hr.  Battle Elixir.
+50166		Increases all Stats by 15 for 1 |4hour:hrs;.  Battle Elixir.
 50247		Leaves flickering fel fire in your wake for 5 min.
 50251		Draws blood into the blood gem. May only be used on a Deranged Indu'le Villager when its health is below 35%.
 50261		Increases your haste rating by 140 for 20 sec.
@@ -4361,21 +4362,21 @@ Enchanting the item causes it to become soulbound.
 53416		Energize at the exposed Lifeblood Crystal.
 53440		Bust out a face melter.
 53670		Restores ${2000:3000} health.  The potion will refill itself every 2 min.
-53746		Increases attack power by 90 for 1 hr.  Battle Elixir.
-53747		Increases Spirit by 50 for 1 hr.  Guardian Elixir.
-53748		Increases your Strength by 50 for 1 hr.  Battle Elixir.
-53749		Increases all Stats by 20 for 1 hr.  Battle Elixir.
+53746		Increases attack power by 90 for 1 |4hour:hrs;.  Battle Elixir.
+53747		Increases Spirit by 50 for 1 |4hour:hrs;.  Guardian Elixir.
+53748		Increases your Strength by 50 for 1 |4hour:hrs;.  Battle Elixir.
+53749		Increases all Stats by 20 for 1 |4hour:hrs;.  Battle Elixir.
 53750		Restores ${3100:3500} health and ${4200:4400} mana.  Sometimes has the effect of an additional random potion.
-53751		Increases maximum health by 350 and restores 20 health every 5 seconds for 1 hr.  Guardian Elixir.
-53752		Increases resilience rating by 50 for 1 hr.   Counts as both a Battle and Guardian elixir.  This effect persists through death.
+53751		Increases maximum health by 350 and restores 20 health every 5 seconds for 1 |4hour:hrs;.  Guardian Elixir.
+53752		Increases resilience rating by 50 for 1 |4hour:hrs;.   Counts as both a Battle and Guardian elixir.  This effect persists through death.
 53753		Puts the imbiber in a slumber where they face and defeat their darkest fears.  During that time the imbiber restores ${5400} health and mana, but they are defenseless.
-53755		Increases spell power by 125 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
-53758		Increases maximum health by ${1300} for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
-53760		Increases attack power by 180 for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+53755		Increases spell power by 125 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+53758		Increases maximum health by ${1300} for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+53760		Increases attack power by 180 for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 53761		Restores ${2475:4125} mana and health.
 53762		Increases armor by ${3500} for 2 min.
-53763		Increases armor by 800 for 1 hr.  Guardian Elixir.
-53764		Regenerate 30 mana per 5 sec for 1 hr.  Guardian Elixir.
+53763		Increases armor by 800 for 1 |4hour:hrs;.  Guardian Elixir.
+53764		Regenerate 30 mana per 5 sec for 1 |4hour:hrs;.  Guardian Elixir.
 53793		Increases armor penetration rating by 43.
 53808		Drink it.
 53820		Increases armor penetration rating by 37.
@@ -4393,7 +4394,7 @@ Enchanting the item causes it to become soulbound.
 54184		Increases spell power by 520.
 54191		Recover the life force energy from a defeated Lifeblood Elemental.
 54192		Increases spell power by 520.
-54212		Increases mana regeneration by 45 mana per 5 seconds for 1 hr. Counts as both a Battle and Guardian elixir.  This effect persists through death.
+54212		Increases mana regeneration by 45 mana per 5 seconds for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 54214		Increases spell power by 74.
 54229		Increases spell power by 98.
 54230		Increases spell power by 99.
@@ -4409,10 +4410,10 @@ Enchanting the item causes it to become soulbound.
 54403		Returns you to $z.  May only be used while a servant of the Lich King.
 54406		Teleports the caster to Dalaran.
 54418		Bring forth your Argent Tome and smite your foes with its sacred wisdom.
-54452		Increases spell power by 24 and critical strike rating by 24 for 1 hr.  Battle Elixir.
+54452		Increases spell power by 24 and critical strike rating by 24 for 1 |4hour:hrs;.  Battle Elixir.
 54466		Inflicts ${540:900} Fire damage and incapacitates targets for 3 sec in a 3 yard radius.  Any damage will break the effect.  Unreliable against targets higher than level 90.
-54494		Increases your Agility by 30 and your critical strike rating by 12 for 1 hr.  Battle Elixir.
-54497		Increases armor by 50 for 1 hr.  Guardian Elixir.
+54494		Increases your Agility by 30 and your critical strike rating by 12 for 1 |4hour:hrs;.  Battle Elixir.
+54497		Increases armor by 50 for 1 |4hour:hrs;.  Guardian Elixir.
 54536		Place an Improved Land Mine at Garm's Bane.  The unstable nature of these mines gives them an active life of 5 min.
 54544		Unlocks Scarlet Onslaught Trunks.
 54572		Restores ${2700:4500} health.
@@ -4716,14 +4717,14 @@ Attaching a Titanium Shield Spike to your shield causes it to become soulbound.
 56893		Blow the horn when the North Wind is weakened.
 56894		Communicate through the spirit world to request an audience with a Darkmoon Fortune Teller.
 57070		Restores ${22500} health and ${19200} mana over 30 sec.  Must remain seated while eating.
-57085		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 60 Attack Power and 40 Stamina for 1 hr.
-57096		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 35 Spell Power and 40 Stamina for 1 hr.
-57098		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 30 Critical Strike Rating and 40 Stamina for 1 hr.
-57101		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 30 Haste Rating and 40 Stamina for 1 hr.
-57106		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 15 Mana per 5 seconds and 40 Stamina for 1 hr.
+57085		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 60 Attack Power and 40 Stamina for 1 |4hour:hrs;.
+57096		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 35 Spell Power and 40 Stamina for 1 |4hour:hrs;.
+57098		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 30 Critical Strike Rating and 40 Stamina for 1 |4hour:hrs;.
+57101		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 30 Haste Rating and 40 Stamina for 1 |4hour:hrs;.
+57106		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 15 Mana per 5 seconds and 40 Stamina for 1 |4hour:hrs;.
 57109		Increases the duration of Adrenaline Rush by 5 sec.
-57110		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 60 Attack Power and 30 Stamina for 1 hr.
-57138		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 35 Spell Power and 30 Stamina for 1 hr.
+57110		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 60 Attack Power and 30 Stamina for 1 |4hour:hrs;.
+57138		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 35 Spell Power and 30 Stamina for 1 |4hour:hrs;.
 57140		Increases the range on Ambush by 5 yards.
 57141		Your Backstab increases the duration of your Rupture effect on the target by 2 sec, up to a maximum of 6 additional sec.
 57142		Reduces the energy cost of Blade Flurry by 100%.
@@ -4734,9 +4735,9 @@ Attaching a Titanium Shield Spike to your shield causes it to become soulbound.
 57148		Increases the duration of Expose Armor by 12 sec.
 57149		Reduces the energy cost of Feint by 20.
 57150		Reduces the duration of your Garrote ability by 3 sec and increases the total damage it deals by 20%.
-57285		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 30 Critical Strike Rating and 30 Stamina for 1 hr.
-57287		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 30 Haste Rating and 30 Stamina for 1 hr.
-57289		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 15 Mana per 5 seconds and 30 Stamina for 1 hr.
+57285		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 30 Critical Strike Rating and 30 Stamina for 1 |4hour:hrs;.
+57287		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 30 Haste Rating and 30 Stamina for 1 |4hour:hrs;.
+57289		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 15 Mana per 5 seconds and 30 Stamina for 1 |4hour:hrs;.
 57293		Increases the damage dealt by Ghostly Strike by 40% and the duration of its effect by 4 sec., but increases its cooldown by 10 sec.
 57295		Reduces the energy cost of Gouge by 15.
 57296		Increases the damage bonus against targets afflicted by Hemorrhage by 40%.
@@ -4744,7 +4745,7 @@ Attaching a Titanium Shield Spike to your shield causes it to become soulbound.
 57298		Increases the duration of Rupture by 4 sec.
 57299		Increases the duration of Sap by 20 sec.
 57300		Vigor grants an additional 10 maximum energy.
-57301		Set out a great feast that will feed your party!   Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 60 Attack Power, 35 Spell Power and 30 Stamina for 1 hr.
+57301		Set out a great feast that will feed your party!   Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 60 Attack Power, 35 Spell Power and 30 Stamina for 1 |4hour:hrs;.
 57302		Your Sinister Strike critical strikes have a 50% chance to add an additional combo point.
 57303		Increases the duration of Slice and Dice by 3 sec.
 57304		Increases the movement speed of your Sprint ability by an additional 30%.
@@ -4756,34 +4757,34 @@ Attaching a Titanium Shield Spike to your shield causes it to become soulbound.
 57315		Combine the Ace through Eight of Lords to complete the set.
 57316		Combine the Ace through Eight of Lords to complete the set.
 57317		Combine the Ace through Eight of Lords to complete the set.
-57324		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 80 Attack Power and 40 Stamina for 1 hr.
-57326		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 46 Spell Power and 40 Stamina for 1 hr.
-57328		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Critical Strike Rating and 40 Stamina for 1 hr.
-57331		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Haste Rating and 40 Stamina for 1 hr.
-57333		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 20 Mana per 5 seconds and 40 Stamina for 1 hr.
-57335		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 80 Attack Power and 40 Stamina for 1 hr.
-57341		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 46 Spell Power and 40 Stamina for 1 hr.
-57343		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Critical Strike Rating and 40 Stamina for 1 hr.
-57344		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Haste Rating and 40 Stamina for 1 hr.
+57324		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 80 Attack Power and 40 Stamina for 1 |4hour:hrs;.
+57326		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 46 Spell Power and 40 Stamina for 1 |4hour:hrs;.
+57328		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Critical Strike Rating and 40 Stamina for 1 |4hour:hrs;.
+57331		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Haste Rating and 40 Stamina for 1 |4hour:hrs;.
+57333		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 20 Mana per 5 seconds and 40 Stamina for 1 |4hour:hrs;.
+57335		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 80 Attack Power and 40 Stamina for 1 |4hour:hrs;.
+57341		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 46 Spell Power and 40 Stamina for 1 |4hour:hrs;.
+57343		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Critical Strike Rating and 40 Stamina for 1 |4hour:hrs;.
+57344		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Haste Rating and 40 Stamina for 1 |4hour:hrs;.
 57345		When you heal or deal damage you have a chance to gain Greatness, increasing your Strength, Agility, Intellect, or Spirit by 300 for 15 sec.  Your highest stat is always chosen.
 57348		Rocket-Propelled Goblin Grenade launchers will be dropped on death.
 57350		Absorbs ${1500} damage for 6 sec.  When the shield is removed by any means, you regain ${1500} mana.
 57351		You have a chance to gain Berserker when you deal or take damage in combat, increasing your critical strike rating by 35 for 12 sec.  Effect stacks up to 3 times.
 57352		Each time you deal damage, you have a chance to do an additional ${1750:2250} Shadow damage.
 57353		Experience gained from killing monsters and completing quests increased by 10%.
-57354		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 20 Mana per 5 seconds and 40 Stamina for 1 hr.
-57355		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Expertise Rating and 40 Stamina for 1 hr.
-57357		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 armor penetration rating and 40 Stamina for 1 hr.
-57359		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Hit Rating and 40 Stamina for 1 hr.
-57362		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and can track humanoids for 1 hr.
-57364		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Spirit and 40 Stamina for 1 hr.
-57366		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Agility and 40 Stamina for 1 hr.
-57370		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Strength and 40 Stamina for 1 hr.
-57372		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and can track beasts for 1 hr.
+57354		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 20 Mana per 5 seconds and 40 Stamina for 1 |4hour:hrs;.
+57355		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Expertise Rating and 40 Stamina for 1 |4hour:hrs;.
+57357		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 armor penetration rating and 40 Stamina for 1 |4hour:hrs;.
+57359		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Hit Rating and 40 Stamina for 1 |4hour:hrs;.
+57362		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and can track humanoids for 1 |4hour:hrs;.
+57364		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Spirit and 40 Stamina for 1 |4hour:hrs;.
+57366		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Agility and 40 Stamina for 1 |4hour:hrs;.
+57370		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 Strength and 40 Stamina for 1 |4hour:hrs;.
+57372		Restores ${22500} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and can track beasts for 1 |4hour:hrs;.
 57375		Summons 3 Land mines. The mines will explode, dealing 850 Fire damage if anyone approaches them too closely. Deals bonus damage to mechanical units.
 57378		Inflatable Land Mines will be dropped on death.
 57388		Throw a critter bite at a critter to control it.   Critters are small ambient creatures like rats and turkeys.
-57426		Set out a great feast that will feed your party!   Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 80 Attack Power, 46 Spell Power and 40 Stamina for 1 hr.
+57426		Set out a great feast that will feed your party!   Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 80 Attack Power, 46 Spell Power and 40 Stamina for 1 |4hour:hrs;.
 57489		Inflicts ${540:900} Fire damage and incapacitates targets for 3 sec in a 3 yard radius.  Any damage will break the effect.  Unreliable against targets higher than level 90.
 57553		Transports wielder a safe distance from Voltarus.
 57653		Right Click to set out a bowl of ten crisp Dalaran apples.
@@ -4825,7 +4826,7 @@ Each strike has a chance of poisoning the enemy, causing ${188.0+0.04*$AP} Natur
 Each strike has a chance of poisoning the enemy, causing ${231.0+0.04*$AP} Nature damage and reducing all healing effects used on them by 50% for 15 sec.
 57982		Coats a weapon with poison that lasts for 1 hour.  Each strike has a 50% chance of poisoning the enemy which instantly inflicts ${218:280} Nature damage and dispels 1 Enrage effect, but causes no additional threat.
 58013		Plants Blessed Banner of the Crusade at the pile of crusader skulls located atop Crusader's Spire.
-58067		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 60 Attack Power, 35 Spell Power and 30 Stamina for 1 hr.
+58067		Restores ${22500} health and ${19200} mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 60 Attack Power, 35 Spell Power and 30 Stamina for 1 |4hour:hrs;.
 58069		Craft a Blood Jade Amulet by combining the Vrykul Amulet with a Dark Jade and a Bloodstone.
 58073		Craft a Glowing Ivory Figurine by combining Northern Ivory with Chalcedony and a Shadow Crystal.
 58074		Craft a Wicked Sun Brooch by combining the Iron Dwarf Brooch with a Huge Citrine and a Sun Crystal.
@@ -4927,8 +4928,8 @@ Enchanting the item causes it to become soulbound.
 58408		Increases the healing you receive from your Bloodthirst ability by 100%.
 58409		Reduces the cooldown of your Charge ability by 7%.
 58441		Slows falling speed significantly for 30 sec.  This effect will only work within Storm Peaks.
-58442		Chance on successful spellcast to restore 600 mana. Lasts for 1 hr. This effect will only work within Storm Peaks.
-58444		Chance on melee swing to restore ${135:165} health. Lasts for 1 hr. This effect will only work within Storm Peaks.
+58442		Chance on successful spellcast to restore 600 mana. Lasts for 1 |4hour:hrs;. This effect will only work within Storm Peaks.
+58444		Chance on melee swing to restore ${135:165} health. Lasts for 1 |4hour:hrs;. This effect will only work within Storm Peaks.
 58448		Increases the target's Strength by 25 for 30 min.
 58449		Increases the target's Strength by 30 for 30 min.
 58450		Increases the target's Agility by 25 for 30 min.
@@ -4944,7 +4945,7 @@ Enchanting the item causes it to become soulbound.
 58500		Bad Clams make you angry.
 58501		Assume the form of an Iron Dwarf for 10 min.
 58502		Haunted Herring makes you scared.
-58503		Restores ${22500} health and 0 mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and appear human for 1 hr or until you are in combat.
+58503		Restores ${22500} health and 0 mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and appear human for 1 |4hour:hrs; or until you are in combat.
 58515		Lays a Watcher's Corpse on the Ahn'kahet Brazier.
 58614		Increases the chance for your Dark Command ability to work successfully by 8%.
 58641		Burn a Festering Corpse at the Fleshwerks.
@@ -4988,7 +4989,7 @@ Enchanting the item causes it to become soulbound.
 59199		Shocks an enemy for ${12:800} Nature damage.
 59202		Increases your dodge rating by 200 for 15 sec.
 59218		Reduces the cooldown of your Dash ability by 20%.
-59227		Restores ${18480} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 dodge rating for 1 hr.
+59227		Restores ${18480} health over 30 sec.  If you spend at least 10 seconds eating you will become well fed and gain 40 dodge rating for 1 |4hour:hrs;.
 59287		Your Ghost Wolf form regenerates an additional 1% of your maximum health every 5 sec.
 59311		Increases the radius of your Pestilence effect by 5 yards.
 59312		Increases the radius of effect on Corpse Explosion by 5 yards.
@@ -5159,13 +5160,13 @@ Enchanting the item causes it to become soulbound.
 60319		Increases your haste rating by 491 for 20 sec.
 60320		Returns you to $z.  Results are unpredictable beyond level 70.
 60321		Returns you to $z.  Results are unpredictable beyond level 80.
-60340		Increases your Hit Rating by 45 for 1 hr.  Battle Elixir.
-60341		Increases your Critical Rating by 45 for 1 hr.  Battle Elixir.
-60343		Increases your Defense Rating by 45 for 1 hr.  Guardian Elixir.
-60344		Increases your expertise rating by 45 for 1 hr.  Battle Elixir.
-60345		Increases your Armor Penetration Rating by 45 for 1 hr.  Battle Elixir.
-60346		Increases your Haste Rating by 45 for 1 hr.  Battle Elixir.
-60347		Increases your Intellect by 45 for 1 hr.  Guardian Elixir.
+60340		Increases your Hit Rating by 45 for 1 |4hour:hrs;.  Battle Elixir.
+60341		Increases your Critical Rating by 45 for 1 |4hour:hrs;.  Battle Elixir.
+60343		Increases your Defense Rating by 45 for 1 |4hour:hrs;.  Guardian Elixir.
+60344		Increases your expertise rating by 45 for 1 |4hour:hrs;.  Battle Elixir.
+60345		Increases your Armor Penetration Rating by 45 for 1 |4hour:hrs;.  Battle Elixir.
+60346		Increases your Haste Rating by 45 for 1 |4hour:hrs;.  Battle Elixir.
+60347		Increases your Intellect by 45 for 1 |4hour:hrs;.  Guardian Elixir.
 60358		Combine the Ace through Eight of Beasts to complete the set.
 60359		Combine the Ace through Eight of Beasts to complete the set.
 60360		Combine the Ace through Eight of Beasts to complete the set.
@@ -5450,7 +5451,7 @@ Attaching Titanium Plating to your shield causes it to become soulbound.
 62272		Lights a signal fire that will summon Keristrasza to your location.
 62352		Restores ${280:360} health.
 62353		Increases the damage from your Arcane Blast buff by 3%.
-62380		Increases your resistance to all schools of magic by 50 for 1 hr.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
+62380		Increases your resistance to all schools of magic by 50 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
 62384		Permanently adds 30 Stamina and 15 resilience rating to a shoulder slot item.
 
 Enchanting the item causes it to become soulbound.
@@ -5509,7 +5510,7 @@ Foam Swords disappear if logged out for more than 15 minutes.
 63715		Wild Growth can affect 1 additional target.
 63717		Your Nourish heals an additional 6% for each of your heal over time effects present on the target.
 63718		Your Savage Roar ability grants an additional 3% bonus damage done.
-63729		Increases your hit rating by 10 for 1 hr.  Battle Elixir.
+63729		Increases your hit rating by 10 for 1 |4hour:hrs;.  Battle Elixir.
 63739		Reduces the cooldown of your Typhoon spell by 3 sec.
 63740		Reduces the chance you'll be critically hit by 25% while Barkskin is active.
 63741		Reduces the cooldown of Chimera Shot by 1 sec.
@@ -5587,7 +5588,7 @@ Foam Swords disappear if logged out for more than 15 minutes.
 64048		Transform into a giant red wolf.
 64049		Transform into a giant grey wolf.
 64052		Transform into a giant wolf.
-64056		Restores ${2148} health and ${2934} mana over 30 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain 24 attack power and 14 spell power for 1 hr.
+64056		Restores ${2148} health and ${2934} mana over 30 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain 24 attack power and 14 spell power for 1 |4hour:hrs;.
 64121		Increases your spell penetration by 55.
 64124		Increases your spell penetration by 59.
 64130		Increases your spell penetration by 31.
@@ -5653,7 +5654,7 @@ This enchantment requires the wielder is at least level 75.
 65183		Summons your Venomhide Hatchling. May only be used in Un'Goro Crater, Tanaris, or Silithus.
 65200		Feed the Fresh Dinosaur Meat to your Venomhide Hatchling.
 65244		Your Survival Instincts ability grants an additional 15% of your maximum health.
-65247		Increases the Strength and Stamina of your pet by 20.  Lasts 1 hr.
+65247		Increases the Strength and Stamina of your pet by 20.  Lasts 1 |4hour:hrs;.
 65252		Creates two Flasks of Endless Rage.
 65253		Creates two Flasks of the Frost Wyrm.
 65254		Creates two Flasks of Pure Mojo.
@@ -5663,13 +5664,13 @@ This enchantment requires the wielder is at least level 75.
 65352		Right Click to summon and dismiss the orphan you've agreed to look after for Children's Week.
 65353		Right Click to summon and dismiss the orphan you've agreed to look after for Children's Week.
 65357		Throw the zeppelin to your Northrend orphan.
-65363		Restores ${19200} mana over 30 sec.  Must remain seated while drinking.  If you spend at least 10 seconds drinking you will become "well fed" and gain 40 critical strike rating for 1 hr. Standard alcohol.
+65363		Restores ${19200} mana over 30 sec.  Must remain seated while drinking.  If you spend at least 10 seconds drinking you will become "well fed" and gain 40 critical strike rating for 1 |4hour:hrs;. Standard alcohol.
 65393		Detect lesser invisibility for 30 sec. Only works during the Day of the Dead.
-65418		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} haste rating and Stamina for 1 hr.
-65419		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} hit rating and Stamina for 1 hr.
-65420		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.6616)+4} spell power and ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Stamina for 1 hr.
-65421		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Spirit and Stamina for 1 hr.
-65422		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*1.108)+8} attack power and ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Stamina for 1 hr.
+65418		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} haste rating and Stamina for 1 |4hour:hrs;.
+65419		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} hit rating and Stamina for 1 |4hour:hrs;.
+65420		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.6616)+4} spell power and ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Stamina for 1 |4hour:hrs;.
+65421		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Spirit and Stamina for 1 |4hour:hrs;.
+65422		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*1.108)+8} attack power and ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Stamina for 1 |4hour:hrs;.
 65451		Summon and control your steam tonk.
 65460		Places a spirit candle that increases the spirits of those nearby by 4.
 65607		The goggles simulate the effects of alcohol.  The effects can easily be dismissed by removing the goggles.
@@ -5701,7 +5702,7 @@ This enchantment requires the wielder is at least level 75.
 66674		Places a huge seaforium bomb which will detonate after 10 seconds.
 66719		Consume a Discarded Soul Crystal to release a Fallen Hero's Spirit from its captivity in the physical world. Cannot be used on Fallen Hero's Spirits under the Grip of the Scourge. (10 yard range)
 66741		Spread chum in the waters of the Sea Reaver's Run to attract a North Sea shark.
-67019		Increases your spell power by 47, attack power by 80, or Strength by 40 for 1 hr.  Counts as both a Battle and Guardian elixir.  Effect persists through death.
+67019		Increases your spell power by 47, attack power by 80, or Strength by 40 for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  Effect persists through death.
 67056		Applies a mount to your Argent Squire.
 67324		Restores ${7200} health over 6 sec to a friendly siege vehicle or mechanical unit.
 67353		While in Bear Form, your Lacerate and Swipe abilities have a chance to grant 200 dodge rating for 9 sec, and your Cat Form's Mangle and Shred abilities have a chance to grant 200 Agility for 16 sec.
@@ -5782,30 +5783,30 @@ Jeeves can grant bank access to very skilled engineers and perform mundane tasks
 69210		Delivers a fatal wound for ${2222} damage.
 69211		Sends a shadowy bolt at the enemy causing ${1313:1687} Shadow damage.
 69212		Sends a shadowy bolt at the enemy causing ${1458:1874} Shadow damage.
-69377		Increases Stamina by 165 for all party and raid members for 1 hr.
+69377		Increases Stamina by 165 for all party and raid members for 1 |4hour:hrs;.
 69378		Gives all members of the raid or group the Blessing of Forgotten Kings, increasing total stats by 8% for 30 min.
-69381		Gives the Gift of the Wild to all party and raid members, increasing armor by 750, all attributes by 37 and all resistances by 54 for 1 hr.
+69381		Gives the Gift of the Wild to all party and raid members, increasing armor by 750, all attributes by 37 and all resistances by 54 for 1 |4hour:hrs;.
 69419		Summons a new Reinforced Thunderstrike.
 69445		Spritzes the target with a puff of Crown perfume.
 69489		Offers a Crown chocolate sample to the target.
 69531		Turn 10 charms into a Lovely Charm Bracelet.
-69560		Restores ${19200} mana over 30 sec.  Must remain seated while drinking.  If you spend at least 10 seconds drinking you will become "well fed" and gain 40 Stamina and resilience rating for 1 hr. Standard alcohol.
-69561		Restores ${19200} mana over 30 sec.  Must remain seated while drinking.  If you spend at least 10 seconds drinking you will become "well fed" and gain 40 critical strike rating for 1 hr. Standard alcohol.
+69560		Restores ${19200} mana over 30 sec.  Must remain seated while drinking.  If you spend at least 10 seconds drinking you will become "well fed" and gain 40 Stamina and resilience rating for 1 |4hour:hrs;. Standard alcohol.
+69561		Restores ${19200} mana over 30 sec.  Must remain seated while drinking.  If you spend at least 10 seconds drinking you will become "well fed" and gain 40 critical strike rating for 1 |4hour:hrs;. Standard alcohol.
 69563		Spritzes the target with a puff of Crown cologne.
 69757		Increases your Sons of Hodir reputation by 400.
 69773		Creates a new, permanent Perpetual Purple Firework item in your inventory while consuming this trinket.
 69777		Creates a new, permanent Carved Ogre Idol item in your inventory while consuming this trinket.
 69838		Combine 5 Infused Saronite Bars with the Remnants of Quel'Delar to re-forge Quel'Delar. You must be standing at one of the Forgemaster's Anvils.
 69922		Temper Quel'Delar in the Crucible of Souls. Only works inside the Forge of Souls.
-69994		Increases Intellect by 48 for all party and raid members for 1 hr.
+69994		Increases Intellect by 48 for all party and raid members for 1 |4hour:hrs;.
 70013		Quel'Delar pulses with darkness and seems to be pulling you toward the Halls of Reflection in Icecrown Citadel.
 70192		Analyze the air around a heavily perfumed guard.
-70233		Increases Attack Power by 75 and attracts those wearing cologne. Lasts 1 hr.
-70234		Increases Spell Power by 45 and attracts those wearing cologne. Lasts 1 hr.
-70235		Increases Defense Rating by 20 and attracts those wearing cologne. Lasts 1 hr.
-70242		Increases Attack Power by 75 and attracts those wearing perfume. Lasts 1 hr.
-70243		Increases Defense Rating by 20 and attracts those wearing perfume. Lasts 1 hr.
-70244		Increases Spell Power by 45 and attracts those wearing perfume. Lasts 1 hr.
+70233		Increases Attack Power by 75 and attracts those wearing cologne. Lasts 1 |4hour:hrs;.
+70234		Increases Spell Power by 45 and attracts those wearing cologne. Lasts 1 |4hour:hrs;.
+70235		Increases Defense Rating by 20 and attracts those wearing cologne. Lasts 1 |4hour:hrs;.
+70242		Increases Attack Power by 75 and attracts those wearing perfume. Lasts 1 |4hour:hrs;.
+70243		Increases Defense Rating by 20 and attracts those wearing perfume. Lasts 1 |4hour:hrs;.
+70244		Increases Spell Power by 45 and attracts those wearing perfume. Lasts 1 |4hour:hrs;.
 70287		This device will cloak you when you're near the stockpile of Crown Chemical Company's goods. Be careful!
 70477		Immerse Quel'Delar in the Sunwell.
 70537		Restores 30 Rage.
@@ -5819,10 +5820,10 @@ Jeeves can grant bank access to very skilled engineers and perform mundane tasks
 70580		A sweet (and chalky) treat.
 70581		A sweet (and chalky) treat.
 70660		Infuses the user with 1,000 megavolts of pure gnomish pleasure.
-70771		Increases Intellect by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 hr.
-70774		Increases Agility by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 hr.
-70777		Increases Stamina by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 hr.
-70779		Increases Spirit by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 hr.
+70771		Increases Intellect by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 |4hour:hrs;.
+70774		Increases Agility by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 |4hour:hrs;.
+70777		Increases Stamina by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 |4hour:hrs;.
+70779		Increases Spirit by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 |4hour:hrs;.
 70884		Increases your current pet's level to match yours.
 70938		Your Summon Water Elemental now lasts indefinitely, but your Water Elemental can no longer cast Freeze.
 70948		Your haste now reduces the time between periodic damage ticks of your Corruption spell.

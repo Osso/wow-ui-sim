@@ -75,7 +75,7 @@
 13750.0	lasts	d=15
 13877.0	lasts	d=15
 14914.0	lasts	d=7
-16191.0	endless	
+16191.0	endless	d=-0.001
 17877.0	endless	
 17962.0	lasts	d=6
 18499.0	lasts	d=10
@@ -91,23 +91,23 @@
 27243.0	lasts	d=18
 29166.0	lasts	d=10
 30283.0	lasts	d=3
-30884.0	endless	
+30884.0	endless	d=-0.001
 31224.0	lasts	d=5
-31230.0	endless	
+31230.0	endless	d=-0.001
 31589.0	lasts	d=15
 31661.0	lasts	d=5
 31821.0	lasts	d=6
-31850.0	endless	
+31850.0	endless	d=-0.001
 31884.0	lasts	d=20
 31935.0	lasts	d=10
 32216.0	lasts	d=20
 32390.0	lasts	d=12
 32612.0	lasts	d=20
 33206.0	lasts	d=8
-33757.0	endless	
+33757.0	endless	d=-0.001
 33763.0	lasts	d=7
 33786.0	lasts	d=6
-33891.0	endless	
+33891.0	endless	d=-0.001
 34433.0	lasts	d=15
 34477.0	lasts	d=30
 35079.0	lasts	d=4
@@ -134,7 +134,7 @@
 50334.0	lasts	d=15
 51052.0	lasts	d=10
 51271.0	lasts	d=20
-51485.0	endless	
+51485.0	endless	d=-0.001
 51490.0	endless	
 51514.0	lasts	d=30
 51533.0	lasts	d=45

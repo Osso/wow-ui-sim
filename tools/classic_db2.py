@@ -15,6 +15,7 @@ import urllib.request
 from pathlib import Path
 
 from spell_conditions import last_branches
+from spell_durations import SpellDurations
 
 # The Anniversary client is 1.15.9 and reads the Era files.
 BUILDS = {
@@ -167,15 +168,6 @@ def number(value):
     return str(int(value)) if value == int(value) else str(value)
 
 
-def duration_text(milliseconds):
-    seconds = milliseconds / 1000
-    if seconds >= 3600:
-        return f"{number(seconds / 3600)} hr"
-    if seconds >= 60:
-        return f"{number(seconds / 60)} min"
-    return f"{number(seconds)} sec"
-
-
 def cache_argument(description):
     """The cache folder, the only argument of a generator."""
     parser = argparse.ArgumentParser(
@@ -201,7 +193,8 @@ class SpellText:
 
     # After an index any text can follow, `$s1d6`; without one a letter makes another name, `$sp`.
     # The index of an amount can have two digits. UNKNOWN: a 0 after the other letters, so `$a0` stays.
-    INDEX = r"(?:((?<=[smoSMO])\d{1,2}|[1-9])|(?![A-Za-z0]))"
+    # VERIFIED (answer 394, 5): `$h`, `$u`, `$n` and `$i` have no index, so a digit behind them stays.
+    INDEX = r"(?:((?<=[smoSMO])\d{1,2}|(?<![huniHUNI])[1-9])|(?<=[huniHUNI])(?![A-Za-z])|(?![A-Za-z0]))"
     TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])" + INDEX)
 
     EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
@@ -210,7 +203,6 @@ class SpellText:
 
     def __init__(self, tables):
         self.spells = tables.by_id("Spell")
-        self.durations = tables.by_id("SpellDuration")
         self.radii = tables.by_id("SpellRadius")
         self.effects = {
             (int(row["SpellID"]), int(row["EffectIndex"])): row
@@ -219,6 +211,7 @@ class SpellText:
         }
         self.effect_counts = effect_counts(tables.rows("SpellEffect"))
         self.misc = {int(r["SpellID"]): r for r in tables.rows("SpellMisc") if r["DifficultyID"] == "0"}
+        self.durations = SpellDurations(tables, self.misc)
         self.options = {int(r["SpellID"]): r for r in tables.rows("SpellAuraOptions")}
 
     def amount_place(self, spell, index):
@@ -252,8 +245,8 @@ class SpellText:
         return (base + min(die, 1), base + die)
 
     def duration(self, spell):
-        misc = self.misc.get(spell)
-        row = self.durations.get(int(misc["DurationIndex"])) if misc else None
+        """The milliseconds of the table, for `$o`. `self.durations` has the ones that `$d` shows."""
+        row = self.durations.row(spell)
         return float(row["Duration"]) if row else None
 
     def value(self, spell, code, index):
@@ -266,8 +259,9 @@ class SpellText:
             text = number(low) if low == high or code == "m" else f"{number(low)} to {number(high)}"
             return (abs(low), text)
         if code == "d":
-            duration = self.duration(spell)
-            return None if duration is None else (duration / 1000, duration_text(duration))
+            if spell not in self.spells:
+                return None
+            return self.durations.milliseconds(spell) / 1000, self.durations.text(spell)
         if code in "hnux":
             options = self.options.get(spell)
             effect = self.effects.get((spell, index))
@@ -317,8 +311,14 @@ class SpellText:
             text = number(value)
         return str(value) if numeric else text
 
+    def with_numbers(self, spell, body):
+        """The body of a `${...}`. INFERRED from `${$u1+1}` of spell 351682: the digit behind `$u`, `$h`, `$n` or `$i` has
+        no effect here."""
+        body = re.sub(r"(\$\d*[huniHUNI])[1-9]", r"\1", body)
+        return self.TOKEN.sub(lambda m: self.token(spell, m, True), body)
+
     def expression(self, spell, match):
-        body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match.group(1))
+        body = self.with_numbers(spell, match.group(1))
         try:
             return number(arithmetic(body))
         except (ValueError, SyntaxError, KeyError, ZeroDivisionError):

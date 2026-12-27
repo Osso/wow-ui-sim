@@ -12,6 +12,7 @@ use unread_tokens::Failures;
 pub(crate) mod amount_text;
 pub(crate) mod client_buffer;
 mod conditions;
+mod duration_text;
 mod level_amounts;
 mod references;
 #[cfg(feature = "retail-12-1-5")]
@@ -282,7 +283,7 @@ fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -
         }
         let value = parse_angle_value_token(sim, spell_id, tail)
             .or_else(|| parse_value_token(sim, spell_id, tail))
-            .map(|(value, consumed)| (value.to_string(), consumed));
+            .map(|(value, consumed)| (value.to_string(), consumed + count_index(tail, consumed)));
         if let Some((value, consumed)) = value.or_else(|| references::read(sim, spell_id, tail)) {
             out.push_str(&value);
             while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
@@ -294,6 +295,17 @@ fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -
         }
     }
     out
+}
+
+/// The digit behind `$h`, `$u`, `$n` or `$i` in `${...}` is not a part of the number: `${$u1+1}` is one more than `$u`.
+/// INFERRED from this text of spell 351682.
+fn count_index(token: &str, length: usize) -> usize {
+    let is_count = token[..length].ends_with(['h', 'u', 'n', 'i', 'H', 'U', 'N', 'I']);
+    usize::from(is_count && starts_with_index(&token[length..]))
+}
+
+fn starts_with_index(text: &str) -> bool {
+    text.starts_with(|digit| matches!(digit, '1'..='9'))
 }
 
 /// Stands for the letters `signw`.
@@ -354,7 +366,7 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
 
 fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     Some(match kind {
-        'd' => crate::spell_amounts::duration(spell_id)?,
+        'd' | 'D' => crate::spell_amounts::duration(spell_id)?,
         'a' | 'A' | 't' | 'f' | 'F' => effect_field(spell_id, index, kind)?,
         'x' => spell_count(spell_id, index),
         // VERIFIED (answer 323): `$w` and `$signw` are whole, .5 away from zero, also in `${...}`.
@@ -491,7 +503,14 @@ fn parse_angle_value_token(sim: &Reader, spell_id: u32, token: &str) -> Option<(
 /// on Retail, PTR, Mists and Forever for the amounts (clean room answer 327, A), INFERRED on Wrath,
 /// Era and Anniversary: the index has at most two digits, and 0 is the first
 /// effect.
+/// VERIFIED (answer 394, 5): one digit from 1 to 9 behind `$d` has no effect, and `$h`, `$u`, `$n` and `$i` have no
+/// index, so a digit behind them is text.
 fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
+    match kind.to_ascii_lowercase() {
+        'd' => return (1, usize::from(starts_with_index(text))),
+        'h' | 'u' | 'n' | 'i' => return (1, 0),
+        _ => {}
+    }
     if !is_amount(kind) {
         let (index, digits) = parse_number_prefix(text);
         return (index.unwrap_or(1), digits);
@@ -902,6 +921,9 @@ mod tests {
         assert_eq!(shown(194466, "$f1 of it"), "0.8 of it");
         assert_eq!(shown(111400, "Lasts $d."), "Lasts until canceled.");
         assert_eq!(shown(1, "Lasts ${$111400d+1}."), "Lasts 1.");
+        let stacks = shown(1, "$111400u");
+        assert_eq!(shown(1, "$111400u1"), format!("{stacks}1"));
+        assert_eq!(shown(1, "${$111400u1+0}"), stacks);
     }
 
     /// `$o1` of 102694 is a real 0: its effect has no points and no factor in the client tables. 120573 has
@@ -947,6 +969,12 @@ mod tests {
         assert_eq!(seconds("$d"), stun);
         assert_eq!(seconds("$25771d"), forbearance);
         assert_eq!(crate::spell_amounts::duration(1), None);
+        let shown = |text| resolve_text(&sim, 853, text);
+        assert_eq!(
+            shown("$d, $D, $d1"),
+            format!("{stun} sec, {stun} sec, {stun} sec")
+        );
+        assert_eq!(shown("$d0, $d12"), format!("{stun} sec0, {stun} sec2"));
     }
 
     /// Clean room answer 366, d.
@@ -1075,7 +1103,7 @@ mod tests {
         sim.player.level = 0;
         assert_eq!(
             resolve_text(&sim, 19742, "restoring $s1 mana every $t1 seconds for $d.",),
-            "restoring 12 mana every 5 seconds for 1 hour."
+            "restoring 12 mana every 5 seconds for 1 |4hour:hrs;."
         );
         assert_eq!(
             resolve_text(&sim, 467, "causing $w1 damage. Lasts $d."),
@@ -1104,11 +1132,11 @@ mod tests {
             (
                 19852,
                 "restoring $s1 every $t1 sec for $d.",
-                "restoring 24 every 5 sec for 1 hour.",
+                "restoring 24 every 5 sec for 1 |4hour:hrs;.",
             ),
-            (21564, "by $s1 for $d.", "by 70 for 1 hour."),
-            (14819, "by $s1 for $d.", "by 33 for 1 hour."),
-            (19835, "by $s1 for $d.", "by 40 for 1 hour."),
+            (21564, "by $s1 for $d.", "by 70 for 1 |4hour:hrs;."),
+            (14819, "by $s1 for $d.", "by 33 for 1 |4hour:hrs;."),
+            (19835, "by $s1 for $d.", "by 40 for 1 |4hour:hrs;."),
         ];
         for (id, text, want) in cases {
             assert_eq!(resolve_text(&sim, id, text), want);
@@ -1222,7 +1250,7 @@ mod tests {
         );
         assert_eq!(
             resolve_text(&sim, 1243, "Stamina by $s1 for $d."),
-            "Stamina by 4 for 1 hour."
+            "Stamina by 4 for 1 |4hour:hrs;."
         );
         assert_eq!(
             resolve_text(&sim, 19742, "Restores ${$s1*2} mana."),

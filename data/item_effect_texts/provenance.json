@@ -14,11 +14,10 @@
       "SpellRadius": "ecd5df1314ac31d87919134f783e680ffcd2a540a013f006552da3f2972e0695"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5104,
+    "spells": 5105,
     "spells left out": {
       "$<variable>": 1,
       "$a": 5,
-      "$d": 1,
       "$i": 3,
       "$r": 1,
       "amount scales with a level": 14,
@@ -104,6 +103,7 @@
       "SpellEffect": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
       "SpellLevels": "992f8c7f29ad16cbcb809e4482b574c083c5e52dee05422aec7e7b4683fc35f4",
       "SpellMisc": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59",
+      "SpellPower": "506a75285df7351d8adbb439a2a172cbef030f69b73624aee5f45992f5afe224",
       "SpellRadius": "44b265dc89c3459896e5e8caebb3d03e261e3bfd4c42904144ebc34ebfd1a7ba",
       "SpellRange": "97ca333390180ea36c30ed8b50af360f913a516857eabf0d7c12fa39d1701092",
       "SpellScaling": "667a25f32e2ab866e7f02fb1e1f616fc2f1b172563c006cb0b71a337cd1c97ce",
@@ -175,6 +175,7 @@
       "SpellEffect": "6caeb32c86f3cdf29ee1d70e3e21bb8e3cae4058fb07f7027c5dc4636d393580",
       "SpellLevels": "ae045f44d5754b194ba4f4b67c045b40e2ea05d4e3305fdf57f07b59fe4a152a",
       "SpellMisc": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
+      "SpellPower": "08959a9edae8e5c7646194a6bb8d01ffb8da03147c87acff03a0bcee79ee33e0",
       "SpellRadius": "f0c1e28a941cb0f00798c87e188bf06bd0f881bc52d6b305d8d6deddf64f97b6",
       "SpellRange": "97ca333390180ea36c30ed8b50af360f913a516857eabf0d7c12fa39d1701092",
       "SpellScaling": "c4841269ef4095efdf7cb261232bdd5fd7d1ff51b6862097468d5835a7bbd024",
@@ -228,6 +229,7 @@
       "SpellEffect": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
       "SpellLevels": "4df662bc20c327dd5562071389264a830d6e800b1db967b4334b7ce1f6080045",
       "SpellMisc": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
+      "SpellPower": "961cb9e302b17b54623880f3aa0888dd9c0e861975d15538b0e49859da81a677",
       "SpellRadius": "c45efa9792d9be30af61aac2e2499493834bc030f6a29d0c119be76f9fe336ed",
       "SpellRange": "30734ead3acfb44c57737ed7c9f8ff2feafda2fbffa291711d4c4afef989b1b3",
       "SpellTargetRestrictions": "5e03320e4009c3bf91297441d68580ecda9a12818f00825f86df74ace2f04a9a",
@@ -259,7 +261,7 @@
       "SpellRadius": "ca1c3ece1a83a3ef2e303155902497e10b558b7fae658e1357387d51dbfe0345"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5671,
+    "spells": 5672,
     "spells left out": {
       "$A": 4,
       "$R": 1,
@@ -269,7 +271,6 @@
       "amount from the power of the player only": 1,
       "amount scales with a level": 14,
       "empty": 194,
-      "no duration": 1,
       "no spell row": 104
     }
   }
