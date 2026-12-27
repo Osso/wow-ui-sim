@@ -1,3 +1,7 @@
+## [2026-12-27] test | Remove the "legacy lookup" tests of the Classic clients
+
+Ten test files demanded names that Retail retired between 9.0.1 and 10.0.7 to be functions on Mists (21 of them also on Era and Anniversary). None of these names is in the native list or in a stock file of the client. The older patch audits that report "Mists legacy lookup passes" describe names that the simulator made up at that time.
+
 ## [2026-12-27] fix | No garrison namespace on the Classic clients
 
 Mists, Era, Anniversary and Wrath have no `C_Garrison` and no `GetGarrisonTalentCostString`. The native lists of Mists, Era and Anniversary have no garrison function (answer 385); for Wrath, which has no list, this is INFERRED: no stock file uses the namespace. `C_GarrisonInfo` is on no client: it is in no stock file and in no native list. The Classic map and unit menus define garrison code but do not run it. Not compiled yet when this entry was written.

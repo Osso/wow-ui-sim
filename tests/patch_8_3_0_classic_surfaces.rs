@@ -1,4 +1,4 @@
-//! Mists legacy lookup and product-choice defaults remain intact.
+//! Mists keeps its product-choice defaults and the auction deposit rate.
 #![cfg(feature = "client-mists")]
 
 #[test]
@@ -9,7 +9,6 @@ assert(type(C_ProductChoice.GetChoices()) == "table")
 assert(type(C_ProductChoice.GetProducts(123)) == "table")
 assert(C_ProductChoice.GetNumSuppressed() == 0)
 assert(C_ProductChoice.MakeSelection() == false)
-assert(type(C_WowTokenPublic.SellToken) == "function")
 assert(type(GetAuctionHouseDepositRate) == "function")
 assert(GetAuctionHouseDepositRate() == 0)
 "#).unwrap();

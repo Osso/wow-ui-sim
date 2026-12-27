@@ -16,8 +16,7 @@
       "tests": [
         "tests/patch_10_0_2_publication_sweep.rs",
         "tests/patch_10_0_2_publication_fixes.rs",
-        "tests/patch_10_0_2_cached_surfaces.rs",
-        "tests/patch_10_0_2_classic_surfaces.rs"
+        "tests/patch_10_0_2_cached_surfaces.rs"
       ],
       "compiled_revision": "8f7dec41662fce786c8fbc4fb43e621dc1bbb881",
       "ledger": "data/patch-api/evidence/10.0.2-session-2026-10-07/p1002-proof.json",
