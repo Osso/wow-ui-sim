@@ -10,7 +10,7 @@ pub(crate) mod azerite_essence_spell_selector;
 mod c_account_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_behavioral_messaging;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(black_market_api)]
 pub(crate) mod c_black_market;
 #[cfg(feature = "retail-12-1-5")]
 pub mod c_cinematic_list;
@@ -924,6 +924,8 @@ pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> 
         c_live_event::update_screen_registration(state)?;
         game_mode_display::forever::update_screen_registration(state)?;
     }
+    #[cfg(feature = "client-mists")]
+    c_black_market::update_screen_registration(state)?;
     c_character_creation_trial_boost::update_screen_registration(state)
 }
 

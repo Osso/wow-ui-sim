@@ -351,7 +351,7 @@ fn register_group_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_lfg_info::register_c_lfg_info_surface(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_islands_queue::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(black_market_api)]
     c_api::c_black_market::register(state)?;
     #[cfg(feature = "client-ptr")]
     c_api::c_macro::register_ptr_constants(state)?;
