@@ -15,7 +15,7 @@ const TWO_INPUTS: &str = r#"
     })
 "#;
 
-fn with_stock_dialog(check: impl FnOnce(&WowLuaEnv)) {
+fn with_stock_dialog(check: impl FnOnce(&WowLuaEnv) + Send + 'static) {
     common::with_perf_lock(|| {
         common::with_timeout(240, || {
             with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {
