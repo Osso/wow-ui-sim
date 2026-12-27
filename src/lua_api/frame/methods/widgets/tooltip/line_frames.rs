@@ -7,7 +7,6 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, table_get, val_to_string,
 };
 use crate::lua_api::tooltip::{TooltipLine, TooltipRow, rows_have_geometry};
-use crate::lua_bridge::stack_val;
 use crate::widget::{Color, Frame, TextJustify, TextSegment, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
