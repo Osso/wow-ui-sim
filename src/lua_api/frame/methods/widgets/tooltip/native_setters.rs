@@ -9,7 +9,7 @@ use super::line_frames::table_array_get;
 use super::owner::usage_error;
 use super::shown_item::shown_link;
 use crate::c_api::c_tooltip_info_hyperlink::parse::{HyperlinkRequest, parse};
-use crate::c_api::item_descriptor::parse_item_link;
+use crate::c_api::item_descriptor::parse_bounded_item_link;
 use crate::lua_api::frame::methods::core_state::show_or_hide;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     build_unresolved_conversion_item_tooltip, unit_guid,
@@ -153,7 +153,7 @@ fn shows_item_of(state: &LuaState, tooltip_id: u64, request: &HyperlinkRequest) 
         let frame = sim.widgets.get(tooltip_id);
         frame.is_some_and(|frame| frame.visible)
     };
-    let shown = shown_link(state, tooltip_id)?.and_then(|link| parse_item_link(&link));
+    let shown = shown_link(state, tooltip_id)?.and_then(|link| parse_bounded_item_link(&link));
     let item_id = item.link.descriptor.item_id;
     Ok(frame_is_shown && shown.is_some_and(|shown| shown.descriptor.item_id == item_id))
 }
