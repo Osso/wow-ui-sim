@@ -51,10 +51,11 @@ pub(super) fn apply_texture_sampling(
 }
 
 /// Request the files of the quads since `start` with their mip levels. A cropped
-/// part of a file has level 0 only.
+/// part of a file has level 0 only. The requests are in the order of their vertices.
 fn request_levels(batch: &mut QuadBatch, start: usize) {
-    for request in &mut batch.texture_requests {
-        if request.vertex_start as usize >= start && decode_crop_path(&request.path).is_none() {
+    let requests = batch.texture_requests.iter_mut().rev();
+    for request in requests.take_while(|request| request.vertex_start as usize >= start) {
+        if decode_crop_path(&request.path).is_none() {
             request.path.push_str(LEVELS_SUFFIX);
         }
     }

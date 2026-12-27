@@ -7,7 +7,7 @@ The client uses the smaller mip levels of a file only for `TRILINEAR` (answer 36
 The tests of this spec have not run, so no item is checked.
 
 - [ ] `LINEAR` and `NEAREST` draw level 0, from the BC atlases and from the RGBA atlases.
-- [ ] `TRILINEAR` mixes the two levels next to the size of the picture. All levels come from the file; the simulator makes none.
+- [ ] `TRILINEAR` mixes the two levels next to the size of the picture. All levels come from the file; the simulator makes none. The mix is on straight RGBA, not premultiplied (INFERRED).
 - [ ] The levels of a DXT file end when the smaller side is 4 texels or less (256x256: 7, 256x64: 5), the levels of the other formats at 1x1.
 - [ ] A file with fewer levels uses the levels that it has. A file with one level looks as with `LINEAR`.
 - [ ] Texels outside the file repeat the edge texel of each level. No picture shows the colour of the next cell.

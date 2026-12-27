@@ -5,10 +5,10 @@
 pub enum TextureFilter {
     /// The texel that holds the sample point.
     Nearest,
-    /// Linear between texels, on the nearest mip level.
+    /// Linear between texels of level 0.
     #[default]
     Linear,
-    /// Linear between texels and between two mip levels.
+    /// Linear between texels and between two mip levels of the file.
     Trilinear,
 }
 
