@@ -698,7 +698,9 @@ fn guild_info_panel_populates_motd_details_and_challenges() {
             -- the row labels/counts populate without waiting on the event pump.
             CommunitiesGuildInfoFrame_UpdateChallenges(frame)
 
-            local motd = frame.MOTDScrollFrame.MOTD:GetText() or ""
+            -- The MOTD is a SimpleHTML, which has no GetText.
+            local motdLine = frame.MOTDScrollFrame.MOTD:GetTextData()[1]
+            local motd = motdLine and motdLine.text or ""
             local detailsText = frame.DetailsFrame:GetScrollChild().Details:GetText() or ""
 
             local challengeRows = {}

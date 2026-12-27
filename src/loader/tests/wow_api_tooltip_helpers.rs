@@ -168,7 +168,7 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
         tooltipShapeOk(C_TooltipInfo.GetUnitAura("player", 1, "HELPFUL"), Enum.TooltipDataType.UnitAura, false),
         tooltipShapeOk(C_TooltipInfo.GetUnitAuraByAuraInstanceID("player", 1), Enum.TooltipDataType.UnitAura, false),
         tooltipShapeOk(C_TooltipInfo.GetHyperlink("|cff0070dd|Hitem:2852:0:0:0:0:0:0:0:0:0|h[Copper Chain Pants]|h|r"), Enum.TooltipDataType.Item, false),
-        tooltipShapeOk(C_TooltipInfo.GetHyperlink(GetSpellLink(19750)), Enum.TooltipDataType.Spell, false),
+        tooltipShapeOk(C_TooltipInfo.GetHyperlink(C_Spell.GetSpellLink(19750)), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetWorldCursor(), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetWorldLootObject("player"), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetUnit("player"), Enum.TooltipDataType.Unit, false),

@@ -366,6 +366,10 @@ pub(crate) fn build_friend_info_table(state: &mut LuaState, friend: &SocialFrien
     table_set_static(state, table, "raceStr", race_str);
     table_set_static(state, table, "gender", Val::Num(2.0));
     table_set_static(state, table, "fullGuildName", full_guild_name);
+    // FriendInfo has these without `Nilable`; the friend records hold no such state.
+    table_set_static(state, table, "afk", Val::Bool(false));
+    table_set_static(state, table, "dnd", Val::Bool(false));
+    table_set_static(state, table, "rafLinkType", Val::Num(0.0));
     table
 }
 

@@ -2,12 +2,12 @@
 #![cfg(feature = "client-retail")]
 
 pub(crate) const RETIREMENT_ASSERTIONS: &str = r#"
+assert(C_LFGuildInfo == nil, 'C_LFGuildInfo')
 for _, entry in ipairs({
     {'C_Commentator', 'SetBlacklistedAuras'},
     {'C_Commentator', 'SetBlacklistedCooldowns'},
     {'C_ItemUpgrade', 'GetItemLevelIncrement'},
     {'C_LFGList', 'GetActivityInfo'},
-    {'C_LFGuildInfo', 'GetRecruitingGuildTabardInfo'},
     {'C_PlayerMentorship', 'GetMentorOptionalAchievementIDs'},
     {'C_Soulbinds', 'GetConduitChargesCapacity'},
     {'C_Soulbinds', 'GetConduitCharges'},

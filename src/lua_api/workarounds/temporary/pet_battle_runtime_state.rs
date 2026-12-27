@@ -1,7 +1,7 @@
 //! Temporary Lua-owned `C_PetBattles` runtime state.
 //!
 //! Rust owns the core `SimState.pet_battles` probes, but this compatibility
-//! layer still seeds sample pets and models selection, queue, and duel state
+//! layer still seeds sample abilities and models selection, queue, and duel state
 //! that are not yet represented in the Rust subsystem.
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -246,26 +246,6 @@ end
 C_PetBattles.GetNumAuras = function(owner, petIndex)
   local pet = __wow_pet_battle_get_pet(owner, petIndex)
   return pet and pet.auras and #pet.auras or 0
-end
-C_PetBattles.GetHealth = function(owner, petIndex)
-  local pet = __wow_pet_battle_get_pet(owner, petIndex)
-  return pet and pet.health or 0
-end
-C_PetBattles.GetMaxHealth = function(owner, petIndex)
-  local pet = __wow_pet_battle_get_pet(owner, petIndex)
-  return pet and pet.maxHealth or 0
-end
-C_PetBattles.GetPower = function(owner, petIndex)
-  local pet = __wow_pet_battle_get_pet(owner, petIndex)
-  return pet and pet.power or 0
-end
-C_PetBattles.GetSpeed = function(owner, petIndex)
-  local pet = __wow_pet_battle_get_pet(owner, petIndex)
-  return pet and pet.speed or 0
-end
-C_PetBattles.GetLevel = function(owner, petIndex)
-  local pet = __wow_pet_battle_get_pet(owner, petIndex)
-  return pet and pet.level or 0
 end
 C_PetBattles.GetBreedQuality = function(owner, petIndex)
   local pet = __wow_pet_battle_get_pet(owner, petIndex)

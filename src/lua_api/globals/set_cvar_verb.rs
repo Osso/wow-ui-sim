@@ -503,21 +503,19 @@ fn insert_c_cvar_table(state: &mut LuaState, key: GcRef<LuaString>) -> GcRef<Tab
 
 /// Native caller path: bypass Lua-only access checks and notify only on change.
 /// CVarStorage currently has no active native validation callback.
-pub(crate) fn set_native_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> {
-    let changed = borrow_state(state)?.cvars.get(name).as_deref() != Some(value);
-    let accepted = if is_native_only_social_ui_cvar(name) {
+/// The host can also store a name that Lua cannot see, because it has no registration.
+pub(crate) fn set_native_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<()> {
+    let changed = borrow_state(state)?.cvars.get_entry(name).as_deref() != Some(value);
+    if is_native_only_social_ui_cvar(name) {
         borrow_state_mut(state)?.cvars.set_temporary(name, value);
-        true
     } else {
-        borrow_state_mut(state)?.cvars.set(name, value)
-    };
-    if accepted {
-        crate::c_api::game_mode_display::cvar_set_callback(state, name)?;
+        borrow_state_mut(state)?.cvars.set_entry(name, value);
     }
-    if accepted && changed {
+    crate::c_api::game_mode_display::cvar_set_callback(state, name)?;
+    if changed {
         dispatch_native_cvar_events(state, name, value)?;
     }
-    Ok(accepted)
+    Ok(())
 }
 
 fn dispatch_native_cvar_events(state: &mut LuaState, name: &str, value: &str) -> LuaResult<()> {
