@@ -92,9 +92,10 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(LEGACY_LIVE_COPY_DEFAULTS_LUA)?;
     #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(SERVICE_DISPLAY_DEFAULT_LUA)?;
+    #[cfg(any(feature = "client-ptr", classic_client_api))]
+    // User-approved, not native evidence: class-trial boosts are not modeled.
+    lua.exec("function C_CharacterServices.IsTrialBoostEnabled() return false end")?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
-        // User-approved, not native evidence: PTR class-trial boosts are not modeled.
-        lua.exec("function C_CharacterServices.IsTrialBoostEnabled() return false end")?;
         // User-approved, not native evidence: no paid-transfer destinations until VAS transfers are modeled.
         lua.exec(
             "function C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations() return {} end",
