@@ -11,6 +11,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - [ ] Titles: 8 "Private", 9 "Corporal" and 37 "Master Angler" are known. `GetNumTitles()` is 39, the highest title mask of the table. `GetTitleName` gives nil for the other titles.
 - [ ] Player buffs come from the spells 19740, 19742, 1459, 6673, 604 and 19705. The party member has buff 19740 and debuff 7386. The target has debuff 7386 (instance 1) and 1130 (instance 2). Durations and casters are scenario values.
 - [ ] Renown factions: only the legacy track 2802. The table has none of the War Within and Midnight factions.
+- [ ] Wardrobe: five looks for each armor type and the newest looks of each weapon type, all from the wardrobe catalog of the build, with the table IDs of the sources and looks. The fifth look of each type is not collected.
 - [ ] The event scheduler has no events at the start and after `RequestEvents`. The demo events name points of interest of The War Within.
 
 ## How it works
@@ -23,6 +24,8 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - `src/lua_api/state_defaults/forever_seeds.rs`: mounts, companions and titles.
 - `src/lua_api/game_data/forever_auras.rs`: auras.
 - `src/lua_api/game_data.rs`, `src/c_api/c_event_scheduler.rs`: empty factions and events.
+- `tools/gen_wardrobe.py`: the wardrobe catalog with armor looks for WoW Forever.
+- `src/lua_api/state_defaults.rs`: `default_transmog_appearances`.
 - `src/c_api/mount_filters.rs`: source type -1.
 
 ## Tests asserting this spec
@@ -30,9 +33,10 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - `src/lua_api/state_defaults/forever_seeds.rs`: unit tests
 - `tests/test_collections.rs`, `tests/forever_visible_ui_15.rs`, `tests/forever_ui64.rs`, `tests/unit_exists_state.rs`, `tests/aura_spell_identifier.rs`
 - `tests/c_major_factions_globals.rs`: `forever_starts_with_its_legacy_track_only`
+- `tests/c_transmog_heirloom_api.rs`: `forever_starts_with_armor_looks_of_its_own_tables`
 - `tests/event_scheduler.rs`: `forever_event_scheduler_has_no_events_also_after_a_request`
 
 ## Known gaps
 
-- [ ] The seeded armor looks, heirlooms and warband scenes are still Retail rows.
+- [ ] The seeded heirlooms and warband scenes are still Retail rows.
 - [ ] UNKNOWN: which mounts, companions and titles a WoW Forever character can get. A table row does not prove it.
