@@ -32,8 +32,7 @@ pub struct Frame {
     /// Whether frame level was explicitly set (not inherited from parent).
     pub has_fixed_frame_level: bool,
     /// Optional level offset from parent (from XML frameLevel attribute).
-    /// When set, propagate_strata_level uses parent_level + offset instead
-    /// of the default parent_level + 1.
+    /// `level_under` uses it instead of the default parent level + 1.
     pub frame_level_offset: Option<i32>,
     /// Whether `useParentLevel`/`SetUsingParentLevel(true)` was explicitly
     /// requested. This is what `IsUsingParentLevel()` reports — distinct from
@@ -670,6 +669,17 @@ pub struct FrameCold {
     /// Index 0..3 correspond to the four corners (TL, BL, TR, BR).
     /// None when no overrides have been set.
     pub vertex_offsets: Option<[(f32, f32); 4]>,
+}
+
+impl Frame {
+    /// The level this frame gets from a parent on `parent_level`.
+    pub fn level_under(&self, parent_level: i32) -> i32 {
+        if self.uses_parent_level {
+            parent_level
+        } else {
+            parent_level + self.frame_level_offset.unwrap_or(1)
+        }
+    }
 }
 
 impl std::ops::Deref for Frame {

@@ -906,3 +906,44 @@ fn test_xml_use_parent_level_overrides_inherited_frame_level() {
     assert_eq!(host_after, 120);
     assert_eq!(border_after, host_after);
 }
+
+#[test]
+fn test_xml_use_parent_level_is_applied_before_frame_level() {
+    clear_templates();
+    let env = WowLuaEnv::new().unwrap();
+    let ui = parse_xml(
+        r#"
+        <Ui>
+            <Frame name="LevelOrderHost" parent="UIParent" frameLevel="40">
+                <Frames>
+                    <Frame parentKey="Using" useParentLevel="true" frameLevel="200"/>
+                    <Frame parentKey="Above" useParentLevel="false"/>
+                    <Frame parentKey="Explicit" useParentLevel="false" frameLevel="1000"/>
+                </Frames>
+            </Frame>
+        </Ui>
+    "#,
+    )
+    .unwrap();
+    let XmlElement::Frame(frame) = &ui.elements[0] else {
+        panic!("the document has one frame");
+    };
+    create_frame_from_xml(
+        &env.loader_env(),
+        frame,
+        "Frame",
+        None,
+        None,
+        None,
+        &mut LoadTiming::default(),
+    )
+    .unwrap();
+
+    let levels: (i32, i32, i32) = env
+        .eval(
+            "local h = LevelOrderHost
+             return h.Using:GetFrameLevel(), h.Above:GetFrameLevel(), h.Explicit:GetFrameLevel()",
+        )
+        .unwrap();
+    assert_eq!(levels, (40, 41, 1000));
+}

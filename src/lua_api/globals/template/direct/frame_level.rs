@@ -1,4 +1,5 @@
 use crate::lua_api::SimState;
+use crate::lua_api::state_frame_level::parent_frame_level;
 use crate::widget::FrameStrata;
 use crate::xml::FrameXml;
 use std::cell::RefCell;
@@ -50,9 +51,10 @@ pub fn apply_xml_frame_level(
     inherits: &str,
 ) {
     let frame_level = resolve_frame_level(frame, inherits);
-    if frame_level.use_parent_level == Some(true) {
-        set_xml_frame_level_to_parent(state, frame_id);
-        return;
+    if let Some(using) = frame_level.use_parent_level {
+        state
+            .borrow_mut()
+            .set_frame_using_parent_level(frame_id, using);
     }
     if let Some(level) = frame_level.level {
         // Real client (XmlFrameLevelProbe, 12.0.5): a bare XML `frameLevel` is
@@ -161,6 +163,15 @@ fn propagate_unfixed_child_strata(sim: &mut SimState, frame_id: u64, strata: Fra
 
 fn set_xml_frame_level(state: &Rc<RefCell<SimState>>, frame_id: u64, level: i32, fixed: bool) {
     let mut sim = state.borrow_mut();
+    // The client applies `useParentLevel` first; `frameLevel` does not
+    // override it.
+    if sim
+        .widgets
+        .get(frame_id)
+        .is_some_and(|frame| frame.uses_parent_level)
+    {
+        return;
+    }
     if fixed {
         set_fixed_xml_frame_level(&mut sim, frame_id, level);
     } else {
@@ -173,7 +184,6 @@ fn set_fixed_xml_frame_level(sim: &mut SimState, frame_id: u64, level: i32) {
     if let Some(frame) = sim.widgets.get_mut_visual(frame_id) {
         frame.frame_level_offset = None;
         frame.has_fixed_frame_level = true;
-        frame.uses_parent_level = false;
         frame.frame_level = level;
     }
 }
@@ -184,34 +194,10 @@ fn set_parent_relative_xml_frame_level(sim: &mut SimState, frame_id: u64, level:
     // parent's delta, which the propagation pass applies as
     // `parent_level + frame_level_offset`. So the stored offset is the gap
     // captured now: (absolute level - parent level at this moment).
-    let parent_level = parent_frame_level(sim, frame_id).unwrap_or(0);
+    let parent_level = parent_frame_level(&sim.widgets, frame_id).unwrap_or(0);
     if let Some(frame) = sim.widgets.get_mut_visual(frame_id) {
         frame.has_fixed_frame_level = false;
-        frame.uses_parent_level = false;
         frame.frame_level = level;
         frame.frame_level_offset = Some(level - parent_level);
     }
-}
-
-/// Force a frame to share its parent's level (XML `useParentLevel="true"`).
-fn set_xml_frame_level_to_parent(state: &Rc<RefCell<SimState>>, frame_id: u64) {
-    let mut sim = state.borrow_mut();
-    let parent_level = parent_frame_level(&sim, frame_id);
-    if let Some(frame) = sim.widgets.get_mut_visual(frame_id) {
-        frame.frame_level_offset = Some(0);
-        frame.has_fixed_frame_level = false;
-        frame.uses_parent_level = true;
-        if let Some(parent_level) = parent_level {
-            frame.frame_level = parent_level;
-        }
-    }
-    crate::lua_api::frame::recalculate_strata_level_pub(&mut sim.widgets, frame_id);
-}
-
-fn parent_frame_level(sim: &SimState, frame_id: u64) -> Option<i32> {
-    sim.widgets
-        .get(frame_id)
-        .and_then(|frame| frame.parent_id)
-        .and_then(|parent_id| sim.widgets.get(parent_id))
-        .map(|parent| parent.frame_level)
 }

@@ -29,6 +29,50 @@ fn set_frame_level_shifts_same_strata_descendants_by_delta() {
     env().exec(FRAME_LEVEL_DELTA_SCENARIO).unwrap();
 }
 
+const USING_PARENT_LEVEL_SCENARIO: &str = r##"
+local function levels(...)
+    local out = {}
+    for i = 1, select("#", ...) do out[i] = (select(i, ...)):GetFrameLevel() end
+    return table.concat(out, ",")
+end
+local first = CreateFrame("Frame", nil, UIParent)
+first:SetFrameLevel(100)
+local second = CreateFrame("Frame", nil, UIParent)
+second:SetFrameLevel(300)
+local child = CreateFrame("Frame", nil, first)
+local grandchild = CreateFrame("Frame", nil, child)
+child:SetUsingParentLevel(true)
+assert(levels(child, grandchild) == "100,101", levels(child, grandchild))
+child:SetFrameLevel(500)
+RaiseFrameLevel(child)
+assert(levels(child, grandchild) == "100,101", "a requested level has no effect")
+first:SetFrameLevel(120)
+assert(levels(child, grandchild) == "120,121", "the child follows the parent")
+child:SetParent(second)
+assert(levels(child, grandchild) == "300,301", "the level of the new parent")
+child:SetUsingParentLevel(false)
+assert(levels(child, grandchild) == "301,302", "parent level + 1")
+child:SetFrameLevel(500)
+assert(levels(child, grandchild) == "500,501", "a requested level works again")
+
+local fixed = CreateFrame("Frame", nil, first)
+fixed:SetFrameLevel(150)
+fixed:SetFixedFrameLevel(true)
+fixed:SetUsingParentLevel(true)
+assert(fixed:IsUsingParentLevel() and fixed:HasFixedFrameLevel())
+assert(fixed:GetFrameLevel() == 150, "a fixed level stays")
+
+local alone = CreateFrame("Frame")
+alone:SetFrameLevel(7)
+alone:SetUsingParentLevel(true)
+assert(alone:GetFrameLevel() == 7, "no parent, no level change")
+"##;
+
+#[test]
+fn set_using_parent_level_gives_the_level_of_the_parent() {
+    env().exec(USING_PARENT_LEVEL_SCENARIO).unwrap();
+}
+
 #[test]
 fn test_raise_lower_do_not_change_lua_visible_raised_frame_level() {
     let env = env();

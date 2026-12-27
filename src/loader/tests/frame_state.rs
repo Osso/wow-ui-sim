@@ -19,13 +19,13 @@ const FRAME_LEVEL_ROUND_TRIP_LUA: &str = r#"
         ChildLevelFrame:SetFrameLevel(30)
 
         assert(not ChildLevelFrame:IsUsingParentLevel(), "child should stop inheriting after SetUsingParentLevel(false)")
-        assert(ChildLevelFrame:GetFrameLevel() == 30, "child should keep explicit fixed frame level")
-        assert(ChildLevelFrame:GetHighestFrameLevel(true) == 31, "fixed child highest level should include descendant")
-        assert(GrandchildLevelFrame:GetFrameLevel() == 31, "grandchild should inherit from fixed child level")
+        assert(ChildLevelFrame:GetFrameLevel() == 30, "child should keep its explicit frame level")
+        assert(ChildLevelFrame:GetHighestFrameLevel(true) == 31, "child highest level should include descendant")
+        assert(GrandchildLevelFrame:GetFrameLevel() == 31, "grandchild should move with the child")
 
         ParentLevelFrame:SetFrameLevel(20)
 
-        assert(ChildLevelFrame:GetFrameLevel() == 40, "fixed child level shifts by the parent level delta (frame-level-propagation spec, INFERRED R14 Q6)")
+        assert(ChildLevelFrame:GetFrameLevel() == 40, "child level shifts by the parent level delta (frame-level-propagation spec, INFERRED R14 Q6)")
         assert(GrandchildLevelFrame:GetFrameLevel() == 41, "grandchild shifts by the same delta")
         assert(SiblingLevelFrame:GetFrameLevel() == 21, "sibling should continue inheriting updated parent level")
         assert(ParentLevelFrame:GetHighestFrameLevel(true) == 41, "highest level should reflect deepest descendant")
@@ -36,9 +36,14 @@ const FRAME_LEVEL_ROUND_TRIP_LUA: &str = r#"
         ChildLevelFrame:SetUsingParentLevel(true)
 
         assert(ChildLevelFrame:IsUsingParentLevel(), "child should resume inheriting after SetUsingParentLevel(true)")
-        assert(ChildLevelFrame:GetFrameLevel() == 21, "child should snap back to parent-derived level")
-        assert(ChildLevelFrame:GetHighestFrameLevel(true) == 22, "highest level should update after re-enabling inheritance")
-        assert(GrandchildLevelFrame:GetFrameLevel() == 22, "grandchild should re-inherit from updated child level")
+        assert(ChildLevelFrame:GetFrameLevel() == 20, "SetUsingParentLevel(true) gives the level of the parent (answer 392)")
+        assert(ChildLevelFrame:GetHighestFrameLevel(true) == 21, "highest level should update after re-enabling inheritance")
+        assert(GrandchildLevelFrame:GetFrameLevel() == 21, "grandchild moves with the child")
+
+        ChildLevelFrame:SetUsingParentLevel(false)
+        assert(not ChildLevelFrame:IsUsingParentLevel())
+        assert(ChildLevelFrame:GetFrameLevel() == 21, "SetUsingParentLevel(false) gives parent level + 1")
+        assert(GrandchildLevelFrame:GetFrameLevel() == 22)
 
         FRAME_LEVEL_METHODS_OK = true
     "#;

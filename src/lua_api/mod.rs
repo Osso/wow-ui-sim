@@ -63,6 +63,7 @@ pub use cast_success::CastSuccess;
 pub(crate) mod spellcast_events;
 pub mod state;
 mod state_defaults;
+pub(crate) mod state_frame_level;
 mod state_hit_grid;
 pub(crate) mod state_render;
 pub(crate) mod state_types;

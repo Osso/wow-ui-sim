@@ -118,8 +118,7 @@ fn update_child_parent_link(
             frame.frame_strata = parent_strata;
         }
         if !frame.has_fixed_frame_level {
-            let offset = frame.frame_level_offset.unwrap_or(1);
-            frame.frame_level = parent_level + offset;
+            frame.frame_level = frame.level_under(parent_level);
         }
     } else if !frame.has_fixed_frame_level {
         frame.frame_level = 0;
@@ -181,8 +180,7 @@ fn recalculate_strata_level(widgets: &mut WidgetRegistry, root_id: u64) {
             child.frame_strata = parent_strata;
         }
         if !child.has_fixed_frame_level {
-            let offset = child.frame_level_offset.unwrap_or(1);
-            child.frame_level = parent_level + offset;
+            child.frame_level = child.level_under(parent_level);
         }
         let child_strata = child.frame_strata;
         let child_level = child.frame_level;
