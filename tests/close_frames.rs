@@ -22,7 +22,14 @@ fn sent_by_next_pass(env: &WowLuaEnv, code: &str) -> Vec<String> {
     event_log::take(env)
 }
 
-/// What `CloseBankFrame()` sends for an open bank. Mists, Era and Anniversary
+/// The modern clients have no global `CloseBankFrame`.
+const CLOSE_BANK: &str = if cfg!(modern_retail_api) {
+    "C_Bank.CloseBankFrame()"
+} else {
+    "CloseBankFrame()"
+};
+
+/// What `CLOSE_BANK` sends for an open bank. Mists, Era and Anniversary
 /// also end the banker interaction; 12340 has no event for that.
 fn bank_close_events() -> &'static [&'static str] {
     if cfg!(any(
@@ -55,10 +62,7 @@ fn tabard_close_events(interaction: i32) -> Vec<String> {
 fn close_bank_frame_clears_flag_and_fires_bankframe_closed() {
     let env = env();
     env.state().borrow_mut().bank_frame_open = true;
-    assert_eq!(
-        sent_by_next_pass(&env, "CloseBankFrame()"),
-        bank_close_events()
-    );
+    assert_eq!(sent_by_next_pass(&env, CLOSE_BANK), bank_close_events());
     assert!(!env.state().borrow().bank_frame_open);
 }
 
@@ -183,12 +187,7 @@ fn close_pet_stables_fires_pet_stable_closed() {
 #[test]
 fn close_already_closed_bank_frame_sends_nothing() {
     let env = env();
-    let close = if cfg!(modern_retail_api) {
-        "C_Bank.CloseBankFrame()"
-    } else {
-        "CloseBankFrame()"
-    };
-    assert!(sent_by_next_pass(&env, close).is_empty());
+    assert!(sent_by_next_pass(&env, CLOSE_BANK).is_empty());
     assert!(!env.state().borrow().bank_frame_open);
 }
 
