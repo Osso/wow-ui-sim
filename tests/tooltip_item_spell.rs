@@ -482,23 +482,46 @@ fn test_set_spell_by_id_populates_lines() {
     assert_eq!(td.lines[0].left_text, expected_name);
 }
 
+/// The width of the widest row with a right text: both texts and the gap of 38.4 between them.
+fn widest_two_sided_row(env: &WowLuaEnv) -> f32 {
+    let width: f64 = env
+        .eval(
+            r#"
+            local widest = 0
+            for row = 1, GameTooltip:NumLines() do
+                local left = _G["GameTooltipTextLeft" .. row]
+                local right = _G["GameTooltipTextRight" .. row]
+                if right:IsShown() then
+                    widest = math.max(widest, left:GetStringWidth() + right:GetStringWidth() + 38.4)
+                end
+            end
+            return widest
+            "#,
+        )
+        .unwrap();
+    width as f32
+}
+
 #[test]
 fn test_set_spell_by_id_uses_wrapped_description_for_tooltip_width() {
     let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetSpellByID(642)").unwrap();
     prepare_tooltip_layout(&env);
+    let two_sided = widest_two_sided_row(&env);
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let frame = state.widgets.get(gt_id).unwrap();
 
     // The description row counts up to 230.4 (clean room answer 336); the lines that it
-    // breaks into can be shorter. The outer padding is 20.48. Wrath has its own rule.
+    // breaks into can be shorter. A longer row that does not wrap sets the width instead: on
+    // Era that is "Instant cast" with its cooldown. The outer padding is 20.48. Wrath has its
+    // own rule.
     let widths = if cfg!(feature = "client-wrath") {
         240.0..f32::MAX
     } else {
-        200.0..230.4 + 20.48 + 0.1
+        200.0..two_sided.max(230.4) + 20.48 + 0.1
     };
     assert!(
         widths.contains(&frame.width),
