@@ -119,7 +119,9 @@ fn only_the_worn_item_that_the_setter_named_is_equipped() {
             A_Admin.UnequipItem(1)
             assert(Tip:IsEquippedItem() == false, "the item is not worn now")
             A_Admin.EquipItem(1, 12640)
+            Tip:SetOwner(UIParent, "ANCHOR_NONE") -- the link of the shown item hides the tooltip
             Tip:SetHyperlink(GetInventoryItemLink("player", 1))
+            assert(select(2, Tip:GetItem()) == GetInventoryItemLink("player", 1))
             assert(Tip:IsEquippedItem() == false, "a link names no worn item")
             Tip:SetBagItem(0, 1)
             assert(Tip:IsEquippedItem() == false, "bag")

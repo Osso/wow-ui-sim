@@ -9,6 +9,7 @@ mod health_bar;
 mod line_data;
 mod line_frames;
 mod merchant_loot;
+mod native_setters;
 mod owner;
 mod panel_rows;
 mod pet_totem;

@@ -42,8 +42,10 @@ fn c_tooltip_info_talent_reuses_spell_tooltips() {
 fn game_tooltip_set_talent_populates_spell_lines() {
     let env = env();
     for &(definition, spell) in TALENT_SPELL_PAIRS {
-        env.exec(&format!("GameTooltip:SetTalent({definition})"))
-            .unwrap();
+        env.exec(&format!(
+            "GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE'); GameTooltip:SetTalent({definition})"
+        ))
+        .unwrap();
         let expected_name: String = env
             .eval(&format!(
                 "return C_TooltipInfo.GetSpellByID({spell}).lines[1].leftText"
