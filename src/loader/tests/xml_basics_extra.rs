@@ -1408,6 +1408,7 @@ const TYPED_XML_VALUES: &str = r#"
     <KeyValue key="empty" value="" type="string"/>
     <KeyValue key="off" value="false" type="boolean"/>
     <KeyValue key="unknown" value="NoSuchGlobal" type="global"/>
+    <KeyValue key="nameless" value="" type="global"/>
     <KeyValue key="yes" value="yes" type="Boolean"/>
     <KeyValue key="half" value="0.5" type="boolean"/>
     <KeyValue key="tenth" value="0.1" type="NUMBER"/>
@@ -1456,6 +1457,7 @@ fn xml_key_values_convert_the_same_on_every_path() {
                 equal("empty", "")
                 equal("off", false)
                 equal("unknown", nil)
+                equal("nameless", nil)
                 equal("yes", true)
                 equal("half", false)
                 equal("tenth", 0.10000000149011612)

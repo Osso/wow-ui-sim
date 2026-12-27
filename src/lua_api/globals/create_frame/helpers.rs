@@ -315,7 +315,7 @@ pub(super) fn resolve_global_path(state: &mut LuaState, path: &str) -> Val {
     resolve_table_path(state, secureenv, path)
 }
 
-fn resolve_local_template_path(state: &mut LuaState, path: &str) -> Val {
+pub(super) fn resolve_local_template_path(state: &mut LuaState, path: &str) -> Val {
     let globals = Val::Table(state.global);
     let local_source =
         crate::lua_api::methods::table_get_static(state, globals, "__wow_loading_addon_table");
@@ -331,13 +331,10 @@ fn resolve_secure_or_scoped_global_path(state: &mut LuaState, path: &str) -> Val
     resolve_scoped_or_global_path(state, path)
 }
 
+/// An empty name has no value: the lookup must not give the root itself.
 fn resolve_table_path(state: &mut LuaState, root: Val, path: &str) -> Val {
     let mut current = root;
-    for segment in path
-        .split('.')
-        .map(str::trim)
-        .filter(|segment| !segment.is_empty())
-    {
+    for segment in path.split('.').map(str::trim) {
         let Val::Table(table_ref) = current else {
             return Val::Nil;
         };

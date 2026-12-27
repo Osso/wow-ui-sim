@@ -15,7 +15,7 @@ pub(super) use fast_types::{FastHandlerRef, FastLiteralValue, FastScriptInstall}
 
 use super::helpers::{
     append_parent_array_entry, apply_frame_mixin_with_partitions, apply_frame_mixins,
-    resolve_global_path,
+    resolve_global_path, resolve_local_template_path,
 };
 use crate::loader::stack_taint::with_source;
 use crate::lua_api::frame::methods::widgets::find_health_bar;
@@ -886,34 +886,6 @@ fn xml_value_to_val(state: &mut LuaState, value: XmlValue<'_>) -> Val {
         XmlValue::Global(path) => resolve_global_path(state, path),
         XmlValue::Local(path) => resolve_local_template_path(state, path),
     }
-}
-
-fn resolve_local_template_path(state: &mut LuaState, path: &str) -> Val {
-    let globals = Val::Table(state.global);
-    let local_source =
-        crate::lua_api::methods::table_get_static(state, globals, "__wow_loading_addon_table");
-    resolve_table_path(state, local_source, path)
-}
-
-fn resolve_table_path(state: &mut LuaState, root: Val, path: &str) -> Val {
-    let mut current = root;
-    for segment in path
-        .split('.')
-        .map(str::trim)
-        .filter(|segment| !segment.is_empty())
-    {
-        let Val::Table(table_ref) = current else {
-            return Val::Nil;
-        };
-        let key = state.gc.intern_string(segment.as_bytes());
-        current = state
-            .gc
-            .tables
-            .get(table_ref)
-            .map(|table| table.get_str(key, &state.gc.string_arena))
-            .unwrap_or(Val::Nil);
-    }
-    current
 }
 
 #[cfg(test)]
