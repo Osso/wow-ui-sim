@@ -7,6 +7,7 @@ use super::item_name_lookup::owned_item_id_by_name;
 use super::item_type::equip_location_token;
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
+use crate::c_api::helpers::{parse_numeric_string, truncate_to_int32};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, ItemKind};
 use crate::lua_api::SimState;
@@ -38,15 +39,11 @@ pub(crate) fn parse_prefixed_id(value: &str, prefix: &str) -> Option<u32> {
 
 fn parse_item_id_from_val(state: &LuaState, value: Val) -> Option<i32> {
     match value {
-        Val::Num(number)
-            if number.is_finite() && number >= i32::MIN as f64 && number <= i32::MAX as f64 =>
-        {
-            Some(number as i32)
-        }
+        Val::Num(number) => Some(truncate_to_int32(number)),
         Val::Str(_) => val_to_string(state, value).map(|text| {
             parse_prefixed_id(&text, "item")
                 .and_then(|id| i32::try_from(id).ok())
-                .or_else(|| text.parse::<i32>().ok())
+                .or_else(|| parse_numeric_string(text.as_bytes()).map(truncate_to_int32))
                 .or_else(|| item_id_by_name(state, &text))
                 .unwrap_or(0)
         }),

@@ -614,18 +614,7 @@ mod current {
     fn spell_strict_u32_parser_and_existing_secret_rejection_are_preserved() {
         let env = fixture(false, true, false);
         publish_secret(&env, "SecretSpell", 19750.0);
-        for argument in [
-            "nil",
-            "'19750'",
-            "'Flash of Light'",
-            "false",
-            "{}",
-            "-1",
-            "19750.5",
-            "4294967296",
-            "0/0",
-            "math.huge",
-        ] {
+        for argument in ["nil", "false", "{}"] {
             env.exec(&format!(
                 r#"
                 local ok, err = pcall(C_Spell.GetSpellCooldown, {argument})
@@ -634,7 +623,12 @@ mod current {
                 assert(issecure())
             "#
             ))
-            .expect("output-only row 305 preserves current parser gap");
+            .expect("no number and no text");
+        }
+        // Clean room answers 285 part 4 and 347 part 3: text, and truncation without a range test.
+        for argument in ["'19750'", "'19750.5'", "19750.5"] {
+            let query = format!("C_Spell.GetSpellCooldown({argument})");
+            check(&env, &query, SPELL, false);
         }
         // cooldown-restriction.md SS-P1: authenticated numeric secrets are host-only selectors.
         check(&env, "C_Spell.GetSpellCooldown(SecretSpell)", SPELL, false);
@@ -654,7 +648,7 @@ mod current {
         )
         .unwrap();
         env.exec(
-            "for _, id in ipairs({ 0, 4294967295 }) do
+            "for _, id in ipairs({ 0, -1, 4294967295, 4294967296 + 19750, 0/0, math.huge }) do
                 assert(select('#', C_Spell.GetSpellCooldown(id)) == 0, id)
             end",
         )

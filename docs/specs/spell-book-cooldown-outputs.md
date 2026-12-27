@@ -10,7 +10,7 @@ Bounded simulator output behavior is [independently accepted](#independent-bound
 
 ### Meaningful model before output-policy credit
 
-- [ ] Preserve `C_Spell.GetSpellCooldown`'s existing strict numeric u32 input selection, errors and five-field interval result. Do not add public aliases or change its conservative secret-number input rejection for this output-only row.
+- [ ] Preserve `C_Spell.GetSpellCooldown`'s five-field interval result. Do not add public aliases or change its conservative secret-number input rejection for this output-only row.
 - [ ] For the bounded Retail/PTR 12.0.5 domain, book queries must resolve the real player-bank-0 entry through the existing book resolver used by charges/durations, not interpret the slot as a spell ID or return constant disabled data. Slot 5 must be verified by an actual `GetSpellBookItemInfo(5, 0)` query to map to 19750. Alternate 642 must use an API-discovered actual slot, not invented catalog wiring.
 - [ ] Both queries must project the existing spell-keyed `SpellCooldownState`, GCD and elapsed `start_time` through the current latest-ending-active-interval policy. Spell-only, GCD-only, overlap, no-cooldown and expired results must agree on concrete intervals. No new state, charge defaults, alternate provider or duration-object changes.
 - [ ] Return exactly one ordinary accessible rooted table containing required `startTime`, `duration`, `modRate = 1`, public `isEnabled = true`, and public `isActive = (duration > 0)`. The existing spell getter already provides this meaningful shape. The bounded book provider must supply all five fields before output restriction earns credit; a disabled four-field constant is not an acceptable semantic model.

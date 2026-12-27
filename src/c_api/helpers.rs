@@ -125,6 +125,25 @@ pub(crate) fn read_untainted_signed32(
     usage: &str,
 ) -> Result<i32, String> {
     let (value, marked) = require_untainted_value(state, index, usage)?;
+    signed32_in_range(state, value, marked).ok_or_else(|| format!("{SIGNED32_RANGE} - {usage}"))
+}
+
+/// The same reader with the usage before the range, the order of the plain `spellID` functions
+/// (clean room answer 347, part 3).
+pub(crate) fn read_plain_id_argument(
+    state: &LuaState,
+    function: &str,
+    usage: &str,
+) -> LuaResult<i32> {
+    let (value, marked) = require_untainted_value(state, 1, usage)
+        .map_err(|reason| bad_argument(1, function, &reason))?;
+    signed32_in_range(state, value, marked)
+        .ok_or_else(|| bad_argument(1, function, &format!("{usage} - {SIGNED32_RANGE}")))
+}
+
+const SIGNED32_RANGE: &str = "outside of expected range -2147483648 to 2147483647";
+
+fn signed32_in_range(state: &LuaState, value: Val, marked: bool) -> Option<i32> {
     let number = match value {
         Val::Num(number) => Some(number),
         Val::Str(reference) if !marked => state
@@ -138,13 +157,18 @@ pub(crate) fn read_untainted_signed32(
     number
         .filter(|value| range.contains(value))
         .map(|value| value.trunc() as i32)
-        .ok_or_else(|| {
-            format!(
-                "outside of expected range {} to {} - {usage}",
-                i32::MIN,
-                i32::MAX
-            )
-        })
+}
+
+/// The conversion of a number that is a `spellIdentifier` or an `itemInfo`: truncation, without a
+/// range test. Each number that does not fit is `i32::MIN`, which is no record. VERIFIED on
+/// Retail, PTR and Forever, for spells also on Mists (clean room answer 347, part 3).
+pub(crate) fn truncate_to_int32(number: f64) -> i32 {
+    let whole = number.trunc();
+    if (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&whole) {
+        whole as i32
+    } else {
+        i32::MIN
+    }
 }
 
 /// Bytes of a Lua string, or of a number converted with Lua's `%.14g` rule.

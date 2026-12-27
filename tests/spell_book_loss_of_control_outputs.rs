@@ -216,12 +216,6 @@ mod current {
             .borrow_mut()
             .spell_loss_of_control
             .insert(u32::MAX, record(SECOND));
-        check(
-            &env,
-            "C_Spell.GetSpellLossOfControlCooldownInfo(4294967296)",
-            SECOND,
-            false,
-        );
         for selector in [
             "nil",
             "false",
@@ -230,6 +224,8 @@ mod current {
             "-1",
             "0/0",
             "math.huge",
+            "4294967295",
+            "4294967296",
             "'not-a-spell'",
             "0",
         ] {
