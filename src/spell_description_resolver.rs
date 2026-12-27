@@ -915,7 +915,11 @@ mod tests {
         }
     }
 
-    #[cfg(not(feature = "client-mists"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
     fn link_text(sim: &SimState, spell_id: u32) -> String {
         resolve_tooltip_description(sim, spell_id, true).text
     }
