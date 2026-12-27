@@ -263,8 +263,8 @@ class SpellAmounts:
         if item_level > 0:
             minimum = maximum = item_level
         by_item = item_level > 0 or has(misc, ITEM_LEVEL_AMOUNT)
-        if int(scaling["NerfMaxLevel"]):
-            raise LookupError("amount with a second low-level factor")
+        nerf_level = int(scaling["NerfMaxLevel"])
+        is_lower = nerf_level and float(scaling["NerfFactor"]) != 1
         cast = cast_times(scaling)
         scaling_class = int(scaling["Class"])
         return {
@@ -273,6 +273,9 @@ class SpellAmounts:
             "min": minimum,
             "max": maximum,
             "cast": ",".join(map(str, cast)) if cast[1] and cast[2] else None,
+            # VERIFIED (answer 323, A3): the second factor for a low level.
+            "nerf": scaling["NerfFactor"] if is_lower else None,
+            "nerf_level": nerf_level if is_lower else None,
             "exact": int(has(misc, MISTS_NOT_ROUNDED)),
         }
 

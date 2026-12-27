@@ -3528,6 +3528,7 @@
 370832		Pierce yourself with the fang, increasing movement speed, attack speed, and cast speed by 15% for 1 hr.
 381599		Summons and dismisses a skeletal steed. This steed is obedient to the summoner and can be used as a mount within Naxxramas. Any hostile action towards the rider forces the steed to run away in fear.
 398117		Open the bag of treats and palm it into your target's pocket, increasing the damage of Beasts against this target by 20.
+398197		Gain the Quick Draw ability: $@spellicon398196 Draw your ranged weapon and fire a quick shot at an enemy, causing normal ranged weapon damage and reducing the target's movement speed by 50% for 6 sec. Awards 1 combo point. Quick Draw benefits from all talents and effects that trigger from or modify Sinister Strike.
 398608		Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy, slowing their movement speed by 50% for 12 sec.
 401617		Dig up treasure at the marked location
 401681		Decipher the spell notes with a Comphrehension Primer to learn a new Engraving spell.
@@ -4994,6 +4995,8 @@
 1225769		Restores ${2550} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating you will become Well Fed and gain 25 Strength and 10 Stamina for 15 min.
 1225771		Restores ${2550} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating you will become Well Fed and gain 25 Agility and 10 Stamina for 15 min.
 1225772		Restores ${2550} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating you will become Well Fed and gain 29 Spell Damage, 55 Healing Power, and 10 Stamina for 15 min.
+1225906		Serve a delicious feast that lasts for 3 min and serves up to 40 players. $@spellicon1225774 $@spellname1225774 Restores ${2550} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating you will become Well Fed and gain 40 Attack Power, 23 Spell Damage, 44 Healing Power, and 10 Stamina for 45 min.
+1225907		Serve a delicious feast that lasts for 3 min and serves up to 40 players. $@spellicon1225774 $@spellname1225774 Restores ${2550} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating you will become Well Fed and gain 40 Attack Power, 23 Spell Damage, 44 Healing Power, and 10 Stamina for 45 min.
 1225951		Teleport forward 20 yds.
 1225982		Activate a set of jets to increase your movement speed by up to 160%, for up to 8 sec.
 1226001		Disrupt a magnetic field between you and your nearby enemy target, knocking you both away. Can only affect targets up to 2 levels higher than you. Some targets cannot be displaced. Targets can only be affected by this effect once every 2 min.

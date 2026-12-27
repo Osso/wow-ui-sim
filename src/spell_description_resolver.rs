@@ -352,7 +352,7 @@ fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -
         }
 
         let tail = &expression[index + 1..];
-        if tail.starts_with("ceil(") {
+        if ExpressionFunction::at_start(tail).is_some() {
             continue;
         }
         if let Some((value, consumed)) = parse_angle_value_token(sim, spell_id, tail) {
@@ -378,8 +378,8 @@ fn expression_vars_resolved(sim: &Reader, spell_id: u32, expression: &str) -> bo
     let mut rest = expression;
     while let Some(at) = rest.find('$') {
         let tail = &rest[at + 1..];
-        if tail.starts_with("ceil(") {
-            rest = &tail[5..];
+        if let Some((_, length)) = ExpressionFunction::at_start(tail) {
+            rest = &tail[length..];
             continue;
         }
         if parse_angle_value_token(sim, spell_id, tail).is_none()
@@ -815,6 +815,8 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
         value if value.starts_with("MHP") => Some((sim.player.health_max as f64, 3)),
         value if value.starts_with("STR") => Some((sim.player.stats.strength, 3)),
         value if value.starts_with("INT") => Some((sim.player.stats.intellect, 3)),
+        value if value.starts_with("AGI") => Some((sim.player.stats.agility, 3)),
+        value if value.starts_with("STA") => Some((sim.player.stats.stamina, 3)),
         value if value.starts_with("RAP") => Some((unit_attack_power(&sim.player), 3)),
         value if value.starts_with("AP") || value.starts_with("ap") => {
             Some((unit_attack_power(&sim.player), 2))
@@ -1028,9 +1030,65 @@ enum NumberToken {
     Minus,
     Star,
     Slash,
-    Ceil,
+    Comma,
+    Function(ExpressionFunction),
     LeftParen,
     RightParen,
+}
+
+/// A function of `${...}`. VERIFIED (clean room answer 319, D3): `floor` exists. INFERRED from the names
+/// and the texts: the others. The letters can be upper case.
+#[derive(Clone, Copy)]
+enum ExpressionFunction {
+    Floor,
+    Ceil,
+    Min,
+    Max,
+    Clamp,
+    GreaterThan,
+    Condition,
+}
+
+impl ExpressionFunction {
+    /// The function whose name and `(` are the start of `text`, and the length of the name.
+    fn at_start(text: &str) -> Option<(Self, usize)> {
+        const NAMES: [(&str, ExpressionFunction); 7] = [
+            ("floor", ExpressionFunction::Floor),
+            ("ceil", ExpressionFunction::Ceil),
+            ("min", ExpressionFunction::Min),
+            ("max", ExpressionFunction::Max),
+            ("clamp", ExpressionFunction::Clamp),
+            ("gt", ExpressionFunction::GreaterThan),
+            ("cond", ExpressionFunction::Condition),
+        ];
+        let length = text.find(|letter: char| !letter.is_ascii_alphabetic())?;
+        let (_, function) = NAMES
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(&text[..length]))?;
+        text[length..]
+            .starts_with('(')
+            .then_some((*function, length))
+    }
+
+    /// None: the number of values does not fit the function.
+    fn apply(self, values: &[f32]) -> Option<f32> {
+        Some(match (self, values) {
+            (Self::Floor, [value]) => value.floor(),
+            (Self::Ceil, [value]) => value.ceil(),
+            (Self::Min, [first, second]) => first.min(*second),
+            (Self::Max, [first, second]) => first.max(*second),
+            (Self::Clamp, [value, low, high]) => value.max(*low).min(*high),
+            (Self::GreaterThan, [left, right]) => f32::from(u8::from(left > right)),
+            (Self::Condition, [test, yes, no]) => {
+                if *test == 0.0 {
+                    *no
+                } else {
+                    *yes
+                }
+            }
+            _ => return None,
+        })
+    }
 }
 
 fn tokenize_expression(expression: &str) -> Option<Vec<NumberToken>> {
@@ -1039,9 +1097,9 @@ fn tokenize_expression(expression: &str) -> Option<Vec<NumberToken>> {
     let bytes = expression.as_bytes();
     while index < bytes.len() {
         let ch = bytes[index] as char;
-        if expression[index..].starts_with("ceil(") {
-            tokens.push(NumberToken::Ceil);
-            index += "ceil".len();
+        if let Some((function, length)) = ExpressionFunction::at_start(&expression[index..]) {
+            tokens.push(NumberToken::Function(function));
+            index += length;
         } else if let Some(token) = operator_token(ch) {
             tokens.push(token);
             index += 1;
@@ -1061,6 +1119,7 @@ fn operator_token(ch: char) -> Option<NumberToken> {
         '-' => Some(NumberToken::Minus),
         '*' => Some(NumberToken::Star),
         '/' => Some(NumberToken::Slash),
+        ',' => Some(NumberToken::Comma),
         '(' => Some(NumberToken::LeftParen),
         ')' => Some(NumberToken::RightParen),
         _ => None,
@@ -1274,25 +1333,38 @@ impl NumberExpressionParser {
                 self.parse_factor().map(|value| -value)
             }
             NumberToken::LeftParen => self.parse_group(),
-            NumberToken::Ceil => {
+            NumberToken::Function(function) => {
                 self.index += 1;
-                self.parse_group().map(f32::ceil)
+                function.apply(&self.parse_values()?)
             }
             _ => None,
         }
     }
 
     fn parse_group(&mut self) -> Option<f32> {
+        match self.parse_values()?[..] {
+            [value] => Some(value),
+            _ => None,
+        }
+    }
+
+    /// `(a, b, c)`.
+    fn parse_values(&mut self) -> Option<Vec<f32>> {
         if !matches!(self.current(), Some(NumberToken::LeftParen)) {
             return None;
         }
-        self.index += 1;
-        let value = self.parse_sum()?;
-        if !matches!(self.current(), Some(NumberToken::RightParen)) {
-            return None;
+        let mut values = Vec::new();
+        loop {
+            self.index += 1;
+            values.push(self.parse_sum()?);
+            match self.current()? {
+                NumberToken::Comma => {}
+                NumberToken::RightParen => break,
+                _ => return None,
+            }
         }
         self.index += 1;
-        Some(value)
+        Some(values)
     }
 
     fn current(&self) -> Option<NumberToken> {
@@ -1608,6 +1680,55 @@ mod tests {
             resolve_text(&sim, 0, text, 0),
             format!("Restores {health} health and {mana} mana, 1500 times, by 2.5%.")
         );
+    }
+
+    /// Texts of 22842, 135288 and 65420 of Mists. The raw text has `$` in front of a function.
+    #[test]
+    fn an_expression_has_functions() {
+        let mut sim = SimState::default();
+        sim.player.stats.stamina = 200.0;
+        sim.player.stats.agility = 50.0;
+        sim.player.level = 25;
+        sim.cvars.set_temporary("breakUpLargeNumbers", "0");
+        for (expression, text) in [
+            ("$max(1,$STA*2.5)*2", "1000"),
+            ("$AGI-max(-1,min(3,4))", "47"),
+            ("clamp(25,30,80)+$clamp(90,30,80)", "110"),
+            ("$FLOOR($COND($GT($pl,15),$pl-15,0)*0.6616)+4", "10"),
+            ("cond(gt(1,1),5,ceil(6.5))", "7"),
+        ] {
+            assert_eq!(
+                resolve_text(&sim, 0, &format!("${{{expression}}} a."), 0),
+                format!("{text} a."),
+                "{expression}"
+            );
+        }
+        for wrong in ["(1,2)", "max(1)", "floor(1,2)", "max(1,2", "max"] {
+            assert!(evaluate_number_expression(wrong).is_none(), "{wrong}");
+        }
+    }
+
+    #[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+    #[test]
+    fn a_spell_has_the_text_of_the_client_and_not_the_retail_text() {
+        let sim = SimState::default();
+        let texts: &[(u32, &str)] = if cfg!(feature = "client-mists") {
+            &[
+                (53600, "the physical damage you take by 30% for 3 sec"),
+                (104316, "Summons 4 Wild Imps from"),
+                (111400, "Lasts until cancelled."),
+                (51485, "pulses every 2 sec"),
+            ]
+        } else {
+            &[
+                (12323, "within 10 yds"),
+                (120, "The first 4 targets hit by this cone are slowed"),
+            ]
+        };
+        for (spell, part) in texts {
+            let text = resolve_spell_description(&sim, *spell);
+            assert!(text.contains(part), "{spell}: {text}");
+        }
     }
 
     #[test]

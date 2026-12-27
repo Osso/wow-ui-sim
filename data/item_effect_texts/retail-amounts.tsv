@@ -2565,6 +2565,7 @@
 2798	scaled	coefficient=0.00359955803 curve=SpellScaling.Consumable min=45 max=50
 2799	scaled	coefficient=0.00359955826 curve=SpellScaling.Consumable min=45 max=50
 2800	scaled	coefficient=0.04653028771 curve=SpellScaling.Consumable min=45 max=50
+2801	scaled	coefficient=0.11998526752 curve=SpellScaling.Consumable min=45 max=50
 2802	scaled	coefficient=0.00779904285 curve=SpellScaling.Consumable min=45 max=50
 2803	scaled	coefficient=0.00599926384 curve=SpellScaling.Consumable min=45 max=50
 2804	scaled	coefficient=0.01199852768 curve=SpellScaling.Consumable min=45 max=50
@@ -3967,6 +3968,7 @@
 4347	level	ap=0.270000011 defense=1 always=1
 4348	level	sp=6 schools=106 always=1
 4349	level	ap=0.25 defense=1 always=1
+4350	level	sp=2.79999995 heal=1 always=1
 4351	level	ap=0.76186198 defense=2 always=1 ticks=4
 4352	level	ap=9 defense=1 always=1
 4353	level	ap=6 defense=1 always=1

@@ -24,7 +24,7 @@ import math
 import re
 from pathlib import Path
 
-from classic_db2 import SpellText, Tables, arithmetic, number, strip_conditionals
+from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, strip_conditionals
 from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
 from raw_spell_texts import raw_texts, replaced_texts
@@ -47,17 +47,24 @@ AVERAGE_CLIENTS = {"retail"}
 # VERIFIED on Retail (answer 320): the types whose limits stay exact.
 EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
 AMOUNTS = set("smoSMO")
+# UNKNOWN: the mastery of the player. Such an amount is 0 in the tables; the variables of the spell name it.
+MASTERY_AMOUNT = "amount from the mastery of the player"
 # A token of a raw text that needs the row of an effect: an amount, an amount of an aura or, on Forever, a period.
 RAW_AMOUNT = re.compile(r"\$(\d*)(signw|[smoSMOwWt])(\d{0,2})")
 # An amount that depends on the player or on the item: see spell_amounts.py.
 LEVEL_AMOUNT = r"\$#\d+[smoSMO]"
-# The attack power or the spell power in `${...}`; the resolver has the value.
-POWER = r"\$(?:RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp)(?![A-Za-z0-9])"
+# The attack power, the spell power, the agility, the stamina or the level in `${...}`; the resolver has the value.
+POWER = r"\$(?:RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|pl)(?![A-Za-z0-9])"
+# A function in `${...}`, in a text of the client with a `$` and also in upper case.
+FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
+CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
+# INFERRED from the strings SPELL_DURATION_UNTIL_CANCELLED of each client: `$d` of a spell whose duration is -1.
+UNTIL_CANCELLED = {client: "until canceled" for client in LEVEL_CLIENTS} | {"mists": "until cancelled"}
 # The start of a condition that the resolver tests: see spell_conditions.py.
 TESTED = r"\$#\?[as\d&|!]+"
 MARKED = re.compile(
     rf"\$z|{TESTED}|\$@spell(?:name|icon)\d+|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
-    rf"|\$\{{(?:[-+*/(). \d\[\]]|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
+    rf"|\$\{{(?:[-+*/(),. \d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
 )
 LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
 RAW_PARTS = (
@@ -88,6 +95,8 @@ class EffectText(SpellText):
         r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbqeirSDMAOTU])" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spelldesc(\d+)")
+    # INFERRED: the spell in `$104316lWild Imp:Wild Imps;` has no effect on the plural.
+    PLURAL_SPELL = re.compile(r"\$\d+(?=[lL][^:;$]*:[^;]*;)")
 
     def __init__(self, tables):
         super().__init__(tables)
@@ -192,12 +201,20 @@ class EffectText(SpellText):
             self.doubts.add("amount from the power of the player only")
         return limits
 
+    def period_or_radius_effect(self, spell, index):
+        """INFERRED: an index above the effects of the spell is the first effect, as for an amount (answer 327, A5)."""
+        place = index if index < self.effect_counts.get(spell, 0) else 0
+        return self.effects.get((spell, place))
+
     def effect_value(self, spell, code, index):
-        effect = self.effects.get((spell, index))
+        if code in "ta":
+            effect = self.period_or_radius_effect(spell, index)
+        else:
+            effect = self.effects.get((spell, index))
         if effect and code == "q":
             return self._plain(float(effect["EffectMiscValue_0"]))
         if effect and code == "t":
-            seconds = self.period(spell, index) / 1000
+            seconds = self.period(spell, int(effect["EffectIndex"])) / 1000
             return (seconds, period_text(seconds))
         if effect and code == "a" and self.level_amounts:
             return self.radius(effect, ("EffectRadiusIndex_0", "EffectRadiusIndex_1"))
@@ -210,9 +227,11 @@ class EffectText(SpellText):
         average, with its sign and its fraction (answer 320)."""
         sign, factor, other, code, index = match.groups()
         if code == "A" and self.level_amounts:
-            effect = self.effects.get((int(other or spell), int(index or 1) - 1))
+            effect = self.period_or_radius_effect(int(other or spell), int(index or 1) - 1)
             found = self.radius(effect, ("EffectRadiusIndex_1", "EffectRadiusIndex_0")) if effect else None
             return found[1] if found else match[0]
+        if code in "dD" and not numeric and self.duration(int(other or spell)) == -1 and self.level_amounts:
+            return UNTIL_CANCELLED[self.tables.client]
         if code not in AMOUNTS:
             return super().token(spell, match, numeric)
         source = int(other or spell)
@@ -290,12 +309,20 @@ class EffectText(SpellText):
             self.depth += 1
             text = self.REFERENCE.sub(lambda m: self.description(int(m[1])) or m[0], text)
             self.depth -= 1
-        return super().resolve(spell, text)
+        text = super().resolve(spell, self.PLURAL_SPELL.sub("$", text))
+        # INFERRED: two plurals behind one number both use it.
+        while (replaced := self.PLURAL.sub(self.plural, text)) != text:
+            text = replaced
+        return text
 
     def expression(self, spell, match):
         """VERIFIED (answers 317, 319): in 32 bits. Below 1000 `${...}.2` has two decimals and
         `${...}` is a whole number; from 1000 the fraction is cut."""
-        body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match[1])
+        body = CLIENT_FUNCTION.sub(lambda m: m[1].lower(), match[1])
+        has_function = body != match[1]
+        if self.level_amounts and has_function and "mastery" in self.variables.texts.get(spell, "").lower():
+            self.doubts.add(MASTERY_AMOUNT)
+        body = self.TOKEN.sub(lambda m: self.token(spell, m, True), body)
         if LATER.search(body) or MARK in body:
             if not is_arithmetic(body):
                 self.doubts.add("${expression}")
@@ -309,12 +336,16 @@ class EffectText(SpellText):
 
     def certain_text(self, spell):
         """The text and the reason why it is left out; one of them is empty. A text whose other
-        branches are not certain has the last branches only."""
+        branches are not certain has the last branches only, but not if a function then hides the missing
+        mastery (Rip, 1079)."""
         self.has_conditions = self.level_amounts is not None
         text, reason = self.read_text(spell)
         if reason and self.has_conditions:
             self.has_conditions = False
+            needs_mastery = reason == MASTERY_AMOUNT
             text, reason = self.read_text(spell)
+            if needs_mastery and re.search(FUNCTION, text):
+                return "", MASTERY_AMOUNT
         return text, reason
 
     def read_text(self, spell):

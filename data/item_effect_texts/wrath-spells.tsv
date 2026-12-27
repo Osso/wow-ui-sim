@@ -66,6 +66,8 @@
 2380		Increases your resistance to all schools of magic by 25 for 3 min.
 2639		Restores 294 health and 294 mana over 21 sec. Must remain seated while eating.
 2791		Power infuses the target, increasing their Stamina by 32 for 30 min.
+2823		Coats a weapon with poison that lasts for 1 hour. Each strike has a 30% chance of poisoning the enemy for ${6.0*4+0.12*$AP} Nature damage over 12 sec. Stacks up to 5 times on a single target. Once stacked to 5 times, each application of Deadly Poison also causes the poison on the Rogue's other weapon to apply.
+2824		Coats a weapon with poison that lasts for 1 hour. Each strike has a 30% chance of poisoning the enemy for ${9.0*4+0.12*$AP} Nature damage over 12 sec. Stacks up to 5 times on a single target. Once stacked to 5 times, each application of Deadly Poison also causes the poison on the Rogue's other weapon to apply.
 2828		Increase sharp weapon damage by 2 for 1 hour. Cannot be applied to items higher than level 165.
 2829		Increase sharp weapon damage by 3 for 1 hour. Cannot be applied to items higher than level 165.
 2830		Increase sharp weapon damage by 4 for 1 hour. Cannot be applied to items higher than level 165.
@@ -322,6 +324,9 @@
 8593		The Symbol of Life will bring the person attuned to it back to life.
 8616		Teaches Berserker Stance (Rank 1). Teaches Intercept (Rank 1).
 8674		Call forth a succubus using the summoning circle.
+8679		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy which instantly inflicts ${13.0+0.10*$AP} Nature damage.
+8686		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy which instantly inflicts ${21.0+0.10*$AP} Nature damage.
+8688		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy which instantly inflicts ${30.0+0.10*$AP} Nature damage.
 8690		Returns you to $z. Speak to an Innkeeper in a different place to change your home location.
 8712		Call forth a felhunter using the summoning circle.
 8736		Conjures food to eat.
@@ -458,9 +463,14 @@
 11319		Allows you to walk across water for 10 min. Any damage will cancel the effect. Guardian elixir.
 11328		Increases Agility by 15 for 1 hr. Battle Elixir.
 11334		Increases Agility by 25 for 1 hr. Battle Elixir.
+11338		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy which instantly inflicts ${45.0+0.10*$AP} Nature damage.
+11339		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy which instantly inflicts ${62.0+0.10*$AP} Nature damage.
+11340		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy which instantly inflicts ${76.0+0.10*$AP} Nature damage.
 11348		Increases armor by 450 for 1 hr. Guardian Elixir.
 11349		Increases armor by 250 for 1 hr. Guardian Elixir.
 11350		Does 50 fire damage to any enemies within a 5 yard radius around the caster every 3 seconds for 15 sec.
+11355		Coats a weapon with poison that lasts for 1 hour. Each strike has a 30% chance of poisoning the enemy for ${14.0*4+0.12*$AP} Nature damage over 12 sec. Stacks up to 5 times on a single target. Once stacked to 5 times, each application of Deadly Poison also causes the poison on the Rogue's other weapon to apply.
+11356		Coats a weapon with poison that lasts for 1 hour. Each strike has a 30% chance of poisoning the enemy for ${19.0*4+0.12*$AP} Nature damage over 12 sec. Stacks up to 5 times on a single target. Once stacked to 5 times, each application of Deadly Poison also causes the poison on the Rogue's other weapon to apply.
 11359		Removes 1 magic, curse, poison or disease effect on you every 5 seconds for 30 seconds.
 11364		Increases your resistance to all schools of magic by 50 for 3 min.
 11371		Increases resistance to Shadow by 10. If an enemy strikes the imbiber, the attacker has a 30% chance of being inflicted with a curse that increases their damage taken by 8 for 3 min. Lasts for 30 min. Guardian Elixir.
@@ -557,6 +567,10 @@
 13143		Use at the Altar of the Defiler to summon Razelikh the Defiler.
 13180		Engage in mental combat with a humanoid target to try and control their mind. If all works well, you will control the mind of the target for 30 sec ..... Increased chance of failure when used against targets over level 60.
 13183		Deals ${61:69} fire damage for 10 sec to all targets in a cone in front of the engineer using the weapon. That is unless it explodes.....
+13219		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy, causing ${17.0+0.04*$AP} Nature damage and reducing all healing effects used on them by 50% for 15 sec.
+13225		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy, causing ${25.0+0.04*$AP} Nature damage and reducing all healing effects used on them by 50% for 15 sec.
+13226		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy, causing ${38.0+0.04*$AP} Nature damage and reducing all healing effects used on them by 50% for 15 sec.
+13227		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy, causing ${53.0+0.04*$AP} Nature damage and reducing all healing effects used on them by 50% for 15 sec.
 13234		A shield of force protects you from the next 500 damage done over the next 10 min. WARNING: Force Field may overload when struck temporarily removing the wearer from this dimension.
 13237		Inflicts ${383:517} Fire damage and stuns the targets in a 5 yard radius for 3 sec.
 13241		Explodes when triggered dealing ${450:750} Fire damage to all enemies nearby and ${375:625} damage to you.
@@ -1775,6 +1789,7 @@
 25207		Gives 10 additional spirit to nearby party members for 30 min.
 25211		Gives 10 additional strength to nearby party members for 30 min.
 25247		Allows you to look far into the distance.
+25351		Coats a weapon with poison that lasts for 1 hour. Each strike has a 30% chance of poisoning the enemy for ${24.0*4+0.12*$AP} Nature damage over 12 sec. Stacks up to 5 times on a single target. Once stacked to 5 times, each application of Deadly Poison also causes the poison on the Rogue's other weapon to apply.
 25465		Shoots a firework at target.
 25606		Gives 10 additional stamina to nearby party members for 30 min.
 25607		Increases spell power of all nearby party members by 15 for 30 min.
@@ -1908,7 +1923,9 @@
 26792		Permanently enchant a Melee Weapon to add 15 to Agility.
 26793		Permanently enchant a Melee Weapon to add 22 to Intellect.
 26814		Increases spell power by 99.
+26891		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy which instantly inflicts ${161.0+0.10*$AP} Nature damage.
 26899		Give to a Heartbroken player to cheer them up.
+26967		Coats a weapon with poison that lasts for 1 hour. Each strike has a 30% chance of poisoning the enemy for ${40.0*4+0.12*$AP} Nature damage over 12 sec. Stacks up to 5 times on a single target. Once stacked to 5 times, each application of Deadly Poison also causes the poison on the Rogue's other weapon to apply.
 27029		Teaches you advanced first aid, allowing a maximum of 375 first aid skill.
 27030		Heals ${2800} damage over 8 sec.
 27031		Heals ${3400} damage over 8 sec.
@@ -1939,6 +1956,8 @@
 27122		Permanently enchant a cloak to give a 12% chance to dodge.
 27146		Recombines the left, right and top pieces of Lord Valthalak's Amulet into one whole.
 27184		Summon the spirit of Mor Grayhoof.
+27186		Coats a weapon with poison that lasts for 1 hour. Each strike has a 30% chance of poisoning the enemy for ${51.0*4+0.12*$AP} Nature damage over 12 sec. Stacks up to 5 times on a single target. Once stacked to 5 times, each application of Deadly Poison also causes the poison on the Rogue's other weapon to apply.
+27188		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy, causing ${112.0+0.04*$AP} Nature damage and reducing all healing effects used on them by 50% for 15 sec.
 27190		Summon the spirit of Isalien.
 27191		Summon the remains of Jarien and Sothos.
 27201		Summon the spirit of Kormok.
@@ -4505,6 +4524,12 @@
 57918		Increases the periodic healing of Rejuvenation by 33.
 57939		Attempt to attune the Lorehammer to the time of a Taunka Artifact in Howling Hollow.
 57957		Place a Death's Gaze Orb on the Abomination Lab Orb Stand, the Flesh Giant Lab Orb Stand, or the Cauldron Area Orb Stand.
+57967		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy which instantly inflicts ${245.0+0.10*$AP} Nature damage.
+57968		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy which instantly inflicts ${300.0+0.10*$AP} Nature damage.
+57972		Coats a weapon with poison that lasts for 1 hour. Each strike has a 30% chance of poisoning the enemy for ${61.0*4+0.12*$AP} Nature damage over 12 sec. Stacks up to 5 times on a single target. Once stacked to 5 times, each application of Deadly Poison also causes the poison on the Rogue's other weapon to apply.
+57973		Coats a weapon with poison that lasts for 1 hour. Each strike has a 30% chance of poisoning the enemy for ${74.0*4+0.12*$AP} Nature damage over 12 sec. Stacks up to 5 times on a single target. Once stacked to 5 times, each application of Deadly Poison also causes the poison on the Rogue's other weapon to apply.
+57977		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy, causing ${188.0+0.04*$AP} Nature damage and reducing all healing effects used on them by 50% for 15 sec.
+57978		Coats a weapon with poison that lasts for 1 hour. Each strike has a chance of poisoning the enemy, causing ${231.0+0.04*$AP} Nature damage and reducing all healing effects used on them by 50% for 15 sec.
 57982		Coats a weapon with poison that lasts for 1 hour. Each strike has a 50% chance of poisoning the enemy which instantly inflicts ${218:280} Nature damage and dispels 1 Enrage effect, but causes no additional threat.
 58013		Plants Blessed Banner of the Crusade at the pile of crusader skulls located atop Crusader's Spire.
 58067		Restores ${22500} health and ${19200} mana over 30 sec. If you spend at least 10 seconds eating you will become well fed and gain 60 Attack Power, 35 Spell Power and 30 Stamina for 1 hr.
@@ -5279,6 +5304,11 @@
 65357		Throw the zeppelin to your Northrend orphan.
 65363		Restores ${19200} mana over 30 sec. Must remain seated while drinking. If you spend at least 10 seconds drinking you will become "well fed" and gain 40 critical strike rating for 1 hr. Standard alcohol.
 65393		Detect lesser invisibility for 30 sec. Only works during the Day of the Dead.
+65418		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} haste rating and Stamina for 1 hr.
+65419		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} hit rating and Stamina for 1 hr.
+65420		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.6616)+4} spell power and ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Stamina for 1 hr.
+65421		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Spirit and Stamina for 1 hr.
+65422		Restores 4% of your health and mana every sec for 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*1.108)+8} attack power and ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Stamina for 1 hr.
 65451		Summon and control your steam tonk.
 65460		Places a spirit candle that increases the spirits of those nearby by 4.
 65607		The goggles simulate the effects of alcohol. The effects can easily be dismissed by removing the goggles.
@@ -5299,6 +5329,7 @@
 66279		Creates ${1000} customized arrows or bullets for your equipped ranged weapon.
 66390		Administer last rites to a Slain Tualiq Villager (10 yard range).
 66474		Throw your net at a Snowblind Follower.
+66476		Set out a bountiful feast to feed a very hungry party. Restores 4% health and mana every sec for 30 sec. If you spend at least 10 sec eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*1.108)+8} attack power, ${floor(cond(gt($pl,15),$pl-15,0)*0.6616)+4} spell power, and ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Stamina for 1 hour.
 66486		Combine Spice Bread Stuffing, Candied Sweet Potato, Cranberry Chutney, Pumpkin Pie and a Slow-Roasted Turkey to create a Bountiful Feast. Delicious!
 66512		Pound your drum near a Mysterious Snow Mound in the Foot Steppes.
 66531		Opens a Cage at Deathspeaker's Watch.
@@ -5425,6 +5456,10 @@
 70580		A sweet (and chalky) treat.
 70581		A sweet (and chalky) treat.
 70660		Infuses the user with 1,000 megavolts of pure gnomish pleasure.
+70771		Increases Intellect by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 hr.
+70774		Increases Agility by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 hr.
+70777		Increases Stamina by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 hr.
+70779		Increases Spirit by ${floor(cond(gt($pl,15),$pl-15,0)*0.4155)+3} for 1 hr.
 70884		Increases your current pet's level to match yours.
 70938		Your Summon Water Elemental now lasts indefinitely, but your Water Elemental can no longer cast Freeze.
 70948		Your haste now reduces the time between periodic damage ticks of your Corruption spell.

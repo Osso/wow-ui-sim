@@ -89,7 +89,7 @@ The tables of one client do not all have one build. Retail: 70448, the spell tab
 
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23902, PTR 24117, Forever 4039, Wrath 5630, Mists 6846, Era and Anniversary 5099. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines. Mists and Forever: a spell of that extract has the text of the client if its amounts are not the ones of the Retail text, because the Retail text names effects that the spell of the client does not have in that place. Gap: 18 texts of Mists and 5 of Forever cannot be generated and keep the Retail text with the rows of the client, for example 53600 (`$clamp`).
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23913, PTR 24128, Forever 4044, Wrath 5665, Mists 6869, Era and Anniversary 5102. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines. Mists and Forever: a spell of that extract has the text of the client if its amounts are not the ones of the Retail text, because the Retail text names effects that the spell of the client does not have in that place. Gap: 10 texts of Mists and 3 of Forever cannot be generated and keep the Retail text with the rows of the client. Mists: 1079 and 116858 (the mastery of the player), 22570, 100780, 107428, 113656, 116847 and 121253 (weapon values such as `$mwb`), 49998 (`$F`), 132578 (`$o` of a spell without a duration). Forever: 116 (a stray `$`), 974 (a `$<name>` without a definition), 34433 (a spell that the client does not have).
 
 Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFERRED on Wrath, Era and Anniversary, if no other label stands here):
 
@@ -106,6 +106,13 @@ Retail, PTR, Forever and Mists (`tools/spell_conditions.py`):
 - [ ] Each other condition (class or specialization, player condition, quest, level, faction) has the last branch (INFERRED). If another branch has a token that cannot be generated, all conditions of that text have the last branch.
 - [ ] `$<name>` is replaced by its definition in `SpellDescriptionVariables`, with its conditions.
 - [ ] `$i` is the largest number of targets, `$r` the largest range, `$a` the first radius and `$A` the second; with only one radius both letters have it (INFERRED from the rows).
+- [ ] `${...}` can have the functions `$floor` (VERIFIED, answer 319, D3), `$ceil`, `$min`, `$max`, `$clamp`, `$gt` (1 or 0) and `$cond` (the second value if the first is not 0, else the third), in lower or upper case. INFERRED from the names: all but `$floor`.
+- [ ] A text with a function and a variable for the mastery is not generated with that part, because the mastery of the player is UNKNOWN. Gap: 17877, 34026 and 49184 of Mists and 334836 of Retail and PTR have a mastery of 0.
+- [ ] Mists: below `NerfMaxLevel` an amount has a second factor, from `NerfFactor` at level 1 to 1 at `NerfMaxLevel` (VERIFIED, answer 323, A3). The cost of the spell does not have it.
+- [ ] `$t`, `$a` and `$A` with an index above the effects of the spell are the first effect (INFERRED, as for an amount).
+- [ ] `$d` of a spell with the duration -1 is "until canceled", on Mists "until cancelled" (INFERRED from the string `SPELL_DURATION_UNTIL_CANCELLED`).
+- [ ] The spell in front of `l`, as in `$104316lWild Imp:Wild Imps;`, does not count, and two plurals behind one number both use it (INFERRED).
+- [ ] `$AGI`, `$STA` and `$pl` in `${...}` are the agility, the stamina and the level of the player (INFERRED from the names).
 - [ ] `$AP`, `$RAP`, `$SP` and `$SPH`, `$SPFR` and so on in `${...}` have the value of the player. INFERRED: `$SP` without a school is the best school.
 
 Wrath, Era and Anniversary: INFERRED, each condition has the last branch. Item spells with such a branch: Wrath 2, Era and Anniversary 9.

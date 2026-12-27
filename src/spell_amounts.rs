@@ -240,7 +240,7 @@ fn scaled_amount(fields: Fields, levels: Levels) -> (f32, f32) {
 /// Answer 323, A.
 fn mists_amount(fields: Fields, levels: Levels) -> (f32, f32) {
     let value = fields.curve(scale_level(fields, levels)).unwrap_or(0.0);
-    let factor = low_level_factor(fields, levels.player);
+    let factor = low_level_factor(fields, levels.player) * nerf_factor(fields, levels.player);
     let average = at_least_one(value * factor * fields.number("coefficient"));
     mists_spread(average, fields)
 }
@@ -278,6 +278,16 @@ pub fn cast_time_factor(spell_id: u32, level: i32) -> f32 {
 fn low_level_factor(fields: Fields, player: u32) -> f32 {
     grown_cast_time(fields, player as i32)
         .map_or(1.0, |(grown, maximum)| grown as f32 / maximum as f32)
+}
+
+/// VERIFIED (answer 323, A3 and E1): the second factor, which the cost of the spell does not have.
+fn nerf_factor(fields: Fields, player: u32) -> f32 {
+    let last_level = fields.level("nerf_level");
+    if player >= last_level {
+        return 1.0;
+    }
+    let lowest = fields.number("nerf");
+    (1.0 - lowest) * (player as f32 - 1.0) / (last_level as f32 - 1.0) + lowest
 }
 
 /// The cast time at a level and the one of the last level, in milliseconds.

@@ -134,6 +134,22 @@ mod mists {
         assert_eq!(low_level_factor(Fields("coefficient=1"), 1), 1.0);
     }
 
+    /// Clean room answer 323, A3: the row of Word of Glory (130551).
+    #[test]
+    fn the_second_low_level_factor_ends_at_its_last_level() {
+        let word_of_glory = Fields("nerf=0.25 nerf_level=80");
+        for (level, expected) in [
+            (1, 0.25),
+            (40, 0.620_253),
+            (79, 0.990_506),
+            (80, 1.0),
+            (90, 1.0),
+        ] {
+            assert_near(nerf_factor(word_of_glory, level), expected);
+        }
+        assert_eq!(nerf_factor(FIREBALL, 1), 1.0);
+    }
+
     /// Frostbolt (116) has a row; Living Bomb (44457) has no cast time, 6 has no `SpellScaling` row.
     #[test]
     fn the_cost_finds_the_factor_of_a_spell() {

@@ -41,17 +41,26 @@ CSV_FILES = {
 24,"Burns for ${$m1*$<half>}."
 25,"Burns for ${$m1*$?s1[$PL][2]}."
 26,"Burns for ${$m1*$AP)}."
+27,"Burns for ${$foo($m1,1)}."
+28,"Burns for ${$CLAMP($m1*-1,-5,30)} and ${$cond($gt($m1,7),$min(2,$m1),$floor(2.5))}."
+29,"Burns for ${$max($AP-2*$AGI,$STA*2)} at ${$floor($pl/2)}."
+30,"Burns for ${$max($m1,1)*$<mastery>}$?a1[ and ${$max($m1,1)}][]."
+31,"Burns for $?a1[${$max($m1,1)*$<mastery>}][$m1]."
+32,"Calls $32s1 $32lImp:Imps;. $s1 $Ltarget:targets; $Lis:are; hit."
+33,"Pulses every $t2 sec within $a2 or $A2 yards."
+34,"Lasts $d."
 """,
-    "SpellDuration": "ID,Duration\n9,60000\n",
+    "SpellDuration": "ID,Duration\n9,60000\n21,-1\n",
     "SpellRadius": "ID,Radius\n5,12\n",
     "SpellRange": "ID,RangeMax_0\n4,30\n",
     "SpellTargetRestrictions": "SpellID,DifficultyID,MaxTargets\n20,0,3\n",
-    "SpellXDescriptionVariables": "SpellID,SpellDescriptionVariablesID\n21,1\n24,1\n",
+    "SpellXDescriptionVariables": "SpellID,SpellDescriptionVariablesID\n21,1\n24,1\n30,2\n31,2\n",
     "SpellDescriptionVariables": """ID,Variables
 1,"$one=$?s5[${1.1}][${1.0}]
 $mult=$?s6[${1.2}][${$<one>}]
 $burn=${$AP*2}
 $half=$?s7[${1/2}.1][${1}]"
+2,$mastery=${1+$m9/100}
 """,
     "SpellAuraOptions": "SpellID\n",
     "SpellScaling": "SpellID\n",
@@ -71,6 +80,7 @@ $half=$?s7[${1/2}.1][${1}]"
 18,0,0,0,4{",0" * 17}
 19,0,0,0,1{",0" * 17}
 20,0,4,0,1{",0" * 17}
+34,0,0,21,1{",0" * 17}
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1
 1,0,0,3,0,2,0,0,0,0,0,0,0,0,0
@@ -99,6 +109,12 @@ $half=$?s7[${1/2}.1][${1}]"
 24,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 25,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 26,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+27,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+28,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+30,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+31,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+32,0,0,3,0,4,0,0,0,0,0,0,0,0,0
+33,0,0,3,0,4,0,0,0,0,0,0,2000,5,0
 """,
 }
 
@@ -211,8 +227,39 @@ class TokenTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cache:
             text = effect_text(cache)
             self.assertEqual(text.certain_text(23)[0], "Freezes for ${8.0+$SPN*0.5}.")
-            self.assertEqual(text.certain_text(22), ("", "${expression}"))
+            self.assertEqual(text.certain_text(22)[0], "Freezes for ${8.0+$SPN*0.5}, 2.")
             self.assertEqual(text.certain_text(26), ("", "${expression}"))
+
+    def test_an_expression_has_functions(self):
+        """`floor` is in clean room answer 319, D3; the other functions are INFERRED."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(27), ("", "${expression}"))
+            self.assertEqual(text.certain_text(28)[0], "Burns for -5 and 2.")
+            self.assertEqual(
+                text.certain_text(29)[0], "Burns for ${max($AP-2*$AGI,$STA*2)} at ${floor($pl/2)}."
+            )
+
+    def test_a_function_does_not_hide_the_unknown_mastery(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(30), ("", "amount from the mastery of the player"))
+            self.assertEqual(text.certain_text(31)[0], "Burns for 8.")
+
+    def test_two_plurals_use_the_number_in_front(self):
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(effect_text(cache).certain_text(32)[0], "Calls 4 Imps. 4 targets are hit.")
+
+    def test_a_period_or_radius_above_the_effects_is_the_first_one(self):
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(
+                effect_text(cache).certain_text(33)[0], "Pulses every 2 sec within 12 or 12 yards."
+            )
+
+    def test_a_duration_without_an_end(self):
+        for client, end in (("mists", "until cancelled"), ("ptr", "until canceled")):
+            with tempfile.TemporaryDirectory() as cache:
+                self.assertEqual(effect_text(cache, client).certain_text(34)[0], f"Lasts {end}.")
 
     def test_each_branch_in_an_expression_is_calculated(self):
         """The first branch of 25 has a value of the player, so its text has the last branch only."""
@@ -256,6 +303,13 @@ class TokenTest(unittest.TestCase):
 
 
 class CommittedTextTest(unittest.TestCase):
+    def test_word_of_glory_has_the_second_low_level_factor(self):
+        """The row of 130551 in the text of 85673: clean room answer 323, A3."""
+        texts = dict(row.split("\t\t") for row in (OUTPUT / "mists-spells.tsv").read_text().splitlines() if "\t\t" in row)
+        amounts = dict(row.split("\t", 1) for row in (OUTPUT / "mists-amounts.tsv").read_text().splitlines())
+        row = re.search(r"\$#(\d+)s", texts["85673"])[1]
+        self.assertIn(" nerf=0.25 nerf_level=80 ", amounts[row])
+
     def test_the_spells_with_the_index_0_have_a_text(self):
         """The seven spells of clean room answer 327, A8."""
         spells = {"1253133", "282553", "383675", "449340", "405066", "422652", "1241529"}

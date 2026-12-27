@@ -1,6 +1,7 @@
 {
   "era": {
     "build": "1.15.9.70003",
+    "effects of raw texts": 0,
     "game tables": {},
     "learn items": 351,
     "sha256": {
@@ -13,7 +14,7 @@
       "SpellRadius": "ecd5df1314ac31d87919134f783e680ffcd2a540a013f006552da3f2972e0695"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5099,
+    "spells": 5102,
     "spells left out": {
       "$<variable>": 1,
       "$a": 5,
@@ -24,13 +25,13 @@
       "amount scales with a level": 14,
       "empty": 273,
       "no spell row": 74,
-      "reference to another text": 4,
+      "reference to another text": 1,
       "value of the player": 1
     }
   },
   "mists": {
     "build": "5.5.4.70268",
-    "effects of raw texts": 121,
+    "effects of raw texts": 111,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -57,21 +58,18 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6846,
+    "spells": 6869,
     "spells left out": {
       "$? condition": 1,
       "$F": 1,
       "$R": 1,
       "$d": 4,
-      "$l": 1,
       "$o": 1,
       "$s": 1,
-      "$t": 1,
       "$w": 1,
-      "${expression}": 95,
-      "amount with a second low-level factor": 2,
+      "${expression}": 78,
+      "amount from the mastery of the player": 2,
       "empty": 334,
-      "no duration": 4,
       "no spell row": 255,
       "reference to another text": 65
     }
@@ -119,20 +117,20 @@
       "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897"
     },
     "source": "https://wago.tools/db2",
-    "spells": 24117,
+    "spells": 24128,
     "spells left out": {
       "$? condition": 3,
-      "$A": 2,
+      "$A": 1,
       "$H": 3,
       "$I": 5,
       "$N": 3,
       "$R": 7,
       "$V": 2,
-      "$a": 4,
+      "$a": 3,
       "$c": 131,
       "$d": 13,
       "$e": 905,
-      "$l plural": 3,
+      "$l plural": 1,
       "$m": 40,
       "$p": 6,
       "$r": 1,
@@ -140,10 +138,9 @@
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 203,
+      "${expression}": 201,
       "amount without a scaling class": 3,
       "empty": 1981,
-      "no duration": 5,
       "no spell row": 826,
       "reference to another text": 863,
       "value of the player": 95
@@ -192,20 +189,20 @@
       "SpellXDescriptionVariables": "d47f745da7ad172b9e3724cd7286f3959b9dd2e14cef5101d0d9c722e06f3cc7"
     },
     "source": "https://wago.tools/db2",
-    "spells": 23902,
+    "spells": 23913,
     "spells left out": {
       "$? condition": 3,
-      "$A": 2,
+      "$A": 1,
       "$H": 3,
       "$I": 5,
       "$N": 3,
       "$R": 7,
       "$V": 2,
-      "$a": 4,
+      "$a": 3,
       "$c": 131,
       "$d": 13,
       "$e": 905,
-      "$l plural": 3,
+      "$l plural": 1,
       "$m": 40,
       "$p": 6,
       "$r": 1,
@@ -213,10 +210,9 @@
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 203,
+      "${expression}": 201,
       "amount without a scaling class": 3,
       "empty": 1981,
-      "no duration": 5,
       "no spell row": 819,
       "reference to another text": 863,
       "value of the player": 95
@@ -224,7 +220,7 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
-    "effects of raw texts": 826,
+    "effects of raw texts": 825,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -246,16 +242,15 @@
       "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105"
     },
     "source": "https://wago.tools/db2",
-    "spells": 4039,
+    "spells": 4044,
     "spells left out": {
       "$<variable>": 1,
-      "$a": 3,
+      "$a": 1,
       "$d": 1,
       "$e": 22,
-      "$l plural": 1,
       "$s": 3,
       "$v": 1,
-      "${expression}": 5,
+      "${expression}": 3,
       "empty": 329,
       "no spell row": 104,
       "reference to another text": 61,
@@ -264,6 +259,7 @@
   },
   "wrath": {
     "build": "3.4.3.54261",
+    "effects of raw texts": 0,
     "game tables": {},
     "learn items": 3417,
     "sha256": {
@@ -276,14 +272,14 @@
       "SpellRadius": "ca1c3ece1a83a3ef2e303155902497e10b558b7fae658e1357387d51dbfe0345"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5630,
+    "spells": 5665,
     "spells left out": {
       "$A": 4,
       "$R": 1,
       "$i": 3,
       "$r": 25,
       "$s": 1,
-      "${expression}": 41,
+      "${expression}": 6,
       "amount from the power of the player only": 1,
       "amount scales with a level": 14,
       "empty": 194,

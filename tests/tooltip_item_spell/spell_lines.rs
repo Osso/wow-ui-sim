@@ -13,6 +13,18 @@ fn packed_tooltip_color(color: (f32, f32, f32)) -> (f32, f32, f32) {
     (pack(color.0), pack(color.1), pack(color.2))
 }
 
+/// A part of the text of Shield of the Righteous (53600).
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
+const SHIELD_TEXT: &str = if cfg!(feature = "client-mists") {
+    "physical damage you take by 30%"
+} else {
+    "Armor by"
+};
+
 /// Shield of the Righteous (53600) came with Wrath of the Lich King.
 #[cfg(not(any(
     feature = "client-era",
@@ -32,8 +44,8 @@ fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
         let description_index = td
             .lines
             .iter()
-            .position(|line| line.left_text.contains("Armor by"))
-            .expect("Shield of the Righteous tooltip should include armor description")
+            .position(|line| line.left_text.contains(SHIELD_TEXT))
+            .expect("Shield of the Righteous tooltip should include its description")
             + 1;
         (
             description_index,
@@ -78,8 +90,8 @@ fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
         let line_index = td
             .lines
             .iter()
-            .position(|line| line.left_text.contains("Armor by"))
-            .expect("Shield of the Righteous tooltip should include armor description");
+            .position(|line| line.left_text.contains(SHIELD_TEXT))
+            .expect("Shield of the Righteous tooltip should include its description");
         line_index + 1
     };
     env.exec(&format!("GameTooltip:GetLeftLine({line_index})"))
@@ -127,7 +139,7 @@ fn test_add_line_does_not_invent_processing_info_value_color_segments() {
     let description_line = td
         .lines
         .iter()
-        .find(|line| line.left_text.contains("Armor by"))
+        .find(|line| line.left_text.contains(SHIELD_TEXT))
         .expect("action tooltip should include Shield of the Righteous description");
     assert!(
         description_line.left_segments.is_empty(),

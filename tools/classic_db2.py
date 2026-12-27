@@ -8,6 +8,7 @@ import argparse
 import ast
 import csv
 import hashlib
+import math
 import operator
 import re
 import urllib.request
@@ -124,6 +125,17 @@ OPERATORS = {
     ast.Mult: operator.mul,
     ast.Div: operator.truediv,
 }
+# The functions of `${...}`. VERIFIED (clean room answer 319, D3): `floor` exists. INFERRED from the names and the
+# texts: the others, `gt` is 1 or 0, and `cond` selects its second or third value.
+FUNCTIONS = {
+    "floor": math.floor,
+    "ceil": math.ceil,
+    "min": min,
+    "max": max,
+    "clamp": lambda value, low, high: min(max(value, low), high),
+    "gt": lambda left, right: int(left > right),
+    "cond": lambda test, yes, no: yes if test else no,
+}
 
 
 def arithmetic(expression, precision=lambda value: value):
@@ -136,6 +148,8 @@ def arithmetic(expression, precision=lambda value: value):
             return precision(OPERATORS[type(node.op)](walk(node.left), walk(node.right)))
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return -walk(node.operand)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            return precision(FUNCTIONS[node.func.id](*map(walk, node.args)))
         raise ValueError(expression)
 
     return walk(ast.parse(expression.strip(), mode="eval").body)
@@ -208,6 +222,7 @@ class SpellText:
     TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])" + INDEX)
 
     EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
+    PLURAL = re.compile(r"(?<![#\d])(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);")
 
     def __init__(self, tables):
         self.spells = tables.by_id("Spell")
@@ -326,7 +341,7 @@ class SpellText:
         text = strip_conditionals(text)
         text = self.EXPRESSION.sub(lambda m: self.expression(spell, m), text)
         text = self.TOKEN.sub(lambda m: self.token(spell, m, False), text)
-        text = re.sub(r"(?<![#\d])(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);", self.plural, text)
+        text = self.PLURAL.sub(self.plural, text)
         return re.sub(r"\$[gG]([^:;]*):[^;]*;", r"\1", text)
 
     @staticmethod

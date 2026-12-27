@@ -6,6 +6,7 @@
 89		Cripples the target, reducing movement speed by 40%, increasing time between melee attacks by 45% and increasing time between ranged attacks by 45%. Lasts 20 sec.
 99		The druid roars, decreasing nearby enemies' melee attack power by $#2s. Lasts 30 sec.
 100		Charge an enemy, generate 9 Rage, and Stun it for 1 sec. Cannot be used in combat.
+120		Targets in a cone in front of the caster take ${$#4m*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} to ${$#4M*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} Frost damage and are slowed by 40% for 6 sec. The first 4 targets hit by this cone are slowed by an additional 10% for an additional 3 sec.
 122		Blasts enemies near the caster for ${$#5m*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} to ${$#5M*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} Frost damage and freezes them in place for up to 8 sec. Damage caused may interrupt the effect.
 126		Summons an Eye of Kilrogg and binds your vision to it. The eye moves quickly but is very fragile.
 133		Hurls a fiery ball that causes $#6s Fire damage and an additional 2 Fire damage over 4 sec.
@@ -598,6 +599,7 @@
 12283		To be used at the makeshift helipad in Azshara. It will summon Pilot Xiggs Fuselighter to pick up the tablet rubbings.
 12294		A vicious strike that deals weapon damage plus $#48s and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.
 12304		Used to create rubbings of the runes in the Ruins of Eldarath.
+12323		Causes all enemies within 10 yds to be Dazed, reducing movement speed by 50% for 6 sec.
 12346		Use within the Sanctum of the Fallen God.
 12347		Right click on the Staff of Command when you are near Shadowsilk Poachers to make Raze attack.
 12418		Increases your effective stealth detection level by 3.
@@ -2196,6 +2198,7 @@
 439465		Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy, reducing the enemy's melee attack power by 205 for 15 sec.
 439651		Increased Fist Weapons +3.
 439959		Increases spell damage by up to 14 for 30 min.
+440212		Inflicts ${42+($pl-16)*8} to ${57+($pl-16)*8} Frost damage in a 5 yard radius.
 440505		Gives the imbiber invisibility for 30 sec.
 440632		+36 Attack Power in Cat, Bear, and Dire Bear forms only.
 440827		Throw into a bubbling cauldron to cause an explosion of noxious gas. Does not break stealth.
@@ -3653,6 +3656,7 @@
 1296664		Charm target Furbolg for 20 sec. Only works on targets not in combat.
 1296730		Blunderflame the target for ${1:111} Fire damage.
 1297085		Chance on harmful spell cast to reduce target's attack power by 60 for 30 sec.
+1297109		Causes all Beasts in a 10 yard radius to run away for 10 sec.
 1297357		Heals the wielder for 182 damage over 14 sec.
 1297370		Your healing spells have a 5% chance to remove 1 Poison effect from the target.
 1297378		When struck in combat, inflicts 3 Nature damage to the attacker.
@@ -3740,6 +3744,7 @@
 1302306		Imbue a staff with magic for 1 hour, increasing your chance to hit with spells by 0.5%.
 1302307		Imbue a staff with magic for 1 hour, giving your damaging spells a chance to increase your attack speed with Wands.
 1302308		Imbue a dagger with magic for 1 hour, causing it to occasionally restore Mana when it strikes a target.
+1302309		Inflicts ${340+($pl-46)*12} to ${459+($pl-46)*12} Frost damage in a 5 yd radius.
 1302310		Imbue a staff with magic for 1 hour, increasing your chance to critically hit by 1.0%.
 1302311		Imbue a staff with magic for 1 hour, increasing damage done with Fire spells and effects by up to 20.
 1302312		Imbue a staff with magic for 1 hour, increasing damage done with Frost spells and effects by up to 20.

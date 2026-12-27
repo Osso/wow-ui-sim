@@ -3036,7 +3036,9 @@
 65393		Detect lesser invisibility for 30 sec. Only works during the Day of the Dead.
 65418		Restores you to full health and mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain haste for 1 hr.
 65419		Restores you to full health and mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain Stamina for 1 hr.
+65420		Restores health and mana every sec for 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*0.6616)+4} spell power and ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Stamina for 1 hr.
 65421		Restores you to full health and mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain critical strike for 1 hr.
+65422		Restores health and mana every sec for 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain ${floor(cond(gt($pl,15),$pl-15,0)*1.108)+8} attack power and ${floor(cond(gt($pl,15),$pl-15,0)*0.554)+4} Stamina for 1 hr.
 65426		Transform into a prowling panther, undetectable to most enemies.
 65433		Hurls Tweedle's Improvised Explosive at the Broken-down Wagon in Hellscream's Watch.
 65435		Combine 5 Artifact fragments into an Ancient Slotted Artifact.
@@ -3048,12 +3050,14 @@
 65535		Play possum, which may trick others into ignoring you. Lasts up to 6 min. Only works in the Shady Nook.
 65580		Throw a net at a Razormane Pillager within 15 yards.
 65607		The goggles simulate the effects of alcohol. The effects can easily be dismissed by removing the goggles.
+65622		Transforms you into a Furbolg until canceled. Only useable within Ashenvale.
 65673		Fill up your Warbot with blue fuel.
 65683		Fill up your Warbot with red fuel.
 65739		Detects hidden night elves in proximity to The Skunkworks.
 65740		Place at the Foulweald Totem Mound.
 65745		Leaves flowers in your wake for 5 min.
 65751		Summon an eagle companion to serve as Tonga Runetotem's eyes in the Barrens.
+65752		Transforms you into a Furbolg until canceled. Only useable within Ashenvale.
 65780		Chew the gumball and occasionally blow bubbles.
 65783		Places a candy-filled Ogre Pinata.
 65849		Plant a mutated fungus near the Stagnant Oasis.
@@ -11249,6 +11253,7 @@
 300612		Zap yourself for $#2732s Nature damage, gaining $#2733s Intellect for 15 sec.
 300618		Hit a Rustwing Scavenger with a marking shot that attracts it's attention.
 300692		Combine ten Rising Glory Petals to create a Rising Glory.
+300695		Restores 50 Sanity to the caster and 50 Sanity to up to 3 allies within 20 yards.
 300714		Fill yourself with unbridled energy, giving your offensive spells and attacks a chance to do an additional $#2734s Fire damage to your target. Lasts 1 min.
 300741		Empowers your mind, giving your healing abilities a chance to restore an additional $#2735s health to your target. Lasts 1 min.
 300798		Combine ten Marrowroot Petals to create a Marrowroot.
@@ -11410,6 +11415,7 @@
 304116		When your health drops below 30% gain $#2799s Speed for 20 sec. Lasts for 20 min. Only usable on Island Expeditions.
 304117		Chance on attack to cause the target to take $#2800s Nature damage every 3 sec for 12 sec. Only usable on Island Expeditions.
 304118		Increase the speed in which you gather Azerite from mining nodes and mineral veins. Lasts for 20 min. Only usable on Island Expeditions.
+304119		Absorbs up to $#2801s damage you take from ranged attacks. Lasts for until canceled. Only usable on Island Expeditions.
 304120		Increase your Speed rating by $#2802s for 20 sec. Only usable on Island Expeditions.
 304122		Increase damage to beasts by 5%. Lasts for 20 min. Only usable on Island Expeditions.
 304124		Increase damage to beasts by 5%. Lasts for 20 min. Only usable on Island Expeditions.
@@ -12172,6 +12178,7 @@
 334443		When Obtained: Your hands are coated in Anima Residue, giving your spells and attacks a chance to lure devourer mites to your target, dealing up to $#2938s Physical damage to them. Only usable outdoors in the Shadowlands.
 334447		Direct at an enemy unleashing $#2939s Holy damage on them. Only usable outdoors in the Shadowlands.
 334448		When Obtained: Reduces the effect of the Endmire's Weakened Soul by 5% on each application.
+334452		Interrupt the casting of enemies within 8 yds. Only usable outdoors in the Shadowlands.
 334453		Repair target item to full durability.
 334458		Throw onto an enemy dealing ${$#2940s*5.0} damage over 16 sec. Only usable outdoors in the Shadowlands.
 334501		Death Strike refunds 15% of Runic Power spent if it heals you for more than 10% of your maximum health.
@@ -16407,6 +16414,7 @@
 436589		10% of your healing is collected on allies as Searing Light. After 3 sec, Searing Light is consumed to heal your ally and inflict Holy damage to all enemies within 12 yards.
 436603		Fire a barrage of rockets containing sticky glue in a line in front of the caster. Enemies in the glue have their movement speed drastically reduced.
 436626	h	Disguise yourself as a simple bush. You and your allies are invisible while disguised. Your basic combo is replaced by Bushwhack, which stuns your current target.
+436651		Increases your movement speed by 50%, but also damages you for 4% of your maximum health every 1 sec. Movement impairing effects may not reduce you below 100% of normal movement speed. Lasts until canceled.
 436717		Toss a spiderling pheromone grenade on the ground to attract Rak-Ush spiderlings.
 436724		Learn the following spell. $@spellicon435313 $@spellname435313 Coalesce an orb of pure void that increases damage taken by enemies within 15 yards by 15% for 10 sec. After 4 sec, the orb explodes, inflicting Shadow damage and stunning enemies for 1 sec.
 436794		Learn the following spell. $@spellicon426748 $@spellname426748 Transform into a Thundering Orb, Inflicting Nature damage to enemies within 30 yards over 4 sec. While you are a Thundering Orb, damage taken is reduced by 50%, movement speed is reduced by 70%, and you are immune to loss of control effects.
@@ -22848,6 +22856,7 @@
 1286612		Collect 10 Hero Mistcrests.
 1286613		Collect 10 Myth Mistcrests.
 1286614		Collect 10 Veteran Mistcrests.
+1287466		Pull yourself to a nearby mushroom. Reduces your falling speed for until canceled.
 1287542		Collect the appearances of this set.
 1287583		Stun a Sticky-Foot Swamp Hopper to make them easier to squeeze.
 1287974		Invoke the dark powers of the combined key-runes, destroying the twilight barrier that blocks the way into the temple.
@@ -23180,9 +23189,11 @@
 1296621		Fists of Fury strikes an additional time at the start of its channel at 50% effectiveness.
 1296624		Fists of Fury increases the damage of your next Rising Sun Kick by 10% or Spinning Crane Kick by 20% each time it strikes, stacking up to 6 times.
 1296625		Earth Shock, Earthquake, and Elemental Blast damage increased by 25%.
+1296626		When Stormkeeper or Ascendance fade, your next 2 Lightning Bolts, Chain Lightnings, or Lava Bursts deal 25% increased damage and cause your next Earthquake, Earth Shock, or Elemental Blast to cost 100% less Maelstrom.
 1296627		Voltaic Blaze causes your primary target to erupt in a Fire Nova every 2 sec for 6 sec. Fire Nova deals 200% increased damage to the primary target of your Voltaic Blaze.
 1296628		Fire Nova reduces the cooldown of Crash Lightning by 2.0 sec and increases the damage of your next Crash Lightning by 8%, stacking up to 5 times.
 1296629		Healing Wave and Chain Heal have a chance to create a Healing Rain at the target's location for 8.0 sec.
+1296630		Every 1 sec, 1 ally inside of Healing Rain gains a watery shield that absorbs $#4351s damage for 10 sec.
 1296631		Barbed Shot causes your pets to stomp one additional time at 50% effectiveness.
 1296632		Stomp causes your next Cobra Shot to either benefit from Beast Cleave at 30% effectiveness, or strike your primary target for 20% additional damage, stacking up to 4 times.
 1296633		Explosive Shot lasts 1.0 sec longer and deals 5% increased damage.
