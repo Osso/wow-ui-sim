@@ -83,8 +83,9 @@ fn with_one_decimal(value: f64) -> String {
     }
 }
 
+/// Wrath has no such CVar and no string for a separator, also when an addon registers the name.
 fn groups_digits(sim: &SimState) -> bool {
-    sim.cvars.get_bool("breakUpLargeNumbers")
+    ACTIVE != ClientProfile::Wrath && sim.cvars.get_bool("breakUpLargeNumbers")
 }
 
 /// The result of `${...}`, or of `${...}.N` with N decimals. 999.7 gives "1000". A negative result
@@ -267,6 +268,18 @@ mod tests {
         assert_eq!(amount_text(&sim, 1_234_567.0), "1234567");
         assert_eq!(expression_text(&sim, 14_000.5, 1), "14000");
         assert_eq!(stat_amount_text(&sim, 1_234), "+1234");
+    }
+
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn a_setting_of_an_addon_does_not_group_the_digits() {
+        let sim = SimState::default();
+        sim.cvars.register("breakUpLargeNumbers", Some("1"));
+        assert!(sim.cvars.get_bool("breakUpLargeNumbers"));
+        assert_eq!(amount_text(&sim, 1_000.0), "1000");
+        assert_eq!(amount_text(&sim, 1_234_567.0), "1234567");
+        assert_eq!(expression_text(&sim, 1_234.5, 1), "1234");
+        assert_eq!(plain_integer_text(&sim, 1_000), "1000");
     }
 
     #[cfg(not(feature = "client-wrath"))]
