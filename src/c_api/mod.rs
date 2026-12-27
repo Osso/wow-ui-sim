@@ -33,7 +33,7 @@ pub mod c_lore_text;
 pub(crate) mod c_raid_locks;
 pub mod c_recruit_a_friend;
 pub(crate) mod c_reforge;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 pub mod c_skill_info;
 pub(crate) mod c_tooltip_comparison;
 pub(crate) mod c_tooltip_info_artifact_item;

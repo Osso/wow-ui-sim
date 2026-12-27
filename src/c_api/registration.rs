@@ -134,7 +134,7 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::c_pet_forever::register(state)?;
     super::c_prof_specs_reminders::register(state)?;
     super::c_prof_specs_skill_lines::register(state)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     super::c_skill_info::register(state)?;
     super::c_prof_specs_tab_state::register(state)?;
     #[cfg(feature = "profession-spec-paths")]

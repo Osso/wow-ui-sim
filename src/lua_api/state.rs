@@ -263,7 +263,7 @@ macro_rules! build_empty_sim_state {
                 feature = "client-anniversary"
             ))]
             classic_professions: Default::default(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(ptr_forever_api)]
             skill_info: Default::default(),
             who_routing: Default::default(),
             lfg_list_roles: Default::default(),

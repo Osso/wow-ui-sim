@@ -20,7 +20,7 @@ title state:
 
 ## What it must do
 
-- [x] `A_Admin.SetSkillLines(rows)` (Forever only) replaces the supplied
+- [x] `A_Admin.SetSkillLines(rows)` (PTR and Forever) replaces the supplied
   skill lines in `SkillInfoState.lines`. Each row is a
   `SkillLineAttributes` table (`skillID`, `name`, … per
   SkillInfoDocumentation.lua); `skillID` and `name` are required, other

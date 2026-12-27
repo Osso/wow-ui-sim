@@ -155,7 +155,7 @@ ShowUIPanel(EncounterJournal)
 EncounterJournal.MonthlyActivitiesTab:Click()
 ```
 
-## A_Admin.SetSkillLines(rows) — WoW Forever only
+## A_Admin.SetSkillLines(rows) — PTR and WoW Forever only
 
 Replaces the host-supplied skill rows behind `C_SkillInfo` (`GetNumSkillLines`, `GetSkillLineInfo`, `GetSkillLineInfoByID`). Each row uses `SkillLineAttributes` field names from SkillInfoDocumentation.lua; `skillID` (integer) and `name` (string) are required, other numeric/boolean fields default to 0/false and `description` defaults to empty. Numeric fields must be finite integers in the range -2147483648 to 2147483647 (signed 32-bit); text fields (`name`, `description`) must be valid UTF-8. Supplied rows precede the seeded profession rows and override a profession with the same ID in the `C_SkillInfo` projection only: `GetProfessionInfo` and the trade-skill catalog (`C_TradeSkillUI.GetProfessionInfoBySkillLineID`) keep their seeded profession values. A row that omits `isAbandonable` is non-abandonable. Fires `SKILL_LINES_CHANGED`. An invalid field raises `A_Admin.SetSkillLines: invalid <field>`.
 
