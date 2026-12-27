@@ -167,7 +167,8 @@ fn test_tooltip_fontstring_globals_exist() {
 fn test_get_left_line_after_set_item_by_id() {
     let env = crate::common::env_with_tooltip_data();
 
-    env.exec("GameTooltip:SetItemByID(17193)").unwrap();
+    env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE'); GameTooltip:SetItemByID(17193)")
+        .unwrap();
 
     let text: String = env
         .eval("return GameTooltip:GetLeftLine(1):GetText()")

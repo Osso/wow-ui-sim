@@ -31,6 +31,7 @@ fn item_r80_original_consumers_omit_unsupplied_stat_amounts() {
         end
         GameTooltip:SetItemByID(17193)
         checkTooltip('GetItemByID')
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE') -- the link of the shown item hides it
         GameTooltip:SetHyperlink('item:17193')
         checkTooltip('GetHyperlink')
         "#,
@@ -89,6 +90,7 @@ fn item_r80_original_consumers_use_final_host_amounts_and_metadata() {
                 assert(found, 'stat line')
             end
             checkTooltip()
+            GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
             GameTooltip:SetHyperlink('item:17193')
             checkTooltip()
         "#)).unwrap();

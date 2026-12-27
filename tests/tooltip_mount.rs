@@ -26,7 +26,8 @@ fn c_tooltip_info_mount_by_spell_id_uses_seeded_mount_state() {
 #[test]
 fn game_tooltip_set_mount_by_spell_id_populates_mount_lines() {
     let env = env();
-    env.exec("GameTooltip:SetMountBySpellID(72286)").unwrap();
+    env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE'); GameTooltip:SetMountBySpellID(72286)")
+        .unwrap();
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();

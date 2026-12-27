@@ -43,6 +43,7 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 - [ ] Hand items: `first` has the main hand item if the shown item can go there or the worn one needs both hands, else the off hand item if the shown item can go there or needs both hands. `second` has the off hand item if the shown item needs both hands or can go in each hand, and the worn main hand item does not need both. Dual wield is known from its spell only, and Titan's Grip from its marker.
 - [ ] A filled tooltip has `CURRENTLY_EQUIPPED`, the lines of the worn item and, if a stat differs, a blank row, `ITEM_DELTA_DESCRIPTION` and one `TOOLTIP_ITEM_COMPARE_FORMAT` row for each changed stat: shown minus worn. A shown item that replaces both hands has one list, in `first`, against the sum of both, below `ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION`.
 - [ ] `OnTooltipCleared` runs only if the tooltip had lines. `OnTooltipSetItem` runs before the tooltip shows and before the change rows exist. Armor and jewelry set the owner to `source` with `ANCHOR_PRESERVE`; hand items keep the owner.
+- [ ] UNKNOWN, question 346 to the clean room: `Show` and `OnTooltipSetItem` in this function. Answer 339 has both; answer 345 has neither, and no clear for hand items. The simulator follows answer 339.
 - [ ] `IsEquippedItem()` is true only while the item that `SetInventoryItem` named is in slot 1 to 19. It is false for a link.
 - [ ] `ResetSecondaryCompareItem` and `AdvanceSecondaryCompareItem` have no visible effect and return nothing.
 - [ ] Known gaps: the stats are the host-supplied ones of [tooltip comparison](tooltip-comparison.md), in label order and not in stat-ID order. An item without supplied stats has no change rows. The rows for damage per second and sockets, and the skipped and hidden stats, are not modeled.
@@ -89,4 +90,4 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 
 - [ ] The simulator has no `required` progress items on these clients, so that `type` has no row.
 - [ ] Native item rows can show conditional lines of the item object: binding, refund time, trade time and price (with `OnTooltipAddMoney`). The simulator shows the item data only. UNKNOWN: the price and stack format.
-- [ ] `SetHyperlink`, `SetItemByID`, the trade and the mail item setters run `OnTooltipSetItem` after the tooltip shows. On Wrath `SetBagItem` does too, and `SetInventoryItem` runs no item script.
+- [ ] On Wrath `SetHyperlink`, `SetItemByID`, `SetBagItem`, the trade and the mail item setters run `OnTooltipSetItem` after the tooltip shows, and `SetInventoryItem` runs no item script.
