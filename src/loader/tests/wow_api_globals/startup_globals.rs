@@ -249,6 +249,7 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
             C_PartyInfo.DemoteAssistant("player")
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("player")) ~= false then return "party-guid-solo" end
             C_PartyInfo.InviteUnit("Anduin")
+            C_PartyInfo.InviteUnit("Jaina")
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("player")) ~= true then return "party-guid-player" end
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("party1")) ~= true then return "party-guid-member" end
             if C_PartyInfo.IsGUIDInGroup("Player-9-UNKNOWN") ~= false then return "party-guid-unknown" end
