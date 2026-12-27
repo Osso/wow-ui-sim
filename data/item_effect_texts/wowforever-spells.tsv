@@ -141,7 +141,7 @@
 2024		Restores ${455:585} health.
 2050		Heal your target for $#28s.
 2052		Heal your target for $#29s.
-2120		Calls down a pillar of fire, burning all enemies within the area for $#31s Fire damage and an additional ${$#30m*4} Fire damage over 8 sec. Only one Flamestrike can be active per Mage at a time.
+2120		Calls down a pillar of fire, burning all enemies within the area for $#30s Fire damage and an additional ${$#31m*4} Fire damage over 8 sec. Only one Flamestrike can be active per Mage at a time.
 2336		Allows you to comprehend the common language of the opposite faction for 1 hr.
 2367		Increases Strength by 4 for 1 hr.
 2370		Restores ${90:150} mana and ${90:150} health.

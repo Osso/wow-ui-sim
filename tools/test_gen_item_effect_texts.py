@@ -51,6 +51,8 @@ CSV_FILES = {
 34,"Lasts $d."
 35,"Within $a1, $A1, $rad1 and $RAD1 yards, or $a2, $a3 and $a4, every $t1 or $t2 sec."
 36,"Adds $s1%, or ${$m1/100}."
+37,"$s1 $lhit:hits; in $1s2 sec, $d $lhit:hits; ${$s1*2} $lhit:hits; $36s1 $lhit : hits;"
+38,"$lnone:many; $?s1[$37s1][$1s1] $lhit:hits;, ${3.5-2.6} $lhit:hits;, $18s1 $lhit:hits; $37a1 $lyd:yds;"
 """,
     "SpellDuration": "ID,Duration\n9,60000\n21,-1\n",
     "SpellRadius": "ID,Radius\n5,12\n6,8.5\n",
@@ -86,6 +88,7 @@ $half=$?s7[${1/2}.1][${1}]"
 19,0,0,0,1{",0" * 17}
 20,0,4,0,1{",0" * 17}
 34,0,0,21,1{",0" * 17}
+37,0,0,9,1{",0" * 17}
 36,0,0,0,1{",0" * 8},{1 << 29}{",0" * 8}
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1
@@ -126,6 +129,7 @@ $half=$?s7[${1/2}.1][${1}]"
 35,0,2,6,395,4,0,0,0,70,0,0,0,0,0
 35,0,3,179,0,4,0,0,0,80,0,0,0,0,0
 36,0,0,6,4,0,0,0,0,0,1.5,0,0,0,0
+37,0,0,3,0,1,0,0,0,0,0,0,0,0,0
 """,
 }
 
@@ -264,6 +268,19 @@ class TokenTest(unittest.TestCase):
             text = effect_text(cache)
             self.assertEqual(text.certain_text(30)[0], "Burns for 9$#?a1[ and 8][].")
             self.assertEqual(text.certain_text(31)[0], "Burns for $#?a1[9][8].")
+
+    def test_a_plural_uses_the_last_number_of_an_amount_or_an_expression(self):
+        """Clean room answer 366, f: not the number of a time or a radius."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache, "wowforever")
+            self.assertEqual(
+                text.certain_text(37)[0],
+                "1 hit in 5 sec, 1 min hits 2 hits $#1s $lhit : hits;",
+            )
+            self.assertEqual(
+                text.certain_text(38)[0],
+                "many $#?s1[1][2] $#?s1[hit][hits], 1 hit, ${90:110} hits 0 yds",
+            )
 
     def test_two_plurals_use_the_number_in_front(self):
         with tempfile.TemporaryDirectory() as cache:

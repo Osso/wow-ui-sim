@@ -30,7 +30,7 @@ from spell_amounts import CLIENTS as LEVEL_CLIENTS
 from raw_spell_texts import raw_texts, replaced_texts
 from spell_amounts import EXTRA_TICK, POWER_COEFFICIENTS, SpellAmounts, has, single
 from spell_areas import SpellAreas
-from spell_conditions import MARK, Variables, mark_conditions, variants
+from spell_conditions import MARK, Variables, branch_end, mark_conditions, variants
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -48,6 +48,10 @@ AVERAGE_CLIENTS = {"retail"}
 # VERIFIED on Retail (answer 320): the types whose limits stay exact.
 EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
 AMOUNTS = set("smoSMO")
+# VERIFIED (answer 366, f): the tokens, also in upper case, whose number selects the form of `$l`.
+NUMBERS = set("mosrxhnbuviq")
+# Stands for a number that only the simulator has.
+LATER_NUMBER = None
 RADII = {"a", "A", "rad", "RAD"}
 # A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period or a radius.
 RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smoSMOwW]|[taA](?![A-Za-z]))(\d{0,2})")
@@ -63,7 +67,7 @@ UNTIL_CANCELLED = {client: "until canceled" for client in LEVEL_CLIENTS} | {"mis
 # The start of a condition that the resolver tests: see spell_conditions.py.
 TESTED = r"\$#\?[as\d&|!]+"
 MARKED = re.compile(
-    rf"\$z|{TESTED}|\$@spell(?:name|icon)\d+|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
+    rf"\$z|\$l[^:;$]*:[^;$]*;|{TESTED}|\$@spell(?:name|icon)\d+|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
     rf"|\$\{{(?:[-+*/(),. \d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
 )
 LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
@@ -95,8 +99,8 @@ class EffectText(SpellText):
         r"\$(?:([*/])(\d+);)?(\d*)(rad|RAD|[smoatdhnuxbqeirSDMAOTU])" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spelldesc(\d+)")
-    # INFERRED: the spell in `$104316lWild Imp:Wild Imps;` has no effect on the plural.
-    PLURAL_SPELL = re.compile(r"\$\d+(?=[lL][^:;$]*:[^;]*;)")
+    # VERIFIED (answer 366, f): the client ignores the spell in `$104316lWild Imp:Wild Imps;`.
+    PLURAL_TOKEN = re.compile(r"\$\d*[lL]([^:;]*):([^;]*);")
 
     def __init__(self, tables):
         super().__init__(tables)
@@ -303,11 +307,62 @@ class EffectText(SpellText):
             self.depth += 1
             text = self.REFERENCE.sub(lambda m: self.description(int(m[1])) or m[0], text)
             self.depth -= 1
-        text = super().resolve(spell, self.PLURAL_SPELL.sub("$", text))
+        if self.level_amounts:
+            return self.GENDER.sub(r"\1", self.read(spell, text, 0)[0])
+        text = super().resolve(spell, text)
         # INFERRED: two plurals behind one number both use it.
         while (replaced := self.PLURAL.sub(self.plural, text)) != text:
             text = replaced
         return text
+
+    def read(self, spell, text, last):
+        """`text` with its values, from the left to the right, and the last number, for the next `$l`.
+        VERIFIED (answer 366, f): only an amount or another number of NUMBERS, and `${...}`, give one. The
+        number is LATER_NUMBER, or `(condition, yes, no)` behind a condition."""
+        parts, place = [], 0
+        while (start := text.find("$", place)) >= 0:
+            parts.append(text[place:start])
+            part, last, place = self.read_part(spell, text, start, last)
+            parts.append(part)
+        return "".join(parts) + text[place:], last
+
+    def read_part(self, spell, text, start, last):
+        """The value of the part at `start`, the last number behind it, and the place of its end."""
+        if text.startswith(MARK, start):
+            return self.read_branches(spell, text, start, last)
+        if found := self.EXPRESSION.match(text, start):
+            value = self.expression(spell, found)
+            return value, last if value == found[0] else printed_number(value), found.end()
+        if found := self.PLURAL_TOKEN.match(text, start):
+            return self.plural_form(spell, found, last), last, found.end()
+        if found := self.TOKEN.match(text, start):
+            value = self.token(spell, found, False)
+            if value != found[0] and found[4].lower() in NUMBERS:
+                last = token_number(found[4], self.token(spell, found, True))
+            return value, last, found.end()
+        return "$", last, start + 1
+
+    def read_branches(self, spell, text, start, last):
+        """`$#?a1[yes][no]`: each branch starts with the number in front of the condition."""
+        first = text.index("[", start)
+        second = branch_end(text, first)
+        end = branch_end(text, second)
+        yes, last_yes = self.read(spell, text[first + 1 : second - 1], last)
+        no, last_no = self.read(spell, text[second + 1 : end - 1], last)
+        condition = text[start:first]
+        last = last_yes if last_yes == last_no else (condition, last_yes, last_no)
+        return f"{condition}[{yes}][{no}]", last, end
+
+    def plural_form(self, spell, match, last):
+        """A number that only the simulator has leaves the token in the text."""
+        if last is LATER_NUMBER:
+            return f"$l{match[1]}:{match[2]};"
+        if isinstance(last, tuple):
+            condition, *numbers = last
+            yes, no = (self.plural_form(spell, match, number) for number in numbers)
+            return yes if yes == no else f"{condition}[{yes}][{no}]"
+        form = match[1] if last == 1 else match[2]
+        return self.read(spell, form.strip(), last)[0]
 
     def expression(self, spell, match):
         """VERIFIED (answers 317, 319): in 32 bits. Below 1000 `${...}.2` has two decimals and
@@ -344,6 +399,20 @@ class EffectText(SpellText):
         if self.doubts:
             return "", min(self.doubts)
         return text, "" if text else "empty"
+
+
+def printed_number(value):
+    """The number of the text of `${...}` for `$l`: the nearest whole number."""
+    digits = re.fullmatch(r"(?:\$\{)?(-?\d+(?:\.\d+)?)\}?", value)
+    return round(abs(float(digits[1]))) if digits else LATER_NUMBER
+
+
+def token_number(code, value):
+    """VERIFIED (answer 366, f): an amount with a fraction gives 2."""
+    if value.startswith("$"):
+        return LATER_NUMBER
+    size = abs(float(value))
+    return 2 if code in AMOUNTS and not is_whole(size) else round(size)
 
 
 def is_arithmetic(body):

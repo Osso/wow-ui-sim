@@ -223,6 +223,7 @@ class SpellText:
 
     EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
     PLURAL = re.compile(r"(?<![#\d])(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);")
+    GENDER = re.compile(r"\$[gG]([^:;]*):[^;]*;")
 
     def __init__(self, tables):
         self.spells = tables.by_id("Spell")
@@ -345,7 +346,7 @@ class SpellText:
         text = self.EXPRESSION.sub(lambda m: self.expression(spell, m), text)
         text = self.TOKEN.sub(lambda m: self.token(spell, m, False), text)
         text = self.PLURAL.sub(self.plural, text)
-        return re.sub(r"\$[gG]([^:;]*):[^;]*;", r"\1", text)
+        return self.GENDER.sub(r"\1", text)
 
     @staticmethod
     def plural(match):

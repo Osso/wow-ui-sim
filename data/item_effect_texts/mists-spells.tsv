@@ -37,7 +37,7 @@
 580		Summons and dismisses a rideable Timber Wolf.
 581		Summons and dismisses a rideable winter wolf.
 586		Fade out, temporarily removing all your threat$#?s55684[ and reducing all damage taken by 10%][] for 10 sec.$#?s108942[ When you Fade, you remove all movement impairing effects from yourself, and your movement speed is unhindered for 5 sec.][]
-589		A word of darkness that causes $#24s Shadow damage instantly, and an additional ${$#23o-$#24m} Shadow damage over 18 sec.
+589		A word of darkness that causes $#23s Shadow damage instantly, and an additional ${$#24o-$#23m} Shadow damage over 18 sec.
 596		A powerful prayer heals the friendly target's party members within 30 yards for $#25s.
 603		Inflicts impending doom upon the target, causing $#26o Shadow damage over 1 min. When Doom critically strikes, a Wild Imp will be summoned to attack the target.
 605		Controls a mind up to level $#27s for 30 sec. Does not work versus Mechanical beings.
@@ -3743,7 +3743,7 @@
 61067		Right Click to set out a cask of Peaked Dalaran Red that serves up to twenty-five party members.
 61122		Attempt to contact Brann Bronzebeard.
 61131		Pass yourself as a member of the Cult of the Damned. Looks out of place outside the Cathedral of Darkness.
-61247		Set up an Intravenous Healing Potion for your party. Restores $#1199o health and ${$#1198m/5*30} mana over 30 sec. Cannot be used in combat.
+61247		Set up an Intravenous Healing Potion for your party. Restores $#1198o health and ${$#1199m/5*30} mana over 30 sec. Cannot be used in combat.
 61249		Increases the healing you receive from Recuperate by 1% every 3 sec.
 61252		Increases the damage done by Maim by 100% and increases the duration of Bear Hug by 1 sec.
 61255		Reduces the cooldown of your Traps and Black Arrow by 2 seconds.
@@ -5270,10 +5270,10 @@
 100052		Clean up a stink bomb.
 100309		When you deal damage you have a chance to gain $#1519s Critical Strike for 20 sec.
 100343		Sing a festive song. Only functions during Winter Veil.
-100365		Restores $#1521o health and ${$#1520m/1*5} mana over 5 sec. Must remain seated while eating. If you spend at least 5 seconds eating you will become well fed and gain $#1409s Intellect and $#1409s Stamina for 1 hr.
-100374		Restores $#1521o health and ${$#1520m/1*5} mana over 5 sec. Must remain seated while eating. If you spend at least 5 seconds eating you will become well fed and gain $#1409s Agility and $#1409s Stamina for 1 hr.
-100376		Restores $#1521o health and ${$#1520m/1*5} mana over 5 sec. Must remain seated while eating. If you spend at least 5 seconds eating you will become well fed and gain $#1409s Spirit and $#1409s Stamina for 1 hr.
-100379		Restores $#1522o health and ${$#1520m/1*5} mana over 5 sec. Must remain seated while eating. If you spend at least 5 seconds eating you will become well fed and gain $#1409s Strength and $#1409s Stamina for 1 hr.
+100365		Restores $#1520o health and ${$#1521m/1*5} mana over 5 sec. Must remain seated while eating. If you spend at least 5 seconds eating you will become well fed and gain $#1409s Intellect and $#1409s Stamina for 1 hr.
+100374		Restores $#1520o health and ${$#1521m/1*5} mana over 5 sec. Must remain seated while eating. If you spend at least 5 seconds eating you will become well fed and gain $#1409s Agility and $#1409s Stamina for 1 hr.
+100376		Restores $#1520o health and ${$#1521m/1*5} mana over 5 sec. Must remain seated while eating. If you spend at least 5 seconds eating you will become well fed and gain $#1409s Spirit and $#1409s Stamina for 1 hr.
+100379		Restores $#1522o health and ${$#1521m/1*5} mana over 5 sec. Must remain seated while eating. If you spend at least 5 seconds eating you will become well fed and gain $#1409s Strength and $#1409s Stamina for 1 hr.
 100463		Combine 3 Pyreshell Fragments to create a Dull Pyreshell Focus.
 100464		Combine 3 Rhyolite Fragments to create a Dull Rhyolite Focus.
 100465		Combine 3 Obsidian-Flecked Chitin Fragments to create a Dull Chitinous Focus.
@@ -5377,19 +5377,19 @@
 104261		Restores $#1531o health and ${$#1532m/5*20.0} mana over 20 sec. Must remain seated while eating.
 104263		Restores $#1531o health and ${$#1532m/5*10} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1533s Strength for 1 hr.
 104266		Restores $#1531o health and ${$#1532m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1533s Intellect for 1 hr.
-104284		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s Strength for 1 hr.
-104285		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Strength for 1 hr.
+104284		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s Strength for 1 hr.
+104285		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Strength for 1 hr.
 104286		Restores $#1531o health and ${$#1532m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1533s Agility for 1 hr.
-104287		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s Agility for 1 hr.
-104288		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Agility for 1 hr.
-104289		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Intellect for 1 hr.
-104290		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s Intellect for 1 hr.
+104287		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s Agility for 1 hr.
+104288		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Agility for 1 hr.
+104289		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Intellect for 1 hr.
+104290		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s Intellect for 1 hr.
 104291		Restores $#1531o health and ${$#1532m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1533s Spirit for 1 hr.
-104292		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s Spirit for 1 hr.
-104293		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Spirit for 1 hr.
+104292		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s Spirit for 1 hr.
+104293		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Spirit for 1 hr.
 104294		Restores $#1531o health and ${$#1532m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1538s Stamina for 1 hr.
-104295		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1539s Stamina for 1 hr.
-104296		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1540s Stamina for 1 hr.
+104295		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1539s Stamina for 1 hr.
+104296		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1540s Stamina for 1 hr.
 104316		Summons 4 Wild Imps from the Twisting Nether to attack the target. The Wild Imps passive effect is disabled while Imp Swarm is on cooldown. Imp Swarm's cooldown is reduced by spell haste. Also increases Wild Imp's cooldown by 4 sec.
 104338		Permanently enchants bracers to increase mastery by $#1541s.
 104385		Permanently enchants bracers to increase dodge by $#1541s.
@@ -5423,8 +5423,8 @@
 104596		Draw a Wayward Ancestor into the staff. May move while channeling.
 104737		Throw a Spirit Bottle to smash it open and free the spirit inside.
 104895		Cover target in vile brew.
-104934		Restores $#1535o health over 20 sec. Must remain seated while eating.
-104958		Set out a Pandaren Banquet to feed up to 10 people in your raid or party. Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr.
+104934		Restores $#1534o health over 20 sec. Must remain seated while eating.
+104958		Set out a Pandaren Banquet to feed up to 10 people in your raid or party. Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr.
 104962		Lasso a Drunk Red Panda.
 105132		Increases Agility by $#1555s for 20 sec.
 105133		Increases Strength by $#1555s for 20 sec.
@@ -5435,10 +5435,10 @@
 105144		Increases maximum health by $#1557s for 15 sec. Shares cooldown with other Battlemaster's trinkets.
 105147		Use the mirror to determine whether a Suspicious Citizen is really an enemy spy.
 105174		Summons a falling meteor to strike the target and all enemies within 6 yards for $#1559s Shadowflame damage and inflicting them with Shadowflame. $@spellicon47960 $@spellname47960 Reduces movement speed by 30% and deals $#1558o Shadowflame damage over 6 sec. Generates $#?a138134[2.2][2] Demonic Fury every time it deals damage.
-105193		Set out a Great Pandaren Banquet to feed up to 25 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr.
+105193		Set out a Great Pandaren Banquet to feed up to 25 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr.
 105209		Restores $#1531o health and ${$#1532m/5*20.0} mana over 20 sec. Must remain seated while drinking.
-105221		Restores ${$#1534m/5*10} mana over 20 sec. Must remain seated while drinking. Known to cause massive headaches.
-105222		Restores $#1535o health and ${$#1534m/5*10} mana over 20 sec. Must remain seated while drinking. May induce delusions of grandeur.
+105221		Restores ${$#1535m/5*10} mana over 20 sec. Must remain seated while drinking. Known to cause massive headaches.
+105222		Restores $#1534o health and ${$#1535m/5*10} mana over 20 sec. Must remain seated while drinking. May induce delusions of grandeur.
 105228		Right click to summon and dismiss your green balloon.
 105229		Right click to summon and dismiss your yellow balloon.
 105232		Restores ${$#1560m/5*20.0} mana over 20 sec. Must remain seated while drinking.
@@ -5625,7 +5625,7 @@
 111446		Revive a Stoneplow Envoy
 111673		Dominates the target undead creature, forcing it to do your bidding. While controlled, the time between the undead minion's attacks is increased by 30% and its casting speed is slowed by 20%. Lasts up to 5 min.
 111771		Create a demonic gateway between two locations. Stepping into the gateway causes any party member to be instantly transported to the other gateway. Limit 5 charges. The portal generates one charge every 10 seconds and lasts 15 min.
-111842		Restores $#1608o health and ${$#1520m/1*5} mana over 10 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1409s Stamina and feel very healthy for 1 hr.
+111842		Restores $#1608o health and ${$#1521m/1*5} mana over 10 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1409s Stamina and feel very healthy for 1 hr.
 111860		Combine the Ace through Eight of Tigers to complete the set.
 111861		Combine the Ace through Eight of Tigers to complete the set.
 111862		Combine the Ace through Eight of Tigers to complete the set.
@@ -5690,10 +5690,10 @@
 114612		Healing herbs restore 3% health every 2 seconds for 10 sec to all grummles within 20 yards.
 114619		Intense herbs increase haste by 30% to all Burlap Trail sherpen within 20 yards for 30 sec seconds.
 114706		Blesses all targets with a holy infusion of power or curse them with the bane of all raiders.
-114726		Restores $#1618o health and ${$#1617m/5*15} mana over 15 sec. Must remain seated while eating. If you spend at least 5 seconds eating you will become well fed and gain $#1619s in a useful stat for 1 hr.
+114726		Restores $#1617o health and ${$#1618m/5*15} mana over 15 sec. Must remain seated while eating. If you spend at least 5 seconds eating you will become well fed and gain $#1619s in a useful stat for 1 hr.
 114911		When the Shaman deals direct damage or healing, 40% of that amount is copied as healing to up to 3 injured allies within 40 yards.
 114923		Places a Nether Tempest on the target which deals $#1620o Arcane damage over 12 sec. Each time Nether Tempest deals damage, an additional 50% of that damage is also dealt to a random target within 10 yards. This spell is strongest when applied to 3 or 4 targets.
-115008	h	Torpedo a distance in front of you, dealing $#1622s Nature damage to all enemies and $#?a115070[${($#1621m+($AP*.462))}][${$#1621m+($AP*.385)}] healing to all allies in your path. Chi Torpedo replaces Roll, and travels farther than Roll.
+115008	h	Torpedo a distance in front of you, dealing $#1621s Nature damage to all enemies and $#?a115070[${($#1622m+($AP*.462))}][${$#1622m+($AP*.385)}] healing to all allies in your path. Chi Torpedo replaces Roll, and travels farther than Roll.
 115027		Creates a small pool of yolk bait that attracts nearby Silver Goby.
 115029		Fill vial with Yaungol Oil.
 115037		May cause the user to see strange things. Only usable inside Stormstout Brewery.
@@ -5748,7 +5748,7 @@
 118103		Burn all villagers' corpses within an area, dealing ${9250} to ${10750} Fire damage every sec for 5 sec.
 118276		Warms the bones. Keeps the spirits up.
 118330		Creates a Pool of Harmony at the targeted destination that purifies targets of sha influence.
-118358		Restores ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while drinking.
+118358		Restores ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while drinking.
 118527		Creates a Pool of Harmony at the targeted destination that increases spell casting and attack speed of nearby allies.
 118616		Your healing and damaging spells have a chance to grant ${1398} mastery for 20 sec.
 118617		When you deal damage you have a chance to gain ${1398} mastery for 20 sec.
@@ -5931,12 +5931,12 @@
 124242		Restores $#1531o health and ${$#1532m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1654s mastery for 1 hr.
 124243		Restores $#1531o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1654s dodge for 1 hr.
 124244		Restores $#1531o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1654s hit for 1 hr.
-124245		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s expertise for 1 hr.
-124246		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s haste for 1 hr.
-124247		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s critical strike for 1 hr.
-124248		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s mastery for 1 hr.
-124249		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s dodge for 1 hr.
-124250		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s hit for 1 hr.
+124245		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s expertise for 1 hr.
+124246		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s haste for 1 hr.
+124247		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s critical strike for 1 hr.
+124248		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s mastery for 1 hr.
+124249		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s dodge for 1 hr.
+124250		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s hit for 1 hr.
 124281	h	Attempt to store the Polyformic Acid transformation for later use. Some acid is lost each time this is performed.
 124282	h	Drink to apply the Polyformic Acid transformation.
 124298	h	Drink to apply the Polyformic Acid transformation.
@@ -5957,12 +5957,12 @@
 124927		Summons Dog. Can only be used while swimming in Shelf of Mazu and Lonesome Cove.
 124960		Rig a buoy to a Full Crab Pot on the Shelf of Mazu.
 125055		Extract razor-sharp teeth from the jaw. Carefully.
-125073		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s parry for 1 hr.
-125074		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1654s parry for 1 hr.
-125107		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s hit for 1 hr.
-125109		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s expertise for 1 hr.
-125114		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s hit for 1 hr.
-125116		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s expertise for 1 hr.
+125073		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s parry for 1 hr.
+125074		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1654s parry for 1 hr.
+125107		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s hit for 1 hr.
+125109		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s expertise for 1 hr.
+125114		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s hit for 1 hr.
+125116		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s expertise for 1 hr.
 125167		Attach the charm to yourself, granting you a chance to find additional fish from pools in Pandaria for 1 hr.
 125282		Increases your Haste by $#1658s for 25 sec and sobers you up.
 125634		Right Click to summon and dismiss Nomi, your student in the Cooking Tradeskill.
@@ -5996,20 +5996,20 @@
 126478		Increases your Intellect by $#1448s for 25 sec.
 126482		When your attacks hit you have a chance to gain $#1662s haste for 20 sec.
 126484		Increases your Agility by $#1448s for 15 sec.
-126492		Set out a Banquet of the Grill to feed up to 10 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
-126494		Set out a Great Banquet of the Grill to feed up to 25 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
-126495		Set out a Banquet of the Wok to feed up to 10 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
-126496		Set out a Great Banquet of the Wok to feed up to 25 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
-126497		Set out a Banquet of the Pot to feed up to 10 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
-126498		Set out a Great Banquet of the Pot to feed up to 25 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
-126499		Set out a Banquet of the Steamer to feed up to 10 people in your raid or party. Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
-126500		Set out a Great Banquet of the Steamer to feed up to 25 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
-126501		Set out a Banquet of the Oven to feed up to 10 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
-126502		Set out a Great Banquet of the Oven to feed up to 25 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
-126503		Set out a Banquet of the Brew to feed up to 10 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr.
-126504		Set out a Great Banquet of the Brew to feed up to 25 people in your raid or party! Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr.
+126492		Set out a Banquet of the Grill to feed up to 10 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
+126494		Set out a Great Banquet of the Grill to feed up to 25 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
+126495		Set out a Banquet of the Wok to feed up to 10 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
+126496		Set out a Great Banquet of the Wok to feed up to 25 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
+126497		Set out a Banquet of the Pot to feed up to 10 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
+126498		Set out a Great Banquet of the Pot to feed up to 25 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
+126499		Set out a Banquet of the Steamer to feed up to 10 people in your raid or party. Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
+126500		Set out a Great Banquet of the Steamer to feed up to 25 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
+126501		Set out a Banquet of the Oven to feed up to 10 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
+126502		Set out a Great Banquet of the Oven to feed up to 25 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr. May benefit some more than others.
+126503		Set out a Banquet of the Brew to feed up to 10 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr.
+126504		Set out a Great Banquet of the Brew to feed up to 25 people in your raid or party! Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a stat for 1 hr.
 126519		Increases your Strength by $#1448s for 20 sec.
-126547		Set down some leftovers to feed your entire raid or party. Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec.
+126547		Set down some leftovers to feed your entire raid or party. Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec.
 126555		Charge at an enemy, inflicting $#1666s Physical damage to enemies within 8 yards and knocking them down for 2 sec.
 126586		Summon or dismiss an Icy Familiar to follow you around. Familiar will disappear when you log out.
 126587		Summon or dismiss a Fiery Familiar to follow you around. Familiar will disappear when you log out.
@@ -6112,7 +6112,7 @@
 127858		Roll an Explosive Barrel at the target, dealing $#1680s Fire Damage upon impact.
 127864		Summons a keg that you can kick around. Careful though, contents may be volatile!
 127874		Summons Shushen's Spittoon on the ground at target location for 1 min. Allies can click on the Spittoon to use it.
-127882		Restores $#1535o health and ${$#1534m/5*10} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr. Something doesn't quite seem right though...
+127882		Restores $#1534o health and ${$#1535m/5*10} mana over 20 sec. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr. Something doesn't quite seem right though...
 127890		You gain an additional $#1681s critical strike for 10 sec. This effect stacks up to 3 times.
 127926		Chance on melee and ranged critical strike to increase your attack power by $#1683s for 10 sec.
 127967		Increases dodge by $#1684s for 20 sec.
@@ -6133,16 +6133,16 @@
 128307		A very fizzy beverage. Only usable inside Stormstout Brewery.
 128308		A particularly sparkly beverage. Only usable inside Stormstout Brewery.
 128320		Summon Jin Warmbrew's Keg, which allies can use to have a drink of his ale.
-128321		Set out a Pandaren Picnic for you and your allies. Party and Raid members can use the basket to gain ${$#1534m/5*180.0} mana and $#1535o health over 20 sec.
+128321		Set out a Pandaren Picnic for you and your allies. Party and Raid members can use the basket to gain ${$#1535m/5*180.0} mana and $#1534o health over 20 sec.
 128327		Toss a mug of Iron Belly Spirits to the target to raise their spirits for 1 min.
 128328		Put Ken-Ken's Mask on a friendly target.
 128329		Plant the spear in the ground, increasing Fishing skill by 15 for anyone who remains within 15 yds. Lasts 2 min.
-128337		Restores ${$#1534m/5*20.0} mana over 20 sec and sobers you up.
+128337		Restores ${$#1535m/5*20.0} mana over 20 sec and sobers you up.
 128363		Summon a Stuffed Wolf for 2 min.
 128364		Summon a Stuffed Fox for 2 min.
 128365		Throw a bomb at the target, dealing $#1687s Fire Damage upon impact to all enemies within 6 yards.
 128366		Absorb the vast wealth of Nat's collected knowledge.
-128367		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr.
+128367		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr.
 128387		Your attacks have a chance to inflict your target with mantid poison, dealing $#1688s damage every 1.5 sec for 6 sec.
 128396		Summon a large ball of sunshine above you, which will rain smaller balls of sunshine around you for 10 sec.
 128445		When you deliver a melee or ranged critical strike, you have a chance to gain Blessing of the Celestials, increasing your Agility by $#1689s for 15 sec.
@@ -6151,7 +6151,7 @@
 128522		Your damaging attacks and abilities have a chance to grant $#1690s mastery for 20 sec.
 128525		Your damaging attacks and abilities have a chance to grant ${1258} haste for 20 sec.
 128587		Attach a special lure to your equipped fishing pole, increasing Fishing by 150 for 10 min.
-128701		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating.
+128701		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating.
 128797		Summon a remote controlled Foxicopter to fly around for 45 sec.
 128853		Your pet's attacks have a chance to deal an additional 50% damage as Nature, but no more than $#1691s.
 128887		Increases your movement speed by 10% while in Dread Wastes.
@@ -6201,19 +6201,19 @@
 130147		Cooking skill increased by 10.
 130170		Plant a Spring Blossom Sapling.
 130359		Restores $#1693o health and ${$#46m/5*10} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1694s Intellect for 1 hr.
-130360		Restores $#1696o health and ${$#1695m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1697s Intellect for 1 hr.
-130361		Restores $#1699o health and ${$#1698m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#596s Intellect for 1 hr.
-130362		Restores $#1701o health and ${$#1700m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#615s Intellect for 1 hr.
-130363		Restores $#1703o health and ${$#1702m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#694s Intellect for 1 hr.
-130364		Restores $#1705o health and ${$#1704m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#700s Intellect for 1 hr.
-130365		Restores $#1707o health and ${$#1706m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1407s Intellect for 1 hr.
+130360		Restores $#1695o health and ${$#1696m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1697s Intellect for 1 hr.
+130361		Restores $#1698o health and ${$#1699m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#596s Intellect for 1 hr.
+130362		Restores $#1700o health and ${$#1701m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#615s Intellect for 1 hr.
+130363		Restores $#1702o health and ${$#1703m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#694s Intellect for 1 hr.
+130364		Restores $#1704o health and ${$#1705m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#700s Intellect for 1 hr.
+130365		Restores $#1706o health and ${$#1707m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1407s Intellect for 1 hr.
 130366		Restores $#1693o health and ${$#46m/5*10} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1694s Agility for 1 hr.
-130367		Restores $#1696o health and ${$#1695m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1697s Agility for 1 hr.
-130368		Restores $#1699o health and ${$#1698m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#596s Agility for 1 hr.
-130369		Restores $#1701o health and ${$#1700m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#615s Agility for 1 hr.
-130370		Restores $#1703o health and ${$#1702m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#694s Agility for 1 hr.
-130371		Restores $#1705o health and ${$#1704m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#700s Agility for 1 hr.
-130372		Restores $#1707o health and ${$#1706m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1407s Agility for 1 hr.
+130367		Restores $#1695o health and ${$#1696m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1697s Agility for 1 hr.
+130368		Restores $#1698o health and ${$#1699m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#596s Agility for 1 hr.
+130369		Restores $#1700o health and ${$#1701m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#615s Agility for 1 hr.
+130370		Restores $#1702o health and ${$#1703m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#694s Agility for 1 hr.
+130371		Restores $#1704o health and ${$#1705m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#700s Agility for 1 hr.
+130372		Restores $#1706o health and ${$#1707m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1407s Agility for 1 hr.
 130373		Call in an airstrike on a target of interest in Twinspire Keep.
 130415		Fire a flare at the Thunder Hold Munitions to destroy them!
 130469		Fire at a Horde War Wagon to blow it up. 30 yd range.
@@ -6612,21 +6612,21 @@
 144486		Reveal the hidden family linked to this stone.
 144528		Unlock a Timeless Chest.
 144787		Drape Moonfang's pelt over your head or helmet.
-144959		Restores $#1535o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr.
-144960		Restores $#1535o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s in a useful stat for 1 hr.
+144959		Restores $#1534o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr.
+144960		Restores $#1534o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s in a useful stat for 1 hr.
 145108		Every 5 sec, heals you for 5% of your maximum health. If you are at full health, the most injured nearby ally will be healed instead.
 145133		Summons and dismisses a rideable Moonfang. This mount's speed changes depending on your Riding skill.
-145166		Set out a Noodle Cart to sell Noodle Soup! Each Noodle Soup restores $#1535o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a useful stat for 1 hr.
-145169		Set out a Deluxe Noodle Cart to sell Deluxe Noodle Soup! Each Deluxe Noodle Soup restores $#1535o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr.
-145196		Set out a Pandaren Treasure Noodle Cart to sell Pandaren Treasure Noodle Soup! Each Pandaren Treasure Noodle Soup restores $#1535o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s in a useful stat for 1 hr.
+145166		Set out a Noodle Cart to sell Noodle Soup! Each Noodle Soup restores $#1534o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a useful stat for 1 hr.
+145169		Set out a Deluxe Noodle Cart to sell Deluxe Noodle Soup! Each Deluxe Noodle Soup restores $#1534o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1536s in a useful stat for 1 hr.
+145196		Set out a Pandaren Treasure Noodle Cart to sell Pandaren Treasure Noodle Soup! Each Pandaren Treasure Noodle Soup restores $#1534o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s in a useful stat for 1 hr.
 145205		Grow a magical mushroom with 5 health at the target ally's location. After 6 sec, the mushroom will become invisible. The mushroom grows larger as it accumulates healing power from 100% of overhealing done by your Rejuvenation, up to a maximum of 200% of your health in bonus healing. Recasting Wild Mushroom will move the Mushroom without losing this accumulated healing. Wild Mushroom: Bloom can consume your Mushroom to heal nearby allies. Only 1 mushroom can be placed at a time.
 145255		Assume the aspect of Moonfang for 10 min.
-145266		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Agility for 1 hr.
-145267		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Intellect for 1 hr.
-145300		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s mastery for 1 hr.
-145301		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Spirit for 1 hr.
-145302		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1540s Stamina for 1 hr.
-145303		Restores $#1535o health and ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Strength for 1 hr.
+145266		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Agility for 1 hr.
+145267		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Intellect for 1 hr.
+145300		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s mastery for 1 hr.
+145301		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Spirit for 1 hr.
+145302		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1540s Stamina for 1 hr.
+145303		Restores $#1534o health and ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1537s Strength for 1 hr.
 145333		Use this bowl gather up sloshes of brew in the Great Wheel room of Stormstout Brewery.
 145430		Teleport yourself to the Timeless Isle.
 145727		Calls down a pillar of fire, burning all enemies within the area for $#1776s Fire damage and an additional $#1777o Fire damage over 8 sec.
@@ -6703,28 +6703,28 @@
 148626		Summons a ridable but uncontrollable Furious Ashhide Mushan. This is a very, VERY fast mount.
 148627		Place a Warning Sign that lasts for 1 min. A message can be carved into the sign, causing it to last for 1 hr and making it visible to other players.
 148684		Right click to summon and dismiss your Sky Lantern.
-148720		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s dodge for 1 hr.
-148727		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s hit for 1 hr.
+148720		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s dodge for 1 hr.
+148727		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s hit for 1 hr.
 148732		Pour the brew onto the ground, summoning a Spectral Brewmaster to fight for you for 10 min.
 148733		Pour the brew onto the ground, summoning a Spectral Windwalker to fight for you for 10 min.
 148734		Pour the brew onto the ground, summoning a Spectral Mistweaver to fight for you for 10 min.
-148744		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s parry for 1 hr.
-148745		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s haste for 1 hr.
-148747		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s expertise for 1 hr.
-148749		Restores $#1535o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s critical strike for 1 hr.
+148744		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s parry for 1 hr.
+148745		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s haste for 1 hr.
+148747		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s expertise for 1 hr.
+148749		Restores $#1534o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1655s critical strike for 1 hr.
 148773		Ride the glider, reducing your falling speed for 2 min.
-148922		Reduces inebriation and restores ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while drinking.
-148961		Restores ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while drinking.
-148995		Restores ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while drinking.
-148996		Restores ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while drinking.
-148997		Restores ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while drinking.
-149000		Restores ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while drinking.
-149006		Restores ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while drinking.
-149009		Restores ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while drinking.
-149012		Restores $#1535o health over 20 sec. Must remain seated while drinking.
+148922		Reduces inebriation and restores ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while drinking.
+148961		Restores ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while drinking.
+148995		Restores ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while drinking.
+148996		Restores ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while drinking.
+148997		Restores ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while drinking.
+149000		Restores ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while drinking.
+149006		Restores ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while drinking.
+149009		Restores ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while drinking.
+149012		Restores $#1534o health over 20 sec. Must remain seated while drinking.
 149023		A surprisingly potent alcoholic beverage.
-149024		Restores ${$#1534m/5*20.0} mana over 20 sec. Must remain seated while drinking.
-149026		Restores $#1535o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a useful stat for 1 hr.
+149024		Restores ${$#1535m/5*20.0} mana over 20 sec. Must remain seated while drinking.
+149026		Restores $#1534o health and $#1775s mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1533s in a useful stat for 1 hr.
 149087		Combine three Sha Crystal Fragments into a Sha Crystal.
 149222		Contains one Enduring Elixir of Wisdom.
 149223		Contains five Enduring Elixirs of Wisdom.

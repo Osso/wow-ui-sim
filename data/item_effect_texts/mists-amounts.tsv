@@ -20,8 +20,8 @@
 20	mists	coefficient=0.40000000596 variance=0.25 curve=SpellScaling.Unknown2 max=1
 21	mists	coefficient=0.80000001192 variance=0.25 curve=SpellScaling.Unknown2 max=3
 22	mists	coefficient=0.53200000525 variance=0.25 curve=SpellScaling.Unknown2 max=12
-23	mists	coefficient=0.74299997091 curve=SpellScaling.Priest sp=0.365999997 schools=32 ticks=7
-24	mists	coefficient=0.74299997091 curve=SpellScaling.Priest sp=0.365999997 schools=32
+23	mists	coefficient=0.74299997091 curve=SpellScaling.Priest sp=0.365999997 schools=32
+24	mists	coefficient=0.74299997091 curve=SpellScaling.Priest sp=0.365999997 schools=32 ticks=7
 25	mists	coefficient=8.2799987793 variance=0.0549999997 curve=SpellScaling.Priest cast=2500,2500,20 sp=0.838 heal=1
 26	mists	coefficient=0.9375 curve=SpellScaling.Warlock sp=0.9375 schools=32 ticks=4
 27	level	low=4 high=4 per=1 base=1
@@ -1192,8 +1192,8 @@
 1195	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=80 cast=1500,1500,20
 1196	mists	coefficient=0.5339999795 curve=Superior_0 level=item
 1197	mists	coefficient=16.85400009155 variance=0.10000000149 curve=Superior_0 level=item
-1198	mists	coefficient=0.11999999732 curve=SpellScaling.Unknown2 max=70
-1199	mists	coefficient=0.13889999688 curve=SpellScaling.Unknown2 max=70 ticks=6
+1198	mists	coefficient=0.13889999688 curve=SpellScaling.Unknown2 max=70 ticks=6
+1199	mists	coefficient=0.11999999732 curve=SpellScaling.Unknown2 max=70
 1200	mists	coefficient=3.35100007057 curve=SpellScaling.Shaman sp=0.338999987 heal=1
 1201	mists	coefficient=1.58299994469 curve=SpellScaling.Shaman sp=0.159999996 heal=1 ticks=6
 1202	mists	coefficient=1.58599996567 curve=Superior_0 level=item
@@ -1514,8 +1514,8 @@
 1517	mists	coefficient=2.79500007629 curve=Superior_0 level=item
 1518	mists	coefficient=1.6779999733 curve=Superior_0 level=item
 1519	mists	coefficient=1.48699998856 curve=Superior_0 level=item
-1520	mists	coefficient=0.23999999464 curve=SpellScaling.Unknown2 max=80
-1521	mists	coefficient=1.20000004768 curve=SpellScaling.Unknown2 max=80 ticks=1
+1520	mists	coefficient=1.20000004768 curve=SpellScaling.Unknown2 max=80 ticks=1
+1521	mists	coefficient=0.23999999464 curve=SpellScaling.Unknown2 max=80
 1522	mists	coefficient=1.20000004768 curve=SpellScaling.Unknown2 max=80 cast=1500,3000,20 ticks=1
 1523	mists	coefficient=5.83099985123 curve=Superior_0 level=item
 1524	mists	coefficient=1.82799994946 variance=0.07999999821 curve=SpellScaling.Mage ap=0.449999988 defense=2
@@ -1528,8 +1528,8 @@
 1531	mists	coefficient=0.16666600108 curve=SpellScaling.Unknown2 max=85 ticks=4
 1532	mists	coefficient=0.16666699946 curve=SpellScaling.Unknown2 max=85
 1533	mists	coefficient=0.49099999666 curve=SpellScaling.Unknown1 max=85
-1534	mists	coefficient=0.25 curve=SpellScaling.Unknown2 max=85
-1535	mists	coefficient=0.25 curve=SpellScaling.Unknown2 max=85 ticks=4
+1534	mists	coefficient=0.25 curve=SpellScaling.Unknown2 max=85 ticks=4
+1535	mists	coefficient=0.25 curve=SpellScaling.Unknown2 max=85
 1536	mists	coefficient=0.54000002146 curve=SpellScaling.Unknown1 max=85
 1537	mists	coefficient=0.58899998665 curve=SpellScaling.Unknown1 max=85
 1538	mists	coefficient=0.73699998856 curve=SpellScaling.Unknown1 max=85
@@ -1611,12 +1611,12 @@
 1614	mists	coefficient=9.52900028229 variance=0.20000000298 curve=SpellScaling.Paladin sp=0.962000012 heal=1
 1615	mists	coefficient=14.13099956512 variance=0.20000000298 curve=SpellScaling.Paladin sp=1.42799997 heal=1
 1616	mists	coefficient=9.52900028229 variance=0.20000000298 curve=SpellScaling.Paladin sp=0.962000012 schools=2
-1617	mists	coefficient=0.30000001192 curve=SpellScaling.Unknown2 max=85
-1618	mists	coefficient=0.41999998689 curve=SpellScaling.Unknown2 max=85 ticks=3
+1617	mists	coefficient=0.41999998689 curve=SpellScaling.Unknown2 max=85 ticks=3
+1618	mists	coefficient=0.30000001192 curve=SpellScaling.Unknown2 max=85
 1619	mists	coefficient=0.34999999404 curve=SpellScaling.Unknown1
 1620	mists	coefficient=0.31220000982 curve=SpellScaling.Mage sp=0.243599996 schools=64 ticks=12
-1621	mists	coefficient=7.67999982834 curve=SpellScaling.Monk
-1622	mists	coefficient=1.88999998569 variance=0.15000000596 curve=SpellScaling.Monk ap=0.555999994 defense=1
+1621	mists	coefficient=1.88999998569 variance=0.15000000596 curve=SpellScaling.Monk ap=0.555999994 defense=1
+1622	mists	coefficient=7.67999982834 curve=SpellScaling.Monk
 1623	mists	coefficient=2.06999897957 curve=SpellScaling.Monk sp=0.107000001 heal=1
 1624	mists	coefficient=1.47500002384 variance=0.24199999869 curve=SpellScaling.Monk nerf=0.87999999523 nerf_level=80 ap=0.362599999 defense=1
 1625	mists	coefficient=0.47499999404 variance=0.24199999869 curve=SpellScaling.Monk nerf=0.87999999523 nerf_level=80 ap=0.162599996 defense=1 ticks=4
@@ -1686,19 +1686,19 @@
 1692	mists	coefficient=4.59639978409 curve=Superior_0 level=item cast=0,3000,20
 1693	mists	coefficient=0.25 curve=SpellScaling.Unknown2 max=20 ticks=4
 1694	mists	coefficient=0.71399998665 curve=SpellScaling.Unknown1 max=20
-1695	mists	coefficient=0.2173999995 curve=SpellScaling.Unknown2 max=30
-1696	mists	coefficient=0.2173999995 curve=SpellScaling.Unknown2 max=30 ticks=4
+1695	mists	coefficient=0.2173999995 curve=SpellScaling.Unknown2 max=30 ticks=4
+1696	mists	coefficient=0.2173999995 curve=SpellScaling.Unknown2 max=30
 1697	mists	coefficient=0.75 curve=SpellScaling.Unknown1 max=30
-1698	mists	coefficient=0.22730000317 curve=SpellScaling.Unknown2 max=40
-1699	mists	coefficient=0.22730000317 curve=SpellScaling.Unknown2 max=40 ticks=4
-1700	mists	coefficient=0.23860000074 curve=SpellScaling.Unknown2 max=50
-1701	mists	coefficient=0.36930000782 curve=SpellScaling.Unknown2 max=50 ticks=4
-1702	mists	coefficient=0.20450000465 curve=SpellScaling.Unknown2 max=60
-1703	mists	coefficient=0.21310000122 curve=SpellScaling.Unknown2 max=60 ticks=4
-1704	mists	coefficient=0.18054999411 curve=SpellScaling.Unknown2 max=70
-1705	mists	coefficient=0.26390001178 curve=SpellScaling.Unknown2 max=70 ticks=4
-1706	mists	coefficient=0.11249999702 curve=SpellScaling.Unknown2 max=80
-1707	mists	coefficient=0.16875000298 curve=SpellScaling.Unknown2 max=80 ticks=4
+1698	mists	coefficient=0.22730000317 curve=SpellScaling.Unknown2 max=40 ticks=4
+1699	mists	coefficient=0.22730000317 curve=SpellScaling.Unknown2 max=40
+1700	mists	coefficient=0.36930000782 curve=SpellScaling.Unknown2 max=50 ticks=4
+1701	mists	coefficient=0.23860000074 curve=SpellScaling.Unknown2 max=50
+1702	mists	coefficient=0.21310000122 curve=SpellScaling.Unknown2 max=60 ticks=4
+1703	mists	coefficient=0.20450000465 curve=SpellScaling.Unknown2 max=60
+1704	mists	coefficient=0.26390001178 curve=SpellScaling.Unknown2 max=70 ticks=4
+1705	mists	coefficient=0.18054999411 curve=SpellScaling.Unknown2 max=70
+1706	mists	coefficient=0.16875000298 curve=SpellScaling.Unknown2 max=80 ticks=4
+1707	mists	coefficient=0.11249999702 curve=SpellScaling.Unknown2 max=80
 1708	mists	coefficient=0.06666599959 curve=SpellScaling.Unknown2 max=85 ticks=6
 1709	mists	coefficient=0.01666600071 curve=SpellScaling.Unknown2 max=85 ticks=6
 1710	mists	coefficient=0.31600001454 variance=0.15000000596 curve=SpellScaling.Priest sp=0.143000007 schools=2
