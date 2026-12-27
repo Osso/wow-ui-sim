@@ -104,9 +104,16 @@ const HAS_RETAIL_SPELLS: bool = cfg!(any(feature = "client-retail", feature = "c
 
 #[test]
 fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
-    let mut rows = vec![
-        "{23227, 'Swift Palomino', 132261, 'Summons and dismisses a rideable Swift Palomino.'}",
-    ];
+    // The text of the item spell of Era and Anniversary has a second sentence.
+    let speed = if cfg!(vanilla_client_api) {
+        " This is a very fast mount."
+    } else {
+        ""
+    };
+    let palomino = format!(
+        "{{23227, 'Swift Palomino', 132261, 'Summons and dismisses a rideable Swift Palomino.{speed}'}}"
+    );
+    let mut rows = vec![palomino.as_str()];
     if HAS_RETAIL_SPELLS {
         rows.extend([
             "{171851, 'Garn Nighthowl', 132224, 'Summons and dismisses your Garn Nighthowl.'}",
@@ -572,6 +579,8 @@ fn test_get_spell_description_resolves_consecration_dmg_expression() {
         !desc.contains("$<dmg>") && !desc.contains("${"),
         "Consecration should not expose raw expression placeholders, got: {desc}"
     );
+    // Era and Anniversary have only the Retail text, and their spell has no second effect.
+    #[cfg(not(vanilla_client_api))]
     assert!(
         desc.contains("Limit 1."),
         "Consecration should use its area-trigger limit value, got: {desc}"
@@ -872,12 +881,8 @@ fn test_is_spell_passive_returns_false_for_zero_id() {
 #[test]
 fn test_is_self_buff_true_for_self_target_spell() {
     let env = env();
-    // Keen Edge, or Divine Shield on Forever and the Classic clients: implicit_target=1 (self).
-    let spell = if cfg!(any(classic_client_api, feature = "client-wowforever")) {
-        642
-    } else {
-        1272138
-    };
+    // Keen Edge on Retail and PTR, or Divine Shield: implicit_target=1 (self).
+    let spell = if HAS_RETAIL_SPELLS { 1272138 } else { 642 };
     let result: bool = env
         .eval(&format!("return C_Spell.IsSelfBuff({spell})"))
         .unwrap();

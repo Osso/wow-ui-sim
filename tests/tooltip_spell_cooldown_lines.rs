@@ -26,6 +26,10 @@ const INSTANT: &str = if cfg!(any(
 fn env() -> WowLuaEnv {
     let env = crate::common::env_with_tooltip_data();
     env.exec(&format!("A_Admin.SetManualClock({NOW})")).unwrap();
+    // The stock GlobalStrings.lua:6919 of Wrath is not loaded here.
+    #[cfg(feature = "client-wrath")]
+    env.exec(&format!("SPELL_CAST_TIME_INSTANT = '{INSTANT}'"))
+        .unwrap();
     env
 }
 

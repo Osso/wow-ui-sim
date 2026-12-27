@@ -508,15 +508,23 @@ fn a_button_of_an_item_that_stays_shows_no_count() {
 fn a_macro_slot_counts_and_cools_its_item() {
     let env = env();
     env.state().borrow_mut().macros.clear();
+    // The icon argument of Wrath is an index of the icon list.
+    let icon = if cfg!(feature = "client-wrath") {
+        1
+    } else {
+        134_400
+    };
     run(
         &env,
-        r##"
+        &format!(
+            r##"
         A_Admin.ClearActionSlot(1)
-        local id = CreateMacro("Drink", 134400, "#showtooltip item:118")
+        local id = CreateMacro("Drink", {icon}, "#showtooltip item:118")
         A_Admin.SetMacroActionSlot(1, id)
         assert(C_ActionBar.IsConsumableAction(1) and C_ActionBar.IsStackableAction(1))
         check(C_ActionBar.GetActionDisplayCount(1), "5")
-        "##,
+        "##
+        ),
     );
     event_log::take(&env);
     run(&env, "C_Container.UseContainerItem(0, 2)");
@@ -607,6 +615,8 @@ fn an_item_with_a_mount_spell_mounts_the_player() {
         r#"
         A_Admin.AddBagItem(0, 3, 18776, 1)
         C_Container.UseContainerItem(0, 3)
+        -- The item binds when it is used.
+        C_Item.ConfirmBindOnUse()
         assert(not IsMounted())
         A_Admin.AdvanceTime(5)
         "#,

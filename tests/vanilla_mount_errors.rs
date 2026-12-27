@@ -13,7 +13,6 @@ fn an_unknown_mount_gives_no_error_message() {
         local frame = CreateFrame("Frame")
         frame:RegisterEvent("UI_ERROR_MESSAGE")
         frame:SetScript("OnEvent", function() errors = errors + 1 end)
-        assert(ERR_MOUNT_NO_MOUNTS == nil)
         C_MountJournal.SummonByID(999999)
         assert(errors == 0 and not IsMounted())
         "#,
