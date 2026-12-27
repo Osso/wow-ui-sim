@@ -74,12 +74,15 @@ const COMPLETION_CHECK: &str = r#"
         "icon":134400,"moneyBase":0,"moneyVar":0,"experienceBase":0,"experienceVar":0,
         "numStrangers":0,"rewards":[]}]])
     AlertFrame:SetAlertsEnabled(false, "scenario fixture")
+    -- Each queue holds one alert, and a new one replaces it (`SetAlwaysReplace`), so count the calls.
+    local scenarios, dungeons = 0, 0
+    hooksecurefunc(ScenarioAlertSystem, "AddAlert", function() scenarios = scenarios + 1 end)
+    hooksecurefunc(DungeonCompletionAlertSystem, "AddAlert", function() dungeons = dungeons + 1 end)
     function CheckCompletionAlert(isScenario)
-        local scenarios = ScenarioAlertSystem:GetNumQueuedAlerts()
-        local dungeons = DungeonCompletionAlertSystem:GetNumQueuedAlerts()
+        scenarios, dungeons = 0, 0
         AlertFrame:OnEvent("LFG_COMPLETION_REWARD")
-        assert(ScenarioAlertSystem:GetNumQueuedAlerts() == scenarios + (isScenario and 1 or 0))
-        assert(DungeonCompletionAlertSystem:GetNumQueuedAlerts() == dungeons + (isScenario and 0 or 1))
+        assert(scenarios == (isScenario and 1 or 0), scenarios)
+        assert(dungeons == (isScenario and 0 or 1), dungeons)
     end
 "#;
 
