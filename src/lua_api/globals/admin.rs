@@ -1043,7 +1043,7 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     };
     #[cfg(feature = "retail-12-1-5")]
     let b = crate::c_api::journal_collected::register_dragonriding_admin(b)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(lfg_completion_api)]
     let b = super::real::lfg_completion::register_admin(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = crate::c_api::c_client_scene::register_admin(b)?;

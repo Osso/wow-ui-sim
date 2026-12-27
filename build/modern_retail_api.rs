@@ -16,6 +16,7 @@ pub fn emit() {
     emit_chat_lockdown_api();
     emit_collections_api();
     emit_scenario_api();
+    emit_lfg_completion_api();
     emit_black_market_api();
     emit_local_channel_api();
     emit_client_map_tables();
@@ -61,6 +62,18 @@ fn emit_collections_api() {
         println!("cargo:rerun-if-env-changed={variable}");
         if std::env::var_os(variable).is_some() {
             println!("cargo:rustc-cfg=collections_api");
+        }
+    }
+}
+
+/// Clients that take a received dungeon completion and a vote to remove a player.
+fn emit_lfg_completion_api() {
+    println!("cargo:rustc-check-cfg=cfg(lfg_completion_api)");
+    for feature in ["RETAIL_12_1_5", "CLIENT_MISTS"] {
+        let variable = format!("CARGO_FEATURE_{feature}");
+        println!("cargo:rerun-if-env-changed={variable}");
+        if std::env::var_os(variable).is_some() {
+            println!("cargo:rustc-cfg=lfg_completion_api");
         }
     }
 }

@@ -249,7 +249,7 @@ pub(crate) mod lfd_deserter;
 pub mod lfd_lock_requests;
 pub(crate) mod lfd_role_restrictions;
 pub(crate) mod lfd_role_shortage;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(lfg_completion_api)]
 pub(crate) mod lfg_completion;
 pub mod lfg_ready_check;
 pub mod lfg_role_check;
