@@ -21,7 +21,7 @@ Added a post-load workaround that creates a tooltip `NineSlice` only after Blizz
 
 Changed the Rust tooltip renderer to draw its fallback background only when the tooltip frame does **not** already expose a `NineSlice` child.
 
-Follow-up: that ownership check must only suppress the fallback border/shell. The tooltip frame still emits a center-only black fill when Lua owns the `NineSlice`, because `GameTooltip.NineSlice` can exist before the simulator has a renderable opaque center texture. Without that fill, underlying UI text can show through the tooltip body.
+Follow-up (2026-12-27): the center-only black fill that the tooltip frame drew over a Lua-owned `NineSlice` is gone. It was drawn after the direct textures of the tooltip and hid them. The stock `NineSlice.Center` is the background. The order is: center, textures, texts. A toplevel tooltip needed one more repair: its slot must not go before its raised group ([toplevel render groups](../../specs/toplevel-render-groups.md)).
 
 ## 2026-05-18 ElvUI direct tooltip skin regions
 
@@ -39,7 +39,7 @@ After the direct-region ordering fix, ElvUI item tooltips could still show text 
 
 - `cargo test --test tooltip_text` passes, including `test_tooltip_nineslice_child_accessible`
 - `iced_app::tooltip::tests::tooltip_renderer_skips_fallback_background_when_lua_nineslice_exists` passes
-- `iced_app::tooltip::tests::tooltip_renderer_keeps_opaque_center_when_lua_nineslice_exists` passes
+- `tests/tooltip_draw_order.rs` draws `GameTooltip` and `ItemRefTooltip` and reads the pixels of center, texture and text
 - `state_render_buckets::tests::tooltip_texture_regions_render_before_internal_text_emitter` passes
 - `iced_app::tooltip::tooltip_tests::tooltip_renderer_scales_text_with_effective_scale` passes
 - Full-addon Mists screenshot repro with `GameTooltip:SetInventoryItem("player", 1)` shows the ElvUI tooltip text above the skinned tooltip body.

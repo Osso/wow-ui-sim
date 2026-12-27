@@ -297,14 +297,14 @@ fn tooltip_text_segment_renders(row: &TooltipRow<'_>, alpha: f32) -> Vec<Tooltip
 
 /// Emit quads for a GameTooltip frame: background, border, and text lines.
 pub fn build_tooltip_quads(
-    mut tooltip: TooltipRender<'_>,
+    tooltip: TooltipRender<'_>,
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
 ) {
     let data = tooltip.tooltip_data.and_then(|map| map.get(&tooltip.id));
     let Some(data) = data else { return };
 
-    if !tooltip.has_backdrop {
-        emit_default_background(&mut tooltip);
+    if tooltip.draw_background && !tooltip.has_backdrop {
+        emit_tooltip_background(tooltip.batch, tooltip.bounds, tooltip.eff_alpha);
     }
 
     let Some((font_sys, glyph_atlas)) = text_ctx else {
@@ -318,14 +318,6 @@ pub fn build_tooltip_quads(
     emit_tooltip_lines(&mut text_renderer, data, tooltip.bounds, tooltip.eff_scale);
 }
 
-fn emit_default_background(tooltip: &mut TooltipRender<'_>) {
-    if tooltip.draw_background {
-        emit_tooltip_background(tooltip.batch, tooltip.bounds, tooltip.eff_alpha);
-    } else {
-        emit_tooltip_center_fill(tooltip.batch, tooltip.bounds, tooltip.eff_alpha);
-    }
-}
-
 /// Render tooltip background: nine-slice border with black fill, or solid fallback.
 fn emit_tooltip_background(batch: &mut QuadBatch, bounds: Rectangle, alpha: f32) {
     if let Some(ns) = tooltip_nine_slice() {
@@ -334,25 +326,6 @@ fn emit_tooltip_background(batch: &mut QuadBatch, bounds: Rectangle, alpha: f32)
     } else {
         batch.push_solid(bounds, [0.0, 0.0, 0.0, alpha]);
         batch.push_border(bounds, 1.0, [0.6, 0.5, 0.15, alpha]);
-    }
-}
-
-fn emit_tooltip_center_fill(batch: &mut QuadBatch, bounds: Rectangle, alpha: f32) {
-    let center_color = [0.0, 0.0, 0.0, alpha];
-    let Some(ns) = tooltip_nine_slice() else {
-        batch.push_solid(bounds, center_color);
-        return;
-    };
-
-    let x = bounds.x + ns.corner_tl.width;
-    let y = bounds.y + ns.corner_tl.height;
-    let width = bounds.width - ns.corner_tl.width - ns.corner_tr.width;
-    let height = bounds.height - ns.corner_tl.height - ns.corner_bl.height;
-    if width > 0.0 && height > 0.0 {
-        batch.push_solid(
-            Rectangle::new(Point::new(x, y), Size::new(width, height)),
-            center_color,
-        );
     }
 }
 

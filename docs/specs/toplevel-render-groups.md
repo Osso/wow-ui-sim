@@ -30,6 +30,7 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 ## Tests asserting this spec
 
 - `tests/toplevel_render_groups.rs` — controlled native matrix, transitions, tooltip-owner independence and grouped visibility.
+- `tests/tooltip_draw_order.rs` — pixels of center, texture and text in the stock `GameTooltip` and `ItemRefTooltip`.
 - `tests/spellbook.rs` — actual Blizzard panel and reproduced addon overlay render boundary.
 - `src/lua_api/state_render_tests.rs` — existing active show-order, nested selection and ordinary Raise boundaries.
 - `tests/frame_level.rs` — existing ordinary Raise/Lower and raw-level behavior.
