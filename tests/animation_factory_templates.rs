@@ -371,6 +371,42 @@ fn animation_templates_apply_flipbook_properties_without_changing_requested_type
     .unwrap();
 }
 
+/// A plain Animation has no method for the attributes of the other types.
+#[test]
+fn a_plain_animation_takes_only_the_common_attributes_of_a_typed_template() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(
+        &env,
+        r#"<Ui>
+      <Alpha name="FactoryPlainAlpha" virtual="true" duration="2" fromAlpha="0" toAlpha="1"/>
+      <Translation name="FactoryPlainTranslation" virtual="true" duration="2" offsetX="5" offsetY="6"/>
+      <TextureCoordTranslation name="FactoryPlainCoord" virtual="true" duration="2" offsetX="1" offsetY="1"/>
+      <Scale name="FactoryPlainScale" virtual="true" duration="2" fromScaleX="1" fromScaleY="1"
+         toScaleX="2" toScaleY="2"><Origin point="TOP"/></Scale>
+      <Rotation name="FactoryPlainRotation" virtual="true" duration="2" degrees="90"/>
+      <VertexColor name="FactoryPlainColor" virtual="true" duration="2">
+        <StartColor r="1" g="0" b="0"/><EndColor r="0" g="1" b="0"/>
+      </VertexColor>
+      <Path name="FactoryPlainPath" virtual="true" duration="2" curve="SMOOTH">
+        <ControlPoints><ControlPoint offsetX="1" offsetY="2"/></ControlPoints>
+      </Path>
+    </Ui>"#,
+    );
+    env.exec(
+        r#"
+      local g = CreateFrame("Frame"):CreateAnimationGroup()
+      for _, kind in ipairs({ "Alpha", "Translation", "Coord", "Scale", "Rotation", "Color", "Path" }) do
+        local plain = g:CreateAnimation(nil, nil, "FactoryPlain" .. kind)
+        assert(plain:GetObjectType() == "Animation" and plain:GetDuration() == 2, kind)
+      end
+      local x, y = g:CreateAnimation("Translation", nil, "FactoryPlainTranslation"):GetOffset()
+      assert(x == 5 and y == 6)
+      assert(g:CreateAnimation("Rotation", nil, "FactoryPlainRotation"):GetDegrees() == 90)
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn animation_template_registry_is_cleared_for_a_new_environment() {
     {
