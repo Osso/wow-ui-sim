@@ -167,12 +167,14 @@ mod tests {
         };
 
         assert_eq!(
-            text.key_values.as_ref().unwrap().values[0].key,
-            "anchorSpacing"
+            text.key_values.as_ref().unwrap().values[0].key.as_deref(),
+            Some("anchorSpacing")
         );
         assert_eq!(
-            texture.key_values.as_ref().unwrap().values[0].key,
-            "layoutIndex"
+            texture.key_values.as_ref().unwrap().values[0]
+                .key
+                .as_deref(),
+            Some("layoutIndex")
         );
     }
 
