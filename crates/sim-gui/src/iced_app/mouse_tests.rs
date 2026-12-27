@@ -166,30 +166,6 @@ fn mists_main_menu_micro_button_click_opens_game_menu() {
     assert!(shown, "MainMenuMicroButton click should open GameMenuFrame");
 }
 
-#[cfg(feature = "client-mists")]
-fn load_blizzard_game_ui_for_mouse_test(app: &App) {
-    use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
-
-    let env = app.env.borrow();
-    env.set_screen_mode(ScreenKind::Game);
-
-    if let Some(framexml_toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
-        load_addon(&env.loader_env(), &framexml_toc).expect("FrameXML should load");
-    }
-
-    let addons_dir = wow_ui_sim::client_profile::blizzard_ui_addons_dir();
-    let addons = discover_blizzard_addons_for_screen(&addons_dir, ScreenKind::Game);
-    for (name, toc_path) in addons {
-        load_addon(&env.loader_env(), &toc_path)
-            .unwrap_or_else(|err| panic!("{name} should load: {err}"));
-        if name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
-    }
-
-    env.apply_post_load_workarounds();
-    wow_ui_sim::startup::settle_headless_startup(&env);
-}
 #[test]
 fn mouse_wheel_dispatch_requires_frame_mouse_wheel_enabled() {
     let mut app = build_test_app(ScreenKind::Game);
