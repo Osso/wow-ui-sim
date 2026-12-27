@@ -12,6 +12,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - [ ] Player buffs come from the spells 19740, 19742, 1459, 6673, 604 and 19705. The party member has buff 19740 and debuff 7386. The target has debuff 7386 (instance 1) and 1130 (instance 2). Durations and casters are scenario values.
 - [ ] Renown factions: only the legacy track 2802. The table has none of the War Within and Midnight factions.
 - [ ] Wardrobe: five looks for each armor type and the newest looks of each weapon type, all from the wardrobe catalog of the build, with the table IDs of the sources and looks. The fifth look of each type is not collected.
+- [ ] No heirlooms and no warband scenes: their client tables have no rows ([availability](collections-availability.md)).
 - [ ] The event scheduler has no events at the start and after `RequestEvents`. The demo events name points of interest of The War Within.
 
 ## How it works
@@ -38,5 +39,4 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 
 ## Known gaps
 
-- [ ] The seeded heirlooms and warband scenes are still Retail rows.
 - [ ] UNKNOWN: which mounts, companions and titles a WoW Forever character can get. A table row does not prove it.

@@ -1,7 +1,7 @@
 //! Retail MountJournalDocumentation.lua:11–22. The original UI waits for
 //! MOUNT_EQUIPMENT_APPLY_RESULT before it clears its pending equipment slot.
 use super::{FromStack, TableBuilder, borrow_state, borrow_state_mut};
-use crate::c_api::collections_availability::mount_equipment_eligible;
+use crate::c_api::collections_availability::{MOUNT_EQUIPMENT_ITEMS, mount_equipment_eligible};
 use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::c_api::item_spell::item_equip::ensure_identity;
 use crate::lua_api::SimState;
@@ -11,22 +11,6 @@ use crate::lua_bridge::{IntoStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use sim_inventory::BagItem;
-use std::sync::LazyLock;
-
-#[cfg(not(feature = "client-ptr"))]
-const EQUIPMENT_CSV: &str =
-    include_str!("../../../data/db2/retail-12.1.5.70783/MountEquipment.csv");
-#[cfg(feature = "client-ptr")]
-const EQUIPMENT_CSV: &str = include_str!("../../../data/db2/ptr-12.1.7.70493/MountEquipment.csv");
-
-static EQUIPMENT_ITEMS: LazyLock<Vec<u32>> = LazyLock::new(|| {
-    EQUIPMENT_CSV
-        .lines()
-        .skip(1)
-        .map(|row| row.split(',').nth(1).expect("MountEquipment.Item column"))
-        .map(|item| item.parse().expect("pinned mount equipment item ID"))
-        .collect()
-});
 
 #[derive(Debug, Default)]
 pub(super) struct MountEquipment {
@@ -67,7 +51,7 @@ fn eligible_item(sim: &SimState, origin: (i32, i32)) -> Option<u32> {
 }
 
 fn is_equipment_stack(item: &BagItem) -> bool {
-    item.stack_count > 0 && EQUIPMENT_ITEMS.contains(&item.item_id)
+    item.stack_count > 0 && MOUNT_EQUIPMENT_ITEMS.contains(&item.item_id)
 }
 
 fn is_equipment(state: &mut LuaState) -> LuaResult<u32> {

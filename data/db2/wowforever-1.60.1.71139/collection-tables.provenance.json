@@ -1,0 +1,34 @@
+{
+  "product": "wowf",
+  "source_build": "1.60.1.71139",
+  "target_build": "1.60.1.70707",
+  "source": "wow-cli casc extract-fdid from the local install; WDC5 header",
+  "tables": {
+    "Heirloom": {
+      "fdid": 1097696,
+      "bytes": 244,
+      "sha256": "41140c43477aaaf4477a60761d59a448889a3c7e5b2637b44f741e374cf6ed57",
+      "layout": "9ECA649E",
+      "sections": 0,
+      "rows": 0
+    },
+    "WarbandScene": {
+      "fdid": 5736126,
+      "bytes": 256,
+      "sha256": "8dcc117c889397e7a31060d8e0f478b7551a08cdf6f241acf214ef32c9e14e40",
+      "layout": "DF56107A",
+      "sections": 0,
+      "rows": 0
+    },
+    "MountEquipment": {
+      "fdid": 2923510,
+      "bytes": 216,
+      "sha256": "7eb6f8c37aa2e03e8a3ad3bad088c78773c4fe202216118e0cd5402dc126b47a",
+      "layout": "04BEE573",
+      "sections": 0,
+      "rows": 0
+    }
+  },
+  "status": "MountEquipment has 0 rows also in 1.60.1.70707 (VERIFIED, R88h245). INFERRED for Heirloom and WarbandScene of 1.60.1.70707.",
+  "output": "MountEquipment.csv: the Retail column names, no rows"
+}
