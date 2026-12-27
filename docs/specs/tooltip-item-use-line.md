@@ -66,7 +66,7 @@ VERIFIED on Retail and Forever by clean room answer 322 and on Mists by answer 3
 - INFERRED: Mists does not replace the level with an item level; without an item the level of the player is the item level; the item type comes from the inventory type.
 - INFERRED: where a table has more than one row for a spell or a curve, the first row by ID is used.
 
-The mark is `$#12s`: row 12 of `<client>-amounts.tsv` with the letter of the variable; it can be in `${...}`. No text has such an amount with a factor, so there is no mark for one: the generator leaves such a text out. A text that keeps its variables (the shared extract, the texts of the starter spells, talents and auras) uses the rows with the key `<spell>.<effect>`: Retail and PTR 9138, Forever 902, Mists 488. All rows: Retail and PTR 583 KB, Mists 141 KB, Forever 31 KB; curves 190, 192, 17 and 1 KB. The tables are in the program and a binary search finds a row; nothing is read at the start.
+The mark is `$#12s`: row 12 of `<client>-amounts.tsv` with the letter of the variable; it can be in `${...}`. No text has such an amount with a factor, so there is no mark for one: the generator leaves such a text out. A text that keeps its variables (the shared extract, the texts of the starter spells, talents and auras) uses the rows with the key `<spell>.<effect>`: Retail 9138, PTR 9138, Forever 837, Mists 209. All rows: Retail and PTR 592 KB, Mists 137 KB, Forever 31 KB; curves 190, 192, 17 and 1 KB. The tables are in the program and a binary search finds a row; nothing is read at the start.
 
 ### The part of the spell power and the attack power
 
