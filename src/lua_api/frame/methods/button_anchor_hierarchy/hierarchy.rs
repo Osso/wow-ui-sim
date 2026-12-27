@@ -11,7 +11,7 @@ use crate::lua_api::frame::methods::text_attribute_event::{
 use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, clear_child_from_rilua_parent_key,
-    create_string, extract_frame_id, frame_id_from_stack, frame_ref, table_get, val_to_string,
+    extract_frame_id, frame_id_from_stack, frame_ref, table_get, val_to_string,
 };
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use crate::widget::{AnchorPoint, Frame, MASK_TEXTURE_LIMIT, WidgetRegistry};
@@ -21,7 +21,7 @@ use rilua::{LuaResult, Val, runtime_error};
 use super::font_strings::resolve_child_name;
 use super::shared::{bind_named_region_global, opt_string, resolve_region_frame_template};
 use crate::lua_api::globals::create_frame::helpers_shared::register_region;
-use crate::lua_api::globals::create_frame::validate_optional_child_template;
+use crate::lua_api::globals::create_frame::{key_value_to_val, validate_optional_child_template};
 
 // ── Hierarchy methods ─────────────────────────────────────────────────────────
 
@@ -912,38 +912,14 @@ fn apply_texture_template_key_values(
         return;
     };
     for key_value in crate::xml::collect_texture_key_values(texture) {
-        let key = create_string(state, &key_value.key);
-        let value =
-            texture_template_key_value(state, &key_value.value, key_value.value_type.as_deref());
+        let Some((key, value)) = key_value_to_val(state, &key_value) else {
+            continue;
+        };
         if let Some(table) = state.gc.tables.get_mut(table_ref) {
             let _ = table.raw_set(key, value, &state.gc.string_arena);
         }
         state.gc.barrier_back(table_ref);
     }
-}
-
-fn texture_template_key_value(state: &mut LuaState, value: &str, value_type: Option<&str>) -> Val {
-    match value_type {
-        Some("number") => value.parse::<f64>().map(Val::Num).unwrap_or(Val::Nil),
-        Some("boolean") => Val::Bool(value.eq_ignore_ascii_case("true")),
-        Some("global") => resolve_global_path(state, value),
-        None if value.parse::<f64>().is_ok() => Val::Num(value.parse().unwrap()),
-        _ => create_string(state, value),
-    }
-}
-
-fn resolve_global_path(state: &mut LuaState, path: &str) -> Val {
-    let mut current = Val::Table(state.global);
-    for part in path.split('.') {
-        if part.is_empty() {
-            return Val::Nil;
-        }
-        current = table_get(state, current, part);
-        if matches!(current, Val::Nil) {
-            break;
-        }
-    }
-    current
 }
 
 pub(super) fn attach_texture(state: &mut LuaState) -> LuaResult<u32> {

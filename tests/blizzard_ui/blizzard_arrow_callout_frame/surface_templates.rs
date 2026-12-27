@@ -345,8 +345,8 @@ fn assert_key_value(frame: &FrameXml, key: &str, expected_value: &str, expected_
         .unwrap_or_else(|| panic!("`{}` must define KeyValue `{key}`", frame_name(frame)));
 
     assert_eq!(
-        key_value.value,
-        expected_value,
+        key_value.value.as_deref(),
+        Some(expected_value),
         "`{}` must set KeyValue `{key}` to `{expected_value}`",
         frame_name(frame)
     );

@@ -1402,3 +1402,127 @@ fn xml_key_values_run_no_newindex() {
         )
         .unwrap();
 }
+
+const TYPED_XML_VALUES: &str = r#"
+    <KeyValue key="zero" value="0" type="number"/>
+    <KeyValue key="empty" value="" type="string"/>
+    <KeyValue key="off" value="false" type="boolean"/>
+    <KeyValue key="unknown" value="NoSuchGlobal" type="global"/>
+    <KeyValue key="yes" value="yes" type="Boolean"/>
+    <KeyValue key="half" value="0.5" type="boolean"/>
+    <KeyValue key="tenth" value="0.1" type="NUMBER"/>
+    <KeyValue key="large" value="16777217" type="number"/>
+    <KeyValue key="tail" value=" 5px" type="number"/>
+    <KeyValue key="untyped" value="16"/>
+    <KeyValue key="absent" type="number"/>
+    <KeyValue key="0" value="skipped"/>
+    <KeyValue key="0.5" value="skipped"/>
+    <KeyValue key="7" keyType="number" value="seven"/>
+    <KeyValue key="abc" keyType="number" value="skipped"/>
+    <KeyValue value="skipped"/>
+    <KeyValue key="private" value="Token" type="local"/>"#;
+
+/// Answers 386 and 387: every path converts and skips in the same way.
+#[test]
+fn xml_key_values_convert_the_same_on_every_path() {
+    let xml = format!(
+        r#"<Ui>
+            <Frame name="TypedTemplate" virtual="true"><KeyValues>{TYPED_XML_VALUES}</KeyValues></Frame>
+            <Texture name="TypedTexture" virtual="true"><KeyValues>{TYPED_XML_VALUES}</KeyValues></Texture>
+            <Frame name="TypedFrame" parent="UIParent">
+                <KeyValues>{TYPED_XML_VALUES}</KeyValues>
+                <Layers><Layer>
+                    <Texture parentKey="Tex"><KeyValues>{TYPED_XML_VALUES}</KeyValues></Texture>
+                </Layer></Layers>
+            </Frame>
+        </Ui>"#
+    );
+    let t = load_test_xml("typed-key-values", &xml);
+    // Only the modern clients know the type "local"; no private value has this name.
+    let private = if cfg!(modern_retail_api) {
+        "nil"
+    } else {
+        "'Token'"
+    };
+    t.env
+        .exec(&format!(
+            r#"
+            local function check(path, object)
+                local function equal(key, expected)
+                    local value = rawget(object, key)
+                    assert(value == expected, path .. " " .. key .. ": " .. tostring(value))
+                end
+                equal("zero", 0)
+                equal("empty", "")
+                equal("off", false)
+                equal("unknown", nil)
+                equal("yes", true)
+                equal("half", false)
+                equal("tenth", 0.10000000149011612)
+                equal("large", 16777216)
+                equal("tail", 5)
+                equal("untyped", "16")
+                equal("absent", nil)
+                equal("0", nil)
+                equal("0.5", nil)
+                equal(7, "seven")
+                equal("abc", nil)
+                equal("", nil)
+                equal("private", {private})
+            end
+            check("frame", TypedFrame)
+            check("texture", TypedFrame.Tex)
+            check("runtime frame", CreateFrame("Frame", nil, UIParent, "TypedTemplate"))
+            check("runtime texture", UIParent:CreateTexture(nil, "ARTWORK", "TypedTexture"))
+            "#
+        ))
+        .unwrap();
+}
+
+/// Answer 387: an attribute has the same numbers and booleans, but no global lookup.
+#[test]
+fn xml_attributes_convert_as_key_values_without_a_global_lookup() {
+    let attributes = r#"<Attributes>
+        <Attribute name="tenth" value="0.1" type="number"/>
+        <Attribute name="large" value="16777217" type="number"/>
+        <Attribute name="tail" value="5px" type="number"/>
+        <Attribute name="word" value="abc" type="number"/>
+        <Attribute name="yes" value="yes" type="boolean"/>
+        <Attribute name="off" value="off" type="Boolean"/>
+        <Attribute name="global" value="UIParent" type="global"/>
+        <Attribute name="empty" value=""/>
+        <Attribute name="absent" type="number"/>
+        <Attribute name="nothing" value="text" type="NIL"/>
+    </Attributes>"#;
+    let xml = format!(
+        r#"<Ui>
+            <Frame name="AttributeTemplate" virtual="true">{attributes}</Frame>
+            <Frame name="AttributeFrame" parent="UIParent">{attributes}</Frame>
+        </Ui>"#
+    );
+    let t = load_test_xml("typed-attributes", &xml);
+    t.env
+        .exec(
+            r#"
+            local function check(path, frame)
+                local function equal(name, expected)
+                    local value = frame:GetAttribute(name)
+                    assert(value == expected, path .. " " .. name .. ": " .. tostring(value))
+                end
+                equal("tenth", 0.10000000149011612)
+                equal("large", 16777216)
+                equal("tail", 5)
+                equal("word", 0)
+                equal("yes", true)
+                equal("off", false)
+                equal("global", "UIParent")
+                equal("empty", "")
+                equal("absent", nil)
+                equal("nothing", nil)
+            end
+            check("frame", AttributeFrame)
+            check("runtime", CreateFrame("Frame", nil, UIParent, "AttributeTemplate"))
+            "#,
+        )
+        .unwrap();
+}

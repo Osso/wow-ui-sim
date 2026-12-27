@@ -48,10 +48,7 @@ pub fn c_xml_util_get_template_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn build_key_values_table(
-    state: &mut LuaState,
-    key_values: &[crate::xml::TemplateKeyValueInfo],
-) -> Val {
+fn build_key_values_table(state: &mut LuaState, key_values: &[crate::xml::KeyValueXml]) -> Val {
     let key_values_table = create_table(state);
     let Val::Table(key_values_ref) = key_values_table else {
         unreachable!("create_table must return a table");
@@ -66,13 +63,14 @@ fn build_key_values_table(
     key_values_table
 }
 
-fn build_key_value_entry(state: &mut LuaState, kv: &crate::xml::TemplateKeyValueInfo) -> Val {
+fn build_key_value_entry(state: &mut LuaState, kv: &crate::xml::KeyValueXml) -> Val {
     let entry = create_table_with_capacity(state, TEMPLATE_KEY_VALUE_HASH_FIELDS);
     let Val::Table(entry_ref) = entry else {
         unreachable!("create_table must return a table");
     };
     table_set_str(state, entry_ref, "key", &kv.key);
-    table_set_str(state, entry_ref, "value", &kv.value);
+    let value = kv.value.as_deref().unwrap_or_default();
+    table_set_str(state, entry_ref, "value", value);
     if let Some(value_type) = &kv.value_type {
         table_set_str(state, entry_ref, "type", value_type);
     }

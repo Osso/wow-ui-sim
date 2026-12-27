@@ -424,14 +424,14 @@ pub struct KeyValuesXml {
 
 #[derive(Debug, Deserialize, Clone)]
 pub struct KeyValueXml {
-    #[serde(rename = "@key")]
+    #[serde(rename = "@key", default)]
     pub key: String,
-    #[serde(rename = "@value", default)]
-    pub value: String,
+    #[serde(rename = "@keyType")]
+    pub key_type: Option<String>,
+    #[serde(rename = "@value")]
+    pub value: Option<String>,
     #[serde(rename = "@type")]
     pub value_type: Option<String>,
-    #[serde(rename = "@source")]
-    pub source: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Clone)]

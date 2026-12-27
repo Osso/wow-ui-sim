@@ -680,9 +680,9 @@ fn test_create_line_applies_inherited_line_template_mixins_and_key_values() {
             children: vec![FrameChildElement::KeyValues(KeyValuesXml {
                 values: vec![KeyValueXml {
                     key: "isRuntimeLine".to_string(),
-                    value: "true".to_string(),
+                    key_type: None,
+                    value: Some("true".to_string()),
                     value_type: Some("boolean".to_string()),
-                    source: None,
                 }],
             })],
             ..Default::default()

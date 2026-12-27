@@ -45,6 +45,7 @@ Property resolution per template walk:
 - **Anchors**: frame's own if present; otherwise most-derived template with anchors
 - **Mixins**: accumulated base-to-derived, then frame's own (duplicates skipped)
 - **KeyValues**: later values overwrite; frame's own applied last
+  - `src/xml/values.rs` converts the values of KeyValues and Attributes for all paths, as in the client (clean-room answers 386, 387): numbers are 32-bit floats, an entry without a `value` or with a key of 0 is skipped, and type names ignore case. Attributes know only `nil`, `boolean` and `number`. `local` exists on the modern clients only.
 - **Hidden**: first template with a value wins (break on hit)
 - **EditBox `letters` / `bytes`**: resolve independently; an explicit instance value, including zero, wins, otherwise the most-derived template declaration applies literally.
 
