@@ -309,7 +309,7 @@ fn append_key_values_from_xml(
     }
 }
 
-/// Generate `var.key = value` assignments for a KeyValues block.
+/// Generate the raw stores of the KeyValues block of a region or an animation object.
 pub(super) fn generate_key_values_code(
     key_values: Option<&crate::xml::KeyValuesXml>,
     var_name: &str,
@@ -325,8 +325,10 @@ pub(super) fn generate_key_values_code(
             kv.value_type.as_deref(),
             kv.source.as_deref(),
         );
-        let field_ref = lua_table_field_ref(var_name, &kv.key);
-        code.push_str(&format!("\n        {field_ref} = {value}\n        "));
+        let key = escape_lua_string(&kv.key);
+        code.push_str(&format!(
+            "\n        __wow_xml_store({var_name}, \"{key}\", {value})\n        "
+        ));
     }
     code
 }
@@ -348,8 +350,7 @@ fn format_key_value_lua(
                 || value.parse::<f64>().is_ok_and(|number| number != 0.0);
             truthy.to_string()
         }
-        (Some("global"), _) if !value.is_empty() => value.to_string(),
-        (Some("global"), _) => "nil".to_string(),
+        (Some("global"), _) => format!("__wow_xml_global(\"{}\")", escape_lua_string(value)),
         (Some("local"), _) | (_, Some("local")) => {
             let local_key = if value.is_empty() { key } else { value };
             format!(

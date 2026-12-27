@@ -1,6 +1,5 @@
 //! Low-level helpers shared by the dropdown, template, and top-level modules.
 
-use crate::lua_api::hot_literals::{hot_metatable_key, metatable_idx};
 use crate::lua_api::methods::{
     borrow_state, call_function_state, call_function_state_multi, create_string, create_table,
     extract_frame_id, frame_ref, get_or_create_frame_fields, registry_get,
@@ -277,6 +276,21 @@ fn resolve_default_mixin_path(state: &mut LuaState, path: &str) -> Val {
     resolve_table_path(state, secureenv, path)
 }
 
+/// The global that a generated XML chunk names in a `mixin` or a `KeyValue`: raw reads, as in the
+/// client (answer 384). The XML of a secure addon looks into the secure environment first.
+pub(crate) fn resolve_xml_global(state: &mut LuaState, path: &str) -> Val {
+    let secure_addon =
+        borrow_state(state).is_ok_and(|sim| sim.loading_addon_secure_env == Some(true));
+    if secure_addon {
+        let secureenv = registry_get(state, "__secureenv");
+        let value = resolve_table_path(state, secureenv, path);
+        if value != Val::Nil {
+            return value;
+        }
+    }
+    resolve_scoped_or_global_path(state, path)
+}
+
 fn resolve_scoped_or_global_path(state: &mut LuaState, path: &str) -> Val {
     let scoped_env = {
         borrow_state(state)
@@ -338,6 +352,7 @@ fn resolve_table_path(state: &mut LuaState, root: Val, path: &str) -> Val {
     current
 }
 
+/// As in the client, only the own entries of the mixin: no metamethod runs (answer 384).
 fn copy_table_into_frame(state: &mut LuaState, frame_id: u64, source: Val) {
     let Val::Table(source_ref) = source else {
         return;
@@ -352,21 +367,6 @@ fn copy_table_into_frame(state: &mut LuaState, frame_id: u64, source: Val) {
         return;
     }
     copy_table_entries_into_frame(state, frame_ref_val, source_ref);
-    let index_key = hot_metatable_key(state, metatable_idx::INDEX);
-    let index_table = state
-        .gc
-        .tables
-        .get(source_ref)
-        .and_then(|table| table.metatable())
-        .and_then(|mt_ref| state.gc.tables.get(mt_ref))
-        .map(|mt| mt.get_str(index_key, &state.gc.string_arena))
-        .and_then(|value| match value {
-            Val::Table(table_ref) => Some(table_ref),
-            _ => None,
-        });
-    if let Some(index_ref) = index_table {
-        copy_table_entries_into_frame(state, frame_ref_val, index_ref);
-    }
 }
 
 fn secure_mixin_methods_table(

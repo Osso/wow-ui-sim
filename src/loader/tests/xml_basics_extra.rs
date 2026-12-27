@@ -1314,3 +1314,91 @@ fn button_slot_texture_uses_its_atlas_size_and_stays_shown() {
         "XML useAtlasSize should size a button slot texture",
     );
 }
+
+const RAW_XML_FIELDS: &str = r#"<Ui>
+    <Script>
+        RawReads = 0
+        RawHost = setmetatable({ Real = 7 }, { __index = function()
+            RawReads = RawReads + 1
+            return 5
+        end })
+        RawMixin = setmetatable({ Own = 1 }, { __index = { Inherited = 2 } })
+    </Script>
+    <Frame name="RawTemplate" virtual="true" mixin="RawMixin">
+        <KeyValues>
+            <KeyValue key="real" value="RawHost.Real" type="global"/>
+            <KeyValue key="ghost" value="RawHost.Ghost" type="global"/>
+        </KeyValues>
+    </Frame>
+    <Frame name="RawFrame" parent="UIParent" inherits="RawTemplate">
+        <Layers><Layer>
+            <Texture parentKey="Tex" mixin="RawMixin">
+                <KeyValues>
+                    <KeyValue key="real" value="RawHost.Real" type="global"/>
+                    <KeyValue key="ghost" value="RawHost.Ghost" type="global"/>
+                    <KeyValue key="words" value="Reset Tree" type="global"/>
+                </KeyValues>
+            </Texture>
+            <FontString parentKey="Text" mixin="RawMixin">
+                <KeyValues>
+                    <KeyValue key="real" value="RawHost.Real" type="global"/>
+                    <KeyValue key="ghost" value="RawHost.Ghost" type="global"/>
+                </KeyValues>
+            </FontString>
+        </Layer></Layers>
+        <Animations>
+            <AnimationGroup parentKey="Group" mixin="RawMixin">
+                <KeyValues>
+                    <KeyValue key="real" value="RawHost.Real" type="global"/>
+                    <KeyValue key="ghost" value="RawHost.Ghost" type="global"/>
+                </KeyValues>
+            </AnimationGroup>
+        </Animations>
+    </Frame>
+</Ui>"#;
+
+/// Answer 384: the client reads the global and the mixin raw.
+#[test]
+fn xml_mixins_and_global_key_values_run_no_metamethod() {
+    let t = load_test_xml("raw-xml-fields", RAW_XML_FIELDS);
+    t.env
+        .exec(
+            r#"
+            local function check(name, object)
+                assert(object.Own == 1, name .. " Own")
+                assert(object.Inherited == nil, name .. " Inherited")
+                assert(object.real == 7, name .. " real")
+                assert(object.ghost == nil, name .. " ghost")
+            end
+            check("frame", RawFrame)
+            check("texture", RawFrame.Tex)
+            check("text", RawFrame.Text)
+            check("group", RawFrame.Group)
+            check("runtime", CreateFrame("Frame", nil, UIParent, "RawTemplate"))
+            assert(RawFrame.Tex.words == nil)
+            assert(RawReads == 0, "a metamethod ran")
+            "#,
+        )
+        .unwrap();
+}
+
+/// Answer 384: the client stores a `KeyValue` raw, whatever the metatable has.
+#[test]
+fn xml_key_values_run_no_newindex() {
+    let t = load_test_xml("raw-xml-store", RAW_XML_FIELDS);
+    t.env
+        .exec(
+            r#"
+            local meta = getmetatable(CreateFrame("Frame"))
+            local before, stores = meta.__newindex, 0
+            meta.__newindex = function(object, key, value)
+                if key == "real" then stores = stores + 1 end
+                rawset(object, key, value)
+            end
+            local frame = CreateFrame("Frame", nil, UIParent, "RawTemplate")
+            meta.__newindex = before
+            assert(frame.real == 7 and stores == 0)
+            "#,
+        )
+        .unwrap();
+}

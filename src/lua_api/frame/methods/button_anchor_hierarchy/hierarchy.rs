@@ -878,47 +878,28 @@ fn apply_region_template(
             true,
         );
     }
-    apply_texture_template_effects(state, region, inherits)
+    apply_texture_template_effects(state, child_id, region, inherits)
 }
 
 fn apply_texture_template_effects(
     state: &mut LuaState,
+    child_id: u64,
     widget: Val,
     inherits: Option<&str>,
 ) -> LuaResult<()> {
     let Some(texture) = inherits.and_then(crate::xml::get_texture_template) else {
         return Ok(());
     };
-    apply_texture_template_mixins(state, widget, texture.mixin.as_deref())?;
+    crate::lua_api::globals::create_frame::apply_frame_mixins(
+        state,
+        child_id,
+        texture.mixin.as_deref(),
+    )?;
     if let Some(scale) = texture.scale {
         let setter = table_get(state, widget, "SetScale");
         call_function_state(state, setter, &[widget, Val::Num(f64::from(scale))])?;
     }
     apply_texture_template_key_values(state, widget, &texture);
-    Ok(())
-}
-
-fn apply_texture_template_mixins(
-    state: &mut LuaState,
-    widget: Val,
-    mixins: Option<&str>,
-) -> LuaResult<()> {
-    let Some(mixins) = mixins else { return Ok(()) };
-    let globals = Val::Table(state.global);
-    let mixin_func = table_get(state, globals, "Mixin");
-    if !matches!(mixin_func, Val::Function(_)) {
-        return Ok(());
-    }
-    let mut seen = std::collections::HashSet::new();
-    for mixin_name in mixins.split(',').map(str::trim) {
-        if mixin_name.is_empty() || !seen.insert(mixin_name) {
-            continue;
-        }
-        let mixin_table = table_get(state, globals, mixin_name);
-        if matches!(mixin_table, Val::Table(_)) {
-            call_function_state(state, mixin_func, &[widget, mixin_table])?;
-        }
-    }
     Ok(())
 }
 

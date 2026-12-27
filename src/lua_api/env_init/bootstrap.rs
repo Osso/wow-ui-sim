@@ -31,7 +31,9 @@ pub(crate) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
             crate::lua_api::script_object_transfer::delegate_projection(lua.state_mut());
         #[cfg(not(feature = "forbidden-aspects"))]
         let delegate_projection = Val::Nil;
-        let args = shared_bootstrap_arguments(secure_projection, delegate_projection);
+        let store_frame_field = super::frames::frame_field_store(lua.state_mut());
+        let args =
+            shared_bootstrap_arguments(secure_projection, delegate_projection, store_frame_field);
         lua.call_function(&bootstrap, &args)?;
         Ok(())
     })?;
@@ -68,7 +70,11 @@ fn register_distinct_gfind(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) -> [Val; 6] {
+fn shared_bootstrap_arguments(
+    secure_projection: Val,
+    delegate_projection: Val,
+    store_frame_field: Val,
+) -> [Val; 7] {
     use crate::client_profile::ACTIVE;
     let (_, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     [
@@ -78,6 +84,7 @@ fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) 
         Val::Bool(retire_glue_owner_defaults),
         Val::Bool(cfg!(feature = "retail-12-1-5")),
         Val::Bool(ACTIVE.uses_retail_model()),
+        store_frame_field,
     ]
 }
 

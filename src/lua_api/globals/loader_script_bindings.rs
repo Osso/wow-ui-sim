@@ -25,16 +25,23 @@ pub const EVALUATE_SCRIPT_REGISTRY_KEY: &str = "__wow_uisim_evaluate_xml_wrapper
 
 const ACCEPT_SCRIPT_REGISTRY_KEY: &str = "__wow_uisim_accept_xml_script";
 const SET_SCRIPT_BINDING_REGISTRY_KEY: &str = "__wow_uisim_set_script_binding";
+const XML_GLOBAL_REGISTRY_KEY: &str = "__wow_uisim_xml_global";
+const XML_STORE_REGISTRY_KEY: &str = "__wow_uisim_xml_store";
+const XML_MIXIN_REGISTRY_KEY: &str = "__wow_uisim_xml_mixin";
 
-/// The helpers that a generated chunk receives after its own argument, in the order of
+/// The arguments of a generated chunk: its own argument, then the helpers in the order of
 /// `loader::helpers::XML_HELPER_LOCALS`. The registry holds them, so no addon sees them.
-pub(crate) fn xml_helper_values(state: &mut LuaState) -> [Val; 3] {
+pub(crate) fn xml_chunk_arguments(state: &mut LuaState, own: Val) -> [Val; 7] {
+    let mut helper = |key| crate::lua_api::methods::registry_get(state, key);
     [
-        EVALUATE_SCRIPT_REGISTRY_KEY,
-        ACCEPT_SCRIPT_REGISTRY_KEY,
-        SET_SCRIPT_BINDING_REGISTRY_KEY,
+        own,
+        helper(EVALUATE_SCRIPT_REGISTRY_KEY),
+        helper(ACCEPT_SCRIPT_REGISTRY_KEY),
+        helper(SET_SCRIPT_BINDING_REGISTRY_KEY),
+        helper(XML_GLOBAL_REGISTRY_KEY),
+        helper(XML_STORE_REGISTRY_KEY),
+        helper(XML_MIXIN_REGISTRY_KEY),
     ]
-    .map(|key| crate::lua_api::methods::registry_get(state, key))
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -45,6 +52,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         SET_SCRIPT_BINDING_REGISTRY_KEY,
         set_script_binding_from_xml,
     );
+    register_private(state, XML_GLOBAL_REGISTRY_KEY, xml_global);
+    register_private(state, XML_STORE_REGISTRY_KEY, xml_store);
+    register_private(state, XML_MIXIN_REGISTRY_KEY, xml_mixin);
     if crate::loader::helpers::uses_native_xml_wrapper_text() {
         register_private(
             state,
@@ -62,6 +72,32 @@ fn register_private(state: &mut LuaState, key: &'static str, function: RustFn) {
         .gc
         .alloc_closure(rilua::vm::closure::Closure::Rust(closure));
     registry_set(state, key, Val::Function(closure_ref));
+}
+
+/// The value of a `KeyValue` with `type="global"`.
+fn xml_global(state: &mut LuaState) -> LuaResult<u32> {
+    let path = val_to_string(state, stack_val(state, 1))
+        .ok_or_else(|| runtime_error("XML global name expected"))?;
+    let value = super::create_frame::resolve_xml_global(state, &path);
+    state.push(value);
+    Ok(1)
+}
+
+/// The store of a `KeyValue` into a region or an animation object: no `__newindex` runs.
+fn xml_store(state: &mut LuaState) -> LuaResult<u32> {
+    let [object, key, value] = [1, 2, 3].map(|index| stack_val(state, index));
+    rilua::api::rawset_for_caller(state, object, key, value)?;
+    Ok(0)
+}
+
+/// The `mixin` of a region or an animation object. A name without a table does nothing.
+fn xml_mixin(state: &mut LuaState) -> LuaResult<u32> {
+    let object = stack_val(state, 1);
+    let name = val_to_string(state, stack_val(state, 2))
+        .ok_or_else(|| runtime_error("XML mixin name expected"))?;
+    let mixin = super::create_frame::resolve_xml_global(state, &name);
+    super::real::mixins::apply_mixin(state, object, mixin)?;
+    Ok(0)
 }
 
 fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {

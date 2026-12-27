@@ -722,9 +722,8 @@ fn install_generated_scripts(
     let func = func?;
     crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &func)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    let [evaluate, accept, set_binding] =
-        crate::lua_api::globals::loader_script_bindings::xml_helper_values(state);
-    let args = [frame_ref(state, frame_id)?, evaluate, accept, set_binding];
+    let frame = frame_ref(state, frame_id)?;
+    let args = crate::lua_api::globals::loader_script_bindings::xml_chunk_arguments(state, frame);
     crate::lua_api::script_helpers::call_void_function_state(
         state,
         Val::Function(func.gc_ref()),
