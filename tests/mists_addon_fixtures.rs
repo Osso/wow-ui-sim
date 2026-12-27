@@ -35,6 +35,18 @@ fn every_mists_manifest_addon_has_a_fixture_that_the_client_loads() {
     }
 }
 
+/// `scripts/test-mists-addon-panels.sh` takes the installed addon or the fixture for this URL.
+#[test]
+fn every_mists_manifest_row_names_its_addon_as_the_source() {
+    for line in MANIFEST.lines() {
+        if let Some(name) = mists_addon_name(line) {
+            let row: Vec<&str> = line.split('\t').collect();
+            let url = format!("mists-addon:{name}");
+            assert_eq!(row, [name, "mists", url.as_str(), "-", "."]);
+        }
+    }
+}
+
 fn mists_addon_name(row: &str) -> Option<&str> {
     let mut columns = row.split('\t');
     let name = columns.next()?;
