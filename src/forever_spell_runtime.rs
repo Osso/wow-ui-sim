@@ -150,7 +150,7 @@ fn parse(data: FileData) -> Result<Catalog, String> {
         descriptions: BTreeMap::new(),
         aura_descriptions: BTreeMap::new(),
         #[cfg(feature = "client-wowforever")]
-        effects: BTreeMap::new(),
+        duration_indexes: BTreeMap::new(),
     };
     for id in selected {
         insert_spell(&mut catalog, &tables, id)?;
