@@ -1,6 +1,7 @@
 //! Filter mode state of SetTexture and SetAtlas (issue #89).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::widget::TextureFilter;
 
 const FILE: &str = r#""Interface\\Buttons\\WHITE8X8""#;
 const OTHER: &str = r#""Interface\\Buttons\\UI-Panel-Button-Up""#;
@@ -13,30 +14,35 @@ fn env_with_texture() -> WowLuaEnv {
     env
 }
 
-fn nearest(env: &WowLuaEnv) -> bool {
+fn filter(env: &WowLuaEnv) -> TextureFilter {
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("FilterModeTexture").unwrap();
-    state.widgets.get(id).unwrap().nearest_filter
+    state.widgets.get(id).unwrap().texture_filter
+}
+
+fn filter_after(script: &str) -> TextureFilter {
+    let env = env_with_texture();
+    env.exec(script).unwrap();
+    filter(&env)
 }
 
 fn nearest_after(script: &str) -> bool {
-    let env = env_with_texture();
-    env.exec(script).unwrap();
-    nearest(&env)
+    filter_after(script) == TextureFilter::Nearest
 }
 
 #[test]
-fn set_texture_selects_nearest_in_any_case_and_linear_otherwise() {
-    for (filter, expected) in [
-        ("'NEAREST'", true),
-        ("'nearest'", true),
-        ("'LINEAR'", false),
-        ("'TRILINEAR'", false),
-        ("'bogus'", false),
-        ("nil", false),
+fn set_texture_selects_the_named_filter_in_any_case_and_linear_otherwise() {
+    for (name, expected) in [
+        ("'NEAREST'", TextureFilter::Nearest),
+        ("'nearest'", TextureFilter::Nearest),
+        ("'LINEAR'", TextureFilter::Linear),
+        ("'TRILINEAR'", TextureFilter::Trilinear),
+        ("'trilinear'", TextureFilter::Trilinear),
+        ("'bogus'", TextureFilter::Linear),
+        ("nil", TextureFilter::Linear),
     ] {
-        let script = format!("Tex:SetTexture({FILE}, nil, nil, {filter})");
-        assert_eq!(nearest_after(&script), expected, "{filter}");
+        let script = format!("Tex:SetTexture({FILE}, nil, nil, {name})");
+        assert_eq!(filter_after(&script), expected, "{name}");
     }
 }
 
@@ -74,5 +80,5 @@ fn a_repeated_set_texture_with_another_filter_does_not_redraw() {
     env.exec(&format!("Tex:SetTexture({FILE}, nil, nil, 'LINEAR')"))
         .unwrap();
     assert!(!env.state().borrow().widgets.has_dirty_frames());
-    assert!(nearest(&env));
+    assert_eq!(filter(&env), TextureFilter::Nearest);
 }

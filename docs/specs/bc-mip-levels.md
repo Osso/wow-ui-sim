@@ -6,7 +6,7 @@ DXT1 and DXT5 files of at most 256x256 texels go to the BC atlases as blocks. A 
 
 The tests of this spec were written without a build and have not run, so no item is checked.
 
-- [ ] A smaller picture draws the levels of the file, with a linear mix between two levels.
+- [ ] A smaller picture draws the levels of the file. The [filter](texture-filter-wrap-modes.md) selects one level or a mix of two.
 - [ ] The simulator does not encode blocks. A file without all levels down to 1x1 takes the RGBA path, which makes its levels.
 - [ ] Texels outside the file repeat the edge texel of each level. No picture shows the colour of the next cell.
 - [ ] A transparent texel gives no colour to the mix of two levels.

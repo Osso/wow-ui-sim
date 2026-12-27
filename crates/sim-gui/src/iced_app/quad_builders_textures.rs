@@ -148,7 +148,7 @@ fn emit_texture_geometry(
     let vertex_start = batch.vertices.len();
     emit_textured_quad(batch, bounds, f, bar_fill, tex_path.as_ref(), tint, alpha);
     wrap_texture_uvs(batch, vertex_start, f.wrap_modes);
-    apply_texture_sampling(batch, vertex_start, f.wrap_modes, f.nearest_filter);
+    apply_texture_sampling(batch, vertex_start, f.wrap_modes, f.texture_filter);
     apply_texture_effects(batch, vertex_start, bounds, f, alpha);
 }
 

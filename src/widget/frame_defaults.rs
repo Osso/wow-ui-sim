@@ -162,7 +162,7 @@ macro_rules! frame_defaults {
                 disabled_draw_layers: BTreeSet::new(),
                 horiz_tile: false,
                 wrap_modes: Default::default(),
-                nearest_filter: false,
+                texture_filter: Default::default(),
                 vert_tile: false,
                 tex_coords: None,
                 tex_coords_quad: None,

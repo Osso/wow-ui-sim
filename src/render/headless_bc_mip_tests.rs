@@ -2,7 +2,9 @@
 
 use super::HeadlessRenderContext;
 use crate::render::QuadBatch;
-use crate::render::shader::{BcFormat, FLAG_NEAREST, GpuBcTextureData, WowUiPrimitive};
+use crate::render::shader::{
+    BcFormat, FLAG_NEAREST, FLAG_TRILINEAR, GpuBcTextureData, WowUiPrimitive,
+};
 use iced::{Point, Rectangle, Size};
 use std::sync::Arc;
 
@@ -89,6 +91,20 @@ fn nearest_draws_the_first_level_of_a_bc_file() {
     assert_all_pixels(&image, [255, 0, 0, 255], "nearest");
 }
 
+/// 48 and 40 pixels are 0.42 and 0.68 of a level below the 64 texels of the file.
+#[test]
+fn linear_draws_the_nearest_level_and_trilinear_mixes_two() {
+    for (drawn, colour) in [(48, [255, 0, 0, 255]), (40, [0, 255, 0, 255])] {
+        let Some(linear) = render(vec![red_then_green("bc-linear")], drawn, 0) else {
+            return;
+        };
+        assert_all_pixels(&linear, colour, &format!("linear, {drawn} pixels"));
+        let mixed = render(vec![red_then_green("bc-mixed")], drawn, FLAG_TRILINEAR).unwrap();
+        let [red, green, ..] = mixed.get_pixel(drawn / 2, drawn / 2).0;
+        assert!(red > 100 && green > 100, "{drawn} pixels: {red}, {green}");
+    }
+}
+
 #[test]
 fn a_small_bc_picture_has_no_colour_of_the_next_cell() {
     // Both files fill their cell, so the red one touches the green one.
@@ -107,7 +123,7 @@ fn a_transparent_bc_level_does_not_darken_the_next_level() {
         0 => bc3_block(0, 0),
         _ => bc3_block(WHITE, 255),
     });
-    let Some(image) = render(vec![stroke], 45, 0) else {
+    let Some(image) = render(vec![stroke], 45, FLAG_TRILINEAR) else {
         return;
     };
     for (x, y, pixel) in image.enumerate_pixels() {
