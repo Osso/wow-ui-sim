@@ -347,51 +347,19 @@ fn toggle_collections_journal_opens_mounts_pets_and_toys_tabs_and_accepts_search
 fn collections_heirloom_tab_follows_heirlooms_available() {
     test_timeout! {
         let env = setup_env();
-        // Open the journal once so Blizzard_Collections is loaded and defines
-        // CollectionsJournal_ValidateTab, then supply both availability values.
-        let opened: bool = env
-            .eval(
-                r#"
-                ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
-                return CollectionsJournal ~= nil and CollectionsJournal:IsShown()
-                "#,
-            )
-            .expect("collections journal should open with the scenario default");
-        assert!(opened, "collections journal should open before tab validation");
+        env.exec("ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)")
+            .expect("collections journal should open");
+        let tab_is_shown = || -> bool {
+            env.eval("return CollectionsJournal_ValidateTab(COLLECTIONS_JOURNAL_TAB_INDEX_HEIRLOOMS)")
+                .expect("heirloom tab validation should run")
+        };
+        assert_eq!(tab_is_shown(), cfg!(feature = "client-ptr"), "rows of the client table");
 
-        env.state()
-            .borrow_mut()
-            .world
-            .collections_availability
-            .heirlooms = false;
-        let hidden: bool = env
-            .eval(
-                r#"
-                return not CollectionsJournal_ValidateTab(COLLECTIONS_JOURNAL_TAB_INDEX_HEIRLOOMS)
-                "#,
-            )
-            .expect("heirloom tab validation should run with supplied availability");
-        assert!(
-            hidden,
-            "supplied heirlooms-unavailable state must hide the Heirlooms tab"
-        );
+        env.state().borrow_mut().world.heirlooms.clear();
+        assert!(!tab_is_shown(), "no heirloom rows hide the tab");
 
-        env.state()
-            .borrow_mut()
-            .world
-            .collections_availability
-            .heirlooms = true;
-        let shown: bool = env
-            .eval(
-                r#"
-                return CollectionsJournal_ValidateTab(COLLECTIONS_JOURNAL_TAB_INDEX_HEIRLOOMS)
-                "#,
-            )
-            .expect("heirloom tab validation should run with supplied availability");
-        assert!(
-            shown,
-            "supplied heirlooms-available state must show the Heirlooms tab"
-        );
+        crate::common::collection_rows::supply_heirlooms(&env);
+        assert!(tab_is_shown(), "heirloom rows show the tab");
     }
 }
 
@@ -406,59 +374,20 @@ fn collections_heirloom_tab_follows_heirlooms_available() {
 #[test]
 fn collections_mount_equipment_inset_follows_availability() {
     test_timeout! {
-        let available_env = setup_env();
-        available_env
-            .state()
-            .borrow_mut()
-            .world
-            .collections_availability
-            .mount_equipment = true;
-        let available: String = available_env
+        let env = setup_env();
+        let (available, inset_shown, slot_wired): (bool, bool, bool) = env
             .eval(
                 r#"
-                if type(C_MountJournal.MountEquipmentAvailable) ~= "function" then
-                    return "missing_mount_equipment_available"
-                end
-                if not C_MountJournal.MountEquipmentAvailable() then
-                    return "available_state_not_read"
-                end
                 ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
-                if not MountJournal.BottomLeftInset:IsShown() then return "inset_hidden" end
-                if not MountJournal.SlotButton then return "slot_button_missing" end
-                return "ok"
+                return C_MountJournal.MountEquipmentAvailable(),
+                       MountJournal.BottomLeftInset:IsShown(),
+                       MountJournal.SlotButton ~= nil
                 "#,
             )
-            .expect("mount journal should open with mount equipment available");
-        assert_eq!(
-            available, "ok",
-            "available state must keep the equipment inset wired: {available}"
-        );
-        drop(available_env);
-
-        let unavailable_env = setup_env();
-        unavailable_env
-            .state()
-            .borrow_mut()
-            .world
-            .collections_availability
-            .mount_equipment = false;
-        let unavailable: String = unavailable_env
-            .eval(
-                r#"
-                if C_MountJournal.MountEquipmentAvailable() then
-                    return "unavailable_state_not_read"
-                end
-                ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
-                if MountJournal.BottomLeftInset:IsShown() then return "inset_shown" end
-                if MountJournal.SlotButton ~= nil then return "slot_button_wired" end
-                return "ok"
-                "#,
-            )
-            .expect("mount journal should open with mount equipment unavailable");
-        assert_eq!(
-            unavailable, "ok",
-            "unavailable state must hide the equipment inset: {unavailable}"
-        );
+            .expect("mount journal should open");
+        // The MountEquipment table has 5 rows on PTR and none on WoW Forever.
+        let has_rows = cfg!(feature = "client-ptr");
+        assert_eq!((available, inset_shown, slot_wired), (has_rows, has_rows, has_rows));
     }
 }
 
@@ -473,51 +402,19 @@ fn collections_mount_equipment_inset_follows_availability() {
 fn collections_warband_scene_tab_follows_availability() {
     test_timeout! {
         let env = setup_env();
-        // Open the journal once so Blizzard_Collections is loaded and defines
-        // CollectionsJournal_ValidateTab, then supply both availability values.
-        let opened: bool = env
-            .eval(
-                r#"
-                ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
-                return CollectionsJournal ~= nil and CollectionsJournal:IsShown()
-                "#,
-            )
-            .expect("collections journal should open with the scenario default");
-        assert!(opened, "collections journal should open before tab validation");
+        env.exec("ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)")
+            .expect("collections journal should open");
+        let tab_is_shown = || -> bool {
+            env.eval("return CollectionsJournal_ValidateTab(COLLECTIONS_JOURNAL_TAB_INDEX_WARBAND_SCENES)")
+                .expect("warband scene tab validation should run")
+        };
+        assert_eq!(tab_is_shown(), cfg!(feature = "client-ptr"), "rows of the client table");
 
-        env.state()
-            .borrow_mut()
-            .world
-            .collections_availability
-            .warband_scenes = false;
-        let hidden: bool = env
-            .eval(
-                r#"
-                return not CollectionsJournal_ValidateTab(COLLECTIONS_JOURNAL_TAB_INDEX_WARBAND_SCENES)
-                "#,
-            )
-            .expect("warband scene tab validation should run with supplied availability");
-        assert!(
-            hidden,
-            "supplied warband-scenes-unavailable state must hide the Warband Scenes tab"
-        );
+        env.state().borrow_mut().world.warband_scenes.clear();
+        assert!(!tab_is_shown(), "no warband scene rows hide the tab");
 
-        env.state()
-            .borrow_mut()
-            .world
-            .collections_availability
-            .warband_scenes = true;
-        let shown: bool = env
-            .eval(
-                r#"
-                return CollectionsJournal_ValidateTab(COLLECTIONS_JOURNAL_TAB_INDEX_WARBAND_SCENES)
-                "#,
-            )
-            .expect("warband scene tab validation should run with supplied availability");
-        assert!(
-            shown,
-            "supplied warband-scenes-available state must show the Warband Scenes tab"
-        );
+        crate::common::collection_rows::supply_warband_scenes(&env);
+        assert!(tab_is_shown(), "warband scene rows show the tab");
     }
 }
 }

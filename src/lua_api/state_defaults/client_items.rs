@@ -1,7 +1,7 @@
 //! The items of the default data, one list per client.
 //! See `docs/specs/client-item-tables.md`: each ID must have a row in the table of its client.
 
-use super::{DEFAULT_HEIRLOOMS, HeirloomSeed, heirloom};
+use super::{DEFAULT_HEIRLOOMS, DEFAULT_WARBAND_SCENES, HeirloomSeed, WarbandSceneSeed, heirloom};
 use crate::client_profile::{ACTIVE, ClientProfile};
 
 pub(in crate::lua_api) struct ClientItems {
@@ -12,6 +12,7 @@ pub(in crate::lua_api) struct ClientItems {
     /// Item and whether the player collected it.
     pub toys: &'static [(u32, bool)],
     pub(super) heirlooms: &'static [HeirloomSeed],
+    pub(super) warband_scenes: &'static [WarbandSceneSeed],
     /// Item and item level of the two auction house rows.
     pub auctions: [(u32, i32); 2],
     /// Subject and item of the third mail of the shipped scenario.
@@ -30,6 +31,7 @@ static RETAIL: ClientItems = ClientItems {
     carried_bags: [4500, 21841, 4500, 21841],
     toys: RETAIL_TOYS,
     heirlooms: &DEFAULT_HEIRLOOMS,
+    warband_scenes: &DEFAULT_WARBAND_SCENES,
     auctions: [(210935, 70), (122245, 50)], // Aqirite, Polished Helm of Valor
     mail_gift: ("A gift from Northrend", 36916), // Cobalt Bar
 };
@@ -38,7 +40,9 @@ static FOREVER: ClientItems = ClientItems {
     worn: FOREVER_OUTFIT,
     carried_bags: [4500; 4],
     toys: &[],
+    // The Heirloom and WarbandScene tables of this client have no rows.
     heirlooms: &[],
+    warband_scenes: &[],
     auctions: [(159, 5), (5314, 20)], // Refreshing Spring Water, Boar Hunter's Cape
     mail_gift: ("A gift from the mines", 2835), // Rough Stone
 };
@@ -55,6 +59,7 @@ static ERA_AND_WRATH: ClientItems = ClientItems {
     carried_bags: [4500; 4],
     toys: &[],
     heirlooms: &[],
+    warband_scenes: &DEFAULT_WARBAND_SCENES,
     auctions: CLASSIC_AUCTIONS,
     mail_gift: ("Spare stones", 2835), // Rough Stone
 };

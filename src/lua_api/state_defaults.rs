@@ -435,10 +435,8 @@ const DEFAULT_WARBAND_SCENES: [WarbandSceneSeed; 4] = [
 ];
 
 pub(super) fn default_warband_scenes() -> Vec<WarbandSceneData> {
-    DEFAULT_WARBAND_SCENES
-        .iter()
-        .map(warband_scene_from_seed)
-        .collect()
+    let seeds = CLIENT_ITEMS.warband_scenes.iter();
+    seeds.map(warband_scene_from_seed).collect()
 }
 
 fn warband_scene_from_seed(seed: &WarbandSceneSeed) -> WarbandSceneData {
