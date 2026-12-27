@@ -3,7 +3,7 @@
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 
 const ROOT: &str = "Blizzard_AdventureMap";
-const COLLAPSED_ICON_ATLAS: &str = "AdventureMapIcon-Stormheim";
+const COLLAPSED_ICON_ATLAS: &str = "AdventureMapIcon-Quest";
 const TITLE: &str = "storm peaks";
 const INSET_INDEX: i64 = 7;
 const MAP_ID: i64 = 619;
