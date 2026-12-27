@@ -61,8 +61,15 @@ fn tabard_close_events(interaction: i32) -> Vec<String> {
 #[test]
 fn close_bank_frame_clears_flag_and_fires_bankframe_closed() {
     let env = env();
-    env.state().borrow_mut().bank_frame_open = true;
+    env.state().borrow_mut().bank_frame_open = !cfg!(modern_retail_api);
+    // An open bank of the modern clients is a bank type that the player can view.
+    #[cfg(modern_retail_api)]
+    env.exec("A_Admin.SetBankViewableTypes({Enum.BankType.Character})")
+        .unwrap();
     assert_eq!(sent_by_next_pass(&env, CLOSE_BANK), bank_close_events());
+    #[cfg(modern_retail_api)]
+    env.exec("assert(not C_Bank.AreAnyBankTypesViewable())")
+        .unwrap();
     assert!(!env.state().borrow().bank_frame_open);
 }
 

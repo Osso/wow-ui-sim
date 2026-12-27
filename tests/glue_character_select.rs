@@ -2877,15 +2877,15 @@ fn retail_trial_boost_host_selector_selects_first_matching_row() {
 #[cfg(feature = "client-ptr")]
 fn ptr_trial_boost_level_uses_the_retail_rows_on_glue() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    let game_level: i32 = env
-        .eval("return C_CharacterCreation.GetTrialBoostStartingLevel()")
-        .expect("existing PTR fallback should remain callable");
+    let is_absent_in_game: bool = env
+        .eval("return C_CharacterCreation.GetTrialBoostStartingLevel == nil")
+        .expect("read the namespace in the game");
     env.set_screen_mode(ScreenKind::CharacterCreate);
     let glue_level: i32 = env
         .eval("return C_CharacterCreation.GetTrialBoostStartingLevel()")
         .expect("the native PTR query should be callable on Glue");
 
-    assert_eq!(game_level, 0);
+    assert!(is_absent_in_game, "the client registers it on Glue only");
     // INFERRED: PTR uses the CharacterServiceInfo rows of Retail.
     assert_eq!(glue_level, 100);
 }
