@@ -107,11 +107,15 @@ fn a_spell_tooltip_gives_2047_bytes() {
 }
 
 /// A row with a broken character stays: from the spell, and from an addon that adds the text of the API.
+/// The stock `TooltipDataHandler.lua` has `SetSpellByID` and adds the rows of the data; it is not loaded here.
 #[test]
 fn a_tooltip_shows_a_text_with_a_broken_character() {
     let env = WowLuaEnv::new().unwrap();
     for (fill, bytes) in [
-        ("tip:SetSpellByID(133)", TOOLTIP_BYTES),
+        (
+            "for _, line in ipairs(C_TooltipInfo.GetSpellByID(133).lines) do tip:AddLine(line.leftText) end",
+            TOOLTIP_BYTES,
+        ),
         (
             "tip:AddLine('title') tip:AddLine(C_Spell.GetSpellDescription(133))",
             API_BYTES,
