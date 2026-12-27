@@ -1,5 +1,5 @@
-#![cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
-//! Retail 12.1.5 C_PingSecure restrictions, callback slots and radial frame
+#![cfg(feature = "retail-12-1-5")]
+//! Retail and PTR 12.1.5 C_PingSecure restrictions, callback slots and radial frame
 //! creation (WM38, WM38F; PingManagerSecureDocumentation.lua).
 
 use rilua::LuaApiMut;
@@ -209,7 +209,6 @@ fn display_error_dispatches_nonempty_text_only() {
     .expect("DisplayError dispatches PING_SYSTEM_ERROR for nonempty text");
 }
 
-#[cfg(feature = "retail-12-1-5")]
 prefork_full_ui_case! {
 fn ping_frame_anchors_to_radial_parent_from_create_frame(env: &WowLuaEnv) {
     // Blizzard_PingUI.lua:24 installs the callback; :38-40 calls CreateFrame on
@@ -233,7 +232,6 @@ fn ping_frame_anchors_to_radial_parent_from_create_frame(env: &WowLuaEnv) {
 }
 }
 
-#[cfg(feature = "retail-12-1-5")]
 prefork_full_ui_case! {
 fn display_error_reaches_ui_errors_frame(env: &WowLuaEnv) {
     // EventRouting.lua:73 routes PING_SYSTEM_ERROR to EventImplementation.lua:167-168.
