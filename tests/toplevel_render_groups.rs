@@ -163,6 +163,7 @@ fn native_show_and_raise_update_parent_derived_level_not_tooltip_owner() {
         local child = CreateFrame('Frame', 'NativeRaisedChild', NativeLayerBlue1)
         child:SetFrameLevel(100)
         child:SetFrameStrata('HIGH')
+        local member = CreateFrame('Frame', nil, NativeLayerBlue1)
         local previous = 0
         for _, c in ipairs(NativeLayerCases) do
             c.blue:Hide()
@@ -172,7 +173,8 @@ fn native_show_and_raise_update_parent_derived_level_not_tooltip_owner() {
             previous = level
             assert(c.red:GetRaisedFrameLevel() == 0, 'unrelated and tooltip-owner controls stay unraised')
         end
-        assert(child:GetRaisedFrameLevel() == NativeLayerBlue1:GetRaisedFrameLevel())
+        assert(member:GetRaisedFrameLevel() == NativeLayerBlue1:GetRaisedFrameLevel())
+        assert(child:GetRaisedFrameLevel() == 0, 'a raise skips a child in another strata')
         for _, c in ipairs(NativeLayerCases) do
             c.blue:Raise()
             local level = c.blue:GetRaisedFrameLevel()
@@ -180,7 +182,8 @@ fn native_show_and_raise_update_parent_derived_level_not_tooltip_owner() {
             previous = level
             assert(c.blue:GetFrameLevel() == 1 and c.blue:GetFrameStrata() == 'MEDIUM')
         end
-        assert(child:GetRaisedFrameLevel() == NativeLayerBlue1:GetRaisedFrameLevel())
+        assert(member:GetRaisedFrameLevel() == NativeLayerBlue1:GetRaisedFrameLevel())
+        assert(child:GetRaisedFrameLevel() == 0, 'a raise skips a child in another strata')
         assert(child:GetFrameLevel() == 100 and child:GetFrameStrata() == 'HIGH')
         NativeLayerRed2:Raise()
         NativeLayerRed2:Lower()

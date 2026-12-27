@@ -189,3 +189,21 @@ fn a_show_raises_the_toplevel_frame_once() {
     assert_eq!(raised(&env, "RaisedOnceChild"), last + 1);
     assert_eq!(raised(&env, "RaisedOnceParent"), last + 2);
 }
+
+#[test]
+fn hide_and_set_toplevel_write_no_raised_value() {
+    let env = env_with_window();
+    let window = raised(&env, "RaisedWindow");
+    assert!(window > 0);
+    env.exec("RaisedOther:Raise()").unwrap();
+
+    for script in [
+        "RaisedWindow:Hide()",
+        "RaisedWindow:SetToplevel(false)",
+        "RaisedWindow:Show()",
+        "RaisedWindow:SetToplevel(true)",
+    ] {
+        env.exec(script).unwrap();
+        assert_eq!(raised(&env, "RaisedWindow"), window, "{script}");
+    }
+}

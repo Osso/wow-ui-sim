@@ -38,13 +38,6 @@ impl SimState {
         }
     }
 
-    /// `GetRaisedFrameLevel`: the value of the nearest toplevel frame.
-    pub(crate) fn raised_frame_level(&self, id: u64) -> u64 {
-        self.toplevel_ancestors(id)
-            .next()
-            .map_or(0, |frame| frame.raised)
-    }
-
     fn raise_target(&self, id: u64) -> Option<u64> {
         self.toplevel_ancestors(id).next().map(|frame| frame.id)
     }

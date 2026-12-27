@@ -18,10 +18,10 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - [ ] Show and hide give the same order as a new sort, with each visible member once.
 - [ ] `SetFrameStrata`, `UIDropDownMenu_SetFrameStrata` (as `SetFrameStrata`, simulator choice) and `SetParent` remove the quads of the moved subtree from the strata that drew them before.
 - [x] Stop group and raised-level ancestry at UIParent and WorldFrame.
-- [ ] Every frame has a raised value; a new frame and a newly toplevel frame have zero. The raise operation (`Raise`, mouse down before `OnMouseDown`, show of a toplevel frame, `StartMoving`, `StartSizing`, size change of a held resize) writes a new value of one counter into the nearest toplevel frame at or above the target, and does nothing without one or when that frame holds the current value. `Lower` writes zero the same way. Neither changes strata or frame level.
+- [ ] Every frame has a raised value; a new frame has the value of its parent. The raise operation (`Raise`, mouse down before `OnMouseDown`, show of a toplevel frame, `StartMoving`, `StartSizing`, size change of a held resize) writes a new value of one counter into the nearest toplevel frame at or above the target, and does nothing without one or when that frame holds the current value. `Lower` writes zero the same way. Neither changes strata or frame level.
 - [ ] A raise goes down through children. A child whose strata differs from its immediate parent is skipped with its subtree, and a frame that holds the value already ends the walk there.
 - [ ] Construction with a parent and `SetParent` to another parent copy the parent's value, zero without parent, by the same walk; the moved frame has no strata test. A toplevel frame that becomes visible through `SetParent` then raises. A strata change writes no raised value.
-- [ ] On show, children show first, then the toplevel frame raises, then `OnShow` runs. A visible frame does not raise again, and one show raises the shown frame once. `GetRaisedFrameLevel` returns the value of the nearest toplevel frame.
+- [ ] On show, children show first, then the toplevel frame raises, then `OnShow` runs. A visible frame does not raise again, and one show raises the shown frame once. `Hide` and `SetToplevel` write no raised value. `GetRaisedFrameLevel` returns the value of the frame itself.
 - [x] Keep the real SpellBook paper above the reproduced BetterBlizzFrames HIGH no-portrait overlay while preserving both frames' raw state.
 - [ ] XML `flattenRenderLayers` and `frameBuffer` set the same state as `SetFlattensRenderLayers` and `SetIsFrameBuffer`; each makes a render group. The instance value wins over the last value in the template chain, so `false` overrides an inherited `true`. Wrath ignores both attributes, which its schema does not declare.
 
@@ -39,7 +39,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - `src/lua_api/state_render_order.rs` — draw key, sort and merge.
 - `src/widget/registry/render_groups.rs` — which frames are groups; strata of the drawing bucket; which region draws a Cooldown part.
 - `src/lua_api/state_raise.rs` — raise operation and raised value; `widget/registry` copies it.
-- `src/lua_api/frame/methods/misc/frame_level.rs` — parent-derived GetRaisedFrameLevel.
+- `src/lua_api/frame/methods/misc/frame_level.rs` — `GetRaisedFrameLevel`, `Raise`, `Lower`.
 - `src/iced_app/frame_collect.rs`, `hit_grid.rs`, `update_helpers.rs`, `update_runtime.rs` — flattened render-bucket rank drives hit order.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs` — `SetParent` invalidates stale owner groups and hit eligibility.
 
