@@ -151,7 +151,6 @@ const SKILL_ROUTE_SWORDS: &str = r#"
     local detail = SkillsFrame.SkillDetailFrame
     assert(detail, 'skill detail frame exists')
     local title = detail.Title and detail.Title:GetText() or ''
-    local desc = detail.Description and detail.Description:GetText() or ''
     assert(title == 'Swords', 'detail title must be the supplied skill: title=' .. tostring(title))
     -- A second distinct set replaces the first: Swords gone, Bows exact.
     A_Admin.SetSkillLines({{skillID=45, name='Bows', rank=210, maxRank=300, modifier=0, description='Bow skill detail.', parentSkillLineID=0}})
@@ -197,7 +196,6 @@ const SKILL_ROUTE_BOWS: &str = r#"
     local detail = SkillsFrame.SkillDetailFrame
     assert(detail, 'skill detail frame exists')
     local title = detail.Title and detail.Title:GetText() or ''
-    local desc = detail.Description and detail.Description:GetText() or ''
     assert(title == 'Bows', 'detail title must be the supplied skill: title=' .. tostring(title))
     -- A second distinct set replaces the first: Bows gone, Swords exact.
     A_Admin.SetSkillLines({{skillID=43, name='Swords', rank=98, maxRank=275, modifier=5, description='Sword skill detail.', parentSkillLineID=0}})
