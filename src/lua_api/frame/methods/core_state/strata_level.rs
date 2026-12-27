@@ -124,10 +124,7 @@ pub fn set_fixed_frame_level(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetFixedFrameLevel");
         return Ok(0);
     }
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.has_fixed_frame_level = fixed;
-    }
+    borrow_state_mut(state)?.set_frame_level_fixed(id, fixed);
     Ok(0)
 }
 

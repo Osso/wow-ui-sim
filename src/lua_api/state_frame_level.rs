@@ -23,18 +23,30 @@ impl SimState {
 
     /// `SetUsingParentLevel` and the XML attribute `useParentLevel`: the frame
     /// gets the level of its parent, or the level above it when `using` is
-    /// false. A fixed level (INFERRED: `SetFixedFrameLevel`) stays.
+    /// false. A fixed level stays; the flag is stored.
     pub fn set_frame_using_parent_level(&mut self, id: u64, using: bool) {
         let Some(frame) = self.widgets.get_mut_visual(id) else {
             return;
         };
         frame.uses_parent_level = using;
         frame.frame_level_offset = None;
-        if frame.has_fixed_frame_level {
-            return;
-        }
         if let Some(parent_level) = parent_frame_level(&self.widgets, id) {
             self.change_frame_level(id, parent_level + i32::from(!using));
+        }
+    }
+
+    /// `SetFixedFrameLevel` and the XML attribute `fixedFrameLevel`: only the
+    /// flag changes. After a release the next change starts from the current
+    /// level, so a stored distance to the parent is measured again.
+    pub fn set_frame_level_fixed(&mut self, id: u64, fixed: bool) {
+        let parent_level = parent_frame_level(&self.widgets, id).unwrap_or(0);
+        let Some(frame) = self.widgets.get_mut_visual(id) else {
+            return;
+        };
+        let released = frame.has_fixed_frame_level && !fixed;
+        frame.has_fixed_frame_level = fixed;
+        if released && frame.frame_level_offset.is_some() {
+            frame.frame_level_offset = Some(frame.frame_level - parent_level);
         }
     }
 
@@ -45,8 +57,12 @@ impl SimState {
         if current == level {
             return false;
         }
-        if let Some(frame) = self.widgets.get_mut_visual(id) {
-            frame.frame_level = level;
+        let moved = self
+            .widgets
+            .get_mut_visual(id)
+            .is_some_and(|frame| frame.move_level(level));
+        if !moved {
+            return false;
         }
         propagate_strata_level_pub(&mut self.widgets, id, level - current);
         self.invalidate_strata_buckets();
@@ -65,9 +81,7 @@ pub(crate) fn parent_frame_level(widgets: &WidgetRegistry, id: u64) -> Option<i3
 // Preserve an explicit script-selected relative level during later hierarchy
 // recalculation. Delta propagation itself remains unchanged.
 fn keep_script_level_offset(widgets: &mut WidgetRegistry, id: u64, parent_level: Option<i32>) {
-    if let Some(frame) = widgets.get_mut_visual(id)
-        && !frame.has_fixed_frame_level
-    {
+    if let Some(frame) = widgets.get_mut_visual(id) {
         frame.frame_level_offset = parent_level.map(|parent| frame.frame_level - parent);
     }
 }

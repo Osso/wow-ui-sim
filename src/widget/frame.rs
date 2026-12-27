@@ -672,6 +672,16 @@ pub struct FrameCold {
 }
 
 impl Frame {
+    /// The only level change of an existing frame: a fixed level stays and
+    /// ends the update for the descendants. Returns whether the level is set.
+    pub fn move_level(&mut self, level: i32) -> bool {
+        if self.has_fixed_frame_level {
+            return false;
+        }
+        self.frame_level = level;
+        true
+    }
+
     /// The level this frame gets from a parent on `parent_level`.
     pub fn level_under(&self, parent_level: i32) -> i32 {
         if self.uses_parent_level {
