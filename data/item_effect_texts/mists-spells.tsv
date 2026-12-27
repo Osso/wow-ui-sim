@@ -1167,6 +1167,7 @@
 22563		Returns you to the sanctuary of Frostwolf Keep.
 22564		Returns you to the sanctuary of Dun Baldar.
 22567		Summons Ar'lia of the Moro'gai.
+22570		Finishing move that causes 200% weapon damage and stuns the target. Causes bonus damage and lasts longer per combo point: 1 point : ${(2)*($mw/2+84.0*1+$#504m)} to ${(2)*($MW/2+84.0*1+$#504m)} damage, 1 sec 2 points: ${(2)*($mw/2+84.0*2+$#504m)} to ${(2)*($MW/2+84.0*2+$#504m)} damage, 2 sec 3 points: ${(2)*($mw/2+84.0*3+$#504m)} to ${(2)*($MW/2+84.0*3+$#504m)} damage, 3 sec 4 points: ${(2)*($mw/2+84.0*4+$#504m)} to ${(2)*($MW/2+84.0*4+$#504m)} damage, 4 sec 5 points: ${(2)*($mw/2+84.0*5+$#504m)} to ${(2)*($MW/2+84.0*5+$#504m)} damage, 5 sec
 22593		Permanently adds $#505s Fire resistance to a shoulder slot item. Enchanting the item causes it to become soulbound.
 22594		Permanently adds $#505s Frost resistance to a shoulder slot item. Enchanting the item causes it to become soulbound.
 22596		Permanently adds $#505s Shadow resistance to a shoulder slot item. Enchanting the item causes it to become soulbound.
@@ -5286,6 +5287,7 @@
 100612		A small moonwell appears, blessing you with $#1323s Mastery for 20 sec.
 100764		Increases your Gilnean reputation by 250.
 100765		Increases your Bilgewater reputation by 250.
+100780		You Jab the target, dealing ${1.5*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($owb/2/$ows)])+($AP/14)-1))} to ${1.5*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($OWB/2/$ows)])+($AP/14)+1))} damage and generating 1 Chi.$#?a121278[ Caster weapons deal increased damage.][]
 100951		Increases Experience and Reputation gains from kills by 8% for 1 hr.
 100959		Right Click to summon a beer-toting Keg Pony for 3 min.
 101056		When you deal damage, you have a chance to gain the Wrath of Tarecgosa, duplicating the harmful spell.
@@ -5487,6 +5489,7 @@
 106839		You charge and skull bash the target, interrupting spellcasting and preventing any spell in that school from being cast for 4 sec. Increases the mana cost of the victim's spells by 25% for 10 sec.
 106951		Reduces the cost of all Cat Form abilities by 50% and lasts 15 sec.
 107082		Slows your falling speed for 15 sec.
+107428		You kick upwards, dealing ${14.4*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1*0.89)][(1.0*0.89)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($mwb/2/$mws)][($owb/2/$ows)])+($AP/14)-1))} to ${14.4*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1*0.89)][(1.0*0.89)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($MWB/2/$mws)][($OWB/2/$ows)])+($AP/14)+1))} damage and applying Mortal Wounds to the target. Also causes all targets within 8 yards to take an increased 20% damage from your abilities for 15 sec. |Tinterface\icons\ability_criticalstrike.blp:24|t |cFFFFFFFFMortal Wounds|r Grievously wounds the target, reducing the effectiveness of any healing received for 10 sec.
 107570		Hurl your weapon at an enemy, causing 125% weapon damage and stunning the target for 4 sec. Deals 500% weapon damage to targets that are permanently immune to stuns.
 107574		You transform into a colossus for 24 sec, breaking all roots and snares and increasing your damage dealt by 20%.
 107786		Your melee attacks have a chance to blast your enemy with Fire, Shadow, or Frost, dealing $#1574s damage.
@@ -5673,6 +5676,7 @@
 113095		Resemble a demon hunter for 5 min.
 113282		Combine 3 Alliance Scraps together to restore their original form.
 113285		A topical liniment of several different herbs combined in a secret formula. Guaranteed to instantly heal bruises and light injuries.
+113656		Pummel all targets in front of you with rapid hand strikes, stunning them and dealing ${7.5*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1*0.89)][(1.0*0.89)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($mwb/2/$mws)][($owb/2/$ows)])+($AP/14)-1))} to ${7.5*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1*0.89)][(1.0*0.89)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($MWB/2/$mws)][($OWB/2/$ows)])+($AP/14)+1))} damage immediately and every 1.00 sec for 4 sec. Damage is spread evenly over all targets.$#?s125671[ Your parry chance is increased by 100% while channeling.][]
 113703		Drink the Dream Brew to experience a vision from the past.
 113724		Summons a Ring of Frost at the target location. Enemies entering the ring will become frozen for 10 sec. Lasts 10 sec. 10 yd radius. Limit 10 targets.
 113949		Throw on the less motivated Hozen.
@@ -5727,6 +5731,7 @@
 116765		Your melee and ranged attacks have a chance to grant ${1086} haste for 20 sec.
 116766		Your melee attacks have a chance to grant ${1086} parry for 20 sec.
 116767		Your melee and ranged attacks have a chance to grant ${1086} haste for 20 sec.
+116847		You summon a whirling tornado around you which deals ${1.59*($#?a103985[(1.1*1.4/1.59)][(1.4/1.59)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($mwb/2/$mws)][($owb/2/$ows)])+$AP/14-1)*$#?s120267[(0.85)][(1)])} to ${1.59*($#?a103985[(1.1*1.4/1.59)][(1.4/1.59)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($MWB/2/$mws)][($OWB/2/$ows)])+$AP/14+1)*$#?s120267[(0.85)][(1)])} damage to all nearby enemies $#?s118672[and ${$#1628m*0.8+($sp*0.8*0.1152)} healing to nearby allies ][]every 0.75 sec, within 8 yards. Generates 1 Chi, if it hits at least 3 targets. Lasts 6 sec. Replaces Spinning Crane Kick.
 116849		Encases the target in a cocoon of Chi energy, absorbing ${(((($SP*11)+$#1630m)))} damage and increasing all periodic healing taken by 50%. Lasts for 12 sec.$#?s124989[ Usable while stunned.][]
 116858		Unleashes a blast of chaos, causing ${$#1631m*(1+$#379m/100*(cond(gt($pl,79),1,0)))} to ${$#1631M*(1+$#379m/100*(cond(gt($pl,79),1,0)))} Shadow damage. Chaos Bolt always critically strikes. In addition, the damage is increased by your critical strike chance.$#?s116858[][ Replaces Soul Fire.]
 117014		Harness and direct the raw power of the elements towards an enemy target, dealing $#1632s Elemental damage and increasing the caster's Critical Strike, Haste, or Mastery by $#1633s for 8 sec.
@@ -5813,6 +5818,7 @@
 121193		Permanently adds $#1639s Agility and $#1612s critical strike to a shoulder slot item. Enchanting the item causes it to become soulbound.
 121194		Permanently adds $#1640s Stamina and $#1612s Dodge to a shoulder slot item. Enchanting the item causes it to become soulbound.
 121195		Permanently adds $#1639s Intellect and $#1612s critical strike to a shoulder slot item. Enchanting the item causes it to become soulbound.
+121253		You smash a keg of brew on the target, dealing ${10.00*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($mwb/2/$mws)][($owb/2/$ows)])+($AP/14)-1))} to ${10.00*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($MWB/2/$mws)][($OWB/2/$ows)])+($AP/14)+1))} damage to all nearby enemies within 8 yards. Also drenches targets in your Dizzying Haze and applies the Weakened Blows effect. Generates 2 Chi. |Tinterface\icons\ability_monk_drunkenhaze.blp:18|t |cFFFFFFFFDizzying Haze|r|r You hurl a keg of your finest brew, reducing the movement speed of all enemies within 8 yards by 50% for 15 sec. Deals a high amount of threat. Affected targets have a 3% chance to have their melee attacks misfire and strike themselves instead for $#1641m damage. |Tinterface\icons\inv_relics_totemofrage.blp:24|t |cFFFFFFFFWeakened Blows|r Demoralizes the target, reducing their physical damage dealt by 10% for 30 sec.
 121471		Draw upon the surrounding shadows to empower your weapons, causing your autoattacks to deal pure Shadow damage and your combo-point-generating abilities to generate an additional combo point when used. Lasts 12 sec.
 121527		Strike the ancient amber chunk.
 121536		Place a feather at the target location. If allies walk through it, they gain 80% increased movement speed for 6 sec. Only 3 feathers can be placed at one time. Accumulates an additional charge once every 10 sec. Maximum 3 charges.

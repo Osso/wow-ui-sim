@@ -9101,6 +9101,7 @@
 243902		Eat the larva, increasing Leech by 30% for 15 min.
 243941		Deal $#1959o Shadow damage over 12 sec. When this effect ends or the target dies, you gain $#1960s Critical Strike for 12 sec plus any time remaining on the effect.
 243955		Raise the Black.
+243988		Adds ${$mws*$#1961s} Fire damage to your autoattacks.
 243994		Your melee attacks have a chance to increase your Haste by $#1962s for 10 sec.
 243997		Cover the Crazed Streakers with calming energy in order to slow and capture them.
 244014		Pick up a pair of green dance sticks.
@@ -9655,7 +9656,9 @@
 256745		Don a scuba helm allowing you to breathe underwater. Lasts 15 min.
 256815		Taking damage has a chance to increase your Versatility by $#2054s for 14 sec. |cFFFFFFFFAggramar's Fortitude|r When empowered by the Pantheon, your maximum health is increased by $#2055s for 15 sec, and you are healed for $#2056s.
 256817		Your spells and abilities have a chance to grant you $#2057s Speed, Avoidance, and Leech for 12 sec. |cFFFFFFFFAman'Thul's Grandeur|r When empowered by the Pantheon, your $#?a137005|a137047|a137028|a137027[Strength][$#?a212611|a137011|a137010|a137014|a137023|a137025|a137034|a137041[Agility][Intellect]] is increased by $#2058s for 15 sec.
+256819		Your damaging abilities have a chance to create a Ravaging Storm at your target's location, inflicting ${$#2059s*6.0} Nature damage split among all enemies within 6 yds over 6 sec. |cFFFFFFFFGolganneth's Thunderous Wrath|r When empowered by the Pantheon, your autoattacks cause an explosion of lightning dealing ${$#?a137006|a212611|a137011|a137025|a137034|a137041|a137050[(0.5)][(1.0)]*$#?a137016|a137015[($rws)][($mws)]*$#2060s} Nature damage to all enemies within 8 yds of the target. Lasts 15 sec.
 256822		Your healing effects have a chance to grow an Emerald Blossom nearby, which heals a random injured ally for $#2061s every 2 sec. Lasts 12 sec. |cFFFFFFFFEonar's Verdant Embrace|r When empowered by the Pantheon, your next 4 $#?a137012[Rejuvenation][$#?a137024[Vivify][$#?a137031[Flash Heal][$#?a137032[Power Word: Shield][$#?a137029[Flash of Light][$#?a137039[Healing Wave][direct healing]]]]]] spells grant the target a shield that prevents $#2062s damage for 30 sec.
+256825		Your damaging attacks have a chance to make your weapon glow hot with the fire of Khaz'goroth's forge, causing your autoattacks to do ${$#?a137006|a212611|a137011|a137025|a137034|a137041|a137050[(0.5)][(1.0)]*$mws*$#2063s} additional Fire damage for 12 sec. |cFFFFFFFFKhaz'goroth's Shaping|r When empowered by the Pantheon, your Critical Strike, Haste, Mastery, or Versatility is increased by $#2064s for 15 sec. Khaz'goroth always empowers your highest stat.
 256827		Your damaging spells have a chance to increase your Intellect by $#2065s for 12 sec. |cFFFFFFFFNorgannon's Command|r When empowered by the Pantheon, you gain 6 charges of Norgannon's Command for 15 sec. Your damaging spells expend a charge to inflict an additional $#2066s damage to the target, from a random school of magic.
 256886		We seek the Seekers.
 256943		Throw food to a nearby Tamed Krolusk.

@@ -123,7 +123,8 @@ OPERATORS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,
-    ast.Div: operator.truediv,
+    # VERIFIED on Mists, INFERRED on the others (answer 366, d): a division by 0 is 0.
+    ast.Div: lambda left, right: left / right if right else 0,
 }
 # The functions of `${...}`. VERIFIED (clean room answer 319, D3): `floor` exists. INFERRED from the names and the
 # texts: the others, `gt` is 1 or 0, and `cond` selects its second or third value.

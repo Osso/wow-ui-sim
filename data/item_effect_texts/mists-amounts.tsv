@@ -500,6 +500,7 @@
 501	mists	coefficient=4.54500007629 curve=Superior_0 level=item
 502	mists	coefficient=6.52199983597 curve=Superior_0 level=item
 503	mists	coefficient=-0.54299998283 curve=Superior_0 level=item
+504	mists	coefficient=0.07500000298 curve=SpellScaling.Druid
 505	mists	coefficient=0.83300000429 curve=SpellScaling.Unknown4 max=60 cast=5000,5000,20
 506	mists	coefficient=0.39500001073 curve=Superior_0 level=item ticks=10
 507	mists	coefficient=7.89499998093 curve=Superior_0 level=item
@@ -1635,6 +1636,7 @@
 1638	mists	coefficient=19.26600074768 variance=0.5 curve=SpellScaling.Priest sp=1.95000005 schools=32
 1639	mists	coefficient=1.25 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
 1640	mists	coefficient=1.875 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
+1641	mists	coefficient=1 curve=SpellScaling.Monk ap=1.10000002 defense=2
 1642	mists	coefficient=2.6875 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
 1643	mists	coefficient=1.03125 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20
 1644	mists	coefficient=1.78125 curve=SpellScaling.Unknown4 max=90 cast=4000,4000,20

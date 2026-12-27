@@ -3,7 +3,12 @@ use crate::item_effect_texts;
 
 /// The description of the spell; the shared Retail extract is the last source.
 pub fn get_spell_description(id: u32) -> Option<&'static str> {
-    client_spell_description(id).or_else(|| sim_data::spell_descriptions::get_spell_description(id))
+    client_spell_description(id).or_else(|| shared_spell_description(id))
+}
+
+/// The description in the shared Retail extract.
+pub fn shared_spell_description(id: u32) -> Option<&'static str> {
+    sim_data::spell_descriptions::get_spell_description(id)
 }
 
 /// The description in the data of this client.

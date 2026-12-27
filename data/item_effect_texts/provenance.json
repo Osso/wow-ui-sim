@@ -58,7 +58,7 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6871,
+    "spells": 6877,
     "spells left out": {
       "$? condition": 1,
       "$F": 1,
@@ -66,7 +66,7 @@
       "$d": 5,
       "$o": 1,
       "$w": 1,
-      "${expression}": 78,
+      "${expression}": 72,
       "empty": 334,
       "no spell row": 255,
       "reference to another text": 65
@@ -117,7 +117,7 @@
       "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897"
     },
     "source": "https://wago.tools/db2",
-    "spells": 24139,
+    "spells": 24142,
     "spells left out": {
       "$? condition": 3,
       "$H": 3,
@@ -135,7 +135,7 @@
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 201,
+      "${expression}": 198,
       "amount without a scaling class": 3,
       "empty": 1981,
       "no spell row": 826,
@@ -188,7 +188,7 @@
       "SpellXDescriptionVariables": "d47f745da7ad172b9e3724cd7286f3959b9dd2e14cef5101d0d9c722e06f3cc7"
     },
     "source": "https://wago.tools/db2",
-    "spells": 23924,
+    "spells": 23927,
     "spells left out": {
       "$? condition": 3,
       "$H": 3,
@@ -206,7 +206,7 @@
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 201,
+      "${expression}": 198,
       "amount without a scaling class": 3,
       "empty": 1981,
       "no spell row": 819,

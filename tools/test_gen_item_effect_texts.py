@@ -52,6 +52,8 @@ CSV_FILES = {
 35,"Within $a1, $A1, $rad1 and $RAD1 yards, or $a2, $a3 and $a4, every $t1 or $t2 sec."
 36,"Adds $s1%, or ${$m1/100}."
 37,"$s1 $lhit:hits; in $1s2 sec, $d $lhit:hits; ${$s1*2} $lhit:hits; $36s1 $lhit : hits;"
+40,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, not $mwx."
+41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
 38,"$lnone:many; $?s1[$37s1][$1s1] $lhit:hits;, ${3.5-2.6} $lhit:hits;, $18s1 $lhit:hits; $37a1 $lyd:yds;"
 """,
@@ -133,6 +135,7 @@ $half=$?s7[${1/2}.1][${1}]"
 36,0,0,6,4,0,0,0,0,0,1.5,0,0,0,0
 37,0,0,3,0,1,0,0,0,0,0,0,0,0,0
 39,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+41,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 """,
 }
 
@@ -300,6 +303,13 @@ class TokenTest(unittest.TestCase):
                     (1, 1): "level\tlow=2 high=2",
                 },
             )
+
+    def test_a_value_of_a_weapon_stays_for_the_resolver(self):
+        """Clean room answer 366, a and d: a division by 0 is 0."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(41)[0], "Deals ${$mwb/$MWS*8.0} or $mw to $MW, 1.")
+            self.assertEqual(text.certain_text(40)[0], "")
 
     def test_two_plurals_use_the_number_in_front(self):
         with tempfile.TemporaryDirectory() as cache:

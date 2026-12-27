@@ -15,6 +15,7 @@ mod level_amounts;
 #[cfg(feature = "retail-12-1-5")]
 mod retail_effects;
 mod text_values;
+mod weapon_values;
 
 /// The state that a text is read for.
 #[derive(Clone, Copy)]
@@ -102,6 +103,23 @@ pub fn resolve_item_spell_description(
     }
 }
 
+/// The text of the client with its selected branches. None also if it needs the damage of a weapon that the
+/// simulator does not have.
+fn client_text(reader: &Reader, spell_id: u32) -> Option<String> {
+    let raw = crate::spell_descriptions::client_spell_description(spell_id)?;
+    let selected = level_amounts::select_branches(reader, raw);
+    (!weapon_values::has_gap(reader, &selected)).then_some(selected)
+}
+
+/// The text of the shared Retail extract. An item does not show it.
+fn shared_text(reader: &Reader, spell_id: u32) -> Option<String> {
+    let raw = crate::spell_descriptions::shared_spell_description(spell_id)?;
+    reader
+        .item
+        .is_none()
+        .then(|| level_amounts::select_branches(reader, raw))
+}
+
 fn spell_description(reader: &Reader, spell_id: u32) -> Option<String> {
     if let Some(description) = reader
         .spell_tooltip_inputs
@@ -110,8 +128,7 @@ fn spell_description(reader: &Reader, spell_id: u32) -> Option<String> {
     {
         return Some(description.clone());
     }
-    let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
-    let selected = level_amounts::select_branches(reader, raw);
+    let selected = client_text(reader, spell_id).or_else(|| shared_text(reader, spell_id))?;
     Some(resolve_text(reader, spell_id, &selected, 0))
 }
 
@@ -533,6 +550,9 @@ fn period_or_radius(spell_id: u32, index: u32, kind: char) -> Option<f64> {
 }
 
 fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> {
+    if let Some(value) = weapon_values::weapon_value(sim, token) {
+        return Some(value);
+    }
     match token {
         value if value.starts_with("@versadmg") => {
             Some((sim.player.stats.versatility_pct() / 100.0, 9))
@@ -1016,10 +1036,12 @@ impl NumberExpressionParser {
                 NumberToken::Slash => {
                     self.index += 1;
                     let denominator = self.parse_factor()?;
-                    if denominator == 0.0 {
-                        return None;
-                    }
-                    value /= denominator;
+                    // VERIFIED on Mists, INFERRED on the others (answer 366, d): a division by 0 is 0.
+                    value = if denominator == 0.0 {
+                        0.0
+                    } else {
+                        value / denominator
+                    };
                 }
                 _ => break,
             }

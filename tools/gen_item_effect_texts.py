@@ -59,8 +59,12 @@ RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smoSMOwW]|[taA](?![A-Za-z]))(\d
 OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
 # An amount that depends on the player or on the item: see spell_amounts.py.
 LEVEL_AMOUNT = r"\$#\d+[smoSMO]"
-# The attack power, the spell power, the agility, the stamina or the level in `${...}`; the resolver has the value.
-POWER = r"\$(?:RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|pl)(?![A-Za-z0-9])"
+# The damage or the delay of a weapon: `weapon_values.rs` has the value.
+WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
+WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
+# The attack power, the spell power, the agility, the stamina, the level or a value of a weapon in `${...}`; the
+# resolver has the value.
+POWER = rf"\$(?:RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|pl|{WEAPON})(?![A-Za-z0-9])"
 # A function in `${...}`, in a text of the client with a `$` and also in upper case.
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
 CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
@@ -69,7 +73,7 @@ UNTIL_CANCELLED = {client: "until canceled" for client in LEVEL_CLIENTS} | {"mis
 # The start of a condition that the resolver tests: see spell_conditions.py.
 TESTED = r"\$#\?[as\d&|!]+"
 MARKED = re.compile(
-    rf"\$z|\$l[^:;$]*:[^;$]*;|{TESTED}|\$@spell(?:name|icon)\d+|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
+    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|\$@spell(?:name|icon)\d+|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
     rf"|\$\{{(?:[-+*/(),. \d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
 )
 LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
@@ -525,7 +529,9 @@ def write_client(client, cache):
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
     write_rows(OUTPUT / f"{client}-learn.tsv", learned)
     if text.level_amounts:
-        text.keep_raw_amounts(raw_texts(tables, {row[0] for row in texts}))
+        # With a weapon in the slot such a spell has its raw text.
+        generated = {spell for spell, _, shown in texts if not WEAPON_TOKEN.search(shown)}
+        text.keep_raw_amounts(raw_texts(tables, generated))
         text.level_amounts.write(OUTPUT, [row[2] for row in texts])
     print(client, tables.build, len(texts), "spells,", len(learned), "items", dict(left_out))
     return {

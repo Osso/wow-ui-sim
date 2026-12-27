@@ -123,6 +123,12 @@ fn player_stats(player: &PlayerState) -> UnitStats {
     }
 }
 
+/// The limits of `UnitDamage("player")` for the main hand.
+pub(crate) fn player_damage(player: &PlayerState) -> (f64, f64) {
+    let stats = player_stats(player);
+    (stats.damage_min, stats.damage_max)
+}
+
 /// The stats of the player at the level that `UnitLevel("pet")` returns.
 fn pet_stats(sim: &SimState) -> UnitStats {
     let stats = player_stats(&sim.player);
