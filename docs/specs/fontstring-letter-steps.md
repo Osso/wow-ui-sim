@@ -29,7 +29,7 @@ In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+0
 
 ## Tests asserting this spec
 
-- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts and the caret. One test reads two game fonts and passes over a font that is not available.
+- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts and the caret. One test reads two game fonts; it returns early only without a WoW install.
 - `tests/fontstring_natural_width.rs`: the width that Lua reads, also after `SetTextHeight` and of two lines.
 - `tests/wrap_display_change.rs`: the automatic height of fixed-width text after a change of the parent scale and of the window.
 - `tests/inline_icon_width.rs`: icons in measured text, and a wide icon wraps it.
