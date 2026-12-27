@@ -442,7 +442,8 @@ const STOCK_OFFSET_XML: &str = r#"<Ui>
 
 const CHECK_STOCK_OFFSET: &str = r#"
       local swing = OffsetFixture.Swing
-      local made = swing:CreateAnimation("Animation", nil, "PointsOffsetAnimationTemplate")
+      -- In a group that does not play: both would move the same frame.
+      local made = OffsetFixture:CreateAnimationGroup():CreateAnimation("Animation", nil, "PointsOffsetAnimationTemplate")
       for name, method in pairs(PointsOffsetAnimationMixin) do
         assert(swing.Move[name] == method and made[name] == method, name)
       end
@@ -468,7 +469,9 @@ fn the_stock_points_offset_template_gives_its_mixin_and_moves_the_target() {
     let _templates = load_fixture(&env, &format!("<Ui>{}</Ui>", &templates[start..end]));
     let _fixture = load_fixture(&env, STOCK_OFFSET_XML);
     env.exec(CHECK_STOCK_OFFSET).unwrap();
+    // The OnUpdate of the animation reads the progress of the tick before.
     env.fire_on_update(0.5).unwrap();
+    env.fire_on_update(0.0).unwrap();
     let x: f64 = env
         .eval("return (select(4, OffsetFixture:GetPoint(1)))")
         .unwrap();
