@@ -56,6 +56,13 @@ fn vehicle_existence_tracks_player_occupancy_from_rust_state() {
         .unwrap();
 }
 
+/// (name, spell ID) of the two seeded debuffs of a hostile target.
+const TARGET_DEBUFFS: [(&str, i32); 2] = if cfg!(feature = "client-wowforever") {
+    [("Sunder Armor", 7386), ("Hunter's Mark", 1130)]
+} else {
+    [("Weakened Armor", 113746), ("Expose Weakness", 53338)]
+};
+
 #[test]
 fn target_aura_queries_follow_selection_and_clear() {
     let env = env();
@@ -73,17 +80,22 @@ fn target_aura_queries_follow_selection_and_clear() {
     };
     assert_empty();
     env.state().borrow_mut().current_target = Some(target());
+    let [(first, first_spell), (second, second_spell)] = TARGET_DEBUFFS;
+    let locals = format!(
+        "local NAME1, SPELL1, NAME2, SPELL2 = {first:?}, {first_spell}, {second:?}, {second_spell}\n"
+    );
     env.exec(
-        r#"
+        &(locals
+            + r#"
         assert(UnitExists('target'))
         local first = C_UnitAuras.GetAuraDataByIndex('target', 1, 'HARMFUL')
-        assert(first.name == 'Weakened Armor' and first.spellId == 113746)
+        assert(first.name == NAME1 and first.spellId == SPELL1)
         local second = C_UnitAuras.GetAuraDataByAuraInstanceID('target', 2)
-        assert(second.name == 'Expose Weakness' and second.spellId == 53338)
+        assert(second.name == NAME2 and second.spellId == SPELL2)
         local continuation, one, two = C_UnitAuras.GetAuraSlots('target', 'HARMFUL')
         assert(continuation == nil and one == 1 and two == 2)
         assert(C_UnitAuras.GetAuraDataByIndex('target', 3, 'HARMFUL') == nil)
-        "#,
+        "#),
     )
     .unwrap();
     env.state().borrow_mut().current_target = None;

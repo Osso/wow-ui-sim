@@ -210,16 +210,22 @@ fn unit_target_query_uses_actual_builtin_harmful_fixture_not_invented_state() {
     // The stored target aura state is the hostile-target projection, so the
     // selected target must be a hostile unit rather than the player.
     env.exec("TargetUnit('enemy1')").unwrap();
+    let locals = if cfg!(feature = "client-wowforever") {
+        "local SPELL, NAME, ICON, DURATION = 7386, 'Sunder Armor', 132363, 30\n"
+    } else {
+        "local SPELL, NAME, ICON, DURATION = 113746, 'Weakened Armor', 136039, 15\n"
+    };
     env.exec(
-        r#"
-        local aura = C_UnitAuras.GetUnitAuraBySpellID('target', 113746)
-        assert(aura.spellId == 113746 and aura.auraInstanceID == 1)
-        assert(aura.name == 'Weakened Armor' and aura.icon == 136039)
+        &(locals.to_owned()
+            + r#"
+        local aura = C_UnitAuras.GetUnitAuraBySpellID('target', SPELL)
+        assert(aura.spellId == SPELL and aura.auraInstanceID == 1)
+        assert(aura.name == NAME and aura.icon == ICON)
         assert(aura.sourceUnit == 'target' and aura.isHarmful == true)
-        assert(aura.duration == 15 and aura.expirationTime == 15)
+        assert(aura.duration == DURATION and aura.expirationTime == DURATION)
         assert(C_UnitAuras.GetUnitAuraBySpellID('target', 99001) == nil)
-        assert(C_UnitAuras.GetUnitAuraBySpellID('player', 113746) == nil)
-        "#,
+        assert(C_UnitAuras.GetUnitAuraBySpellID('player', SPELL) == nil)
+        "#),
     )
     .expect("reuse collector target fixture only; no target aura store");
 }
