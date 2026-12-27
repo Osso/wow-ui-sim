@@ -110,7 +110,7 @@ S	129597	1	512	512	0
 L	1	Warrior	626008
 S	71	9	0	1	0	A tanking combat stance.\n\nDecreases damage taken by 25%. \nSignificantly increases threat generation.\nGenerates 1 Rage every 3 sec while in combat.
 S	78	1	0	1	0	An attack that instantly deals 110% weapon damage plus 1 (154% plus 1.4 if a one-handed weapon is equipped).\n\nUse when you have more Rage than you can spend.
-S	100	3	0	1	0	Charge to an enemy, stunning it for 1.5 sec. Generates 20 Rage.
+S	100	3	0	1	0	Charge to an enemy, stunning it for 1.50 sec. Generates 20 Rage.
 S	355	12	0	1	0	Taunts the target to attack you, and increases threat that you generate against the target by 200% for 3 sec.
 S	469	68	0	1	0	Increases the Stamina of all party and raid members within 100 yards by 10%. Lasts 5 min.\n\nGenerates 20 Rage.
 S	676	28	0	1	0	Disarm the enemy's weapons and shield for 8 sec. Disarmed creatures deal significantly reduced damage.
@@ -376,18 +376,18 @@ S	1943	46	0	8	0
 S	1966	44	0	8	0	Performs an evasive maneuver, reducing damage taken from area-of-effect attacks by 50% for 5 sec.
 S	2094	38	0	8	0	Blinds the target, causing it to wander disoriented for up to 1 min.  Any damage caused will remove the effect. Does not break stealth.
 S	2098	3	0	8	0	
-S	2823	10	0	8	0	Coats your weapons with a Lethal Poison that lasts for 1 hr.  Each strike has a 30% chance of poisoning the enemy for 24 Nature damage over 12 sec.  Subsequent poison applications will instantly deal 13 to 17 Nature damage.
+S	2823	10	0	8	0	Coats your weapons with a Lethal Poison that lasts for 1 |4hour:hrs;.  Each strike has a 30% chance of poisoning the enemy for 24 Nature damage over 12 sec.  Subsequent poison applications will instantly deal 13 to 17 Nature damage.
 S	2836	42	0	8	1	Greatly increased chance to detect traps.
 S	2983	26	0	8	0	Increases your movement speed by 70% for 8 sec. Does not break stealth.
-S	3408	20	0	8	0	Coats your weapons with a Non-Lethal Poison that lasts for 1 hr.  Each strike has a 50% chance of poisoning the enemy, slowing their movement speed by 50% for 12 sec.
+S	3408	20	0	8	0	Coats your weapons with a Non-Lethal Poison that lasts for 1 |4hour:hrs;.  Each strike has a 50% chance of poisoning the enemy, slowing their movement speed by 50% for 12 sec.
 S	5171	14	0	8	0	Finishing move that consumes combo points on any nearby target to increase melee attack speed by 40%. Lasts longer per combo point:\n   1 point  : 12 seconds\n   2 points: 18 seconds\n   3 points: 24 seconds\n   4 points: 30 seconds\n   5 points: 36 seconds
 S	5277	8	0	8	0	Increases your dodge chance by 100% for 10 sec.
-S	5761	28	0	8	0	Coats your weapons with a Non-Lethal Poison that lasts for 1 hr.  Each strike has a 50% chance of poisoning the enemy, clouding their mind and slowing their casting speed by 50% (10% on player targets) for 10 sec.
+S	5761	28	0	8	0	Coats your weapons with a Non-Lethal Poison that lasts for 1 |4hour:hrs;.  Each strike has a 50% chance of poisoning the enemy, clouding their mind and slowing their casting speed by 50% (10% on player targets) for 10 sec.
 S	5938	74	0	8	0	Strikes an enemy's pressure point with your off-hand weapon, dealing 25% weapon damage, dispelling an Enrage effect from the target, and applying a concentrated form of your active Non-Lethal poison.\n\nSee individual Non-Lethal poison tooltips for details regarding the concentrated effects of each.
 S	6770	12	0	8	0	Incapacitates the target for up to 1 min.  Must be stealthed.  Only works on Humanoids, Beasts, Demons and Dragonkin that are not in combat.  Any damage caused will revive the target.  Only 1 target may be sapped at a time.
 S	8647	36	0	8	0	Weaken the target's defenses, applying the Weakened Armor debuff. Awards 1 combo point.\n\n|Tinterface\icons\ability_warrior_sunder.blp:24|t |cFFFFFFFFWeakened Armor|r\nWeakens the armor of the target by 4% for 30 sec.  Stacks up to 3 times.
 S	8676	6	0	8	0	Ambush the target, causing 325% weapon damage plus 28 to the target (470.28% plus 40.52 if a dagger is equipped).  Must be stealthed and behind the target.  Awards 2 combo points.
-S	8679	30	0	8	0	Coats your weapons with a Lethal Poison that lasts for 1 hr.  Each strike has a 30% chance of poisoning the enemy, which instantly inflicts 13 to 17 Nature damage and reduces all healing effects on them for 15 sec.
+S	8679	30	0	8	0	Coats your weapons with a Lethal Poison that lasts for 1 |4hour:hrs;.  Each strike has a 30% chance of poisoning the enemy, which instantly inflicts 13 to 17 Nature damage and reduces all healing effects on them for 15 sec.
 S	14185	68	0	0	0	When activated, this ability immediately finishes the cooldown on your Sprint, Vanish, Evasion, and Dismantle abilities.
 S	31209	62	0	8	1	Your movement speed is increased by 15%.  This does not stack with most other movement speed increasing effects.
 S	31224	58	0	8	0	Instantly removes all existing harmful spell effects, provides a brief moment of immunity against magical damage and harmful effects, and then causes you to resist all spells for 5 sec.  Does not remove effects that prevent you from using Cloak of Shadows.
@@ -458,7 +458,7 @@ S	2096	42	0	16	0	Allows the caster to see through the target's eyes for 1 min.  
 S	6346	54	0	16	0	Wards the friendly target against Fear.  The next Fear effect used against the target will fail, using up the ward.  Lasts 3 min.
 S	8122	12	0	16	0	
 S	9484	32	0	0	0	Shackles the target undead enemy for up to 50 sec.  The shackled unit is unable to move, attack or cast spells.  Any damage caused will release the target.  Only one target can be shackled at a time.
-S	21562	22	0	16	0	Infuses the target with vitality, increasing Stamina by 10% for 1 hr.\n\nIf the target is in your party or raid, all party and raid members will be affected.
+S	21562	22	0	16	0	Infuses the target with vitality, increasing Stamina by 10% for 1 |4hour:hrs;.\n\nIf the target is in your party or raid, all party and raid members will be affected.
 S	32375	72	0	16	0	Dispels magic in a 15 yard radius, removing all harmful spells from each friendly target and 1 beneficial spell from each enemy target.  Affects a maximum of 10 friendly targets and 10 enemy targets.
 S	32379	46	0	16	0	A word of dark binding that inflicts 1 Shadow damage to the target. Only usable on enemies that have less than 20% health.
 S	32546	48	0	16	0	Heals a friendly target and the caster for 1.
@@ -623,7 +623,7 @@ S	85948	62	0	32	0	An instant attack that deals 200% weapon damage plus 1 and inc
 S	91107	55	0	32	1	Dark power courses through your limbs, increasing your Strength by 35%.
 S	130736	87	0	32	0	Strikes an enemy for 130% weapon damage and afflicts the target with Soul Reaper. After 5 sec, if the target is below 35% health, this effect will deal 60000 additional Shadow damage.  If the enemy dies before this effect triggers, the Death Knight gains 50% haste for 5 sec.
 L	7	Shaman	626006
-S	324	8	0	64	0	The caster is surrounded by a reactive lightning barrier. When a spell, melee or ranged attack hits the caster, the attacker will be struck for 1 Nature damage. This effect may only occur once every few seconds. Lasts 1 hr. \n\nOnly one of your Elemental Shields can be active on you at once.
+S	324	8	0	64	0	The caster is surrounded by a reactive lightning barrier. When a spell, melee or ranged attack hits the caster, the attacker will be struck for 1 Nature damage. This effect may only occur once every few seconds. Lasts 1 |4hour:hrs;. \n\nOnly one of your Elemental Shields can be active on you at once.
 S	370	12	0	64	0	Purges the enemy target, removing 1 beneficial Magic effect.
 S	403	1	0	64	0	Fires a bolt of lightning at the target, dealing 1 Nature damage. Can be cast while moving.
 S	421	28	0	64	0	Hurls a lightning bolt at the enemy, dealing 1 Nature damage and then jumping to additional nearby enemies.  Affects 3 total targets.
@@ -654,7 +654,7 @@ S	32182	70	18875469	64	0	Increases melee, ranged, and spell haste by 30% for all
 S	36936	30	0	64	0	Returns your totems to the earth, giving you 25% of the mana required to cast each totem destroyed by Totemic Recall.
 S	51514	75	0	64	0	Transforms the enemy into a frog. While hexed, the target cannot attack or cast spells. Damage caused may interrupt the effect. Lasts 1 min. Only one target can be hexed at a time.  Only works on Humanoids and Beasts.
 S	51886	18	0	64	0	Removes all Curse effects from a friendly target.
-S	52127	20	0	64	0	The caster is surrounded by globes of water, granting 10 mana per 5 sec. When a spell, melee, or ranged attack hits the caster, the reactive shield generates 40 mana. This effect can only occur once every 3 seconds. Lasts 1 hr.\n\nOnly one of your Elemental Shields can be active on you at once.
+S	52127	20	0	64	0	The caster is surrounded by globes of water, granting 10 mana per 5 sec. When a spell, melee, or ranged attack hits the caster, the reactive shield generates 40 mana. This effect can only occur once every 3 seconds. Lasts 1 |4hour:hrs;.\n\nOnly one of your Elemental Shields can be active on you at once.
 S	57994	16	0	64	0	Disrupts the target's concentration with a burst of wind, interrupting spellcasting and preventing any spell in that school from being cast for 3 sec.  Also lowers your threat, making the enemy less likely to attack you.
 S	73680	81	0	64	0	Focuses the elemental force imbued in the Shaman's weaponry, with the concentrated effects depending on the enchantment unleashed.\n\nSee individual weapon imbue spell tooltips for details regarding the effects of unleashing each.
 S	73899	3	0	64	0	An instant weapon strike that causes 10 additional damage.
@@ -730,7 +730,7 @@ S	130	32	0	128	0	Slows friendly party or raid target's falling speed for 30 sec.
 S	475	29	0	128	0	Removes all Curses from a friendly target.
 S	759	47	0	128	0	
 S	1449	18	0	128	0	
-S	1459	58	0	128	0	Infuses the target with brilliance, increasing their spell power by 10% and their critical strike chance by 5% for 1 hr.  \n\nIf target is in your party or raid, all party and raid members will be affected.
+S	1459	58	0	128	0	Infuses the target with brilliance, increasing their spell power by 10% and their critical strike chance by 5% for 1 |4hour:hrs;.  \n\nIf target is in your party or raid, all party and raid members will be affected.
 S	1953	7	0	128	0	
 S	2120	44	0	128	0	Calls down a pillar of fire, burning all enemies within the area for 1 Fire damage and an additional 4 Fire damage over 8 sec.
 S	2136	5	0	128	0	Blasts the enemy for 0 Fire damage.
@@ -842,7 +842,7 @@ S	103150	68	0	256	1
 S	104773	64	0	256	0	The Warlock hardens his skin, reducing all damage taken by 40% and preventing his spells from being interrupted or silenced for 8 sec.
 S	104938	38	0	256	1	Increases total health by 10% and the amount of health generated through spells and effects by 10%.
 S	109466	17	0	256	0	
-S	109773	82	0	256	0	Infuses all party and raid members with shadow, increasing their spell power by 10% and Stamina by 10% for 1 hr.\n\nIf the target is in your party or raid, all party and raid members will be affected.
+S	109773	82	0	256	0	Infuses all party and raid members with shadow, increasing their spell power by 10% and Stamina by 10% for 1 |4hour:hrs;.\n\nIf the target is in your party or raid, all party and raid members will be affected.
 S	111771	87	0	256	0	Create a demonic gateway between two locations. Stepping into the gateway causes any party member to be instantly transported to the other gateway.\n\nLimit 5 charges. The portal generates one charge every 10 seconds and lasts 15 min.
 S	119898	56	0	256	0	
 S	124538	56	0	256	1	
@@ -977,7 +977,7 @@ S	117907	80	0	512	1
 S	120224	50	0	512	1	Increases your Intellect by 5% while wearing only Leather armor.
 S	120272	10	0	512	1	You have a 8% chance to gain Tiger Strikes when you autoattack, increasing your attack speed by 50% and causing your next 4 autoattacks to cause an extra attack.
 S	121278	10	0	512	1	Allows 50% of your mana regeneration from Spirit to continue while you are in combat.
-S	122464	45	0	512	1	When you are stunned, you phase out of existence temporarily causing all melee, ranged and spell attacks to miss you for 2.5 sec. This effect has a 10 sec cooldown.
+S	122464	45	0	512	1	When you are stunned, you phase out of existence temporarily causing all melee, ranged and spell attacks to miss you for 2.50 sec. This effect has a 10 sec cooldown.
 S	123766	56	0	512	1	For each 4 Chi you consume through use of spells and abilities, you gain a charge of Mana Tea. Use Mana Tea to consume the charges. \n\nYou have a chance equal to your crit chance to generate double the Mana Tea charges.\n\nMana Tea can stack up to 20 times.
 S	124682	16	0	512	0	Heals the target for 6 over 6 sec, and increases the healing the target receives from your Soothing Mist by 30%.\n\nIf cast while channeling Soothing Mist, Enveloping Mist will be instant cast.
 S	139598	20	0	512	1	When you successfully Jab or damage at least 3 enemies with Spinning Crane Kick, you gain Muscle Memory, causing your next Tiger Palm or Blackout Kick to deal 150% increased damage and restore 4% mana.
@@ -1009,7 +1009,7 @@ S	770	28	0	0	0	Faeries surround the target, preventing it from stealthing or tur
 S	774	4	0	0	0	Heals the target for 1 and an additional 1 every 3 sec for 12 sec.
 S	783	16	0	0	0	Shapeshift into travel form, increasing movement speed by 40%.  Also protects the caster from Polymorph effects.  Only useable outdoors.\n\nThe act of shapeshifting frees the caster of movement impairing effects.
 S	1066	18	0	0	0	Shapeshift into aquatic form, increasing swim speed by 50% and allowing the Druid to breathe underwater.  Also protects the caster from Polymorph effects.\n\nThe act of shapeshifting frees the caster of movement impairing effects.
-S	1126	62	0	0	0	Increases the friendly target's Strength, Agility, and Intellect by 5% for 1 hr.  \n\nIf target is in your party or raid, all party and raid members will be affected.
+S	1126	62	0	0	0	Increases the friendly target's Strength, Agility, and Intellect by 5% for 1 |4hour:hrs;.  \n\nIf target is in your party or raid, all party and raid members will be affected.
 S	1822	6	0	0	0	Rake the target for 1 Bleed damage and an additional 5 Bleed damage over 15 sec.  Awards 1 combo point.
 S	1850	24	0	0	0	Removes all roots and snares, and increases movement speed by 70% while in Cat Form for 15 sec.\n\nDoes not break prowling.\n\nUsing this ability activates Cat Form.
 S	2637	66	0	0	0	Forces the enemy target to sleep for up to 40 sec.  Any damage will awaken the target.  Only one target can be forced to hibernate at a time.  Only works on Beasts and Dragonkin.

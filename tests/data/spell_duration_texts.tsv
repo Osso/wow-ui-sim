@@ -1,0 +1,24 @@
+# The text of a duration in milliseconds, before the font string selects a form of `|4`. Clean room answer 394: retail, ptr
+# and wowforever, and mists. INFERRED: the rules of wrath, era and anniversary; their strings are VERIFIED in their own files.
+# tools/test_spell_durations.py and src/spell_description_resolver/duration_text.rs read it.
+milliseconds	retail ptr wowforever	mists wrath	era anniversary
+-1	until canceled	until cancelled	until cancelled
+0	until canceled	until cancelled	until cancelled
+5	0 sec	0 sec	0 sec
+500	0.5 sec	0.50 sec	0.50 sec
+1500	1.5 sec	1.50 sec	1.50 sec
+6000	6 sec	6 sec	6 sec
+59000	59 sec	59 sec	59 sec
+59960	60.0 sec	59.96 sec	59.96 sec
+60000	1 min	1 min	1 min
+75000	1.3 min	1.25 min	1.25 min
+90000	1.5 min	1.50 min	1.50 min
+120000	2 min	2 min	2 min
+3599000	60.0 min	59.98 min	59.98 min
+3600000	1 |4hour:hrs;	1 |4hour:hrs;	1 |4hour:hrs;
+3603000	1 |4hour:hrs;	1 |4hour:hrs;	1 |4hour:hrs;
+5400000	1.5 |4hour:hrs;	1.50 |4hour:hrs;	1.50 hrs
+7200000	2 |4hour:hrs;	2 |4hour:hrs;	2 |4hour:hrs;
+86400000	1 |4day:days;	1 |4day:days;	1 days
+129600000	1.5 |4day:days;	1.50 |4day:days;	1.50 days
+172800000	2 |4day:days;	2 |4day:days;	2 days

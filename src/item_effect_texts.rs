@@ -13,17 +13,17 @@ macro_rules! tables {
         ));
         const LEARN: &str =
             include_str!(concat!("../data/item_effect_texts/", $client, "-learn.tsv"));
-    };
-}
-
-/// The rows and the curves of the amounts that depend on a level, see `spell_amounts`.
-macro_rules! level_amounts {
-    ($client:literal) => {
         pub(crate) const AMOUNTS: &str = include_str!(concat!(
             "../data/item_effect_texts/",
             $client,
             "-amounts.tsv"
         ));
+    };
+}
+
+/// The curves of the amounts that depend on a level, see `spell_amounts`.
+macro_rules! curves {
+    ($client:literal) => {
         pub(crate) const CURVES: &str = include_str!(concat!(
             "../data/item_effect_texts/",
             $client,
@@ -31,7 +31,6 @@ macro_rules! level_amounts {
         ));
     };
     () => {
-        pub(crate) const AMOUNTS: &str = "";
         pub(crate) const CURVES: &str = "";
     };
 }
@@ -50,19 +49,19 @@ tables!("wrath");
 tables!("era");
 
 #[cfg(feature = "client-retail")]
-level_amounts!("retail");
+curves!("retail");
 #[cfg(feature = "client-ptr")]
-level_amounts!("ptr");
+curves!("ptr");
 #[cfg(feature = "client-wowforever")]
-level_amounts!("wowforever");
+curves!("wowforever");
 #[cfg(feature = "client-mists")]
-level_amounts!("mists");
+curves!("mists");
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-era",
     feature = "client-anniversary"
 ))]
-level_amounts!();
+curves!();
 
 /// The description of a spell of an item effect. `$z` and the amounts that depend on a level are
 /// not resolved.

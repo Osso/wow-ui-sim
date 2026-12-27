@@ -48,7 +48,7 @@ fn forever_fix66_prayer_cast_and_buff_tooltips() {
     replay(
         r#"
         local prefix = 'Power infuses all party and raid members, increasing their '
-        check(27681, prefix .. 'Spirit by 40 for 1 hour.', 'Increases Spirit by 40.')
+        check(27681, prefix .. 'Spirit by 40 for 1 |4hour:hrs;.', 'Increases Spirit by 40.')
         check(27683, prefix .. 'Shadow resistance by 60 for 20 min.', 'Increases Shadow Resistance by 60.')
     "#,
     );
@@ -58,7 +58,7 @@ fn forever_fix66_prayer_cast_and_buff_tooltips() {
 fn forever_fix66_greater_might_shows_the_amount_of_its_row() {
     replay(
         r#"
-        local cast = 'Gives all members of the raid or group that share the same class with the target the Greater Blessing of Might, increasing melee attack power by %d for 1 hour. Players may only have one Blessing on them per Paladin at any one time.'
+        local cast = 'Gives all members of the raid or group that share the same class with the target the Greater Blessing of Might, increasing melee attack power by %d for 1 |4hour:hrs;. Players may only have one Blessing on them per Paladin at any one time.'
         for spell, amount in pairs({[25782] = 112, [25916] = 133}) do
             check(spell, cast:format(amount), 'Increases melee attack power by ' .. amount .. '.')
         end

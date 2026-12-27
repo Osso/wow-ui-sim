@@ -107,7 +107,7 @@ condition is false.
 - `src/spell_description_resolver.rs` — spell text, `$w`/`$t`
   Forever bindings, minute duration wording, aura-text source,
   radius-clause omission.
-- `src/spell_description_resolver/forever_effects.rs` — audit-61
+- `data/item_effect_texts/wowforever-amounts.tsv` — audit-61
   effect/duration rows, tick periods, modeled item-spell texts.
 - `src/spell_description_resolver/effect.rs` — per-level points.
 - `src/forever_spell_runtime.rs` — `AuraDescription_lang` exposure.

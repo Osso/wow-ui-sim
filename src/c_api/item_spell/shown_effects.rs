@@ -10,7 +10,7 @@ use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::state::SimState;
 use crate::spell_amounts::ItemKind;
-use crate::spell_description_resolver::{TooltipDescription, resolve_item_spell_description};
+use crate::spell_description_resolver::{SpellText, resolve_item_spell_description};
 use crate::spell_recovery::base_cooldown_ms;
 use sim_data_profile::item_effects::ITEM_EFFECT_METADATA;
 
@@ -71,7 +71,7 @@ fn shown_effect(
     let spell_id = spell as u32;
     let (description, teaches_recipe) = if trigger == LEARN_TRIGGER {
         let (text, teaches_recipe) = learn_description(item_id).unwrap_or_default();
-        let description = TooltipDescription {
+        let description = SpellText {
             text: text.to_owned(),
             ..Default::default()
         };

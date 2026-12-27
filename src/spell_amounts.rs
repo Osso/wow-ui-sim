@@ -138,6 +138,8 @@ pub(crate) fn amount(
         "scaled" => scaled_amount(fields, levels),
         "mists" => mists_amount(fields, levels),
         "level" => amount_per_level(fields, levels.start()),
+        // Wrath, Era and Anniversary: the row has no amount.
+        "fields" => return None,
         _ => panic!("unknown kind of amount: {kind}"),
     };
     let bonus = power_bonus(fields, power) + mastery_bonus(fields, power);
@@ -225,20 +227,28 @@ fn low_rank_factor(fields: Fields, player_level: i32) -> f32 {
 
 /// Whether the client does not have a spell that a raw text names.
 pub(crate) fn is_missing_spell(spell_id: u32) -> bool {
-    spell_mark(spell_id) == Some("missing")
+    AmountKey::Effect(spell_id, 0)
+        .row()
+        .is_some_and(|(kind, _)| kind == "missing")
 }
 
-/// Whether a spell that a raw text names has a duration of -1, of 0 or none.
-pub(crate) fn has_no_end(spell_id: u32) -> bool {
-    spell_mark(spell_id) == Some("endless")
+/// The duration, in seconds, of a spell that a raw text names. 0 or -0.001 for a spell without an end (VERIFIED, answer
+/// 394, 6); none for a spell without a row.
+pub(crate) fn duration(spell_id: u32) -> Option<f64> {
+    let (kind, fields) = AmountKey::Effect(spell_id, 0).row()?;
+    match kind {
+        "endless" | "lasts" => Some(f64::from(fields.number("d"))),
+        _ => None,
+    }
 }
 
-/// The kind of the row for the whole spell.
-fn spell_mark(spell_id: u32) -> Option<&'static str> {
-    Some(AmountKey::Effect(spell_id, 0).row()?.0)
+/// The number of `$h`, `$n`, `$u` or `$i` of a spell that a raw text names. None: the data has no number.
+pub(crate) fn count(spell_id: u32, letter: char) -> Option<f64> {
+    effect_field(spell_id, 0, letter)
 }
 
-/// The seconds of `$t`, the yards of `$a` and `$A` or the chain amplitude of `$f` and `$F`: the field with the name of the letter.
+/// The field with the name of the letter: the seconds of `$t`, the yards of `$a` and `$A`, the chain amplitude of `$f`
+/// and `$F` or the targets of `$x`. None: the data has no row for the effect.
 pub(crate) fn effect_field(spell_id: u32, effect: u32, letter: char) -> Option<f64> {
     let (_, fields) = AmountKey::Effect(spell_id, effect).row()?;
     fields.text(letter.encode_utf8(&mut [0; 4]))?.parse().ok()

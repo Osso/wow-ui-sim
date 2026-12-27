@@ -455,6 +455,14 @@ pub fn val_to_string(state: &LuaState, val: Val) -> Option<String> {
     std::str::from_utf8(lua_str.data()).ok().map(str::to_owned)
 }
 
+/// The text of a Lua string for the screen. A client text can end inside a character (answer 382, b);
+/// U+FFFD replaces that part. UNKNOWN: what the client draws there.
+pub fn val_to_shown_text(state: &LuaState, val: Val) -> Option<String> {
+    let Val::Str(str_ref) = val else { return None };
+    let lua_str = state.gc.string_arena.get(str_ref)?;
+    Some(String::from_utf8_lossy(lua_str.data()).into_owned())
+}
+
 // ── Function calling ────────────────────────────────────────────────
 
 /// Call a Lua function stored as a Val with the given arguments.

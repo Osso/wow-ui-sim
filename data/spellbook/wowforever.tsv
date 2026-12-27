@@ -15,7 +15,7 @@
 L	0	General	133741
 S	81	1	0	0	1	Gives a chance to dodge enemy melee attacks.
 S	107	1	0	67	1	Gives a chance to block enemy melee and ranged attacks.
-S	2481	1	4	0	0	Allows the dwarf to sense nearby treasure, making it appear on the minimap.  Lasts until cancelled.
+S	2481	1	4	0	0	Allows the dwarf to sense nearby treasure, making it appear on the minimap.  Lasts until canceled.
 S	3127	1	0	15	1	Gives a chance to parry enemy melee attacks.
 S	5227	1	16	0	1	Underwater breath lasts 300% longer than normal.
 S	6603	1	0	0	0	
@@ -183,20 +183,20 @@ S	10324	36	0	2	0
 S	10326	52	0	2	0	The targeted undead enemy will be compelled to flee for up to 20 sec.  Damage caused may interrupt the effect.  Only one target can be turned at a time.
 S	10328	46	0	2	0	Heals a friendly target for 850.41 to 947.59.
 S	10329	54	0	2	0	Heals a friendly target for 1151.39 to 1282.61.
-S	19742	14	0	2	0	Places a Blessing on the friendly target, restoring 12 mana every 5 seconds for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
+S	19742	14	0	2	0	Places a Blessing on the friendly target, restoring 12 mana every 5 seconds for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 S	19750	20	0	2	0	Heals a friendly target for 42.57 to 49.43.
-S	19850	24	0	2	0	Places a Blessing on the friendly target, restoring 18 mana every 5 seconds for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	19852	34	0	2	0	Places a Blessing on the friendly target, restoring 24 mana every 5 seconds for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	19853	44	0	2	0	Places a Blessing on the friendly target, restoring 30 mana every 5 seconds for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	19854	54	0	2	0	Places a Blessing on the friendly target, restoring 36 mana every 5 seconds for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
+S	19850	24	0	2	0	Places a Blessing on the friendly target, restoring 18 mana every 5 seconds for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	19852	34	0	2	0	Places a Blessing on the friendly target, restoring 24 mana every 5 seconds for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	19853	44	0	2	0	Places a Blessing on the friendly target, restoring 30 mana every 5 seconds for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	19854	54	0	2	0	Places a Blessing on the friendly target, restoring 36 mana every 5 seconds for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 S	19939	26	0	2	0	Heals a friendly target for 61.51 to 70.49.
 S	19940	34	0	2	0	Heals a friendly target for 95.1 to 106.9.
 S	19941	42	0	2	0	Heals a friendly target for 142.33 to 159.67.
 S	19942	50	0	2	0	Heals a friendly target for 210.39 to 235.61.
 S	19943	58	0	2	0	Heals a friendly target for 286.31 to 319.69.
-S	19977	40	0	2	0	Places a Blessing on the friendly target, increasing the effects of Holy Light spells used on the target by up to 210 and the effect Flash of Light spells used on the target by up to 60.  Lasts 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	19978	50	0	2	0	Places a Blessing on the friendly target, increasing the effects of Holy Light spells used on the target by up to 300 and the effect Flash of Light spells used on the target by up to 85.  Lasts 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	19979	60	0	2	0	Places a Blessing on the friendly target, increasing the effects of Holy Light spells used on the target by up to 400 and the effect Flash of Light spells used on the target by up to 115.  Lasts 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
+S	19977	40	0	2	0	Places a Blessing on the friendly target, increasing the effects of Holy Light spells used on the target by up to 210 and the effect Flash of Light spells used on the target by up to 60.  Lasts 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	19978	50	0	2	0	Places a Blessing on the friendly target, increasing the effects of Holy Light spells used on the target by up to 300 and the effect Flash of Light spells used on the target by up to 85.  Lasts 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	19979	60	0	2	0	Places a Blessing on the friendly target, increasing the effects of Holy Light spells used on the target by up to 400 and the effect Flash of Light spells used on the target by up to 115.  Lasts 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 S	20116	30	0	2	0	Consecrates the land beneath the Paladin, doing 24 Holy damage over 8 sec to enemies who enter the area. The first 4 enemies who enter the area will take an additional 56 damage over 8 sec.
 S	20154	1	0	2	0	
 S	20165	30	0	2	0	Fills the Paladin with divine light for 30 sec, giving each melee attack a chance to heal the Paladin for 39.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 40 sec, granting melee attacks made against the judged enemy a chance of healing the attacker for 25.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
@@ -221,11 +221,11 @@ S	20924	60	0	2	0	Consecrates the land beneath the Paladin, doing 96 Holy damage 
 S	24239	60	0	2	0	Hurls a hammer that strikes an enemy for 473.57 to 522.43 Holy damage.  Only usable on enemies that have 20% or less health.
 S	24274	52	0	2	0	Hurls a hammer that strikes an enemy for 368.6 to 407.4 Holy damage.  Only usable on enemies that have 20% or less health.
 S	24275	44	0	2	0	Hurls a hammer that strikes an enemy for 273.6 to 302.4 Holy damage.  Only usable on enemies that have 20% or less health.
-S	25290	60	0	2	0	Places a Blessing on the friendly target, restoring 40 mana every 5 seconds for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
+S	25290	60	0	2	0	Places a Blessing on the friendly target, restoring 40 mana every 5 seconds for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 S	25292	60	0	2	0	Heals a friendly target for 1495.36 to 1664.64.
-S	25890	60	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Light, increasing the effects of Holy Light spells used on the target by up to 400 and the effect Flash of Light spells used on the target by up to 115.  Lasts 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	25894	54	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Wisdom, restoring 36 mana every 5 seconds for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	25918	60	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Wisdom, restoring 40 mana every 5 seconds for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
+S	25890	60	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Light, increasing the effects of Holy Light spells used on the target by up to 400 and the effect Flash of Light spells used on the target by up to 115.  Lasts 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	25894	54	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Wisdom, restoring 36 mana every 5 seconds for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	25918	60	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Wisdom, restoring 40 mana every 5 seconds for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 S	26573	20	0	2	0	Consecrates the land beneath the Paladin, doing 16 Holy damage over 8 sec to enemies who enter the area. The first 4 enemies who enter the area will take an additional 32 damage over 8 sec.
 S	633	10	0	2	0	Heals a friendly target for an amount equal to the Paladin's maximum health.  Drains all of the Paladin's remaining Mana when used, but does not interrupt Mana regeneration.
 S	2800	30	0	2	0	Heals a friendly target for an amount equal to the Paladin's maximum health and restores 250 of their mana.  Drains all of the Paladin's remaining Mana when used, but does not interrupt Mana regeneration.
@@ -238,7 +238,7 @@ S	642	34	0	2	0	Protects the paladin from all damage and spells for 10 sec, but r
 S	853	8	0	2	0	Stuns the target for 3 sec.
 S	1020	50	0	2	0	Protects the paladin from all damage and spells for 12 sec, but reduces all damage you deal by 50%.  Applies Forbearance for 1 min. Cannot be cast while Forbearance is active.
 S	1022	10	0	2	0	A targeted party member is protected from all physical attacks for 6 sec, but during that time they cannot attack or use physical abilities.  Players may only have one Blessing on them per Paladin at any one time.  Applies Forbearance for 1 min. Cannot be cast while Forbearance is active.
-S	1038	26	0	2	0	Reduces all threat generated by target party member by 30% for 1 hr.
+S	1038	26	0	2	0	Reduces all threat generated by target party member by 30% for 1 |4hour:hrs;.
 S	1044	18	0	2	0	Places a Blessing on the friendly target, granting immunity to movement impairing effects for 10 sec.  Players may only have one Blessing on them per Paladin at any one time.
 S	5573	18	0	2	0	You are protected from all physical attacks and spells for 8 sec, but during that time you cannot attack or use physical abilities yourself.  Applies Forbearance for 1 min. Cannot be cast while Forbearance is active.
 S	5588	24	0	2	0	Stuns the target for 4 sec.
@@ -249,15 +249,15 @@ S	10278	38	0	2	0	A targeted party member is protected from all physical attacks 
 S	10308	54	0	2	0	Stuns the target for 6 sec.
 S	20163	26	0	2	0	Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 14 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy inflicts 51.3 to 56.7 Holy damage to an enemy and taunts the target to attack you for 4 sec.
 S	20164	22	0	2	0	Fills the Paladin with the spirit of justice for 30 sec, giving each melee attack a chance to stun for 2 sec.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 10 sec, preventing them from fleeing.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
-S	20217	20	0	2	0	Places a Blessing on the friendly target, increasing total stats by 10% for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
+S	20217	20	0	2	0	Places a Blessing on the friendly target, increasing total stats by 10% for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 S	20419	34	0	2	0	Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 19 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy inflicts 70.39 to 77.61 Holy damage to an enemy and taunts the target to attack you for 4 sec.
 S	20421	42	0	2	0	Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 25 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy inflicts 91.32 to 100.68 Holy damage to an enemy and taunts the target to attack you for 4 sec.
 S	20422	50	0	2	0	Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 32 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy inflicts 117.61 to 128.39 Holy damage to an enemy and taunts the target to attack you for 4 sec.
 S	20423	58	0	2	0	Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 35 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy inflicts 146.3 to 159.7 Holy damage to an enemy and taunts the target to attack you for 4 sec.
 S	20729	54	0	2	0	Places a Blessing on the party member, transfering 55 damage taken per hit to the caster.  Lasts 30 sec.  Players may only have one Blessing on them per Paladin at any one time.
 S	25780	10	0	2	0	Increases the threat generated by your Holy attacks by 90%.  Lasts 30 min.
-S	25895	60	0	2	0	Gives all members of the raid or group that share the same class with the target a reduction to all threat generated by 30% for 1 hr.
-S	25898	60	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Kings, increasing total stats by 10% for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
+S	25895	60	0	2	0	Gives all members of the raid or group that share the same class with the target a reduction to all threat generated by 30% for 1 |4hour:hrs;.
+S	25898	60	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Kings, increasing total stats by 10% for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 S	407632	40	0	2	0	Hammer the current target and up to 3 additional nearby targets, causing Holy damage to each equal to 3 times the damage per second of your main hand weapon. Cooldown shared with Crusader Strike.
 S	1311649	10	0	2	0	Fills you with divine fury for 30 sec, causing melee attacks to deal an additional 6 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy inflicts 21.85 to 24.15 Holy damage to an enemy and taunts the target to attack you for 4 sec.
 S	1311656	18	0	2	0	Fills you with divine fury for 30 sec, causing melee attacks to inflict an additional 9 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy inflicts 35.06 to 38.75 Holy damage to an enemy and taunts the target to attack you for 4 sec.
@@ -289,12 +289,12 @@ S	2495	36	0	2	0	An instant strike that causes 39% weapon damage plus an addition
 S	5569	44	0	2	0	An instant strike that causes 43% weapon damage plus an additional 46.38 to 59.62 as Holy damage.
 S	10332	52	0	2	0	An instant strike that causes 46% weapon damage plus an additional 59.5 to 76.5 as Holy damage.
 S	10333	60	0	2	0	An instant strike that causes 50% weapon damage plus an additional 81.38 to 104.62 as Holy damage.
-S	19740	4	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 14 for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	19834	12	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 25 for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	19835	22	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 40 for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	19836	32	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 61 for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	19837	42	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 83 for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	19838	52	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 112 for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
+S	19740	4	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 14 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	19834	12	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 25 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	19835	22	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 40 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	19836	32	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 61 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	19837	42	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 83 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	19838	52	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 112 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 S	20162	12	0	2	0	Fills the Paladin with the spirit of a crusader for 30 sec, granting 51 melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 40 sec, increasing Holy damage taken by up to 35.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
 S	20271	4	0	2	0	Unleash the energy of a Seal spell upon an enemy. Does not consume the Seal. Refer to individual Seals for Judgement effect.
 S	20305	22	0	2	0	Fills the Paladin with the spirit of a crusader for 30 sec, granting 94 melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 40 sec, increasing Holy damage taken by up to 58.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
@@ -302,9 +302,9 @@ S	20306	32	0	2	0	Fills the Paladin with the spirit of a crusader for 30 sec, gra
 S	20307	42	0	2	0	Fills the Paladin with the spirit of a crusader for 30 sec, granting 221 melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 40 sec, increasing Holy damage taken by up to 127.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
 S	20308	52	0	2	0	Fills the Paladin with the spirit of a crusader for 30 sec, granting 306 melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 40 sec, increasing Holy damage taken by up to 161.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
 S	21082	6	0	2	0	Fills the Paladin with the spirit of a crusader for 30 sec, granting 31 melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 40 sec, increasing Holy damage taken by up to 23.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
-S	25291	60	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 133 for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	25782	52	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Might, increasing melee attack power by 112 for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
-S	25916	60	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Might, increasing melee attack power by 133 for 1 hr.  Players may only have one Blessing on them per Paladin at any one time.
+S	25291	60	0	2	0	Places a Blessing on the friendly target, increasing melee attack power by 133 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	25782	52	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Might, increasing melee attack power by 112 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
+S	25916	60	0	2	0	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Might, increasing melee attack power by 133 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 S	7294	16	0	2	0	Causes 5 Holy damage to any creature that strikes a party member within 30 yards. Players may only have one Aura on them per Paladin at any one time.
 S	10298	26	0	2	0	Causes 8 Holy damage to any creature that strikes a party member within 30 yards. Players may only have one Aura on them per Paladin at any one time.
 S	10299	36	0	2	0	Causes 12 Holy damage to any creature that strikes a party member within 30 yards. Players may only have one Aura on them per Paladin at any one time.
@@ -527,12 +527,12 @@ S	600	18	0	16	0	Draws on the soul of the party member to shield them, absorbing 
 S	602	30	0	16	0	A burst of Holy energy fills the caster, increasing armor by 720.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 10 min or until 20 charges are used.
 S	988	36	0	16	0	Dispels magic on the target, removing 2 harmful spells from a friend or 2 beneficial spells from an enemy.
 S	1006	40	0	16	0	A burst of Holy energy fills the caster, increasing armor by 945.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 10 min or until 20 charges are used.
-S	1243	1	0	16	0	Power infuses the target, increasing their Stamina by 4 for 1 hr.
-S	1244	12	0	16	0	Power infuses the target, increasing their Stamina by 10 for 1 hr.
-S	1245	24	0	16	0	Power infuses the target, increasing their Stamina by 26 for 1 hr.
+S	1243	1	0	16	0	Power infuses the target, increasing their Stamina by 4 for 1 |4hour:hrs;.
+S	1244	12	0	16	0	Power infuses the target, increasing their Stamina by 10 for 1 |4hour:hrs;.
+S	1245	24	0	16	0	Power infuses the target, increasing their Stamina by 26 for 1 |4hour:hrs;.
 S	1706	34	0	16	0	Allows the caster to levitate, floating a few feet above the ground. While levitating, you will fall at a reduced speed and travel over water-like surfaces. Mounting or any damage taken will cancel the effect. Lasts 2 min.
 S	2651	20	8	16	0	Reduces the chance you'll be hit by melee and ranged attacks by 50% for 15 sec or until you are missed 3 times.
-S	2791	36	0	16	0	Power infuses the target, increasing their Stamina by 42 for 1 hr.
+S	2791	36	0	16	0	Power infuses the target, increasing their Stamina by 42 for 1 |4hour:hrs;.
 S	3747	24	0	16	0	Draws on the soul of the party member to shield them, absorbing 226 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
 S	6065	30	0	16	0	Draws on the soul of the party member to shield them, absorbing 291 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
 S	6066	36	0	16	0	Draws on the soul of the party member to shield them, absorbing 368 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
@@ -549,15 +549,15 @@ S	10898	42	0	16	0	Draws on the soul of the party member to shield them, absorbin
 S	10899	48	0	16	0	Draws on the soul of the party member to shield them, absorbing 591 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
 S	10900	54	0	16	0	Draws on the soul of the party member to shield them, absorbing 749 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
 S	10901	60	0	16	0	Draws on the soul of the party member to shield them, absorbing 928 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
-S	10937	48	0	16	0	Power infuses the target, increasing their Stamina by 56 for 1 hr.
-S	10938	60	0	16	0	Power infuses the target, increasing their Stamina by 70 for 1 hr.
+S	10937	48	0	16	0	Power infuses the target, increasing their Stamina by 56 for 1 |4hour:hrs;.
+S	10938	60	0	16	0	Power infuses the target, increasing their Stamina by 70 for 1 |4hour:hrs;.
 S	10951	50	0	16	0	A burst of Holy energy fills the caster, increasing armor by 1170.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 10 min or until 20 charges are used.
 S	10952	60	0	16	0	A burst of Holy energy fills the caster, increasing armor by 1395.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 10 min or until 20 charges are used.
 S	10955	60	0	16	0	Shackles the target undead enemy for up to 50 sec.  The shackled unit is unable to move, attack or cast spells.  Any damage caused will release the target.  Only one target can be shackled at a time.
 S	13896	20	1	16	0	The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 18 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
-S	14752	30	0	16	0	Holy power infuses the target, increasing their Spirit by 17 for 1 hr.
-S	14818	40	0	16	0	Holy power infuses the target, increasing their Spirit by 23 for 1 hr.
-S	14819	50	0	16	0	Holy power infuses the target, increasing their Spirit by 33 for 1 hr.
+S	14752	30	0	16	0	Holy power infuses the target, increasing their Spirit by 17 for 1 |4hour:hrs;.
+S	14818	40	0	16	0	Holy power infuses the target, increasing their Spirit by 23 for 1 |4hour:hrs;.
+S	14819	50	0	16	0	Holy power infuses the target, increasing their Spirit by 33 for 1 |4hour:hrs;.
 S	19271	30	1	16	0	The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 35 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
 S	19273	40	1	16	0	The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 54 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
 S	19274	50	1	16	0	The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 77 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
@@ -568,10 +568,10 @@ S	19302	34	8	16	0	Rains starshards down on the enemy target's head, causing 762 
 S	19303	42	8	16	0	Rains starshards down on the enemy target's head, causing 1068 Arcane damage over 6 sec.
 S	19304	50	8	16	0	Rains starshards down on the enemy target's head, causing 1440 Arcane damage over 6 sec.
 S	19305	58	8	16	0	Rains starshards down on the enemy target's head, causing 1800 Arcane damage over 6 sec.
-S	21562	48	0	16	0	Power infuses all party and raid members, increasing their Stamina by 56 for 1 hr.
-S	21564	60	0	16	0	Power infuses all party and raid members, increasing their Stamina by 70 for 1 hr.
-S	27681	60	0	16	0	Power infuses all party and raid members, increasing their Spirit by 40 for 1 hr.
-S	27841	60	0	16	0	Holy power infuses the target, increasing their Spirit by 40 for 1 hr.
+S	21562	48	0	16	0	Power infuses all party and raid members, increasing their Stamina by 56 for 1 |4hour:hrs;.
+S	21564	60	0	16	0	Power infuses all party and raid members, increasing their Stamina by 70 for 1 |4hour:hrs;.
+S	27681	60	0	16	0	Power infuses all party and raid members, increasing their Spirit by 40 for 1 |4hour:hrs;.
+S	27841	60	0	16	0	Holy power infuses the target, increasing their Spirit by 40 for 1 |4hour:hrs;.
 S	1277455	10	64	16	0	
 S	1277462	20	64	16	0	Place a Holy ward on an ally for 30 sec. The next time this ally takes damage dropping their Health below 35%, they will gain a shield absorbing 155 damage and begin healing for 125 Health over 15 sec. A target may be affected by only one Contingency Plan.
 S	1277634	30	64	16	0	Place a Holy ward on an ally for 30 sec. The next time this ally takes damage that drops their Health below 35%, they will gain a shield absorbing 290 damage and begin healing for 200 Health over 15 sec. A target may be affected by only one Contingency Plan.
@@ -904,9 +904,9 @@ S	759	28	0	128	0	Conjures a mana agate that can be used to instantly restore 375
 S	990	22	0	128	0	Conjures 2 loaves of rye, providing the mage and his allies with something to eat.\n\nConjured items disappear if logged out for more than 15 minutes.
 S	1008	18	0	128	0	Amplifies magic used against the targeted party member, increasing damage taken from spells by up to 23 and healing spells by up to 45.  Lasts 10 min.
 S	1449	14	0	128	0	
-S	1459	1	0	128	0	Increases the target's Intellect by 2 for 1 hr.
-S	1460	14	0	128	0	Increases the target's Intellect by 7 for 1 hr.
-S	1461	28	0	128	0	Increases the target's Intellect by 15 for 1 hr.
+S	1459	1	0	128	0	Increases the target's Intellect by 2 for 1 |4hour:hrs;.
+S	1460	14	0	128	0	Increases the target's Intellect by 7 for 1 |4hour:hrs;.
+S	1461	28	0	128	0	Increases the target's Intellect by 15 for 1 |4hour:hrs;.
 S	1463	20	0	128	0	
 S	1953	20	0	128	0	Teleports the caster 20 yards forward, unless something is in the way. Also frees the caster from Stuns and Immobilizes.
 S	2139	24	0	128	0	Counters the enemy's spellcast, preventing any spell from that school of magic from being cast for 10 sec.  Generates a high amount of threat.
@@ -944,8 +944,8 @@ S	10139	50	0	128	0	Conjures 2 bottles of sparkling water, providing the mage and
 S	10140	60	0	128	0	Conjures 10 bottles of crystal water, providing the mage and his allies with something to drink.\n\nConjured items disappear if logged out for more than 15 minutes.
 S	10144	42	0	128	0	Conjures 2 loaves of sourdough, providing the mage and his allies with something to eat.\n\nConjured items disappear if logged out for more than 15 minutes.
 S	10145	52	0	128	0	Conjures 2 sweet rolls, providing the mage and his allies with something to eat.\n\nConjured items disappear if logged out for more than 15 minutes.
-S	10156	42	0	128	0	Increases the target's Intellect by 22 for 1 hr.
-S	10157	56	0	128	0	Increases the target's Intellect by 31 for 1 hr.
+S	10156	42	0	128	0	Increases the target's Intellect by 22 for 1 |4hour:hrs;.
+S	10157	56	0	128	0	Increases the target's Intellect by 31 for 1 |4hour:hrs;.
 S	10169	42	0	128	0	Amplifies magic used against the targeted party member, increasing damage taken from spells by up to 75 and healing spells by up to 150.  Lasts 10 min.
 S	10170	54	0	128	0	Amplifies magic used against the targeted party member, increasing damage taken from spells by up to 113 and healing spells by up to 225.  Lasts 10 min.
 S	10173	48	0	128	0	Dampens magic used against the targeted party member, decreasing damage taken from spells by up to 90 and healing spells by up to 180.  Lasts 10 min.
@@ -967,7 +967,7 @@ S	12825	40	0	128	0	Transforms the enemy into a sheep, forcing it to wander aroun
 S	12826	60	0	128	0	Transforms the enemy into a sheep, forcing it to wander around for up to 50 sec.  While wandering, the sheep cannot attack or cast spells but will regenerate very quickly.  Any damage will transform the target back into its normal form.  Only one target can be polymorphed at a time.  Only works on Beasts, Humanoids and Critters.
 S	22782	46	0	128	0	Increases your resistance to all magic by 10 and allows 50% of your mana regeneration to continue while casting.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
 S	22783	58	0	128	0	Increases your resistance to all magic by 15 and allows 50% of your mana regeneration to continue while casting.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
-S	23028	56	0	128	0	Infuses the target's party and raid with brilliance, increasing their Intellect by 31 for 1 hr.
+S	23028	56	0	128	0	Infuses the target's party and raid with brilliance, increasing their Intellect by 31 for 1 |4hour:hrs;.
 S	25345	56	0	128	0	Launches Arcane Missiles at the enemy, causing 209 Arcane damage each second for 5 sec.
 S	28270	60	0	128	0	Transforms the enemy into a cow, forcing it to wander around for up to 50 sec.  While wandering, the cow cannot attack or cast spells but will regenerate very quickly.  Any damage will transform the target back into its normal form.  Only one target can be polymorphed at a time.  Only works on Beasts, Humanoids and Critters.
 S	28271	60	0	128	0	Transforms the enemy into a turtle, forcing it to wander around for up to 50 sec.  While wandering, the turtle cannot attack or cast spells but will regenerate very quickly.  Any damage will transform the target back into its normal form.  Only one target can be polymorphed at a time.  Only works on Beasts, Humanoids and Critters.
@@ -1334,7 +1334,7 @@ L	11	Restoration	136041
 S	740	30	0	1024	0	Regenerates all nearby party members within 20 yards for 87 every 2 sec for 10 sec.  Druid must channel to maintain the spell.
 S	774	4	0	1024	0	Heals the target for 32 over 12 sec.
 S	1058	10	0	1024	0	Heals the target for 48 over 12 sec.
-S	1126	1	0	1024	0	Increases the friendly target's armor by 34 for 1 hr.
+S	1126	1	0	1024	0	Increases the friendly target's armor by 34 for 1 |4hour:hrs;.
 S	1430	16	0	1024	0	Heals the target for 92 over 12 sec.
 S	2090	22	0	1024	0	Heals the target for 128 over 12 sec.
 S	2091	28	0	1024	0	Heals the target for 168 over 12 sec.
@@ -1346,12 +1346,12 @@ S	5186	8	0	1024	0	Heals a friendly target for 88 to 112.
 S	5187	14	0	1024	0	Heals a friendly target for 178.97 to 223.03.
 S	5188	20	0	1024	0	Heals a friendly target for 325.26 to 398.74.
 S	5189	26	0	1024	0	Heals a friendly target for 493.38 to 598.62.
-S	5232	10	0	1024	0	Increases the friendly target's armor by 88 and all attributes by 3 for 1 hr.
-S	5234	30	0	1024	0	Increases the friendly target's armor by 203, all attributes by 8 and all resistances by 7 for 1 hr.
-S	6756	20	0	1024	0	Increases the friendly target's armor by 142 and all attributes by 5 for 1 hr.
+S	5232	10	0	1024	0	Increases the friendly target's armor by 88 and all attributes by 3 for 1 |4hour:hrs;.
+S	5234	30	0	1024	0	Increases the friendly target's armor by 203, all attributes by 8 and all resistances by 7 for 1 |4hour:hrs;.
+S	6756	20	0	1024	0	Increases the friendly target's armor by 142 and all attributes by 5 for 1 |4hour:hrs;.
 S	6778	32	0	1024	0	Heals a friendly target for 641.31 to 772.69.
 S	8903	38	0	1024	0	Heals a friendly target for 817.63 to 978.37.
-S	8907	40	0	1024	0	Increases the friendly target's armor by 263, all attributes by 11 and all resistances by 14 for 1 hr.
+S	8907	40	0	1024	0	Increases the friendly target's armor by 263, all attributes by 11 and all resistances by 14 for 1 |4hour:hrs;.
 S	8910	40	0	1024	0	Heals the target for 284 over 12 sec.
 S	8918	40	0	1024	0	Regenerates all nearby party members within 20 yards for 129 every 2 sec for 10 sec.  Druid must channel to maintain the spell.
 S	8936	12	0	1024	0	Heals a friendly target for 80.31 to 93.69 and another 91 over 21 sec.
@@ -1370,8 +1370,8 @@ S	9857	54	0	1024	0	Heals a friendly target for 771.24 to 862.76 and another 791 
 S	9858	60	0	1024	0	Heals a friendly target for 965.19 to 1076.81 and another 994 over 21 sec.
 S	9862	50	0	1024	0	Regenerates all nearby party members within 20 yards for 196 every 2 sec for 10 sec.  Druid must channel to maintain the spell.
 S	9863	60	0	1024	0	Regenerates all nearby party members within 20 yards for 285 every 2 sec for 10 sec.  Druid must channel to maintain the spell.
-S	9884	50	0	1024	0	Increases the friendly target's armor by 324, all attributes by 14 and all resistances by 20 for 1 hr.
-S	9885	60	0	1024	0	Increases the friendly target's armor by 385, all attributes by 16 and all resistances by 27 for 1 hr.
+S	9884	50	0	1024	0	Increases the friendly target's armor by 324, all attributes by 14 and all resistances by 20 for 1 |4hour:hrs;.
+S	9885	60	0	1024	0	Increases the friendly target's armor by 385, all attributes by 16 and all resistances by 27 for 1 |4hour:hrs;.
 S	9888	50	0	1024	0	Heals a friendly target for 1387.84 to 1644.16.
 S	9889	56	0	1024	0	Heals a friendly target for 1761.55 to 2078.45.
 S	20484	20	0	1024	0	
@@ -1379,8 +1379,8 @@ S	20739	30	0	1024	0
 S	20742	40	0	1024	0	
 S	20747	50	0	1024	0	
 S	20748	60	0	1024	0	
-S	21849	50	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 324, all attributes by 14 and all resistances by 20 for 1 hr.
-S	21850	60	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 385, all attributes by 16 and all resistances by 27 for 1 hr.
+S	21849	50	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 324, all attributes by 14 and all resistances by 20 for 1 |4hour:hrs;.
+S	21850	60	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 385, all attributes by 16 and all resistances by 27 for 1 |4hour:hrs;.
 S	25297	60	0	1024	0	Heals a friendly target for 2138.61 to 2525.39.
 S	25299	60	0	1024	0	Heals the target for 776 over 12 sec.
 S	1237948	24	0	1024	0	

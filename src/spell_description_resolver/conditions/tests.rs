@@ -244,11 +244,24 @@ fn a_pair_is_anywhere_in_the_rest_of_the_text() {
 
 #[test]
 fn a_condition_behind_a_space_or_a_dollar_is_not_tested() {
+    check_text(
+        "A$?c1[ first][ other].",
+        &[
+            (player_with(1, &[]), "A first."),
+            (player_with(3, &[]), "A other."),
+        ],
+    );
     let both = "Bolt, Chain Lightning, and Storm Elemental by";
+    // Forever has only one specialization for each class.
+    let third = if cfg!(feature = "client-wowforever") {
+        both
+    } else {
+        "Bolt and Chain Lightning by"
+    };
     check_text(
         "Bolt$?c3[ and Chain Lightning] ?c1[, Chain Lightning, and Storm Elemental] by",
         &[
-            (player_with(3, &[]), "Bolt and Chain Lightning by"),
+            (player_with(3, &[]), third),
             (player_with(1, &[]), both),
             (player_with(2, &[]), both),
         ],
@@ -264,8 +277,12 @@ fn a_condition_behind_a_space_or_a_dollar_is_not_tested() {
                   $?s96231[, Rebuke,] and";
     check_text(
         ranges,
+        &[(player_with(1, &[]), "of Crusader Strike, Rebuke, and")],
+    );
+    #[cfg(not(feature = "client-wowforever"))]
+    check_text(
+        ranges,
         &[
-            (player_with(1, &[]), "of Crusader Strike, Rebuke, and"),
             (
                 player_with(2, &[]),
                 "of Hammer of the Righteous, Rebuke, and",
