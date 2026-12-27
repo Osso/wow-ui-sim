@@ -879,6 +879,18 @@ pub fn texture_text(file_id: u32, path: &str) -> String {
     }
 }
 
+/// The path that the client gives for a file. The file list names the icon folder `ICONS`;
+/// each Wrath stock file writes `Interface\\Icons` (`TalentFrameBase.lua:18`, `Minimap.xml:115`).
+pub fn texture_file_path(file_id: u32) -> String {
+    let path = wow_ui_sim::manifest_interface_data::get_texture_path(file_id)
+        .expect("the manifest has the file")
+        .replace('/', "\\");
+    match path.strip_prefix("ICONS\\") {
+        Some(name) if cfg!(feature = "client-wrath") => format!("Interface\\Icons\\{name}"),
+        _ => format!("Interface\\{path}"),
+    }
+}
+
 /// Prefix `code` with a local `GetInventorySlotInfo` bound to the profile's producer.
 ///
 /// 12.1.0 removed the native global; the producer is `C_PaperDollInfo.GetInventorySlotInfo`
