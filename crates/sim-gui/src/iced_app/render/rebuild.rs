@@ -555,7 +555,7 @@ pub fn rebuild_dirty_strata_batches_for_registry(
 
 #[cfg(test)]
 mod tests {
-    use super::{frame_or_ancestor_is_dirty, prune_irrelevant_dirty_strata};
+    use super::{frame_or_ancestor_is_dirty, prune_irrelevant_dirty_strata, try_use_cached};
     use rustc_hash::FxHashSet;
     use std::collections::HashMap;
     use std::sync::Arc;
