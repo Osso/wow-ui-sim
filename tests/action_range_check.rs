@@ -390,6 +390,7 @@ fn the_auto_self_cast_setting_has_no_part_in_the_range() {
     run(
         &range_env(),
         r#"
+        A_Admin.SetPartySize(1)
         range(19750, "player", true)
         for _, setting in ipairs({ "1", "0" }) do
             C_CVar.SetCVar("autoSelfCast", setting)
@@ -412,6 +413,7 @@ fn the_self_cast_key_gives_a_helpful_spell_to_the_player() {
     run(
         &env,
         r#"
+        A_Admin.SetPartySize(1)
         SetModifiedClick("SELFCAST", "ALT")
         range(19750, "player", true)
         TargetUnit("party1")
@@ -437,6 +439,7 @@ fn the_self_cast_key_does_not_change_a_named_unit() {
     run(
         &range_env(),
         r#"
+        A_Admin.SetPartySize(1)
         SetModifiedClick("SELFCAST", "ALT")
         A_Admin.SetAltKeyDown(true)
         range(19750, "player", true)

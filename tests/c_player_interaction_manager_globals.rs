@@ -69,6 +69,7 @@ fn install_close_event_probe(env: &WowLuaEnv) {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_manager_close_sequence(env: &WowLuaEnv, events: &str, hide_type: i32) {
     env.exec(&format!(
         "assert(table.concat(ManagerCloseEvents, ',') == '{events}'); assert(ManagerHideType == {hide_type})"
@@ -80,6 +81,7 @@ fn assert_no_manager_close_events(env: &WowLuaEnv) {
     env.exec("assert(#ManagerCloseEvents == 0)").unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn clear_interaction_fires_allied_race_close_before_hide_when_active() {
     let env = WowLuaEnv::new().expect("env");
@@ -115,6 +117,25 @@ fn clear_interaction_does_not_fire_close_events_when_not_active() {
     assert_no_manager_close_events(&env);
 }
 
+/// The Wrath interface has no `PLAYER_INTERACTION_MANAGER_FRAME_HIDE`.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_clear_interaction_sends_no_generic_hide() {
+    let env = WowLuaEnv::new().expect("env");
+    env.state()
+        .borrow_mut()
+        .active_player_interactions
+        .insert(1);
+    install_close_event_probe(&env);
+
+    env.exec("C_PlayerInteractionManager.ClearInteraction(1)")
+        .unwrap();
+
+    assert!(env.state().borrow().active_player_interactions.is_empty());
+    assert_no_manager_close_events(&env);
+}
+
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn clear_interaction_with_unmapped_type_fires_only_generic_hide() {
     let env = WowLuaEnv::new().expect("env");

@@ -1066,11 +1066,6 @@ pub struct SimState {
     /// Ghost form, resurrect-offer attributes, area spirit healer and cemetery inputs.
     pub death_release: crate::lua_api::globals::real::death_release::DeathReleaseState,
     /// Sheath, follow, low-level raid, out-of-bounds and unit-control inputs.
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     pub player_actions: crate::lua_api::globals::real::player_actions::PlayerActionState,
     /// Guild invite awaiting AcceptGuild/DeclineGuild (`A_Admin.OfferGuildInvite`).
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

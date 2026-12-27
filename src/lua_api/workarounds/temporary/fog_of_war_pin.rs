@@ -138,7 +138,7 @@ mod tests {
         env.exec(
             r#"
             C_Map = {
-                GetCurrentMapID = function()
+                GetBestMapForUnit = function()
                     return 99
                 end,
             }
@@ -209,7 +209,7 @@ mod tests {
     fn hides_pin_when_no_map_id_is_available() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         install_fog_of_war_fixture(&env);
-        env.exec("C_Map.GetCurrentMapID = function() return 0 end")
+        env.exec("C_Map.GetBestMapForUnit = function() return 0 end")
             .expect("current map fixture should update");
         patch(&env);
 

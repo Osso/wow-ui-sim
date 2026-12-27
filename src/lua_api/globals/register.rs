@@ -359,11 +359,6 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     super::real::merchant_repair::register_all(lua)?;
     #[cfg(classic_client_api)]
     super::real::game_message_info::register(lua)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     super::real::player_actions::register_all(lua)?;
     #[cfg(feature = "vehicle-seats")]
     super::real::vehicle_seats::register_all(lua)?;

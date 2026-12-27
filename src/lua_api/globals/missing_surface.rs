@@ -361,6 +361,7 @@ fn register_group_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_macro::register_classic(state)?;
     c_api::c_pet_battles::register_c_pet_battles_surface(state)?;
     pet_battles::register_pet_battles_surface(state)?;
+    c_api::pet_battle_stats::register(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::pet_battle_runtime::register(state)?;
     #[cfg(feature = "client-ptr")]
@@ -395,7 +396,7 @@ fn can_hearth_and_resurrect_from_area(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn get_spell_link_global(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_spell_link_global(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     match item_spell::spell_link_for_id(spell_id) {
         Some(link) => {

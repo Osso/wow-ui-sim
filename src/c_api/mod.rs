@@ -361,11 +361,7 @@ pub mod c_map_exploration_info;
 pub mod c_merchant_frame;
 pub(crate) mod c_minimap_quest_blob;
 pub(crate) mod c_minimap_tracking;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 mod c_mount_item;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_mount_spell_lookup;
@@ -815,7 +811,7 @@ mod combat_audio_throttle;
 pub mod legacy_spell_book;
 pub(crate) mod loss_of_control;
 #[cfg(feature = "client-mists")]
-mod mists_talents;
+pub(crate) mod mists_talents;
 #[cfg(feature = "native-duration-formatting")]
 pub(crate) mod native_icu;
 pub(crate) mod numeric_formatter;
@@ -1158,6 +1154,7 @@ mod pet_battle_effects;
 pub(crate) mod pet_battle_runtime;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_runtime_queries;
+pub(crate) mod pet_battle_stats;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_type_chart;

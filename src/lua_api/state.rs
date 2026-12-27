@@ -1479,8 +1479,6 @@ macro_rules! build_empty_sim_state {
             totem_slots: vec![None; 4],
             totem_cannot_dismiss: BTreeSet::new(),
             death_release: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever",
-                feature = "client-wrath"))]
             player_actions: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_guild_invite: None,

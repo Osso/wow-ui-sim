@@ -108,6 +108,7 @@ fn the_self_cast_key_selects_the_unit_of_the_spell_query_and_event() {
         &env,
         r#"
         local query = C_Spell.IsSpellInRange
+        A_Admin.SetPartySize(1)
         SetModifiedClick('SELFCAST', 'ALT')
         A_Admin.LearnSpell(19750)
         A_Admin.SetSpellInRange(19750, 'player', true)
