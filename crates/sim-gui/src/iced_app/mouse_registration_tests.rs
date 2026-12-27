@@ -786,3 +786,49 @@ fn unregistered_checkbutton_clicks_on_left_button_release() {
         .expect("read CheckButton clicks");
     assert_eq!(clicks, "LeftButton:false:true");
 }
+
+/// One press or release gives the button name to several scripts, and each can collect garbage.
+#[test]
+fn button_name_survives_a_collection_in_each_mouse_script() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            __gc_clicks = {}
+            local button = CreateFrame("Button", "GcMouseButton", UIParent)
+            button:SetSize(100, 100)
+            button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+            button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            for _, script in ipairs({ "OnMouseDown", "OnClick", "PostClick", "OnMouseUp" }) do
+                button:SetScript(script, function(_, name)
+                    __gc_clicks[script .. name:sub(1, -7) .. "|" .. name:sub(-6)] = true
+                    name = nil
+                    collectgarbage("collect")
+                end)
+            end
+            "#,
+        )
+        .expect("create a button whose scripts collect garbage");
+    rebuild_hittable_cache(&app);
+
+    dispatch_left_and_right_clicks(&mut app, Point::new(150.0, 150.0));
+
+    let missing: String = app
+        .env
+        .borrow()
+        .eval(
+            r#"
+            local missing = {}
+            for _, script in ipairs({ "OnMouseDown", "OnClick", "PostClick", "OnMouseUp" }) do
+                for _, side in ipairs({ "Left", "Right" }) do
+                    local key = script .. side .. "|Button"
+                    if not __gc_clicks[key] then missing[#missing + 1] = key end
+                end
+            end
+            return table.concat(missing, " ")
+            "#,
+        )
+        .expect("read the button names of the scripts");
+    assert_eq!(missing, "");
+}

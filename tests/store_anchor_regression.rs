@@ -1,3 +1,6 @@
+#![cfg(not(feature = "client-wrath"))]
+//! The Wrath client has no Blizzard_StoreUI.
+
 use crate::common::blizzard_ui_dir;
 
 use wow_ui_sim::loader::{discover_blizzard_addon_closure_for_screen, load_addon};
@@ -35,9 +38,15 @@ fn load_store_addons(env: &WowLuaEnv) {
 #[test]
 fn store_right_inset_relative_key_resolves_to_left_inset() {
     let env = load_store_ui_tree();
+    // Mists loads `TBC\Blizzard_StoreUI.xml`; the other clients have 2 in their file.
+    let offset = if cfg!(feature = "client-mists") {
+        24
+    } else {
+        2
+    };
     let resolved: bool = env
         .eval(
-            r#"
+            &r#"
             local point, rel, relPoint, x, y = StoreFrame.RightInset:GetPoint(2)
             local same_rect = false
             if rel and StoreFrame.LeftInset then
@@ -51,9 +60,10 @@ fn store_right_inset_relative_key_resolves_to_left_inset() {
                 and rel ~= nil
                 and same_rect
                 and relPoint == "BOTTOMRIGHT"
-                and x == 2
+                and x == OFFSET
                 and y == 0
-            "#,
+            "#
+            .replace("OFFSET", &offset.to_string()),
         )
         .expect("RightInset anchor should be queryable");
 

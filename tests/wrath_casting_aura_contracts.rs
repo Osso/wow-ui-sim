@@ -81,6 +81,39 @@ fn casting_expiry_and_completion_keep_native_empty_and_event_contracts() {
     "#).unwrap();
 }
 
+/// The spell of a recipe is not in the spell table. The original bar ends a cast only when the
+/// stop event has the cast count of the query.
+#[test]
+fn a_craft_names_its_recipe_and_ends_with_the_cast_count_of_the_query() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetSelectedProfession(164)
+        A_Admin.LearnRecipe(3323)
+        A_Admin.SeedReagentsForRecipe(3323, 1)
+        stopped = {}
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('UNIT_SPELLCAST_STOP')
+        watcher:SetScript('OnEvent', function(_, _, ...) stopped = {n = select('#', ...), ...} end)
+        C_TradeSkillUI.CraftRecipe(3323, 1)
+        local _, rank, _, _, _, _, trade, count = UnitCastingInfo('player')
+        assert(rank == '' and trade == true and type(count) == 'number')
+        craftCount = count
+    "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().casting.as_mut().unwrap().duration = 0.0;
+    wow_ui_sim::lua_api::cast_completion::tick_casting(&env);
+    env.exec(
+        r#"
+        assert(stopped.n == 4 and stopped[1] == 'player')
+        assert(stopped[2] == 'Runed Copper Gauntlets' and stopped[3] == '')
+        assert(stopped[4] == craftCount)
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn channel_tuple_drives_original_native_bar() {
     let env = common::action_bar_fixture::wrath_env();

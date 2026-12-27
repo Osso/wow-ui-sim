@@ -267,8 +267,10 @@ fn allow_load_both_includes_game_and_all_glue_screens() {
          UnitPopupSharedUtil) consumed by the Game-only Blizzard_UnitPopup"
     );
     for screen in GLUE_SCREENS {
-        assert!(
+        // The Classic TOC says `AllowLoad: Game`.
+        assert_eq!(
             toc.allows_screen(*screen),
+            !cfg!(classic_client_api),
             "`AllowLoad: both` must also allow glue screen {screen:?} \
              — toc.rs:307 returns true for all screens when the value \
              matches `both` case-insensitively. This is the FIRST \
@@ -384,8 +386,9 @@ fn appears_in_all_glue_screens_eager_discovery() {
         let found = addons
             .iter()
             .any(|(name, _)| name == "Blizzard_UnitPopupShared");
-        assert!(
+        assert_eq!(
             found,
+            !cfg!(classic_client_api),
             "Blizzard_UnitPopupShared must appear on glue screen \
              {screen:?} — `AllowLoad: both` lets it through the \
              allows_screen filter at loader/mod.rs:527 for both Game \

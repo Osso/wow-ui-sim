@@ -383,14 +383,13 @@ impl App {
         };
 
         let has_highlight_child = f.children_keys.contains_key("HighlightTexture");
-        let is_pressed = self.pressed_frame == Some(hovered_id) || f.button_state == 1;
-        if !is_pressed && !has_highlight_child {
+        if !has_highlight_child {
             let before = quads.vertices.len();
             emit_button_highlight(quads, bounds, f, f.alpha);
             animate_region_quads(quads, registry, hovered_id, bounds, before);
         }
 
-        append_hover_child_highlight(quads, registry, f, is_pressed);
+        append_hover_child_highlight(quads, registry, f);
     }
 
     /// Render the spell icon attached to the cursor when dragging.
@@ -510,20 +509,11 @@ fn layout_rect_bounds(rect: wow_ui_sim::LayoutRect) -> Option<Rectangle> {
     ))
 }
 
-fn append_hover_child_highlight(
-    quads: &mut QuadBatch,
-    registry: &WidgetRegistry,
-    frame: &Frame,
-    is_pressed: bool,
-) {
-    if is_pressed {
-        return;
-    }
-
+fn append_hover_child_highlight(quads: &mut QuadBatch, registry: &WidgetRegistry, frame: &Frame) {
     let Some(&highlight_id) = frame.children_keys.get("HighlightTexture") else {
         return;
     };
-    let Some(highlight) = registry.get(highlight_id) else {
+    let Some(highlight) = registry.get(highlight_id).filter(|region| region.visible) else {
         return;
     };
     let Some(bounds) = highlight.layout_rect.and_then(layout_rect_bounds) else {

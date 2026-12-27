@@ -9,6 +9,9 @@ const LEFT_SLOT: u32 = 6;
 const RIGHT_SLOT: u32 = 7;
 const SPELL_ID: u32 = 853;
 
+/// `Classic/MainActionBar.xml` sets `enableDividers` to false.
+const CENTER_DIVIDERS: i32 = if cfg!(classic_client_api) { 0 } else { 1 };
+
 post_wrath_ui_fixture! {
 #[test]
 fn main_bar_divider_between_six_and_seven_requires_both_buttons() {
@@ -25,7 +28,11 @@ fn main_bar_divider_between_six_and_seven_requires_both_buttons() {
         seed_slot(env, RIGHT_SLOT);
         refresh_main_bar(env);
         assert_center_buttons(env, true, true);
-        assert_center_divider_count(env, 1, "adjacent populated halves show center divider");
+        assert_center_divider_count(
+            env,
+            CENTER_DIVIDERS,
+            "adjacent populated halves show center divider",
+        );
 
         clear_slot(env, LEFT_SLOT);
         refresh_main_bar(env);

@@ -65,9 +65,8 @@ pub(super) fn init_lua_state(
     trace_debug_getter_values(lua, "init_entry");
     initialize_bootstrap_registry_and_secure_base(lua, &state)?;
     initialize_secure_environment_core(lua)?;
-    let skip_chat_frame_placeholder = crate::client_profile::ACTIVE
-        == crate::client_profile::ClientProfile::Mists
-        && bootstrap_screen.is_glue();
+    let skip_chat_frame_placeholder =
+        crate::client_profile::ACTIVE.has_classic_glue() && bootstrap_screen.is_glue();
     // register_globals calls gc_stop at its entry; finalize_bootstrap_gc
     // below restores the collector once bootstrap is complete. Between
     // those two points the mark phase is paused.

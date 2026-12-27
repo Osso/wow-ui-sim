@@ -5,6 +5,8 @@
 
 use crate::common;
 
+// Wrath ships no Blizzard_AddOnList.
+#[cfg(not(feature = "client-wrath"))]
 #[path = "blizzard_ui/blizzard_addonlist/load.rs"]
 mod load;
 

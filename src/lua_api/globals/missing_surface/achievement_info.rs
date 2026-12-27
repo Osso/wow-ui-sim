@@ -16,6 +16,7 @@ mod registration;
 
 use super::{ensure_namespace, set_table_array};
 use crate::event::{Event, EventArg};
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, val_to_string,
@@ -959,7 +960,7 @@ fn push_achievement_multiret(
     push_completion_date(state, date);
     state.push(description);
     state.push(Val::Num(info.flags as f64));
-    state.push(Val::Num(info.icon as f64));
+    push_texture(state, info.icon as u32);
     state.push(reward_text);
     state.push(Val::Bool(info.is_guild));
     state.push(Val::Bool(completed));

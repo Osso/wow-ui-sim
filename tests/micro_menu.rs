@@ -518,9 +518,14 @@ fn micro_menu_layout_stays_locked() {
                 .unwrap();
             return;
         }
-        if cfg!(feature = "client-mists") {
-            env.exec(include_str!("micro_menu/mists_layout.lua"))
-                .unwrap();
+        if cfg!(classic_client_api) {
+            let buttons = if cfg!(feature = "client-mists") {
+                include_str!("micro_menu/mists_layout.lua")
+            } else {
+                include_str!("micro_menu/vanilla_layout.lua")
+            };
+            let checks = include_str!("micro_menu/classic_layout.lua");
+            env.exec(&format!("{buttons}{checks}")).unwrap();
             return;
         }
         let result: String = env
@@ -764,7 +769,8 @@ fn micro_menu_housing_button_loads_and_opens_panel() {
 // (Blizzard_MicroMenu/Camelot/MicroMenuContainerOverrides.lua:2-19); its
 // achievement toggle opens Legacy Challenges, covered by
 // `micro_menu_legacy_button_opens_legacy_system_with_supplied_renown`.
-#[cfg(not(feature = "client-wowforever"))]
+// Era and Anniversary have no achievements: no TOC of Blizzard_AchievementUI names vanilla.
+#[cfg(not(any(feature = "client-wowforever", vanilla_client_api)))]
 #[test]
 fn micro_menu_achievement_button_loads_and_opens_panel() {
     with_grouped_micro_menu(|env| {
@@ -925,6 +931,9 @@ fn game_menu_buttons_display_text(env: &WowLuaEnv) {
 fn micro_menu_guild_button_loads_and_opens_panel() {
     with_grouped_micro_menu(|env| {
         if cfg!(feature = "client-wrath") {
+            // Without a guild the tab does nothing (`FrameXML/FriendsFrame.lua:1435`).
+            env.exec(r#"A_Admin.JoinGuild("Test Guild", "Member", 2)"#)
+                .expect("supply a guild");
             click_button(env, "SocialsMicroButton").expect("native social panel click");
             env.exec("FriendsFrameTab3:Click()")
                 .expect("native guild tab click");

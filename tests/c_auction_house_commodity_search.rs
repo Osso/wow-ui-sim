@@ -1,6 +1,9 @@
 //! Tests for `C_AuctionHouse` per-`itemID` commodity-search-results
 //! state machine. Commodities are stack-only items so the bucket is
 //! keyed by itemID alone (vs. items, which use the 4-tuple ItemKey).
+//!
+//! Wrath, Era and Anniversary have no `C_AuctionHouse`: see `classic_auction_house`.
+#![cfg(any(modern_retail_api, feature = "client-mists"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{CommoditySearchResultInfo, CommoditySearchResults};

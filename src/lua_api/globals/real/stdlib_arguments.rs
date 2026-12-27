@@ -29,7 +29,7 @@ pub(super) fn detailed_usage_error(
     usage_error(state, index, &format!("{detail} - {usage}"))
 }
 
-pub(super) fn coerce_number(state: &LuaState, value: Val) -> Option<f64> {
+pub(crate) fn coerce_number(state: &LuaState, value: Val) -> Option<f64> {
     match value {
         Val::Num(number) => Some(number),
         Val::Str(reference) => state

@@ -3,6 +3,8 @@
 //! Native 12340 cached talent-group selection (TalentInfo_Scripts.cpp:583–595).
 //! Scenario-supplied Wrath rows replace the catalog of `c_api::classic_talents`.
 use crate::c_api::classic_talents::{self, catalog};
+#[cfg(feature = "client-wrath")]
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -285,7 +287,7 @@ fn push_default_tab_info(state: &mut LuaState, group: u32, tab: &catalog::Tab) -
         )
     };
     push_string(state, tab.name);
-    state.push(Val::Num(tab.icon as f64));
+    push_texture(state, tab.icon);
     state.push(Val::Num(spent as f64));
     push_string(state, tab.background);
     state.push(Val::Num((total - spent) as f64));
@@ -364,7 +366,7 @@ fn get_talent_info(state: &mut LuaState) -> LuaResult<u32> {
         _ => None,
     };
     if let Some(icon) = default_icon {
-        state.push(Val::Num(icon as f64));
+        push_texture(state, icon);
     } else {
         push_optional_string(state, row.icon.as_deref());
     }

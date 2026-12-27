@@ -15,7 +15,10 @@ const ADDON_LIST_DEPENDENCY_DIRS: &[&str] = &[
     "Blizzard_Colors",
     "Blizzard_SharedXML",
     "Blizzard_SharedXMLGame",
+    // Mists, Era and Anniversary do not ship these two addons.
+    #[cfg(modern_retail_api)]
     "Blizzard_GameMenuEsc",
+    #[cfg(modern_retail_api)]
     "Blizzard_ManagedFrameSystem",
     "Blizzard_UIParentPanelManager",
     "Blizzard_UIPanelTemplates",

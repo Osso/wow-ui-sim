@@ -15,16 +15,20 @@ const FIRST_ASSET: &[u8] = b"GUI CASC cache fixture asset one";
 const SECOND_ASSET: &[u8] = b"GUI CASC cache fixture asset two";
 
 #[derive(Clone, Copy)]
-pub struct Options {
+pub struct Options<'a> {
     pub index_encoding_file: bool,
     pub corrupt_encoding_file: bool,
+    /// Files by FileDataID that the archive holds. The two fixture assets are
+    /// only in the resolution tables.
+    pub archived_assets: &'a [(u32, Vec<u8>)],
 }
 
-impl Default for Options {
+impl Default for Options<'_> {
     fn default() -> Self {
         Self {
             index_encoding_file: true,
             corrupt_encoding_file: false,
+            archived_assets: &[],
         }
     }
 }
@@ -33,6 +37,24 @@ impl Default for Options {
 pub struct ExpectedResolution {
     pub content_key: [u8; 16],
     pub encoding_key: [u8; 16],
+}
+
+struct AssetEntry {
+    fdid: u32,
+    content_key: ContentKey,
+    encoding_key: EncodingKey,
+    size: usize,
+}
+
+impl AssetEntry {
+    fn new(fdid: u32, data: &[u8]) -> Self {
+        Self {
+            fdid,
+            content_key: ContentKey::from_data(data),
+            encoding_key: EncodingKey::from_data(&encode_blte(data)),
+            size: data.len(),
+        }
+    }
 }
 
 pub fn expected_resolutions() -> [ExpectedResolution; 2] {
@@ -62,25 +84,23 @@ pub fn write_install(root: &Path, options: Options) {
     )
     .expect("write fixture build-info header");
 
-    let expected = expected_resolutions();
-    let first_content_key = ContentKey::from_bytes(expected[0].content_key);
-    let second_content_key = ContentKey::from_bytes(expected[1].content_key);
-    let first_encoding_key = EncodingKey::from_bytes(expected[0].encoding_key);
-    let second_encoding_key = EncodingKey::from_bytes(expected[1].encoding_key);
+    let mut entries = vec![
+        AssetEntry::new(FIRST_FDID, FIRST_ASSET),
+        AssetEntry::new(SECOND_FDID, SECOND_ASSET),
+    ];
+    entries.extend(
+        options
+            .archived_assets
+            .iter()
+            .map(|(fdid, data)| AssetEntry::new(*fdid, data)),
+    );
 
-    let root_data = build_root(first_content_key, second_content_key);
+    let root_data = build_root(&entries);
     let root_content_key = ContentKey::from_data(&root_data);
     let root_blte = encode_blte(&root_data);
     let root_encoding_key = EncodingKey::from_data(&root_blte);
 
-    let encoding_data = build_encoding(
-        root_content_key,
-        root_encoding_key,
-        &[
-            (first_content_key, first_encoding_key, FIRST_ASSET.len()),
-            (second_content_key, second_encoding_key, SECOND_ASSET.len()),
-        ],
-    );
+    let encoding_data = build_encoding(root_content_key, root_encoding_key, &entries);
     let encoding_content_key = ContentKey::from_data(&encoding_data);
     let encoding_blte = if options.corrupt_encoding_file {
         b"not a BLTE file".to_vec()
@@ -106,9 +126,9 @@ pub fn write_install(root: &Path, options: Options) {
         append_archive_entry(&mut archive, root_encoding_key, &root_blte);
     let (encoding_offset, encoding_size) =
         append_archive_entry(&mut archive, encoding_file_key, &encoding_blte);
-    std::fs::write(data_dir.join("data.000"), archive).expect("write fixture archive");
-
     let mut indices = IndexManager::new(&data_dir);
+    archive_assets(&mut archive, &mut indices, options.archived_assets);
+    std::fs::write(data_dir.join("data.000"), archive).expect("write fixture archive");
     indices
         .add_entry(&root_encoding_key, 0, root_offset, root_size)
         .expect("index root file");
@@ -120,31 +140,32 @@ pub fn write_install(root: &Path, options: Options) {
     indices.save_all().expect("write fixture index");
 }
 
-fn build_root(first_content_key: ContentKey, second_content_key: ContentKey) -> Vec<u8> {
+fn archive_assets(archive: &mut Vec<u8>, indices: &mut IndexManager, assets: &[(u32, Vec<u8>)]) {
+    for (_, data) in assets {
+        let blte = encode_blte(data);
+        let key = EncodingKey::from_data(&blte);
+        let (offset, size) = append_archive_entry(archive, key, &blte);
+        indices
+            .add_entry(&key, 0, offset, size)
+            .expect("index fixture asset");
+    }
+}
+
+fn build_root(entries: &[AssetEntry]) -> Vec<u8> {
     let mut builder = RootBuilder::new(RootVersion::V4);
     let locale = LocaleFlags::new(LocaleFlags::ENUS);
     let content = ContentFlags::new(ContentFlags::INSTALL | ContentFlags::NO_NAME_HASH);
-    builder.add_file(
-        FileDataId::new(FIRST_FDID),
-        first_content_key,
-        None,
-        locale,
-        content,
-    );
-    builder.add_file(
-        FileDataId::new(SECOND_FDID),
-        second_content_key,
-        None,
-        locale,
-        content,
-    );
+    for entry in entries {
+        let fdid = FileDataId::new(entry.fdid);
+        builder.add_file(fdid, entry.content_key, None, locale, content);
+    }
     builder.build().expect("build fixture root file")
 }
 
 fn build_encoding(
     root_content_key: ContentKey,
     root_encoding_key: EncodingKey,
-    assets: &[(ContentKey, EncodingKey, usize); 2],
+    entries: &[AssetEntry],
 ) -> Vec<u8> {
     let mut builder = EncodingBuilder::new();
     builder.add_ckey_entry(CKeyEntryData {
@@ -157,16 +178,16 @@ fn build_encoding(
         espec: "z".to_owned(),
         file_size: 0,
     });
-    for (content_key, encoding_key, size) in assets {
+    for entry in entries {
         builder.add_ckey_entry(CKeyEntryData {
-            content_key: *content_key,
-            file_size: u64::try_from(*size).expect("fixture file size fits u64"),
-            encoding_keys: vec![*encoding_key],
+            content_key: entry.content_key,
+            file_size: u64::try_from(entry.size).expect("fixture file size fits u64"),
+            encoding_keys: vec![entry.encoding_key],
         });
         builder.add_ekey_entry(EKeyEntryData {
-            encoding_key: *encoding_key,
+            encoding_key: entry.encoding_key,
             espec: "z".to_owned(),
-            file_size: u64::try_from(*size).expect("fixture file size fits u64"),
+            file_size: u64::try_from(entry.size).expect("fixture file size fits u64"),
         });
     }
     builder

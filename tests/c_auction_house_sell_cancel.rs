@@ -5,6 +5,9 @@
 //! `auction_sell_quote` capture, `auction_owned` append, money
 //! deduction, and event dispatch (`AUCTION_HOUSE_AUCTION_CREATED`,
 //! `OWNED_AUCTIONS_UPDATED`, `AUCTION_CANCELED`).
+//!
+//! Wrath, Era and Anniversary have no `C_AuctionHouse`: see `classic_auction_house`.
+#![cfg(any(modern_retail_api, feature = "client-mists"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::OwnedAuction;

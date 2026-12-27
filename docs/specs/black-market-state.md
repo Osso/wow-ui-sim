@@ -4,6 +4,7 @@
 
 ## What it must do
 
+- [ ] INFERRED (wowless API lists): Mists, Era and Anniversary have no `C_BlackMarket`. The stock panel files in the Mists, Era and Anniversary caches load on demand and nothing opens them there. Wrath has none: no file of the 3.3.5 client names it.
 - [x] Show supplied listings in the original Blizzard panel.
 - [x] INFERRED (R88em, Retail 12.1.5.70688 and Forever 1.60.1.70707): `GetHotItem` returns one of the current listings; the supplied `hotItemMarketID` selects that listing by its market ID.
 - [x] INFERRED (R88em, Retail 12.1.5.70688 and Forever 1.60.1.70707; Retail consumer `Blizzard_BlackMarketUI.lua:171, 228, 236-244`): the original UI carries `marketID` through its `selectedMarketID`/`auctionID` fields into `GetItemInfoByID` and `ItemPlaceBid`, so the simulator resolves those calls by `marketID` despite the native reconstruction's generic “item ID” wording.

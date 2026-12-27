@@ -23,6 +23,10 @@
 //! there is no `IsFixedColor` getter on the Lua surface — the only place
 //! `SetFixedColor` writes is `frame.text_color_fixed`, so reading that field is
 //! the strictly-necessary check.
+//!
+//! The Classic file (`Classic/AccessibilityTemplates.lua`) has only empty methods, so these cases
+//! are for the clients with the mainline file.
+#![cfg(modern_retail_api)]
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 use wow_ui_sim::lua_api::WowLuaEnv;

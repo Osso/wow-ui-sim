@@ -650,6 +650,12 @@ impl WowLuaEnv {
         create_string(lua.state_mut(), text)
     }
 
+    /// A Lua string for a literal. The collector never frees it, so it can go to more than one
+    /// script, for example the button name of a click.
+    pub fn lua_string_static(&self, text: &'static str) -> Val {
+        super::methods::create_string_static(self.lua.borrow_mut().state_mut(), text)
+    }
+
     /// Run a full GC cycle then re-enable the incremental collector.
     ///
     /// Pairs with [`Self::gc_stop`] to bracket bootstrap / addon-load

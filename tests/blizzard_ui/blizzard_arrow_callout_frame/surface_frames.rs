@@ -69,7 +69,7 @@ return table.concat(failures, "\n")
 "#;
 
 // Wrath has no ArrowCallout vendor widget/handler input; mixed and modeled probes remain enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn arrow_callout_frame_manager_matches_xml_surface() {

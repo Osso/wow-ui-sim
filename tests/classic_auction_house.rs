@@ -202,3 +202,16 @@ fn hovering_a_listed_item_and_the_sell_item_shows_the_item() {
         assert(GameTooltipTextLeft1:GetText() == GetAuctionSellItemInfo())
     "#);
 }
+
+/// No stock 3.3.5 file names `C_AuctionHouse`, and wowless lists it for neither Era nor
+/// Anniversary. There `IsUsingLegacyAuctionClient` keeps the shared bag code away from it.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn clients_before_mists_have_only_the_legacy_auction_functions() {
+    #[cfg(vanilla_client_api)]
+    run("assert(IsUsingLegacyAuctionClient())");
+    run(r#"
+        assert(C_AuctionHouse == nil, type(C_AuctionHouse))
+        assert(type(QueryAuctionItems) == "function" and type(GetAuctionItemInfo) == "function")
+    "#);
+}

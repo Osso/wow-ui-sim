@@ -2679,6 +2679,8 @@
 8176596;interface/professions/professionsfxskinningc60.blp
 8176598;interface/professions/professionsfxenchantingc60.blp
 8176600;interface/professions/professionsfxalchemyc60.blp
+8182961;filedataid/8182961.blp
+8183023;filedataid/8183023.blp
 8186625;interface/glues/charactercreate/kioskmodescreenc60.blp
 8187590;interface/hud/uiminimapmaskgeneralc60.blp
 8187737;interface/containerframe/bagsitemslot2xc60.blp
@@ -2690,11 +2692,17 @@
 8199012;interface/minimap/objecticonsatlasc60.blp
 8200220;interface/glues/charactercreate/charactercreateiconsc60.blp
 8200846;interface/hud/uimicromenuc602x.blp
+8203427;filedataid/8203427.blp
+8203429;filedataid/8203429.blp
+8203431;filedataid/8203431.blp
+8203433;filedataid/8203433.blp
 8215416;interface/professions/professionsfxlockpickingc60.blp
 8215421;interface/professions/professionsfxresearchc60.blp
 8215423;interface/professions/professionsfxpoisonsc60.blp
 8215428;interface/professions/professionsfxfirstaidc60.blp
 8216397;interface/talentframe/uilegacy2xc60.blp
+8216674;filedataid/8216674.blp
+8216846;filedataid/8216846.blp
 8218154;interface/playerchoice/presetselectionc60.blp
 8218265;interface/playerchoice/presetselectionc602x.blp
 8218274;interface/playerchoice/presetselectiondisabledc602x.blp
@@ -2726,6 +2734,8 @@
 8268353;interface/questframe/questtracker2xc60.blp
 8268356;interface/questframe/questtrackerc60.blp
 8268365;filedataid/8268365.blp
+8268367;filedataid/8268367.blp
+8268369;filedataid/8268369.blp
 8269223;interface/gamepad/gamepadactionbarfocusc60.blp
 8279987;interface/talentframe/uilegacyprogresstrackerc60.blp
 8279989;interface/talentframe/uilegacyprogresstracker2xc60.blp
@@ -2733,6 +2743,8 @@
 8280392;interface/gamepad/gamepaduiframefocusc60.blp
 8281588;interface/talentframe/uilegacytreeframec60.blp
 8281590;interface/talentframe/uilegacytreeframe2xc60.blp
+8281847;filedataid/8281847.blp
+8282018;filedataid/8282018.blp
 8285993;interface/talentframe/uilegacychallengeframec60.blp
 8285995;interface/talentframe/uilegacychallengeframe2xc60.blp
 8311977;interface/castingbar/uicastingbarc60.blp
@@ -2740,11 +2752,17 @@
 8315582;interface/common/commonicons2x.blp
 8344036;interface/castingbar/uiswingtimerbar2xc60.blp
 8344057;interface/castingbar/uicastingbarfxc60.blp
+8352924;filedataid/8352924.blp
+8355492;filedataid/8355492.blp
 8365724;interface/lfgframe/uilfgpromptsc60.blp
 8373327;interface/lfgframe/groupfinderc60.blp
 8373329;interface/lfgframe/uilfgprompts2xc60.blp
 8373331;interface/lfgframe/groupfinder2xc60.blp
 8395116;interface/gamepad/gamepadtargetingactions.blp
+8396513;filedataid/8396513.blp
+8396515;filedataid/8396515.blp
+8396517;filedataid/8396517.blp
+8396519;filedataid/8396519.blp
 8416251;interface/friends/uifriends2xc60.blp
 8416269;interface/friends/uifriendsc60.blp
 8418118;interface/hud/uigroupfinderflipbookc60.blp
@@ -2765,6 +2783,7 @@
 8430184;interface/hud/uigroupmanagerc60.blp
 8430628;interface/hud/uigroupmanager2xc60.blp
 8449700;interface/hud/uinameplatesc60.blp
+8449703;filedataid/8449703.blp
 8450817;interface/store/uisubsupgradebanner2xc60.blp
 8450819;interface/store/uisubsupgradebannerc60.blp
 8450821;interface/common/commonbuttonassets2xc60.blp
@@ -2772,6 +2791,7 @@
 8452065;interface/framegeneral/uinotificationframec60.blp
 8452068;interface/framegeneral/uinotificationframe2xc60.blp
 8460543;interface/gamepad/gamepadbagcomponents.blp
+8472668;filedataid/8472668.blp
 8474115;interface/hud/uiroguecombopointsc60.blp
 8474117;interface/hud/uiroguecombopoints2xc60.blp
 8490350;interface/common/commonstatbarheavyc60.blp
@@ -2795,6 +2815,7 @@
 8526248;interface/hud/uiunitframeplayerhealthmaskc60.blp
 8526250;interface/hud/uiunitframeminusmobhealthmask2xc60.blp
 8526252;interface/hud/uiunitframeminusmobhealthmaskc60.blp
+8532526;filedataid/8532526.blp
 8535169;interface/gamepad/uiunitframeplayeronpartyhealthmask2xc60.blp
 8539797;interface/hud/uipartyframeportraitonmanamaskc60.blp
 8539831;interface/hud/uipartyframeportraitonhealthmaskc60.blp

@@ -23,11 +23,11 @@ const KEY: u32 = 2719;
 /// Wrath `GetTexture` gives the path of a file.
 const ICONS: &str = if cfg!(feature = "client-wrath") {
     r"
-BAG_ICON = [[Interface\ICONS\inv_misc_bag_08]]
-HEARTHSTONE_ICON = [[Interface\ICONS\INV_MISC_RUNE_01]]
-WATER_ICON = [[Interface\ICONS\INV_DRINK_07]]
-KEY_ICON = [[Interface\ICONS\INV_Relics_Warpring]]
-BRASS_KEY_ICON = [[Interface\ICONS\INV_Misc_Key_04]]
+BAG_ICON = [[Interface\Icons\inv_misc_bag_08]]
+HEARTHSTONE_ICON = [[Interface\Icons\INV_MISC_RUNE_01]]
+WATER_ICON = [[Interface\Icons\INV_DRINK_07]]
+KEY_ICON = [[Interface\Icons\INV_Relics_Warpring]]
+BRASS_KEY_ICON = [[Interface\Icons\INV_Misc_Key_04]]
 "
 } else {
     "BAG_ICON, HEARTHSTONE_ICON, WATER_ICON, KEY_ICON, BRASS_KEY_ICON = 133633, 134414, 132794, 526765, 134238"

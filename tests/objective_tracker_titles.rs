@@ -1,3 +1,7 @@
+//! Mists, Era and Anniversary have a quest watch frame, not `Blizzard_ObjectiveTracker`:
+//! `classic_quest_buttons` and `classic_quest_log_rows` test its text.
+#![cfg(not(classic_client_api))]
+
 use crate::common;
 
 use std::{cell::RefCell, rc::Rc};

@@ -342,15 +342,32 @@ pub(crate) fn mark_nearest_layout_parent_dirty(state: &mut LuaState, id: u64) {
         let Ok(frame) = frame_ref(state, ancestor_id) else {
             continue;
         };
-        let previous_on_updates = on_update_snapshot(state, ancestor_id);
-        // The client does not call MarkDirty here: this bridge must not make
-        // the caller of Show or SetWidth the source of the layout's OnUpdate.
-        let result = with_secure_stack(state, |state| call_function_state(state, helper, &[frame]));
-        restore_custom_on_updates(state, previous_on_updates);
-        if let Ok(Val::Bool(true)) = result {
+        if let Ok(Val::Bool(true)) = mark_layout_frame_dirty(state, helper, ancestor_id, frame) {
             break;
         }
     }
+}
+
+/// Call the helper and put the OnUpdate scripts back. MarkDirty can replace these scripts and
+/// collect garbage: the Lua stack keeps them until they are back.
+fn mark_layout_frame_dirty(
+    state: &mut LuaState,
+    helper: Val,
+    frame_id: u64,
+    frame: Val,
+) -> LuaResult<Val> {
+    let previous_on_updates = on_update_snapshot(state, frame_id);
+    let saved_top = state.top;
+    state.push(helper);
+    for &(_, script, _) in &previous_on_updates {
+        state.push(script);
+    }
+    // The client does not call MarkDirty here: this bridge must not make
+    // the caller of Show or SetWidth the source of the layout's OnUpdate.
+    let result = with_secure_stack(state, |state| call_function_state(state, helper, &[frame]));
+    restore_custom_on_updates(state, previous_on_updates);
+    state.top = saved_top;
+    result
 }
 
 fn self_and_ancestors(state: &LuaState, id: u64) -> Vec<u64> {

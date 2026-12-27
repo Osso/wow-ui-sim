@@ -125,7 +125,7 @@ fn achievement_level_ten() -> AchievementInfo {
         achievement_id: 6,
         name: "Level 10".into(),
         points: 10,
-        description: "Reach Level 10.".into(),
+        description: "Reach level 10.".into(),
         flags: 0,
         icon: 236562,
         reward_text: String::new(),

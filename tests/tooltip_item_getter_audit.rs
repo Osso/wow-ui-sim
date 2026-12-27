@@ -390,8 +390,18 @@ fn selected_appearance_getter_publishes_two_supplied_items() {
 #[test]
 fn selected_socketed_relic_getter_publishes_two_viewed_slots() {
     let env = item_env();
+    let artifact = artifact_info();
     let mut state = env.state().borrow_mut();
-    state.viewed_artifact.info = Some(artifact_info());
+    if cfg!(feature = "client-wowforever") {
+        // The Forever item table has no artifact, so the test supplies the artifact row.
+        let row = wow_ui_sim::items::ItemInfo {
+            artifact_id: 36,
+            socket_types: [8, 9, 0],
+            ..wow_ui_sim::items::get_item(19168).unwrap().clone()
+        };
+        state.item_overrides.insert(artifact.item_id as u32, row);
+    }
+    state.viewed_artifact.info = Some(artifact);
     state
         .viewed_artifact
         .relic_slots

@@ -30,7 +30,9 @@ const GLUE_SCREENS: &[ScreenKind] = &[
 const TOC_DEPENDENCIES: &[&str] = &[
     "Blizzard_Minimap",
     "Blizzard_Colors",
+    #[cfg(modern_retail_api)]
     "Blizzard_LFGUtil",
+    #[cfg(modern_retail_api)]
     "Blizzard_ManagedFrameSystem",
 ];
 
@@ -205,14 +207,7 @@ fn toc_is_eager_with_four_dependencies() {
     );
 
     let deps = toc.dependencies();
-    let expected_deps: Vec<String> = if toc_layout::classic_cache() {
-        ["Blizzard_Minimap", "Blizzard_Colors"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect()
-    } else {
-        TOC_DEPENDENCIES.iter().map(|s| s.to_string()).collect()
-    };
+    let expected_deps: Vec<String> = TOC_DEPENDENCIES.iter().map(|s| s.to_string()).collect();
     assert_eq!(
         deps, expected_deps,
         "TOC must declare the current Minimap, Colors, LFGUtil, and ManagedFrameSystem \

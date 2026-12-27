@@ -42,8 +42,9 @@ Replace backslashes with forward slashes, remove file extension. Example: `Inter
 ```rust
 pub struct AtlasInfo {
     pub file: &'static str,              // e.g. "Interface\Buttons\UI-Panel-Button-Up"
-    pub width: u32,
-    pub height: u32,
+    pub width: f32,                      // logical size, can have a fraction
+    pub height: f32,
+    pub raw_size: (u32, u32),            // member rectangle in texels
     pub left_tex_coord: f32,             // UV coordinates (0.0-1.0)
     pub right_tex_coord: f32,
     pub top_tex_coord: f32,
@@ -54,27 +55,16 @@ pub struct AtlasInfo {
 
 pub struct AtlasLookup {
     pub info: &'static AtlasInfo,
-    pub is_2x_fallback: bool,            // True if resolved to -2x (hi-res) variant
-}
-
-impl AtlasLookup {
-    pub fn width(&self) -> u32 {
-        if self.is_2x_fallback { self.info.width / 2 } else { self.info.width }
-    }
+    pub is_2x_fallback: bool,            // True if the texels are the high resolution art
+    pub logical_size: Option<(u32, u32)>, // Element size, then
 }
 ```
 
 The atlas database is a **perfect hash map** (`phf_map!`) with ~50K entries, compiled at build time from WoW CSV exports.
 
-### Atlas Lookup Resolution (src/atlas.rs:82-118)
+### Atlas Lookup (src/atlas.rs)
 
-**Function:** `get_atlas_info(name: &str) -> Option<AtlasLookup>`
-
-Resolution order:
-1. **Generated lookup** (exact match, case-insensitive, strip/add `-2x` suffix)
-2. **Size-suffixed fallback** (lines 89-95): e.g. `coin-copper` -> try `coin-copper-16x16`, `-20x20`, `-32x32`, `-48x48`, `-64x64`
-3. **Underscore suffix fallback** (lines 97-105): try `_2x` then `_1x`
-4. **Spelling corrections** (lines 112-118): Blizzard typo fix `divider` -> `devider`
+`get_atlas_info(name)` finds element names only, ignoring letter case; the name of an atlas member finds nothing. The table has one entry for each element, and a `hires:<element>` entry where the element has other art for high resolution, which `get_render_atlas_info` can draw at the element size. The member selection is in the [Forever atlas data contract](specs/forever-atlas-data.md#member-selection). The Classic clients still use the Retail table and have a stand-in for the four `-2x` frame names of their `SharedUIPanelTemplates.lua`.
 
 ### Nine-Slice Atlas Kits (src/atlas.rs:8-71)
 
@@ -104,7 +94,7 @@ pub struct NineSlicePiece {
     pub file: &'static str,
     pub left: f32, pub right: f32,
     pub top: f32, pub bottom: f32,
-    pub width: u32, pub height: u32,
+    pub width: f32, pub height: f32,
 }
 ```
 
@@ -222,7 +212,7 @@ Both bounds and UV coordinates are clipped to the fill fraction. Normal: left po
 1. **Parallel Lua/Rust State:** Textures/atlas info exist in both `widget::Frame` fields and Lua `FrameHandle`. Changes via Lua update Rust immediately.
 2. **Deferred Texture Loading:** Quads created with path references (`push_textured_path_uv`), resolved to GPU indices during `prepare()`.
 3. **Atlas-Relative Remapping:** `SetTexCoord()` remaps relative to atlas sub-region when atlas is active.
-4. **Nine-Slice Auto-Detection:** `SetAtlas()` probes for corner-top-left entry. Kit names preferred over 2x fallbacks.
+4. **Nine-Slice Auto-Detection:** `SetAtlas()` probes for corner-top-left entry. Kit names are preferred over a single atlas.
 5. **Button Texture Propagation:** Standard parentKey children sync atlas info to parent button. Custom parentKeys render independently.
 
 ---

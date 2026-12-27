@@ -93,7 +93,7 @@ fn toc_is_load_on_demand_with_single_blizzard_colors_dependency() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_absent_defaults_to_game_only_screen() {
     let toc = TocFile::from_file(&torghast_toc()).expect("TOC parses");
@@ -153,7 +153,7 @@ fn toc_raw_bytes_pin_five_metadata_directives() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn body_resolves_to_single_xml_file_only() {
     let toc = TocFile::from_file(&torghast_toc()).expect("TOC parses");
@@ -231,7 +231,7 @@ fn no_addon_declares_torghast_level_picker_as_dependency() {
     );
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_colors_dep_directory_exists_on_disk() {
     let colors_dir = blizzard_ui_dir().join("Blizzard_Colors");
@@ -331,7 +331,7 @@ fn ui_panel_windows_entry_registered_at_boot(env: &WowLuaEnv) {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn six_torghast_gossip_texture_kits_route_to_load_addon() {
     let raw = std::fs::read_to_string(

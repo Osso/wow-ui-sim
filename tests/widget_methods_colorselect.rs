@@ -743,14 +743,14 @@ fn test_statusbar_texture_accepts_atlas_names() {
         .eval(
             r#"
             local sb = CreateFrame("StatusBar", "TestStatusBarAtlasTexture", UIParent)
-            sb:SetStatusBarTexture("UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana")
+            sb:SetStatusBarTexture("UI-HUD-CooldownManager-Bar")
             local texture = sb:GetStatusBarTexture()
             return texture:GetAtlas(), texture:GetTextureFilePath()
         "#,
         )
         .unwrap();
 
-    assert_eq!(result.0, "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana");
+    assert_eq!(result.0, "UI-HUD-CooldownManager-Bar");
     assert!(
         result.1.starts_with("Interface\\"),
         "atlas-backed status bar should resolve to a concrete texture path"
@@ -770,7 +770,7 @@ fn test_statusbar_texture_userdata_preserves_existing_atlas_source() {
             r#"
             local sb = CreateFrame("StatusBar", "TestStatusBarTextureUserdata", UIParent)
             local tex = sb:CreateTexture(nil, "ARTWORK")
-            tex:SetAtlas("UI-HUD-UnitFrame-Party-PortraitOn-Bar-Mana")
+            tex:SetAtlas("UI-HUD-CooldownManager-Bar")
             sb:SetStatusBarTexture(tex)
             local adopted = sb:GetStatusBarTexture()
             return adopted:GetAtlas() or "", adopted:GetTextureFilePath() or ""
@@ -779,7 +779,7 @@ fn test_statusbar_texture_userdata_preserves_existing_atlas_source() {
         .unwrap();
 
     assert_eq!(
-        result.0, "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Mana",
+        result.0, "UI-HUD-CooldownManager-Bar",
         "SetStatusBarTexture(existingTexture) should preserve an atlas-backed child texture"
     );
     assert!(
@@ -796,7 +796,8 @@ fn statusbar_adopts_existing_custom_texcoords_without_rotation() {
             r#"
             local bar = CreateFrame("StatusBar")
             local texture = bar:CreateTexture()
-            texture:SetAtlas("UI-HUD-UnitFrame-Party-PortraitOn-Bar-Mana")
+            texture:SetAtlas("UI-HUD-CooldownManager-Bar")
+            assert(texture:GetAtlas() == "UI-HUD-CooldownManager-Bar")
             texture:SetTexCoord(0.2, 0.8, 0.3, 0.7)
             local a, b, c, d = texture:GetTexCoord()
             bar:SetStatusBarTexture(texture)
@@ -820,7 +821,8 @@ fn statusbar_rotates_texture_persists_across_source_changes() {
             bar:SetRotatesTexture(true)
             local enabled = bar:GetRotatesTexture()
             bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-            bar:SetStatusBarTexture("UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana")
+            bar:SetStatusBarTexture("UI-HUD-CooldownManager-Bar")
+            assert(bar:GetStatusBarTexture():GetAtlas() == "UI-HUD-CooldownManager-Bar")
             local replaced = bar:GetRotatesTexture()
             bar:SetRotatesTexture(false)
             return initial, enabled, replaced, bar:GetRotatesTexture()
@@ -843,7 +845,8 @@ fn statusbar_rotation_updates_child_texcoords_after_atlas_replacement() {
             bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
             bar:SetRotatesTexture(true)
             local first = table.concat({bar:GetStatusBarTexture():GetTexCoord()}, ",")
-            bar:SetStatusBarTexture("UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana")
+            bar:SetStatusBarTexture("UI-HUD-CooldownManager-Bar")
+            assert(bar:GetStatusBarTexture():GetAtlas() == "UI-HUD-CooldownManager-Bar")
             local second = table.concat({bar:GetStatusBarTexture():GetTexCoord()}, ",")
             return first, second
             "#,

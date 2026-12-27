@@ -1,27 +1,59 @@
 #!/usr/bin/env python3
-"""Write overhang.ttf: box glyphs whose ink is wider or narrower than the advance.
+"""Write the self-made test fonts: every glyph with ink is a box.
 
-Units per em 1000, every advance 500. Ink x ranges: n 50..450, f 100..900, j -300..450.
+Units per em 1000, ascender 800, descender -200.
+- overhang.ttf: ink wider or narrower than the advance.
+- ascii.ttf: ASCII and e acute. The dot and the space are half as wide as the letters, and the
+  ink of `gjpqy,` ends below the descender.
 """
 import struct
+from dataclasses import dataclass
 from pathlib import Path
 
-UPEM, ADVANCE, TOP = 1000, 500, 700
-INK = {"n": (50, 450), "f": (100, 900), "j": (-300, 450)}
-GLYPHS = [None, " ", "f", "j", "n"]
+UPEM, ADVANCE = 1000, 500
 
 
-def box(x0, x1):
-    header = struct.pack(">hhhhh", 1, x0, 0, x1, TOP)
+@dataclass
+class Face:
+    family: str
+    # Character: (advance, None or the ink box x0, y0, x1, y1).
+    glyphs: dict
+
+    def advances(self):
+        return [ADVANCE, *(advance for advance, _ in self.glyphs.values())]
+
+    def inks(self):
+        return [None, *(ink for _, ink in self.glyphs.values())]
+
+
+def ascii_glyph(char):
+    if char == " ":
+        return (250, None)
+    if char == ".":
+        return (250, (50, 0, 200, 100))
+    return (ADVANCE, (50, -300 if char in "gjpqy," else 0, 450, 700))
+
+
+OVERHANG = Face("Issue89 Overhang", {
+    " ": (ADVANCE, None),
+    "f": (ADVANCE, (100, 0, 900, 700)),
+    "j": (ADVANCE, (-300, 0, 450, 700)),
+    "n": (ADVANCE, (50, 0, 450, 700)),
+})
+ASCII = Face("Test Ascii", {char: ascii_glyph(char) for char in [*map(chr, range(32, 127)), "\u00e9"]})
+
+
+def box(x0, y0, x1, y1):
+    header = struct.pack(">hhhhh", 1, x0, y0, x1, y1)
     points = struct.pack(">HH4B", 3, 0, 1, 1, 1, 1)
     xs = struct.pack(">4h", x0, 0, x1 - x0, 0)
-    ys = struct.pack(">4h", 0, TOP, 0, -TOP)
+    ys = struct.pack(">4h", y0, y1 - y0, 0, y0 - y1)
     data = header + points + xs + ys
     return data + b"\0" * (-len(data) % 4)
 
 
-def names():
-    records = [(1, "Issue89 Overhang"), (2, "Regular"), (4, "Issue89 Overhang"), (6, "Issue89Overhang")]
+def names(family):
+    records = [(1, family), (2, "Regular"), (4, family), (6, family.replace(" ", ""))]
     strings, entries = b"", b""
     for name_id, text in records:
         raw = text.encode("utf-16-be")
@@ -30,8 +62,8 @@ def names():
     return struct.pack(">3H", 0, len(records), 6 + len(entries)) + entries + strings
 
 
-def cmap():
-    codes = [ord(glyph) for glyph in GLYPHS[1:]] + [0xFFFF]
+def cmap(chars):
+    codes = [ord(char) for char in chars] + [0xFFFF]
     deltas = [(index + 1 - code) % 65536 for index, code in enumerate(codes[:-1])] + [1]
     count = len(codes)
     search = 2 ** (count.bit_length() - 1) * 2
@@ -42,27 +74,31 @@ def cmap():
     return struct.pack(">HHHHL", 0, 1, 3, 1, 12) + table
 
 
-def tables():
-    shapes = [box(*INK[glyph]) if glyph in INK else b"" for glyph in GLYPHS]
+def tables(face):
+    advances, inks = face.advances(), face.inks()
+    shapes = [box(*ink) if ink else b"" for ink in inks]
     offsets = [sum(map(len, shapes[:index])) for index in range(len(shapes) + 1)]
-    bearings = [INK.get(glyph, (0, 0))[0] for glyph in GLYPHS]
-    count = len(GLYPHS)
+    bearings = [ink[0] if ink else 0 for ink in inks]
+    x_min, y_min = (min(ink[at] for ink in inks if ink) for at in (0, 1))
+    x_max, y_max = (max(ink[at] for ink in inks if ink) for at in (2, 3))
+    right = min(advance - ink[2] for advance, ink in zip(advances, inks) if ink)
+    count = len(inks)
     os2 = struct.pack(">HhHHH11h", 4, ADVANCE, 400, 5, 0, *[0] * 11) + b"\0" * 10
     os2 += struct.pack(">4L", 1, 0, 0, 0) + b"TEST"
-    os2 += struct.pack(">3H5H", 0x40, 32, 110, 800, 65336, 0, 800, 200)
+    os2 += struct.pack(">3H5H", 0x40, 32, max(map(ord, face.glyphs)), 800, 65336, 0, 800, 200)
     os2 += struct.pack(">2L2h3H", 1, 0, 500, 700, 0, 32, 1)
     return {
         b"OS/2": os2,
-        b"cmap": cmap(),
+        b"cmap": cmap(face.glyphs),
         b"glyf": b"".join(shapes),
         b"head": struct.pack(">LLLLHHQQ4hHHhhh", 0x10000, 0x10000, 0, 0x5F0F3CF5, 0, UPEM, 0, 0,
-                             -300, 0, 900, TOP, 0, 8, 2, 1, 0),
-        b"hhea": struct.pack(">LhhhHhhhhhh4hhH", 0x10000, 800, -200, 0, ADVANCE, -300, -400, 900,
-                             1, 0, 0, 0, 0, 0, 0, 0, count),
-        b"hmtx": b"".join(struct.pack(">Hh", ADVANCE, bearing) for bearing in bearings),
+                             x_min, y_min, x_max, y_max, 0, 8, 2, 1, 0),
+        b"hhea": struct.pack(">LhhhHhhhhhh4hhH", 0x10000, 800, -200, 0, max(advances), x_min,
+                             right, x_max, 1, 0, 0, 0, 0, 0, 0, 0, count),
+        b"hmtx": b"".join(struct.pack(">Hh", *metrics) for metrics in zip(advances, bearings)),
         b"loca": struct.pack(f">{len(offsets)}L", *offsets),
         b"maxp": struct.pack(">L14H", 0x10000, count, 4, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0),
-        b"name": names(),
+        b"name": names(face.family),
         b"post": struct.pack(">LLhhLLLLL", 0x30000, 0, 0, 0, 0, 0, 0, 0, 0),
     }
 
@@ -72,8 +108,8 @@ def checksum(data):
     return sum(struct.unpack(f">{len(padded) // 4}L", padded)) & 0xFFFFFFFF
 
 
-def font():
-    parts = tables()
+def font(face):
+    parts = tables(face)
     power = len(parts).bit_length() - 1
     search = 2**power * 16
     header = struct.pack(">LHHHH", 0x10000, len(parts), search, power, len(parts) * 16 - search)
@@ -85,4 +121,5 @@ def font():
 
 
 if __name__ == "__main__":
-    Path(__file__).with_name("overhang.ttf").write_bytes(font())
+    for name, face in (("overhang.ttf", OVERHANG), ("ascii.ttf", ASCII)):
+        Path(__file__).with_name(name).write_bytes(font(face))

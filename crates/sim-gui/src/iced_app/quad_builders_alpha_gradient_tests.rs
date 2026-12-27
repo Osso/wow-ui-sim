@@ -177,6 +177,19 @@ mod consumer {
     use super::*;
     use wow_ui_sim::lua_api::WowLuaEnv;
 
+    /// `IsEnabled` gives 1 or 0 on 3.3.5 (`FrameXML/TutorialFrame.lua:835`), else a boolean.
+    fn assert_accept_enabled(env: &WowLuaEnv, enabled: bool) {
+        let expected = if cfg!(feature = "client-wrath") {
+            i32::from(enabled).to_string()
+        } else {
+            enabled.to_string()
+        };
+        let found: String = env
+            .eval("return tostring(QuestFrameAcceptButton:IsEnabled())")
+            .unwrap();
+        assert_eq!(found, expected);
+    }
+
     /// Publish the profile's pinned `SOUNDKIT` table before the consumer files
     /// run, because the real client loads it first.
     ///
@@ -306,8 +319,8 @@ mod consumer {
             after.iter().any(|a| *a == 0.0),
             "unreached wrapped tail stays hidden"
         );
-        env.exec("assert(T4Fade.fading and not QuestFrameAcceptButton:IsEnabled())")
-            .unwrap();
+        env.exec("assert(T4Fade.fading)").unwrap();
+        assert_accept_enabled(&env, false);
     }
 
     #[test]
@@ -318,7 +331,9 @@ mod consumer {
                 env.exec("T4Fade.fadingProgress = 1024").unwrap();
             }
             update(&env, if instant { 0.0 } else { 2.0 });
-            env.exec("assert(T4Fade.fading == nil, 'completion branch not reached'); assert(QuestFrameAcceptButton:IsEnabled())").unwrap();
+            env.exec("assert(T4Fade.fading == nil, 'completion branch not reached')")
+                .unwrap();
+            assert_accept_enabled(&env, true);
             #[cfg(feature = "client-wrath")]
             env.exec("assert(T4Fade:GetAlpha() == 1)").unwrap();
             #[cfg(feature = "client-mists")]

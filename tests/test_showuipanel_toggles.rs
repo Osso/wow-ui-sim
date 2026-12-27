@@ -239,9 +239,9 @@ fn toggle_player_spells_frame_opens_and_closes_talent_panel() {
                 assert(not PlayerTalentFrame:IsShown(), "native talent panel should close")
                 assert(GetNumTalentTabs() == 3)
                 local name, icon, _, background = GetTalentTabInfo(1)
-                assert(name == 'Holy' and icon == 135920 and background == 'PaladinHoly')
+                assert(name == 'Holy' and icon == [[Interface\Icons\Spell_Holy_HolyBolt]] and background == 'PaladinHoly')
                 local talent, talentIcon, tier, column, _, maximum = GetTalentInfo(1, 1)
-                assert(talent == 'Spiritual Focus' and talentIcon == 135736)
+                assert(talent == 'Spiritual Focus' and talentIcon == [[Interface\Icons\Spell_Arcane_Blink]])
                 assert(tier == 1 and column == 2 and maximum == 5)
                 assert(GetNumTalents(1) == 26 and GetNumTalents(3) == 26)
             "#).expect("native talent lazy loader and toggle");

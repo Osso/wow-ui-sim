@@ -93,6 +93,7 @@ fn merchant_repair_environments_are_independent() {
 #[test]
 fn merchant_repair_cached_bag_event() {
     let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("wtf")).unwrap();
     let output = bounded_process::output(
         90,
         Command::new(env!("CARGO_BIN_EXE_wow-sim"))

@@ -238,7 +238,7 @@ fn toc_raw_bytes_pin_directives() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn directory_holds_three_entries() {
     let entries: Vec<String> = std::fs::read_dir(zone_ability_dir())
@@ -254,6 +254,7 @@ fn directory_holds_three_entries() {
 }
 }
 
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn dep_directories_exist_on_disk() {
     for dep in REQUIRED_DEPS {
@@ -265,8 +266,9 @@ fn dep_directories_exist_on_disk() {
         );
     }
 }
+}
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn appears_in_game_eager_discovery() {
     let ui = blizzard_ui_dir();

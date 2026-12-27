@@ -88,7 +88,7 @@ pub(super) fn should_append_hover_highlight(
     registry: &WidgetRegistry,
     button: &wow_ui_sim::widget::Frame,
 ) -> bool {
-    !button.highlight_locked && registry.is_ancestor_visible(button.id)
+    !button.highlight_locked && button.is_enabled() && registry.is_ancestor_visible(button.id)
 }
 
 fn locked_button_highlight_child(f: &wow_ui_sim::widget::Frame, registry: &WidgetRegistry) -> bool {
@@ -136,7 +136,10 @@ fn resolve_button_visibility(
     }
     let parent_id = f.parent_id?;
     let parent = registry.get(parent_id)?;
-    texture_visibility(parent, id, parent_id, pressed_frame)
+    let visibility = texture_visibility(parent, id, parent_id, pressed_frame)?;
+    // Lock and mouse-over never show a highlight texture that Lua hid.
+    let is_highlight = parent.children_keys.get("HighlightTexture") == Some(&id);
+    Some(visibility && (f.visible || !is_highlight))
 }
 
 /// Determine if a Texture child of a Button should render based on button state.
@@ -148,7 +151,7 @@ fn resolve_button_visibility(
 /// WoW button state texture rules:
 /// - Disabled: DisabledTexture shown, all others hidden
 /// - Pressed: PushedTexture shown, NormalTexture hidden
-/// - Hovered: HighlightTexture shown (overlays NormalTexture)
+/// - Hovered or locked, not disabled (pushed too): a shown HighlightTexture overlays
 /// - Normal: NormalTexture shown, all others hidden
 fn texture_visibility(
     parent: &wow_ui_sim::widget::Frame,
@@ -175,9 +178,8 @@ fn texture_visibility(
         return Some(is_pressed);
     }
     if parent.children_keys.get("HighlightTexture") == Some(&texture_id) {
-        // Locked highlight renders in the regular pass; unlocked highlight
-        // renders in the hover pass. Never emit the same child in both.
-        return Some(parent.highlight_locked && !is_disabled && !is_pressed);
+        // Locked renders in the regular pass, unlocked in the hover pass.
+        return Some(parent.highlight_locked && !is_disabled);
     }
     None
 }

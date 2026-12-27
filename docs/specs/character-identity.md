@@ -11,7 +11,9 @@ the exact selected character directory. Explicit `WOW_SIM_WTF_PATH`,
 `WOW_SIM_WTF_ACCOUNT` and `WOW_SIM_WTF_REALM` values cannot fall back to another
 root, account or realm. Missing or non-directory components return an error with
 the failing component and path before addons load. Omitted account/realm values
-retain existing discovery. An absent or empty character variable retains
+retain existing discovery. `WOW_SIM_WTF_PATH` alone must
+also name a directory, with the same error; no other WTF folder replaces it.
+An absent or empty character variable retains
 optional discovery and the simulator's default identity.
 
 The persistence manager and identity initializer use the same resolved

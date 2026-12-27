@@ -30,7 +30,9 @@ impl SimState {
         // unit menu of the player would show a Battle.net friend.
         #[cfg(not(feature = "client-wrath"))]
         {
-            self.bnet_friends[0].game_accounts[0].wow_account_guid = "Player-1-00000100".into();
+            let account = &mut self.bnet_friends[0].game_accounts[0];
+            account.wow_account_guid = "Player-1-00000100".into();
+            account.player_guid = account.wow_account_guid.clone();
         }
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         self.seed_scenario_social();
@@ -56,6 +58,8 @@ impl SimState {
             self.seed_scenario_catalog_shop();
             self.seed_scenario_mists_wardrobe();
             self.seed_mists_reputation();
+            self.seed_scenario_mythic_map_catalog();
+            self.seed_scenario_medal_limits();
         }
         self.refresh_class_kit();
         #[cfg(feature = "client-wrath")]
@@ -496,7 +500,16 @@ impl SimState {
             .collect();
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "client-mists")]
+    fn seed_scenario_medal_limits(&mut self) {
+        use crate::c_api::challenge_run::medals::MedalLimits;
+        for (id, count, seconds) in SCENARIO_MEDAL_LIMITS {
+            let limits = MedalLimits { count, seconds };
+            self.challenge_run.medal_limits.insert(id, limits);
+        }
+    }
+
+    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
     fn seed_scenario_mythic_map_catalog(&mut self) {
         use crate::c_api::challenge_run::MapInfo;
         for &(id, name, map_id, seconds, texture, background) in SCENARIO_MYTHIC_MAPS {
@@ -543,6 +556,36 @@ const SCENARIO_MYTHIC_MAPS: &[(i32, &str, i32, i32, i32, i32)] = &[
     (586, "Den of Nalorakk", 2825, 1920, 7478536, 7480226),
     (587, "Murder Row", 2813, 2040, 7467179, 7480225),
     (588, "Altar of Fangs", 2993, 1800, 7956176, 7956210),
+];
+
+// The nine rows of MapChallengeMode, build 5.5.4.70268: ID, name, map and CriteriaCount_0 as the
+// time limit. That table has no icon: INFERRED, the icon and popup background (none) are those of
+// the heroic LFGDungeons row of the map in the same build.
+#[cfg(feature = "client-mists")]
+const SCENARIO_MYTHIC_MAPS: &[(i32, &str, i32, i32, i32, i32)] = &[
+    (2, "Temple of the Jade Serpent", 960, 2700, 632363, 0),
+    (56, "Stormstout Brewery", 961, 2700, 632362, 0),
+    (57, "Gate of the Setting Sun", 962, 2700, 632357, 0),
+    (58, "Shado-Pan Monastery", 959, 3600, 632361, 0),
+    (59, "Siege of Niuzao Temple", 1011, 3000, 643269, 0),
+    (60, "Mogu'shan Palace", 994, 2700, 632359, 0),
+    (76, "Scholomance", 1007, 3300, 136355, 0),
+    (77, "Scarlet Halls", 1001, 2700, 643268, 0),
+    (78, "Scarlet Monastery", 1004, 2700, 136354, 0),
+];
+
+// Field 4 (the medal count; an export can give it another name) and CriteriaCount of the same rows.
+#[cfg(feature = "client-mists")]
+const SCENARIO_MEDAL_LIMITS: [(i32, i32, [i32; 5]); 9] = [
+    (2, 5, [2700, 1500, 900, 615, 480]),
+    (56, 5, [2700, 1260, 720, 495, 375]),
+    (57, 5, [2700, 1320, 780, 480, 315]),
+    (58, 5, [3600, 2100, 1260, 840, 600]),
+    (59, 5, [3000, 1800, 1050, 735, 585]),
+    (60, 5, [2700, 1440, 720, 495, 380]),
+    (76, 5, [3300, 1980, 1140, 615, 405]),
+    (77, 5, [2700, 1320, 780, 480, 240]),
+    (78, 5, [2700, 1320, 780, 540, 315]),
 ];
 
 #[cfg(feature = "client-retail")]

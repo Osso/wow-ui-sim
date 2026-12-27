@@ -61,7 +61,11 @@ fn env() -> WowLuaEnv {
 /// The corners of the glyph quads that show of the frame `owner`, in tenths of
 /// a pixel.
 fn glyphs(env: &WowLuaEnv, owner: &str) -> Vec<[i64; 2]> {
-    let (mut fonts, mut atlas) = (WowFontSystem::new_without_casc(), GlyphAtlas::new());
+    glyphs_with(WowFontSystem::new_without_casc(), env, owner)
+}
+
+fn glyphs_with(mut fonts: WowFontSystem, env: &WowLuaEnv, owner: &str) -> Vec<[i64; 2]> {
+    let mut atlas = GlyphAtlas::new();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
     let buckets = state.get_strata_buckets().expect("render buckets").clone();
@@ -118,6 +122,15 @@ fn template_attribute_and_setter_limit_the_drawn_lines() {
 
 fn use_fonts(env: &WowLuaEnv) {
     env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new_without_casc())));
+}
+
+/// `ascii.ttf` as the test font: the widths and descenders of the first system
+/// font are different on each machine.
+fn fixed_fonts() -> WowFontSystem {
+    let mut fonts = WowFontSystem::new_without_casc();
+    let data = include_bytes!("fixtures/overhang_font/ascii.ttf").to_vec();
+    assert!(fonts.register_font(FONT.unwrap(), data));
+    fonts
 }
 
 #[test]
@@ -407,13 +420,32 @@ fn word_wrap_off_draws_one_line_and_marks_a_lost_line() {
     assert_draws(&env, "AutomaticHeight", (text, "first..."), "auto");
     assert_draws(&env, "BarEscape", ("first|nsecond", "first..."), "auto");
     assert_draws(&env, "NewlineAtTheEnd", (r"first\n", "first"), "one");
+}
+
+// Answer 277 (c): non-space wrap does not change the stop after the first line.
+#[test]
+fn non_space_wrap_draws_no_second_line_with_word_wrap_off() {
+    let env = one_line_env();
     env.exec(
-        r#"region("Unwrapped", "first\nsecond", function(fs)
-            two(fs); fs:SetNonSpaceWrap(true)
-        end)"#,
+        r#"
+        function split(size)
+            return function(fs) size(fs); fs:SetNonSpaceWrap(true) end
+        end
+        "#,
     )
     .unwrap();
-    assert!(glyphs(&env, "Unwrapped").len() > glyphs(&env, "ControlTwoLineHeight").len());
+    let text = r"first\nsecond";
+    assert_draws(&env, "SplitTwo", (text, "first"), "split(two)");
+    assert_draws(&env, "SplitOne", (text, "first..."), "split(one)");
+    assert_draws(&env, "SplitAutomatic", (text, "first..."), "split(auto)");
+    env.exec(
+        r#"
+        local fs = region("SplitWord", string.rep("Quest", 20), split(two))
+        assert(fs:GetNumLines() > 1, "lines " .. fs:GetNumLines())
+        "#,
+    )
+    .unwrap();
+    assert_eq!(drawn_lines(&env, "SplitWord"), 1);
 }
 
 // Answer 205 (1) to (3).
@@ -440,15 +472,70 @@ fn word_wrap_off_measures_one_line_and_counts_two() {
         local unwrapped = region("Unwrapped", "first\nsecond", function(fs)
             fs:SetNonSpaceWrap(true)
         end)
-        assert(near(unwrapped:GetHeight(), 2), "non-space wrap " .. unwrapped:GetHeight())
+        assert(near(unwrapped:GetHeight(), 1), "non-space wrap " .. unwrapped:GetHeight())
         "#,
         )
         .unwrap();
 }
 
+/// Two texts of `words` words in their own width less `less`: `Case{case}`, and
+/// `Control{case}`, which keeps its automatic width. Returns the line count that
+/// Lua reads from the first.
+fn wrap_in_own_width(env: &WowLuaEnv, case: &str, args: (usize, f64, bool, i32)) -> i64 {
+    let (words, ui_scale, non_space, less) = args;
+    env.eval(&format!(
+        r#"
+        local text = string.rep("A ", {words} - 1) .. "A"
+        local function setup(fs)
+            fs:GetParent():SetScale({ui_scale})
+            fs:SetWordWrap(true)
+            fs:SetNonSpaceWrap({non_space})
+        end
+        region("Control{case}", text, setup)
+        local fs = region("Case{case}", text, setup)
+        fs:SetWidth(fs:GetStringWidth() - {less})
+        return fs:GetNumLines()
+        "#
+    ))
+    .unwrap()
+}
+
+// A width goes through the UI scale before the text is drawn in it.
+#[test]
+fn a_text_in_exactly_its_own_width_draws_its_last_word() {
+    let env = one_line_env();
+    for (scale_name, ui_scale) in [("Full", 1.0), ("Small", 0.64)] {
+        for non_space in [false, true] {
+            for words in 2..=12 {
+                let case = format!("{scale_name}{non_space}{words}");
+                let lines = wrap_in_own_width(&env, &case, (words, ui_scale, non_space, 0));
+                assert_eq!(lines, 1, "{case}: GetNumLines()");
+                assert_eq!(drawn_lines(&env, &format!("Case{case}")), 1, "{case}");
+                let drawn = glyphs(&env, &format!("Case{case}")).len();
+                let control = glyphs(&env, &format!("Control{case}")).len();
+                assert!(control >= 4 * words, "{case}: {control} corners");
+                assert_eq!(drawn, control, "{case}: glyph corners");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_text_wider_than_its_width_still_wraps() {
+    let env = one_line_env();
+    for (scale_name, ui_scale) in [("Full", 1.0), ("Small", 0.64)] {
+        for non_space in [false, true] {
+            let case = format!("Narrow{scale_name}{non_space}");
+            let lines = wrap_in_own_width(&env, &case, (6, ui_scale, non_space, 1));
+            assert_eq!(lines, 2, "{case}: GetNumLines()");
+            assert_eq!(drawn_lines(&env, &format!("Case{case}")), 2, "{case}");
+        }
+    }
+}
+
 /// `width_of(text, scale)` is `GetStringWidth()` of `text` at a text scale.
 /// `pair` draws `text` in the width of `fits`, and in `Control{case}` the text
-/// `fits` by the path that never cuts (non-space wrap). Returns `IsTruncated()`.
+/// `fits` by the path that never cuts (both wraps on). Returns `IsTruncated()`.
 const PAIR: &str = r#"
     long = "Questing in Northrend"
     local probe = UIParent:CreateFontString(nil, "ARTWORK")
@@ -466,7 +553,9 @@ const PAIR: &str = r#"
             fs:SetWidth(width_of(fits, text_scale))
         end
         local cut = region("Case" .. case, text, setup)
-        region("Control" .. case, fits, function(fs) setup(fs); fs:SetNonSpaceWrap(true) end)
+        region("Control" .. case, fits, function(fs)
+            setup(fs); fs:SetWordWrap(true); fs:SetNonSpaceWrap(true)
+        end)
         return cut:IsTruncated()
     end
 "#;
@@ -499,7 +588,7 @@ fn a_too_wide_line_ends_in_dots_exactly_when_it_is_truncated() {
     env.exec(
         r#"
         local auto_width = region("CaseAutomatic", long, auto)
-        region("ControlAutomatic", long, function(fs) fs:SetNonSpaceWrap(true) end)
+        region("ControlAutomatic", long, function(fs) fs:SetWordWrap(true) end)
         assert(not auto_width:IsTruncated(), "automatic width")
         "#,
     )
@@ -510,7 +599,7 @@ fn a_too_wide_line_ends_in_dots_exactly_when_it_is_truncated() {
 const FONT: Option<&str> = Some("Fonts\\FRIZQT__.TTF");
 
 fn text_width(text: &str) -> f32 {
-    WowFontSystem::new_without_casc().measure_text_width(text, FONT, 14.0)
+    fixed_fonts().measure_text_width(text, FONT, 14.0)
 }
 
 /// What `text` draws in `width` with `lines` permitted lines, and the
@@ -530,7 +619,7 @@ fn drawn(
         non_space_wrap,
         indent: 0.0,
     };
-    let drawn = drawn_line(&mut WowFontSystem::new_without_casc(), &line);
+    let drawn = drawn_line(&mut fixed_fonts(), &line);
     (drawn.text, drawn.cut.map(|cut| cut.kept))
 }
 
@@ -648,7 +737,10 @@ fn default_button_text_has_one_anchor_and_is_not_cut() {
 /// The lowest edge of the glyphs that show of `owner`, and the lower edge of
 /// `region`, both in tenths of a pixel from the top of the screen.
 fn bottoms(env: &WowLuaEnv, owner: &str, region: &str) -> (i64, i64) {
-    let glyph = glyphs(env, owner).iter().map(|at| at[1]).max();
+    let glyph = glyphs_with(fixed_fonts(), env, owner)
+        .iter()
+        .map(|at| at[1])
+        .max();
     let edge: f64 = env
         .eval(&format!("return 768 - {region}:GetBottom()"))
         .unwrap();
@@ -679,10 +771,52 @@ fn text_beyond_the_permitted_lines_is_not_drawn() {
     assert_eq!(drawn_lines(&env, "Owner"), 2);
 }
 
+// Answer 277 (d): `maxLines` limits a height only at an explicit width. With
+// the width of two anchors the string height, the height and the rectangle hold
+// all five lines, and two are drawn.
+#[test]
+fn a_line_limit_leaves_the_height_at_an_anchored_width() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(
+        r#"
+        function limited(name, setup)
+            local owner = CreateFrame("Frame", name, UIParent)
+            owner:SetSize(200, 200); owner:SetPoint("CENTER")
+            local fs = owner:CreateFontString(nil, "ARTWORK")
+            fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+            fs:SetSpacing(3)
+            fs:SetMaxLines(2)
+            setup(fs)
+            fs:SetText("A\nA\nA\nA\nA")
+            return fs
+        end
+        function check(fs, lines)
+            local height = lines * fs:GetLineHeight() + (lines - 1) * 3
+            local _, _, _, rect = fs:GetRect()
+            local got = { string = fs:GetStringHeight(), stored = fs:GetHeight(), rect = rect }
+            for name, value in pairs(got) do
+                assert(math.abs(value - height) < 0.01, name .. " " .. value .. " vs " .. height)
+            end
+            assert(fs:IsTruncated())
+        end
+        local function span(fs) fs:SetPoint("LEFT"); fs:SetPoint("RIGHT") end
+        check(limited("Anchored", span), 5)
+        -- A size of 0 is no explicit size.
+        check(limited("ZeroSize", function(fs) span(fs); fs:SetSize(0, 0) end), 5)
+        check(limited("ZeroWidth", function(fs) fs:SetWidth(50); fs:SetWidth(0); span(fs) end), 5)
+        check(limited("Explicit", function(fs) fs:SetPoint("LEFT"); fs:SetWidth(200) end), 2)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(drawn_lines(&env, "Anchored"), 2);
+    assert_eq!(drawn_lines(&env, "Explicit"), 2);
+}
+
 #[test]
 fn a_descender_below_the_last_line_is_drawn() {
     let env = env();
-    use_fonts(&env);
+    env.set_font_system(Rc::new(RefCell::new(fixed_fonts())));
     env.exec(FIVE_LINES).unwrap();
     env.exec(r#"Text:SetFont("Fonts\\FRIZQT__.TTF", 40, ""); Text:SetText("gjy")"#)
         .unwrap();
@@ -702,7 +836,7 @@ fn a_clipping_ancestor_cuts_text_below_it() {
     "#;
     for (setup, clipper) in [(clipping_frame, "Owner"), (scroll_frame, "Scroll")] {
         let env = env();
-        use_fonts(&env);
+        env.set_font_system(Rc::new(RefCell::new(fixed_fonts())));
         env.exec(FIVE_LINES).unwrap();
         env.exec(setup).unwrap();
         let (glyph, edge) = bottoms(&env, clipper, clipper);

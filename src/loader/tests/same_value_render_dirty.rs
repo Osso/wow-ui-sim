@@ -91,3 +91,91 @@ fn changing_values_still_dirties_render_state() {
         vec!["SameLabel"]
     );
 }
+
+const ATLAS_SETUP: &str = r#"
+    SameParent = CreateFrame("Frame", "SameParent", UIParent)
+    SameParent:SetSize(40, 40)
+    SameParent:SetPoint("CENTER")
+    SameAtlas = SameParent:CreateTexture("SameAtlas", "ARTWORK")
+    SameAtlas:SetPoint("CENTER")
+    SameAtlas:SetAtlas("communities-icon-addchannelplus", true)
+    SameUnknown = SameParent:CreateTexture("SameUnknown", "ARTWORK")
+    SameUnknown:SetAtlas("same-no-such-atlas")
+    SameButton = CreateFrame("Button", "SameButton", SameParent)
+    SameButton:SetAllPoints()
+    SameSlot = SameButton:CreateTexture("SameSlot", "ARTWORK")
+    SameButton:SetNormalTexture(SameSlot)
+    SameSlot:SetAtlas("communities-icon-addchannelplus")
+"#;
+
+#[test]
+fn repeating_the_current_atlas_does_not_dirty_render_state() {
+    let (t, _) = load_test_lua("same-atlas-dirty", ATLAS_SETUP);
+
+    for call in [
+        "SameAtlas:SetAtlas(\"communities-icon-addchannelplus\")",
+        "SameAtlas:SetAtlas(\"communities-icon-addchannelplus\", true)",
+        "SameUnknown:SetAtlas(\"same-no-such-atlas\")",
+        "SameSlot:SetAtlas(\"communities-icon-addchannelplus\")",
+    ] {
+        assert_eq!(dirty_names_after(&t, call), Vec::<String>::new(), "{call}");
+    }
+}
+
+#[test]
+fn another_atlas_dirties_the_region_and_its_button_slot() {
+    let (t, _) = load_test_lua("other-atlas-dirty", ATLAS_SETUP);
+
+    assert_eq!(
+        dirty_names_after(&t, "SameAtlas:SetAtlas(\"ui-lfg-roleicon-tank\")"),
+        vec!["SameAtlas"]
+    );
+    assert_eq!(
+        dirty_names_after(&t, "SameSlot:SetAtlas(\"ui-lfg-roleicon-tank\")"),
+        vec!["SameButton", "SameSlot"]
+    );
+}
+
+#[test]
+fn same_atlas_after_set_tex_coord_resets_the_coordinates() {
+    let (t, _) = load_test_lua("same-atlas-tex-coord", ATLAS_SETUP);
+    t.env
+        .exec("SameBefore = table.concat({ SameAtlas:GetTexCoord() }, \" \")")
+        .unwrap();
+
+    for coords in ["0, 0.5, 0, 0.5", "0, 0, 0, 0.5, 0.5, 0, 0.5, 0.5"] {
+        t.env
+            .exec(&format!("SameAtlas:SetTexCoord({coords})"))
+            .unwrap();
+        assert_eq!(
+            dirty_names_after(
+                &t,
+                "SameAtlas:SetAtlas(\"communities-icon-addchannelplus\")"
+            ),
+            vec!["SameAtlas"],
+            "{coords}"
+        );
+        t.assert_lua_true(
+            "return table.concat({ SameAtlas:GetTexCoord() }, \" \") == SameBefore",
+            "SetAtlas should reset the coordinates",
+        );
+    }
+}
+
+#[test]
+fn same_atlas_with_atlas_size_after_set_size_restores_the_size() {
+    let (t, _) = load_test_lua("same-atlas-size", ATLAS_SETUP);
+    t.env.exec("SameAtlas:SetSize(5, 5)").unwrap();
+
+    assert_eq!(
+        dirty_names_after(
+            &t,
+            "SameAtlas:SetAtlas(\"communities-icon-addchannelplus\", true)"
+        ),
+        vec!["SameAtlas"]
+    );
+    t.assert_lua_true(
+        "return SameAtlas:GetWidth() == 32 and SameAtlas:GetHeight() == 32",
+        "SetAtlas with useAtlasSize should restore the atlas size",
+    );
+}

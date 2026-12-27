@@ -683,7 +683,7 @@ mod tests {
     #[test]
     fn atlas_icon_uses_its_own_texture_region() {
         let mut batch = QuadBatch::new();
-        let icon = split_inline_markup("|A:hud-backpack:14:14|a").remove(0);
+        let icon = split_inline_markup("|A:bags-icon-addslots:14:14|a").remove(0);
         let InlinePiece::Icon(icon) = icon else {
             panic!("icon expected");
         };
@@ -694,7 +694,7 @@ mod tests {
             1.0,
         );
         let lookup =
-            crate::atlas::get_render_atlas_info("hud-backpack").expect("atlas in the table");
+            crate::atlas::get_render_atlas_info("bags-icon-addslots").expect("atlas in the table");
         assert_eq!(batch.texture_requests.len(), 1);
         assert!(
             batch.texture_requests[0]

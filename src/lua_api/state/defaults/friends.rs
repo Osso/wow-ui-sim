@@ -61,7 +61,7 @@ fn uther_stormwind_account() -> BnetGameAccount {
         wow_project_id: 1,
         timerunning_season_id: 0,
         region_id: 1,
-        player_guid: String::new(),
+        player_guid: SEEDED_LOCAL_CHARACTER_GUID.into(),
     }
 }
 
@@ -92,7 +92,7 @@ fn lightbringer_alt_account() -> BnetGameAccount {
         wow_project_id: 1,
         timerunning_season_id: 0,
         region_id: 1,
-        player_guid: String::new(),
+        player_guid: "Player-1-00000002".into(),
     }
 }
 

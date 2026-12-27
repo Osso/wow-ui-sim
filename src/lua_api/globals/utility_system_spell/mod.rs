@@ -16,7 +16,7 @@ mod table_util;
 use crate::lua_api::methods::call_function_state_multi;
 use crate::lua_api::script_helpers::{
     call_error_handler_raw_state, call_error_handler_state, call_reporting_before_unwind,
-    protected_call_state, registry_value, set_registry_value,
+    protected_call_state, registry_value, root_dispatch_values, set_registry_value,
 };
 use crate::lua_bridge::stack_val;
 use rilua::LuaApiMut;
@@ -175,6 +175,8 @@ pub fn t_filter(state: &mut LuaState) -> LuaResult<u32> {
     };
 
     let mut kept = Vec::new();
+    // The predicate can remove values from the table and collect garbage.
+    let saved_top = root_dispatch_values(state, &[], &table_values);
     for value in table_values {
         if matches!(value, Val::Nil) {
             continue;
@@ -187,6 +189,7 @@ pub fn t_filter(state: &mut LuaState) -> LuaResult<u32> {
             kept.push(value);
         }
     }
+    state.top = saved_top;
 
     if let Some(table) = state.gc.tables.get_mut(table_ref) {
         let len = table.array_slice().len();

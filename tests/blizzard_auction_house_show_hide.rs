@@ -2,7 +2,7 @@
 
 use crate::common;
 
-use common::auction_fixtures::auction_root;
+use common::auction_fixtures::{auction_root, has_legacy_auction_ui};
 use common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 
 #[cfg(feature = "client-ptr")]
@@ -87,7 +87,7 @@ fn auction_house_show_hide_round_trip_has_no_lua_errors() {
 }
 
 fn load_show_hide_prerequisites(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
+    if has_legacy_auction_ui() {
         return;
     }
     env.exec(
@@ -114,7 +114,7 @@ fn load_show_hide_prerequisites(env: &wow_ui_sim::lua_api::WowLuaEnv) {
 
 fn load_auction_house_through_runtime(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     let root = auction_root();
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
+    if has_legacy_auction_ui() {
         env.exec("A_Admin.ClearAuctionBrowseResults()")
             .expect("isolate native auction visibility from modern sample rows");
     }

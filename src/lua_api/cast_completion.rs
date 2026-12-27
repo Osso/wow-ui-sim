@@ -1,6 +1,7 @@
 //! Cast completion, healing, and spec change logic.
 
 use crate::lua_api::globals::combat_verbs::recovery::CooldownNotice;
+use crate::lua_api::script_helpers::root_dispatch_values;
 use rilua::{LuaApiMut, Val};
 
 #[cfg(all(test, feature = "player-cast-durations"))]
@@ -56,9 +57,12 @@ pub(crate) fn fire_cast_complete_events(
         spell_id,
         |text| env.lua_string(text),
     );
+    // A listener can collect garbage: the Lua stack keeps the strings for the second event.
+    let saved_top = root_dispatch_values(env.rilua_mut().state_mut(), &[], &args);
     for event in COMPLETION_EVENTS {
         let _ = env.fire_event_with_args(event, &args);
     }
+    env.rilua_mut().state_mut().top = saved_top;
     if crate::lua_api::globals::profession_data::get_recipe(spell_id as i32).is_some() {
         let _ = env.fire_event_with_args("UPDATE_TRADESKILL_CAST_STOPPED", &[Val::Bool(false)]);
     }

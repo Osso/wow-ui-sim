@@ -1,4 +1,4 @@
-use crate::common::inventory_slot_info_chunk;
+use crate::common::{inventory_slot_info_chunk, texture_text};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -7,9 +7,9 @@ fn env() -> WowLuaEnv {
 
 #[test]
 fn reagent_bag_slot_uses_bag_file_data_id() {
-    let (id, texture, _check_relic): (i32, i32, bool) = env()
+    let (id, texture): (i32, String) = env()
         .eval(&inventory_slot_info_chunk(
-            r#"return GetInventorySlotInfo("ReagentBag0Slot")"#,
+            r#"local id, texture = GetInventorySlotInfo("ReagentBag0Slot") return id, tostring(texture)"#,
         ))
         .unwrap();
     assert_eq!(
@@ -25,37 +25,46 @@ fn reagent_bag_slot_uses_bag_file_data_id() {
             25
         }
     );
-    assert_eq!(texture, 136511);
+    assert_eq!(
+        texture,
+        texture_text(136511, r"PaperDoll\UI-PaperDoll-Slot-Bag")
+    );
 }
 
 #[test]
 fn wrist_slot_maps_to_wrists_file_data_id() {
-    let (_, texture, _): (i32, i32, bool) = env()
+    let texture: String = env()
         .eval(&inventory_slot_info_chunk(
-            r#"return GetInventorySlotInfo("WristSlot")"#,
+            r#"return tostring((select(2, GetInventorySlotInfo("WristSlot"))))"#,
         ))
         .unwrap();
-    assert_eq!(texture, 136530);
+    assert_eq!(
+        texture,
+        texture_text(136530, r"PaperDoll\UI-PaperDoll-Slot-Wrists")
+    );
 }
 
 #[test]
 fn main_hand_slot_uses_main_hand_file_data_id() {
-    let (_, texture, _): (i32, i32, bool) = env()
+    let texture: String = env()
         .eval(&inventory_slot_info_chunk(
-            r#"return GetInventorySlotInfo("MainHandSlot")"#,
+            r#"return tostring((select(2, GetInventorySlotInfo("MainHandSlot"))))"#,
         ))
         .unwrap();
-    assert_eq!(texture, 136518);
+    assert_eq!(
+        texture,
+        texture_text(136518, r"PaperDoll\UI-PaperDoll-Slot-MainHand")
+    );
 }
 
 #[test]
 fn bag_slots_share_single_bag_file_data_id() {
     let env = env();
     for slot in ["Bag0Slot", "Bag1Slot", "Bag2Slot", "Bag3Slot", "Bag4Slot"] {
-        let code = format!(r#"return GetInventorySlotInfo("{slot}")"#);
-        let (_, texture, _): (i32, i32, bool) =
-            env.eval(&inventory_slot_info_chunk(&code)).unwrap();
-        assert_eq!(texture, 136511, "slot {slot} should share Bag fileDataID");
+        let code = format!(r#"return tostring((select(2, GetInventorySlotInfo("{slot}"))))"#);
+        let texture: String = env.eval(&inventory_slot_info_chunk(&code)).unwrap();
+        let bag = texture_text(136511, r"PaperDoll\UI-PaperDoll-Slot-Bag");
+        assert_eq!(texture, bag, "slot {slot} should share the bag texture");
     }
 }
 

@@ -3,7 +3,9 @@
 use super::catalog::RaceRow;
 use super::events::{self, EventArg};
 use crate::c_api::c_character_creation_naming::name_rejection;
-use crate::c_api::c_login::character_roster::{CharacterSlot, edit_roster, slots_for_sim};
+use crate::c_api::c_login::character_roster::{
+    CharacterSlot, edit_roster, name_in_use, slots_for_sim,
+};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
@@ -12,8 +14,6 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const NAME_MIN_CHARACTERS: usize = 2;
-const NAME_MAX_CHARACTERS: usize = 12;
 const DEATH_KNIGHT_CLASS_ID: u32 = 6;
 const DEATH_KNIGHT_START_LEVEL: i32 = 55;
 
@@ -74,23 +74,14 @@ fn create_character(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Global string key that rejects `name`, if any.
 fn rejection(sim: &SimState, name: &str, roster: &[CharacterSlot]) -> Option<&'static str> {
-    let length = name.chars().count();
-    let taken = roster
-        .iter()
-        .filter_map(CharacterSlot::resolved_record)
-        .any(|record| record.account.character_name.eq_ignore_ascii_case(name));
-    if length == 0 {
-        Some("CHAR_NAME_NO_NAME")
-    } else if length < NAME_MIN_CHARACTERS {
-        Some("CHAR_NAME_TOO_SHORT")
-    } else if length > NAME_MAX_CHARACTERS {
-        Some("CHAR_NAME_TOO_LONG")
-    } else if taken {
+    if let Some(key) = name_rejection(sim, name.as_bytes()) {
+        Some(key)
+    } else if name_in_use(roster, name) {
         Some("CHAR_CREATE_NAME_IN_USE")
     } else if roster.len() >= server_character_limit() {
         Some("CHAR_CREATE_ACCOUNT_LIMIT")
     } else {
-        name_rejection(sim, name)
+        None
     }
 }
 

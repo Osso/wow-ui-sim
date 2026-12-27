@@ -9,6 +9,9 @@
 
 use crate::common;
 
+#[path = "common/toc_layout.rs"]
+mod toc_layout;
+
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::startup::{apply_ui_scale, run_extra_update_ticks, settle_headless_startup};
@@ -52,13 +55,18 @@ fn lay_out_like_screenshot(env: &WowLuaEnv, width: f32, height: f32, ui_scale: f
 }
 
 fn right_side_geometry(env: &WowLuaEnv) -> RightSideGeometry {
+    let container = if toc_layout::classic_cache() {
+        "UIParentRightManagedFrameContainer"
+    } else {
+        "RightManagedFrameContainer"
+    };
     let values: (f64, f64, f64) = env
-        .eval(
+        .eval(&format!(
             r#"
             return UIParent:GetHeight(), MinimapCluster:GetHeight(),
-                RightManagedFrameContainer:GetHeight()
-            "#,
-        )
+                {container}:GetHeight()
+            "#
+        ))
         .expect("right-side frames should be laid out");
     let (ui_height, minimap_cluster_height, container_height) = values;
     RightSideGeometry {

@@ -9,8 +9,8 @@ use crate::lua_api::methods::{
     sync_child_to_rilua,
 };
 use crate::lua_api::script_helpers::{
-    ScriptSource, call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
-    run_script_entry, run_script_entry_from,
+    ScriptSource, call_error_handler_state, for_each_dispatch_script, get_scripts_for_dispatch,
+    protected_lua_pcall_state, run_script_entry, run_script_entry_from,
 };
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn, table_set_rust_fn_static};
 use crate::widget::WidgetType;
@@ -315,14 +315,14 @@ fn fire_value_changed(
     ];
     let arg_count = if treat_as_mouse_event.is_some() { 3 } else { 2 };
     let args = &args[..arg_count];
-    for handler in handlers {
+    for_each_dispatch_script(state, &handlers, args, |state, handler| {
         if let Err(error_msg) =
-            run_script_entry_from(state, source, &handler, args, protected_lua_pcall_state)
+            run_script_entry_from(state, source, handler, args, protected_lua_pcall_state)
         {
             call_error_handler_state(state, &error_msg);
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 pub(super) fn shared_get_value(state: &mut LuaState) -> LuaResult<u32> {
@@ -395,13 +395,12 @@ fn fire_slider_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) 
     }
     let frame = frame_ref(state, id)?;
     let args = [frame, Val::Num(min), Val::Num(max)];
-    for handler in handlers {
-        if let Err(error_msg) = run_script_entry(state, &handler, &args, protected_lua_pcall_state)
-        {
+    for_each_dispatch_script(state, &handlers, &args, |state, handler| {
+        if let Err(error_msg) = run_script_entry(state, handler, &args, protected_lua_pcall_state) {
             call_error_handler_state(state, &error_msg);
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 fn checked_range_minimum(widget_type: WidgetType, min: f64, max: f64) -> LuaResult<f64> {
@@ -524,16 +523,20 @@ fn fire_scroll_frame_event(
     handler_name: &str,
     args: &[Val],
 ) -> LuaResult<()> {
-    for handler in get_scripts_for_dispatch(state, frame_id, handler_name) {
-        let mut call_args = Vec::with_capacity(args.len() + 1);
-        call_args.push(frame_ref(state, frame_id)?);
-        call_args.extend_from_slice(args);
-        let result = run_script_entry(state, &handler, &call_args, protected_lua_pcall_state);
+    let handlers = get_scripts_for_dispatch(state, frame_id, handler_name);
+    if handlers.is_empty() {
+        return Ok(());
+    }
+    let mut call_args = Vec::with_capacity(args.len() + 1);
+    call_args.push(frame_ref(state, frame_id)?);
+    call_args.extend_from_slice(args);
+    for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
+        let result = run_script_entry(state, handler, &call_args, protected_lua_pcall_state);
         if let Err(error_msg) = result {
             call_error_handler_state(state, &error_msg);
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 pub(super) fn refresh_scroll_frames_for_resized_frame(

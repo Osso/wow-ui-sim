@@ -4,7 +4,7 @@ use crate::lua_api::methods::{
     call_function_state, create_table, extract_frame_id, frame_id_from_stack, frame_ref,
     get_or_create_frame_fields, table_get, table_set, val_to_string,
 };
-use crate::lua_api::script_helpers::call_error_handler_state;
+use crate::lua_api::script_helpers::{call_error_handler_state, root_dispatch_values};
 use crate::lua_bridge::stack_val;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -381,38 +381,33 @@ pub(super) fn enable_regenerate_on_response(state: &mut LuaState) -> LuaResult<u
 
 pub(super) fn get_selection_text(state: &mut LuaState) -> LuaResult<u32> {
     let (_, fields) = frame_fields(state)?;
+    let selections = create_table(state);
+    let text = selection_text(state, fields, selections)?;
+    state.push(text);
+    Ok(1)
+}
+
+/// The text of the selection function, else the default text. The function can replace the
+/// default text and collect garbage: the Lua stack keeps the text that was read first.
+fn selection_text(state: &mut LuaState, fields: Val, selections: Val) -> LuaResult<Val> {
     let selection_func = table_get(state, fields, "selectionFunc");
     let default_text = table_get(state, fields, "defaultText");
-    let result = if matches!(selection_func, Val::Function(_)) {
-        let selections = create_table(state);
-        let text = call_function_state(state, selection_func, &[selections])?;
-        if matches!(text, Val::Nil) {
-            default_text
-        } else {
-            text
-        }
-    } else {
-        default_text
-    };
-    state.push(result);
-    Ok(1)
+    if !matches!(selection_func, Val::Function(_)) {
+        return Ok(default_text);
+    }
+    let saved_top = root_dispatch_values(state, &[], &[default_text]);
+    let text = call_function_state(state, selection_func, &[selections]);
+    state.top = saved_top;
+    Ok(match text? {
+        Val::Nil => default_text,
+        text => text,
+    })
 }
 
 pub(super) fn update_to_menu_selections(state: &mut LuaState) -> LuaResult<u32> {
     let (frame_id, fields) = frame_fields(state)?;
     let current_selections = current_selections_or_empty_table(state, 3);
-    let selection_func = table_get(state, fields, "selectionFunc");
-    let default_text = table_get(state, fields, "defaultText");
-    let text = if matches!(selection_func, Val::Function(_)) {
-        let text = call_function_state(state, selection_func, &[current_selections])?;
-        if matches!(text, Val::Nil) {
-            default_text
-        } else {
-            text
-        }
-    } else {
-        default_text
-    };
+    let text = selection_text(state, fields, current_selections)?;
     if !matches!(text, Val::Nil) {
         let self_ref = frame_ref(state, frame_id)?;
         let set_text = table_get(state, self_ref, "SetText");
@@ -466,7 +461,9 @@ fn collect_trigger_args(state: &LuaState) -> Vec<Val> {
     }
 }
 
+/// A callback can unregister a later one and collect garbage: the Lua stack keeps all entries.
 fn dispatch_callbacks(state: &mut LuaState, callbacks: &[Val], args: &[Val]) {
+    let saved_top = root_dispatch_values(state, &[], callbacks);
     for &entry in callbacks {
         let Some((owner, func)) = callback_entry_fields(state, entry) else {
             continue;
@@ -481,8 +478,10 @@ fn dispatch_callbacks(state: &mut LuaState, callbacks: &[Val], args: &[Val]) {
             call_error_handler_state(state, &error.to_string());
         }
     }
+    state.top = saved_top;
 }
 
+/// The Lua stack keeps the entries, as in [`dispatch_callbacks`].
 pub(crate) fn dispatch_unit_event_callbacks(
     state: &mut LuaState,
     frame_id: u64,
@@ -494,6 +493,7 @@ pub(crate) fn dispatch_unit_event_callbacks(
         .flatten()
         .map(|event_table| callback_entries(state, event_table))
         .unwrap_or_default();
+    let saved_top = root_dispatch_values(state, &[], &callbacks);
     for entry in callbacks {
         let Some((owner, func)) = callback_entry_fields(state, entry) else {
             continue;
@@ -511,6 +511,7 @@ pub(crate) fn dispatch_unit_event_callbacks(
             call_error_handler_state(state, &error.to_string());
         }
     }
+    state.top = saved_top;
 }
 
 fn callback_entry_unit_filter(state: &mut LuaState, entry: Val) -> Option<String> {

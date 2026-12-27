@@ -209,6 +209,7 @@ fn run_targeted(env: &WowLuaEnv, source: &str) {
 #[test]
 fn classic_b_r7_original_product_choice_empty_alerts() {
     let env = env(&[
+        "Blizzard_SharedXMLBase/EnumUtil.lua",
         "Blizzard_SharedXML/Classic/SharedUIPanelTemplates.lua",
         "Blizzard_UIPanels_Game/Classic/ProductChoice.lua",
     ]);

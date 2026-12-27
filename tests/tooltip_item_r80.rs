@@ -16,12 +16,23 @@ fn item_r80_original_consumers_omit_unsupplied_stat_amounts() {
         end
         check(C_TooltipInfo.GetItemByID(17193))
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        -- The Classic tooltip keeps no data: read its lines there.
+        local function checkTooltip(getter)
+            if GameTooltip.GetPrimaryTooltipData then
+                check(GameTooltip:GetPrimaryTooltipData())
+                assert(GameTooltip:GetPrimaryTooltipInfo().getterName == getter)
+                return
+            end
+            assert(GameTooltip:NumLines() > 0, getter)
+            for line = 1, GameTooltip:NumLines() do
+                local text = _G['GameTooltipTextLeft' .. line]:GetText() or ''
+                assert(not text:match('^%+%d+ '), getter .. ' ' .. text)
+            end
+        end
         GameTooltip:SetItemByID(17193)
-        check(GameTooltip:GetPrimaryTooltipData())
-        assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetItemByID')
+        checkTooltip('GetItemByID')
         GameTooltip:SetHyperlink('item:17193')
-        check(GameTooltip:GetPrimaryTooltipData())
-        assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetHyperlink')
+        checkTooltip('GetHyperlink')
         "#,
     )
     .unwrap();
@@ -64,10 +75,16 @@ fn item_r80_original_consumers_use_final_host_amounts_and_metadata() {
             check(C_TooltipInfo.GetItemByID(17193))
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
             GameTooltip:SetItemByID(17193)
-            check(GameTooltip:GetPrimaryTooltipData())
-            assert(GameTooltip:GetLeftLine(GameTooltip:NumLines()):GetText() == expected)
+            local function checkTooltip()
+                if GameTooltip.GetPrimaryTooltipData then
+                    check(GameTooltip:GetPrimaryTooltipData())
+                end
+                local last = _G['GameTooltipTextLeft' .. GameTooltip:NumLines()]
+                assert(last:GetText() == expected, 'last tooltip line')
+            end
+            checkTooltip()
             GameTooltip:SetHyperlink('item:17193')
-            check(GameTooltip:GetPrimaryTooltipData())
+            checkTooltip()
         "#)).unwrap();
     }
     env.state().borrow_mut().item_tooltip_inputs.clear();

@@ -419,10 +419,10 @@ const NOOP_ATLAS_SETUP: &str = r#"
     NoopAtlas = button:CreateTexture("NoopAtlasTexture", "ARTWORK")
     NoopAtlas:SetPoint("CENTER")
     button.NormalTexture = NoopAtlas
-    NoopAtlas:SetAtlas("common-button-tertiary-normal", true)
+    NoopAtlas:SetAtlas("ui-hud-cooldownmanager-bar", true)
 "#;
 
-const SAME_ATLAS: &str = r#"NoopAtlas:SetAtlas("common-button-tertiary-normal", true)"#;
+const SAME_ATLAS: &str = r#"NoopAtlas:SetAtlas("ui-hud-cooldownmanager-bar", true)"#;
 
 fn atlas_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -481,7 +481,7 @@ fn set_atlas_draws_again_for_a_new_wrap_mode_and_a_dropped_secret_flag() {
         let env = atlas_env();
         let texture = frame_id_by_name(&env, "NoopAtlasTexture");
         let mirror =
-            r#"NoopAtlas:SetAtlas("common-button-tertiary-normal", true, nil, nil, "MIRROR")"#;
+            r#"NoopAtlas:SetAtlas("ui-hud-cooldownmanager-bar", true, nil, nil, "MIRROR")"#;
         clear_dirty(&env);
         env.exec(mirror).expect("SetAtlas with a wrap mode should succeed");
         assert!(dirty_frames(&env).contains(&texture), "new wrap mode");
@@ -520,7 +520,7 @@ fn set_atlas_with_only_a_new_size_draws_the_texture_and_a_mask_again() {
             r#"
             NoopMask = NoopAtlasButton:CreateMaskTexture("NoopAtlasMask")
             NoopMask:SetPoint("CENTER")
-            NoopMask:SetAtlas("common-button-tertiary-normal", true)
+            NoopMask:SetAtlas("ui-hud-cooldownmanager-bar", true)
             "#,
         )
         .expect("mask setup should succeed");
@@ -528,7 +528,7 @@ fn set_atlas_with_only_a_new_size_draws_the_texture_and_a_mask_again() {
             let id = frame_id_by_name(&env, name);
             env.exec(&format!("{global}:SetSize(7, 9)")).expect("SetSize should succeed");
             clear_dirty(&env);
-            env.exec(&format!(r#"{global}:SetAtlas("common-button-tertiary-normal", true)"#))
+            env.exec(&format!(r#"{global}:SetAtlas("ui-hud-cooldownmanager-bar", true)"#))
                 .expect("SetAtlas should succeed");
             assert!(dirty_frames(&env).contains(&id), "{name}: visual mark");
             let rects = env.state().borrow_mut().widgets.drain_rect_dirty();

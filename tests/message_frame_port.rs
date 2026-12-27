@@ -4,18 +4,26 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// On Wrath only the scrolling message frame has the message getters
+/// (docs/specs/message-frame-access-history.md).
+const COUNTED_FRAME: &str = if cfg!(feature = "client-wrath") {
+    "ScrollingMessageFrame"
+} else {
+    "MessageFrame"
+};
+
 #[test]
 fn test_add_message_returns_num_messages_one() {
     let env = WowLuaEnv::new().unwrap();
 
     let count: i32 = env
-        .eval(
+        .eval(&format!(
             r#"
-        local f = CreateFrame("MessageFrame")
+        local f = CreateFrame("{COUNTED_FRAME}")
         f:AddMessage("hello")
         return f:GetNumMessages()
-    "#,
-        )
+    "#
+        ))
         .unwrap();
 
     assert_eq!(count, 1);
@@ -26,16 +34,16 @@ fn test_backfill_message_prepends_and_count_is_correct() {
     let env = WowLuaEnv::new().unwrap();
 
     let (count, first, second): (i32, String, String) = env
-        .eval(
+        .eval(&format!(
             r#"
-        local f = CreateFrame("MessageFrame")
+        local f = CreateFrame("{COUNTED_FRAME}")
         f:AddMessage("second")
         f:BackFillMessage("first")
         local t1 = f:GetMessageInfo(1)
         local t2 = f:GetMessageInfo(2)
         return f:GetNumMessages(), t1, t2
-    "#,
-        )
+    "#
+        ))
         .unwrap();
 
     assert_eq!(count, 2);

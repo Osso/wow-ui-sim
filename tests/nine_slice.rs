@@ -1,5 +1,5 @@
-#![cfg(feature = "gui")]
-//! Tests for NineSlice title bar textures and layout.
+#![cfg(all(feature = "gui", not(feature = "client-wrath")))]
+//! Tests for NineSlice title bar textures and layout. The Wrath client has no NineSlice.
 
 use crate::common;
 
@@ -8,28 +8,41 @@ use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
 
-/// The NineSlice child of a ButtonFrameTemplate should have corner/edge
+/// A template whose NineSlice child gets its corners from a layout. On Mists, Era and Anniversary
+/// ButtonFrameTemplate draws its own border: `Classic/NineSliceLayouts.lua` has no
+/// `PortraitFrameTemplate` layout, so its NineSlice child is empty.
+const NINE_SLICE_TEMPLATE: &str = if cfg!(classic_client_api) {
+    "TooltipBackdropTemplate"
+} else {
+    "ButtonFrameTemplate"
+};
+
+fn show_nine_slice_frame(env: &wow_ui_sim::lua_api::WowLuaEnv, name: &str) {
+    env.exec(&format!(
+        r#"
+        local f = CreateFrame("Frame", "{name}", UIParent, "{NINE_SLICE_TEMPLATE}")
+        f:SetSize(400, 300)
+        f:SetPoint("CENTER")
+        f:Show()
+    "#
+    ))
+    .unwrap();
+}
+
+/// The NineSlice child of the template should have corner/edge
 /// Texture children with atlas textures set by NineSliceUtil.ApplyLayout.
 /// These render as normal Texture widgets -- no special NineSlice rendering needed.
 #[test]
 fn nine_slice_corner_textures_have_atlas() {
     let env = env_with_shared_xml();
 
-    env.exec(
-        r#"
-        local f = CreateFrame("Frame", "TestNineSlice", UIParent, "ButtonFrameTemplate")
-        f:SetSize(400, 300)
-        f:SetPoint("CENTER")
-        f:Show()
-    "#,
-    )
-    .unwrap();
+    show_nine_slice_frame(&env, "TestNineSlice");
 
     // The NineSlice child should exist (created by PortraitFrameBaseTemplate)
     let has_nine_slice: bool = env.eval("return TestNineSlice.NineSlice ~= nil").unwrap();
     assert!(
         has_nine_slice,
-        "ButtonFrameTemplate should have a NineSlice child"
+        "{NINE_SLICE_TEMPLATE} should have a NineSlice child"
     );
 
     // NineSliceUtil.ApplyLayout should have set atlas on corner textures
@@ -58,7 +71,6 @@ fn nine_slice_corner_textures_have_atlas() {
 
 /// Direct NineSliceUtil.ApplyLayout("TooltipDefaultLayout") calls should create
 /// the tooltip pieces and assign the expected atlas names to them.
-#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn nine_slice_apply_layout_tooltip_default_sets_child_piece_atlases() {
     let env = env_with_shared_xml();
@@ -199,15 +211,7 @@ fn nine_slice_child_fills_parent_bounds() {
 fn nine_slice_corner_has_nonzero_layout() {
     let env = env_with_shared_xml();
 
-    env.exec(
-        r#"
-        local f = CreateFrame("Frame", "TestNSLayout", UIParent, "ButtonFrameTemplate")
-        f:SetSize(400, 300)
-        f:SetPoint("CENTER")
-        f:Show()
-    "#,
-    )
-    .unwrap();
+    show_nine_slice_frame(&env, "TestNSLayout");
 
     assert_corner_has_nonzero_size(&env);
     assert_corner_is_visible(&env);

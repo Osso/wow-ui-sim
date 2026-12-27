@@ -1,4 +1,5 @@
 //! Authored simulator turn-in model, not native quest/reward parity.
+#[cfg(not(feature = "client-wrath"))]
 use crate::quest_scenario::TASK_MAP;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -23,6 +24,7 @@ fn supply_completion(env: &WowLuaEnv, quest_id: i32) {
     entry.is_complete = true;
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_not_active(env: &WowLuaEnv, quest_id: i32) {
     let state = env.state().borrow();
     assert!(
@@ -146,6 +148,8 @@ fn selected_completed_turn_in_commits_before_original_listener_and_cannot_repeat
     );
 }
 
+// Wrath has no world quests.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn selected_world_turn_in_removes_task_map_time_and_world_log_projections() {
     let env = WowLuaEnv::new().unwrap();
@@ -313,6 +317,9 @@ fn turn_in_invalid_incomplete_and_failed_selection_is_inert() {
     assert_eq!(count, 0);
 }
 
+// The Wrath dialog holds one quest: a selected active quest closes the offer, and the
+// claim of the reward dialog turns it in (tests/wrath_quest_turn_in.rs).
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn turn_in_clears_matching_pending_and_gossip_rows_preserving_unrelated_offer() {
     let env = WowLuaEnv::new().unwrap();

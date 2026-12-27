@@ -3,6 +3,7 @@
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::{self, Crafted};
 use crate::c_api::crafting_execution::publish_bag_changes;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::state_backed_queries::dispatch_game_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -86,7 +87,7 @@ pub(super) fn push_reagent(
     };
     let carried = classic_professions::item_count(&*borrow_state(state)?, item.id);
     push_text(state, item.name);
-    push_number(state, item.icon);
+    push_texture(state, item.icon);
     push_number(state, needed);
     push_number(state, carried);
     Ok(4)

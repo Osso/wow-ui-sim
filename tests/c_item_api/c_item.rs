@@ -613,7 +613,8 @@ fn test_c_item_get_quality_and_stack_count_from_item_location() {
 fn test_c_item_get_stack_count_reads_modeled_locations_without_item_metadata() {
     let env = env();
     env.exec(
-        "A_Admin.AddBagItem(0, 5, 987654, 7); A_Admin.EquipItem(18, 987654); A_Admin.UnequipItem(17)",
+        "A_Admin.AddBagItem(0, 5, 987654, 7); A_Admin.EquipItem(18, 987654); \
+         A_Admin.UnequipItem(17)",
     )
     .unwrap();
     let (equipped, bag, empty_equipment, empty_bag): (i32, i32, i32, i32) = env

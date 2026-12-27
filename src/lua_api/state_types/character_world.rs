@@ -445,6 +445,8 @@ pub struct PlayerState {
     pub send_mail_money: u64,
     /// COD amount on outgoing mail (copper).
     pub send_mail_cod: u64,
+    /// `MAIL_LOCK_SEND_ITEMS` waits for its answer. One flag for the letter, without a slot.
+    pub mail_refund_request_open: bool,
     /// True while the send-mail tab is selected.
     pub send_mail_showing: bool,
     /// True while the Open All Mail helper is processing inbox contents.

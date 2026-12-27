@@ -1,6 +1,8 @@
 //! Supplied challenge lifecycle and catalogue. Pinned declarations:
 //! docs/specs/challenge-mode-run.md. No native dungeon policy is inferred.
 mod inputs;
+#[cfg(feature = "client-mists")]
+pub(crate) mod medals;
 mod scenario;
 pub(crate) mod timers;
 
@@ -71,6 +73,9 @@ pub(crate) struct ChallengeState {
     /// Host-supplied scaling rows used by `GetPowerLevelDamageHealthMod`.
     pub power_level_mods: BTreeMap<i32, (f64, f64)>,
     pub maps: BTreeMap<i32, MapInfo>,
+    /// Medal limits by challenge ID.
+    #[cfg(feature = "client-mists")]
+    pub medal_limits: BTreeMap<i32, medals::MedalLimits>,
     pub timers: BTreeMap<i32, timers::ElapsedTimer>,
     pub criteria: BTreeMap<i32, Vec<scenario::Criterion>>,
     /// Supplied scenario criteria visibility; `false` (default) keeps criteria shown.

@@ -4,6 +4,7 @@
 
 use super::helpers::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table_with_fields,
@@ -129,20 +130,7 @@ fn name_and_icon(state: &mut LuaState, id: u32) -> (Val, Val) {
         return (Val::Nil, Val::Nil);
     };
     let name = create_string(state, spell.name);
-    (name, icon_value(state, spell.icon_file_data_id))
-}
-
-/// Wrath textures are paths, which `Texture:GetTexture` returns there. The stock button
-/// compares the two to detect a new icon.
-#[cfg(feature = "client-wrath")]
-fn icon_value(state: &mut LuaState, file_id: u32) -> Val {
-    let path = crate::lua_api::globals::real::wrath_spellbook::icon_path(file_id);
-    create_string(state, &path)
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn icon_value(_state: &mut LuaState, file_id: u32) -> Val {
-    Val::Num(f64::from(file_id))
+    (name, texture_value(state, spell.icon_file_data_id))
 }
 
 /// `name, texture, active, category`; an unknown row returns no value.

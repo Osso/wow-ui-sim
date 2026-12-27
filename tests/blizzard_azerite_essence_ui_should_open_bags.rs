@@ -8,7 +8,7 @@ const ROOT: &str = "Blizzard_AzeriteEssenceUI";
 const MAIN_SLOT: i32 = 0;
 
 // AzeriteEssenceUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_azerite_essence_ui_should_open_bags_tracks_unlocked_essence_count() {
     common::with_perf_lock(|| {

@@ -8,7 +8,7 @@ const INITIAL_ARTIFACT_ICON: &str = "Interface/Icons/inv_sword_2h_artifactashbri
 const UPDATED_ARTIFACT_ICON: &str = "Interface/Icons/inv_axe_2h_artifactmaw_d_01";
 
 // ArtifactUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn artifact_update_with_new_item_refreshes_all_visible_artifact_data() {
     with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {

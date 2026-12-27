@@ -136,10 +136,11 @@ mod tests {
         let month: (i32, i32) = env
             .eval("local m = C_Calendar.GetMonthInfo(0); return m.month, m.year")
             .unwrap();
-        let expected = if crate::client_profile::ACTIVE.uses_retail_model() {
-            (4, 2026)
-        } else {
+        // Wrath's Calendar uses legacy globals; the others read the calendar model.
+        let expected = if cfg!(feature = "client-wrath") {
             (1, 2024)
+        } else {
+            (4, 2026)
         };
         assert_eq!(month, expected);
 
@@ -151,7 +152,8 @@ mod tests {
                 if filter.maxLevel ~= GetMaxLevelForLatestExpansion() then return "filter-max" end
                 if filter.rank ~= 1 then return "filter-rank" end
                 if #C_Calendar.EventGetTypesDisplayOrdered() ~= 0 then return "event-types" end
-                if #C_Calendar.GetClubCalendarEvents() ~= 0 then return "club-events" end
+                local day = { year = 2026, month = 4, monthDay = 14, hour = 0, minute = 0 }
+                if #C_Calendar.GetClubCalendarEvents("1", day, day) ~= 0 then return "club-events" end
                 if C_Calendar.GetNumDayEvents(0, 1) ~= 0 then return "day-events" end
                 if C_Calendar.GetNumGuildEvents() ~= 0 then return "guild-events" end
                 if C_Calendar.GetNumInvites() ~= 0 then return "invites" end

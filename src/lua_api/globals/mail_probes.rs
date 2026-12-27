@@ -5,6 +5,7 @@
 //!   still unread.
 
 use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::real::texture_result::{push_texture, texture_value};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };
@@ -147,11 +148,11 @@ fn send_mail_attachment_at(
         .map(|draft| draft.projection())
 }
 
-fn icon_for_item(state: &LuaState, item_id: u32) -> f64 {
+fn icon_for_item(state: &mut LuaState, item_id: u32) -> Val {
     let icon = borrow_state(state)
         .ok()
         .and_then(|sim| sim.item_icon(item_id));
-    f64::from(icon.unwrap_or(134400))
+    texture_value(state, icon.unwrap_or(134400))
 }
 
 fn push_mail_attachment(
@@ -164,7 +165,7 @@ fn push_mail_attachment(
     state.push(name);
     state.push(Val::Num(attachment.item_id as f64));
     let icon = icon_for_item(state, attachment.item_id);
-    state.push(Val::Num(icon));
+    state.push(icon);
     state.push(Val::Num(attachment.count as f64));
     state.push(Val::Num(
         item.map(|row| row.quality as f64)
@@ -210,10 +211,10 @@ fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
     let package_icon = mail
         .items
         .first()
-        .map(|attachment| Val::Num(icon_for_item(state, attachment.item_id)))
+        .map(|attachment| icon_for_item(state, attachment.item_id))
         .unwrap_or(Val::Nil);
     state.push(package_icon);
-    state.push(Val::Num(mail.stationery_icon as f64));
+    push_texture(state, mail.stationery_icon);
     let sender = create_string(state, &mail.sender);
     let subject = create_string(state, &mail.subject);
     state.push(sender);
@@ -384,7 +385,7 @@ fn push_wrath_send_mail_item(
     let name = create_string_static(state, item.map(|row| row.name).unwrap_or("Unknown"));
     state.push(name);
     let icon = icon_for_item(state, attachment.item_id);
-    state.push(Val::Num(icon));
+    state.push(icon);
     state.push(Val::Num(attachment.count as f64));
     state.push(Val::Num(
         item.map(|row| row.quality as f64)

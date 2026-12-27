@@ -426,30 +426,28 @@ fn test_texture_children_have_fill_parent_anchors() {
 }
 
 #[test]
-fn test_set_normal_texture_same_calendar_atlas_does_not_mark_render_dirty() {
+fn test_set_normal_texture_same_atlas_does_not_mark_render_dirty() {
     let env = WowLuaEnv::new().unwrap();
 
     env.exec(
         r#"
-        local btn = CreateFrame("Button", "TestRepeatCalendarAtlas", UIParent)
-        btn:SetNormalTexture("ui-hud-calendar-1-up")
+        local btn = CreateFrame("Button", "TestRepeatAtlas", UIParent)
+        btn:SetNormalTexture("128-RedButton-Exit")
+        assert(btn:GetNormalTexture():GetTexture() ~= nil, "the atlas gives a file")
     "#,
     )
     .unwrap();
 
     let (btn_id, tex_id) = {
         let state = env.state().borrow();
-        let btn_id = state
-            .widgets
-            .get_id_by_name("TestRepeatCalendarAtlas")
-            .unwrap();
+        let btn_id = state.widgets.get_id_by_name("TestRepeatAtlas").unwrap();
         let tex_id = state.widgets.get(btn_id).unwrap().children_keys["NormalTexture"];
         (btn_id, tex_id)
     };
 
     let _ = env.state().borrow().widgets.take_render_dirty_with_ids();
 
-    env.exec(r#"TestRepeatCalendarAtlas:SetNormalTexture("ui-hud-calendar-1-up")"#)
+    env.exec(r#"TestRepeatAtlas:SetNormalTexture("128-RedButton-Exit")"#)
         .unwrap();
 
     let (dirty_mask, dirty_ids) = env.state().borrow().widgets.take_render_dirty_with_ids();

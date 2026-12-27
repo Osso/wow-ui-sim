@@ -257,7 +257,7 @@ fn blizzard_plunderstorm_basics_does_not_appear_in_eager_discovery_for_any_scree
     }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_plunderstorm_basics_appears_in_full_addon_inventory() {
     let inventory = discover_all_blizzard_addons(&blizzard_ui_dir());
@@ -289,7 +289,7 @@ prefork_full_ui_case! {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(not(feature = "client-retail"))]
 #[test]
 fn blizzard_plunderstorm_basics_is_addon_loaded_after_explicit_load() {
@@ -323,7 +323,7 @@ prefork_full_ui_case! {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(not(feature = "client-retail"))]
 #[test]
 fn blizzard_plunderstorm_basics_publishes_two_mixins() {
@@ -362,7 +362,7 @@ prefork_full_ui_case! {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(not(feature = "client-retail"))]
 #[test]
 fn blizzard_plunderstorm_basics_creates_named_non_virtual_frame() {
@@ -393,7 +393,7 @@ prefork_full_ui_case! {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(not(feature = "client-retail"))]
 #[test]
 fn blizzard_plunderstorm_basics_does_not_leak_virtual_template_to_globals() {
@@ -426,7 +426,7 @@ prefork_full_ui_case! {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(not(feature = "client-retail"))]
 #[test]
 fn blizzard_plunderstorm_basics_loads_without_addon_specific_lua_errors() {

@@ -177,8 +177,8 @@ fn assert_text_origin_matches_nine_slice_corner(bounds: Rectangle, batch: &QuadB
         (
             bounds.x,
             bounds.y,
-            bounds.x + ns.corner_tl.width as f32,
-            bounds.y + ns.corner_tl.height as f32,
+            bounds.x + ns.corner_tl.width,
+            bounds.y + ns.corner_tl.height,
         ),
         "top-left corner texture should match the tooltip's top-left corner coords"
     );

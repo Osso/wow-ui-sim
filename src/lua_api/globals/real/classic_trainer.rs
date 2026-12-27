@@ -12,6 +12,7 @@ use crate::c_api::classic_professions::trainer::{self, Filters, Teaches};
 use crate::c_api::classic_professions::{self, BLACKSMITHING, ENCHANTING};
 use crate::lua_api::globals::admin::{change_and_compare_bar, publish_learned_spell};
 use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::SimState;
@@ -349,8 +350,8 @@ fn set_collapsed(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
 
 fn get_icon(state: &mut LuaState) -> LuaResult<u32> {
     match service_argument(state)? {
-        Some(Service::Recipe(recipe)) => push_number(state, values::recipe_icon(recipe)),
-        Some(Service::Spell(entry)) => push_number(state, entry.icon),
+        Some(Service::Recipe(recipe)) => push_texture(state, values::recipe_icon(recipe)),
+        Some(Service::Spell(entry)) => push_texture(state, entry.icon),
         None => state.push(Val::Nil),
     }
     Ok(1)

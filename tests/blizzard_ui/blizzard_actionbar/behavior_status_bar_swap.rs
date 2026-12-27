@@ -175,7 +175,7 @@ post_wrath_ui_fixture! {
 fn manager_updates_bars_shown_to_priority_sorted_truncated_indices() {
     test_timeout! {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
-        crate::common::supply_levelling_forever_player(env);
+        crate::common::supply_levelling_player(env);
         // The level event starts a fade, and the manager updates no bar before it ends.
         #[cfg(feature = "client-wowforever")]
         quiesce_container_fade_animations(env);

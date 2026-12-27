@@ -37,6 +37,7 @@ end)
 
 fn run_fixture(source: &str) -> Output {
     let root = tempfile::tempdir().expect("create run-tests fixture");
+    std::fs::create_dir(root.path().join("wtf")).unwrap();
     let addons = root.path().join("AddOns");
     let addon = addons.join(ADDON);
     let tests = addon.join("tests");
@@ -136,6 +137,7 @@ fn default_start_loads_bundled_addons_and_refuses_out_of_date_addon() {
     write_out_of_date_addon(&third_party);
     let data = root.path().join("data");
     copy_current_cvars(&data);
+    std::fs::create_dir(data.join("wtf")).unwrap();
     let output = default_start(&third_party, &data);
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
@@ -148,6 +150,7 @@ fn default_start_loads_bundled_addons_and_refuses_out_of_date_addon() {
 #[test]
 fn delay_dispatches_addon_timer_and_updates_before_exec_lua() {
     let root = tempfile::tempdir().expect("create delay fixture");
+    std::fs::create_dir(root.path().join("wtf")).unwrap();
     let addons = root.path().join("AddOns");
     let addon = addons.join("DelayFixture");
     std::fs::create_dir_all(&addon).expect("create fixture addon");

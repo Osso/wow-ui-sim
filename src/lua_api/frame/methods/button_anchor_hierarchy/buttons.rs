@@ -10,8 +10,8 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptSource, call_error_handler_state, get_scripts_for_dispatch, run_script_entry,
-    run_script_entry_from,
+    ScriptSource, call_error_handler_state, for_each_dispatch_script, get_scripts_for_dispatch,
+    run_script_entry, run_script_entry_from,
 };
 use crate::lua_api::sim_substates::ClickBinding;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -119,12 +119,12 @@ fn fire_enable_disable_script(state: &mut LuaState, id: u64, enabled: bool) -> L
         return Ok(());
     }
     let frame = frame_ref(state, id)?;
-    for handler in handlers {
-        if let Err(error) = run_script_entry(state, &handler, &[frame], call_function_state) {
+    for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
+        if let Err(error) = run_script_entry(state, handler, &[frame], call_function_state) {
             call_error_handler_state(state, &error.to_string());
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 pub(super) fn set_enabled(state: &mut LuaState) -> LuaResult<u32> {
@@ -433,27 +433,30 @@ fn dispatch_click_scripts(
     } else {
         None
     };
-    dispatch_button_handlers(state, id, &args);
+    dispatch_button_handlers(state, id, &args)?;
     if let Some(previous) = previous {
         borrow_state_mut(state)?.mouse_buttons.script_button = previous;
     }
     Ok(())
 }
 
-fn dispatch_button_handlers(state: &mut LuaState, id: u64, args: &[Val]) {
+fn dispatch_button_handlers(state: &mut LuaState, id: u64, args: &[Val]) -> LuaResult<()> {
     for script in ["PreClick", "OnClick", "PostClick"] {
-        for handler in get_scripts_for_dispatch(state, id, script) {
+        let handlers = get_scripts_for_dispatch(state, id, script);
+        for_each_dispatch_script(state, &handlers, args, |state, handler| {
             if let Err(error) = run_script_entry_from(
                 state,
                 ScriptSource::CallerOrStored,
-                &handler,
+                handler,
                 args,
                 call_function_state,
             ) {
                 call_error_handler_state(state, &error.to_string());
             }
-        }
+            Ok(())
+        })?;
     }
+    Ok(())
 }
 
 fn begin_click(state: &mut LuaState, id: u64) -> LuaResult<bool> {

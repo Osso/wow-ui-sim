@@ -1,4 +1,4 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(modern_retail_api)]
 
 use std::path::Path;
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
@@ -67,6 +67,11 @@ fn chat_language_menu_uses_the_player_race() {
     assert_eq!(observed.0, "Common");
     assert_eq!(observed.1, "Common");
     assert_eq!(observed.2, "Common");
-    assert_eq!(observed.3, "nil");
-    assert_eq!(observed.4, "Orcish,Troll|Orcish|Orcish|Troll");
+    assert_eq!(observed.3, "Common");
+    let expected = if cfg!(feature = "client-wowforever") {
+        "Orcish,Troll|Orcish|Orcish|Orcish"
+    } else {
+        "Orcish,Zandali|Orcish|Orcish|Orcish"
+    };
+    assert_eq!(observed.4, expected);
 }

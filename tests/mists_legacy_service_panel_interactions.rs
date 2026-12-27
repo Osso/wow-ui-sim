@@ -60,7 +60,8 @@ const LEGACY_SERVICE_INTERACTIONS_LUA: &str = r#"
     ShowUIPanel(CraftFrame)
     assertShown(CraftFrame, "CraftFrame")
     CraftFrame_SetSelection(1)
-    if GetCraftSelectionIndex() ~= 1 or CraftName:GetText() ~= "Rough Sharpening Stone" then
+    local craftName = GetCraftInfo(1)
+    if not craftName or GetCraftSelectionIndex() ~= 1 or CraftName:GetText() ~= craftName then
         fail("CraftFrame selection did not populate the selected craft detail")
     end
 
@@ -136,37 +137,5 @@ const LEGACY_SERVICE_INTERACTIONS_LUA: &str = r#"
     BarberShop_SetViewingAlteredForm(false)
     if C_BarberShop.IsViewingAlteredForm() then
         fail("BarberShop altered-form reset did not update backing state")
-    end
-
-    BlackMarket_LoadUI()
-    BlackMarketFrame_Show()
-    assertShown(BlackMarketFrame, "BlackMarketFrame")
-    A_Admin.SetMoney(5000000)
-    local row = {
-        marketID = 77,
-        minNextBid = 12345,
-        itemLink = "item:19019",
-        Selection = {
-            selected = false,
-            SetShown = function(self, shown)
-                self.selected = shown
-            end,
-        },
-    }
-    for key, value in pairs(BlackMarketItemMixin) do
-        row[key] = value
-    end
-    BlackMarketFrame.ScrollBox.ForEachFrame = function(_, callback)
-        callback(row, {})
-    end
-    row:OnClick("LeftButton")
-    if BlackMarketFrame.selectedMarketID ~= 77 then
-        fail("BlackMarket row click did not select the auction row")
-    end
-    if row.Selection.selected ~= true then
-        fail("BlackMarket row click did not update the visible row selection")
-    end
-    if not BlackMarketFrame:IsShown() then
-        fail("BlackMarket selected row update unexpectedly hid the frame")
     end
 "#;

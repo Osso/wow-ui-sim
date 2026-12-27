@@ -10,6 +10,9 @@ Retail/PTR 12.0.5+ classification-selector compatibility in `src/c_api/c_spell_c
 - [x] Original NamePlateAurasMixin:IsAuraCrowdControl returns configured true; CastingBarMixin:UpdateHighlightImportantCast highlights the configured important spell, with public/secret × secure/tainted controls.
 - [x] Model rows, input opacity and caller taint remain unchanged. Invalid/non-numeric controls preserve existing endpoint conversion and miss behavior, not the complete native SpellIdentifier grammar.
 
+- [x] Mists, Era and Anniversary have `IsSpellImportant`, `IsSpellCrowdControl`, `IsConsumableSpell` and `IsExternalDefensive` too. VERIFIED names: the native list of Mists 5.5.4.70631 (clean room answer 148) and the wowless API lists of `wow_classic_era` and `wow_anniversary`. Their stock nameplates call `IsSpellImportant` to sort auras. The secret-number rule above is for Retail and PTR only.
+- [ ] Missing data on all clients: no client table of these classes is loaded, so each result is false until the host marks a spell. The host does this in the Rust state: `SimState::aura_filter_facts.important_spell_ids` for `IsSpellImportant`, `SimState::spell_classifications` for the other three. There is no Lua function for it.
+
 ## How it works
 
 - [C API numeric-secret boundaries](../wiki/systems/lua-api.md#c-api-numeric-secret-selector-boundaries)

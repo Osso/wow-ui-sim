@@ -237,6 +237,22 @@ fn classic_character_create_adds_the_chosen_character() {
     }
 }
 
+#[test]
+fn classic_character_create_reports_why_it_rejects_a_name() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterCreate, |_| {});
+        run(&env, "Codes = {} local f = CreateFrame('Frame') \
+            f:RegisterEvent('CHARACTER_CREATION_RESULT') \
+            f:SetScript('OnEvent', function(_, _, _, code) table.insert(Codes, code) end)");
+        run(&env, "C_CharacterCreation.CreateCharacter('Aaab')");
+        run(&env, "C_CharacterCreation.CreateCharacter('lightbringer')");
+        check(&env, "table.concat(Codes, ' ') == \
+            'CHAR_NAME_THREE_CONSECUTIVE CHAR_CREATE_NAME_IN_USE'");
+      })
+    }
+}
+
 /// Only the Vanilla create screen has the self-found checkbox.
 #[cfg(not(feature = "client-mists"))]
 #[test]

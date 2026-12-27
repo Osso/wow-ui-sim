@@ -717,6 +717,8 @@ fn test_transmog_sets_get_variant_sets_empty() {
 }
 }
 
+// The 3.3.5 client has no transmogrification sets.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_transmog_sets_get_set_info() {
     let env = env();
@@ -769,6 +771,7 @@ fn test_transmog_sets_get_usable_sets_empty() {
     assert_eq!(count, 0);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_transmog_sets_has_available_sets_false_when_set_inventory_is_empty() {
     let env = env();
@@ -796,6 +799,67 @@ fn test_transmog_sets_get_sources_for_slot_empty() {
         .eval("return #C_TransmogSets.GetSourcesForSlot(1, 1)")
         .unwrap();
     assert_eq!(count, 0);
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn transmog_set_sources_and_new_marks_read_the_supplied_data() {
+    env()
+        .exec(
+            r##"
+            local sets = C_TransmogSets
+            A_Admin.SetTransmogSetCatalog({
+                {setID=71, name="Set", collected=true, validForCharacter=true,
+                    slotSources={{slot=1,sourceIDs={101,102}},{slot=3,sourceIDs={103}}}},
+            })
+            assert(table.concat(sets.GetSourceIDsForSlot(71, 1), ",") == "101,102")
+            assert(table.concat(sets.GetSourceIDsForSlot(71, 3), ",") == "103")
+            assert(select("#", sets.GetSourceIDsForSlot(71, 5)) == 0)
+
+            assert(sets.IsNewSource(101) == false)
+            A_Admin.SetNewTransmogSources("[101,103]")
+            assert(sets.IsNewSource(101) and sets.IsNewSource(103))
+            assert(sets.SetHasNewSources(71) and #sets.GetSetNewSources(71) == 2)
+            sets.ClearNewSource(101)
+            assert(sets.IsNewSource(101) == false and sets.IsNewSource(103))
+            assert(not sets.SetHasNewSourcesForSlot(71, 1) and sets.SetHasNewSourcesForSlot(71, 3))
+            assert(table.concat(sets.GetSetNewSources(71), ",") == "103")
+            sets.ClearSetNewSourcesForSlot(71, 3)
+            assert(not sets.IsNewSource(103) and not sets.SetHasNewSources(71))
+            assert(sets.GetAllSetAppearancesByID == nil, "only C_Transmog declares this query")
+            "##,
+        )
+        .expect("the set source queries should follow the supplied data");
+}
+
+/// The client tables of Era and Anniversary have no transmog set, so the catalog starts empty.
+#[cfg(vanilla_client_api)]
+#[test]
+fn transmog_set_queries_read_the_supplied_catalog() {
+    env()
+        .exec(
+            r#"
+            local sets = C_TransmogSets
+            assert(#sets.GetAllSets() == 0 and #sets.GetAvailableSets() == 0)
+            assert(not sets.HasUsableSets())
+            assert(not pcall(sets.GetVariantSets), "a set ID is required")
+            assert(not pcall(sets.SetSetsFilter, 1), "a filter value is required")
+
+            A_Admin.SetTransmogSetCatalog({
+                {setID=9101, name="Base", classMask=1, collected=true, validForCharacter=true,
+                    slotSources={{slot=1,sourceIDs={8101}},{slot=3,sourceIDs={8102}}}},
+                {setID=9102, name="Variant", baseSetID=9101, classMask=1, collected=true,
+                    validForCharacter=true},
+            })
+            assert(#sets.GetAllSets() == 2 and sets.HasUsableSets())
+            assert(#sets.GetBaseSets() == 1 and sets.GetBaseSets()[1].setID == 9101)
+            local variants = sets.GetVariantSets(9101)
+            assert(#variants == 1 and variants[1].setID == 9102)
+            assert(sets.GetBaseSetID(9102) == 9101 and sets.IsBaseSetCollected(9101))
+            assert(table.concat(sets.GetAllSourceIDs(9101), ",") == "8101,8102")
+            "#,
+        )
+        .expect("the set queries should follow the supplied catalog");
 }
 
 #[cfg(feature = "client-retail")]

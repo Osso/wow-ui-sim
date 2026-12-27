@@ -39,19 +39,26 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 const ROOT: &str = "Blizzard_AccessibilityTemplates";
 
+// `Classic/AccessibilityTemplates.lua` declares no dark mode, no frame list and no object list.
 const UI_THEME_CONTAINER_METHODS: &[&str] = &[
     "UpdateTheme",
     "CheckUpdateTheme",
     "GetCVarValue",
+    #[cfg(modern_retail_api)]
     "IsDarkMode",
     "UpdateFontStrings",
+    #[cfg(modern_retail_api)]
     "UpdateFrames",
     "UpdateBackground",
+    #[cfg(modern_retail_api)]
     "RegisterObject",
+    #[cfg(modern_retail_api)]
     "RegisterObjects",
     "RegisterFontString",
     "RegisterFontStrings",
+    #[cfg(modern_retail_api)]
     "RegisterFrame",
+    #[cfg(modern_retail_api)]
     "RegisterFrames",
     "RegisterBackgroundTexture",
 ];
@@ -68,10 +75,18 @@ const TEXT_SIZE_MANAGER_BASE_METHODS: &[&str] = &[
     "GetScale",
     "GetDefaultScaleWeight",
     "SetMinimumScale",
+    #[cfg(classic_client_api)]
+    "SetCVarName",
+    #[cfg(classic_client_api)]
+    "GetCVarName",
+    #[cfg(not(classic_client_api))]
     "SetCVarNames",
+    #[cfg(not(classic_client_api))]
     "GetCVarNames",
+    #[cfg(not(classic_client_api))]
     "GetReadCVarName",
     "GetSettingValue",
+    #[cfg(not(classic_client_api))]
     "GetSettingDefaultValue",
     "SetSettingValue",
     "GetWeightedScale",
@@ -120,7 +135,7 @@ fn ui_theme_container_mixin_exposes_expected_methods() {
             env,
             "UIThemeContainerMixin",
             UI_THEME_CONTAINER_METHODS,
-            "Mainline/AccessibilityTemplates.lua",
+            "[Family]/AccessibilityTemplates.lua",
         );
     });
 }

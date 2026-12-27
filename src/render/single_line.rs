@@ -2,7 +2,7 @@
 //! (clean-room answers 205 and 206). Text sizes are in FontString units.
 
 use crate::font::{LineMetrics, LineRule, WowFontSystem, line_metrics};
-use crate::render::indented_wrap::Wrap;
+use crate::render::indented_wrap::{SIZE_TOLERANCE, Wrap, wrap_limit};
 use crate::render::inline_markup::has_inline_icons;
 use crate::render::wow_markup::{ColorToken, read_color_escape};
 use crate::widget::{AttributeValue, Frame, WidgetType};
@@ -16,9 +16,10 @@ pub fn non_space_wraps(frame: &Frame) -> bool {
     )
 }
 
-/// Whether `frame` is a FontString with word wrap off and no non-space wrap.
-pub fn draws_one_line(frame: &Frame) -> bool {
-    frame.widget_type == WidgetType::FontString && !frame.word_wrap && !non_space_wraps(frame)
+/// Whether `frame` is a FontString with word wrap off. Non-space wrap does not
+/// change the stop after line 1 (answer 277 c).
+fn draws_one_line(frame: &Frame) -> bool {
+    frame.widget_type == WidgetType::FontString && !frame.word_wrap
 }
 
 /// The width the text of `frame` is laid out in, in FontString units before
@@ -38,7 +39,7 @@ pub fn constrained_width(frame: &Frame, rect_width: impl FnOnce() -> f32) -> Opt
 /// high on screen; none when only the text sets it.
 pub fn bounding_height(frame: &Frame, rect_height: f32) -> Option<f32> {
     let height = rect_height / frame.effective_scale.max(1e-6);
-    let from_text = frame.height_is_text_auto && (height - frame.height).abs() <= 0.01;
+    let from_text = frame.height_is_text_auto && (height - frame.height).abs() <= SIZE_TOLERANCE;
     (!from_text).then_some(height)
 }
 
@@ -55,10 +56,14 @@ pub fn permitted_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
     }
 }
 
-/// The lines that are laid out: those of [`permitted_lines`], and with
-/// `maxLines` only those that start inside `height`. Such a line is complete.
+/// The lines that are laid out: one with word wrap off, else those of
+/// [`permitted_lines`], and with `maxLines` only those that start inside
+/// `height`. Such a line is complete.
 /// Dots and `IsTruncated()` do not see this second limit (answer 214).
 pub fn laid_out_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
+    if draws_one_line(frame) {
+        return 1;
+    }
     let limit = permitted_lines(frame, height, ppu);
     let height = height.filter(|height| *height > 0.0 && frame.max_lines > 0);
     let started = height.and_then(|height| started_lines(frame, height, ppu));
@@ -70,7 +75,7 @@ pub fn laid_out_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
 fn started_lines(frame: &Frame, height: f32, ppu: f32) -> Option<u32> {
     let text_scale = (frame.text_scale as f32).max(f32::MIN_POSITIVE);
     let line = measured_line(frame, ppu)?;
-    let lines = (height / text_scale - 0.01) / (line.height + line.spacing);
+    let lines = (height / text_scale - SIZE_TOLERANCE) / (line.height + line.spacing);
     Some((lines.ceil() as u32).max(1))
 }
 
@@ -104,7 +109,7 @@ fn measured_line(frame: &Frame, ppu: f32) -> Option<LineMetrics> {
 /// Line n fits when n line heights and n - 1 spacings are not higher than
 /// `height`. One line always counts.
 fn lines_in(height: f32, line: LineMetrics) -> u32 {
-    let lines = (height + line.spacing + 0.01) / (line.height + line.spacing);
+    let lines = (height + line.spacing + SIZE_TOLERANCE) / (line.height + line.spacing);
     (lines as u32).max(1)
 }
 
@@ -152,7 +157,7 @@ pub struct Line<'a> {
 }
 
 pub struct DrawnLine {
-    /// The text to draw; one line with word wrap off and no non-space wrap.
+    /// The text to draw; the first line only with word wrap off.
     pub text: String,
     /// The widest drawn line of cut text whose width the text sets, else 0.
     pub width: f32,
@@ -176,16 +181,15 @@ pub fn leaves_limits(
     widest: impl FnOnce() -> f32,
 ) -> bool {
     lines > 0 && line_count() > lines as usize
-        || !non_space_wrap && width.is_some_and(|width| widest() > width + 0.01)
+        || !non_space_wrap && width.is_some_and(|width| widest() > wrap_limit(width))
 }
 
 /// The one cut function, for word wrap on and off.
 pub fn drawn_line(fonts: &mut WowFontSystem, line: &Line<'_>) -> DrawnLine {
-    let one_line = !line.word_wrap && !line.non_space_wrap;
-    let body = if one_line {
-        first_line(line.text)
-    } else {
+    let body = if line.word_wrap {
         line.text
+    } else {
+        first_line(line.text)
     };
     let (text, cut) = if can_cut(line) && !fits(fonts, line, line.text) {
         cut_text(fonts, line, body)
@@ -274,7 +278,7 @@ fn cut_positions(body: &str) -> Vec<usize> {
 /// rows as far as wrapping and the line limit permit (answer 206, point 6).
 /// `lead` holds the escapes before the text.
 fn fitting_dots(fonts: &mut WowFontSystem, line: &Line<'_>, lead: &str) -> (String, Option<Cut>) {
-    let width = line.width.unwrap_or(f32::MAX) + 0.01;
+    let width = wrap_limit(line.width.unwrap_or(f32::MAX));
     let per_row = (1..DOTS.len())
         .rev()
         .find(|&n| fonts.measure_text_width(&DOTS[..n], line.font, line.font_size) <= width);

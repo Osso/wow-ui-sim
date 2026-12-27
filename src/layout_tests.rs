@@ -164,7 +164,7 @@ fn parent_anchor_status_tracks_invalid_then_restored_parent() {
 }
 
 #[test]
-fn opposite_parent_corners_normalize_crossed_bounds_in_both_orders() {
+fn opposite_parent_corners_with_crossed_edges_give_size_zero_in_both_orders() {
     let mut registry = WidgetRegistry::new();
     register_ui_parent(&mut registry);
     let mut left =
@@ -182,10 +182,8 @@ fn opposite_parent_corners_normalize_crossed_bounds_in_both_orders() {
     ));
     for _ in 0..2 {
         let rect = compute_frame_rect(&registry, 2, 1024.0, 768.0);
-        assert_eq!(rect.x.to_bits(), 0.0f32.to_bits());
-        assert_eq!(rect.y.to_bits(), 0.0f32.to_bits());
-        assert_eq!(rect.width.to_bits(), 1020.0f32.to_bits());
-        assert_eq!(rect.height.to_bits(), 766.0f32.to_bits());
+        assert_eq!((rect.x, rect.y), (1020.0, 0.0));
+        assert_eq!((rect.width, rect.height), (0.0, 0.0));
         registry.get_mut(2).unwrap().anchors.reverse();
     }
 }

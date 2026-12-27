@@ -308,6 +308,21 @@ fn toc_raw_bytes_pin_three_metadata_directives() {
 }
 }
 
+/// Entries that the one TOC of the Classic clients selects.
+const CLASSIC_BODY: &[&str] = &[
+    "GameDialogDefsUtil.lua",
+    "GameDialogDefs.lua",
+    "Classic/GameDialogDefs.lua",
+    "GameDialog.lua",
+    "Classic/GameDialog.lua",
+    "GameDialog.xml",
+    #[cfg(feature = "client-mists")]
+    "Mists/StaticPopupGlyphs.lua",
+    "Classic/StaticPopupSpecial.lua",
+    "Classic/StaticPopupSpecial.xml",
+    "Classic/InviteConfirmationDialog.lua",
+];
+
 post_wrath_ui_fixture! {
 #[test]
 fn body_selects_active_profile_family_and_game_entries() {
@@ -319,7 +334,9 @@ fn body_selects_active_profile_family_and_game_entries() {
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    let expected: &[&str] = if toc_layout::forever() {
+    let expected: &[&str] = if toc_layout::classic_cache() {
+        CLASSIC_BODY
+    } else if toc_layout::forever() {
         // The Forever TOC adds [Game] GameDialogDefs.lua for Camelot.
         &[
             "GameDialogDefsUtil.lua",
@@ -867,11 +884,13 @@ fn xml_registers_three_virtual_templates(env: &WowLuaEnv) {
 }
 }
 
+post_wrath_ui_fixture! {
 #[cfg(not(feature = "client-retail"))]
 #[test]
 fn xml_registers_three_virtual_templates() {
     let env = load_full_ui_for(ScreenKind::Game);
     xml_registers_three_virtual_templates::run(&env);
+}
 }
 
 #[cfg(feature = "client-ptr")]
@@ -940,14 +959,17 @@ fn create_frame_onload_error_reports_and_preserves_partial_template() {
 
 #[cfg(feature = "client-retail")]
 fn settle_turn_strafe_startup_dialog(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         if StaticPopup1:IsShown() then
             assert(StaticPopup1.which == 'RPE_TURNSTRAFE_CHANGED')
             assert(C_KeyBindings.GetTurnStrafeStyle() == Enum.TurnStrafeStyle.Custom)
             assert(not C_CVar.GetCVarBool('accountNeedsTurnStrafeDialog'))
             StaticPopup_Hide('RPE_TURNSTRAFE_CHANGED')
         end
-    "#).expect("only the turn/strafe migration may occupy the first startup slot");
+    "#,
+    )
+    .expect("only the turn/strafe migration may occupy the first startup slot");
 }
 
 prefork_full_ui_case! {
@@ -1036,8 +1058,14 @@ const R72_TYPED_TEMPLATES: &[(&str, &str)] = &[
 prefork_full_ui_case! {
 fn xml_registers_button_and_full_dialog_virtual_templates(env: &WowLuaEnv) {
     for (template, frame_type) in R72_TYPED_TEMPLATES {
+        // The Wrath money frame of the dialog builds names from its parent's name.
+        let name = if cfg!(feature = "client-wrath") {
+            format!("\"{template}Probe\"")
+        } else {
+            "nil".to_string()
+        };
         let probe = format!(
-            "return CreateFrame({frame_type:?}, nil, UIParent, {template:?}) ~= nil"
+            "return CreateFrame({frame_type:?}, {name}, UIParent, {template:?}) ~= nil"
         );
         let result: bool = env
             .eval(&probe)

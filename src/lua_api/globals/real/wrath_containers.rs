@@ -5,6 +5,7 @@ use crate::c_api::item_spell::{
     c_container_id_to_inventory_id, container_bag_item, container_item_link, container_item_look,
     is_container_slot_locked,
 };
+use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -37,8 +38,9 @@ fn get_container_item_info(state: &mut LuaState) -> LuaResult<u32> {
         Some(link) => create_string(state, &link),
         None => Val::Nil,
     };
+    let texture = texture_value(state, icon);
     for value in [
-        Val::Num(f64::from(icon)),
+        texture,
         Val::Num(f64::from(item.stack_count)),
         if locked { Val::Num(1.0) } else { Val::Nil },
         Val::Num(f64::from(quality)),

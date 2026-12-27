@@ -2,6 +2,7 @@
 
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::texture_result::{push_texture, stored_path};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -328,9 +329,10 @@ fn get_guild_bank_tab_info(state: &mut LuaState) -> LuaResult<u32> {
     let entry = borrow_state(state)?.guild_bank_tabs.get(index).cloned();
     let Some(entry) = entry else { return Ok(0) };
     let name = create_string(state, &entry.name);
-    let icon = match entry.icon.parse::<u32>() {
+    let icon = stored_path(&entry.icon);
+    let icon = match icon.parse::<u32>() {
         Ok(id) => Val::Num(f64::from(id)),
-        Err(_) => create_string(state, &entry.icon),
+        Err(_) => create_string(state, &icon),
     };
     state.push(name);
     state.push(icon);
@@ -471,7 +473,7 @@ fn get_guild_bank_item_info(state: &mut LuaState) -> LuaResult<u32> {
         &borrow_state(state)?.item_search_text,
         item_info,
     );
-    state.push(Val::Num(texture as f64));
+    push_texture(state, texture);
     state.push(Val::Num(item.stack_count as f64));
     state.push(Val::Bool(false));
     state.push(Val::Bool(is_filtered));

@@ -45,6 +45,24 @@ const TOC_DEPENDENCIES: &[&str] = &[
     "Blizzard_StatusTrayManager",
 ];
 
+const CLASSIC_TOC_DEPENDENCIES: &[&str] = &[
+    "Blizzard_SettingsDefinitions_Frame",
+    "Blizzard_UIParent",
+    "Blizzard_BuffFrame",
+    "Blizzard_UIPanels_Game",
+    "Blizzard_TextStatusBar",
+    "Blizzard_ReadyCheck",
+    "Blizzard_UIParentPanelManager",
+];
+
+fn expected_toc_dependencies() -> &'static [&'static str] {
+    if toc_layout::classic_cache() {
+        CLASSIC_TOC_DEPENDENCIES
+    } else {
+        TOC_DEPENDENCIES
+    }
+}
+
 const REPRESENTATIVE_BODY_FILES: &[&str] = &[
     "Mainline\\BuilderSpenderFrame.lua",
     "Mainline\\PowerBarColorUtil.lua",
@@ -119,7 +137,10 @@ fn representative_body_files() -> &'static [&'static str] {
 }
 
 const FAMILY_PLACEHOLDER_BODY_FILE: &str = "[Family]\\CompactUnitFrameOptions.lua";
+#[cfg(not(classic_client_api))]
 const FAMILY_PLACEHOLDER_RESOLVED_RELATIVE: &str = "Mainline/CompactUnitFrameOptions.lua";
+#[cfg(classic_client_api)]
+const FAMILY_PLACEHOLDER_RESOLVED_RELATIVE: &str = "Classic/CompactUnitFrameOptions.lua";
 
 const REPRESENTATIVE_FRAME_MIXINS: &[&str] = &[
     "PlayerBottomManagedFrameContainerMixin",
@@ -306,22 +327,7 @@ fn toc_is_eager_with_ten_dependencies() {
     );
 
     let deps = toc.dependencies();
-    let expected_deps: Vec<String> = if toc_layout::classic_cache() {
-        [
-            "Blizzard_SettingsDefinitions_Frame",
-            "Blizzard_UIParent",
-            "Blizzard_BuffFrame",
-            "Blizzard_UIPanels_Game",
-            "Blizzard_TextStatusBar",
-            "Blizzard_ReadyCheck",
-            "Blizzard_UIParentPanelManager",
-        ]
-        .iter()
-        .map(|s| s.to_string())
-        .collect()
-    } else {
-        TOC_DEPENDENCIES.iter().map(|s| s.to_string()).collect()
-    };
+    let expected_deps = expected_toc_dependencies();
     assert_eq!(
         deps, expected_deps,
         "Retail 12.1.0.69497 declares ten UnitFrame dependencies in published order, \
@@ -386,8 +392,9 @@ fn classic_companion_is_restricted_on_mainline_build() {
     }
     let classic = TocFile::from_file(&unit_frame_classic_toc()).expect("Classic TOC parses");
 
-    assert!(
+    assert_eq!(
         classic.is_game_type_restricted(),
+        !cfg!(classic_client_api),
         "Companion `_Classic.toc` carries `## AllowLoadGameType: classic` \
          which hits toc.rs:294-302 as a non-{{standard,mainline}} value \
          → restricted on a mainline build. The Classic body files (with \
@@ -543,7 +550,7 @@ fn dep_directories_exist_on_disk() {
         }
         return;
     }
-    for dep in TOC_DEPENDENCIES {
+    for dep in expected_toc_dependencies() {
         let dir = blizzard_ui_dir().join(dep);
         assert!(
             dir.is_dir(),

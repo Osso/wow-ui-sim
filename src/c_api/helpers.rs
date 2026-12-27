@@ -126,6 +126,20 @@ pub(crate) fn read_untainted_signed32(
         })
 }
 
+/// Bytes of a Lua string, or of a number converted with Lua's `%.14g` rule.
+pub(crate) fn lua_text_bytes(state: &LuaState, value: Val) -> Option<Vec<u8>> {
+    match value {
+        Val::Str(reference) => state
+            .gc
+            .string_arena
+            .get(reference)
+            .map(|string| string.data().to_vec()),
+        // Val's formatter uses the VM's Lua numeric-text representation.
+        Val::Num(_) => Some(value.to_string().into_bytes()),
+        _ => None,
+    }
+}
+
 /// Required Lua string, or a number converted with Lua's `%.14g` rule.
 #[cfg(feature = "retail-12-0-0")]
 pub(crate) fn read_untainted_string_argument(
@@ -135,16 +149,7 @@ pub(crate) fn read_untainted_string_argument(
     usage: &str,
 ) -> LuaResult<Vec<u8>> {
     let (value, _) = read_untainted_value(state, index, function, usage)?;
-    let bytes = match value {
-        Val::Str(reference) => state
-            .gc
-            .string_arena
-            .get(reference)
-            .map(|string| string.data().to_vec()),
-        Val::Num(_) => Some(value.to_string().into_bytes()),
-        _ => None,
-    };
-    bytes.ok_or_else(|| bad_argument(index, function, usage))
+    lua_text_bytes(state, value).ok_or_else(|| bad_argument(index, function, usage))
 }
 
 /// Read a required numeric enum whose low byte must not exceed `max`
@@ -214,6 +219,28 @@ pub(crate) fn set_global_val(state: &mut LuaState, name: &str, value: Val) {
         let _ = table.raw_set(Val::Str(key), value, &state.gc.string_arena);
     }
     state.gc.barrier_back(global);
+}
+
+/// Copy the methods of the Lua mixin `mixin_name` onto `target`, as
+/// `Mixin(target, mixin)` does. Does nothing until the mixin global is loaded;
+/// the data fields still satisfy direct field reads.
+pub(crate) fn copy_mixin(state: &mut LuaState, target: Val, mixin_name: &str) {
+    let Val::Table(target_ref) = target else {
+        return;
+    };
+    let Val::Table(mixin_ref) = global_val(state, mixin_name) else {
+        return;
+    };
+    let entries = match state.gc.tables.get(mixin_ref) {
+        Some(table) => table.hash_entries(),
+        None => return,
+    };
+    for (key, value) in entries {
+        if let Some(target) = state.gc.tables.get_mut(target_ref) {
+            let _ = target.raw_set(key, value, &state.gc.string_arena);
+        }
+    }
+    state.gc.barrier_back(target_ref);
 }
 
 pub(crate) fn global_val(state: &mut LuaState, name: &str) -> Val {
@@ -765,14 +792,14 @@ mod json_records;
 pub(crate) use json_records::allocate_lua_value_from_json;
 
 /// Decode the JSON document of a host observation setter.
-#[cfg(collections_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn read_input<T: serde::de::DeserializeOwned>(state: &mut LuaState) -> LuaResult<T> {
     let json = <String as crate::lua_bridge::FromStack>::from_stack(state, 1)?;
     serde_json::from_str(&json)
         .map_err(|error| rilua::runtime_error(format!("invalid scenario observation: {error}")))
 }
 
-#[cfg(collections_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register_methods(
     state: &mut LuaState,
     namespace: &'static str,

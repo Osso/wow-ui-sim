@@ -1,6 +1,6 @@
 //! Tests for equipment: equip/unequip items, query inventory slots.
 
-use crate::common::inventory_slot_info_chunk;
+use crate::common::{inventory_slot_info_chunk, texture_text};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const FOREVER: bool = cfg!(feature = "client-wowforever");
@@ -60,10 +60,10 @@ fn test_inventory_item_link_nil_for_empty_slot() {
 #[test]
 fn test_inventory_item_texture_returns_value() {
     let env = env();
-    let tex: i64 = env
-        .eval("return GetInventoryItemTexture('player', 16)")
+    let same: bool = env
+        .eval("return GetInventoryItemTexture('player', 16) == select(10, C_Item.GetItemInfo(GetInventoryItemID('player', 16)))")
         .unwrap();
-    assert!(tex > 0);
+    assert!(same, "the slot shows the icon of its item");
 }
 
 #[test]
@@ -80,10 +80,10 @@ fn test_inventory_item_texture_nil_for_empty_slot() {
 fn test_inventory_item_texture_uses_ring_fallback_icon_for_missing_item_icon() {
     let env = env();
     env.exec("A_Admin.EquipItem(11, 999999)").unwrap();
-    let tex: i64 = env
-        .eval("return GetInventoryItemTexture('player', 11)")
+    let tex: String = env
+        .eval("return tostring(GetInventoryItemTexture('player', 11))")
         .unwrap();
-    assert_eq!(tex, 133358);
+    assert_eq!(tex, texture_text(133358, r"Icons\INV_Jewelry_Ring_16"));
 }
 
 #[test]
@@ -106,11 +106,11 @@ fn test_profession_slot_texture_prefers_equipped_item() {
     let env = env();
     env.exec("A_Admin.EquipItem(20, 7005)").unwrap();
     let item_id: i64 = env.eval("return GetInventoryItemID('player', 20)").unwrap();
-    let tex: i64 = env
-        .eval("return GetInventoryItemTexture('player', 20)")
+    let tex: String = env
+        .eval("return tostring(GetInventoryItemTexture('player', 20))")
         .unwrap();
     assert_eq!(item_id, 7005);
-    assert_eq!(tex, 135637);
+    assert_eq!(tex, texture_text(135637, r"Icons\INV_Weapon_ShortBlade_01"));
 }
 
 #[test]
@@ -135,13 +135,16 @@ fn test_admin_unequip_item() {
 #[test]
 fn test_inventory_slot_info() {
     let env = env();
-    let (slot_id, tex_id): (i32, i32) = env
+    let (slot_id, texture): (i32, String) = env
         .eval(&inventory_slot_info_chunk(
-            "return GetInventorySlotInfo('HeadSlot')",
+            "local slot, texture = GetInventorySlotInfo('HeadSlot') return slot, tostring(texture)",
         ))
         .unwrap();
     assert_eq!(slot_id, 1);
-    assert!(tex_id > 0);
+    assert_eq!(
+        texture,
+        texture_text(136516, r"PaperDoll\UI-PaperDoll-Slot-Head")
+    );
 }
 
 #[test]

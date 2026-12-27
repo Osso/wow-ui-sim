@@ -26,4 +26,4 @@ VERIFIED on Retail 70688, PTR 70668, Mists 70631 and Forever 70707 (clean-room a
 ## Known gaps
 
 - UNKNOWN: `SetToDefaults` and `ClearText` on a flagged box. The simulator does not block them.
-- The simulator has `SetFormattedText` and `SetTextToFit` on EditBox, which the client does not (VERIFIED). They use the `SetText` path, so a flagged box rejects them too (INFERRED simulator policy).
+- An EditBox has no `SetFormattedText` and no `SetTextToFit` (VERIFIED, answers 266 and 277; VERIFIED also for PTR and Forever for `SetTextToFit`).

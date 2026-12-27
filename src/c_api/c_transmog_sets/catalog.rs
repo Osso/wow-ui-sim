@@ -20,7 +20,6 @@ pub struct TransmogSets {
     /// Disabled base filters; absence means checked, separate from outfit filters.
     pub(super) base_filters: BTreeSet<i32>,
     latest_source: Option<i32>,
-    new_sources: BTreeSet<i64>,
     camera_ids: (Option<u32>, Option<u32>),
     class_filter: Option<i32>,
 }
@@ -304,7 +303,7 @@ fn new_sources_for_set(state: &LuaState, id: i32) -> LuaResult<Option<BTreeSet<i
     Ok(Some(
         catalog
             .source_ids(entry)
-            .filter(|id| catalog.new_sources.contains(id))
+            .filter(|id| sim.transmog_new_sources.contains(id))
             .collect(),
     ))
 }
@@ -336,7 +335,7 @@ fn set_has_new_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
             .is_some_and(|sources| {
                 sources
                     .iter()
-                    .any(|source| catalog.new_sources.contains(source))
+                    .any(|source| sim.transmog_new_sources.contains(source))
             })
     };
     state.push(Val::Bool(result));
@@ -347,11 +346,9 @@ fn clear_set_new_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_relation_id(state, "ClearSetNewSourcesForSlot")?;
     let slot = i32::from_stack(state, 2)?;
     let mut sim = borrow_state_mut(state)?;
-    let catalog = &mut sim.transmog_sets;
-    if let Some(sources) = catalog.slot_sources.get(&(id, slot)) {
-        for source in sources {
-            catalog.new_sources.remove(source);
-        }
+    let sources = sim.transmog_sets.slot_sources.get(&(id, slot)).cloned();
+    for source in sources.into_iter().flatten() {
+        sim.transmog_new_sources.remove(&source);
     }
     Ok(0)
 }
@@ -449,7 +446,7 @@ fn set_class_filter(state: &mut LuaState) -> LuaResult<u32> {
         let previous = sim.transmog_sets.class_filter.replace(class);
         previous.unwrap_or(sim.player.class_index) != class
     };
-    if changed && (ACTIVE.uses_retail_model() || ACTIVE == ClientProfile::Mists) {
+    if changed && ACTIVE != ClientProfile::WowForever {
         // INFERRED R88h243: the original Wardrobe invalidates its set list on this event.
         // TransmogSharedDocumentation.lua:72–81 defines TransmogSearchType.BaseSets.
         const BASE_SETS: f64 = 2.0;
@@ -470,6 +467,16 @@ fn get_latest_source(state: &mut LuaState) -> LuaResult<u32> {
 fn clear_latest_source(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.transmog_sets.latest_source = None;
     Ok(0)
+}
+
+impl crate::lua_api::SimState {
+    /// INFERRED: only collected sources belonging to a set activate its tab indicator.
+    pub(crate) fn record_collected_set_source(&mut self, source: i32) {
+        if self.transmog_sets.contains_source(source) {
+            self.transmog_sets.latest_source = Some(source);
+            self.transmog_new_sources.insert(i64::from(source));
+        }
+    }
 }
 
 impl TransmogSets {
@@ -505,14 +512,6 @@ impl TransmogSets {
         valid && (!entry.hidden_until_collected || entry.collected)
     }
 
-    /// INFERRED: only collected sources belonging to a set activate its tab indicator.
-    pub(crate) fn record_collected_source(&mut self, source: i32) {
-        if self.contains_source(source) {
-            self.latest_source = Some(source);
-            self.new_sources.insert(i64::from(source));
-        }
-    }
-
     fn contains_source(&self, source: i32) -> bool {
         self.entries
             .iter()
@@ -523,16 +522,6 @@ impl TransmogSets {
         self.latest_source = self
             .latest_source
             .filter(|&source| self.contains_source(source));
-        self.new_sources = self
-            .new_sources
-            .iter()
-            .copied()
-            .filter(|&source| {
-                self.entries
-                    .iter()
-                    .any(|entry| self.source_ids(entry).any(|id| id == source))
-            })
-            .collect();
     }
 
     fn source_ids<'a>(&'a self, entry: &'a TransmogSetInfo) -> impl Iterator<Item = i64> + 'a {
@@ -731,7 +720,7 @@ pub(super) fn is_base_set_collected(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-0", collections_api))]
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn get_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     let set_id: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
     let slot: i32 = crate::lua_bridge::FromStack::from_stack(state, 2)?;
@@ -762,7 +751,7 @@ pub(super) fn get_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-0", collections_api))]
+#[cfg(not(feature = "client-wrath"))]
 fn build_slot_source(
     state: &mut LuaState,
     id: i64,
@@ -781,6 +770,7 @@ fn build_slot_source(
     row
 }
 
+#[cfg(any(feature = "retail-12-0-0", collections_api))]
 pub(super) fn get_all_set_appearances(state: &mut LuaState) -> LuaResult<u32> {
     let id: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
     let items = borrow_state(state)?

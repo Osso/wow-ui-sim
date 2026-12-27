@@ -185,7 +185,7 @@ fn blizzard_quest_navigation_toc_lists_one_xml_file() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_quest_navigation_appears_in_eager_game_discovery() {
     let ui = blizzard_ui_dir();
@@ -218,7 +218,7 @@ fn blizzard_quest_navigation_appears_in_eager_game_discovery() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_quest_navigation_appears_in_full_addon_inventory() {
     let inventory = discover_all_blizzard_addons(&blizzard_ui_dir());

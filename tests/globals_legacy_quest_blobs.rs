@@ -379,9 +379,30 @@ fn test_set_map_id_and_get_map_id() {
     assert_eq!(map_id, 37);
 }
 
+/// `WorldMapFrame.lua:1929` of 3.3.5 reads a quest log row and an objective count; the
+/// later clients give a quest ID and a blob count. Both forms become `(quest ID, blobs)`.
+const HOVERED_QUEST: &str = r#"
+    function HoveredQuest(poi, x, y)
+        local quest, count = poi:UpdateMouseOverTooltip(x, y)
+        if not IS_WRATH or not quest then return quest or 0, count or 0 end
+        assert(count == GetNumQuestLeaderBoards(quest), "objective count")
+        return tonumber(GetQuestLink(quest):match("quest:(%d+)")), 1
+    end
+"#;
+
+fn env_with_hovered_quest() -> WowLuaEnv {
+    let env = env();
+    env.exec(&format!(
+        "IS_WRATH = {}\n{HOVERED_QUEST}",
+        cfg!(feature = "client-wrath")
+    ))
+    .unwrap();
+    env
+}
+
 #[test]
 fn test_update_mouse_over_tooltip_hit() {
-    let env = env();
+    let env = env_with_hovered_quest();
 
     // Quest 80000 blob is centered around (0.45, 0.58)
     let quest_id: i32 = env
@@ -390,8 +411,7 @@ fn test_update_mouse_over_tooltip_hit() {
         local poi = CreateFrame("Frame", "HitTestPOI", UIParent)
         poi:SetMapID(EXPEDITION_MAP)
         poi:DrawBlob(80000, true)
-        local qid, count = poi:UpdateMouseOverTooltip(0.45, 0.58)
-        return qid or 0
+        return (HoveredQuest(poi, 0.45, 0.58))
     "#,
         )
         .unwrap();
@@ -400,7 +420,7 @@ fn test_update_mouse_over_tooltip_hit() {
 
 #[test]
 fn test_update_mouse_over_tooltip_returns_first_matching_quest_and_blob_count() {
-    let env = env();
+    let env = env_with_hovered_quest();
 
     let (quest_id, blob_count): (i32, i32) = env
         .eval(
@@ -409,8 +429,7 @@ fn test_update_mouse_over_tooltip_returns_first_matching_quest_and_blob_count() 
         poi:SetMapID(ELWYNN_MAP)
         poi:DrawBlob(80001, true)
         poi:DrawBlob(80002, true)
-        local qid, count = poi:UpdateMouseOverTooltip(0.74, 0.77)
-        return qid or 0, count or 0
+        return HoveredQuest(poi, 0.74, 0.77)
     "#,
         )
         .unwrap();

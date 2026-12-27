@@ -8,6 +8,7 @@ use crate::saved_variables::WtfConfig;
 const DEFAULT_ACCOUNT: &str = "50868465#2";
 const DEFAULT_REALM: &str = "Burning Blade";
 const DEFAULT_CHARACTER: &str = "Haky";
+const ENV_WTF_PATH: &str = "WOW_SIM_WTF_PATH";
 const ENV_WTF_ACCOUNT: &str = "WOW_SIM_WTF_ACCOUNT";
 const ENV_WTF_REALM: &str = "WOW_SIM_WTF_REALM";
 const ENV_WTF_CHARACTER: &str = "WOW_SIM_WTF_CHARACTER";
@@ -45,9 +46,11 @@ impl Drop for TestSessionDirectory {
 /// Preserve automatic isolation for legacy default constructors in test binaries.
 /// Explicit runtime constructors always use the directory supplied by their caller.
 pub(crate) fn default_constructor_session_wtf_path() -> (PathBuf, Option<TestSessionDirectory>) {
-    let in_test_binary = std::env::current_exe()
-        .ok()
-        .is_some_and(|path| is_cargo_test_executable_path(&path));
+    // The unit tests of this library know that they are tests, in any directory.
+    let in_test_binary = cfg!(test)
+        || std::env::current_exe()
+            .ok()
+            .is_some_and(|path| is_cargo_test_executable_path(&path));
     if in_test_binary {
         let directory = create_test_session_directory();
         return (directory.path.clone(), Some(directory));
@@ -180,16 +183,18 @@ pub fn default_wtf_config() -> Option<WtfConfig> {
 
 /// Keep optional discovery, but require an explicitly selected character to exist.
 pub fn try_default_wtf_config() -> crate::Result<Option<WtfConfig>> {
+    let explicit_root = env_path(ENV_WTF_PATH);
+    if let Some(root) = &explicit_root {
+        require_wtf_directory(root, "root")?;
+    }
     let Some(character) = env_string(ENV_WTF_CHARACTER) else {
         return Ok(default_wtf_config());
     };
-    let wtf_path = env_path("WOW_SIM_WTF_PATH")
-        .or_else(default_wtf_path)
-        .ok_or_else(|| {
-            crate::Error::Other(format!(
-                "cannot select WTF character {character:?}: no WTF directory found"
-            ))
-        })?;
+    let wtf_path = explicit_root.or_else(default_wtf_path).ok_or_else(|| {
+        crate::Error::Other(format!(
+            "cannot select WTF character {character:?}: no WTF directory found"
+        ))
+    })?;
     explicit_wtf_config(
         wtf_path,
         env_string(ENV_WTF_ACCOUNT).as_deref(),
@@ -437,9 +442,11 @@ fn addon_paths_for_install_root_with_beta(root: &Path, include_beta: bool) -> Ve
 }
 
 fn wtf_path_candidates(install_root: Option<&PathBuf>) -> Vec<PathBuf> {
+    // The selected folder is the only one: a missing one must not import another WTF.
+    if let Some(path) = env_path(ENV_WTF_PATH) {
+        return vec![path];
+    }
     let mut paths = Vec::new();
-    push_env_path(&mut paths, "WOW_SIM_WTF_PATH");
-
     for root in install_roots_for_candidates(install_root) {
         paths.extend(wtf_paths_for_install_root(&root));
     }

@@ -8,7 +8,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-use super::helpers::set_global_val;
+use super::helpers::{copy_mixin, set_global_val};
 
 pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
     let c_texture = create_table(state);
@@ -51,22 +51,29 @@ pub fn c_texture_get_atlas_info(state: &mut LuaState) -> LuaResult<u32> {
     };
     let info_ref = state.gc.alloc_table(Table::with_sizes(0, 10));
     let info = Val::Table(info_ref);
-    let raw_size = build_raw_size(state, lookup.width() as f64, lookup.height() as f64);
     fill_atlas_info_table(state, info_ref, &atlas_name, &lookup);
-    attach_raw_size(state, info_ref, raw_size);
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
+        attach_raw_size(state, info_ref, lookup.info.raw_size);
+    }
     state.push(info);
     Ok(1)
 }
 
-fn build_raw_size(state: &mut LuaState, width: f64, height: f64) -> Val {
-    let raw_size_ref = state.gc.alloc_table(Table::with_sizes(2, 0));
-    let raw_size = Val::Table(raw_size_ref);
-    if let Some(table) = state.gc.tables.get_mut(raw_size_ref) {
-        let _ = table.raw_set(Val::Num(1.0), Val::Num(width), &state.gc.string_arena);
-        let _ = table.raw_set(Val::Num(2.0), Val::Num(height), &state.gc.string_arena);
+/// `rawSize` is the member rectangle in texels, a `vector2` in the API files of
+/// the clients that have it.
+fn attach_raw_size(state: &mut LuaState, info_ref: GcRef<Table>, (width, height): (u32, u32)) {
+    let raw_size = create_table(state);
+    let Val::Table(raw_size_ref) = raw_size else {
+        unreachable!("create_table must return a table");
+    };
+    set_num_static(state, raw_size_ref, "x", f64::from(width));
+    set_num_static(state, raw_size_ref, "y", f64::from(height));
+    copy_mixin(state, raw_size, "Vector2DMixin");
+    let raw_size_key = state.gc.intern_string_static(b"rawSize");
+    if let Some(table) = state.gc.tables.get_mut(info_ref) {
+        let _ = table.raw_set(Val::Str(raw_size_key), raw_size, &state.gc.string_arena);
     }
-    state.gc.barrier_back(raw_size_ref);
-    raw_size
+    state.gc.barrier_back(info_ref);
 }
 
 fn fill_atlas_info_table(
@@ -76,8 +83,8 @@ fn fill_atlas_info_table(
     lookup: &AtlasLookup,
 ) {
     set_str_static(state, info_ref, "elementName", atlas_name);
-    set_num_static(state, info_ref, "width", lookup.width() as f64);
-    set_num_static(state, info_ref, "height", lookup.height() as f64);
+    set_num_static(state, info_ref, "width", f64::from(lookup.width()));
+    set_num_static(state, info_ref, "height", f64::from(lookup.height()));
     fill_atlas_tex_coords(state, info_ref, lookup);
     fill_atlas_tile_flags(state, info_ref, lookup);
     set_str_static(state, info_ref, "filename", lookup.info.file);
@@ -108,14 +115,6 @@ fn fill_atlas_tile_flags(state: &mut LuaState, info_ref: GcRef<Table>, lookup: &
         "tilesVertically",
         lookup.info.tiles_vertically,
     );
-}
-
-fn attach_raw_size(state: &mut LuaState, info_ref: GcRef<Table>, raw_size: Val) {
-    let raw_size_key = state.gc.intern_string_static(b"rawSize");
-    if let Some(table) = state.gc.tables.get_mut(info_ref) {
-        let _ = table.raw_set(Val::Str(raw_size_key), raw_size, &state.gc.string_arena);
-    }
-    state.gc.barrier_back(info_ref);
 }
 
 fn set_str_static(state: &mut LuaState, info_ref: GcRef<Table>, key: &'static str, value: &str) {

@@ -6,6 +6,16 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+/// The default Wrath character has no guild (`WorldState` defaults).
+fn env_with_guild() -> WowLuaEnv {
+    let env = env();
+    if cfg!(feature = "client-wrath") {
+        env.exec(r#"A_Admin.JoinGuild("Heroes of Azeroth", "Member", 2)"#)
+            .expect("supply a guild");
+    }
+    env
+}
+
 #[test]
 fn test_admin_collections_pvp_method_surface_is_registered() {
     let env = env();
@@ -257,19 +267,19 @@ fn test_clear_guild_c_guild_is_in_guild_returns_false() {
 fn test_in_guild_by_default() {
     let env = env();
     let in_guild: bool = env.eval("return IsInGuild()").unwrap();
-    assert!(in_guild);
+    assert_eq!(in_guild, cfg!(not(feature = "client-wrath")));
 }
 
 #[test]
 fn test_default_guild_name() {
-    let env = env();
+    let env = env_with_guild();
     let name: String = env.eval("return (C_Guild.GetGuildInfo('player'))").unwrap();
     assert_eq!(name, "Heroes of Azeroth");
 }
 
 #[test]
 fn test_legacy_get_guild_info_matches_c_guild() {
-    let env = env();
+    let env = env_with_guild();
     let (legacy_name, c_name): (String, String) = env
         .eval(
             r#"
@@ -287,7 +297,7 @@ fn test_legacy_get_guild_info_matches_c_guild() {
 
 #[test]
 fn test_guild_quit_clears_guild() {
-    let env = env();
+    let env = env_with_guild();
     assert!(env.eval::<bool>("return IsInGuild()").unwrap());
     env.exec("GuildQuit()").unwrap();
     assert!(!env.eval::<bool>("return IsInGuild()").unwrap());
@@ -494,7 +504,12 @@ fn test_unit_group_roles_assigned_returns_none() {
 #[test]
 fn test_get_dungeon_difficulty_id_returns_normal() {
     let env = env();
-    let diff: i32 = env.eval("return GetDungeonDifficultyID()").unwrap();
+    let getter = if cfg!(feature = "client-wrath") {
+        "GetDungeonDifficulty"
+    } else {
+        "GetDungeonDifficultyID"
+    };
+    let diff: i32 = env.eval(&format!("return {getter}()")).unwrap();
     assert_eq!(diff, 1);
 }
 

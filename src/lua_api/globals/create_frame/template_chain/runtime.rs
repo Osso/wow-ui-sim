@@ -3,7 +3,8 @@ use crate::lua_api::methods::{
     borrow_lua, borrow_state, borrow_state_mut, frame_ref, state_handle,
 };
 use crate::lua_api::script_helpers::{
-    ScriptDispatchHandler, protected_lua_pcall_state, run_script_entry,
+    ScriptDispatchHandler, for_each_dispatch_script, get_scripts_for_dispatch,
+    protected_lua_pcall_state, run_script_entry,
 };
 use crate::widget::WidgetType;
 use crate::xml::FrameChildElement;
@@ -782,14 +783,13 @@ pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResu
         return Ok(());
     }
     let frame = frame_ref(state, frame_id)?;
-    for handler in
-        crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow")
-    {
-        if let Err(error) = call_handler_with_frame(state, &handler, frame) {
+    let handlers = get_scripts_for_dispatch(state, frame_id, "OnShow");
+    for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
+        if let Err(error) = call_handler_with_frame(state, handler, frame) {
             crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 pub(super) fn fire_frame_on_load_reporting_errors(
@@ -805,18 +805,16 @@ fn dispatch_frame_on_load(
     report_errors_and_continue: bool,
 ) -> LuaResult<()> {
     let frame = frame_ref(state, frame_id)?;
-    for handler in
-        crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnLoad")
-    {
-        let result = call_handler_with_frame(state, &handler, frame);
-        if report_errors_and_continue {
-            if let Err(error) = result {
+    let handlers = get_scripts_for_dispatch(state, frame_id, "OnLoad");
+    for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
+        match call_handler_with_frame(state, handler, frame) {
+            Err(error) if report_errors_and_continue => {
                 crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
+                Ok(())
             }
-        } else {
-            result?;
+            result => result,
         }
-    }
+    })?;
     crate::lua_api::frame::methods::core_state::size::mark_nearest_layout_parent_dirty(
         state, frame_id,
     );

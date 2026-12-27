@@ -167,22 +167,38 @@ fn body_substitutes_family_and_drops_vanilla_only_entries() {
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    let expected = [
-        "Shared/Localization.lua",
-        "Mainline/Localization.lua",
-        "Tooltip/TooltipUtil.lua",
-        "Tooltip/TooltipDataHandler.lua",
-        "Tooltip/TooltipDataRules.lua",
-        "Tooltip/TooltipComparisonManager.lua",
-        "StaticModelInfo.lua",
-        "DressUpModelFrameMixin.lua",
-        "Mainline/LootSpecialization.lua",
-        "CompactUnitFramesConstants.lua",
-    ];
+    // `[Family]` lines are for mainline only. Vanilla has its own localization, the other
+    // Classic clients the tooltip data handler.
+    let expected: &[&str] = if cfg!(vanilla_client_api) {
+        &[
+            "Shared/Localization.lua",
+            "Vanilla/Localization.lua",
+            "CompactUnitFramesConstants.lua",
+        ]
+    } else if cfg!(classic_client_api) {
+        &[
+            "Shared/Localization.lua",
+            "Tooltip/TooltipDataHandler.lua",
+            "CompactUnitFramesConstants.lua",
+        ]
+    } else {
+        &[
+            "Shared/Localization.lua",
+            "Mainline/Localization.lua",
+            "Tooltip/TooltipUtil.lua",
+            "Tooltip/TooltipDataHandler.lua",
+            "Tooltip/TooltipDataRules.lua",
+            "Tooltip/TooltipComparisonManager.lua",
+            "StaticModelInfo.lua",
+            "DressUpModelFrameMixin.lua",
+            "Mainline/LootSpecialization.lua",
+            "CompactUnitFramesConstants.lua",
+        ]
+    };
 
     assert_eq!(
         body, expected,
-        "TOC body MUST reduce to exactly 10 entries on Mainline. The \
+        "TOC body MUST reduce to exactly 10 entries on Mainline and 3 on Classic. The \
          loader (src/toc.rs:138-152) does three things per body line: \
          (1) drops lines tagged `[AllowLoadGameType vanilla]` (the \
          `[Game]\\Localization.lua` line is vanilla-only and thus \
@@ -214,13 +230,20 @@ fn body_count_matches_filtered_filesystem_layout() {
         .filter(|f| f.extension().is_some_and(|ext| ext == "xml"))
         .count();
 
-    assert_eq!(toc.files.len(), 10, "10 entries after Mainline filter");
+    // The Classic lines leave the shared localization, the unit frame constants, and the
+    // tooltip data handler (Vanilla: its own localization instead).
+    let expected_count = if cfg!(classic_client_api) { 3 } else { 10 };
     assert_eq!(
-        lua_count, 10,
+        toc.files.len(),
+        expected_count,
+        "entries after the family filter"
+    );
+    assert_eq!(
+        lua_count, expected_count,
         "Retail 12.1.0.69497 retains 10 Lua entries after the Mainline filter, \
          including Mainline/LootSpecialization.lua. Got {lua_count}"
     );
-    assert_eq!(xml_count, 0, "No XML entries survive the Mainline filter");
+    assert_eq!(xml_count, 0, "No XML entries survive the family filter");
 }
 }
 

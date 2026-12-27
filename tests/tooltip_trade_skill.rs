@@ -1,3 +1,7 @@
+//! Trade skill tooltips by recipe ID. The Classic clients pass a row of the open window:
+//! `classic_profession_panels` and `mists_trade_skill_api` test it.
+#![cfg(modern_retail_api)]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]

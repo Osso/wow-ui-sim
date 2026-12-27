@@ -1,3 +1,5 @@
+#![cfg(modern_retail_api)]
+
 use crate::common;
 
 use common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;

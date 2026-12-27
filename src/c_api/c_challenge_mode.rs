@@ -213,6 +213,8 @@ fn record_mythic_plus_run(state: &mut LuaState) -> LuaResult<u32> {
             this_week,
             #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             completion_date: None,
+            #[cfg(feature = "client-mists")]
+            medal: None,
         });
     Ok(0)
 }

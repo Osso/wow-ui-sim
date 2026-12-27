@@ -61,6 +61,13 @@ const UTILITY_DIALOG_INTERACTIONS_LUA: &str = r#"
     if ChallengesFrame.details.MapName:GetText() ~= challengeButton.text:GetText() then
         fail("ChallengesFrame selected dungeon did not update visible details")
     end
+    -- Temple of the Jade Serpent: 2700 s for the first medal, 480 s for the fifth.
+    assertShown(ChallengesFrame.RewardRow5, "The fifth medal row")
+    local slowest = ChallengesFrame.RewardRow1.TimeLimit:GetText()
+    local fastest = ChallengesFrame.RewardRow5.TimeLimit:GetText()
+    if slowest ~= GetTimeStringFromSeconds(2700) or fastest ~= GetTimeStringFromSeconds(480) then
+        fail("ChallengesFrame medal limits: " .. tostring(slowest) .. ", " .. tostring(fastest))
+    end
 
     QuestChoice_LoadUI()
     ShowUIPanel(QuestChoiceFrame)

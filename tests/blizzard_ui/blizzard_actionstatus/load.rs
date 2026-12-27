@@ -24,7 +24,15 @@ const ROOT_TOC_FILE: &str = "Blizzard_ActionStatus.toc";
 const REQUIRED_DEPS: [&str; 2] = ["Blizzard_FrameXML", "Blizzard_GlueXML"];
 const RAW_GAME_DEP_LINE: &str = "## Dep: Blizzard_FrameXML [AllowLoad game]";
 const RAW_GLUE_DEP_LINE: &str = "## Dep: Blizzard_GlueXML [AllowLoad glue]";
+#[cfg(modern_retail_api)]
 const EXPECTED_BODY: [&str; 2] = ["Mainline/ActionStatus.lua", "Mainline/ActionStatus.xml"];
+#[cfg(modern_retail_api)]
+const EXPECTED_GAME_TYPE: Option<&str> = Some("mainline");
+// The TOC file of the Classic clients is an older one.
+#[cfg(not(modern_retail_api))]
+const EXPECTED_BODY: [&str; 2] = ["ActionStatus.lua", "ActionStatus.xml"];
+#[cfg(not(modern_retail_api))]
+const EXPECTED_GAME_TYPE: Option<&str> = None;
 
 #[cfg(feature = "optional-tests")]
 #[test]
@@ -70,9 +78,9 @@ fn assert_toc_declares_current_required_deps() {
         "`{ROOT}` must allow both game and glue screens"
     );
     assert_eq!(
-        toc.metadata.get("AllowLoadGameType"),
-        Some(&"mainline".to_string()),
-        "`{ROOT}` must be limited to the current mainline game type"
+        toc.metadata.get("AllowLoadGameType").map(String::as_str),
+        EXPECTED_GAME_TYPE,
+        "`{ROOT}` must have the game type of its TOC"
     );
     let body: Vec<String> = toc
         .files
@@ -80,9 +88,8 @@ fn assert_toc_declares_current_required_deps() {
         .map(|path| path.to_string_lossy().into_owned())
         .collect();
     assert_eq!(
-        body,
-        EXPECTED_BODY,
-        "`{ROOT}` must retain its current Mainline Lua/XML body order"
+        body, EXPECTED_BODY,
+        "`{ROOT}` must retain its current Lua/XML body order"
     );
 
     let toc_path = root_toc_path();

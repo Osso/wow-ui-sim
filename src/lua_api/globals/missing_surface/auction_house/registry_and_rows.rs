@@ -225,7 +225,13 @@ const ITEM_COMMODITY_STATUS_UNKNOWN: i32 = 0;
 const ITEM_COMMODITY_STATUS_ITEM: i32 = 1;
 const ITEM_COMMODITY_STATUS_COMMODITY: i32 = 2;
 
+/// Wrath, Era and Anniversary have no `C_AuctionHouse`: their `Blizzard_AuctionUI` uses the
+/// legacy globals. No stock 3.3.5 file names it, and wowless lists it for neither other client.
 pub(super) fn register_auction_house_surface(state: &mut LuaState) -> LuaResult<()> {
+    let client = crate::client_profile::ACTIVE;
+    if client.is_vanilla_client() || client == crate::client_profile::ClientProfile::Wrath {
+        return Ok(());
+    }
     let table_ref = ensure_namespace(state, "C_AuctionHouse")?;
     register_auction_house_methods(state, table_ref)
 }

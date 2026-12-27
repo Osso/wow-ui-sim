@@ -201,7 +201,7 @@ pub fn drag_round_trip() {
     env.exec(
         r#"
         -- Wrath ActionButton.lua:169,246 passes the action texture filename through.
-        assert(GetActionTexture(1) == "ICONS/Spell_Holy_SealOfMight")
+        assert(GetActionTexture(1) == [[Interface\Icons\Spell_Holy_SealOfMight]])
         assert(ActionButton1Icon:IsShown() and ActionButton1Icon:GetTexture() == GetActionTexture(1))
         assert(ActionButton1:GetScript("OnDragStart") and ActionButton1:GetScript("OnReceiveDrag"))
         -- Native client option: unlock action dragging in this isolated fixture.
@@ -220,7 +220,7 @@ pub fn drag_round_trip() {
         .unwrap();
     env.fire_script_handler(id, "OnReceiveDrag", vec![])
         .unwrap();
-    env.exec("assert(HasAction(1) and GetCursorInfo() == nil and GetActionTexture(1) == 'ICONS/Spell_Holy_SealOfMight' and ActionButton1Icon:IsShown() and ActionButton1Icon:GetTexture() == GetActionTexture(1))").unwrap();
+    env.exec("assert(HasAction(1) and GetCursorInfo() == nil and GetActionTexture(1) == 'Interface\\\\Icons\\\\Spell_Holy_SealOfMight' and ActionButton1Icon:IsShown() and ActionButton1Icon:GetTexture() == GetActionTexture(1))").unwrap();
 }
 
 pub fn icon_identity() {
@@ -228,10 +228,22 @@ pub fn icon_identity() {
     seed_slot(&env, 1, 853);
     env.exec(
         r#"
-        assert(GetActionTexture(1) == "ICONS/Spell_Holy_SealOfMight")
+        assert(GetActionTexture(1) == [[Interface\Icons\Spell_Holy_SealOfMight]])
         assert(ActionButton1Icon:IsShown() and ActionButton1Icon:GetTexture() == GetActionTexture(1))
     "#,
     )
+    .unwrap();
+}
+
+/// The 3.3.5 `UnitCastingInfo` ends with the cast ID and the interrupt flag: it has no spell ID.
+fn assert_casting(env: &WowLuaEnv, spell: u32) {
+    env.exec(&format!(
+        r#"
+        local name = GetSpellInfo({spell})
+        local casting = UnitCastingInfo("player")
+        assert(name and casting == name, tostring(casting))
+        "#
+    ))
     .unwrap();
 }
 
@@ -245,10 +257,10 @@ pub fn key_release_cast() {
         assert(ActionButton1:GetButtonState() == "PUSHED" and UnitCastingInfo("player") == nil)
         ActionButtonUp(1)
         assert(ActionButton1:GetButtonState() == "NORMAL")
-        assert(select(9, UnitCastingInfo("player")) == 19750)
     "#,
     )
     .unwrap();
+    assert_casting(&env, 19750);
 }
 
 pub fn multibar_release_cast() {
@@ -260,8 +272,8 @@ pub fn multibar_release_cast() {
         assert(MultiBarBottomLeftButton1:GetButtonState() == "PUSHED" and UnitCastingInfo("player") == nil)
         MultiActionButtonUp("MultiBarBottomLeft", 1)
         assert(MultiBarBottomLeftButton1:GetButtonState() == "NORMAL")
-        assert(select(9, UnitCastingInfo("player")) == 19750)
     "#).unwrap();
+    assert_casting(&env, 19750);
 }
 
 pub fn slot_changed() {
@@ -272,7 +284,7 @@ pub fn slot_changed() {
     env.exec("assert(ActionButton1.action == 1 and not ActionButton1Icon:IsShown())")
         .unwrap();
     seed_slot(&env, 1, 853);
-    env.exec("assert(GetActionTexture(1) == 'ICONS/Spell_Holy_SealOfMight' and ActionButton1Icon:IsShown() and ActionButton1Icon:GetTexture() == GetActionTexture(1))")
+    env.exec("assert(GetActionTexture(1) == 'Interface\\\\Icons\\\\Spell_Holy_SealOfMight' and ActionButton1Icon:IsShown() and ActionButton1Icon:GetTexture() == GetActionTexture(1))")
         .unwrap();
 }
 

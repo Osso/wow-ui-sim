@@ -7,13 +7,43 @@ pub struct CvarProfile {
 }
 
 #[cfg_attr(feature = "client-wowforever", path = "../data/atlas_wowforever.rs")]
-#[cfg_attr(not(feature = "client-wowforever"), path = "../data/atlas.rs")]
+#[cfg_attr(feature = "client-ptr", path = "../data/atlas_ptr.rs")]
+#[cfg_attr(feature = "client-mists", path = "../data/atlas_mists.rs")]
+#[cfg_attr(
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/atlas_era.rs"
+)]
+#[cfg_attr(
+    not(any(
+        feature = "client-wowforever",
+        feature = "client-ptr",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )),
+    path = "../data/atlas.rs"
+)]
 pub mod atlas_data;
 #[cfg_attr(
     feature = "client-wowforever",
     path = "../data/atlas_elements_wowforever.rs"
 )]
-#[cfg_attr(not(feature = "client-wowforever"), path = "../data/atlas_elements.rs")]
+#[cfg_attr(feature = "client-ptr", path = "../data/atlas_elements_ptr.rs")]
+#[cfg_attr(feature = "client-mists", path = "../data/atlas_elements_mists.rs")]
+#[cfg_attr(
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/atlas_elements_era.rs"
+)]
+#[cfg_attr(
+    not(any(
+        feature = "client-wowforever",
+        feature = "client-ptr",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )),
+    path = "../data/atlas_elements.rs"
+)]
 pub mod atlas_elements;
 #[cfg_attr(
     feature = "client-wowforever",

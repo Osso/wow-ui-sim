@@ -5,7 +5,7 @@ M2 replaces individually required factory gaps with state-backed C API bindings 
 ## What it must do
 
 - [x] Outside Wrath, `C_PaperDollInfo.OffhandHasWeapon()` reads equipped slot 17/catalog identity: the concrete weapon is true; shield and empty slot are false.
-- [x] Retail/PTR/Forever default-player `C_SpellBook.IsSpellKnownOrInSpellBook` accepts seeded book membership and rejects an unknown ID. Pet/off-spec branches and identity-only overrides are source-described extensions, not separate native acceptance claims from this batch.
+- [x] Retail/PTR/Forever default-player `C_SpellBook.IsSpellKnownOrInSpellBook` accepts seeded book membership and rejects an unknown ID. Off-spec branches are source-described extensions, not separate native acceptance claims from this batch; for the bank and the overrides see [pet spellbook](pet-spell-book.md).
 - [ ] Mists, Era and Anniversary have `C_SpellBook.IsSpellKnownOrInSpellBook`; Wrath does not (VERIFIED: generated API documentation, wowless `apis.yaml` for the first three). Test: `i13_admin::admin_spell_membership_is_consistent`.
 - [x] Forever, Mists, Era and Anniversary `C_ActionBar.UnregisterActionUIButton` removes the selected registered frame without removing other buttons.
 - [x] Forever `C_CooldownViewer.IsCooldownViewerAvailable` exposes the supplied availability and failure reason, including a host-supplied true snapshot, not an inferred class/spec policy.

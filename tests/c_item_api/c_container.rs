@@ -424,7 +424,7 @@ fn test_c_container_set_bag_portrait_texture_uses_equipped_bag_icon() {
     // Wrath `GetTexture` gives the path of a file.
     let expected = if cfg!(feature = "client-wrath") {
         (
-            "Interface\\ICONS\\inv_misc_bag_08",
+            "Interface\\Icons\\inv_misc_bag_08",
             "Interface\\Buttons\\Button-Backpack-Up",
         )
     } else {

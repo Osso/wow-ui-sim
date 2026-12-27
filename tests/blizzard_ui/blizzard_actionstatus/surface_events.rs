@@ -5,6 +5,7 @@ use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 const ROOT: &str = "Blizzard_ActionStatus";
 const FRAME_NAME: &str = "ActionStatus";
 const ONLOAD_LUA_SITE: &str = "ActionStatus.lua:7-15";
+#[cfg(modern_retail_api)]
 const ALTERNATE_PARENT_EVENT: &str = "UI.AlternateTopLevelParentChanged";
 const GAME_SCREEN_EVENTS: &[&str] = &[
     "SCREENSHOT_STARTED",
@@ -27,7 +28,7 @@ fn action_status_registers_game_screenshot_events_outside_glue() {
     });
 }
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 #[test]
 fn action_status_alternate_top_level_parent_callback_updates_parent() {
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {

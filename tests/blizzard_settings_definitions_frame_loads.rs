@@ -137,7 +137,7 @@ fn load_game_ui_before_startup() -> WowLuaEnv {
     env
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn retail_12_1_housing_settings_global_strings_match_pinned_export() {
     const EXPECTED: &[(&str, &str)] = &[
@@ -521,11 +521,12 @@ post_wrath_ui_fixture! {
 #[test]
 fn root_directory_holds_nine_mainline_overrides_in_subdir() {
     let dir = definitions_frame_dir();
-    let mainline_dir = dir.join("Mainline");
+    // The Classic caches hold the same ten names in `Classic`.
+    let family = if toc_layout::classic_cache() { "Classic" } else { "Mainline" };
+    let family_dir = dir.join(family);
     assert!(
-        mainline_dir.is_dir(),
-        "Mainline\\ subdirectory must exist — holds the 8 mainline-only override \
-         .lua files plus the Colorblind.xml that's mainline-only"
+        family_dir.is_dir(),
+        "{family} subdirectory must exist: it holds the override files of the family"
     );
 
     for filename in [
@@ -541,9 +542,8 @@ fn root_directory_holds_nine_mainline_overrides_in_subdir() {
         "Colorblind.xml",
     ] {
         assert!(
-            mainline_dir.join(filename).is_file(),
-            "Mainline\\{filename} must exist — listed in TOC body and required \
-             for mainline category-registration overrides"
+            family_dir.join(filename).is_file(),
+            "{family}/{filename} must exist: the TOC body lists it"
         );
     }
 }

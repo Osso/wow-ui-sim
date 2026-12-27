@@ -9,6 +9,7 @@ use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, ItemKind};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, create_string, table_get, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -1153,9 +1154,7 @@ fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
     };
     let link = item_link(item, item_id, &DEFAULT_LINK_FIELDS);
     push_item_identity(state, item, &link, kind);
-    state.push(Val::Num(f64::from(icon_or_question_mark(
-        item.icon_file_data_id,
-    ))));
+    push_texture(state, icon_or_question_mark(item.icon_file_data_id));
     state.push(Val::Num(f64::from(item.sell_price)));
     state.push(Val::Num(f64::from(kind.class)));
     state.push(Val::Num(f64::from(kind.subclass)));

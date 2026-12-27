@@ -819,10 +819,10 @@ impl Frame {
     }
 
     /// The extent of a dimension whose stored or measured size is `size`: a
-    /// FontString that no explicit size sets is at least 1 UI unit wide and
-    /// high, in its own units (answer 217).
-    pub(crate) fn minimum_extent(&self, size: f32, automatic: bool) -> f32 {
-        if self.widget_type == WidgetType::FontString && (automatic || size == 0.0) {
+    /// FontString is at least 1 UI unit wide and high, in its own units, also
+    /// with a smaller explicit size (answers 217 and 219).
+    pub(crate) fn minimum_extent(&self, size: f32) -> f32 {
+        if self.widget_type == WidgetType::FontString {
             size.max(MINIMUM_FONTSTRING_EXTENT)
         } else {
             size
@@ -836,6 +836,20 @@ impl Frame {
         crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath
             && self.widget_type == WidgetType::EditBox
             && self.editbox_security_disable_set_text
+    }
+
+    /// Whether anchors fix both edges, horizontally and vertically.
+    pub(crate) fn anchored_spans(&self) -> (bool, bool) {
+        use AnchorPoint::{Bottom, BottomLeft, BottomRight, Left, Right, Top, TopLeft, TopRight};
+        let has = |points: [AnchorPoint; 3]| {
+            self.anchors
+                .iter()
+                .any(|anchor| points.contains(&anchor.point))
+        };
+        (
+            has([TopLeft, Left, BottomLeft]) && has([TopRight, Right, BottomRight]),
+            has([TopLeft, Top, TopRight]) && has([BottomLeft, Bottom, BottomRight]),
+        )
     }
 
     pub(crate) fn has_no_text(&self) -> bool {

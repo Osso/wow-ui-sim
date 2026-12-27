@@ -19,7 +19,7 @@ test("SetPlayerClass changes UnitClass", function()
 end)
 
 test("SetPlayerRace changes UnitRace", function()
-    A_Admin.SetPlayerRace(1) -- Human
+    A_Admin.SetPlayerRace(0) -- Human; the race index starts at 0
     local raceName, raceFile = UnitRace("player")
     assertEquals("Human", raceName)
     assertEquals("Human", raceFile)
@@ -101,7 +101,7 @@ end)
 
 test("SetPartySize creates party members", function()
     A_Admin.SetPartySize(3)
-    assertEquals(3, GetNumGroupMembers())
+    assertEquals(4, GetNumGroupMembers()) -- three members and the player
     assertTrue(IsInGroup())
     assertTrue(UnitExists("party1"))
     assertTrue(UnitExists("party2"))
@@ -172,7 +172,9 @@ end)
 
 test("SetSpec changes GetSpecialization", function()
     A_Admin.SetSpec(2)
-    assertEquals(2, GetSpecialization())
+    -- Clients without the old global have C_SpecializationInfo.
+    local getSpecialization = GetSpecialization or C_SpecializationInfo.GetSpecialization
+    assertEquals(2, getSpecialization())
 end)
 
 -- ============================================================================
@@ -221,24 +223,24 @@ test("AddTransmog and RemoveTransmog affect C_TransmogCollection", function()
 end)
 
 test("SetMountCollected affects C_MountJournal", function()
-    A_Admin.SetMountCollected(100, true)
+    local mountID = 6 -- Brown Horse; GetMountInfoByID returns nothing for an unknown mount
+    A_Admin.SetMountCollected(mountID, false)
     -- GetMountInfoByID returns: name, spellID, icon, isActive, isUsable,
     -- sourceType, isFavorite, isFactionSpecific, faction, shouldHideOnChar,
     -- isCollected, mountID, isForDragonriding
-    local info = {C_MountJournal.GetMountInfoByID(100)}
-    assertTrue(info[11]) -- isCollected
+    assertEquals(false, (select(11, C_MountJournal.GetMountInfoByID(mountID)))) -- isCollected
 
-    A_Admin.SetMountCollected(100, false)
-    info = {C_MountJournal.GetMountInfoByID(100)}
-    assertFalse(info[11])
+    A_Admin.SetMountCollected(mountID, true)
+    assertEquals(true, (select(11, C_MountJournal.GetMountInfoByID(mountID))))
 end)
 
-test("SetToyCollected affects C_ToyBox", function()
-    A_Admin.SetToyCollected(200, true)
-    assertTrue(C_ToyBox.PlayerHasToy(200))
+test("SetToyCollected affects PlayerHasToy", function()
+    local toyID = 13379 -- Piccolo of the Flaming Fire
+    A_Admin.SetToyCollected(toyID, false)
+    assertEquals(false, PlayerHasToy(toyID))
 
-    A_Admin.SetToyCollected(200, false)
-    assertFalse(C_ToyBox.PlayerHasToy(200))
+    A_Admin.SetToyCollected(toyID, true)
+    assertEquals(true, PlayerHasToy(toyID))
 end)
 
 test("SetAchievementEarned affects GetAchievementInfo", function()
@@ -264,9 +266,9 @@ test("SetPvPEnabled changes UnitIsPVP", function()
     assertFalse(UnitIsPVP("player"))
 end)
 
-test("SetHonorLevel changes GetHonorLevel", function()
+test("SetHonorLevel changes UnitHonorLevel", function()
     A_Admin.SetHonorLevel(25)
-    assertEquals(25, GetHonorLevel())
+    assertEquals(25, UnitHonorLevel("player"))
 end)
 
 test("SetGuildInfo changes GetGuildInfo and IsInGuild", function()
@@ -286,15 +288,24 @@ end)
 -- Buffs
 -- ============================================================================
 
-test("AddBuff and RemoveBuff affect UnitBuff", function()
+-- Clients without UnitBuff have C_UnitAuras.
+local function firstBuffName()
+    if UnitBuff then
+        return (UnitBuff("player", 1))
+    end
+    local aura = C_UnitAuras.GetBuffDataByIndex("player", 1)
+    return aura and aura.name
+end
+
+test("AddBuff and RemoveBuff affect the player's buffs", function()
     A_Admin.ClearBuffs()
     A_Admin.AddBuff(1459, "Arcane Intellect", "136930", 3600, 1)
 
-    local name = UnitBuff("player", 1)
+    local name = firstBuffName()
     assertEquals("Arcane Intellect", name)
 
     A_Admin.RemoveBuff(1459)
-    name = UnitBuff("player", 1)
+    name = firstBuffName()
     assertNil(name)
 end)
 
@@ -303,45 +314,45 @@ test("ClearBuffs removes all buffs", function()
     A_Admin.AddBuff(21562, "Power Word: Fortitude", "135987", 3600, 1)
     A_Admin.ClearBuffs()
 
-    local name = UnitBuff("player", 1)
+    local name = firstBuffName()
     assertNil(name)
 end)
 
 -- ============================================================================
--- Events
+-- Events (clients refuse to register an event name that they do not know)
 -- ============================================================================
 
 test("FireEvent dispatches to registered handlers", function()
     local received = false
     local receivedArg = nil
     local f = CreateFrame("Frame")
-    f:RegisterEvent("CUSTOM_TEST_EVENT")
+    f:RegisterEvent("UNIT_NAME_UPDATE")
     f:SetScript("OnEvent", function(self, event, arg1)
-        if event == "CUSTOM_TEST_EVENT" then
+        if event == "UNIT_NAME_UPDATE" then
             received = true
             receivedArg = arg1
         end
     end)
 
-    A_Admin.FireEvent("CUSTOM_TEST_EVENT", "hello")
+    A_Admin.FireEvent("UNIT_NAME_UPDATE", "player")
     -- Events are queued; need an OnUpdate tick to dispatch
 end)
 
 async_test("FireEvent dispatches after tick", function(done)
     local f = CreateFrame("Frame")
-    f:RegisterEvent("ADMIN_TEST_ASYNC")
+    f:RegisterEvent("UNIT_NAME_UPDATE")
     local receivedArg = nil
     f:SetScript("OnEvent", function(self, event, arg1)
-        if event == "ADMIN_TEST_ASYNC" then
+        if event == "UNIT_NAME_UPDATE" then
             receivedArg = arg1
         end
     end)
 
-    A_Admin.FireEvent("ADMIN_TEST_ASYNC", "world")
+    A_Admin.FireEvent("UNIT_NAME_UPDATE", "player")
 
     C_Timer.After(0, function()
         done(function()
-            assertEquals("world", receivedArg)
+            assertEquals("player", receivedArg)
         end)
     end)
 end)

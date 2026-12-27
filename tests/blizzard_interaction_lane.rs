@@ -91,6 +91,7 @@ const TUTORIAL_CLUSTER: &[&str] = &[
     "Blizzard_RemixArtifactTutorialUI",
 ];
 
+#[cfg(not(classic_client_api))]
 const STARTUP_GAME: &[&str] = &[
     "Blizzard_StaticPopup",
     "Blizzard_StaticPopup_Game",
@@ -98,6 +99,9 @@ const STARTUP_GAME: &[&str] = &[
     "Blizzard_Tutorials",
     "Blizzard_HousingTutorials",
 ];
+/// Mists, Era and Anniversary do not ship the three tutorial addons.
+#[cfg(classic_client_api)]
+const STARTUP_GAME: &[&str] = &["Blizzard_StaticPopup", "Blizzard_StaticPopup_Game"];
 
 const FOREVER_STARTUP_GAME: &[&str] = &[
     "Blizzard_StaticPopup",
@@ -448,7 +452,7 @@ fn smoke_tutorials_are_load_on_demand_and_absent_from_game_discovery() {
 }
 
 // Only cached-tree/named-addon inputs absent in Wrath; behavior cases stay enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn eager_tutorial_chain_appears_in_game_discovery_in_dep_first_order() {
     let ui = blizzard_ui_dir();
@@ -490,6 +494,8 @@ fn eager_tutorial_chain_appears_in_game_discovery_in_dep_first_order() {
 }
 }
 
+/// Mists, Era and Anniversary do not ship the two tutorial addons.
+#[cfg(not(classic_client_api))]
 #[test]
 fn tutorial_addons_use_inverse_game_type_restriction_semantics_for_standard() {
     if cfg!(feature = "client-wrath") {

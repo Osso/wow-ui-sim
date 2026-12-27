@@ -5,7 +5,8 @@
 //! - `IsCurrentSpell(id)`                 — current cast matches id
 //! - `IsCurrentAction(slot)`              — action_bars[slot] matches
 //!                                            the current cast
-//! - `IsSpellKnown(id)`                   — known_spells.contains(id)
+//! - `IsSpellKnown(id, isPet)`            — known_spells.contains(id), or the
+//!                                            pet spellbook
 //! - `IsSpellKnownOrOverridesKnown(id)`   — alias of IsSpellKnown (sim
 //!                                            has no override tree)
 //! - `IsSpellInRange(idOrName, unit)`     — unit in range AND spell known
@@ -66,21 +67,26 @@ fn is_current_action(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `IsSpellKnown(spellId)` — `known_spells` set membership.
+/// `IsSpellKnown(spellId, isPet)` — `known_spells` set membership, or a row of the pet spellbook.
 fn is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = stack_u32(state, 1) else {
         state.push(Val::Bool(false));
         return Ok(1);
     };
+    let is_pet = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
     let known = {
         let st = borrow_state(state)?;
-        player_knows_spell(&st, id)
+        if is_pet {
+            st.pet.spell(id).is_some()
+        } else {
+            player_knows_spell(&st, id)
+        }
     };
     state.push(Val::Bool(known));
     Ok(1)
 }
 
-/// `IsSpellKnownOrOverridesKnown(spellId)` — alias of `IsSpellKnown`.
+/// `IsSpellKnownOrOverridesKnown(spellId, isPet)` — alias of `IsSpellKnown`.
 fn is_spell_known_or_overrides(state: &mut LuaState) -> LuaResult<u32> {
     is_spell_known(state)
 }

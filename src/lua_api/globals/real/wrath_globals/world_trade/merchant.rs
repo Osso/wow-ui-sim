@@ -5,6 +5,7 @@
 use super::super::flag;
 use crate::lua_api::globals::real::cursor_presentation::{BUY, UNABLE_BUY, display};
 use crate::lua_api::globals::real::merchant_purchases::{Cost, affordable, costs, offer};
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::{MerchantCostRecord, SimState};
 use crate::lua_bridge::FromStack;
@@ -40,7 +41,7 @@ pub(super) fn get_merchant_item_info(state: &mut LuaState) -> LuaResult<u32> {
     };
     let name = create_string(state, item.name);
     state.push(name);
-    state.push(Val::Num(f64::from(item.icon_file_data_id)));
+    push_texture(state, item.icon_file_data_id);
     state.push(Val::Num(record.price as f64));
     // The offer model has one item per purchase and unlimited stock.
     state.push(Val::Num(1.0));
@@ -94,7 +95,7 @@ pub(super) fn get_merchant_item_cost_item(state: &mut LuaState) -> LuaResult<u32
         let link = crate::c_api::item_spell::item_link_for_id(&sim, item_id);
         (sim.item_icon(item_id).unwrap_or(0), link)
     };
-    state.push(Val::Num(f64::from(icon)));
+    push_texture(state, icon);
     state.push(Val::Num(f64::from(count)));
     let link = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(link);

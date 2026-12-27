@@ -1,4 +1,9 @@
 //! R81 Retail 70688: VERIFIED outer composition; host inputs stand in for UNKNOWN helpers.
+//!
+//! Only `Blizzard_GameTooltip/Mainline/GameTooltip.lua` gives `GameTooltip` the Lua accessors.
+//! The tooltip of the other clients has the native methods.
+#![cfg(modern_retail_api)]
+
 use wow_ui_sim::c_api::spell_tooltip::SpellTooltipInput;
 use wow_ui_sim::lua_api::WowLuaEnv;
 

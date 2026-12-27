@@ -365,12 +365,6 @@ pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Opt
 
 /// The spells that the player's book shows as his: no `FUTURESPELL` and no off-spec line.
 /// The name lookups of the clients with `known_spells` read this.
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-wowforever"
-))]
 pub(crate) fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
     let lines = player_catalogue(sim).iter();
     lines
@@ -378,6 +372,21 @@ pub(crate) fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl It
         .flat_map(|line| line.spells)
         .filter(|entry| !entry.is_future())
         .map(|entry| entry.spell_id)
+}
+
+/// Whether the player's book has the spell as a normal item. Retail and PTR have a fixed
+/// catalogue: a spell above the player level is not his, and a learned spell that no line lists
+/// counts as an item (INFERRED: the native book gives it one; the catalogue marks no hidden spell).
+pub(crate) fn book_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    let held = held_book_spells(sim).any(|held| held == spell_id);
+    if crate::client_profile::LEARNS_FROM_CLASS_DATA {
+        return held;
+    }
+    if held {
+        return player_knows_spell(sim, spell_id);
+    }
+    sim.known_spells.contains(&spell_id)
+        && find_catalogue_slot(player_catalogue(sim), spell_id).is_none()
 }
 
 /// The one-based skill line of the player's book that holds the spell as his.

@@ -218,7 +218,7 @@ pub mod c_challenge_mode;
 pub mod c_character_creation;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_character_creation_customizations;
-pub(crate) mod c_character_creation_naming;
+pub mod c_character_creation_naming;
 pub(crate) mod c_character_creation_seen;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_character_creation_submit;

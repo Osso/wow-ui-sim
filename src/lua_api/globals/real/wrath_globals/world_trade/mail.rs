@@ -4,6 +4,7 @@
 
 use super::super::flag;
 use crate::items::{ItemInfo, PLAIN_LETTER_ID};
+use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
@@ -32,8 +33,11 @@ fn item(state: &LuaState, item_id: u32) -> Option<&'static ItemInfo> {
     borrow_state(state).ok()?.item_info(item_id)
 }
 
-fn icon(state: &LuaState, item_id: u32) -> Val {
-    item(state, item_id).map_or(Val::Nil, |item| Val::Num(f64::from(item.icon_file_data_id)))
+fn icon(state: &mut LuaState, item_id: u32) -> Val {
+    match item(state, item_id) {
+        Some(item) => texture_value(state, item.icon_file_data_id),
+        None => Val::Nil,
+    }
 }
 
 /// The letter button shows while the text is takeable and not yet created. A mail
@@ -68,7 +72,7 @@ pub(super) fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
 fn push_stationery(state: &mut LuaState, stationery_icon: u32) {
     let value = match stationery_icon {
         0 => create_string(state, DEFAULT_STATIONERY),
-        file_id => Val::Num(f64::from(file_id)),
+        file_id => texture_value(state, file_id),
     };
     state.push(value);
 }

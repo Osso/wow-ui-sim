@@ -12,7 +12,7 @@ use wow_ui_sim::toc::TocFile;
 const ROOT: &str = "Blizzard_ArtifactUI";
 const COLORS: &str = "Blizzard_Colors";
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn artifact_ui_toc_dependency_loads_blizzard_colors_first() {
@@ -47,7 +47,7 @@ fn artifact_ui_toc_dependency_loads_blizzard_colors_first() {
 }
 
 // ArtifactUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn artifact_ui_is_load_on_demand_until_explicitly_loaded() {
@@ -160,7 +160,7 @@ fn artifact_appearance_tutorial_bitfield_constant_is_numeric() {
     });
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn artifact_ui_loads_cleanly_via_c_addons_load_addon() {
