@@ -4,6 +4,9 @@
 mod blizzard_addon_manifest;
 use crate::common;
 mod render_order_support;
+#[cfg(feature = "client-wrath")]
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
 
 use render_order_support::*;
 #[cfg(not(feature = "client-wrath"))]
@@ -109,9 +112,49 @@ fn textures_in_strip(
         .collect()
 }
 
+#[cfg(not(feature = "client-wrath"))]
+fn env_for_the_strip() -> wow_ui_sim::lua_api::WowLuaEnv {
+    env_with_isolated_world_map_ui()
+}
+
+/// The Wrath map is in `FrameXML/WorldMapFrame.xml`, so no addon list loads it. Only its small
+/// window leaves a strip free. The buffs show their remaining time inside the strip.
+#[cfg(feature = "client-wrath")]
+fn env_for_the_strip() -> wow_ui_sim::lua_api::WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &[]);
+    env.exec(
+        r#"
+        A_Admin.ClearBuffs()
+        A_Admin.SetZone("Elwynn Forest", 12)
+        SetCVar("miniWorldMap", 1)
+        WorldMap_ToggleSizeDown()
+        "#,
+    )
+    .expect("select the small map window");
+    env
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn open_map_below_the_strip(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    open_world_map(env);
+}
+
+/// `Bindings.xml:669` and `Minimap.xml:401` open the Wrath map with `ToggleFrame`.
+#[cfg(feature = "client-wrath")]
+fn open_map_below_the_strip(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    env.exec("ToggleFrame(WorldMapFrame)")
+        .expect("open the world map");
+    wow_ui_sim::startup::process_pending_timers(env);
+    wow_ui_sim::startup::fire_one_on_update_tick(env);
+    let top: f64 = env
+        .eval("return UIParent:GetHeight() - WorldMapFrame:GetTop()")
+        .unwrap();
+    assert!((80.0..200.0).contains(&top), "map top at {top}");
+}
+
 #[test]
 fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
-    let env = env_with_isolated_world_map_ui();
+    let env = env_for_the_strip();
     // `open_world_map` ticks once: give the baseline the same tick.
     wow_ui_sim::startup::process_pending_timers(&env);
     wow_ui_sim::startup::fire_one_on_update_tick(&env);
@@ -120,7 +163,9 @@ fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
 
     env.exec("SetCVarBitfield('closedInfoFrames', LE_FRAME_TUTORIAL_WORLD_MAP_FRAME, true)")
         .expect("failed to mark the world map tutorial as seen");
-    open_world_map(&env);
+    open_map_below_the_strip(&env);
+    let map_is_shown: bool = env.eval("return WorldMapFrame:IsVisible()").unwrap();
+    assert!(map_is_shown, "the second picture must show the map");
 
     let world_map_batch = build_screenshot_like_batch(&env, 1024, 768, None);
     // One device for both pictures: the first `render_to_image` of a process draws
