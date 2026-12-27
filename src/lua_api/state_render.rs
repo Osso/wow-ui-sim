@@ -369,7 +369,7 @@ impl SimState {
         self.note_layout_computation();
         let sw = self.screen_width;
         let sh = self.screen_height;
-        let mut cache = crate::layout::LayoutCache::default();
+        let mut cache = crate::layout::LayoutCache::outside_pass();
         Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, &mut cache);
         // Frame positions may have changed — schedule hit grid re-insertion
         // so apply_hit_grid_changes updates stale rectangles.
@@ -383,7 +383,7 @@ impl SimState {
     pub fn invalidate_layout_with_dependents(&mut self, id: u64) {
         let sw = self.screen_width;
         let sh = self.screen_height;
-        let mut cache = crate::layout::LayoutCache::default();
+        let mut cache = crate::layout::LayoutCache::outside_pass();
         Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, &mut cache);
         Self::recompute_anchor_dependents(&mut self.widgets, id, sw, sh, &mut cache, 0);
         self.queue_hit_grid_layout_changes(id);
@@ -419,18 +419,31 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         stack: &mut Vec<u64>,
     ) {
+        if widgets.waits_for_deferred_target(id) {
+            let children = widgets.get(id).into_iter().flat_map(|f| &f.children);
+            stack.extend(children.rev().copied());
+            return;
+        }
         let Some(layout) = Self::claim_node_layout(widgets, id, screen_width, screen_height, cache)
         else {
             return;
         };
-        let previous_valid_rect = widgets
+        let (was_valid, previous_rect) = widgets
             .get(id)
-            .filter(|frame| frame.rect_valid)
-            .and_then(|frame| frame.layout_rect);
+            .map_or((false, None), |frame| (frame.rect_valid, frame.layout_rect));
         if let Some(children) = widgets.store_resolved_layout(id, layout) {
             stack.extend(children.iter().rev().copied());
         }
-        Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_valid_rect, cache);
+        let moved = previous_rect != Some(layout.rect);
+        if moved {
+            widgets.mark_queued_rect_moved(id);
+        }
+        if cache.resolution_settled(id) {
+            Self::settle_rect_dirty_after_store(widgets, id, was_valid, moved);
+        }
+        if cache.outside_pass {
+            widgets.hold_behind_invalid_target(id);
+        }
     }
 
     fn claim_node_layout(
@@ -456,23 +469,20 @@ impl SimState {
         }
     }
 
-    /// After a settled store, cascade-mark reverse dependents when the
-    /// rect changed or became valid (a dependent skips a point to a target
-    /// without a valid rect), then retire this frame's own mark. Unsettled stores
-    /// keep the mark and cascade nothing. Sound under repeated early
-    /// resolves: each actual change re-marks dependents at store time.
+    /// After a settled store, queue the reverse dependents when the rect changed or
+    /// became valid (a dependent skips a point to a target without a valid rect),
+    /// then retire this frame's own mark. A target that stays in place gives them
+    /// no visual change. Unsettled stores keep the mark and cascade nothing. Sound
+    /// under repeated early resolves: each actual change re-marks dependents at
+    /// store time.
     fn settle_rect_dirty_after_store(
         widgets: &mut crate::widget::WidgetRegistry,
         id: u64,
-        rect: crate::LayoutRect,
-        previous_valid_rect: Option<crate::LayoutRect>,
-        cache: &crate::layout::LayoutCache,
+        was_valid: bool,
+        moved: bool,
     ) {
-        if !cache.resolution_settled(id) {
-            return;
-        }
-        if previous_valid_rect != Some(rect) {
-            widgets.mark_anchor_dependents_rect_dirty(id);
+        if moved || !was_valid {
+            widgets.mark_anchor_dependents_rect_dirty(id, moved);
         }
         widgets.clear_rect_dirty(id);
     }
@@ -539,7 +549,7 @@ impl SimState {
             if profile.uses_wowless_pass_geometry() {
                 cache.heartbeat_demand = Some(demanded);
             }
-            roots.into_iter().collect()
+            roots
         } else {
             self.widgets.drain_rect_dirty()
         };
@@ -562,7 +572,7 @@ impl SimState {
         &mut self,
         cache: &mut crate::layout::LayoutCache,
         has_pending: bool,
-        dirty: &[u64],
+        dirty: &FxHashSet<u64>,
     ) {
         if dirty.is_empty() {
             return;
@@ -606,7 +616,11 @@ impl SimState {
         }
     }
 
-    fn resolve_dirty_layout(&mut self, dirty: &[u64], cache: &mut crate::layout::LayoutCache) {
+    fn resolve_dirty_layout(
+        &mut self,
+        dirty: &FxHashSet<u64>,
+        cache: &mut crate::layout::LayoutCache,
+    ) {
         let sw = self.screen_width;
         let sh = self.screen_height;
         for &id in dirty {
@@ -621,7 +635,7 @@ impl SimState {
         self.geometry_layout_computations.set(count + 1);
     }
 
-    /// A modern geometry getter commits just its target. Leave dependent
+    /// A geometry getter commits just its target. Leave dependent
     /// rectangles for their own queries or the regular layout pass (W3).
     pub(crate) fn resolve_queried_layout(&mut self, id: u64) {
         #[cfg(test)]
@@ -637,11 +651,14 @@ impl SimState {
         let Some(frame) = self.widgets.get(id) else {
             return;
         };
-        let changed =
-            frame.layout_rect != Some(layout.rect) || frame.rect_valid != layout.rect_valid;
+        let moved = frame.layout_rect != Some(layout.rect);
+        let changed = moved || frame.rect_valid != layout.rect_valid;
         if changed {
-            self.widgets.invalidate_queried_rect_chain(id);
-            self.widgets.mark_anchor_dependents_rect_dirty(id);
+            self.widgets.invalidate_dependent_rects(id);
+            self.widgets.mark_anchor_dependents_rect_dirty(id, moved);
+        }
+        if moved {
+            self.widgets.mark_queued_rect_moved(id);
             self.queue_hit_grid_layout_changes(id);
         }
         self.widgets.store_resolved_layout(id, layout);
@@ -650,54 +667,6 @@ impl SimState {
         }
         if changed {
             self.widgets.queue_child_layout(id);
-        }
-    }
-
-    /// Resolve the dirty subtree for legacy getters and render queries.
-    ///
-    /// Fast path: when `id` is directly in `rect_dirty_ids` (common during
-    /// loading — SetPoint marks dirty, then GetRect resolves), skips the
-    /// ancestor walk but still resolves anchor dependents so immediate Lua
-    /// geometry queries observe sibling frames that track `id`.
-    /// Slow path: when `id` inherits dirtiness from an ancestor, resolves
-    /// dirty ancestor subtrees first.
-    pub fn resolve_rect_if_dirty(&mut self, id: u64) {
-        if !self.widgets.is_rect_dirty(id) {
-            return;
-        }
-        #[cfg(test)]
-        self.note_layout_computation();
-        let dirty_roots = self.widgets.collect_dirty_ancestor_roots(id);
-        // Fast path: only `id` itself is dirty, so no ancestor layout can be stale.
-        if dirty_roots.len() == 1 && dirty_roots[0] == id {
-            self.invalidate_layout_with_dependents(id);
-            self.widgets.clear_rect_dirty(id);
-            return;
-        }
-        // Slow path: dirty ancestor(s) need subtree recomputation first.
-        self.resolve_dirty_roots(dirty_roots);
-        self.invalidate_layout(id);
-        self.widgets.clear_rect_dirty(id);
-    }
-
-    /// Resolve dirty ancestor roots that cause `id` to appear dirty via the
-    /// `is_rect_dirty` ancestor walk. Computes their layout rects and clears
-    /// their dirty flags so descendants become clean.
-    fn resolve_dirty_roots(&mut self, dirty_roots: Vec<u64>) {
-        if dirty_roots.is_empty() {
-            return;
-        }
-        let sw = self.screen_width;
-        let sh = self.screen_height;
-        let mut cache = crate::layout::LayoutCache::default();
-        // Process topmost first (reverse of bottom-up collection order).
-        // Recompute the full subtree so siblings of `id` also get updated
-        // layout_rects before we clear the dirty flag.
-        for &root_id in dirty_roots.iter().rev() {
-            Self::recompute_layout_subtree(&mut self.widgets, root_id, sw, sh, &mut cache);
-            Self::recompute_anchor_dependents(&mut self.widgets, root_id, sw, sh, &mut cache, 0);
-            self.queue_hit_grid_layout_changes(root_id);
-            self.widgets.clear_rect_dirty(root_id);
         }
     }
 

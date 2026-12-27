@@ -287,15 +287,8 @@ fn is_rect_valid_reads_cached_flag_without_resolving_dirty_target() {
         .eval(CACHED_VALIDITY_DIRTY_TARGET_SCRIPT)
         .expect("validity query reads cached state before geometry resolution");
 
-    // ClearAllPoints on the target invalidates reverse dependents only on
-    // Retail (cleanroom-answer-1: Forever size/scale bodies do not walk
-    // frames anchored to this frame; its ClearAllPoints body is unknown).
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::WowForever {
-        assert_eq!(
-            cached_validity,
-            wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Retail
-        );
-    }
+    // ClearAllPoints on the target invalidates the frames anchored to it (answer 372 b).
+    assert!(!cached_validity);
     assert_eq!((width, height), (10.0, 12.0));
     assert!(!after_query);
 }
@@ -335,27 +328,109 @@ fn a_parent_query_keeps_the_rects_anchored_elsewhere_valid() {
 
 #[test]
 fn a_query_of_a_moved_parent_invalidates_the_rects_anchored_to_it() {
-    let profile = wow_ui_sim::client_profile::ACTIVE;
-    // The `true` values are wrong per 372, lane/rect-validity.
-    let inside = !profile.uses_wowless_pass_geometry();
-    let outside = profile != wow_ui_sim::client_profile::ClientProfile::Retail;
     env()
         .exec(&format!(
             r#"{QUERIED_PARENT}
             local parent = Anchored(UIParent, UIParent)
             local other = Anchored(parent, UIParent)
             local child = Anchored(parent, parent)
-            local inside = {{ child = child, grandchild = Anchored(child, child),
-                deep = Anchored(other, parent) }}
-            local outside = {{ outside = Anchored(UIParent, parent) }}
-            for _, frame in pairs(inside) do frame:GetRect() end
-            outside.outside:GetRect()
+            local anchored = {{ child = child, grandchild = Anchored(child, child),
+                deep = Anchored(other, parent), outside = Anchored(UIParent, parent) }}
+            for _, frame in pairs(anchored) do frame:GetRect() end
             other:GetRect()
             parent:SetPoint('CENTER', UIParent, 7, 7)
             parent:GetRect()
-            AssertValid({inside}, inside)
-            AssertValid({outside}, outside)
+            AssertValid(false, anchored)
             AssertValid(true, {{ other = other }})
+        "#
+        ))
+        .unwrap();
+}
+
+fn assert_validity_after(change: &str, expected: bool) {
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            local target = Anchored(UIParent, UIParent)
+            local frames = {{ target = target, anchored = Anchored(UIParent, target) }}
+            for _, frame in pairs(frames) do frame:GetRect() end
+            AssertValid(true, frames)
+            {change}
+            AssertValid({expected}, frames)
+        "#
+        ))
+        .unwrap_or_else(|error| panic!("{change}: {error}"));
+}
+
+// Answer 372 (b, d): equal values change nothing.
+#[test]
+fn equal_values_keep_the_rects_valid() {
+    for change in [
+        "target:SetWidth(5)",
+        "target:SetHeight(5)",
+        "target:SetScale(1)",
+        "target:SetPoint('CENTER', UIParent)",
+    ] {
+        assert_validity_after(change, true);
+    }
+}
+
+#[test]
+fn an_anchor_edit_invalidates_the_region_and_the_rects_anchored_to_it() {
+    for change in [
+        "target:SetPoint('CENTER', UIParent, 1, 0)",
+        "target:ClearAllPoints()",
+        "target:ClearAllPoints() target:SetPoint('CENTER', UIParent)",
+    ] {
+        assert_validity_after(change, false);
+    }
+}
+
+// Answer 372 (d): `SetAllPoints` has no check for equal values.
+#[test]
+fn a_repeated_set_all_points_invalidates_the_rect() {
+    assert_validity_after(
+        "target:SetAllPoints(UIParent) target:GetRect() frames.anchored:GetRect()
+         AssertValid(true, frames)
+         target:SetAllPoints(UIParent)",
+        false,
+    );
+}
+
+// Answer 372 (b): only a changed effective scale invalidates, whatever the anchors are.
+#[test]
+fn a_scale_change_invalidates_the_children_that_inherit_it() {
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            local parent = Anchored(UIParent, UIParent)
+            local inherits = {{ child = Anchored(parent, UIParent) }}
+            local ignores = {{ child = Anchored(parent, UIParent) }}
+            ignores.child:SetIgnoreParentScale(true)
+            for _, frame in ipairs({{ parent, inherits.child, ignores.child }}) do frame:GetRect() end
+            AssertValid(true, inherits)
+            AssertValid(true, ignores)
+            parent:SetScale(2)
+            AssertValid(false, inherits)
+            AssertValid(true, ignores)
+        "#
+        ))
+        .unwrap();
+}
+
+// Answer 372 (c).
+#[test]
+fn a_child_without_an_anchor_is_never_valid() {
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            local parent = Anchored(UIParent, UIParent)
+            local child = CreateFrame('Frame', nil, parent)
+            child:SetSize(5, 5)
+            AssertValid(false, {{ new = child }})
+            parent:GetRect()
+            child:GetRect()
+            AssertValid(false, {{ queried = child }})
         "#
         ))
         .unwrap();
@@ -1204,6 +1279,48 @@ fn zero_size_single_point_frame_and_child_rects_are_invalid() {
     assert_eq!(control_rect_values, 4.0);
     assert_eq!(target_rect_values, 0.0);
     assert_eq!(child_rect_values, 0.0);
+}
+
+/// INFERRED from clean room answer 372: a region is invalid while a target of its anchors is.
+/// `SetScrollChild` stores the rectangle of the child at once, before the target resolves.
+#[test]
+fn a_new_scroll_child_stays_invalid_with_its_anchor_target() {
+    env()
+        .exec(
+            r#"
+        local target = CreateFrame("Frame", nil, UIParent)
+        target:SetSize(50, 50)
+        target:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+        local scroll = CreateFrame("ScrollFrame", nil, UIParent)
+        scroll:SetSize(80, 80)
+        scroll:SetPoint("CENTER")
+        local child = CreateFrame("Frame", nil, scroll)
+        child:SetSize(20, 20)
+        child:SetPoint("TOPLEFT", target, "TOPRIGHT")
+        local grandchild = CreateFrame("Frame", nil, child)
+        grandchild:SetAllPoints()
+        local function resolve()
+            assert(math.abs(grandchild:GetLeft() - target:GetRight()) < 0.01)
+            assert(target:IsRectValid() and child:IsRectValid() and grandchild:IsRectValid())
+        end
+        local function expect_invalid(step)
+            assert(not target:IsRectValid(), step .. ": target")
+            assert(not child:IsRectValid(), step .. ": child")
+            assert(not grandchild:IsRectValid(), step .. ": grandchild")
+        end
+        resolve()
+        target:SetWidth(60)
+        scroll:SetScrollChild(child)
+        expect_invalid("new scroll child")
+        target:SetWidth(70)
+        expect_invalid("second change")
+        resolve()
+        target:SetWidth(90)
+        scroll:SetScrollChild(nil)
+        expect_invalid("no scroll child")
+    "#,
+        )
+        .unwrap();
 }
 
 // Case and slashes of the font path select the same file.
