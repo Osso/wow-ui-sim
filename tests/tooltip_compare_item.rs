@@ -147,6 +147,20 @@ fn a_two_hander_compares_with_both_hands() {
 }
 
 #[test]
+fn a_two_hander_with_an_empty_off_hand_compares_with_the_main_hand_only() {
+    env()
+        .exec(
+            r#"
+            A_Admin.EquipItem(16, MAIN_HAND_SWORD)
+            Compare(TWO_HAND_SWORD)
+            ExpectWorn(FIRST, MAIN_HAND_SWORD, " ", ITEM_DELTA_DESCRIPTION, Change("+", 3))
+            ExpectHidden(SECOND)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn a_hand_item_compares_with_the_hands_that_can_hold_it() {
     env()
         .exec(
