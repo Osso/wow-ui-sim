@@ -40,7 +40,6 @@ pub(super) struct SelectedItem {
 
 struct ResolvedItem {
     id: u32,
-    info: crate::items::ItemInfo,
     level: Option<u16>,
 }
 
@@ -53,7 +52,6 @@ fn resolve(sim: &SimState, item: &ComparisonItem) -> Option<ResolvedItem> {
     };
     Some(ResolvedItem {
         id: descriptor.item_id,
-        info,
         level,
     })
 }
