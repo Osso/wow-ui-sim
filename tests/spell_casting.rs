@@ -802,7 +802,10 @@ fn paladin_aura_spell_replaces_previous_paladin_aura() {
         env.exec("A_Admin.ClearBuffs()").expect("clear seeded buffs");
         let [(first, _), (second, name)] = FORM_BUFFS;
 
+        env.exec("A_Admin.SetManualClock(100)").expect("stop the clock");
         cast_form_buff(&env, first);
+        // The two aspects of Mists share a category cooldown of one second.
+        env.exec("A_Admin.AdvanceTime(1.5)").expect("wait for the category");
         cast_form_buff(&env, second);
 
         let helpful_count: i32 = env

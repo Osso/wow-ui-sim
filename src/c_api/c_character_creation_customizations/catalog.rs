@@ -1,4 +1,4 @@
-//! Retail Glue customization projection from pinned DB2 exports.
+//! Glue customization projection from the pinned DB2 exports of the client.
 
 use super::{Category, Choice, Icon, OptionRecord, PublishedValue};
 use serde::Deserialize;
@@ -8,15 +8,18 @@ use std::sync::LazyLock;
 const UNDRESS_MODEL: u32 = 1;
 const SUBCATEGORY: u32 = 2;
 
-#[cfg(not(feature = "client-ptr"))]
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 const CATALOG_JSON: &str =
     include_str!("../../../data/db2/retail-12.1.5.70688/character-creation-catalog.json");
 #[cfg(feature = "client-ptr")]
 const CATALOG_JSON: &str =
     include_str!("../../../data/db2/ptr-12.1.7.70493/character-creation-catalog.json");
+#[cfg(feature = "client-wowforever")]
+const CATALOG_JSON: &str =
+    include_str!("../../../data/db2/wowforever-1.60.1.70707/character-creation-catalog.json");
 
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
-    serde_json::from_str(CATALOG_JSON).expect("invalid Retail character creation DB2 projection")
+    serde_json::from_str(CATALOG_JSON).expect("invalid character creation DB2 projection")
 });
 
 #[derive(Deserialize)]

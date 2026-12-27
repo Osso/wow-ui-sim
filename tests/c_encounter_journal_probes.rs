@@ -209,6 +209,8 @@ fn test_select_instance_clears_stale_encounter_for_instance_loot() {
     );
 }
 
+// Only the item tables of Retail and PTR have the items of these instances (250246, 243046).
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_magisters_terrace_loot_rows_have_item_metadata() {
     let env = env();
@@ -302,6 +304,8 @@ fn test_magisters_terrace_loot_rows_have_renderable_text_and_icons() {
     );
 }
 
+// Only the item tables of Retail and PTR have the items of these instances (250246, 243046).
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_refueling_orb_uses_spell_name_icon() {
     let env = env();
@@ -325,6 +329,8 @@ fn test_refueling_orb_uses_spell_name_icon() {
     );
 }
 
+// Only the item tables of Retail and PTR have the items of these instances (250246, 243046).
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_adventure_guide_raid_loot_rows_have_item_metadata() {
     let env = env();

@@ -539,7 +539,7 @@ impl SimState {
             if profile.uses_wowless_pass_geometry() {
                 cache.heartbeat_demand = Some(demanded);
             }
-            roots
+            roots.into_iter().collect()
         } else {
             self.widgets.drain_rect_dirty()
         };
@@ -562,7 +562,7 @@ impl SimState {
         &mut self,
         cache: &mut crate::layout::LayoutCache,
         has_pending: bool,
-        dirty: &FxHashSet<u64>,
+        dirty: &[u64],
     ) {
         if dirty.is_empty() {
             return;
@@ -606,11 +606,7 @@ impl SimState {
         }
     }
 
-    fn resolve_dirty_layout(
-        &mut self,
-        dirty: &FxHashSet<u64>,
-        cache: &mut crate::layout::LayoutCache,
-    ) {
+    fn resolve_dirty_layout(&mut self, dirty: &[u64], cache: &mut crate::layout::LayoutCache) {
         let sw = self.screen_width;
         let sh = self.screen_height;
         for &id in dirty {
@@ -644,7 +640,7 @@ impl SimState {
         let changed =
             frame.layout_rect != Some(layout.rect) || frame.rect_valid != layout.rect_valid;
         if changed {
-            self.widgets.invalidate_rect_chain(id);
+            self.widgets.invalidate_queried_rect_chain(id);
             self.widgets.mark_anchor_dependents_rect_dirty(id);
             self.queue_hit_grid_layout_changes(id);
         }

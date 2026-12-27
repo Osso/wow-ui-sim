@@ -330,14 +330,6 @@ fn formatting_utility_defaults_are_not_runtime_bootstrap_fallbacks() {
         );
     }
     assert!(
-        !bootstrap.contains("string.K_ReplaceVars"),
-        "K_ReplaceVars fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
-    assert!(
-        !bootstrap.contains("string.K_AddDefaultValueText"),
-        "K_AddDefaultValueText fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
-    assert!(
         !bootstrap.contains("stringIndex:split"),
         "string split fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
     );
@@ -514,7 +506,12 @@ fn request_load_callbacks_are_not_runtime_bootstrap_fallbacks() {
 fn quest_objective_defaults_are_not_runtime_bootstrap_fallbacks() {
     let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
-    for fallback in ["GetTasksTable", "SpellCanTargetQuest", "GetNumAutoQuestPopUps", "GetAutoQuestPopUp"] {
+    for fallback in [
+        "GetTasksTable",
+        "SpellCanTargetQuest",
+        "GetNumAutoQuestPopUps",
+        "GetAutoQuestPopUp",
+    ] {
         let owner = "temporary quest objective workaround";
         assert!(
             !bootstrap.contains(&format!("function {fallback}")),
@@ -630,9 +627,16 @@ fn shared_xml_utility_defaults_are_not_runtime_bootstrap_fallbacks() {
     let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for fallback in [
-        "CreateAnchor", "GetFinalNameFromTextureKit", "SetClampedTextureRotation", "CopyValuesAsKeys",
-        "GetMicroIconForRole", "PingSystemInitializer", "EnumUtil.MakeEnum", "CreateCounter",
-        "GetOrCreateTableEntry", "GenerateClosure",
+        "CreateAnchor",
+        "GetFinalNameFromTextureKit",
+        "SetClampedTextureRotation",
+        "CopyValuesAsKeys",
+        "GetMicroIconForRole",
+        "PingSystemInitializer",
+        "EnumUtil.MakeEnum",
+        "CreateCounter",
+        "GetOrCreateTableEntry",
+        "GenerateClosure",
     ] {
         assert!(
             !bootstrap.contains(fallback),

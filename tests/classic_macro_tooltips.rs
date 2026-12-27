@@ -291,7 +291,8 @@ fn a_collected_mount_is_a_known_name_and_no_book_spell() {
         EditMacro("Heal", nil, nil, "#showtooltip\n/cast Invincible")
         "##,
     );
-    if cfg!(feature = "client-wrath") {
+    // Era and Anniversary do not have the spell.
+    if cfg!(any(feature = "client-wrath", vanilla_client_api)) {
         run(&env, "AssertNameOnly()");
     } else {
         run(&env, "assert(ShownId() == 72286, tostring(ShownId()))");

@@ -68,15 +68,15 @@ fn id_for_identifier_reads_an_id_or_a_link_as_given() {
 #[test]
 fn id_for_identifier_resolves_name_case_insensitive() {
     let env = env();
-    crate::common::named_spells::name_spell(&env, 133, "Fireball");
-    let from_lower: i64 = env
-        .eval(r#"return C_Spell.GetSpellIDForSpellIdentifier("fireball")"#)
-        .unwrap();
-    let from_mixed: i64 = env
-        .eval(r#"return C_Spell.GetSpellIDForSpellIdentifier("FireBall")"#)
-        .unwrap();
-    assert_eq!(from_lower, 133);
-    assert_eq!(from_mixed, 133, "name lookup should be case-insensitive");
+    let id_of = |name: &str| -> i64 {
+        env.eval(&format!(
+            r#"return C_Spell.GetSpellIDForSpellIdentifier("{name}")"#
+        ))
+        .unwrap()
+    };
+    let exact = id_of("Flash of Light");
+    assert_eq!(id_of("flash of light"), exact);
+    assert_eq!(id_of("FLASH of light"), exact);
 }
 
 /// Clean room answer 117: the spellbook names, then the override of the spell.

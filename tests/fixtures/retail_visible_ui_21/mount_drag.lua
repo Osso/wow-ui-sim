@@ -11,6 +11,6 @@ for _,id in ipairs(ids) do
     for _,v in MountJournal.ScrollBox:EnumerateFrames() do if v:IsVisible() and v.mountID==id then r=v; break end end
     assert(C_MountJournal.GetIsFavorite(r.index))
     r.DragButton:GetScript('OnDragStart')(r.DragButton); tick(); local kind,mid=GetCursorInfo(); assert(kind=='mount' and mid==id)
-    ClearCursor(); b:GetScript('OnDragStart')(b); tick(); local kind,_,_,spell=GetCursorInfo(); assert(kind=='spell' and spell==MountJournal.SummonRandomFavoriteSpellFrame.spellID)
+    ClearCursor(); b:GetScript('OnDragStart')(b); tick(); local kind,mount,index=GetCursorInfo(); assert(kind=='mount' and mount==268435455 and index==0)
     ClearCursor(); assert(not GetCursorInfo())
 end

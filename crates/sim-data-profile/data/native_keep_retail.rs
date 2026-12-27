@@ -233,6 +233,7 @@ pub static KEEP_NAMES: &[(&str, &str)] = &[
     ("SelectCharacter", "stock use: Blizzard_GlueXML/Mainline/CharacterSelect.lua:860"),
     ("SendChatMessage", "stock definition: Blizzard_DeprecatedChatInfo/Deprecated_ChatInfo.lua:8"),
     ("SetActionUIButton", "stock definition: Blizzard_DeprecatedActionBar/Deprecated_ActionBar.lua:84"),
+    ("SetBarSlotFromIntro", "stock use: Blizzard_FrameXML/IconIntroAnimation.lua:124"),
     ("SetCVar", "stock definition: Blizzard_SharedXMLBase/CvarUtil.lua:9"),
     ("SetCVarBitfield", "stock definition: Blizzard_SharedXMLBase/CvarUtil.lua:21"),
     ("SetCharSelectMapSceneFrame", "stock use: Blizzard_GlueXML/Mainline/CharacterSelect/CharacterSelectUI.lua:69"),

@@ -8,7 +8,7 @@ use wow_ui_sim::lua_api::state::{GossipQuestRow, QuestLogEntry};
 use crate::common::event_log;
 
 const SUPPLY_RUN_ID: u32 = 80002;
-const SUPPLY_RUN_MAP_ID: i32 = 37;
+const SUPPLY_RUN_MAP_ID: i32 = 1429;
 const CUSTOM_OFFER_ID: u32 = 456793;
 const CUSTOM_TITLE: &str = "Authored custom supply offer";
 const CUSTOM_LEVEL: i32 = 27;
@@ -313,12 +313,12 @@ fn forever_id_selected_custom_offer_preserves_snapshot_and_confirm_is_idempotent
         selected, CUSTOM_OFFER_ID,
         "PRECONDITION: namespace selection reached offer"
     );
-    // Replace gossip for the SAME ID after selection, then clear it entirely.
-    env.exec(&format!(
-        "A_Admin.OpenQuestNpc({CUSTOM_OFFER_ID}, 'Later gossip, not selected metadata'); \
-         C_GossipInfo.CloseGossip(); ConfirmAcceptQuest()"
-    ))
-    .expect("accept snapshot, not later gossip data or other-quest defaults");
+    // Change the gossip row of the SAME ID after selection, then clear it entirely.
+    // A new NPC would close the quest giver and its offer.
+    env.state().borrow_mut().gossip.available_quests[0].title =
+        "Later gossip, not selected metadata".into();
+    env.exec("C_GossipInfo.CloseGossip(); ConfirmAcceptQuest()")
+        .expect("accept snapshot, not later gossip data or other-quest defaults");
     assert_rich_offer(&env, &offer);
     assert_eq!(accepted_event_count(&env), accepted_before + 1);
     env.exec("ConfirmAcceptQuest()")
