@@ -228,6 +228,7 @@ macro_rules! frame_defaults {
 
                 // StatusBar
                 statusbar_value: 0.0,
+                statusbar_has_value: false,
                 statusbar_min: 0.0,
                 statusbar_max: 1.0,
                 statusbar_interpolated_value: 0.0,
