@@ -16,7 +16,7 @@
   },
   "generator": "tools/gen_wardrobe.py",
   "output": "crates/sim-data-profile/data/wardrobe_wowforever.rs",
-  "output_sha256": "eaa60878e5f12add741a37f70ff6650e860dff25a8646b15ea38445df0c4f4ae",
-  "sources": 357,
+  "output_sha256": "11dfb96a17e41a5002893c3b8a2a9256e88b3b7e92ebf1f044c3625c920a98d7",
+  "sources": 412,
   "regenerate": "python3 tools/gen_wardrobe.py --client wowforever --tables DIRECTORY"
 }

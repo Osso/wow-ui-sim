@@ -16,8 +16,8 @@ fn audit57_mount_uncollect_brown_horse() {
     audit57_mount("local mountID, collected = 6, false");
 }
 #[test]
-fn audit57_mount_collect_brutosaur() {
-    audit57_mount("local mountID, collected = 1039, true");
+fn audit57_mount_collect_deathcharger() {
+    audit57_mount("local mountID, collected = 69, true");
 }
 fn audit57_mount(input: &str) {
     replay(input, AUDIT57_MOUNT);
@@ -51,8 +51,8 @@ fn audit57_pet_uncollect_squirrel() {
     audit57_pet("local speciesID, collected = 39, false");
 }
 #[test]
-fn audit57_pet_collect_pocopoc() {
-    audit57_pet("local speciesID, collected = 2403, true");
+fn audit57_pet_collect_green_dragon() {
+    audit57_pet("local speciesID, collected = 757, true");
 }
 fn audit57_pet(input: &str) {
     replay(input, AUDIT57_PET);

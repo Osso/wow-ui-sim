@@ -2127,6 +2127,178 @@ fn assert_no_new_character_create_lua_errors(env: &WowLuaEnv, errors_before: usi
     );
 }
 
+/// The stock Customize step with the client catalog. Face 20 permits the Death Knight skins.
+#[cfg(all(
+    feature = "optional-tests",
+    any(feature = "client-retail", feature = "client-wowforever")
+))]
+fn open_customize_step_as(class: i64) -> common::LockedEnv {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    let errors_before = enter_character_create_for_starting_zone_test(&env);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.character_customizations = None;
+        let face = std::collections::BTreeMap::from([(10, 20)]);
+        sim.customization_selections.insert((1, 0), face);
+    }
+    env.exec(&format!(
+        r#"
+        CharacterCreateFrame.RaceAndClassFrame:SetCharacterRace(1)
+        CharacterCreateFrame.RaceAndClassFrame:SetCharacterSex(0)
+        CharacterCreateFrame.RaceAndClassFrame:SetCharacterClass({class})
+        assert(C_CharacterCreation.GetSelectedClass().classID == {class})
+        "#
+    ))
+    .unwrap();
+    click_character_create_forward(&env);
+    assert_no_new_character_create_lua_errors(&env, errors_before);
+    env.exec(
+        r#"
+        assert(CharCustomizeFrame:IsShown() and not CharCustomizeFrame:HasMissingOptions())
+        OfferedChoices = {}
+        for _, category in ipairs(CharCustomizeFrame:GetCategories()) do
+            for _, option in ipairs(category.options) do
+                for _, choice in ipairs(option.choices) do OfferedChoices[choice.id] = true end
+            end
+        end
+        assert(OfferedChoices[1], "the first skin color is for all classes")
+        "#,
+    )
+    .unwrap();
+    env
+}
+
+#[test]
+#[cfg(all(
+    feature = "optional-tests",
+    any(feature = "client-retail", feature = "client-wowforever")
+))]
+fn customize_step_of_a_warrior_has_no_death_knight_choices() {
+    test_timeout! {
+        let env = open_customize_step_as(1);
+        env.exec("assert(OfferedChoices[4134] and not OfferedChoices[4534] and not OfferedChoices[13])")
+            .unwrap();
+    }
+}
+
+// Forever has no Death Knight.
+#[test]
+#[cfg(all(feature = "optional-tests", feature = "client-retail"))]
+fn customize_step_of_a_death_knight_has_the_death_knight_skins() {
+    test_timeout! {
+        let env = open_customize_step_as(6);
+        env.exec("assert(OfferedChoices[13] and not OfferedChoices[4134])").unwrap();
+    }
+}
+
+#[test]
+#[cfg(all(
+    feature = "optional-tests",
+    any(feature = "client-retail", feature = "client-wowforever")
+))]
+fn customize_step_buttons_change_the_look_and_the_zoom() {
+    test_timeout! {
+        let env = open_customize_step_as(1);
+        let errors_before = env.state().borrow().lua_errors.len();
+        env.exec(r#"
+            function FaceOption()
+                for option in CharCustomizeFrame.dropdownPool:EnumerateActive() do
+                    if option.optionData.id == 10 then return option end
+                end
+            end
+            function Face()
+                local data = FaceOption().optionData
+                return data.choices[data.currentChoiceIndex].id
+            end
+            assert(Face() == 20)
+            FaceOption().IncrementButton:Click()
+        "#).unwrap();
+        env.process_timers().unwrap();
+        env.exec(r#"
+            assert(Face() == 21, Face())
+            local faces, count = {}, 0
+            for _ = 1, 30 do
+                CharCustomizeFrame.RandomizeAppearanceButton:Click()
+                if not faces[Face()] then faces[Face()] = true; count = count + 1 end
+            end
+            assert(count > 1, "30 clicks gave one face")
+
+            C_CharacterCreation.SetCameraZoomLevel(50)
+            local buttons = CharCustomizeFrame.SmallButtons
+            buttons.ZoomOutButton:DoClickAction()
+            assert(CharacterCreateFrame:GetCurrentCameraZoom() == 30)
+            buttons.ZoomInButton:DoClickAction()
+            assert(CharacterCreateFrame:GetCurrentCameraZoom() == 50)
+
+            CharacterCreateFrame.BackButton:Click()
+            assert(CharacterCreateFrame.RaceAndClassFrame:IsShown())
+            assert(not CharCustomizeFrame:IsShown())
+        "#).unwrap();
+        assert_no_new_character_create_lua_errors(&env, errors_before);
+    }
+}
+
+#[test]
+#[cfg(all(
+    feature = "optional-tests",
+    any(feature = "client-retail", feature = "client-wowforever")
+))]
+fn random_name_button_fills_the_name_box_after_the_event() {
+    test_timeout! {
+        let env = open_customize_step_as(1);
+        let errors_before = env.state().borrow().lua_errors.len();
+        env.exec(r#"
+            local choice = CharacterCreateFrame.NameChoiceFrame
+            choice.RandomNameButton:Click()
+            assert(choice.EditBox:GetText() == "...", choice.EditBox:GetText())
+            assert(choice.RandomNameButton.pendingRequest == true)
+        "#).unwrap();
+        env.process_timers().unwrap();
+        env.exec(r#"
+            local choice = CharacterCreateFrame.NameChoiceFrame
+            local name = choice.EditBox:GetText()
+            assert(#name >= 4 and name ~= "...", name)
+            assert(choice.RandomNameButton.pendingRequest == false)
+        "#).unwrap();
+        assert_no_new_character_create_lua_errors(&env, errors_before);
+    }
+}
+
+/// The class animation of a Night Elf druid creates the cat model.
+#[test]
+#[cfg(all(feature = "optional-tests", feature = "client-retail"))]
+fn retail_druid_animation_creates_and_destroys_its_auxiliary_model() {
+    use wow_ui_sim::c_api::c_character_creation_submit::AuxSlot;
+
+    test_timeout! {
+        let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+        let errors_before = enter_character_create_for_starting_zone_test(&env);
+        let used = || {
+            let sim = env.state().borrow();
+            let slots = sim.character_creation.aux_models.iter();
+            slots.filter(|slot| **slot == AuxSlot::Used).count()
+        };
+        env.exec(r#"
+            A_Admin.SetManualClock(GetTime())
+            local frame = CharacterCreateFrame.RaceAndClassFrame
+            frame:SetCharacterRace(4)
+            frame:SetCharacterClass(11)
+            frame:SetCharacterSex(1)
+            assert(frame.selectedRaceData.fileName == "NightElf")
+            A_Admin.AdvanceTime(4)
+            assert(type(frame.createdModelIndices[29405]) == "number")
+        "#).unwrap();
+        assert!(used() >= 1);
+        click_character_create_forward(&env);
+        env.exec(r#"
+            A_Admin.AdvanceTime(0.1)
+            assert(next(CharacterCreateFrame.RaceAndClassFrame.createdModelIndices) == nil)
+        "#).unwrap();
+        assert_eq!(used(), 0);
+        assert_no_new_character_create_lua_errors(&env, errors_before);
+    }
+}
+
 #[test]
 #[cfg(all(feature = "optional-tests", feature = "client-retail"))]
 fn retail_character_creation_default_starting_zone_reaches_customize_screen() {

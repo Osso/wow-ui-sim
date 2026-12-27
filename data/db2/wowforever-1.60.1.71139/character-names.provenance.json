@@ -1,0 +1,14 @@
+{
+  "table": "NameGen",
+  "fdid": 1122117,
+  "builds": [
+    "1.60.1.71139"
+  ],
+  "sha256": "c0eb73144f7fb8b1d7c23cb34d32c87d483fb6383e5d8ffaec38a2f647fcf588",
+  "generator": "tools/gen_character_names.py",
+  "rows": {
+    "first": 1593,
+    "surnames": 1144
+  },
+  "note": "The table comes from the installed client of the named build, not from the pinned data build of the other tables of this client. Name type 0 is \"first\", 1 is \"surnames\"."
+}

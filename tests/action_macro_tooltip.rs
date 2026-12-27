@@ -173,15 +173,21 @@ const MOUNT_MACRO_HELPERS: &str = r##"
 fn a_collected_mount_is_a_known_spell_name() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(MOUNT_MACRO_HELPERS).unwrap();
+    env.exec(if cfg!(feature = "client-wowforever") {
+        "MISSING = 69"
+    } else {
+        "MISSING = 1039"
+    })
+    .unwrap();
     env.exec(
         r##"
         local horse, horseSpell, hasHorse = Mount(6)
-        local brutosaur, _, hasBrutosaur = Mount(1039)
-        assert(hasHorse and not hasBrutosaur, horse .. ", " .. brutosaur)
+        local missing, _, hasMissing = Mount(MISSING)
+        assert(hasHorse and not hasMissing, horse .. ", " .. missing)
         -- The value of a mount is the zero-based slot.
         Expect(horse, 200, "MOUNT")
         Expect("!" .. horse:lower() .. "()", 200, "MOUNT")
-        Expect(brutosaur, id, "")
+        Expect(missing, id, "")
         assert(not C_SpellBook.IsSpellInSpellBook(horseSpell))
         A_Admin.UncollectMount(6)
         Expect(horse, id, "")

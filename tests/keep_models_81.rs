@@ -400,6 +400,8 @@ end
 fn supply_mount_lore(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
     for mount in sim.world.mounts.iter_mut() {
+        // The seeded rows of this client have no source text.
+        mount.source_text = format!("Fixture source {}", mount.mount_id);
         if mount.mount_id == 91 {
             mount.lore_text =
                 "Prized by horse breeders for their discipline and steadfastness.".to_owned();

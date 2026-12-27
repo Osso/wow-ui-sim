@@ -21,6 +21,8 @@ end
 local useRetailEventDisplayInfo =
     rawget(_G, "__wow_event_scheduler_retail_display_info") == true
 rawset(_G, "__wow_event_scheduler_retail_display_info", nil)
+local startsWithoutEvents = rawget(_G, "__wow_event_scheduler_without_events") == true
+rawset(_G, "__wow_event_scheduler_without_events", nil)
 
 local function EventSchedulerDisplayInfo()
     if not useRetailEventDisplayInfo then
@@ -44,6 +46,9 @@ end
 
 -- INFERRED: retain simulator demo events, not live server records.
 local function EventSchedulerSeedState()
+    if startsWithoutEvents then
+        return { suppressDisplay = false, ongoingEvents = {}, scheduledEvents = {}, reminders = {} }
+    end
     local now = time()
     return {
         canShowEvents = nil,
@@ -192,6 +197,10 @@ end
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.uses_retail_model() {
         lua.exec("rawset(_G, '__wow_event_scheduler_retail_display_info', true)")?;
+    }
+    // The demo events are Retail events; no WoW Forever table has them.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        lua.exec("rawset(_G, '__wow_event_scheduler_without_events', true)")?;
     }
     lua.exec(EVENT_SCHEDULER_STATE_LUA)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

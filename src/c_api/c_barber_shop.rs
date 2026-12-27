@@ -10,7 +10,7 @@
 //! Event semantics:
 //! - `Cancel()` → fires `BARBER_SHOP_RESULT(false)` so the addon's
 //!   close path treats the cancel as a non-success.
-//! - `ApplyCustomizationChoices()` → folds preview choices, fires
+//! - `ApplyCustomizationChoices()` → keeps a previewed look, fires
 //!   `BARBER_SHOP_RESULT(true)` then `BARBER_SHOP_APPEARANCE_APPLIED`,
 //!   returns `true`.
 //! - `SetCustomizationChoice` → fires `BARBER_SHOP_COST_UPDATE` (drives
@@ -195,7 +195,7 @@ fn reset_customization_choices(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.barber_shop.choices.clear();
-        sim.barber_shop.preview_choices.clear();
+        sim.barber_shop.preview = None;
         sim.barber_shop.has_changes = false;
         sim.barber_shop.discard_styles();
     }
@@ -206,10 +206,7 @@ fn reset_customization_choices(state: &mut LuaState) -> LuaResult<u32> {
 fn apply_customization_choices(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
-        let preview = std::mem::take(&mut sim.barber_shop.preview_choices);
-        for (option_id, choice_id) in preview {
-            sim.barber_shop.choices.insert(option_id, choice_id);
-        }
+        sim.barber_shop.preview = None;
         sim.barber_shop.has_changes = false;
         sim.barber_shop.keep_styles();
         if let Some(sex) = sim.barber_shop.selected_sex.take() {
@@ -234,15 +231,19 @@ fn has_any_changes(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use super::c_character_creation_customizations::barber as client_catalog;
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[path = "c_barber_shop/no_client_catalog.rs"]
+mod client_catalog;
+
 fn get_available_customizations(state: &mut LuaState) -> LuaResult<u32> {
     let Some(categories) = borrow_state(state)?
         .barber_shop
         .available_customizations
         .clone()
     else {
-        // VERIFIED (retail-ui85 answer:5): fill failure returns ZERO
-        // Lua values (not nil).
-        return Ok(0);
+        return client_catalog::publish(state);
     };
     let table_val = create_table(state);
     let Val::Table(table_ref) = table_val else {
@@ -257,55 +258,69 @@ fn get_available_customizations(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_customization_choice(state: &mut LuaState) -> LuaResult<u32> {
-    let option_id = i32::from_stack(state, 1)?;
-    let choice_id = i32::from_stack(state, 2)?;
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.barber_shop.choices.insert(option_id, choice_id);
-        sim.barber_shop.has_changes = true;
+    let target = (i32::from_stack(state, 1)?, i32::from_stack(state, 2)?);
+    drop_preview_for(state, target)?;
+    if choose(state, target, true)? {
+        borrow_state_mut(state)?.barber_shop.has_changes = true;
     }
     dispatch_event_now(state, "BARBER_SHOP_COST_UPDATE", &[])?;
     Ok(0)
 }
 
+/// The preview of the same choice becomes permanent; another one is restored first.
+fn drop_preview_for(state: &mut LuaState, target: (i32, i32)) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let barber = &mut sim.barber_shop;
+    if barber
+        .preview
+        .as_ref()
+        .is_some_and(|preview| preview.0 == target)
+    {
+        barber.preview = None;
+    }
+    barber.restore_preview();
+    Ok(())
+}
+
+fn choose(state: &mut LuaState, target: (i32, i32), by_player: bool) -> LuaResult<bool> {
+    if let Some(chosen) = client_catalog::choose(state, target, by_player)? {
+        return Ok(chosen);
+    }
+    let mut sim = borrow_state_mut(state)?;
+    sim.barber_shop.choices.insert(target.0, target.1);
+    Ok(true)
+}
+
 fn clear_preview_choices(state: &mut LuaState) -> LuaResult<u32> {
     let clear_saved = bool::from_stack(state, 1).unwrap_or(false);
-    let mut sim = borrow_state_mut(state)?;
-    sim.barber_shop.preview_choices.clear();
+    borrow_state_mut(state)?.barber_shop.restore_preview();
     if clear_saved {
-        sim.barber_shop.choices.clear();
-        sim.barber_shop.has_changes = false;
+        client_catalog::forget_choices(state)?;
     }
     Ok(0)
 }
 
 fn preview_customization_choice(state: &mut LuaState) -> LuaResult<u32> {
-    let option_id = i32::from_stack(state, 1)?;
-    let choice_id = i32::from_stack(state, 2)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.barber_shop.preview_choices.insert(option_id, choice_id);
+    let target = (i32::from_stack(state, 1)?, i32::from_stack(state, 2)?);
+    borrow_state_mut(state)?.barber_shop.restore_preview();
+    let before = borrow_state(state)?.barber_shop.choices.clone();
+    choose(state, target, false)?;
+    borrow_state_mut(state)?.barber_shop.preview = Some((target, before));
     Ok(0)
 }
 
 fn mark_customization_choice_as_seen(state: &mut LuaState) -> LuaResult<u32> {
     let choice_id = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .barber_shop
-        .seen_choices
-        .insert(choice_id);
-    Ok(0)
+    client_catalog::mark_choice_seen(state, choice_id)
 }
 
 fn mark_customization_option_as_seen(state: &mut LuaState) -> LuaResult<u32> {
     let option_id = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .barber_shop
-        .seen_options
-        .insert(option_id);
-    Ok(0)
+    client_catalog::mark_option_seen(state, option_id)
 }
 
-fn save_seen_choices(_state: &mut LuaState) -> LuaResult<u32> {
+fn save_seen_choices(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.barber_shop.save_marked_choices();
     Ok(0)
 }
 
@@ -371,6 +386,7 @@ fn set_camera_distance_offset(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn randomize_customization_choices(state: &mut LuaState) -> LuaResult<u32> {
+    client_catalog::randomize(state)?;
     dispatch_event_now(state, "BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE", &[])?;
     Ok(0)
 }

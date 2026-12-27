@@ -5,13 +5,16 @@
 
 mod allied_races;
 mod empower;
+mod forever_auras;
 
 pub(crate) use allied_races::supports_model_scene;
 pub use allied_races::{default_allied_races, default_model_scenes};
 pub use empower::EmpowerTiming;
+pub(crate) use forever_auras::target_debuffs as forever_target_debuffs;
 
 use crate::c_api::c_major_factions::FactionFontColor;
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::{MajorFactionData, RenownLevelInfo};
 use sim_data_profile::spell_table::{self, SpellFlag};
 use std::collections::{HashMap, HashSet};
@@ -700,9 +703,15 @@ fn make_default_party_member(
 /// - 2 (party3): buff + debuff
 /// - 3+ (party4): neither
 fn default_party_auras(i: usize) -> (Vec<AuraInfo>, Vec<AuraInfo>) {
-    // Spell: Power Word: Fortitude (buff), Weakened Armor (debuff)
-    let buff = make_party_buff("Power Word: Fortitude", 21562, 135987, "player", 1);
-    let debuff = make_party_debuff("Weakened Armor", 113746, 136127, "target", 2);
+    let [buff, debuff] = match ACTIVE {
+        ClientProfile::WowForever => forever_auras::party_auras(),
+        _ => [
+            ("Power Word: Fortitude", 21562, 135987),
+            ("Weakened Armor", 113746, 136127),
+        ],
+    };
+    let buff = make_party_buff(buff.0, buff.1, buff.2, "player", 1);
+    let debuff = make_party_debuff(debuff.0, debuff.1, debuff.2, "target", 2);
     match i {
         0 => (vec![buff], vec![]),
         1 => (vec![], vec![debuff]),
@@ -760,8 +769,10 @@ pub fn tick_party_health(
     changed
 }
 
-/// Buff pool: (name, spell_id, icon_file_id, duration_secs, source_unit, can_apply_aura).
-const BUFF_POOL: &[(&'static str, i32, i32, f64, &str, bool)] = &[
+/// (name, spell_id, icon_file_id, duration_secs, source_unit, can_apply_aura)
+type PoolBuff = (&'static str, i32, i32, f64, &'static str, bool);
+
+const BUFF_POOL: &[PoolBuff] = &[
     (
         "Power Word: Fortitude",
         21562,
@@ -784,6 +795,13 @@ const BUFF_POOL: &[(&'static str, i32, i32, f64, &str, bool)] = &[
     ("Well Fed", 104280, 136000, 3600.0, "player", false),
 ];
 
+fn buff_pool() -> Vec<PoolBuff> {
+    match ACTIVE {
+        ClientProfile::WowForever => forever_auras::buff_pool(),
+        _ => BUFF_POOL.to_vec(),
+    }
+}
+
 /// Pick random buffs from the pool (disabled by WOW_SIM_NO_BUFFS=1).
 pub fn default_player_buffs() -> Vec<AuraInfo> {
     if std::env::var("WOW_SIM_NO_BUFFS").is_ok() {
@@ -794,7 +812,8 @@ pub fn default_player_buffs() -> Vec<AuraInfo> {
         .map(|d| d.subsec_nanos() as usize)
         .unwrap_or(0);
     let count = 4 + (nanos % 3); // 4, 5, or 6 buffs
-    let mut indices: Vec<usize> = (0..BUFF_POOL.len()).collect();
+    let pool = buff_pool();
+    let mut indices: Vec<usize> = (0..pool.len()).collect();
     // Simple shuffle using nanos
     for i in (1..indices.len()).rev() {
         let j = (nanos.wrapping_mul(i + 7)) % (i + 1);
@@ -802,7 +821,7 @@ pub fn default_player_buffs() -> Vec<AuraInfo> {
     }
     indices.truncate(count);
     indices.sort();
-    build_auras_from_indices(&indices)
+    build_auras_from_indices(&pool, &indices)
 }
 
 /// Build AuraInfo vec from selected pool indices.
@@ -810,15 +829,15 @@ pub fn default_player_buffs() -> Vec<AuraInfo> {
 /// `expiration_time` is the absolute GetTime() value when the buff expires.
 /// Since GetTime() starts near 0 at startup, this equals the duration itself.
 /// Permanent buffs (duration == 0) have expiration_time == 0.
-fn build_auras_from_indices(indices: &[usize]) -> Vec<AuraInfo> {
+fn build_auras_from_indices(pool: &[PoolBuff], indices: &[usize]) -> Vec<AuraInfo> {
     indices
         .iter()
         .enumerate()
-        .map(|(index, &pool_idx)| build_pool_aura(index, BUFF_POOL[pool_idx]))
+        .map(|(index, &pool_idx)| build_pool_aura(index, pool[pool_idx]))
         .collect()
 }
 
-fn build_pool_aura(index: usize, entry: (&str, i32, i32, f64, &str, bool)) -> AuraInfo {
+fn build_pool_aura(index: usize, entry: PoolBuff) -> AuraInfo {
     let (name, spell_id, icon, duration, source, can_apply) = entry;
     // GetTime() ≈ 0 at init, so expiration = 0 + duration = duration.
     let expiration_time = if duration > 0.0 { duration } else { 0.0 };
@@ -856,6 +875,9 @@ fn build_pool_aura(index: usize, entry: (&str, i32, i32, f64, &str, bool)) -> Au
 /// - 2570 Hallowfall Arathi
 /// - 2594 The Assembly of the Deeps
 /// - 2600 The Severed Threads
+///
+/// The Faction table of WoW Forever has none of them, so that client starts with none here;
+/// its legacy track is added by `c_major_factions::legacy_track`.
 pub fn default_major_factions() -> HashMap<i64, MajorFactionData> {
     let rows = default_major_faction_rows();
     rows.iter()
@@ -899,6 +921,9 @@ impl MajorFactionRow {
 }
 
 fn default_major_faction_rows() -> Vec<MajorFactionRow> {
+    if ACTIVE == ClientProfile::WowForever {
+        return Vec::new();
+    }
     [
         (2710, "Silvermoon Court", 11, "light"),
         (2696, "Amani Tribe", 11, "sky"),
@@ -923,7 +948,7 @@ fn default_major_faction_rows() -> Vec<MajorFactionRow> {
 
 fn default_faction_font_color(faction_id: i64) -> Option<FactionFontColor> {
     // UNKNOWN: Forever display-to-color mapping; do not borrow Retail rows.
-    if !crate::client_profile::ACTIVE.uses_retail_model() {
+    if !ACTIVE.uses_retail_model() {
         return None;
     }
     #[cfg(not(feature = "client-ptr"))]
@@ -948,7 +973,7 @@ fn default_faction_font_color(faction_id: i64) -> Option<FactionFontColor> {
 /// flags are not yet driven by any panel we render.
 pub fn default_major_faction_renown_levels() -> HashMap<i64, Vec<RenownLevelInfo>> {
     let mut map = HashMap::new();
-    for &faction_id in &[2710i64, 2696, 2704, 2699, 2590, 2570, 2594, 2600] {
+    for MajorFactionRow { faction_id, .. } in default_major_faction_rows() {
         let levels = (1..=20)
             .map(|level| RenownLevelInfo {
                 faction_id,

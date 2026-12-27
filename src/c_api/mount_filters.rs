@@ -96,6 +96,11 @@ impl MountFilters {
     pub fn source(&self, index: i32) -> bool {
         self.valid_source(index) && self.sources & bit(index) != 0
     }
+    /// Whether the source filters show a mount with this source type. INFERRED: the menu has no
+    /// row for source type -1 ("no source"), so its rows cannot hide such a mount.
+    pub fn shows_source(&self, source_type: i32) -> bool {
+        source_type < 0 || self.source(Self::source_index(source_type))
+    }
     pub fn mount_type(&self, index: i32) -> bool {
         self.types & bit(index) != 0
     }

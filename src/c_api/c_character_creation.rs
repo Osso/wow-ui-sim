@@ -73,7 +73,13 @@ mod class_catalog;
 mod class_visual_requests;
 pub(crate) mod classic_glue;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+mod modern_glue;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+mod random_names;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod race_catalog;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) use race_catalog::race_id_of_file_name;
 
 /// One racial ability row and its signed DB2 comparison key.
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -300,6 +306,7 @@ fn set_creation_race(state: &mut LuaState) -> LuaResult<u32> {
     if sim.character_create_selected_race_id != id {
         sim.character_create_viewing_altered_form = false;
         sim.character_create_selected_race_id = id;
+        sim.character_creation.aux_models.clear();
     }
     Ok(0)
 }
@@ -324,12 +331,15 @@ fn register_class_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<(
 fn set_creation_class(state: &mut LuaState) -> LuaResult<u32> {
     let requested = stack_val(state, 1);
     let catalog = LuaApiMut::get_global_val(state, "__wow_character_create_classes");
-    let row = find_creation_catalog_row(state, catalog, "classID", requested)
-        .unwrap_or_else(|| catalog_row(state, catalog, 1));
+    let accepted = find_creation_catalog_row(state, catalog, "classID", requested);
+    let row = accepted.unwrap_or_else(|| catalog_row(state, catalog, 1));
     let id = creation_catalog_id(state, row, "classID")?;
     let has_altered_model = selected_race_has_altered_model_value(state)?;
     let mut sim = borrow_state_mut(state)?;
     sim.character_create_selected_class_id = id;
+    if accepted.is_some() {
+        sim.character_creation.aux_models.clear();
+    }
     if !has_altered_model {
         sim.character_create_viewing_altered_form = false;
     }
@@ -394,6 +404,7 @@ fn set_creation_sex(state: &mut LuaState) -> LuaResult<u32> {
     let has_altered_model = selected_race_has_altered_model_value(state)?;
     let mut sim = borrow_state_mut(state)?;
     sim.character_create_selected_sex = sex;
+    sim.character_creation.aux_models.clear();
     if !has_altered_model {
         sim.character_create_viewing_altered_form = false;
     }
@@ -665,6 +676,8 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     #[cfg(feature = "retail-12-1-5")]
     class_visual_requests::update_registration(state, namespace, is_glue)?;
     update_retail_and_forever_registration(state, namespace, is_glue)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    modern_glue::update_registration(state, namespace, is_glue)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     update_glue_race_lookup_registration(state, namespace, is_glue)?;
     update_creation_policy_registration(state, namespace, is_glue)?;

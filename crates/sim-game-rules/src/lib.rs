@@ -6,7 +6,7 @@ mod lobby;
 mod ptr_rules;
 
 pub use display::{GameModeDisplayState, GameModeRow};
-pub use forever_rules::{FOREVER_GAME_RULES, forever_accepts_rule_id};
+pub use forever_rules::{ENCOUNTER_JOURNAL_DISABLED, FOREVER_GAME_RULES, forever_accepts_rule_id};
 pub use lobby::LobbyQueue;
 pub use ptr_rules::PTR_GAME_RULES;
 use std::collections::HashMap;
@@ -87,7 +87,7 @@ impl Default for GameRulesState {
             glue_screen_name: DEFAULT_GLUE_SCREEN.into(),
             display: Default::default(),
             rule_set_marker: 0,
-            rules: HashMap::new(),
+            rules: starting_rules(),
             #[cfg(feature = "retail-12-1-5")]
             non_integer_rule_ids: Default::default(),
             hardcore_active: false,
@@ -106,6 +106,21 @@ impl Default for GameRulesState {
             classic_experience_observed: None,
         }
     }
+}
+
+/// The rules that the simulated server has sent at the start. The client has no default list
+/// (item 352), so each entry is a scenario value.
+///
+/// Forever: the Encounter Journal is disabled. INFERRED, not proved: the TOC of
+/// `Blizzard_EncounterJournal` does not load on Forever, but the Camelot micro menu lists the
+/// journal button unless this rule is active. `C_GameRules.IsGameRuleActive(42)` on a real
+/// client closes this.
+fn starting_rules() -> HashMap<GameRuleKey, GameRuleValue> {
+    if !cfg!(feature = "client-wowforever") {
+        return HashMap::new();
+    }
+    let journal_disabled = GameRuleKey::Id(ENCOUNTER_JOURNAL_DISABLED);
+    HashMap::from([(journal_disabled, GameRuleValue::from_number(1.0))])
 }
 
 /// A single `C_GameRules` rule value. Stored as all three interpretations
@@ -247,6 +262,17 @@ mod tests {
         rules.set_active_game_mode(WOWHACK, None, true);
         assert!(!rules.is_plunderstorm());
         assert!(rules.is_wowhack());
+    }
+
+    #[test]
+    fn only_forever_starts_with_the_journal_disabled() {
+        let mut state = GameRulesState::default();
+        let journal = GameRuleKey::Id(ENCOUNTER_JOURNAL_DISABLED);
+        let is_forever = cfg!(feature = "client-wowforever");
+        assert_eq!(state.rule_is_active(&journal), is_forever);
+        assert_eq!(state.rules.len(), usize::from(is_forever));
+        state.set_rule(journal.clone(), None);
+        assert!(!state.rule_is_active(&journal));
     }
 
     #[test]
