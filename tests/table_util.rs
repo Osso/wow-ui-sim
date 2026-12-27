@@ -94,6 +94,7 @@ fn frozen_addon_namespace_does_not_freeze_callback_state_or_later_addons() {
 }
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn table_count_counts_all_non_nil_entries() {
     let env = env();
@@ -118,6 +119,7 @@ fn table_count_counts_all_non_nil_entries() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn table_count_rejects_non_tables() {
     let env = env();
@@ -126,6 +128,28 @@ fn table_count_rejects_non_tables() {
         !ok,
         "R28: table.count requires a table on Forever, Retail, and PTR"
     );
+}
+
+/// All non-nil entries, the entries with a whole-number key from 1, and the highest such key.
+/// VERIFIED for Mists, INFERRED for Era and Anniversary (clean room 358).
+#[cfg(classic_client_api)]
+#[test]
+fn table_count_gives_three_numbers_on_classic_clients() {
+    env()
+        .exec(
+            r##"
+            local function check(entries, total, array, highest)
+                assert(select("#", table.count(entries)) == 3)
+                local a, b, c = table.count(entries)
+                assert(a == total and b == array and c == highest, a .. " " .. b .. " " .. c)
+            end
+            check({ "first", "second", [4] = "fourth", rank = "leader" }, 4, 3, 4)
+            check({ [1] = 1, [1000] = 1 }, 2, 2, 1000)
+            check({ [0] = 1, [-1] = 1, [1.5] = 1 }, 3, 0, 0)
+            assert(select("#", table.count("x")) == 0, "no error and no value for a string")
+            "##,
+        )
+        .unwrap();
 }
 
 #[test]
@@ -148,7 +172,7 @@ fn table_count_errors_for_missing_argument() {
 fn table_util_find_indexed_mismatch_is_retired() {
     let env = env();
     let absent: bool = env
-        .eval("return rawget(C_TableUtil, 'FindIndexedMismatch') == nil and C_TableUtil.FindIndexedMismatch == nil")
+        .eval("return C_TableUtil == nil or C_TableUtil.FindIndexedMismatch == nil")
         .unwrap();
     assert!(absent);
 }

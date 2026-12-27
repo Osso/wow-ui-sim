@@ -1368,7 +1368,7 @@ mod tests {
             "Deals damage for ."
         );
         assert_eq!(
-            resolve_text(&sim, 78, "Blasts within $A2 yds for $s2.", 0),
+            resolve_text(&sim, 79, "Blasts within $A2 yds for $s2.", 0),
             "Blasts within yds for ."
         );
         assert_eq!(
@@ -1489,11 +1489,11 @@ mod tests {
     #[test]
     fn marked_amounts_of_the_generated_texts_are_formatted() {
         let sim = SimState::default();
-        sim.cvars.set_temporary("breakUpLargeNumbers", "1");
         // Wrath does not have this CVar.
         let health = if cfg!(feature = "client-wrath") {
             "14000"
         } else {
+            sim.cvars.set_temporary("breakUpLargeNumbers", "1");
             "14,000"
         };
         let text = "Restores ${14000} health and ${280:360} mana, 1500 times, by ${5/2}.1%.";

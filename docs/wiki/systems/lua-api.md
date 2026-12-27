@@ -1032,8 +1032,8 @@ inputs, then publishes 1-based `orderIndex` values per list. R79b/R79c answers o
 lt-a912 (#305/#314/#319) verify sorting, numbering and input-order ties for at most
 32 records. Larger lists use no extra tie-breaker; their exact tie order and the
 native depth-limit fallback are not modeled. Choice ordering and the collector
-remain unknown. Unseeded calls still use the unchanged temporary provider, so
-this does not unblock the real Create-button test. Icons enter after the gated
+rules remain unknown. Unseeded calls use the DB2 category projection of the
+client (Retail, PTR, Forever). Icons enter after the gated
 lookup, and `currentChoiceIndex` is not assumed to select the first match.
 
 Sources: [character-creation spec](../../specs/character-creation-submit.md#r79br79c-host-finalizer-305-314-319),
@@ -1057,9 +1057,8 @@ return/default policy remains a separate inference. R83b/R83c verify the shared
 signed32 setter, 0..100 clamp, and changed-only custom-marker clearing. PTR
 setter installation and ordinary zero returns/non-boolean optional truthiness
 remain in a separate droppable inferred registration, replacing only its old
-zoom no-op. Camera profile/model rendering effects remain unmodeled. The
-unseeded customization collector is unchanged pending native evidence, so
-camera API progress is not a claim of end-to-end character creation success.
+zoom no-op. Camera profile/model rendering effects remain unmodeled. Camera
+API progress is not a claim of end-to-end character creation success.
 
 
 ## Host category camera zoom (R83d)

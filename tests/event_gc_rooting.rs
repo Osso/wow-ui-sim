@@ -5,7 +5,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn native_aura_event_payload_survives_collection_in_error_handler() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         errors = 0
         deliveries = 0
         seterrorhandler(function()
@@ -23,7 +24,9 @@ fn native_aura_event_payload_survives_collection_in_error_handler() {
         end)
         A_Admin.AddBuff(19750, 'Audit Aura', 136243, 60, 1)
         assert(deliveries == 1 and errors == 1)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -38,7 +41,8 @@ fn loader_event_payload_survives_collection_in_error_handler() {
 
 fn assert_host_event_payload(loader: bool) {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         errors = 0
         deliveries = 0
         seterrorhandler(function()
@@ -55,11 +59,17 @@ fn assert_host_event_payload(loader: bool) {
             assert(info.marker == 41 and info.child.text == 'audit-child')
             deliveries = deliveries + 1
         end)
-    "#).unwrap();
-    let payload: Val = env.eval("return {marker=41, child={text='audit-child'}}").unwrap();
+    "#,
+    )
+    .unwrap();
+    let payload: Val = env
+        .eval("return {marker=41, child={text='audit-child'}}")
+        .unwrap();
     let args = [env.lua_string("audit-unit"), payload];
     if loader {
-        env.loader_env().fire_event_with_args("UNIT_AURA", &args).unwrap();
+        env.loader_env()
+            .fire_event_with_args("UNIT_AURA", &args)
+            .unwrap();
     } else {
         env.fire_event_with_args("UNIT_AURA", &args).unwrap();
     }
@@ -84,9 +94,9 @@ fn power_arguments_survive_a_collection_between_two_events() {
             token = nil
             collectgarbage('collect')
         end)
-        A_Admin.SetPlayerPower(40, 100, 6)
+        A_Admin.SetPlayerPower(40, 100, 4)
         assert(#deliveries == 2, #deliveries)
-        for _, text in ipairs(deliveries) do assert(text == 'RUNIC_|POWER', text) end
+        for _, text in ipairs(deliveries) do assert(text == 'COMBO_|POINTS', text) end
     "#,
     )
     .unwrap();
@@ -196,6 +206,8 @@ fn cursor_script_of_a_spell_book_pickup_survives_a_collection_in_the_precall() {
 }
 
 /// The first callback removes the second one, whose entry then has no other reference.
+/// Non-native names, visible on Wrath only through the hand-written filter.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn later_callbacks_survive_a_collection_in_the_first_callback() {
     for (event, action) in [
@@ -227,6 +239,8 @@ fn later_callbacks_survive_a_collection_in_the_first_callback() {
 }
 
 /// The text has two parts: the full text as a constant would itself stay alive.
+/// Non-native names, visible on Wrath only through the hand-written filter.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn default_selection_text_survives_a_collection_in_the_selection_function() {
     let env = collecting_env();
@@ -258,6 +272,8 @@ fn default_selection_text_survives_a_collection_in_the_selection_function() {
     .unwrap();
 }
 
+/// Non-native names, visible on Wrath only through the hand-written filter.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn later_timers_survive_a_collection_in_the_first_timer() {
     let env = collecting_env();
@@ -284,6 +300,8 @@ fn later_timers_survive_a_collection_in_the_first_timer() {
     assert_eq!(runs, 3);
 }
 
+/// Non-native names, visible on Wrath only through the hand-written filter.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn later_display_callbacks_survive_a_collection_in_the_first_callback() {
     let env = collecting_env();

@@ -25,7 +25,7 @@ end
 "#;
 
 #[cfg(trade_skill_ui_api)]
-const ABANDON_LUA: &str = if cfg!(feature = "client-wowforever") {
+const ABANDON_LUA: &str = if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
     "AbandonProfession = C_SkillInfo.AbandonSkill"
 } else {
     "AbandonProfession = AbandonSkill"

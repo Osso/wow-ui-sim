@@ -1,7 +1,8 @@
-//! The known spell that the text of a macro names on Retail, PTR and Forever (clean room
-//! answer 243 sections 4 and 5).
+//! The known spell that a text names on Retail, PTR and Forever, in a macro and in a spell query
+//! (clean room answers 243 sections 4 and 5, and 363).
 
-use crate::c_api::c_spell::{effective_player_spell, has_passive_attribute};
+use crate::c_api::c_spell::has_passive_attribute;
+use crate::c_api::spell_base::player_base_spell;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::spellbook_data::{
     known_name_spells, player_catalogue, player_knows_spell, spell_metadata,
@@ -106,7 +107,7 @@ fn sort_number(subtext: &str) -> u32 {
 }
 
 /// The first spell of the name without a subtext, else the first spell of the name. PTR and
-/// Forever first look for a spell that passes [`has_known_override`] (VERIFIED code).
+/// Forever first look for a spell that passes [`has_known_base`].
 fn find_by_name(sim: &SimState, spells: &[KnownSpell], name: &str) -> Option<u32> {
     let name = name.to_lowercase();
     let mut named = spells
@@ -118,18 +119,18 @@ fn find_by_name(sim: &SimState, spells: &[KnownSpell], name: &str) -> Option<u32
         .find(|spell| spell.subtext.is_empty())
         .or_else(|| {
             cfg!(ptr_forever_api)
-                .then(|| named.find(|spell| has_known_override(sim, spell.id)))
+                .then(|| named.find(|spell| has_known_base(sim, spell.id)))
                 .flatten()
         })
         .or(first)
         .map(|spell| spell.id)
 }
 
-/// True without an active override. INFERRED: the set in which the client looks for the
-/// override is the known-spell set.
-fn has_known_override(sim: &SimState, spell_id: u32) -> bool {
-    let effective = effective_player_spell(sim, spell_id);
-    effective == spell_id || player_knows_spell(sim, effective)
+/// VERIFIED (answer 363): a spell that is an override of another spell needs a known base. A spell
+/// that only has an override is not tested.
+fn has_known_base(sim: &SimState, spell_id: u32) -> bool {
+    let base = player_base_spell(sim, spell_id);
+    base == spell_id || player_knows_spell(sim, base)
 }
 
 fn find_by_subtext(spells: &[KnownSpell], name: &str, subtext: &str) -> Option<u32> {

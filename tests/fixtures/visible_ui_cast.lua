@@ -1,6 +1,7 @@
 TargetUnit('player')
 A_Admin.SetPlayerHealth(350, 650)
 for _, name in ipairs({'Flash of Light', secondSpell}) do
+    TargetUnit(name == 'Redemption' and 'party1' or 'player')
     submit('/cast ' .. name)
     assert(UnitCastingInfo('player') == name, 'not casting ' .. name)
     local spellId = select(9, UnitCastingInfo('player'))

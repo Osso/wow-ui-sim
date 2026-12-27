@@ -207,12 +207,7 @@ pub mod instanced_identity;
 pub mod interaction_dialogs;
 pub(crate) mod item_dialogs;
 pub mod item_legacy;
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-wowforever"
-))]
+#[cfg(classic_client_api)]
 pub(crate) mod known_spell_names;
 pub(crate) mod legacy_auction;
 #[cfg(feature = "client-wrath")]

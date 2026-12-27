@@ -383,6 +383,8 @@ fn mounted_env_with_action() -> WowLuaEnv {
                 C_MountJournal.Pickup(index)
             end
         end
+        -- PTR puts a replaced action on the cursor.
+        A_Admin.ClearActionSlot(1)
         PlaceAction(1)
         assert(HasAction(1) and GetCursorInfo() == nil)
         wipeEvents()

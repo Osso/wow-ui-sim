@@ -120,7 +120,7 @@ fn forever_gamepad_cvar_defaults_drive_vendor_mapping_and_events() {
             {"GamepadStanceBarOverride", "3", "GAMEPAD_STANCE_BAR_OVERRIDE_CHANGED"},
         }) do
             local name, default, event = unpack(entry)
-            assert(GetCVar(name) == default, name .. " current")
+            assert(GetCVar(name) == default, name .. " current: " .. tostring(GetCVar(name)))
             assert(C_CVar.GetCVarDefault(name) == default, name .. " default")
             local anchor = CreateFrame("Frame")
             local alternate = CreateFrame("Frame")
