@@ -248,8 +248,11 @@ class SpellText:
         """Whether the client shows 0 because the spell does not have the effect (INFERRED, answer 327,
         A6). False for a spell that the tables do not have, or have for another difficulty only: its amount is
         not known."""
-        known = spell in self.spells and self.effect_counts.get(spell) != 0
-        return known and (spell, place) not in self.effects
+        return self.has_effects(spell) and (spell, place) not in self.effects
+
+    def has_effects(self, spell):
+        """Whether the effects of the spell are known. A spell can have none."""
+        return spell in self.spells and self.effect_counts.get(spell) != 0
 
     def points(self, spell, index):
         effect = self.effects.get((spell, index))

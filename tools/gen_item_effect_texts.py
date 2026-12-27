@@ -29,6 +29,7 @@ from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
 from raw_spell_texts import raw_texts, replaced_texts
 from spell_amounts import EXTRA_TICK, POWER_COEFFICIENTS, SpellAmounts, has, single
+from spell_areas import SpellAreas
 from spell_conditions import MARK, Variables, mark_conditions, variants
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,8 +38,8 @@ ROW = re.compile(r"^\s*\((\d+), (\d+), (-?\d+), (-?\d+), (\d+)\)", re.M)
 LEARN = 6
 # SpellEffect.Effect: create item, create trade skill item, craft item.
 CREATES_ITEM = {"24", "157", "288"}
-# VERIFIED (answers 317, 319): the period in milliseconds of `$o` and `$t` for a row without one, on Retail, Forever
-# and Mists. INFERRED on the other clients.
+# VERIFIED (answers 317, 319, 366): the period in milliseconds of `$o` and `$t` for a row without one, on Retail,
+# Forever and Mists. INFERRED on the other clients, and for `$t` of an effect that the spell does not have.
 MODERN_CLIENTS = {"retail", "ptr", "wowforever"}
 DEFAULT_PERIODS = {True: 5200, False: 5000}
 # VERIFIED (answer 360, c): `$s` and `$o` with a spread show the average. On PTR and Forever a setting selects
@@ -49,8 +50,9 @@ EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
 AMOUNTS = set("smoSMO")
 # UNKNOWN: the mastery of the player. Such an amount is 0 in the tables; the variables of the spell name it.
 MASTERY_AMOUNT = "amount from the mastery of the player"
-# A token of a raw text that needs the row of an effect: an amount, an amount of an aura or, on Forever, a period.
-RAW_AMOUNT = re.compile(r"\$(\d*)(signw|[smoSMOwWt])(\d{0,2})")
+RADII = {"a", "A", "rad", "RAD"}
+# A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period or a radius.
+RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smoSMOwW]|[taA](?![A-Za-z]))(\d{0,2})")
 # An amount that depends on the player or on the item: see spell_amounts.py.
 LEVEL_AMOUNT = r"\$#\d+[smoSMO]"
 # The attack power, the spell power, the agility, the stamina or the level in `${...}`; the resolver has the value.
@@ -92,7 +94,7 @@ class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbqeirSDMAOTU])" + SpellText.INDEX
+        r"\$(?:([*/])(\d+);)?(\d*)(rad|RAD|[smoatdhnuxbqeirSDMAOTU])" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spelldesc(\d+)")
     # INFERRED: the spell in `$104316lWild Imp:Wild Imps;` has no effect on the plural.
@@ -103,6 +105,7 @@ class EffectText(SpellText):
         self.tables = tables
         self.doubts = set()
         self.depth = 0
+        self.areas = SpellAreas(tables)
         self.default_period = DEFAULT_PERIODS[tables.client in MODERN_CLIENTS]
         self.shows_average = tables.client in AVERAGE_CLIENTS
         has_levels = tables.client in LEVEL_CLIENTS
@@ -140,7 +143,8 @@ class EffectText(SpellText):
 
     def period(self, spell, index):
         """Milliseconds. VERIFIED (answer 319): `$t` and `$o` have the same default."""
-        return float(self.effects[(spell, index)]["EffectAuraPeriod"]) or self.default_period
+        effect = self.effects.get((spell, index))
+        return effect and float(effect["EffectAuraPeriod"]) or self.default_period
 
     def total(self, spell, index):
         """VERIFIED (answer 323): the limits of `$o` are the rounded limits of `$s` by the ticks. The
@@ -175,13 +179,14 @@ class EffectText(SpellText):
             row, column = self.ranges.get(int(misc["RangeIndex"])) if misc else None, "RangeMax_0"
         return self._plain(float(row[column])) if row and float(row[column]) else None
 
-    def radius(self, effect, columns):
-        """INFERRED from the rows: `$a` is the first radius and `$A` the second. A spell with only one of
-        them has it for both letters: 596 says "$a1 yards" and has only the second."""
-        for column in columns:
-            if row := self.radii.get(int(effect[column])):
-                return self._plain(float(row["Radius"]))
-        return None
+    def radius(self, spell, code, index):
+        """The number of `$a`, `$A`, `$rad` or `$RAD`, or none for a spell without data. VERIFIED (answer
+        366, c): an index above the effects of the spell is the first effect, and an effect without a radius has 0."""
+        place = self.amount_place(spell, index)
+        if self.has_no_amount(spell, place):
+            return 0.0
+        effect = self.effects.get((spell, place))
+        return self.areas.radius(effect, code) if effect else None
 
     def amount(self, spell, code, index):
         """The limits of `$s`, `$m`, `$M` or `$o`, before a factor. VERIFIED (answer 327, D): the client
@@ -201,23 +206,13 @@ class EffectText(SpellText):
             self.doubts.add("amount from the power of the player only")
         return limits
 
-    def period_or_radius_effect(self, spell, index):
-        """INFERRED: an index above the effects of the spell is the first effect, as for an amount (answer 327, A5)."""
-        place = index if index < self.effect_counts.get(spell, 0) else 0
-        return self.effects.get((spell, place))
-
     def effect_value(self, spell, code, index):
-        if code in "ta":
-            effect = self.period_or_radius_effect(spell, index)
-        else:
-            effect = self.effects.get((spell, index))
+        effect = self.effects.get((spell, index))
+        if code == "t" and self.has_effects(spell):
+            seconds = self.period(spell, index) / 1000
+            return (seconds, period_text(seconds))
         if effect and code == "q":
             return self._plain(float(effect["EffectMiscValue_0"]))
-        if effect and code == "t":
-            seconds = self.period(spell, int(effect["EffectIndex"])) / 1000
-            return (seconds, period_text(seconds))
-        if effect and code == "a" and self.level_amounts:
-            return self.radius(effect, ("EffectRadiusIndex_0", "EffectRadiusIndex_1"))
         if effect and code == "e":
             return self._plain(float(effect["EffectAmplitude"]))
         return super().effect_value(spell, code, index)
@@ -226,10 +221,9 @@ class EffectText(SpellText):
         """VERIFIED (answer 323): the factor changes both limits. The number for `${...}` is their
         average, with its sign and its fraction (answer 320)."""
         sign, factor, other, code, index = match.groups()
-        if code == "A" and self.level_amounts:
-            effect = self.period_or_radius_effect(int(other or spell), int(index or 1) - 1)
-            found = self.radius(effect, ("EffectRadiusIndex_1", "EffectRadiusIndex_0")) if effect else None
-            return found[1] if found else match[0]
+        if code in RADII and self.level_amounts:
+            radius = self.radius(int(other or spell), code, index)
+            return match[0] if radius is None else str(radius if numeric else int(radius))
         if code in "dD" and not numeric and self.duration(int(other or spell)) == -1 and self.level_amounts:
             return UNTIL_CANCELLED[self.tables.client]
         if code not in AMOUNTS:
@@ -272,20 +266,22 @@ class EffectText(SpellText):
         for spell, text in texts:
             for other, code, index in RAW_AMOUNT.findall(text):
                 source = int(other or spell)
-                letters[(source, self.amount_place(source, index))].add(code)
+                place = int(index or 1) - 1 if code == "t" else self.amount_place(source, index)
+                letters[(source, place)].add(code)
         for (spell, index), codes in letters.items():
             with contextlib.suppress(LookupError):
                 self.keep_raw_amount(spell, index, codes)
 
     def keep_raw_amount(self, spell, index, codes):
+        """The fields of the row that are not for an amount have the name of their token."""
+        added = {code: str(self.radius(spell, code, index + 1)) for code in sorted(codes & RADII)}
+        if "t" in codes:
+            added["t"] = f"{self.period(spell, index) / 1000:g}"
         if self.has_no_amount(spell, index):
-            self.level_amounts.keep_effect(spell, index, None, {"ticks": 1 if codes & {"o", "O"} else None})
+            self.level_amounts.keep_effect(spell, index, None, added | {"ticks": 1 if codes & {"o", "O"} else None})
         elif (points := self.points(spell, index)) is not None:
-            added = {}
             if codes & {"o", "O"} and (self.duration(spell) or 0) > 0:
                 added["ticks"] = f"{self.ticks(spell, index):.9g}"
-            if "t" in codes and self.tables.client == "wowforever":
-                added["period"] = f"{self.period(spell, index) / 1000:g}"
             self.level_amounts.keep_effect(spell, index, points, added)
 
     def amount_text(self, code, low, high):

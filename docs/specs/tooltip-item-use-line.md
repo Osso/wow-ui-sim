@@ -105,11 +105,15 @@ Retail, PTR, Forever and Mists (`tools/spell_conditions.py`):
 - [ ] A condition for a known spell (`s`) or an aura of the player (`a`), with `!`, `&` and `|`, stays in the text as `$#?s12&!a5[yes][no]`. The branch is chosen when the text is shown.
 - [ ] Each other condition (class or specialization, player condition, quest, level, faction) has the last branch (INFERRED). If another branch has a token that cannot be generated, all conditions of that text have the last branch.
 - [ ] `$<name>` is replaced by its definition in `SpellDescriptionVariables`, with its conditions.
-- [ ] `$i` is the largest number of targets, `$r` the largest range, `$a` the first radius and `$A` the second; with only one radius both letters have it (INFERRED from the rows).
+- [ ] `$i` is the largest number of targets and `$r` the largest range (INFERRED from the rows).
+- [ ] `$a` and `$A` are the second radius of the effect, or the first one if the second is 0; `$rad` is the first and `$RAD` the second. Without a radius it is 0. The text is cut to a whole number (VERIFIED, answer 366, c).
 - [ ] `${...}` can have the functions `$floor` (VERIFIED, answer 319, D3), `$ceil`, `$min`, `$max`, `$clamp`, `$gt` (1 or 0) and `$cond` (the second value if the first is not 0, else the third), in lower or upper case. INFERRED from the names: all but `$floor`.
 - [ ] A text with a function and a variable for the mastery is not generated with that part, because the mastery of the player is UNKNOWN. Gap: 17877, 34026 and 49184 of Mists and 334836 of Retail and PTR have a mastery of 0.
 - [ ] Mists: below `NerfMaxLevel` an amount has a second factor, from `NerfFactor` at level 1 to 1 at `NerfMaxLevel` (VERIFIED, answer 323, A3). The cost of the spell does not have it.
-- [ ] `$t`, `$a` and `$A` with an index above the effects of the spell are the first effect (INFERRED, as for an amount).
+- [ ] A radius with an index above the effects of the spell is of the first effect (VERIFIED, answer 366, c).
+- [ ] `$t` is of its own effect only. A period of 0 is the default period (VERIFIED, answer 366, c); an effect that the spell does not have also has the default (INFERRED).
+- [ ] An effect with an area trigger (aura 395; effects 179, 183 and 349) has the size of the area trigger: the radius of its sphere or cylinder (VERIFIED on Mists that it has its own size, answer 366, c). INFERRED: the numbers of the shapes, and a radius of the effect itself comes first. Retail 204066 has 8 yards and Forever 12766 has 6.
+- Raw texts: the row of an effect has the seconds as `t=` and the yards as `a=` or `A=`. Without a row the value is not known: Forever leaves the token out. Wrath, Era and Anniversary have no rows and show 1 for `$t` (LATER).
 - [ ] `$d` of a spell with the duration -1 is "until canceled", on Mists "until cancelled" (INFERRED from the string `SPELL_DURATION_UNTIL_CANCELLED`).
 - [ ] The spell in front of `l`, as in `$104316lWild Imp:Wild Imps;`, does not count, and two plurals behind one number both use it (INFERRED).
 - [ ] `$AGI`, `$STA` and `$pl` in `${...}` are the agility, the stamina and the level of the player (INFERRED from the names).

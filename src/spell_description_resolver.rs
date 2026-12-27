@@ -637,6 +637,7 @@ fn display_amount_token(sim: &Reader, spell_id: u32, token: &str) -> Option<(Str
 fn display_value(sim: &Reader, token: &str, value: f64) -> String {
     match variable_letter(sim, token) {
         Some('t') => amount_text::period_text(value),
+        Some('a' | 'A') => value.trunc().to_string(),
         Some('W') => format!("{value:.1}"),
         _ => format_tooltip_value(value),
     }
@@ -731,11 +732,8 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
 fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     Some(match kind {
         'd' => spell_duration_value(spell_id)?,
-        'A' => spell_radius_value(spell_id, index)?,
-        #[cfg(feature = "retail-12-1-5")]
-        'a' => retail_effects::radius(spell_id, index)?,
+        'a' | 'A' | 't' => period_or_radius(spell_id, index, kind)?,
         'x' => spell_count(spell_id, index),
-        't' => spell_tick_time_value(spell_id, index)?,
         // VERIFIED (answer 323): `$w` and `$signw` are whole, .5 away from zero, also in `${...}`.
         // They have the effect index of `$s` (R88h276).
         'w' => server_amount(sim, spell_id, index)?.abs().round(),
@@ -798,13 +796,21 @@ fn spell_duration_value(spell_id: u32) -> Option<f64> {
     Some(spell_duration(spell_id))
 }
 
-/// Radius yards, or None on Forever when unmodelled (token drops).
-fn spell_radius_value(spell_id: u32, index: u32) -> Option<f64> {
-    #[cfg(feature = "client-wowforever")]
-    if ACTIVE == ClientProfile::WowForever && (spell_id, index) != (378286, 1) {
-        return None;
+/// The seconds of `$t` or the yards of `$a` and `$A` (answer 366, c). None: the data has no row for the effect.
+fn period_or_radius(spell_id: u32, index: u32, kind: char) -> Option<f64> {
+    // These clients have no rows (LATER: the texts and values of the client).
+    if matches!(
+        ACTIVE,
+        ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary
+    ) {
+        return match (kind, spell_id, index) {
+            ('t', ..) => Some(1.0),
+            ('A', 378286, 1) => Some(5.0),
+            ('A', ..) => Some(0.0),
+            _ => None,
+        };
     }
-    Some(spell_radius(spell_id, index))
+    crate::spell_amounts::period_or_radius(spell_id, index, kind)
 }
 
 fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> {
@@ -875,10 +881,11 @@ fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
     (index.max(1), digits)
 }
 
-/// The index of an amount above the effects of the spell is the first effect (VERIFIED, answer 327,
-/// A). `amount_place` in `tools/classic_db2.py` is this rule for the generated texts.
+/// The index of an amount or a radius above the effects of the spell is the first effect (VERIFIED,
+/// answers 327, A and 366, c), but not the index of a period. `amount_place` in `tools/classic_db2.py`
+/// is this rule for the generated texts.
 fn existing_effect_index(kind: char, spell_id: u32, index: u32) -> u32 {
-    let is_above = |count| is_amount(kind) && index > count;
+    let is_above = |count| (is_amount(kind) || matches!(kind, 'a' | 'A')) && index > count;
     if crate::spell_lookup::effect_count(spell_id).is_some_and(is_above) {
         1
     } else {
@@ -975,13 +982,6 @@ fn existing_spell_duration_evidence(spell_id: u32) -> bool {
     )
 }
 
-fn spell_radius(spell_id: u32, effect_index: u32) -> f64 {
-    match (spell_id, effect_index) {
-        (378286, 1) => 5.0,
-        _ => 0.0,
-    }
-}
-
 fn spell_count(spell_id: u32, effect_index: u32) -> f64 {
     match (spell_id, effect_index) {
         (31935, 1) => 3.0,
@@ -990,20 +990,6 @@ fn spell_count(spell_id: u32, effect_index: u32) -> f64 {
 }
 
 fn spell_amount_for_count(_spell_id: u32) -> f64 {
-    1.0
-}
-
-fn spell_tick_time_value(spell_id: u32, effect_index: u32) -> Option<f64> {
-    // Forever: the evidenced period (Wisdom 5000 ms) or token drop;
-    // the constant 1 must never render (audit-61 rank 2).
-    #[cfg(feature = "client-wowforever")]
-    if ACTIVE == ClientProfile::WowForever {
-        return forever_effects::tick_period(spell_id, effect_index);
-    }
-    Some(spell_tick_time(spell_id, effect_index))
-}
-
-fn spell_tick_time(_spell_id: u32, _effect_index: u32) -> f64 {
     1.0
 }
 
@@ -1546,7 +1532,7 @@ mod tests {
         );
         assert_eq!(
             resolve_text(&sim, 5242, "members within $a1 yards by $s1. Lasts $d.", 0),
-            "members by 21. Lasts 3 min."
+            "members within 20 yards by 21. Lasts 3 min."
         );
         for (level, text) in [(10, "by 21."), (21, "by 23."), (60, "by 23.")] {
             sim.player.level = level;
@@ -1606,6 +1592,43 @@ mod tests {
             };
             assert_eq!(super::resolve_text(&reader, spell, "$w1", 0), want);
             assert_eq!(super::resolve_text(&reader, spell, "$s1", 0), calculated);
+        }
+    }
+
+    /// VERIFIED (answer 366, c): a period is of its own effect only, and one that is not there is the default.
+    /// A radius above the effects is the first one, `$a` and `$A` are the same, and no radius is 0.
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists",
+        feature = "client-wowforever"
+    ))]
+    #[test]
+    fn a_period_and_a_radius_are_of_their_effect() {
+        let cases: &[(u32, &str, &str)] = match ACTIVE {
+            ClientProfile::Mists => &[
+                (135862, "every $t2 sec", "every 5 sec"),
+                (133507, "$a1 yards", "0 yards"),
+                (105421, "$A1 yards", "10 yards"),
+            ],
+            // 12323 has one effect, and 408120 a radius of 43.5.
+            ClientProfile::WowForever => &[
+                (12323, "$a2 yards", "10 yards"),
+                (408120, "$a1 yards", "43 yards"),
+            ],
+            _ => &[
+                (136219, "every $t1 sec", "every 5.2 sec"),
+                (135862, "every $t2 sec", "every 5.2 sec"),
+                (133507, "$a1 yards", "0 yards"),
+                (122, "$A2 yards", "12 yards"),
+            ],
+        };
+        for (spell, text, want) in cases {
+            assert_eq!(
+                &resolve_text(&SimState::default(), *spell, text, 0),
+                want,
+                "{spell} {text}"
+            );
         }
     }
 

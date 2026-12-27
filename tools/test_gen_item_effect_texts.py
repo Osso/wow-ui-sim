@@ -49,9 +49,13 @@ CSV_FILES = {
 32,"Calls $32s1 $32lImp:Imps;. $s1 $Ltarget:targets; $Lis:are; hit."
 33,"Pulses every $t2 sec within $a2 or $A2 yards."
 34,"Lasts $d."
+35,"Within $a1, $A1, $rad1 and $RAD1 yards, or $a2, $a3 and $a4, every $t1 or $t2 sec."
 """,
     "SpellDuration": "ID,Duration\n9,60000\n21,-1\n",
-    "SpellRadius": "ID,Radius\n5,12\n",
+    "SpellRadius": "ID,Radius\n5,12\n6,8.5\n",
+    "AreaTriggerCreateProperties": "ID,ShapeType,StartShapeID\n70,4,71\n80,0,81\n",
+    "AreaTriggerCylinder": "ID,Radius\n71,3\n",
+    "AreaTriggerSphere": "ID,MaxRadius\n81,4\n",
     "SpellRange": "ID,RangeMax_0\n4,30\n",
     "SpellTargetRestrictions": "SpellID,DifficultyID,MaxTargets\n20,0,3\n",
     "SpellXDescriptionVariables": "SpellID,SpellDescriptionVariablesID\n21,1\n24,1\n30,2\n31,2\n",
@@ -115,6 +119,10 @@ $half=$?s7[${1/2}.1][${1}]"
 31,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 32,0,0,3,0,4,0,0,0,0,0,0,0,0,0
 33,0,0,3,0,4,0,0,0,0,0,0,2000,5,0
+35,0,0,3,0,4,0,0,0,0,0,0,2000,5,6
+35,0,1,3,0,4,0,0,0,0,0,0,0,0,0
+35,0,2,6,395,4,0,0,0,70,0,0,0,0,0
+35,0,3,179,0,4,0,0,0,80,0,0,0,0,0
 """,
 }
 
@@ -250,11 +258,32 @@ class TokenTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cache:
             self.assertEqual(effect_text(cache).certain_text(32)[0], "Calls 4 Imps. 4 targets are hit.")
 
-    def test_a_period_or_radius_above_the_effects_is_the_first_one(self):
+    def test_only_a_radius_above_the_effects_is_the_first_one(self):
+        """Clean room answer 366, c: a period that is not there is the default."""
+        for client, period in (("retail", "5.2"), ("wowforever", "5.2"), ("mists", "5")):
+            with tempfile.TemporaryDirectory() as cache:
+                text = effect_text(cache, client)
+                self.assertEqual(
+                    text.certain_text(33)[0], f"Pulses every {period} sec within 12 or 12 yards."
+                )
+
+    def test_a_radius_is_of_its_effect_only(self):
+        """Clean room answer 366, c: the second radius is first, and an area trigger has its own size."""
         with tempfile.TemporaryDirectory() as cache:
             self.assertEqual(
-                effect_text(cache).certain_text(33)[0], "Pulses every 2 sec within 12 or 12 yards."
+                effect_text(cache).certain_text(35)[0],
+                "Within 8, 8, 12 and 8 yards, or 0, 3 and 4, every 2 or 5.2 sec.",
             )
+
+    def test_a_raw_text_gets_the_rows_of_its_periods_and_radii(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.keep_raw_amounts([(33, "$t1, $t2, $a1 and $A7 of $AP"), (35, "$35a2 and $a1")])
+            rows = {key: row.split("\t")[1] for key, row in text.level_amounts.effect_rows.items()}
+        self.assertEqual(rows[(33, 2)], "t=5.2")
+        self.assertEqual(rows[(33, 1)], "low=4 high=4 A=12.0 a=12.0 t=2")
+        self.assertEqual(rows[(35, 1)], "low=4 high=4 a=8.5")
+        self.assertEqual(rows[(35, 2)], "low=4 high=4 a=0.0")
 
     def test_a_duration_without_an_end(self):
         for client, end in (("mists", "until cancelled"), ("ptr", "until canceled")):

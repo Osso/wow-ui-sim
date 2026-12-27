@@ -3115,7 +3115,7 @@
 51381		Throws a grenade down a nearby Nerubian Crater.
 51404		Used to deactivate Ritual Crystals.
 51414		When struck in melee you have a chance of exhaling poison, inflicting $#1043s Nature damage on a nearby enemy.
-51485		Summons an Earth Totem with $#?s63298[5% of the caster's][5] health at the feet of the caster for 20 sec. The totem pulses every 2 sec, causing roots to ensnare the legs of all enemies within 10 yards for 5 sec, preventing movement. Enemies that have already been rooted once by the totem will instead have their movement speed reduced by 50%. Replaces Earthbind Totem.
+51485		Summons an Earth Totem with $#?s63298[5% of the caster's][5] health at the feet of the caster for 20 sec. The totem pulses every 5 sec, causing roots to ensnare the legs of all enemies within 10 yards for 5 sec, preventing movement. Enemies that have already been rooted once by the totem will instead have their movement speed reduced by 50%. Replaces Earthbind Totem.
 51490		You call down a bolt of lightning, energizing you and damaging nearby enemies within 10 yards. Restores 15% mana to you and deals $#1044s Nature damage to all nearby enemies, reducing their movement speed by 40% for 5 sec$#?s62132[][ and knocking them back 20 yards]. This spell is usable while stunned.
 51505		You hurl molten lava at the target, dealing $#1045s Fire damage. Lava Burst will always deal a critical strike. If your Flame Shock is on the target, Lava Burst will deal 50% additional damage.
 51510		Starts a dance party.

@@ -117,7 +117,7 @@ const SHOUTS_THORNS_MARK: &str = r#"
     -- 5242 grows from level 12 to 21: 21 + 0.3 x 9 = 23.7. `$s1` cuts it, `$w1` of the aura rounds it.
     local shout = C_Spell.GetSpellDescription(5242)
     no_broken(shout, 'Battle Shout')
-    assert(shout:find('attack power of all party or raid members by 23', 1, true),
+    assert(shout:find('attack power of all party or raid members within 20 yards by 23', 1, true),
         'Battle Shout amount at level 60: ' .. shout)
     assert(shout:find('Lasts 3 min', 1, true), 'Battle Shout duration: ' .. shout)
     local thorns = C_Spell.GetSpellDescription(467)

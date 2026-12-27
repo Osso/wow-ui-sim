@@ -4,43 +4,23 @@ use serde::Deserialize;
 use std::{collections::HashMap, sync::LazyLock};
 
 #[derive(Deserialize)]
-struct ComparisonEffect {
-    radius_index: u32,
-}
-
-#[derive(Deserialize)]
 struct ComparisonSpell {
     aura_description: Option<String>,
-    effects: HashMap<u32, ComparisonEffect>,
 }
 
 #[derive(Deserialize)]
 struct ComparisonCatalog {
     spells: HashMap<u32, ComparisonSpell>,
-    radii: HashMap<u32, f64>,
 }
 
 // INFERRED (R88h253): identical retained 70448 and 70961 rows bracket 70783.
-// The radius table matches 70783; live amounts and current effect links are UNKNOWN.
+// Live amounts and current effect links are UNKNOWN.
 static COMPARISON: LazyLock<ComparisonCatalog> = LazyLock::new(|| {
     serde_json::from_str(include_str!(
         "../../data/spell-catalog/retail-aura-description-comparison.json"
     ))
     .expect("valid retained Retail comparison data")
 });
-
-fn comparison_effect(spell_id: u32, index: u32) -> Option<&'static ComparisonEffect> {
-    COMPARISON.spells.get(&spell_id)?.effects.get(&index)
-}
-
-pub(super) fn radius(spell_id: u32, index: u32) -> Option<f64> {
-    // VERIFIED (R88h270/R88h253): radius index 23 is 40 yards (max 40).
-    if (spell_id, index) == (183435, 1) || (spell_id, index) == (465, 1) {
-        return Some(40.0);
-    }
-    let id = comparison_effect(spell_id, index)?.radius_index;
-    COMPARISON.radii.get(&id).copied()
-}
 
 pub(super) fn aura_description(spell_id: u32) -> Option<&'static str> {
     COMPARISON

@@ -3950,6 +3950,7 @@
 92353		Your melee and ranged attacks have a chance to grant $#1217s critical strike for 10 sec.
 92356		Melee attacks which reduce you below 35% health cause you to gain $#1261s mastery for 10 sec. Cannot occur more than once every 30 sec.
 92357		Increases dodge by $#1262s for 20 sec.
+92601		Releases all mana stored within the doll, causing you to gain that much mana, and all enemies within 0 yards take 1 point of Arcane damage for each point of mana released.
 92649		Creates a cauldron that raid members can use to gain the benefit of a flask appropriate to their class and talents. Cauldron has 10 uses and lasts for 10 min.
 92679		Grants the effect of a flask based on your class and talents. Lasts 1 hr and persists through death.$#?s33878[ Drink in bear form to gain Stamina or any other form to gain Agility.][]
 92712		Creates a cauldron that raid members can use to gain the benefit of a flask appropriate to their class and talents. Cauldron has 30 uses and lasts for 10 min.
@@ -5715,6 +5716,7 @@
 163769		Throw this fish into the Garrison fishing pond to summon a Cavedweller.
 163830		Creates a spinning wormhole the Engineer can use to travel around Draenor.
 163878		Call in reinforcements from your outpost.
+163879		Places a highly explosive package on the ground you can detonate at a range of up to 0. Lasts 1 min.
 163886		Detonates your C5 companion within 30 yds.
 163909		Use to trigger a distracting beam of light that Ralshiara can not resist for 8 sec.
 163949		Unleash a gout of flame, dealing fire damage to targets in a 10 yard cone in front of the caster every 0.5 sec for 4 sec. May walk while casting.
@@ -12437,6 +12439,7 @@
 337766		Pin this charm on your Soulbind, increasing their Movement Speed for their next Path of Ascension encounter.
 337775		Immolation Aura damage has a chance to grant you a stack of Fel Bombardment, increasing the damage that your next Throw Glaive deals to your primary target by 50% and launching an additional glaive at a nearby target. This effect stacks up to 5 times.
 337777		Infusion of Light has 1 additional charge and its effects are increased by 30%.
+337812		Light of Dawn's range is increased to 0 yards. All allies within your Light of Dawn benefit from Mastery: Lightbringer as though they were within 10 yards for 8 sec. Word of Glory receives 50% increased benefit from your Mastery.
 337825		Holy Shock protects the target with a shield of Holy Light for 18 sec, absorbing damage equal to 20% of the Holy Shock every 6 sec. Can protect up to 5 targets.
 337831		Your Avenger's Shield has a 35% chance to have its cooldown instantly reset when used.
 337836		Set the dungeon map of a Mythic Keystone to The Necrotic Wake.
@@ -13479,6 +13482,7 @@
 369707		+Experience.
 369814		Throw the net to catch small and fluffy critters.
 369991		Heals Injured Bluefeather Rocs.
+370090		Marks the location of mysterious objects on the map for the caster and their party members within 0 yards for 1 hr.
 370098		Combine the objects into something new!
 370150		Plucks feathers! 70% Non-Fatal!
 370183		Instantly trains any battle pet to gain 25 levels. The stone is consumed on use.
@@ -16797,6 +16801,7 @@
 448784		Collect the appearances of the Green Diver Suit Ensemble.
 448785		Collect the appearances of the Copper Diver Suit Ensemble.
 448856		Drink the Al'kubian concoction, gaining water breathing and 125% swim speed for 1 min.
+448904		Call in a ravenous ally and ride off into the sunset (or 15 yds, whichever is closest), inflicting ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#3799s} Fire damage split between all enemies you ride through.
 448938		Throw the hat to an ally!
 448991		Use the haranir scythe to collect the traces of Orweyna's magic.
 449036		Infuses you with the speed of the Machine, increasing your speed by 200%.

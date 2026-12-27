@@ -200,11 +200,10 @@ fn low_rank_factor(fields: Fields, player_level: i32) -> f32 {
     1.0 - 0.9 * above as f32 / (LOWEST - FULL) as f32
 }
 
-/// The seconds between two ticks, for `$t`. Only the rows of Forever have them.
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn tick_period(spell_id: u32, effect: u32) -> Option<f64> {
+/// The seconds of `$t` or the yards of `$a` and `$A`: the field with the name of the letter.
+pub(crate) fn period_or_radius(spell_id: u32, effect: u32, letter: char) -> Option<f64> {
     let (_, fields) = AmountKey::Effect(spell_id, effect).row()?;
-    fields.text("period")?.parse().ok()
+    fields.text(letter.encode_utf8(&mut [0; 4]))?.parse().ok()
 }
 
 /// Answer 322, B and C. A maximum level of 0 is a real limit.

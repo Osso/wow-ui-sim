@@ -31,7 +31,7 @@
   },
   "mists": {
     "build": "5.5.4.70268",
-    "effects of raw texts": 111,
+    "effects of raw texts": 121,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -76,7 +76,7 @@
   },
   "ptr": {
     "build": "12.1.7.70493",
-    "effects of raw texts": 9109,
+    "effects of raw texts": 9202,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -96,6 +96,8 @@
     },
     "learn items": 9326,
     "sha256": {
+      "AreaTriggerCreateProperties": "a25d89a5d105cc9ecd24176f46d48b684f4574b4017eaffa713abefe66ec2ea1",
+      "AreaTriggerCylinder": "81e5655f0e99df871a2374125c0b3527355baaa7b5c1418c7295f27bd15546b7",
       "ContentTuning": "cd898b1d9d7bf6cab188c0a42b6895a22e272c9299af8de6dc7bba14c8ef9277",
       "ContentTuningXExpected": "e67a6b24145f64aeacef181756e3211f41ebe11ca2df861402d2eca29f9c3488",
       "ExpectedStat": "8620b9f13d898d372ae7833e1487052df36df364ebae6d265664a88271bb0631",
@@ -117,23 +119,20 @@
       "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897"
     },
     "source": "https://wago.tools/db2",
-    "spells": 24128,
+    "spells": 24133,
     "spells left out": {
       "$? condition": 3,
-      "$A": 1,
       "$H": 3,
       "$I": 5,
       "$N": 3,
       "$R": 7,
       "$V": 2,
-      "$a": 3,
       "$c": 131,
       "$d": 13,
       "$e": 905,
       "$l plural": 1,
       "$m": 40,
       "$p": 6,
-      "$r": 1,
       "$s": 8,
       "$u": 1,
       "$v": 1,
@@ -148,7 +147,7 @@
   },
   "retail": {
     "build": "12.1.5.70575",
-    "effects of raw texts": 9109,
+    "effects of raw texts": 9202,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -168,6 +167,8 @@
     },
     "learn items": 9302,
     "sha256": {
+      "AreaTriggerCreateProperties": "e17122d7ddbbf3bda3e826d641d717477fa28276b3a504b423fba70a88289894",
+      "AreaTriggerCylinder": "b16ef4422c4ce4339e259399b2f3c0e18cb1273addccd669f8bdffd9053e5494",
       "ContentTuning": "fa942dd006a0488b2adc03b5a4fb4834844df25ffb034d8989248480e67b31ba",
       "ContentTuningXExpected": "7ab617c022f2049506eebe9fdcadb86732ed39421c9e545392e6daee7ddccf86",
       "ExpectedStat": "d2b787041947c65af5d9594bfcd2ac9538c25e996ecf2c9b86f6f5944ea088f7",
@@ -189,23 +190,20 @@
       "SpellXDescriptionVariables": "d47f745da7ad172b9e3724cd7286f3959b9dd2e14cef5101d0d9c722e06f3cc7"
     },
     "source": "https://wago.tools/db2",
-    "spells": 23913,
+    "spells": 23918,
     "spells left out": {
       "$? condition": 3,
-      "$A": 1,
       "$H": 3,
       "$I": 5,
       "$N": 3,
       "$R": 7,
       "$V": 2,
-      "$a": 3,
       "$c": 131,
       "$d": 13,
       "$e": 905,
       "$l plural": 1,
       "$m": 40,
       "$p": 6,
-      "$r": 1,
       "$s": 8,
       "$u": 1,
       "$v": 1,
@@ -220,10 +218,12 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
-    "effects of raw texts": 825,
+    "effects of raw texts": 827,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
+      "AreaTriggerCreateProperties": "7970eac22eed0867fcb7b8262b4ef1363db06f7e2d5c01400a4c69290b4fdb62",
+      "AreaTriggerSphere": "0c6069095a6a0e920a896e7da886965df1501266f439d7ebbda29e9f2468a1bd",
       "ContentTuning": "f58de0c02f23e85ebb40f5a2584ed7e179879464a62cca6d6b2bbcea0ee44e14",
       "ExpectedStat": "f8e8918417d6f852bd4e443d80c534db89b489915d7127de6d48d4c3d5d92848",
       "ExpectedStatMod": "328a0273f5993c84cfff3d93bccde2d040eaf1e4dd14b741516333439fd51a38",
@@ -242,10 +242,9 @@
       "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105"
     },
     "source": "https://wago.tools/db2",
-    "spells": 4044,
+    "spells": 4045,
     "spells left out": {
       "$<variable>": 1,
-      "$a": 1,
       "$d": 1,
       "$e": 22,
       "$s": 3,

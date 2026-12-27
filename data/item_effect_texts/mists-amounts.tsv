@@ -1766,16 +1766,18 @@
 1786	mists	coefficient=0.03750000149 curve=SpellScaling.Unknown2 max=90 cast=1500,3000,20
 1787	mists	coefficient=29.23999977112 curve=SpellScaling.Unknown1 max=90
 1788	mists	coefficient=3.75 curve=SpellScaling.Unknown4 max=90
+99.1	level	A=10.0
 528.1	level	low=1 high=1
 871.1	level	low=-40 high=-40
 1079.1	mists	coefficient=0.10300000012 curve=SpellScaling.Druid ticks=8
 1850.1	level	low=70 high=70
 2008.1	level	low=35 high=35
-2818.1	mists	coefficient=0.60000002384 curve=SpellScaling.Rogue nerf_level=80 ap=0.213 defense=2
+2818.1	mists	coefficient=0.60000002384 curve=SpellScaling.Rogue nerf_level=80 ap=0.213 defense=2 t=3
 5277.1	level	low=100 high=100
 7328.1	level	low=35 high=35
 8092.1	mists	coefficient=2.63800001144 variance=0.0549999997 curve=SpellScaling.Priest cast=1500,1500,20 sp=1.90900004 schools=32
 8092.2	level	low=1 high=1
+8122.1	level	A=8.0
 12975.1	level	low=30 high=30
 14914.1	mists	coefficient=1.08299994469 variance=0.23800000548 curve=SpellScaling.Priest sp=1.11000001 schools=2
 14914.2	mists	coefficient=0.0540000014 curve=SpellScaling.Priest sp=0.0311999992 schools=2 ticks=7
@@ -1786,9 +1788,10 @@
 22570.2	level	
 24705.1	level	low=10 high=10
 25504.1	level	sp=1 schools=1
+30283.1	level	a=8.0
 31850.1	level	low=20 high=20
 31850.2	level	low=15 high=15
-32223.1	level	low=20 high=20
+32223.1	level	low=20 high=20 a=0.0
 33873.1	level	low=100 high=100
 35395.1	mists	coefficient=0.55400002003 curve=SpellScaling.Paladin
 41695.1	level	low=20 high=20
@@ -1821,8 +1824,12 @@
 91023.1	level	low=100 high=100
 100780.1	mists	coefficient=0.83099997044 curve=SpellScaling.Monk sp=1 schools=1
 100780.2	level	low=1 high=1
-102793.1	level	low=-50 high=-50
-106898.1	level	low=60 high=60
+102359.1	level	A=0.0
+102793.1	level	low=-50 high=-50 A=8.0
+105421.1	level	low=20 high=20 A=10.0
+106898.1	level	low=60 high=60 A=10.0
+107270.1	mists	coefficient=1.26499998569 curve=SpellScaling.Monk sp=1 schools=1 A=8.0
+108199.2	level	A=20.0
 108238.1	level	low=30 high=30
 108271.1	level	low=-40 high=-40
 108299.1	level	low=100 high=100
@@ -1838,42 +1845,45 @@
 115869.1	level	low=100 high=100
 116095.1	level	low=-50 high=-50
 116841.1	level	low=70 high=70
-116847.1	level	
+116847.1	level	t=0.75
 116858.1	mists	coefficient=2.58750009537 variance=0.20000000298 curve=SpellScaling.Warlock cast=3000,3000,20 sp=2.5875001 schools=32
 117013.1	level	low=80 high=80
 117418.1	mists	coefficient=0.53299999237 curve=SpellScaling.Monk
 118038.1	level	low=100 high=100
 118038.2	level	low=-20 high=-20
-121253.1	level	low=1 high=1
+121253.1	level	low=1 high=1 A=8.0
 122783.1	level	low=-90 high=-90
 131511.1	level	low=10 high=10
 131768.1	level	low=15 high=15
 132103.1	level	low=-50 high=-50
+132158.1	level	low=-100 high=-100 a=0.0
 132158.2	level	low=50 high=50
 132218.1	level	low=3 high=3
 132256.1	level	low=902500 high=997500
-132293.1	level	low=39000 high=41000
+132293.1	level	low=39000 high=41000 t=2
 132413.1	level	low=30 high=30
 132578.1	level	
 133296.1	level	low=250 high=250
+133507.1	level	a=0.0
 133651.1	level	low=237500 high=262500
 134208.1	level	low=30 high=30
 134208.2	level	low=-50 high=-50
 134916.1	level	low=3000000 high=3000000
 134916.2	level	low=100 high=100
 134920.1	level	low=65 high=65
-135862.1	level	
+135862.2	level	t=5
 135865.1	level	low=61750 high=68250
-135874.1	level	low=1 high=1
-135879.1	level	low=1 high=1
-135908.1	level	low=30000 high=30000
-136094.1	level	
-136219.1	level	
-136220.1	level	low=100000 high=100000
-136228.1	level	
+135874.1	level	low=1 high=1 t=1
+135879.1	level	low=1 high=1 t=1
+135908.1	level	low=30000 high=30000 t=3
+136094.2	level	t=5
+136219.1	level	t=5
+136220.1	level	low=100000 high=100000 A=5.0
+136228.1	level	t=1
 136231.1	level	low=100000 high=100000
 137384.1	level	low=12 high=12
 137619.1	level	low=5 high=5
 146956.1	level	low=10 high=10
 146956.2	level	low=5 high=5
+147833.1	level	A=0.0
 148187.1	mists	coefficient=0.75900000334 curve=SpellScaling.Monk sp=1 schools=1
