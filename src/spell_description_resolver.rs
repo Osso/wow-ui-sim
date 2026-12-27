@@ -574,7 +574,9 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
             let school = spell_power_school(&value[2..]);
             Some((best_spell_power(&sim.player, school.0), 2 + school.1))
         }
-        value if value.starts_with("pl") => Some((sim.player.level as f64, 2)),
+        value if value.starts_with("pl") || value.starts_with("PL") => {
+            Some((sim.player.level as f64, 2))
+        }
         _ => None,
     }
 }
@@ -760,35 +762,41 @@ enum NumberToken {
     Minus,
     Star,
     Slash,
+    Percent,
+    Caret,
     Comma,
     Function(ExpressionFunction),
     LeftParen,
     RightParen,
 }
 
-/// A function of `${...}`. VERIFIED (clean room answer 319, D3): `floor` exists. INFERRED from the names
-/// and the texts: the others. The letters can be upper case.
+/// A function of `${...}` that the texts use; the letters can be upper case (VERIFIED, clean room answer
+/// 366, d). The client also has `gte`, `lte`, `eq`, `basehp` and `basemp`.
 #[derive(Clone, Copy)]
 enum ExpressionFunction {
+    Abs,
     Floor,
     Ceil,
     Min,
     Max,
     Clamp,
     GreaterThan,
+    LessThan,
     Condition,
 }
 
 impl ExpressionFunction {
     /// The function whose name and `(` are the start of `text`, and the length of the name.
     fn at_start(text: &str) -> Option<(Self, usize)> {
-        const NAMES: [(&str, ExpressionFunction); 7] = [
+        const NAMES: [(&str, ExpressionFunction); 9] = [
+            ("abs", ExpressionFunction::Abs),
             ("floor", ExpressionFunction::Floor),
             ("ceil", ExpressionFunction::Ceil),
             ("min", ExpressionFunction::Min),
             ("max", ExpressionFunction::Max),
             ("clamp", ExpressionFunction::Clamp),
             ("gt", ExpressionFunction::GreaterThan),
+            ("lt", ExpressionFunction::LessThan),
             ("cond", ExpressionFunction::Condition),
         ];
         let length = text.find(|letter: char| !letter.is_ascii_alphabetic())?;
@@ -803,12 +811,14 @@ impl ExpressionFunction {
     /// None: the number of values does not fit the function.
     fn apply(self, values: &[f32]) -> Option<f32> {
         Some(match (self, values) {
+            (Self::Abs, [value]) => value.abs(),
             (Self::Floor, [value]) => value.floor(),
             (Self::Ceil, [value]) => value.ceil(),
             (Self::Min, [first, second]) => first.min(*second),
             (Self::Max, [first, second]) => first.max(*second),
             (Self::Clamp, [value, low, high]) => value.max(*low).min(*high),
             (Self::GreaterThan, [left, right]) => f32::from(u8::from(left > right)),
+            (Self::LessThan, [left, right]) => f32::from(u8::from(left < right)),
             (Self::Condition, [test, yes, no]) => {
                 if *test == 0.0 {
                     *no
@@ -849,6 +859,8 @@ fn operator_token(ch: char) -> Option<NumberToken> {
         '-' => Some(NumberToken::Minus),
         '*' => Some(NumberToken::Star),
         '/' => Some(NumberToken::Slash),
+        '%' => Some(NumberToken::Percent),
+        '^' => Some(NumberToken::Caret),
         ',' => Some(NumberToken::Comma),
         '(' => Some(NumberToken::LeftParen),
         ')' => Some(NumberToken::RightParen),
@@ -1006,6 +1018,15 @@ fn parse_bracketed(text: &str) -> Option<(&str, usize)> {
     Some((&body[..end], end + 2))
 }
 
+/// VERIFIED on Mists, INFERRED on the others (answer 366, d): a division or a modulo by 0 is 0.
+fn divided(left: f32, right: f32, divide: impl Fn(f32, f32) -> f32) -> f32 {
+    if right == 0.0 {
+        0.0
+    } else {
+        divide(left, right)
+    }
+}
+
 struct NumberExpressionParser {
     tokens: Vec<NumberToken>,
     index: usize,
@@ -1031,25 +1052,33 @@ impl NumberExpressionParser {
     }
 
     fn parse_product(&mut self) -> Option<f32> {
-        let mut value = self.parse_factor()?;
+        let mut value = self.parse_power()?;
         while let Some(token) = self.current() {
             match token {
                 NumberToken::Star => {
                     self.index += 1;
-                    value *= self.parse_factor()?;
+                    value *= self.parse_power()?;
                 }
                 NumberToken::Slash => {
                     self.index += 1;
-                    let denominator = self.parse_factor()?;
-                    // VERIFIED on Mists, INFERRED on the others (answer 366, d): a division by 0 is 0.
-                    value = if denominator == 0.0 {
-                        0.0
-                    } else {
-                        value / denominator
-                    };
+                    value = divided(value, self.parse_power()?, |left, right| left / right);
+                }
+                NumberToken::Percent => {
+                    self.index += 1;
+                    value = divided(value, self.parse_power()?, |left, right| left % right);
                 }
                 _ => break,
             }
+        }
+        Some(value)
+    }
+
+    /// INFERRED: `^` binds stronger than `*`.
+    fn parse_power(&mut self) -> Option<f32> {
+        let mut value = self.parse_factor()?;
+        while matches!(self.current(), Some(NumberToken::Caret)) {
+            self.index += 1;
+            value = value.powf(self.parse_factor()?);
         }
         Some(value)
     }
@@ -1197,6 +1226,24 @@ mod tests {
         assert!(resolve_spell_description(&sim, 49998).contains("heals you for 20% of the damage"));
         let effigy = resolve_spell_description(&sim, 132578);
         assert!(effigy.contains("dealing 0 damage over until cancelled. Lasts for 45 sec."));
+    }
+
+    /// Clean room answer 366, d.
+    #[test]
+    fn the_functions_and_operators_of_an_expression() {
+        for (expression, value) in [
+            ("abs(3-8)", 5.0),
+            ("17%8", 1.0),
+            ("2*3^2", 18.0),
+            ("lt(8,9)+LT(9,8)", 1.0),
+            ("1+5/0+5%0", 1.0),
+        ] {
+            assert_eq!(
+                evaluate_number_expression(expression),
+                Some(value),
+                "{expression}"
+            );
+        }
     }
 
     // Flash of Light 19750 shape: the `$?a` sits inside a `$?$c&$?a`

@@ -6595,7 +6595,9 @@
 184257		Your attacks cause the target to burn for $#1632o Fire damage over 15 sec. Successive attacks do not refresh Fel Burn's duration, but instead add an additional stack of Fel Burn.
 184270		Summons $#?s19574[2][4] Mirror Images to attack your target and nearby enemies for 20 sec.
 184618		Reduces the mana cost of your spells by $#1634s.
+184670		Your heals grant the target Leech for 10 sec, equal to ${(cond(gt($pl,109),0.01,cond(lt($pl,100),1,(110-$PL)/10)))*$#1635m/100}.2% of the effective healing done.
 184727		Cleanse a Felbound Wolf of internal corruption, allowing it to be tamed.
+184762		The eye foresees your death, reducing all damage taken by up to ${(cond(gt($pl,109),0.01,cond(lt($pl,100),1,(110-$PL)/10)))*$#1636m/100}.2% based on missing health.
 184767		You gain $#1637s Stamina per second, stacking up to 30 times. If you fall below 60% health, this effect is lost.
 184876		Starsurge has a $#1638s% chance to also trigger Starfall.
 184877		Increases the duration of Tiger's Fury and Berserk by $#1639s%.
@@ -6690,6 +6692,11 @@
 187451		Summon the power of the dead Chieftain to quickly cross vast distances. Only usable in Draenor.
 187534		Open the bag.
 187567		Add ${10000} XP to any battle pet.
+187611		Awakens the powers of all the Savage Hallows worn by you and your allies, increasing damage dealt by ${(cond(gt($pl,109),0.01,cond(lt($pl,100),1,(110-$PL)/10)))*$#1677m/100}% for 15 sec. When this effect ends, each empowered player unleashes a blast of light that strikes all enemies within 20 yards of the initiating player's location, inflicting damage equal to ${$#1677m/100}% of all damage they dealt while empowered. (2 min shared cooldown)
+187612		Awakens the powers of Etheralus rings worn by you and your allies, increasing healing and absorption done by ${(cond(gt($pl,109),0.01,cond(lt($pl,100),1,(110-$PL)/10)))*$#1677m/100}% for 15 sec. When this effect ends, each empowered player unleashes a burst of energy that shields your allies, absorbing damage equal to ${$#1677m/100}% of all healing done while empowered, divided evenly among the shielded players. (2 min shared cooldown)
+187613		Awakens the powers of Sanctus rings worn by you and your allies, granting ${(cond(gt($pl,109),0.01,cond(lt($pl,100),1,(110-$PL)/10)))*$#1678m/100}% Versatility for 15 sec. For the duration of this effect, all damage and healing received is divided evenly among empowered allies. (2 min shared cooldown)
+187614		Awakens the powers of all the Savage Hallows worn by you and your allies, increasing damage dealt by ${(cond(gt($pl,109),0.01,cond(lt($pl,100),1,(110-$PL)/10)))*$#1677m/100}% for 15 sec. When this effect ends, each empowered player unleashes a blast of light that strikes all enemies within 20 yards of the initiating player's location, inflicting damage equal to ${$#1677m/100}% of all damage they dealt while empowered. (2 min shared cooldown)
+187615		Awakens the powers of all the Savage Hallows worn by you and your allies, increasing damage dealt by ${(cond(gt($pl,109),0.01,cond(lt($pl,100),1,(110-$PL)/10)))*$#1677m/100}% for 15 sec. When this effect ends, each empowered player unleashes a blast of light that strikes all enemies within 20 yards of the initiating player's location, inflicting damage equal to ${$#1677m/100}% of all damage they dealt while empowered. (2 min shared cooldown)
 187676		Pick a few fel-tainted petals from the blossom.
 187681		Feed to your companion pet to taint them with fel energy.
 187748		Place an enchanted brazier on the ground that will resurrect one nearby party or raid member after combat has ended. Does not work on players whose spirits have been released.
@@ -9365,6 +9372,7 @@
 248260		Your melee attacks have a chance to cause the target to bleed for $#166o damage over 30 sec.
 248262		Your melee attacks have a chance to drain ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#1992o+($#1993s*30.0))} health from the target over 30 sec.
 248264		Your melee attacks have a chance to inflict numbing pain that deals $#1994s Nature damage every 2 sec, and increases the time between the target's attacks by 10% for 10 sec.
+248265		Your melee attacks have a chance to lower the damage of the target by ${abs($#1995s+$#1996s)} for 15 sec.
 248266		Your melee attacks have a chance to drain $#1997s life from the target enemy.
 248267		Your melee attacks have a chance to drain $#1998s life from the target enemy.
 248269		Your melee attacks have a chance to corrupt the target, dealing $#1999o Shadow damage over 3 sec.
@@ -9714,6 +9722,8 @@
 258885		Your melee attacks have a chance to surround you with electricity, dealing ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#2075s+$#2076s)} Nature damage to all nearby enemies every 3 for 15 sec.
 258896		Your melee attacks have a chance to poison the target, dealing $#2077s Nature damage every 2 for 20 sec.
 258907		Your melee attacks have a chance to grant a shield, absorbing ${$#2078s+$#2079s} Physical damage. Lasts 20 sec.
+258933		Your melee attacks have a chance to lash the enemy with the rage of Sul'thraze, lowering the target's damage by ${abs($#2080s+$#2081s)}, dealing ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#2082s+$#2083s)} Shadow damage, and another ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#2084o+($#2083s*5.0))} damage over 15 sec.
+258942		Your melee attacks have a chance to blast nearby enemies with thunder, dealing ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#2085s+$#2086s)} Nature damage and reducing the damage of their attacks by ${abs($#2087s+$#2088s)} for 10 sec.
 258946		Your melee attacks have a chance to wound the target for ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#2089s+$#2079s)} Physical damage.
 258954		Your melee attacks have a chance to send a shadowy bolt at the target dealing $#2090s Shadow damage.
 258969		Your melee attacks have a chance to wound the target, dealing $#2091s Physical damage every 3 sec for 15 sec.
@@ -13321,6 +13331,7 @@
 364815		You and your Kindred Spirit each gain a bonus secondary stat based on their Covenant. This bonus is halved for your Kindred Spirit, however both bonuses are doubled while the bond is Empowered. |CFFffffffKyrian|r: Mastery increased by $#3156s. |CFFffffffNight Fae|r: Haste increased by 6%. |CFFffffffVenthyr|r: Critical Strike chance increased by 6%. |CFFffffffNecrolord|r: Versatility increased by 6%.
 364816		Each time Ravenous Frenzy is applied its duration is increased by 0.1 sec. Additionally, Ravenous Frenzy lingers and will not overcome you for 3 sec after it ends.
 364818		Adaptive Swarm has a 60% chance to split into two Swarms each time it jumps.
+364819		Convoke the Spirits' cooldown is reduced by 50% and its duration is reduced by 25%. Convoke the Spirits has an increased chance to use an exceptional spell or ability.
 364824		Gain a legendary effect of your chosen Covenant.
 364852		Gain a legendary effect of your chosen Covenant.
 364857		Gain a legendary effect of your chosen Covenant.
@@ -13508,6 +13519,7 @@
 370359		Increase the Renown of your currently active Covenant by 1.
 370384		Contains a tool to investigate Disturbed Dirt, clear rubble, or identify magic locks.
 370433		Gain $#3205s Versatility per ally grouped with, stacking up to 5 times.
+370511		Restores ${$#3206s-$#3206s%50.0} health.
 370545		Manipulate the lock on a Magic-Bound Chest to access the treasure within.
 370568		Put on the earpieces, tuning out the musical and vocal projections of those around you.
 370607		Restores $#3207s mana.
@@ -15700,6 +15712,7 @@
 422437		Collect the appearances of the Forsaken Champion's Attire set. This set can only be used by Forsaken characters.
 422441		Summon 4 roots to draw on their power for 15 sec, slowing you by 15% per root. Your next 4 melee abilities each sever a root, dealing $#3606s additional Shadowflame damage split between nearby enemies. Damage increased per enemy struck, up to 5.
 422465		Summon and ride a rolling barrel for 30 sec.
+422479		Your melee attacks and abilities have a chance to viciously brand your target, dealing ${$#3607s*((1+20.0/100)^(1-10.0))} Fire damage over 6 sec, and grant you $@spellname425153, stacking up to 15 times. Damage increased per stack to a maximum of ${$#3607s*((1+20.0/100)^(15.0-10.0))}. While above 5 stacks, also deals 50% of its damage to you. At 15 stacks, enemies near your target suffer 10% of the damage dealt split between them. $@spellname425153 decays every 3 sec while out of combat and fades entirely after 15 sec.
 422554		Collect all colors of engineering Holo-Gogs usable by all armor types.
 422556		Collect all colors of engineering Bio-Optic Killshades usable by all armor types.
 422557		Collect all colors of engineering Retinal Armor usable by all armor types.
@@ -15756,6 +15769,7 @@
 422892		Blackout Reinforcement empowered Blackout Kicks reduce the cooldown of Fists of Fury, Rising Sun Kick, Strike of the Windlord, and Whirling Dragon Punch by 3.0 sec. Damage of Fists of Fury, Rising Sun Kick, Strike of the Windlord, and Whirling Dragon Punch increased by 4%.
 422893		When Glimmer of Light dissipates or is refreshed, it creates a Holy Reverberation on its target to heal an ally for $#3615o or damage an enemy for $#3616o over 8 sec. Multiple Holy Reverberations may overlap, up to 6 times.
 422894		Daybreak now increases Haste by 25% for 6 sec and its cooldown is reduced by 15 sec.
+422895		Judgment grants a stack of Sanctification, reducing your damage taken by 2.0% per stack. Upon reaching 5 stacks, your next cast of Consecration is empowered, increasing its damage and healing by 200% and its radius by 30%. Sanctification's stacks are reset when your empowered Consecration ends.
 422896		While you are within an empowered Consecration, your abilities have a chance to deal 40% bonus damage or healing as Fire.
 422899		Smite and Penance damage increased by 20% and Smite extends the duration of an active Atonement by 2.0 sec.
 422900		Smite has a 100% chance to cast an additional time during Shadow Covenant, dealing $#3617s Shadow damage.
@@ -16076,7 +16090,9 @@
 431329		Collect the appearances of the Love Witch's Attire.
 431330		Collect the appearances of the Sky Witch's Attire.
 431331		Collect the appearances of the Twilight Witch's Attire.
+431416		Restores ${$#3672s-$#3672s%50.0} health.
 431418		Restores $#3673s mana.
+431419		Restores ${$#3674s-$#3674s%50.0} health and $#3675s mana.
 431422		Elevate your focus to restore ${$#3676M*10} mana over 10 sec, but you are defenseless until your focus is broken.
 431424		The imbiber gains invisibility for 12-18 sec (based on crafting quality).
 431432		Gain increased stealth detection. Every 1 sec, the light will attempt to smite a hidden foe within 20 yds. Lasts for 15-25 sec (based on crafting quality).
@@ -17037,6 +17053,7 @@
 453626		Tiger Palm increases the damage of your next melee ability by 5.0%.
 453627		Vivify extends the duration of Renewing Mist and Enveloping Mist on its primary target by 3.0 sec, up to 3.0 sec.
 453628		Enveloping Mist and Renewing Mist healing increased by 10%.
+453629		While you have one or more Bone Shield charges, the damage you take is reduced by 2.0%. Losing a Bone Shield charge has a chance to reduce the damage you take by an additional 1.0%, up to 3.0% for 6 sec.
 453630		Your damage is increased by 0.5% per active Bone Shield charge. Taking damage while below 6 Bone Shield charges has a chance to generate 1-2 Bone Shield charges.
 453631		Consuming Runic Power has a chance to increase your Strength by 10% for 8 sec.
 453632		When you summon a minion, your Haste is increased by 1%, up to 4% for 8 sec.
@@ -18030,6 +18047,7 @@
 472125		Your harmful spells and abilities have a chance to drain your target's electrical power, dealing ${$#3982s*$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]} Nature damage over 5 sec. If the target dies while being drained, you gain 25% movement speed for 5 sec.
 472174		Your melee attacks have a chance to drain ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#3983s+$#3984s)} life and mana from the target every 3 sec for 30 sec.
 472175		Your attacks have a chance to wound the target causing them to bleed for ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#3985o+($#3986s*10.0))} damage over 30 sec.
+472302		Your melee attacks have a chance to lash the enemy with the rage of Sul'thraze, lowering the target's damage by ${abs($#2080s+$#3987s)}, dealing ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#2082s+$#3988s)} Shadow damage, and another ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*($#2084o+($#3989s*5.0))} damage over 15 sec.
 472303		Your attacks have a chance to increase your Strength by $#3990s for 30 sec.
 472477		Collect the appearances of the Truly Heartfelt Shoulders.
 472491		Employ this Venture Co. employee to increase the available time during Time Trials.
@@ -19208,6 +19226,7 @@
 1236424		Raging Blow damage increased by 10% and Raging Blow has a 2% chance per stack of Overwhelmed on the target to trigger Reap the Storm at 150% effectiveness.
 1236505		This Decor will be added immediately on purchase to your House Chest.
 1236551		The imbiber gains invisibility for 12-18 sec (based on crafting quality).
+1236590		Restores ${$#4108s-$#4108s%50.0} health and $#4109s mana.
 1236603		Don the mask, magically altering your appearance to that of another one of Azeroth's residents. Lasts 30-60 min. based on the quality of the Gleeful Glamour.
 1236616		Drink to increase your primary stat by $#4110s for 30 sec.
 1236623		Scan the environment highlighting Mislaid Curiosities for the rest of the delve. Warning: Mystical disturbances interfere with scanning equipment, limiting scan range to 150 yards within The Labyrinth of Kindo'jan.
@@ -19329,6 +19348,7 @@
 1238004		Add this Decor to your House Chest.
 1238007		Add this Decor to your House Chest.
 1238008		Add this Decor to your House Chest.
+1238009		Restores ${$#4124s-$#4124s%50.0} health.
 1238059		Add this Decor to your House Chest.
 1238119		Summons a security pylon that increases attack speed, casting speed and Versatility by 20% for all who stand near it. Can only be used in K'aresh.
 1238127		Awards 100 Reputation with the Severed Threads faction of your choice.

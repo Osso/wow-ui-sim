@@ -14,14 +14,13 @@
       "SpellRadius": "ecd5df1314ac31d87919134f783e680ffcd2a540a013f006552da3f2972e0695"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5102,
+    "spells": 5103,
     "spells left out": {
       "$<variable>": 1,
       "$a": 5,
       "$d": 1,
       "$i": 3,
       "$r": 1,
-      "${expression}": 1,
       "amount scales with a level": 14,
       "empty": 273,
       "no spell row": 74,
@@ -58,13 +57,13 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6880,
+    "spells": 6886,
     "spells left out": {
       "$? condition": 1,
       "$R": 1,
       "$d": 4,
       "$w": 1,
-      "${expression}": 72,
+      "${expression}": 66,
       "empty": 334,
       "no spell row": 255,
       "reference to another text": 65
@@ -115,7 +114,7 @@
       "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897"
     },
     "source": "https://wago.tools/db2",
-    "spells": 24154,
+    "spells": 24174,
     "spells left out": {
       "$? condition": 3,
       "$H": 3,
@@ -132,7 +131,7 @@
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 198,
+      "${expression}": 178,
       "amount without a scaling class": 3,
       "empty": 1981,
       "no spell row": 826,
@@ -185,7 +184,7 @@
       "SpellXDescriptionVariables": "d47f745da7ad172b9e3724cd7286f3959b9dd2e14cef5101d0d9c722e06f3cc7"
     },
     "source": "https://wago.tools/db2",
-    "spells": 23939,
+    "spells": 23959,
     "spells left out": {
       "$? condition": 3,
       "$H": 3,
@@ -202,7 +201,7 @@
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 198,
+      "${expression}": 178,
       "amount without a scaling class": 3,
       "empty": 1981,
       "no spell row": 819,
@@ -236,12 +235,12 @@
       "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105"
     },
     "source": "https://wago.tools/db2",
-    "spells": 4050,
+    "spells": 4051,
     "spells left out": {
       "$<variable>": 1,
       "$e": 22,
       "$v": 1,
-      "${expression}": 2,
+      "${expression}": 1,
       "empty": 329,
       "no spell row": 104,
       "reference to another text": 61,
@@ -263,14 +262,13 @@
       "SpellRadius": "ca1c3ece1a83a3ef2e303155902497e10b558b7fae658e1357387d51dbfe0345"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5665,
+    "spells": 5671,
     "spells left out": {
       "$A": 4,
       "$R": 1,
       "$i": 3,
       "$r": 25,
       "$s": 1,
-      "${expression}": 6,
       "amount from the power of the player only": 1,
       "amount scales with a level": 14,
       "empty": 194,

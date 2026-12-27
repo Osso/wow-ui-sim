@@ -65,7 +65,7 @@ WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
 # The attack power, the spell power, the agility, the stamina, the level or a value of a weapon in `${...}`; the
 # resolver has the value.
-POWER = rf"\$(?:RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|pl|{WEAPON})(?![A-Za-z0-9])"
+POWER = rf"\$(?:RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|pl|PL|{WEAPON})(?![A-Za-z0-9])"
 # A function in `${...}`, in a text of the client with a `$` and also in upper case.
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
 CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
@@ -75,7 +75,7 @@ UNTIL_CANCELLED = {client: "until canceled" for client in LEVEL_CLIENTS} | {"mis
 TESTED = r"\$#\?[as\d&|!]+"
 MARKED = re.compile(
     rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|\$@spell(?:name|icon)\d+|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
-    rf"|\$\{{(?:[-+*/(),. \d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
+    rf"|\$\{{(?:[-+*/%^(),. \d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
 )
 LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
 RAW_PARTS = (

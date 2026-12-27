@@ -410,6 +410,7 @@
 9417		Increases spell power by 12.
 9437		Used to capture a rabid thistle bear.
 9489		Creates a bowl of scrying that will contact Talvash.
+9512		Instantly restores ${100-2*max(0,$PL-40)} energy.
 9515		Summons a tracking hound that will protect you for 10 min.
 9577		Place in the Uldaman map room.
 9583		This container needs to be filled with water from the well in Tarren Mill.
@@ -1712,10 +1713,12 @@
 24498		Increases your spell critical strike rating by 140 for 15 sec.
 24499		Increases the damage dealt by your Lightning Shield spell by 305 for 20 sec.
 24531		Instantly clears the cooldowns of Aimed Shot, Multishot, and Volley.
+24532		Instantly increases your energy by ${60-4*max(0,min(15,$PL-60))}.
 24542		Grants 70 haste rating, and reduces the mana cost of Rejuvenation, Healing Touch, Regrowth, and Tranquility by 5% for 15 sec.
 24543		Increases your critical strike rating by 140 for 20 sec.
 24544		Increases arcane spell power by 200 for 20 sec.
 24546		Grants 70 haste rating and reduces the mana cost of your healing spells by 5% for 15 sec.
+24571		Instantly increases your rage by ${(300-10*max(0,$PL-60))/10}.
 24574		Increases your armor by ${2000} and defense rating by 50 for 20 sec. Every time you take melee or ranged damage, this bonus is reduced by 200 armor and 5 defense rating.
 24576		Summons and dismisses a rideable Chromatic Drake. This is a very fast mount. You wish!
 24585		Steals ${48:54} life from target enemy.
@@ -1879,6 +1882,7 @@
 26389		A strangely glowing alcoholic beverage.
 26391		Summons a Vanquished Tentacle to your aid for 30 sec.
 26395		Increases spell power by 72.
+26400		Reduces the threat you generate by ${70-2*max(0,$PL-60)}% for 20 sec.
 26415		Instantly lightning shocks the target for ${239:277} Nature damage.
 26459		Increases spell power by 80.
 26460		Increases spell power by 76.
@@ -2177,6 +2181,7 @@
 28855		Increases the damage dealt by your Maul ability by 50 and Swipe ability by 10.
 28856		Increases spell power of Lesser Healing Wave by 53.
 28857		Increases spell power of Chain Lightning and Lightning Bolt by 33.
+28862		Reduces the threat you generate by ${35-max(0,$PL-60)}% for 20 sec.
 28866		Increases your haste rating by 200 for 15 sec.
 28869		Increases your spell penetration by 15.
 28870		Increases attack power by 60 when fighting Undead.
@@ -2974,6 +2979,7 @@
 38325		Heals ${1300} damage over 12 sec.
 38326		Reduces the threat from your harmful critical strikes.
 38332		For the next 20 sec, your direct heals grant Fecundity to your target, increasing the healing received by the target by up to 30. Fecundity lasts 10 sec and stacks up to 5 times.
+38334		Your spell casts have a chance to allow ${15-max($PL-70,0)/2}% of your mana regeneration to continue while casting for 15 sec.
 38336		Place the incense near the candles in Malukaz's hut to begin the spirit summoning ceremony.
 38345		Light at the Bleeding Hollow Forge.
 38347		Your spell critical strikes have a chance to increase your spell power by 190 for 15 sec.

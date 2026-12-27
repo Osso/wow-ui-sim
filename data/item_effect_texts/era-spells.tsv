@@ -4452,6 +4452,7 @@
 473493		Place a trap at a nearby location that explodes when a Silithid from Hive'Ashi, Hive'Regal, or Hive'Zora approaches, causing the Silithid to take 6% of its health in damage every 3 sec for 15 sec.
 473525		Freezes a Silithid within the Hive'Ashi, Hive'Regal, or Hive'Zora hives for 1 min. Effect broken by any damage.
 473544		Inhaling this incense causes you to fade into the shadows, allowing you to sneak around while inside Hive'Ashi, Hive'Regal, or Hive'Zora, but reduces your speed by 50%. Lasts 1 min.
+473561		Throw the ancient rope to restrain a silithid of Hive'Ashi, Hive'Regal, or Hive'Zora and pull them toward you. May not be used on enemies higher than level ${$PL+1} or which are marked as boss enemies.
 473702		Use the branch to call an Ancient of War to assist you in fighting Silithids.
 473847		Summons and dismisses a rideable Qiraji battle tank. This is a very fast mount.
 473856		Summons and dismisses a rideable Qiraji battle tank. This is a very fast mount.

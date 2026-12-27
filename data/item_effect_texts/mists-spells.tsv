@@ -386,6 +386,7 @@
 9397		Increases spell power by 7.
 9437		Used to capture a rabid thistle bear.
 9489		Creates a bowl of scrying that will contact Talvash.
+9512		Instantly restores ${100-2*max(0,$PL-40)} energy.
 9515		Summons a tracking hound that will protect you for 10 min.
 9577		Place in the Uldaman map room.
 9583		This container needs to be filled with water from the well in Tarren Mill.
@@ -1396,10 +1397,12 @@
 24498		Increases your spell critical strike by $#583s for 15 sec.
 24499		Increases the damage dealt by your Lightning Shield spell by $#584s for 20 sec.
 24531		Increases the base weapon damage used by Aimed Shot and Multishot by $#585s for 30 sec.
+24532		Instantly increases your energy by ${60-4*max(0,min(15,$PL-60))}.
 24542		Grants $#586s haste, and reduces the mana cost of Rejuvenation, Healing Touch, Regrowth, and Tranquility by 5% for 15 sec.
 24543		Increases your critical strike by $#583s for 20 sec.
 24544		Increases arcane spell power by $#587s for 20 sec.
 24546		Grants $#588s haste and reduces the mana cost of your healing spells by 5% for 15 sec.
+24571		Instantly increases your rage by ${(300-10*max(0,$PL-60))/10}.
 24574		Increases your armor by ${$#589m*10} and dodge by ${$#590m*10} for 20 sec. Every time you take melee or ranged damage, this bonus is reduced by $#589s armor and $#590s dodge.
 24585		Steals $#591s life from target enemy.
 24591		Skinning increased by 10. Does not stack with other skill bonuses to skinning.
@@ -1535,6 +1538,7 @@
 26374		Shoots a firework at target.
 26389		A strangely glowing alcoholic beverage.
 26391		Summons a Vanquished Tentacle to your aid for 30 sec.
+26400		Reduces the threat you generate by ${70-2*max(0,$PL-60)}% for 20 sec.
 26415		Instantly lightning shocks the target for $#636s Nature damage.
 26463		Increases your spell resistances by ${$#637m*10} for 1 min. Every time a hostile spell lands on you, this bonus is reduced by $#637m resistance.
 26467		Your magical heals provide the target with a shield that absorbs damage for up to 15% of the amount healed for 30 sec. This effect becomes less powerful at higher levels.
@@ -1746,6 +1750,7 @@
 28800		Use on a Frozen Rune to melt it free.
 28806		Right Click near a Fire Festival Bonfire to receive the Fire Festival Fury buff, or to reignite an extinguished bonfire. These are also used as currency at Midsummer Suppliers and Merchants.
 28840		Increases attack power by 98.
+28862		Reduces the threat you generate by ${35-max(0,$PL-60)}% for 20 sec.
 28866		Increases your haste by $#721s for 15 sec.
 28870		Increases attack power by $#576s when fighting Undead.
 28876		Increases spell power against Undead by $#722s.
@@ -2325,6 +2330,7 @@
 38325		Heals $#893o damage over 12 sec.
 38326		Reduces the threat from your harmful critical strikes.
 38332		For the next 20 sec, your direct heals grant Fecundity to your target, increasing the healing received by the target by up to $#894s. Fecundity lasts 10 sec and stacks up to 5 times.
+38334		Your spell casts have a chance to allow ${15-max($PL-70,0)/2}% of your mana regeneration to continue while casting for 15 sec.
 38336		Place the incense near the candles in Malukaz's hut to begin the spirit summoning ceremony.
 38345		Light at the Bleeding Hollow Forge.
 38347		Your spell critical strikes have a chance to increase your spell power by $#895s for 15 sec.

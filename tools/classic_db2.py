@@ -125,16 +125,20 @@ OPERATORS = {
     ast.Mult: operator.mul,
     # VERIFIED on Mists, INFERRED on the others (answer 366, d): a division by 0 is 0.
     ast.Div: lambda left, right: left / right if right else 0,
+    ast.Mod: lambda left, right: math.fmod(left, right) if right else 0,
+    ast.Pow: operator.pow,
 }
-# The functions of `${...}`. VERIFIED (clean room answer 319, D3): `floor` exists. INFERRED from the names and the
-# texts: the others, `gt` is 1 or 0, and `cond` selects its second or third value.
+# The functions of `${...}` that the texts use. VERIFIED (clean room answer 366, d): the client also has `gte`, `lte`,
+# `eq`, `basehp` and `basemp`.
 FUNCTIONS = {
+    "abs": abs,
     "floor": math.floor,
     "ceil": math.ceil,
     "min": min,
     "max": max,
     "clamp": lambda value, low, high: min(max(value, low), high),
     "gt": lambda left, right: int(left > right),
+    "lt": lambda left, right: int(left < right),
     "cond": lambda test, yes, no: yes if test else no,
 }
 
@@ -153,7 +157,7 @@ def arithmetic(expression, precision=lambda value: value):
             return precision(FUNCTIONS[node.func.id](*map(walk, node.args)))
         raise ValueError(expression)
 
-    return walk(ast.parse(expression.strip(), mode="eval").body)
+    return walk(ast.parse(expression.strip().replace("^", "**"), mode="eval").body)
 
 
 def number(value):

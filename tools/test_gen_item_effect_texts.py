@@ -39,7 +39,7 @@ CSV_FILES = {
 22,"Freezes for ${$m1+$SPN*0.5}, ${$clamp($m1,1,2)}."
 23,"Freezes for ${$m1+$SPN*0.5}."
 24,"Burns for ${$m1*$<half>}."
-25,"Burns for ${$m1*$?s1[$PL][2]}."
+25,"Burns for ${$m1*$?s1[$mhp][2]}."
 26,"Burns for ${$m1*$AP)}."
 27,"Burns for ${$foo($m1,1)}."
 28,"Burns for ${$CLAMP($m1*-1,-5,30)} and ${$cond($gt($m1,7),$min(2,$m1),$floor(2.5))}."
@@ -54,6 +54,7 @@ CSV_FILES = {
 37,"$s1 $lhit:hits; in $1s2 sec, $d $lhit:hits; ${$s1*2} $lhit:hits; $36s1 $lhit : hits;"
 40,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, not $mwx."
 42,"Jumps with $f1, $F2%, ${$f1*100}% and $f; $34o1 over $34d or ${$34d+1}."
+43,"${$abs(3-$m1)} ${17%$m1} ${2*3^2} ${$lt($m1,9)} ${100-2*$max(0,$PL-40)}"
 41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
 38,"$lnone:many; $?s1[$37s1][$1s1] $lhit:hits;, ${3.5-2.6} $lhit:hits;, $18s1 $lhit:hits; $37a1 $lyd:yds;"
@@ -137,6 +138,7 @@ $half=$?s7[${1/2}.1][${1}]"
 37,0,0,3,0,1,0,0,0,0,0,0,0,0,0
 39,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 41,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+43,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 42,0,0,3,0,8,0,0,0,0,0,0,0,0,0,0.5
 42,0,1,3,0,8,0,0,0,0,0,0,0,0,0,20
 34,0,0,3,0,3,0,0,0,0,0,0,1000,0,0,1
@@ -332,6 +334,12 @@ class TokenTest(unittest.TestCase):
                     (42, 2): "level\tlow=8 high=8 F=20",
                 },
             )
+
+    def test_the_functions_and_operators_of_an_expression(self):
+        """Clean room answer 366, d. The resolver has the level."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(43)[0], "5 1 18 1 ${100-2*max(0,$PL-40)}")
 
     def test_two_plurals_use_the_number_in_front(self):
         with tempfile.TemporaryDirectory() as cache:
