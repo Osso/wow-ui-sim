@@ -146,7 +146,7 @@ pub(crate) mod layout_dirty_bridge;
 pub(crate) mod legacy_action_bar_globals;
 pub(crate) mod legacy_container_globals;
 pub(crate) mod legacy_spell_globals;
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod legacy_store_ui;
 pub(crate) mod legacy_talent_skill_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

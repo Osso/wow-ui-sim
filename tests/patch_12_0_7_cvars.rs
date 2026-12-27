@@ -200,17 +200,19 @@ fn unknown_cvar_is_not_a_builtin_default() {
     env.exec(
         r#"
             local name = 'p1207B05UnknownCVarControl'
-            CheckAuditCVar(name, nil, nil)
-            -- Existing general setter permits unknown overrides; that does not
-            -- establish a built-in CVar addition or its factory default.
-            assert(SetCVar(name, '1') == true)
-            CheckAuditCVar(name, '1', nil)
-            assert(C_CVar.SetCVar(name, '0') == true)
-            CheckAuditCVar(name, '0', nil)
+            local function checkUnknown()
+                assert(select('#', C_CVar.GetCVar(name)) == 1 and C_CVar.GetCVar(name) == nil)
+                assert(select('#', C_CVar.GetCVarBool(name)) == 1 and C_CVar.GetCVarBool(name) == nil)
+                assert(select('#', C_CVar.GetCVarDefault(name)) == 0)
+            end
+            checkUnknown()
+            -- A write to a name without a registration stores nothing (clean room 287).
+            assert(select('#', C_CVar.SetCVar(name, '1')) == 0)
+            checkUnknown()
             for _, entry in ipairs(AuditCVarCases) do
                 CheckAuditCVar(entry[1], entry[2], entry[2])
             end
         "#,
     )
-    .expect("unknown override remains distinct from six built-in defaults");
+    .expect("an unknown name stays unknown beside six built-in defaults");
 }

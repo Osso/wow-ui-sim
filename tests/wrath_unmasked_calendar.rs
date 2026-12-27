@@ -30,6 +30,14 @@ fn wrath_unmasked_original_gametime_event_clears_unsupplied_invitations() {
 #[test]
 fn wrath_unmasked_original_gametime_default_calendar_projection() {
     let env = env();
+    // Friday; not the default date.
+    env.state().borrow_mut().calendar_now = wow_ui_sim::c_api::c_calendar::CivilDateTime {
+        year: 2010,
+        month: 3,
+        day: 5,
+        hour: 12,
+        minute: 0,
+    };
     // Ordinary parent fixture; unrelated Minimap sibling scripts are not loaded.
     run(&env, "Minimap = CreateFrame('Frame', 'Minimap', UIParent)");
     load(
@@ -49,13 +57,12 @@ fn wrath_unmasked_original_gametime_default_calendar_projection() {
     run(
         &env,
         r#"
-        local date = C_DateAndTime.GetCurrentCalendarTime()
         local values = {CalendarGetDate()}
         assert(#values == 4)
-        assert(values[1] == date.weekday and values[2] == date.month)
-        assert(values[3] == date.monthDay and values[4] == date.year)
+        assert(values[1] == 6 and values[2] == 3)
+        assert(values[3] == 5 and values[4] == 2010)
         assert(GameTimeFrame:GetParent() == Minimap)
-        assert(GameTimeFrame:GetText() == tostring(date.monthDay))
+        assert(GameTimeFrame:GetText() == '5')
         assert(GameTimeFrame.timeOfDay == 12 * 60)
         -- :155-173: dispatch the original registered handler, not a substitute.
         FireEvent('PLAYER_ENTERING_WORLD')
@@ -64,7 +71,7 @@ fn wrath_unmasked_original_gametime_default_calendar_projection() {
         assert(GameTimeFrame.flashInvite == false)
         assert(not GameTimeCalendarInvitesTexture:IsShown())
         assert(not GameTimeCalendarInvitesGlow:IsShown())
-        assert(GameTimeFrame:GetText() == tostring(date.monthDay))
+        assert(GameTimeFrame:GetText() == '5')
     "#,
     );
 }

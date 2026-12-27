@@ -96,11 +96,9 @@ local function description(spellID)
     end
     return nil
 end
-for _, spellID in ipairs({19750, 85673, 130551}) do
-    local text = description(spellID)
-    if text then
-        assert(not text:find('20000', 1, true), 'invented 20000 for ' .. spellID .. ': ' .. text)
-    end
+for _, spellID in ipairs({19750, 139, 2050}) do
+    local text = assert(description(spellID), 'no description for ' .. spellID)
+    assert(not text:find('20000', 1, true), 'invented 20000 for ' .. spellID .. ': ' .. text)
 end
 local fol = description(19750)
 assert(fol:find('Quickly heal a friendly target', 1, true), 'Flash of Light text changed: ' .. fol)

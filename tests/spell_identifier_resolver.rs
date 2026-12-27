@@ -81,6 +81,8 @@ fn a_book_search_uses_the_base_spell() {
 #[test]
 fn an_entry_with_an_unknown_override_comes_after_the_others() {
     let env = paladin();
+    // The pet of Forever has spells of its own.
+    env.state().borrow_mut().pet.spells.clear();
     name_spell(&env, 900_001, "Resolver Fixture");
     name_spell(&env, 900_002, "Second Row");
     {

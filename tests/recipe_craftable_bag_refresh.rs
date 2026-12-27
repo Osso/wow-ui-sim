@@ -122,6 +122,7 @@ fn original_recipe_row_follows_the_learned_state() {
 }
 
 const LEARNED_STATE: &str = r#"
+    C_TradeSkillUI.SetShowUnlearned(true)
     A_Admin.AdvanceTime(0.5)
     local learned = {}
     local listener = CreateFrame('Frame')

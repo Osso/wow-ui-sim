@@ -1341,7 +1341,7 @@ fn assert_hooked_aura_icons(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const PRIVATE_AURA_CONSUMER_PROBE: &str = r#"
     local privateUI = rawget(__secureenv, 'PrivateAuraAnchorContainerMixin')
     local private = rawget(__secureenv, 'C_UnitAurasPrivate')
@@ -1372,7 +1372,7 @@ const PRIVATE_AURA_CONSUMER_PROBE: &str = r#"
     assert(privateSource:GetAuraCasterGUID('player', 301) == 'Player-1-301')
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn private_aura_entry(
     id: i32,
     hide: bool,
@@ -1406,7 +1406,7 @@ fn private_aura_entry(
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn supply_private_auras(env: &WowLuaEnv) {
     let now = env.eval::<f64>("return GetTime()").unwrap();
     let entries = vec![
@@ -1427,7 +1427,7 @@ fn supply_private_auras(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const PRIVATE_AURA_ANCHOR_PLACEMENT_PROBE: &str = r#"
     SetCVar('buffDurations', '1')
     PrivateAuraAnchorParent1 = CreateFrame('Frame', 'PrivateAuraAnchorParent1')
@@ -1450,7 +1450,7 @@ const PRIVATE_AURA_ANCHOR_PLACEMENT_PROBE: &str = r#"
     PrivateAuraAnchorID2 = addAnchor(PrivateAuraAnchorParent2, 2)
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const PRIVATE_AURA_ANCHOR_INITIAL_ASSERTIONS: &str = r#"
     local first = select(1, PrivateAuraAnchorParent1:GetChildren())
     local second = select(1, PrivateAuraAnchorParent2:GetChildren())
@@ -1473,12 +1473,12 @@ const PRIVATE_AURA_ANCHOR_INITIAL_ASSERTIONS: &str = r#"
     assert(second.Duration:GetText() ~= '' and secondCooldown == 60000)
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const PRIVATE_AURA_ANCHOR_REPLACEMENT_PROBE: &str = r#"
     A_Admin.TriggerPrivateAuraUpdate('player', true, { isFullUpdate = true })
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 #[test]
 fn private_aura_anchor_places_and_refreshes_rendered_frames() {
     let env = load_full_game_ui();
@@ -1496,7 +1496,7 @@ fn private_aura_anchor_places_and_refreshes_rendered_frames() {
         .expect("private aura replacement should refresh rendered state");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const PRIVATE_AURA_ANCHOR_REFRESH_ASSERTIONS: &str = r#"
     local first = select(1, PrivateAuraAnchorParent1:GetChildren())
     local second = select(1, PrivateAuraAnchorParent2:GetChildren())
@@ -1514,7 +1514,7 @@ const PRIVATE_AURA_ANCHOR_REFRESH_ASSERTIONS: &str = r#"
     assert(secondCooldown == 45000, 'replacement second cooldown: ' .. tostring(secondCooldown))
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn replace_first_private_aura(env: &WowLuaEnv) {
     let now = env.eval::<f64>("return GetTime()").unwrap();
     let replacement = private_aura_entry(303, false, false, 4, 45.0, now);
@@ -1537,7 +1537,7 @@ fn replace_first_private_aura(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const PRIVATE_AURA_TOOLTIP_SNAPSHOT: &str = r#"
     local tooltip = __secureenv.PrivateAurasTooltip
     local info = tooltip:GetPrimaryTooltipInfo()
@@ -1549,7 +1549,7 @@ const PRIVATE_AURA_TOOLTIP_SNAPSHOT: &str = r#"
         lines[3] and lines[3].leftText
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn private_aura_frame_id(env: &WowLuaEnv, parent: &str) -> u64 {
     let expression = format!("select(1, __secureenv.{parent}:GetChildren())");
     let debug_name = env
@@ -1562,7 +1562,7 @@ fn private_aura_frame_id(env: &WowLuaEnv, parent: &str) -> u64 {
         .unwrap_or_else(|| panic!("private aura frame has no debug ID: {debug_name}"))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn assert_private_aura_tooltip(env: &WowLuaEnv, parent: &str, name: &str, duration: &str) {
     let aura_id = private_aura_frame_id(env, parent);
     env.fire_script_handler(aura_id, "OnEnter", Vec::new())
@@ -1586,7 +1586,7 @@ fn assert_private_aura_tooltip(env: &WowLuaEnv, parent: &str, name: &str, durati
         .expect("selected Blizzard private-aura OnLeave handler should run");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 #[test]
 fn private_aura_state_drives_selected_blizzard_consumers() {
     let env = load_full_game_ui();
@@ -1595,7 +1595,7 @@ fn private_aura_state_drives_selected_blizzard_consumers() {
         .expect("selected private-aura consumers should read supplied host entries");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 #[test]
 fn private_aura_tooltip_uses_the_selected_instance_data() {
     let env = load_full_game_ui();

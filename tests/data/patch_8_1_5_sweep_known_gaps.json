@@ -1,7 +1,5 @@
 [
   "wt-global-api-C_Club.SetCommunityID-60",
-  "wt-global-api-C_ReportSystem.InitiateReportPlayer-32",
-  "wt-global-api-C_ReportSystem.SendReportPlayer-33",
   "wt-global-api-GetCVar-70",
   "wt-global-api-GetCVarBitfield-71",
   "wt-global-api-GetCVarBool-72",

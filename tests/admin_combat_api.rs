@@ -330,6 +330,7 @@ fn a_supplied_range_belongs_to_one_unit_until_it_is_cleared() {
     range_env()
         .exec(
             r#"
+            A_Admin.SetPartySize(1)
             A_Admin.SetActionSlot(1, 19750)
             expectRange("player", nil)
             TargetUnit("party1")

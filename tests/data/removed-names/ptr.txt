@@ -39,7 +39,6 @@ C_CooldownViewer.GetCooldownID
 C_DamageMeter.GetCurrentCombatSessionID
 C_DeathRecap.GetKillingBlows
 C_DeathRecap.GetMostRecentDeathRecap
-C_DistrictUtils.GetSuperDistrictInfo
 C_EncounterJournal.GetEncounterInfo
 C_EncounterJournal.GetInstanceInfo
 C_GameRules.GetGameRuleAsInt

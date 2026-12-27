@@ -281,11 +281,14 @@ fn buff_instances(env: &WowLuaEnv, spell: i32) -> Vec<i32> {
         .collect()
 }
 
-/// Devotion Aura, or Aspect of the Hawk on Mists: on the stance bar without a form.
+/// Devotion Aura, or Aspect of the Hawk on Mists: on the stance bar without a form. The bar has
+/// only the last rank, and 10293 is the last one at level 60.
 const AURA: (i32, i32) = if cfg!(feature = "client-mists") {
     (3, 13165)
-} else {
+} else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
     (2, 465)
+} else {
+    (2, 10293)
 };
 
 #[test]

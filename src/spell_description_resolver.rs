@@ -1368,7 +1368,7 @@ mod tests {
             "Deals damage for ."
         );
         assert_eq!(
-            resolve_text(&sim, 78, "Blasts within $A2 yds for $s2.", 0),
+            resolve_text(&sim, 79, "Blasts within $A2 yds for $s2.", 0),
             "Blasts within yds for ."
         );
         assert_eq!(

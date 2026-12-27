@@ -148,7 +148,7 @@ fn table_count_errors_for_missing_argument() {
 fn table_util_find_indexed_mismatch_is_retired() {
     let env = env();
     let absent: bool = env
-        .eval("return rawget(C_TableUtil, 'FindIndexedMismatch') == nil and C_TableUtil.FindIndexedMismatch == nil")
+        .eval("return C_TableUtil == nil or C_TableUtil.FindIndexedMismatch == nil")
         .unwrap();
     assert!(absent);
 }

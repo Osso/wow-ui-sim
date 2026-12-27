@@ -5,7 +5,6 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 pub(crate) const RETIREMENT_ASSERTIONS: &str = r#"
     for _, path in ipairs({
-        {'C_CameraDefaults', 'GetCameraFOVDefaults'},
         {'C_TaskQuest', 'GetUIWidgetSetIDFromQuestID'},
     }) do
         local namespace = _G[path[1]]
@@ -18,6 +17,7 @@ pub(crate) const RETIREMENT_ASSERTIONS: &str = r#"
         assert(rawget(_G, 'CanSummonFriend') == nil)
         assert(CanSummonFriend == nil)
     end
+    assert(C_CameraDefaults == nil)
     assert(type(GetCameraFOVDefaults) == 'function')
     assert(type(rawget(C_RecruitAFriend, 'CanSummonFriend')) == 'function')
 "#;
