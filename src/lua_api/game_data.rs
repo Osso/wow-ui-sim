@@ -875,6 +875,9 @@ fn build_pool_aura(index: usize, entry: PoolBuff) -> AuraInfo {
 /// - 2570 Hallowfall Arathi
 /// - 2594 The Assembly of the Deeps
 /// - 2600 The Severed Threads
+///
+/// The Faction table of WoW Forever has none of them, so that client starts with none here;
+/// its legacy track is added by `c_major_factions::legacy_track`.
 pub fn default_major_factions() -> HashMap<i64, MajorFactionData> {
     let rows = default_major_faction_rows();
     rows.iter()
@@ -918,6 +921,9 @@ impl MajorFactionRow {
 }
 
 fn default_major_faction_rows() -> Vec<MajorFactionRow> {
+    if ACTIVE == ClientProfile::WowForever {
+        return Vec::new();
+    }
     [
         (2710, "Silvermoon Court", 11, "light"),
         (2696, "Amani Tribe", 11, "sky"),
@@ -942,7 +948,7 @@ fn default_major_faction_rows() -> Vec<MajorFactionRow> {
 
 fn default_faction_font_color(faction_id: i64) -> Option<FactionFontColor> {
     // UNKNOWN: Forever display-to-color mapping; do not borrow Retail rows.
-    if !crate::client_profile::ACTIVE.uses_retail_model() {
+    if !ACTIVE.uses_retail_model() {
         return None;
     }
     #[cfg(not(feature = "client-ptr"))]
@@ -967,7 +973,7 @@ fn default_faction_font_color(faction_id: i64) -> Option<FactionFontColor> {
 /// flags are not yet driven by any panel we render.
 pub fn default_major_faction_renown_levels() -> HashMap<i64, Vec<RenownLevelInfo>> {
     let mut map = HashMap::new();
-    for &faction_id in &[2710i64, 2696, 2704, 2699, 2590, 2570, 2594, 2600] {
+    for MajorFactionRow { faction_id, .. } in default_major_faction_rows() {
         let levels = (1..=20)
             .map(|level| RenownLevelInfo {
                 faction_id,
