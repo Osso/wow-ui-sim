@@ -963,4 +963,3 @@ loadstring_untainted # not-yet
 pcallwithenv # not-yet
 secretunwrap # not-yet
 setsecurehookforbidden # not-yet
-table.removemulti # not-yet

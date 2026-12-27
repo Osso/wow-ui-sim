@@ -395,6 +395,7 @@ pub mod string_extensions;
 pub(crate) mod system_events;
 pub mod table_extensions;
 pub mod table_freeze;
+pub mod table_remove_multi;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod talent_wipe;
 #[cfg(any(
