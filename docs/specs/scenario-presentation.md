@@ -25,16 +25,19 @@ This spec covers the active step's reward quest ID and five `C_Scenario` bonus a
 - [ ] **INFERRED:** `GetProvingGroundsInfo()` returns the supplied medal index, current wave, maximum wave, and duration in seconds, or four zeroes if there is no supplied wave. `ScenarioTimerMixin:CheckTimers` uses these values to activate the proving-ground block only if duration is positive (`Blizzard_ScenarioObjectiveTracker.lua:699–720`).
 - [ ] **INFERRED:** `TreatScenarioAsDungeon()` returns the supplied classification boolean, with `false` as the simulator default. The `LFG_COMPLETION_REWARD` handler checks it for an active scenario when it selects the scenario or dungeon alert branch (`Blizzard_FrameXML/Mainline/AlertFrames.lua:565–585`). This specifies the branch input only, not the alert outcome.
 
-### Mists 5.5.4.70268
+### Mists 5.5.4
 
-Mists reads the same scenario state as Retail through the same nine `C_Scenario` functions (wowless `wow_classic`) and `C_ScenarioInfo.GetScenarioIconInfo`. The semantics are INFERRED from the stock callers and the Retail and Forever rules; no native Mists evidence exists.
+Mists has the nine `C_Scenario` functions and `C_ScenarioInfo.GetScenarioIconInfo`. The rules are VERIFIED for 5.5.4.70631 (clean room answer 345, part 3) unless marked. They differ from our Retail results.
 
-- [ ] `GetInfo` and `GetStepInfo` supply the stage block of the watch frame (`Wrath/WatchFrame.lua:1709-1957`, selected for `mists`). Outside a scenario they return the PTR 70493 tuples: stage `0` hides the block.
-- [ ] Results 5 and 6 of `GetInfo` (`hasBonusStep`, `isBonusStepComplete`) are nil. If result 5 is true, the watch frame calls `C_Scenario.GetBonusStepInfo`, which Mists does not have.
-- [ ] `IsInScenario`, `TreatScenarioAsDungeon` and result 10 of `GetInfo` select the scenario or dungeon alert at `LFG_COMPLETION_REWARD` (`Classic/AlertFrames.lua:450-462`).
-- [ ] `GetProvingGroundsInfo` supplies the proving-ground timer, which needs a duration above zero (`Mists/WorldStateFrame.lua:216-229`). A proving-ground timer starts only with a supplied wave.
-- [ ] `GetScenarioIconInfo` and `ScenarioPOIFrame:DrawAll` supply the World Map in a scenario (`ScenarioDataProvider.lua:22-23,87-88`).
-- [ ] `GetBonusSteps`, `GetBonusStepRewardQuestID`, `GetSupersededObjectives` and `ShouldShowCriteria` follow Retail. No stock Mists file calls them.
+- [ ] `GetInfo` has 13 results: name, stage, number of stages, flags, `false`, `false`, completed, experience, money, type, area name, texture kit or nil, scenario ID. The number of stages is 0 when the scenario is complete. INFERRED: it is complete when all its steps but the bonus steps are. Outside: `nil, 0, 0, 0, false, false, false, 0, 0, 0, nil, nil, 0`.
+- [ ] `GetStepInfo([stepID])` has 12 results: title, description, number of criteria, failed, bonus step, for the current step only, shows the bonus objective (INFERRED: each bonus step), number of spells, table of spells, weighted progress, reward quest ID, widget set ID. A step ID is read also outside a scenario. No step or an unknown step: `nil, nil, 0, false, false, false, false, 0, nil, nil, nil, nil`.
+- [ ] `TreatScenarioAsDungeon` is true in a scenario of type 3, the type of `GetInfo`.
+- [ ] `GetProvingGroundsInfo` has four numbers, all 0 without a supplied wave. The stock timer needs a duration above zero (`Mists/WorldStateFrame.lua:216-229`). A proving-ground timer starts only with a supplied wave.
+- [ ] `GetBonusSteps([table])` and `GetSupersededObjectives([table])` clear and return the table of the caller, or return a new one; it is empty outside a scenario. A pair `{stepID, supersededStepID}` is in the list only while the replaced step is an active bonus step.
+- [ ] `GetBonusStepRewardQuestID(stepID)` is always a number, 0 for an unknown step. The current scenario has no effect. An argument that is not a number is a usage error.
+- [ ] `ShouldShowCriteria` is the stored flag of [the challenge run](challenge-mode-run.md), true at the start.
+- [ ] The stock stage block (`Wrath/WatchFrame.lua:1709-1957`), completion alert (`Classic/AlertFrames.lua:450-462`) and World Map (`ScenarioDataProvider.lua:22-23,87-88`) read these results. No stock Mists file registers `LFG_COMPLETION_REWARD`.
+- [ ] Known gaps: the scenario state has no area name, failed step, spells, weighted progress, widget set or related step.
 
 ### World Map projection
 
@@ -45,6 +48,7 @@ Mists reads the same scenario state as Retail through the same nine `C_Scenario`
 - `src/lua_api/state_types/mythic_plus_scenario.rs`: received scenario presentation.
 - `src/c_api/c_scenario_bonus.rs`: query projections.
 - `src/c_api/c_scenario_info/tracker.rs`: `GetInfo`, `GetStepInfo`, `IsInScenario`.
+- `src/c_api/c_scenario_info/mists.rs`: the Mists results. `proving_grounds.rs`: `GetProvingGroundsInfo` of all these clients.
 - `src/c_api/c_scenario_info/map_icons.rs`, `src/lua_api/frame/methods/misc/group_timer.rs`: point record and area draw projections.
 - `src/c_api/challenge_run/timers.rs`: timer context validation.
 

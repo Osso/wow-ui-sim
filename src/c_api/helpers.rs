@@ -20,6 +20,27 @@ pub(crate) fn parse_numeric_string(bytes: &[u8]) -> Option<f64> {
         .then_some(number)
 }
 
+/// The table of the caller at `index`, cleared, or a new table.
+pub(crate) fn argument_table(state: &mut LuaState, index: i32) -> LuaResult<Val> {
+    let Val::Table(table_ref) = crate::lua_bridge::stack_val(state, index) else {
+        return Ok(crate::lua_api::methods::create_table(state));
+    };
+    let mut keys = Vec::new();
+    if let Some(table) = state.gc.tables.get(table_ref) {
+        let mut key = Val::Nil;
+        while let Some((next_key, _)) = table.next(key, &state.gc.string_arena)? {
+            keys.push(next_key);
+            key = next_key;
+        }
+    }
+    if let Some(table) = state.gc.tables.get_mut(table_ref) {
+        for key in keys {
+            table.raw_set(key, Val::Nil, &state.gc.string_arena)?;
+        }
+    }
+    Ok(Val::Table(table_ref))
+}
+
 /// Fields of one record of a DB2 CSV export. A quoted field keeps its quotes.
 #[cfg(any(
     feature = "retail-12-1-0",

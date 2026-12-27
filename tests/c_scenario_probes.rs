@@ -5,8 +5,9 @@ fn env() -> WowLuaEnv {
 }
 
 /// Covers the Lua scenario fallback. Retail 12.0.5+ and Forever publish the
-/// supplied-scenario model instead (4347778476, INFERRED, R88dh pending).
-#[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+/// supplied-scenario model instead (4347778476, INFERRED, R88dh pending). Mists has its own
+/// results: `mists_scenario_state.rs`.
+#[cfg(not(any(feature = "retail-12-0-5", scenario_api)))]
 #[test]
 fn scenario_defaults_match_not_in_scenario_state() {
     let env = env();

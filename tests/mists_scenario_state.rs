@@ -62,6 +62,7 @@ fn the_watch_frame_shows_the_current_stage_and_its_criteria() {
     );
 }
 
+/// The stock frame has the event branch, but no Mists file registers the event.
 const COMPLETION_CHECK: &str = r#"
     A_Admin.SetLfgCompletionReward([[{"name":"Supplied completion","typeId":1,"subtypeId":2,
         "icon":134400,"moneyBase":0,"moneyVar":0,"experienceBase":0,"experienceVar":0,
@@ -70,7 +71,7 @@ const COMPLETION_CHECK: &str = r#"
     function CheckCompletionAlert(isScenario)
         local scenarios = ScenarioAlertSystem:GetNumQueuedAlerts()
         local dungeons = DungeonCompletionAlertSystem:GetNumQueuedAlerts()
-        A_Admin.FireEvent("LFG_COMPLETION_REWARD")
+        AlertFrame:OnEvent("LFG_COMPLETION_REWARD")
         assert(ScenarioAlertSystem:GetNumQueuedAlerts() == scenarios + (isScenario and 1 or 0))
         assert(DungeonCompletionAlertSystem:GetNumQueuedAlerts() == dungeons + (isScenario and 0 or 1))
     end
@@ -83,10 +84,7 @@ fn the_completion_alert_follows_the_scenario_state() {
     run(&env, "CheckCompletionAlert(false)");
     run(&env, FIRST_STAGE);
     run(&env, "CheckCompletionAlert(true)");
-    env.state()
-        .borrow_mut()
-        .scenario_presentation
-        .treat_as_dungeon = true;
+    env.state().borrow_mut().scenario.scenario_type = 3; // a dungeon of the Scenario table
     run(&env, "CheckCompletionAlert(false)");
 }
 
@@ -191,8 +189,101 @@ fn the_bonus_queries_read_the_supplied_scenario() {
         local steps, pairsOfSteps = C_Scenario.GetBonusSteps(), C_Scenario.GetSupersededObjectives()
         assert(#steps == 2 and steps[1] == 4 and steps[2] == 9)
         assert(C_Scenario.GetBonusStepRewardQuestID(4) == 35001)
-        assert(C_Scenario.GetBonusStepRewardQuestID(9) == nil)
+        assert(C_Scenario.GetBonusStepRewardQuestID(9) == 0)
         assert(#pairsOfSteps == 1 and pairsOfSteps[1][1] == 9 and pairsOfSteps[1][2] == 4)
+
+        -- A table of the caller is cleared and used.
+        local own = { "old", "old", "old", key = "old" }
+        assert(C_Scenario.GetBonusSteps(own) == own and #own == 2 and own.key == nil)
+        assert(C_Scenario.GetSupersededObjectives(own) == own and #own == 1 and own[1][1] == 9)
+        assert(C_Scenario.GetBonusStepRewardQuestID(999) == 0)
+        assert(not pcall(C_Scenario.GetBonusStepRewardQuestID))
+        assert(not pcall(C_Scenario.GetBonusStepRewardQuestID, {}))
         "#,
     );
+    // The replaced step is no bonus step of the scenario.
+    env.state()
+        .borrow_mut()
+        .scenario_presentation
+        .superseded_objectives = vec![(9, 1), (9, 77)];
+    run(&env, "assert(#C_Scenario.GetSupersededObjectives() == 0)");
+}
+
+const CHECK_TUPLE: &str = r#"
+    function CheckTuple(count, expected, ...)
+        assert(select('#', ...) == count, select('#', ...))
+        for index = 1, count do
+            local value = select(index, ...)
+            assert(value == expected[index], index .. ": " .. tostring(value))
+        end
+    end
+"#;
+
+#[test]
+fn the_results_outside_a_scenario_have_their_exact_count() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(CHECK_TUPLE).unwrap();
+    env.exec(
+        r#"
+        CheckTuple(13, { nil, 0, 0, 0, false, false, false, 0, 0, 0, nil, nil, 0 }, C_Scenario.GetInfo())
+        local none = { nil, nil, 0, false, false, false, false, 0 }
+        CheckTuple(12, none, C_Scenario.GetStepInfo())
+        CheckTuple(12, none, C_Scenario.GetStepInfo(999))
+        CheckTuple(1, { false }, C_Scenario.IsInScenario())
+        CheckTuple(1, { false }, C_Scenario.TreatScenarioAsDungeon())
+        CheckTuple(4, { 0, 0, 0, 0 }, C_Scenario.GetProvingGroundsInfo())
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_scenario_and_its_steps_have_their_exact_results() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(CHECK_TUPLE).unwrap();
+    env.exec(FIRST_STAGE).unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let scenario = &mut sim.scenario;
+        (scenario.scenario_id, scenario.flags) = (48, 2);
+        (scenario.xp, scenario.money) = (100, 200);
+        scenario.scenario_type = 1;
+        scenario.texture_kit = "legion".into();
+        scenario.steps.push(bonus_step(4, Some(35001)));
+    }
+    env.exec(
+        r#"
+        CheckTuple(13, { "The Siege", 1, 1, 2, false, false, false, 100, 200, 1, nil, "legion", 48 },
+            C_Scenario.GetInfo())
+        local spells = select(9, C_Scenario.GetStepInfo())
+        assert(type(spells) == "table" and next(spells) == nil)
+        local function withoutSpells(...)
+            local results = { ... }
+            results[9] = nil
+            return unpack(results, 1, select('#', ...))
+        end
+        CheckTuple(12, { "Reach the gate", "First", 1, false, false, false, false, 0, nil, nil, 0 },
+            withoutSpells(C_Scenario.GetStepInfo()))
+        CheckTuple(12, { "Bonus 4", "", 1, false, true, false, true, 0, nil, nil, 35001 },
+            withoutSpells(C_Scenario.GetStepInfo(4)))
+        "#,
+    )
+    .unwrap();
+
+    // Complete: no stages are left. An open bonus step does not matter.
+    env.state().borrow_mut().scenario.steps[0].completed = true;
+    env.exec(
+        "assert(select(3, C_Scenario.GetInfo()) == 0 and select(7, C_Scenario.GetInfo()) == true)",
+    )
+    .unwrap();
+
+    // A step ID and a reward are read from the step record, also outside the scenario.
+    env.state().borrow_mut().scenario.in_scenario = false;
+    env.exec(
+        r#"
+        assert(C_Scenario.GetStepInfo() == nil and C_Scenario.GetStepInfo(4) == "Bonus 4")
+        assert(C_Scenario.GetBonusStepRewardQuestID(4) == 35001 and #C_Scenario.GetBonusSteps() == 0)
+        "#,
+    )
+    .unwrap();
 }

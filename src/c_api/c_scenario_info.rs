@@ -12,14 +12,19 @@ use {
 
 #[cfg(scenario_api)]
 mod map_icons;
-#[cfg(any(feature = "retail-12-0-5", scenario_api))]
+#[cfg(feature = "client-mists")]
+mod mists;
+#[cfg(scenario_api)]
+mod proving_grounds;
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod tracker;
 
 /// Mists has the scenario queries of its objective frames, alerts and World Map.
 #[cfg(feature = "client-mists")]
 pub(super) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     map_icons::register(state)?;
-    tracker::register(state)
+    proving_grounds::register(state)?;
+    mists::register(state)
 }
 
 /// Supplied M+ Enemy Forces credit; percent and display text are not derived.
@@ -43,7 +48,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         get_unit_criteria_progress_values,
     )?;
     #[cfg(scenario_api)]
-    map_icons::register(state)?;
+    {
+        map_icons::register(state)?;
+        proving_grounds::register(state)?;
+    }
     tracker::register(state)?;
     table_set_rust_fn_static(state, namespace, "GetDisplayInfo", get_display_info)?;
     table_set_rust_fn_static(

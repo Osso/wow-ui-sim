@@ -69,33 +69,10 @@ fn register_presentation(
     table_set_rust_fn_static(
         state,
         namespace,
-        "GetProvingGroundsInfo",
-        proving_grounds_info,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
         "GetSupersededObjectives",
         superseded_objectives,
     )?;
     table_set_rust_fn_static(state, namespace, "TreatScenarioAsDungeon", treat_as_dungeon)
-}
-
-// INFERRED from the selected ScenarioTimerMixin:CheckTimers (line 712).
-fn proving_grounds_info(state: &mut LuaState) -> LuaResult<u32> {
-    let wave = borrow_state(state)?.scenario_presentation.proving_grounds;
-    let values = wave.map_or([0.0; 4], |wave| {
-        [
-            f64::from(wave.medal_index),
-            f64::from(wave.current_wave),
-            f64::from(wave.max_wave),
-            wave.duration_seconds,
-        ]
-    });
-    for value in values {
-        state.push(Val::Num(value));
-    }
-    Ok(4)
 }
 
 // INFERRED from BonusObjectiveTracker.lua:25–33.
