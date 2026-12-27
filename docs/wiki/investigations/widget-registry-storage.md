@@ -23,7 +23,7 @@ At the settled full-game fixture's 45,002 frames, the registry estimate fell fro
 - [frame.rs](../../../src/widget/frame.rs) — `Frame::model_state` and lazy accessors
 - [frame_types.rs](../../../src/widget/frame_types.rs) — `ModelWidgetState` and model-family state types
 - [frame_size.rs](../../../src/widget/frame_size.rs) — inline and boxed storage accounting
-- [widget_methods_model.rs](../../../tests/widget_methods_model.rs) — model, ModelScene, and PlayerModel behavior coverage
+- [widget_methods_model.rs](../../../tests/widget_methods_model.rs), [widget_methods_model_scene.rs](../../../tests/widget_methods_model_scene.rs) — model, PlayerModel and ModelScene behavior coverage
 - [widget_registry_perf.rs](../../../tests/widget_registry_perf.rs) — settled registry frame-count and storage budgets
 - [widget-system.md](../../widget-system.md) — maintained widget architecture reference
 

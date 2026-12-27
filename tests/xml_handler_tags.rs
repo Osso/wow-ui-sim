@@ -55,6 +55,8 @@ const CASES: &[Case] = &[
         "101, 16, false",
         "101 16 false",
     ),
+    // Wrath has no `ModelScene`.
+    #[cfg(not(feature = "client-wrath"))]
     case(
         "ModelScene",
         "OnDressModel",

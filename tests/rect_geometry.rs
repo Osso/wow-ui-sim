@@ -1355,9 +1355,9 @@ fn a_multi_line_edit_box_needs_only_a_width_beside_one_anchor() {
 fn objects_that_size_themselves_keep_the_rect_with_one_dimension() {
     exec_with_regions(
         r#"
-        for _, kind in ipairs({
-            "Model", "PlayerModel", "ModelScene", "GameTooltip", "ScrollingMessageFrame",
-        }) do
+        local kinds = {"Model", "PlayerModel", "GameTooltip", "ScrollingMessageFrame"}
+        if select(4, GetBuildInfo()) ~= 30300 then table.insert(kinds, "ModelScene") end
+        for _, kind in ipairs(kinds) do
             local f = CreateFrame(kind, nil, Parent)
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT")

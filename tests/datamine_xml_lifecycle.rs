@@ -79,6 +79,8 @@ fn virtual_workspace_child_onload_initializes_search_mode_before_first_show() {
     .unwrap();
 }
 
+/// Wrath has no `ModelScene`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn nested_model_scene_runs_inherited_onload_before_prepended_custom_handler() {
     clear_templates();
