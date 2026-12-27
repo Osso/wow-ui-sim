@@ -47,5 +47,8 @@ fn textures_lines_and_models_each_store_their_rotation() {
     .unwrap();
     // A model has no `GetRotation` on any client.
     let state = env.state().borrow();
-    assert_eq!(state.widgets.get_by_name("RotatedModel").unwrap().rotation, 0.75);
+    assert_eq!(
+        state.widgets.get_by_name("RotatedModel").unwrap().rotation,
+        0.75
+    );
 }

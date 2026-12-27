@@ -66,7 +66,7 @@ fn a_close_handler_without_a_condition_ends_in_a_lua_error() {
 /// The same for a callback of a frame, which has its own dispatch. `BANKFRAME_CLOSED` is no
 /// callback event, so the callback repeats another call that sends its event at once.
 #[test]
-fn a_frame_callback_that_starts_itself_ends_in_a_lua_error() {
+fn a_close_callback_without_a_condition_ends_in_a_lua_error() {
     on_the_program_stack(|| {
         let env = WowLuaEnv::new().unwrap();
         env.exec(

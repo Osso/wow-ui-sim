@@ -375,7 +375,10 @@ fn a_text_that_breaks_is_as_wide_as_its_longest_line() {
         if wow_ui_sim::client_profile::ACTIVE.is_classic() {
             assert!((width - WRAP_LIMIT).abs() < 0.05, "{fill}: {width}");
         } else {
-            assert!((width - longest).abs() < 0.05, "{fill}: {width}, not {longest}");
+            assert!(
+                (width - longest).abs() < 0.05,
+                "{fill}: {width}, not {longest}"
+            );
         }
     }
     let with_right = content_width(&format!("{text} tip:AddDoubleLine('a', 'b')"));
