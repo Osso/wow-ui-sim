@@ -2035,6 +2035,7 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
         local slot, id = index+4, items[index]
         local button = buttonFor(slot)
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip:SetPoint('CENTER') -- without a point the tooltip has no place and draws nothing
         GameTooltip:SetInventoryItemByID(id)
         assert(GameTooltip:IsVisible(), 'inventory socket tooltip hidden')
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetInventoryItemByID')
