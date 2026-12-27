@@ -105,7 +105,7 @@ fn retail_shows_the_tables_and_the_block_of_the_armor() {
     assert_eq!(lines_at(647, Some(5000)), lines_at(647, Some(1300)));
 }
 
-/// The maximum of 19019 is 115.00001 and is rounded up; UNKNOWN whether the client shows 115.
+/// The maximum of 19019 is 115.00001; a true ceil would show 116.
 /// `Flags_4` 0x100 of 3851 takes a third of the one-hand damage away.
 #[cfg(feature = "client-wowforever")]
 #[test]
@@ -117,7 +117,7 @@ fn forever_shows_its_tables_and_its_block_curve() {
         ),
         (
             19019,
-            &["44 - 116 Damage | Speed 1.90", "(41.8 damage per second)"],
+            &["44 - 115 Damage | Speed 1.90", "(41.8 damage per second)"],
         ),
         (
             3851,

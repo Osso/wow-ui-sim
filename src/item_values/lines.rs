@@ -1,6 +1,6 @@
-//! The tooltip lines of the item values (answers 369, 379 and 380). The words are strings of the client.
+//! The tooltip lines of the item values (answers 369 and 379 to 381). The words are strings of the client.
 
-use super::{AMMUNITION, Damage, ItemValues, WEAPON, reads_the_row};
+use super::{AMMUNITION, Damage, ItemValues, WEAPON};
 use crate::lua_api::SimState;
 use crate::spell_description_resolver::amount_text::{filled, plain_integer_text};
 use sim_data_profile::item_value_table::client_table;
@@ -54,15 +54,10 @@ fn damage_lines(sim: &SimState, values: &ItemValues) -> Vec<ValueLine> {
     lines
 }
 
-/// The minimum is cut. VERIFIED for the row: the maximum is cut after 0.99995 is added. VERIFIED for the
-/// tables: it is rounded up; UNKNOWN whether with the same number.
+/// VERIFIED for the row and for the tables (answers 379 and 381): both are cut, the maximum after 0.99995
+/// is added in single precision.
 fn shown_limits(damage: &Damage) -> (i32, i32) {
-    let maximum = if reads_the_row() {
-        damage.maximum + 0.99995
-    } else {
-        damage.maximum.ceil()
-    };
-    (damage.minimum as i32, maximum as i32)
+    (damage.minimum as i32, (damage.maximum + 0.99995) as i32)
 }
 
 fn damage_text(sim: &SimState, minimum: i32, maximum: i32, school: u8, is_extra: bool) -> String {
@@ -82,7 +77,7 @@ fn damage_text(sim: &SimState, minimum: i32, maximum: i32, school: u8, is_extra:
     filled(&name, &parts)
 }
 
-/// The average. UNKNOWN: its number of decimals; one is shown if the average is not whole.
+/// VERIFIED (answer 381): the average of the shown limits, with one decimal if it is not whole.
 fn ammunition_text(minimum: i32, maximum: i32, school: u8) -> String {
     let average = (f64::from(minimum) + f64::from(maximum)) / 2.0;
     let average = average.to_string();

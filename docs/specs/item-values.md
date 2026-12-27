@@ -2,7 +2,7 @@
 
 The tooltip shows the damage, speed, damage per second, armor, block and row resistances of an item. `$mwb`, `$owb`, `$rwb` and `$mws`, `$ows`, `$rws` in spell texts read the same values. The function is `item_values(id, item, level)` in `src/item_values.rs`; the level is that of the owned item.
 
-VERIFIED and INFERRED name the clean room answers 366, 369, 379 and 380. Where no client is named, the fact is for Retail, Mists and Forever. PTR follows Retail (INFERRED).
+VERIFIED and INFERRED name the clean room answers 366, 369 and 379 to 381. Where no client is named, the fact is for Retail, Mists and Forever. PTR follows Retail (INFERRED).
 
 ## Data
 
@@ -31,7 +31,7 @@ VERIFIED and INFERRED name the clean room answers 366, 369, 379 and 380. Where n
 - The slot, the subclass and the caster flag (`Flags_1` 0x200) select the table (answer 369, A4). A weapon without a table has a damage of 1; VERIFIED for thrown weapons of Mists and Retail.
 - Quality 7 reads the column of quality 3. A level above the table reads the last row.
 - Forever: `Flags_4` 0x100 takes a third of the one-hand value away. Ammunition has its own table, without the delay.
-- Shown maximum: rounded up. UNKNOWN whether with 0.99995 as in the row. That would change six weapons: on Forever 17802 and 19019 (116 to 115), 18608 (156 to 155) and 21407 (91 to 90); on Mists 81310 (2238 to 2239) and 248945 (1633 to 1634).
+- Shown maximum: the rule of the row (VERIFIED, answer 381). It is not a true ceil: Forever 19019 has 115.00001 and shows 115.
 - Damage per second: Mists as in the row. Retail and Forever divide the numbers before the display rounding and group from 1,000.
 - Armor: shields have their own table. Other armor is level x quality x slot, rounded once. It needs class 4, material 1 to 4 and an armor slot.
 - Block: Retail 2.5 x armor, cut. Forever: a curve by quality and level. Mists has no line. Era, Anniversary and Wrath have no known source, so there is no line.
@@ -39,7 +39,7 @@ VERIFIED and INFERRED name the clean room answers 366, 369, 379 and 380. Where n
 ## Lines
 
 - Damage and speed, further damages, damage per second, armor and block follow the slot line. Resistances follow the stats. All have type 0 and the highlight color. Numbers are grouped, except the damage per second of Mists.
-- A damage of 0 to 0 has no line. Speed and damage per second are only for class 2. Class 6 uses the `AMMO_` strings with the average (the number of its decimals is UNKNOWN; we show one if it is not whole).
+- A damage of 0 to 0 has no line. Speed and damage per second are only for class 2. Class 6 uses the `AMMO_` strings with the average of the shown limits, with one decimal if it is not whole (VERIFIED, answer 381).
 - Resistances: Arcane, Fire, Nature, Frost, Shadow; only above 0. The client also skips one that is a stat of the item; VERIFIED: no item of Mists, Era or Wrath has both.
 
 ## Not covered
