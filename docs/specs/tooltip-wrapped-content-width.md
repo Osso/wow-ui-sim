@@ -36,6 +36,8 @@ Era and Anniversary: the rule of Mists. Wrath: see
 - [x] Shrink-to-fit starts enabled, and `ClearLines` enables it again. A wrapped row is
       re-measured at its assigned width, and the widest fitted row can reduce the selected width
       (VERIFIED on Retail, PTR and Forever). UNKNOWN: whether the space at a line break counts.
+- [ ] The fitted width of a wrapped row counts its inline icons, so the row does not break once
+      more at the reduced width: the stock money line stays on one line.
 - [x] The shrink cannot cross the unwrapped-row or explicit-minimum floor and
       cannot increase the selected width.
 - [x] A right text that any row shows stops the shrink of the wrapped rows.
@@ -80,6 +82,7 @@ Era and Anniversary: the rule of Mists. Wrath: see
 - `tests/tooltip_row_source.rs` — column gap, wrapped row, longest line, minimum width, forced
   minimum width, `ClearLines`, offset and padding on each client but Wrath.
 - `tests/tooltip_text.rs` — `test_wrapped_line_does_not_expand_width`: the measured width.
+- `tests/tooltip_icon_row_width.rs` — the stock money line on one row.
 - `tests/tooltip_word_wrap_min_width.rs` — custom wrap width on wrapped-only
   content.
 

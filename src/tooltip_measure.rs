@@ -116,9 +116,22 @@ fn select_native_tooltip_width(
     fonts: &mut WowFontSystem,
 ) -> f32 {
     td.select_content_width(rows, |index, assigned| {
-        let (font, text) = (&wrap_fonts[index], &wrap_texts[index]);
-        fonts.measure_fitted_text_width(text, &font.face(), assigned / font.scale) * font.scale
+        let font = &wrap_fonts[index];
+        fitted_line_width(fonts, &wrap_texts[index], font, assigned / font.scale) * font.scale
     })
+}
+
+/// Icons count, or the width that fits the text without them breaks the row once more.
+fn fitted_line_width(
+    fonts: &mut WowFontSystem,
+    text: &str,
+    font: &NativeLineFont,
+    width: f32,
+) -> f32 {
+    if crate::render::inline_markup::has_inline_icons(text) {
+        return crate::render::single_line::fitted_markup_width(fonts, text, &font.face(), width);
+    }
+    fonts.measure_fitted_text_width(&tooltip_visible_text(text), &font.face(), width)
 }
 
 fn native_tooltip_width_rows(
@@ -152,11 +165,8 @@ fn native_tooltip_wrap_texts(
 ) -> Vec<String> {
     (0..td.lines.len())
         .map(|index| {
-            tooltip_visible_text(
-                td.row(&state.widgets, index, false)
-                    .text
-                    .unwrap_or_default(),
-            )
+            let text = td.row(&state.widgets, index, false).text;
+            text.unwrap_or_default().to_string()
         })
         .collect()
 }

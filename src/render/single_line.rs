@@ -127,6 +127,16 @@ pub fn widest_line_width(
     markup_extent(fonts, markup, face, Wrap::from(wrap_width)).0
 }
 
+/// The widest line of text with icons, wrapped at `width` where drawing wraps it.
+pub(crate) fn fitted_markup_width(
+    fonts: &mut WowFontSystem,
+    markup: &str,
+    face: &TextFace<'_>,
+    width: f32,
+) -> f32 {
+    markup_extent(fonts, markup, face, Wrap::from(Some(width))).0
+}
+
 /// The widest line and the line count of text with icons.
 fn markup_extent(
     fonts: &mut WowFontSystem,
