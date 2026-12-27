@@ -7,7 +7,7 @@ use super::{
     Reader, amount_text, average, effect_amount, effect_limits, evaluate_number_expression,
     format_tooltip_value, is_amount, named_variable_value, parse_effect_token, parse_number_prefix,
     parse_special_value_token, parse_value_token, references, replace_expression_variables,
-    split_letter,
+    split_letter, unread_tokens,
 };
 use crate::global_strings::get_global_string;
 use crate::spell_amounts::{AmountKey, shown_limits};
@@ -35,7 +35,11 @@ pub(super) fn replace_values(sim: &Reader, spell_id: u32, text: &str) -> String 
                 last = part.number.unwrap_or(last);
                 part.length
             }
-            None => skip_unknown_token(token, &mut out),
+            None => {
+                unread_tokens::report(sim, token);
+                write_raw_token(token, &mut out)
+                    .unwrap_or_else(|| skip_unknown_token(token, &mut out))
+            }
         };
         rest = &token[length..];
     }
@@ -101,7 +105,10 @@ fn expression_text(
         // Retail keeps its established cleanup text unchanged.
         #[cfg(feature = "client-wowforever")]
         None if !expression_vars_resolved(sim, spell_id, expression) => return None,
-        None => (expression.replace('$', ""), None),
+        None => {
+            unread_tokens::report(sim, expression);
+            (expression.replace('$', ""), None)
+        }
     };
     Some(part)
 }
@@ -274,13 +281,28 @@ fn forever_duration_text(seconds: f64) -> String {
     format!("{} sec", format_tooltip_value(seconds))
 }
 
-/// VERIFIED (answer 376): an unknown name stays, with its `$`. The other `$` do not show (LATER: the client shows
-/// them, answer 366, b), and the text goes on.
-#[cfg(not(feature = "client-wowforever"))]
-fn skip_unknown_token(token: &str, out: &mut String) -> usize {
+/// VERIFIED (answers 366, b, 376 and 389): an unknown name and an undefined variable, here with the mark `#`, stay with
+/// their `$`. A `${...}` with such a variable shows its text without the braces, at most 255 bytes, and then all of it.
+/// Returns the length that is written.
+fn write_raw_token(token: &str, out: &mut String) -> Option<usize> {
     if token.starts_with('@') {
         out.push('$');
+        return Some(0);
     }
+    let marked = token.strip_prefix('#')?;
+    if marked.starts_with('<') {
+        out.push('$');
+        return Some(1);
+    }
+    let (source, _) = marked.strip_prefix('{')?.split_once('}')?;
+    let shown = &source[..source.floor_char_boundary(255)];
+    out.push_str(&format!("{shown}${{{source}}}"));
+    Some(source.len() + 3)
+}
+
+/// The `$` does not show (LATER: the client shows it, answer 366, b), and the text goes on.
+#[cfg(not(feature = "client-wowforever"))]
+fn skip_unknown_token(_token: &str, _out: &mut String) -> usize {
     0
 }
 
@@ -291,9 +313,6 @@ fn skip_unknown_token(token: &str, out: &mut String) -> usize {
     const BEFORE: &str = " within ";
     const BEHIND: &str = " yards";
     let Some(length) = unknown_token_length(token) else {
-        if token.starts_with('@') {
-            out.push('$');
-        }
         return 0;
     };
     let (_, digits) = parse_number_prefix(token);

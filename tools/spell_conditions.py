@@ -10,10 +10,18 @@ MARK = "$#?"
 # The conditions that can be true in the simulator, and `!`. A condition with none of them, such as `pc12`, is false
 # and has no mark.
 TESTABLE = re.compile(r"!|(?<![a-z])(?:[acslqv]\d|diff\d|fac|ml|pl|owb)", re.I)
-DEFINITION = re.compile(r"^\$(\w+)=(.*?)(?=^\$\w+=|\Z)", re.M | re.S)
-VARIABLE = re.compile(r"\$<(\w+)>")
+# VERIFIED (answer 389): the name is all the text in front of the `=`, also its blanks, and only the first 14 characters
+# of it and of the name in `$<...>` count. INFERRED: another definition can follow in the same line.
+NAME_SIZE = 14
+DEFINITION_START = r"(?:^|(?<=[}\]]))\$[^=$\n{}<>?\[\]]+="
+DEFINITION = re.compile(rf"(?={DEFINITION_START})\$([^=]+)=(.*?)(?={DEFINITION_START}|\Z)", re.M | re.S)
+VARIABLE = re.compile(r"\$<([^>]*)>")
+# The marks of a variable that the spell does not define and of a `${...}` with one, here with its source text. They
+# fail in the client (VERIFIED, answers 383 and 389).
+UNDEFINED = r"\$#(?:<[^>]*>|\{[^}]*\})"
 EXPRESSION = re.compile(r"\$\{([^}]*)\}")
 DEFINED_VALUE = re.compile(EXPRESSION.pattern + r"(?:\.\d)?")
+EXPRESSION_OR_VARIABLE = re.compile(rf"{EXPRESSION.pattern}|{VARIABLE.pattern}")
 PAIR = re.compile(r"([^\[]*)\[([^\]]*)\]")
 INNER_CONDITION = re.compile(re.escape(MARK) + r"[^\[]*\[([^\[\]]*)\]\[([^\[\]]*)\]")
 
@@ -96,10 +104,23 @@ class Variables:
         """`text` with its definitions. A condition of a definition is in that definition only."""
         if "$<" not in text:
             return text
-        known = {name: read_conditions(value.strip()) for name, value in DEFINITION.findall(self.texts.get(spell, ""))}
-        text = EXPRESSION.sub(lambda m: "${" + self.inline(known, m[1]) + "}", text)
-        whole = lambda m: "${" + self.inline(known, m[0]) + "}" if m[1] in known else m[0]
-        return re.sub(r"\$\{[^}]*\}|" + VARIABLE.pattern, lambda m: whole(m) if m[1] else m[0], text)
+        known = {
+            name[:NAME_SIZE]: read_conditions(value.strip())
+            for name, value in DEFINITION.findall(self.texts.get(spell, ""))
+        }
+        return EXPRESSION_OR_VARIABLE.sub(lambda found: self.expanded(known, found), text)
+
+    def expanded(self, known, found):
+        """A `${...}` or a `$<name>` with its definitions, or with a mark if it fails."""
+        expression, name = found.groups()
+        if name is not None:
+            return "${" + self.inline(known, found[0]) + "}" if name[:NAME_SIZE] in known else f"$#<{name}>"
+        text = self.inline(known, expression)
+        return f"$#{{{expression}}}" if VARIABLE.search(text) else f"${{{text}}}"
+
+    def has_undefined(self, spell, text):
+        """Whether `text` has a variable that the spell does not define."""
+        return "$<" in text and bool(re.search(UNDEFINED, self.expand(spell, text, last_branches)))
 
     def inline(self, known, text, depth=0):
         """`text` for `${...}`, with the definitions in the place of the names. The decimals of a
@@ -107,5 +128,5 @@ class Variables:
         text = DEFINED_VALUE.sub(r"(\1)", text)
         if depth > 12:
             return text
-        value = lambda m: self.inline(known, known[m[1]], depth + 1) if m[1] in known else m[0]
+        value = lambda m: self.inline(known, known[m[1][:NAME_SIZE]], depth + 1) if m[1][:NAME_SIZE] in known else m[0]
         return VARIABLE.sub(value, text)

@@ -5,7 +5,8 @@
 //! - `GetSpellInfo(spellID)` → `SpellInfo` table from `spells::get_spell`, or nil.
 //! - `GetSpellCooldown(spellID)` → `SpellCooldownInfo` table from
 //!   `SimState.spell_cooldowns` (start/duration/isEnabled/isActive/modRate).
-//! - `GetSpellDescription(spellID)` → localized spell description, or empty.
+//! - `GetSpellDescription(spellID)` → localized spell description, or empty. No value after a
+//!   failed token on Retail, PTR and Forever.
 //! - `GetSpellSubtext(spellIdentifier)` → localized spell subtext, or no values.
 //! - `GetSpellTexture(spellID)` → `(iconID, originalIconID, conditionalIconID)`.
 //! - `GetSpellPowerCost(spellID)` → `SpellPowerCostInfo[]` table or nil.
@@ -52,7 +53,7 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_cast_times::player_cast_time_ms;
-use crate::spell_description_resolver::{client_buffer, resolve_spell_description_or_empty};
+use crate::spell_description_resolver::{client_buffer, resolve_complete_description};
 use crate::spell_lookup as spells;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -548,7 +549,10 @@ fn get_spell_description(state: &mut LuaState) -> LuaResult<u32> {
     if !has_spell_data(state, spell_id)? {
         return Ok(0);
     }
-    let text = resolve_spell_description_or_empty(&*borrow_state(state)?, spell_id);
+    let text = resolve_complete_description(&*borrow_state(state)?, spell_id);
+    let Some(text) = text else {
+        return Ok(0);
+    };
     let description =
         create_string_bytes(state, client_buffer::cut(&text, client_buffer::API_BYTES));
     state.push(description);
@@ -564,7 +568,10 @@ fn get_spell_description_for_item_location(state: &mut LuaState) -> LuaResult<u3
     else {
         return Ok(0);
     };
-    let text = resolve_spell_description_or_empty(&*borrow_state(state)?, spell_id);
+    let text = resolve_complete_description(&*borrow_state(state)?, spell_id);
+    let Some(text) = text else {
+        return Ok(0);
+    };
     let description = create_string(state, &text);
     state.push(description);
     Ok(1)

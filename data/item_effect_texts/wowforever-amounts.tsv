@@ -81,15 +81,12 @@
 133.2	level	low=1 high=1 ticks=2
 139.1	level	low=9 high=9 sp=0.200000003 heal=1 rank=13 ticks=5
 331.1	level	low=34 high=44 per=0.69999998808 max=5 base=1 sp=0.42899999 heal=1 rank=5
-379.1	level	
 467.1	level	low=3 high=3
 585.1	level	low=13 high=17 per=0.10000000149 max=6 base=1 sp=0.42899999 schools=2
 589.1	level	low=5 high=5 sp=0.200000003 schools=32 ticks=6
 686.1	level	low=11 high=15 per=0.20000000298 max=5 base=1 sp=0.486000001 schools=32
 782.1	level	low=6 high=6
 871.1	level	low=-60 high=-60
-974.1	level	low=150 high=150
-974.2	level	low=30 high=30
 976.1	level	low=30 high=30
 1038.1	level	low=-30 high=-30
 1075.1	level	low=9 high=9
@@ -740,7 +737,6 @@
 440870.2	level	low=-90 high=-90
 440870.3	level	low=35 high=35
 440870.4	level	
-462454.0	missing	
 462708.1	level	low=15 high=15
 1223030.1	level	low=-45 high=-45
 1223031.1	level	low=20 high=20

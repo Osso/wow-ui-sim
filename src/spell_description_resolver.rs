@@ -7,6 +7,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::SimState;
 use crate::player_power::{best_spell_power, unit_attack_power};
 use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
+use unread_tokens::Failures;
 
 pub(crate) mod amount_text;
 pub(crate) mod client_buffer;
@@ -18,6 +19,7 @@ mod references;
 #[cfg(feature = "retail-12-1-5")]
 mod retail_effects;
 mod text_values;
+mod unread_tokens;
 mod weapon_values;
 
 /// The state that a text is read for.
@@ -35,6 +37,8 @@ struct Reader<'a> {
     rank: u32,
     /// Where a tooltip collects the spells of `$@spelltooltip`.
     added_tooltips: Option<&'a RefCell<Vec<u32>>>,
+    /// Where a text reports its tokens without a value.
+    failures: Option<&'a Failures>,
 }
 
 /// An aura on a unit.
@@ -66,6 +70,7 @@ impl<'a> Reader<'a> {
             depth: 0,
             rank: 1,
             added_tooltips: None,
+            failures: None,
         }
     }
 
@@ -87,33 +92,51 @@ pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
 }
 
 pub fn resolve_spell_description_or_empty(sim: &SimState, spell_id: u32) -> String {
-    spell_description(&Reader::new(sim), spell_id).unwrap_or_default()
+    describe(Reader::new(sim), spell_id).text
 }
 
-/// The description in a tooltip, and the spells whose tooltips it adds.
+/// The description for a getter that has no text after a failure: None. VERIFIED (answer 383, a and c): Retail, PTR and
+/// Forever have such getters, and Mists has none. INFERRED: Wrath, Era and Anniversary do as Mists.
+pub fn resolve_complete_description(sim: &SimState, spell_id: u32) -> Option<String> {
+    let description = describe(Reader::new(sim), spell_id);
+    let is_shown = !description.has_failed || !ACTIVE.shares_retail_12_api();
+    is_shown.then_some(description.text)
+}
+
+/// The description of a spell.
 #[derive(Default)]
-pub struct TooltipDescription {
+pub struct SpellText {
     pub text: String,
+    /// The spells whose tooltips the text adds to its own.
     pub added_spells: Vec<u32>,
+    /// A token fails in the client; the text has the raw token.
+    pub has_failed: bool,
+}
+
+/// An empty text if the simulator has none.
+fn describe(reader: Reader, spell_id: u32) -> SpellText {
+    let added = RefCell::default();
+    let failures = Failures::default();
+    let reader = Reader {
+        added_tooltips: Some(&added),
+        failures: Some(&failures),
+        ..reader
+    };
+    let text = spell_description(&reader, spell_id).unwrap_or_default();
+    SpellText {
+        text,
+        added_spells: added.take(),
+        has_failed: failures.client.get(),
+    }
 }
 
 /// The tooltip of a spell link is without the power of the player (answer 355, 4d).
-pub fn resolve_tooltip_description(
-    sim: &SimState,
-    spell_id: u32,
-    is_link: bool,
-) -> TooltipDescription {
-    let added = RefCell::default();
+pub fn resolve_tooltip_description(sim: &SimState, spell_id: u32, is_link: bool) -> SpellText {
     let reader = Reader {
         has_modifiers: !is_link,
-        added_tooltips: Some(&added),
         ..Reader::new(sim)
     };
-    let text = spell_description(&reader, spell_id).unwrap_or_default();
-    TooltipDescription {
-        text,
-        added_spells: added.take(),
-    }
+    describe(reader, spell_id)
 }
 
 fn described(reader: &Reader, spell_id: u32) -> String {
@@ -127,25 +150,23 @@ pub fn resolve_item_spell_description(
     sim: &SimState,
     spell_id: u32,
     item: (u32, ItemKind),
-) -> TooltipDescription {
+) -> SpellText {
     let is_supplied = sim
         .spell_tooltip_inputs
         .get(&spell_id)
         .is_some_and(|input| input.description.is_some());
     if !is_supplied && crate::spell_descriptions::client_spell_description(spell_id).is_none() {
-        return TooltipDescription::default();
+        return SpellText::default();
     }
-    let added = RefCell::default();
     let reader = Reader {
         item: Some(item),
-        added_tooltips: ACTIVE.shares_retail_12_api().then_some(&added),
         ..Reader::new(sim)
     };
-    let text = spell_description(&reader, spell_id).unwrap_or_default();
-    TooltipDescription {
-        text,
-        added_spells: added.take(),
+    let mut description = describe(reader, spell_id);
+    if !ACTIVE.shares_retail_12_api() {
+        description.added_spells.clear();
     }
+    description
 }
 
 /// The text of the client with its selected branches. None also if it needs the damage of a weapon that the
@@ -270,6 +291,7 @@ fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -
                 chars.next();
             }
         } else {
+            unread_tokens::report(sim, tail);
             out.push('0');
         }
     }

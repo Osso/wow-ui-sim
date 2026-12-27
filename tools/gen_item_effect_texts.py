@@ -27,10 +27,10 @@ from pathlib import Path
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number
 from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
-from raw_spell_texts import raw_texts, replaced_texts
+from raw_spell_texts import client_names, raw_texts, replaced_texts
 from spell_amounts import EXTRA_TICK, PASSIVE, POWER_COEFFICIENTS, SpellAmounts, has, single
 from spell_areas import SpellAreas
-from spell_conditions import MARK, Variables, branch_end, last_branches, mark_conditions, variants
+from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -74,12 +74,15 @@ CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
 UNTIL_CANCELLED = {client: "until canceled" for client in LEVEL_CLIENTS} | {"mists": "until cancelled"}
 # The names behind `$@` whose text depends on the player or is a mark: `references.rs` writes it (answer 376).
 NAME = r"\$@(?:(?:spell(?:name|icon|tooltip)|[ac]dataelem)\d+|lootspec|class(?:spec)?|auracaster|versadmg(?!red)|switch(?=<))"
+# VERIFIED (answers 376, 383): another name fails in the client, and its text stays.
+UNKNOWN_NAME = rf"\$@(?!{'|'.join(client_names())})"
+FAILED = re.compile(rf"{UNKNOWN_NAME}|{UNDEFINED}")
 # VERIFIED (answer 376): a text below this number of other texts is empty.
 MAX_DEPTH = 50
 # The start of a condition that the resolver tests: see spell_conditions.py.
 TESTED = r"\$#\?[\w&|!()<>=.,]+"
 MARKED = re.compile(
-    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|{NAME}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
+    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
     rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
 )
 LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
@@ -362,21 +365,33 @@ class EffectText(SpellText):
 
     def other_text(self, current, spell, is_aura):
         """`$@spelldesc12` or `$@spellaura12`. VERIFIED (answer 376): nothing for the current spell or for one that the
-        client does not have. An item has no aura, so `$w` is the amount of the effect (INFERRED)."""
+        client does not have. An item has no aura, so `$w` is the amount of the effect (INFERRED). A failure in the
+        other text is not one of this text (VERIFIED, answer 383), so the reference to such a text stays for the
+        resolver. It has no aura texts of items, so a text with such an aura is left out."""
         if spell == current or self.depth > MAX_DEPTH or spell not in self.spells:
             return ""
-        if not is_aura:
-            return self.description(spell)
-        text = AURA_AMOUNT.sub(r"$\1s", self.spells[spell]["AuraDescription_lang"])
-        return self.resolve(spell, text)
+        if is_aura:
+            text = self.resolve(spell, AURA_AMOUNT.sub(r"$\1s", self.spells[spell]["AuraDescription_lang"]))
+        else:
+            text = self.description(spell)
+        return f"$@spell{'aura' if is_aura else 'desc'}{spell}" if FAILED.search(text) else text
 
     def description(self, spell):
         """VERIFIED (answer 378, c): the breaks and the spaces of the text stay, also at its ends."""
         return self.resolve(spell, self.spells[spell]["Description_lang"]) if spell in self.spells else ""
 
+    def failing_spells(self):
+        """The spells whose own text has a token that fails in the client. Their number is small, and Lua sees the
+        failure (answer 383)."""
+        for spell, row in self.spells.items():
+            text = row["Description_lang"] or ""
+            if re.search(UNKNOWN_NAME, text) or self.variables.has_undefined(spell, text):
+                yield spell
+
     def with_known_spells(self, text):
         """VERIFIED (answer 366, b): a token with a spell that the client does not have is of the current spell."""
-        return OTHER_SPELL.sub(lambda m: m[0] if int(m[2]) in self.spells else f"${m[1]}", text)
+        known = lambda m: m[0] if not m[3] or int(m[3]) in self.spells else f"${m[2]}"
+        return re.sub(rf"({UNDEFINED})|{OTHER_SPELL.pattern}", known, text)
 
     def read(self, spell, text, last):
         """`text` with its values, from the left to the right, and the last number, for the next `$l`.
@@ -393,6 +408,8 @@ class EffectText(SpellText):
         """The value of the part at `start`, the last number behind it, and the place of its end."""
         if text.startswith(MARK, start):
             return self.read_branches(spell, text, start, last)
+        if found := re.compile(UNDEFINED).match(text, start):
+            return found[0], last, found.end()
         if found := self.EXPRESSION.match(text, start):
             value = self.expression(spell, found)
             return value, last if value == found[0] else printed_number(value), found.end()
@@ -578,7 +595,7 @@ def write_client(client, cache):
     left_out = collections.Counter()
     text = EffectText(tables)
     if text.level_amounts:
-        spells.update(replaced_texts(tables))
+        spells.update(replaced_texts(tables), text.failing_spells())
     texts = list(spell_rows(text, spells, left_out))
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)

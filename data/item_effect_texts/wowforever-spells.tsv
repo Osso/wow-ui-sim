@@ -102,6 +102,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 952		Teaches Molten Blast (Rank 5).
 967		Teaches Group Astral Recall.
 973		Teaches Holy Protection.
+974		Protects the target with an earthen shield, reducing casting or channeling time lost when damaged by 30%  and causing attacks to heal the shielded target for $#<heal>.  This effect can only occur once every few seconds.  6 charges.  Lasts 10 min.  Earth Shield can only be placed on one target at a time and only one Elemental Shield can be active on a target at a time.
 980		Afflicts the target with agony, causing $#22o Shadow damage over 24 sec. This damage is dealt slowly at first, and builds up as the Bane reaches its full duration. Only one Bane per Warlock can be active on any one target.
 999		Teaches Shadow Word: Fumble (Rank 2).
 1003		Teaches Shadow Word: Befuddle (Rank 2).
@@ -132,6 +133,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 1159		Heals 114 damage over 6 sec.
 1160		Reduces the melee attack power of all enemies within 10 yards by $#25s for 45 sec.
 1161		Forces all nearby enemies within 10 yards to focus attacks on you for 6 sec.
+1329		Instantly attacks with both weapons for $#<percent>% weapon damage plus an additional 2 with each weapon.  Damage is increased by 20% against Poisoned targets.  Awards 2 combo points.
 1366		Learn Summon Imp.
 1385		Learn Summon Voidwalker.
 1403		Learn Summon Succubus.
@@ -2731,6 +2733,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 468913		Increase the range of your Holy Shock spell by 20 yards, but reduces all Holy damage you deal by 75%.
 468993		+298 Attack Power in Cat, Bear, and Dire Bear forms only.
 469020		Close a targeted Fel portal. May draw unwanted attention from the other side.
+469059		Sends a bolt of chaotic fire at the enemy, dealing $#{$<power>*$m1/100} to $#{$<power>*$M1/100} Fire damage.  Chaos Bolt always hits, cannot be resisted, and its knowledge causes all your Fire spells to pierce through absorption effects. Chaos Bolt gains a high chance to be resisted when used against monsters 4 or more levels above your level.
 469128		Combine with two other pieces to form the Sigil of the Keeper.
 469140		Instantly gain 1 extra attack with both weapons.
 469148		Increase run speed by 40% for 10 sec.

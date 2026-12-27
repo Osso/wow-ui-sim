@@ -4397,6 +4397,7 @@ Foam Swords disappear if logged out for more than 15 minutes.
 63839		Increases your Silvermoon City reputation by 250.
 63840		Increases your Thunder Bluff reputation by 250.
 63841		Increases your Undercity reputation by 250.
+63903		$@63271spelldesc
 64044		Consumes all Shadow Orbs to terrify the target, causing them to tremble in horror for 1 sec plus 1 sec per Shadow Orb consumed and to drop their weapons and shield for 8 sec.
 64046		Transform into a giant black wolf.
 64047		Transform into a giant white wolf.
@@ -4500,6 +4501,11 @@ Can be used from Splintertree Post's guard towers.
 66050		Your mount will be more festive.
 66051		Your mount will be more festive.
 66052		Your mount will be more festive.
+66109		Absorbs 0 healing. This is a conditional: $#?(s56810|s25306|!((!a48165)|a66109))[something returned true, he didn't do anything with 100][$#?!a66109[something false else something true][something false else something false, did 10 mod damage to him]] and lasts 10 min.
+
+funny = $#<funny> funnies
+maybe = $#<maybe> maybes
+storm = $#{$<storm>}.2 storms
 66165		Plants a Limpet Mine on the thinnest part of the Bellipotent's Hull.
 66204		Signals Tony Two-Tusk and his mutineers to board the Maiden's Dagger.
 66214		Each time you deal damage, you have a chance to do an additional $#1247s Frost damage.
@@ -5109,6 +5115,9 @@ If an enemy dies while afflicted by your Rupture, you regain energy proportional
 79715		Read the Earthen Ring Proclamation to Boden the Imposing, and seek peace with the Stone Lords.
 79751		Destroy a Repaired Mechano-Tank at Crushcog's Arsenal.
 79781		Sprays black paint into the optical sensors of one of Crushcog's Sentry-Bots.
+79972		Fills the Paladin with holy power, causing single-target attacks to Censure the target, which deals $#{(0.01*$SPH+0.0193*$AP)*5*$<sop>/100} additional Holy damage over 15 sec.  Censure can stack up to 5 times.  Once stacked to 5 times, each of the Paladin's attacks also deals 12% weapon damage as additional Holy damage.  Only one Seal can be active on the Paladin at any one time.  Lasts 5 min.
+
+Unleashing this Seal's energy will deal ${1+0.223*$SPH+0.142*$AP} Holy damage to an enemy, increased by 10% for each application of Censure on the target.
 80101		Allows you to paint a ground target for one of High Tinker Mekkatorque's special weapons.
 80108		Pick up a Burning Twig.
 80166		Restores ${$#1386m/5*30} mana over 30 sec.  Must remain seated while drinking.
@@ -6674,6 +6683,7 @@ Healing Elixirs heals you for 15% of your total health the next time a damaging 
 122281		Every 18 sec, you gain Healing Elixirs.
 
 Healing Elixirs heals you for 15% of your total health the next time a damaging attack brings you below 35% of your maximum health, or you drink a Brew or Tea while injured.
+122307		$@22842
 122319		Your healing and damaging spells have a chance to grant $#1470s mastery for 20 sec.
 122320		When you deal damage you have a chance to gain $#1470s haste for 20 sec.
 122321		Your melee and ranged attacks have a chance to grant $#1470s mastery for 20 sec.
@@ -7719,7 +7729,9 @@ Allies receiving this effect will become Exhausted and be unable to benefit from
 146589		This player is holding a skeleton key. It will unlock a single cage in the menagerie.
 146885		Open your Bulging Bag and earn a giant stack of Lesser Charms!
 146939		Experience gained from killing monsters and completing quests increased by 100%.
+147023		$@spelldisc147213
 147055		Your damage dealing abilities have a chance to produce Piercing Song, dealing ${95000:105000} additional damage to your enemy.  Only works against creatures of the Timeless Isle.
+147185		$@spelldisc147213
 147226		Your damage dealing abilities may invoke Wisdom of the Ages, increasing a useful stat by 8000.  Only works on the Timeless Isle.
 147286		Issue a challenge to the Ordon Yaungol at Three-Breeze Terrace.
 147343		Imbue great power upon an unbound Timeless armor token to create an item appropriate for your loot specialization ($@lootspec).

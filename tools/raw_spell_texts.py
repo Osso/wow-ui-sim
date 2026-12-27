@@ -24,6 +24,8 @@ RUST_TEXT = r'(?:r(?P<hashes>#*)"(?P<raw>.*?)"(?P=hashes)|"(?P<text>(?:[^"\\]|\\
 SHARED_ENTRY = re.compile(r"\(\s*(\d+),\s*" + RUST_TEXT, re.S)
 # `133 => "text"`, also with `Some(`, `return` or `{` before the text.
 MATCH_ARM = re.compile(r"\b(\d+)(?:u32)?\s*=>[\s{]*(?:return\s+)?(?:Some\(\s*)?" + RUST_TEXT, re.S)
+# A name behind `$@` that a client has.
+CLIENT_NAME = re.compile(r'\("(\w+)", Name::')
 # The variables `$<name>` of a spell in the resolver.
 VARIABLES_ARM = re.compile(r"\b(\d+) => &\[(.*?)\]", re.S)
 VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
@@ -45,6 +47,11 @@ def rust_text(match):
 def entries(path, pattern):
     source = (ROOT / path).read_text()
     return [(int(match[1]), rust_text(match)) for match in pattern.finditer(source)]
+
+
+def client_names():
+    source = (ROOT / "src/spell_description_resolver/references.rs").read_text()
+    return sorted(set(CLIENT_NAME.findall(source)))
 
 
 def variables():

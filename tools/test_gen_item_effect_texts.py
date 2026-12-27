@@ -59,6 +59,11 @@ CSV_FILES = {
 45,"A $@spelldesc44","Suffers $w1 of $@spellname8."
 46,"$@switch<$m1>[a][b] $@lootspec $@class ${$m1*(1+$@versadmg)} $@spelltooltip8."
 47,"In $@garrabdesc12."
+50,"$@speldesc1 and $s1, ${$m1*$<none>} or $<none>."
+51,"$<none> and $@Spelldesc1."
+52,"Both $@spelldesc51 and $@spelldesc1x"
+53,"$@spellaura54"
+54,"A","$@auradesc1"
 48,"All $@spelldesc1x $@spelldesc49"
 49,"b$@spelldesc48"
 41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
@@ -264,6 +269,30 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(text.description(49).count("b"), 26)
             self.assertEqual(text.depth, 0)
 
+    def test_a_token_that_fails_in_the_client_stays(self):
+        """Answers 383 and 389: a failed expression keeps its source text."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(50)[0], "$@speldesc1 and 0, $#{$m1*$<none>} or $#<none>.")
+            self.assertEqual(text.certain_text(51)[0], "$#<none> and $@Spelldesc1.")
+            self.assertEqual(text.certain_text(52)[0][:22], "Both $@spelldesc51 and")
+            self.assertEqual(text.certain_text(53), ("", "reference to another text"))
+            self.assertEqual(sorted(text.failing_spells()), [21, 50, 51])
+
+    def test_the_first_14_characters_of_a_variable_name_count(self):
+        """The examples of answer 389, a. A blank in front of the `=` is a part of the name."""
+        with tempfile.TemporaryDirectory() as cache:
+            variables = effect_text(cache).variables
+        variables.texts[1] = "$sop = ${5}\n$agonizingratio = ${2}$next=${3}"
+        for text, expanded in (
+            ("$<sop>", "$#<sop>"),
+            ("$<agonizingratio>", "${(2)}"),
+            ("$<agonizingratioXY>", "${(2)}"),
+            ("$<Next> $<next>", "$#<Next> ${(3)}"),
+            ("${$<x>*2}.2 ${$<next>*2}", "$#{$<x>*2}.2 ${(3)*2}"),
+        ):
+            self.assertEqual(variables.expand(1, text, str), expanded)
+
     def test_a_name_of_the_player_stays_for_the_resolver(self):
         with tempfile.TemporaryDirectory() as cache:
             text = effect_text(cache)
@@ -274,10 +303,11 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(text.certain_text(47), ("", "reference to another text"))
 
     def test_a_variable_is_replaced_by_its_definition(self):
-        """An unknown name in one branch: the text has the last branches only."""
+        """An undefined name in a branch stays in that branch."""
         with tempfile.TemporaryDirectory() as cache:
             self.assertEqual(
-                effect_text(cache).certain_text(21)[0], "Burns for 8 and ${($AP*2)}."
+                effect_text(cache).certain_text(21)[0],
+                "Burns for ${8.0*$#?s6[(1.2)][($#?s5[(1.1)][(1.0)])]} and ${($AP*2)}$#?a2[ and $#<none>][].",
             )
 
     def test_the_power_in_an_expression_stays(self):
