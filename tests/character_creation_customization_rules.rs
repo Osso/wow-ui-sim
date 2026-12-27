@@ -1,5 +1,5 @@
 //! Which customization options and choices the client catalog offers (clean-room answer 351).
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(feature = "modern_retail_api")]
 
 use std::collections::{BTreeMap, BTreeSet};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -294,7 +294,7 @@ fn randomize_rolls_only_valid_choices() {
         .unwrap();
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod retail {
     use super::*;
 
