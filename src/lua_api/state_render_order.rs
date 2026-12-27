@@ -40,6 +40,17 @@ pub(super) enum Order {
     Mouse,
 }
 
+impl Order {
+    /// The mouse list leaves out a region that takes no input. `change_hit_grid_input`
+    /// refreshes the lists when a region starts to take input.
+    fn lists(self, item: &Frame) -> bool {
+        match self {
+            Order::Draw => true,
+            Order::Mouse => !is_region(item.widget_type) || item.has_hit_grid_input(),
+        }
+    }
+}
+
 /// Fields are in comparison order. `tie` and id break full ties.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 struct Entry {
@@ -162,8 +173,10 @@ impl<'a> DrawKeys<'a> {
     }
 
     fn sorted(&mut self, ids: Vec<u64>) -> Vec<(DrawKey, u64)> {
+        let (widgets, order) = (self.widgets, self.order);
         let mut keyed: Vec<_> = ids
             .into_iter()
+            .filter(|&id| widgets.get(id).is_some_and(|item| order.lists(item)))
             .filter_map(|id| Some((self.key(id)?, id)))
             .collect();
         keyed.sort_unstable();

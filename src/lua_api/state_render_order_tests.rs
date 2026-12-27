@@ -248,6 +248,23 @@ fn lists_of_a_grouped_subtree_match_a_full_build_after_each_change() {
 }
 
 #[test]
+fn a_region_is_in_the_mouse_list_when_it_takes_the_mouse() {
+    let env = grouped_env();
+    env.exec("ListPanel:CreateTexture('ListTexture'):SetAllPoints()")
+        .unwrap();
+    let id = env.state().borrow().widgets.get_id_by_name("ListTexture");
+    let id = id.unwrap();
+    let (draw, mouse) = lists(&env);
+    assert!(draw.iter().flatten().any(|&listed| listed == id));
+    assert!(mouse.iter().flatten().all(|&listed| listed != id));
+
+    assert_matches_full_build(&env, "ListTexture:EnableMouse(true)");
+
+    let (_, mouse) = lists(&env);
+    assert!(mouse.iter().flatten().any(|&listed| listed == id));
+}
+
+#[test]
 fn a_raise_merges_into_the_built_lists() {
     let env = grouped_env();
     env.exec("ListGroup:SetToplevel(true) ListPanel:SetToplevel(true) ListPanel:Raise()")
