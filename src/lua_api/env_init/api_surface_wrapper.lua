@@ -1,12 +1,13 @@
 -- Compatibility boundary between the simulator's registration helpers and
 -- the product API declarations from wowless. Declared APIs must be C
--- closures. An undeclared global or `C_*` member stays only if the keep list
--- names it, then as a Lua closure; each other one is removed.
+-- closures. An undeclared global or member of a `C_*` or library table stays only
+-- if the keep list names it, then as a Lua closure; each other one is removed.
 local declared = __wow_api_declared
 local namespaces = __wow_api_namespaces
 local is_lua_function = __wow_api_is_lua_function
 local wrap_declared_lua = __wow_wrap_declared_lua
 local keeps = __wow_api_keeps
+local libraries = { math = true, string = true, table = true }
 
 local function wrap_extra_function(orig)
   return function(...)
@@ -15,7 +16,7 @@ local function wrap_extra_function(orig)
 end
 
 local function visit(prefix, tbl)
-  local gated = prefix == nil or prefix:sub(1, 2) == 'C_'
+  local gated = prefix == nil or libraries[prefix] or prefix:sub(1, 2) == 'C_'
   local removed = {}
   local replacements = {}
   for k, v in pairs(tbl) do
@@ -48,6 +49,9 @@ local function namespace_names()
     end
   end
   for _, name in ipairs(namespaces()) do
+    names[name] = 'declared'
+  end
+  for name in pairs(libraries) do
     names[name] = 'declared'
   end
   return names

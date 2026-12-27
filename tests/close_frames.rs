@@ -179,23 +179,27 @@ fn close_pet_stables_fires_pet_stable_closed() {
 }
 
 /// Mists 5.5.4 closes only while the banker interaction is active (clean-room
-/// VERIFIED; the other classic clients follow it).
+/// VERIFIED); the other clients follow it (INFERRED).
 #[test]
-fn close_already_closed_bank_frame_fires_only_on_modern_clients() {
+fn close_already_closed_bank_frame_sends_nothing() {
     let env = env();
-    let classic = cfg!(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ));
-    let (close, expected): (&str, &[&str]) = if classic {
-        ("CloseBankFrame()", &[])
+    let close = if cfg!(modern_retail_api) {
+        "C_Bank.CloseBankFrame()"
     } else {
-        ("C_Bank.CloseBankFrame()", &["BANKFRAME_CLOSED"])
+        "CloseBankFrame()"
     };
-    assert_eq!(sent_by_next_pass(&env, close), expected);
+    assert!(sent_by_next_pass(&env, close).is_empty());
     assert!(!env.state().borrow().bank_frame_open);
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn close_of_an_open_modern_bank_sends_bankframe_closed_once() {
+    let env = env();
+    env.exec("A_Admin.SetBankViewableTypes({Enum.BankType.Character})")
+        .unwrap();
+    let close = "C_Bank.CloseBankFrame() C_Bank.CloseBankFrame()";
+    assert_eq!(sent_by_next_pass(&env, close), ["BANKFRAME_CLOSED"]);
 }
 
 #[test]

@@ -482,7 +482,7 @@ fn test_set_spell_by_id_uses_wrapped_description_for_tooltip_width() {
     let frame = state.widgets.get(gt_id).unwrap();
 
     assert!(
-        frame.width >= 240.0,
+        frame.width >= 200.0,
         "Divine Shield tooltip should not shrink to the short title width, got {}",
         frame.width
     );

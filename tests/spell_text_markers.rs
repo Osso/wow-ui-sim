@@ -36,32 +36,33 @@ fn marked_spells() -> Vec<u32> {
     marked
 }
 
-fn assert_no_mark(function: &str, ids: &[u32]) {
+/// `call` is a Lua expression of the variable `id`.
+fn assert_no_mark(call: &str, ids: &[u32]) {
     let env = WowLuaEnv::new().expect("environment");
     let ids: Vec<String> = ids.iter().map(u32::to_string).collect();
     let marked: String = env
         .eval(&format!(
             "local found = {{}} \
              for _, id in ipairs({{{}}}) do \
-                 local text = {function}(id) \
+                 local text = {call} \
                  if text and text:find('%$[{{#/*]') then found[#found + 1] = id .. ': ' .. text end \
              end \
              return table.concat(found, '\\n', 1, math.min(#found, 10))",
             ids.join(",")
         ))
         .expect("texts");
-    assert_eq!(marked, "", "{function}");
+    assert_eq!(marked, "", "{call}");
 }
 
 #[test]
 fn spell_descriptions_have_no_mark() {
-    assert_no_mark("C_Spell.GetSpellDescription", &marked_spells());
+    assert_no_mark("C_Spell.GetSpellDescription(id)", &marked_spells());
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn recipe_descriptions_have_no_mark() {
-    assert_no_mark("C_TradeSkillUI.GetRecipeDescription", &marked_spells());
+    assert_no_mark("C_TradeSkillUI.GetRecipeDescription(id)", &marked_spells());
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
@@ -79,12 +80,12 @@ fn trait_descriptions_have_no_mark() {
         })
         .map(|entry| entry.id)
         .collect();
-    assert_no_mark("C_Traits.GetTraitDescription", &entries);
+    assert_no_mark("C_Traits.GetTraitDescription(id, 1)", &entries);
 }
 
 /// Entry 137086 has spell 18833 with the text `${94:116}`.
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn trait_descriptions_have_no_mark() {
-    assert_no_mark("C_Traits.GetTraitDescription", &[137_086]);
+    assert_no_mark("C_Traits.GetTraitDescription(id, 1)", &[137_086]);
 }

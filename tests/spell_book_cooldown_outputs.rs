@@ -616,8 +616,6 @@ mod current {
         publish_secret(&env, "SecretSpell", 19750.0);
         for argument in [
             "nil",
-            "'19750'",
-            "'Flash of Light'",
             "false",
             "{}",
             "-1",
@@ -635,6 +633,10 @@ mod current {
             "#
             ))
             .expect("output-only row 305 preserves current parser gap");
+        }
+        for selector in ["'19750'", "'Flash of Light'"] {
+            let call = format!("C_Spell.GetSpellCooldown({selector})");
+            check(&env, &call, SPELL, false);
         }
         // cooldown-restriction.md SS-P1: authenticated numeric secrets are host-only selectors.
         check(&env, "C_Spell.GetSpellCooldown(SecretSpell)", SPELL, false);

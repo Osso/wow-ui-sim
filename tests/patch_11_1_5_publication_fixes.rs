@@ -12,11 +12,9 @@ fn patch_11_1_5_retired_members_survive_repeated_lookup() {
             {C_GameEnvironmentManager, 'GetCurrentEventRealmQueues'},
             {C_GameEnvironmentManager, 'GetCurrentGameEnvironment'},
             {C_GameEnvironmentManager, 'RequestGameEnvironment'},
-            {C_GameModeManager, 'GetCurrentGameModeRecordID'},
-            {C_GameModeManager, 'GetCurrentGameMode'},
-            {C_GameModeManager, 'GetGameModeDisplayInfo'},
             {C_SpellBook, 'GetTrackedNameplateCooldownSpells'},
         }
+        assert(C_GameModeManager == nil)
         for _, entry in ipairs(retired) do
             for i = 1, 2 do
                 assert(entry[1][entry[2]] == nil, entry[2])
