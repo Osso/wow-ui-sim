@@ -811,7 +811,7 @@ mod combat_audio_throttle;
 pub mod legacy_spell_book;
 pub(crate) mod loss_of_control;
 #[cfg(feature = "client-mists")]
-mod mists_talents;
+pub(crate) mod mists_talents;
 #[cfg(feature = "native-duration-formatting")]
 pub(crate) mod native_icu;
 pub(crate) mod numeric_formatter;
