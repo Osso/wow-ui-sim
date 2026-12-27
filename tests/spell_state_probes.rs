@@ -208,6 +208,37 @@ fn is_item_in_range_follows_unit_reachability() {
     assert!(!b);
 }
 
+// ── IsHarmfulSpell / IsHelpfulSpell ───────────────────────────────────────────
+
+/// The supplied class wins over the class of the spell data: Flash Heal is a heal.
+/// `tests/spell_class.rs` has the other clients.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn is_harmful_spell_reads_state_set() {
+    env()
+        .exec(
+            r#"
+        A_Admin.SetSpellTargeting(2061, "harmful")
+        assert(IsHarmfulSpell(2061) == 1 and IsHelpfulSpell(2061) == nil)
+        "#,
+        )
+        .unwrap();
+}
+
+/// Fireball is an attack.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn is_helpful_spell_reads_state_set() {
+    env()
+        .exec(
+            r#"
+        A_Admin.SetSpellTargeting(133, "helpful")
+        assert(IsHelpfulSpell(133) == 1 and IsHarmfulSpell(133) == nil)
+        "#,
+        )
+        .unwrap();
+}
+
 // ── IsUsableSpell ─────────────────────────────────────────────────────────────
 
 #[test]

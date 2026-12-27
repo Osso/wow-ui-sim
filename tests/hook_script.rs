@@ -343,6 +343,40 @@ fn test_has_script_returns_true_for_base_handlers_on_frame() {
     );
 }
 
+/// The 3.3.5a `UI.xsd` (line 220) declares `OnDoubleClick` for each frame type. On the other
+/// clients a plain frame does not have it (`tests/script_support.rs`).
+#[cfg(feature = "client-wrath")]
+#[test]
+fn test_set_script_allows_ondoubleclick_on_plain_frame() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame("Frame")
+        local function handler() end
+        f:SetScript("OnDoubleClick", handler)
+        assert(f:HasScript("OnDoubleClick") and f:GetScript("OnDoubleClick") == handler)
+    "#,
+    )
+    .unwrap();
+}
+
+/// `tests/script_support.rs` has the other clients.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn has_script_combines_shared_and_type_scripts() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local frame, box = CreateFrame("Frame"), CreateFrame("EditBox")
+        local model = CreateFrame("PlayerModel")
+        for _, object in ipairs({ frame, box, model }) do assert(object:HasScript("OnShow")) end
+        assert(box:HasScript("OnTextChanged") and not frame:HasScript("OnTextChanged"))
+        assert(model:HasScript("OnModelLoaded") and not frame:HasScript("OnModelLoaded"))
+    "#,
+    )
+    .unwrap();
+}
+
 const HOOK_ERROR_LUA: &str = r#"
 HookScriptErrors = {}
 seterrorhandler(function(msg) table.insert(HookScriptErrors, msg) end)
