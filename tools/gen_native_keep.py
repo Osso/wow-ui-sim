@@ -44,6 +44,8 @@ BUILD_NAMES = {
         ),
         "wowless list of build 70783",
     ),
+    # VERIFIED (clean room answer R32): PTR registers it in the game and on Glue.
+    "ptr": {"C_DistrictUtils.GetSuperDistrictInfo": "registered in the PTR image"},
 }
 
 # The client does not register these, although a stock file uses them or the census has a row.

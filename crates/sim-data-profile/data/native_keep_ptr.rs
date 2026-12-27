@@ -63,6 +63,7 @@ pub static KEEP_NAMES: &[(&str, &str)] = &[
     ("C_ConfigurationWarnings.GetConfigurationWarningString", "stock use: Blizzard_GlueParent/Mainline/GlueParent.lua:865"),
     ("C_ConfigurationWarnings.GetConfigurationWarnings", "stock use: Blizzard_GlueParent/Mainline/GlueParent.lua:863"),
     ("C_ConfigurationWarnings.SetConfigurationWarningSeen", "stock use: Blizzard_StaticPopup_Glue/GlueDialogDefs.lua:264"),
+    ("C_DistrictUtils.GetSuperDistrictInfo", "registered in the PTR image"),
     ("C_HousingLayout.GetNumFloors", "stock definition: Blizzard_Deprecated/Mainline/Deprecated_12_1_0.lua:63"),
     ("C_Login.AttemptedLauncherLogin", "stock use: Blizzard_GlueXML/Mainline/AccountLogin.lua:661"),
     ("C_Login.ClearLastError", "stock use: Blizzard_GlueParent/Mainline/GlueParent.lua:272"),
