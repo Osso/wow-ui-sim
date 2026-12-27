@@ -34,10 +34,9 @@ fn published_for_active_profile() -> bool {
     // INFERRED for PTR/Forever: each selected ObjectiveTracker TOC loads
     // Blizzard_AchievementObjectiveTracker.lua, whose zero-visible branch
     // calls this same legacy global. Native verification applies only to Retail.
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    )
+    // INFERRED for Mists, Era and Anniversary: wowless lists the global, and
+    // Wrath/WatchFrame.lua:845 of the shared Classic files calls it. Wrath has no caller.
+    ACTIVE != ClientProfile::Wrath
 }
 
 fn get_eligibility(state: &mut LuaState) -> LuaResult<u32> {
