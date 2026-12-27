@@ -281,7 +281,7 @@ mod tests {
         }
         let temp = tempfile::tempdir().expect("tempdir");
         let session = temp.path().join("session");
-        let addon_state_dir = temp.path().join("Account/Test/Burning Blade/Palaky");
+        let addon_state_dir = temp.path().join("Account/Test/Test Realm/Testhero");
         std::fs::create_dir_all(&addon_state_dir).expect("create character dir");
         std::fs::write(
             addon_state_dir.join("AddOns.txt"),
@@ -294,8 +294,8 @@ mod tests {
         saved_vars.set_wtf_config(wow_ui_sim::saved_variables::WtfConfig::new(
             temp.path(),
             "Test",
-            "Burning Blade",
-            "Palaky",
+            "Test Realm",
+            "Testhero",
         ));
 
         let overrides =
@@ -316,14 +316,14 @@ mod tests {
 
         let wtf_dir = temp.path().join("wtf");
         let session = temp.path().join("session");
-        let addon_state_dir = wtf_dir.join("Account/Test/Burning Blade/Palaky");
+        let addon_state_dir = wtf_dir.join("Account/Test/Test Realm/Testhero");
         std::fs::create_dir_all(&addon_state_dir).expect("create character dir");
         std::fs::write(
             addon_state_dir.join("AddOns.txt"),
             "EnabledAddon: enabled\nEllesmereUIActionBars: disabled\n",
         )
         .expect("write WTF AddOns.txt");
-        let _wtf_env = ScopedWtfEnv::set(&wtf_dir, "Test", "Burning Blade", "Palaky");
+        let _wtf_env = ScopedWtfEnv::set(&wtf_dir, "Test", "Test Realm", "Testhero");
 
         let overrides = addon_enable_overrides(None, &session).expect("read overrides");
 
@@ -345,7 +345,7 @@ mod tests {
         std::fs::write(&local_path, "LocalDisabled: disabled\n").expect("write local AddOns.txt");
 
         let wtf_dir = temp.path().join("wtf");
-        let addon_state_dir = wtf_dir.join("Account/Test/Burning Blade/Palaky");
+        let addon_state_dir = wtf_dir.join("Account/Test/Test Realm/Testhero");
         std::fs::create_dir_all(&addon_state_dir).expect("create character dir");
         std::fs::write(
             addon_state_dir.join("AddOns.txt"),
@@ -357,8 +357,8 @@ mod tests {
         saved_vars.set_wtf_config(wow_ui_sim::saved_variables::WtfConfig::new(
             &wtf_dir,
             "Test",
-            "Burning Blade",
-            "Palaky",
+            "Test Realm",
+            "Testhero",
         ));
 
         let overrides =
