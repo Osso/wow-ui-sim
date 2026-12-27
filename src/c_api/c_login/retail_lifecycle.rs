@@ -1,5 +1,8 @@
 //! Retail Glue login teardown and character-list completion state (R88aa).
 
+use super::character_roster::slots_for_sim;
+use super::{LIST_STEP, is_connected_to_wow};
+use crate::c_api::c_character_creation::classic_glue::{EventArg, LIST_EVENT, defer};
 use crate::c_api::ensure_namespace;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set_static};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -44,15 +47,51 @@ pub(super) fn update_screen_registration(state: &mut LuaState, is_glue: bool) ->
 /// Glue global of Retail, PTR, Forever and Mists (VERIFIED, answer 370).
 /// INFERRED for Era and Anniversary, which call it from the same Classic file.
 pub(super) fn update_list_query_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
-    const NAME: &str = "IsCharacterListUpdatePending";
-    if is_glue {
-        LuaApiMut::register_function(state, NAME, is_character_list_update_pending)
-    } else {
-        LuaApiMut::set_global_val(state, NAME, Val::Nil)
+    const GLOBALS: [(&str, rilua::RustFn); 2] = [
+        (
+            "IsCharacterListUpdatePending",
+            is_character_list_update_pending,
+        ),
+        ("GetCharacterListUpdate", get_character_list_update),
+    ];
+    for (name, function) in GLOBALS {
+        if is_glue {
+            LuaApiMut::register_function(state, name, function)?;
+        } else {
+            LuaApiMut::set_global_val(state, name, Val::Nil)?;
+        }
     }
+    Ok(())
 }
 
-pub(crate) fn mark_character_list_pending(login: &mut LoginState) {
+fn get_character_list_update(state: &mut LuaState) -> LuaResult<u32> {
+    let login_retrieves_list = {
+        let mut sim = borrow_state_mut(state)?;
+        mark_character_list_pending(&mut sim.glue_login);
+        sim.glue_login.pending_step == LIST_STEP
+    };
+    // Startup also requests the list on the login screen, where none arrives.
+    // A login that already retrieves the list answers the request too (INFERRED).
+    if is_connected_to_wow(state)? && !login_retrieves_list {
+        request_character_list(state)?;
+    }
+    Ok(0)
+}
+
+/// The roster is local, so the whole retrieval arrives on the next timer pass,
+/// in the native order of a Mists deletion (VERIFIED, answer 167). INFERRED for
+/// a request and for the other clients.
+pub(crate) fn request_character_list(state: &mut LuaState) -> LuaResult<()> {
+    let count = slots_for_sim(&*borrow_state(state)?).len();
+    defer(state, "CHARACTER_LIST_RETRIEVING", Vec::new())?;
+    let selected = vec![EventArg::SelectedCharacter];
+    defer(state, "UPDATE_SELECTED_CHARACTER", selected)?;
+    defer(state, LIST_EVENT, vec![EventArg::Number(count as f64)])?;
+    let succeeded = vec![EventArg::Bool(true)];
+    defer(state, "CHARACTER_LIST_RETRIEVAL_RESULT", succeeded)
+}
+
+pub(super) fn mark_character_list_pending(login: &mut LoginState) {
     login.retail_glue.character_list_completion_state = 0;
 }
 

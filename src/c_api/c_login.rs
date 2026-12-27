@@ -219,7 +219,7 @@ fn register_ptr_glue_producers(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// Globals the Classic character-select screen calls, with the Retail-shared
-/// disconnect. Lua requests the Classic list, so its pending query comes last.
+/// disconnect and list retrieval.
 fn register_classic_character_select(env: &WowLuaEnv, is_glue: bool) {
     if !ACTIVE.has_classic_glue() {
         return;
@@ -415,6 +415,9 @@ fn push_standard_login_state(
     Ok(5)
 }
 
+/// Login step that delivers the character list.
+const LIST_STEP: u8 = 3;
+
 /// Advance the explicit offline policy once per update, not native frame timing.
 pub(crate) fn advance(env: &crate::lua_api::WowLuaEnv) -> crate::Result<()> {
     let Some(step) = advance_login_state(env) else {
@@ -430,7 +433,7 @@ fn advance_login_state(env: &crate::lua_api::WowLuaEnv) -> Option<u8> {
     match step {
         1 => advance_login_connecting(login),
         2 => advance_login_connected(login),
-        3 => process_character_list(login),
+        LIST_STEP => process_character_list(login),
         _ => return None,
     }
     Some(step)
@@ -444,7 +447,7 @@ fn advance_login_connecting(login: &mut LoginState) {
 fn advance_login_connected(login: &mut LoginState) {
     login.aurora_state = 1;
     login.connected_to_wow = true;
-    login.pending_step = 3;
+    login.pending_step = LIST_STEP;
     retail_lifecycle::mark_character_list_pending(login);
 }
 
@@ -458,7 +461,7 @@ fn process_character_list(login: &mut LoginState) {
 }
 
 fn publish_login_step(env: &crate::lua_api::WowLuaEnv, step: u8) -> crate::Result<()> {
-    if step == 3 {
+    if step == LIST_STEP {
         let count = env.state().borrow().glue_login.characters.len();
         return env.fire_event_with_args("CHARACTER_LIST_UPDATE", &[Val::Num(count as f64)]);
     }

@@ -5,7 +5,7 @@ use crate::c_api::c_character_creation::classic_glue::{self, EventArg, LIST_EVEN
 use crate::c_api::c_login::character_roster::{
     CharacterRecord, character_count, edit_roster, slots_for_sim,
 };
-use crate::c_api::c_login::retail_lifecycle::mark_character_list_pending;
+use crate::c_api::c_login::retail_lifecycle::request_character_list;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_set_static};
 use crate::lua_api::state_types::DEFAULT_REALM_NAME;
@@ -35,7 +35,6 @@ const CONNECTION_GLOBALS: &[(&str, rilua::RustFn)] = &[
     ("IsConnectedToServer", is_connected_to_server),
     ("GetServerName", get_server_name),
     ("GetPlayersOnServer", get_players_on_server),
-    ("GetCharacterListUpdate", get_character_list_update),
     (
         "IsCharacterListUpdateRequested",
         is_character_list_update_requested,
@@ -206,28 +205,6 @@ fn delete_character(state: &mut LuaState) -> LuaResult<u32> {
     if removed {
         let result = vec![EventArg::Bool(true), EventArg::Nil];
         classic_glue::defer(state, "CHARACTER_DELETION_RESULT", result)?;
-        request_character_list(state)?;
-    }
-    Ok(0)
-}
-
-/// The roster is local, so the whole retrieval arrives on the next timer pass,
-/// in the native order (VERIFIED Mists, INFERRED Era and Anniversary).
-fn request_character_list(state: &mut LuaState) -> LuaResult<()> {
-    let count = slots_for_sim(&*borrow_state(state)?).len();
-    classic_glue::defer(state, "CHARACTER_LIST_RETRIEVING", Vec::new())?;
-    let selected = vec![EventArg::SelectedCharacter];
-    classic_glue::defer(state, "UPDATE_SELECTED_CHARACTER", selected)?;
-    let count = vec![EventArg::Number(count as f64)];
-    classic_glue::defer(state, LIST_EVENT, count)?;
-    let succeeded = vec![EventArg::Bool(true)];
-    classic_glue::defer(state, "CHARACTER_LIST_RETRIEVAL_RESULT", succeeded)
-}
-
-fn get_character_list_update(state: &mut LuaState) -> LuaResult<u32> {
-    mark_character_list_pending(&mut borrow_state_mut(state)?.glue_login);
-    // Startup also requests the list on the login screen, where none arrives.
-    if crate::c_api::c_login::is_connected_to_wow(state)? {
         request_character_list(state)?;
     }
     Ok(0)
