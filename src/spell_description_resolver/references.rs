@@ -142,6 +142,10 @@ fn player_text(reader: &Reader, name: Name) -> String {
         Name::LootSpec => specialization_name(conditions::loot_specialization(reader)),
         Name::VersatilityDamage => {
             let percent = format!("{:.2}", player.stats.versatility_pct());
+            // VERIFIED (answer 378, a) on Retail, PTR, Mists and Forever: only Retail removes the zeros at the end.
+            if ACTIVE != ClientProfile::Retail {
+                return percent;
+            }
             percent
                 .trim_end_matches('0')
                 .trim_end_matches('.')

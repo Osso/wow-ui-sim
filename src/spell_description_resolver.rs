@@ -32,7 +32,7 @@ struct Reader<'a> {
     /// The number of texts around this one, and the rank that the last of them gives.
     depth: u32,
     rank: u32,
-    /// Where the spell tooltip collects the spells of `$@spelltooltip`.
+    /// Where a tooltip collects the spells of `$@spelltooltip`.
     added_tooltips: Option<&'a RefCell<Vec<u32>>>,
 }
 
@@ -89,7 +89,7 @@ pub fn resolve_spell_description_or_empty(sim: &SimState, spell_id: u32) -> Stri
     spell_description(&Reader::new(sim), spell_id).unwrap_or_default()
 }
 
-/// The description in the tooltip of a spell, and the spells whose tooltips it adds.
+/// The description in a tooltip, and the spells whose tooltips it adds.
 #[derive(Default)]
 pub struct TooltipDescription {
     pub text: String,
@@ -120,24 +120,30 @@ fn described(reader: &Reader, spell_id: u32) -> String {
 }
 
 /// The description in the data of this client, without the shared Retail extract. `item` is the
-/// item that shows it.
+/// item that shows it. VERIFIED (answer 378, b): the item adds the tooltips of `$@spelltooltip` on Retail, PTR and
+/// Forever, but not on Mists. INFERRED: Wrath, Era and Anniversary do as Mists.
 pub fn resolve_item_spell_description(
     sim: &SimState,
     spell_id: u32,
     item: (u32, ItemKind),
-) -> String {
+) -> TooltipDescription {
     let is_supplied = sim
         .spell_tooltip_inputs
         .get(&spell_id)
         .is_some_and(|input| input.description.is_some());
-    if is_supplied || crate::spell_descriptions::client_spell_description(spell_id).is_some() {
-        let reader = Reader {
-            item: Some(item),
-            ..Reader::new(sim)
-        };
-        spell_description(&reader, spell_id).unwrap_or_default()
-    } else {
-        String::new()
+    if !is_supplied && crate::spell_descriptions::client_spell_description(spell_id).is_none() {
+        return TooltipDescription::default();
+    }
+    let added = RefCell::default();
+    let reader = Reader {
+        item: Some(item),
+        added_tooltips: ACTIVE.shares_retail_12_api().then_some(&added),
+        ..Reader::new(sim)
+    };
+    let text = spell_description(&reader, spell_id).unwrap_or_default();
+    TooltipDescription {
+        text,
+        added_spells: added.take(),
     }
 }
 
@@ -201,11 +207,11 @@ fn raw_aura_text(_spell_id: u32) -> Option<&'static str> {
     None
 }
 
+/// VERIFIED (answer 378, c): the line breaks and the spaces of the text stay, also at its ends.
 fn resolve_text(sim: &Reader, spell_id: u32, text: &str) -> String {
     // The branches first: a number of a branch that is not shown does not select a plural.
     let selected = conditions::select_branches(sim, text);
-    let shown = text_values::replace_values(sim, spell_id, &selected);
-    shown.split_whitespace().collect::<Vec<_>>().join(" ")
+    text_values::replace_values(sim, spell_id, &selected)
 }
 
 fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {
@@ -707,7 +713,7 @@ fn tokenize_expression(expression: &str) -> Option<Vec<NumberToken>> {
         } else if let Some(token) = operator_token(ch) {
             tokens.push(token);
             index += 1;
-        } else if ch == ' ' {
+        } else if ch.is_ascii_whitespace() {
             index += 1;
         } else {
             let number = parse_number_token(expression, &mut index)?;
@@ -1040,6 +1046,16 @@ mod tests {
         assert_eq!(existing_effect_index('t', spell, count + 1), count + 1);
     }
 
+    /// VERIFIED (answer 378, c): the client does not join lines or spaces, and does not cut the ends.
+    #[test]
+    fn a_text_keeps_its_line_breaks_and_spaces() {
+        let sim = SimState::default();
+        for text in [" One.  Two.\r\n\r\nThree.\n", "\n"] {
+            assert_eq!(resolve_text(&sim, 0, text), text);
+        }
+        assert_eq!(resolve_text(&sim, 0, "By ${(1+2)\r\n*3}."), "By 9.");
+    }
+
     // The shape of Combustion 190319: the first active aura; a number without a letter is unknown.
     #[test]
     fn standalone_aura_chain_still_selects_first_active() {
@@ -1070,6 +1086,12 @@ mod tests {
             resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d."),
             "Restores mana over ."
         );
+        for (text, want) in [
+            ("$s1 damage", "damage"),
+            ("Deals  $s1 damage by $s1", "Deals  damage by"),
+        ] {
+            assert_eq!(resolve_text(&sim, 77, text), want, "{text}");
+        }
     }
 
     #[cfg(feature = "client-wowforever")]
@@ -1361,7 +1383,7 @@ mod tests {
                 (12323, "within 10 yds"),
                 (
                     8042,
-                    "from being cast for 2 sec. Causes a high amount of threat.",
+                    "from being cast for 2 sec.  Causes a high amount of threat.",
                 ),
                 (120, "The first 4 targets hit by this cone are slowed"),
             ]

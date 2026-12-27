@@ -10,8 +10,8 @@ data/item_effect_texts/<client>-spells.tsv: spell ID, flag, description of each 
 effect. The flag "h" hides the total cooldown (attribute 6 bit 0).
 data/item_effect_texts/<client>-learn.tsv: item ID, flag, item description of each item that
 teaches a spell. The flag "c" marks a taught spell that creates an item.
-Both are sorted by ID, and a line break in a text is a space. A text whose amounts are not known
-is left out: provenance.json counts these spells by reason. "$z", the home of the player, stays.
+Both are sorted by ID. A text keeps its line breaks (CR LF or LF) and spaces: a line without a tab belongs to the
+row before it. A text whose amounts are not known is left out: provenance.json counts these spells by reason. "$z", the home of the player, stays.
 "${1234}" is an amount of 1000 or more and "${280:360}" a range: the client writes them with its
 settings, see src/spell_description_resolver/amount_text.rs.
 """
@@ -80,7 +80,7 @@ MAX_DEPTH = 50
 TESTED = r"\$#\?[\w&|!()<>=.,]+"
 MARKED = re.compile(
     rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|{NAME}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
-    rf"|\$\{{(?:[-+*/%^(),. \d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
+    rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
 )
 LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
 RAW_PARTS = (
@@ -368,7 +368,11 @@ class EffectText(SpellText):
         if not is_aura:
             return self.description(spell)
         text = AURA_AMOUNT.sub(r"$\1s", self.spells[spell]["AuraDescription_lang"])
-        return self.resolve(spell, text).strip()
+        return self.resolve(spell, text)
+
+    def description(self, spell):
+        """VERIFIED (answer 378, c): the breaks and the spaces of the text stay, also at its ends."""
+        return self.resolve(spell, self.spells[spell]["Description_lang"]) if spell in self.spells else ""
 
     def with_known_spells(self, text):
         """VERIFIED (answer 366, b): a token with a spell that the client does not have is of the current spell."""
@@ -451,13 +455,13 @@ class EffectText(SpellText):
 
     def read_text(self, spell):
         self.doubts = set()
-        text = one_line(self.description(spell).replace("\\n", " "))
+        text = self.description(spell)
         raw = MARKED.sub("", text)
         if "$" in raw:
             return "", raw_part(raw)
         if self.doubts:
             return "", min(self.doubts)
-        return text, "" if text else "empty"
+        return text, "" if text.strip() else "empty"
 
 
 def printed_number(value):
@@ -515,10 +519,6 @@ def grouped(text):
     return marked(int(float(text))) if is_large else text
 
 
-def one_line(text):
-    return " ".join(text.split())
-
-
 def raw_part(text):
     """The kind of the first part of `text` that is not resolved."""
     for name, pattern in RAW_PARTS:
@@ -529,7 +529,16 @@ def raw_part(text):
 
 
 def write_rows(path, rows):
-    path.write_text("".join(f"{key}\t{flag}\t{text}\n" for key, flag, text in rows))
+    """A text can have line breaks. A line without a tab belongs to the row before it, so no text has a tab."""
+    rows = list(rows)
+    if tabs := [key for key, _, text in rows if "\t" in text]:
+        raise ValueError(f"{path.name}: a tab in the text of {tabs}")
+    path.write_bytes("".join(f"{key}\t{flag}\t{text}\n" for key, flag, text in rows).encode())
+
+
+def read_rows(path):
+    """The `(key, flag, text)` of a file of `write_rows`."""
+    return re.findall(r"^(\d+)\t(.*)\t([^\t]*)\n(?=\d+\t|\Z)", path.read_bytes().decode(), re.M)
 
 
 def spell_rows(text, spells, left_out):
@@ -551,8 +560,9 @@ def learn_rows(tables, taught):
     }
     descriptions = {int(row["ID"]): row["Description_lang"] for row in tables.rows("ItemSparse")}
     for item, spell in sorted(taught.items()):
-        text = one_line(descriptions.get(item, ""))
-        if text and "$" not in text:
+        # INFERRED: the text of an item keeps its spaces as the text of a spell.
+        text = descriptions.get(item, "")
+        if text.strip() and "$" not in text:
             yield item, "c" if spell in creators else "", text
 
 

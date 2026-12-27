@@ -3,7 +3,7 @@
 
 use std::cmp::Ordering;
 
-/// Two tables of `ID<TAB>flag<TAB>text`, sorted by ID.
+/// Two tables of `ID<TAB>flag<TAB>text`, sorted by ID. A line without a tab belongs to the text before it.
 macro_rules! tables {
     ($client:literal) => {
         const SPELLS: &str = include_str!(concat!(
@@ -91,16 +91,11 @@ pub(crate) fn find_line(
     table: &'static str,
     compare: impl Fn(&str) -> Option<Ordering>,
 ) -> Option<&'static str> {
-    let newline = |byte: &u8| *byte == b'\n';
-    let bytes = table.as_bytes();
-    let (mut low, mut high) = (0, bytes.len());
+    let (mut low, mut high) = (0, table.len());
     while low < high {
         let middle = (low + high) / 2;
-        let start = bytes[..middle]
-            .iter()
-            .rposition(newline)
-            .map_or(0, |place| place + 1);
-        let end = start + bytes[start..].iter().position(newline)?;
+        let start = row_start(table, middle);
+        let end = row_end(table, start)?;
         let (key, rest) = table[start..end].split_once('\t')?;
         match compare(key)? {
             Ordering::Equal => return Some(rest),
@@ -111,9 +106,58 @@ pub(crate) fn find_line(
     None
 }
 
+/// The start of the row with the byte `place`.
+fn row_start(table: &str, place: usize) -> usize {
+    let mut breaks = line_breaks(&table.as_bytes()[..place]).rev();
+    breaks
+        .find(|at| starts_row(table, at + 1))
+        .map_or(0, |at| at + 1)
+}
+
+/// The place of the line break that ends the row at `start`.
+fn row_end(table: &str, start: usize) -> Option<usize> {
+    line_breaks(&table.as_bytes()[start..])
+        .map(|at| start + at)
+        .find(|at| starts_row(table, at + 1))
+}
+
+fn line_breaks(bytes: &[u8]) -> impl DoubleEndedIterator<Item = usize> + '_ {
+    let places = bytes.iter().enumerate();
+    places.filter(|(_, byte)| **byte == b'\n').map(|(at, _)| at)
+}
+
+/// Whether a row, or the end of the table, is at `at`: the first line of a row has a tab, and the other lines have
+/// none.
+fn starts_row(table: &str, at: usize) -> bool {
+    let rest = &table.as_bytes()[at..];
+    let first = rest.iter().find(|byte| matches!(byte, b'\t' | b'\n'));
+    rest.is_empty() || first == Some(&b'\t')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The rows of a table, by the rule of the search.
+    fn rows(table: &'static str) -> impl Iterator<Item = &'static str> {
+        let mut start = 0;
+        std::iter::from_fn(move || {
+            let end = row_end(table, start)?;
+            let row = &table[start..end];
+            start = end + 1;
+            Some(row)
+        })
+    }
+
+    #[test]
+    fn a_text_keeps_its_line_breaks() {
+        const TABLE: &str = "2\t\tFirst.\r\n\r\nSecond.\n5\th\t\r\nThird\n\n9\t\tLast.\n5 x\n";
+        assert_eq!(row(TABLE, 2), Some(("", "First.\r\n\r\nSecond.")));
+        assert_eq!(row(TABLE, 5), Some(("h", "\r\nThird\n")));
+        assert_eq!(row(TABLE, 9), Some(("", "Last.\n5 x")));
+        assert_eq!(row(TABLE, 7), None);
+        assert_eq!(rows(TABLE).count(), 3);
+    }
 
     #[test]
     fn the_search_finds_each_row_and_no_other_id() {
@@ -140,7 +184,7 @@ mod tests {
         for table in [SPELLS, LEARN] {
             assert!(table.ends_with('\n'));
             let mut last = 0;
-            for line in table.lines() {
+            for line in rows(table) {
                 let fields: Vec<_> = line.split('\t').collect();
                 let id: u32 = fields[0].parse().expect("ID");
                 assert!(fields.len() == 3 && id > last, "{line}");

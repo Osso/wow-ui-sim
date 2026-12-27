@@ -26,12 +26,19 @@ const ITEM_SPELLS: &str = item_spells!("wrath");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 const ITEM_SPELLS: &str = item_spells!("era");
 
+/// A line without a tab belongs to the text of the row before it.
 fn marked_spells() -> Vec<u32> {
-    let marked: Vec<u32> = ITEM_SPELLS
-        .lines()
-        .filter(|row| ["${", "$#", ";#"].iter().any(|mark| row.contains(mark)))
-        .map(|row| row.split('\t').next().unwrap().parse().expect("spell ID"))
-        .collect();
+    let mut marked: Vec<u32> = Vec::new();
+    let mut spell = 0;
+    for line in ITEM_SPELLS.lines() {
+        if let Some((id, _)) = line.split_once('\t') {
+            spell = id.parse().expect("spell ID");
+        }
+        if ["${", "$#", ";#"].iter().any(|mark| line.contains(mark)) {
+            marked.push(spell);
+        }
+    }
+    marked.dedup();
     assert!(!marked.is_empty(), "the file of this client has marks");
     marked
 }

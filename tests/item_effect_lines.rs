@@ -319,6 +319,39 @@ fn mount_equipment_has_no_use_label() {
     );
 }
 
+/// VERIFIED on Retail and PTR (answer 378, b): the contract (92049) adds the tooltip of Arcane Brilliance (133533) behind
+/// one row with a space. VERIFIED on Mists: it adds none.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn an_item_adds_the_tooltip_that_its_spell_asks_for() {
+    let script = r#"
+        local data = C_TooltipInfo.GetItemByID(92049)
+        local line, place = find(data, "Use: Hire a mage")
+        assert(line, "no line of the effect")
+        assert(not line.leftText:find("$", 1, true), line.leftText)
+        local blank, name = data.lines[place + 1], data.lines[place + 2]
+        check(blank and blank.leftText, BLANK)
+        check(name and name.leftText, NAME)
+        check(#data.lines > place + 2, HAS_DETAILS)
+    "#;
+    let (blank, name, has_details) = if cfg!(feature = "client-mists") {
+        ("nil", "nil", "false")
+    } else {
+        ("\" \"", "C_Spell.GetSpellName(133533)", "true")
+    };
+    run(
+        &env(),
+        &script
+            .replace("BLANK", blank)
+            .replace("NAME", name)
+            .replace("HAS_DETAILS", has_details),
+    );
+}
+
 /// VERIFIED on Mists (answer 310, A): the text of a glyph (40896) comes from the client strings.
 #[cfg(feature = "client-mists")]
 #[test]

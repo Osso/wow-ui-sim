@@ -67,7 +67,7 @@ fn read_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Part
 fn expression_part(sim: &Reader, spell_id: u32, body: &str) -> Option<Part> {
     let (expression, behind) = body.split_once('}')?;
     let decimals = expression_decimals(behind);
-    let (text, number) = expression_text(sim, spell_id, expression, decimals.unwrap_or(0));
+    let (text, number) = expression_text(sim, spell_id, expression, decimals.unwrap_or(0))?;
     Some(Part {
         text,
         number,
@@ -86,13 +86,13 @@ fn expression_text(
     spell_id: u32,
     expression: &str,
     decimals: usize,
-) -> (String, Option<f64>) {
+) -> Option<(String, Option<f64>)> {
     if let Some((low, high)) = spread_limits(expression) {
         let number = amount_number((low + high) / 2.0);
-        return (amount_text::points_text(sim, low, high), Some(number));
+        return Some((amount_text::points_text(sim, low, high), Some(number)));
     }
     let numeric = replace_expression_variables(sim, spell_id, expression);
-    match evaluate_number_expression(&numeric) {
+    let part = match evaluate_number_expression(&numeric) {
         Some(value) => (
             amount_text::expression_text(sim, value, decimals),
             Some(value.abs().round()),
@@ -100,9 +100,10 @@ fn expression_text(
         // Forever: an unevaluable amount drops (audit-60 precedent);
         // Retail keeps its established cleanup text unchanged.
         #[cfg(feature = "client-wowforever")]
-        None if !expression_vars_resolved(sim, spell_id, expression) => (String::new(), None),
+        None if !expression_vars_resolved(sim, spell_id, expression) => return None,
         None => (expression.replace('$', ""), None),
-    }
+    };
+    Some(part)
 }
 
 /// `${280:360}` in the generated texts: the limits of an amount with a spread.
@@ -300,15 +301,31 @@ fn skip_unknown_token(token: &str, out: &mut String) -> usize {
         && out.ends_with(BEFORE)
         && token[length..].starts_with(BEHIND);
     if !has_radius_words {
-        return length;
+        return length + space_behind_dropped_token(&token[length..], out);
     }
     out.truncate(out.len() - BEFORE.len());
     length + BEHIND.len()
 }
 
-/// The length of a `[spell]kind[index]` token, if it is well-formed.
+/// The dropped token is ours, not of the client, so one of the spaces around it goes away too. Returns the length
+/// of the space of `behind` that goes away.
+#[cfg(feature = "client-wowforever")]
+fn space_behind_dropped_token(behind: &str, out: &mut String) -> usize {
+    if behind.is_empty() && out.ends_with(' ') {
+        out.pop();
+    }
+    let has_space_before = out.is_empty() || out.ends_with(char::is_whitespace);
+    usize::from(has_space_before && behind.starts_with(' '))
+}
+
+/// The length of a `[spell]kind[index]` token or of a `${...}`, if it is well-formed.
 #[cfg(feature = "client-wowforever")]
 fn unknown_token_length(token: &str) -> Option<usize> {
+    if let Some(body) = token.strip_prefix('{') {
+        let (expression, behind) = body.split_once('}')?;
+        let decimals = expression_decimals(behind).map_or(0, |_| 2);
+        return Some(expression.len() + 2 + decimals);
+    }
     let (_, digits) = parse_number_prefix(token);
     let suffix = &token[digits..];
     let kind = suffix.chars().next()?;

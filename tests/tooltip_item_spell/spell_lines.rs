@@ -215,7 +215,7 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let (spell_id, code, white) = if cfg!(feature = "client-mists") {
         (35395, "|cFFFFFFFF", "Weakened Blows")
     } else if cfg!(feature = "client-wowforever") {
-        (1247427, "|cnIQ1:", " - 20 Copper Ore - 20 Tin Ore")
+        (1247427, "|cnIQ1:", "\r\n- 20 Copper Ore\r\n- 20 Tin Ore")
     } else {
         (5143, "|cFFFFFFFF", "Requires Clearcasting")
     };
@@ -241,7 +241,8 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
         assert_eq!(line.left_text, description);
         assert_eq!(
             wow_ui_sim::render::strip_wow_markup(&line.left_text),
-            expected
+            expected.replace("\r\n", "\n"),
+            "one drawn break for CR LF"
         );
         assert_eq!(line.left_color, packed_tooltip_color(base));
     } else {

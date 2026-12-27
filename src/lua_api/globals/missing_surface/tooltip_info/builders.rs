@@ -2,7 +2,9 @@ use super::super::{
     LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_BINDING, LINE_TYPE_ITEM_LEVEL, LINE_TYPE_ITEM_NAME,
     LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM, set_table_array,
 };
-use super::item_effect_lines::{push_item_effect_lines, push_remaining_cooldown_line};
+use super::item_effect_lines::{
+    push_item_effect_lines, push_remaining_cooldown_line, push_spell_tooltips_of_effects,
+};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
 use crate::items;
@@ -1165,10 +1167,12 @@ fn push_effect_and_cooldown_lines(
     next_index: &mut i64,
 ) {
     let charges_left = owned.map(|owned| owned.charges_left);
-    push_item_effect_lines(state, lines, item_id, item, charges_left, next_index);
+    let added_spells =
+        push_item_effect_lines(state, lines, item_id, item, charges_left, next_index);
     if let Some(left) = owned.and_then(|owned| owned.cooldown_left_ms) {
         push_remaining_cooldown_line(state, lines, left, next_index);
     }
+    push_spell_tooltips_of_effects(state, lines, &added_spells, next_index);
 }
 
 pub(super) fn push_plain_line(state: &mut LuaState, lines: Val, index: i64, text: &str) {
