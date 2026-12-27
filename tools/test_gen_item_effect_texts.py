@@ -67,6 +67,7 @@ CSV_FILES = {
 48,"All $@spelldesc1x $@spelldesc49"
 49,"b$@spelldesc48"
 41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
+62,"$5u1 of $5h%, $12h.1%, $12N, $20I, $u and $h."
 61,"Deals ${$m1~*2}, ${$m1$*2+$m1<0} or ${$34d1*$/10;34d}."
 60,"Rips for $o1, or ${$o1*6/6} over $d."
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
@@ -92,7 +93,11 @@ $burn=${$AP*2}
 $half=$?s7[${1/2}.1][${1}]"
 2,$mastery=${1+$m9/100}
 """,
-    "SpellAuraOptions": "SpellID\n",
+    "SpellAuraOptions": """SpellID,DifficultyID,ProcChance,CumulativeAura,ProcCharges
+5,0,101,3,0
+5,2,50,9,9
+12,0,0,0,2
+""",
     "SpellScaling": "SpellID\n",
     "SpellLevels": "SpellID,MaxLevel\n17,25\n",
     "ContentTuning": "ID\n",
@@ -508,6 +513,28 @@ class TokenTest(unittest.TestCase):
                 (7, 1): "level\tticks=1",
             },
         )
+
+    def test_the_counts_of_a_spell(self):
+        """Clean room answer 394, 5. The rows are the ones of no special difficulty."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(62)[0], "31 of 101%, 0.0%, 2, 3, 0 and 101.")
+            rows = text.named_spell_rows([(12, "$h $n $u $5u $5h $20i $62h for $d")])
+        self.assertEqual(
+            rows,
+            {
+                (12, 0): "lasts\td=60 h=0 n=2 u=0",
+                (5, 0): "counts\th=101 u=3",
+                (20, 0): "counts\ti=3",
+                (62, 0): "counts\th=101",
+            },
+        )
+
+    def test_the_fields_of_an_effect_without_an_amount(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache, "era")
+            rows = text.effect_field_rows([(12, "$t1 $s1 $5s1")])
+        self.assertEqual(rows, {(12, 1): "fields\tt=5"})
 
     def test_a_client_without_a_table_leaves_out_an_amount_of_power_only(self):
         with tempfile.TemporaryDirectory() as cache:

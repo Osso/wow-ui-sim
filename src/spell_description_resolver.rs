@@ -379,15 +379,17 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
 fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     Some(match kind {
         'd' | 'D' => crate::spell_amounts::duration(spell_id)?,
-        'a' | 'A' | 't' | 'f' | 'F' => effect_field(spell_id, index, kind)?,
-        'x' => spell_count(spell_id, index),
+        'a' | 'A' | 't' | 'f' | 'F' | 'x' => {
+            crate::spell_amounts::effect_field(spell_id, index, kind)?
+        }
         // VERIFIED (answer 323): `$w` and `$signw` are whole, .5 away from zero, also in `${...}`.
         // They have the effect index of `$s` (R88h276).
         'w' => server_amount(sim, spell_id, index)?.abs().round(),
         SIGNED_AURA_AMOUNT => server_amount(sim, spell_id, index)?.round(),
         'W' => server_amount(sim, spell_id, index)?,
-        'u' => spell_stack_count(spell_id),
-        'h' => spell_proc_chance(spell_id),
+        'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' => {
+            crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
+        }
         kind if is_amount(kind) => effect_amount(sim, spell_id, index, kind)?,
         _ => return None,
     })
@@ -432,24 +434,6 @@ fn effect_limits(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<
         return Some((amount, amount));
     }
     sim.amount(AmountKey::Effect(spell_id, index), kind)
-}
-
-/// The seconds of `$t`, the yards of `$a` and `$A` (answer 366, c) or the chain amplitude of `$f` and `$F`
-/// (answer 366, a). None: the data has no row for the effect.
-fn effect_field(spell_id: u32, index: u32, kind: char) -> Option<f64> {
-    // These clients have no rows (LATER: the texts and values of the client).
-    if matches!(
-        ACTIVE,
-        ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary
-    ) {
-        return match (kind, spell_id, index) {
-            ('t', ..) => Some(1.0),
-            ('A', 378286, 1) => Some(5.0),
-            ('A', ..) => Some(0.0),
-            _ => None,
-        };
-    }
-    crate::spell_amounts::effect_field(spell_id, index, kind)
 }
 
 fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> {
@@ -582,25 +566,6 @@ fn retail_text_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Optio
         (132403, 1 | 2) => 160.0,
         _ => return None,
     })
-}
-
-fn spell_count(spell_id: u32, effect_index: u32) -> f64 {
-    match (spell_id, effect_index) {
-        (31935, 1) => 3.0,
-        _ => spell_amount_for_count(spell_id),
-    }
-}
-
-fn spell_amount_for_count(_spell_id: u32) -> f64 {
-    1.0
-}
-
-fn spell_stack_count(_spell_id: u32) -> f64 {
-    1.0
-}
-
-fn spell_proc_chance(_spell_id: u32) -> f64 {
-    0.0
 }
 
 /// VERIFIED (answer 319): each number and each step has 32 bits.
@@ -933,9 +898,22 @@ mod tests {
         assert_eq!(shown(194466, "$f1 of it"), "0.8 of it");
         assert_eq!(shown(111400, "Lasts $d."), "Lasts until canceled.");
         assert_eq!(shown(1, "Lasts ${$111400d+1}."), "Lasts 1.");
-        let stacks = shown(1, "$111400u");
-        assert_eq!(shown(1, "$111400u1"), format!("{stacks}1"));
-        assert_eq!(shown(1, "${$111400u1+0}"), stacks);
+    }
+
+    /// Clean room answers 394, 5 and 397, 2. Spell 24858 has a stored chance of 0.
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn the_counts_of_a_spell() {
+        let sim = SimState::default();
+        for (text, shown) in [
+            ("$44544u, $44544u1 and ${$44544u1+1}", "2, 21 and 3"),
+            ("$145152N, $5484i and $2823h%", "3, 5 and 30%"),
+            ("$24858h% or $2823h.1%.", "0% or 30.0%."),
+            ("$311213u", "0"),
+            ("$31935x $ltarget:targets;", "3 targets"),
+        ] {
+            assert_eq!(resolve_text(&sim, 1, text), shown, "{text}");
+        }
     }
 
     /// `$o1` of 102694 is a real 0: its effect has no points and no factor in the client tables. 120573 has

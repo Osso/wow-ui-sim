@@ -181,6 +181,11 @@ def cache_argument(description):
 IGNORED = re.compile(r"(\$(?:[*/]\d+;)?\d*(?:[huniHUNI](?=[1-9])|[A-Za-z]+\d*(?=[~$<])))[^ ,()\[\]^*/%+\-#]+")
 
 
+def own_rows(tables, table):
+    """The rows for no special difficulty, by spell."""
+    return {int(row["SpellID"]): row for row in tables.rows(table) if row["DifficultyID"] == "0"}
+
+
 def effect_counts(rows):
     """`{spell ID: size of its effect list}` of the `SpellEffect` rows of difficulty 0. A spell with
     rows of another difficulty only has 0."""
@@ -214,9 +219,15 @@ class SpellText:
             if row["DifficultyID"] == "0"
         }
         self.effect_counts = effect_counts(tables.rows("SpellEffect"))
-        self.misc = {int(r["SpellID"]): r for r in tables.rows("SpellMisc") if r["DifficultyID"] == "0"}
+        self.misc = own_rows(tables, "SpellMisc")
         self.durations = SpellDurations(tables, self.misc)
-        self.options = {int(r["SpellID"]): r for r in tables.rows("SpellAuraOptions")}
+        options = own_rows(tables, "SpellAuraOptions")
+        # The rows, the column, and the value of the client for a spell without a row (VERIFIED, answer 394, 5).
+        self.counts = {
+            "h": (options, "ProcChance", 101),
+            "n": (options, "ProcCharges", 0),
+            "u": (options, "CumulativeAura", 0),
+        }
 
     def amount_place(self, spell, index):
         """The place, from 0, of the effect of `$s1`. VERIFIED on Retail, PTR, Mists and Forever (clean
@@ -248,6 +259,11 @@ class SpellText:
         die = float(effect["EffectDieSides"])
         return (base + min(die, 1), base + die)
 
+    def count(self, spell, code):
+        """The number of `$h`, `$n`, `$u` or `$i`. A stored 0 stays 0."""
+        rows, column, unset = self.counts[code]
+        return int(rows[spell][column]) if spell in rows else unset
+
     def value(self, spell, code, index):
         """One token value as (number for arithmetic, display text)."""
         if code in "sm":
@@ -261,13 +277,11 @@ class SpellText:
             if spell not in self.spells:
                 return None
             return self.durations.milliseconds(spell) / 1000, self.durations.text(spell)
-        if code in "hnux":
-            options = self.options.get(spell)
+        if code in self.counts:
+            return self._plain(float(self.count(spell, code))) if spell in self.spells else None
+        if code == "x":
             effect = self.effects.get((spell, index))
-            column = {"h": "ProcChance", "n": "ProcCharges", "u": "CumulativeAura"}
-            if code == "x":
-                return self._plain(float(effect["EffectChainTargets"])) if effect else None
-            return self._plain(float(options[column[code]])) if options else None
+            return self._plain(float(effect["EffectChainTargets"])) if effect else None
         return self.effect_value(spell, code, index)
 
     def effect_value(self, spell, code, index):

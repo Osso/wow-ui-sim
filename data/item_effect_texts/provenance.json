@@ -1,7 +1,7 @@
 {
   "era": {
     "build": "1.15.9.70003",
-    "effects of raw texts": 183,
+    "effects of raw texts": 212,
     "game tables": {},
     "learn items": 351,
     "sha256": {
@@ -11,14 +11,14 @@
       "SpellDuration": "97ae6d6206d86c2411b564ac4713c4b32d4f58c09fac136faf4ee3f73064b192",
       "SpellEffect": "7f61c558042e0f95045dfcdd54f8bd8df8f33fb1e4e05aa0887871c3ffb7b0d1",
       "SpellMisc": "ba4785728e61aef9df2345035873f444f22d372d4d215b8d64df8abe8d4c40eb",
-      "SpellRadius": "ecd5df1314ac31d87919134f783e680ffcd2a540a013f006552da3f2972e0695"
+      "SpellRadius": "ecd5df1314ac31d87919134f783e680ffcd2a540a013f006552da3f2972e0695",
+      "SpellTargetRestrictions": "6c7486709a8276d597dafc59d045d2b1eb0ada6434eaf2a4683c6b2f3eae11a2"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5105,
+    "spells": 5107,
     "spells left out": {
       "$<variable>": 1,
-      "$a": 5,
-      "$i": 3,
+      "$a": 6,
       "$r": 1,
       "amount scales with a level": 14,
       "empty": 273,
@@ -28,7 +28,7 @@
   },
   "mists": {
     "build": "5.5.4.70268",
-    "effects of raw texts": 167,
+    "effects of raw texts": 160,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -55,19 +55,19 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6990,
+    "spells": 6993,
     "spells left out": {
       "$R": 1,
       "$d": 4,
       "$w": 1,
       "${expression}": 66,
       "empty": 335,
-      "no spell row": 563
+      "no spell row": 514
     }
   },
   "ptr": {
     "build": "12.1.7.70493",
-    "effects of raw texts": 10156,
+    "effects of raw texts": 10434,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -111,24 +111,20 @@
       "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25505,
+    "spells": 25476,
     "spells left out": {
-      "$H": 6,
-      "$I": 8,
-      "$N": 3,
       "$R": 8,
       "$V": 2,
       "$c": 131,
       "$e": 906,
       "$l plural": 1,
       "$m": 40,
-      "$n": 1,
       "$p": 15,
       "$s": 15,
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 243,
+      "${expression}": 242,
       "amount without a scaling class": 3,
       "empty": 1980,
       "no spell row": 826,
@@ -139,7 +135,7 @@
   },
   "retail": {
     "build": "12.1.5.70575",
-    "effects of raw texts": 10156,
+    "effects of raw texts": 10434,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -183,24 +179,20 @@
       "SpellXDescriptionVariables": "d47f745da7ad172b9e3724cd7286f3959b9dd2e14cef5101d0d9c722e06f3cc7"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25289,
+    "spells": 25260,
     "spells left out": {
-      "$H": 6,
-      "$I": 8,
-      "$N": 3,
       "$R": 8,
       "$V": 2,
       "$c": 131,
       "$e": 906,
       "$l plural": 1,
       "$m": 40,
-      "$n": 1,
       "$p": 15,
       "$s": 15,
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 243,
+      "${expression}": 242,
       "amount without a scaling class": 3,
       "empty": 1980,
       "no spell row": 819,
@@ -211,7 +203,7 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
-    "effects of raw texts": 1054,
+    "effects of raw texts": 1055,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -236,18 +228,18 @@
       "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105"
     },
     "source": "https://wago.tools/db2",
-    "spells": 4121,
+    "spells": 4122,
     "spells left out": {
       "$e": 22,
       "$v": 1,
       "empty": 330,
-      "no spell row": 444,
+      "no spell row": 394,
       "value of the player": 7
     }
   },
   "wrath": {
     "build": "3.4.3.54261",
-    "effects of raw texts": 296,
+    "effects of raw texts": 353,
     "game tables": {},
     "learn items": 3417,
     "sha256": {
@@ -257,14 +249,15 @@
       "SpellDuration": "0538caf2e3fa45f2a3953680aec1bb7f853965427bbbedb0c5404988fa861cc2",
       "SpellEffect": "e201efad5484f889f7f7f3122ed5895f9d07a52d60f6bbfbc9a3b10fbc7207c6",
       "SpellMisc": "48937d6c028916ef75c57de0559603221eab3e0e066fc1c3f514d121d9518bc4",
-      "SpellRadius": "ca1c3ece1a83a3ef2e303155902497e10b558b7fae658e1357387d51dbfe0345"
+      "SpellRadius": "ca1c3ece1a83a3ef2e303155902497e10b558b7fae658e1357387d51dbfe0345",
+      "SpellTargetRestrictions": "6fdc9457d9a331b9137fe7bfb85afa83b355cc060438d57ac811a627d53a71dd"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5672,
+    "spells": 5673,
     "spells left out": {
       "$A": 4,
       "$R": 1,
-      "$i": 3,
+      "$a": 2,
       "$r": 25,
       "$s": 1,
       "amount from the power of the player only": 1,

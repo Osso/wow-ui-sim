@@ -218,7 +218,12 @@ fn amount_number(value: f64) -> f64 {
 fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
     let (value, length) = parse_value_token(sim, spell_id, token)?;
     let letter = variable_letter(sim, token);
+    // VERIFIED (answer 394, 5): `$h.1` has one decimal.
+    let decimals = letter
+        .filter(|letter| matches!(letter, 'h' | 'H'))
+        .and_then(|_| expression_decimals(&token[length..]));
     let text = match letter {
+        Some('h' | 'H') => format!("{value:.0$}", decimals.unwrap_or(0)),
         Some('d' | 'D') => duration_text::duration_text(value),
         Some('t') => amount_text::period_text(value),
         Some('a' | 'A') => value.trunc().to_string(),
@@ -231,7 +236,7 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
         number: letter
             .filter(|letter| writes_number(*letter))
             .map(|_| value.abs().round()),
-        length,
+        length: length + if decimals.is_some() { 2 } else { 0 },
     })
 }
 

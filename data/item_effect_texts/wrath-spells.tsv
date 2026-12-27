@@ -646,6 +646,7 @@ Each strike has a chance of poisoning the enemy, causing ${53.0+0.04*$AP} Nature
 13528		Reduces target's Strength by 10 for 30 sec.
 13529		Permanently enchant a two-handed melee weapon to do 3 additional points of damage.
 13530		Corrupts the target, causing 45 damage over 3 sec.
+13532		Blasts nearby enemies with thunder increasing the time between their attacks by 11% for 10 sec and doing 7 Nature damage to them.  Will affect up to 4 targets.
 13533		Increases your haste rating by 300 for 10 sec.
 13534		Disarm target's weapon for 10 sec.
 13536		Permanently enchant bracers to increase Strength by 3.

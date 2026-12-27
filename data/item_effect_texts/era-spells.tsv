@@ -1316,6 +1316,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 13527		Blasts a target for ${80:100} Nature damage.
 13528		Reduces target's Strength by 10 for 30 sec.
 13530		Corrupts the target, causing 45 damage over 3 sec.
+13532		Blasts nearby enemies with thunder increasing the time between their attacks by 11% for 10 sec and doing 7 Nature damage to them.  Will affect up to 4 targets.
 13533		Increases your attack speed by 30% for 10 sec.
 13534		Disarm target's weapon for 10 sec.
 13537		Teaches you how to permanently enchant a bracer to give +3 Strength.
@@ -4364,6 +4365,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 467819		Chance to decapitate the target on a melee swing, causing ${452:676} damage.
 467828		Increases healing done by up to 29 and damage done by up to 10 for all magical spells and effects.
 467830		Increases healing done by up to 15 and damage done by up to 6 for all magical spells and effects.
+467836		Zap nearby enemies dealing ${175:225} damage to them.  Will affect up to 4 targets.
 468125		Imbue the Depleted Essence of Fire with magic.
 468156		Blasts your enemy with lightning, dealing 300 Nature damage and then jumping to additional nearby enemies.  Each jump reduces that victim's Nature resistance by 25. Affects 5 targets. Your primary target is also consumed by a cyclone, slowing its attack speed by 20% for 12 sec.
 468164		Increases your chance to hit with all spells and attacks by 10% for 15 sec.

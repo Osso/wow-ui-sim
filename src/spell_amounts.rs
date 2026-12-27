@@ -138,6 +138,8 @@ pub(crate) fn amount(
         "scaled" => scaled_amount(fields, levels),
         "mists" => mists_amount(fields, levels),
         "level" => amount_per_level(fields, levels.start()),
+        // Wrath, Era and Anniversary: the row has no amount.
+        "fields" => return None,
         _ => panic!("unknown kind of amount: {kind}"),
     };
     let bonus = power_bonus(fields, power) + mastery_bonus(fields, power);
@@ -240,7 +242,13 @@ pub(crate) fn duration(spell_id: u32) -> Option<f64> {
     }
 }
 
-/// The seconds of `$t`, the yards of `$a` and `$A` or the chain amplitude of `$f` and `$F`: the field with the name of the letter.
+/// The number of `$h`, `$n`, `$u` or `$i` of a spell that a raw text names. None: the data has no number.
+pub(crate) fn count(spell_id: u32, letter: char) -> Option<f64> {
+    effect_field(spell_id, 0, letter)
+}
+
+/// The field with the name of the letter: the seconds of `$t`, the yards of `$a` and `$A`, the chain amplitude of `$f`
+/// and `$F` or the targets of `$x`. None: the data has no row for the effect.
 pub(crate) fn effect_field(spell_id: u32, effect: u32, letter: char) -> Option<f64> {
     let (_, fields) = AmountKey::Effect(spell_id, effect).row()?;
     fields.text(letter.encode_utf8(&mut [0; 4]))?.parse().ok()

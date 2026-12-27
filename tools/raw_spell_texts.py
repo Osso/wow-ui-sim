@@ -32,10 +32,10 @@ CLIENT_NAME = re.compile(r'\("(\w+)", Name::')
 # The variables `$<name>` of a spell in the resolver.
 VARIABLES_ARM = re.compile(r"\b(\d+) => &\[(.*?)\]", re.S)
 VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
-# The values that come from the rows of a spell: amounts, periods, radii, chain amplitudes, durations.
-AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:[smoSMO]|[taAdfF](?![A-Za-z]))\d*|<\w+>)")
+# The values that come from the rows of a spell: amounts, periods, radii, chain amplitudes, durations, counts.
+AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:[smoSMO]|[taAdfFxhnuiHNUI](?![A-Za-z]))\d*|<\w+>)")
 # The variables without a value in the resolver: `$<name>`, and the letters and names of the other ones.
-UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beEiInNrRHTU](?![A-Za-z])|ec|proc|ctrmax|sw)")
+UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|proc|ctrmax|sw)")
 # The text of another spell.
 OTHER_TEXT = re.compile(r"\$@spell(desc|aura)(\d+)")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
