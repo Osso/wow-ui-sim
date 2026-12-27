@@ -1,5 +1,6 @@
 1	level	low=10 high=10 sp=1 schools=1
 2	level	low=-46 high=-46 per=-1 max=20 base=10
+3	level	low=18 high=20 per=0.20000000298 max=8 base=4 sp=0.407000005 schools=16
 4	level	low=92 high=102 per=0.80000001192 max=31 base=26 sp=0.128999993 schools=16
 5	level	low=19 high=21 per=0.5 max=15 base=10 sp=0.0289999992 schools=16
 6	level	low=14 high=22 per=0.20000000298 max=5 base=1 sp=0.42899999 schools=4
@@ -833,9 +834,7 @@
 167152.1	level	low=5 high=5 ticks=20
 167152.3	level	low=5 high=5 ticks=20
 198030.0	missing	
-205708.0	missing	
 222026.0	missing	
-228597.0	missing	
 320763.0	missing	
 325464.0	missing	
 378285.0	missing	
@@ -1020,7 +1019,6 @@
 1242688.0	lasts	d=30
 1242688.1	level	low=50 high=50
 1242853.0	lasts	d=10
-1246769.0	missing	
 1261483.0	lasts	d=10
 1261698.1	level	low=20 high=20
 1261707.0	lasts	d=300

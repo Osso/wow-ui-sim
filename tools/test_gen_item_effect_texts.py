@@ -67,6 +67,7 @@ CSV_FILES = {
 48,"All $@spelldesc1x $@spelldesc49"
 49,"b$@spelldesc48"
 41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
+61,"Deals ${$m1~*2}, ${$m1$*2+$m1<0} or ${$34d1*$/10;34d}."
 60,"Rips for $o1, or ${$o1*6/6} over $d."
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
 38,"$lnone:many; $?s1[$37s1][$1s1] $lhit:hits;, ${3.5-2.6} $lhit:hits;, $18s1 $lhit:hits; $37a1 $lyd:yds;"
@@ -116,6 +117,7 @@ $half=$?s7[${1/2}.1][${1}]"
 36,0,0,0,1{",0" * 8},{1 << 29}{",0" * 8}
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1,EffectChainAmplitude
+61,0,0,3,0,4,0,0,0,0,0,0,0,0,0
 60,0,0,6,70,5,0,0,0,0,0,0,2000,0,0
 1,0,0,3,0,2,0,0,0,0,0,0,0,0,0
 1,0,1,3,0,5,0,0,0,0,0,0,0,0,0
@@ -416,6 +418,11 @@ class TokenTest(unittest.TestCase):
         """Clean room answer 397, 1: as Rupture (1943), 24 seconds and 12 ticks, without another factor."""
         with tempfile.TemporaryDirectory() as cache:
             self.assertEqual(effect_text(cache).certain_text(60)[0], "Rips for 60, or 60 over 24 sec.")
+
+    def test_the_characters_behind_a_name_in_an_expression_have_no_effect(self):
+        """Clean room answer 397, 2."""
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(effect_text(cache).certain_text(61)[0], "Deals 8, 12 or 0.")
 
     def test_the_functions_and_operators_of_an_expression(self):
         """Clean room answer 366, d. The resolver has the level."""

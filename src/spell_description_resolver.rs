@@ -283,7 +283,9 @@ fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -
         }
         let value = parse_angle_value_token(sim, spell_id, tail)
             .or_else(|| parse_value_token(sim, spell_id, tail))
-            .map(|(value, consumed)| (value.to_string(), consumed + count_index(tail, consumed)));
+            .map(|(value, consumed)| {
+                (value.to_string(), consumed + ignored_length(tail, consumed))
+            });
         if let Some((value, consumed)) = value.or_else(|| references::read(sim, spell_id, tail)) {
             out.push_str(&value);
             while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
@@ -297,11 +299,21 @@ fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -
     out
 }
 
-/// The digit behind `$h`, `$u`, `$n` or `$i` in `${...}` has no effect: `${$u1+1}` is one more than `$u` (VERIFIED on
-/// Retail, PTR, Forever and Mists, answer 397).
-fn count_index(token: &str, length: usize) -> usize {
-    let is_count = token[..length].ends_with(['h', 'u', 'n', 'i', 'H', 'U', 'N', 'I']);
-    usize::from(is_count && starts_with_index(&token[length..]))
+/// The characters behind a value in `${...}` that have no effect: up to the end of the part, as in `${$u1+1}`, `${$w1~}`
+/// and `${$m2$*2}` (VERIFIED on Retail, PTR, Forever and Mists, answer 397). Gap: a letter there can be a longer name
+/// that the resolver does not know, so it stays.
+fn ignored_length(token: &str, length: usize) -> usize {
+    const ENDS: &[char] = &[
+        ' ', ',', '(', ')', '[', ']', '^', '*', '/', '%', '+', '-', '#',
+    ];
+    let (value, behind) = token.split_at(length);
+    let has_index =
+        value.ends_with(['h', 'u', 'n', 'i', 'H', 'U', 'N', 'I']) && starts_with_index(behind);
+    if has_index || behind.starts_with(['~', '$', '<']) {
+        behind.find(ENDS).unwrap_or(behind.len())
+    } else {
+        0
+    }
 }
 
 fn starts_with_index(text: &str) -> bool {
@@ -968,6 +980,10 @@ mod tests {
         let seconds = |text| replace_expression_variables(&Reader::new(&sim), 853, text);
         assert_eq!(seconds("$d"), stun);
         assert_eq!(seconds("$25771d"), forbearance);
+        assert_eq!(
+            seconds("$d~1*$d$/2-$d<0"),
+            format!("{stun}*{stun}/2-{stun}")
+        );
         assert_eq!(crate::spell_amounts::duration(1), None);
         let shown = |text| resolve_text(&sim, 853, text);
         assert_eq!(

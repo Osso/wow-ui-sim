@@ -177,6 +177,10 @@ def cache_argument(description):
     return parser.parse_args().cache
 
 
+# A value in `${...}`, and the characters behind it that have no effect.
+IGNORED = re.compile(r"(\$(?:[*/]\d+;)?\d*(?:[huniHUNI](?=[1-9])|[A-Za-z]+\d*(?=[~$<])))[^ ,()\[\]^*/%+\-#]+")
+
+
 def effect_counts(rows):
     """`{spell ID: size of its effect list}` of the `SpellEffect` rows of difficulty 0. A spell with
     rows of another difficulty only has 0."""
@@ -306,9 +310,9 @@ class SpellText:
         return str(value) if numeric else text
 
     def with_numbers(self, spell, body):
-        """The body of a `${...}`. VERIFIED (answer 397): the digit behind `$u`, `$h`, `$n` or `$i` has no effect
-        here."""
-        body = re.sub(r"(\$\d*[huniHUNI])[1-9]", r"\1", body)
+        """The body of a `${...}`. VERIFIED (answer 397): the characters behind a name have no effect, up to the end of
+        the part, as in `${$u1+1}`, `${$w1~}` and `${$m2$*2}`."""
+        body = IGNORED.sub(r"\1", body)
         return self.TOKEN.sub(lambda m: self.token(spell, m, True), body)
 
     def expression(self, spell, match):

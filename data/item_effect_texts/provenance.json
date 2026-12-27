@@ -211,7 +211,7 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
-    "effects of raw texts": 1057,
+    "effects of raw texts": 1054,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -236,11 +236,10 @@
       "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105"
     },
     "source": "https://wago.tools/db2",
-    "spells": 4120,
+    "spells": 4121,
     "spells left out": {
       "$e": 22,
       "$v": 1,
-      "${expression}": 1,
       "empty": 330,
       "no spell row": 444,
       "value of the player": 7
