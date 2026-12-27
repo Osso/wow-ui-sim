@@ -131,7 +131,13 @@ const LEARNED_STATE: &str = r#"
     local function assertLearned(expected)
         A_Admin.AdvanceTime(0.1)
         assert(C_TradeSkillUI.GetRecipeInfo(2662).learned == expected)
-        local row = assert(recipeListRows('Copper Chain Pants')[1], 'the row is visible')
+        local row = recipeListRows('Copper Chain Pants')[1]
+        if not expected and not Professions.GetDefaultShowUnlearned() then
+            -- Forever sets this default again at each build of the list.
+            assert(row == nil, 'an unlearned recipe is not in the list')
+            return
+        end
+        assert(row, 'the row is visible')
         assert(row.learned == expected, 'learned state of the row: ' .. tostring(row.learned))
     end
     assertLearned(true)

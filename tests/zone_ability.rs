@@ -5,9 +5,10 @@
 
 use crate::common::panel_fixtures::started_panel_env as setup_env;
 
-/// Skyward Ascent. Forever has no such spell, so Divine Shield fills the row there.
+/// Skyward Ascent. Forever has no such spell, so Lay on Hands fills the row there. The stock
+/// frame hides a spell that is on an active action bar, as Divine Shield is by default.
 const ZONE_SPELL_ID: i64 = if cfg!(feature = "client-wowforever") {
-    642
+    633
 } else {
     372610
 };
