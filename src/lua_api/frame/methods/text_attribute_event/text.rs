@@ -350,7 +350,8 @@ fn editbox_auto_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f3
     let mut measured = MeasuredText::of(state, id);
     let ends_with_newline = measured.drop_trailing_newline();
     let text_scale = frame_text_scale_value(state, id) as f32;
-    let line = line_height(measured.font_size, measured.rule).unwrap_or(0.0) * text_scale;
+    let (size, rule) = (measured.source.font_size, measured.source.rule);
+    let line = line_height(size, rule).unwrap_or(0.0) * text_scale;
     let (insets, scale) = borrow_state(state)
         .ok()
         .and_then(|sim| {
