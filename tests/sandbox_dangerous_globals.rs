@@ -14,8 +14,8 @@
 //!   be `nil` there so addons cannot invoke them.
 //! - Secure chunks (audited Blizzard code) run with fenv retargeted to
 //!   `__secureenv`, which is shallow-copied from `_G` BEFORE the
-//!   cleanup. `__secureenv` therefore retains the five entries so
-//!   secure bootstrap machinery can still use them.
+//!   cleanup. It keeps the entries that the client has at that point;
+//!   `secure_loader_type` and `secure_library_type` name them.
 //!
 //! `env_init::remove_sandbox_globals` enforces this split; the tests
 //! below pin both sides so nobody accidentally re-orders or widens
@@ -27,11 +27,23 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-/// Retail 12.1.5 seeds `__secureenv` from the fixed 39-name native base, which
-/// has no file or module loaders (a2de104d75, secure_env.rs). The other profiles
-/// keep the temporary `_G` snapshot taken before the cleanup.
+/// The secure environment of Retail 12.1.5 has a fixed base of 39 native names,
+/// without file or module loaders (a2de104d75, secure_env.rs). PTR and Forever copy
+/// `_G` after the native name gate, which has no loaders either (INFERRED from
+/// Retail, answer 368). The other clients copy `_G` before the cleanup.
 fn secure_loader_type() -> &'static str {
-    if cfg!(all(feature = "client-retail", feature = "retail-12-1-5")) {
+    let profile = wow_ui_sim::client_profile::ACTIVE;
+    if profile.shares_retail_12_api() {
+        "nil"
+    } else {
+        "function"
+    }
+}
+
+/// `string.dump` and `math.randomseed` are in no native list of Retail, PTR, Forever
+/// and Mists (answer 344). Known gap: only PTR and Forever have no secure copy.
+fn secure_library_type() -> &'static str {
+    if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
         "nil"
     } else {
         "function"
@@ -143,8 +155,9 @@ fn string_dump_nil_on_g_retained_on_secureenv() {
         .unwrap();
     assert_eq!(g, "nil", "string.dump must be nil on _G.string");
     assert_eq!(
-        secure, "function",
-        "string.dump must remain on __secureenv.string"
+        secure,
+        secure_library_type(),
+        "string.dump on __secureenv follows the client"
     );
 }
 
@@ -194,7 +207,8 @@ fn math_randomseed_nil_on_g_retained_on_secureenv() {
         .unwrap();
     assert_eq!(g, "nil", "math.randomseed must be nil on _G.math");
     assert_eq!(
-        secure, "function",
-        "math.randomseed must remain on __secureenv.math"
+        secure,
+        secure_library_type(),
+        "math.randomseed on __secureenv follows the client"
     );
 }
