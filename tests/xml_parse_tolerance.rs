@@ -67,6 +67,6 @@ fn parse_xml_allows_key_value_without_value_attr() {
     let parsed = parse_xml(xml).expect("a KeyValue without a value should parse");
     let frame = parsed.elements[0].as_frame_data().unwrap().0;
     let key_value = &frame.key_values().as_ref().unwrap().values[0];
-    assert_eq!(key_value.key, "editBoxHeaderText");
+    assert_eq!(key_value.key.as_deref(), Some("editBoxHeaderText"));
     assert_eq!(key_value.value, None);
 }

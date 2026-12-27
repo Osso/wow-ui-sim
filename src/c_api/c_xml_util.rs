@@ -68,7 +68,8 @@ fn build_key_value_entry(state: &mut LuaState, kv: &crate::xml::KeyValueXml) -> 
     let Val::Table(entry_ref) = entry else {
         unreachable!("create_table must return a table");
     };
-    table_set_str(state, entry_ref, "key", &kv.key);
+    let key = kv.key.as_deref().unwrap_or_default();
+    table_set_str(state, entry_ref, "key", key);
     let value = kv.value.as_deref().unwrap_or_default();
     table_set_str(state, entry_ref, "value", value);
     if let Some(value_type) = &kv.value_type {

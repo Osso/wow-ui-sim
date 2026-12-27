@@ -1421,9 +1421,14 @@ const TYPED_XML_VALUES: &str = r#"
     <KeyValue key="7" keyType="number" value="seven"/>
     <KeyValue key="abc" keyType="number" value="skipped"/>
     <KeyValue value="skipped"/>
+    <KeyValue key="" value="nameless key"/>
+    <KeyValue key="named" keyType="boolean" value="false"/>
+    <KeyValue key="title" keyType="Boolean" value="yes"/>
+    <KeyValue key="nothing" keyType="nil" value="skipped"/>
+    <KeyValue key="cleared" value="text" type="nil"/>
     <KeyValue key="private" value="Token" type="local"/>"#;
 
-/// Answers 386 and 387: every path converts and skips in the same way.
+/// Answers 386, 387 and 390: every path converts and skips in the same way.
 #[test]
 fn xml_key_values_convert_the_same_on_every_path() {
     let xml = format!(
@@ -1451,7 +1456,7 @@ fn xml_key_values_convert_the_same_on_every_path() {
             local function check(path, object)
                 local function equal(key, expected)
                     local value = rawget(object, key)
-                    assert(value == expected, path .. " " .. key .. ": " .. tostring(value))
+                    assert(value == expected, path .. " " .. tostring(key) .. ": " .. tostring(value))
                 end
                 equal("zero", 0)
                 equal("empty", "")
@@ -1469,7 +1474,13 @@ fn xml_key_values_convert_the_same_on_every_path() {
                 equal("0.5", nil)
                 equal(7, "seven")
                 equal("abc", nil)
-                equal("", nil)
+                equal("", "nameless key")
+                equal("named", nil)
+                equal(false, "false")
+                equal("title", nil)
+                equal(true, "yes")
+                equal("nothing", nil)
+                equal("cleared", nil)
                 equal("private", {private})
             end
             check("frame", TypedFrame)

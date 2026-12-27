@@ -1,4 +1,4 @@
-//! The one converter for the values of `<KeyValue>` and `<Attribute>` (clean-room answers 386, 387).
+//! The one converter for the values of `<KeyValue>` and `<Attribute>` (clean-room answers 386, 387, 390).
 use super::{AttributeXml, KeyValueXml};
 
 /// A converted value. The names of the last two need a lookup when the value is stored.
@@ -13,24 +13,35 @@ pub(crate) enum XmlValue<'a> {
 }
 
 /// The key and the value to store, or `None` for an entry that the client logs and skips.
+/// `keyType` converts the key as `type` converts the value (answer 390).
 pub(crate) fn key_value(entry: &KeyValueXml) -> Option<(XmlValue<'_>, XmlValue<'_>)> {
-    let Some(key) = field_key(entry) else {
-        tracing::warn!("KeyValue key {:?} evaluated to nil or 0", entry.key);
+    let Some(key_text) = entry.key.as_deref() else {
+        tracing::warn!("KeyValue without key");
         return None;
     };
     let Some(text) = entry.value.as_deref() else {
-        tracing::warn!("KeyValue {:?} missing value", entry.key);
+        tracing::warn!("KeyValue {key_text:?} missing value");
         return None;
     };
-    let kind = entry.value_type.as_deref().unwrap_or_default();
-    let value = if kind.eq_ignore_ascii_case("global") {
+    let key = typed_value(entry.key_type.as_deref(), key_text);
+    if key == XmlValue::Nil || is_zero(&key) {
+        tracing::warn!("KeyValue key {key_text:?} evaluated to nil or 0");
+        return None;
+    }
+    Some((key, typed_value(entry.value_type.as_deref(), text)))
+}
+
+fn typed_value<'a>(kind: Option<&str>, text: &'a str) -> XmlValue<'a> {
+    let kind = kind.unwrap_or_default();
+    if kind.eq_ignore_ascii_case("nil") {
+        XmlValue::Nil
+    } else if kind.eq_ignore_ascii_case("global") {
         XmlValue::Global(text)
     } else if cfg!(modern_retail_api) && kind.eq_ignore_ascii_case("local") {
         XmlValue::Local(text)
     } else {
         plain_value(kind, text)
-    };
-    Some((key, value))
+    }
 }
 
 /// The value of an attribute, or `None` for one that the client logs and skips.
@@ -57,15 +68,13 @@ fn plain_value<'a>(kind: &str, text: &'a str) -> XmlValue<'a> {
 }
 
 /// The client refuses a key whose integer part is 0, also one in a string.
-fn field_key(entry: &KeyValueXml) -> Option<XmlValue<'_>> {
-    let kind = entry.key_type.as_deref().unwrap_or_default();
-    if kind.eq_ignore_ascii_case("number") {
-        let key = number(&entry.key);
-        return (key.trunc() != 0.0).then_some(XmlValue::Number(key));
+fn is_zero(key: &XmlValue<'_>) -> bool {
+    match key {
+        XmlValue::Number(number) => number.trunc() == 0.0,
+        XmlValue::Text(text) => leading_number(text)
+            .is_some_and(|(value, rest)| rest.trim().is_empty() && value.trunc() == 0.0),
+        _ => false,
     }
-    let zero = leading_number(&entry.key)
-        .is_some_and(|(value, rest)| rest.trim().is_empty() && value.trunc() == 0.0);
-    (!entry.key.is_empty() && !zero).then_some(XmlValue::Text(&entry.key))
 }
 
 fn boolean(text: &str) -> bool {
