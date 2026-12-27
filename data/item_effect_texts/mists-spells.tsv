@@ -46,6 +46,7 @@
 673		Increases your armor by $#28m for 1 hr. Guardian Elixir.
 689		Drains the life from the target, causing ${$#29m+0.334*$SP} Shadow damage and restoring 2% of the caster's total health every 1 sec. Lasts 6 sec.$#?a104315&!a54879[ Generates 10 Demonic Fury per second.|r][]$#?s74434[ |cFFFFFFFFSoulburn:|r |cFF8282FFHealing increased by 50%.|R][]
 700		Puts the enemy target to sleep for up to 20 sec. Any damage caused will awaken the target. Only one target can be asleep at a time. Unreliable on targets above level 30.
+710		Banishes an enemy Demon, Aberration or Elemental for up to 30 sec. $@spellname118857 The target cannot act but is invulnerable. Limit 1 target. Casting Banish again will cancel the spell.
 740		Heals 5 (12 in 25 player instances) nearby lowest health party or raid targets within 40 yards with Tranquility every 2 sec for 8 sec. Tranquility heals for $#30s plus an additional $#31s every 2 sec over 8 sec. Stacks up to 3 times. The Druid must channel to maintain the spell.
 746		Heals $#32o damage over 6 sec.
 759		Conjures a Mana Gem that can be used to $#?s56363[restore 0 mana over until cancelled][instantly restore $#33s mana], and holds up to 3 charges. $@spellname118812 Conjured items disappear if logged out for more than 15 minutes.
@@ -6306,6 +6307,7 @@
 132278		Increase your reputation permanently with the Golden Lotus.
 132279		Increase your reputation permanently with the Golden Lotus.
 132331		$#?s85673[An instant strike that causes 130% weapon damage plus $#1716m and grants a charge of Holy Power.][An instant strike that causes 130% weapon damage plus $#1716m.]
+132404		Raise your shield, blocking every melee attack against you for 6 sec. These blocks can be critical blocks. Maximum 2 charges.
 132452		Bust out a face melter.
 132469		Summons a violent Typhoon that strikes targets in front of the caster within 30 yards, knocking them back and dazing them for 6 sec. Useable in all shapeshift forms.
 132480		Throw the ball to a friendly player. If possible, they will automatically return it.
@@ -6324,6 +6326,13 @@
 133406		Destroy these Supplies!
 133476		Summon an excavationbot to fight by your side. Can only be summoned in Krasarang Wilds.
 133505		Throw a bottle of flaming, repurposed swill at a Skyfire Gyrocopter X2.
+133574		Hire a mage that casts Arcane Brilliance on nearby Horde players, free of charge. $@spelltooltip133533
+133575		Hire a paladin that casts Blessing of Might on nearby Horde players, free of charge. $@spelltooltip133535
+133577		Hire a priest that casts Power Word: Fortitude on nearby Horde players, free of charge. $@spelltooltip133538
+133579		Hire a druid that casts Mark of the Wild on nearby Horde players, free of charge. $@spelltooltip133539
+133580		Hire a warrior that casts Echoing Battle Shout on nearby Horde players, free of charge. $@spelltooltip133540
+133581		Hire a rogue that casts Swiftblade's Nod on nearby Horde players, free of charge. $@spelltooltip133541
+133582		Hire a shaman that casts Binding Elemental Oath on nearby Horde players, free of charge. $@spelltooltip133545
 133584		Enough fuel to power a bi-directional portal to Sparkrocket Outpost for 20 minutes.
 133585		Enough fuel to power a one-way portal to Orgrimmar for 20 minutes.
 133586		Enough fuel to power a one-way portal to the Shrine of Two Moons for 20 minutes.
@@ -6334,6 +6343,13 @@
 133696		Hire guards to protect a capturable tower in Krasarang Wilds. You must be near the tower, and your faction must control it.
 133697		Hire guards to protect a capturable graveyard in Krasarang Wilds. You must be near the graveyard, and your faction must control it.
 133698		Hire guards to protect a capturable tower in Krasarang Wilds. You must be near the tower, and your faction must control it.
+133781		Hire a mage that casts Arcane Brilliance on nearby Alliance players, free of charge. $@spelltooltip133533
+133782		Hire a paladin that casts Blessing of Might on nearby Alliance players, free of charge. $@spelltooltip133535
+133783		Hire a priest that casts Power Word: Fortitude on nearby Alliance players, free of charge. $@spelltooltip133538
+133784		Hire a druid that casts Mark of the Wild on nearby Alliance players, free of charge. $@spelltooltip133539
+133785		Hire a warrior that casts Echoing Battle Shout on nearby Alliance players, free of charge. $@spelltooltip133540
+133786		Hire a rogue that casts Swiftblade's Nod on nearby Alliance players, free of charge. $@spelltooltip133541
+133787		Hire a shaman that casts Binding Elemental Oath on nearby Alliance players, free of charge. $@spelltooltip133545
 133788		Enough fuel to power a bi-directional portal to the Skyfire for 20 minutes.
 133789		Enough fuel to power a one-way portal to the Shrine of Seven Stars for 20 minutes.
 133790		Enough fuel to power a one-way portal to Stormwind for 20 minutes.
@@ -6560,6 +6576,13 @@
 141659		Combine ten Snow Lily Petals to create a Snow Lily.
 141660		Combine ten Fool's Cap Spores to create a Fool's Cap.
 141661		Combine ten Desecrated Herb Pods to create a Desecrated Herb.
+141843		Combine with a Radical Mojo to create an item useful for your loot specialization ($@lootspec).
+141861		Combine with a Radical Mojo to create an item useful for your loot specialization ($@lootspec).
+141863		Combine with a Radical Mojo to create an item useful for your loot specialization ($@lootspec).
+141864		Combine with a Radical Mojo to create an item useful for your loot specialization ($@lootspec).
+141865		Combine with a Radical Mojo to create an item useful for your loot specialization ($@lootspec).
+141866		Combine with a Radical Mojo to create an item useful for your loot specialization ($@lootspec).
+141867		Combine with a Radical Mojo to create an item useful for your loot specialization ($@lootspec).
 141886		Disguise yourself as a Kor'kron soldier.
 141917		Head-shrinking is for amateurs. Shrink your whole body!
 141930		Alter your vision.
@@ -6683,6 +6706,40 @@
 146136		Your attacks have a ${$#1786m/100}.2% chance to Cleave, dealing the same damage to up to 5 other nearby targets.
 146176		Your heals have a ${$#1785m/10}.1% chance to trigger Multistrike, which causes instant additional healing to your target equal to 33% of the original healing done.
 146193		The Endurance of Niuzao fully absorbs the damage of one attack that would normally kill you. This effect has a 2 min cooldown. Does not function for non-Tank-specialized characters.
+146236		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146237		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146238		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146239		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146240		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146241		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146242		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146243		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146244		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146246		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146259		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146260		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146261		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146263		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146264		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146265		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146266		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146267		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146268		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146269		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146270		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146271		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146272		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146273		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146274		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146275		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146276		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146277		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146278		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146279		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146280		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146281		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146282		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146283		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 146323		Increases your Spirit by $#1471s for 15 sec.
 146343		Reduces damage taken from creature area of effect attacks by $#1792s% for 15 sec.
 146344		Increases dodge by $#1471s for 20 sec.
@@ -6697,15 +6754,25 @@
 147055		Your damage dealing abilities have a chance to produce Piercing Song, dealing ${95000:105000} additional damage to your enemy. Only works against creatures of the Timeless Isle.
 147226		Your damage dealing abilities may invoke Wisdom of the Ages, increasing a useful stat by 8000. Only works on the Timeless Isle.
 147286		Issue a challenge to the Ordon Yaungol at Three-Breeze Terrace.
+147343		Imbue great power upon an unbound Timeless armor token to create an item appropriate for your loot specialization ($@lootspec).
 147412		Take on the form of a Golden Lotus hero.
+147433		Create a soulbound item appropriate for a $@class.
+147434		Create a soulbound item appropriate for a $@classspec.
+147435		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 147476		Your damage dealing abilities have a chance to draw on Dew of Eternal Morning, healing you for ${60000}. Only works while fighting against creatures of the Timeless Isle.
+147597		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 147598		Contains 3500 Timeless Coins.
 147604		Unlocks Sunken Treasure.
 147643		Transform into a Cursed Hozen Swabby, able to breathe underwater and swim 200% faster. Only useable in Pandaria.
+147709		You summon a rain storm of frogs at your targeted location.
 147985		Teleports you to Watcher Alundra upon the Timeless Isle.
 147988		Teleports you to Watcher Lara upon the Timeless Isle.
 148026		Summon the Dread Ship Vazuvius from the depths.
 148039		Protects the target with a shield of Holy Light for 30 sec. The shield absorbs up to ${$#1793m+1.17*$SPH} damage every 6 sec.
+148099		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+148103		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+148104		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+148118		Summons a random Fire, Water, or Nature familiar. Familiars of different types have a tendency to fight each other.
 148206		Dress up your Perky Pug.
 148233		Your heals have a ${$#1786m/100}.2% chance to Cleave, dealing the same healing to up to 5 other nearby targets.
 148244		Dress up your Perky Pug.
@@ -6751,8 +6818,10 @@
 148732		Pour the brew onto the ground, summoning a Spectral Brewmaster to fight for you for 10 min.
 148733		Pour the brew onto the ground, summoning a Spectral Windwalker to fight for you for 10 min.
 148734		Pour the brew onto the ground, summoning a Spectral Mistweaver to fight for you for 10 min.
+148740		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 148744		Restores $#1536o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1659s parry for 1 hr.
 148745		Restores $#1536o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1659s haste for 1 hr.
+148746		Create a soulbound item appropriate for your loot specialization ($@lootspec).
 148747		Restores $#1536o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1659s expertise for 1 hr.
 148749		Restores $#1536o health over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#1659s critical strike for 1 hr.
 148773		Ride the glider, reducing your falling speed for 2 min.

@@ -56,6 +56,7 @@ RADII = {"a", "A", "rad", "RAD"}
 # A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period or a radius.
 RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|[taAfF](?![A-Za-z]))(\d{0,2})")
 RAW_DURATION = re.compile(r"\$(\d*)[dD](?![A-Za-z0])")
+AURA_AMOUNT = re.compile(r"\$(\d*)w(?=\d|\b)")
 # A token of another spell, `$12s1` or `$/10;12s1`.
 OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
 # An amount that depends on the player or on the item: see spell_amounts.py.
@@ -65,16 +66,20 @@ WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
 # The attack power, the spell power, the agility, the stamina, the level or a value of a weapon in `${...}`; the
 # resolver has the value.
-POWER = rf"\$(?:RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|pl|PL|{WEAPON})(?![A-Za-z0-9])"
+POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|pl|PL|{WEAPON})(?![A-Za-z0-9])"
 # A function in `${...}`, in a text of the client with a `$` and also in upper case.
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
 CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
 # INFERRED from the strings SPELL_DURATION_UNTIL_CANCELLED of each client: `$d` of a spell without an end.
 UNTIL_CANCELLED = {client: "until canceled" for client in LEVEL_CLIENTS} | {"mists": "until cancelled"}
+# The names behind `$@` whose text depends on the player or is a mark: `references.rs` writes it (answer 376).
+NAME = r"\$@(?:(?:spell(?:name|icon|tooltip)|[ac]dataelem)\d+|lootspec|class(?:spec)?|auracaster|versadmg(?!red)|switch(?=<))"
+# VERIFIED (answer 376): a text below this number of other texts is empty.
+MAX_DEPTH = 50
 # The start of a condition that the resolver tests: see spell_conditions.py.
 TESTED = r"\$#\?[\w&|!()<>=.,]+"
 MARKED = re.compile(
-    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|\$@spell(?:name|icon)\d+|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
+    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|{NAME}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
     rf"|\$\{{(?:[-+*/%^(),. \d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
 )
 LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
@@ -105,7 +110,7 @@ class EffectText(SpellText):
     TOKEN = re.compile(
         r"\$(?:([*/])(\d+);)?(\d*)(rad|RAD|[smoatdhnuxbqeirfSDMAOTUF])" + SpellText.INDEX
     )
-    REFERENCE = re.compile(r"\$@spelldesc(\d+)")
+    REFERENCE = re.compile(r"\$@spell(desc|aura)(\d+)")
     # VERIFIED (answer 366, f): the client ignores the spell in `$104316lWild Imp:Wild Imps;`.
     PLURAL_TOKEN = re.compile(r"\$\d*[lL]([^:;]*):([^;]*);")
 
@@ -344,10 +349,9 @@ class EffectText(SpellText):
         text = read_conditions(text)
         if self.level_amounts:
             text = self.with_known_spells(self.variables.expand(spell, text, read_conditions))
-        if self.depth < 4:
-            self.depth += 1
-            text = self.REFERENCE.sub(lambda m: self.description(int(m[1])) or m[0], text)
-            self.depth -= 1
+        self.depth += 1
+        text = self.REFERENCE.sub(lambda m: self.other_text(spell, int(m[2]), m[1] == "aura"), text)
+        self.depth -= 1
         if self.level_amounts:
             return self.GENDER.sub(r"\1", self.read(spell, text, 0)[0])
         text = super().resolve(spell, text)
@@ -355,6 +359,16 @@ class EffectText(SpellText):
         while (replaced := self.PLURAL.sub(self.plural, text)) != text:
             text = replaced
         return text
+
+    def other_text(self, current, spell, is_aura):
+        """`$@spelldesc12` or `$@spellaura12`. VERIFIED (answer 376): nothing for the current spell or for one that the
+        client does not have. An item has no aura, so `$w` is the amount of the effect (INFERRED)."""
+        if spell == current or self.depth > MAX_DEPTH or spell not in self.spells:
+            return ""
+        if not is_aura:
+            return self.description(spell)
+        text = AURA_AMOUNT.sub(r"$\1s", self.spells[spell]["AuraDescription_lang"])
+        return self.resolve(spell, text).strip()
 
     def with_known_spells(self, text):
         """VERIFIED (answer 366, b): a token with a spell that the client does not have is of the current spell."""

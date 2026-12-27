@@ -86,7 +86,7 @@ descriptions and no `Use:` line for 724 and 737; the same run shows
 both descriptions and `Use:` lines for controls 414 and 159.
 
 **VERIFIED as exported:** `forever-fix-66/use-spells.json` contains
-the literal 3591 text and the 1248384 template. For the food clause,
+the literal 3591 text. `data/item_effect_texts/wowforever-spells.tsv` has the text of 1248384. For the food clause,
 use spell 434's 234 health over 21 sec, as observed on control
 414. Resolve `$s2` from 1248384's own effect 2 (row 1251279, base 3),
 not from triggered spell 1248422's effect (row 1251341, base 1).

@@ -1925,6 +1925,7 @@
 370301		Transports you to the Antechamber in Naxxramas.
 370303		Crush the orb, increasing the amount of lesser deathstones absorbed from Kel'Thuzad's minions by 50% for 30 min.
 370308		Subdues the will of an undead target within Naxxramas, causing them to become charmed for 5 min.
+370336		Grants your offensive abilities a chance to summon a spore that affects nearby players with Fungal Bloom when killed. This effect lasts for 1 hr. $@spellicon370337$@spellname370337 Inflicts 150 Nature damage every 1 sec while increasing the chance for a melee, ranged, or spell critical by 15%.
 370343		Transports you to Frostwyrm's Lair in Naxxramas.
 370347		Absorb the life force of those around you, increasing stamina by 3 for each target hit. This effect stacks up to 40 and lasts for 1 hr.
 370391		Prevents an attack that would otherwise kill you. Triggering this effect also grants you 3 sec of damage immunity and shatters the phylactery.
@@ -3282,6 +3283,30 @@
 1247456		Fill the crate with any bundle from the following list:|cnIQ1: - 2 Dark Iron Bar - 10 Truesilver Bar - 20 Thorium Bar
 1247457		Fill the crate with any bundle from the following list:|cnIQ1: - 5 Thorium Widget - 5 Truesilver Transformer - 2 Thorium Tube
 1247526		Tear open the envelope to reveal the writ.
+1248377		Restores 58 health over 18 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 1 Stamina for 15 min.
+1248378		Restores 58 health over 18 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 1 Agility for 15 min.
+1248379		Restores 58 health over 18 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 1 Intellect for 15 min.
+1248380		Restores 58 health over 18 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 1 Strength for 15 min.
+1248381		Restores 234 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Stamina for 15 min.
+1248382		Restores 234 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Agility for 15 min.
+1248383		Restores 234 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Intellect for 15 min.
+1248384		Restores 234 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Strength for 15 min.
+1248386		Restores 530 health over 24 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 5 Stamina for 15 min.
+1248387		Restores 530 health over 24 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 5 Agility for 15 min.
+1248388		Restores 530 health over 24 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 5 Intellect for 15 min.
+1248389		Restores 530 health over 24 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 5 Strength for 15 min.
+1248390		Restores 841 health over 27 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 10 Stamina for 15 min.
+1248391		Restores 841 health over 27 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 10 Agility for 15 min.
+1248392		Restores 841 health over 27 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 10 Intellect for 15 min.
+1248393		Restores 841 health over 27 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 10 Strength for 15 min.
+1248394		Restores ${1338} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 15 Stamina for 15 min.
+1248395		Restores ${1338} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 15 Agility for 15 min.
+1248396		Restores ${1338} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 15 Intellect for 15 min.
+1248397		Restores ${1338} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 15 Strength for 15 min.
+1248398		Restores ${2065} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Stamina for 15 min.
+1248399		Restores ${2065} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Agility for 15 min.
+1248400		Restores ${2065} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Intellect for 15 min.
+1248401		Restores ${2065} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Strength for 15 min.
 1248458		Permanently enchant bracers to give +3 Intellect.
 1248459		Permanently enchant bracers so they increase the wearer's healing spells by up to 8 and damage spells by up to 3.
 1248460		Permanently enchant a bracer so it increases the wearer's Agility by 4.
@@ -3298,6 +3323,7 @@
 1248645		Permanently enchant gloves to increase Nature damage by up to 20.
 1248661		Permanently enchant bracers to give +9 Intellect.
 1248682		Break the seals, releasing their energy.
+1248687		Restores 234 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 15% movement speed while in Westfall for 15 min.
 1248751		Increases Spirit by 5%.
 1248756		Allows 8% of your Mana regeneration to continue while casting.
 1248757		Permanently enchant a Melee Weapon to have a chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10 sec.
@@ -3315,6 +3341,37 @@
 1249110		Increases Frost and Shadow spell damage done by up to 29 for 15 sec. This effect is doubled in Snowy areas.
 1249113		Increases Attack Power by 55 for 15 sec. This effect is doubled in Volcanic areas.
 1249118		Your casts of $#?s2060[Greater Heal][$#?s5185[Healing Touch][$#?s331[Healing Wave][$#?s635[Holy Light][Greater Heal, Healing Touch, Healing Wave, or Holy Light]]]] in combat grant up to 40 increased healing and up to 13 increased damage for 15 sec.
+1249500		Restores 58 health over 18 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 2 Attack Power for 15 min.
+1249501		Restores 58 health over 18 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 1 Spell Damage for 15 min.
+1249502		Restores 58 health over 18 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Fishing Skill for 15 min.
+1249503		Restores 234 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 6 Attack Power for 15 min.
+1249504		Restores 234 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 4 Spell Damage for 15 min.
+1249505		Restores 234 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 5 Fishing Skill for 15 min.
+1249506		Restores 530 health over 24 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 10 Attack Power for 15 min.
+1249507		Restores 530 health over 24 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 7 Spell Damage for 15 min.
+1249508		Restores 530 health over 24 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 8 Fishing Skill for 15 min.
+1249509		Restores 841 health over 27 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Attack Power for 15 min.
+1249510		Restores 841 health over 27 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 14 Spell Damage for 15 min.
+1249511		Restores 841 health over 27 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 12 Fishing Skill for 15 min.
+1249512		Restores ${1338} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 30 Attack Power for 15 min.
+1249513		Restores ${1338} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 22 Spell Damage for 15 min.
+1249514		Restores ${1338} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 18 Fishing Skill for 15 min.
+1249515		Restores ${2065} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 40 Attack Power for 15 min.
+1249516		Restores ${2065} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 28 Spell Damage for 15 min.
+1249522		Restores ${2065} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 1% Critical Strike chance for 15 min.
+1249906		Restores ${1344} mana over 27 sec. Must remain seated while drinking. If you spend at least 10 sec drinking, you will become well fed and gain 15 Herbalism skill for 15 min.
+1249914		Restores 151 mana over 18 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 1 Spirit for 15 min.
+1249915		Restores 437 mana over 21 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 3 Spirit for 15 min.
+1249916		Restores 835 mana over 24 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 5 Spirit for 15 min.
+1249917		Restores ${1344} mana over 27 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 10 Spirit for 15 min.
+1249918		Restores ${1915} mana over 30 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 15 Spirit for 15 min.
+1249919		Restores ${2821} mana over 30 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 20 Spirit for 15 min.
+1249920		Restores 151 mana over 18 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 2 Healing Power for 15 min.
+1249921		Restores 437 mana over 21 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 7 Healing Power for 15 min.
+1249922		Restores 835 mana over 24 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 11 Healing Power for 15 min.
+1249923		Restores ${1344} mana over 27 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 22 Healing Power for 15 min.
+1249924		Restores ${1915} mana over 30 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 33 Healing Power for 15 min.
+1249925		Restores ${2821} mana over 30 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 44 Healing Power for 15 min.
 1250887		Drink to improve your spatial awareness which allows you to see hidden Mining and Herbalism gathering nodes for 30 min. This effect persists through death.
 1250889		Drink to slightly increase your stealth detection. While you are not moving for 3 sec, nearby moving stealthed enemies may reveal a heat trail. Lasts for 1.5 min.
 1250918		Drink to gain 25 Agility and Intellect. Lasts for 30 min.
@@ -3376,6 +3433,7 @@
 1254747		Permanently increase the Stamina value by 3 and armor value by 24 of an item worn on the chest, legs, hands, or feet. Only usable on items level 15 and above.
 1254766		Permanently increase the Stamina value by 4 and armor value by 32 of an item worn on the chest, legs, hands, or feet. Only usable on items level 25 and above.
 1254771		Permanently increase the Stamina value by 5 and armor value by 40 of an item worn on the chest, legs, hands, or feet. Only usable on items level 35 and above.
+1255415		Restores ${2065} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Stamina for 15 min.
 1255924		Emits a short blast of sound that can only be heard by animals, beasts, and non-speaking beings.
 1255935		Makes the air around the target uncomfortable, regardless of ambient temperature or weather.
 1255936		Temporarily gives the user an enchantment disguising them as their target.
@@ -3622,6 +3680,7 @@
 1293966		Tosses a torch at the target location, starting a fire.
 1293980		Chance on harmful spell cast to blast a target for ${64:90} Fire damage.
 1293986		Use the crystal to temporarily stun the Master of Vessels.
+1294006		Restores ${2065} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 15% movement speed while in Hyjal for 15 min.
 1294025		Restores ${300:340} Mana.
 1294054		Permanently enchant a pair of gloves to give a small chance to acquire Death Lotus when gathering any herb in Hyjal.
 1294055		Chance on hit to reduce the mana cost of your next spell cast within 10 sec by 24.
@@ -3730,6 +3789,7 @@
 1301683		Override control of the target mechanical creature for up to 3 min. The target will attack slower while under your control. Ineffective on targets above level 18.
 1301707		Unable to be tracked.
 1301784		Place outside the door on the second floor of Trias' Cheese.
+1302066		Restores 841 health over 27 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 10 Strength for 15 min.
 1302108		Killing a non-trivial enemy has a chance to raise a Skeleton from their corpse for 2 min.
 1302112		Hold forth the Torch of Eternal Flame.
 1302166		Slice the target, dealing 70 Nature damage. Deals 3 times as much damage to Aquatic enemies.
@@ -4015,6 +4075,7 @@
 1318956		Improves your chance to get a Critical Strike with Spells by 1.0%.
 1319047		+12 Attack Power, doubled against Undead targets.
 1319256		Summon Loren Ravenlock to assist you in battle against Umbrinoth.
+1319311		Restores ${1338} health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating you will become well fed and gain 150 Armor for 15 min.
 1319421		Motivate a member of the Deathguard.
 1319423		Increases movement speed by 3% in Stranglethorn Vale and Riverglades.
 1319426		Increases movement speed by 3% in Stranglethorn Vale and Riverglades.

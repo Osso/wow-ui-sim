@@ -29,6 +29,8 @@ VARIABLES_ARM = re.compile(r"\b(\d+) => &\[(.*?)\]", re.S)
 VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
 # The values that come from the rows of a spell: amounts, periods, radii, chain amplitudes, durations.
 AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:[smoSMO]|[taAdfF](?![A-Za-z]))\d*|<\w+>)")
+# The text of another spell.
+OTHER_TEXT = re.compile(r"\$@spell(desc|aura)(\d+)")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
 
 
@@ -68,11 +70,17 @@ def retail_aura_texts():
 
 def replaced_texts(tables):
     """The spells of the shared Retail extract whose values are others in the text of the client. The
-    effects of such a Retail text do not fit the spell of the client."""
+    effects of such a Retail text do not fit the spell of the client. Also the spells whose text contains the text of
+    a spell that the extract does not have."""
     rows = tables.by_id("Spell")
-    for spell, text in entries(SHARED, SHARED_ENTRY):
+    shared = dict(entries(SHARED, SHARED_ENTRY))
+    for spell, text in shared.items():
         own = rows[spell]["Description_lang"] if spell in rows else ""
-        if own and AMOUNT.findall(own) != AMOUNT.findall(text):
+        others = OTHER_TEXT.findall(own)
+        if own and (
+            AMOUNT.findall(own) != AMOUNT.findall(text)
+            or any(kind == "aura" or int(other) not in shared for kind, other in others)
+        ):
             yield spell
 
 

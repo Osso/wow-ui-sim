@@ -14,7 +14,7 @@ from spell_conditions import mark_conditions
 
 CLIENTS = {"era", "wrath", "mists", "retail", "ptr", "wowforever"}
 CSV_FILES = {
-    "Spell": """ID,Description_lang
+    "Spell": """ID,Description_lang,AuraDescription_lang
 1,Roll $s1d6.
 2,Lasts for $M4s-$d.
 3,Takes $1s2x damage.
@@ -55,6 +55,12 @@ CSV_FILES = {
 40,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, not $mwx."
 42,"Jumps with $f1, $F2%, ${$f1*100}% and $f; $34o1 over $34d or ${$34d+1}."
 43,"${$abs(3-$m1)} ${17%$m1} ${2*3^2} ${$lt($m1,9)} ${100-2*$max(0,$PL-40)}"
+44,"[$@spelldesc6|$@spelldesc44|$@spelldesc999|$@spellaura45]"
+45,"A $@spelldesc44","Suffers $w1 of $@spellname8."
+46,"$@switch<$m1>[a][b] $@lootspec $@class ${$m1*(1+$@versadmg)} $@spelltooltip8."
+47,"In $@garrabdesc12."
+48,"All $@spelldesc1x $@spelldesc49"
+49,"b$@spelldesc48"
 41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
 38,"$lnone:many; $?s1[$37s1][$1s1] $lhit:hits;, ${3.5-2.6} $lhit:hits;, $18s1 $lhit:hits; $37a1 $lyd:yds;"
@@ -139,6 +145,8 @@ $half=$?s7[${1/2}.1][${1}]"
 39,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 41,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 43,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+45,0,0,6,4,3,0,0,0,0,0,0,0,0,0
+46,0,0,3,0,2,0,0,0,0,0,0,0,0,0
 42,0,0,3,0,8,0,0,0,0,0,0,0,0,0,0.5
 42,0,1,3,0,8,0,0,0,0,0,0,0,0,0,20
 34,0,0,3,0,3,0,0,0,0,0,0,1000,0,0,1
@@ -242,6 +250,28 @@ class TokenTest(unittest.TestCase):
                 effect_text(cache).certain_text(20)[0],
                 "Hits 3 within 12 yards, up to 30 yards away: $#?s1&!a2[one][$#?s3[two][three]] and $#?c1[five][six].",
             )
+
+    def test_the_text_of_another_spell_is_in_the_text(self):
+        """Nothing for the spell itself or for one that the client does not have (clean room answer 376)."""
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(
+                effect_text(cache).certain_text(44)[0], "[Gap 0 and 0%.|||Suffers 3 of $@spellname8.]"
+            )
+
+    def test_two_texts_that_contain_each_other_end_at_the_limit(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.description(49).count("b"), 26)
+            self.assertEqual(text.depth, 0)
+
+    def test_a_name_of_the_player_stays_for_the_resolver(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(
+                text.certain_text(46)[0],
+                "$@switch<2>[a][b] $@lootspec $@class ${2.0*(1+$@versadmg)} $@spelltooltip8.",
+            )
+            self.assertEqual(text.certain_text(47), ("", "reference to another text"))
 
     def test_a_variable_is_replaced_by_its_definition(self):
         """An unknown name in one branch: the text has the last branches only."""

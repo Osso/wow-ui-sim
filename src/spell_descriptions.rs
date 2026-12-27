@@ -37,13 +37,8 @@ pub fn client_spell_description(id: u32) -> Option<&'static str> {
 #[cfg(feature = "client-wowforever")]
 fn forever_text(id: u32) -> Option<&'static str> {
     Some(match id {
-        // Forever 70707 item spells. Only the unconditional part of 1248384
-        // is supported: the final 1243969 reference needs player condition 142418.
+        // An item spell of Forever 70707.
         3591 => "Blessing from the Holy Spring of Stranglethorn Vale.",
-        1248384 => {
-            "$@spelldesc434 If you spend at least 10 sec eating, you will become well fed \
-                 and gain $s2 Strength for $1248422d."
-        }
         // The text of the client has the variable `$<frostdamage>` with conditions on talents, which
         // the resolver does not know. This text has the same amounts without the talents.
         116 => {

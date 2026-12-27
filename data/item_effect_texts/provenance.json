@@ -14,7 +14,7 @@
       "SpellRadius": "ecd5df1314ac31d87919134f783e680ffcd2a540a013f006552da3f2972e0695"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5103,
+    "spells": 5104,
     "spells left out": {
       "$<variable>": 1,
       "$a": 5,
@@ -24,7 +24,6 @@
       "amount scales with a level": 14,
       "empty": 273,
       "no spell row": 74,
-      "reference to another text": 1,
       "value of the player": 1
     }
   },
@@ -57,20 +56,19 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6914,
+    "spells": 6983,
     "spells left out": {
       "$R": 1,
       "$d": 4,
       "$w": 1,
       "${expression}": 66,
       "empty": 334,
-      "no spell row": 255,
-      "reference to another text": 65
+      "no spell row": 255
     }
   },
   "ptr": {
     "build": "12.1.7.70493",
-    "effects of raw texts": 9221,
+    "effects of raw texts": 9044,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -113,33 +111,33 @@
       "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897"
     },
     "source": "https://wago.tools/db2",
-    "spells": 24179,
+    "spells": 25192,
     "spells left out": {
       "$H": 3,
-      "$I": 5,
+      "$I": 6,
       "$N": 3,
       "$R": 7,
       "$V": 2,
       "$c": 131,
-      "$e": 905,
+      "$e": 906,
       "$l plural": 1,
       "$m": 40,
-      "$p": 6,
-      "$s": 3,
+      "$p": 14,
+      "$s": 4,
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 178,
+      "${expression}": 196,
       "amount without a scaling class": 3,
-      "empty": 1979,
+      "empty": 1980,
       "no spell row": 826,
-      "reference to another text": 863,
-      "value of the player": 95
+      "reference to another text": 226,
+      "value of the player": 107
     }
   },
   "retail": {
     "build": "12.1.5.70575",
-    "effects of raw texts": 9221,
+    "effects of raw texts": 9044,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -182,33 +180,33 @@
       "SpellXDescriptionVariables": "d47f745da7ad172b9e3724cd7286f3959b9dd2e14cef5101d0d9c722e06f3cc7"
     },
     "source": "https://wago.tools/db2",
-    "spells": 23964,
+    "spells": 24977,
     "spells left out": {
       "$H": 3,
-      "$I": 5,
+      "$I": 6,
       "$N": 3,
       "$R": 7,
       "$V": 2,
       "$c": 131,
-      "$e": 905,
+      "$e": 906,
       "$l plural": 1,
       "$m": 40,
-      "$p": 6,
-      "$s": 3,
+      "$p": 14,
+      "$s": 4,
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 178,
+      "${expression}": 196,
       "amount without a scaling class": 3,
-      "empty": 1979,
+      "empty": 1980,
       "no spell row": 819,
-      "reference to another text": 863,
-      "value of the player": 95
+      "reference to another text": 226,
+      "value of the player": 107
     }
   },
   "wowforever": {
     "build": "1.60.1.70532",
-    "effects of raw texts": 836,
+    "effects of raw texts": 835,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -232,7 +230,7 @@
       "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105"
     },
     "source": "https://wago.tools/db2",
-    "spells": 4056,
+    "spells": 4117,
     "spells left out": {
       "$<variable>": 1,
       "$e": 22,
@@ -240,7 +238,6 @@
       "${expression}": 1,
       "empty": 329,
       "no spell row": 104,
-      "reference to another text": 61,
       "value of the player": 7
     }
   },
