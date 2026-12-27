@@ -20,6 +20,7 @@ VERIFIED on Retail, PTR, Forever and Mists (clean room answer 348). INFERRED on 
 
 - A direct call from Lua must put `<source>:<line>: ` before the text. The simulator does not do it.
 - `CinematicStarted`, `SetCooldown`, `SetCooldownUNIX` and the table fields of the Forever talents have other texts. Their native texts are UNKNOWN.
+- The index readers of `C_TooltipInfo`: an older answer says that a value that is no number takes the route of a missing one (the usage alone); answer 348 gives the range text. INFERRED: answer 348 holds here too; question 350 is open, also for `GetTotem`. Affected: `tests/tooltip_loot_item_index.rs`, `tests/tooltip_buyback_item_index.rs`, `tests/tooltip_loot_currency.rs`, `tests/tooltip_currency_r84.rs`.
 - The elements of the group list of `GetGroupCurrencyInfo` have the text without the `bad argument` part (INFERRED).
 
 ## Tests asserting this spec
