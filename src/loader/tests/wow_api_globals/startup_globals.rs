@@ -1676,7 +1676,7 @@ const STARTUP_TABLE_HELPERS_PROBE: &str = r#"
 const STARTUP_TIME_STRING_HELPERS_PROBE: &str = r#"
     return time({ year = "2024", month = "6", day = "3", hour = "0", min = "41", sec = "7" }),
         ("Requires a reload"):SetColorOrange(),
-        ("Hello {name}"):K_ReplaceVars({ name = "Palaky" }),
+        ("Hello {name}"):K_ReplaceVars({ name = "Testhero" }),
         UnmuteSoundFile(123)
 "#;
 
@@ -1711,7 +1711,7 @@ fn test_addon_startup_time_and_string_helpers_exist() {
     assert!(parsed_time > 0);
     assert!(colored.starts_with("|c"));
     assert!(colored.ends_with("|r"));
-    assert_eq!(replaced, "Hello Palaky");
+    assert_eq!(replaced, "Hello Testhero");
     assert!(unmute);
 }
 
