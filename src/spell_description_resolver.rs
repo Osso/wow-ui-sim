@@ -1185,7 +1185,7 @@ mod tests {
             ClientProfile::Mists => &[
                 (135862, "every $t2 sec", "every 5 sec"),
                 (133507, "$a1 yards", "0 yards"),
-                (8122, "$A1 yards", "8 yards"),
+                (99, "$A1 yards", "10 yards"),
             ],
             // 12323 has one effect, and 408120 a radius of 43.5.
             ClientProfile::WowForever => &[

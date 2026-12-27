@@ -19,10 +19,10 @@ const MISSPELLED: u32 = 1329;
 /// The texts of the client that have a value in the client and none here, for the default player. A smaller number
 /// is progress: write it here. A larger one is a new gap.
 const GAPS: usize = match ACTIVE {
-    ClientProfile::Retail => 334,
-    ClientProfile::Ptr => 334,
-    ClientProfile::WowForever => 188,
-    ClientProfile::Mists => 2,
+    ClientProfile::Retail => 144,
+    ClientProfile::Ptr => 144,
+    ClientProfile::WowForever => 43,
+    ClientProfile::Mists => 1,
     _ => 0,
 };
 
