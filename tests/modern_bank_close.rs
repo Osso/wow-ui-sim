@@ -51,7 +51,8 @@ fn the_bank_is_open_until_its_close_event_has_run() {
 }
 
 /// A close handler without a condition starts itself again. The call depth limit of the Lua VM
-/// ends it. That depth needs the stack size of the program.
+/// ends it. The error text is "stack overflow", or "error in error handling" when the limit also
+/// refuses the traceback handler. That depth needs the stack size of the program.
 #[test]
 fn a_close_handler_without_a_condition_ends_in_a_lua_error() {
     std::thread::Builder::new()
@@ -67,21 +68,24 @@ fn check_close_handler_without_a_condition() {
     env.exec(OPEN).unwrap();
     env.exec(
         r#"
-        local errors, calls = {}, 0
-        seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
+        CloseCalls = 0
         local frame = CreateFrame("Frame")
         frame:RegisterEvent("BANKFRAME_CLOSED")
         frame:SetScript("OnEvent", function()
-            calls = calls + 1
+            CloseCalls = CloseCalls + 1
             C_Bank.CloseBankFrame()
         end)
         C_Bank.CloseBankFrame()
-        assert(calls > 1 and #errors > 0, calls .. " calls")
-        assert(errors[1]:find("stack overflow", 1, true), errors[1])
+        assert(CloseCalls > 1, CloseCalls)
         assert(not C_Bank.AreAnyBankTypesViewable())
         "#,
     )
     .unwrap();
+    let errors = recorded_lua_errors(&env);
+    let is_depth_error = |error: &String| {
+        error.contains("stack overflow") || error.contains("error in error handling")
+    };
+    assert!(errors.iter().any(is_depth_error), "{errors:?}");
 }
 
 #[test]
