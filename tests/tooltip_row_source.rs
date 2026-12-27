@@ -350,17 +350,16 @@ fn words(count: usize, wrap: bool) -> String {
     format!("tip:AddLine('{text}', 1, 1, 1, {wrap})")
 }
 
-/// The width of the most words that go on one line at the wrap limit. UNKNOWN: whether the space
-/// at a line break counts, so the second value has it.
+/// The width of the most words that go on one line at the wrap limit. Before a break the last
+/// letter keeps its step to the space, and the space does not count (clean room answer 291,
+/// VERIFIED on Mists and Retail). A text that ends there has the end width instead.
 #[cfg(not(feature = "client-wrath"))]
-fn longest_line() -> (f64, f64) {
-    let one_line = |count| content_width(&words(count, false));
-    let space = one_line(2) - 2.0 * one_line(1);
-    let lines = (1..=10).map(one_line);
+fn longest_line() -> f64 {
+    let of = |text: &str| content_width(&format!("tip:AddLine('{text}')"));
+    let step_less_end = of("w w") - of(" w") - of("w");
+    let lines = (1..=10).map(|count| content_width(&words(count, false)) + step_less_end);
     let longest = lines.take_while(|width| *width <= WRAP_LIMIT).last();
-    let longest = longest.expect("one word is shorter than the wrap limit");
-    assert!(longest + space < WRAP_LIMIT - 1.0, "{longest} {space}");
-    (longest, longest + space)
+    longest.expect("one word is shorter than the wrap limit")
 }
 
 /// Clean room answer 337, Q3: the longest line of a wrapped text sets the width on Retail, PTR and
@@ -370,16 +369,13 @@ fn longest_line() -> (f64, f64) {
 #[test]
 fn a_text_that_breaks_is_as_wide_as_its_longest_line() {
     let text = words(10, true);
-    let (least, most) = longest_line();
+    let longest = longest_line();
     for fill in [text.clone(), format!("tip:AddLine('short') {text}")] {
         let width = content_width(&fill);
         if wow_ui_sim::client_profile::ACTIVE.is_classic() {
             assert!((width - WRAP_LIMIT).abs() < 0.05, "{fill}: {width}");
         } else {
-            assert!(
-                width > least - 0.05 && width < most + 0.05,
-                "{fill}: {width} is not {least} or {most}"
-            );
+            assert!((width - longest).abs() < 0.05, "{fill}: {width}, not {longest}");
         }
     }
     let with_right = content_width(&format!("{text} tip:AddDoubleLine('a', 'b')"));
