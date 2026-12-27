@@ -1615,7 +1615,10 @@ mod tests {
         } else {
             &[
                 (12323, "within 10 yds"),
-                (8042, "from being cast for 2 sec. Causes a high amount of threat."),
+                (
+                    8042,
+                    "from being cast for 2 sec. Causes a high amount of threat.",
+                ),
                 (120, "The first 4 targets hit by this cone are slowed"),
             ]
         };
