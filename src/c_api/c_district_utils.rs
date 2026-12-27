@@ -7,7 +7,7 @@ use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, table_set_static,
 };
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -130,7 +130,7 @@ pub(crate) fn register_admin(
 
 #[cfg(feature = "client-wowforever")]
 fn supply_available_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let Val::Table(input) = stack_val(state, 1) else {
+    let Val::Table(input) = crate::lua_bridge::stack_val(state, 1) else {
         return Err(rilua::runtime_error(
             "A_Admin.SetAvailableSuperDistrictIDs: expected array",
         ));
