@@ -4,6 +4,7 @@
 //! Static display/assignment defaults for unmodeled service flows stay in
 //! `lua_api::workarounds::temporary::character_services_defaults`.
 
+use crate::c_api::c_login::character_roster::needs_control_popup;
 use crate::c_api::helpers::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_set};
@@ -31,8 +32,6 @@ pub struct CharacterServicesState {
     pub automatic_boost_type: Option<i32>,
     /// Independent optional GUID; ordinary valid GUID strings are retained.
     pub automatic_boost_character_guid: Option<String>,
-    /// Host-supplied boost tutorial control-popup eligibility.
-    pub control_popup_eligible: bool,
     /// Host-provided trial-boost availability for Retail.
     pub trial_boost_enabled: bool,
     /// Host-supplied live-region character-copy eligibility.
@@ -144,18 +143,26 @@ fn live_key_bindings_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_public_surface(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE.shares_retail_12_api() {
-        let namespace = ensure_namespace(state, "C_CharacterServicesPublic")?;
-        table_set_rust_fn_static(state, namespace, "ShouldSeeControlPopup", control_popup)?;
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(());
     }
-    Ok(())
+    let namespace = ensure_namespace(state, "C_CharacterServicesPublic")?;
+    table_set_rust_fn_static(state, namespace, "ShouldSeeControlPopup", control_popup)
 }
 
+/// VERIFIED (answer 345, part 7a): Mists always stores false. INFERRED on Era and Anniversary.
+
 fn control_popup(state: &mut LuaState) -> LuaResult<u32> {
-    let eligible = borrow_state(state)?
-        .character_services
-        .control_popup_eligible;
-    state.push(Val::Bool(eligible));
+    let limit = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => Some(80),
+        ClientProfile::WowForever => Some(60),
+        _ => None,
+    };
+    let shown = {
+        let sim = borrow_state(state)?;
+        limit.is_some_and(|limit| needs_control_popup(&sim, limit))
+    };
+    state.push(Val::Bool(shown));
     Ok(1)
 }
 
@@ -163,12 +170,10 @@ pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     if ACTIVE.shares_retail_12_api() {
-        builder
-            .set_function("SetBoostControlPopupEligible", supply_control_popup)?
-            .set_function(
-                "SetLiveRegionCharacterListEnabled",
-                supply_live_character_list,
-            )
+        builder.set_function(
+            "SetLiveRegionCharacterListEnabled",
+            supply_live_character_list,
+        )
     } else {
         Ok(builder)
     }
@@ -203,14 +208,6 @@ fn supply_live_character_list(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .character_services
         .live_character_list_enabled = enabled;
-    Ok(0)
-}
-
-fn supply_control_popup(state: &mut LuaState) -> LuaResult<u32> {
-    let eligible = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .character_services
-        .control_popup_eligible = eligible;
     Ok(0)
 }
 

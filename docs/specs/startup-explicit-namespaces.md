@@ -146,16 +146,9 @@ members; do not install metatable catchalls. Unsupported queue/session mutation
 commands remain absent rather than accepting and discarding inputs. Queued-only
 playlist/state/time queries remain outside this empty startup slice.
 
-## Consumer-inferred public namespace
+## Public character services
 
-Cached BoostTutorial.lua:224 in Retail/PTR/Forever calls
-`C_CharacterServicesPublic.ShouldSeeControlPopup()`. No cached profile's API
-documentation declares the signature. User-approved temporary policy returns
-false on those observed profiles; original BoostTutorial initialization leaves
-its control popup hidden. This is consumer-inferred compatibility, not an
-API-doc-declared signature or native default. Existing active boost fields are
-not used to invent a popup rule. Retire this default when character boost/services
-popup state is modeled.
+`C_CharacterServicesPublic.ShouldSeeControlPopup()` has a model: [boost control popup](boost-control-popup.md).
 
 ## Retirement
 

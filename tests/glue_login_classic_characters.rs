@@ -400,3 +400,17 @@ fn classic_upgrade_popup_records_the_expansion_when_it_closes() {
       })
     }
 }
+
+#[test]
+fn classic_clients_never_ask_for_the_boost_control_popup() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    check(
+        &env,
+        "C_CharacterServicesPublic.ShouldSeeControlPopup() == false",
+    );
+    env.state().borrow_mut().bnet_friends.clear();
+    check(
+        &env,
+        "C_CharacterServicesPublic.ShouldSeeControlPopup() == false",
+    );
+}
