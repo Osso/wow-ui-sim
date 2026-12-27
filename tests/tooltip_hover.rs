@@ -103,8 +103,14 @@ fn blizzard_tooltip_process_info_rejects_empty_or_ownerless_show() {
         assert(GameTooltip:NumLines() == 0, "ownerless Show must clear pending lines")
 
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetAllowShowWithNoLines(true)
         assert(GameTooltip:ProcessInfo({ tooltipData = { lines = {} } }))
-        assert(GameTooltip:IsShown(), "owned allow-empty ProcessInfo must show")
+        assert(not GameTooltip:IsShown(), "ClearLines of ProcessInfo ends the permission")
+
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetAllowShowWithNoLines(true)
+        GameTooltip:Show()
+        assert(GameTooltip:IsShown(), "owned allow-empty Show must show")
         assert(GameTooltip:GetOwner() == UIParent)
         assert(math.abs(GameTooltip:GetWidth() - 20.48) < 0.01)
         assert(math.abs(GameTooltip:GetHeight() - 20.48) < 0.01)
