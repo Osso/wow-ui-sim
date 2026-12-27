@@ -34,6 +34,7 @@ pub(super) use style::{
 pub(super) use truncation::is_truncated;
 
 use super::helpers::val_to_f32;
+use crate::lua_api::frame::methods::widgets::tooltip::text_markup::presentation_segments;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, frame_id_from_stack, frame_ref,
     get_or_create_frame_fields, table_set,
@@ -47,7 +48,7 @@ use crate::lua_bridge::stack_val;
 use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height};
 use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units};
 use crate::widget::editbox::content_width;
-use crate::widget::{Color, TextOutline, TextScreen, WidgetType};
+use crate::widget::{TextOutline, TextScreen, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use simple_html::{build_simple_html_text_data, is_simple_html_frame};
@@ -102,9 +103,12 @@ pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
 fn assign_text(
     state: &mut LuaState,
     id: u64,
-    text: Option<String>,
+    mut text: Option<String>,
     secret: bool,
 ) -> LuaResult<u32> {
+    if let (Some(frame), Some(text)) = (borrow_state(state)?.widgets.get(id), &mut text) {
+        frame.limit_text(text);
+    }
     if borrow_state(state)?
         .widgets
         .get(id)
@@ -268,15 +272,6 @@ fn prepare_stripped_text(widget_type: WidgetType, text: Option<String>) -> Optio
     })
 }
 
-fn leading_wow_text_color(text: &Option<String>) -> Option<Color> {
-    let (_, token) = sim_render::wow_markup::read_color_escape(text.as_deref()?)?;
-    let sim_render::wow_markup::ColorToken::Literal(Some(rgba)) = token else {
-        return None;
-    };
-    let [r, g, b, a] = rgba.map(|channel| f32::from(channel) / 255.0);
-    Some(Color::new(r, g, b, a))
-}
-
 fn stripped_text_for_frame(
     state: &LuaState,
     id: u64,
@@ -305,13 +300,9 @@ fn sync_button_text_child(
     };
     {
         let mut sim = borrow_state_mut(state)?;
-        let inline_color = leading_wow_text_color(text);
         if let Some(text_child) = sim.widgets.get_mut_visual(text_child_id) {
             text_child.text = text.clone();
             text_child.text_stripped = stripped_text.clone();
-            if let Some(color) = inline_color {
-                text_child.text_color = color;
-            }
         }
     }
     refresh_text_measurements(state, text_child_id);
@@ -700,40 +691,45 @@ fn replace_tooltip_lines(
     text: Option<String>,
     tooltip: TooltipLineValues,
 ) -> LuaResult<bool> {
+    let line = text.map(|text| tooltip_text_line(state, text, tooltip));
+    crate::lua_api::frame::methods::widgets::hide_health_bar(state, id)?;
     let mut sim = borrow_state_mut(state)?;
     crate::lua_api::frame::methods::widgets::release_tooltip_attachments(&mut sim, id);
     let td = sim.tooltips.entry(id).or_default();
     td.lines.clear();
     td.anchored_left_lines = 0;
     td.spell_id = None;
-    td.item_link = None;
-    let Some(text) = text else { return Ok(false) };
-    let show = !text.is_empty() && td.owner_id.is_some();
+    td.shown_item = None;
+    let Some(mut line) = line else {
+        return Ok(false);
+    };
+    let show = !line.left_text.is_empty() && td.owner_id.is_some();
     // WM84 section 3: SetText passes explicit row inset zero.
-    let inset = td.extra_inset;
-    td.lines.push(tooltip_text_line(text, tooltip, inset));
+    line.inset = td.extra_inset;
+    td.lines.push(line);
     Ok(show)
 }
 
 fn tooltip_text_line(
+    state: &mut LuaState,
     text: String,
     tooltip: TooltipLineValues,
-    inset: f32,
 ) -> crate::lua_api::tooltip::TooltipLine {
+    let color = (
+        val_to_f32(tooltip.r, 1.0),
+        val_to_f32(tooltip.g, 1.0),
+        val_to_f32(tooltip.b, 1.0),
+    );
     crate::lua_api::tooltip::TooltipLine {
+        left_segments: presentation_segments(state, &text),
         left_text: text,
-        left_color: (
-            val_to_f32(tooltip.r, 1.0),
-            val_to_f32(tooltip.g, 1.0),
-            val_to_f32(tooltip.b, 1.0),
-        ),
-        left_segments: Vec::new(),
+        left_color: color,
         right_text: None,
         right_color: (1.0, 1.0, 1.0),
         right_segments: Vec::new(),
         wrap: matches!(tooltip.wrap, Val::Bool(true)),
-        texture: None,
-        inset,
+        attachments: Vec::new(),
+        inset: 0.0,
     }
 }
 
@@ -820,6 +816,32 @@ fn push_text_result(
 }
 
 /// `FontString:ClearText()` is `SetText("")`, so the automatic size follows.
+/// `setter(fontString, bytes)` for XML `bytes`.
+pub(crate) fn set_text_byte_limit(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let limit = match stack_val(state, 2) {
+        Val::Num(bytes) => bytes as u32,
+        _ => return Err(rilua::runtime_error("the byte limit is not a number")),
+    };
+    let empties = borrow_state_mut(state)?
+        .widgets
+        .get_mut(id)
+        .is_some_and(|frame| frame.set_text_byte_limit(limit) && frame.text.is_some());
+    if empties {
+        assign_text(state, id, Some(String::new()), false)?;
+    }
+    Ok(0)
+}
+
+/// `FontString:GetFieldSize()`: a constant of the client. It is not the limit of
+/// `SetText` (answer 341).
+pub(super) fn get_field_size(state: &mut LuaState) -> LuaResult<u32> {
+    const FIELD_SIZE: f64 = 8191.0;
+    frame_id_from_stack(state, 1)?;
+    state.push(Val::Num(FIELD_SIZE));
+    Ok(1)
+}
+
 pub(super) fn clear_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     assign_text(state, id, Some(String::new()), false)
@@ -1041,12 +1063,12 @@ pub(crate) fn keep_unresolved_string_height(state: &LuaState, id: u64) -> LuaRes
 
 /// A new line limit changes no stored height and no resolved rectangle. Before
 /// the resolve the automatic height is not measured natively, so it follows.
-/// A dirty parent is no sign of an open resolve: the resolve of an anchor target
-/// also queues the children of that target, and one can be the parent of the text.
+/// A dirty parent is no sign of an open resolve, and a text that only the resolve
+/// of its parent queued has none either.
 fn refresh_unresolved_height(state: &mut LuaState, id: u64) {
     let resolved = borrow_state(state).is_ok_and(|sim| {
         let valid = sim.widgets.get(id).is_some_and(|frame| frame.rect_valid);
-        valid && !sim.widgets.is_rect_dirty_self(id)
+        valid && !sim.widgets.has_own_rect_change(id)
     });
     if !resolved && stored_string_height(state, id).is_none() {
         refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);

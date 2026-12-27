@@ -1222,6 +1222,42 @@ fn blizzard_line_processing_does_not_resize_on_render_before_show() {
 }
 
 retail_game_tooltip_data_fixture! {
+/// The stock bar watches the unit of the tooltip data; the stock `OnHide` ends the watch.
+#[test]
+fn a_unit_tooltip_shows_the_health_of_the_unit_until_it_hides() {
+    let env = setup_full_env();
+    env.exec(
+        r#"
+        local function expectHealth(expected)
+            GameTooltipStatusBar:OnUpdate()
+            local value = GameTooltipStatusBar:GetValue()
+            assert(GameTooltipStatusBar:IsVisible(), "bar hidden at " .. expected)
+            assert(math.abs(value - expected) < 0.001, expected .. ": " .. value)
+        end
+        A_Admin.SetTarget("Practice target", 20, 1, true)
+        A_Admin.SetTargetHealth(300, 400)
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetPoint("CENTER")
+        GameTooltip:SetUnit("target")
+        GameTooltip:Show()
+        expectHealth(0.75)
+        A_Admin.SetTargetHealth(100, 400)
+        expectHealth(0.25)
+        GameTooltip:SetUnit("player")
+        expectHealth(UnitHealth("player") / UnitHealthMax("player"))
+        GameTooltip:Hide()
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetPoint("CENTER")
+        GameTooltip:SetItemByID(6948)
+        GameTooltip:Show()
+        assert(GameTooltip:IsVisible() and not GameTooltipStatusBar:IsShown(), "item with a bar")
+        "#,
+    )
+    .unwrap();
+}
+}
+
+retail_game_tooltip_data_fixture! {
 #[test]
 fn test_tooltip_mixins_load_in_full_env() {
     let env = setup_full_env();

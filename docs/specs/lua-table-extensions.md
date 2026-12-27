@@ -12,6 +12,17 @@ Retail 12.1.5 exposes native `table` helpers that `Blizzard_SharedXMLBase/TableU
 - [ ] `getcountinfo` is documented but not startup-required by the current PTR 12.1.5 `TableUtil.lua` aliases.
 - `table.freeze` and `isfrozen` have a separate [freezing contract](table-freeze.md), including earlier-retail API presence and PTR return arity.
 
+### `table.removemulti`
+
+Source: answer 347 part 2a. VERIFIED for Retail, PTR, Forever and Mists; INFERRED for Era; Anniversary follows the wowless list. Wrath does not have it.
+
+- [x] `removemulti(t [, pos [, count]])` returns the removed values one by one and moves the later values down. `pos` defaults to `#t`, `count` to 1; nil counts as missing.
+- [x] Check the table, then both numbers, then the length. An empty table returns nothing for every number.
+- [x] `pos < 1`, `count < 0`, `pos > #t` or `pos + count - 1 > #t` is the error `parameters out of bounds`. There is no clamp.
+- [x] Numeric strings are numbers and fractions truncate toward zero. NaN, infinity and values outside int32 are the error `integer overflow attempting to store %f`.
+- [x] The first write to a frozen table is the error `attempted to perform indexed assignment on a frozen table`. A call that writes nothing succeeds.
+- [ ] The simulator does not put `file:line:` before errors of native functions.
+
 ### `tInvert`
 
 - **VERIFIED (pinned Blizzard Lua, Retail 70688 / Forever 70707):** `Blizzard_SharedXMLBase/TableUtil.lua` defines `tInvert` in Lua. Clean-room item 7 found no C registration for it.
@@ -50,6 +61,7 @@ Source: corrected clean-room answers from Retail UI Decompilation session `623b7
 
 - `src/lua_api/globals/utility_system_spell/table_util.rs`: `table.create` hint validation and preallocation.
 - `src/lua_api/globals/real/table_extensions.rs`: native table registrations and mixed-table/array operations.
+- `src/lua_api/globals/real/table_remove_multi.rs`: `table.removemulti`, with its tests in `table_remove_multi_tests.rs`.
 - `src/lua_api/globals/register.rs`: epoch-gated registration.
 - `patch-tests/patch_12_1/table_extensions.rs`: observable PTR behavior.
 

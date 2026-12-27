@@ -126,7 +126,7 @@ fn seed_first_pair_layout_state(env: &WowLuaEnv, tooltip_id: u64) {
     let tooltip = state.tooltips.get_mut(&tooltip_id).unwrap();
     tooltip.font_string_line_states[0] = true;
     tooltip.font_string_numeric_slots[0] = 47.0;
-    tooltip.font_string_layout_progress = 3;
+    tooltip.anchored_left_lines = 3;
 }
 
 fn assert_two_pair_layout_state(env: &WowLuaEnv, tooltip_id: u64, left_id: u64, right_id: u64) {
@@ -140,7 +140,7 @@ fn assert_two_pair_layout_state(env: &WowLuaEnv, tooltip_id: u64, left_id: u64, 
     );
     assert_eq!(tooltip.font_string_line_states, vec![true, false]);
     assert_eq!(tooltip.font_string_numeric_slots, vec![47.0, 0.0]);
-    assert_eq!(tooltip.font_string_layout_progress, 0);
+    assert_eq!(tooltip.anchored_left_lines, 0);
 }
 
 fn assert_retail_shared_tooltip_source_selected() {

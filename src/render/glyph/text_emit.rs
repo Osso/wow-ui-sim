@@ -138,7 +138,7 @@ fn styled_visible_text<'a>(
     pre_stripped: Option<&'a str>,
     overrides: &sim_render::wow_markup::QualityOverrides,
 ) -> (Cow<'a, str>, Vec<sim_render::wow_markup::InlineColorChange>) {
-    if text.contains("|c") {
+    if text.contains("|c") || text.contains("|C") {
         let (visible, colors) = sim_render::wow_markup::strip_markup_with_colors(text, overrides);
         (Cow::Owned(visible), colors)
     } else {
@@ -195,6 +195,8 @@ fn paint_styled_text(
 /// Geometry settings and current paint for an already prepared full-content buffer.
 pub struct PreparedBufferTextRequest<'a> {
     pub buffer: &'a cosmic_text::Buffer,
+    /// The text of `buffer` with its markup, for the `|c` colors.
+    pub marked_text: &'a str,
     pub bounds: Rectangle,
     pub spacing: f32,
     /// The line rule `buffer` was shaped with.
@@ -269,14 +271,12 @@ fn paint_prepared_text(
         request.shadow_color,
         request.shadow_offset,
     );
-    emit_text_pass(
-        batch,
-        glyph_atlas,
-        font_system,
-        pass,
-        request.color,
-        (0.0, 0.0),
+    let (_, colors) = sim_render::wow_markup::strip_markup_with_colors(
+        request.marked_text,
+        &glyph_atlas.item_quality_overrides,
     );
+    let paint = TextPaint::inline(request.color, &colors);
+    emit_glyph_paint(batch, glyph_atlas, font_system, pass, paint);
 }
 
 /// The text to shape, or `None` when the request draws nothing.

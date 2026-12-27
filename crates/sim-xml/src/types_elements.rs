@@ -329,6 +329,9 @@ pub struct FontStringXml {
     pub alpha: Option<f32>,
     #[serde(rename = "@text")]
     pub text: Option<String>,
+    /// The size of the text buffer, with its end byte.
+    #[serde(rename = "@bytes")]
+    pub bytes: Option<u32>,
     #[serde(rename = "@justifyH", alias = "@justifyh")]
     pub justify_h: Option<String>,
     #[serde(rename = "@justifyV", alias = "@justifyv")]

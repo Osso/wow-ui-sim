@@ -2,6 +2,7 @@
 
 use super::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use super::cooldown_duration::{read_untainted_ignore_gcd, select_cooldown_duration_times};
+use super::number_argument::{NumberKind, read_number};
 use crate::c_api::action_macros::{MacroTarget, action_target, resolve_slot_macro};
 use crate::c_api::item_spell::helpers::item_cooldown_pair;
 use crate::c_api::mount_summon::RANDOM_FAVORITE_MOUNT;
@@ -73,46 +74,6 @@ fn should_show_keyring(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn unsigned_argument_error(index: i32, reason: &str) -> rilua::LuaError {
-    rilua::runtime_error(format!(
-        "bad argument #{index} to '{SPELL_RESTRICTION_FUNCTION}' ({reason})"
-    ))
-}
-
-fn read_untainted_u32_argument(state: &LuaState, index: i32) -> LuaResult<u32> {
-    let original = stack_val(state, index);
-    if matches!(original, Val::Nil) {
-        return Err(unsigned_argument_error(index, SPELL_RESTRICTION_USAGE));
-    }
-    let marked = rilua::table_security::is_secret_value(state, original);
-    let value = rilua::table_security::unwrap_secret(state, original).map_err(|_| {
-        unsigned_argument_error(
-            index,
-            &format!(
-                "{SPELL_RESTRICTION_USAGE}. Secret values are only allowed during untainted execution for this argument."
-            ),
-        )
-    })?;
-    let number = match value {
-        Val::Num(number) => Some(number),
-        Val::Str(reference) if !marked => state
-            .gc
-            .string_arena
-            .get(reference)
-            .and_then(|string| super::helpers::parse_numeric_string(string.data())),
-        _ => None,
-    };
-    let number = number
-        .filter(|number| (0.0..=f64::from(u32::MAX)).contains(number))
-        .ok_or_else(|| {
-            unsigned_argument_error(
-                index,
-                &format!("outside of expected range 0 to 4294967295 - {SPELL_RESTRICTION_USAGE}"),
-            )
-        })?;
-    Ok(number.trunc() as u32)
-}
-
 /// R33: PTR WoW Hack slots that require a SpellLabel; other slots are unrestricted.
 fn required_spell_label(action_id: u32) -> Option<i32> {
     match action_id {
@@ -130,7 +91,14 @@ fn spell_matches_action_spell_type_restriction(state: &mut LuaState) -> LuaResul
         SPELL_RESTRICTION_FUNCTION,
         SPELL_RESTRICTION_USAGE,
     )?;
-    let action_id = read_untainted_u32_argument(state, 2)?;
+    let action_id = read_number(
+        state,
+        2,
+        SPELL_RESTRICTION_FUNCTION,
+        NumberKind::Uint32,
+        SPELL_RESTRICTION_USAGE,
+    )?
+    .trunc() as u32;
     if !(1..=ACTION_SLOT_COUNT).contains(&action_id) {
         return Ok(0);
     }

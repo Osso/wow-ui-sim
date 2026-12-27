@@ -1,19 +1,18 @@
 //! Host-supplied superdistrict information for Forever and PTR.
 
-use super::helpers::bad_argument;
+use super::number_argument::{NumberKind, read_number};
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, table_set, table_set_static, val_to_string,
+    borrow_state, create_string, create_table, table_set, table_set_static,
 };
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const GET_SUPER_DISTRICT_INFO_USAGE: &str =
     "Usage: local info = C_DistrictUtils.GetSuperDistrictInfo(superDistrictID)";
-const INT32_RANGE_ERROR: &str = "outside of expected range -2147483648 to 2147483647";
 
 /// One host-supplied record returned by `C_DistrictUtils.GetSuperDistrictInfo`.
 #[derive(Debug, Clone, Default)]
@@ -131,7 +130,7 @@ pub(crate) fn register_admin(
 
 #[cfg(feature = "client-wowforever")]
 fn supply_available_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let Val::Table(input) = stack_val(state, 1) else {
+    let Val::Table(input) = crate::lua_bridge::stack_val(state, 1) else {
         return Err(rilua::runtime_error(
             "A_Admin.SetAvailableSuperDistrictIDs: expected array",
         ));
@@ -225,52 +224,5 @@ pub(crate) fn read_super_district_id(
     function_name: &str,
     usage: &str,
 ) -> LuaResult<i32> {
-    let argument = stack_val(state, 1);
-    if matches!(argument, Val::Nil) {
-        return Err(bad_argument(1, function_name, usage));
-    }
-
-    let Some(value) = numeric_argument(state, argument) else {
-        return super_district_id_range_error(function_name, usage);
-    };
-    if !value.is_finite() || value < f64::from(i32::MIN) || value > f64::from(i32::MAX) {
-        return super_district_id_range_error(function_name, usage);
-    }
-
-    Ok(value.trunc() as i32)
-}
-
-fn numeric_argument(state: &LuaState, value: Val) -> Option<f64> {
-    match value {
-        Val::Num(number) => Some(number),
-        Val::Str(_) => val_to_string(state, value).and_then(|text| parse_numeric_string(&text)),
-        _ => None,
-    }
-}
-
-fn parse_numeric_string(text: &str) -> Option<f64> {
-    let trimmed = text.trim();
-    let (sign, unsigned) = if let Some(unsigned) = trimmed.strip_prefix('-') {
-        (-1.0, unsigned)
-    } else if let Some(unsigned) = trimmed.strip_prefix('+') {
-        (1.0, unsigned)
-    } else {
-        (1.0, trimmed)
-    };
-
-    if let Some(hexadecimal) = unsigned
-        .strip_prefix("0x")
-        .or_else(|| unsigned.strip_prefix("0X"))
-    {
-        return u64::from_str_radix(hexadecimal, 16)
-            .ok()
-            .map(|number| sign * number as f64);
-    }
-
-    trimmed.parse().ok()
-}
-
-fn super_district_id_range_error(function_name: &str, usage: &str) -> LuaResult<i32> {
-    let detail = format!("{INT32_RANGE_ERROR} - {usage}");
-    Err(bad_argument(1, function_name, &detail))
+    read_number(state, 1, function_name, NumberKind::Int32, usage).map(|id| id.trunc() as i32)
 }

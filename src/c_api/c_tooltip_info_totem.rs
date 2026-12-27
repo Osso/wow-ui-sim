@@ -1,23 +1,23 @@
 //! WM94 sections 3/9: stored totem name and native-duration-style time text.
 
 use crate::c_api::helpers::global_val;
+use crate::c_api::tooltip_getter_args::one_based_index;
 use crate::lua_api::globals::real::totems::remaining_milliseconds;
 use crate::lua_api::methods::{borrow_state, call_function_state, val_to_string};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
-use rilua::table_security::unwrap_secret;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 
 /// Round 6a/b: the producer keeps a fixed table of eight totem slot records.
-const TOTEM_SLOT_COUNT: u32 = 8;
-const ARGUMENT_ERROR: &str = "GetTotem requires an unsigned integer slot";
+const TOTEM_SLOT_COUNT: usize = 8;
+const USAGE: &str = "Usage: local data = C_TooltipInfo.GetTotem(slot)";
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetTotem", get_totem)
 }
 
 fn get_totem(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = read_slot(state)?;
+    let slot = one_based_index(state, 1, USAGE)?.filter(|slot| *slot < TOTEM_SLOT_COUNT);
     let (totem, now_ms) = {
         let sim = borrow_state(state)?;
         let totem = slot
@@ -40,23 +40,6 @@ fn get_totem(state: &mut LuaState) -> LuaResult<u32> {
     )?;
     state.push(data);
     Ok(1)
-}
-
-/// Round 6a: the shared one-based index reader admits 0..=u32::MAX, subtracts
-/// 1.0 and truncates toward zero without an integral test, so a fractional Lua
-/// slot selects the slot it truncates to. The low 32 bits are then read as
-/// unsigned, so Lua 0 becomes all-ones and misses the slot bound. The message
-/// text is the simulator's shared reader wording (native wording: EMULATED).
-fn read_slot(state: &LuaState) -> LuaResult<Option<usize>> {
-    let value = unwrap_secret(state, stack_val(state, 1))?;
-    let rilua::Val::Num(number) = value else {
-        return Err(rilua::runtime_error(ARGUMENT_ERROR));
-    };
-    if !number.is_finite() || !(0.0..=f64::from(u32::MAX)).contains(&number) {
-        return Err(rilua::runtime_error(ARGUMENT_ERROR));
-    }
-    let slot = ((number - 1.0) as i64) as u32;
-    Ok((slot < TOTEM_SLOT_COUNT).then_some(slot as usize))
 }
 
 fn select_remaining_unit(milliseconds: u32) -> (&'static str, u32) {

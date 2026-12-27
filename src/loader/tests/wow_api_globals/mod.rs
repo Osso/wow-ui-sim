@@ -87,7 +87,7 @@ mod patch_12_1_5_script_throttle_mock;
 #[cfg(any(feature = "client-ptr", feature = "client-retail"))]
 mod patch_12_1_5_string_extensions;
 mod patch_12_1_5_table_count_info;
-#[cfg(any(feature = "client-ptr", feature = "client-retail"))]
+#[cfg(not(feature = "client-wrath"))]
 mod patch_12_1_5_table_freeze;
 mod patch_12_1_5_table_util_removal;
 #[cfg(any(feature = "client-ptr", feature = "client-retail"))]

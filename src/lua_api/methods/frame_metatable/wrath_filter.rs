@@ -123,9 +123,11 @@ fn hidden_type_specific_method(widget_type: WidgetType, name: &str) -> Option<bo
         "AllowAttributeChanges" => Some(is_region(widget_type)),
         "SetHyperlinkCompareItem" => Some(widget_type != WidgetType::GameTooltip),
         "GetHitRectThickness" | "SetHitRectThickness" => Some(widget_type != WidgetType::Line),
-        "ClearText" | "GetScaleAnimationMode" | "SetScaleAnimationMode" | "SetTextToFit" => {
-            Some(widget_type != WidgetType::FontString)
-        }
+        "ClearText"
+        | "GetFieldSize"
+        | "GetScaleAnimationMode"
+        | "SetScaleAnimationMode"
+        | "SetTextToFit" => Some(widget_type != WidgetType::FontString),
         // INFERRED on Wrath from the other clients (answers 266 and 277), as is the
         // `SetTextToFit` of a FontString only.
         "SetFormattedText" => Some(widget_type == WidgetType::EditBox),

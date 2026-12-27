@@ -12,6 +12,8 @@ pub fn set_spell(spell_id: u32) -> String {
 
 /// The rows after the name, as `left|right`.
 pub fn rows_after_name(env: &WowLuaEnv, script: &str) -> Vec<String> {
+    env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')")
+        .unwrap();
     env.exec(script).unwrap();
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("GameTooltip").unwrap();

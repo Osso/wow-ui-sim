@@ -9,7 +9,9 @@ Ordinary simulator state behavior for cooldown methods in `src/lua_api/frame/met
 - [x] Direct `SetCooldown` stores start/duration/rate; omitted rate becomes one.
 - [ ] Direct `SetCooldownDuration` starts now, replaces duration/rate, and defaults omitted rate to one; 0 does nothing. VERIFIED for Mists and Retail (clean-room read 202), INFERRED for the other clients.
 - [x] Direct `SetCooldownUNIX` stores whole Unix seconds; omitted rate becomes one.
-- [ ] `SetCooldown`, `SetCooldownDuration` and `SetCooldownFromExpirationTime` do not store NaN, infinity or a value outside the 32-bit float range, also as the rate (**VERIFIED** Retail, PTR, Forever and Mists, clean-room answer 221; **INFERRED** the other clients). They raise an error and the running cooldown stays (**INFERRED**). The error text is a simulator choice; the native text is **UNKNOWN**. The times of `SetCooldownUNIX` have their own range error.
+- [ ] `SetCooldown`: a start or duration that is nil, no number, NaN or infinity gives the usage alone. A finite number that is too large is no error: the low 32 bits of the milliseconds stay. **VERIFIED** Retail, **INFERRED** the other clients (clean-room answer 350); INFERRED: the bits are unsigned, and a number outside 64 bits gives 0.
+- [ ] `SetCooldownUNIX`: start and duration are uint32 numbers. The rate of both setters is a float number, nil is 1. Texts: `docs/specs/number-argument-errors.md`.
+- [ ] `SetCooldownDuration` and `SetCooldownFromExpirationTime` do not store NaN, infinity or a value outside the 32-bit float range, also as the rate (**VERIFIED** Retail, PTR, Forever and Mists, clean-room answer 221; **INFERRED** the other clients). They raise an error and the running cooldown stays (**INFERRED**). The error text is a simulator choice; the native text is **UNKNOWN**.
 
 - [ ] `GetCooldownTimes` returns start and duration in milliseconds, while setters use seconds. Internal storage uses seconds divided by the rate.
 - [ ] `GetCooldownDuration` returns the same duration as `GetCooldownTimes`, not scaled by modRate ([rounding](toy-cooldown-visibility.md)); `GetCooldownDisplayDuration` returns milliseconds independently of rate.

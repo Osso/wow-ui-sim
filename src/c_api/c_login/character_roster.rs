@@ -112,3 +112,22 @@ pub fn resolve_saved_candidate(slots: &[CharacterSlot], saved: Option<i64>) -> O
         .find(|index| slots[*index].resolved_record().is_some())
         .or(Some(0))
 }
+
+/// The boost tutorial shows its control popup to an account with few characters at `limit`
+/// (clean room answer 345, part 7a). Before the first character list: false (INFERRED).
+pub(crate) fn needs_control_popup(sim: &SimState, limit: i32) -> bool {
+    let login = &sim.glue_login;
+    let list_arrived = if login.submitted {
+        login.connected_to_wow && login.pending_step == 0
+    } else {
+        sim.screen_kind != crate::screen::ScreenKind::Login
+    };
+    let slots = slots_for_sim(sim);
+    let levels = || {
+        let records = slots.iter().filter_map(CharacterSlot::resolved_record);
+        records.map(|record| record.account.character_level)
+    };
+    list_arrived
+        && levels().all(|level| level <= limit)
+        && levels().filter(|level| *level == limit).count() < 2
+}

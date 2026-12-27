@@ -137,6 +137,7 @@ macro_rules! frame_defaults {
                 sizing_point: crate::widget::AnchorPoint::BottomRight,
                 word_wrap: true,
                 max_lines: 0,
+                text_byte_limit: 0,
                 text_scale: 1.0,
                 font_string_scale_animation_mode: 0,
                 font_string_smooth_scaling: false,
@@ -228,6 +229,7 @@ macro_rules! frame_defaults {
 
                 // StatusBar
                 statusbar_value: 0.0,
+                statusbar_has_value: false,
                 statusbar_min: 0.0,
                 statusbar_max: 1.0,
                 statusbar_interpolated_value: 0.0,

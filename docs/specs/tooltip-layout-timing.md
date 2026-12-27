@@ -4,11 +4,17 @@ For an owned tooltip with content, adding a line or double line and changing
 custom word-wrap width, custom line spacing, shrink-to-fit, or minimum width
 must not synchronously resize it. A subsequent `Show` sizes its current content.
 `SetPadding` synchronously lays out the current content. Repeated `Show` also
-performs layout. On Retail/PTR, `Show` instead performs tooltip hiding when
+performs layout. On all clients but Wrath, `Show` instead performs tooltip hiding when
 there is no owner, or when there are no rows and allow-empty is disabled.
 This clears content and ownership without resizing. An owned, allowed-empty
 `Show` can size empty content. The original `ProcessInfo` consumer follows
 these rules even when its supplied `lines` table is empty. Native evidence: WM63-L4 and WM63-L23, Retail 12.1.5.70688.
+
+**VERIFIED (Mists, Forever, clean room answer 343), INFERRED (Era, Anniversary):** the same
+rule. Only the owner and the number of text rows count. A shown tooltip runs `OnHide` one time
+and no `OnShow`; a hidden one runs neither. `SetAllowShowWithNoLines(true)` (Retail, PTR, Forever)
+permits zero rows, not a missing owner; `ClearLines` and `SetOwner` end it (**VERIFIED** on
+Forever, **INFERRED** on Retail and PTR). Wrath shows a tooltip without rows or owner.
 
 **VERIFIED (R88h200, Retail 70688 and Forever 70707):** A successful `SetText`
 adds the row and calls `Show` internally. `Show` sizes content synchronously
@@ -38,15 +44,21 @@ and Anniversary.
 The renderer follows these matching anchors for
 attachment-free rows. Attachment offsets, forced-width layout, and manually
 reanchored rows outside those point pairs remain outside this slice. Ordinary
-`GetPoint` publication is inferred, not observed. For Retail/PTR, outer width
+`GetPoint` publication is inferred, not observed. On all clients but Wrath, outer width
 and height add 20.48 plus their explicit sides after content sizing. Padding
 sides are right, bottom, left, top; omitted left and top preserve their prior
-values. This arithmetic follows WM63-L23 (Retail 12.1.5.70688). Render and periodic
+values. This arithmetic follows WM63-L23 (Retail 12.1.5.70688) and clean room answer 337
+(outer width VERIFIED on Forever and Mists). Render and periodic
 update do not recalculate Retail/PTR content size; they resolve stored geometry.
 WM63-L4 line 27 verifies that the native periodic-update override does not call
-the content-sizing routine. WM63 is evidence for
-Retail 70688, not Wrath, Forever, Mists, Era or Anniversary; those profiles'
-sizing behavior is unchanged.
+the content-sizing routine. WM63 is evidence for Retail 70688 only.
+
+Forever, Mists, Era and Anniversary use the same row geometry: the row anchors, the width that a
+wrapped left FontString gets, the measured row heights and the outer size. INFERRED there: the
+10 units before the first row, the spacing of 2, the outer height, the four padding sides, and
+all of it on Era and Anniversary. Their timing is different: a content change stores an
+estimated size at once, `Show` and `SetPadding` lay out with glyphs, and the window does so again
+before it draws. Wrath keeps its own sizes ([wrath](wrath-tooltip-attachment.md)).
 
 ## Custom line spacing
 

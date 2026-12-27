@@ -1,5 +1,11 @@
 //! Saved combat loadouts (Retail and Forever). R88h154 bounds the local reply model.
 use super::MAX_COMBAT_TRAIT_CONFIGS;
+#[cfg(feature = "retail-12-1-5")]
+use crate::c_api::helpers::bad_argument;
+#[cfg(feature = "retail-12-1-5")]
+use crate::c_api::number_argument::{
+    NumberKind, checked_number, passed_arguments, read_usage_number,
+};
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 #[cfg(feature = "retail-12-1-5")]
@@ -14,6 +20,18 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
+
+#[cfg(feature = "retail-12-1-5")]
+const IMPORT_USAGE: &str = "Usage: local success, importError = C_ClassTalents.ImportLoadout(configID, entries, name [, importString])";
+
+/// One `ImportLoadoutEntryInfo`; the client reads signed numbers.
+#[cfg(feature = "retail-12-1-5")]
+struct ImportEntry {
+    node_id: i32,
+    ranks_granted: i32,
+    ranks_purchased: i32,
+    selection_entry_id: i32,
+}
 
 #[derive(Default)]
 pub(crate) struct SavedLoadouts {
@@ -271,13 +289,15 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
 // the existing config-created response and saved-loadout lifecycle.
 #[cfg(feature = "retail-12-1-5")]
 fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
-    let source = i32::from_stack(state, 1)?;
+    let source = read_usage_number(state, 1, NumberKind::Int32, IMPORT_USAGE)?.trunc() as i32;
     let entries = decode_entries(state)?;
     let name = String::from_stack(state, 3)?;
     let accepted = {
         let mut sim = borrow_state_mut(state)?;
         source == sim.talents.active_config_id
-            && stage_loadout(&mut sim.talents, name, entries).is_some()
+            && loadout_of(&entries)
+                .and_then(|loadout| stage_loadout(&mut sim.talents, name, loadout))
+                .is_some()
     };
     let message = if accepted {
         ""
@@ -291,9 +311,10 @@ fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(feature = "retail-12-1-5")]
-fn decode_entries(state: &mut LuaState) -> LuaResult<TalentLoadoutState> {
+fn decode_entries(state: &mut LuaState) -> LuaResult<Vec<ImportEntry>> {
+    let passed = passed_arguments(state);
     let Val::Table(list) = stack_val(state, 2) else {
-        return Err(rilua::runtime_error("import entries require a table"));
+        return Err(bad_argument(2, "ImportLoadout", IMPORT_USAGE));
     };
     let table = state
         .gc
@@ -303,40 +324,52 @@ fn decode_entries(state: &mut LuaState) -> LuaResult<TalentLoadoutState> {
     let rows: Vec<_> = (1..=table.len(&state.gc.string_arena))
         .map(|index| table.get_int(index as i64))
         .collect();
+    rows.into_iter()
+        .map(|row| read_import_entry(state, row, passed))
+        .collect()
+}
+
+/// The argument number of an error is the stack position in the client: an entry is after the
+/// `passed` arguments and its field after the entry (answer 350).
+#[cfg(feature = "retail-12-1-5")]
+fn read_import_entry(state: &mut LuaState, row: Val, passed: i32) -> LuaResult<ImportEntry> {
+    if !matches!(row, Val::Table(_)) {
+        return Err(bad_argument(passed + 1, "ImportLoadout", IMPORT_USAGE));
+    }
+    let mut field = |name: &str| {
+        let value = table_get(state, row, name);
+        checked_number(state, value, NumberKind::Int32, IMPORT_USAGE)
+            .map(|number| number.trunc() as i32)
+            .map_err(|reason| {
+                let reason = format!("Current Field: [{name}], {reason}");
+                bad_argument(passed + 2, "ImportLoadout", &reason)
+            })
+    };
+    Ok(ImportEntry {
+        node_id: field("nodeID")?,
+        ranks_granted: field("ranksGranted")?,
+        ranks_purchased: field("ranksPurchased")?,
+        selection_entry_id: field("selectionEntryID")?,
+    })
+}
+
+/// INFERRED: an entry with a negative number belongs to no loadout.
+#[cfg(feature = "retail-12-1-5")]
+fn loadout_of(entries: &[ImportEntry]) -> Option<TalentLoadoutState> {
     let mut loadout = TalentLoadoutState::default();
-    for row in rows {
-        add_import_entry(state, row, &mut loadout)?;
+    for entry in entries {
+        let id = u32::try_from(entry.node_id).ok()?;
+        let granted = u32::try_from(entry.ranks_granted).ok()?;
+        let ranks = u32::try_from(entry.ranks_purchased).ok()?;
+        let selection = u32::try_from(entry.selection_entry_id).ok()?;
+        // Granted ranks are part of the trait catalog, not spent currency.
+        if ranks > 0 {
+            let total = loadout.node_ranks.entry(id).or_default();
+            *total = total.checked_add(ranks)?;
+        }
+        if ranks > 0 || granted > 0 {
+            loadout.node_selections.insert(id, selection);
+        }
     }
-    Ok(loadout)
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn entry_number(state: &mut LuaState, row: Val, key: &str) -> LuaResult<u32> {
-    match table_get(state, row, key) {
-        Val::Num(n) if n >= 0.0 && n <= u32::MAX as f64 && n.fract() == 0.0 => Ok(n as u32),
-        _ => Err(rilua::runtime_error(format!("invalid import entry {key}"))),
-    }
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn add_import_entry(
-    state: &mut LuaState,
-    row: Val,
-    loadout: &mut TalentLoadoutState,
-) -> LuaResult<()> {
-    let id = entry_number(state, row, "nodeID")?;
-    let ranks = entry_number(state, row, "ranksPurchased")?;
-    let granted = entry_number(state, row, "ranksGranted")?;
-    let entry = entry_number(state, row, "selectionEntryID")?;
-    // Granted ranks are part of the trait catalog, not spent currency.
-    if ranks > 0 {
-        let total = loadout.node_ranks.entry(id).or_default();
-        *total = total
-            .checked_add(ranks)
-            .ok_or_else(|| rilua::runtime_error("import rank overflow"))?;
-    }
-    if ranks > 0 || granted > 0 {
-        loadout.node_selections.insert(id, entry);
-    }
-    Ok(())
+    Some(loadout)
 }

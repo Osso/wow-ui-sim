@@ -309,12 +309,13 @@ pub(crate) fn refuse_tainted_caller(state: &mut LuaState) -> LuaResult<bool> {
     Ok(true)
 }
 
-/// Clean room request 100: a tainted `SetForbidden` has no effect and no returns.
+/// A tainted call of a function for secure code only has no effect and no returns
+/// (clean room request 100 for `SetForbidden`; answer 345 for the token and challenge calls).
 /// Retail reports `ADDON_ACTION_FORBIDDEN` and Mists `ADDON_ACTION_BLOCKED`
 /// (VERIFIED). PTR and Forever follow Retail, and the other Classic clients follow
 /// Mists (INFERRED). Macro callers have no separate provenance here, so the
 /// `MACRO_ACTION_*` events are not sent.
-pub(crate) fn refuse_tainted_set_forbidden(state: &mut LuaState) -> LuaResult<bool> {
+pub(crate) fn refuse_tainted_secure_call(state: &mut LuaState) -> LuaResult<bool> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     if rilua::api::state_is_secure(state) {
         return Ok(false);

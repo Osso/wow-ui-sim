@@ -5,9 +5,11 @@
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
 
+#[cfg(any(feature = "profile-retail", feature = "client-ptr"))]
 use wow_ui_sim::lua_api::state::{ArtifactInfo, ArtifactPowerInfo};
 
 tooltip_selection_getters_fixture! {
+    #[cfg(not(feature = "client-wowforever"))]
     fn viewed_artifact() -> ArtifactInfo {
         ArtifactInfo {
             item_id: 128_000,
@@ -29,6 +31,7 @@ tooltip_selection_getters_fixture! {
         }
     }
 
+    #[cfg(not(feature = "client-wowforever"))]
     fn power(current_rank: i32, bonus_ranks: i32, max_rank: i32) -> ArtifactPowerInfo {
         ArtifactPowerInfo {
             spell_id: 0,
@@ -48,6 +51,8 @@ tooltip_selection_getters_fixture! {
         }
     }
 
+    // The client tables of Forever have no artifact and none of its spells.
+    #[cfg(not(feature = "client-wowforever"))]
     #[test]
     fn tooltip_artifact_power_orders_the_rank_row_and_spell_text() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -92,6 +97,8 @@ tooltip_selection_getters_fixture! {
         .unwrap();
     }
 
+    // The client tables of Forever have no artifact and none of its spells.
+    #[cfg(not(feature = "client-wowforever"))]
     #[test]
     fn tooltip_artifact_power_flag_64_forces_rank_one_and_hides_the_rank_row() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();

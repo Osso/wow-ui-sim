@@ -1589,6 +1589,8 @@ pub struct SimState {
     pub auction_browse_items: Vec<u32>,
     pub loot_method: LootMethodState,
     pub loot_history: LootHistoryState,
+    #[cfg(classic_client_api)]
+    pub(crate) classic_loot_history: crate::c_api::classic_loot_history::ClassicLootHistory,
     pub gossip: GossipState,
     pub torghast: TorghastState,
     pub titles: Vec<String>,
@@ -1846,6 +1848,7 @@ pub struct SimState {
     /// Currently selected superdistrict ID; native clear/start/reset value is zero.
     pub selected_super_district_id: i32,
     pub character_services: CharacterServicesState,
+    pub auth_challenge: crate::c_api::c_auth_challenge::AuthChallengeState,
     /// INFERRED GetTime-clock inputs for class-trial character consumers (R88en (native evidence pending)).
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) class_trial: crate::c_api::c_class_trial::ClassTrialState,

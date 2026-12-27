@@ -429,12 +429,8 @@ const SET_PVP_TALENT_LOCKED_USAGE: &str =
 // INFERRED: Forever mirrors the Retail supplied-record path. R88eq eq1.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_pvp_talent_info(state: &mut LuaState) -> LuaResult<u32> {
-    let talent_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "C_SpecializationInfo.GetPvpTalentInfo",
-        GET_PVP_TALENT_INFO_USAGE,
-    )?;
+    let talent_id =
+        read_untainted_signed32_argument(state, 1, "GetPvpTalentInfo", GET_PVP_TALENT_INFO_USAGE)?;
     let record = borrow_state(state)?
         .pvp_talents
         .info_by_id
@@ -492,7 +488,7 @@ fn get_pvp_talent_slot_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
     let talent_index = read_untainted_signed32_argument(
         state,
         1,
-        "C_SpecializationInfo.GetPvpTalentSlotUnlockLevel",
+        "GetPvpTalentSlotUnlockLevel",
         GET_PVP_TALENT_SLOT_UNLOCK_LEVEL_USAGE,
     )?;
     let level = borrow_state(state)?
@@ -510,7 +506,7 @@ fn get_forever_pvp_talent_slot_unlock_level(state: &mut LuaState) -> LuaResult<u
     let slot = read_untainted_signed32_argument(
         state,
         1,
-        "C_SpecializationInfo.GetPvpTalentSlotUnlockLevel",
+        "GetPvpTalentSlotUnlockLevel",
         GET_PVP_TALENT_SLOT_UNLOCK_LEVEL_USAGE,
     )?;
     let level = borrow_state(state)?
@@ -528,7 +524,7 @@ fn get_pvp_talent_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = read_untainted_signed32_argument(
         state,
         1,
-        "C_SpecializationInfo.GetPvpTalentUnlockLevel",
+        "GetPvpTalentUnlockLevel",
         GET_PVP_TALENT_UNLOCK_LEVEL_USAGE,
     )?;
     let required_level = borrow_state(state)?
@@ -547,7 +543,7 @@ fn get_forever_pvp_talent_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = read_untainted_signed32_argument(
         state,
         1,
-        "C_SpecializationInfo.GetPvpTalentUnlockLevel",
+        "GetPvpTalentUnlockLevel",
         GET_PVP_TALENT_UNLOCK_LEVEL_USAGE,
     )?;
     let level = borrow_state(state)?
@@ -565,7 +561,7 @@ fn is_pvp_talent_locked(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = read_untainted_signed32_argument(
         state,
         1,
-        "C_SpecializationInfo.IsPvpTalentLocked",
+        "IsPvpTalentLocked",
         IS_PVP_TALENT_LOCKED_USAGE,
     )?;
     let locked = borrow_state(state)?
@@ -583,7 +579,7 @@ fn set_pvp_talent_locked(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = read_untainted_signed32_argument(
         state,
         1,
-        "C_SpecializationInfo.SetPvpTalentLocked",
+        "SetPvpTalentLocked",
         SET_PVP_TALENT_LOCKED_USAGE,
     )?;
     let locked = read_untainted_truthy_argument(

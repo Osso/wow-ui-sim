@@ -226,14 +226,14 @@ fn span_colors(
     let first = changes.partition_point(|change| change.scalar_position <= start);
     let carried = changes[..first].last().map(|change| InlineColorChange {
         scalar_position: 0,
-        rgba: change.rgba,
+        rgb: change.rgb,
     });
     let within = changes[first..]
         .iter()
         .take_while(|change| change.scalar_position < start + length)
         .map(|change| InlineColorChange {
             scalar_position: change.scalar_position - start,
-            rgba: change.rgba,
+            rgb: change.rgb,
         });
     carried.into_iter().chain(within).collect()
 }

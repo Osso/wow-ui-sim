@@ -207,12 +207,7 @@ pub mod instanced_identity;
 pub mod interaction_dialogs;
 pub(crate) mod item_dialogs;
 pub mod item_legacy;
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-wowforever"
-))]
+#[cfg(classic_client_api)]
 pub(crate) mod known_spell_names;
 pub(crate) mod legacy_auction;
 #[cfg(feature = "client-wrath")]
@@ -383,13 +378,14 @@ pub mod spell_flyout_legacy;
 pub(crate) mod spell_intro;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
-pub(super) mod stdlib_arguments;
+pub(crate) mod stdlib_arguments;
 #[cfg(modern_retail_api)]
 pub mod string_extensions;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod system_events;
 pub mod table_extensions;
 pub mod table_freeze;
+pub mod table_remove_multi;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod talent_wipe;
 #[cfg(any(

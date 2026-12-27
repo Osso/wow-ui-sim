@@ -129,9 +129,10 @@ fn icon_block_request<'a>(
     bounds: Rectangle,
     (scale, alpha, rule): (f32, f32, LineRule),
 ) -> InlineTextRequest<'a> {
+    let style = paint_style(&block.style, alpha);
     InlineTextRequest {
-        outline: paint_style(&block.style, alpha).outline,
-        alpha,
+        outline: style.outline,
+        alpha: style.color[3],
         indent: 0.0,
         ..block_inline_request(&block.style, runs, bounds, (scale, rule))
     }

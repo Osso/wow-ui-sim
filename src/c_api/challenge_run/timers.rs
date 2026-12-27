@@ -87,9 +87,9 @@ pub(crate) fn query(state: &mut LuaState) -> LuaResult<u32> {
 
 fn has_timer_context(sim: &crate::lua_api::state::SimState, kind: i32) -> bool {
     use crate::client_profile::ACTIVE;
-    // WorldElapsedTimerConstantsDocumentation.lua:15 (Retail and Forever).
+    // WorldElapsedTimerConstantsDocumentation.lua:15 (Retail, Forever and Mists).
     const PROVING_GROUND: i32 = 2;
-    if kind == PROVING_GROUND && ACTIVE.shares_retail_12_api() {
+    if kind == PROVING_GROUND && !ACTIVE.is_vanilla_client() {
         return sim.scenario_presentation.proving_grounds.is_some();
     }
     sim.challenge_run.active.is_some()

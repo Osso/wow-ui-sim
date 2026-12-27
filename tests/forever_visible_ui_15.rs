@@ -1093,6 +1093,11 @@ fn replay_pet_command(slot: usize, command: [&str; 4], active: bool) {
     );
     replay_with_setup(
         |env| {
+            // `PetActionBar.lua:69` shows the bar only for a pet.
+            env.exec(
+                "A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 10, healthMax = 100 })",
+            )
+            .unwrap();
             env.state().borrow_mut().pet_actions[slot - 1] =
                 wow_ui_sim::lua_api::state::PetActionSlot {
                     has_action: true,
@@ -1140,6 +1145,8 @@ fn original_pet_stay_command_shows_localized_tooltip() {
 #[cfg(feature = "client-wowforever")]
 fn replay_pet_cursor(slot: usize, spell_id: u32, action_word: u32) {
     let setup = |env: &WowLuaEnv| {
+        env.exec("A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 10, healthMax = 100 })")
+            .unwrap();
         env.exec(&format!("local spell = C_Spell.GetSpellInfo({spell_id}); A_Admin.SetPetActionSlot({slot}, spell.name, tostring(spell.iconID), {spell_id})")).unwrap();
         env.state().borrow_mut().pet_actions[slot - 1].packed_action = action_word;
     };

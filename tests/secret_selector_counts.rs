@@ -207,8 +207,6 @@ const SCALAR_SELECTOR_CONTRACT: &str = r#"
 local getter = C_Spell['@API@']
 local expected = @EXPECTED@
 local restricted = @RESTRICTED@
-local negativeExpected = @NEGATIVE@
-local fractionalExpected = @FRACTIONAL@
 local function probe(expectedTaint)
     local before = debug.getstacktaint()
     assert(before == expectedTaint, 'explicit caller context')
@@ -222,32 +220,22 @@ local function probe(expectedTaint)
         assert(secretunwrap(getter(900002)) == 0, 'public selector miss')
         assert(secretunwrap(getter(Missing)) == 0, 'secret selector miss')
     end
-    for _, id in ipairs({-1, Invalid}) do
-        if negativeExpected == nil then
-            assert(not pcall(getter, id), 'negative selector must be rejected')
-        else
-            local ok, value = pcall(getter, id)
-            assert(ok, 'negative selector should be accepted')
-            assert(select('#', getter(id)) == 1, 'negative selector return arity')
-            assert(issecretvalue(value) == restricted, 'negative selector secrecy')
-            if not restricted or not before then
-                assert(secretunwrap(value) == negativeExpected, 'negative selector miss')
-            end
+    -- Clean room answer 347, part 3: truncation without a range test; no spell has a negative ID.
+    for _, id in ipairs({-1, Invalid, 4294967296 + 19750, 0/0, math.huge}) do
+        assert(select('#', getter(id)) == 1, 'miss return arity')
+        assert(issecretvalue(getter(id)) == restricted, 'miss secrecy')
+        if not restricted or not before then
+            assert(secretunwrap(getter(id)) == 0, 'selector without a spell')
         end
     end
     for index, id in ipairs({{}, SecretText}) do
         assert(not pcall(getter, id), 'invalid selector control ' .. index)
     end
     for _, id in ipairs({19750.5, Fraction}) do
-        if fractionalExpected == nil then
-            assert(not pcall(getter, id), 'fractional selector must be rejected')
-        else
-            local value = getter(id)
-            assert(select('#', getter(id)) == 1, 'fractional selector return arity')
-            assert(issecretvalue(value) == restricted, 'fractional selector secrecy')
-            if not restricted or not before then
-                assert(secretunwrap(value) == fractionalExpected, 'fractional selector quantity')
-            end
+        assert(select('#', getter(id)) == 1, 'fractional selector return arity')
+        assert(issecretvalue(getter(id)) == restricted, 'fractional selector secrecy')
+        if not restricted or not before then
+            assert(secretunwrap(getter(id)) == expected, 'fractional selector quantity')
         end
     end
     assert(
@@ -267,42 +255,19 @@ debug.setobjecttaint(probe, 'P4Probe')
 probe('P4Probe')
 "#;
 
-fn format_scalar_selector_contract(
-    api: &str,
-    expected: u32,
-    restricted: bool,
-    negative_expected: Option<u32>,
-    fractional_expected: Option<u32>,
-) -> String {
+fn format_scalar_selector_contract(api: &str, expected: u32, restricted: bool) -> String {
     let expected = expected.to_string();
     let restricted = restricted.to_string();
-    let negative_expected =
-        negative_expected.map_or_else(|| "nil".to_owned(), |value| value.to_string());
-    let fractional_expected =
-        fractional_expected.map_or_else(|| "nil".to_owned(), |value| value.to_string());
     SCALAR_SELECTOR_CONTRACT
         .replace("@API@", api)
         .replace("@EXPECTED@", &expected)
         .replace("@RESTRICTED@", &restricted)
-        .replace("@NEGATIVE@", &negative_expected)
-        .replace("@FRACTIONAL@", &fractional_expected)
 }
 
-fn assert_scalar_selector_contract(
-    api: &str,
-    expected: u32,
-    negative_expected: Option<u32>,
-    fractional_expected: Option<u32>,
-) {
+fn assert_scalar_selector_contract(api: &str, expected: u32) {
     for restricted in [false, true] {
         let env = fixture(restricted);
-        let script = format_scalar_selector_contract(
-            api,
-            expected,
-            restricted,
-            negative_expected,
-            fractional_expected,
-        );
+        let script = format_scalar_selector_contract(api, expected, restricted);
         env.exec(&script)
             .expect("scalar selector arity, restriction, miss, and invalid-value contract");
         assert_count_facts(&env);
@@ -313,12 +278,12 @@ fn assert_scalar_selector_contract(
 fn cast_count_selector_arity_restrictions_misses_and_invalid_controls() {
     // INFERRED for 12.1.5.70783: ordinary and empty-source secret -1 selectors miss as one zero.
     // See pr46-49-decomp-answers.md §§R88k.4, R88m.2, R88f.A.24, R88r.r1.
-    assert_scalar_selector_contract("GetSpellCastCount", 3, Some(0), Some(3));
+    assert_scalar_selector_contract("GetSpellCastCount", 3);
 }
 
 #[test]
 fn maximum_aura_selector_arity_restrictions_misses_and_invalid_controls() {
-    assert_scalar_selector_contract("GetSpellMaxCumulativeAuraApplications", 7, None, None);
+    assert_scalar_selector_contract("GetSpellMaxCumulativeAuraApplications", 7);
 }
 
 #[test]
@@ -329,17 +294,17 @@ fn usability_selector_arity_misses_invalid_controls_and_plain_outputs() {
             local function probe(expectedTaint)
                 local before = debug.getstacktaint()
                 assert(before == expectedTaint, 'explicit caller context')
-                for _,id in ipairs({19750,Selector}) do
+                for _,id in ipairs({19750,Selector,19750.5,Fraction}) do
                     assert(select('#',C_Spell.IsSpellUsable(id)) == 2)
                     local usable,power = C_Spell.IsSpellUsable(id)
                     assert(usable and not power and not issecretvalue(usable) and not issecretvalue(power))
                 end
-                for _,id in ipairs({900002,Missing}) do
+                for _,id in ipairs({900002,Missing,-1,Invalid,4294967296 + 19750}) do
                     assert(select('#',C_Spell.IsSpellUsable(id)) == 2)
                     local usable,power = C_Spell.IsSpellUsable(id)
                     assert(not usable and not power)
                 end
-                for _,id in ipairs({-1,Invalid,19750.5,Fraction,{},SecretText}) do
+                for _,id in ipairs({{},SecretText}) do
                     assert(not pcall(C_Spell.IsSpellUsable,id))
                 end
                 assert(issecretvalue(Selector) and debug.getstacktaint() == before)

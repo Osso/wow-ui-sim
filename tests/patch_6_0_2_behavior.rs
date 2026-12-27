@@ -45,9 +45,9 @@ fn assert_bonus_step_queries(env: &WowLuaEnv) {
         assert(type(steps) == 'table' and #steps == 2)
         assert(steps[1] == 4 and steps[2] == 9)
         assert(C_Scenario.GetBonusStepRewardQuestID(4) == 35001)
-        assert(C_Scenario.GetBonusStepRewardQuestID(1) == nil)
-        assert(C_Scenario.GetBonusStepRewardQuestID(9) == nil)
-        assert(C_Scenario.GetBonusStepRewardQuestID(999) == nil)
+        assert(C_Scenario.GetBonusStepRewardQuestID(1) == 0)
+        assert(C_Scenario.GetBonusStepRewardQuestID(9) == 0)
+        assert(C_Scenario.GetBonusStepRewardQuestID(999) == 0)
         steps[1] = 999
         assert(C_Scenario.GetBonusSteps()[1] == 4)
         return true
@@ -62,7 +62,7 @@ fn assert_bonus_step_queries(env: &WowLuaEnv) {
             r#"
         local steps = C_Scenario.GetBonusSteps()
         assert(#steps == 1 and steps[1] == 9)
-        assert(C_Scenario.GetBonusStepRewardQuestID(4) == nil)
+        assert(C_Scenario.GetBonusStepRewardQuestID(4) == 0)
         return true
     "#,
         )
@@ -74,7 +74,7 @@ fn assert_bonus_step_queries(env: &WowLuaEnv) {
         .eval(
             r#"
         assert(#C_Scenario.GetBonusSteps() == 0)
-        assert(C_Scenario.GetBonusStepRewardQuestID(9) == nil)
+        assert(C_Scenario.GetBonusStepRewardQuestID(9) == 0)
         assert(not pcall(C_Scenario.GetBonusStepRewardQuestID, {}))
         return true
     "#,

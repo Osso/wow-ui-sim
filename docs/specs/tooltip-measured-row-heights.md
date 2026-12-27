@@ -1,8 +1,8 @@
 # Tooltip measured row heights
 
-Retail/PTR tooltip row heights come from the row's own left FontString, not from a
+On all clients but Wrath, tooltip row heights come from the row's own left FontString, not from a
 fixed font-size pair or a universal line-height multiplier. Source:
-`src/iced_app/tooltip.rs` (`measure_native_tooltip`, `native_line_font`) and
+`src/tooltip_measure.rs` (`measure_native_tooltip`, `native_line_font`) and
 `src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` (row FontString
 creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
 12.1.5.70688.
@@ -82,9 +82,8 @@ creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
 - [ ] Builds without glyph measurement use the estimated glyph height in
       `sizing.rs`, not FontString measurement.
   Classification: (c) outside this Retail/Forever GUI runtime lane. `sizing.rs` contains the estimator, but this lane's test targets use glyph-enabled builds; the no-GUI integration target also fails to compile because unrelated existing GUI-only tests lack guards. No behavior change is made here.
-- [ ] WM63 L23 is Retail-only evidence; Wrath, Mists, Era, Anniversary and
-      WowForever keep their legacy sizing path.
-  Classification: (c) preservation only; this lane does not change other-profile sizing.
+- [ ] WM63 L23 is Retail-only evidence. Forever, Mists, Era and Anniversary follow it
+      (**INFERRED**); Wrath keeps its own row heights.
 
 See [tooltip item use line](tooltip-item-use-line.md) for the Retail `Use:`
 row that UI-fix-84 adds to the ordinary item producer.

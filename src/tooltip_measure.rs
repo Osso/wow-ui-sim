@@ -25,9 +25,6 @@ pub const TOOLTIP_PADDING_V: f32 = 12.0;
 pub const TOOLTIP_LINE_SPACING: f32 = 2.0;
 pub const TOOLTIP_HEADER_FONT_SIZE: f32 = 14.0;
 pub const TOOLTIP_BODY_FONT_SIZE: f32 = 12.0;
-const DOUBLE_LINE_GAP: f32 = 20.0;
-// Local UI value, clean-room wow-tooltip-units-12340-facts.md, revision0e4e9fe0.
-const WRATH_DOUBLE_LINE_GAP: f32 = 38.400002;
 pub const TOOLTIP_CENTER_OVERLAP: f32 = 4.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -59,8 +56,8 @@ pub fn tooltip_face(size: f32, rule: LineRule) -> TextFace<'static> {
 
 /// Measure a tooltip's required width and height from its lines.
 ///
-/// Two-pass approach: first determine width from non-wrapping lines,
-/// then measure wrapped lines' heights against that width.
+/// First select the content width, then measure the heights of the wrapped lines against
+/// that width.
 pub fn measure_tooltip(
     state: &mut SimState,
     id: u64,
@@ -69,61 +66,23 @@ pub fn measure_tooltip(
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         return wrath::measure_tooltip(state, id, font_system);
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
-        return measure_native_tooltip(state, id, font_system);
-    }
-    let rule = tooltip_line_rule(state, id);
-    let td = match state.tooltips.get(&id) {
-        Some(td) => td,
-        None => return (0.0, 0.0),
-    };
+    measure_native_tooltip(state, id, font_system)
+}
 
-    let line_spacing = td.line_spacing.unwrap_or(TOOLTIP_LINE_SPACING);
-
-    // Pass 1: determine content width from non-wrapping lines.
-    let content_width = measure_tooltip_content_width(td, &state.widgets, font_system, rule);
-
-    // Pass 2: sum line heights, using text measurement for wrapped lines.
-    let mut total_height: f32 = 0.0;
-    for (i, line) in td.lines.iter().enumerate() {
-        let native = matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-        );
-        if native && td.left_line_is_hidden(&state.widgets, i) {
-            continue;
+/// Size tooltip `id` to its rows and place the row FontStrings. Only changed values are written.
+pub fn lay_out_tooltip(state: &mut SimState, id: u64, font_system: &mut WowFontSystem) {
+    let (width, height) = measure_tooltip(state, id, font_system);
+    let unchanged = |frame: &crate::widget::Frame| frame.width == width && frame.height == height;
+    if !state.widgets.get(id).is_none_or(unchanged) {
+        if let Some(frame) = state.widgets.get_mut_visual(id) {
+            frame.width = width;
+            frame.height = height;
         }
-        let font_size = tooltip_line_font_size(i);
-        let line_height = if line.wrap && !line.left_text.is_empty() {
-            let face = tooltip_face(font_size, rule);
-            font_system.measure_markup_height(&line.left_text, &face, Some(content_width), 0.0)
-        } else {
-            let texts = (line.left_text.as_str(), line.right_text.as_deref());
-            legacy_line_height(font_system, texts, &tooltip_face(font_size, rule))
-        };
-        if (native && total_height > 0.0) || (!native && i > 0) {
-            total_height += line_spacing;
-        }
-        total_height += line_height;
+        state.widgets.mark_rect_dirty(id);
     }
-
-    let (horizontal_padding, vertical_padding) = if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
-        td.native_outer_padding()
-    } else {
-        let insets = tooltip_text_insets();
-        (insets.left + insets.right, insets.top + insets.bottom)
-    };
-    (
-        content_width + horizontal_padding,
-        total_height + vertical_padding,
-    )
+    if crate::lua_api::tooltip::rows_have_geometry() {
+        crate::lua_api::frame::methods::widgets::anchor_tooltip_lines(state, id, width);
+    }
 }
 
 fn measure_native_tooltip(state: &mut SimState, id: u64, fonts: &mut WowFontSystem) -> (f32, f32) {
@@ -134,7 +93,7 @@ fn measure_native_tooltip(state: &mut SimState, id: u64, fonts: &mut WowFontSyst
     let mut reservations: Vec<_> = td
         .lines
         .iter()
-        .map(|line| attachment_width_groups(line.attachments()))
+        .map(|line| attachment_width_groups(&line.attachments))
         .collect();
     let rows = native_tooltip_width_rows(state, &td, &reservations, fonts);
     let wrap_fonts = native_tooltip_wrap_fonts(state, &td);
@@ -168,15 +127,11 @@ fn native_tooltip_width_rows(
     reservations: &[crate::lua_api::tooltip::TooltipRowReservation],
     fonts: &mut WowFontSystem,
 ) -> Vec<crate::lua_api::tooltip::TooltipWidthRow> {
-    td.lines
-        .iter()
-        .enumerate()
-        .map(|(index, line)| crate::lua_api::tooltip::TooltipWidthRow {
-            reserved: line.inset + reservations[index].width(),
-            left: native_line_width(state, td, index, false, &line.left_text, fonts),
-            right: line.right_text.as_deref().map_or(0.0, |text| {
-                native_line_width(state, td, index, true, text, fonts)
-            }),
+    (0..td.lines.len())
+        .map(|index| crate::lua_api::tooltip::TooltipWidthRow {
+            reserved: td.reserved_width(&state.widgets, index, &reservations[index]),
+            left: native_line_width(state, td, index, false, fonts),
+            right: native_line_width(state, td, index, true, fonts),
             hidden: td.left_line_is_hidden(&state.widgets, index),
         })
         .collect()
@@ -196,7 +151,13 @@ fn native_tooltip_wrap_texts(
     td: &crate::lua_api::tooltip::TooltipData,
 ) -> Vec<String> {
     (0..td.lines.len())
-        .map(|index| native_line_text(state, td, index, false, &td.lines[index].left_text))
+        .map(|index| {
+            tooltip_visible_text(
+                td.row(&state.widgets, index, false)
+                    .text
+                    .unwrap_or_default(),
+            )
+        })
         .collect()
 }
 
@@ -241,17 +202,19 @@ fn measure_native_tooltip_row(
     reservation: &mut crate::lua_api::tooltip::TooltipRowReservation,
 ) -> Option<f32> {
     let wrapped = td.row_wraps(index);
-    let wrap_width = (width - row.reserved).max(0.0);
+    // The offset and the images make the text narrower also on the Classic clients, where
+    // they add no width (clean room answer 337, Q1 and Q4).
+    let wrap_width = (width - line.inset - reservation.width()).max(0.0);
     if wrapped {
         set_native_tooltip_wrap_width(state, td, index, wrap_width);
     }
     if row.hidden {
         return None;
     }
-    let measured = measure_native_left_text(state, td, line, index, wrapped, wrap_width, fonts);
+    let measured = measure_native_left_text(state, td, index, wrapped, wrap_width, fonts);
     reservation.left_text_size = Some([wrap_width, measured]);
     let right = native_right_text_height(state, td, index, fonts);
-    let (top, bottom) = attachment_overflow(line.attachments(), measured, right);
+    let (top, bottom) = attachment_overflow(&line.attachments, measured, right);
     reservation.top = top;
     reservation.bottom = bottom;
     Some(measured + top + bottom)
@@ -263,26 +226,33 @@ fn set_native_tooltip_wrap_width(
     index: usize,
     wrap_width: f32,
 ) {
-    if let Some(line_id) = td.left_line_ids.get(index).copied() {
-        if let Some(frame) = state.widgets.get_mut_visual(line_id) {
-            frame.width = wrap_width;
-            frame.width_is_text_auto = false;
-        }
-        state.widgets.mark_rect_dirty(line_id);
+    let is_set = |line: &crate::widget::Frame| line.width == wrap_width && !line.width_is_text_auto;
+    let Some(line_id) = td.left_line_ids.get(index).copied() else {
+        return;
+    };
+    if state.widgets.get(line_id).is_none_or(is_set) {
+        return;
     }
+    if let Some(frame) = state.widgets.get_mut_visual(line_id) {
+        frame.width = wrap_width;
+        frame.width_is_text_auto = false;
+    }
+    state.widgets.mark_rect_dirty(line_id);
 }
 
 fn measure_native_left_text(
     state: &mut SimState,
     td: &crate::lua_api::tooltip::TooltipData,
-    line: &crate::lua_api::tooltip::TooltipLine,
     index: usize,
     wrapped: bool,
     wrap_width: f32,
     fonts: &mut WowFontSystem,
 ) -> f32 {
     let font = native_line_font(state, td, index, false);
-    let text = native_line_markup(state, td, index, false, &line.left_text);
+    let text = td
+        .row(&state.widgets, index, false)
+        .text
+        .unwrap_or_default();
     let measured = fonts.measure_markup_height(
         text,
         &font.face(),
@@ -299,13 +269,18 @@ fn update_native_tooltip_line_height(
     index: usize,
     measured: f32,
 ) {
-    if let Some(line_id) = td.left_line_ids.get(index).copied() {
-        if let Some(frame) = state.widgets.get_mut_visual(line_id) {
-            frame.height = measured;
-            frame.height_is_text_auto = true;
-        }
-        state.widgets.mark_rect_dirty(line_id);
+    let is_set = |line: &crate::widget::Frame| line.height == measured && line.height_is_text_auto;
+    let Some(line_id) = td.left_line_ids.get(index).copied() else {
+        return;
+    };
+    if state.widgets.get(line_id).is_none_or(is_set) {
+        return;
     }
+    if let Some(frame) = state.widgets.get_mut_visual(line_id) {
+        frame.height = measured;
+        frame.height_is_text_auto = true;
+    }
+    state.widgets.mark_rect_dirty(line_id);
 }
 
 /// Measured height of a row's right text, used only by right-region
@@ -318,17 +293,17 @@ fn native_right_text_height(
 ) -> f32 {
     let line = &td.lines[index];
     let selects_right = line
-        .attachments()
+        .attachments
         .iter()
         .any(|attachment| attachment.region == TOOLTIP_TEXTURE_REGION_RIGHT);
-    let Some(right_text) = line.right_text.as_deref().filter(|_| selects_right) else {
+    let right = td.row(&state.widgets, index, true);
+    let Some(text) = right.text.filter(|_| selects_right) else {
         return 0.0;
     };
     if td.right_line_is_hidden(&state.widgets, index) {
         return 0.0;
     }
     let font = native_line_font(state, td, index, true);
-    let text = native_line_markup(state, td, index, true, right_text);
     fonts.measure_markup_height(text, &font.face(), None, font.spacing) * font.scale
 }
 
@@ -385,151 +360,29 @@ fn native_line_font(
         })
 }
 
-fn native_line_text(
-    state: &SimState,
-    td: &crate::lua_api::tooltip::TooltipData,
-    index: usize,
-    right: bool,
-    fallback: &str,
-) -> String {
-    tooltip_visible_text(native_line_markup(state, td, index, right, fallback))
-}
-
-/// The line's text with its escapes, from its FontString when it has one.
-fn native_line_markup<'a>(
-    state: &'a SimState,
-    td: &crate::lua_api::tooltip::TooltipData,
-    index: usize,
-    right: bool,
-    fallback: &'a str,
-) -> &'a str {
-    let ids = if right {
-        &td.right_line_ids
-    } else {
-        &td.left_line_ids
-    };
-    ids.get(index)
-        .and_then(|id| state.widgets.get(*id))
-        .and_then(|frame| frame.text.as_deref())
-        .unwrap_or(fallback)
-}
-
 fn native_line_width(
     state: &SimState,
     td: &crate::lua_api::tooltip::TooltipData,
     index: usize,
     right: bool,
-    text: &str,
     fonts: &mut WowFontSystem,
 ) -> f32 {
-    if if right {
-        td.right_line_is_hidden(&state.widgets, index)
-    } else {
-        td.left_line_is_hidden(&state.widgets, index)
-    } {
-        return 0.0;
-    }
     let font = native_line_font(state, td, index, right);
-    let text = native_line_markup(state, td, index, right, text);
+    let text = td.width_text(&state.widgets, index, right);
     fonts.measure_markup_width(text, &font.face()) * font.scale
 }
 
+/// The space between two columns that both show text. A row with one column has none
+/// (clean room answer 336; Wrath AddDoubleLine shows each column only for nonempty text).
 pub fn tooltip_column_gap(left: &str, right: Option<&str>, effective_scale: f32) -> f32 {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        return DOUBLE_LINE_GAP;
-    }
-    // Wrath AddDoubleLine shows each column only for nonempty text.
     if left.is_empty() || right.is_none_or(str::is_empty) {
         0.0
     } else {
-        WRATH_DOUBLE_LINE_GAP * effective_scale
+        crate::lua_api::tooltip::COLUMN_GAP * effective_scale
     }
 }
 
-/// Measure the content width from non-wrapping tooltip lines.
-/// Wrapping lines don't contribute to width — they wrap within it.
-pub fn measure_tooltip_content_width(
-    td: &crate::lua_api::tooltip::TooltipData,
-    widgets: &crate::widget::WidgetRegistry,
-    font_system: &mut WowFontSystem,
-    rule: LineRule,
-) -> f32 {
-    let mut max_width: f32 = td.min_width;
-    let mut wrapped_only_max_width: f32 = 0.0;
-    let mut measured_non_wrapped_line = false;
-    if tooltip_has_wrapped_lines(td) {
-        max_width = max_width.max(tooltip_wrapped_min_width(td));
-    }
-    for (i, line) in td.lines.iter().enumerate() {
-        let face = tooltip_face(tooltip_line_font_size(i), rule);
-        let native = matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-        );
-        let left_w = if native && td.left_line_is_hidden(widgets, i) {
-            0.0
-        } else {
-            font_system.measure_markup_width(&line.left_text, &face)
-        };
-        let right_w = if native && td.right_line_is_hidden(widgets, i) {
-            0.0
-        } else {
-            line.right_text
-                .as_ref()
-                .map(|t| font_system.measure_markup_width(t, &face))
-                .unwrap_or(0.0)
-        };
-        let line_width = if right_w > 0.0 {
-            left_w
-                + right_w
-                + if native && left_w == 0.0 {
-                    0.0
-                } else {
-                    td.double_column_reservation(line)
-                }
-        } else {
-            left_w
-        };
-        let has_width_text =
-            tooltip_line_has_width_text(line) && (!native || left_w > 0.0 || right_w > 0.0);
-        if line.wrap && td.shrink_to_fit_wrapped {
-            if has_width_text {
-                wrapped_only_max_width = wrapped_only_max_width.max(line_width);
-            }
-            continue;
-        }
-        if !has_width_text {
-            continue;
-        }
-        measured_non_wrapped_line = true;
-        max_width = max_width.max(line_width);
-    }
-    if !measured_non_wrapped_line {
-        max_width = max_width.max(wrapped_only_max_width);
-    }
-    max_width
-}
-
-fn tooltip_wrapped_min_width(td: &crate::lua_api::tooltip::TooltipData) -> f32 {
-    td.custom_word_wrap_min_width
-        .or(td.data_word_wrap_min_width)
-        .unwrap_or(0.0)
-}
-
-fn tooltip_has_wrapped_lines(td: &crate::lua_api::tooltip::TooltipData) -> bool {
-    td.lines.iter().any(|line| line.wrap)
-}
-
-fn tooltip_line_has_width_text(line: &crate::lua_api::tooltip::TooltipLine) -> bool {
-    !tooltip_visible_text(&line.left_text).trim().is_empty()
-        || line
-            .right_text
-            .as_ref()
-            .is_some_and(|text| !tooltip_visible_text(text).trim().is_empty())
-}
-
-/// Height of an unwrapped legacy tooltip line: one line of the font, or more
+/// Height of an unwrapped tooltip line on Wrath: one line of the font, or more
 /// when an inline icon on either side is taller.
 pub fn legacy_line_height(
     font_system: &mut WowFontSystem,

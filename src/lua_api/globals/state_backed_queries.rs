@@ -470,6 +470,8 @@ fn roll_on_loot(state: &mut LuaState) -> LuaResult<u32> {
         sim.last_loot_roll_choice = Some(roll_type);
     }
     dispatch_event_now(state, "CANCEL_LOOT_ROLL", &[Val::Num(roll_id as f64)])?;
+    #[cfg(classic_client_api)]
+    crate::c_api::classic_loot_history::publish_choice(state, roll_id, roll_type)?;
     Ok(0)
 }
 

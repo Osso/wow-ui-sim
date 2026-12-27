@@ -634,7 +634,7 @@ impl App {
         };
         for idx in changed {
             let unit_id = format!("party{idx}");
-            let _ = env.fire_event_with_args("UNIT_HEALTH", &[env.lua_string(&unit_id)]);
+            let _ = env.announce_unit_health(&unit_id);
         }
     }
 

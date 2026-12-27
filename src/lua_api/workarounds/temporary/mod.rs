@@ -146,7 +146,7 @@ pub(crate) mod layout_dirty_bridge;
 pub(crate) mod legacy_action_bar_globals;
 pub(crate) mod legacy_container_globals;
 pub(crate) mod legacy_spell_globals;
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod legacy_store_ui;
 pub(crate) mod legacy_talent_skill_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -210,11 +210,7 @@ pub(crate) mod quest_objective_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
 pub(crate) mod restricted_actions_protected;
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+#[cfg(not(scenario_api))]
 pub(crate) mod scenario_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod scripted_animation_effect_defaults;

@@ -355,7 +355,7 @@ fn inline_text_runs<'a>(
         .iter()
         .map(|segment| InlineTextRun {
             text: &segment.text,
-            color: color_with_alpha(&segment.color, layout.alpha),
+            color: color_with_alpha(segment_color(f, segment), layout.alpha),
         })
         .collect()
 }
@@ -383,7 +383,7 @@ fn inline_text_request<'a>(
         shadow_color: shadow,
         shadow_offset: f.shadow_offset,
         outline: f.font_outline,
-        alpha: layout.alpha,
+        alpha: layout.alpha * f.text_color.a,
         indent: indent_in_units(f.indented_word_wrap, raster_scale),
     }
 }
@@ -448,9 +448,16 @@ fn emit_widget_text_segment_quads(
 fn segment_chunks(
     f: &wow_ui_sim::widget::Frame,
 ) -> impl Iterator<Item = (&wow_ui_sim::widget::Color, &str)> {
-    f.text_segments
-        .iter()
-        .flat_map(|segment| text_chunks(&segment.text).map(move |chunk| (&segment.color, chunk)))
+    f.text_segments.iter().flat_map(move |segment| {
+        text_chunks(&segment.text).map(move |chunk| (segment_color(f, segment), chunk))
+    })
+}
+
+fn segment_color<'a>(
+    f: &'a wow_ui_sim::widget::Frame,
+    segment: &'a wow_ui_sim::widget::TextSegment,
+) -> &'a wow_ui_sim::widget::Color {
+    segment.color.as_ref().unwrap_or(&f.text_color)
 }
 
 fn starts_new_segment_line(

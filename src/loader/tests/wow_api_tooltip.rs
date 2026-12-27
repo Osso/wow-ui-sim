@@ -30,6 +30,8 @@ fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
     );
 }
 
+// Era and Anniversary do not have `C_TooltipInfo.GetTraitEntry`.
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
     let env = WowLuaEnv::new().unwrap();
@@ -45,8 +47,13 @@ fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
             local entryID
             for _, nodeID in ipairs(nodeIDs) do
                 local nodeInfo = C_Traits.GetNodeInfo(1, nodeID)
-                if nodeInfo and nodeInfo.entryIDs and nodeInfo.entryIDs[1] then
-                    entryID = nodeInfo.entryIDs[1]
+                local candidate = nodeInfo and nodeInfo.entryIDs and nodeInfo.entryIDs[1]
+                local entry = candidate and C_Traits.GetEntryInfo(1, candidate)
+                local definition = entry and entry.definitionID
+                    and C_Traits.GetDefinitionInfo(entry.definitionID)
+                -- The older clients do not have each spell of the Retail tree.
+                if definition and definition.spellID and C_Spell.GetSpellInfo(definition.spellID) then
+                    entryID = candidate
                     break
                 end
             end

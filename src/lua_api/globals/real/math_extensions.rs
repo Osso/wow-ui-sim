@@ -82,11 +82,10 @@ fn number(state: &LuaState, index: i32, usage: &str) -> LuaResult<f64> {
     }
 }
 
+/// The reader of `sign` and `wrap` (answer 350).
 fn range_number(state: &LuaState, index: i32, usage: &str) -> LuaResult<f64> {
-    let number = coerce_number(state, stack_val(state, index));
-    // Forever's finitenumber rejects non-finite values; Retail's nominalfinitenumber does not.
-    number
-        .filter(|value| ACTIVE != ClientProfile::WowForever || value.is_finite())
+    coerce_number(state, stack_val(state, index))
+        .filter(|value| value.is_finite())
         .ok_or_else(|| detailed_usage_error(state, index, "must be a finite number", usage))
 }
 

@@ -1,15 +1,15 @@
 //! WM102 group selection with explicitly supplied, already-resolved currency inputs.
 use std::collections::{HashMap, HashSet};
 
+use super::helpers::bad_argument;
+use super::number_argument::{NumberKind, checked_number, passed_arguments, read_usage_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{
-    borrow_state, call_function_state, create_table, table_set, table_set_num,
-};
+use crate::lua_api::methods::{borrow_state, create_table, table_set, table_set_num};
 use crate::lua_bridge::stack_val;
-use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+const FUNCTION: &str = "GetGroupCurrencyInfo";
 const USAGE: &str =
     "Usage: local groupCurrencyInfos = C_Traits.GetGroupCurrencyInfo(configID, groupIDs)";
 
@@ -65,54 +65,29 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-fn read_signed_selector(state: &mut LuaState, value: Val) -> LuaResult<i32> {
-    let value = rilua::table_security::unwrap_secret(state, value)?;
-    let number = match value {
-        Val::Num(number) => number,
-        Val::Str(_) => {
-            // Use the VM's numeric-string grammar without consulting an
-            // addon-replaceable global tonumber function.
-            let converter = Val::Function(state.gc.alloc_closure(Closure::Rust(RustClosure::new(
-                rilua::stdlib::base::lua_tonumber,
-                "trait_group_currency_number",
-            ))));
-            let Val::Num(number) = call_function_state(state, converter, &[value])? else {
-                return Err(rilua::runtime_error(USAGE));
-            };
-            number
-        }
-        _ => return Err(rilua::runtime_error(USAGE)),
-    };
-    if !number.is_finite() || !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
-        return Err(rilua::runtime_error(format!(
-            "{USAGE} - outside of expected range -2147483648 to 2147483647"
-        )));
-    }
-    Ok(number.trunc() as i32)
-}
-
-fn read_group_ids(state: &mut LuaState) -> LuaResult<Vec<i32>> {
+fn read_group_ids(state: &LuaState) -> LuaResult<Vec<i32>> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
     let Val::Table(table_ref) = value else {
-        return Err(rilua::runtime_error(USAGE));
+        return Err(bad_argument(2, FUNCTION, USAGE));
     };
-    let length = state
+    let element_argument = passed_arguments(state) + 1;
+    let groups = state
         .gc
         .tables
         .get(table_ref)
-        .ok_or_else(|| rilua::runtime_error("GetGroupCurrencyInfo: invalid group array"))?
-        .len(&state.gc.string_arena);
-    (1..=length)
-        .map(|index| {
-            let value = state
-                .gc
-                .tables
-                .get(table_ref)
-                .ok_or_else(|| rilua::runtime_error("GetGroupCurrencyInfo: invalid group array"))?
-                .get_int(index as i64);
-            read_signed_selector(state, value)
-        })
+        .ok_or_else(|| rilua::runtime_error("GetGroupCurrencyInfo: invalid group array"))?;
+    (1..=groups.len(&state.gc.string_arena))
+        .map(|index| read_group_id(state, groups.get_int(index as i64), element_argument))
         .collect()
+}
+
+/// An element has the text of the signed reader (VERIFIED on PTR and Forever, answer 350). Its
+/// argument number is the one after the passed arguments (INFERRED).
+fn read_group_id(state: &LuaState, value: Val, argument: i32) -> LuaResult<i32> {
+    let value = rilua::table_security::unwrap_secret(state, value)?;
+    checked_number(state, value, NumberKind::Int32, USAGE)
+        .map(|number| number.trunc() as i32)
+        .map_err(|reason| bad_argument(argument, FUNCTION, &reason))
 }
 
 /// INFERRED WM102 public seam: native empty output publishes one empty array.
@@ -242,7 +217,7 @@ fn publish_groups(state: &mut LuaState, groups: &[GroupSnapshot]) -> Val {
 }
 
 fn get_group_currency_info(state: &mut LuaState) -> LuaResult<u32> {
-    let config = read_signed_selector(state, stack_val(state, 1))?;
+    let config = read_usage_number(state, 1, NumberKind::Int32, USAGE)?.trunc() as i32;
     let groups = read_group_ids(state)?;
     let snapshots = collect_snapshots(
         &borrow_state(state)?.talents.forever.group_currency,

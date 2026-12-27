@@ -1114,7 +1114,12 @@ fn format_global_string(
     args: &[Val],
 ) -> LuaResult<String> {
     let format = global_string_or_fallback(state, key, fallback);
-    let format_val = create_string(state, &format);
+    format_text(state, &format, args)
+}
+
+/// `string.format` of `format`, which can have positional specifiers.
+pub(crate) fn format_text(state: &mut LuaState, format: &str, args: &[Val]) -> LuaResult<String> {
+    let format_val = create_string(state, format);
     let globals = Val::Table(state.global);
     let string_table = table_get(state, globals, "string");
     let format_fn = table_get(state, string_table, "format");

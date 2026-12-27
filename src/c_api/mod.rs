@@ -94,6 +94,8 @@ pub(crate) mod c_tooltip_info_weekly;
 pub mod chr_select_screen_data;
 pub(crate) mod class_catalog;
 pub(crate) mod classic_bag_slots;
+#[cfg(classic_client_api)]
+pub(crate) mod classic_loot_history;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_startup_data;
 pub(crate) mod collections_availability;
@@ -203,6 +205,7 @@ pub mod c_artifact_ui;
 pub(crate) mod c_assisted_combat_action;
 #[cfg(feature = "aura-containers")]
 pub mod c_aura_container_util;
+pub mod c_auth_challenge;
 pub mod c_auto_complete;
 pub mod c_azerite_empowered_item;
 pub mod c_azerite_essence;
@@ -517,8 +520,6 @@ pub mod c_recent_allies;
 pub mod c_report_system;
 pub mod c_reputation;
 pub(crate) mod c_roleset;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) mod c_scenario_bonus;
 pub mod c_scenario_info;
 pub mod c_secrets;
 pub mod c_settings_util;
@@ -872,6 +873,7 @@ mod voice_provider_enum;
 
 pub(crate) mod c_tts_settings;
 pub(crate) mod helpers;
+pub(crate) mod number_argument;
 mod secure_publication;
 mod secure_publication_data;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -880,9 +882,7 @@ pub(crate) use helpers::bad_argument;
 pub(crate) use helpers::read_untainted_signed32_argument;
 pub(crate) use helpers::{parse_numeric_string, read_untainted_signed32};
 #[cfg(feature = "retail-12-1-5")]
-pub(crate) use helpers::{
-    read_untainted_string_argument, read_untainted_truthy_argument, read_untainted_value,
-};
+pub(crate) use helpers::{read_untainted_string_argument, read_untainted_truthy_argument};
 #[cfg(feature = "retail-12-0-0")]
 mod patch_retired_members;
 #[cfg(feature = "retail-12-0-0")]
@@ -960,6 +960,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     c_loot::register(state)?;
     c_mail::register(state)?;
     c_loot_history::register_c_loot_history(state)?;
+    #[cfg(classic_client_api)]
+    classic_loot_history::register(state)?;
     c_date_and_time::register(state)?;
     register_chat_utility_tables(state)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

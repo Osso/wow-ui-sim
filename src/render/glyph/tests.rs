@@ -199,6 +199,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
             &mut glyphs,
             PreparedBufferTextRequest {
                 buffer: &shaped.head,
+                marked_text: "",
                 bounds,
                 spacing: 0.0,
                 rule,

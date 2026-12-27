@@ -212,3 +212,48 @@ fn is_auctionable_wow_token_false_for_nil() {
         .unwrap();
     assert!(!ok);
 }
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn is_consumable_wow_token_only_for_the_item_id() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local check = C_WowTokenPublic.IsConsumableWowToken
+            assert(check(122284) == true and check("122284") == true)
+            for _, item in ipairs({122270, "item:122284", "|Hitem:122284|h[x]|h", "", true, {}}) do
+                assert(check(item) == false, tostring(item))
+            end
+            assert(check(nil) == false and check() == false)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn redemption_types_follow_the_server_mask_and_need_secure_code() {
+    let env = WowLuaEnv::new().unwrap();
+    for (mask, expected) in [
+        (0, (false, false)),
+        (1, (true, false)),
+        (2, (false, true)),
+        (3, (true, true)),
+    ] {
+        env.state().borrow_mut().wow_token.secure.redemption_types = mask;
+        let types: (bool, bool) = env
+            .eval("return C_WowTokenSecure.GetValidRedemptionTypes()")
+            .unwrap();
+        assert_eq!(types, expected, "mask {mask}");
+    }
+    let tainted_results: i32 = env
+        .eval(
+            r##"
+            debug.setstacktaint("TestAddon")
+            return select("#", C_WowTokenSecure.GetValidRedemptionTypes())
+            "##,
+        )
+        .unwrap();
+    assert_eq!(tainted_results, 0);
+}

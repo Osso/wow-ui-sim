@@ -39,13 +39,15 @@ fn supply_appearances(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn get_modified_appearances(state: &mut LuaState) -> LuaResult<u32> {
-    let spell = u32::from_stack(state, 1)?;
-    let ids = borrow_state(state)?
-        .spell_presentation
-        .appearances
-        .get(&spell)
-        .cloned()
-        .unwrap_or_default();
+    const NAME: &str = "GetItemModifiedAppearancesApplied";
+    const USAGE: &str = "Usage: local itemModifiedAppearanceIDs = C_Spell.GetItemModifiedAppearancesApplied(spellID)";
+    let spell = super::read_plain_spell_id(state, NAME, USAGE)?;
+    let ids = {
+        let sim = borrow_state(state)?;
+        spell
+            .and_then(|spell| sim.spell_presentation.appearances.get(&spell).cloned())
+            .unwrap_or_default()
+    };
     let result = create_table(state);
     state.push(result);
     for (index, id) in ids.into_iter().enumerate() {

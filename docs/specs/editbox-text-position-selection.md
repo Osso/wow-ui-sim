@@ -57,6 +57,7 @@ The error fixture installs a separate XML intrinsic precall, preserving normal h
 ## Known deviations
 
 - VERIFIED on Retail, PTR, Forever and Mists (answer 332): the client sends nothing when the outermost Lua call returns; the frame update sends both events. The simulator sends them at that return on all clients but Wrath, so the drawn text also changes there.
+- A tick (`A_Admin.AdvanceTime`) or a file load that the outermost script calls directly is such a boundary too: both events come before that call returns. Inside a handler, a hook or `pcall` it is not.
 - A box without a layout rectangle, or without a font, gets the text change without a cursor event.
 - A handler that changes the text of a box gets the next events at the same boundary; the client sends them in its next pass.
 

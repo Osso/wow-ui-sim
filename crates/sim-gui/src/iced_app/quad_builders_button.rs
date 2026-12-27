@@ -566,6 +566,7 @@ fn editbox_text_request<'a>(
     let shadow_color = (f.shadow_color.a > 0.0).then(|| color_with_alpha(&f.shadow_color, alpha));
     Some(PreparedBufferTextRequest {
         buffer,
+        marked_text: input.text.as_deref().unwrap_or_default(),
         bounds: text_bounds,
         spacing: settings.spacing,
         rule: settings.rule,

@@ -212,8 +212,11 @@ mod current {
                 false,
             );
         }
+        env.state()
+            .borrow_mut()
+            .spell_loss_of_control
+            .insert(u32::MAX, record(SECOND));
         for selector in [
-            "4294967296",
             "nil",
             "false",
             "{}",
@@ -221,6 +224,8 @@ mod current {
             "-1",
             "0/0",
             "math.huge",
+            "4294967295",
+            "4294967296",
             "'not-a-spell'",
             "0",
         ] {

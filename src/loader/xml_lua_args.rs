@@ -45,7 +45,10 @@ impl XmlLuaArgs {
     }
 
     pub fn bind_vector_graphics_creator(&mut self) -> String {
-        self.bind_native_function("__createVectorGraphics", regions::create_vector_graphics)
+        self.bind_native_function(
+            "__createVectorGraphics",
+            regions::create_vector_graphics_for_xml,
+        )
     }
 
     /// Bind the function behind a public special-texture getter or setter.
@@ -71,6 +74,14 @@ impl XmlLuaArgs {
         self.bind_native_function(
             "__setSmoothScaling",
             crate::lua_api::frame::methods::text_attribute_event::set_smooth_scaling,
+        )
+    }
+
+    /// The setter of XML `bytes` on a FontString, which has no Lua method.
+    pub fn bind_text_byte_limit_setter(&mut self) -> String {
+        self.bind_native_function(
+            "__setTextByteLimit",
+            crate::lua_api::frame::methods::text_attribute_event::set_text_byte_limit,
         )
     }
 

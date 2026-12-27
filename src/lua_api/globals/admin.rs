@@ -143,6 +143,7 @@ fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::region::register_admin(builder)?;
     let builder = super::real::web_ticket::register_admin(builder)?;
     let builder = crate::c_api::c_character_services::register_admin(builder)?;
+    let builder = crate::c_api::c_auth_challenge::register_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
     let builder = crate::c_api::c_character_creation::register_allied_requirements_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
@@ -2044,6 +2045,7 @@ pub(super) fn dispatch_health_events(
     unit: &str,
     max_changed: bool,
 ) -> LuaResult<()> {
+    crate::lua_api::frame::methods::widgets::update_health_bars(state, unit)?;
     let unit = crate::lua_api::methods::create_string(state, unit);
     let events = ["UNIT_HEALTH", "UNIT_MAXHEALTH"];
     dispatch_events_with(state, &events[..1 + usize::from(max_changed)], &[unit])

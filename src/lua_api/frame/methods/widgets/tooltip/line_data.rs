@@ -3,21 +3,38 @@
 use super::super::shared::{opt_f32, opt_string, val_to_bool, val_to_f64};
 use super::content::fire_tooltip_script;
 use super::line_frames::{
-    line_color_segments, normal_font_color, sync_tooltip_line_frame, table_array_get,
+    find_existing_tooltip_line_id, line_color_segments, normal_font_color, sync_tooltip_line_frame,
+    table_array_get, write_left_row_text,
 };
 use super::sizing::{refresh_tooltip_geometry, size_tooltip_on_native_trigger};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, ensure_not_fully_locked_down,
     frame_id_from_stack, frame_id_from_stack_unrestricted, frame_ref, table_get, val_to_string,
 };
-use crate::lua_api::tooltip::{TooltipLine, TooltipTextSegment, inferred};
+use crate::lua_api::tooltip::{TooltipLine, inferred, rows_have_geometry};
 use crate::lua_bridge::{IntoStack, stack_val};
-use crate::widget::WidgetType;
+use crate::widget::{TextSegment, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    clear_tooltip(state, id)?;
+    Ok(0)
+}
+
+/// Hides the health bar, removes the rows and the content, then runs `OnTooltipCleared` if there
+/// were rows. VERIFIED on Retail (cleanroom-187), Mists and Forever (clean room answer 343).
+pub(super) fn clear_tooltip(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    super::health_bar::hide_health_bar(state, id)?;
+    if clear_rows(state, id)? {
+        fire_tooltip_script(state, id, "OnTooltipCleared");
+    }
+    Ok(())
+}
+
+/// Returns whether the tooltip had rows.
+fn clear_rows(state: &LuaState, id: u64) -> LuaResult<bool> {
     let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
     let mut sim = borrow_state_mut(state)?;
@@ -46,15 +63,11 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     super::attachments::release_tooltip_attachments(&mut sim, id);
     if wrath {
         hide_wrath_tooltip_children(&mut sim, id, &line_ids);
-    } else if native_sizing_timing() || super::rows::rows_show_with_text() {
+    } else {
         reset_tooltip_lines(&mut sim, &line_ids);
     }
     refresh_tooltip_geometry(&mut sim, id);
-    drop(sim);
-    if had_lines || fires_cleared_when_empty() {
-        fire_tooltip_script(state, id, "OnTooltipCleared");
-    }
-    Ok(0)
+    Ok(had_lines)
 }
 
 pub(super) fn reset_tooltip_lines(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {
@@ -156,9 +169,9 @@ pub(super) fn append_rows(
         let double = line.right_text.is_some();
         let mut sim = borrow_state_mut(state)?;
         sim.tooltips.entry(id).or_default().lines.push(line);
-        invalidate_tooltip_line_layout(&mut sim, id);
         drop(sim);
-        show_reused_tooltip_line(state, id, double, line_index)?;
+        write_row_frames(state, id, line_index, double)?;
+        invalidate_tooltip_line_layout(&mut *borrow_state_mut(state)?, id);
     }
     Ok(())
 }
@@ -166,22 +179,33 @@ pub(super) fn append_rows(
 /// Register the SetText title before later rows can anchor to it.
 pub(crate) fn sync_tooltip_title(state: &mut LuaState, id: u64) -> LuaResult<()> {
     if native_sizing_timing() {
-        return show_reused_tooltip_line(state, id, false, 1);
+        return write_row_frames(state, id, 1, false);
     }
     super::rows::sync_replaced_rows(state, id)
 }
 
-fn show_reused_tooltip_line(
+/// Write the content of a row to its FontStrings. A row without right text also empties
+/// the right FontString that an earlier row left.
+pub(super) fn write_row_frames(
+    state: &mut LuaState,
+    id: u64,
+    index: usize,
+    double: bool,
+) -> LuaResult<()> {
+    show_reused_tooltip_line(state, id, false, index)?;
+    if double || find_existing_tooltip_line_id(state, id, true, index).is_some() {
+        show_reused_tooltip_line(state, id, true, index)?;
+    }
+    Ok(())
+}
+
+pub(super) fn show_reused_tooltip_line(
     state: &mut LuaState,
     id: u64,
     right: bool,
     index: usize,
 ) -> LuaResult<()> {
     let line = sync_tooltip_line_frame(state, id, right, index)?;
-    #[cfg(feature = "client-wowforever")]
-    if index == 1 && !right {
-        sync_processing_wrap_width(state, id)?;
-    }
     if native_sizing_timing()
         && let Some(line_id) = line
     {
@@ -196,20 +220,6 @@ fn show_reused_tooltip_line(
             sim.widgets.wake_deferred_roots_in_subtree(line_id);
         }
         sim.widgets.mark_rect_dirty(line_id);
-    }
-    Ok(())
-}
-
-// Original TooltipDataHandler.lua:286–305 stores data before adding its lines.
-#[cfg(feature = "client-wowforever")]
-fn sync_processing_wrap_width(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    let tooltip = frame_ref(state, id)?;
-    let info = table_get(state, tooltip, "processingInfo");
-    let data = table_get(state, info, "tooltipData");
-    if let Some(width) = super::content::tooltip_word_wrap_min_width(state, data) {
-        let mut sim = borrow_state_mut(state)?;
-        sim.tooltips.entry(id).or_default().data_word_wrap_min_width = Some(width);
-        refresh_tooltip_geometry(&mut sim, id);
     }
     Ok(())
 }
@@ -241,19 +251,20 @@ fn add_row(state: &mut LuaState, id: u64, args: RowArgs) -> LuaResult<u32> {
     let right_segments = processing_right_line_color_segments(state, id, line_index, &args);
     let is_double = args.is_double;
     push_tooltip_row(state, id, args, left_segments, right_segments)?;
-    show_reused_tooltip_line(state, id, false, line_index)?;
+    write_row_frames(state, id, line_index, is_double)?;
     set_line_secret_origin(state, id, false, line_index, left_secret)?;
     if is_double {
-        show_reused_tooltip_line(state, id, true, line_index)?;
         set_line_secret_origin(state, id, true, line_index, right_secret)?;
     }
+    invalidate_tooltip_line_layout(&mut *borrow_state_mut(state)?, id);
     Ok(0)
 }
 
-/// WM84 section 3: Retail/PTR explicit row inset, read as a float without
-/// clamping; absent means zero. Other profiles keep their argument lists.
+/// The offset of the left text, read as a float without clamping; absent means zero (WM84
+/// section 3; clean room answer 336: VERIFIED on Retail, PTR, Forever and Mists, INFERRED on Era
+/// and Anniversary).
 fn explicit_row_inset(state: &mut LuaState, index: i32) -> f32 {
-    if native_sizing_timing() {
+    if rows_have_geometry() {
         opt_f32(state, index).unwrap_or(0.0)
     } else {
         0.0
@@ -306,13 +317,8 @@ fn double_line_args(state: &mut LuaState) -> LuaResult<RowArgs> {
     let left_color = color_args(state, 4, default_color);
     let right_color = color_args(state, 7, left_color);
     let requested_wrap = val_to_bool(stack_val(state, 10));
-    let right_prevents_wrap = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Wrath
-            | crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-    ) && right_text.as_deref().is_some_and(|text| !text.is_empty());
-    let wrap = requested_wrap && !right_prevents_wrap;
+    let has_right_text = right_text.as_deref().is_some_and(|text| !text.is_empty());
+    let wrap = requested_wrap && !has_right_text;
     Ok(RowArgs {
         left_text: left_text.unwrap_or_default(),
         left_secret,
@@ -331,7 +337,7 @@ fn processing_right_line_color_segments(
     tooltip_id: u64,
     line_index: usize,
     args: &RowArgs,
-) -> Vec<TooltipTextSegment> {
+) -> Vec<TextSegment> {
     args.right_text
         .as_deref()
         .map(|text| {
@@ -352,8 +358,8 @@ fn push_tooltip_row(
     state: &mut LuaState,
     tooltip_id: u64,
     args: RowArgs,
-    left_segments: Vec<TooltipTextSegment>,
-    right_segments: Vec<TooltipTextSegment>,
+    left_segments: Vec<TextSegment>,
+    right_segments: Vec<TextSegment>,
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
@@ -366,22 +372,10 @@ fn push_tooltip_row(
         right_color: args.right_color,
         right_segments,
         wrap: args.wrap,
-        texture: None,
+        attachments: Vec::new(),
         inset,
     });
-    invalidate_tooltip_line_layout(&mut sim, tooltip_id);
     Ok(())
-}
-
-/// Retail dispatches `OnTooltipCleared` only when lines existed (cleanroom-187);
-/// PTR and Forever are INFERRED as Retail.
-fn fires_cleared_when_empty() -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Mists
-            | crate::client_profile::ClientProfile::Era
-            | crate::client_profile::ClientProfile::Anniversary
-    )
 }
 
 fn native_sizing_timing() -> bool {
@@ -432,14 +426,19 @@ fn processing_line_color_segments(
     text: &str,
     segment_key: &str,
     color: (f32, f32, f32),
-) -> Vec<TooltipTextSegment> {
+) -> Vec<TextSegment> {
     if native_sizing_timing() {
-        return super::text_markup::presentation_segments(state, text, color);
+        return super::text_markup::presentation_segments(state, text);
     }
-    let Some(line) = processing_tooltip_line(state, tooltip_id, line_index, text_key, text) else {
-        return Vec::new();
-    };
-    line_color_segments(state, line, segment_key)
+    // The data of these clients keeps the colors beside the text, not in it.
+    let supplied = processing_tooltip_line(state, tooltip_id, line_index, text_key, text)
+        .map(|line| line_color_segments(state, line, segment_key, color))
+        .unwrap_or_default();
+    if supplied.is_empty() {
+        super::text_markup::presentation_segments(state, text)
+    } else {
+        supplied
+    }
 }
 
 fn processing_tooltip_line(
@@ -550,6 +549,14 @@ pub(super) fn require_font_string_argument(
     usage: &str,
 ) -> LuaResult<u64> {
     require_tooltip_object(state, index, None, usage, WidgetType::FontString)
+}
+
+pub(super) fn require_tooltip_argument(
+    state: &LuaState,
+    index: i32,
+    usage: &str,
+) -> LuaResult<u64> {
+    require_tooltip_object(state, index, None, usage, WidgetType::GameTooltip)
 }
 
 fn require_tooltip_object(
@@ -730,6 +737,8 @@ pub(super) fn get_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+/// Each client but Wrath has four sides: the outer width has the `SetPadding` sides (clean room
+/// answer 337), and the stock `GameTooltip_CalculatePadding` reads the height side.
 pub(super) fn set_padding(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let right = val_to_f64(stack_val(state, 2)) as f32;
@@ -741,10 +750,7 @@ pub(super) fn set_padding(state: &mut LuaState) -> LuaResult<u32> {
     tooltip.anchored_left_lines = 0;
     let padding = &mut tooltip.padding;
     padding[0] = right;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
+    if rows_have_geometry() {
         padding[1] = bottom;
         if let Some(left) = left {
             padding[2] = left;
@@ -766,14 +772,7 @@ pub(super) fn get_padding(state: &mut LuaState) -> LuaResult<u32> {
         .map(|td| td.padding)
         .unwrap_or_default();
     drop(sim);
-    let count = if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
-        4
-    } else {
-        1
-    };
+    let count = if rows_have_geometry() { 4 } else { 1 };
     for side in padding.into_iter().take(count) {
         (side as f64).into_stack(state)?;
     }
@@ -787,7 +786,8 @@ pub(super) fn clear_padding(state: &mut LuaState) -> LuaResult<u32> {
         td.padding = [0.0; 4];
         td.anchored_left_lines = 0;
     }
-    size_tooltip_on_native_trigger(state, &mut sim, id);
+    // No layout: the size follows at the next one (clean room answer 340).
+    sim.widgets.mark_rect_dirty(id);
     Ok(0)
 }
 
@@ -797,10 +797,19 @@ pub(super) fn append_text(state: &mut LuaState) -> LuaResult<u32> {
         return append_native_tooltip_text(state, id);
     }
     let text = opt_string(state, 2).unwrap_or_default();
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(last) = sim.tooltips.entry(id).or_default().lines.last_mut() {
-        last.left_text.push_str(&text);
+    let last = next_tooltip_line_index(state, id).saturating_sub(2);
+    if let Some(mut line) = shown_row(state, id, last)? {
+        line.left_text.push_str(&text);
+        let segments = super::text_markup::presentation_segments(state, &line.left_text);
+        if !segments.is_empty() {
+            line.left_segments = segments;
+        } else if !line.left_segments.is_empty() {
+            // Supplied data keeps its colors beside the text.
+            line.left_segments.push(TextSegment { text, color: None });
+        }
+        store_left_row(state, id, last, line)?;
     }
+    let mut sim = borrow_state_mut(state)?;
     size_tooltip_on_native_trigger(state, &mut sim, id);
     Ok(0)
 }
@@ -814,46 +823,39 @@ fn append_native_tooltip_text(state: &mut LuaState, id: u64) -> LuaResult<u32> {
         _ => None,
     };
     let Some(suffix) = suffix else {
-        let sim = borrow_state(state)?;
-        let name = sim.widgets.get(id).and_then(|frame| frame.name.as_deref());
-        return Err(rilua::runtime_error(format!(
-            "Usage: {}:AppendText(\"text\")",
-            name.unwrap_or("GameTooltip")
-        )));
+        return Err(super::owner::usage_error(
+            state,
+            id,
+            "AppendText(\"text\")",
+        )?);
     };
-    let Some(mut first) = borrow_state(state)?
-        .tooltips
-        .get(&id)
-        .and_then(|tooltip| tooltip.lines.first())
-        .cloned()
-    else {
+    // WM95: use the pooled FontString's current text, including direct edits.
+    let Some(mut first) = shown_row(state, id, 0)? else {
         return Ok(0);
     };
     // INFERRED (clean room answer 238): a secret argument does not make line 1 secret, and a
     // secret line 1 stays secret. So the FontString keeps its `secret_text`.
-    // WM95: use the pooled FontString's current text, including direct edits.
-    {
-        let sim = borrow_state(state)?;
-        if let Some(frame) = sim.tooltips[&id]
-            .left_line_ids
-            .first()
-            .and_then(|line_id| sim.widgets.get(*line_id))
-        {
-            first.left_text = frame.text.clone().unwrap_or_default();
-        }
-    }
     first.left_text = emulate_append_text_utf8_cap(&first.left_text, &suffix);
-    first.left_segments =
-        super::text_markup::presentation_segments(state, &first.left_text, first.left_color);
-    borrow_state_mut(state)?
-        .tooltips
-        .get_mut(&id)
-        .unwrap()
-        .lines[0] = first;
-    sync_tooltip_line_frame(state, id, false, 1)?;
+    first.left_segments = super::text_markup::presentation_segments(state, &first.left_text);
+    store_left_row(state, id, 0, first)?;
     let mut sim = borrow_state_mut(state)?;
     size_tooltip_on_native_trigger(state, &mut sim, id);
     Ok(0)
+}
+
+fn shown_row(state: &LuaState, id: u64, index: usize) -> LuaResult<Option<TooltipLine>> {
+    let sim = borrow_state(state)?;
+    let tooltip = sim.tooltips.get(&id).filter(|td| index < td.lines.len());
+    Ok(tooltip.map(|td| td.shown_line(&sim.widgets, index)))
+}
+
+/// Replace the content of a row and write the text of its left FontString.
+fn store_left_row(state: &mut LuaState, id: u64, index: usize, line: TooltipLine) -> LuaResult<()> {
+    write_left_row_text(state, id, index + 1, &line)?;
+    if let Some(tooltip) = borrow_state_mut(state)?.tooltips.get_mut(&id) {
+        tooltip.lines[index] = line;
+    }
+    Ok(())
 }
 
 /// EMULATED: native WM95 caps at 255 payload bytes, even inside UTF-8.

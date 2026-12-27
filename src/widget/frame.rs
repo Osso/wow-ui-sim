@@ -263,6 +263,8 @@ pub struct FrameCold {
     pub word_wrap: bool,
     /// Maximum number of lines to display (0 = unlimited, for FontString widgets).
     pub max_lines: u32,
+    /// XML `bytes` of a FontString (0 = no limit).
+    pub text_byte_limit: u32,
     /// Text scale factor (for FontString widgets).
     pub text_scale: f64,
     pub font_string_scale_animation_mode: u8,
@@ -445,6 +447,8 @@ pub struct FrameCold {
     // --- StatusBar fields ---
     /// Current statusbar value.
     pub statusbar_value: f64,
+    /// Whether the statusbar ever got a value from XML or Lua.
+    pub statusbar_has_value: bool,
     /// StatusBar minimum value.
     pub statusbar_min: f64,
     /// StatusBar maximum value.

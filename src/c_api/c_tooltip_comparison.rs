@@ -2,8 +2,10 @@
 //! The original callback route is declared; native dispatch timing is inferred.
 
 mod model;
+mod worn;
 
 pub(crate) use model::supported_slots;
+pub(crate) use worn::{WornComparison, link_stat_changes, worn_comparison};
 
 use crate::c_api::helpers::{bad_argument, ensure_namespace, parse_numeric_string};
 use crate::c_api::item_spell::{item_guid_for_bag_slot, parse_item_guid};

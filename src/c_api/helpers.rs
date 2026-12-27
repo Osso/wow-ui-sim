@@ -1,3 +1,4 @@
+use super::number_argument::{NumberKind, number_or_reason, read_number};
 use crate::lua_bridge::{table_set_rust_fn, table_set_rust_fn_unpaired};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -18,6 +19,27 @@ pub(crate) fn parse_numeric_string(bytes: &[u8]) -> Option<f64> {
         .iter()
         .all(u8::is_ascii_whitespace)
         .then_some(number)
+}
+
+/// The table of the caller at `index`, cleared, or a new table.
+pub(crate) fn argument_table(state: &mut LuaState, index: i32) -> LuaResult<Val> {
+    let Val::Table(table_ref) = crate::lua_bridge::stack_val(state, index) else {
+        return Ok(crate::lua_api::methods::create_table(state));
+    };
+    let mut keys = Vec::new();
+    if let Some(table) = state.gc.tables.get(table_ref) {
+        let mut key = Val::Nil;
+        while let Some((next_key, _)) = table.next(key, &state.gc.string_arena)? {
+            keys.push(next_key);
+            key = next_key;
+        }
+    }
+    if let Some(table) = state.gc.tables.get_mut(table_ref) {
+        for key in keys {
+            table.raw_set(key, Val::Nil, &state.gc.string_arena)?;
+        }
+    }
+    Ok(Val::Table(table_ref))
 }
 
 /// Fields of one record of a DB2 CSV export. A quoted field keeps its quotes.
@@ -67,7 +89,7 @@ pub(crate) fn read_untainted_value(
         .map_err(|reason| bad_argument(index, function, &reason))
 }
 
-fn require_untainted_value(
+pub(super) fn require_untainted_value(
     state: &LuaState,
     index: i32,
     usage: &str,
@@ -85,16 +107,15 @@ fn require_untainted_value(
     Ok((value, marked))
 }
 
-/// Read one required, untainted value using the shared argument-error format.
-/// The signed-32 and truthiness converters use this same absence and access path.
+/// Read one required, untainted signed 32-bit number.
 pub(crate) fn read_untainted_signed32_argument(
     state: &LuaState,
     index: i32,
     function: &str,
     usage: &str,
 ) -> LuaResult<i32> {
-    read_untainted_signed32(state, index, usage)
-        .map_err(|reason| bad_argument(index, function, &reason))
+    read_number(state, index, function, NumberKind::Int32, usage)
+        .map(|number| number.trunc() as i32)
 }
 
 /// Return only the detail so Lua callers can resolve the call site on failure.
@@ -103,27 +124,19 @@ pub(crate) fn read_untainted_signed32(
     index: i32,
     usage: &str,
 ) -> Result<i32, String> {
-    let (value, marked) = require_untainted_value(state, index, usage)?;
-    let number = match value {
-        Val::Num(number) => Some(number),
-        Val::Str(reference) if !marked => state
-            .gc
-            .string_arena
-            .get(reference)
-            .and_then(|string| parse_numeric_string(string.data())),
-        _ => None,
-    };
-    let range = f64::from(i32::MIN)..=f64::from(i32::MAX);
-    number
-        .filter(|value| range.contains(value))
-        .map(|value| value.trunc() as i32)
-        .ok_or_else(|| {
-            format!(
-                "outside of expected range {} to {} - {usage}",
-                i32::MIN,
-                i32::MAX
-            )
-        })
+    number_or_reason(state, index, NumberKind::Int32, usage).map(|number| number.trunc() as i32)
+}
+
+/// The conversion of a number that is a `spellIdentifier` or an `itemInfo`: truncation, without a
+/// range test. Each number that does not fit is `i32::MIN`, which is no record. VERIFIED on
+/// Retail, PTR and Forever, for spells also on Mists (clean room answer 347, part 3).
+pub(crate) fn truncate_to_int32(number: f64) -> i32 {
+    let whole = number.trunc();
+    if (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&whole) {
+        whole as i32
+    } else {
+        i32::MIN
+    }
 }
 
 /// Bytes of a Lua string, or of a number converted with Lua's `%.14g` rule.

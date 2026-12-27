@@ -75,7 +75,7 @@ fn declared_modern_surface_returns_state_backed_values() {
             assert(C_HeirloomInfo.HeirloomsAvailable() == true)
             assert(C_WarbandScene.WarbandScenesAvailable() == true)
             assert(C_MountJournal.HasDisplayableMount() == true)
-            assert(C_ToyBoxInfo.HasAnyToy() == true)
+            assert(C_ToyBoxInfo.HasAnyToy() == (not forever), 'default toys')
             assert(C_TransmogCollection.HasAnyAppearance() == true)
         end
         "#;
@@ -95,6 +95,15 @@ fn declared_modern_surface_returns_state_backed_values() {
             .replace("{retail}", retail),
     )
     .expect("declared modern namespace surface");
+}
+
+/// The default data of Forever has no toy, so the test gives it some.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn has_any_toy_reads_the_collected_toys() {
+    let env = WowLuaEnv::new().expect("create bare simulator environment");
+    crate::common::collection_rows::supply_toys(&env);
+    assert!(env.eval::<bool>("return C_ToyBoxInfo.HasAnyToy()").unwrap());
 }
 
 #[cfg(feature = "client-wowforever")]

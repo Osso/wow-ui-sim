@@ -1281,6 +1281,8 @@ macro_rules! build_empty_sim_state {
             raf_system_supported: false,
             loot_method: LootMethodState::default(),
             loot_history: LootHistoryState::default(),
+            #[cfg(classic_client_api)]
+            classic_loot_history: Default::default(),
             gossip: GossipState::default(),
             torghast: TorghastState::default(),
             titles: Vec::new(),
@@ -1464,6 +1466,7 @@ macro_rules! build_empty_sim_state {
             super_district_info_by_id: ::std::collections::HashMap::new(),
             selected_super_district_id: 0,
             character_services: CharacterServicesState::default(),
+            auth_challenge: crate::c_api::c_auth_challenge::AuthChallengeState::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             class_trial: crate::c_api::c_class_trial::ClassTrialState::default(),
             shared_character_services:
@@ -1718,8 +1721,8 @@ pub use super::state_types::{
     CommoditySearchResultInfo, CommoditySearchResults, CraftingState, CurrencyInfo, CursorInfo,
     CursorItemOrigin, DeathRecapEntry, DeathRecapEventInfo, EquipmentManagerState, EquipmentSet,
     EquippedItem, GreatVaultActivity, GreatVaultActivityReward, GroupMemberCountsMember,
-    GroupMemberCountsState, GuildBankRankPermissions, GuildBankTab, GuildMember, GuildNewsRow,
-    GuildRank, HeirloomData, ItemSearchKey, ItemSearchResultInfo, ItemSearchResults,
+    GroupMemberCountsState, GuildBankRankPermissions, GuildBankTab, GuildEvent, GuildMember,
+    GuildNewsRow, GuildRank, HeirloomData, ItemSearchKey, ItemSearchResultInfo, ItemSearchResults,
     KillingBlowInfo, LegacyAuctionCategory, LegacyAuctionQuery, LegacyAuctionSort,
     LegacyAuctionState, LfdDungeonInfo, LfgActivityGroupInfo, LfgActivityInfo, LfgAdvancedFilter,
     LfgApplication, LfgBootProposal, LfgCategoryInfo, LfgRoleSelection, LfgTooltipReward,

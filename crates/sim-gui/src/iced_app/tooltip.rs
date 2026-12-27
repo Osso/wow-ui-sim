@@ -4,7 +4,9 @@ use std::collections::HashMap;
 
 use iced::{Point, Rectangle, Size};
 
+use super::quad_builders::color_with_alpha;
 use wow_ui_sim::lua_api::SimState;
+use wow_ui_sim::lua_api::tooltip::{TooltipRow, rows_have_geometry};
 use wow_ui_sim::render::QuadBatch;
 use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height};
 use wow_ui_sim::render::glyph::{
@@ -14,7 +16,7 @@ use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 use wow_ui_sim::tooltip_measure::{
-    TOOLTIP_LINE_SPACING, legacy_line_height, measure_tooltip, scaled_tooltip_text_insets,
+    TOOLTIP_LINE_SPACING, lay_out_tooltip, legacy_line_height, scaled_tooltip_text_insets,
     tooltip_column_gap, tooltip_face, tooltip_line_font_size, tooltip_line_rule,
     tooltip_nine_slice,
 };
@@ -40,9 +42,21 @@ pub struct TooltipLineRender {
     pub wrap: bool,
     /// Measured height for this line (accounts for word-wrap).
     pub measured_height: f32,
-    /// Retail/PTR assigned width of a wrapped left FontString, which excludes
+    /// The assigned width of a wrapped left FontString, which excludes
     /// the row inset and attachment reservation (WM63 L23).
     pub left_width: Option<f32>,
+}
+
+impl TooltipLineRender {
+    /// The painted space between the columns, as the layout reserves it.
+    fn column_gap(&self, effective_scale: f32) -> f32 {
+        let left = if self.left_hidden {
+            ""
+        } else {
+            &self.left_text
+        };
+        tooltip_column_gap(left, self.right_text.as_deref(), effective_scale)
+    }
 }
 
 pub struct TooltipTextSegmentRender {
@@ -50,21 +64,22 @@ pub struct TooltipTextSegmentRender {
     pub color: [f32; 4],
 }
 
-/// Resolve layout geometry, preserving legacy-profile tooltip measurement.
+/// Resolve layout geometry. Retail and PTR size a tooltip only at its native triggers; the other
+/// clients also do it here, because `AddLine` only estimates the size.
 pub fn prepare_tooltip_layout(state: &mut SimState, font_system: &mut WowFontSystem) -> Vec<u64> {
     if !matches!(
         wow_ui_sim::client_profile::ACTIVE,
         wow_ui_sim::client_profile::ClientProfile::Retail
             | wow_ui_sim::client_profile::ClientProfile::Ptr
     ) {
-        measure_legacy_tooltip_sizes(state, font_system);
+        lay_out_shown_tooltips(state, font_system);
     }
     let roots = state.widgets.pending_layout_roots();
     state.ensure_layout_rects();
     roots
 }
 
-fn measure_legacy_tooltip_sizes(state: &mut SimState, font_system: &mut WowFontSystem) {
+fn lay_out_shown_tooltips(state: &mut SimState, font_system: &mut WowFontSystem) {
     let tooltip_ids: Vec<u64> = state.tooltips.keys().copied().collect();
     for id in tooltip_ids {
         let (has_render_content, visible) = {
@@ -78,18 +93,7 @@ fn measure_legacy_tooltip_sizes(state: &mut SimState, font_system: &mut WowFontS
         if !has_render_content || !visible {
             continue;
         }
-        let (width, height) = measure_tooltip(state, id, font_system);
-        let changed = if let Some(frame) = state.widgets.get_mut_visual(id) {
-            let changed = frame.width != width || frame.height != height;
-            frame.width = width;
-            frame.height = height;
-            changed
-        } else {
-            false
-        };
-        if changed {
-            state.widgets.mark_rect_dirty(id);
-        }
+        lay_out_tooltip(state, id, font_system);
     }
 }
 
@@ -128,9 +132,6 @@ fn left_text_anchor_offset(
 ) -> Option<[f32; 2]> {
     use wow_ui_sim::widget::AnchorPoint;
 
-    if td.anchored_left_lines <= index {
-        return None;
-    }
     let id = *td.left_line_ids.get(index)?;
     let frame = state.widgets.get(id)?;
     let (previous, relative_point) = if index == 0 {
@@ -138,6 +139,16 @@ fn left_text_anchor_offset(
     } else {
         (*td.left_line_ids.get(index - 1)?, AnchorPoint::Bottom)
     };
+    // Mists, Era and Anniversary: `AddTexture` puts the row beside the text of the row above.
+    if let Some(beside) = frame.anchors.iter().find(|anchor| {
+        index > 0
+            && anchor.point == AnchorPoint::TopLeft
+            && anchor.relative_point == AnchorPoint::BottomLeft
+            && anchor.relative_to_id == Some(previous as usize)
+    }) {
+        let above = left_text_anchor_offset(state, tooltip_id, td, index - 1)?;
+        return Some([above[0] + beside.x_offset, -beside.y_offset]);
+    }
     let top = frame.anchors.iter().find(|anchor| {
         anchor.point == AnchorPoint::Top
             && anchor.relative_point == relative_point
@@ -203,19 +214,24 @@ fn collect_tooltip_lines(
         .iter()
         .enumerate()
         .map(|(i, line)| {
-            let native = matches!(
-                wow_ui_sim::client_profile::ACTIVE,
-                wow_ui_sim::client_profile::ClientProfile::Retail
-                    | wow_ui_sim::client_profile::ClientProfile::Ptr
-            );
+            // Wrath does not use the rule of a forced minimum width.
+            let wrap = if rows_have_geometry() {
+                td.row_wraps(i)
+            } else {
+                line.wrap
+            };
             let mut render = tooltip_line_render(
                 (i, rule),
-                line,
+                wrap,
                 alpha,
-                native && td.left_line_is_hidden(widgets, i),
-                native && td.right_line_is_hidden(widgets, i),
+                td.row(widgets, i, false),
+                td.row(widgets, i, true),
             );
-            if native {
+            render.left_hidden = td.left_line_is_hidden(widgets, i);
+            if td.right_line_is_hidden(widgets, i) {
+                render.right_text = None;
+            }
+            if rows_have_geometry() {
                 apply_native_row_geometry(td, widgets, i, &mut render);
             }
             render
@@ -229,7 +245,6 @@ fn apply_native_row_geometry(
     index: usize,
     render: &mut TooltipLineRender,
 ) {
-    render.wrap |= td.force_min_width;
     if let Some(frame) = td.left_line_ids.get(index).and_then(|id| widgets.get(*id)) {
         render.font_size = frame.font_size * frame.text_scale as f32;
         render.measured_height = frame.height;
@@ -246,51 +261,36 @@ fn apply_native_row_geometry(
 
 fn tooltip_line_render(
     (index, rule): (usize, LineRule),
-    line: &wow_ui_sim::lua_api::tooltip::TooltipLine,
+    wrap: bool,
     alpha: f32,
-    left_hidden: bool,
-    right_hidden: bool,
+    left: TooltipRow<'_>,
+    right: TooltipRow<'_>,
 ) -> TooltipLineRender {
-    let left_color = [
-        line.left_color.0,
-        line.left_color.1,
-        line.left_color.2,
-        alpha,
-    ];
-    let right_color = [
-        line.right_color.0,
-        line.right_color.1,
-        line.right_color.2,
-        alpha,
-    ];
     TooltipLineRender {
-        left_text: line.left_text.clone(),
-        left_hidden,
-        left_color,
-        left_segments: tooltip_text_segment_renders(&line.left_segments, alpha),
-        right_text: if right_hidden {
-            None
-        } else {
-            line.right_text.clone()
-        },
-        right_color,
-        right_segments: tooltip_text_segment_renders(&line.right_segments, alpha),
+        left_text: left.text.unwrap_or_default().to_owned(),
+        left_hidden: false,
+        left_color: color_with_alpha(&left.color, alpha),
+        left_segments: tooltip_text_segment_renders(&left, alpha),
+        right_text: right.text.map(str::to_owned),
+        right_color: color_with_alpha(&right.color, alpha),
+        right_segments: tooltip_text_segment_renders(&right, alpha),
         font_size: tooltip_line_font_size(index),
-        wrap: line.wrap,
+        wrap,
         measured_height: line_height(tooltip_line_font_size(index), rule).unwrap_or(0.0),
         left_width: None,
     }
 }
 
-fn tooltip_text_segment_renders(
-    segments: &[wow_ui_sim::lua_api::tooltip::TooltipTextSegment],
-    alpha: f32,
-) -> Vec<TooltipTextSegmentRender> {
-    segments
+/// The alpha of the row color applies also to the letters in an escape.
+fn tooltip_text_segment_renders(row: &TooltipRow<'_>, alpha: f32) -> Vec<TooltipTextSegmentRender> {
+    row.segments
         .iter()
         .map(|segment| TooltipTextSegmentRender {
             text: segment.text.clone(),
-            color: [segment.color.0, segment.color.1, segment.color.2, alpha],
+            color: {
+                let color = segment.color.as_ref().unwrap_or(&row.color);
+                [color.r, color.g, color.b, row.color.a * alpha]
+            },
         })
         .collect()
 }
@@ -371,11 +371,7 @@ fn emit_tooltip_lines(
 
     for (index, line) in data.lines.iter().enumerate() {
         let font_size = scaled_tooltip_font_size(line.font_size, eff_scale);
-        let line_height = if matches!(
-            wow_ui_sim::client_profile::ACTIVE,
-            wow_ui_sim::client_profile::ClientProfile::Retail
-                | wow_ui_sim::client_profile::ClientProfile::Ptr
-        ) {
+        let line_height = if rows_have_geometry() {
             line.measured_height * eff_scale
         } else if line.wrap && !line.left_text.is_empty() {
             let face = tooltip_face(font_size, text_renderer.glyph_atlas.pixel_rule());
@@ -394,11 +390,7 @@ fn emit_tooltip_lines(
             ) * eff_scale
         };
 
-        let left_origin = if matches!(
-            wow_ui_sim::client_profile::ACTIVE,
-            wow_ui_sim::client_profile::ClientProfile::Retail
-                | wow_ui_sim::client_profile::ClientProfile::Ptr
-        ) {
+        let left_origin = if rows_have_geometry() {
             left_bottom
                 .zip(data.left_text_offsets.get(index).copied().flatten())
                 .map(|(previous_bottom, offset)| {
@@ -429,7 +421,9 @@ fn emit_tooltip_lines(
                 .map(|offset| offset * eff_scale),
         );
 
-        y += line_height + data.line_spacing * eff_scale;
+        if !(line.left_hidden && rows_have_geometry()) {
+            y += line_height + data.line_spacing * eff_scale;
+        }
     }
 }
 
@@ -493,9 +487,11 @@ fn emit_tooltip_line(
         .as_ref()
         .map(|t| tr.font_sys.measure_markup_width(t, &face));
 
-    let gap = tooltip_column_gap(&line.left_text, line.right_text.as_deref(), eff_scale);
+    let gap = line.column_gap(eff_scale);
     let left_width = match (line.left_width, right_width) {
         (Some(assigned), _) => assigned * eff_scale,
+        // A wrapped row has its right text (of a forced minimum width) over the full width.
+        _ if line.wrap => placement.width,
         (None, Some(rw)) if rw > 0.0 => (placement.width - rw - gap).max(0.0),
         _ => placement.width,
     };
@@ -522,7 +518,8 @@ fn emit_tooltip_line(
             };
             emit_right_tooltip_text(tr, line, right_placement, 0.0, right_text, font_size);
         } else {
-            emit_right_tooltip_text(tr, line, placement, left_width, right_text, font_size);
+            let right_start = if line.wrap { 0.0 } else { left_width };
+            emit_right_tooltip_text(tr, line, placement, right_start, right_text, font_size);
         }
     }
 }
@@ -559,7 +556,7 @@ fn emit_right_tooltip_text(
     font_size: f32,
 ) {
     let effective_scale = font_size / line.font_size;
-    let gap = tooltip_column_gap(&line.left_text, line.right_text.as_deref(), effective_scale);
+    let gap = line.column_gap(effective_scale);
     let right_x = placement.x + left_width + gap;
     let right_w = (placement.width - left_width - gap).max(0.0);
     let right_bounds = tooltip_line_bounds(right_x, placement.y, right_w, placement.height);

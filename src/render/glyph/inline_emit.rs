@@ -491,6 +491,18 @@ mod tests {
         assert_eq!(letters(text, WHITE, 500.0, false), "WWRR");
     }
 
+    /// VERIFIED (clean room answer 334, item 4): the alpha of the text replaces AA.
+    #[test]
+    fn the_alpha_of_a_color_escape_has_no_effect() {
+        assert_eq!(letters("|c00ff0000AB|rC", WHITE, 500.0, false), "RRW");
+        let half = [1.0, 1.0, 1.0, 0.5];
+        for text in ["|c00ff0000A|rB", "|cffff0000A|r|T1:16|tB"] {
+            let colors = drawn_colors(&[InlineTextRun { text, color: half }], 500.0, false);
+            assert_eq!(colors, [[255, 0, 0, 128], [255, 255, 255, 128]], "{text}");
+        }
+        assert_eq!(styled_colors("|c00ff0000A"), [[255, 0, 0, 255]]);
+    }
+
     #[test]
     fn nested_colors_close_one_at_a_time_across_icons() {
         let text = "|cffff0000A|cff00ff00B|T1:16|tC|rD|T1:16|t|rE";

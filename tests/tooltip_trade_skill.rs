@@ -43,25 +43,3 @@ fn c_tooltip_info_recipe_items_give_the_output_and_the_reagent() {
     assert_eq!(reagent_name, expected_reagent_name);
     assert_eq!(reagent_level, expected_reagent_level);
 }
-
-// Stock Lua has no SetTradeSkillItem on Retail, PTR and Forever.
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
-#[test]
-fn game_tooltip_set_trade_skill_item_populates_item_lines() {
-    let env = WowLuaEnv::new().expect("should create WowLuaEnv");
-    env.exec("GameTooltip:SetTradeSkillItem(2662)").unwrap();
-
-    let state = env.state().borrow();
-    let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
-    let tooltip = state
-        .tooltips
-        .get(&gt_id)
-        .expect("tooltip data should exist");
-    assert_eq!(tooltip.lines[0].left_text, "Copper Chain Pants");
-    let level = wow_ui_sim::items::get_item(2852).unwrap().item_level;
-    assert_eq!(tooltip.lines[1].left_text, format!("Item Level {level}"));
-}

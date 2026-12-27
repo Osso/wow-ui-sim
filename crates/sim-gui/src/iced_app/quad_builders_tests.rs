@@ -233,11 +233,11 @@ fn emit_widget_text_quads_uses_text_segment_colors() {
     frame.text_segments = vec![
         TextSegment {
             text: "A".to_string(),
-            color: wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0),
+            color: Some(wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0)),
         },
         TextSegment {
             text: "B".to_string(),
-            color: wow_ui_sim::widget::Color::new(0.0, 1.0, 0.0, 1.0),
+            color: Some(wow_ui_sim::widget::Color::new(0.0, 1.0, 0.0, 1.0)),
         },
     ];
 
@@ -342,11 +342,11 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
     frame.text_segments = vec![
         TextSegment {
             text: "H ".to_string(),
-            color: wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0),
+            color: Some(wow_ui_sim::widget::Color::new(1.0, 0.0, 0.0, 1.0)),
         },
         TextSegment {
             text: "H".to_string(),
-            color: wow_ui_sim::widget::Color::new(0.0, 1.0, 0.0, 1.0),
+            color: Some(wow_ui_sim::widget::Color::new(0.0, 1.0, 0.0, 1.0)),
         },
     ];
     let face = TextFace {

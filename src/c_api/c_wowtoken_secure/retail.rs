@@ -17,6 +17,7 @@ const MEMBERS: &[(&str, rilua::RustFn)] = &[
     ("GetGameTimeRedemptionInfo", game_time_redemption_info),
     ("GetPriceLockDuration", price_lock_duration),
     ("GetTokenCount", owned_token_count),
+    ("GetValidRedemptionTypes", super::valid_redemption_types),
     ("IsRedemptionStillValid", redemption_is_valid),
     ("RedeemToken", request_redemption),
     ("RedeemTokenConfirm", submit_redemption),

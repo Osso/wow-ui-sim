@@ -5,7 +5,7 @@ use super::{
     tooltip_text_insets,
 };
 use crate::lua_api::SimState;
-use crate::lua_api::tooltip::{TooltipData, TooltipLine};
+use crate::lua_api::tooltip::TooltipData;
 use crate::render::font::{LineRule, TextFace, WowFontSystem};
 
 // Local UI values confirmed by clean-room report wow-tooltip-units-12340-facts.md
@@ -27,12 +27,15 @@ pub(super) fn measure_tooltip(
     let mut height = 0.0;
     for (index, line) in td.lines.iter().enumerate() {
         let face = tooltip_face(tooltip_line_font_size(index), rule);
-        let left_id = td.left_line_ids.get(index).copied();
-        let left_width = refine_left_width(state, left_id, line, width, fonts, &face);
+        let left_width = refine_left_width(state, (&td, index), width, fonts, &face);
         let extra = attachment_width(state, &td, index);
         width = width.max(left_width + extra);
         let wrap_width = line.wrap.then_some(left_width);
-        height += fonts.measure_markup_height(&line.left_text, &face, wrap_width, 0.0);
+        let left = td
+            .row(&state.widgets, index, false)
+            .text
+            .unwrap_or_default();
+        height += fonts.measure_markup_height(left, &face, wrap_width, 0.0);
         if index > 0 {
             height += td.line_spacing.unwrap_or(ROW_GAP);
         }
@@ -54,28 +57,34 @@ fn unwrapped_width(
         .iter()
         .enumerate()
         .filter(|(_, line)| !line.wrap)
-        .fold(td.min_width, |width, (index, line)| {
+        .fold(td.min_width, |width, (index, _)| {
             let face = tooltip_face(tooltip_line_font_size(index), rule);
-            let left = fonts.measure_markup_width(&line.left_text, &face);
-            let right = line
-                .right_text
-                .as_deref()
-                .map_or(0.0, |text| fonts.measure_markup_width(text, &face));
-            let gap = tooltip_column_gap(&line.left_text, line.right_text.as_deref(), 1.0);
-            width.max(left + right + gap + attachment_width(state, td, index))
+            let left = td
+                .row(&state.widgets, index, false)
+                .text
+                .unwrap_or_default();
+            let right = td.row(&state.widgets, index, true).text;
+            let left_width = fonts.measure_markup_width(left, &face);
+            let right_width = right.map_or(0.0, |text| fonts.measure_markup_width(text, &face));
+            let gap = tooltip_column_gap(left, right, 1.0);
+            width.max(left_width + right_width + gap + attachment_width(state, td, index))
         })
 }
 
 fn refine_left_width(
     state: &mut SimState,
-    left_id: Option<u64>,
-    line: &TooltipLine,
+    (td, index): (&TooltipData, usize),
     shared: f32,
     fonts: &mut WowFontSystem,
     face: &TextFace<'_>,
 ) -> f32 {
-    let measured = fonts.measure_markup_width(&line.left_text, face);
-    if !line.wrap {
+    let left_id = td.left_line_ids.get(index).copied();
+    let left = td
+        .row(&state.widgets, index, false)
+        .text
+        .unwrap_or_default();
+    let measured = fonts.measure_markup_width(left, face);
+    if !td.lines[index].wrap {
         return measured;
     }
     let candidate = measured.min(WRAP_CANDIDATE_CAP);
@@ -84,7 +93,7 @@ fn refine_left_width(
             .and_then(|id| state.widgets.get(id))
             .map_or(shared, |frame| frame.width);
     }
-    let text = crate::render::strip_wow_markup(&line.left_text);
+    let text = crate::render::strip_wow_markup(left);
     let starts = fonts.measure_wrap_starts(&text, face, candidate);
     let Some(width) = wrapped_segment_width(fonts, &text, &starts, face) else {
         return shared;

@@ -59,6 +59,8 @@ fn math_extensions_validate_and_use_sign_and_wrap_arguments() {
         assert(math.wrap("7", "0", "5") == 2)
         local ok, err = pcall(math.sign, {})
         assert(not ok and err:find("must be a finite number - Usage: local sign = math.sign", 1, true), tostring(err))
+        ok, err = pcall(math.sign)
+        assert(not ok and not err:find("finite", 1, true) and err:find("Usage: local sign", 1, true), tostring(err))
         ok, err = pcall(math.wrap, 7, 0, {})
         assert(not ok and err:find("bad argument #3", 1, true), tostring(err))
         assert(err:find("must be a finite number - Usage: local wrapped = math.wrap", 1, true), err)
@@ -66,9 +68,8 @@ fn math_extensions_validate_and_use_sign_and_wrap_arguments() {
     );
 }
 
-#[cfg(feature = "client-wowforever")]
 #[test]
-fn math_extensions_forever_requires_finite_sign_and_wrap_arguments() {
+fn math_extensions_require_finite_sign_and_wrap_arguments() {
     assert_lua(
         r#"
         assert(math.sign(-4) == -1 and math.sign(4) == 1)
@@ -84,17 +85,6 @@ fn math_extensions_forever_requires_finite_sign_and_wrap_arguments() {
                 assert(err:find("must be a finite number", 1, true), err)
             end
         end
-    "#,
-    );
-}
-
-#[cfg(feature = "client-retail")]
-#[test]
-fn math_extensions_retail_sign_accepts_infinity() {
-    assert_lua(
-        r#"
-        assert(math.sign(-math.huge) == -1 and math.sign(math.huge) == 1)
-        assert(math.sign(-3) == -1 and math.sign(3) == 1)
     "#,
     );
 }
