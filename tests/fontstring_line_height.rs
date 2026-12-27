@@ -162,6 +162,11 @@ function SizedParent()
     parent:SetSize(10, 10)
     return parent
 end
+function ResolvedParent()
+    local parent = SizedParent()
+    assert(parent:GetRect())
+    return parent
+end
 "#;
 
 /// A later line limit keeps the resolved rectangle of a text anchored to UIParent
@@ -206,60 +211,69 @@ fn a_line_limit_keeps_the_rect_after_a_query_of_the_unresolved_parent() {
     );
 }
 
-const PARENT_CHANGE: &str = r#"
-function HeightsAroundChange(change)
+// Answer 372 (b): a move or a new size of the parent does not reach a text that is
+// anchored to UIParent.
+#[test]
+fn a_line_limit_keeps_the_rect_after_a_parent_move() {
+    check_limit_after_resolve(
+        "CheckLimitAfterResolve(ResolvedParent(), function(parent) parent:SetPoint('CENTER', 50, 20) end)",
+    );
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_after_a_parent_resize() {
+    check_limit_after_resolve(
+        "CheckLimitAfterResolve(ResolvedParent(), function(parent) parent:SetWidth(80) end)",
+    );
+}
+
+const LIMIT_BEFORE_RESOLVE: &str = r#"
+function CheckLimitBeforeResolve(change, anchor_to_parent)
     local parent = CreateFrame('Frame', nil, UIParent)
     parent:SetPoint('CENTER')
     parent:SetSize(200, 100)
+    assert(parent:GetRect())
     local fs = parent:CreateFontString()
-    fs:SetPoint('TOPLEFT')
-    fs:SetPoint('TOPRIGHT')
+    fs:SetPoint('TOP', anchor_to_parent and parent or UIParent)
     fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
-    fs:SetText('aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll')
-    local before = fs:GetHeight()
-    assert(before > 12, before)
+    fs:SetWidth(200)
+    fs:SetText('a\na\na\na\na')
+    assert(math.abs(fs:GetHeight() - 60) < .001, fs:GetHeight())
     change(parent)
     fs:SetMaxLines(1)
-    return before, fs:GetHeight()
+    assert(math.abs(fs:GetHeight() - 12) < .001, fs:GetHeight())
 end
 "#;
 
-fn check_parent_change(case: &str) {
+/// The change makes the rectangle of the text invalid (answer 372 b), so the next
+/// resolve measures with the new limit (INFERRED from answer 286 a).
+fn check_limit_before_resolve(case: &str) {
     env_at(768.0)
-        .exec(&format!("{PARENT_CHANGE}{case}"))
+        .exec(&format!("{LIMIT_BEFORE_RESOLVE}{case}"))
         .unwrap();
 }
 
-// UNKNOWN: no native fact for the next three. They keep the simulator result.
 #[test]
-fn a_line_limit_after_a_parent_move_keeps_the_height() {
-    check_parent_change(
-        r#"
-        local before, after = HeightsAroundChange(function(parent)
-            parent:ClearAllPoints()
-            parent:SetPoint('CENTER', 50, 20)
-        end)
-        assert(math.abs(before - after) < .001, before .. ' vs ' .. after)
-    "#,
+fn a_line_limit_counts_after_a_move_of_the_anchor_parent() {
+    check_limit_before_resolve(
+        "CheckLimitBeforeResolve(function(parent) parent:SetPoint('CENTER', 50, 20) end, true)",
     );
 }
 
 #[test]
-fn a_line_limit_after_a_narrower_parent_keeps_all_lines() {
-    check_parent_change(
-        r#"
-        local before, after = HeightsAroundChange(function(parent) parent:SetWidth(80) end)
-        assert(after > before, before .. ' vs ' .. after)
-    "#,
+fn a_line_limit_counts_after_a_resize_of_the_anchor_parent() {
+    check_limit_before_resolve(
+        "CheckLimitBeforeResolve(function(parent) parent:SetWidth(80) end, true)",
     );
 }
 
 #[test]
-fn a_line_limit_after_a_parent_scale_change_keeps_the_height() {
-    check_parent_change(
+fn a_line_limit_counts_after_a_scale_change_of_the_parent() {
+    check_limit_before_resolve(
         r#"
-        local before, after = HeightsAroundChange(function(parent) parent:SetScale(.5) end)
-        assert(math.abs(before - after) < .001, before .. ' vs ' .. after)
+        for _, anchor_to_parent in ipairs({ true, false }) do
+            CheckLimitBeforeResolve(function(parent) parent:SetScale(.5) end, anchor_to_parent)
+        end
     "#,
     );
 }

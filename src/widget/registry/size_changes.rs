@@ -340,9 +340,9 @@ impl WidgetRegistry {
     }
 
     /// The resolve of a rectangle query changes no size and no scale. It makes only
-    /// the rectangles invalid whose anchors lead to `root` (answer 201; INFERRED for
-    /// a query without an own change). Of the frames outside `root`, only Retail walks
-    /// the anchored ones, as in `invalidate_rect_chain`.
+    /// the rectangles invalid whose anchors lead to `root` (answer 372 a). Known
+    /// gap: of the frames outside `root`, only Retail walks the anchored ones, as in
+    /// `invalidate_rect_chain`; native clients walk them all.
     pub(crate) fn invalidate_queried_rect_chain(&mut self, root: u64) {
         let mut pending = vec![root];
         while let Some(id) = pending.pop() {
