@@ -1,6 +1,6 @@
 # `setsecurehookforbidden` and the checks of `hooksecurefunc`
 
-VERIFIED on Retail, PTR, Forever and Mists (answer 375 b1-b8) unless a line says more. INFERRED on Era and Anniversary. On Wrath the checks of `hooksecurefunc` are UNKNOWN; the simulator uses the same ones, and `setsecurehookforbidden` is absent (3.3.5a predates it).
+VERIFIED on Retail, PTR, Forever and Mists (answer 375 b1-b8) unless a line says more. INFERRED on Era and Anniversary. On Wrath the checks of `hooksecurefunc` are INFERRED: public error reports of addons on 7.3, 3.4.2, 10.x and Mists Classic have the text `hooksecurefunc(): X is not a function`; no report from 3.3.5a was found. On Wrath `setsecurehookforbidden` is absent (3.3.5a predates it).
 
 ## What it must do
 

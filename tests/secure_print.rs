@@ -3,6 +3,7 @@
 //! Anniversary; UNKNOWN for Wrath). That the secure copy has its own handler is INFERRED.
 #![cfg(not(feature = "client-wrath"))]
 
+use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
@@ -18,8 +19,34 @@ fn secure_code_has_no_print_before_the_stock_file() {
     assert_eq!(secure, "nil");
 }
 
+/// The full UI fixture runs on Retail only; this test runs on each client.
+#[test]
+fn a_secure_addon_gets_its_own_stock_print() {
+    with_blizzard_addon_closure(&["Blizzard_SecureTransferUI"], &[], |env, loaded| {
+        for name in ["Blizzard_SharedXMLBase", "Blizzard_PrintHandler"] {
+            assert!(
+                loaded.iter().any(|addon| addon == name),
+                "{name}: {loaded:?}"
+            );
+        }
+        assert_two_stock_prints(env);
+        assert_two_print_handlers(env);
+    });
+}
+
 prefork_full_ui_case! {
 fn secure_code_gets_its_own_stock_print(env: &WowLuaEnv) {
+    assert_two_stock_prints(env);
+}
+}
+
+prefork_full_ui_case! {
+fn the_public_print_handler_does_not_change_the_secure_print(env: &WowLuaEnv) {
+    assert_two_print_handlers(env);
+}
+}
+
+fn assert_two_stock_prints(env: &WowLuaEnv) {
     let (source, separate): (String, bool) = env
         .eval(
             "local secure = rawget(__secureenv, 'print')
@@ -29,10 +56,8 @@ fn secure_code_gets_its_own_stock_print(env: &WowLuaEnv) {
     assert!(source.contains("Blizzard_PrintHandler"), "{source}");
     assert!(separate, "both environments have the same function object");
 }
-}
 
-prefork_full_ui_case! {
-fn the_public_print_handler_does_not_change_the_secure_print(env: &WowLuaEnv) {
+fn assert_two_print_handlers(env: &WowLuaEnv) {
     let (secure_calls, public_calls): (i32, i32) = env
         .eval(
             "local calls = 0
@@ -47,5 +72,4 @@ fn the_public_print_handler_does_not_change_the_secure_print(env: &WowLuaEnv) {
         .expect("print in both environments");
     assert_eq!(secure_calls, 0);
     assert_eq!(public_calls, 1);
-}
 }
