@@ -951,10 +951,6 @@ if unpack == nil then
   end
 end
 
-if table.unpack == nil then
-  table.unpack = unpack
-end
-
 format = format or string.format
 
 SlashCmdList = SlashCmdList or {}

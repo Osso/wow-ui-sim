@@ -118,6 +118,8 @@ fn max_lines_permits_a_height_with_the_spacing_scaled_after_rounding() {
 
 const FIVE_LINES: &str = r#"
 local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
+-- The bare environment has no stock XML that anchors UIParent; without it no rectangle resolves.
+UIParent:SetAllPoints()
 local function five_lines(anchored)
     local fs = CreateFrame('Frame', nil, UIParent):CreateFontString()
     if anchored then fs:SetPoint('CENTER', UIParent) end

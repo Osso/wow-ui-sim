@@ -52,7 +52,7 @@ fn clear_and_message_limit_notify_with_exact_arguments() {
         frame:RegisterEvent('COMBAT_LOG_ENTRIES_CLEARED')
         frame:RegisterEvent('COMBAT_LOG_MESSAGE_LIMIT_CHANGED')
         frame:SetScript('OnEvent', function(_, event, ...)
-            table.insert(seen, strjoin('|', event, select('#', ...), tostringall(...)))
+            table.insert(seen, strjoin('|', event, select('#', ...), ...))
         end)
         C_CombatLog.SetMessageLimit(12)
         C_CombatLog.ClearEntries()

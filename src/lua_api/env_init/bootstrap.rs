@@ -35,7 +35,17 @@ pub(crate) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         lua.call_function(&bootstrap, &args)?;
         Ok(())
     })?;
+    #[cfg(not(feature = "client-wrath"))]
+    remove_math_mod(lua)?;
     register_distinct_gfind(lua)
+}
+
+/// rilua has the Lua 5.0 name `math.mod` of `math.fmod`. No list of a client has it; for Wrath
+/// there is no list, so the name stays there.
+#[cfg(not(feature = "client-wrath"))]
+fn remove_math_mod(lua: &mut rilua::Lua) -> crate::Result<()> {
+    lua.exec("math.mod = nil")?;
+    Ok(())
 }
 
 fn register_distinct_gfind(lua: &mut rilua::Lua) -> crate::Result<()> {

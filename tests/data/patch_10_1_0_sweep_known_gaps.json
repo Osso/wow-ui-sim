@@ -2,7 +2,6 @@
   "wt-global-api-C_CharacterServices.AssignRaceOrFactionChangeDistribution-241",
   "wt-global-api-C_ClassTalents.ViewLoadout-245",
   "wt-global-api-C_TradeSkillUI.IsEnchantTargetValid-280",
-  "wt-global-api-GetAddOnMetadata-310",
   "wt-global-api-GetSoundEntryCount-294",
   "wt-global-api-pcallwithenv-296",
   "wt-widgets-ModelSceneActor:ReleaseFrontEndCharacterDisplays-350",

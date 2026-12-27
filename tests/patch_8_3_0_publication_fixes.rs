@@ -5,11 +5,8 @@ pub(crate) const RETIREMENT_ASSERTIONS: &str = r#"
 assert(rawget(_G, "GetAuctionHouseDepositRate") == nil, "GetAuctionHouseDepositRate raw")
 assert(GetAuctionHouseDepositRate == nil, "GetAuctionHouseDepositRate lookup")
 assert(GetAuctionHouseDepositRate == nil, "GetAuctionHouseDepositRate repeat")
+assert(C_ProductChoice == nil, "C_ProductChoice")
 for _, symbol in ipairs({
-    "C_ProductChoice.GetChoices",
-    "C_ProductChoice.GetNumSuppressed",
-    "C_ProductChoice.GetProducts",
-    "C_ProductChoice.MakeSelection",
     "C_WowTokenPublic.SellToken",
 }) do
     local namespace, member = string.match(symbol, "^([^.]+)%.(.+)$")

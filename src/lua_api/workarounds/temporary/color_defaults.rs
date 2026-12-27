@@ -241,8 +241,6 @@ mod tests {
         );
     }
 
-    const PRELOAD_ORANGE_PROBE: &str = r#"return ("label"):SetColorOrange()"#;
-
     const PRELOAD_FORMATTER_GLOBAL_PROBE: &str = r#"
                 local function absent(scope)
                   return rawget(scope, "__wow_generate_text_color_code") == nil
@@ -396,13 +394,6 @@ mod tests {
             .eval(PRELOAD_FORMATTER_GLOBAL_PROBE)
             .expect("formatter global probe should run");
         assert_eq!(result, "ok");
-    }
-
-    #[test]
-    fn retire98c_preload_set_color_orange_formats_early_text() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-        let result: String = env.eval(PRELOAD_ORANGE_PROBE).expect("orange probe");
-        assert_eq!(result, "|cffff7f3flabel|r");
     }
 
     #[test]

@@ -9,7 +9,7 @@ fn env() -> WowLuaEnv {
 #[test]
 fn tooltip_spell_identity_survives_missing_local_metadata() {
     let env = env();
-    env.state().borrow_mut().action_bars.insert(5, 45524);
+    env.state().borrow_mut().action_bars.insert(5, 999999999);
     // Clean room answer 238: no value on Retail, PTR and Forever.
     let unknown_spell_has_data = ACTIVE.is_classic();
     env.exec(&format!(
@@ -18,7 +18,7 @@ fn tooltip_spell_identity_survives_missing_local_metadata() {
     .unwrap();
     env.exec(
         r#"
-        for _, id in ipairs({45524, 19750}) do
+        for _, id in ipairs({999999999, 19750}) do
             local getters = {
                 C_TooltipInfo.GetHyperlink("|Hspell:" .. id .. "|h[Spell]|h"),
                 C_TooltipInfo.GetMountBySpellID(id),
@@ -30,12 +30,12 @@ fn tooltip_spell_identity_survives_missing_local_metadata() {
         end
         assert(C_TooltipInfo.GetSpellByID(19750).id == 19750)
         if UNKNOWN_SPELL_HAS_DATA then
-            assert(C_TooltipInfo.GetSpellByID(45524).id == 45524)
+            assert(C_TooltipInfo.GetSpellByID(999999999).id == 999999999)
         else
-            assert(select('#', C_TooltipInfo.GetSpellByID(45524)) == 0)
+            assert(select('#', C_TooltipInfo.GetSpellByID(999999999)) == 0)
         end
         local action = C_TooltipInfo.GetAction(5)
-        assert(action.id == 45524, "action tooltip lost spell identity")
+        assert(action.id == 999999999, "action tooltip lost spell identity")
         -- R81 Q3: unsupported binding rows are omitted, even without catalog metadata.
         for _, line in ipairs(action.lines) do
             assert(not line.leftText:find('Key bound') and line.leftText ~= 'Not bound')

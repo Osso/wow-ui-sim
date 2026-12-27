@@ -4,7 +4,7 @@
 //! - `global_functions` — pure utility globals (locale, build info, string
 //!   helpers, hooksecurefunc, Mixin, presence checks).
 //! - `frames_and_attributes` — UIParent, CreateFrame, CreateTexture, attribute
-//!   propagation, table.unpack.
+//!   propagation, Lua library names.
 //! - `startup_globals` — value/return shape of legacy global functions
 //!   (UnitPower, GetTime, ACTIONBAR_HOTKEY_FONT_COLOR, etc.).
 //! - `startup_namespaces` — `C_*` namespace surfaces created during bootstrap.

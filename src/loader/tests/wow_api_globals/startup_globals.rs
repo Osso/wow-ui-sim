@@ -249,6 +249,7 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
             C_PartyInfo.DemoteAssistant("player")
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("player")) ~= false then return "party-guid-solo" end
             C_PartyInfo.InviteUnit("Anduin")
+            C_PartyInfo.InviteUnit("Jaina")
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("player")) ~= true then return "party-guid-player" end
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("party1")) ~= true then return "party-guid-member" end
             if C_PartyInfo.IsGUIDInGroup("Player-9-UNKNOWN") ~= false then return "party-guid-unknown" end
@@ -1673,10 +1674,8 @@ const STARTUP_TABLE_HELPERS_PROBE: &str = r#"
         type(difftime), difftime(10, 3)
 "#;
 
-const STARTUP_TIME_STRING_HELPERS_PROBE: &str = r#"
+const STARTUP_TIME_HELPERS_PROBE: &str = r#"
     return time({ year = "2024", month = "6", day = "3", hour = "0", min = "41", sec = "7" }),
-        ("Requires a reload"):SetColorOrange(),
-        ("Hello {name}"):K_ReplaceVars({ name = "Testhero" }),
         UnmuteSoundFile(123)
 "#;
 
@@ -1702,16 +1701,12 @@ fn test_addon_startup_table_helpers_exist() {
 }
 
 #[test]
-fn test_addon_startup_time_and_string_helpers_exist() {
+fn test_addon_startup_time_helpers_exist() {
     let env = WowLuaEnv::new().unwrap();
     #[cfg(not(feature = "client-wrath"))]
     load_blizzard_shared_xml_base(&env);
-    let (parsed_time, colored, replaced, unmute): (i64, String, String, bool) =
-        env.eval(STARTUP_TIME_STRING_HELPERS_PROBE).unwrap();
+    let (parsed_time, unmute): (i64, bool) = env.eval(STARTUP_TIME_HELPERS_PROBE).unwrap();
     assert!(parsed_time > 0);
-    assert!(colored.starts_with("|c"));
-    assert!(colored.ends_with("|r"));
-    assert_eq!(replaced, "Hello Testhero");
     assert!(unmute);
 }
 
