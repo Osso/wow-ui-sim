@@ -1,7 +1,6 @@
 //! The tooltip lines of the item values (answers 369, 379 and 380). The words are strings of the client.
 
 use super::{AMMUNITION, Damage, ItemValues, WEAPON, reads_the_row};
-use crate::items::ItemInfo;
 use crate::lua_api::SimState;
 use crate::spell_description_resolver::amount_text::{filled, plain_integer_text};
 use sim_data_profile::item_value_table::client_table;
@@ -147,26 +146,18 @@ fn per_second(average: f32, delay_ms: u16) -> f32 {
     average * (999.999_94 / f32::from(delay_ms))
 }
 
-/// VERIFIED on Mists (answer 369, A8): only values above 0, and not if the item has a stat of the same
-/// resistance.
-pub(crate) fn resistance_lines(id: u32, item: &ItemInfo) -> Vec<ValueLine> {
-    // The school and the stat of each value of the row.
-    const KINDS: [(u8, i16); 5] = [(6, 56), (2, 51), (3, 55), (4, 52), (5, 54)];
+/// VERIFIED on Mists (answer 369, A8): only values above 0. The client also skips a resistance that is a
+/// stat of the item; no item has both.
+pub(crate) fn resistance_lines(id: u32) -> Vec<ValueLine> {
+    const SCHOOLS: [u8; 5] = [6, 2, 3, 4, 5];
     let values = client_table().row_resistances(id).unwrap_or_default();
-    KINDS
+    SCHOOLS
         .into_iter()
         .zip(values)
-        .filter(|((_, stat), value)| *value > 0 && !has_stat(item, *stat))
-        .map(|((school, _), value)| {
+        .filter(|(_, value)| *value > 0)
+        .map(|(school, value)| {
             let parts = ["+", &value.to_string(), &school_name(school)];
             filled("ITEM_RESIST_SINGLE", &parts).into()
         })
         .collect()
-}
-
-fn has_stat(item: &ItemInfo, stat: i16) -> bool {
-    let stats = item.stat_modifier_bonus_stat.iter();
-    stats
-        .zip(item.stat_percent_editor)
-        .any(|(kind, amount)| *kind == stat && amount != 0)
 }

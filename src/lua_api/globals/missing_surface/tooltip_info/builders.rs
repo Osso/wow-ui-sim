@@ -1170,7 +1170,7 @@ fn push_stats_and_resistances(
         let lines = table_get(state, tooltip, "lines");
         push_item_stat_lines(state, lines, &input.stats, next_index);
     }
-    push_value_lines(state, tooltip, resistance_lines(item_id, item), next_index);
+    push_value_lines(state, tooltip, resistance_lines(item_id), next_index);
 }
 
 /// Damage, speed, armor and block. A standalone Lua state has none.

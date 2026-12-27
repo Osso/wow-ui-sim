@@ -136,7 +136,6 @@ fn forever_shows_its_tables_and_its_block_curve() {
 ))]
 #[test]
 fn the_row_has_resistances_and_a_loss_is_not_shown() {
-    let sim = SimState::default();
     let (id, want, loss) = if ACTIVE == ClientProfile::Mists {
         (48718, vec!["+15 Fire Resistance"], Some(10555))
     } else {
@@ -150,8 +149,7 @@ fn the_row_has_resistances_and_a_loss_is_not_shown() {
         (9434, lines.to_vec(), None)
     };
     let lines = |id| {
-        let item = sim.item_info(id).expect("an item of the client");
-        let lines = resistance_lines(id, item);
+        let lines = resistance_lines(id);
         lines.into_iter().map(|line| line.left).collect::<Vec<_>>()
     };
     assert_eq!(lines(id), want);
