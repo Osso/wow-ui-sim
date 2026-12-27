@@ -1,4 +1,5 @@
 [
+  "diff-wt-framexml-ControlGetActiveCvarValue-88",
   "diff-wt-global-api-C_MapBar.BarIsShown-10",
   "diff-wt-global-api-C_MapBar.GetCurrentValue-11",
   "diff-wt-global-api-C_MapBar.GetMaxValue-12",
@@ -13,7 +14,7 @@
   "diff-wt-global-api-IsTradeSkillReady-36",
   "diff-wt-global-api-UpdateWorldMapArrow-44",
   "diff-wt-global-api-UseVoidItemForTransmogrify-45",
-  "diff-wt-framexml-ControlGetActiveCvarValue-88",
+  "diff-wt-widgets-Model OnAnimFinished-221",
   "diff-wt-widgets-Model:AdvanceTime-172",
   "diff-wt-widgets-Model:ClearFog-173",
   "diff-wt-widgets-Model:ClearModel-174",
@@ -26,7 +27,6 @@
   "diff-wt-widgets-Model:GetFogFar-181",
   "diff-wt-widgets-Model:GetFogNear-182",
   "diff-wt-widgets-Model:GetLight-183",
-  "diff-wt-widgets-Model:GetModel-184",
   "diff-wt-widgets-Model:GetModelScale-185",
   "diff-wt-widgets-Model:GetPosition-186",
   "diff-wt-widgets-Model:GetWorldScale-187",
@@ -49,6 +49,6 @@
   "diff-wt-widgets-Model:SetPosition-204",
   "diff-wt-widgets-Model:SetSequence-205",
   "diff-wt-widgets-Model:SetSequenceTime-206",
-  "diff-wt-widgets-PlayerModel OnAnimFinished-217",
-  "diff-wt-widgets-PlayerModel OnUpdateModel-218"
+  "diff-wt-widgets-PlayerModel OnUpdateModel-218",
+  "diff-wt-widgets-PlayerModel:GetModel-145"
 ]

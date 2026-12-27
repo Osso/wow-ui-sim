@@ -14,6 +14,7 @@
   "wt-global-api-ModifyEquipmentSet-78",
   "wt-global-api-RegisterAddonMessagePrefix-5",
   "wt-global-api-RegisterAddonMessagePrefix-56",
+  "wt-global-api-SendAddonMessage-5",
   "wt-global-api-SetGuildMemberRank-80",
   "wt-global-api-SetMaxAnimFramerate-81",
   "wt-global-api-SetNamePlateMotionType-82"
