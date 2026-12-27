@@ -21,7 +21,7 @@ The selected `Blizzard_ObjectiveTracker.toc` loads `Blizzard_AchievementObjectiv
 
 Pinned owner runtime Lua is identical on Retail 12.1.5.70575, PTR 12.1.7.70493, and Forever 1.60.1.70707 for the tracker file. **INFERRED** PTR and Forever publication is based on those actual selected original calls (separate commit); neither result is a native contract for those profiles. Retail native evidence is separately build 70688. No Blizzard Lua changes.
 
-**INFERRED** for Mists, Era and Anniversary: the same function. wowless lists the global for the three clients. The shared Classic `Wrath/WatchFrame.lua:845` calls it for an achievement without criteria and dims the line when the result is false. The TOC selects that file on Mists only; `tests/achievement_eligible_watch_frame.rs` runs it. Wrath has no caller and does not register the global.
+Answer 377, **VERIFIED** on Mists, PTR and Forever: the same function; an unknown and a completed achievement give true unless a world state fails. **VERIFIED** on Mists: with a `GetClassicExpansionLevel()` below 2 it gives no values, before it reads the argument. **INFERRED** on Era and Anniversary, whose level is 0, so it gives no values there. The shared Classic `Wrath/WatchFrame.lua:845` calls it for an achievement without criteria and dims the line when the result is false; nil counts as eligible. The TOC selects that file on Mists only; `tests/achievement_eligible_watch_frame.rs` runs it. Wrath has no caller and does not register the global.
 
 ## Legacy reward and information fields
 
