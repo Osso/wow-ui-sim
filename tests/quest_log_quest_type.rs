@@ -21,25 +21,30 @@ fn supply_type(env: &WowLuaEnv, quest_id: i32) {
     }
 }
 
-fn type_at(env: &WowLuaEnv, index: &str) -> Option<i32> {
-    env.eval(&format!("return GetQuestLogQuestType({index})"))
-        .unwrap()
-}
-
 #[test]
-fn the_type_belongs_to_the_quest_at_the_index() {
+fn the_type_belongs_to_the_quest_at_the_index_or_to_the_selected_quest() {
     let env = WowLuaEnv::new().unwrap();
-    let quests: Vec<i32> = {
-        let state = env.state().borrow();
-        let entries = &state.quest_log_entries.entries;
-        entries.iter().map(|quest| quest.quest_id).collect()
-    };
-    let (typed, other) = (quests[0], quests[1]);
-    let index_of = |quest: i32| format!("GetQuestLogIndexByID({quest})");
-    let before = type_at(&env, &index_of(other));
-
-    supply_type(&env, typed);
-    assert_eq!(type_at(&env, &index_of(typed)), Some(SCENARIO_TYPE));
-    assert_eq!(type_at(&env, &index_of(other)), before);
-    assert_ne!(before, Some(SCENARIO_TYPE));
+    let quest = env.state().borrow().quest_log_entries.entries[0].quest_id;
+    supply_type(&env, quest);
+    env.exec(&format!("QUEST = {quest}")).unwrap();
+    env.exec(
+        r#"
+        function expect(expected, ...)
+            local count, value = select("#", GetQuestLogQuestType(...)), GetQuestLogQuestType(...)
+            assert(count == 1 and value == expected, tostring((...)) .. " gave " .. tostring(value))
+        end
+        local index = GetQuestLogIndexByID(QUEST)
+        expect(98, index)
+        expect(98, index + 0.9)
+        expect(98, tostring(index))
+        assert(select(4, GetQuestLogTitle(1)), "row 1 is a header")
+        for _, bad in ipairs({ 1, 0, -1, 9999 }) do expect(0, bad) end
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().selected_quest_log_id = u32::try_from(quest).ok();
+    env.exec(r#"expect(98) expect(98, nil) expect(98, "no number") expect(98, {}) expect(0, 1)"#)
+        .unwrap();
+    env.state().borrow_mut().selected_quest_log_id = None;
+    env.exec("expect(0)").unwrap();
 }
