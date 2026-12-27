@@ -219,20 +219,31 @@ impl<'a> FaceLetters<'a> {
     /// bitmap (answer 304). None for another letter without a picture: INFERRED,
     /// it keeps its step.
     fn end_width(&self, glyph: GlyphId, letter: char) -> Option<i64> {
-        let size = Size::new(self.key.face as f32);
-        let metrics = self.font.glyph_metrics(size, LocationRef::default());
+        let units = self
+            .font
+            .glyph_metrics(Size::unscaled(), LocationRef::default());
         let pad = outline_pad(self.key.outline);
-        let ink = metrics
+        let ink = units
             .bounds(glyph)
             .filter(|bounds| bounds.x_max > bounds.x_min);
         let Some(bounds) = ink else {
-            let bearing = metrics.left_side_bearing(glyph).unwrap_or(0.0).ceil() as i64;
-            return is_white_space(letter).then_some((self.key.face + 3) / 4 + pad + bearing);
+            let bearing = self.outline_pixels(units.left_side_bearing(glyph).unwrap_or(0.0));
+            let picture = (self.key.face + 3) / 4;
+            return is_white_space(letter).then_some(picture + pad + bearing.ceil() as i64);
         };
-        // The outline of a glyph has a grid of 1/64 pixel.
-        let [left, right] = [bounds.x_min, bounds.x_max].map(|x| (x * 64.0).round() / 64.0);
+        let [left, right] = [bounds.x_min, bounds.x_max].map(|x| self.outline_pixels(x));
         let bitmap = right.ceil() - left.floor();
         Some((bitmap + left.ceil()) as i64 + pad)
+    }
+
+    /// A position of an outline in pixels, as FreeType scales it: a 16.16 scale,
+    /// then one rounding to 1/64 pixel. A value that is rounded before can come
+    /// out 1/64 higher, and then a whole pixel wider.
+    fn outline_pixels(&self, units: f32) -> f64 {
+        let units = units as i64;
+        let scale = (((self.key.face * 64) << 16) + self.units_per_em / 2) / self.units_per_em;
+        let sixty_fourths = units.signum() * ((units.abs() * scale + 0x8000) >> 16);
+        sixty_fourths as f64 / 64.0
     }
 }
 

@@ -102,7 +102,7 @@ fn seed_map_observations(env: &WowLuaEnv, x: f64, flag_texture: i64, name: &str)
             y: 0.75,
             name: name.into(),
             is_occupied: true,
-            atlas: "Vehicle-SiegeEngine".into(),
+            atlas: "Vehicle-Carriage".into(),
             texture_width: 37.0,
             texture_height: 29.0,
             facing: 0.375,

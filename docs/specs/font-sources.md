@@ -7,6 +7,7 @@
 - [ ] Resolve addon font paths without case sensitivity and use the loaded face's family, weight, style and stretch for drawing and measurement.
 - [ ] Reject parent traversal during addon path parsing and reject resolved files outside the canonical AddOns root, including directory and file symlinks. Links within the root remain usable.
 - [ ] When CASC supplies no font aliases, use `WOW_SIM_FALLBACK_FONT` if set to a readable font; when unset, preserve the existing system-font selection. An invalid pin warns and uses system fonts, as specified by PR #60.
+- [ ] `lua-errors` does not load the CASC fonts, so its text widths are not those of the client. Measure widths with `screenshot`.
 - [ ] Report unavailable font-test fixtures as failures, not successful skipped coverage.
 - [ ] Keep contributor-only native error assertions in `optional-tests` pending independent profile evidence.
 

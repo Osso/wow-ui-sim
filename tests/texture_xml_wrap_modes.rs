@@ -49,6 +49,13 @@ fn modes(env: &WowLuaEnv, name: &str) -> [WrapMode; 2] {
     state.widgets.get(id).unwrap().wrap_modes
 }
 
+fn normal_texture_modes(env: &WowLuaEnv, button: &str) -> [WrapMode; 2] {
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name(button).expect(button);
+    let texture = state.widgets.get(id).unwrap().children_keys["NormalTexture"];
+    state.widgets.get(texture).unwrap().wrap_modes
+}
+
 fn tile_flags(env: &WowLuaEnv, name: &str) -> [bool; 2] {
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name(name).expect(name);
@@ -66,10 +73,10 @@ fn xml_textures_take_their_wrap_modes() {
         ("XmlWrapAtlas", [Clamp, Mirror]),
         ("XmlWrapOwnFile", [Repeat, Clamp]),
         ("XmlWrapSourceless", [ClampToBlackAdditive, Clamp]),
-        ("XmlWrapNormal", [Repeat, Clamp]),
     ] {
         assert_eq!(modes(&env, name), expected, "{name}");
     }
+    assert_eq!(normal_texture_modes(&env, "XmlWrapButton"), [Repeat, Clamp]);
 }
 
 /// `horizTile`/`vertTile` tile only where the wrap mode of the axis is REPEAT.
