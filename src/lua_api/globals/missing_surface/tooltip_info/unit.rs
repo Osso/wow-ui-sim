@@ -163,7 +163,8 @@ pub(super) fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Option<Val> 
         if let Some(guid) = unit_guid(state, unit) {
             let guid = create_string(state, &guid);
             table_set(state, tooltip, "guid", guid);
-            // The stock `TooltipDataRules.HealthBar` watches this unit. INFERRED: each unit has it.
+            // The stock `TooltipDataRules.HealthBar` watches this unit. VERIFIED (clean room
+            // answer 339): each existing unit has it, dead or alive.
             if crate::client_profile::ACTIVE.shares_retail_12_api() {
                 table_set(state, tooltip, "healthGUID", guid);
             }
