@@ -3,7 +3,8 @@
 //! Stored on `Frame.model_scene_state.view_insets` as `(l, r, t, b)`.
 //! 3D rendering is intentionally out of scope (see AGENTS.md
 //! "Intentional Gaps"), so the sim never consumes the value — these
-//! tests pin the storage-only contract.
+//! tests pin the storage-only contract. Wrath has no `ModelScene`.
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

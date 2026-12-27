@@ -1,7 +1,8 @@
 //! `ModelSceneActor:SetModelByFileID` stores the file ID that
 //! `GetModelFileID` reports. Blizzard's `ScriptAnimatedModelSceneActor:SetEffect`
 //! (`ScriptAnimatedModelSceneActor.lua:67`) calls it when CatalogShop shows its
-//! loading effect.
+//! loading effect. Wrath has no `ModelScene`.
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
