@@ -759,7 +759,6 @@ GetPvpTalentInfoBySpecialization # not-yet
 GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogPortraitTurnIn # not-yet
-GetQuestLogQuestType # not-yet
 GetQuestLogRewardFactionInfo # not-yet
 GetQuestPOILeaderBoard # not-yet
 GetRaidProfileFlattenedOptions # not-yet

@@ -442,6 +442,31 @@ pub fn get_quest_log_is_auto_complete(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The type ID of the quest at a log index; nil for a header, a bad index or no type (UNVERIFIED).
+#[cfg(not(feature = "client-wrath"))]
+pub fn get_quest_log_quest_type(state: &mut LuaState) -> LuaResult<u32> {
+    let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
+    let quest_type = {
+        let sim = borrow_state(state)?;
+        let log = &sim.quest_log_entries;
+        quest_at_log_index(log, index).and_then(|quest| quest_type_of(log, quest))
+    };
+    state.push(quest_type.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
+}
+
+/// The value of `C_QuestLog.GetQuestType`.
+#[cfg(modern_retail_api)]
+fn quest_type_of(log: &QuestLogState, quest: &QuestLogEntry) -> Option<i32> {
+    log.offer_classifications.get(&quest.quest_id)?.quest_type
+}
+
+/// The Classic clients have no `C_QuestLog.GetQuestType`. `QUEST_TYPE_SCENARIO` is a tag ID.
+#[cfg(classic_client_api)]
+fn quest_type_of(_log: &QuestLogState, quest: &QuestLogEntry) -> Option<i32> {
+    quest.tag_id
+}
+
 pub fn get_quest_log_pushable(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let pushable = crate::c_api::c_quest_log::share::selected_quest_is_pushable(state)?;
