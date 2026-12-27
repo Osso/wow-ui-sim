@@ -1620,3 +1620,51 @@ fn private_aura_tooltip_uses_the_selected_instance_data() {
     assert_private_aura_tooltip(&env, "PrivateAuraAnchorParent1", "Private 301", "29 sec");
     assert_private_aura_tooltip(&env, "PrivateAuraAnchorParent2", "Private 302", "59 sec");
 }
+
+/// A getter that registers past the link of the two tables is only in the public one.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_secure_tooltip_info_has_each_public_getter() {
+    let env = WowLuaEnv::new().unwrap();
+    let (public_getters, missing): (i32, String) = env
+        .eval(
+            r#"
+            local count, missing = 0, {}
+            for name, getter in pairs(_G.C_TooltipInfo) do
+                if type(getter) == "function" then
+                    count = count + 1
+                    if type(rawget(__secureenv.C_TooltipInfo, name)) ~= "function" then
+                        missing[#missing + 1] = name
+                    end
+                end
+            end
+            table.sort(missing)
+            return count, table.concat(missing, " ")
+            "#,
+        )
+        .unwrap();
+    assert!(public_getters > 0, "C_TooltipInfo has no getter");
+    assert_eq!(missing, "", "public getters that secure code lacks");
+}
+
+/// The name gate removes getters from the public table; secure code must not keep them.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_private_aura_getter_is_only_in_the_secure_table() {
+    let env = WowLuaEnv::new().unwrap();
+    let only_secure: String = env
+        .eval(
+            r#"
+            local names = {}
+            for name, getter in pairs(__secureenv.C_TooltipInfo) do
+                if type(getter) == "function" and _G.C_TooltipInfo[name] == nil then
+                    names[#names + 1] = name
+                end
+            end
+            table.sort(names)
+            return table.concat(names, " ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(only_secure, "GetUnitPrivateAura");
+}

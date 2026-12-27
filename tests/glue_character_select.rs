@@ -483,6 +483,46 @@ fn blizzard_ui_dir() -> std::path::PathBuf {
     default_blizzard_ui_addons_path().expect("Blizzard UI cache should be synced")
 }
 
+/// The store is open or closed; `StoreFrame_EscapePressed` is the stock function in both cases.
+#[cfg(feature = "client-wowforever")]
+fn assert_forever_escape_closes_the_store(screen: ScreenKind) {
+    let env = load_blizzard_screen(screen);
+    let source: String = env
+        .eval("return debug.getinfo(StoreFrame_EscapePressed, 'S').source")
+        .unwrap();
+    assert!(
+        source.contains("Blizzard_Shared_StoreUIInbound.lua"),
+        "{source}"
+    );
+    let press = |setup: &str| {
+        env.exec(setup).unwrap();
+        let errors_before = env.state().borrow().lua_errors.len();
+        env.send_key_press("ESCAPE", None).unwrap();
+        let errors = env.state().borrow().lua_errors[errors_before..].to_vec();
+        assert!(errors.is_empty(), "{screen:?} Escape: {errors:#?}");
+        assert!(!env.eval::<bool>("return StoreFrame:IsShown()").unwrap());
+    };
+    press("StoreFrame_SetShown(true) assert(StoreFrame:IsShown())");
+    let closed: bool = env.eval("return StoreFrame_EscapePressed()").unwrap();
+    assert!(!closed, "a closed store does not use Escape");
+    env.exec("StoreFrame_SetShown(true)").unwrap();
+    let used: bool = env.eval("return StoreFrame_EscapePressed()").unwrap();
+    assert!(used, "an open store uses Escape");
+    press("assert(not StoreFrame:IsShown())");
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_escape_closes_the_store_on_character_select() {
+    test_timeout! { assert_forever_escape_closes_the_store(ScreenKind::CharacterSelect); }
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_escape_closes_the_store_on_login() {
+    test_timeout! { assert_forever_escape_closes_the_store(ScreenKind::Login); }
+}
+
 fn load_blizzard_screen(screen: ScreenKind) -> common::LockedEnv {
     load_blizzard_screen_before_workarounds(screen, |_| {})
 }

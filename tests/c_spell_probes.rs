@@ -614,8 +614,8 @@ fn test_get_spell_description_resolves_consecration_dmg_expression() {
         !desc.contains("$<dmg>") && !desc.contains("${"),
         "Consecration should not expose raw expression placeholders, got: {desc}"
     );
-    // Era and Anniversary have only the Retail text, and their spell has no second effect.
-    #[cfg(not(vanilla_client_api))]
+    // These clients have only the Retail text, and their spell has no second effect.
+    #[cfg(not(any(vanilla_client_api, feature = "client-wrath")))]
     assert!(
         desc.contains("Limit 1."),
         "Consecration should use its area-trigger limit value, got: {desc}"

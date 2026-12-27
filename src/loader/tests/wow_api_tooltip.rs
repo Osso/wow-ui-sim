@@ -30,6 +30,8 @@ fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
     );
 }
 
+// Era and Anniversary do not have `C_TooltipInfo.GetTraitEntry`.
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
     let env = WowLuaEnv::new().unwrap();

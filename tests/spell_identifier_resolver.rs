@@ -14,6 +14,15 @@ fn paladin() -> WowLuaEnv {
     env
 }
 
+/// For the paladin specializations of Retail and the current one of Forever.
+fn set_paladin_base(env: &WowLuaEnv, spell_id: u32, base_spell_id: u32) {
+    let mut sim = env.state().borrow_mut();
+    for spec_id in [65, 66, 70, 1486] {
+        let relations = &mut sim.base_spell_relationships;
+        relations.set(spec_id, spell_id, base_spell_id);
+    }
+}
+
 #[test]
 fn a_name_goes_through_the_override_and_an_id_does_not() {
     paladin()
@@ -57,12 +66,7 @@ fn a_name_of_an_unknown_spell_does_not_exist() {
 #[test]
 fn a_book_search_uses_the_base_spell() {
     let env = paladin();
-    // The paladin specializations of Retail and the current one of Forever.
-    for spec_id in [65, 66, 70, 1486] {
-        let mut sim = env.state().borrow_mut();
-        let relations = &mut sim.base_spell_relationships;
-        relations.set(spec_id, 133, FLASH_OF_LIGHT);
-    }
+    set_paladin_base(&env, 133, FLASH_OF_LIGHT);
     env.exec(
         r#"
         local find = C_SpellBook.FindSpellBookSlotForSpell
@@ -76,10 +80,10 @@ fn a_book_search_uses_the_base_spell() {
     .unwrap();
 }
 
-/// VERIFIED (PTR and Forever, answer 243 section 4): with no entry without subtext, an entry
-/// with an override must also have a known override. INFERRED: known is the known-spell set.
+/// VERIFIED (PTR and Forever, answer 363): with no entry without subtext, an entry that is an
+/// override of another spell counts only if its base spell is known.
 #[test]
-fn an_entry_with_an_unknown_override_comes_after_the_others() {
+fn an_override_with_an_unknown_base_comes_after_the_other_entries() {
     let env = paladin();
     // The pet of Forever has spells of its own.
     env.state().borrow_mut().pet.spells.clear();
@@ -94,10 +98,16 @@ fn an_entry_with_an_unknown_override_comes_after_the_others() {
     }
     let read = "return C_Spell.GetSpellIDForSpellIdentifier('Resolver Fixture')";
     assert_eq!(env.eval::<i64>(read).unwrap(), 900_001, "higher rank");
-    env.exec("A_Admin.SetSpellOverrideObservation(900001, 0, true, 0, 133)")
-        .unwrap();
-    let expected = if cfg!(ptr_forever_api) { 900_002 } else { 133 };
-    assert_eq!(env.eval::<i64>(read).unwrap(), expected, "unknown override");
+    set_paladin_base(&env, 900_001, 133);
+    let expected = if cfg!(ptr_forever_api) {
+        900_002
+    } else {
+        900_001
+    };
+    assert_eq!(env.eval::<i64>(read).unwrap(), expected, "unknown base");
     env.exec("A_Admin.LearnSpell(133)").unwrap();
-    assert_eq!(env.eval::<i64>(read).unwrap(), 133, "known override");
+    assert_eq!(env.eval::<i64>(read).unwrap(), 900_001, "known base");
+    set_paladin_base(&env, 900_001, 116);
+    set_paladin_base(&env, 900_002, 116);
+    assert_eq!(env.eval::<i64>(read).unwrap(), 900_001, "no entry counts");
 }

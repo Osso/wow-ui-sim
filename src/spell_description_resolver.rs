@@ -1212,11 +1212,11 @@ mod tests {
     #[test]
     fn marked_amounts_of_the_generated_texts_are_formatted() {
         let sim = SimState::default();
-        sim.cvars.set_temporary("breakUpLargeNumbers", "1");
         // Wrath does not have this CVar.
         let health = if cfg!(feature = "client-wrath") {
             "14000"
         } else {
+            sim.cvars.set_temporary("breakUpLargeNumbers", "1");
             "14,000"
         };
         // PTR shows both limits only with a setting (VERIFIED, answer 360, c).
