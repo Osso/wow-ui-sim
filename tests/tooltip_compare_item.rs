@@ -1,4 +1,4 @@
-//! The comparison tooltips of the stock `GameTooltip_ShowCompareItem`: clean room answer 339,
+//! The comparison tooltips of the stock `GameTooltip_ShowCompareItem`: clean room answers 339 and 346,
 //! VERIFIED on Mists, INFERRED on Era, Anniversary and Wrath. See `docs/specs/classic-item-tooltips.md`.
 #![cfg(any(classic_client_api, feature = "client-wrath"))]
 
@@ -29,6 +29,7 @@ const HELPERS: &str = r#"
             color:GenerateHexColor(), sign:byte(), tostring(amount), "Stamina")
     end
     function Compare(id)
+        GameTooltip:Hide() -- the pointer leaves the last item
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         GameTooltip:SetPoint("CENTER")
         GameTooltip:SetHyperlink("item:" .. id)
@@ -218,6 +219,72 @@ fn the_item_script_runs_once_before_the_change_rows() {
             assert(FIRST:SetCompareItem(SECOND, GameTooltip) == true)
             assert(#seen == 1 and FIRST:NumLines() == seen[1] + 3, seen[1])
             assert(FIRST:GetOwner() == GameTooltip)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn hand_items_without_an_owner_stay_hidden_with_a_true_result() {
+    env()
+        .exec(
+            r#"
+            A_Admin.EquipItem(16, MAIN_HAND_SWORD)
+            A_Admin.EquipItem(17, BUCKLER)
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip:SetHyperlink("item:" .. TWO_HAND_SWORD)
+            FIRST:Hide()
+            SECOND:Hide()
+            local shown, scripts = 0, {}
+            for _, tooltip in ipairs({ FIRST, SECOND }) do
+                tooltip:HookScript("OnShow", function() shown = shown + 1 end)
+                tooltip:HookScript("OnTooltipSetItem", function(self)
+                    scripts[#scripts + 1] = self:GetName()
+                    assert(not self:IsShown() and Rows(self)[1] == CURRENTLY_EQUIPPED)
+                end)
+            end
+            local function compare()
+                local first, second = FIRST:SetCompareItem(SECOND, GameTooltip)
+                assert(first == true and second == true)
+            end
+            compare()
+            assert(table.concat(scripts, " ") == "ShoppingTooltip1 ShoppingTooltip2")
+            assert(shown == 0 and FIRST:GetOwner() == nil)
+            ExpectHidden(FIRST)
+            ExpectHidden(SECOND)
+            -- Show removed the item; the combined changes came later, in the first tooltip only.
+            assert(FIRST:NumLines() == 3 and SECOND:NumLines() == 0, FIRST:NumLines())
+            assert(Rows(FIRST)[3] == Change("-", 1))
+
+            FIRST:SetOwner(GameTooltip, "ANCHOR_NONE")
+            SECOND:SetOwner(GameTooltip, "ANCHOR_NONE")
+            FIRST:SetPoint("CENTER")
+            SECOND:SetPoint("CENTER")
+            compare()
+            assert(shown == 2)
+            ExpectWorn(FIRST, MAIN_HAND_SWORD,
+                " ", ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION, Change("-", 1))
+            ExpectWorn(SECOND, BUCKLER)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn a_worn_item_without_a_record_shows_the_retrieving_row() {
+    env()
+        .exec(
+            r#"
+            A_Admin.EquipItem(11, 999999999)
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip:SetHyperlink("item:" .. DEFIAS_RING)
+            local scripts = 0
+            FIRST:HookScript("OnTooltipSetItem", function() scripts = scripts + 1 end)
+            local first, second = FIRST:SetCompareItem(SECOND, GameTooltip)
+            assert(first == true and second == false and scripts == 1, scripts)
+            assert(FIRST:IsShown() and Rows(FIRST)[1] == RETRIEVING_ITEM_INFO, Rows(FIRST)[1])
             "#,
         )
         .unwrap();

@@ -36,7 +36,11 @@ pub(super) fn set_item_by_id(state: &mut LuaState, tooltip_id: u64) -> LuaResult
 }
 
 /// An item without data has one row, `RETRIEVING_ITEM_INFO`.
-fn show_item_payload(state: &mut LuaState, tooltip_id: u64, payload: Val) -> LuaResult<()> {
+pub(super) fn show_item_payload(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    payload: Val,
+) -> LuaResult<()> {
     let payload = if has_rows(state, payload) {
         payload
     } else {
@@ -45,7 +49,7 @@ fn show_item_payload(state: &mut LuaState, tooltip_id: u64, payload: Val) -> Lua
     show_payload(state, tooltip_id, payload, None, Some(ITEM_SCRIPT))
 }
 
-fn has_rows(state: &mut LuaState, payload: Val) -> bool {
+pub(super) fn has_rows(state: &mut LuaState, payload: Val) -> bool {
     let lines = table_get(state, payload, "lines");
     matches!(table_array_get(state, lines, 1), Val::Table(_))
 }
