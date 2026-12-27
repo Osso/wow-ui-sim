@@ -135,12 +135,32 @@ live_gui_smoke() {
         "$REPO_ROOT/scripts/mists-live-gui-smoke.sh" "${args[@]}"
 }
 
+# The shard lists tell which integration target compiles a test module.
+integration_target_of() {
+    local module="$1" root
+    if ! root="$(grep -lx "mod $module;" "$REPO_ROOT"/tests/shards/s*.rs)"; then
+        echo "ERROR: no integration target compiles $module" >&2
+        return 1
+    fi
+    root="${root##*/s}"
+    echo "integration_${root%.rs}"
+}
+
 interaction_audit() {
-    timeout "$INTERACTION_AUDIT_TIMEOUT_SECONDS" \
-        cargo test --release \
-        --no-default-features \
-        --features "sound,gui,casc,client-mists" \
-        --test mists_panel_interaction_audit
+    local module=mists_panel_interaction_audit target output status=0
+    target="$(integration_target_of "$module")" || return 1
+    local audit=(cargo test --release --no-default-features
+        --features "sound,gui,casc,client-mists" --test "$target")
+
+    "${audit[@]}" --no-run || return
+    output="$(timeout "$INTERACTION_AUDIT_TIMEOUT_SECONDS" "${audit[@]}" "$module::")" || status=$?
+    printf '%s\n' "$output"
+    [ "$status" -eq 0 ] || return "$status"
+    # Cargo exits 0 when the filter selects no test.
+    if ! grep -Eq '^test result: ok\. [1-9][0-9]* passed' <<< "$output"; then
+        echo "ERROR: $module ran no test in $target" >&2
+        return 1
+    fi
 }
 
 artifact_file_exists() {
