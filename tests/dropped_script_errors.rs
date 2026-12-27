@@ -23,11 +23,11 @@ fn env() -> WowLuaEnv {
 /// Runs `script`, which has to finish, and compares the reported errors with `expected`.
 fn assert_reports(env: &WowLuaEnv, script: &str, expected: &[&str]) {
     env.exec(script).expect("the caller goes on");
-    let count: usize = env.eval("return #reported").expect("count");
+    let count: i32 = env.eval("return #reported").expect("count");
     let texts: String = env
         .eval("return table.concat(reported, '\\n')")
         .expect("texts");
-    assert_eq!(count, expected.len(), "{texts}");
+    assert_eq!(count as usize, expected.len(), "{texts}");
     for (index, text) in expected.iter().enumerate() {
         let message: String = env
             .eval(&format!("return reported[{}]", index + 1))
