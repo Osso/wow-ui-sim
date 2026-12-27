@@ -105,8 +105,9 @@ fn an_override_with_an_unknown_base_comes_after_the_other_entries() {
         900_001
     };
     assert_eq!(env.eval::<i64>(read).unwrap(), expected, "unknown base");
-    set_paladin_base(&env, 900_002, 133);
-    assert_eq!(env.eval::<i64>(read).unwrap(), 900_001, "no entry counts");
     env.exec("A_Admin.LearnSpell(133)").unwrap();
     assert_eq!(env.eval::<i64>(read).unwrap(), 900_001, "known base");
+    set_paladin_base(&env, 900_001, 116);
+    set_paladin_base(&env, 900_002, 116);
+    assert_eq!(env.eval::<i64>(read).unwrap(), 900_001, "no entry counts");
 }
