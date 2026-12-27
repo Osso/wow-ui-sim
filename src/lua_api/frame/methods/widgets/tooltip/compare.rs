@@ -1,11 +1,12 @@
 //! The worn items beside an item tooltip: `SetCompareItem`, and `SetHyperlinkCompareItem` of
 //! Wrath.
 //!
-//! VERIFIED for Mists (clean room answer 339, part 3); INFERRED for Era, Anniversary and Wrath.
+//! VERIFIED for Mists (clean room answers 339, part 3, and 346, part 1); INFERRED for Era, Anniversary and Wrath.
 //! Contract: `docs/specs/classic-item-tooltips.md`.
 
 use super::content::{apply_item_below_heading_then_show, c_tooltip_info_method};
 use super::line_data::{append_rows, clear_tooltip, require_tooltip_argument};
+use super::native_setters::{has_rows, show_item_payload};
 use super::owner::{own_in_place, usage_error};
 use super::pet_totem::{colored_line, global_text};
 use super::shown_item::shown_link;
@@ -49,7 +50,8 @@ const STYLE: Style = if matches!(ACTIVE, ClientProfile::Wrath) {
 };
 
 /// `firstShown, secondShown = first:SetCompareItem(second, source)`. A false result leaves
-/// that tooltip as it is.
+/// that tooltip as it is. True means that a worn item was found, not that the tooltip shows: hand
+/// items set no owner.
 pub(super) fn set_compare_item(state: &mut LuaState) -> LuaResult<u32> {
     let first = frame_id_from_stack(state, 1)?;
     let second = tooltip_argument(state, first, 2)?;
@@ -147,11 +149,15 @@ fn show_hands(
     Ok(())
 }
 
+/// An item without a record has no heading, only `RETRIEVING_ITEM_INFO`.
 fn show_worn_item(state: &mut LuaState, tooltip_id: u64, slot: i32) -> LuaResult<()> {
     let heading = named_text(state, "CURRENTLY_EQUIPPED")?;
     let heading = colored_line(state, heading, STYLE.heading)?;
     let args = [create_string(state, "player"), Val::Num(f64::from(slot))];
     let tooltip = c_tooltip_info_method(state, "GetInventoryItem", &args)?;
+    if ACTIVE.follows_mists_tooltip_rules() && !has_rows(state, tooltip) {
+        return show_item_payload(state, tooltip_id, tooltip);
+    }
     apply_item_below_heading_then_show(state, tooltip_id, tooltip, heading)?;
     Ok(())
 }
