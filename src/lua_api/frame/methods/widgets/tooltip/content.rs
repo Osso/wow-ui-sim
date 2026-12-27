@@ -151,6 +151,7 @@ fn replace_tooltip_rows(
     lines: Vec<TooltipLine>,
     spell_id: Option<u32>,
 ) -> LuaResult<()> {
+    super::health_bar::hide_health_bar(state, tooltip_id)?;
     let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
     td.lines = lines;

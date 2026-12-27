@@ -691,6 +691,7 @@ fn replace_tooltip_lines(
     tooltip: TooltipLineValues,
 ) -> LuaResult<bool> {
     let line = text.map(|text| tooltip_text_line(state, text, tooltip));
+    crate::lua_api::frame::methods::widgets::hide_health_bar(state, id)?;
     let mut sim = borrow_state_mut(state)?;
     crate::lua_api::frame::methods::widgets::release_tooltip_attachments(&mut sim, id);
     let td = sim.tooltips.entry(id).or_default();

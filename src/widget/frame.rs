@@ -447,6 +447,8 @@ pub struct FrameCold {
     // --- StatusBar fields ---
     /// Current statusbar value.
     pub statusbar_value: f64,
+    /// Whether the statusbar ever got a value from XML or Lua.
+    pub statusbar_has_value: bool,
     /// StatusBar minimum value.
     pub statusbar_min: f64,
     /// StatusBar maximum value.

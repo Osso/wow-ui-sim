@@ -69,7 +69,7 @@ affected: they bind a Lua function, which declares its own names.
 - [ ] Owner types: `OnButtonUpdate`, `OnError`, `OnExternalLink` on Browser and Checkout; `OnRequestNewSize` on Checkout; `OnMovieFinished` on MovieFrame, `OnMovieShowSubtitle` and `OnMovieHideSubtitle` on the Wrath MovieFrame only (removed in 10.2.0); `OnMinMaxChanged` on Slider and StatusBar. Other types: [script-support.md](script-support.md).
 - [ ] A script tag outside the client schema gives the load warning `Unrecognized XML: <tag>`. The two subtitle tags are part of the Wrath schema (vendor `UI.xsd`).
 - [ ] `SetColorRGB` and `SetColorHSV` run `OnColorSelect` when the color changes (`SetColorHSV`: INFERRED from the gamepad paths of the Mainline `ColorPickerFrame.lua`).
-- [ ] An installed handler does not imply an event source. The simulator does not fire `OnAnimStarted`, `OnButtonUpdate`, `OnCooldownDone`, `OnDressModel`, `OnError`, `OnExternalLink`, `OnRequestNewSize`, the gamepad buttons or the subtitle tags. It fires `OnMinMaxChanged` for Slider, not for StatusBar.
+- [ ] An installed handler does not imply an event source. The simulator does not fire `OnAnimStarted`, `OnButtonUpdate`, `OnCooldownDone`, `OnDressModel`, `OnError`, `OnExternalLink`, `OnRequestNewSize`, the gamepad buttons or the subtitle tags. It fires `OnMinMaxChanged` for Slider and StatusBar.
 
 ### Immediate protected evaluation
 - [ ] The formatted wrapper is protected-called in the same invocation that installs it; extra results are discarded.

@@ -35,6 +35,7 @@ pub(super) fn set_owner(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Returns false for a frame that does not exist.
 fn assign_owner(state: &mut LuaState, tooltip_id: u64, args: &TooltipOwnerArgs) -> LuaResult<bool> {
+    super::health_bar::hide_health_bar(state, tooltip_id)?;
     if !apply_tooltip_owner(&mut *borrow_state_mut(state)?, tooltip_id, args) {
         return Ok(false);
     }
@@ -81,7 +82,7 @@ fn prepare_owner_reassignment(
     owner_id: Option<u64>,
 ) -> LuaResult<()> {
     let old_owner = current_tooltip_owner_id(state, tooltip_id)?;
-    super::line_data::clear_lines(state)?;
+    super::line_data::clear_tooltip(state, tooltip_id)?;
     // WM106 §3: a changed owner hides the tooltip before the new owner is installed.
     if old_owner != owner_id {
         crate::lua_api::frame::methods::core_state::hide(state)?;
@@ -95,15 +96,10 @@ fn uses_native_owner_arguments() -> bool {
 }
 
 fn owner_reassignment_uses_visibility_lifecycle() -> bool {
-    // Forever's original TooltipDataHandler.lua:264-270 needs a real Hide
-    // transition to clear infoList after a failed lookup. This does not imply
-    // Retail's native anchor geometry or Hide-clears-lines contract.
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    )
+    // Another owner hides a visible tooltip and runs OnHide; the same owner only clears it.
+    // VERIFIED on Retail (WM106), Mists and Forever (clean room answer 343, part 1e), INFERRED
+    // on PTR, Era and Anniversary.
+    crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath
 }
 
 fn native_owner_behavior() -> bool {
@@ -114,7 +110,10 @@ fn native_owner_behavior() -> bool {
 }
 
 pub(crate) fn clear_tooltip_for_hide(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
-    super::line_data::clear_lines(state)?;
+    super::line_data::clear_tooltip(state, tooltip_id)?;
+    if !native_owner_behavior() {
+        return Ok(());
+    }
     let mut sim = borrow_state_mut(state)?;
     if let Some(tooltip) = sim.tooltips.get_mut(&tooltip_id) {
         tooltip.anchor_type = "ANCHOR_NONE".to_string();
@@ -535,6 +534,7 @@ pub(super) fn copy_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     let Some(source) = source else {
         return Ok(0);
     };
+    super::health_bar::hide_health_bar(state, target_id)?;
     let mut sim = borrow_state_mut(state)?;
     super::attachments::release_tooltip_attachments(&mut sim, target_id);
     let target = sim.tooltips.entry(target_id).or_default();
@@ -633,6 +633,7 @@ fn write_frame_stack_tooltip(
     frame_stack_index: usize,
     frame_info: FrameStackInfo,
 ) -> LuaResult<()> {
+    super::health_bar::hide_health_bar(state, tooltip_id)?;
     let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
     td.frame_stack_index = frame_stack_index;
@@ -677,6 +678,7 @@ fn frame_stack_parent_line(parent_label: String) -> TooltipLine {
 }
 
 fn clear_tooltip_lines(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
+    super::health_bar::hide_health_bar(state, tooltip_id)?;
     let mut sim = borrow_state_mut(state)?;
     let tooltip = sim.tooltips.entry(tooltip_id).or_default();
     tooltip.lines.clear();

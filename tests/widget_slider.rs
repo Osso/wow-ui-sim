@@ -91,6 +91,43 @@ fn statusbar_reversed_range_clamps_pending_interpolation() {
         .unwrap();
 }
 
+/// VERIFIED on Mists (clean room answer 343, part 3b), INFERRED on the other clients.
+#[test]
+fn a_statusbar_reports_its_first_value_and_each_changed_range() {
+    env()
+        .exec(
+            r#"
+        local bar = CreateFrame('StatusBar')
+        local steps = {}
+        bar:SetScript('OnMinMaxChanged', function(self, low, high)
+            local first, last = self:GetMinMaxValues()
+            assert(first == low and last == high, 'the new range is set before the script')
+            steps[#steps + 1] = 'range ' .. low .. '-' .. high
+        end)
+        bar:SetScript('OnValueChanged', function(_, value) steps[#steps + 1] = 'value ' .. value end)
+        local function expect(what, text)
+            local found = table.concat(steps, ', ')
+            assert(found == text, what .. ': ' .. found)
+            steps = {}
+        end
+        bar:SetMinMaxValues(0, 10)
+        expect('a range before the first value', 'range 0-10')
+        bar:SetValue(0)
+        expect('the first value', 'value 0')
+        bar:SetValue(0)
+        bar:SetMinMaxValues(0, 10)
+        expect('no change', '')
+        bar:SetValue(8)
+        steps = {}
+        bar:SetMinMaxValues(0, 5)
+        expect('a range that limits the value', 'range 0-5, value 5')
+        bar:SetMinMaxValues(0, 20)
+        expect('a range that keeps the value', 'range 0-20')
+    "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn slider_nan_bounds_error_atomically_and_allow_later_valid_updates() {
     env()

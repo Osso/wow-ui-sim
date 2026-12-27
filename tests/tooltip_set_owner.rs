@@ -37,18 +37,16 @@ fn set_owner_from_no_owner_hides_the_shown_tooltip() {
     setup_tooltip_and_owner(&env);
     env.exec(
         r#"
-        -- Permanent 1.60.1 does not reject an ownerless Show, so this fixture
-        -- reaches the stored-nil-owner state WM106 §3 describes.
-        GameTooltip:ClearLines()
-        GameTooltip:Hide()
-        GameTooltip:Show()
-        assert(GameTooltip:GetOwner() == nil, 'fixture needs an ownerless tooltip')
-        assert(GameTooltip:IsShown(), 'fixture needs the ownerless tooltip shown')
+        -- Show rejects an ownerless tooltip (clean room answer 343), but a new
+        -- tooltip is shown and has no owner: the state WM106 §3 describes.
+        local tip = CreateFrame('GameTooltip', 'NoOwnerTip', UIParent)
+        assert(tip:GetOwner() == nil, 'fixture needs an ownerless tooltip')
+        assert(tip:IsShown(), 'fixture needs the ownerless tooltip shown')
         -- WM106 §3: the non-null request differs from the stored owner, so Hide
         -- runs before the anchor mode is parsed, then the owner is installed.
-        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-        assert(GameTooltip:GetOwner() == UIParent, 'consumer installs the new owner')
-        assert(not GameTooltip:IsShown(),
+        tip:SetOwner(UIParent, 'ANCHOR_NONE')
+        assert(tip:GetOwner() == UIParent, 'consumer installs the new owner')
+        assert(not tip:IsShown(),
             'SetOwner from a nil owner must hide the tooltip')
         "#,
     )

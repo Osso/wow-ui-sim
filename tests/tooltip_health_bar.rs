@@ -103,6 +103,81 @@ fn each_clear_hides_the_bar_and_ends_the_updates() {
     .unwrap();
 }
 
+/// Clean room answer 343, part 3a: `OnHide` of a visible bar runs before `OnTooltipCleared`.
+#[test]
+fn a_clear_hides_the_bar_before_the_cleared_script() {
+    let env = env_with_target();
+    env.exec(
+        r#"
+        local steps = {}
+        local function expect(what, text)
+            local found = table.concat(steps, ", ")
+            assert(found == text, what .. ": " .. found)
+            steps = {}
+        end
+        BAR:HookScript("OnHide", function() steps[#steps + 1] = "bar" end)
+        ShowUnit("target")
+        GameTooltip:HookScript("OnTooltipCleared", function() steps[#steps + 1] = "cleared" end)
+        steps = {}
+        GameTooltip:ClearLines()
+        expect("a visible bar", "bar, cleared")
+
+        ShowUnit("target")
+        BAR:Hide()
+        steps = {}
+        GameTooltip:ClearLines()
+        expect("a hidden bar", "cleared")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean room answer 343, part 3a. The Wrath client hides the bar at each clear.
+#[cfg(classic_client_api)]
+#[test]
+fn a_clear_without_a_unit_leaves_the_bar() {
+    let env = env_with_target();
+    env.exec(
+        r#"
+        ShowUnit("target")
+        GameTooltip:ClearLines()
+        BAR:Show()
+        GameTooltip:AddLine("Row")
+        GameTooltip:ClearLines()
+        assert(BAR:IsShown(), "no unit")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean room answer 343, part 3b.
+#[test]
+fn a_new_maximum_applies_the_old_health_again() {
+    let env = env_with_target();
+    env.exec(
+        r#"
+        ShowUnit("target")
+        local steps = {}
+        local function expect(what, text)
+            local found = table.concat(steps, ", ")
+            assert(found == text, what .. ": " .. found)
+            steps = {}
+        end
+        BAR:HookScript("OnMinMaxChanged", function(_, low, high)
+            steps[#steps + 1] = "range " .. low .. "-" .. high
+        end)
+        BAR:HookScript("OnValueChanged", function(_, value) steps[#steps + 1] = "value " .. value end)
+        A_Admin.SetTargetHealth(300, 500)
+        expect("a higher maximum", "range 0-500")
+        A_Admin.SetTargetHealth(100, 200)
+        expect("a maximum below the old health", "range 0-200, value 200, value 100")
+        A_Admin.SetTargetHealth(100, 200)
+        expect("the same health", "")
+        "#,
+    )
+    .unwrap();
+}
+
 /// The client looks for a StatusBar with the global name once, when it makes the tooltip.
 #[test]
 fn a_tooltip_uses_only_the_named_status_bar_that_exists_when_it_is_made() {

@@ -5,6 +5,7 @@ StatusBar value changes notify Lua handlers so stock text labels follow the bar.
 ## What it must do
 
 - [x] An ordinary changed value dispatches `OnValueChanged(self, value)` before `SetValue` returns; the handler observes the committed value and can update a FontString.
+- [ ] A changed range runs `OnMinMaxChanged(self, min, max)`, then applies the old value again: `OnValueChanged` runs if the range limits it. The first value always runs `OnValueChanged`, also zero; an XML `defaultValue` counts as the first value. An equal range or value runs nothing. **VERIFIED** on Mists (clean room answer 343, part 3b), **INFERRED** on the other clients and for the XML value.
 - [x] StatusBar dispatch does not add the Slider-only mouse-event argument.
 - [x] Dispatch releases simulator borrows before invoking Lua and uses the existing protected script-dispatch/error-reporting path.
 
@@ -33,4 +34,4 @@ The callback requirement is corroborated by Blizzard's `Blizzard_TextStatusBar/C
 
 ## Out of scope
 
-First-zero initialization, min/max callback ordering, interpolation-event timing, and original-3.3.5a numeric limits require separate evidence. This slice does not adopt those Solarity contracts or convert the existing Wrath profile to build 12340.
+Interpolation-event timing and original-3.3.5a numeric limits require separate evidence. This slice does not adopt those Solarity contracts or convert the existing Wrath profile to build 12340.

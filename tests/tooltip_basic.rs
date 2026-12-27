@@ -213,7 +213,7 @@ fn test_setowner_and_isowned_and_getowner() {
 }
 
 #[test]
-fn tooltip_owner_hide_releases_owner_without_clearing_lines() {
+fn tooltip_owner_hide_releases_owner_and_clears_lines_except_on_wrath() {
     let env = WowLuaEnv::new().unwrap();
     let (shown, owner, owned, lines): (bool, bool, bool, i32) = env
         .eval(
@@ -231,16 +231,8 @@ fn tooltip_owner_hide_releases_owner_without_clearing_lines() {
     assert!(!shown);
     assert!(owner, "Hide must release tooltip ownership");
     assert!(!owned);
-    // WM63 O17:45: mainline Hide clears active lines.
-    let expected = if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-    ) {
-        0
-    } else {
-        1
-    };
+    // WM63 O17:45 (Retail) and clean room answer 343, part 1d (Mists, Forever): Hide clears.
+    let expected = i32::from(cfg!(feature = "client-wrath"));
     assert_eq!(lines, expected, "Hide line count");
     let sim = env.state().borrow();
     let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
@@ -361,17 +353,9 @@ fn test_on_tooltip_cleared_fires_on_setowner() {
     .unwrap();
 
     let count: i32 = env.eval("return _G.cleared_count").unwrap();
-    // WM63 O17:51: an empty clear does not dispatch the notification.
-    let expected = if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-            | wow_ui_sim::client_profile::ClientProfile::WowForever
-    ) {
-        0
-    } else {
-        1
-    };
+    // WM63 O17:51 (Retail) and clean room answers 339 and 343 (Mists, Forever): an empty clear
+    // does not run the script.
+    let expected = i32::from(cfg!(feature = "client-wrath"));
     assert_eq!(count, expected, "SetOwner clear notification count");
 }
 

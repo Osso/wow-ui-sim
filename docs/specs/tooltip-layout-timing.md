@@ -4,16 +4,17 @@ For an owned tooltip with content, adding a line or double line and changing
 custom word-wrap width, custom line spacing, shrink-to-fit, or minimum width
 must not synchronously resize it. A subsequent `Show` sizes its current content.
 `SetPadding` synchronously lays out the current content. Repeated `Show` also
-performs layout. On Retail/PTR, `Show` instead performs tooltip hiding when
+performs layout. On all clients but Wrath, `Show` instead performs tooltip hiding when
 there is no owner, or when there are no rows and allow-empty is disabled.
 This clears content and ownership without resizing. An owned, allowed-empty
 `Show` can size empty content. The original `ProcessInfo` consumer follows
 these rules even when its supplied `lines` table is empty. Native evidence: WM63-L4 and WM63-L23, Retail 12.1.5.70688.
 
-**INFERRED (Mists, Era, Anniversary):** `Show` of a tooltip without rows hides it too.
-The stock `GameTooltip_ShowCompareItem` (`Classic/GameTooltip.lua`) calls `Show` on
-`ShoppingTooltip1` also when `SetCompareItem` found no worn item. Known gap: `Show` of a
-tooltip with rows but without an owner still shows it on these clients, on Wrath and on Forever.
+**VERIFIED (Mists, Forever, clean room answer 343), INFERRED (Era, Anniversary):** the same
+rule. Only the owner and the number of text rows count. A shown tooltip runs `OnHide` one time
+and no `OnShow`; a hidden one runs neither. `SetAllowShowWithNoLines(true)` (Retail, PTR, Forever)
+permits zero rows, not a missing owner; `ClearLines` and `SetOwner` end it (**VERIFIED** on
+Forever, **INFERRED** on Retail and PTR). Wrath shows a tooltip without rows or owner.
 
 **VERIFIED (R88h200, Retail 70688 and Forever 70707):** A successful `SetText`
 adds the row and calls `Show` internally. `Show` sizes content synchronously
