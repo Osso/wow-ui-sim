@@ -75,6 +75,7 @@ fn get_scenario_step_info(state: &mut LuaState) -> LuaResult<u32> {
         .iter()
         .find(|s| s.step_id == step_id)
         .cloned();
+    let failed = crate::c_api::challenge_run::step_failed(&sim, step_id);
     drop(sim);
     let Some(step) = step else {
         return Ok(0);
@@ -87,7 +88,7 @@ fn get_scenario_step_info(state: &mut LuaState) -> LuaResult<u32> {
     table_set_static(state, t, "description", desc_val);
     table_set_static(state, t, "numCriteria", Val::Num(step.num_criteria as f64));
     table_set_static(state, t, "isBonusStep", Val::Bool(step.is_bonus_step));
-    table_set_static(state, t, "stepFailed", Val::Bool(false));
+    table_set_static(state, t, "stepFailed", Val::Bool(failed));
     table_set_static(state, t, "shouldShowBonusObjective", Val::Bool(false));
     table_set_static(state, t, "isForCurrentStepOnly", Val::Bool(false));
     if let Some(quest_id) = step.bonus_reward_quest_id {

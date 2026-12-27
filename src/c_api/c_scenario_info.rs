@@ -12,19 +12,20 @@ use {
 
 #[cfg(scenario_api)]
 mod map_icons;
-#[cfg(feature = "client-mists")]
-mod mists;
 #[cfg(scenario_api)]
 mod proving_grounds;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-mod tracker;
+#[cfg(scenario_api)]
+mod scenario;
 
-/// Mists has the scenario queries of its objective frames, alerts and World Map.
-#[cfg(feature = "client-mists")]
+/// The scenario queries of the trackers, alerts and World Map. Mists has no more functions here.
+#[cfg(scenario_api)]
 pub(super) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     map_icons::register(state)?;
     proving_grounds::register(state)?;
-    mists::register(state)
+    scenario::register(state)?;
+    #[cfg(not(feature = "client-mists"))]
+    register_modern_queries(state)?;
+    Ok(())
 }
 
 /// Supplied M+ Enemy Forces credit; percent and display text are not derived.
@@ -39,7 +40,7 @@ pub struct UnitCriteriaProgress {
 }
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+fn register_modern_queries(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ScenarioInfo")?;
     table_set_rust_fn_static(
         state,
@@ -47,12 +48,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetUnitCriteriaProgressValues",
         get_unit_criteria_progress_values,
     )?;
-    #[cfg(scenario_api)]
-    {
-        map_icons::register(state)?;
-        proving_grounds::register(state)?;
-    }
-    tracker::register(state)?;
     table_set_rust_fn_static(state, namespace, "GetDisplayInfo", get_display_info)?;
     table_set_rust_fn_static(
         state,

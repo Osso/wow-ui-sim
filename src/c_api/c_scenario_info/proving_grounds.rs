@@ -1,6 +1,5 @@
 //! `C_Scenario.GetProvingGroundsInfo`: medal index, current wave, last wave and duration.
-//! VERIFIED on Mists (clean room answer 345, part 3a); INFERRED on Retail, PTR and Forever from
-//! `ScenarioTimerMixin:CheckTimers`.
+//! VERIFIED on Retail, PTR, Forever and Mists (clean room answer 347, part 1f).
 
 use crate::c_api::ensure_namespace;
 use crate::lua_api::methods::borrow_state;

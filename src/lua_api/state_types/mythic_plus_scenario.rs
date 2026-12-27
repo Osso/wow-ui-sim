@@ -230,7 +230,11 @@ pub struct ScenarioPresentation {
     pub proving_grounds: Option<ProvingGroundsWave>,
     /// Pairs of (replacement step, superseded step).
     pub superseded_objectives: Vec<(i32, i32)>,
-    pub treat_as_dungeon: bool,
+    /// `None` is a scenario without an area record.
+    pub area_name: Option<String>,
+    /// The step that a bonus step belongs to; an absent step applies to all steps.
+    pub related_steps: std::collections::BTreeMap<i32, i32>,
+    pub step_spells: std::collections::BTreeMap<i32, Vec<u32>>,
     pub map_pois: std::collections::BTreeMap<i32, ScenarioMapPois>,
 }
 
@@ -254,6 +258,16 @@ pub struct ProvingGroundsWave {
     pub current_wave: i32,
     pub max_wave: i32,
     pub duration_seconds: f64,
+}
+
+impl ScenarioState {
+    /// The stages in their order: the steps but the bonus steps, by step ID.
+    pub fn stage_ids(&self) -> Vec<i32> {
+        let stages = self.steps.iter().filter(|step| !step.is_bonus_step);
+        let mut ids: Vec<i32> = stages.map(|step| step.step_id).collect();
+        ids.sort_unstable();
+        ids
+    }
 }
 
 impl Default for ScenarioState {

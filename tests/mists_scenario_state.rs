@@ -19,6 +19,13 @@ const SECOND_STAGE: &str = r#"
         {stepID = 2, title = "Hold the gate", description = "Second", scenarioName = "The Siege"},
         {{criteriaID = 21, description = "Waves held", quantityString = "3", quantity = 3, totalQuantity = 5}})
 "#;
+/// The record of the scenario has two stages before the player reaches the second one.
+fn supply_second_stage_record(env: &WowLuaEnv) {
+    let mut second = bonus_step(2, None);
+    second.is_bonus_step = false;
+    env.state().borrow_mut().scenario.steps.push(second);
+}
+
 const FIRST_STAGE: &str = r#"
     A_Admin.SetScenarioCriteria(
         {stepID = 1, title = "Reach the gate", description = "First", scenarioName = "The Siege"},
@@ -29,7 +36,7 @@ const FIRST_STAGE: &str = r#"
 fn the_watch_frame_shows_the_current_stage_and_its_criteria() {
     let env = classic_env();
     run(&env, "assert(not WatchFrameScenarioFrame:IsShown())");
-    run(&env, SECOND_STAGE);
+    supply_second_stage_record(&env);
     run(&env, FIRST_STAGE);
     run(
         &env,
@@ -42,11 +49,11 @@ fn the_watch_frame_shows_the_current_stage_and_its_criteria() {
         assert(not WatchFrameScenarioBonusHeader:IsShown())
         "#,
     );
+    run(&env, SECOND_STAGE);
+    // The first stage slides out and the second one in; only then its criteria are shown.
     run(
         &env,
-        SECOND_STAGE
-            .replace("quantity = 3", "quantity = 4")
-            .as_str(),
+        "A_Admin.SetManualClock(100) for _ = 1, 8 do A_Admin.AdvanceTime(1) end",
     );
     run(
         &env,
@@ -54,9 +61,8 @@ fn the_watch_frame_shows_the_current_stage_and_its_criteria() {
         local header = WatchFrameScenarioFrame.ScrollChild.BlockHeader
         assert(header.stageLevel:GetText() == SCENARIO_STAGE_FINAL, header.stageLevel:GetText())
         assert(header.stageName:GetText() == "Hold the gate")
-        assert(WatchFrameScenarioLine1.text:GetText() == "4/5 Waves held")
+        assert(WatchFrameScenarioLine1.text:GetText() == "3/5 Waves held")
         A_Admin.ClearChallengeRun()
-        A_Admin.FireEvent("SCENARIO_UPDATE")
         assert(not WatchFrameScenarioFrame:IsShown())
         "#,
     );
@@ -253,7 +259,7 @@ fn the_scenario_and_its_steps_have_their_exact_results() {
     }
     env.exec(
         r#"
-        CheckTuple(13, { "The Siege", 1, 1, 2, false, false, false, 100, 200, 1, nil, "legion", 48 },
+        CheckTuple(13, { "The Siege", 1, 1, 2, false, false, false, 100, 200, 1, "UNKNOWN", "legion", 48 },
             C_Scenario.GetInfo())
         local spells = select(9, C_Scenario.GetStepInfo())
         assert(type(spells) == "table" and next(spells) == nil)

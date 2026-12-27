@@ -76,11 +76,10 @@ fn check_reward_tooltip_reuse(env: &WowLuaEnv) {
 #[test]
 fn forever_completion_classification_reads_supplied_state() {
     let env = WowLuaEnv::new().unwrap();
-    for dungeon in [false, true, false] {
-        env.state()
-            .borrow_mut()
-            .scenario_presentation
-            .treat_as_dungeon = dungeon;
+    env.state().borrow_mut().scenario.in_scenario = true;
+    // Type 3 of the Scenario table is a dungeon.
+    for (scenario_type, dungeon) in [(0, false), (3, true), (1, false)] {
+        env.state().borrow_mut().scenario.scenario_type = scenario_type;
         assert_eq!(
             env.eval::<bool>("return C_Scenario.TreatScenarioAsDungeon()")
                 .unwrap(),
