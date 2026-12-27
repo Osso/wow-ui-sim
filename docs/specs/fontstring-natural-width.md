@@ -13,6 +13,7 @@ The natural width of a FontString decides `GetStringWidth`, and `GetWidth` when 
 
 - `src/render/font.rs` — `natural_line_width`. `measure_text_advance` gives the start of text that continues on the same line.
 - `src/render/glyph.rs` — line widths for justification.
+- `crates/sim-render/src/wow_markup.rs` — removes the escapes, and makes each CR LF, CR and `|n` one LF, so that a CR has no glyph and no width (VERIFIED, answer 378, c).
 - `src/render/inline_layout.rs` — line breaking of text with icons, for measurement, drawing and hit tests.
 
 ## Tests asserting this spec

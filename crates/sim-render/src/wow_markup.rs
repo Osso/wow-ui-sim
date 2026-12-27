@@ -171,7 +171,11 @@ pub(crate) fn strip_markup(
     let mut chars = text.chars().peekable();
     while let Some(ch) = chars.next() {
         let start = result.len();
-        if ch != '|' {
+        if ch == '\r' {
+            // VERIFIED (clean room answer 378, c): CR LF, CR, LF and `|n` are each one break.
+            chars.next_if_eq(&'\n');
+            result.push('\n');
+        } else if ch != '|' {
             result.push(ch);
         } else if let Some((taken, step)) = read_paint_step(&chars, overrides) {
             chars.nth(taken - 1);
