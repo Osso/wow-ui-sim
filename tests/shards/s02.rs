@@ -899,6 +899,9 @@ mod sidepanel_atlas_refresh;
 #[path = "../sim_commands_achievement_debug.rs"]
 mod sim_commands_achievement_debug;
 
+#[path = "../slot_texture_names.rs"]
+mod slot_texture_names;
+
 #[path = "../social_queue_model.rs"]
 mod social_queue_model;
 
