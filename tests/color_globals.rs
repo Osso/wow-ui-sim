@@ -40,7 +40,12 @@ fn color_markup_before_color_lua_has_the_row_color() {
         .iter()
         .map(|segment| (segment.text.as_str(), segment.color))
         .collect();
-    let green = 25.0 / 255.0;
+    // VERIFIED (`c_ui_color.rs`): Forever divides the byte, the other clients multiply it.
+    let green = if cfg!(feature = "client-wowforever") {
+        25.0 / 255.0
+    } else {
+        25.0 * (1.0 / 255.0_f32)
+    };
     let color = wow_ui_sim::widget::Color::rgb(green, 1.0, green);
     assert_eq!(segments, [("Season 1", Some(color))]);
 }
