@@ -51,6 +51,19 @@ fn is_frame_type(frame: &Frame) -> bool {
     }
 }
 
+/// Whether the object is a drawn region: the native `SimpleRegion` class.
+pub(crate) fn is_drawn_region(frame: &Frame) -> bool {
+    matches!(
+        frame.widget_type,
+        WidgetType::Texture | WidgetType::FontString | WidgetType::Line
+    )
+}
+
+/// Whether the object is a `Region`: a frame or a drawn region.
+pub(crate) fn is_region_object(frame: &Frame) -> bool {
+    is_frame_type(frame) || is_drawn_region(frame)
+}
+
 /// Registry of all widgets in the UI.
 #[derive(Debug, Default)]
 pub struct WidgetRegistry {

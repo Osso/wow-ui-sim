@@ -44,6 +44,7 @@ pub use registry::{
     AnchorCyclePath, PivotChange, PivotTransform, RegionTransform, RenderDirtyBatch,
     RenderDirtySource, WidgetRegistry,
 };
+pub(crate) use registry::{is_drawn_region, is_region_object};
 pub use string_height::{StoredStringHeight, TextScreen};
 pub use vertex_color::VertexColor;
 pub(crate) use vertex_color::decode_vertex_color_byte;
