@@ -153,8 +153,14 @@ fn a_tooltip_reference_goes_to_the_tooltip() {
 #[test]
 fn the_versatility_is_a_percentage_in_a_text_and_a_fraction_in_an_expression() {
     let mut sim = SimState::default();
-    for (rating, percent, amount) in [(0, "0", "200"), (410, "2", "204"), (717, "3.5", "207")] {
+    for (rating, retail, other, amount) in [
+        (0, "0", "0.00", "200"),
+        (410, "2", "2.00", "204"),
+        (717, "3.5", "3.50", "207"),
+    ] {
         sim.player.stats.versatility_rating = rating;
+        let is_retail = ACTIVE == ClientProfile::Retail;
+        let percent = if is_retail { retail } else { other };
         check(
             &Reader::new(&sim),
             &[("$@versadmg", percent), ("${200*(1+$@versadmg)}", amount)],
