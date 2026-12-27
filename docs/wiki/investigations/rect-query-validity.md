@@ -42,7 +42,7 @@ VERIFIED (simulator, item 5): the base resolved a visible dependent and its hidd
 
 On each client, a size write can invalidate a hidden dependent even if the target resolves to the same rectangle. The reverse walk queues the invalid dependent as deferred work before it skips the branch. If the skipped frame was already stored by containment, any still-invalid anchor-dependent closure is queued deferred as well. `Show()` wakes that work for the next heartbeat without a geometry query.
 
-The walk stops at a region that is already invalid. So a region must not become valid while its target waits. A visible region always takes its hidden target into the same heartbeat. A hidden region does not: `waits_for_deferred_target` keeps it invalid when its visible parent resolves, and `invalidate_behind_deferred` does this for a region that got its first rectangle in the same heartbeat.
+The walk stops at a region that is already invalid. So a region must not become valid while its target waits. A visible region always takes its hidden target into the same heartbeat. A hidden region does not: `waits_for_deferred_target` keeps it invalid when its visible parent resolves, and `invalidate_behind_deferred` does this for a region that got its first rectangle in the same heartbeat. `SetScrollChild`, the edit box and the text regions of a SimpleHTML lay out a region outside of a pass. `hold_behind_invalid_target` stores the rectangle but keeps the region invalid with its target; without it, a second change of the target did not reach the region.
 
 An invalidation keeps the last `layout_rect`. The layout mark of the anchored regions depends on "the target moved or became valid"; the visual and hit grid marks depend only on "the rectangle is another one".
 

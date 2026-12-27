@@ -369,7 +369,7 @@ impl SimState {
         self.note_layout_computation();
         let sw = self.screen_width;
         let sh = self.screen_height;
-        let mut cache = crate::layout::LayoutCache::default();
+        let mut cache = crate::layout::LayoutCache::outside_pass();
         Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, &mut cache);
         // Frame positions may have changed — schedule hit grid re-insertion
         // so apply_hit_grid_changes updates stale rectangles.
@@ -383,7 +383,7 @@ impl SimState {
     pub fn invalidate_layout_with_dependents(&mut self, id: u64) {
         let sw = self.screen_width;
         let sh = self.screen_height;
-        let mut cache = crate::layout::LayoutCache::default();
+        let mut cache = crate::layout::LayoutCache::outside_pass();
         Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, &mut cache);
         Self::recompute_anchor_dependents(&mut self.widgets, id, sw, sh, &mut cache, 0);
         self.queue_hit_grid_layout_changes(id);
@@ -440,6 +440,9 @@ impl SimState {
         }
         if cache.resolution_settled(id) {
             Self::settle_rect_dirty_after_store(widgets, id, was_valid, moved);
+        }
+        if cache.outside_pass {
+            widgets.hold_behind_invalid_target(id);
         }
     }
 

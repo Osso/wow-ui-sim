@@ -1274,6 +1274,48 @@ fn zero_size_single_point_frame_and_child_rects_are_invalid() {
     assert_eq!(child_rect_values, 0.0);
 }
 
+/// INFERRED from clean room answer 372: a region is invalid while a target of its anchors is.
+/// `SetScrollChild` stores the rectangle of the child at once, before the target resolves.
+#[test]
+fn a_new_scroll_child_stays_invalid_with_its_anchor_target() {
+    env()
+        .exec(
+            r#"
+        local target = CreateFrame("Frame", nil, UIParent)
+        target:SetSize(50, 50)
+        target:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+        local scroll = CreateFrame("ScrollFrame", nil, UIParent)
+        scroll:SetSize(80, 80)
+        scroll:SetPoint("CENTER")
+        local child = CreateFrame("Frame", nil, scroll)
+        child:SetSize(20, 20)
+        child:SetPoint("TOPLEFT", target, "TOPRIGHT")
+        local grandchild = CreateFrame("Frame", nil, child)
+        grandchild:SetAllPoints()
+        local function resolve()
+            assert(math.abs(grandchild:GetLeft() - target:GetRight()) < 0.01)
+            assert(target:IsRectValid() and child:IsRectValid() and grandchild:IsRectValid())
+        end
+        local function expect_invalid(step)
+            assert(not target:IsRectValid(), step .. ": target")
+            assert(not child:IsRectValid(), step .. ": child")
+            assert(not grandchild:IsRectValid(), step .. ": grandchild")
+        end
+        resolve()
+        target:SetWidth(60)
+        scroll:SetScrollChild(child)
+        expect_invalid("new scroll child")
+        target:SetWidth(70)
+        expect_invalid("second change")
+        resolve()
+        target:SetWidth(90)
+        scroll:SetScrollChild(nil)
+        expect_invalid("no scroll child")
+    "#,
+        )
+        .unwrap();
+}
+
 // Case and slashes of the font path select the same file.
 #[test]
 fn another_spelling_of_the_font_path_keeps_the_rect_valid() {

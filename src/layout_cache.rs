@@ -44,6 +44,8 @@ pub struct LayoutCache {
     cycle_observations: Cell<u64>,
     /// Restrict the heartbeat's reverse walk, not recursive anchor calculations.
     pub(crate) heartbeat_demand: Option<FxHashSet<u64>>,
+    /// A layout outside of a layout pass: it does not resolve the targets of its regions.
+    pub(crate) outside_pass: bool,
     /// Scratch storage reused by sequential subtree and dependency walks.
     pub(crate) layout_stack: Vec<u64>,
     pub(crate) anchor_stack: Vec<(u64, u8)>,
@@ -57,6 +59,13 @@ impl LayoutCache {
         Self {
             dense_start: start,
             dense: vec![LayoutMemo::default(); len],
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn outside_pass() -> Self {
+        Self {
+            outside_pass: true,
             ..Self::default()
         }
     }

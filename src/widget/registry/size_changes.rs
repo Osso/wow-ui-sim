@@ -377,6 +377,19 @@ impl WidgetRegistry {
         true
     }
 
+    /// A layout outside of a pass stores the rectangle of `id`, but the region stays
+    /// invalid with its target. The resolve of the target queues it again.
+    pub(crate) fn hold_behind_invalid_target(&mut self, id: u64) {
+        let targets = self.anchor_geometry_target_ids(id);
+        let is_invalid = |target: u64| {
+            self.get(target)
+                .is_some_and(|frame| frame.rect_needs_resolution)
+        };
+        if targets.into_iter().any(is_invalid) {
+            self.mark_rect_invalid(id);
+        }
+    }
+
     /// Children can read the rectangle of `id` without an anchor in the reverse
     /// index: a scroll child, a slider thumb, an anchor without a target.
     fn push_rect_dependents(&self, id: u64, pending: &mut Vec<u64>) {
