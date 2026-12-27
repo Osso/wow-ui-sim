@@ -1647,17 +1647,24 @@ fn ptr_secure_tooltip_info_has_each_public_getter() {
     assert_eq!(missing, "", "public getters that secure code lacks");
 }
 
+/// The name gate removes getters from the public table; secure code must not keep them.
 #[cfg(feature = "client-ptr")]
 #[test]
 fn ptr_private_aura_getter_is_only_in_the_secure_table() {
     let env = WowLuaEnv::new().unwrap();
-    let (public, secure): (String, String) = env
+    let only_secure: String = env
         .eval(
             r#"
-            return type(_G.C_TooltipInfo.GetUnitPrivateAura),
-                type(__secureenv.C_TooltipInfo.GetUnitPrivateAura)
+            local names = {}
+            for name, getter in pairs(__secureenv.C_TooltipInfo) do
+                if type(getter) == "function" and _G.C_TooltipInfo[name] == nil then
+                    names[#names + 1] = name
+                end
+            end
+            table.sort(names)
+            return table.concat(names, " ")
             "#,
         )
         .unwrap();
-    assert_eq!((public.as_str(), secure.as_str()), ("nil", "function"));
+    assert_eq!(only_secure, "GetUnitPrivateAura");
 }

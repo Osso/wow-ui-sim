@@ -33,13 +33,23 @@ pub(super) fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result
     LuaApiMut::register_function(lua, "__wow_wrap_declared_lua", wrap_declared_lua)?;
     LuaApiMut::register_function(lua, "__wow_api_keeps", keeps)?;
     let wrapper = lua.load_bytes(SOURCE.as_bytes(), "@api_surface_wrapper.lua")?;
-    lua.call_function(&wrapper, &[])?;
+    let secure_tooltip_info = ptr_secure_tooltip_info(lua.state_mut())?;
+    lua.call_function(&wrapper, &[secure_tooltip_info])?;
     LuaApiMut::set_global_val(lua, "__wow_api_declared", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_api_namespaces", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_api_is_lua_function", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_wrap_declared_lua", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_api_keeps", Val::Nil)?;
     Ok(())
+}
+
+/// The secure `C_TooltipInfo` of PTR (`c_tooltip_info_aura_instance::link_ptr_secure_table`):
+/// a name that leaves the public table must leave it too.
+fn ptr_secure_tooltip_info(state: &mut LuaState) -> LuaResult<Val> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Ptr {
+        return Ok(Val::Nil);
+    }
+    crate::c_api::ensure_secure_namespace(state, "C_TooltipInfo").map(Val::Table)
 }
 
 fn declared(state: &mut LuaState) -> LuaResult<u32> {
