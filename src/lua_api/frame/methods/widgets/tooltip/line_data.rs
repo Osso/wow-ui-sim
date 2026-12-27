@@ -19,6 +19,15 @@ use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    let had_lines = clear_rows(state, id)?;
+    if had_lines || fires_cleared_when_empty() {
+        fire_tooltip_script(state, id, "OnTooltipCleared");
+    }
+    Ok(0)
+}
+
+/// Returns whether the tooltip had rows. Runs no script.
+pub(super) fn clear_rows(state: &LuaState, id: u64) -> LuaResult<bool> {
     let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
     let mut sim = borrow_state_mut(state)?;
@@ -51,11 +60,7 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
         reset_tooltip_lines(&mut sim, &line_ids);
     }
     refresh_tooltip_geometry(&mut sim, id);
-    drop(sim);
-    if had_lines || fires_cleared_when_empty() {
-        fire_tooltip_script(state, id, "OnTooltipCleared");
-    }
-    Ok(0)
+    Ok(had_lines)
 }
 
 pub(super) fn reset_tooltip_lines(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {
@@ -550,6 +555,14 @@ pub(super) fn require_font_string_argument(
     require_tooltip_object(state, index, None, usage, WidgetType::FontString)
 }
 
+pub(super) fn require_tooltip_argument(
+    state: &LuaState,
+    index: i32,
+    usage: &str,
+) -> LuaResult<u64> {
+    require_tooltip_object(state, index, None, usage, WidgetType::GameTooltip)
+}
+
 fn require_tooltip_object(
     state: &LuaState,
     index: i32,
@@ -814,12 +827,11 @@ fn append_native_tooltip_text(state: &mut LuaState, id: u64) -> LuaResult<u32> {
         _ => None,
     };
     let Some(suffix) = suffix else {
-        let sim = borrow_state(state)?;
-        let name = sim.widgets.get(id).and_then(|frame| frame.name.as_deref());
-        return Err(rilua::runtime_error(format!(
-            "Usage: {}:AppendText(\"text\")",
-            name.unwrap_or("GameTooltip")
-        )));
+        return Err(super::owner::usage_error(
+            state,
+            id,
+            "AppendText(\"text\")",
+        )?);
     };
     // WM95: use the pooled FontString's current text, including direct edits.
     let Some(mut first) = shown_row(state, id, 0)? else {

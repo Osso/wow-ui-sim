@@ -3,6 +3,7 @@
 pub(crate) mod dialogs;
 mod settle;
 pub(super) use settle::missing_requirement;
+pub(crate) use settle::{dual_wield, takes_both_hands};
 
 use std::collections::HashMap;
 

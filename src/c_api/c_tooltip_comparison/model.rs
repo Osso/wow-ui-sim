@@ -117,24 +117,27 @@ pub(super) fn select(
     let Some(source) = resolve(&sim, comparison) else {
         return Ok(None);
     };
-    let mut links = comparison_slots(&sim, source.info.inventory_type)
+    let links = comparison_slots(&sim, source.info.inventory_type)
         .iter()
         .filter_map(|slot| selected_equipment(&sim, *slot));
-    let Some(first) = links.next() else {
-        return Ok(None);
-    };
-    // R88n.6's normal group route replaces a first match with the second
-    // and retains the first. Slot order here is simulator slot order.
-    Ok(Some(match links.next() {
-        Some(second) => Selection {
-            item: second,
-            additional_items: vec![first],
-        },
-        None => Selection {
-            item: first,
-            additional_items: vec![],
-        },
-    }))
+    Ok(
+        primary_and_additional(links).map(|(item, additional)| Selection {
+            item,
+            additional_items: additional.into_iter().collect(),
+        }),
+    )
+}
+
+/// R88n.6's normal group route replaces a first match with the second and retains the
+/// first; Mists does the same (clean room answer 339). `worn` is in slot order.
+pub(super) fn primary_and_additional<T>(
+    mut worn: impl Iterator<Item = T>,
+) -> Option<(T, Option<T>)> {
+    let first = worn.next()?;
+    Some(match worn.next() {
+        Some(second) => (second, Some(first)),
+        None => (first, None),
+    })
 }
 
 fn selected_equipment(sim: &SimState, slot: i32) -> Option<SelectedItem> {
@@ -175,29 +178,36 @@ pub(super) fn delta(
     add_paired: bool,
 ) -> LuaResult<Option<Vec<String>>> {
     let sim = borrow_state(state)?;
-    let Some(candidate) = stats(&sim, candidate) else {
-        return Ok(None);
-    };
-    let Some(equipped) = stats(&sim, equipped) else {
-        return Ok(None);
-    };
+    // Host-supplied labels, deterministic order, no invented native colors or text.
+    let changes = stat_changes(&sim, candidate, equipped, paired, add_paired);
+    Ok(changes.map(|changes| {
+        changes
+            .into_iter()
+            .map(|(label, amount)| format!("{amount:+} {label}"))
+            .collect()
+    }))
+}
+
+/// The amounts that differ, by label. `None` when an item has no supplied stats.
+pub(super) fn stat_changes<'a>(
+    sim: &'a SimState,
+    candidate: &ComparisonItem,
+    equipped: &ComparisonItem,
+    paired: Option<&ComparisonItem>,
+    add_paired: bool,
+) -> Option<BTreeMap<&'a str, i64>> {
     let mut delta = BTreeMap::new();
-    accumulate(&mut delta, candidate, 1);
-    accumulate(&mut delta, equipped, -1);
+    accumulate(&mut delta, stats(sim, candidate)?, 1);
+    accumulate(&mut delta, stats(sim, equipped)?, -1);
     if let Some(paired) = paired {
-        let Some(paired) = stats(&sim, paired) else {
-            return Ok(None);
-        };
         // Inferred from the original manager: an optional bag pair augments
         // the candidate side; replacing both equipped hands subtracts the pair.
-        accumulate(&mut delta, paired, if add_paired { 1 } else { -1 });
+        accumulate(
+            &mut delta,
+            stats(sim, paired)?,
+            if add_paired { 1 } else { -1 },
+        );
     }
-    // Host-supplied labels, deterministic order, no invented native colors or text.
-    Ok(Some(
-        delta
-            .into_iter()
-            .filter(|(_, amount)| *amount != 0)
-            .map(|(label, amount)| format!("{amount:+} {label}"))
-            .collect(),
-    ))
+    delta.retain(|_, amount| *amount != 0);
+    Some(delta)
 }

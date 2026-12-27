@@ -1,6 +1,7 @@
 //! GameTooltip widget methods.
 
 mod attachments;
+mod compare;
 mod content;
 #[cfg(classic_client_api)]
 mod engraving;
@@ -144,13 +145,13 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("CopyTooltip", copy_tooltip),
     ("SetFrameStack", set_frame_stack),
     ("AddFontStrings", add_font_strings),
-    ("IsEquippedItem", is_equipped_item),
+    ("IsEquippedItem", shown_item::is_equipped_item),
     ("ResetSecondaryCompareItem", reset_secondary_compare_item),
     (
         "AdvanceSecondaryCompareItem",
         advance_secondary_compare_item,
     ),
-    ("SetCompareItem", set_compare_item),
+    ("SetCompareItem", compare::set_compare_item),
 ];
 
 /// Tooltip side of the shared `SetUnit` name; dispatched by `widgets::set_unit`.

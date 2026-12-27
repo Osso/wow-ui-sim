@@ -694,7 +694,7 @@ fn replace_tooltip_lines(
     td.lines.clear();
     td.anchored_left_lines = 0;
     td.spell_id = None;
-    td.item_link = None;
+    td.shown_item = None;
     let Some(mut line) = line else {
         return Ok(false);
     };

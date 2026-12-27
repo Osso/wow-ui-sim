@@ -30,7 +30,11 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-fn c_tooltip_info_method(state: &mut LuaState, method: &str, args: &[Val]) -> LuaResult<Val> {
+pub(super) fn c_tooltip_info_method(
+    state: &mut LuaState,
+    method: &str,
+    args: &[Val],
+) -> LuaResult<Val> {
     let globals = Val::Table(state.global);
     let namespace = table_get(state, globals, "C_TooltipInfo");
     let func = table_get(state, namespace, method);
@@ -45,8 +49,22 @@ fn apply_tooltip_table(
     tooltip: Val,
     spell_id: Option<u32>,
 ) -> LuaResult<bool> {
+    let lines = payload_lines(state, tooltip);
+    apply_payload_lines(state, tooltip_id, tooltip, lines, spell_id)
+}
+
+fn payload_lines(state: &mut LuaState, tooltip: Val) -> Vec<TooltipLine> {
     let lines_table = table_get(state, tooltip, "lines");
-    let lines = tooltip_lines_from_table(state, lines_table);
+    tooltip_lines_from_table(state, lines_table)
+}
+
+fn apply_payload_lines(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    tooltip: Val,
+    lines: Vec<TooltipLine>,
+    spell_id: Option<u32>,
+) -> LuaResult<bool> {
     let allow_show_with_no_lines = tooltip_allows_showing_without_lines(state, tooltip_id)?;
     let has_lines = !lines.is_empty();
     set_primary_tooltip_data(state, tooltip_id, tooltip)?;
@@ -140,7 +158,7 @@ fn replace_tooltip_rows(
     super::attachments::release_tooltip_attachments(&mut sim, tooltip_id);
     let td = sim.tooltips.entry(tooltip_id).or_default();
     td.spell_id = spell_id;
-    td.item_link = None;
+    td.shown_item = None;
     td.unit_token = None;
     td.unit_name = None;
     td.unit_guid = None;
@@ -862,11 +880,37 @@ fn apply_then_show(
     spell_id: Option<u32>,
     script: &str,
 ) -> LuaResult<bool> {
+    show_after_script(state, tooltip_id, script, |state| {
+        apply_tooltip_table(state, tooltip_id, tooltip, spell_id)
+    })
+}
+
+/// The rows of an item payload below `heading`, with `OnTooltipSetItem` before the tooltip
+/// shows.
+pub(super) fn apply_item_below_heading_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    tooltip: Val,
+    heading: TooltipLine,
+) -> LuaResult<bool> {
+    show_after_script(state, tooltip_id, "OnTooltipSetItem", |state| {
+        let mut lines = vec![heading];
+        lines.extend(payload_lines(state, tooltip));
+        apply_payload_lines(state, tooltip_id, tooltip, lines, None)
+    })
+}
+
+fn show_after_script(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    script: &str,
+    apply: impl FnOnce(&mut LuaState) -> LuaResult<bool>,
+) -> LuaResult<bool> {
     let was_visible = borrow_state(state)?
         .widgets
         .get(tooltip_id)
         .is_some_and(|frame| frame.visible);
-    let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, spell_id)?;
+    let has_lines = apply(state)?;
     if has_lines {
         borrow_state_mut(state)?.set_frame_visible(tooltip_id, was_visible);
         fire_tooltip_script(state, tooltip_id, script);
@@ -1072,12 +1116,8 @@ pub(super) fn set_trade_skill_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(super) fn is_equipped_item(state: &mut LuaState) -> LuaResult<u32> {
-    let _tooltip_id = frame_id_from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
+/// This and `AdvanceSecondaryCompareItem` store an item that `SetCompareItem` does not read,
+/// so they have no visible effect (clean room answer 339: VERIFIED on Mists).
 pub(super) fn reset_secondary_compare_item(state: &mut LuaState) -> LuaResult<u32> {
     let _tooltip_id = frame_id_from_stack(state, 1)?;
     Ok(0)
@@ -1095,11 +1135,4 @@ pub(super) fn set_hyperlink_compare_item(state: &mut LuaState) -> LuaResult<u32>
     let _tooltip_id = frame_id_from_stack(state, 1)?;
     state.push(Val::Bool(false));
     Ok(1)
-}
-
-pub(super) fn set_compare_item(state: &mut LuaState) -> LuaResult<u32> {
-    let _tooltip_id = frame_id_from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(false));
-    Ok(2)
 }

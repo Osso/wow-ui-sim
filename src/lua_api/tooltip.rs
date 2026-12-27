@@ -204,6 +204,15 @@ pub const fn rows_have_geometry() -> bool {
     !matches!(ACTIVE, ClientProfile::Wrath)
 }
 
+/// The item that a tooltip shows.
+#[derive(Clone)]
+pub struct ShownItem {
+    /// Returned by `GetItem`.
+    pub link: String,
+    /// The worn item that the setter named. A link or another item has none.
+    pub worn_identity: Option<u64>,
+}
+
 /// State for a GameTooltip frame.
 #[derive(Clone)]
 pub struct TooltipData {
@@ -233,8 +242,8 @@ pub struct TooltipData {
     pub anchored_left_lines: usize,
     /// Spell ID set by `SetSpellByID`, returned by `GetSpell`.
     pub spell_id: Option<u32>,
-    /// Link of the shown item, returned by `GetItem`. Retail, PTR and Forever never set it.
-    pub item_link: Option<String>,
+    /// The shown item. Retail, PTR and Forever never set it.
+    pub shown_item: Option<ShownItem>,
     /// Unit token set by `SetUnit`, returned by `GetUnit`.
     pub unit_token: Option<String>,
     /// Unit display name set by `SetUnit`, returned by `GetUnit`.
@@ -511,7 +520,7 @@ const EMPTY_TOOLTIP_DATA: TooltipData = TooltipData {
     padding: [0.0; 4],
     anchored_left_lines: 0,
     spell_id: None,
-    item_link: None,
+    shown_item: None,
     unit_token: None,
     unit_name: None,
     unit_guid: None,

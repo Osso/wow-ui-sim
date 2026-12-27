@@ -24,33 +24,55 @@ pub(super) fn set_owner(state: &mut LuaState) -> LuaResult<u32> {
     if owner_reassignment_uses_visibility_lifecycle() {
         prepare_owner_reassignment(state, tooltip_id, args.owner_id)?;
     }
-    let mut sim = borrow_state_mut(state)?;
-    if !apply_tooltip_owner(&mut sim, tooltip_id, &args) {
+    if !assign_owner(state, tooltip_id, &args)? {
         return Ok(0);
     }
-    drop(sim);
-    let fields = get_or_create_frame_fields(state, tooltip_id);
-    let anchor_value = create_string(state, &args.anchor_kind);
-    table_set(state, fields, "anchor", anchor_value);
     if !owner_reassignment_uses_visibility_lifecycle() {
         fire_tooltip_script(state, tooltip_id, "OnTooltipCleared");
     }
     Ok(0)
 }
 
+/// Returns false for a frame that does not exist.
+fn assign_owner(state: &mut LuaState, tooltip_id: u64, args: &TooltipOwnerArgs) -> LuaResult<bool> {
+    if !apply_tooltip_owner(&mut *borrow_state_mut(state)?, tooltip_id, args) {
+        return Ok(false);
+    }
+    let fields = get_or_create_frame_fields(state, tooltip_id);
+    let anchor_value = create_string(state, &args.anchor_kind);
+    table_set(state, fields, "anchor", anchor_value);
+    Ok(true)
+}
+
+/// `SetOwner(owner, "ANCHOR_PRESERVE", 0, 0)` of a tooltip without rows. Runs no script.
+pub(super) fn own_in_place(state: &mut LuaState, tooltip_id: u64, owner_id: u64) -> LuaResult<()> {
+    let args = TooltipOwnerArgs {
+        owner_id: Some(owner_id),
+        anchor_kind: "ANCHOR_PRESERVE".to_string(),
+        x_offset: 0.0,
+        y_offset: 0.0,
+    };
+    assign_owner(state, tooltip_id, &args).map(|_| ())
+}
+
 fn validate_owner_argument(state: &LuaState, tooltip_id: u64) -> LuaResult<()> {
     if !uses_native_owner_arguments() || matches!(stack_val(state, 2), Val::Table(_)) {
         return Ok(());
     }
+    Err(usage_error(state, tooltip_id, "SetOwner(region)")?)
+}
+
+/// `Usage: <tooltip>:<signature>`; an unnamed tooltip uses its type name.
+pub(super) fn usage_error(
+    state: &LuaState,
+    tooltip_id: u64,
+    signature: &str,
+) -> LuaResult<rilua::LuaError> {
     let sim = borrow_state(state)?;
-    let name = sim
-        .widgets
-        .get(tooltip_id)
-        .and_then(|frame| frame.name.as_deref());
-    Err(rilua::runtime_error(format!(
-        "Usage: {}:SetOwner(region)",
-        name.unwrap_or("GameTooltip")
-    )))
+    let frame = sim.widgets.get(tooltip_id);
+    let name = frame.and_then(|frame| frame.name.as_deref());
+    let name = name.unwrap_or("GameTooltip");
+    Ok(rilua::runtime_error(format!("Usage: {name}:{signature}")))
 }
 
 fn prepare_owner_reassignment(
@@ -221,7 +243,7 @@ fn record_tooltip_owner(
     td.lines.clear();
     td.anchored_left_lines = 0;
     td.spell_id = None;
-    td.item_link = None;
+    td.shown_item = None;
     td.unit_token = None;
     td.unit_name = None;
     td.unit_guid = None;
