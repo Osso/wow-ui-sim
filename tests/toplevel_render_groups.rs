@@ -322,3 +322,23 @@ fn a_raised_toplevel_frame_draws_its_text_above_its_nine_slice_center() {
     assert!(place("RaisedPanel") < place("RaisedPanelCenter"));
     assert!(place("RaisedPanelCenter") < place("RaisedPanelText"));
 }
+
+/// A FontString takes the layer of `SetDrawLayer`, not the sublevel. A Texture takes both.
+#[test]
+fn set_draw_layer_keeps_the_sublevel_of_a_font_string() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function check(region, sublevel)
+            region:SetDrawLayer("OVERLAY", 5)
+            local layer, actual = region:GetDrawLayer()
+            assert(layer == "OVERLAY" and actual == sublevel,
+                ("expected OVERLAY/%s, got %s/%s"):format(sublevel, layer, actual))
+        end
+        local panel = CreateFrame("Frame", nil, UIParent)
+        check(panel:CreateFontString(nil, "ARTWORK", "GameFontNormal"), 0)
+        check(panel:CreateTexture(nil, "ARTWORK"), 5)
+        "#,
+    )
+    .unwrap();
+}

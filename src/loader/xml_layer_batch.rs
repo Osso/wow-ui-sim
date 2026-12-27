@@ -190,7 +190,7 @@ fn append_layer_block<'a>(
     let sub = layer.texture_sub_level.unwrap_or(0);
     for element in &layer.elements {
         if let xml::LayerElement::FontString(fs) = element {
-            append_single_fontstring(fs, context, level, sub, batch);
+            append_single_fontstring(fs, context, level, batch);
             timing.fontstring_count += 1;
         } else if crate::client_profile::HAS_VECTOR_GRAPHICS
             && let xml::LayerElement::VectorGraphics(graphics) = element
@@ -247,7 +247,6 @@ fn append_single_fontstring(
     fs: &xml::FontStringXml,
     context: &LayerLoadContext<'_, '_>,
     level: &str,
-    sub: i32,
     batch: &mut LayerBatch<'_>,
 ) {
     if let (Some(name), Some(true)) = (fs.name.as_ref(), fs.is_virtual) {
@@ -260,7 +259,6 @@ fn append_single_fontstring(
         context.parent_ref,
         context.name_parent,
         level,
-        sub,
         name.as_deref(),
         &text,
         &mut batch.args,

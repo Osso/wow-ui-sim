@@ -11,6 +11,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - [ ] A Cooldown's swipe and bling have the key of an `ARTWORK` 0 texture and are above it, its edge is in `OVERLAY` 0 and its countdown text is a FontString in `OVERLAY`. Against the regions of a frame at the same level (`useParentLevel`) the parts mix by these keys.
 - [ ] Mouse input goes to the topmost eligible frame under the pointer. A parent above its child takes it.
 - [ ] Mouse order compares strata, raised value and frame level, with the key of a group root against frames outside the group, and ignores draw layers. At a full tie the deeper frame wins (simulator choice), at any parent depth, then the frame that entered the mouse list first. A frame enters at creation, at show and when it becomes mouse-enabled.
+- [ ] The text of a FontString or of a text slot (`MessageFrame` lines) is above each texture of its layer, at any sublevel, and below the next layer. `FontString:SetDrawLayer` takes the layer and keeps the sublevel.
 - [ ] A group is below the regions of other frames with its strata, raised value and level.
 - [ ] A raised toplevel tooltip, as the stock `ItemRefTooltip`, draws its background frame below its rows, as `GameTooltip` does.
 - [ ] Another raised toplevel frame keeps its own slot first in its group; its FontStrings stay above a NineSlice child with the same level.
@@ -47,6 +48,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - `crates/sim-gui/src/iced_app/render_strata_move_tests.rs` — no quads stay in the strata a subtree left.
 - `tests/toplevel_render_groups.rs` — controlled native matrix, transitions, tooltip-owner independence and grouped visibility.
 - `tests/tooltip_draw_order.rs` — pixels of center, texture and text in the stock `GameTooltip` and `ItemRefTooltip`.
+- `tests/message_frame.rs` — message text between ARTWORK and OVERLAY textures.
 - `tests/raised_value.rs` — raise target, strata skip, end of walk, no-op, `Lower`, construction and `SetParent` copy, strata change and show order.
 - `tests/xml_render_groups.rs` — XML and Lua render-group flags, template inheritance and stock frames.
 - `tests/spellbook.rs` — actual Blizzard panel and reproduced addon overlay render boundary.
