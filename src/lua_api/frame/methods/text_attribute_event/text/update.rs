@@ -67,8 +67,7 @@ pub(super) fn store_fontstring_text(
     if !visible_change {
         return Ok(false);
     }
-    sim.widgets.invalidate_rect_chain(id);
-    sim.widgets.mark_rect_dirty(id);
+    sim.widgets.queue_geometry_change(id);
     Ok(true)
 }
 

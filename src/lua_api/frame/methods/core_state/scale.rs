@@ -66,7 +66,7 @@ fn apply_scale_change(state: &mut LuaState, id: u64, scale: f32) -> LuaResult<()
         frame.scale = scale;
     }
     sim.widgets.propagate_effective_scale(id, parent_eff_scale);
-    sim.widgets.queue_geometry_change(id);
+    sim.widgets.mark_rect_dirty(id);
     drop(sim);
     refresh_text_wrap_after_scale_change(state, id);
     Ok(())

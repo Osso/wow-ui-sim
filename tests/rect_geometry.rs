@@ -287,15 +287,8 @@ fn is_rect_valid_reads_cached_flag_without_resolving_dirty_target() {
         .eval(CACHED_VALIDITY_DIRTY_TARGET_SCRIPT)
         .expect("validity query reads cached state before geometry resolution");
 
-    // ClearAllPoints on the target invalidates reverse dependents only on
-    // Retail (cleanroom-answer-1: Forever size/scale bodies do not walk
-    // frames anchored to this frame; its ClearAllPoints body is unknown).
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::WowForever {
-        assert_eq!(
-            cached_validity,
-            wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Retail
-        );
-    }
+    // ClearAllPoints on the target invalidates the frames anchored to it (answer 372 b).
+    assert!(!cached_validity);
     assert_eq!((width, height), (10.0, 12.0));
     assert!(!after_query);
 }
@@ -349,6 +342,95 @@ fn a_query_of_a_moved_parent_invalidates_the_rects_anchored_to_it() {
             parent:GetRect()
             AssertValid(false, anchored)
             AssertValid(true, {{ other = other }})
+        "#
+        ))
+        .unwrap();
+}
+
+fn assert_validity_after(change: &str, expected: bool) {
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            local target = Anchored(UIParent, UIParent)
+            local frames = {{ target = target, anchored = Anchored(UIParent, target) }}
+            for _, frame in pairs(frames) do frame:GetRect() end
+            AssertValid(true, frames)
+            {change}
+            AssertValid({expected}, frames)
+        "#
+        ))
+        .unwrap_or_else(|error| panic!("{change}: {error}"));
+}
+
+// Answer 372 (b, d): equal values change nothing.
+#[test]
+fn equal_values_keep_the_rects_valid() {
+    for change in [
+        "target:SetWidth(5)",
+        "target:SetHeight(5)",
+        "target:SetScale(1)",
+        "target:SetPoint('CENTER', UIParent)",
+    ] {
+        assert_validity_after(change, true);
+    }
+}
+
+#[test]
+fn an_anchor_edit_invalidates_the_region_and_the_rects_anchored_to_it() {
+    for change in [
+        "target:SetPoint('CENTER', UIParent, 1, 0)",
+        "target:ClearAllPoints()",
+        "target:ClearAllPoints() target:SetPoint('CENTER', UIParent)",
+    ] {
+        assert_validity_after(change, false);
+    }
+}
+
+// Answer 372 (d): `SetAllPoints` has no check for equal values.
+#[test]
+fn a_repeated_set_all_points_invalidates_the_rect() {
+    assert_validity_after(
+        "target:SetAllPoints(UIParent) target:GetRect() frames.anchored:GetRect()
+         AssertValid(true, frames)
+         target:SetAllPoints(UIParent)",
+        false,
+    );
+}
+
+// Answer 372 (b): only a changed effective scale invalidates, whatever the anchors are.
+#[test]
+fn a_scale_change_invalidates_the_children_that_inherit_it() {
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            local parent = Anchored(UIParent, UIParent)
+            local inherits = {{ child = Anchored(parent, UIParent) }}
+            local ignores = {{ child = Anchored(parent, UIParent) }}
+            ignores.child:SetIgnoreParentScale(true)
+            for _, frame in ipairs({{ parent, inherits.child, ignores.child }}) do frame:GetRect() end
+            AssertValid(true, inherits)
+            AssertValid(true, ignores)
+            parent:SetScale(2)
+            AssertValid(false, inherits)
+            AssertValid(true, ignores)
+        "#
+        ))
+        .unwrap();
+}
+
+// Answer 372 (c).
+#[test]
+fn a_child_without_an_anchor_is_never_valid() {
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            local parent = Anchored(UIParent, UIParent)
+            local child = CreateFrame('Frame', nil, parent)
+            child:SetSize(5, 5)
+            AssertValid(false, {{ new = child }})
+            parent:GetRect()
+            child:GetRect()
+            AssertValid(false, {{ queried = child }})
         "#
         ))
         .unwrap();

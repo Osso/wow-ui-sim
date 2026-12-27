@@ -44,8 +44,10 @@ impl WidgetRegistry {
         self.widgets.get_mut(&id)
     }
 
-    /// Queue layout for an anchor edit without marking it visually dirty.
+    /// Make the rectangles behind an anchor edit invalid and queue its layout,
+    /// without marking it visually dirty.
     pub fn mark_anchor_rect_dirty(&mut self, id: u64) {
+        self.invalidate_rect_chain(id);
         if let Some(frame) = self.widgets.get_mut(&id) {
             frame.anchor_invalidated = true;
             self.rect_dirty_ids.insert(id, RectDirtyCause::Own);

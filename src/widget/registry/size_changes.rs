@@ -311,72 +311,62 @@ impl WidgetRegistry {
         needed
     }
 
-    /// INFERRED simulator policy from the shared Retail-12 API and Wowless
-    /// fixture: size/scale invalidation synchronously covers the frame and its
-    /// children on Retail, PTR and Forever. Only Retail also walks reverse
-    /// anchor dependents; PTR and Forever retain the base children-only walk.
-    /// Queueing remains separate: only the initiating frame is a layout root.
-    pub(crate) fn invalidate_rect_chain(&mut self, id: u64) {
-        let profile = crate::client_profile::ACTIVE;
-        if !profile.shares_retail_12_api() {
-            return;
+    /// A changed region makes itself invalid and every rectangle whose anchors lead
+    /// to it; the parent plays no part. VERIFIED Retail, Mists, Forever (answer 372);
+    /// INFERRED PTR, Era, Anniversary, Wrath. Queueing is separate: only the
+    /// changed region is a layout root.
+    pub(crate) fn invalidate_rect_chain(&mut self, root: u64) {
+        if self.mark_rect_invalid(root) {
+            self.invalidate_dependent_rects(root);
         }
-        let walk_dependents = profile.uses_retail_model();
-        let mut pending = vec![id];
+    }
+
+    /// The part of `invalidate_rect_chain` behind `root`.
+    pub(crate) fn invalidate_dependent_rects(&mut self, root: u64) {
+        let mut pending = Vec::new();
+        self.push_rect_dependents(root, &mut pending);
         while let Some(id) = pending.pop() {
-            let Some(frame) = self.widgets.get_mut(&id) else {
-                continue;
-            };
-            if frame.rect_needs_resolution {
-                continue;
-            }
-            frame.rect_needs_resolution = true;
-            frame.rect_valid = false;
-            pending.extend_from_slice(&frame.children);
-            if walk_dependents && let Some(dependents) = self.get_anchor_dependents(id) {
-                pending.extend(dependents.iter().copied());
+            if self.mark_rect_invalid(id) {
+                self.push_rect_dependents(id, &mut pending);
             }
         }
     }
 
-    /// The resolve of a rectangle query changes no size and no scale. It makes only
-    /// the rectangles invalid whose anchors lead to `root` (answer 372 a). Known
-    /// gap: of the frames outside `root`, only Retail walks the anchored ones, as in
-    /// `invalidate_rect_chain`; native clients walk them all.
-    pub(crate) fn invalidate_queried_rect_chain(&mut self, root: u64) {
-        let mut pending = vec![root];
-        while let Some(id) = pending.pop() {
-            let Some(frame) = self.widgets.get_mut(&id) else {
-                continue;
-            };
-            if frame.rect_needs_resolution {
-                continue;
-            }
-            frame.rect_needs_resolution = true;
-            frame.rect_valid = false;
-            self.push_queried_dependents(root, id, &mut pending);
+    /// False when the rectangle waits for a resolve already: the regions behind it
+    /// were made invalid with it.
+    fn mark_rect_invalid(&mut self, id: u64) -> bool {
+        let Some(frame) = self.widgets.get_mut(&id) else {
+            return false;
+        };
+        if frame.rect_needs_resolution {
+            return false;
         }
+        frame.rect_needs_resolution = true;
+        frame.rect_valid = false;
+        true
     }
 
     /// Children can read the rectangle of `id` without an anchor in the reverse
     /// index: a scroll child, a slider thumb, an anchor without a target.
-    fn push_queried_dependents(&self, root: u64, id: u64, pending: &mut Vec<u64>) {
+    fn push_rect_dependents(&self, id: u64, pending: &mut Vec<u64>) {
         let children = self.widgets.get(&id).into_iter().flat_map(|f| &f.children);
         pending.extend(
             children
                 .copied()
-                .filter(|child| self.anchor_geometry_target_ids(*child).contains(&id)),
+                .filter(|child| self.reads_parent_rect(*child, id)),
         );
-        let walks_outside = crate::client_profile::ACTIVE.uses_retail_model();
-        let outside = self.get_anchor_dependents(id).filter(|_| walks_outside);
-        pending.extend(self.layout_dependents(id).filter(|dependent| {
-            outside.is_some_and(|ids| ids.contains(dependent)) || self.is_inside(*dependent, root)
-        }));
+        pending.extend(self.layout_dependents(id));
     }
 
-    fn is_inside(&self, id: u64, root: u64) -> bool {
-        let parent_of = |id: &u64| self.widgets.get(id).and_then(|frame| frame.parent_id);
-        std::iter::successors(parent_of(&id), parent_of).any(|parent| parent == root)
+    fn reads_parent_rect(&self, child: u64, parent: u64) -> bool {
+        let Some(frame) = self.widgets.get(&child) else {
+            return false;
+        };
+        if frame.anchors.is_empty() {
+            return self.anchor_geometry_target_ids(child).contains(&parent);
+        }
+        let mut targets = frame.anchors.iter().map(|anchor| anchor.relative_to_id);
+        targets.any(|target| target.is_none_or(|target| target as u64 == parent))
     }
 
     /// Write resolved geometry and schedule size notifications with one frame lookup.

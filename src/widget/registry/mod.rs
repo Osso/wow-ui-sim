@@ -834,7 +834,8 @@ impl WidgetRegistry {
     /// Recompute `effective_scale` for a frame and propagate to all descendants.
     ///
     /// Frames that ignore parent scale use only their own scale. All other
-    /// frames inherit the parent's effective scale.
+    /// frames inherit the parent's effective scale. Each frame whose effective
+    /// scale changes loses its valid rectangle (answer 372 b).
     pub fn propagate_effective_scale(&mut self, id: u64, parent_effective_scale: f32) {
         let Some(f) = self.widgets.get_mut(&id) else {
             return;
@@ -850,6 +851,7 @@ impl WidgetRegistry {
         let _ = f;
         if became_dirty {
             self.record_visual_dirty(id);
+            self.invalidate_rect_chain(id);
         }
         for child_id in children {
             self.propagate_effective_scale(child_id, eff);

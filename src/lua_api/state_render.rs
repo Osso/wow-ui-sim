@@ -640,7 +640,7 @@ impl SimState {
         let changed =
             frame.layout_rect != Some(layout.rect) || frame.rect_valid != layout.rect_valid;
         if changed {
-            self.widgets.invalidate_queried_rect_chain(id);
+            self.widgets.invalidate_dependent_rects(id);
             self.widgets.mark_anchor_dependents_rect_dirty(id);
             self.queue_hit_grid_layout_changes(id);
         }
