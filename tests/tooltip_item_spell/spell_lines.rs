@@ -30,7 +30,7 @@ fn segment_rgb(
 )))]
 #[test]
 fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetSpellByID(53600)").unwrap();
 
@@ -76,7 +76,7 @@ fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
 )))]
 #[test]
 fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetSpellByID(53600)").unwrap();
 
@@ -207,7 +207,7 @@ fn test_add_line_preserves_processing_info_inline_colors() {
 // sends the complete parsed description to one AddLine call.
 #[test]
 fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(5143)").unwrap();
     let description: String = env
@@ -253,7 +253,7 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_set_spell_by_id_applies_named_inline_color_markup() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(448287)").unwrap();
     let description: String = env
@@ -303,7 +303,7 @@ fn test_set_spell_by_id_applies_named_inline_color_markup() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_set_spell_by_id_preserves_partial_inline_color_segments() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetSpellByID(1223268)").unwrap();
 
@@ -340,7 +340,7 @@ fn test_set_spell_by_id_preserves_partial_inline_color_segments() {
 
 #[test]
 fn test_set_spell_by_id_makes_tooltip_visible() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     let initially_visible: bool = env.eval("return GameTooltip:IsVisible()").unwrap();
     assert!(!initially_visible);
@@ -378,7 +378,7 @@ fn test_set_spell_by_id_fires_on_tooltip_set_spell() {
 
 #[test]
 fn test_get_spell_returns_spell_data_after_set() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetSpellByID(19750)").unwrap();
 
@@ -395,7 +395,7 @@ fn test_get_spell_returns_spell_data_after_set() {
 
 #[test]
 fn test_get_spell_returns_nil_when_no_spell() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     let is_nil: bool = env
         .eval("local name, id = (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip); return name == nil and id == nil")
@@ -410,7 +410,7 @@ fn test_get_spell_returns_nil_when_no_spell() {
 /// tooltip calls `ClearHandlerInfo` when it hides.
 #[test]
 fn test_clear_lines_clears_spell_id() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec(
         r#"
@@ -435,7 +435,7 @@ fn test_clear_lines_clears_spell_id() {
 /// of all clients.
 #[test]
 fn an_unused_spell_shows_its_name_cost_and_cast_time() {
-    crate::common::env_with_tooltip_data()
+    env_with_owned_tooltip()
         .exec(
             r#"
             local getSpell = GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell
@@ -459,7 +459,7 @@ fn an_unused_spell_shows_its_name_cost_and_cast_time() {
 
 #[test]
 fn test_set_spell_by_id_unknown_spell_is_noop() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetSpellByID(999999999)").unwrap();
 

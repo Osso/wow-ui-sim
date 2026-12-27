@@ -2,7 +2,9 @@
 //! the clients without Retail tooltip data. Each client gets the setters that a
 //! selected stock file of it calls.
 
-use super::content::{apply_tooltip_lines, glyph_name_by_id, plain_tooltip_line, spell_lines};
+use super::content::{
+    apply_tooltip_lines, glyph_name_by_id, plain_tooltip_line, run_script_then_show, spell_lines,
+};
 use super::merchant_loot::{row_argument, show_currency, show_item};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::legacy_auction::listed_item_id;
@@ -97,6 +99,7 @@ fn set_glyph_by_id(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(name) = glyph_name_by_id(state, glyph_id)? {
         let lines = vec![plain_tooltip_line(name)];
         apply_tooltip_lines(state, tooltip_id, lines, None, true)?;
+        run_script_then_show(state, tooltip_id, None)?;
     }
     Ok(0)
 }

@@ -74,6 +74,7 @@ fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
                 r#"
                 SetCVar('UberTooltips', '{mode}')
                 local data = C_TooltipInfo.GetShapeshift({slot})
+                GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
                 GameTooltip:SetShapeshift({slot})
                 local name, spellID =
                     (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip)
@@ -754,6 +755,7 @@ fn test_copy_tooltip_copies_lines_and_spell_data_without_reowning() {
         r#"
         local owner = CreateFrame("Frame", "CopyTooltipOwner", UIParent)
         ShoppingTooltip1:SetOwner(owner, "ANCHOR_RIGHT")
+        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
         GameTooltip:SetSpellByID(19750)
         ShoppingTooltip1:CopyTooltip(GameTooltip)
     "#,
