@@ -1839,6 +1839,42 @@ fn original_backpack_hover_shows_selected_equipped_comparison() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_comparison_of_a_linked_item_names_the_worn_and_the_bag_item() {
+    equipment_tooltip_game()
+        .exec(LINKED_ITEM_COMPARISON)
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LINKED_ITEM_COMPARISON: &str = r#"
+    local CHEST, OTHER_CHEST, TWO_HAND_SWORD, SHIELD, SWORD = 60, 193, 2489, 2362, 25
+    A_Admin.SetPlayerClass(2); A_Admin.SetPlayerLevel(60); A_Admin.ClearBags()
+    for slot = 1, 19 do A_Admin.UnequipItem(slot) end
+    local function compare(id)
+        TooltipComparisonManager:Clear(); GameTooltip:Hide()
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE'); GameTooltip:SetPoint('CENTER')
+        GameTooltip:SetHyperlink('item:' .. id)
+        GameTooltip_ShowCompareItem(GameTooltip)
+    end
+    local function expect(tooltip, header, id)
+        assert(tooltip:IsVisible() and tooltip.CompareHeader:IsVisible(), 'no comparison for ' .. id)
+        assert(tooltip.CompareHeader.Label:GetText() == header, tooltip.CompareHeader.Label:GetText())
+        assert(tooltip:GetLeftLine(1):GetText() == C_Item.GetItemInfo(id), tooltip:GetLeftLine(1):GetText())
+    end
+    A_Admin.EquipItem(5, CHEST)
+    compare(OTHER_CHEST)
+    expect(ShoppingTooltip1, EQUIPPED, CHEST)
+    assert(not ShoppingTooltip2:IsVisible())
+
+    A_Admin.EquipItem(16, TWO_HAND_SWORD)
+    A_Admin.AddBagItem(0, 1, SHIELD)
+    compare(SWORD)
+    expect(ShoppingTooltip1, EQUIPPED, TWO_HAND_SWORD)
+    expect(ShoppingTooltip2, IF_EQUIPPED_TOGETHER, SHIELD)
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const BACKPACK_COMPARISON_TOOLTIP: &str = r#"
     local manager = assert(TooltipComparisonManager)
     local function hover(button)

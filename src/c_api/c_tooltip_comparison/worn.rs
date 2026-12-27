@@ -1,16 +1,18 @@
-//! The worn items that the comparison tooltips of Mists, Era, Anniversary and Wrath show.
+//! The worn items that the comparison tooltips show.
 //!
-//! VERIFIED for Mists (clean room answer 339, part 3); INFERRED for the other clients.
+//! VERIFIED for Mists (clean room answer 339, part 3) and for Retail, PTR and Forever (answer 392,
+//! b); INFERRED for Era, Anniversary and Wrath.
 
-use super::model::{primary_and_additional, stat_changes, supported_slots};
+use super::model::{stat_changes, supported_slots};
 use super::{ComparisonItem, ItemIdentity};
 use crate::c_api::item_descriptor::parse_bounded_item_link;
-use crate::c_api::item_spell::cursor_slot_compatibility::goes_in_ranged_slot;
+use crate::c_api::item_spell::cursor_slot_compatibility::{goes_in_ranged_slot, is_ranged_type};
 use crate::c_api::item_spell::item_equip::{dual_wield, takes_both_hands};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::ItemKind;
 use crate::lua_api::state::SimState;
 
-const MAIN_HAND: i32 = 16;
+pub(super) const MAIN_HAND: i32 = 16;
 const OFF_HAND: i32 = 17;
 const RANGED: i32 = 18;
 
@@ -30,22 +32,27 @@ const GUN_CROSSBOW_WAND: u8 = 26;
 pub(crate) struct WornComparison {
     pub first: i32,
     pub second: Option<i32>,
-    /// The shown item replaces both hands: the first tooltip has the changes of both.
+    /// The shown item needs both hands and replaces a main hand item that does not: the first
+    /// tooltip has the changes of both hands, also when the off hand is empty.
     pub combined: bool,
     pub in_hands: bool,
 }
 
 /// `None` when nothing is worn in a slot that the item of `link` replaces.
 pub(crate) fn worn_comparison(sim: &SimState, link: &str) -> Option<WornComparison> {
-    let item_id = parse_bounded_item_link(link)?.descriptor.item_id;
+    worn_items_for(sim, parse_bounded_item_link(link)?.descriptor.item_id)
+}
+
+/// `worn_comparison` for an item ID.
+pub(super) fn worn_items_for(sim: &SimState, item_id: u32) -> Option<WornComparison> {
     let kind = sim.item_kind(item_id)?;
-    let slots = if goes_in_ranged_slot(kind.inventory_type) {
+    let slots = if is_compared_in_ranged_slot(kind.inventory_type) {
         &[RANGED]
     } else {
         supported_slots(kind.inventory_type)
     };
     if slots.is_empty() {
-        return hand_comparison(sim, Hands::of(sim, item_id, &kind)?);
+        return hand_comparison(sim, Hands::of_item(sim, item_id)?);
     }
     let worn = slots.iter().copied().filter(|&slot| is_worn(sim, slot));
     let (first, second) = primary_and_additional(worn)?;
@@ -57,21 +64,40 @@ pub(crate) fn worn_comparison(sim: &SimState, link: &str) -> Option<WornComparis
     })
 }
 
+/// Forever has a ranged slot too (`INVSLOT_RANGED`), which `goes_in_ranged_slot` does not know.
+fn is_compared_in_ranged_slot(inventory_type: u8) -> bool {
+    let is_forever = matches!(ACTIVE, ClientProfile::WowForever);
+    goes_in_ranged_slot(inventory_type) || (is_forever && is_ranged_type(inventory_type))
+}
+
+/// The second worn item is the first one of the comparison. `worn` is in slot order.
+fn primary_and_additional(mut worn: impl Iterator<Item = i32>) -> Option<(i32, Option<i32>)> {
+    let first = worn.next()?;
+    Some(match worn.next() {
+        Some(second) => (second, Some(first)),
+        None => (first, None),
+    })
+}
+
 fn is_worn(sim: &SimState, slot: i32) -> bool {
     sim.player.equipped_items.contains_key(&slot)
 }
 
 /// The hands that can hold an item.
-struct Hands {
-    main: bool,
-    off: bool,
+pub(super) struct Hands {
+    pub main: bool,
+    pub off: bool,
     /// A two-hand weapon or a bow, gun or crossbow that leaves no free hand.
-    needs_both: bool,
+    pub needs_both: bool,
 }
 
 impl Hands {
     /// `None` for an item that no hand holds.
-    fn of(sim: &SimState, item_id: u32, kind: &ItemKind) -> Option<Self> {
+    pub(super) fn of_item(sim: &SimState, item_id: u32) -> Option<Self> {
+        let kind = sim.item_kind(item_id)?;
+        if is_compared_in_ranged_slot(kind.inventory_type) {
+            return None;
+        }
         let takes_both = takes_both_hands(sim, item_id, [None; 2]);
         // An unknown dual wield counts as none.
         let dual_wields = dual_wield(sim) == Some(true);
@@ -86,7 +112,7 @@ impl Hands {
         Some(Self {
             main,
             off,
-            needs_both: takes_both || is_two_hand_ranged(kind),
+            needs_both: takes_both || is_two_hand_ranged(&kind),
         })
     }
 }
@@ -107,7 +133,7 @@ fn hand_comparison(sim: &SimState, shown: Hands) -> Option<WornComparison> {
         return Some(WornComparison {
             first: MAIN_HAND,
             second: has_second.then_some(OFF_HAND),
-            combined: has_second && shown.needs_both,
+            combined: shown.needs_both && !main_needs_both,
             in_hands: true,
         });
     }
@@ -119,10 +145,9 @@ fn hand_comparison(sim: &SimState, shown: Hands) -> Option<WornComparison> {
     })
 }
 
-fn worn_item_needs_both_hands(sim: &SimState, slot: i32) -> bool {
+pub(super) fn worn_item_needs_both_hands(sim: &SimState, slot: i32) -> bool {
     let item = sim.player.equipped_items.get(&slot);
-    item.and_then(|item| Some((item.item_id, sim.item_kind(item.item_id)?)))
-        .and_then(|(item_id, kind)| Hands::of(sim, item_id, &kind))
+    item.and_then(|item| Hands::of_item(sim, item.item_id))
         .is_some_and(|hands| hands.needs_both)
 }
 

@@ -1,6 +1,7 @@
 //! R88n.6 (Retail 70688): ordinary descriptor/object readers and result shape.
 //! The original callback route is declared; native dispatch timing is inferred.
 
+mod bag_partner;
 mod model;
 mod worn;
 
@@ -240,8 +241,8 @@ fn comparison_info(state: &mut LuaState) -> LuaResult<u32> {
 fn publish_info(state: &mut LuaState, selection: model::Selection) {
     let record = create_table(state);
     state.push(record);
-    // VERIFIED: Single=0; the other native weapon methods are not inferred.
-    table_set(state, record, "method", Val::Num(0.0));
+    let method = Val::Num(f64::from(selection.method as u8));
+    table_set(state, record, "method", method);
     publish_item_field(state, &selection.item, |state, item| {
         table_set(state, record, "item", item);
     });

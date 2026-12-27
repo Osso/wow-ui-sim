@@ -188,7 +188,11 @@ fn is_cursor_compatible(sim: &SimState, native_slot: u32, primaries: [Option<i32
 
 /// Whether the item type goes in the ranged slot (slot 18) of this client.
 pub(crate) fn goes_in_ranged_slot(inventory_type: u8) -> bool {
-    HAS_RANGED_SLOT && RANGED_TYPES.contains(&inventory_type)
+    HAS_RANGED_SLOT && is_ranged_type(inventory_type)
+}
+
+pub(crate) fn is_ranged_type(inventory_type: u8) -> bool {
+    RANGED_TYPES.contains(&inventory_type)
 }
 
 pub(crate) fn is_item_compatible(
