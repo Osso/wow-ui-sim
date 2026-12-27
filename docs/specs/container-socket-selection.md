@@ -6,7 +6,7 @@ Contract for the original Retail panel consumer.
 
 - [x] INFERRED: an owned bag item with supplied typed socket rows opens the original socketing panel; item identity, socket count and types follow the selected bag slot. Empty slots and items without supplied typed sockets do not open it.
 
-- [x] INFERRED (R88h247): The original panel description shows the selected copy’s effective item level. The panel still renders its socket buttons separately; native description socket rows are UNKNOWN.
+- [x] INFERRED (R88h247): The original panel description shows the selected copy’s effective item level. The panel still renders its socket buttons separately; the socket lines of the description follow [tooltip-item-sockets](tooltip-item-sockets.md).
 
 - [ ] INFERRED: a gem proposed with `ClickSocketButton` sends `SOCKET_INFO_UPDATE`; `Blizzard_ItemSocketingUI` enables its apply button only from that event. Not on Wrath, which has [its own contract](wrath-item-socketing.md).
 

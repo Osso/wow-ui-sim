@@ -21,9 +21,14 @@ impl EquippedItem {
 
     /// Gem item IDs of the three sockets in the link, 0 for an empty socket.
     pub fn gem_ids(&self) -> [u32; 3] {
-        self.parsed_link()
-            .map_or([0; 3], |link| link.socket_item_ids)
-            .map(gem_item_from_field)
+        self.parsed_link().map_or([0; 3], |link| link.gem_ids())
+    }
+}
+
+impl ParsedItemLink {
+    /// Gem item IDs of the three sockets, 0 for an empty socket.
+    pub(crate) fn gem_ids(&self) -> [u32; 3] {
+        self.socket_item_ids.map(gem_item_from_field)
     }
 }
 

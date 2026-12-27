@@ -6,6 +6,7 @@ mod mists_currency;
 mod probes;
 mod recipe_rank;
 mod resolved_action;
+mod socket_lines;
 mod sources;
 mod spell;
 mod spell_cast_row;
