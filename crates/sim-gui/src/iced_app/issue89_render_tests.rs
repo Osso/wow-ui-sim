@@ -616,9 +616,10 @@ fn the_right_column_of_a_tooltip_shows_the_text_and_color_of_its_font_string() {
 #[test]
 fn a_tooltip_row_that_lua_hides_has_no_letters() {
     let tip = RowFixture::new(r#"AddDoubleLine("HH", "HH", 1, 0, 0, 0, 0, 1)"#);
-    // A hidden text does not count for the width of the tooltip; the minimum keeps the right
-    // text at its place.
-    let [red, _, blue] = tip.columns_after("RowTip:SetMinimumWidth(100) RowTip:Show()");
+    // A hidden left text counts neither for the width nor for the height of the tooltip. The
+    // minimum keeps the right text at its place, the padding keeps the background behind it.
+    let [red, _, blue] =
+        tip.columns_after("RowTip:SetMinimumWidth(100) RowTip:SetPadding(0, 40) RowTip:Show()");
     assert!(!red.is_empty() && !blue.is_empty(), "{red:?} {blue:?}");
     let [red, _, alone] = tip.columns_after("RowTipTextLeft1:Hide()");
     assert!(red.is_empty(), "{red:?}");
