@@ -2,26 +2,28 @@
 
 `C_Scenario` has nine functions and one contract on Retail, PTR, Forever and Mists. Wrath, Era and Anniversary have no scenario model: only shared Classic files name the functions there, and a temporary default answers them.
 
-**VERIFIED** unless marked: clean room answer 347, part 1 (Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707, Mists 5.5.4.70631). It replaces the older profile-specific results, among them `nil` rewards on Retail and the `evergreen-scenario` texture kit on PTR.
+**VERIFIED** unless marked: clean room answers 347, part 1, and 349 (Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707, Mists 5.5.4.70631). It replaces the older profile-specific results, among them `nil` rewards on Retail and the `evergreen-scenario` texture kit on PTR.
 
 ## What it must do
 
-- [ ] `GetInfo()` has 13 results: name, stage, number of stages, flags, `false`, `false`, completed, experience, money, type, area name, texture kit or nil, scenario ID. The stage is the order of the current step plus 1, 0 without a current step. The number of stages is 0 when the scenario is complete. The area name is `UNKNOWN` without an area record. Outside: `nil, 0, 0, 0, false, false, false, 0, 0, 0, nil, nil, 0`.
+- [ ] `GetInfo()` has 13 results: name, stage, number of stages, flags, `false`, `false`, completed, experience, money, type, area name, texture kit or nil, scenario ID. The stage is the order of the current step plus 1, 0 without a current step. The number of stages is 0 when the scenario is complete; the stage stays that of the stored step. The area name is `UNKNOWN` without an area record. Outside: `nil, 0, 0, 0, false, false, false, 0, 0, 0, nil, nil, 0`.
 - [ ] INFERRED: the stages are the steps but the bonus steps, in the order of their IDs. The scenario is complete when all of them are.
-- [ ] `GetStepInfo([stepID])` has 12 results: title, description, number of criteria, failed, bonus step, for the current step only, shows the bonus objective, number of spells, spells, weighted progress, reward quest ID (0 if none), widget set ID. An argument that is not a number is ignored. A step ID is read also outside a scenario. No step or an unknown step: `nil, nil, 0, false, false, false, false, 0, nil, nil, nil, nil`.
+- [ ] `GetStepInfo([stepID])` has 12 results: title, description, number of criteria, failed, bonus step, for the current step only, shows the bonus objective, number of spells, spells, weighted progress, reward quest ID (0 if none), widget set ID. A step ID follows the number rule of Lua: `"5"` and `"0x5"` are numbers and a fraction is cut. An argument that is not a number (nil, a boolean, a table, `""`, `"abc"`) is ignored. A step ID is read also outside a scenario. No step or an unknown step: `nil, nil, 0, false, false, false, false, 0, nil, nil, nil, nil`.
 - [ ] A step has failed when one of its criteria has the failed flag. `C_ScenarioInfo.GetScenarioStepInfo().stepFailed` has the same value.
 - [ ] Results 5 to 7 are false for a step that is not a bonus step. Result 6 is true while the related step of the bonus step is the current step.
-- [ ] The spells are always those of the current step, as an array of `{ spellID, name, icon }`; empty if there are none.
+- [ ] The spells are always those of the current step, as an array of `{ spellID, spellName, spellIcon }`; empty if there are none. The name is `""` without a name record, the icon nil without an icon.
+- [ ] `C_ScenarioInfo.GetScenarioInfo([stepID])` has the stage, number of stages and completion of `GetInfo`, and no values outside a scenario. On Retail, PTR and Forever a step ID gives the stage of that step and the full number of stages, also when complete; Mists has no argument. INFERRED: an unknown step ID gives no values, and the other fields are those of `GetInfo`.
+- [ ] `C_ScenarioInfo.GetScenarioStepInfo([stepID]).spells` has rows of `{ spellID, name, icon }`. INFERRED: its other fields are those of `GetStepInfo`.
 - [ ] `TreatScenarioAsDungeon()` is true only in a scenario of type 3, the type of `GetInfo`.
 - [ ] `GetProvingGroundsInfo()` has four numbers: medal index, current wave, last wave, duration; all 0 without a supplied wave. A proving-ground timer starts only with a supplied wave.
 - [ ] `GetBonusSteps([table])` and `GetSupersededObjectives([table])` clear and return the table of the caller, or return a new one; it is empty outside a scenario. A bonus step is in the list only if its related step is 0 or the current step. A pair `{stepID, supersededStepID}` is in the list only while the replaced step is an active bonus step; the related-step rule applies to the replacing step.
-- [ ] `GetBonusStepRewardQuestID(stepID)` is always a number, 0 for an unknown step or no reward. The current scenario has no effect. An argument that is not a number is a usage error.
+- [ ] `GetBonusStepRewardQuestID(stepID)` is always a number, 0 for an unknown step or no reward. The current scenario has no effect. The same number rule applies; an argument that is not a number is a usage error.
 - [ ] `ShouldShowCriteria()` is the stored flag of [the challenge run](challenge-mode-run.md#scenario-state-messages), true at the start.
 - [ ] Known gaps: the state has no weighted progress, no widget set and no server list of hidden bonus steps (results 10, 12 and 7 of `GetStepInfo`). `IsInScenario()` follows the supplied state, not the scenario ID, because the ID is optional in `A_Admin.SetScenarioCriteria`.
 
 Stock readers: `Blizzard_ScenarioObjectiveTracker.lua` and `Blizzard_BonusObjectiveTracker.lua` (Retail, PTR, Forever); `Wrath/WatchFrame.lua:1709-1957`, `Mists/WorldStateFrame.lua:216-229` (Mists); `AlertFrames.lua` and `ScenarioDataProvider.lua` (all). No stock Mists file registers `LFG_COMPLETION_REWARD`.
 
-UNKNOWN: `Blizzard_ScenarioObjectiveTracker.lua:446,1134` reads `spellName` and `spellIcon` from a spell row; the documentation (`ScenarioInfoDocumentation.lua:345-347`) and the answer have `name` and `icon`. The simulator follows the answer.
+The tracker reads `spellName` and `spellIcon` from a spell row of `GetStepInfo` (`Blizzard_ScenarioObjectiveTracker.lua:446,1134`).
 
 ### World Map projection
 
@@ -30,7 +32,7 @@ UNKNOWN: `Blizzard_ScenarioObjectiveTracker.lua:446,1134` reads `spellName` and 
 ## Implementation inventory
 
 - `src/lua_api/state_types/mythic_plus_scenario.rs`: received scenario presentation.
-- `src/c_api/c_scenario_info/scenario.rs`: the queries. `proving_grounds.rs`: `GetProvingGroundsInfo`.
+- `src/c_api/c_scenario_info/scenario.rs`: the `C_Scenario` queries. `information.rs`: the shared step and spell records and the two `C_ScenarioInfo` queries. `proving_grounds.rs`: `GetProvingGroundsInfo`.
 - `src/c_api/c_scenario_info/map_icons.rs`, `src/lua_api/frame/methods/misc/group_timer.rs`: point record and area draw projections.
 - `src/c_api/challenge_run/scenario.rs`: criteria, failed steps, criteria flag and events. `timers.rs`: timer context validation.
 

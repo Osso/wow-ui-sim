@@ -10,6 +10,7 @@ use {
     rilua::{LuaResult, Val},
 };
 
+pub(crate) mod information;
 #[cfg(scenario_api)]
 mod map_icons;
 #[cfg(scenario_api)]

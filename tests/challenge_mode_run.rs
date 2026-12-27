@@ -232,6 +232,32 @@ fn scenario_get_step_info_returns_explicit_current_and_unknown_steps() {
     .unwrap();
 }
 
+/// Clean room answer 349, part 1: the tracker reads `spellName` and `spellIcon`.
+#[test]
+fn original_scenario_tracker_shows_the_name_and_icon_of_a_step_spell() {
+    let env = load_tracker();
+    env.state().borrow_mut().scenario_presentation.step_spells = [(1, vec![133])].into();
+    env.exec(
+        r#"
+        A_Admin.SetScenarioCriteria({stepID=1, title='Supplied stage',
+            description='Supplied stage details'}, {})
+        local tracker = ScenarioObjectiveTracker
+        tracker:InitModule()
+        tracker.spellFramePool:ReleaseAll()
+        tracker.ObjectivesBlock:Reset()
+        tracker:AddSpells((select(9, C_Scenario.GetStepInfo())))
+        assert(tracker.spellFramePool:GetNumActive() == 1)
+        local spellFrame = tracker.spellFramePool:EnumerateActive()()
+        local name, icon = C_Spell.GetSpellName(133), C_Spell.GetSpellTexture(133)
+        assert(type(name) == 'string' and name ~= '' and type(icon) == 'number')
+        assert(spellFrame.SpellName:GetText() == name, spellFrame.SpellName:GetText())
+        assert(spellFrame.SpellButton.spellID == 133)
+        assert(spellFrame.SpellButton.Icon:GetTexture() == icon, spellFrame.SpellButton.Icon:GetTexture())
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn original_scenario_criteria_render_order_quantity_and_completion() {
     let env = load_tracker();

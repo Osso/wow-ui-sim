@@ -4,7 +4,7 @@
 
 The environment owns at most one active challenge run. Admin input supplies its challenge-map ID, event map ID, key level, affix IDs, charged flag, deaths and time lost. The event map ID is explicit input; its identity is not inferred from the challenge-map ID or UI-map ID. No catalogue or difficulty policy is inferred. Starting stores the snapshot before `CHALLENGE_MODE_START(eventMapID)`. Clearing removes the active run and its timers before `WORLD_STATE_TIMER_STOP(timerID)` and `CHALLENGE_MODE_RESET(eventMapID)`. Completion first stores the supplied completion snapshot, removes the run/timers, then emits `CHALLENGE_MODE_COMPLETED`.
 
-Map metadata is an environment-local supplied catalogue. Existing metadata is not expanded with invented entries. A missing supplied map has no result on the modeled profiles. Ordered criteria belong to a supplied scenario step. Updates replace that step's ordered rows before one `SCENARIO_CRITERIA_UPDATE(criteriaID)` per changed supplied row. Returned records and affix arrays are detached copies. The modern namespace is used; retired `C_Scenario.GetCriteriaInfo*` members remain retired.
+Map metadata is an environment-local supplied catalogue. Existing metadata is not expanded with invented entries. A missing supplied map has no result on the modeled profiles. Ordered criteria belong to a supplied scenario step. Updates replace that step's ordered rows before one `SCENARIO_CRITERIA_UPDATE(criteriaID)` per supplied row. Returned records and affix arrays are detached copies. The modern namespace is used; retired `C_Scenario.GetCriteriaInfo*` members remain retired.
 
 World elapsed timer records belong to the active run and contain the supplied timer ID, display name, type and elapsed seconds. They are exposed before `WORLD_STATE_TIMER_START(timerID)`. Set/advance are explicit, nonnegative finite inputs; no wall clock is used. Missing timers have no result. Run reset/completion removes its timers.
 
@@ -87,12 +87,12 @@ Each original-consumer selector must contradict constant/no-op producers indepen
 
 `C_Scenario` reads the supplied scenario; its results are in [scenario presentation](scenario-presentation.md). `A_Admin.SetScenarioCriteria` stands for one state message of the server: it stores the step with its criteria, makes it the current step and enters the scenario. Clearing or completing the run leaves the scenario.
 
-VERIFIED on Retail, PTR, Forever and Mists (clean room answer 347, parts 1f and 1g) unless marked:
+VERIFIED on Retail, PTR, Forever and Mists (clean room answers 347, parts 1f and 1g, and 349, parts 4 and 5) unless marked:
 
-- [ ] After a state message `SCENARIO_UPDATE(newStep)` fires: true if the current step changed, else false. On leave it fires with nil.
-- [ ] `SCENARIO_CRITERIA_UPDATE(criteriaID)` fires for each criterion with changed data. INFERRED: after `SCENARIO_UPDATE`.
+- [ ] A state message stores all its state and then fires, in this order: `SCENARIO_CRITERIA_UPDATE(criteriaID)` for each criterion in message order, `SCENARIO_UPDATE(newStep)`, and `SCENARIO_CRITERIA_SHOW_STATE_UPDATE(true)` if a new scenario ID shows hidden criteria. `newStep` is true if the current step changed, else false. On leave it fires with nil.
+- [ ] The criteria event fires also for a criterion with the same data as before. Only the native message for one criterion compares the data; the simulator has no input for that message. `SCENARIO_BONUS_VISIBILITY_UPDATE` is not modeled.
 - [ ] `ShouldShowCriteria()` returns one stored boolean, true at the start. `A_Admin.SetScenarioCriteriaShown(shown)` stores it. A state message that changes the scenario ID sets it to true; a new step or a leave does not change it.
-- [ ] `SCENARIO_CRITERIA_SHOW_STATE_UPDATE(shown)` fires after each supplied value and after a change by a new scenario ID. INFERRED: a new scenario ID with the flag already true fires no event.
+- [ ] `SCENARIO_CRITERIA_SHOW_STATE_UPDATE(shown)` fires only on a change of the flag.
 
 The stock tracker gives its own setter the global `show` instead of its local `shouldShow` (`Blizzard_ScenarioObjectiveTracker.lua:119-121`), so it hides the criteria after each such event until its next `InitModule`. That is a fault of the consumer, not a native contract.
 

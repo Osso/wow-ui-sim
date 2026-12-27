@@ -268,6 +268,41 @@ impl ScenarioState {
         ids.sort_unstable();
         ids
     }
+
+    /// The order of the step plus 1, or 0 without its record. INFERRED: the step IDs give the
+    /// order.
+    pub fn stage_of(&self, step_id: i32) -> i32 {
+        let order = self.stage_ids().into_iter().position(|id| id == step_id);
+        order.map_or(0, |order| order as i32 + 1)
+    }
+
+    /// The stage of the stored step, also in a complete scenario.
+    pub fn current_stage(&self) -> i32 {
+        if self.in_scenario {
+            self.stage_of(self.current_step)
+        } else {
+            0
+        }
+    }
+
+    /// INFERRED: a scenario is complete when all its stages are. Bonus steps do not count.
+    pub fn is_complete(&self) -> bool {
+        let mut stages = self
+            .steps
+            .iter()
+            .filter(|step| !step.is_bonus_step)
+            .peekable();
+        stages.peek().is_some() && stages.all(|step| step.completed)
+    }
+
+    /// The number of stages, 0 in a complete scenario.
+    pub fn open_stages(&self) -> i32 {
+        if self.is_complete() {
+            0
+        } else {
+            self.num_steps
+        }
+    }
 }
 
 impl Default for ScenarioState {
