@@ -244,11 +244,6 @@ class SpellText:
         die = float(effect["EffectDieSides"])
         return (base + min(die, 1), base + die)
 
-    def duration(self, spell):
-        """The milliseconds of the table, for `$o` (waits for clean room answer 397). `self.durations` has the ones that `$d` shows."""
-        row = self.durations.row(spell)
-        return float(row["Duration"]) if row else None
-
     def value(self, spell, code, index):
         """One token value as (number for arithmetic, display text)."""
         if code in "sm":
@@ -284,11 +279,10 @@ class SpellText:
             radius = self.radii.get(int(effect["EffectRadiusIndex_0"]))
             return self._plain(float(radius["Radius"])) if radius else None
         if code == "o":
-            duration = self.duration(spell)
             points = self.points(spell, index)
-            if not period or duration is None or points is None:
+            if not period or points is None:
                 return None
-            return self._plain(points[0] * duration / 1000 / period)
+            return self._plain(points[0] * max(self.durations.milliseconds(spell), 0) / 1000 / period)
         return None
 
     @staticmethod

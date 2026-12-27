@@ -31,7 +31,7 @@ from raw_spell_texts import client_names, raw_texts, replaced_texts, unread_text
 from spell_amounts import EXTRA_TICK, POWER_COEFFICIENTS, SpellAmounts, effect_text
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
-from spell_durations import PASSIVE, has, single
+from spell_durations import has, single
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -167,20 +167,20 @@ class EffectText(SpellText):
         """VERIFIED (answer 323): the limits of `$o` are the rounded limits of `$s` by the ticks. The
         ticks are not whole, and all steps are in 32 bits. 25 ticks of 2.8 are 75 (spell 371546)."""
         points = self.points(spell, index)
-        if points is None or self.level_amounts is None and self.duration(spell) is None:
+        if points is None:
             return None
         ticks = self.ticks(spell, index)
         return tuple(single(ticks * single(limit)) for limit in points)
 
     def ticks(self, spell, index):
-        """VERIFIED on Forever, INFERRED on Retail, PTR and Mists (answer 355, 3a): an attribute adds one."""
-        if self.level_amounts is None:
-            return single(self.duration(spell) / self.period(spell, index))
-        misc, duration, period = self.misc.get(spell), self.duration(spell), self.period(spell, index)
+        """The duration is the one of `$d` (VERIFIED, answer 397). VERIFIED on Forever, INFERRED on Retail, PTR and
+        Mists (answer 355, 3a): an attribute adds one."""
+        duration, period = self.durations.milliseconds(spell), self.period(spell, index)
         # VERIFIED (answer 371, b): no duration, a passive spell or a negative period have no tick.
-        if has(misc, PASSIVE) or not duration or min(duration, period) <= 0:
+        if min(duration, period) <= 0:
             return 0.0
-        return single(duration / period + has(misc, EXTRA_TICK))
+        is_longer = self.level_amounts is not None and has(self.misc.get(spell), EXTRA_TICK)
+        return single(duration / period + is_longer)
 
     def ticks_text(self, spell, index):
         """`row_text` leaves a "0" out."""
@@ -273,7 +273,7 @@ class EffectText(SpellText):
 
     def has_no_end(self, spell):
         """A duration of -1, of 0 or none."""
-        return (self.duration(spell) or 0) <= 0
+        return self.durations.milliseconds(spell) <= 0
 
     def chain_amplitude(self, spell, index):
         """VERIFIED (answer 366, a): the chain amplitude of the effect, 1 without the effect."""

@@ -4431,7 +4431,7 @@
 1022.0	lasts	d=10
 1044.0	lasts	d=8
 1079.0	lasts	d=24
-1079.1	level	ap=0.311300009 defense=2 always=1 ticks=2
+1079.1	level	ap=0.311300009 defense=2 always=1 ticks=12
 1126.1	level	low=3 high=3
 1160.0	lasts	d=8
 1160.1	level	low=-20 high=-20

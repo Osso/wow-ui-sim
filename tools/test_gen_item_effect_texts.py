@@ -67,6 +67,7 @@ CSV_FILES = {
 48,"All $@spelldesc1x $@spelldesc49"
 49,"b$@spelldesc48"
 41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
+60,"Rips for $o1, or ${$o1*6/6} over $d."
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
 38,"$lnone:many; $?s1[$37s1][$1s1] $lhit:hits;, ${3.5-2.6} $lhit:hits;, $18s1 $lhit:hits; $37a1 $lyd:yds;"
 """,
@@ -75,7 +76,7 @@ CSV_FILES = {
 21,-1,0,-1,0
 22,4000,0,30000,4000
 """,
-    "SpellPower": "SpellID,PowerType,ManaCost,OptionalCost\n",
+    "SpellPower": "SpellID,PowerType,ManaCost,OptionalCost\n60,3,25,0\n60,4,1,4\n",
     "SpellRadius": "ID,Radius\n5,12\n6,8.5\n",
     "AreaTriggerCreateProperties": "ID,ShapeType,StartShapeID\n70,4,71\n80,0,81\n",
     "AreaTriggerCylinder": "ID,Radius\n71,3\n",
@@ -111,9 +112,11 @@ $half=$?s7[${1/2}.1][${1}]"
 34,0,0,21,1{",0" * 17}
 37,0,0,9,1{",0" * 17}
 39,0,0,9,1{",0" * 17}
+60,0,0,22,1{",0" * 17}
 36,0,0,0,1{",0" * 8},{1 << 29}{",0" * 8}
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1,EffectChainAmplitude
+60,0,0,6,70,5,0,0,0,0,0,0,2000,0,0
 1,0,0,3,0,2,0,0,0,0,0,0,0,0,0
 1,0,1,3,0,5,0,0,0,0,0,0,0,0,0
 2,0,0,3,0,90,0,0,0,0,0,0,0,0,0
@@ -408,6 +411,11 @@ class TokenTest(unittest.TestCase):
         passive.misc[12]["Attributes_0"] = str(0x40)
         negative.effects[(12, 0)]["EffectAuraPeriod"] = "-1000"
         self.assertEqual([text.ticks(12, 0) for text in (passive, negative)], [0, 0])
+
+    def test_a_total_has_the_duration_of_the_combo_points(self):
+        """Clean room answer 397, 1: as Rupture (1943), 24 seconds and 12 ticks, without another factor."""
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(effect_text(cache).certain_text(60)[0], "Rips for 60, or 60 over 24 sec.")
 
     def test_the_functions_and_operators_of_an_expression(self):
         """Clean room answer 366, d. The resolver has the level."""
