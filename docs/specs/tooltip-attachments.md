@@ -23,7 +23,7 @@
 
 ### Row inset
 
-- [x] For Retail, store each row's inset as its explicit argument plus the current tooltip-wide extra inset: `AddLine` argument 7, `AddDoubleLine` argument 11, and `SetText` contributes explicit inset zero. Construction and `ClearLines` set the extra inset to zero. No nonzero writer is established, so nonzero values remain UNKNOWN; attachments do not change the inset.
+- [x] On each client but Wrath, store each row's inset as its explicit argument plus the current tooltip-wide extra inset: `AddLine` argument 7, `AddDoubleLine` argument 11, and `SetText` contributes explicit inset zero. Construction and `ClearLines` set the extra inset to zero. No nonzero writer is established, so nonzero values remain UNKNOWN; attachments do not change the inset.
 
 ## How it works
 

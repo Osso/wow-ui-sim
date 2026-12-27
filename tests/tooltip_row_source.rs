@@ -287,8 +287,8 @@ fn a_wrapped_row_and_a_minimum_width_have_the_native_width() {
     assert!(not_forced > forced + 100.0, "{not_forced} {forced}");
 }
 
-/// Clean room answer 336: the offset belongs to the left text. Only Retail and PTR read it.
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+/// Clean room answer 336: the offset belongs to the left text.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn a_row_that_lua_hides_adds_no_offset() {
     let row = format!("tip:AddLine('{LEFT}', 1, 1, 1, false, 100)");
@@ -431,4 +431,148 @@ fn clear_lines_turns_the_fit_of_wrapped_rows_on() {
     let cleared = format!("tip:SetShrinkToFitWrapped(false) tip:ClearLines() {text}");
     let on = content_width(&cleared);
     assert!(on < WRAP_LIMIT - 1.0, "{on}");
+}
+
+/// Lua helpers for a sized `RowSource`. `ROW_X(n)` is the distance of a left text from the left
+/// side of the tooltip.
+#[cfg(not(feature = "client-wrath"))]
+const GEOMETRY: &str = r#"
+    function NEAR(actual, expected, label)
+        assert(math.abs(actual - expected) < 0.05, label .. ": " .. actual .. " is not " .. expected)
+    end
+    function ROW_POINT(row, wanted)
+        for index = 1, row:GetNumPoints() do
+            local point, relative, relativePoint, x, y = row:GetPoint(index)
+            if point == wanted then return relative, relativePoint, x, y end
+        end
+        error("no point " .. wanted)
+    end
+    function ROW_X(index)
+        local relative, relativePoint, x = ROW_POINT(_G["RowSourceTextLeft" .. index], "LEFT")
+        assert(relative == RowSource and relativePoint == "LEFT")
+        return x
+    end
+"#;
+
+#[cfg(not(feature = "client-wrath"))]
+fn geometry_env(script: &str) -> WowLuaEnv {
+    let env = env_with(GEOMETRY);
+    let fonts = wow_ui_sim::render::font::WowFontSystem::new();
+    env.set_font_system(std::rc::Rc::new(std::cell::RefCell::new(fonts)));
+    env.exec(script).unwrap();
+    env
+}
+
+/// Clean room answer 337: the outer size is the content and 20.48, and a wrapped FontString gets
+/// the content width (VERIFIED on Retail, PTR, Forever and Mists, INFERRED on Era and
+/// Anniversary). The place of the first row is from Retail and INFERRED on the other clients.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn show_places_the_row_font_strings_and_gives_a_wrapped_row_its_width() {
+    geometry_env(&format!(
+        r#"
+        RowSource:AddLine("title")
+        RowSource:AddLine("{LEFT} {LEFT} {LEFT}", 1, 1, 1, true)
+        RowSource:AddDoubleLine("left", "right")
+        RowSource:Show()
+        local content = RowSource:GetWidth() - 20.48
+        NEAR(RowSourceTextLeft2:GetWidth(), content, "wrap width")
+        local rows = {{ RowSourceTextLeft1, RowSourceTextLeft2, RowSourceTextLeft3 }}
+        local height = 20.48 + 2 * 2
+        for index, row in ipairs(rows) do
+            NEAR(ROW_X(index), 10, "left side of row " .. index)
+            local above, side, _, y = ROW_POINT(row, "TOP")
+            assert(above == (rows[index - 1] or RowSource), "row above " .. index)
+            assert(side == (index == 1 and "TOP" or "BOTTOM"), side)
+            NEAR(y, index == 1 and -10 or -2, "top of row " .. index)
+            height = height + row:GetHeight()
+        end
+        assert(rows[2]:GetHeight() > 1.5 * rows[3]:GetHeight(), "row 2 has more than one line")
+        NEAR(RowSource:GetHeight(), height, "height")
+        local relative, side, x = ROW_POINT(RowSourceTextRight3, "RIGHT")
+        assert(relative == rows[3] and side == "LEFT", side)
+        NEAR(x, content, "right side of the right text")
+        "#
+    ));
+}
+
+/// A row that no longer wraps does not keep the width of the wrapped row before it. No
+/// `ClearLines` comes between them.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_new_row_does_not_keep_the_width_of_an_old_wrapped_row() {
+    geometry_env(&format!(
+        r#"
+        RowSource:AddLine("{LEFT} {LEFT} {LEFT}", 1, 1, 1, true)
+        RowSource:Show()
+        local wrapped = RowSourceTextLeft1:GetWidth()
+        RowSource:SetText("short")
+        RowSource:Show()
+        assert(RowSourceTextLeft1:GetWidth() < wrapped / 2, RowSourceTextLeft1:GetWidth())
+        "#
+    ));
+}
+
+/// Clean room answers 336 and 337: the offset moves the left text and adds width. In a wrapped row
+/// it takes its room from the text; only Retail, PTR and Forever then also add it to the width.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_offset_of_add_line_moves_the_left_text() {
+    let env = geometry_env(
+        r#"
+        local function width(wrap, offset)
+            RowSource:ClearLines()
+            RowSource:AddLine("x", 1, 1, 1, wrap, offset)
+            RowSource:Show()
+            return RowSource:GetWidth()
+        end
+        WRAPPED = width(true, 10) - width(true)
+        width(true, 10)
+        NEAR(RowSourceTextLeft1:GetWidth(), RowSource:GetWidth() - 20.48 - 10, "wrap width")
+        NEAR(ROW_X(1), 20, "wrapped text")
+        local plain = width(false)
+        NEAR(width(false, 10), plain + 10, "tooltip width")
+        NEAR(ROW_X(1), 20, "text")
+        "#,
+    );
+    let wrapped: f64 = env.eval("return WRAPPED").unwrap();
+    let expected = if wow_ui_sim::client_profile::ACTIVE.is_classic() {
+        0.0
+    } else {
+        10.0
+    };
+    assert!((wrapped - expected).abs() < 0.05, "{wrapped}");
+    #[cfg(feature = "gui")]
+    assert_eq!(painted_left_offset(&env), Some([20.0, 10.0]));
+}
+
+/// The place where the painter draws the first left text of `RowSource`.
+#[cfg(all(feature = "gui", not(feature = "client-wrath")))]
+fn painted_left_offset(env: &WowLuaEnv) -> Option<[f32; 2]> {
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("RowSource").unwrap();
+    sim_gui::iced_app::tooltip::collect_tooltip_data(&state)[&id].left_text_offsets[0]
+}
+
+/// Clean room answer 337: the outer width has the `SetPadding` sides. The four sides and their
+/// order are from Retail and INFERRED on the other clients.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn set_padding_adds_its_four_sides() {
+    geometry_env(
+        r#"
+        RowSource:AddLine("x")
+        RowSource:Show()
+        local width, height = RowSource:GetSize()
+        RowSource:SetPadding(3, 5, 7, 11)
+        NEAR(RowSource:GetWidth(), width + 10, "width")
+        NEAR(RowSource:GetHeight(), height + 16, "height")
+        NEAR(ROW_X(1), 17, "left side")
+        local _, _, _, y = ROW_POINT(RowSourceTextLeft1, "TOP")
+        NEAR(y, -21, "top side")
+        RowSource:SetPadding(2, 4)
+        local right, bottom, left, top = RowSource:GetPadding()
+        assert(right == 2 and bottom == 4 and left == 7 and top == 11, "omitted sides stay")
+        "#,
+    );
 }

@@ -482,11 +482,11 @@ fn test_set_spell_by_id_uses_wrapped_description_for_tooltip_width() {
     let frame = state.widgets.get(gt_id).unwrap();
 
     // The description row counts up to 230.4 (clean room answer 336); the lines that it
-    // breaks into can be shorter. The outer padding is at most 30. Wrath has its own rule.
+    // breaks into can be shorter. The outer padding is 20.48. Wrath has its own rule.
     let widths = if cfg!(feature = "client-wrath") {
         240.0..f32::MAX
     } else {
-        200.0..230.4 + 30.0 + 0.1
+        200.0..230.4 + 20.48 + 0.1
     };
     assert!(
         widths.contains(&frame.width),

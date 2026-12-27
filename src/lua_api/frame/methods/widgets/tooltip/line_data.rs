@@ -11,7 +11,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, ensure_not_fully_locked_down,
     frame_id_from_stack, frame_id_from_stack_unrestricted, frame_ref, table_get, val_to_string,
 };
-use crate::lua_api::tooltip::{TooltipLine, inferred};
+use crate::lua_api::tooltip::{TooltipLine, inferred, rows_have_geometry};
 use crate::lua_bridge::{IntoStack, stack_val};
 use crate::widget::{TextSegment, WidgetType};
 use rilua::vm::state::LuaState;
@@ -47,8 +47,6 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     super::attachments::release_tooltip_attachments(&mut sim, id);
     if wrath {
         hide_wrath_tooltip_children(&mut sim, id, &line_ids);
-    } else if forever {
-        hide_tooltip_lines(&mut sim, &line_ids);
     } else {
         reset_tooltip_lines(&mut sim, &line_ids);
     }
@@ -58,14 +56,6 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
         fire_tooltip_script(state, id, "OnTooltipCleared");
     }
     Ok(0)
-}
-
-fn hide_tooltip_lines(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {
-    for &id in line_ids {
-        if let Some(frame) = sim.widgets.get_mut_visual(id) {
-            frame.visible = false;
-        }
-    }
 }
 
 pub(super) fn reset_tooltip_lines(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {
@@ -258,10 +248,11 @@ fn add_row(state: &mut LuaState, id: u64, args: RowArgs) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// WM84 section 3: Retail/PTR explicit row inset, read as a float without
-/// clamping; absent means zero. Other profiles keep their argument lists.
+/// The offset of the left text, read as a float without clamping; absent means zero (WM84
+/// section 3; clean room answer 336: VERIFIED on Retail, PTR, Forever and Mists, INFERRED on Era
+/// and Anniversary).
 fn explicit_row_inset(state: &mut LuaState, index: i32) -> f32 {
-    if native_sizing_timing() {
+    if rows_have_geometry() {
         opt_f32(state, index).unwrap_or(0.0)
     } else {
         0.0
@@ -737,6 +728,8 @@ pub(super) fn get_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+/// Each client but Wrath has four sides: the outer width has the `SetPadding` sides (clean room
+/// answer 337), and the stock `GameTooltip_CalculatePadding` reads the height side.
 pub(super) fn set_padding(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let right = val_to_f64(stack_val(state, 2)) as f32;
@@ -748,10 +741,7 @@ pub(super) fn set_padding(state: &mut LuaState) -> LuaResult<u32> {
     tooltip.anchored_left_lines = 0;
     let padding = &mut tooltip.padding;
     padding[0] = right;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
+    if rows_have_geometry() {
         padding[1] = bottom;
         if let Some(left) = left {
             padding[2] = left;
@@ -773,14 +763,7 @@ pub(super) fn get_padding(state: &mut LuaState) -> LuaResult<u32> {
         .map(|td| td.padding)
         .unwrap_or_default();
     drop(sim);
-    let count = if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
-        4
-    } else {
-        1
-    };
+    let count = if rows_have_geometry() { 4 } else { 1 };
     for side in padding.into_iter().take(count) {
         (side as f64).into_stack(state)?;
     }

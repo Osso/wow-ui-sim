@@ -1,7 +1,4 @@
-#![cfg(all(
-    feature = "gui",
-    any(feature = "client-retail", feature = "client-ptr")
-))]
+#![cfg(all(feature = "gui", modern_retail_api))]
 
 mod tooltip_full_env_helpers;
 

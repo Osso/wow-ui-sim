@@ -210,9 +210,12 @@ impl TooltipLine {
 /// wow-tooltip-units-12340-facts.md.
 pub(crate) const COLUMN_GAP: f32 = 38.4;
 
-/// The clients whose layout reads the shown flag of the row FontStrings (clean room answer
-/// 336: VERIFIED on Retail, PTR, Forever and Mists, INFERRED on Era and Anniversary).
-pub const fn layout_skips_hidden_rows() -> bool {
+/// The clients that lay out a tooltip with its row FontStrings: a hidden row has no height, the
+/// text is drawn at the FontString, and the outer size is the content, 20.48 and the padding
+/// sides (clean room answers 336 and 337: VERIFIED on Retail, PTR, Forever and Mists, INFERRED on
+/// Era and Anniversary). INFERRED on the clients other than Retail and PTR: the first row is 10
+/// units from the sides of the tooltip.
+pub const fn rows_have_geometry() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
     !matches!(ACTIVE, ClientProfile::Wrath)
 }
@@ -368,7 +371,7 @@ impl TooltipData {
         widgets: &crate::widget::WidgetRegistry,
         index: usize,
     ) -> bool {
-        layout_skips_hidden_rows() && self.left_line_is_hidden(widgets, index)
+        rows_have_geometry() && self.left_line_is_hidden(widgets, index)
     }
 
     /// A hidden side of a row without wrap adds no width. The layout does not read the shown
@@ -384,7 +387,7 @@ impl TooltipData {
         } else {
             self.left_line_is_hidden(widgets, index)
         };
-        !hidden || !layout_skips_hidden_rows() || self.row_wraps(index)
+        !hidden || !rows_have_geometry() || self.row_wraps(index)
     }
 
     /// The part of a row's stored inset that adds width; it belongs to the left text. The

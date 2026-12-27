@@ -38,15 +38,21 @@ and Anniversary.
 The renderer follows these matching anchors for
 attachment-free rows. Attachment offsets, forced-width layout, and manually
 reanchored rows outside those point pairs remain outside this slice. Ordinary
-`GetPoint` publication is inferred, not observed. For Retail/PTR, outer width
+`GetPoint` publication is inferred, not observed. On all clients but Wrath, outer width
 and height add 20.48 plus their explicit sides after content sizing. Padding
 sides are right, bottom, left, top; omitted left and top preserve their prior
-values. This arithmetic follows WM63-L23 (Retail 12.1.5.70688). Render and periodic
+values. This arithmetic follows WM63-L23 (Retail 12.1.5.70688) and clean room answer 337
+(outer width VERIFIED on Forever and Mists). Render and periodic
 update do not recalculate Retail/PTR content size; they resolve stored geometry.
 WM63-L4 line 27 verifies that the native periodic-update override does not call
-the content-sizing routine. WM63 is evidence for
-Retail 70688, not Wrath, Forever, Mists, Era or Anniversary; those profiles'
-sizing behavior is unchanged.
+the content-sizing routine. WM63 is evidence for Retail 70688 only.
+
+Forever, Mists, Era and Anniversary use the same row geometry: the row anchors, the width that a
+wrapped left FontString gets, the measured row heights and the outer size. INFERRED there: the
+10 units before the first row, the spacing of 2, the outer height, the four padding sides, and
+all of it on Era and Anniversary. Their timing is different: a content change stores an
+estimated size at once, `Show` and `SetPadding` lay out with glyphs, and the window does so again
+before it draws. Wrath keeps its own sizes ([wrath](wrath-tooltip-attachment.md)).
 
 ## Custom line spacing
 

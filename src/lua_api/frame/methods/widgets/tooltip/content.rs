@@ -134,6 +134,7 @@ fn replace_tooltip_rows(
     let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
     td.lines = lines;
+    td.anchored_left_lines = 0;
     super::attachments::release_tooltip_attachments(&mut sim, tooltip_id);
     let td = sim.tooltips.entry(tooltip_id).or_default();
     td.spell_id = spell_id;

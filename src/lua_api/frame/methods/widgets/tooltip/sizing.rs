@@ -8,11 +8,9 @@ use crate::lua_api::tooltip::{
     TooltipData, TooltipLine, TooltipRowReservation, TooltipTexture, attachment_overflow,
     attachment_width_groups,
 };
-use crate::render::font::{LineRule, line_height};
-use crate::tooltip_measure::tooltip_line_rule;
+use crate::render::font::{LineRule, WowFontSystem, line_height};
+use crate::tooltip_measure::{lay_out_tooltip, tooltip_line_rule};
 
-const TOOLTIP_PADDING_H: f32 = 12.0;
-const TOOLTIP_PADDING_V: f32 = 12.0;
 const TOOLTIP_LINE_SPACING: f32 = 2.0;
 const TOOLTIP_HEADER_FONT_SIZE: f32 = 14.0;
 const TOOLTIP_BODY_FONT_SIZE: f32 = 12.0;
@@ -43,53 +41,27 @@ pub(crate) fn refresh_tooltip_geometry(sim: &mut crate::lua_api::state::SimState
     sim.widgets.mark_rect_dirty(tooltip_id);
 }
 
+/// The calls that size a tooltip at once, such as `Show`.
 pub(crate) fn size_tooltip_on_native_trigger(
     lua: &rilua::vm::state::LuaState,
     sim: &mut crate::lua_api::state::SimState,
     tooltip_id: u64,
 ) {
-    let native = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    );
-    if native
-        && !sim
-            .tooltips
-            .get(&tooltip_id)
-            .is_some_and(|td| td.owner_id.is_some())
-    {
-        return;
-    }
-    if native {
-        measure_native_tooltip_geometry(lua, sim, tooltip_id);
-        return;
-    }
-    refresh_tooltip_geometry(sim, tooltip_id);
-}
-
-fn measure_native_tooltip_geometry(
-    lua: &rilua::vm::state::LuaState,
-    sim: &mut crate::lua_api::state::SimState,
-    tooltip_id: u64,
-) {
-    use crate::tooltip_measure::measure_tooltip;
-    let (width, height) = match lua
-        .app_data::<crate::lua_api::env::WowLuaAppData>()
-        .and_then(|app| app.font_system.as_ref())
-    {
-        Some(fonts) => measure_tooltip(sim, tooltip_id, &mut fonts.borrow_mut()),
-        None => measure_tooltip(
-            sim,
-            tooltip_id,
-            &mut crate::render::font::WowFontSystem::new(),
-        ),
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let td = sim.tooltips.get(&tooltip_id);
+    let has_size = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => td.is_some_and(|td| td.owner_id.is_some()),
+        ClientProfile::Wrath => false,
+        _ => td.is_some_and(|td| !td.lines.is_empty()),
     };
-    if let Some(frame) = sim.widgets.get_mut_visual(tooltip_id) {
-        frame.width = width;
-        frame.height = height;
+    if has_size {
+        let app = lua.app_data::<crate::lua_api::env::WowLuaAppData>();
+        match app.and_then(|app| app.font_system.as_ref()) {
+            Some(fonts) => lay_out_tooltip(sim, tooltip_id, &mut fonts.borrow_mut()),
+            None => lay_out_tooltip(sim, tooltip_id, &mut WowFontSystem::new()),
+        }
     }
     sim.widgets.mark_rect_dirty(tooltip_id);
-    anchor_tooltip_lines(sim, tooltip_id, width);
 }
 
 /// 12340 `ShowThis` calls `CalculateSize` synchronously before showing a
@@ -99,12 +71,7 @@ pub(crate) fn size_wrath_tooltip_on_show(
     sim: &mut crate::lua_api::state::SimState,
     tooltip_id: u64,
 ) {
-    let mut font = crate::render::font::WowFontSystem::new();
-    let (width, height) = crate::tooltip_measure::measure_tooltip(sim, tooltip_id, &mut font);
-    if let Some(frame) = sim.widgets.get_mut_visual(tooltip_id) {
-        frame.width = width;
-        frame.height = height;
-    }
+    lay_out_tooltip(sim, tooltip_id, &mut WowFontSystem::new());
     sim.widgets.mark_rect_dirty(tooltip_id);
 }
 
@@ -119,7 +86,7 @@ struct TooltipAnchorLayout {
     spacing: f32,
 }
 
-fn anchor_tooltip_lines(sim: &mut TooltipSimState, tooltip_id: u64, width: f32) {
+pub(crate) fn anchor_tooltip_lines(sim: &mut TooltipSimState, tooltip_id: u64, width: f32) {
     let Some(td) = sim.tooltips.get(&tooltip_id) else {
         return;
     };
@@ -230,11 +197,25 @@ fn set_tooltip_left_anchors(
     top_offset: f32,
     row: &TooltipAnchorRow,
 ) -> bool {
-    let Some(frame) = sim.widgets.get_mut_visual(line_id) else {
+    let anchors = build_tooltip_left_anchors(layout, previous, relative_point, top_offset, row);
+    set_line_anchors(sim, line_id, anchors)
+}
+
+/// Write anchors that differ from the present ones. False without a FontString.
+fn set_line_anchors(
+    sim: &mut TooltipSimState,
+    line_id: u64,
+    anchors: Vec<crate::widget::Anchor>,
+) -> bool {
+    let Some(line) = sim.widgets.get(line_id) else {
         return false;
     };
-    frame.anchors = build_tooltip_left_anchors(layout, previous, relative_point, top_offset, row);
-    sim.widgets.mark_rect_dirty(line_id);
+    if line.anchors != anchors
+        && let Some(line) = sim.widgets.get_mut_visual(line_id)
+    {
+        line.anchors = anchors;
+        sim.widgets.mark_rect_dirty(line_id);
+    }
     true
 }
 
@@ -272,21 +253,17 @@ fn anchor_right_tooltip_line(
     let Some(right_id) = row.1.filter(|&id| id != 0) else {
         return;
     };
-    let Some(frame) = sim
-        .widgets
-        .get_mut_visual(right_id)
-        .filter(|frame| frame.visible)
-    else {
+    if !sim.widgets.get(right_id).is_some_and(|line| line.visible) {
         return;
-    };
-    frame.anchors = vec![tooltip_line_anchor(
+    }
+    let anchor = tooltip_line_anchor(
         crate::widget::AnchorPoint::Right,
         line_id,
         crate::widget::AnchorPoint::Left,
         layout.content_width - row.3 - row.4.outward_left - row.4.outward_right,
         0.0,
-    )];
-    sim.widgets.mark_rect_dirty(right_id);
+    );
+    set_line_anchors(sim, right_id, vec![anchor]);
 }
 
 fn tooltip_line_anchor(
@@ -314,10 +291,6 @@ fn estimated_tooltip_size(
         return None;
     }
 
-    let native = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    );
     let rule = tooltip_line_rule(sim, tooltip_id);
     let reservations = estimated_row_reservations(td, &sim.widgets, rule);
     let width = estimated_content_width(td, &reservations, &sim.widgets);
@@ -336,11 +309,7 @@ fn estimated_tooltip_size(
             estimated_line_height(line, font_size, rule) + reservation.top + reservation.bottom;
     }
 
-    let (horizontal_padding, vertical_padding) = if native {
-        td.native_outer_padding()
-    } else {
-        (TOOLTIP_PADDING_H * 2.0, TOOLTIP_PADDING_V * 2.0)
-    };
+    let (horizontal_padding, vertical_padding) = td.native_outer_padding();
     Some((width + horizontal_padding, height + vertical_padding))
 }
 
@@ -547,11 +516,7 @@ mod tests {
     #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn estimated_wrapped_width_caps_at_the_intrinsic_cap() {
-        const OUTER_PADDING: f32 = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-            20.48
-        } else {
-            2.0 * super::TOOLTIP_PADDING_H
-        };
+        const OUTER_PADDING: f32 = 20.48;
         let long = "word ".repeat(40);
 
         let default_capped = estimated_width_for_wrapped(&long, None);

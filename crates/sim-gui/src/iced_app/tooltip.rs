@@ -6,7 +6,7 @@ use iced::{Point, Rectangle, Size};
 
 use super::quad_builders::color_with_alpha;
 use wow_ui_sim::lua_api::SimState;
-use wow_ui_sim::lua_api::tooltip::{TooltipRow, layout_skips_hidden_rows};
+use wow_ui_sim::lua_api::tooltip::{TooltipRow, rows_have_geometry};
 use wow_ui_sim::render::QuadBatch;
 use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height};
 use wow_ui_sim::render::glyph::{
@@ -16,7 +16,7 @@ use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 use wow_ui_sim::tooltip_measure::{
-    TOOLTIP_LINE_SPACING, legacy_line_height, measure_tooltip, scaled_tooltip_text_insets,
+    TOOLTIP_LINE_SPACING, lay_out_tooltip, legacy_line_height, scaled_tooltip_text_insets,
     tooltip_column_gap, tooltip_face, tooltip_line_font_size, tooltip_line_rule,
     tooltip_nine_slice,
 };
@@ -42,7 +42,7 @@ pub struct TooltipLineRender {
     pub wrap: bool,
     /// Measured height for this line (accounts for word-wrap).
     pub measured_height: f32,
-    /// Retail/PTR assigned width of a wrapped left FontString, which excludes
+    /// The assigned width of a wrapped left FontString, which excludes
     /// the row inset and attachment reservation (WM63 L23).
     pub left_width: Option<f32>,
 }
@@ -64,21 +64,22 @@ pub struct TooltipTextSegmentRender {
     pub color: [f32; 4],
 }
 
-/// Resolve layout geometry, preserving legacy-profile tooltip measurement.
+/// Resolve layout geometry. Retail and PTR size a tooltip only at its native triggers; the other
+/// clients also do it here, because `AddLine` only estimates the size.
 pub fn prepare_tooltip_layout(state: &mut SimState, font_system: &mut WowFontSystem) -> Vec<u64> {
     if !matches!(
         wow_ui_sim::client_profile::ACTIVE,
         wow_ui_sim::client_profile::ClientProfile::Retail
             | wow_ui_sim::client_profile::ClientProfile::Ptr
     ) {
-        measure_legacy_tooltip_sizes(state, font_system);
+        lay_out_shown_tooltips(state, font_system);
     }
     let roots = state.widgets.pending_layout_roots();
     state.ensure_layout_rects();
     roots
 }
 
-fn measure_legacy_tooltip_sizes(state: &mut SimState, font_system: &mut WowFontSystem) {
+fn lay_out_shown_tooltips(state: &mut SimState, font_system: &mut WowFontSystem) {
     let tooltip_ids: Vec<u64> = state.tooltips.keys().copied().collect();
     for id in tooltip_ids {
         let (has_render_content, visible) = {
@@ -92,18 +93,7 @@ fn measure_legacy_tooltip_sizes(state: &mut SimState, font_system: &mut WowFontS
         if !has_render_content || !visible {
             continue;
         }
-        let (width, height) = measure_tooltip(state, id, font_system);
-        let changed = if let Some(frame) = state.widgets.get_mut_visual(id) {
-            let changed = frame.width != width || frame.height != height;
-            frame.width = width;
-            frame.height = height;
-            changed
-        } else {
-            false
-        };
-        if changed {
-            state.widgets.mark_rect_dirty(id);
-        }
+        lay_out_tooltip(state, id, font_system);
     }
 }
 
@@ -218,16 +208,14 @@ fn collect_tooltip_lines(
         .enumerate()
         .map(|(i, line)| {
             // Wrath does not use the rule of a forced minimum width.
-            let wrath = wow_ui_sim::client_profile::ACTIVE
-                == wow_ui_sim::client_profile::ClientProfile::Wrath;
-            let native = matches!(
-                wow_ui_sim::client_profile::ACTIVE,
-                wow_ui_sim::client_profile::ClientProfile::Retail
-                    | wow_ui_sim::client_profile::ClientProfile::Ptr
-            );
+            let wrap = if rows_have_geometry() {
+                td.row_wraps(i)
+            } else {
+                line.wrap
+            };
             let mut render = tooltip_line_render(
                 (i, rule),
-                if wrath { line.wrap } else { td.row_wraps(i) },
+                wrap,
                 alpha,
                 td.row(widgets, i, false),
                 td.row(widgets, i, true),
@@ -236,7 +224,7 @@ fn collect_tooltip_lines(
             if td.right_line_is_hidden(widgets, i) {
                 render.right_text = None;
             }
-            if native {
+            if rows_have_geometry() {
                 apply_native_row_geometry(td, widgets, i, &mut render);
             }
             render
@@ -376,11 +364,7 @@ fn emit_tooltip_lines(
 
     for (index, line) in data.lines.iter().enumerate() {
         let font_size = scaled_tooltip_font_size(line.font_size, eff_scale);
-        let line_height = if matches!(
-            wow_ui_sim::client_profile::ACTIVE,
-            wow_ui_sim::client_profile::ClientProfile::Retail
-                | wow_ui_sim::client_profile::ClientProfile::Ptr
-        ) {
+        let line_height = if rows_have_geometry() {
             line.measured_height * eff_scale
         } else if line.wrap && !line.left_text.is_empty() {
             let face = tooltip_face(font_size, text_renderer.glyph_atlas.pixel_rule());
@@ -399,11 +383,7 @@ fn emit_tooltip_lines(
             ) * eff_scale
         };
 
-        let left_origin = if matches!(
-            wow_ui_sim::client_profile::ACTIVE,
-            wow_ui_sim::client_profile::ClientProfile::Retail
-                | wow_ui_sim::client_profile::ClientProfile::Ptr
-        ) {
+        let left_origin = if rows_have_geometry() {
             left_bottom
                 .zip(data.left_text_offsets.get(index).copied().flatten())
                 .map(|(previous_bottom, offset)| {
@@ -434,7 +414,7 @@ fn emit_tooltip_lines(
                 .map(|offset| offset * eff_scale),
         );
 
-        if !(line.left_hidden && layout_skips_hidden_rows()) {
+        if !(line.left_hidden && rows_have_geometry()) {
             y += line_height + data.line_spacing * eff_scale;
         }
     }

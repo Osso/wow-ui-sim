@@ -27,7 +27,9 @@ mod tracking;
 pub(crate) use attachments::release_tooltip_attachments;
 pub(crate) use line_data::{set_line_secret_origin, sync_tooltip_title};
 pub(crate) use owner::clear_tooltip_for_hide;
-pub(crate) use sizing::{size_tooltip_on_native_trigger, size_wrath_tooltip_on_show};
+pub(crate) use sizing::{
+    anchor_tooltip_lines, size_tooltip_on_native_trigger, size_wrath_tooltip_on_show,
+};
 mod wrath;
 
 use self::content::*;

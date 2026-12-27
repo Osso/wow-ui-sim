@@ -44,7 +44,9 @@ Era and Anniversary: the rule of Mists. Wrath: see
       at the right edge. The cap stays 230.4, the minimum is a floor, and right texts do not count.
 - [x] `ClearLines` sets the minimum width to 0 only without the force flag.
 - [x] The selected content width is assigned to each wrapped left FontString after
-      subtracting that row's inset and attachment reservation.
+      subtracting that row's inset and attachment reservation (answer 337, Q4). The inset is the
+      offset argument of `AddLine` and `AddDoubleLine`. On Mists, Era and Anniversary it adds
+      no width in a wrapped row, so the text gets narrower.
 - [x] A build without `gui` measures a sized tooltip with glyphs, as a build with
       `gui` does; it does not keep the estimate.
 - [x] Estimated geometry follows the same cap, floors and shrink floors instead of treating the custom value as a floor.
@@ -62,10 +64,8 @@ Era and Anniversary: the rule of Mists. Wrath: see
 
 - `src/lua_api/tooltip.rs` — `TooltipWidthRow`, `TooltipData::row_wraps` and
   `TooltipData::select_content_width`: the single width-selection policy.
-- `src/tooltip_measure.rs` — `measure_native_tooltip` (Retail/PTR): glyph measurement, fitted
-  re-measurement and the wrap-width assignment to the left FontString;
-  `measure_tooltip_content_width` (Forever, Mists, Era, Anniversary): the same policy with the
-  tooltip fonts.
+- `src/tooltip_measure.rs` — `measure_native_tooltip`: glyph measurement, fitted
+  re-measurement and the wrap-width assignment to the left FontString.
 - `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` —
   `estimated_content_width`: the same policy with estimated text widths.
 
@@ -78,7 +78,7 @@ Era and Anniversary: the rule of Mists. Wrath: see
 - `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (`mod tests`) —
   estimated geometry cap and cap-not-floor.
 - `tests/tooltip_row_source.rs` — column gap, wrapped row, longest line, minimum width, forced
-  minimum width and `ClearLines` on each client but Wrath.
+  minimum width, `ClearLines`, offset and padding on each client but Wrath.
 - `tests/tooltip_text.rs` — `test_wrapped_line_does_not_expand_width`: the measured width.
 - `tests/tooltip_word_wrap_min_width.rs` — custom wrap width on wrapped-only
   content.

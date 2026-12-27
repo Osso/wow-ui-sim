@@ -5,8 +5,8 @@ use wow_ui_sim::lua_api::tooltip::{TooltipData, TooltipLine};
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, TextureRequest, WowFontSystem};
 use wow_ui_sim::tooltip_measure::{
     TOOLTIP_BODY_FONT_SIZE, TOOLTIP_CENTER_OVERLAP, TOOLTIP_HEADER_FONT_SIZE, TOOLTIP_LINE_SPACING,
-    TOOLTIP_PADDING_H, TOOLTIP_PADDING_V, TooltipTextInsets, measure_tooltip_content_width,
-    tooltip_nine_slice, tooltip_text_insets,
+    TOOLTIP_PADDING_H, TOOLTIP_PADDING_V, TooltipTextInsets, measure_tooltip, tooltip_nine_slice,
+    tooltip_text_insets,
 };
 use wow_ui_sim::widget::{Color, Frame, TextSegment, WidgetType};
 
@@ -412,34 +412,34 @@ fn tooltip_renderer_wraps_inline_color_segments() {
 fn tooltip_measurement_ignores_hidden_wow_markup_payload() {
     let visible_name = "[Seal of the Silent Vigil]";
     let raw_item_link = "|cffa335ee|Hitem:238036::::::::80:70::13:1:3524:8:40:1279:38:8:46:224073:47:231756:48:226024:49:231768:50:231756:51:231756:52:231756:53:231756|h[Seal of the Silent Vigil]|h|r";
-    let tooltip = TooltipData {
-        lines: vec![TooltipLine {
-            left_text: raw_item_link.to_string(),
-            left_color: (0.64, 0.21, 0.93),
-            left_segments: Vec::new(),
-            right_text: None,
-            right_color: (1.0, 1.0, 1.0),
-            right_segments: Vec::new(),
-            wrap: false,
-            texture: None,
-            inset: 0.0,
-        }],
-        ..TooltipData::default()
-    };
-    let mut font_sys = WowFontSystem::new();
-    let measured = measure_tooltip_content_width(
-        &tooltip,
-        &wow_ui_sim::widget::WidgetRegistry::default(),
-        &mut font_sys,
-        PIXEL,
-    );
-    let face = tooltip_face(TOOLTIP_HEADER_FONT_SIZE, PIXEL);
-    let visible_width = font_sys.measure_text_width(visible_name, &face);
+    let measured = one_line_tooltip_width(raw_item_link);
+    let visible = one_line_tooltip_width(visible_name);
 
     assert!(
-        measured <= visible_width + 1.0,
-        "tooltip sizing should measure displayed item text, not hidden hyperlink payload: measured={measured}, visible_width={visible_width}"
+        (measured - visible).abs() < 0.01,
+        "tooltip sizing should measure displayed item text, not hidden hyperlink payload: measured={measured}, visible={visible}"
     );
+}
+
+fn one_line_tooltip_width(text: &str) -> f32 {
+    let mut state = SimState::default();
+    let line = TooltipLine {
+        left_text: text.to_string(),
+        left_color: (0.64, 0.21, 0.93),
+        left_segments: Vec::new(),
+        right_text: None,
+        right_color: (1.0, 1.0, 1.0),
+        right_segments: Vec::new(),
+        wrap: false,
+        texture: None,
+        inset: 0.0,
+    };
+    let tooltip = TooltipData {
+        lines: vec![line],
+        ..TooltipData::default()
+    };
+    state.tooltips.insert(42, tooltip);
+    measure_tooltip(&mut state, 42, &mut WowFontSystem::new()).0
 }
 
 #[test]
@@ -471,11 +471,7 @@ fn tooltip_text_quads_start_inside_rendered_border_bounds() {
         ),
         "rendered tooltip border should match tooltip bounds"
     );
-    if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-    ) {
+    if rows_have_geometry() {
         // WM63-L23 and WM72: ordinary first left TOP/LEFT anchors are 10
         // units from the tooltip, not the NineSlice-derived 15-unit inset.
         // Compare the same renderer at that anchor; native glyph ink is unknown.

@@ -14,10 +14,7 @@
 //! (`Blizzard_GameTooltip/Mainline/GameTooltip.xml:4`), created from
 //! `TooltipDataHandlerMixin` (`Blizzard_GameTooltip/Mainline/GameTooltip.lua:951`),
 //! and the tests assert that `GameTooltip.ProcessInfo` is that consumer function.
-#![cfg(all(
-    feature = "gui",
-    any(feature = "client-retail", feature = "client-ptr")
-))]
+#![cfg(all(feature = "gui", modern_retail_api))]
 
 mod tooltip_full_env_helpers;
 
@@ -30,7 +27,7 @@ const CONSUMER_CHECK: &str = r#"
 
 /// WM63 L23 section 2: the widest wrapped contribution is capped by the custom
 /// wrap value and shrunk to its fitted width. A right column that any row shows stops
-/// the shrink (clean room answer 337, Q3: VERIFIED on Retail and PTR), and the wrapped
+/// the shrink (clean room answer 337, Q3: VERIFIED on Retail, PTR and Forever), and the wrapped
 /// row keeps the selected width (WM72).
 #[test]
 fn blizzard_tooltip_right_column_of_a_sibling_row_stops_the_shrink() {

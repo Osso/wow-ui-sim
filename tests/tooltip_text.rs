@@ -758,8 +758,8 @@ fn test_tooltip_sizing_includes_padding() {
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let frame = state.widgets.get(gt_id).unwrap();
 
-    // WM63-L23 specifies a 20.48 outer addition for Retail/PTR. Other
-    // profiles retain the renderer's previous NineSlice-based estimate.
+    // The outer addition is 20.48 (clean room answer 337). Wrath keeps the estimate from the
+    // NineSlice.
     assert!(
         frame.width > 24.0,
         "Width should be > padding alone, got {}",
@@ -770,10 +770,10 @@ fn test_tooltip_sizing_includes_padding() {
         "Height should be > padding alone, got {}",
         frame.height
     );
-    let outer_padding = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        20.48
-    } else {
+    let outer_padding = if cfg!(feature = "client-wrath") {
         30.0
+    } else {
+        20.48
     };
     // One header line of 14 pt is 14 pixels high at 1 pixel per unit.
     let expected_height = 14.0_f32 + outer_padding;
@@ -977,11 +977,11 @@ fn test_tooltip_min_width_respected() {
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let frame = state.widgets.get(gt_id).unwrap();
 
-    // WM63-L23 places the outer addition outside the content minimum.
-    let outer_padding = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        20.48
-    } else {
+    // The outer addition is outside the content minimum (clean room answer 337).
+    let outer_padding = if cfg!(feature = "client-wrath") {
         24.0
+    } else {
+        20.48
     };
     assert!(
         frame.width >= 300.0 + outer_padding - 0.01,
