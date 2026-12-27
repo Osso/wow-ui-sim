@@ -745,3 +745,79 @@ fn nested_hidden_chain_alternating_parent_resize_keeps_descendants_invalid() {
         "visible control must resolve on the same tick"
     );
 }
+
+/// `BehindTarget` is hidden. `BehindDependent` hangs on it and is a child of the
+/// visible `BehindParent`, so a layout of the parent reaches it first.
+const BEHIND_DEFERRED_FIXTURE: &str = r#"
+    BehindTarget = CreateFrame('Frame', nil, UIParent)
+    BehindTarget:SetSize(100, 40)
+    BehindTarget:SetPoint('LEFT', UIParent, 'LEFT', 20, 0)
+    BehindTarget:Hide()
+    BehindParent = CreateFrame('Frame', nil, UIParent)
+    BehindParent:SetSize(200, 200)
+    BehindParent:SetPoint('CENTER')
+    BehindDependent = CreateFrame('Frame', nil, BehindParent)
+    BehindDependent:SetSize(20, 20)
+    BehindDependent:SetPoint('LEFT', BehindTarget, 'RIGHT')
+"#;
+
+#[test]
+fn visible_dependent_of_hidden_target_is_invalid_after_each_change() {
+    let env = frame_env(BEHIND_DEFERRED_FIXTURE);
+    settle_layout(&env);
+    for width in [150, 200] {
+        env.exec(&format!("BehindTarget:SetWidth({width})"))
+            .unwrap();
+        assert!(!bool_expr(&env, "BehindDependent:IsRectValid()"));
+        env.fire_on_update(0.016).unwrap();
+        assert!(bool_expr(
+            &env,
+            "BehindTarget:IsRectValid() and BehindDependent:IsRectValid()"
+        ));
+    }
+}
+
+#[test]
+fn hidden_dependent_waits_for_its_hidden_target_when_its_parent_resolves() {
+    let env = frame_env(BEHIND_DEFERRED_FIXTURE);
+    env.exec("BehindDependent:Hide()").unwrap();
+    settle_layout(&env);
+    env.exec("BehindTarget:SetWidth(150); BehindParent:SetWidth(300)")
+        .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(bool_expr(&env, "BehindParent:IsRectValid()"));
+    assert_behind_target_waits_and_follows(&env);
+}
+
+#[test]
+fn new_hidden_dependent_waits_for_its_hidden_target() {
+    let env = frame_env(BEHIND_DEFERRED_FIXTURE);
+    settle_layout(&env);
+    env.exec(
+        r#"
+        BehindTarget:SetWidth(150)
+        BehindDependent = CreateFrame('Frame', nil, BehindParent)
+        BehindDependent:Hide()
+        BehindDependent:SetSize(20, 20)
+        BehindDependent:SetPoint('LEFT', BehindTarget, 'RIGHT')
+        "#,
+    )
+    .unwrap();
+    // The first fixture dependent is visible and would resolve the target.
+    env.exec("select(1, BehindParent:GetChildren()):Hide()")
+        .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert_behind_target_waits_and_follows(&env);
+}
+
+fn assert_behind_target_waits_and_follows(env: &WowLuaEnv) {
+    let both_wait = "not BehindTarget:IsRectValid() and not BehindDependent:IsRectValid()";
+    assert!(bool_expr(env, both_wait), "after the first change");
+    env.exec("BehindTarget:SetWidth(200)").unwrap();
+    assert!(bool_expr(env, both_wait), "after the second change");
+    env.exec("BehindDependent:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(bool_expr(env, "BehindDependent:IsRectValid()"));
+    let left: f64 = env.eval("return (BehindDependent:GetLeft())").unwrap();
+    assert!((left - 220.0).abs() < 0.01, "left={left}");
+}

@@ -419,6 +419,11 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         stack: &mut Vec<u64>,
     ) {
+        if widgets.waits_for_deferred_target(id) {
+            let children = widgets.get(id).into_iter().flat_map(|f| &f.children);
+            stack.extend(children.rev().copied());
+            return;
+        }
         let Some(layout) = Self::claim_node_layout(widgets, id, screen_width, screen_height, cache)
         else {
             return;

@@ -56,9 +56,42 @@ impl WidgetRegistry {
         let (selected, deferred) = self.partition_heartbeat_roots(&roots, &demanded);
         if !deferred.is_empty() {
             self.heartbeat_deferred_ids.extend(deferred.iter().copied());
+            self.invalidate_behind_deferred(&deferred);
             self.mark_deferred_dependents(&deferred);
         }
         (selected, demanded)
+    }
+
+    /// A region that got its first rectangle before its target was deferred
+    /// waits with the target.
+    fn invalidate_behind_deferred(&mut self, deferred: &rustc_hash::FxHashSet<u64>) {
+        for &id in deferred {
+            if self
+                .get(id)
+                .is_some_and(|frame| frame.rect_needs_resolution)
+            {
+                self.invalidate_dependent_rects(id);
+            }
+        }
+    }
+
+    /// An invalid region cannot become valid before its target. No visible region
+    /// needs a deferred target, so this one waits until something shows it.
+    pub(crate) fn waits_for_deferred_target(&self, id: u64) -> bool {
+        if self.heartbeat_deferred_ids.is_empty() {
+            return false;
+        }
+        let waits = |frame: &Frame| frame.rect_needs_resolution && frame.layout_rect.is_some();
+        if !self.get(id).is_some_and(waits) {
+            return false;
+        }
+        let targets = self.anchor_geometry_target_ids(id);
+        targets.into_iter().any(|target| {
+            self.heartbeat_deferred_ids.contains(&target)
+                && self
+                    .get(target)
+                    .is_some_and(|frame| frame.rect_needs_resolution)
+        })
     }
 
     fn mark_deferred_dependents(&mut self, hidden: &rustc_hash::FxHashSet<u64>) {
