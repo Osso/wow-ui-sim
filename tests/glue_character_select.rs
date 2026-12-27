@@ -2050,6 +2050,32 @@ fn customize_step_buttons_change_the_look_and_the_zoom() {
     }
 }
 
+#[test]
+#[cfg(all(
+    feature = "optional-tests",
+    any(feature = "client-retail", feature = "client-wowforever")
+))]
+fn random_name_button_fills_the_name_box_after_the_event() {
+    test_timeout! {
+        let env = open_customize_step_as(1);
+        let errors_before = env.state().borrow().lua_errors.len();
+        env.exec(r#"
+            local choice = CharacterCreateFrame.NameChoiceFrame
+            choice.RandomNameButton:Click()
+            assert(choice.EditBox:GetText() == "...", choice.EditBox:GetText())
+            assert(choice.RandomNameButton.pendingRequest == true)
+        "#).unwrap();
+        env.process_timers().unwrap();
+        env.exec(r#"
+            local choice = CharacterCreateFrame.NameChoiceFrame
+            local name = choice.EditBox:GetText()
+            assert(#name >= 4 and name ~= "...", name)
+            assert(choice.RandomNameButton.pendingRequest == false)
+        "#).unwrap();
+        assert_no_new_character_create_lua_errors(&env, errors_before);
+    }
+}
+
 /// The class animation of a Night Elf druid creates the cat model.
 #[test]
 #[cfg(all(feature = "optional-tests", feature = "client-retail"))]

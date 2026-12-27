@@ -418,7 +418,18 @@ Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` 
 - `SetPaidService` stores its flag. The simulator has no race or class limits that it could lift.
 - `CreateAuxModel` returns the lowest free index, from 0. `DestroyAuxModel` frees the index at the next timer pass. A changed race, an accepted class (also the same one) and each sex call remove all models. The models are not rendered (permanent gap). Known gap: an unknown positive display ID gets an index; the client gives nil.
 
-Tests: `tests/character_creation_customization_rules.rs`, `tests/character_creation_modern_glue.rs`; in `tests/glue_character_select.rs` `customize_step_buttons_change_the_look_and_the_zoom` and `retail_druid_animation_creates_and_destroys_its_auxiliary_model`.
+#### Random names
+
+**VERIFIED (answer 357)** unless a line says otherwise. The members exist only on the glue screens. The Classic clients keep their own random name code.
+
+- `GenerateRandomName` joins overlapping three-letter pieces of all name rows of the selected race and sex, on Forever also of the surname rows. A piece that occurs more often has more weight. It tries again until the name passes the local name check and has 4 to 10 letters. The first letter is upper case.
+- **INFERRED:** the end of a row is a piece too, and it ends the new name. The simulator stops after 1000 tries and returns ""; no limit of the client is known. A race without rows gives "".
+- `GenerateRandomSurname` exists on Forever and PTR. It returns one whole row. **INFERRED:** the type 1 rows are the surname list, chosen by race and sex. **INFERRED:** PTR returns "", because its table has only type 0 rows.
+- `RequestRandomName` returns nothing. `RANDOM_CHARACTER_NAME_RESULT` comes at the next timer pass with `true, name` on Retail and `true, name, surname` on PTR and Forever. The surname is "" while regional unique names are off.
+
+`tools/gen_character_names.py` writes `character-names.json` in `data/db2/{retail-12.1.5.70961,wowforever-1.60.1.71139}` from the table NameGen. The rows of PTR 12.1.7.71087 are equal to the Retail rows, so PTR reads the Retail file. These builds are newer than the pinned builds of the other tables; the provenance files record this.
+
+Tests: `tests/character_creation_customization_rules.rs`, `tests/character_creation_modern_glue.rs`, `tests/character_creation_random_names.rs`; in `tests/glue_character_select.rs` `customize_step_buttons_change_the_look_and_the_zoom`, `random_name_button_fills_the_name_box_after_the_event` and `retail_druid_animation_creates_and_destroys_its_auxiliary_model`.
 
 The original Retail call is in `Blizzard_CharacterCreate.toc:2–6` → `Blizzard_CharacterCreate.lua:426`; the result schema is `CharacterCustomizationSharedDocumentation.lua:80–97`. Forever uses `Camelot/Blizzard_CharacterCreate.lua:523` → `Blizzard_CustomizationUI.lua:664`. Mists, Era, Anniversary and Wrath have no stock caller of `C_CharacterCreation.GetAvailableCustomizations`.
 

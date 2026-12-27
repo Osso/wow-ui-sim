@@ -1,7 +1,7 @@
-//! Glue-only members of Retail, PTR and Forever: camera steps, the paid-service flag and the
-//! auxiliary models.
+//! Glue-only members of Retail, PTR and Forever: camera steps, the paid-service flag, random
+//! names and the auxiliary models.
 
-use super::MAX_CHARACTER_CREATE_CAMERA_ZOOM;
+use super::{MAX_CHARACTER_CREATE_CAMERA_ZOOM, random_names};
 use crate::c_api::helpers::read_untainted_signed32_argument;
 use crate::c_api::permanent_shims::character_create_aux_models;
 use crate::lua_api::methods::{borrow_state_mut, table_set_static};
@@ -21,7 +21,11 @@ pub(super) fn update_registration(
     namespace: GcRef<Table>,
     is_glue: bool,
 ) -> LuaResult<()> {
-    let members = [MEMBERS, character_create_aux_models::MEMBERS];
+    let members = [
+        MEMBERS,
+        random_names::MEMBERS,
+        character_create_aux_models::MEMBERS,
+    ];
     for &(name, function) in members.into_iter().flatten() {
         if is_glue {
             table_set_rust_fn_static(state, namespace, name, function)?;
