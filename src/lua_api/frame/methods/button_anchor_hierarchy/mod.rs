@@ -26,7 +26,7 @@ pub(crate) use hierarchy::{
     mask_texture_for_xml,
 };
 pub(crate) use line_xml::finish_line_end_for_xml;
-pub(crate) use shared::{bind_named_region_global, publish_region_for_xml, region_label};
+pub(crate) use shared::{name_slot_region, publish_region_for_xml, region_label};
 
 pub(crate) use animations::{
     CONTROL_POINT_METHODS, advance_animation_groups, advance_animation_groups_state,

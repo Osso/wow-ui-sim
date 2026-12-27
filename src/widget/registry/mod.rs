@@ -293,9 +293,9 @@ impl WidgetRegistry {
         *self.current_dirty_source.borrow_mut() = source;
     }
 
-    /// Set (or update) the name of a widget, updating the names index.
+    /// Set the name of a widget. A widget that already has this name keeps the entry of the names index.
     pub fn set_name(&mut self, id: u64, name: String) {
-        self.names.insert(name.clone(), id);
+        self.names.entry(name.clone()).or_insert(id);
         if let Some(frame) = self.widgets.get_mut(&id) {
             frame.name = Some(name);
         }
