@@ -274,7 +274,8 @@ fn test_set_spell_by_id_applies_named_inline_color_markup() {
     let expected_text = description
         .replace("|cnGREEN_FONT_COLOR:", "")
         .replace("|cnWHITE_FONT_COLOR:", "")
-        .replace("|r", "");
+        .replace("|r", "")
+        .replace("\r\n", "\n");
     let expected: (f32, f32, f32) = env.eval("return GREEN_FONT_COLOR:GetRGB()").unwrap();
     let state = env.state().borrow();
     let td = state
