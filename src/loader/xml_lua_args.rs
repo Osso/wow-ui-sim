@@ -45,7 +45,10 @@ impl XmlLuaArgs {
     }
 
     pub fn bind_vector_graphics_creator(&mut self) -> String {
-        self.bind_native_function("__createVectorGraphics", regions::create_vector_graphics)
+        self.bind_native_function(
+            "__createVectorGraphics",
+            regions::create_vector_graphics_for_xml,
+        )
     }
 
     /// Bind the function behind a public special-texture getter or setter.

@@ -529,6 +529,12 @@ pub(crate) fn create_vector_graphics(state: &mut LuaState) -> LuaResult<u32> {
     create_texture_like(state, Some("VectorGraphics"))
 }
 
+/// The XML loader sets the points of the template and the element itself, as for a Texture.
+pub(crate) fn create_vector_graphics_for_xml(state: &mut LuaState) -> LuaResult<u32> {
+    create_texture_region(state, Some("VectorGraphics"))?;
+    Ok(1)
+}
+
 struct TextureCreationOptions {
     parent_id: u64,
     name: Option<String>,
@@ -543,6 +549,21 @@ fn create_texture_like(
     state: &mut LuaState,
     object_type_name: Option<&'static str>,
 ) -> LuaResult<u32> {
+    let (region_id, options) = create_texture_region(state, object_type_name)?;
+    apply_template_default_points(
+        state,
+        region_id,
+        options.parent_id,
+        options.inherits.as_deref(),
+    )?;
+    Ok(1)
+}
+
+/// Pushes a new region with the effects of its template, but without default points.
+fn create_texture_region(
+    state: &mut LuaState,
+    object_type_name: Option<&'static str>,
+) -> LuaResult<(u64, TextureCreationOptions)> {
     let options = read_texture_creation_options(state, object_type_name)?;
     let inherits = options.inherits.as_deref();
     let frame_template = if object_type_name == Some("VectorGraphics") {
@@ -552,7 +573,8 @@ fn create_texture_like(
         resolve_texture_frame_template(inherits)?
     };
     let texture = build_texture_frame(&options);
-    register_texture_child(state, &options, texture, frame_template)
+    let region_id = register_texture_child(state, &options, texture, frame_template)?;
+    Ok((region_id, options))
 }
 
 fn resolve_texture_frame_template(name: Option<&str>) -> LuaResult<Option<&str>> {
@@ -619,7 +641,7 @@ fn register_texture_child(
     options: &TextureCreationOptions,
     texture: crate::widget::Frame,
     frame_template: Option<&str>,
-) -> LuaResult<u32> {
+) -> LuaResult<u64> {
     let child_id = texture.id;
     register_child_with_strata(state, options.parent_id, child_id, texture)?;
     if let Some(name) = options.name.as_deref() {
@@ -634,13 +656,7 @@ fn register_texture_child(
         options.inherits.as_deref(),
         frame_template,
     )?;
-    apply_template_default_points(
-        state,
-        child_id,
-        options.parent_id,
-        options.inherits.as_deref(),
-    )?;
-    Ok(1)
+    Ok(child_id)
 }
 
 /// Clean-room 229 (VERIFIED for Mists; Retail and Forever have one INFERRED link):
