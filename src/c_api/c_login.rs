@@ -463,7 +463,8 @@ fn process_character_list(login: &mut LoginState) {
 fn publish_login_step(env: &crate::lua_api::WowLuaEnv, step: u8) -> crate::Result<()> {
     if step == LIST_STEP {
         let count = env.state().borrow().glue_login.characters.len();
-        return env.fire_event_with_args("CHARACTER_LIST_UPDATE", &[Val::Num(count as f64)]);
+        env.fire_event_with_args("CHARACTER_LIST_UPDATE", &[Val::Num(count as f64)])?;
+        return env.fire_event_with_args("CHARACTER_LIST_RETRIEVAL_RESULT", &[Val::Bool(true)]);
     }
     if step == 2 && ACTIVE.uses_retail_model() {
         env.fire_event("CHARACTER_LIST_RETRIEVING")?;
