@@ -21,7 +21,7 @@ const HELPERS: &str = r#"
         return rows
     end
     function Change(sign, amount)
-        if not TOOLTIP_ITEM_COMPARE_FORMAT then -- Wrath
+        if not INCREASE_STAT_COLOR then -- Wrath
             return (sign == "+" and "|cff1aff1a" or "|cffff1a1a") .. sign .. amount .. "|r Stamina"
         end
         local color = sign == "+" and INCREASE_STAT_COLOR or DECREASE_STAT_COLOR
