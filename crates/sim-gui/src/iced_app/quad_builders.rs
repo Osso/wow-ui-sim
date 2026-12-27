@@ -448,7 +448,7 @@ fn emit_widget_text_segment_quads(
 fn segment_chunks(
     f: &wow_ui_sim::widget::Frame,
 ) -> impl Iterator<Item = (&wow_ui_sim::widget::Color, &str)> {
-    f.text_segments.iter().flat_map(|segment| {
+    f.text_segments.iter().flat_map(move |segment| {
         text_chunks(&segment.text).map(move |chunk| (segment_color(f, segment), chunk))
     })
 }

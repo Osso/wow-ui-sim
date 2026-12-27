@@ -1062,10 +1062,12 @@ pub(crate) fn keep_unresolved_string_height(state: &LuaState, id: u64) -> LuaRes
 
 /// A new line limit changes no stored height and no resolved rectangle. Before
 /// the resolve the automatic height is not measured natively, so it follows.
+/// A dirty parent is no sign of an open resolve, and a text that only the resolve
+/// of its parent queued has none either.
 fn refresh_unresolved_height(state: &mut LuaState, id: u64) {
     let resolved = borrow_state(state).is_ok_and(|sim| {
         let valid = sim.widgets.get(id).is_some_and(|frame| frame.rect_valid);
-        valid && !sim.widgets.is_rect_dirty(id)
+        valid && !sim.widgets.has_own_rect_change(id)
     });
     if !resolved && stored_string_height(state, id).is_none() {
         refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);

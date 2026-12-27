@@ -4144,7 +4144,6 @@ pub static API_NAMES: &[&str] = &[
     "C_SpellBook.IsSpellKnown",
     "C_SpellBook.IsSpellKnownOrInSpellBook",
     "C_SpellBook.PickupSpellBookItem",
-    "C_SpellBook.SetBarSlotFromIntro",
     "C_SpellBook.SetSpellBookItemAutoCastEnabled",
     "C_SpellBook.SpellBookItemHasRange",
     "C_SpellBook.ToggleSpellBookItemAutoCast",

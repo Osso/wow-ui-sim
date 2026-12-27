@@ -127,12 +127,7 @@ fn test_set_texture_file_data_id_resolves_path_and_round_trips() {
     let (_, tex) = setup_texture(&env, "TexFileId");
     env.exec(&format!(r#"{tex}:SetTexture(136243)"#)).unwrap();
 
-    let expected_path = format!(
-        "Interface\\{}",
-        wow_ui_sim::manifest_interface_data::get_texture_path(136243)
-            .expect("test fileDataID should exist in the texture manifest")
-            .replace('/', "\\")
-    );
+    let expected_path = crate::common::texture_file_path(136243);
     let texture_value: String = env
         .eval(&format!(
             "local t = {tex}:GetTexture() return type(t) .. ':' .. tostring(t)"

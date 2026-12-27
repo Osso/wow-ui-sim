@@ -121,6 +121,8 @@ fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
         rated_rewards::register_rated_queues(state, ns)?;
         // Mists PvpInfoDocumentation.lua:201; Era and Anniversary :210.
         reward_cache::register_random_bg(state, ns)?;
+        #[cfg(classic_client_api)]
+        reward_cache::register_classic_bg(state, ns)?;
     }
     register_match_observations(state, ns)?;
     #[cfg(not(feature = "client-wrath"))]

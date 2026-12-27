@@ -387,12 +387,7 @@ fn layer4_texture_widget_with_file_data_id_emits_texture_request() {
     )
     .unwrap();
 
-    let expected_path = format!(
-        "Interface\\{}",
-        wow_ui_sim::manifest_interface_data::get_texture_path(136243)
-            .expect("default icon should exist in manifest")
-            .replace('/', "\\")
-    );
+    let expected_path = common::texture_file_path(136243);
 
     let buckets = build_strata_buckets(&env);
     let state = env.state().borrow();

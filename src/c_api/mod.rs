@@ -10,7 +10,7 @@ pub(crate) mod azerite_essence_spell_selector;
 mod c_account_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_behavioral_messaging;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(black_market_api)]
 pub(crate) mod c_black_market;
 #[cfg(feature = "retail-12-1-5")]
 pub mod c_cinematic_list;
@@ -363,11 +363,7 @@ pub mod c_map_exploration_info;
 pub mod c_merchant_frame;
 pub(crate) mod c_minimap_quest_blob;
 pub(crate) mod c_minimap_tracking;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 mod c_mount_item;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_mount_spell_lookup;
@@ -817,7 +813,7 @@ mod combat_audio_throttle;
 pub mod legacy_spell_book;
 pub(crate) mod loss_of_control;
 #[cfg(feature = "client-mists")]
-mod mists_talents;
+pub(crate) mod mists_talents;
 #[cfg(feature = "native-duration-formatting")]
 pub(crate) mod native_icu;
 pub(crate) mod numeric_formatter;
@@ -930,6 +926,8 @@ pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> 
         c_live_event::update_screen_registration(state)?;
         game_mode_display::forever::update_screen_registration(state)?;
     }
+    #[cfg(feature = "client-mists")]
+    c_black_market::update_screen_registration(state)?;
     c_character_creation_trial_boost::update_screen_registration(state)
 }
 
@@ -1162,6 +1160,7 @@ mod pet_battle_effects;
 pub(crate) mod pet_battle_runtime;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_runtime_queries;
+pub(crate) mod pet_battle_stats;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_type_chart;

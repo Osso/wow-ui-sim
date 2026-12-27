@@ -76,6 +76,15 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
+/// The Glue Lua state of Mists has no `C_BlackMarket`. VERIFIED (clean-room answer 341).
+#[cfg(feature = "client-mists")]
+pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> {
+    if borrow_state(state)?.screen_kind.is_glue() {
+        return rilua::LuaApiMut::set_global_val(state, "C_BlackMarket", Val::Nil);
+    }
+    register(state)
+}
+
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetBlackMarketState", set_black_market_state)
 }

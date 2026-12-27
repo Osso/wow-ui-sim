@@ -1141,7 +1141,7 @@
   "blizzard_auto_complete_focus_lost::blizzard_auto_complete_focus_lost_resets_highlight_and_hides": 3.877875,
   "blizzard_auto_complete_frames::blizzard_auto_complete_frame_surface_matches_xml_shape": 3.877696,
   "blizzard_auto_complete_globals::blizzard_auto_complete_constants_are_global_after_load": 2.766528,
-  "blizzard_auto_complete_guild_roster::blizzard_auto_complete_guild_roster_update_requests_once_then_unregisters": 3.02621,
+  "blizzard_auto_complete_guild_roster::the_guild_roster_update_of_auto_complete_requests_the_roster_and_ends_in_the_stock_error": 3.02621,
   "blizzard_auto_complete_handlers::blizzard_auto_complete_core_handlers_are_global_functions": 3.212478,
   "blizzard_auto_complete_handlers::blizzard_auto_complete_edit_box_and_button_handlers_are_global_functions": 11.822955,
   "blizzard_auto_complete_hide_attached::blizzard_auto_complete_hide_if_attached_to_matching_parent_only": 4.079823,

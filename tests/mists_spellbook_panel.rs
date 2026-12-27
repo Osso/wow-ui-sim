@@ -139,7 +139,9 @@ local visibleChangedRows = 0
 for index, item in ipairs(changedItems) do
     local numberText = item.Number and item.Number:GetText()
     local titleText = item.Title and item.Title:GetText()
-    local bodyText = item.GetText and item:GetText()
+    -- The row is a SimpleHTML, which has no GetText.
+    local body = item:GetTextData()[1]
+    local bodyText = body and body.text
     if item:IsShown() then
         visibleChangedRows = visibleChangedRows + 1
         if numberText ~= tostring(index) then
@@ -236,4 +238,3 @@ fn mists_spellbook_populates_visible_spell_buttons() {
     );
     lua_error_output::assert_no_lua_sink_errors("spellbook opened", &stdout, &stderr);
 }
-

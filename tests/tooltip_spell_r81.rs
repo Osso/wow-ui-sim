@@ -208,7 +208,7 @@ fn r81_spell_range_and_cast_skip_masks() {
             local t=C_TooltipInfo.GetSpellByID(19750)
             local range,cast=false,false
             for _,line in ipairs(t.lines) do
-                range=range or line.leftText=='host range'
+                range=range or line.leftText=='host range' or line.rightText=='host range'
                 cast=cast or line.leftText==format(SPELL_CAST_TIME_SEC,1.5)
             end
             assert(range=={range} and cast=={cast}, 'R81 skip masks')

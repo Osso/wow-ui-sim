@@ -131,22 +131,19 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
         return allowEmpty and lineCount == 0 or lineCount > 0
     end
 
-    local nodeIDs = C_Traits.GetTreeNodes(__TREE_ID__)
-    local entryID
-    for _, nodeID in ipairs(nodeIDs) do
-        local nodeInfo = C_Traits.GetNodeInfo(1, nodeID)
-        if nodeInfo and nodeInfo.entryIDs and nodeInfo.entryIDs[1] then
-            entryID = nodeInfo.entryIDs[1]
-            break
+    local function traitEntryShapeOk()
+        for _, nodeID in ipairs(C_Traits.GetTreeNodes(__TREE_ID__)) do
+            local nodeInfo = C_Traits.GetNodeInfo(1, nodeID)
+            local entryID = nodeInfo and nodeInfo.entryIDs and nodeInfo.entryIDs[1]
+            if entryID then
+                return tooltipShapeOk(C_TooltipInfo.GetTraitEntry(entryID, 1), Enum.TooltipDataType.Spell, false)
+            end
         end
-    end
-
-    if not entryID then
         return false
     end
 
     local checks = {
-        tooltipShapeOk(C_TooltipInfo.GetTraitEntry(entryID, 1), Enum.TooltipDataType.Spell, false),
+        not __HAS_TRAIT_ENTRY__ or traitEntryShapeOk(),
         tooltipShapeOk(C_TooltipInfo.GetAction(1), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetItemByID(2852), Enum.TooltipDataType.Item, false),
         tooltipShapeOk(C_TooltipInfo.GetItemByGUID(C_Item.GetItemGUID({ bagID = 0, slotIndex = 1 })), Enum.TooltipDataType.Item, false),
@@ -168,7 +165,7 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
         tooltipShapeOk(C_TooltipInfo.GetUnitAura("player", 1, "HELPFUL"), Enum.TooltipDataType.UnitAura, false),
         tooltipShapeOk(C_TooltipInfo.GetUnitAuraByAuraInstanceID("player", 1), Enum.TooltipDataType.UnitAura, false),
         tooltipShapeOk(C_TooltipInfo.GetHyperlink("|cff0070dd|Hitem:2852:0:0:0:0:0:0:0:0:0|h[Copper Chain Pants]|h|r"), Enum.TooltipDataType.Item, false),
-        tooltipShapeOk(C_TooltipInfo.GetHyperlink(GetSpellLink(19750)), Enum.TooltipDataType.Spell, false),
+        tooltipShapeOk(C_TooltipInfo.GetHyperlink(C_Spell.GetSpellLink(19750)), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetWorldCursor(), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetWorldLootObject("player"), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetUnit("player"), Enum.TooltipDataType.Unit, false),
@@ -190,7 +187,10 @@ pub(super) fn tooltip_shape_checks_match_handler(env: &WowLuaEnv) -> bool {
     } else {
         ("790", "1")
     };
+    // Era and Anniversary do not have `C_TooltipInfo.GetTraitEntry`.
+    let has_trait_entry = !cfg!(vanilla_client_api);
     let checks = TOOLTIP_DATA_SHAPE_LUA
+        .replace("__HAS_TRAIT_ENTRY__", &has_trait_entry.to_string())
         .replace("__TREE_ID__", tree_id)
         .replace("__WORN_SLOT__", worn_slot);
     env.eval(&checks).unwrap()

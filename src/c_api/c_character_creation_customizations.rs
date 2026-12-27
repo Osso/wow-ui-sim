@@ -1,5 +1,4 @@
-//! R79 publisher for host-supplied or Retail DB2-backed customization records.
-#[cfg(feature = "retail-12-1-5")]
+//! R79 publisher for host-supplied or DB2-backed customization records.
 mod catalog;
 use crate::c_api::helpers::set_table_array;
 use crate::lua_api::methods::{
@@ -68,30 +67,10 @@ pub struct Choice {
     pub fields: Vec<(String, PublishedValue)>,
 }
 
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     let namespace = super::ensure_namespace(state, "C_CharacterCreation")?;
     table_set_rust_fn_static(state, namespace, "GetAvailableCustomizations", publish)?;
-    Ok(())
-}
-
-#[cfg(not(feature = "retail-12-1-5"))]
-pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let state = lua.state_mut();
-    table_set_rust_fn_static(state, state.global, "__wow_host_customizations", publish)?;
-    lua.exec(
-        r#"
-        local publish = __wow_host_customizations
-        __wow_host_customizations = nil
-        local unseeded = C_CharacterCreation.GetAvailableCustomizations
-        C_CharacterCreation.GetAvailableCustomizations = function()
-            local result = publish()
-            if result ~= nil then return result end
-            return unseeded()
-        end
-    "#,
-    )?;
     Ok(())
 }
 
@@ -135,28 +114,21 @@ const CHOICE_FIELDS: &[&str] = &[
 ];
 
 fn publish(state: &mut LuaState) -> LuaResult<u32> {
-    let records = select_customization_records(state)?;
-    if let Some(mut records) = records {
-        finalize(&mut records);
-        push_sequence(state, &records, push_category);
-    } else {
-        // None means no collector decision: preserve the captured temporary provider.
-        state.push(Val::Nil);
-    }
+    let mut records = select_customization_records(state)?;
+    finalize(&mut records);
+    push_sequence(state, &records, push_category);
     Ok(1)
 }
 
-fn select_customization_records(state: &mut LuaState) -> LuaResult<Option<Vec<Category>>> {
+fn select_customization_records(state: &mut LuaState) -> LuaResult<Vec<Category>> {
     let supplied = borrow_state(state)?.character_customizations.clone();
-    #[cfg(feature = "retail-12-1-5")]
-    if supplied.is_none() {
-        return retail_catalog(state).map(Some);
+    match supplied {
+        Some(records) => Ok(records),
+        None => client_catalog(state),
     }
-    Ok(supplied)
 }
 
-#[cfg(feature = "retail-12-1-5")]
-fn retail_catalog(state: &mut LuaState) -> LuaResult<Vec<Category>> {
+fn client_catalog(state: &mut LuaState) -> LuaResult<Vec<Category>> {
     use super::c_character_creation::read_creation_race_id;
     let Some(race) = read_creation_race_id(state)? else {
         return Ok(Vec::new());

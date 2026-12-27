@@ -212,17 +212,8 @@ mod current {
                 false,
             );
         }
-        env.state()
-            .borrow_mut()
-            .spell_loss_of_control
-            .insert(u32::MAX, record(SECOND));
-        check(
-            &env,
-            "C_Spell.GetSpellLossOfControlCooldownInfo(4294967296)",
-            SECOND,
-            false,
-        );
         for selector in [
+            "4294967296",
             "nil",
             "false",
             "{}",

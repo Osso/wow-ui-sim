@@ -1,5 +1,5 @@
-//! The spell of the player's books that a spell text names on Mists, Era, Anniversary and
-//! Forever. Wrath uses the slots of its own spellbook (`wrath_spell_slots`). The callers are
+//! The spell of the player's books that a spell text names on Mists, Era and
+//! Anniversary. Wrath uses the slots of its own spellbook (`wrath_spell_slots`). The callers are
 //! in `combat_verbs`.
 
 use crate::client_profile::{ACTIVE, ClientProfile};

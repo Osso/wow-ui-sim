@@ -10,8 +10,7 @@ fn patch_11_0_2_cached_retirements_and_item_binding(env: &WowLuaEnv) {
     env.state().borrow_mut().item_overrides.insert(253451, supplied);
     env.exec(r#"
         for i = 1, 2 do
-            assert(C_GameModeManager.GetFeatureSetting == nil, 'GetFeatureSetting')
-            assert(C_GameModeManager.IsFeatureEnabled == nil, 'IsFeatureEnabled')
+            assert(C_GameModeManager == nil, 'C_GameModeManager')
             assert(C_WeeklyRewards.GetWeeklyRewardTextureKit == nil, 'GetWeeklyRewardTextureKit lookup')
             assert(rawget(C_WeeklyRewards, 'GetWeeklyRewardTextureKit') == nil, 'GetWeeklyRewardTextureKit raw')
         end

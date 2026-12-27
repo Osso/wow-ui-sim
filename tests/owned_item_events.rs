@@ -7,17 +7,18 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const SLOT: &str = "ACTIONBAR_SLOT_CHANGED|1";
 const BAG: &str = "BAG_UPDATE|0";
 const DELAYED: &str = "BAG_UPDATE_DELAYED";
-const WATER_COUNT: &str = "ITEM_COUNT_CHANGED|159";
+const BREAD_COUNT: &str = "ITEM_COUNT_CHANGED|4540";
 
-/// Five drinks in the first slot of the backpack and on the first action button.
+/// Five pieces of bread in the first slot of the backpack and on the first action button. A merchant
+/// buys bread on each client; Retail has no sell price for water (159).
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create env");
     env.exec(
         r#"
-        WATER, STONE = 159, 6948
+        BREAD, STONE = 4540, 6948
         A_Admin.ClearBags()
         A_Admin.ClearActionBars()
-        A_Admin.AddBagItem(0, 1, WATER, 5)
+        A_Admin.AddBagItem(0, 1, BREAD, 5)
         C_Container.PickupContainerItem(0, 1)
         PlaceAction(1)
         ClearCursor()
@@ -62,10 +63,10 @@ fn on_this_client(events: &[&str]) -> Vec<String> {
 fn a_purchase_and_a_sale_send_the_events_of_a_stack() {
     let env = env();
     env.exec(
-        "A_Admin.SetMerchantItems({WATER}) A_Admin.SetMerchantOfferCost(1, 1) A_Admin.OpenMerchant()",
+        "A_Admin.SetMerchantItems({BREAD}) A_Admin.SetMerchantOfferCost(1, 1) A_Admin.OpenMerchant()",
     )
     .unwrap();
-    let expected = on_this_client(&[SLOT, BAG, DELAYED, WATER_COUNT]);
+    let expected = on_this_client(&[SLOT, BAG, DELAYED, BREAD_COUNT]);
     assert_eq!(events(&env, "BuyMerchantItem(1, 2)"), expected);
     assert_eq!(events(&env, "C_Container.UseContainerItem(0, 1)"), expected);
 }
@@ -76,7 +77,7 @@ fn a_purchase_also_announces_the_items_that_it_costs() {
     let env = env();
     env.exec(
         "A_Admin.AddBagItem(1, 1, STONE, 1)
-        A_Admin.SetMerchantItems({WATER})
+        A_Admin.SetMerchantItems({BREAD})
         A_Admin.SetMerchantOfferCost(1, 1, {{STONE, 1}})
         A_Admin.OpenMerchant()",
     )
@@ -88,7 +89,7 @@ fn a_purchase_also_announces_the_items_that_it_costs() {
             BAG,
             "BAG_UPDATE|1",
             DELAYED,
-            WATER_COUNT,
+            BREAD_COUNT,
             "ITEM_COUNT_CHANGED|6948"
         ])
     );
@@ -114,7 +115,7 @@ fn a_split_and_a_merge_change_the_stacks_but_not_the_count() {
 fn a_deleted_stack_sends_the_count() {
     let env = env();
     let delete = "C_Container.PickupContainerItem(0, 1) DeleteCursorItem()";
-    let expected = on_this_client(&[SLOT, BAG, DELAYED, WATER_COUNT]);
+    let expected = on_this_client(&[SLOT, BAG, DELAYED, BREAD_COUNT]);
     assert_eq!(events(&env, delete), expected);
 }
 
@@ -127,18 +128,18 @@ fn a_trade_sends_the_count_when_it_completes() {
     assert_eq!(events(&env, offer), [SLOT, BAG, DELAYED]);
     let accept = |trade: &mut wow_ui_sim::lua_api::state::TradeState| trade.target_accepted = true;
     env.state().borrow_mut().active_trade.as_mut().map(accept);
-    let expected = on_this_client(&[WATER_COUNT]);
+    let expected = on_this_client(&[BREAD_COUNT]);
     assert_eq!(events(&env, "AcceptTrade()"), expected);
 }
 
 #[test]
 fn the_admin_functions_send_the_events_once() {
     let env = env();
-    let expected = on_this_client(&[SLOT, BAG, DELAYED, WATER_COUNT]);
-    assert_eq!(events(&env, "A_Admin.AddBagItem(0, 2, WATER, 1)"), expected);
-    assert_eq!(events(&env, "A_Admin.SetReagentCount(WATER, 9)"), expected);
+    let expected = on_this_client(&[SLOT, BAG, DELAYED, BREAD_COUNT]);
+    assert_eq!(events(&env, "A_Admin.AddBagItem(0, 2, BREAD, 1)"), expected);
+    assert_eq!(events(&env, "A_Admin.SetReagentCount(BREAD, 9)"), expected);
     assert_eq!(events(&env, "A_Admin.RemoveBagItem(0, 1)"), expected);
-    env.exec("A_Admin.AddBagItem(0, 1, WATER, 1)").unwrap();
+    env.exec("A_Admin.AddBagItem(0, 1, BREAD, 1)").unwrap();
     assert_eq!(events(&env, "A_Admin.ClearBags()"), expected);
 }
 
