@@ -591,6 +591,108 @@ fn mainline_character_rows_read_the_vas_lock() {
     assert_eq!(in_game, "nil");
 }
 
+/// Records the events of a list retrieval, with the pending state at each list event.
+#[cfg(modern_retail_api)]
+const LIST_RETRIEVAL_RECORDER: &str = r#"
+    pendingAtStart = IsCharacterListUpdatePending()
+    listTrace, pendingInListEvents = {}, {}
+    local recorder = CreateFrame("Frame")
+    for _, event in ipairs({
+        "CHARACTER_LIST_RETRIEVING", "UPDATE_SELECTED_CHARACTER",
+        "CHARACTER_LIST_UPDATE", "CHARACTER_LIST_RETRIEVAL_RESULT",
+    }) do
+        recorder:RegisterEvent(event)
+    end
+    recorder:SetScript("OnEvent", function(_, event, ...)
+        local entry = event
+        for i = 1, select('#', ...) do entry = entry .. ":" .. tostring((select(i, ...))) end
+        table.insert(listTrace, entry)
+        if event == "CHARACTER_LIST_UPDATE" then
+            table.insert(pendingInListEvents, IsCharacterListUpdatePending())
+        end
+    end)
+"#;
+
+#[cfg(modern_retail_api)]
+fn character_select_with_recorded_list() -> common::LockedEnv {
+    load_blizzard_screen_before_workarounds(ScreenKind::CharacterSelect, |env| {
+        // The photosensitivity screen hides the list until the player has seen it.
+        env.exec("SetCVar('showPhotosensitivityWarning', LE_EXPANSION_LEVEL_CURRENT)")
+            .unwrap();
+        env.exec(LIST_RETRIEVAL_RECORDER).unwrap();
+    })
+}
+
+#[test]
+#[cfg(modern_retail_api)]
+fn mainline_direct_start_retrieves_the_character_list() {
+    test_timeout! {
+        let env = character_select_with_recorded_list();
+        env.exec(r#"
+            assert(pendingAtStart == true, 'the list is pending before the first request')
+            assert(#pendingInListEvents > 0, 'the start requests the list')
+            for _, pending in ipairs(pendingInListEvents) do assert(pending == false) end
+            assert(IsCharacterListUpdatePending() == false)
+            assert(not CharacterSelect.retrievingCharacters)
+            assert(not StaticPopup_FindVisible('RETRIEVING_CHARACTER_LIST'))
+            assert(GetCharacterSelection() == 1 and CharacterSelect.selectedIndex == 1)
+        "#).unwrap();
+        let (rows, _, _): (i32, i32, i32) = env.eval(VAS_LOCK_ROWS).unwrap();
+        let characters: i32 = env.eval("return GetNumCharacters()").unwrap();
+        assert!(characters > 0);
+        assert_eq!(rows, characters, "each character has a visible row");
+        assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+    }
+}
+
+#[test]
+#[cfg(modern_retail_api)]
+fn mainline_list_request_is_pending_until_its_event() {
+    test_timeout! {
+        let env = character_select_with_recorded_list();
+        env.exec(r#"
+            wipe(listTrace) wipe(pendingInListEvents)
+            assert(select('#', GetCharacterListUpdate()) == 0)
+            assert(IsCharacterListUpdatePending() == true and #listTrace == 0)
+        "#).unwrap();
+        run_extra_update_ticks(&env, 1);
+        env.exec(r#"
+            assert(IsCharacterListUpdatePending() == false)
+            assert(#pendingInListEvents == 1 and pendingInListEvents[1] == false)
+            local expected = 'CHARACTER_LIST_RETRIEVING UPDATE_SELECTED_CHARACTER:1 CHARACTER_LIST_UPDATE:'
+                .. GetNumCharacters(true) .. ' CHARACTER_LIST_RETRIEVAL_RESULT:true'
+            assert(table.concat(listTrace, ' ') == expected, table.concat(listTrace, ' '))
+            assert(not StaticPopup_FindVisible('RETRIEVING_CHARACTER_LIST'))
+        "#).unwrap();
+        env.set_screen_mode(ScreenKind::Game);
+        env.exec("assert(GetCharacterListUpdate == nil and IsCharacterListUpdatePending == nil)")
+            .unwrap();
+    }
+}
+
+#[test]
+#[cfg(modern_retail_api)]
+fn mainline_list_request_joins_the_retrieval_of_the_login() {
+    test_timeout! {
+        let env = character_select_with_recorded_list();
+        env.exec("C_Login.Login('list-request', CreateFrame('EditBox'))").unwrap();
+        run_extra_update_ticks(&env, 2);
+        env.exec(r#"
+            wipe(listTrace) wipe(pendingInListEvents)
+            GetCharacterListUpdate()
+            assert(IsCharacterListUpdatePending() == true and #listTrace == 0)
+        "#).unwrap();
+        run_extra_update_ticks(&env, 1);
+        env.exec(r#"
+            assert(#pendingInListEvents == 1 and pendingInListEvents[1] == false)
+            assert(listTrace[#listTrace] == 'CHARACTER_LIST_RETRIEVAL_RESULT:true')
+            assert(not tContains(listTrace, 'CHARACTER_LIST_RETRIEVING'))
+            assert(IsCharacterListUpdatePending() == false)
+            assert(not StaticPopup_FindVisible('RETRIEVING_CHARACTER_LIST'))
+        "#).unwrap();
+    }
+}
+
 #[test]
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn character_create_mode_is_glue_only_and_uses_lua_truthiness() {
