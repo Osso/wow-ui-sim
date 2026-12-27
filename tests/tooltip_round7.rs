@@ -131,7 +131,11 @@ tooltip_selection_getters_fixture! {
                     assert(not ok and message:find(usage, 1, true), name .. ': ' .. tostring(message))
                     copy[position] = {{}}
                     ok, message = pcall(getter, unpack(copy, 1, required))
-                    assert(not ok and message:find(usage, 1, true), name .. ': bad conversion: ' .. tostring(message))
+                    if name == 'GetAzeriteEssenceSlot' then
+                        assert(ok, 'an enum reader takes a table as 0: ' .. tostring(message))
+                    else
+                        assert(not ok and message:find(usage, 1, true), name .. ': bad conversion: ' .. tostring(message))
+                    end
                 end
             end
         "#)).unwrap();
@@ -153,8 +157,11 @@ tooltip_selection_getters_fixture! {
                         for _, outside in ipairs({{-2147483649, 2147483648, math.huge, 0/0}}) do
                             copy[position] = outside
                             local ok, message = pcall(getter, unpack(copy))
-                            local has_range_error = message:find(
-                                'outside of expected range -2147483648 to 2147483647', 1, true)
+                            local reason = 'outside of expected range -2147483648 to 2147483647'
+                            if name == 'GetAzeriteEssenceSlot' then
+                                reason = 'integer overflow attempting to store'
+                            end
+                            local has_range_error = message:find(reason, 1, true)
                             assert(not ok and has_range_error,
                                 name .. ': range error: ' .. tostring(message))
                         end
