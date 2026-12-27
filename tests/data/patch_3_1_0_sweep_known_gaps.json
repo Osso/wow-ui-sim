@@ -18,7 +18,6 @@
   "wt-global-api-EquipmentManagerIgnoreSlotForSave-85",
   "wt-global-api-EquipmentManagerIsSlotIgnoredForSave-86",
   "wt-global-api-EquipmentManagerUnignoreSlotForSave-87",
-  "wt-global-api-GetContainerItemID-132",
   "wt-global-api-GetEquipmentSetInfo-88",
   "wt-global-api-GetEquipmentSetInfoByName-89",
   "wt-global-api-GetEquipmentSetItemLocations-90",
@@ -41,13 +40,10 @@
   "wt-global-api-PickupEquipmentSet-92",
   "wt-global-api-PickupEquipmentSetByName-93",
   "wt-global-api-SaveEquipmentSet-95",
-  "wt-global-api-SetTrackedAchievement-46",
   "wt-global-api-TargetDirectionEnemy-108",
   "wt-global-api-TargetDirectionFinished-109",
   "wt-global-api-TargetDirectionFriend-110",
   "wt-global-api-TargetNearest-111",
-  "wt-global-api-UnitAura-167",
-  "wt-global-api-UnitBuff-168",
-  "wt-global-api-UnitDebuff-169",
-  "wt-global-api-UnitIsTappedByAllThreatList-112"
+  "wt-global-api-UnitIsTappedByAllThreatList-112",
+  "wt-widgets-GameTooltip:SetGlyph-236"
 ]

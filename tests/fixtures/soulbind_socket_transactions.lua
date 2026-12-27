@@ -4,7 +4,7 @@ assert(SoulbindViewer:IsVisible())
 local a=SoulbindViewer.Tree.nodeFrames[501]
 local b=SoulbindViewer.Tree.nodeFrames[502]
 assert(a:IsVisible() and b:IsVisible())
-assert(a.conduit.spellID==35395 and b.conduit.spellID==20271)
+assert(a.conduit.spellID==133 and b.conduit.spellID==20271)
 assert(not Soulbinds.HasConduitAtCursor())
 SupplySocketSnapshot(61)
 assert(Soulbinds.HasConduitAtCursor())
@@ -14,14 +14,14 @@ SupplySocketSnapshot(nil)
 SetModifiedClick('CHATLINK','SHIFT')
 ChatFrameUtil.OpenChat('',ChatFrame1)
 A_Admin.SetShiftKeyDown(true)
-for _, entry in ipairs({{a,'|Hspell:35395|h[Crusader Strike]|h'}, {b,'|Hspell:20271|h[Judgment]|h'}}) do
+for _, entry in ipairs({{a,'|Hspell:133|h[Fireball]|h'}, {b,'|Hspell:20271|h[Judgment]|h'}}) do
     ChatFrame1EditBox:SetText('')
     entry[1]:Click('LeftButton')
     assert(ChatFrame1EditBox:GetText()==entry[2],ChatFrame1EditBox:GetText())
 end
 A_Admin.SetShiftKeyDown(false)
 ChatFrame1EditBox:Hide()
-for _, entry in ipairs({{a,61,35395},{b,62,20271}}) do
+for _, entry in ipairs({{a,61,133},{b,62,20271}}) do
     local node,id,spell=unpack(entry)
     Soulbinds.SetPreviewConduit(Enum.SoulbindConduitType.Potency,id)
     A_Admin.FireEvent('CURSOR_CHANGED',true,Enum.UICursorType.Default,Enum.UICursorType.ConduitCollectionItem,0)

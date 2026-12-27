@@ -41,6 +41,7 @@ sin = sin or function(x) return math.sin(math.rad(x)) end
 sqrt = sqrt or math.sqrt
 tan = tan or function(x) return math.tan(math.rad(x)) end
 if rawget(_G, "PI") == nil then PI = math.pi end
+if table.unpack == nil then table.unpack = unpack end
 
 -- Math aliases with the semantics of later clients' `Compat.lua`: angles are degrees.
 local math = math

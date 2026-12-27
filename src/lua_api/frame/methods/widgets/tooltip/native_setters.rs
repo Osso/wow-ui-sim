@@ -2,11 +2,11 @@
 //! VERIFIED on Mists (clean room answer 345, part 1), INFERRED on Era and Anniversary.
 //! Contract: `docs/specs/classic-tooltip-setters.md`.
 
+use super::super::shared::opt_string;
 use super::content::{c_tooltip_info_method, link_script, lua_number, show_payload};
 use super::line_data::clear_tooltip;
 use super::line_frames::table_array_get;
 use super::owner::usage_error;
-use super::shared::opt_string;
 use super::shown_item::shown_link;
 use crate::c_api::c_tooltip_info_hyperlink::parse::{HyperlinkRequest, parse};
 use crate::c_api::item_descriptor::parse_item_link;

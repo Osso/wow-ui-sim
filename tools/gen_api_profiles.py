@@ -5,6 +5,10 @@ import re
 from pathlib import Path
 
 PRODUCTS = {"retail": "wow", "ptr": "wowt", "wowforever": "wowf"}
+# Names that a wowless product has only because its build is later than the pinned client.
+# `wow` is 12.1.7. Retail 12.1.5 has the global `SetBarSlotFromIntro` instead (VERIFIED, clean
+# room answer 344).
+LATER_NAMES = {"retail": {"C_SpellBook.SetBarSlotFromIntro"}}
 
 
 def parse_apis(path):
@@ -75,6 +79,7 @@ def main():
     for out_name, product in PRODUCTS.items():
         names, namespaces = parse_apis(wowless / "data/products" / product / "apis.yaml")
         names |= parse_hooked_globals(wowless / "data/products" / product / "config.yaml")
+        names -= LATER_NAMES.get(out_name, set())
         (out / f"api_profile_{out_name}.rs").write_text(render_module(names, namespaces))
 
 

@@ -174,6 +174,12 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
             "GetItemNumAddedSockets",
             c_item_get_item_num_added_sockets,
         )?;
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "PickupItem",
+            super::item_pickup::pickup_item,
+        )?;
     }
     // Forever ItemDocumentation.lua:262 and Mists :141 declare the same ItemLocation query.
     #[cfg(any(modern_retail_api, feature = "client-mists"))]
@@ -553,7 +559,6 @@ fn register_owned_item_queries(state: &mut LuaState, table_ref: GcRef<Table>) ->
             ("IsLocked", super::item_equip::is_locked),
             ("EquipItemByName", super::item_equip::equip_item_by_name),
             ("IsUsableItem", super::item_use::is_usable_item),
-            ("PickupItem", super::item_pickup::pickup_item),
             ("GetItemSetInfo", super::item_set::get_item_set_info),
         ],
     )

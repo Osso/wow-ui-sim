@@ -234,7 +234,7 @@ fn a_shadow_is_as_far_from_its_text_at_every_frame_scale() {
             Chat:SetShadowOffset(1.5, -1.5) Chat:AddMessage('ab')"
         );
         let batch = draw(&script, 300.0, 0.0).0;
-        let (shadow, text): (Vec<_>, Vec<_>) = batch
+        let (shadow, text): (Vec<&_>, Vec<&_>) = batch
             .vertices
             .iter()
             .partition(|vertex| vertex.color == [1.0, 0.0, 0.0, 1.0]);

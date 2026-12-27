@@ -25,12 +25,14 @@ expect(AutoCompleteBox:IsEventRegistered("GUILD_ROSTER_UPDATE"),
        "GUILD_ROSTER_UPDATE must be registered after OnLoad")
 
 _G.self = AutoCompleteBox
-AutoComplete_OnEvent(AutoCompleteBox, "GUILD_ROSTER_UPDATE", true)
+local ok, message = pcall(AutoComplete_OnEvent, AutoCompleteBox, "GUILD_ROSTER_UPDATE", true)
 _G.self = originalSelf
 
+expect(not ok and message:find("attempt to call method 'UnRegisterEvent' (a nil value)", 1, true),
+       "the stock handler calls a method that the client does not have: " .. tostring(message))
 expect(rosterCalls == 1, "GuildRoster must be called when roster requests are allowed")
-expect(not AutoCompleteBox:IsEventRegistered("GUILD_ROSTER_UPDATE"),
-       "GUILD_ROSTER_UPDATE must unregister after requesting the roster")
+expect(AutoCompleteBox:IsEventRegistered("GUILD_ROSTER_UPDATE"),
+       "GUILD_ROSTER_UPDATE stays registered after the error")
 
 AutoComplete_OnLoad(AutoCompleteBox)
 A_Admin.SetGameRule("GuildsDisabled", true)
@@ -50,8 +52,10 @@ return table.concat(failures, "\n")
 "#;
 
 post_wrath_ui_fixture! {
+/// VERIFIED: clean room answer 338. Blizzard_AutoComplete writes `self:UnRegisterEvent`, and no client
+/// has that name.
 #[test]
-fn blizzard_auto_complete_guild_roster_update_requests_once_then_unregisters() {
+fn the_guild_roster_update_of_auto_complete_requests_the_roster_and_ends_in_the_stock_error() {
     common::with_perf_lock(|| {
         common::with_timeout(240, || {
             with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, loaded| {

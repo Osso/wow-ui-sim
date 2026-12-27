@@ -59,42 +59,6 @@ if difftime == nil then
     end
   end
 end
-
-local function __wow_install_string_color_helper(name, color)
-  local method = "SetColor" .. name
-  if string[method] == nil then
-    string[method] = function(self)
-      return color:WrapTextInColorCode(self)
-    end
-  end
-end
-
-__wow_install_string_color_helper("Orange", CreateColor(1.00, 0.50, 0.25))
-__wow_install_string_color_helper("Yellow", CreateColor(1.00, 0.82, 0.00))
-__wow_install_string_color_helper("AddonBlue", CreateColor(0.11, 0.57, 0.76))
-
-if string.K_ReplaceVars == nil then
-  string.K_ReplaceVars = function(self, vars)
-    local text = tostring(self or "")
-    if type(vars) ~= "table" then
-      return text
-    end
-    return (text:gsub("({([^}]+)})", function(whole, key)
-      local replacement = vars[key]
-      if replacement == nil then
-        return whole
-      end
-      return tostring(replacement)
-    end))
-  end
-end
-
-if string.K_AddDefaultValueText == nil then
-  string.K_AddDefaultValueText = function(self)
-    return tostring(self or "")
-  end
-end
-
 "##;
 
 /// Retail 12.0.5+ and Forever register the Rust abbreviation globals instead.
@@ -220,9 +184,6 @@ mod tests {
                 end
                 if GetScreenDPIScale() ~= 1 then return "dpi" end
                 if difftime(10, 3) ~= 7 then return "difftime" end
-                if ("label"):SetColorOrange():sub(1, 2) ~= "|c" then return "orange" end
-                if ("Hello {name}"):K_ReplaceVars({ name = "Sim" }) ~= "Hello Sim" then return "replace" end
-                if ("Plain"):K_AddDefaultValueText() ~= "Plain" then return "default_text" end
                 ConsoleSetFontHeight(18)
                 if ConsoleGetFontHeight() ~= 18 then return "console_font" end
                 if type(ConsoleGetColorFromType(0).GetRGB) ~= "function" then return "console_color" end

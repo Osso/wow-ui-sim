@@ -109,7 +109,6 @@ C_TooltipInfo.GetItem
 C_TooltipInfo.GetSpell
 C_TooltipInfo.GetTooltipDataForItem
 C_TooltipInfo.GetTradeSkillItem
-C_TooltipInfo.GetUnitPrivateAura
 C_TradeSkillUI.GetCraftingOrderCount
 C_TradeSkillUI.GetNumRecipes
 C_TradeSkillUI.GetNumTradeSkills
@@ -364,5 +363,4 @@ VoiceChat_SetOutputVolume
 WardrobeFrame_OpenTransmogToItem
 load
 module
-require
 tWipe

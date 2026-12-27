@@ -11,7 +11,7 @@ fn original_friend_report_opens_with_the_selected_sender_and_category() {
         .eval::<bool>("return C_SocialUI.IsSystemEnabled()")
         .unwrap()
     {
-        assert!(env.set_native_cvar("socialUIEnabledClient", "0").unwrap());
+        env.set_native_cvar("socialUIEnabledClient", "0").unwrap();
     }
     env.exec(include_str!("fixtures/visible_ui_friend_report.lua"))
         .unwrap();

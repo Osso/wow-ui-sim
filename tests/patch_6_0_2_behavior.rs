@@ -90,12 +90,11 @@ fn assert_retired_member_absence(env: &WowLuaEnv) {
         for _, row in ipairs({
             {C_Scenario, 'GetBonusCriteriaInfo'},
             {C_Scenario, 'GetBonusStepInfo'},
-            {C_Vignettes, 'GetVignetteInstanceID'},
         }) do
             assert(rawget(row[1], row[2]) == nil)
             assert(row[1][row[2]] == nil)
         end
-        return true
+        return C_Vignettes == nil
     "#,
         )
         .expect("consumer-free retirements stay absent on raw and normal lookup");

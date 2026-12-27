@@ -188,7 +188,11 @@ mod tests {
     #[test]
     fn each_cost_has_a_text() {
         // The alternate powers and one old Retail spell of type 15 have no global string.
-        let can_miss_a_text = |cost: &SpellPowerCost| matches!(cost.power_type, 10 | 15 | 25);
+        // HAPPINESS_POINTS of Wrath comes from its stock GlobalStrings.lua.
+        let is_stock_text =
+            |cost: &SpellPowerCost| ACTIVE == ClientProfile::Wrath && cost.power_type == 4;
+        let can_miss_a_text =
+            |cost: &SpellPowerCost| matches!(cost.power_type, 10 | 15 | 25) || is_stock_text(cost);
         let has_own_name = |cost: &SpellPowerCost| cost.name != CostName::PowerType;
         for cost in COSTS {
             let name = power_cost_string(cost.power_type);
