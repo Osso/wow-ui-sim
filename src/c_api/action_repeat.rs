@@ -1,14 +1,25 @@
-//! Explicit repeat-active slot input; no inference from casting or attacks.
+//! Whether an action slot shows an auto repeat: the active one of the player, or a supplied slot.
 
-use crate::lua_api::SimState;
-use crate::lua_api::methods::borrow_state_mut;
+use crate::c_api::action_macros::{MacroTarget, action_target};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-/// Slot-owned simulator input, independent of assigned spell and current action.
-pub fn is_active(sim: &SimState, slot: u32) -> bool {
-    sim.action_repeat_active_slots.contains(&slot)
+/// The slot was supplied, or its spell, its item or the result of its macro is the active auto
+/// repeat. INFERRED for a macro and an item.
+pub(crate) fn is_active(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    let active = {
+        let sim = borrow_state(state)?;
+        if sim.action_repeat_active_slots.contains(&slot) {
+            return Ok(true);
+        }
+        sim.ranged_slot.active_repeat_spell
+    };
+    if active.is_none() {
+        return Ok(false);
+    }
+    Ok(action_target(state, slot)?.and_then(MacroTarget::spell) == active)
 }
 
 /// Supply state only; callers explicitly dispatch start/stop/state events.

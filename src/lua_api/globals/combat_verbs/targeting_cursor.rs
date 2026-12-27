@@ -18,7 +18,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_input::TargetInfo;
 
-pub(super) const HAS_CURSOR: bool = !matches!(ACTIVE, ClientProfile::Wrath);
+pub(crate) const HAS_CURSOR: bool = !matches!(ACTIVE, ClientProfile::Wrath);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum TargetCheck {

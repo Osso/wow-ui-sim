@@ -199,7 +199,6 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
 /// (clean room answer 305), and on Forever and Mists for the auto repeat (answer 335, 1d); INFERRED on
 /// the other clients.
 pub(crate) fn cancel_active_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
-    #[cfg(modern_retail_api)]
     if crate::c_api::c_spell::auto_repeat::stop_if_active(state, spell_id)? {
         return Ok(true);
     }

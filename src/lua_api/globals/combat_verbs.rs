@@ -32,7 +32,6 @@
 use crate::c_api::action_macros::find_mount_spell;
 use crate::c_api::action_spell_range::default_unit;
 use crate::c_api::action_usability::{may_cast_by_id, may_cast_from_slot};
-#[cfg(modern_retail_api)]
 use crate::c_api::c_spell::auto_repeat;
 use crate::c_api::item_spell::item_cast::cooldown_error;
 use crate::c_api::mount_summon;
@@ -499,11 +498,15 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
 }
 
 /// An auto repeat only starts here: its shots are not modelled. VERIFIED on Retail, PTR, Forever and
-/// Mists (clean room answer 335, 1a): `START_AUTOREPEAT_SPELL` comes after the send.
+/// Mists (clean room answer 335, 1a): `START_AUTOREPEAT_SPELL` comes after the send. INFERRED: its global
+/// cooldown starts after that.
 fn run_sent_cast(state: &mut LuaState, cast_id: u32, request: &CastRequest) -> LuaResult<()> {
-    #[cfg(feature = "client-wowforever")]
     if auto_repeat::can_repeat(request.spell_id) {
-        return auto_repeat::start_auto_repeat(state, request.spell_id);
+        auto_repeat::start_auto_repeat(state, request.spell_id)?;
+        let mut notice = CooldownNotice::default();
+        notice.start_global_cooldown(&mut *borrow_state_mut(state)?, request);
+        notice.publish(state);
+        return Ok(());
     }
     if start_timed_spell_cast(state, cast_id, request)? {
         return Ok(());
@@ -562,15 +565,8 @@ fn running_cast_refuses(sim: &SimState, request: &CastRequest) -> bool {
 }
 
 /// INFERRED: an auto repeat does not wait for a cast or a cooldown.
-#[cfg(feature = "client-wowforever")]
 fn starts_at_once(spell_id: u32) -> bool {
     auto_repeat::can_repeat(spell_id)
-}
-
-/// The other clients have no auto repeat here.
-#[cfg(not(feature = "client-wowforever"))]
-fn starts_at_once(_: u32) -> bool {
-    false
 }
 
 /// The server part of a sent cast. INFERRED (clean room answer 335, 2): the server keeps it until its
@@ -710,11 +706,20 @@ fn refuse_unready(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool
         spell_is_ready(&sim, request)
             || refusal::cast_can_wait(&sim, request, target_of(&sim, request))
     };
-    if !goes_on {
+    if !goes_on && !repeat_waits_quietly(&*borrow_state(state)?, request) {
         report_item_cooldown(state, request)?;
         refuse_cast(state, request.spell_id, "UNIT_SPELLCAST_FAILED")?;
     }
     Ok(!goes_on)
+}
+
+/// The active auto repeat goes on without an event if its cooldown stops a second cast. VERIFIED on
+/// Mists (clean room answer 335); INFERRED on Era and Anniversary, and that it is an ordinary refusal
+/// on Retail, PTR and Forever.
+fn repeat_waits_quietly(sim: &SimState, request: &CastRequest) -> bool {
+    crate::client_profile::ACTIVE.is_classic()
+        && sim.ranged_slot.active_repeat_spell == Some(request.spell_id)
+        && !refusal::cooldown_fits_queue(sim, request)
 }
 
 /// Wrath keeps the cast until its cooldown is over. INFERRED: one cast waits, the last one, and it
@@ -810,7 +815,6 @@ fn fail_cast(state: &mut LuaState, cast_id: u32, spell_id: u32, event: &str) -> 
     crate::lua_api::spellcast_events::fire_player_cast_event(state, event, cast_id, spell_id);
     if targeting_cursor::HAS_CURSOR && event == "UNIT_SPELLCAST_FAILED" {
         targeting_cursor::fire_current_cast_changed(state, false)?;
-        #[cfg(modern_retail_api)]
         auto_repeat::stop_if_active(state, spell_id)?;
     }
     Ok(())

@@ -30,7 +30,7 @@ pub(super) fn cast_can_wait(
         && !is_obstructed(sim, request.spell_id, target)
 }
 
-fn cooldown_fits_queue(sim: &SimState, request: &CastRequest) -> bool {
+pub(super) fn cooldown_fits_queue(sim: &SimState, request: &CastRequest) -> bool {
     fits_queue(sim, remaining_cooldown(sim, request))
 }
 

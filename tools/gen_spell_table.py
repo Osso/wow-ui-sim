@@ -5,7 +5,7 @@ Usage: gen_spell_table.py --cache DIR [--out DIR] [CLIENT ...]
 
 Without CLIENT all tables are written. The build of each client is in `classic_db2.py`.
 A table has each spell of `SpellName` with its name, its subtext (`Spell`), the icon, the school
-mask and four attributes of its `SpellMisc` row, the first target of its `SpellEffect` row 0, the
+mask and five attributes of its `SpellMisc` row, the first target of its `SpellEffect` row 0, the
 size of its effect list, the units of its target mask (`unit_flags`) and its class: harmful, helpful
 or neither, for a query of the spell and for `IsHarmfulAction` (`classify`, `classify_action`).
 The rows are those of difficulty 0. A value is 0 or empty without its row. Layout, little endian,
@@ -36,14 +36,16 @@ from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables, effect_counts
 
 HEADER = struct.Struct("<3I")
 DETAIL = struct.Struct("<IBBHB")
+AUTO_REPEAT = 32768
 # (column of `SpellMisc`, its bit, the flag): passive, trade spell, ranged auto attack (VERIFIED,
 # clean room answer 324, D), can have a dead target (VERIFIED, clean room answer 329, B; its name is
-# INFERRED).
+# INFERRED), auto repeat (VERIFIED, clean room answer 335).
 FLAGS = (
     ("Attributes_0", 0x40, 1),
     ("Attributes_0", 0x20, 2),
     ("Attributes_4", 1 << 24, 4),
     ("Attributes_2", 1, 64),
+    ("Attributes_2", 0x20, AUTO_REPEAT),
 )
 CORPSE_ALLY, CORPSE_ENEMY, DEAD_UNIT, FRIENDLY_UNIT, ENEMY_UNIT, ANY_UNIT = 8, 16, 32, 128, 256, 512
 # (mask of `SpellTargetRestrictions.Targets`, the flag). A friendly unit: raid, party or ally.
@@ -299,6 +301,7 @@ def provenance(tables, data, spells):
         "passive": sum(spell.flags & 1 for spell in spells.values()),
         "harmful": sum(bool(spell.flags & HARMFUL) for spell in spells.values()),
         "helpful": sum(bool(spell.flags & HELPFUL) for spell in spells.values()),
+        "auto_repeat": sum(bool(spell.flags & AUTO_REPEAT) for spell in spells.values()),
         "without_name": sum(not spell.name for spell in spells.values()),
         "sha256": hashlib.sha256(data).hexdigest(),
     }

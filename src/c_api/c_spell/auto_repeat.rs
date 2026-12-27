@@ -1,27 +1,15 @@
-//! Forever 70707 SpellDocumentation.lua:11–18,694–707. The gamepad button
-//! uses the current repeat to display checked and flashing state. INFERRED:
-//! use the starter-spell Auto Repeat bit to admit an ordinary cast to that state.
+//! The active auto repeat, as Auto Shot and Shoot. The client table has the flag of each such spell.
+//! Its shots are not modelled. See `docs/specs/spell-targeting-cursor.md`.
 
+use crate::lua_api::globals::combat_verbs::targeting_cursor;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::spell_lookup;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-#[cfg(feature = "client-wowforever")]
-use std::sync::OnceLock;
+use sim_data_profile::spell_table::SpellFlag;
 
-#[cfg(feature = "client-wowforever")]
-const SPELL_MISC: &str = include_str!(
-    "../../../data/db2/wowforever-1.60.1.70707/SpellMisc-starter-spellbook-subset.csv"
-);
-#[cfg(feature = "client-wowforever")]
-const AUTO_REPEAT: i32 = 0x20;
-#[cfg(feature = "client-wowforever")]
-const DIFFICULTY: usize = 18;
-#[cfg(feature = "client-wowforever")]
-const ATTRIBUTES_2: usize = 3;
-#[cfg(feature = "client-wowforever")]
-static AUTO_REPEAT_IDS: OnceLock<Vec<u32>> = OnceLock::new();
-
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn is_auto_repeat_spell(state: &mut LuaState) -> LuaResult<u32> {
     let spell = super::read_strict_spell_argument(state, "C_Spell.IsAutoRepeatSpell")?;
     let active = borrow_state(state)?.ranged_slot.active_repeat_spell;
@@ -29,6 +17,8 @@ pub(super) fn is_auto_repeat_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// PTR and Forever document it. The documentation of Retail 12.1.5 does not have it.
+#[cfg(modern_retail_api)]
 pub(super) fn cancel_auto_repeat_spell(state: &mut LuaState) -> LuaResult<u32> {
     let cancelled = stop_auto_repeat(state)?;
     state.push(Val::Bool(cancelled));
@@ -54,7 +44,6 @@ pub(crate) fn stop_if_active(state: &mut LuaState, spell_id: u32) -> LuaResult<b
 
 /// A change from one spell to another sends a second START without a STOP, and the spell that is
 /// already active sends nothing. VERIFIED on Forever and Mists (clean room answer 335, 1d).
-#[cfg(feature = "client-wowforever")]
 pub(crate) fn start_auto_repeat(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     let previous = borrow_state_mut(state)?
         .ranged_slot
@@ -66,26 +55,7 @@ pub(crate) fn start_auto_repeat(state: &mut LuaState, spell_id: u32) -> LuaResul
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
+/// A client without the cursor rules has another cast order, which has no auto repeat here.
 pub(crate) fn can_repeat(id: u32) -> bool {
-    AUTO_REPEAT_IDS
-        .get_or_init(|| {
-            SPELL_MISC
-                .lines()
-                .skip(1)
-                .filter_map(read_auto_repeat_spell)
-                .collect()
-        })
-        .contains(&id)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn read_auto_repeat_spell(row: &str) -> Option<u32> {
-    let mut fields = row.split(',');
-    let attrs = fields.nth(ATTRIBUTES_2)?.parse::<i32>().ok()?;
-    let difficulty = fields.nth(DIFFICULTY - ATTRIBUTES_2 - 1)?;
-    if difficulty != "0" || attrs & AUTO_REPEAT == 0 {
-        return None;
-    }
-    fields.last()?.parse().ok()
+    targeting_cursor::HAS_CURSOR && spell_lookup::has_flag(id, SpellFlag::AutoRepeat)
 }

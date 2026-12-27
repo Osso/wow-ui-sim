@@ -49,14 +49,17 @@ VERIFIED on Forever and Mists: the client sends the cast at once, also during an
 
 ## Auto repeat
 
-Only Forever has it here, for the spells of `SpellMisc-starter-spellbook-subset.csv` with value 32 in attribute word 2. The only one is Auto Shot 75. It has no global cooldown on each client. The recovery tables agree with answer 335 for Shoot 5019: none on Forever, 1.5 s on Mists.
+Each client with the cursor rules has it, for each spell with `SpellFlag::AutoRepeat` in its [spell table](client-spell-table.md): value 32 in attribute word 2. Auto Shot 75 and Shoot 5019 have it on each client. PTR and Retail follow Forever, Era and Anniversary follow Mists where a line names only Forever and Mists (INFERRED). Auto Shot has no global cooldown. Shoot has 1.5 s on Retail, PTR and Mists, and none on Forever, Era and Anniversary.
 
 - [ ] VERIFIED on Forever and Mists: it has the order and the checks of each other spell. `START_AUTOREPEAT_SPELL` comes after the send. A running cast does not stop it. INFERRED: it does not wait for the server.
 - [ ] VERIFIED on Forever and Mists: the second use of `UseAction` or `CastSpellByName` stops it with one `STOP_AUTOREPEAT_SPELL`, also during a cooldown, without a cast and an error. `!Name` sends the cast again without a second START.
 - [ ] `CastSpellByID` stops it only with a true third argument, as for the other active spells (VERIFIED on Retail, answer 305; INFERRED on Forever).
 - [ ] VERIFIED on Forever and Mists: another auto repeat sends a second START without a STOP.
 - [ ] VERIFIED on Forever and Mists: a local failure of the active auto repeat stops it. INFERRED: a quiet failure does not, and STOP is the last event.
-- Not modelled: the shots, and the stop of Shoot by another spell.
+- [ ] INFERRED: the global cooldown of the spell starts after `START_AUTOREPEAT_SPELL`.
+- [ ] A cast of the active auto repeat during a cooldown that is longer than the queue window: on Mists it ends without an event and the repeat goes on (VERIFIED; INFERRED on Era and Anniversary). On Retail, PTR and Forever it is an ordinary failure, which stops the repeat (INFERRED).
+- [ ] `IsAutoRepeatAction` is true for a slot whose spell, item or macro result is the active auto repeat ([contract](action-repeat-active.md)). The stock button then shows its check mark and flashes.
+- Not modelled: the shots, the need of a wand or a ranged weapon, and the stop of Shoot by another spell.
 
 ## Click
 

@@ -96,7 +96,6 @@ fn item_cooldown_api_enabled() -> bool {
     )
 }
 
-#[cfg(modern_retail_api)]
 pub(crate) mod auto_repeat;
 
 pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
@@ -271,7 +270,7 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
 ];
 
 const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("IsAutoRepeatSpell", auto_repeat::is_auto_repeat_spell),
     #[cfg(modern_retail_api)]
     (

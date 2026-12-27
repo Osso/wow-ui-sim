@@ -246,9 +246,9 @@ fn is_attack_action(state: &mut LuaState) -> LuaResult<u32> {
 
 fn is_auto_repeat_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_slot(state);
-    let active = {
-        let sim = borrow_state(state)?;
-        slot.is_some_and(|slot| crate::c_api::action_repeat::is_active(&sim, slot))
+    let active = match slot {
+        Some(slot) => crate::c_api::action_repeat::is_active(state, slot)?,
+        None => false,
     };
     push_bool(state, active)
 }

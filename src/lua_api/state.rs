@@ -123,7 +123,6 @@ macro_rules! build_empty_sim_state {
             kiosk_session: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             scripted_animation_effects: None,
-            #[cfg(modern_retail_api)]
             ranged_slot: crate::c_api::ranged_slot::RangedSlotState::default(),
             store_glue: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

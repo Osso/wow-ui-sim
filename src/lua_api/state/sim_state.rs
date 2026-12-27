@@ -74,7 +74,6 @@ pub struct SimState {
     /// INFERRED (R88fd; native evidence pending): host-supplied kiosk session.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) kiosk_session: crate::c_api::kiosk::KioskSession,
-    #[cfg(modern_retail_api)]
     pub ranged_slot: crate::c_api::ranged_slot::RangedSlotState,
     pub(crate) reincarnation: crate::c_api::reincarnation::ReincarnationState,
     /// Explicit empty-default R88q host inputs; no automatic server records.

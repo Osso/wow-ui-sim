@@ -272,7 +272,6 @@ fn a_named_token_without_a_unit_fails() {
 }
 
 /// Counts `START_AUTOREPEAT_SPELL` and `STOP_AUTOREPEAT_SPELL`.
-#[cfg(feature = "client-wowforever")]
 const REPEAT_LOG: &str = r#"
     local repeats = {}
     local repeatWatcher = CreateFrame("Frame")
@@ -291,14 +290,12 @@ const REPEAT_LOG: &str = r#"
     ENEMY = UnitName("target")
 "#;
 
-#[cfg(feature = "client-wowforever")]
 fn run_repeat(script: &str) {
     run(&format!("{REPEAT_LOG}{script}"));
 }
 
 /// Clean room answer 335, 1a to 1c: Auto Shot 75 has no global cooldown, the client sends it also during
 /// a cast, and it ends the cursor. INFERRED: the server starts it at once.
-#[cfg(feature = "client-wowforever")]
 #[test]
 fn a_repeated_shot_starts_during_a_cast_and_the_global_cooldown() {
     run_repeat(
@@ -310,7 +307,8 @@ fn a_repeated_shot_starts_during_a_cast_and_the_global_cooldown() {
         expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true", "SENT " .. ENEMY)
         expectRepeats("START")
         assert(C_Spell.IsAutoRepeatSpell(75) and not SpellIsTargeting())
-        assert(C_Spell.CancelAutoRepeatSpell())
+        CastSpellByName("Auto Shot")
+        expect()
         expectRepeats("STOP")
         A_Admin.SetGCD(0)
         CastSpellByID(19750, "party1")
@@ -323,38 +321,41 @@ fn a_repeated_shot_starts_during_a_cast_and_the_global_cooldown() {
     );
 }
 
-/// Clean room answer 335, 1d: no cast, no error, also during a cooldown, and the cursor stays.
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn the_second_use_of_a_repeated_shot_stops_it() {
-    run_repeat(
+/// `stop` stops Auto Shot 75 also during a cooldown: no cast, no error, and the cursor stays.
+fn assert_use_stops_the_repeated_shot(stop: &str) {
+    run_repeat(&format!(
         r#"
         A_Admin.SetActionSlot(1, 75)
-        for _, use in ipairs({
-            function() CastSpellByName("Auto Shot") end,
-            function() UseAction(1) end,
-            function() CastSpellByID(75, nil, true) end,
-        }) do
-            CastSpellByID(75)
-            expect("SENT " .. ENEMY)
-            expectRepeats("START")
-            CastSpellByID(19750)
-            expect("CHANGED false")
-            A_Admin.SetGCD(1.5)
-            use()
-            expect()
-            expectRepeats("STOP")
-            assert(SpellIsTargeting() and not C_Spell.IsAutoRepeatSpell(75))
-            assert(SpellStopTargeting())
-            expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
-            A_Admin.SetGCD(0)
-        end
-        "#,
-    );
+        CastSpellByID(75)
+        expect("SENT " .. ENEMY)
+        expectRepeats("START")
+        CastSpellByID(19750)
+        expect("CHANGED false")
+        A_Admin.SetGCD(1.5)
+        {stop}
+        expect()
+        expectRepeats("STOP")
+        assert(SpellIsTargeting() and not C_Spell.IsAutoRepeatSpell(75))
+        "#
+    ));
 }
 
 /// Clean room answer 335, 1d.
-#[cfg(feature = "client-wowforever")]
+#[test]
+fn the_second_use_of_a_repeated_shot_stops_it() {
+    assert_use_stops_the_repeated_shot(r#"CastSpellByName("Auto Shot")"#);
+    assert_use_stops_the_repeated_shot("UseAction(1)");
+}
+
+/// The third argument is that of answer 305. PTR and Forever document `CancelAutoRepeatSpell`.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_toggle_by_id_and_the_cancel_function_stop_a_repeated_shot() {
+    assert_use_stops_the_repeated_shot("CastSpellByID(75, nil, true)");
+    assert_use_stops_the_repeated_shot("assert(C_Spell.CancelAutoRepeatSpell())");
+}
+
+/// Clean room answer 335, 1d.
 #[test]
 fn an_exclamation_mark_sends_an_active_repeated_shot_again() {
     run_repeat(
@@ -369,7 +370,6 @@ fn an_exclamation_mark_sends_an_active_repeated_shot_again() {
 }
 
 /// Clean room answer 335, 1d. The target is out of range.
-#[cfg(feature = "client-wowforever")]
 #[test]
 fn a_local_failure_of_the_active_repeated_shot_stops_it() {
     run_repeat(
@@ -383,6 +383,93 @@ fn a_local_failure_of_the_active_repeated_shot_stops_it() {
         assert(not C_Spell.IsAutoRepeatSpell(75))
         "#,
     );
+}
+
+/// What a second cast does during the global cooldown of the first one: the events, the repeat events
+/// and whether the repeat goes on. Shoot 5019 has a global cooldown on Retail, PTR and Mists only.
+/// The quiet end is VERIFIED on Mists (clean room answer 335); the refusal is INFERRED.
+#[cfg(feature = "client-mists")]
+const SECOND_SHOOT: &str = r#"expect(); expectRepeats(""); local goesOn = true"#;
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+const SECOND_SHOOT: &str =
+    r#"expect("FAILED", "CHANGED false"); expectRepeats("STOP"); local goesOn = false"#;
+#[cfg(any(
+    feature = "client-wowforever",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+const SECOND_SHOOT: &str = r#"expect("SENT " .. ENEMY); expectRepeats(""); local goesOn = true"#;
+
+/// The flag comes from the spell table of the client, so a wand has the rules of Auto Shot.
+#[test]
+fn shoot_repeats_and_a_second_cast_follows_its_global_cooldown() {
+    run_repeat(&format!(
+        r#"
+        A_Admin.LearnSpell(5019)
+        CastSpellByID(5019)
+        expect("SENT " .. ENEMY)
+        expectRepeats("START")
+        assert(C_Spell.IsAutoRepeatSpell(5019) and not C_Spell.IsAutoRepeatSpell(75))
+        CastSpellByName("!Shoot")
+        {SECOND_SHOOT}
+        assert(C_Spell.IsAutoRepeatSpell(5019) == goesOn)
+        "#
+    ));
+}
+
+/// Clean room answer 335, 1d.
+#[test]
+fn another_repeated_spell_starts_without_a_stop() {
+    run_repeat(
+        r#"
+        A_Admin.LearnSpell(5019)
+        CastSpellByID(75)
+        CastSpellByID(5019)
+        expect("SENT " .. ENEMY, "SENT " .. ENEMY)
+        expectRepeats("START,START")
+        assert(C_Spell.IsAutoRepeatSpell(5019) and not C_Spell.IsAutoRepeatSpell(75))
+        "#,
+    );
+}
+
+/// A mage with a wand. The stock buttons show the repeat of a spell slot and of a macro slot, and the
+/// stock `/cast` and a second use of the slot stop it. INFERRED: the macro slot.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn stock_buttons_show_shoot_until_a_second_use_stops_it() {
+    let env = crate::common::forever_game_env();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerClass(8)
+        A_Admin.LearnSpell(5019)
+        A_Admin.LearnSpell(133)
+        A_Admin.SetTarget("Practice target", 20, 1, true)
+        A_Admin.SetActionSlot(1, 5019)
+        local macro = CreateMacro("Wand", "icon", "/cast Shoot")
+        PickupMacro(macro)
+        PlaceAction(2)
+        ClearCursor()
+        A_Admin.SetActionSlot(3, 133)
+
+        local function shows(button, expected)
+            button:OnUpdate(0.01)
+            local name = button:GetName()
+            assert(button:GetChecked() == expected, name .. " check mark")
+            assert((button:IsFlashing() == 1) == expected, name .. " flash state")
+            assert(button.Flash:IsShown() == expected, name .. " flash texture")
+        end
+        for _, use in ipairs({function() UseAction(1) end, function() RunMacro(macro) end}) do
+            for _, expected in ipairs({true, false}) do
+                use()
+                assert(C_Spell.IsAutoRepeatSpell(5019) == expected)
+                shows(ActionButton1, expected)
+                shows(ActionButton2, expected)
+                shows(ActionButton3, false)
+            end
+        end
+        "#,
+    )
+    .unwrap();
 }
 
 /// Clean room answer 335: the client does not refuse the cast, so the cursor starts. INFERRED: the
