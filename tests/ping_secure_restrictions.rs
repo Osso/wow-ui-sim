@@ -73,7 +73,9 @@ fn tainted_setters_are_refused_before_parsing_and_keep_their_slots() {
     .expect("tainted setters are refused with the live debug name");
 }
 
-/// API-level: secure callers must supply a function callback.
+/// API-level: secure callers must supply a function callback. The documentation file gives
+/// `cb` a `CallbackType` that is not nilable. INFERRED (WM38): a value of another type is an
+/// argument error.
 #[test]
 fn secure_setters_require_a_function_callback() {
     let env = WowLuaEnv::new().unwrap();
@@ -85,7 +87,9 @@ fn secure_setters_require_a_function_callback() {
             Ping[name](original)
             assert(not pcall(Ping[name]))
             assert(not pcall(Ping[name], nil))
-            assert(not pcall(Ping[name], 23))
+            for _, value in ipairs({{ 23, false, 'callback', {{}}, CreateFrame('Frame') }}) do
+                assert(not pcall(Ping[name], value), name .. ' accepted a ' .. type(value))
+            end
             assert(__wow_ping_secure_callbacks[key] == original)
             local replacement = function() end
             Ping[name](replacement)
