@@ -28,10 +28,9 @@ use rilua::{LuaResult, Val};
 /// only for this id; everything else is treated as a non-token.
 const WOW_TOKEN_ITEM_ID: i32 = 122270;
 
-/// `Enum.LE_TOKEN_RESULT_TYPE.LE_TOKEN_RESULT_SUCCESS`. The token
-/// panel only branches on success vs. non-zero, so we always emit
-/// success in the sim.
-const TOKEN_RESULT_SUCCESS: f64 = 0.0;
+/// `LE_TOKEN_RESULT_SUCCESS`. INFERRED for the two events of this file: the stock
+/// handlers compare `TOKEN_BUY_RESULT` with this constant and take any other value as an error.
+pub(crate) const TOKEN_RESULT_SUCCESS: f64 = 1.0;
 
 type WowTokenPublicMethod = fn(&mut LuaState) -> LuaResult<u32>;
 

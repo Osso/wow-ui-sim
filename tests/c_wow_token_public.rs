@@ -6,7 +6,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::TokenAuctionInfo;
 
 const WOW_TOKEN_ITEM_ID: i32 = 122270;
-const TOKEN_RESULT_SUCCESS: i32 = 0;
+const TOKEN_RESULT_SUCCESS: i32 = 1;
 
 const BUY_LISTENER: &str = r#"
     local buy_count, last_buy_result = 0, -1
