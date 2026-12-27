@@ -14,6 +14,8 @@ import re
 import urllib.request
 from pathlib import Path
 
+from spell_conditions import last_branches
+
 # The Anniversary client is 1.15.9 and reads the Era files.
 BUILDS = {
     "era": "1.15.9.70003",
@@ -174,30 +176,6 @@ def duration_text(milliseconds):
     return f"{number(seconds)} sec"
 
 
-def strip_conditionals(text):
-    """Keep the last (unconditional) branch of each `$?cond[a][b]`."""
-    start = text.find("$?")
-    if start < 0:
-        return text
-    position = text.find("[", start)
-    if position < 0:
-        return text
-    branches = []
-    while position >= 0 and position < len(text) and text[position] == "[":
-        depth, end = 0, position
-        while end < len(text):
-            depth += {"[": 1, "]": -1}.get(text[end], 0)
-            if depth == 0:
-                break
-            end += 1
-        branches.append(text[position + 1 : end])
-        position = end + 1
-        chained = re.match(r"\?[^\[]*(?=\[)", text[position:])
-        if chained:
-            position += chained.end()
-    return strip_conditionals(text[:start] + branches[-1] + text[position:])
-
-
 def cache_argument(description):
     """The cache folder, the only argument of a generator."""
     parser = argparse.ArgumentParser(
@@ -347,7 +325,7 @@ class SpellText:
             return match.group(0)
 
     def resolve(self, spell, text):
-        text = strip_conditionals(text)
+        text = last_branches(text)
         text = self.EXPRESSION.sub(lambda m: self.expression(spell, m), text)
         text = self.TOKEN.sub(lambda m: self.token(spell, m, False), text)
         text = self.PLURAL.sub(self.plural, text)

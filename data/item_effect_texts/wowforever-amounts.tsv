@@ -66,12 +66,14 @@
 67	level	low=3 high=3 per=0.36000001431
 68	level	low=25 high=35 sp=0.0500000007 schools=8
 69	level	low=30 high=30 sp=0.0500000007 schools=64
-70	level	low=50 high=50 sp=0.0500000007 schools=8
-71	level	low=100 high=174 sp=0.100000001 schools=8
-72	level	low=25 high=25 sp=0.0250000004 schools=4
-73	expected	points=25 curve=PlayerMana.-2
-74	level	low=72 high=96 sp=0.330000013 schools=8
-75	level	low=200 high=200 sp=1 schools=1
+70	level	low=43 high=57 per=8 max=25 base=16
+71	level	low=50 high=50 sp=0.0500000007 schools=8
+72	level	low=100 high=174 sp=0.100000001 schools=8
+73	level	low=25 high=25 sp=0.0250000004 schools=4
+74	expected	points=25 curve=PlayerMana.-2
+75	level	low=72 high=96 sp=0.330000013 schools=8
+76	level	low=200 high=200 sp=1 schools=1
+77	level	low=340 high=460 per=12 max=55 base=46
 78.1	level	low=11 high=11 sp=1 schools=1
 116.1	level	low=-40 high=-40
 116.2	level	low=18 high=20 per=0.20000000298 max=8 base=4 sp=0.407000005 schools=16

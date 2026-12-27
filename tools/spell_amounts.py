@@ -70,6 +70,7 @@ WEAPON_PERCENT = 31
 # Attribute words of SpellMisc and their bits.
 AUTO_ATTACK_AMOUNT = (0, 0x80000)
 NO_POWER = (3, 1 << 29)
+PASSIVE = (0, 0x40)
 EXTRA_TICK = (5, 0x200)
 NO_SPELL_POWER = (6, 1 << 29)
 POWER_WITHOUT_MODIFIERS = (14, 0x4)

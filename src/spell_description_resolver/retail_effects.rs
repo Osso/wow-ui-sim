@@ -1,5 +1,4 @@
 //! Retail 70783 SpellEffect, SpellMisc and SpellDuration rows (R88h154).
-use super::SimState;
 use serde::Deserialize;
 use std::{collections::HashMap, sync::LazyLock};
 
@@ -48,13 +47,3 @@ pub(super) const FROST_STRIKE_VARIABLES: &[(&str, &str)] = &[
     ("2hDamage", "$325464s1"),
     ("dualWieldDamage", "$222026s1+$66196s1"),
 ];
-
-pub(super) fn has_offhand_weapon(sim: &SimState) -> bool {
-    const OFFHAND_SLOT: i32 = 17;
-    let Some(item) = sim.player.equipped_items.get(&OFFHAND_SLOT) else {
-        return false;
-    };
-    const WEAPON_ITEM_CLASS: u8 = 2;
-    sim.item_info(item.item_id)
-        .is_some_and(|info| info.item_class == Some(WEAPON_ITEM_CLASS))
-}

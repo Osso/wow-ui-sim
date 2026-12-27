@@ -24,13 +24,13 @@ import math
 import re
 from pathlib import Path
 
-from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, strip_conditionals
+from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number
 from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
 from raw_spell_texts import raw_texts, replaced_texts
-from spell_amounts import EXTRA_TICK, POWER_COEFFICIENTS, SpellAmounts, has, single
+from spell_amounts import EXTRA_TICK, PASSIVE, POWER_COEFFICIENTS, SpellAmounts, has, single
 from spell_areas import SpellAreas
-from spell_conditions import MARK, Variables, branch_end, mark_conditions, variants
+from spell_conditions import MARK, Variables, branch_end, last_branches, mark_conditions, variants
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -72,7 +72,7 @@ CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
 # INFERRED from the strings SPELL_DURATION_UNTIL_CANCELLED of each client: `$d` of a spell without an end.
 UNTIL_CANCELLED = {client: "until canceled" for client in LEVEL_CLIENTS} | {"mists": "until cancelled"}
 # The start of a condition that the resolver tests: see spell_conditions.py.
-TESTED = r"\$#\?[as\d&|!]+"
+TESTED = r"\$#\?[\w&|!()<>=.,]+"
 MARKED = re.compile(
     rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|\$@spell(?:name|icon)\d+|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
     rf"|\$\{{(?:[-+*/%^(),. \d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
@@ -158,16 +158,26 @@ class EffectText(SpellText):
     def total(self, spell, index):
         """VERIFIED (answer 323): the limits of `$o` are the rounded limits of `$s` by the ticks. The
         ticks are not whole, and all steps are in 32 bits. 25 ticks of 2.8 are 75 (spell 371546)."""
-        points, duration = self.points(spell, index), self.duration(spell)
-        if points is None or duration is None:
+        points = self.points(spell, index)
+        if points is None or self.level_amounts is None and self.duration(spell) is None:
             return None
         ticks = self.ticks(spell, index)
         return tuple(single(ticks * single(limit)) for limit in points)
 
     def ticks(self, spell, index):
         """VERIFIED on Forever, INFERRED on Retail, PTR and Mists (answer 355, 3a): an attribute adds one."""
-        extra = self.level_amounts is not None and has(self.misc.get(spell), EXTRA_TICK)
-        return single(self.duration(spell) / self.period(spell, index) + extra)
+        if self.level_amounts is None:
+            return single(self.duration(spell) / self.period(spell, index))
+        misc, duration, period = self.misc.get(spell), self.duration(spell), self.period(spell, index)
+        # VERIFIED (answer 371, b): no duration, a passive spell or a negative period have no tick.
+        if has(misc, PASSIVE) or not duration or min(duration, period) <= 0:
+            return 0.0
+        return single(duration / period + has(misc, EXTRA_TICK))
+
+    def ticks_text(self, spell, index):
+        """`row_text` leaves a "0" out."""
+        ticks = self.ticks(spell, index)
+        return f"{ticks:.9g}" if ticks else "0.0"
 
     def value(self, spell, code, index):
         if code in "ir":
@@ -275,9 +285,7 @@ class EffectText(SpellText):
             return None
         ticks = None
         if code in "oO":
-            if self.duration(spell) is None:
-                return None
-            ticks = f"{self.ticks(spell, index):.9g}"
+            ticks = self.ticks_text(spell, index)
         try:
             return self.level_amounts.number(spell, index, points, ticks, code)
         except LookupError as error:
@@ -315,8 +323,7 @@ class EffectText(SpellText):
             self.level_amounts.keep_effect(spell, index, None, added | {"ticks": 1 if codes & {"o", "O"} else None})
         elif (points := self.points(spell, index)) is not None:
             if codes & {"o", "O"}:
-                # `row_text` leaves a "0" out.
-                added["ticks"] = "0.0" if self.has_no_end(spell) else f"{self.ticks(spell, index):.9g}"
+                added["ticks"] = self.ticks_text(spell, index)
             self.level_amounts.keep_effect(spell, index, points, added)
 
     def amount_text(self, code, low, high):
@@ -333,9 +340,10 @@ class EffectText(SpellText):
         return marked(f"{whole(low)}:{whole(high)}")
 
     def resolve(self, spell, text):
+        read_conditions = mark_conditions if self.has_conditions else last_branches
+        text = read_conditions(text)
         if self.level_amounts:
-            text = self.with_known_spells(self.variables.expand(spell, text))
-        text = mark_conditions(text) if self.has_conditions else strip_conditionals(text)
+            text = self.with_known_spells(self.variables.expand(spell, text, read_conditions))
         if self.depth < 4:
             self.depth += 1
             text = self.REFERENCE.sub(lambda m: self.description(int(m[1])) or m[0], text)

@@ -3,12 +3,12 @@
 use std::ops::Deref;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::state::SimState;
 use crate::player_power::{best_spell_power, unit_attack_power};
 use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
 
 pub(crate) mod amount_text;
+mod conditions;
 #[cfg(feature = "client-wowforever")]
 mod forever_effects;
 mod level_amounts;
@@ -25,6 +25,8 @@ struct Reader<'a> {
     item: Option<(u32, ItemKind)>,
     /// Whether the spell power and the attack power of the player are in the amounts.
     has_modifiers: bool,
+    /// The aura whose text is read.
+    shown_aura: Option<u32>,
     /// The spell of a supplied aura and its amounts from the server.
     aura_points: Option<(u32, &'a [f64])>,
 }
@@ -43,6 +45,7 @@ impl<'a> Reader<'a> {
             sim,
             item: None,
             has_modifiers: true,
+            shown_aura: None,
             aura_points: None,
         }
     }
@@ -107,17 +110,14 @@ pub fn resolve_item_spell_description(
 /// simulator does not have.
 fn client_text(reader: &Reader, spell_id: u32) -> Option<String> {
     let raw = crate::spell_descriptions::client_spell_description(spell_id)?;
-    let selected = level_amounts::select_branches(reader, raw);
+    let selected = conditions::select_branches(reader, raw);
     (!weapon_values::has_gap(reader, &selected)).then_some(selected)
 }
 
 /// The text of the shared Retail extract. An item does not show it.
 fn shared_text(reader: &Reader, spell_id: u32) -> Option<String> {
     let raw = crate::spell_descriptions::shared_spell_description(spell_id)?;
-    reader
-        .item
-        .is_none()
-        .then(|| level_amounts::select_branches(reader, raw))
+    reader.item.is_none().then(|| raw.to_owned())
 }
 
 fn spell_description(reader: &Reader, spell_id: u32) -> Option<String> {
@@ -143,13 +143,13 @@ pub fn resolve_aura_description(
 ) -> String {
     let reader = &Reader {
         has_modifiers: is_from_player && ACTIVE != ClientProfile::Mists,
+        shown_aura: Some(spell_id),
         aura_points: points.map(|points| (spell_id, points)),
         ..Reader::new(sim)
     };
     #[cfg(feature = "retail-12-1-5")]
     if let Some(raw) = retail_effects::aura_description(spell_id) {
-        let text = select_aura_amount_conditionals(reader, spell_id, raw);
-        return resolve_text(reader, spell_id, &text, 0);
+        return resolve_text(reader, spell_id, raw, 0);
     }
     // Forever (R88h276 corrected): active-aura hover uses the selected
     // cache `AuraDescription_lang` when present; `$s`/`$w` letters are
@@ -163,57 +163,14 @@ pub fn resolve_aura_description(
     described(reader, spell_id)
 }
 
-#[cfg(feature = "retail-12-1-5")]
-fn select_aura_amount_conditionals(sim: &Reader, spell_id: u32, text: &str) -> String {
-    let mut result = String::new();
-    let mut rest = text;
-    while let Some((prefix, token)) = rest.split_once("$?$w") {
-        result.push_str(prefix);
-        let Some((branch, consumed)) = select_positive_aura_branch(sim, spell_id, token) else {
-            result.push_str("$?$w");
-            rest = token;
-            continue;
-        };
-        result.push_str(branch);
-        rest = &token[consumed..];
-    }
-    result.push_str(rest);
-    result
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn select_positive_aura_branch<'a>(
-    sim: &Reader,
-    spell_id: u32,
-    token: &'a str,
-) -> Option<(&'a str, usize)> {
-    let (index, digits) = parse_number_prefix(token);
-    let branches = token[digits..].strip_prefix(">0")?;
-    let (positive, otherwise, consumed) = parse_two_branch_conditional(branches)?;
-    let amount = server_amount(sim, spell_id, index?)?.abs();
-    Some((
-        if amount > 0.0 {
-            positive
-        } else {
-            otherwise.unwrap_or("")
-        },
-        digits + 2 + consumed,
-    ))
-}
-
 fn resolve_text(sim: &Reader, spell_id: u32, text: &str, depth: usize) -> String {
     if depth > 4 {
         return cleanup_control_tokens(text);
     }
 
-    // Compound selection runs first so its `$?a` segments are never
-    // claimed by the standalone aura-chain pass below.
-    let compound_selected = select_compound_alternatives(sim, text);
-    let selected = replace_aura_conditionals(sim, &compound_selected);
-    let expanded = expand_named_references(sim, &selected, depth);
     // The branches first: a number of a branch that is not shown does not select a plural.
-    let expanded = replace_spell_conditionals(sim, &expanded);
-    let expanded = replace_class_conditionals(sim, &expanded);
+    let selected = conditions::select_branches(sim, text);
+    let expanded = expand_named_references(sim, &selected, depth);
     cleanup_control_tokens(&text_values::replace_values(sim, spell_id, &expanded))
 }
 
@@ -331,82 +288,6 @@ fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -
         }
     }
     out
-}
-
-fn replace_aura_conditionals(sim: &Reader, text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = standalone_aura_start(rest) {
-        out.push_str(&rest[..start]);
-        let token = &rest[start + 3..];
-        let Some((branch, consumed)) = select_aura_chain(sim, token) else {
-            out.push_str("$?a");
-            rest = token;
-            continue;
-        };
-        out.push_str(branch);
-        rest = &token[consumed..];
-    }
-    out.push_str(rest);
-    out
-}
-
-// A `$?a` right after `&` is a segment of a `$?$\u2026&$?a\u2026` compound
-// condition; compound selection owns it, so the aura pass must not claim it.
-fn standalone_aura_start(rest: &str) -> Option<usize> {
-    let mut from = 0;
-    while let Some(rel) = rest[from..].find("$?a") {
-        let start = from + rel;
-        if !rest[..start].ends_with('&') {
-            return Some(start);
-        }
-        from = start + 3;
-    }
-    None
-}
-
-// Chained `$?a<id>[yes]` segments are alternatives: the first active aura
-// wins, a trailing bare `$?<id>[yes][]` is the fallback (VERIFIED R88h270
-// for Combustion). A lone conditional keeps its two-branch meaning.
-fn select_aura_chain<'a>(sim: &Reader, token: &'a str) -> Option<(&'a str, usize)> {
-    let mut rest = token;
-    let mut total = 0usize;
-    let mut selected: Option<&'a str> = None;
-    let mut fallback: Option<&'a str> = None;
-    loop {
-        let (aura_id, digits) = parse_number_prefix(rest);
-        let (yes, no, consumed) = parse_two_branch_conditional(&rest[digits..])?;
-        let used = digits + consumed;
-        total += used;
-        if selected.is_none()
-            && let Some(id) = aura_id
-            && aura_is_active(sim, id)
-        {
-            selected = Some(yes);
-        }
-        if no.is_some() {
-            fallback = no;
-        }
-        rest = &rest[used..];
-        // Chained segments omit `$` after the first: `...][yes]?a<id>[yes]...`
-        let next = rest
-            .strip_prefix("$?a")
-            .or_else(|| rest.strip_prefix("?a"))
-            .or_else(|| rest.strip_prefix("$?"))
-            .or_else(|| rest.strip_prefix('?'));
-        let Some(next) = next else { break };
-        total += rest.len() - next.len();
-        rest = next;
-    }
-    Some((selected.or(fallback).unwrap_or(""), total))
-}
-
-fn aura_is_active(sim: &Reader, aura_id: u32) -> bool {
-    sim.player
-        .buffs
-        .iter()
-        .any(|aura| aura.spell_id as u32 == aura_id)
-        || sim.known_spells.contains(&aura_id)
 }
 
 /// Stands for the letters `signw`.
@@ -885,139 +766,6 @@ fn parse_number_token(expression: &str, index: &mut usize) -> Option<f32> {
     }
 }
 
-// Compound `$?$c1&$?a134735[yes][no]` alternatives in raw DB2 text.
-// INFERRED R88h149: class and active-aura predicates use the local player.
-fn select_compound_alternatives(sim: &Reader, text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find("$?$") {
-        out.push_str(&rest[..start]);
-        let conditional = &rest[start + 2..];
-        let Some((branch, consumed)) = select_compound_branch(sim, conditional) else {
-            out.push_str("$?");
-            rest = conditional;
-            continue;
-        };
-        out.push_str(branch);
-        rest = &conditional[consumed..];
-    }
-    out.push_str(rest);
-    out
-}
-
-fn select_compound_branch<'a>(sim: &Reader, text: &'a str) -> Option<(&'a str, usize)> {
-    let end = text.find('[')?;
-    let condition = &text[..end];
-    let (yes, no, consumed) = parse_two_branch_conditional(&text[end..])?;
-    let mut matched = true;
-    for token in condition.split('&') {
-        matched &= evaluate_description_predicate(sim, token)?;
-    }
-    Some((if matched { yes } else { no.unwrap_or("") }, end + consumed))
-}
-
-fn evaluate_description_predicate(sim: &Reader, token: &str) -> Option<bool> {
-    let token = token.trim().trim_start_matches('$').trim_start_matches('?');
-    #[cfg(feature = "retail-12-1-5")]
-    if token == "owb==0" {
-        return Some(!retail_effects::has_offhand_weapon(sim));
-    }
-    let (kind, id) = token.split_at_checked(1)?;
-    let id = id.parse::<u32>().ok()?;
-    match kind {
-        "c" => Some(sim.player.class_index as u32 == id),
-        "a" => Some(
-            sim.player
-                .buffs
-                .iter()
-                .any(|aura| aura.spell_id as u32 == id),
-        ),
-        "s" => Some(spellbook_data::player_knows_spell(sim, id)),
-        _ => None,
-    }
-}
-
-fn replace_class_conditionals(sim: &Reader, text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find("$?c") {
-        out.push_str(&rest[..start]);
-        let token = &rest[start + 3..];
-        let (class_id, digits) = parse_number_prefix(token);
-        let Some(class_id) = class_id else {
-            out.push_str("$?c");
-            rest = token;
-            continue;
-        };
-        let Some((true_branch, false_branch, consumed)) =
-            parse_two_branch_conditional(&token[digits..])
-        else {
-            out.push_str("$?c");
-            out.push_str(&token[..digits]);
-            rest = &token[digits..];
-            continue;
-        };
-        if sim.player.class_index as u32 == class_id {
-            out.push_str(true_branch);
-        } else {
-            out.push_str(false_branch.unwrap_or(""));
-        }
-        rest = &token[digits + consumed..];
-    }
-    out.push_str(rest);
-    out
-}
-
-fn replace_spell_conditionals(sim: &Reader, text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find("$?s") {
-        out.push_str(&rest[..start]);
-        let token = &rest[start + 3..];
-        let (spell_id, digits) = parse_number_prefix(token);
-        let Some(spell_id) = spell_id else {
-            out.push_str("$?s");
-            rest = token;
-            continue;
-        };
-        let Some((true_branch, false_branch, consumed)) =
-            parse_two_branch_conditional(&token[digits..])
-        else {
-            out.push_str("$?s");
-            out.push_str(&token[..digits]);
-            rest = &token[digits..];
-            continue;
-        };
-        if spellbook_data::player_knows_spell(sim, spell_id) {
-            out.push_str(true_branch);
-        } else {
-            out.push_str(false_branch.unwrap_or(""));
-        }
-        rest = &token[digits + consumed..];
-    }
-    out.push_str(rest);
-    out
-}
-
-fn parse_two_branch_conditional(text: &str) -> Option<(&str, Option<&str>, usize)> {
-    let (true_branch, true_consumed) = parse_bracketed(text)?;
-    let remaining = &text[true_consumed..];
-    let Some((false_branch, false_consumed)) = parse_bracketed(remaining) else {
-        return Some((true_branch, None, true_consumed));
-    };
-    Some((
-        true_branch,
-        Some(false_branch),
-        true_consumed + false_consumed,
-    ))
-}
-
-fn parse_bracketed(text: &str) -> Option<(&str, usize)> {
-    let body = text.strip_prefix('[')?;
-    let end = body.find(']')?;
-    Some((&body[..end], end + 2))
-}
-
 /// VERIFIED on Mists, INFERRED on the others (answer 366, d): a division or a modulo by 0 is 0.
 fn divided(left: f32, right: f32, divide: impl Fn(f32, f32) -> f32) -> f32 {
     if right == 0.0 {
@@ -1134,27 +882,8 @@ impl NumberExpressionParser {
 }
 
 fn cleanup_control_tokens(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch == '$' && chars.peek().is_some_and(|next| *next == '?') {
-            chars.next();
-            while chars.peek().is_some_and(|next| *next != '[') {
-                chars.next();
-            }
-            if chars.peek().is_some_and(|next| *next == '[') {
-                chars.next();
-            }
-            continue;
-        }
-        if ch == '$' {
-            continue;
-        }
-        if ch != '[' && ch != ']' {
-            out.push(ch);
-        }
-    }
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
+    let text = text.replace('$', "");
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn format_number(value: f64) -> String {
@@ -1178,7 +907,7 @@ mod tests {
         super::resolve_text(&Reader::new(sim), spell_id, text, depth)
     }
 
-    fn aura(spell_id: i32) -> AuraInfo {
+    pub(super) fn aura(spell_id: i32) -> AuraInfo {
         AuraInfo {
             name: format!("Aura {spell_id}"),
             spell_id,
@@ -1201,6 +930,7 @@ mod tests {
     fn paladin() -> SimState {
         let mut sim = SimState::default();
         sim.player.class_index = 2;
+        sim.player.active_spec_index = 1;
         sim
     }
 
@@ -1246,12 +976,11 @@ mod tests {
         }
     }
 
-    // Flash of Light 19750 shape: the `$?a` sits inside a `$?$c&$?a`
-    // compound, so the aura pre-pass must not claim it.
+    // The shape of Flash of Light 19750: specialization 1 and an aura.
     #[test]
     fn compound_aura_conditional_keeps_its_branch_text() {
         let mut sim = paladin();
-        let text = "Heal for $?$c2&$?a777[boosted amount][base amount].";
+        let text = "Heal for $?$c1&$?a777[boosted amount][base amount].";
         assert_eq!(resolve_text(&sim, 19750, text, 0), "Heal for base amount.");
         sim.player.buffs.push(aura(777));
         assert_eq!(
@@ -1295,8 +1024,7 @@ mod tests {
         assert_eq!(existing_effect_index('a', 133, count + 1), count + 1);
     }
 
-    // Standalone `$?a` chains (Combustion 190319 shape): single-branch
-    // segments, first active wins, trailing bare segment falls back empty.
+    // The shape of Combustion 190319: the first active aura; a number without a letter is unknown.
     #[test]
     fn standalone_aura_chain_still_selects_first_active() {
         let mut sim = paladin();
@@ -1733,7 +1461,7 @@ mod tests {
         let mut sim = paladin();
         let text = "Buff.$?a555[while active][while inactive]";
         assert_eq!(resolve_text(&sim, 19750, text, 0), "Buff.while inactive");
-        sim.known_spells.insert(555);
+        sim.player.buffs.push(aura(555));
         assert_eq!(resolve_text(&sim, 19750, text, 0), "Buff.while active");
     }
 }

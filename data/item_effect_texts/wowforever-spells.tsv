@@ -2206,7 +2206,7 @@
 439465		Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy, reducing the enemy's melee attack power by 205 for 15 sec.
 439651		Increased Fist Weapons +3.
 439959		Increases spell damage by up to 14 for 30 min.
-440212		Inflicts ${42+($pl-16)*8} to ${57+($pl-16)*8} Frost damage in a 5 yard radius.
+440212		Inflicts $#?pl>=25[$#70s][${42+($pl-16)*8} to ${57+($pl-16)*8}] Frost damage in a 5 yard radius.
 440505		Gives the imbiber invisibility for 30 sec.
 440632		+36 Attack Power in Cat, Bear, and Dire Bear forms only.
 440827		Throw into a bubbling cauldron to cause an explosion of noxious gas. Does not break stealth.
@@ -2396,7 +2396,7 @@
 447537		Combine the collected reagents into a rune that will teach a new Engraving spell.
 447556		Combine the collected reagents into a fragile staff that can end Undying Slumber.
 447590		Weaken Calefactus the Unleashed.
-447894		Poison the enemy dealing $#70s Nature damage, reducing Nature resistance by 60 and increasing Holy and Nature damage taken by 8% for 20 sec. Only affects enemies level 55 and below.
+447894		Poison the enemy dealing $#71s Nature damage, reducing Nature resistance by 60 and increasing Holy and Nature damage taken by 8% for 20 sec. Only affects enemies level 55 and below.
 448084		Increases damage done by spells by up to 30, healing done by up to 45, and mana regeneration by 12 mana per 5 sec for 1 hr. The benefits of this flask only apply in areas under the influence of the nightmare.
 448149		Learn a new Engraving ability.
 448381		Close a targeted Fel portal. May draw unwanted attention from the other side.
@@ -2418,7 +2418,7 @@
 452434		Transform Gla'sir into Rae'lar.
 452466		Summoned totems grant a boon of their element.
 452474		Raise Suzerain for 5 sec, reducing spell damage taken by 50%. If struck by a Dragon's Breath, gain Rage of the Suzerain, granting 30% bonus damage against Dragons for 10 sec.
-453017		Critical effects from heals have a chance to heal 3 nearby allies for ${200:350}, and critical spell hits have a chance to damage 3 nearby enemies for $#71s nature damage.
+453017		Critical effects from heals have a chance to heal 3 nearby allies for ${200:350}, and critical spell hits have a chance to damage 3 nearby enemies for $#72s nature damage.
 453053		+260 Attack Power in Cat, Bear, and Dire Bear forms only.
 454017		Connect a Fel Scar or Rift to a world deep in Legion space. May have unpredictable and dangerous effects.
 454466		Connect a Fel Scar or Rift to a world deep in Legion space. May have unpredictable and dangerous effects.
@@ -2453,7 +2453,7 @@
 459613		Increases swim speed by 125% for 4 min.
 460228		Decreases your effective stealth level by 2.
 460332		Increases Stamina by 15 for 45 min and gets you drunk to boot!
-460335		20% chance to deal $#72s Fire damage to all nearby enemies when you are struck by a melee attack.
+460335		20% chance to deal $#73s Fire damage to all nearby enemies when you are struck by a melee attack.
 460338		Hurls a fiery ball that causes ${273:333} Fire damage and purges the target's soul, increasing Fire and Holy damage taken by up to 30 and dealing an additional 75 damage over 10 sec.
 460339		+358 Attack Power in Cat, Bear, and Dire Bear forms only.
 460343		+124 Attack Power in Cat, Bear, and Dire Bear forms only.
@@ -2487,7 +2487,7 @@
 461301		The cast time of your Healing Rain spell is reduced by 100%.
 461304		The energy cost of your Rake and Rip spells is reduced by 5.
 461306		Your Lacerate ticks energize you for 3 rage.
-461308		Your Regrowth spell energizes you for $#73s mana when it heals a target.
+461308		Your Regrowth spell energizes you for $#74s mana when it heals a target.
 461314		Make a promise to protect a party or raid member, transferring 5% of the threat they cause to you. This effect can only be on one target at a time.
 461317		Increases healing done by spells and effects by up to 220 for 20 sec.
 461318		Turns target party member into a friend.
@@ -2570,7 +2570,7 @@
 467525		Heals your target for 10% of their maximum health, and increases their maximum health by 10% for 20 sec.
 467642		Wounds the target for ${200:220} damage.
 467720		Calls forth 5 spawn of High Priest Mar'li that will restore 50 mana to their master every time they deal damage.
-467738		Slices the enemy for $#74s Nature damage.
+467738		Slices the enemy for $#75s Nature damage.
 467740		Sends a shadowy bolt at the enemy causing ${85:115} Shadow damage.
 467754		Calls forth a charmed snake to worship you, increasing your Spirit by 200 for 20 sec.
 467763		Decipher the scroll with a Comprehension Charm. Who knows what magic it contains?
@@ -3169,7 +3169,7 @@
 1231417		$#?s446658[Striking a higher level enemy applies a stack of Coup, increasing their damage taken from your next Execute by 10% per stack, stacking up to 20 times. At 20 stacks, Execute may be cast regardless of the target's health.][$#?s21184[Striking a higher level enemy applies a stack of Coup, increasing their damage taken from your next Envenom by 5% per stack, stacking up to 20 times.][$#?s446374[Striking a higher level enemy applies a stack of Coup, increasing their damage taken from your next Kill Shot by 5% per stack, stacking up to 20 times.][The blade does not respond to your presence.]]]
 1231502		Knock back all enemy players in a cone. Enemies that are not knocked back are stunned for 5 sec.
 1231507		Regular melee attacks inflict enemy players with Thirst of Vis'era.
-1231547		You attack all nearby enemies for 9 sec causing weapon damage plus an additional $#75s every 1.5 sec.
+1231547		You attack all nearby enemies for 9 sec causing weapon damage plus an additional $#76s every 1.5 sec.
 1231548		Increases the wielder's Strength by 200 for 15 sec.
 1231550		Adds 2 holy damage to your melee attacks.
 1231551		Increases the wielder's Strength by 200 for 15 sec.
@@ -3756,7 +3756,7 @@
 1302306		Imbue a staff with magic for 1 hour, increasing your chance to hit with spells by 0.5%.
 1302307		Imbue a staff with magic for 1 hour, giving your damaging spells a chance to increase your attack speed with Wands.
 1302308		Imbue a dagger with magic for 1 hour, causing it to occasionally restore Mana when it strikes a target.
-1302309		Inflicts ${340+($pl-46)*12} to ${459+($pl-46)*12} Frost damage in a 5 yd radius.
+1302309		Inflicts $#?pl>=55[$#77s][${340+($pl-46)*12} to ${459+($pl-46)*12}] Frost damage in a 5 yd radius.
 1302310		Imbue a staff with magic for 1 hour, increasing your chance to critically hit by 1.0%.
 1302311		Imbue a staff with magic for 1 hour, increasing damage done with Fire spells and effects by up to 20.
 1302312		Imbue a staff with magic for 1 hour, increasing damage done with Frost spells and effects by up to 20.
@@ -3834,23 +3834,23 @@
 1307227		Builds a basic campfire that allows cooking and the placement of up to 3 additional camp features. Players sitting or crafting nearby for 1 min will gain benefits from other camp features.
 1307229		Assembles a camp chair that allows you and others sitting nearby to gain 2% increased critical strike chance with all spells and attacks, mutually exclusive with Moonkin Aura. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
 1307230		Builds a tent that allows you and others sitting nearby to increase Rested experience to 5% of a level. No effect if Rested experience already exceeds that value. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
-1307234		Summons an enchanted lute that allows you and others sitting nearby to gain 308 Armor, , mutually exclusive with Mark of the Wild. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+1307234		Summons an enchanted lute that allows you and others sitting nearby to gain $#?PL<10[28][$#?PL<20[71][$#?PL<30[114][$#?PL<40[163][$#?PL<50[211][$#?PL<60[260][308 ]]]]]] Armor$#?PL<10[][$#?PL<30[ and ][, ]]$#?PL>59[13][$#?PL>49[12][$#?PL>39[9][$#?PL>29[7][$#?PL>19[4][$#?PL>9[2][]]]]]]$#?PL>9[ increase to all stats][]$#?PL>59[, and 22][$#?PL>49[, and 16][$#?PL>39[, and 12][$#?PL>29[, and 6][]]]]$#?PL>29[ increase to all resistances][], mutually exclusive with Mark of the Wild. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
 1307237		Builds an expert campfire that allows cooking and the placement of up to 10 additional camp features. Players sitting or crafting nearby for 1 min will gain benefits from other camp features.
-1307239		Unrolls a banner that allows you and other members of the Alliance sitting nearby to gain 32 increased Spirit, mutually exclusive with Divine Spirit. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
-1307240		Unrolls a banner that allows you and other members of the Horde sitting nearby to gain 32 increased Spirit, mutually exclusive with Divine Spirit. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+1307239		Unrolls a banner that allows you and other members of the Alliance sitting nearby to gain $#?PL<40[14][$#?PL<50[19][$#?PL<60[27][32]]] increased Spirit, mutually exclusive with Divine Spirit. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+1307240		Unrolls a banner that allows you and other members of the Horde sitting nearby to gain $#?PL<40[14][$#?PL<50[19][$#?PL<60[27][32]]] increased Spirit, mutually exclusive with Divine Spirit. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
 1307242		Places a fermenter that allows the creation of certain reagents, and provides all of the benefits of a Mana Well. Requires a Campfire nearby. May be placed over a Mana Well to replace it. All camping features share a cooldown of 1 hr.
 1307243		Places a Field Guide that allows players to read it and gain Track Beasts, and provides all the benefits of a Camp Chair. Requires a Campfire nearby. May be placed over a Camp Chair to replace it. All camping features share a cooldown of 1 hr.
-1307244		Unpacks a first aid kit that allows you and others sitting nearby to gain 56 increased Stamina, mutually exclusive with Power Word: Fortitude. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+1307244		Unpacks a first aid kit that allows you and others sitting nearby to gain $#?PL<12[3][$#?PL<24[8][$#?PL<36[21][$#?PL<48[34][$#?PL<60[45][56]]]]] increased Stamina, mutually exclusive with Power Word: Fortitude. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
 1307245		Places a small fish bowl that allows you and others sitting nearby to gain 8% increased stats, mutually exclusive with Blessing of Kings. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
 1307246		Places a Fishing Hut that grants the ability to catch rare fish for 1 hr, provides Fishing Skill lures, and provides all of the benefits of a Fish Bowl. Requires a Campfire nearby. May be placed over a Fish Bowl to replace it. All camping features share a cooldown of 1 hr.
 1307247		Places a Fishing Rack that grants the ability to catch uncommon fish for 1 hr, provides Fishing Skill lures, and provides all of the benefits of a Fish Bowl. Requires a Campfire nearby. May be placed over a Fish Bowl to replace it. All camping features share a cooldown of 1 hr.
 1307248		Places a Greenhouse that will grow herbs over time from seeds planted, and provides all of the benefits of an Incense Candle. Requires a Campfire nearby. May be placed over an Incense Candle to replace it. All camping features share a cooldown of 1 hr.
-1307251		Ignites an incense candle that allows you and others sitting nearby to gain 25 increased Intellect, mutually exclusive with Arcane Intellect. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+1307251		Ignites an incense candle that allows you and others sitting nearby to gain $#?PL<14[2][$#?PL<28[6][$#?PL<42[12][$#?PL<56[18][25]]]] increased Intellect, mutually exclusive with Arcane Intellect. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
 1307252		Builds a journeyman campfire that allows cooking and the placement of up to 5 additional camp features. Players sitting or crafting nearby for 1 min will gain benefits from other camp features.
-1307254		Erects a lodestone that allows you and others sitting nearby to gain 90 increased melee Attack Power, mutually exclusive with Blessing of Might. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+1307254		Erects a lodestone that allows you and others sitting nearby to gain $#?PL<12[12][$#?PL<22[20][$#?PL<32[32][$#?PL<42[49][$#?PL<52[67][90]]]]] increased melee Attack Power, mutually exclusive with Blessing of Might. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
 1307255		Places a Loom usable for recipes that require it, and provides all the benefits of a Faction Banner. Requires a Campfire nearby. May be placed over a Faction Banner to replace it. All camping features share a cooldown of 1 hr.
 1307257		Lay out Cookie's Feast that contains Stamina-boosting food. Requires a Cooking Fire nearby. All camping features share a cooldown of 1 hr.
-1307259		Constructs a mana well that allows you and others sitting nearby to regenerate 29 Mana every 5 sec, mutually exclusive with Blessing of Wisdom. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+1307259		Constructs a mana well that allows you and others sitting nearby to regenerate $#?PL<24[10][$#?PL<34[15][$#?PL<44[20][$#?PL<54[24][29]]]] Mana every 5 sec, mutually exclusive with Blessing of Wisdom. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
 1307261		Places a Master Forge usable for recipes that require it, and provides all of the benefits of a Sharpening Wheel. Requires a Campfire nearby. May be placed over a Sharpening Wheel to replace it. All camping features share a cooldown of 1 hr.
 1307264		Places a Molten Foundry usable for recipes that require it, and provides all the benefits of a Lodestone. Requires a Campfire nearby. May be placed over a Lodestone to replace it. All camping features share a cooldown of 1 hr.
 1307265		Places a Plague Doctor's Laboratory that contains healing potions and poultices, and provides all of the benefits of a First Aid Kit. Requires a Campfire nearby. May be placed over a First Aid Kit to replace it. All camping features share a cooldown of 1 hr.
@@ -3861,7 +3861,7 @@
 1307386		Places a Rock Garden that spawns a common mining node over time, and provides all the benefits of a Lodestone. Requires a Campfire nearby. May be placed over a Lodestone to replace it. All camping features share a cooldown of 1 hr.
 1307387		Places a Seed Hybridizer that allows seeds to be multiplied or combined into rarer tiers, and provides all of the benefits of an Incense Candle. Requires a Campfire nearby. May be placed over an Incense Candle to replace it. All camping features share a cooldown of 1 hr.
 1307391		Places a Sewing Machine usable for recipes that require it, and provides all of the benefits of a Camp Tent. Requires a Campfire nearby. May be placed over a Camp Tent to replace it. All camping features share a cooldown of 1 hr.
-1307392		Constructs a sharpening wheel that grants you and others sitting nearby 34 increased Strength, mutually exclusive with Strength of Earth Totem. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
+1307392		Constructs a sharpening wheel that grants you and others sitting nearby $#?PL<24[6][$#?PL<38[11][$#?PL<52[20][34]]] increased Strength, mutually exclusive with Strength of Earth Totem. Requires a Campfire nearby. All camping features share a cooldown of 1 hr.
 1307393		Places a Spinning Wheel that allows the creation of certain reagents, and provides all the benefits of a Faction Banner. Requires a Campfire nearby. May be placed over a Faction Banner to replace it. All camping features share a cooldown of 1 hr.
 1307395		Places a Tanning Rack that allows the creation of certain reagents, and provides all of the benefits of a Camp Tent. Requires a Campfire nearby. May be placed over a Camp Tent to replace it. All camping features share a cooldown of 1 hr.
 1307396		Places a Toxin Study that contains healing potions and anti-venom, and provides all of the benefits of a First Aid Kit. Requires a Campfire nearby. May be placed over a First Aid Kit to replace it. All camping features share a cooldown of 1 hr.

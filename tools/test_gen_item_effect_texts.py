@@ -34,7 +34,7 @@ CSV_FILES = {
 17,Heals for $s1.
 18,Heals for $m1 to $M1.
 19,Skill $m1 to $M1.
-20,"Hits $i within $A1 yards, up to $r yards away: $?s1&!a2[one $?s3[two][three]][four] and $?c1[five][six]."
+20,"Hits $i within $A1 yards, up to $r yards away: $?s1&!a2[one]?s3[two][three] and $?c1[five][six]."
 21,"Burns for ${$m1*$<mult>} and $<burn>$?a2[ and $<none>][]."
 22,"Freezes for ${$m1+$SPN*0.5}, ${$clamp($m1,1,2)}."
 23,"Freezes for ${$m1+$SPN*0.5}."
@@ -240,7 +240,7 @@ class TokenTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cache:
             self.assertEqual(
                 effect_text(cache).certain_text(20)[0],
-                "Hits 3 within 12 yards, up to 30 yards away: $#?s1&!a2[one $#?s3[two][three]][four] and six.",
+                "Hits 3 within 12 yards, up to 30 yards away: $#?s1&!a2[one][$#?s3[two][three]] and $#?c1[five][six].",
             )
 
     def test_a_variable_is_replaced_by_its_definition(self):
@@ -335,6 +335,14 @@ class TokenTest(unittest.TestCase):
                 },
             )
 
+    def test_a_passive_spell_and_a_negative_period_have_no_tick(self):
+        """Clean room answer 371, b."""
+        with tempfile.TemporaryDirectory() as cache:
+            passive, negative = effect_text(cache), effect_text(cache)
+        passive.misc[12]["Attributes_0"] = str(0x40)
+        negative.effects[(12, 0)]["EffectAuraPeriod"] = "-1000"
+        self.assertEqual([text.ticks(12, 0) for text in (passive, negative)], [0, 0])
+
     def test_the_functions_and_operators_of_an_expression(self):
         """Clean room answer 366, d. The resolver has the level."""
         with tempfile.TemporaryDirectory() as cache:
@@ -389,9 +397,19 @@ class TokenTest(unittest.TestCase):
     def test_conditions(self):
         for text, marked in (
             ("$?a1[x]?s2[y][z].", "$#?a1[x][$#?s2[y][z]]."),
-            ("$?s1[x].", "$#?s1[x][]."),
-            ("$?c1[x]?s2[y][z].", "$#?s2[y][z]."),
-            ("$?(s1|s2)[x][$?c3[y][z]].", "$#?s1|s2[x][z]."),
+            ("$?s1[x].", "s1[x]."),
+            ("$? s1[x] \n\n[y].", "$#?s1[x][y]."),
+            ("$?s1[x] ?s2[y] $?s3[z][q].", "$#?s1[x][y] $#?s3[z][q]."),
+            ("$?s1[x]$?s2[y].", "$#?s1[x][y]."),
+            ("$?s1][x][y].", "$#?s1[x][y]."),
+            ("$?|CFFgreen|r $d", "|CFFgreen|r $d"),
+            ("$???d. A", "??d. A"),
+            ("$?c1[x]?s2[y][z].", "$#?c1[x][$#?s2[y][z]]."),
+            ("$?pc1[x]?$s2[y][z].", "$#?s2[y][z]."),
+            ("$?(s1|s2)[x]?c3[y][z].", "$#?(s1|s2)[x][$#?c3[y][z]]."),
+            ("$?s1&!(s2 | $c3)[x][y].", "$#?s1&!(s2|c3)[x][y]."),
+            ("$?$PL>=25[x]?FAC[y][z].", "$#?PL>=25[x][$#?FAC[y][z]]."),
+            ("$?e1[x]?$w1>0[y][z].", "z."),
         ):
             self.assertEqual(mark_conditions(text), marked)
 

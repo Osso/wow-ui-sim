@@ -12,9 +12,9 @@
 124		Blesses all targets with a holy infusion of power or curse them with the bane of all raiders.
 133		Hurls a fiery ball that causes $#8s Fire damage.
 139		Heals the target for $#9m every 3 sec for 12 sec.
-172		Corrupts the target, causing $#10o Shadow damage over 18 sec.$#?a104315&a138134[ Generates 4.4 Demonic Fury each time it deals damage.][$#?a104315[ Generates 4 Demonic Fury each time it deals damage.][]]
+172		Corrupts the target, causing $#10o Shadow damage over 18 sec.$#?(a104315&a138134)[ Generates 4.4 Demonic Fury each time it deals damage.][$#?a104315[ Generates 4 Demonic Fury each time it deals damage.][]]
 265		Kills all enemies in a 30 yard radius. Cheater.
-370		Purges the enemy target, removing 1 beneficial Magic effect.$#?s147762&s51530[ Successfully purging a target grants a stack of Maelstrom Weapon.][]
+370		Purges the enemy target, removing 1 beneficial Magic effect.$#?(s147762&s51530)[ Successfully purging a target grants a stack of Maelstrom Weapon.][]
 403		Fires a bolt of lightning at the target, dealing $#11s Nature damage. Can be cast while moving.
 430		Restores ${$#12m/5*18} mana over 18 sec. Must remain seated while drinking.
 431		Restores ${$#13m/5*21} mana over 21 sec. Must remain seated while drinking.
@@ -214,7 +214,7 @@
 6296		Enchants a weapon to have a 15% chance to inflict $#129s Fire damage to all enemies within 3 yards.
 6298		Transform into a Moonstalker and become invisible for 5 min.
 6343		Blasts enemies within 8 yards for $#?s12712[${$#130m*1.2}][$#130m] damage and applies the Weakened Blows effect. |Tinterface\icons\inv_relics_totemofrage.blp:24|t |cFFFFFFFFWeakened Blows|r Demoralizes the target, reducing their physical damage dealt by 10% for 30 sec.
-6353		Burn the enemy's soul, causing $#131s Fire damage. Soul Fire always critically strikes. In addition, the damage is increased by your critical strike chance.$#?a104315&!a54879[ Generates 30 Demonic Fury.][]
+6353		Burn the enemy's soul, causing $#131s Fire damage.$#?s108869&1=0[ If used on a target below 25% health, the attack will trigger Molten Core.][] Soul Fire always critically strikes. In addition, the damage is increased by your critical strike chance.$#?a104315&!a54879[ Generates 30 Demonic Fury.][]
 6405		Transforms you into a Furbolg for 3 min.
 6410		Heals $#68o damage over 21 sec, assuming you don't bite down on a poison sac.
 6509		Target the dead Ravenous Jaws shark to collect its blood from the surrounding waters. Range is 10 yards.
@@ -439,6 +439,7 @@
 11009		A strong alcoholic beverage.
 11209		Summons a Hammer of Expertise.
 11319		Allows you to walk across water for 10 min. Any damage will cancel the effect. Guardian elixir.
+11328		Increases your Agility by $#194s for 1 hr. Battle Elixir.
 11334		Increases Agility by $#195s for 1 hr. Battle Elixir.
 11348		Increases armor by $#196s for 1 hr. Guardian Elixir.
 11349		Increases armor by $#197s for 1 hr. Guardian Elixir.
@@ -5553,7 +5554,7 @@
 108281		When you deal direct damage or healing for the next 10 sec, 40% of damage or 60% of healing is copied as healing to up to 3 nearby injured party or raid members.
 108415		20% of all damage taken is split with your summoned demon. Additionally, 3% of all damage you deal is converted to healing on you and your summoned demon.
 108416		Your demon sacrifices 25% of its current health to shield its master for 400% of the sacrificed health. Lasts 20 sec. If you have no demon, your health is sacrificed instead. Can be cast while suffering from control impairing effects.$#?s101508[ |cFFFFDD84"Let someone else pay the price of your recklessness." -Zelfrax |r][]
-108503		You sacrifice your demon to gain one of its abilities, increase the power of many of your single target spells by %$#?s108415[, increase your maximum health by 20%,][] and regenerate 2% of maximum health every 5 sec. Lasts for 1 hr. Summoning another demon cancels the effect.
+108503		You sacrifice your demon to gain one of its abilities, increase the power of many of your single target spells by $#?c0[15% to 20][]$#?c1[20][]$#?c2[25][]$#?c3[15][]%$#?s108415[, increase your maximum health by 20%,][] and regenerate 2% of maximum health every 5 sec. Lasts for 1 hr. Summoning another demon cancels the effect.
 108558		Your most recently applied Corruption has a 10% chance when it deals damage to cause you to regain a Soul Shard.
 108811		Breach a Silk Cocoon.
 108839		Allows you to move while casting and channeling the next Mage spell that has a base cast or channel time less than 4 sec. This spell may be cast while a cast time spell is in progress and is not on the global cooldown, and accumulates up to 3 charges. Lasts 15 sec.
@@ -5766,7 +5767,7 @@
 116847		You summon a whirling tornado around you which deals ${1.59*($#?a103985[(1.1*1.4/1.59)][(1.4/1.59)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($mwb/2/$mws)][($owb/2/$ows)])+$AP/14-1)*$#?s120267[(0.85)][(1)])} to ${1.59*($#?a103985[(1.1*1.4/1.59)][(1.4/1.59)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($MWB/2/$mws)][($OWB/2/$ows)])+$AP/14+1)*$#?s120267[(0.85)][(1)])} damage to all nearby enemies $#?s118672[and ${$#1631m*0.8+($sp*0.8*0.1152)} healing to nearby allies ][]every 0.75 sec, within 8 yards. Generates 1 Chi, if it hits at least 3 targets. Lasts 6 sec. Replaces Spinning Crane Kick.
 116849		Encases the target in a cocoon of Chi energy, absorbing ${(((($SP*11)+$#1633m)))} damage and increasing all periodic healing taken by 50%. Lasts for 12 sec.$#?s124989[ Usable while stunned.][]
 116858		Unleashes a blast of chaos, causing ${$#1634m*(1+$#380m/100*(cond(gt($pl,79),1,0)))} to ${$#1634M*(1+$#380m/100*(cond(gt($pl,79),1,0)))} Shadow damage. Chaos Bolt always critically strikes. In addition, the damage is increased by your critical strike chance.$#?s116858[][ Replaces Soul Fire.]
-117014		Harness and direct the raw power of the elements towards an enemy target, dealing $#1635s Elemental damage and increasing the caster's Critical Strike, Haste, or Mastery by $#1636s for 8 sec.
+117014		Harness and direct the raw power of the elements towards an enemy target, dealing $#1635s Elemental damage and increasing the caster's $#?c2[Agility, ][]Critical Strike, Haste, or Mastery by $#1636s for 8 sec.
 117053		Increases swim speed by 150% for 15 sec.
 117164		Eat me.
 117216		Multiplies the critical strike chance of your Fireball, Frostfire Bolt, Pyroblast, and Scorch by 1.30.
@@ -5851,7 +5852,7 @@
 121194		Permanently adds $#1643s Stamina and $#1614s Dodge to a shoulder slot item. Enchanting the item causes it to become soulbound.
 121195		Permanently adds $#1642s Intellect and $#1614s critical strike to a shoulder slot item. Enchanting the item causes it to become soulbound.
 121253		You smash a keg of brew on the target, dealing ${10.00*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($mwb/2/$mws)][($owb/2/$ows)])+($AP/14)-1))} to ${10.00*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278[(0.5)][(1)]+$#?a115697[(0)][($#?a108561[(0)][(1)])]*$#?!s124146[($MWB/2/$mws)][($OWB/2/$ows)])+($AP/14)+1))} damage to all nearby enemies within 8 yards. Also drenches targets in your Dizzying Haze and applies the Weakened Blows effect. Generates 2 Chi. |Tinterface\icons\ability_monk_drunkenhaze.blp:18|t |cFFFFFFFFDizzying Haze|r|r You hurl a keg of your finest brew, reducing the movement speed of all enemies within 8 yards by 50% for 15 sec. Deals a high amount of threat. Affected targets have a 3% chance to have their melee attacks misfire and strike themselves instead for $#1644m damage. |Tinterface\icons\inv_relics_totemofrage.blp:24|t |cFFFFFFFFWeakened Blows|r Demoralizes the target, reducing their physical damage dealt by 10% for 30 sec.
-121471		Draw upon the surrounding shadows to empower your weapons, causing your autoattacks to deal pure Shadow damage and your combo-point-generating abilities to generate an additional combo point when used. Lasts 12 sec.
+121471		Draw upon the surrounding shadows to empower your weapons, causing your autoattacks to deal pure Shadow damage and your combo-point-generating abilities to generate an additional combo point when used. Lasts $#?p123122&s79096[18][12] sec.
 121527		Strike the ancient amber chunk.
 121536		Place a feather at the target location. If allies walk through it, they gain 80% increased movement speed for 6 sec. Only 3 feathers can be placed at one time. Accumulates an additional charge once every 10 sec. Maximum 3 charges.
 121717		Summon your loyal raccoon friend.
@@ -6835,7 +6836,7 @@
 424369		Use this scroll to teleport you to Northrend and join the fight against the Lich King!
 424370		Use this scroll to teleport you to Northrend and join the fight against the Lich King!
 424512		Open the bag.
-429416		Summon a Silver Covenant Warden.
+429416		Summon a $#?FAC[Sunreaver Warden][Silver Covenant Warden].
 437831		Right Click to release the miniature town from the box.
 452953		Use this scroll to teleport you to Orgrimmar to speak with the Warchief's Herald.
 452954		Use this scroll to teleport you to Stormwind to speak with Melris Malagan.

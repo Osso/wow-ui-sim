@@ -89,7 +89,7 @@ The tables of one client do not all have one build. Retail: 70448, the spell tab
 
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23959, PTR 24174, Forever 4056, Wrath 5671, Mists 6913, Era and Anniversary 5103. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines. Mists and Forever: a spell of that extract has the text of the client if its amounts, periods, radii or durations are not the ones of the Retail text, because the Retail text names effects that the spell of the client does not have in that place. Gap: 2 texts of Forever cannot be generated: 116 (a stray `$`) has a text by hand with the amounts of the client, 974 (a `$<name>` without a definition) keeps the Retail text with the rows of the client. VERIFIED (answer 366, b): the client prints both as they are.
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23964, PTR 24179, Forever 4056, Wrath 5671, Mists 6914, Era and Anniversary 5103. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines. Mists and Forever: a spell of that extract has the text of the client if its amounts, periods, radii or durations are not the ones of the Retail text, because the Retail text names effects that the spell of the client does not have in that place. Gap: 2 texts of Forever cannot be generated: 116 (a stray `$`) has a text by hand with the amounts of the client, 974 (a `$<name>` without a definition) keeps the Retail text with the rows of the client. VERIFIED (answer 366, b): the client prints both as they are.
 
 Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFERRED on Wrath, Era and Anniversary, if no other label stands here):
 
@@ -102,8 +102,14 @@ Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFE
 
 Retail, PTR, Forever and Mists (`tools/spell_conditions.py`):
 
-- [ ] A condition for a known spell (`s`) or an aura of the player (`a`), with `!`, `&` and `|`, stays in the text as `$#?s12&!a5[yes][no]`. The branch is chosen when the text is shown.
-- [ ] Each other condition (class or specialization, player condition, quest, level, faction) has the last branch (INFERRED). If another branch has a token that cannot be generated, all conditions of that text have the last branch.
+- [ ] One reader (`src/spell_description_resolver/conditions.rs`) chooses the branch when the text is shown, for the generated texts (`$#?s12&!a5[yes][no]`) and for the raw texts of the client.
+- [ ] The pairs (VERIFIED on Retail, Mists and Forever, INFERRED on PTR, Era, Anniversary and Wrath; answer 373): the next `[` and the next `]` behind it, anywhere in the text. Only a `?` directly behind the `]` starts another condition; else the next pair is the last text, and all characters between the two pairs are dropped. Without all pairs only `$?` and the spaces behind it go away.
+- [ ] The first true condition selects its text, else the last text. `&` and `|` are equal, and each has all the rest of its group on the right side. `!` is for the next condition or group. An unknown character changes nothing, an unknown condition is false (answer 365).
+- [ ] `s<ID>`: the player knows the spell. `a<ID>`: an aura of the player, or a passive spell that the player knows (INFERRED: the server sends each passive spell as an aura). A known spell that is not passive does not count.
+- [ ] `c<N>`: the active specialization has the place N in its class; it is not a class. `c0`: no specialization, or the one of a new player. All 10 rows of `ChrSpecialization` on Forever have the place 1, thus `c1` is true there; no text of Forever has a `c`.
+- [ ] `l<N>`: the role of the loot specialization (0 tank, 1 healer, 2 damage). `q`: a completed quest, `v`: an earned achievement, `diff`: the difficulty, `fac`: Horde, `ml`: the maximum level. `$pl`, `$owb` and `$w<N>` can have a comparison; `$w<N>` has a value only in the text of an aura. A comparison of another value is false.
+- [ ] Gap: `pc`, `e`, `j`, `p`, `ws` and `we` are false. `$owb` is more than 0 with each weapon in the off hand.
+- [ ] A condition of a definition is read in that definition only (INFERRED). If a branch has a token that cannot be generated, all conditions of that text have the last branch.
 - [ ] `$<name>` is replaced by its definition in `SpellDescriptionVariables`, with its conditions.
 - [ ] `$i` is the largest number of targets and `$r` the largest range (INFERRED from the rows).
 - [ ] `$a` and `$A` are the second radius of the effect, or the first one if the second is 0; `$rad` is the first and `$RAD` the second. Without a radius it is 0. The text is cut to a whole number (VERIFIED, answer 366, c).
@@ -135,6 +141,7 @@ Wrath, Era and Anniversary: INFERRED, each condition has the last branch. Item s
 - `src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: the time, also for toys.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs`: the order of all lines.
 - `src/spell_amounts.rs`, `src/spell_description_resolver/level_amounts.rs`: the amounts that depend on a level, and their marks; `tools/spell_amounts.py` writes the rows.
+- `src/spell_description_resolver/conditions.rs`: the conditions; `tools/spell_conditions.py` writes their marks.
 - `src/item_effect_texts.rs`: the descriptions; `src/spell_descriptions.rs`: the order of the sources.
 
 ## Tests asserting this spec
@@ -146,6 +153,7 @@ Wrath, Era and Anniversary: INFERRED, each condition has the last branch. Item s
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.
 - `tests/forever_fix_63.rs`, `tests/forever_fix_64.rs`, `tests/forever_items_66.rs`: food and potions on Forever.
 - `tools/test_gen_item_effect_texts.py`: tokens with text behind the index, conditions, variables, the power of the player, and no raw token in a committed text.
+- `src/spell_description_resolver/conditions/tests.rs`: the conditions, and the texts of answer 373.
 - `src/spell_amounts/tests.rs`: the amounts of the examples of answers 322 and 323.
 - Unit tests in `cooldown_text.rs`, `item_effect_texts.rs` and `spell_description_resolver/amount_text.rs`.
 
