@@ -29,12 +29,13 @@ CSV_FILES = {
 14,Strikes for $s1.
 15,Strikes for $s1.
 16,Strikes for $s1.
+17,Heals for $s1.
 """,
     "SpellDuration": "ID,Duration\n9,60000\n",
     "SpellRadius": "ID,Radius\n",
     "SpellAuraOptions": "SpellID\n",
     "SpellScaling": "SpellID\n",
-    "SpellLevels": "SpellID\n",
+    "SpellLevels": "SpellID,MaxLevel\n17,25\n",
     "ContentTuning": "ID\n",
     "ExpectedStatMod": "ID\n",
     "SpellCategories": "SpellID,DefenseType\n14,2\n15,2\n16,2\n",
@@ -46,6 +47,7 @@ CSV_FILES = {
 14,0,0,1{",0" * 17}
 15,0,0,1,0,0,0,{1 << 24}{",0" * 13}
 16,0,0,1,0,0,0,{1 << 24 | 1 << 10}{",0" * 13}
+17,0,0,2{",0" * 16},16
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod
 1,0,0,3,0,2,0,0,0,0,0,0,0
@@ -64,6 +66,7 @@ CSV_FILES = {
 14,0,0,121,0,3,0,0,0,0,0,1.5,0
 15,0,0,121,0,3,0,0,0,0,0,1.5,0
 16,0,0,121,0,3,0,0,0,0,0,1.5,0
+17,0,0,67,0,40,0,0,0,0,0.5,0,0
 """,
 }
 
@@ -133,6 +136,15 @@ class TokenTest(unittest.TestCase):
         self.assertEqual(
             [spell for (spell, _), row in rows.items() if row.endswith(" offhand=1")], [15]
         )
+
+    def test_only_forever_has_the_last_level_of_a_low_rank(self):
+        """Clean room answer 360, e."""
+        row = "level\tlow=40 high=40 sp=0.5 heal=1"
+        for client, end in (("wowforever", " rank=25"), ("ptr", "")):
+            with tempfile.TemporaryDirectory() as cache:
+                text = effect_text(cache, client)
+                text.keep_raw_amounts([(17, "$s1")])
+                self.assertEqual(text.level_amounts.effect_rows, {(17, 1): row + end})
 
     def test_a_raw_text_gets_the_rows_of_its_effects(self):
         with tempfile.TemporaryDirectory() as cache:

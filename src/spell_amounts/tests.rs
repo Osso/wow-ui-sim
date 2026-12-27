@@ -169,4 +169,24 @@ mod forever {
         assert_near(high, 22.8);
         assert_eq!(limits(133, player(5)), (low, high));
     }
+
+    /// Answer 360, e10: Flash of Light (19750) stops at level 25. 0.429 of the spell power 100 is 42.9.
+    #[test]
+    fn the_bonus_of_a_low_rank_gets_smaller() {
+        let key = AmountKey::Effect(19750, 1);
+        let mut unit = SimState::default().player;
+        unit.stats.intellect = 100.0;
+        for (level, bonus) in [(25, 42.9), (37, 42.9), (40, 36.465), (55, 4.29), (60, 4.29)] {
+            unit.level = level;
+            let levels = player(level as u32);
+            let low = |has_modifiers| {
+                let power = Power {
+                    player: &unit,
+                    has_modifiers,
+                };
+                amount(key, 's', levels, power).expect("amount").0
+            };
+            assert_near(low(true) - low(false), bonus);
+        }
+    }
 }

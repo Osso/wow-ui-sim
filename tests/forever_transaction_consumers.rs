@@ -324,10 +324,10 @@ hover(19750, FLASH_AMOUNT)
 assert(not hover(82326,nil))
 "#;
 
-// The amounts of the rows with the spell power 100: 48 to 54 + 42.9 at level 60 on Forever, and
-// 315.6 on Retail.
+// The amounts of the rows with the spell power 100: 48 to 54 + 4.29 at level 60 on Forever, where a
+// low rank has a tenth of the bonus, and 315.6 on Retail.
 #[cfg(feature = "client-wowforever")]
-const FLASH_AMOUNT: &str = "'90 to 97'";
+const FLASH_AMOUNT: &str = "'52 to 59'";
 #[cfg(feature = "client-retail")]
 const FLASH_AMOUNT: &str = "'315'";
 

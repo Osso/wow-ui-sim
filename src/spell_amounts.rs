@@ -170,7 +170,22 @@ fn power_bonus(fields: Fields, power: Power) -> f32 {
         Hand::Main
     };
     let attack_power = effective_attack_power(power.player, fields.level("defense"), hand);
-    spell_power as f32 * fields.number("sp") + attack_power as f32 * fields.number("ap")
+    let bonus =
+        spell_power as f32 * fields.number("sp") + attack_power as f32 * fields.number("ap");
+    bonus * low_rank_factor(fields, power.player.level)
+}
+
+/// VERIFIED (answer 360, e): on Forever the part of a low rank gets smaller when the player is more than
+/// 12 levels above the last level of the rank. The curve 104934 (`GlobalCurve` type 51) has the points
+/// 0: 1.0, 12: 1.0, 30: 0.1, 60: 0.1.
+fn low_rank_factor(fields: Fields, player_level: i32) -> f32 {
+    const FULL: i32 = 12;
+    const LOWEST: i32 = 30;
+    if fields.text("rank").is_none() {
+        return 1.0;
+    }
+    let above = (player_level - fields.level("rank") as i32).clamp(FULL, LOWEST) - FULL;
+    1.0 - 0.9 * above as f32 / (LOWEST - FULL) as f32
 }
 
 /// The seconds between two ticks, for `$t`. Only the rows of Forever have them.

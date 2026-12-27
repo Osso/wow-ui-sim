@@ -80,6 +80,7 @@ MISTS_NOT_ROUNDED = (12, 0x200000)
 MISTS_BASE_LEVEL = (14, 0x20000000)
 ITEM_LEVEL_LIMIT = (15, 0x10000000)
 FOREVER_NOT_SCALED = (15, 0x2000)
+FOREVER_LOW_RANK = (16, 0x10)
 
 POWER_COEFFICIENTS = ("EffectBonusCoefficient", "BonusCoefficientFromAP")
 
@@ -179,7 +180,14 @@ class SpellAmounts:
             # VERIFIED (answer 360, b): the attack power of the off hand.
             "offhand": int(bool(attack_power) and has(misc, OFF_HAND) and not has(misc, MAIN_HAND)),
             "always": int(self.has_power_without_modifiers(effect, misc)),
+            "rank": self.rank(spell, misc),
         }
+
+    def rank(self, spell, misc):
+        """360, e (VERIFIED on Forever): the level after which the part gets smaller. PTR has the bit too,
+        but no curve for it."""
+        is_low_rank = self.client == "wowforever" and has(misc, FOREVER_LOW_RANK)
+        return int(self.levels.get(spell, {}).get("MaxLevel", 0)) if is_low_rank else None
 
     def defense(self, spell):
         return int(self.categories[spell]["DefenseType"]) if spell in self.categories else None

@@ -393,12 +393,13 @@ fn an_item_line_has_the_scaled_amount_of_its_spell() {
 
 /// VERIFIED on Forever (answer 322, C): the amount per level (1.5) counts from level 12
 /// to 17, and spell 16629 has
-/// the attribute that keeps the amount of its row. The spell power 100 adds 71.4 to 547 (answer 355).
+/// the attribute that keeps the amount of its row. The spell power 100 adds 71.4 to 547 (answer 355), and at
+/// level 60 a tenth of it, because the rank stops at level 17 (answer 360, e).
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn a_spell_text_has_the_amount_for_the_level_of_the_player() {
     check_description(1, 547, "Heals a friendly target for 190 to 215.");
-    check_description(60, 547, "Heals a friendly target for 197 to 222.");
+    check_description(60, 547, "Heals a friendly target for 133 to 158.");
     check_description(60, 16629, "525 to 675 arcane damage");
 }
 
