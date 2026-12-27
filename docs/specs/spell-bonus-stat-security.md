@@ -8,9 +8,14 @@ Bounded Retail 12.0.5 contract for `GetSpellBonusDamage(school)` original-input 
 
 - [x] Accept original authentic HOST secret NUM school2 in an untainted caller; return the actual existing seeded intellect proxy2500, exactly one result. Preserve original wrapper identity/secrecy and caller trust through explicit restriction false→true→false.
 - [x] Deny original secret school in a tainted caller **before state/output work**, including intellect0 and explicit restrictiontrue. Error identifies `GetSpellBonusDamage`, original argument1 and untainted-caller requirement without leaking private payloads. Denial preserves caller taint, host intellect/restriction and public-call recovery; outer secure context restores.
-- [x] Authenticate original secretNil/BOOL/table/actual Frame payloads even though school is otherwise informational/unused. Tainted callers must receive authorization denial, not payload parsing or a returned proxy. Retain original visible table/Frame properties and wrapper secrecy. No secure malformed-input policy is introduced.
+- [x] Authenticate original secretNil/BOOL/table/actual Frame payloads before the value of the school is read. Tainted callers must receive authorization denial, not payload parsing or a returned proxy. Retain original visible table/Frame properties and wrapper secrecy. No secure malformed-input policy is introduced.
 - [x] Public numeric school2 in a tainted caller continues working: public output with explicit flagfalse, opaque secret output with flagtrue, original caller taint retained.
 - [x] Permanent Lua global roots and permanent global list retain actual host identities, wrapper allocation sequences, secrecy and original table/Frame properties across allocation/forced GC, secure acceptance, tainted denial and flag toggles. No tainted-secret BOOL equality.
+
+### Value for a school
+
+- [ ] `GetSpellBonusDamage(1)` is 0: intellect gives no bonus for the physical school (INFERRED). The schools 2 to 7 and `GetSpellBonusHealing()` give the intellect of the player. VERIFIED: the stock character sheets read only the schools from 2 on (`PaperDollFrame.lua` of Retail and Mists, `PaperDollFrameStats.lua` of Forever). All clients.
+- [ ] The spell texts use the same functions (`src/player_power.rs`), as the client does (VERIFIED, clean room answer 355, 1b).
 
 ### Existing output model — preservation, not new wrapping
 
