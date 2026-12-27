@@ -206,6 +206,8 @@ fn cursor_script_of_a_spell_book_pickup_survives_a_collection_in_the_precall() {
 }
 
 /// The first callback removes the second one, whose entry then has no other reference.
+/// Non-native names, visible on Wrath only through the hand-written filter.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn later_callbacks_survive_a_collection_in_the_first_callback() {
     for (event, action) in [
@@ -237,6 +239,8 @@ fn later_callbacks_survive_a_collection_in_the_first_callback() {
 }
 
 /// The text has two parts: the full text as a constant would itself stay alive.
+/// Non-native names, visible on Wrath only through the hand-written filter.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn default_selection_text_survives_a_collection_in_the_selection_function() {
     let env = collecting_env();
@@ -268,6 +272,8 @@ fn default_selection_text_survives_a_collection_in_the_selection_function() {
     .unwrap();
 }
 
+/// Non-native names, visible on Wrath only through the hand-written filter.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn later_timers_survive_a_collection_in_the_first_timer() {
     let env = collecting_env();
@@ -294,6 +300,8 @@ fn later_timers_survive_a_collection_in_the_first_timer() {
     assert_eq!(runs, 3);
 }
 
+/// Non-native names, visible on Wrath only through the hand-written filter.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn later_display_callbacks_survive_a_collection_in_the_first_callback() {
     let env = collecting_env();
