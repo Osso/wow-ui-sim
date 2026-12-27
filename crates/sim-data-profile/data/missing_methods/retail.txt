@@ -69,7 +69,6 @@ FogOfWarFrame:SetFogOfWarBackgroundTexture
 FogOfWarFrame:SetFogOfWarMaskTexture
 FontString:CalculateScreenAreaFromCharacterSpan
 FontString:FindCharacterIndexAtCoordinate
-FontString:GetFieldSize
 FontString:OnColorsUpdated
 LineScale:SetSmoothProgress
 LineTranslation:SetSmoothProgress

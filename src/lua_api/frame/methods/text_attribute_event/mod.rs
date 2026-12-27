@@ -211,6 +211,7 @@ fn register_plain_text(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     table_set_rust_fn_static(state, table, "SetText", text::set_text)?;
     table_set_rust_fn_static(state, table, "GetText", text::get_text)?;
     table_set_rust_fn_static(state, table, "ClearText", text::clear_text)?;
+    table_set_rust_fn_static(state, table, "GetFieldSize", text::get_field_size)?;
     table_set_rust_fn_static(state, table, "SetFormattedText", text::set_formatted_text)?;
     table_set_rust_fn_static(state, table, "ApplyDefaultText", text::apply_default_text)?;
     table_set_rust_fn_static(

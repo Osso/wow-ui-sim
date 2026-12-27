@@ -99,7 +99,6 @@ Font:SetToDefaults
 FontString:CalculateScreenAreaFromCharacterSpan
 FontString:ClearScripts
 FontString:FindCharacterIndexAtCoordinate
-FontString:GetFieldSize
 FontString:GetScaleAnimationMode
 FontString:GetSmoothScaling
 FontString:GetUnboundedStringWidthForText

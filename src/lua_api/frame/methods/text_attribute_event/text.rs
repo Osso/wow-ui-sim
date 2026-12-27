@@ -811,6 +811,15 @@ fn push_text_result(
 }
 
 /// `FontString:ClearText()` is `SetText("")`, so the automatic size follows.
+/// `FontString:GetFieldSize()`: a constant of the client. It is not the limit of
+/// `SetText` (answer 341).
+pub(super) fn get_field_size(state: &mut LuaState) -> LuaResult<u32> {
+    const FIELD_SIZE: f64 = 8191.0;
+    frame_id_from_stack(state, 1)?;
+    state.push(Val::Num(FIELD_SIZE));
+    Ok(1)
+}
+
 pub(super) fn clear_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     assign_text(state, id, Some(String::new()), false)
