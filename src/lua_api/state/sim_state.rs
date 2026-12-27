@@ -1848,6 +1848,7 @@ pub struct SimState {
     /// Currently selected superdistrict ID; native clear/start/reset value is zero.
     pub selected_super_district_id: i32,
     pub character_services: CharacterServicesState,
+    pub auth_challenge: crate::c_api::c_auth_challenge::AuthChallengeState,
     /// INFERRED GetTime-clock inputs for class-trial character consumers (R88en (native evidence pending)).
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) class_trial: crate::c_api::c_class_trial::ClassTrialState,
