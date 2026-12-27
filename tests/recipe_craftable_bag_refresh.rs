@@ -118,6 +118,8 @@ fn original_slot_menu_filters_recipe_outputs() {
 #[test]
 fn original_recipe_row_follows_the_learned_state() {
     let env = open_blacksmithing();
+    let forever = cfg!(feature = "client-wowforever");
+    env.exec(&format!("auditForever = {forever}")).unwrap();
     env.exec(LEARNED_STATE).unwrap();
 }
 
@@ -132,8 +134,8 @@ const LEARNED_STATE: &str = r#"
         A_Admin.AdvanceTime(0.1)
         assert(C_TradeSkillUI.GetRecipeInfo(2662).learned == expected)
         local row = recipeListRows('Copper Chain Pants')[1]
-        if not expected and not Professions.GetDefaultShowUnlearned() then
-            -- Forever sets this default again at each build of the list.
+        if not expected and auditForever then
+            -- The Camelot file turns ShowUnlearned off again at each build of the list.
             assert(row == nil, 'an unlearned recipe is not in the list')
             return
         end
