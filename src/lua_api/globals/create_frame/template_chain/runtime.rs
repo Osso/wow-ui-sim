@@ -604,7 +604,7 @@ fn publish_runtime_button_texture_slots(
     name_parent: &str,
     slots: Vec<CreatedSlot<'_>>,
 ) -> LuaResult<()> {
-    use crate::lua_api::frame::methods::button_anchor_hierarchy::bind_named_region_global;
+    use crate::lua_api::frame::methods::button_anchor_hierarchy::name_slot_region;
     for slot in slots {
         if let Some(alias) = slot.alias {
             crate::lua_api::globals::template::declare_parent_key(
@@ -616,7 +616,7 @@ fn publish_runtime_button_texture_slots(
         }
         if let Some(name) = slot.name {
             let name = name.replace("$parent", name_parent);
-            bind_named_region_global(state, &name, slot.texture_id)?;
+            name_slot_region(state, &name, slot.texture_id)?;
         }
     }
     Ok(())
