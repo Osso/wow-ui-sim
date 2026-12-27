@@ -872,8 +872,8 @@ fn test_is_spell_passive_returns_false_for_zero_id() {
 #[test]
 fn test_is_self_buff_true_for_self_target_spell() {
     let env = env();
-    // Keen Edge, or Divine Shield on the Classic clients: implicit_target=1 (self).
-    let spell = if cfg!(classic_client_api) {
+    // Keen Edge, or Divine Shield on Forever and the Classic clients: implicit_target=1 (self).
+    let spell = if cfg!(any(classic_client_api, feature = "client-wowforever")) {
         642
     } else {
         1272138
