@@ -56,8 +56,8 @@ fn push_spell_name_line(state: &mut LuaState, lines: Val, index: i64, text: &str
     );
 }
 
-/// Return the index of the next row and the spells whose tooltips follow. INFERRED: a spell without a description has no row, instead
-/// of a text that the client does not have.
+/// Return the index of the next row and the spells whose tooltips follow. INFERRED: a spell without a
+/// description has no row, instead of a text that the client does not have.
 fn push_spell_description_line(
     state: &mut LuaState,
     lines: Val,
