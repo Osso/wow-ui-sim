@@ -4,6 +4,7 @@
 //! `BcAtlasTier` plus helper functions for GPU upload and slot management.
 
 use super::atlas::{BC1_ATLAS_TEX_INDEX, BC3_ATLAS_TEX_INDEX};
+use super::bc_mip_levels::{BC_MIP_LEVEL_COUNT, BcLevel};
 
 /// Cell size for BC atlas slots (256x256, matching map tile size).
 pub const BC_CELL_SIZE: u32 = 256;
@@ -123,7 +124,7 @@ impl BcAtlasTier {
                 height: BC_ATLAS_SIZE,
                 depth_or_array_layers: 1,
             },
-            mip_level_count: 1,
+            mip_level_count: BC_MIP_LEVEL_COUNT,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: format.wgpu_format(),
@@ -230,42 +231,48 @@ pub(super) fn init_bc_atlases(device: &wgpu::Device) -> (BcAtlasTier, BcAtlasTie
     (bc1, bc3, has_bc_support)
 }
 
-/// Write BC-compressed data into an allocated atlas slot.
+/// Write the mip levels of one file into an allocated atlas slot.
 pub(super) fn write_bc_slot(
     queue: &wgpu::Queue,
     atlas: &BcAtlasTier,
-    grid_x: u32,
-    grid_y: u32,
-    width: u32,
-    height: u32,
-    bc_data: &[u8],
+    (grid_x, grid_y): (u32, u32),
+    levels: &[BcLevel],
     format: BcFormat,
 ) {
     let (pixel_x, pixel_y) = atlas.pixel_offset(grid_x, grid_y);
-    let upload_width = width.max(4);
-    let upload_height = height.max(4);
-    let bytes_per_row = (upload_width / 4) * format.bytes_per_block();
+    for (mip_level, blocks) in (0u32..).zip(levels) {
+        let origin = wgpu::Origin3d {
+            x: pixel_x >> mip_level,
+            y: pixel_y >> mip_level,
+            z: 0,
+        };
+        write_bc_level(queue, &atlas.texture, (mip_level, origin), blocks, format);
+    }
+}
 
+fn write_bc_level(
+    queue: &wgpu::Queue,
+    texture: &wgpu::Texture,
+    (mip_level, origin): (u32, wgpu::Origin3d),
+    blocks: &BcLevel,
+    format: BcFormat,
+) {
     queue.write_texture(
         wgpu::TexelCopyTextureInfo {
-            texture: &atlas.texture,
-            mip_level: 0,
-            origin: wgpu::Origin3d {
-                x: pixel_x,
-                y: pixel_y,
-                z: 0,
-            },
+            texture,
+            mip_level,
+            origin,
             aspect: wgpu::TextureAspect::All,
         },
-        bc_data,
+        &blocks.data,
         wgpu::TexelCopyBufferLayout {
             offset: 0,
-            bytes_per_row: Some(bytes_per_row),
-            rows_per_image: Some(upload_height / 4),
+            bytes_per_row: Some(blocks.blocks_wide * format.bytes_per_block()),
+            rows_per_image: Some(blocks.blocks_high),
         },
         wgpu::Extent3d {
-            width: upload_width,
-            height: upload_height,
+            width: blocks.blocks_wide * 4,
+            height: blocks.blocks_high * 4,
             depth_or_array_layers: 1,
         },
     );

@@ -184,6 +184,23 @@ fn sample_tier_mip(
     return textureSampleLevel(tex, texture_sampler, mip_uv, lod);
 }
 
+// One level with premultiplied RGB. The levels before `first_premultiplied` hold
+// straight RGB.
+fn premultiplied_tier_mip(
+    tex: texture_2d<f32>,
+    uv: vec2<f32>,
+    cell_origin: vec2<f32>,
+    cell_uv: f32,
+    lod: f32,
+    first_premultiplied: f32,
+) -> vec4<f32> {
+    let texel = sample_tier_mip(tex, uv, cell_origin, cell_uv, lod);
+    if lod < first_premultiplied {
+        return vec4<f32>(texel.rgb * texel.a, texel.a);
+    }
+    return texel;
+}
+
 fn sample_tier_trilinear(
     tex: texture_2d<f32>,
     uv: vec2<f32>,
@@ -191,23 +208,35 @@ fn sample_tier_trilinear(
     ddy: vec2<f32>,
     grid_size: f32,
     max_lod: f32,
+    first_premultiplied: f32,
 ) -> vec4<f32> {
     let rho = max(length(ddx * ATLAS_SIZE), length(ddy * ATLAS_SIZE));
     let lod = clamp(log2(max(rho, 1.0)), 0.0, max_lod);
     let cell_origin = floor(uv * grid_size) / grid_size;
     let cell_uv = 1.0 / grid_size;
     let mip_floor = floor(lod);
-    var sample_floor = sample_tier_mip(tex, uv, cell_origin, cell_uv, mip_floor);
     let frac_lod = fract(lod);
     if frac_lod <= 0.001 {
-        return select(unpremultiply_sample(sample_floor), sample_floor, mip_floor == 0.0);
-    }
-    if mip_floor == 0.0 {
-        sample_floor = vec4<f32>(sample_floor.rgb * sample_floor.a, sample_floor.a);
+        let texel = sample_tier_mip(tex, uv, cell_origin, cell_uv, mip_floor);
+        return select(unpremultiply_sample(texel), texel, mip_floor < first_premultiplied);
     }
     let mip_ceil = min(mip_floor + 1.0, max_lod);
-    let sample_ceil = sample_tier_mip(tex, uv, cell_origin, cell_uv, mip_ceil);
+    let sample_floor =
+        premultiplied_tier_mip(tex, uv, cell_origin, cell_uv, mip_floor, first_premultiplied);
+    let sample_ceil =
+        premultiplied_tier_mip(tex, uv, cell_origin, cell_uv, mip_ceil, first_premultiplied);
     return unpremultiply_sample(mix(sample_floor, sample_ceil, frac_lod));
+}
+
+// A BC atlas has cells of 256 texels and 7 levels. All of them come from the file
+// and hold straight RGB.
+fn sample_bc_atlas(
+    tex: texture_2d<f32>,
+    uv: vec2<f32>,
+    ddx: vec2<f32>,
+    ddy: vec2<f32>,
+) -> vec4<f32> {
+    return sample_tier_trilinear(tex, uv, ddx, ddy, 16.0, 6.0, 7.0);
 }
 
 fn sample_rgba_tier(
@@ -217,11 +246,11 @@ fn sample_rgba_tier(
     ddy: vec2<f32>,
 ) -> vec4<f32> {
     switch tex_index {
-        case 0: { return sample_tier_trilinear(tier_64, uv, ddx, ddy, 64.0, 6.0); }
-        case 1: { return sample_tier_trilinear(tier_128, uv, ddx, ddy, 32.0, 7.0); }
-        case 2: { return sample_tier_trilinear(tier_256, uv, ddx, ddy, 16.0, 8.0); }
-        case 3: { return sample_tier_trilinear(tier_512, uv, ddx, ddy, 8.0, 9.0); }
-        default: { return sample_tier_trilinear(tier_2048, uv, ddx, ddy, 2.0, 11.0); }
+        case 0: { return sample_tier_trilinear(tier_64, uv, ddx, ddy, 64.0, 6.0, 1.0); }
+        case 1: { return sample_tier_trilinear(tier_128, uv, ddx, ddy, 32.0, 7.0, 1.0); }
+        case 2: { return sample_tier_trilinear(tier_256, uv, ddx, ddy, 16.0, 8.0, 1.0); }
+        case 3: { return sample_tier_trilinear(tier_512, uv, ddx, ddy, 8.0, 9.0, 1.0); }
+        default: { return sample_tier_trilinear(tier_2048, uv, ddx, ddy, 2.0, 11.0, 1.0); }
     }
 }
 
@@ -240,10 +269,10 @@ fn sample_tiered_texture(
         return sample_rgba_tier(tex_index, uv, ddx, ddy);
     }
     if tex_index == 6 {
-        return textureSampleLevel(bc1_atlas, texture_sampler, uv, 0.0);
+        return sample_bc_atlas(bc1_atlas, uv, ddx, ddy);
     }
     if tex_index == 7 {
-        return textureSampleLevel(bc3_atlas, texture_sampler, uv, 0.0);
+        return sample_bc_atlas(bc3_atlas, uv, ddx, ddy);
     }
     return textureSampleLevel(glyph_atlas, glyph_sampler, uv, 0.0);
 }

@@ -54,7 +54,7 @@ The tests of this spec were written without a build and have not run, so no item
 - [ ] A crop or atlas member does not sample its neighbour texels outside 0..1.
 - [ ] One quad takes one border colour: `hWrapMode` first (INFERRED).
 - [ ] Filtering is in linear light: a 50% blend of black and white shows byte 188.
-- [ ] `LINEAR` minifies trilinearly on RGBA tiers. BC and glyph textures have one level.
+- [ ] `LINEAR` minifies trilinearly on RGBA tiers and [BC atlases](bc-mip-levels.md). Glyph textures have one level.
 - [ ] Button state slots draw from the parent's `normal_texture`/`pushed_texture`, without wrap modes or filter.
 - [ ] Lua `CreateTexture(..., template)` applies no template wrap modes.
 - [ ] No getter reports the wrap modes or the filter.

@@ -7,6 +7,7 @@ pub mod atlas;
 pub mod atlas_bc;
 mod atlas_bind_groups;
 mod atlas_mipmaps;
+mod bc_mip_levels;
 mod pipeline;
 pub mod primitive;
 mod primitive_textures;

@@ -28,7 +28,7 @@ pub enum BcTextureFormat {
 pub struct BcTextureResult {
     pub width: u32,
     pub height: u32,
-    /// Raw BC block data (mip level 0 only).
+    /// Raw BC block data of all mip levels, the largest first.
     pub bc_data: Arc<[u8]>,
     /// BC compression format.
     pub format: BcTextureFormat,
@@ -73,7 +73,7 @@ pub fn load_bc_texture_from_blp(
 }
 
 pub fn bc_texture_result(width: u32, height: u32, content: BlpContent) -> Option<BcTextureResult> {
-    let (bc_data, format) = bc_texture_data(content)?;
+    let (bc_data, format) = bc_texture_data(width, height, content)?;
     Some(BcTextureResult {
         width,
         height,
@@ -82,27 +82,48 @@ pub fn bc_texture_result(width: u32, height: u32, content: BlpContent) -> Option
     })
 }
 
-pub fn bc_texture_data(content: BlpContent) -> Option<(Arc<[u8]>, BcTextureFormat)> {
+pub fn bc_texture_data(
+    width: u32,
+    height: u32,
+    content: BlpContent,
+) -> Option<(Arc<[u8]>, BcTextureFormat)> {
+    let levels = |dxtn| bc_levels(width, height, dxtn);
     match content {
-        BlpContent::Dxt1(dxtn) => {
-            first_bc_image(dxtn).map(|bc_data| (bc_data, BcTextureFormat::Bc1))
-        }
+        BlpContent::Dxt1(dxtn) => levels(dxtn).map(|bc_data| (bc_data, BcTextureFormat::Bc1)),
         // DXT3 is BC2, not BC3. The renderer has no BC2 atlas yet, so let
         // DXT3 fall back through the RGBA path instead of decoding alpha as BC3.
         BlpContent::Dxt3(_) => None,
-        BlpContent::Dxt5(dxtn) => {
-            first_bc_image(dxtn).map(|bc_data| (bc_data, BcTextureFormat::Bc3))
-        }
+        BlpContent::Dxt5(dxtn) => levels(dxtn).map(|bc_data| (bc_data, BcTextureFormat::Bc3)),
         _ => None,
     }
 }
 
-fn first_bc_image(dxtn: image_blp::types::direct::dxtn::BlpDxtn) -> Option<Arc<[u8]>> {
-    let image = dxtn.images.into_iter().next()?;
-    if image.content.is_empty() {
-        return None;
+/// The mip levels of a full chain, down to 1x1.
+pub fn bc_level_count(width: u32, height: u32) -> u32 {
+    width.max(height).max(1).ilog2() + 1
+}
+
+/// The size of one mip level in blocks of 4x4 texels.
+pub fn bc_level_blocks(width: u32, height: u32, level: u32) -> (u32, u32) {
+    let blocks = |size: u32| (size >> level).max(1).div_ceil(4);
+    (blocks(width), blocks(height))
+}
+
+/// The blocks of a full mip chain. A file with fewer levels has no BC result: the
+/// RGBA path makes its levels, and the renderer cannot encode blocks.
+fn bc_levels(
+    width: u32,
+    height: u32,
+    dxtn: image_blp::types::direct::dxtn::BlpDxtn,
+) -> Option<Arc<[u8]>> {
+    let mut chain = Vec::new();
+    for level in 0..bc_level_count(width, height) {
+        let (blocks_wide, blocks_high) = bc_level_blocks(width, height, level);
+        let size = blocks_wide as usize * blocks_high as usize * dxtn.format.block_size();
+        let image = dxtn.images.get(level as usize)?;
+        chain.extend_from_slice(image.content.get(..size)?);
     }
-    Some(Arc::<[u8]>::from(image.content))
+    Some(chain.into())
 }
 
 /// Normalize a WoW texture path.

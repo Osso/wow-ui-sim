@@ -134,9 +134,8 @@ mod tests {
             .to_rgba8();
         assert_eq!(rgba.dimensions(), (6, 6));
         assert_eq!(rgba.as_raw(), &[0; 6 * 6 * 4]);
-        let bc = crate::bc_texture_result(6, 6, image.content).unwrap();
-        assert_eq!(bc.format, crate::BcTextureFormat::Bc3);
-        assert_eq!(bc.bc_data.as_ref(), &[0; 64]);
+        // The renderer takes blocks only with every level.
+        assert!(crate::bc_texture_result(6, 6, image.content).is_none());
 
         bytes.pop();
         assert!(parse_partial_dxt(&bytes).is_err());

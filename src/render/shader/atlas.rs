@@ -18,6 +18,7 @@ use super::atlas_bind_groups::{
     create_atlas_bind_groups, create_glyph_atlas, create_texture_sampler,
 };
 use super::atlas_mipmaps::{mip_chain_bytes, tier_mip_level_count, upload_cell_mip_chain};
+use super::bc_mip_levels::cell_levels;
 
 pub use super::atlas_bc::set_bc_supported_for_tests;
 pub use super::atlas_bc::{BC_CELL_SIZE, BcFormat, BcTextureEntry, is_bc_supported};
@@ -294,8 +295,8 @@ impl GpuTextureAtlas {
 
     /// Upload a BC-compressed texture directly to the BC atlas.
     ///
-    /// The `bc_data` must be raw DXT block data for mip level 0.
-    /// Returns `None` if BC compression is unsupported, atlas is full, or dimensions are invalid.
+    /// The `bc_data` must be raw DXT block data of all mip levels, the largest first.
+    /// Returns `None` if BC compression is unsupported, the atlas is full, or a level is absent.
     pub fn upload_bc(
         &mut self,
         queue: &wgpu::Queue,
@@ -441,8 +442,9 @@ fn upload_new_bc_texture(
     bc_data: &[u8],
     format: BcFormat,
 ) -> Option<BcTextureEntry> {
+    let levels = cell_levels(width, height, bc_data, format)?;
     let (grid_x, grid_y) = atlas.allocate_slot()?;
-    write_bc_slot(queue, atlas, grid_x, grid_y, width, height, bc_data, format);
+    write_bc_slot(queue, atlas, (grid_x, grid_y), &levels, format);
     Some(build_bc_entry(atlas, format, grid_x, grid_y, width, height))
 }
 
