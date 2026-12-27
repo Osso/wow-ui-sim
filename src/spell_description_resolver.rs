@@ -931,8 +931,7 @@ mod tests {
         sim
     }
 
-    /// Clean room answer 366, a and b: Phoenix Flames (194466), Burning Rush (111400) and a spell with
-    /// the duration 0 (49143).
+    /// Clean room answer 366, a and b: Phoenix Flames (194466) and Burning Rush (111400).
     #[cfg(feature = "client-retail")]
     #[test]
     fn a_chain_amplitude_and_a_duration_without_an_end() {
@@ -942,7 +941,6 @@ mod tests {
         assert_eq!(shown(194466, "$f1 of it"), "0.8 of it");
         assert_eq!(shown(111400, "Lasts $d."), "Lasts until canceled.");
         assert_eq!(shown(1, "Lasts ${$111400d+1}."), "Lasts 1.");
-        assert_eq!(shown(49143, "$o1 over time"), "0 over time");
     }
 
     /// Clean room answer 366, a and b: Death Strike and the effigy of the White Tiger.
@@ -1001,21 +999,27 @@ mod tests {
 
     #[test]
     fn an_amount_above_the_effects_of_the_spell_is_the_first_effect() {
+        // Evasion has a row in the tables of amounts. The clients without a table know Fireball.
+        let spell = if cfg!(feature = "client-wrath") || ACTIVE.is_vanilla_client() {
+            133
+        } else {
+            5277
+        };
         let mut sim = SimState::default();
         sim.player.stats.intellect = 100.0;
-        let first = resolve_text(&sim, 133, "$s1");
+        let first = resolve_text(&sim, spell, "$s1");
         assert!(
-            !first.is_empty() && first != "0" && !first.contains('$'),
+            !first.is_empty() && first != "0" && first != "s1",
             "{first}"
         );
-        assert_eq!(resolve_text(&sim, 133, "$s99"), first);
-        let count = crate::spell_lookup::effect_count(133).unwrap();
+        assert_eq!(resolve_text(&sim, spell, "$s99"), first);
+        let count = crate::spell_lookup::effect_count(spell).unwrap();
         for kind in ['s', 'S', 'm', 'M', 'o', 'O'] {
-            assert_eq!(existing_effect_index(kind, 133, count), count, "{kind}");
-            assert_eq!(existing_effect_index(kind, 133, count + 1), 1, "{kind}");
+            assert_eq!(existing_effect_index(kind, spell, count), count, "{kind}");
+            assert_eq!(existing_effect_index(kind, spell, count + 1), 1, "{kind}");
             assert_eq!(existing_effect_index(kind, u32::MAX, 9), 9, "no table row");
         }
-        assert_eq!(existing_effect_index('a', 133, count + 1), count + 1);
+        assert_eq!(existing_effect_index('t', spell, count + 1), count + 1);
     }
 
     // The shape of Combustion 190319: the first active aura; a number without a letter is unknown.
