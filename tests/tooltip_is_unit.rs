@@ -1,6 +1,6 @@
-//! `GameTooltip:IsUnit` on Mists, Era and Anniversary, and the stock handler that reads it.
+//! `GameTooltip:IsUnit` on Wrath, Mists, Era and Anniversary, and the stock handler that reads it.
 //! See `docs/specs/tooltip-identity.md`.
-#![cfg(classic_client_api)]
+#![cfg(any(classic_client_api, feature = "client-wrath"))]
 
 use crate::common::panel_fixtures::setup_env;
 
@@ -32,7 +32,7 @@ fn is_unit_names_the_shown_unit() {
     .unwrap();
 }
 
-/// `GameTooltip_OnTooltipSetUnit` (`Classic/GameTooltip.lua:498`) calls `IsUnit` first; an error
+/// `GameTooltip_OnTooltipSetUnit` (`Classic/GameTooltip.lua:498`; Wrath `GameTooltip.xml:15`) calls `IsUnit` first; an error
 /// there ends the script before a hook on it runs.
 #[test]
 fn a_hook_after_the_stock_unit_handler_runs() {
