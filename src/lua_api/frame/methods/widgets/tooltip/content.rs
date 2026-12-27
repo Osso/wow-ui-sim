@@ -1,6 +1,7 @@
 //! Tooltip content population methods.
 
 use super::super::shared::opt_string;
+use super::health_bar::{follow_unit_health, show_health_bar};
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
 use crate::c_api::action_macros::{
@@ -10,8 +11,9 @@ use crate::c_api::c_tooltip_info_equipment_set::equipment_set_tooltip;
 use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
+use crate::lua_api::frame::methods::core_state::show_or_hide;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
-    cast_time_text, cost_range_rows, tooltip_for_button_spell, trade_skill_item_tooltip,
+    cast_time_text, cost_range_rows, tooltip_for_button_spell, trade_skill_item_tooltip, unit_guid,
 };
 use crate::lua_api::globals::real::wrath_spell_slots::{SpellSlot, spell_description};
 use crate::lua_api::methods::{
@@ -22,7 +24,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{
     call_void_function_state, get_dispatch_script, run_script_entry,
 };
-use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
+use crate::lua_api::state::SimState;
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -176,31 +178,8 @@ fn populate_tooltip_from_method(
     apply_tooltip_table(state, tooltip_id, tooltip, spell_id)
 }
 
-fn unit_guid_for_token(state: &LuaState, unit_token: &str) -> Option<String> {
-    let sim = borrow_state(state).ok()?;
-    match crate::lua_api::globals::unit_api::resolve_mouseover(&sim, unit_token) {
-        "player" => Some(SEEDED_LOCAL_CHARACTER_GUID.to_string()),
-        "target" => Some(
-            sim.current_target
-                .as_ref()
-                .map(|target| target.guid.clone())
-                .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-        ),
-        "focus" => Some(
-            sim.current_focus
-                .as_ref()
-                .map(|target| target.guid.clone())
-                .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-        ),
-        other => crate::lua_api::globals::unit_api::parse_party_index(other).and_then(|idx| {
-            (sim.party_group_active && idx < sim.party_members.len())
-                .then(|| format!("Player-0000-000000{:02}", idx + 2))
-        }),
-    }
-}
-
 fn set_displayed_unit(state: &mut LuaState, tooltip_id: u64, unit_token: String) -> LuaResult<()> {
-    let unit_guid = unit_guid_for_token(state, &unit_token);
+    let unit_guid = unit_guid(state, &unit_token);
     let mut sim = borrow_state_mut(state)?;
     let Some(td) = sim.tooltips.get_mut(&tooltip_id) else {
         return Ok(());
@@ -670,12 +649,23 @@ pub(super) fn set_unit(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let unit = stack_val(state, 2);
     let unit_token = val_to_string(state, unit.clone());
+    let classic = ACTIVE.is_classic();
+    if classic {
+        super::line_data::clear_lines(state)?;
+        if let Some(unit_token) = &unit_token {
+            show_health_bar(state, tooltip_id, unit_token)?;
+        }
+    }
     let has_lines = populate_tooltip_from_method(state, tooltip_id, "GetUnit", &[unit], None)?;
     if has_lines {
         if let Some(unit_token) = unit_token {
+            follow_unit_health(state, tooltip_id, &unit_token)?;
             set_displayed_unit(state, tooltip_id, unit_token)?;
         }
         fire_tooltip_script(state, tooltip_id, "OnTooltipSetUnit");
+        if classic {
+            show_or_hide(state, tooltip_id, true)?;
+        }
     }
     state.push(Val::Bool(has_lines));
     Ok(1)

@@ -222,6 +222,9 @@ fn record_tooltip_owner(
     td.anchored_left_lines = 0;
     td.spell_id = None;
     td.item_link = None;
+    td.unit_token = None;
+    td.unit_name = None;
+    td.unit_guid = None;
     super::attachments::release_tooltip_attachments(sim, tooltip_id);
     if crate::client_profile::ACTIVE.is_classic() {
         super::rows::clear_rows_after(sim, tooltip_id, 0);
@@ -520,11 +523,14 @@ pub(super) fn copy_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     let preserved_pool = std::mem::take(&mut target.attachment_texture_ids);
     let preserved_left_lines = std::mem::take(&mut target.left_line_ids);
     let preserved_right_lines = std::mem::take(&mut target.right_line_ids);
+    let preserved_health_bar = target.health_bar_id;
     *target = source;
     // The target shows the content in its own FontStrings.
     target.left_line_ids = preserved_left_lines;
     target.right_line_ids = preserved_right_lines;
     target.anchored_left_lines = 0;
+    target.health_bar_id = preserved_health_bar;
+    target.health_bar_guid = None;
     // CopyTooltip attachment behavior is UNKNOWN. The source's pooled
     // textures belong to the source, so copied rows carry no attachments.
     target.attachment_texture_ids = preserved_pool;

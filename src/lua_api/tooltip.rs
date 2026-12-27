@@ -241,6 +241,10 @@ pub struct TooltipData {
     pub unit_name: Option<String>,
     /// Unit GUID set by `SetUnit`, returned by `GetUnit`.
     pub unit_guid: Option<String>,
+    /// The StatusBar `{Name}StatusBar`, found when the tooltip was made (Classic clients).
+    pub health_bar_id: Option<u64>,
+    /// GUID of the unit that the bar follows, from `SetUnit` to the next clear.
+    pub health_bar_guid: Option<String>,
     /// Custom line spacing set by `SetCustomLineSpacing` (default: 2px).
     pub line_spacing: Option<f32>,
     /// Widget IDs for left-side FontString children (`{Name}TextLeft{N}`).
@@ -511,6 +515,8 @@ const EMPTY_TOOLTIP_DATA: TooltipData = TooltipData {
     unit_token: None,
     unit_name: None,
     unit_guid: None,
+    health_bar_id: None,
+    health_bar_guid: None,
     line_spacing: None,
     left_line_ids: Vec::new(),
     right_line_ids: Vec::new(),

@@ -298,6 +298,15 @@ impl WowLuaEnv {
         self.fire_event_with_args("UNIT_AURA", &[unit, info])
     }
 
+    /// The health of `unit` changed: the tooltips that show it, then `UNIT_HEALTH`.
+    pub fn announce_unit_health(&self, unit: &str) -> Result<()> {
+        super::frame::methods::widgets::update_health_bars(
+            self.lua.borrow_mut().state_mut(),
+            unit,
+        )?;
+        self.fire_event_with_args("UNIT_HEALTH", &[self.lua_string(unit)])
+    }
+
     /// Fire an event with arguments to all registered frames.
     pub fn fire_event_with_args(&self, event: &str, args: &[Val]) -> Result<()> {
         let saved_top = {

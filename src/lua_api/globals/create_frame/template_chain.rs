@@ -18,6 +18,7 @@ use super::helpers::{
     resolve_global_path,
 };
 use crate::loader::stack_taint::with_source;
+use crate::lua_api::frame::methods::widgets::find_health_bar;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
 };
@@ -167,6 +168,7 @@ fn apply_runtime_template_chain_impl(
     let chain = crate::xml::get_template_chain(inherits);
     if chain.is_empty() {
         apply_runtime_template_overrides(state, frame_id, overrides)?;
+        find_health_bar(&mut *borrow_state_mut(state)?, frame_id);
         return apply_options_hidden(state, frame_id, overrides);
     }
     let state_rc = sim_state_rc(state)?;
@@ -471,6 +473,7 @@ fn finalize_template_frame(
     }
     repair_template_frame_aliases(state, frame_id)?;
     reindex_runtime_template_anchors(state, frame_id)?;
+    find_health_bar(&mut *borrow_state_mut(state)?, frame_id);
     if fire_on_load {
         runtime::fire_frame_on_load_reporting_errors(state, frame_id)?;
         if !dispatches_initial_show_separately(overrides) {

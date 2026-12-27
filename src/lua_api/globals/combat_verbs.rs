@@ -39,6 +39,7 @@ use crate::c_api::item_spell::item_cast::cooldown_error;
 use crate::c_api::mount_summon;
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
+use crate::lua_api::frame::methods::widgets::update_health_bars;
 use crate::lua_api::game_data::{
     self, CastItem, CastRequest, CastTargetSnapshot, CastingState, SpellEffectResult,
     SpellTargetType,
@@ -727,6 +728,7 @@ fn dispatch_instant_spell_effect(
     };
     match game_data::apply_spell_to_state(&app_data.sim_state, spell_id, recipient) {
         Some(SpellEffectResult::UnitHealthChanged(unit_id)) => {
+            update_health_bars(state, &unit_id)?;
             let unit = create_string(state, &unit_id);
             fire_named_event_state(state, "UNIT_HEALTH", &[unit]);
         }

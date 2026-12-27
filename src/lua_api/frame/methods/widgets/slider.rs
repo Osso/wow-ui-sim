@@ -274,6 +274,17 @@ pub(super) fn shared_set_value(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Zero to `maximum`, then the value, as the client sets the health bar of a unit tooltip.
+pub(super) fn set_statusbar_health(
+    state: &mut LuaState,
+    id: u64,
+    health: f64,
+    maximum: f64,
+) -> LuaResult<()> {
+    commit_widget_range(state, id, 0.0, maximum)?;
+    set_statusbar_value(state, id, health, false)
+}
+
 fn set_statusbar_value(
     state: &mut LuaState,
     id: u64,

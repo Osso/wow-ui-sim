@@ -115,7 +115,7 @@ pub(super) fn unit_tooltip_info(state: &LuaState, unit: &str) -> Option<UnitTool
     }
 }
 
-fn unit_guid(state: &LuaState, unit: &str) -> Option<String> {
+pub(crate) fn unit_guid(state: &LuaState, unit: &str) -> Option<String> {
     let sim = borrow_state(state).ok()?;
     match canonical_unit(&sim, unit) {
         "player" => Some(SEEDED_LOCAL_CHARACTER_GUID.to_string()),

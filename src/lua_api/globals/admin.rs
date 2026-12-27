@@ -2049,6 +2049,7 @@ pub(super) fn dispatch_health_events(
     unit: &str,
     max_changed: bool,
 ) -> LuaResult<()> {
+    crate::lua_api::frame::methods::widgets::update_health_bars(state, unit)?;
     let unit = crate::lua_api::methods::create_string(state, unit);
     let events = ["UNIT_HEALTH", "UNIT_MAXHEALTH"];
     dispatch_events_with(state, &events[..1 + usize::from(max_changed)], &[unit])

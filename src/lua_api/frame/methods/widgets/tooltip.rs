@@ -4,6 +4,7 @@ mod attachments;
 mod content;
 #[cfg(classic_client_api)]
 mod engraving;
+mod health_bar;
 mod line_data;
 mod line_frames;
 mod merchant_loot;
@@ -26,6 +27,7 @@ pub(crate) mod text_markup;
 #[cfg(not(modern_retail_api))]
 mod tracking;
 pub(crate) use attachments::release_tooltip_attachments;
+pub(crate) use health_bar::{find_health_bar, update_health_bars};
 pub(crate) use line_data::{set_line_secret_origin, sync_tooltip_title};
 pub(crate) use owner::clear_tooltip_for_hide;
 pub(crate) use sizing::{
