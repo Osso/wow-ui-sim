@@ -1,4 +1,4 @@
-//! The error texts of the number arguments (clean room answer 348; spec number-argument-errors).
+//! The error texts of the number arguments (clean room answers 348 and 350; spec number-argument-errors).
 //! `number_ids` has the int32 reader, `resistance_percent` the float reader and
 //! `tooltip_azerite_essence` the enum reader.
 #![cfg(modern_retail_api)]
@@ -53,5 +53,48 @@ fn a_secret_value_gives_the_secret_reason_before_the_number_test() {
             rejects(value, usage .. ". Secret values are only allowed during untainted "
                 .. "execution for this argument.")
         end
+    "#);
+}
+
+/// Clean room answer 350, part 6.
+#[test]
+fn a_plain_spell_id_accepts_a_secret_value_from_an_untainted_caller_only() {
+    run(r#"
+        local secret = secretwrap(430)
+        assert(pcall(C_Spell.IsSelfBuff, secret))
+        debug.setstacktaint("Addon")
+        local ok, message = pcall(C_Spell.IsSelfBuff, secret)
+        assert(not ok and message == "bad argument #1 to 'IsSelfBuff' (Usage: local hasSelfEffectsOnly"
+            .. " = C_Spell.IsSelfBuff(spellID). Secret values are only allowed during untainted "
+            .. "execution for this argument.)", message)
+    "#);
+}
+
+/// Clean room answer 350, part 4: the argument number is the position on the stack of the client.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn an_import_entry_names_its_bad_field() {
+    run(r#"
+        local usage = "Usage: local success, importError = "
+            .. "C_ClassTalents.ImportLoadout(configID, entries, name [, importString]))"
+        local range = "outside of expected range -2147483648 to 2147483647 - "
+        local function fails(text, entry, ...)
+            local ok, message = pcall(C_ClassTalents.ImportLoadout, 1, entry, "Name", ...)
+            assert(not ok and message == "bad argument #" .. text .. usage, message)
+        end
+        local function entry(field, value)
+            local row = {nodeID = 1, ranksGranted = 0, ranksPurchased = 1, selectionEntryID = 2}
+            row[field] = value
+            return {row}
+        end
+        for _, field in ipairs({"nodeID", "ranksGranted", "ranksPurchased", "selectionEntryID"}) do
+            local start = " to 'ImportLoadout' (Current Field: [" .. field .. "], "
+            fails("5" .. start .. range, entry(field, "abc"))
+            fails("6" .. start .. range, entry(field, 2147483648), "text")
+            fails("5" .. start, entry(field, nil))
+            assert(pcall(C_ClassTalents.ImportLoadout, 1, entry(field, -1), "Name"))
+        end
+        fails("4 to 'ImportLoadout' (", {7})
+        fails("2 to 'ImportLoadout' (", 7)
     "#);
 }

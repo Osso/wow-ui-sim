@@ -3,6 +3,7 @@
 use crate::c_api::azerite_essence_spell_selector::{
     AzeriteEssenceSpellSelector, spell_for_selector,
 };
+use crate::c_api::number_argument::read_enum_number;
 use crate::c_api::tooltip_azerite_catalog_data::{
     AZERITE_ESSENCE_POWERS, AZERITE_ESSENCES, AzeriteEssenceCatalogRecord,
     AzeriteEssencePowerRecord,
@@ -96,9 +97,9 @@ fn build_essence_tooltip(
 }
 
 fn produce_azerite_essence_slot_tooltip(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = tooltip_getter_args::round7_signed(state, 1, ESSENCE_SLOT_USAGE)? as u8;
+    // Answer 350: only the low byte counts, and a value outside the enum gives the usage alone.
+    let slot = read_enum_number(state, 1, ESSENCE_SLOT_USAGE)? as u8;
     if slot > MAX_ESSENCE_SLOT {
-        // Answer 348: an enum value outside the enum gives the usage alone.
         return Err(super::helpers::bad_argument(
             1,
             "GetAzeriteEssenceSlot",

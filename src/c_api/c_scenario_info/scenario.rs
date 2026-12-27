@@ -83,8 +83,13 @@ fn get_step_info(state: &mut LuaState) -> LuaResult<u32> {
     let asked = step_argument(state);
     let step = {
         let sim = borrow_state(state)?;
-        asked_step(&sim.scenario, asked)
-            .map(|step| (step.clone(), step_flags(&sim, step), current_spells(&sim)))
+        asked_step(&sim.scenario, asked).map(|step| {
+            (
+                step.clone(),
+                step_flags(&sim, step, true),
+                current_spells(&sim),
+            )
+        })
     };
     match step {
         Some((step, flags, spells)) => push_step(state, &step, flags, &spells),

@@ -291,14 +291,14 @@ fn the_criteria_flag_has_an_event_only_on_a_change() {
     }
 }
 
-/// Clean room answer 349, part 2.
+/// Clean room answers 349, part 2, and 350, part 11: the argument is ignored.
 #[test]
 fn the_scenario_record_has_the_stage_of_get_info() {
     let env = scenario_env();
     env.exec(
         r#"
-        function CheckRecord(stage, stages, complete, ...)
-            local info = C_ScenarioInfo.GetScenarioInfo(...)
+        function CheckRecord(stage, stages, complete)
+            local info = C_ScenarioInfo.GetScenarioInfo(702)
             assert(info.currentStage == stage, info.currentStage)
             assert(info.numStages == stages, info.numStages)
             assert(info.isComplete == complete)
@@ -317,13 +317,52 @@ fn the_scenario_record_has_the_stage_of_get_info() {
         "assert(select(2, C_Scenario.GetInfo()) == 2 and select(3, C_Scenario.GetInfo()) == 0)",
     )
     .unwrap();
-    // Mists has no argument.
-    let asked = if cfg!(feature = "client-mists") {
-        "CheckRecord(2, 0, true, 702)"
-    } else {
-        "CheckRecord(1, 2, true, 702) CheckRecord(1, 2, true, '702')"
-    };
-    env.exec(asked).unwrap();
     env.state().borrow_mut().scenario.current_step = 999;
     env.exec("CheckRecord(0, 0, true)").unwrap();
+}
+
+/// Clean room answer 350, part 11.
+#[test]
+fn a_bonus_step_without_a_server_entry_is_shown_by_get_step_info_only() {
+    let env = scenario_env();
+    env.exec("SetStep(1, 48)").unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.scenario.steps.extend([4, 5, 6].map(bonus_step));
+        sim.scenario_presentation.shown_bonus_steps = [(1, true), (5, true), (6, false)].into();
+    }
+    env.exec(
+        r#"
+        for stepID, expected in pairs({
+            [1] = { false, false }, [4] = { true, false }, [5] = { true, true }, [6] = { false, false },
+        }) do
+            local record = C_ScenarioInfo.GetScenarioStepInfo(stepID)
+            assert(select(7, C_Scenario.GetStepInfo(stepID)) == expected[1], stepID)
+            assert(record.shouldShowBonusObjective == expected[2], stepID)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_step_record_reads_a_signed_step_id() {
+    let env = scenario_env();
+    env.exec(
+        r#"
+        SetStep(1, 48) SetStep(2, 48)
+        local query = C_ScenarioInfo.GetScenarioStepInfo
+        assert(query().stepID == 2 and query(nil).stepID == 2 and query("1.7").stepID == 1)
+        assert(query().rewardQuestID == 0)
+        assert(select('#', query(999)) == 0 and select('#', query(-1)) == 0)
+        assert(select(11, C_Scenario.GetStepInfo(999)) == nil)
+        for _, value in ipairs({ {}, "abc", true, 2147483648 }) do
+            local ok, message = pcall(query, value)
+            assert(not ok and message == "bad argument #1 to 'GetScenarioStepInfo' ("
+                .. "outside of expected range -2147483648 to 2147483647 - Usage: local scenarioStepInfo"
+                .. " = C_ScenarioInfo.GetScenarioStepInfo([scenarioStepID]))", message)
+        end
+        "#,
+    )
+    .unwrap();
 }

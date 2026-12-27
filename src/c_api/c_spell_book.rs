@@ -1203,7 +1203,7 @@ fn c_spell_book_find_spell_override_by_id(state: &mut LuaState) -> LuaResult<u32
     let spell_id = read_untainted_signed32_argument(
         state,
         1,
-        "C_SpellBook.FindSpellOverrideByID",
+        "FindSpellOverrideByID",
         FIND_SPELL_OVERRIDE_USAGE,
     )?;
     // R88m.4: no override link preserves the parsed ID, then Spell membership
@@ -1227,7 +1227,7 @@ fn c_spell_book_find_flyout_slot_by_spell_id(state: &mut LuaState) -> LuaResult<
     let _spell_id = read_untainted_signed32_argument(
         state,
         1,
-        "C_SpellBook.FindFlyoutSlotBySpellID",
+        "FindFlyoutSlotBySpellID",
         FIND_FLYOUT_SLOT_USAGE,
     )?;
     // The simulator has no flyout-candidate list or flyout-kind book rows.
@@ -1237,12 +1237,8 @@ fn c_spell_book_find_flyout_slot_by_spell_id(state: &mut LuaState) -> LuaResult<
 }
 
 fn c_spell_book_find_base_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "C_SpellBook.FindBaseSpellByID",
-        FIND_BASE_SPELL_USAGE,
-    )?;
+    let spell_id =
+        read_untainted_signed32_argument(state, 1, "FindBaseSpellByID", FIND_BASE_SPELL_USAGE)?;
     // R88m.4: the no-link path retains the input before the final record test. The separate
     // C_Spell BaseSpellRelationships fixture is not evidence for this resolver.
     let base = overridden_spell(&*borrow_state(state)?, spell_id as u32);

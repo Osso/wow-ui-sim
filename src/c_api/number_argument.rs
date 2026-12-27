@@ -1,8 +1,8 @@
 //! The number readers of the client API and their error texts.
 //!
-//! VERIFIED on Retail, PTR, Forever and Mists (clean room answer 348): a bad number, a table, a
-//! boolean, a function and a text that is no number give `<reason> - <usage>`. nil gives the usage
-//! alone. A secret value gives `<usage>. <secret reason>`, before the number test.
+//! VERIFIED on Retail, PTR, Forever and Mists (clean room answers 348 and 350): a bad number, a
+//! table, a boolean, a function and a text that is no number give `<reason> - <usage>`. nil gives
+//! the usage alone. A secret value gives `<usage>. <secret reason>`, before the number test.
 //! Contract: `docs/specs/number-argument-errors.md`.
 
 use super::helpers::{bad_argument, require_untainted_value};
@@ -99,6 +99,30 @@ pub(crate) fn read_usage_number(
     usage: &str,
 ) -> LuaResult<f64> {
     read_number(state, index, usage_function(usage), kind, usage)
+}
+
+/// The integer of enum argument `index`; the caller tests that it is a value of the enum. nil
+/// gives the usage alone. Another value that is no number is 0 (VERIFIED on Retail, INFERRED on
+/// the other clients; answer 350). The form of the number in the overflow text is INFERRED.
+pub(crate) fn read_enum_number(state: &LuaState, index: i32, usage: &str) -> LuaResult<i32> {
+    let (value, _) = require_untainted_value(state, index, usage)
+        .map_err(|reason| bad_argument(index, usage_function(usage), &reason))?;
+    if value.is_nil() {
+        return Err(bad_argument(index, usage_function(usage), usage));
+    }
+    let number = coerce_number(state, value).unwrap_or(0.0);
+    if !NumberKind::Int32.range().contains(&number.trunc()) {
+        let number = Val::Num(number);
+        return Err(rilua::runtime_error(format!(
+            "integer overflow attempting to store {number}"
+        )));
+    }
+    Ok(number as i32)
+}
+
+/// The number of arguments. Call it before anything goes on the stack.
+pub(crate) fn passed_arguments(state: &LuaState) -> i32 {
+    state.top.saturating_sub(state.base) as i32
 }
 
 /// `GetItem` of `Usage: local data = C_TooltipInfo.GetItem(slot)`.

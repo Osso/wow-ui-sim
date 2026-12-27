@@ -9,21 +9,46 @@ fn configured_env() -> WowLuaEnv {
         let state = env.state();
         let mut sim = state.borrow_mut();
         let model = &mut sim.talents.forever.group_currency;
-        model.group_trees.extend([(10, 500), (20, 500), (30, 600), (40, 500)]);
+        model
+            .group_trees
+            .extend([(10, 500), (20, 500), (30, 600), (40, 500)]);
         model.node_groups.insert(100, vec![10, 20, 999]);
         model.node_groups.insert(101, vec![20]);
         model.node_groups.insert(102, vec![30]);
         model.tree_currencies.insert(500, vec![80, 70]);
         let mut config = ConfigCurrencyInputs {
-            nodes: vec![RankedNode { node_id: 100, rank: 1 }, RankedNode { node_id: 101, rank: 2 }, RankedNode { node_id: 102, rank: 0 }],
+            nodes: vec![
+                RankedNode {
+                    node_id: 100,
+                    rank: 1,
+                },
+                RankedNode {
+                    node_id: 101,
+                    rank: 2,
+                },
+                RankedNode {
+                    node_id: 102,
+                    rank: 0,
+                },
+            ],
             accumulator_order: vec![20, 10],
             ..Default::default()
         };
         for (group, currency, quantity, max_quantity, spent) in [
-            (20, 80, -4, Some(10), 14), (20, 70, 2, None, 9),
-            (10, 80, 8, Some(10), 2), (10, 70, 3, None, 1),
+            (20, 80, -4, Some(10), 14),
+            (20, 70, 2, None, 9),
+            (10, 80, 8, Some(10), 2),
+            (10, 70, 3, None, 1),
         ] {
-            config.amounts.insert((group, currency), CurrencyAmounts { quantity, max_quantity, spent, spent_in_tree: None });
+            config.amounts.insert(
+                (group, currency),
+                CurrencyAmounts {
+                    quantity,
+                    max_quantity,
+                    spent,
+                    spent_in_tree: None,
+                },
+            );
         }
         let mut other = config.clone();
         other.accumulator_order = vec![10, 20];
@@ -57,11 +82,20 @@ fn group_currency_projects_selected_config_nodes_and_provider_order() {
     {
         let state = env.state();
         let mut sim = state.borrow_mut();
-        for node in &mut sim.talents.forever.group_currency.configs.get_mut(&7).unwrap().nodes {
+        for node in &mut sim
+            .talents
+            .forever
+            .group_currency
+            .configs
+            .get_mut(&7)
+            .unwrap()
+            .nodes
+        {
             node.rank = 0;
         }
     }
-    env.exec("assert(#C_Traits.GetGroupCurrencyInfo(7, {10,20}) == 0)").unwrap();
+    env.exec("assert(#C_Traits.GetGroupCurrencyInfo(7, {10,20}) == 0)")
+        .unwrap();
 }
 
 #[test]
@@ -76,7 +110,13 @@ fn group_currency_empty_cases_do_not_fabricate_group_rows() {
         assert(#C_Traits.GetGroupCurrencyInfo(7, {30}) == 0, 'rank zero cannot create an accumulator')
         assert(#C_Traits.GetGroupCurrencyInfo(7, {10,999}) == 1, 'unknown IDs do not invalidate known groups')
     "#).unwrap();
-    env.state().borrow_mut().talents.forever.group_currency.tree_currencies.insert(500, vec![]);
+    env.state()
+        .borrow_mut()
+        .talents
+        .forever
+        .group_currency
+        .tree_currencies
+        .insert(500, vec![]);
     env.exec("local rows=C_Traits.GetGroupCurrencyInfo(7,{10}); assert(#rows==1 and type(rows[1].currencyInfos)=='table' and #rows[1].currencyInfos==0)").unwrap();
 }
 
@@ -84,26 +124,74 @@ fn group_currency_empty_cases_do_not_fabricate_group_rows() {
 fn group_currency_requires_full_argument_array_before_missing_state_lookup() {
     let env = WowLuaEnv::new().unwrap();
     for call in [
-        "C_Traits.GetGroupCurrencyInfo()", "C_Traits.GetGroupCurrencyInfo(nil, {})",
-        "C_Traits.GetGroupCurrencyInfo(99)", "C_Traits.GetGroupCurrencyInfo(99, nil)",
-        "C_Traits.GetGroupCurrencyInfo(99, '10')", "C_Traits.GetGroupCurrencyInfo(99, {10,false})",
-        "C_Traits.GetGroupCurrencyInfo('no', {})", "C_Traits.GetGroupCurrencyInfo(2147483648, {})",
+        "C_Traits.GetGroupCurrencyInfo()",
+        "C_Traits.GetGroupCurrencyInfo(nil, {})",
+        "C_Traits.GetGroupCurrencyInfo(99)",
+        "C_Traits.GetGroupCurrencyInfo(99, nil)",
+        "C_Traits.GetGroupCurrencyInfo(99, '10')",
+        "C_Traits.GetGroupCurrencyInfo(99, {10,false})",
+        "C_Traits.GetGroupCurrencyInfo('no', {})",
+        "C_Traits.GetGroupCurrencyInfo(2147483648, {})",
         "C_Traits.GetGroupCurrencyInfo(99, {-2147483649})",
     ] {
-        let error = env.exec(call).expect_err("required native selectors").to_string();
+        let error = env
+            .exec(call)
+            .expect_err("required native selectors")
+            .to_string();
         assert!(error.contains("Usage: local groupCurrencyInfos = C_Traits.GetGroupCurrencyInfo(configID, groupIDs)"), "{error}");
     }
-    env.exec("assert(#C_Traits.GetGroupCurrencyInfo('-2147483648', {'2147483647'}) == 0)").unwrap();
+    env.exec("assert(#C_Traits.GetGroupCurrencyInfo('-2147483648', {'2147483647'}) == 0)")
+        .unwrap();
+    env.exec(r#"
+        local usage = "Usage: local groupCurrencyInfos = C_Traits.GetGroupCurrencyInfo(configID, groupIDs))"
+        local range = "outside of expected range -2147483648 to 2147483647 - "
+        for index, case in ipairs({ {2, "", 7}, {2, "", 7, "10"}, {3, range, 7, {{}}}, {3, range, 7, {10, "abc"}},
+            {4, range, 7, {{}}, 1} }) do
+            local ok, message = pcall(C_Traits.GetGroupCurrencyInfo, unpack(case, 3))
+            assert(not ok and message == "bad argument #" .. case[1] .. " to 'GetGroupCurrencyInfo' ("
+                .. case[2] .. usage, index .. ": " .. message)
+        end
+    "#).unwrap();
 }
 
 #[test]
 fn group_currency_missing_populated_sources_stay_named_unknowns() {
     let env = configured_env();
-    env.state().borrow_mut().talents.forever.group_currency.configs.get_mut(&7).unwrap().amounts.remove(&(20,80));
-    let error = env.exec("C_Traits.GetGroupCurrencyInfo(7,{20})").expect_err("unknown resolved native cost input").to_string();
-    assert!(error.contains("UNKNOWN GetGroupCurrencyInfo resolved cost/holdings input"), "{error}");
+    env.state()
+        .borrow_mut()
+        .talents
+        .forever
+        .group_currency
+        .configs
+        .get_mut(&7)
+        .unwrap()
+        .amounts
+        .remove(&(20, 80));
+    let error = env
+        .exec("C_Traits.GetGroupCurrencyInfo(7,{20})")
+        .expect_err("unknown resolved native cost input")
+        .to_string();
+    assert!(
+        error.contains("UNKNOWN GetGroupCurrencyInfo resolved cost/holdings input"),
+        "{error}"
+    );
     let env = configured_env();
-    env.state().borrow_mut().talents.forever.group_currency.configs.get_mut(&7).unwrap().accumulator_order.clear();
-    let error = env.exec("C_Traits.GetGroupCurrencyInfo(7,{20})").expect_err("unknown native bucket order").to_string();
-    assert!(error.contains("UNKNOWN GetGroupCurrencyInfo accumulator traversal order"), "{error}");
+    env.state()
+        .borrow_mut()
+        .talents
+        .forever
+        .group_currency
+        .configs
+        .get_mut(&7)
+        .unwrap()
+        .accumulator_order
+        .clear();
+    let error = env
+        .exec("C_Traits.GetGroupCurrencyInfo(7,{20})")
+        .expect_err("unknown native bucket order")
+        .to_string();
+    assert!(
+        error.contains("UNKNOWN GetGroupCurrencyInfo accumulator traversal order"),
+        "{error}"
+    );
 }

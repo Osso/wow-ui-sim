@@ -1,11 +1,11 @@
 //! The scenario and step records that `C_Scenario` and `C_ScenarioInfo` share.
 //!
-//! VERIFIED unless marked (clean room answers 347, part 1, and 349).
+//! VERIFIED unless marked (clean room answers 347, part 1, 349 and 350).
 //! Contract: `docs/specs/scenario-presentation.md`.
 
 use crate::c_api::challenge_run::step_failed;
 use crate::c_api::helpers::set_table_array;
-use crate::client_profile::ACTIVE;
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
 use crate::lua_api::state::{ScenarioState, ScenarioStep, SimState};
@@ -16,25 +16,26 @@ use rilua::{LuaResult, Val};
 
 /// The area name when the scenario has no area record.
 const NO_AREA_NAME: &str = "UNKNOWN";
+const STEP_INFO_USAGE: &str =
+    "Usage: local scenarioStepInfo = C_ScenarioInfo.GetScenarioStepInfo([scenarioStepID])";
 
-/// `C_ScenarioInfo.GetScenarioInfo([stepID])`; no values outside a scenario.
+/// `C_ScenarioInfo.GetScenarioInfo()`; no values outside a scenario. It ignores its argument.
 pub(crate) fn get_scenario_info(state: &mut LuaState) -> LuaResult<u32> {
     let (scenario, area) = {
         let sim = borrow_state(state)?;
         (sim.scenario.clone(), area_name(&sim).to_owned())
     };
-    let stage = scenario.in_scenario.then(|| asked_stage(state, &scenario));
-    let Some([current_stage, stages]) = stage.flatten() else {
+    if !scenario.in_scenario {
         return Ok(0);
-    };
+    }
     let table = create_table(state);
     state.push(table);
     set_text(state, table, "name", &scenario.name);
     set_text(state, table, "area", &area);
     set_text(state, table, "uiTextureKit", &scenario.texture_kit);
     for (key, value) in [
-        ("currentStage", current_stage),
-        ("numStages", stages),
+        ("currentStage", scenario.current_stage()),
+        ("numStages", scenario.open_stages()),
         ("flags", scenario.flags),
         ("xp", scenario.xp),
         ("money", scenario.money),
@@ -48,25 +49,22 @@ pub(crate) fn get_scenario_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// The stage and the number of stages. A step ID gives its own stage and the full number, also
-/// in a complete scenario; Mists has no such argument. INFERRED: an unknown step has no record.
-fn asked_stage(state: &LuaState, scenario: &ScenarioState) -> Option<[i32; 2]> {
-    let asked = ACTIVE.shares_retail_12_api().then(|| step_argument(state));
-    let Some(step_id) = asked.flatten() else {
-        return Some([scenario.current_stage(), scenario.open_stages()]);
-    };
-    step_by_id(scenario, step_id)?;
-    Some([scenario.stage_of(step_id), scenario.num_steps])
-}
-
 /// `C_ScenarioInfo.GetScenarioStepInfo([stepID])`; no values without the step.
-/// INFERRED: the fields have the values of `C_Scenario.GetStepInfo`.
 pub(crate) fn get_scenario_step_info(state: &mut LuaState) -> LuaResult<u32> {
-    let asked = step_argument(state);
+    let asked = match stack_val(state, 1) {
+        Val::Nil => None,
+        _ => Some(read_usage_number(state, 1, NumberKind::Int32, STEP_INFO_USAGE)?.trunc() as i32),
+    };
     let step = {
         let sim = borrow_state(state)?;
         let step = asked_step(&sim.scenario, asked).filter(|_| sim.scenario.in_scenario);
-        step.map(|step| (step.clone(), step_flags(&sim, step), current_spells(&sim)))
+        step.map(|step| {
+            (
+                step.clone(),
+                step_flags(&sim, step, false),
+                current_spells(&sim),
+            )
+        })
     };
     let Some((step, flags, spells)) = step else {
         return Ok(0);
@@ -125,17 +123,23 @@ pub(super) fn area_name(sim: &SimState) -> &str {
 }
 
 /// Failed, bonus step, for the current step only, shows the bonus objective. The last two are
-/// false for a step that is not a bonus step. The state has no server list of hidden bonus
-/// steps, thus the last value is that of the others.
-pub(super) fn step_flags(sim: &SimState, step: &ScenarioStep) -> [bool; 4] {
+/// false for a step that is not a bonus step. The last one is the server entry of the step, or
+/// `shown_without_entry`, which is different in the two functions.
+pub(super) fn step_flags(
+    sim: &SimState,
+    step: &ScenarioStep,
+    shown_without_entry: bool,
+) -> [bool; 4] {
     let bonus = step.is_bonus_step;
+    let entries = &sim.scenario_presentation.shown_bonus_steps;
+    let shown = entries.get(&step.step_id).copied();
     let related = related_step(sim, step.step_id);
     let for_current = current_step(&sim.scenario).is_some_and(|step| step.step_id == related);
     [
         step_failed(sim, step.step_id),
         bonus,
         bonus && for_current,
-        bonus,
+        bonus && shown.unwrap_or(shown_without_entry),
     ]
 }
 

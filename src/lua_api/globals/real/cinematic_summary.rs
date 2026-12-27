@@ -1,6 +1,7 @@
 //! VERIFIED: pr46-49-decomp-answers.md R88ap part A §1 (Retail 12.1.5).
 //! UNKNOWN: other start/finish effects and emitted events; none are invented.
 
+use super::classic_cinematic::read_start_arguments;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::table_set_rust_fn_static;
 mod inputs;
@@ -15,11 +16,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn started(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some((kind, id)) = inputs::start_input(state) {
-        if [0.0, 1.0, 2.0, 3.0].contains(&kind) {
-            borrow_state_mut(state)?.current_cinematic_id = id;
-        }
-    }
+    let (_, movie_id) = read_start_arguments(state)?;
+    // A negative ID has no movie row, as its unsigned form.
+    borrow_state_mut(state)?.current_cinematic_id = movie_id as u32;
     Ok(0)
 }
 

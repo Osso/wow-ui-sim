@@ -234,6 +234,8 @@ pub struct ScenarioPresentation {
     pub area_name: Option<String>,
     /// The step that a bonus step belongs to; an absent step applies to all steps.
     pub related_steps: std::collections::BTreeMap<i32, i32>,
+    /// The server entry of a bonus step: whether the tracker shows its objective.
+    pub shown_bonus_steps: std::collections::BTreeMap<i32, bool>,
     pub step_spells: std::collections::BTreeMap<i32, Vec<u32>>,
     pub map_pois: std::collections::BTreeMap<i32, ScenarioMapPois>,
 }

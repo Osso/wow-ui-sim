@@ -1,14 +1,14 @@
 //! Supplied loot and buyback tooltip lookups.
 //!
 //! Retail and PTR TooltipInfoDocumentation.lua:172,554 declare these getters.
-use crate::c_api::tooltip_getter_args::one_based_index;
+use crate::c_api::tooltip_getter_args::{one_based_index, round7_signed};
 use crate::lua_api::globals::currency_data;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     tooltip_for_currency, tooltip_for_item_context, tooltip_for_item_context_with_sell_price,
 };
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::LootSlot;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 
@@ -22,7 +22,11 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 
 /// WM97 DQ7: select the current roll by signed ID and submit its stored descriptor.
 fn get_loot_roll_item(state: &mut LuaState) -> LuaResult<u32> {
-    let roll_id = i32::from_stack(state, 1)?;
+    let roll_id = round7_signed(
+        state,
+        1,
+        "Usage: local data = C_TooltipInfo.GetLootRollItem(id)",
+    )?;
     let descriptor = {
         let model = borrow_state(state)?;
         model

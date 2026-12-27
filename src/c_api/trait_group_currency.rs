@@ -1,13 +1,15 @@
 //! WM102 group selection with explicitly supplied, already-resolved currency inputs.
 use std::collections::{HashMap, HashSet};
 
-use super::number_argument::{NumberKind, checked_number, read_usage_number};
+use super::helpers::bad_argument;
+use super::number_argument::{NumberKind, checked_number, passed_arguments, read_usage_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_table, table_set, table_set_num};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+const FUNCTION: &str = "GetGroupCurrencyInfo";
 const USAGE: &str =
     "Usage: local groupCurrencyInfos = C_Traits.GetGroupCurrencyInfo(configID, groupIDs)";
 
@@ -66,24 +68,26 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 fn read_group_ids(state: &LuaState) -> LuaResult<Vec<i32>> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
     let Val::Table(table_ref) = value else {
-        return Err(rilua::runtime_error(USAGE));
+        return Err(bad_argument(2, FUNCTION, USAGE));
     };
+    let element_argument = passed_arguments(state) + 1;
     let groups = state
         .gc
         .tables
         .get(table_ref)
         .ok_or_else(|| rilua::runtime_error("GetGroupCurrencyInfo: invalid group array"))?;
     (1..=groups.len(&state.gc.string_arena))
-        .map(|index| read_group_id(state, groups.get_int(index as i64)))
+        .map(|index| read_group_id(state, groups.get_int(index as i64), element_argument))
         .collect()
 }
 
-/// INFERRED: an element has the text of a number argument.
-fn read_group_id(state: &LuaState, value: Val) -> LuaResult<i32> {
+/// An element has the text of the signed reader (VERIFIED on PTR and Forever, answer 350). Its
+/// argument number is the one after the passed arguments (INFERRED).
+fn read_group_id(state: &LuaState, value: Val, argument: i32) -> LuaResult<i32> {
     let value = rilua::table_security::unwrap_secret(state, value)?;
     checked_number(state, value, NumberKind::Int32, USAGE)
         .map(|number| number.trunc() as i32)
-        .map_err(rilua::runtime_error)
+        .map_err(|reason| bad_argument(argument, FUNCTION, &reason))
 }
 
 /// INFERRED WM102 public seam: native empty output publishes one empty array.

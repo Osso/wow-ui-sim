@@ -2,7 +2,7 @@
 
 `C_Scenario` has nine functions and one contract on Retail, PTR, Forever and Mists. Wrath, Era and Anniversary have no scenario model: only shared Classic files name the functions there, and a temporary default answers them.
 
-**VERIFIED** unless marked: clean room answers 347, part 1, and 349 (Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707, Mists 5.5.4.70631). It replaces the older profile-specific results, among them `nil` rewards on Retail and the `evergreen-scenario` texture kit on PTR.
+**VERIFIED** unless marked: clean room answers 347, part 1, 349 and 350 (Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707, Mists 5.5.4.70631). It replaces the older profile-specific results, among them `nil` rewards on Retail and the `evergreen-scenario` texture kit on PTR.
 
 ## What it must do
 
@@ -10,11 +10,10 @@
 - [ ] INFERRED: the stages are the steps but the bonus steps, in the order of their IDs. The scenario is complete when all of them are.
 - [ ] `GetStepInfo([stepID])` has 12 results: title, description, number of criteria, failed, bonus step, for the current step only, shows the bonus objective, number of spells, spells, weighted progress, reward quest ID (0 if none), widget set ID. A step ID follows the number rule of Lua: `"5"` and `"0x5"` are numbers and a fraction is cut. An argument that is not a number (nil, a boolean, a table, `""`, `"abc"`) is ignored. A step ID is read also outside a scenario. No step or an unknown step: `nil, nil, 0, false, false, false, false, 0, nil, nil, nil, nil`.
 - [ ] A step has failed when one of its criteria has the failed flag. `C_ScenarioInfo.GetScenarioStepInfo().stepFailed` has the same value.
-- [ ] Results 5 to 7 are false for a step that is not a bonus step. Result 6 is true while the related step of the bonus step is the current step.
+- [ ] Results 5 to 7 are false for a step that is not a bonus step. Result 6 is true while the related step of the bonus step is the current step. Result 7 is the server entry of the bonus step (`shown_bonus_steps`); without an entry it is true here and false in `GetScenarioStepInfo`.
 - [ ] The spells are always those of the current step, as an array of `{ spellID, spellName, spellIcon }`; empty if there are none. The name is `""` without a name record, the icon nil without an icon.
-- [ ] `C_ScenarioInfo.GetScenarioInfo([stepID])` has the stage, number of stages and completion of `GetInfo`, and no values outside a scenario. On Retail, PTR and Forever a step ID gives the stage of that step and the full number of stages, also when complete; Mists has no argument. INFERRED: an unknown step ID gives no values, and the other fields are those of `GetInfo`.
-- [ ] `C_ScenarioInfo.GetScenarioStepInfo([stepID]).spells` has rows of `{ spellID, name, icon }`. INFERRED: its other fields are those of `GetStepInfo`.
-- [ ] Open (question 350): the INFERRED fields of the two `C_ScenarioInfo` records, among them `area`, `uiTextureKit`, `rewardQuestID` and the bonus flags, and the result for an unknown step ID. Affected: `tests/scenario_model.rs`, `tests/c_scenario_info_probes.rs`.
+- [ ] `C_ScenarioInfo.GetScenarioInfo()` has the values of `GetInfo`, and no values outside a scenario. It ignores an argument.
+- [ ] `C_ScenarioInfo.GetScenarioStepInfo([stepID])` has the values of `GetStepInfo`, but result 7 as above, and `spells` rows of `{ spellID, name, icon }`. nil is the current step. An unknown step gives no values. A value that is no int32 number is an error (`docs/specs/number-argument-errors.md`).
 - [ ] `TreatScenarioAsDungeon()` is true only in a scenario of type 3, the type of `GetInfo`.
 - [ ] `GetProvingGroundsInfo()` has four numbers: medal index, current wave, last wave, duration; all 0 without a supplied wave. A proving-ground timer starts only with a supplied wave.
 - [ ] `GetBonusSteps([table])` and `GetSupersededObjectives([table])` clear and return the table of the caller, or return a new one; it is empty outside a scenario. A bonus step is in the list only if its related step is 0 or the current step. A pair `{stepID, supersededStepID}` is in the list only while the replaced step is an active bonus step; the related-step rule applies to the replacing step.

@@ -643,3 +643,50 @@ fn cooldown_from_duration_object_keeps_the_end_when_the_start_is_limited() {
     let (start, stored, ..) = cooldown_timing(&env, "EndSetCooldown");
     assert_eq!((start, stored), (0.0, 0.0), "an unset object clears");
 }
+
+/// Clean room answer 350, part 3. INFERRED on Era, Anniversary and Wrath.
+#[test]
+fn a_bad_cooldown_number_has_the_text_of_its_argument() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local cd = CreateFrame("Cooldown", nil, UIParent)
+        local function fails(text, call)
+            local ok, message = pcall(call)
+            assert(not ok and message:sub(-#text) == text, message)
+        end
+        local usage = "Usage: self:SetCooldown(start, duration [, modRate]))"
+        for _, value in ipairs({ {}, "abc", true, 0/0, math.huge }) do
+            fails("bad argument #1 to 'SetCooldown' (" .. usage, function() cd:SetCooldown(value, 1) end)
+            fails("bad argument #3 to 'SetCooldown' (" .. usage, function() cd.SetCooldown(cd, 1, value) end)
+        end
+        fails("bad argument #2 to 'SetCooldown' (" .. usage, function() cd:SetCooldown(1) end)
+        local float = "outside of expected range -3.402823e+38 to 3.402823e+38 - "
+        fails("bad argument #3 to 'SetCooldown' (" .. float .. usage, function() cd:SetCooldown(1, 1, {}) end)
+        fails("bad argument #3 to 'SetCooldown' (must be a finite number - " .. usage,
+            function() cd:SetCooldown(1, 1, 0/0) end)
+        local unix = "Usage: self:SetCooldownUNIX(start, duration [, modRate]))"
+        local uint32 = "outside of expected range 0 to 4294967295 - "
+        for _, value in ipairs({ {}, "abc", 0/0, -1, 4294967296 }) do
+            fails("bad argument #1 to 'SetCooldownUNIX' (" .. uint32 .. unix,
+                function() cd:SetCooldownUNIX(value, 1) end)
+        end
+        fails("bad argument #2 to 'SetCooldownUNIX' (" .. unix, function() cd:SetCooldownUNIX(1) end)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_cooldown_keeps_the_low_32_bits_of_its_milliseconds() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local cd = CreateFrame("Cooldown", nil, UIParent)
+        cd:SetCooldown("12.5", 4304960)
+        local start, duration = cd:GetCooldownTimes()
+        assert(start == 12500 and duration == 9992704, duration)
+        "#,
+    )
+    .unwrap();
+}
