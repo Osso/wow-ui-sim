@@ -522,7 +522,7 @@ fn the_offset_of_add_line_moves_the_left_text() {
         r#"
         local function width(wrap, offset)
             RowSource:ClearLines()
-            RowSource:AddLine("x", 1, 1, 1, wrap, offset)
+            RowSource:AddLine("a text wider than the offset", 1, 1, 1, wrap, offset)
             RowSource:Show()
             return RowSource:GetWidth()
         end
