@@ -396,7 +396,7 @@ fn can_hearth_and_resurrect_from_area(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn get_spell_link_global(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_spell_link_global(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     match item_spell::spell_link_for_id(spell_id) {
         Some(link) => {
