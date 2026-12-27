@@ -18,6 +18,7 @@ settings, see src/spell_description_resolver/amount_text.rs.
 
 import argparse
 import collections
+import contextlib
 import json
 import math
 import re
@@ -26,7 +27,8 @@ from pathlib import Path
 from classic_db2 import SpellText, Tables, arithmetic, number, strip_conditionals
 from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
-from spell_amounts import SpellAmounts, single
+from raw_spell_texts import raw_texts
+from spell_amounts import EXTRA_TICK, POWER_COEFFICIENTS, SpellAmounts, has, single
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -38,13 +40,15 @@ CREATES_ITEM = {"24", "157", "288"}
 # and Mists. INFERRED on the other clients.
 MODERN_CLIENTS = {"retail", "ptr", "wowforever"}
 DEFAULT_PERIODS = {True: 5200, False: 5000}
-# VERIFIED on Retail, INFERRED on PTR: `$s` and `$o` with a spread show the average.
-AVERAGE_CLIENTS = {"retail", "ptr"}
+# VERIFIED (answer 360, c): `$s` and `$o` with a spread show the average. On PTR and Forever a setting selects
+# it, so their texts keep both limits.
+AVERAGE_CLIENTS = {"retail"}
 # VERIFIED on Retail (answer 320): the types whose limits stay exact.
 EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
 AMOUNTS = set("smoSMO")
-POWER_COEFFICIENTS = ("EffectBonusCoefficient", "BonusCoefficientFromAP")
-# An amount that depends on a level: see spell_amounts.py.
+# A token of a raw text that needs the row of an effect: an amount, an amount of an aura or, on Forever, a period.
+RAW_AMOUNT = re.compile(r"\$(\d*)(signw|[smoSMOwWt])(\d{0,2})")
+# An amount that depends on the player or on the item: see spell_amounts.py.
 LEVEL_AMOUNT = r"\$#\d+[smoSMO]"
 MARKED = re.compile(
     rf"\$z|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}|\$\{{(?:[-+*/(). \d]|{LEVEL_AMOUNT})+\}}(?:\.\d)?"
@@ -80,6 +84,7 @@ class EffectText(SpellText):
 
     def __init__(self, tables):
         super().__init__(tables)
+        self.tables = tables
         self.doubts = set()
         self.depth = 0
         self.default_period = DEFAULT_PERIODS[tables.client in MODERN_CLIENTS]
@@ -122,7 +127,9 @@ class EffectText(SpellText):
         return tuple(single(ticks * single(limit)) for limit in points)
 
     def ticks(self, spell, index):
-        return single(self.duration(spell) / self.period(spell, index))
+        """VERIFIED on Forever, INFERRED on Retail, PTR and Mists (answer 355, 3a): an attribute adds one."""
+        extra = self.level_amounts is not None and has(self.misc.get(spell), EXTRA_TICK)
+        return single(self.duration(spell) / self.period(spell, index) + extra)
 
     def value(self, spell, code, index):
         found = super().value(spell, code, index)
@@ -143,7 +150,7 @@ class EffectText(SpellText):
         scales = float(effect.get("Coefficient") or 0) or float(effect["EffectRealPointsPerLevel"])
         if scales and self.level_amounts is None:
             self.doubts.add("amount scales with a level")
-        elif sum(limits) == 0 and any(float(effect.get(name) or 0) for name in POWER_COEFFICIENTS):
+        elif self.level_amounts is None and sum(limits) == 0 and any(float(effect.get(name) or 0) for name in POWER_COEFFICIENTS):
             # INFERRED (rule of this tool): the 0 is only the base. The part of the spell power or the attack power is missing.
             self.doubts.add("amount from the power of the player only")
         return limits
@@ -196,6 +203,28 @@ class EffectText(SpellText):
         except LookupError as error:
             self.doubts.add(str(error))
             return None
+
+    def keep_raw_amounts(self, texts):
+        """The rows for the effects that `texts` name. An effect without a known amount has no row."""
+        letters = collections.defaultdict(set)
+        for spell, text in texts:
+            for other, code, index in RAW_AMOUNT.findall(text):
+                source = int(other or spell)
+                letters[(source, self.amount_place(source, index))].add(code)
+        for (spell, index), codes in letters.items():
+            with contextlib.suppress(LookupError):
+                self.keep_raw_amount(spell, index, codes)
+
+    def keep_raw_amount(self, spell, index, codes):
+        if self.has_no_amount(spell, index):
+            self.level_amounts.keep_effect(spell, index, None, {"ticks": 1 if codes & {"o", "O"} else None})
+        elif (points := self.points(spell, index)) is not None:
+            added = {}
+            if codes & {"o", "O"} and (self.duration(spell) or 0) > 0:
+                added["ticks"] = f"{self.ticks(spell, index):.9g}"
+            if "t" in codes and self.tables.client == "wowforever":
+                added["period"] = f"{self.period(spell, index) / 1000:g}"
+            self.level_amounts.keep_effect(spell, index, points, added)
 
     def amount_text(self, code, low, high):
         """VERIFIED (answers 320, 323): `$s` moves a maximum that is not whole up to the next whole
@@ -330,6 +359,7 @@ def write_client(client, cache):
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
     write_rows(OUTPUT / f"{client}-learn.tsv", learned)
     if text.level_amounts:
+        text.keep_raw_amounts(raw_texts(tables, {row[0] for row in texts}))
         text.level_amounts.write(OUTPUT, [row[2] for row in texts])
     print(client, tables.build, len(texts), "spells,", len(learned), "items", dict(left_out))
     return {
@@ -337,6 +367,7 @@ def write_client(client, cache):
         "source": "https://wago.tools/db2",
         "spells": len(texts),
         "learn items": len(learned),
+        "effects of raw texts": len(text.level_amounts.effect_rows) if text.level_amounts else 0,
         "spells left out": dict(left_out.most_common()),
         "sha256": dict(sorted(tables.used.items())),
         "game tables": text.level_amounts.sources if text.level_amounts else {},

@@ -1,9 +1,9 @@
 //! The marker `$#<row><letter>` of `tools/spell_amounts.py`: an amount that depends on the level of
-//! the player or of the item.
+//! the player or of the item, or on the power of the player.
 
-use super::SimState;
+use super::Reader;
 use super::amount_text::limits_text;
-use crate::spell_amounts::{ItemKind, Levels, amount};
+use crate::spell_amounts::AmountKey;
 
 struct Marker {
     row: u32,
@@ -12,15 +12,7 @@ struct Marker {
 }
 
 /// `text` with its markers replaced: by the text of the amount, and in `${...}` by its number.
-pub(super) fn fill_level_amounts(
-    sim: &SimState,
-    text: &str,
-    item: Option<(u32, ItemKind)>,
-) -> String {
-    let levels = Levels {
-        player: sim.player.level as u32,
-        item,
-    };
+pub(super) fn fill_level_amounts(reader: &Reader, text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     let mut in_expression = false;
@@ -28,7 +20,7 @@ pub(super) fn fill_level_amounts(
         out.push_str(&rest[..place]);
         rest = &rest[place..];
         if let Some(marker) = parse_marker(rest) {
-            out.push_str(&marker_text(sim, &marker, levels, in_expression));
+            out.push_str(&marker_text(reader, &marker, in_expression));
             rest = &rest[marker.length..];
             continue;
         }
@@ -40,19 +32,15 @@ pub(super) fn fill_level_amounts(
     out
 }
 
-fn marker_text(sim: &SimState, marker: &Marker, levels: Levels, in_expression: bool) -> String {
-    let (low, high) = amount(marker.row, levels)
+fn marker_text(reader: &Reader, marker: &Marker, in_expression: bool) -> String {
+    let (low, high) = reader
+        .amount(AmountKey::Number(marker.row), marker.letter)
         .unwrap_or_else(|| panic!("no amount with the number {}", marker.row));
-    let (low, high) = match marker.letter {
-        'm' => (low, low),
-        'M' => (high, high),
-        _ => (low, high),
-    };
     if in_expression {
         // VERIFIED (answers 320, 323): the average, with its sign and its fraction.
         return ((low + high) / 2.0).to_string();
     }
-    limits_text(sim, marker.letter, low, high)
+    limits_text(reader, marker.letter, low, high)
 }
 
 fn parse_marker(text: &str) -> Option<Marker> {

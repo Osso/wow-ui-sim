@@ -24,6 +24,11 @@ CSV_FILES = {
 9,Unknown $77s1 damage.
 10,Radius $a0.
 11,Tenth $s10.
+12,Burns for $s1 and $o1 damage over $d.
+13,Heals for $s1.
+14,Strikes for $s1.
+15,Strikes for $s1.
+16,Strikes for $s1.
 """,
     "SpellDuration": "ID,Duration\n9,60000\n",
     "SpellRadius": "ID,Radius\n",
@@ -32,27 +37,41 @@ CSV_FILES = {
     "SpellLevels": "SpellID\n",
     "ContentTuning": "ID\n",
     "ExpectedStatMod": "ID\n",
-    "SpellMisc": "SpellID,DifficultyID,DurationIndex\n2,0,9\n",
-    "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP
-1,0,0,3,0,2,0,0,0,0,0,0
-1,0,1,3,0,5,0,0,0,0,0,0
-2,0,0,3,0,90,0,0,0,0,0,0
-2,0,3,3,0,20,0,0,0,0,0,0
-5,0,0,3,0,4,0,0,0,0,0,0
-5,0,1,3,0,6,0,0,0,0,0,0
-6,0,0,3,0,8,0,0,0,0,0,0
-6,0,2,3,0,0,0,0,0,0,0,0
-8,0,0,3,0,0,0,0,0,0,0.5,0
-11,0,0,3,0,1,0,0,0,0,0,0
-11,0,9,3,0,30,0,0,0,0,0,0
+    "SpellCategories": "SpellID,DefenseType\n14,2\n15,2\n16,2\n",
+    "SpellMisc": f"""SpellID,DifficultyID,DurationIndex,SchoolMask,{",".join(f"Attributes_{word}" for word in range(17))}
+2,0,9,1{",0" * 17}
+8,0,0,4{",0" * 17}
+12,0,9,36{",0" * 17}
+13,0,0,2{",0" * 17}
+14,0,0,1{",0" * 17}
+15,0,0,1,0,0,0,{1 << 24}{",0" * 13}
+16,0,0,1,0,0,0,{1 << 24 | 1 << 10}{",0" * 13}
+""",
+    "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod
+1,0,0,3,0,2,0,0,0,0,0,0,0
+1,0,1,3,0,5,0,0,0,0,0,0,0
+2,0,0,3,0,90,0,0,0,0,0,0,0
+2,0,3,3,0,20,0,0,0,0,0,0,0
+5,0,0,3,0,4,0,0,0,0,0,0,0
+5,0,1,3,0,6,0,0,0,0,0,0,0
+6,0,0,3,0,8,0,0,0,0,0,0,0
+6,0,2,3,0,0,0,0,0,0,0,0,0
+8,0,0,2,0,0,0,0,0,0,0.5,0,0
+11,0,0,3,0,1,0,0,0,0,0,0,0
+11,0,9,3,0,30,0,0,0,0,0,0,0
+12,0,0,6,70,7,0,0,0,0,0.25,0,0
+13,0,0,67,0,40,0,0,0,0,0.5,0,0
+14,0,0,121,0,3,0,0,0,0,0,1.5,0
+15,0,0,121,0,3,0,0,0,0,0,1.5,0
+16,0,0,121,0,3,0,0,0,0,0,1.5,0
 """,
 }
 
 
-def effect_text(cache):
+def effect_text(cache, client="retail"):
     for table, rows in CSV_FILES.items():
-        (Path(cache) / f"retail-{table}.csv").write_text(rows)
-    return EffectText(Tables("retail", cache, "1"))
+        (Path(cache) / f"{client}-{table}.csv").write_text(rows)
+    return EffectText(Tables(client, cache, "1"))
 
 
 class TokenTest(unittest.TestCase):
@@ -81,10 +100,61 @@ class TokenTest(unittest.TestCase):
             text = effect_text(cache)
             self.assertEqual(text.certain_text(6)[0], "Gap 0 and 0%.")
             self.assertEqual(text.certain_text(7)[0], "Nothing 0%.")
-            self.assertEqual(
-                text.certain_text(8), ("", "amount from the power of the player only")
-            )
             self.assertEqual(text.certain_text(9), ("", "$s"))
+
+    def test_the_power_of_the_player_has_a_row(self):
+        """Clean room answer 355: a link shows the part only without a base."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(8)[0], "Burns for $#1s damage.")
+            self.assertEqual(
+                text.certain_text(12)[0], "Burns for $#2s and $#3o damage over 1 min."
+            )
+            self.assertEqual(text.certain_text(13)[0], "Heals for $#4s.")
+            self.assertEqual(text.certain_text(14)[0], "Strikes for $#5s.")
+            rows = [row.split("\t")[1] for row in text.level_amounts.rows]
+        damage = "low=7 high=7 sp=0.25 schools=36"
+        self.assertEqual(
+            rows,
+            [
+                "sp=0.5 schools=4 always=1",
+                damage,
+                f"{damage} ticks=11.5384617",
+                "low=40 high=40 sp=0.5 heal=1",
+                "low=3 high=3 ap=1.5 defense=2",
+            ],
+        )
+
+    def test_only_a_spell_for_the_off_hand_alone_has_the_mark(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.keep_raw_amounts([(spell, "$s1") for spell in (14, 15, 16)])
+            rows = text.level_amounts.effect_rows
+        self.assertEqual(
+            [spell for (spell, _), row in rows.items() if row.endswith(" offhand=1")], [15]
+        )
+
+    def test_a_raw_text_gets_the_rows_of_its_effects(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.keep_raw_amounts([(12, "$s1 and $o1"), (3, "$5s2, ${$8m1*2} and $7o1")])
+            rows = text.level_amounts.effect_rows
+        self.assertEqual(
+            rows,
+            {
+                (12, 1): "level\tlow=7 high=7 sp=0.25 schools=36 ticks=11.5384617",
+                (5, 2): "level\tlow=6 high=6",
+                (8, 1): "level\tsp=0.5 schools=4 always=1",
+                (7, 1): "level\tticks=1",
+            },
+        )
+
+    def test_a_client_without_a_table_leaves_out_an_amount_of_power_only(self):
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(
+                effect_text(cache, "era").certain_text(8),
+                ("", "amount from the power of the player only"),
+            )
 
 
 class CommittedTextTest(unittest.TestCase):

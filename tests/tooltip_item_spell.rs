@@ -634,6 +634,7 @@ fn test_set_spell_by_id_instant_cast() {
 #[cfg(not(any(
     feature = "client-era",
     feature = "client-anniversary",
+    feature = "client-mists",
     feature = "client-wowforever"
 )))]
 #[test]
@@ -642,7 +643,8 @@ fn test_set_spell_by_id_replaces_damage_placeholders_in_description() {
 
     env.exec("GameTooltip:SetSpellByID(31935)").unwrap();
     let attack_power: f64 = env.eval("return (UnitAttackPower('player'))").unwrap();
-    let avengers_shield_damage = shown_number(attack_power * 1.55);
+    let avengers_shield_damage =
+        shown_number(attack_power * crate::c_spell_probes::AVENGERS_SHIELD_FACTOR);
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();

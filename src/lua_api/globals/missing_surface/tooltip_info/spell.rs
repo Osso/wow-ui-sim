@@ -13,6 +13,9 @@ use super::spell_cost_range::{cost_range_rows, push_use_all_row};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::lua_api::game_data;
 use crate::lua_api::methods::{borrow_state, table_get, table_set};
+use crate::spell_description_resolver::{
+    resolve_aura_description, resolve_link_description_or_empty, resolve_spell_description_or_empty,
+};
 use crate::spell_lookup::{get_spell_name, spell_exists};
 use crate::spells;
 use rilua::Val;
@@ -53,11 +56,20 @@ fn push_spell_name_line(state: &mut LuaState, lines: Val, index: i64, text: &str
 
 /// Return the index of the next row. INFERRED: a spell without a description has no row, instead
 /// of a text that the client does not have.
-fn push_spell_description_line(state: &mut LuaState, lines: Val, index: i64, spell_id: u32) -> i64 {
+fn push_spell_description_line(
+    state: &mut LuaState,
+    lines: Val,
+    index: i64,
+    spell_id: u32,
+    is_link: bool,
+) -> i64 {
+    let resolve = if is_link {
+        resolve_link_description_or_empty
+    } else {
+        resolve_spell_description_or_empty
+    };
     let description = borrow_state(state)
-        .map(|sim| {
-            crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
-        })
+        .map(|sim| resolve(&sim, spell_id))
         .unwrap_or_default();
     if description.is_empty() {
         return index;
@@ -139,7 +151,7 @@ fn push_spell_detail_lines(
     index = push_cooldown_rows(state, lines, index, spell_id, is_link)?;
     if !is_compact {
         index = push_use_all_row(state, lines, index, spell_id);
-        index = push_spell_description_line(state, lines, index, spell_id);
+        index = push_spell_description_line(state, lines, index, spell_id, is_link);
     }
     push_last_row(state, lines, index, spell_id)
 }
@@ -449,14 +461,20 @@ pub(super) fn tooltip_for_unit_aura(
         push_spell_name_line(state, lines, index, &text);
         index += 1;
     }
-    push_aura_description_line(state, lines, index, aura.spell_id as u32);
+    push_aura_description_line(state, lines, index, &aura);
     state.top = saved_top;
     tooltip
 }
 
-fn push_aura_description_line(state: &mut LuaState, lines: Val, index: i64, spell_id: u32) {
+fn push_aura_description_line(
+    state: &mut LuaState,
+    lines: Val,
+    index: i64,
+    aura: &game_data::AuraInfo,
+) {
+    let is_from_player = aura.source_unit == "player";
     let description = match borrow_state(state) {
-        Ok(sim) => crate::spell_description_resolver::resolve_aura_description(&sim, spell_id),
+        Ok(sim) => resolve_aura_description(&sim, aura.spell_id as u32, is_from_player),
         Err(_) => "No description available.".to_string(),
     };
     push_tooltip_line(
@@ -571,7 +589,7 @@ fn append_toy_use_description(state: &mut LuaState, tooltip: Val, item_id: u32) 
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
     let index = tooltip_line_count(state, lines) + 1;
-    push_spell_description_line(state, lines, index, spell_id);
+    push_spell_description_line(state, lines, index, spell_id, false);
     state.top = saved_top;
 }
 

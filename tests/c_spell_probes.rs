@@ -85,6 +85,20 @@ fn formatted_player_attack_power_damage(env: &WowLuaEnv, formula: &str) -> Strin
     shown_number(env.eval(&lua).unwrap())
 }
 
+/// The attack power in the damage of Avenger's Shield: 2 in the row of Retail and PTR. Wrath has the
+/// text and the hand amount of an older Retail.
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-mists",
+    feature = "client-wowforever"
+)))]
+pub(crate) const AVENGERS_SHIELD_FACTOR: f64 = if cfg!(feature = "client-wrath") {
+    1.55
+} else {
+    2.0
+};
+
 /// VERIFIED (clean room answers 317, 319): a `${...}` is rounded below 1000; from 1000 it is cut and
 /// has groups if `breakUpLargeNumbers` is on, as it is by default except on Wrath and Era.
 pub(crate) fn shown_number(value: f64) -> String {
@@ -519,12 +533,14 @@ fn test_get_spell_info_original_icon_matches_icon() {
 #[cfg(not(any(
     feature = "client-era",
     feature = "client-anniversary",
+    feature = "client-mists",
     feature = "client-wowforever"
 )))]
 #[test]
 fn test_get_spell_description_resolves_spell_placeholders() {
     let env = env();
-    let avengers_shield_damage = formatted_player_attack_power_damage(&env, "ap * 1.55");
+    let avengers_shield_damage =
+        formatted_player_attack_power_damage(&env, &format!("ap * {AVENGERS_SHIELD_FACTOR}"));
     let desc: String = env
         .eval("return C_Spell.GetSpellDescription(31935)")
         .unwrap();

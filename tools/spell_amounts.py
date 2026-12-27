@@ -2,14 +2,16 @@
 
 `gen_item_effect_texts.py` uses this module. For each client in CLIENTS it writes two files:
 
-- `<client>-amounts.tsv`: number, kind, `name=value` fields. A text has the marker `$#<number><letter>`.
+- `<client>-amounts.tsv`: key, kind, `name=value` fields. The key is the number in the marker
+  `$#<number><letter>` of a generated text, or `<spell>.<effect>` for an effect that a raw text names.
 - `<client>-curves.tsv`: name, values separated by spaces. The first value is for level 0; `-` is a
   level without a row.
 
 Mists also has `mists-cast-times.tsv`: spell, empty flag, `cast=minimum,maximum,last level` of each spell
 whose cast time grows with the level of the player. The cost of the spell uses it too.
 
-The rules are those of clean room answers 322 (Retail, PTR, Forever) and 323 A (Mists). The function
+The rules are those of clean room answers 322 (Retail, PTR, Forever), 323 A (Mists) and 355 (the part
+of the spell power and the attack power, all four). The function
 that calculates an amount is `amount` in `src/spell_amounts.rs`; the limits of the level, the mods of
 the content tuning and the curve are already in the row.
 """
@@ -53,13 +55,33 @@ AURA_STATS = by_type(
 )
 AURAS_WITHOUT_MISC = {24, 35, 73, 85, 162, 418}
 
+# Answer 355, 5a: the types with a part from the power of the player. VERIFIED on Retail and PTR, INFERRED
+# on Forever. The answer saw no list on Mists. INFERRED from the data that Mists has one too: 8,736 effects of
+# other types have the coefficient 1, for example the -20% of Devotion Aura (31821).
+POWER_EFFECTS = {2, 9, 10, 17, 31, 58, 67, 75, 121}
+POWER_AURA_EFFECTS = AURA_EFFECTS - {271}
+POWER_AURAS = {3, 8, 15, 43, 53, 62, 69, 70, 301}
+# 355, 1c (VERIFIED): the types with the spell power of damage; the others have the one of healing.
+DAMAGE_EFFECTS = {2, 9, 17, 31, 58, 62, 121}
+DAMAGE_AURAS = {3, 15, 43, 53, 70}
+# 355, 5e (VERIFIED): no spell power.
+WEAPON_PERCENT = 31
+
 # Attribute words of SpellMisc and their bits.
 AUTO_ATTACK_AMOUNT = (0, 0x80000)
+NO_POWER = (3, 1 << 29)
+EXTRA_TICK = (5, 0x200)
+NO_SPELL_POWER = (6, 1 << 29)
+POWER_WITHOUT_MODIFIERS = (14, 0x4)
+MAIN_HAND = (3, 1 << 10)
+OFF_HAND = (3, 1 << 24)
 ITEM_LEVEL_AMOUNT = (11, 0x4)
 MISTS_NOT_ROUNDED = (12, 0x200000)
 MISTS_BASE_LEVEL = (14, 0x20000000)
 ITEM_LEVEL_LIMIT = (15, 0x10000000)
 FOREVER_NOT_SCALED = (15, 0x2000)
+
+POWER_COEFFICIENTS = ("EffectBonusCoefficient", "BonusCoefficientFromAP")
 
 CURRENT_EXPANSION, ANY_EXPANSION = -3, -2
 EXPANSIONS = {"retail": (11, 90, 80), "ptr": (11, 90, 80), "wowforever": (0, 60, 60)}
@@ -96,12 +118,14 @@ class SpellAmounts:
         self.text, self.tables, self.client = text, tables, tables.client
         self.is_exact = is_exact
         self.rows = {}
+        self.effect_rows = {}
         self.curves = {}
         self.game_tables = {}
         self.sources = {}
         # Forever has no table SpellScaling, and no effect with a coefficient.
         self.scaling = {} if self.client == "wowforever" else self.by_spell("SpellScaling")
         self.levels = self.by_spell("SpellLevels")
+        self.categories = self.by_spell("SpellCategories")
         if self.client != "mists":
             self.tunings = tables.by_id("ContentTuning")
             self.mod_rows = tables.by_id("ExpectedStatMod")
@@ -111,16 +135,59 @@ class SpellAmounts:
         return {int(row["SpellID"]): row for row in rows if row.get("DifficultyID", "0") == "0"}
 
     def number(self, spell, index, points, ticks):
-        """The number of the row for the effect. None: the amount does not depend on a level.
-        `ticks` is for `$o`; `points` are the limits of an amount without a scale."""
-        effect, misc = self.text.effects[(spell, index)], self.text.misc.get(spell)
-        found = self.by_coefficient(spell, effect, misc) or self.by_level(spell, effect, misc, points)
-        if found is None:
+        """The number of the row for the effect. None: the amount does not depend on the player or the
+        item. `ticks` is for `$o`; `points` are the limits of an amount without a scale."""
+        kind, fields = self.row(spell, index, points)
+        if kind == "level" and not fields.keys() - {"low", "high"}:
             return None
-        kind, fields = found
-        fields["ticks"] = ticks
-        used = [f"{name}={value}" for name, value in fields.items() if value not in (None, 0, "0")]
-        return self.rows.setdefault("\t".join([kind, " ".join(used)]), len(self.rows) + 1)
+        return self.rows.setdefault(row_text(kind, fields | {"ticks": ticks}), len(self.rows) + 1)
+
+    def keep_effect(self, spell, index, points, added):
+        """The row of an effect that a raw text names; without `points` the amount is 0."""
+        kind, fields = self.row(spell, index, points) if points else ("level", {})
+        self.effect_rows[(spell, index + 1)] = row_text(kind, fields | added)
+
+    def row(self, spell, index, points):
+        effect, misc = self.text.effects[(spell, index)], self.text.misc.get(spell)
+        kind, fields = (
+            self.by_coefficient(spell, effect, misc)
+            or self.by_expected_stat(effect, misc)
+            or self.by_level(spell, effect, points)
+        )
+        return kind, fields | self.power(spell, effect, misc)
+
+    def power(self, spell, effect, misc):
+        """Answer 355: the coefficients for the spell power and the attack power."""
+        kind, aura = int(effect["Effect"]), int(effect["EffectAura"])
+        if kind not in POWER_EFFECTS and not (kind in POWER_AURA_EFFECTS and aura in POWER_AURAS):
+            return {}
+        heals = kind not in DAMAGE_EFFECTS and aura not in DAMAGE_AURAS
+        spell_power, attack_power = (single(float(effect[name] or 0)) for name in POWER_COEFFICIENTS)
+        stops_damage = has(misc, NO_POWER) or has(misc, NO_SPELL_POWER)
+        if kind == WEAPON_PERCENT or stops_damage and not heals:
+            spell_power = 0
+        if attack_power < 0 or has(misc, NO_POWER) or heals and self.client == "mists":
+            attack_power = 0
+        if not spell_power and not attack_power:
+            return {}
+        return {
+            "sp": f"{spell_power:.9g}",
+            "ap": f"{attack_power:.9g}",
+            "heal": int(heals),
+            "schools": int(misc["SchoolMask"]) if spell_power and not heals else None,
+            "defense": self.defense(spell) if attack_power else None,
+            # VERIFIED (answer 360, b): the attack power of the off hand.
+            "offhand": int(bool(attack_power) and has(misc, OFF_HAND) and not has(misc, MAIN_HAND)),
+            "always": int(self.has_power_without_modifiers(effect, misc)),
+        }
+
+    def defense(self, spell):
+        return int(self.categories[spell]["DefenseType"]) if spell in self.categories else None
+
+    def has_power_without_modifiers(self, effect, misc):
+        """355, 4d: whether a link shows the part too. VERIFIED on Retail, PTR and Forever; never on Mists."""
+        has_base = float(effect["EffectBasePointsF"]) or float(effect["Coefficient"] or 0)
+        return self.client != "mists" and (not has_base or has(misc, POWER_WITHOUT_MODIFIERS))
 
     def by_coefficient(self, spell, effect, misc):
         scaling = self.scaling.get(spell)
@@ -193,19 +260,21 @@ class SpellAmounts:
             raise LookupError("amount without a scaling class")
         return self.game_curve("SpellScaling", f"Unknown{-place}")
 
-    def by_level(self, spell, effect, misc, points):
+    def by_expected_stat(self, effect, misc):
         points_text = effect.get("EffectBasePointsF")
         skips = self.client == "mists" or self.client == "wowforever" and has(misc, FOREVER_NOT_SCALED)
         stat = None if skips else scaled_stat(effect, misc)
         if stat and float(points_text):
             fields = {"points": points_text, "variance": effect["Variance"]}
             return "expected", fields | self.tuning(stat, misc) | {"exact": int(self.is_exact(effect))}
+        return None
+
+    def by_level(self, spell, effect, points):
+        limits = {"low": f"{points[0]:.9g}", "high": f"{points[1]:.9g}"}
         if not float(effect["EffectRealPointsPerLevel"]):
-            return None
+            return "level", limits
         levels = self.levels.get(spell, {})
-        return "level", {
-            "low": f"{points[0]:g}",
-            "high": f"{points[1]:g}",
+        return "level", limits | {
             "per": effect["EffectRealPointsPerLevel"],
             "max": int(levels.get("MaxLevel", 0)),
             "base": int(levels.get("BaseLevel", 0)),
@@ -286,9 +355,11 @@ class SpellAmounts:
         return self.game_tables[table]
 
     def write(self, output, texts):
-        """Only the rows that `texts` show, and their curves."""
+        """Only the numbered rows that `texts` show, the rows of the effects, and their curves."""
         shown = {int(number) for text in texts for number in re.findall(r"\$#(\d+)", text)}
         rows = "".join(f"{number}\t{row}\n" for row, number in self.rows.items() if number in shown)
+        effects = sorted(self.effect_rows.items())
+        rows += "".join(f"{spell}.{effect}\t{row}\n" for (spell, effect), row in effects)
         (output / f"{self.client}-amounts.tsv").write_text(rows)
         used = set(re.findall(r"(?:curve|multiplier)=(\S+)", rows))
         names = [name for name in sorted(self.curves) if name in used or name.split(".")[0] in used]
@@ -302,6 +373,11 @@ class SpellAmounts:
             minimum, maximum, last_level = cast_times(scaling)
             if maximum and last_level > 1 and minimum != maximum:
                 yield f"{spell}\t\tcast={minimum},{maximum},{last_level}\n"
+
+
+def row_text(kind, fields):
+    used = [f"{name}={value}" for name, value in fields.items() if value not in (None, 0, "0")]
+    return "\t".join([kind, " ".join(used)])
 
 
 def cast_times(scaling):

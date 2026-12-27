@@ -14,7 +14,7 @@ Bounded Retail 12.0.5 contract for `GetSpellBonusDamage(school)` original-input 
 
 ### Value for a school
 
-- [ ] `GetSpellBonusDamage(1)` is 0: intellect gives no bonus for the physical school (INFERRED). The schools 2 to 7 and `GetSpellBonusHealing()` give the intellect of the player. VERIFIED: the stock character sheets read only the schools from 2 on (`PaperDollFrame.lua` of Retail and Mists, `PaperDollFrameStats.lua` of Forever). All clients.
+- [ ] `GetSpellBonusDamage(1)` is 0: VERIFIED (answer 360): the client reads the value of the physical school that the server sends; 0 is the default of the simulator. The schools 2 to 7 and `GetSpellBonusHealing()` give the intellect of the player. VERIFIED: the stock character sheets read only the schools from 2 on (`PaperDollFrame.lua` of Retail and Mists, `PaperDollFrameStats.lua` of Forever). All clients.
 - [ ] The spell texts use the same functions (`src/player_power.rs`), as the client does (VERIFIED, clean room answer 355, 1b).
 
 ### Existing output model — preservation, not new wrapping

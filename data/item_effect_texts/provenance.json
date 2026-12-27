@@ -30,6 +30,7 @@
   },
   "mists": {
     "build": "5.5.4.70268",
+    "effects of raw texts": 488,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -43,6 +44,7 @@
       "RandPropPoints": "417333b0680b4419a373d6f7bfb6f453a0e2abc20c803401ebcca36421080d48",
       "Spell": "671012fc06fabdab5a980f60a2b68fb13982bc8fdc5bce037a2435f5a27b31df",
       "SpellAuraOptions": "9b443dfa451353cd8cb88edb1d6e81e75e793adea613de5a675ccb7aef74da32",
+      "SpellCategories": "608d97fbe5dcd3a47e7626b65e9811cde8e1aa735b62d05177d9f3acb0e0c814",
       "SpellDuration": "aa2df11a905cda157a09cb983627766155a25a4b025a8da6daaa167f3c9a1a7f",
       "SpellEffect": "989479ac28d50f0b62da725de12e217f2e6f9709e66b30452b79370e8f0fd656",
       "SpellLevels": "d04fe94c33af007c80c324074c083167441750b2fad338dfc7d26b9d2a97e17e",
@@ -51,7 +53,7 @@
       "SpellScaling": "729202a6b3ebb98f93f80cf1f824d952a38ea131aa6b2060886787abb02f340d"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6478,
+    "spells": 6479,
     "spells left out": {
       "$<variable>": 2,
       "$? condition": 1,
@@ -64,7 +66,6 @@
       "$s": 1,
       "$w": 1,
       "${expression}": 86,
-      "amount from the power of the player only": 1,
       "empty": 334,
       "no duration": 3,
       "no spell row": 255,
@@ -73,6 +74,7 @@
   },
   "ptr": {
     "build": "12.1.7.70493",
+    "effects of raw texts": 9138,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -100,6 +102,7 @@
       "RandPropPoints": "970a37886081b86dbc4a460481e2e1325f7f2bf6b5f39a557de2a40a5ebfd30a",
       "Spell": "3d17ab1ef2795c45ed5037af40644d070177ebba798be839bb146be61ff97768",
       "SpellAuraOptions": "930122a447d5295a41f39a15e4f4ec2efea0a599b3f5775a0dd8f552e0396480",
+      "SpellCategories": "8939499e6e35449eb25f9b2024b2758d4925188eb9dc42053429a16d123c8634",
       "SpellDuration": "6d67e870126d398f474ce791ac3066815f35676bbf758f902e40e3eaf486889d",
       "SpellEffect": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
       "SpellLevels": "992f8c7f29ad16cbcb809e4482b574c083c5e52dee05422aec7e7b4683fc35f4",
@@ -108,7 +111,7 @@
       "SpellScaling": "667a25f32e2ab866e7f02fb1e1f616fc2f1b172563c006cb0b71a337cd1c97ce"
     },
     "source": "https://wago.tools/db2",
-    "spells": 23348,
+    "spells": 23417,
     "spells left out": {
       "$<variable>": 220,
       "$? condition": 3,
@@ -132,7 +135,6 @@
       "$v": 1,
       "$w": 6,
       "${expression}": 146,
-      "amount from the power of the player only": 69,
       "amount without a scaling class": 3,
       "empty": 1986,
       "no duration": 5,
@@ -143,6 +145,7 @@
   },
   "retail": {
     "build": "12.1.5.70575",
+    "effects of raw texts": 9138,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -170,6 +173,7 @@
       "RandPropPoints": "970a37886081b86dbc4a460481e2e1325f7f2bf6b5f39a557de2a40a5ebfd30a",
       "Spell": "a0fbcb08885d0f924473dc16d39d3fe66cfe443a93febe5804908e265a6cd493",
       "SpellAuraOptions": "c1bfeafd736a393973c868b4a1aefc847a2dfd35d00a87ff705724c2003261ce",
+      "SpellCategories": "539c0e5c76c8274e13fdf3c7c4cdf63509e3fec133108cf3b5e0b58770f07278",
       "SpellDuration": "ca3c3307ed2798ab06fe7b962bdac4591154cc15fd58ace8550ca7ca20bd3608",
       "SpellEffect": "6caeb32c86f3cdf29ee1d70e3e21bb8e3cae4058fb07f7027c5dc4636d393580",
       "SpellLevels": "ae045f44d5754b194ba4f4b67c045b40e2ea05d4e3305fdf57f07b59fe4a152a",
@@ -178,7 +182,7 @@
       "SpellScaling": "c4841269ef4095efdf7cb261232bdd5fd7d1ff51b6862097468d5835a7bbd024"
     },
     "source": "https://wago.tools/db2",
-    "spells": 23135,
+    "spells": 23204,
     "spells left out": {
       "$<variable>": 220,
       "$? condition": 3,
@@ -202,7 +206,6 @@
       "$v": 1,
       "$w": 6,
       "${expression}": 146,
-      "amount from the power of the player only": 69,
       "amount without a scaling class": 3,
       "empty": 1986,
       "no duration": 5,
@@ -213,6 +216,7 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
+    "effects of raw texts": 902,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -222,6 +226,7 @@
       "ItemSparse": "98333a70d1a3f01489a3525cb8e8cdde14be5d1cab84c69bb43ef1ee6d87da8e",
       "Spell": "fd16c218c830f504bb69707acee4fc6fa3168ea04a1180d7348bfae503a2bbdf",
       "SpellAuraOptions": "c9d9fb6eed8a7f09f7b64dd98222cdefa507cf45ae0c9e45f2d08148beaf65cf",
+      "SpellCategories": "c0c9852169f62eaf3cb1ba79511deb568c33df7e56f44e794794dddd1570f3c2",
       "SpellDuration": "46ba17d896e4373814e4b61864aa9f3104ec2671ed9e1d7219f2499643813c5d",
       "SpellEffect": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
       "SpellLevels": "4df662bc20c327dd5562071389264a830d6e800b1db967b4334b7ce1f6080045",

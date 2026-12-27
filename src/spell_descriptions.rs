@@ -14,10 +14,26 @@ pub fn client_spell_description(id: u32) -> Option<&'static str> {
         // is supported: the final 1243969 reference needs player condition 142418.
         3591 => return Some("Blessing from the Holy Spring of Stranglethorn Vale."),
         1248384 => {
-            return Some(concat!(
-                "$@spelldesc434 If you spend at least 10 sec eating, you will become well fed ",
-                "and gain $s2 Strength for $1248422d."
-            ));
+            return Some(
+                "$@spelldesc434 If you spend at least 10 sec eating, you will become well fed \
+                 and gain $s2 Strength for $1248422d.",
+            );
+        }
+        // The text of the client has the variable `$<frostdamage>` with conditions on talents, which
+        // the resolver does not know. This text has the same amounts without the talents.
+        116 => {
+            return Some(
+                "Launches a bolt of frost at the enemy, causing $s2 Frost damage and slowing \
+                 movement speed by $s1% for $d.",
+            );
+        }
+        // VERIFIED: `Spell` of 1.60.1.70532.
+        589 => return Some("A word of darkness that causes $o1 Shadow damage over $d."),
+        20473 => {
+            return Some(
+                "Blasts the target with Holy energy, causing $25912s1 Holy damage to an enemy, \
+                 or $25914s1 healing to an ally.",
+            );
         }
         _ => {}
     }

@@ -1,5 +1,6 @@
 use super::*;
 use crate::item_effect_texts::spell_description;
+use crate::lua_api::state::SimState;
 
 /// The limits of the first amount in the generated text of the spell.
 fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
@@ -7,7 +8,16 @@ fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
     let (_, marker) = text.split_once('#').expect("marker");
     let digits = marker.split(|letter: char| !letter.is_ascii_digit()).next();
     let number = digits.and_then(|digits| digits.parse().ok()).expect("row");
-    amount(number, levels).expect("amount")
+    let player = SimState::default().player;
+    limits_of(AmountKey::Number(number), 's', levels, &player)
+}
+
+fn limits_of(key: AmountKey, letter: char, levels: Levels, player: &PlayerState) -> (f32, f32) {
+    let power = Power {
+        player,
+        has_modifiers: false,
+    };
+    amount(key, letter, levels, power).expect("amount")
 }
 
 fn player(level: u32) -> Levels {
