@@ -71,11 +71,18 @@ pub(crate) fn flush_state_at_host_boundary(state: &mut LuaState) -> crate::Resul
     flush_state_at_host_boundary_with_mode(state, false)
 }
 
+/// True outside Lua, and in a host function that the outermost script calls directly: a tick or a
+/// file load there is a boundary too. A handler, a hook or `pcall` in between is not one. Do not
+/// use `call_depth`: it counts the outermost script itself.
+fn is_host_boundary(state: &LuaState) -> bool {
+    state.n_ccalls == 0
+}
+
 fn flush_state_at_host_boundary_with_mode(
     state: &mut LuaState,
     defer_user_input: bool,
 ) -> crate::Result<()> {
-    if !FLUSHES_TEXT_AT_HOST_BOUNDARY || state.call_depth != 0 {
+    if !FLUSHES_TEXT_AT_HOST_BOUNDARY || !is_host_boundary(state) {
         return Ok(());
     }
     let (sim, fonts) = flush_inputs(state)?;
