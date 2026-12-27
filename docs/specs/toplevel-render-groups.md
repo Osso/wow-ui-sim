@@ -7,6 +7,8 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 - [x] Keep a HIGH child of an unraised LOW top-level parent behind an independent MEDIUM panel, including after that panel is shown or raised.
 - [x] Preserve independent HIGH, DIALOG, plain TOOLTIP and UIParent-parented GameTooltip controls above MEDIUM panels. Tooltip ownership is not parenting or raised-level inheritance.
 - [x] Retain local strata, frame-level and region order inside an owner group; emit its visible members once after child hide/show changes.
+- [ ] A raised toplevel tooltip, as the stock `ItemRefTooltip`, draws its background frame below its rows, as `GameTooltip` does.
+- [ ] Another raised toplevel frame keeps its own slot first in its group; its FontStrings stay above a NineSlice child with the same level.
 - [x] Stop group and raised-level ancestry at UIParent and WorldFrame.
 - [x] Keep newly enabled top-level frames at raised level zero. Hide/Show and explicit Raise on a shown top-level frame advance the existing monotonic order; descendants share the active ancestor's value.
 - [x] Preserve raw strata/levels and ordinary non-top-level Raise/Lower behavior, including raised level zero.
