@@ -142,6 +142,84 @@ fn a_resolve_lets_the_string_height_follow_a_later_line_limit() {
     env_at(768.0).exec(&format!("{FIVE_LINES}{case}")).unwrap();
 }
 
+const LIMIT_AFTER_RESOLVE: &str = r#"
+local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
+function CheckLimitAfterResolve(parent, before_limit)
+    local fs = parent:CreateFontString()
+    fs:SetPoint('CENTER', UIParent)
+    fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+    fs:SetWidth(200)
+    fs:SetText('a\na\na\na\na')
+    near(fs:GetHeight(), 60)
+    if before_limit then before_limit(parent) end
+    fs:SetMaxLines(1)
+    near(fs:GetStringHeight(), 12)
+    near(fs:GetHeight(), 60)
+end
+function SizedParent()
+    local parent = CreateFrame('Frame', nil, UIParent)
+    parent:SetPoint('CENTER')
+    parent:SetSize(10, 10)
+    return parent
+end
+function ResolvedParent()
+    local parent = SizedParent()
+    assert(parent:GetRect())
+    return parent
+end
+"#;
+
+/// A later line limit keeps the resolved rectangle of a text anchored to UIParent
+/// (answer 201 d), for each state of its parent.
+fn check_limit_after_resolve(case: &str) {
+    env_at(768.0)
+        .exec(&format!("{LIMIT_AFTER_RESOLVE}{case}"))
+        .unwrap();
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_under_an_unresolved_parent() {
+    check_limit_after_resolve("CheckLimitAfterResolve(CreateFrame('Frame', nil, UIParent))");
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_under_ui_parent() {
+    check_limit_after_resolve("CheckLimitAfterResolve(UIParent)");
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_under_a_parent_without_parent() {
+    check_limit_after_resolve("CheckLimitAfterResolve(CreateFrame('Frame'))");
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_under_a_sized_parent() {
+    check_limit_after_resolve("CheckLimitAfterResolve(SizedParent())");
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_after_a_query_of_the_sized_parent() {
+    check_limit_after_resolve(
+        "CheckLimitAfterResolve(SizedParent(), function(parent) parent:GetRect() end)",
+    );
+}
+
+#[test]
+fn a_line_limit_keeps_the_rect_after_a_query_of_the_unresolved_parent() {
+    check_limit_after_resolve(
+        "CheckLimitAfterResolve(CreateFrame('Frame', nil, UIParent), function(parent) parent:GetRect() end)",
+    );
+}
+
+// Answer 372 (b): a move of the parent does not reach a text that is anchored to
+// UIParent.
+#[test]
+fn a_line_limit_keeps_the_rect_after_a_parent_move() {
+    check_limit_after_resolve(
+        "CheckLimitAfterResolve(ResolvedParent(), function(parent) parent:SetPoint('CENTER', 50, 20) end)",
+    );
+}
+
 // Answer 286 (a), cases 2 and 3: a height read without a rectangle, or after the
 // last resolve, stays until a clear such as an equal `SetWidth`.
 #[test]

@@ -13,7 +13,7 @@ from pathlib import Path
 
 TABLES = (
     "ChrCustomizationCategory", "ChrCustomizationOption", "ChrCustomizationChoice",
-    "ChrRaceXChrModel", "UiTextureAtlasMember",
+    "ChrRaceXChrModel", "UiTextureAtlasElement",
 )
 
 
@@ -74,8 +74,7 @@ def project_catalog(tables, hashes, build):
     options = project_options(tables["ChrCustomizationOption"], choices)
     rows = [option for model in set(default_models.values()) for option in options[model]]
     category_ids = {option["category"] for option in rows}
-    atlas_names = {row["UiTextureAtlasElementID"]: row["CommittedName"]
-                   for row in tables["UiTextureAtlasMember"]}
+    atlas_names = {row["ID"]: row["Name"] for row in tables["UiTextureAtlasElement"]}
     categories = project_categories(tables["ChrCustomizationCategory"], atlas_names)
     return {
         "source": {"build": build, "sha256": hashes},

@@ -6,14 +6,14 @@ local function near(actual, expected, label)
         label .. " expected " .. expected .. ", got " .. tostring(actual))
 end
 
-local function rect(frame)
+local function rect(frame, label)
     local l, b, w, h = frame:GetRect()
-    assert(l and b and w and h, "missing rect")
+    assert(l and b and w and h, label .. " has no rect")
     return { l = l, b = b, w = w, h = h, r = l + w, t = b + h }
 end
 
 local function lock_rect(frame, l, b, w, h, label)
-    local actual = rect(frame)
+    local actual = rect(frame, label)
     near(actual.l, l, label .. " left")
     near(actual.b, b, label .. " bottom")
     near(actual.w, w, label .. " width")
@@ -67,7 +67,10 @@ lock_rect(book.BookBGLeft, s.l, s.b, 287, 702, "left half")
 lock_rect(book.BookBGRight, s.l + 287, s.b, 287, 702, "right half")
 assert(book.BookBGHalved:GetAtlas():lower() == "spellbook-page-right-c60")
 assert(book.TopBar:IsShown())
-lock_rect(book.TopBar, s.l, s.t, 574, 0, "top bar")
+-- One point and no height give no rect (answer 219).
+assert(book.TopBar:GetRect() == nil, "top bar must have no rect")
+near(book.TopBar:GetWidth(true), 574, "top bar width")
+near(book.TopBar:GetHeight(true), 0, "top bar height")
 -- Shared SpellBookFrame.xml:16-21 supplies the corner rect; Camelot
 -- SpellBookFrame.lua:49-56 deliberately hides the flipbook on show.
 assert(not book.BookCornerFlipbook:IsShown())
@@ -83,7 +86,7 @@ local prev, next, text = paging.PrevPageButton, paging.NextPageButton, paging.Pa
 assert(paging:IsShown() and prev:IsShown() and next:IsShown() and text:IsShown())
 assert(text:GetText() == "Page 1/1" and text:GetStringWidth() > 0)
 assert(not prev:IsEnabled() and not next:IsEnabled())
-local t = rect(text)
+local t = rect(text, "page text")
 local pagingWidth = t.w + 32 + 32 + 2 * 8
 local controls = lock_rect(paging, q.r - 75 - pagingWidth, q.b + 40, pagingWidth, 32, "paging")
 near(t.l, controls.l, "page label left")
@@ -103,7 +106,7 @@ for _, item in paged:EnumerateFrames() do
 end
 assert(firstSpell and firstSpell.Button:IsShown(), "visible Auto Attack item")
 local button = firstSpell.Button
-local b = rect(button)
+local b = rect(button, "spell button")
 near(b.w, 40, "button width")
 near(b.h, 40, "button height")
 assert(b.l >= view.l - EPS and b.b >= view.b - EPS and b.r <= view.r + EPS and b.t <= view.t + EPS)

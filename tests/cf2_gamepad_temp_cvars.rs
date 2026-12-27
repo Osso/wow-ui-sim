@@ -119,7 +119,8 @@ fn original_gamepad_temp_cvars_restore_persisted_values_without_touching_ordinar
         local count, otherCount = 0, 0
         local registrationEnv = getfenv(InputUtil.RegisterMKBInit)
         for _, frame in pairs(frames) do
-            if frame:IsEventRegistered('INPUT_DEVICE_INTERFACE_TRANSITION') then
+            -- The wowless Forever list gives textures, font strings and animations no IsEventRegistered.
+            if frame.IsEventRegistered and frame:IsEventRegistered('INPUT_DEVICE_INTERFACE_TRANSITION') then
                 local handler = frame:GetScript('OnEvent')
                 local info = handler and debug.getinfo(handler, 'S')
                 if info and info.source:gsub('\\', '/'):match('Blizzard_SharedXML/InputUtil.lua$') then

@@ -630,6 +630,12 @@ mod current {
             let query = format!("C_Spell.GetSpellCooldown({argument})");
             check(&env, &query, SPELL, false);
         }
+        check(
+            &env,
+            "C_Spell.GetSpellCooldown('Flash of Light')",
+            SPELL,
+            false,
+        );
         // cooldown-restriction.md SS-P1: authenticated numeric secrets are host-only selectors.
         check(&env, "C_Spell.GetSpellCooldown(SecretSpell)", SPELL, false);
         env.exec(

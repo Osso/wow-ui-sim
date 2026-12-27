@@ -35,6 +35,12 @@ pub struct PvpRewardCurrency {
 #[derive(Debug, Clone, Default)]
 pub struct PvpRewardCaches {
     pub random_bg: PvpRewardCache,
+    #[cfg(classic_client_api)]
+    pub random_bg_loss: PvpRewardCache,
+    #[cfg(classic_client_api)]
+    pub holiday_bg: PvpRewardCache,
+    #[cfg(classic_client_api)]
+    pub holiday_bg_loss: PvpRewardCache,
     pub arena_skirmish: PvpRewardCache,
     pub random_epic_bg: PvpRewardCache,
     pub(super) rated: super::rated_rewards::RatedRewards,
@@ -42,6 +48,24 @@ pub struct PvpRewardCaches {
 
 pub(super) fn register_random_bg(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetRandomBGRewards", random_bg_rewards)
+}
+
+/// Mists PvpInfoDocumentation.lua:111, :124 and :188; Era and Anniversary :120, :133 and :197.
+#[cfg(classic_client_api)]
+pub(super) fn register_classic_bg(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetRandomBGLossRewards",
+        random_bg_loss_rewards,
+    )?;
+    table_set_rust_fn_static(state, namespace, "GetHolidayBGRewards", holiday_bg_rewards)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetHolidayBGLossRewards",
+        holiday_bg_loss_rewards,
+    )
 }
 
 pub(super) fn register_arena(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -54,6 +78,30 @@ pub(super) fn register_epic_bg(state: &mut LuaState, namespace: GcRef<Table>) ->
 
 fn random_bg_rewards(state: &mut LuaState) -> LuaResult<u32> {
     let cache = borrow_state(state)?.pvp_reward_caches.random_bg.clone();
+    push_rewards(state, &cache)
+}
+
+#[cfg(classic_client_api)]
+fn random_bg_loss_rewards(state: &mut LuaState) -> LuaResult<u32> {
+    let cache = borrow_state(state)?
+        .pvp_reward_caches
+        .random_bg_loss
+        .clone();
+    push_rewards(state, &cache)
+}
+
+#[cfg(classic_client_api)]
+fn holiday_bg_rewards(state: &mut LuaState) -> LuaResult<u32> {
+    let cache = borrow_state(state)?.pvp_reward_caches.holiday_bg.clone();
+    push_rewards(state, &cache)
+}
+
+#[cfg(classic_client_api)]
+fn holiday_bg_loss_rewards(state: &mut LuaState) -> LuaResult<u32> {
+    let cache = borrow_state(state)?
+        .pvp_reward_caches
+        .holiday_bg_loss
+        .clone();
     push_rewards(state, &cache)
 }
 

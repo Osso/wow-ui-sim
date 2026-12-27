@@ -661,10 +661,13 @@ fn issue90_plain_translation_and_scale_act_on_a_line() {
 #[test]
 fn issue90_diagonal_line_mask_is_in_screen_space_and_limited_to_three() {
     let env = env_with(ANIMATED_LINE);
+    // The simulator has no method list of Wrath.
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec("assert(Owner.Fill.AddMaskTexture == nil and Owner:CreateMaskTexture().AddMaskTexture == nil)")
+        .unwrap();
     env.exec(
         r#"
         local texture, line = Owner:CreateTexture(), Owner.Fill
-        assert(line.AddMaskTexture == nil and Owner:CreateMaskTexture().AddMaskTexture == nil)
         Owner.Fill:SetStartPoint("TOPLEFT", Owner, 20, -90)
         Owner.Fill:SetEndPoint("TOPLEFT", Owner, 220, -10)
         for index = 1, 3 do

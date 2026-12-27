@@ -90,7 +90,7 @@ fn supplied_vehicle(name: &str, x: f64) -> BattlefieldVehicle {
         y: 0.75,
         name: name.into(),
         is_occupied: true,
-        atlas: "Vehicle-SiegeEngine".into(),
+        atlas: "Vehicle-Carriage".into(),
         texture_width: 37.0,
         texture_height: 29.0,
         facing: 0.375,
@@ -139,14 +139,14 @@ fn original_world_map_vehicle_provider_projects_supplied_state_and_removal() {
         assert(pin:GetVehicleIndex() == 2, 'preserve supplied list order through filtering')
         assert(pin.name == 'supplied siege', 'original OnAcquired/Refresh reads supplied name')
         assert(pin:GetWidth() == 37 and pin:GetHeight() == 29, 'supplied dimensions reach original pin')
-        assert(pin.Texture:GetAtlas() == 'Vehicle-SiegeEngine', 'supplied atlas reaches texture')
+        assert(pin.Texture:GetAtlas() == 'Vehicle-Carriage', 'supplied atlas reaches texture')
         local x, y = pin:GetPosition()
         assert(x == 0.625 and y == 0.75, 'supplied coordinates reach original pin')
         local v = C_PvP.GetBattlefieldVehicles(84)[2]
         assert(v.x == x and v.y == y and v.name == pin.name)
         assert(v.isOccupied and v.isAlive and not v.isPlayer)
         assert(v.facing == 0.375 and v.textureWidth == 37 and v.textureHeight == 29)
-        assert(v.atlas == 'Vehicle-SiegeEngine' and v.shouldDrawBelowPlayerBlips == false)
+        assert(v.atlas == 'Vehicle-Carriage' and v.shouldDrawBelowPlayerBlips == false)
         assert(select('#', C_PvP.GetBattlefieldVehicleInfo(0, 84)) == 0)
         assert(select('#', C_PvP.GetBattlefieldVehicleInfo(4, 84)) == 0)
     "#).expect("original XML pin faithfully consumes the supplied record");

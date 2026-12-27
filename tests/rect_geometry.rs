@@ -300,6 +300,67 @@ fn is_rect_valid_reads_cached_flag_without_resolving_dirty_target() {
     assert!(!after_query);
 }
 
+const QUERIED_PARENT: &str = r#"
+function Anchored(parent, target)
+    local frame = CreateFrame('Frame', nil, parent)
+    frame:SetPoint('CENTER', target)
+    frame:SetSize(5, 5)
+    return frame
+end
+function AssertValid(expected, frames)
+    for name, frame in pairs(frames) do
+        assert(frame:IsRectValid() == expected, name .. ' ' .. tostring(not expected))
+    end
+end
+"#;
+
+// Answer 372 (a): invalidation follows the anchors, never the parent.
+#[test]
+fn a_parent_query_keeps_the_rects_anchored_elsewhere_valid() {
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            local parent = CreateFrame('Frame', nil, UIParent)
+            local child = Anchored(parent, UIParent)
+            local frames = {{ child = child, grandchild = Anchored(child, child),
+                outside = Anchored(UIParent, child) }}
+            for _, frame in pairs(frames) do frame:GetRect() end
+            AssertValid(true, frames)
+            parent:GetRect()
+            AssertValid(true, frames)
+        "#
+        ))
+        .unwrap();
+}
+
+#[test]
+fn a_query_of_a_moved_parent_invalidates_the_rects_anchored_to_it() {
+    let profile = wow_ui_sim::client_profile::ACTIVE;
+    // The `true` values are wrong per 372, lane/rect-validity.
+    let inside = !profile.uses_wowless_pass_geometry();
+    let outside = profile != wow_ui_sim::client_profile::ClientProfile::Retail;
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            local parent = Anchored(UIParent, UIParent)
+            local other = Anchored(parent, UIParent)
+            local child = Anchored(parent, parent)
+            local inside = {{ child = child, grandchild = Anchored(child, child),
+                deep = Anchored(other, parent) }}
+            local outside = {{ outside = Anchored(UIParent, parent) }}
+            for _, frame in pairs(inside) do frame:GetRect() end
+            outside.outside:GetRect()
+            other:GetRect()
+            parent:SetPoint('CENTER', UIParent, 7, 7)
+            parent:GetRect()
+            AssertValid({inside}, inside)
+            AssertValid({outside}, outside)
+            AssertValid(true, {{ other = other }})
+        "#
+        ))
+        .unwrap();
+}
+
 #[test]
 fn child_anchored_to_unanchored_parent_uses_its_stored_size() {
     let env = env();

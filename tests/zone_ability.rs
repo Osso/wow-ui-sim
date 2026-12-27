@@ -5,12 +5,20 @@
 
 use crate::common::panel_fixtures::started_panel_env as setup_env;
 
+/// Skyward Ascent. Forever has no such spell, so Lay on Hands fills the row there. The stock
+/// frame hides a spell that is on an active action bar, as Divine Shield is by default.
+const ZONE_SPELL_ID: i64 = if cfg!(feature = "client-wowforever") {
+    633
+} else {
+    372610
+};
+
 const SEEDED_ZONE_ABILITY_LUA: &str = r#"
                 debug.getregistry().__wow_C_ZoneAbility_state.activeAbilities = {
                     {
                         zoneAbilityID = 1,
                         uiPriority = 1,
-                        spellID = 372610,
+                        spellID = {ZONE_SPELL_ID},
                         textureKit = nil,
                         tutorialText = "Skyward Ascent",
                     },
@@ -45,7 +53,7 @@ fn zone_ability_frame_displays_seeded_active_ability() {
             i64,
             bool,
         ) = env
-            .eval(SEEDED_ZONE_ABILITY_LUA)
+            .eval(&SEEDED_ZONE_ABILITY_LUA.replace("{ZONE_SPELL_ID}", &ZONE_SPELL_ID.to_string()))
             .unwrap();
 
         assert!(frame_shown, "ZoneAbilityFrame should show for an active ability");
@@ -54,7 +62,7 @@ fn zone_ability_frame_displays_seeded_active_ability() {
             "ExtraAbilityContainer should show when a zone ability is active"
         );
         assert_eq!(button_count, 1, "exactly one zone ability button should be active");
-        assert_eq!(spell_id, 372610, "zone ability button should keep the seeded spell ID");
+        assert_eq!(spell_id, ZONE_SPELL_ID, "zone ability button should keep the seeded spell ID");
         assert!(
             icon_present,
             "zone ability button should resolve a visible icon texture"
