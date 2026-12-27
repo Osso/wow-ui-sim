@@ -199,7 +199,7 @@ class EffectText(SpellText):
                 return None
             ticks = f"{self.ticks(spell, index):.9g}"
         try:
-            return self.level_amounts.number(spell, index, points, ticks)
+            return self.level_amounts.number(spell, index, points, ticks, code)
         except LookupError as error:
             self.doubts.add(str(error))
             return None

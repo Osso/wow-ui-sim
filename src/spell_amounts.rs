@@ -147,9 +147,11 @@ pub(crate) fn amount(
         1.0
     };
     let (low, high) = ((low + bonus) * ticks, (high + bonus) * ticks);
+    // Answer 355, 2c: the second variance changes both limits but not their average.
+    let wider = low * fields.number("wider") * 0.5;
     Some(match letter {
-        'm' => (low, low),
-        'M' => (high, high),
+        'm' => (low - wider, low - wider),
+        'M' => (high + wider, high + wider),
         _ => (low, high),
     })
 }

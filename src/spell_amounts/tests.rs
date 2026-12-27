@@ -71,6 +71,18 @@ mod retail {
         assert_ne!(at_item(50), at_item(124));
     }
 
+    /// Answer 355, 2c: 133651 has the variance 0.1. The second step is for `$m` and `$M` only.
+    #[test]
+    fn the_second_variance_makes_the_two_limits_wider() {
+        let unit = SimState::default().player;
+        let of = |letter| limits_of(AmountKey::Effect(133651, 1), letter, player(90), &unit);
+        let (low, high) = of('s');
+        let step = low * 0.05;
+        assert!(step > 0.0);
+        assert_near(of('m').0, low - step);
+        assert_near(of('M').1, high + step);
+    }
+
     /// Answer 322, D: the row stops at level 20.
     #[test]
     fn a_coefficient_uses_the_level_of_the_player_up_to_the_maximum() {

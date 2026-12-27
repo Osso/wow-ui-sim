@@ -30,6 +30,8 @@ CSV_FILES = {
 15,Strikes for $s1.
 16,Strikes for $s1.
 17,Heals for $s1.
+18,Heals for $m1 to $M1.
+19,Skill $m1 to $M1.
 """,
     "SpellDuration": "ID,Duration\n9,60000\n",
     "SpellRadius": "ID,Radius\n",
@@ -48,6 +50,8 @@ CSV_FILES = {
 15,0,0,1,0,0,0,{1 << 24}{",0" * 13}
 16,0,0,1,0,0,0,{1 << 24 | 1 << 10}{",0" * 13}
 17,0,0,2{",0" * 16},16
+18,0,0,4{",0" * 17}
+19,0,0,1{",0" * 17}
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod
 1,0,0,3,0,2,0,0,0,0,0,0,0
@@ -67,6 +71,8 @@ CSV_FILES = {
 15,0,0,121,0,3,0,0,0,0,0,1.5,0
 16,0,0,121,0,3,0,0,0,0,0,1.5,0
 17,0,0,67,0,40,0,0,0,0,0.5,0,0
+18,0,0,67,0,100,0.2,0,0,0,0,0,0
+19,0,0,3,0,100,0.2,0,0,0,0,0,0
 """,
 }
 
@@ -145,6 +151,14 @@ class TokenTest(unittest.TestCase):
                 text = effect_text(cache, client)
                 text.keep_raw_amounts([(17, "$s1")])
                 self.assertEqual(text.level_amounts.effect_rows, {(17, 1): row + end})
+
+    def test_the_second_variance_is_for_the_two_limits_of_a_damage_or_heal(self):
+        """Clean room answer 355, 2c."""
+        for client, heals in (("retail", "Heals for $#1m to $#1M."), ("wowforever", "Heals for 90 to 110.")):
+            with tempfile.TemporaryDirectory() as cache:
+                text = effect_text(cache, client)
+                self.assertEqual(text.certain_text(18)[0], heals)
+                self.assertEqual(text.certain_text(19)[0], "Skill 90 to 110.")
 
     def test_a_raw_text_gets_the_rows_of_its_effects(self):
         with tempfile.TemporaryDirectory() as cache:

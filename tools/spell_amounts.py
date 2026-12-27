@@ -80,6 +80,7 @@ MISTS_NOT_ROUNDED = (12, 0x200000)
 MISTS_BASE_LEVEL = (14, 0x20000000)
 ITEM_LEVEL_LIMIT = (15, 0x10000000)
 FOREVER_NOT_SCALED = (15, 0x2000)
+PTR_ONE_VARIANCE = (15, 0x2000)
 FOREVER_LOW_RANK = (16, 0x10)
 
 POWER_COEFFICIENTS = ("EffectBonusCoefficient", "BonusCoefficientFromAP")
@@ -100,6 +101,11 @@ MULTIPLIERS = {-7: "CombatRatingsMultByILvl", -6: "StaminaMultByILvl"}
 def has(misc, attribute):
     word, bit = attribute
     return bool(misc) and bool(int(misc[f"Attributes_{word}"]) & bit)
+
+
+def can_have_power(effect):
+    kind, aura = int(effect["Effect"]), int(effect["EffectAura"])
+    return kind in POWER_EFFECTS or kind in POWER_AURA_EFFECTS and aura in POWER_AURAS
 
 
 def scaled_stat(effect, misc):
@@ -135,10 +141,12 @@ class SpellAmounts:
         rows = self.tables.rows(table)
         return {int(row["SpellID"]): row for row in rows if row.get("DifficultyID", "0") == "0"}
 
-    def number(self, spell, index, points, ticks):
+    def number(self, spell, index, points, ticks, code):
         """The number of the row for the effect. None: the amount does not depend on the player or the
         item. `ticks` is for `$o`; `points` are the limits of an amount without a scale."""
         kind, fields = self.row(spell, index, points)
+        if code not in "mM":
+            fields.pop("wider", None)
         if kind == "level" and not fields.keys() - {"low", "high"}:
             return None
         return self.rows.setdefault(row_text(kind, fields | {"ticks": ticks}), len(self.rows) + 1)
@@ -155,13 +163,22 @@ class SpellAmounts:
             or self.by_expected_stat(effect, misc)
             or self.by_level(spell, effect, points)
         )
-        return kind, fields | self.power(spell, effect, misc)
+        return kind, fields | self.power(spell, effect, misc) | self.second_variance(effect, misc)
+
+    def second_variance(self, effect, misc):
+        """355, 2c: `$m` and `$M` get the variance again. VERIFIED on Retail and, without the bit, on PTR;
+        Mists has no such step, and the bit is on in the rows of Forever. INFERRED: the effects are the ones
+        that can have a part of the power, so not the skill of 85857 ("by 150, up to 225")."""
+        has_step = self.client == "retail" or self.client == "ptr" and not has(misc, PTR_ONE_VARIANCE)
+        applies = has_step and can_have_power(effect)
+        variance = float(effect["Variance"] or 0) if applies else 0
+        return {"wider": f"{single(variance):.9g}"} if variance else {}
 
     def power(self, spell, effect, misc):
         """Answer 355: the coefficients for the spell power and the attack power."""
-        kind, aura = int(effect["Effect"]), int(effect["EffectAura"])
-        if kind not in POWER_EFFECTS and not (kind in POWER_AURA_EFFECTS and aura in POWER_AURAS):
+        if not can_have_power(effect):
             return {}
+        kind, aura = int(effect["Effect"]), int(effect["EffectAura"])
         heals = kind not in DAMAGE_EFFECTS and aura not in DAMAGE_AURAS
         spell_power, attack_power = (single(float(effect[name] or 0)) for name in POWER_COEFFICIENTS)
         stops_damage = has(misc, NO_POWER) or has(misc, NO_SPELL_POWER)
