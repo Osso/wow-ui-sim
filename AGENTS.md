@@ -12,6 +12,7 @@
 
 - Necessary tests run by default; historical snapshots and performance tests use `--features optional-tests`. `full-suite run --optional` includes all certified test targets.
 - Before release, run `python3 scripts/release.py X.Y.Z --target-dir <slot>`; it runs the Retail suite with optional tests before tagging and pushing. Use `--dry-run` to omit tagging and pushing.
+- Required Mists step before a release, by hand on a machine with a WoW install: `scripts/ci-mists-release-proof.sh --skip-clone` ([proof](docs/baselines/mists-release-proof.md#when-to-run)). `scripts/release.py` does not run it.
 
 - Standing user authorization: delete binary artifacts from merged or superseded epochs under `~/.local/state/wow-ui-sim/{verification,handoff}`. Binary artifacts are ELF executables, rlib/rmeta/so/a files, and copied target/deps/incremental trees. Keep all text evidence and hashes. Record each deleted path, size and sha256 in a manifest. Skip epochs that active agents use and epochs modified in the last 6 hours.
 
