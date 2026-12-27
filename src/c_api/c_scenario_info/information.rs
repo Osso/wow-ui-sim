@@ -6,7 +6,6 @@
 use crate::c_api::challenge_run::step_failed;
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::number_argument::{NumberKind, read_usage_number};
-use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
 use crate::lua_api::state::{ScenarioState, ScenarioStep, SimState};
 use crate::lua_bridge::stack_val;
@@ -102,12 +101,6 @@ fn set_step_fields(state: &mut LuaState, table: Val, step: &ScenarioStep, flags:
 fn set_text(state: &mut LuaState, table: Val, key: &'static str, text: &str) {
     let text = create_string(state, text);
     table_set_static(state, table, key, text);
-}
-
-/// The step ID of argument 1 by the "is number" rule of Lua: a numeric text is a number and a
-/// fraction is cut. Other values are no step ID.
-pub(super) fn step_argument(state: &LuaState) -> Option<i32> {
-    coerce_number(state, stack_val(state, 1)).map(|step_id| step_id as i32)
 }
 
 pub(super) fn asked_step(scenario: &ScenarioState, step_id: Option<i32>) -> Option<&ScenarioStep> {

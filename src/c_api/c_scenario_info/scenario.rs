@@ -6,13 +6,14 @@
 
 use super::information::{
     area_name, asked_step, current_spells, current_step, number, push_spells, related_step,
-    step_argument, step_by_id, step_flags,
+    step_by_id, step_flags,
 };
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{argument_table, set_table_array};
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{borrow_state, create_string, create_table};
 use crate::lua_api::state::{ScenarioState, ScenarioStep, SimState};
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
 
@@ -158,6 +159,12 @@ fn get_bonus_steps(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(table);
     Ok(1)
+}
+
+/// The step ID of argument 1 by the "is number" rule of Lua: a numeric text is a number and a
+/// fraction is cut. Other values are no step ID.
+fn step_argument(state: &LuaState) -> Option<i32> {
+    coerce_number(state, stack_val(state, 1)).map(|step_id| step_id as i32)
 }
 
 /// The reward of the step record: the current scenario has no effect.
