@@ -5,8 +5,10 @@ use crate::lua_api::globals::combat_verbs::targeting_cursor;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::spell_lookup;
+use rilua::LuaResult;
+#[cfg(not(feature = "client-wrath"))]
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 use sim_data_profile::spell_table::SpellFlag;
 
 #[cfg(not(feature = "client-wrath"))]
