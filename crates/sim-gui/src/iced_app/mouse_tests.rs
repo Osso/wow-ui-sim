@@ -986,6 +986,94 @@ fn a_press_brings_the_lower_of_two_overlapping_windows_to_the_front() {
     assert!(saw_raise, "the raise comes before OnMouseDown");
 }
 
+/// A toplevel button `PressPanel` that records its raise and its `OnMouseDown`.
+fn app_with_press_panel(setup: &str) -> App {
+    let app = build_test_app(ScreenKind::Game);
+    let script = format!(
+        r#"
+        local panel = CreateFrame("Button", "PressPanel", UIParent)
+        panel:SetToplevel(true)
+        panel:SetSize(100, 100)
+        panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+        PressDowns = 0
+        panel:SetScript("OnMouseDown", function() PressDowns = PressDowns + 1 end)
+        {setup}
+        "#
+    );
+    app.env.borrow().exec(&script).expect("press panel");
+    rebuild_hittable_cache(&app);
+    app
+}
+
+fn press_panel_state(app: &App) -> (u32, u32) {
+    let env = app.env.borrow();
+    env.eval("return PressPanel:GetRaisedFrameLevel(), PressDowns")
+        .expect("press panel state")
+}
+
+/// Clean-room answer 395, section 4: the drag blocks the raise and `OnMouseDown`.
+#[test]
+fn a_press_on_the_dragged_frame_does_not_raise_it() {
+    let mut app = app_with_press_panel(
+        r#"
+        panel:RegisterForDrag("LeftButton")
+        panel:SetScript("OnDragStart", function() end)
+        CreateFrame("Frame", "PressOther", UIParent):SetToplevel(true)
+        "#,
+    );
+    let start = Point::new(150.0, 150.0);
+    let dragged = Point::new(170.0, 170.0);
+    app.handle_mouse_move(start);
+    app.handle_mouse_down(start);
+    app.handle_mouse_move(dragged);
+    app.env.borrow().exec("PressOther:Raise()").unwrap();
+    let before = press_panel_state(&app);
+    assert_eq!(before.1, 1, "the left press before the drag");
+
+    app.handle_right_mouse_down(dragged);
+    assert_eq!(press_panel_state(&app), before);
+
+    app.handle_right_mouse_up(dragged);
+    app.handle_mouse_up(dragged);
+    app.handle_right_mouse_down(dragged);
+    let (raised, downs) = press_panel_state(&app);
+    assert!(raised > before.0, "the drag has ended");
+    assert_eq!(downs, 2);
+}
+
+/// The button mask of `RegisterForMouse` comes before the raise (answer 395, section 4).
+#[test]
+fn a_button_outside_the_mouse_mask_does_not_raise() {
+    let mut app = app_with_press_panel(r#"panel:RegisterForMouse("LeftButtonDown")"#);
+    let inside = Point::new(150.0, 150.0);
+
+    app.handle_right_mouse_down(inside);
+    app.handle_right_mouse_up(inside);
+    assert_eq!(press_panel_state(&app), (0, 0));
+
+    app.handle_mouse_down(inside);
+    let (raised, downs) = press_panel_state(&app);
+    assert!(raised > 0 && downs == 1);
+}
+
+/// Each frame that a mouse down reaches does its own raise (answer 395, section 4).
+#[test]
+fn a_propagated_press_raises_each_toplevel_frame() {
+    let mut app = app_with_press_panel(
+        r#"
+        local child = CreateFrame("Button", "PressChild", panel)
+        child:SetAllPoints()
+        child:SetToplevel(true)
+        child:SetPropagateMouseClicks(true)
+        "#,
+    );
+    app.handle_mouse_down(Point::new(150.0, 150.0));
+
+    let (raised, downs) = press_panel_state(&app);
+    assert!(raised > 0, "the parent raises too");
+    assert_eq!(downs, 1);
+}
+
 fn hovered_name(app: &App) -> Option<String> {
     let env = app.env.borrow();
     let state = env.state().borrow();

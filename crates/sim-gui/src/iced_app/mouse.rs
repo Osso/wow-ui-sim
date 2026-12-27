@@ -304,9 +304,8 @@ impl App {
         let clicks_on_down = self.frame_clicks_on_edge(frame_id, "LeftButton", true);
         let env = self.env.borrow();
         let button_val = env.lua_string_static("LeftButton");
-        env.state().borrow_mut().raise_frame(frame_id);
         if self.frame_mouse_on_edge(frame_id, "LeftButton", true) {
-            let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
+            self.raise_and_fire_mouse_down(frame_id, &env, &button_val);
         }
         if clicks_on_down {
             self.fire_left_click_sequence(frame_id, &env, &button_val, true);
@@ -548,9 +547,8 @@ impl App {
         {
             let env = self.env.borrow();
             let button_val = env.lua_string_static("RightButton");
-            env.state().borrow_mut().raise_frame(frame_id);
             if self.frame_mouse_on_edge(frame_id, "RightButton", true) {
-                let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
+                self.raise_and_fire_mouse_down(frame_id, &env, &button_val);
             }
             if clicks_on_down {
                 fire_right_click_on_down(&env, frame_id);
@@ -641,6 +639,21 @@ impl App {
         crate::iced_app::frame_collect::frame_mouse_registration_matches(frame, button_name, down)
     }
 
+    /// A mouse down raises, then runs `OnMouseDown`. A frame in a drag gets neither
+    /// (clean-room answer 395, section 4).
+    fn raise_and_fire_mouse_down(
+        &self,
+        frame_id: u64,
+        env: &wow_ui_sim::lua_api::WowLuaEnv,
+        button: &Val,
+    ) {
+        if self.dragging && env.state().borrow().active_drag_frame == Some(frame_id) {
+            return;
+        }
+        env.state().borrow_mut().raise_frame(frame_id);
+        let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button.clone()]);
+    }
+
     fn fire_mouse_up(&self, frame_id: u64, env: &wow_ui_sim::lua_api::WowLuaEnv, button: &Val) {
         let up_inside = self
             .mouse_position
@@ -662,7 +675,7 @@ impl App {
     ) {
         for parent_id in self.propagated_mouse_targets(frame_id, button_name, down) {
             if down {
-                let _ = env.fire_script_handler(parent_id, "OnMouseDown", vec![button_val.clone()]);
+                self.raise_and_fire_mouse_down(parent_id, env, button_val);
             } else {
                 self.fire_mouse_up(parent_id, env, button_val);
             }
