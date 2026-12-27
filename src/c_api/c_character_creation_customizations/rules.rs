@@ -70,6 +70,15 @@ impl Rules<'_> {
         choices.filter(move |choice| self.shows_option(option) && self.passes(choice.req))
     }
 
+    /// Whether the choice is valid, or becomes valid with other choices of its blocking options.
+    pub(super) fn can_select(&self, option: &OptionRow, choice: &ChoiceRow) -> bool {
+        if !self.shows_option(option) || self.passes(choice.req) {
+            return self.shows_option(option);
+        }
+        let blocking = self.blocking_options(option, choice);
+        !blocking.is_empty() && blocking.iter().all(|(_, choices)| !choices.is_empty())
+    }
+
     /// The other options that alone block this choice, each with the choices that unblock it.
     /// Only an option that shows ineligible choices has them.
     pub(super) fn blocking_options(

@@ -418,6 +418,17 @@ Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` 
 - `SetPaidService` stores its flag. The simulator has no race or class limits that it could lift.
 - `CreateAuxModel` returns the lowest free index, from 0. `DestroyAuxModel` frees the index at the next timer pass. A changed race, an accepted class (also the same one) and each sex call remove all models. The models are not rendered (permanent gap). Known gap: an unknown positive display ID gets an index; the client gives nil.
 
+#### Barber choices
+
+**VERIFIED (answer 356)** unless a line says otherwise. `C_BarberShop` uses the rules above and the same choice memory. Its look is the worn look plus the choices made in the chair. These are the differences:
+
+- `SetCustomizationChoice` keeps the previewed look only when the preview is of exactly this option and choice. It restores every other preview first. A choice that is not valid is not set. **INFERRED:** a choice that only waits for a required choice counts as valid; `BARBER_SHOP_COST_UPDATE` also comes after a choice that was not set.
+- The random function is `RandomizeCustomizationChoices`. It sends `BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE`.
+- `ClearPreviewChoices(true)` forgets the choice memory. It does not remove the choices made in the chair.
+- Clients without a catalog, and a chair without a character, store each choice without a test.
+
+Tests: `tests/c_barber_shop.rs`.
+
 #### Random names
 
 **VERIFIED (answer 357)** unless a line says otherwise. The members exist only on the glue screens. The Classic clients keep their own random name code.

@@ -157,7 +157,7 @@ fn reset_customization_choices_clears_state_and_fires_event() {
     {
         let mut sim = env.state().borrow_mut();
         sim.barber_shop.choices.insert(31, 100);
-        sim.barber_shop.preview_choices.insert(32, 200);
+        sim.barber_shop.preview = Some(((32, 200), Default::default()));
         sim.barber_shop.has_changes = true;
     }
     let event_count: i32 = env
@@ -176,18 +176,16 @@ fn reset_customization_choices_clears_state_and_fires_event() {
     assert_eq!(event_count, 1);
     let sim = env.state().borrow();
     assert!(sim.barber_shop.choices.is_empty());
-    assert!(sim.barber_shop.preview_choices.is_empty());
+    assert!(sim.barber_shop.preview.is_none());
     assert!(!sim.barber_shop.has_changes);
 }
 
 #[test]
-fn apply_customization_choices_folds_preview_and_fires_events() {
+fn apply_customization_choices_keeps_the_preview_and_fires_events() {
     let env = WowLuaEnv::new().expect("env");
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.barber_shop.preview_choices.insert(31, 555);
-        sim.barber_shop.has_changes = true;
-    }
+    env.exec("C_BarberShop.PreviewCustomizationChoice(31, 555)")
+        .unwrap();
+    env.state().borrow_mut().barber_shop.has_changes = true;
     let (success, result_log, applied_count): (bool, bool, i32) = env
         .eval(
             r#"
@@ -209,7 +207,7 @@ fn apply_customization_choices_folds_preview_and_fires_events() {
     assert_eq!(applied_count, 1);
     let sim = env.state().borrow();
     assert_eq!(sim.barber_shop.choices.get(&31).copied(), Some(555));
-    assert!(sim.barber_shop.preview_choices.is_empty());
+    assert!(sim.barber_shop.preview.is_none());
     assert!(!sim.barber_shop.has_changes);
 }
 
@@ -277,66 +275,67 @@ fn set_customization_choice_writes_state_and_fires_cost_update() {
 }
 
 #[test]
-fn clear_preview_choices_drops_only_preview_when_flag_false() {
-    let env = WowLuaEnv::new().expect("env");
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.barber_shop.choices.insert(1, 10);
-        sim.barber_shop.preview_choices.insert(2, 20);
-        sim.barber_shop.has_changes = true;
-    }
-    env.eval::<()>("C_BarberShop.ClearPreviewChoices(false)")
+fn clear_preview_choices_restores_the_choices_before_the_preview() {
+    for clear_saved in [false, true] {
+        let env = WowLuaEnv::new().expect("env");
+        env.exec(&format!(
+            "C_BarberShop.SetCustomizationChoice(1, 10)
+            C_BarberShop.PreviewCustomizationChoice(1, 11)
+            C_BarberShop.PreviewCustomizationChoice(2, 20)
+            C_BarberShop.ClearPreviewChoices({clear_saved})"
+        ))
         .unwrap();
-    let sim = env.state().borrow();
-    assert!(sim.barber_shop.preview_choices.is_empty());
-    assert_eq!(sim.barber_shop.choices.get(&1).copied(), Some(10));
-    assert!(sim.barber_shop.has_changes);
+        let sim = env.state().borrow();
+        assert!(sim.barber_shop.preview.is_none());
+        assert_eq!(sim.barber_shop.choices, [(1, 10)].into());
+        assert!(sim.barber_shop.has_changes);
+    }
 }
 
 #[test]
-fn clear_preview_choices_clears_saved_when_flag_true() {
+fn a_set_choice_keeps_only_the_preview_of_the_same_choice() {
     let env = WowLuaEnv::new().expect("env");
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.barber_shop.choices.insert(1, 10);
-        sim.barber_shop.preview_choices.insert(2, 20);
-        sim.barber_shop.has_changes = true;
-    }
-    env.eval::<()>("C_BarberShop.ClearPreviewChoices(true)")
-        .unwrap();
+    env.exec(
+        "C_BarberShop.PreviewCustomizationChoice(1, 11)
+        C_BarberShop.SetCustomizationChoice(1, 11)
+        C_BarberShop.PreviewCustomizationChoice(2, 20)
+        C_BarberShop.SetCustomizationChoice(3, 30)",
+    )
+    .unwrap();
     let sim = env.state().borrow();
-    assert!(sim.barber_shop.preview_choices.is_empty());
-    assert!(sim.barber_shop.choices.is_empty());
-    assert!(!sim.barber_shop.has_changes);
+    assert!(sim.barber_shop.preview.is_none());
+    assert_eq!(sim.barber_shop.choices, [(1, 11), (3, 30)].into());
 }
 
 #[test]
-fn preview_customization_choice_does_not_touch_saved_or_has_changes() {
+fn preview_customization_choice_changes_the_look_but_not_has_changes() {
     let env = WowLuaEnv::new().expect("env");
     env.eval::<()>("C_BarberShop.PreviewCustomizationChoice(40, 99)")
         .unwrap();
     let sim = env.state().borrow();
-    assert_eq!(sim.barber_shop.preview_choices.get(&40).copied(), Some(99));
-    assert!(sim.barber_shop.choices.is_empty());
+    assert_eq!(sim.barber_shop.choices.get(&40).copied(), Some(99));
     assert!(!sim.barber_shop.has_changes);
 }
 
+/// Retail, PTR and Forever mark only choices that are new in the client catalog.
 #[test]
-fn mark_seen_helpers_record_into_state() {
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
+fn marked_choices_are_seen_after_save() {
     let env = WowLuaEnv::new().expect("env");
-    env.eval::<()>(
-        r#"
-        C_BarberShop.MarkCustomizationChoiceAsSeen(101)
+    env.exec(
+        "C_BarberShop.MarkCustomizationChoiceAsSeen(101)
         C_BarberShop.MarkCustomizationChoiceAsSeen(102)
-        C_BarberShop.MarkCustomizationOptionAsSeen(31)
-        C_BarberShop.SaveSeenChoices()
-        "#,
+        C_BarberShop.MarkCustomizationOptionAsSeen(31)",
     )
     .unwrap();
+    assert!(env.state().borrow().barber_shop.seen_choices.is_empty());
+    env.exec("C_BarberShop.SaveSeenChoices()").unwrap();
     let sim = env.state().borrow();
-    assert!(sim.barber_shop.seen_choices.contains(&101));
-    assert!(sim.barber_shop.seen_choices.contains(&102));
-    assert!(sim.barber_shop.seen_options.contains(&31));
+    assert_eq!(sim.barber_shop.seen_choices, [101, 102].into());
 }
 
 #[test]
@@ -500,4 +499,145 @@ fn set_selected_sex_when_no_character_does_not_panic() {
     let env = WowLuaEnv::new().expect("env");
     env.eval::<()>("C_BarberShop.SetSelectedSex(1)").unwrap();
     assert!(env.state().borrow().barber_shop.current_character.is_none());
+}
+
+/// The chair of a Human male on the client catalog (answer 356).
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+mod client_catalog {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    const WARRIOR: i32 = 1;
+    const DEATH_KNIGHT: i32 = 6;
+    /// Face 20 permits the Death Knight skin 13, face 21 does not.
+    const WORN: [(u32, u32); 3] = [(10, 21), (463, 4134), (525, 5056)];
+
+    const HELPERS: &str = r#"
+        api = C_BarberShop
+        function Look(optionID)
+            for _, category in ipairs(api.GetAvailableCustomizations()) do
+                for _, option in ipairs(category.options) do
+                    if option.id == optionID then
+                        return option.choices[option.currentChoiceIndex].id
+                    end
+                end
+            end
+        end
+    "#;
+
+    fn seated(class: i32) -> WowLuaEnv {
+        let env = WowLuaEnv::new().expect("env");
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.player.race_index = 0;
+            sim.player.class_index = class;
+            sim.barber_shop.current_character = Some(seeded_character());
+            sim.customization_selections
+                .insert((1, 0), BTreeMap::from(WORN));
+        }
+        env.exec(HELPERS).unwrap();
+        env
+    }
+
+    fn has_changes(env: &WowLuaEnv) -> bool {
+        env.state().borrow().barber_shop.has_changes
+    }
+
+    #[test]
+    fn a_choice_that_is_not_valid_changes_nothing() {
+        let env = seated(WARRIOR);
+        env.exec(
+            r#"
+            local events = 0
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("BARBER_SHOP_COST_UPDATE")
+            frame:SetScript("OnEvent", function() events = events + 1 end)
+            api.SetCustomizationChoice(463, 4534)
+            api.SetCustomizationChoice(463, 99999999)
+            assert(Look(463) == 4134 and events == 2, "Death Knight eyes")
+            "#,
+        )
+        .unwrap();
+        assert!(!has_changes(&env));
+        env.exec("api.SetCustomizationChoice(463, 4129); assert(Look(463) == 4129)")
+            .unwrap();
+        assert!(has_changes(&env));
+    }
+
+    #[test]
+    fn a_set_choice_restores_the_preview_of_another_choice() {
+        seated(WARRIOR)
+            .exec(
+                r#"
+                api.PreviewCustomizationChoice(463, 4129)
+                assert(Look(463) == 4129)
+                api.PreviewCustomizationChoice(525, 5057)
+                assert(Look(463) == 4134 and Look(525) == 5057)
+                api.SetCustomizationChoice(463, 4130)
+                assert(Look(463) == 4130 and Look(525) == 5056)
+                api.PreviewCustomizationChoice(525, 5058)
+                api.SetCustomizationChoice(525, 5058)
+                api.ClearPreviewChoices(false)
+                assert(Look(463) == 4130 and Look(525) == 5058)
+                "#,
+            )
+            .unwrap();
+    }
+
+    /// INFERRED: a choice counts as valid when only a required choice is missing.
+    #[test]
+    fn a_choice_with_a_required_choice_selects_the_required_one() {
+        seated(DEATH_KNIGHT)
+            .exec(
+                r#"
+                api.SetCustomizationChoice(9, 13)
+                local face = Look(10)
+                assert(Look(9) == 13 and (face == 20 or face == 22 or face == 31), face)
+                "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn randomize_changes_the_look_with_valid_choices() {
+        let env = seated(WARRIOR);
+        env.exec(
+            r#"
+            local faces, count = {}, 0
+            for _ = 1, 30 do
+                api.RandomizeCustomizationChoices()
+                local face, eyes = Look(10), Look(463)
+                if not faces[face] then faces[face] = true; count = count + 1 end
+                assert(eyes >= 4126 and eyes <= 4144, eyes)
+            end
+            assert(count > 1, "30 rolls gave one face")
+            "#,
+        )
+        .unwrap();
+        env.exec("api.ResetCustomizationChoices(); assert(Look(10) == 21)")
+            .unwrap();
+        assert!(!has_changes(&env));
+    }
+
+    /// The reward of a finished quest is a new choice.
+    #[test]
+    #[cfg(feature = "client-retail")]
+    fn a_new_choice_is_seen_after_mark_and_save() {
+        let env = seated(WARRIOR);
+        let seen = || env.state().borrow().barber_shop.seen_choices.clone();
+        env.state()
+            .borrow_mut()
+            .quest_log_entries
+            .completed_quest_ids
+            .insert(69348);
+        env.exec("api.MarkCustomizationChoiceAsSeen(101); api.MarkCustomizationOptionAsSeen(1610)")
+            .unwrap();
+        assert!(seen().is_empty());
+        env.exec("api.SaveSeenChoices()").unwrap();
+        assert!(seen().contains(&19596) && !seen().contains(&101));
+    }
 }
