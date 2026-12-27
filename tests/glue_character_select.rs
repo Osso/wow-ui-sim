@@ -778,6 +778,52 @@ fn free_promotional_upgrade_uses_shared_character_services() {
 }
 
 #[test]
+#[cfg(not(feature = "client-wrath"))]
+fn seen_upgrade_popups_are_cvars_of_every_client() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r##"
+        local services = C_SharedCharacterServices
+        for name, cvar in pairs({
+            CharacterUpgradePopup = "seenCharacterUpgradePopup",
+            ExpansionTrialPopup = "seenExpansionTrialPopup",
+        }) do
+            local get, set = services["GetLastSeen" .. name], services["Set" .. name .. "Seen"]
+            assert(get() == 6, name)
+            assert(select("#", set(-3)) == 0)
+            assert(get() == -3 and tonumber(GetCVar(cvar)) == -3)
+            local ok, message = pcall(set, {})
+            assert(not ok and message:find("Usage: C_SharedCharacterServices.Set", 1, true))
+        end
+        assert(services.HasSeenFreePromotionalUpgradePopup() == false)
+        assert(select("#", services.SetPromotionalPopupSeen(true)) == 0)
+        assert(services.HasSeenFreePromotionalUpgradePopup() == true)
+        for _, value in ipairs({1, "true", {}}) do
+            assert(not pcall(services.SetPromotionalPopupSeen, value))
+        end
+        assert(not pcall(services.SetPromotionalPopupSeen))
+        assert(services.HasSeenFreePromotionalUpgradePopup() == true)
+        "##,
+    )
+    .unwrap();
+}
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn shop_and_trial_queries_have_no_result_without_a_purchase() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r##"
+        local services = C_SharedCharacterServices
+        assert(select("#", services.IsPurchaseIDPendingUpgrade(12)) == 0)
+        assert(select("#", services.IsPurchaseIDPendingUpgrade()) == 0)
+        assert(select("#", services.QueryClassTrialBoostResult()) == 0)
+        "##,
+    )
+    .unwrap();
+}
+
+#[test]
 #[cfg(feature = "client-wowforever")]
 fn forever_free_promotional_upgrade_is_available_on_glue() {
     let env = WowLuaEnv::new().expect("create Lua environment");

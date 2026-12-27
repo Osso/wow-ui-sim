@@ -371,3 +371,32 @@ fn classic_change_realm_cancel_and_close_buttons_close_the_list() {
       })
     }
 }
+
+/// The stock popup asks for the last expansion seen and stores a newer one.
+#[test]
+fn classic_upgrade_popup_records_the_expansion_when_it_closes() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, |_| {});
+        let close = |expansion: i32, trial: bool| {
+            run(&env, &format!(
+                "UpgradePopupFrame.data = {{expansion = {expansion}, isExpansionTrial = {trial}}}
+                UpgradePopupFrame:Show()
+                assert(UpgradePopupFrame:IsVisible())
+                UpgradePopupFrame:OnCloseClick()"
+            ));
+        };
+        let seen = |upgrade: i32, trial: i32| check(&env, &format!(
+            "tonumber(GetCVar('seenCharacterUpgradePopup')) == {upgrade}
+            and tonumber(GetCVar('seenExpansionTrialPopup')) == {trial}"
+        ));
+        close(7, false);
+        seen(7, 6);
+        close(8, true);
+        seen(7, 8);
+        close(5, false);
+        seen(7, 8);
+        assert_no_lua_errors(&env);
+      })
+    }
+}

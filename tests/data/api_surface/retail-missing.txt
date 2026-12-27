@@ -506,8 +506,6 @@ C_SecureTransfer.CompleteHousingVCPurchase # not-yet
 C_SecureTransfer.GetHousingPurchaseCost # not-yet
 C_SecureTransfer.GetHousingPurchaseQuantity # not-yet
 C_SecureTransfer.GetHousingVCPurchaseProductID # not-yet
-C_SharedCharacterServices.IsPurchaseIDPendingUpgrade # not-yet
-C_SharedCharacterServices.QueryClassTrialBoostResult # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
