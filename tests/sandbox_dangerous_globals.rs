@@ -1,6 +1,6 @@
 //! Base names of the two Lua environments: `_G` and the secure one (`__secureenv`).
 //!
-//! The lists are clean-room answers 344 and 374: VERIFIED for Retail, PTR, Forever and
+//! The lists are clean-room answers 344, 374 and 375: VERIFIED for Retail, PTR, Forever and
 //! Mists, INFERRED for Era and Anniversary. The native lists of Wrath are UNKNOWN; its
 //! rule is that `_G` has no loader, no `string.dump` and no `math.randomseed`.
 //!
@@ -26,6 +26,8 @@ const ONLY_IN_G: &[&str] = &[
     "fastrandom",
     "gcinfo",
     "hooksecurefunc",
+    "issecurevalue",
+    "issecurevariable",
     "loadstring",
     "loadstring_untainted",
     "newproxy",
