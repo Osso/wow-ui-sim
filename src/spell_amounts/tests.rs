@@ -1,5 +1,6 @@
 use super::*;
 use crate::item_effect_texts::spell_description;
+use crate::lua_api::state::SimState;
 
 /// The limits of the first amount in the generated text of the spell.
 fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
@@ -7,7 +8,16 @@ fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
     let (_, marker) = text.split_once('#').expect("marker");
     let digits = marker.split(|letter: char| !letter.is_ascii_digit()).next();
     let number = digits.and_then(|digits| digits.parse().ok()).expect("row");
-    amount(number, levels).expect("amount")
+    let player = SimState::default().player;
+    limits_of(AmountKey::Number(number), 's', levels, &player)
+}
+
+fn limits_of(key: AmountKey, letter: char, levels: Levels, player: &PlayerState) -> (f32, f32) {
+    let power = Power {
+        player,
+        has_modifiers: false,
+    };
+    amount(key, letter, levels, power).expect("amount")
 }
 
 fn player(level: u32) -> Levels {
@@ -59,6 +69,28 @@ mod retail {
         assert_eq!(at_item(50), limits(16629, player(50)));
         assert_eq!(at_item(124), limits(16629, player(90)));
         assert_ne!(at_item(50), at_item(124));
+    }
+
+    /// Answer 355, 2c: 133651 has the variance 0.1. The second step is for `$m` and `$M` only.
+    #[test]
+    fn the_second_variance_makes_the_two_limits_wider() {
+        let unit = SimState::default().player;
+        let of = |letter, has_modifiers| {
+            let power = Power {
+                player: &unit,
+                has_modifiers,
+            };
+            amount(AmountKey::Effect(133651, 1), letter, player(90), power).expect("amount")
+        };
+        let (low, high) = of('s', true);
+        let step = low * 0.05;
+        assert!(step > 0.0);
+        assert_near(of('m', true).0, low - step);
+        assert_near(of('M', true).1, high + step);
+        // Answer 362, a3: not for a link or for the aura of another unit.
+        let (low, high) = of('s', false);
+        assert_eq!(of('m', false).0, low);
+        assert_eq!(of('M', false).1, high);
     }
 
     /// Answer 322, D: the row stops at level 20.
@@ -158,5 +190,25 @@ mod forever {
         assert_near(low, 14.8);
         assert_near(high, 22.8);
         assert_eq!(limits(133, player(5)), (low, high));
+    }
+
+    /// Answer 360, e10: Flash of Light (19750) stops at level 25. 0.429 of the spell power 100 is 42.9.
+    #[test]
+    fn the_bonus_of_a_low_rank_gets_smaller() {
+        let key = AmountKey::Effect(19750, 1);
+        let mut unit = SimState::default().player;
+        unit.stats.intellect = 100.0;
+        for (level, bonus) in [(25, 42.9), (37, 42.9), (40, 36.465), (55, 4.29), (60, 4.29)] {
+            unit.level = level;
+            let levels = player(level as u32);
+            let low = |has_modifiers| {
+                let power = Power {
+                    player: &unit,
+                    has_modifiers,
+                };
+                amount(key, 's', levels, power).expect("amount").0
+            };
+            assert_near(low(true) - low(false), bonus);
+        }
     }
 }

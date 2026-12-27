@@ -61,7 +61,7 @@ fn merchant_buyback_populated_metadata_and_slot_order() {
         assert(name == 'Copper Chain Pants' and icon == 134583)
         assert(price == 79 and quantity == 1 and available == 1)
         assert(usable == false and bound == true)
-        assert(GetBuybackItemLink(2) == '|cnIQ1:|Hitem:2852::::::::80:70:::::::::|h[Copper Chain Pants]|h|r')
+        assert(GetBuybackItemLink(2) == '|cnIQ2:|Hitem:2852::::::::80:70:::::::::|h[Copper Chain Pants]|h|r')
         assert(select('#', GetBuybackItemLink(2)) == 1)
         assert(GetBuybackItemInfo(0) == nil and GetBuybackItemInfo(3) == nil)
         assert(GetBuybackItemLink(0) == nil and GetBuybackItemLink(3) == nil)

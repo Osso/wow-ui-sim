@@ -390,7 +390,7 @@ fn the_base_cooldown_is_that_of_the_spells_of_the_client() {
         &caster(0),
         &format!(
             r#"
-            local function values(spell) return strjoin(",", tostringall(GetSpellBaseCooldown(spell))) end
+            local function values(spell) return ("%d,%d"):format(GetSpellBaseCooldown(spell)) end
             assert(values(439) == "{potion},0", values(439))
             assert(values(3) == "0,0", values(3))
             assert(select('#', GetSpellBaseCooldown(395296)) == 0)

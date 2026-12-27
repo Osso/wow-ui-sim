@@ -102,13 +102,9 @@ arguments from Blizzard's real Create button.
   failure and both success payload variants to the real, already-loaded handler.
   It checks the actual localized popup text, handler CVar update, and all three
   event arguments. This is **handler preservation**, not end-to-end submit proof.
-- After the R78b Q3 visibility prerequisite, the Retail real-button RED reaches
-  customization categories whose guessed provider omits `cameraZoomLevel`.
-  `Blizzard_CustomizationUI.lua:583` passes nil to the evidenced zoom setter;
-  #232 confirms the categories themselves are invented and requires a native,
-  DB2-backed GetAvailableCustomizations provider (R79, separate in-house lane).
-  This slice must not modify that provider, add guessed camera values, weaken
-  the setter, or tolerate the error. Full submit/result GREEN is blocked on R79.
+- The step Customize sends `cameraZoomLevel` of the selected category to the zoom
+  setter, which rejects nil. Retail, PTR and Forever supply it from the DB2
+  category projection below. The real-button test accepts no Lua error.
 
 ## Model visibility prerequisite (R78b Q3, #222)
 
@@ -220,15 +216,12 @@ stage. SetCameraZoomLevel remains unchanged pending its argument-reader evidence
 
 This separate slice implements only publication for Retail and Forever. The
 collector, selection, DB2 joins, requirement filters, eligibility/lock rules and
-native source ordering remain **UNKNOWN**. No DB2 collector is added. The
-verified R79b/R79c finalizer below supersedes the original no-sort boundary.
+native source ordering remain **UNKNOWN**. The verified R79b/R79c finalizer below supersedes the original no-sort boundary.
 
 `SimState.character_customizations` is an optional host-owned input. `None`
-leaves the existing temporary provider entirely unchanged; `Some(records)` uses
-the publisher, including `Some([])` returning an empty table. The existing
-SaveSeenChoices wrapper captures this provider and retains its existing semantics.
-The exact optional-tests Create-button RED is unchanged. Removing the unseeded
-temporary collector must wait for collector evidence.
+selects the DB2 category projection below on Retail, PTR and Forever;
+`Some(records)` replaces it, including `Some([])` returning an empty table. The
+SaveSeenChoices wrapper captures this provider and retains its semantics.
 
 VERIFIED publication contract (#275):
 
@@ -287,8 +280,8 @@ about that algorithm. Choice ordering remains UNKNOWN and is left host-supplied.
 
 `stored_order_key` is a neutral host input on `Category` and `OptionRecord`. The
 finalizer works on the publisher's owned snapshot, replaces any host `orderIndex`,
-and does not mutate the original host records. Unseeded temporary behavior is
-unchanged. No collector, DB2 adapter, filtering, or eligibility logic is added.
+and does not mutate the original host records. It adds no filtering or
+eligibility logic.
 
 Icon IDs are host inputs taken after the gated lookup; failed gates/lookups
 provide zero. `currentChoiceIndex` remains an already-published host input; native
@@ -351,27 +344,7 @@ for non-boolean non-nil keepCustomZoom are INFERRED on PTR. Tests assert neither
 The R83b reader and R83c changed-only marker clearing remain VERIFIED. Wider
 camera-profile effects are unmodeled. Getter initial zero and single numeric
 return remain the earlier separate R83 inferred policy, never count/default
-assertions. Unseeded category data remains unchanged pending the collector.
-
-
-### Current PTR real-control boundary after R83b/R83c
-
-The optional real-button test now passes the missing getter/interaction/visibility
-calls and stops at exactly:
-`bad argument #1 to 'SetCameraZoomLevel' (Usage: C_CharacterCreation.SetCameraZoomLevel(zoomLevel [, keepCustomZoom]))`.
-The unchanged guessed category provider supplies no cameraZoomLevel to the real
-PTR Blizzard_CustomizationUI.lua:664 consumer, just as in the RF R79 boundary.
-The test asserts this complete first line and then deliberately fails; it does
-not suppress the error or claim full submit GREEN. It remains optional until a
-native-evidenced collector supplies the categories. The setter is not weakened,
-and no camera value is added to invented categories. Four focused PTR camera
-selectors pass with the separate inferred bridge applied.
-
-Coordinator #438 confirms this PTR category boundary belongs to a later native-
-evidence slice: preserve the guessed provider and exact optional RED. At
-32f3146fa the optional PTR character-creation selectors report seven passes and
-one deliberate RED; its exact first-line assertion succeeds before the explicit
-panic. This is bounded API/preservation proof, not submit success.
+assertions.
 
 
 ## R83d mandatory host category camera zoom (#679/#690/#701)
@@ -381,7 +354,7 @@ including explicit zero. An empty category list contains no category records;
 this is not a nil-field rule. The existing zoom setter clamps to 0..100.
 The RF host publisher therefore requires `Category::new(camera_zoom_level: i32)`
 or a complete explicitly populated record and never publishes nil for this field.
-This R83d host-publisher change did not include a collector, a default category, or a PTR category publisher. The later Retail DB2 projection below is separate.
+This R83d host-publisher change did not include a collector, a default category, or a PTR category publisher. The later DB2 projection below is separate.
 
 The default Retail/Forever regression enters via the original SetSelectedData and
 UpdateCharCustomizationFrame calls (bounded entry approved #712), retrieves the
@@ -399,13 +372,17 @@ Consumer sources: Retail `Blizzard_CharacterCreate.lua:540-544`,
 R83d was forwarded from `pr46-49-decomp-answers.md` (PTR70668); #690/#701 approve
 application to the existing RF host publisher only.
 
-### Retail DB2 category projection
+### DB2 category projection (Retail, PTR, Forever)
 
 **VERIFIED (Retail 70688, R88h192):** the native collector follows the category key from `ChrCustomizationOption` to `ChrCustomizationCategory`; the publisher sends the stored signed camera zoom without scaling. The 70688 exports identify `CameraZoomLevel`, including Human face category 2 = 100 and Dwarf face category 16 = 88.
 
-**INFERRED (Retail, R88h207 pending):** the offline collector selects the first `ChrRaceXChrModel` relationship for the chosen race and sex and groups its options by the actual category key. It projects the model's choice rows in `UiOrderIndex` order with the first choice selected. Dynamic requirements, unlocks, alternate models and color swatches are not modeled by this projection. An explicit host-supplied list (including empty) overrides the projection; this does not change Forever or PTR.
+**VERIFIED (Forever, DB2 build 1.60.1.70707):** races 1-8 use the categories 74 "Main" and 75 "Appearance", both with zoom 100; Undead also uses 1 "Body" with zoom 20. Goblin uses only category 1. No category has a nil zoom.
 
-The original Retail call is in `Blizzard_CharacterCreate.toc:2–6` → `Blizzard_CharacterCreate.lua:426`; the result schema is `CharacterCustomizationSharedDocumentation.lua:80–97`. `tools/gen_character_creation_catalog.py` records the SHA-256 of each build 70688 export in `data/db2/retail-12.1.5.70688/character-creation-catalog.json`.
+**INFERRED (Retail, PTR, Forever; R88h207 and question 351 pending):** the offline collector selects the first `ChrRaceXChrModel` relationship for the chosen race and sex and groups its options by the actual category key. It projects the model's choice rows in `UiOrderIndex` order with the first choice selected. Dynamic requirements, unlocks, alternate models and color swatches are not modeled by this projection. Thus Forever also offers choices whose requirement names only the Death Knight class (`ClassMask` 32), a class that this client does not have. An explicit host-supplied list (including empty) overrides the projection.
+
+The original Retail call is in `Blizzard_CharacterCreate.toc:2–6` → `Blizzard_CharacterCreate.lua:426`; the result schema is `CharacterCustomizationSharedDocumentation.lua:80–97`. Forever uses `Camelot/Blizzard_CharacterCreate.lua:523` → `Blizzard_CustomizationUI.lua:664`. Mists, Era, Anniversary and Wrath have no stock caller of `C_CharacterCreation.GetAvailableCustomizations`.
+
+`tools/gen_character_customization_catalog.py` writes `character-creation-catalog.json` in `data/db2/{retail-12.1.5.70688,ptr-12.1.7.70493,wowforever-1.60.1.70707}` and records the build and the SHA-256 of each export in it. Icon names come from `UiTextureAtlasElement`: on Forever the member table has other names (`...-c60`) for the same element.
 
 The full ForwardButton continues beyond the R83d consumer into zone-choice
 setup, whose `GetStartingZoneChoices` API is missing. #712 keeps that separate

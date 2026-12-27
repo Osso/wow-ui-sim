@@ -72,18 +72,17 @@ const SCRIPT: &str = r#"
     assert(thorns1:find('causing 3 Nature damage', 1, true),
         'Thorns R1 control: ' .. thorns1)
 
-    -- Battle Shout: distinct player levels. The seeded Forever player is level 60;
-    -- the level-20 recheck proves per-level growth is not ignored.
-    -- 6673 R1: base 9 + 0.3 x 60 = 27; 6192 R3: base 33 + 0.3 x 60 = 51.
+    -- The amounts grow only in the level range of the rank, not up to level 60:
+    -- 6673 R1: 9 + 0.3 x (11 - 1) = 12; 6192 R3: 33 + 0.3 x (31 - 22) = 35.7, cut.
     local shout1 = C_Spell.GetSpellDescription(6673)
     no_broken(shout1, 'Battle Shout R1')
-    assert(shout1:find('by 27.', 1, true),
+    assert(shout1:find('by 12.', 1, true),
         'Battle Shout R1 amount at level 60: ' .. shout1)
     assert(shout1:find('Lasts 3 min', 1, true),
         'Battle Shout R1 duration: ' .. shout1)
     local shout3 = C_Spell.GetSpellDescription(6192)
     no_broken(shout3, 'Battle Shout R3')
-    assert(shout3:find('by 51.', 1, true),
+    assert(shout3:find('by 35.', 1, true),
         'Battle Shout R3 amount at level 60: ' .. shout3)
 "#;
 

@@ -81,6 +81,30 @@ fn supplied_restriction_context_controls_encounter_pvp_map_and_chat() {
         .unwrap();
 }
 
+/// The host stores a value for a name without a registration. Lua still cannot read or write it.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_host_value_without_a_registration_stays_closed_to_lua() {
+    const NAME: &str = "addonChatRestrictionsEnabled";
+    let env = WowLuaEnv::new().unwrap();
+    env.set_native_cvar(NAME, "1").unwrap();
+    env.exec(&format!(
+        r#"
+        A_Admin.SetRestrictionContext(true, 0, 0, 1, 0, true)
+        assert(C_RestrictedActions.IsAddOnRestrictionActive(5), "the host value has its effect")
+        assert(GetCVar("{NAME}") == nil)
+        assert(not SetCVar("{NAME}", "0"))
+        A_Admin.SetRestrictionContext(true, 0, 0, 1, 0, true)
+        assert(C_RestrictedActions.IsAddOnRestrictionActive(5), "the refused call changes nothing")
+        "#
+    ))
+    .unwrap();
+    assert_eq!(
+        env.state().borrow().cvars.get_entry(NAME).as_deref(),
+        Some("1")
+    );
+}
+
 /// WM61 S1: Chat is derived from policy and context, not a direct input.
 #[test]
 fn direct_chat_input_cannot_bypass_restriction_context() {

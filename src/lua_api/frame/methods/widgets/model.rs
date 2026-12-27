@@ -1,6 +1,6 @@
 //! Model and ModelScene widget methods (stubs + partial impl).
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod actor_transmog;
 mod map_scene;
 mod model_scene;
@@ -146,7 +146,7 @@ pub(super) fn set_display_info(state: &mut LuaState) -> LuaResult<u32> {
         let model = frame.model_state_mut();
         model.model_path = None;
         model.model_file_id = None;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        #[cfg(not(feature = "client-wrath"))]
         actor_transmog::clear_preview(model);
         model.model_appearance.display_info = Some(display_id);
         model.model_appearance.creature_id = None;
@@ -392,7 +392,7 @@ pub(super) fn set_model_by_unit(state: &mut LuaState) -> LuaResult<u32> {
     {
         let id = frame_id_from_stack(state, 1)?;
         let unit = stringish_arg(state, 2);
-        #[cfg(feature = "client-wowforever")]
+        #[cfg(not(feature = "client-wrath"))]
         actor_transmog::dress_by_unit(state, id, unit.as_deref())?;
         let mut sim = borrow_state_mut(state)?;
         if let Some(f) = sim.widgets.get_mut_visual(id) {
@@ -993,7 +993,7 @@ pub(crate) fn register_model_scene_actor_methods(
     state: &mut LuaState,
     index: GcRef<Table>,
 ) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     actor_transmog::register(state, index)?;
     // FrameAPIModelSceneFrameActorBaseDocumentation.lua:151,231,415,469,585.
     for (name, function) in [

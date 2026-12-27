@@ -84,11 +84,17 @@ fn profession_equipment_slots_resolve_to_retail_slot_ids() {
         ("FishingGear0Slot", 29),
         ("FishingGear1Slot", 30),
     ] {
-        let code = format!(r#"return GetInventorySlotInfo("{slot}")"#);
-        let (id, texture, check_relic): (i32, i32, bool) =
+        let code = format!(
+            r#"local id, texture, relic = GetInventorySlotInfo("{slot}") return id, tostring(texture), relic"#
+        );
+        let (id, texture, check_relic): (i32, String, bool) =
             env.eval(&inventory_slot_info_chunk(&code)).unwrap();
         assert_eq!(id, expected_id, "slot {slot} should resolve");
-        assert_ne!(texture, 0, "slot {slot} should have an empty-slot texture");
+        let empty_slot = texture_text(130766, r"BUTTONS\UI-EmptySlot");
+        assert_eq!(
+            texture, empty_slot,
+            "slot {slot} should have an empty-slot texture"
+        );
         assert!(!check_relic, "slot {slot} checkRelic should be false");
     }
 }

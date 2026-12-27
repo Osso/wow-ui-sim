@@ -7,8 +7,6 @@ Actor:GetAnimation
 Actor:GetAnimationBlendOperation
 Actor:GetAnimationVariation
 Actor:GetAutoDress
-Actor:GetItemTransmogInfo
-Actor:GetItemTransmogInfoList
 Actor:GetMaxBoundingBox
 Actor:GetModelPath
 Actor:GetModelUnitGUID
@@ -20,11 +18,9 @@ Actor:IsPreferringModelCollisionBounds
 Actor:IsUsingCenterForOrigin
 Actor:ResetNextHandSlot
 Actor:SetGradientMaskWithDyes
-Actor:SetItemTransmogInfo
 Actor:SetModelByPath
 Actor:SetPlayerModelFromGlues
 Actor:SetPreferModelCollisionBounds
-Actor:SetSheathedCategory
 Actor:UseUnitSheatheCategory
 Alpha:SetSmoothProgress
 Animation:SetSmoothProgress

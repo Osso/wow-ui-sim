@@ -4,7 +4,7 @@
 # ///
 """Generate the native method and script lists of each widget type from pinned wowless product data.
 
-The clone must contain REVISION; its checkout does not matter. Wrath has no
+The clone must contain both revisions; its checkout does not matter. Wrath has no
 wowless product, so it has no list.
 """
 import argparse
@@ -19,23 +19,25 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "crates" / "sim-data-profile" / "data"
 CORRECTIONS = OUT_DIR / "widget_method_corrections.tsv"
 REVISION = "74352f0cca5771652346baf862081ec87ebbe129"
+# The capture of the Classic builds of the UI files: Mists 70268 and Era 70003.
+CLASSIC_UI_REVISION = "3f355e4de3b285280555d8f2d140e9b508cf1c2c"
 PRODUCTS = {
-    "retail": "wow",
-    "ptr": "wowt",
-    "wowforever": "wowf",
-    "mists": "wow_classic",
-    "era": "wow_classic_era",
+    "retail": ("wow", REVISION),
+    "ptr": ("wowt", REVISION),
+    "wowforever": ("wowf", REVISION),
+    "mists": ("wow_classic", CLASSIC_UI_REVISION),
+    "era": ("wow_classic_era", CLASSIC_UI_REVISION),
 }
 
 
-def product_yaml(repo, product, name):
-    source = f"{REVISION}:data/products/{product}/{name}"
+def product_yaml(repo, product, revision, name):
+    source = f"{revision}:data/products/{product}/{name}"
     command = ["git", "-C", str(repo), "show", source]
     return yaml.safe_load(subprocess.run(command, check=True, stdout=subprocess.PIPE).stdout)
 
 
-def read_widgets(repo, product):
-    objects = product_yaml(repo, product, "uiobjects.yaml")
+def read_widgets(repo, product, revision):
+    objects = product_yaml(repo, product, revision, "uiobjects.yaml")
     return {
         name: {
             "parents": sorted(entry["inherits"] or {}),
@@ -69,10 +71,10 @@ def rust_list(names):
     return "&[" + ", ".join(json.dumps(name) for name in names) + "]"
 
 
-def render(profile, product, build, widgets):
+def render(profile, product, revision, build, widgets):
     lines = [
         f"//! Native widget methods and scripts for {profile}, product {product}.",
-        f"//! Source: wowless {REVISION},",
+        f"//! Source: wowless {revision},",
         f"//! data/products/{product}/uiobjects.yaml, client build {build['version']}.{build['build']},",
         "//! without the rows of widget_method_corrections.tsv.",
         "//! Regenerate with `uv run tools/gen_widget_methods.py`.",
@@ -103,12 +105,12 @@ def main():
     )
     args = parser.parse_args()
     corrections = read_corrections()
-    for profile, product in PRODUCTS.items():
-        widgets = read_widgets(args.wowless, product)
+    for profile, (product, revision) in PRODUCTS.items():
+        widgets = read_widgets(args.wowless, product, revision)
         remove_corrected(profile, widgets, corrections)
-        build = product_yaml(args.wowless, product, "build.yaml")
+        build = product_yaml(args.wowless, product, revision, "build.yaml")
         path = OUT_DIR / f"widget_methods_{profile}.rs"
-        path.write_text(render(profile, product, build, widgets), encoding="utf-8")
+        path.write_text(render(profile, product, revision, build, widgets), encoding="utf-8")
         count = sum(len(widget["methods"]) for widget in widgets.values())
         print(f"wrote {path} ({len(widgets)} widgets, {count} methods)")
 

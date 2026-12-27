@@ -1,6 +1,6 @@
 //! Native widget methods and scripts for era, product wow_classic_era.
-//! Source: wowless 74352f0cca5771652346baf862081ec87ebbe129,
-//! data/products/wow_classic_era/uiobjects.yaml, client build 1.15.9.71313,
+//! Source: wowless 3f355e4de3b285280555d8f2d140e9b508cf1c2c,
+//! data/products/wow_classic_era/uiobjects.yaml, client build 1.15.9.70003,
 //! without the rows of widget_method_corrections.tsv.
 //! Regenerate with `uv run tools/gen_widget_methods.py`.
 

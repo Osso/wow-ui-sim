@@ -87,7 +87,7 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animat
     }
     let val = frame_ref(state, child_id)?;
     if let Some(template) = template {
-        super::templates::apply_factory_template(state, template, val)?;
+        super::templates::apply_factory_template(state, template, val, anim_type)?;
     }
     state.push(val);
     Ok(1)

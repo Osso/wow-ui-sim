@@ -92,6 +92,8 @@ fn mists_transmogrifier_opens_and_closes_with_its_interaction() {
             FireEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", transmogrifier)
             assert(TransmogFrame and TransmogFrame:IsVisible(), "TransmogFrame did not open")
             assert(TransmogFrame.WardrobeCollection:IsVisible(), "no wardrobe collection")
+            local actor = TransmogFrame.CharacterPreview.ModelScene:GetPlayerActor()
+            assert(#actor:GetItemTransmogInfoList() == INVSLOT_LAST_EQUIPPED, "no preview items")
             FireEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", transmogrifier)
             assert(not TransmogFrame:IsShown(), "TransmogFrame did not close")
             "#,

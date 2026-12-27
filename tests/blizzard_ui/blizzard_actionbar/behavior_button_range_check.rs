@@ -91,8 +91,9 @@ fn a_button_without_a_key_shows_the_range_dot_only_with_a_check() {
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn a_page_change_gives_the_hotkey_the_color_of_the_new_slot() {
+    // The controller gives the page of the API to the main bar.
     test_timeout! {
-    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_ActionBarController"], &[], |env, _loaded| {
         show_stock_button(env, "'1'");
         update_after(
             env,

@@ -209,6 +209,8 @@ fn test_select_instance_clears_stale_encounter_for_instance_loot() {
     );
 }
 
+// The client tables of Forever have no journal and no item of these instances.
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn test_magisters_terrace_loot_rows_have_item_metadata() {
     let env = env();
@@ -325,6 +327,8 @@ fn test_refueling_orb_uses_spell_name_icon() {
     );
 }
 
+// The client tables of Forever have no journal and no item of these instances.
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn test_adventure_guide_raid_loot_rows_have_item_metadata() {
     let env = env();

@@ -85,6 +85,20 @@ fn formatted_player_attack_power_damage(env: &WowLuaEnv, formula: &str) -> Strin
     shown_number(env.eval(&lua).unwrap())
 }
 
+/// The attack power in the damage of Avenger's Shield: 2 in the row of Retail and PTR. Wrath has the
+/// text and the hand amount of an older Retail.
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-mists",
+    feature = "client-wowforever"
+)))]
+pub(crate) const AVENGERS_SHIELD_FACTOR: f64 = if cfg!(feature = "client-wrath") {
+    1.55
+} else {
+    2.0
+};
+
 /// VERIFIED (clean room answers 317, 319): a `${...}` is rounded below 1000; from 1000 it is cut and
 /// has groups if `breakUpLargeNumbers` is on, as it is by default except on Wrath and Era.
 pub(crate) fn shown_number(value: f64) -> String {
@@ -104,9 +118,16 @@ const HAS_RETAIL_SPELLS: bool = cfg!(any(feature = "client-retail", feature = "c
 
 #[test]
 fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
-    let mut rows = vec![
-        "{23227, 'Swift Palomino', 132261, 'Summons and dismisses a rideable Swift Palomino.'}",
-    ];
+    // The text of the item spell of Era and Anniversary has a second sentence.
+    let speed = if cfg!(vanilla_client_api) {
+        " This is a very fast mount."
+    } else {
+        ""
+    };
+    let palomino = format!(
+        "{{23227, 'Swift Palomino', 132261, 'Summons and dismisses a rideable Swift Palomino.{speed}'}}"
+    );
+    let mut rows = vec![palomino.as_str()];
     if HAS_RETAIL_SPELLS {
         rows.extend([
             "{171851, 'Garn Nighthowl', 132224, 'Summons and dismisses your Garn Nighthowl.'}",
@@ -512,12 +533,14 @@ fn test_get_spell_info_original_icon_matches_icon() {
 #[cfg(not(any(
     feature = "client-era",
     feature = "client-anniversary",
+    feature = "client-mists",
     feature = "client-wowforever"
 )))]
 #[test]
 fn test_get_spell_description_resolves_spell_placeholders() {
     let env = env();
-    let avengers_shield_damage = formatted_player_attack_power_damage(&env, "ap * 1.55");
+    let avengers_shield_damage =
+        formatted_player_attack_power_damage(&env, &format!("ap * {AVENGERS_SHIELD_FACTOR}"));
     let desc: String = env
         .eval("return C_Spell.GetSpellDescription(31935)")
         .unwrap();
@@ -552,6 +575,25 @@ fn test_get_spell_description_resolves_named_dmg_variable() {
     );
 }
 
+/// The text of the client, not the one of the shared Retail extract.
+#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+#[test]
+fn consecration_has_the_text_of_the_client() {
+    let env = env();
+    let desc: String = env
+        .eval("return C_Spell.GetSpellDescription(26573)")
+        .unwrap();
+    let start = if cfg!(feature = "client-mists") {
+        "Consecrates the land beneath you, causing "
+    } else {
+        "Consecrates the land beneath the Paladin, doing 16 Holy damage over 8 sec to enemies who \
+         enter the area. The first 4 enemies who enter the area will take an additional "
+    };
+    assert!(desc.starts_with(start), "{desc}");
+    assert!(!desc.contains(['$', '#']), "{desc}");
+}
+
+#[cfg(not(any(feature = "client-mists", feature = "client-wowforever")))]
 #[test]
 fn test_get_spell_description_resolves_consecration_dmg_expression() {
     let env = env();
@@ -572,6 +614,8 @@ fn test_get_spell_description_resolves_consecration_dmg_expression() {
         !desc.contains("$<dmg>") && !desc.contains("${"),
         "Consecration should not expose raw expression placeholders, got: {desc}"
     );
+    // Era and Anniversary have only the Retail text, and their spell has no second effect.
+    #[cfg(not(vanilla_client_api))]
     assert!(
         desc.contains("Limit 1."),
         "Consecration should use its area-trigger limit value, got: {desc}"
@@ -872,8 +916,11 @@ fn test_is_spell_passive_returns_false_for_zero_id() {
 #[test]
 fn test_is_self_buff_true_for_self_target_spell() {
     let env = env();
-    // Spell 1272138 "Keen Edge" has implicit_target=1 (self)
-    let result: bool = env.eval("return C_Spell.IsSelfBuff(1272138)").unwrap();
+    // Keen Edge on Retail and PTR, or Divine Shield: implicit_target=1 (self).
+    let spell = if HAS_RETAIL_SPELLS { 1272138 } else { 642 };
+    let result: bool = env
+        .eval(&format!("return C_Spell.IsSelfBuff({spell})"))
+        .unwrap();
     assert!(result, "spell with implicit_target=1 should be a self-buff");
 }
 

@@ -60,6 +60,7 @@ fn forever_quest_watch_raw_callability_arity_and_index_conversion_preserved() {
     let env = crate::quest_scenario::new_env();
     env.exec(
         r##"
+        local count = rawget(C_QuestLog, "GetNumQuestWatches")
         local get = rawget(C_QuestLog, "GetQuestIDForQuestWatchIndex")
         assert(type(count) == "function")
         assert(type(get) == "function")

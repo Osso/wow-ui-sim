@@ -9,6 +9,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_db2 import Tables
 from gen_item_effect_texts import MARKED, OUTPUT, EffectText
+from spell_amounts import can_have_power
+from spell_conditions import mark_conditions
 
 CLIENTS = {"era", "wrath", "mists", "retail", "ptr", "wowforever"}
 CSV_FILES = {
@@ -24,35 +26,87 @@ CSV_FILES = {
 9,Unknown $77s1 damage.
 10,Radius $a0.
 11,Tenth $s10.
+12,Burns for $s1 and $o1 damage over $d.
+13,Heals for $s1.
+14,Strikes for $s1.
+15,Strikes for $s1.
+16,Strikes for $s1.
+17,Heals for $s1.
+18,Heals for $m1 to $M1.
+19,Skill $m1 to $M1.
+20,"Hits $i within $A1 yards, up to $r yards away: $?s1&!a2[one $?s3[two][three]][four] and $?c1[five][six]."
+21,"Burns for ${$m1*$<mult>} and $<burn>$?a2[ and $<none>][]."
+22,"Freezes for ${$m1+$SPN*0.5}, ${$clamp($m1,1,2)}."
+23,"Freezes for ${$m1+$SPN*0.5}."
+24,"Burns for ${$m1*$<half>}."
+25,"Burns for ${$m1*$?s1[$PL][2]}."
+26,"Burns for ${$m1*$AP)}."
 """,
     "SpellDuration": "ID,Duration\n9,60000\n",
-    "SpellRadius": "ID,Radius\n",
+    "SpellRadius": "ID,Radius\n5,12\n",
+    "SpellRange": "ID,RangeMax_0\n4,30\n",
+    "SpellTargetRestrictions": "SpellID,DifficultyID,MaxTargets\n20,0,3\n",
+    "SpellXDescriptionVariables": "SpellID,SpellDescriptionVariablesID\n21,1\n24,1\n",
+    "SpellDescriptionVariables": """ID,Variables
+1,"$one=$?s5[${1.1}][${1.0}]
+$mult=$?s6[${1.2}][${$<one>}]
+$burn=${$AP*2}
+$half=$?s7[${1/2}.1][${1}]"
+""",
     "SpellAuraOptions": "SpellID\n",
     "SpellScaling": "SpellID\n",
-    "SpellLevels": "SpellID\n",
+    "SpellLevels": "SpellID,MaxLevel\n17,25\n",
     "ContentTuning": "ID\n",
     "ExpectedStatMod": "ID\n",
-    "SpellMisc": "SpellID,DifficultyID,DurationIndex\n2,0,9\n",
-    "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP
-1,0,0,3,0,2,0,0,0,0,0,0
-1,0,1,3,0,5,0,0,0,0,0,0
-2,0,0,3,0,90,0,0,0,0,0,0
-2,0,3,3,0,20,0,0,0,0,0,0
-5,0,0,3,0,4,0,0,0,0,0,0
-5,0,1,3,0,6,0,0,0,0,0,0
-6,0,0,3,0,8,0,0,0,0,0,0
-6,0,2,3,0,0,0,0,0,0,0,0
-8,0,0,3,0,0,0,0,0,0,0.5,0
-11,0,0,3,0,1,0,0,0,0,0,0
-11,0,9,3,0,30,0,0,0,0,0,0
+    "SpellCategories": "SpellID,DefenseType\n14,2\n15,2\n16,2\n",
+    "SpellMisc": f"""SpellID,DifficultyID,RangeIndex,DurationIndex,SchoolMask,{",".join(f"Attributes_{word}" for word in range(17))}
+2,0,0,9,1{",0" * 17}
+8,0,0,0,4{",0" * 17}
+12,0,0,9,36{",0" * 17}
+13,0,0,0,2{",0" * 17}
+14,0,0,0,1{",0" * 17}
+15,0,0,0,1,0,0,0,{1 << 24}{",0" * 13}
+16,0,0,0,1,0,0,0,{1 << 24 | 1 << 10}{",0" * 13}
+17,0,0,0,2{",0" * 16},16
+18,0,0,0,4{",0" * 17}
+19,0,0,0,1{",0" * 17}
+20,0,4,0,1{",0" * 17}
+""",
+    "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1
+1,0,0,3,0,2,0,0,0,0,0,0,0,0,0
+1,0,1,3,0,5,0,0,0,0,0,0,0,0,0
+2,0,0,3,0,90,0,0,0,0,0,0,0,0,0
+2,0,3,3,0,20,0,0,0,0,0,0,0,0,0
+5,0,0,3,0,4,0,0,0,0,0,0,0,0,0
+5,0,1,3,0,6,0,0,0,0,0,0,0,0,0
+6,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+6,0,2,3,0,0,0,0,0,0,0,0,0,0,0
+8,0,0,2,0,0,0,0,0,0,0.5,0,0,0,0
+11,0,0,3,0,1,0,0,0,0,0,0,0,0,0
+11,0,9,3,0,30,0,0,0,0,0,0,0,0,0
+12,0,0,6,70,7,0,0,0,0,0.25,0,0,0,0
+13,0,0,67,0,40,0,0,0,0,0.5,0,0,0,0
+14,0,0,121,0,3,0,0,0,0,0,1.5,0,0,0
+15,0,0,121,0,3,0,0,0,0,0,1.5,0,0,0
+16,0,0,121,0,3,0,0,0,0,0,1.5,0,0,0
+17,0,0,67,0,40,0,0,0,0,0.5,0,0,0,0
+18,0,0,67,0,100,0.2,0,0,0,0,0,0,0,0
+19,0,0,3,0,100,0.2,0,0,0,0,0,0,0,0
+20,0,0,3,0,1,0,0,0,0,0,0,0,0,5
+21,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+22,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+23,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+24,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+25,0,0,3,0,8,0,0,0,0,0,0,0,0,0
+26,0,0,3,0,8,0,0,0,0,0,0,0,0,0
 """,
 }
 
 
-def effect_text(cache):
+def effect_text(cache, client="retail"):
     for table, rows in CSV_FILES.items():
-        (Path(cache) / f"retail-{table}.csv").write_text(rows)
-    return EffectText(Tables("retail", cache, "1"))
+        (Path(cache) / f"{client}-{table}.csv").write_text(rows)
+    return EffectText(Tables(client, cache, "1"))
 
 
 class TokenTest(unittest.TestCase):
@@ -81,10 +135,124 @@ class TokenTest(unittest.TestCase):
             text = effect_text(cache)
             self.assertEqual(text.certain_text(6)[0], "Gap 0 and 0%.")
             self.assertEqual(text.certain_text(7)[0], "Nothing 0%.")
-            self.assertEqual(
-                text.certain_text(8), ("", "amount from the power of the player only")
-            )
             self.assertEqual(text.certain_text(9), ("", "$s"))
+
+    def test_the_power_of_the_player_has_a_row(self):
+        """Clean room answer 355: a link shows the part only without a base."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(8)[0], "Burns for $#1s damage.")
+            self.assertEqual(
+                text.certain_text(12)[0], "Burns for $#2s and $#3o damage over 1 min."
+            )
+            self.assertEqual(text.certain_text(13)[0], "Heals for $#4s.")
+            self.assertEqual(text.certain_text(14)[0], "Strikes for $#5s.")
+            rows = [row.split("\t")[1] for row in text.level_amounts.rows]
+        damage = "low=7 high=7 sp=0.25 schools=36"
+        self.assertEqual(
+            rows,
+            [
+                "sp=0.5 schools=4 always=1",
+                damage,
+                f"{damage} ticks=11.5384617",
+                "low=40 high=40 sp=0.5 heal=1",
+                "low=3 high=3 ap=1.5 defense=2",
+            ],
+        )
+
+    def test_only_a_spell_for_the_off_hand_alone_has_the_mark(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.keep_raw_amounts([(spell, "$s1") for spell in (14, 15, 16)])
+            rows = text.level_amounts.effect_rows
+        self.assertEqual(
+            [spell for (spell, _), row in rows.items() if row.endswith(" offhand=1")], [15]
+        )
+
+    def test_only_forever_has_the_last_level_of_a_low_rank(self):
+        """Clean room answer 360, e."""
+        row = "level\tlow=40 high=40 sp=0.5 heal=1"
+        for client, end in (("wowforever", " rank=25"), ("ptr", "")):
+            with tempfile.TemporaryDirectory() as cache:
+                text = effect_text(cache, client)
+                text.keep_raw_amounts([(17, "$s1")])
+                self.assertEqual(text.level_amounts.effect_rows, {(17, 1): row + end})
+
+    def test_the_second_variance_is_for_the_two_limits_of_a_damage_or_heal(self):
+        """Clean room answer 355, 2c."""
+        for client, heals in (("retail", "Heals for $#1m to $#1M."), ("wowforever", "Heals for 90 to 110.")):
+            with tempfile.TemporaryDirectory() as cache:
+                text = effect_text(cache, client)
+                self.assertEqual(text.certain_text(18)[0], heals)
+                self.assertEqual(text.certain_text(19)[0], "Skill 90 to 110.")
+
+    def test_an_absorb_has_no_part_of_the_power_on_mists(self):
+        """Clean room answer 362, b."""
+        absorb = {"Effect": "6", "EffectAura": "69"}
+        self.assertTrue(can_have_power("retail", absorb))
+        self.assertFalse(can_have_power("mists", absorb))
+        self.assertTrue(can_have_power("mists", {"Effect": "6", "EffectAura": "3"}))
+
+    def test_a_condition_stays_if_the_simulator_can_test_it(self):
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(
+                effect_text(cache).certain_text(20)[0],
+                "Hits 3 within 12 yards, up to 30 yards away: $#?s1&!a2[one $#?s3[two][three]][four] and six.",
+            )
+
+    def test_a_variable_is_replaced_by_its_definition(self):
+        """An unknown name in one branch: the text has the last branches only."""
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(
+                effect_text(cache).certain_text(21)[0], "Burns for 8 and ${($AP*2)}."
+            )
+
+    def test_the_power_in_an_expression_stays(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(23)[0], "Freezes for ${8.0+$SPN*0.5}.")
+            self.assertEqual(text.certain_text(22), ("", "${expression}"))
+            self.assertEqual(text.certain_text(26), ("", "${expression}"))
+
+    def test_each_branch_in_an_expression_is_calculated(self):
+        """The first branch of 25 has a value of the player, so its text has the last branch only."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(
+                text.certain_text(24)[0], "Burns for ${8.0*$#?s7[(1/2)][(1)]}."
+            )
+            self.assertEqual(text.certain_text(25)[0], "Burns for 16.")
+
+    def test_conditions(self):
+        for text, marked in (
+            ("$?a1[x]?s2[y][z].", "$#?a1[x][$#?s2[y][z]]."),
+            ("$?s1[x].", "$#?s1[x][]."),
+            ("$?c1[x]?s2[y][z].", "$#?s2[y][z]."),
+            ("$?(s1|s2)[x][$?c3[y][z]].", "$#?s1|s2[x][z]."),
+        ):
+            self.assertEqual(mark_conditions(text), marked)
+
+    def test_a_raw_text_gets_the_rows_of_its_effects(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.keep_raw_amounts([(12, "$s1 and $o1"), (3, "$5s2, ${$8m1*2} and $7o1")])
+            rows = text.level_amounts.effect_rows
+        self.assertEqual(
+            rows,
+            {
+                (12, 1): "level\tlow=7 high=7 sp=0.25 schools=36 ticks=11.5384617",
+                (5, 2): "level\tlow=6 high=6",
+                (8, 1): "level\tsp=0.5 schools=4 always=1",
+                (7, 1): "level\tticks=1",
+            },
+        )
+
+    def test_a_client_without_a_table_leaves_out_an_amount_of_power_only(self):
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(
+                effect_text(cache, "era").certain_text(8),
+                ("", "amount from the power of the player only"),
+            )
 
 
 class CommittedTextTest(unittest.TestCase):
@@ -95,6 +263,13 @@ class CommittedTextTest(unittest.TestCase):
             rows = (OUTPUT / f"{client}-spells.tsv").read_text().splitlines()
             found = {row.split("\t")[0] for row in rows if row.split("\t")[2]}
             self.assertEqual(spells - found, set(), client)
+
+    def test_a_retail_text_with_other_effects_is_replaced(self):
+        for client, start in (("mists", "Consecrates the land beneath you, causing ${$#"),
+                              ("wowforever", "Consecrates the land beneath the Paladin, doing 16 Holy")):
+            rows = (OUTPUT / f"{client}-spells.tsv").read_text().splitlines()
+            text = next(row for row in rows if row.startswith("26573\t"))
+            self.assertIn(start, text)
 
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""

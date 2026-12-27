@@ -1,10 +1,15 @@
 //! Amounts of spell effects that depend on the level of the player or of the item. All steps are in
 //! 32 bits, in the order of the client: clean room answer 322 (VERIFIED on Retail and Forever,
-//! INFERRED on PTR) and 323 A (VERIFIED on Mists). See `docs/specs/tooltip-item-use-line.md`;
+//! INFERRED on PTR) and 323 A (VERIFIED on Mists); the part of the spell power and the attack power:
+//! answers 355 and 360. See `docs/specs/tooltip-item-use-line.md`;
 //! `tools/spell_amounts.py` writes the rows and the curves. The other clients have no rows.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::item_effect_texts::{AMOUNTS, CURVES, find_line, row};
+#[cfg(feature = "client-mists")]
+use crate::item_effect_texts::row;
+use crate::item_effect_texts::{AMOUNTS, CURVES, find_line};
+use crate::lua_api::state::PlayerState;
+use crate::player_power::{Hand, best_spell_power, effective_attack_power, healing_power};
 
 /// The column of a multiplier by item level. INFERRED: which slots have which column.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -87,10 +92,47 @@ impl Fields {
     }
 }
 
-/// The minimum and the maximum of the row `number`.
-pub(crate) fn amount(number: u32, levels: Levels) -> Option<(f32, f32)> {
-    let (kind, fields) = row(AMOUNTS, number)?;
-    let fields = Fields(fields);
+/// The key of a row, in the order of the file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum AmountKey {
+    /// The number in a marker of a generated text.
+    Number(u32),
+    /// A spell and its effect, from 1, for a text with its raw variables.
+    Effect(u32, u32),
+}
+
+impl AmountKey {
+    fn parse(text: &str) -> Option<Self> {
+        Some(match text.split_once('.') {
+            Some((spell, effect)) => Self::Effect(spell.parse().ok()?, effect.parse().ok()?),
+            None => Self::Number(text.parse().ok()?),
+        })
+    }
+
+    fn row(self) -> Option<(&'static str, Fields)> {
+        let (kind, fields) =
+            find_line(AMOUNTS, |key| Some(Self::parse(key)?.cmp(&self)))?.split_once('\t')?;
+        Some((kind, Fields(fields)))
+    }
+}
+
+/// The player whose spell power and attack power are in the amounts.
+#[derive(Clone, Copy)]
+pub(crate) struct Power<'a> {
+    pub player: &'a PlayerState,
+    /// False for a link and for an aura of another unit (answer 355, 4d and 4e).
+    pub has_modifiers: bool,
+}
+
+/// The limits of `$s`, `$m`, `$M`, `$S`, `$o` or `$O`. None: the client has no row for the key, or the
+/// row has no ticks for `$o`.
+pub(crate) fn amount(
+    key: AmountKey,
+    letter: char,
+    levels: Levels,
+    power: Power,
+) -> Option<(f32, f32)> {
+    let (kind, fields) = key.row()?;
     let (low, high) = match kind {
         "expected" => expected_amount(fields, levels.start()),
         "scaled" => scaled_amount(fields, levels),
@@ -98,8 +140,71 @@ pub(crate) fn amount(number: u32, levels: Levels) -> Option<(f32, f32)> {
         "level" => amount_per_level(fields, levels.start()),
         _ => panic!("unknown kind of amount: {kind}"),
     };
-    let ticks = fields.text("ticks").map_or(1.0, |_| fields.number("ticks"));
-    Some((low * ticks, high * ticks))
+    let bonus = power_bonus(fields, power);
+    let ticks = if matches!(letter, 'o' | 'O') {
+        fields.text("ticks").map(|_| fields.number("ticks"))?
+    } else {
+        1.0
+    };
+    let (low, high) = ((low + bonus) * ticks, (high + bonus) * ticks);
+    // Answer 355, 2c: the second variance changes both limits but not their average.
+    let wider = if modifiers_apply(fields, power) {
+        low * fields.number("wider") * 0.5
+    } else {
+        0.0
+    };
+    Some(match letter {
+        'm' => (low - wider, low - wider),
+        'M' => (high + wider, high + wider),
+        _ => (low, high),
+    })
+}
+
+/// Without the modifiers of the player, only an amount of 0 gets the part of the power (answer 355, 4d) and
+/// the second variance (VERIFIED on Retail and PTR, answer 362, a3).
+fn modifiers_apply(fields: Fields, power: Power) -> bool {
+    power.has_modifiers || fields.text("always").is_some()
+}
+
+/// Answer 355, 1: both limits get the same part, after they are rounded.
+fn power_bonus(fields: Fields, power: Power) -> f32 {
+    if !modifiers_apply(fields, power) {
+        return 0.0;
+    }
+    let spell_power = if fields.text("heal").is_some() {
+        healing_power(power.player)
+    } else {
+        best_spell_power(power.player, fields.level("schools"))
+    };
+    let hand = if fields.text("offhand").is_some() {
+        Hand::Off
+    } else {
+        Hand::Main
+    };
+    let attack_power = effective_attack_power(power.player, fields.level("defense"), hand);
+    let bonus =
+        spell_power as f32 * fields.number("sp") + attack_power as f32 * fields.number("ap");
+    bonus * low_rank_factor(fields, power.player.level)
+}
+
+/// VERIFIED (answer 360, e): on Forever the part of a low rank gets smaller when the player is more than
+/// 12 levels above the last level of the rank. The curve 104934 (`GlobalCurve` type 51) has the points
+/// 0: 1.0, 12: 1.0, 30: 0.1, 60: 0.1.
+fn low_rank_factor(fields: Fields, player_level: i32) -> f32 {
+    const FULL: i32 = 12;
+    const LOWEST: i32 = 30;
+    if fields.text("rank").is_none() {
+        return 1.0;
+    }
+    let above = (player_level - fields.level("rank") as i32).clamp(FULL, LOWEST) - FULL;
+    1.0 - 0.9 * above as f32 / (LOWEST - FULL) as f32
+}
+
+/// The seconds between two ticks, for `$t`. Only the rows of Forever have them.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn tick_period(spell_id: u32, effect: u32) -> Option<f64> {
+    let (_, fields) = AmountKey::Effect(spell_id, effect).row()?;
+    fields.text("period")?.parse().ok()
 }
 
 /// Answer 322, B and C. A maximum level of 0 is a real limit.

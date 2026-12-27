@@ -202,6 +202,7 @@ fn press(target: &str, spell: u32) -> String {
         end)
         -- Without a base mana, Era takes the percentage of the full pool, more than the player has.
         A_Admin.SetBaseMana(1000)
+        A_Admin.LearnSpell({spell})
         A_Admin.SetActionSlot(201, {spell})
         UseAction(201)
         "#

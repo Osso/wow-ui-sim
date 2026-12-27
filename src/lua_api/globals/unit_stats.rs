@@ -99,7 +99,7 @@ const SYNTHETIC_ATTACK_SPEED: f64 = 2.0;
 
 fn player_stats(player: &PlayerState) -> UnitStats {
     let level_f = player.level as f64;
-    let ap = (player.stats.strength + player.stats.agility) + level_f * 10.0;
+    let ap = crate::player_power::attack_power(player);
     let weapon_low = 50.0 + level_f * 5.0;
     let weapon_high = 80.0 + level_f * 7.0;
     UnitStats {

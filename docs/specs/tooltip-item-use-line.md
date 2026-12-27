@@ -45,10 +45,10 @@ VERIFIED on Retail, Mists and Forever by clean room answers 317, 319, 320 and 32
 - [ ] Outside `${...}` an amount has no sign. In `${...}` the values have their sign and their fraction, and `$s` is the average, also where the text shows a range. All steps are in 32 bits.
 - [ ] `${...}` below 1000 is a rounded whole number, and `${...}.N` has N decimals; from 1000 the fraction is cut. The choice comes before the rounding, so 999.7 is `1000`. A negative result has its sign and no groups: `-1500`. A `$<variable>` has the same form (INFERRED).
 - [ ] The limits of an amount are amount - half and amount + half, with half = variance * amount / 2. Each limit is rounded, an exact .5 to the even number. Effect type 915, aura type 2342 and an amount with a coefficient are not rounded. `$o` uses the same rounded limits (VERIFIED by answer 323, which corrects 319: 25 ticks of 2.8 are 75, spell 371546).
-- [ ] `$s` and `$o` with a spread: the average, cut, on Retail and PTR; `INT_SPELL_POINTS_SPREAD_TEMPLATE` with both limits elsewhere. On Forever `tooltipPointsShowMinAndMax` off gives the average.
+- [ ] `$s` and `$o` with a spread (VERIFIED, answer 360, c and d2): Retail shows the average, cut; Mists both limits in `INT_SPELL_POINTS_SPREAD_TEMPLATE`. On Forever and PTR the CVar `tooltipPointsShowMinAndMax` selects it: on, the default of Forever, gives both limits; off, the default of PTR, the average. The other clients show both limits (INFERRED).
 - [ ] `$o` is duration / period * amount, without whole ticks. A row without a period has 5200 ms on Retail, PTR and Forever, and 5000 ms elsewhere. `$t` has the same period.
 - [ ] A factor, `$/10;s1`, multiplies both limits after the ticks of `$o`. Equal limits are one number. A limit is then cut, but `$s` first moves a maximum that is not whole up to the next whole number. So 450 and 750 with `/10` are `45 to 75` (VERIFIED on Mists; INFERRED on the other clients). In `${...}` the number is the average after the factor, not cut. `$S` with a limit that is not whole is the average with one decimal.
-- [ ] `$w` is a whole number without its sign and `$signw` a whole number with its sign, .5 away from zero; both are the same in `${...}`. `$W` has its sign and one decimal, and is not rounded in `${...}`. INFERRED: a whole `$W` also has its decimal, `-20.0`.
+- [ ] `$w` is a whole number without its sign and `$signw` a whole number with its sign, .5 away from zero; both are the same in `${...}`. `$s` in the text of an aura is calculated and cut: 6192 with 35.7 is 36 for `$w1` and 35 for `$s1` (VERIFIED on Forever and Retail, answer 362, c). `$W` has its sign and one decimal, and is not rounded in `${...}`. INFERRED: a whole `$W` also has its decimal, `-20.0`.
 - [ ] `$t` is in seconds, with one decimal if the time is not whole in its largest unit: `5.2`, `120`, but `90.0` for 90 seconds.
 
 The generated texts mark an amount of 1000 or more as `${14000}` and a spread as `${280:360}`; `src/spell_description_resolver/amount_text.rs` writes both.
@@ -57,7 +57,7 @@ The generated texts mark an amount of 1000 or more as `${14000}` and a spread as
 
 VERIFIED on Retail and Forever by clean room answer 322 and on Mists by answer 323 A; INFERRED on PTR. Wrath, Era and Anniversary have no such rows: their texts show the amount of the spell row.
 
-- [ ] One function, `amount(row, levels) -> minimum, maximum` in `src/spell_amounts.rs`, calculates all of them, in 32 bits and in the order of the client. Spell texts, recipe texts, trait texts and item lines use it through `spell_description`.
+- [ ] One function, `amount(key, letter, levels, power) -> minimum, maximum` in `src/spell_amounts.rs`, calculates all of them, in 32 bits and in the order of the client. Spell texts, recipe texts, trait texts and item lines use it through `spell_description`.
 - [ ] The level is the level of the player. On Retail, PTR and Forever an item level from 1 to 123 replaces it; a higher item level does not.
 - [ ] The limits of the content tuning apply after that. A maximum of 0 is a real limit: spell 390580 is `60 Fire damage` at each level.
 - [ ] An amount with a coefficient and attribute bit 0x4 uses the budget of the item level, with the rating or stamina multiplier of the item type. An empty multiplier table gives no multiplier.
@@ -66,13 +66,30 @@ VERIFIED on Retail and Forever by clean room answer 322 and on Mists by answer 3
 - INFERRED: Mists does not replace the level with an item level; without an item the level of the player is the item level; the item type comes from the inventory type.
 - INFERRED: where a table has more than one row for a spell or a curve, the first row by ID is used.
 
-The mark is `$#12s`: row 12 of `<client>-amounts.tsv` with the letter of the variable; it can be in `${...}`. No text has such an amount with a factor, so there is no mark for one: the generator leaves such a text out. Rows and curves: Retail 3483 rows (276 KB, curves 188 KB), PTR 3484 (277 KB, 189 KB), Mists 1602 (119 KB, 8 KB) and 219 cast times (5 KB), Forever 13 (less than 2 KB). Only effects that a text shows have a row.
+The mark is `$#12s`: row 12 of `<client>-amounts.tsv` with the letter of the variable; it can be in `${...}`. No text has such an amount with a factor, so there is no mark for one: the generator leaves such a text out. A text that keeps its variables (the shared extract, the texts of the starter spells, talents and auras) uses the rows with the key `<spell>.<effect>`: Retail 9109, PTR 9109, Forever 826, Mists 121. All rows: Retail and PTR 607 KB, Mists 135 KB, Forever 30 KB; curves 190, 192, 17 and 1 KB. The tables are in the program and a binary search finds a row; nothing is read at the start.
+
+### The part of the spell power and the attack power
+
+Clean room answers 355, 360 and 361. VERIFIED on Retail, PTR, Forever and Mists, if no other label stands here. Wrath, Era and Anniversary have no rows and no bonus.
+
+- [ ] The effect has a part of `spell power * EffectBonusCoefficient + attack power * BonusCoefficientFromAP`. It comes after the limits are rounded and before the ticks of `$o`, equal for both limits.
+- [ ] Only the effect and aura types of a list have the part (VERIFIED on Retail, PTR and Mists, answers 355 and 362; INFERRED on Forever). The list of Mists does not have the absorbs, auras 69 and 301.
+- [ ] The spell power is the value of `GetSpellBonusDamage(school)`, for more than one school the best one, or of `GetSpellBonusHealing()`.
+- [ ] The attack power is a value of `PlayerEffectiveAttackPower`: the melee value for the defense type 2, the ranged value for 3, the larger one for each other type. Without supplied values both are `UnitAttackPower("player")`.
+- [ ] Retail and PTR: a spell for the off hand only (`offhand=1`, from the bits 0x400 and 0x1000000 of the fourth attribute word) uses the second value of `PlayerEffectiveAttackPower` as the melee value. It already contains the half, so there is no other factor; without supplied values it is half of `UnitAttackPower("player")`. No test for a weapon in the off hand.
+- [ ] Forever: the part of a low rank gets smaller (VERIFIED, answer 360, e). A spell with bit 0x10 of the attribute word 16 and a last level (`SpellLevels.MaxLevel`, `rank=` in the row) has the whole part up to 12 levels above that level, a tenth from 30 levels above, and a straight line between them. Flash of Light 19750 (last level 25) with the spell power 100: 42.9 at level 25 and 37, 36.5 at 40, 4.3 at 60. PTR has the bit but no curve, so no change.
+- [ ] Retail and PTR: `$m` and `$M` have a second variance after the part (`wider=`): `low * Variance / 2` below the low limit and above the high limit (VERIFIED, answer 355, 2c). `$s` and the average do not change. PTR: not with bit 0x2000 of the attribute word 15. Only for the effects that can have a part of the power, with or without a coefficient; not without the modifiers of the player (a link, the aura of another unit) if a limit is not 0 (VERIFIED, answer 362, a). So 85857 is "by 150, up to 225". Not on Mists (VERIFIED) and not on Forever, where the rows have the bit.
+- [ ] A spell link has no part, except for the effects without a base amount and the spells with bit 0x4 of the attribute word 14. Mists has no exception.
+- [ ] An aura tooltip has the part only for an aura of the player (VERIFIED on Forever, INFERRED on Retail and PTR); on Mists never.
+- Gap: with the override "attack power from spell power" the client ignores the hand. The simulator has no such override.
+- Gap: INFERRED: the variables of weapon damage use the main hand. The simulator does not resolve them.
+- Gap: the spells of a pet have no part of the power of the player: 0 on all clients.
 
 The tables of one client do not all have one build. Retail: 70448, the spell table 70783, the game tables 70575; the rows of `SpellScaling`, `CombatRatingsMultByILvl` and `StaminaMultByILvl` are equal in 70448, 70575, 70688 and 70783 (VERIFIED). `provenance.json` has the FileDataID, build, URL and SHA-256 of each game table.
 
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23135, PTR 23348, Forever 3922, Wrath 5630, Mists 6478, Era and Anniversary 5099. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23902, PTR 24117, Forever 4039, Wrath 5630, Mists 6846, Era and Anniversary 5099. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines. Mists and Forever: a spell of that extract has the text of the client if its amounts are not the ones of the Retail text, because the Retail text names effects that the spell of the client does not have in that place. Gap: 18 texts of Mists and 5 of Forever cannot be generated and keep the Retail text with the rows of the client, for example 53600 (`$clamp`).
 
 Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFERRED on Wrath, Era and Anniversary, if no other label stands here):
 
@@ -83,7 +100,15 @@ Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFE
 - [ ] Without a row for the item level Retail reads a default row, and without that the factor is 0. The simulator uses 0; which row is the default is UNKNOWN. The tables have no gap in their range.
 - [ ] A row of `ConditionalContentTuning` replaces the content tuning only if its flag is in a list of flags of the player. The simulator has an empty list, so the tuning of `SpellMisc` stays. INFERRED: the server fills this list and the client does not calculate it for a tooltip, thus no static table says which flags a player has. On Retail 27 of 112 pairs of spell and effect have such rows. Forever has no rows, Mists has no such step.
 
-INFERRED: where a description depends on the player (`$?` with a known spell, aura, class, player condition, quest, level or faction), the text is the last branch. Item spells with such a branch: Retail 286, PTR 289, Forever 22, Mists 10, Wrath 2, Era and Anniversary 9. A later step can choose the branch when the tooltip is made.
+Retail, PTR, Forever and Mists (`tools/spell_conditions.py`):
+
+- [ ] A condition for a known spell (`s`) or an aura of the player (`a`), with `!`, `&` and `|`, stays in the text as `$#?s12&!a5[yes][no]`. The branch is chosen when the text is shown.
+- [ ] Each other condition (class or specialization, player condition, quest, level, faction) has the last branch (INFERRED). If another branch has a token that cannot be generated, all conditions of that text have the last branch.
+- [ ] `$<name>` is replaced by its definition in `SpellDescriptionVariables`, with its conditions.
+- [ ] `$i` is the largest number of targets, `$r` the largest range, `$a` the first radius and `$A` the second; with only one radius both letters have it (INFERRED from the rows).
+- [ ] `$AP`, `$RAP`, `$SP` and `$SPH`, `$SPFR` and so on in `${...}` have the value of the player. INFERRED: `$SP` without a school is the best school.
+
+Wrath, Era and Anniversary: INFERRED, each condition has the last branch. Item spells with such a branch: Wrath 2, Era and Anniversary 9.
 
 ## Implementation inventory
 
@@ -102,7 +127,7 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - `tests/spell_text_markers.rs`: no spell, recipe or trait description shows the mark of an amount.
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.
 - `tests/forever_fix_63.rs`, `tests/forever_fix_64.rs`, `tests/forever_items_66.rs`: food and potions on Forever.
-- `tools/test_gen_item_effect_texts.py`: tokens with text behind the index, and no raw token in a committed text.
+- `tools/test_gen_item_effect_texts.py`: tokens with text behind the index, conditions, variables, the power of the player, and no raw token in a committed text.
 - `src/spell_amounts/tests.rs`: the amounts of the examples of answers 322 and 323.
 - Unit tests in `cooldown_text.rs`, `item_effect_texts.rs` and `spell_description_resolver/amount_text.rs`.
 
@@ -115,6 +140,7 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - A spell attribute that adds one tick to `$o` is not modelled.
 - An effect flag can give `$t` another default period (answer 319). The column of this flag in the tables is UNKNOWN.
 - The amounts in the hand-written item effects of Retail and Forever do not depend on a level.
+- `$w` has only the amounts that the server sends (`AuraTooltipInput::points`); an effect without one is 0 (VERIFIED on Forever and Retail, answer 362, c). An aura without this input is one of the simulator: its calculated amount, not cut, is the one that the server sends (a decision of this project; what a real server sends is UNKNOWN).
 - Without the aura, the client has the value 0 for `$w` and marks the variable as failed (VERIFIED, answer 323). What the text then shows is UNKNOWN; the simulator shows the amount of the spell.
 - An amount whose base in the tables is 0 and that has a coefficient for spell power or attack power is not known, so its text is left out (Retail and PTR 69, Mists and Wrath 1).
 - UNKNOWN: when Retail puts a blank line before the first effect.

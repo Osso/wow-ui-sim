@@ -39,7 +39,7 @@ const SPELL_TOOLTIPS: &str = r#"
     local frost = C_Spell.GetSpellDescription(116)
     no_leaks(frost, 'Frostbolt')
     assert(frost:find('Frost damage', 1, true), 'Frostbolt damage clause: ' .. frost)
-    assert(frost:match('causing ([%d.]+) Frost damage'), 'Frostbolt amount: ' .. frost)
+    assert(frost:find('causing 59 to 62 Frost damage', 1, true), 'Frostbolt amount: ' .. frost)
     assert(frost:find('slowing movement speed by 40% for 5 sec', 1, true),
         'Frostbolt slow/duration: ' .. frost)
     local pain = C_Spell.GetSpellDescription(589)
@@ -54,7 +54,7 @@ const SPELL_TOOLTIPS: &str = r#"
     assert(tip:find('Frost damage', 1, true), 'Frostbolt tooltip lines: ' .. tip)
     assert(not tip:find('$', 1, true), 'Frostbolt tooltip leaks $: ' .. tip)
     local fireball = C_Spell.GetSpellDescription(133)
-    assert(fireball:find('60.9', 1, true), 'Fireball control amount missing: ' .. fireball)
+    assert(fireball:find('causes 57 to 66 Fire damage', 1, true), 'Fireball control amount missing: ' .. fireball)
 "#;
 
 #[test]

@@ -600,9 +600,11 @@ fn tray_template_inherits_resize_layout_frame(env: &WowLuaEnv) {
 }
 }
 
+retail_ptr_forever_toc_fixture! {
 #[cfg(not(feature = "client-retail"))]
 #[test]
 fn tray_template_inherits_resize_layout_frame() {
     let env = load_full_ui_for(ScreenKind::Game);
     tray_template_inherits_resize_layout_frame::run(&env);
+}
 }

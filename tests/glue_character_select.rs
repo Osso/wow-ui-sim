@@ -1718,16 +1718,7 @@ fn submit_real_character_creation(env: &WowLuaEnv) {
         .first()
         .map(|error| error.lines().next().unwrap_or_default().to_owned());
     if let Some(first_error) = first_error {
-        const EXPECTED_R79_STOP: &str = concat!(
-            "bad argument #1 to 'SetCameraZoomLevel' ",
-            "(Usage: C_CharacterCreation.SetCameraZoomLevel(zoomLevel [, keepCustomZoom]))"
-        );
-        assert_eq!(
-            first_error, EXPECTED_R79_STOP,
-            "unexpected real-control first error"
-        );
-        // Assert the exact boundary, then remain RED: this is not error tolerance.
-        panic!("R79 real Create-button RED at verified first error: {first_error}");
+        panic!("the real creation controls must raise no Lua error: {first_error}");
     }
     submission.expect("real character creation controls should submit");
     let observed: (i32, i32, String) = env
@@ -1867,18 +1858,14 @@ fn assert_creation_usage(env: &WowLuaEnv, arguments: &str, usage: &str) {
     assert!(error.to_string().contains(usage), "{error}");
 }
 
-// Stays RED until the R79 DB2-backed customization provider lands; it runs
-// under optional-tests until then and returns to the normal suite when GREEN.
+// The step Customize sends the camera zoom of the selected DB2 category to
+// `SetCameraZoomLevel`, which rejects nil.
 #[test]
 #[cfg(all(
     feature = "optional-tests",
     any(feature = "client-retail", feature = "client-wowforever")
 ))]
 fn character_creation_submit_real_controls_wait_for_host_result() {
-    // Current reachability RED (#228): customization category cameraZoomLevel is nil.
-    // Exact first line: bad argument #1 to 'SetCameraZoomLevel'
-    // (Usage: C_CharacterCreation.SetCameraZoomLevel(zoomLevel [, keepCustomZoom])).
-    // Do not tolerate/skip it or weaken the evidenced zoom argument gate.
     test_timeout! {
         let env = load_blizzard_screen(ScreenKind::CharacterSelect);
         let original_name: String = env.eval("return UnitName('player')").unwrap();
@@ -2340,12 +2327,7 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
         let first_error = env.state().borrow().lua_errors[errors_before..]
             .first().map(|error| error.lines().next().unwrap_or_default().to_owned());
         if let Some(first_error) = first_error {
-            const EXPECTED_PTR_STOP: &str = concat!(
-                "bad argument #1 to 'SetCameraZoomLevel' ",
-                "(Usage: C_CharacterCreation.SetCameraZoomLevel(zoomLevel [, keepCustomZoom]))"
-            );
-            assert_eq!(first_error, EXPECTED_PTR_STOP, "unexpected PTR first error");
-            panic!("PTR real Create-button reachability RED: {first_error}");
+            panic!("the PTR creation controls must raise no Lua error: {first_error}");
         }
         submission.expect("PTR real controls must submit");
         assert_eq!(env.eval::<String>("return UnitName('player')").unwrap(), original_name);
@@ -2739,8 +2721,10 @@ fn character_create_screen_populates_races_classes_and_customizations() {
         // Forever 1.60.1.70707 ChrClasses has nine rows.
         let expected_classes = if cfg!(feature = "client-wowforever") { 9 } else { 13 };
         assert!(class_count >= expected_classes, "expected a full class list, got {class_count}");
+        // Forever 1.60.1.70707: the Human options are in "Main" and "Appearance".
+        let expected_categories = if cfg!(feature = "client-wowforever") { 2 } else { 3 };
         assert!(
-            category_count >= 3 && option_count >= 6,
+            category_count >= expected_categories && option_count >= 6,
             "expected populated customization categories/options, got {category_count} categories and {option_count} options"
         );
         assert!(
@@ -2893,15 +2877,15 @@ fn retail_trial_boost_host_selector_selects_first_matching_row() {
 #[cfg(feature = "client-ptr")]
 fn ptr_trial_boost_level_uses_the_retail_rows_on_glue() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    let game_level: i32 = env
-        .eval("return C_CharacterCreation.GetTrialBoostStartingLevel()")
-        .expect("existing PTR fallback should remain callable");
+    let is_absent_in_game: bool = env
+        .eval("return C_CharacterCreation.GetTrialBoostStartingLevel == nil")
+        .expect("read the namespace in the game");
     env.set_screen_mode(ScreenKind::CharacterCreate);
     let glue_level: i32 = env
         .eval("return C_CharacterCreation.GetTrialBoostStartingLevel()")
         .expect("the native PTR query should be callable on Glue");
 
-    assert_eq!(game_level, 0);
+    assert!(is_absent_in_game, "the client registers it on Glue only");
     // INFERRED: PTR uses the CharacterServiceInfo rows of Retail.
     assert_eq!(glue_level, 100);
 }

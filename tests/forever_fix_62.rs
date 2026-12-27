@@ -33,7 +33,7 @@ const HOLY_LIGHT: &str = r#"
     local light = hover(82326)
     assert(not light:find('35000', 1, true), 'Holy Light invented amount: ' .. light)
     local fireball = hover(133)
-    assert(fireball:find('60.9', 1, true), 'Fireball control amount missing: ' .. fireball)
+    assert(fireball:find('57 to 66 Fire damage', 1, true), 'Fireball control amount missing: ' .. fireball)
 "#;
 
 #[test]
@@ -56,17 +56,16 @@ const HOLY_SHOCK: &str = r#"
     end
     local shock = hover(20473)
     assert(shock:find('Blasts the target with Holy energy', 1, true), 'Holy Shock text: ' .. shock)
-    -- R88h271 VERIFIED bases 182/156 are inputs; the rendered amount adds
-    -- spell power (INFERRED formula, as Fireball). Damage stays above healing.
-    local damage = shock:match('causing (%d+) Holy damage')
-    local healing = shock:match('or (%d+) healing')
+    -- The rows have 175 to 189 damage and 150 to 162 healing, and both add spell power.
+    local damage = shock:match('causing (%d+) to %d+ Holy damage')
+    local healing = shock:match('or (%d+) to %d+ healing')
     assert(damage and healing, 'Holy Shock amounts: ' .. shock)
     assert(tonumber(damage) > tonumber(healing), 'damage above healing: ' .. shock)
     assert(damage ~= healing, 'amounts move independently: ' .. shock)
     assert(not shock:find('10000', 1, true), 'Holy Shock invented amount: ' .. shock)
     assert(not shock:find('Holy Power', 1, true), 'Holy Shock Holy Power sentence: ' .. shock)
     local fireball = hover(133)
-    assert(fireball:find('60.9', 1, true), 'Fireball control amount missing: ' .. fireball)
+    assert(fireball:find('57 to 66 Fire damage', 1, true), 'Fireball control amount missing: ' .. fireball)
 "#;
 
 #[test]

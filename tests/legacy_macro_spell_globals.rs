@@ -80,8 +80,8 @@ fn the_classic_spell_globals_do_not_exist() {
             }) do
                 assert(rawget(_G, name) == nil, name)
             end
-            assert(C_Spell.GetSpellInfo(635).spellID == 635)
-            assert(C_Spell.GetSpellTexture(635) ~= nil)
+            assert(C_Spell.GetSpellInfo(19750).spellID == 19750)
+            assert(C_Spell.GetSpellTexture(19750) ~= nil)
             assert(type(C_Spell.IsSpellUsable) == "function")
             assert(type(C_SpellBook.GetSpellBookItemName) == "function")
             "#,

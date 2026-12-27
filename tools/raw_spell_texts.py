@@ -1,0 +1,89 @@
+"""The spell texts whose `$` tokens the simulator resolves itself.
+
+`gen_item_effect_texts.py` uses this module: each effect that such a text names needs a row in
+`data/item_effect_texts/<client>-amounts.tsv`. The texts are in Rust sources, except the ones that
+Forever reads from its spell cache and the aura texts of Retail.
+"""
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SHARED = "crates/sim-data/data/spell_descriptions.rs"
+RESOLVER = "src/spell_description_resolver.rs"
+FOREVER = (
+    "src/spell_descriptions.rs",
+    "src/forever_starter_spells.rs",
+    "src/c_api/forever_talents/spell_catalog.rs",
+)
+FOREVER_CACHE_IDS = "data/forever-spell-ids.txt"
+RETAIL_AURAS = "data/spell-catalog/retail-aura-description-comparison.json"
+
+RUST_TEXT = r'(?:r(?P<hashes>#*)"(?P<raw>.*?)"(?P=hashes)|"(?P<text>(?:[^"\\]|\\.)*)")'
+SHARED_ENTRY = re.compile(r"\(\s*(\d+),\s*" + RUST_TEXT, re.S)
+# `133 => "text"`, also with `Some(`, `return` or `{` before the text.
+MATCH_ARM = re.compile(r"\b(\d+)(?:u32)?\s*=>[\s{]*(?:return\s+)?(?:Some\(\s*)?" + RUST_TEXT, re.S)
+# The variables `$<name>` of a spell in the resolver.
+VARIABLES_ARM = re.compile(r"\b(\d+) => &\[(.*?)\]", re.S)
+VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
+AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*[smoSMO]\d*|<\w+>)")
+ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
+
+
+def rust_text(match):
+    """The value of a Rust string literal. Only the tokens in it matter."""
+    if match["raw"] is not None:
+        return match["raw"]
+    joined = re.sub(r"\\\n\s*", "", match["text"])
+    return re.sub(r"\\(.)", lambda escape: ESCAPES.get(escape[1], escape[1]), joined)
+
+
+def entries(path, pattern):
+    source = (ROOT / path).read_text()
+    return [(int(match[1]), rust_text(match)) for match in pattern.finditer(source)]
+
+
+def variables():
+    source = (ROOT / RESOLVER).read_text()
+    yield from ((int(match[1]), match[2]) for match in VARIABLES_ARM.finditer(source))
+    effects = (ROOT / "src/spell_description_resolver/retail_effects.rs").read_text()
+    yield from ((0, match[1]) for match in VARIABLES_CONST.finditer(effects))
+
+
+def forever_texts(tables):
+    for path in FOREVER:
+        yield from entries(path, MATCH_ARM)
+    rows = tables.by_id("Spell")
+    for spell in map(int, (ROOT / FOREVER_CACHE_IDS).read_text().split()):
+        yield spell, rows[spell]["Description_lang"]
+        yield spell, rows[spell]["AuraDescription_lang"]
+
+
+def retail_aura_texts():
+    for spell, row in json.loads((ROOT / RETAIL_AURAS).read_text())["spells"].items():
+        yield int(spell), row["aura_description"] or ""
+
+
+def replaced_texts(tables):
+    """The spells of the shared Retail extract whose amounts are others in the text of the client. The
+    effects of such a Retail text do not fit the spell of the client."""
+    rows = tables.by_id("Spell")
+    for spell, text in entries(SHARED, SHARED_ENTRY):
+        own = rows[spell]["Description_lang"] if spell in rows else ""
+        if own and AMOUNT.findall(own) != AMOUNT.findall(text):
+            yield spell
+
+
+def raw_texts(tables, generated):
+    """`(spell, text)` of each text of the client. The shared Retail extract is the last source, so
+    it does not count for the spells in `generated`."""
+    yield from variables()
+    if tables.client == "wowforever":
+        yield from forever_texts(tables)
+    if tables.client in ("retail", "ptr"):
+        yield from retail_aura_texts()
+    known = tables.by_id("Spell")
+    for spell, text in entries(SHARED, SHARED_ENTRY):
+        if spell in known and spell not in generated:
+            yield spell, text
