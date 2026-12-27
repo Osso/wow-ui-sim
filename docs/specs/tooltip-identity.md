@@ -10,6 +10,7 @@
 - [ ] Unit-link lookup and malformed-link result shapes follow the [R82 hyperlink boundary](tooltip-hyperlink.md): do not invent rows for native-UNKNOWN lookup paths. Known item/spell links retain their typed payloads.
 
 - [x] Resolve active raid aliases with the same modeled roster order as `UnitGUID`. For the local player alias and peer aliases, `GetUnit` must preserve the name, identity and existing tooltip lines. Inactive or out-of-range raid aliases must not invent a tooltip. Shared Retail/Forever behavior is INFERRED from the modeled group aliases. Both pins declare `GetUnit` in `TooltipInfoDocumentation.lua:1181`.
+- [ ] On Retail, PTR and Forever, `GetUnit` data has `healthGUID`, the GUID of the unit, so the stock `TooltipDataRules.HealthBar` shows `GameTooltipStatusBar` with the health of the unit until the tooltip hides. **INFERRED**: each modeled unit has it, with the value of `guid`. The native bar of the Classic clients is a known gap.
 
 ## How it works
 
@@ -27,7 +28,7 @@
 
 - `tests/tooltip_item_sources.rs` — supplied spell identity, known item/toy/mount identity, aliases and no-fabricated-row preservation for unmodelled links.
 - `tests/forever_visible_ui_16.rs` — original compact raid frame hover for two distinct member identities.
-- `tests/tooltip_hover.rs` — native ActionButton OnEnter and TooltipDataHandler postcall boundary.
+- `tests/tooltip_hover.rs` — native ActionButton OnEnter and TooltipDataHandler postcall boundary; health bar of a unit tooltip.
 
 ## Known gaps (current cycle)
 
