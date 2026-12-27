@@ -9,8 +9,10 @@
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Names that native code sets in no environment.
-const ABSENT_IN_BOTH: &[&str] = &["dofile", "loadfile", "load", "require", "package", "module"];
+/// Names that native code sets in no environment: loaders and host libraries.
+const ABSENT_IN_BOTH: &[&str] = &[
+    "dofile", "loadfile", "load", "require", "package", "module", "io", "os",
+];
 
 /// Names that native code sets in `_G` and not in the secure environment.
 const ONLY_IN_G: &[&str] = &[
@@ -107,7 +109,7 @@ fn present(env: &WowLuaEnv, table: &str, names: &[&str]) -> String {
 }
 
 #[test]
-fn no_environment_has_a_loader() {
+fn no_environment_has_a_loader_or_a_host_library() {
     let env = env();
     if has_native_lists() {
         assert_eq!(present(&env, "_G", ABSENT_IN_BOTH), "");
@@ -125,7 +127,7 @@ fn the_secure_environment_has_only_the_native_base_names() {
     }
     let env = env();
     assert_eq!(present(&env, "__secureenv", ONLY_IN_G), "");
-    assert_eq!(present(&env, "__secureenv", &["debug", "io", "os"]), "");
+    assert_eq!(present(&env, "__secureenv", &["debug"]), "");
     // `_G` of the simulator has no `pcallwithenv` yet.
     assert_eq!(
         present(&env, "__secureenv", SECURE_BASE),

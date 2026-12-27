@@ -1,9 +1,7 @@
 -- Real Dino event handlers and GUI unit-watch visibility; no direct addon updates.
 assert(ShadowUF and ShadowUF.Units, "DinoUnitFrames did not initialize")
-local output = io.stdout
 local function mark(value)
-    output:write("DINO_COMBO_WORKFLOW\t" .. tostring(value) .. "\n")
-    output:flush()
+    print("DINO_COMBO_WORKFLOW\t" .. tostring(value))
 end
 A_Admin.SetPlayerPower(0, 5, 4)
 A_Admin.SetTarget("Combo Test Target", 60, 1, true)

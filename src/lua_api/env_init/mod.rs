@@ -110,7 +110,6 @@ fn initialize_bootstrap_registry_and_secure_base(
     LuaApiMut::register_function(lua, "forceinsecure", forceinsecure)?;
     if crate::client_profile::is_active_retail_12_1_5() {
         super::globals::utility_system_spell::register_secure_environment_base_globals(lua)?;
-        crate::lua_api::workarounds::register_secure_environment_base(lua)?;
         // The secure environment snapshots `_G`, so install the native table first.
         super::globals::real::bit_library::register_all(lua)?;
         super::globals::real::math_extensions::register_retail_fast_random_alias(lua)?;
@@ -279,6 +278,7 @@ fn install_secure_runtime_surface(
     screen_kind: ScreenKind,
 ) -> crate::Result<()> {
     super::globals::real::protected_globals::install(lua)?;
+    remove_host_libraries(lua)?;
     // temporary: master's `_G` snapshot where native publication is UNKNOWN.
     // Master took it after protected-global wrapping, before color overrides.
     copy_globals_into_secureenv_without_publication_evidence(lua)?;
@@ -499,6 +499,16 @@ fn remove_non_native_base_names(lua: &mut rilua::Lua) -> crate::Result<()> {
         math.randomseed = nil
         "#,
     )?;
+    Ok(())
+}
+
+/// Remove `io` and `os`: no native client has them (answer 374). The bootstrap reads
+/// `os.date` and `os.difftime`, so it runs after the bootstrap and before the copies of
+/// `_G`. The native lists of Wrath are UNKNOWN.
+fn remove_host_libraries(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if !is_wrath() {
+        lua.exec("io, os = nil")?;
+    }
     Ok(())
 }
 

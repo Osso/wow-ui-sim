@@ -15,7 +15,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 /// Native `_G` names that native code does not set in the secure environment:
 /// VERIFIED for PTR, Forever and Mists, INFERRED for Era and Anniversary, UNKNOWN for
-/// Wrath (answer 374). `debug`, `io` and `os` exist only in the simulator.
+/// Wrath (answer 374). `debug` exists only in the simulator.
 ///
 /// Three names stay although the 39 native names do not have them:
 /// - `print`: the stock secure `Blizzard_CatalogShop_Elements.lua:830,875` calls it.
@@ -33,11 +33,9 @@ const ABSENT_FROM_SECUREENV: &[&str] = &[
     "fastrandom",
     "gcinfo",
     "hooksecurefunc",
-    "io",
     "loadstring",
     "loadstring_untainted",
     "newproxy",
-    "os",
     "rawequal",
     "seterrorhandler",
     "strsplittable",

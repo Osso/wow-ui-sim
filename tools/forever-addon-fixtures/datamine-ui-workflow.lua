@@ -1,7 +1,5 @@
-local output = io.stdout
 local function mark(phase)
-    output:write('DATAMINE_UI\t' .. phase .. '\n')
-    output:flush()
+    print('DATAMINE_UI\t' .. phase)
 end
 
 local _, loaded = C_AddOns.IsAddOnLoaded('Datamine')
