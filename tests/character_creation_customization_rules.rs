@@ -1,5 +1,5 @@
 //! Which customization options and choices the client catalog offers (clean-room answer 351).
-#![cfg(feature = "modern_retail_api")]
+#![cfg(modern_retail_api)]
 
 use std::collections::{BTreeMap, BTreeSet};
 use wow_ui_sim::lua_api::WowLuaEnv;
