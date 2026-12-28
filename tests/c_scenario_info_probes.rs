@@ -7,6 +7,18 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+fn stage(step_id: i32) -> ScenarioStep {
+    ScenarioStep {
+        step_id,
+        title: format!("Step {step_id}"),
+        description: String::new(),
+        num_criteria: 0,
+        completed: false,
+        is_bonus_step: false,
+        bonus_reward_quest_id: None,
+    }
+}
+
 #[test]
 fn get_scenario_info_returns_nothing_when_not_in_scenario() {
     let env = env();
@@ -58,7 +70,7 @@ fn get_scenario_info_returns_seeded_scenario() {
             name: "Assault on Violet Hold".into(),
             unit_criteria: Default::default(),
             scenario_id: 101,
-            current_step: 2,
+            current_step: 12,
             num_steps: 3,
             scenario_type: 1,
             flags: 0,
@@ -68,7 +80,7 @@ fn get_scenario_info_returns_seeded_scenario() {
             is_tiered_entrance: false,
             tiered_entrance_active_spells: Vec::new(),
             display_theme_color: None,
-            steps: Vec::new(),
+            steps: [11, 12, 13].map(stage).into(),
         };
     }
     let (name, id, current, num): (String, i32, i32, i32) = env
@@ -81,7 +93,7 @@ fn get_scenario_info_returns_seeded_scenario() {
         .unwrap();
     assert_eq!(name, "Assault on Violet Hold");
     assert_eq!(id, 101);
-    assert_eq!(current, 2);
+    assert_eq!(current, 2, "the order of the step, not its ID");
     assert_eq!(num, 3);
 }
 

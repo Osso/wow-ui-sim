@@ -12,9 +12,9 @@ use sim_render::wow_markup::QualityOverrides;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use super::GlyphAtlas;
 use super::text_emit::{StyledTextRequest, TextLayoutCacheRequest, emit_colored_text_quads};
-use crate::render::font::{LineRule, WowFontSystem, line_metrics};
+use super::{GlyphAtlas, PixelGrid};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, line_metrics};
 use crate::render::indented_wrap::line_x;
 use crate::render::inline_layout::{
     InlineBlock, InlineItem, InlineLayoutSpec, InlineLine, InlineText, InlineTextRun, PlacedItem,
@@ -41,6 +41,7 @@ pub struct InlineTextRequest<'a> {
     pub rule: LineRule,
     pub glyph_tex_index: i32,
     pub shadow_color: Option<[f32; 4]>,
+    /// The numbers of `SetShadowOffset`, y pointing up.
     pub shadow_offset: (f32, f32),
     pub outline: crate::widget::TextOutline,
     /// Alpha the icons are drawn with.
@@ -53,13 +54,16 @@ impl InlineTextRequest<'_> {
     pub(crate) fn layout_spec(&self) -> InlineLayoutSpec<'_> {
         InlineLayoutSpec {
             runs: self.runs,
-            font_path: self.font_path,
-            font_size: self.font_size,
+            face: TextFace {
+                path: self.font_path,
+                size: self.font_size,
+                outline: self.outline,
+                rule: self.rule,
+            },
             icon_scale: self.icon_scale,
             wrap_width: self.bounds.width,
             word_wrap: self.word_wrap,
             max_lines: self.max_lines,
-            rule: self.rule,
             indent: self.indent,
         }
     }
@@ -85,12 +89,13 @@ pub fn emit_inline_markup_quads(
     let Some(block) = glyph_atlas.inline_block(font_system, &request.layout_spec()) else {
         return;
     };
+    let grid = glyph_atlas.pixel_grid(request.rule);
     let mut target = InlineTarget {
         batch,
         font_system,
         glyph_atlas,
     };
-    for (line, line_box) in line_boxes(request, &block) {
+    for (line, line_box) in line_boxes(request, &block, grid) {
         emit_inline_line(&mut target, request, line, &line_box, snap_icon_edge);
     }
 }
@@ -109,16 +114,19 @@ fn emit_inline_line(
     line_box: &LineBox,
     snap_icon_edge: bool,
 ) {
-    for (item_x, placed) in item_positions(line, line_box.x, snap_icon_edge) {
+    let grid = target.glyph_atlas.pixel_grid(request.rule);
+    for (item_x, placed) in item_positions(line, line_box.x, snap_icon_edge, grid) {
         emit_inline_item(target, request, line_box, placed, item_x);
     }
 }
 
-/// Each item of a line with the x it is drawn at.
+/// Each item of a line with the x it is drawn at. Text continues the line on
+/// the nearest pixel.
 pub(super) fn item_positions(
     line: &InlineLine,
     start: f32,
     snap_icon_edge: bool,
+    grid: PixelGrid,
 ) -> impl Iterator<Item = (f32, &PlacedItem)> {
     line.items.iter().scan(start, move |cursor, placed| {
         let x = if snap_icon_edge {
@@ -126,11 +134,12 @@ pub(super) fn item_positions(
         } else {
             start + placed.x
         };
-        *cursor = match placed.item {
-            InlineItem::Text(_) => x + placed.width,
-            InlineItem::Icon(_) => snap_icon_right_edge(x, placed.width),
+        let (drawn_x, end) = match placed.item {
+            InlineItem::Text(_) => (grid.nearest(x), x + placed.width),
+            InlineItem::Icon(_) => (x, snap_icon_right_edge(x, placed.width)),
         };
-        Some((x, placed))
+        *cursor = end;
+        Some((drawn_x, placed))
     })
 }
 
@@ -138,12 +147,16 @@ pub(super) fn item_positions(
 pub(super) fn line_boxes<'a>(
     request: &'a InlineTextRequest<'a>,
     block: &'a InlineBlock,
+    grid: PixelGrid,
 ) -> impl Iterator<Item = (&'a InlineLine, LineBox)> {
-    let top = block_top(request, block.total_height(request.line_spacing()));
+    let top = grid.block_top(block_top(
+        request,
+        block.total_height(request.line_spacing()),
+    ));
     let lines = block.lines.iter().zip(&block.heights).enumerate();
     lines.scan(top, move |y, (index, (line, &height))| {
         let line_box = LineBox {
-            x: line_start_x(request, index, line.width),
+            x: line_start_x(request, index, line.width, grid),
             y: *y,
             height,
             text_height: block.line_height,
@@ -227,15 +240,10 @@ fn inline_cache_key(spec: &InlineLayoutSpec<'_>, overrides: &QualityOverrides) -
         (run.text, run.color.map(f32::to_bits)).hash(&mut hasher);
     }
     overrides.hash(&mut hasher);
-    spec.font_path.hash(&mut hasher);
-    let sizes = [
-        spec.font_size,
-        spec.icon_scale,
-        spec.wrap_width,
-        spec.indent,
-    ];
+    spec.face.hash(&mut hasher);
+    let sizes = [spec.icon_scale, spec.wrap_width, spec.indent];
     sizes.map(f32::to_bits).hash(&mut hasher);
-    (spec.word_wrap, spec.max_lines, spec.rule).hash(&mut hasher);
+    (spec.word_wrap, spec.max_lines).hash(&mut hasher);
     hasher.finish()
 }
 
@@ -269,14 +277,21 @@ impl LineBox {
     }
 }
 
-fn line_start_x(request: &InlineTextRequest<'_>, index: usize, line_width: f32) -> f32 {
-    let x = line_x(
-        request.justify_h,
-        request.bounds.width,
-        line_width,
-        request.layout_spec().line_indent(index),
-    );
-    request.bounds.x + x.max(0.0)
+/// A line wider than the bounds starts at their left.
+fn line_start_x(
+    request: &InlineTextRequest<'_>,
+    index: usize,
+    line_width: f32,
+    grid: PixelGrid,
+) -> f32 {
+    let indent = request.layout_spec().line_indent(index);
+    let (anchor, offset) = line_x(request.justify_h, request.bounds.width, line_width, indent);
+    let (justify_h, indent) = if anchor + offset < 0.0 {
+        (TextJustify::Left, 0.0)
+    } else {
+        (request.justify_h, indent)
+    };
+    grid.line_start(request.bounds, justify_h, line_width, indent)
 }
 
 fn emit_text_piece(
@@ -412,7 +427,7 @@ mod tests {
             word_wrap,
             max_lines: 0,
             spacing: 0.0,
-            rule: LineRule::Exact,
+            rule: SMOOTH,
             glyph_tex_index: 0,
             shadow_color: None,
             shadow_offset: (0.0, 0.0),
@@ -422,6 +437,12 @@ mod tests {
         }
     }
 
+    /// Nothing but the steps of the letters follows whole pixels.
+    const SMOOTH: LineRule = LineRule::Smooth {
+        px_per_unit: 1.0,
+        face_ratio: 1.0,
+        drawn: true,
+    };
     const GLYPHS: i32 = 7;
     const WHITE: [f32; 4] = [1.0; 4];
     const GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];
@@ -468,6 +489,18 @@ mod tests {
         assert_eq!(letters(text, WHITE, 500.0, false), "GGRRRRWW");
         let text = "AB|T1:16|t|cffff0000CD";
         assert_eq!(letters(text, WHITE, 500.0, false), "WWRR");
+    }
+
+    /// VERIFIED (clean room answer 334, item 4): the alpha of the text replaces AA.
+    #[test]
+    fn the_alpha_of_a_color_escape_has_no_effect() {
+        assert_eq!(letters("|c00ff0000AB|rC", WHITE, 500.0, false), "RRW");
+        let half = [1.0, 1.0, 1.0, 0.5];
+        for text in ["|c00ff0000A|rB", "|cffff0000A|r|T1:16|tB"] {
+            let colors = drawn_colors(&[InlineTextRun { text, color: half }], 500.0, false);
+            assert_eq!(colors, [[255, 0, 0, 128], [255, 255, 255, 128]], "{text}");
+        }
+        assert_eq!(styled_colors("|c00ff0000A"), [[255, 0, 0, 255]]);
     }
 
     #[test]
@@ -553,7 +586,7 @@ mod tests {
                 word_wrap: false,
                 max_lines: 0,
                 spacing: 0.0,
-                rule: LineRule::Exact,
+                rule: SMOOTH,
                 indent: 0.0,
             },
             style: inline_text_style(&base, WHITE),
@@ -562,7 +595,7 @@ mod tests {
     }
 
     /// Five pixels per character.
-    fn measure(text: &str) -> f32 {
+    fn measure((text, _): (&str, Option<char>)) -> f32 {
         text.chars().count() as f32 * 5.0
     }
 

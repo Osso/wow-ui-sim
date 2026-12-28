@@ -386,7 +386,6 @@ fn apply_core_foundation_addon_defaults(lua: &mut rilua::Lua) -> crate::Result<(
     temporary::addon_compartment_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::addons_beta_policy_defaults::apply_bootstrap(lua)?;
-    temporary::auth_challenge_frame_parent::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::auto_complete_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -522,11 +521,7 @@ fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
     temporary::quest_objective_defaults::apply_bootstrap(lua)?;
     #[cfg(feature = "client-wrath")]
     temporary::quest_progress_requirements::apply_bootstrap(lua)?;
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(not(scenario_api))]
     temporary::scenario_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::scripted_animation_effect_defaults::apply_bootstrap(lua)?;

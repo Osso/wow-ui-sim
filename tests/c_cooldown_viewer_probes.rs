@@ -27,3 +27,13 @@ fn cooldown_id_is_nil_on_classic() {
         .unwrap();
     assert!(is_nil);
 }
+
+/// CooldownViewerSettings.lua:903 and GroupBuffFilter.lua:12 iterate the result.
+#[cfg(modern_retail_api)]
+#[test]
+fn no_supplied_group_buff_gives_an_empty_list() {
+    let count: i32 = env()
+        .eval("return #C_CooldownViewer.GetGroupBuffItems()")
+        .unwrap();
+    assert_eq!(count, 0);
+}

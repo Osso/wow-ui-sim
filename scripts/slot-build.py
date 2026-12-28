@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager, ExitStack, redirect_stdout
 import fcntl
+import fnmatch
 from functools import cache
 import hashlib
 import json
@@ -1602,7 +1603,10 @@ def target_is_requested(cargo, record):
     if options is None or "--all-targets" in selectors:
         return True
     name = record.get("target", {}).get("name", "")
-    return options[0] in selectors or (options[1], name) in selectors
+    # Cargo accepts a glob as a target name, such as `--test 'integration_*'`.
+    return options[0] in selectors or any(
+        fnmatch.fnmatchcase(name, selector[1])
+        for selector in selectors if selector[0] == options[1])
 
 
 def find_stale_artifacts(current, previous_artifacts, artifacts,

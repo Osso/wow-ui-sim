@@ -5,6 +5,7 @@ account_store_ui_fixture! {
 }
 mod button_text;
 mod button_textures;
+mod generated_chunk_keys;
 mod input_switch_on;
 mod lua_file;
 mod lua_loading;
@@ -21,6 +22,8 @@ mod toc_discovery;
 mod xml_anchor_targets;
 mod xml_basics;
 mod xml_file_order;
+#[cfg(not(feature = "client-wrath"))]
+mod xml_font_string_bytes;
 mod xml_node_flags;
 mod xml_template_onload_order;
 

@@ -10,12 +10,9 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
-// R88y.y2 verifies the ordinary alias to the base math.random handler; its later replacement stays unknown. Evidence: pr46-49-decomp-answers.md, sections R88y.y2.
-pub(crate) fn register_retail_fast_random_alias(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
-        return Ok(());
-    }
-
+// R88y.y2 verifies the ordinary alias to the base math.random handler on Retail; its later replacement stays unknown. Evidence: pr46-49-decomp-answers.md, sections R88y.y2.
+// Clean-room 374 verifies the name on PTR, Forever and Mists; Era and Anniversary follow Mists. The same handler there is INFERRED.
+pub(crate) fn register_fast_random_alias(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
     let math = math_table(state)?;
     let random = table_get(state, Val::Table(math), "random");
@@ -82,11 +79,10 @@ fn number(state: &LuaState, index: i32, usage: &str) -> LuaResult<f64> {
     }
 }
 
+/// The reader of `sign` and `wrap` (answer 350).
 fn range_number(state: &LuaState, index: i32, usage: &str) -> LuaResult<f64> {
-    let number = coerce_number(state, stack_val(state, index));
-    // Forever's finitenumber rejects non-finite values; Retail's nominalfinitenumber does not.
-    number
-        .filter(|value| ACTIVE != ClientProfile::WowForever || value.is_finite())
+    coerce_number(state, stack_val(state, index))
+        .filter(|value| value.is_finite())
         .ok_or_else(|| detailed_usage_error(state, index, "must be a finite number", usage))
 }
 

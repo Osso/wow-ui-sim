@@ -1,18 +1,18 @@
 //! Classic cinematic start and completion state: Mists from R88aq; Era and
 //! Anniversary INFERRED, they load the same Glue `MovieFrame.lua`.
 
+use crate::c_api::helpers::bad_argument;
+use crate::c_api::number_argument::{NumberKind, read_enum_number, read_usage_number};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::{CinematicFinishRecord, CinematicRecord, MoviePlaybackState};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 const CINEMATIC_STARTED_USAGE: &str = "Usage: CinematicStarted(movieType, movieID [, canCancel])";
 const CINEMATIC_TYPE_MIN: i32 = 0;
 const CINEMATIC_TYPE_MAX: i32 = 3;
 const GAME_MOVIE_TYPE: i32 = 1;
-const MOVIE_ID_RANGE_ERROR: &str =
-    "bad argument #2 to CinematicStarted (outside of expected range -2147483648 to 2147483647)";
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "CinematicStarted", cinematic_started)?;
@@ -22,8 +22,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 /// VERIFIED (R88aq): start a movie record and update the manager ID when this type was inactive.
 fn cinematic_started(state: &mut LuaState) -> LuaResult<u32> {
-    let movie_type = read_cinematic_type(state)?;
-    let movie_id = read_cinematic_movie_id(state)?;
+    let (movie_type, movie_id) = read_start_arguments(state)?;
     let can_cancel = !matches!(stack_val(state, 3), Val::Bool(false));
     if movie_id == 0 {
         return Ok(0);
@@ -52,59 +51,14 @@ fn cinematic_finished(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn read_cinematic_type(state: &LuaState) -> LuaResult<i32> {
-    let value = read_numeric_argument(state, 1)?;
-    let movie_type = truncate_to_i32(value)
-        .ok_or_else(|| runtime_error(format!("integer overflow attempting to store {value:.6}")))?;
+/// The type (0 to 3) and the movie ID. A type that is no number is 0 (answer 350).
+pub(super) fn read_start_arguments(state: &LuaState) -> LuaResult<(i32, i32)> {
+    let movie_type = read_enum_number(state, 1, CINEMATIC_STARTED_USAGE)?;
     if !(CINEMATIC_TYPE_MIN..=CINEMATIC_TYPE_MAX).contains(&movie_type) {
-        return Err(runtime_error(CINEMATIC_STARTED_USAGE));
+        return Err(bad_argument(1, "CinematicStarted", CINEMATIC_STARTED_USAGE));
     }
-    Ok(movie_type)
-}
-
-fn read_cinematic_movie_id(state: &LuaState) -> LuaResult<i32> {
-    let value = read_numeric_argument(state, 2)?;
-    truncate_to_i32(value).ok_or_else(|| runtime_error(MOVIE_ID_RANGE_ERROR))
-}
-
-fn read_numeric_argument(state: &LuaState, index: i32) -> LuaResult<f64> {
-    match stack_val(state, index) {
-        Val::Num(value) => Ok(value),
-        Val::Str(_) => {
-            let value = String::from_stack(state, index)
-                .map_err(|_| runtime_error(CINEMATIC_STARTED_USAGE))?;
-            parse_numeric_string(&value).ok_or_else(|| runtime_error(CINEMATIC_STARTED_USAGE))
-        }
-        _ => Err(runtime_error(CINEMATIC_STARTED_USAGE)),
-    }
-}
-
-fn parse_numeric_string(value: &str) -> Option<f64> {
-    let trimmed = value.trim();
-    let (sign, unsigned) = if let Some(rest) = trimmed.strip_prefix('-') {
-        (-1.0, rest)
-    } else if let Some(rest) = trimmed.strip_prefix('+') {
-        (1.0, rest)
-    } else {
-        (1.0, trimmed)
-    };
-    if let Some(hex) = unsigned
-        .strip_prefix("0x")
-        .or_else(|| unsigned.strip_prefix("0X"))
-    {
-        return u64::from_str_radix(hex, 16)
-            .ok()
-            .map(|number| sign * number as f64);
-    }
-    trimmed.parse().ok()
-}
-
-fn truncate_to_i32(value: f64) -> Option<i32> {
-    let truncated = value.trunc();
-    if !truncated.is_finite() || truncated < i32::MIN as f64 || truncated > i32::MAX as f64 {
-        return None;
-    }
-    Some(truncated as i32)
+    let movie_id = read_usage_number(state, 2, NumberKind::Int32, CINEMATIC_STARTED_USAGE)?;
+    Ok((movie_type, movie_id.trunc() as i32))
 }
 
 fn start_cinematic(

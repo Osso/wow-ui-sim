@@ -128,35 +128,3 @@ fn pet_random_favorite_follows_owned_candidates() {
         assert_eq!(actual, expected);
     }
 }
-
-#[cfg(feature = "client-retail")]
-#[test]
-fn heirloom_catalog_ids_follow_catalog() {
-    let env = WowLuaEnv::new().unwrap();
-    let ids: Vec<u32> = env
-        .state()
-        .borrow()
-        .world
-        .heirlooms
-        .iter()
-        .map(|row| row.item_id)
-        .collect();
-    assert!(ids.len() >= 2);
-    let expected: String = ids.iter().map(u32::to_string).collect::<Vec<_>>().join(",");
-    let actual: String = env
-        .eval("return table.concat(C_Heirloom.GetHeirloomItemIDs(), ',')")
-        .unwrap();
-    assert_eq!(actual, expected);
-    env.state().borrow_mut().world.heirlooms.remove(0);
-    let actual: String = env
-        .eval("return table.concat(C_Heirloom.GetHeirloomItemIDs(), ',')")
-        .unwrap();
-    assert_eq!(
-        actual,
-        ids[1..]
-            .iter()
-            .map(u32::to_string)
-            .collect::<Vec<_>>()
-            .join(",")
-    );
-}

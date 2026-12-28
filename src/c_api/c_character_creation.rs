@@ -1,5 +1,6 @@
 //! Glue-only character-creation mode and facing inputs.
 
+use super::number_argument::{NumberKind, read_usage_number};
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::bad_argument;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -619,13 +620,6 @@ const NEW_CHAR_GEAR_START: u8 = 0;
 const NEW_CHAR_GEAR_PREVIEW: u8 = 1;
 const SET_CHARACTER_CREATE_FACING_USAGE: &str =
     "Usage: C_CharacterCreation.SetCharacterCreateFacing(degrees)";
-// R36 marks the displayed bounds as inferred; tests check only the stable prefix and usage.
-const SET_CHARACTER_CREATE_FACING_RANGE_ERROR: &str = concat!(
-    "outside of expected range -3.402823e+38 to 3.402823e+38 - ",
-    "Usage: C_CharacterCreation.SetCharacterCreateFacing(degrees)"
-);
-const SET_CHARACTER_CREATE_FACING_FINITE_ERROR: &str =
-    "must be a finite number - Usage: C_CharacterCreation.SetCharacterCreateFacing(degrees)";
 const DEGREES_PER_HALF_TURN: f32 = 180.0;
 
 /// Update Glue-only character-creation members for the selected screen.
@@ -1136,51 +1130,15 @@ fn selected_race_has_altered_model_value(state: &mut LuaState) -> LuaResult<bool
 }
 
 fn set_character_create_facing(state: &mut LuaState) -> LuaResult<u32> {
-    let degrees = read_character_create_facing_degrees(state)?;
+    let degrees = read_usage_number(
+        state,
+        1,
+        NumberKind::Float,
+        SET_CHARACTER_CREATE_FACING_USAGE,
+    )? as f32;
     let radians = wrap_character_create_facing(degrees);
     borrow_state_mut(state)?.character_create_facing_radians = radians;
     Ok(0)
-}
-
-fn read_character_create_facing_degrees(state: &LuaState) -> LuaResult<f32> {
-    let degrees = read_character_create_facing_argument(state)?;
-    if !degrees.is_finite() {
-        return Err(character_create_facing_argument_error(
-            SET_CHARACTER_CREATE_FACING_FINITE_ERROR,
-        ));
-    }
-    if degrees < f64::from(f32::MIN) || degrees > f64::from(f32::MAX) {
-        return Err(character_create_facing_argument_error(
-            SET_CHARACTER_CREATE_FACING_RANGE_ERROR,
-        ));
-    }
-    Ok(degrees as f32)
-}
-
-fn read_character_create_facing_argument(state: &LuaState) -> LuaResult<f64> {
-    let value = stack_val(state, 1);
-    if matches!(value, Val::Nil) {
-        return Err(character_create_facing_argument_error(
-            SET_CHARACTER_CREATE_FACING_USAGE,
-        ));
-    }
-
-    let number = match value {
-        Val::Num(number) => Some(number),
-        Val::Str(reference) => state
-            .gc
-            .string_arena
-            .get(reference)
-            .and_then(|string| crate::c_api::helpers::parse_numeric_string(string.data())),
-        _ => None,
-    };
-    number.ok_or_else(|| {
-        character_create_facing_argument_error(SET_CHARACTER_CREATE_FACING_RANGE_ERROR)
-    })
-}
-
-fn character_create_facing_argument_error(detail: &'static str) -> rilua::LuaError {
-    crate::c_api::helpers::bad_argument(1, "SetCharacterCreateFacing", detail)
 }
 
 fn wrap_character_create_facing(degrees: f32) -> f32 {

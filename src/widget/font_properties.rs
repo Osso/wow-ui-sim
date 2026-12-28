@@ -33,10 +33,64 @@ impl FontProperties {
 }
 
 impl Frame {
-    /// The line rule of the text of this frame, for a size in units of
-    /// `px_per_unit` screen pixels.
+    /// The line rule that measures the text of this frame, for a size in units
+    /// of `px_per_unit` screen pixels.
     pub fn line_rule(&self, px_per_unit: f32) -> LineRule {
-        LineRule::new(self.font_string_exact_line_height, px_per_unit)
+        let face_ratio = self
+            .loaded_font_size
+            .map_or(1.0, |loaded| f64::from(loaded) / f64::from(self.font_size));
+        if self.font_string_smooth_scaling {
+            LineRule::Smooth {
+                px_per_unit,
+                face_ratio,
+                drawn: false,
+            }
+        } else if self.font_string_exact_line_height {
+            LineRule::Exact {
+                px_per_unit,
+                face_ratio,
+            }
+        } else {
+            LineRule::Pixel { px_per_unit }
+        }
+    }
+
+    /// The line rule that draws the text of this frame. Only smooth scaling
+    /// stops its rounding: a changed `SetTextHeight` value makes the measured
+    /// line exact and leaves the drawn one on whole pixels (answer 289).
+    pub fn drawn_line_rule(&self, px_per_unit: f32) -> LineRule {
+        match self.line_rule(px_per_unit) {
+            LineRule::Exact { face_ratio, .. } => LineRule::Scaled {
+                px_per_unit,
+                face_ratio,
+            },
+            LineRule::Smooth { face_ratio, .. } => LineRule::Smooth {
+                px_per_unit,
+                face_ratio,
+                drawn: true,
+            },
+            rule => rule,
+        }
+    }
+
+    /// Whether a font of `size` is another face than the loaded one. After a
+    /// changed `SetTextHeight` value the size of the text is not that of its face.
+    pub fn loads_font_size(&self, size: f32) -> bool {
+        self.font_size != size || self.loaded_font_size.is_some()
+    }
+
+    /// Load a font of `size`.
+    pub fn load_font_size(&mut self, size: f32) {
+        self.font_size = size;
+        self.loaded_font_size = None;
+    }
+
+    /// A changed `SetTextHeight` value: the loaded face stays (answer 288).
+    pub fn scale_text_to_height(&mut self, height: f32) {
+        let loaded = self.font_size;
+        self.loaded_font_size.get_or_insert(loaded);
+        self.font_size = height;
+        self.font_string_exact_line_height = true;
     }
 
     /// `SetSmoothScaling` and XML `smoothScaling`. Only `true` changes the line

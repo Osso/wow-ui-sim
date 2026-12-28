@@ -18,8 +18,9 @@ pub(super) use text::{
 };
 pub(crate) use text::{
     fire_editbox_text_script, font_string_raw_size, keep_unresolved_string_height,
-    refresh_text_wrap_after_scale_change, refresh_wrap_heights_after_display_change,
-    set_frame_text_value, set_smooth_scaling,
+    refresh_text_after_display_change, refresh_text_after_scale_change,
+    refresh_text_wrap_after_parent_change, set_frame_text_value, set_smooth_scaling,
+    set_text_byte_limit,
 };
 pub(crate) mod unit_event;
 
@@ -211,6 +212,7 @@ fn register_plain_text(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     table_set_rust_fn_static(state, table, "SetText", text::set_text)?;
     table_set_rust_fn_static(state, table, "GetText", text::get_text)?;
     table_set_rust_fn_static(state, table, "ClearText", text::clear_text)?;
+    table_set_rust_fn_static(state, table, "GetFieldSize", text::get_field_size)?;
     table_set_rust_fn_static(state, table, "SetFormattedText", text::set_formatted_text)?;
     table_set_rust_fn_static(state, table, "ApplyDefaultText", text::apply_default_text)?;
     table_set_rust_fn_static(

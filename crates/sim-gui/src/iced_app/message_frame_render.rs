@@ -3,7 +3,7 @@
 use iced::{Point, Rectangle};
 
 use super::hyperlink_input::TextLayouts;
-use super::quad_builders::{color_with_alpha, screen_shadow_offset};
+use super::quad_builders::color_with_alpha;
 use wow_ui_sim::lua_api::message_frame::MessageFrameData;
 use wow_ui_sim::lua_api::simple_html::document::{Hyperlink, character_spans, hyperlinks};
 use wow_ui_sim::render::QuadBatch;
@@ -74,7 +74,7 @@ impl SlotGrid {
         }
         let ppu = atlas.line_px_per_unit();
         let (font_size, spacing) = scaled_text(f);
-        let line = line_height(font_size, f.line_rule(ppu))?;
+        let line = line_height(font_size, f.drawn_line_rule(ppu))?;
         let pitch = message_slot_pitch(font_size, spacing, ppu);
         let count = ((box_height + SLOT_TOLERANCE) / pitch).floor() as usize;
         Some(Self { line, pitch, count })
@@ -241,7 +241,7 @@ fn message_height(
         };
         let layout = message_layout(text.atlas, f);
         let shape = message_shape(f, &msg.text, bounds, layout);
-        return measure_text_height(text.fonts, text.atlas, shape);
+        return measure_text_height(text.fonts, text.atlas, (shape, f.font_outline));
     }
     icon_message_height(text, f, msg, width)
 }
@@ -337,7 +337,7 @@ fn message_shape<'a>(
 /// in, and the line rule of its messages.
 fn message_layout(atlas: &GlyphAtlas, f: &Frame) -> (f32, LineRule) {
     let indent = indent_in_units(f.indented_word_wrap, atlas.raster_scale());
-    (indent, f.line_rule(atlas.line_px_per_unit()))
+    (indent, f.drawn_line_rule(atlas.line_px_per_unit()))
 }
 
 fn message_run<'a>(f: &Frame, line: &MessageLine<'a>) -> InlineTextRun<'a> {
@@ -371,7 +371,7 @@ fn message_inline_request<'a>(
         shadow_color: style.shadow,
         shadow_offset: style.shadow_offset,
         outline: style.outline,
-        alpha: line.alpha,
+        alpha: style.color[3],
         indent,
     }
 }
@@ -389,7 +389,7 @@ fn render_message_style(f: &Frame, line: &MessageLine<'_>) -> TextStyle {
     TextStyle {
         color: [line.msg.r, line.msg.g, line.msg.b, line.msg.a * line.alpha],
         shadow: (f.shadow_color.a > 0.0).then(|| color_with_alpha(&f.shadow_color, line.alpha)),
-        shadow_offset: screen_shadow_offset(f),
+        shadow_offset: f.shadow_offset,
         outline: f.font_outline,
         justify_h: f.justify_h,
         justify_v: TextJustify::Left,

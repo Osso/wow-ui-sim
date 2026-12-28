@@ -45,7 +45,10 @@ fn maw_power_rarity_info_requires_both_rarity_and_atlas() {
         let powers = &mut state.maw_powers;
         powers.rarity_ids.extend([(101, 3), (202, 1)]);
         powers.border_atlases.extend([
-            (101, "jailerstower-animapowerlist-powerborder-purple".to_string()),
+            (
+                101,
+                "jailerstower-animapowerlist-powerborder-purple".to_string(),
+            ),
             (303, "atlas-without-rarity".to_string()),
         ]);
     }
@@ -57,7 +60,9 @@ fn maw_power_rarity_info_requires_both_rarity_and_atlas() {
         assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(202)) == 0, 'rarity without atlas')
         assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(303)) == 0, 'atlas without rarity')
         assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(404)) == 0, 'unknown spell')
-        assert(not pcall(C_Spell.GetMawPowerRarityInfoBySpellID, -1))
+        -- Clean room answer 285, parts 4 and 5 (VERIFIED on Retail and PTR): this function reads its
+        -- argument as `C_Spell.GetSpellInfo` does, which takes a number as the spell ID itself.
+        assert(select('#', C_Spell.GetMawPowerRarityInfoBySpellID(-1)) == 0, 'a number is the ID as given')
         assert(not pcall(C_Spell.GetMawPowerRarityInfoBySpellID))
         "#,
     )
@@ -115,7 +120,10 @@ fn simulated_mouse_input_queues_only_for_secure_callers() {
     )
     .unwrap();
     let queued = env.state().borrow().simulated_mouse_inputs.len();
-    assert_eq!(queued, 3, "secure click (down+up) and wheel queue; addon call refused");
+    assert_eq!(
+        queued, 3,
+        "secure click (down+up) and wheel queue; addon call refused"
+    );
 }
 
 #[cfg(feature = "retail-12-0-7")]
@@ -138,5 +146,8 @@ fn club_battle_tag_friend_request_records_guild_members_once() {
     .unwrap();
     let state = env.state().borrow();
     assert_eq!(state.club_battle_tag_friend_requests, vec![member_two]);
-    assert!(state.title_friend_requests.is_empty(), "BattleTag and title requests are distinct");
+    assert!(
+        state.title_friend_requests.is_empty(),
+        "BattleTag and title requests are distinct"
+    );
 }

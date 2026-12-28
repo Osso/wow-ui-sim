@@ -7,6 +7,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::security::{secure_env_table, set_secure_env_key_state};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::{AchievementEligibilityInputs, AchievementEligibilityOperation};
+use crate::lua_api::workarounds::CLASSIC_EXPANSION_LEVEL;
 use crate::lua_bridge::stack_val;
 use rilua::table_security::{is_secret_value, unwrap_secret};
 use rilua::vm::state::LuaState;
@@ -34,13 +35,19 @@ fn published_for_active_profile() -> bool {
     // INFERRED for PTR/Forever: each selected ObjectiveTracker TOC loads
     // Blizzard_AchievementObjectiveTracker.lua, whose zero-visible branch
     // calls this same legacy global. Native verification applies only to Retail.
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    )
+    // VERIFIED for Mists (answer 377), INFERRED for Era and Anniversary: wowless lists the
+    // global. Wrath has no caller.
+    ACTIVE != ClientProfile::Wrath
 }
 
+/// The Classic code gives no values below expansion level 2, before it reads the argument.
+/// VERIFIED on Mists (clean room answer 377), INFERRED on Era and Anniversary.
+const HAS_RESULT: bool = !ACTIVE.is_classic() || CLASSIC_EXPANSION_LEVEL >= 2.0;
+
 fn get_eligibility(state: &mut LuaState) -> LuaResult<u32> {
+    if !HAS_RESULT {
+        return Ok(0);
+    }
     let id = achievement_id(state)?;
     let result = {
         let sim = borrow_state(state)?;

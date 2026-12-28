@@ -1,8 +1,7 @@
-//! Temporary `C_Scenario` not-in-scenario defaults.
+//! Temporary `C_Scenario` not-in-scenario defaults of Wrath, Era and Anniversary.
 //!
-//! Scenario participation state is not modeled yet. Objective tracker callers
-//! expect numeric zero counts rather than nils when the player is not in a
-//! scenario, so keep that compatibility shape explicit here.
+//! These clients have no scenario model: `c_api::c_scenario_info` is that of Retail, PTR,
+//! Forever and Mists. Shared Classic files name the functions.
 
 const SCENARIO_DEFAULTS_LUA: &str = r#"
 C_Scenario = C_Scenario or __wow_namespace()
@@ -35,7 +34,6 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_scenario_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

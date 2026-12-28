@@ -25,7 +25,7 @@ The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScrip
 ### Dispatch
 
 - [ ] Mists: `OnTooltipSetAchievement` and `OnTooltipSetEquipmentSet` run after their setters put lines ([classic-tooltip-setters.md](classic-tooltip-setters.md)). INFERRED.
-- [ ] Retail, PTR, Forever: `OnTooltipCleared` fires only when the tooltip had lines, with no argument after the tooltip. VERIFIED for Retail; PTR and Forever INFERRED.
+- [ ] All clients: `OnTooltipCleared` fires only when the tooltip had lines, with no argument after the tooltip; only `SetOwner` on Wrath always fires it. VERIFIED for Retail, Mists and Forever; the others INFERRED.
 - [x] `OnTooltipSetFramestack` passes one argument after the tooltip: the highlighted frame.
 - `OnTooltipSetDefaultAnchor`: native dispatch is UNKNOWN. Vendor XML registers it; no vendor consumer of a dispatch is known. The simulator does not fire it.
 

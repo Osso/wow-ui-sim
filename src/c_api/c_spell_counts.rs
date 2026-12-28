@@ -72,11 +72,6 @@ fn read_count_identifier(state: &LuaState, api: &str) -> LuaResult<Option<u32>> 
             == Some(rilua::table_security::SecretPayloadKind::Number)
     {
         return rilua::table_security::inspect_host_secret_number(state, value, |number| {
-            if !is_unsigned_u32(number) {
-                return Err(runtime_error(format!(
-                    "{api}: argument 1 requires a finite integral u32 secret spell selector"
-                )));
-            }
             Ok(resolve_spell_identifier(state, Val::Num(number)))
         });
     }
@@ -137,55 +132,7 @@ fn read_native_count_identifier(
     }
     // Accepted secret numbers then use ordinary signed conversion.
     // Do not substitute caller taint, wrapper presence or allocation identity.
-    let ordinary_or_number = !rilua::table_security::is_secret_value(state, stack_val(state, 1))
-        || matches!(value, Val::Num(_));
-    if ordinary_or_number && unrepresented_count_number(state, value)? {
-        // UNKNOWN FP exception configuration: no represented identity is supplied.
-        // This is not the maximum reader's range-error path or a wrap/clamp claim.
-        return Ok(None);
-    }
-    if let Some(identifier) = read_numeric_or_link_count_string(state, value, api, usage)? {
-        return Ok(identifier);
-    }
     super::c_spell::read_retail_spell_identifier(state, value, api, usage)
-}
-
-#[cfg(modern_retail_api)]
-fn read_numeric_or_link_count_string(
-    state: &LuaState,
-    value: Val,
-    api: &str,
-    usage: &str,
-) -> LuaResult<Option<Option<u32>>> {
-    let Val::Str(reference) = value else {
-        return Ok(None);
-    };
-    let Some(text) = state.gc.string_arena.get(reference) else {
-        return Ok(None);
-    };
-    // VERIFIED R88r.r2: both string paths return before name replacement.
-    if let Some(number) = super::helpers::parse_numeric_string(text.data()) {
-        return super::c_spell::read_retail_spell_identifier(state, Val::Num(number), api, usage)
-            .map(Some);
-    }
-    let parsed = std::str::from_utf8(text.data())
-        .ok()
-        .and_then(|text| super::item_spell::parse_prefixed_id(text, "spell"));
-    Ok(parsed.map(Some))
-}
-
-#[cfg(modern_retail_api)]
-fn unrepresented_count_number(state: &LuaState, value: Val) -> LuaResult<bool> {
-    let number = match value {
-        Val::Num(number) => Some(number),
-        Val::Str(reference) => state
-            .gc
-            .string_arena
-            .get(reference)
-            .and_then(|text| super::helpers::parse_numeric_string(text.data())),
-        _ => None,
-    };
-    Ok(number.is_some_and(|n| !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&n)))
 }
 
 fn cast_count_number(sim: &crate::lua_api::SimState, spell_id: Option<u32>) -> f64 {
@@ -382,14 +329,15 @@ fn authenticate_argument(state: &LuaState, position: i32) -> LuaResult<Val> {
 #[cfg(spell_display_api)]
 fn validate_identifier(state: &LuaState, value: Val) -> LuaResult<()> {
     match value {
-        Val::Num(number) if is_unsigned_u32(number) => Ok(()),
+        Val::Num(_) => Ok(()),
         Val::Str(_) if val_to_string(state, value).is_some() => Ok(()),
         _ => Err(runtime_error(format!(
-            "{DISPLAY_API}: argument 1 requires a UTF-8 string or finite integral u32 number"
+            "{DISPLAY_API}: argument 1 requires a UTF-8 string or a number"
         ))),
     }
 }
 
+#[cfg(feature = "client-wowforever")]
 fn is_unsigned_u32(number: f64) -> bool {
     number.is_finite() && f64::from(number as u32) == number
 }

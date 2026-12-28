@@ -3,8 +3,9 @@
 
 use super::content::{
     apply_tooltip_lines, plain_tooltip_line, replace_with_button_spell_then_show,
-    replace_with_spell_then_show,
+    replace_with_spell_then_show, run_script_then_show,
 };
+use super::line_data::append_rows;
 use super::merchant_loot::{position, row_argument};
 use crate::c_api::c_tooltip_info_totem::format_remaining_time;
 use crate::c_api::helpers::global_val;
@@ -111,14 +112,19 @@ fn add_command_lines(state: &mut LuaState, tooltip_id: u64, token: &str) -> LuaR
         return Ok(());
     };
     let description = global_text(state, &format!("{token}_TOOLTIP"));
-    let present = borrow_state(state)?.tooltips.get(&tooltip_id).cloned();
-    let mut lines = present.map(|data| data.lines).unwrap_or_default();
-    lines.push(colored_line(state, title, "HIGHLIGHT_FONT_COLOR")?);
+    let mut lines = vec![colored_line(state, title, "HIGHLIGHT_FONT_COLOR")?];
     if let Some(text) = description {
         let line = colored_line(state, text, "NORMAL_FONT_COLOR")?;
         lines.push(TooltipLine { wrap: true, ..line });
     }
-    apply_tooltip_lines(state, tooltip_id, lines, None, None, true)
+    if ACTIVE.follows_mists_tooltip_rules() {
+        append_rows(state, tooltip_id, lines)?;
+        return run_script_then_show(state, tooltip_id, None);
+    }
+    let present = borrow_state(state)?.tooltips.get(&tooltip_id).cloned();
+    let present = present.map(|data| data.lines).unwrap_or_default();
+    let lines = present.into_iter().chain(lines).collect();
+    apply_tooltip_lines(state, tooltip_id, lines, None, true)
 }
 
 /// The name and the remaining time of the totem that `GetTotemInfo` reads.
@@ -147,6 +153,7 @@ fn set_totem(state: &mut LuaState) -> LuaResult<u32> {
         colored_line(state, name, "NORMAL_FONT_COLOR")?,
         colored_line(state, remaining, "HIGHLIGHT_FONT_COLOR")?,
     ];
-    apply_tooltip_lines(state, tooltip_id, lines, None, None, true)?;
+    apply_tooltip_lines(state, tooltip_id, lines, None, true)?;
+    run_script_then_show(state, tooltip_id, None)?;
     Ok(0)
 }

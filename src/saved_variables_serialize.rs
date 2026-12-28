@@ -332,7 +332,7 @@ mod tests {
         .unwrap();
 
         ensure_saved_var_table(&env, "TestDB");
-        env.exec(r#"TestDB.name = "Haky"; TestDB.level = 70; TestDB.active = true"#)
+        env.exec(r#"TestDB.name = "Testhero"; TestDB.level = 70; TestDB.active = true"#)
             .unwrap();
 
         with_state(&env, |state| mgr.save_addon(state, "TestAddon")).unwrap();
@@ -340,7 +340,7 @@ mod tests {
         let content = fs::read_to_string(dir.path().join("TestAddon.lua")).unwrap();
         assert!(content.contains("TestDB = {"), "should have Lua assignment");
         assert!(
-            content.contains("[\"name\"] = \"Haky\""),
+            content.contains("[\"name\"] = \"Testhero\""),
             "should have string value"
         );
         assert!(

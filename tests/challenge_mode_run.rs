@@ -11,6 +11,8 @@ use crate::common::blizzard_addon_harness::{
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::QuestRewardItem;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use wow_ui_sim::lua_api::state::ScenarioStep;
 
 fn load_tracker() -> WowLuaEnv {
     let ui = blizzard_ui_dir();
@@ -132,8 +134,8 @@ fn ptr_scenario_empty_outputs_are_preserved() {
         end
         local function checkInactive()
             checkTuple(C_Scenario.IsInScenario, false)
-            checkTuple(C_Scenario.GetInfo, nil,0,0,0,nil,nil,nil,0,0,0,nil,'evergreen-scenario',0)
-            checkTuple(C_Scenario.GetStepInfo, nil,0,0,false,false,0,0,0,0,false,false)
+            checkTuple(C_Scenario.GetInfo, nil,0,0,0,false,false,false,0,0,0,nil,nil,0)
+            checkTuple(C_Scenario.GetStepInfo, nil,nil,0,false,false,false,false,0,nil,nil,nil,nil)
         end
         checkInactive()
         A_Admin.SetScenarioCriteria({stepID=1,title='Stage',description='Details',scenarioID=41,xp=17}, {})
@@ -223,7 +225,34 @@ fn scenario_get_step_info_returns_explicit_current_and_unknown_steps() {
         assert(unknownTitle == nil and unknownCount == 0)
         local afterTitle, _, afterCount = C_Scenario.GetStepInfo(nil)
         assert(afterTitle == 'Current supplied stage' and afterCount == 2)
-        assert(select(2, C_Scenario.GetInfo()) == 12)
+        -- The second of two stages.
+        assert(select(2, C_Scenario.GetInfo()) == 2)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean room answer 349, part 1: the tracker reads `spellName` and `spellIcon`.
+#[test]
+fn original_scenario_tracker_shows_the_name_and_icon_of_a_step_spell() {
+    let env = load_tracker();
+    env.state().borrow_mut().scenario_presentation.step_spells = [(1, vec![133])].into();
+    env.exec(
+        r#"
+        A_Admin.SetScenarioCriteria({stepID=1, title='Supplied stage',
+            description='Supplied stage details'}, {})
+        local tracker = ScenarioObjectiveTracker
+        tracker:InitModule()
+        tracker.spellFramePool:ReleaseAll()
+        tracker.ObjectivesBlock:Reset()
+        tracker:AddSpells((select(9, C_Scenario.GetStepInfo())))
+        assert(tracker.spellFramePool:GetNumActive() == 1)
+        local spellFrame = tracker.spellFramePool:EnumerateActive()()
+        local name, icon = C_Spell.GetSpellName(133), C_Spell.GetSpellTexture(133)
+        assert(type(name) == 'string' and name ~= '' and type(icon) == 'number')
+        assert(spellFrame.SpellName:GetText() == name, spellFrame.SpellName:GetText())
+        assert(spellFrame.SpellButton.spellID == 133)
+        assert(spellFrame.SpellButton.Icon:GetTexture() == icon, spellFrame.SpellButton.Icon:GetTexture())
         "#,
     )
     .unwrap();
@@ -585,7 +614,7 @@ fn scenario_should_show_criteria_returns_one_boolean_independent_of_scenario() {
         r#"
         assert(select('#', C_Scenario.ShouldShowCriteria()) == 1)
         assert(C_Scenario.ShouldShowCriteria() == true)
-        -- One process-wide flag: supplying a scenario does not change it.
+        -- One process-wide flag: a new step does not change it, a new scenario ID shows the criteria.
         A_Admin.SetScenarioCriteria({stepID=1, title='Fixture stage', description='Fixture objectives'},
             {{criteriaID=901, description='First boss', quantity=0, totalQuantity=1, quantityString='0'}})
         assert(select('#', C_Scenario.ShouldShowCriteria()) == 1)
@@ -595,6 +624,11 @@ fn scenario_should_show_criteria_returns_one_boolean_independent_of_scenario() {
         assert(C_Scenario.ShouldShowCriteria() == false)
         A_Admin.SetScenarioCriteria({stepID=2, title='Second stage', description='Second objectives'},
             {{criteriaID=902, description='Second boss', quantity=1, totalQuantity=1, quantityString='1'}})
+        assert(C_Scenario.ShouldShowCriteria() == false)
+        A_Admin.SetScenarioCriteria({stepID=3, scenarioID=77, title='New scenario', description=''}, {})
+        assert(C_Scenario.ShouldShowCriteria() == true)
+        A_Admin.SetScenarioCriteriaShown(false)
+        A_Admin.ClearChallengeRun()
         assert(C_Scenario.ShouldShowCriteria() == false)
         A_Admin.SetScenarioCriteriaShown(true)
         assert(C_Scenario.ShouldShowCriteria() == true)
@@ -665,6 +699,21 @@ const PROVING_GROUNDS_CASE: &str = r#"
 "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn supply_bonus_step(env: &WowLuaEnv, step_id: i32) {
+    let mut sim = env.state().borrow_mut();
+    sim.scenario.in_scenario = true;
+    sim.scenario.steps.push(ScenarioStep {
+        step_id,
+        title: "Bonus".into(),
+        description: String::new(),
+        num_criteria: 0,
+        completed: false,
+        is_bonus_step: true,
+        bonus_reward_quest_id: None,
+    });
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_bonus_tracker_records_only_superseded_steps() {
     let env = load_tracker();
@@ -685,6 +734,8 @@ fn original_bonus_tracker_records_only_superseded_steps() {
     )
     .unwrap();
     for step in [704, 805] {
+        // A pair counts only while the replaced step is an active bonus step.
+        supply_bonus_step(&env, step);
         env.state()
             .borrow_mut()
             .scenario_presentation

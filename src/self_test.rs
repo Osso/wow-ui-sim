@@ -410,7 +410,6 @@ const AUGMENT_WOWLESS_DATA_LUA: &str = r#"
     -- Factory functions for non-Frame types (shared by steps 6-8).
     local augment_parent = CreateFrame('Frame')
     local augment_ag = augment_parent:CreateAnimationGroup()
-    local augment_scene = CreateFrame('ModelScene')
     local non_frame_factories = {
         Texture = function() return augment_parent:CreateTexture() end,
         MaskTexture = function() return augment_parent:CreateMaskTexture() end,
@@ -429,7 +428,7 @@ const AUGMENT_WOWLESS_DATA_LUA: &str = r#"
         VertexColor = function() return augment_ag:CreateAnimation("VertexColor") end,
         TextureCoordTranslation = function() return augment_ag:CreateAnimation("TextureCoordTranslation") end,
         ControlPoint = function() return augment_ag:CreateAnimation("Path"):CreateControlPoint() end,
-        Actor = function() return augment_scene:CreateActor() end,
+        Actor = function() return CreateFrame('ModelScene'):CreateActor() end,
     }
     local function create_test_object(type_name, cfg)
         if non_frame_factories[type_name] then

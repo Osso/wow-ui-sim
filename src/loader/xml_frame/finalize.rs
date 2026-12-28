@@ -116,6 +116,10 @@ fn fire_frame_lifecycle(
     inherits: &str,
     timing: &mut LoadTiming,
 ) {
+    crate::lua_api::frame::methods::widgets::find_health_bar(
+        &mut env.state().borrow_mut(),
+        frame_id,
+    );
     let lifecycle = lifecycle_scripts(frame, inherits);
     if !lifecycle.any() {
         return;

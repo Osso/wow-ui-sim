@@ -51,7 +51,7 @@ fn read_tainted_numeric_id(state: &LuaState) -> LuaResult<Option<u32>> {
 }
 
 fn read_id(state: &LuaState) -> LuaResult<Option<u32>> {
-    // ExternalDefensive and non-numeric payloads retain VM authentication.
+    // Non-numeric payloads retain VM authentication.
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     Ok(super::c_spell::resolve_spell_identifier(state, value))
 }
@@ -88,7 +88,8 @@ fn consumable(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 fn external_defensive(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_id(state)?;
+    const USAGE: &str = "Usage: local isExternalDefensive = C_Spell.IsExternalDefensive(spellID)";
+    let id = super::c_spell::read_plain_spell_id(state, "IsExternalDefensive", USAGE)?;
     let value = classify(state, id)?.external_defensive;
     state.push(Val::Bool(value));
     Ok(1)

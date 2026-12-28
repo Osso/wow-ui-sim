@@ -133,7 +133,6 @@ FogOfWarFrame:SetFogOfWarMaskTexture
 FontString:CalculateScreenAreaFromCharacterSpan
 FontString:ClearScripts
 FontString:FindCharacterIndexAtCoordinate
-FontString:GetFieldSize
 FontString:GetSmoothScaling
 FontString:MouseDown
 FontString:MouseUp

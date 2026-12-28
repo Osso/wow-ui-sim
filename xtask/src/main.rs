@@ -1,5 +1,8 @@
 use std::env;
+use std::path::Path;
 use std::process::{Command, ExitCode};
+
+mod shards;
 
 const DEFAULT_RELEASE_FEATURES: &str = "sound,gui,client-retail";
 
@@ -17,9 +20,26 @@ fn run() -> Result<(), String> {
     let mut args = env::args().skip(1);
     match args.next().as_deref() {
         Some("release") => release(args.next().as_deref(), args.collect()),
+        Some("test-shards") => match args.next() {
+            None => write_test_shards(),
+            Some(argument) => Err(format!("unknown argument: {argument}\n{USAGE}")),
+        },
+        Some("--help" | "-h") => {
+            println!("{USAGE}");
+            Ok(())
+        }
         Some(command) => Err(format!("unknown xtask command: {command}\n{USAGE}")),
         None => Err(USAGE.to_string()),
     }
+}
+
+fn write_test_shards() -> Result<(), String> {
+    let root = Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"));
+    let plan = shards::plan(root);
+    plan.write(root)
+        .map_err(|error| format!("failed to write the integration targets: {error}"))?;
+    println!("new modules: {:?}", plan.unlisted);
+    Ok(())
 }
 
 fn release(platform: Option<&str>, extra_cargo_args: Vec<String>) -> Result<(), String> {
@@ -87,6 +107,7 @@ fn current_target() -> Result<&'static str, String> {
 const USAGE: &str = "\
 usage:
   cargo xtask release [current|windows|linux|macos] [cargo build args...]
+  cargo xtask test-shards      write the modules of each integration test target
   cargo release-current [cargo build args...]
   cargo release-windows [cargo build args...]
   cargo release-linux [cargo build args...]

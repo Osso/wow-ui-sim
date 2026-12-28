@@ -1,3 +1,27 @@
+## [2026-12-28] fix | Bytecode pack without frame IDs, index in memory
+
+A Retail pack held 462 MiB of generated chunks that differed mostly in the frame ID. IDs and counter names are now chunk arguments, and a process keeps only the index of the pack ([investigation](investigations/bytecode-cache-growth.md), [spec](../specs/compiler-bytecode-cache.md)).
+
+## [2026-12-27] fix | Tooltip center below textures and texts
+
+The black fill over a Lua-owned tooltip `NineSlice` is gone, and a toplevel tooltip keeps its background below its rows ([investigation](investigations/tooltip-double-shell.md)).
+
+## [2026-12-27] test | Remove the "legacy lookup" tests of the Classic clients
+
+Ten test files demanded names that Retail retired between 9.0.1 and 10.0.7 to be functions on Mists (21 of them also on Era and Anniversary). None of these names is in the native list or in a stock file of the client. The older patch audits that report "Mists legacy lookup passes" describe names that the simulator made up at that time.
+
+## [2026-12-27] fix | No garrison namespace on the Classic clients
+
+Mists, Era, Anniversary and Wrath have no `C_Garrison` and no `GetGarrisonTalentCostString`. The native lists of Mists, Era and Anniversary have no garrison function (answer 385); for Wrath, which has no list, this is INFERRED: no stock file uses the namespace. `C_GarrisonInfo` is on no client: it is in no stock file and in no native list. The Classic map and unit menus define garrison code but do not run it. Not compiled yet when this entry was written.
+
+## [2026-12-27] fix | Mip levels only for TRILINEAR
+
+`LINEAR` and `NEAREST` draw level 0 of a smaller picture, as the client does (answer 367). `TRILINEAR` mixes two levels of the file. The simulator makes no levels. See [mip levels](../specs/bc-mip-levels.md) and [rendering pipeline](systems/rendering-pipeline.md).
+
+## [2026-12-25] implementation | Eight integration test targets
+
+The test modules compile into `integration_00` to `integration_07` from committed lists; `prefork_full_ui` needs its feature by name ([rules and commands](../remote-builds.md#integration-test-targets)).
+
 ## [2026-12-25] implementation | Native method lists for widget types
 
 On six clients an object has only the methods that the native list of its type has ([rule](../specs/method-surface-baselines.md)). Wrath has no list and keeps its hand-written exclusions. Not compiled yet when this entry was written.

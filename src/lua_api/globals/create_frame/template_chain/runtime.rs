@@ -604,7 +604,7 @@ fn publish_runtime_button_texture_slots(
     name_parent: &str,
     slots: Vec<CreatedSlot<'_>>,
 ) -> LuaResult<()> {
-    use crate::lua_api::frame::methods::button_anchor_hierarchy::bind_named_region_global;
+    use crate::lua_api::frame::methods::button_anchor_hierarchy::name_slot_region;
     for slot in slots {
         if let Some(alias) = slot.alias {
             crate::lua_api::globals::template::declare_parent_key(
@@ -616,7 +616,7 @@ fn publish_runtime_button_texture_slots(
         }
         if let Some(name) = slot.name {
             let name = name.replace("$parent", name_parent);
-            bind_named_region_global(state, &name, slot.texture_id)?;
+            name_slot_region(state, &name, slot.texture_id)?;
         }
     }
     Ok(())
@@ -766,7 +766,7 @@ fn normalize_edit_mode_selection_layers(
         frame.has_fixed_frame_strata = false;
         frame.frame_strata = parent_strata;
         frame.has_fixed_frame_level = false;
-        frame.frame_level = parent_level + frame.frame_level_offset.unwrap_or(1);
+        frame.frame_level = frame.level_under(parent_level);
     }
     crate::lua_api::frame::methods::methods_hierarchy::recalculate_strata_level_pub(
         &mut sim.widgets,

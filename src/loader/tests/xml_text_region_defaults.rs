@@ -272,7 +272,7 @@ fn message_frame_font_string_element_configures_the_line_font() {
                     <FontHeight val="17"/>
                     <Color r="0" g="1" b="0"/>
                     <Shadow>
-                        <Offset x="2" y="-3"/>
+                        <Offset><AbsDimension x="2" y="-3"/></Offset>
                         <Color r="1" g="0" b="0"/>
                     </Shadow>
                 </FontString>

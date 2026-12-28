@@ -74,18 +74,20 @@ fn seeded_env() -> WowLuaEnv {
             (101, "fixture-border-A".into()),
             (202, "fixture-border-B".into()),
         ]);
-        state.maw_powers.links.extend([
-            (101, FIRST_LINK.into()),
-            (202, SECOND_LINK.into()),
-        ]);
+        state
+            .maw_powers
+            .links
+            .extend([(101, FIRST_LINK.into()), (202, SECOND_LINK.into())]);
     }
     crate::common::named_spells::name_spell(&env, 101, "Fixture Maw");
     env
 }
 
 fn install_host_secrets(env: &WowLuaEnv) {
-    env.exec("MawWrongObject = CreateFrame('Frame'); assert(MawWrongObject:GetObjectType() == 'Frame')")
-        .expect("real frame fixture");
+    env.exec(
+        "MawWrongObject = CreateFrame('Frame'); assert(MawWrongObject:GetObjectType() == 'Frame')",
+    )
+    .expect("real frame fixture");
     let loader = env.loader_env();
     let mut lua = loader.rilua_mut();
     rilua::table_security::register_table_security(&mut lua).expect("VM security helpers");
@@ -150,8 +152,10 @@ fn a_number_text_is_an_id_and_not_a_name() {
 fn name_changes_read_resolved_key_without_falling_back_to_previous_record() {
     let env = seeded_env();
     crate::common::named_spells::name_spell(&env, 202, "Fixture Maw");
-    env.exec(&format!("CheckMaw('fixture maw', 'fixture-border-B', '{SECOND_LINK}')"))
-        .unwrap();
+    env.exec(&format!(
+        "CheckMaw('fixture maw', 'fixture-border-B', '{SECOND_LINK}')"
+    ))
+    .unwrap();
     crate::common::named_spells::name_spell(&env, 303, "Fixture Maw");
     env.exec("CheckMaw('fixture maw', nil, nil)").unwrap();
 }
@@ -161,14 +165,20 @@ fn maps_are_independent_and_replacement_removal_are_live() {
     let env = seeded_env();
     {
         let mut state = env.state().borrow_mut();
-        state.maw_powers.border_atlases.insert(101, "replacement-atlas".into());
+        state
+            .maw_powers
+            .border_atlases
+            .insert(101, "replacement-atlas".into());
         state.maw_powers.links.remove(&101);
     }
     env.exec("CheckMaw(101, 'replacement-atlas', nil)").unwrap();
     {
         let mut state = env.state().borrow_mut();
         state.maw_powers.border_atlases.remove(&101);
-        state.maw_powers.links.insert(101, "host-link-without-synthesis".into());
+        state
+            .maw_powers
+            .links
+            .insert(101, "host-link-without-synthesis".into());
     }
     env.exec(&format!(
         "CheckMaw(101, nil, 'host-link-without-synthesis'); CheckMaw(202, 'fixture-border-B', '{SECOND_LINK}')",
@@ -177,30 +187,44 @@ fn maps_are_independent_and_replacement_removal_are_live() {
 
 #[test]
 fn u32_endpoints_and_empty_strings_are_explicit_hits() {
+    const LAST_ID: u32 = i32::MAX as u32;
     let env = seeded_env();
     {
         let mut state = env.state().borrow_mut();
-        state.maw_powers.border_atlases.extend([(0, String::new()), (u32::MAX, "last-atlas".into())]);
-        state.maw_powers.links.extend([(0, String::new()), (u32::MAX, "last-link".into())]);
+        state
+            .maw_powers
+            .border_atlases
+            .extend([(0, String::new()), (LAST_ID, "last-atlas".into())]);
+        state
+            .maw_powers
+            .links
+            .extend([(0, String::new()), (LAST_ID, "last-link".into())]);
     }
-    env.exec("CheckMaw(0, '', ''); CheckMaw(4294967295, 'last-atlas', 'last-link')")
-        .expect("INFERRED shared u32 boundary; stored empty strings are not misses");
+    env.exec("CheckMaw(0, '', ''); CheckMaw(2147483647, 'last-atlas', 'last-link')")
+        .expect("the largest ID; stored empty strings are not misses");
 }
 
 #[test]
 fn invalid_public_representations_error_before_lookup() {
     let env = seeded_env();
     env.exec(
-        r#"
+        &r#"
         RejectMaw(); RejectMaw(nil)
         for _, value in ipairs({false, true, {}, function() end, coroutine.create(function() end),
-            CreateFrame('Frame'), 0/0, math.huge, -math.huge, -1, 101.5, 4294967296,
+            CreateFrame('Frame'),
             string.char(255), string.char(192, 175)}) do
             RejectMaw(value)
         end
         CheckMaw(303, nil, nil)
-    "#,
-    ).expect("INFERRED strict public identifier validation");
+        -- Clean room answer 347, part 3: truncation without a range test.
+        CheckMaw(101.5, 'fixture-border-A', FIRST_MAW_LINK)
+        for _, value in ipairs({0/0, math.huge, -math.huge, -1, 4294967296 + 101}) do
+            CheckMaw(value, nil, nil)
+        end
+    "#
+        .replace("FIRST_MAW_LINK", &format!("'{FIRST_LINK}'")),
+    )
+    .expect("other types are errors, numbers are IDs");
 }
 
 #[test]
@@ -209,20 +233,33 @@ fn queries_are_read_only_and_environments_are_isolated() {
     let second = seeded_env();
     let atlases = first.state().borrow().maw_powers.border_atlases.clone();
     let links = first.state().borrow().maw_powers.links.clone();
-    first.exec(&format!(
-        r#"
+    first
+        .exec(&format!(
+            r#"
         MawCaller = {{identifier = '{IDENTIFIER_LINK}', marker = 17}}
         CheckMaw(MawCaller.identifier, 'fixture-border-A', '{FIRST_LINK}')
         collectgarbage('collect')
         assert(MawCaller.identifier == '{IDENTIFIER_LINK}' and MawCaller.marker == 17)
         CheckMaw(303, nil, nil)
     "#,
-    )).unwrap();
+        ))
+        .unwrap();
     assert_eq!(first.state().borrow().maw_powers.border_atlases, atlases);
     assert_eq!(first.state().borrow().maw_powers.links, links);
-    first.state().borrow_mut().maw_powers.border_atlases.insert(101, "first-only".into());
-    first.exec(&format!("CheckMaw(101, 'first-only', '{FIRST_LINK}')")).unwrap();
-    second.exec(&format!("CheckMaw(101, 'fixture-border-A', '{FIRST_LINK}')")).unwrap();
+    first
+        .state()
+        .borrow_mut()
+        .maw_powers
+        .border_atlases
+        .insert(101, "first-only".into());
+    first
+        .exec(&format!("CheckMaw(101, 'first-only', '{FIRST_LINK}')"))
+        .unwrap();
+    second
+        .exec(&format!(
+            "CheckMaw(101, 'fixture-border-A', '{FIRST_LINK}')"
+        ))
+        .unwrap();
 }
 
 #[test]
@@ -247,7 +284,8 @@ fn public_queries_work_secure_and_tainted_without_changing_caller_taint() {
         debug.setobjecttaint(addon, 'MawPublicFixture')
         addon(); assert(issecure())
     "#,
-    )).expect("ordinary public identifiers preserve secure and tainted context");
+    ))
+    .expect("ordinary public identifiers preserve secure and tainted context");
 }
 
 #[test]
@@ -282,5 +320,6 @@ fn authentic_secrets_reject_in_both_contexts_after_gc_and_public_queries_recover
         debug.setobjecttaint(addon, 'MawSecretFixture')
         addon(); assert(issecure())
     "#,
-    )).expect("INFERRED conservative rejection, not native AllowedWhenTainted");
+    ))
+    .expect("INFERRED conservative rejection, not native AllowedWhenTainted");
 }

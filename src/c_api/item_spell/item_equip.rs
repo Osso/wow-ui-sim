@@ -2,7 +2,8 @@
 
 pub(crate) mod dialogs;
 mod settle;
-pub(super) use settle::missing_requirement;
+pub(crate) use settle::missing_requirement;
+pub(crate) use settle::{dual_wield, takes_both_hands};
 
 use std::collections::HashMap;
 
@@ -611,7 +612,7 @@ fn read_destination(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<
                 Ok(Some(slot as i32 + 1))
             } else {
                 Err(rilua::runtime_error(
-                    "C_Item.EquipItemByName: invalid destination slot",
+                    "C_Item.EquipItemByName: Invalid inventory dstSlot",
                 ))
             }
         }

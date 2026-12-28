@@ -1,21 +1,21 @@
 //! Content-relative EditBox caret geometry from the renderer's shaping inputs.
 
-use cosmic_text::{Buffer, Cursor, Edit, Editor, LayoutRun, Metrics, Shaping};
+use cosmic_text::{Buffer, Cursor, Edit, Editor, LayoutRun};
 
-use super::font::{LineRule, WowFontSystem, line_height, spaced_text_height};
+use super::font::{TextFace, WowFontSystem, line_height, spaced_text_height};
+use super::indented_wrap::wrap_limit;
+use super::letter_steps::ShapeLimits;
 use crate::widget::TextJustify;
 
 pub(crate) struct EditBoxLayoutRequest<'a> {
     /// Raw logical text, before WoW markup processing.
     pub(crate) text: &'a str,
-    pub(crate) font_path: Option<&'a str>,
-    /// Actual pixel size; no additional UI scale is applied here.
-    pub(crate) font_size: f32,
+    /// Its size is the actual pixel size; no additional UI scale is applied here.
+    pub(crate) face: TextFace<'a>,
     pub(crate) content_width: f32,
     pub(crate) content_height: f32,
     pub(crate) word_wrap: bool,
     pub(crate) line_spacing: f32,
-    pub(crate) rule: LineRule,
     pub(crate) justify_h: TextJustify,
     pub(crate) justify_v: TextJustify,
     pub(crate) cursor_scalar: usize,
@@ -36,7 +36,7 @@ pub(crate) fn prepare_editbox_layout(
 ) -> Option<PreparedEditBoxLayout> {
     let line_height = valid_line_height(fonts, &request)?;
     let visible = super::strip_wow_markup(request.text);
-    let mut buffer = shape_content(fonts, &request, &visible, line_height);
+    let mut buffer = shape_content(fonts, &request, &visible)?;
     let scroll_text_height = if grow_scroll_content {
         let runs: Vec<_> = buffer.layout_runs().collect();
         glyph_total_height(&runs, line_height, request.line_spacing)
@@ -72,7 +72,7 @@ fn valid_line_height(fonts: &WowFontSystem, request: &EditBoxLayoutRequest<'_>) 
     if fonts.font_system.db().faces().next().is_none() {
         return None;
     }
-    let line_height = line_height(request.font_size, request.rule)?;
+    let line_height = line_height(request.face.size, request.face.rule)?;
     let dimensions = [
         line_height,
         request.content_width,
@@ -99,26 +99,12 @@ fn shape_content(
     fonts: &mut WowFontSystem,
     request: &EditBoxLayoutRequest<'_>,
     visible: &str,
-    line_height: f32,
-) -> Buffer {
-    let width = if request.word_wrap && request.content_width > 0.0 {
-        request.content_width
-    } else {
-        10000.0 // Same shaping width as glyph.rs, including its default wrap mode.
-    };
-    let attrs = fonts.attrs_owned(request.font_path);
-    let metrics = Metrics::new(request.font_size, line_height);
-    let mut buffer = Buffer::new(&mut fonts.font_system, metrics);
-    buffer.set_size(&mut fonts.font_system, Some(width), None);
-    buffer.set_text(
-        &mut fonts.font_system,
-        visible,
-        &attrs.as_attrs(),
-        Shaping::Advanced,
-        None,
-    );
-    buffer.shape_until_scroll(&mut fonts.font_system, true);
-    buffer
+) -> Option<Buffer> {
+    let wraps = request.word_wrap && request.content_width > 0.0;
+    let width = wraps.then(|| wrap_limit(request.content_width, &request.face));
+    let shape = fonts.shape_text((visible, None), &request.face, ShapeLimits::wrapped(width))?;
+    // The caret reads its position through an editor, which can change its buffer.
+    Some(Buffer::clone(&shape))
 }
 
 fn cursor_at_visible_byte(buffer: &Buffer, mut byte: usize) -> Option<Cursor> {

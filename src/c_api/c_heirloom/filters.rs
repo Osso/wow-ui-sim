@@ -7,6 +7,14 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// The source of every item without host input. Mists: all 111 rows of its Heirloom table (build
+/// 5.5.4.71089) have the first source type. The other clients have no source data here.
+const DATA_SOURCE: Option<i32> = if cfg!(feature = "client-mists") {
+    Some(1)
+} else {
+    None
+};
+
 #[derive(Debug, Clone)]
 pub struct Filters {
     collected: bool,
@@ -37,10 +45,25 @@ impl Filters {
         };
         status
             && self
-                .item_sources
-                .get(&item)
-                .is_none_or(|source| !self.blocked_sources.contains(source))
+                .source(item)
+                .is_none_or(|source| !self.blocked_sources.contains(&source))
     }
+
+    /// The source type of an item, from 1.
+    pub(super) fn source(&self, item: u32) -> Option<i32> {
+        if self.item_sources.is_empty() {
+            return DATA_SOURCE;
+        }
+        self.item_sources.get(&item).copied()
+    }
+
+    fn sources(&self) -> BTreeSet<i32> {
+        if self.item_sources.is_empty() {
+            return DATA_SOURCE.into_iter().collect();
+        }
+        self.item_sources.values().copied().collect()
+    }
+
     pub(crate) fn matches_name(&self, name: &str) -> bool {
         self.search.matches(name)
     }
@@ -55,7 +78,7 @@ impl Filters {
         self.blocked_sources = if checked {
             BTreeSet::new()
         } else {
-            self.item_sources.values().copied().collect()
+            self.sources()
         };
     }
 }
@@ -149,7 +172,7 @@ fn get_source(state: &mut LuaState) -> LuaResult<u32> {
 }
 fn is_source_valid(state: &mut LuaState) -> LuaResult<u32> {
     let source = i32::from_stack(state, 1)?;
-    query(state, |f| f.item_sources.values().any(|id| *id == source))
+    query(state, |f| f.sources().contains(&source))
 }
 fn set_collected(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
@@ -180,7 +203,7 @@ fn set_source(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 2)?;
     let mut host = borrow_state_mut(state)?;
     let filters = &mut host.heirloom_filters;
-    if !filters.item_sources.values().any(|id| *id == source) {
+    if !filters.sources().contains(&source) {
         return Ok(0);
     }
     if enabled {

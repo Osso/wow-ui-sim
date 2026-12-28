@@ -1,4 +1,4 @@
-//! `|cnNAME:` and `|cnIQ<n>:` markup (docs/specs/colour-markup.md). Wrath is not
+//! Color escapes of texts (docs/specs/colour-markup.md). Wrath is not
 //! here: it has no evidence for `|cn`.
 #![cfg(not(feature = "client-wrath"))]
 
@@ -17,10 +17,11 @@ fn painted(env: &WowLuaEnv, text: &str) -> Painted {
     let (visible, changes) = strip_markup_with_colors(text, &overrides);
     let chars: Vec<char> = visible.chars().collect();
     let mut cuts = vec![(0, None)];
-    cuts.extend(changes.iter().map(|change| {
-        let rgb = change.rgba.map(|[r, g, b, _]| [r, g, b]);
-        (change.scalar_position, rgb)
-    }));
+    cuts.extend(
+        changes
+            .iter()
+            .map(|change| (change.scalar_position, change.rgb)),
+    );
     cuts.iter()
         .enumerate()
         .map(|(index, &(start, color))| {
@@ -107,32 +108,81 @@ fn quality_8_reads_override_7_until_it_is_removed() {
     assert_eq!(painted(&env, "|cnIQ8:x|r"), segments(&token));
 }
 
-#[cfg(all(
-    feature = "gui",
-    any(feature = "client-retail", feature = "client-wowforever")
-))]
 #[test]
-fn the_renderer_draws_an_overridden_quality_and_get_text_keeps_the_markup() {
+fn capital_color_codes_read_as_the_small_ones() {
+    let env = WowLuaEnv::new().unwrap();
+    let red = segments(&[("a", Some([255, 0, 0])), (" b", None)]);
+    for text in [
+        "|cffff0000a|r b",
+        "|CFFFF0000a|R b",
+        "|CffFF0000a|r b",
+        "|cffff0000a|R b",
+    ] {
+        assert_eq!(painted(&env, text), red, "{text}");
+    }
+    for text in ["|CNGREEN_FONT_COLOR:a|R", "|CnGREEN_FONT_COLOR:a|r"] {
+        assert_eq!(
+            painted(&env, text),
+            segments(&[("a", Some(GREEN))]),
+            "{text}"
+        );
+    }
+}
+
+// The reader rejects the code (answer 371). INFERRED: its characters are drawn.
+#[test]
+fn a_color_code_without_eight_hex_digits_stays_as_text() {
+    let env = WowLuaEnv::new().unwrap();
+    for rejected in ["|CFFGG0000a", "|cFFGG0000a", "|CFF00", "|cFF00", "|C", "|c"] {
+        assert_eq!(
+            painted(&env, &format!("{rejected}|r b")),
+            segments(&[(rejected, None), (" b", None)])
+        );
+    }
+}
+
+#[test]
+fn capital_color_codes_take_no_width_and_stay_in_get_text() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local text = CreateFrame("Frame"):CreateFontString()
+            text:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+            local function width(markup)
+                text:SetText(markup)
+                assert(text:GetText() == markup, text:GetText())
+                return text:GetStringWidth()
+            end
+            local small = width("|cffff0000a|r")
+            assert(small > 0 and width("|CFFFF0000a|R") == small)
+            assert(width("|CFFGG0000a|R") > small)
+            "#,
+        )
+        .unwrap();
+}
+
+/// The glyph colors of a FontString with `markup`.
+#[cfg(feature = "gui")]
+fn drawn_colors(env: &WowLuaEnv, markup: &str) -> Vec<[f32; 4]> {
     use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
     use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
 
-    let env = WowLuaEnv::new().unwrap();
     env.set_screen_size(1600.0, 1200.0);
-    env.exec(
+    env.exec(&format!(
         r#"
-        C_ColorOverrides.SetColorOverride(4, { r = 0, g = 1, b = 0, a = 1 })
         local frame = CreateFrame("Frame", "ColorMarkupProbe", UIParent)
         frame:SetSize(200, 40)
         frame:SetPoint("CENTER")
         local text = frame:CreateFontString("ColorMarkupProbeText", "OVERLAY")
         text:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
         text:SetPoint("CENTER")
-        text:SetText("|cnIQ4:Sword|r")
-        assert(text:GetText() == "|cnIQ4:Sword|r")
+        text:SetText({markup:?})
+        assert(text:GetText() == {markup:?})
         assert(text:GetRect())
-        "#,
-    )
+        "#
+    ))
     .unwrap();
     let mut fonts = WowFontSystem::new();
     let mut glyphs = GlyphAtlas::new();
@@ -149,18 +199,37 @@ fn the_renderer_draws_an_overridden_quality_and_get_text_keeps_the_markup() {
         .map(|vertex| vertex.color)
         .collect();
     assert!(!colors.is_empty(), "no glyph was drawn");
+    colors
+}
+
+#[cfg(feature = "gui")]
+#[test]
+fn the_renderer_draws_a_capital_color_code() {
+    let colors = drawn_colors(&WowLuaEnv::new().unwrap(), "|CFFFF0000a|R");
+    assert!(
+        colors.iter().all(|&color| color == [1.0, 0.0, 0.0, 1.0]),
+        "{colors:?}"
+    );
+}
+
+#[cfg(all(
+    feature = "gui",
+    any(feature = "client-retail", feature = "client-wowforever")
+))]
+#[test]
+fn the_renderer_draws_an_overridden_quality_and_get_text_keeps_the_markup() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("C_ColorOverrides.SetColorOverride(4, { r = 0, g = 1, b = 0, a = 1 })")
+        .unwrap();
+    let colors = drawn_colors(&env, "|cnIQ4:Sword|r");
     assert!(
         colors.iter().all(|&color| color == [0.0, 1.0, 0.0, 1.0]),
         "{colors:?}"
     );
 }
 
-/// Retail and PTR are the clients where a plain `AddLine` colors the markup.
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 mod tooltip_lines {
     use super::{GREEN, Painted, WowLuaEnv, segments};
-
-    const BASE: [u8; 3] = [51, 102, 153];
 
     fn line(env: &WowLuaEnv, text: &str) -> Painted {
         env.exec(&format!(
@@ -173,9 +242,10 @@ mod tooltip_lines {
             .left_segments
             .iter()
             .map(|segment| {
-                let (r, g, b) = segment.color;
-                let rgb = [r, g, b].map(|channel| (channel * 255.0).round() as u8);
-                (segment.text.clone(), Some(rgb))
+                let rgb = segment.color.map(|color| {
+                    [color.r, color.g, color.b].map(|channel| (channel * 255.0).round() as u8)
+                });
+                (segment.text.clone(), rgb)
             })
             .collect()
     }
@@ -192,14 +262,16 @@ mod tooltip_lines {
         .unwrap();
         assert_eq!(
             line(&env, "|cnGREEN_FONT_COLOR:b|r c"),
-            segments(&[("b", Some(GREEN)), (" c", Some(BASE))])
+            segments(&[("b", Some(GREEN)), (" c", None)])
         );
         assert_eq!(
             line(&env, "|cnONLY_A_GLOBAL_COLOR:b|r c"),
-            segments(&[("|cnONLY_A_GLOBAL_COLOR:b", Some(BASE)), (" c", Some(BASE))])
+            segments(&[("|cnONLY_A_GLOBAL_COLOR:b", None), (" c", None)])
         );
     }
 
+    /// The `|cnIQ` form of the link is that of Retail (clean-room answer 177).
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     #[test]
     fn an_owned_battle_pet_link_has_its_quality_color() {
         let env = WowLuaEnv::new().unwrap();

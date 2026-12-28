@@ -31,19 +31,21 @@ pub fn styled_text_span_rects(
 ) -> Vec<SpanRect> {
     let shape = request.shape;
     let bounds = shape.bounds;
+    let grid = glyph_atlas.pixel_grid(shape.rule);
     let Some(line_height) = line_height(shape.font_size, shape.rule) else {
         return Vec::new();
     };
+    let style = request.style;
+    let shape = (shape, style.outline);
     let Some((layout, _)) =
         laid_out_styled_text(glyph_atlas, font_system, shape, request.pre_stripped)
     else {
         return Vec::new();
     };
-    let style = request.style;
     let y_offset = vertical_text_offset(style.justify_v, bounds.height, layout.total_height);
     let mut rects = Vec::new();
     for run in &layout.runs {
-        let origin = line_origin(bounds, y_offset, style.justify_h, run);
+        let origin = line_origin(grid, bounds, y_offset, style.justify_h, run);
         append_run_rects(&mut rects, run, origin, line_height, spans);
     }
     rects
@@ -86,9 +88,10 @@ pub fn inline_text_span_rects(
         return Vec::new();
     };
     let mut rects = Vec::new();
-    for (line, line_box) in line_boxes(request, &block) {
+    let grid = glyph_atlas.pixel_grid(request.rule);
+    for (line, line_box) in line_boxes(request, &block, grid) {
         let line_start = rects.len();
-        for (item_x, placed) in item_positions(line, line_box.x, snap_icon_edge) {
+        for (item_x, placed) in item_positions(line, line_box.x, snap_icon_edge, grid) {
             let InlineItem::Text(text) = &placed.item else {
                 continue;
             };

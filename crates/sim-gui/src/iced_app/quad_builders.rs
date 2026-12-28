@@ -2,7 +2,7 @@
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height, line_metrics};
+use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem, line_height, line_metrics};
 use wow_ui_sim::render::glyph::{
     GlyphAtlas, InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest,
     TextLayoutCacheRequest, TextStyle, emit_inline_markup_quads, emit_styled_text_quads,
@@ -31,6 +31,9 @@ mod clipping;
 
 #[path = "quad_builders_animation.rs"]
 mod animation;
+
+#[path = "quad_builders_sampling.rs"]
+mod sampling;
 
 #[path = "quad_builders_textures.rs"]
 mod textures;
@@ -189,19 +192,6 @@ fn fontstring_alpha_gradient(
     f.alpha_gradient.as_deref().copied()
 }
 
-/// The shadow offset a FontString stores is in WoW's UI units with y pointing
-/// up (`SetShadowOffset(1, -1)` is one unit right and one DOWN), while the quad
-/// builders work in screen pixels with y pointing down. Flip y and scale both
-/// axes by the frame's effective scale; passing the raw pair drew the shadow
-/// one unscaled pixel ABOVE the glyphs, so the bottom edge of every text lost
-/// its shadow at any UI scale.
-pub(super) fn screen_shadow_offset(f: &wow_ui_sim::widget::Frame) -> (f32, f32) {
-    (
-        f.shadow_offset.0 * f.effective_scale,
-        -f.shadow_offset.1 * f.effective_scale,
-    )
-}
-
 /// Emit text quads for a widget, extracting color/shadow from the frame.
 pub(super) fn emit_widget_text_quads(
     text_renderer: &mut WidgetTextRenderer<'_>,
@@ -273,7 +263,7 @@ fn plain_text_request<'a>(
         style: TextStyle {
             color,
             shadow,
-            shadow_offset: screen_shadow_offset(frame),
+            shadow_offset: frame.shadow_offset,
             outline: frame.font_outline,
             justify_h: layout.justify_h,
             justify_v: layout.justify_v,
@@ -313,7 +303,7 @@ fn widget_text_shape<'a>(
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
         spacing: frame.text_line_spacing * frame.effective_scale,
-        rule: frame.line_rule(ppu),
+        rule: frame.drawn_line_rule(ppu),
         indent: indent_in_units(frame.indented_word_wrap, raster_scale),
     }
 }
@@ -365,7 +355,7 @@ fn inline_text_runs<'a>(
         .iter()
         .map(|segment| InlineTextRun {
             text: &segment.text,
-            color: color_with_alpha(&segment.color, layout.alpha),
+            color: color_with_alpha(segment_color(f, segment), layout.alpha),
         })
         .collect()
 }
@@ -388,12 +378,12 @@ fn inline_text_request<'a>(
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
         spacing: f.text_line_spacing * f.effective_scale,
-        rule: f.line_rule(ppu),
+        rule: f.drawn_line_rule(ppu),
         glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
         shadow_color: shadow,
-        shadow_offset: screen_shadow_offset(f),
+        shadow_offset: f.shadow_offset,
         outline: f.font_outline,
-        alpha: layout.alpha,
+        alpha: layout.alpha * f.text_color.a,
         indent: indent_in_units(f.indented_word_wrap, raster_scale),
     }
 }
@@ -405,46 +395,69 @@ fn emit_widget_text_segment_quads(
     shadow: Option<[f32; 4]>,
 ) {
     let font_size = f.font_size * text_pixel_scale(f);
-    let rule = f.line_rule(text_renderer.glyph_atlas.line_px_per_unit());
+    let rule = f.drawn_line_rule(text_renderer.glyph_atlas.line_px_per_unit());
     let spacing = f.text_line_spacing * f.effective_scale;
     let Some(line) = line_metrics(font_size, spacing, rule) else {
         return;
     };
+    let face = TextFace {
+        path: f.font.as_deref(),
+        size: font_size,
+        outline: f.font_outline,
+        rule,
+    };
     let line_height = line.height;
-    let mut x = layout.bounds.x;
+    let atlas = &text_renderer.glyph_atlas;
+    let left = atlas.text_sides(layout.bounds, TextJustify::Left, rule).x;
+    let mut x = left;
     let mut y = layout.bounds.y;
     let right = layout.bounds.x + layout.bounds.width;
     let mut gradient = fontstring_alpha_gradient(f);
 
-    for segment in &f.text_segments {
-        let color = color_with_alpha(&segment.color, layout.alpha);
-        for chunk in text_chunks(&segment.text) {
-            let width =
-                text_renderer
-                    .font_sys
-                    .measure_text_advance(chunk, f.font.as_deref(), font_size);
-            if starts_new_segment_line(&layout, chunk, x, width, right) {
-                x = layout.bounds.x;
-                y += line_height + line.spacing;
-            }
-            let bounds = Rectangle::new(Point::new(x, y), Size::new(width.max(1.0), line_height));
-            emit_text_segment_chunk(
-                text_renderer,
-                f,
-                chunk,
-                bounds,
-                font_size,
-                color,
-                shadow,
-                gradient,
-            );
-            if let Some(gradient) = gradient.as_mut() {
-                gradient.start -=
-                    wow_ui_sim::render::strip_wow_markup(chunk).chars().count() as f32;
-            }
-            x += width;
+    let mut chunks = segment_chunks(f).peekable();
+    while let Some((color, chunk)) = chunks.next() {
+        let color = color_with_alpha(color, layout.alpha);
+        let after = chunks.peek().and_then(|(_, next)| next.chars().next());
+        let width = text_renderer
+            .font_sys
+            .measure_text_advance((chunk, after), &face);
+        if starts_new_segment_line(&layout, chunk, x, width, right) {
+            x = left;
+            y += line_height + line.spacing;
         }
+        let start = Point::new(text_renderer.glyph_atlas.text_start(x, rule), y);
+        let bounds = Rectangle::new(start, Size::new(width.max(1.0), line_height));
+        emit_text_segment_chunk(
+            text_renderer,
+            f,
+            chunk,
+            bounds,
+            font_size,
+            color,
+            shadow,
+            gradient,
+        );
+        if let Some(gradient) = gradient.as_mut() {
+            gradient.start -= wow_ui_sim::render::strip_wow_markup(chunk).chars().count() as f32;
+        }
+        x += width;
     }
+}
+
+/// The chunks of the color segments of `f` in reading order.
+fn segment_chunks(
+    f: &wow_ui_sim::widget::Frame,
+) -> impl Iterator<Item = (&wow_ui_sim::widget::Color, &str)> {
+    f.text_segments.iter().flat_map(move |segment| {
+        text_chunks(&segment.text).map(move |chunk| (segment_color(f, segment), chunk))
+    })
+}
+
+fn segment_color<'a>(
+    f: &'a wow_ui_sim::widget::Frame,
+    segment: &'a wow_ui_sim::widget::TextSegment,
+) -> &'a wow_ui_sim::widget::Color {
+    segment.color.as_ref().unwrap_or(&f.text_color)
 }
 
 fn starts_new_segment_line(
@@ -467,7 +480,7 @@ fn emit_text_segment_chunk(
     shadow: Option<[f32; 4]>,
     alpha_gradient: Option<wow_ui_sim::widget::AlphaGradient>,
 ) {
-    let rule = f.line_rule(text_renderer.glyph_atlas.line_px_per_unit());
+    let rule = f.drawn_line_rule(text_renderer.glyph_atlas.line_px_per_unit());
     emit_text_quads(
         text_renderer.batch,
         text_renderer.font_sys,
@@ -479,7 +492,7 @@ fn emit_text_segment_chunk(
                 justify_h: TextJustify::Left,
                 justify_v: TextJustify::Center,
                 shadow,
-                shadow_offset: screen_shadow_offset(f),
+                shadow_offset: f.shadow_offset,
                 outline: f.font_outline,
                 alpha_gradient,
             },
@@ -819,10 +832,12 @@ fn emit_fontstring_text(
     f: &wow_ui_sim::widget::Frame,
     layout: WidgetTextLayout<'_>,
 ) {
-    let bounds = layout.bounds;
+    let atlas = &text_renderer.glyph_atlas;
+    let rule = f.drawn_line_rule(atlas.line_px_per_unit());
+    let sides = atlas.text_sides(layout.bounds, layout.justify_h, rule);
     let vert_before = text_renderer.batch.vertices.len();
     emit_unclipped_widget_text_quads(text_renderer, f, layout);
-    clip_text_sides(text_renderer.batch, vert_before, bounds);
+    clip_text_sides(text_renderer.batch, vert_before, sides);
 }
 
 /// What FontString `f` with the rectangle `bounds` draws, cut with "..." where
@@ -842,8 +857,12 @@ fn one_line(
     let pixels_per_unit = atlas.raster_scale() * f.effective_scale;
     let line = Line {
         text,
-        font: f.font.as_deref(),
-        font_size: f.font_size,
+        face: TextFace {
+            path: f.font.as_deref(),
+            size: f.font_size,
+            outline: f.font_outline,
+            rule: f.measured_line_rule(atlas.line_px_per_unit()),
+        },
         width: width.map(|width| width / text_scale),
         lines: permitted_lines(
             f,
@@ -970,7 +989,7 @@ pub(super) fn fontstring_line_bounds(
     ppu: f32,
 ) -> Rectangle {
     let font_size = f.font_size * text_pixel_scale(f);
-    let Some(line_height) = line_height(font_size, f.line_rule(ppu)) else {
+    let Some(line_height) = line_height(font_size, f.drawn_line_rule(ppu)) else {
         return bounds;
     };
     if bounds.height <= 0.0 || bounds.height >= line_height {

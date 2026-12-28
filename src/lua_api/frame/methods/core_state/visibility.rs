@@ -100,7 +100,9 @@ fn dispatch_visibility_transition(state: &mut LuaState, id: u64, shown: bool) ->
 fn update_tooltip_visibility(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     if !shown {
-        let clear_tooltip = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr)
+        // VERIFIED on Retail (WM106), Mists and Forever (clean room answer 343, part 1d),
+        // INFERRED on PTR, Era and Anniversary.
+        let clear_tooltip = ACTIVE != ClientProfile::Wrath
             && borrow_state(state)?
                 .widgets
                 .get(id)
@@ -139,11 +141,12 @@ fn tooltip_sizes_on_show(state: &LuaState, id: u64) -> LuaResult<bool> {
     Ok(owned_tooltip && (!needs_rows || has_rows()))
 }
 
+/// `Show` needs an owner, and rows unless `SetAllowShowWithNoLines(true)` is active. VERIFIED on
+/// Retail (WM63 L4), Mists and Forever (clean room answer 343, part 1), INFERRED on PTR, Era and
+/// Anniversary. Wrath shows such a tooltip.
 fn tooltip_show_is_rejected(state: &LuaState, id: u64) -> LuaResult<bool> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(false);
     }
     let sim = borrow_state(state)?;
@@ -172,7 +175,7 @@ fn release_tooltip_owner(state: &mut LuaState, id: u64) -> LuaResult<()> {
         }
         if let Some(tooltip) = sim.tooltips.get_mut(&id) {
             tooltip.owner_id = None;
-            tooltip.item_link = None;
+            tooltip.shown_item = None;
         }
     }
     Ok(())

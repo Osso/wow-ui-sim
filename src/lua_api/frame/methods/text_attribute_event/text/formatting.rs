@@ -4,8 +4,8 @@ use super::{
     refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
-    apply_font_source_to_frame, is_edit_box, is_font_string, read_font_object_fields,
-    relink_font_dependent, store_font_object_for_frame,
+    apply_font_source_to_frame, font_object_of_font_string, is_edit_box, is_font_string,
+    read_font_object_fields, relink_font_dependent, store_font_object_for_frame,
 };
 use crate::lua_api::frame::methods::core_state::size::store_width;
 use crate::lua_api::globals::font_strings_collection::fonts::{
@@ -44,7 +44,7 @@ pub(crate) fn set_formatted_text(state: &mut LuaState) -> LuaResult<u32> {
     let formatted_text = if let Some(cached) = &cached {
         cached.result.clone()
     } else {
-        format_text_arg(state, formatter)?
+        limited_format_text(state, id, formatter)?
     };
 
     let cached_width_hint = cached.as_ref().and_then(|cached| cached.width_hint);
@@ -68,6 +68,14 @@ fn apply_formatted_text_update(
     replace_text_stack_arg(state, &formatted_text);
     set_text(state)?;
     ensure_intrinsic_formatted_text_width(state, id)
+}
+
+fn limited_format_text(state: &mut LuaState, id: u64, formatter: Val) -> LuaResult<String> {
+    let mut text = format_text_arg(state, formatter)?;
+    if let Some(frame) = borrow_state(state)?.widgets.get(id) {
+        frame.limit_formatted_text(&mut text);
+    }
+    Ok(text)
 }
 
 fn format_text_arg(state: &mut LuaState, formatter: Val) -> LuaResult<String> {
@@ -387,7 +395,7 @@ fn apply_font_args(
         let current = frame.font.as_deref();
         !current.is_some_and(|current| same_font_file(current, new))
     });
-    let size = size.filter(|&s| frame.font_size != s);
+    let size = size.filter(|&s| frame.loads_font_size(s));
     let parsed = flags.map(|f| crate::widget::FontFlags::from_wow_str(&f));
     let flags_changed = parsed.filter(|&p| p != frame.font_flags);
     let changed = file_changed || size.is_some() || flags_changed.is_some();
@@ -395,7 +403,7 @@ fn apply_font_args(
         frame.font = Some(f);
     }
     if let Some(s) = size {
-        frame.font_size = s;
+        frame.load_font_size(s);
     }
     if let Some(p) = flags_changed {
         frame.font_flags = p;
@@ -446,13 +454,13 @@ pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
     apply_font_height(state, false)
 }
 
-/// As `SetFontHeight`, and a changed height turns the pixel rounding of the
-/// line height off for good (answer 211).
+/// Scales the text to a changed height without a new font face (answer 288). It
+/// turns the pixel rounding of the line height off for good (answer 211).
 pub(crate) fn set_text_height(state: &mut LuaState) -> LuaResult<u32> {
     apply_font_height(state, true)
 }
 
-fn apply_font_height(state: &mut LuaState, exact_when_changed: bool) -> LuaResult<u32> {
+fn apply_font_height(state: &mut LuaState, keeps_face: bool) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let Val::Num(height) = stack_val(state, 2) else {
         return Ok(0);
@@ -462,11 +470,19 @@ fn apply_font_height(state: &mut LuaState, exact_when_changed: bool) -> LuaResul
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(0);
     };
-    if frame.font_size == height {
+    let changed = if keeps_face {
+        frame.font_size != height
+    } else {
+        frame.loads_font_size(height)
+    };
+    if !changed {
         return Ok(0);
     }
-    frame.font_size = height;
-    frame.font_string_exact_line_height |= exact_when_changed;
+    if keeps_face {
+        frame.scale_text_to_height(height);
+    } else {
+        frame.load_font_size(height);
+    }
     drop(sim);
     refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     Ok(0)
@@ -574,8 +590,7 @@ fn simple_html_font_flags(outline: crate::widget::TextOutline) -> String {
 pub(crate) fn get_font_object(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let font_object = if is_font_string(&*borrow_state(state)?, id) {
-        let store = get_or_create_font_object_store(state);
-        table_get(state, store, &id.to_string())
+        font_object_of_font_string(state, id)
     } else {
         get_or_create_frame_font(state, id)
     };

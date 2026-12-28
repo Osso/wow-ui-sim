@@ -1,12 +1,15 @@
 //! GameTooltip widget methods.
 
 mod attachments;
+mod compare;
 mod content;
 #[cfg(classic_client_api)]
 mod engraving;
+mod health_bar;
 mod line_data;
 mod line_frames;
 mod merchant_loot;
+mod native_setters;
 mod owner;
 mod panel_rows;
 mod pet_totem;
@@ -21,13 +24,17 @@ mod quest;
 mod rows;
 mod shown_item;
 mod sizing;
+mod template_textures;
 pub(crate) mod text_markup;
 #[cfg(not(modern_retail_api))]
 mod tracking;
 pub(crate) use attachments::release_tooltip_attachments;
+pub(crate) use health_bar::{find_health_bar, hide_health_bar, update_health_bars};
 pub(crate) use line_data::{set_line_secret_origin, sync_tooltip_title};
 pub(crate) use owner::clear_tooltip_for_hide;
-pub(crate) use sizing::{size_tooltip_on_native_trigger, size_wrath_tooltip_on_show};
+pub(crate) use sizing::{
+    anchor_tooltip_lines, size_tooltip_on_native_trigger, size_wrath_tooltip_on_show,
+};
 mod wrath;
 
 use self::content::*;
@@ -55,7 +62,6 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("AddLine", add_line),
     ("AddDoubleLine", add_double_line),
     ("AddTexture", add_texture),
-    ("AddAtlas", add_atlas),
     ("NumLines", num_lines),
     ("GetNumLines", num_lines),
     ("GetLeftLine", get_left_line),
@@ -75,6 +81,8 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     // Content — spell/unit/item getters + setters
     ("GetSpell", get_spell),
     ("GetUnit", get_unit),
+    #[cfg(any(classic_client_api, feature = "client-wrath"))]
+    ("IsUnit", line_data::is_unit),
     ("GetItem", shown_item::get_item),
     ("SetSpellByID", set_spell_by_id),
     ("SetSpellBookItem", set_spell_book_item),
@@ -140,13 +148,13 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("CopyTooltip", copy_tooltip),
     ("SetFrameStack", set_frame_stack),
     ("AddFontStrings", add_font_strings),
-    ("IsEquippedItem", is_equipped_item),
+    ("IsEquippedItem", shown_item::is_equipped_item),
     ("ResetSecondaryCompareItem", reset_secondary_compare_item),
     (
         "AdvanceSecondaryCompareItem",
         advance_secondary_compare_item,
     ),
-    ("SetCompareItem", set_compare_item),
+    ("SetCompareItem", compare::set_compare_item),
 ];
 
 /// Tooltip side of the shared `SetUnit` name; dispatched by `widgets::set_unit`.
@@ -165,7 +173,7 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
             state,
             metatable,
             "SetHyperlinkCompareItem",
-            set_hyperlink_compare_item,
+            compare::set_hyperlink_compare_item,
         )?;
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
@@ -177,6 +185,11 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
             "SetAchievementByID",
             set_achievement_by_id,
         )?;
+    }
+    // Clean room answer 337: VERIFIED that Mists has no such method, INFERRED for the older
+    // clients.
+    if !crate::client_profile::ACTIVE.is_classic() {
+        table_set_rust_fn(state, metatable, "AddAtlas", add_atlas)?;
     }
     // The Retail family gets these from the `TooltipDataHandler` accessors.
     if !crate::client_profile::ACTIVE.shares_retail_12_api() {

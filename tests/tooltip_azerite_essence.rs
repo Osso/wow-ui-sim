@@ -383,8 +383,15 @@ assert(not slotOK and tostring(slotMessage):find(
     'a missing required slot must raise the verified usage error')
 local rangeOK, rangeMessage = pcall(C_TooltipInfo.GetAzeriteEssenceSlot, 4)
 assert(not rangeOK and tostring(rangeMessage):find(
-    'outside of expected range 0 to 3', 1, true),
-    'slot four must raise the verified range error')
+    "'GetAzeriteEssenceSlot' (Usage: local data = C_TooltipInfo.GetAzeriteEssenceSlot(slot))",
+    1, true), 'answer 348: a value outside the enum gives the usage alone')
+-- Answer 350: only the low byte counts, and a value that is no number is 0.
+for _, slot in ipairs({256, {}, 'abc'}) do
+    assert(pcall(C_TooltipInfo.GetAzeriteEssenceSlot, slot), tostring(slot))
+end
+assert(not pcall(C_TooltipInfo.GetAzeriteEssenceSlot, -1))
+local _, overflow = pcall(C_TooltipInfo.GetAzeriteEssenceSlot, 1e10)
+assert(overflow:find('integer overflow attempting to store ', 1, true) == 1, overflow)
 "#;
 
 fn capture_source_variants(env: &WowLuaEnv) {
@@ -650,7 +657,11 @@ fn retail_azerite_essence_original_hover_uses_first_source_without_player() {
     let env = original_azerite_tooltip_env();
     seed_essence(&env, ESSENCE_THREE, 1);
     env.exec("A_Admin.SetPlayerPresent(false)").unwrap();
-    run_azerite_script(&env, NO_PLAYER_SOURCE_LUA, "no-player source selection failed");
+    run_azerite_script(
+        &env,
+        NO_PLAYER_SOURCE_LUA,
+        "no-player source selection failed",
+    );
 }
 
 #[test]

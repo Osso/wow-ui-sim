@@ -316,16 +316,21 @@ fn a_line_of_a_message_frame_has_links() {
     ));
 }
 
-// The outline moves the drawn glyphs down, and the link rectangle keeps the
-// line (answer 216 c).
+// The outline moves the drawn glyphs down, and the link rectangle keeps the pen position of the
+// line (answer 216 c). THICKOUTLINE also makes each letter step 1 px wider (answer 214), so the
+// link of six letters is 6 px wider. The text is on the left: an outline also adds room to the
+// automatic width, which moves a centered line.
 #[test]
 fn an_outline_does_not_move_the_link_rectangle() {
+    /// The letters of `[Item]`.
+    const LETTERS: f64 = 6.0;
     let mut app = app_with(
         r#"
         Owner = make("Frame")
         Owner:SetHyperlinksEnabled(true)
         record(Owner)
         Text = linkText(Owner)
+        Text:SetJustifyH("LEFT")
     "#,
     );
     let rects = ["", "OUTLINE", "THICKOUTLINE"].map(|flags| {
@@ -342,5 +347,10 @@ fn an_outline_does_not_move_the_link_rectangle() {
         rect
     });
     assert_eq!(rects[1], rects[0]);
-    assert_eq!(rects[2], rects[0]);
+    let numbers = |rect: &str| -> Vec<f64> {
+        let numbers = rect.split(' ').map(|number| number.parse().unwrap());
+        numbers.collect()
+    };
+    let (plain, thick) = (numbers(&rects[0]), numbers(&rects[2]));
+    assert_eq!(thick, [plain[0], plain[1], plain[2] + LETTERS, plain[3]]);
 }

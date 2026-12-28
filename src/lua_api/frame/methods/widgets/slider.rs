@@ -218,14 +218,17 @@ pub fn set_slider_value_from_drag(state: &mut LuaState, id: u64, value: f64) -> 
     Ok(())
 }
 
-/// Apply `value` to a StatusBar, clamping and updating interpolation state.
+/// Apply `value` to a StatusBar, clamping and updating interpolation state. Returns the new value;
+/// the first value of a bar is always new. VERIFIED on Mists (clean room answer 343, part 3b),
+/// INFERRED on the other clients.
 fn apply_statusbar_value(sim: &mut crate::lua_api::SimState, id: u64, value: f64) -> Option<f64> {
     let f = sim.widgets.get(id)?;
     let clamped = value.clamp(f.statusbar_min, f.statusbar_max);
-    if clamped == f.statusbar_value {
+    if f.statusbar_has_value && clamped == f.statusbar_value {
         return None;
     }
     if let Some(f) = sim.widgets.get_mut_visual(id) {
+        f.statusbar_has_value = true;
         f.statusbar_value = clamped;
         f.statusbar_interpolated_value = clamped;
         f.statusbar_interpolation_target = None;
@@ -239,6 +242,7 @@ fn apply_statusbar_interpolated_value(sim: &mut crate::lua_api::SimState, id: u6
     };
     let clamped = value.clamp(f.statusbar_min, f.statusbar_max);
     if let Some(f) = sim.widgets.get_mut_visual(id) {
+        f.statusbar_has_value = true;
         f.statusbar_value = clamped;
         f.statusbar_interpolation_target = Some(clamped);
     }
@@ -272,6 +276,17 @@ pub(super) fn shared_set_value(state: &mut LuaState) -> LuaResult<u32> {
         _ => {}
     }
     Ok(0)
+}
+
+/// Zero to `maximum`, then the value, as the client sets the health bar of a unit tooltip.
+pub(super) fn set_statusbar_health(
+    state: &mut LuaState,
+    id: u64,
+    health: f64,
+    maximum: f64,
+) -> LuaResult<()> {
+    set_widget_range(state, id, 0.0, maximum)?;
+    set_statusbar_value(state, id, health, false)
 }
 
 fn set_statusbar_value(
@@ -345,49 +360,86 @@ pub(super) fn shared_set_min_max_values(state: &mut LuaState) -> LuaResult<u32> 
     let id = frame_id_from_stack(state, 1)?;
     let min = val_to_f64(stack_val(state, 2));
     let max = val_to_f64(stack_val(state, 3));
-    if let Some(value) = commit_widget_range(state, id, min, max)? {
-        fire_slider_range_changed(state, id, min, max)?;
-        let changed = {
-            let mut sim = borrow_state_mut(state)?;
-            apply_slider_value(&mut sim, id, value, true)
-        };
-        if let Some(value) = changed {
-            fire_value_changed(state, id, value, Some(false), ScriptSource::Stored)?;
-        }
-    }
+    set_widget_range(state, id, min, max)?;
     Ok(0)
 }
 
+/// A changed range runs `OnMinMaxChanged`, and then the old value applies again. A StatusBar:
+/// VERIFIED on Mists (clean room answer 343, part 3b), INFERRED on the other clients.
+fn set_widget_range(state: &mut LuaState, id: u64, min: f64, max: f64) -> LuaResult<()> {
+    let Some(change) = commit_widget_range(state, id, min, max)? else {
+        return Ok(());
+    };
+    fire_range_changed(state, id, change.min, max)?;
+    let Some(old_value) = change.old_value else {
+        return Ok(());
+    };
+    if !change.is_slider {
+        return set_statusbar_value(state, id, old_value, false);
+    }
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        apply_slider_value(&mut sim, id, old_value, true)
+    };
+    if let Some(value) = changed {
+        fire_value_changed(state, id, value, Some(false), ScriptSource::Stored)?;
+    }
+    Ok(())
+}
+
+struct RangeChange {
+    is_slider: bool,
+    min: f64,
+    /// None for a StatusBar that never got a value.
+    old_value: Option<f64>,
+}
+
+/// The range of a Slider or StatusBar, and its value if it ever got one.
+fn range_and_value(frame: &crate::widget::Frame) -> Option<((f64, f64), Option<f64>)> {
+    match frame.widget_type {
+        WidgetType::Slider => Some((
+            (frame.slider_min, frame.slider_max),
+            Some(frame.slider_value),
+        )),
+        WidgetType::StatusBar => Some((
+            (frame.statusbar_min, frame.statusbar_max),
+            frame.statusbar_has_value.then_some(frame.statusbar_value),
+        )),
+        _ => None,
+    }
+}
+
+/// Returns None when the range stays the same.
 fn commit_widget_range(
     state: &mut LuaState,
     id: u64,
     min: f64,
     max: f64,
-) -> LuaResult<Option<f64>> {
+) -> LuaResult<Option<RangeChange>> {
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get(id) else {
         return Ok(None);
     };
-    let widget_type = frame.widget_type;
-    let min = checked_range_minimum(widget_type, min, max)?;
-    let old_slider_value = if widget_type == WidgetType::Slider {
-        if frame.slider_min == min && frame.slider_max == max {
-            return Ok(None);
-        }
-        Some(frame.slider_value)
-    } else {
-        None
+    let min = checked_range_minimum(frame.widget_type, min, max)?;
+    let is_slider = frame.widget_type == WidgetType::Slider;
+    let old = range_and_value(frame).filter(|(range, _)| *range != (min, max));
+    let Some((_, old_value)) = old else {
+        return Ok(None);
     };
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         apply_widget_range(frame, min, max);
     }
-    if widget_type == WidgetType::Slider {
+    if is_slider {
         sim.widgets.mark_rect_dirty(id);
     }
-    Ok(old_slider_value)
+    Ok(Some(RangeChange {
+        is_slider,
+        min,
+        old_value,
+    }))
 }
 
-fn fire_slider_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) -> LuaResult<()> {
+fn fire_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) -> LuaResult<()> {
     let handlers = get_scripts_for_dispatch(state, id, "OnMinMaxChanged");
     if handlers.is_empty() {
         return Ok(());
@@ -428,7 +480,9 @@ fn apply_widget_range(frame: &mut crate::widget::Frame, min: f64, max: f64) {
         WidgetType::StatusBar => {
             frame.statusbar_min = min;
             frame.statusbar_max = max;
-            frame.statusbar_value = frame.statusbar_value.clamp(min, max);
+            if !frame.statusbar_has_value {
+                frame.statusbar_value = frame.statusbar_value.clamp(min, max);
+            }
             frame.statusbar_interpolated_value = frame.statusbar_interpolated_value.clamp(min, max);
             frame.statusbar_interpolation_target = frame
                 .statusbar_interpolation_target

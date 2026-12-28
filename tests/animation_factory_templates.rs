@@ -298,9 +298,13 @@ fn animation_templates_append_despite_a_traversal_cycle() {
     .unwrap();
 }
 
+/// The client evaluates `return function(self, elapsed) BODY end` once when it applies the script.
+/// This body closes the function first, so its probe runs while the template is active. The other
+/// clients of the simulator evaluate the same text as arguments of `SetScript`.
 const ACTIVE_TEMPLATE_XML: &str = r#"<Ui>
       <Animation name="FactoryActive" virtual="true" duration="3">
-        <KeyValues><KeyValue key="marker" value="FactoryProbe.value" type="global"/></KeyValues>
+        <KeyValues><KeyValue key="marker" value="7" type="number"/></KeyValues>
+        <Scripts><OnUpdate>end, FactoryProbe(), function()</OnUpdate></Scripts>
       </Animation>
     </Ui>"#;
 
@@ -308,26 +312,28 @@ const ACTIVE_TEMPLATE_XML: &str = r#"<Ui>
 fn animation_templates_reject_an_active_entry_before_creation() {
     let env = WowLuaEnv::new().unwrap();
     let _addon = load_fixture(&env, ACTIVE_TEMPLATE_XML);
-    env.exec(r#"
+    env.exec(
+        r#"
       local g = CreateFrame('Frame'):CreateAnimationGroup()
-      local attempts = 0
-      FactoryProbe = setmetatable({}, {__index = function()
+      local attempts, ok, err, count, existing = 0
+      function FactoryProbe()
         attempts = attempts + 1
-        assert(attempts == 1, 'entered active template twice')
-        local existing = g:GetAnimations()
-        local ok, err = pcall(g.CreateAnimation, g, 'Animation', 'RecursiveInstance', 'fAcToRyAcTiVe')
-        local expected = 'AnimationGroup:CreateAnimation(): Recursively inherited node "fAcToRyAcTiVe"'
-        assert(not ok and err == expected, tostring(err))
-        assert(select('#', g:GetAnimations()) == 1 and g:GetAnimations() == existing)
-        assert(RecursiveInstance == nil)
-        return 7
-      end})
+        ok, err = pcall(g.CreateAnimation, g, 'Animation', 'RecursiveInstance', 'fAcToRyAcTiVe')
+        count, existing = select('#', g:GetAnimations()), g:GetAnimations()
+      end
       local a = g:CreateAnimation('Animation', nil, 'FactoryActive')
-      assert(attempts == 1 and a:GetDuration() == 3 and a.marker == 7)
-      FactoryProbe = { value = 8 }
+      assert(attempts == 1, 'probe calls: ' .. attempts)
+      local expected = 'AnimationGroup:CreateAnimation(): Recursively inherited node "fAcToRyAcTiVe"'
+      assert(not ok and err == expected, tostring(err))
+      assert(count == 1 and existing == a and RecursiveInstance == nil)
+      assert(a:GetDuration() == 3 and a.marker == 7)
+      assert(type(a:GetScript('OnUpdate')) == 'function')
+      FactoryProbe = function() end
       local b = g:CreateAnimation('Animation', nil, 'FactoryActive')
-      assert(b ~= a and b.marker == 8 and select('#', g:GetAnimations()) == 2)
-    "#).unwrap();
+      assert(b ~= a and b.marker == 7 and select('#', g:GetAnimations()) == 2)
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]

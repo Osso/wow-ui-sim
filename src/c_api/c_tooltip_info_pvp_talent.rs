@@ -753,7 +753,7 @@ fn get_forever_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot_index = super::helpers::read_untainted_signed32_argument(
         state,
         1,
-        "C_SpecializationInfo.GetPvpTalentSlotInfo",
+        "GetPvpTalentSlotInfo",
         "Usage: local slotInfo = C_SpecializationInfo.GetPvpTalentSlotInfo(talentIndex)",
     )?;
     let (slot, selected) = {

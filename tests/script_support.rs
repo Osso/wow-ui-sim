@@ -31,7 +31,10 @@ const TYPES: &str = r#"
     assert(fade:HasScript("OnFinished") and not fade:HasScript("OnEvent"))
     assert(not Plain:HasScript("OnFinished"))
     assert(not Plain:HasScript("OnEnterPressed"))
-    assert(CreateFrame("EditBox"):HasScript("OnEnterPressed"))
+    local edit, model = CreateFrame("EditBox"), CreateFrame("PlayerModel")
+    assert(edit:HasScript("OnEnterPressed") and edit:HasScript("OnTextChanged"))
+    assert(model:HasScript("OnModelLoaded") and not edit:HasScript("OnModelLoaded"))
+    assert(not Plain:HasScript("OnTextChanged") and not Plain:HasScript("OnModelLoaded"))
     assert(Plain:HasScript("OnNoSuchScript") == false)
 "#;
 

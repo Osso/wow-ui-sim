@@ -31,9 +31,7 @@ use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::merchant_pickup::pickup_merchant_item;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
 use crate::lua_api::globals::real::texture_result::stored_path;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref, table_get,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{CollectionAction, CursorInfo, CursorItemOrigin};
@@ -88,28 +86,6 @@ fn queue_actionbar_update_cooldown(state: &mut LuaState) -> LuaResult<()> {
 #[cfg(not(feature = "client-ptr"))]
 fn queue_actionbar_update_cooldown(_state: &mut LuaState) -> LuaResult<()> {
     Ok(())
-}
-
-fn refresh_action_ui_buttons(state: &mut LuaState, slot: u32) {
-    let button_ids = {
-        let Ok(sim) = borrow_state(state) else {
-            return;
-        };
-        sim.action_ui_buttons
-            .iter()
-            .filter_map(|(button_id, action)| (*action == slot).then_some(*button_id))
-            .collect::<Vec<_>>()
-    };
-
-    for button_id in button_ids {
-        let Ok(button) = frame_ref(state, button_id) else {
-            continue;
-        };
-        let update_action = table_get(state, button, "UpdateAction");
-        if matches!(update_action, Val::Function(_)) {
-            let _ = call_function_state(state, update_action, &[button, Val::Bool(true)]);
-        }
-    }
 }
 
 fn action_spell_id(state: &mut LuaState, slot: u32) -> Option<u32> {
@@ -185,7 +161,6 @@ fn pickup_action_slot(state: &mut LuaState, slot: u32, ignore_removal: bool) -> 
     cursor_model::place(state, cursor)?;
     if !ignore_removal {
         fire_actionbar_slot_changed(state, slot);
-        refresh_action_ui_buttons(state, slot);
         if ACTIVE == ClientProfile::Ptr {
             queue_actionbar_update_cooldown(state)?;
         }
@@ -793,7 +768,6 @@ fn place_cursor_action(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
     }
     assign_action_to_slot(&mut *borrow_state_mut(state)?, slot, &cursor)?;
     fire_actionbar_slot_changed(state, slot);
-    refresh_action_ui_buttons(state, slot);
     queue_actionbar_update_cooldown(state)?;
     cursor_model::legacy_changed(state);
     Ok(true)

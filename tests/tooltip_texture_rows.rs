@@ -1,4 +1,4 @@
-//! Retail/PTR tooltip texture and atlas row attachments: the seven anchor
+//! Retail, PTR and Forever tooltip texture and atlas row attachments: the seven anchor
 //! ordinals and the attachment settings.
 //!
 //! Native contract: WM63 S8L lines 11-35 (anchor table, settings, 30 per
@@ -11,10 +11,7 @@
 //! consumer: Mainline `Blizzard_SharedXMLGame/Tooltip/TooltipDataRules.lua`
 //! post-callbacks, which call `AddTexture` with the default settings,
 //! `RightCenter` and typed icon settings.
-#![cfg(all(
-    feature = "gui",
-    any(feature = "client-retail", feature = "client-ptr")
-))]
+#![cfg(all(feature = "gui", modern_retail_api))]
 
 mod tooltip_full_env_helpers;
 

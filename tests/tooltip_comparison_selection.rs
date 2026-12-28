@@ -1,0 +1,166 @@
+//! The worn items and the bag items of `C_TooltipComparison.GetItemComparisonInfo`: clean room answer
+//! 392, b. See `docs/specs/tooltip-comparison.md`.
+#![cfg(modern_retail_api)]
+
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const HELPERS: &str = r#"
+    CHEST, OTHER_CHEST = 60, 193
+    SILVER_RING, IRON_RING, THIRD_RING = 1116, 1319, 1449
+    MAIN_HAND_SWORD, DAGGER, CUTLASS, SHIELD = 25, 2092, 851, 2362
+    TWO_HAND_SWORD, BOW, HEARTHSTONE = 2489, 2504, 6948
+
+    A_Admin.SetPlayerClass(2) -- a Paladin holds one two-hand weapon only
+    A_Admin.SetPlayerLevel(60)
+    A_Admin.ClearBags()
+    for slot = 1, 19 do A_Admin.UnequipItem(slot) end
+
+    function SetDualWield(allowed)
+        A_Admin.SetGlobalObservations('{"dualWieldAllowed":' .. tostring(allowed) .. '}')
+    end
+    -- The method, the worn item and the additional items for a shown item.
+    function Selected(shown)
+        local info = C_TooltipComparison.GetItemComparisonInfo(shown)
+        if not info then return "nothing" end
+        local parts = { info.method .. ":" }
+        table.insert(parts, info.item.hyperlink:match("item:(%d+)"))
+        for _, item in ipairs(info.additionalItems) do
+            table.insert(parts, item.hyperlink:match("item:(%d+)"))
+        end
+        return table.concat(parts, " ")
+    end
+    function Expect(shown, method, ...)
+        if type(shown) == "number" then shown = { hyperlink = "item:" .. shown } end
+        local expected = table.concat({ method .. ":", ... }, " ")
+        local actual = Selected(shown)
+        assert(actual == expected, actual .. " is not " .. expected)
+    end
+    function ExpectNothing(shown)
+        local actual = Selected({ hyperlink = "item:" .. shown })
+        assert(actual == "nothing", actual)
+    end
+    SINGLE, BOTH_HANDS, BAG_MAIN_HAND, BAG_OFF_HAND = 0, 1, 2, 3
+"#;
+
+fn env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(HELPERS).expect("install the helpers");
+    env
+}
+
+#[test]
+fn armor_and_jewelry_compare_with_the_worn_items_of_their_slots() {
+    env()
+        .exec(
+            r#"
+            ExpectNothing(CHEST)
+            ExpectNothing(HEARTHSTONE)
+            A_Admin.EquipItem(5, CHEST)
+            Expect(OTHER_CHEST, SINGLE, CHEST)
+
+            A_Admin.EquipItem(11, SILVER_RING)
+            Expect(THIRD_RING, SINGLE, SILVER_RING)
+            A_Admin.EquipItem(12, IRON_RING)
+            Expect(THIRD_RING, SINGLE, IRON_RING, SILVER_RING)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_hand_item_compares_with_the_hands_that_can_hold_it() {
+    env()
+        .exec(
+            r#"
+            A_Admin.EquipItem(16, MAIN_HAND_SWORD)
+            SetDualWield(false)
+            Expect(DAGGER, SINGLE, MAIN_HAND_SWORD)
+            ExpectNothing(SHIELD)
+            A_Admin.EquipItem(17, SHIELD)
+            Expect(DAGGER, SINGLE, MAIN_HAND_SWORD)
+            Expect(SHIELD, SINGLE, SHIELD)
+            SetDualWield(true)
+            Expect(DAGGER, SINGLE, MAIN_HAND_SWORD, SHIELD)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_two_hander_compares_with_both_hands() {
+    env()
+        .exec(
+            r#"
+            A_Admin.EquipItem(16, MAIN_HAND_SWORD)
+            Expect(TWO_HAND_SWORD, BOTH_HANDS, MAIN_HAND_SWORD)
+            A_Admin.EquipItem(17, SHIELD)
+            Expect(TWO_HAND_SWORD, BOTH_HANDS, MAIN_HAND_SWORD, SHIELD)
+            A_Admin.UnequipItem(16)
+            Expect(TWO_HAND_SWORD, SINGLE, SHIELD)
+            A_Admin.UnequipItem(17)
+            A_Admin.EquipItem(16, TWO_HAND_SWORD)
+            A_Admin.AddBagItem(0, 1, SHIELD)
+            Expect(TWO_HAND_SWORD, SINGLE, TWO_HAND_SWORD)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_worn_two_hander_is_replaced_together_with_the_bag_items_for_the_other_hand() {
+    env()
+        .exec(
+            r#"
+            A_Admin.EquipItem(16, TWO_HAND_SWORD)
+            SetDualWield(false)
+            Expect(DAGGER, SINGLE, TWO_HAND_SWORD)
+            Expect(SHIELD, SINGLE, TWO_HAND_SWORD)
+
+            A_Admin.AddBagItem(0, 1, MAIN_HAND_SWORD)
+            A_Admin.AddBagItem(0, 2, SHIELD)
+            A_Admin.AddBagItem(0, 3, CUTLASS)
+            A_Admin.AddBagItem(0, 4, TWO_HAND_SWORD)
+            A_Admin.AddBagItem(0, 5, HEARTHSTONE)
+            Expect(DAGGER, BAG_OFF_HAND, TWO_HAND_SWORD, SHIELD)
+            Expect(SHIELD, BAG_MAIN_HAND, TWO_HAND_SWORD, CUTLASS, MAIN_HAND_SWORD)
+            SetDualWield(true)
+            Expect(DAGGER, BAG_MAIN_HAND, TWO_HAND_SWORD, CUTLASS, MAIN_HAND_SWORD, SHIELD)
+
+            A_Admin.SetPlayerLevel(1) -- too low for the cutlass
+            Expect(SHIELD, BAG_MAIN_HAND, TWO_HAND_SWORD, MAIN_HAND_SWORD)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_shown_bag_item_is_not_its_own_partner() {
+    env()
+        .exec(
+            r#"
+            SetDualWield(true)
+            A_Admin.EquipItem(16, TWO_HAND_SWORD)
+            A_Admin.AddBagItem(0, 1, DAGGER)
+            local shown = { guid = C_Item.GetItemGUID({ bagID = 0, slotIndex = 1 }) }
+            Expect(shown, SINGLE, TWO_HAND_SWORD)
+            A_Admin.AddBagItem(0, 2, DAGGER)
+            Expect(shown, BAG_MAIN_HAND, TWO_HAND_SWORD, DAGGER)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_bow_compares_with_the_ranged_slot_of_forever_and_the_main_hand_of_retail() {
+    let env = env();
+    let has_ranged_slot = matches!(ACTIVE, ClientProfile::WowForever);
+    env.exec("A_Admin.EquipItem(16, MAIN_HAND_SWORD)").unwrap();
+    if has_ranged_slot {
+        env.exec("ExpectNothing(BOW); A_Admin.EquipItem(18, BOW); Expect(BOW, SINGLE, BOW)")
+            .unwrap();
+    } else {
+        env.exec("Expect(BOW, BOTH_HANDS, MAIN_HAND_SWORD)")
+            .unwrap();
+    }
+}

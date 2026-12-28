@@ -4,17 +4,15 @@
 //! Glue audio backend, so handle activity stays a host input.
 
 use super::{GlueAudioHandle, GlueAudioRequest, GlueAudioState};
-use crate::c_api::{
-    bad_argument, parse_numeric_string, read_untainted_signed32_argument, read_untainted_value,
-};
+use crate::c_api::number_argument::{NumberKind, read_number};
+use crate::c_api::read_untainted_signed32_argument;
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+use rilua::{LuaApiMut, LuaResult, RustFn};
 
 const MUSIC_USAGE: &str = "Usage: PlayGlueMusic(soundKitID)";
 const AMBIENCE: &str = "PlayGlueAmbience";
 const AMBIENCE_USAGE: &str = "Usage: PlayGlueAmbience(soundKitID [, fadeInTime])";
-const FLOAT_RANGE: &str = "outside of expected range -3.402823e+38 to 3.402823e+38";
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let globals: [(&str, RustFn); 4] = [
@@ -128,26 +126,7 @@ fn read_fade(state: &LuaState) -> LuaResult<Option<f32>> {
     if crate::lua_bridge::stack_val(state, 2).is_nil() {
         return Ok(None);
     }
-    let (value, marked) = read_untainted_value(state, 2, AMBIENCE, AMBIENCE_USAGE)?;
-    let number = match value {
-        Val::Num(number) => Some(number),
-        Val::Str(text) if !marked => state
-            .gc
-            .string_arena
-            .get(text)
-            .and_then(|text| parse_numeric_string(text.data())),
-        _ => None,
-    };
-    let reason = match number {
-        Some(number) if !number.is_finite() => "must be a finite number",
-        Some(number) if number.abs() <= f64::from(f32::MAX) => return Ok(Some(number as f32)),
-        _ => FLOAT_RANGE,
-    };
-    Err(bad_argument(
-        2,
-        AMBIENCE,
-        &format!("{reason} - {AMBIENCE_USAGE}"),
-    ))
+    read_number(state, 2, AMBIENCE, NumberKind::Float, AMBIENCE_USAGE).map(|fade| Some(fade as f32))
 }
 
 /// Single-precision seconds times 1000, truncated; overflow yields `i32::MIN`.

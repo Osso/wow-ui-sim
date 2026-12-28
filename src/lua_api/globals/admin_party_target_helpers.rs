@@ -228,6 +228,7 @@ pub(super) fn set_focus_health(state: &mut LuaState) -> LuaResult<u32> {
             changed
         })
     };
+    crate::lua_api::frame::methods::widgets::update_health_bars(state, "focus")?;
     // INFERRED: Forever focus health uses the same supplied-health notifications as target.
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
         && let Some(changed) = changed

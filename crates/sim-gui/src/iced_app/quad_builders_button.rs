@@ -549,8 +549,9 @@ fn emit_editbox_text(
         return;
     };
     let vert_before = batch.vertices.len();
+    let sides = ga.text_sides(text_bounds, request.justify_h, request.rule);
     emit_prepared_buffer_text_quads(batch, fs, ga, request);
-    clip_recent_quads(batch, vert_before, text_bounds);
+    clip_recent_quads(batch, vert_before, sides);
 }
 
 fn editbox_text_request<'a>(
@@ -565,6 +566,7 @@ fn editbox_text_request<'a>(
     let shadow_color = (f.shadow_color.a > 0.0).then(|| color_with_alpha(&f.shadow_color, alpha));
     Some(PreparedBufferTextRequest {
         buffer,
+        marked_text: input.text.as_deref().unwrap_or_default(),
         bounds: text_bounds,
         spacing: settings.spacing,
         rule: settings.rule,

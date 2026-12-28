@@ -7,10 +7,11 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::font::WowFontSystem;
+use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem};
 use wow_ui_sim::render::glyph::GlyphAtlas;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::single_line::{Line, drawn_line};
+use wow_ui_sim::widget::TextOutline;
 
 const XML: &str = r#"
     <Ui xmlns="http://www.blizzard.com/wow/ui/">
@@ -483,10 +484,10 @@ fn word_wrap_off_measures_one_line_and_counts_two() {
         .unwrap();
 }
 
-/// Two texts of `words` words in their own width less `less`: `Case{case}`, and
-/// `Control{case}`, which keeps its automatic width. Returns the line count that
-/// Lua reads from the first.
-fn wrap_in_own_width(env: &WowLuaEnv, case: &str, args: (usize, f64, bool, i32)) -> i64 {
+/// Two texts of `words` words in their own width less `less` screen pixels:
+/// `Case{case}`, and `Control{case}`, which keeps its automatic width. Returns
+/// the line count that Lua reads from the first.
+fn wrap_in_own_width(env: &WowLuaEnv, case: &str, args: (usize, f64, bool, f64)) -> i64 {
     let (words, ui_scale, non_space, less) = args;
     env.eval(&format!(
         r#"
@@ -498,7 +499,7 @@ fn wrap_in_own_width(env: &WowLuaEnv, case: &str, args: (usize, f64, bool, i32))
         end
         region("Control{case}", text, setup)
         local fs = region("Case{case}", text, setup)
-        fs:SetWidth(fs:GetStringWidth() - {less})
+        fs:SetWidth(fs:GetStringWidth() - {less} / {ui_scale})
         return fs:GetNumLines()
         "#
     ))
@@ -519,7 +520,7 @@ fn a_text_in_exactly_its_own_width_draws_its_last_word() {
         for non_space in [false, true] {
             for words in 2..=12 {
                 let case = format!("{scale_name}{non_space}{words}");
-                let lines = wrap_in_own_width(&env, &case, (words, ui_scale, non_space, 0));
+                let lines = wrap_in_own_width(&env, &case, (words, ui_scale, non_space, 0.0));
                 assert_eq!(lines, 1, "{case}: GetNumLines()");
                 assert_eq!(drawn_lines(&env, &format!("Case{case}")), 1, "{case}");
                 let drawn = glyphs(&env, &format!("Case{case}")).len();
@@ -531,28 +532,36 @@ fn a_text_in_exactly_its_own_width_draws_its_last_word() {
     }
 }
 
+// The width of a line is rounded up to whole screen pixels, and only a wider text
+// wraps (answer 291 B1 and C). A text is a whole number of pixels wide.
 #[test]
 fn a_text_wider_than_its_width_still_wraps() {
     let env = one_line_env();
-    for (scale_name, ui_scale) in [("Full", 1.0), ("Small", 0.64)] {
+    for (scale_name, ui_scale) in [("Full", 1.0), ("Small", 0.64), ("Large", 0.9)] {
         for non_space in [false, true] {
-            let case = format!("Narrow{scale_name}{non_space}");
-            let lines = wrap_in_own_width(&env, &case, (6, ui_scale, non_space, 1));
-            assert_eq!(lines, 2, "{case}: GetNumLines()");
-            assert_eq!(drawn_lines(&env, &format!("Case{case}")), 2, "{case}");
+            for (less_name, less, expected) in [("Part", 0.9, 1), ("Whole", 1.1, 2)] {
+                let case = format!("{less_name}{scale_name}{non_space}");
+                let lines = wrap_in_own_width(&env, &case, (6, ui_scale, non_space, less));
+                assert_eq!(lines, expected, "{case}: GetNumLines()");
+                let drawn = drawn_lines(&env, &format!("Case{case}"));
+                assert_eq!(drawn, expected as usize, "{case}");
+            }
         }
     }
 }
 
-/// `width_of(text, scale)` is `GetStringWidth()` of `text` at a text scale.
+/// `width_of(text, ui_scale, text_scale)` is `GetStringWidth()` of `text`. Letters
+/// have whole screen pixels, so the width in units is different at each UI scale.
 /// `pair` draws `text` in the width of `fits`, and in `Control{case}` the text
 /// `fits` by the path that never cuts (both wraps on). Returns `IsTruncated()`.
 const PAIR: &str = r#"
     long = "Questing in Northrend"
-    local probe = UIParent:CreateFontString(nil, "ARTWORK")
+    local probe_owner = CreateFrame("Frame", nil, UIParent)
+    local probe = probe_owner:CreateFontString(nil, "ARTWORK")
     probe:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
-    function width_of(text, scale)
-        probe:SetTextScale(scale)
+    function width_of(text, ui_scale, text_scale)
+        probe_owner:SetScale(ui_scale)
+        probe:SetTextScale(text_scale)
         probe:SetText(text)
         return probe:GetStringWidth()
     end
@@ -561,7 +570,7 @@ const PAIR: &str = r#"
             fs:GetParent():SetScale(ui_scale)
             fs:SetTextScale(text_scale)
             fs:SetJustifyH(justify)
-            fs:SetWidth(width_of(fits, text_scale))
+            fs:SetWidth(width_of(fits, ui_scale, text_scale))
         end
         local cut = region("Case" .. case, text, setup)
         region("Control" .. case, fits, function(fs)
@@ -608,9 +617,15 @@ fn a_too_wide_line_ends_in_dots_exactly_when_it_is_truncated() {
 }
 
 const FONT: Option<&str> = Some("Fonts\\FRIZQT__.TTF");
+const FACE: TextFace<'static> = TextFace {
+    path: FONT,
+    size: 14.0,
+    outline: TextOutline::None,
+    rule: LineRule::Pixel { px_per_unit: 1.0 },
+};
 
 fn text_width(text: &str) -> f32 {
-    fixed_fonts().measure_text_width(text, FONT, 14.0)
+    fixed_fonts().measure_text_width(text, &FACE)
 }
 
 /// What `text` draws in `width` with `lines` permitted lines, and the
@@ -622,8 +637,7 @@ fn drawn(
 ) -> (String, Option<usize>) {
     let line = Line {
         text,
-        font: FONT,
-        font_size: 14.0,
+        face: FACE,
         width: Some(width),
         lines,
         word_wrap,

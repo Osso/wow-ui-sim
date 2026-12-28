@@ -4,16 +4,16 @@
 //! Row selection/grouping is a simulator projection, not DB2 acquisition.
 
 use super::c_reputation::{
-    is_account_wide_reputation, is_faction_active, read_faction_sort_index,
-    read_faction_sort_index_writer, read_required_number, set_faction_active,
+    is_account_wide_reputation, is_faction_active, read_faction_sort_index, set_faction_active,
     set_legacy_reputations_shown, set_reputation_sort_type,
 };
+use super::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
 pub(crate) const fn active() -> bool {
     use crate::client_profile::ACTIVE;
@@ -249,19 +249,8 @@ fn faction_by_index(state: &mut LuaState) -> LuaResult<u32> {
     push_row(state, row)
 }
 
-pub(super) fn required_id(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
-    let num = read_required_number(state, usage)?;
-    if num < f64::from(i32::MIN) || num > f64::from(i32::MAX) {
-        return Err(runtime_error(format!(
-            "outside of expected range {} to {}",
-            i32::MIN,
-            i32::MAX
-        )));
-    }
-    if !num.is_finite() {
-        return Err(runtime_error(usage));
-    }
-    Ok(num as i32)
+pub(super) fn required_id(state: &LuaState, usage: &str) -> LuaResult<i32> {
+    read_usage_number(state, 1, NumberKind::Int32, usage).map(|id| id.trunc() as i32)
 }
 
 fn faction_by_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -288,7 +277,7 @@ fn watched(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn select_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index_writer(
+    let index = read_faction_sort_index(
         state,
         "Usage: C_Reputation.SetSelectedFaction(factionSortIndex)",
     )?;
@@ -337,7 +326,7 @@ fn watch_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn watch_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index_writer(
+    let index = read_faction_sort_index(
         state,
         "Usage: C_Reputation.SetWatchedFactionByIndex(factionSortIndex)",
     )?;
@@ -361,7 +350,7 @@ fn all_headers(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
 }
 
 fn change_header(state: &mut LuaState, collapsed: bool, usage: &str) -> LuaResult<u32> {
-    let index = read_faction_sort_index_writer(state, usage)?;
+    let index = read_faction_sort_index(state, usage)?;
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let model = &mut sim.reputation;
@@ -431,7 +420,7 @@ fn show_legacy(state: &mut LuaState) -> LuaResult<u32> {
 // outside 0..999 blocks the change. The retained notification is
 // INFERRED; the native event name is UNKNOWN.
 fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index_writer(
+    let index = read_faction_sort_index(
         state,
         "Usage: C_Reputation.ToggleFactionAtWar(factionSortIndex)",
     )?;

@@ -775,3 +775,28 @@ fn test_message_frame_dirty_and_fade_reset_methods_update_runtime_state() {
         "ResetAllFadeTimes should update the override fade timestamp"
     );
 }
+
+/// Both methods exist on Wrath only.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn callback_errors_reach_the_caller() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function fails(method, ...)
+            local ok, message = pcall(method, ...)
+            assert(not ok and string.find(message, "callback failed", 1, true), tostring(message))
+        end
+        local function fail() error("callback failed") end
+
+        local messages = CreateFrame("ScrollingMessageFrame", nil, UIParent)
+        messages:SetOnScrollChangedCallback(fail)
+        fails(messages.SetScrollOffset, messages, 3)
+
+        local timers = CreateFrame("Frame")
+        timers.activeTimers = { one = { OnUpdate = fail } }
+        fails(timers.ForceUpdateTimers, timers)
+        "#,
+    )
+    .unwrap();
+}

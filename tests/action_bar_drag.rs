@@ -164,6 +164,44 @@ fn action_button_id(env: &WowLuaEnv, name: &str) -> u64 {
         .unwrap_or_else(|| panic!("missing {name}"))
 }
 
+/// The client only sends `ACTIONBAR_SLOT_CHANGED`; it does not call a method of the button.
+#[test]
+fn slot_change_does_not_call_update_action_of_a_registered_button() {
+    let env = WowLuaEnv::new().unwrap();
+    seed_action_slot(&env, 1, 853);
+    let (updates, events): (i32, i32) = env
+        .eval(
+            r#"
+            local updates, events = 0, 0
+            local button = CreateFrame("CheckButton", nil, UIParent)
+            button.UpdateAction = function() updates = updates + 1 end
+            button:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
+            button:SetScript("OnEvent", function() events = events + 1 end)
+            SetActionUIButton(button, 1)
+            PickupAction(1, false)
+            return updates, events
+            "#,
+        )
+        .unwrap();
+    assert_eq!(updates, 0);
+    assert!(events > 0, "the event must reach the button");
+}
+
+#[test]
+fn a_button_state_error_reaches_the_caller_of_the_press() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local button = CreateFrame("CheckButton", nil, UIParent)
+        button.SetButtonState = function() error("state failed") end
+        ActionButton1 = button
+        local ok, message = pcall(ActionButtonDown, 1)
+        assert(not ok and string.find(message, "state failed", 1, true), tostring(message))
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn pickup_action_accepts_ignore_removal_arg_and_place_restores_slot() {
     let env = WowLuaEnv::new().unwrap();

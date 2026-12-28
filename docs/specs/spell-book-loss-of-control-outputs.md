@@ -23,7 +23,7 @@ Checked items assert bounded simulator behavior through the named passing tests 
 
 ### Selector boundary
 
-- [x] Preserve existing spell `numeric_spell_id`: nonnegative finite numbers cast to u32 (including fractional truncation/saturation), numeric strings and case-insensitive database names resolve; unsupported types and absent map return nil. Do not replace it with strict cooldown parsing or alias parsing.
+- [x] The spell argument follows the [spell identifier resolver](spell-identifier-resolver.md); unsupported types and an absent map return nil.
 - [x] Preserve secure/addon genuine secret spell userdata returning nil. This is a conservative existing-behavior control, NOT secret-input parity credit: cached spell documentation advertises `AllowedWhenTainted`.
 - [x] Book player bank 0 slot 5 resolves actual API-reported spell 19750. Discover spell 642's slot through `FindSpellBookSlotForSpell` and verify its actual item DTO; never fabricate a catalog.
 - [x] Authenticate both original book selectors through actual VM unwrap before public type/domain or identity checks. Secure genuine numeric slot/bank inputs resolve; addon public selectors are accepted. Addon genuine secrets in either position fail before another invalid/unresolved selector, even when the secret payload itself is invalid. INFERRED API-labelled, untainted-caller error contract and validation precedence.

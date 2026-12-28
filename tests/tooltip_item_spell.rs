@@ -11,6 +11,14 @@ fn prepare_tooltip_layout(env: &WowLuaEnv) {
     sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
 }
 
+/// A tooltip without an owner does not show, and its content goes.
+fn env_with_owned_tooltip() -> WowLuaEnv {
+    let env = crate::common::env_with_tooltip_data();
+    env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')")
+        .unwrap();
+    env
+}
+
 fn assert_color_close(actual: (f32, f32, f32), expected: (f32, f32, f32), label: &str) {
     assert!(
         (actual.0 - expected.0).abs() < 0.01
@@ -28,7 +36,7 @@ fn assert_color_close(actual: (f32, f32, f32), expected: (f32, f32, f32), label:
 
 #[test]
 fn test_set_item_by_id_populates_lines() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     // Item 17193: Sulfuron Hammer, epic (quality 4), Two-Hand
     env.exec("GameTooltip:SetItemByID(17193)").unwrap();
@@ -49,7 +57,7 @@ fn test_set_item_by_id_populates_lines() {
 
 #[test]
 fn test_set_item_by_id_6948_contains_hearthstone_line() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetItemByID(6948)").unwrap();
 
@@ -76,7 +84,7 @@ fn test_set_item_by_id_6948_contains_hearthstone_line() {
 
 #[test]
 fn test_set_item_by_id_makes_tooltip_visible() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     let initially_visible: bool = env.eval("return GameTooltip:IsVisible()").unwrap();
     assert!(!initially_visible);
@@ -89,7 +97,7 @@ fn test_set_item_by_id_makes_tooltip_visible() {
 
 #[test]
 fn test_set_hyperlink_populates_lines() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     // Standard WoW hyperlink format
     env.exec(r#"GameTooltip:SetHyperlink("|Hitem:17193:0:0:0:0:0:0:0:0:0|h[Sulfuron Hammer]|h")"#)
@@ -106,7 +114,7 @@ fn test_set_hyperlink_populates_lines() {
 
 #[test]
 fn test_set_hyperlink_short_format() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec(r#"GameTooltip:SetHyperlink("item:17193")"#)
         .unwrap();
@@ -120,7 +128,7 @@ fn test_set_hyperlink_short_format() {
 
 #[test]
 fn test_set_hyperlink_spell_link_populates_spell_tooltip() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec(r#"GameTooltip:SetHyperlink(C_Spell.GetSpellLink(19750))"#)
         .unwrap();
@@ -144,7 +152,7 @@ fn test_set_hyperlink_spell_link_populates_spell_tooltip() {
 
 #[test]
 fn test_num_lines_returns_actual_count() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     let count = || -> i32 { env.eval("return GameTooltip:NumLines()").unwrap() };
     assert_eq!(count(), 0);
 
@@ -162,7 +170,7 @@ fn test_num_lines_returns_actual_count() {
 
 #[test]
 fn test_set_unit_aura_populates_lines() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     // Player has default buffs; buff 1 should exist
     let has_buff: bool = env
         .eval("return C_UnitAuras.GetAuraDataByIndex('player', 1, 'HELPFUL') ~= nil")
@@ -189,7 +197,7 @@ fn test_set_unit_aura_populates_lines() {
 
 #[test]
 fn test_set_unit_aura_colors_like_spell_tooltip() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     crate::common::load_color_globals(&env);
     // R81 Q4: remaining-time formula UNKNOWN; final display text is host input.
     let id = env.state().borrow().player.buffs[0].aura_instance_id;
@@ -244,7 +252,7 @@ fn test_set_unit_aura_colors_like_spell_tooltip() {
 
 #[test]
 fn test_set_unit_buff_populates_lines() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     env.exec(r#"GameTooltip:SetUnitBuff("player", 1)"#).unwrap();
     let count: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
     assert!(count > 0, "SetUnitBuff should populate tooltip lines");
@@ -252,7 +260,7 @@ fn test_set_unit_buff_populates_lines() {
 
 #[test]
 fn test_set_unit_aura_by_aura_instance_id_populates_lines() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     let aura_instance_id = {
         let state = env.state().borrow();
         state
@@ -277,7 +285,7 @@ fn test_set_unit_aura_by_aura_instance_id_populates_lines() {
 
 #[test]
 fn test_set_unit_debuff_by_aura_instance_id_does_not_show_helpful_buffs() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     let aura_instance_id = {
         let state = env.state().borrow();
         state
@@ -302,7 +310,7 @@ fn test_set_unit_debuff_by_aura_instance_id_does_not_show_helpful_buffs() {
 
 #[test]
 fn test_set_unit_buff_by_aura_instance_id_respects_unit() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     let aura_instance_id = {
         let state = env.state().borrow();
         state
@@ -327,7 +335,7 @@ fn test_set_unit_buff_by_aura_instance_id_respects_unit() {
 
 #[test]
 fn test_set_unit_aura_invalid_index_no_crash() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     env.exec(r#"GameTooltip:SetUnitAura("player", 999, "HELPFUL")"#)
         .unwrap();
     let count: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
@@ -336,7 +344,10 @@ fn test_set_unit_aura_invalid_index_no_crash() {
 
 #[test]
 fn test_set_unit_player_populates_tooltip() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
+    // Show hides a tooltip without an owner (clean room answer 343).
+    env.exec(r#"GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")"#)
+        .unwrap();
 
     let result: bool = env
         .eval(r#"return GameTooltip:SetUnit("player") == true"#)
@@ -361,12 +372,13 @@ fn test_set_unit_player_populates_tooltip() {
 
 #[test]
 fn test_set_unit_party_member_populates_tooltip_and_fires_event() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     env.exec("A_Admin.SetPartySize(1)").unwrap();
 
     let result: String = env
         .eval(
             r#"
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
             local eventCount = 0
             local eventName, eventUnit, eventGuid
             if GameTooltip:HasScript("OnTooltipSetUnit") then
@@ -415,7 +427,7 @@ fn test_set_unit_party_member_populates_tooltip_and_fires_event() {
 /// On Retail, PTR and Forever the getter returns no data, so the original setter hides the tooltip.
 #[test]
 fn test_set_unit_invalid_returns_false() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     let result: bool = env
         .eval(r#"return GameTooltip:SetUnit("nonexistent")"#)
         .unwrap();
@@ -443,7 +455,7 @@ const PARTY_RACE_LINES_LUA: &str = r#"
 
 #[test]
 fn test_party_unit_tooltips_print_member_race() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     env.exec("A_Admin.SetPartySize(4)").unwrap();
     env.exec(PARTY_RACE_LINES_LUA).unwrap();
 }
@@ -452,7 +464,7 @@ fn test_party_unit_tooltips_print_member_race() {
 
 #[test]
 fn test_set_spell_by_id_populates_lines() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     // Flash of Light (19750): has cast time (1.5s), description, and power cost
     env.exec("GameTooltip:SetSpellByID(19750)").unwrap();
@@ -470,27 +482,57 @@ fn test_set_spell_by_id_populates_lines() {
     assert_eq!(td.lines[0].left_text, expected_name);
 }
 
+/// The width of the widest row with a right text: both texts and the gap of 38.4 between them.
+fn widest_two_sided_row(env: &WowLuaEnv) -> f32 {
+    let width: f64 = env
+        .eval(
+            r#"
+            local widest = 0
+            for row = 1, GameTooltip:NumLines() do
+                local left = _G["GameTooltipTextLeft" .. row]
+                local right = _G["GameTooltipTextRight" .. row]
+                if right and right:IsShown() then -- Retail: a row can have no right text
+                    widest = math.max(widest, left:GetStringWidth() + right:GetStringWidth() + 38.4)
+                end
+            end
+            return widest
+            "#,
+        )
+        .unwrap();
+    width as f32
+}
+
 #[test]
 fn test_set_spell_by_id_uses_wrapped_description_for_tooltip_width() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetSpellByID(642)").unwrap();
     prepare_tooltip_layout(&env);
+    let two_sided = widest_two_sided_row(&env);
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let frame = state.widgets.get(gt_id).unwrap();
 
+    // The description row counts up to 230.4 (clean room answer 336); the lines that it
+    // breaks into can be shorter. A longer row that does not wrap sets the width instead: on
+    // Era that is "Instant cast" with its cooldown. The outer padding is 20.48. Wrath has its
+    // own rule.
+    let widths = if cfg!(feature = "client-wrath") {
+        240.0..f32::MAX
+    } else {
+        200.0..two_sided.max(230.4) + 20.48 + 0.1
+    };
     assert!(
-        frame.width >= 200.0,
-        "Divine Shield tooltip should not shrink to the short title width, got {}",
+        widths.contains(&frame.width),
+        "Divine Shield tooltip should have the width of its wrapped description, got {}",
         frame.width
     );
 }
 
 #[test]
 fn test_set_spell_by_id_colors_title_and_metadata_lines() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     crate::common::load_color_globals(&env);
     // R81 Q2: final helper outputs, not a cost or cast-time formula.
     {
@@ -536,7 +578,7 @@ fn test_set_spell_by_id_colors_title_and_metadata_lines() {
 
 #[test]
 fn test_set_spell_by_id_colors_cooldown_line() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(642)").unwrap();
     let highlight: (f32, f32, f32) = env
@@ -582,7 +624,7 @@ fn test_get_action_omits_unsupported_binding_line() {
 
 #[test]
 fn test_set_spell_by_id_shows_cast_time() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     // R81 Q2: final positive helper result is supplied, not computed from catalog.
     env.state()
@@ -610,7 +652,7 @@ fn test_set_spell_by_id_shows_cast_time() {
 
 #[test]
 fn test_set_spell_by_id_instant_cast() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetSpellByID(853)").unwrap();
 
@@ -639,7 +681,7 @@ fn test_set_spell_by_id_instant_cast() {
 )))]
 #[test]
 fn test_set_spell_by_id_replaces_damage_placeholders_in_description() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.exec("GameTooltip:SetSpellByID(31935)").unwrap();
     let attack_power: f64 = env.eval("return (UnitAttackPower('player'))").unwrap();
@@ -673,7 +715,7 @@ fn test_set_spell_by_id_replaces_damage_placeholders_in_description() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
 
     env.state().borrow_mut().player.health_max = 120_000;
     env.exec("GameTooltip:SetSpellByID(184662)").unwrap();
@@ -715,7 +757,7 @@ fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
 )))]
 #[test]
 fn test_set_spell_by_id_replaces_armor_placeholder_for_shield_of_the_righteous() {
-    let env = crate::common::env_with_tooltip_data();
+    let env = env_with_owned_tooltip();
     let armor: i32 = env
         .eval("local str = UnitStat('player', 1); return math.floor(str * 1.60 + 0.5)")
         .unwrap();

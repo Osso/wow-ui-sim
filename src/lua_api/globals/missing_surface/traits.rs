@@ -3,10 +3,12 @@ use crate::c_api::forever_talents::{currency_budget, legacy_tree};
 use crate::c_api::inspect_talents;
 use crate::lua_api::globals::hero_talents;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
-    create_table_with_capacity, frame_ref, table_set,
+    borrow_state, borrow_state_mut, create_string, create_table, create_table_with_capacity,
+    frame_ref, table_set,
 };
-use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners, run_script_entry};
+use crate::lua_api::script_helpers::{
+    get_dispatch_script, get_event_listeners, run_script_entry_reporting,
+};
 use crate::lua_api::talent_state;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::specializations;
@@ -46,12 +48,7 @@ fn fire_named_event_with_arg(state: &mut LuaState, event_name: &str, arg: Val) {
             continue;
         };
         let event_name_val = create_string(state, event_name);
-        let _ = run_script_entry(
-            state,
-            &handler,
-            &[frame, event_name_val, arg],
-            call_function_state,
-        );
+        run_script_entry_reporting(state, &handler, &[frame, event_name_val, arg]);
     }
 }
 

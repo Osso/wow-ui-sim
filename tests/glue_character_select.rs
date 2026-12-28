@@ -408,6 +408,28 @@ fn forever_name_reservation_blocks_original_character_select_consumer() {
 }
 
 #[test]
+#[cfg(not(feature = "client-wrath"))]
+fn the_trial_boost_status_exists_only_on_glue_screens() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    for (screen, expected) in [
+        (ScreenKind::Game, "nil"),
+        (ScreenKind::CharacterSelect, "false"),
+        (ScreenKind::Game, "nil"),
+    ] {
+        env.set_screen_mode(screen);
+        let status: String = env
+            .eval(
+                r#"
+                local query = C_CharacterServices.IsTrialBoostEnabled
+                return tostring(query and query())
+                "#,
+            )
+            .expect("read the trial boost status");
+        assert_eq!(status, expected);
+    }
+}
+
+#[test]
 #[cfg(feature = "client-wowforever")]
 fn forever_trial_boost_status_defaults_false_on_glue() {
     let env = WowLuaEnv::new().expect("create Lua environment");
@@ -815,6 +837,52 @@ fn free_promotional_upgrade_uses_shared_character_services() {
     assert_eq!(return_count, 1);
     assert!(!available);
     assert!(store_public_absent);
+}
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn seen_upgrade_popups_are_cvars_of_every_client() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r##"
+        local services = C_SharedCharacterServices
+        for name, cvar in pairs({
+            CharacterUpgradePopup = "seenCharacterUpgradePopup",
+            ExpansionTrialPopup = "seenExpansionTrialPopup",
+        }) do
+            local get, set = services["GetLastSeen" .. name], services["Set" .. name .. "Seen"]
+            assert(get() == 6, name)
+            assert(select("#", set(-3)) == 0)
+            assert(get() == -3 and tonumber(GetCVar(cvar)) == -3)
+            local ok, message = pcall(set, {})
+            assert(not ok and message:find("Usage: C_SharedCharacterServices.Set", 1, true))
+        end
+        assert(services.HasSeenFreePromotionalUpgradePopup() == false)
+        assert(select("#", services.SetPromotionalPopupSeen(true)) == 0)
+        assert(services.HasSeenFreePromotionalUpgradePopup() == true)
+        for _, value in ipairs({1, "true", {}}) do
+            assert(not pcall(services.SetPromotionalPopupSeen, value))
+        end
+        assert(not pcall(services.SetPromotionalPopupSeen))
+        assert(services.HasSeenFreePromotionalUpgradePopup() == true)
+        "##,
+    )
+    .unwrap();
+}
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn shop_and_trial_queries_have_no_result_without_a_purchase() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r##"
+        local services = C_SharedCharacterServices
+        assert(select("#", services.IsPurchaseIDPendingUpgrade(12)) == 0)
+        assert(select("#", services.IsPurchaseIDPendingUpgrade()) == 0)
+        assert(select("#", services.QueryClassTrialBoostResult()) == 0)
+        "##,
+    )
+    .unwrap();
 }
 
 #[test]

@@ -112,8 +112,10 @@ fn initialize_bootstrap_registry_and_secure_base(
         crate::lua_api::workarounds::register_secure_environment_base(lua)?;
         // The secure environment snapshots `_G`, so install the native table first.
         super::globals::real::bit_library::register_all(lua)?;
-        super::globals::real::math_extensions::register_retail_fast_random_alias(lua)?;
         crate::c_api::prepare_verified_string_library_copy(lua.state_mut())?;
+    }
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        super::globals::real::math_extensions::register_fast_random_alias(lua)?;
     }
     Ok(())
 }
@@ -547,7 +549,7 @@ mod tests {
     use crate::lua_api::env::WowLuaAppData;
     use crate::lua_api::state::SimState;
     use rilua::{Lua, LuaApi, LuaApiMut};
-    use std::cell::{Cell, RefCell};
+    use std::cell::RefCell;
     use std::rc::Rc;
 
     #[test]
@@ -561,16 +563,10 @@ mod tests {
     #[test]
     fn install_global_slots_from_env_skips_when_disabled() {
         let mut lua = Lua::new().expect("fresh rilua VM");
-        lua.state_mut().set_app_data(WowLuaAppData {
-            sim_state: Rc::new(RefCell::new(SimState::default())),
-            lua: None,
-            font_system: None,
-            host_input_depth: Cell::new(0),
-            on_update_cache_dirty: true,
-            hot_literals: None,
-            global_slots: None,
-            addon_modules: None,
-        });
+        lua.state_mut()
+            .set_app_data(WowLuaAppData::new(Rc::new(RefCell::new(
+                SimState::default(),
+            ))));
 
         install_global_slots_from_env(&mut lua, Some("1"));
 

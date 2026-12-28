@@ -95,7 +95,7 @@ fn find_required_signed_range_and_exact_error_reasons_preservation() {
         for _, method in ipairs(R88FindMethods) do
             local api = C_SpellBook[method[1]]
             local usage = R88FindUsage(method)
-            local prefix = "bad argument #1 to 'C_SpellBook." .. method[1] .. "' ("
+            local prefix = "bad argument #1 to '" .. method[1] .. "' ("
             local function rejects(expected, ...)
                 local ok, message = pcall(api, ...)
                 assert(not ok, method[1] .. ' must reject input')
@@ -147,7 +147,7 @@ fn find_authentic_secret_untainted_acceptance_and_tainted_rejection() {
             assert(debug.getstacktaint() == 'R88m4FindFixture')
             for _, method in ipairs(R88FindMethods) do
                 local ok, message = pcall(C_SpellBook[method[1]], R88SecretSpell)
-                local expected = "bad argument #1 to 'C_SpellBook." .. method[1] .. "' (" ..
+                local expected = "bad argument #1 to '" .. method[1] .. "' (" ..
                     R88FindUsage(method) .. '. Secret values are only allowed during untainted execution for this argument.)'
                 assert(not ok and type(message) == 'string' and message:find(expected, 1, true),
                     'tainted secret diagnostic: ' .. tostring(message))

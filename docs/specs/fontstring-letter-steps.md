@@ -1,0 +1,51 @@
+# FontString letter steps and natural width
+
+The step is the distance from one letter to the next. The steps decide `GetStringWidth`, the `GetWidth` of a FontString without a width, the line breaks, the drawn letters and the caret.
+
+Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 291 and 304) and **INFERRED** for the other clients, unless marked. `P` = whole pixels of the face, `upem` = font units per em ([line height](fontstring-smooth-scaling.md)).
+
+## What it must do
+
+- [ ] The advance of a letter is `A = trunc(advance in pixels) + 1`, with the advance in 1/64 pixel. A whole advance of 7 pixels is thus 8. `THICKOUTLINE` adds 1 more, `OUTLINE` nothing.
+- [ ] Only negative pairs of the `kern` table count: `K = A - floor(-kerning in pixels)`. A positive pair does nothing.
+- [ ] A changed `SetTextHeight` value keeps the loaded face and its `P`; an equal value does nothing (answer 288). `SetFont`, `SetFontObject` and (**INFERRED**) `SetFontHeight` load a face again, also at the height that the text already has.
+- [ ] Text in a size that is not the face size (after `SetTextHeight` or with smooth scaling) has the step `K * drawn size / P`. Drawing rounds each step to the nearest pixel; measuring multiplies the whole sum, with the outline and the end width, by `drawn size / P` once.
+- [ ] The last letter of a line takes `bitmap width + ceil(left bearing)`, and 2 pixels more with `OUTLINE`, 4 with `THICKOUTLINE`. The same 2 or 4 pixels stand before the first letter of a measured text. The bitmap and the bearing come from the outline in 1/64 pixel, scaled as FreeType does it: a 16.16 scale and one rounding (`W` of Morpheus at 45 pixels is 50 wide, not 51).
+- [ ] `GetStringWidth` is the width of the widest explicit line. Each later line also has the step from the last letter before it to its first letter, and only the first line has the room of the outline before it. Drawing and wrapping do not add this step. **INFERRED**: an empty line keeps the letter before it, and no step crosses an icon.
+- [ ] A line wraps only when it is wider than its region. The region is rounded up to a whole pixel of the face. The space at the break does not count.
+- [ ] A letter before an inline icon has the width of a last letter, and no pair crosses the icon. Drawing starts the text after an icon on a whole pixel; measuring and wrapping do not round it. A color code changes nothing.
+- [ ] A change of the effective scale or of the screen size measures the text again, because the steps are whole screen pixels. In a fixed width the number of lines can change, so an automatic height follows, and the anchors on it.
+- [ ] A white space without a picture ends a line with `floor((P + 3) / 4)` as its bitmap width. It is not trimmed: `n` spaces are `n - 1` steps and one end width, and an empty text is 0. Its advance comes from the font.
+- [ ] The letter before the caret has its step if a letter follows, else its end width.
+- [ ] A font that an addon brings after texts were measured is used by the next measurement.
+- [ ] Each CR LF, CR and `|n` is one line break, so a CR has no glyph and no width (VERIFIED, answer 378, c). `crates/sim-render/src/wow_markup.rs` makes the breaks when it removes the escapes.
+- [ ] INFERRED: a wrapped line that is not the last one is as wide as the sum of its steps.
+- [ ] INFERRED: centre and right justification use the same line width.
+- [ ] Glyphs are drawn without hinting (answer 213) and without ligatures (**INFERRED**: one glyph for each letter).
+
+## How it works
+
+`src/render/letter_steps.rs` holds the one function that shapes text, `WowFontSystem::shape_text`. It gives cosmic-text the difference between the native step and the font advance as the letter spacing of each letter. Measuring, drawing, wrapping and the caret read its lines. Text in pieces passes the first letter of the next piece as `after`.
+
+`src/render/known_faces.rs` remembers the face of each font family and style, so a text does not search the font database again. A new font clears it.
+
+`src/render/known_shapes.rs` keeps the shaped texts, because the login shapes the same few texts again and again. The key holds all arguments of `shape_text`: the text, the letter after it, the whole `TextFace` and the whole `ShapeLimits`. A new font clears it. It holds at most 2,048 texts and 64 KiB of text and forgets all of them when it is full. The buffers are shared: a caller that changes one, as the caret of an EditBox does, takes its own copy. The shape cache of the glyph atlas stays beside it: it holds the placed glyphs of drawn texts for one raster scale, not the shaped lines.
+
+In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+00A0 and U+3000 that exist are empty and have a left bearing of 0 (**VERIFIED** from `glyf` and `hmtx`).
+
+## Tests asserting this spec
+
+- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts, the caret and a font registered later. One test reads two game fonts; it returns early only without a WoW install.
+- `tests/fontstring_natural_width.rs`: the width that Lua reads, also after `SetTextHeight` and of two lines.
+- `tests/wrap_display_change.rs`: the automatic height of fixed-width text after a change of the parent scale and of the window.
+- `tests/inline_icon_width.rs`: icons in measured text, and a wide icon wraps it.
+- `crates/sim-gui/src/iced_app/issue89_render_tests.rs`: the overhanging pixels stay visible.
+
+## Known gaps
+
+- INFERRED: a letter without a picture that is no white space keeps its step at the end.
+- A letter that the font file does not have keeps the advance of the font that draws it.
+- Fixed-width text is not modelled, nor the `FILTER` flag: there the end width takes `left bearing * k` without rounding (answer 304).
+- A justified line with inline icons counts the space at its break.
+- After a changed `SetTextHeight` native draws the bitmaps of the old face at the new size; the simulator draws the outlines at the new size. The steps are the native ones; the letters are sharper.
+- UNKNOWN: whether the client cuts glyph ink at the FontString rect. The simulator cuts it.

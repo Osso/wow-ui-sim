@@ -39,7 +39,9 @@ pub(super) fn emit_simple_html(
         let bounds = block_bounds(frame.bounds, &block, scale);
         let start = renderer.batch.vertices.len();
         emit_block(&mut renderer, &block, bounds, presentation);
-        clip_text_sides(renderer.batch, start, bounds);
+        let justify_h = paint_style(&block.style, frame.eff_alpha).justify_h;
+        let sides = renderer.glyph_atlas.text_sides(bounds, justify_h, rule);
+        clip_text_sides(renderer.batch, start, sides);
     }
 }
 
@@ -127,9 +129,10 @@ fn icon_block_request<'a>(
     bounds: Rectangle,
     (scale, alpha, rule): (f32, f32, LineRule),
 ) -> InlineTextRequest<'a> {
+    let style = paint_style(&block.style, alpha);
     InlineTextRequest {
-        outline: paint_style(&block.style, alpha).outline,
-        alpha,
+        outline: style.outline,
+        alpha: style.color[3],
         indent: 0.0,
         ..block_inline_request(&block.style, runs, bounds, (scale, rule))
     }

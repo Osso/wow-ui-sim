@@ -150,10 +150,6 @@ impl<'a> LoaderEnv<'a> {
         self.exec_chunk(code, true)
     }
 
-    pub(crate) fn exec_with_result(&self, code: &str) -> Result<Vec<Val>> {
-        self.exec_generated(code, &[])
-    }
-
     pub fn exec_public(&self, code: &str) -> Result<()> {
         self.exec_chunk(code, false)
     }
@@ -205,15 +201,14 @@ impl<'a> LoaderEnv<'a> {
         })
     }
 
-    fn generated_values(state: &mut LuaState, args: &[GeneratedChunkArg]) -> Result<[Val; 4]> {
+    fn generated_values(state: &mut LuaState, args: &[GeneratedChunkArg]) -> Result<[Val; 7]> {
         let args = if args.is_empty() {
             Val::Nil
         } else {
             create_generated_args_table(state, args)?
         };
-        let [evaluate, accept, set_binding] =
-            super::globals::loader_script_bindings::xml_helper_values(state);
-        Ok([args, evaluate, accept, set_binding])
+        super::globals::loader_script_bindings::xml_chunk_arguments(state, args)
+            .map_err(|error| crate::Error::Other(error.to_string()))
     }
 
     pub fn exec_with_varargs(

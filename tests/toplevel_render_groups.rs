@@ -247,3 +247,78 @@ fn grouped_visibility_repairs_preserve_local_strata_and_complete_subtrees() {
         }
     }
 }
+
+/// The stock item link tooltip is toplevel, so its show raises it. Its background frame has its level
+/// (`useParentLevel`) and stays below the rows, which the tooltip slot draws.
+#[test]
+fn a_raised_toplevel_tooltip_draws_its_background_below_its_rows() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local tip = CreateFrame("GameTooltip", "RaisedTip", UIParent)
+        tip:SetToplevel(true)
+        tip:SetFrameStrata("TOOLTIP")
+        local slice = CreateFrame("Frame", nil, tip)
+        tip.NineSlice = slice
+        slice:SetFrameLevel(tip:GetFrameLevel())
+        slice:SetAllPoints()
+        slice:CreateTexture("RaisedTipCenter", "BACKGROUND"):SetAllPoints()
+        slice:CreateTexture("RaisedTipBorder", "BORDER"):SetAllPoints()
+        tip:SetOwner(UIParent, "ANCHOR_NONE")
+        tip:SetPoint("CENTER")
+        tip:AddLine("Row")
+        tip:Show()
+        assert(tip:IsVisible() and slice:GetFrameLevel() == tip:GetFrameLevel())
+        assert(tip:GetRaisedFrameLevel() > 0, "the show raises the tooltip")
+        "#,
+    )
+    .unwrap();
+
+    let mut state = env.state().borrow_mut();
+    state.ensure_layout_rects();
+    let bucket = state.get_strata_buckets().unwrap()[FrameStrata::Tooltip.as_index()].clone();
+    let place = |name: &str| {
+        let id = state.widgets.get_id_by_name(name).unwrap();
+        bucket.iter().position(|&drawn| drawn == id).unwrap()
+    };
+    assert!(place("RaisedTipCenter") < place("RaisedTipBorder"));
+    assert!(place("RaisedTipBorder") < place("RaisedTip"));
+}
+
+/// Only a tooltip draws text in its own slot. Another raised frame keeps its slot first, and its
+/// FontString stays above the center of a NineSlice child with the same level.
+#[test]
+fn a_raised_toplevel_frame_draws_its_text_above_its_nine_slice_center() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local panel = CreateFrame("Frame", "RaisedPanel", UIParent)
+        panel:SetToplevel(true)
+        panel:SetSize(120, 80)
+        panel:SetPoint("CENTER")
+        local slice = CreateFrame("Frame", nil, panel)
+        panel.NineSlice = slice
+        slice:SetFrameLevel(panel:GetFrameLevel())
+        slice:SetAllPoints()
+        slice:CreateTexture("RaisedPanelCenter", "BACKGROUND"):SetAllPoints()
+        local text = panel:CreateFontString("RaisedPanelText", "ARTWORK", "GameFontNormal")
+        text:SetPoint("CENTER")
+        text:SetText("Title")
+        panel:Hide()
+        panel:Show()
+        assert(slice:GetFrameLevel() == panel:GetFrameLevel())
+        assert(panel:GetRaisedFrameLevel() > 0, "the show raises the panel")
+        "#,
+    )
+    .unwrap();
+
+    let mut state = env.state().borrow_mut();
+    state.ensure_layout_rects();
+    let bucket = state.get_strata_buckets().unwrap()[FrameStrata::Medium.as_index()].clone();
+    let place = |name: &str| {
+        let id = state.widgets.get_id_by_name(name).unwrap();
+        bucket.iter().position(|&drawn| drawn == id).unwrap()
+    };
+    assert!(place("RaisedPanel") < place("RaisedPanelCenter"));
+    assert!(place("RaisedPanelCenter") < place("RaisedPanelText"));
+}

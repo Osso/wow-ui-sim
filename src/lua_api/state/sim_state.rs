@@ -240,6 +240,7 @@ pub struct SimState {
     pub pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState,
     pub(crate) pet_journal_search: crate::c_api::collection_name_search::CollectionNameSearch,
     pub anima_diversion: AnimaDiversionState,
+    #[cfg(modern_retail_api)]
     pub garrison_talents: GarrisonTalentState,
     pub monument: crate::c_api::c_trophy::MonumentState,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -374,7 +375,7 @@ pub struct SimState {
         feature = "client-anniversary"
     ))]
     pub classic_professions: crate::c_api::classic_professions::ClassicProfessionState,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     pub skill_info: crate::c_api::c_skill_info::SkillInfoState,
     pub who_routing: crate::c_api::who_routing::WhoRouting,
     /// `C_LFGListRoles` live and persisted solo roles.
@@ -1432,9 +1433,9 @@ pub struct SimState {
     /// Host-supplied LFG tooltip reward cache; empty and not ready by default.
     pub lfg_tooltip_rewards_ready: bool,
     pub lfg_tooltip_reward_groups: Vec<LfgTooltipRewardGroup>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(lfg_completion_api)]
     pub lfg_boot_proposal: Option<LfgBootProposal>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(lfg_completion_api)]
     pub(crate) lfg_completion: Option<crate::lua_api::globals::real::lfg_completion::Completion>,
     pub(crate) lfd_shortage_offers:
         HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
@@ -1587,6 +1588,8 @@ pub struct SimState {
     pub auction_browse_items: Vec<u32>,
     pub loot_method: LootMethodState,
     pub loot_history: LootHistoryState,
+    #[cfg(classic_client_api)]
+    pub(crate) classic_loot_history: crate::c_api::classic_loot_history::ClassicLootHistory,
     pub gossip: GossipState,
     pub torghast: TorghastState,
     pub titles: Vec<String>,
@@ -1844,6 +1847,7 @@ pub struct SimState {
     /// Currently selected superdistrict ID; native clear/start/reset value is zero.
     pub selected_super_district_id: i32,
     pub character_services: CharacterServicesState,
+    pub auth_challenge: crate::c_api::c_auth_challenge::AuthChallengeState,
     /// INFERRED GetTime-clock inputs for class-trial character consumers (R88en (native evidence pending)).
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) class_trial: crate::c_api::c_class_trial::ClassTrialState,

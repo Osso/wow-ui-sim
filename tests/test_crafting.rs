@@ -713,6 +713,26 @@ fn relearn_profession_round_trip() {
     );
 }
 
+/// `C_SkillInfo` reads the profession state; the stock paper doll and the unlearn
+/// dialog of PTR call it.
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[test]
+fn abandon_skill_removes_the_skill_line() {
+    env()
+        .exec(
+            r#"
+            local count = C_SkillInfo.GetNumSkillLines()
+            local info = C_SkillInfo.GetSkillLineInfoByID(164)
+            assert(info.skillID == 164 and info.isAbandonable and not info.isHeader)
+            assert(info.rank > 0 and info.maxRank >= info.rank)
+            C_SkillInfo.AbandonSkill(164)
+            assert(C_SkillInfo.GetSkillLineInfoByID(164) == nil)
+            assert(C_SkillInfo.GetNumSkillLines() == count - 1)
+            "#,
+        )
+        .unwrap();
+}
+
 #[cfg(trade_skill_ui_api)]
 #[test]
 fn abandon_skill_clears_selection_when_selected_unlearned() {

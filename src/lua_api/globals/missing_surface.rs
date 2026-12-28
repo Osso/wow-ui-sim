@@ -13,6 +13,7 @@ mod encounter_events;
 mod encounter_journal;
 mod encounter_warnings;
 pub(crate) mod friend_list;
+#[cfg(modern_retail_api)]
 mod garrison;
 mod gossip_info;
 mod heirloom;
@@ -296,6 +297,7 @@ fn register_world_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::ui_widget_manager::queries::register(state)?;
     c_api::ui_widget_manager::button_header::register(state)?;
     anima_diversion::register_anima_diversion_surface(state)?;
+    #[cfg(modern_retail_api)]
     garrison::register_garrison_talent_surface(state)?;
     Ok(())
 }

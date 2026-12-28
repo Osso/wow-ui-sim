@@ -3,10 +3,11 @@
 use crate::c_api::helpers::ensure_namespace;
 use crate::c_api::helpers::set_table_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaError, LuaResult, RustFn, Val, runtime_error};
 
 /// Host-supplied result of the native qualifying-promotion check.
 #[derive(Debug, Default, Clone)]
@@ -17,34 +18,48 @@ pub struct SharedCharacterServicesState {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // Forever keeps its temporary default; Wrath's store has no such query.
-    // Mists, Era and Anniversary: `StoreFrame_CheckForFree` in Blizzard_StoreUISecure.lua.
-    if matches!(ACTIVE, ClientProfile::WowForever | ClientProfile::Wrath) {
+    // Wrath has no such namespace.
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
-
+    let functions: [(&'static str, RustFn); 9] = [
+        ("GetLastSeenCharacterUpgradePopup", last_seen_upgrade),
+        ("GetLastSeenExpansionTrialPopup", last_seen_trial),
+        ("SetCharacterUpgradePopupSeen", set_seen_upgrade),
+        ("SetExpansionTrialPopupSeen", set_seen_trial),
+        ("HasFreePromotionalUpgrade", has_free_promotional_upgrade),
+        (
+            "HasSeenFreePromotionalUpgradePopup",
+            has_seen_free_promotional_upgrade_popup,
+        ),
+        ("SetPromotionalPopupSeen", set_promotional_popup_seen),
+        ("IsPurchaseIDPendingUpgrade", is_purchase_id_pending_upgrade),
+        ("QueryClassTrialBoostResult", query_class_trial_boost_result),
+    ];
     let namespace = ensure_namespace(state, "C_SharedCharacterServices")?;
-    if ACTIVE.uses_retail_model() {
-        register_retail(state, namespace)?;
+    for (name, function) in functions {
+        table_set_rust_fn_static(state, namespace, name, function)?;
     }
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "HasFreePromotionalUpgrade",
-        has_free_promotional_upgrade,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "HasSeenFreePromotionalUpgradePopup",
-        has_seen_free_promotional_upgrade_popup,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "SetPromotionalPopupSeen",
-        set_promotional_popup_seen,
-    )
+    if ACTIVE.uses_retail_model() {
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetUpgradeDistributions",
+            get_upgrade_distributions,
+        )?;
+    }
+    Ok(())
+}
+
+/// The native function compares its stored shop purchase with that of the last call and does not
+/// read its argument. The simulator has no shop purchase, so both are always equal: no result.
+fn is_purchase_id_pending_upgrade(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
+}
+
+/// The native function sends an empty request. The simulator has no server that answers it.
+fn query_class_trial_boost_result(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
 }
 
 // INFERRED: CharacterServices.lua:923–936 enumerates keys as boost types;
@@ -82,7 +97,7 @@ fn has_seen_free_promotional_upgrade_popup(state: &mut LuaState) -> LuaResult<u3
 
 fn set_promotional_popup_seen(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Bool(seen) = stack_val(state, 1) else {
-        return Err(rilua::runtime_error("seen must be a boolean"));
+        return Err(usage_error("SetPromotionalPopupSeen(seen)"));
     };
     borrow_state_mut(state)?.cvars.set(
         "seenAsiaCharacterUpgradePopup",
@@ -91,26 +106,12 @@ fn set_promotional_popup_seen(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn register_retail(
-    state: &mut LuaState,
-    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    for (name, function) in [
-        (
-            "GetUpgradeDistributions",
-            get_upgrade_distributions as rilua::RustFn,
-        ),
-        ("GetLastSeenCharacterUpgradePopup", last_seen_upgrade),
-        ("GetLastSeenExpansionTrialPopup", last_seen_trial),
-        ("SetCharacterUpgradePopupSeen", set_seen_upgrade),
-        ("SetExpansionTrialPopupSeen", set_seen_trial),
-    ] {
-        table_set_rust_fn_static(state, ns, name, function)?;
-    }
-    Ok(())
+fn usage_error(usage: &str) -> LuaError {
+    runtime_error(format!("Usage: C_SharedCharacterServices.{usage}"))
 }
 
-// VERIFIED R88h190 (Retail 70688): numeric expansion IDs and persistent CVar mappings.
+// VERIFIED on Mists, Forever and Retail (answer 345, part 5): expansion IDs in two CVars, without
+// a range check. INFERRED on Era and Anniversary.
 const UPGRADE_POPUP: &str = "seenCharacterUpgradePopup";
 const TRIAL_POPUP: &str = "seenExpansionTrialPopup";
 
@@ -119,14 +120,14 @@ fn read_seen(state: &mut LuaState, key: &str) -> LuaResult<u32> {
         .cvars
         .get(key)
         .and_then(|s| s.parse::<i32>().ok())
-        .ok_or_else(|| rilua::runtime_error("invalid popup expansion CVar"))?;
+        .ok_or_else(|| runtime_error("invalid popup expansion CVar"))?;
     state.push(Val::Num(f64::from(value)));
     Ok(1)
 }
 
-fn write_seen(state: &mut LuaState, key: &str) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let expansion = i32::from_stack(state, 1)?;
+fn write_seen(state: &mut LuaState, key: &str, usage: &str) -> LuaResult<u32> {
+    let expansion = coerce_number(state, stack_val(state, 1)).ok_or_else(|| usage_error(usage))?;
+    let expansion = expansion as i32;
     borrow_state_mut(state)?
         .cvars
         .set(key, &expansion.to_string());
@@ -142,9 +143,17 @@ fn last_seen_trial(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_seen_upgrade(state: &mut LuaState) -> LuaResult<u32> {
-    write_seen(state, UPGRADE_POPUP)
+    write_seen(
+        state,
+        UPGRADE_POPUP,
+        "SetCharacterUpgradePopupSeen(expansionID)",
+    )
 }
 
 fn set_seen_trial(state: &mut LuaState) -> LuaResult<u32> {
-    write_seen(state, TRIAL_POPUP)
+    write_seen(
+        state,
+        TRIAL_POPUP,
+        "SetExpansionTrialPopupSeen(expansionID)",
+    )
 }

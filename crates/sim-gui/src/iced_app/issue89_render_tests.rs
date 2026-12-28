@@ -2,6 +2,7 @@
 #![cfg(feature = "gui")]
 
 use super::quad_builders::build_texture_quads;
+use super::tooltip::{collect_tooltip_data, prepare_tooltip_layout};
 use super::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use iced::{Point, Rectangle, Size};
 use image::{Rgba, RgbaImage};
@@ -327,16 +328,18 @@ fn render_registry(
     let mut glyphs = GlyphAtlas::new();
     let buckets = {
         let mut state = env.state().borrow_mut();
-        state.ensure_layout_rects();
+        prepare_tooltip_layout(&mut state, &mut fonts.borrow_mut());
         let _ = state.get_strata_buckets();
         state.strata_buckets.as_ref().unwrap().clone()
     };
     let batch = {
         let state = env.state().borrow();
+        let tooltips = collect_tooltip_data(&state);
         let mut fonts = fonts.borrow_mut();
         build_quad_batch_for_registry(
             RegistryQuadBatchParams::new(&state.widgets, (width as f32, height as f32), &buckets)
                 .root_name(Some(root_name))
+                .tooltip_data(Some(&tooltips))
                 .text_ctx(Some((&mut fonts, &mut glyphs))),
         )
     };
@@ -444,4 +447,219 @@ fn issue89_wrap_modes_apply_per_axis() {
     assert_pixel(&image, 70, 10, BLUE, 0);
     assert_pixel(&image, 90, 10, BLUE, 0);
     assert_pixel(&image, 50, 110, YELLOW, 0);
+}
+
+/// A border wrap with both axes reversed mirrors the file inside its border.
+#[test]
+fn reversed_tex_coords_with_a_border_mirror_the_file() {
+    let mut fixture = Fixture::new();
+    let mut batch = QuadBatch::new();
+    let script = "Issue89Texture:SetTexture('Interface/AddOns/Issue89/quadrants.png', \
+                  'CLAMPTOWHITE', 'CLAMPTOWHITE'); \
+                  Issue89Texture:SetTexCoord(1.5, -0.5, 1.5, -0.5)";
+    fixture.append(&mut batch, script, bounds(0.0, 0.0, 128.0, 128.0));
+
+    let image = fixture.image(&batch, 128, 128);
+
+    // The file covers 32..96 px on each axis, its right and bottom half first.
+    for (x, y, colour) in [
+        (48, 48, CYAN),
+        (80, 48, YELLOW),
+        (48, 80, BLUE),
+        (80, 80, RED),
+        (16, 64, [255; 4]),
+        (112, 64, [255; 4]),
+        (64, 16, [255; 4]),
+        (64, 112, [255; 4]),
+    ] {
+        assert_pixel(&image, x, y, colour, 2);
+    }
+}
+
+const COLORED_TEXT_ROWS: &str = r#"
+    local root = CreateFrame("Frame", "ColorRoot", UIParent)
+    root:SetAllPoints(UIParent)
+    local label = root:CreateFontString(nil, "ARTWORK")
+    local button = CreateFrame("Button", nil, root)
+    button:SetText("H")
+    local edit = CreateFrame("EditBox", nil, root)
+    edit:SetAutoFocus(false)
+    ColorRows = { label, button, edit }
+    for index, row in ipairs(ColorRows) do
+        row:SetSize(180, 40)
+        row:SetPoint("TOPLEFT", root, "TOPLEFT", 10, 40 - index * 40)
+        local text = row == button and button:GetFontString() or row
+        text:SetFont("Fonts\\FRIZQT__.TTF", 30, "")
+        text:SetShadowOffset(0, 0)
+        text:SetTextColor(0, 0, 1)
+        row:SetText("|cffff0000H|r H")
+    end
+"#;
+
+/// The columns of the pixels that `matches` in row `row` of `COLORED_TEXT_ROWS`.
+fn columns(image: &RgbaImage, row: u32, matches: fn([u8; 4]) -> bool) -> Vec<u32> {
+    (0..image.width())
+        .filter(|&x| (row * 40..row * 40 + 40).any(|y| matches(image.get_pixel(x, y).0)))
+        .collect()
+}
+
+#[test]
+fn a_leading_color_escape_paints_only_its_own_letters() {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(200.0, 120.0);
+    let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
+    env.set_font_system(Rc::clone(&fonts));
+    env.exec(COLORED_TEXT_ROWS).unwrap();
+    let render = || {
+        env.fire_on_update(0.016).unwrap();
+        let mut textures = TextureManager::new();
+        render_registry(&env, &fonts, "ColorRoot", 200, 120, &mut textures)
+    };
+    let red = |[r, _, b, _]: [u8; 4]| r > 128 && b < 64;
+    let blue = |[r, _, b, _]: [u8; 4]| b > 128 && r < 64;
+    let image = render();
+    for row in 0..3 {
+        let (red, blue) = (columns(&image, row, red), columns(&image, row, blue));
+        assert!(
+            !red.is_empty() && !blue.is_empty(),
+            "row {row}: {red:?} {blue:?}"
+        );
+        assert!(red[red.len() - 1] < blue[0], "row {row}: {red:?} {blue:?}");
+    }
+    env.exec(r#"for _, row in ipairs(ColorRows) do row:SetText("H H") end"#)
+        .unwrap();
+    let image = render();
+    for row in 0..3 {
+        assert!(columns(&image, row, red).is_empty(), "row {row}");
+        assert!(!columns(&image, row, blue).is_empty(), "row {row}");
+    }
+}
+
+struct RowFixture {
+    env: WowLuaEnv,
+    fonts: Rc<RefCell<WowFontSystem>>,
+}
+
+impl RowFixture {
+    /// A shown tooltip with the row that `add_row` adds.
+    fn new(add_row: &str) -> Self {
+        let env = WowLuaEnv::new().unwrap();
+        env.set_screen_size(300.0, 60.0);
+        let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
+        env.set_font_system(Rc::clone(&fonts));
+        env.exec(&format!(
+            r#"
+            local tip = CreateFrame("GameTooltip", "RowTip", UIParent)
+            tip:SetOwner(UIParent, "ANCHOR_NONE")
+            tip:SetPoint("TOPLEFT")
+            tip:{add_row}
+            tip:Show()
+            "#
+        ))
+        .unwrap();
+        Self { env, fonts }
+    }
+
+    /// The columns of the red, green and blue pixels after `script`.
+    fn columns_after(&self, script: &str) -> [Vec<u32>; 3] {
+        self.env.exec(script).unwrap();
+        self.env.fire_on_update(0.016).unwrap();
+        let mut textures = TextureManager::new();
+        let image = render_registry(&self.env, &self.fonts, "RowTip", 300, 60, &mut textures);
+        [0, 1, 2].map(|channel| {
+            let strong =
+                |pixel: [u8; 4]| (0..3).all(|other| (pixel[other] > 128) == (other == channel));
+            (0..image.width())
+                .filter(|&x| (0..image.height()).any(|y| strong(image.get_pixel(x, y).0)))
+                .collect()
+        })
+    }
+}
+
+#[test]
+fn set_text_color_on_a_tooltip_row_colors_its_letters() {
+    let tip = RowFixture::new(r#"AddLine("HH", 1, 0, 0)"#);
+    let [red, _, blue] = tip.columns_after("");
+    assert!(!red.is_empty() && blue.is_empty(), "{red:?} {blue:?}");
+    let [red, _, blue] = tip.columns_after("RowTipTextLeft1:SetTextColor(0, 0, 1)");
+    assert!(red.is_empty() && !blue.is_empty(), "{red:?} {blue:?}");
+}
+
+#[test]
+fn set_text_color_on_a_tooltip_row_keeps_the_color_of_an_escape() {
+    let tip = RowFixture::new(r#"AddLine("|cff00ff00H|r H", 1, 0, 0)"#);
+    let [red, green, blue] = tip.columns_after("RowTipTextLeft1:SetTextColor(0, 0, 1)");
+    assert!(red.is_empty(), "{red:?}");
+    assert!(!green.is_empty() && !blue.is_empty(), "{green:?} {blue:?}");
+    assert!(green[green.len() - 1] < blue[0], "{green:?} {blue:?}");
+}
+
+#[test]
+fn set_text_on_a_tooltip_row_changes_its_letters() {
+    let tip = RowFixture::new(r#"AddLine("HHHHHH", 1, 0, 0)"#);
+    let [long, ..] = tip.columns_after("");
+    let [short, ..] = tip.columns_after(r#"RowTipTextLeft1:SetText("H")"#);
+    assert!(!short.is_empty(), "the row keeps its color");
+    assert!(short[short.len() - 1] < long[long.len() - 1]);
+}
+
+#[test]
+fn the_right_column_of_a_tooltip_shows_the_text_and_color_of_its_font_string() {
+    let tip = RowFixture::new(r#"AddDoubleLine("HH", "HHHH", 1, 0, 0, 1, 0, 0)"#);
+    let [red, _, long] = tip.columns_after("RowTipTextRight1:SetTextColor(0, 0, 1)");
+    assert!(!red.is_empty() && !long.is_empty(), "{red:?} {long:?}");
+    assert!(red[red.len() - 1] < long[0], "{red:?} {long:?}");
+    let [_, _, short] = tip.columns_after(r#"RowTipTextRight1:SetText("H")"#);
+    assert!(!short.is_empty() && short.len() < long.len());
+}
+
+#[test]
+fn a_tooltip_row_that_lua_hides_has_no_letters() {
+    let tip = RowFixture::new(r#"AddDoubleLine("HH", "HH", 1, 0, 0, 0, 0, 1)"#);
+    // A hidden left text counts neither for the width nor for the height of the tooltip. The
+    // minimum keeps the right text at its place, the padding keeps the background behind it.
+    let [red, _, blue] =
+        tip.columns_after("RowTip:SetMinimumWidth(100) RowTip:SetPadding(0, 40) RowTip:Show()");
+    assert!(!red.is_empty() && !blue.is_empty(), "{red:?} {blue:?}");
+    let [red, _, alone] = tip.columns_after("RowTipTextLeft1:Hide()");
+    assert!(red.is_empty(), "{red:?}");
+    assert_eq!(alone, blue, "the right text is not cut");
+    let [_, _, blue] = tip.columns_after("RowTipTextRight1:Hide()");
+    assert!(blue.is_empty(), "{blue:?}");
+}
+
+/// VERIFIED (clean room answer 334, item 5): an icon takes the alpha of the text color, not its RGB.
+#[test]
+fn an_icon_in_text_takes_only_the_alpha_of_the_text_color() {
+    let mut fixture = Fixture::new();
+    fixture.env.set_screen_size(100.0, 60.0);
+    let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
+    fixture.env.set_font_system(Rc::clone(&fonts));
+    fixture
+        .env
+        .exec(
+            r#"
+            local root = CreateFrame("Frame", "IconRoot", UIParent)
+            root:SetAllPoints(UIParent)
+            IconText = root:CreateFontString()
+            IconText:SetFont("Fonts\\FRIZQT__.TTF", 20, "")
+            IconText:SetPoint("TOPLEFT")
+            IconText:SetText("|cff00ff00|TInterface/AddOns/Issue89/neighbour0.png:32|t|r")
+            "#,
+        )
+        .unwrap();
+    for (color, shown) in [("0, 0, 1, 1", true), ("1, 1, 1, 0", false)] {
+        let script = format!("IconText:SetTextColor({color})");
+        fixture.env.exec(&script).unwrap();
+        let image = render_registry(
+            &fixture.env,
+            &fonts,
+            "IconRoot",
+            100,
+            60,
+            &mut fixture.textures,
+        );
+        let magenta = |pixel: &Rgba<u8>| pixel.0[0] > 200 && pixel.0[1] < 50 && pixel.0[2] > 200;
+        assert_eq!(image.pixels().any(magenta), shown, "{color}");
+    }
 }

@@ -124,13 +124,14 @@ fn invalid_identifier_representations_are_rejected() {
         RejectMaxApplications(nil)
         RejectMaxApplications({})
         RejectMaxApplications(true)
-        RejectMaxApplications(-1)
-        RejectMaxApplications(101.5)
-        RejectMaxApplications(0/0)
         AssertMaxApplications(101, 7, false)
+        AssertMaxApplications(101.5, 7, false)
+        for _, id in ipairs({-1, 4294967296 + 101, 0/0}) do
+            AssertMaxApplications(id, 0, false)
+        end
         "#,
     )
-    .expect("strict public representations, then ordinary recovery");
+    .expect("other types are errors; numbers truncate (clean room answer 347, part 3)");
 }
 
 #[test]

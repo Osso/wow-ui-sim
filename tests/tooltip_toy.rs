@@ -43,7 +43,8 @@ fn toy_catalog_identity_is_consistent_across_toy_box_and_tooltip() {
         "#,
     )
     .unwrap();
-    env.exec("GameTooltip:SetToyByItemID(10645)").unwrap();
+    env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE'); GameTooltip:SetToyByItemID(10645)")
+        .unwrap();
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     assert_eq!(state.tooltips[&id].lines[0].left_text, "Gnomish Death Ray");
@@ -52,7 +53,8 @@ fn toy_catalog_identity_is_consistent_across_toy_box_and_tooltip() {
 #[test]
 fn game_tooltip_set_toy_by_item_id_populates_item_lines() {
     let env = env();
-    env.exec("GameTooltip:SetToyByItemID(18660)").unwrap();
+    env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE'); GameTooltip:SetToyByItemID(18660)")
+        .unwrap();
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();

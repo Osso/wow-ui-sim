@@ -11,6 +11,7 @@ use timing::{
 };
 
 use super::shared::{animation_group_id_for_frame, opt_string, val_to_bool, val_to_f64};
+use crate::c_api::number_argument::{NumberKind, checked_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
@@ -19,9 +20,10 @@ use crate::lua_api::frame::methods::secret_origin::{require_readable, require_ti
 use crate::lua_api::globals::lua_duration_object::{
     duration_has_secret_values, is_duration_object, read_cooldown_widget_timing,
 };
+use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, usage_error};
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, call_function_state_multi,
-    frame_id_from_stack, frame_ref, sync_child_to_rilua, table_get,
+    borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
+    frame_ref, sync_child_to_rilua, table_get,
 };
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn};
 use rilua::vm::gc::arena::GcRef;
@@ -32,6 +34,9 @@ use rilua::{LuaResult, Val};
 // R88h198: these native setters show an active timer and hide the child on Clear. Wrath shows and
 // hides the widget in Lua. See `docs/specs/toy-cooldown-visibility.md`.
 const UPDATE_COOLDOWN_VISIBILITY: bool = !matches!(ACTIVE, ClientProfile::Wrath);
+
+const SET_COOLDOWN_USAGE: &str = "Usage: self:SetCooldown(start, duration [, modRate])";
+const SET_COOLDOWN_UNIX_USAGE: &str = "Usage: self:SetCooldownUNIX(start, duration [, modRate])";
 
 #[cfg(feature = "retail-12-0-5")]
 const FORMATTER_ROOTS: &str = "__cooldown_countdown_formatter_roots";
@@ -148,11 +153,46 @@ fn ensure_countdown_font_string(state: &mut LuaState, parent_id: u64) -> Option<
     Some(child_id)
 }
 
-/// A time or a rate of a cooldown. The client does not store NaN, infinity or
+/// The start or the duration of `SetCooldown`: every bad value gives the usage alone (answer 350).
+fn read_cooldown_seconds(state: &LuaState, index: i32) -> LuaResult<f64> {
+    let value = read_input(state, index)?;
+    coerce_number(state, value)
+        .filter(|seconds| seconds.is_finite())
+        .map(keep_low_milliseconds)
+        .ok_or_else(|| usage_error(state, index, SET_COOLDOWN_USAGE))
+}
+
+/// The client keeps only the low 32 bits of the milliseconds (answer 350). INFERRED: they are
+/// unsigned, and a number outside 64 bits gives 0.
+fn keep_low_milliseconds(seconds: f64) -> f64 {
+    let milliseconds = (seconds * 1000.0).trunc();
+    if (f64::from(i32::MIN)..=f64::from(u32::MAX)).contains(&milliseconds) {
+        return seconds;
+    }
+    if milliseconds.abs() >= -(i64::MIN as f64) {
+        return 0.0;
+    }
+    f64::from(milliseconds as i64 as u32) / 1000.0
+}
+
+/// Argument 4 of `SetCooldown` and `SetCooldownUNIX`; nil is 1.
+fn read_mod_rate(state: &LuaState, usage: &str) -> LuaResult<f64> {
+    if stack_val(state, 4).is_nil() {
+        return Ok(1.0);
+    }
+    read_checked(state, 4, NumberKind::Float, usage)
+}
+
+fn read_checked(state: &LuaState, index: i32, kind: NumberKind, usage: &str) -> LuaResult<f64> {
+    checked_number(state, read_input(state, index)?, kind, usage)
+        .map_err(|reason| usage_error(state, index, &reason))
+}
+
+/// A time or a rate of the other setters. The client does not store NaN, infinity or
 /// a value outside the 32-bit float range (answer 221). That it raises an error
 /// is INFERRED; its text is UNKNOWN.
 fn read_cooldown_number(state: &LuaState, index: i32) -> LuaResult<f64> {
-    let value = read_number(state, index)?;
+    let value = val_to_f64(read_input(state, index)?);
     if !value.is_finite() {
         return Err(rilua::runtime_error("must be a finite number"));
     }
@@ -162,11 +202,11 @@ fn read_cooldown_number(state: &LuaState, index: i32) -> LuaResult<f64> {
     Ok(value)
 }
 
-fn read_number(state: &LuaState, index: i32) -> LuaResult<f64> {
+fn read_input(state: &LuaState, index: i32) -> LuaResult<Val> {
     let input = stack_val(state, index);
     #[cfg(feature = "retail-12-0-5")]
     let input = rilua::table_security::unwrap_secret(state, input)?;
-    Ok(val_to_f64(input))
+    Ok(input)
 }
 
 fn cooldown_inputs_are_secret(state: &LuaState, indices: std::ops::RangeInclusive<i32>) -> bool {
@@ -186,9 +226,9 @@ pub(super) fn set_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn apply_cooldown(state: &mut LuaState, id: u64) -> LuaResult<u32> {
-    let start = read_cooldown_number(state, 2)?;
-    let duration = read_cooldown_number(state, 3)?;
-    let mod_rate = read_cooldown_number(state, 4)?;
+    let start = read_cooldown_seconds(state, 2)?;
+    let duration = read_cooldown_seconds(state, 3)?;
+    let mod_rate = read_mod_rate(state, SET_COOLDOWN_USAGE)?;
     let secret = cooldown_inputs_are_secret(state, 2..=4);
     let timing = Timing {
         start,
@@ -203,13 +243,7 @@ fn apply_cooldown(state: &mut LuaState, id: u64) -> LuaResult<u32> {
 
 /// A `SetCooldownUNIX` time: whole seconds in the unsigned 32-bit range.
 fn read_unix_seconds(state: &LuaState, index: i32) -> LuaResult<f64> {
-    let value = read_number(state, index)?;
-    if !(0.0..=f64::from(u32::MAX)).contains(&value) {
-        return Err(rilua::runtime_error(
-            "outside of expected range 0 to 4294967295",
-        ));
-    }
-    Ok(value.trunc())
+    read_checked(state, index, NumberKind::Uint32, SET_COOLDOWN_UNIX_USAGE).map(f64::trunc)
 }
 
 pub(super) fn set_cooldown_unix(state: &mut LuaState) -> LuaResult<u32> {
@@ -220,7 +254,7 @@ pub(super) fn set_cooldown_unix(state: &mut LuaState) -> LuaResult<u32> {
     }
     let start = read_unix_seconds(state, 2)?;
     let duration = read_unix_seconds(state, 3)?;
-    let mod_rate = read_cooldown_number(state, 4)?;
+    let mod_rate = read_mod_rate(state, SET_COOLDOWN_UNIX_USAGE)?;
     let timing = Timing {
         start,
         duration,
@@ -657,7 +691,7 @@ pub(super) fn set_countdown_font(state: &mut LuaState) -> LuaResult<u32> {
             child.font = Some(font_path.unwrap_or(font_name));
             child.clear_string_height();
             if let Some(height) = font_height {
-                child.font_size = height as f32;
+                child.load_font_size(height as f32);
             }
         }
     }
@@ -817,36 +851,32 @@ pub(super) fn set_edge_color(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn vector2_from_stack(state: &mut LuaState, index: i32) -> Option<(f32, f32)> {
+const SET_TEX_COORD_RANGE_USAGE: &str = "Usage: self:SetTexCoordRange(low, high)";
+
+/// The client reads only the fields `x` and `y` of a table, and an error of an `__index` goes to
+/// the caller (answer 384). The text for another type is INFERRED.
+fn vector2_from_stack(state: &mut LuaState, index: i32) -> LuaResult<Option<(f32, f32)>> {
     let vector = stack_val(state, index);
-    vector2_from_xy_fields(state, vector).or_else(|| vector2_from_get_xy(state, vector))
+    if !matches!(vector, Val::Table(_)) {
+        return Err(usage_error(state, index, SET_TEX_COORD_RANGE_USAGE));
+    }
+    let x = vector_field(state, vector, "x")?;
+    let y = vector_field(state, vector, "y")?;
+    Ok(x.zip(y))
 }
 
-fn vector2_from_xy_fields(state: &mut LuaState, vector: Val) -> Option<(f32, f32)> {
-    let Val::Num(x) = table_get(state, vector, "x") else {
-        return None;
-    };
-    let Val::Num(y) = table_get(state, vector, "y") else {
-        return None;
-    };
-    Some((x as f32, y as f32))
-}
-
-fn vector2_from_get_xy(state: &mut LuaState, vector: Val) -> Option<(f32, f32)> {
-    let get_xy = table_get(state, vector, "GetXY");
-    let values = call_function_state_multi(state, get_xy, &[vector]).ok()?;
-    let [Val::Num(x), Val::Num(y), ..] = values.as_slice() else {
-        return None;
-    };
-    Some((*x as f32, *y as f32))
+fn vector_field(state: &mut LuaState, vector: Val, name: &str) -> LuaResult<Option<f32>> {
+    let key = create_string(state, name);
+    let value = state.gettable(vector, key)?;
+    Ok(coerce_number(state, value).map(|number| number as f32))
 }
 
 pub(super) fn set_tex_coord_range(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let Some((low_x, low_y)) = vector2_from_stack(state, 2) else {
+    let Some((low_x, low_y)) = vector2_from_stack(state, 2)? else {
         return Ok(0);
     };
-    let Some((high_x, high_y)) = vector2_from_stack(state, 3) else {
+    let Some((high_x, high_y)) = vector2_from_stack(state, 3)? else {
         return Ok(0);
     };
     let mut sim = borrow_state_mut(state)?;

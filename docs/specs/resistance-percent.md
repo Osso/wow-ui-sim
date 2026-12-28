@@ -2,7 +2,7 @@
 
 `ResistancePercent(resistance, casterLevel)` returns the percentage of damage that a resistance blocks against a caster of that level. Retail, PTR, Forever, Mists, Era and Anniversary have it. Wrath does not.
 
-VERIFIED for Mists and Retail (clean-room answer 215; that the Retail code is this global is INFERRED). INFERRED for PTR, Forever, Era and Anniversary.
+VERIFIED for Mists and Retail (clean-room answers 215 and 348; that the Retail code is this global is INFERRED). INFERRED for PTR, Forever, Era and Anniversary.
 
 ## What it must do
 
@@ -21,9 +21,9 @@ VERIFIED for Mists and Retail (clean-room answer 215; that the Retail code is th
 
 ## Errors on Retail, PTR and Forever
 
+The texts are those of `number-argument-errors.md`: the resistance is a float and the level is an int32.
+
 - [ ] A missing argument raises `Usage: local result = ResistancePercent(resistance, casterLevel)`.
-- [ ] A NaN or infinite value adds ` - must be a finite number`.
-- [ ] A non-numeric value, or a value outside float or int32, adds ` - outside of expected range ...`. The range numbers are INFERRED.
 - [ ] A secret argument needs an untainted caller.
 
 ## Known gaps

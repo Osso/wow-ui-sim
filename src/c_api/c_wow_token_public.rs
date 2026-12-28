@@ -16,17 +16,24 @@
 //! - `UpdateMarketPrice()` → fires `TOKEN_MARKET_PRICE_UPDATED(Success)`
 //! - `IsAuctionableWowToken(itemID)` → `true` for the canonical token
 //!   item id (122270), `false` otherwise and for nil
+//! - `IsConsumableWowToken(item)` → `true` for item 122284 only
 
 use crate::c_api::ensure_namespace;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 /// Canonical WoW Token item id. `IsAuctionableWowToken` returns true
 /// only for this id; everything else is treated as a non-token.
 const WOW_TOKEN_ITEM_ID: i32 = 122270;
+
+/// The token in the bag of its buyer. VERIFIED on Mists, Retail and Forever (answer 345,
+/// part 7b); INFERRED on the other clients.
+const CONSUMABLE_TOKEN_ITEM_ID: f64 = 122_284.0;
 
 /// `Enum.LE_TOKEN_RESULT_TYPE.LE_TOKEN_RESULT_SUCCESS`. The token
 /// panel only branches on success vs. non-zero, so we always emit
@@ -69,10 +76,26 @@ const WOW_TOKEN_PUBLIC_METHODS: &[(&str, WowTokenPublicMethod)] = &[
     ),
 ];
 
+/// A number or a numeric string; all else, a link or a name too, is no token.
+fn is_consumable_token(state: &mut LuaState) -> LuaResult<u32> {
+    let item = coerce_number(state, stack_val(state, 1));
+    state.push(Val::Bool(item == Some(CONSUMABLE_TOKEN_ITEM_ID)));
+    Ok(1)
+}
+
 pub fn register_c_wow_token_public(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_WowTokenPublic")?;
     for &(name, func) in WOW_TOKEN_PUBLIC_METHODS {
         table_set_rust_fn_static(state, table_ref, name, func)?;
+    }
+    // wowless lists no such name for Wrath.
+    if ACTIVE != ClientProfile::Wrath {
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "IsConsumableWowToken",
+            is_consumable_token,
+        )?;
     }
     Ok(())
 }

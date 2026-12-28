@@ -15,6 +15,8 @@ mod spell_api;
 mod table_library;
 mod table_util;
 
+pub(crate) use spell_api::unit_health_values;
+
 use crate::lua_api::methods::call_function_state_multi;
 use crate::lua_api::script_helpers::{
     call_error_handler_raw_state, call_error_handler_state, call_reporting_before_unwind,

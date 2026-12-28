@@ -11,7 +11,7 @@ Cached retail `SpellDocumentation.lua` lines 461–475 declare nonnil `spellID: 
 - [ ] Resolve public arguments through the shared [spell identifier resolver](spell-identifier-resolver.md). Retail125/PTR numeric secrets use the [bounded selector extension](secret-selector-count-usability.md), not shared-reader widening.
 - [x] Return exactly one number: the explicit `spell_max_cumulative_aura_applications` entry for the resolved spell, read live, independent of any currently applied aura stacks.
 - [x] Return one zero for an undeclared spell or an unseeded string. Inferred miss policy; the map is empty by default and per environment.
-- [x] Reject missing, nil, non-string/non-number, negative, fractional and non-finite identifiers. Inferred representation policy.
+- [x] Reject missing, nil and non-string/non-number identifiers. Numbers follow the [spell identifier resolver](spell-identifier-resolver.md).
 
 ### Output restriction — row 316
 

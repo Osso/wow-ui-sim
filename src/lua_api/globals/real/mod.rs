@@ -249,7 +249,7 @@ pub(crate) mod lfd_deserter;
 pub mod lfd_lock_requests;
 pub(crate) mod lfd_role_restrictions;
 pub(crate) mod lfd_role_shortage;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(lfg_completion_api)]
 pub(crate) mod lfg_completion;
 pub mod lfg_ready_check;
 pub mod lfg_role_check;
@@ -378,13 +378,14 @@ pub mod spell_flyout_legacy;
 pub(crate) mod spell_intro;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
-pub(super) mod stdlib_arguments;
+pub(crate) mod stdlib_arguments;
 #[cfg(modern_retail_api)]
 pub mod string_extensions;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod system_events;
 pub mod table_extensions;
 pub mod table_freeze;
+pub mod table_remove_multi;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod talent_wipe;
 #[cfg(any(

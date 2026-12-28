@@ -8,7 +8,6 @@
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
-use crate::lua_api::frame::propagate_strata_level_pub;
 use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
@@ -33,15 +32,7 @@ fn adjust_frame_level(state: &mut LuaState, delta: i32, action: &str) -> LuaResu
     let Some(current_level) = sim.widgets.get(id).map(|frame| frame.frame_level) else {
         return Ok(0);
     };
-    let next_level = current_level.saturating_add(delta);
-    if next_level == current_level {
-        return Ok(0);
-    }
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.frame_level = next_level;
-    }
-    propagate_strata_level_pub(&mut sim.widgets, id, next_level - current_level);
-    sim.invalidate_strata_buckets();
+    sim.request_frame_level(id, current_level.saturating_add(delta));
     Ok(0)
 }
 

@@ -4,13 +4,13 @@ use std::collections::hash_map::Entry;
 use iced::Rectangle;
 
 use super::{
-    CachedLayoutRun, GlyphAtlas, GlyphCacheEmitRequest, ShapeCacheEntry, TextShapeRequest,
-    emit_glyphs_from_cache, extract_layout_runs, shape_cache_hash, shape_text_to_runs,
-    shaped_text_total_height,
+    CachedLayoutRun, GlyphAtlas, GlyphCacheEmitRequest, PixelGrid, ShapeCacheEntry,
+    TextShapeRequest, emit_glyphs_from_cache, extract_layout_runs, shape_cache_hash,
+    shape_text_to_runs, shaped_text_total_height,
 };
-use crate::render::font::{LineRule, WowFontSystem, line_height, line_metrics};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height, line_metrics};
 use crate::render::shader::QuadBatch;
-use crate::widget::TextJustify;
+use crate::widget::{TextJustify, TextOutline};
 
 /// Emit text quads into a QuadBatch.
 ///
@@ -47,14 +47,15 @@ pub(super) fn emit_colored_text_quads(
         return;
     };
     let bounds = request.shape.bounds;
+    let grid = glyph_atlas.pixel_grid(request.shape.rule);
     let shape = TextLayoutCacheRequest {
         text: &stripped,
         ..request.shape
     };
-    let layout = cached_text_layout(glyph_atlas, font_system, shape);
+    let layout = cached_text_layout(glyph_atlas, font_system, (shape, request.style.outline));
     let pass = TextPassContext {
         glyph_tex_index,
-        ..styled_text_pass(bounds, &layout, &request.style, glyph_atlas.raster_scale)
+        ..styled_text_pass(bounds, &layout, &request.style, grid)
     };
     paint_styled_text(
         batch,
@@ -75,6 +76,7 @@ pub struct StyledTextRequest<'a> {
 pub struct TextStyle {
     pub color: [f32; 4],
     pub shadow: Option<[f32; 4]>,
+    /// The numbers of `SetShadowOffset`, y pointing up.
     pub shadow_offset: (f32, f32),
     pub outline: crate::widget::TextOutline,
     pub justify_h: TextJustify,
@@ -89,13 +91,15 @@ pub fn emit_styled_text_quads(
     request: StyledTextRequest<'_>,
 ) {
     let bounds = request.shape.bounds;
+    let grid = glyph_atlas.pixel_grid(request.shape.rule);
     let (shape, style) = (request.shape, request.style);
+    let shape = (shape, style.outline);
     let Some((layout, colors)) =
         laid_out_styled_text(glyph_atlas, font_system, shape, request.pre_stripped)
     else {
         return;
     };
-    let pass = styled_text_pass(bounds, &layout, &style, glyph_atlas.raster_scale);
+    let pass = styled_text_pass(bounds, &layout, &style, grid);
     paint_styled_text(batch, glyph_atlas, font_system, &pass, &style, &colors);
 }
 
@@ -104,13 +108,13 @@ pub fn emit_styled_text_quads(
 pub(super) fn laid_out_styled_text(
     glyph_atlas: &mut GlyphAtlas,
     font_system: &mut WowFontSystem,
-    shape: TextLayoutCacheRequest<'_>,
+    (shape, outline): (TextLayoutCacheRequest<'_>, TextOutline),
     pre_stripped: Option<&str>,
 ) -> Option<(
     CachedTextLayout,
     Vec<sim_render::wow_markup::InlineColorChange>,
 )> {
-    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
+    if !can_emit_text(&shape) {
         return None;
     }
     let (visible, colors) = styled_visible_text(
@@ -125,7 +129,7 @@ pub(super) fn laid_out_styled_text(
         text: &visible,
         ..shape
     };
-    let layout = cached_text_layout(glyph_atlas, font_system, shape);
+    let layout = cached_text_layout(glyph_atlas, font_system, (shape, outline));
     Some((layout, colors))
 }
 
@@ -134,7 +138,7 @@ fn styled_visible_text<'a>(
     pre_stripped: Option<&'a str>,
     overrides: &sim_render::wow_markup::QualityOverrides,
 ) -> (Cow<'a, str>, Vec<sim_render::wow_markup::InlineColorChange>) {
-    if text.contains("|c") {
+    if text.contains("|c") || text.contains("|C") {
         let (visible, colors) = sim_render::wow_markup::strip_markup_with_colors(text, overrides);
         (Cow::Owned(visible), colors)
     } else {
@@ -146,16 +150,17 @@ fn styled_text_pass<'a>(
     bounds: Rectangle,
     layout: &'a CachedTextLayout,
     style: &TextStyle,
-    raster_scale: f32,
+    grid: PixelGrid,
 ) -> TextPassContext<'a> {
     TextPassContext {
         runs: &layout.runs,
         bounds,
         y_offset: vertical_text_offset(style.justify_v, bounds.height, layout.total_height)
-            + outline_drop(style.outline) / raster_scale,
+            + grid.units(outline_drop(style.outline)),
         justify_h: style.justify_h,
         glyph_tex_index: crate::render::shader::GLYPH_ATLAS_TEX_INDEX,
         alpha_gradient: style.alpha_gradient,
+        grid,
     }
 }
 
@@ -190,6 +195,8 @@ fn paint_styled_text(
 /// Geometry settings and current paint for an already prepared full-content buffer.
 pub struct PreparedBufferTextRequest<'a> {
     pub buffer: &'a cosmic_text::Buffer,
+    /// The text of `buffer` with its markup, for the `|c` colors.
+    pub marked_text: &'a str,
     pub bounds: Rectangle,
     pub spacing: f32,
     /// The line rule `buffer` was shaped with.
@@ -199,6 +206,7 @@ pub struct PreparedBufferTextRequest<'a> {
     pub color: [f32; 4],
     pub glyph_tex_index: i32,
     pub shadow_color: Option<[f32; 4]>,
+    /// The numbers of `SetShadowOffset`, y pointing up.
     pub shadow_offset: (f32, f32),
     pub outline: crate::widget::TextOutline,
 }
@@ -226,14 +234,16 @@ pub fn emit_prepared_buffer_text_quads(
         request.rule,
     );
     let total_height = prepared_total_height(&request);
+    let grid = glyph_atlas.pixel_grid(request.rule);
     let pass = TextPassContext {
         runs: &runs,
         bounds: request.bounds,
         y_offset: vertical_text_offset(request.justify_v, request.bounds.height, total_height)
-            + outline_drop(request.outline) / glyph_atlas.raster_scale,
+            + grid.units(outline_drop(request.outline)),
         justify_h: request.justify_h,
         glyph_tex_index: request.glyph_tex_index,
         alpha_gradient: None,
+        grid,
     };
     paint_prepared_text(batch, glyph_atlas, font_system, &pass, &request);
 }
@@ -261,14 +271,12 @@ fn paint_prepared_text(
         request.shadow_color,
         request.shadow_offset,
     );
-    emit_text_pass(
-        batch,
-        glyph_atlas,
-        font_system,
-        pass,
-        request.color,
-        (0.0, 0.0),
+    let (_, colors) = sim_render::wow_markup::strip_markup_with_colors(
+        request.marked_text,
+        &glyph_atlas.item_quality_overrides,
     );
+    let paint = TextPaint::inline(request.color, &colors);
+    emit_glyph_paint(batch, glyph_atlas, font_system, pass, paint);
 }
 
 /// The text to shape, or `None` when the request draws nothing.
@@ -276,14 +284,16 @@ fn paintable_text<'a>(
     shape: &TextLayoutCacheRequest<'a>,
     pre_stripped: Option<&'a str>,
 ) -> Option<Cow<'a, str>> {
-    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
+    if !can_emit_text(&shape) {
         return None;
     }
     Some(stripped_text(shape.text, pre_stripped)).filter(|text| !text.is_empty())
 }
 
-fn can_emit_text(text: &str, bounds: Rectangle, font_size: f32) -> bool {
-    !text.is_empty() && bounds.height > 0.0 && line_height(font_size, LineRule::Exact).is_some()
+fn can_emit_text(shape: &TextLayoutCacheRequest<'_>) -> bool {
+    !shape.text.is_empty()
+        && shape.bounds.height > 0.0
+        && line_height(shape.font_size, shape.rule).is_some()
 }
 
 fn stripped_text<'a>(text: &'a str, pre_stripped: Option<&'a str>) -> Cow<'a, str> {
@@ -312,18 +322,21 @@ pub struct TextLayoutCacheRequest<'a> {
 }
 
 impl<'a> TextLayoutCacheRequest<'a> {
-    pub(super) fn shape(&self) -> TextShapeRequest<'a> {
+    pub(super) fn shape(&self, outline: TextOutline) -> TextShapeRequest<'a> {
         let line = line_metrics(self.font_size, self.spacing, self.rule);
         TextShapeRequest {
             text: self.text,
-            font_path: self.font_path,
-            font_size: self.font_size,
+            face: TextFace {
+                path: self.font_path,
+                size: self.font_size,
+                outline,
+                rule: self.rule,
+            },
             bounds_width: self.bounds.width,
             bounds_height: self.bounds.height,
             word_wrap: self.word_wrap,
             max_lines: self.max_lines,
             spacing: line.map_or(0.0, |line| line.spacing),
-            rule: self.rule,
             indent: self.indent,
         }
     }
@@ -332,9 +345,9 @@ impl<'a> TextLayoutCacheRequest<'a> {
 fn cached_text_layout(
     glyph_atlas: &mut GlyphAtlas,
     font_system: &mut WowFontSystem,
-    request: TextLayoutCacheRequest<'_>,
+    (request, outline): (TextLayoutCacheRequest<'_>, TextOutline),
 ) -> CachedTextLayout {
-    let shape = request.shape();
+    let shape = request.shape(outline);
     let key = shape_cache_hash(&shape);
     populate_text_layout_cache(glyph_atlas, font_system, key, shape);
     let entry = glyph_atlas
@@ -357,7 +370,7 @@ fn populate_text_layout_cache(
     let Entry::Vacant(entry) = glyph_atlas.shape_cache.entry(key) else {
         return;
     };
-    let (max_lines, spacing, rule) = (shape.max_lines, shape.spacing, shape.rule);
+    let (max_lines, spacing, rule) = (shape.max_lines, shape.spacing, shape.face.rule);
     let (shaped, total_height) = shape_text_to_runs(font_system, shape);
     let runs = extract_layout_runs(
         font_system,
@@ -394,6 +407,7 @@ struct TextPassContext<'a> {
     justify_h: TextJustify,
     glyph_tex_index: i32,
     alpha_gradient: Option<crate::widget::AlphaGradient>,
+    grid: PixelGrid,
 }
 
 /// The screen pixels the quads of outlined text move down (answer 213). The
@@ -469,8 +483,12 @@ fn emit_shadow_text_pass(
     shadow_color: Option<[f32; 4]>,
     shadow_offset: (f32, f32),
 ) {
+    if shadow_offset == (0.0, 0.0) {
+        return;
+    }
     if let Some(color) = visible_shadow_color(shadow_color) {
-        emit_text_pass(batch, glyph_atlas, font_system, pass, color, shadow_offset);
+        let offset = pass.grid.shadow_offset(shadow_offset);
+        emit_text_pass(batch, glyph_atlas, font_system, pass, color, offset);
     }
 }
 
@@ -527,6 +545,7 @@ fn emit_glyph_paint(
         offset: paint.offset,
         glyph_tex_index: pass.glyph_tex_index,
         alpha_gradient: pass.alpha_gradient,
+        grid: pass.grid,
     };
     emit_glyphs_from_cache(batch, glyph_atlas, font_system, request);
 }

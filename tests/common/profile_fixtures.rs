@@ -677,24 +677,6 @@ macro_rules! classic_pvp_residue_player_spells_pvp_fixture {
     };
 }
 
-/// Mists' pinned `Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua`
-/// (907 lines) declares neither `GetSpecialEventDetails` nor
-/// `GetSpecialEventInfo`, and no shipped Mists addon calls them (`rg
-/// GetSpecialEvent` under the Mists cache matches only `GetSpecialEventBrawlInfo`,
-/// e.g. `Blizzard_PVPUI/Mainline/Blizzard_PVPUI.lua:755`).
-/// `src/c_api/patch_retired_members.rs:254-255` retires those two names for
-/// Retail 9.2.0. The "legacy classic lookup" this fixture requires has no
-/// declaration on any pinned profile.
-#[macro_export]
-macro_rules! classic_pvp_residue_retired_pvp_lookup_fixture {
-    ($($item:item)*) => {
-        $(
-            #[cfg(any())]
-            $item
-        )*
-    };
-}
-
 // classic-aura-residue
 
 /// The `TargetFrame.Auras` container and its `AuraButton` children are the

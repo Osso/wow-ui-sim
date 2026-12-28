@@ -85,12 +85,12 @@ fn seeded_missing_c_namespace_tables_exist_with_representative_methods() {
             r#"
             local expectations = {
                 { "C_AccountServices", "SaveAccountData" },
-                { "C_ArrowCalloutManager", "ShowCallout" },
+                { "C_ArrowCalloutManager", "AcknowledgeCallout" },
                 { "C_EncounterEvents", "GetEventList" },
                 { "C_PrototypeDialog", "SelectOption" },
                 { "C_Reincarnation", "StartReincarnation" },
                 { "C_TradeSkillUI", "GetTradeSkillTexture" },
-                { "C_Tutorial", "GetTutorialStatus" },
+                { "C_Tutorial", "ReturnToTutorialArea" },
             }
 
             for _, expectation in ipairs(expectations) do

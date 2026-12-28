@@ -2,9 +2,12 @@
 //! 15 screen pixels in and wraps that much narrower. Measuring and drawing
 //! both take their lines from here (docs/specs/fontstring-spacing.md).
 
+use crate::render::font::{TextFace, WowFontSystem, font_pixels};
+use crate::render::letter_steps::ShapeLimits;
 #[cfg(feature = "gui")]
 use crate::widget::TextJustify;
-use cosmic_text::{Attrs, Buffer, FontSystem, LayoutRun, Shaping};
+use cosmic_text::{Buffer, LayoutRun};
+use std::rc::Rc;
 
 const INDENT_SCREEN_PIXELS: f32 = 15.0;
 
@@ -12,10 +15,20 @@ const INDENT_SCREEN_PIXELS: f32 = 15.0;
 /// a scale or an anchor with a rounding error.
 pub(crate) const SIZE_TOLERANCE: f32 = 0.01;
 
-/// The width that a line of text in bounds `width` wide may take before it
-/// wraps. Measuring and drawing both wrap here.
-pub(crate) fn wrap_limit(width: f32) -> f32 {
-    width + SIZE_TOLERANCE
+/// The width a line may take in bounds `width` wide: the bounds in whole face
+/// pixels, rounded up (answer 291). Measuring and drawing both use it.
+pub(crate) fn line_room(width: f32, face: &TextFace<'_>) -> f32 {
+    let Some(pixels) = font_pixels(face.size, face.rule) else {
+        return width;
+    };
+    let face_pixels = pixels.face / pixels.drawn * face.rule.px_per_unit();
+    (width * face_pixels - SIZE_TOLERANCE).ceil() / face_pixels + SIZE_TOLERANCE
+}
+
+/// The part of [`line_room`] that the letters may take before the line wraps:
+/// all but the room of the outline before them.
+pub(crate) fn wrap_limit(width: f32, face: &TextFace<'_>) -> f32 {
+    (line_room(width, face) - face.outline_start()).max(SIZE_TOLERANCE)
 }
 
 /// The indent in layout units of `pixels_per_unit` screen pixels each.
@@ -27,14 +40,15 @@ pub fn indent_in_units(indented: bool, pixels_per_unit: f32) -> f32 {
     }
 }
 
-/// Where a line of `line_width` starts, from the left of bounds `width` wide.
-/// `indent` is zero for the first line.
+/// Where a line of `line_width` starts in bounds `width` wide: the point of the
+/// bounds its text is justified to, from their left, and the offset of the line
+/// from that point. `indent` is zero for the first line.
 #[cfg(feature = "gui")]
-pub(crate) fn line_x(justify: TextJustify, width: f32, line_width: f32, indent: f32) -> f32 {
+pub(crate) fn line_x(justify: TextJustify, width: f32, line_width: f32, indent: f32) -> (f32, f32) {
     match justify {
-        TextJustify::Left => indent,
-        TextJustify::Center => (width - line_width) / 2.0,
-        TextJustify::Right => width - line_width - indent,
+        TextJustify::Left => (0.0, indent),
+        TextJustify::Center => (width / 2.0, -line_width / 2.0),
+        TextJustify::Right => (width, -line_width - indent),
     }
 }
 
@@ -69,17 +83,17 @@ pub(crate) fn drawn_line_count(lines: usize, max_lines: u32) -> usize {
 
 /// The text after the first drawn line, shaped again at the narrower width.
 pub(crate) struct IndentedTail {
-    pub(crate) buffer: Buffer,
+    pub(crate) buffer: Rc<Buffer>,
     indent: f32,
 }
 
 /// The tail of `head`, which holds `text` shaped at the full width. `None`
 /// without an indent or a second line.
 pub(crate) fn shape_tail(
-    fonts: &mut FontSystem,
+    fonts: &mut WowFontSystem,
     head: &Buffer,
     text: &str,
-    attrs: &Attrs<'_>,
+    face: &TextFace<'_>,
     indent: f32,
 ) -> Option<IndentedTail> {
     if indent <= 0.0 {
@@ -90,10 +104,11 @@ pub(crate) fn shape_tail(
     let metrics = head.metrics();
     let width = width.map(|width| (width - indent).max(1.0));
     let height = height.map(|height| (height - metrics.line_height).max(0.0));
-    let mut buffer = Buffer::new(fonts, metrics);
-    buffer.set_size(fonts, width, height);
-    buffer.set_text(fonts, &text[start..], attrs, Shaping::Advanced, None);
-    buffer.shape_until_scroll(fonts, true);
+    let limits = ShapeLimits {
+        height,
+        ..ShapeLimits::wrapped(width)
+    };
+    let buffer = fonts.shape_text((&text[start..], None), face, limits)?;
     Some(IndentedTail { buffer, indent })
 }
 
