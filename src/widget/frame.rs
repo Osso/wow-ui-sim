@@ -219,7 +219,7 @@ pub struct FrameCold {
     /// Font properties set on this FontString; its linked Font does not change them.
     pub explicit_font_properties: super::FontProperties,
     /// Named attributes (for secure frames, unit frames, etc.).
-    pub attributes: HashMap<String, AttributeValue>,
+    pub attributes: super::FrameAttributes,
     /// Backdrop configuration.
     pub backdrop: Backdrop,
     /// Named child references (e.g., "Text" -> FontString child ID for CheckButtons).

@@ -8,6 +8,7 @@ pub(crate) mod editbox;
 mod editbox_history;
 mod font_properties;
 mod frame;
+mod frame_attributes;
 mod frame_id_cache;
 mod hyperlinks;
 mod wrap_mode;
@@ -36,6 +37,8 @@ pub use frame::{
     LineAnchor, LinePresentation, MASK_TEXTURE_LIMIT, MinimapBlobLayerStyle, MinimapBlobRingStyle,
     TextJustify, TextOutline,
 };
+pub use frame_attributes::FrameAttributes;
+pub(crate) use frame_attributes::attribute_key;
 pub use frame_enums::{DrawLayer, FrameStrata};
 pub use frame_types::{TextSegment, texture_alpha_byte, texture_alpha_from_byte};
 pub use hyperlinks::hyperlink_receiver;

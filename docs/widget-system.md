@@ -99,7 +99,7 @@ The `Frame` struct is the fundamental data structure representing any widget in 
 
 ### Attributes
 
-- **`attributes: HashMap<String, AttributeValue>`** -- Custom properties (for secure/unit frames)
+- **`attributes: FrameAttributes`** -- Custom properties (for secure/unit frames)
 
 ---
 

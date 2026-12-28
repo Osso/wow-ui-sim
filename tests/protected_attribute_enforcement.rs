@@ -123,6 +123,34 @@ fn get_attribute_without_a_middle_name_reads_the_first_argument() {
         .unwrap();
 }
 
+/// Clean-room 426: the ASCII case of a name does not matter.
+#[test]
+fn attribute_names_ignore_ascii_case() {
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            frame:SetAttribute('helpType1', 'spell')
+            assert(frame:GetAttribute('HELPTYPE1') == 'spell', 'one name')
+            assert(frame:GetAttribute('Help', 'type', 1) == 'spell', 'three arguments')
+            frame:SetAttribute('HelpType1', 'item')
+            assert(frame:GetAttribute('helpType1') == 'item', 'one attribute, not two')
+
+            local first, second = {}, function() end
+            frame:SetAttribute('Reference', first)
+            assert(frame:GetAttribute('reference') == first, 'table')
+            frame:SetAttribute('reference', second)
+            assert(frame:GetAttribute('Reference') == second, 'function')
+            frame:SetAttribute('REFERENCE', nil)
+            assert(frame:GetAttribute('Reference') == nil, 'nil removes it')
+
+            frame:SetAttribute('\195\132', 'capital')
+            assert(frame:GetAttribute('\195\164') == nil, 'only ASCII letters are equal')
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn get_attribute_missing_name_and_ignored_arguments_report_stack_taint() {
     // clean-room 2026-12-20 item 21 follow-up
