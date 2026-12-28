@@ -1,6 +1,7 @@
 //! Slider, CheckButton, shared value (Slider+StatusBar), and ScrollFrame methods.
 
 use super::shared::{opt_string, val_to_bool, val_to_f64};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
@@ -782,6 +783,11 @@ pub(super) fn set_scroll_child(state: &mut LuaState) -> LuaResult<u32> {
     }
     let child = stack_val(state, 2);
     let Some(child_id) = extract_frame_id(state, child) else {
+        if ACTIVE != ClientProfile::Wrath {
+            return Err(rilua::runtime_error(
+                "Usage: self:SetScrollChild(scrollChild)",
+            ));
+        }
         let mut sim = borrow_state_mut(state)?;
         crate::lua_api::frame::methods::widget_scroll::clear_scroll_child(&mut sim, id);
         return Ok(0);

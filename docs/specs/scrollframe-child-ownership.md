@@ -1,11 +1,12 @@
 # ScrollFrame child ownership
 
-`SetScrollChild` replaces or clears the designated content frame using the shared hierarchy model in `src/lua_api/frame/methods/widget_scroll.rs`. See [widget system](../widget-system.md).
+`SetScrollChild` replaces (on Wrath also clears) the designated content frame using the shared hierarchy model in `src/lua_api/frame/methods/widget_scroll.rs`. See [widget system](../widget-system.md).
 
 ## What it must do
 
 - [x] Replacing the designated child detaches its previous parent link, attaches the replacement to the ScrollFrame, and updates `GetScrollChild` and child enumeration.
-- [x] Clearing with nil removes the designation and detaches the old child; effective alpha and scale no longer inherit from the ScrollFrame.
+- [ ] Every client but Wrath rejects nil, no argument and a string with the error `Usage: self:SetScrollChild(scrollChild)`; the old child stays. VERIFIED: the API documentation of these six clients says `scrollChild` is not nilable, and upstream Wowless expects an error for the three cases. INFERRED: the error text, from the form of other `Usage:` errors.
+- [x] Wrath: clearing with nil removes the designation and detaches the old child; effective alpha and scale no longer inherit from the ScrollFrame.
 - [x] Preserve unrelated siblings and the old child's descendants. Reassigning the same child must not duplicate its parent link.
 
 These are bounded simulator requirements corroborated by local Wowless `data/uiobjects/ScrollFrame/SetScrollChild.lua`, which unparents the old child before assigning another. They are not native-client observations.
@@ -26,7 +27,8 @@ These are bounded simulator requirements corroborated by local Wowless `data/uio
 `tests/scroll_widgets.rs`, grouped `integration` target:
 
 - `scroll_child_replacement_detaches_old_child_without_disturbing_siblings`
-- `scroll_child_nil_clears_designation_and_detaches_old_subtree`
+- `scroll_child_rejects_everything_but_a_frame_and_keeps_the_old_child` (all but Wrath; not run yet)
+- `scroll_child_nil_clears_designation_and_detaches_old_subtree` (Wrath)
 - `scroll_child_same_child_reassignment_keeps_single_parent_link`
 
 ## Known gaps (current cycle)

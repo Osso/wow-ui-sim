@@ -352,6 +352,30 @@ fn scroll_child_replacement_detaches_old_child_without_disturbing_siblings() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn scroll_child_rejects_everything_but_a_frame_and_keeps_the_old_child() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local sf = CreateFrame("ScrollFrame", nil, UIParent)
+        local old = CreateFrame("Frame", "ScrollChildByName", sf)
+        sf:SetScrollChild(old)
+        local usage = "Usage: self:SetScrollChild(scrollChild)"
+        local function rejects(...)
+            local ok, message = pcall(sf.SetScrollChild, sf, ...)
+            assert(not ok and message:sub(-#usage) == usage, tostring(message))
+            assert(sf:GetScrollChild() == old and old:GetParent() == sf)
+        end
+        rejects()
+        rejects(nil)
+        rejects("ScrollChildByName")
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-wrath")]
 #[test]
 fn scroll_child_nil_clears_designation_and_detaches_old_subtree() {
     let env = WowLuaEnv::new().unwrap();
