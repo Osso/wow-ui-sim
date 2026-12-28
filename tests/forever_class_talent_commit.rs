@@ -37,3 +37,29 @@ const APPLY_TALENTS: &str = r#"
         priorNode = node
     end
 "#;
+
+#[test]
+fn talent_arrow_starts_at_the_prerequisite_and_its_head_stands_at_the_unlocked_talent() {
+    crate::common::forever_game_env()
+        .exec(ARROW_DIRECTION)
+        .unwrap();
+}
+
+const ARROW_DIRECTION: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.SetPlayerClass(2)
+    PlayerSpellsUtil.OpenToClassTalentsTab()
+    A_Admin.AdvanceTime(0.1)
+    local frame = PlayerSpellsFrame.TalentsFrame
+    local children = {}
+    for edge in frame.edgePool:EnumerateActive() do
+        if edge:GetStartButton():GetNodeID() == 105323 then
+            local child = edge:GetEndButton()
+            children[#children + 1] = child:GetNodeID()
+            local _, relativeTo = edge.ArrowHead:GetPoint(1)
+            assert(relativeTo == child, 'the arrowhead does not stand at the unlocked talent')
+        end
+    end
+    table.sort(children)
+    assert(table.concat(children, ' ') == '105320 105324', table.concat(children, ' '))
+"#;

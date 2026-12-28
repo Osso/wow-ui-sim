@@ -14,11 +14,12 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::specializations;
 use crate::traits::{
     TRAIT_COND_DB, TRAIT_CURRENCY_DB, TRAIT_DEFINITION_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB,
-    TRAIT_SUBTREE_DB, TRAIT_TREE_DB,
+    TRAIT_SUBTREE_DB, TRAIT_TREE_DB, TraitEdgeInfo,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
 
 mod c_traits;
 mod class_talents;
@@ -568,21 +569,31 @@ fn push_node_array_fields(state: &mut LuaState, info: Val, node: &crate::traits:
     table_set(state, info, "groupIDs", group_ids);
 }
 
-fn push_node_visible_edges(
-    state: &mut LuaState,
-    info: Val,
-    node: &crate::traits::TraitNodeInfo,
-    active_source_nodes: &[u32],
-) {
+/// An edge that starts at a node: the child node, and the row that the child holds.
+type OutEdge = (u32, &'static TraitEdgeInfo);
+
+/// The edges by start node, ordered by child node. The rows list them at the child.
+static OUT_EDGES: LazyLock<HashMap<u32, Vec<OutEdge>>> = LazyLock::new(|| {
+    let mut out_edges: HashMap<u32, Vec<OutEdge>> = HashMap::new();
+    for node in TRAIT_NODE_DB.values() {
+        for edge in node.edges {
+            let edges = out_edges.entry(edge.source_node_id).or_default();
+            edges.push((node.id, edge));
+        }
+    }
+    for edges in out_edges.values_mut() {
+        edges.sort_by_key(|&(child, _)| child);
+    }
+    out_edges
+});
+
+/// `TraitOutEdgeInfo` rows: `targetNode` is the talent that this node unlocks.
+fn push_node_visible_edges(state: &mut LuaState, info: Val, node_id: u32, is_active: bool) {
     let visible_edges = create_table(state);
-    for (index, edge) in node.edges.iter().enumerate() {
+    let out_edges = OUT_EDGES.get(&node_id).map_or(&[][..], Vec::as_slice);
+    for (index, (child, edge)) in out_edges.iter().enumerate() {
         let edge_info = create_table_with_capacity(state, VISIBLE_EDGE_HASH_FIELDS);
-        table_set(
-            state,
-            edge_info,
-            "targetNode",
-            Val::Num(edge.source_node_id as f64),
-        );
+        table_set(state, edge_info, "targetNode", Val::Num(f64::from(*child)));
         table_set(state, edge_info, "type", Val::Num(edge.edge_type as f64));
         table_set(
             state,
@@ -590,7 +601,6 @@ fn push_node_visible_edges(
             "visualStyle",
             Val::Num(edge.visual_style as f64),
         );
-        let is_active = active_source_nodes.contains(&edge.source_node_id);
         table_set(state, edge_info, "isActive", Val::Bool(is_active));
         set_table_array(state, visible_edges, index as i64 + 1, edge_info);
     }
@@ -606,7 +616,6 @@ struct NodeDbRuntimeFields {
     is_available: bool,
     meets_edge_requirements: bool,
     has_currency: bool,
-    active_source_nodes: Vec<u32>,
 }
 
 fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> Option<u32> {
@@ -646,7 +655,6 @@ fn node_db_runtime_fields(
         is_available: check_node_available(node, &sim),
         meets_edge_requirements: check_edge_requirements(node, &sim),
         has_currency: lookup_node_id.is_none_or(|id| check_has_currency(id, &sim)),
-        active_source_nodes: ranked_node_ids(&sim.talents.node_ranks),
     }
 }
 
@@ -663,7 +671,6 @@ fn inspect_node_runtime_fields(
         active_entry_id: id.and_then(|id| loadout.node_selections.get(&id).copied()),
         active_hero_subtree: config_hero_subtree(sim, config),
         is_spec_visible: check_spec_conditions_met_for_spec(node, spec),
-        active_source_nodes: ranked_node_ids(&loadout.node_ranks),
         ..Default::default()
     }
 }
@@ -671,13 +678,6 @@ fn inspect_node_runtime_fields(
 fn rank_at(ranks: &HashMap<u32, u32>, id: Option<u32>) -> u32 {
     id.and_then(|id| ranks.get(&id).copied())
         .unwrap_or_default()
-}
-
-fn ranked_node_ids(ranks: &HashMap<u32, u32>) -> Vec<u32> {
-    ranks
-        .iter()
-        .filter_map(|(&node_id, &rank)| (rank > 0).then_some(node_id))
-        .collect()
 }
 
 fn push_node_db_fields(
@@ -723,7 +723,7 @@ fn push_existing_node_db_fields(
     push_node_rank_limits(state, info, node, total_max_ranks);
     push_node_availability_fields(state, info, is_visible, can_purchase_rank, &runtime);
     push_node_subtree_fields(state, info, node.sub_tree_id, runtime.active_hero_subtree);
-    push_node_visible_edges(state, info, node, &runtime.active_source_nodes);
+    push_node_visible_edges(state, info, node.id, runtime.ranks_purchased > 0);
 }
 
 fn push_committed_rank_entry_ids(state: &mut LuaState, info: Val, runtime: &NodeDbRuntimeFields) {

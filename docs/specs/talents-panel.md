@@ -35,6 +35,9 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] All three talent trees (Class / Spec / Hero) render when the panel is opened on a class+spec that has them populated
 - [ ] Talent node icons resolve via the texture atlas (no missing-texture placeholder for known nodes)
 - [ ] Tier track templates render their pip frames at the correct anchor positions
+- [ ] An edge runs from the prerequisite talent to the talent that it unlocks; an arrowhead stands at the unlocked talent. `C_Traits.GetNodeInfo(...).visibleEdges` holds `TraitOutEdgeInfo` rows (`SharedTraitsDocumentation.lua:1033`): the edges that start at the node, with the unlocked node in `targetNode`. A node that unlocks nothing has no row.
+- INFERRED: `isActive` is true when the start node has a purchased rank, as in the purchase rule.
+- UNKNOWN natively, our choice: a row is also present when its target node is not visible. Stock skips a target without a button (`Blizzard_SharedTalentFrame.lua:746-749`).
 
 ## How it works
 

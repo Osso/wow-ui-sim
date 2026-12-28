@@ -84,6 +84,53 @@ fn test_traits_get_node_info_exposes_position_fields() {
     assert_eq!(result, "ok");
 }
 
+/// A parent talent and the two talents that it unlocks.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const PARENT_AND_CHILDREN: (u32, u32, u32) = if FOREVER {
+    (105323, 105320, 105324)
+} else {
+    (81621, 93357, 103861)
+};
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn visible_edges_start_at_the_node_and_name_the_talents_that_it_unlocks() {
+    let env = env();
+    let (parent, first, second) = PARENT_AND_CHILDREN;
+    let edges = |node: u32| -> String {
+        env.eval(&format!(
+            r#"
+            local rows = {{}}
+            for _, edge in ipairs(C_Traits.GetNodeInfo({CONFIG}, {node}).visibleEdges) do
+                rows[#rows + 1] = edge.targetNode .. " " .. tostring(edge.isActive)
+            end
+            return table.concat(rows, ", ")
+            "#
+        ))
+        .unwrap()
+    };
+    let set_rank = |node: u32, rank: u32| {
+        let mut state = env.state().borrow_mut();
+        state.talents.node_ranks.insert(node, rank);
+    };
+
+    set_rank(parent, 0);
+    set_rank(first, 1);
+    assert_eq!(edges(parent), format!("{first} false, {second} false"));
+    assert_eq!(edges(first), "", "a leaf has no edge to its parent");
+
+    set_rank(parent, 1);
+    assert_eq!(edges(parent), format!("{first} true, {second} true"));
+}
+
 #[test]
 fn test_traits_get_entry_info_nil() {
     let env = env();
