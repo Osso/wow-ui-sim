@@ -1,5 +1,6 @@
 //! INFERRED local Covenant progress and reward catalog from the Retail/Forever
 //! CovenantSanctumDocumentation.lua:65–171. Server eligibility is supplied.
+use super::renown_levels::LEVELS;
 use super::{borrow_state, borrow_state_mut, project, register_methods, set_table_array};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -8,6 +9,10 @@ use crate::lua_bridge::{TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::collections::BTreeMap;
+
+/// `Enum.RenownRewardsFlags`.
+const MILESTONE: u32 = 1;
+const CAPSTONE: u32 = 2;
 
 #[derive(Debug, Default)]
 struct Progress {
@@ -149,6 +154,22 @@ fn request_catch_up(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The levels of the client table for a covenant without supplied progress: renown level 0.
+/// VERIFIED on Retail, PTR and Forever: one entry for each level with a reward row, `locked` above
+/// the current level (clean-room 413). INFERRED: the flags of all rows of a level count.
+fn table_levels(covenant: u32) -> Vec<Level> {
+    let rows = LEVELS.iter().find(|(id, _)| *id == covenant);
+    rows.map_or(&[][..], |(_, levels)| *levels)
+        .iter()
+        .map(|&(level, flags)| Level {
+            level,
+            locked: level > 0,
+            milestone: flags & MILESTONE != 0,
+            capstone: flags & CAPSTONE != 0,
+        })
+        .collect()
+}
+
 fn levels(state: &mut LuaState) -> LuaResult<u32> {
     let id = selector(state, 1)?;
     let rows = borrow_state(state)?
@@ -156,8 +177,7 @@ fn levels(state: &mut LuaState) -> LuaResult<u32> {
         .covenant_renown
         .progress
         .get(&id)
-        .map(|p| p.levels.clone())
-        .unwrap_or_default();
+        .map_or_else(|| table_levels(id), |p| p.levels.clone());
     let array = create_table(state);
     state.push(array);
     for (i, row) in rows.into_iter().enumerate() {

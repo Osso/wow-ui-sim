@@ -1,6 +1,8 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
-use crate::common::blizzard_addon_harness::{load_blizzard_addon_closure_into_env, new_blizzard_addon_env};
+use crate::common::blizzard_addon_harness::{
+    load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
+};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn original_covenant(roots: &[&str]) -> WowLuaEnv {
@@ -62,5 +64,35 @@ const RENOWN: &str = r#"
     assert(C_CovenantSanctumUI.HasMaximumRenown() and not C_CovenantSanctumUI.IsPlayerInRenownCatchUpMode())
     assert(C_CovenantSanctumUI.IsWeeklyRenownCapped())
     assert(not C_CovenantSanctumUI.GetRenownLevels(1)[2].locked)
-    assert(#C_CovenantSanctumUI.GetRenownLevels(2) == 0)
+    assert(#C_CovenantSanctumUI.GetRenownLevels(999999) == 0)
 "#;
+
+/// Clean-room 413: the levels of the client table RenownRewards without any progress.
+#[test]
+fn renown_levels_come_from_the_client_table() {
+    let (covenant, count, without_row) = if cfg!(feature = "client-wowforever") {
+        (46, 13, 11)
+    } else {
+        (1, 79, 4)
+    };
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(&format!(
+        r#"
+        local rows = C_CovenantSanctumUI.GetRenownLevels({covenant})
+        assert(#rows == {count}, #rows)
+        local previous = 0
+        for _, row in ipairs(rows) do
+            assert(row.level > previous and row.level ~= {without_row}, row.level)
+            assert(row.locked == true, "the player has renown level 0")
+            assert(type(row.isMilestone) == "boolean" and type(row.isCapstone) == "boolean")
+            previous = row.level
+        end
+        if {covenant} == 1 then
+            local first, last = rows[1], rows[#rows]
+            assert(not first.isMilestone and not first.isCapstone)
+            assert(last.level == 80 and last.isMilestone and not last.isCapstone)
+        end
+        "#
+    ))
+    .unwrap();
+}

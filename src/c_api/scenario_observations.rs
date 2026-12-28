@@ -23,6 +23,7 @@ mod commentator_readings;
 mod console_catalog;
 mod content_availability;
 mod covenant_renown;
+mod renown_levels;
 mod gamepad_bindings;
 #[cfg(feature = "client-wowforever")]
 mod gamepad_raw;
