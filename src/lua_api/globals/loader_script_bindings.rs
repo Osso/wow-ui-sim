@@ -4,6 +4,7 @@
 //! needs to install intrinsic script bindings without going through the public
 //! `SetScript` normal-binding path.
 
+use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::methods::{
     frame_id_from_stack, registry_set, registry_table_or_create, table_get, table_set,
     val_to_string,
@@ -30,48 +31,55 @@ const XML_STORE_REGISTRY_KEY: &str = "__wow_uisim_xml_store";
 const XML_MIXIN_REGISTRY_KEY: &str = "__wow_uisim_xml_mixin";
 
 /// The arguments of a generated chunk: its own argument, then the helpers in the order of
-/// `loader::helpers::XML_HELPER_LOCALS`. The registry holds them, so no addon sees them.
-pub(crate) fn xml_chunk_arguments(state: &mut LuaState, own: Val) -> [Val; 7] {
-    let mut helper = |key| crate::lua_api::methods::registry_get(state, key);
-    [
-        own,
-        helper(EVALUATE_SCRIPT_REGISTRY_KEY),
-        helper(ACCEPT_SCRIPT_REGISTRY_KEY),
-        helper(SET_SCRIPT_BINDING_REGISTRY_KEY),
-        helper(XML_GLOBAL_REGISTRY_KEY),
-        helper(XML_STORE_REGISTRY_KEY),
-        helper(XML_MIXIN_REGISTRY_KEY),
-    ]
+/// `loader::helpers::XML_HELPER_LOCALS`. No addon sees them.
+pub(crate) fn xml_chunk_arguments(state: &LuaState, own: Val) -> LuaResult<[Val; 7]> {
+    let [evaluate, accept, bind, global, store, mixin] = state
+        .app_data::<WowLuaAppData>()
+        .and_then(|app| app.xml_helpers)
+        .ok_or_else(|| runtime_error("XML chunk before the registration of its helpers"))?;
+    Ok([own, evaluate, accept, bind, global, store, mixin])
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
-    register_private(state, ACCEPT_SCRIPT_REGISTRY_KEY, accept_xml_script);
-    register_private(
-        state,
-        SET_SCRIPT_BINDING_REGISTRY_KEY,
-        set_script_binding_from_xml,
-    );
-    register_private(state, XML_GLOBAL_REGISTRY_KEY, xml_global);
-    register_private(state, XML_STORE_REGISTRY_KEY, xml_store);
-    register_private(state, XML_MIXIN_REGISTRY_KEY, xml_mixin);
-    if crate::loader::helpers::uses_native_xml_wrapper_text() {
+    let evaluate = if crate::loader::helpers::uses_native_xml_wrapper_text() {
         register_private(
             state,
             EVALUATE_SCRIPT_REGISTRY_KEY,
             evaluate_xml_wrapper_global,
-        );
-    }
+        )
+    } else {
+        Val::Nil
+    };
+    let helpers = [
+        evaluate,
+        register_private(state, ACCEPT_SCRIPT_REGISTRY_KEY, accept_xml_script),
+        register_private(
+            state,
+            SET_SCRIPT_BINDING_REGISTRY_KEY,
+            set_script_binding_from_xml,
+        ),
+        register_private(state, XML_GLOBAL_REGISTRY_KEY, xml_global),
+        register_private(state, XML_STORE_REGISTRY_KEY, xml_store),
+        register_private(state, XML_MIXIN_REGISTRY_KEY, xml_mixin),
+    ];
+    state
+        .app_data_mut::<WowLuaAppData>()
+        .ok_or_else(|| runtime_error("XML helpers need the app data"))?
+        .xml_helpers = Some(helpers);
     Ok(())
 }
 
-/// Holds a helper of the generated chunks in the registry.
-fn register_private(state: &mut LuaState, key: &'static str, function: RustFn) {
+/// Creates a helper of the generated chunks. The registry keeps it alive.
+fn register_private(state: &mut LuaState, key: &'static str, function: RustFn) -> Val {
     let closure = rilua::vm::closure::RustClosure::new(function, key);
-    let closure_ref = state
-        .gc
-        .alloc_closure(rilua::vm::closure::Closure::Rust(closure));
-    registry_set(state, key, Val::Function(closure_ref));
+    let helper = Val::Function(
+        state
+            .gc
+            .alloc_closure(rilua::vm::closure::Closure::Rust(closure)),
+    );
+    registry_set(state, key, helper);
+    helper
 }
 
 /// The value of a `KeyValue` with `type="global"`.
@@ -327,5 +335,44 @@ fn script_binding_from_stack(state: &mut LuaState, index: i32) -> LuaResult<Scri
             "set script binding: binding must be a number, got {}",
             other.type_name()
         ))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lua_api::methods::registry_get;
+    use crate::lua_api::state::SimState;
+    use rilua::LuaApi;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    #[test]
+    fn chunk_arguments_are_the_registered_helpers_and_an_error_before() {
+        let mut lua = rilua::Lua::new().unwrap();
+        let sim_state = Rc::new(RefCell::new(SimState::default()));
+        lua.state_mut().set_app_data(WowLuaAppData::new(sim_state));
+        let own = Val::Num(7.0);
+        assert!(xml_chunk_arguments(lua.state(), own).is_err());
+
+        register_all(&mut lua).unwrap();
+
+        let arguments = xml_chunk_arguments(lua.state(), own).unwrap();
+        let registered = [
+            EVALUATE_SCRIPT_REGISTRY_KEY,
+            ACCEPT_SCRIPT_REGISTRY_KEY,
+            SET_SCRIPT_BINDING_REGISTRY_KEY,
+            XML_GLOBAL_REGISTRY_KEY,
+            XML_STORE_REGISTRY_KEY,
+            XML_MIXIN_REGISTRY_KEY,
+        ]
+        .map(|key| registry_get(lua.state_mut(), key));
+        assert_eq!(arguments[0], own);
+        assert_eq!(arguments[1..], registered);
+        assert!(
+            registered[1..]
+                .iter()
+                .all(|helper| matches!(helper, Val::Function(_)))
+        );
     }
 }

@@ -43,10 +43,13 @@ pub(crate) struct WowLuaAppData {
     /// `init_lua_state`. `None` on a fresh VM before bootstrap runs.
     pub(crate) global_slots: Option<crate::lua_api::global_slots::GlobalSlotTable>,
     pub(crate) addon_modules: Option<sim_addon_source::ModuleRegistry>,
+    /// The helpers of the generated XML chunks. The registry owns them;
+    /// `loader_script_bindings::register_all` sets both.
+    pub(crate) xml_helpers: Option<[Val; 6]>,
 }
 
 impl WowLuaAppData {
-    fn new(sim_state: Rc<RefCell<SimState>>) -> Self {
+    pub(crate) fn new(sim_state: Rc<RefCell<SimState>>) -> Self {
         Self {
             sim_state,
             lua: None,
@@ -56,6 +59,7 @@ impl WowLuaAppData {
             hot_literals: None,
             global_slots: None,
             addon_modules: None,
+            xml_helpers: None,
         }
     }
 }
