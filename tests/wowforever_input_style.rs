@@ -205,6 +205,33 @@ fn addon_code_gets_a_report_instead_of_a_reload_and_a_later_reload_applies_the_s
     assert_eq!(style_and_reload_request(&env), (1, false));
 }
 
+/// The report names the running function as the Lua debug data does.
+#[test]
+fn the_report_names_a_local_alias_and_not_a_call_through_pcall() {
+    let env = env_in_world();
+    for (call, name, value) in [
+        (
+            "local write = SetCVar; write('InputDeviceInterfaceStyle', 1)",
+            "write()",
+            1,
+        ),
+        (
+            "pcall(SetCVar, 'InputDeviceInterfaceStyle', 0)",
+            "UNKNOWN()",
+            0,
+        ),
+    ] {
+        let code = format!("debug.setstacktaint('StyleAddon'); {call}; debug.setstacktaint(nil)");
+        assert_eq!(
+            events_since(&env, &code),
+            [
+                format!("ADDON_ACTION_BLOCKED|StyleAddon|{name}"),
+                format!("CVAR_UPDATE|InputDeviceInterfaceStyle|{value}"),
+            ]
+        );
+    }
+}
+
 #[test]
 fn a_write_back_to_the_old_value_requests_a_reload_again() {
     let env = env_in_world();
