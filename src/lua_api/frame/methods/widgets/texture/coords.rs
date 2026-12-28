@@ -61,6 +61,7 @@ pub(super) fn get_blend_mode(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    reject_tex_coords_under_own_mask(state, id)?;
     let coords = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         read_wrath_tex_coords(state)?
     } else {
@@ -82,6 +83,20 @@ pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
         _ => {}
     }
     Ok(0)
+}
+
+/// The check of `SetTexCoord`, before its arguments. "SetTextCoord" is the spelling of the client.
+/// Clean-room answer 453, part A; "Texture" for an unnamed object is INFERRED.
+fn reject_tex_coords_under_own_mask(state: &LuaState, id: u64) -> LuaResult<()> {
+    let sim = borrow_state(state)?;
+    if super::rotation_mask::own_mask(&sim.widgets, id).is_none() {
+        return Ok(());
+    }
+    let name = sim.widgets.get(id).and_then(|frame| frame.name.as_deref());
+    Err(rilua::runtime_error(format!(
+        "{}:SetTextCoord(): Cannot set tex coords when texture has mask.",
+        name.unwrap_or("Texture")
+    )))
 }
 
 /// Four or eight coordinates. An argument that is not a number reads as 0.

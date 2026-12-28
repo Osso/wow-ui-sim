@@ -414,6 +414,8 @@ pub struct FrameCold {
     pub is_mask: bool,
     /// Mask texture IDs applied to this texture (for circular clipping etc.).
     pub mask_textures: Vec<u64>,
+    /// The mask texture that `SetMask` made. It is in use while `mask_textures` holds it.
+    pub own_mask: Option<u64>,
     /// Texture rotation in radians (for SetRotation on Texture widgets).
     pub rotation: f32,
     /// Normalized pivot of `rotation`; y counts up from the bottom edge.

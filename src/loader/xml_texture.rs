@@ -88,6 +88,16 @@ fn emit_tex_coords_code(texture: &crate::xml::TextureXml) -> String {
     String::new()
 }
 
+fn emit_mask_code(texture: &crate::xml::TextureXml) -> String {
+    let Some(mask) = &texture.mask else {
+        return String::new();
+    };
+    format!(
+        "\n        tex:SetMask(\"{}\")\n        ",
+        escape_lua_string(mask)
+    )
+}
+
 /// Generate Lua code for texture source (file or atlas) and size.
 ///
 /// `is_mask`: MaskTextures default to `useAtlasSize=true` when not explicit,
@@ -99,6 +109,8 @@ fn generate_texture_source_code(texture: &crate::xml::TextureXml, is_mask: bool)
     code.push_str(&emit_file_code(texture));
     code.push_str(&emit_atlas_code(texture, is_mask));
     code.push_str(&emit_tex_coords_code(texture));
+    // After the coordinates: SetTexCoord refuses a texture with an own mask.
+    code.push_str(&emit_mask_code(texture));
     code.push_str(&emit_region_size("tex", texture.size.as_ref()));
     code.push_str(&intrinsic_file_size_code(texture));
     code

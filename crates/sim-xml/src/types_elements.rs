@@ -116,6 +116,9 @@ pub struct TextureXml {
     pub h_wrap_mode: Option<String>,
     #[serde(rename = "@vWrapMode")]
     pub v_wrap_mode: Option<String>,
+    /// File of the own mask, as `SetMask` sets it.
+    #[serde(rename = "@mask")]
+    pub mask: Option<String>,
     #[serde(rename = "@thickness")]
     pub thickness: Option<f32>,
     #[serde(rename = "@hidden")]
