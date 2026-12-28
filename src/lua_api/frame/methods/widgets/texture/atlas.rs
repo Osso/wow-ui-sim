@@ -102,6 +102,7 @@ pub(crate) struct AtlasLayout {
 #[derive(Clone, Copy, PartialEq)]
 struct TextureState {
     file_data_id: Option<i64>,
+    color: Option<crate::widget::Color>,
     source_dimensions: Option<(u32, u32)>,
     tex_coords: [Option<(f32, f32, f32, f32)>; 2],
     tex_coords_quad: Option<[f32; 8]>,
@@ -115,6 +116,7 @@ impl TextureState {
     fn of(frame: &crate::widget::Frame) -> Self {
         Self {
             file_data_id: frame.texture_file_data_id,
+            color: frame.color_texture,
             source_dimensions: frame.texture_source_dimensions,
             tex_coords: [frame.tex_coords, frame.atlas_tex_coords],
             tex_coords_quad: frame.tex_coords_quad,
@@ -289,6 +291,7 @@ pub(crate) fn apply_atlas_to_frame(
     let names = [Some(atlas_name), Some(info.file)];
     write_texture_state(widgets, id, names, |frame| {
         frame.texture_file_data_id = None;
+        frame.color_texture = None;
         frame.texture_source_dimensions = None;
         frame.atlas_tex_coords = Some(tex_coords);
         if layout.reset_tex_coords {

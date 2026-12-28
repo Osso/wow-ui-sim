@@ -1,7 +1,10 @@
 //! StatusBar widget methods.
 
 use super::shared::{opt_f32, rgba_from_stack, val_to_bool, val_to_f64};
-use super::texture::resolve_texture_value;
+use super::texture::{
+    AtlasLayout, apply_atlas_to_frame, asset_atlas, atlas_slot_tex_coords, resolve_texture_value,
+    store_texture_file,
+};
 use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::button_anchor_hierarchy::apply_parent_change;
 use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
@@ -92,12 +95,8 @@ fn replace_fill(sim: &mut SimState, id: u64, new_fill: u64) {
 /// Give the fill, or a new one, an image. `None` keeps the present image.
 fn set_fill_image(sim: &mut SimState, id: u64, image: Option<FillImage>) {
     let fill = statusbar_child_id(sim, id).unwrap_or_else(|| create_fill(sim, id));
-    if let Some((path, file_id)) = image
-        && let Some(texture) = sim.widgets.get_mut_visual(fill)
-    {
-        texture.texture_file_data_id = file_id;
-        texture.color_texture = None;
-        apply_statusbar_texture_source(texture, path);
+    if let Some(image) = image {
+        store_fill_image(sim, fill, image);
     }
     put_fill_on_bar(sim, id, fill);
 }
@@ -105,33 +104,26 @@ fn set_fill_image(sim: &mut SimState, id: u64, image: Option<FillImage>) {
 /// Path or atlas name, and file ID.
 type FillImage = (Option<String>, Option<i64>);
 
-fn apply_statusbar_texture_source(frame: &mut crate::widget::Frame, path: Option<String>) {
-    let Some(path) = path else {
-        frame.texture = None;
-        frame.atlas = None;
-        frame.tex_coords = None;
-        frame.atlas_tex_coords = None;
-        return;
-    };
-
-    if let Some(info) = crate::atlas::get_render_atlas_info(&path) {
-        let tex_coords = (
-            info.info.left_tex_coord,
-            info.info.right_tex_coord,
-            info.info.top_tex_coord,
-            info.info.bottom_tex_coord,
-        );
-        frame.atlas = Some(path);
-        frame.texture = Some(info.info.file.to_string());
-        frame.tex_coords = None;
-        frame.atlas_tex_coords = Some(tex_coords);
-        return;
+/// `SetStatusBarTexture` resets the coordinates (simulator choice, no clean-room answer): the next
+/// frame update of the bar writes them, but not on a tiled fill.
+fn store_fill_image(sim: &mut SimState, fill: u64, (path, file_id): FillImage) {
+    let reset = sim.widgets.get_mut(fill).is_some_and(|texture| {
+        let rect = texture.tex_coords.take();
+        let quad = texture.tex_coords_quad.take();
+        rect.is_some() || quad.is_some()
+    });
+    if reset {
+        sim.widgets.mark_visual_dirty(fill);
     }
-
-    frame.texture = Some(path);
-    frame.atlas = None;
-    frame.tex_coords = None;
-    frame.atlas_tex_coords = None;
+    if let Some(name) = path.as_deref()
+        && let Some(lookup) = asset_atlas(name)
+    {
+        let coords = atlas_slot_tex_coords(lookup.info);
+        let layout = AtlasLayout::default();
+        apply_atlas_to_frame(&mut sim.widgets, fill, name, &lookup, coords, layout);
+    } else {
+        store_texture_file(sim, fill, path, file_id);
+    }
 }
 
 // ---------------------------------------------------------------------------

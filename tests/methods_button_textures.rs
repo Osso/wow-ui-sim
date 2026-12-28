@@ -638,6 +638,8 @@ fn a_file_on_a_slot_or_a_thumb_leaves_no_state_of_the_old_image() {
         FileStepButton:SetNormalTexture(FileStepButton:CreateTexture("FileStepSlot"))
         FileStepSlider:SetThumbTexture(FileStepSlider:CreateTexture("FileStepThumb"))
         CreateFrame("Frame"):CreateTexture("FileStepTexture")
+        FileStepBar = CreateFrame("StatusBar")
+        FileStepBar:SetStatusBarTexture(FileStepBar:CreateTexture("FileStepFill"))
     "#,
     )
     .unwrap();
@@ -645,6 +647,7 @@ fn a_file_on_a_slot_or_a_thumb_leaves_no_state_of_the_old_image() {
         ("FileStepTexture", "FileStepTexture:SetTexture"),
         ("FileStepSlot", "FileStepButton:SetNormalTexture"),
         ("FileStepThumb", "FileStepSlider:SetThumbTexture"),
+        ("FileStepFill", "FileStepBar:SetStatusBarTexture"),
     ] {
         let file = |size: u32| format!(r#"{set}("Interface\\AddOns\\SlotAddon\\file{size}")"#);
         env.exec(&format!(
@@ -672,5 +675,14 @@ fn a_file_on_a_slot_or_a_thumb_leaves_no_state_of_the_old_image() {
         .unwrap();
         let sliced = ([true, false], Default::default(), Some((16, 16)));
         assert_eq!(source(&env), sliced, "{name}: SetHorizTile stays");
+
+        env.exec(&format!(
+            r#"{name}:SetColorTexture(1, 0, 0) {set}("checkbox-minimal")"#
+        ))
+        .unwrap();
+        let state = env.state().borrow();
+        let id = state.widgets.get_id_by_name(name).unwrap();
+        let color = state.widgets.get(id).unwrap().color_texture;
+        assert!(color.is_none(), "{name}: the new image replaces the colour");
     }
 }
