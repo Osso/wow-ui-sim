@@ -28,7 +28,7 @@
   },
   "mists": {
     "build": "5.5.4.70268",
-    "effects of raw texts": 160,
+    "effects of raw texts": 74,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -55,19 +55,19 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6993,
+    "spells": 7085,
     "spells left out": {
       "$R": 1,
       "$d": 4,
       "$w": 1,
       "${expression}": 66,
-      "empty": 335,
+      "empty": 333,
       "no spell row": 514
     }
   },
   "ptr": {
     "build": "12.1.7.70493",
-    "effects of raw texts": 10434,
+    "effects of raw texts": 10431,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -111,7 +111,7 @@
       "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25476,
+    "spells": 25477,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -203,7 +203,7 @@
   },
   "wowforever": {
     "build": "1.60.1.70532",
-    "effects of raw texts": 1055,
+    "effects of raw texts": 1029,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -228,11 +228,11 @@
       "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105"
     },
     "source": "https://wago.tools/db2",
-    "spells": 4122,
+    "spells": 4157,
     "spells left out": {
       "$e": 22,
       "$v": 1,
-      "empty": 330,
+      "empty": 329,
       "no spell row": 394,
       "value of the player": 7
     }

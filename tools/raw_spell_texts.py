@@ -36,6 +36,10 @@ VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
 AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:[smoSMO]|[taAdfFxhnuiHNUI](?![A-Za-z]))\d*|<\w+>)")
 # The variables without a value in the resolver: `$<name>`, and the letters and names of the other ones.
 UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|proc|ctrmax|sw)")
+# A variable or an expression of a text. Two texts that differ only here can show the same.
+VARIABLE = re.compile(
+    r"\$\{[^}]*\}(?:\.\d)?|\$\?[^\[]*|\$@\w+|\$<\w+>|\$[lg][^;]*;|\$(?:[*/]\d+;)?\d*[A-Za-z]\d*"
+)
 # The text of another spell.
 OTHER_TEXT = re.compile(r"\$@spell(desc|aura)(\d+)")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
@@ -88,16 +92,20 @@ def retail_aura_texts():
 
 
 def replaced_texts(tables):
-    """The spells of the shared Retail extract whose values are others in the text of the client. The
-    effects of such a Retail text do not fit the spell of the client. Also the spells whose text contains the text of
-    a spell that the extract does not have."""
+    """The spells of the shared Retail extract that need the text of the client: its words, numbers, colors, marks or
+    breaks are others, or its values. The effects of such a Retail text do not fit the spell of the client. Also the
+    spells whose text contains the text of a spell that the extract does not have. A spell without a text in the
+    client shows nothing."""
     rows = tables.by_id("Spell")
     shared = dict(entries(SHARED, SHARED_ENTRY))
     for spell, text in shared.items():
-        own = rows[spell]["Description_lang"] if spell in rows else ""
+        if spell not in rows:
+            continue
+        own = rows[spell]["Description_lang"] or ""
         others = OTHER_TEXT.findall(own)
-        if own and (
-            AMOUNT.findall(own) != AMOUNT.findall(text)
+        if (
+            VARIABLE.sub("$", own) != VARIABLE.sub("$", text)
+            or AMOUNT.findall(own) != AMOUNT.findall(text)
             or any(kind == "aura" or int(other) not in shared for kind, other in others)
         ):
             yield spell

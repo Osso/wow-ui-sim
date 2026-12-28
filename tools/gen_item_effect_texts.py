@@ -596,13 +596,15 @@ def read_rows(path):
     return re.findall(r"^(\d+)\t(.*)\t([^\t]*)\n(?=\d+\t|\Z)", path.read_bytes().decode(), re.M)
 
 
-def spell_rows(text, spells, left_out):
+def spell_rows(text, spells, replaced, left_out):
+    """A spell in `replaced` without a text in the client has an empty row, so it does not show the Retail text."""
     for spell in sorted(spells):
         if spell not in text.spells:
             left_out["no spell row"] += 1
             continue
         description, reason = text.certain_text(spell)
-        if reason:
+        has_no_text = spell in replaced and not (text.spells[spell]["Description_lang"] or "").strip()
+        if reason and not has_no_text:
             left_out[reason] += 1
             continue
         misc = text.misc.get(spell)
@@ -632,9 +634,10 @@ def write_client(client, cache):
             taught.setdefault(item, spell)
     left_out = collections.Counter()
     text = EffectText(tables)
+    replaced = set(replaced_texts(tables)) if text.level_amounts else set()
     if text.level_amounts:
-        spells.update(replaced_texts(tables), text.failing_spells(), unread_texts())
-    texts = list(spell_rows(text, spells, left_out))
+        spells.update(replaced, text.failing_spells(), unread_texts())
+    texts = list(spell_rows(text, spells, replaced, left_out))
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
     write_rows(OUTPUT / f"{client}-learn.tsv", learned)

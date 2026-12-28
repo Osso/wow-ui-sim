@@ -438,6 +438,34 @@ fn the_attack_spell_is_a_spell_like_any_other() {
         .unwrap();
 }
 
+/// Answer 399: Forever has no text for this spell. The rows are the ones of the screen, not the data lines.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_attack_spell_shows_its_name_and_the_text_of_the_client() {
+    let has_text = !cfg!(feature = "client-wowforever");
+    let env = macro_tooltip_env();
+    env.exec(&format!("HAS_TEXT = {has_text}")).unwrap();
+    env.exec(
+        r##"
+        local name, text = C_Spell.GetSpellName(6603), C_Spell.GetSpellDescription(6603)
+        assert((text ~= "") == HAS_TEXT, tostring(text))
+        A_Admin.SetActionSlot(172, 6603)
+        for _, show in ipairs({ { "SetAction", 172 }, { "SetSpellByID", 6603 } }) do
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip[show[1]](GameTooltip, show[2])
+            assert(GameTooltipTextLeft1:GetText() == name, show[1])
+            assert(GameTooltip:NumLines() == (HAS_TEXT and 2 or 1), show[1] .. GameTooltip:NumLines())
+            assert(not HAS_TEXT or GameTooltipTextLeft2:GetText() == text, show[1])
+        end
+        "##,
+    )
+    .unwrap();
+}
+
 /// Clean room answer 243 section 4. Of two spells of one name, the higher number in the
 /// subtext is first.
 #[cfg(any(

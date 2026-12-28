@@ -118,8 +118,8 @@ const HAS_RETAIL_SPELLS: bool = cfg!(any(feature = "client-retail", feature = "c
 
 #[test]
 fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
-    // The text of the item spell of Era and Anniversary has a second sentence.
-    let speed = if cfg!(vanilla_client_api) {
+    // The text of Forever, Era and Anniversary has a second sentence.
+    let speed = if cfg!(any(vanilla_client_api, feature = "client-wowforever")) {
         "  This is a very fast mount."
     } else {
         ""
@@ -134,6 +134,10 @@ fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
             "{171850, 'Llothien Prowler', 1338908, 'Summons and dismisses your Llothien Prowler.'}",
             "{2656, 'Mining Journal', 4625105, 'Access info about mining skills, deposits, and specializations. Also manage your mining equipment.'}",
         ]);
+    } else if cfg!(any(feature = "client-mists", feature = "client-wowforever")) {
+        rows.push(
+            "{2656, 'Smelting', 135811, 'Allows the miner to turn ore into metal bars.  This skill requires a forge.'}",
+        );
     } else {
         // The simulator has no text of these clients for it.
         rows.push("{2656, 'Smelting', 135811}");

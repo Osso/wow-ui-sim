@@ -4381,6 +4381,7 @@
 4629	scaled	coefficient=9.82313919067 curve=DamageSecondaryF level=item
 4630	scaled	coefficient=8.83986377716 curve=DamageSecondaryF level=item
 4631	scaled	coefficient=18.56421470642 curve=DamageSecondaryF level=item
+4633	level	ap=0.449999988 defense=3 always=1
 66.0	lasts	d=3
 99.0	lasts	d=3
 99.1	level	A=10.0
@@ -14812,6 +14813,3 @@
 1312998.2	level	low=20 high=20
 1312998.3	level	low=10 high=10
 1312998.4	level	low=20 high=20
-1319011.1	level	low=20 high=20
-1319015.1	level	ap=0.449999988 defense=3 always=1
-1319016.0	lasts	d=4

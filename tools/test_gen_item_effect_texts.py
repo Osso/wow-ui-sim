@@ -584,6 +584,23 @@ class CommittedTextTest(unittest.TestCase):
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertIn(start, texts.get(spell, ""), spell)
 
+    def test_a_retail_text_with_other_words_is_replaced(self):
+        """5502 has other words, and 2008 only other spaces. 475 of Mists is the same text and has no row."""
+        for client, spell, part in (("mists", "99", "disorienting all enemies within 10 yards for 3 sec."),
+                                    ("mists", "2008", "health and mana.  Cannot be cast"),
+                                    ("ptr", "1319011", "additional $#"),
+                                    ("wowforever", "5502", "Only one type of tracking")):
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertIn(part, texts.get(spell, ""), spell)
+            if client == "mists":
+                self.assertNotIn("475", texts)
+
+    def test_a_spell_without_a_text_in_the_client_has_an_empty_row(self):
+        empty = {"mists": {"33757", "52172", "115869", "127850"}, "wowforever": {"6603", "16191"}}
+        for client in ("retail", "ptr", "mists", "wowforever"):
+            found = {key for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv") if not text.strip()}
+            self.assertEqual(found, empty.get(client, set()), client)
+
     def test_a_retail_text_with_an_unreadable_variable_is_replaced(self):
         """14161 has `$b1`. The resolver has the variables of 31935, so its text stays."""
         for client in ("retail", "ptr", "mists"):
