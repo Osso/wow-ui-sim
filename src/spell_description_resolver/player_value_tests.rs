@@ -27,7 +27,7 @@ fn both_names_of_an_attribute_have_the_same_value_without_buffs() {
         // INFERRED.
         ("${$pctH*100}", "100"),
     ] {
-        assert_eq!(resolve_text(&sim, 0, text), shown, "{text}");
+        assert_eq!(resolve_text(&Reader::new(&sim), 0, text), shown, "{text}");
     }
     let has_value = |token| parse_special_value_token(&Reader::new(&sim), token).is_some();
     for token in ["rapid", "stacks", "Ap", "Rap", "APs", "pctHeal"] {
@@ -140,7 +140,7 @@ fn an_attack_power_in_lower_case_is_the_base_value() {
         ("${$ap} ${$oap}.1 ${$rap}", "401 200.5 300"),
         ("$AP $OAP $RAP $ap $oap $rap", "1000 700 900 401 200 300"),
     ] {
-        assert_eq!(resolve_text(&sim, 0, text), shown, "{text}");
+        assert_eq!(resolve_text(&Reader::new(&sim), 0, text), shown, "{text}");
     }
 }
 
