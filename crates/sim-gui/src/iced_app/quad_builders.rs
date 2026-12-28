@@ -2,11 +2,11 @@
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem, line_height, line_metrics};
+use wow_ui_sim::render::font::{TextFace, WowFontSystem, line_height};
 use wow_ui_sim::render::glyph::{
     GlyphAtlas, InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest,
-    TextLayoutCacheRequest, TextStyle, emit_inline_markup_quads, emit_styled_text_quads,
-    emit_text_quads, inline_text_span_rects, styled_text_span_rects,
+    TextLayoutCacheRequest, TextStyle, emit_colored_text_quads, emit_inline_markup_quads,
+    emit_styled_text_quads, inline_text_span_rects, styled_text_span_rects,
 };
 use wow_ui_sim::render::indented_wrap::indent_in_units;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
@@ -14,7 +14,8 @@ use wow_ui_sim::render::single_line::{
     Cut, DrawnLine, Line, bounding_height, constrained_width, laid_out_lines, non_space_wraps,
     permitted_lines,
 };
-use wow_ui_sim::render::{BlendMode, QuadBatch};
+use wow_ui_sim::render::wow_markup::InlineColorChange;
+use wow_ui_sim::render::{BlendMode, QuadBatch, strip_wow_markup};
 use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
 
 use super::masking::{
@@ -227,8 +228,6 @@ pub(super) fn emit_unclipped_widget_text_quads(
     let shadow = (f.shadow_color.a > 0.0).then(|| color_with_alpha(&f.shadow_color, layout.alpha));
     if widget_text_has_inline_icons(f, layout.text) {
         emit_widget_inline_text_quads(text_renderer, f, &layout, color, shadow);
-    } else if !f.text_segments.is_empty() {
-        emit_widget_text_segment_quads(text_renderer, f, layout, shadow);
     } else {
         emit_plain_widget_text(text_renderer, f, &layout, color, shadow);
     }
@@ -243,6 +242,21 @@ fn emit_plain_widget_text(
 ) {
     let scales = atlas_scales(renderer.glyph_atlas);
     let request = plain_text_request(frame, layout, scales, (color, shadow));
+    if !frame.text_segments.is_empty() {
+        let segments = frame.text_segments.iter().map(|segment| {
+            let color = color_with_alpha(segment_color(frame, segment), layout.alpha);
+            (segment.text.as_str(), color)
+        });
+        emit_colored_text_quads(
+            renderer.batch,
+            renderer.font_sys,
+            renderer.glyph_atlas,
+            request,
+            GLYPH_ATLAS_TEX_INDEX,
+            &segment_color_changes(segments, color),
+        );
+        return;
+    }
     emit_styled_text_quads(
         renderer.batch,
         renderer.font_sys,
@@ -251,7 +265,30 @@ fn emit_plain_widget_text(
     );
 }
 
-/// Text without icons or color segments as drawing and hit tests lay it out.
+/// Where the color of the letters changes in the text of `segments`. A segment in the color
+/// `base` has no color of its own.
+pub(super) fn segment_color_changes<'a>(
+    segments: impl Iterator<Item = (&'a str, [f32; 4])>,
+    base: [f32; 4],
+) -> Vec<InlineColorChange> {
+    let mut position = 0;
+    segments
+        .map(|(text, color)| {
+            let scalar_position = position;
+            position += strip_wow_markup(text).chars().count();
+            InlineColorChange {
+                scalar_position,
+                rgb: (color != base).then(|| color_bytes(color)),
+            }
+        })
+        .collect()
+}
+
+fn color_bytes([r, g, b, _]: [f32; 4]) -> [u8; 3] {
+    [r, g, b].map(|value| (value * f32::from(u8::MAX)).round() as u8)
+}
+
+/// Text without icons as drawing and hit tests lay it out.
 fn plain_text_request<'a>(
     frame: &'a wow_ui_sim::widget::Frame,
     layout: &WidgetTextLayout<'a>,
@@ -388,142 +425,11 @@ fn inline_text_request<'a>(
     }
 }
 
-fn emit_widget_text_segment_quads(
-    text_renderer: &mut WidgetTextRenderer<'_>,
-    f: &wow_ui_sim::widget::Frame,
-    layout: WidgetTextLayout<'_>,
-    shadow: Option<[f32; 4]>,
-) {
-    let font_size = f.font_size * text_pixel_scale(f);
-    let rule = f.drawn_line_rule(text_renderer.glyph_atlas.line_px_per_unit());
-    let spacing = f.text_line_spacing * f.effective_scale;
-    let Some(line) = line_metrics(font_size, spacing, rule) else {
-        return;
-    };
-    let face = TextFace {
-        path: f.font.as_deref(),
-        size: font_size,
-        outline: f.font_outline,
-        rule,
-    };
-    let line_height = line.height;
-    let atlas = &text_renderer.glyph_atlas;
-    let left = atlas.text_sides(layout.bounds, TextJustify::Left, rule).x;
-    let mut x = left;
-    let mut y = layout.bounds.y;
-    let right = layout.bounds.x + layout.bounds.width;
-    let mut gradient = fontstring_alpha_gradient(f);
-
-    let mut chunks = segment_chunks(f).peekable();
-    while let Some((color, chunk)) = chunks.next() {
-        let color = color_with_alpha(color, layout.alpha);
-        let after = chunks.peek().and_then(|(_, next)| next.chars().next());
-        let width = text_renderer
-            .font_sys
-            .measure_text_advance((chunk, after), &face);
-        if starts_new_segment_line(&layout, chunk, x, width, right) {
-            x = left;
-            y += line_height + line.spacing;
-        }
-        let start = Point::new(text_renderer.glyph_atlas.text_start(x, rule), y);
-        let bounds = Rectangle::new(start, Size::new(width.max(1.0), line_height));
-        emit_text_segment_chunk(
-            text_renderer,
-            f,
-            chunk,
-            bounds,
-            font_size,
-            color,
-            shadow,
-            gradient,
-        );
-        if let Some(gradient) = gradient.as_mut() {
-            gradient.start -= wow_ui_sim::render::strip_wow_markup(chunk).chars().count() as f32;
-        }
-        x += width;
-    }
-}
-
-/// The chunks of the color segments of `f` in reading order.
-fn segment_chunks(
-    f: &wow_ui_sim::widget::Frame,
-) -> impl Iterator<Item = (&wow_ui_sim::widget::Color, &str)> {
-    f.text_segments.iter().flat_map(move |segment| {
-        text_chunks(&segment.text).map(move |chunk| (segment_color(f, segment), chunk))
-    })
-}
-
 fn segment_color<'a>(
     f: &'a wow_ui_sim::widget::Frame,
     segment: &'a wow_ui_sim::widget::TextSegment,
 ) -> &'a wow_ui_sim::widget::Color {
     segment.color.as_ref().unwrap_or(&f.text_color)
-}
-
-fn starts_new_segment_line(
-    layout: &WidgetTextLayout<'_>,
-    chunk: &str,
-    x: f32,
-    width: f32,
-    right: f32,
-) -> bool {
-    layout.word_wrap && x > layout.bounds.x && x + width > right && !chunk.trim().is_empty()
-}
-
-fn emit_text_segment_chunk(
-    text_renderer: &mut WidgetTextRenderer<'_>,
-    f: &wow_ui_sim::widget::Frame,
-    chunk: &str,
-    bounds: Rectangle,
-    font_size: f32,
-    color: [f32; 4],
-    shadow: Option<[f32; 4]>,
-    alpha_gradient: Option<wow_ui_sim::widget::AlphaGradient>,
-) {
-    let rule = f.drawn_line_rule(text_renderer.glyph_atlas.line_px_per_unit());
-    emit_text_quads(
-        text_renderer.batch,
-        text_renderer.font_sys,
-        text_renderer.glyph_atlas,
-        wow_ui_sim::render::glyph::StyledTextRequest {
-            shape: segment_chunk_shape(f, chunk, bounds, (font_size, rule)),
-            style: wow_ui_sim::render::glyph::TextStyle {
-                color,
-                justify_h: TextJustify::Left,
-                justify_v: TextJustify::Center,
-                shadow,
-                shadow_offset: f.shadow_offset,
-                outline: f.font_outline,
-                alpha_gradient,
-            },
-            pre_stripped: None,
-        },
-        GLYPH_ATLAS_TEX_INDEX,
-    );
-}
-
-/// The layout of one unwrapped chunk of a color segment of `f`.
-fn segment_chunk_shape<'a>(
-    f: &'a wow_ui_sim::widget::Frame,
-    chunk: &'a str,
-    bounds: Rectangle,
-    (font_size, rule): (f32, LineRule),
-) -> wow_ui_sim::render::glyph::TextLayoutCacheRequest<'a> {
-    wow_ui_sim::render::glyph::TextLayoutCacheRequest {
-        text: chunk,
-        bounds,
-        font_path: f.font.as_deref(),
-        font_size,
-        word_wrap: false,
-        max_lines: 0,
-        spacing: 0.0,
-        rule,
-        indent: 0.0,
-    }
-}
-
-fn text_chunks(text: &str) -> impl Iterator<Item = &str> {
-    text.split_inclusive(char::is_whitespace)
 }
 
 pub struct FrameQuadEmit<'a> {
@@ -915,8 +821,7 @@ fn fontstring_text_layout<'a>(
 }
 
 /// Where the FontString `f` with the rectangle `bounds` draws each of `spans`
-/// of its visible text, and the span that the dots cut, if one. Color segments
-/// without icons are drawn chunk by chunk and have no rectangles.
+/// of its visible text, and the span that the dots cut, if one.
 pub(super) fn fontstring_span_rects(
     (fonts, atlas): (&mut WowFontSystem, &mut GlyphAtlas),
     f: &wow_ui_sim::widget::Frame,
@@ -953,11 +858,9 @@ fn layout_span_rects(
         let runs = inline_text_runs(f, &layout, color);
         let request = inline_text_request(f, &layout, &runs, (scales, None));
         inline_text_span_rects(fonts, atlas, &request, true, spans)
-    } else if f.text_segments.is_empty() {
+    } else {
         let request = plain_text_request(f, &layout, scales, (color, None));
         styled_text_span_rects(fonts, atlas, request, spans)
-    } else {
-        Vec::new()
     }
 }
 

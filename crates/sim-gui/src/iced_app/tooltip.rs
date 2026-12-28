@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use iced::{Point, Rectangle, Size};
 
-use super::quad_builders::color_with_alpha;
+use super::quad_builders::{color_with_alpha, segment_color_changes};
 use wow_ui_sim::lua_api::SimState;
 use wow_ui_sim::lua_api::tooltip::{TooltipRow, rows_have_geometry};
 use wow_ui_sim::render::QuadBatch;
@@ -14,8 +14,6 @@ use wow_ui_sim::render::glyph::{
     TextStyle, emit_colored_text_quads, emit_inline_markup_quads,
 };
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
-use wow_ui_sim::render::strip_wow_markup;
-use wow_ui_sim::render::wow_markup::InlineColorChange;
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 use wow_ui_sim::tooltip_measure::{
@@ -552,53 +550,30 @@ fn emit_tooltip_text_segments(
         emit_inline_tooltip_text(tr, segment_run);
         return;
     }
-    let (text, colors) = colored_tooltip_text(&segment_run);
+    let segments = segment_run.segments.iter();
+    let segments = segments.map(|segment| (segment.text.as_str(), segment.color));
+    let colors = segment_color_changes(segments, segment_run.color);
     let rule = tr.glyph_atlas.pixel_rule();
     emit_colored_text_quads(
         tr.batch,
         tr.font_sys,
         tr.glyph_atlas,
         StyledTextRequest {
-            shape: tooltip_text_shape(&segment_run, &text, rule),
+            shape: tooltip_text_shape(&segment_run, rule),
             style: tooltip_run_style(segment_run.color, segment_run.justify),
-            pre_stripped: Some(&text),
+            pre_stripped: None,
         },
         GLYPH_ATLAS_TEX_INDEX,
         &colors,
     );
 }
 
-/// The visible text of a line, and where the color of its letters changes.
-fn colored_tooltip_text(run: &TooltipTextSegments<'_>) -> (String, Vec<InlineColorChange>) {
-    if run.segments.is_empty() {
-        return (strip_wow_markup(run.text), Vec::new());
-    }
-    let mut text = String::new();
-    let mut colors = Vec::with_capacity(run.segments.len());
-    let mut position = 0;
-    for segment in run.segments {
-        let visible = strip_wow_markup(&segment.text);
-        colors.push(InlineColorChange {
-            scalar_position: position,
-            rgb: (segment.color != run.color).then(|| color_bytes(segment.color)),
-        });
-        position += visible.chars().count();
-        text.push_str(&visible);
-    }
-    (text, colors)
-}
-
-fn color_bytes([r, g, b, _]: [f32; 4]) -> [u8; 3] {
-    [r, g, b].map(|value| (value * f32::from(u8::MAX)).round() as u8)
-}
-
 fn tooltip_text_shape<'a>(
-    run: &TooltipTextSegments<'_>,
-    text: &'a str,
+    run: &TooltipTextSegments<'a>,
     rule: LineRule,
 ) -> TextLayoutCacheRequest<'a> {
     TextLayoutCacheRequest {
-        text,
+        text: run.text,
         bounds: run.bounds,
         font_path: None,
         font_size: run.font_size,

@@ -154,16 +154,16 @@ fn fontstring_gradient_continues_across_color_segments_and_paint_passes() {
     let ordinary = render();
     assert!(!gradient.vertices.is_empty());
     assert_eq!(gradient.vertices.len(), ordinary.vertices.len());
-    // Each segment has two glyphs, repeated for outline/shadow/foreground passes.
-    let quads_per_segment = ordinary.vertices.len() / 4 / 2;
-    assert!(quads_per_segment > 2, "shadow/outline must actually emit");
+    // The outline, shadow and foreground passes each draw the four glyphs of both segments.
+    let quads = ordinary.vertices.len() / 4;
+    assert!(quads > 4, "shadow/outline must actually emit");
     for (index, (faded, plain)) in gradient
         .vertices
         .chunks_exact(4)
         .zip(ordinary.vertices.chunks_exact(4))
         .enumerate()
     {
-        let position = (index / quads_per_segment * 2 + index % 2) as f32;
+        let position = (index % 4) as f32;
         for (faded, plain) in faded.iter().zip(plain) {
             assert_eq!(faded.position, plain.position);
             assert_eq!(&faded.color[..3], &plain.color[..3]);
