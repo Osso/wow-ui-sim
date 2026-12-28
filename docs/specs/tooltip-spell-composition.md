@@ -47,7 +47,7 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
   - The first line is `REPLACES_SPELL` (type 0, normal color) if the definition replaces a spell. The bit 15 of word 10 of the attributes of that spell hides it, as for a PvP talent (VERIFIED, answer 402).
   - The text of the definition, or that of the host for the rank, is the source of the description row. The other rows stay. If this text contains the text of another spell (`$@spelldesc`), `tools/raw_spell_texts.py` puts that spell in the generated texts.
   - [ ] GAP: the rank does not change the amounts of the text. The client reads them from the effect points of the definition (INFERRED, answer 401).
-  - The rank changes only the description. A missing rank is 1. The point data of the ranks is not modelled.
+  - The rank changes only the description. A missing rank is 1.
   - A trait without a spell has one line (type 0, normal color, wrapped) with the text of the definition, also if it is empty. Its tokens stay. The client sets no type and no ID (VERIFIED, answer 402); INFERRED: both are nil in Lua, which the stock `TooltipDataHandler.lua` accepts.
 
 ### UF83 and FF64 buff text
