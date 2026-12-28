@@ -31,6 +31,9 @@ Clean-room answer 449.
 
 ## Known gaps
 
+- The simulator places the fills of all bars after the `OnUpdate` scripts of ALL frames. The client places a fill after the script of the same bar, so an `OnUpdate` that runs later in the same frame reads the new rectangle there and the old one here.
+- XML `reverseFill` on a StatusBar is not read.
+
 - Simulator choice: every string but "" counts as an image; the client returns false for a string that names no file and no atlas.
 - Render mode Radial (not on Mists) keeps the Linear behavior.
 - UNKNOWN natively: the picture between a direct `fill:SetAtlas()` and the next update. The simulator marks the bar, so the next frame update crops the new picture.
