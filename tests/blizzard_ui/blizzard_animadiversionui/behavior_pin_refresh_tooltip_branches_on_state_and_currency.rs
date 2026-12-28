@@ -9,16 +9,8 @@ const CLOSURE_OVERRIDES: &[BlizzardAddonOverride<'_>] = &[BlizzardAddonOverride 
     addon: ROOT,
     extra_roots: IMPLICIT_DEPS,
 }];
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const TOOLTIP_INPUTS: &str =
     "local fixtureTalentID, animaCurrency, insufficientAnima, sufficientAnima = 1237, 1813, 15, 30";
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
-const TOOLTIP_INPUTS: &str = "local fixtureTalentID, animaCurrency, insufficientAnima, sufficientAnima = 9001, 1820, 300, 800";
 const TOOLTIP_PROBE: &str = r#"
 local nodeState = Enum.AnimaDiversionNodeState
 local originalGetAnimaInfo = C_CovenantSanctumUI.GetAnimaInfo
@@ -173,7 +165,6 @@ fn pin_refresh_tooltip_branches_on_state_currency_and_quest_rewards() {
 
 type TooltipBranchState = (bool, bool, bool, bool, bool, bool, i64, i64, bool);
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn seed_tooltip_talent(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     #[cfg(feature = "client-wowforever")]
     supply_forever_anima_catalog(env);
@@ -195,30 +186,6 @@ fn supply_forever_anima_catalog(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         "A_Admin.SetGarrisonTalentCatalog([==[{scenario}]==])"
     ))
     .unwrap();
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn seed_tooltip_talent(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    use wow_ui_sim::lua_api::state::{GarrisonTalentCurrencyCostInfo, GarrisonTalentInfo};
-
-    let mut state = env.state().borrow_mut();
-    state.garrison_talents.talents.insert(
-        9001,
-        GarrisonTalentInfo {
-            id: 9001,
-            name: "Tooltip Probe Talent".into(),
-            description: "Tooltip probe description".into(),
-            research_currency_costs: vec![GarrisonTalentCurrencyCostInfo {
-                currency_type: 1820,
-                currency_quantity: 500,
-            }],
-            ..Default::default()
-        },
-    );
-    state
-        .garrison_talents
-        .unlock_world_quests
-        .insert(9001, 4242);
 }
 
 fn assert_tooltip_branch_state(state: TooltipBranchState) {
