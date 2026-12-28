@@ -182,6 +182,22 @@ const VALIDITY_CLIP: &str = r#"
     fill:SetColorTexture(0, 0, 1, 1)
 "#;
 
+/// The clipped child draws in another strata than the clip, which holds no other region.
+const CLIP_OF_ANOTHER_STRATA: &str = r#"
+    Target = CreateFrame("Frame", nil, UIParent)
+    Target:SetSize(400, 200)
+    Target:SetPoint("TOPLEFT")
+    Target:SetClipsChildren(true)
+    local child = CreateFrame("Button", nil, Target)
+    child:SetFrameStrata("HIGH")
+    child:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 60, -10)
+    child:SetSize(30, 30)
+    child:EnableMouse(true)
+    local fill = child:CreateTexture()
+    fill:SetAllPoints()
+    fill:SetColorTexture(0, 0, 1, 1)
+"#;
+
 const PANEL_STEPS: &[&str] = &[
     "ToggleCharacter('PaperDollFrame')",
     "GameMenuFrame:Show()",
@@ -357,6 +373,23 @@ fn incremental_draw_under_a_clip_that_loses_its_place_equals_a_complete_draw() {
         .exec(VALIDITY_CLIP)
         .expect("create the frames");
     assert_steps(&mut app, &[LOSE, RETURN, LOSE, RETURN]);
+}
+
+#[test]
+fn incremental_draw_of_a_child_in_another_strata_than_its_clip_equals_a_complete_draw() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(CLIP_OF_ANOTHER_STRATA)
+        .expect("create the frames");
+    let steps = [
+        "Target:SetWidth(75)",
+        "Target:SetWidth(40)",
+        "Target:SetWidth(400)",
+        LOSE,
+        RETURN,
+    ];
+    assert_steps(&mut app, &steps);
 }
 
 /// A complete draw does not lay out again, so this names what must be there.
