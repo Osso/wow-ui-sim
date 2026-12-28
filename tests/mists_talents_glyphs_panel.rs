@@ -162,7 +162,19 @@ fn mists_talents_and_glyphs_mutate_selected_state() {
                 error("pending glyph did not match the socket")
             end
 
+            local glyphEvents = {}
+            local recorder = CreateFrame("Frame")
+            for _, name in ipairs({"GLYPH_ADDED", "GLYPH_REMOVED", "GLYPH_UPDATED"}) do
+                recorder:RegisterEvent(name)
+            end
+            recorder:SetScript("OnEvent", function(_, event, id)
+                glyphEvents[#glyphEvents + 1] = event .. ":" .. tostring(id)
+            end)
+
             GlyphFrameGlyph_OnClick(socket, "LeftButton")
+            if table.concat(glyphEvents, " ") ~= "GLYPH_ADDED:1" or not socket.spell then
+                error("glyph placement events: " .. table.concat(glyphEvents, " "))
+            end
             local enabled, _, _, glyphSpell, _, glyphID = GetGlyphSocketInfo(socket:GetID())
             if not enabled or glyphSpell ~= expectedGlyphSpell or glyphID ~= selectedGlyphID then
                 error("glyph socket click did not install the pending glyph")
@@ -182,6 +194,12 @@ fn mists_talents_and_glyphs_mutate_selected_state() {
             local tooltipText = tooltipLine and tooltipLine:GetText()
             if type(tooltipText) ~= "string" or not string.find(tooltipText, "Glyph") then
                 error("glyph socket hover did not expose glyph tooltip text")
+            end
+
+            StaticPopupDialogs["CONFIRM_REMOVE_GLYPH"].OnAccept(nil, {id = socket:GetID()})
+            RemoveGlyphFromSocket(socket:GetID())
+            if table.concat(glyphEvents, " ") ~= "GLYPH_ADDED:1 GLYPH_REMOVED:1" or socket.spell then
+                error("glyph removal events: " .. table.concat(glyphEvents, " "))
             end
             "#,
             "dump-tree",

@@ -56,9 +56,12 @@ fn wowless_event_fixture_semantics() {
         ok, result = pcall(frame.UnregisterEvent, frame, nonregisterable)
         assert(not ok and result == unregister_error, tostring(result))
 
-        local cross_product = "GLYPH_REMOVED"
-        ok, result = pcall(frame.UnregisterEvent, frame, cross_product)
-        assert(ok and result == false, tostring(result))
+        -- VERIFIED (clean-room 412): Mists has these events, these three clients do not.
+        for _, other_client in ipairs({'GLYPH_ADDED', 'GLYPH_REMOVED', 'GLYPH_UPDATED'}) do
+            local unknown = 'Attempt to register unknown event "' .. other_client .. '"'
+            ok, result = pcall(frame.RegisterEvent, frame, other_client)
+            assert(not ok and result:find(unknown, 1, true), tostring(result))
+        end
 
         local synthetic_unknown = "WOW_UI_SIM_UNREGISTER_UNKNOWN_POLICY_TEST"
         local synthetic_error = 'Frame:UnregisterEvent(): Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. synthetic_unknown .. '"'

@@ -1125,19 +1125,39 @@ function HasPendingGlyphCast()
   return mistsOriginalHasPendingGlyphCast and mistsOriginalHasPendingGlyphCast() or false
 end
 
+-- VERIFIED (clean-room 412): a changed socket sends one event with the socket number.
+local function mistsSetSocketGlyph(id, glyphID)
+  local oldGlyphID = MISTS_GLYPH_SOCKETS[id]
+  if oldGlyphID == glyphID then
+    return
+  end
+  MISTS_GLYPH_SOCKETS[id] = glyphID
+  local event = "GLYPH_UPDATED"
+  if oldGlyphID == nil then
+    event = "GLYPH_ADDED"
+  elseif glyphID == nil then
+    event = "GLYPH_REMOVED"
+  end
+  A_Admin.FireEvent(event, id)
+end
+
 if rawget(_G, "PlaceGlyphInSocket") == nil then
   function PlaceGlyphInSocket(id)
     id = tonumber(id) or 0
     if id < 1 or id > MISTS_GLYPH_SOCKET_COUNT or MISTS_PENDING_GLYPH_ID == nil then
       return false
     end
-    MISTS_GLYPH_SOCKETS[id] = MISTS_PENDING_GLYPH_ID
+    local glyphID = MISTS_PENDING_GLYPH_ID
     MISTS_PENDING_GLYPH_ID = nil
     MISTS_PENDING_GLYPH_INDEX = nil
-    if type(GlyphFrameGlyph_UpdateSlot) == "function" then
-      GlyphFrameGlyph_UpdateSlot(_G["GlyphFrameGlyph" .. id])
-    end
+    mistsSetSocketGlyph(id, glyphID)
     return true
+  end
+end
+
+if rawget(_G, "RemoveGlyphFromSocket") == nil then
+  function RemoveGlyphFromSocket(id)
+    mistsSetSocketGlyph(tonumber(id) or 0, nil)
   end
 end
 
