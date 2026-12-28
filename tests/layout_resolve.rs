@@ -179,20 +179,21 @@ fn querying_resized_anchor_target_updates_dependent_siblings() {
     );
 }
 
-/// Shown regions whose stored place differs in validity from a fresh layout: a mark was
+/// The number of shown regions, and those whose stored place differs in validity from a fresh layout: a mark was
 /// missed. A mask is not drawn itself; its texture reads the rect of the mask.
-fn wrongly_stored_places(env: &WowLuaEnv) -> Vec<String> {
+fn compare_stored_places(env: &WowLuaEnv) -> (usize, Vec<String>) {
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
     let (width, height) = (state.screen_width, state.screen_height);
     let widgets = &state.widgets;
     let mut cache = LayoutCache::default();
-    let mut wrong = Vec::new();
+    let (mut compared, mut wrong) = (0, Vec::new());
     for id in widgets.iter_ids() {
         let frame = widgets.get(id).expect("listed region");
         if frame.is_mask || frame.effective_alpha <= 0.0 || !widgets.is_ancestor_visible(id) {
             continue;
         }
+        compared += 1;
         let fresh = compute_frame_rect_cached(widgets, id, width, height, &mut cache);
         if frame.placed_rect().is_some() != fresh.rect_valid {
             wrong.push(format!(
@@ -207,7 +208,13 @@ fn wrongly_stored_places(env: &WowLuaEnv) -> Vec<String> {
             ));
         }
     }
-    wrong
+    (compared, wrong)
+}
+
+fn assert_stored_places(env: &WowLuaEnv) {
+    let (compared, wrong) = compare_stored_places(env);
+    eprintln!("{compared} regions compared");
+    assert!(compared > 0 && wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]
@@ -221,7 +228,7 @@ fn a_new_button_texture_and_a_masked_texture_have_a_stored_place() {
         "#,
     )
     .unwrap();
-    assert_eq!(wrongly_stored_places(&env), [""; 0]);
+    assert_stored_places(&env);
     env.exec(
         r#"
         LateButton:SetNormalTexture("Interface/Buttons/WHITE8X8")
@@ -229,7 +236,7 @@ fn a_new_button_texture_and_a_masked_texture_have_a_stored_place() {
         "#,
     )
     .unwrap();
-    assert_eq!(wrongly_stored_places(&env), [""; 0]);
+    assert_stored_places(&env);
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
     let button = state.widgets.get_id_by_name("LateButton").unwrap();
@@ -239,7 +246,7 @@ fn a_new_button_texture_and_a_masked_texture_have_a_stored_place() {
 
 prefork_full_ui_case! {
 fn shown_regions_of_the_game_ui_have_the_place_of_a_fresh_layout(env: &WowLuaEnv) {
-    assert_eq!(wrongly_stored_places(env), [""; 0]);
+    assert_stored_places(env);
 }
 }
 
@@ -288,15 +295,18 @@ fn assert_places_of_panels(env: &WowLuaEnv, part: usize) {
         .eval(&list.replace("PART", &part.to_string()))
         .expect("panel names");
     assert!(!names.is_empty());
-    let mut wrong = Vec::new();
+    let (mut opened, mut wrong) = (0, Vec::new());
     for name in names.split(' ') {
         for (step, script) in [("open", OPEN_PANEL), ("closed", CLOSE_PANEL)] {
             env.exec(&script.replace("PANEL", name)).expect(name);
-            let found = wrongly_stored_places(env).into_iter();
-            wrong.extend(found.map(|line| format!("{name} {step}: {line}")));
+            let shown: bool = env.eval(&format!("return {name}:IsVisible()")).expect(name);
+            opened += usize::from(step == "open" && shown);
+            let (compared, found) = compare_stored_places(env);
+            eprintln!("part {part}: {name} {step}, visible {shown}, {compared} regions compared");
+            wrong.extend(found.iter().map(|line| format!("{name} {step}: {line}")));
         }
     }
-    eprintln!("panels of part {part}: {names}");
+    assert!(opened > 0, "no panel of part {part} opened: {names}");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 

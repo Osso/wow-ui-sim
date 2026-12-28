@@ -375,21 +375,27 @@ fn incremental_draw_under_a_clip_that_loses_its_place_equals_a_complete_draw() {
     assert_steps(&mut app, &[LOSE, RETURN, LOSE, RETURN]);
 }
 
-#[test]
-fn incremental_draw_of_a_child_in_another_strata_than_its_clip_equals_a_complete_draw() {
+fn assert_steps_of_a_clip_of_another_strata(steps: &[&str]) {
     let mut app = build_test_app(ScreenKind::Game);
     app.env
         .borrow()
         .exec(CLIP_OF_ANOTHER_STRATA)
         .expect("create the frames");
-    let steps = [
+    assert_steps(&mut app, steps);
+}
+
+#[test]
+fn incremental_draw_of_a_child_in_another_strata_than_its_resized_clip_equals_a_complete_draw() {
+    assert_steps_of_a_clip_of_another_strata(&[
         "Target:SetWidth(75)",
         "Target:SetWidth(40)",
         "Target:SetWidth(400)",
-        LOSE,
-        RETURN,
-    ];
-    assert_steps(&mut app, &steps);
+    ]);
+}
+
+#[test]
+fn incremental_draw_of_a_child_in_another_strata_than_its_lost_clip_equals_a_complete_draw() {
+    assert_steps_of_a_clip_of_another_strata(&[LOSE, RETURN, LOSE, RETURN]);
 }
 
 /// A complete draw does not lay out again, so this names what must be there.
