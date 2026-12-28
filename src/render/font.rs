@@ -11,6 +11,7 @@ use cosmic_text::fontdb;
 
 use crate::render::indented_wrap::{Wrap, drawn_line_count, placed_runs, shape_tail, wrap_limit};
 use crate::render::inline_layout::{InlineBlock, InlineLayoutSpec, InlineTextRun, lay_out_block};
+use crate::render::known_faces::KnownFaces;
 use crate::render::letter_steps::{LetterSteps, ShapeLimits};
 
 /// WoW font path constants (as they appear in Lua/XML).
@@ -184,6 +185,7 @@ pub struct WowFontSystem {
     missing_addon_fonts: HashSet<String>,
     /// [`face_ascender_share`] of each face, read once.
     ascender_shares: HashMap<fontdb::ID, Option<f32>>,
+    known_faces: KnownFaces,
     pub(crate) letter_steps: LetterSteps,
 }
 
@@ -464,6 +466,7 @@ impl WowFontSystem {
             font_map,
             missing_addon_fonts: HashSet::new(),
             ascender_shares: HashMap::new(),
+            known_faces: KnownFaces::default(),
             letter_steps: LetterSteps::default(),
         };
         crate::logging::eprintln_elapsed(&format!(
@@ -533,13 +536,8 @@ impl WowFontSystem {
         Some(baseline_offset(buffer.metrics().line_height, share, rule))
     }
 
-    pub(crate) fn face_id(&self, attrs: &cosmic_text::Attrs<'_>) -> Option<fontdb::ID> {
-        self.font_system.db().query(&fontdb::Query {
-            families: &[attrs.family],
-            weight: attrs.weight,
-            stretch: attrs.stretch,
-            style: attrs.style,
-        })
+    pub(crate) fn face_id(&mut self, attrs: &cosmic_text::Attrs<'_>) -> Option<fontdb::ID> {
+        self.known_faces.face(self.font_system.db(), attrs)
     }
 
     /// Load the font file an addon path names into the font database.
@@ -572,6 +570,7 @@ impl WowFontSystem {
             return false;
         };
         self.font_system.db_mut().load_font_data(data);
+        self.known_faces.clear();
         self.font_map
             .insert(normalize_wow_path(wow_path), FontEntry { family, face });
         true

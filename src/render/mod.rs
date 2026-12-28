@@ -5,6 +5,7 @@
 pub(crate) mod editbox_layout;
 pub mod indented_wrap;
 pub mod inline_layout;
+mod known_faces;
 pub(crate) mod letter_steps;
 pub mod single_line;
 

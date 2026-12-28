@@ -53,6 +53,21 @@ fn a_step_is_the_cut_advance_and_one_with_negative_kerning() {
 }
 
 #[test]
+fn a_font_registered_after_a_measurement_is_used() {
+    let mut fonts = WowFontSystem::new_without_casc();
+    let face = plain(10.0, PIXEL);
+    let kern = Attrs::new().family(cosmic_text::Family::Name("Test Kern"));
+    let before = fonts.measure_text_width("AVAVAV", &face);
+    assert_eq!(fonts.face_id(&kern), None);
+    let data = include_bytes!("../../tests/fixtures/overhang_font/kern.ttf");
+    assert!(fonts.register_font("Fonts\\Kern.ttf", data.to_vec()));
+    let width = fonts.measure_text_width("AVAVAV", &face);
+    assert_ne!(width, before, "the default font has another width");
+    assert_near(width, 8.0 + 7.0 + 8.0 + 7.0 + 8.0 + 7.0, "AVAVAV");
+    assert!(fonts.face_id(&kern).is_some());
+}
+
+#[test]
 fn the_last_letter_has_its_end_width() {
     let mut fonts = fonts();
     let face = plain(10.0, PIXEL);

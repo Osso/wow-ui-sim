@@ -17,6 +17,7 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 2
 - [ ] A change of the effective scale or of the screen size measures the text again, because the steps are whole screen pixels. In a fixed width the number of lines can change, so an automatic height follows, and the anchors on it.
 - [ ] A white space without a picture ends a line with `floor((P + 3) / 4)` as its bitmap width. It is not trimmed: `n` spaces are `n - 1` steps and one end width, and an empty text is 0. Its advance comes from the font.
 - [ ] The letter before the caret has its step if a letter follows, else its end width.
+- [ ] A font that an addon brings after texts were measured is used by the next measurement.
 - [ ] INFERRED: a wrapped line that is not the last one is as wide as the sum of its steps.
 - [ ] INFERRED: centre and right justification use the same line width.
 - [ ] Glyphs are drawn without hinting (answer 213) and without ligatures (**INFERRED**: one glyph for each letter).
@@ -25,11 +26,13 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 2
 
 `src/render/letter_steps.rs` holds the one function that shapes text, `WowFontSystem::shape_text`. It gives cosmic-text the difference between the native step and the font advance as the letter spacing of each letter. Measuring, drawing, wrapping and the caret read its lines. Text in pieces passes the first letter of the next piece as `after`.
 
+`src/render/known_faces.rs` remembers the face of each font family and style, so a text does not search the font database again. A new font clears it.
+
 In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+00A0 and U+3000 that exist are empty and have a left bearing of 0 (**VERIFIED** from `glyf` and `hmtx`).
 
 ## Tests asserting this spec
 
-- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts and the caret. One test reads two game fonts; it returns early only without a WoW install.
+- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts, the caret and a font registered later. One test reads two game fonts; it returns early only without a WoW install.
 - `tests/fontstring_natural_width.rs`: the width that Lua reads, also after `SetTextHeight` and of two lines.
 - `tests/wrap_display_change.rs`: the automatic height of fixed-width text after a change of the parent scale and of the window.
 - `tests/inline_icon_width.rs`: icons in measured text, and a wide icon wraps it.
