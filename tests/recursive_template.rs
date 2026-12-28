@@ -58,6 +58,13 @@ const FIXTURE: &str = r#"<Ui>
             <Frame parentKey="DerivedChild"><Scripts><OnLoad>NestRun("derived")</OnLoad></Scripts></Frame>
         </Frames>
     </Frame>
+    <ScopedModifier forbidden="true">
+        <Frame name="NestMarked" virtual="true">
+            <Frames>
+                <Frame parentKey="MarkedChild"><Scripts><OnLoad>NestRun("marked")</OnLoad></Scripts></Frame>
+            </Frames>
+        </Frame>
+    </ScopedModifier>
     <Frame name="NestPlainOwner" virtual="true" inherits="NestPlain">
         <Frames><Frame parentKey="Child" inherits="NestPlain"/></Frames>
     </Frame>
@@ -183,6 +190,43 @@ fn a_call_that_names_a_template_in_use_is_refused() {
         "#,
         )
         .unwrap();
+}
+
+/// VERIFIED (request 436) on Retail, PTR, Forever and Mists.
+#[test]
+fn the_first_name_that_fails_gives_the_error() {
+    let env = recursive_env();
+    for (outer, action, inherits, expected) in [
+        (
+            "NestBase",
+            "base",
+            "NestMarked, NestBase",
+            "Cannot create a forbidden frame",
+        ),
+        (
+            "NestBase",
+            "base",
+            "NestBase, NestMarked",
+            "Recursively inherited node",
+        ),
+        (
+            "NestMarked",
+            "marked",
+            "NestMarked",
+            "Recursively inherited node",
+        ),
+    ] {
+        env.exec(&format!(
+            r#"
+        debug.setobjecttaint(NestCreate, "NestAddon")
+        local ok, message
+        NestActions.{action} = function() ok, message = pcall(NestCreate, "{inherits}") end
+        CreateFrame("Frame", nil, nil, "{outer}")
+        assert(ok == false and message:find("{expected}", 1, true), tostring(message))
+        "#
+        ))
+        .unwrap();
+    }
 }
 
 #[test]

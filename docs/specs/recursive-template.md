@@ -1,6 +1,6 @@
 # Templates that inherit themselves
 
-A template can reach itself through `inherits`, or a script can create a frame from a template that is being applied at that moment. The first is a load log line, the second a Lua error. Sources: requests 438 and 439. They checked Retail and Mists.
+A template can reach itself through `inherits`, or a script can create a frame from a template that is being applied at that moment. The first is a load log line, the second a Lua error. Sources: requests 438 and 439, which checked Retail and Mists, and request 436 for the order of the errors.
 
 ## What it must do
 
@@ -11,6 +11,7 @@ A template can reach itself through `inherits`, or a script can create a frame f
 - [ ] `CreateFrame` tests only the names in the call, before the creation starts. VERIFIED on Retail and Mists; ASSUMPTION on the other clients. A call that names only a template which inherits one that is being applied makes the frame and skips the one that is being applied (INFERRED).
 - [ ] The lookup and the comparison of names ignore case: `X` and `x` are the same template. VERIFIED on Retail and Mists; ASSUMPTION on the other clients.
 - [ ] `CreateFrame` is refused when its template list names a template that is being applied. VERIFIED. No frame is made (ASSUMPTION).
+- [ ] The names in the call are tested from left to right. For each name the recursion is tested before the [refusal of a tainted caller](forbidden-template-scope.md), and the first name that fails gives the error. VERIFIED on Retail, PTR, Forever and Mists; ASSUMPTION on the other clients.
 - [ ] The error on Retail has two lines and no position: `CreateFrame(): Recursively inherited node 'X'`, then `No Lua Taint` or `Lua Taint: <source>`. VERIFIED on Retail; ASSUMPTION: PTR and Forever have the same text.
 - [ ] The error on Mists is `<file>:<line>: CreateFrame(): Recursively inherited node "X"`, with the position of the Lua caller and no taint line. VERIFIED on Mists; ASSUMPTION: Wrath, Era and Anniversary have the same text.
 - [ ] The name in the error is the name from the call. VERIFIED on Mists, INFERRED on Retail.
@@ -40,5 +41,4 @@ A template can reach itself through `inherits`, or a script can create a frame f
 - [ ] Outside Wrath the template registry keeps `X` and `x` as two templates and tries the exact name first. The client has one. What it does with a second registration of the same name is UNKNOWN.
 - [ ] The simulator sets the mark when it makes the regions and child frames of a template, and removes it after the last of them (`apply_template_nodes`). Mixins, KeyValues, attributes and scripts of all templates of the list are applied before that, so Lua code that these start (for example a `__newindex`) does not see the template in use. The client includes the attributes in the marked time (request 439).
 - [ ] Animation groups and bar textures of a template are made after all templates of the list, so a script of these does not see the template in use.
-- UNKNOWN: the order of this error and the forbidden refusal. The simulator tests the recursion first.
 - UNKNOWN: the function name for `CreateFrameWithOptions` and `CreateForbiddenFrame`. The simulator uses their own names.

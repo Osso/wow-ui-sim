@@ -9,8 +9,9 @@ use crate::xml::{TemplateScope, get_template_scope};
 use rilua::vm::state::LuaState;
 use rilua::{LuaError, LuaResult, runtime_error};
 
-/// Combine the marks of the templates that a Lua call names, and refuse a tainted caller when
-/// there is one. VERIFIED (request 436): the templates that these inherit do not count.
+/// Combine the marks of the templates that a Lua call names. The first name that fails gives the
+/// error; for each name the order is: not found, recursive, tainted caller of a marked template.
+/// VERIFIED (request 436), also that the templates that these inherit do not count.
 /// An XML frame has the marks of its own scope only (request 85, INFERRED).
 pub(super) fn requested_scope(
     state: &LuaState,
@@ -22,17 +23,19 @@ pub(super) fn requested_scope(
         return Ok(combined);
     };
     let names = template_names(&inherits);
-    refuse_template_in_use(state, args.function, &names)?;
-    for scope in names.iter().copied().filter_map(get_template_scope) {
+    let secure = rilua::api::state_is_secure(state);
+    for name in &names {
+        // A name that is not registered is ignored here; the client refuses it first.
+        refuse_template_in_use(state, args.function, name)?;
+        let scope = get_template_scope(name).unwrap_or_default();
+        if !secure && (scope.forbidden || scope.full_lockdown) {
+            return Err(tainted_refusal(state, args.function));
+        }
         combined.forbidden |= scope.forbidden;
         combined.full_lockdown |= scope.full_lockdown;
     }
     // The template chain splits at commas only.
     args.inherits = Some(names.join(", "));
-    let marked = combined.forbidden || combined.full_lockdown;
-    if marked && !rilua::api::state_is_secure(state) {
-        return Err(tainted_refusal(state, args.function));
-    }
     Ok(combined)
 }
 

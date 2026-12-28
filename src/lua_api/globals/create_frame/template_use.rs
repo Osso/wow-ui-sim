@@ -84,25 +84,23 @@ pub(super) fn list_without_templates_in_use(
     Ok((!open.is_empty()).then(|| list_without_open_templates(list, &open)))
 }
 
-/// Refuse a call that names a template in use. VERIFIED (request 438) on Retail and Mists;
-/// ASSUMPTION: PTR and Forever have the Retail text, Wrath, Era and Anniversary the Mists text.
+/// Refuse a call that names the template `name` if it is in use. VERIFIED (request 438) on
+/// Retail and Mists; ASSUMPTION: PTR and Forever have the Retail text, Wrath, Era and Anniversary the Mists text.
 pub(super) fn refuse_template_in_use(
     state: &LuaState,
     function: &str,
-    names: &[&str],
+    name: &str,
 ) -> LuaResult<()> {
     if borrow_state(state)?.templates_in_use.is_empty() {
         return Ok(());
     }
-    for name in names {
-        let Some(registered) = get_registered_template_name(name) else {
-            continue;
-        };
-        if !templates_in_use(state, &[&registered])?.is_empty() {
-            return Err(recursion_error(state, function, name));
-        }
+    let Some(registered) = get_registered_template_name(name) else {
+        return Ok(());
+    };
+    if templates_in_use(state, &[&registered])?.is_empty() {
+        return Ok(());
     }
-    Ok(())
+    Err(recursion_error(state, function, name))
 }
 
 fn recursion_error(state: &LuaState, function: &str, name: &str) -> rilua::LuaError {
