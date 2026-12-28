@@ -99,7 +99,7 @@ pub(crate) mod classic_loot_history;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_startup_data;
 pub(crate) mod collections_availability;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod covenant_display;
 pub mod credits;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

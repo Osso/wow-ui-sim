@@ -720,6 +720,7 @@ fn test_c_creature_info_get_faction_info_unknown_nil() {
 // C_Covenants
 // ============================================================================
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_c_covenants_get_covenant_data_kyrian() {
     let env = env();
@@ -736,6 +737,7 @@ fn test_c_covenants_get_covenant_data_kyrian() {
     assert_eq!(soulbind_count, 3);
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_c_covenants_get_covenant_data_necrolord() {
     let env = env();
@@ -745,6 +747,11 @@ fn test_c_covenants_get_covenant_data_necrolord() {
     assert_eq!(name, "Necrolord");
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn test_c_covenants_get_covenant_data_unknown() {
     let env = env();
@@ -754,6 +761,11 @@ fn test_c_covenants_get_covenant_data_unknown() {
     assert_eq!(name, "None");
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn test_c_covenants_get_active_covenant_id_zero() {
     let env = env();
@@ -763,18 +775,36 @@ fn test_c_covenants_get_active_covenant_id_zero() {
     assert_eq!(id, 0);
 }
 
+/// Clean-room 416: every row of the client table Covenant.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn test_c_covenants_get_covenant_ids() {
-    let env = env();
-    let (a, b, c, d): (i32, i32, i32, i32) = env
-        .eval(
-            r#"
-            local ids = C_Covenants.GetCovenantIDs()
-            return ids[1], ids[2], ids[3], ids[4]
-            "#,
-        )
+    let expected = if cfg!(feature = "client-wowforever") {
+        "46,48"
+    } else {
+        "1,2,3,4,12,13,14,15,20,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,43,44,\
+         45,47,49,55"
+    };
+    let ids: String = env()
+        .eval("return table.concat(C_Covenants.GetCovenantIDs(), ',')")
         .unwrap();
-    assert_eq!((a, b, c, d), (1, 2, 3, 4));
+    assert_eq!(ids, expected);
+}
+
+/// Clean-room 416: Mists does not have these functions. The other Classic clients have no table.
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
+#[test]
+fn test_c_covenants_is_absent_on_classic_clients() {
+    let absent: bool = env().eval("return C_Covenants == nil").unwrap();
+    assert!(absent);
 }
 
 #[test]

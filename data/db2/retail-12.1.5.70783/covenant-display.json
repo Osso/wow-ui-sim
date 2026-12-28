@@ -70,5 +70,563 @@
       175060,
       175327
     ]
+  },
+  {
+    "id": 12,
+    "name": "Maruuk Centaur",
+    "textureKit": "Centaur",
+    "factionId": 2503,
+    "sounds": [
+      213204,
+      170873,
+      173594,
+      170877,
+      172097,
+      172111,
+      170884,
+      170886,
+      175058,
+      213208
+    ]
+  },
+  {
+    "id": 13,
+    "name": "Dragonscale Expedition",
+    "textureKit": "Expedition",
+    "factionId": 2507,
+    "sounds": [
+      213204,
+      170873,
+      173594,
+      170877,
+      172097,
+      172111,
+      170884,
+      170886,
+      175058,
+      213208
+    ]
+  },
+  {
+    "id": 14,
+    "name": "Iskaara Tuskarr",
+    "textureKit": "Tuskarr",
+    "factionId": 2511,
+    "sounds": [
+      213204,
+      170873,
+      173594,
+      170877,
+      172097,
+      172111,
+      170884,
+      170886,
+      175058,
+      213208
+    ]
+  },
+  {
+    "id": 15,
+    "name": "The Valdrakken Accord",
+    "textureKit": "Valdrakken",
+    "factionId": 2510,
+    "sounds": [
+      213204,
+      170873,
+      173594,
+      170877,
+      172097,
+      172111,
+      170884,
+      170886,
+      175058,
+      213208
+    ]
+  },
+  {
+    "id": 20,
+    "name": "Loamm Niffen",
+    "textureKit": "Niffen",
+    "factionId": 2564,
+    "sounds": [
+      213204,
+      170873,
+      173594,
+      170877,
+      172097,
+      172111,
+      170884,
+      170886,
+      175058,
+      213208
+    ]
+  },
+  {
+    "id": 21,
+    "name": "Dream Wardens",
+    "textureKit": "Dream",
+    "factionId": 2574,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 23,
+    "name": "Keg Leg's Crew",
+    "textureKit": "plunderstorm",
+    "factionId": 2593,
+    "sounds": [
+      213204,
+      170873,
+      173594,
+      170877,
+      172097,
+      172111,
+      170884,
+      170886,
+      175058,
+      213208
+    ]
+  },
+  {
+    "id": 24,
+    "name": "Council of Dornogal",
+    "textureKit": "storm",
+    "factionId": 2590,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 25,
+    "name": "The Assembly of the Deeps",
+    "textureKit": "candle",
+    "factionId": 2594,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 26,
+    "name": "Hallowfall Arathi",
+    "textureKit": "flame",
+    "factionId": 2570,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 27,
+    "name": "The Severed Threads",
+    "textureKit": "web",
+    "factionId": 2600,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 28,
+    "name": "[DNT] 11.0 Delves Season 1",
+    "textureKit": "delve",
+    "factionId": 2644,
+    "sounds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": 29,
+    "name": "[DNT] TBD The Undermine",
+    "textureKit": "Rocket",
+    "factionId": 2653,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 30,
+    "name": "The K'aresh Trust",
+    "textureKit": "karesh",
+    "factionId": 2658,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 31,
+    "name": "[DNT] 11.0 Delves Season 2",
+    "textureKit": "delve",
+    "factionId": 2683,
+    "sounds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": 32,
+    "name": "Gallagio Loyalty Rewards",
+    "textureKit": "stars",
+    "factionId": 2685,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 33,
+    "name": "Flame's Radiance",
+    "textureKit": "nightfall",
+    "factionId": 2688,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 34,
+    "name": "[DNT] 11.0 Delves Season 3",
+    "textureKit": "delve",
+    "factionId": 2722,
+    "sounds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": 35,
+    "name": "Manaforge Vandals",
+    "textureKit": "manaforgevandals",
+    "factionId": 2736,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 36,
+    "name": "[DNT] 12.0 Delves Season 1",
+    "textureKit": "delve",
+    "factionId": 2742,
+    "sounds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": 37,
+    "name": "The Amani Tribe",
+    "textureKit": "origin",
+    "factionId": 2696,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 38,
+    "name": "The Hara'ti",
+    "textureKit": "root",
+    "factionId": 2704,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 39,
+    "name": "Silvermoon Court",
+    "textureKit": "Light",
+    "factionId": 2710,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 40,
+    "name": "Prey: Season 1",
+    "textureKit": "prey",
+    "factionId": 2764,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 41,
+    "name": "The Singularity",
+    "textureKit": "Sky",
+    "factionId": 2699,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 43,
+    "name": "",
+    "textureKit": "",
+    "factionId": 0,
+    "sounds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": 44,
+    "name": "Ritual Sites",
+    "textureKit": "ritualsites",
+    "factionId": 2792,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 45,
+    "name": "Zul'jarra's Forces",
+    "textureKit": "Zuljarra",
+    "factionId": 2772,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 47,
+    "name": "[DNT] 12.1 Delves Season 2",
+    "textureKit": "delve",
+    "factionId": 2796,
+    "sounds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": 49,
+    "name": "Preyhunter's Journey",
+    "textureKit": "prey",
+    "factionId": 2808,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
+  },
+  {
+    "id": 55,
+    "name": "[DNT] 12.1.5 Labyrinth Season 2",
+    "textureKit": "labyrinth",
+    "factionId": 2836,
+    "sounds": [
+      213204,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      213208
+    ]
   }
 ]

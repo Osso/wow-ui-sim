@@ -13,7 +13,7 @@
 //! - `C_VignetteInfo.*` — empty vignette set for world-map refreshes
 //! - `C_EventUtils.*` — backed by the generated WoW event registry
 
-use super::{ensure_namespace, set_table_array};
+use super::ensure_namespace;
 use crate::c_api::helpers::lua_text_bytes;
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
@@ -54,7 +54,12 @@ fn register_other_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
     }
 
     register_flat_namespace(state, "C_Console", C_CONSOLE_METHODS)?;
-    register_flat_namespace(state, "C_Covenants", C_COVENANTS_METHODS)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    register_flat_namespace(
+        state,
+        "C_Covenants",
+        crate::c_api::covenant_display::METHODS,
+    )?;
     register_flat_namespace(state, "C_Soulbinds", C_SOULBINDS_METHODS)?;
     crate::c_api::c_soulbind_tree::register(state)?;
     crate::c_api::level_link::register(state)?;
@@ -194,13 +199,6 @@ const C_EVENT_UTILS_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
 const C_CONSOLE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("GetAllCommands", crate::c_api::c_console::get_all_commands),
     ("GetColorFromType", c_console_get_color_from_type),
-];
-
-const C_COVENANTS_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
-    ("GetCovenantData", c_covenants_get_covenant_data),
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    ("GetActiveCovenantID", c_covenants_get_active_covenant_id),
-    ("GetCovenantIDs", c_covenants_get_covenant_ids),
 ];
 
 const C_SOULBINDS_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
@@ -385,49 +383,6 @@ fn c_console_get_color_from_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn c_covenants_get_covenant_data(state: &mut LuaState) -> LuaResult<u32> {
-    let covenant_id = match crate::lua_bridge::stack_val(state, 1) {
-        Val::Num(value) if value.is_finite() => value as i32,
-        _ => 0,
-    };
-    let (id, name, texture_kit, soulbind_ids) = covenant_info(covenant_id);
-    let covenant = create_table(state);
-    let name = create_string(state, name);
-    let texture_kit = create_string(state, texture_kit);
-    let soulbinds = soulbind_ids_table(state, soulbind_ids);
-    table_set(state, covenant, "ID", Val::Num(id as f64));
-    table_set(state, covenant, "name", name);
-    table_set(state, covenant, "textureKit", texture_kit);
-    table_set(state, covenant, "soulbindIDs", soulbinds);
-    #[cfg(feature = "retail-12-1-5")]
-    crate::c_api::covenant_display::publish(state, covenant, id);
-    state.push(covenant);
-    Ok(1)
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn c_covenants_get_active_covenant_id(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
-fn c_covenants_get_covenant_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let ids = create_table(state);
-    if let Val::Table(table_ref) = &ids {
-        for (index, value) in [1_i32, 2, 3, 4].into_iter().enumerate() {
-            if let Some(table) = state.gc.tables.get_mut(*table_ref) {
-                let _ = table.raw_set(
-                    Val::Num((index + 1) as f64),
-                    Val::Num(value as f64),
-                    &state.gc.string_arena,
-                );
-            }
-        }
-    }
-    state.push(ids);
-    Ok(1)
-}
-
 fn c_soulbinds_get_active_soulbind_id(state: &mut LuaState) -> LuaResult<u32> {
     let id = crate::c_api::c_soulbind_tree::active_id(state)?;
     state.push(Val::Num(f64::from(id)));
@@ -471,24 +426,6 @@ fn empty_soulbind_model_scene(state: &mut LuaState) -> Val {
         Val::Num(0.0),
     );
     model_scene_data
-}
-
-fn covenant_info(covenant_id: i32) -> (i32, &'static str, &'static str, &'static [i32]) {
-    match covenant_id {
-        1 => (1, "Kyrian", "Kyrian", &[1, 2, 3]),
-        2 => (2, "Venthyr", "Venthyr", &[4, 5, 6]),
-        3 => (3, "Night Fae", "NightFae", &[7, 8, 9]),
-        4 => (4, "Necrolord", "Necrolord", &[10, 11, 12]),
-        _ => (0, "None", "", &[]),
-    }
-}
-
-fn soulbind_ids_table(state: &mut LuaState, soulbind_ids: &[i32]) -> Val {
-    let table = create_table(state);
-    for (index, soulbind_id) in soulbind_ids.iter().copied().enumerate() {
-        set_table_array(state, table, index as i64 + 1, Val::Num(soulbind_id as f64));
-    }
-    table
 }
 
 fn soulbind_info(soulbind_id: i32) -> (i32, &'static str, i32, &'static str) {
