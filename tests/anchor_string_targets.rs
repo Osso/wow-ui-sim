@@ -215,3 +215,24 @@ fn a_line_endpoint_takes_a_global_name() {
         )
         .unwrap();
 }
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn set_point_without_arguments_raises_the_usage_text() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local usage = ':SetPoint(): Usage: ("point" [, region or nil] [, "relativePoint"] [, offsetX, offsetY]'
+        for label, region in pairs({
+            Frame = CreateFrame("Frame"),
+            UsageButton = CreateFrame("Button", "UsageButton"),
+        }) do
+            local ok, message = pcall(region.SetPoint, region)
+            local expected = label .. usage
+            assert(not ok and message:sub(-#expected) == expected, tostring(message))
+            assert(region:GetNumPoints() == 0)
+        end
+        "#,
+    )
+    .unwrap();
+}

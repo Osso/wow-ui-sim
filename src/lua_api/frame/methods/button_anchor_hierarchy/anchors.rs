@@ -1,5 +1,6 @@
 //! Anchor methods: SetPoint, GetPoint, ClearAllPoints, line endpoints, etc.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(feature = "forbidden-aspects")]
 use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::frame::methods::methods_helpers::{
@@ -525,10 +526,19 @@ struct SetPointRequest {
     y_offset: f32,
 }
 
+const SET_POINT_USAGE: &str =
+    r#"Usage: ("point" [, region or nil] [, "relativePoint"] [, offsetX, offsetY]"#;
+
 /// SetPoint(point [, relativeTo [, relativePoint]] [, xOfs, yOfs])
 pub(super) fn set_point(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     refuse_line(state, id)?;
+    if ACTIVE != ClientProfile::Wrath && state.top.saturating_sub(state.base) == 1 {
+        let label = region_label(&*borrow_state(state)?, id);
+        return Err(runtime_error(format!(
+            "{label}:SetPoint(): {SET_POINT_USAGE}"
+        )));
+    }
     set_point_for_xml(state)
 }
 
