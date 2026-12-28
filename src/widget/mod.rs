@@ -16,6 +16,7 @@ use sim_widget::widget::frame_enums;
 mod frame_size;
 use sim_widget::widget::frame_types;
 mod registry;
+pub mod statusbar_fill;
 mod string_height;
 mod text_limits;
 mod texture_filter;
