@@ -193,7 +193,8 @@ fn apply_runtime_template_chain_impl(
     finalize_template_frame(state, frame_id, fire_on_load, overrides)
 }
 
-/// Apply the data of the element itself: mixins, then key values.
+/// Apply the data of the element itself: mixins, then key values. Its attributes and flags are
+/// properties, which follow the templates.
 fn apply_own_node_data(
     state: &mut LuaState,
     frame_id: u64,
@@ -208,13 +209,7 @@ fn apply_own_node_data(
             )?;
             apply_template_partition_marker(state, frame_id, frame);
             apply_frame_mixins(state, frame_id, frame.combined_mixin().as_deref())?;
-            apply_node_tables(state, frame_id, frame)?;
-            crate::lua_api::globals::template::direct::apply_node_flags(
-                &mut *borrow_state_mut(state)?,
-                frame_id,
-                frame,
-            );
-            Ok(())
+            apply_node_tables(state, frame_id, frame)
         }
         RuntimeTemplateOverrides::Initializer(initializer) => {
             let frame = frame_ref(state, frame_id)?;
@@ -450,6 +445,7 @@ fn apply_template_entry_data(
     apply_frame_mixins(state, frame_id, entry.frame.combined_mixin().as_deref())?;
     let previous_local_source = install_template_local_source(state, entry.local_source);
     apply_node_tables(state, frame_id, &entry.frame)?;
+    attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
     restore_template_local_source(state, previous_local_source);
     crate::lua_api::globals::template::direct::apply_node_flags(
         &mut *borrow_state_mut(state)?,
@@ -459,7 +455,7 @@ fn apply_template_entry_data(
     Ok(())
 }
 
-/// Apply the `<Mixins>`, `<KeyValues>` and `<Attributes>` blocks of one node.
+/// Apply the `<Mixins>` and `<KeyValues>` blocks of one node.
 fn apply_node_tables(
     state: &mut LuaState,
     frame_id: u64,
@@ -467,7 +463,7 @@ fn apply_node_tables(
 ) -> LuaResult<()> {
     apply_block_mixins(state, frame_id, frame.mixins())?;
     apply_template_key_values(state, frame_id, frame.all_key_values());
-    attributes::apply_xml_attributes(state, frame_id, frame)
+    Ok(())
 }
 
 fn apply_template_entry_scripts(

@@ -49,6 +49,53 @@ fn the_mixin_of_the_element_is_there_before_the_scripts_and_children_of_its_temp
     assert_eq!(log, "child direct:own child chunk:own child inner:own");
 }
 
+/// The attributes and flags of an element follow its templates, whose children do not see them yet.
+#[test]
+fn the_attributes_and_flags_of_the_element_come_after_its_templates() {
+    let env = load(
+        r#"<Ui>
+  <Script>
+    Seen, Changes = {}, 0
+    OrderMixin = { OnAttributeChanged = function() Changes = Changes + 1 end }
+    function OrderLook(self)
+      local parent = self:GetParent()
+      Seen[#Seen + 1] = tostring(parent:GetAttribute("base")) .. "," .. tostring(parent:GetAttribute("own"))
+        .. "," .. tostring(parent:IsMovable())
+    end
+  </Script>
+  <Frame name="OrderTemplate" mixin="OrderMixin" virtual="true">
+    <Attributes><Attribute name="base" type="number" value="1"/></Attributes>
+    <Frames><Frame><Scripts><OnLoad function="OrderLook"/></Scripts></Frame></Frames>
+  </Frame>
+  <Frame name="OrderDirect" parent="UIParent" inherits="OrderTemplate" movable="true"/>
+  <Frame name="OrderChunk" parent="UIParent" inherits="OrderTemplate" movable="true">
+    <Attributes><Attribute name="own" type="number" value="2"/></Attributes>
+  </Frame>
+  <Frame name="OrderOuterTemplate" virtual="true">
+    <Frames>
+      <Frame parentKey="Child" inherits="OrderTemplate" movable="true">
+        <Attributes><Attribute name="own" type="number" value="2"/></Attributes>
+      </Frame>
+    </Frames>
+  </Frame>
+  <Frame name="OrderOuter" parent="UIParent" inherits="OrderOuterTemplate"/>
+</Ui>"#,
+    );
+    let (seen, changes): (String, i32) =
+        env.eval("return table.concat(Seen, ' '), Changes").unwrap();
+    assert_eq!(
+        (seen.as_str(), changes),
+        ("1,nil,false 1,nil,false 1,nil,false", 0)
+    );
+    env.exec(
+        r#"for _, frame in ipairs({ OrderChunk, OrderOuter.Child }) do
+            assert(frame:GetAttribute("own") == 2 and frame:IsMovable())
+        end
+        assert(OrderDirect:IsMovable())"#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn a_key_value_replaces_the_mixin_field_of_the_same_node() {
     let env = load(

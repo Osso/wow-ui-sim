@@ -428,6 +428,12 @@ fn apply_child_template_properties(
     if let Some(intrinsic) = intrinsic {
         crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic)?;
     }
+    super::attributes::apply_xml_attributes(state, child_id, frame)?;
+    crate::lua_api::globals::template::direct::apply_node_flags(
+        &mut *borrow_state_mut(state)?,
+        child_id,
+        frame,
+    );
     if let Some(scripts) = frame.scripts_merged() {
         super::apply_template_scripts(state, child_id, &scripts)?;
     }
