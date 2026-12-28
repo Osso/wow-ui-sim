@@ -4,7 +4,7 @@
 use crate::common::blizzard_addon_harness::{
     blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
 };
-use wow_ui_sim::c_api::{c_input_interface_style::InputInterfaceStyle, outfit_entry::OutfitEntry};
+use wow_ui_sim::c_api::outfit_entry::OutfitEntry;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const AVAILABILITY_UNSET: &str =
@@ -33,12 +33,13 @@ fn unset(env: &WowLuaEnv) {
     state.transmog_outfit_catalog.entries.clear();
 }
 
+fn supply_in_gamepad_style(env: &WowLuaEnv) {
+    supply(env, Some(&[23, 81]));
+    crate::common::start_in_gamepad_style(env);
+}
+
 fn load_original(enabled: bool) -> WowLuaEnv {
-    let env = load_original_with_setup(enabled, |env| supply(env, Some(&[23, 81])));
-    env.state()
-        .borrow_mut()
-        .set_input_interface_style(InputInterfaceStyle::Gamepad);
-    env
+    load_original_with_setup(enabled, supply_in_gamepad_style)
 }
 
 fn load_original_without_outfits(enabled: bool) -> WowLuaEnv {
@@ -69,7 +70,10 @@ fn load_original_with_setup(enabled: bool, prepare: impl FnOnce(&WowLuaEnv)) -> 
     load_original_with_observation(Some(enabled), prepare)
 }
 
-fn load_original_with_observation(enabled: Option<bool>, prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
+fn load_original_with_observation(
+    enabled: Option<bool>,
+    prepare: impl FnOnce(&WowLuaEnv),
+) -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
     if let Some(enabled) = enabled {
@@ -152,16 +156,6 @@ fn exercise_outfit_availability(first: &WowLuaEnv, second: &WowLuaEnv, initial: 
         supply(first, ids);
         observe(first, ids.is_some_and(|ids| !ids.is_empty()));
     }
-    first
-        .state()
-        .borrow_mut()
-        .set_input_interface_style(InputInterfaceStyle::Mkb);
-    observe(first, false);
-    first
-        .state()
-        .borrow_mut()
-        .set_input_interface_style(InputInterfaceStyle::Gamepad);
-    observe(first, true);
     unset(first);
     observe(first, false);
     supply(first, Some(&[23]));
@@ -170,6 +164,13 @@ fn exercise_outfit_availability(first: &WowLuaEnv, second: &WowLuaEnv, initial: 
     first
         .exec("Book:UpdateAllSpellData(false)")
         .expect("original refresh reaches category availability");
+}
+
+#[test]
+fn outfits_are_unavailable_in_the_keyboard_style() {
+    let env = load_original_with_setup(true, |env| supply(env, Some(&[23, 81])));
+    construct(&env);
+    observe(&env, false);
 }
 
 #[test]
@@ -325,15 +326,23 @@ fn assert_empty_and_unset_outfit_states(env: &WowLuaEnv) {
 
 #[test]
 fn default_availability_opens_spellbook_and_refreshes_outfit_tab() {
-    let env = load_original_with_observation(None, |env| supply(env, Some(&[23, 81])));
-    load_blizzard_addon_closure_into_env(&env, &blizzard_ui_dir(), &["Blizzard_ClickBindingUI"], &[]);
+    let env = load_original_with_observation(None, supply_in_gamepad_style);
+    load_blizzard_addon_closure_into_env(
+        &env,
+        &blizzard_ui_dir(),
+        &["Blizzard_ClickBindingUI"],
+        &[],
+    );
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
     env.exec("PlayerSpellsUtil.ToggleSpellBookFrame(); assert(Book:IsVisible()); Category = Book.categoryMixins[#Book.categoryMixins]").unwrap();
-    env.state().borrow_mut().set_input_interface_style(InputInterfaceStyle::Gamepad);
     observe(&env, true);
     env.exec("A_Admin.SetTransmogAvailability(false)").unwrap();
     observe(&env, false);
     env.exec("A_Admin.SetTransmogAvailability(true)").unwrap();
     observe(&env, true);
-    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "{:?}",
+        env.state().borrow().lua_errors
+    );
 }

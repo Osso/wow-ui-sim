@@ -1,6 +1,6 @@
 #![cfg(feature = "client-wowforever")]
 
-use crate::common::forever_game_env;
+use crate::common::{forever_game_env, forever_game_env_with, start_in_gamepad_style};
 use wow_ui_sim::c_api::item_spell::item_equip::OwnedItemEquipInputs;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, LootSlot};
@@ -186,8 +186,8 @@ const INTERACT_TAP: &str = r#"
 
 #[test]
 fn gamepad_loot_tap_distinguishes_manual_and_automatic_claim() {
-    let env = forever_game_env();
-    env.exec("A_Admin.SetUsingGamepad(true); A_Admin.SetTarget('Loot source', 20, 1, true)")
+    let env = forever_game_env_with(start_in_gamepad_style);
+    env.exec("A_Admin.SetTarget('Loot source', 20, 1, true)")
         .unwrap();
     for (automatic, id) in [(false, 117), (true, 159)] {
         env.exec(&format!(
@@ -279,9 +279,10 @@ const RANGED_CANCEL: &str = r#"
 
 #[test]
 fn hostile_ranged_shortcut_cancels_on_press_not_release() {
-    let env = forever_game_env();
+    let env = forever_game_env_with(start_in_gamepad_style);
     env.state().borrow_mut().select_player_class(3);
-    env.exec("A_Admin.SetUsingGamepad(true); A_Admin.SetTarget('Practice target', 20, 1, true); A_Admin.EquipItem(18, 2504)").unwrap();
+    env.exec("A_Admin.SetTarget('Practice target', 20, 1, true); A_Admin.EquipItem(18, 2504)")
+        .unwrap();
     env.state().borrow_mut().ranged_slot.active_repeat_spell = Some(75);
     env.exec(RANGED_CANCEL).unwrap();
     assert_eq!(env.state().borrow().ranged_slot.active_repeat_spell, None);

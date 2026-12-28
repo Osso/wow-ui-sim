@@ -441,6 +441,9 @@ mod forever_dual_spec_switch;
 #[path = "../forever_fix_61.rs"]
 mod forever_fix_61;
 
+#[path = "../forever_gamepad_checkbox.rs"]
+mod forever_gamepad_checkbox;
+
 #[path = "../forever_legacy_rewards.rs"]
 mod forever_legacy_rewards;
 

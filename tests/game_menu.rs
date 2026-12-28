@@ -791,6 +791,11 @@ fn gamepad_cursor_control_tracks_game_menu_lifecycle() {
         assert_eq!(inactive, (false, true));
         env.exec("HideUIPanel(GameMenuFrame); assert(not GameMenuFrame:IsShown())").unwrap();
 
+        // The Forever style changes only with a new start of the UI.
+        #[cfg(feature = "client-wowforever")]
+        let env = crate::common::game_menu_fixture::setup_game_menu_env_with(
+            crate::common::start_in_gamepad_style,
+        );
         env.exec("SetCVar('GamePadOverlapMouseMs', '60000')").unwrap();
         env.exec(ACTIVE_GAMEPAD_GAME_MENU_CASE).unwrap();
     }
