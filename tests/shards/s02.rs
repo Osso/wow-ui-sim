@@ -1028,6 +1028,9 @@ mod tooltip_unit_buff_security;
 #[path = "../tooltip_wrap_width_lane.rs"]
 mod tooltip_wrap_width_lane;
 
+#[path = "../tooltip_wrath_wide_title.rs"]
+mod tooltip_wrath_wide_title;
+
 #[path = "../torghast_probes.rs"]
 mod torghast_probes;
 
