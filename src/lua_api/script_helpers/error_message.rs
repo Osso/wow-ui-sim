@@ -24,7 +24,7 @@ pub(crate) fn handler_message(state: &LuaState, error: Val) -> String {
 /// The client text of an error value, without the object name for `*:`. A number has no position
 /// here: `error(42)` gives a string. Such a number is text on Mists (VERIFIED); INFERRED: the
 /// same on the other old engines (Wrath, Era, Anniversary).
-fn message_text(state: &LuaState, error: Val) -> String {
+pub(crate) fn message_text(state: &LuaState, error: Val) -> String {
     let has_text = match error {
         Val::Str(_) => true,
         Val::Num(_) => !ACTIVE.shares_retail_12_api(),

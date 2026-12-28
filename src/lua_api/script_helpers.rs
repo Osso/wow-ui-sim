@@ -26,7 +26,7 @@ mod source_metadata;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use error_message::{error_with_traceback, handler_message, record_text};
+pub(crate) use error_message::{error_with_traceback, handler_message, message_text, record_text};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use event_dispatch::registered_frame_ids;
 pub(crate) use event_dispatch::{
