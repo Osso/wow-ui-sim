@@ -46,8 +46,9 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height};
-use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units};
+use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units, line_room};
 use crate::render::inline_markup::WindowShape;
+use crate::render::single_line::{Line, drawn_line, non_space_wraps};
 use crate::widget::editbox::content_width;
 use crate::widget::{TextOutline, TextScreen, WidgetType};
 use rilua::vm::state::LuaState;
@@ -1097,9 +1098,30 @@ fn string_height_terms(frame: &crate::widget::Frame) -> (f32, f64) {
     }
 }
 
+/// Whether `frame` holds text for the client's line count, string height and
+/// `IsTruncated()`: the written text counts, so escapes alone are text
+/// (answer 419).
+fn has_written_text(sim: &SimState, frame: &crate::widget::Frame) -> bool {
+    frame_text_value(sim, frame, false).is_some_and(|text| !text.is_empty())
+}
+
+/// The explicit width, before the text scale, that cuts the one line of a
+/// FontString with word wrap off; never a width from anchors.
+fn cutting_width(frame: &crate::widget::Frame) -> Option<f32> {
+    let cuts = frame.widget_type == WidgetType::FontString
+        && !frame.word_wrap
+        && !frame.width_is_text_auto
+        && !non_space_wraps(frame)
+        && frame.width > 0.0;
+    let text_scale = (frame.text_scale as f32).max(f32::MIN_POSITIVE);
+    cuts.then(|| frame.width / text_scale)
+}
+
 /// What the height of the text of a frame is measured from.
 struct MeasuredText {
     source: FrameText,
+    has_text: bool,
+    cutting_width: Option<f32>,
     /// The text with its escapes, when it holds an inline icon.
     markup: Option<String>,
     spacing: f32,
@@ -1110,10 +1132,16 @@ struct MeasuredText {
 impl MeasuredText {
     fn of(state: &LuaState, id: u64) -> Self {
         let sim = borrow_state(state).expect("sim state should exist");
-        let (spacing, scale) = sim.widgets.get(id).map_or((0.0, 1.0), string_height_terms);
+        let frame = sim.widgets.get(id);
+        let (spacing, scale) = frame.map_or((0.0, 1.0), string_height_terms);
+        let has_text =
+            frame.is_some_and(|frame| has_written_text(&sim, text_measurement_frame(&sim, frame)));
+        let cutting_width = frame.and_then(cutting_width);
         drop(sim);
         Self {
             source: frame_text_measurement(state, id),
+            has_text,
+            cutting_width,
             markup: frame_inline_icon_markup(state, id),
             spacing,
             scale,
@@ -1135,23 +1163,59 @@ impl MeasuredText {
 
     /// The height of the text as `wrap` lays it out, at its text scale.
     fn height(&self, state: &LuaState, wrap: Wrap) -> f64 {
-        if self.source.text.is_empty() && self.markup.is_none() {
+        if !self.has_text {
             return 0.0;
         }
         let height = match state_fonts(state) {
             Some(fonts) => self.shaped_height(&mut fonts.borrow_mut(), wrap),
             None => self.approximate_height(wrap),
         };
-        height as f64 * self.scale
+        // A line counts before its content is read (answer 419).
+        height.max(self.line_height()) as f64 * self.scale
+    }
+
+    fn line_height(&self) -> f32 {
+        line_height(self.source.font_size, self.source.rule).unwrap_or(0.0)
     }
 
     fn shaped_height(&self, fonts: &mut crate::render::font::WowFontSystem, wrap: Wrap) -> f32 {
         let face = self.source.face();
         // Inline |T/|A icons: one line at least, lines raised to tall icons.
         match self.markup.as_deref() {
-            Some(markup) => fonts.measure_markup_height(markup, &face, wrap, self.spacing),
+            Some(markup) => {
+                let kept = self.kept_markup(fonts, markup);
+                fonts.measure_markup_height(&kept, &face, wrap, self.spacing)
+            }
             None => fonts.measure_text_height(&self.source.text, &face, wrap, self.spacing),
         }
+    }
+
+    /// What the cut leaves of `markup`: a lost icon does not raise its line
+    /// (answer 419, point 2).
+    fn kept_markup(&self, fonts: &mut WowFontSystem, markup: &str) -> String {
+        if self.cutting_width.is_none() {
+            return markup.to_string();
+        }
+        let line = Line {
+            text: markup,
+            face: self.source.face(),
+            width: self.cutting_width,
+            lines: 1,
+            word_wrap: false,
+            non_space_wrap: false,
+            indent: 0.0,
+        };
+        drawn_line(fonts, &line).text
+    }
+
+    /// Whether the text is icons alone that leave the cutting width. Without a
+    /// font system nothing is cut, so only this case loses its icons.
+    fn loses_its_icons(&self) -> bool {
+        self.source.text.is_empty()
+            && self.cutting_width.is_some_and(|width| {
+                let widest = approximate_widest_line_width(&self.source, self.markup.as_deref());
+                widest > line_room(width, &self.source.face())
+            })
     }
 
     /// The height without a font system.
@@ -1161,6 +1225,9 @@ impl MeasuredText {
         let Some(markup) = &self.markup else {
             return height;
         };
+        if self.loses_its_icons() {
+            return height;
+        }
         let Some(line_height) = line_height(size, rule) else {
             return height;
         };
@@ -1365,6 +1432,11 @@ fn wrapped_line_count(state: &LuaState, id: u64, wrap_width: Option<f32>) -> usi
 /// drawing breaks it.
 fn count_lines(state: &LuaState, id: u64, props: &LineCountProps) -> usize {
     let source = frame_text_measurement(state, id);
+    let markup = frame_inline_icon_markup(state, id);
+    if source.text.is_empty() && markup.is_none() {
+        // A line counts before its content is read (answer 419).
+        return 1;
+    }
     // The count holds the cut lines too.
     let wrap = Wrap {
         max_lines: 0,
@@ -1373,7 +1445,6 @@ fn count_lines(state: &LuaState, id: u64, props: &LineCountProps) -> usize {
     let Some(fonts) = state_fonts(state) else {
         return approximate_text_layout(&source.text, source.font_size, wrap, 0.0, source.rule).1;
     };
-    let markup = frame_inline_icon_markup(state, id);
     let (mut fonts, face) = (fonts.borrow_mut(), source.face());
     match markup {
         Some(markup) => fonts
@@ -1394,7 +1465,7 @@ fn read_line_count_props(state: &LuaState, id: u64) -> LuaResult<Option<LineCoun
         _ => resolve_text_wrap_width(&sim, frame),
     };
     Ok(Some(LineCountProps {
-        has_text: frame_text_value(&sim, frame, true).is_some_and(|text| !text.is_empty()),
+        has_text: has_written_text(&sim, frame),
         wrap_width,
     }))
 }

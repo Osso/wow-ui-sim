@@ -736,6 +736,52 @@ fn an_icon_alone_is_truncated_exactly_when_it_is_cut() {
     }
 }
 
+// Answer 419: the written text counts, so escapes alone are one line. An icon
+// that the cut removes does not raise it. With a font system and without one.
+#[test]
+fn text_of_only_escapes_has_one_line() {
+    let plain = WowLuaEnv::new().unwrap();
+    let shaped = WowLuaEnv::new().unwrap();
+    use_fonts(&shaped);
+    for env in [plain, shaped] {
+        env.set_screen_size(1024.0, 768.0);
+        env.exec(
+            r#"
+            local function check(font, text, lines, height, truncated)
+                local fs = UIParent:CreateFontString(nil, "ARTWORK")
+                fs:SetFont("Fonts\\FRIZQT__.TTF", font, "")
+                fs:SetPoint("CENTER")
+                fs:SetWidth(15)
+                fs:SetWordWrap(false)
+                fs:SetText(text)
+                local case = font .. " " .. text .. ": "
+                assert(fs:GetNumLines() == lines, case .. fs:GetNumLines())
+                local line = fs:GetLineHeight()
+                local expected = height == "line" and line or height
+                local actual = fs:GetStringHeight()
+                assert(math.abs(actual - expected) < 0.5, case .. actual)
+                assert(fs:IsTruncated() == truncated, case .. "truncated")
+                return line
+            end
+            local icon = "|TInterface\\Buttons\\Arrow:16:16|t"
+            check(12, "|cffff0000|r", 1, "line", false)
+            check(12, "", 0, 0, false)
+            local line = check(12, icon, 1, "line", true)
+            assert(line < 17, "the icon is higher than a line: " .. line)
+            check(10, icon, 1, 14.29, false)
+
+            local auto = UIParent:CreateFontString(nil, "ARTWORK")
+            auto:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+            auto:SetPoint("CENTER")
+            auto:SetText("|cffff0000|r")
+            assert(math.abs(auto:GetHeight() - auto:GetLineHeight()) < 0.5, auto:GetHeight())
+            assert(auto:GetStringWidth() == 0, auto:GetStringWidth())
+            "#,
+        )
+        .unwrap();
+    }
+}
+
 // Answer 206 (5b): the dots take the color of their position in the source.
 #[test]
 fn the_dots_have_the_color_of_their_position() {
