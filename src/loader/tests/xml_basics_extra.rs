@@ -619,7 +619,7 @@ fn an_xml_frame_makes_each_inherited_animation_group_once() {
         local base, pulse, own, extra = PulseFrame:GetAnimationGroups()
         assert(base == PulseFrame.Base and pulse == PulseFrame.Pulse, "templates first")
         assert(own == PulseFrame.Own and extra == nil, "one group for each element")
-        assert(select("#", PulseFrame.Child:GetAnimationGroups()) == 2)
+        assert(select('#', PulseFrame.Child:GetAnimationGroups()) == 2)
     "#,
         )
         .unwrap();
