@@ -5,7 +5,7 @@
 ## What it must do
 
 - [x] Replacing the designated child detaches its previous parent link, attaches the replacement to the ScrollFrame, and updates `GetScrollChild` and child enumeration.
-- [ ] Every client but Wrath rejects nil, no argument and a string with the error `Usage: self:SetScrollChild(scrollChild)`. VERIFIED for Retail and Forever (clean-room answer 32), INFERRED for PTR, Mists, Era and Anniversary. The old child stays (INFERRED).
+- [ ] Every client but Wrath rejects nil, no argument, a string, a Texture and a FontString with the error `Usage: self:SetScrollChild(scrollChild)`. VERIFIED for Retail and Forever (clean-room answer 32), INFERRED for PTR, Mists, Era and Anniversary. The old child stays (INFERRED).
 - [ ] The ScrollFrame itself and its ancestors are refused with `Would create a loop adding child <name>`, with the same evidence. The name of an unnamed child (its object type) and that nothing changes are INFERRED. Wrath: the native text is UNKNOWN; the simulator raises its own error, as `SetParent` does (INFERRED).
 - [ ] The current child again is a no-op: no new parent link, anchor or layout (VERIFIED for Retail and Forever). The simulator keeps the designation when `SetParent` moves the child away, so the no-op also needs the ScrollFrame as the current parent.
 - [ ] A successful call returns no values (VERIFIED for Retail and Forever).

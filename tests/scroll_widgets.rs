@@ -370,6 +370,8 @@ fn scroll_child_rejects_everything_but_a_frame_and_keeps_the_old_child() {
         rejects()
         rejects(nil)
         rejects("ScrollChildByName")
+        rejects(sf:CreateTexture())
+        rejects(sf:CreateFontString())
         "#,
     )
     .unwrap();

@@ -784,7 +784,7 @@ pub(super) fn set_scroll_child(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let child = stack_val(state, 2);
-    let Some(child_id) = extract_frame_id(state, child) else {
+    let Some(child_id) = scroll_child_id(state, child)? else {
         if ACTIVE != ClientProfile::Wrath {
             return Err(rilua::runtime_error(
                 "Usage: self:SetScrollChild(scrollChild)",
@@ -806,6 +806,17 @@ pub(super) fn set_scroll_child(state: &mut LuaState) -> LuaResult<u32> {
     }
     let _ = sync_child_to_rilua(state, id, "ScrollChild", child_id);
     Ok(0)
+}
+
+/// Only a frame can be a scroll child, not a region. The Wrath rule for a region is UNKNOWN:
+/// Wrath still takes it.
+fn scroll_child_id(state: &LuaState, child: Val) -> LuaResult<Option<u64>> {
+    let Some(id) = extract_frame_id(state, child) else {
+        return Ok(None);
+    };
+    let accepted =
+        ACTIVE == ClientProfile::Wrath || borrow_state(state)?.widgets.is_frame(id) == Some(true);
+    Ok(accepted.then_some(id))
 }
 
 /// The ScrollFrame itself and its ancestors cannot become its scroll child.
