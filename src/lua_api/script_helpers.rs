@@ -973,9 +973,9 @@ fn deliver_error_handler_message(state: &mut LuaState, handler_msg: &str) {
         &[Val::Str(msg_ref)],
         LuaErrorEmitPolicy::FirstOccurrenceOnly,
     ) && !crate::xml::runtime().script_error
-        && let Some(message) = val_to_string(state, error_val)
     {
-        crate::lua_api::warnings::queue_warning_state(state, message);
+        let message = message_text(state, error_val);
+        crate::lua_api::warnings::report_error_handler_failure_state(state, message);
     }
 }
 
