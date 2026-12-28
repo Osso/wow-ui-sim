@@ -15,12 +15,12 @@ pub(super) use fast_types::{FastHandlerRef, FastLiteralValue, FastScriptInstall}
 
 use super::helpers::{
     append_parent_array_entry, apply_frame_mixin_with_partitions, apply_frame_mixins,
-    resolve_global_path, resolve_local_template_path,
+    resolve_global_path, resolve_local_template_path, resolve_scoped_or_global_path,
 };
 use crate::loader::stack_taint::with_source;
 use crate::lua_api::frame::methods::widgets::find_health_bar;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
+    borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref, table_get,
 };
 use crate::xml::values::XmlValue;
 use rilua::vm::state::LuaState;
@@ -748,9 +748,12 @@ fn apply_fast_scripts(
         return Ok(true);
     }
 
-    for (handler_name, install) in installs {
+    for (handler_name, named, install) in installs {
         use crate::lua_api::frame::methods::text_attribute_event::accept_xml_script;
         if accept_xml_script(state, frame_id, handler_name)? {
+            if let Some(named) = named {
+                warn_unknown_named_handler(state, frame_id, handler_name, named)?;
+            }
             builders::install_fast_handler(state, frame_id, handler_name, install)?;
         }
     }
@@ -758,10 +761,50 @@ fn apply_fast_scripts(
     Ok(true)
 }
 
+/// Warn, as the client does, when the `method` or `function` of an XML script does not exist.
+/// `named` is the attribute and its value.
+pub(crate) fn warn_unknown_named_handler(
+    state: &mut LuaState,
+    frame_id: u64,
+    element: &str,
+    named: (&str, &str),
+) -> LuaResult<()> {
+    let (kind, name) = named;
+    let exists = if kind == "method" {
+        xml_method_exists(state, frame_id, name)?
+    } else {
+        matches!(resolve_scoped_or_global_path(state, name), Val::Function(_))
+    };
+    if !exists {
+        use crate::lua_api::frame::methods::text_attribute_event::script_owner_label;
+        let owner = script_owner_label(state, frame_id);
+        crate::lua_api::warnings::queue_warning_state(
+            state,
+            format!("Frame {owner}: Unknown {kind} {name} in element {element}"),
+        );
+    }
+    Ok(())
+}
+
+/// The binder also knows the methods of a forbidden object table.
+fn xml_method_exists(state: &mut LuaState, frame_id: u64, method: &str) -> LuaResult<bool> {
+    let binder = table_get(state, Val::Table(state.global), "__wow_bind_xml_method");
+    let frame = frame_ref(state, frame_id)?;
+    let method = create_string(state, method);
+    let exists = call_function_state(state, binder, &[frame, method, Val::Bool(true)])?;
+    Ok(exists == Val::Bool(true))
+}
+
+type FastInstallEntry<'a> = (
+    &'static str,
+    Option<(&'static str, &'a str)>,
+    FastScriptInstall<'a>,
+);
+
 fn collect_fast_handlers(
     scripts: &crate::xml::ScriptsXml,
     intrinsic_default_scripts: bool,
-) -> Option<Vec<(&'static str, FastScriptInstall<'_>)>> {
+) -> Option<Vec<FastInstallEntry<'_>>> {
     if !scripts.precompile.is_empty() {
         return None;
     }
@@ -769,7 +812,7 @@ fn collect_fast_handlers(
         .into_iter()
         .map(|(name, script)| {
             let install = fast_script_install(name, script, intrinsic_default_scripts)?;
-            Some((name, install))
+            Some((name, crate::loader::helpers::named_handler(script), install))
         })
         .collect()
 }

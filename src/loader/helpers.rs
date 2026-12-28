@@ -736,19 +736,44 @@ fn generate_checked_scripts_code(
             script,
             default_binding,
         );
-        if accepted(handler_name) {
+        let named = named_handler(script);
+        if named.is_none() && accepted(handler_name) {
             code.push_str(&install);
         } else {
-            push_script_install(&mut code, target, handler_name, &install);
+            push_script_install(&mut code, target, handler_name, named, &install);
         }
     }
     code
 }
 
-/// A script installs only on an object that takes it.
-fn push_script_install(code: &mut String, target: &str, handler_name: &str, install: &str) {
+/// The `method` or `function` attribute whose target the client looks up, as kind and name.
+/// The warning for a missing one is VERIFIED on Retail and Forever (clean-room answer 38).
+pub(crate) fn named_handler(script: &crate::xml::ScriptBodyXml) -> Option<(&'static str, &str)> {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return None;
+    }
+    let named = match (script.method.as_deref(), script.function.as_deref()) {
+        (Some(method), _) => ("method", method),
+        (None, Some(function)) => ("function", function),
+        (None, None) => return None,
+    };
+    (!named.1.trim().is_empty()).then_some(named)
+}
+
+/// A script installs only on an object that takes it. The same call warns when the named
+/// handler does not exist.
+fn push_script_install(
+    code: &mut String,
+    target: &str,
+    handler_name: &str,
+    named: Option<(&str, &str)>,
+    install: &str,
+) {
+    let named = named.map_or(String::new(), |(kind, name)| {
+        format!(", \"{kind}\", \"{}\"", escape_lua_string(name))
+    });
     code.push_str(&format!(
-        "\n        if {ACCEPT_SCRIPT_LOCAL}({target}, \"{handler_name}\") then {install} end\n        "
+        "\n        if {ACCEPT_SCRIPT_LOCAL}({target}, \"{handler_name}\"{named}) then {install} end\n        "
     ));
 }
 

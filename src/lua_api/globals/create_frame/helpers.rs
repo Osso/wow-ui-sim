@@ -291,7 +291,7 @@ pub(crate) fn resolve_xml_global(state: &mut LuaState, path: &str) -> Val {
     resolve_scoped_or_global_path(state, path)
 }
 
-fn resolve_scoped_or_global_path(state: &mut LuaState, path: &str) -> Val {
+pub(super) fn resolve_scoped_or_global_path(state: &mut LuaState, path: &str) -> Val {
     let scoped_env = {
         borrow_state(state)
             .ok()

@@ -464,7 +464,7 @@ pub(super) fn hook_script(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The object's name, or its type when it has none.
-fn script_owner_label(state: &LuaState, frame_id: u64) -> String {
+pub(crate) fn script_owner_label(state: &LuaState, frame_id: u64) -> String {
     let Ok(sim) = borrow_state(state) else {
         return String::new();
     };

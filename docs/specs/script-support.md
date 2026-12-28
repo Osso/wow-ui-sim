@@ -11,6 +11,7 @@ Which scripts an object takes, and what happens for the others. Evidence: clean-
 - [ ] Retail, PTR, Forever, unknown name: the three methods raise an argument error with the usage text. The prefix `bad argument #2 to '?'` is INFERRED.
 - [ ] Mists, Era, Anniversary, both cases: the three methods raise `<object or type name>:<method>(): Doesn't have a "<name>" script`. VERIFIED for Mists; Era and Anniversary INFERRED.
 - [ ] XML `<Scripts>`: a tag of another type gives the warning of [tooltip-script-names.md](tooltip-script-names.md) and is not installed; the other tags are. VERIFIED for `<OnClick>` in a Frame. A name that the client lacks gives no such warning. The form of the warning for animations is INFERRED.
+- [ ] Retail, PTR, Forever: `method="X"` or `function="X"` in an XML script warns `Frame <owner>: Unknown method X in element <tag>` or `Frame <owner>: Unknown function X in element <tag>` when `X` does not exist at the installation. It is a `LUA_WARNING`, not an error. Texts VERIFIED for Retail and Forever (clean-room answer 38); PTR INFERRED. UNKNOWN: the source position in front of the text (the simulator writes none), the label of an unnamed owner (the simulator writes the type), and the other clients (no warning).
 - [ ] Wrath has no native list. It keeps a hand list, exact case and the text `invalid script handler '<name>'` (native text UNKNOWN).
 
 ## Implementation inventory
