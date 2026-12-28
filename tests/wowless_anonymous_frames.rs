@@ -40,12 +40,18 @@ fn assert_anonymous_substitution(env: &WowLuaEnv) {
         r#"
         local p = CreateFrame('Frame',nil,NamedHost)
         local child = CreateFrame('Frame',nil,p,'AnonymousHost')
-        assert(NamedHostLabel:GetParent() == child and NamedHostMark:GetParent() == child)
+        assert(NamedHostLabel:GetParent() == child, 'NamedHostLabel parent')
+        assert(NamedHostMark:GetParent() == child, 'NamedHostMark parent')
         local root = CreateFrame('Frame',nil,nil,'AnonymousHost')
-        assert(TopLabel:GetParent() == root and TopMark:GetParent() == root)
+        assert(TopLabel:GetParent() == root, 'TopLabel parent')
+        assert(TopMark:GetParent() == root, 'TopMark parent')
         local row = NamedHost.Row
-        assert(row.Target and select(2,row.Before:GetPoint()) == row.Target)
-        assert(select(2,row.After:GetPoint()) == row.Target)
+        assert(row.Target, 'Row.Target exists')
+        -- Clean-room 176: the target is found once. $parentTarget does not exist yet
+        -- when Before is made, so the client drops the anchor for good.
+        assert(row.Before:GetNumPoints() == 0, 'Row.Before points: ' .. row.Before:GetNumPoints())
+        assert(row.After:GetNumPoints() == 1, 'Row.After points: ' .. row.After:GetNumPoints())
+        assert(select(2,row.After:GetPoint()) == row.Target, 'Row.After target')
     "#,
     )
     .unwrap();
