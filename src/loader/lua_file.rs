@@ -4,7 +4,7 @@ use crate::lua_api::LoaderEnv;
 use crate::lua_api::addon_modules;
 use crate::lua_api::globals::security::{mark_secure_replay_state, mark_secure_state};
 use crate::lua_api::methods::create_string;
-use crate::lua_api::script_helpers::call_error_handler_raw_state;
+use crate::lua_api::script_helpers::call_error_handler_state;
 use crate::lua_api::taint::stamp_addon_taint_state;
 use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
@@ -326,7 +326,7 @@ fn report_lua_execution_error(state: &mut LuaState, error: LoadError) -> LoadErr
     let LoadError::Lua(msg) = error else {
         return error;
     };
-    call_error_handler_raw_state(state, &msg);
+    call_error_handler_state(state, &msg);
     LoadError::Lua(msg)
 }
 
@@ -395,7 +395,7 @@ fn load_cached_or_compile(
 
 fn report_lua_load_error(state: &mut LuaState, err: impl ToString) -> LoadError {
     let msg = err.to_string();
-    call_error_handler_raw_state(state, &msg);
+    call_error_handler_state(state, &msg);
     LoadError::Lua(msg)
 }
 

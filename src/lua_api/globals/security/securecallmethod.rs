@@ -5,7 +5,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 use crate::lua_api::globals::utility_system_spell::call_with_secure_taint;
-use crate::lua_api::script_helpers::call_error_handler_raw_state;
+use crate::lua_api::script_helpers::call_error_handler_state;
 
 pub(super) fn securecallmethod(state: &mut LuaState) -> LuaResult<u32> {
     let Some((obj, obj_ref, method_name, nargs)) = parse_securecallmethod_args(state)? else {
@@ -78,7 +78,7 @@ fn gather_self_and_extra_args(state: &LuaState, obj: Val, nargs: usize) -> Vec<V
 /// Invoke the method as `securecall` does.
 fn dispatch_securecall(state: &mut LuaState, method: Val, args: &[Val]) -> LuaResult<u32> {
     if method == Val::Nil {
-        call_error_handler_raw_state(state, "attempt to call a nil value");
+        call_error_handler_state(state, "attempt to call a nil value");
         return Ok(0);
     }
     Ok(call_with_secure_taint(state, method, args))

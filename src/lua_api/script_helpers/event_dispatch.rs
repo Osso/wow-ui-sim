@@ -1,7 +1,7 @@
 use super::{
-    ScriptDispatchHandler, ScriptHandlerLookup, ScriptRun, call_error_handler_state,
-    error_with_traceback, get_scripts_for_dispatch, registry_table, run_script_entry_reporting,
-    run_script_entry_with_report, table_get_str,
+    ScriptDispatchHandler, ScriptHandlerLookup, ScriptRun, call_error_handler_state, error_text,
+    error_with_traceback, get_scripts_for_dispatch, registry_table, report_handler_error,
+    run_script_entry_reporting, run_script_entry_with_report, table_get_str,
 };
 use crate::c_api::on_update_modes::OnUpdateMode;
 use crate::lua_api::handler_timing;
@@ -328,6 +328,7 @@ fn dispatch_on_update_handler(
     let _ = run_script_entry_with_report(lua, run, handler, &args, |lua, error| {
         // Names and sources are only needed for the report, so they are
         // resolved here instead of for every handler call.
+        let raw = error_text(lua, error);
         let text = error_with_traceback(lua, error);
         let registered_source =
             super::get_script_source_binding(lua, frame_id, "OnUpdate", handler.binding);
@@ -341,7 +342,7 @@ fn dispatch_on_update_handler(
             source.as_deref(),
             &text,
         );
-        call_error_handler_state(lua, &message);
+        report_handler_error(lua, &message, &raw);
     });
     replace_executing_addon(&*lua, previous_addon);
     let elapsed = start.elapsed();

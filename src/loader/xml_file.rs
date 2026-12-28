@@ -3,7 +3,7 @@
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::security::{mark_secure_state, secure_replay_env_table};
 use crate::lua_api::methods::{create_string, table_get_static, table_set_static};
-use crate::lua_api::script_helpers::{call_error_handler_raw_state, call_error_handler_state};
+use crate::lua_api::script_helpers::call_error_handler_state;
 use crate::xml::{
     FrameXml, XmlDiagnosticContext, XmlElement, dynamic_intrinsics_by_top_level,
     parse_xml_file_with_source, top_level_element_tags, validate_xml_warnings,
@@ -892,7 +892,7 @@ fn report_inline_compile_error(env: &LoaderEnv<'_>, error: rilua::LuaError) -> L
     let message = crate::lua_errors::format_lua_error(error);
     let _ = env.with_state(|state| {
         // Unlike file and frame-handler syntax errors, this has no deferred Lua warning.
-        call_error_handler_raw_state(state, &message);
+        call_error_handler_state(state, &message);
         Ok::<(), crate::Error>(())
     });
     LoadError::Lua(message)
@@ -929,7 +929,7 @@ fn call_inline_script(
             rilua::Val::Function(func.gc_ref()),
             &[addon_name, ctx.table],
         ) {
-            call_error_handler_raw_state(state, &e.to_string());
+            call_error_handler_state(state, &e.to_string());
             tracing::warn!("Inline script error: {}", e);
         }
         Ok::<(), LoadError>(())

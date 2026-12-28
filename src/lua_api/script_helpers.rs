@@ -256,8 +256,9 @@ pub(crate) fn call_function_reporting(
 }
 
 fn report_script_error(state: &mut LuaState, error: Val) {
-    let message = error_with_traceback(state, error);
-    call_error_handler_state(state, &message);
+    let raw = error_text(state, error);
+    let display = error_with_traceback(state, error);
+    report_handler_error(state, &display, &raw);
 }
 
 /// The taints of the frames that call a script; `None` when no frame is tainted.
@@ -883,15 +884,17 @@ pub fn call_error_handler(lua: &mut rilua::Lua, error_msg: &str) {
     call_error_handler_state(lua.state_mut(), error_msg);
 }
 
-/// State-only variant for RustFn call sites that only hold `&mut LuaState`.
+/// State-only variant for RustFn call sites that only hold `&mut LuaState`. The simulator record
+/// gets a traceback; the handler gets the message alone, as in the client (clean-room answer 408).
 pub fn call_error_handler_state(state: &mut LuaState, error_msg: &str) {
-    dispatch_error_handler(state, error_msg, true);
-}
-
-/// Deliver the message to the error handler without appending a traceback.
-/// The canonical error sink still records the augmented form.
-pub fn call_error_handler_raw_state(state: &mut LuaState, error_msg: &str) {
-    dispatch_error_handler(state, error_msg, false);
+    let error_msg = crate::lua_errors::normalize_short_chunk_ids(error_msg);
+    let collected_error = augment_error_with_traceback(state, &error_msg);
+    let _ = sink_lua_error(
+        state,
+        &collected_error,
+        LuaErrorEmitPolicy::FirstOccurrenceOnly,
+    );
+    deliver_error_handler_message(state, &error_msg);
 }
 
 /// Report a script handler failure: keep the prefixed display form in the
@@ -923,18 +926,6 @@ pub fn report_failed_handler_if_marked(state: &mut LuaState, frame_id: u64, even
     let display = format!("[{event}] {name}: attempt to call a nil value");
     report_handler_error(state, &display, "attempt to call a nil value");
     true
-}
-
-fn dispatch_error_handler(state: &mut LuaState, error_msg: &str, augment: bool) {
-    let error_msg = crate::lua_errors::normalize_short_chunk_ids(error_msg);
-    let collected_error = augment_error_with_traceback(state, &error_msg);
-    let _ = sink_lua_error(
-        state,
-        &collected_error,
-        LuaErrorEmitPolicy::FirstOccurrenceOnly,
-    );
-    let handler_msg = if augment { collected_error } else { error_msg };
-    deliver_error_handler_message(state, &handler_msg);
 }
 
 fn deliver_error_handler_message(state: &mut LuaState, handler_msg: &str) {

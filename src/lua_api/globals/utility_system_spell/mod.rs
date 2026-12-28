@@ -15,9 +15,8 @@ pub(crate) use spell_api::unit_health_values;
 
 use crate::lua_api::methods::call_function_state_multi;
 use crate::lua_api::script_helpers::{
-    call_error_handler_raw_state, call_error_handler_state, call_reporting_before_unwind,
-    protected_call_state, registry_value, root_dispatch_values, set_registry_value,
-    take_error_value,
+    call_error_handler_state, call_reporting_before_unwind, protected_call_state, registry_value,
+    root_dispatch_values, set_registry_value, take_error_value,
 };
 use crate::lua_bridge::stack_val;
 use rilua::LuaApiMut;
@@ -605,7 +604,7 @@ pub fn securecall(state: &mut LuaState) -> LuaResult<u32> {
         } else {
             "attempt to call a nil value"
         };
-        call_error_handler_raw_state(state, message);
+        call_error_handler_state(state, message);
         return Ok(0);
     }
 
@@ -618,7 +617,7 @@ pub fn securecall(state: &mut LuaState) -> LuaResult<u32> {
 pub fn securecallfunction(state: &mut LuaState) -> LuaResult<u32> {
     let func = stack_val(state, 1);
     if state.base >= state.top || func == Val::Nil {
-        call_error_handler_raw_state(state, "attempt to call a nil value");
+        call_error_handler_state(state, "attempt to call a nil value");
         return Ok(0);
     }
 
@@ -665,7 +664,7 @@ fn call_and_report(state: &mut LuaState, func: Val, args: &[Val]) -> u32 {
     let label = args.first().copied();
     call_reporting_before_unwind(state, func, args, |state, error| {
         let message = securecall_error_message(state, label, error);
-        call_error_handler_raw_state(state, &message);
+        call_error_handler_state(state, &message);
     })
 }
 

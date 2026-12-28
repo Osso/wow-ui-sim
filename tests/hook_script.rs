@@ -430,10 +430,9 @@ fn hook_script_hook_error_is_reported_and_outer_hooks_continue() {
     assert_eq!(order, "original,hook1,hook2");
     assert_eq!(error_count, 1, "hook error should report once");
     let logged = env.state().borrow().lua_errors.join("\n");
-    for report in [&logged, &error] {
-        assert!(report.contains("hook1 boom"), "error was: {report}");
-        assert_hook_error_frames(report);
-    }
+    assert!(logged.contains("hook1 boom"), "error was: {logged}");
+    assert_hook_error_frames(&logged);
+    assert!(error.ends_with(": hook1 boom"), "handler got: {error}");
 }
 
 #[test]
@@ -448,14 +447,13 @@ fn hook_script_numeric_hook_error_preserves_value_and_traceback() {
     assert_eq!(order, "original,hook1,hook2");
     assert_eq!(error_count, 1, "numeric hook error should report once");
     let logged = env.state().borrow().lua_errors.join("\n");
-    for report in [&logged, &error] {
-        assert!(
-            report.starts_with("42\nstack traceback:"),
-            "value lost: {report}"
-        );
-        assert!(!report.contains("script error"), "substitution: {report}");
-        assert_hook_error_frames(report);
-    }
+    assert_eq!(error, "42", "the handler gets no traceback");
+    assert!(
+        logged.starts_with("42\nstack traceback:"),
+        "value lost: {logged}"
+    );
+    assert!(!logged.contains("script error"), "substitution: {logged}");
+    assert_hook_error_frames(&logged);
 }
 
 const NON_UTF8_HOOK_ERROR_LUA: &str = r#"
@@ -486,11 +484,12 @@ fn hook_script_non_utf8_string_hook_error_preserves_readable_frames() {
     let logged = env.state().borrow().lua_errors.join("\n");
     for report in [&logged, &error] {
         assert!(report.starts_with("boom"), "readable prefix lost: {report}");
-        assert!(
-            report.contains("(string):9: in function <(string):7>"),
-            "missing hook frame: {report}"
-        );
     }
+    assert!(!error.contains("stack traceback:"), "handler got: {error}");
+    assert!(
+        logged.contains("(string):9: in function <(string):7>"),
+        "missing hook frame: {logged}"
+    );
 }
 
 const THREAD_HOOK_ERROR_LUA: &str = r#"
@@ -533,13 +532,15 @@ fn hook_script_thread_hook_error_preserves_traceback_frames() {
     assert_eq!(order, "original,hook1,hook2");
     assert_eq!(error_count, 1, "thread hook error should report once");
     let logged = env.state().borrow().lua_errors.join("\n");
-    for report in [&logged, &error] {
-        assert!(
-            report.starts_with("script error (thread)\nstack traceback:"),
-            "value lost: {report}"
-        );
-        assert_hook_error_frames(report);
-    }
+    assert_eq!(
+        error, "script error (thread)",
+        "the handler gets no traceback"
+    );
+    assert!(
+        logged.starts_with("script error (thread)\nstack traceback:"),
+        "value lost: {logged}"
+    );
+    assert_hook_error_frames(&logged);
 }
 
 #[test]
@@ -554,13 +555,15 @@ fn hook_script_false_hook_error_preserves_traceback_frames() {
     assert_eq!(order, "original,hook1,hook2");
     assert_eq!(error_count, 1, "false hook error should report once");
     let logged = env.state().borrow().lua_errors.join("\n");
-    for report in [&logged, &error] {
-        assert!(
-            report.starts_with("script error (boolean)\nstack traceback:"),
-            "value lost: {report}"
-        );
-        assert_hook_error_frames(report);
-    }
+    assert_eq!(
+        error, "script error (boolean)",
+        "the handler gets no traceback"
+    );
+    assert!(
+        logged.starts_with("script error (boolean)\nstack traceback:"),
+        "value lost: {logged}"
+    );
+    assert_hook_error_frames(&logged);
 }
 
 const HOOK_SCRIPT_ORIGINAL_ERROR_LUA: &str = r#"

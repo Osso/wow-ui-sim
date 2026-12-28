@@ -9,6 +9,8 @@ The `lua-errors` command in `src/lua_errors.rs` reports uncaught failures collec
 - [x] With `--screen login`, `character-select` or `character-create`, show the asked screen as `screenshot` and `dump-tree` do (the photosensitivity warning is closed), so that its `OnShow` code runs.
 - [x] Report an error when the frame of the asked screen is not visible after startup, or when the client has no such screen. An empty list thus proves that the screen was shown.
 - [x] Return exit status 0 and `[]` for clean startup; errors caught and handled with `pcall` must not be reported as uncaught failures.
+- [ ] The `seterrorhandler` function gets the error message alone, without our traceback and without the `[handler] frame=... addon=...` context (VERIFIED for script errors, clean-room answer 408: the client wrapper passes only the error). The records, stderr and the JSON keep both. A traceback that is already in the text of a Rust caller stays in the message.
+- KNOWN GAP: these errors are reported after the unwind, so the `debugstack` of the handler does not show the failing function: file execution (`src/loader/lua_file.rs`) and Rust calls of Lua functions that use `call_function_state`. An error of a global event callback (`real/event_callbacks.rs`) goes back to the host and does not reach the handler.
 - [x] Collect an uncaught `--exec-lua` error through the normal error sink before printing JSON, including when the configured Lua error handler is a no-op.
 
 ### Attribute callback recovery
