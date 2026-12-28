@@ -7,12 +7,16 @@ use std::path::{Path, PathBuf};
 
 use crate::common::api_surface_probe::{read_text, repo_path, runtime_gaps};
 use rilua::LuaApiMut;
+use sim_data_profile::api_profile::API_NAMES;
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const SECURE_PUBLICATION_CSV: &str = "data/secure-publication/retail-12-1-5-70688.csv";
 const CATEGORIES: [&str; 2] = ["intentionally-unsupported", "not-yet"];
 const WORKAROUND: &str = "not-yet: temporary Lua workaround";
+/// Reason text of a name that only the wowless table of the later Forever build 71427 has.
+/// The documentation of the pinned build 70707 does not prove it.
+const WOWLESS_ONLY: &str = "wowless 71427 only";
 // Keep secure behavior gaps listed until their original consumers have RED/GREEN proof.
 const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
     "C_AuthChallenge.Cancel",
@@ -140,12 +144,28 @@ fn secure_publication_functions() -> BTreeSet<String> {
         .collect()
 }
 
-fn documented_surface() -> BTreeSet<String> {
+/// The names to check, and those of them that only the wowless table has.
+struct AuditedSurface {
+    names: BTreeSet<String>,
+    wowless_only: BTreeSet<String>,
+}
+
+fn audited_surface() -> AuditedSurface {
     let mut names = documented_functions();
-    if ACTIVE == ClientProfile::Retail {
-        names.extend(secure_publication_functions());
+    let mut wowless_only = BTreeSet::new();
+    match ACTIVE {
+        ClientProfile::Retail => names.extend(secure_publication_functions()),
+        ClientProfile::WowForever => {
+            let table = API_NAMES.iter().map(|name| (*name).to_owned());
+            wowless_only = table.filter(|name| !names.contains(name)).collect();
+            names.extend(wowless_only.iter().cloned());
+        }
+        _ => {}
     }
-    names
+    AuditedSurface {
+        names,
+        wowless_only,
+    }
 }
 
 fn is_audited_secure_name(name: &str) -> bool {
@@ -193,35 +213,50 @@ fn read_allowlist(path: &Path) -> BTreeMap<String, String> {
     entries
 }
 
-fn suggested_entry(name: &str, workaround: bool) -> String {
-    let category = if workaround { WORKAROUND } else { "not-yet" };
-    format!("{name} # {category}")
+fn suggested_entry(name: &str, workaround: bool, wowless_only: bool) -> String {
+    match (workaround, wowless_only) {
+        (true, true) => format!("{name} # {WORKAROUND}; {WOWLESS_ONLY}"),
+        (true, false) => format!("{name} # {WORKAROUND}"),
+        (false, true) => format!("{name} # not-yet: {WOWLESS_ONLY}"),
+        (false, false) => format!("{name} # not-yet"),
+    }
 }
 
-/// Gap names whose allowlist label disagrees with the runtime workaround flag.
-fn mislabelled(gaps: &BTreeMap<String, bool>, allowlist: &BTreeMap<String, String>) -> Vec<String> {
+/// Gap names whose allowlist label disagrees with the runtime workaround flag or the source.
+fn mislabelled(
+    gaps: &BTreeMap<String, bool>,
+    wowless_only: &BTreeSet<String>,
+    allowlist: &BTreeMap<String, String>,
+) -> Vec<String> {
     gaps.iter()
         .filter(|(name, workaround)| {
             let label = allowlist.get(*name);
-            label.is_some_and(|label| label.starts_with(WORKAROUND) != **workaround)
+            label.is_some_and(|label| {
+                label.starts_with(WORKAROUND) != **workaround
+                    || label.ends_with(WOWLESS_ONLY) != wowless_only.contains(*name)
+            })
         })
-        .map(|(name, workaround)| suggested_entry(name, *workaround))
+        .map(|(name, workaround)| suggested_entry(name, *workaround, wowless_only.contains(name)))
         .collect()
 }
 
-fn assert_allowlist_matches(gaps: &BTreeMap<String, bool>, path: &Path) {
+fn assert_allowlist_matches(
+    gaps: &BTreeMap<String, bool>,
+    wowless_only: &BTreeSet<String>,
+    path: &Path,
+) {
     let allowlist = read_allowlist(path);
     let unlisted: Vec<String> = gaps
         .iter()
         .filter(|(name, _)| !allowlist.contains_key(*name))
-        .map(|(name, workaround)| suggested_entry(name, *workaround))
+        .map(|(name, workaround)| suggested_entry(name, *workaround, wowless_only.contains(name)))
         .collect();
     let stale: Vec<&str> = allowlist
         .keys()
         .filter(|name| !gaps.contains_key(*name))
         .map(String::as_str)
         .collect();
-    let relabel = mislabelled(gaps, &allowlist);
+    let relabel = mislabelled(gaps, wowless_only, &allowlist);
     assert!(
         unlisted.is_empty() && stale.is_empty() && relabel.is_empty(),
         "{}\n{} documented names missing and not allowlisted:\n{}\n{} stale entries (now present or undocumented):\n{}\n{} entries to relabel:\n{}",
@@ -237,9 +272,30 @@ fn assert_allowlist_matches(gaps: &BTreeMap<String, bool>, path: &Path) {
 
 prefork_full_ui_case! {
 fn documented_api_surface_matches_allowlist(env: &WowLuaEnv) {
-    let gaps = audit_screen_surfaces(env, documented_surface());
-    assert_allowlist_matches(&gaps, &allowlist_path());
+    let surface = audited_surface();
+    let gaps = audit_screen_surfaces(env, surface.names);
+    assert_allowlist_matches(&gaps, &surface.wowless_only, &allowlist_path());
 }
+}
+
+/// A list reader must see which rows the pinned build does not prove.
+#[test]
+fn a_row_without_its_source_text_is_relabelled() {
+    let gaps = BTreeMap::from([("Proven".to_owned(), false), ("Question".to_owned(), false)]);
+    let wowless_only = BTreeSet::from(["Question".to_owned()]);
+    let rows = |proven: &str, question: &str| {
+        BTreeMap::from([
+            ("Proven".to_owned(), proven.to_owned()),
+            ("Question".to_owned(), question.to_owned()),
+        ])
+    };
+    let right = rows("not-yet", "not-yet: wowless 71427 only");
+    assert!(mislabelled(&gaps, &wowless_only, &right).is_empty());
+    let swapped = rows("not-yet: wowless 71427 only", "not-yet");
+    assert_eq!(
+        mislabelled(&gaps, &wowless_only, &swapped),
+        ["Proven # not-yet", "Question # not-yet: wowless 71427 only"]
+    );
 }
 
 #[cfg(feature = "client-wowforever")]

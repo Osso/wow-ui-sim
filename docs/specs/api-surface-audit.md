@@ -8,6 +8,7 @@ This audit compares the API functions that Blizzard documents for a client profi
 
 - [x] Load every `Blizzard_APIDocumentationGenerated/*.lua` file from the active profile's Blizzard UI cache into a separate sandboxed Lua VM. `APIDocumentation:AddDocumentationTable` collects each `Type = "Function"` entry of each `Type = "System"` table as `Namespace.Name`, or as `Name` when the table has no `Namespace` (`_G`). `ScriptObject` tables document widget methods, not globals, so the audit excludes them.
 - [x] Retail only: add the `_G` and namespace rows of `data/secure-publication/retail-12-1-5-70688.csv` whose context is not `Glue`. Glue-only rows do not exist in the native Game environment.
+- [ ] Forever only: add the names of the wowless table `sim_data_profile::api_profile::API_NAMES`. The table is for build 71427 and the pinned client is 70707. A gap that the 70707 documentation does not have ends with the reason `wowless 71427 only`. Such a row is a question, not a proven gap: it is no reason to add a function until stock 70707 code, the documentation or a clean-room answer shows the function.
 
 ### Runtime surface
 
@@ -21,6 +22,7 @@ This audit compares the API functions that Blizzard documents for a client profi
 - [x] The test fails when a documented gap is not in the allowlist. The failure output gives the line to add.
 - [x] The test fails when an allowlisted name is no longer a gap (now implemented or no longer documented).
 - [x] The test fails when the `not-yet: temporary Lua workaround` label does not agree with the runtime flag.
+- [ ] The test fails when the reason `wowless 71427 only` does not agree with the source of the name. The bless command copies this text; a camera name with it stays `not-yet`.
 - [x] `tools/api_surface_audit.py bless <profile> <test log>` applies a failure output to the allowlist. Only 3D camera/model gaps are `intentionally-unsupported` (see "Intentional Gaps" in `AGENTS.md`). SecureOnly and Glue-only gaps are `not-yet`; neither publication context is a reason to mark a gap permanent.
 - [x] `tools/api_surface_audit.py rank <profile> [limit]` ranks the allowlisted names by call sites in the profile's cached Blizzard UI Lua.
 
