@@ -53,10 +53,6 @@ pub struct GameRulesState {
     pub rule_set_marker: i32,
     /// Sparse rules keyed by Enum ID or a required legacy name. Missing = inactive.
     pub rules: HashMap<GameRuleKey, GameRuleValue>,
-    /// INFERRED (simulator mapping): host type tags for numeric-ID rules; tags override integer storage.
-    /// Native settings packet ingestion remains UNKNOWN (R88ap.3).
-    #[cfg(feature = "retail-12-1-5")]
-    pub non_integer_rule_ids: std::collections::HashSet<i32>,
     /// Supplied PTR capabilities, not inferred native realm/account defaults.
     pub hardcore_active: bool,
     pub self_found_allowed: bool,
@@ -88,8 +84,6 @@ impl Default for GameRulesState {
             display: Default::default(),
             rule_set_marker: 0,
             rules: starting_rules(),
-            #[cfg(feature = "retail-12-1-5")]
-            non_integer_rule_ids: Default::default(),
             hardcore_active: false,
             self_found_allowed: false,
             sd_hd_toggle_enabled: false,
@@ -129,7 +123,8 @@ fn starting_rules() -> HashMap<GameRuleKey, GameRuleValue> {
 /// fields based on the Lua type passed in.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct GameRuleValue {
-    /// Original integer-valued input, without coercing string or boolean rules.
+    /// The value of an integer rule. `None` marks a rule of another type (float, boolean, text),
+    /// which has no number for Lua. This is the only record of the rule type.
     pub integer_value: Option<i64>,
     pub as_float: f64,
     pub as_int: i64,
