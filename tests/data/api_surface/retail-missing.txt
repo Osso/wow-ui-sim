@@ -8,9 +8,7 @@ ArcheologyGetVisibleBlobID # not-yet
 AutoChooseCurrentGraphicsSetting # not-yet
 BNCheckBattleTagInviteToGuildMember # not-yet
 BNCheckBattleTagInviteToUnit # not-yet
-BNRequestInviteFriend # not-yet
 BNSendFriendInviteByID # not-yet
-BNSummonFriendByIndex # not-yet
 BNTokenFindName # not-yet
 BattlefieldMgrEntryInviteResponse # not-yet
 BattlefieldMgrExitRequest # not-yet
