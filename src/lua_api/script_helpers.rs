@@ -13,7 +13,8 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 use crate::lua_api::execution_budget::FrameLimits;
 use crate::lua_api::methods::{
-    borrow_state_mut, call_function_state, table_get, table_get_static, val_to_string,
+    borrow_state, borrow_state_mut, call_function_state, registry_get, table_get, table_get_static,
+    val_to_string,
 };
 
 mod event_dispatch;
@@ -937,16 +938,11 @@ fn dispatch_error_handler(state: &mut LuaState, error_msg: &str, augment: bool) 
 }
 
 fn deliver_error_handler_message(state: &mut LuaState, handler_msg: &str) {
-    let Ok(handler) = ensure_error_handler(state) else {
-        return;
-    };
-    let Val::Function(_) = handler else {
-        return;
-    };
+    let wrapper = registry_get(state, ERROR_WRAPPER_KEY);
     let msg_ref = state.gc.intern_string(handler_msg.as_bytes());
     if let Err(error_val) = protected_call_state_with_policy(
         state,
-        handler,
+        wrapper,
         &[Val::Str(msg_ref)],
         LuaErrorEmitPolicy::FirstOccurrenceOnly,
     ) && !crate::xml::runtime().script_error
@@ -954,6 +950,45 @@ fn deliver_error_handler_message(state: &mut LuaState, handler_msg: &str) {
     {
         crate::lua_api::warnings::queue_warning_state(state, message);
     }
+}
+
+pub(crate) const ERROR_WRAPPER_KEY: &str = "__wow_error_handler_wrapper";
+
+/// The native error function in front of the `seterrorhandler` function. It has a frame of its
+/// own and sets the error callstack height for the handler, unless Lua code has set one.
+/// VERIFIED: clean-room answer 408, Retail, PTR, Forever and Mists.
+pub(crate) fn call_global_error_handler(state: &mut LuaState) -> LuaResult<u32> {
+    let message = crate::lua_bridge::stack_val(state, 1);
+    let handler = ensure_error_handler(state)?;
+    let is_height_unset = borrow_state(state)?.error_callstack_height.is_none();
+    if is_height_unset {
+        let height = innermost_function_height(state);
+        borrow_state_mut(state)?.error_callstack_height = Some(height as f64);
+    }
+    let base = state.top;
+    state.push(handler);
+    state.push(message);
+    let result = state.call_function(base, 0);
+    if is_height_unset {
+        borrow_state_mut(state)?.error_callstack_height = None;
+    }
+    result.map(|()| 0)
+}
+
+/// `GetCallstackHeight()` in the innermost Lua function that is no main chunk; 0 without one.
+fn innermost_function_height(state: &LuaState) -> usize {
+    (1..=state.ci)
+        .rev()
+        .find(|&level| {
+            let Val::Function(function) = state.stack_get(state.call_stack[level].func) else {
+                return false;
+            };
+            matches!(
+                state.gc.closures.get(function),
+                Some(Closure::Lua(closure)) if closure.proto.line_defined != 0
+            )
+        })
+        .unwrap_or(0)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

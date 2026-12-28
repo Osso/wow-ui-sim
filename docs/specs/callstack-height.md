@@ -10,8 +10,9 @@ VERIFIED (clean-room answer 30, Retail and Forever): `GetCallstackHeight` counts
 - [x] VERIFIED (answer 408, Retail, PTR, Forever and Mists; INFERRED on the other clients): call the error handler for a script error before the unwind, so that `debugstack` in the handler shows the failing function. A handler that fails is not called again.
 - [x] INFERRED: the handler runs under its own time limit, so that a script stopped by its limit is reported and an endless handler ends too. UNKNOWN: the native taint of the handler; here it is the taint of the script's caller.
 - [x] VERIFIED (answer 408, Retail, PTR, Forever and Mists): `xpcall(f, handler, ...)`, `securecall` and `securecallfunction` put one frame between the caller and `f`. `xpcall` passes all further arguments to `f`. Its handler runs before the unwind, 1 above a runtime error and 2 above `error()`, and gets its own errors until the call depth limit ends it. INFERRED: the error value is then `error in error handling`, also for a handler that is no function.
-- [ ] **INFERRED (Retail and Forever):** Store a supplied error frame height until the caller clears it with `nil`. Return `nil` when no override is set. The original `Blizzard_ScriptErrors` handler must report locals from the selected frame, not from a fixed depth or the other active frame.
-- [ ] **VERIFIED (pinned declarations and consumers):** `FrameScriptDocumentation.lua:189–195,480–487` declares a nilable height. `Blizzard_SharedXMLBase/ErrorUtil.lua:1–5,17–25` sets and clears the height. `Blizzard_ScriptErrors/Blizzard_ScriptErrors.lua:48–63` uses it to select the frame to report.
+- [x] VERIFIED (answer 408, Retail, PTR, Forever and Mists; INFERRED on Era and Anniversary): while the `seterrorhandler` function runs, `GetErrorCallstackHeight()` is the height of the innermost Lua function that is no main chunk, or 0 without one. A frame of the client is between the failing function and the handler, so the handler is 2 above a runtime error and 3 above `error()`. INFERRED: the same for a timer callback.
+- [x] VERIFIED (answer 408): a height that `SetErrorCallstackHeight` stored is neither replaced nor cleared by an error. Otherwise the value is `nil` before and after the handler, and in an `xpcall` handler. `Blizzard_SharedXMLBase/ErrorUtil.lua` stores it for its own reports.
+- [x] The stock `Blizzard_ScriptErrors` handler reports the stack and the locals of the failing function, or of the selected frame.
 
 ## How it works
 
@@ -20,8 +21,8 @@ VERIFIED (clean-room answer 30, Retail and Forever): `GetCallstackHeight` counts
 ## Implementation inventory
 
 - `src/lua_api/script_helpers.rs` — script calls and the error report before the unwind.
-- `src/lua_api/globals/real/debug_environment.rs` — Retail and Forever call-frame query.
-- `src/lua_api/workarounds/temporary/debug_environment_defaults.rs` — legacy-profile fallback.
+- `src/lua_api/globals/real/debug_environment.rs` — the height functions; `GetSourceLocation` on Retail and Forever.
+- `src/lua_api/workarounds/temporary/debug_environment_defaults.rs` — Lua defaults for Wrath, which has no stock caller of the height functions.
 
 ## Tests asserting this spec
 
@@ -29,13 +30,14 @@ VERIFIED (clean-room answer 30, Retail and Forever): `GetCallstackHeight` counts
 - `tests/error_report_before_unwind.rs`
 - `tests/xpcall_handler.rs`
 - `tests/wowless_debug_math.rs` — source location and protected calls.
-- `tests/workaround_consumer_models.rs` — original `Blizzard_ScriptErrors` consumer with two selected frames.
+- `tests/workaround_consumer_models.rs` — original `Blizzard_ScriptErrors` handler with ordinary errors and with two selected frames.
 
 ## Known gaps (current cycle)
 
 - [x] VERIFIED (W16): `GetSourceLocation()` returns no values when the requested frame is absent. VERIFIED: a native caller gives `=[C]:-1`.
 - [ ] The text at 200 nested calls is `stack overflow`, and the client has `C stack overflow` (VERIFIED, answer 408). The text comes from rilua (`vm/execute.rs`, `check_stack_overflow`).
+- [ ] At the 100th error, the client makes one more handler call with the text of `ERROR_SCRIPT_EXECUTION_HALT` and no height (VERIFIED, answer 408).
 
 ## Out of scope
 
-- Automatic capture by the native runtime error dispatcher, coroutine isolation, and error text formatting are UNKNOWN or outside the explicit-height model.
+- Heights in coroutines are UNKNOWN.

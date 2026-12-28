@@ -54,6 +54,41 @@ const REPORT_ORIGINAL_ERROR_LOCALS: &str = r#"
 "#;
 
 #[test]
+fn script_errors_reports_the_failing_function_of_an_ordinary_error() {
+    load_selected_game_ui("", &["Blizzard_ScriptErrors"])
+        .exec(
+            r#"
+            local reports = {}
+            AddLuaErrorHandler(function(message, stack, locals)
+                reports[#reports + 1] = { message = message, stack = stack, locals = locals }
+            end)
+            local function runtime_step()
+                local evidence, missing = "Darnassus", nil
+                missing()
+                return evidence
+            end
+            local function thrown_step()
+                local evidence = "Silvermoon"
+                error("ordinary failure")
+                return evidence
+            end
+            local frame = CreateFrame("Frame", nil, UIParent)
+            for index, step in ipairs({ runtime_step, thrown_step }) do
+                frame:Hide()
+                frame:SetScript("OnShow", function() local result = step(); return result end)
+                frame:Show()
+                local report = reports[index]
+                assert(report and #reports == index, #reports)
+                local city = index == 1 and "Darnassus" or "Silvermoon"
+                assert(report.locals:find(city, 1, true), report.locals)
+                assert(not report.stack:match("^[^\n]*"):find("[C]", 1, true), report.stack)
+            end
+            "#,
+        )
+        .expect("the stock error handler reports the failing function");
+}
+
+#[test]
 fn script_errors_reports_the_selected_origin_frame() {
     let env = load_selected_game_ui("", &["Blizzard_ScriptErrors"]);
     let (outer, inner): (String, String) = env

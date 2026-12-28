@@ -2,20 +2,22 @@
 
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::val_to_string;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::protected_call_state;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaError, LuaResult, RuntimeError, Val};
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// Clean-room answer 408: the heights are VERIFIED on Retail, PTR, Forever and Mists, and
+/// INFERRED on Era and Anniversary.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetCallstackHeight", get_callstack_height)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetSourceLocation", get_source_location)?;
-    // Retail and Forever FrameScriptDocumentation.lua:189–195, 480–487.
+    LuaApiMut::register_function(lua, "GetCallstackHeight", get_callstack_height)?;
     LuaApiMut::register_function(lua, "GetErrorCallstackHeight", read_error_callstack_height)?;
     LuaApiMut::register_function(lua, "SetErrorCallstackHeight", set_error_callstack_height)
 }
@@ -94,7 +96,7 @@ fn error_message(state: &LuaState, error_value: Val) -> String {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn get_callstack_height(state: &mut LuaState) -> LuaResult<u32> {
     // The base frame and this function do not count (clean-room answer 30).
     state.push(Val::Num(state.ci.saturating_sub(1) as f64));
@@ -126,14 +128,14 @@ fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn read_error_callstack_height(state: &mut LuaState) -> LuaResult<u32> {
     let height = borrow_state(state)?.error_callstack_height;
     state.push(height.map_or(Val::Nil, Val::Num));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn set_error_callstack_height(state: &mut LuaState) -> LuaResult<u32> {
     let height = Option::<f64>::from_stack(state, 1)?;
     borrow_state_mut(state)?.error_callstack_height = height;

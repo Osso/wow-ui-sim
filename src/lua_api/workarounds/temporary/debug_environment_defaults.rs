@@ -189,14 +189,14 @@ if AddSourceLocationExclude == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(feature = "client-wrath")]
 const GET_CALLSTACK_HEIGHT_DEFAULT_LUA: &str = r#"
 if GetCallstackHeight == nil then
   function GetCallstackHeight() return 0 end
 end
 "#;
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(feature = "client-wrath")]
 const ERROR_CALLSTACK_HEIGHT_DEFAULTS_LUA: &str = r#"
 if GetErrorCallstackHeight == nil then
   function GetErrorCallstackHeight() return 0 end
@@ -221,9 +221,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     )?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(CALL_ERROR_HANDLER_FALLBACK_LUA)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(feature = "client-wrath")]
     lua.exec(GET_CALLSTACK_HEIGHT_DEFAULT_LUA)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(feature = "client-wrath")]
     lua.exec(ERROR_CALLSTACK_HEIGHT_DEFAULTS_LUA)?;
     Ok(())
 }
@@ -296,14 +296,11 @@ mod tests {
             )
             .replace(
                 "__CALLSTACK_FALLBACK__",
-                // Retail/Forever use the Rust GetCallstackHeight (tests/callstack_height.rs).
-                if cfg!(any(
-                    feature = "retail-12-1-5",
-                    feature = "client-wowforever"
-                )) {
-                    "false"
-                } else {
+                // The other clients have the Rust heights (tests/callstack_height.rs).
+                if cfg!(feature = "client-wrath") {
                     "true"
+                } else {
+                    "false"
                 },
             )
             .replace(
