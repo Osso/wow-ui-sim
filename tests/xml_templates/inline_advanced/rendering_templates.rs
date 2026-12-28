@@ -221,6 +221,51 @@ fn xml_statusbar_inherits_rotation_with_explicit_false_override() {
     assert_ne!(override_coords, inherited_coords);
 }
 
+/// Stock user: the right bar of `UIWidgetTemplateDoubleStatusBar`.
+#[test]
+fn xml_statusbar_reverse_fill_keeps_the_right_edge() {
+    clear_templates();
+    let env = WowLuaEnv::new().unwrap();
+    let dir = create_test_addon(
+        r#"<Ui>
+    <StatusBar name="XmlReverseTemplate" virtual="true" reverseFill="true" minValue="0" maxValue="4" defaultValue="1">
+        <Size x="200" y="20"/><Anchors><Anchor point="CENTER"/></Anchors>
+        <BarTexture file="Interface\Buttons\WHITE8X8"/>
+        <Scripts><OnLoad>self.reverseAtLoad = self:GetReverseFill()</OnLoad></Scripts>
+    </StatusBar>
+    <StatusBar name="XmlReverseBar" parent="UIParent" inherits="XmlReverseTemplate"/>
+    <StatusBar name="XmlForwardBar" parent="UIParent" inherits="XmlReverseTemplate" reverseFill="false"/>
+</Ui>"#,
+        "TestXmlStatusBarReverseFill",
+    );
+    load_addon(
+        &env.loader_env(),
+        &dir.path().join("TestXmlStatusBarReverseFill.toc"),
+    )
+    .expect("addon load should succeed");
+    env.exec(
+        "XmlReverseRuntimeBar = CreateFrame('StatusBar', nil, UIParent, 'XmlReverseTemplate')",
+    )
+    .unwrap();
+
+    env.fire_on_update(0.01).unwrap();
+    env.exec(
+        r#"
+        for _, bar in ipairs({XmlReverseBar, XmlReverseRuntimeBar}) do
+            local fill = bar:GetStatusBarTexture()
+            assert(bar:GetReverseFill() and bar.reverseAtLoad)
+            assert(math.abs(fill:GetRight() - bar:GetRight()) < 0.01)
+            assert(math.abs(fill:GetLeft() - bar:GetLeft() - 150) < 0.01)
+        end
+        local fill = XmlForwardBar:GetStatusBarTexture()
+        assert(not XmlForwardBar:GetReverseFill() and not XmlForwardBar.reverseAtLoad)
+        assert(math.abs(fill:GetLeft() - XmlForwardBar:GetLeft()) < 0.01)
+        assert(math.abs(fill:GetWidth() - 50) < 0.01)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn create_frame_statusbar_template_applies_rotation_before_onload() {
     clear_templates();

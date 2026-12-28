@@ -415,7 +415,7 @@ fn apply_xml_properties_direct(
     direct::apply_xml_message_frame_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_orientation(state, frame_id, frame, inherits);
     direct::apply_xml_widget_values(state, frame_id, frame, inherits);
-    direct::apply_xml_statusbar_rotation(state, frame_id, frame, inherits);
+    direct::apply_xml_statusbar_fill(state, frame_id, frame, inherits);
     apply_xml_on_update_mode(env, frame_id, frame)?;
     apply_xml_forbidden_aspects(env, frame_id, frame)
 }

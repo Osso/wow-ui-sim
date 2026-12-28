@@ -225,6 +225,8 @@ pub struct FrameXml {
     /// Draw layer of the fill of a StatusBar.
     #[serde(rename = "@drawLayer")]
     pub draw_layer: Option<String>,
+    #[serde(rename = "@reverseFill")]
+    pub reverse_fill: Option<bool>,
     #[serde(rename = "@rotatesTexture")]
     pub rotates_texture: Option<bool>,
     #[serde(rename = "@minValue")]

@@ -17,7 +17,7 @@ A StatusBar shows its value with the rectangle and the picture crop of its fill 
 - [ ] The picture is cropped in proportion to the rounded fill. Every style shows the left (or bottom) part. `rotatesTexture` turns the picture and crops it along the bar. A tiled fill keeps its coordinates.
 - [ ] `SetValue(value, 1)` eases out: `shown = target + (shown - target) * exp(-18 * elapsed)`, until less than 0.001 of the range is left. `GetWidth` gives the shown width.
 - [ ] `SetTimerDuration` places the fill in every frame update and makes `SetValue` do nothing. `SetMinMaxValues` replaces the timer and leaves the bar without a value.
-- [ ] XML and runtime templates apply `rotatesTexture` and `orientation` before `OnLoad`; an explicit value overrides the inherited one.
+- [ ] XML and runtime templates apply `rotatesTexture`, `reverseFill` (style Reverse, `false` is Standard: INFERRED) and `orientation` before `OnLoad`; an explicit value overrides the inherited one.
 
 ## The fill texture
 
@@ -32,8 +32,6 @@ Clean-room answer 449.
 ## Known gaps
 
 - The simulator places the fills of all bars after the `OnUpdate` scripts of ALL frames. The client places a fill after the script of the same bar, so an `OnUpdate` that runs later in the same frame reads the new rectangle there and the old one here.
-- XML `reverseFill` on a StatusBar is not read.
-
 - Simulator choice: every string but "" counts as an image; the client returns false for a string that names no file and no atlas.
 - Render mode Radial (not on Mists) keeps the Linear behavior.
 - UNKNOWN natively: the picture between a direct `fill:SetAtlas()` and the next update. The simulator marks the bar, so the next frame update crops the new picture.

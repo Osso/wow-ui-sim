@@ -726,7 +726,7 @@ fn apply_runtime_child_input_and_layers(
 ) {
     use crate::lua_api::globals::template::direct;
     direct::apply_xml_widget_values(state, frame_id, frame, inherits);
-    direct::apply_xml_statusbar_rotation(state, frame_id, frame, inherits);
+    direct::apply_xml_statusbar_fill(state, frame_id, frame, inherits);
     direct::apply_xml_propagate_mouse_input(state, frame_id, frame, inherits);
     direct::apply_xml_propagation_flags(state, frame_id, frame, inherits);
     direct::apply_xml_motion_scripts_while_disabled(state, frame_id, frame, inherits);

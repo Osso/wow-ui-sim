@@ -73,6 +73,14 @@ pub(crate) fn set_statusbar_rotation(sim: &mut crate::lua_api::SimState, id: u64
     statusbar::set_statusbar_rotation(sim, id, rotates);
 }
 
+pub(crate) fn set_statusbar_reverse_fill(
+    sim: &mut crate::lua_api::SimState,
+    id: u64,
+    reverse: bool,
+) {
+    statusbar::set_statusbar_reverse_fill(sim, id, reverse);
+}
+
 /// Dispatch the shared Clear name without overwriting either widget's handler.
 fn clear(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;

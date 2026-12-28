@@ -762,30 +762,34 @@ pub fn apply_xml_widget_values(
     }
 }
 
-/// Resolve and apply StatusBar texture rotation from template chain + instance XML.
-pub fn apply_xml_statusbar_rotation(
+/// Resolve and apply `rotatesTexture` and `reverseFill` of a StatusBar from template chain +
+/// instance XML.
+pub fn apply_xml_statusbar_fill(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
 ) {
-    let rotates = frame.rotates_texture.or_else(|| {
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .rev()
-            .find_map(|entry| entry.frame.rotates_texture)
-    });
+    let templates = crate::xml::get_template_chain(inherits);
+    let resolve = |read: fn(&FrameXml) -> Option<bool>| {
+        read(frame).or_else(|| templates.iter().rev().find_map(|entry| read(&entry.frame)))
+    };
+    let rotates = resolve(|xml| xml.rotates_texture);
+    let reverse = resolve(|xml| xml.reverse_fill);
+    let mut sim = state.borrow_mut();
+    let is_bar = sim
+        .widgets
+        .get(frame_id)
+        .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::StatusBar);
+    if !is_bar {
+        return;
+    }
+    use crate::lua_api::frame::methods::widgets;
     if let Some(rotates) = rotates {
-        let mut sim = state.borrow_mut();
-        if sim
-            .widgets
-            .get(frame_id)
-            .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::StatusBar)
-        {
-            crate::lua_api::frame::methods::widgets::set_statusbar_rotation(
-                &mut sim, frame_id, rotates,
-            );
-        }
+        widgets::set_statusbar_rotation(&mut sim, frame_id, rotates);
+    }
+    if let Some(reverse) = reverse {
+        widgets::set_statusbar_reverse_fill(&mut sim, frame_id, reverse);
     }
 }
 

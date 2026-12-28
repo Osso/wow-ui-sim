@@ -306,17 +306,21 @@ pub(super) fn get_fill_style(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_reverse_fill(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let style = if val_to_bool(stack_val(state, 2)) {
-        FILL_REVERSE
-    } else {
-        FILL_STANDARD
-    };
+    let reverse = val_to_bool(stack_val(state, 2));
     let mut sim = borrow_state_mut(state)?;
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.statusbar_fill_style = style;
+    set_statusbar_reverse_fill(&mut sim, id, reverse);
+    Ok(0)
+}
+
+pub(super) fn set_statusbar_reverse_fill(
+    sim: &mut crate::lua_api::SimState,
+    id: u64,
+    reverse: bool,
+) {
+    if let Some(bar) = sim.widgets.get_mut_visual(id) {
+        bar.statusbar_fill_style = if reverse { FILL_REVERSE } else { FILL_STANDARD };
     }
     sim.widgets.mark_statusbar_fill(id);
-    Ok(0)
 }
 
 pub(super) fn get_reverse_fill(state: &mut LuaState) -> LuaResult<u32> {
