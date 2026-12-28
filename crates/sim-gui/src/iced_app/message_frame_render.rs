@@ -265,8 +265,7 @@ fn icon_message_height(
         alpha: 1.0,
     };
     let runs = [message_run(f, &line)];
-    let layout = message_layout(text.atlas, f);
-    let request = message_inline_request(f, &line, &runs, layout);
+    let request = message_inline_request(f, &line, &runs, text.atlas);
     inline_markup_height(text.fonts, text.atlas, &request)
 }
 
@@ -275,8 +274,7 @@ fn icon_message_height(
 fn render_message(render: &mut MessageFrameTextRenderer<'_>, f: &Frame, line: MessageLine<'_>) {
     if has_inline_icons(&line.msg.text) {
         let runs = [message_run(f, &line)];
-        let layout = message_layout(render.glyph_atlas, f);
-        let request = message_inline_request(f, &line, &runs, layout);
+        let request = message_inline_request(f, &line, &runs, render.glyph_atlas);
         emit_inline_markup_quads(
             render.batch,
             render.font_sys,
@@ -351,8 +349,9 @@ fn message_inline_request<'a>(
     f: &'a Frame,
     line: &MessageLine<'_>,
     runs: &'a [InlineTextRun<'a>],
-    (indent, rule): (f32, LineRule),
+    atlas: &GlyphAtlas,
 ) -> InlineTextRequest<'a> {
+    let (indent, rule) = message_layout(atlas, f);
     let style = render_message_style(f, line);
     let (font_size, spacing) = scaled_text(f);
     InlineTextRequest {
@@ -361,6 +360,7 @@ fn message_inline_request<'a>(
         font_path: f.font.as_deref(),
         font_size,
         icon_scale: f.effective_scale,
+        window: atlas.window_shape(),
         justify_h: style.justify_h,
         justify_v: style.justify_v,
         word_wrap: true,
@@ -466,12 +466,12 @@ fn message_span_rects(
     links: &[Hyperlink],
 ) -> Vec<SpanRect> {
     let spans = character_spans(&strip_wow_markup(&line.msg.text), links);
-    let layout = message_layout(text.atlas, f);
     if has_inline_icons(&line.msg.text) {
         let runs = [message_run(f, line)];
-        let request = message_inline_request(f, line, &runs, layout);
+        let request = message_inline_request(f, line, &runs, text.atlas);
         inline_text_span_rects(text.fonts, text.atlas, &request, true, &spans)
     } else {
+        let layout = message_layout(text.atlas, f);
         let request = plain_message_request(f, line, layout);
         styled_text_span_rects(text.fonts, text.atlas, request, &spans)
     }

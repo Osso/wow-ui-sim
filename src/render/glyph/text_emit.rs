@@ -9,6 +9,7 @@ use super::{
     shape_text_to_runs, shaped_text_total_height,
 };
 use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height, line_metrics};
+use crate::render::inline_markup::WindowShape;
 use crate::render::shader::QuadBatch;
 use crate::widget::{TextJustify, TextOutline};
 
@@ -331,6 +332,7 @@ impl<'a> TextLayoutCacheRequest<'a> {
                 size: self.font_size,
                 outline,
                 rule: self.rule,
+                window: WindowShape::STANDARD,
             },
             bounds_width: self.bounds.width,
             bounds_height: self.bounds.height,

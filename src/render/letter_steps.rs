@@ -1,7 +1,8 @@
 //! The steps between the letters of a text, the one place that shapes text for
 //! measuring, drawing and the caret (docs/specs/fontstring-letter-steps.md).
 
-use crate::font::{FontPixels, LineRule, WowFontSystem, font_pixels, line_metrics};
+use crate::font::{FontPixels, LineRule, WowFontSystem, font_pixels, line_height, line_metrics};
+use crate::render::inline_markup::{IconMetrics, WindowShape};
 use crate::widget::TextOutline;
 use cosmic_text::skrifa::raw::{FontRef, TableProvider, tables::kern::SubtableKind};
 use cosmic_text::skrifa::{GlyphId, MetadataProvider, instance::LocationRef, instance::Size};
@@ -20,15 +21,27 @@ pub struct TextFace<'a> {
     pub size: f32,
     pub outline: TextOutline,
     pub rule: LineRule,
+    /// The window the text is drawn in, for the size of inline icons.
+    pub window: WindowShape,
 }
 
 impl Hash for TextFace<'_> {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        (self.path, self.size.to_bits(), self.outline, self.rule).hash(state);
+        (self.path, self.size.to_bits(), self.outline).hash(state);
+        (self.rule, self.window).hash(state);
     }
 }
 
 impl TextFace<'_> {
+    /// What sizes inline icons in this font, in the units of the size.
+    pub(crate) fn icon_metrics(&self) -> IconMetrics {
+        IconMetrics {
+            line_height: line_height(self.size, self.rule).unwrap_or(self.size),
+            font_height: self.size,
+            window: self.window,
+        }
+    }
+
     /// The room of the outline before the first letter, in the units of the
     /// size (answer 214).
     pub(crate) fn outline_start(&self) -> f32 {

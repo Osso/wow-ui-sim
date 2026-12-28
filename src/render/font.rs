@@ -633,9 +633,8 @@ impl WowFontSystem {
             let stripped = crate::render::strip_wow_markup(text);
             return self.measure_text_width(&stripped, face);
         }
-        let line_height = line_height(face.size, face.rule).unwrap_or(face.size);
         let measure = |before, piece: &str| self.measured_line_width((before, piece), face);
-        widest_line_width(text, (line_height, face.outline_start()), measure)
+        widest_line_width(text, (face.icon_metrics(), face.outline_start()), measure)
     }
 
     /// Height of text that may hold WoW escapes. Text with inline `|T`/`|A`
@@ -673,7 +672,6 @@ impl WowFontSystem {
         let spec = InlineLayoutSpec {
             runs: &runs,
             face: *face,
-            icon_scale: 1.0,
             wrap_width: width.unwrap_or(0.0),
             word_wrap: width.is_some(),
             max_lines: wrap.max_lines,
@@ -1407,6 +1405,7 @@ mod tests {
             size,
             outline: crate::widget::TextOutline::None,
             rule: LineRule::Pixel { px_per_unit: 1.0 },
+            window: crate::render::inline_markup::WindowShape::STANDARD,
         }
     }
 

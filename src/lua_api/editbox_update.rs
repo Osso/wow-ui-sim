@@ -12,6 +12,7 @@ use crate::render::editbox_layout::{
     EditBoxLayoutRequest, PreparedEditBoxLayout, prepare_editbox_layout,
 };
 use crate::render::font::{TextFace, WowFontSystem};
+use crate::render::inline_markup::WindowShape;
 use crate::widget::editbox::EditBoxLayoutInput;
 
 /// VERIFIED (Wrath 12340, `docs/wowdecomp-audit/cataclysm-15595.md`, C10; Retail, PTR,
@@ -316,6 +317,7 @@ fn layout_request(input: &EditBoxLayoutInput) -> EditBoxLayoutRequest<'_> {
             size: settings.font_size,
             outline: settings.outline,
             rule: settings.rule,
+            window: WindowShape::STANDARD,
         },
         content_width: width,
         content_height: height,

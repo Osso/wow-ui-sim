@@ -15,8 +15,8 @@ fn draw(html: &str) -> (QuadBatch, Option<f32>) {
     let mut batch = QuadBatch::new();
     let mut fonts = WowFontSystem::new_without_casc();
     let mut atlas = GlyphAtlas::new();
-    let rule = atlas.pixel_rule();
-    let layout = layout_document(state.widgets.get(id).unwrap(), 300.0, &mut fonts, 1.0);
+    let grid = atlas_grid(&atlas, 1.0);
+    let layout = layout_document(state.widgets.get(id).unwrap(), 300.0, &mut fonts, grid);
     for block in &layout.blocks {
         let mut renderer = WidgetTextRenderer {
             batch: &mut batch,
@@ -24,7 +24,7 @@ fn draw(html: &str) -> (QuadBatch, Option<f32>) {
             glyph_atlas: &mut atlas,
         };
         let bounds = Rectangle::new(Point::new(0.0, block.y), Size::new(300.0, block.height));
-        emit_block(&mut renderer, block, bounds, (1.0, 1.0, rule));
+        emit_block(&mut renderer, block, bounds, (1.0, 1.0, grid));
     }
     let link_left = layout.blocks.iter().find_map(|block| {
         let bounds = block_bounds(Rectangle::with_size(Size::new(300.0, 0.0)), block, 1.0);
@@ -74,25 +74,32 @@ fn icon_size(batch: &QuadBatch, name: &str) -> (f32, f32) {
     (span(0), span(1))
 }
 
+/// The font is 14 high and the window 4:3: 40 * 14 / (14 * 0.8) = 50.
+fn assert_tall_icon(batch: &QuadBatch) {
+    let (width, height) = icon_size(batch, "Tall");
+    assert!((width - 50.0).abs() < 0.01, "{width}");
+    assert!((height - 50.0).abs() < 0.01, "{height}");
+}
+
 #[test]
 fn inline_icons_are_drawn_and_links_follow_them() {
     let tall = r"|TInterface\\Icons\\Tall:40|t";
     let (batch, link_left) = draw(&format!("<p>{tall}<a href='x'>go</a></p>"));
-    assert_eq!(icon_size(&batch, "Tall"), (40.0, 40.0));
+    assert_tall_icon(&batch);
     let left = link_left.unwrap();
-    assert!((left - 40.0).abs() < 1.0, "{left}");
+    assert!((left - 50.0).abs() < 1.0, "{left}");
 }
 
 #[test]
 fn a_block_with_only_an_icon_is_kept() {
     let tall = r"|TInterface\\Icons\\Tall:40|t";
     let (batch, _) = draw(&format!("<p>{tall}</p><p>a</p>"));
-    assert_eq!(icon_size(&batch, "Tall"), (40.0, 40.0));
+    assert_tall_icon(&batch);
     let text_top = batch
         .vertices
         .iter()
         .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
         .map(|vertex| vertex.position[1])
         .fold(f32::MAX, f32::min);
-    assert!(text_top >= 40.0, "{text_top}");
+    assert!(text_top >= 49.99, "{text_top}");
 }

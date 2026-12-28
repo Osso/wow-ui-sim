@@ -2120,6 +2120,12 @@ impl SimState {
         self.physical_screen_height / self.screen_height
     }
 
+    /// The shape of the window, which the size of inline icons depends on.
+    pub fn window_shape(&self) -> crate::render::inline_markup::WindowShape {
+        let window = (self.physical_screen_width, self.physical_screen_height);
+        crate::render::inline_markup::WindowShape::of(window)
+    }
+
     pub(crate) fn loot_slot_at(&self, index: usize) -> Option<&LootSlot> {
         if self.loot_claimed_slots.contains(&index) {
             return None;

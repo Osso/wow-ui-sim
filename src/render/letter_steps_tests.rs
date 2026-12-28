@@ -21,6 +21,7 @@ fn face(size: f32, rule: LineRule, outline: TextOutline) -> TextFace<'static> {
         size,
         outline,
         rule,
+        window: WindowShape::STANDARD,
     }
 }
 

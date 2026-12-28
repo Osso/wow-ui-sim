@@ -441,7 +441,7 @@ fn a_block_is_its_string_height_and_one_more_spacing() {
 }
 
 // The same rule in a block with an inline icon, whose first line is as high as
-// the icon: 40 + 3 + 14 + 3 = 60. The next block is 17.
+// the icon, 40 * 14 / 11.2 = 50: 50 + 3 + 14 + 3 = 70. The next block is 17.
 #[test]
 fn a_block_with_an_icon_has_the_rounded_spacing() {
     let env = WowLuaEnv::new().unwrap();
@@ -458,5 +458,5 @@ fn a_block_with_an_icon_has_the_rounded_spacing() {
     let height: f64 = env
         .eval("return TestHTMLIconSpacing:GetContentHeight()")
         .unwrap();
-    assert_eq!(height, 77.0);
+    assert_eq!(height, 87.0);
 }

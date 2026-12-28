@@ -9,6 +9,7 @@ use std::rc::Rc;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem};
 use wow_ui_sim::render::glyph::GlyphAtlas;
+use wow_ui_sim::render::inline_markup::WindowShape;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::single_line::{Line, drawn_line};
 use wow_ui_sim::widget::TextOutline;
@@ -622,6 +623,7 @@ const FACE: TextFace<'static> = TextFace {
     size: 14.0,
     outline: TextOutline::None,
     rule: LineRule::Pixel { px_per_unit: 1.0 },
+    window: WindowShape::STANDARD,
 };
 
 fn text_width(text: &str) -> f32 {
@@ -669,14 +671,36 @@ fn the_cut_falls_between_whole_characters_and_escapes() {
         dots("|cffff0000|Hquest:1|h[Que...|h|r", 4)
     );
     assert_eq!(cut("éééééééééé", "ééé...", 0.0), dots("ééé...", 3));
-    // The icon is 14 units wide: two units do not hold the "Q" after it.
+    // The icon is 14 * 14 / 11.2 = 17.5 units wide: two units do not hold the
+    // "Q" after it.
     let icon = r"|TInterface\Icons\Temp:14|t";
     assert_eq!(
-        cut(&format!("{icon}Questing in Northrend"), "...", 16.0),
+        cut(&format!("{icon}Questing in Northrend"), "...", 19.5),
         dots(&format!("{icon}..."), 0)
     );
     // A lost newline line removes characters until "..." fits.
     assert_eq!(cut("first\nsecond", "fir...", 0.0), dots("fir...", 3));
+}
+
+// Answer 417 (points 2 and 4), for the arrow of a dropdown: in a 4:3 window an
+// icon of 16 is 14.29 units wide at font 10 and 17.14 at font 12, also as the
+// first item. Which text the cut leaves of an icon alone is UNKNOWN.
+#[test]
+fn an_icon_is_cut_only_when_its_scaled_width_leaves_the_box() {
+    let is_cut = |size: f32| {
+        let line = Line {
+            text: r"|TInterface\Buttons\Arrow:16:16|t",
+            face: TextFace { size, ..FACE },
+            width: Some(15.0),
+            lines: 1,
+            word_wrap: false,
+            non_space_wrap: false,
+            indent: 0.0,
+        };
+        drawn_line(&mut fixed_fonts(), &line).cut.is_some()
+    };
+    assert!(!is_cut(10.0));
+    assert!(is_cut(12.0));
 }
 
 // Answer 206 (5b): the dots take the color of their position in the source.

@@ -8,7 +8,9 @@ use rilua::Val;
 use wow_ui_sim::layout::{ScrollOffsetCache, apply_scroll_offsets};
 use wow_ui_sim::lua_api::simple_html::TextStyle;
 use wow_ui_sim::lua_api::simple_html::document::{Hyperlink, character_spans, hyperlinks};
-use wow_ui_sim::lua_api::simple_html::layout::{DocumentLayout, frame_style, layout_document};
+use wow_ui_sim::lua_api::simple_html::layout::{
+    DocumentLayout, LineGrid, frame_style, layout_document,
+};
 use wow_ui_sim::lua_api::simple_html::region::{
     BlockPlace, LineOwner, font_string_region, line_region,
 };
@@ -20,7 +22,7 @@ use wow_ui_sim::widget::{Frame, WidgetRegistry, WidgetType, hyperlink_receiver};
 
 use super::message_frame_render::link_line_at;
 use super::quad_builders::{fontstring_line_bounds, fontstring_span_rects};
-use super::simple_html_render::{block_bounds, block_link_rects};
+use super::simple_html_render::{atlas_grid, block_bounds, block_link_rects};
 use super::view::hit_testing::ancestor_clips_contain;
 
 /// The text systems that draw, which the hit test reads layouts from.
@@ -42,18 +44,18 @@ struct LayoutInputs {
     styles: Option<(String, HashMap<String, TextStyle>)>,
     frame_style: TextStyle,
     width: f32,
-    px_per_unit: f32,
+    grid: LineGrid,
 }
 
 impl LayoutInputs {
-    fn of(frame: &Frame, width: f32, px_per_unit: f32) -> Self {
+    fn of(frame: &Frame, width: f32, grid: LineGrid) -> Self {
         let data = frame.simple_html.as_ref();
         Self {
             text: frame.text.clone(),
             styles: data.map(|data| (data.hyperlink_format.clone(), data.text_styles.clone())),
             frame_style: frame_style(frame),
             width,
-            px_per_unit,
+            grid,
         }
     }
 }
@@ -67,14 +69,14 @@ impl LastHtmlLayout {
     fn of(
         &mut self,
         frame: &Frame,
-        (width, px_per_unit): (f32, f32),
+        (width, grid): (f32, LineGrid),
         fonts: &mut WowFontSystem,
     ) -> &DocumentLayout {
-        let inputs = LayoutInputs::of(frame, width, px_per_unit);
+        let inputs = LayoutInputs::of(frame, width, grid);
         let kept = self.0.take().filter(|(last, _)| *last == inputs);
-        let (_, layout) = self.0.insert(
-            kept.unwrap_or_else(|| (inputs, layout_document(frame, width, fonts, px_per_unit))),
-        );
+        let (_, layout) = self
+            .0
+            .insert(kept.unwrap_or_else(|| (inputs, layout_document(frame, width, fonts, grid))));
         layout
     }
 }
@@ -225,7 +227,7 @@ fn html_link(
     }
     let scale = unit_scale(frame);
     let text = &mut systems.text;
-    let size = (screen.width / scale, text.atlas.line_px_per_unit() * scale);
+    let size = (screen.width / scale, atlas_grid(text.atlas, scale));
     let layout = systems.html.of(frame, size, text.fonts);
     let (index, block, bounds) = (layout.blocks.iter().enumerate())
         .map(|(index, block)| (index, block, block_bounds(screen, block, scale)))
