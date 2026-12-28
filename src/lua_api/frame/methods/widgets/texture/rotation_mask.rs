@@ -54,10 +54,10 @@ pub(super) fn set_mask(state: &mut LuaState) -> LuaResult<u32> {
     let mask_path = val_to_string(state, stack_val(state, 2));
     let mask_id = create_set_mask_texture(state, texture_id, mask_path)?;
     let mut sim = borrow_state_mut(state)?;
-    if let Some(texture) = sim.widgets.get_mut_visual(texture_id) {
-        texture.mask_textures.clear();
-        texture.mask_textures.extend(mask_id);
-    }
+    sim.change_mask_textures(texture_id, |masks| {
+        masks.clear();
+        masks.extend(mask_id);
+    });
     Ok(0)
 }
 

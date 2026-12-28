@@ -32,7 +32,8 @@ const fn region_layer(layer: DrawLayer) -> u8 {
 }
 
 /// Both orders compare strata, raised value and level. Draw then compares layer,
-/// sublevel and the draw list of the frame. Mouse knows no layers: the deeper frame is on top
+/// sublevel, mask count and the draw list of the frame. Mouse knows no layers: the
+/// deeper frame is on top
 /// (SIM), then the frame that entered the mouse list first.
 #[derive(Clone, Copy)]
 pub(super) enum Order {
@@ -60,6 +61,8 @@ struct Entry {
     /// Draw: the layer. Mouse: the number of ancestors.
     layer: u32,
     sublevel: i32,
+    /// Draw: the number of mask textures. Mouse: 0.
+    masks: usize,
     tie: u64,
     id: u64,
 }
@@ -133,9 +136,13 @@ impl<'a> DrawKeys<'a> {
 
     /// `owner` gives strata, raised value and level: the parent for a region.
     fn entry(&self, owner: &Frame, item: &Frame, place: Place) -> Entry {
-        let ((layer, sublevel), tie) = match self.order {
-            Order::Draw => ((u32::from(place.rank.0), place.rank.1), place.list),
-            Order::Mouse => ((place.depth, 0), u64::MAX - item.mouse_entry),
+        let (layer, sublevel, masks, tie) = match self.order {
+            Order::Draw => {
+                let (layer, sublevel) = place.rank;
+                let masks = item.mask_textures.len();
+                (u32::from(layer), sublevel, masks, place.list)
+            }
+            Order::Mouse => (place.depth, 0, 0, u64::MAX - item.mouse_entry),
         };
         Entry {
             strata: owner.frame_strata.as_index(),
@@ -143,6 +150,7 @@ impl<'a> DrawKeys<'a> {
             level: owner.frame_level,
             layer,
             sublevel,
+            masks,
             tie,
             id: item.id,
         }

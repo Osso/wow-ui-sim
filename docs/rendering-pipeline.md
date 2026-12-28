@@ -334,7 +334,7 @@ BACKGROUND < BORDER < ARTWORK < OVERLAY < HIGHLIGHT
 The simulator builds one bucket per frame strata and sorts it by one key per listed
 frame or region (contract: [render groups](specs/toplevel-render-groups.md)):
 
-- Entry: strata, raised value, frame level, layer, sublevel, place in the
+- Entry: strata, raised value, frame level, layer, sublevel, mask count, place in the
   [draw list of the frame](specs/region-draw-order.md), ID. A region takes strata, raised value and level from its parent.
 - Layers from the bottom: render group, frame slot with a fill or backdrop, then
   `BACKGROUND` to `HIGHLIGHT`. A font string is above each texture sublevel of its

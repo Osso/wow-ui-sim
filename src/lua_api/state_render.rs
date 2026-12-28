@@ -624,8 +624,24 @@ impl SimState {
         subtree
     }
 
+    /// Change the masks of a texture. Their number is part of its draw key.
+    /// Returns what `change` returns, `None` without the texture.
+    pub(crate) fn change_mask_textures<T>(
+        &mut self,
+        texture_id: u64,
+        change: impl FnOnce(&mut Vec<u64>) -> T,
+    ) -> Option<T> {
+        let masks = &mut self.widgets.get_mut_visual(texture_id)?.mask_textures;
+        let old_count = masks.len();
+        let result = change(masks);
+        if masks.len() != old_count {
+            self.invalidate_strata_buckets();
+        }
+        Some(result)
+    }
+
     /// Invalidate draw and mouse buckets so they rebuild on next access.
-    /// Used after changes of a draw key: level, strata, parent, layer, group.
+    /// Used after changes of a draw key: level, strata, parent, layer, mask count, group.
     #[track_caller]
     pub(crate) fn invalidate_strata_buckets(&mut self) {
         if should_trace_strata_invalidations(&self.start_time) {

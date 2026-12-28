@@ -420,3 +420,17 @@ fn lists_match_a_full_build_after_each_change_of_the_region_order() {
         assert_matches_full_build(&env, script);
     }
 }
+
+#[test]
+fn a_texture_with_more_masks_is_above_the_others_of_its_layer() {
+    let env = overlapping_regions();
+    env.exec("OrderMask = OrderOwner:CreateMaskTexture()")
+        .unwrap();
+    let add = "OrderLow:AddMaskTexture(OrderMask)";
+    assert_eq!(drawn_after(&env, add), LOW_ON_TOP);
+    let show_other = "OrderMiddle:Hide() OrderMiddle:Show()";
+    let above_later_show = ["OrderHigh", "OrderMiddle", "OrderLow"];
+    assert_eq!(drawn_after(&env, show_other), above_later_show);
+    let remove = "OrderOwner:Hide() OrderOwner:Show() OrderLow:RemoveMaskTexture(OrderMask)";
+    assert_eq!(drawn_after(&env, remove), ATTACHED);
+}
