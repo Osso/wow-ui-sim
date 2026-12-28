@@ -954,32 +954,50 @@ mod tests {
         }
     }
 
-    /// `SpellMisc` and `SpellDuration` of each client. A spell without a row keeps no number, not a 0.
+    /// 0.6 for each level after the first, up to level 5. The row has a coefficient of the spell power, and these
+    /// clients do not use it (INFERRED, `HAS_POWER_BONUS`).
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    #[test]
+    fn a_fireball_grows_up_to_its_last_level_and_has_no_spell_power() {
+        let mut sim = SimState::default();
+        for (level, amount) in [(1, "14 to 22"), (5, "16 to 25"), (60, "16 to 25")] {
+            sim.player.level = level;
+            for intellect in [0.0, 100.0] {
+                sim.player.stats.intellect = intellect;
+                let text = resolve_spell_description(&sim, 133);
+                let start = format!("Hurls a fiery ball that causes {amount} Fire damage");
+                assert!(text.starts_with(&start), "{level} {intellect}: {text}");
+            }
+        }
+    }
+
+    /// `SpellMisc` and `SpellDuration` of each client. A spell without a row keeps no number, not a 0. The texts of
+    /// Wrath, Era and Anniversary have the duration of 853 as a word, so the test takes spells with a row.
     #[test]
     fn a_duration_is_the_one_of_the_client() {
-        let (stun, forbearance) = match ACTIVE {
-            ClientProfile::Retail | ClientProfile::Ptr => ("6", "30"),
-            ClientProfile::Mists => ("6", "60"),
-            ClientProfile::Wrath => ("3", "120"),
-            ClientProfile::WowForever | ClientProfile::Era | ClientProfile::Anniversary => {
-                ("3", "60")
-            }
+        let (spell, own, other) = match ACTIVE {
+            ClientProfile::Retail | ClientProfile::Ptr => (853, "6", ("$25771d", "30")),
+            ClientProfile::Mists => (853, "6", ("$25771d", "60")),
+            ClientProfile::WowForever => (853, "3", ("$25771d", "60")),
+            ClientProfile::Wrath => (1513, "10", ("$47528d", "4")),
+            ClientProfile::Era | ClientProfile::Anniversary => (1513, "10", ("$853d", "3")),
         };
         let sim = SimState::default();
-        let seconds = |text| replace_expression_variables(&Reader::new(&sim), 853, text);
-        assert_eq!(seconds("$d"), stun);
-        assert_eq!(seconds("$25771d"), forbearance);
-        assert_eq!(
-            seconds("$d~1*$d$/2-$d<0"),
-            format!("{stun}*{stun}/2-{stun}")
-        );
+        let seconds = |text| replace_expression_variables(&Reader::new(&sim), spell, text);
+        assert_eq!(seconds("$d"), own);
+        assert_eq!(seconds(other.0), other.1);
+        assert_eq!(seconds("$d~1*$d$/2-$d<0"), format!("{own}*{own}/2-{own}"));
         assert_eq!(crate::spell_amounts::duration(1), None);
-        let shown = |text| resolve_text(&sim, 853, text);
+        let shown = |text| resolve_text(&sim, spell, text);
         assert_eq!(
             shown("$d, $D, $d1"),
-            format!("{stun} sec, {stun} sec, {stun} sec")
+            format!("{own} sec, {own} sec, {own} sec")
         );
-        assert_eq!(shown("$d0, $d12"), format!("{stun} sec0, {stun} sec2"));
+        assert_eq!(shown("$d0, $d12"), format!("{own} sec0, {own} sec2"));
     }
 
     /// Clean room answer 366, d.
@@ -1028,9 +1046,9 @@ mod tests {
 
     #[test]
     fn an_amount_above_the_effects_of_the_spell_is_the_first_effect() {
-        // Evasion has a row in the tables of amounts. The clients without a table know Fireball.
+        // Spells with a row for their first effect: Consecration and Evasion.
         let spell = if cfg!(feature = "client-wrath") || ACTIVE.is_vanilla_client() {
-            133
+            26573
         } else {
             5277
         };

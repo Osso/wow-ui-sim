@@ -395,5 +395,13 @@ fn curve_value(name: &str, level: u32) -> Option<f32> {
     values.split(' ').nth(level as usize)?.parse().ok()
 }
 
-#[cfg(test)]
+// The table of Wrath, Era and Anniversary is tested by the texts, in `spell_description_resolver`.
+#[cfg(all(
+    test,
+    not(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))
+))]
 mod tests;
