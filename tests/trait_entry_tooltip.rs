@@ -204,6 +204,21 @@ mod retail {
             .unwrap();
     }
 
+    /// The text of 96281, spell 390236, names a variable that the client data does not have. VERIFIED (answer 383): the
+    /// trait keeps the token, and the spell getter has no text.
+    #[test]
+    fn a_trait_keeps_a_token_without_a_value() {
+        env()
+            .exec(
+                r#"
+                local text = C_Traits.GetTraitDescription(96281, 1)
+                assert(text:find('they explode in viscera dealing $<damage> Shadow damage', 1, true), text)
+                assert((C_Spell.GetSpellDescription(390236) or '') == '')
+                "#,
+            )
+            .unwrap();
+    }
+
     /// The stock Lua reads the type of the data for its callbacks.
     #[test]
     fn the_stock_tooltip_shows_data_without_a_type() {

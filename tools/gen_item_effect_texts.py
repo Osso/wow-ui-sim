@@ -67,10 +67,10 @@ DECIMALS = re.compile(r"\.(\d)")
 AURA_AMOUNT = re.compile(r"\$(\d*)w(?=\d|\b)")
 # A token of another spell, `$12s1` or `$/10;12s1`.
 OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
-# An amount that depends on the player or on the item: see spell_amounts.py.
 # An amount that the rank of a talent changes, `$#=378285s2;`. The written text has the token `$378285s2`.
 TALENT_AMOUNT = r"\$#=(\d+[smoSMO]\d+);"
 TALENT_TOKEN = re.compile(r"\$\d+[smoSMO]\d+")
+# An amount that depends on the player or on the item: see spell_amounts.py.
 LEVEL_AMOUNT = rf"(?:\$#\d+[smoSMO]|{TALENT_AMOUNT.replace('(', '(?:')})"
 # The damage or the delay of a weapon: `weapon_values.rs` has the value.
 WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
