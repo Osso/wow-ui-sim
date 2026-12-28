@@ -53,8 +53,8 @@ fn env_after_load_error(script: &str) -> WowLuaEnv {
 }
 
 fn only_message(env: &WowLuaEnv) -> String {
-    env.eval("assert(#Messages == 1, #Messages) return Messages[1]")
-        .unwrap()
+    env.exec("assert(#Messages == 1, #Messages)").unwrap();
+    env.eval("return Messages[1]").unwrap()
 }
 
 /// The first line and the traceback of the only record.
