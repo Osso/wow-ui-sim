@@ -442,7 +442,7 @@ impl SimState {
         }
         // A target without a valid rect marks no dependents, but they move with it.
         if previous.is_some_and(|(rect, _)| rect != layout.rect) {
-            widgets.mark_visual_dirty(id);
+            widgets.mark_moved(id);
         }
         Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_valid_rect, cache);
     }

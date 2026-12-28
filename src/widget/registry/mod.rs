@@ -886,6 +886,13 @@ impl WidgetRegistry {
             .is_some_and(|parent| parent.children_keys.get(key).copied() == Some(child_id))
     }
 
+    /// The layout pass moved this region: draw it and test hits at its new place.
+    /// Queues no layout.
+    pub(crate) fn mark_moved(&mut self, id: u64) {
+        self.hit_grid_dirty_ids.insert(id);
+        self.record_visual_dirty(id);
+    }
+
     pub fn drain_hit_grid_dirty(&mut self) -> FxHashSet<u64> {
         std::mem::take(&mut self.hit_grid_dirty_ids)
     }
