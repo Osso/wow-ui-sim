@@ -517,10 +517,13 @@ fn test_c_creature_info_get_class_info_evoker() {
 #[test]
 fn test_c_creature_info_get_class_info_unknown() {
     let env = env();
-    let class_name: String = env
-        .eval("return C_CreatureInfo.GetClassInfo(99).className")
+    let (count, is_nil): (i32, bool) = env
+        .eval(
+            "return select('#', C_CreatureInfo.GetClassInfo(999999)), \
+             C_CreatureInfo.GetClassInfo(999999) == nil",
+        )
         .unwrap();
-    assert_eq!(class_name, "Unknown");
+    assert_eq!((count, is_nil), (1, true));
 }
 
 // ============================================================================

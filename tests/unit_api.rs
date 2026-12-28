@@ -146,20 +146,30 @@ fn test_get_class_info_death_knight() {
 
 #[cfg(any(modern_retail_api, feature = "client-mists"))]
 #[test]
-fn test_get_class_info_unknown_index() {
-    let env = env();
-    let (name, file): (String, String) = env.eval("return GetClassInfo(99)").unwrap();
-    assert_eq!(name, "Unknown");
-    assert_eq!(file, "UNKNOWN");
+fn test_get_class_info_without_a_number_is_a_usage_error() {
+    env()
+        .exec(
+            r#"
+            for name, value in pairs({ missing = false, text = "warrior", table = {} }) do
+                local ok, message = pcall(GetClassInfo, value or nil)
+                assert(not ok and message:find("Usage: GetClassInfo(Index)", 1, true), name)
+                assert(not message:find("bad argument", 1, true), message)
+            end
+            assert(GetClassInfo("2") == "Paladin")
+            "#,
+        )
+        .unwrap();
 }
 
-#[cfg(not(any(modern_retail_api, feature = "client-mists")))]
 #[test]
 fn test_get_class_info_after_the_last_class_returns_nothing() {
-    let count: i32 = env()
-        .eval("return select('#', GetClassInfo(GetNumClasses() + 1))")
+    let counts: (i32, i32, i32) = env()
+        .eval(
+            "return select('#', GetClassInfo(GetNumClasses() + 1)), \
+             select('#', GetClassInfo(10000)), select('#', GetClassInfo(0))",
+        )
         .unwrap();
-    assert_eq!(count, 0);
+    assert_eq!(counts, (0, 0, 0));
 }
 
 #[test]

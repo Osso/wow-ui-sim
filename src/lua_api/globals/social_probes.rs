@@ -10,6 +10,8 @@
 //! - Class enumeration and localized names use the selected C API catalog.
 
 use crate::c_api::class_catalog;
+use crate::c_api::helpers::parse_numeric_string;
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 #[cfg(feature = "client-wowforever")]
 use crate::lua_api::methods::val_to_string;
@@ -115,8 +117,26 @@ fn get_num_classes(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn class_index(state: &LuaState) -> Option<i32> {
+    match stack_val(state, 1) {
+        Val::Str(text) => {
+            let text = state.gc.string_arena.get(text)?;
+            parse_numeric_string(text.data()).map(|number| number as i32)
+        }
+        _ => stack_i32(state, 1),
+    }
+}
+
+/// `GetClassInfo(index)`: three values, or none after the last class. A value that is no number
+/// is a usage error on Retail, PTR, Forever and Mists (clean-room 413, VERIFIED).
 fn get_class_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = stack_i32(state, 1).unwrap_or(1);
+    let index = match class_index(state) {
+        Some(index) => index,
+        None if ACTIVE.is_examined_client() => {
+            return Err(rilua::runtime_error("Usage: GetClassInfo(Index)"));
+        }
+        None => 1,
+    };
     let Some((class_name, class_file, class_id)) = class_catalog::by_enumeration(index) else {
         return Ok(0);
     };
