@@ -975,13 +975,13 @@ mod tests {
         }
     }
 
-    /// `SpellMisc` and `SpellDuration` of each client. A spell without a row keeps no number, not a 0. The texts of
-    /// Wrath, Era and Anniversary have the duration of 853 as a word, so the test takes spells with a row.
+    /// `SpellMisc` and `SpellDuration` of each client. A spell without a row keeps no number, not a 0. The spells
+    /// have a row because a text of the client names them.
     #[test]
     fn a_duration_is_the_one_of_the_client() {
         let (spell, own, other) = match ACTIVE {
             ClientProfile::Retail | ClientProfile::Ptr => (853, "6", ("$25771d", "30")),
-            ClientProfile::Mists => (853, "6", ("$25771d", "60")),
+            ClientProfile::Mists => (853, "6", ("$47528d", "4")),
             ClientProfile::WowForever => (853, "3", ("$25771d", "60")),
             ClientProfile::Wrath => (1513, "10", ("$47528d", "4")),
             ClientProfile::Era | ClientProfile::Anniversary => (1513, "10", ("$853d", "3")),
@@ -1046,11 +1046,11 @@ mod tests {
 
     #[test]
     fn an_amount_above_the_effects_of_the_spell_is_the_first_effect() {
-        // Spells with a row for their first effect: Consecration and Evasion.
-        let spell = if cfg!(feature = "client-wrath") || ACTIVE.is_vanilla_client() {
-            26573
-        } else {
-            5277
+        // Spells with a row for their first effect.
+        let spell = match ACTIVE {
+            ClientProfile::Retail | ClientProfile::Ptr => 5277,
+            ClientProfile::Mists => 58875,
+            _ => 26573,
         };
         let mut sim = SimState::default();
         sim.player.stats.intellect = 100.0;
@@ -1214,7 +1214,7 @@ mod tests {
             ClientProfile::Mists => &[
                 (135862, "every $t2 sec", "every 5 sec"),
                 (133507, "$a1 yards", "0 yards"),
-                (99, "$A1 yards", "10 yards"),
+                (136220, "$A1 yards", "5 yards"),
             ],
             // 12323 has one effect, and 408120 a radius of 43.5.
             ClientProfile::WowForever => &[
@@ -1330,15 +1330,15 @@ mod tests {
     #[test]
     fn a_plural_ignores_a_time_and_a_radius() {
         let sim = SimState::default();
-        let (spell, amount) = if cfg!(feature = "client-mists") {
-            (106898, 60)
+        let ((radius, yards), (spell, amount)) = if cfg!(feature = "client-mists") {
+            ((136220, 5), (58875, 60))
         } else {
-            (105421, 20)
+            ((105421, 10), (105421, 20))
         };
         let shown = |text: String| resolve_text(&sim, 0, &text);
         assert_eq!(
-            shown(format!("${{1}} in ${spell}A1 yd $lhit:hits;")),
-            "1 in 10 yd hit"
+            shown(format!("${{1}} in ${radius}A1 yd $lhit:hits;")),
+            format!("1 in {yards} yd hit")
         );
         assert_eq!(
             shown(format!("${{1}} by ${spell}s1 $lhit:hits;")),
@@ -1356,7 +1356,7 @@ mod tests {
     fn a_spell_that_the_client_does_not_have_is_the_current_spell() {
         let sim = SimState::default();
         let (missing, current, want) = if cfg!(feature = "client-mists") {
-            (185099, 106898, "60 and 120")
+            (185099, 58875, "60 and 120")
         } else {
             (213363, 105421, "20 and 40")
         };
