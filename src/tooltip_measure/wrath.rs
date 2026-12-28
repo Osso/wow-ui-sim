@@ -42,7 +42,7 @@ pub(super) fn measure_tooltip(
     }
     let insets = tooltip_text_insets();
     (
-        width + insets.left + insets.right,
+        width + insets.left + insets.right + td.padding[0],
         height + insets.top + insets.bottom,
     )
 }
