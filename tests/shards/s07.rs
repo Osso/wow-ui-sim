@@ -493,6 +493,9 @@ mod forever_visible_ui_12;
 #[path = "../forever_visible_ui_16_shared.rs"]
 mod forever_visible_ui_16_shared;
 
+#[path = "../frame_event_callbacks.rs"]
+mod frame_event_callbacks;
+
 #[path = "../garrison_landing_page_visibility.rs"]
 mod garrison_landing_page_visibility;
 

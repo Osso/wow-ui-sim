@@ -382,8 +382,14 @@ mod cvar_bitfields;
 #[path = "../death_release_dialog.rs"]
 mod death_release_dialog;
 
+#[path = "../debug_locals.rs"]
+mod debug_locals;
+
 #[path = "../discord_forever_publication.rs"]
 mod discord_forever_publication;
+
+#[path = "../documented_globals.rs"]
+mod documented_globals;
 
 #[path = "../editbox_text_defaults.rs"]
 mod editbox_text_defaults;
