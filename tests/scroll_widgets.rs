@@ -409,7 +409,7 @@ fn scroll_child_refuses_a_loop_and_leaves_the_tree_alone() {
 fn scroll_child_assignment_returns_nothing_and_the_same_child_changes_nothing() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
-        r#"
+        r##"
         local sf = CreateFrame("ScrollFrame", nil, UIParent)
         sf:SetPoint("CENTER")
         sf:SetSize(100, 80)
@@ -430,7 +430,7 @@ fn scroll_child_assignment_returns_nothing_and_the_same_child_changes_nothing() 
         child:SetParent(UIParent)
         sf:SetScrollChild(child)
         assert(child:GetParent() == sf, "a child that was moved away comes back")
-        "#,
+        "##,
     )
     .unwrap();
 }

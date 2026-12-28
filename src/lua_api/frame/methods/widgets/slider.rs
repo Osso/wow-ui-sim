@@ -826,7 +826,8 @@ fn refuse_scroll_child_loop(state: &LuaState, id: u64, child_id: u64) -> LuaResu
 /// `SetParent` moves a scroll child away without ending its designation, so
 /// both must agree before a second assignment is a no-op.
 fn is_attached_scroll_child(state: &LuaState, id: u64, child_id: u64) -> LuaResult<bool> {
-    let widgets = &borrow_state(state)?.widgets;
+    let sim = borrow_state(state)?;
+    let widgets = &sim.widgets;
     Ok(
         widgets.get(id).and_then(|frame| frame.scroll_child_id) == Some(child_id)
             && widgets.get(child_id).and_then(|child| child.parent_id) == Some(id),
