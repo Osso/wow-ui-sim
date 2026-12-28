@@ -1,5 +1,4 @@
 use super::test_support::*;
-use super::*;
 use crate::iced_app::Message;
 use iced_runtime::Action;
 use iced_runtime::futures::futures::StreamExt;
