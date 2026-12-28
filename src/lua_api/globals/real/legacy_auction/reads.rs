@@ -12,7 +12,6 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 
-const UNKNOWN_ITEM_ICON: u32 = 134400;
 /// `AuctionHouse` deposit rate of a faction house. The neutral house uses 25;
 /// the simulator models no neutral auctioneer.
 const DEPOSIT_RATE: u32 = 5;
@@ -119,7 +118,8 @@ fn get_auction_item_info(state: &mut LuaState) -> LuaResult<u32> {
 fn push_item_fields(state: &mut LuaState, row: &LegacyRow, player_level: i32) -> f64 {
     let item = row.item;
     push_item_name(state, item, row.item_id);
-    push_texture(state, item_icon(item));
+    let icon = borrow_state(state).map_or(134400, |sim| sim.shown_item_icon(row.item_id as u32));
+    push_texture(state, icon);
     state.push(Val::Num(f64::from(row.quantity)));
     state.push(Val::Num(item.map_or(0.0, |item| f64::from(item.quality))));
     let level = item.map_or(0, |item| i32::from(item.required_level));
@@ -168,12 +168,6 @@ fn push_item_name(state: &mut LuaState, item: Option<&ItemInfo>, item_id: i32) {
         Some(item) => push_string(state, item.name),
         None => push_string(state, &format!("Item {item_id}")),
     }
-}
-
-fn item_icon(item: Option<&ItemInfo>) -> u32 {
-    item.map(|item| item.icon_file_data_id)
-        .filter(|icon| *icon != 0)
-        .unwrap_or(UNKNOWN_ITEM_ICON)
 }
 
 fn get_auction_item_time_left(state: &mut LuaState) -> LuaResult<u32> {
@@ -236,7 +230,8 @@ fn get_auction_sell_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let count = f64::from(sell_item.stack_count);
     let sell_price = item.map_or(0.0, |item| f64::from(item.sell_price));
     push_item_name(state, item, sell_item.item_id as i32);
-    push_texture(state, item_icon(item));
+    let icon = borrow_state(state)?.shown_item_icon(sell_item.item_id);
+    push_texture(state, icon);
     state.push(Val::Num(count));
     state.push(Val::Num(item.map_or(0.0, |item| f64::from(item.quality))));
     state.push(Val::Bool(true));

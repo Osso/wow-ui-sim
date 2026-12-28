@@ -184,9 +184,12 @@ fn get_craft_num_reagents(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_craft_reagent_info(state: &mut LuaState) -> LuaResult<u32> {
     let reagent = reagent_from_stack(state)?;
-    let item = {
+    let (item, icon) = {
         let sim = borrow_state(state)?;
-        reagent.and_then(|reagent| sim.item_info(reagent.item_id))
+        (
+            reagent.and_then(|reagent| sim.item_info(reagent.item_id)),
+            sim.shown_item_icon(reagent.map_or(0, |reagent| reagent.item_id)),
+        )
     };
 
     let reagent_name = match item {
@@ -194,8 +197,7 @@ fn get_craft_reagent_info(state: &mut LuaState) -> LuaResult<u32> {
         None => Val::Nil,
     };
     state.push(reagent_name);
-    let icon = item.map(|item| item.icon_file_data_id);
-    state.push(Val::Num(reagent_icon(icon) as f64));
+    state.push(Val::Num(f64::from(icon)));
     state.push(Val::Num(reagent_quantity(reagent) as f64));
     state.push(Val::Num(reagent_quantity(reagent) as f64));
     Ok(4)
@@ -318,10 +320,6 @@ fn legacy_craft_difficulty(
 
 fn legacy_craft_available_count(recipe: Option<&profession_data::RecipeEntry>) -> i32 {
     recipe.filter(|recipe| recipe.craftable).map_or(0, |_| 1)
-}
-
-fn reagent_icon(icon: Option<u32>) -> u32 {
-    icon.unwrap_or(134400)
 }
 
 fn reagent_quantity(reagent: Option<&profession_data::ReagentSlot>) -> i32 {

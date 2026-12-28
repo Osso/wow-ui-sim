@@ -990,7 +990,7 @@ fn c_item_get_item_icon(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
     match item_id_from_location_or_item_info(state, value) {
         Some(item_id) => {
-            let icon = borrow_state(state)?.item_icon(item_id).unwrap_or(134400);
+            let icon = borrow_state(state)?.shown_item_icon(item_id);
             state.push(Val::Num(f64::from(icon)));
         }
         None => state.push(Val::Nil),
@@ -1053,7 +1053,7 @@ fn is_positive_item_id(item_id: u32) -> bool {
 
 fn c_item_get_item_icon_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = parse_item_id_key(state, stack_val(state, 1)).unwrap_or(0);
-    let icon = borrow_state(state)?.item_icon(item_id).unwrap_or(134400);
+    let icon = borrow_state(state)?.shown_item_icon(item_id);
     state.push(Val::Num(f64::from(icon)));
     Ok(1)
 }
@@ -1144,6 +1144,7 @@ fn c_item_get_item_info_instant(state: &mut LuaState) -> LuaResult<u32> {
     let Some(kind) = borrow_state(state)?.item_kind(item_id) else {
         return Ok(0);
     };
+    let icon = borrow_state(state)?.shown_item_icon(item_id);
     let class_name = create_string(state, item_class_name(kind.class.into()));
     let subclass_name = item_subclass_name(kind.class.into(), kind.subclass.into());
     let subclass_name = create_string(state, subclass_name);
@@ -1152,14 +1153,10 @@ fn c_item_get_item_info_instant(state: &mut LuaState) -> LuaResult<u32> {
     state.push(class_name);
     state.push(subclass_name);
     state.push(equip_loc);
-    state.push(Val::Num(f64::from(icon_or_question_mark(kind.icon))));
+    state.push(Val::Num(f64::from(icon)));
     state.push(Val::Num(f64::from(kind.class)));
     state.push(Val::Num(f64::from(kind.subclass)));
     Ok(7)
-}
-
-fn icon_or_question_mark(icon: u32) -> u32 {
-    if icon == 0 { 134400 } else { icon }
 }
 
 fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
@@ -1173,7 +1170,8 @@ fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
     };
     let link = item_link(item, &item_link_payload(item_id, &DEFAULT_LINK_FIELDS));
     push_item_identity(state, item, &link, kind);
-    push_texture(state, icon_or_question_mark(item.icon_file_data_id));
+    let icon = borrow_state(state)?.shown_item_icon(item_id);
+    push_texture(state, icon);
     state.push(Val::Num(f64::from(item.sell_price)));
     state.push(Val::Num(f64::from(kind.class)));
     state.push(Val::Num(f64::from(kind.subclass)));

@@ -153,11 +153,11 @@ pub(super) fn ej_is_loot_list_out_of_date(state: &mut LuaState) -> LuaResult<u32
 
 fn build_loot_table(state: &mut LuaState, item_id: u32, encounter_id: u32) -> Val {
     let table = create_table(state);
-    let item = borrow_state(state)
-        .ok()
-        .and_then(|sim| sim.item_info(item_id));
+    let (item, icon) = borrow_state(state).map_or((None, 134400), |sim| {
+        (sim.item_info(item_id), sim.shown_item_icon(item_id))
+    });
     let name_str = item.map(|i| i.name).unwrap_or("");
-    let icon_id = loot_icon_file_data_id(item) as f64;
+    let icon_id = f64::from(icon);
     let quality_color = loot_quality_color_code(item);
     let link_str = item_link(item_id, item);
 
@@ -220,11 +220,6 @@ fn publish_loot_display_flags(state: &mut LuaState, table: Val) {
     table_set(state, table, "handError", Val::Bool(false));
     table_set(state, table, "weaponTypeError", Val::Bool(false));
     table_set(state, table, "displaySeasonID", Val::Nil);
-}
-
-fn loot_icon_file_data_id(item: Option<&items::ItemInfo>) -> u32 {
-    item.and_then(|i| (i.icon_file_data_id != 0).then_some(i.icon_file_data_id))
-        .unwrap_or(134400)
 }
 
 fn loot_quality_color_code(item: Option<&items::ItemInfo>) -> &'static str {
