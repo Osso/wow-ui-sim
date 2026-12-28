@@ -548,8 +548,15 @@ fn build_installed_handler(
     handler_name: &'static str,
     handler_ref: FastHandlerRef<'_>,
 ) -> LuaResult<Option<Val>> {
-    let FastHandlerRef::Named { kind, name } = handler_ref else {
-        return build_fast_handler(state, handler_ref);
+    let (kind, name) = match handler_ref {
+        FastHandlerRef::NoOp => return Ok(None),
+        FastHandlerRef::Named { kind, name } => (kind, name),
+        inline => {
+            let handler = build_fast_handler(state, inline)?.ok_or_else(|| {
+                rilua::runtime_error(format!("no handler for the body of {handler_name}"))
+            })?;
+            return Ok(Some(handler));
+        }
     };
     let handler = super::resolve_named_handler(state, frame_id, handler_name, (kind, name))?;
     if let Some(handler) = handler {
