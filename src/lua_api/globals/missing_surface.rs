@@ -465,7 +465,7 @@ fn copy_to_clipboard(state: &mut LuaState) -> LuaResult<u32> {
     let raw = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
     let remove_markup = bool::from_stack(state, 2).unwrap_or(false);
     let stored = if remove_markup {
-        crate::render::strip_wow_markup(&raw)
+        crate::render::strip_clipboard_markup(&raw)
     } else {
         raw
     };

@@ -80,7 +80,7 @@ fn copied_length(text: &str, first: char) -> usize {
 }
 
 /// The length of a complete color code: `|c` with 8 hex digits, or `|cnNAME:`.
-fn color_code_length(text: &str) -> Option<usize> {
+pub(crate) fn color_code_length(text: &str) -> Option<usize> {
     let code = text
         .strip_prefix("|c")
         .or_else(|| text.strip_prefix("|C"))?;

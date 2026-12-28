@@ -96,3 +96,32 @@ fn copy_to_clipboard_records_empty_string_for_nil_arg() {
         "missing first arg coerces to an empty string capture, matching val_to_string",
     );
 }
+
+#[test]
+fn copy_to_clipboard_removes_only_the_markup_of_the_client() {
+    let env = env();
+    // Clean-room 426. `|A`, `|K`, `|W`, `|4`, unknown and incomplete codes stay.
+    let cases = [
+        ("2 |4day:days;", "2 |4day:days;"),
+        ("a|A:atlas:16:16|ab", "a|A:atlas:16:16|ab"),
+        (r"a|TInterface\X:16|tb", "ab"),
+        ("|Hitem:1|h[Name]|h", "[Name]"),
+        ("|cnRED_FONT_COLOR:red|r |cff00ff00green|r", "red green"),
+        ("a|Kq1|kb |Wwrap|w", "a|Kq1|kb |Wwrap|w"),
+        ("a|nb\nc\rd\r\ne", "a\nb\nc\nd\ne"),
+        ("a||b ||cff00ff00", "a|b |cff00ff00"),
+        ("a|TInterface b", "a|TInterface b"),
+        ("a|Hitem:1 b", "a|Hitem:1 b"),
+        ("a|cff00 b|x", "a|cff00 b|x"),
+    ];
+    for (text, copied) in cases {
+        // Rust and Lua write these escapes in the same way.
+        env.exec(&format!("CopyToClipboard({text:?}, true)"))
+            .unwrap();
+        assert_eq!(
+            env.state().borrow().clipboard.last_text.as_deref(),
+            Some(copied),
+            "{text:?}"
+        );
+    }
+}
