@@ -90,6 +90,7 @@ Not modelled in the cast and cooldown rows:
 - `GameTooltip:SetSpell` on Wrath (`src/lua_api/frame/methods/widgets/tooltip/content.rs`, `wrath_spell_lines`) has its own builder: no Instant text, no full cooldown and no rows for a running cooldown or charges. `SetSpellByID` has them. INFERRED: the native spellbook tooltip has the same rows.
 - The text of an empowered spell, and of a time that changes with the level or is negative with a minimum of 0 or more. These spells have no cast row.
 - UNKNOWN: the left text on Mists when only the cast text is hidden. The simulator has no row then.
+- UNKNOWN: the amount that the client shows for 384376 (Retail and PTR). The base value of its first effect is 0 in the table, so the text says "by 0%". No special case.
 - Spells with a weekly limit; the green colour of a changed cooldown; haste on a cooldown.
 - An `enchant:` link has no recharge row on Retail; here it can have one.
 
