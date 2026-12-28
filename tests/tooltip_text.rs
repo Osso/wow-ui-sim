@@ -353,18 +353,14 @@ fn test_set_custom_line_spacing_and_get() {
     feature = "client-anniversary"
 )))]
 #[test]
-fn test_get_custom_line_spacing_default_is_zero() {
+fn test_get_custom_line_spacing_when_unset() {
     let env = WowLuaEnv::new().unwrap();
 
-    // WM63 L23:40: mainline returns no values without a spacing override.
     let (count, spacing): (i32, Option<f64>) = env
         .eval("return select('#', GameTooltip:GetCustomLineSpacing()), GameTooltip:GetCustomLineSpacing()")
         .unwrap();
-    if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-    ) {
+    // Clean room answer 404: Retail, PTR and Forever return no value. Wrath keeps 0.
+    if wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api() {
         assert_eq!((count, spacing), (0, None));
     } else {
         assert_eq!((count, spacing), (1, Some(0.0)));

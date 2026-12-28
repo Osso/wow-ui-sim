@@ -341,7 +341,7 @@ tooltip::tooltip_text::test_addline_wrap_flag_stored
 tooltip::tooltip_text::test_blank_unwrapped_line_does_not_collapse_wrapped_tooltip_width
 tooltip::tooltip_text::test_clearlines_clears_texture_lines
 tooltip::tooltip_text::test_double_line_width_includes_gap
-tooltip::tooltip_text::test_get_custom_line_spacing_default_is_zero
+tooltip::tooltip_text::test_get_custom_line_spacing_when_unset
 tooltip::tooltip_text::test_get_left_line_after_set_item_by_id
 tooltip::tooltip_text::test_get_left_line_has_correct_text
 tooltip::tooltip_text::test_get_left_line_out_of_range_returns_nil

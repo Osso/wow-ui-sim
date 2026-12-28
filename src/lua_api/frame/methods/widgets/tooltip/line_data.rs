@@ -7,6 +7,7 @@ use super::line_frames::{
     table_array_get, write_left_row_text,
 };
 use super::sizing::{refresh_tooltip_geometry, size_tooltip_on_native_trigger};
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, ensure_not_fully_locked_down,
     frame_id_from_stack, frame_id_from_stack_unrestricted, frame_ref, table_get, val_to_string,
@@ -498,13 +499,23 @@ fn processing_line_text_matches(
 
 pub(super) fn set_custom_line_spacing(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let spacing = val_to_f64(stack_val(state, 2)) as f32;
+    let spacing = custom_line_spacing_argument(state);
     let mut sim = borrow_state_mut(state)?;
     let tooltip = sim.tooltips.entry(id).or_default();
-    tooltip.line_spacing = Some(spacing);
+    tooltip.line_spacing = spacing;
     tooltip.anchored_left_lines = 0;
     invalidate_tooltip_line_layout(&mut sim, id);
     Ok(0)
+}
+
+/// Retail, PTR and Forever: a value that is not a number unsets the spacing (clean room
+/// answer 404).
+fn custom_line_spacing_argument(state: &LuaState) -> Option<f32> {
+    let value = stack_val(state, 2);
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return Some(val_to_f64(value) as f32);
+    }
+    coerce_number(state, value).map(|number| number as f32)
 }
 
 pub(super) fn get_custom_line_spacing(state: &mut LuaState) -> LuaResult<u32> {
@@ -518,7 +529,7 @@ pub(super) fn get_custom_line_spacing(state: &mut LuaState) -> LuaResult<u32> {
     drop(sim);
     match v {
         Some(spacing) => spacing.into_stack(state),
-        None if native_sizing_timing() => Ok(0),
+        None if crate::client_profile::ACTIVE.shares_retail_12_api() => Ok(0),
         None => 0.0_f64.into_stack(state),
     }
 }
