@@ -211,7 +211,7 @@ fn test_add_line_preserves_processing_info_inline_colors() {
 fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
-    // Mists and Forever have their own text of 5143, without a color. The quality 1 is white.
+    // Only Retail and PTR have a color in the text of 5143. The quality 1 is white.
     let (spell_id, code, white) = if cfg!(feature = "client-mists") {
         (35395, "|cFFFFFFFF", "Weakened Blows")
     } else if cfg!(feature = "client-wowforever") {
@@ -219,6 +219,17 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     } else {
         (5143, "|cFFFFFFFF", "Requires Clearcasting")
     };
+    // No text of Era has a color, and no text of Wrath a white one: the host gives the text.
+    if cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        let text = format!("Launches Arcane Missiles.\r\n\r\n{code}{white}|r");
+        let mut state = env.state().borrow_mut();
+        let input = state.spell_tooltip_inputs.entry(spell_id).or_default();
+        input.description = Some(text);
+    }
     env.exec(&format!("GameTooltip:SetSpellByID({spell_id})"))
         .unwrap();
     let description: String = env

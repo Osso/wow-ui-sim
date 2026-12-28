@@ -475,9 +475,15 @@ fn test_c_tooltip_info_get_spell_by_id_resolves_hammer_of_justice_duration() {
 
 #[test]
 fn test_c_tooltip_info_get_spell_book_item_returns_spell_tooltip_lines() {
+    use crate::lua_api::globals::spellbook_data::get_spell_at_slot;
+
     let env = WowLuaEnv::new().unwrap();
     // R81 Q2: supply the actual book selector's final helper outputs.
-    let (_, entry, _) = crate::lua_api::globals::spellbook_data::get_spell_at_slot(1).unwrap();
+    // Not Attack: it has no cast row, and no description on Forever, Era and Anniversary.
+    let (slot, entry) = (1..)
+        .map(|slot| (slot, get_spell_at_slot(slot).unwrap().1))
+        .find(|(_, entry)| entry.spell_id != 6603)
+        .unwrap();
     {
         let mut sim = env.state().borrow_mut();
         let input = sim.spell_tooltip_inputs.entry(entry.spell_id).or_default();
@@ -485,10 +491,11 @@ fn test_c_tooltip_info_get_spell_book_item_returns_spell_tooltip_lines() {
         input.cast_ms = Some(1500);
     }
     let has_real_tooltip: bool = env
-        .eval(
+        .eval(&format!(
             r#"
-            local expectedName = C_SpellBook.GetSpellBookItemName(1, Enum.SpellBookSpellBank.Player)
-            local tooltip = C_TooltipInfo.GetSpellBookItem(1, Enum.SpellBookSpellBank.Player)
+            local slot = {slot}
+            local expectedName = C_SpellBook.GetSpellBookItemName(slot, Enum.SpellBookSpellBank.Player)
+            local tooltip = C_TooltipInfo.GetSpellBookItem(slot, Enum.SpellBookSpellBank.Player)
             if not expectedName or not tooltip or tooltip.type ~= Enum.TooltipDataType.Spell or not tooltip.lines then
                 return false
             end
@@ -502,8 +509,8 @@ fn test_c_tooltip_info_get_spell_book_item_returns_spell_tooltip_lines() {
                 and castLine
                 and type(castLine.leftText) == "string"
                 and castLine.leftText ~= ""
-            "#,
-        )
+            "#
+        ))
         .unwrap();
     assert!(
         has_real_tooltip,
