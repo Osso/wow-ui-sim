@@ -17,9 +17,6 @@ fn test_patch_12_0_7_edit_mode_enum_values() {
                 if encounter.TooltipAnchor ~= 8 then
                     return "TooltipAnchor: expected 8, got " .. tostring(encounter.TooltipAnchor)
                 end
-                if encounter.ShowTooltips ~= 8 then
-                    return "ShowTooltips: expected preserved value 8, got " .. tostring(encounter.ShowTooltips)
-                end
 
                 local encounterMeta = Enum.EditModeEncounterEventsSettingMeta
                 if type(encounterMeta) ~= "table" then

@@ -60,7 +60,7 @@ fn set_tables(state: &mut LuaState, parent: Val) -> LuaResult<()> {
     Ok(())
 }
 
-fn set_members<Value: Copy + 'static>(
+pub(super) fn set_members<Value: Copy + 'static>(
     state: &mut LuaState,
     parent: Val,
     (name, members): EnumTable<Value>,
