@@ -37,8 +37,8 @@ enum RuntimeTemplateOverrides<'a> {
     Frame(&'a crate::xml::FrameXml),
     Initializer(Val),
     Options(super::InitialFrameFlags),
-    /// Child frame of a template, with the `$parent` text of its name.
-    Child(&'a str),
+    /// Child frame of a template: its own node and the `$parent` text of its name.
+    Child(&'a crate::xml::FrameXml, &'a str),
 }
 
 // ---------------------------------------------------------------------------
@@ -99,15 +99,17 @@ pub(crate) fn apply_runtime_template_chain(
     apply_runtime_template_chain_impl(state, frame_id, inherits, fire_on_load, overrides)
 }
 
-/// Apply the chain of a template child. `name_parent` is the `$parent` text of its name.
+/// Apply the chain of a template child and the data of its own node. `name_parent` is the
+/// `$parent` text of its name.
 fn apply_child_template_chain(
     state: &mut LuaState,
     child_id: u64,
-    inherits: &str,
+    frame: &crate::xml::FrameXml,
+    inherits: Option<&str>,
     name_parent: &str,
 ) -> LuaResult<()> {
-    let overrides = RuntimeTemplateOverrides::Child(name_parent);
-    apply_runtime_template_chain_impl(state, child_id, Some(inherits), false, overrides)
+    let overrides = RuntimeTemplateOverrides::Child(frame, name_parent);
+    apply_runtime_template_chain_impl(state, child_id, inherits, false, overrides)
 }
 
 pub(crate) fn replay_runtime_template_parent_links(
@@ -168,15 +170,18 @@ fn apply_runtime_template_chain_impl(
     let inherits = inherits.unwrap_or("");
     let chain = crate::xml::get_template_chain(inherits);
     if chain.is_empty() {
-        apply_runtime_template_overrides(state, frame_id, overrides)?;
+        apply_own_node_data(state, frame_id, overrides)?;
         find_health_bar(&mut *borrow_state_mut(state)?, frame_id);
         return apply_options_hidden(state, frame_id, overrides);
     }
     let state_rc = sim_state_rc(state)?;
     let frame_name = template_substitution_name(state, frame_id)?;
     apply_template_parent_links(state, frame_id, &chain)?;
-    apply_chain_entries(state, &state_rc, frame_id, &chain)?;
-    apply_runtime_template_overrides(state, frame_id, overrides)?;
+    // As in the client (answer 446): the data of all nodes, the element last, then the scripts,
+    // so that a script `method` of a template finds the last mixin.
+    apply_chain_data(state, frame_id, &chain)?;
+    apply_own_node_data(state, frame_id, overrides)?;
+    apply_chain_scripts(state, &state_rc, frame_id, &chain)?;
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
     let name_parent = anchor_name_parent(state, frame_id, overrides)?;
     let names = (&*frame_name, &*name_parent);
@@ -188,20 +193,27 @@ fn apply_runtime_template_chain_impl(
     finalize_template_frame(state, frame_id, fire_on_load, overrides)
 }
 
-fn apply_runtime_template_overrides(
+/// Apply the data of the element itself: mixins, then key values.
+fn apply_own_node_data(
     state: &mut LuaState,
     frame_id: u64,
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
     match overrides {
-        RuntimeTemplateOverrides::None | RuntimeTemplateOverrides::Child(_) => Ok(()),
+        RuntimeTemplateOverrides::None => Ok(()),
         RuntimeTemplateOverrides::Options(flags) => flags.apply_forbidden(state, frame_id),
-        RuntimeTemplateOverrides::Frame(frame) => {
+        RuntimeTemplateOverrides::Frame(frame) | RuntimeTemplateOverrides::Child(frame, _) => {
             crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
                 state, frame_id, frame,
             )?;
             apply_template_partition_marker(state, frame_id, frame);
-            apply_template_key_values(state, frame_id, frame.all_key_values());
+            apply_frame_mixins(state, frame_id, frame.combined_mixin().as_deref())?;
+            apply_node_tables(state, frame_id, frame)?;
+            crate::lua_api::globals::template::direct::apply_node_flags(
+                &mut *borrow_state_mut(state)?,
+                frame_id,
+                frame,
+            );
             Ok(())
         }
         RuntimeTemplateOverrides::Initializer(initializer) => {
@@ -229,7 +241,7 @@ fn anchor_name_parent<'a>(
     frame_id: u64,
     overrides: RuntimeTemplateOverrides<'a>,
 ) -> LuaResult<Cow<'a, str>> {
-    if let RuntimeTemplateOverrides::Child(name_parent) = overrides {
+    if let RuntimeTemplateOverrides::Child(_, name_parent) = overrides {
         return Ok(Cow::Borrowed(name_parent));
     }
     let sim = borrow_state(state)?;
@@ -395,9 +407,8 @@ fn apply_template_parent_links(
     Ok(())
 }
 
-fn apply_chain_entries(
+fn apply_chain_data(
     state: &mut LuaState,
-    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
@@ -413,6 +424,15 @@ fn apply_chain_entries(
             apply_template_entry_data(state, frame_id, entry)
         })?;
     }
+    Ok(())
+}
+
+fn apply_chain_scripts(
+    state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    chain: &[Arc<crate::xml::TemplateEntry>],
+) -> LuaResult<()> {
     for entry in chain {
         with_template_source(state, entry, |state| {
             apply_template_entry_scripts(state, state_rc, frame_id, entry)
@@ -429,9 +449,7 @@ fn apply_template_entry_data(
     apply_template_partition_marker(state, frame_id, &entry.frame);
     apply_frame_mixins(state, frame_id, entry.frame.combined_mixin().as_deref())?;
     let previous_local_source = install_template_local_source(state, entry.local_source);
-    apply_block_mixins(state, frame_id, entry.frame.mixins())?;
-    apply_template_key_values(state, frame_id, entry.frame.all_key_values());
-    attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
+    apply_node_tables(state, frame_id, &entry.frame)?;
     restore_template_local_source(state, previous_local_source);
     crate::lua_api::globals::template::direct::apply_node_flags(
         &mut *borrow_state_mut(state)?,
@@ -439,6 +457,17 @@ fn apply_template_entry_data(
         &entry.frame,
     );
     Ok(())
+}
+
+/// Apply the `<Mixins>`, `<KeyValues>` and `<Attributes>` blocks of one node.
+fn apply_node_tables(
+    state: &mut LuaState,
+    frame_id: u64,
+    frame: &crate::xml::FrameXml,
+) -> LuaResult<()> {
+    apply_block_mixins(state, frame_id, frame.mixins())?;
+    apply_template_key_values(state, frame_id, frame.all_key_values());
+    attributes::apply_xml_attributes(state, frame_id, frame)
 }
 
 fn apply_template_entry_scripts(

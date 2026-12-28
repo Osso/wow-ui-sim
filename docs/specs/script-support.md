@@ -11,6 +11,7 @@ Which scripts an object takes, and what happens for the others. Evidence: clean-
 - [ ] Retail, PTR, Forever, unknown name: the three methods raise an argument error with the usage text. The prefix `bad argument #2 to '?'` is INFERRED.
 - [ ] Mists, Era, Anniversary, both cases: the three methods raise `<object or type name>:<method>(): Doesn't have a "<name>" script`. VERIFIED for Mists; Era and Anniversary INFERRED.
 - [ ] XML `<Scripts>`: a tag of another type gives the warning of [tooltip-script-names.md](tooltip-script-names.md) and is not installed; the other tags are. VERIFIED for `<OnClick>` in a Frame. A name that the client lacks gives no such warning. The form of the warning for animations is INFERRED.
+- [ ] XML frames, all clients: first the data of all nodes, templates before the element: `mixin`, `secureMixin`, `KeyValues`. Then the properties, scripts and child frames of each template, then those of the element. Thus `method="OnLoad"` of a template finds the `OnLoad` of the element's mixin, and the `OnLoad` of a template child can call it. VERIFIED for Retail, PTR, Forever and Mists (clean-room answer 446; KeyValues after the mixin INFERRED on Mists); INFERRED for Era, Anniversary and Wrath. The simulator applies `<Attributes>` with the data of a template (native place UNKNOWN).
 - [ ] Retail, PTR, Forever: `method="X"` or `function="X"` in an XML script warns `Frame <owner>: Unknown method X in element <tag>` or `Frame <owner>: Unknown function X in element <tag>` when `X` does not exist at the installation. It is a `LUA_WARNING`, not an error. Texts VERIFIED for Retail and Forever (clean-room answer 38); PTR INFERRED. UNKNOWN: the source position in front of the text (the simulator writes none), the label of an unnamed owner (the simulator writes the type), and the other clients (no warning).
 - [ ] Wrath has no native list. It keeps a hand list, exact case and the text `invalid script handler '<name>'` (native text UNKNOWN).
 
@@ -20,10 +21,12 @@ Which scripts an object takes, and what happens for the others. Evidence: clean-
 - `src/lua_api/frame/methods/text_attribute_event/events/script_support.rs`: lookup and errors.
 - `src/lua_api/frame/methods/text_attribute_event/events/script_support/wrath.rs`: the Wrath hand list.
 
+- `src/loader/xml_frame_codegen.rs`: the initializer of a generated chunk with the data of the element.
 - `src/loader/helpers.rs`, `src/lua_api/globals/create_frame/template_chain.rs`: XML installation.
 
 ## Tests asserting this spec
 
 - `tests/script_support.rs`
 - `tests/tooltip_script_names.rs`
+- `tests/xml_script_binding.rs`
 - `crates/sim-data-profile/src/native_widget_tests.rs`

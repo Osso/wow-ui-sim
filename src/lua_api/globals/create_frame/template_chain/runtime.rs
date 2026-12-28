@@ -423,42 +423,14 @@ fn apply_child_template_properties(
     name_parent: &str,
 ) -> LuaResult<()> {
     let inherited_chain = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
-    if let Some(chain) = inherited_chain.as_deref() {
-        super::apply_child_template_chain(state, child_id, chain, name_parent)?;
-    }
+    let chain = inherited_chain.as_deref();
+    super::apply_child_template_chain(state, child_id, frame, chain, name_parent)?;
     if let Some(intrinsic) = intrinsic {
         crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic)?;
     }
-    apply_child_node_data(state, child_id, frame)?;
     if let Some(scripts) = frame.scripts_merged() {
         super::apply_template_scripts(state, child_id, &scripts)?;
     }
-    Ok(())
-}
-
-/// Apply the data of a template child's own node, before its scripts.
-fn apply_child_node_data(
-    state: &mut LuaState,
-    child_id: u64,
-    frame: &crate::xml::FrameXml,
-) -> LuaResult<()> {
-    crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
-        state, child_id, frame,
-    )?;
-    super::apply_template_partition_marker(state, child_id, frame);
-    crate::lua_api::globals::create_frame::apply_frame_mixins(
-        state,
-        child_id,
-        frame.combined_mixin().as_deref(),
-    )?;
-    super::apply_block_mixins(state, child_id, frame.mixins())?;
-    super::apply_template_key_values(state, child_id, frame.all_key_values());
-    super::attributes::apply_xml_attributes(state, child_id, frame)?;
-    crate::lua_api::globals::template::direct::apply_node_flags(
-        &mut *borrow_state_mut(state)?,
-        child_id,
-        frame,
-    );
     Ok(())
 }
 

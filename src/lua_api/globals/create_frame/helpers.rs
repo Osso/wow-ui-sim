@@ -163,7 +163,7 @@ pub(crate) fn apply_frame_mixins(
     Ok(())
 }
 
-pub(crate) fn apply_frame_mixin(
+fn apply_frame_mixin(
     state: &mut LuaState,
     frame_id: u64,
     mixin_name: &str,
