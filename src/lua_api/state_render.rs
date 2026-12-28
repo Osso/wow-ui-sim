@@ -178,19 +178,14 @@ impl SimState {
         else {
             return;
         };
-        let (was_valid, previous_rect) = widgets
+        let previous_valid_rect = widgets
             .get(id)
-            .map_or((false, None), |frame| (frame.rect_valid, frame.layout_rect));
+            .filter(|frame| frame.rect_valid)
+            .and_then(|frame| frame.layout_rect);
         if let Some(children) = widgets.store_resolved_layout(id, layout) {
             stack.extend(children.iter().rev().copied());
         }
-        let moved = previous_rect != Some(layout.rect);
-        if moved {
-            widgets.mark_queued_rect_moved(id);
-        }
-        if cache.resolution_settled(id) {
-            Self::settle_rect_dirty_after_store(widgets, id, was_valid, moved);
-        }
+        Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_valid_rect, cache);
         if cache.outside_pass {
             widgets.hold_behind_invalid_target(id);
         }
@@ -219,20 +214,23 @@ impl SimState {
         }
     }
 
-    /// After a settled store, queue the reverse dependents when the rect changed or
-    /// became valid (a dependent skips a point to a target without a valid rect),
-    /// then retire this frame's own mark. A target that stays in place gives them
-    /// no visual change. Unsettled stores keep the mark and cascade nothing. Sound
-    /// under repeated early resolves: each actual change re-marks dependents at
-    /// store time.
+    /// After a settled store, cascade-mark reverse dependents when the
+    /// rect changed or became valid (a dependent skips a point to a target
+    /// without a valid rect), then retire this frame's own mark. Unsettled stores
+    /// keep the mark and cascade nothing. Sound under repeated early
+    /// resolves: each actual change re-marks dependents at store time.
     fn settle_rect_dirty_after_store(
         widgets: &mut crate::widget::WidgetRegistry,
         id: u64,
-        was_valid: bool,
-        moved: bool,
+        rect: crate::LayoutRect,
+        previous_valid_rect: Option<crate::LayoutRect>,
+        cache: &crate::layout::LayoutCache,
     ) {
-        if moved || !was_valid {
-            widgets.mark_anchor_dependents_rect_dirty(id, moved);
+        if !cache.resolution_settled(id) {
+            return;
+        }
+        if previous_valid_rect != Some(rect) {
+            widgets.mark_anchor_dependents_rect_dirty(id);
         }
         widgets.clear_rect_dirty(id);
     }
@@ -401,14 +399,11 @@ impl SimState {
         let Some(frame) = self.widgets.get(id) else {
             return;
         };
-        let moved = frame.layout_rect != Some(layout.rect);
-        let changed = moved || frame.rect_valid != layout.rect_valid;
+        let changed =
+            frame.layout_rect != Some(layout.rect) || frame.rect_valid != layout.rect_valid;
         if changed {
             self.widgets.invalidate_dependent_rects(id);
-            self.widgets.mark_anchor_dependents_rect_dirty(id, moved);
-        }
-        if moved {
-            self.widgets.mark_queued_rect_moved(id);
+            self.widgets.mark_anchor_dependents_rect_dirty(id);
             self.queue_hit_grid_layout_changes(id);
         }
         self.widgets.store_resolved_layout(id, layout);

@@ -630,32 +630,6 @@ fn target_that_becomes_valid_in_place_marks_dependents_once() {
     assert!(!dependent_marked(&mut state), "and stays valid");
 }
 
-/// A target that changes and comes back to its rectangle gives its dependents no
-/// visual change. A dependent that moves for another reason has one.
-#[test]
-fn dependents_of_a_target_in_place_get_no_visual_change() {
-    let mut state = external_dependent_fixture();
-    for id in [1, 2, 3, 4, 5] {
-        state.widgets.get_mut(id).unwrap().layout_rect = None;
-        state.widgets.mark_rect_dirty(id);
-    }
-    state.ensure_layout_rects();
-    let changed_with_target_5 = |state: &mut SimState| {
-        let _ = state.widgets.take_render_dirty_with_ids();
-        state.widgets.queue_geometry_change(5);
-        state.ensure_layout_rects();
-        let ids = state.widgets.take_render_dirty_with_ids().1;
-        let mut ids: Vec<u64> = ids.into_iter().flatten().collect();
-        ids.sort_unstable();
-        ids
-    };
-    assert_eq!(changed_with_target_5(&mut state), [5], "in place");
-    // As if the target had no valid rectangle before: the dependent now moves.
-    state.widgets.get_mut(3).unwrap().layout_rect = Some(crate::LayoutRect::default());
-    let moved = changed_with_target_5(&mut state);
-    assert!(moved.contains(&3) && moved.contains(&4), "{moved:?}");
-}
-
 fn pending_anchor_chain() -> SimState {
     use crate::widget::AnchorPoint::TopLeft;
     let mut state = SimState::default();
@@ -863,6 +837,8 @@ fn run_nested_work_tick(env: &crate::lua_api::WowLuaEnv) -> (u64, u64) {
     )
 }
 
+/// A new size of the parent does not reach a frame that is anchored to UIParent
+/// (answer 372 b).
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
@@ -872,7 +848,7 @@ fn assert_nested_work_state(env: &crate::lua_api::WowLuaEnv, depth: usize) {
     assert!(!frame_valid(env, "NestedWorkParent"));
     for index in 1..=depth {
         let name = format!("NestedWorkFrame{index}");
-        assert!(!frame_valid(env, &name), "{name} must stay invalid");
+        assert!(frame_valid(env, &name), "{name} is anchored to UIParent");
     }
     assert!(frame_valid(env, "NestedWorkControl"));
 }
@@ -902,9 +878,12 @@ fn nested_hidden_parent_resize_work_scales_linearly_with_depth() {
     for _ in 0..3 {
         run_nested_work_tick(&shallow);
         run_nested_work_tick(&deep);
+        assert_nested_work_state(&shallow, SHALLOW);
+        assert_nested_work_state(&deep, DEEP);
     }
-    assert_nested_work_state(&shallow, SHALLOW);
-    assert_nested_work_state(&deep, DEEP);
+    let without_tick = nested_work_env(1);
+    without_tick.exec("NestedWorkParent:SetWidth(150)").unwrap();
+    assert_nested_work_state(&without_tick, 1);
 }
 
 #[cfg(any(
