@@ -164,6 +164,30 @@ mod retail {
             .unwrap();
     }
 
+    /// Zealot's Paragon, node 81471 of the Protection tree.
+    #[test]
+    fn the_tooltip_of_a_spell_has_the_committed_rank_of_its_talent() {
+        env()
+            .exec(
+                r#"
+                local function check(percent)
+                    local lines, part = Spell(391142), ('deal %d%% additional damage'):format(percent)
+                    assert(lines[#lines]:find(part, 1, true), lines[#lines])
+                    local text = C_Spell.GetSpellDescription(391142)
+                    assert(text:find('deal 10% additional damage', 1, true), text)
+                end
+                A_Admin.SetPlayerClass(2)
+                A_Admin.SetSpec(2)
+                check(10)
+                A_Admin.SetTalentRank(81471, 1)
+                check(10)
+                assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
+                check(5)
+                "#,
+            )
+            .unwrap();
+    }
+
     /// The definition of 102568 has the spell 394088 and the visible spell 216331.
     #[test]
     fn the_description_of_a_trait_is_that_of_its_spell_or_its_own_text() {

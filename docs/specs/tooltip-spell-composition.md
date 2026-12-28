@@ -60,6 +60,9 @@ Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have 
 - [ ] The rank changes `$s`, `$S`, `$m`, `$M`, `$o` and `$O`, also in `${...}` and in named variables. It does not change `$w` and the other tokens. `$o` is the changed amount by the number of ticks (VERIFIED, answer 440, c). INFERRED: the part of the power of the player is in the amount that operation 1 multiplies.
 - [ ] In the text of a trait only a token of the spell of the text changes. A text that it contains counts as the text of the other spell, with the same definition and rank (VERIFIED, answer 440, c). Example: 268501 names its second effect and has points for the first one, so its 15% stay, but the first amount of the text of 259491 in it becomes 15 or 30.
 - [ ] `C_Traits.GetTraitDescription(entryID, rank)` gives the text of the spell of the definition, not of its visible spell, with the amounts of the rank. The rank 0 is the rank 1, and a negative rank is an error (VERIFIED, answer 440, b and c). CHOSEN: a missing rank is an error too. The tokens of the own text of a definition are read (INFERRED); without a spell they stay, as in the tooltip (INFERRED).
+- [ ] The tooltip of a spell has the amounts of the learned talents, also for an effect of another spell that its text names. The key is the spell of the definition, not its visible spell; no definition with points has two different ones in the data. An effect of a talent that is not learned has its usual amount. `C_Spell.GetSpellDescription` never has the amounts of a talent (VERIFIED, answer 440, c and d). INFERRED: a spell link, and the tooltip that `$@spelltooltip` adds, do as the tooltip of a spell. The texts of items, auras, recipes and trainers have the usual amounts (UNKNOWN in the client).
+- [ ] The learned ranks are the committed ranks of the active class config. A staged rank does not count (INFERRED, answer 440, d). The selected entry of a node gets the rank; without one, the entries get it in their order, each up to its highest rank (INFERRED). CHOSEN: of two definitions with one spell, the one with the lowest node ID counts; in the data of Retail no such pair in the class trees has points. The client takes the first one (VERIFIED) in an unknown order.
+- [ ] GAP: the simulator has no granted and no bonus ranks, so they are 0. The configs of professions and other systems do not count.
 - [ ] GAP: the `$ec` tokens and `$s` in a comparison of `$?` are not read; the client has the changed amount there.
 
 ### UF83 and FF64 buff text
@@ -84,7 +87,7 @@ Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have 
 - `src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: units and rounding.
 - `src/c_api/c_tooltip_info_spell_mount.rs`: direct spell options and unchanged secret-input policy.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: generic option routing and action lookup.
-- `src/spell_amounts/talent_points.rs`: the change of an amount by a rank.
+- `src/spell_amounts/talent_points.rs`: the change of an amount by a rank. `learned_talent` in `src/lua_api/globals/missing_surface/traits.rs`: the committed ranks.
 - `tools/talent_points.py` (test `tools/test_talent_points.py`): the amounts of a talent by rank.
 - `src/lua_api/globals/missing_surface/tooltip_info/trait_entry.rs` and `src/c_api/talent_spell.rs`: the tooltip and the spell of a trait.
 

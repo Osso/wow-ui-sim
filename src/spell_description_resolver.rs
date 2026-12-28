@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::ops::Deref;
 
 use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::missing_surface::traits::learned_talent;
 use crate::lua_api::state::SimState;
 use crate::player_power::{best_spell_power, unit_attack_power};
 use crate::spell_amounts::talent_points::{Change, change};
@@ -36,8 +37,7 @@ struct Reader<'a> {
     aura: Option<ShownAura<'a>>,
     /// The spell of the text.
     text_spell: u32,
-    /// The talent whose text is read. It stays in the texts that its text contains.
-    talent: Option<TalentRank>,
+    talents: Talents,
     /// The number of texts around this one, and the rank that the last of them gives.
     depth: u32,
     rank: u32,
@@ -52,6 +52,16 @@ struct Reader<'a> {
 pub struct TalentRank {
     pub definition: u32,
     pub rank: u32,
+}
+
+/// The talents that change the amounts of a text.
+#[derive(Clone, Copy)]
+enum Talents {
+    None,
+    /// The talent whose text is read. It stays in the texts that its text contains.
+    Shown(TalentRank),
+    /// Those that the player has learned.
+    Learned,
 }
 
 /// An aura on a unit.
@@ -81,7 +91,7 @@ impl<'a> Reader<'a> {
             has_modifiers: true,
             aura: None,
             text_spell: 0,
-            talent: None,
+            talents: Talents::None,
             depth: 0,
             rank: 1,
             added_tooltips: None,
@@ -101,16 +111,19 @@ impl<'a> Reader<'a> {
         amount(key, letter, levels, power, self.talent_change(key))
     }
 
-    /// VERIFIED (answer 440, c): the talent changes only the effects of the spell of the text. For a text that this
-    /// one contains, that is the other spell, with the same definition.
+    /// VERIFIED (answer 440, c and d): a shown talent changes only the effects of the spell of the text. For a text that
+    /// this one contains, that is the other spell, with the same definition. A learned talent changes the effects of its
+    /// own spell in each text.
     fn talent_change(&self, key: AmountKey) -> Option<Change> {
-        let talent = self.talent?;
-        match key {
-            AmountKey::Effect(spell, effect) if spell == self.text_spell => {
-                change(talent.definition, effect, talent.rank)
-            }
-            _ => None,
-        }
+        let AmountKey::Effect(spell, effect) = key else {
+            return None;
+        };
+        let talent = match self.talents {
+            Talents::None => None,
+            Talents::Shown(talent) => (spell == self.text_spell).then_some(talent),
+            Talents::Learned => learned_talent(self.sim, spell),
+        }?;
+        change(talent.definition, effect, talent.rank)
     }
 }
 
@@ -164,10 +177,12 @@ fn collect(reader: Reader, read: impl FnOnce(&Reader) -> String) -> SpellText {
     }
 }
 
-/// The tooltip of a spell link is without the power of the player (answer 355, 4d).
+/// The tooltip of a spell link is without the power of the player (answer 355, 4d). VERIFIED (answer 440, d): the
+/// tooltip of a spell has the amounts of the learned talents. INFERRED: so has that of a link.
 pub fn resolve_tooltip_description(sim: &SimState, spell_id: u32, is_link: bool) -> SpellText {
     let reader = Reader {
         has_modifiers: !is_link,
+        talents: Talents::Learned,
         ..Reader::new(sim)
     };
     describe(reader, spell_id)
@@ -182,7 +197,7 @@ pub fn resolve_trait_description(
     own_text: &str,
 ) -> SpellText {
     let reader = Reader {
-        talent: Some(talent),
+        talents: Talents::Shown(talent),
         ..Reader::new(sim)
     };
     if own_text.is_empty() {
@@ -468,7 +483,7 @@ fn server_amount(sim: &Reader, spell_id: u32, index: u32) -> Option<f64> {
         _ => {
             // VERIFIED (answer 440, c): a talent does not change `$w`.
             let reader = Reader {
-                talent: None,
+                talents: Talents::None,
                 ..*sim
             };
             effect_amount(&reader, spell_id, index, 's')

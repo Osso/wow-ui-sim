@@ -12,9 +12,81 @@ fn assert_part(text: &str, part: &str) {
     assert!(text.contains(part), "{part:?} is not in {text:?}");
 }
 
+/// The simulator with committed ranks of class talents.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn learned((class, specialization): (i32, i32), node: u32, rank: u32) -> SimState {
+    let mut sim = SimState::default();
+    sim.player.class_index = class;
+    sim.player.active_spec_index = specialization;
+    let config = sim.talents.active_config_id;
+    let states = &mut sim.talents.committed_config_states;
+    let ranks = &mut states.entry(config).or_default().node_ranks;
+    ranks.insert(node, rank);
+    sim
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 mod retail {
     use super::*;
+
+    const PROTECTION: (i32, i32) = (2, 2);
+
+    fn in_tooltip(sim: &SimState, spell_id: u32, text: &str) -> String {
+        let reader = Reader {
+            talents: Talents::Learned,
+            ..Reader::new(sim)
+        };
+        resolve_text(&reader, spell_id, text)
+    }
+
+    /// Only the tooltip has the amounts of the learned rank (answer 440, d). Without a rank it has the usual ones.
+    #[test]
+    fn the_tooltip_of_a_spell_has_the_amounts_of_its_learned_talent() {
+        for (rank, part) in [(0, "deal 10%"), (1, "deal 5%"), (2, "deal 10%")] {
+            let sim = learned(PROTECTION, 81_471, rank);
+            assert_part(
+                &resolve_tooltip_description(&sim, 391_142, false).text,
+                part,
+            );
+            assert_part(&resolve_tooltip_description(&sim, 391_142, true).text, part);
+            assert_part(&resolve_spell_description(&sim, 391_142), "deal 10%");
+        }
+    }
+
+    /// The variable of Avenger's Shield names the effect of Tyr's Enforcer.
+    #[test]
+    fn a_learned_talent_changes_the_texts_of_other_spells() {
+        let text = "${100*(1+($378285s2/100))} $378285s2";
+        let at = |rank| in_tooltip(&learned(PROTECTION, 81_474, rank), 31_935, text);
+        assert_eq!([at(1), at(2)], ["100 0", "200 100"]);
+        assert_eq!(
+            in_tooltip(&learned(PROTECTION, 81_474, 2), 378_285, "$w2"),
+            "0"
+        );
+    }
+
+    /// The other specializations do not have the node, and a staged rank does not count.
+    #[test]
+    fn only_a_committed_talent_of_the_player_counts() {
+        let holy = learned((2, 1), 81_474, 2);
+        assert_eq!(in_tooltip(&holy, 31_935, "$378285s2"), "0");
+        let mut staged = learned(PROTECTION, 81_474, 1);
+        staged.talents.set_node_rank(81_474, 2);
+        assert_eq!(in_tooltip(&staged, 31_935, "$378285s2"), "0");
+    }
+
+    /// The node 110418 has three entries with 1, 2 and 1 ranks. The second one has 20 and 40; its spell has 10.
+    #[test]
+    fn the_ranks_of_a_node_go_through_its_entries() {
+        for (rank, amount) in [(1, "10"), (2, "20"), (3, "40"), (4, "40")] {
+            let sim = learned(PROTECTION, 110_418, rank);
+            assert_eq!(in_tooltip(&sim, 31_935, "$1267211s1"), amount, "{rank}");
+        }
+    }
 
     /// 391142 has the values 500 and 10 without a talent.
     #[test]
@@ -76,6 +148,15 @@ fn each_rank_sets_the_amount() {
     for rank in 1..=5 {
         let part = format!("Agility by {}%", 3 * rank);
         assert_part(&at_rank(19_168, 134_447, rank, ""), &part);
+        let hunter = learned((3, 1), 104_982, rank);
+        assert_part(
+            &resolve_tooltip_description(&hunter, 19_168, false).text,
+            &part,
+        );
+        assert_part(
+            &resolve_spell_description(&hunter, 19_168),
+            "Agility by 15%",
+        );
     }
 }
 
