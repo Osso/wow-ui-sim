@@ -8,12 +8,15 @@
 //! - `GetMouseFocus()`     → FrameRef for `SimState.hovered_frame`,
 //!   or `nil` when the cursor isn't over any widget.
 
+use crate::c_api::helpers::lua_text_bytes;
+use crate::client_profile::ACTIVE;
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
-use crate::lua_api::methods::{create_table, table_set_num};
-use crate::lua_bridge::FromStack;
+use crate::lua_api::methods::{create_table, extract_frame_slot_zero_id, table_set_num};
+use crate::lua_bridge::{FromStack, stack_val};
+use crate::widget::{Frame, WidgetType};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 fn get_cursor_position(state: &mut LuaState) -> LuaResult<u32> {
     let cursor_position = {
@@ -90,20 +93,22 @@ fn read_cursor_coordinate(state: &LuaState, index: i32) -> LuaResult<f32> {
     }
 }
 
-// INFERRED: Retail SlashCommands.lua:737–740 performs the access checks
-// after resolving the named click target. Do not dispatch a click here.
+/// The `/click` command (Retail `SlashCommands.lua:737`) finds its target here and then performs the
+/// access checks. Do not dispatch a click here.
+///
+/// VERIFIED (clean-room 413): a raw read of the global, the exact own name, and a cache that keeps a
+/// good result when the global changes. INFERRED: each frame type is accepted. UNKNOWN, so not
+/// here: two state bits that refuse an object, a second name of an object without a name, and when
+/// the cache is emptied.
 fn get_click_frame(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    let target = {
-        let sim = borrow_state(state)?;
-        sim.widgets.get_id_by_name(&name).filter(|id| {
-            sim.widgets.get(*id).is_some_and(|frame| {
-                matches!(
-                    frame.widget_type,
-                    crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
-                )
-            })
-        })
+    let Some(name) = lua_text_bytes(state, stack_val(state, 1)) else {
+        return Err(runtime_error("Usage: GetClickFrame(\"name\")"));
+    };
+    let name = String::from_utf8(name).unwrap_or_default();
+    let target = if ACTIVE.is_examined_client() {
+        click_frame(state, &name)?
+    } else {
+        named_button(state, &name)?
     };
     let value = match target {
         Some(id) => frame_ref(state, id)?,
@@ -111,6 +116,42 @@ fn get_click_frame(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(value);
     Ok(1)
+}
+
+fn click_frame(state: &mut LuaState, name: &str) -> LuaResult<Option<u64>> {
+    if let Some(&id) = borrow_state(state)?.click_frames.get(name) {
+        return Ok(Some(id));
+    }
+    let global = raw_global(state, name);
+    let Some(id) = extract_frame_slot_zero_id(state, global) else {
+        return Ok(None);
+    };
+    let mut sim = borrow_state_mut(state)?;
+    let has_name = |frame: &Frame| frame.name.as_deref() == Some(name);
+    if sim.widgets.is_frame(id) != Some(true) || !sim.widgets.get(id).is_some_and(has_name) {
+        return Ok(None);
+    }
+    sim.click_frames.insert(name.to_owned(), id);
+    Ok(Some(id))
+}
+
+fn raw_global(state: &mut LuaState, name: &str) -> Val {
+    let key = state.gc.intern_string(name.as_bytes());
+    let globals = state.gc.tables.get(state.global);
+    globals.map_or(Val::Nil, |table| table.get_str(key, &state.gc.string_arena))
+}
+
+/// Era, Anniversary and Wrath: not examined.
+fn named_button(state: &LuaState, name: &str) -> LuaResult<Option<u64>> {
+    let sim = borrow_state(state)?;
+    let is_button = |frame: &Frame| {
+        matches!(
+            frame.widget_type,
+            WidgetType::Button | WidgetType::CheckButton
+        )
+    };
+    let id = sim.widgets.get_id_by_name(name);
+    Ok(id.filter(|&id| sim.widgets.get(id).is_some_and(is_button)))
 }
 
 // INFERRED: Retail EventImplementation.lua:119 queries the current edit box.

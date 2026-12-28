@@ -280,6 +280,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "timed-signal-maps")]
             timed_signal_maps: ::std::collections::HashMap::new(),
             focused_frame_id: $runtime.focused_frame_id,
+            click_frames: ::std::collections::HashMap::new(),
             addons: $collections.addons,
             registered_load_with: ::std::vec::Vec::new(),
             load_with_followers: None,

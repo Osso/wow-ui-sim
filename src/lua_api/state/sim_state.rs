@@ -198,6 +198,8 @@ pub struct SimState {
     #[cfg(feature = "timed-signal-maps")]
     pub(crate) timed_signal_maps: HashMap<u64, crate::c_api::timed_signal_map::TimedSignalMapState>,
     pub focused_frame_id: Option<u64>,
+    /// The good results of `GetClickFrame`, by name.
+    pub(crate) click_frames: HashMap<String, u64>,
     pub addons: Vec<AddonInfo>,
     /// Registered `LoadWith` declarations in registration order.
     pub(crate) registered_load_with: Vec<RegisteredLoadWith>,

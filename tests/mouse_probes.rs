@@ -83,18 +83,59 @@ fn get_mouse_focus_returns_hovered_frame_userdata() {
 /// The original `/click` command (`SlashCommands.lua`) finds its target with this query.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn get_click_frame_finds_only_named_buttons() {
+fn get_click_frame_finds_named_frames() {
+    let env = env();
+    env.exec(
+        r#"
+        local button = CreateFrame("Button", "ClickFrameButton", UIParent)
+        local check = CreateFrame("CheckButton", "ClickFrameCheck", UIParent)
+        CreateFrame("Frame", "ClickFramePlain", UIParent)
+        assert(GetClickFrame("ClickFrameButton") == button)
+        assert(GetClickFrame("ClickFrameCheck") == check)
+        assert(GetClickFrame("ClickFrameAbsent") == nil)
+        "#,
+    )
+    .unwrap();
+    let finds_plain: bool = env
+        .eval("return GetClickFrame('ClickFramePlain') == ClickFramePlain")
+        .unwrap();
+    assert_eq!(
+        finds_plain,
+        wow_ui_sim::client_profile::ACTIVE.is_examined_client()
+    );
+}
+
+/// Clean-room answer 413 covers Retail, PTR, Forever and Mists.
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+#[test]
+fn get_click_frame_reads_the_global_and_keeps_a_good_result() {
     env()
         .exec(
-            r#"
-            local button = CreateFrame("Button", "ClickFrameButton", UIParent)
-            local check = CreateFrame("CheckButton", "ClickFrameCheck", UIParent)
-            CreateFrame("Frame", "ClickFramePlain", UIParent)
-            assert(GetClickFrame("ClickFrameButton") == button)
-            assert(GetClickFrame("ClickFrameCheck") == check)
-            assert(GetClickFrame("ClickFramePlain") == nil)
-            assert(GetClickFrame("ClickFrameAbsent") == nil)
-            "#,
+            r##"
+            local frame = CreateFrame("Frame", "ClickFrameKept", UIParent)
+            frame:CreateTexture("ClickFrameTexture")
+            ClickFrameAlias = frame
+            ClickFrameTable = {}
+            for _, name in ipairs({"ClickFrameTexture", "ClickFrameAlias", "ClickFrameTable",
+                "clickframekept"}) do
+                assert(GetClickFrame(name) == nil, name)
+            end
+            ClickFrameKept = nil
+            assert(GetClickFrame("ClickFrameKept") == nil, "a failure is not kept")
+            ClickFrameKept = frame
+            assert(GetClickFrame("ClickFrameKept") == frame)
+            ClickFrameKept = nil
+            assert(GetClickFrame("ClickFrameKept") == frame, "a good result is kept")
+            assert(select("#", GetClickFrame(5)) == 1 and GetClickFrame(5) == nil)
+            for _, call in ipairs({function() GetClickFrame() end, function() GetClickFrame({}) end}) do
+                local ok, message = pcall(call)
+                assert(not ok and message:find('Usage: GetClickFrame("name")', 1, true), message)
+            end
+            "##,
         )
         .unwrap();
 }
