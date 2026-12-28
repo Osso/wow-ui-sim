@@ -1,7 +1,7 @@
 //! `Enum` and `Constants` as the API documentation of the client gives them (Retail, PTR,
 //! Forever). `tools/gen_documented_globals.py` writes the tables.
 
-use super::{ensure_global_table, ensure_table_field, generated::set_members};
+use super::{ensure_global_table, ensure_table_field};
 use crate::lua_api::methods::{table_get, val_to_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -12,9 +12,10 @@ use sim_data_profile::documented_globals::{CLIENT_ENUMS, CONSTANTS, SHARED_ENUMS
 pub(super) fn publish_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     let enums = ensure_global_table(state, "Enum");
-    for &table in SHARED_ENUMS.iter().chain(CLIENT_ENUMS) {
-        remove_members(state, enums, table.0)?;
-        set_members(state, enums, table, |_, value| Val::Num(value as f64))?;
+    for &(name, members) in SHARED_ENUMS.iter().chain(CLIENT_ENUMS) {
+        let table = ensure_table_field(state, enums, name);
+        remove_other_members(state, table, members)?;
+        set_changed_members(state, table, members)?;
     }
     Ok(())
 }
@@ -46,10 +47,30 @@ fn constant_value(state: &mut LuaState, value: Constant) -> Val {
     }
 }
 
-fn remove_members(state: &mut LuaState, enums: Val, name: &str) -> LuaResult<()> {
-    let table = ensure_table_field(state, enums, name);
+fn remove_other_members(
+    state: &mut LuaState,
+    table: Val,
+    documented: &[(&str, i64)],
+) -> LuaResult<()> {
     for member in member_names(state, table) {
-        crate::c_api::set_namespace_member(state, table, &member, Val::Nil)?;
+        if !documented.iter().any(|(name, _)| *name == member) {
+            crate::c_api::set_namespace_member(state, table, &member, Val::Nil)?;
+        }
+    }
+    Ok(())
+}
+
+/// Most members have their value from the other tables already, and a write costs more than a read.
+fn set_changed_members(
+    state: &mut LuaState,
+    table: Val,
+    documented: &[(&str, i64)],
+) -> LuaResult<()> {
+    for &(member, value) in documented {
+        let value = Val::Num(value as f64);
+        if table_get(state, table, member) != value {
+            crate::c_api::set_namespace_member(state, table, member, value)?;
+        }
     }
     Ok(())
 }
