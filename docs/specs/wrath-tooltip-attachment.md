@@ -44,6 +44,8 @@ The other clients keep the separate contracts in [tooltip-attachments](tooltip-a
   A wrapped row starts from that floor.
 - [x] If another row is at least as wide as the wrap candidate of a wrapped row, that row wraps at
   the shared width, and its left FontString gets this width. INFERRED for 12340.
+- [x] A row that gets a new text loses the width of its last text, also when a setter replaces the
+  rows of a shown tooltip without `ClearLines`.
 
 ### Font metrics
 
@@ -71,8 +73,8 @@ The other clients keep the separate contracts in [tooltip-attachments](tooltip-a
 - `tests/tooltip_text.rs` covers the one-row rejection, the numeric-filename rule and the
   wrapped-row width.
 - `tests/tooltip_word_wrap_min_width.rs` covers the `SetMinimumWidth` floor.
-- `tests/tooltip_wrath_wide_title.rs` covers a wrapped row below a wide title, and the stock
-  item comparison beside such a tooltip.
+- `tests/tooltip_wrath_wide_title.rs` covers a wrapped row below a wide title, a new text
+  without wrap in the same row, and the stock item comparison beside such a tooltip.
 - `tests/tooltip_hover_render.rs` covers the synchronous size after a character-slot hover.
 - `tests/widgets_b6_u1.rs` covers slot size, the ten-slot cap and the blank filename.
 - `tests/common/wrath_spell_panels_f10.rs` covers the show-on-set path through `SetSpell`.

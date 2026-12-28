@@ -41,6 +41,34 @@ fn a_wrapped_row_below_a_wide_title_takes_the_width_of_the_title() {
             tip:Show()
             Near(tip:GetWidth(), width, "width after a second Show")
             Near(tip:GetHeight(), height, "height after a second Show")
+
+            local wideAgain, oneRowAgain = Size(TEXT, false)
+            Near(wideAgain, longWidth, "width without wrap")
+            Near(oneRowAgain, oneRow, "height without wrap")
+            local second = GameTooltipTextLeft2
+            assert(second:GetWidth() >= second:GetStringWidth() - 0.1, "the text has its full width again")
+            "#,
+        )
+        .unwrap();
+}
+
+/// `SetText` on a shown tooltip replaces its rows without `ClearLines`.
+#[test]
+fn a_new_text_without_wrap_does_not_keep_the_width_of_the_wrapped_text() {
+    setup_env()
+        .exec(
+            r#"
+            local left = GameTooltipTextLeft1
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip:SetPoint("TOPLEFT", 10, -10)
+            GameTooltip:SetText(("many words "):rep(40), 1, 1, 1, 1, true)
+            local wrapped = left:GetWidth()
+            assert(wrapped <= 230.5, "wrapped width " .. wrapped)
+
+            GameTooltip:SetText(("Wide title "):rep(6))
+            assert(left:GetStringWidth() > 230.5)
+            assert(left:GetWidth() >= left:GetStringWidth() - 0.1, "width " .. left:GetWidth())
+            assert(GameTooltip:GetWidth() > left:GetWidth())
             "#,
         )
         .unwrap();

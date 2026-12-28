@@ -9,7 +9,7 @@ use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, table_get, val_to_string,
 };
-use crate::lua_api::tooltip::{TooltipLine, TooltipRow, rows_have_geometry};
+use crate::lua_api::tooltip::{TooltipLine, TooltipRow};
 use crate::widget::{Color, Frame, TextJustify, TextSegment, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -289,10 +289,8 @@ fn write_tooltip_line_frame(
         if crate::client_profile::ACTIVE.is_classic() {
             frame.word_wrap = !right_side && line.wrap;
         }
-        if rows_have_geometry() {
-            // The next layout gives a wrapped row its width again.
-            frame.width = 0.0;
-        }
+        // The next layout gives a wrapped row its width again.
+        frame.width = 0.0;
         if super::rows::rows_show_with_text() {
             frame.visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
         }
