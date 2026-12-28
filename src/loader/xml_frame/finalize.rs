@@ -57,8 +57,7 @@ fn create_children_and_finalize(
     } else {
         name
     };
-    timing.frame_button_time +=
-        apply_frame_button_extras(env, frame, frame_id, public_name, inherits)?;
+    timing.frame_button_time += apply_frame_button_extras(env, frame, frame_id, public_name)?;
     resolve_child_references(env, frame_id)?;
     fire_frame_lifecycle(env, frame, frame_id, name, inherits, timing);
     Ok(())
@@ -90,7 +89,6 @@ fn apply_frame_button_extras(
     frame: &crate::xml::FrameXml,
     frame_id: u64,
     name: &str,
-    inherits: &str,
 ) -> Result<std::time::Duration, LoadError> {
     let button_start = Instant::now();
     let frame_ref_name = format!("__frame_{frame_id}");
@@ -102,7 +100,7 @@ fn apply_frame_button_extras(
     apply_button_text_with_ref(env, frame, name, &frame_ref_name, "")?;
     apply_button_fonts_with_ref(env, frame, name, &frame_ref_name, "")?;
     crate::loader::own_text::apply_own_text_with_ref(env, frame, name, &frame_ref_name, "")?;
-    apply_bar_texture(env, frame, name, inherits, frame_id)?;
+    apply_bar_texture(env, frame, name, "", frame_id)?;
     apply_cooldown_xml(env, frame, "", frame_id);
     apply_thumb_texture(env, frame, name, "", frame_id)?;
     apply_colorselect_textures(env, frame, name, "", frame_id)?;
