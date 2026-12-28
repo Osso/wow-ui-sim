@@ -696,8 +696,7 @@ fn replace_tooltip_lines(
     let mut sim = borrow_state_mut(state)?;
     crate::lua_api::frame::methods::widgets::release_tooltip_attachments(&mut sim, id);
     let td = sim.tooltips.entry(id).or_default();
-    td.lines.clear();
-    td.anchored_left_lines = 0;
+    td.remove_rows();
     td.spell_id = None;
     td.shown_item = None;
     let Some(mut line) = line else {

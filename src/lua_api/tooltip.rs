@@ -254,7 +254,7 @@ pub struct TooltipData {
     pub health_bar_id: Option<u64>,
     /// GUID of the unit that the bar follows, from `SetUnit` to the next clear.
     pub health_bar_guid: Option<String>,
-    /// Custom line spacing set by `SetCustomLineSpacing` (default: 2px).
+    /// Set by `SetCustomLineSpacing`; `None` is unset, and the layout then uses 2.
     pub line_spacing: Option<f32>,
     /// Widget IDs for left-side FontString children (`{Name}TextLeft{N}`).
     pub left_line_ids: Vec<u64>,
@@ -284,6 +284,17 @@ pub(crate) struct TooltipWidthRow {
 }
 
 impl TooltipData {
+    /// Removes the rows. On Retail, PTR and Forever this also unsets the custom line spacing:
+    /// VERIFIED for ClearLines, SetOwner and the native hide (clean room answer 404),
+    /// INFERRED for a Lua `Hide`, SetText and SetFrameStack.
+    pub(crate) fn remove_rows(&mut self) {
+        self.lines.clear();
+        self.anchored_left_lines = 0;
+        if crate::client_profile::ACTIVE.shares_retail_12_api() {
+            self.line_spacing = None;
+        }
+    }
+
     /// Append a pair and apply R88n.7's count-aligned storage resets.
     pub(crate) fn append_font_string_pair(&mut self, left_id: u64, right_id: u64) {
         self.font_string_pairs.push((left_id, right_id));

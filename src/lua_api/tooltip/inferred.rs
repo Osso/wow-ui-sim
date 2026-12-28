@@ -22,8 +22,7 @@ pub(crate) fn inferred_clear_lines_preserving_font_string_state(
     tooltip: &mut TooltipData,
     is_wrath: bool,
 ) {
-    tooltip.lines.clear();
-    tooltip.anchored_left_lines = 0;
+    tooltip.remove_rows();
     tooltip.extra_inset = 0.0;
     // VERIFIED on Forever (clean room answer 343, part 1b), INFERRED on Retail and PTR.
     tooltip.allow_show_with_no_lines = false;

@@ -62,21 +62,28 @@ before it draws. Wrath keeps its own sizes ([wrath](wrath-tooltip-attachment.md)
 
 ## Custom line spacing
 
-Inter-row spacing has an effective default of 2 layout units. With no explicit
-override, `GetCustomLineSpacing` publishes no values; it does not publish the
-effective default. The override is stored state of the receiving tooltip, and
-an explicit set publishes its exact value, including `0`: a fresh tooltip
-publishes nothing, `SetCustomLineSpacing(0)` reads back `0`, and
-`SetCustomLineSpacing(5)` reads back `5`. Layout uses the stored override when
-present and 2 otherwise. The original `GameTooltip_InsertFrame` consumer
-(`Blizzard_SharedXML/SharedTooltipTemplates.lua:200`) evaluates
-`GetCustomLineSpacing() or 2`, so absent values select 2 while an explicit 0
-remains 0 (zero is truthy in Lua) and reserves rows with no gap.
-Native evidence: WM63-L23 line 40, Retail 12.1.5.70688. This publication
-contract applies to Retail and PTR only; WM63 does not cover the other
-profiles, which keep publishing the numeric 0 that their baselines already
-accept. WM63 does not state whether `ClearLines` or `SetOwner` resets the
-override, so the simulator makes no such claim.
+Retail, PTR and Forever keep an optional override on each tooltip, with single precision.
+VERIFIED by clean room answer 404 (Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707,
+static analysis):
+
+- Unset: `GetCustomLineSpacing` returns no value, and the layout uses 2.
+- `SetCustomLineSpacing` with a number, or a string that converts to one, sets it. Negative
+  numbers are accepted. `0` reads back `0`.
+- No argument, `nil`, a boolean or another value that is not a number unsets it, without an
+  error.
+- `ClearLines`, a successful `SetOwner` (also with the same owner) and the native hide operation,
+  also on a hidden tooltip, unset it.
+
+INFERRED: a Lua `Hide`, `SetText` and `SetFrameStack` also unset it. UNKNOWN: whether hiding only
+a parent unsets it; the simulator keeps it then. The reset is `TooltipData::remove_rows`.
+
+The stock `GameTooltip_InsertFrame` (`Blizzard_SharedXML/SharedTooltipTemplates.lua`) evaluates
+`GetCustomLineSpacing() or 2`, so an unset spacing selects 2 and an explicit 0 reserves rows with
+no gap.
+
+Wrath keeps a numeric 0 when unset and no reset: there is no native evidence and no stock caller.
+Mists, Era and Anniversary have no such native method (answer 404, question 4, Mists); the
+simulator's behavior there is unchanged.
 
 ## Owner argument admission
 

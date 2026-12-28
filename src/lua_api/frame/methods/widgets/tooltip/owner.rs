@@ -239,8 +239,7 @@ fn record_tooltip_owner(
     td.anchor_type = args.anchor_kind.clone();
     td.anchor_x_offset = args.x_offset;
     td.anchor_y_offset = args.y_offset;
-    td.lines.clear();
-    td.anchored_left_lines = 0;
+    td.remove_rows();
     td.spell_id = None;
     td.shown_item = None;
     td.unit_token = None;
@@ -637,8 +636,7 @@ fn write_frame_stack_tooltip(
     let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
     td.frame_stack_index = frame_stack_index;
-    td.lines.clear();
-    td.anchored_left_lines = 0;
+    td.remove_rows();
     td.lines.push(frame_stack_primary_line(frame_info.primary));
     td.lines
         .push(frame_stack_parent_line(frame_info.parent_label));
@@ -681,8 +679,7 @@ fn clear_tooltip_lines(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
     super::health_bar::hide_health_bar(state, tooltip_id)?;
     let mut sim = borrow_state_mut(state)?;
     let tooltip = sim.tooltips.entry(tooltip_id).or_default();
-    tooltip.lines.clear();
-    tooltip.anchored_left_lines = 0;
+    tooltip.remove_rows();
     super::attachments::release_tooltip_attachments(&mut sim, tooltip_id);
     Ok(())
 }
