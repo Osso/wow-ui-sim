@@ -4,6 +4,7 @@ mod completion;
 mod lookups;
 mod purchase;
 mod requests;
+pub(super) mod shop_queries;
 
 use super::c_store_glue::{Member, publish_namespace};
 use crate::client_profile::ACTIVE;

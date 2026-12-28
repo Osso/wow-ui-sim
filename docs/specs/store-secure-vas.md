@@ -25,6 +25,7 @@ This contract covers Retail `C_StoreSecure` VAS lookup, request, purchase, and c
 - [x] `GetBnetTransferInfo` reads no arguments and returns exactly two values: the saved GUID as a string or nil, then a 1-based array of account-name strings. An empty saved GUID publishes nil, and an empty account list publishes an empty array.
 - [x] `RequestRealmGuildMasterInfo` collects current character GUIDs for the realm and submits only when connected. Its response updates guild-master records before one `STORE_GUILD_MASTER_INFO_RECEIVED` realm number.
 - [x] `RequestCharacterGuildFollowInfo` accepts a GUID and realm, then submits only when connected. Its response updates follow-info state before `STORE_GUILD_FOLLOW_INFO_RECEIVED` with a GUID and `{ transferredRealm?, factionChanged }`.
+- [ ] The first guild-follow message for a GUID is the stored one. A second message for the same GUID only fires the event, with the new values (VERIFIED on Retail, INFERRED on PTR and Forever; answer 434).
 - [x] `OpenNydusLink` opens only a nonempty link from the matching entry; a missing entry or link does nothing.
 - [x] `GetConfirmationInfo` publishes six populated values from a selected purchase record, with price parts derived from the native unsigned amounts. It does not consume confirmation state.
 - [x] `GetUnrevokedBoostInfo` publishes the verified three-string result only when the supplied product, character, and realm records resolve; an absent result is not given a fabricated tuple.
@@ -35,9 +36,21 @@ This contract covers Retail `C_StoreSecure` VAS lookup, request, purchase, and c
 - [x] `GetFailureInfo` returns the mapped code or nil, followed by nil. `AckFailure` clears only the active marker and submits its acknowledgement only when connected.
 - [x] `ClearPreGeneratedExternalTransactionID` clears the supplied transaction value and returns zero values. Unknown source data stays empty by default; UNKNOWN absence return paths are not asserted.
 
+### Lookups on more clients (answer 434)
+
+Clients: Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707, Mists 5.5.4.70631.
+
+- [ ] `HasProductType` and `IsVASEligibleCharacterGUID` are registered on Retail, PTR, Forever and Mists. `GetVASGuildFollowInfoForCharacterByGUID` is registered on Retail, PTR and Forever; Mists does not have it (VERIFIED). Each one is in the ordinary and in the secure environment (flag 3): VERIFIED for Retail, Forever and Mists, INFERRED for PTR. Wrath, Era and Anniversary: UNKNOWN, no change.
+- [ ] A tainted call returns zero values before the argument check. The client then runs a report routine. Its visible effect is UNKNOWN; the simulator has none.
+- [ ] `GetVASGuildFollowInfoForCharacterByGUID(guid)` returns `{ transferredRealm?, factionChanged }` for a stored GUID, and one `nil` for another GUID.
+- [ ] `HasProductType(productTypeID)` returns one Boolean: true when a store entry sells a product of that type. The client also tests a flag of the entry. The meaning of the flag is UNKNOWN and it is not modeled.
+- [ ] `IsVASEligibleCharacterGUID(guid)` returns one Boolean: true when the client holds the GUID in its list of eligible characters.
+- [ ] A missing argument gives `bad argument #1 to '?' (Usage: ...)` without a position for the guild-follow lookup, and `bad argument #1 to '<function>' (Usage: ...)` for the other two, with the position of a direct Lua caller. The position needs the later `rilua` revision.
+- A text that is no GUID matches no entry. The client can have an argument error for it (INFERRED, text UNKNOWN).
+
 ### Profile boundary
 
-- [x] Register the modeled VAS surface only for Retail. Preserve existing non-Retail behavior; do not promote Retail findings to Mists or other profiles.
+- [x] Register the modeled VAS surface only for Retail, except for the lookups above. Preserve existing non-Retail behavior; do not promote Retail findings to Mists or other profiles.
 - [x] The original Retail StoreUI realm, character, BNet transfer, purchase, and completion consumers and the account selector use the registered methods after runtime bootstrap. The BNet transfer path is verified only for the tested local request/response inputs; it does not claim live server behavior.
 
 ## How it works
@@ -52,6 +65,7 @@ This contract covers Retail `C_StoreSecure` VAS lookup, request, purchase, and c
 - `src/c_api/store_vas_model.rs` and `src/c_api/store_vas_model/responses.rs` — empty-default host inputs and response updates.
 - `src/c_api/store_catalog_model.rs` — product records used by the VAS service-type lookup.
 - `src/c_api/c_store_secure_vas.rs` and its child modules — Retail VAS registration and Lua publication.
+- `src/c_api/c_store_secure_vas/shop_queries.rs` — the three lookups on more clients.
 - `src/c_api/c_store_secure.rs` and `src/c_api/mod.rs` — Retail surface selection and module registration.
 - `src/lua_api/env_init/bootstrap.rs` — selects the Retail VAS model.
 - `src/lua_api/env_init/runtime_surface_bootstrap.lua` — retains legacy VAS defaults only outside Retail.
@@ -59,6 +73,7 @@ This contract covers Retail `C_StoreSecure` VAS lookup, request, purchase, and c
 
 ## Tests asserting this spec
 
+- `tests/store_shop_queries.rs` — the three lookups on Retail, PTR, Forever and Mists.
 - `tests/store_secure_vas.rs::retail_store_vas_realm_and_character_consumers_use_explicit_rows` — original Retail realm/character panel; callable wrong-producer RED checks cover each lookup producer.
 - `tests/store_secure_vas.rs::retail_store_vas_lookup_apis_publish_explicit_host_rows` and `retail_store_vas_service_type_mapping_matches_product_types` — complete row fields, ordering, empty/missing values, and every verified product-type mapping.
 - `tests/store_secure_vas.rs::retail_store_bnet_validation_uses_the_original_account_selector`, `retail_store_bnet_error_preserves_account_map_and_notifies_original_selector`, `retail_store_bnet_validation_request_preserves_the_transfer_snapshot`, and `retail_store_bnet_transfer_info_uses_original_transfer_consumer` — account validation and the original `Blizzard_Shared_StoreUISecure.lua` BNet transfer purchase consumer; the latter covers two success snapshots, error, stale response, empty GUID, and callable-producer RED.

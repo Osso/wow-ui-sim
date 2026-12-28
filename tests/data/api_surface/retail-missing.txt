@@ -529,7 +529,6 @@ C_StoreSecure.GetRealmList # not-yet
 C_StoreSecure.GetUnrevokedBoostInfo # not-yet
 C_StoreSecure.GetVASCompletionInfo # not-yet
 C_StoreSecure.GetVASErrors # not-yet
-C_StoreSecure.GetVASGuildFollowInfoForCharacterByGUID # not-yet
 C_StoreSecure.GetVASGuildMasterInfoForCharacterByGUID # not-yet
 C_StoreSecure.GetVASRealmList # not-yet
 C_StoreSecure.GetVasServiceType # not-yet
@@ -537,13 +536,11 @@ C_StoreSecure.GetWoWAccountGUIDFromName # not-yet
 C_StoreSecure.HasDistributionList # not-yet
 C_StoreSecure.HasDynamicPriceData # not-yet
 C_StoreSecure.HasProductList # not-yet
-C_StoreSecure.HasProductType # not-yet
 C_StoreSecure.HasPurchaseInProgress # not-yet
 C_StoreSecure.HasPurchaseList # not-yet
 C_StoreSecure.IsAvailable # not-yet
 C_StoreSecure.IsDynamicBundle # not-yet
 C_StoreSecure.IsRegionLocked # not-yet
-C_StoreSecure.IsVASEligibleCharacterGUID # not-yet
 C_StoreSecure.OpenNydusLink # not-yet
 C_StoreSecure.PurchaseProduct # not-yet
 C_StoreSecure.PurchaseProductConfirm # not-yet

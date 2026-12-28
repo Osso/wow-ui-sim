@@ -183,6 +183,17 @@ impl StoreSecureState {
             .cloned()
     }
 
+    /// Whether an entry sells a product of this type. The client also tests a flag of the entry.
+    /// The meaning of that flag is UNKNOWN (answer 434), so it is not modeled.
+    pub fn has_product_type(&self, product_type: i64) -> bool {
+        self.catalog.entries.iter().any(|entry| {
+            self.catalog.products.iter().any(|product| {
+                product.product_id == entry.product_id
+                    && product.product_type.map(i64::from) == Some(product_type)
+            })
+        })
+    }
+
     pub fn entry_info(&self, entry_id: i32) -> Option<(StoreEntryInput, StoreProductInput)> {
         let entry = self
             .catalog
