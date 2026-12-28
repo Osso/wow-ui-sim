@@ -8,7 +8,7 @@ use crate::lua_api::methods::{create_table, registry_get, registry_set, table_ge
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaApiMut, LuaResult, Val, runtime_error};
-use sim_addon_source::{ImportError, ModuleIdentity, ModuleRegistry, ModuleToken};
+use sim_addon_source::{ImportError, ModuleIdentity, ModuleRegistry, ModuleToken, import_error};
 
 const VALUES: &str = "__wow_addon_module_values";
 const PROTOTYPE_ROOTS: &str = "__wow_addon_module_functions";
@@ -114,20 +114,24 @@ fn module_registry_mut(state: &mut LuaState) -> LuaResult<&mut ModuleRegistry> {
         .ok_or_else(|| runtime_error("addon module registry not initialized"))
 }
 
-fn no_module() -> rilua::LuaError {
-    runtime_error(ImportError::NoModule.to_string())
+/// The client reads the name up to the first NUL and at most this many bytes (answer 37).
+const MAX_REQUEST_BYTES: usize = 0x30b;
+
+fn native_request(name: &[u8]) -> &[u8] {
+    let end = name.iter().position(|byte| *byte == 0);
+    &name[..end.unwrap_or(name.len()).min(MAX_REQUEST_BYTES)]
 }
 
 fn require_module(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Str(name) = stack_val(state, 1) else {
-        return Err(no_module());
+        return Err(import_error(state, ImportError::Usage));
     };
     let request = state
         .gc
         .string_arena
         .get(name)
-        .and_then(|name| std::str::from_utf8(name.data()).ok())
-        .ok_or_else(no_module)?;
+        .and_then(|name| std::str::from_utf8(native_request(name.data())).ok())
+        .ok_or_else(|| import_error(state, ImportError::NoModule))?;
     let key = module_registry(state)?.completed_key(state, request)?;
     let values = registry_get(state, VALUES);
     let value = table_get(state, values, &key);
