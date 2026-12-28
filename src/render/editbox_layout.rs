@@ -102,7 +102,9 @@ fn shape_content(
 ) -> Option<Buffer> {
     let wraps = request.word_wrap && request.content_width > 0.0;
     let width = wraps.then(|| wrap_limit(request.content_width, &request.face));
-    fonts.shape_text((visible, None), &request.face, ShapeLimits::wrapped(width))
+    let shape = fonts.shape_text((visible, None), &request.face, ShapeLimits::wrapped(width))?;
+    // The caret reads its position through an editor, which can change its buffer.
+    Some(Buffer::clone(&shape))
 }
 
 fn cursor_at_visible_byte(buffer: &Buffer, mut byte: usize) -> Option<Cursor> {

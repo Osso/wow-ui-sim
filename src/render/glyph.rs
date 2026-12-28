@@ -7,6 +7,7 @@
 //! multiplication produces correctly tinted text from vertex color.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use cosmic_text::{Buffer, CacheKey, SwashContent};
@@ -495,7 +496,7 @@ fn subpixel_mask_alpha(r: u8, g: u8, b: u8) -> u8 {
 
 /// A text shaped into cosmic-text buffers.
 struct ShapedText {
-    head: Buffer,
+    head: Rc<Buffer>,
     /// The lines after the first, when the text wraps indented.
     tail: Option<IndentedTail>,
 }

@@ -7,6 +7,7 @@ use crate::render::letter_steps::ShapeLimits;
 #[cfg(feature = "gui")]
 use crate::widget::TextJustify;
 use cosmic_text::{Buffer, LayoutRun};
+use std::rc::Rc;
 
 const INDENT_SCREEN_PIXELS: f32 = 15.0;
 
@@ -82,7 +83,7 @@ pub(crate) fn drawn_line_count(lines: usize, max_lines: u32) -> usize {
 
 /// The text after the first drawn line, shaped again at the narrower width.
 pub(crate) struct IndentedTail {
-    pub(crate) buffer: Buffer,
+    pub(crate) buffer: Rc<Buffer>,
     indent: f32,
 }
 

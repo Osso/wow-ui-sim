@@ -2,6 +2,7 @@
 //! measuring, drawing and the caret (docs/specs/fontstring-letter-steps.md).
 
 use crate::font::{FontPixels, LineRule, WowFontSystem, font_pixels, line_metrics};
+use crate::render::known_shapes::ShapeKey;
 use crate::widget::TextOutline;
 use cosmic_text::skrifa::raw::{FontRef, TableProvider, tables::kern::SubtableKind};
 use cosmic_text::skrifa::{GlyphId, MetadataProvider, instance::LocationRef, instance::Size};
@@ -11,9 +12,10 @@ use cosmic_text::{
 };
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
+use std::rc::Rc;
 
 /// The font a text is shaped in.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TextFace<'a> {
     /// WoW font path (e.g. `Fonts\\FRIZQT__.TTF`), or the default font.
     pub path: Option<&'a str>,
@@ -28,7 +30,26 @@ impl Hash for TextFace<'_> {
     }
 }
 
+// Only a face with a finite, positive size is shaped and compared as a key.
+impl Eq for TextFace<'_> {}
+
 impl TextFace<'_> {
+    /// The face with another path, which can live longer than the path of `self`.
+    pub(crate) fn with_path<'a>(&self, path: Option<&'a str>) -> TextFace<'a> {
+        let Self {
+            path: _,
+            size,
+            outline,
+            rule,
+        } = *self;
+        TextFace {
+            path,
+            size,
+            outline,
+            rule,
+        }
+    }
+
     /// The room of the outline before the first letter, in the units of the
     /// size (answer 214).
     pub(crate) fn outline_start(&self) -> f32 {
@@ -41,13 +62,33 @@ impl TextFace<'_> {
 }
 
 /// How [`WowFontSystem::shape_text`] breaks lines.
+#[derive(Clone, Copy)]
 pub(crate) struct ShapeLimits {
     pub(crate) wrap: Wrap,
     pub(crate) width: Option<f32>,
     pub(crate) height: Option<f32>,
 }
 
+impl PartialEq for ShapeLimits {
+    fn eq(&self, other: &Self) -> bool {
+        self.wrap == other.wrap && self.size_bits() == other.size_bits()
+    }
+}
+
+impl Eq for ShapeLimits {}
+
+impl Hash for ShapeLimits {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        std::mem::discriminant(&self.wrap).hash(state);
+        self.size_bits().hash(state);
+    }
+}
+
 impl ShapeLimits {
+    fn size_bits(&self) -> [Option<u32>; 2] {
+        [self.width, self.height].map(|size| size.map(f32::to_bits))
+    }
+
     /// Lines that end at `width`, or only at their newlines without one.
     pub(crate) fn wrapped(width: Option<f32>) -> Self {
         Self {
@@ -250,21 +291,37 @@ impl<'a> FaceLetters<'a> {
 impl WowFontSystem {
     /// Shape `text` with the native steps. `after` is the letter that follows
     /// it on its last line; without one that line ends with the width of its
-    /// last letter. None without a positive size.
+    /// last letter. None without a positive size. The same arguments give the
+    /// same buffer, so a caller that changes it needs its own copy.
     pub(crate) fn shape_text(
         &mut self,
-        (text, after): (&str, Option<char>),
+        text: (&str, Option<char>),
         face: &TextFace<'_>,
         limits: ShapeLimits,
-    ) -> Option<Buffer> {
+    ) -> Option<Rc<Buffer>> {
         let pixels = font_pixels(face.size, face.rule)?;
+        let key = ShapeKey::new(text, face, limits);
+        if let Some(shape) = self.known_shapes.get(&key) {
+            return Some(shape);
+        }
+        let shape = Rc::new(self.shape_new_text(text, (face, pixels), limits)?);
+        self.known_shapes.insert(key, shape.clone());
+        Some(shape)
+    }
+
+    fn shape_new_text(
+        &mut self,
+        text: (&str, Option<char>),
+        (face, pixels): (&TextFace<'_>, FontPixels),
+        limits: ShapeLimits,
+    ) -> Option<Buffer> {
         let line_height = line_metrics(face.size, 0.0, face.rule)?.height;
         let size = pixels.drawn / face.rule.px_per_unit();
         let attrs = letter_attributes(self.attrs_owned(face.path));
         let mut buffer = Buffer::new_empty(Metrics::new(size, line_height));
         buffer.set_wrap(&mut self.font_system, limits.wrap);
         buffer.set_size(&mut self.font_system, limits.width, limits.height);
-        buffer.lines = self.text_lines((text, after), &attrs, (face, pixels));
+        buffer.lines = self.text_lines(text, &attrs, (face, pixels));
         buffer.shape_until_scroll(&mut self.font_system, true);
         Some(buffer)
     }

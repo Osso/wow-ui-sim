@@ -28,6 +28,8 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 2
 
 `src/render/known_faces.rs` remembers the face of each font family and style, so a text does not search the font database again. A new font clears it.
 
+`src/render/known_shapes.rs` keeps the shaped texts, because the login shapes the same few texts again and again. The key holds all arguments of `shape_text`: the text, the letter after it, the whole `TextFace` and the whole `ShapeLimits`. A new font clears it. It holds at most 2,048 texts and 64 KiB of text and forgets all of them when it is full. The buffers are shared: a caller that changes one, as the caret of an EditBox does, takes its own copy. The shape cache of the glyph atlas stays beside it: it holds the placed glyphs of drawn texts for one raster scale, not the shaped lines.
+
 In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+00A0 and U+3000 that exist are empty and have a left bearing of 0 (**VERIFIED** from `glyf` and `hmtx`).
 
 ## Tests asserting this spec
