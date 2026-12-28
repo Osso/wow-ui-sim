@@ -35,39 +35,33 @@ pub(super) fn get_attribute(state: &mut LuaState) -> LuaResult<u32> {
 
 const ATTRIBUTE_NAME_USAGE: &str = "Arguments: (\"name\")";
 
+/// Clean-room 426: only the name selects the form. The prefix and the suffix are not tested.
 fn build_attribute_keys(state: &LuaState) -> LuaResult<Vec<String>> {
-    let raw_prefix = stack_val(state, 2);
+    let first = stack_val(state, 2);
+    let name = stack_val(state, 3);
     let arg_count = state.top.saturating_sub(state.base);
-    if arg_count != 4 {
-        return direct_attribute_keys(state, raw_prefix);
+    if arg_count == 4 && is_attribute_name(name) {
+        let affix = |value| attribute_text(state, value).unwrap_or_default();
+        let (prefix, suffix) = (affix(first), affix(stack_val(state, 4)));
+        return Ok(attribute_text(state, name)
+            .map(|name| attribute_lookup_keys(&prefix, &name, &suffix))
+            .unwrap_or_default());
     }
-    let raw_name = stack_val(state, 3);
-    let raw_suffix = stack_val(state, 4);
-    let first = val_to_string(state, raw_prefix);
-    let second = val_to_string(state, raw_name);
-    let third = val_to_string(state, raw_suffix);
-    match (first, second, third) {
-        (Some(name), None, None) if raw_name == Val::Nil && raw_suffix == Val::Nil => {
-            Ok(vec![name])
-        }
-        (Some(prefix), Some(name), suffix) => Ok(attribute_lookup_keys(
-            &prefix,
-            &name,
-            suffix.as_deref().unwrap_or_default(),
-        )),
-        (None, Some(name), Some(suffix)) => Ok(attribute_lookup_keys("", &name, &suffix)),
-        (None, Some(name), None) if raw_prefix == Val::Nil && raw_suffix == Val::Nil => {
-            Ok(attribute_lookup_keys("", &name, ""))
-        }
-        _ => Err(runtime_error(ATTRIBUTE_NAME_USAGE)),
+    if !is_attribute_name(first) {
+        return Err(runtime_error_with_taint(state, ATTRIBUTE_NAME_USAGE));
     }
+    Ok(attribute_text(state, first).into_iter().collect())
 }
 
-fn direct_attribute_keys(state: &LuaState, value: Val) -> LuaResult<Vec<String>> {
+fn is_attribute_name(value: Val) -> bool {
+    matches!(value, Val::Str(_) | Val::Num(_))
+}
+
+/// `None` for other types, and for a string that is not UTF-8.
+fn attribute_text(state: &LuaState, value: Val) -> Option<String> {
     match value {
-        Val::Num(_) => Ok(vec![value.to_string()]),
-        Val::Str(_) => Ok(val_to_string(state, value).into_iter().collect()),
-        _ => Err(runtime_error_with_taint(state, ATTRIBUTE_NAME_USAGE)),
+        Val::Num(_) => Some(value.to_string()),
+        _ => val_to_string(state, value),
     }
 }
 

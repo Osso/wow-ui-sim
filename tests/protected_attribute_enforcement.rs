@@ -72,6 +72,57 @@ fn get_attribute_uses_prefixed_lookup_only_with_exactly_three_arguments() {
         .unwrap();
 }
 
+/// Clean-room 426: numbers join as text; nil, booleans and tables count as an empty prefix or suffix.
+#[test]
+fn get_attribute_joins_numbers_and_ignores_other_prefix_and_suffix_types() {
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            frame:SetAttribute('1type2', 'numbers')
+            frame:SetAttribute('a7b', 'number name')
+            frame:SetAttribute('plain', 'plain')
+            assert(frame:GetAttribute(1, 'type', 2) == 'numbers')
+            assert(frame:GetAttribute('a', 7, 'b') == 'number name')
+            for _, affix in ipairs({ true, false, {}, print }) do
+                assert(frame:GetAttribute(affix, 'plain', affix) == 'plain', type(affix))
+                assert(frame:GetAttribute(affix, 'plain', nil) == 'plain', type(affix))
+                assert(frame:GetAttribute(nil, 'plain', affix) == 'plain', type(affix))
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room 426: without a string or number as the name, the first argument is the name.
+#[test]
+fn get_attribute_without_a_middle_name_reads_the_first_argument() {
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            frame:SetAttribute('a', 'one name')
+            frame:SetAttribute('ab', 'joined')
+            frame:SetAttribute('5', 'number')
+            for _, name in ipairs({ true, false, {} }) do
+                assert(frame:GetAttribute('a', name, 'b') == 'one name', type(name))
+                assert(frame:GetAttribute(5, name, 'b') == 'number', type(name))
+            end
+            assert(frame:GetAttribute('a', nil, 'b') == 'one name')
+            assert(frame:GetAttribute('a', nil, nil) == 'one name')
+            for _, first in ipairs({ true, false, {} }) do
+                local ok, err = pcall(frame.GetAttribute, frame, first, nil, 'b')
+                assert(not ok and err == 'Arguments: ("name")\nNo Lua Taint', tostring(err))
+            end
+            debug.setstacktaint('AttributeFormProbe')
+            local ok, err = pcall(frame.GetAttribute, frame, nil, nil, nil)
+            debug.setstacktaint(nil)
+            assert(not ok and err == 'Arguments: ("name")\nLua Taint: AttributeFormProbe', tostring(err))
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn get_attribute_missing_name_and_ignored_arguments_report_stack_taint() {
     // clean-room 2026-12-20 item 21 follow-up

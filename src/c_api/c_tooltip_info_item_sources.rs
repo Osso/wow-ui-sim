@@ -13,7 +13,7 @@ use rilua::vm::state::LuaState;
 
 const QUEST_ITEM_USAGE: &str =
     "Usage: local data = C_TooltipInfo.GetQuestItem(type, itemIndex [, allowCollectionText])";
-const QUEST_LOG_ITEM_USAGE: &str = "Usage: local data = C_TooltipInfo.GetQuestLogItem(type, itemIndex [, questID [, allowCollectionText]])";
+const QUEST_LOG_ITEM_USAGE: &str = "Usage: local data = C_TooltipInfo.GetQuestLogItem(type, itemIndex [, questID, allowCollectionText])";
 
 pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
     let selector = String::from_stack(state, 1)?.to_ascii_lowercase();
