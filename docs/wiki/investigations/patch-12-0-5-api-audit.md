@@ -639,7 +639,7 @@ Regression coverage exists in:
 
 - `tests/admin_event_api.rs` — invalid unit-filter registration fallback.
 - `tests/protected_frame_enforcement.rs` — retail `SetForbidden` no-op behavior.
-- `tests/protected_attribute_enforcement.rs` — wildcard explicit-false lookup and repeated-false dispatch ordering.
+- `tests/protected_attribute_enforcement.rs` — wildcard explicit-false lookup and repeated-false dispatch: `GetAttribute` in the handler gives `false` (clean-room 431; the probe records `GetAttribute(name) or nil`, so it cannot tell `false` from nil).
 - `tests/frame_level.rs` — Raise/Lower and raised-frame-level ordering.
 - `src/iced_app/mouse_tests.rs` — GUI hover, `GetMouseFocus`/`GetMouseFoci`, and Raise/Lower focus ordering.
 - `tests/security_api.rs`, `tests/frame_table_iteration.rs`, `tests/globals_legacy.rs` — frame identity slot, surrogate dispatch, opaque identity userdata, duplicate named-frame freshness.

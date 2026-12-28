@@ -161,7 +161,7 @@ fn reload_factory_attribute_dispatch_preserves_arguments_returns_and_frame_isola
             assert(#log == 4)
             assert(log[1][1] == 1 and log[1][2] == 1 and log[1][3] == 73 and log[1][4] == 73)
             assert(log[2][1] == 2 and log[2][2] == 1 and log[2][3] == 'second')
-            assert(log[3][1] == 1 and log[3][2] == 2 and log[3][3] == false and log[3][4] == nil)
+            assert(log[3][1] == 1 and log[3][2] == 2 and log[3][3] == false and log[3][4] == false)
             assert(log[4][1] == 1 and log[4][2] == 3 and log[4][3] == nil and log[4][4] == nil)
         end
         "#,

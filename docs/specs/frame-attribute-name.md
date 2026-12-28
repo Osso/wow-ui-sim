@@ -11,7 +11,10 @@
 - [x] The one-name lookup accepts a string or number. An omitted or invalid name on a valid frame raises `Arguments: ("name")` followed by a literal newline and `No Lua Taint`, or `Lua Taint: <source>` when the call is tainted. There is no method prefix.
 - [ ] Names are compared without regard to ASCII case: two spellings are one attribute (VERIFIED on Retail, PTR, Forever and Mists, clean room 426). This applies to all readers and writers of the attribute map, also to those in Rust and to XML attributes (INFERRED for the native readers).
 - [ ] `OnAttributeChanged` gets the name of the current call in lower case (ASCII), always as a string. It runs for each write, also for an equal value and for nil. `SetAttributeNoHandler`, `ClearAttribute`, `ClearAttributes` and XML attributes do not run it (VERIFIED on Retail, PTR, Forever and Mists, clean room 430).
+- [ ] `SetAttribute` and `SetAttributeNoHandler` treat an absent value as nil. Stock code makes such calls (`Blizzard_ClassTrial.lua:187`). The value is stored before the handler runs, so `GetAttribute` in the handler gives the new value, also `false` (VERIFIED on the same clients, clean room 431).
+- [ ] A caller that may not change a protected frame gets no argument error: nothing is stored and no handler runs (VERIFIED, clean room 431).
 - [ ] `SetAttribute` and `SetAttributeNoHandler` convert a number as the name to text (`%.14g`). A missing, nil, boolean or table name raises `Arguments: ("name", value)` with the taint line of `GetAttribute`; nothing is stored and no handler runs (VERIFIED, clean room 430; for `SetAttributeNoHandler` INFERRED from the shared code).
+- [ ] `ClearAttribute` and `ExecuteAttribute` convert a number in the same way. For another type, `ClearAttribute` raises `bad argument #1 to 'ClearAttribute' (Usage: local cleared = self:ClearAttribute(attributeName))`, and `ExecuteAttribute` raises `Arguments: ("name" [, ...])` with the taint line (VERIFIED, clean room 431).
 
 ## How it works
 
@@ -25,15 +28,13 @@
 
 ## Tests asserting this spec
 
-- `tests/protected_attribute_enforcement.rs`: exact arity selection; prefix, name and suffix types; omitted and invalid names with and without taint; distinct numeric keys; two spellings of one name; the name that the handler gets; the error of a write with a bad name.
+- `tests/protected_attribute_enforcement.rs`: exact arity selection; prefix, name and suffix types; omitted and invalid names with and without taint; distinct numeric keys; two spellings of one name; the name that the handler gets; the errors for a bad name; an absent value; a refused write.
 - `tests/blizzard_calendar_loads.rs`, `tests/classic_calendar_panel.rs`: the original panel manager reads the `yOffset` of the calendar.
 - `tests/wowless_uiobjects.rs`: wildcard lookup with explicit nil prefix or suffix.
 
 ## Known gaps (current cycle)
 
 - [ ] Non-UTF-8 Lua strings pass the one-name type check, but the simulator cannot store them as attribute names. A lookup returns `nil` because the attribute map uses UTF-8 keys. Native round-trip behavior for these keys is **UNVERIFIED**.
-- [ ] The client also refuses a missing value, as in `SetAttribute("foo")`, with the error of a bad name (clean room 430, VERIFIED by static reading). The simulator reads it as nil. Stock code depends on such calls: `ClassTrialDialogMixin:OnLoad` makes one before it registers its events. The two sources disagree; the point is open.
-- [ ] `ClearAttribute` and `ExecuteAttribute` do not accept a number as the name. The native rule for these two is UNKNOWN.
 - [ ] The client cuts a joined name at about 255 bytes (VERIFIED on Retail, INFERRED on PTR, Forever and Mists, clean room 426). The simulator does not cut it.
 
 ## Out of scope

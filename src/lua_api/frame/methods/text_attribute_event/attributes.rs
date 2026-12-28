@@ -5,6 +5,7 @@ use crate::lua_api::frame::methods::methods_helpers::{
     can_change_attribute_for, can_change_protected_state_for, lockdown_covers_frame,
 };
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_secure_call;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
     frame_ref, val_to_string,
@@ -17,7 +18,7 @@ use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
 use crate::widget::attribute_key;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaError, LuaResult, Val};
 
 pub(super) fn get_attribute(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -77,50 +78,50 @@ fn attribute_lookup_keys(prefix: &str, name: &str, suffix: &str) -> Vec<String> 
 }
 
 const ATTRIBUTE_WRITE_USAGE: &str = "Arguments: (\"name\", value)";
+const ATTRIBUTE_EXECUTE_USAGE: &str = "Arguments: (\"name\" [, ...])";
+const ATTRIBUTE_CLEAR_USAGE: &str = "Usage: local cleared = self:ClearAttribute(attributeName)";
 
-/// The name for `SetAttribute` and `SetAttributeNoHandler` (clean-room 430). `None` for a string
-/// that is not UTF-8.
-fn written_attribute_name(state: &LuaState) -> LuaResult<Option<String>> {
+/// The first argument as an attribute name (clean-room 430, 431). `None` for a string that is not
+/// UTF-8.
+fn attribute_name_argument(
+    state: &LuaState,
+    bad_name: impl FnOnce(&LuaState) -> LuaError,
+) -> LuaResult<Option<String>> {
     let name = stack_val(state, 2);
     if !is_attribute_name(name) {
-        return Err(runtime_error_with_taint(state, ATTRIBUTE_WRITE_USAGE));
+        return Err(bad_name(state));
     }
     Ok(attribute_text(state, name))
 }
 
-pub(super) fn set_attribute(state: &mut LuaState) -> LuaResult<u32> {
+/// The frame and the name of a permitted write. A refused caller gets no argument error
+/// (clean-room 431).
+fn attribute_write_target(state: &mut LuaState) -> LuaResult<Option<(u64, String)>> {
     let id = frame_id_from_stack(state, 1)?;
-    let value = stack_val(state, 3);
-    let Some(name) = written_attribute_name(state)? else {
-        return Ok(0);
-    };
     if !can_change_attribute_for(state, id) {
-        return Ok(0);
+        return Ok(None);
     }
-    write_attribute(state, id, &name, value)
+    let name = attribute_name_argument(state, |state| {
+        runtime_error_with_taint(state, ATTRIBUTE_WRITE_USAGE)
+    })?;
+    Ok(name.map(|name| (id, name)))
 }
 
-/// The handler runs for each write, also for an equal value. It gets the name of this call in lower
-/// case, not the stored one (clean-room 430).
-fn write_attribute(state: &mut LuaState, id: u64, name: &str, value: Val) -> LuaResult<u32> {
-    let name_arg = create_string(state, &attribute_key(name));
-    let dispatch = |state: &mut LuaState| -> LuaResult<()> {
-        let frame = frame_ref(state, id)?;
-        let entry = get_script_entry(state, id, "OnAttributeChanged", ScriptBinding::Normal);
-        if let Some(entry) = entry {
-            dispatch_attribute_changed(state, &entry, frame, name_arg, value);
-        } else {
-            dispatch_direct_attribute_changed(state, frame, name_arg, value);
-        }
-        Ok(())
+/// An absent value is nil. The handler runs after the write, also for an equal value. It gets the
+/// name of this call in lower case, not the stored one (clean-room 430, 431).
+pub(super) fn set_attribute(state: &mut LuaState) -> LuaResult<u32> {
+    let value = stack_val(state, 3);
+    let Some((id, name)) = attribute_write_target(state)? else {
+        return Ok(0);
     };
-    if value == Val::Bool(false) {
-        store_simple_attribute(state, id, name, Val::Nil)?;
-        dispatch(state)?;
-    }
-    store_simple_attribute(state, id, name, value)?;
-    if value != Val::Bool(false) {
-        dispatch(state)?;
+    store_simple_attribute(state, id, &name, value)?;
+    let name = create_string(state, &attribute_key(&name));
+    let frame = frame_ref(state, id)?;
+    let entry = get_script_entry(state, id, "OnAttributeChanged", ScriptBinding::Normal);
+    if let Some(entry) = entry {
+        dispatch_attribute_changed(state, &entry, frame, name, value);
+    } else {
+        dispatch_direct_attribute_changed(state, frame, name, value);
     }
     Ok(0)
 }
@@ -186,27 +187,25 @@ fn dispatch_direct_attribute_changed(state: &mut LuaState, frame: Val, name: Val
 }
 
 pub(super) fn set_attribute_no_handler(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
     let value = stack_val(state, 3);
-    let Some(name) = written_attribute_name(state)? else {
-        return Ok(0);
-    };
-    if !can_change_attribute_for(state, id) {
-        return Ok(0);
+    if let Some((id, name)) = attribute_write_target(state)? {
+        store_simple_attribute(state, id, &name, value)?;
     }
-    store_simple_attribute(state, id, &name, value)?;
     Ok(0)
 }
 
 pub(super) fn clear_attribute(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let Some(name) = val_to_string(state, stack_val(state, 2)) else {
-        return Err(runtime_error("Arguments: (\"attributeName\")"));
-    };
+    let name =
+        attribute_name_argument(state, |state| usage_error(state, 2, ATTRIBUTE_CLEAR_USAGE))?;
     if !can_change_protected_state_for(state, id) {
         super::super::methods_helpers::emit_addon_action_blocked(state, id, "ClearAttribute");
         return Ok(0);
     }
+    let Some(name) = name else {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    };
     let existed = borrow_state(state)?
         .widgets
         .get(id)
@@ -260,8 +259,10 @@ fn execute_attribute_call(
     state: &mut LuaState,
 ) -> LuaResult<Result<ExecuteAttributeCall, &'static str>> {
     let id = frame_id_from_stack(state, 1)?;
-    let name_val = stack_val(state, 2);
-    let Some(name) = val_to_string(state, name_val) else {
+    let name = attribute_name_argument(state, |state| {
+        runtime_error_with_taint(state, ATTRIBUTE_EXECUTE_USAGE)
+    })?;
+    let Some(name) = name else {
         return Ok(Err("attribute-missing"));
     };
     let (attr, frame_is_protected) = {

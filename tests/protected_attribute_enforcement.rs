@@ -372,16 +372,26 @@ fn the_attribute_handler_gets_the_name_of_the_call_in_lower_case() {
             frame:SetAttribute(0.1, 3)
             frame:SetAttribute('Foo', nil)
             frame:SetAttributeNoHandler('Foo', 4)
+            frame:SetAttribute('Foo')
+            assert(frame:GetAttribute('foo') == nil, 'an absent value is nil')
+            frame:SetAttributeNoHandler('Foo', 4)
+            frame:SetAttributeNoHandler('Foo')
+            assert(frame:GetAttribute('foo') == nil, 'an absent value is nil without the handler')
             frame:SetAttributeNoHandler(6, 5)
             frame:ClearAttribute('FOO')
             frame:ClearAttributes()
             local names = table.concat(seen, ',')
-            assert(names == 'foo=1,foo=1,5=2,0.1=3,foo=nil', names)
+            assert(names == 'foo=1,foo=1,5=2,0.1=3,foo=nil,foo=nil', names)
 
             frame:SetAttribute(5, 'number')
             assert(frame:GetAttribute('5') == 'number')
             frame:SetAttributeNoHandler('5', 'text')
             assert(frame:GetAttribute(5) == 'text')
+            assert(frame:ClearAttribute(5) == true)
+            assert(frame:GetAttribute('5') == nil)
+            frame:SetAttribute('5', function(value) return value end)
+            local ok, result = frame:ExecuteAttribute(5, 'run')
+            assert(ok and result == 'run', tostring(result))
             "#,
         )
         .unwrap();
@@ -416,6 +426,68 @@ fn a_write_with_a_bad_attribute_name_is_an_error() {
         .unwrap();
 }
 
+/// Clean-room 431.
+#[test]
+fn clear_and_execute_refuse_a_bad_attribute_name() {
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            local usage = 'Usage: local cleared = self:ClearAttribute(attributeName)'
+            local ok, message = pcall(function() frame:ClearAttribute(nil) end)
+            local expected = "bad argument #1 to 'ClearAttribute' (" .. usage .. ')'
+            assert(not ok and message:find(expected, 1, true), tostring(message))
+            for _, name in ipairs({ true, false, {} }) do
+                ok, message = pcall(function() frame:ClearAttribute(name) end)
+                assert(not ok and message:find(expected, 1, true), tostring(message))
+            end
+
+            local prefix = 'Arguments: ("name" [, ...])\n'
+            local function check(taint)
+                for index = 1, 3 do
+                    ok, message = pcall(frame.ExecuteAttribute, frame, ({ false, {} })[index])
+                    assert(not ok and message == prefix .. taint, tostring(message))
+                end
+            end
+            check('No Lua Taint')
+            debug.setstacktaint('AttributeExecuteProbe')
+            check('Lua Taint: AttributeExecuteProbe')
+            debug.setstacktaint(nil)
+            "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room 431: the client tests the permission before the arguments.
+#[test]
+fn a_refused_attribute_write_has_no_argument_error() {
+    let env = env();
+    env.exec(
+        r#"
+        Protected = CreateFrame("Frame", "ProtectedBadNameWrite", UIParent)
+        AttributeCalls = 0
+        Protected:SetScript("OnAttributeChanged", function() AttributeCalls = AttributeCalls + 1 end)
+        A_Admin.SetInCombat(true)
+    "#,
+    )
+    .unwrap();
+    mark_frame_protected(&env, "ProtectedBadNameWrite");
+    env.exec(
+        r#"
+        debug.setstacktaint("evil-addon")
+        local first, firstError = pcall(Protected.SetAttribute, Protected, nil, 1)
+        local second, secondError = pcall(Protected.SetAttributeNoHandler, Protected, {}, 1)
+        Protected:SetAttribute("foo", 1)
+        debug.setstacktaint(nil)
+        A_Admin.SetInCombat(false)
+        assert(first, tostring(firstError))
+        assert(second, tostring(secondError))
+        assert(AttributeCalls == 0 and Protected:GetAttribute("foo") == nil)
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn unchanged_scalar_attribute_refires_on_attribute_changed() {
     let env = env();
@@ -429,7 +501,7 @@ fn unchanged_scalar_attribute_refires_on_attribute_changed() {
                 if name == "flag" then
                     falseCount = falseCount + 1
                     falseValues = falseValues and value == false
-                    falseVisibleDuringHandler = falseVisibleDuringHandler and self:GetAttribute("flag") == nil
+                    falseVisibleDuringHandler = falseVisibleDuringHandler and self:GetAttribute("flag") == false
                 end
             end)
             frame:SetAttribute("showgrid", 1)
