@@ -983,6 +983,9 @@ mod texture_filter_modes;
 #[path = "../tooltip_added_row_font.rs"]
 mod tooltip_added_row_font;
 
+#[path = "../tooltip_comparison_selection.rs"]
+mod tooltip_comparison_selection;
+
 #[path = "../tooltip_currency.rs"]
 mod tooltip_currency;
 
