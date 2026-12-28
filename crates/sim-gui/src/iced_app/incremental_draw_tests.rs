@@ -181,29 +181,40 @@ fn draw_all(app: &App) -> Drawn {
     drawn(app)
 }
 
-fn assert_same(incremental: &Drawn, complete: &Drawn, step: &str) {
+/// The first difference between the two draws, if there is one.
+fn difference(incremental: &Drawn, complete: &Drawn) -> Option<String> {
     for (stratum, (old, new)) in incremental.strata.iter().zip(&complete.strata).enumerate() {
-        let first = old.iter().zip(new).find(|(old, new)| old != new);
-        assert_eq!(first, None, "stratum {stratum} after {step}");
-        assert_eq!(old.len(), new.len(), "stratum {stratum} after {step}");
+        if let Some(first) = old.iter().zip(new).find(|(old, new)| old != new) {
+            return Some(format!("stratum {stratum}: {first:?}"));
+        }
+        if old.len() != new.len() {
+            return Some(format!(
+                "stratum {stratum}: {} lines, not {}",
+                old.len(),
+                new.len()
+            ));
+        }
     }
-    let moved = complete
+    let rects = &incremental.rects;
+    if let Some(moved) = complete
         .rects
         .iter()
-        .find(|(id, rect)| incremental.rects.get(id) != Some(rect));
-    assert_eq!(moved, None, "hit rectangle after {step}");
-    assert_eq!(
-        incremental.rects.len(),
-        complete.rects.len(),
-        "hit frames after {step}"
-    );
-    assert!(
-        incremental.cells == complete.cells,
-        "hit order after {step}"
-    );
+        .find(|(id, rect)| rects.get(id) != Some(rect))
+    {
+        return Some(format!("hit rectangle {moved:?}"));
+    }
+    if rects.len() != complete.rects.len() {
+        return Some(format!(
+            "{} hit frames, not {}",
+            rects.len(),
+            complete.rects.len()
+        ));
+    }
+    (incremental.cells != complete.cells).then(|| "hit order".to_string())
 }
 
-/// Each step must equal a complete rebuild, and the steps must change the picture.
+/// Each step starts from a complete draw and must equal a complete rebuild. The
+/// steps must change the picture. The message lists every step that differs.
 /// The clock stands still, so that two draws of one state have the same fades.
 fn assert_steps(app: &mut App, steps: &[&str]) {
     app.env
@@ -213,14 +224,18 @@ fn assert_steps(app: &mut App, steps: &[&str]) {
     draw_changes(app);
     let mut previous = draw_all(app);
     let mut changed = 0;
+    let mut differences = Vec::new();
     for step in steps {
         app.env.borrow().exec(step).expect(step);
         let incremental = draw_changes(app);
         let complete = draw_all(app);
-        assert_same(&incremental, &complete, step);
+        if let Some(found) = difference(&incremental, &complete) {
+            differences.push(format!("after {step}: {found}"));
+        }
         changed += usize::from(complete != previous);
         previous = complete;
     }
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
     assert!(
         changed > steps.len() / 2,
         "only {changed} steps changed the picture"
