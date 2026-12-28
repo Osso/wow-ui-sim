@@ -108,6 +108,9 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
     args.name = resolve_frame_name(state, args.name.take(), parent_id, parent_explicit)?;
     let fire_on_load = borrow_state(state)?.suppress_runtime_on_load_depth == 0;
     let frame_id = register_runtime_frame(state, &args, parent_id, parent_explicit)?;
+    if fire_on_load {
+        record_creation_site(state, frame_id)?;
+    }
     initialize_runtime_frame(
         state,
         frame_id,
@@ -123,6 +126,18 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
     )?;
     state.push(frame_val);
     Ok(1)
+}
+
+/// A frame made by Lua keeps the file and line of its caller (clean-room answer 29).
+/// The native record of XML frames and of template children is UNKNOWN.
+fn record_creation_site(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    let location = super::real::source_location::capture_source_location(state, None)?;
+    if location.is_some()
+        && let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(frame_id)
+    {
+        frame.source_location = location;
+    }
+    Ok(())
 }
 
 /// The frame after which `EnumerateFrames` goes on, or 0 for the first frame.

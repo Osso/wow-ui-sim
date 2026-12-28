@@ -1,6 +1,6 @@
 # Callstack height
 
-INFERRED (W16, Retail 70688 and Forever 70707): `GetCallstackHeight` counts both Lua and native frames but excludes the current native call. Global `GetSourceLocation()` reports `short_src:line` at stack level two.
+INFERRED (W16, Retail 70688 and Forever 70707): `GetCallstackHeight` counts both Lua and native frames but excludes the current native call. VERIFIED for both builds (clean-room answer 28): global `GetSourceLocation()` reports `<raw source>:<line>` of the direct caller, so the leading `@` of a file stays.
 
 ## What it must do
 
@@ -25,7 +25,7 @@ INFERRED (W16, Retail 70688 and Forever 70707): `GetCallstackHeight` counts both
 
 ## Known gaps (current cycle)
 
-- [x] VERIFIED (W16): `GetSourceLocation()` returns no values when the requested frame is absent. INFERRED: native frames produce `[C]:-1`. UNKNOWN: exact stack tail formatting and native handler wrapper depth.
+- [x] VERIFIED (W16): `GetSourceLocation()` returns no values when the requested frame is absent. VERIFIED: a native caller gives `=[C]:-1`. VERIFIED (answer 30): the height in a same-stack `Show` -> `OnShow` is 3 and in an idle `OnEvent` 1; the simulator probably gives more (INFERRED from the code, not measured), because its script dispatch adds bridge frames.
 
 ## Out of scope
 
