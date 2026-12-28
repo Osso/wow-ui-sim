@@ -1,6 +1,7 @@
 # WoW Forever API functions, documented or in the wowless 71427 table, without a
 # runtime function after full Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
+# or <name> # documented by Blizzard, not in the client (<answer>)
 AcceptQuest # not-yet: wowless 71427 only
 AcceptSpellConfirmationPrompt # not-yet: wowless 71427 only
 AcknowledgeAutoAcceptQuest # not-yet: wowless 71427 only
@@ -617,10 +618,10 @@ C_PhotoSharing.GetPhotoSharingAuthURL # not-yet
 C_PhotoSharing.SetScreenshotPreviewTexture # not-yet
 C_PhotoSharing.TakePhoto # not-yet
 C_PhotoSharing.UploadPhotoToService # not-yet
-C_PingSecure.ClearPendingPingInfo # not-yet: wowless 71427 only
-C_PingSecure.GetTargetWorldPing # not-yet: wowless 71427 only
-C_PingSecure.GetTargetWorldPingAndSend # not-yet: wowless 71427 only
-C_PingSecure.SendPing # not-yet: wowless 71427 only
+C_PingSecure.ClearPendingPingInfo # documented by Blizzard, not in the client (answer 434)
+C_PingSecure.GetTargetWorldPing # documented by Blizzard, not in the client (answer 434)
+C_PingSecure.GetTargetWorldPingAndSend # documented by Blizzard, not in the client (answer 434)
+C_PingSecure.SendPing # documented by Blizzard, not in the client (answer 434)
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_PvP.GetArenaOpponentSpec # not-yet

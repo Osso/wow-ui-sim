@@ -12,7 +12,9 @@ use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const SECURE_PUBLICATION_CSV: &str = "data/secure-publication/retail-12-1-5-70688.csv";
-const CATEGORIES: [&str; 2] = ["intentionally-unsupported", "not-yet"];
+const CATEGORIES: [&str; 3] = ["intentionally-unsupported", "not-yet", NOT_IN_CLIENT];
+/// A clean-room answer shows that the examined client does not have the name. Never register it.
+const NOT_IN_CLIENT: &str = "documented by Blizzard, not in the client";
 const WORKAROUND: &str = "not-yet: temporary Lua workaround";
 /// Reason text of a name that only the wowless table of the later Forever build 71427 has.
 /// The documentation of the pinned build 70707 does not prove it.
@@ -248,6 +250,9 @@ fn mislabelled(
         .filter(|(name, workaround)| {
             let label = allowlist.get(*name);
             label.is_some_and(|label| {
+                if label.starts_with(NOT_IN_CLIENT) {
+                    return false;
+                }
                 label.starts_with(WORKAROUND) != **workaround
                     || label.ends_with(WOWLESS_ONLY) != wowless_only.contains(*name)
             })
@@ -324,6 +329,11 @@ fn a_row_without_its_source_text_is_relabelled() {
         mislabelled(&gaps, &wowless_only, &swapped),
         ["Proven # not-yet", "Question # not-yet: wowless 71427 only"]
     );
+    let answered = rows(
+        "not-yet",
+        "documented by Blizzard, not in the client (answer 434)",
+    );
+    assert!(mislabelled(&gaps, &wowless_only, &answered).is_empty());
 }
 
 #[cfg(feature = "client-wowforever")]
