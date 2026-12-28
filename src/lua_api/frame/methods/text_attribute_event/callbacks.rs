@@ -519,15 +519,10 @@ fn dispatch_callbacks(state: &mut LuaState, callbacks: &[Val], args: &[Val]) {
 
 /// VERIFIED (clean-room 406): all callbacks of an event run after all its frame listeners.
 /// Simulator policy: the callbacks of frames run before the global callbacks.
-pub(crate) fn dispatch_event_callbacks(
-    state: &mut LuaState,
-    event: &str,
-    args: &[Val],
-) -> LuaResult<()> {
+pub(crate) fn dispatch_event_callbacks(state: &mut LuaState, event: &str, args: &[Val]) {
     dispatch_frame_event_callbacks(state, event, args);
     #[cfg(not(feature = "client-wrath"))]
-    crate::lua_api::globals::real::event_callbacks::dispatch_event_callbacks(state, event, args)?;
-    Ok(())
+    crate::lua_api::globals::real::event_callbacks::dispatch_event_callbacks(state, event, args);
 }
 
 /// The Lua stack keeps the entries, as in [`dispatch_callbacks`].

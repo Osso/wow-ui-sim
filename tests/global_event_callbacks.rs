@@ -562,3 +562,42 @@ fn global_event_callbacks_environments_are_isolated() {
     assert_eq!(first.eval::<i64>("return calls").unwrap(), 1);
     assert_eq!(second.eval::<i64>("return calls").unwrap(), 2);
 }
+
+fn assert_callback_error_reaches_the_handler(fire: fn(&WowLuaEnv, &str)) {
+    let env = WowLuaEnv::new().expect("create environment");
+    env.exec(
+        r#"
+        errors, stacks, calls = {}, {}, {}
+        seterrorhandler(function(message)
+            errors[#errors + 1] = message
+            stacks[#stacks + 1] = debugstack(1)
+        end)
+        local function failingCallback() error('callback failed', 0) end
+        assert(RegisterEventCallback('MINIMAP_PING', failingCallback))
+        assert(RegisterEventCallback('MINIMAP_PING', function() calls[#calls + 1] = 'global' end))
+        assert(RegisterUnitEventCallback('MINIMAP_PING', function() calls[#calls + 1] = 'unit' end,
+            'player'))
+        "#,
+    )
+    .unwrap();
+    fire(&env, "player");
+    env.exec(
+        r#"
+        assert(#errors == 1 and errors[1] == 'callback failed', tostring(errors[1]))
+        assert(stacks[1]:find('failingCallback', 1, true) or stacks[1]:find("'error'", 1, true),
+            stacks[1])
+        assert(table.concat(calls, ',') == 'global,unit', table.concat(calls, ','))
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn callback_error_of_a_rust_event_reaches_the_handler_and_the_next_callback_runs() {
+    assert_callback_error_reaches_the_handler(fire_unit_from_rust);
+}
+
+#[test]
+fn callback_error_of_a_lua_event_reaches_the_handler_and_the_next_callback_runs() {
+    assert_callback_error_reaches_the_handler(fire_unit_from_lua);
+}

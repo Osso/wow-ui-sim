@@ -334,7 +334,7 @@ impl WowLuaEnv {
             self.lua.borrow_mut().state_mut(),
             event,
             args,
-        )?;
+        );
         self.finish_rooted_event(event);
         #[cfg(feature = "client-wrath")]
         for follower in super::globals::real::wrath_globals::roster_events::followers(event) {

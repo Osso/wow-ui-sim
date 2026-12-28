@@ -150,7 +150,7 @@ fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) ->
     for widget_id in listeners {
         dispatch_named_event_handlers(state, widget_id, event_name, args)?;
     }
-    dispatch_event_callbacks(state, event_name, args)?;
+    dispatch_event_callbacks(state, event_name, args);
     #[cfg(feature = "client-wrath")]
     for follower in super::real::wrath_globals::roster_events::followers(event_name) {
         dispatch_event_clean(state, follower, &[])?;
