@@ -1180,3 +1180,6 @@ mod xml_handler_argument_names;
 
 #[path = "../xml_parse_tolerance.rs"]
 mod xml_parse_tolerance;
+
+#[path = "../xml_script_binding.rs"]
+mod xml_script_binding;
