@@ -675,12 +675,19 @@ For more information on this, and how to apply and follow the GNU AGPL, see
 <http://www.gnu.org/licenses/>.
 ```
 
-## Wowless: flags of the console variables
+## Wowless: client data
 
-- Files: `crates/sim-data-profile/data/cvar_info_{retail,ptr,wowforever}.rs`. Only builds for Retail,
-  PTR and Forever contain their values.
-- Source: https://github.com/wowless/wowless, commit `69a3654e08305de6fd5ce3533faf7e5597135109`,
-  `data/products/{wow,wowt,wow_classic_beta}/cvars.yaml`, converted by `tools/gen_cvar_info.py`.
+- Source: https://github.com/wowless/wowless, folder `data/products`, converted by the `tools/gen_*.py`
+  programs that the file headers name. Every client build contains some of these values.
+- Files under `crates/sim-data-profile/data/`: `cvar_info_*.rs`, `cvar_profile_*.rs`,
+  `widget_methods_*.rs`, `api_profile_*.rs`, `client_enums_classic.rs`.
+- Files under `crates/sim-event/src/`: `product_events.rs`, `valid_events.rs`.
+- Files under `src/`: `xml/warning_schema.rs`; in `lua_api/globals/`:
+  `strings/string_data/game_errors/*.rs`, `strings/string_data/game_enums.rs`,
+  `enum_data/constants_values.lua`, `enum_data/missing_enums.lua`.
+- Commits that the file headers name: `69a3654e08305de6fd5ce3533faf7e5597135109`,
+  `74352f0cca5771652346baf862081ec87ebbe129`, `3f355e4de3b285280555d8f2d140e9b508cf1c2c`,
+  `10b4a6c1b19c05ca0e0742b8d904038bcf001b67`. The other files name no commit.
 - License: MIT, also in `data/cvars-info/LICENSE.wowless`:
 
 ```text
