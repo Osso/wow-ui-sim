@@ -19,6 +19,7 @@ The render and frame-dump paths strip WoW markup from text with `strip_wow_marku
 - [ ] Without a true value (0 is true) as the second argument, copy the text as it is.
 - [ ] Return the number of bytes of the copied text, not of its characters. The text ends at the first zero byte (clean-room 429, **VERIFIED** on the same clients).
 - [ ] A number as the text is converted. Any other type and a missing text are an argument error with the usage text; nothing is copied (clean-room 429, **VERIFIED**).
+- [ ] A tainted caller is refused before the argument check: no values, no copy, and a blocked-function report (clean-room 429, **VERIFIED**). The wrapper of [protected globals](protected-globals.md) does this, also for a call through `securecall`.
 - [ ] A `|cnNAME:` with an unknown name is removed, and `|C`, `|N` and `|R` read as small letters. **INFERRED**.
 
 ## How it works
@@ -40,7 +41,7 @@ The render and frame-dump paths strip WoW markup from text with `strip_wow_marku
 ## Known gaps (current cycle)
 
 - [ ] Verify the named-color cases on both producer versions.
-- [ ] The client refuses a call of `CopyToClipboard` by a tainted caller: no values, no copy, and a blocked-function report (clean-room 429, **VERIFIED**). The simulator copies the text.
+- [ ] The refused call of a tainted caller sends `ADDON_ACTION_FORBIDDEN` on all clients. Clean-room 429 does not name the event; for `SetForbidden` it is `ADDON_ACTION_BLOCKED` on Mists.
 - [ ] Bytes that are not UTF-8 are replaced in the copied text, so the byte count can differ from the client.
 
 ## Out of scope

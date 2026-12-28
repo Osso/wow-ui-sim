@@ -116,6 +116,59 @@ fn copy_to_clipboard_returns_the_bytes_of_the_copied_text() {
         .unwrap();
 }
 
+/// Clean-room 429. The refusal comes before the argument check.
+#[test]
+fn copy_to_clipboard_refuses_a_tainted_caller() {
+    let env = env();
+    env.exec(
+        r##"
+        ClipboardReports = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+        listener:RegisterEvent("ADDON_ACTION_BLOCKED")
+        listener:SetScript("OnEvent", function(_, event, addon, name)
+            table.insert(ClipboardReports, event .. "|" .. addon .. "|" .. name)
+        end)
+        CopyToClipboard("secure")
+        assert(#ClipboardReports == 0, "a secure call has no report")
+
+        local results = {}
+        local function count(...) results[#results + 1] = select("#", ...) end
+        local function addon()
+            count(CopyToClipboard("addon"))
+            count(CopyToClipboard())
+            count(securecall(CopyToClipboard, "addon"))
+        end
+        debug.setobjecttaint(addon, "ClipboardProbe")
+        addon()
+        assert(table.concat(results, ",") == "0,0,0", table.concat(results, ","))
+        assert(#ClipboardReports == 3, table.concat(ClipboardReports, ";"))
+        for _, report in ipairs(ClipboardReports) do
+            assert(report:find("|ClipboardProbe|CopyToClipboard()", 1, true), report)
+        end
+        "##,
+    )
+    .unwrap();
+    // The event of the Classic clients is not known for this function.
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    env.exec(
+        r##"
+        for _, report in ipairs(ClipboardReports) do
+            assert(report:find("ADDON_ACTION_FORBIDDEN|", 1, true) == 1, report)
+        end
+        "##,
+    )
+    .unwrap();
+    assert_eq!(
+        env.state().borrow().clipboard.last_text.as_deref(),
+        Some("secure")
+    );
+}
+
 #[test]
 fn copy_to_clipboard_refuses_a_text_of_another_type() {
     let env = env();
