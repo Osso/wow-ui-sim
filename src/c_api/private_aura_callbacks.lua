@@ -40,7 +40,7 @@ function A_Admin.TriggerPrivateAuraUpdate(unitToken, _privateSource, updateInfo)
     return fired
 end
 
-if modern then
+if remove then
     function C_UnitAurasPrivate.RemovePrivateAuraUpdateCallback(unitToken, callback)
         local key = tostring(unitToken or "")
         local callbacks = callbacksByUnit[key]
@@ -50,7 +50,9 @@ if modern then
         end
         if #callbacks == 0 then callbacksByUnit[key] = nil end
     end
+end
 
+if boss_message then
     function C_UnitAurasPrivate.SetPrivateRaidBossMessageCallback(callback)
         raidBossCallback = callback
     end
