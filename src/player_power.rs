@@ -6,6 +6,10 @@ use crate::lua_api::state::PlayerState;
 /// The number of the physical school in `GetSpellBonusDamage(school)`.
 const PHYSICAL_SCHOOL: u32 = 1;
 
+/// Defense types of a spell.
+pub const MELEE: u32 = 2;
+pub const RANGED: u32 = 3;
+
 /// The value of `GetSpellBonusDamage(school)`. Intellect is the only source of spell power in the
 /// simulator. VERIFIED (answer 360, a): the client reads the field of the physical school too. The
 /// server sets that field; 0 is the default of the simulator.
@@ -35,6 +39,20 @@ pub fn attack_power(player: &PlayerState) -> f64 {
     player.stats.strength + player.stats.agility + player.level as f64 * 10.0
 }
 
+/// The base attack power of `$ap` and `$rap`: without buffs and weapons (VERIFIED on Retail, PTR, Forever and Mists, answer
+/// 442, a6). INFERRED: it is the base value of `PlayerEffectiveAttackPower`, and `UnitAttackPower` has the same one.
+pub fn base_attack_power(player: &PlayerState, defense_type: u32) -> f64 {
+    #[cfg(feature = "explicit-stat-inputs")]
+    if let Some(power) = player.effective_attack_power {
+        return match defense_type {
+            RANGED => power.base_ranged,
+            _ => power.base,
+        };
+    }
+    let _ = defense_type;
+    unit_attack_power(player)
+}
+
 /// The hand whose melee attack power a spell uses.
 #[derive(Clone, Copy)]
 pub enum Hand {
@@ -46,8 +64,6 @@ pub enum Hand {
 /// `PlayerEffectiveAttackPower`; the defense type 2 has the melee value of the hand, 3 the ranged value
 /// and each other type the larger one. The client does not test for a weapon in the off hand.
 pub fn effective_attack_power(player: &PlayerState, defense_type: u32, hand: Hand) -> f64 {
-    const MELEE: u32 = 2;
-    const RANGED: u32 = 3;
     let (melee, ranged) = melee_and_ranged(player, hand);
     match defense_type {
         MELEE => melee,
@@ -62,7 +78,7 @@ pub fn unit_attack_power(player: &PlayerState) -> f64 {
 }
 
 /// A supplied value of the off hand already contains the half (VERIFIED, answer 361). Without supplied
-/// values the weapons add no attack power.
+/// values the weapons add no attack power, and the half is rounded (VERIFIED, answer 361, a3).
 fn melee_and_ranged(player: &PlayerState, hand: Hand) -> (f64, f64) {
     #[cfg(feature = "explicit-stat-inputs")]
     if let Some(power) = player.effective_attack_power {
@@ -75,7 +91,7 @@ fn melee_and_ranged(player: &PlayerState, hand: Hand) -> (f64, f64) {
     let power = unit_attack_power(player);
     match hand {
         Hand::Main => (power, power),
-        Hand::Off => (power * 0.5, power),
+        Hand::Off => ((power * 0.5).round(), power),
     }
 }
 
@@ -102,7 +118,11 @@ mod tests {
     fn the_off_hand_has_half_of_the_melee_attack_power() {
         let player = SimState::default().player;
         let unit = unit_attack_power(&player);
-        for (defense_type, main, off) in [(2, unit, unit / 2.0), (3, unit, unit), (0, unit, unit)] {
+        for (defense_type, main, off) in [
+            (2, unit, (unit / 2.0).round()),
+            (3, unit, unit),
+            (0, unit, unit),
+        ] {
             assert_eq!(
                 effective_attack_power(&player, defense_type, Hand::Main),
                 main

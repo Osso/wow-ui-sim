@@ -70,8 +70,8 @@ fn each_spell_of_a_book_has_a_text_or_a_reason() {
 #[test]
 fn the_number_of_the_left_out_spells_does_not_grow() {
     let expected = match generator_client() {
-        "retail" | "ptr" => 15,
-        "mists" => 5,
+        "retail" | "ptr" => 4,
+        "mists" => 3,
         "wowforever" => 9,
         "wrath" => 36,
         _ => 29,

@@ -251,6 +251,8 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
         Some('a' | 'A') => value.trunc().to_string(),
         Some('W' | 'f') => format!("{value:.1}"),
         Some('F') => format!("{value:.0}"),
+        // A value of the player: cut (VERIFIED on Retail, PTR, Forever and Mists, answer 442, a8).
+        None => value.trunc().to_string(),
         _ => format_tooltip_value(value),
     };
     Some(Part {

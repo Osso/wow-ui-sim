@@ -149,6 +149,17 @@ FUNCTIONS = {
 }
 
 
+def without_extra_bracket(expression):
+    """The text in front of a `)` that closes nothing. VERIFIED on Retail, PTR, Forever and Mists (answer 442, f1): the
+    client drops the rest without an error. ASSUMPTION on the other clients."""
+    depth = 0
+    for place, letter in enumerate(expression):
+        depth += {"(": 1, ")": -1}.get(letter, 0)
+        if depth < 0:
+            return expression[:place]
+    return expression
+
+
 def arithmetic(expression, precision=lambda value: value):
     """Evaluate the `${...}` arithmetic of a spell description. `precision` rounds each step."""
 

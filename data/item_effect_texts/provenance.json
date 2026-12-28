@@ -64,8 +64,6 @@
     "book spells left out": {
       "114192": "$R",
       "114203": "$R",
-      "121411": "${expression}",
-      "33076": "${expression}",
       "8024": "factor of an amount that depends on a level"
     },
     "build": "5.5.4.70268",
@@ -96,12 +94,12 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7793,
+    "spells": 7795,
     "spells left out": {
       "$R": 3,
       "$d": 4,
       "$w": 1,
-      "${expression}": 68,
+      "${expression}": 66,
       "empty": 333,
       "factor of an amount that depends on a level": 1,
       "no spell row": 514
@@ -109,24 +107,13 @@
   },
   "ptr": {
     "book spells left out": {
-      "114014": "${expression}",
       "137026": "empty",
-      "17364": "${expression}",
       "1804": "value of the player",
-      "185763": "${expression}",
-      "188499": "${expression}",
       "190427": "empty",
-      "194913": "${expression}",
-      "196770": "${expression}",
-      "197835": "${expression}",
-      "263642": "${expression}",
-      "315341": "${expression}",
-      "51462": "${expression}",
-      "52127": "value of the player",
-      "53595": "$s"
+      "52127": "value of the player"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 10423,
+    "effects of raw texts": 10311,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -174,20 +161,19 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25762,
+    "spells": 25810,
     "spells left out": {
       "$R": 8,
       "$V": 2,
       "$c": 131,
       "$e": 906,
       "$l plural": 1,
-      "$m": 40,
+      "$m": 41,
       "$p": 15,
-      "$s": 15,
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 241,
+      "${expression}": 207,
       "amount without a scaling class": 3,
       "empty": 1982,
       "no spell row": 826,
@@ -199,24 +185,13 @@
   },
   "retail": {
     "book spells left out": {
-      "114014": "${expression}",
       "137026": "empty",
-      "17364": "${expression}",
       "1804": "value of the player",
-      "185763": "${expression}",
-      "188499": "${expression}",
       "190427": "empty",
-      "194913": "${expression}",
-      "196770": "${expression}",
-      "197835": "${expression}",
-      "263642": "${expression}",
-      "315341": "${expression}",
-      "51462": "${expression}",
-      "52127": "value of the player",
-      "53595": "$s"
+      "52127": "value of the player"
     },
     "build": "12.1.5.70575",
-    "effects of raw texts": 10426,
+    "effects of raw texts": 10314,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -264,20 +239,19 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25545,
+    "spells": 25593,
     "spells left out": {
       "$R": 8,
       "$V": 2,
       "$c": 131,
       "$e": 906,
       "$l plural": 1,
-      "$m": 40,
+      "$m": 41,
       "$p": 15,
-      "$s": 15,
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 241,
+      "${expression}": 207,
       "amount without a scaling class": 3,
       "empty": 1982,
       "no spell row": 819,

@@ -41,14 +41,15 @@ CSV_FILES = {
 22,"Freezes for ${$m1+$SPN*0.5}, ${$clamp($m1,1,2)}."
 23,"Freezes for ${$m1+$SPN*0.5}."
 24,"Burns for ${$m1*$<half>}."
-25,"Burns for ${$m1*$?s1[$mhp][2]}."
-26,"Burns for ${$m1*$AP)}."
+25,"Burns for ${$m1*$?s1[$nohp][2]}."
+26,"Burns for ${$m1*($AP}."
 27,"Burns for ${$foo($m1,1)}."
 28,"Burns for ${$CLAMP($m1*-1,-5,30)} and ${$cond($gt($m1,7),$min(2,$m1),$floor(2.5))}."
 29,"Burns for ${$max($AP-2*$AGI,$STA*2)} at ${$floor($pl/2)}."
 90,"Gives ${$MHP*$rap+$sta-$INT-$STR}."
 91,"Gives ${10+$SPI}."
 92,"Gives ${$gte(2,2)+$lte(3,2)+$EQ(1,1.00005)}."
+93,"Gives ${$sw1+$61sw1}, $sw1, ${$ap+$oap+$OAP+$RAP+$mhp*$pctH} and ${($m1+2))*3} more."
 30,"Burns for ${$max($m1,1)*$<mastery>}$?a1[ and ${$max($m1,1)}][]."
 31,"Burns for $?a1[${$max($m1,1)*$<mastery>}][$m1]."
 32,"Calls $32s1 $32lImp:Imps;. $s1 $Ltarget:targets; $Lis:are; hit."
@@ -127,6 +128,7 @@ $half=$?s7[${1/2}.1][${1}]"
 36,0,0,0,1{",0" * 8},{1 << 29}{",0" * 8}
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1,EffectChainAmplitude
+93,0,0,3,0,7,0,0,0,0,0,0,0,0,0,0
 61,0,0,3,0,4,0,0,0,0,0,0,0,0,0
 60,0,0,6,70,5,0,0,0,0,0,0,2000,0,0
 1,0,0,3,0,2,0,0,0,0,0,0,0,0,0
@@ -352,6 +354,32 @@ class TokenTest(unittest.TestCase):
             text = effect_text(cache)
             self.assertEqual(text.certain_text(90)[0], "Gives ${$MHP*$rap+$sta-$INT-$STR}.")
             self.assertEqual(text.certain_text(92)[0], "Gives 2.")
+
+    def test_the_tokens_and_the_extra_bracket_of_answer_442_are_known(self):
+        """`$sw1` is `$s1`, and the text behind the `)` that closes nothing has no effect."""
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(
+                effect_text(cache).certain_text(93)[0],
+                "Gives 11, 7, ${$ap+$oap+$OAP+$RAP+$mhp*$pctH} and 9 more.",
+            )
+
+    def test_a_definition_ends_at_its_first_bracket(self):
+        """Answer 442, e: `%` and `--2H, DW` have no effect. The decimals are in the text of `$<name>`, not in the
+        number in another `${...}`."""
+        with tempfile.TemporaryDirectory() as cache:
+            variables = effect_text(cache).variables
+        variables.texts[1] = (
+            "$CAP=$?s1[${$AP*0.98}][${$OAP*2}]--2H, DW\n$chance=${$m1/3}.1%\n$imp=$?s2[${100}][{${0}]\n"
+            "$one=$?s3[${1.5}.1][${2}]"
+        )
+        for text, expanded in (
+            ("$<CAP>", "${$#?s1[($AP*0.98)][($OAP*2)]}"),
+            ("$<chance>%", "${($m1/3)}.1%"),
+            ("${$<chance>*2}", "${($m1/3)*2}"),
+            ("$<imp>", "${$#?s2[(100)][(0)]}"),
+            ("$<one>", "$#?s3[${(1.5)}.1][${(2)}]"),
+        ):
+            self.assertEqual(variables.expand(1, text, mark_conditions), expanded)
 
     def test_the_spirit_is_known_on_forever_only(self):
         for client, result in (("retail", ("", "spirit of the player")),

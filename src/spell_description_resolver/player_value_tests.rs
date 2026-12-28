@@ -1,4 +1,4 @@
-//! Values of the player in `${...}`. INFERRED: `$rap` and `$sta` are `$RAP` and `$STA`.
+//! Values of the player in `${...}` (answer 442).
 
 use super::*;
 
@@ -14,18 +14,25 @@ fn player(level: i32) -> SimState {
 }
 
 #[test]
-fn a_name_in_lower_case_is_the_same_value() {
+fn both_names_of_an_attribute_have_the_same_value_without_buffs() {
     let sim = player(10);
     for (text, shown) in [
         ("${$rap}", "300"),
         ("${$RAP}", "300"),
         ("${$sta*2}", "400"),
         ("${$STA*2}", "400"),
+        ("${$str+$agi+$int-$INT}", "200"),
+        ("${$mhp-$MHP}", "0"),
+        ("${$oap-$OAP}", "0"),
+        // INFERRED.
+        ("${$pctH*100}", "100"),
     ] {
         assert_eq!(resolve_text(&sim, 0, text), shown, "{text}");
     }
     let has_value = |token| parse_special_value_token(&Reader::new(&sim), token).is_some();
-    assert!(!has_value("rapid") && !has_value("stacks"));
+    for token in ["rapid", "stacks", "Ap", "Rap", "APs", "pctHeal"] {
+        assert!(!has_value(token), "{token}");
+    }
 }
 
 #[cfg(feature = "client-wrath")]
@@ -107,4 +114,84 @@ fn ice_barrier_reads_the_maximum_health() {
     let text = resolve_spell_description(&sim, 11426);
     let part = format!("absorbing {:.0} damage", 350.0 * bonus);
     assert!(text.contains(&part), "{text}");
+}
+
+/// A player whose host supplies the values of `PlayerEffectiveAttackPower`.
+#[cfg(feature = "explicit-stat-inputs")]
+fn player_with_attack_power() -> SimState {
+    let mut sim = player(80);
+    sim.player.equipped_items.clear();
+    sim.player.effective_attack_power = Some(crate::lua_api::state::EffectiveAttackPower {
+        main_hand: 1000.0,
+        off_hand: 700.0,
+        ranged: 900.0,
+        base: 401.0,
+        base_ranged: 300.0,
+    });
+    sim
+}
+
+#[cfg(feature = "explicit-stat-inputs")]
+#[test]
+fn an_attack_power_in_lower_case_is_the_base_value() {
+    let sim = player_with_attack_power();
+    for (text, shown) in [
+        ("${$AP} ${$OAP} ${$RAP}", "1000 700 900"),
+        ("${$ap} ${$oap}.1 ${$rap}", "401 200.5 300"),
+        ("$AP $OAP $RAP $ap $oap $rap", "1000 700 900 401 200 300"),
+    ] {
+        assert_eq!(resolve_text(&sim, 0, text), shown, "{text}");
+    }
+}
+
+/// `$199552sw2` is `$199552s2`, and the definition `$CAP=...--2H, DW` ends at its `}`.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn retail_spells_read_the_attack_power_of_both_hands() {
+    let mut sim = player_with_attack_power();
+    let part_of = |sim: &SimState, id, part: &str| {
+        let text = resolve_spell_description(sim, id);
+        assert!(text.contains(part), "{id}: {text}");
+    };
+    // 3 * 0.2475 + 0.742.
+    part_of(&sim, 188_499, "nearby enemies for 1484 Physical damage");
+    // 3.52324 for each hand.
+    part_of(&sim, 17364, "a total of 5989 Physical damage");
+    // 0.751 less 2.5%, by 2/3 of the attack power of both hands.
+    part_of(&sim, 315_341, "1 point : 830 damage");
+    // `$chance=${$m1/100}.1%`: one decimal, and one `%`.
+    part_of(&sim, 51462, "has a 2.0% chance");
+    // Without a weapon in the off hand 0.98, else 2/3 of both hands: 0.237838.
+    part_of(&sim, 114_014, "for 233 Physical damage");
+    // An item without a row counts as a weapon.
+    sim.player
+        .equipped_items
+        .insert(17, crate::lua_api::state::EquippedItem::new(u32::MAX));
+    part_of(&sim, 114_014, "for 270 Physical damage");
+}
+
+/// The number between `before` and the next blank.
+#[cfg(feature = "client-mists")]
+fn number_behind(text: &str, before: &str) -> f64 {
+    let (_, rest) = text.split_once(before).expect(text);
+    rest.split(' ').next().unwrap().parse().expect(text)
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn mists_spells_with_an_extra_bracket_or_pct_h_have_an_amount() {
+    let shown = |strength, intellect, id, before| {
+        let mut sim = player(90);
+        sim.player.stats.strength = strength;
+        sim.player.stats.intellect = intellect;
+        number_behind(&resolve_spell_description(&sim, id), before)
+    };
+    let grows = |id, before, by: f64| {
+        let more = shown(10_100.0, 10_100.0, id, before) - shown(100.0, 100.0, id, before);
+        assert!((more - by).abs() < 2.0, "{id}: {more}");
+    };
+    // The attack power is 10000 more: `(($AP*0.1375)*$<mult>))`.
+    grows(121_411, "5 points: ", 1375.0);
+    // The spell power is 10000 more: `$SP*0.571*$pctH`.
+    grows(33076, "heals them for ", 5710.0);
 }

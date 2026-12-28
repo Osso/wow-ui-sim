@@ -27,7 +27,7 @@ import math
 import re
 from pathlib import Path
 
-from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows
+from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows, without_extra_bracket
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
     book_spells, client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts, unread_texts
@@ -66,6 +66,8 @@ RAW_COUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)([hnuiHNUI])(?![A-Za-z])")
 RAW_DURATION = re.compile(r"\$(?:[*/]\d+;)?(\d*)[dD](?![A-Za-z0])")
 # VERIFIED (answer 394, 5): `$h.1` has one decimal.
 DECIMALS = re.compile(r"\.(\d)")
+# VERIFIED on Retail, PTR, Forever and Mists (answer 442, d): `$sw2` is the value of `$s2`, without weapon damage.
+WEAPON_FLAG = re.compile(r"(\$(?:[*/]\d+;)?\d*s)w(?![A-Za-z])")
 AURA_AMOUNT = re.compile(r"\$(\d*)w(?=\d|\b)")
 # A token of another spell, `$12s1` or `$/10;12s1`.
 OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
@@ -81,9 +83,9 @@ WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
 ITEM_TOKEN = re.compile(r"\$(?:[mor]w[bs]|[MOR]W[BS])(?![A-Za-z0-9])")
 # The attack power, the spell power, the attributes, the maximum health, the level or a value of a weapon in `${...}`;
 # the resolver has the value.
-POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|RAP|rap|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|sta|STR|INT|SPI|MHP|pl|PL|{WEAPON})(?![A-Za-z0-9])"
+POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|[RO]?AP|[ro]?ap|SP(?:FR|FI|[HNSA])?|sp|AGI|agi|STA|sta|STR|str|INT|int|SPI|spi|MHP|mhp|pctH|pl|PL|{WEAPON})(?![A-Za-z0-9])"
 # The simulator has the spirit of the player on these clients only.
-SPIRIT = "$SPI"
+SPIRIT = re.compile(r"\$(?:SPI|spi)(?![A-Za-z0-9])")
 SPIRIT_CLIENTS = {"wowforever"}
 # A function in `${...}`, in a text of the client with a `$` and also in upper case.
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
@@ -395,6 +397,7 @@ class EffectText(SpellText):
         read_conditions = mark_conditions if self.has_conditions else last_branches
         text = read_conditions(text)
         text = self.with_known_spells(self.variables.expand(spell, text, read_conditions))
+        text = WEAPON_FLAG.sub(r"\1", text)
         self.depth += 1
         text = self.REFERENCE.sub(lambda m: self.other_text(spell, int(m[2]), m[1] == "aura"), text)
         self.depth -= 1
@@ -492,8 +495,8 @@ class EffectText(SpellText):
         """VERIFIED (answers 317, 319): in 32 bits. Below 1000 `${...}.2` has two decimals and
         `${...}` is a whole number; from 1000 the fraction is cut."""
         body = CLIENT_FUNCTION.sub(lambda m: m[1].lower(), match[1])
-        body = self.with_numbers(spell, body)
-        if SPIRIT in body and self.tables.client not in SPIRIT_CLIENTS:
+        body = self.with_numbers(spell, without_extra_bracket(body))
+        if SPIRIT.search(body) and self.tables.client not in SPIRIT_CLIENTS:
             self.doubts.add("spirit of the player")
         if LATER.search(body) or MARK in body:
             if not is_arithmetic(body):

@@ -5,8 +5,10 @@ use std::ops::Deref;
 
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::missing_surface::traits::learned_talent;
-use crate::lua_api::state::SimState;
-use crate::player_power::{best_spell_power, unit_attack_power};
+use crate::lua_api::state::{PlayerState, SimState};
+use crate::player_power::{
+    Hand, MELEE, RANGED, base_attack_power, best_spell_power, effective_attack_power,
+};
 use crate::spell_amounts::talent_points::{Change, change};
 use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
 use unread_tokens::Failures;
@@ -512,44 +514,57 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
     if let Some(value) = weapon_values::weapon_value(sim, token) {
         return Some(value);
     }
-    if let Some(value) = three_letter_value(sim, token) {
-        return Some((value, 3));
+    if let Some(value) = player_value(sim, token) {
+        return Some(value);
     }
     match token {
         value if value.starts_with("@versadmg") && !value.starts_with("@versadmgred") => {
             Some((sim.player.stats.versatility_pct() / 100.0, 9))
         }
-        value if value.starts_with("AP") || value.starts_with("ap") => {
-            Some((unit_attack_power(&sim.player), 2))
-        }
         value if value.starts_with("SP") || is_name(value, "sp") => {
             let school = spell_power_school(&value[2..]);
             Some((best_spell_power(&sim.player, school.0), 2 + school.1))
-        }
-        value if value.starts_with("pl") || value.starts_with("PL") => {
-            Some((sim.player.level as f64, 2))
         }
         _ => None,
     }
 }
 
-/// A value of the player whose name has three letters.
-fn three_letter_value(sim: &Reader, token: &str) -> Option<f64> {
-    let stats = &sim.player.stats;
-    match token {
-        value if value.starts_with("MHP") => Some(sim.player.health_max as f64),
-        value if value.starts_with("STR") => Some(stats.strength),
-        value if value.starts_with("INT") => Some(stats.intellect),
-        value if value.starts_with("AGI") => Some(stats.agility),
-        value if value.starts_with("STA") || is_name(value, "sta") => Some(stats.stamina),
+/// A value of the player with an exact name, and the length of the name. VERIFIED on Retail, PTR, Forever and Mists
+/// (answer 442, a to c), ASSUMPTION on the other clients. A name in lower case is the base value; an attribute has no
+/// buff part in the simulator, so both of its names have the same value.
+fn player_value(sim: &Reader, token: &str) -> Option<(f64, usize)> {
+    let length = token
+        .find(|letter: char| !letter.is_ascii_alphanumeric())
+        .unwrap_or(token.len());
+    let player = &sim.player;
+    let value = match &token[..length] {
+        "MHP" | "mhp" => player.health_max as f64,
+        "STR" | "str" => player.stats.strength,
+        "INT" | "int" => player.stats.intellect,
+        "AGI" | "agi" => player.stats.agility,
+        "STA" | "sta" => player.stats.stamina,
         // Gap: the other clients have no spirit of the player here.
         #[cfg(feature = "client-wowforever")]
-        value if value.starts_with("SPI") => Some(stats.spirit),
-        value if value.starts_with("RAP") || is_name(value, "rap") => {
-            Some(unit_attack_power(&sim.player))
-        }
-        _ => None,
-    }
+        "SPI" | "spi" => player.stats.spirit,
+        "PL" | "pl" => player.level as f64,
+        // INFERRED: a multiplier without a change. Which value of the player it is, is UNKNOWN.
+        "pctH" => 1.0,
+        name => named_attack_power(player, name)?,
+    };
+    Some((value, length))
+}
+
+/// The effective attack power in upper case and the base one in lower case (VERIFIED, answer 442, a6).
+fn named_attack_power(player: &PlayerState, name: &str) -> Option<f64> {
+    Some(match name {
+        "AP" => effective_attack_power(player, MELEE, Hand::Main),
+        "OAP" => effective_attack_power(player, MELEE, Hand::Off),
+        "RAP" => effective_attack_power(player, RANGED, Hand::Main),
+        "ap" => base_attack_power(player, MELEE),
+        "oap" => base_attack_power(player, MELEE) * 0.5,
+        "rap" => base_attack_power(player, RANGED),
+        _ => return None,
+    })
 }
 
 /// The name itself, such as `$sp`, but not another name with this start.
@@ -633,12 +648,13 @@ fn parse_number_prefix(text: &str) -> (Option<u32>, usize) {
     (text[..count].parse().ok(), count)
 }
 
-/// VERIFIED (answer 319): each number and each step has 32 bits.
+/// VERIFIED (answer 319): each number and each step has 32 bits. VERIFIED on Retail, PTR, Forever and Mists (answer 442,
+/// f), ASSUMPTION on the other clients: what is behind a complete term and is not an operator ends the expression, as the
+/// `)` in `2*3)`.
 fn evaluate_number_expression(expression: &str) -> Option<f64> {
     let tokens = tokenize_expression(expression)?;
     let mut parser = NumberExpressionParser { tokens, index: 0 };
-    let value = parser.parse_sum()?;
-    (parser.index == parser.tokens.len()).then_some(f64::from(value))
+    parser.parse_sum().map(f64::from)
 }
 
 #[derive(Clone, Copy)]
@@ -726,6 +742,7 @@ impl ExpressionFunction {
     }
 }
 
+/// The tokens up to the first character that no token has.
 fn tokenize_expression(expression: &str) -> Option<Vec<NumberToken>> {
     let mut tokens = Vec::new();
     let mut index = 0;
@@ -740,9 +757,11 @@ fn tokenize_expression(expression: &str) -> Option<Vec<NumberToken>> {
             index += 1;
         } else if ch.is_ascii_whitespace() {
             index += 1;
-        } else {
+        } else if ch.is_ascii_digit() || ch == '.' {
             let number = parse_number_token(expression, &mut index)?;
             tokens.push(NumberToken::Number(number));
+        } else {
+            break;
         }
     }
     Some(tokens)
@@ -1105,12 +1124,17 @@ mod tests {
             ("gte(2,2)+gte(1,2)", 1.0),
             ("lte(2,2)+LTE(3,2)", 1.0),
             ("eq(1,1.00005)+eq(1,1.001)", 1.0),
+            ("2*3)*4", 6.0),
+            ("2*(3+1) x+1", 8.0),
         ] {
             assert_eq!(
                 evaluate_number_expression(expression),
                 Some(value),
                 "{expression}"
             );
+        }
+        for wrong in ["2*", "(2 x)"] {
+            assert!(evaluate_number_expression(wrong).is_none(), "{wrong}");
         }
     }
 
@@ -1586,8 +1610,8 @@ mod tests {
             effect_amount(&Reader::new(sim), spell_id, 1, 's').expect("amount")
         };
         let mut sim = SimState::default();
-        let unit = unit_attack_power(&sim.player);
-        assert!((amount(&sim, 60103) - unit / 2.0 * 3.222_68).abs() < 0.01);
+        let unit = crate::player_power::unit_attack_power(&sim.player);
+        assert!((amount(&sim, 60103) - (unit / 2.0).round() * 3.222_68).abs() < 0.01);
         assert!((amount(&sim, 426593) - unit * 1.58).abs() < 0.01);
         sim.player.effective_attack_power = Some(EffectiveAttackPower {
             main_hand: 1_000.0,

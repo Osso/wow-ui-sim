@@ -2861,6 +2861,9 @@ Replaces Eviscerate.
 33063		Reduces the cooldown on your Demonic Circle: Teleport spell by 5 sec.
 33066		Improves the range of your Fire Blast spell by 5 yards.
 33067		Burns an Alliance cannon overlooking the Path of Glory.
+33076		Places a spell on the target that heals them for ${((((($#882m*1.7948)+($SP*0.571))*$pctH+$#?a37558[(100)][(0)])*(($#?a122098[(1.25)][(1)]*$#?(we47902&a81206)|(we47704&a81208)[(1.25)][(1)]*$#?a67201[(1.2)][(1)]*$#?a87336[(1.25)][(1)]))))} the next time they take damage. When the heal occurs, Prayer of Mending jumps to a party or raid member within 20 yards. Jumps up to ${$#?a55685[(4)][(5)]} times and lasts 30 sec after each jump.$#?s55685[ The first bounce will heal for an additional 60%.][]
+
+This spell can only be placed on one target at a time.
 33077		Increases the target's Agility by $#765s for 30 min.  This effect counts as a Battle Elixir.
 33078		Increases the target's Intellect by $#765s for 30 min.  This effect counts as a Battle Elixir.
 33079		Increases the target's Armor by $#883s for 30 min.  This effect counts as a Guardian Elixir.
@@ -6995,7 +6998,15 @@ Grievously wounds the target, reducing the effectiveness of any healing received
 100780		You Jab the target, dealing ${1.5*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($owb/2/$ows)])+($AP/14)-1))} to ${1.5*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($OWB/2/$ows)])+($AP/14)+1))} damage and generating 1 Chi.$#?a121278[
 
 Caster weapons deal increased damage.][]
-100784		Kick with a blast of Chi energy, dealing ${7.12*((1)*((1)*(1.0)*(((0.898882275))*(($mwb)/($MWS)*(1)+($owb/2/$ows))+($AP/14)-1)))} to ${7.12*((1)*((1)*(1.0)*(((0.898882275))*(($MWB)/($MWS)*(1)+($OWB/2/$ows))+($AP/14)+1)))} Physical damage. 
+100784		Kick with a blast of Chi energy, dealing ${7.12*($#?a139597[(2.5)][(1)]*($#?a137023[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($owb/2/$ows)])+($AP/14)-1)))} to ${7.12*($#?a139597[(2.5)][(1)]*($#?a137023[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($OWB/2/$ows)])+($AP/14)+1)))} Physical damage$#?s116645&a115070[ to your target and ${3.56*($#?a139597[(2.5)][(1)]*($#?a137023[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($owb/2/$ows)])+($AP/14)-1)))} to ${3.56*($#?a139597[(2.5)][(1)]*($#?a137023[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($OWB/2/$ows)])+($AP/14)+1)))} to up to 4 additional nearby targets][].$#?s128595[
+
+If behind the target, you deal an additional 20% damage over 4 sec. If in front of the target, you are instantly healed for 20% of the damage done.][] $#?s117967[
+
+Also causes you to gain Shuffle, increasing your parry chance by 20% and your Stagger amount by an additional 20% for 6 sec.][]$#?s116645[
+
+Also empowers you with Serpent's Zeal, causing you and your summoned Jade Serpent Statue to heal nearby injured targets equal to 25% of your auto-attack damage.
+
+Caster weapons deal increased damage.][]
 100787		Attack with the palm of your hand, dealing $#?a116645[${6*($#?a139597[(2.5)][(1)]*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($owb/2/$ows)])+($AP/14)-1)))} to ${6*($#?a139597[(2.5)][(1)]*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($OWB/2/$ows)])+($AP/14)+1)))}][${3*($#?a139597[(2.5)][(1)]*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($mwb)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($owb/2/$ows)])+($AP/14)-1)))} to ${3*($#?a139597[(2.5)][(1)]*($#?s120267[(0.85)][(1)]*$#?a103985[(1.1)][(1.0)]*($#?a115697[(1)][($#?a108561[(1)][(0.898882275)])]*(($MWB)/($MWS)*$#?a121278&!a115697&!a108561[(0.75)][$#?a121278[(0.5)][(1)]]+$#?!s124146[(0)][($OWB/2/$ows)])+($AP/14)+1)))}] damage.
 
 Also grants you Tiger Power, causing your attacks to ignore 30% of enemies' armor for 20 sec.$#?a121278[
@@ -7715,13 +7726,13 @@ You can Intervene to your war banner.
 114556		An unholy pact grants you the ability to fight on through damage that would kill mere mortals. When you would sustain fatal damage, you instead are wrapped in a Shroud of Purgatory, absorbing incoming healing equal to the amount of damage prevented, lasting 3 sec.
 
 If any healing absorption remains when Shroud of Purgatory expires, you die. Otherwise, you survive.  This effect may only occur every 3 min.
-114592		Every ${$#?s56242[((20.0+4))][(20.0)]} sec, you gain Demonic Calling, causing your Shadow Bolt, Soul Fire, and Touch of Chaos hits to summon a Wild Imp from the Twisting Nether. 
+114592		Every $#?s56242[24.00][20.00] sec, you gain Demonic Calling, causing your Shadow Bolt, Soul Fire, and Touch of Chaos hits to summon a Wild Imp from the Twisting Nether. 
 
 Each Wild Imp will cast 10 Firebolts before departing. Each Firebolt generates 5 Demonic Fury.
 114610		You hold the master's flame in your hands.
 114612		Healing herbs restore 3% health every 2 seconds for 10 sec to all grummles within 20 yards.
 114619		Intense herbs increase haste by 30% to all Burlap Trail sherpen within 20 yards for 30 sec seconds.
-114635		Heals ${(15.0+15.0*$#78m*.01*(cond(gt($pl,79),1,0)))}.2% of your health.
+114635		$#?s63304[Heals ${(10*(2.0+2.0*$#78m*.01*(cond(gt($pl,79),1,0))))}.2% of your health over until cancelled.][Heals ${(15.0+15.0*$#78m*.01*(cond(gt($pl,79),1,0)))}.2% of your health.]
 114664		An arcane charge, generated by Arcane Blast, Arcane Missiles, and Arcane Explosion, and consumed by Arcane Barrage and Evocation:
 
 $@spellicon30451  $@spellname30451
@@ -8085,6 +8096,12 @@ Affected targets have a 3% chance to have their melee attacks misfire and strike
 |Tinterface\icons\inv_relics_totemofrage.blp:24|t |cFFFFFFFFWeakened Blows|r 
 Demoralizes the target, reducing their physical damage dealt by 10% for 30 sec.
 121278		Allows 50% of your mana regeneration from Spirit to continue while you are in combat.
+121411		Finishing move that consumes combo points on any nearby target to slash at the flesh of all enemies within 8 yards, dealing Physical damage and causing victims to bleed and suffer an additional 240% of the initial damage over 12 sec:
+   1 point  : ${(($#1779m+$#1779M)/2)+(5.0*1)+(($AP*0.0275)*$#?s16511[((((100+$#78m))/100))][(1.00)])} damage
+   2 points: ${(($#1779m+$#1779M)/2)+(5.0*2)+(($AP*0.055)*$#?s16511[((((100+$#78m))/100))][(1.00)])} damage
+   3 points: ${(($#1779m+$#1779M)/2)+(5.0*3)+(($AP*0.0825)*$#?s16511[((((100+$#78m))/100))][(1.00)])} damage
+   4 points: ${(($#1779m+$#1779M)/2)+(5.0*4)+(($AP*0.11)*$#?s16511[((((100+$#78m))/100))][(1.00)])} damage
+   5 points: ${(($#1779m+$#1779M)/2)+(5.0*5)+(($AP*0.1375)*$#?s16511[((((100+$#78m))/100))][(1.00)])} damage
 121471		Draw upon the surrounding shadows to empower your weapons, causing your autoattacks to deal pure Shadow damage and your combo-point-generating abilities to generate an additional combo point when used.  Lasts $#?p123122&s79096[18][12] sec.
 121527		Strike the ancient amber chunk.
 121536		Place a feather at the target location. If allies walk through it, they gain 80% increased movement speed for 6 sec. 
