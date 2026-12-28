@@ -45,6 +45,43 @@ fn hit_grid_tracks_frame_moved_after_cache_build() {
     );
 }
 
+/// The holder has no point. One button stands on UIParent, one on the holder, which
+/// is computed at the origin of UIParent.
+const BUTTONS_UNDER_AN_UNPLACED_PARENT: &str = r#"
+    local holder = CreateFrame("Frame", "UnplacedHolder", UIParent)
+    holder:SetSize(50, 50)
+    local function button(name, target, x)
+        local frame = CreateFrame("Button", name, holder)
+        frame:SetSize(100, 100)
+        frame:SetPoint("TOPLEFT", target, "TOPLEFT", x, -100)
+        frame:EnableMouse(true)
+    end
+    button("PlacedButton", UIParent, 100)
+    button("UnplacedButton", holder, 300)
+"#;
+
+#[test]
+fn the_own_rect_of_a_frame_decides_whether_it_takes_the_mouse() {
+    let app = build_test_app(ScreenKind::Game);
+    let exec = |code: &str| app.env.borrow().exec(code).expect(code);
+    exec(BUTTONS_UNDER_AN_UNPLACED_PARENT);
+    rebuild_hittable_cache(&app);
+    let placed = Some(frame_id_by_name(&app, "PlacedButton"));
+    let unplaced = Some(frame_id_by_name(&app, "UnplacedButton"));
+    let (on_placed, on_unplaced) = (Point::new(150.0, 150.0), Point::new(350.0, 150.0));
+
+    assert_eq!(app.hit_test(on_placed), placed);
+    assert_ne!(app.hit_test(on_unplaced), unplaced);
+
+    exec("UnplacedHolder:SetPoint('TOPLEFT')");
+    assert_eq!(app.hit_test(on_placed), placed);
+    assert_eq!(app.hit_test(on_unplaced), unplaced);
+
+    exec("UnplacedHolder:ClearAllPoints()");
+    assert_eq!(app.hit_test(on_placed), placed);
+    assert_ne!(app.hit_test(on_unplaced), unplaced);
+}
+
 #[test]
 fn hit_grid_tracks_child_when_parent_moves_after_cache_build() {
     let app = build_test_app(ScreenKind::Game);

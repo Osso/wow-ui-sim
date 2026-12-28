@@ -12,6 +12,8 @@
 // Always-compiled: no iced/GPU dependencies
 pub mod frame_collect;
 pub mod layout;
+#[cfg(test)]
+mod layout_test_support;
 
 #[cfg(all(test, feature = "gui", unix))]
 mod exec_tests;

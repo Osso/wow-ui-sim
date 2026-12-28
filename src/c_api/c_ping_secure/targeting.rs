@@ -134,8 +134,9 @@ fn has_attribute(frame: &Frame, name: &str) -> bool {
         .any(|(key, value)| key.eq_ignore_ascii_case(name) && !matches!(value, AttributeValue::Nil))
 }
 
-/// The simulator's hit rectangle: the rendered rect minus scaled insets.
-/// INFERRED: half-open edges.
+/// The simulator's hit rectangle: the rendered rect minus scaled insets. A frame
+/// without a valid rect has none.
+/// INFERRED: the ping uses the validity rule of the mouse; half-open edges.
 fn hit_rect_contains(
     sim: &SimState,
     id: u64,
@@ -143,18 +144,17 @@ fn hit_rect_contains(
     (x, y): (f32, f32),
     layout: &mut LayoutCache,
 ) -> bool {
-    if !crate::layout::frame_has_render_layout(&sim.widgets, id) {
-        return false;
-    }
-    let rect = compute_frame_rect_cached(
+    let resolved = compute_frame_rect_cached(
         &sim.widgets,
         id,
         sim.screen_width,
         sim.screen_height,
         layout,
-    )
-    .rect;
-    let rect = apply_scroll_offsets(&sim.widgets, id, rect);
+    );
+    if !resolved.rect_valid {
+        return false;
+    }
+    let rect = apply_scroll_offsets(&sim.widgets, id, resolved.rect);
     let scale = frame.effective_scale;
     let (left, right, top, bottom) = frame.hit_rect_insets;
     let (x0, y0) = (rect.x + left * scale, rect.y + top * scale);

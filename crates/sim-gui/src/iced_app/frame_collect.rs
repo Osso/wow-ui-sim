@@ -116,11 +116,7 @@ fn hittable_frame_rect(
     id: u64,
 ) -> Option<wow_ui_sim::LayoutRect> {
     let frame = registry.get(id)?;
-    if !wow_ui_sim::layout::frame_has_render_layout(registry, id) {
-        return None;
-    }
-    let rect = frame.layout_rect?;
-
+    let rect = frame.placed_rect()?;
     is_frame_hittable(registry, id, frame).then_some(rect)
 }
 
@@ -192,6 +188,7 @@ fn registration_set_matches(
 mod tests {
     #[cfg(feature = "gui")]
     use super::collect_subtree_ids;
+    use crate::iced_app::layout_test_support::laid_out;
     use wow_ui_sim::widget::{AnchorPoint, Frame, WidgetRegistry, WidgetType};
 
     #[cfg(feature = "gui")]
@@ -224,8 +221,8 @@ mod tests {
     #[test]
     fn excluded_overlay_names_are_not_hittable() {
         let mut registry = WidgetRegistry::new();
-        let excluded_id = register_hittable_frame(&mut registry, "UIParent", 10);
-        let included_id = register_hittable_frame(&mut registry, "ClickableFrame", 20);
+        let excluded_id = register_hittable_frame(&mut registry, "UIParent");
+        let included_id = register_hittable_frame(&mut registry, "ClickableFrame");
         registry.get_mut(included_id).unwrap().parent_id = Some(excluded_id);
         registry.get_mut(included_id).unwrap().set_point(
             AnchorPoint::TopLeft,
@@ -236,6 +233,7 @@ mod tests {
         );
         registry.add_child(excluded_id, included_id);
 
+        let registry = laid_out(registry);
         let strata_buckets = vec![vec![excluded_id, included_id]];
         let collected = super::collect_hittable_frames(&registry, &strata_buckets);
         let collected_ids: Vec<u64> = collected
@@ -252,18 +250,13 @@ mod tests {
         let mut registry = WidgetRegistry::new();
         let mut parent = Frame::new(WidgetType::Frame, Some("UIParent".to_string()), None);
         parent.id = 1;
-        parent.layout_rect = Some(wow_ui_sim::LayoutRect {
-            x: 0.0,
-            y: 0.0,
-            width: 1600.0,
-            height: 1200.0,
-        });
         registry.register(parent);
 
-        let child = register_hittable_frame(&mut registry, "UnanchoredPanel", 0);
+        let child = register_hittable_frame(&mut registry, "UnanchoredPanel");
         registry.get_mut(child).unwrap().parent_id = Some(1);
         registry.add_child(1, child);
 
+        let registry = laid_out(registry);
         let strata_buckets = vec![vec![child]];
         let collected = super::collect_hittable_frames(&registry, &strata_buckets);
 
@@ -279,15 +272,9 @@ mod tests {
         let mut parent = Frame::new(WidgetType::Frame, Some("HiddenPanel".to_string()), None);
         parent.id = 1;
         parent.visible = false;
-        parent.layout_rect = Some(wow_ui_sim::LayoutRect {
-            x: 0.0,
-            y: 0.0,
-            width: 300.0,
-            height: 300.0,
-        });
         registry.register(parent);
 
-        let child = register_hittable_frame(&mut registry, "HiddenPanelChild", 20);
+        let child = register_hittable_frame(&mut registry, "HiddenPanelChild");
         let child_frame = registry.get_mut(child).unwrap();
         child_frame.parent_id = Some(1);
         child_frame.set_point(
@@ -299,6 +286,7 @@ mod tests {
         );
         registry.add_child(1, child);
 
+        let registry = laid_out(registry);
         let strata_buckets = vec![vec![child]];
         let collected = super::collect_hittable_frames(&registry, &strata_buckets);
 
@@ -313,7 +301,7 @@ mod tests {
         use wow_ui_sim::widget::FrameStrata;
 
         let mut registry = WidgetRegistry::new();
-        let root = register_hittable_frame(&mut registry, "UIParent", 0);
+        let root = register_hittable_frame(&mut registry, "UIParent");
         let low = register_ordered_hit_child(&mut registry, root, "LowGroup", FrameStrata::Low);
         registry.get_mut(low).unwrap().toplevel = true;
         let child = register_ordered_hit_child(&mut registry, low, "HighChild", FrameStrata::High);
@@ -323,6 +311,7 @@ mod tests {
         registry.get_mut(panel).unwrap().alpha = 0.0;
         registry.get_mut(panel).unwrap().effective_alpha = 0.0;
 
+        let registry = laid_out(registry);
         let buckets = vec![vec![root, low, child], vec![panel], vec![independent]];
         let collected = super::collect_hittable_frames(&registry, &buckets);
         let ids: Vec<_> = collected.hittable.iter().map(|entry| entry.0).collect();
@@ -346,9 +335,10 @@ mod tests {
         use wow_ui_sim::widget::FrameStrata;
 
         let mut registry = WidgetRegistry::new();
-        let root = register_hittable_frame(&mut registry, "UIParent", 0);
+        let root = register_hittable_frame(&mut registry, "UIParent");
         let panel = register_ordered_hit_child(&mut registry, root, "Panel", FrameStrata::Medium);
         register_ordered_hit_child(&mut registry, root, "NotInBuckets", FrameStrata::High);
+        let registry = laid_out(registry);
         let collected = super::collect_hittable_frames(&registry, &[vec![root, panel]]);
         let ids: Vec<_> = collected.hittable.iter().map(|entry| entry.0).collect();
         assert_eq!(ids, [panel]);
@@ -360,7 +350,7 @@ mod tests {
         name: &str,
         strata: wow_ui_sim::widget::FrameStrata,
     ) -> u64 {
-        let id = register_hittable_frame(registry, name, 0);
+        let id = register_hittable_frame(registry, name);
         let frame = registry.get_mut(id).unwrap();
         frame.parent_id = Some(parent);
         frame.frame_strata = strata;
@@ -375,15 +365,10 @@ mod tests {
         id
     }
 
-    fn register_hittable_frame(registry: &mut WidgetRegistry, name: &str, x: i32) -> u64 {
+    fn register_hittable_frame(registry: &mut WidgetRegistry, name: &str) -> u64 {
         let mut frame = Frame::new(WidgetType::Frame, Some(name.to_string()), None);
         frame.set_mouse_enabled(true);
-        frame.layout_rect = Some(wow_ui_sim::LayoutRect {
-            x: x as f32,
-            y: 0.0,
-            width: 20.0,
-            height: 20.0,
-        });
+        frame.set_size(20.0, 20.0);
         let id = frame.id;
         registry.register(frame);
         id

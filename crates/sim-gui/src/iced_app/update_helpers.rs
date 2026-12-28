@@ -99,16 +99,13 @@ fn hittable_rect(
     if !f.has_hit_grid_input() || !registry.is_ancestor_visible(id) {
         return None;
     }
-    if !wow_ui_sim::layout::frame_has_render_layout(registry, id) {
-        return None;
-    }
     if f.name
         .as_deref()
         .is_some_and(|n| super::frame_collect::HIT_TEST_EXCLUDED.contains(&n))
     {
         return None;
     }
-    super::hit_area::hit_grid_rect(registry, id, f.layout_rect?, offsets)
+    super::hit_area::hit_grid_rect(registry, id, f.placed_rect()?, offsets)
 }
 
 #[cfg(test)]

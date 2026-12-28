@@ -780,6 +780,12 @@ impl Frame {
         selection
     }
 
+    /// The stored rectangle when it is valid. A region without one is not drawn, takes
+    /// no mouse and clips everything below it away. An ancestor has no part in this.
+    pub fn placed_rect(&self) -> Option<crate::LayoutRect> {
+        self.layout_rect.filter(|_| self.laid_out_valid)
+    }
+
     /// Own shown state after roleset filtering; ancestors are not consulted.
     pub fn is_displayed(&self) -> bool {
         self.visible && !self.roleset_filtered

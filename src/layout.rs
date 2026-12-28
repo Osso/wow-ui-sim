@@ -19,7 +19,7 @@ use crate::LayoutRect;
 use crate::widget::{Anchor, AnchorPoint, WidgetRegistry, WidgetType};
 use layout_line::resolve_line_frame_rect;
 pub use layout_line::{line_anchor_targets, line_endpoint};
-pub use layout_render_eligibility::{frame_has_layout_anchor, frame_has_render_layout};
+pub use layout_render_eligibility::frame_has_layout_anchor;
 pub(crate) use layout_slider_thumb::has_sized_slider_thumb_binding;
 pub use layout_slider_thumb::resolved_slider_thumb_rect;
 

@@ -421,6 +421,17 @@ fn ping_manager_targets_pingable_ui_frames(env: &WowLuaEnv) {
         assert(target.uiTargetInfo.guid == UnitGUID('player'))
         Record('unit-frame', function() Manager:DeterminePingTargetAndSend(340, 340) end)
 
+        -- INFERRED: the own rect decides, as for the mouse. The holder has no point.
+        local holder = CreateFrame('Frame')
+        unitFrame:SetParent(holder)
+        assert(Manager:DeterminePingTarget(340, 340).hasUITarget)
+        unitFrame:ClearAllPoints()
+        unitFrame:SetPoint('BOTTOMLEFT', holder, 'TOPLEFT', 300, 300 - WorldFrame:GetHeight())
+        local missed = Manager:DeterminePingTarget(340, 340)
+        assert(not (missed and missed.hasUITarget))
+        unitFrame:ClearAllPoints()
+        Place(unitFrame, 'DIALOG')
+
         local blocker = CreateFrame('Frame', 'PingBlockerFixture')
         blocker:SetToplevel(true)
         Place(blocker, 'FULLSCREEN_DIALOG')
