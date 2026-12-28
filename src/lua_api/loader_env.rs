@@ -207,9 +207,8 @@ impl<'a> LoaderEnv<'a> {
         } else {
             create_generated_args_table(state, args)?
         };
-        Ok(super::globals::loader_script_bindings::xml_chunk_arguments(
-            state, args,
-        ))
+        super::globals::loader_script_bindings::xml_chunk_arguments(state, args)
+            .map_err(|error| crate::Error::Other(error.to_string()))
     }
 
     pub fn exec_with_varargs(
