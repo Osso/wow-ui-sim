@@ -65,22 +65,20 @@ if debugstack == nil then
   end
 
   local function debugstack_line(info)
-    local source = debugstack_source(info)
+    local source = debugstack_source(info) .. ":"
     local currentline = tonumber(info and info.currentline) or -1
     if currentline > 0 then
-      source = source .. ":" .. currentline
-    else
-      source = source .. ":"
+      source = source .. currentline .. ":"
     end
 
     if info and type(info.name) == "string" and info.name ~= "" then
-      return source .. ": in function '" .. info.name .. "'"
+      return source .. " in function '" .. info.name .. "'"
     end
     if info and info.what == "main" then
-      return source .. ": in main chunk"
+      return source .. " in main chunk"
     end
     if info and type(info.linedefined) == "number" and info.linedefined > 0 then
-      return source .. ": in function <" .. debugstack_stack_source(info) .. ":" .. info.linedefined .. ">"
+      return source .. " in function <" .. debugstack_stack_source(info) .. ":" .. info.linedefined .. ">"
     end
     return source .. " ?"
   end
