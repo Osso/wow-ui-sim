@@ -515,7 +515,16 @@ fn test_c_tooltip_info_get_spell_by_id_resolves_hammer_of_justice_duration() {
         )
         .unwrap();
 
-    assert_eq!(description, "Stuns the target for 6.");
+    let seconds = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    )) {
+        6
+    } else {
+        3
+    };
+    assert_eq!(description, format!("Stuns the target for {seconds} sec."));
 }
 
 #[test]
