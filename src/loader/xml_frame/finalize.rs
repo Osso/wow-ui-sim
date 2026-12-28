@@ -49,7 +49,8 @@ fn create_children_and_finalize(
     seed_child_parent_arrays(env, frame, frame_id)?;
     create_node_content(env, frame, frame_id, name, subst_parent, timing)?;
     let anim_start = Instant::now();
-    apply_animation_groups(env, frame, frame_id, inherits)?;
+    // The template chain made the groups of the templates.
+    apply_animation_groups(env, frame, frame_id, "")?;
     timing.frame_anim_time += anim_start.elapsed();
     let public_name = if super::super::helpers::private_xml_children() {
         subst_parent
