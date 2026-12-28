@@ -3,7 +3,7 @@
 
 use super::test_support::*;
 use super::*;
-use iced::{Rectangle, Size};
+use iced::{Point, Rectangle, Size};
 use rustc_hash::FxHashMap;
 use wow_ui_sim::screen::ScreenKind;
 
@@ -112,6 +112,75 @@ const REGION_ORDER_STEPS: &[&str] = &[
     "OrderHigh:AddMaskTexture(OrderMask)",
     "OrderHigh:RemoveMaskTexture(OrderMask)",
 ];
+
+/// `Target` can lose its point. `Near` and its fill stand on it, `Other` with a root of
+/// its own, `Far` in another strata on a child of it. All keep their numbers: a frame
+/// without a point is computed at the corner of its parent, where the point puts it.
+const VALIDITY: &str = r#"
+    local function button(name, parent, target, x, ...)
+        local frame = CreateFrame("Button", name, parent)
+        frame:SetSize(40, 30)
+        frame:SetPoint("TOPLEFT", target, "TOPLEFT", x, 0)
+        frame:EnableMouse(true)
+        local fill = frame:CreateTexture()
+        fill:SetAllPoints()
+        fill:SetColorTexture(...)
+        return frame
+    end
+    Target = CreateFrame("Frame", nil, UIParent)
+    Target:SetSize(20, 20)
+    Target:SetPoint("TOPLEFT")
+    TargetChild = CreateFrame("Frame", nil, Target)
+    TargetChild:SetSize(10, 10)
+    TargetChild:SetPoint("TOPLEFT")
+    button("Near", UIParent, Target, 100, 1, 0, 0)
+    button("Other", nil, Target, 200, 0, 1, 0)
+    button("Far", UIParent, TargetChild, 300, 0, 0, 1)
+    Far:SetFrameStrata("HIGH")
+"#;
+
+const STANDING_ON_TARGET: [(&str, Point, [f32; 4]); 3] = [
+    ("Near", Point::new(120.0, 15.0), [1.0, 0.0, 0.0, 1.0]),
+    ("Other", Point::new(220.0, 15.0), [0.0, 1.0, 0.0, 1.0]),
+    ("Far", Point::new(320.0, 15.0), [0.0, 0.0, 1.0, 1.0]),
+];
+
+const LOSE: &str = "Target:ClearAllPoints()";
+const RETURN: &str = "Target:SetPoint('TOPLEFT')";
+
+/// Each way in which the loss or the return reaches the regions that stand on it.
+const VALIDITY_STEPS: &[&str] = &[
+    LOSE,
+    RETURN,
+    "Target:ClearAllPoints(); Target:GetRect()",
+    "Target:SetPoint('TOPLEFT'); Target:GetRect(); Near:GetRect()",
+    "Target:ClearAllPoints(); Near:GetRect(); Far:GetRect()",
+    "Target:SetPoint('TOPLEFT'); Far:GetRect()",
+    LOSE,
+    "Target:Hide(); Target:SetPoint('TOPLEFT')",
+    "Target:ClearAllPoints(); Target:Show()",
+    RETURN,
+];
+
+/// The clipping frame clips a region of its own, a child and the region of the child.
+/// They stand on UIParent, so only the clip changes.
+const VALIDITY_CLIP: &str = r#"
+    Target = CreateFrame("Frame", nil, UIParent)
+    Target:SetSize(400, 200)
+    Target:SetPoint("TOPLEFT")
+    Target:SetClipsChildren(true)
+    local own = Target:CreateTexture()
+    own:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 10, -10)
+    own:SetSize(30, 30)
+    own:SetColorTexture(0, 1, 0, 1)
+    local child = CreateFrame("Button", nil, Target)
+    child:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 60, -10)
+    child:SetSize(30, 30)
+    child:EnableMouse(true)
+    local fill = child:CreateTexture()
+    fill:SetAllPoints()
+    fill:SetColorTexture(0, 0, 1, 1)
+"#;
 
 const PANEL_STEPS: &[&str] = &[
     "ToggleCharacter('PaperDollFrame')",
@@ -271,4 +340,57 @@ fn incremental_draw_of_stock_panels_equals_a_complete_draw() {
     let mut app = build_test_app(ScreenKind::Game);
     load_blizzard_game_ui_for_mouse_test(&app);
     assert_steps(&mut app, PANEL_STEPS);
+}
+
+#[test]
+fn incremental_draw_of_a_lost_and_regained_place_equals_a_complete_draw() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env.borrow().exec(VALIDITY).expect("create the frames");
+    assert_steps(&mut app, VALIDITY_STEPS);
+}
+
+#[test]
+fn incremental_draw_under_a_clip_that_loses_its_place_equals_a_complete_draw() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(VALIDITY_CLIP)
+        .expect("create the frames");
+    assert_steps(&mut app, &[LOSE, RETURN, LOSE, RETURN]);
+}
+
+/// A complete draw does not lay out again, so this names what must be there.
+#[test]
+fn what_stands_on_a_frame_goes_and_returns_with_its_place() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env.borrow().exec(VALIDITY).expect("create the frames");
+    draw_changes(&mut app);
+    assert_drawn_and_hit(&app, true, "at first");
+    for step in VALIDITY_STEPS {
+        app.env.borrow().exec(step).expect(step);
+        draw_changes(&mut app);
+        assert_drawn_and_hit(&app, !step.contains("ClearAllPoints"), step);
+    }
+}
+
+fn draws_color(app: &App, color: [f32; 4]) -> bool {
+    let strata = app.cached_strata_quads.borrow();
+    let mut vertices = strata.iter().flatten().flat_map(|batch| &batch.vertices);
+    vertices.any(|vertex| vertex.color == color)
+}
+
+fn assert_drawn_and_hit(app: &App, expected: bool, step: &str) {
+    for (name, point, color) in STANDING_ON_TARGET {
+        let id = app
+            .env
+            .borrow()
+            .state()
+            .borrow()
+            .widgets
+            .get_id_by_name(name);
+        let is_drawn = draws_color(app, color);
+        assert_eq!(is_drawn, expected, "{name} drawn after {step}");
+        let is_hit = app.hit_test(point) == id;
+        assert_eq!(is_hit, expected, "{name} hit after {step}");
+    }
 }

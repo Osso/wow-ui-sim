@@ -5228,7 +5228,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | [[tooltip-alignment]] | NineSlice inner box vs outer bounds; 15px effective inset |
 | [[tooltip-layout-timing]] | Retail/PTR native sizing boundaries, rejected empty/ownerless Show, and first-title AppendText synchronization |
 | [[tooltip-double-shell]] | Fake bootstrap `NineSlice` plus Rust fallback shell caused duplicate tooltip chrome; Lua-owned shell still needs center fill |
-| [[unanchored-frame-render-leak]] | Unanchored frames have no valid WoW rect but were rendered at parent origin; render-list filtering now skips them and their descendants |
+| [[unanchored-frame-render-leak]] | Unanchored frames have no valid WoW rect but were rendered at parent origin; draw, mouse and clip now ask for the valid rect of the region itself |
 | [[glow-effects]] | Additive blending end-to-end; one gap: SetBorderBlendMode missing |
 | [[global-frame-index]] | Lazy `_G` lookup design; Phase 1 done, Phases 2-3 planned |
 | [[duplicate-named-region-binding]] | The first named region keeps the global; XML special textures use native setters |

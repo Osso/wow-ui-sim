@@ -23,7 +23,10 @@ fn hover_gradient_uses_parent_alpha_for_both_endpoints() {
         r#"
         local b = CreateFrame('Button', 'GradientHoverProbe', UIParent)
         b:SetAlpha(0.5)
+        b:SetSize(32, 32)
+        b:SetPoint('TOPLEFT')
         local t = b:CreateTexture('GradientHoverTexture')
+        t:SetAllPoints()
         t:SetColorTexture(1, 1, 1)
         t:SetGradient('HORIZONTAL', CreateColor(1, 0, 0, 0.2), CreateColor(0, 1, 0, 0.8))
         b.HighlightTexture = t
@@ -31,15 +34,9 @@ fn hover_gradient_uses_parent_alpha_for_both_endpoints() {
     )
     .unwrap();
     let mut state = env.state().borrow_mut();
-    let registry = &mut state.widgets;
+    state.ensure_layout_rects();
+    let registry = &state.widgets;
     let button = registry.get_id_by_name("GradientHoverProbe").unwrap();
-    let texture = registry.get_id_by_name("GradientHoverTexture").unwrap();
-    registry.get_mut_visual(texture).unwrap().layout_rect = Some(LayoutRect {
-        x: 0.0,
-        y: 0.0,
-        width: 32.0,
-        height: 32.0,
-    });
     let mut batch = QuadBatch::new();
     append_hover_child_highlight(&mut batch, registry, registry.get(button).unwrap());
     let alphas: Vec<_> = batch.vertices.iter().map(|v| v.color[3]).collect();

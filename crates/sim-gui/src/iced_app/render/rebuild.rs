@@ -79,7 +79,6 @@ impl<'a> RebuildStrataBatches<'a> {
         EmitStrataCached {
             bucket,
             dirty_ids: self.dirty_ids,
-            screen_size: (self.size.width / UI_SCALE, self.size.height / UI_SCALE),
             ctx: self.ctx,
         }
     }
@@ -99,7 +98,6 @@ struct StrataRenderContext<'a> {
 struct EmitStrataCached<'a> {
     bucket: &'a [u64],
     dirty_ids: Option<&'a FxHashSet<u64>>,
-    screen_size: (f32, f32),
     ctx: StrataRenderContext<'a>,
 }
 
@@ -275,7 +273,7 @@ fn emit_strata_cached(
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
     params: EmitStrataCached<'_>,
 ) -> EmitStats {
-    let render_list = build_render_list(params.bucket, params.ctx.registry, params.screen_size);
+    let render_list = build_render_list(params.bucket, params.ctx.registry);
     let statusbar_fills = collect_statusbar_fills(&render_list, params.ctx.registry);
     let mut stats = EmitStats {
         cached: 0,

@@ -1,3 +1,7 @@
+## [2026-12-28] fix | The own valid rect decides draw, mouse and clip
+
+A region under a parent without a point is drawn when its own targets are placed; a clipping frame without a valid rect leaves nothing (answer 445). See [unanchored frame render leak](investigations/unanchored-frame-render-leak.md).
+
 ## [2026-12-28] fix | Draw order of regions follows the last show
 
 A region that is shown again draws on top of its layer; a show of its frame restores the attach order. `SetTexture` no longer moves a region ([spec](../specs/region-draw-order.md)).

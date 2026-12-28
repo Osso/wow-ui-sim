@@ -6,13 +6,12 @@ Class-talent connector lines disappeared because two simulator contracts disagre
 
 `TalentEdgeArrowMixin:UpdatePosition()` guards line placement with `startButton:IsRectValid()` and `endButton:IsRectValid()` before calling `Line:SetStartPoint()` / `Line:SetEndPoint()`. The simulator's `IsRectValid()` only checked the rect-dirty flag, so dirty-but-resolvable buttons stayed invalid and Blizzard never assigned line endpoints.
 
-After that was fixed, the line widgets still needed render-list support. Blizzard edge frames are anchorless containers, and the `Line` children have no normal anchors; they are positioned by `line_start` / `line_end`. The render list now treats explicit line endpoints as renderable geometry and allows children anchored entirely to non-parent targets to render through anchorless geometry-carrier parents.
+After that was fixed, the line widgets still needed render-list support. Blizzard edge frames are anchorless containers, and the `Line` children have no normal anchors; they are positioned by `line_start` / `line_end`. The render list now asks only for a valid rect of the region itself, which a line has from its endpoints and a child from targets outside its parent.
 
 ## Fix
 
 - `IsRectValid()` now calls `resolve_rect_if_dirty()` before checking the dirty flag.
-- `strata_emit` recognizes `Line` widgets with explicit start/end target IDs as renderable.
-- `strata_emit` skips the ancestor rect requirement when a frame's geometry is independent of its parent, preserving the existing guard for ordinary children anchored to anchorless parents.
+- `strata_emit` draws a region with a valid rect of its own, under any parent ([[unanchored-frame-render-leak]]).
 
 ## Regression Coverage
 
@@ -31,4 +30,4 @@ After that was fixed, the line widgets still needed render-list support. Blizzar
 
 - [[class-talents-edge-frame-levels]] — adjacent edge rendering issue around frame-level ordering
 - [[class-talents-trait-loadout-state]] — class talent state and hero subtree visibility model
-- [[unanchored-frame-render-leak]] — why ordinary children of unanchored parents stay filtered
+- [[unanchored-frame-render-leak]] — why a region is drawn only with a valid rect of its own
