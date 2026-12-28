@@ -62,6 +62,20 @@ fn render_list_skips_regions_whose_anchors_end_at_an_unplaced_parent() {
 }
 
 #[test]
+fn render_list_skips_regions_anchored_only_to_each_other() {
+    let mut registry = WidgetRegistry::new();
+    let root_id = register_root(&mut registry);
+    let unplaced_id = register_unanchored_edge_parent(&mut registry, root_id);
+    let first = register_filling(&mut registry, WidgetType::Texture, unplaced_id, None);
+    let second = register_filling(&mut registry, WidgetType::Texture, unplaced_id, Some(first));
+    for anchor in &mut registry.get_mut(first).unwrap().anchors {
+        anchor.relative_to_id = Some(second as usize);
+    }
+
+    assert_eq!(drawn_ids(&registry, &[first, second]), [0; 0]);
+}
+
+#[test]
 fn render_list_keeps_a_line_only_between_placed_targets() {
     let mut registry = WidgetRegistry::new();
     let root_id = register_root(&mut registry);

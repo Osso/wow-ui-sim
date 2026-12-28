@@ -305,28 +305,30 @@ fn has_own_renderable_rect(
 /// Below an ancestor without a rect, the anchor targets decide: each target,
 /// the parent too, must be placed, and then what that target depends on. So a
 /// NineSlice on an inactive flyout is not drawn: its anchors end at the flyout.
+/// Targets that lead only to each other reach no placed parent chain.
 fn has_placed_targets(
     registry: &wow_ui_sim::widget::WidgetRegistry,
     frame: &wow_ui_sim::widget::Frame,
 ) -> bool {
     let mut targets = Vec::new();
-    if !add_anchor_targets(&mut targets, frame) {
-        return false;
-    }
+    add_anchor_targets(&mut targets, frame);
+    let mut reached_placed_chain = false;
     let mut next = 0;
     while let Some(&id) = targets.get(next) {
         next += 1;
         let Some(target) = registry.get(id) else {
             return false;
         };
-        let placed = has_own_renderable_rect(registry, target, id)
-            && (has_renderable_parent_chain(registry, target)
-                || add_anchor_targets(&mut targets, target));
-        if !placed {
+        if !has_own_renderable_rect(registry, target, id) {
+            return false;
+        }
+        if has_renderable_parent_chain(registry, target) {
+            reached_placed_chain = true;
+        } else if !add_anchor_targets(&mut targets, target) {
             return false;
         }
     }
-    true
+    reached_placed_chain
 }
 
 /// Add the anchor targets of `frame` that are not in the list yet. Returns
