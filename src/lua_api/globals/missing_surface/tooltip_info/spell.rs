@@ -494,7 +494,7 @@ fn effective_spell_id(state: &LuaState, spell_id: u32, dont_override: bool) -> u
         .unwrap_or(spell_id)
 }
 
-fn query_source(is_link: bool) -> SpellTooltipSource<'static> {
+fn query_source(is_link: bool) -> SpellTooltipSource {
     if is_link {
         SpellTooltipSource::Link
     } else {
