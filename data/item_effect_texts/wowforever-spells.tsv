@@ -455,7 +455,7 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 8122		The caster lets out a psychic scream, causing 2 enemies within 8 yards to flee for 8 sec.  Damage caused may interrupt the effect.
 8143		Summons a Tremor Totem with 5 health at the feet of the caster that shakes the ground around it, removing Fear, Charm and Sleep effects from party members within 30 yards.  Lasts 5 min.
 8176		Summons a guardian felhunter that will protect you for 10 min.
-8191		A burst of energy fills the caster, increasing his damage by 10 and armor by 150 for 15 sec.
+8191		A burst of energy fills the caster, increasing $ghis:her; damage by 10 and armor by 150 for 15 sec.
 8199		Teaches Stoneskin Totem (Rank 1).
 8200		Teaches Searing Totem (Rank 1).
 8201		Teaches Healing Stream Totem (Rank 1).
@@ -862,7 +862,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 15235		Decreases an enemy target's Armor by 200 for 2 min.
 15239		Inflicts ${383:517} fire damage to targets in a 3 yard radius.
 15276		Open locked bar door.
-15279		A crystal shield surrounds the friendly target, doing 12 damage to anyone who hits him.  Lasts 10 min.
+15279		A crystal shield surrounds the friendly target, doing 12 damage to anyone who hits $ghim:her;.  Lasts 10 min.
 15280		Reduces targets armor by 300 for 20 sec.
 15283		Stuns target for 8 sec.
 15303		Join the cover and 5 pages to create the Samophlange Manual.
@@ -1462,7 +1462,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 23151		Forms Benediction when combined with the Eye of Shadow and the Eye of Divinity.
 23152		Summon a Xorothian Dreadsteed within an empowered Circle of Dark Summoning.
 23157		Reduces the mana cost of your Arcane Shot by 15.
-23179		Infuses imbiber with a taint of shadow, making him friendly to the denizens of Jaedenar.  Lasts 20 minutes.
+23179		Infuses imbiber with a taint of shadow, making $ghim:her; friendly to the denizens of Jaedenar.  Lasts 20 minutes.
 23180		Release the imp near the Scholomance's alchemy lab.
 23192		Forms Rhok'delar, Longbow of the Ancient Keepers, when combined with Enchanted Black Dragon Sinew.
 23204		Plant the Divination Scryer in the heart of the Great Ossuary's basement.

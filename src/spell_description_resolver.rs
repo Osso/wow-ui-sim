@@ -914,12 +914,30 @@ mod tests {
     /// `EffectChainAmplitude` 5 gives `$F` (INFERRED on Wrath from answer 366).
     #[cfg(feature = "client-wrath")]
     #[test]
-    fn a_chain_amplitude_of_an_effect_for_the_heal() {
-        assert_eq!(
-            resolve_spell_description(&SimState::default(), 49998),
-            "A deadly attack that deals 75% weapon damage plus 84 and heals the Death Knight for 5% of his \
-             maximum health for each of his diseases on the target."
-        );
+    fn a_chain_amplitude_and_the_sex_of_the_player() {
+        let mut sim = SimState::default();
+        for (sex, his) in [(2, "his"), (3, "her")] {
+            sim.player.sex = sex;
+            assert_eq!(
+                resolve_spell_description(&sim, 49998),
+                format!(
+                    "A deadly attack that deals 75% weapon damage plus 84 and heals the Death Knight for 5% of \
+                     {his} maximum health for each of {his} diseases on the target."
+                )
+            );
+        }
+    }
+
+    /// `$ghim:her;` of 23179.
+    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+    #[test]
+    fn a_text_has_the_form_for_the_sex_of_the_player() {
+        let mut sim = SimState::default();
+        for (sex, form) in [(2, "making him friendly"), (3, "making her friendly")] {
+            sim.player.sex = sex;
+            let text = resolve_spell_description(&sim, 23179);
+            assert!(text.contains(form), "{text}");
+        }
     }
 
     /// `SpellMisc` and `SpellDuration` of each client. A spell without a row keeps no number, not a 0.

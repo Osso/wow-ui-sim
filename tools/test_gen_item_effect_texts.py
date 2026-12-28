@@ -543,6 +543,14 @@ class TokenTest(unittest.TestCase):
                 self.assertNotIn("always", str(rows))
                 self.assertIn("sp=0.5", str(rows) + str(text.level_amounts.__dict__))
 
+    def test_the_sex_of_the_player_stays_for_the_resolver(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.spells[1]["Description_lang"] = "Heals $Ghis:her; friend $gt(1,2)."
+            self.assertEqual(text.certain_text(1)[0], "")
+            text.spells[1]["Description_lang"] = "Heals $Ghis:her; friend."
+            self.assertEqual(text.certain_text(1)[0], "Heals $Ghis:her; friend.")
+
 
 class RowTest(unittest.TestCase):
     def test_a_text_keeps_its_line_breaks(self):

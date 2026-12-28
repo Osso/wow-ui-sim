@@ -85,8 +85,10 @@ FAILED = re.compile(rf"{UNKNOWN_NAME}|{UNDEFINED}")
 MAX_DEPTH = 50
 # The start of a condition that the resolver tests: see spell_conditions.py.
 TESTED = r"\$#\?[\w&|!()<>=.,]+"
+# `$ghis:her;`: the resolver knows the sex of the player.
+SEX = r"\$[gG][^:;$(]*:[^;$]*;"
 MARKED = re.compile(
-    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
+    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{SEX}|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
     rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
 )
 LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
@@ -371,7 +373,7 @@ class EffectText(SpellText):
         self.depth += 1
         text = self.REFERENCE.sub(lambda m: self.other_text(spell, int(m[2]), m[1] == "aura"), text)
         self.depth -= 1
-        return self.GENDER.sub(r"\1", self.read(spell, text, 0)[0])
+        return self.read(spell, text, 0)[0]
 
     def other_text(self, current, spell, is_aura):
         """`$@spelldesc12` or `$@spellaura12`. VERIFIED (answer 376): nothing for the current spell or for one that the

@@ -61,6 +61,7 @@ fn read_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Part
         });
     }
     plural_part(sim, spell_id, token, last)
+        .or_else(|| sex_part(sim, token))
         .or_else(|| bind_location_part(sim, token))
         .or_else(|| amount_part(sim, spell_id, token))
         .or_else(|| value_part(sim, spell_id, token))
@@ -164,6 +165,27 @@ fn plural_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Pa
         text: replace_values(sim, spell_id, form.trim()),
         number: None,
         length: token.len() - rest.len(),
+    })
+}
+
+/// `$ghis:her;`: the second form for a female player. INFERRED: a third form, as in `$ga:b:c;`, is not shown.
+fn sex_part(sim: &Reader, token: &str) -> Option<Part> {
+    const FEMALE: i32 = 3;
+    let (forms, _) = token.strip_prefix(['g', 'G'])?.split_once(';')?;
+    let (male, female) = forms.split_once(':')?;
+    // `$gt(...)` is a function.
+    if male.contains(['(', '$']) {
+        return None;
+    }
+    let form = if sim.player.sex == FEMALE {
+        female.split(':').next()?
+    } else {
+        male
+    };
+    Some(Part {
+        text: form.to_owned(),
+        number: None,
+        length: 1 + forms.len() + 1,
     })
 }
 

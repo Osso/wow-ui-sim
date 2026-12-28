@@ -423,7 +423,7 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 8122		The caster lets out a psychic scream, causing 2 enemies within 8 yards to flee for 8 sec.  Damage caused may interrupt the effect.
 8143		Summons a Tremor Totem with 5 health at the feet of the caster that shakes the ground around it, removing Fear, Charm and Sleep effects from party members within 30 yards.  Lasts 5 min.
 8176		Summons a guardian felhunter that will protect you for 1 |4hour:hrs;.
-8191		A burst of energy fills the caster, increasing his damage by 10 and armor by 150 for 15 sec.
+8191		A burst of energy fills the caster, increasing $ghis:her; damage by 10 and armor by 150 for 15 sec.
 8202		Allows the shaman to see elemental spirits.
 8212		Your size is increased and your Strength goes up by 8 to match your new size.  Lasts 20 min.  Battle Elixir.
 8213		Eat me.
@@ -927,7 +927,7 @@ Each strike has a chance of poisoning the enemy, causing ${$#63m+0.04*$AP} Natur
 15235		Decreases an enemy target's Armor by 200 for 2 min.
 15239		Inflicts ${383:517} fire damage to targets in a 3 yard radius.
 15276		Open locked bar door.
-15279		A crystal shield surrounds the friendly target, doing 12 damage to anyone who hits him.  Lasts 10 min.
+15279		A crystal shield surrounds the friendly target, doing 12 damage to anyone who hits $ghim:her;.  Lasts 10 min.
 15280		Reduces targets armor by 300 for 20 sec.
 15283		Stuns target for 8 sec.
 15303		Join the cover and 5 pages to create the Samophlange Manual.
@@ -1764,7 +1764,7 @@ Enchanting the item causes it to become soulbound.
 23152		Summon a Xorothian Dreadsteed within an empowered Circle of Dark Summoning.
 23157		Reduces the mana cost of your Arcane Shot by 15.
 23172		Increases the block value of your shield by 20.
-23179		Infuses imbiber with a taint of shadow, making him friendly to the denizens of Jaedenar.  Lasts 20 minutes.
+23179		Infuses imbiber with a taint of shadow, making $ghim:her; friendly to the denizens of Jaedenar.  Lasts 20 minutes.
 23180		Release the imp near the Scholomance's alchemy lab.
 23181		Increases the block value of your shield by 48.
 23192		Forms Rhok'delar, Longbow of the Ancient Keepers, when combined with Enchanted Black Dragon Sinew.
@@ -3737,7 +3737,7 @@ Only works inside Tempest Keep: The Eye, The Arcatraz, The Botanica, The Mechana
 42564		Fling an Ever-burning Torch up to 20 yards at a plague vat setting it ablaze.  Can only be used in Halgrind.
 42620		Permanently enchant a melee weapon to increase Agility by 20.  Requires a level 35 or higher item.
 42644		Slather the paste all over yourself and prepare to meet some sea creatures.
-42650		Summons an entire legion of Ghouls to fight for the Death Knight.  The Ghouls will swarm the area, taunting and fighting anything they can.  While channelling Army of the Dead, the Death Knight takes less damage equal to his Dodge plus Parry chance.
+42650		Summons an entire legion of Ghouls to fight for the Death Knight.  The Ghouls will swarm the area, taunting and fighting anything they can.  While channelling Army of the Dead, the Death Knight takes less damage equal to $Ghis:her; Dodge plus Parry chance.
 42667		A Flying Broom!  This can only be summoned in Outland or Northrend.
 42668		A Swift Flying Broom!  This is a very fast mount.  This mount can only be summoned in Outland or Northrend.
 42680		A magic broom!
@@ -4341,11 +4341,11 @@ Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal,
 48731		Place on the ground near Siege Engineer Quarterflash to activate.
 48739		Calls forth a Winterfin First Responder to fight at your side.  Using the horn will consume it.
 48741		Places a Wintergarde Mine bomb at the entrance to Wintergarde Mine.
-48743		Sacrifices an undead minion, healing the Death Knight for 40% of his maximum health.  This heal cannot be a critical.
+48743		Sacrifices an undead minion, healing the Death Knight for 40% of $Ghis:her; maximum health.  This heal cannot be a critical.
 48776		Increases mount speed by 10%.  Does not work for players above level 70.
 48777		Increases mount speed by 3%.  Does not work for players above level 70.
 48790		Throw into the magmawyrm resurrection chamber to cleanse the remaining black dragon bones.
-48792		The Death Knight freezes his blood to become immune to Stun effects and reduce all damage taken by $#?s58625[40][30]% plus additional damage reduction based on Defense for 12 sec.
+48792		The Death Knight freezes $Ghis:her; blood to become immune to Stun effects and reduce all damage taken by $#?s58625[40][30]% plus additional damage reduction based on Defense for 12 sec.
 48794		Attempt to catch a Northern Salmon. Can only be used while close to a School of Northen Salmon.
 48807		Converts 20 Runic Healing Potions into compact injectors.
 48810		Separates the soul from the body for a short time. Only usable at the Forgotten Shore.
@@ -4430,7 +4430,7 @@ Drinking mana potions inflicts Mana Sickness, draining all of your mana after 1 
 49859		Imprint the rune on a Stone Giant in Giants' Run to gain control of it.
 49890		Places the Hourglass of Eternity on the ground at the Bronze Dragonshrine.  Cannot be placed within 40 yards of another hourglass.
 49955		Increases spell power by 66.
-49998		A deadly attack that deals 75% weapon damage plus 84 and heals the Death Knight for 5% of his maximum health for each of his diseases on the target.
+49998		A deadly attack that deals 75% weapon damage plus 84 and heals the Death Knight for 5% of $Ghis:her; maximum health for each of $Ghis:her; diseases on the target.
 50002		Allows the wearer to breathe under water. Must be within vision range of the buoy floating in Daggercap Bay.
 50009		Increases your chance to be the center of attention.
 50019		Releases your trained rock falcon! May only be used at the Vrykul Hawk Roost.
@@ -4751,7 +4751,7 @@ Can only be attached to your own belt, and doing so causes the belt to become so
 54860		Increases the duration of your Rip ability by 4 sec.
 54863		Your Rake ability prevents targets from fleeing.
 54864		Your Swiftmend ability no longer consumes a Rejuvenation or Regrowth effect from the target.
-54865		Innervate now grants the caster 45% of his base mana pool over 10 sec in addition to the normal effects of Innervate.
+54865		Innervate now grants the caster 45% of $ghis:her; base mana pool over 10 sec in addition to the normal effects of Innervate.
 54866		Players resurrected by Rebirth are returned to life with 100% health.
 54867		Increases the healing of your Regrowth spell by 20% if your Regrowth effect is still active on the target.
 54868		While your Rejuvenation targets are below 50% health, you will heal them for an additional 50% health.

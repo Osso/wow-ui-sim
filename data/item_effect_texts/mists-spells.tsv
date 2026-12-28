@@ -467,7 +467,7 @@ Demoralizes the target, reducing their physical damage dealt by 10% for 30 sec.
 8122		The caster lets out a psychic scream, causing 5 enemies within 8 yards to $#?s55676[tremble in place][flee] for 8 sec.  Damage caused may interrupt the effect.
 8143		Summons an Earth Totem with $#?s63298[5% of the caster's][5] health at the feet of the caster that shakes the ground around it for 6 sec, removing Fear, Charm and Sleep effects from party and raid members within 30 yards.  This totem may be dropped even while the caster is afflicted with such effects.
 8176		Summons a guardian felhunter that will protect you for 1 |4hour:hrs;.
-8191		A burst of energy fills the caster, increasing his damage by $#168s and armor by $#169s for 15 sec.
+8191		A burst of energy fills the caster, increasing $ghis:her; damage by $#168s and armor by $#169s for 15 sec.
 8202		Allows the shaman to see elemental spirits.
 8212		You grow larger and your Strength is increased by $#170s to match your new size.  Lasts 20 min.  Battle Elixir.
 8213		Eat me.
@@ -853,7 +853,7 @@ While Adrenaline Rush is active, the global cooldown of Sinister Strike, Reveali
 15235		Decreases an enemy target's Armor by $#284s for 2 min.
 15239		Inflicts $#285s fire damage to targets in a 3 yard radius.
 15276		Open locked bar door.
-15279		A crystal shield surrounds the friendly target, doing $#286s damage to anyone who hits him.  Lasts 10 min.
+15279		A crystal shield surrounds the friendly target, doing $#286s damage to anyone who hits $ghim:her;.  Lasts 10 min.
 15280		Reduces targets armor by $#287s for 20 sec.
 15283		Stuns target for 8 sec.
 15303		Join the cover and 5 pages to create the Samophlange Manual.
@@ -1482,7 +1482,7 @@ Enchanting the item causes it to become soulbound.
 23151		Forms Benediction when combined with the Eye of Shadow and the Eye of Divinity.
 23152		Summon a Xorothian Dreadsteed within an empowered Circle of Dark Summoning.
 23157		Reduces the focus cost of your Arcane Shot by 2.
-23179		Infuses imbiber with a taint of shadow, making him friendly to the denizens of Jaedenar.  Lasts 20 minutes.
+23179		Infuses imbiber with a taint of shadow, making $ghim:her; friendly to the denizens of Jaedenar.  Lasts 20 minutes.
 23180		Release the imp near the Scholomance's alchemy lab.
 23192		Forms Rhok'delar, Longbow of the Ancient Keepers, when combined with Enchanted Black Dragon Sinew.
 23204		Plant the Divination Scryer in the heart of the Great Ossuary's basement.
@@ -2967,7 +2967,7 @@ Only works inside Tempest Keep: The Eye, The Arcatraz, The Botanica, The Mechana
 42564		Fling an Ever-burning Torch up to 20 yards at a plague vat setting it ablaze.  Can only be used in Halgrind.
 42620		Permanently enchant a melee weapon to increase Agility by $#683s.
 42644		Slather the paste all over yourself and prepare to meet some sea creatures.
-42650		Summons an entire legion of Ghouls to fight for the Death Knight for 40 sec. The Ghouls will swarm the area, taunting and fighting anything they can. While channeling Army of the Dead, the Death Knight takes less damage equal to his Dodge plus Parry chance.
+42650		Summons an entire legion of Ghouls to fight for the Death Knight for 40 sec. The Ghouls will swarm the area, taunting and fighting anything they can. While channeling Army of the Dead, the Death Knight takes less damage equal to $Ghis:her; Dodge plus Parry chance.
 42687		Attaches a chain to your weapon, reducing the duration of Disarm effects by 50% and increasing your Parry by $#949s. Does not stack with other similar effects.
 
 Attaching an adamantite weapon chain causes the item to become soulbound.
@@ -3425,11 +3425,11 @@ The amount healed is applied quickly at first, and slows down as the Wild Growth
 48731		Place on the ground near Siege Engineer Quarterflash to activate.
 48739		Calls forth a Winterfin First Responder to fight at your side.  Using the horn will consume it.
 48741		Places a Wintergarde Mine bomb at the entrance to Wintergarde Mine.
-48743		Drain vitality from an undead minion, healing the Death Knight for 50% of his maximum health and causing the minion to suffer damage equal to 50% of its maximum health.
+48743		Drain vitality from an undead minion, healing the Death Knight for 50% of $Ghis:her; maximum health and causing the minion to suffer damage equal to 50% of its maximum health.
 48776		Increases mount speed by 10%.  Does not work for players above level 70.
 48777		Increases mount speed by 3%.  Does not work for players above level 70.
 48790		Throw into the magmawyrm resurrection chamber to cleanse the remaining black dragon bones.
-48792		The Death Knight freezes his blood to become immune to Stun effects and reduce all damage taken by 20% for 12 sec.
+48792		The Death Knight freezes $Ghis:her; blood to become immune to Stun effects and reduce all damage taken by 20% for 12 sec.
 48794		Attempt to catch a Northern Salmon. Can only be used while close to a School of Northern Salmon.
 48807		Converts 20 Runic Healing Potions into compact injectors.
 48810		Separates the soul from the body for a short time. Only usable at the Forgotten Shore.
@@ -4585,7 +4585,7 @@ Can be used from Splintertree Post's guard towers.
 66050		Your mount will be more festive.
 66051		Your mount will be more festive.
 66052		Your mount will be more festive.
-66109		Absorbs 0 healing. This is a conditional: $#?(s56810|s25306|!((!a48165)|a66109))[something returned true, he didn't do anything with 100][$#?!a66109[something false else something true][something false else something false, did 10 mod damage to him]] and lasts 10 min.
+66109		Absorbs 0 healing. This is a conditional: $#?(s56810|s25306|!((!a48165)|a66109))[something returned true, $ghe:she; didn't do anything with 100][$#?!a66109[something false else something true][something false else something false, did 10 mod damage to $ghim:her;]] and lasts 10 min.
 
 funny = $#<funny> funnies
 maybe = $#<maybe> maybes
@@ -6520,9 +6520,9 @@ Your parry chance is increased by 100% while channeling.][]
 113949		Throw on the less motivated Hozen.
 113957		Use near the Bonfire in the Kunzen Village to prepare Mushan Tail Stew.
 114033		Place the Qu Mo Mask on a tainted jinyu to exorcise the Manifestation of Anger out of them.
-114050		The Shaman surrenders his physical form to the power of the elements, transforming into a being of raw elemental energy for 15 sec.
-114051		The Shaman surrenders his physical form to the power of the elements, transforming into a being of raw elemental energy for 15 sec.
-114052		The Shaman surrenders his physical form to the power of the elements, transforming into a being of raw elemental energy for 15 sec.
+114050		The Shaman surrenders $ghis:her; physical form to the power of the elements, transforming into a being of raw elemental energy for 15 sec.
+114051		The Shaman surrenders $ghis:her; physical form to the power of the elements, transforming into a being of raw elemental energy for 15 sec.
+114052		The Shaman surrenders $ghis:her; physical form to the power of the elements, transforming into a being of raw elemental energy for 15 sec.
 114060		A random effect will occur! Chance to restore health or a useful resource. Only usable at Pearl Lake in the Jade Forest.
 114083		Healing done is duplicated and distributed evenly among all nearby allies.
 114107		Aessina's blessing grants a benefit which varies by your combat specialization.

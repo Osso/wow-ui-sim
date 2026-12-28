@@ -155,6 +155,7 @@ Retail, PTR, Forever and Mists (`tools/spell_conditions.py`):
 - The client cuts a value of `$@switch` and its text at 255 characters and a description at 2047 (VERIFIED, answer 376). No text of our data reaches one of them, so there is no cut.
 - [ ] A division or a modulo by 0 in `${...}` is 0 (VERIFIED on Mists, INFERRED on the others, answer 366, d).
 - [ ] `$AP`, `$RAP`, `$SP` and `$SPH`, `$SPFR` and so on in `${...}` have the value of the player. INFERRED: `$SP` without a school is the best school.
+- [ ] `$ghis:her;` has the second form for a female player (`UnitSex` 3) and else the first. INFERRED: a third form is not shown.
 
 Wrath, Era and Anniversary: INFERRED, each rule of this file is the one of Mists, if no other rule stands here. The rows of Wrath are from the client 3.4.3.54261 and the profile is 3.3.5a; the differences are UNKNOWN.
 

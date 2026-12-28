@@ -898,7 +898,7 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 8133		Teaches Taunt (Rank 1).
 8143		Summons a Tremor Totem with 5 health at the feet of the caster that shakes the ground around it, removing Fear, Charm and Sleep effects from party members within 30 yards.  Lasts 2 min.
 8176		Summons a guardian felhunter that will protect you for 1 |4hour:hrs;.
-8191		A burst of energy fills the caster, increasing his damage by 10 and armor by 150 for 15 sec.
+8191		A burst of energy fills the caster, increasing $ghis:her; damage by 10 and armor by 150 for 15 sec.
 8202		Allows the shaman to see elemental spirits.
 8212		Your size is increased and your Strength goes up by 8 to match your new size.  Lasts 2 min.
 8213		Eat me.
@@ -1582,7 +1582,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 15235		Decreases an enemy target's Armor by 200 for 2 min.
 15239		Inflicts ${383:517} fire damage to targets in a 3 yard radius.
 15276		Open locked bar door.
-15279		A crystal shield surrounds the friendly target, doing 12 damage to anyone who hits him.  Lasts 10 min.
+15279		A crystal shield surrounds the friendly target, doing 12 damage to anyone who hits $ghim:her;.  Lasts 10 min.
 15280		Reduces targets armor by 300 for 20 sec.
 15283		Stuns target for 8 sec.
 15297		Teaches you how to make a Dark Iron Pulverizer.
@@ -2841,7 +2841,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 23152		Summon a Xorothian Dreadsteed within an empowered Circle of Dark Summoning.
 23157		Reduces the mana cost of your Arcane Shot by 15.
 23172		Increases the block value of your shield by 10.
-23179		Infuses imbiber with a taint of shadow, making him friendly to the denizens of Jaedenar.  Lasts 20 minutes.
+23179		Infuses imbiber with a taint of shadow, making $ghim:her; friendly to the denizens of Jaedenar.  Lasts 20 minutes.
 23180		Release the imp near the Scholomance's alchemy lab.
 23181		Increases the block value of your shield by 24.
 23191		Teaches you how to craft a Heavy Leather Ball.

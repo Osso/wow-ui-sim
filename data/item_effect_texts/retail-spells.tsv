@@ -223,7 +223,7 @@ Last 12 sec, or until transferred damage would cause you to fall below 20% healt
 8119		Increases the target's Strength by $#103s for 30 min.  This effect counts as a Battle Elixir.
 8120		Increases the target's Strength by $#104s for 30 min.  This effect counts as a Battle Elixir.
 8176		Summons a guardian felhunter that will protect you for 1 |4hour:hrs;.
-8191		A burst of energy fills the caster, increasing his damage by $#106s and armor by $#107s for 15 sec.
+8191		A burst of energy fills the caster, increasing $ghis:her; damage by $#106s and armor by $#107s for 15 sec.
 8202		Allows the shaman to see elemental spirits.
 8212		You grow larger and your Strength is increased by $#108s to match your new size.  Lasts 20 min.  Battle Elixir.
 8213		Eat me.
@@ -470,7 +470,7 @@ Whirlwind generates an additional 1 Rage per target hit. Maximum 8 Rage.
 15235		Decreases an enemy target's Armor by $#208s for 2 min.
 15239		Inflicts $#209s fire damage to targets in a 3 yard radius.
 15276		Open locked bar door.
-15279		A crystal shield surrounds the friendly target, doing $#210s damage to anyone who hits him.  Lasts 10 min.
+15279		A crystal shield surrounds the friendly target, doing $#210s damage to anyone who hits $ghim:her;.  Lasts 10 min.
 15280		Reduces targets armor by $#211s for 20 sec.
 15283		Stuns target for 8 sec. Does not work against players.
 15438		When struck in combat you have a chance to inflict $#212s Arcane damage to the attacker.
@@ -859,7 +859,7 @@ Cooldown reduced during Feast of Winter Veil.
 23151		Forms Benediction when combined with the Eye of Shadow and the Eye of Divinity.
 23152		Summon a Xorothian Dreadsteed within an empowered Circle of Dark Summoning.
 23157		Reduces the focus cost of your Arcane Shot by 2.
-23179		Infuses imbiber with a taint of shadow, making him friendly to the denizens of Jaedenar.  Lasts 20 minutes.
+23179		Infuses imbiber with a taint of shadow, making $ghim:her; friendly to the denizens of Jaedenar.  Lasts 20 minutes.
 23180		Release the imp near the Scholomance's alchemy lab.
 23192		Forms Rhok'delar, Longbow of the Ancient Keepers, when combined with Enchanted Black Dragon Sinew.
 23204		Plant the Divination Scryer in the heart of the Great Ossuary's basement.
@@ -7888,7 +7888,7 @@ Only usable on the Broken Isles and in the Sanctum of Light.
 196420		Increases your movement speed by 10%.
 
 Only usable on the Broken Isles and in the Sanctum of Light.
-196423		The paladin sacrifces himself to remove the targeted party member from harm's way. Enemies will stop attacking the protected party member, who will be immune to all harmful attacks but will not be able to take any action for 3 min.
+196423		The paladin sacrifces $Ghimself:herself; to remove the targeted party member from harm's way. Enemies will stop attacking the protected party member, who will be immune to all harmful attacks but will not be able to take any action for 3 min.
 
 Only usable on the Broken Isles and in the Sanctum of Light.
 196446		Your attacks have a chance to increase your haste by $#717s for 10 sec.
