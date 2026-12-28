@@ -1,4 +1,6 @@
 use super::*;
+use crate::class_power::{class_power_type, pool_at_rest};
+use crate::spell_power::{ENERGY_POWER_TYPE, RAGE_POWER_TYPE};
 use sim_game_rules::GameRulesState;
 
 #[derive(Clone, Debug)]
@@ -2170,7 +2172,7 @@ impl SimState {
         #[cfg(feature = "retail-12-1-5")]
         crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
-            self.select_primary_power_for_class(class_index);
+            self.select_primary_power(class_power_type(class_index));
         }
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         if changed {
@@ -2187,10 +2189,9 @@ impl SimState {
     }
 
     // INFERRED: retain previously supplied pools when switching display resources.
-    pub(crate) fn select_primary_power_for_class(&mut self, class_index: i32) {
-        let resource = crate::lua_api::game_data::non_mana_class_power(class_index);
-        let (kind, _, maximum) = resource.unwrap_or((0, "MANA", self.player.power_max));
-        if self.player.power_type == kind {
+    fn select_primary_power(&mut self, power_type: i8) {
+        let rest = pool_at_rest(power_type, (self.player.power_max, self.player.power_max));
+        if self.player.power_type == rest.power_type {
             return;
         }
         let old = SecondaryPowerState {
@@ -2203,12 +2204,12 @@ impl SimState {
         let pool = self
             .player
             .secondary_powers
-            .remove(&kind)
+            .remove(&rest.power_type)
             .unwrap_or(SecondaryPowerState {
-                current: if kind == 1 { 0 } else { maximum },
-                max: maximum,
+                current: rest.current,
+                max: rest.max,
             });
-        self.player.power_type = kind;
+        self.player.power_type = rest.power_type;
         self.player.power = pool.current;
         self.player.power_max = pool.max;
         self.usability_watch.mark_dirty();
@@ -2218,12 +2219,12 @@ impl SimState {
         if self.player.class_index != 11 {
             return;
         }
-        let resource_class = match self.active_form_spell() {
-            Some(5487 | 9634) => 1,
-            Some(768) => 4,
-            _ => 11,
+        let power_type = match self.active_form_spell() {
+            Some(5487 | 9634) => RAGE_POWER_TYPE,
+            Some(768) => ENERGY_POWER_TYPE,
+            _ => class_power_type(self.player.class_index),
         };
-        self.select_primary_power_for_class(resource_class);
+        self.select_primary_power(power_type);
     }
 
     /// Share source lookup with every environment-associated renderer, synchronizing

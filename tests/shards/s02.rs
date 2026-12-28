@@ -318,6 +318,9 @@ mod chat_display_channel_rows;
 #[path = "../checkbutton_render_order.rs"]
 mod checkbutton_render_order;
 
+#[path = "../class_power.rs"]
+mod class_power;
+
 #[path = "../classic_action_status.rs"]
 mod classic_action_status;
 

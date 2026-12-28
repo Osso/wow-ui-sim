@@ -2,7 +2,8 @@
 //! `admin.rs`. Split out of `admin.rs` to keep that file under the
 //! 750-line cap without disturbing the public `A_Admin.*` surface.
 
-use crate::lua_api::game_data::PartyMember;
+use crate::class_power::class_pool;
+use crate::lua_api::game_data::{PARTY_MANA, PartyMember};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
@@ -30,6 +31,7 @@ pub(super) fn make_target_info(
     } else {
         format!("Player-0000-{:08}", nanos % 100_000_000)
     };
+    let pool = class_pool(class_index, (50_000, 100_000));
     TargetInfo {
         unit_id: unit_id.to_string(),
         name: name.to_string(),
@@ -37,10 +39,10 @@ pub(super) fn make_target_info(
         level,
         health: 100_000,
         health_max: 100_000,
-        power: 50_000,
-        power_max: 100_000,
-        power_type: 0,
-        power_type_name: "MANA".to_string(),
+        power: pool.current,
+        power_max: pool.max,
+        power_type: pool.power_type,
+        power_type_name: pool.token.to_string(),
         is_player: !is_enemy,
         is_enemy,
         guid,
@@ -304,14 +306,13 @@ pub(super) fn set_party_leader(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED R88h121: class changes reseed the simulated class's primary resource.
-// Preserve the existing scenario's mana capacity rather than inventing native levels.
+// The mana is that of the scenario party, not a native value of the level.
 fn reset_party_member_power(member: &mut PartyMember, class_index: i32) {
-    let (power_type, token, maximum) =
-        crate::lua_api::game_data::non_mana_class_power(class_index).unwrap_or((0, "MANA", 80_000));
-    member.power_type = power_type;
-    member.power_type_name = token.to_string();
-    member.power_max = maximum;
-    member.power = if power_type == 1 { 0 } else { maximum };
+    let pool = class_pool(class_index, (PARTY_MANA, PARTY_MANA));
+    member.power_type = pool.power_type;
+    member.power_type_name = pool.token.to_string();
+    member.power_max = pool.max;
+    member.power = pool.current;
 }
 
 pub(super) fn set_party_member(state: &mut LuaState) -> LuaResult<u32> {
@@ -348,7 +349,7 @@ fn update_party_identity(
         member.buffs.clear();
         member.debuffs.clear();
     }
-    if cfg!(feature = "client-wowforever") && member.class_index != class_index {
+    if member.class_index != class_index {
         reset_party_member_power(member, class_index);
     }
     member.name = name;
