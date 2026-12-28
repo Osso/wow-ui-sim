@@ -5,8 +5,6 @@
 //!
 //! Arguments are extracted with `stack_val(state, n)` (1-based).
 //! Return values are pushed with `state.push(val)` and counted in the return.
-//!
-//! Complex operations (pcall, xpcall, securecall) are stubbed with TODO.
 
 mod c_addon_profiler;
 mod c_addons;
@@ -19,34 +17,14 @@ use crate::lua_api::methods::call_function_state_multi;
 use crate::lua_api::script_helpers::{
     call_error_handler_raw_state, call_error_handler_state, call_reporting_before_unwind,
     protected_call_state, registry_value, root_dispatch_values, set_registry_value,
+    take_error_value,
 };
 use crate::lua_bridge::stack_val;
 use rilua::LuaApiMut;
-use rilua::vm::state::LuaState;
+use rilua::vm::state::{LuaState, MAXCCALLS};
 use rilua::{LuaResult, Val, runtime_error};
 
 const BYTE_LOOKUP_SIZE: usize = 256;
-const XPCALL_WRAPPER_FACTORY_LUA: &str = r##"
-    local native_xpcall = ...
-    local unpack_args = unpack
-    local select_args = select
-    return function(func, handler, ...)
-        local argc = select_args("#", ...)
-        local args = { ... }
-        return native_xpcall(function()
-            return func(unpack_args(args, 1, argc))
-        end, function(error)
-            local ok, handled = native_xpcall(
-                function() return handler(error) end,
-                function() return nil end
-            )
-            if ok then
-                return handled
-            end
-            return error
-        end)
-    end
-"##;
 
 // ── Utility API ─────────────────────────────────────────────────────────────
 
@@ -566,22 +544,52 @@ pub fn pcall(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-fn install_xpcall(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let native_xpcall = LuaApiMut::get_global_val(lua, "xpcall");
-    if !matches!(native_xpcall, Val::Function(_)) {
-        return Err(runtime_error("native xpcall missing"));
+/// xpcall(f, handler, ...). VERIFIED (clean-room answer 408, Retail, PTR, Forever and Mists):
+/// one frame between caller and `f`; all further arguments go to `f`; the handler runs
+/// before the unwind, without the client wrapper of the global handler.
+pub fn xpcall(state: &mut LuaState) -> LuaResult<u32> {
+    if state.top - state.base < 2 {
+        return Err(runtime_error(
+            "bad argument #2 to 'xpcall' (value expected)",
+        ));
     }
+    let func = stack_val(state, 1);
+    let handler = stack_val(state, 2);
+    let args: Vec<Val> = ((state.base + 2)..state.top)
+        .map(|index| state.stack_get(index))
+        .collect();
+    let mut handled = None;
+    state.push(Val::Bool(true));
+    let count = call_reporting_before_unwind(state, func, &args, |state, error| {
+        handled = Some(run_xpcall_handler(state, handler, error));
+    });
+    let Some(value) = handled else {
+        return Ok(1 + count);
+    };
+    state.push(Val::Bool(false));
+    state.push(value);
+    Ok(2)
+}
 
-    let factory = lua.state_mut().load(XPCALL_WRAPPER_FACTORY_LUA)?;
-    let wrapper = call_function_state_multi(
-        lua.state_mut(),
-        Val::Function(factory.gc_ref()),
-        &[native_xpcall],
-    )?
-    .into_iter()
-    .next()
-    .ok_or_else(|| runtime_error("xpcall wrapper factory returned no function"))?;
-    LuaApiMut::set_global_val(lua, "xpcall", wrapper)
+/// The handler stays active while it runs, so it gets its own errors too, each one call
+/// level deeper, until the VM ends it at its hard limit (answer 408, VERIFIED). The error
+/// value is then "error in error handling", also for a handler that is no function (INFERRED).
+fn run_xpcall_handler(state: &mut LuaState, handler: Val, mut error: Val) -> Val {
+    const DEPTH_LIMIT: u16 = MAXCCALLS + MAXCCALLS / 8;
+    while matches!(handler, Val::Function(_)) && state.call_depth + 1 < DEPTH_LIMIT {
+        let base = state.top;
+        state.ensure_stack(base + 2);
+        state.stack_set(base, handler);
+        state.stack_set(base + 1, error);
+        state.top = base + 2;
+        state.error_object = None;
+        match state.call_function(base, 1) {
+            Ok(()) => return state.stack_get(base),
+            Err(err) => error = take_error_value(state, &err),
+        }
+        state.call_depth += 1;
+    }
+    Val::Str(state.gc.intern_string_static(b"error in error handling"))
 }
 
 /// securecall(name_or_func, ...) — call a function, or a global by name, with
@@ -899,7 +907,7 @@ fn register_system_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "IsGMClient", is_gm_client)?;
     LuaApiMut::register_function(lua, "RegisterStaticConstants", register_static_constants)?;
     LuaApiMut::register_function(lua, "pcall", pcall)?;
-    install_xpcall(lua)?;
+    LuaApiMut::register_function(lua, "xpcall", xpcall)?;
     register_secure_calls(lua)?;
     LuaApiMut::register_function(lua, "seterrorhandler", seterrorhandler)?;
     // VERIFIED (BASELINE-39): the name is in the secure base. UNKNOWN (R88k.7): flags are unproved. Evidence: pr46-49-decomp-answers.md, sections R88k.7.

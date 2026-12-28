@@ -242,7 +242,7 @@ This table records established contradictions in the audited S2–S9 helper, aur
 
 **VERIFIED source, not a contradiction:** `issecretvalue` uses the existing VM registration (`src/lua_api/globals/security/mod.rs:66`, `value_access.rs:15–20`); its conditional fallback calls a shallow secret predicate (`value_access.rs:136–140`), not constant false. `canaccessvalue()` uses missing-input nil and returns true (`value_access.rs:145–158`), as S18 requires. Named taint already exists in slot and closure metadata (`value_access.rs:47–70`, `secret_values.rs:207–214`); S9 does not establish an event-source rule to replace current dispatch.
 
-**UNKNOWN, not contradictions:** S5 public-boundary mode selection; S9 event inheritance; complete getter publication and clearing; missing restricted-helper singleton state. `securecallmethod` delegates to a protected `xpcall` bridge (`src/lua_api/script_helpers.rs:853–877`), which does not explicitly clear caller taint; a source-restoration difference is UNVERIFIED, not an established contradiction. Keep these unmodelled rather than selecting guessed native values.
+**UNKNOWN, not contradictions:** S5 public-boundary mode selection; S9 event inheritance; complete getter publication and clearing; missing restricted-helper singleton state. `securecallmethod` runs through `call_with_secure_taint` (`src/lua_api/globals/utility_system_spell/mod.rs`), which clears the caller taint for the call and restores it after; a source-restoration difference is UNVERIFIED, not an established contradiction. Keep these unmodelled rather than selecting guessed native values.
 
 ## How it works
 

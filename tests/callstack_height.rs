@@ -60,3 +60,27 @@ fn a_script_runs_directly_above_its_caller() {
     env.exec("assert(EventHeight == 1, 'OnEvent: want 1, got ' .. tostring(EventHeight))")
         .expect("OnEvent height should match the client");
 }
+
+/// Clean-room answer 408, part 3; the heights count from the caller of the protected call.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn protected_calls_put_one_frame_between_caller_and_function() {
+    let env = WowLuaEnv::new().expect("lua env should initialize");
+    env.exec(
+        r#"
+        local caller = GetCallstackHeight()
+        local function height() local result = GetCallstackHeight(); return result end
+        local function check(label, want, got)
+            assert(got == caller + want, label .. ": want +" .. want .. ", got " .. tostring(got))
+        end
+        check("xpcall", 2, (select(2, xpcall(height, print))))
+        check("securecallfunction", 2, (securecallfunction(height)))
+        check("securecall", 2, (securecall(height)))
+        local function runtime_error() local missing = nil; missing() end
+        local function thrown_error() error("thrown") end
+        check("handler after a runtime error", 3, (select(2, xpcall(runtime_error, height))))
+        check("handler after error()", 4, (select(2, xpcall(thrown_error, height))))
+        "#,
+    )
+    .expect("heights should match the client");
+}

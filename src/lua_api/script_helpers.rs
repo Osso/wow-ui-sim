@@ -1190,7 +1190,7 @@ impl ProtectedCall {
     }
 }
 
-fn take_error_value(state: &mut LuaState, err: &rilua::LuaError) -> Val {
+pub(crate) fn take_error_value(state: &mut LuaState, err: &rilua::LuaError) -> Val {
     state
         .error_object
         .take()
