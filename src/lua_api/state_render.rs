@@ -431,7 +431,7 @@ impl SimState {
     }
 
     /// Set whether a frame is toplevel. This does not raise a shown frame, and a
-    /// frame that stops being toplevel keeps its raised value (SIM).
+    /// frame that stops being toplevel keeps its raised value (VERIFIED: Retail, Mists, PTR, Forever).
     pub fn set_frame_toplevel(&mut self, id: u64, toplevel: bool) {
         let Some(frame) = self.widgets.get_mut(id) else {
             return;
