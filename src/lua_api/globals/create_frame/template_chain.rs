@@ -17,7 +17,7 @@ use super::helpers::{
     append_parent_array_entry, apply_frame_mixin_with_partitions, apply_frame_mixins,
     resolve_global_path, resolve_local_template_path, resolve_scoped_or_global_path,
 };
-use super::template_use::with_template_in_use;
+use super::template_use::{list_without_templates_in_use, with_template_in_use};
 use crate::loader::stack_taint::with_source;
 use crate::lua_api::frame::methods::widgets::find_health_bar;
 use crate::lua_api::methods::{
@@ -177,7 +177,7 @@ fn apply_runtime_template_chain_impl(
     let state_rc = sim_state_rc(state)?;
     let frame_name = template_substitution_name(state, frame_id)?;
     apply_template_parent_links(state, frame_id, &chain)?;
-    apply_chain_entries(state, &state_rc, frame_id, &list, &chain)?;
+    apply_chain_entries(state, &state_rc, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
     let name_parent = anchor_name_parent(state, frame_id, overrides)?;
@@ -248,7 +248,7 @@ fn apply_template_nodes(
     frame_id: u64,
     names: (&str, &str),
     inherits: &Rc<str>,
-    chain: &[Arc<crate::xml::TemplateEntry>],
+    chain: &Arc<Vec<Arc<crate::xml::TemplateEntry>>>,
 ) -> LuaResult<()> {
     // Only the last node with anchors positions the frame.
     let anchor_node = chain
@@ -260,11 +260,11 @@ fn apply_template_nodes(
         .iter()
         .position(|entry| entry.frame.button_text().is_some());
     for (index, entry) in chain.iter().enumerate() {
-        with_template_in_use(state, inherits, entry, |state| {
+        with_template_in_use(state, inherits, chain, index, |state| {
             let positions_frame = anchor_node == Some(index);
             apply_template_node(state, state_rc, frame_id, names, entry, positions_frame)?;
             if text_entry == Some(index) {
-                runtime::create_chain_button_text(state, frame_id, names.0, chain)?;
+                runtime::create_chain_button_text(state, frame_id, names.0, inherits)?;
             }
             Ok(())
         })?;
@@ -405,7 +405,6 @@ fn apply_chain_entries(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
-    inherits: &Rc<str>,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
     for entry in chain {
@@ -416,10 +415,8 @@ fn apply_chain_entries(
         )?;
     }
     for entry in chain {
-        with_template_in_use(state, inherits, entry, |state| {
-            with_template_source(state, entry, |state| {
-                apply_template_entry_data(state, frame_id, entry)
-            })
+        with_template_source(state, entry, |state| {
+            apply_template_entry_data(state, frame_id, entry)
         })?;
     }
     for entry in chain {

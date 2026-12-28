@@ -6,6 +6,9 @@ A template can reach itself through `inherits`, or a script can create a frame f
 
 - [ ] `CreateFrame` with a template that inherits itself, directly or through other templates, raises no error and returns the frame. Each template of the loop is applied once. VERIFIED on Retail and Mists; ASSUMPTION on the other clients.
 - [ ] The repeated template is skipped with the log line `Recursively inherited node: X`. The log of the simulator is standard error. No `LUA_WARNING`: whether the client has one is UNKNOWN.
+- [ ] An XML child of a template that inherits the same template is made, without the content of that template, with the same log line and no Lua error. The same is true when the child reaches the template through `inherits` or through the child of another template. Templates of the child that are not being applied are applied. INFERRED from the loop rule; request 439 is open.
+- [ ] A call that names only a template which inherits one that is being applied makes the frame and skips the one that is being applied. INFERRED from the loop rule.
+- [ ] Names are compared as the template registry finds them: the exact name first, then without case. So `inherits="x"` on `X` is a loop, unless a second template `x` is registered.
 - [ ] `CreateFrame` is refused when its template list names a template that is being applied. VERIFIED. No frame is made (ASSUMPTION).
 - [ ] The error on Retail has two lines and no position: `CreateFrame(): Recursively inherited node 'X'`, then `No Lua Taint` or `Lua Taint: <source>`. VERIFIED on Retail; ASSUMPTION: PTR and Forever have the same text.
 - [ ] The error on Mists is `<file>:<line>: CreateFrame(): Recursively inherited node "X"`, with the position of the Lua caller and no taint line. VERIFIED on Mists; ASSUMPTION: Wrath, Era and Anniversary have the same text.
@@ -22,8 +25,8 @@ A template can reach itself through `inherits`, or a script can create a frame f
 
 ## Implementation inventory
 
-- `crates/sim-xml/src/template.rs` — `walk_templates` (loop and log line), `get_open_templates`.
-- `src/lua_api/globals/create_frame/template_use.rs` — the templates in use, and the refusal.
+- `crates/sim-xml/src/template.rs` — `walk_templates` (loop and log line), `get_open_templates`, `list_without_open_templates` (a list that starts with templates that are being applied).
+- `src/lua_api/globals/create_frame/template_use.rs` — the templates in use, the refusal, and the list for a frame that must skip them.
 - `src/lua_api/globals/create_frame/template_scope.rs` — `creation_error`, the error form of each client.
 
 ## Tests asserting this spec
@@ -33,8 +36,7 @@ A template can reach itself through `inherits`, or a script can create a frame f
 ## Known gaps
 
 - [ ] The log line is written when the simulator resolves a template list for the first time, not for each frame.
-- [ ] A template with an XML child that inherits the same template is not skipped; the simulator repeats it without end. By the loop rule the client skips it (INFERRED).
-- [ ] The same is true for a call that names another template which inherits the one in use: the simulator applies the one in use again.
+- [ ] The simulator sets the mark when it makes the regions and child frames of a template, and removes it after the last of them (`apply_template_nodes`). Mixins, KeyValues, attributes and scripts of all templates of the list are applied before that, so Lua code that these start (for example a `__newindex`) does not see the template in use.
 - [ ] Animation groups and bar textures of a template are made after all templates of the list, so a script of these does not see the template in use.
 - UNKNOWN: the order of this error and the forbidden refusal. The simulator tests the recursion first.
 - UNKNOWN: the function name for `CreateFrameWithOptions` and `CreateForbiddenFrame`. The simulator uses their own names.

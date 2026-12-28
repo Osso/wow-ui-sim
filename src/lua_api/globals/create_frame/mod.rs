@@ -110,6 +110,9 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
     #[cfg(feature = "forbidden-aspects")]
     let parent_val = args.parent_val;
     let runtime_inherits = build_runtime_inherits(&args.frame_type, args.inherits.as_deref());
+    let runtime_inherits =
+        template_use::list_without_templates_in_use(state, runtime_inherits.as_deref())?
+            .or(runtime_inherits);
     args.name = resolve_frame_name(state, args.name.take(), parent_id, parent_explicit)?;
     let frame_id = register_runtime_frame(state, &args, parent_id, parent_explicit)?;
     if fire_on_load {

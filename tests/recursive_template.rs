@@ -16,6 +16,31 @@ const FIXTURE: &str = r#"<Ui>
         <Frames><Frame parentKey="Second"/></Frames>
         <Scripts><OnLoad inherit="append">LoopLoaded("second")</OnLoad></Scripts>
     </Frame>
+    <Frame name="ChildSelf" virtual="true">
+        <KeyValues><KeyValue key="selfMark" value="true" type="boolean"/></KeyValues>
+        <Frames><Frame parentKey="Child" inherits="childself"/></Frames>
+        <Scripts><OnLoad>LoopLoaded("self")</OnLoad></Scripts>
+    </Frame>
+    <Frame name="ChildFar" virtual="true">
+        <KeyValues><KeyValue key="farMark" value="true" type="boolean"/></KeyValues>
+        <Frames><Frame parentKey="Near" inherits="ChildNear"/></Frames>
+        <Scripts><OnLoad>LoopLoaded("far")</OnLoad></Scripts>
+    </Frame>
+    <Frame name="ChildNear" virtual="true">
+        <KeyValues><KeyValue key="nearMark" value="true" type="boolean"/></KeyValues>
+        <Frames><Frame parentKey="Far" inherits="ChildFar"/></Frames>
+        <Scripts><OnLoad>LoopLoaded("near")</OnLoad></Scripts>
+    </Frame>
+    <Frame name="ChildBase" virtual="true">
+        <KeyValues><KeyValue key="baseMark" value="true" type="boolean"/></KeyValues>
+        <Frames><Frame parentKey="Child" inherits="ChildDerived"/></Frames>
+    </Frame>
+    <Frame name="ChildDerived" virtual="true" inherits="ChildBase">
+        <KeyValues><KeyValue key="derivedMark" value="true" type="boolean"/></KeyValues>
+    </Frame>
+    <Frame name="NestOther" virtual="true" inherits="NestBase">
+        <KeyValues><KeyValue key="other" value="true" type="boolean"/></KeyValues>
+    </Frame>
     <Frame name="NestPlain" virtual="true">
         <KeyValues><KeyValue key="plain" value="true" type="boolean"/></KeyValues>
     </Frame>
@@ -78,6 +103,51 @@ fn a_template_loop_applies_every_template_once() {
         assert(frame.First and frame.Second and #{frame:GetChildren()} == 2)
         table.sort(LoopLoads)
         assert(table.concat(LoopLoads, ",") == "first,second", table.concat(LoopLoads, ","))
+        "#,
+        )
+        .unwrap();
+}
+
+/// INFERRED from the loop rule (request 438).
+#[test]
+fn a_child_that_inherits_its_own_template_is_made_without_it() {
+    recursive_env()
+        .exec(
+            r#"
+        for _ = 1, 2 do
+            wipe(LoopLoads)
+            local frame = CreateFrame("Frame", nil, nil, "ChildSelf")
+            assert(frame.selfMark and #{frame:GetChildren()} == 1)
+            assert(frame.Child:GetParent() == frame)
+            assert(not frame.Child.selfMark and frame.Child:GetNumChildren() == 0)
+            assert(table.concat(LoopLoads, ",") == "self", table.concat(LoopLoads, ","))
+        end
+        "#,
+        )
+        .unwrap();
+}
+
+/// INFERRED from the loop rule (request 438).
+#[test]
+fn a_child_that_reaches_its_template_through_another_one_is_made_without_it() {
+    recursive_env()
+        .exec(
+            r#"
+        local far = CreateFrame("Frame", nil, nil, "ChildFar")
+        assert(far.farMark and far:GetNumChildren() == 1)
+        assert(far.Near.nearMark and far.Near:GetNumChildren() == 1)
+        assert(not far.Near.Far.farMark and far.Near.Far:GetNumChildren() == 0)
+        assert(table.concat(LoopLoads, ",") == "near,far", table.concat(LoopLoads, ","))
+
+        local base = CreateFrame("Frame", nil, nil, "ChildBase")
+        assert(base.baseMark and base:GetNumChildren() == 1)
+        assert(base.Child.derivedMark, "the template that is not in use is applied")
+        assert(not base.Child.baseMark and base.Child:GetNumChildren() == 0)
+
+        local other
+        NestActions.base = function() other = CreateFrame("Frame", nil, nil, "NestOther") end
+        assert(CreateFrame("Frame", nil, nil, "NestBase").BaseChild)
+        assert(other.other and not other.BaseChild, "the call names only NestOther")
         "#,
         )
         .unwrap();

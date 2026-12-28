@@ -182,6 +182,11 @@ pub fn get_template(name: &str) -> Option<TemplateEntry> {
     get_template_arc(name).map(|entry| entry.as_ref().clone())
 }
 
+/// The name under which the registry finds a template: the exact name first, then without case.
+pub fn get_registered_template_name(name: &str) -> Option<String> {
+    get_template_arc(name).map(|entry| entry.name.clone())
+}
+
 /// The scope marks of a template, by its own name only: `inherits` is not followed.
 pub fn get_template_scope(name: &str) -> Option<TemplateScope> {
     get_template_arc(name).map(|entry| entry.frame.template_scope)
@@ -335,6 +340,20 @@ pub fn get_open_templates(names: &str, target: &str) -> Vec<String> {
     open
 }
 
+/// Marks a name in a template list as already being applied. XML text cannot contain NUL.
+const BEING_APPLIED: char = '\0';
+
+/// The list `names` for a frame that is made while the templates `open` are being applied: a walk
+/// through the list skips them as it skips a loop.
+pub fn list_without_open_templates(names: &str, open: &[String]) -> String {
+    let mut list: String = open
+        .iter()
+        .map(|name| format!("{BEING_APPLIED}{name},"))
+        .collect();
+    list.push_str(names);
+    list
+}
+
 fn listed_templates(names: &str) -> Vec<&str> {
     // A declared literal name can contain whitespace that is not a list separator.
     if names.trim() != names && get_template_arc(names).is_some() {
@@ -355,10 +374,17 @@ type TemplateVisitor<'a> = dyn FnMut(&Arc<TemplateEntry>, &[String]) + 'a;
 
 /// Visit the templates of a list in the order of their application, base first.
 fn walk_templates(names: &[&str], visit: &mut TemplateVisitor<'_>) {
+    let (open, names): (Vec<&str>, Vec<&str>) = names
+        .iter()
+        .partition(|name| name.starts_with(BEING_APPLIED));
+    let mut path: Vec<String> = open
+        .iter()
+        .map(|name| name.trim_start_matches(BEING_APPLIED).to_string())
+        .collect();
     let mut visited = HashSet::new();
     for name in names {
         visited.retain(|earlier: &String| !earlier.eq_ignore_ascii_case(name));
-        walk_template(name, &mut Vec::new(), &mut visited, visit);
+        walk_template(name, &mut path, &mut visited, visit);
     }
 }
 
