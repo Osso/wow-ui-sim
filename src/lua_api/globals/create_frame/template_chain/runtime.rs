@@ -682,7 +682,7 @@ fn apply_layout_properties(
     name_parent: &str,
     apply_anchors: bool,
 ) -> LuaResult<()> {
-    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
+    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_visibility;
     use crate::lua_api::globals::template::direct;
     direct::apply_xml_size(state_rc, frame_id, frame, inherits);
     // The chain pass already placed the points of the templates, unless the
@@ -696,7 +696,7 @@ fn apply_layout_properties(
     if apply_anchors {
         direct::apply_xml_anchors(state_rc, frame_id, frame, point_templates, name_parent);
     }
-    apply_xml_node_hidden(state, state_rc, frame_id, frame, inherits)?;
+    apply_xml_node_visibility(state, state_rc, frame_id, frame, inherits)?;
     direct::apply_xml_alpha(state_rc, frame_id, frame, inherits);
     direct::apply_xml_scale(state_rc, frame_id, frame, inherits);
     Ok(())
@@ -766,7 +766,7 @@ fn normalize_edit_mode_selection_layers(
         frame.has_fixed_frame_strata = false;
         frame.frame_strata = parent_strata;
         frame.has_fixed_frame_level = false;
-        frame.frame_level = parent_level + frame.frame_level_offset.unwrap_or(1);
+        frame.frame_level = frame.level_under(parent_level);
     }
     crate::lua_api::frame::methods::methods_hierarchy::recalculate_strata_level_pub(
         &mut sim.widgets,

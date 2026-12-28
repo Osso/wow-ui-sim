@@ -45,28 +45,26 @@ All RGBA tiers back a 4096×4096 `Rgba8UnormSrgb` texture with one level. The fi
 
 ## Strata and Draw Layer Sorting
 
-`SimState::build_strata_buckets()` builds one bucket per frame strata. Ordinary
-content is ordered by raw `frame_level`; `raise_order` is only a tie-breaker for
-siblings at the same raw level. Explicit `Raise()` and `Lower()` therefore do not
-cross raw frame levels. Ordinary regions in a shared render group sort by owner strata and level,
-then draw layer and effective sublevel. The final
-order keeps the existing DFS frame slots and equal-key tie order. See
-[ordering](../../rendering-pipeline.md#sorting-logic-srclua_apistate_renderrs).
+`src/lua_api/state_render_order.rs` gives each visible frame and region one sort key. The key compares
+strata, raised value, `frame_level`, draw layer, sublevel and creation order, in this sequence, across
+frame subtrees. A region takes strata, raised value and level from its parent. The text of a FontString
+is above each texture sublevel of its layer. A render group (toplevel, flattened, frame-buffer, clipping
+or scroll-child frame) puts its key before the keys of its members, so it draws as one block.
 
-Top-level panels use a separate monotonic active show-order sequence. Showing a `toplevel="true"` frame assigns the next sequence value; hiding removes its active entry, and showing it again assigns a newer value. Every ID below a top-level owner is grouped with that owner even when the owner is unraised and intermediate parents use other strata. Each owner's IDs emit as one contiguous segment at its owner strata, with the owner first. Therefore a `HIGH` child remains behind an independent `MEDIUM` panel when its top-level owner is `LOW`, while independent `HIGH`, `DIALOG`, plain `TOOLTIP`, and actual `GameTooltip` remain above `MEDIUM`. Top-level visibility changes invalidate the bucket for a full regroup; ordinary child shows can use incremental repair. `UIParent` and `WorldFrame` are strata-root boundaries.
+The raised value is state of the frame (`src/lua_api/state_raise.rs`). A raise writes the next value of one
+counter into the nearest toplevel frame and its children of the same strata; `Lower` writes zero. Show and
+raise merge the changed subtree into the built lists; a change of level, strata, parent, layer or group
+drops them. The mouse list uses the same key without layers. The rules and their evidence are in the
+[spec](../../specs/toplevel-render-groups.md).
 
-The controlled retail 12.1.0.69587 capture classifies this at physical 1440-pixel display height: case 1 BLUE, cases 2–5 RED in created, hide/show, and Raise phases. Raised getter values record local transition state, not a global z-index.
+The controlled retail 12.1.0.69587 capture classifies this at physical 1440-pixel display height: case 1 BLUE, cases 2–5 RED in created, hide/show, and Raise phases. The draw key compares the raised value before the level (VERIFIED on Retail, Mists, PTR and Forever by static analysis; INFERRED on Era, Anniversary and Wrath).
 
 Strata order: `WORLD < BACKGROUND < LOW < MEDIUM < HIGH < DIALOG < FULLSCREEN < FULLSCREEN_DIALOG < TOOLTIP`.
 
 ### Deferred text and nested wrappers
 
-FontString deferral must stop before a child at a higher raw frame level, using
-the FontString's original owning frame level rather than the region's stored
-level. Hoisting regions out of regionless Frame/ScrollFrame wrappers is confined
-to same-level subtrees. Otherwise lower-level text can be emitted after an opaque
-modal. Within a hoisted subtree, nested wrapper regions are suppressed exactly
-once; Button/EditBox regions remain owned by those widgets.
+Text needs no separate deferral. A FontString has the level of its parent in the key, so a frame with a
+higher level covers it, also below nested wrapper frames.
 
 The Retail Professions book inherited `InsetFrameTemplate` at its parent's level.
 DFS placed its BACKGROUND -5 marble after the parent BACKGROUND 0 pages. The
@@ -74,9 +72,7 @@ region-order pass fixes that precedence without changing page geometry. **VERIFI
 (native R14 Q1–Q5, relayed in R88h78):** ordinary commands in one group share
 ordering keys including frame level, draw layer and effective sublevel.
 **INFERRED:** the original book uses these shared keys; native page pixels were
-not captured. `state_render_order.rs` preserves separate nested group scopes and
-existing tooltip/EditBox emitter placement. `strata_tree_buckets` keeps the
-contiguous DFS order for repair; the emitted bucket is derived from it.
+not captured.
 
 **VERIFIED (2026-11-29, audit d8889a86db):** the fourth separate bag had a
 missing title when its NineSlice was drawn. Filtering the title alone and
@@ -95,11 +91,9 @@ that its background lines paint above the controls.
 
 **VERIFIED (Retail native R14, relayed as R88h104):** a scroll child contributes a nested list sorted in its enclosing list using the child's own key and a layer sentinel before BACKGROUND. **INFERRED (Forever):** the same nested-list rule applies, since the core packed render key matches Retail; the Forever group dispatch is UNKNOWN. The simulator compares the scroll-child span as one command and orders its contents separately, instead of treating its DFS position as a barrier. Other nested group and special-emitter boundaries retain their previous handling. The original WorldMap regression compares the first tile's FDID, rectangle and draw order for Westfall and Stormwind.
 
-Regression coverage in `state_render_buckets_tests.rs` exercises higher-level
-opaque covers, parent text, same-level hoisting, and button labels. The
-`higher_level_modal_covers_nested_text_after_repeated_show_and_bucket_repair`
-test in `state_render_tests.rs` also covers the final strata buckets and repeated
-modal hide/show with cache repair.
+Regression coverage: `state_render_order_tests.rs` tests the key, the merge and the mouse list;
+`higher_level_modal_covers_nested_text_after_repeated_show` in `state_render_tests.rs`
+tests a modal over nested text after repeated hide and show.
 
 `tests/text_layer_order.rs` exercises the Lua API through the glyph atlas and
 headless GPU renderer for both Frame and ScrollFrame wrappers. It checks visible

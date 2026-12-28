@@ -73,9 +73,11 @@ fn highest_frame_level(
 
 pub fn get_raised_frame_level(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    // Native top-level controls gain a shared raised level on Show/Raise;
-    // ordinary sibling Raise/Lower retains zero and its separate tie-breaker.
-    let level = borrow_state(state)?.raised_frame_level(id);
+    // The value of the frame itself (clean-room answer 395, section 1).
+    let level = borrow_state(state)?
+        .widgets
+        .get(id)
+        .map_or(0, |frame| frame.raised);
     state.push(Val::Num(level as f64));
     Ok(1)
 }
@@ -101,24 +103,6 @@ pub fn set_using_parent_level(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetUsingParentLevel");
         return Ok(0);
     }
-    let mut sim = borrow_state_mut(state)?;
-    let inherited_level = inherited_parent_level(&sim.widgets, id);
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.has_fixed_frame_level = !using_parent_level;
-        // uses_parent_level is the explicit flag IsUsingParentLevel() reports —
-        // set it only here and via XML useParentLevel, NOT for every non-fixed
-        // frame (a bare frameLevel is non-fixed yet reports false).
-        frame.uses_parent_level = using_parent_level;
-        if let Some(level) = inherited_level.filter(|_| using_parent_level) {
-            frame.frame_level = level;
-        }
-    }
-    super::super::methods_hierarchy::recalculate_strata_level_pub(&mut sim.widgets, id);
+    borrow_state_mut(state)?.set_frame_using_parent_level(id, using_parent_level);
     Ok(0)
-}
-
-fn inherited_parent_level(widgets: &crate::widget::WidgetRegistry, id: u64) -> Option<i32> {
-    let frame = widgets.get(id)?;
-    let parent_level = widgets.get(frame.parent_id?)?.frame_level;
-    Some(parent_level + frame.frame_level_offset.unwrap_or(1))
 }

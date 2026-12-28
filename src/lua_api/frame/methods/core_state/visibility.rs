@@ -74,7 +74,7 @@ pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaRes
     let parent_visible = parent_id.is_none_or(|parent| {
         borrow_state(state).is_ok_and(|sim| sim.widgets.is_ancestor_visible(parent))
     });
-    borrow_state_mut(state)?.set_frame_visible(id, shown);
+    write_shown(state, id, shown, !in_handler && parent_visible)?;
     if !shown {
         crate::lua_api::mouseover::leave_hidden_focus(state)?;
     }
@@ -82,6 +82,18 @@ pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaRes
         return release_invisible_focus(state);
     }
     dispatch_visibility_transition(state, id, shown)
+}
+
+/// Write the shown state. `may_walk` is whether `show_or_hide` goes on to the
+/// handler walk; the walk limit can still stop it.
+fn write_shown(state: &mut LuaState, id: u64, shown: bool, may_walk: bool) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    if may_walk && sim.global_show_hide_depth < GLOBAL_SHOW_HIDE_DEPTH_LIMIT {
+        sim.set_frame_visible_before_walk(id, shown);
+    } else {
+        sim.set_frame_visible(id, shown);
+    }
+    Ok(())
 }
 
 fn dispatch_visibility_transition(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
@@ -214,11 +226,8 @@ fn read_show_hide_state(
 }
 
 fn drain_visibility_handlers(state: &mut LuaState, id: u64, initial_target: bool) -> LuaResult<()> {
-    {
-        let mut sim = borrow_state_mut(state)?;
-        if let Some(frame) = sim.widgets.get_mut(id) {
-            frame.show_hide_depth = 1;
-        }
+    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
+        frame.show_hide_depth = 1;
     }
 
     let mut target = initial_target;
@@ -231,24 +240,14 @@ fn drain_visibility_handlers(state: &mut LuaState, id: u64, initial_target: bool
         let visible_after = borrow_state(state)?
             .widgets
             .get(id)
-            .map(|frame| frame.visible)
-            .unwrap_or(false);
-
-        {
-            let mut sim = borrow_state_mut(state)?;
-            sim.set_frame_visible(id, target);
-        }
-
+            .is_some_and(|frame| frame.visible);
+        borrow_state_mut(state)?.set_frame_visible_before_walk(id, target);
         if visible_after == target {
             break;
         }
 
         target = visible_after;
-
-        {
-            let mut sim = borrow_state_mut(state)?;
-            sim.set_frame_visible(id, target);
-        }
+        borrow_state_mut(state)?.set_frame_visible_before_walk(id, target);
     }
 
     Ok(())
@@ -260,6 +259,10 @@ fn fire_visibility_handler_recursive(
     handler_name: &str,
 ) -> LuaResult<()> {
     fire_children_visibility_handlers(state, frame_id, handler_name)?;
+    // Answer 208: the children show, then a toplevel frame raises, then OnShow.
+    if handler_name == "OnShow" {
+        borrow_state_mut(state)?.raise_shown_toplevel(frame_id);
+    }
     fire_visibility_bindings(state, frame_id, handler_name)
 }
 
@@ -294,14 +297,17 @@ fn fire_children_visibility_handlers(
     Ok(())
 }
 
-/// Apply the `hidden` attribute of an XML node to a frame under construction.
+/// Apply `hidden`, then `toplevel` of an XML node to a frame under construction.
 ///
 /// A frame is created shown, and each node can then hide or show it. The children of the
 /// earlier nodes get OnHide or OnShow here, before the OnLoad of the frame. The frame itself
 /// gets nothing here: its OnShow comes after its OnLoad. VERIFIED on Mists and Retail
 /// (item 75). On Forever and PTR the steps are VERIFIED and the sequence INFERRED. INFERRED for
 /// Era, Anniversary and Wrath.
-pub(crate) fn apply_xml_node_hidden(
+///
+/// A show raises a frame that an earlier node made toplevel. `toplevel` of the same node comes
+/// too late for that (clean-room answer 395, section 3).
+pub(crate) fn apply_xml_node_visibility(
     state: &mut LuaState,
     state_rc: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
@@ -315,6 +321,12 @@ pub(crate) fn apply_xml_node_hidden(
     if was_visible != is_visible {
         let handler_name = if is_visible { "OnShow" } else { "OnHide" };
         fire_children_visibility_handlers(state, frame_id, handler_name)?;
+        if is_visible {
+            borrow_state_mut(state)?.raise_shown_toplevel(frame_id);
+        }
+    }
+    if let Some(toplevel) = node.toplevel {
+        borrow_state_mut(state)?.set_frame_toplevel(frame_id, toplevel);
     }
     Ok(())
 }
@@ -340,32 +352,38 @@ pub(crate) fn dispatch_parent_visibility_change(
     result
 }
 
+/// The children of `id`, when its visibility changed with that of its parent.
+fn transitioned_children(
+    state: &LuaState,
+    id: u64,
+    expected_parent: Option<u64>,
+    visible: bool,
+) -> LuaResult<Option<Vec<u64>>> {
+    let sim = borrow_state(state)?;
+    let frame = sim
+        .widgets
+        .get(id)
+        .filter(|frame| matches_parent_visibility(frame, &sim.widgets, expected_parent, visible));
+    Ok(frame.map(|frame| frame.children.clone()))
+}
+
 fn fire_parent_visibility_recursive(
     state: &mut LuaState,
     id: u64,
     expected_parent: Option<u64>,
     visible: bool,
 ) -> LuaResult<()> {
-    let children = {
-        let sim = borrow_state(state)?;
-        let Some(frame) = sim.widgets.get(id) else {
-            return Ok(());
-        };
-        if !matches_parent_visibility(frame, &sim.widgets, expected_parent, visible) {
-            return Ok(());
-        }
-        frame.children.clone()
+    let Some(children) = transitioned_children(state, id, expected_parent, visible)? else {
+        return Ok(());
     };
     for child_id in children {
         fire_parent_visibility_recursive(state, child_id, Some(id), visible)?;
     }
-    let still_transitioned = {
-        let sim = borrow_state(state)?;
-        sim.widgets.get(id).is_some_and(|frame| {
-            matches_parent_visibility(frame, &sim.widgets, expected_parent, visible)
-        })
-    };
-    if still_transitioned {
+    if transitioned_children(state, id, expected_parent, visible)?.is_some() {
+        // The show step of SetParent comes after the raised copy (answer 210).
+        if visible {
+            borrow_state_mut(state)?.raise_shown_toplevel(id);
+        }
         fire_visibility_bindings(state, id, if visible { "OnShow" } else { "OnHide" })?;
     }
     Ok(())

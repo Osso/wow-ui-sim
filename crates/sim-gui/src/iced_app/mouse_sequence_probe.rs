@@ -3,9 +3,7 @@
 use iced::{Point, Size};
 
 use super::app::{INIT_DEBUG, INIT_ENV, INIT_EXEC_LUA, INIT_SAVED_VARS};
-use super::frame_collect::collect_hittable_frames;
-use super::hit_grid::HitGrid;
-use super::strata_emit::build_hittable_rects;
+use super::update_helpers::build_hit_grid;
 use super::{App, DebugOptions};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -58,8 +56,5 @@ fn rebuild_mouse_cache(app: &App) {
     let env = app.env.borrow();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
-    let buckets = state.get_strata_buckets().expect("visible buckets").clone();
-    let collected = collect_hittable_frames(&state.widgets, &buckets);
-    let hittable = build_hittable_rects(&collected, &state.widgets);
-    *app.cached_hittable.borrow_mut() = Some(HitGrid::new(hittable, 1024.0, 768.0));
+    *app.cached_hittable.borrow_mut() = Some(build_hit_grid(&mut state, 1024.0, 768.0));
 }

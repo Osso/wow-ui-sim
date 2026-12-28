@@ -546,7 +546,6 @@ fn create_button_text(
         button_name,
         button_ref_name,
         "ARTWORK",
-        0,
     )?;
     if button_text.is_virtual != Some(true) {
         attach_declared_button_text(env, button_ref_name, button_text.parent_key.as_deref())?;

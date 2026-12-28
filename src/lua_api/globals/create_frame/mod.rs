@@ -194,7 +194,7 @@ impl InitialFrameFlags {
     /// add nothing, so the templates decide. VERIFIED on Retail and PTR, INFERRED
     /// on Forever (item 77).
     fn apply_hidden(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-        use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
+        use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_visibility;
         if !self.hidden {
             return Ok(());
         }
@@ -203,7 +203,7 @@ impl InitialFrameFlags {
             ..Default::default()
         };
         let state_rc = template_chain::sim_state_rc(state)?;
-        apply_xml_node_hidden(state, &state_rc, frame_id, &node, "")
+        apply_xml_node_visibility(state, &state_rc, frame_id, &node, "")
     }
 
     fn apply_forbidden(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {

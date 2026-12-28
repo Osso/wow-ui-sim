@@ -1,7 +1,6 @@
 use super::*;
 use crate::iced_app::app::AppInit;
-use crate::iced_app::hit_grid::HitGrid;
-use crate::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
+use crate::iced_app::update_helpers::build_hit_grid;
 use iced::Size;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -45,13 +44,7 @@ pub(super) fn rebuild_hittable_cache(app: &App) {
     let env = app.env.borrow();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
-    let strata_buckets = state
-        .get_strata_buckets()
-        .expect("visible strata buckets should exist")
-        .clone();
-    let collected = collect_hittable_frames(&state.widgets, &strata_buckets);
-    let hittable = build_hittable_rects(&collected, &state.widgets);
-    let grid = HitGrid::new(hittable, 800.0, 600.0);
+    let grid = build_hit_grid(&mut state, 800.0, 600.0);
     *app.cached_hittable.borrow_mut() = Some(grid);
 }
 
@@ -142,4 +135,30 @@ pub(super) fn load_blizzard_addon_closure(app: &App, addon: &str) {
                 .unwrap_or_else(|error| panic!("{name} should load: {error}"));
         }
     }
+}
+
+/// Load the whole game UI of the client and settle its startup.
+pub(super) fn load_blizzard_game_ui_for_mouse_test(app: &App) {
+    use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
+
+    let env = app.env.borrow();
+    env.set_screen_mode(ScreenKind::Game);
+
+    if let Some(framexml_toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
+        load_addon(&env.loader_env(), &framexml_toc).expect("FrameXML should load");
+    }
+
+    let addons_dir = wow_ui_sim::client_profile::blizzard_ui_addons_dir();
+    env.state().borrow_mut().addon_base_paths = vec![addons_dir.clone()];
+    let addons = discover_blizzard_addons_for_screen(&addons_dir, ScreenKind::Game);
+    for (name, toc_path) in addons {
+        load_addon(&env.loader_env(), &toc_path)
+            .unwrap_or_else(|err| panic!("{name} should load: {err}"));
+        if name == "Blizzard_EnvironmentCleanup" {
+            env.restore_post_cleanup_globals();
+        }
+    }
+
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::settle_headless_startup(&env);
 }

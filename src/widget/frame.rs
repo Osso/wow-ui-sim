@@ -25,15 +25,13 @@ pub struct Frame {
     pub frame_strata: FrameStrata,
     /// Frame level (draw order within strata).
     pub frame_level: i32,
-    /// Raise/Lower ordering within the raw `frame_level`.
-    /// Retail does not let Raise()/Lower() jump across different frame levels,
-    /// so render and hit sorting use this only as a same-level tie-breaker.
-    pub raise_order: i32,
+    /// Raised value: sorts before `frame_level`. Written by the raise operation
+    /// (`SimState::raise_frame`) and copied from a new parent.
+    pub raised: u64,
     /// Whether frame level was explicitly set (not inherited from parent).
     pub has_fixed_frame_level: bool,
     /// Optional level offset from parent (from XML frameLevel attribute).
-    /// When set, propagate_strata_level uses parent_level + offset instead
-    /// of the default parent_level + 1.
+    /// `level_under` uses it instead of the default parent level + 1.
     pub frame_level_offset: Option<i32>,
     /// Whether `useParentLevel`/`SetUsingParentLevel(true)` was explicitly
     /// requested. This is what `IsUsingParentLevel()` reports — distinct from
@@ -310,6 +308,9 @@ pub struct FrameCold {
     /// Monotonic same-layer region ordering. Texture source updates can bump
     /// this without changing widget identity or creation-time parentage.
     pub region_order: u64,
+    /// Place in the mouse list: at a full tie the earlier entry takes input. Set
+    /// at creation, when the frame is shown and when it enters the hit grid.
+    pub mouse_entry: u64,
     /// Parent-controlled disabled region layers.
     pub disabled_draw_layers: BTreeSet<DrawLayer>,
     /// Tile texture horizontally.
@@ -590,6 +591,8 @@ pub struct FrameCold {
     pub cooldown_tex_coord_range: Option<(f32, f32, f32, f32)>,
     /// Countdown font string child used by GetCountdownFontString.
     pub cooldown_countdown_font_string_id: Option<u64>,
+    /// The Texture region that draws the edge of a Cooldown.
+    pub cooldown_edge_region_id: Option<u64>,
     /// Whether private Lua registry storage holds a live countdown formatter.
     pub cooldown_has_countdown_formatter: bool,
     /// Trusted renderer-only text; never assigned to Lua-readable child text.
@@ -670,6 +673,27 @@ pub struct FrameCold {
     /// Index 0..3 correspond to the four corners (TL, BL, TR, BR).
     /// None when no overrides have been set.
     pub vertex_offsets: Option<[(f32, f32); 4]>,
+}
+
+impl Frame {
+    /// The only level change of an existing frame: a fixed level stays and
+    /// ends the update for the descendants. Returns whether the level is set.
+    pub fn move_level(&mut self, level: i32) -> bool {
+        if self.has_fixed_frame_level {
+            return false;
+        }
+        self.frame_level = level;
+        true
+    }
+
+    /// The level this frame gets from a parent on `parent_level`.
+    pub fn level_under(&self, parent_level: i32) -> i32 {
+        if self.uses_parent_level {
+            parent_level
+        } else {
+            parent_level + self.frame_level_offset.unwrap_or(1)
+        }
+    }
 }
 
 impl std::ops::Deref for Frame {

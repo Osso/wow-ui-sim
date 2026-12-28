@@ -4,7 +4,7 @@ use crate::lua_api::frame::methods::forbidden_aspects::ensure_forbidden_aspect_a
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
-use crate::lua_api::methods::{create_string, frame_id_from_stack};
+use crate::lua_api::methods::{borrow_state_mut, create_string, frame_id_from_stack};
 use crate::lua_api::script_helpers::dispatch_script_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -61,6 +61,9 @@ fn dispatch(
         return Ok(0);
     }
     let arg = argument(state)?;
+    if method == "MouseDown" {
+        borrow_state_mut(state)?.raise_frame(id);
+    }
     dispatch_script_state(state, id, script, &[arg])?;
     Ok(0)
 }

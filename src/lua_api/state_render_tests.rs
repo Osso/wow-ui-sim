@@ -209,18 +209,20 @@ fn equal_level_regions_share_order_across_ordinary_roots() {
 
 #[test]
 fn equal_level_regions_do_not_interleave_across_nested_render_groups() {
-    for group in ["top-level", "flattened", "clipped"] {
+    // At an equal key the group is below the regions of all other frames.
+    for group in ["top-level", "flattened", "frame-buffer", "clipped"] {
         let mut state = equal_level_regions();
         let child = state.widgets.get_mut(2).unwrap();
         match group {
             "top-level" => child.toplevel = true,
             "flattened" => child.flattens_render_layers = true,
+            "frame-buffer" => child.is_frame_buffer = true,
             "clipped" => child.clips_children = true,
             _ => unreachable!(),
         }
         assert_eq!(
             texture_order(&medium_bucket(&mut state)),
-            vec![3, 5, 4, 6],
+            vec![4, 6, 3, 5],
             "{group}"
         );
     }
@@ -247,14 +249,14 @@ fn scroll_child_group_compares_its_own_level_to_outer_regions() {
 }
 
 #[test]
-fn equal_level_region_visibility_repair_matches_full_rebuild() {
+fn equal_level_region_visibility_merge_matches_full_rebuild() {
     let mut state = equal_level_regions();
     let initial = medium_bucket(&mut state);
     for (visible, expected) in [(false, vec![3, 6, 5]), (true, vec![4, 3, 6, 5])] {
         state.set_frame_visible(4, visible);
         assert!(
             state.strata_buckets.is_some(),
-            "must repair the cached bucket"
+            "must keep the cached bucket"
         );
         let repaired = medium_bucket(&mut state);
         assert_eq!(texture_order(&repaired), expected);
@@ -386,11 +388,13 @@ fn nearest_active_toplevel_ancestor_owns_nested_segment() {
     state.widgets.register(regular);
     state.widgets.add_child(1, 54);
 
-    assert_eq!(medium_bucket(&mut state), vec![54, 52, 53, 51, 50]);
+    // Members of the outer group sort by strata, then raised value: the LOW
+    // wrapper, the nested group with its older value, then the raised root.
+    assert_eq!(medium_bucket(&mut state), vec![54, 51, 52, 53, 50]);
 }
 
 #[test]
-fn show_visible_region_repairs_parent_subtree_without_invalidating_buckets() {
+fn show_visible_region_merges_into_the_cached_buckets() {
     let mut state = SimState::default();
     state
         .widgets
@@ -401,17 +405,17 @@ fn show_visible_region_repairs_parent_subtree_without_invalidating_buckets() {
     register_child(&mut state, 5, WidgetType::Texture, 4, true);
     register_child(&mut state, 6, WidgetType::FontString, 1, true);
 
-    assert_eq!(medium_bucket(&mut state), vec![1, 2, 4, 5, 6]);
+    assert_eq!(medium_bucket(&mut state), vec![1, 4, 2, 5, 6]);
     assert!(state.strata_buckets.is_some());
 
     state.set_frame_visible(3, true);
 
     assert!(state.strata_buckets.is_some());
-    assert_eq!(medium_bucket(&mut state), vec![1, 2, 3, 4, 5, 6]);
+    assert_eq!(medium_bucket(&mut state), vec![1, 4, 2, 3, 5, 6]);
 }
 
 #[test]
-fn show_visible_child_frame_repairs_parent_subtree_without_invalidating_buckets() {
+fn show_visible_child_frame_merges_its_subtree_into_the_cached_buckets() {
     let mut state = SimState::default();
     state
         .widgets
@@ -427,11 +431,11 @@ fn show_visible_child_frame_repairs_parent_subtree_without_invalidating_buckets(
     state.set_frame_visible(12, true);
 
     assert!(state.strata_buckets.is_some());
-    assert_eq!(medium_bucket(&mut state), vec![10, 11, 12, 13, 14]);
+    assert_eq!(medium_bucket(&mut state), vec![10, 12, 11, 13, 14]);
 }
 
 #[test]
-fn show_root_frame_still_falls_back_to_full_invalidation() {
+fn show_root_frame_merges_into_the_cached_buckets() {
     let mut state = SimState::default();
     state
         .widgets
@@ -440,11 +444,12 @@ fn show_root_frame_still_falls_back_to_full_invalidation() {
 
     state.set_frame_visible(20, true);
 
-    assert!(state.strata_buckets.is_none());
+    assert!(state.strata_buckets.is_some());
+    assert_eq!(medium_bucket(&mut state), vec![20]);
 }
 
 #[test]
-fn show_tooltip_root_appends_without_invalidating_buckets() {
+fn show_tooltip_merges_into_the_cached_buckets() {
     let mut state = SimState::default();
     state
         .widgets
@@ -462,7 +467,7 @@ fn show_tooltip_root_appends_without_invalidating_buckets() {
 
     assert!(
         state.strata_buckets.is_some(),
-        "showing a tooltip root should append to the tooltip bucket without full invalidation"
+        "showing a tooltip should merge it into the tooltip bucket without full invalidation"
     );
     let tooltip_bucket = state
         .strata_buckets
@@ -477,7 +482,7 @@ fn show_tooltip_root_appends_without_invalidating_buckets() {
 }
 
 #[test]
-fn higher_level_modal_covers_nested_text_after_repeated_show_and_bucket_repair() {
+fn higher_level_modal_covers_nested_text_after_repeated_show() {
     let mut state = SimState::default();
     for (id, kind, parent, level) in [
         (1, WidgetType::Frame, None, 0),
@@ -622,6 +627,32 @@ fn target_that_becomes_valid_in_place_marks_dependents_once() {
     assert!(dependent_marked(&mut state), "the target became valid");
     state.ensure_layout_rects();
     assert!(!dependent_marked(&mut state), "and stays valid");
+}
+
+/// A target that changes and comes back to its rectangle gives its dependents no
+/// visual change. A dependent that moves for another reason has one.
+#[test]
+fn dependents_of_a_target_in_place_get_no_visual_change() {
+    let mut state = external_dependent_fixture();
+    for id in [1, 2, 3, 4, 5] {
+        state.widgets.get_mut(id).unwrap().layout_rect = None;
+        state.widgets.mark_rect_dirty(id);
+    }
+    state.ensure_layout_rects();
+    let changed_with_target_5 = |state: &mut SimState| {
+        let _ = state.widgets.take_render_dirty_with_ids();
+        state.widgets.queue_geometry_change(5);
+        state.ensure_layout_rects();
+        let ids = state.widgets.take_render_dirty_with_ids().1;
+        let mut ids: Vec<u64> = ids.into_iter().flatten().collect();
+        ids.sort_unstable();
+        ids
+    };
+    assert_eq!(changed_with_target_5(&mut state), [5], "in place");
+    // As if the target had no valid rectangle before: the dependent now moves.
+    state.widgets.get_mut(3).unwrap().layout_rect = Some(crate::LayoutRect::default());
+    let moved = changed_with_target_5(&mut state);
+    assert!(moved.contains(&3) && moved.contains(&4), "{moved:?}");
 }
 
 fn pending_anchor_chain() -> SimState {

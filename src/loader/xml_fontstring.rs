@@ -211,18 +211,17 @@ pub(super) fn sync_fontstring_text_to_rust(env: &LoaderEnv<'_>, frame_id: u64, t
     }
 }
 
-/// Generate the CreateFontString call and draw layer setup.
+/// Generate the CreateFontString call.
 fn build_fontstring_create_code(
     fontstring: &crate::xml::FontStringXml,
     parent_ref_name: &str,
     draw_layer: &str,
-    sub_level: i32,
     fs_name: Option<&str>,
     args: &mut XmlLuaArgs,
 ) -> String {
     let inherits = fontstring.inherits.as_deref().unwrap_or("");
     let create_font_string = args.bind_font_string_creator();
-    let mut code = format!(
+    format!(
         r#"
         local parent = {}
         local fs = {}(parent, {}, "{}", {})
@@ -232,14 +231,7 @@ fn build_fontstring_create_code(
         args.bind_region_name(fs_name),
         escape_lua_string(draw_layer),
         super::helpers::lua_name_argument((!inherits.is_empty()).then_some(inherits))
-    );
-    if sub_level != 0 {
-        code.push_str(&format!(
-            "\n        fs:SetDrawLayer(\"{}\", {})\n        ",
-            draw_layer, sub_level
-        ));
-    }
-    code
+    )
 }
 
 fn generate_fontstring_mixin_code(fontstring: &crate::xml::FontStringXml) -> String {
@@ -453,19 +445,12 @@ pub(super) fn build_fontstring_lua(
     parent_ref_name: &str,
     subst_parent_name: &str,
     draw_layer: &str,
-    sub_level: i32,
     fs_name: Option<&str>,
     resolved_text: &Option<String>,
     args: &mut XmlLuaArgs,
 ) -> String {
-    let mut code = build_fontstring_create_code(
-        fontstring,
-        parent_ref_name,
-        draw_layer,
-        sub_level,
-        fs_name,
-        args,
-    );
+    let mut code =
+        build_fontstring_create_code(fontstring, parent_ref_name, draw_layer, fs_name, args);
     code.push_str(&generate_fontstring_mixin_code(fontstring));
     code.push_str(&build_fontstring_extra_code(
         fontstring,
@@ -499,7 +484,6 @@ pub fn create_fontstring_from_xml_with_ref(
     parent_name: &str,
     parent_ref_name: &str,
     draw_layer: &str,
-    sub_level: i32,
 ) -> Result<(), LoadError> {
     if fontstring.is_virtual == Some(true) {
         return Ok(());
@@ -513,7 +497,6 @@ pub fn create_fontstring_from_xml_with_ref(
         parent_ref_name,
         parent_name,
         draw_layer,
-        sub_level,
         name.as_deref(),
         &text,
         &mut args,
@@ -583,7 +566,6 @@ mod tests {
             "TestFSParent",
             "TestFSParent",
             "ARTWORK",
-            0,
         )
         .unwrap();
 
@@ -611,7 +593,6 @@ mod tests {
             "UIParent",
             "UIParent",
             "ARTWORK",
-            0,
         )
         .unwrap();
         let actual: String = env
@@ -645,7 +626,6 @@ mod tests {
             "TestFSMixinParent",
             "TestFSMixinParent",
             "ARTWORK",
-            0,
         )
         .unwrap();
 

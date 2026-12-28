@@ -20,35 +20,7 @@ pub fn set_frame_strata(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetFrameStrata");
         return Ok(0);
     }
-    let mut sim = borrow_state_mut(state)?;
-    let mut strata_changed = false;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        strata_changed |= frame.frame_strata != strata;
-        frame.frame_strata = strata;
-        frame.has_fixed_frame_strata = true;
-    }
-    let mut queue: Vec<u64> = sim
-        .widgets
-        .get(id)
-        .map(|f| f.children.clone())
-        .unwrap_or_default();
-    while let Some(child_id) = queue.pop() {
-        let Some(child) = sim.widgets.get_mut_visual(child_id) else {
-            continue;
-        };
-        if child.has_fixed_frame_strata {
-            continue;
-        }
-        strata_changed |= child.frame_strata != strata;
-        child.frame_strata = strata;
-        queue.extend(child.children.iter().copied());
-    }
-    if strata_changed {
-        sim.invalidate_strata_buckets();
-        // Strata is part of the hit-grid render-order key; re-insert the
-        // subtree at its new position.
-        sim.queue_hit_grid_eligibility_change(id);
-    }
+    borrow_state_mut(state)?.set_frame_strata(id, strata);
     Ok(0)
 }
 
@@ -104,40 +76,8 @@ pub fn set_frame_level(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetFrameLevel");
         return Ok(0);
     }
-    let mut sim = borrow_state_mut(state)?;
-    let Some(current_level) = sim.widgets.get(id).map(|frame| frame.frame_level) else {
-        return Ok(0);
-    };
-    if current_level == level {
-        return Ok(0);
-    }
-    assign_script_frame_level(&mut sim.widgets, id, level);
-    super::super::methods_hierarchy::propagate_strata_level_pub(
-        &mut sim.widgets,
-        id,
-        level - current_level,
-    );
-    sim.invalidate_strata_buckets();
-    // Frame level is part of the hit-grid render-order key; re-insert the
-    // subtree at its new position.
-    sim.queue_hit_grid_eligibility_change(id);
+    borrow_state_mut(state)?.request_frame_level(id, level);
     Ok(0)
-}
-
-// Preserve an explicit script-selected relative level during later hierarchy
-// recalculation. Delta propagation itself remains unchanged.
-fn assign_script_frame_level(widgets: &mut crate::widget::WidgetRegistry, id: u64, level: i32) {
-    let parent_level = widgets
-        .get(id)
-        .and_then(|frame| frame.parent_id)
-        .and_then(|parent| widgets.get(parent))
-        .map(|frame| frame.frame_level);
-    if let Some(frame) = widgets.get_mut_visual(id) {
-        frame.frame_level = level;
-        if cfg!(feature = "client-wowforever") && !frame.has_fixed_frame_level {
-            frame.frame_level_offset = parent_level.map(|parent| level - parent);
-        }
-    }
 }
 
 pub fn get_frame_level(state: &mut LuaState) -> LuaResult<u32> {
@@ -156,10 +96,7 @@ pub fn set_fixed_frame_level(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetFixedFrameLevel");
         return Ok(0);
     }
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.has_fixed_frame_level = fixed;
-    }
+    borrow_state_mut(state)?.set_frame_level_fixed(id, fixed);
     Ok(0)
 }
 

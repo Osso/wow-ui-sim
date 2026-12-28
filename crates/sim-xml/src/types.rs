@@ -190,6 +190,8 @@ pub struct FrameXml {
     pub minimum_countdown_duration: Option<f64>,
     #[serde(rename = "@clipChildren")]
     pub clip_children: Option<bool>,
+    #[serde(rename = "@frameBuffer")]
+    pub frame_buffer: Option<bool>,
     #[serde(rename = "@resizeToFitContents")]
     pub resize_to_fit_contents: Option<bool>,
     #[serde(rename = "@enableMouse")]

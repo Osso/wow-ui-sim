@@ -643,14 +643,8 @@ mod tests {
                 let env = app.env.borrow();
                 let mut state = env.state().borrow_mut();
                 state.ensure_layout_rects();
-                let buckets = state.get_strata_buckets().unwrap().clone();
-                let frames = crate::iced_app::frame_collect::collect_hittable_frames(
-                    &state.widgets,
-                    &buckets,
-                );
-                let rects =
-                    crate::iced_app::strata_emit::build_hittable_rects(&frames, &state.widgets);
-                let grid = crate::iced_app::hit_grid::HitGrid::new(rects, 800.0, 600.0);
+                let grid =
+                    crate::iced_app::update_helpers::build_hit_grid(&mut state, 800.0, 600.0);
                 *app.cached_hittable.borrow_mut() = Some(grid);
             }
             let (respond, response) = mpsc::channel();
