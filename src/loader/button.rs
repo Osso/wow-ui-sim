@@ -485,16 +485,15 @@ pub fn apply_button_fonts_with_ref(
     Ok(())
 }
 
-/// Apply button text from the text attribute and ButtonText child element.
+/// Apply the text attribute and the ButtonText child element of the button itself.
 pub fn apply_button_text_with_ref(
     env: &LoaderEnv<'_>,
     frame_xml: &crate::xml::FrameXml,
     button_name: &str,
     button_ref_name: &str,
-    inherits: &str,
 ) -> Result<(), LoadError> {
-    create_button_text_with_ref(env, frame_xml, button_name, button_ref_name, inherits)?;
-    apply_button_text_key_with_ref(env, frame_xml, button_ref_name, inherits)
+    create_button_text_with_ref(env, frame_xml, button_name, button_ref_name, "")?;
+    apply_button_text_key_with_ref(env, frame_xml, button_ref_name, "")
 }
 
 /// Create the region of the ButtonText child that the frame or its templates declare.

@@ -97,7 +97,7 @@ fn apply_frame_button_extras(
     // direct extras: a second pass makes inherited regions twice, and resets
     // what the OnLoad of a child changed on them.
     apply_button_textures_with_ref(env, frame, name, frame_id, "")?;
-    apply_button_text_with_ref(env, frame, name, &frame_ref_name, "")?;
+    apply_button_text_with_ref(env, frame, name, &frame_ref_name)?;
     apply_button_fonts_with_ref(env, frame, name, &frame_ref_name, "")?;
     crate::loader::own_text::apply_own_text_with_ref(env, frame, name, &frame_ref_name, "")?;
     apply_bar_texture(env, frame, name, "", frame_id)?;
