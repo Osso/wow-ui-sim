@@ -630,6 +630,29 @@ fn target_that_becomes_valid_in_place_marks_dependents_once() {
     assert!(!dependent_marked(&mut state), "and stays valid");
 }
 
+/// A target that loses its points has no valid rect. The regions behind it move in
+/// the same pass, so they are drawn again.
+#[test]
+fn regions_behind_a_target_without_points_are_drawn_again() {
+    let mut state = external_dependent_fixture();
+    for id in [1, 2, 3, 4, 5] {
+        state.widgets.get_mut(id).unwrap().layout_rect = None;
+        state.widgets.mark_rect_dirty(id);
+    }
+    state.ensure_layout_rects();
+    let rects = |state: &SimState| [3, 4].map(|id| state.widgets.get(id).unwrap().layout_rect);
+    let before = rects(&state);
+    state.widgets.get_mut(5).unwrap().anchors.clear();
+    state.widgets.mark_rect_dirty(5);
+    let _ = state.widgets.take_render_dirty_with_ids();
+    state.ensure_layout_rects();
+    let after = rects(&state);
+    assert!(before[0] != after[0] && before[1] != after[1], "both moved");
+    let (_, ids) = state.widgets.take_render_dirty_with_ids();
+    let ids = ids.expect("a list of ids");
+    assert!(ids.contains(&3) && ids.contains(&4), "drawn again: {ids:?}");
+}
+
 fn pending_anchor_chain() -> SimState {
     use crate::widget::AnchorPoint::TopLeft;
     let mut state = SimState::default();

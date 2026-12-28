@@ -470,21 +470,20 @@ impl App {
     /// Run timers, layout, OnUpdate, health/casting and collect dirty mask + IDs.
     pub(super) fn collect_tick_dirty(&mut self) -> (u16, TickStageTimings) {
         let mut timings = TickStageTimings::default();
-        let pending_before = self.pending_dirty_ids.borrow_mut().take();
         let (m0, ids0) = self.take_render_dirty_with_ids();
         let started = std::time::Instant::now();
         self.run_wow_timers();
         timings.timers = started.elapsed();
         let (m1, ids1) = self.take_render_dirty_with_ids();
         if self.exit_requested() {
-            *self.pending_dirty_ids.borrow_mut() = merge_dirty_ids([pending_before, ids0, ids1]);
+            self.merge_pending_dirty_ids(merge_dirty_ids([ids0, ids1]));
             return (m0 | m1, timings);
         }
         let (m2, ids2) = self.run_tick_layout_and_on_update(&mut timings);
         let (m3, ids3) = self.run_tick_health_and_casting(&mut timings);
         let (m4, ids4) = self.run_tick_cooldowns();
-        *self.pending_dirty_ids.borrow_mut() =
-            merge_dirty_ids([pending_before, ids0, ids1, ids2, ids3, ids4]);
+        // The pointer update of this tick can have added ids: merge, do not replace.
+        self.merge_pending_dirty_ids(merge_dirty_ids([ids0, ids1, ids2, ids3, ids4]));
         (m0 | m1 | m2 | m3 | m4, timings)
     }
 
