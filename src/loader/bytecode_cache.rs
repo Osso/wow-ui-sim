@@ -457,7 +457,8 @@ fn store_entry_unlocked(
         append_or_rewrite_pack(path, max_pack_size, hash, bytecode)
     } else {
         atomic_write_pack(path, |file| {
-            file.write_all(&single_entry_pack(hash, bytecode))
+            file.write_all(&empty_pack())?;
+            write_pack_entry(file, hash, bytecode)
         })
     };
     if written.is_err() {
@@ -701,6 +702,12 @@ mod tests {
             let values = lua.call_function(&function, &[]).unwrap();
             String::from_utf8(lua.val_as_bytes(values[0]).unwrap().to_vec()).unwrap()
         })
+    }
+
+    fn single_entry_pack(hash: u64, bytecode: &[u8]) -> Vec<u8> {
+        let mut pack = empty_pack();
+        write_pack_entry(&mut pack, hash, bytecode).unwrap();
+        pack
     }
 
     #[test]
