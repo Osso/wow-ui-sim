@@ -17,7 +17,6 @@ fn forever_paper_doll_initializes_real_equipment_buttons() {
     load_source(&env, "Blizzard_ItemButton/Shared/ItemButtonTemplate.lua");
     load_source(&env, "Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua");
     load_source(&env, "Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua");
-    env.state().borrow_mut().forever_startup.ammo_required = Some(true);
     env.exec(
         r#"
         CharacterFrame = CreateFrame("Frame")
@@ -42,10 +41,11 @@ fn forever_paper_doll_initializes_real_equipment_buttons() {
 }
 
 #[test]
-fn forever_ammo_visibility_uses_character_requirement() {
+fn forever_ammo_slot_setup_follows_rule_177() {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_color_globals(&env);
-    env.state().borrow_mut().forever_startup.ammo_required = Some(false);
+    env.exec("A_Admin.SetGameRule('EnableAmmoSystem', nil)")
+        .unwrap();
     load_source(&env, "Blizzard_FrameXML/Camelot/EquipmentFlyout.lua");
     load_source(&env, "Blizzard_ItemButton/Shared/ItemButtonTemplate.lua");
     load_source(&env, "Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua");
@@ -57,16 +57,17 @@ fn forever_ammo_visibility_uses_character_requirement() {
         local button = CreateFrame("Button", "CharacterAmmoSlot")
         button.icon = button:CreateTexture()
         PaperDollItemSlotButton_OnLoad(button)
-        assert(not button:IsShown(), "character without ammo requirement hides slot")
+        assert(not button:IsShown(), "without rule 177 the slot is hidden")
         "#,
     )
     .unwrap();
-    env.state().borrow_mut().forever_startup.ammo_required = Some(true);
+    env.exec("A_Admin.SetGameRule('EnableAmmoSystem', true)")
+        .unwrap();
     env.exec(
         r#"
         CharacterAmmoSlot:Show()
         PaperDollItemSlotButton_OnLoad(CharacterAmmoSlot)
-        assert(CharacterAmmoSlot:IsShown(), "supplied ammo requirement keeps slot")
+        assert(CharacterAmmoSlot:IsShown(), "rule 177 keeps the slot")
         assert(CharacterAmmoSlot:GetID() == 0)
         assert(CharacterAmmoSlot.icon:GetTexture() == 136510)
         assert(select('#', C_PaperDollInfo.AmmoNeeded()) == 1)
@@ -74,6 +75,84 @@ fn forever_ammo_visibility_uses_character_requirement() {
         "#,
     )
     .unwrap();
+}
+
+const SLOT_ZERO: &str = r#"
+    local function results(...) return select('#', ...), ... end
+    local function slot0(count, id, texture)
+        local n, value = results(GetInventoryItemCount('player', 0))
+        assert(n == 1 and value == count, 'count ' .. tostring(value))
+        n, value = results(GetInventoryItemID('player', 0))
+        assert(n == 1 and value == id, 'id ' .. tostring(value))
+        n, value = results(GetInventoryItemTexture('player', 0))
+        assert(n == 1 and value == texture, 'texture ' .. tostring(value))
+        assert((C_TooltipInfo.GetInventoryItem('player', 0) ~= nil) == (texture ~= nil), 'tooltip')
+    end
+    local ARROW = 2512
+    local icon = C_Item.GetItemIconByID(ARROW)
+    assert(icon, 'the arrow has an icon')
+
+    assert(C_PaperDollInfo.AmmoNeeded() == true)
+    A_Admin.ClearBags()
+    slot0(1, 0, nil)
+    A_Admin.AddBagItem(0, 1, ARROW, 200)
+    A_Admin.AddBagItem(0, 2, ARROW, 57)
+    slot0(1, 0, nil)
+    A_Admin.EquipItem(0, ARROW)
+    slot0(257, ARROW, icon)
+    assert(C_Item.GetItemCount(ARROW) == 257, 'ammo is not a worn item')
+    assert(GetInventoryItemTexture('target', 0) == nil)
+    assert(C_TooltipInfo.GetInventoryItem('player', 0).lines[1].leftText == C_Item.GetItemInfo(ARROW))
+    A_Admin.ClearBags()
+    slot0(0, ARROW, nil)
+    A_Admin.UnequipItem(0)
+    slot0(1, 0, nil)
+
+    A_Admin.EquipItem(0, ARROW)
+    A_Admin.AddBagItem(0, 1, ARROW, 200)
+    A_Admin.SetGameRule('EnableAmmoSystem', nil)
+    assert(C_PaperDollInfo.AmmoNeeded() == false)
+    for _, query in ipairs({GetInventoryItemID, GetInventoryItemCount, GetInventoryItemTexture}) do
+        assert(results(query('player', 0)) == 0, 'without the rule slot 0 gives no values')
+    end
+    assert(C_TooltipInfo.GetInventoryItem('player', 0) == nil)
+"#;
+
+#[test]
+fn forever_slot_zero_reads_the_ammo_of_the_player_with_rule_177() {
+    WowLuaEnv::new().unwrap().exec(SLOT_ZERO).unwrap();
+}
+
+#[test]
+fn the_character_window_shows_the_ammo_slot_only_to_classes_that_use_ammo() {
+    use crate::common::panel_fixtures::recorded_lua_errors;
+
+    // Warrior, Paladin, Hunter, Rogue.
+    for (class, ammo_shown) in [(1, true), (2, false), (3, true), (4, true)] {
+        let env = crate::common::forever_game_env();
+        env.exec(&format!(
+            r#"
+            A_Admin.SetPlayerClass({class})
+            A_Admin.ClearBags()
+            A_Admin.AddBagItem(0, 1, 2512, 200)
+            ToggleCharacter('PaperDollFrame')
+            assert(PaperDollFrame:IsVisible())
+            assert(CharacterAmmoSlot:IsVisible() == {ammo_shown}, 'ammo slot')
+            if {ammo_shown} then
+                assert(CharacterAmmoSlot.icon:GetTexture() == CharacterAmmoSlot.backgroundTextureName)
+                A_Admin.EquipItem(0, 2512)
+                assert(CharacterAmmoSlot.icon:GetTexture() == C_Item.GetItemIconByID(2512))
+                assert(CharacterAmmoSlot.Count:GetText() == '200')
+            end
+            "#
+        ))
+        .unwrap_or_else(|error| panic!("class {class}: {error}"));
+        assert_eq!(
+            recorded_lua_errors(&env),
+            Vec::<String>::new(),
+            "class {class}"
+        );
+    }
 }
 
 #[test]

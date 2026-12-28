@@ -223,6 +223,18 @@ impl GameRulesState {
         self.rules.get(key).is_some_and(GameRuleValue::is_active)
     }
 
+    /// The value of a rule that the client reads by a fixed id: 0 when the rule is not active, and 1
+    /// for an active rule that is not an integer. Some profiles store the rule by its name.
+    pub fn fixed_rule_value(&self, id: i32, name: &str) -> i64 {
+        self.rules
+            .get(&GameRuleKey::Id(id))
+            .or_else(|| self.rules.get(&GameRuleKey::Name(name.to_owned())))
+            .map_or(0, |rule| {
+                rule.integer_value
+                    .unwrap_or_else(|| i64::from(rule.is_active()))
+            })
+    }
+
     pub fn numeric_rule_is_active_by_id(&self, id: i32, resolved: Option<&GameRuleKey>) -> bool {
         self.rules
             .get(&GameRuleKey::Id(id))
@@ -315,5 +327,20 @@ mod tests {
         rules.set_rule(id.clone(), None);
         assert!(rules.rule_is_active(&name));
         assert!(rules.numeric_rule_is_active_by_id(10, Some(&name)));
+    }
+
+    #[test]
+    fn a_fixed_rule_reads_both_kinds_of_key_and_counts_a_bool_as_one() {
+        let mut rules = GameRulesState::default();
+        rules.set_rule(GameRuleKey::Id(157), None);
+        assert_eq!(rules.fixed_rule_value(157, "LootMethodStyle"), 0);
+        let name = GameRuleKey::Name("LootMethodStyle".into());
+        rules.set_rule(name, Some(GameRuleValue::from_number(2.0)));
+        assert_eq!(rules.fixed_rule_value(157, "LootMethodStyle"), 2);
+        let id = GameRuleKey::Id(157);
+        rules.set_rule(id.clone(), Some(GameRuleValue::true_marker()));
+        assert_eq!(rules.fixed_rule_value(157, "LootMethodStyle"), 1);
+        rules.set_rule(id, Some(GameRuleValue::from_number(0.0)));
+        assert_eq!(rules.fixed_rule_value(157, "LootMethodStyle"), 0);
     }
 }
