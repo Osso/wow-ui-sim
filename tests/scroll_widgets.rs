@@ -375,6 +375,66 @@ fn scroll_child_rejects_everything_but_a_frame_and_keeps_the_old_child() {
     .unwrap();
 }
 
+#[test]
+fn scroll_child_refuses_a_loop_and_leaves_the_tree_alone() {
+    let env = WowLuaEnv::new().unwrap();
+    // The native Wrath text is unknown; the simulator has its own there.
+    env.exec(if cfg!(feature = "client-wrath") {
+        "LOOP_TEXT = 'SetScrollChild would create a parent cycle'"
+    } else {
+        "LOOP_TEXT = 'Would create a loop adding child %s'"
+    })
+    .unwrap();
+    env.exec(
+        r#"
+        local grandparent = CreateFrame("Frame", "LoopGrandparent", UIParent)
+        local parent = CreateFrame("Frame", "LoopParent", grandparent)
+        local sf = CreateFrame("ScrollFrame", "LoopScroll", parent)
+        local old = CreateFrame("Frame", nil, sf)
+        sf:SetScrollChild(old)
+        for _, frame in ipairs({ sf, parent, grandparent }) do
+            local ok, message = pcall(sf.SetScrollChild, sf, frame)
+            local expected = LOOP_TEXT:format(frame:GetName())
+            assert(not ok and message:sub(-#expected) == expected, tostring(message))
+            assert(sf:GetScrollChild() == old and old:GetParent() == sf)
+            assert(sf:GetParent() == parent and parent:GetParent() == grandparent)
+            assert(grandparent:GetParent() == UIParent)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn scroll_child_assignment_returns_nothing_and_the_same_child_changes_nothing() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local sf = CreateFrame("ScrollFrame", nil, UIParent)
+        sf:SetPoint("CENTER")
+        sf:SetSize(100, 80)
+        local first, child = CreateFrame("Frame", nil, sf), CreateFrame("Frame", nil, sf)
+        child:SetSize(30, 20)
+        assert(select("#", sf:SetScrollChild(first)) == 0)
+        assert(select("#", sf:SetScrollChild(child)) == 0, "replacement")
+        local left, bottom, width, height = child:GetRect()
+        assert(left and width == 30 and height == 20)
+        assert(select("#", sf:SetScrollChild(child)) == 0, "same child")
+        local left2, bottom2, width2, height2 = child:GetRect()
+        assert(left2 == left and bottom2 == bottom and width2 == width and height2 == height)
+        child:ClearAllPoints()
+        sf:SetScrollChild(child)
+        assert(child:GetNumPoints() == 0, "the same child gets no new anchor")
+        assert(sf:GetNumChildren() == 1 and sf:GetChildren() == child)
+
+        child:SetParent(UIParent)
+        sf:SetScrollChild(child)
+        assert(child:GetParent() == sf, "a child that was moved away comes back")
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(feature = "client-wrath")]
 #[test]
 fn scroll_child_nil_clears_designation_and_detaches_old_subtree() {

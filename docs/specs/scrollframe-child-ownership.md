@@ -5,11 +5,14 @@
 ## What it must do
 
 - [x] Replacing the designated child detaches its previous parent link, attaches the replacement to the ScrollFrame, and updates `GetScrollChild` and child enumeration.
-- [ ] Every client but Wrath rejects nil, no argument and a string with the error `Usage: self:SetScrollChild(scrollChild)`; the old child stays. VERIFIED: the API documentation of these six clients says `scrollChild` is not nilable, and upstream Wowless expects an error for the three cases. INFERRED: the error text, from the form of other `Usage:` errors.
+- [ ] Every client but Wrath rejects nil, no argument and a string with the error `Usage: self:SetScrollChild(scrollChild)`. VERIFIED for Retail and Forever (clean-room answer 32), INFERRED for PTR, Mists, Era and Anniversary. The old child stays (INFERRED).
+- [ ] The ScrollFrame itself and its ancestors are refused with `Would create a loop adding child <name>`, with the same evidence. The name of an unnamed child (its object type) and that nothing changes are INFERRED. Wrath: the native text is UNKNOWN; the simulator raises its own error, as `SetParent` does (INFERRED).
+- [ ] The current child again is a no-op: no new parent link, anchor or layout (VERIFIED for Retail and Forever). The simulator keeps the designation when `SetParent` moves the child away, so the no-op also needs the ScrollFrame as the current parent.
+- [ ] A successful call returns no values (VERIFIED for Retail and Forever).
 - [x] Wrath: clearing with nil removes the designation and detaches the old child; effective alpha and scale no longer inherit from the ScrollFrame.
 - [x] Preserve unrelated siblings and the old child's descendants. Reassigning the same child must not duplicate its parent link.
 
-These are bounded simulator requirements corroborated by local Wowless `data/uiobjects/ScrollFrame/SetScrollChild.lua`, which unparents the old child before assigning another. They are not native-client observations.
+These are bounded simulator requirements corroborated by local Wowless `data/uiobjects/ScrollFrame/SetScrollChild.lua`, which unparents the old child before assigning another. They are not native-client observations, except where an item names its evidence.
 
 ## How it works
 
@@ -28,6 +31,7 @@ These are bounded simulator requirements corroborated by local Wowless `data/uio
 
 - `scroll_child_replacement_detaches_old_child_without_disturbing_siblings`
 - `scroll_child_rejects_everything_but_a_frame_and_keeps_the_old_child` (all but Wrath; not run yet)
+- `scroll_child_refuses_a_loop_and_leaves_the_tree_alone` and `scroll_child_assignment_returns_nothing_and_the_same_child_changes_nothing` (not run yet)
 - `scroll_child_nil_clears_designation_and_detaches_old_subtree` (Wrath)
 - `scroll_child_same_child_reassignment_keeps_single_parent_link`
 

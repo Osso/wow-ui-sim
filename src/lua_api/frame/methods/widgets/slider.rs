@@ -2,9 +2,11 @@
 
 use super::shared::{opt_string, val_to_bool, val_to_f64};
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::frame::methods::button_anchor_hierarchy::region_label;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
+use crate::lua_api::frame::methods::methods_hierarchy::would_create_parent_cycle;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
     sync_child_to_rilua,
@@ -792,6 +794,10 @@ pub(super) fn set_scroll_child(state: &mut LuaState) -> LuaResult<u32> {
         crate::lua_api::frame::methods::widget_scroll::clear_scroll_child(&mut sim, id);
         return Ok(0);
     };
+    refuse_scroll_child_loop(state, id, child_id)?;
+    if is_attached_scroll_child(state, id, child_id)? {
+        return Ok(0);
+    }
     {
         let mut sim = borrow_state_mut(state)?;
         crate::lua_api::frame::methods::widget_scroll::assign_scroll_child(
@@ -800,6 +806,31 @@ pub(super) fn set_scroll_child(state: &mut LuaState) -> LuaResult<u32> {
     }
     let _ = sync_child_to_rilua(state, id, "ScrollChild", child_id);
     Ok(0)
+}
+
+/// The ScrollFrame itself and its ancestors cannot become its scroll child.
+fn refuse_scroll_child_loop(state: &LuaState, id: u64, child_id: u64) -> LuaResult<()> {
+    let sim = borrow_state(state)?;
+    if !would_create_parent_cycle(&sim.widgets, child_id, Some(id)) {
+        return Ok(());
+    }
+    // The native Wrath text is UNKNOWN: an error of our own, as in `SetParent`.
+    Err(rilua::runtime_error(if ACTIVE == ClientProfile::Wrath {
+        "SetScrollChild would create a parent cycle".to_owned()
+    } else {
+        let name = region_label(&sim, child_id);
+        format!("Would create a loop adding child {name}")
+    }))
+}
+
+/// `SetParent` moves a scroll child away without ending its designation, so
+/// both must agree before a second assignment is a no-op.
+fn is_attached_scroll_child(state: &LuaState, id: u64, child_id: u64) -> LuaResult<bool> {
+    let widgets = &borrow_state(state)?.widgets;
+    Ok(
+        widgets.get(id).and_then(|frame| frame.scroll_child_id) == Some(child_id)
+            && widgets.get(child_id).and_then(|child| child.parent_id) == Some(id),
+    )
 }
 
 pub(super) fn update_scroll_child_rect(state: &mut LuaState) -> LuaResult<u32> {
