@@ -79,9 +79,10 @@ function AzeriteTestFindPowerLine(data, powerState)
     end
 end
 
+-- The source row wraps. The power spells have an empty entry for the cost and range, which does not (answer 400).
 function AzeriteTestFindEmptyPlainLine(data)
     for _, line in ipairs(data.lines) do
-        if line.type == 0 and line.leftText == "" then return line end
+        if line.type == 0 and line.leftText == "" and line.wrapText then return line end
     end
 end
 
