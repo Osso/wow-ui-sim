@@ -11,7 +11,7 @@ use rilua::vm::state::LuaState;
 
 use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{
-    borrow_state, call_function_state, extract_frame_id, table_get_static, val_to_string,
+    borrow_state, call_function_state, extract_frame_id, table_get_static,
 };
 
 const UNKNOWN_ERROR: &str = "UNKNOWN ERROR";
@@ -25,24 +25,27 @@ pub(crate) fn handler_message(state: &LuaState, error: Val) -> String {
 /// here: `error(42)` gives a string. Such a number is text on Mists (VERIFIED); INFERRED: the
 /// same on the other old engines (Wrath, Era, Anniversary).
 pub(crate) fn message_text(state: &LuaState, error: Val) -> String {
-    let has_text = match error {
-        Val::Str(_) => true,
-        Val::Num(_) => !ACTIVE.shares_retail_12_api(),
-        _ => false,
-    };
-    has_text
-        .then(|| val_to_string(state, error))
-        .flatten()
+    let hides_number = matches!(error, Val::Num(_)) && ACTIVE.shares_retail_12_api();
+    plain_text(state, error)
+        .filter(|_| !hides_number)
         .unwrap_or_else(|| UNKNOWN_ERROR.to_string())
+}
+
+/// The text of a string or a number. The bytes of a Lua string need not be UTF-8.
+fn plain_text(state: &LuaState, value: Val) -> Option<String> {
+    match value {
+        Val::Str(text) => {
+            let text = state.gc.string_arena.get(text)?;
+            Some(String::from_utf8_lossy(text.data()).into_owned())
+        }
+        Val::Num(_) => Some(value.to_string()),
+        _ => None,
+    }
 }
 
 /// The record text of an error value. It names the type of a value that the client hides.
 pub(crate) fn record_text(state: &LuaState, error: Val) -> String {
-    match error {
-        Val::Str(_) => val_to_string(state, error).unwrap_or_else(|| "script error".to_string()),
-        Val::Num(_) => error.to_string(),
-        _ => format!("script error ({})", error.type_name()),
-    }
+    plain_text(state, error).unwrap_or_else(|| format!("script error ({})", error.type_name()))
 }
 
 /// The record text with the object name and the stack traceback of the running frames.
@@ -56,7 +59,7 @@ pub(crate) fn error_with_traceback(state: &mut LuaState, error: Val) -> String {
     let debug = table_get_static(state, Val::Table(state.global), "debug");
     let traceback = table_get_static(state, debug, "traceback");
     match call_function_state(state, traceback, &[message]) {
-        Ok(value) => val_to_string(state, value).unwrap_or(description),
+        Ok(value) => plain_text(state, value).unwrap_or(description),
         Err(_) => description,
     }
 }
