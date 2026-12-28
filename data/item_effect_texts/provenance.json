@@ -92,6 +92,8 @@
       "AreaTriggerCylinder": "81e5655f0e99df871a2374125c0b3527355baaa7b5c1418c7295f27bd15546b7",
       "ContentTuning": "cd898b1d9d7bf6cab188c0a42b6895a22e272c9299af8de6dc7bba14c8ef9277",
       "ContentTuningXExpected": "e67a6b24145f64aeacef181756e3211f41ebe11ca2df861402d2eca29f9c3488",
+      "Curve": "03f35eb0e24c71e72ea0596ab9e9b406ffa443790acb9e0c995e6948845c0c5f",
+      "CurvePoint": "5a168a027abebf7c51e78ba3d728937f062de9cd38c4d948143337f45265c650",
       "ExpectedStat": "8620b9f13d898d372ae7833e1487052df36df364ebae6d265664a88271bb0631",
       "ExpectedStatMod": "46f7f8495882d5ea442d0c1674111a43d85ce09a77e8df53a0870b8393a2878a",
       "ItemSparse": "bad68071204e905bebe3c48debe24ffe1a10b504a8bc2b9a678f92113e2bbedc",
@@ -110,7 +112,8 @@
       "SpellScaling": "667a25f32e2ab866e7f02fb1e1f616fc2f1b172563c006cb0b71a337cd1c97ce",
       "SpellTargetRestrictions": "ddf29547d628ae38ed0fc6438c604e2c06ed3f558b2be7c5e3624a491cad32ed",
       "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897",
-      "TraitDefinition": "9de9ee632a9f8cbe4c6c124859887c29805d1c374afc34888a9948e69cb40892"
+      "TraitDefinition": "9de9ee632a9f8cbe4c6c124859887c29805d1c374afc34888a9948e69cb40892",
+      "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
     "spells": 25481,
@@ -133,7 +136,8 @@
       "other": 1,
       "reference to another text": 226,
       "value of the player": 125
-    }
+    },
+    "talent points": 1449
   },
   "retail": {
     "build": "12.1.5.70575",
@@ -161,6 +165,8 @@
       "AreaTriggerCylinder": "b16ef4422c4ce4339e259399b2f3c0e18cb1273addccd669f8bdffd9053e5494",
       "ContentTuning": "fa942dd006a0488b2adc03b5a4fb4834844df25ffb034d8989248480e67b31ba",
       "ContentTuningXExpected": "7ab617c022f2049506eebe9fdcadb86732ed39421c9e545392e6daee7ddccf86",
+      "Curve": "9e19f871468fea2ee4907d558be448bd8a99a5f783e857e35df1ffa105e4eea9",
+      "CurvePoint": "d158c99164694122bd5032e384df887ab2cf67203f16da09c99c76973a0633b3",
       "ExpectedStat": "d2b787041947c65af5d9594bfcd2ac9538c25e996ecf2c9b86f6f5944ea088f7",
       "ExpectedStatMod": "9b937c9b1ab4670c3109fd906b5f77dff77385a41778e6efe9edce1b1ac6a88d",
       "ItemSparse": "f01d63a9a49686df5064042798ee768fdee67a9c42e5ce69299729d9ebbf6ab3",
@@ -179,7 +185,8 @@
       "SpellScaling": "c4841269ef4095efdf7cb261232bdd5fd7d1ff51b6862097468d5835a7bbd024",
       "SpellTargetRestrictions": "d34d34706534dec73f4950f8e19b3dc8305bc3905f35517eecc942f6fc1976fc",
       "SpellXDescriptionVariables": "d47f745da7ad172b9e3724cd7286f3959b9dd2e14cef5101d0d9c722e06f3cc7",
-      "TraitDefinition": "768081c65c26170b28e4a00afdd54e30e3d2b88ac1f7630f5f4da05e92b8cb1a"
+      "TraitDefinition": "768081c65c26170b28e4a00afdd54e30e3d2b88ac1f7630f5f4da05e92b8cb1a",
+      "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
     "spells": 25264,
@@ -202,7 +209,8 @@
       "other": 1,
       "reference to another text": 226,
       "value of the player": 125
-    }
+    },
+    "talent points": 1399
   },
   "wowforever": {
     "build": "1.60.1.70532",
@@ -213,6 +221,8 @@
       "AreaTriggerCreateProperties": "7970eac22eed0867fcb7b8262b4ef1363db06f7e2d5c01400a4c69290b4fdb62",
       "AreaTriggerSphere": "0c6069095a6a0e920a896e7da886965df1501266f439d7ebbda29e9f2468a1bd",
       "ContentTuning": "f58de0c02f23e85ebb40f5a2584ed7e179879464a62cca6d6b2bbcea0ee44e14",
+      "Curve": "dff5b6632a7d606be7425b7c06a711943cf7551d8c9fb52e8ebdeafd5b75ae19",
+      "CurvePoint": "cf3d53ab776153f0b4f6227e06d1cd174945ba821e239fe9099b4a115d0ec418",
       "ExpectedStat": "f8e8918417d6f852bd4e443d80c534db89b489915d7127de6d48d4c3d5d92848",
       "ExpectedStatMod": "328a0273f5993c84cfff3d93bccde2d040eaf1e4dd14b741516333439fd51a38",
       "ItemSparse": "98333a70d1a3f01489a3525cb8e8cdde14be5d1cab84c69bb43ef1ee6d87da8e",
@@ -229,7 +239,8 @@
       "SpellRange": "30734ead3acfb44c57737ed7c9f8ff2feafda2fbffa291711d4c4afef989b1b3",
       "SpellTargetRestrictions": "5e03320e4009c3bf91297441d68580ecda9a12818f00825f86df74ace2f04a9a",
       "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105",
-      "TraitDefinition": "72a94874e399a6e64691599e1ac7db0c1568f648d8fa84a3b4962aa54fdf6aa3"
+      "TraitDefinition": "72a94874e399a6e64691599e1ac7db0c1568f648d8fa84a3b4962aa54fdf6aa3",
+      "TraitDefinitionEffectPoints": "4f4822d6bdc074f51429326a81403fd62b078fa90f8a7a6b969cadd26ee2b768"
     },
     "source": "https://wago.tools/db2",
     "spells": 4157,
@@ -239,7 +250,8 @@
       "empty": 329,
       "no spell row": 394,
       "value of the player": 7
-    }
+    },
+    "talent points": 644
   },
   "wrath": {
     "build": "3.4.3.54261",

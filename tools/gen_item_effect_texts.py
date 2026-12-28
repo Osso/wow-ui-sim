@@ -12,6 +12,7 @@ data/item_effect_texts/<client>-learn.tsv: item ID, flag, item description of ea
 teaches a spell. The flag "c" marks a taught spell that creates an item.
 Both are sorted by ID. A text keeps its line breaks (CR LF or LF) and spaces: a line without a tab belongs to the
 row before it. A text whose amounts are not known is left out: provenance.json counts these spells by reason. "$z", the home of the player, stays.
+data/item_effect_texts/<client>-talent-points.tsv: the amounts by the rank of a talent, see talent_points.py.
 "${1234}" is an amount of 1000 or more and "${280:360}" a range: the client writes them with its
 settings, see src/spell_description_resolver/amount_text.rs.
 """
@@ -31,6 +32,7 @@ from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
 from spell_durations import has, single
+from talent_points import CLIENTS as TALENT_CLIENTS, changes, point_rows
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -607,6 +609,15 @@ def learn_rows(tables, taught):
             yield item, "c" if spell in creators else "", text
 
 
+def write_talent_points(tables):
+    """The count for provenance.json; empty for a client without ranks of talents."""
+    if tables.client not in TALENT_CLIENTS:
+        return {}
+    rows = list(point_rows(changes(tables)))
+    (OUTPUT / f"{tables.client}-talent-points.tsv").write_text("".join(rows))
+    return {"talent points": len(rows)}
+
+
 def write_client(client, cache):
     tables = NamedDurations(client, cache, effect_build(client))
     source = (ROOT / f"crates/sim-data-profile/data/item_effects_{client}.rs").read_text()
@@ -629,6 +640,7 @@ def write_client(client, cache):
     raw = list(raw_texts(tables, generated))
     text.keep_raw_amounts(raw)
     text.level_amounts.write(OUTPUT, [row[2] for row in texts])
+    talent_points = write_talent_points(tables)
     print(client, tables.build, len(texts), "spells,", len(learned), "items", dict(left_out))
     return {
         "build": tables.build,
@@ -637,6 +649,7 @@ def write_client(client, cache):
         "learn items": len(learned),
         "effects of raw texts": len(text.level_amounts.effect_rows),
         "spells left out": dict(left_out.most_common()),
+        **talent_points,
         "sha256": dict(sorted(tables.used.items())),
         "game tables": text.level_amounts.sources,
     }

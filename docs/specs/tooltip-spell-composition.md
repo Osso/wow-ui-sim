@@ -50,6 +50,14 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
   - The rank changes only the description. A missing rank is 1.
   - A trait without a spell has one line (type 0, normal color, wrapped) with the text of the definition, also if it is empty. Its tokens stay. The client sets no type and no ID (VERIFIED, answer 402); INFERRED: both are nil in Lua, which the stock `TooltipDataHandler.lua` accepts.
 
+### Amounts of a talent by rank
+
+Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have no such data in the simulator.
+
+- [ ] `tools/gen_item_effect_texts.py` writes `data/item_effect_texts/<client>-talent-points.tsv`: definition and effect (from 1), operation, curve type, points `rank:value` in the order of the client.
+- [ ] Operation 0 sets the amount, operation 1 multiplies it, and the others change nothing (VERIFIED). The last row of an effect counts (VERIFIED); INFERRED: the client reads the rows by ID.
+- [ ] A curve of type 0 is a line between two points and keeps its first and last value outside them. A curve of type 2 with three points is a quadratic Bezier curve through the first and the last point, and its formula continues outside them (VERIFIED, answer 441). Other types and numbers of points do not occur in the data; the generator stops with an error for them.
+
 ### UF83 and FF64 buff text
 
 - [x] Retail target `SetUnitDebuff` and `SetUnitDebuffByAuraInstanceID` must preserve the [fixture name](aura-spell-identifier.md) and show `Physical damage taken increased by 5%.` for spell 113746. VERIFIED (R88h287): the 70391, 70448 and 70961 aura templates use `$w1` with effect 126739 (index 0, base 5). Transfer to 70783 and rendering are INFERRED. This does not change the cast description or define behavior for absent aura data.
@@ -72,6 +80,7 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - `src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: units and rounding.
 - `src/c_api/c_tooltip_info_spell_mount.rs`: direct spell options and unchanged secret-input policy.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: generic option routing and action lookup.
+- `tools/talent_points.py` (test `tools/test_talent_points.py`): the amounts of a talent by rank.
 - `src/lua_api/globals/missing_surface/tooltip_info/trait_entry.rs` and `src/c_api/talent_spell.rs`: the tooltip and the spell of a trait.
 
 ## Tests asserting this spec
