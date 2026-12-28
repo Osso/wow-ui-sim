@@ -1154,9 +1154,9 @@ pub(crate) fn call_reporting_before_unwind(
     0
 }
 
-/// `call_reporting_before_unwind` with the results as a list, and with time limits. The limit of the script ends before the report. The
-/// report gets a fresh one: a stopped script is reported, and an endless error handler is
-/// stopped too (INFERRED).
+/// `call_reporting_before_unwind` with the results as a list, and with time limits. The limit of
+/// the script ends before the report. The report gets a fresh one: a stopped script is reported,
+/// and an endless error handler is stopped too (INFERRED).
 fn call_and_report(
     state: &mut LuaState,
     func: Val,
@@ -1262,8 +1262,9 @@ pub(crate) fn take_error_value(state: &mut LuaState, err: &rilua::LuaError) -> V
     }
 }
 
-/// The text that the engine gives a `LuaError` for an error value.
-fn display_text(state: &LuaState, error: Val) -> String {
+/// The text that the engine gives a `LuaError` for an error value. [`take_error_value`] compares
+/// it, so every writer of `error_object` must use this text.
+pub(crate) fn display_text(state: &LuaState, error: Val) -> String {
     let Val::Str(string) = error else {
         return error.to_string();
     };
