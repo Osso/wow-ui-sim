@@ -340,6 +340,7 @@ impl WidgetRegistry {
     /// Individual RegisterEvent listeners fire before RegisterAllEvents listeners.
     /// Within each group, frames fire in creation order (ascending ID).
     pub fn get_event_listeners(&self, event: &str) -> Vec<u64> {
+        let reaches_all = crate::event::valid_events::reaches_all_events_frames(event);
         let mut individual = self
             .event_listeners
             .get(event)
@@ -349,7 +350,7 @@ impl WidgetRegistry {
             .all_event_listeners
             .iter()
             .copied()
-            .filter(|id| !individual.contains(id))
+            .filter(|id| reaches_all && !individual.contains(id))
             .collect::<Vec<_>>();
         individual.sort_unstable();
         all_events.sort_unstable();

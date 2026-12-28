@@ -302,8 +302,6 @@ fn event_registration_aspect_preserves_callbacks_when_replacement_is_rejected() 
         assert(state.replacement == 0, 'rejected replacement callback became active')
         assert(not state.clearOrdinary and not state.clearUnit)
         assert(not state.replaceOrdinary and not state.replaceUnit)
-        assert(state.ordinaryFrame:IsEventRegistered('MINIMAP_PING'))
-        assert(state.unitFrame:IsEventRegistered('MINIMAP_PING'))
     "#,
     )
     .expect("callback replacement and unregistration are atomic on rejected calls");
@@ -382,8 +380,6 @@ fn event_registration_aspect_leaves_zero_mask_callback_delivery_unchanged() {
         assert(ordinaryCalls == 2 and unitCalls == 1)
         ordinary:UnregisterAllEvents()
         unit:UnregisterAllEvents()
-        assert(not ordinary:IsEventRegistered('MINIMAP_PING'))
-        assert(not unit:IsEventRegistered('MINIMAP_PING'))
         A_Admin.FireEvent('MINIMAP_PING', 'player')
         assert(ordinaryCalls == 2 and unitCalls == 1)
     "#,

@@ -10,7 +10,7 @@
 - [x] **VERIFIED (405; Retail, PTR, Forever):** For a restricted frame event, a tainted caller is refused, also with nothing registered: `ADDON_ACTION_FORBIDDEN` (PTR INFERRED), no Lua error, the registration stays. The callbacks are already removed, and then the result is `true`. Callback-only events do not reach this check. Mists has no restriction and no forbidden-aspect check here; the other Classic clients follow Mists (INFERRED).
 - [x] **VERIFIED (405):** A wrong argument raises `Usage: local registered = self:UnregisterEvent(eventName)`. Era and Anniversary INFERRED. Wrath keeps `false`.
 - [ ] Mists, Era and Anniversary have no list of known events in the simulator: each nonempty name is accepted, and no unknown-event error occurs.
-- [ ] A callback also makes a frame listener in the simulator. If a refused call removes the callback of a frame that has no `RegisterEvent` registration, that listener stays: `IsEventRegistered` is `true` and `OnEvent` still runs.
+- [x] **VERIFIED (406; Retail, PTR, Forever, Mists):** `UnregisterAllEvents` removes the [callbacks of the frame](frame-event-callbacks.md) first, then its registrations and its all-events entry. INFERRED: global callbacks stay.
 - [x] Removing a registered `PLAYER_LOGIN` returns one `true`, clears registration, and stops delivery. Repeated removal returns one `false`. Rejection of an unknown name preserves other listeners and delivery.
 - [x] Keep Retail/PTR registration strict for unrecognized events. `PLAYER_EQUIPED_SPELLS_CHANGED`, including the cached `Base.lua:697` cleanup call, is a recognized event.
 - [ ] **CLEANROOM-VERIFIED:** A native deferred-list enqueue can return `true`. **UNKNOWN:** Exact triggers, ordering, and callback-time behavior beyond the observed branch. The simulator immediate path does not model that deferred list.
@@ -34,4 +34,4 @@
 
 ## Out of scope
 
-Deferred-list parity, callback registration, and vendor changes.
+Deferred-list parity and vendor changes. Callback registration has [its own contract](frame-event-callbacks.md).

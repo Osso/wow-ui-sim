@@ -73,14 +73,16 @@ fn test_fire_event_intrinsic_order_and_unit_filter() {
     .expect("synchronous events preserve binding order, payloads and unit filtering");
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+/// Clean-room 406: a callback is no listener, so its event runs no script binding of the frame.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
     let env = env_with_intrinsic_event_frame();
-    env.exec(r#"
+    env.exec(
+        r#"
         local calls = {}
         local frame = SynchronousEventFrame
-        frame:RegisterUnitEventCallback('UNIT_HEALTH', function(owner, unit)
+        frame:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == frame and unit == 'target')
             calls[#calls + 1] = 'callback'
         end, 'target')
@@ -92,39 +94,15 @@ fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
         assert(frame:GetScript('OnEvent') == nil)
         assert(type(frame:GetScript('OnEvent', 0)) == 'function')
         assert(type(frame:GetScript('OnEvent', 2)) == 'function')
-        A_Admin.FireEvent('UNIT_HEALTH', 'target')
-        assert(table.concat(calls, ',') == 'callback', 'frame filter must not suppress its separate callback')
-        A_Admin.FireEvent('UNIT_HEALTH', 'player')
-        assert(table.concat(calls, ',') == 'callback,pre,post')
-    "#).expect("intrinsic-only frames and independently filtered callbacks both receive events");
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-#[test]
-fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
-    let env = env_with_intrinsic_event_frame();
-    env.exec(r#"
-        local calls = {}
-        local frame = SynchronousEventFrame
-        frame:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
-            assert(owner == frame and unit == 'target')
-            calls[#calls + 1] = 'callback'
-        end, 'target')
-        frame:RegisterUnitEvent('UNIT_HEALTH', 'player')
-        SynchronousEventProbe = function(self, label, event, unit)
-            assert(self == frame)
-            assert((event == 'MINIMAP_PING' and unit == 'target') or (event == 'UNIT_HEALTH' and unit == 'player'))
-            calls[#calls + 1] = label
-        end
-        assert(frame:GetScript('OnEvent') == nil)
-        assert(type(frame:GetScript('OnEvent', 0)) == 'function')
-        assert(type(frame:GetScript('OnEvent', 2)) == 'function')
+        A_Admin.FireEvent('MINIMAP_PING', 'player')
         A_Admin.FireEvent('MINIMAP_PING', 'target')
         A_Admin.FireEvent('UNIT_HEALTH', 'target')
-        assert(table.concat(calls, ',') == 'callback,pre,post', 'frame filter must not suppress its separate callback')
+        assert(table.concat(calls, ',') == 'callback', table.concat(calls, ','))
         A_Admin.FireEvent('UNIT_HEALTH', 'player')
-        assert(table.concat(calls, ',') == 'callback,pre,post,pre,post')
-    "#).expect("intrinsic-only frames and independently filtered callbacks both receive events");
+        assert(table.concat(calls, ',') == 'callback,pre,post', table.concat(calls, ','))
+    "#,
+    )
+    .expect("callbacks and unit registrations have separate filters and separate delivery");
 }
 
 const GLOBAL_CALLBACKS_ORDER_SCRIPT: &str = r#"
@@ -145,16 +123,17 @@ const GLOBAL_CALLBACKS_ORDER_SCRIPT: &str = r#"
         SynchronousEventProbe = function(_, label) calls[#calls + 1] = label end
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
         A_Admin.FireEvent('MINIMAP_PING', 'player')
-        assert(table.concat(calls, ',') == 'global,global-unit,frame-unit,pre,normal,post',
+        assert(table.concat(calls, ',') == 'frame-unit,global,global-unit',
             'order=' .. table.concat(calls, ','))
 "#;
 
 #[cfg(feature = "retail-12-0-0")]
 #[test]
-fn test_fire_event_global_callbacks_precede_frame_bindings() {
+fn test_fire_event_frame_callbacks_precede_global_callbacks() {
     let env = env_with_intrinsic_event_frame();
-    env.exec(GLOBAL_CALLBACKS_ORDER_SCRIPT)
-        .expect("existing global and per-frame callback ordering precedes all script bindings");
+    env.exec(GLOBAL_CALLBACKS_ORDER_SCRIPT).expect(
+        "callback-only event runs the frame callback, then the global callbacks, and no script",
+    );
 }
 
 #[test]

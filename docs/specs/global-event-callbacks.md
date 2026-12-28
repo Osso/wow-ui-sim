@@ -23,7 +23,7 @@ Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzar
 
 The global C callback registration above is not `EventRegistry:RegisterCallback`. The latter derives from the pinned Blizzard `CallbackRegistryMixin`; the shipped Lua replaces the existing callback for an `(event, owner)` pair. **WOWLESS-ONLY / UNKNOWN (item 18):** Do not infer a native duplicate rule for other callback stores, or from the simulator's partial-load defaults.
 
-Insertion order, snapshot dispatch, global-before-frame ordering, and stopping dispatch on callback error remain simulator policies. The `*Global` names in Wowless `generated.lua` are test labels. The actual calls are to the ordinary globals, as in `Blizzard_SharedXMLBase/Event.lua`.
+VERIFIED (406): all callbacks run after all frame listeners. Insertion order, snapshot dispatch, [frame callbacks](frame-event-callbacks.md) before global callbacks, and stopping dispatch on callback error remain simulator policies. The `*Global` names in Wowless `generated.lua` are test labels. The actual calls are to the ordinary globals, as in `Blizzard_SharedXMLBase/Event.lua`.
 
 ## How it works
 

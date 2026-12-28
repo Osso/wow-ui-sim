@@ -7,6 +7,7 @@ use super::super::forbidden_aspects::{
     ensure_forbidden_aspect_absent, read_keyboard_input_propagation,
 };
 use super::script_input::switch_on_lua_script_input;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::region_label;
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
@@ -112,7 +113,6 @@ const UNREGISTER_EVENT_USAGE: &str = "Usage: local registered = self:UnregisterE
 /// Clean-room 405: remove the callbacks of the frame, test for a frame event, check the caller,
 /// remove the registration. The result is true if the call removed a callback or a registration.
 pub(super) fn unregister_event(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
     let id = frame_id_from_stack(state, 1)?;
     // VERIFIED: Mists has no forbidden-aspect check here. INFERRED for the other Classic clients.
     if crate::event::valid_events::STRICT_CALLBACKS {
@@ -196,9 +196,11 @@ fn unknown_event_error(
     message.truncate(message.floor_char_boundary(MAX_MESSAGE_BYTES));
     Ok(runtime_error(message))
 }
+/// Clean-room 406: the callbacks of the frame go first, then its registrations.
 pub(super) fn unregister_all_events(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
+    super::callbacks::remove_all_frame_callbacks(state, id)?;
     {
         let mut sim = borrow_state_mut(state)?;
         sim.widgets.unregister_all_event_listeners(id);
@@ -216,11 +218,20 @@ pub(super) fn register_all_events(state: &mut LuaState) -> LuaResult<u32> {
     rilua_hlist_register_all(state, id)?;
     Ok(0)
 }
+const IS_EVENT_REGISTERED_USAGE: &str =
+    "Usage: local isRegistered, (units)* = self:IsEventRegistered(eventName)";
+
+/// Clean-room 406: only the frame's own event and unit-event registrations count, not a
+/// callback and not `RegisterAllEvents`.
 pub(super) fn is_event_registered(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
-    let event =
-        canonical_frame_event(val_to_string(state, stack_val(state, 2)).unwrap_or_default());
+    let name = val_to_string(state, stack_val(state, 2));
+    // Clean-room 406 gives no Wrath behavior: Wrath keeps `false`.
+    if name.is_none() && ACTIVE != ClientProfile::Wrath {
+        return Err(usage_error(state, 2, IS_EVENT_REGISTERED_USAGE));
+    }
+    let event = canonical_frame_event(name.unwrap_or_default());
     let sim = borrow_state(state)?;
     let frame = sim.widgets.get(id);
     let registered = frame
@@ -253,7 +264,8 @@ fn callback_name(state: &LuaState, unit: bool) -> LuaResult<Option<String>> {
     } else {
         original.clone()
     };
-    if (unit && !STRICT_CALLBACKS) || callback_eligible(&name, unit) {
+    // Wrath has no such native method; the simulator's unit form keeps every name there.
+    if (unit && ACTIVE == ClientProfile::Wrath) || callback_eligible(&name, unit) {
         return Ok(Some(name));
     }
     let method = if unit {
@@ -309,11 +321,7 @@ pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     }
-    borrow_state_mut(state)?
-        .widgets
-        .register_event_listener(id, &event);
-    super::callbacks::register_frame_event_callback(state, id, &event, callback)?;
-    rilua_hlist_register_individual(state, id, &event)?;
+    super::callbacks::register_frame_event_callback(state, id, &event, callback, None)?;
     state.push(Val::Bool(callback_returns_true(&event)));
     Ok(1)
 }
@@ -334,11 +342,13 @@ pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u3
         return Ok(1);
     }
     let unit_filter = val_to_string(state, stack_val(state, 4));
-    borrow_state_mut(state)?
-        .widgets
-        .register_event_listener(id, &event);
-    rilua_hlist_register_individual(state, id, &event)?;
-    super::callbacks::register_unit_callback(state, id, &event, callback, unit_filter.as_deref())?;
+    super::callbacks::register_frame_event_callback(
+        state,
+        id,
+        &event,
+        callback,
+        unit_filter.as_deref(),
+    )?;
     state.push(Val::Bool(callback_returns_true(&event)));
     Ok(1)
 }

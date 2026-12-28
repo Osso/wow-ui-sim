@@ -23,7 +23,9 @@ pub fn get_event_listeners(state: &mut LuaState, event: &str) -> Vec<u64> {
     let mut result = Vec::new();
     let mut seen = HashSet::new();
     collect_individual_listeners(state, event, &mut result, &mut seen);
-    collect_all_event_listeners(state, &mut result, &mut seen);
+    if crate::event::valid_events::reaches_all_events_frames(event) {
+        collect_all_event_listeners(state, &mut result, &mut seen);
+    }
     collect_widget_registry_listeners(state, event, &mut result, &mut seen);
     result
 }
