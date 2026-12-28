@@ -126,7 +126,7 @@ fn percent_part(percent: f32, power: i32) -> i32 {
     (percent * power as f32 * 0.01).round_ties_even() as i32
 }
 
-/// INFERRED: the maximum, for a power that is not mana and on a client without a known base mana.
+/// INFERRED: the maximum, for a power that is not mana and for a level without a known base mana.
 fn base_power(sim: &SimState, power_type: i8) -> i32 {
     if let Some(maximum) = bar_maximum(sim, power_type) {
         return maximum;
@@ -175,6 +175,36 @@ mod tests {
         ] {
             sim.player.supplied_base_mana = Some(base);
             assert_eq!(base_part(&sim, MANA_POWER_TYPE, percent), want);
+        }
+    }
+
+    /// Blink costs 35 percent on Era and Anniversary, Holy Light (Rank 1) 29 percent on Wrath.
+    #[cfg(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wrath"
+    ))]
+    #[test]
+    fn a_percentage_is_of_the_base_mana_of_the_class_and_the_level() {
+        let (spell_id, class_index, prices): (u32, i32, &[(i32, i32)]) =
+            if cfg!(feature = "client-wrath") {
+                (635, 2, &[(60, 438), (61, 480), (70, 856), (80, 1274)])
+            } else {
+                (1953, 8, &[(60, 425)])
+            };
+        let cost = crate::spell_power::get_spell_power(spell_id).unwrap()[0];
+        let mut sim = SimState::default();
+        let mut price_at = |class_index, level| {
+            sim.player.class_index = class_index;
+            sim.player.level = level;
+            min_cost_points(&sim, &cost)
+        };
+        for &(level, price) in prices {
+            assert_eq!(price_at(class_index, level), price, "level {level}");
+            assert_eq!(price_at(1, level), 0, "a warrior at level {level}");
+        }
+        if cfg!(feature = "client-wrath") {
+            assert!(price_at(class_index, 81) > 0, "no value above level 80");
         }
     }
 
