@@ -7,10 +7,10 @@ use crate::lua_api::methods::{
     call_function as call_rilua_function, create_string, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptBinding, ScriptDispatchHandler, ScriptRun, call_error_handler_state,
-    error_with_traceback, event_matches_unit_filter, for_each_dispatch_script, get_event_listeners,
-    get_script, get_scripts_for_dispatch, report_failed_handler_if_marked, root_dispatch_values,
-    run_script_entry_with_report,
+    ScriptBinding, ScriptDispatchHandler, ScriptRun, error_with_traceback,
+    event_matches_unit_filter, for_each_dispatch_script, get_event_listeners, get_script,
+    get_scripts_for_dispatch, handler_message, report_failed_handler_if_marked,
+    report_handler_error, root_dispatch_values, run_script_entry_with_report,
 };
 use rilua::{LuaApi, LuaApiMut, Val};
 use std::cell::RefCell;
@@ -334,7 +334,7 @@ impl WowLuaEnv {
             self.lua.borrow_mut().state_mut(),
             event,
             args,
-        )?;
+        );
         self.finish_rooted_event(event);
         #[cfg(feature = "client-wrath")]
         for follower in super::globals::real::wrath_globals::roster_events::followers(event) {
@@ -823,6 +823,7 @@ fn call_widget_handler_state(
         .flatten();
     let run = ScriptRun::limited(widget_id, event.as_deref());
     let results = run_script_entry_with_report(state, run, handler, call_args, |state, error| {
+        let raw = handler_message(state, error);
         let text = error_with_traceback(state, error);
         let source = widget_handler_source_label(state, handler.handler);
         let message = widget_handler_error_message(
@@ -833,7 +834,7 @@ fn call_widget_handler_state(
             source.as_deref(),
             &text,
         );
-        call_error_handler_state(state, &message);
+        report_handler_error(state, &message, &raw);
     });
     let returned = results
         .ok()

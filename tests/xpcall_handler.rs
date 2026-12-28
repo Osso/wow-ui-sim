@@ -40,6 +40,34 @@ fn the_handler_gets_the_error_value_and_sees_the_failing_function() {
     );
 }
 
+/// `RunScript` raises the error value of its chunk again. The bytes of a string need not be UTF-8.
+#[test]
+fn an_error_value_of_each_type_passes_unchanged() {
+    check(
+        r#"
+        local function same(value) return value end
+        local text = setmetatable({}, { __tostring = function() return "converted" end })
+        local values = { text, nil, true, 0.1, "byte \255" }
+        for index = 1, 5 do
+            Thrown = values[index]
+            local function raise() error(Thrown, 0) end
+            local direct = "error(Thrown, 0)"
+            local nested = "RunScript('error(Thrown, 0)')"
+            local results = {
+                { pcall(raise) }, { xpcall(raise, same) },
+                { pcall(RunScript, direct) }, { xpcall(RunScript, same, direct) },
+                { pcall(RunScript, nested) }, { xpcall(RunScript, same, nested) },
+            }
+            for path, result in ipairs(results) do
+                assert(result[1] == false, index .. "/" .. path)
+                assert(rawequal(result[2], Thrown),
+                    index .. "/" .. path .. ": " .. tostring(result[2]))
+            end
+        end
+        "#,
+    );
+}
+
 #[test]
 fn the_handler_gets_its_own_error() {
     check(

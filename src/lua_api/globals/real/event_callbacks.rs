@@ -17,7 +17,7 @@ use crate::lua_api::methods::{
     borrow_state, create_table, registry_get, registry_table_or_create, table_get, table_set,
     val_to_string,
 };
-use crate::lua_api::script_helpers::protected_call_state;
+use crate::lua_api::script_helpers::call_function_reporting;
 use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -323,12 +323,7 @@ fn matching_unit_callbacks(state: &mut LuaState, event: &str, payload: &[Val]) -
 }
 
 /// Dispatch rooted immutable snapshots; mutations affect subsequent dispatches.
-/// Protected-call errors are returned to the caller for normal error reporting.
-pub fn dispatch_event_callbacks(
-    state: &mut LuaState,
-    event: &str,
-    payload: &[Val],
-) -> LuaResult<()> {
+pub fn dispatch_event_callbacks(state: &mut LuaState, event: &str, payload: &[Val]) {
     let saved_top = state.top;
     // Root payload before any callbacks can allocate or trigger collection.
     for value in payload {
@@ -343,40 +338,28 @@ pub fn dispatch_event_callbacks(
     args.push(Val::Nil);
     args.extend_from_slice(payload);
     // Simulator policy: ordinary globals precede matching unit callbacks.
-    let result = dispatch_snapshot(state, event, snapshot, &args)
-        .and_then(|()| dispatch_snapshot(state, event, unit_snapshot, &args));
+    dispatch_snapshot(state, snapshot, &args);
+    dispatch_snapshot(state, unit_snapshot, &args);
     state.top = saved_top;
-    result
 }
 
-fn dispatch_snapshot(
-    state: &mut LuaState,
-    event: &str,
-    snapshot: Val,
-    args: &[Val],
-) -> LuaResult<()> {
+/// The error handler gets the error of a callback, and the next callback runs. INFERRED: as for
+/// the callbacks of frames.
+fn dispatch_snapshot(state: &mut LuaState, snapshot: Val, args: &[Val]) {
     let mut index = 1;
     loop {
         let callback = callback_at(state, snapshot, index);
         if matches!(callback, Val::Nil) {
-            return Ok(());
+            return;
         }
-        let result = if let Some(invoke) = container_invoker(state, callback) {
+        let _ = if let Some(invoke) = container_invoker(state, callback) {
             let mut container_args = Vec::with_capacity(args.len() + 1);
             container_args.push(callback);
             container_args.extend_from_slice(args);
-            protected_call_state(state, invoke, &container_args)
+            call_function_reporting(state, invoke, &container_args)
         } else {
-            protected_call_state(state, callback, args)
+            call_function_reporting(state, callback, args)
         };
-        // Simulator policy: stop this dispatch at the first callback error.
-        result.map_err(|error| {
-            runtime_error(format!(
-                "global callback for {event}: {}",
-                val_to_string(state, error)
-                    .unwrap_or_else(|| format!("{} error", error.type_name()))
-            ))
-        })?;
         index += 1;
     }
 }

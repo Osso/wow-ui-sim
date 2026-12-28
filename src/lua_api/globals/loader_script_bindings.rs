@@ -199,7 +199,7 @@ fn queue_reuse_warning(state: &mut LuaState, target: Val) {
 }
 
 fn report_xml_wrapper_error(state: &mut LuaState, message: &str) {
-    crate::lua_api::script_helpers::call_error_handler_raw_state(state, message);
+    crate::lua_api::script_helpers::call_error_handler_state(state, message);
     crate::lua_api::warnings::queue_operation_warning_state(state, message.to_string());
 }
 

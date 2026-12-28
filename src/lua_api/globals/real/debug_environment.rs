@@ -1,10 +1,9 @@
 //! Runtime debug queries backed by rilua call state.
 
 use crate::lua_api::methods::table_get;
-use crate::lua_api::methods::val_to_string;
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::script_helpers::protected_call_state;
+use crate::lua_api::script_helpers::{display_text, protected_call_state};
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
@@ -83,18 +82,7 @@ fn call_preserving_error(state: &mut LuaState, func: Val, args: &[Val]) -> LuaRe
 
 fn error_from_value(state: &mut LuaState, error_value: Val) -> LuaError {
     state.error_object = Some(error_value);
-    let message = error_message(state, error_value);
-    LuaError::Runtime(RuntimeError::new(message))
-}
-
-fn error_message(state: &LuaState, error_value: Val) -> String {
-    if let Some(message) = val_to_string(state, error_value) {
-        return message;
-    }
-    match error_value {
-        Val::Nil => "nil".to_string(),
-        other => format!("{other}"),
-    }
+    LuaError::Runtime(RuntimeError::new(display_text(state, error_value)))
 }
 
 #[cfg(not(feature = "client-wrath"))]
