@@ -393,9 +393,7 @@ impl WidgetRegistry {
 
     /// Invalidate stored dependent geometry. A dependent without a rectangle
     /// already needs its initial layout and has no cached visual to invalidate.
-    /// `moved`: the target has another rectangle, so the dependents move with it.
-    /// Otherwise a dependent that moves is marked when its rectangle is stored.
-    pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64, moved: bool) {
+    pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64) {
         let sets = self.layout_dependent_sets(target_id);
         if matches!(sets, [None, None]) {
             return;
@@ -409,10 +407,7 @@ impl WidgetRegistry {
                 .get(dependent_id)
                 .is_some_and(|frame| frame.layout_rect.is_some())
             {
-                self.queue_rect(dependent_id);
-                if moved {
-                    self.mark_rect_moved(dependent_id);
-                }
+                self.mark_rect_dirty(dependent_id);
             }
         }
     }
