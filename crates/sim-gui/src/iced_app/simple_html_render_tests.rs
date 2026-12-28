@@ -1,13 +1,17 @@
 use super::*;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 
-/// What the SimpleHTML frame `page` draws for `html` at width 300 after `style`, and the left
-/// edge of its first link.
+/// What the SimpleHTML frame `page` draws for `html` after `style`.
 fn draw_styled(html: &str, style: &str) -> (QuadBatch, Option<f32>) {
+    draw_page(&format!("{style} page:SetText(\"{html}\")"))
+}
+
+/// What the SimpleHTML frame `page` draws at width 300 after `script`, and the left edge of its
+/// first link.
+fn draw_page(script: &str) -> (QuadBatch, Option<f32>) {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     env.exec(&format!(
-        "local page = CreateFrame('SimpleHTML', 'T4Html') \
-         {style} page:SetText(\"{html}\")"
+        "local page = CreateFrame('SimpleHTML', 'T4Html') {script}"
     ))
     .unwrap();
     let state = env.state().borrow();
@@ -40,8 +44,11 @@ fn draw(html: &str) -> (QuadBatch, Option<f32>) {
 
 /// The distinct glyph colors of `html` drawn with `style`.
 fn drawn_colors(html: &str, style: &str) -> Vec<[f32; 4]> {
-    let mut colors: Vec<_> = draw_styled(html, style)
-        .0
+    batch_colors(&draw_styled(html, style).0)
+}
+
+fn batch_colors(batch: &QuadBatch) -> Vec<[f32; 4]> {
+    let mut colors: Vec<_> = batch
         .vertices
         .iter()
         .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
@@ -75,6 +82,59 @@ fn a_heading_without_a_font_is_drawn_in_the_style_of_p() {
     assert_eq!(drawn_colors(html, &own), [[1.0, 0.0, 0.0, 1.0]]);
     let only_p = format!("page:SetTextColor('p', 0, 1, 0, 1) {font}");
     assert_eq!(drawn_colors(html, &only_p), [[1.0; 4]]);
+}
+
+const WHITE: [f32; 4] = [1.0; 4];
+const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
+const GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];
+const RED_SHADOW: &str = "page:SetShadowColor('p', 1, 0, 0, 1) page:SetShadowOffset('p', 1, -1)";
+
+/// Clean-room answer 443, A: a block has the shadow of the style it is drawn in.
+#[test]
+fn a_heading_has_the_shadow_of_the_style_it_is_drawn_in() {
+    let html = "<html><body><h1>A</h1></body></html>";
+    let shadows = format!(
+        "{RED_SHADOW} page:SetShadowColor('h1', 0, 1, 0, 1) page:SetShadowOffset('h1', 1, -1)"
+    );
+    assert_eq!(drawn_colors(html, &shadows), [RED, WHITE]);
+    let font = r"page:SetFont('h1', [[Fonts\FRIZQT__.TTF]], 14, '')";
+    let own = format!("{shadows} {font}");
+    assert_eq!(drawn_colors(html, &own), [GREEN, WHITE]);
+    let only_p = format!("{RED_SHADOW} {font}");
+    assert_eq!(drawn_colors(html, &only_p), [WHITE]);
+}
+
+/// Clean-room answer 443, B.
+#[test]
+fn a_shadow_needs_an_offset_and_a_visible_color() {
+    let color = "page:SetShadowColor('p', 1, 0, 0, 1)";
+    assert_eq!(drawn_colors("A", color), [WHITE]);
+    let offset = "page:SetShadowOffset('p', 1, -1)";
+    assert_eq!(drawn_colors("A", offset), [WHITE]);
+}
+
+/// Clean-room answer 443, C: links and `|c` text have the shadow color of the
+/// style, also in a block with an icon, and the icon has no shadow.
+#[test]
+fn a_shadow_covers_links_and_colored_text_but_no_icon() {
+    let marked = "<p>A<a href='x'>B</a>|cff00ff00C|r</p>";
+    assert_eq!(drawn_colors(marked, RED_SHADOW), [RED, WHITE, GREEN]);
+    let with_icon = r"<p>|cff00ff00C|r|TInterface\\Icons\\Tall:40|t</p>";
+    let (batch, _) = draw_styled(with_icon, RED_SHADOW);
+    assert_eq!(batch_colors(&batch), [RED, GREEN]);
+    let icon_vertices = batch
+        .vertices
+        .iter()
+        .filter(|vertex| vertex.tex_index != GLYPH_ATLAS_TEX_INDEX);
+    assert_eq!(icon_vertices.count(), 4);
+}
+
+/// Clean-room answer 443, E.
+#[test]
+fn a_shadow_set_after_the_text_is_drawn() {
+    let text = "page:SetText('<html><body><h1>A</h1></body></html>')";
+    let (batch, _) = draw_page(&format!("{text} {RED_SHADOW}"));
+    assert_eq!(batch_colors(&batch), [RED, WHITE]);
 }
 
 /// The color of each glyph the SimpleHTML frame draws for `html`.

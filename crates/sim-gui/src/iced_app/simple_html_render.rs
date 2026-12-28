@@ -1,5 +1,5 @@
 //! SimpleHTML block presentation using the shared document layout.
-use super::quad_builders::{FrameQuadEmit, WidgetTextRenderer, clip_text_sides};
+use super::quad_builders::{FrameQuadEmit, WidgetTextRenderer, clip_text_sides, color_with_alpha};
 use iced::{Point, Rectangle, Size};
 use wow_ui_sim::lua_api::simple_html::TextStyle as BlockStyle;
 use wow_ui_sim::lua_api::simple_html::layout::{
@@ -133,6 +133,8 @@ fn icon_block_request<'a>(
     InlineTextRequest {
         outline: style.outline,
         alpha: style.color[3],
+        shadow_color: style.shadow,
+        shadow_offset: style.shadow_offset,
         indent: 0.0,
         ..block_inline_request(&block.style, runs, bounds, (scale, rule))
     }
@@ -171,13 +173,12 @@ pub(super) fn block_bounds(frame: Rectangle, block: &LaidOutBlock, scale: f32) -
 }
 
 fn paint_style(style: &BlockStyle, alpha: f32) -> TextStyle {
-    let color = style.text_color;
     TextStyle {
-        color: [color.r, color.g, color.b, color.a * alpha],
+        color: color_with_alpha(&style.text_color, alpha),
         justify_h: style.justify_h,
         justify_v: TextJustify::Left,
-        shadow: None,
-        shadow_offset: (0.0, 0.0),
+        shadow: Some(color_with_alpha(&style.shadow_color, alpha)),
+        shadow_offset: style.shadow_offset,
         outline: style.font_flags.outline(),
         alpha_gradient: None,
     }
