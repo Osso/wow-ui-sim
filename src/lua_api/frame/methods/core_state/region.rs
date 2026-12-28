@@ -91,7 +91,7 @@ pub fn stop_animating(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
-    let location = source_location(&borrow_state(state)?, id);
+    let location = source_location(&*borrow_state(state)?, id);
     match location {
         Some(loc) => {
             let val = create_string(state, &loc);

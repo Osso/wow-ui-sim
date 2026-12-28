@@ -149,7 +149,7 @@ pub fn get_name(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn get_debug_name(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
-    let name = debug_name(&borrow_state(state)?, id);
+    let name = debug_name(&*borrow_state(state)?, id);
     let name_val = create_string(state, &name);
     state.push(name_val);
     Ok(1)
