@@ -99,11 +99,7 @@
 99	level	low=137 high=143 sp=0.330000013 schools=32
 100	level	low=339 high=377 sp=0.150000006 schools=8
 101	level	low=200 high=200 sp=1 schools=1
-379.1	level	
 853.0	lasts	d=3
-974.0	lasts	d=600 u=0
-974.1	level	low=150 high=150
-974.2	level	low=30 high=30
 1513.0	lasts	d=10
 26573.1	level	low=8 high=8 sp=0.0419999994 schools=2
 66196.0	missing	
@@ -113,4 +109,3 @@
 325464.0	missing	
 378285.0	missing	
 378286.0	missing	
-462454.0	missing	

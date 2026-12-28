@@ -6,7 +6,7 @@ use crate::lua_api::state::SimState;
 
 /// Not a spell of a client.
 const UNKNOWN: u32 = 4_000_001;
-/// A text that fails in the client. Wrath, Era and Anniversary have none in our data.
+/// A text that fails in the client.
 /// `$@speldesc212421` on Retail and PTR, not in the tables of the other clients.
 #[cfg(feature = "retail-12-1-5")]
 const MISSPELLED: u32 = 221595;
@@ -14,8 +14,15 @@ const MISSPELLED: u32 = 221595;
 #[cfg(feature = "client-mists")]
 const MISSPELLED: u32 = 122307;
 /// The variable `$<percent>` is not defined.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(
+    feature = "client-wowforever",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 const MISSPELLED: u32 = 1329;
+/// Three variables without a definition.
+#[cfg(feature = "client-wrath")]
+const MISSPELLED: u32 = 66109;
 /// The texts of the client that have a value in the client and none here, for the default player. A smaller number
 /// is progress: write it here. A larger one is a new gap.
 const GAPS: usize = match ACTIVE {
@@ -74,11 +81,6 @@ fn a_token_that_only_the_simulator_cannot_read_is_a_gap() {
 }
 
 /// The getter has no text on Retail, PTR and Forever; the tooltip and the classic clients keep the raw token.
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-mists",
-    feature = "client-wowforever"
-))]
 #[test]
 fn a_getter_has_no_text_after_a_failure() {
     let env = WowLuaEnv::new().unwrap();
@@ -108,11 +110,6 @@ fn a_getter_has_no_text_after_a_failure() {
 }
 
 /// VERIFIED (answer 383, d): the raw token is in the outer text, and the outer text does not fail.
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-mists",
-    feature = "client-wowforever"
-))]
 #[test]
 fn a_failure_in_the_text_of_another_spell_stays_there() {
     let sim = SimState::default();

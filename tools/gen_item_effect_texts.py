@@ -573,12 +573,10 @@ def read_rows(path):
 
 
 def raw_reason(client, text):
-    """Why Wrath and Era do not get a text that the simulator can only show with a raw variable."""
-    if client not in ("wrath", "era"):
-        return None
-    if re.search(UNDEFINED, text):
-        return "a variable without a definition"
-    return "damage or delay of a weapon" if ITEM_TOKEN.search(text) else None
+    """Why Wrath and Era do not get a text with a value that the simulator does not have."""
+    if client in ("wrath", "era") and ITEM_TOKEN.search(text):
+        return "damage or delay of a weapon"
+    return None
 
 
 def spell_rows(text, spells, replaced, left_out):

@@ -153,6 +153,38 @@ mod tests {
         assert_eq!(row("", 2), None);
     }
 
+    /// The raw tokens that stay in the client too: the spell does not define their variable.
+    #[cfg(feature = "client-wrath")]
+    const FAILURES: &[(u32, &[&str])] =
+        &[(66109, &["$<funny>", "$<maybe>", "$<storm>${$<storm>}.2"])];
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    const FAILURES: &[(u32, &[&str])] = &[
+        (974, &["$<heal>"]),
+        (1329, &["$<percent>"]),
+        (
+            469059,
+            &[
+                "$<power>*$m1/100${$<power>*$m1/100}",
+                "$<power>*$M1/100${$<power>*$M1/100}",
+            ],
+        ),
+    ];
+
+    /// The text without the tokens of `FAILURES`, which must be in it.
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    fn without_failures(id: u32, text: String) -> String {
+        let failure = FAILURES.iter().find(|(spell, _)| *spell == id);
+        let tokens = failure.map_or(&[][..], |(_, tokens)| tokens);
+        tokens.iter().fold(text, |text, token| {
+            assert!(text.contains(token), "{id} without {token}: {text}");
+            text.replacen(token, "", 1)
+        })
+    }
+
     /// The generator leaves out each text of these clients with a value that the simulator does not have.
     #[cfg(any(
         feature = "client-wrath",
@@ -167,9 +199,13 @@ mod tests {
             if !has_items {
                 sim.player.equipped_items.clear();
             }
+            for (id, _) in FAILURES {
+                assert!(row(SPELLS, *id).is_some(), "{id}");
+            }
             let raw: Vec<_> = rows(SPELLS)
                 .map(|row| row.split_once('\t').unwrap().0.parse().unwrap())
                 .map(|id| (id, resolve_spell_description(&sim, id)))
+                .map(|(id, text)| (id, without_failures(id, text)))
                 .filter(|(_, text)| {
                     let mut words = text.split(|letter: char| !letter.is_ascii_alphanumeric());
                     text.contains(['$', '{', '}']) || words.any(|word| NAMES.contains(&word))

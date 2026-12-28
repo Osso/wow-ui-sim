@@ -6011,6 +6011,11 @@ This enchantment requires the wielder is at least level 75.
 66050		Your mount will be more festive.
 66051		Your mount will be more festive.
 66052		Your mount will be more festive.
+66109		Absorbs 50 healing. This is a conditional: $#?(s56810|s25306|!((!a48165)|a66109))[something returned true, $ghe:she; didn't do anything with 100][$#?!a66109[something false else something true][something false else something false, did 500 mod damage to $ghim:her;]] and lasts 30 sec.
+
+funny = $#<funny> funnies
+maybe = $#<maybe> maybes
+storm = $#{$<storm>}.2 storms
 66175		Right Click to summon and dismiss your Macabre Marionette.
 66214		Each time you deal damage, you have a chance to do an additional ${390:450} Frost damage.
 66238		Teleports the caster to the Argent Tournament Grounds.

@@ -1,7 +1,7 @@
 {
   "era": {
     "build": "1.15.9.70003",
-    "effects of raw texts": 15,
+    "effects of raw texts": 10,
     "game tables": {},
     "learn items": 351,
     "sha256": {
@@ -20,9 +20,8 @@
       "SpellXDescriptionVariables": "4f59d9be48d98a22cd9527c1e2a982a403f5558b00bfa30d11bb4ffde5dbee0b"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5288,
+    "spells": 5291,
     "spells left out": {
-      "a variable without a definition": 3,
       "empty": 255,
       "no spell row": 362,
       "value of the player": 1
@@ -260,10 +259,9 @@
       "SpellXDescriptionVariables": "c3e1a016b25bd0f72637f6f0156c84cadaa96bb373028e1afcf7a29eba5e53f5"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5990,
+    "spells": 5991,
     "spells left out": {
       "$R": 1,
-      "a variable without a definition": 1,
       "damage or delay of a weapon": 1,
       "empty": 193,
       "no spell row": 380
