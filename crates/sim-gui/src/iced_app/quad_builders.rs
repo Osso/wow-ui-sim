@@ -21,7 +21,6 @@ use super::masking::{
     apply_mask_texture, apply_mask_to_deformed_texture, hide_region_quads, mask_transform,
 };
 use super::message_frame_render::{MessageFrameTextRenderer, emit_message_frame_text};
-use super::statusbar::StatusBarFill;
 use super::tooltip::TooltipRenderData;
 #[path = "quad_builders_backdrop.rs"]
 mod backdrop;
@@ -531,7 +530,6 @@ pub struct FrameQuadEmit<'a> {
     pub widget: &'a wow_ui_sim::widget::Frame,
     pub bounds: Rectangle,
     pub clip_bounds: Option<Rectangle>,
-    pub bar_fill: Option<&'a StatusBarFill>,
     pub pressed_frame: Option<u64>,
     pub hovered_frame: Option<u64>,
     pub message_frames: Option<
@@ -709,7 +707,6 @@ fn emit_texture_region_quads(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
         batch,
         frame.bounds,
         frame.widget,
-        frame.bar_fill,
         texture_render_alpha(frame.widget, frame.registry, frame.eff_alpha),
     );
 }

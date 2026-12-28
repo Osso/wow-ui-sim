@@ -265,13 +265,6 @@ fn collect_parent_slot(widgets: &crate::widget::WidgetRegistry, id: u64) -> Opti
     Some((parent_id, parent_key.to_string()))
 }
 
-fn is_rotating_statusbar_bar(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool {
-    widgets
-        .get(id)
-        .and_then(|frame| widgets.get(frame.parent_id?))
-        .is_some_and(|bar| bar.statusbar_rotates_texture && bar.statusbar_bar_id == Some(id))
-}
-
 /// Write atlas name, source texture, and atlas UVs into the child frame.
 /// When `layout.use_atlas_size` is true, also resize the frame to the slot dimensions.
 pub(crate) fn apply_atlas_to_frame(
@@ -284,19 +277,17 @@ pub(crate) fn apply_atlas_to_frame(
 ) {
     let info = lookup.info;
     let names = [Some(atlas_name), Some(info.file)];
-    let rotating_bar = is_rotating_statusbar_bar(widgets, id);
     write_texture_state(widgets, id, names, |frame| {
         frame.texture_file_data_id = None;
         frame.texture_source_dimensions = None;
         frame.tex_coords = Some(tex_coords);
         frame.atlas_tex_coords = Some(tex_coords);
-        // The quad of a rotating status bar holds the rotation, not SetTexCoord.
-        if !rotating_bar {
-            frame.tex_coords_quad = None;
-        }
+        frame.tex_coords_quad = None;
         store_atlas_sampling(frame, atlas_name, layout, info);
         replace_tile_and_slice_state(frame, info);
     });
+    // Simulator choice: the next frame update of a bar crops the new picture of its fill.
+    widgets.mark_statusbar_of_fill(id);
     if layout.use_atlas_size {
         resize_to_atlas(widgets, id, lookup);
     }

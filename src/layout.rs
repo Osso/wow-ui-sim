@@ -942,25 +942,12 @@ fn anchorless_rect(
         return rect;
     }
     let (width, height) = scaled_intrinsic_size(registry, frame);
-    if width == 0.0 && height == 0.0 && is_statusbar_bar_child(registry, frame) {
-        return parent_rect;
-    }
     LayoutRect {
         x: parent_rect.x,
         y: parent_rect.y,
         width,
         height,
     }
-}
-
-fn is_statusbar_bar_child(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> bool {
-    let Some(parent_id) = frame.parent_id else {
-        return false;
-    };
-    let Some(parent) = registry.get(parent_id) else {
-        return false;
-    };
-    parent.statusbar_bar_id == Some(frame.id)
 }
 
 fn maybe_clamp_frame_rect(

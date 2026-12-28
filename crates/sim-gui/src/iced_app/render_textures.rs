@@ -520,7 +520,7 @@ fn append_hover_child_highlight(quads: &mut QuadBatch, registry: &WidgetRegistry
 
     let alpha = texture_render_alpha(highlight, registry, highlight.alpha);
     let before = quads.vertices.len();
-    build_texture_quads(quads, bounds, highlight, None, alpha);
+    build_texture_quads(quads, bounds, highlight, alpha);
     animate_region_quads(quads, registry, highlight_id, bounds, before);
 }
 

@@ -157,9 +157,10 @@ fn xml_statusbar_rotates_texture_before_onload() {
     let env = WowLuaEnv::new().unwrap();
     let dir = create_test_addon(
         r#"<Ui>
-    <StatusBar name="XmlRotatedStatusBar" parent="UIParent" rotatesTexture="true">
+    <StatusBar name="XmlRotatedStatusBar" parent="UIParent" rotatesTexture="true" minValue="0" maxValue="1" defaultValue="1">
+        <Size x="200" y="20"/><Anchors><Anchor point="CENTER"/></Anchors>
         <BarTexture file="Interface\Buttons\WHITE8X8"/>
-        <Scripts><OnLoad>self.rotationAtLoad = self:GetRotatesTexture(); self.coordsAtLoad = table.concat({self:GetStatusBarTexture():GetTexCoord()}, ",")</OnLoad></Scripts>
+        <Scripts><OnLoad>self.rotationAtLoad = self:GetRotatesTexture()</OnLoad></Scripts>
     </StatusBar>
 </Ui>"#,
         "TestXmlStatusBarRotation",
@@ -170,9 +171,12 @@ fn xml_statusbar_rotates_texture_before_onload() {
     )
     .expect("addon load should succeed");
 
+    // The frame update places the picture (clean room answer 448).
+    env.fire_on_update(0.01).unwrap();
     let (rotates, at_load, coords): (bool, bool, String) = env
         .eval(
-            "return XmlRotatedStatusBar:GetRotatesTexture(), XmlRotatedStatusBar.rotationAtLoad, XmlRotatedStatusBar.coordsAtLoad",
+            r#"return XmlRotatedStatusBar:GetRotatesTexture(), XmlRotatedStatusBar.rotationAtLoad,
+                      table.concat({XmlRotatedStatusBar:GetStatusBarTexture():GetTexCoord()}, ",")"#,
         )
         .unwrap();
     assert!(rotates && at_load);
@@ -185,7 +189,8 @@ fn xml_statusbar_inherits_rotation_with_explicit_false_override() {
     let env = WowLuaEnv::new().unwrap();
     let dir = create_test_addon(
         r#"<Ui>
-    <StatusBar name="XmlRotatedTemplate" virtual="true" rotatesTexture="true">
+    <StatusBar name="XmlRotatedTemplate" virtual="true" rotatesTexture="true" minValue="0" maxValue="1" defaultValue="1">
+        <Size x="200" y="20"/><Anchors><Anchor point="CENTER"/></Anchors>
         <BarTexture file="Interface\Buttons\WHITE8X8"/>
         <Scripts><OnLoad>self.rotationAtLoad = self:GetRotatesTexture()</OnLoad></Scripts>
     </StatusBar>
@@ -200,6 +205,7 @@ fn xml_statusbar_inherits_rotation_with_explicit_false_override() {
     )
     .expect("addon load should succeed");
 
+    env.fire_on_update(0.01).unwrap();
     let (inherited, inherited_at_load, inherited_coords, overridden, overridden_at_load, override_coords):
         (bool, bool, String, bool, bool, String) = env
         .eval(
@@ -221,9 +227,10 @@ fn create_frame_statusbar_template_applies_rotation_before_onload() {
     let env = WowLuaEnv::new().unwrap();
     let dir = create_test_addon(
         r#"<Ui>
-    <StatusBar name="RuntimeRotatedStatusBarTemplate" virtual="true" rotatesTexture="true">
+    <StatusBar name="RuntimeRotatedStatusBarTemplate" virtual="true" rotatesTexture="true" minValue="0" maxValue="1" defaultValue="1">
+        <Size x="200" y="20"/><Anchors><Anchor point="CENTER"/></Anchors>
         <BarTexture file="Interface\Buttons\WHITE8X8"/>
-        <Scripts><OnLoad>self.rotationAtLoad = self:GetRotatesTexture(); self.coordsAtLoad = table.concat({self:GetStatusBarTexture():GetTexCoord()}, ",")</OnLoad></Scripts>
+        <Scripts><OnLoad>self.rotationAtLoad = self:GetRotatesTexture()</OnLoad></Scripts>
     </StatusBar>
 </Ui>"#,
         "TestRuntimeStatusBarRotation",
@@ -234,10 +241,13 @@ fn create_frame_statusbar_template_applies_rotation_before_onload() {
     )
     .expect("addon load should succeed");
 
+    env.exec(r#"bar = CreateFrame("StatusBar", nil, UIParent, "RuntimeRotatedStatusBarTemplate")"#)
+        .unwrap();
+    env.fire_on_update(0.01).unwrap();
     let (rotates, at_load, coords): (bool, bool, String) = env
         .eval(
-            r#"local bar = CreateFrame("StatusBar", nil, UIParent, "RuntimeRotatedStatusBarTemplate")
-               return bar:GetRotatesTexture(), bar.rotationAtLoad, bar.coordsAtLoad"#,
+            r#"return bar:GetRotatesTexture(), bar.rotationAtLoad,
+                      table.concat({bar:GetStatusBarTexture():GetTexCoord()}, ",")"#,
         )
         .unwrap();
     assert!(rotates && at_load);

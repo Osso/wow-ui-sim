@@ -835,25 +835,252 @@ fn statusbar_rotates_texture_persists_across_source_changes() {
     );
 }
 
+/// A shown bar of 200 by 20 with a fill, a range of 0 to 100 and helpers to read its fill.
+const FILL_BAR: &str = r#"
+    bar = CreateFrame("StatusBar", nil, UIParent)
+    bar:SetSize(200, 20)
+    bar:SetPoint("CENTER")
+    bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    fill = bar:GetStatusBarTexture()
+    -- Left and right edge, or bottom and top edge, from the left or bottom of the bar.
+    function edges(vertical)
+        local left, bottom, width, height = fill:GetRect()
+        local barLeft, barBottom = bar:GetRect()
+        local first, length = left - barLeft, width
+        if vertical then first, length = bottom - barBottom, height end
+        return string.format("%.1f %.1f", first, first + length)
+    end
+    function picture()
+        return (string.format(("%.2f "):rep(8), fill:GetTexCoord()):gsub(" $", ""))
+    end
+"#;
+
+/// Clean room answer 448, parts 2, 3 and 5.
 #[test]
-fn statusbar_rotation_updates_child_texcoords_after_atlas_replacement() {
+fn a_statusbar_moves_the_points_of_its_fill_in_its_frame_update() {
     let env = WowLuaEnv::new().unwrap();
-    let (first, second): (String, String) = env
-        .eval(
-            r#"
-            local bar = CreateFrame("StatusBar")
-            bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-            bar:SetRotatesTexture(true)
-            local first = table.concat({bar:GetStatusBarTexture():GetTexCoord()}, ",")
-            bar:SetStatusBarTexture("UI-HUD-CooldownManager-Bar")
-            assert(bar:GetStatusBarTexture():GetAtlas() == "UI-HUD-CooldownManager-Bar")
-            local second = table.concat({bar:GetStatusBarTexture():GetTexCoord()}, ",")
-            return first, second
-            "#,
-        )
+    env.exec(FILL_BAR).unwrap();
+    env.exec(
+        r#"
+        spark = bar:CreateTexture()
+        spark:SetSize(10, 10)
+        spark:SetPoint("CENTER", fill, "RIGHT")
+        function sparkCenter() return math.floor(spark:GetCenter() - bar:GetLeft() + 0.5) end
+        bar:SetMinMaxValues(0, 100)
+        bar:SetValue(50)
+        assert(fill:GetWidth() == 200, "the setter does not move the fill")
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.01).unwrap();
+    env.exec(
+        r#"
+        assert(edges() == "0.0 100.0" and fill:GetHeight() == 20, edges())
+        assert(fill:GetNumPoints() == 4)
+        local points = {}
+        for i = 1, 4 do
+            local point, relative, relativePoint, x, y = fill:GetPoint(i)
+            assert(relative == bar and relativePoint == point)
+            points[point] = x .. " " .. y
+        end
+        assert(points.TOPLEFT == "0 0" and points.BOTTOMLEFT == "0 0")
+        assert(points.TOPRIGHT == "-100 0" and points.BOTTOMRIGHT == "-100 0")
+        assert(sparkCenter() == 100)
+        bar:SetValue(0)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.01).unwrap();
+    env.exec(
+        r#"
+        assert(edges() == "0.0 0.0" and fill:IsShown() and fill:IsRectValid())
+        assert(sparkCenter() == 0 and spark:IsVisible())
+        bar:SetValue(100)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.01).unwrap();
+    env.exec(r#"assert(edges() == "0.0 200.0" and sparkCenter() == 200)"#)
         .unwrap();
-    assert_eq!(first, "0,1,1,1,0,0,1,0");
-    assert_eq!(second, first);
+}
+
+/// Clean room answer 448, parts 1, 4 and 7.
+#[test]
+fn the_fill_follows_direction_rotation_and_bar_size() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FILL_BAR).unwrap();
+    env.exec("bar:SetMinMaxValues(0, 100) bar:SetValue(25)")
+        .unwrap();
+    for (change, vertical, edges, picture) in [
+        (
+            "",
+            false,
+            "0.0 50.0",
+            "0.00 0.00 0.00 1.00 0.25 0.00 0.25 1.00",
+        ),
+        (
+            "bar:SetReverseFill(true) assert(bar:GetReverseFill())",
+            false,
+            "150.0 200.0",
+            "0.00 0.00 0.00 1.00 0.25 0.00 0.25 1.00",
+        ),
+        (
+            "bar:SetReverseFill(false) assert(not bar:GetReverseFill()) bar:SetWidth(100)",
+            false,
+            "0.0 25.0",
+            "0.00 0.00 0.00 1.00 0.25 0.00 0.25 1.00",
+        ),
+        (
+            "bar:SetRotatesTexture(true)",
+            false,
+            "0.0 25.0",
+            "0.00 1.00 1.00 1.00 0.00 0.75 1.00 0.75",
+        ),
+        (
+            "bar:SetOrientation('VERTICAL')",
+            true,
+            "0.0 5.0",
+            "0.25 0.00 0.00 0.00 0.25 1.00 0.00 1.00",
+        ),
+        (
+            "bar:SetRotatesTexture(false)",
+            true,
+            "0.0 5.0",
+            "0.00 0.75 0.00 1.00 1.00 0.75 1.00 1.00",
+        ),
+    ] {
+        env.exec(change).unwrap();
+        // The first update reports a new bar size, the second one places the fill for it.
+        env.fire_on_update(0.01).unwrap();
+        env.fire_on_update(0.01).unwrap();
+        let shown: (String, String) = env
+            .eval(&format!("return edges({vertical}), picture()"))
+            .unwrap();
+        assert_eq!(
+            (shown.0.as_str(), shown.1.as_str()),
+            (edges, picture),
+            "{change}"
+        );
+    }
+}
+
+/// Clean room answer 448, part 6: only a bar with a range and a value places its fill.
+#[test]
+fn a_statusbar_without_a_range_or_value_stays_full() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FILL_BAR).unwrap();
+    for (change, edges) in [
+        ("bar:SetValue(0.5) assert(bar:GetValue() == 0)", "0.0 200.0"),
+        ("bar:SetMinMaxValues(0, 1)", "0.0 200.0"),
+        ("bar:SetValue(0.5)", "0.0 100.0"),
+        ("bar:SetMinMaxValues(5, 5)", "0.0 0.0"),
+    ] {
+        env.exec(change).unwrap();
+        env.fire_on_update(0.01).unwrap();
+        assert_eq!(
+            env.eval::<String>("return edges()").unwrap(),
+            edges,
+            "{change}"
+        );
+    }
+}
+
+/// Clean room answer 448, parts 5 and 8.
+#[test]
+fn a_hidden_statusbar_keeps_its_fill_and_an_equal_value_places_nothing() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FILL_BAR).unwrap();
+    env.exec("bar:SetMinMaxValues(0, 100) bar:SetValue(50)")
+        .unwrap();
+    env.fire_on_update(0.01).unwrap();
+    for (change, edges) in [
+        ("bar:Hide() bar:SetValue(10)", "0.0 100.0"),
+        ("bar:Show()", "0.0 20.0"),
+        (
+            "fill:SetPoint('TOPLEFT', bar, 'TOPLEFT', 5, 0) fill:SetPoint('BOTTOMLEFT', bar, 'BOTTOMLEFT', 5, 0) bar:SetValue(10)",
+            "5.0 20.0",
+        ),
+        ("bar:SetValue(20)", "0.0 40.0"),
+    ] {
+        env.exec(change).unwrap();
+        env.fire_on_update(0.01).unwrap();
+        assert_eq!(
+            env.eval::<String>("return edges()").unwrap(),
+            edges,
+            "{change}"
+        );
+    }
+}
+
+/// Clean room answer 448, part 9: shown = target + (shown - target) * exp(-18 * elapsed).
+#[test]
+fn a_statusbar_eases_out_to_its_target() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FILL_BAR).unwrap();
+    env.exec("bar:SetMinMaxValues(0, 100) bar:SetValue(0)")
+        .unwrap();
+    env.fire_on_update(0.01).unwrap();
+    env.exec("bar:SetValue(100, 1)").unwrap();
+    env.fire_on_update(0.05).unwrap();
+    // 1 - exp(-0.9) is 0.5934: 118.7 units, 81.3 empty units round up to 82.
+    env.exec(
+        r#"
+        assert(edges() == "0.0 118.0" and bar:IsInterpolating(), edges())
+        assert(bar:GetValue() == 100)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec(r#"assert(edges() == "0.0 200.0" and not bar:IsInterpolating())"#)
+        .unwrap();
+}
+
+#[test]
+#[cfg(feature = "retail-12-0-0")]
+fn a_timer_drives_the_fill_until_a_range_replaces_it() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FILL_BAR).unwrap();
+    env.exec(
+        r#"
+        local duration = C_DurationUtil.CreateDuration()
+        duration:SetTimeFromStart(GetTime(), 1000000)
+        bar:SetTimerDuration(duration, 0, Enum.StatusBarTimerDirection.ElapsedTime)
+        "#,
+    )
+    .unwrap();
+    for (change, edges) in [
+        ("bar:SetValue(50)", "0.0 0.0"),
+        ("bar:SetMinMaxValues(0, 100)", "0.0 0.0"),
+        ("bar:SetValue(50)", "0.0 100.0"),
+    ] {
+        env.exec(change).unwrap();
+        env.fire_on_update(0.01).unwrap();
+        assert_eq!(
+            env.eval::<String>("return edges()").unwrap(),
+            edges,
+            "{change}"
+        );
+    }
+}
+
+#[test]
+fn a_tiled_fill_keeps_its_picture_and_an_atlas_fill_is_cropped() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FILL_BAR).unwrap();
+    env.exec("bar:SetMinMaxValues(0, 100) bar:SetValue(50) fill:SetHorizTile(true)")
+        .unwrap();
+    let full = "0.00 0.00 0.00 1.00 1.00 0.00 1.00 1.00";
+    env.fire_on_update(0.01).unwrap();
+    let shown: (String, String) = env.eval("return edges(), picture()").unwrap();
+    assert_eq!((shown.0.as_str(), shown.1.as_str()), ("0.0 100.0", full));
+
+    env.exec("bar:SetRotatesTexture(true) bar:SetStatusBarTexture('UI-HUD-CooldownManager-Bar') fill:SetHorizTile(false)")
+        .unwrap();
+    env.fire_on_update(0.01).unwrap();
+    assert_eq!(
+        env.eval::<String>("return picture()").unwrap(),
+        "0.00 1.00 1.00 1.00 0.00 0.50 1.00 0.50"
+    );
 }
 
 #[test]
@@ -866,7 +1093,7 @@ fn test_statusbar_interpolation_methods_track_target_and_displayed_value() {
             local sb = CreateFrame("StatusBar", "TestStatusBarInterpolation", UIParent)
             sb:SetMinMaxValues(0, 1)
             sb:SetValue(0.25)
-            sb:SetValue(0.75, "Smooth")
+            sb:SetValue(0.75, 1)
             local targetValue = sb:GetValue()
             local displayedValue = sb:GetInterpolatedValue()
             local isInterpolating = sb:IsInterpolating()

@@ -233,17 +233,17 @@ macro_rules! frame_defaults {
                 // StatusBar
                 statusbar_value: 0.0,
                 statusbar_has_value: false,
+                statusbar_has_range: false,
+                statusbar_timer_direction: None,
                 statusbar_min: 0.0,
                 statusbar_max: 1.0,
                 statusbar_interpolated_value: 0.0,
                 statusbar_interpolation_target: None,
-                statusbar_color: None,
                 statusbar_texture_path: None,
                 statusbar_bar_id: None,
                 statusbar_rotates_texture: false,
                 statusbar_desaturation: 0.0,
                 statusbar_fill_style: 0,
-                statusbar_reverse_fill: false,
                 statusbar_orientation: "HORIZONTAL".to_string(),
 
                 // EditBox

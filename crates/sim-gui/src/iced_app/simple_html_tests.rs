@@ -139,7 +139,6 @@ fn rendered_html(app: &App) -> QuadBatch {
                 Size::new(rect.width, rect.height),
             ),
             clip_bounds: None,
-            bar_fill: None,
             pressed_frame: None,
             hovered_frame: None,
             message_frames: None,

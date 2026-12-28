@@ -30,6 +30,8 @@ mod slider;
 pub use slider::set_slider_value_from_drag;
 pub(crate) use slider::{tick_editor_scroll_range, tick_scroll_range_updates};
 mod statusbar;
+mod statusbar_fill;
+pub(crate) use statusbar_fill::tick_statusbar_fills;
 pub(super) mod texture;
 pub(crate) use texture::texture_file_size;
 pub(crate) mod tooltip;

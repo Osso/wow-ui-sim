@@ -70,7 +70,7 @@ impl Fixture {
         let state = self.env.state().borrow();
         let id = state.widgets.get_id_by_name("Issue89Texture").unwrap();
         let frame = state.widgets.get(id).unwrap();
-        build_texture_quads(batch, bounds, &frame, None, 1.0);
+        build_texture_quads(batch, bounds, &frame, 1.0);
     }
 
     fn image(&mut self, batch: &QuadBatch, width: u32, height: u32) -> RgbaImage {

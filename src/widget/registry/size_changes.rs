@@ -448,6 +448,9 @@ impl WidgetRegistry {
         }
         if update_reported_size(frame, &self.layout_pixel_scale) {
             self.size_changed_ids.insert(id);
+            if frame.widget_type == WidgetType::StatusBar {
+                self.marked_statusbars.insert(id);
+            }
         }
         Some(&frame.children)
     }

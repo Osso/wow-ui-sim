@@ -457,6 +457,10 @@ pub struct FrameCold {
     pub statusbar_value: f64,
     /// Whether the statusbar ever got a value from XML or Lua.
     pub statusbar_has_value: bool,
+    /// Whether the statusbar ever got a range from XML or Lua. Without one it takes no value.
+    pub statusbar_has_range: bool,
+    /// `Enum.StatusBarTimerDirection` of the duration that drives the bar instead of a value.
+    pub statusbar_timer_direction: Option<u8>,
     /// StatusBar minimum value.
     pub statusbar_min: f64,
     /// StatusBar maximum value.
@@ -465,8 +469,6 @@ pub struct FrameCold {
     pub statusbar_interpolated_value: f64,
     /// Target value when the status bar is interpolating.
     pub statusbar_interpolation_target: Option<f64>,
-    /// StatusBar color.
-    pub statusbar_color: Option<Color>,
     /// StatusBar texture path.
     pub statusbar_texture_path: Option<String>,
     /// StatusBar bar texture child ID (set by SetStatusBarTexture).
@@ -477,8 +479,6 @@ pub struct FrameCold {
     pub statusbar_desaturation: f64,
     /// Numeric Enum.StatusBarFillStyle value (0..3).
     pub statusbar_fill_style: u8,
-    /// Whether statusbar fills in reverse.
-    pub statusbar_reverse_fill: bool,
     /// StatusBar orientation ("HORIZONTAL" or "VERTICAL").
     pub statusbar_orientation: String,
 

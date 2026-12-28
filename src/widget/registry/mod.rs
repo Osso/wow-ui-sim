@@ -9,6 +9,7 @@ mod region_animation;
 mod render_groups;
 mod screen_clamp;
 mod size_changes;
+mod statusbar_marks;
 
 #[cfg(feature = "client-wrath")]
 pub(crate) use size_changes::has_queryable_rect;
@@ -130,6 +131,8 @@ pub struct WidgetRegistry {
     layout_canvas_size: Option<(f32, f32)>,
     /// Script-capable frames whose resolved size changed since the last OnSizeChanged dispatch.
     size_changed_ids: FxHashSet<u64>,
+    /// StatusBars whose fill must be placed again in their next frame update.
+    marked_statusbars: FxHashSet<u64>,
     region_animations: region_animation::RegionAnimations,
 }
 

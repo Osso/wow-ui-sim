@@ -11,7 +11,6 @@ use super::super::slice_render::{
     StretchSliceRender, TextureUvs, TexturedSlice, ThreeSliceRender, TileSliceRender,
     emit_stretch_slice_atlas, emit_three_slice_h_atlas, emit_tile_slice_atlas,
 };
-use super::super::statusbar::StatusBarFill;
 use super::super::tiling::{emit_tiled_texture, has_uv_repeat};
 use super::clipping::{uv_outside_unit, wrap_texture_uvs};
 use super::sampling::{apply_texture_sampling, border_code};
@@ -19,16 +18,15 @@ use super::sampling::{apply_texture_sampling, border_code};
 const TEXTURE_SLICE_MODE_STRETCHED: i32 = 0;
 const TEXTURE_SLICE_MODE_TILED: i32 = 1;
 
-/// Build quads for a Texture widget, optionally clipped by a StatusBar fill.
+/// Build quads for a Texture widget.
 pub(crate) fn build_texture_quads(
     batch: &mut QuadBatch,
     bounds: Rectangle,
     f: &wow_ui_sim::widget::Frame,
-    bar_fill: Option<&StatusBarFill>,
     alpha: f32,
 ) {
     let start = batch.vertices.len();
-    emit_texture_geometry(batch, bounds, f, bar_fill, alpha);
+    emit_texture_geometry(batch, bounds, f, alpha);
     for vertex in &mut batch.vertices[start..] {
         vertex.flags = (vertex.flags & !0xff) | f.blend_mode as u32;
     }
@@ -41,8 +39,7 @@ pub(crate) fn build_texture_quads(
         );
     }
     if f.rotation != 0.0 {
-        let region = apply_bar_fill(bounds, bar_fill);
-        rotate_texture(&mut batch.vertices[start..], region, f);
+        rotate_texture(&mut batch.vertices[start..], bounds, f);
     }
 }
 
@@ -126,7 +123,6 @@ fn emit_texture_geometry(
     batch: &mut QuadBatch,
     bounds: Rectangle,
     f: &wow_ui_sim::widget::Frame,
-    bar_fill: Option<&StatusBarFill>,
     alpha: f32,
 ) {
     if let Some(ref ns) = f.nine_slice_atlas {
@@ -134,19 +130,18 @@ fn emit_texture_geometry(
         return;
     }
 
-    let tint = resolve_tint(f, bar_fill, alpha);
+    let tint = resolve_tint(f, alpha);
 
     if let Some(color) = f.color_texture {
-        emit_color_texture(batch, bounds, f, bar_fill, tint, alpha, color);
+        emit_color_texture(batch, bounds, f, tint, alpha, color);
         return;
     }
 
     let Some(tex_path) = resolve_texture_path(f) else {
-        emit_bar_fill_fallback(batch, bar_fill, bounds, alpha);
         return;
     };
     let vertex_start = batch.vertices.len();
-    emit_textured_quad(batch, bounds, f, bar_fill, tex_path.as_ref(), tint, alpha);
+    emit_textured_quad(batch, bounds, f, tex_path.as_ref(), tint, alpha);
     wrap_texture_uvs(batch, vertex_start, f.wrap_modes);
     apply_texture_sampling(batch, vertex_start, f.wrap_modes, f.texture_filter);
     apply_texture_effects(batch, vertex_start, bounds, f, alpha);
@@ -172,18 +167,16 @@ fn emit_color_texture(
     batch: &mut QuadBatch,
     bounds: Rectangle,
     f: &wow_ui_sim::widget::Frame,
-    bar_fill: Option<&StatusBarFill>,
     tint: [f32; 4],
     alpha: f32,
     color: wow_ui_sim::widget::Color,
 ) {
-    let fill_bounds = apply_bar_fill(bounds, bar_fill);
     if let Some(ref grad) = f.gradient {
         let gradient = scale_gradient_alpha(*grad, alpha);
-        push_gradient_quad(batch, fill_bounds, color, &gradient, tint);
+        push_gradient_quad(batch, bounds, color, &gradient, tint);
     } else {
         batch.push_solid(
-            fill_bounds,
+            bounds,
             [
                 color.r * tint[0],
                 color.g * tint[1],
@@ -209,17 +202,8 @@ fn resolve_texture_path(f: &wow_ui_sim::widget::Frame) -> Option<Cow<'_, str>> {
     )))
 }
 
-/// Compute the vertex color tint from vertex_color and bar fill override.
-fn resolve_tint(
-    f: &wow_ui_sim::widget::Frame,
-    bar_fill: Option<&StatusBarFill>,
-    alpha: f32,
-) -> [f32; 4] {
-    if let Some(fill) = bar_fill
-        && let Some(c) = &fill.color
-    {
-        return [c.r, c.g, c.b, c.a * alpha];
-    }
+/// Compute the vertex color tint from vertex_color.
+fn resolve_tint(f: &wow_ui_sim::widget::Frame, alpha: f32) -> [f32; 4] {
     let vc = f.vertex_color.map(|color| color.tint());
     [
         vc.map_or(1.0, |c| c.r),
@@ -227,21 +211,6 @@ fn resolve_tint(
         vc.map_or(1.0, |c| c.b),
         vc.map_or(1.0, |c| c.a) * alpha,
     ]
-}
-
-/// Emit a solid color quad when no texture path exists but a bar fill has a color.
-fn emit_bar_fill_fallback(
-    batch: &mut QuadBatch,
-    bar_fill: Option<&StatusBarFill>,
-    bounds: Rectangle,
-    alpha: f32,
-) {
-    if let Some(fill) = bar_fill
-        && let Some(c) = &fill.color
-    {
-        let fill_bounds = apply_bar_fill(bounds, bar_fill);
-        batch.push_solid(fill_bounds, [c.r, c.g, c.b, c.a * alpha]);
-    }
 }
 
 /// Emit a gradient quad with per-vertex colors (VERTICAL or HORIZONTAL).
@@ -324,46 +293,25 @@ fn emit_textured_quad(
     batch: &mut QuadBatch,
     bounds: Rectangle,
     f: &wow_ui_sim::widget::Frame,
-    bar_fill: Option<&StatusBarFill>,
     tex_path: &str,
     tint: [f32; 4],
     alpha: f32,
 ) {
-    if emit_explicit_texture_slice(batch, bounds, f, bar_fill, tex_path, tint) {
+    if emit_explicit_texture_slice(batch, bounds, f, tex_path, tint) {
         return;
     }
-    if let Some(fill) = bar_fill
-        && let Some(uv4) = rotated_quad_uvs(f)
-    {
-        let fill_bounds = apply_bar_fill(bounds, bar_fill);
-        let cropped_uv4 = clip_bar_quad_uvs(uv4, fill);
-        let atlas_uv4 = map_quad_into_atlas(cropped_uv4, f.atlas_tex_coords);
-        let (effective_path, effective_uv4) =
-            remap_atlas_crop_uv4(tex_path, atlas_uv4, f.atlas_tex_coords);
-        batch.push_textured_path_uv4(
-            fill_bounds,
-            effective_uv4,
-            &effective_path,
-            tint,
-            f.blend_mode,
-        );
+    if let Some(uv4) = single_quad_uvs(f) {
+        // The quad is relative to the atlas entry already, as the cropped path expects.
+        let (effective_path, _) = remap_atlas_crop(tex_path, None, f.atlas_tex_coords);
+        batch.push_textured_path_uv4(bounds, uv4, &effective_path, tint, f.blend_mode);
         return;
     }
 
-    if bar_fill.is_none()
-        && let Some(uv4) = single_quad_uvs(f)
-    {
-        let (effective_path, effective_uv4) =
-            remap_atlas_crop_uv4(tex_path, uv4, f.atlas_tex_coords);
-        batch.push_textured_path_uv4(bounds, effective_uv4, &effective_path, tint, f.blend_mode);
-        return;
-    }
-
-    let (fill_bounds, fill_uvs) = apply_bar_fill_with_uvs(bounds, f.tex_coords, bar_fill);
-    let (effective_path, effective_uvs) = remap_atlas_crop(tex_path, fill_uvs, f.atlas_tex_coords);
+    let (effective_path, effective_uvs) =
+        remap_atlas_crop(tex_path, f.tex_coords, f.atlas_tex_coords);
     emit_texture_fill(
         batch,
-        fill_bounds,
+        bounds,
         effective_uvs,
         &effective_path,
         f,
@@ -376,13 +324,9 @@ fn emit_explicit_texture_slice(
     batch: &mut QuadBatch,
     bounds: Rectangle,
     frame: &wow_ui_sim::widget::Frame,
-    bar_fill: Option<&StatusBarFill>,
     tex_path: &str,
     tint: [f32; 4],
 ) -> bool {
-    if bar_fill.is_some() {
-        return false;
-    }
     let supported = |slice: &TextureSlice| {
         slice_margins_supported(slice.margins)
             && slice_dimensions_fit(bounds, slice.margins, slice.source_size)
@@ -637,7 +581,7 @@ fn explicit_quad_uvs(f: &wow_ui_sim::widget::Frame) -> Option<[[f32; 2]; 4]> {
     Some([tl, tr, br, bl])
 }
 
-/// Corner UVs for the single-quad path without a status-bar fill. On a
+/// Corner UVs for the single-quad path. On a
 /// plain file texture every explicit quad qualifies. On an atlas slot only
 /// a rotated quad does: an axis-aligned one keeps the rect path, which
 /// already maps `tex_coords` into the slot and honours slice modes.
@@ -662,75 +606,6 @@ fn rotated_quad_uvs(f: &wow_ui_sim::widget::Frame) -> Option<[[f32; 2]; 4]> {
         return None;
     }
     Some([tl, tr, br, bl])
-}
-
-fn clip_bar_quad_uvs(uv4: [[f32; 2]; 4], fill: &StatusBarFill) -> [[f32; 2]; 4] {
-    let (start, end) = if fill.reverse {
-        (1.0 - fill.fraction, 1.0)
-    } else {
-        (0.0, fill.fraction)
-    };
-    let interpolate = |a: [f32; 2], b: [f32; 2], fraction: f32| {
-        [
-            a[0] + (b[0] - a[0]) * fraction,
-            a[1] + (b[1] - a[1]) * fraction,
-        ]
-    };
-    if fill.vertical {
-        let (top, bottom) = if fill.reverse {
-            (0.0, fill.fraction)
-        } else {
-            (1.0 - fill.fraction, 1.0)
-        };
-        [
-            interpolate(uv4[0], uv4[3], top),
-            interpolate(uv4[1], uv4[2], top),
-            interpolate(uv4[1], uv4[2], bottom),
-            interpolate(uv4[0], uv4[3], bottom),
-        ]
-    } else {
-        [
-            interpolate(uv4[0], uv4[1], start),
-            interpolate(uv4[0], uv4[1], end),
-            interpolate(uv4[3], uv4[2], end),
-            interpolate(uv4[3], uv4[2], start),
-        ]
-    }
-}
-
-fn map_quad_into_atlas(uv4: [[f32; 2]; 4], atlas: Option<(f32, f32, f32, f32)>) -> [[f32; 2]; 4] {
-    let Some((left, right, top, bottom)) = atlas else {
-        return uv4;
-    };
-    uv4.map(|[u, v]| [left + u * (right - left), top + v * (bottom - top)])
-}
-
-/// Apply atlas-slot cropping to 4-corner UVs. Returns the rewritten path
-/// (with `@crop:` key when the texture is a sub-region) and corner UVs in
-/// [0,1] of the slot's local space.
-fn remap_atlas_crop_uv4(
-    tex_path: &str,
-    uv4: [[f32; 2]; 4],
-    atlas_tex_coords: Option<TextureUvs>,
-) -> (String, [[f32; 2]; 4]) {
-    let Some((cl, cr, ct, cb)) = atlas_tex_coords else {
-        return (tex_path.to_string(), uv4);
-    };
-    let is_full = (cl - 0.0).abs() < 0.001
-        && (cr - 1.0).abs() < 0.001
-        && (ct - 0.0).abs() < 0.001
-        && (cb - 1.0).abs() < 0.001;
-    if is_full {
-        return (tex_path.to_string(), uv4);
-    }
-    let crop_key = format!("{tex_path}@crop:{cl:.6},{cr:.6},{ct:.6},{cb:.6}");
-    let cw = cr - cl;
-    let ch = cb - ct;
-    if cw <= 0.0 || ch <= 0.0 {
-        return (crop_key, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]);
-    }
-    let remapped = uv4.map(|[u, v]| [(u - cl) / cw, (v - ct) / ch]);
-    (crop_key, remapped)
 }
 
 fn emit_texture_fill(
@@ -887,32 +762,6 @@ fn uv_rect((left, right, top, bottom): TextureUvs) -> Rectangle {
     Rectangle::new(Point::new(left, top), Size::new(right - left, bottom - top))
 }
 
-/// Apply StatusBar fill clipping to bounds.
-fn apply_bar_fill(bounds: Rectangle, bar_fill: Option<&StatusBarFill>) -> Rectangle {
-    let Some(fill) = bar_fill else { return bounds };
-    if fill.vertical {
-        let fill_height = bounds.height * fill.fraction;
-        let top = if fill.reverse {
-            bounds.y
-        } else {
-            bounds.y + bounds.height - fill_height
-        };
-        return Rectangle::new(
-            Point::new(bounds.x, top),
-            Size::new(bounds.width, fill_height),
-        );
-    }
-    let fill_width = bounds.width * fill.fraction;
-    if fill.reverse {
-        Rectangle::new(
-            Point::new(bounds.x + bounds.width - fill_width, bounds.y),
-            Size::new(fill_width, bounds.height),
-        )
-    } else {
-        Rectangle::new(bounds.position(), Size::new(fill_width, bounds.height))
-    }
-}
-
 /// Remap atlas sub-region textures: encode crop coords in path, remap UVs to [0,1].
 pub(super) fn remap_atlas_crop(
     tex_path: &str,
@@ -946,45 +795,6 @@ pub(super) fn remap_atlas_crop(
     });
 
     (crop_key, remapped_uvs)
-}
-
-/// Apply StatusBar fill clipping to bounds and UV coordinates.
-fn apply_bar_fill_with_uvs(
-    bounds: Rectangle,
-    tex_coords: Option<TextureUvs>,
-    bar_fill: Option<&StatusBarFill>,
-) -> (Rectangle, Option<TextureUvs>) {
-    let Some(fill) = bar_fill else {
-        return (bounds, tex_coords);
-    };
-    let fill_bounds = apply_bar_fill(bounds, bar_fill);
-    let (uv_left, uv_right, uv_top, uv_bottom) = tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0));
-    let uv_range = uv_right - uv_left;
-    if fill.vertical {
-        let height = uv_bottom - uv_top;
-        let (top, bottom) = if fill.reverse {
-            (uv_top, uv_top + height * fill.fraction)
-        } else {
-            (uv_bottom - height * fill.fraction, uv_bottom)
-        };
-        return (fill_bounds, Some((uv_left, uv_right, top, bottom)));
-    }
-    let fill_uvs = if fill.reverse {
-        (
-            uv_left + uv_range * (1.0 - fill.fraction),
-            uv_right,
-            uv_top,
-            uv_bottom,
-        )
-    } else {
-        (
-            uv_left,
-            uv_left + uv_range * fill.fraction,
-            uv_top,
-            uv_bottom,
-        )
-    };
-    (fill_bounds, Some(fill_uvs))
 }
 
 /// Apply the desaturation flag to vertices added after `vert_before`.
@@ -1118,7 +928,7 @@ mod tests {
         let mut batch = QuadBatch::new();
         let bounds = Rectangle::new(Point::ORIGIN, Size::new(32.0, 32.0));
         let inherited = texture_render_alpha(texture, registry, 0.0);
-        build_texture_quads(&mut batch, bounds, texture, None, inherited);
+        build_texture_quads(&mut batch, bounds, texture, inherited);
         assert_eq!(batch.vertices.len(), 4);
         for vertex in &batch.vertices {
             let edge = usize::from(vertex.position[0] > 0.0);
@@ -1159,7 +969,7 @@ mod tests {
         let frame = state.widgets.get(id).unwrap();
         let mut batch = QuadBatch::new();
         let bounds = Rectangle::new(Point::new(10., 20.), Size::new(40., 30.));
-        build_texture_quads(&mut batch, bounds, frame, None, 1.0);
+        build_texture_quads(&mut batch, bounds, frame, 1.0);
         batch.vertices.iter().map(|v| v.position).collect()
     }
 
@@ -1204,7 +1014,6 @@ mod tests {
                 widget: state.widgets.get(id).unwrap(),
                 bounds: Rectangle::new(Point::new(10., 20.), Size::new(40., 30.)),
                 clip_bounds: Some(clip),
-                bar_fill: None,
                 pressed_frame: None,
                 hovered_frame: None,
                 message_frames: None,
@@ -1227,7 +1036,7 @@ mod tests {
         let bounds = Rectangle::new(Point::ORIGIN, Size::new(32.0, 32.0));
         let mut batch = QuadBatch::new();
 
-        build_texture_quads(&mut batch, bounds, &frame, None, 1.0);
+        build_texture_quads(&mut batch, bounds, &frame, 1.0);
 
         if cfg!(feature = "casc") {
             assert_eq!(batch.texture_requests.len(), 1);
@@ -1240,154 +1049,19 @@ mod tests {
     }
 
     #[test]
-    fn rotated_statusbar_fill_maps_visible_half_to_vertical_texture_region() {
-        let mut batch = QuadBatch::new();
-        let mut frame = Frame::new(WidgetType::Texture, None, None);
-        frame.texture = Some(r"Interface\Buttons\WHITE8X8".into());
-        frame.tex_coords_quad = Some([0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0]);
-        let bounds = Rectangle::new(Point::new(10.0, 20.0), Size::new(100.0, 20.0));
-        let fill = crate::iced_app::statusbar::StatusBarFill {
-            fraction: 0.5,
-            reverse: false,
-            vertical: false,
-            color: None,
-        };
-
-        build_texture_quads(&mut batch, bounds, &frame, Some(&fill), 1.0);
-
-        assert_eq!(batch.vertices.len(), 4);
-        assert_eq!(batch.vertices[0].tex_coords, [0.0, 1.0]);
-        assert_eq!(batch.vertices[1].tex_coords, [0.0, 0.5]);
-        assert_eq!(batch.vertices[2].tex_coords, [1.0, 0.5]);
-        assert_eq!(batch.vertices[3].tex_coords, [1.0, 1.0]);
-        assert_eq!(batch.vertices[2].position[0], 60.0);
-    }
-
-    #[test]
-    fn rotated_statusbar_atlas_uses_cropped_texture_space() {
+    fn a_rotated_quad_on_an_atlas_is_relative_to_the_atlas_entry() {
         let mut batch = QuadBatch::new();
         let mut frame = Frame::new(WidgetType::Texture, None, None);
         frame.texture = Some(r"Interface\Buttons\WHITE8X8".into());
         frame.atlas_tex_coords = Some((0.2, 0.6, 0.3, 0.7));
-        frame.tex_coords_quad = Some([0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0]);
-        let bounds = Rectangle::new(Point::new(10.0, 20.0), Size::new(100.0, 20.0));
-        let fill = crate::iced_app::statusbar::StatusBarFill {
-            fraction: 0.5,
-            reverse: false,
-            vertical: false,
-            color: None,
-        };
+        frame.tex_coords = Some((0.2, 0.6, 0.5, 0.7));
+        frame.tex_coords_quad = Some([0.0, 1.0, 1.0, 1.0, 0.0, 0.5, 1.0, 0.5]);
+        let bounds = Rectangle::new(Point::new(10.0, 20.0), Size::new(50.0, 20.0));
 
-        build_texture_quads(&mut batch, bounds, &frame, Some(&fill), 1.0);
+        build_texture_quads(&mut batch, bounds, &frame, 1.0);
 
-        for (vertex, expected) in
-            batch
-                .vertices
-                .iter()
-                .zip([[0.0, 1.0], [0.0, 0.5], [1.0, 0.5], [1.0, 1.0]])
-        {
-            assert!((vertex.tex_coords[0] - expected[0]).abs() < 0.0001);
-            assert!((vertex.tex_coords[1] - expected[1]).abs() < 0.0001);
-        }
-        assert!(batch.texture_requests[0].path.contains("@crop:"));
-    }
-
-    #[test]
-    fn vertical_statusbar_fill_clips_bottom_up_with_custom_uvs() {
-        let mut batch = QuadBatch::new();
-        let mut frame = Frame::new(WidgetType::Texture, None, None);
-        frame.texture = Some(r"Interface\Buttons\WHITE8X8".into());
-        frame.tex_coords = Some((0.2, 0.8, 0.1, 0.9));
-        let fill = crate::iced_app::statusbar::StatusBarFill {
-            fraction: 0.25,
-            reverse: false,
-            vertical: true,
-            color: None,
-        };
-        build_texture_quads(
-            &mut batch,
-            Rectangle::new(Point::new(10.0, 20.0), Size::new(30.0, 80.0)),
-            &frame,
-            Some(&fill),
-            1.0,
-        );
-        assert_eq!(
-            batch
-                .vertices
-                .iter()
-                .map(|v| v.position)
-                .collect::<Vec<_>>(),
-            [[10.0, 80.0], [40.0, 80.0], [40.0, 100.0], [10.0, 100.0]]
-        );
-        assert_eq!(batch.vertices[0].tex_coords, [0.2, 0.7]);
-        assert_eq!(batch.vertices[2].tex_coords, [0.8, 0.9]);
-    }
-
-    #[test]
-    fn vertical_statusbar_reverse_clips_top_down() {
-        let mut batch = QuadBatch::new();
-        let mut frame = Frame::new(WidgetType::Texture, None, None);
-        frame.color_texture = Some(Color::new(1.0, 1.0, 1.0, 1.0));
-        let fill = crate::iced_app::statusbar::StatusBarFill {
-            fraction: 0.25,
-            reverse: true,
-            vertical: true,
-            color: None,
-        };
-        build_texture_quads(
-            &mut batch,
-            Rectangle::new(Point::new(10.0, 20.0), Size::new(30.0, 80.0)),
-            &frame,
-            Some(&fill),
-            1.0,
-        );
-        assert_eq!(
-            batch
-                .vertices
-                .iter()
-                .map(|v| v.position)
-                .collect::<Vec<_>>(),
-            [[10.0, 20.0], [40.0, 20.0], [40.0, 40.0], [10.0, 40.0]]
-        );
-    }
-
-    #[test]
-    fn vertical_rotated_statusbar_clips_along_vertical_quad_axis() {
-        let mut batch = QuadBatch::new();
-        let mut frame = Frame::new(WidgetType::Texture, None, None);
-        frame.texture = Some(r"Interface\Buttons\WHITE8X8".into());
-        frame.atlas_tex_coords = Some((0.2, 0.6, 0.3, 0.7));
-        frame.tex_coords_quad = Some([0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0]);
-        let fill = crate::iced_app::statusbar::StatusBarFill {
-            fraction: 0.25,
-            reverse: false,
-            vertical: true,
-            color: None,
-        };
-        build_texture_quads(
-            &mut batch,
-            Rectangle::new(Point::new(10.0, 20.0), Size::new(30.0, 80.0)),
-            &frame,
-            Some(&fill),
-            1.0,
-        );
-        assert_eq!(
-            batch
-                .vertices
-                .iter()
-                .map(|v| v.position)
-                .collect::<Vec<_>>(),
-            [[10.0, 80.0], [40.0, 80.0], [40.0, 100.0], [10.0, 100.0]]
-        );
-        for (vertex, expected) in
-            batch
-                .vertices
-                .iter()
-                .zip([[0.75, 1.0], [0.75, 0.0], [1.0, 0.0], [1.0, 1.0]])
-        {
-            assert!((vertex.tex_coords[0] - expected[0]).abs() < 0.0001);
-            assert!((vertex.tex_coords[1] - expected[1]).abs() < 0.0001);
-        }
+        let corners: Vec<_> = batch.vertices.iter().map(|v| v.tex_coords).collect();
+        assert_eq!(corners, [[0.0, 1.0], [0.0, 0.5], [1.0, 0.5], [1.0, 1.0]]);
         assert!(batch.texture_requests[0].path.contains("@crop:"));
     }
 
@@ -1417,7 +1091,7 @@ mod tests {
                     Size::new(16.0 * scale, 16.0 * scale),
                 );
 
-                build_texture_quads(&mut batch, bounds, &frame, None, 1.0);
+                build_texture_quads(&mut batch, bounds, &frame, 1.0);
 
                 assert_eq!(batch.vertices.len(), 4, "one corner at scale {scale}");
                 assert_eq!(batch.texture_requests.len(), 1);
@@ -1452,7 +1126,6 @@ mod tests {
             &mut batch,
             Rectangle::new(Point::ORIGIN, Size::new(24.0, 24.0)),
             &frame,
-            None,
             1.0,
         );
 
@@ -1484,7 +1157,6 @@ mod tests {
                 &mut batch,
                 Rectangle::new(Point::ORIGIN, Size::new(24.0, 24.0)),
                 &frame,
-                None,
                 1.0,
             );
 
@@ -1519,7 +1191,6 @@ mod tests {
             &mut batch,
             Rectangle::new(Point::ORIGIN, Size::new(64.0, 16.0)),
             &frame,
-            None,
             1.0,
         );
 
@@ -1607,7 +1278,6 @@ mod tests {
             &mut batch,
             Rectangle::new(Point::ORIGIN, Size::new(430.0, 200.0)),
             &frame,
-            None,
             1.0,
         );
 
@@ -1709,7 +1379,6 @@ mod tests {
             &mut batch,
             Rectangle::new(Point::ORIGIN, Size::new(270.0, 112.0)),
             &frame,
-            None,
             1.0,
         );
 

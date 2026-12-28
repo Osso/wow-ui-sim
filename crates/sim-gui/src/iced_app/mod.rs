@@ -83,7 +83,6 @@ mod slice_render;
 #[cfg(feature = "gui")]
 mod state;
 #[cfg(feature = "gui")]
-mod statusbar;
 #[cfg(feature = "gui")]
 mod strata_emit;
 #[cfg(feature = "gui")]

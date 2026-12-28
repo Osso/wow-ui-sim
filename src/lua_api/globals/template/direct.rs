@@ -735,16 +735,20 @@ pub fn apply_xml_widget_values(
     };
     match widget.widget_type {
         crate::widget::WidgetType::StatusBar => {
-            widget.statusbar_max = maximum.unwrap_or(widget.statusbar_max);
-            widget.statusbar_min = minimum
-                .unwrap_or(widget.statusbar_min)
-                .min(widget.statusbar_max);
+            // Only both limits make a range, and only a bar with a range takes a value.
+            let (Some(minimum), Some(maximum)) = (minimum, maximum) else {
+                return;
+            };
+            widget.statusbar_has_range = true;
+            widget.statusbar_max = maximum;
+            widget.statusbar_min = minimum.min(maximum);
             widget.statusbar_has_value |= default.is_some();
             widget.statusbar_value = default
                 .unwrap_or(widget.statusbar_value)
                 .clamp(widget.statusbar_min, widget.statusbar_max);
             widget.statusbar_interpolated_value = widget.statusbar_value;
             widget.statusbar_interpolation_target = None;
+            sim.widgets.mark_statusbar_fill(frame_id);
         }
         crate::widget::WidgetType::Slider => {
             widget.slider_max = maximum.unwrap_or(widget.slider_max);

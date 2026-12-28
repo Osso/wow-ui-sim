@@ -17,7 +17,6 @@ use super::quad_builders::{
     emit_button_highlight, emit_frame_quads, region_transform, transformed_bounds,
 };
 use super::quad_builders_line::drawn_line_ends;
-use super::statusbar::collect_statusbar_fills;
 use super::tooltip::TooltipRenderData;
 
 pub type MessageFrameMap =
@@ -65,17 +64,15 @@ pub(super) fn emit_single_strata(
     params: SingleStrataEmit<'_>,
 ) {
     let render_list = build_render_list(params.bucket, params.registry);
-    let statusbar_fills = collect_statusbar_fills(&render_list, params.registry);
 
     for entry in &render_list {
-        emit_render_list_entry(batch, text_ctx, &statusbar_fills, params, *entry);
+        emit_render_list_entry(batch, text_ctx, params, *entry);
     }
 }
 
 fn emit_render_list_entry(
     batch: &mut QuadBatch,
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
-    statusbar_fills: &std::collections::HashMap<u64, super::statusbar::StatusBarFill>,
     params: SingleStrataEmit<'_>,
     entry: (
         u64,
@@ -97,7 +94,6 @@ fn emit_render_list_entry(
             widget: frame,
             bounds,
             clip_bounds: clip_rect.map(layout_rect_to_screen_rect),
-            bar_fill: statusbar_fills.get(&id),
             pressed_frame: params.pressed_frame,
             hovered_frame: params.hovered_frame,
             message_frames: params.message_frames,

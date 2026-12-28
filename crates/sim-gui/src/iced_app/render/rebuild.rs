@@ -11,7 +11,6 @@ use wow_ui_sim::render::{FrameQuadSnapshot, QuadBatch};
 use wow_ui_sim::widget::{FrameStrata, WidgetType};
 
 use super::super::quad_builders::{FrameQuadEmit, emit_frame_quads};
-use super::super::statusbar::collect_statusbar_fills;
 use super::super::strata_emit::{build_render_list, resolve_eff_alpha};
 use super::super::tooltip::TooltipRenderData;
 
@@ -137,13 +136,11 @@ impl
 struct EmitOneFrame<'a> {
     entry: RenderListEntry,
     ctx: StrataRenderContext<'a>,
-    statusbar_fills: &'a HashMap<u64, super::super::statusbar::StatusBarFill>,
 }
 
 struct EmitUncachedFrame<'a> {
     entry: RenderListEntry,
     ctx: StrataRenderContext<'a>,
-    statusbar_fills: &'a HashMap<u64, super::super::statusbar::StatusBarFill>,
 }
 
 fn emit_marble_background(batch: &mut QuadBatch, size: Size) {
@@ -210,7 +207,6 @@ fn frame_quad_emit<'a>(
         widget: frame,
         bounds,
         clip_bounds,
-        bar_fill: params.statusbar_fills.get(&id),
         pressed_frame: ctx.pressed_frame,
         hovered_frame: ctx.hovered_frame,
         message_frames: Some(ctx.message_frames),
@@ -274,7 +270,6 @@ fn emit_strata_cached(
     params: EmitStrataCached<'_>,
 ) -> EmitStats {
     let render_list = build_render_list(params.bucket, params.ctx.registry);
-    let statusbar_fills = collect_statusbar_fills(&render_list, params.ctx.registry);
     let mut stats = EmitStats {
         cached: 0,
         emitted: 0,
@@ -300,7 +295,6 @@ fn emit_strata_cached(
             EmitUncachedFrame {
                 entry,
                 ctx: params.ctx,
-                statusbar_fills: &statusbar_fills,
             },
         );
         if emitted {
@@ -324,7 +318,6 @@ fn emit_uncached_frame(
         EmitOneFrame {
             entry: params.entry,
             ctx: params.ctx,
-            statusbar_fills: params.statusbar_fills,
         },
     );
     snapshots.insert(

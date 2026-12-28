@@ -166,6 +166,22 @@ fn apply_quad_tex_coords(frame: &mut crate::widget::Frame, quad: [f32; 8]) {
     frame.tex_coords_quad = Some(quad);
 }
 
+/// Store a corner tuple as `SetTexCoord` does and report whether it changed. An upright picture
+/// keeps the rect form, so that a crop draws like any other cropped texture.
+pub(in crate::lua_api::frame::methods::widgets) fn store_tex_coords(
+    frame: &mut crate::widget::Frame,
+    quad: [f32; 8],
+) -> bool {
+    let before = (frame.tex_coords, frame.tex_coords_quad);
+    let [left, top, lower_left, bottom, right, upper_right, _, _] = quad;
+    if left == lower_left && top == upper_right {
+        apply_rect_tex_coords(frame, [left, right, top, bottom]);
+    } else {
+        apply_quad_tex_coords(frame, quad);
+    }
+    before != (frame.tex_coords, frame.tex_coords_quad)
+}
+
 /// Remap UV coordinates into an atlas sub-region when one is active.
 ///
 /// When an atlas is set, the caller's [0,1] UV space maps onto the atlas slot.
