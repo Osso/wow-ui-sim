@@ -354,6 +354,68 @@ fn insecure_caller_cannot_set_attribute_no_handler_on_protected_frame() {
     );
 }
 
+/// Clean-room 430.
+#[test]
+fn the_attribute_handler_gets_the_name_of_the_call_in_lower_case() {
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            local seen = {}
+            frame:SetScript('OnAttributeChanged', function(_, name, value)
+                assert(type(name) == 'string')
+                seen[#seen + 1] = name .. '=' .. tostring(value)
+            end)
+            frame:SetAttribute('Foo', 1)
+            frame:SetAttribute('FOO', 1)
+            frame:SetAttribute(5, 2)
+            frame:SetAttribute(0.1, 3)
+            frame:SetAttribute('Foo', nil)
+            frame:SetAttributeNoHandler('Foo', 4)
+            frame:SetAttributeNoHandler(6, 5)
+            frame:ClearAttribute('FOO')
+            frame:ClearAttributes()
+            local names = table.concat(seen, ',')
+            assert(names == 'foo=1,foo=1,5=2,0.1=3,foo=nil', names)
+
+            frame:SetAttribute(5, 'number')
+            assert(frame:GetAttribute('5') == 'number')
+            frame:SetAttributeNoHandler('5', 'text')
+            assert(frame:GetAttribute(5) == 'text')
+            "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room 430.
+#[test]
+fn a_write_with_a_bad_attribute_name_is_an_error() {
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            local calls = 0
+            frame:SetScript('OnAttributeChanged', function() calls = calls + 1 end)
+            local function check(taint)
+                for _, method in ipairs({ 'SetAttribute', 'SetAttributeNoHandler' }) do
+                    for index = 1, 3 do
+                        local name = ({ false, {} })[index]
+                        local ok, message = pcall(frame[method], frame, name, 1)
+                        assert(not ok and message == 'Arguments: ("name", value)\n' .. taint,
+                            method .. ': ' .. tostring(message))
+                    end
+                end
+            end
+            check('No Lua Taint')
+            debug.setstacktaint('AttributeWriteProbe')
+            check('Lua Taint: AttributeWriteProbe')
+            debug.setstacktaint(nil)
+            assert(calls == 0)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn unchanged_scalar_attribute_refires_on_attribute_changed() {
     let env = env();

@@ -15,6 +15,7 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
+use crate::widget::attribute_key;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
@@ -75,11 +76,22 @@ fn attribute_lookup_keys(prefix: &str, name: &str, suffix: &str) -> Vec<String> 
     keys
 }
 
+const ATTRIBUTE_WRITE_USAGE: &str = "Arguments: (\"name\", value)";
+
+/// The name for `SetAttribute` and `SetAttributeNoHandler` (clean-room 430). `None` for a string
+/// that is not UTF-8.
+fn written_attribute_name(state: &LuaState) -> LuaResult<Option<String>> {
+    let name = stack_val(state, 2);
+    if !is_attribute_name(name) {
+        return Err(runtime_error_with_taint(state, ATTRIBUTE_WRITE_USAGE));
+    }
+    Ok(attribute_text(state, name))
+}
+
 pub(super) fn set_attribute(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let name_val = stack_val(state, 2);
     let value = stack_val(state, 3);
-    let Some(name) = val_to_string(state, name_val) else {
+    let Some(name) = written_attribute_name(state)? else {
         return Ok(0);
     };
     if !can_change_attribute_for(state, id) {
@@ -88,8 +100,10 @@ pub(super) fn set_attribute(state: &mut LuaState) -> LuaResult<u32> {
     write_attribute(state, id, &name, value)
 }
 
+/// The handler runs for each write, also for an equal value. It gets the name of this call in lower
+/// case, not the stored one (clean-room 430).
 fn write_attribute(state: &mut LuaState, id: u64, name: &str, value: Val) -> LuaResult<u32> {
-    let name_arg = create_string(state, name);
+    let name_arg = create_string(state, &attribute_key(name));
     let dispatch = |state: &mut LuaState| -> LuaResult<()> {
         let frame = frame_ref(state, id)?;
         let entry = get_script_entry(state, id, "OnAttributeChanged", ScriptBinding::Normal);
@@ -173,9 +187,8 @@ fn dispatch_direct_attribute_changed(state: &mut LuaState, frame: Val, name: Val
 
 pub(super) fn set_attribute_no_handler(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let name_val = stack_val(state, 2);
     let value = stack_val(state, 3);
-    let Some(name) = val_to_string(state, name_val) else {
+    let Some(name) = written_attribute_name(state)? else {
         return Ok(0);
     };
     if !can_change_attribute_for(state, id) {
