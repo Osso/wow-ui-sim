@@ -300,6 +300,7 @@ fn forever_game_rule_queries_follow_the_accepted_rule_ids() {
         .exec(
             r#"
             for _, id in ipairs({ 1, 89, 112, 182, 255 }) do
+                A_Admin.SetGameRule(id, nil)
                 assert(C_GameRules.IsGameRuleActive(id) == false, id)
                 assert(C_GameRules.GetGameRuleAsFloat(id) == 0, id)
                 assert(C_GameRules.GetGameRuleAsFrameStrata(id) == nil, id)
@@ -462,27 +463,49 @@ fn defaults_no_rules_standard_mode_with_profile_glue_default() {
     assert_eq!(glue, expected_default_glue_screen());
 }
 
-/// An assumption of the simulated server, not a VERIFIED client value: see
-/// docs/specs/game-rule-values.md.
+/// The report of a live client, 1.60.1.71619: one line per active rule, with the number that
+/// `GetGameRuleAsFloat` gives.
+#[cfg(feature = "client-wowforever")]
+const LIVE_RULES: &str = include_str!("fixtures/forever_live_rules.txt");
+
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_starts_with_the_encounter_journal_disabled_until_the_rule_is_removed() {
-    let env = env();
-    env.exec(
-        r#"
-        local rule = Enum.GameRule.EncounterJournalDisabled
-        assert(rule == 42 and C_GameRules.IsGameRuleActive(rule))
-        assert(C_GameRules.GetGameRuleAsFloat(rule) == 1)
+fn forever_starts_with_the_rules_of_a_live_realm() {
+    let read = r#"
+        local lines, count = {}, 0
         for name, id in pairs(Enum.GameRule) do
-            assert(id == rule or not C_GameRules.IsGameRuleActive(id), name)
+            count = count + 1
+            local value = C_GameRules.GetGameRuleAsFloat(id)
+            if C_GameRules.IsGameRuleActive(id) then
+                table.insert(lines, { id, string.format("%d %s = %d", id, name, value) })
+            else
+                assert(value == 0, name)
+            end
         end
-        A_Admin.SetGameRule("EncounterJournalDisabled", false)
-        assert(not C_GameRules.IsGameRuleActive(rule))
-        A_Admin.SetGameRule("EncounterJournalDisabled", 1)
-        assert(C_GameRules.IsGameRuleActive(rule))
-        "#,
-    )
-    .unwrap();
+        assert(count == 169, count)
+        table.sort(lines, function(a, b) return a[1] < b[1] end)
+        for index, line in ipairs(lines) do lines[index] = line[2] end
+        return table.concat(lines, "\n")
+    "#;
+    let active: String = env().eval(read).unwrap();
+    assert_eq!(LIVE_RULES.lines().count(), 41);
+    assert_eq!(active, LIVE_RULES.trim_end());
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_forever_start_rule_can_be_removed_and_set_again() {
+    env()
+        .exec(
+            r#"
+            local rule = Enum.GameRule.EncounterJournalDisabled
+            A_Admin.SetGameRule("EncounterJournalDisabled", false)
+            assert(not C_GameRules.IsGameRuleActive(rule))
+            A_Admin.SetGameRule("EncounterJournalDisabled", 1)
+            assert(C_GameRules.IsGameRuleActive(rule))
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]
