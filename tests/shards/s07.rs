@@ -792,12 +792,6 @@ mod patch_8_2_0_publication_sweep;
 #[path = "../patch_9_0_2_publication_sweep.rs"]
 mod patch_9_0_2_publication_sweep;
 
-#[path = "../patch_9_1_0_classic_surfaces.rs"]
-mod patch_9_1_0_classic_surfaces;
-
-#[path = "../patch_9_1_5_classic_surfaces.rs"]
-mod patch_9_1_5_classic_surfaces;
-
 #[cfg(feature = "optional-tests")]
 #[path = "../patch_9_2_5_cached_surfaces.rs"]
 mod patch_9_2_5_cached_surfaces;

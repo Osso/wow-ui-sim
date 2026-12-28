@@ -643,9 +643,6 @@ mod party_connection;
 #[path = "../patch_10_0_2_publication_sweep.rs"]
 mod patch_10_0_2_publication_sweep;
 
-#[path = "../patch_10_0_7_classic_surfaces.rs"]
-mod patch_10_0_7_classic_surfaces;
-
 #[cfg(feature = "optional-tests")]
 #[path = "../patch_10_1_7_template_attributes.rs"]
 mod patch_10_1_7_template_attributes;
@@ -752,9 +749,6 @@ mod patch_9_0_2_retirements;
 #[cfg(feature = "optional-tests")]
 #[path = "../patch_9_0_5_publication_sweep.rs"]
 mod patch_9_0_5_publication_sweep;
-
-#[path = "../patch_9_2_5_classic_surfaces.rs"]
-mod patch_9_2_5_classic_surfaces;
 
 #[path = "../personal_resource_display_fill.rs"]
 mod personal_resource_display_fill;

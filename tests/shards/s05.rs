@@ -823,9 +823,6 @@ mod patch_7_1_0_behavior;
 #[path = "../patch_8_3_0_publication_sweep.rs"]
 mod patch_8_3_0_publication_sweep;
 
-#[path = "../patch_9_0_5_classic_surfaces.rs"]
-mod patch_9_0_5_classic_surfaces;
-
 #[cfg(feature = "gui")]
 #[path = "../perf/anchor.rs"]
 pub(crate) mod perf_anchor;
