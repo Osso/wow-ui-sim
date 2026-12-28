@@ -6,7 +6,7 @@
 
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::gc::arena::GcRef;
-use rilua::vm::state::LuaState;
+use rilua::vm::state::{LuaState, MAXCALLS, MAXCCALLS};
 use rilua::vm::string::LuaString;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -1205,7 +1205,7 @@ impl ProtectedCall {
         state.base = state.call_stack[state.ci].base;
         state.n_ccalls = self.n_ccalls;
         state.call_depth = self.call_depth;
-        if state.ci < rilua::vm::state::MAXCALLS {
+        if state.ci < MAXCALLS {
             state.ci_overflow = false;
         }
         state.close_upvalues(self.base);
@@ -1220,8 +1220,21 @@ impl ProtectedCall {
     ) {
         let error = take_error_value(state, err);
         state.close_upvalues(self.base);
+        state.call_depth = report_call_depth(state.call_depth);
         report(state, error);
         self.unwind(state);
+    }
+}
+
+/// The VM keeps the call levels from `MAXCCALLS` to `MAXCCALLS + MAXCCALLS / 8` for error
+/// handlers, but it has already taken the failed calls off `call_depth`. Near the limit, start
+/// the report in these levels; else its first call is the next overflow and the error is lost.
+fn report_call_depth(depth: u16) -> u16 {
+    const HANDLER_LEVELS: u16 = MAXCCALLS / 8;
+    if depth + HANDLER_LEVELS >= MAXCCALLS {
+        depth.max(MAXCCALLS)
+    } else {
+        depth
     }
 }
 

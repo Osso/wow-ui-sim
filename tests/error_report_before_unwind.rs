@@ -211,3 +211,87 @@ fn an_endless_error_handler_is_stopped_and_not_called_again() {
             .any(|warning| warning.0.contains("script ran too long"))
     );
 }
+
+const COUNT_OVERFLOWS: &str = r#"
+    HandlerCalls = 0
+    seterrorhandler(function(message)
+        HandlerCalls = HandlerCalls + 1
+        -- The handler has room for calls of its own.
+        local ok, text = pcall(string.upper, message)
+        Overflow = ok and text
+    end)
+    function CheckOneOverflow()
+        assert(HandlerCalls == 1, HandlerCalls)
+        assert(Overflow and Overflow:find("STACK OVERFLOW", 1, true), tostring(Overflow))
+    end
+    function Recurse() Recurse() return 1 end
+"#;
+
+#[test]
+fn endless_recursion_in_on_show_is_reported_once_and_later_scripts_run() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(COUNT_OVERFLOWS).unwrap();
+    env.exec(
+        r#"
+        local frame = CreateFrame("Frame", nil, UIParent)
+        frame:Hide()
+        frame:SetScript("OnShow", function() Recurse() end)
+        frame:Show()
+        CheckOneOverflow()
+        assert(frame:IsShown(), "the caller continues")
+        frame:SetScript("OnHide", function() NextScriptRan = true end)
+        frame:Hide()
+        assert(NextScriptRan and HandlerCalls == 1)
+        "#,
+    )
+    .expect("overflow in OnShow");
+}
+
+#[test]
+fn endless_recursion_in_a_timer_is_reported_once_and_later_timers_run() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(COUNT_OVERFLOWS).unwrap();
+    env.exec(
+        r#"
+        C_Timer.After(0, function() Recurse() end)
+        C_Timer.After(0, function() LaterTimerRan = true end)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec("CheckOneOverflow() assert(LaterTimerRan)")
+        .expect("overflow in a timer");
+}
+
+/// Each level is a host call, so the limit is 200 nested calls and not the Lua frames.
+#[test]
+fn a_script_that_starts_itself_without_end_is_reported_once() {
+    std::thread::Builder::new()
+        .stack_size(wow_ui_sim::stack::PROGRAM_STACK_BYTES)
+        .spawn(|| {
+            let env = WowLuaEnv::new().expect("Lua environment");
+            env.exec(COUNT_OVERFLOWS).unwrap();
+            env.exec(
+                r#"
+                local frame = CreateFrame("Frame", nil, UIParent)
+                local started, finished = 0, 0
+                frame:SetScript("OnAttributeChanged", function(self, name, value)
+                    started = started + 1
+                    self:SetAttribute(name, value + 1)
+                    finished = finished + 1
+                end)
+                frame:SetAttribute("level", 1)
+                CheckOneOverflow()
+                assert(started > 150 and started <= 200, started)
+                assert(finished == started, "every caller continues")
+                frame:SetScript("OnAttributeChanged", function() NextScriptRan = true end)
+                frame:SetAttribute("level", 0)
+                assert(NextScriptRan and HandlerCalls == 1)
+                "#,
+            )
+            .expect("overflow of nested scripts");
+        })
+        .unwrap()
+        .join()
+        .expect("the process survives the overflow");
+}
