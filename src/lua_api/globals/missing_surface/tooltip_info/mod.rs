@@ -11,6 +11,7 @@ mod spell;
 mod spell_cast_row;
 mod spell_cooldown_lines;
 mod spell_cost_range;
+mod trait_entry;
 mod unit;
 
 use super::ensure_namespace;

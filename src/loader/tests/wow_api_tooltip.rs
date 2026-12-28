@@ -30,58 +30,6 @@ fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
     );
 }
 
-// Era and Anniversary do not have `C_TooltipInfo.GetTraitEntry`.
-#[cfg(not(vanilla_client_api))]
-#[test]
-fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
-    let env = WowLuaEnv::new().unwrap();
-    let tree_id = if cfg!(feature = "client-wowforever") {
-        "1100"
-    } else {
-        "790"
-    };
-    let has_real_tooltip: bool = env
-        .eval(
-            &r#"
-            local nodeIDs = C_Traits.GetTreeNodes(__TREE_ID__)
-            local entryID
-            for _, nodeID in ipairs(nodeIDs) do
-                local nodeInfo = C_Traits.GetNodeInfo(1, nodeID)
-                local candidate = nodeInfo and nodeInfo.entryIDs and nodeInfo.entryIDs[1]
-                local entry = candidate and C_Traits.GetEntryInfo(1, candidate)
-                local definition = entry and entry.definitionID
-                    and C_Traits.GetDefinitionInfo(entry.definitionID)
-                -- The older clients do not have each spell of the Retail tree.
-                if definition and definition.spellID and C_Spell.GetSpellInfo(definition.spellID) then
-                    entryID = candidate
-                    break
-                end
-            end
-
-            if not entryID then
-                return false
-            end
-
-            local tooltip = C_TooltipInfo.GetTraitEntry(entryID, 1)
-            if not tooltip or tooltip.type ~= Enum.TooltipDataType.Spell or not tooltip.lines then
-                return false
-            end
-
-            local firstLine = tooltip.lines[1]
-            return firstLine
-                and firstLine.type == Enum.TooltipDataLineType.SpellName
-                and type(firstLine.leftText) == "string"
-                and firstLine.leftText ~= ""
-            "#
-            .replace("__TREE_ID__", tree_id),
-        )
-        .unwrap();
-    assert!(
-        has_real_tooltip,
-        "C_TooltipInfo.GetTraitEntry should expose at least a real spell-name line",
-    );
-}
-
 #[test]
 fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
     let env = WowLuaEnv::new().unwrap();

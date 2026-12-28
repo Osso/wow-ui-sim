@@ -38,7 +38,13 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] The time that is left is divided by the rate and rounded up to whole seconds, then to one whole unit. VERIFIED (answer 312, C): on Retail 90 sec, 90 min and 36 hours are the last values of their units; on Mists 59 sec, 59 min and 23 hours. INFERRED: PTR and Forever do as Retail; Wrath, Era and Anniversary as Mists.
 - [x] `SPELL_MAX_CHARGES` shows from 2 charges: on Retail between the recharge and the remaining cooldown, on Mists after the description. VERIFIED (answer 314, E). INFERRED: PTR and Forever do as Retail, the other clients as Mists.
 
-- [ ] INFERRED: `GetTraitEntry(entryID, rank)` resolves the supplied entry to its trait definition spell instead of a fixed spell, and the original talent hover displays the resolved description (`TooltipInfoDocumentation.lua:1164` in Retail and Forever). Native rank-specific line formatting is UNKNOWN.
+- [ ] `GetTraitEntry(entryID, rank)`, VERIFIED on Retail (answer 401), INFERRED on PTR and Forever. Mists and Wrath do not declare the getter; the simulator has it there with the same rule, without the empty entry.
+  - A trait with a spell has the rows of that spell without the name row and its subtext. The stock Lua adds the title, the rank, `Next Rank:` and the costs of the talent.
+  - The spell is the visible spell of the definition, else its spell (INFERRED), and not the current override of the player.
+  - The first line is `REPLACES_SPELL` (type 0, normal color) if the definition replaces a spell. One attribute of that spell hides it. INFERRED: it is the attribute that hides the cost, as for a PvP talent.
+  - The text of the definition, or that of the host for the rank, is the source of the description row. The other rows stay.
+  - The rank changes only the description. A missing rank is 1. The point data of the ranks is not modelled.
+  - A trait without a spell has one line (type 0, normal color, wrapped) with the text of the definition, also if it is empty. Its tokens stay. INFERRED: the type of the data is `Spell`.
 
 ### UF83 and FF64 buff text
 
@@ -62,6 +68,7 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - `src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: units and rounding.
 - `src/c_api/c_tooltip_info_spell_mount.rs`: direct spell options and unchanged secret-input policy.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: generic option routing and action lookup.
+- `src/lua_api/globals/missing_surface/tooltip_info/trait_entry.rs` and `src/c_api/talent_spell.rs`: the tooltip and the spell of a trait.
 
 ## Tests asserting this spec
 
@@ -70,6 +77,7 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - `tests/tooltip_spell_cooldown_lines.rs`: cast, cooldown and charge rows on all clients; unit tests in `cooldown_text.rs`.
 - `tests/tooltip_item_spell.rs`: host-supplied presentation, colors and omission.
 - `src/c_api/spell_tooltip_cost_tests.rs`: cost eligibility.
+- `tests/trait_entry_tooltip.rs`: the data of a trait; `tests/ui_fix_73.rs`: the hover of a talent button with its next rank.
 
 ## Known gaps (current cycle)
 

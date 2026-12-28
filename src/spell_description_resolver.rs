@@ -114,6 +114,13 @@ pub struct SpellText {
 
 /// An empty text if the simulator has none.
 fn describe(reader: Reader, spell_id: u32) -> SpellText {
+    collect(reader, |reader| {
+        spell_description(reader, spell_id).unwrap_or_default()
+    })
+}
+
+/// The text that `read` gives, with the reports of its tokens.
+fn collect(reader: Reader, read: impl FnOnce(&Reader) -> String) -> SpellText {
     let added = RefCell::default();
     let failures = Failures::default();
     let reader = Reader {
@@ -121,7 +128,7 @@ fn describe(reader: Reader, spell_id: u32) -> SpellText {
         failures: Some(&failures),
         ..reader
     };
-    let text = spell_description(&reader, spell_id).unwrap_or_default();
+    let text = read(&reader);
     SpellText {
         text,
         added_spells: added.take(),
@@ -136,6 +143,13 @@ pub fn resolve_tooltip_description(sim: &SimState, spell_id: u32, is_link: bool)
         ..Reader::new(sim)
     };
     describe(reader, spell_id)
+}
+
+/// The own text of a trait in the place of the description of its spell (VERIFIED on Retail, clean room answer 401, b).
+pub fn resolve_trait_description(sim: &SimState, spell_id: u32, text: &str) -> SpellText {
+    collect(Reader::new(sim), |reader| {
+        resolve_text(reader, spell_id, text)
+    })
 }
 
 fn described(reader: &Reader, spell_id: u32) -> String {
