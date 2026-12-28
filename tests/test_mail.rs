@@ -311,7 +311,7 @@ fn the_stationery_number_gives_icon_background_and_gm_mark() {
             A_Admin.AddMail("Blizzard", "GM", "Text", 0, nil, 30, true, 61)
             local function check(index, icon, left, right, gm)
                 local _, shown = GetInboxHeaderInfo(index)
-                assert(icon == nil or shown == icon, index .. " icon " .. tostring(shown))
+                assert(shown == icon, index .. " icon " .. tostring(shown))
                 assert(select(13, GetInboxHeaderInfo(index)) == gm, index .. " GM mark")
                 local _, id1, id2 = GetInboxText(index)
                 assert(id1 == left and id2 == right, tostring(id1) .. " " .. tostring(id2))
@@ -319,7 +319,7 @@ fn the_stationery_number_gives_icon_background_and_gm_mark() {
             local rows = {
                 Normal = { 134327, 136859, 136860, false },
                 Sold = { 134939, 136843, 136844, false },
-                GM = { nil, 136845, 136846, true },
+                GM = { 135724, 136845, 136846, true },
             }
             for index = 1, 3 do
                 local subject = select(4, GetInboxHeaderInfo(index))
