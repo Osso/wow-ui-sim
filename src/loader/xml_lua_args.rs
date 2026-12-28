@@ -117,12 +117,17 @@ impl XmlLuaArgs {
 
     pub fn bind_frame_ref(&mut self, name: &str) -> String {
         if let Some(id) = Self::frame_id(name) {
-            self.values.push(GeneratedChunkArg::Number(id as f64));
-            let index = self.positional_count();
-            return format!("debug.getregistry().__rilua_frame_refs[__args[{index}]]");
+            return self.bind_frame_id(id);
         }
         let argument = self.bind_string(name);
         format!("_G[{argument}]")
+    }
+
+    /// Lua expression for the frame `id`. Each use looks the frame up again.
+    pub fn bind_frame_id(&mut self, id: u64) -> String {
+        self.values.push(GeneratedChunkArg::Number(id as f64));
+        let index = self.positional_count();
+        format!("debug.getregistry().__rilua_frame_refs[__args[{index}]]")
     }
 
     /// `SetPoint` calls for the anchors of a region. The chunk must hold the

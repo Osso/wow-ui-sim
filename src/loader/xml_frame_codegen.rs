@@ -6,9 +6,8 @@
 
 use rustc_hash::FxHashSet;
 
-use super::helpers::{
-    escape_lua_string, generate_frame_scripts_code, lua_global_ref, lua_table_field_ref,
-};
+use super::helpers::{escape_lua_string, generate_frame_scripts_code, lua_table_field_ref};
+use super::xml_lua_args::XmlLuaArgs;
 use crate::xml::values::{self, XmlValue};
 
 /// Build the complete Lua code string for creating a frame from XML.
@@ -18,8 +17,8 @@ pub(super) fn build_frame_lua_code(
     explicit_parent: Option<&str>,
     inherits: &str,
     frame: &crate::xml::FrameXml,
-    parent: &str,
     parent_ref_expr: &str,
+    args: &mut XmlLuaArgs,
 ) -> String {
     let key_values_initialized_during_create =
         !is_engine_root_frame(name) && frame.key_values().is_some();
@@ -30,8 +29,9 @@ pub(super) fn build_frame_lua_code(
         inherits,
         frame,
         parent_ref_expr,
+        args,
     );
-    append_parent_key_code(&mut lua_code, frame, inherits, parent, parent_ref_expr);
+    append_parent_key_code(&mut lua_code, frame, inherits, parent_ref_expr);
     append_mixins_code(&mut lua_code, frame, inherits);
     if !key_values_initialized_during_create {
         append_key_values_code(&mut lua_code, frame, inherits);
@@ -68,11 +68,15 @@ fn build_create_frame_code(
     inherits: &str,
     frame: &crate::xml::FrameXml,
     parent_ref_expr: &str,
+    args: &mut XmlLuaArgs,
 ) -> String {
     if is_engine_root_frame(name) {
-        return format!("\n        local frame = {}\n        ", lua_global_ref(name));
+        return format!(
+            "\n        local frame = {}\n        ",
+            args.bind_frame_ref(name)
+        );
     }
-    let name = super::helpers::lua_name_argument(super::helpers::xml_frame_name(frame, name));
+    let name = args.bind_region_name(super::helpers::xml_frame_name(frame, name));
     let inherits_arg =
         super::helpers::lua_name_argument((!inherits.is_empty()).then_some(inherits));
     let parent_arg = match parent {
@@ -123,14 +127,13 @@ fn append_parent_key_code(
     lua_code: &mut String,
     frame: &crate::xml::FrameXml,
     inherits: &str,
-    parent: &str,
     parent_ref_expr: &str,
 ) {
     if let Some(parent_key) = resolve_inherited_string(frame, inherits, |f| f.parent_key.as_ref()) {
         let parent_field = lua_table_field_ref(parent_ref_expr, &parent_key);
         lua_code.push_str(&format!("\n        {parent_field} = frame\n        "));
     }
-    append_parent_array_code(lua_code, frame, inherits, parent, parent_ref_expr);
+    append_parent_array_code(lua_code, frame, parent_ref_expr);
 }
 
 /// Append parentArray insertion when the attribute is directly on this frame.
@@ -140,8 +143,6 @@ fn append_parent_key_code(
 fn append_parent_array_code(
     lua_code: &mut String,
     frame: &crate::xml::FrameXml,
-    _inherits: &str,
-    _parent: &str,
     parent_ref_expr: &str,
 ) {
     if let Some(parent_array) = frame.parent_array.as_ref() {

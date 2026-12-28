@@ -12,10 +12,11 @@
 use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
-use super::helpers::{escape_lua_string, lua_global_ref};
+use super::helpers::escape_lua_string;
 use super::xml_color::lua_channels;
 use super::xml_file::shadow_override_lines;
 use super::xml_fontstring::font_override_code;
+use super::xml_lua_args::XmlLuaArgs;
 
 const EDIT_BOXES: &str = r#"kind == "EditBox""#;
 const MESSAGE_FRAMES: &str = r#"kind == "MessageFrame" or kind == "ScrollingMessageFrame""#;
@@ -50,13 +51,12 @@ fn resolve_editbox_highlight_color(
         .find_map(|entry| entry.frame.highlight_color().cloned())
 }
 
-/// Lua that runs `body` with `box` as the frame `box_ref`, if its object type
+/// Lua that runs `body` with `box` as the frame of the expression `box_ref`, if its object type
 /// `kind` meets the condition `kinds`.
 fn typed_block(box_ref: &str, kinds: &str, body: &str) -> String {
     format!(
-        "do local box = {box} local kind = box and box.GetObjectType and box:GetObjectType()\n\
-         if {kinds} then\n{body}end end\n",
-        box = lua_global_ref(box_ref),
+        "do local box = {box_ref} local kind = box and box.GetObjectType and box:GetObjectType()\n\
+         if {kinds} then\n{body}end end\n"
     )
 }
 
@@ -182,18 +182,22 @@ pub fn apply_own_text_with_ref(
     box_ref_name: &str,
     inherits: &str,
 ) -> Result<(), LoadError> {
-    let mut code = resolve_font_string(frame_xml, inherits)
-        .map(|font_string| font_string_code(box_ref_name, &font_string))
-        .unwrap_or_default();
-    if let Some(color) = resolve_editbox_highlight_color(frame_xml, inherits) {
-        let channels = lua_channels(&color, 1.0).join(", ");
-        let body = format!("box:SetHighlightColor({channels})\n");
-        code.push_str(&typed_block(box_ref_name, EDIT_BOXES, &body));
-    }
-    if code.is_empty() {
+    let font_string = resolve_font_string(frame_xml, inherits);
+    let highlight = resolve_editbox_highlight_color(frame_xml, inherits);
+    if font_string.is_none() && highlight.is_none() {
         return Ok(());
     }
-    env.exec(&code).map_err(|e| {
+    let mut args = XmlLuaArgs::default();
+    let box_ref = args.bind_frame_ref(box_ref_name);
+    let mut code = font_string
+        .map(|font_string| font_string_code(&box_ref, &font_string))
+        .unwrap_or_default();
+    if let Some(color) = highlight {
+        let channels = lua_channels(&color, 1.0).join(", ");
+        let body = format!("box:SetHighlightColor({channels})\n");
+        code.push_str(&typed_block(&box_ref, EDIT_BOXES, &body));
+    }
+    env.exec_with_args(&code, &args.values).map_err(|e| {
         LoadError::Lua(format!(
             "Failed to apply the text elements of {box_name}: {e}"
         ))

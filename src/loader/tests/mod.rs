@@ -5,6 +5,7 @@ account_store_ui_fixture! {
 }
 mod button_text;
 mod button_textures;
+mod generated_chunk_keys;
 mod input_switch_on;
 mod lua_file;
 mod lua_loading;

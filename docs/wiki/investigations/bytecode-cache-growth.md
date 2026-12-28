@@ -18,13 +18,23 @@ An isolated `Blizzard_AchievementUI` smoke test stalled while loading the first 
 
 - inspect file metadata and perform a bounded read before parsing an existing pack;
 - calculate serialized header/entry size before append;
-- compact live entries before adding a replacement when the append would exceed the limit;
+- compact unique entries before adding a replacement when the append would exceed the limit;
 - rebuild with only the new entry when the compacted live set still cannot fit;
 - reject entries larger than the limit;
-- persist replacement data before replacing `CacheState`, and roll back failed appends;
+- persist an entry before `CacheState` takes it, and roll back failed appends;
 - route legacy-key promotion through the same bounded store path.
 
 This keeps the warm full-addon cache path while preventing unbounded in-process growth. It does not claim a broader cache eviction policy or a new generated-chunk persistence policy.
+
+### Frame IDs in generated chunks
+
+The size bound did not stop the growth. A Retail pack of 505 MiB held 38 MiB for 2,413 Lua files and 462 MiB for 345,539 generated chunks. The chunks contained the ID of their frame as a number, so each load order made new keys. The same chunks without the ID are 18,500 with 22.1 MiB. Without the counter names (`__bar_12`, `__thumb_7`, `__Blizzard_SharedXML_21`) they are 8,154 with 11.6 MiB. No chunk contained an absolute path.
+
+Generated code now gets the ID and the name as arguments (`XmlLuaArgs::bind_frame_ref`, `bind_frame_id`, `bind_region_name`).
+
+### Index instead of a copy in memory
+
+`CacheState` held the full pack, so memory followed the history of the file. It now holds the position of each entry and reads a hit from the open file. Entries that the process stored stay in memory: another process can replace the pack, and the open file then does not contain them. The rewrite at the limit reads the file again under the writer lock; before, it wrote only the entries in its own memory and lost those of other processes.
 
 ### Compiler identity
 

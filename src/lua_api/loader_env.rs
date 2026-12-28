@@ -150,10 +150,6 @@ impl<'a> LoaderEnv<'a> {
         self.exec_chunk(code, true)
     }
 
-    pub(crate) fn exec_with_result(&self, code: &str) -> Result<Vec<Val>> {
-        self.exec_generated(code, &[])
-    }
-
     pub fn exec_public(&self, code: &str) -> Result<()> {
         self.exec_chunk(code, false)
     }

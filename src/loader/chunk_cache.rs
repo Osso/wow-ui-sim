@@ -50,6 +50,8 @@ pub(crate) fn load_constant_chunk<L: LuaApiMut>(
 
 fn build_generated_chunk_identity(code: &str, tag: &str) -> (u64, String) {
     let hash = bytecode_cache::content_hash(code.as_bytes(), tag);
+    #[cfg(test)]
+    RECORDED_KEYS.with(|keys| keys.borrow_mut().insert(hash));
     (hash, format!("@generated/{tag}/{hash:016x}"))
 }
 
@@ -93,6 +95,20 @@ pub(crate) fn profile_generated_chunk(
             PROFILE_PHASE.with(|current| current.get())
         ));
     }
+}
+
+#[cfg(test)]
+std::thread_local! {
+    static RECORDED_KEYS: std::cell::RefCell<std::collections::BTreeSet<u64>> =
+        const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
+}
+
+/// The keys of the generated chunks that `load` runs on this thread.
+#[cfg(test)]
+pub(crate) fn record_chunk_keys(load: impl FnOnce()) -> std::collections::BTreeSet<u64> {
+    RECORDED_KEYS.take();
+    load();
+    RECORDED_KEYS.take()
 }
 
 #[cfg(test)]

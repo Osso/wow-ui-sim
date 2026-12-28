@@ -291,24 +291,6 @@ pub fn region_mixin_code(target: &str, mixin: &str, from_template: bool) -> Stri
     format!("\n{call}{target}, \"{}\")\n", escape_lua_string(mixin))
 }
 
-/// Return a Lua expression that references a frame by its global name.
-///
-/// Uses `_G["name"]` to safely handle frame names containing characters
-/// that aren't valid in Lua identifiers (e.g., `$TankMarkerCheckButton`).
-pub fn lua_frame_ref_by_id(id: u64) -> String {
-    format!("debug.getregistry().__rilua_frame_refs[{id}]")
-}
-
-pub fn lua_global_ref(name: &str) -> String {
-    if let Some(id) = name
-        .strip_prefix("__frame_")
-        .and_then(|suffix| suffix.parse::<u64>().ok())
-    {
-        return lua_frame_ref_by_id(id);
-    }
-    format!("_G[\"{}\"]", escape_lua_string(name))
-}
-
 /// On these clients, anonymous children are addressed by their frame ID,
 /// not by publishing a loader-generated name in the Lua environment.
 pub(crate) fn private_xml_children() -> bool {
