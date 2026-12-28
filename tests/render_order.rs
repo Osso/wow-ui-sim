@@ -328,7 +328,7 @@ fn replacing_existing_texture_preserves_cached_strata_buckets() {
 }
 
 #[test]
-fn set_texture_moves_region_after_existing_same_layer_siblings() {
+fn set_texture_keeps_the_place_of_a_region_among_its_siblings() {
     let env = WowLuaEnv::new().unwrap();
 
     env.exec(
@@ -374,8 +374,8 @@ fn set_texture_moves_region_after_existing_same_layer_siblings() {
         .expect("slot should be in MEDIUM bucket");
 
     assert!(
-        icon_pos > slot_pos,
-        "SetTexture should move the updated texture after existing same-layer siblings: \
+        icon_pos < slot_pos,
+        "SetTexture should not move the texture above a later sibling of its layer: \
          got icon={icon_pos} slot={slot_pos}"
     );
 }

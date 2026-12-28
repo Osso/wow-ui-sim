@@ -506,22 +506,13 @@ fn store_texture(
         return;
     };
     let old_dimensions = frame.texture_source_dimensions;
-    let had_render_source = texture_has_render_source(frame);
-    let has_render_source = assignment.path.is_some() || assignment.file_data_id.is_some();
     // Re-applying the current texture leaves the region as drawn.
     if !assign_texture(frame, assignment, dimensions) {
         return;
     }
-    let order_changed = !had_render_source && has_render_source;
-    if order_changed {
-        frame.region_order = crate::widget::next_region_order();
-    }
     sim.widgets.mark_visual_dirty(id);
     if old_dimensions != dimensions {
         sim.widgets.mark_rect_dirty(id);
-    }
-    if order_changed {
-        sim.invalidate_strata_buckets();
     }
 }
 
@@ -625,14 +616,6 @@ fn texture_source_resolves(
     textures
         .resolve_path(&crate::texture::normalize_wow_path(path))
         .is_some()
-}
-
-fn texture_has_render_source(frame: &crate::widget::Frame) -> bool {
-    frame.texture.is_some()
-        || frame.texture_file_data_id.is_some()
-        || frame.color_texture.is_some()
-        || frame.atlas.is_some()
-        || frame.atlas_tex_coords.is_some()
 }
 
 fn texture_assignment_changed(
