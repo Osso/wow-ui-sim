@@ -13,13 +13,13 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 2
 - [ ] The last letter of a line takes `bitmap width + ceil(left bearing)`, and 2 pixels more with `OUTLINE`, 4 with `THICKOUTLINE`. The same 2 or 4 pixels stand before the first letter of a measured text. The bitmap and the bearing come from the outline in 1/64 pixel, scaled as FreeType does it: a 16.16 scale and one rounding (`W` of Morpheus at 45 pixels is 50 wide, not 51).
 - [ ] The shadow takes room before a line (answer 444, **VERIFIED** Retail, Forever, Mists): `ceil(x)` face pixels for a positive `x` of `SetShadowOffset`, else 0. `y`, the color and the alpha do not matter. It stands beside the outline room: in a measured text only before the first explicit line, in a wrapped or shortened text before every line. The letters are drawn where they were.
 - [ ] `SetShadowOffset` with a changed value measures the text again; the same value does nothing.
-- [ ] `GetWrappedWidth` measures each wrapped line alone and gives the widest (answer 444). Without a font system it is the smaller of the text width and the region width.
+- [ ] `GetWrappedWidth` measures each wrapped line alone and gives the widest (answer 444). Text on one line gives exactly `GetStringWidth`. Without a font system it is the smaller of the text width and the region width.
 - [ ] `GetStringWidth` is the width of the widest explicit line. Each later line also has the step from the last letter before it to its first letter, and only the first line has the room of the outline before it. Drawing and wrapping do not add this step. **INFERRED**: an empty line keeps the letter before it, and no step crosses an icon.
 - [ ] A line wraps only when it is wider than its region. The region is rounded up to a whole pixel of the face. The space at the break does not count. A tooltip row with colors breaks at the same places, also when Lua gives it to another parent: its colors are color changes in one text.
 - [ ] A letter before an inline icon has the width of a last letter, and no pair crosses the icon. Drawing starts the text after an icon on a whole pixel; measuring and wrapping do not round it. A color code changes nothing.
 - [ ] A change of the effective scale or of the screen size measures the text again, because the steps are whole screen pixels. In a fixed width the number of lines can change, so an automatic height follows, and the anchors on it.
 - [ ] A white space without a picture ends a line with `floor((P + 3) / 4)` as its bitmap width. It is not trimmed: `n` spaces are `n - 1` steps and one end width, and an empty text is 0. Its advance comes from the font.
-- [ ] The letter before the caret has its step if a letter follows, else its end width. The shadow room moves the caret after one or more letters, not at the start of a line (answer 444).
+- [ ] The letter before the caret has its step if a letter follows, else its end width. The outline room and the shadow room move the caret after one or more letters, not at the start of a line (answer 444).
 - [ ] A font that an addon brings after texts were measured is used by the next measurement.
 - [ ] INFERRED: a wrapped line that is not the last one is as wide as the sum of its steps.
 - [ ] INFERRED: centre and right justification use the same line width.
@@ -47,7 +47,9 @@ In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+0
 ## Known gaps
 
 - After a Font object gets another shadow `x`, native keeps the stored `GetStringWidth` until the text is measured again. The simulator stores no string width, so the new `x` shows at once.
-- The outline room does not move the caret, although answer 444 implies it.
+- Mists: a Font object that removes the shadow leaves the old `x` in measuring and wrapping (answer 444). The simulator removes it.
+- The selection of an EditBox is not drawn. Native makes it wider by the outline room and the shadow room (answer 444).
+- `GetWrappedWidth` of a text cut by `SetMaxLines` or with "..." measures all wrapped lines; native measures the shown ones (answer 444).
 - Tooltip rows are drawn without their shadow. Their line breaks keep its room.
 - INFERRED: a letter without a picture that is no white space keeps its step at the end.
 - A letter that the font file does not have keeps the advance of the font that draws it.

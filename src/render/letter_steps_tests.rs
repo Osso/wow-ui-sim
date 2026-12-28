@@ -304,20 +304,27 @@ fn the_caret_stands_after_a_step_or_an_end_width() {
     assert_near(caret("AV ", 2, TextJustify::Center), 57.0, "center");
 }
 
-/// A shadow moves the caret by its room, but not at the start of a line (answer 444).
+/// The outline and the shadow move the caret by their room, but not at the start of
+/// a line (answer 444).
 #[test]
-fn a_shadow_moves_the_caret_after_a_letter() {
-    let face = TextFace {
-        shadow_room: 2,
-        ..plain(10.0, PIXEL)
-    };
-    for (cursor, x) in [(0, 0.0), (1, 8.0 + 2.0), (3, 20.0 + 2.0)] {
-        let context = format!("after {cursor} letters");
-        assert_near(
-            caret_x(face, ("AV A", cursor), TextJustify::Left),
-            x,
-            &context,
-        );
+fn an_outline_and_a_shadow_move_the_caret_after_a_letter() {
+    // The step of `A` is 8 px, with a thick outline 9 px.
+    for (outline, shadow_room, x) in [
+        (TextOutline::None, 1, 8.0 + 1.0),
+        (TextOutline::Outline, 0, 8.0 + 2.0),
+        (TextOutline::Outline, 1, 8.0 + 3.0),
+        (TextOutline::ThickOutline, 0, 9.0 + 4.0),
+        (TextOutline::ThickOutline, 1, 9.0 + 5.0),
+    ] {
+        let face = TextFace {
+            shadow_room,
+            ..face(10.0, PIXEL, outline)
+        };
+        for (cursor, x) in [(0, 0.0), (1, x)] {
+            let context = format!("{outline:?}, shadow {shadow_room}, after {cursor}");
+            let caret = caret_x(face, ("AV A", cursor), TextJustify::Left);
+            assert_near(caret, x, &context);
+        }
     }
 }
 

@@ -134,9 +134,10 @@ fn positioned_caret(
     let total_height = glyph_total_height(&runs, line_height, request.line_spacing)?;
     let horizontal = horizontal_offset(request, run.line_w);
     let vertical = justify_offset(request.justify_v, request.content_height - total_height);
-    // Nothing is measured before a caret at the start of a line (answer 444).
+    // The caret stands after the measured text before it, with the room of the
+    // outline and the shadow; at the start of a line there is none (answer 444).
     let shift = if position.0 > 0 {
-        request.face.caret_shift()
+        request.face.line_start()
     } else {
         0.0
     };

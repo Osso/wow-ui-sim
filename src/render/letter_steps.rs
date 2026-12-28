@@ -64,20 +64,11 @@ impl TextFace<'_> {
     /// The room of the outline and the shadow before the first letter, in the
     /// units of the size (answers 214 and 444).
     pub(crate) fn line_start(&self) -> f32 {
-        self.face_pixels(outline_pad(self.outline) as f32 + self.shadow_room as f32)
-    }
-
-    /// How far the shadow moves a caret that stands after a letter, in the
-    /// units of the size (answer 444).
-    pub(crate) fn caret_shift(&self) -> f32 {
-        self.face_pixels(self.shadow_room as f32)
-    }
-
-    /// Pixels of the face in the units of the size.
-    fn face_pixels(&self, count: f32) -> f32 {
-        font_pixels(self.size, self.rule).map_or(0.0, |pixels| {
-            count * pixels.drawn / pixels.face / self.rule.px_per_unit()
-        })
+        let Some(pixels) = font_pixels(self.size, self.rule) else {
+            return 0.0;
+        };
+        let room = outline_pad(self.outline) as f32 + self.shadow_room as f32;
+        room * pixels.drawn / pixels.face / self.rule.px_per_unit()
     }
 }
 

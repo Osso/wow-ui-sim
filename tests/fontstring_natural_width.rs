@@ -228,3 +228,26 @@ fn the_wrapped_width_is_the_widest_line_with_its_shadow() {
         .unwrap();
     assert_eq!(widths, (28.0, 29.0));
 }
+
+// The scenario tracker compares the two widths to find a stage name on two lines.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_wrapped_width_of_one_line_is_its_string_width() {
+    for scale in [0.64, 0.9, 1.0, 1.1] {
+        let widths: (f64, f64) = env()
+            .eval(&format!(
+                r#"
+                local frame = CreateFrame("Frame", nil, UIParent)
+                frame:SetScale({scale})
+                local text = frame:CreateFontString()
+                text:SetFont("Fonts\\Kern.ttf", 13, "")
+                text:SetWidth(500)
+                text:SetText("A VA AV A VAVA A")
+                return text:GetStringWidth(), text:GetWrappedWidth()
+                "#
+            ))
+            .unwrap();
+        assert!(widths.0 > 0.0);
+        assert_eq!(widths.0, widths.1, "scale {scale}");
+    }
+}
