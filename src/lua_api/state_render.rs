@@ -656,6 +656,8 @@ impl SimState {
         if changed {
             self.widgets.invalidate_queried_rect_chain(id);
             self.widgets.mark_anchor_dependents_rect_dirty(id);
+            // The next pass finds this rect in place and marks nothing.
+            self.widgets.mark_visual_dirty(id);
             self.queue_hit_grid_layout_changes(id);
         }
         self.widgets.store_resolved_layout(id, layout);
