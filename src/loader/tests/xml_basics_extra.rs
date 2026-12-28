@@ -1406,6 +1406,8 @@ fn xml_key_values_run_no_newindex() {
 const TYPED_XML_VALUES: &str = r#"
     <KeyValue key="zero" value="0" type="number"/>
     <KeyValue key="empty" value="" type="string"/>
+    <KeyValue key="emptyNumber" value="" type="number"/>
+    <KeyValue key="emptyBoolean" value="" type="boolean"/>
     <KeyValue key="off" value="false" type="boolean"/>
     <KeyValue key="unknown" value="NoSuchGlobal" type="global"/>
     <KeyValue key="nameless" value="" type="global"/>
@@ -1460,6 +1462,8 @@ fn xml_key_values_convert_the_same_on_every_path() {
                 end
                 equal("zero", 0)
                 equal("empty", "")
+                equal("emptyNumber", 0)
+                equal("emptyBoolean", false)
                 equal("off", false)
                 equal("unknown", nil)
                 equal("nameless", nil)
@@ -1504,6 +1508,8 @@ fn xml_attributes_convert_as_key_values_without_a_global_lookup() {
         <Attribute name="off" value="off" type="Boolean"/>
         <Attribute name="global" value="UIParent" type="global"/>
         <Attribute name="empty" value=""/>
+        <Attribute name="emptyNumber" value="" type="number"/>
+        <Attribute name="emptyBoolean" value="" type="boolean"/>
         <Attribute name="absent" type="number"/>
         <Attribute name="nothing" value="text" type="NIL"/>
     </Attributes>"#;
@@ -1530,6 +1536,8 @@ fn xml_attributes_convert_as_key_values_without_a_global_lookup() {
                 equal("off", false)
                 equal("global", "UIParent")
                 equal("empty", "")
+                equal("emptyNumber", 0)
+                equal("emptyBoolean", false)
                 equal("absent", nil)
                 equal("nothing", nil)
             end

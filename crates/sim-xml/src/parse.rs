@@ -333,7 +333,7 @@ fn trim_padded_number_attr(caps: &regex::Captures<'_>) -> String {
 /// Some addon XML ships entries like `<AbsDimension x="-25" y="" />`. Retail's loader accepts
 /// these as an omitted coordinate, while serde rejects the empty string before our optional fields
 /// can default it later. Restrict this to known numeric attribute names so text attributes such as
-/// `name=""` keep their original value.
+/// `name=""` keep their original value. The `value` of a `KeyValue` or an `Attribute` is text too.
 fn remove_empty_numeric_attrs(xml: &str) -> String {
     use regex::Regex;
     use std::sync::OnceLock;
@@ -344,7 +344,7 @@ fn remove_empty_numeric_attrs(xml: &str) -> String {
 
 fn empty_numeric_attr_regex() -> regex::Regex {
     regex::Regex::new(
-        r#"\s(?:x|y|left|right|top|bottom|width|height|scale|alpha|value|inset|spacing|padding|degrees|duration|delay|order|level|bytes)="""#,
+        r#"\s(?:x|y|left|right|top|bottom|width|height|scale|alpha|inset|spacing|padding|degrees|duration|delay|order|level|bytes)="""#,
     )
     .expect("empty-numeric-attr regex compiles")
 }
