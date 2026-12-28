@@ -159,6 +159,7 @@ UNKNOWN: native invalid-location behavior, hover interaction with the display se
 ## Known gaps
 
 - Forever, Mists, Era and Anniversary send one `CURSOR_CHANGED` without arguments and no grid events, for every pickup. A place follows this: the content of cursor and slot is right, but the event order of answer 353 is absent. An `ACTIONBAR_SHOWGRID` from a place alone would leave the grid on, because no later clear would hide it. The order is VERIFIED for Forever and Mists and UNKNOWN for Era; it needs the native cursor model for all pickups.
+- UNKNOWN: whether a pickup or a place also sends `ACTIONBAR_UPDATE_COOLDOWN` on a client other than PTR. The simulator sends it only on PTR. The event list of answer 353 does not have it, but does not exclude it, and answer 384 does not name it. No test covers this.
 - A pet ability in an action slot is stored as its spell. So it comes back as a spell, and `PET_BAR_HIDEGRID` and `PET_BAR_SHOWGRID` are not sent.
 - Answer 353 compares a held spell with the current override of the slot's spell; the simulator compares the stored IDs.
 - Assisted combat is no action kind here. Natively it gives spell 1229376 to the cursor when the player has that spell, and otherwise does not touch the cursor (Retail, PTR, Forever).
