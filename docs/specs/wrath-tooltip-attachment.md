@@ -42,8 +42,11 @@ The other clients keep the separate contracts in [tooltip-attachments](tooltip-a
   because the original consumer never calls `Show` after them.
 - [x] `SetMinimumWidth` sets the CONTENT width floor and does not recalculate immediately.
   A wrapped row starts from that floor.
-- [x] If another row is at least as wide as the wrap candidate of a wrapped row, that row wraps at
-  the shared width, and its left FontString gets this width. INFERRED for 12340.
+- [x] If another row is at least as wide as the wrap candidate of a wrapped row, that row is not
+  refined and keeps an explicit width of its left FontString (12340 reconstruction,
+  `batch8-tooltip-precision.md` lines 11-14). Without an explicit width it wraps at the shared
+  width, and its left FontString gets this width: INFERRED for 12340 from the Mists formula
+  (`cleanroom-337.md`).
 - [x] A row that gets a new text loses the width of its last text, also when a setter replaces the
   rows of a shown tooltip without `ClearLines`.
 
@@ -85,6 +88,8 @@ The other clients keep the separate contracts in [tooltip-attachments](tooltip-a
   hiding it, contrary to the 12340 `ShowThis` precondition.
 - [ ] The `Usage:` error for a partial texcoord tuple (the first value numeric and a later
   one not) is not raised.
+- [ ] A wrapped row that needs no refinement also keeps the width of an EARLIER layout until its
+  text changes or `ClearLines` runs. This follows from the reconstruction; not seen natively.
 - [ ] UNKNOWN: the width of a wrapped row that has an image and takes the shared width. The
   simulator adds the image and its gap to the shared width.
 - [ ] `ClearLines` resets the minimum width even when the minimum was forced.

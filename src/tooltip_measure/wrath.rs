@@ -89,7 +89,8 @@ fn refine_left_width(
     }
     let candidate = measured.min(WRAP_CANDIDATE_CAP);
     if shared >= candidate {
-        return assign_left_width(state, left_id, shared);
+        return explicit_left_width(state, left_id)
+            .unwrap_or_else(|| assign_left_width(state, left_id, shared));
     }
     let text = crate::render::strip_wow_markup(left);
     let starts = fonts.measure_wrap_starts(&text, face, candidate);
@@ -97,6 +98,14 @@ fn refine_left_width(
         return shared;
     };
     assign_left_width(state, left_id, width.max(shared))
+}
+
+/// The width that Lua or an earlier layout gave the left text. A row that needs no refinement keeps it.
+fn explicit_left_width(state: &SimState, left_id: Option<u64>) -> Option<f32> {
+    left_id
+        .and_then(|id| state.widgets.get(id))
+        .filter(|frame| frame.width > 0.0 && !frame.width_is_text_auto)
+        .map(|frame| frame.width)
 }
 
 /// Give the left text of a wrapped row its width. Only a changed width is written.

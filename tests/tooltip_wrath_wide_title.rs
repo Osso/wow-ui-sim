@@ -1,11 +1,24 @@
 //! Wrath: a wrapped row takes the width of a wider row above it. See `docs/specs/wrath-tooltip-attachment.md`.
 #![cfg(feature = "client-wrath")]
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::common::panel_fixtures::setup_env;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::WowFontSystem;
+
+/// `GetWidth` measures with the fonts of the environment, and the Wrath layout with
+/// `WowFontSystem::new`. Without these fonts `GetWidth` only estimates.
+fn setup_env_with_fonts() -> WowLuaEnv {
+    let env = setup_env();
+    env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new())));
+    env
+}
 
 #[test]
 fn a_wrapped_row_below_a_wide_title_takes_the_width_of_the_title() {
-    setup_env()
+    setup_env_with_fonts()
         .exec(
             r#"
             local TITLE = ("Wide title "):rep(6)
@@ -26,11 +39,11 @@ fn a_wrapped_row_below_a_wide_title_takes_the_width_of_the_title() {
 
             local titleWidth, oneRow = Size("x", false)
             local content = GameTooltipTextLeft1:GetWidth()
-            assert(content > 230.4, "the title is wider than the wrap limit")
+            assert(content > 230.4, "title width " .. content .. " is not above the wrap limit")
             local longWidth = Size(TEXT, false)
             local textWidth = longWidth - (titleWidth - content)
             local rows = math.ceil(textWidth / content)
-            assert(rows > 1)
+            assert(rows > 1, "rows " .. rows)
 
             local width, height = Size(TEXT, true)
             Near(width, titleWidth, "tooltip width")
@@ -46,7 +59,8 @@ fn a_wrapped_row_below_a_wide_title_takes_the_width_of_the_title() {
             Near(wideAgain, longWidth, "width without wrap")
             Near(oneRowAgain, oneRow, "height without wrap")
             local second = GameTooltipTextLeft2
-            assert(second:GetWidth() >= second:GetStringWidth() - 0.1, "the text has its full width again")
+            assert(second:GetWidth() >= second:GetStringWidth() - 0.1,
+                "row width " .. second:GetWidth() .. " below text width " .. second:GetStringWidth())
             "#,
         )
         .unwrap();
@@ -55,7 +69,7 @@ fn a_wrapped_row_below_a_wide_title_takes_the_width_of_the_title() {
 /// `SetText` on a shown tooltip replaces its rows without `ClearLines`.
 #[test]
 fn a_new_text_without_wrap_does_not_keep_the_width_of_the_wrapped_text() {
-    setup_env()
+    setup_env_with_fonts()
         .exec(
             r#"
             local left = GameTooltipTextLeft1
@@ -66,9 +80,11 @@ fn a_new_text_without_wrap_does_not_keep_the_width_of_the_wrapped_text() {
             assert(wrapped <= 230.5, "wrapped width " .. wrapped)
 
             GameTooltip:SetText(("Wide title "):rep(6))
-            assert(left:GetStringWidth() > 230.5)
-            assert(left:GetWidth() >= left:GetStringWidth() - 0.1, "width " .. left:GetWidth())
-            assert(GameTooltip:GetWidth() > left:GetWidth())
+            assert(left:GetStringWidth() > 230.5, "title width " .. left:GetStringWidth())
+            assert(left:GetWidth() >= left:GetStringWidth() - 0.1,
+                "row width " .. left:GetWidth() .. " below text width " .. left:GetStringWidth())
+            assert(GameTooltip:GetWidth() > left:GetWidth(),
+                "tooltip width " .. GameTooltip:GetWidth() .. ", row width " .. left:GetWidth())
             "#,
         )
         .unwrap();
