@@ -89,17 +89,20 @@ fn refine_left_width(
     }
     let candidate = measured.min(WRAP_CANDIDATE_CAP);
     if shared >= candidate {
-        return left_id
-            .and_then(|id| state.widgets.get(id))
-            .map_or(shared, |frame| frame.width);
+        return assign_left_width(state, left_id, shared);
     }
     let text = crate::render::strip_wow_markup(left);
     let starts = fonts.measure_wrap_starts(&text, face, candidate);
     let Some(width) = wrapped_segment_width(fonts, &text, &starts, face) else {
         return shared;
     };
-    let width = width.max(shared);
-    if let Some(id) = left_id {
+    assign_left_width(state, left_id, width.max(shared))
+}
+
+/// Give the left text of a wrapped row its width. Only a changed width is written.
+fn assign_left_width(state: &mut SimState, left_id: Option<u64>, width: f32) -> f32 {
+    let is_set = |frame: &crate::widget::Frame| frame.width == width && !frame.width_is_text_auto;
+    if let Some(id) = left_id.filter(|&id| !state.widgets.get(id).is_some_and(is_set)) {
         if let Some(frame) = state.widgets.get_mut_visual(id) {
             frame.width = width;
             frame.width_is_text_auto = false;

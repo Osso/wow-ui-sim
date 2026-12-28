@@ -42,6 +42,8 @@ The other clients keep the separate contracts in [tooltip-attachments](tooltip-a
   because the original consumer never calls `Show` after them.
 - [x] `SetMinimumWidth` sets the CONTENT width floor and does not recalculate immediately.
   A wrapped row starts from that floor.
+- [x] If another row is at least as wide as the wrap candidate of a wrapped row, that row wraps at
+  the shared width, and its left FontString gets this width. INFERRED for 12340.
 
 ### Font metrics
 
@@ -69,6 +71,8 @@ The other clients keep the separate contracts in [tooltip-attachments](tooltip-a
 - `tests/tooltip_text.rs` covers the one-row rejection, the numeric-filename rule and the
   wrapped-row width.
 - `tests/tooltip_word_wrap_min_width.rs` covers the `SetMinimumWidth` floor.
+- `tests/tooltip_wrath_wide_title.rs` covers a wrapped row below a wide title, and the stock
+  item comparison beside such a tooltip.
 - `tests/tooltip_hover_render.rs` covers the synchronous size after a character-slot hover.
 - `tests/widgets_b6_u1.rs` covers slot size, the ten-slot cap and the blank filename.
 - `tests/common/wrath_spell_panels_f10.rs` covers the show-on-set path through `SetSpell`.
@@ -79,8 +83,8 @@ The other clients keep the separate contracts in [tooltip-attachments](tooltip-a
   hiding it, contrary to the 12340 `ShowThis` precondition.
 - [ ] The `Usage:` error for a partial texcoord tuple (the first value numeric and a later
   one not) is not raised.
-- [ ] A row that is not refined keeps a zero left-line width, so its wrap width is not the
-  shared width. Height only, not width, is affected.
+- [ ] UNKNOWN: the width of a wrapped row that has an image and takes the shared width. The
+  simulator adds the image and its gap to the shared width.
 - [ ] `ClearLines` resets the minimum width even when the minimum was forced.
 
 ## Out of scope
