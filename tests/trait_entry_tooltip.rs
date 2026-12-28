@@ -104,7 +104,7 @@ mod retail {
         has_lines_of_spell(&env(), 102_568, 216_331);
     }
 
-    /// Holy Armaments, whose text names two other spells.
+    /// Holy Armaments, whose text has the names and the texts of two other spells.
     #[test]
     fn the_text_of_the_definition_replaces_only_the_description() {
         env()
@@ -115,7 +115,10 @@ mod retail {
                 table.remove(spell)
                 AssertSame(lines, spell)
                 assert(own:find('34|Will the Light to coalesce', 1, true) == 1, own)
-                assert(own:find(C_Spell.GetSpellName(432496), 1, true), own)
+                for spellID, words in pairs({ [432496] = 'gain an absorb shield for 15.0% of', [432502] = 'have a chance to deal ' }) do
+                    local name = own:find(C_Spell.GetSpellName(spellID) .. ': ', 1, true)
+                    assert(name and own:find(words, name, true), own)
+                end
                 assert(not own:find('$@spell', 1, true), own)
                 "#,
             )

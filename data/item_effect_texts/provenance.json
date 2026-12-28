@@ -109,10 +109,11 @@
       "SpellRange": "97ca333390180ea36c30ed8b50af360f913a516857eabf0d7c12fa39d1701092",
       "SpellScaling": "667a25f32e2ab866e7f02fb1e1f616fc2f1b172563c006cb0b71a337cd1c97ce",
       "SpellTargetRestrictions": "ddf29547d628ae38ed0fc6438c604e2c06ed3f558b2be7c5e3624a491cad32ed",
-      "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897"
+      "SpellXDescriptionVariables": "d72140a501b9bff197ba733075032fd2f172dc660a55aecac4f4889899643897",
+      "TraitDefinition": "9de9ee632a9f8cbe4c6c124859887c29805d1c374afc34888a9948e69cb40892"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25477,
+    "spells": 25481,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -177,10 +178,11 @@
       "SpellRange": "97ca333390180ea36c30ed8b50af360f913a516857eabf0d7c12fa39d1701092",
       "SpellScaling": "c4841269ef4095efdf7cb261232bdd5fd7d1ff51b6862097468d5835a7bbd024",
       "SpellTargetRestrictions": "d34d34706534dec73f4950f8e19b3dc8305bc3905f35517eecc942f6fc1976fc",
-      "SpellXDescriptionVariables": "d47f745da7ad172b9e3724cd7286f3959b9dd2e14cef5101d0d9c722e06f3cc7"
+      "SpellXDescriptionVariables": "d47f745da7ad172b9e3724cd7286f3959b9dd2e14cef5101d0d9c722e06f3cc7",
+      "TraitDefinition": "768081c65c26170b28e4a00afdd54e30e3d2b88ac1f7630f5f4da05e92b8cb1a"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25260,
+    "spells": 25264,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -226,7 +228,8 @@
       "SpellRadius": "c45efa9792d9be30af61aac2e2499493834bc030f6a29d0c119be76f9fe336ed",
       "SpellRange": "30734ead3acfb44c57737ed7c9f8ff2feafda2fbffa291711d4c4afef989b1b3",
       "SpellTargetRestrictions": "5e03320e4009c3bf91297441d68580ecda9a12818f00825f86df74ace2f04a9a",
-      "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105"
+      "SpellXDescriptionVariables": "2799a08a7b5344fc11a731441298f6f2cacde86dcb88cb21b211c8ea46eb7105",
+      "TraitDefinition": "72a94874e399a6e64691599e1ac7db0c1568f648d8fa84a3b4962aa54fdf6aa3"
     },
     "source": "https://wago.tools/db2",
     "spells": 4157,

@@ -634,6 +634,13 @@ class CommittedTextTest(unittest.TestCase):
             self.assertIn("20% chance per combo point", texts.get("14161", ""), client)
             self.assertEqual("31935" in texts, client == "mists", client)
 
+    def test_the_spells_in_the_own_text_of_a_talent_have_texts(self):
+        """Holy Armaments contains the texts of 432496 and 432502, which no other source has."""
+        for client in ("retail", "ptr"):
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertIn("gain an absorb shield for 15.0% of your max health", texts.get("432496", ""), client)
+            self.assertIn("reduced above 5. Lasts 20 sec.", texts.get("432502", ""), client)
+
     def test_a_text_in_a_constant_has_rows(self):
         """Devotion Aura 465 of Forever."""
         rows = (OUTPUT / "wowforever-amounts.tsv").read_text().splitlines()

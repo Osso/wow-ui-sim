@@ -120,6 +120,18 @@ def unread_texts():
             yield spell
 
 
+def spells_of_trait_texts(tables):
+    """The spells whose text is in the own text of a talent, as `$@spelldesc432496` in the one of Holy Armaments, and
+    that the shared Retail extract does not have."""
+    if tables.client not in ("retail", "ptr", "wowforever"):
+        return
+    shared = dict(entries(SHARED, SHARED_ENTRY))
+    for row in tables.rows("TraitDefinition"):
+        for _, spell in OTHER_TEXT.findall(row["OverrideDescription_lang"] or ""):
+            if int(spell) not in shared:
+                yield int(spell)
+
+
 def raw_texts(tables, generated):
     """`(spell, text)` of each text of the client. The shared Retail extract is the last source, so
     it does not count for the spells in `generated`."""

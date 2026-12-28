@@ -26,7 +26,7 @@ from pathlib import Path
 
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows
 from gen_item_use import CLIENTS, effect_build
-from raw_spell_texts import client_names, raw_texts, replaced_texts, unread_texts
+from raw_spell_texts import client_names, raw_texts, replaced_texts, spells_of_trait_texts, unread_texts
 from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
@@ -619,7 +619,7 @@ def write_client(client, cache):
     left_out = collections.Counter()
     text = EffectText(tables)
     replaced = set(replaced_texts(tables))
-    spells.update(replaced, text.failing_spells(), unread_texts())
+    spells.update(replaced, text.failing_spells(), unread_texts(), spells_of_trait_texts(tables))
     texts = list(spell_rows(text, spells, replaced, left_out))
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
