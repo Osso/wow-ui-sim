@@ -13,7 +13,9 @@
 use crate::event::is_restricted_event;
 use crate::event::valid_events::{callback_eligible, callback_event_gated};
 use crate::lua_api::event_callback_lists::{self, CallbackList, is_event_callback};
-use crate::lua_api::methods::{borrow_state, val_to_string};
+#[cfg(not(classic_client_api))]
+use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::val_to_string;
 use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
