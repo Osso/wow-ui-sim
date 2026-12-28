@@ -17,16 +17,19 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 pub(crate) const COMBO_POINTS_POWER_TYPE: i32 = 4;
 
-fn uses_target_bound_pool() -> bool {
-    !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr)
+/// VERIFIED on Forever (clean room 403): game rule 112 binds the points to one unit. INFERRED on
+/// Retail and PTR, which start without the rule. The classics always bind the points.
+fn uses_target_bound_pool(sim: &SimState) -> bool {
+    ACTIVE.is_classic()
+        || sim
+            .game_rules
+            .fixed_rule_value(112, "SingleTargetComboPoints")
+            != 0
 }
 
 /// Target-bound simulator policy: power input assigns the pool to the selected target.
 /// Selection changes alone leave UnitPower's snapshot and this assignment untouched.
 pub(crate) fn bind_player_combo_points(sim: &mut SimState) {
-    if !uses_target_bound_pool() {
-        return;
-    }
     let has_points = sim
         .player
         .secondary_powers
@@ -82,7 +85,7 @@ fn read_player_combo_points(sim: &SimState, unit: &str, target: &str) -> LuaResu
     let Some(owner) = resolve_unit_snapshot(sim, unit) else {
         return Ok(0);
     };
-    let target = if uses_target_bound_pool() {
+    let target = if uses_target_bound_pool(sim) {
         let Some(target) = resolve_unit_snapshot(sim, target) else {
             return Ok(0);
         };

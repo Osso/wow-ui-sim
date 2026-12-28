@@ -406,7 +406,7 @@ pub struct PlayerState {
     /// None returns no values, a simulator guess for unavailable effective AP.
     #[cfg(feature = "explicit-stat-inputs")]
     pub effective_attack_power: Option<EffectiveAttackPower>,
-    /// Wrath/Forever target owning the last combo input; unused on player-pool profiles.
+    /// Target of the last combo input. Clients without target-bound points do not read it.
     pub combo_points_target_guid: Option<String>,
     pub in_combat: bool,
     pub afk_message: Option<String>,

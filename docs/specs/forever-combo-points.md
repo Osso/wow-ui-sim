@@ -7,6 +7,7 @@
 - [x] On Forever, publish the legacy global requiring both unit-token arguments and returning one number for modeled queries. [Retail](retail-combo-points.md) retains its separate player-owned contract; [Wrath](wrath-combo-points.md) now reuses target-bound storage under its own bounded policy.
 - [x] Read the existing `PlayerState.secondary_powers[4]` count. `A_Admin.SetPlayerPower(count, max, 4)` also assigns that snapshot to the selected target GUID; unrelated power inputs do not alter the assignment.
 - [x] Return the pool count only for its assigned target. During `PLAYER_TARGET_CHANGED`, a different target must already report zero even when `UnitPower("player", 4)` still reports the earlier snapshot.
+- [ ] The target binding depends on game rule 112 (`SingleTargetComboPoints`): VERIFIED on Forever (clean room answer 403), which starts with the rule. Without the rule the count does not depend on the target, as on Retail.
 - [x] Resolve owner/target aliases through existing unit snapshots and GUID identity. An absent owner or target has no combo points and returns zero.
 - [x] Preserve read-only queries, clear target assignment on a zero input, and leave a nonzero input made without a target unassigned. A new nonzero input replaces the single assignment.
 - [x] Report unsupported resolved nonplayer ownership explicitly instead of fabricating its count. Exercise unchanged native ComboFrame initialization/update with `comboPointLocation=1`, including nonzero display and zero hiding.
