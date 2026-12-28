@@ -43,8 +43,14 @@ fn newticker_accepts_container_and_returns_it() {
             "#,
         )
         .unwrap();
-    assert!(accepts, "NewTicker must accept a FunctionContainer callback");
-    assert!(returns_same, "NewTicker must return the same container it was given");
+    assert!(
+        accepts,
+        "NewTicker must accept a FunctionContainer callback"
+    );
+    assert!(
+        returns_same,
+        "NewTicker must return the same container it was given"
+    );
 }
 
 #[test]
@@ -85,7 +91,10 @@ fn shared_container_two_tickers_keep_independent_counts() {
         )
         .unwrap();
     let total = pump_until(&env, "_G.__tcc_total", 8, 4);
-    assert_eq!(total, 8, "shared callback container must fire 5+3 times (state not shared)");
+    assert_eq!(
+        total, 8,
+        "shared callback container must fire 5+3 times (state not shared)"
+    );
 }
 
 #[test]
@@ -141,7 +150,10 @@ fn assert_proxy_callback_result(env: &WowLuaEnv) {
     assert!(fired, "timer must fire");
     assert_eq!(nargs as i32, 1, "callback receives exactly one argument");
     assert!(eq, "the fired proxy must compare == to the returned handle");
-    assert!(distinct, "the proxy must be a distinct raw table key from the handle");
+    assert!(
+        distinct,
+        "the proxy must be a distinct raw table key from the handle"
+    );
     assert!(shares, "the proxy must share the handle's fields");
 }
 
@@ -163,5 +175,25 @@ fn cancelling_container_stops_the_ticker() {
     let after_cancel = env.eval::<f64>("return _G.__tcc_cancel").unwrap() as i32;
     // Pump well past several more intervals; count must not advance.
     let final_count = pump_until(&env, "_G.__tcc_cancel", after_cancel + 5, 1);
-    assert_eq!(final_count, after_cancel, "Cancel() must stop further ticks");
+    assert_eq!(
+        final_count, after_cancel,
+        "Cancel() must stop further ticks"
+    );
+}
+
+/// Clean-room 413: a value that is not a Lua function gives the usage text.
+#[test]
+fn create_callback_refuses_other_values_with_its_usage() {
+    env()
+        .exec(
+            r#"
+            local usage = "Usage: C_FunctionContainers.CreateCallback(func)"
+            for name, value in pairs({ number = 1, table = {}, native = type, missing = false }) do
+                local ok, message = pcall(C_FunctionContainers.CreateCallback, value or nil)
+                assert(not ok and message:find(usage, 1, true), name .. ": " .. tostring(message))
+                assert(not message:find("bad argument", 1, true), message)
+            end
+            "#,
+        )
+        .unwrap();
 }

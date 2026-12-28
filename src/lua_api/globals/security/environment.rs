@@ -1,5 +1,7 @@
 //! Real secure/global environment helpers exposed by the WoW client.
 
+use crate::client_profile::ACTIVE;
+use crate::lua_api::taint::is_active_stack_tainted;
 use rilua::{
     LuaApiMut, LuaError, LuaResult, RuntimeError, Val, vm::closure::Closure, vm::state::LuaState,
 };
@@ -67,6 +69,12 @@ fn get_current_environment(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn swap_to_global_environment(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED on Retail, INFERRED on PTR, Forever and Mists (clean-room 413).
+    if ACTIVE.is_examined_client() && is_active_stack_tainted(state) {
+        return Err(rilua::runtime_error(
+            "cannot modify function environment from a tainted context",
+        ));
+    }
     let global = state.global;
     let Some(Val::Function(function)) = caller_function(state) else {
         return Err(environment_change_error());
@@ -125,5 +133,29 @@ mod tests {
         assert_eq!(return_count, 0);
         assert_eq!(global_value, "global-after-swap");
         assert_eq!(secure_value, "nil");
+    }
+
+    #[test]
+    fn tainted_code_cannot_swap_its_environment() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let (swapped, message): (bool, String) = env
+            .eval(
+                r#"
+                local swap = function() SwapToGlobalEnvironment() end
+                debug.setobjecttaint(swap, "SwapAddon")
+                local ok, message = pcall(swap)
+                return ok, tostring(message)
+                "#,
+            )
+            .expect("tainted swap probe should run");
+        if super::ACTIVE.is_examined_client() {
+            assert!(!swapped);
+            assert!(
+                message.ends_with("cannot modify function environment from a tainted context"),
+                "{message}"
+            );
+        } else {
+            assert!(swapped, "{message}");
+        }
     }
 }

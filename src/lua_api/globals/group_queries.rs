@@ -28,12 +28,14 @@ mod raid_assignments;
 
 use super::unit_api::{active_group_member_index, canonical_unit, is_raid_group};
 use super::unit_misc::identity_output;
+use crate::client_profile::ACTIVE;
 use crate::lua_api::game_data::CLASS_LABELS;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, create_table, table_get, table_set,
 };
 use crate::lua_api::state::PartyMember;
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
@@ -608,8 +610,15 @@ pub(crate) fn unit_exists_in_state(st: &crate::lua_api::state::SimState, unit: &
     }
 }
 
+const UNIT_NAME_USAGE: &str = "Usage: local unitName, unitServer = UnitName(unit)";
+
 /// `UnitName` follows `SecretWhenUnitNameIdentityRestricted`.
 fn unit_name(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED on Retail, INFERRED on PTR, Forever and Mists (clean-room 413). INFERRED: an
+    // explicit nil is a missing argument.
+    if ACTIVE.is_examined_client() && stack_val(state, 1).is_nil() {
+        return Err(usage_error(state, 1, UNIT_NAME_USAGE));
+    }
     push_unit_name(state, true)
 }
 

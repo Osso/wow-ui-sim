@@ -95,6 +95,22 @@ fn test_get_num_classes() {
     assert_eq!(num as usize, classes().len());
 }
 
+/// Clean-room 413: Retail, PTR, Forever and Mists.
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
+#[test]
+fn unit_name_without_a_unit_is_a_usage_error() {
+    let (ok, message): (bool, String) = env()
+        .eval("local ok, message = pcall(function() UnitName() end); return ok, tostring(message)")
+        .unwrap();
+    assert!(!ok);
+    assert!(
+        message.ends_with(
+            "bad argument #1 to 'UnitName' (Usage: local unitName, unitServer = UnitName(unit))"
+        ),
+        "{message}"
+    );
+}
+
 // ============================================================================
 // GetClassInfo
 // ============================================================================
