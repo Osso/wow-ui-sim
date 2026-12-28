@@ -5,7 +5,8 @@ use super::sizing::refresh_tooltip_geometry;
 use crate::lua_api::frame::methods::text_attribute_event::refresh_text_measurements;
 use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, table_get, val_to_string,
+    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, table_get, val_to_shown_text,
+    val_to_string,
 };
 use crate::lua_api::tooltip::{TooltipLine, TooltipTextSegment, TooltipTexture};
 use crate::lua_bridge::stack_val;
@@ -519,8 +520,8 @@ pub(super) fn tooltip_line_from_table(state: &mut LuaState, line: Val) -> Option
     let left_text_val = table_get(state, line, "leftText");
     let right_text_val = table_get(state, line, "rightText");
     let wrap_val = table_get(state, line, "wrapText");
-    let left_text = val_to_string(state, left_text_val).unwrap_or_default();
-    let right_text = val_to_string(state, right_text_val);
+    let left_text = val_to_shown_text(state, left_text_val).unwrap_or_default();
+    let right_text = val_to_shown_text(state, right_text_val);
     let wrap = matches!(wrap_val, Val::Bool(true));
     let left_color = line_color(state, line, "leftColor");
     let right_color = line_color(state, line, "rightColor");

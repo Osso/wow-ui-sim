@@ -57,28 +57,28 @@ const LUA_HELPERS: &str = r#"
 const BUFF_RANKS: &str = r#"
     local fort2 = C_Spell.GetSpellDescription(1244)
     no_broken(fort2, 'Fortitude R2')
-    assert(fort2:find('Stamina by 10 for 1 hour', 1, true),
+    assert(fort2:find('Stamina by 10 for 1 |4hour:hrs;', 1, true),
         'Fortitude R2 amount/duration: ' .. fort2)
     local fort1 = C_Spell.GetSpellDescription(1243)
-    assert(fort1:find('Stamina by 4 for 1 hour', 1, true),
+    assert(fort1:find('Stamina by 4 for 1 |4hour:hrs;', 1, true),
         'Fortitude R1 control: ' .. fort1)
     local int2 = C_Spell.GetSpellDescription(1460)
     no_broken(int2, 'Intellect R2')
-    assert(int2:find('Intellect by 7 for 1 hour', 1, true),
+    assert(int2:find('Intellect by 7 for 1 |4hour:hrs;', 1, true),
         'Intellect R2 amount/duration: ' .. int2)
     local int1 = C_Spell.GetSpellDescription(1459)
-    assert(int1:find('Intellect by 2 for 1 hour', 1, true),
+    assert(int1:find('Intellect by 2 for 1 |4hour:hrs;', 1, true),
         'Intellect R1 control: ' .. int1)
     local prayer = C_Spell.GetSpellDescription(21562)
     no_broken(prayer, 'Prayer of Fortitude')
-    assert(prayer:find('Stamina by 56 for 1 hour', 1, true),
+    assert(prayer:find('Stamina by 56 for 1 |4hour:hrs;', 1, true),
         'Prayer of Fortitude amount/duration: ' .. prayer)
     local brilliance = C_Spell.GetSpellDescription(23028)
     no_broken(brilliance, 'Arcane Brilliance')
-    assert(brilliance:find('Intellect by 31 for 1 hour', 1, true),
+    assert(brilliance:find('Intellect by 31 for 1 |4hour:hrs;', 1, true),
         'Arcane Brilliance amount/duration: ' .. brilliance)
     local tip = spell_lines(1244)
-    assert(tip:find('Stamina by 10 for 1 hour', 1, true),
+    assert(tip:find('Stamina by 10 for 1 |4hour:hrs;', 1, true),
         'Fortitude R2 tooltip lines: ' .. tip)
 "#;
 
@@ -90,11 +90,11 @@ fn higher_buff_ranks_show_modeled_amount_and_duration() {
 const WISDOM: &str = r#"
     local wisdom = C_Spell.GetSpellDescription(19742)
     no_broken(wisdom, 'Wisdom')
-    assert(wisdom:find('restoring 12 mana every 5 seconds for 1 hour', 1, true),
+    assert(wisdom:find('restoring 12 mana every 5 seconds for 1 |4hour:hrs;', 1, true),
         'Wisdom amount/period/duration: ' .. wisdom)
     local greater = C_Spell.GetSpellDescription(25894)
     no_broken(greater, 'Greater Wisdom')
-    assert(greater:find('restoring 36 mana every 5 seconds for 1 hour', 1, true),
+    assert(greater:find('restoring 36 mana every 5 seconds for 1 |4hour:hrs;', 1, true),
         'Greater Wisdom amount/period/duration: ' .. greater)
     local rank2 = C_Spell.GetSpellDescription(19850)
     no_broken(rank2, 'Wisdom R2')
@@ -129,11 +129,11 @@ const SHOUTS_THORNS_MARK: &str = r#"
     no_broken(mark, 'Mark of the Wild R7')
     assert(mark:find('armor by 385', 1, true), 'Mark armor: ' .. mark)
     assert(mark:find('all attributes by 16', 1, true), 'Mark attributes: ' .. mark)
-    assert(mark:find('all resistances by 27 for 1 hour', 1, true),
+    assert(mark:find('all resistances by 27 for 1 |4hour:hrs;', 1, true),
         'Mark resistances/duration: ' .. mark)
     local mark1 = C_Spell.GetSpellDescription(1126)
     no_broken(mark1, 'Mark of the Wild R1')
-    assert(mark1:find('armor by 34 for 1 hour', 1, true), 'Mark R1 control: ' .. mark1)
+    assert(mark1:find('armor by 34 for 1 |4hour:hrs;', 1, true), 'Mark R1 control: ' .. mark1)
     local tip = spell_lines(5242)
     assert(tip:find('by 23', 1, true), 'Battle Shout tooltip lines: ' .. tip)
     -- Rank 6: 111 + 0.6 for each level of its range = 115.8.
@@ -177,7 +177,7 @@ const AURA_HOVER: &str = r#"
     local int1 = buff_line2(1459, 'Arcane Intellect', 135987, 60, 2)
     assert(int1:find('Increases Intellect by 2', 1, true),
         'Intellect aura control: ' .. int1)
-    assert(not int1:find('for 1 hour', 1, true),
+    assert(not int1:find('for 1 |4hour:hrs;', 1, true),
         'Intellect aura must reject appended cast duration: ' .. int1)
 "#;
 

@@ -715,12 +715,12 @@
 5	19311	52	19310		128	Shadow Magic	The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for 90 Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
 5	19312	60	19311		128	Shadow Magic	The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for 116 Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
 5	20770	58	10881		0	Holy	Brings a dead player back to life with 750 health and ? mana.  Cannot be cast when in combat.
-5	21562	48	0		0	Discipline	Power infuses the target's party, increasing their Stamina by 43 for 1 hr.
-5	21564	60	21562		0	Discipline	Power infuses the target's party, increasing their Stamina by 54 for 1 hr.
+5	21562	48	0		0	Discipline	Power infuses the target's party, increasing their Stamina by 43 for 1 |4hour:hrs;.
+5	21564	60	21562		0	Discipline	Power infuses the target's party, increasing their Stamina by 54 for 1 |4hour:hrs;.
 5	25314	60	10965		0	Holy	A slow casting spell that heals a single target for 1966 to 2194.
 5	25315	60	10929		0	Holy	Heals the target of 970 damage over 15 sec.
 5	25316	60	10961		0	Holy	A powerful prayer heals party members within 30 yards for 1041 to 1099.
-5	27681	60	0		0	Discipline	Power infuses the target's party, increasing their Spirit by 40 for 1 hr.
+5	27681	60	0		0	Discipline	Power infuses the target's party, increasing their Spirit by 40 for 1 |4hour:hrs;.
 5	27683	56	0		0	Shadow Magic	Power infuses the target's party, increasing their Shadow resistance by 60 for 20 min.
 5	27799	44	15431		0	Holy	Causes an explosion of holy light around the caster, causing 106 to 122 Holy damage to all enemy targets within 10 yards and healing all party members within 10 yards for 161 to 187.  These effects cause no threat.
 5	27800	52	27799		0	Holy	Causes an explosion of holy light around the caster, causing 140 to 162 Holy damage to all enemy targets within 10 yards and healing all party members within 10 yards for 235 to 271.  These effects cause no threat.
@@ -1028,8 +1028,8 @@
 8	11418	40	0		178	Arcane	Creates a portal, teleporting group members that use it to Undercity.
 8	11419	50	0		77	Arcane	Creates a portal, teleporting group members that use it to Darnassus.
 8	11420	50	0		178	Arcane	Creates a portal, teleporting group members that use it to Thunder Bluff.
-8	12485	10	0		0	Frost	Chills the target for 1.5 sec.
-8	12486	10	12485		0	Frost	Chills the target for 1.5 sec.
+8	12485	10	0		0	Frost	Chills the target for 1.50 sec.
+8	12486	10	12485		0	Frost	Chills the target for 1.50 sec.
 8	12505	24	11366	talent	0	Fire	Hurls an immense fiery boulder that causes 180 to 236 Fire damage and an additional 72 Fire damage over 12 sec.
 8	12522	30	12505		0	Fire	Hurls an immense fiery boulder that causes 255 to 327 Fire damage and an additional 96 Fire damage over 12 sec.
 8	12523	36	12522		0	Fire	Hurls an immense fiery boulder that causes 329 to 419 Fire damage and an additional 124 Fire damage over 12 sec.
@@ -1049,7 +1049,7 @@
 8	18809	60	12526		0	Fire	Hurls an immense fiery boulder that causes 716 to 890 Fire damage and an additional 268 Fire damage over 12 sec.
 8	22782	46	6117		0	Arcane	Increases your resistance to all magic by 10 and allows 30% of your mana regeneration to continue while casting.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
 8	22783	58	22782		0	Arcane	Increases your resistance to all magic by 15 and allows 30% of your mana regeneration to continue while casting.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
-8	23028	56	0		0	Arcane	Infuses the target's party with brilliance, increasing their Intellect by 31 for 1 hr.
+8	23028	56	0		0	Arcane	Infuses the target's party with brilliance, increasing their Intellect by 31 for 1 |4hour:hrs;.
 8	25304	60	10181		0	Frost	Launches a bolt of frost at the enemy, causing ? to ?  Frost damage and slowing movement speed by 40% for 9 sec.
 8	25306	60	10151		0	Fire	Hurls a fiery ball that causes 596 to 760 Fire damage and an additional 76 Fire damage over 8 sec.
 8	25345	56	10212		0	Arcane	Launches Arcane Missiles at the enemy, causing 230 Arcane damage each second for 5 sec.
@@ -1388,8 +1388,8 @@
 11	20742	40	20739		0	Restoration	Returns the spirit to the body, restoring a dead target to life with 1100 health and ? mana.
 11	20747	50	20742		0	Restoration	Returns the spirit to the body, restoring a dead target to life with 1600 health and ? mana.
 11	20748	60	20747		0	Restoration	Returns the spirit to the body, restoring a dead target to life with 2200 health and ? mana.
-11	21849	50	0		0	Restoration	Gives the Gift of the Wild to the target's party, increasing armor by 240, all attributes by 10 and all resistances by 15 for 1 hr.
-11	21850	60	21849		0	Restoration	Gives the Gift of the Wild to the target's party, increasing armor by 285, all attributes by 12 and all resistances by 20 for 1 hr.
+11	21849	50	0		0	Restoration	Gives the Gift of the Wild to the target's party, increasing armor by 240, all attributes by 10 and all resistances by 15 for 1 |4hour:hrs;.
+11	21850	60	21849		0	Restoration	Gives the Gift of the Wild to the target's party, increasing armor by 285, all attributes by 12 and all resistances by 20 for 1 |4hour:hrs;.
 11	22568	32	0		0	Feral Combat	Finishing move that causes damage per combo point and converts each extra point of energy into ? additional damage.  Damage is increased by your Attack Power.\n   1 point  : 50-66 damage\n   2 points: 86-102 damage\n   3 points: 122-138 damage\n   4 points: 158-174 damage\n   5 points: 194-210 damage
 11	22570	6	0		0	Feral Combat	Finishing move that causes damage, disorients the opponent, and turns off your attack.  Any damage caused will revive the target.  Causes more damage and lasts longer per combo point:\n   1 point  : 7-11 damage and 2 seconds\n   2 points: 13-19 damage and 3 seconds\n   3 points: 19-24 damage and 4 seconds\n   4 points: 25-30 damage and 5 seconds\n   5 points: 31-37 damage and 6 seconds
 11	22812	44	0		0	Balance	The druid's skin becomes as tough as bark.  Physical damage taken is reduced by 20%.  While protected, damaging attacks will not cause spellcasting delays but non-instant spells take 1 sec longer to cast and melee combat is slowed by 25%.  Lasts 15 sec.

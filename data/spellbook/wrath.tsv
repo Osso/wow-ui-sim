@@ -660,25 +660,25 @@ S	10955	60	0	16	0	Shackles the target undead enemy for up to 50 sec.  The shackl
 S	14752	30	0	16	0	Holy power infuses the target, increasing their Spirit by 17 for 30 min.
 S	14818	40	0	16	0	Holy power infuses the target, increasing their Spirit by 23 for 30 min.
 S	14819	50	0	16	0	Holy power infuses the target, increasing their Spirit by 33 for 30 min.
-S	21562	48	0	16	0	Power infuses all party and raid members, increasing their Stamina by 43 for 1 hr.
-S	21564	60	0	16	0	Power infuses all party and raid members, increasing their Stamina by 54 for 1 hr.
+S	21562	48	0	16	0	Power infuses all party and raid members, increasing their Stamina by 43 for 1 |4hour:hrs;.
+S	21564	60	0	16	0	Power infuses all party and raid members, increasing their Stamina by 54 for 1 |4hour:hrs;.
 S	25217	65	0	16	0	Draws on the soul of the friendly target to shield them, absorbing 1125 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
 S	25218	70	0	16	0	Draws on the soul of the friendly target to shield them, absorbing 1265 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
 S	25312	70	0	16	0	
 S	25389	70	0	16	0	Power infuses the target increasing their Stamina by 79 for 30 min.
-S	25392	70	0	16	0	Power infuses all party and raid members, increasing their Stamina by 79 for 1 hr.
+S	25392	70	0	16	0	Power infuses all party and raid members, increasing their Stamina by 79 for 1 |4hour:hrs;.
 S	25431	69	0	16	0	A burst of Holy energy fills the caster, increasing armor by 1580.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 30 min or until 20 charges are used.
-S	27681	60	0	16	0	Power infuses the target's party and raid members, increasing their Spirit by 40 for 1 hr.
+S	27681	60	0	16	0	Power infuses the target's party and raid members, increasing their Spirit by 40 for 1 |4hour:hrs;.
 S	27841	60	0	16	0	Holy power infuses the target, increasing their Spirit by 40 for 30 min.
 S	32375	70	0	16	0	
-S	32999	70	0	16	0	Power infuses the target's party and raid members, increasing their Spirit by 50 for 1 hr.
+S	32999	70	0	16	0	Power infuses the target's party and raid members, increasing their Spirit by 50 for 1 |4hour:hrs;.
 S	48040	71	0	16	0	A burst of Holy energy fills the caster, increasing armor by 1800 and spell power by 95.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 30 min or until 20 charges are used.
 S	48065	75	0	16	0	Draws on the soul of the friendly target to shield them, absorbing 1920 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
 S	48066	80	0	16	0	Draws on the soul of the friendly target to shield them, absorbing 2230 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
 S	48073	80	0	16	0	
-S	48074	80	0	16	0	Power infuses the target's party and raid members, increasing their Spirit by 80 for 1 hr.
+S	48074	80	0	16	0	Power infuses the target's party and raid members, increasing their Spirit by 80 for 1 |4hour:hrs;.
 S	48161	80	0	16	0	Power infuses the target increasing their Stamina by 165 for 30 min.
-S	48162	80	0	16	0	Power infuses all party and raid members, increasing their Stamina by 165 for 1 hr.
+S	48162	80	0	16	0	Power infuses all party and raid members, increasing their Stamina by 165 for 1 |4hour:hrs;.
 S	48168	77	0	16	0	A burst of Holy energy fills the caster, increasing armor by 2440 and spell power by 120.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 30 min or until 20 charges are used.
 L	5	Holy	spell_holy_holybolt
 S	139	8	0	16	0	
@@ -1212,7 +1212,7 @@ S	12825	40	0	128	0	Transforms the enemy into a sheep, forcing it to wander aroun
 S	12826	60	0	128	0	Transforms the enemy into a sheep, forcing it to wander around for up to 50 sec.  While wandering, the sheep cannot attack or cast spells but will regenerate very quickly.  Any damage will transform the target back into its normal form.  Only one target can be polymorphed at a time.  Only works on Beasts, Humanoids and Critters.
 S	22782	46	0	128	0	Increases your resistance to all magic by 10 and allows 50% of your mana regeneration to continue while casting.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
 S	22783	58	0	128	0	Increases your resistance to all magic by 15 and allows 50% of your mana regeneration to continue while casting.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
-S	23028	56	0	128	0	Infuses all  party and raid members with brilliance, increasing their Intellect by 31 for 1 hr.
+S	23028	56	0	128	0	Infuses all  party and raid members with brilliance, increasing their Intellect by 31 for 1 |4hour:hrs;.
 S	25345	60	0	128	0	Launches Arcane Missiles at the enemy, causing 230 Arcane damage every 1 sec for 5 sec.
 S	27075	63	0	128	0	Launches Arcane Missiles at the enemy, causing 240 Arcane damage every 1 sec for 5 sec.
 S	27080	62	0	128	0	Causes an explosion of arcane magic around the caster, causing 306 to 330 Arcane damage to all targets within 10 yards.
@@ -1221,7 +1221,7 @@ S	27090	70	0	128	0	Conjures 10 skin of glacier water, providing the mage and his
 S	27101	68	0	128	0	Conjures a mana emerald that can be used to instantly restore 2340 to 2460 mana.  3 charges.
 S	27125	69	0	128	0	Increases your resistance to all magic by 18 and allows 50% of your mana regeneration to continue while casting.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
 S	27126	70	0	128	0	Increases the target's Intellect by 40 for 30 min.
-S	27127	70	0	128	0	Infuses all  party and raid members with brilliance, increasing their Intellect by 40 for 1 hr.
+S	27127	70	0	128	0	Infuses all  party and raid members with brilliance, increasing their Intellect by 40 for 1 |4hour:hrs;.
 S	27130	63	0	128	0	Amplifies magic used against the targeted party member, increasing damage taken from spells by up to 90 and healing spells by up to 96.  Lasts 10 min.
 S	27131	68	0	128	0	
 S	28271	60	0	128	0	Transforms the enemy into a turtle, forcing it to wander around for up to 50 sec.  While wandering, the turtle cannot attack or cast spells but will regenerate very quickly.  Any damage will transform the target back into its normal form.  Only one target can be polymorphed at a time.  Only works on Beasts, Humanoids and Critters.
@@ -1253,7 +1253,7 @@ S	42955	75	0	128	0	Conjures 20 Mana Pies providing the mage and his allies with 
 S	42956	80	0	128	0	Conjures 20 Mana Strudels providing the mage and his allies with something to eat.\n\nConjured items disappear if logged out for more than 15 minutes.
 S	42985	77	0	128	0	Conjures a mana sapphire that can be used to instantly restore 3330 to 3500 mana.  3 charges.
 S	42995	80	0	128	0	Increases the target's Intellect by 60 for 30 min.
-S	43002	80	0	128	0	Infuses all  party and raid members with brilliance, increasing their Intellect by 60 for 1 hr.
+S	43002	80	0	128	0	Infuses all  party and raid members with brilliance, increasing their Intellect by 60 for 1 |4hour:hrs;.
 S	43015	76	0	128	0	Dampens magic used against the targeted party member, decreasing damage taken from spells by up to 240 and healing spells by up to 255.  Lasts 10 min.
 S	43017	77	0	128	0	Amplifies magic used against the targeted party member, increasing damage taken from spells by up to 240 and healing spells by up to 255.  Lasts 10 min.
 S	43019	73	0	128	0	
@@ -1846,8 +1846,8 @@ S	20739	30	0	1024	0
 S	20742	40	0	1024	0	
 S	20747	50	0	1024	0	
 S	20748	60	0	1024	0	
-S	21849	50	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 240, all attributes by 10 and all resistances by 15 for 1 hr.
-S	21850	60	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 285, all attributes by 12 and all resistances by 20 for 1 hr.
+S	21849	50	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 240, all attributes by 10 and all resistances by 15 for 1 |4hour:hrs;.
+S	21850	60	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 285, all attributes by 12 and all resistances by 20 for 1 |4hour:hrs;.
 S	25297	60	0	1024	0	Heals a friendly target for 1944 to 2294.
 S	25299	60	0	1024	0	
 S	26978	62	0	1024	0	Heals a friendly target for 2026 to 2392.
@@ -1857,7 +1857,7 @@ S	26981	63	0	1024	0
 S	26982	69	0	1024	0	
 S	26983	70	0	1024	0	Heals all nearby group members for 1518 every 2 seconds for 8 sec.  Druid must channel to maintain the spell.
 S	26990	70	0	1024	0	Increases the friendly target's armor by 340, all attributes by 14 and all resistances by 25 for 30 min.
-S	26991	70	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 340, all attributes by 14 and all resistances by 25 for 1 hr.
+S	26991	70	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 340, all attributes by 14 and all resistances by 25 for 1 |4hour:hrs;.
 S	26994	69	0	1024	0	
 S	33763	64	0	1024	0	
 S	48377	74	0	1024	0	Heals a friendly target for 3223 to 3805.
@@ -1871,6 +1871,6 @@ S	48447	80	0	1024	0	Heals all nearby group members for 3035 every 2 seconds for 
 S	48450	72	0	1024	0	
 S	48451	80	0	1024	0	
 S	48469	80	0	1024	0	Increases the friendly target's armor by 750, all attributes by 37 and all resistances by 54 for 30 min.
-S	48470	80	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 750, all attributes by 37 and all resistances by 54 for 1 hr.
+S	48470	80	0	1024	0	Gives the Gift of the Wild to all party and raid members, increasing armor by 750, all attributes by 37 and all resistances by 54 for 1 |4hour:hrs;.
 S	48477	79	0	1024	0	
 S	50464	80	0	1024	0	Heals a friendly target for 1883 to 2187. Heals for an additional 20% if you have a Rejuvenation, Regrowth, Lifebloom, or Wild Growth effect active on the target.

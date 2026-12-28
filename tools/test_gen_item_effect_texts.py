@@ -59,13 +59,26 @@ CSV_FILES = {
 45,"A $@spelldesc44","Suffers $w1 of $@spellname8."
 46,"$@switch<$m1>[a][b] $@lootspec $@class ${$m1*(1+$@versadmg)} $@spelltooltip8."
 47,"In $@garrabdesc12."
+50,"$@speldesc1 and $s1, ${$m1*$<none>} or $<none>."
+51,"$<none> and $@Spelldesc1."
+52,"Both $@spelldesc51 and $@spelldesc1x"
+53,"$@spellaura54"
+54,"A","$@auradesc1"
 48,"All $@spelldesc1x $@spelldesc49"
 49,"b$@spelldesc48"
 41,"Deals ${$mwb/$MWS*$m1} or $mw to $MW, ${$m1/0+1}."
+62,"$5u1 of $5h%, $12h.1%, $12N, $20I, $u and $h."
+61,"Deals ${$m1~*2}, ${$m1$*2+$m1<0} or ${$34d1*$/10;34d}."
+60,"Rips for $o1, or ${$o1*6/6} over $d."
 39,"Deals $999s1 for $999d, $/2;999s1 and ${$999m1*3}."
 38,"$lnone:many; $?s1[$37s1][$1s1] $lhit:hits;, ${3.5-2.6} $lhit:hits;, $18s1 $lhit:hits; $37a1 $lyd:yds;"
 """,
-    "SpellDuration": "ID,Duration\n9,60000\n21,-1\n",
+    "SpellDuration": """ID,Duration,DurationPerLevel,MaxDuration,DurationPerResource
+9,60000,0,60000,0
+21,-1,0,-1,0
+22,4000,0,30000,4000
+""",
+    "SpellPower": "SpellID,PowerType,ManaCost,OptionalCost\n60,3,25,0\n60,4,1,4\n",
     "SpellRadius": "ID,Radius\n5,12\n6,8.5\n",
     "AreaTriggerCreateProperties": "ID,ShapeType,StartShapeID\n70,4,71\n80,0,81\n",
     "AreaTriggerCylinder": "ID,Radius\n71,3\n",
@@ -80,7 +93,11 @@ $burn=${$AP*2}
 $half=$?s7[${1/2}.1][${1}]"
 2,$mastery=${1+$m9/100}
 """,
-    "SpellAuraOptions": "SpellID\n",
+    "SpellAuraOptions": """SpellID,DifficultyID,ProcChance,CumulativeAura,ProcCharges
+5,0,101,3,0
+5,2,50,9,9
+12,0,0,0,2
+""",
     "SpellScaling": "SpellID\n",
     "SpellLevels": "SpellID,MaxLevel\n17,25\n",
     "ContentTuning": "ID\n",
@@ -101,9 +118,12 @@ $half=$?s7[${1/2}.1][${1}]"
 34,0,0,21,1{",0" * 17}
 37,0,0,9,1{",0" * 17}
 39,0,0,9,1{",0" * 17}
+60,0,0,22,1{",0" * 17}
 36,0,0,0,1{",0" * 8},{1 << 29}{",0" * 8}
 """,
     "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0,EffectBonusCoefficient,BonusCoefficientFromAP,EffectAuraPeriod,EffectRadiusIndex_0,EffectRadiusIndex_1,EffectChainAmplitude
+61,0,0,3,0,4,0,0,0,0,0,0,0,0,0
+60,0,0,6,70,5,0,0,0,0,0,0,2000,0,0
 1,0,0,3,0,2,0,0,0,0,0,0,0,0,0
 1,0,1,3,0,5,0,0,0,0,0,0,0,0,0
 2,0,0,3,0,90,0,0,0,0,0,0,0,0,0
@@ -264,6 +284,30 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(text.description(49).count("b"), 26)
             self.assertEqual(text.depth, 0)
 
+    def test_a_token_that_fails_in_the_client_stays(self):
+        """Answers 383 and 389: a failed expression keeps its source text."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(50)[0], "$@speldesc1 and 0, $#{$m1*$<none>} or $#<none>.")
+            self.assertEqual(text.certain_text(51)[0], "$#<none> and $@Spelldesc1.")
+            self.assertEqual(text.certain_text(52)[0][:22], "Both $@spelldesc51 and")
+            self.assertEqual(text.certain_text(53), ("", "reference to another text"))
+            self.assertEqual(sorted(text.failing_spells()), [21, 50, 51])
+
+    def test_the_first_14_characters_of_a_variable_name_count(self):
+        """The examples of answer 389, a. A blank in front of the `=` is a part of the name."""
+        with tempfile.TemporaryDirectory() as cache:
+            variables = effect_text(cache).variables
+        variables.texts[1] = "$sop = ${5}\n$agonizingratio = ${2}$next=${3}"
+        for text, expanded in (
+            ("$<sop>", "$#<sop>"),
+            ("$<agonizingratio>", "${(2)}"),
+            ("$<agonizingratioXY>", "${(2)}"),
+            ("$<Next> $<next>", "$#<Next> ${(3)}"),
+            ("${$<x>*2}.2 ${$<next>*2}", "$#{$<x>*2}.2 ${(3)*2}"),
+        ):
+            self.assertEqual(variables.expand(1, text, str), expanded)
+
     def test_a_name_of_the_player_stays_for_the_resolver(self):
         with tempfile.TemporaryDirectory() as cache:
             text = effect_text(cache)
@@ -274,10 +318,11 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(text.certain_text(47), ("", "reference to another text"))
 
     def test_a_variable_is_replaced_by_its_definition(self):
-        """An unknown name in one branch: the text has the last branches only."""
+        """An undefined name in a branch stays in that branch."""
         with tempfile.TemporaryDirectory() as cache:
             self.assertEqual(
-                effect_text(cache).certain_text(21)[0], "Burns for 8 and ${($AP*2)}."
+                effect_text(cache).certain_text(21)[0],
+                "Burns for ${8.0*$#?s6[(1.2)][($#?s5[(1.1)][(1.0)])]} and ${($AP*2)}$#?a2[ and $#<none>][].",
             )
 
     def test_the_power_in_an_expression_stays(self):
@@ -335,6 +380,7 @@ class TokenTest(unittest.TestCase):
                 {
                     (999, 0): "missing\t",
                     (998, 0): "missing\t",
+                    (39, 0): "lasts\td=60",
                     (39, 1): "level\tlow=8 high=8",
                     (1, 1): "level\tlow=2 high=2",
                 },
@@ -358,7 +404,7 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(
                 text.level_amounts.effect_rows,
                 {
-                    (34, 0): "endless\t",
+                    (34, 0): "endless\td=-0.001",
                     (34, 1): "level\tlow=3 high=3 ticks=0.0",
                     (42, 1): "level\tlow=8 high=8 f=0.5",
                     (42, 2): "level\tlow=8 high=8 F=20",
@@ -372,6 +418,16 @@ class TokenTest(unittest.TestCase):
         passive.misc[12]["Attributes_0"] = str(0x40)
         negative.effects[(12, 0)]["EffectAuraPeriod"] = "-1000"
         self.assertEqual([text.ticks(12, 0) for text in (passive, negative)], [0, 0])
+
+    def test_a_total_has_the_duration_of_the_combo_points(self):
+        """Clean room answer 397, 1: as Rupture (1943), 24 seconds and 12 ticks, without another factor."""
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(effect_text(cache).certain_text(60)[0], "Rips for 60, or 60 over 24 sec.")
+
+    def test_the_characters_behind_a_name_in_an_expression_have_no_effect(self):
+        """Clean room answer 397, 2."""
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(effect_text(cache).certain_text(61)[0], "Deals 8, 12 or 0.")
 
     def test_the_functions_and_operators_of_an_expression(self):
         """Clean room answer 366, d. The resolver has the level."""
@@ -458,6 +514,28 @@ class TokenTest(unittest.TestCase):
             },
         )
 
+    def test_the_counts_of_a_spell(self):
+        """Clean room answer 394, 5. The rows are the ones of no special difficulty."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(62)[0], "31 of 101%, 0.0%, 2, 3, 0 and 101.")
+            rows = text.named_spell_rows([(12, "$h $n $u $5u $5h $20i $62h for $d")])
+        self.assertEqual(
+            rows,
+            {
+                (12, 0): "lasts\td=60 h=0 n=2 u=0",
+                (5, 0): "counts\th=101 u=3",
+                (20, 0): "counts\ti=3",
+                (62, 0): "counts\th=101",
+            },
+        )
+
+    def test_the_fields_of_an_effect_without_an_amount(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache, "era")
+            rows = text.effect_field_rows([(12, "$t1 $s1 $5s1")])
+        self.assertEqual(rows, {(12, 1): "fields\tt=5"})
+
     def test_a_client_without_a_table_leaves_out_an_amount_of_power_only(self):
         with tempfile.TemporaryDirectory() as cache:
             self.assertEqual(
@@ -505,6 +583,18 @@ class CommittedTextTest(unittest.TestCase):
                                      ("wowforever", "8122", "within 8 yards to flee for 8 sec")):
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertIn(start, texts.get(spell, ""), spell)
+
+    def test_a_retail_text_with_an_unreadable_variable_is_replaced(self):
+        """14161 has `$b1`. The resolver has the variables of 31935, so its text stays."""
+        for client in ("retail", "ptr", "mists"):
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertIn("20% chance per combo point", texts.get("14161", ""), client)
+            self.assertEqual("31935" in texts, client == "mists", client)
+
+    def test_a_text_in_a_constant_has_rows(self):
+        """Devotion Aura 465 of Forever."""
+        rows = (OUTPUT / "wowforever-amounts.tsv").read_text().splitlines()
+        self.assertIn("465.1\tlevel\tlow=55 high=55 a=30.0", rows)
 
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""

@@ -2,14 +2,13 @@
 
 use super::level_amounts::{marker_limits, parse_marker};
 #[cfg(feature = "client-wowforever")]
-use super::{ExpressionFunction, forever_effects, parse_angle_value_token, parse_effect_index};
+use super::{ExpressionFunction, parse_angle_value_token, parse_effect_index};
 use super::{
-    Reader, amount_text, average, effect_amount, effect_limits, evaluate_number_expression,
-    format_tooltip_value, is_amount, named_variable_value, parse_effect_token, parse_number_prefix,
-    parse_special_value_token, parse_value_token, references, replace_expression_variables,
-    split_letter,
+    Reader, amount_text, average, duration_text, effect_amount, effect_limits,
+    evaluate_number_expression, format_tooltip_value, is_amount, named_variable_value,
+    parse_effect_token, parse_number_prefix, parse_special_value_token, parse_value_token,
+    references, replace_expression_variables, split_letter, unread_tokens,
 };
-use crate::global_strings::get_global_string;
 use crate::spell_amounts::{AmountKey, shown_limits};
 
 /// The text of a token.
@@ -35,7 +34,11 @@ pub(super) fn replace_values(sim: &Reader, spell_id: u32, text: &str) -> String 
                 last = part.number.unwrap_or(last);
                 part.length
             }
-            None => skip_unknown_token(token, &mut out),
+            None => {
+                unread_tokens::report(sim, token);
+                write_raw_token(token, &mut out)
+                    .unwrap_or_else(|| skip_unknown_token(token, &mut out))
+            }
         };
         rest = &token[length..];
     }
@@ -101,7 +104,10 @@ fn expression_text(
         // Retail keeps its established cleanup text unchanged.
         #[cfg(feature = "client-wowforever")]
         None if !expression_vars_resolved(sim, spell_id, expression) => return None,
-        None => (expression.replace('$', ""), None),
+        None => {
+            unread_tokens::report(sim, expression);
+            (expression.replace('$', ""), None)
+        }
     };
     Some(part)
 }
@@ -212,14 +218,13 @@ fn amount_number(value: f64) -> f64 {
 fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
     let (value, length) = parse_value_token(sim, spell_id, token)?;
     let letter = variable_letter(sim, token);
+    // VERIFIED (answer 394, 5): `$h.1` has one decimal.
+    let decimals = letter
+        .filter(|letter| matches!(letter, 'h' | 'H'))
+        .and_then(|_| expression_decimals(&token[length..]));
     let text = match letter {
-        Some('d') if has_no_end(spell_id, token) => {
-            get_global_string("SPELL_DURATION_UNTIL_CANCELLED")?.to_string()
-        }
-        #[cfg(feature = "client-wowforever")]
-        Some('d') if forever_effects::is_duration_token(spell_id, token) => {
-            forever_duration_text(value)
-        }
+        Some('h' | 'H') => format!("{value:.0$}", decimals.unwrap_or(0)),
+        Some('d' | 'D') => duration_text::duration_text(value),
         Some('t') => amount_text::period_text(value),
         Some('a' | 'A') => value.trunc().to_string(),
         Some('W' | 'f') => format!("{value:.1}"),
@@ -231,14 +236,8 @@ fn value_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
         number: letter
             .filter(|letter| writes_number(*letter))
             .map(|_| value.abs().round()),
-        length,
+        length: length + if decimals.is_some() { 2 } else { 0 },
     })
-}
-
-/// Whether `$d` or `$12d` is the duration of a spell without an end (VERIFIED, answer 366, b).
-fn has_no_end(spell_id: u32, token: &str) -> bool {
-    parse_effect_token(spell_id, token)
-        .is_some_and(|effect| crate::spell_amounts::has_no_end(effect.spell_id))
 }
 
 /// VERIFIED (answer 366, f): the letters, without the amounts, whose number selects the form of `$l`. The
@@ -257,30 +256,28 @@ pub(super) fn variable_letter(sim: &Reader, token: &str) -> Option<char> {
         .map(|(letter, _)| letter)
 }
 
-// INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs;
-// whole minutes use `N min` (contract duration wording).
-#[cfg(feature = "client-wowforever")]
-fn forever_duration_text(seconds: f64) -> String {
-    const SECONDS_PER_MINUTE: f64 = 60.0;
-    const SECONDS_PER_HOUR: f64 = 3600.0;
-    if seconds >= SECONDS_PER_HOUR && seconds % SECONDS_PER_HOUR == 0.0 {
-        let hours = seconds / SECONDS_PER_HOUR;
-        let unit = if hours == 1.0 { "hour" } else { "hrs" };
-        return format!("{} {unit}", format_tooltip_value(hours));
-    }
-    if seconds >= SECONDS_PER_MINUTE && seconds % SECONDS_PER_MINUTE == 0.0 {
-        return format!("{} min", format_tooltip_value(seconds / SECONDS_PER_MINUTE));
-    }
-    format!("{} sec", format_tooltip_value(seconds))
-}
-
-/// VERIFIED (answer 376): an unknown name stays, with its `$`. The other `$` do not show (LATER: the client shows
-/// them, answer 366, b), and the text goes on.
-#[cfg(not(feature = "client-wowforever"))]
-fn skip_unknown_token(token: &str, out: &mut String) -> usize {
+/// VERIFIED (answers 366, b, 376 and 389): an unknown name and an undefined variable, here with the mark `#`, stay with
+/// their `$`. A `${...}` with such a variable shows its text without the braces, at most 255 bytes, and then all of it.
+/// Returns the length that is written.
+fn write_raw_token(token: &str, out: &mut String) -> Option<usize> {
     if token.starts_with('@') {
         out.push('$');
+        return Some(0);
     }
+    let marked = token.strip_prefix('#')?;
+    if marked.starts_with('<') {
+        out.push('$');
+        return Some(1);
+    }
+    let (source, _) = marked.strip_prefix('{')?.split_once('}')?;
+    let shown = &source[..source.floor_char_boundary(255)];
+    out.push_str(&format!("{shown}${{{source}}}"));
+    Some(source.len() + 3)
+}
+
+/// The `$` does not show (LATER: the client shows it, answer 366, b), and the text goes on.
+#[cfg(not(feature = "client-wowforever"))]
+fn skip_unknown_token(_token: &str, _out: &mut String) -> usize {
     0
 }
 
@@ -291,9 +288,6 @@ fn skip_unknown_token(token: &str, out: &mut String) -> usize {
     const BEFORE: &str = " within ";
     const BEHIND: &str = " yards";
     let Some(length) = unknown_token_length(token) else {
-        if token.starts_with('@') {
-            out.push('$');
-        }
         return 0;
     };
     let (_, digits) = parse_number_prefix(token);

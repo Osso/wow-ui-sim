@@ -39,12 +39,6 @@ fn forever_text(id: u32) -> Option<&'static str> {
     Some(match id {
         // An item spell of Forever 70707.
         3591 => "Blessing from the Holy Spring of Stranglethorn Vale.",
-        // The text of the client has the variable `$<frostdamage>` with conditions on talents, which
-        // the resolver does not know. This text has the same amounts without the talents.
-        116 => {
-            "Launches a bolt of frost at the enemy, causing $s2 Frost damage and slowing \
-                 movement speed by $s1% for $d."
-        }
         // VERIFIED: `Spell` of 1.60.1.70532.
         589 => "A word of darkness that causes $o1 Shadow damage over $d.",
         20473 => {

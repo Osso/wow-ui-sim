@@ -730,13 +730,8 @@ fn set_text_secret_origin(state: &LuaState, id: u64, secret: bool) -> LuaResult<
 
 fn read_text_arg(state: &LuaState, value: Val) -> Option<String> {
     match value {
-        Val::Str(s) => state
-            .gc
-            .string_arena
-            .get(s)
-            .map(|ls| String::from_utf8_lossy(ls.data()).to_string()),
         Val::Num(n) => Some(n.to_string()),
-        _ => None,
+        value => crate::lua_api::methods::val_to_shown_text(state, value),
     }
 }
 

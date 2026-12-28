@@ -20,8 +20,9 @@ import collections
 import csv
 import hashlib
 import re
-import struct
 import urllib.request
+
+from spell_durations import has, single
 
 CLIENTS = {"retail", "ptr", "wowforever", "mists"}
 # Game tables: FileDataID and the clients that have it with rows.
@@ -70,7 +71,6 @@ WEAPON_PERCENT = 31
 # Attribute words of SpellMisc and their bits.
 AUTO_ATTACK_AMOUNT = (0, 0x80000)
 NO_POWER = (3, 1 << 29)
-PASSIVE = (0, 0x40)
 EXTRA_TICK = (5, 0x200)
 NO_SPELL_POWER = (6, 1 << 29)
 POWER_WITHOUT_MODIFIERS = (14, 0x4)
@@ -98,11 +98,6 @@ CLASS_COLUMNS = {
 # numbers. INFERRED: the names of the columns of the classes -8 and -9.
 BUDGET_COLUMNS = {-8: "DamageReplaceStatF", -9: "DamageSecondaryF"}
 MULTIPLIERS = {-7: "CombatRatingsMultByILvl", -6: "StaminaMultByILvl"}
-
-
-def has(misc, attribute):
-    word, bit = attribute
-    return bool(misc) and bool(int(misc[f"Attributes_{word}"]) & bit)
 
 
 def can_have_power(client, effect):
@@ -395,8 +390,7 @@ class SpellAmounts:
         """Only the numbered rows that `texts` show, the rows of the effects, and their curves."""
         shown = {int(number) for text in texts for number in re.findall(r"\$#(\d+)", text)}
         rows = "".join(f"{number}\t{row}\n" for row, number in self.rows.items() if number in shown)
-        effects = sorted(self.effect_rows.items())
-        rows += "".join(f"{spell}.{effect}\t{row}\n" for (spell, effect), row in effects)
+        rows += effect_text(self.effect_rows)
         (output / f"{self.client}-amounts.tsv").write_text(rows)
         used = set(re.findall(r"(?:curve|multiplier)=(\S+)", rows))
         names = [name for name in sorted(self.curves) if name in used or name.split(".")[0] in used]
@@ -410,6 +404,10 @@ class SpellAmounts:
             minimum, maximum, last_level = cast_times(scaling)
             if maximum and last_level > 1 and minimum != maximum:
                 yield f"{spell}\t\tcast={minimum},{maximum},{last_level}\n"
+
+
+def effect_text(effect_rows):
+    return "".join(f"{spell}.{effect}\t{row}\n" for (spell, effect), row in sorted(effect_rows.items()))
 
 
 def row_text(kind, fields):
@@ -434,8 +432,3 @@ def numbered_unknowns(header):
 def curve_text(values):
     texts = (values.get(level) for level in range(max(values) + 1))
     return " ".join("-" if text is None else f"{float(text):.9g}" for text in texts)
-
-
-def single(value):
-    """The nearest 32-bit float."""
-    return struct.unpack("f", struct.pack("f", value))[0]

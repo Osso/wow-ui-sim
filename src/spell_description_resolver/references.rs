@@ -38,6 +38,8 @@ enum Name {
     Nothing,
     /// The client has the name, but the token fails.
     Fails,
+    /// A value that the simulator does not have (LATER); the token stays.
+    Missing,
 }
 
 const NAMES: [(&str, Name); 24] = [
@@ -56,7 +58,7 @@ const NAMES: [(&str, Name); 24] = [
     ("classspec", Name::ClassSpec),
     ("versadmg", Name::VersatilityDamage),
     // LATER: the simulator has no value for the damage reduction.
-    ("versadmgred", Name::Fails),
+    ("versadmgred", Name::Missing),
     ("currency", Name::Currency),
     ("adataelem", Name::Zero),
     ("cdataelem", Name::Zero),
@@ -90,6 +92,11 @@ fn of_client(name: &str, kind: Name) -> Option<Name> {
     .then_some(kind)
 }
 
+/// Whether `name...` behind `$@`, a token without a text here, has none in the client too.
+pub(super) fn fails_in_client(text: &str) -> bool {
+    !matches!(name_at_start(text), Some((Name::Missing, _)))
+}
+
 /// The text of `@name...`, the part behind a `$`, and its length. None: it stays as it is.
 pub(super) fn read(reader: &Reader, spell_id: u32, token: &str) -> Option<(String, usize)> {
     let text = token.strip_prefix('@')?;
@@ -98,7 +105,7 @@ pub(super) fn read(reader: &Reader, spell_id: u32, token: &str) -> Option<(Strin
     let (id, digits) = parse_number_prefix(behind);
     let id = id.unwrap_or(0);
     let (text, length) = match name {
-        Name::Fails => return None,
+        Name::Fails | Name::Missing => return None,
         Name::Switch => switch(reader, spell_id, behind),
         Name::RankSwitch => choose(reader, spell_id, reader.rank.into(), behind),
         Name::ExpandKey => normal_text(reader, spell_id, behind)?,
@@ -156,7 +163,8 @@ fn player_text(reader: &Reader, name: Name) -> String {
 }
 
 /// The text of another spell, with the amounts of that spell. VERIFIED: the direct reference to the current spell is
-/// empty. `$@spelldesc` has no aura, and `$@spellaura` the aura of the other spell.
+/// empty. `$@spelldesc` has no aura, and `$@spellaura` the aura of the other spell. VERIFIED (answer 383, d): a failure
+/// in the other text is not one of this text.
 fn target_text(reader: &Reader, current: u32, target: u32, rank: u32, is_aura: bool) -> String {
     if target == current || reader.depth >= MAX_DEPTH {
         return String::new();
@@ -165,6 +173,7 @@ fn target_text(reader: &Reader, current: u32, target: u32, rank: u32, is_aura: b
         depth: reader.depth + 1,
         rank,
         aura: is_aura.then(|| aura_of(reader, target)).flatten(),
+        failures: None,
         ..*reader
     };
     let text = if is_aura {

@@ -4,14 +4,19 @@ use crate::lua_api::state::SimState;
 #[cfg(feature = "client-mists")]
 use crate::spell_description_resolver::{resolve_spell_description, resolve_tooltip_description};
 
-/// The limits of the first amount in the generated text of the spell.
-fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
+/// The row that the text of the spell names.
+fn row_of_text(spell_id: u32) -> AmountKey {
     let text = spell_description(spell_id).expect("text");
     let (_, marker) = text.split_once('#').expect("marker");
     let digits = marker.split(|letter: char| !letter.is_ascii_digit()).next();
     let number = digits.and_then(|digits| digits.parse().ok()).expect("row");
+    AmountKey::Number(number)
+}
+
+/// The limits of the first amount in the generated text of the spell.
+fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
     let player = SimState::default().player;
-    limits_of(AmountKey::Number(number), 's', levels, &player)
+    limits_of(row_of_text(spell_id), 's', levels, &player)
 }
 
 fn limits_of(key: AmountKey, letter: char, levels: Levels, player: &PlayerState) -> (f32, f32) {
@@ -280,7 +285,7 @@ mod forever {
     /// Answer 360, e10: Flash of Light (19750) stops at level 25. 0.429 of the spell power 100 is 42.9.
     #[test]
     fn the_bonus_of_a_low_rank_gets_smaller() {
-        let key = AmountKey::Effect(19750, 1);
+        let key = row_of_text(19750);
         let mut unit = SimState::default().player;
         unit.stats.intellect = 100.0;
         for (level, bonus) in [(25, 42.9), (37, 42.9), (40, 36.465), (55, 4.29), (60, 4.29)] {

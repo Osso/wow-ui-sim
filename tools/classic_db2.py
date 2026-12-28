@@ -15,6 +15,7 @@ import urllib.request
 from pathlib import Path
 
 from spell_conditions import last_branches
+from spell_durations import SpellDurations
 
 # The Anniversary client is 1.15.9 and reads the Era files.
 BUILDS = {
@@ -167,15 +168,6 @@ def number(value):
     return str(int(value)) if value == int(value) else str(value)
 
 
-def duration_text(milliseconds):
-    seconds = milliseconds / 1000
-    if seconds >= 3600:
-        return f"{number(seconds / 3600)} hr"
-    if seconds >= 60:
-        return f"{number(seconds / 60)} min"
-    return f"{number(seconds)} sec"
-
-
 def cache_argument(description):
     """The cache folder, the only argument of a generator."""
     parser = argparse.ArgumentParser(
@@ -183,6 +175,15 @@ def cache_argument(description):
     )
     parser.add_argument("cache", help="folder of the DB2 tables")
     return parser.parse_args().cache
+
+
+# A value in `${...}`, and the characters behind it that have no effect.
+IGNORED = re.compile(r"(\$(?:[*/]\d+;)?\d*(?:[huniHUNI](?=[1-9])|[A-Za-z]+\d*(?=[~$<])))[^ ,()\[\]^*/%+\-#]+")
+
+
+def own_rows(tables, table):
+    """The rows for no special difficulty, by spell."""
+    return {int(row["SpellID"]): row for row in tables.rows(table) if row["DifficultyID"] == "0"}
 
 
 def effect_counts(rows):
@@ -201,7 +202,8 @@ class SpellText:
 
     # After an index any text can follow, `$s1d6`; without one a letter makes another name, `$sp`.
     # The index of an amount can have two digits. UNKNOWN: a 0 after the other letters, so `$a0` stays.
-    INDEX = r"(?:((?<=[smoSMO])\d{1,2}|[1-9])|(?![A-Za-z0]))"
+    # VERIFIED (answer 394, 5): `$h`, `$u`, `$n` and `$i` have no index, so a digit behind them stays.
+    INDEX = r"(?:((?<=[smoSMO])\d{1,2}|(?<![huniHUNI])[1-9])|(?<=[huniHUNI])(?![A-Za-z])|(?![A-Za-z0]))"
     TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])" + INDEX)
 
     EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
@@ -210,7 +212,6 @@ class SpellText:
 
     def __init__(self, tables):
         self.spells = tables.by_id("Spell")
-        self.durations = tables.by_id("SpellDuration")
         self.radii = tables.by_id("SpellRadius")
         self.effects = {
             (int(row["SpellID"]), int(row["EffectIndex"])): row
@@ -218,8 +219,15 @@ class SpellText:
             if row["DifficultyID"] == "0"
         }
         self.effect_counts = effect_counts(tables.rows("SpellEffect"))
-        self.misc = {int(r["SpellID"]): r for r in tables.rows("SpellMisc") if r["DifficultyID"] == "0"}
-        self.options = {int(r["SpellID"]): r for r in tables.rows("SpellAuraOptions")}
+        self.misc = own_rows(tables, "SpellMisc")
+        self.durations = SpellDurations(tables, self.misc)
+        options = own_rows(tables, "SpellAuraOptions")
+        # The rows, the column, and the value of the client for a spell without a row (VERIFIED, answer 394, 5).
+        self.counts = {
+            "h": (options, "ProcChance", 101),
+            "n": (options, "ProcCharges", 0),
+            "u": (options, "CumulativeAura", 0),
+        }
 
     def amount_place(self, spell, index):
         """The place, from 0, of the effect of `$s1`. VERIFIED on Retail, PTR, Mists and Forever (clean
@@ -251,10 +259,10 @@ class SpellText:
         die = float(effect["EffectDieSides"])
         return (base + min(die, 1), base + die)
 
-    def duration(self, spell):
-        misc = self.misc.get(spell)
-        row = self.durations.get(int(misc["DurationIndex"])) if misc else None
-        return float(row["Duration"]) if row else None
+    def count(self, spell, code):
+        """The number of `$h`, `$n`, `$u` or `$i`. A stored 0 stays 0."""
+        rows, column, unset = self.counts[code]
+        return int(rows[spell][column]) if spell in rows else unset
 
     def value(self, spell, code, index):
         """One token value as (number for arithmetic, display text)."""
@@ -266,15 +274,14 @@ class SpellText:
             text = number(low) if low == high or code == "m" else f"{number(low)} to {number(high)}"
             return (abs(low), text)
         if code == "d":
-            duration = self.duration(spell)
-            return None if duration is None else (duration / 1000, duration_text(duration))
-        if code in "hnux":
-            options = self.options.get(spell)
+            if spell not in self.spells:
+                return None
+            return self.durations.milliseconds(spell) / 1000, self.durations.text(spell)
+        if code in self.counts:
+            return self._plain(float(self.count(spell, code))) if spell in self.spells else None
+        if code == "x":
             effect = self.effects.get((spell, index))
-            column = {"h": "ProcChance", "n": "ProcCharges", "u": "CumulativeAura"}
-            if code == "x":
-                return self._plain(float(effect["EffectChainTargets"])) if effect else None
-            return self._plain(float(options[column[code]])) if options else None
+            return self._plain(float(effect["EffectChainTargets"])) if effect else None
         return self.effect_value(spell, code, index)
 
     def effect_value(self, spell, code, index):
@@ -290,11 +297,10 @@ class SpellText:
             radius = self.radii.get(int(effect["EffectRadiusIndex_0"]))
             return self._plain(float(radius["Radius"])) if radius else None
         if code == "o":
-            duration = self.duration(spell)
             points = self.points(spell, index)
-            if not period or duration is None or points is None:
+            if not period or points is None:
                 return None
-            return self._plain(points[0] * duration / 1000 / period)
+            return self._plain(points[0] * max(self.durations.milliseconds(spell), 0) / 1000 / period)
         return None
 
     @staticmethod
@@ -317,8 +323,14 @@ class SpellText:
             text = number(value)
         return str(value) if numeric else text
 
+    def with_numbers(self, spell, body):
+        """The body of a `${...}`. VERIFIED (answer 397): the characters behind a name have no effect, up to the end of
+        the part, as in `${$u1+1}`, `${$w1~}` and `${$m2$*2}`."""
+        body = IGNORED.sub(r"\1", body)
+        return self.TOKEN.sub(lambda m: self.token(spell, m, True), body)
+
     def expression(self, spell, match):
-        body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match.group(1))
+        body = self.with_numbers(spell, match.group(1))
         try:
             return number(arithmetic(body))
         except (ValueError, SyntaxError, KeyError, ZeroDivisionError):

@@ -24,13 +24,14 @@ import math
 import re
 from pathlib import Path
 
-from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number
+from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows
 from gen_item_use import CLIENTS, effect_build
 from spell_amounts import CLIENTS as LEVEL_CLIENTS
-from raw_spell_texts import raw_texts, replaced_texts
-from spell_amounts import EXTRA_TICK, PASSIVE, POWER_COEFFICIENTS, SpellAmounts, has, single
+from raw_spell_texts import client_names, raw_texts, replaced_texts, unread_texts
+from spell_amounts import EXTRA_TICK, POWER_COEFFICIENTS, SpellAmounts, effect_text, row_text
 from spell_areas import SpellAreas
-from spell_conditions import MARK, Variables, branch_end, last_branches, mark_conditions, variants
+from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
+from spell_durations import has, single
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -53,9 +54,14 @@ NUMBERS = set("mosrxhnbuviq")
 # Stands for a number that only the simulator has.
 LATER_NUMBER = None
 RADII = {"a", "A", "rad", "RAD"}
-# A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period or a radius.
-RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|[taAfF](?![A-Za-z]))(\d{0,2})")
-RAW_DURATION = re.compile(r"\$(\d*)[dD](?![A-Za-z0])")
+# A token of a raw text that needs the row of an effect: an amount, an amount of an aura, a period, a radius or a number
+# of targets.
+RAW_AMOUNT = re.compile(r"\$(\d*)(signw|rad|RAD|[smSMwW]|o(?!w)|O(?!W)|[taAfFx](?![A-Za-z]))(\d{0,2})")
+# `$h`, `$n`, `$u` and `$i`: a value of the spell, without an effect index.
+RAW_COUNT = re.compile(r"\$(?:[*/]\d+;)?(\d*)([hnuiHNUI])(?![A-Za-z])")
+RAW_DURATION = re.compile(r"\$(?:[*/]\d+;)?(\d*)[dD](?![A-Za-z0])")
+# VERIFIED (answer 394, 5): `$h.1` has one decimal.
+DECIMALS = re.compile(r"\.(\d)")
 AURA_AMOUNT = re.compile(r"\$(\d*)w(?=\d|\b)")
 # A token of another spell, `$12s1` or `$/10;12s1`.
 OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
@@ -70,16 +76,17 @@ POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|RAP|AP|ap|S
 # A function in `${...}`, in a text of the client with a `$` and also in upper case.
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
 CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
-# INFERRED from the strings SPELL_DURATION_UNTIL_CANCELLED of each client: `$d` of a spell without an end.
-UNTIL_CANCELLED = {client: "until canceled" for client in LEVEL_CLIENTS} | {"mists": "until cancelled"}
 # The names behind `$@` whose text depends on the player or is a mark: `references.rs` writes it (answer 376).
 NAME = r"\$@(?:(?:spell(?:name|icon|tooltip)|[ac]dataelem)\d+|lootspec|class(?:spec)?|auracaster|versadmg(?!red)|switch(?=<))"
+# VERIFIED (answers 376, 383): another name fails in the client, and its text stays.
+UNKNOWN_NAME = rf"\$@(?!{'|'.join(client_names())})"
+FAILED = re.compile(rf"{UNKNOWN_NAME}|{UNDEFINED}")
 # VERIFIED (answer 376): a text below this number of other texts is empty.
 MAX_DEPTH = 50
 # The start of a condition that the resolver tests: see spell_conditions.py.
 TESTED = r"\$#\?[\w&|!()<>=.,]+"
 MARKED = re.compile(
-    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|{NAME}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
+    rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
     rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{TESTED})+\}}(?:\.\d)?"
 )
 LATER = re.compile(rf"{LEVEL_AMOUNT}|{POWER}")
@@ -94,13 +101,14 @@ RAW_PARTS = (
 
 
 class NamedDurations(Tables):
-    """The PTR export has no column names for SpellDuration. Its first column is Duration."""
+    """The PTR export has no column names for SpellDuration. The order is INFERRED from the rows of Retail; column 2 is
+    always 0."""
 
     def rows(self, table):
         rows = super().rows(table)
         if table == "SpellDuration" and "Duration" not in rows[0]:
             for row in rows:
-                row["Duration"] = row[list(row)[1]]
+                _, row["Duration"], _, row["MaxDuration"], row["DurationPerResource"] = list(row.values())
         return rows
 
 
@@ -108,7 +116,7 @@ class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)(rad|RAD|[smoatdhnuxbqeirfSDMAOTUF])" + SpellText.INDEX
+        r"\$(?:([*/])(\d+);)?(\d*)(rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNI])" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spell(desc|aura)(\d+)")
     # VERIFIED (answer 366, f): the client ignores the spell in `$104316lWild Imp:Wild Imps;`.
@@ -125,13 +133,9 @@ class EffectText(SpellText):
         has_levels = tables.client in LEVEL_CLIENTS
         self.level_amounts = SpellAmounts(self, tables, is_exact) if has_levels else None
         self.has_conditions = has_levels
+        self.counts["i"] = (own_rows(tables, "SpellTargetRestrictions"), "MaxTargets", 0)
         if has_levels:
             self.variables = Variables(tables)
-            self.targets = {
-                int(row["SpellID"]): row
-                for row in tables.rows("SpellTargetRestrictions")
-                if row["DifficultyID"] == "0"
-            }
             self.ranges = tables.by_id("SpellRange")
 
     def exact_points(self, spell, index):
@@ -164,20 +168,20 @@ class EffectText(SpellText):
         """VERIFIED (answer 323): the limits of `$o` are the rounded limits of `$s` by the ticks. The
         ticks are not whole, and all steps are in 32 bits. 25 ticks of 2.8 are 75 (spell 371546)."""
         points = self.points(spell, index)
-        if points is None or self.level_amounts is None and self.duration(spell) is None:
+        if points is None:
             return None
         ticks = self.ticks(spell, index)
         return tuple(single(ticks * single(limit)) for limit in points)
 
     def ticks(self, spell, index):
-        """VERIFIED on Forever, INFERRED on Retail, PTR and Mists (answer 355, 3a): an attribute adds one."""
-        if self.level_amounts is None:
-            return single(self.duration(spell) / self.period(spell, index))
-        misc, duration, period = self.misc.get(spell), self.duration(spell), self.period(spell, index)
+        """The duration is the one of `$d` (VERIFIED, answer 397). VERIFIED on Forever, INFERRED on Retail, PTR and
+        Mists (answer 355, 3a): an attribute adds one."""
+        duration, period = self.durations.milliseconds(spell), self.period(spell, index)
         # VERIFIED (answer 371, b): no duration, a passive spell or a negative period have no tick.
-        if has(misc, PASSIVE) or not duration or min(duration, period) <= 0:
+        if min(duration, period) <= 0:
             return 0.0
-        return single(duration / period + has(misc, EXTRA_TICK))
+        is_longer = self.level_amounts is not None and has(self.misc.get(spell), EXTRA_TICK)
+        return single(duration / period + is_longer)
 
     def ticks_text(self, spell, index):
         """`row_text` leaves a "0" out."""
@@ -185,23 +189,17 @@ class EffectText(SpellText):
         return f"{ticks:.9g}" if ticks else "0.0"
 
     def value(self, spell, code, index):
-        if code in "ir":
-            return self.target_value(spell, code)
-        found = super().value(spell, code, index)
-        if code == "d" and found is not None and self.duration(spell) <= 0:
-            self.doubts.add("no duration")
-        return found
+        if code == "r":
+            return self.largest_range(spell)
+        return super().value(spell, code, index)
 
-    def target_value(self, spell, code):
-        """`$i` is the largest number of targets and `$r` the largest range."""
-        if self.level_amounts is None:
+    def largest_range(self, spell):
+        """`$r`"""
+        misc = self.misc.get(spell)
+        if self.level_amounts is None or misc is None:
             return None
-        if code == "i":
-            row, column = self.targets.get(spell), "MaxTargets"
-        else:
-            misc = self.misc.get(spell)
-            row, column = self.ranges.get(int(misc["RangeIndex"])) if misc else None, "RangeMax_0"
-        return self._plain(float(row[column])) if row and float(row[column]) else None
+        row = self.ranges.get(int(misc["RangeIndex"]))
+        return self._plain(float(row["RangeMax_0"])) if row and float(row["RangeMax_0"]) else None
 
     def radius(self, spell, code, index):
         """The number of `$a`, `$A`, `$rad` or `$RAD`, or none for a spell without data. VERIFIED (answer
@@ -248,9 +246,6 @@ class EffectText(SpellText):
         if code in RADII and self.level_amounts:
             radius = self.radius(int(other or spell), code, index)
             return match[0] if radius is None else str(radius if numeric else int(radius))
-        if code in "dD" and self.level_amounts and self.has_no_end(int(other or spell)):
-            # VERIFIED (answer 366, b).
-            return "0" if numeric else UNTIL_CANCELLED[self.tables.client]
         if code in "fF" and self.level_amounts:
             chain = self.chain_amplitude(int(other or spell), index)
             return str(chain) if numeric else f"{chain:.{1 if code == 'f' else 0}f}"
@@ -276,7 +271,7 @@ class EffectText(SpellText):
 
     def has_no_end(self, spell):
         """A duration of -1, of 0 or none."""
-        return (self.duration(spell) or 0) <= 0
+        return self.durations.milliseconds(spell) <= 0
 
     def chain_amplitude(self, spell, index):
         """VERIFIED (answer 366, a): the chain amplitude of the effect, 1 without the effect."""
@@ -297,33 +292,77 @@ class EffectText(SpellText):
             self.doubts.add(str(error))
             return None
 
-    def keep_raw_amounts(self, texts):
-        """The rows for the effects that `texts` name. An effect without a known amount has no row. The row
-        for effect 0 has the mark of a spell that the client does not have."""
-        letters = collections.defaultdict(set)
+    def named_spell_rows(self, texts):
+        """The rows for effect 0 of the spells that `texts` name: the client does not have the spell, or its duration
+        in seconds and its counts."""
+        rows = {}
+        counts = collections.defaultdict(dict)
         for spell, text in texts:
             for _, other in OTHER_SPELL.findall(text):
                 if int(other) not in self.spells:
-                    self.level_amounts.effect_rows[(int(other), 0)] = "missing\t"
+                    rows[(int(other), 0)] = "missing\t"
             text = self.with_known_spells(text)
             for other in RAW_DURATION.findall(text):
-                if self.has_no_end(int(other or spell)):
-                    self.level_amounts.effect_rows[(int(other or spell), 0)] = "endless\t"
-            for other, code, index in RAW_AMOUNT.findall(text):
                 source = int(other or spell)
-                place = int(index or 1) - 1 if code == "t" else self.amount_place(source, index)
-                letters[(source, place)].add(code)
-        for (spell, index), codes in letters.items():
+                if source in self.spells:
+                    rows[(source, 0)] = self.duration_row(source)
+            for other, code in RAW_COUNT.findall(text):
+                source = int(other or spell)
+                if source in self.spells:
+                    counts[(source, 0)][code.lower()] = self.count(source, code.lower())
+        for place, fields in counts.items():
+            shown = " ".join(f"{code}={value}" for code, value in sorted(fields.items()))
+            rows[place] = " ".join([rows.get(place, "counts\t"), shown]).replace("\t ", "\t")
+        return rows
+
+    def duration_row(self, spell):
+        """VERIFIED (answer 394, 6): a duration of -1 is -0.001 in `${...}`, and none is 0."""
+        milliseconds = self.durations.milliseconds(spell)
+        if milliseconds == 0:
+            return "endless\t"
+        return f"{'lasts' if milliseconds > 0 else 'endless'}\td={milliseconds / 1000:.9g}"
+
+    def keep_raw_amounts(self, texts):
+        """The rows for the effects that `texts` name. An effect without a known amount has no row."""
+        self.level_amounts.effect_rows.update(self.named_spell_rows(texts))
+        for (spell, index), codes in self.named_effects(texts).items():
             with contextlib.suppress(LookupError):
                 self.keep_raw_amount(spell, index, codes)
 
-    def keep_raw_amount(self, spell, index, codes):
+    def effect_field_rows(self, texts):
+        """As `keep_raw_amounts`, for a client without a table of amounts."""
+        rows = {}
+        for (spell, index), codes in self.named_effects(texts).items():
+            with contextlib.suppress(LookupError):
+                if fields := self.effect_fields(spell, index, codes):
+                    rows[(spell, index + 1)] = row_text("fields", fields)
+        return rows
+
+    def named_effects(self, texts):
+        """`{(spell, place of the effect): letters}`"""
+        letters = collections.defaultdict(set)
+        for spell, text in texts:
+            text = self.with_known_spells(text)
+            for other, code, index in RAW_AMOUNT.findall(text):
+                source = int(other or spell)
+                place = int(index or 1) - 1 if code in "tx" else self.amount_place(source, index)
+                letters[(source, place)].add(code)
+        return letters
+
+    def effect_fields(self, spell, index, codes):
         """The fields of the row that are not for an amount have the name of their token."""
         added = {code: str(self.radius(spell, code, index + 1)) for code in sorted(codes & RADII)}
         for code in codes & {"f", "F"}:
             added[code] = f"{self.chain_amplitude(spell, index + 1):.9g}"
         if "t" in codes:
             added["t"] = f"{self.period(spell, index) / 1000:g}"
+        if "x" in codes and (spell, index) in self.effects:
+            # `row_text` leaves a "0" out.
+            added["x"] = f"{float(self.effects[(spell, index)]['EffectChainTargets']):.1f}"
+        return added
+
+    def keep_raw_amount(self, spell, index, codes):
+        added = self.effect_fields(spell, index, codes)
         if self.has_no_amount(spell, index):
             self.level_amounts.keep_effect(spell, index, None, added | {"ticks": 1 if codes & {"o", "O"} else None})
         elif (points := self.points(spell, index)) is not None:
@@ -362,21 +401,33 @@ class EffectText(SpellText):
 
     def other_text(self, current, spell, is_aura):
         """`$@spelldesc12` or `$@spellaura12`. VERIFIED (answer 376): nothing for the current spell or for one that the
-        client does not have. An item has no aura, so `$w` is the amount of the effect (INFERRED)."""
+        client does not have. An item has no aura, so `$w` is the amount of the effect (INFERRED). A failure in the
+        other text is not one of this text (VERIFIED, answer 383), so the reference to such a text stays for the
+        resolver. It has no aura texts of items, so a text with such an aura is left out."""
         if spell == current or self.depth > MAX_DEPTH or spell not in self.spells:
             return ""
-        if not is_aura:
-            return self.description(spell)
-        text = AURA_AMOUNT.sub(r"$\1s", self.spells[spell]["AuraDescription_lang"])
-        return self.resolve(spell, text)
+        if is_aura:
+            text = self.resolve(spell, AURA_AMOUNT.sub(r"$\1s", self.spells[spell]["AuraDescription_lang"]))
+        else:
+            text = self.description(spell)
+        return f"$@spell{'aura' if is_aura else 'desc'}{spell}" if FAILED.search(text) else text
 
     def description(self, spell):
         """VERIFIED (answer 378, c): the breaks and the spaces of the text stay, also at its ends."""
         return self.resolve(spell, self.spells[spell]["Description_lang"]) if spell in self.spells else ""
 
+    def failing_spells(self):
+        """The spells whose own text has a token that fails in the client. Their number is small, and Lua sees the
+        failure (answer 383)."""
+        for spell, row in self.spells.items():
+            text = row["Description_lang"] or ""
+            if re.search(UNKNOWN_NAME, text) or self.variables.has_undefined(spell, text):
+                yield spell
+
     def with_known_spells(self, text):
         """VERIFIED (answer 366, b): a token with a spell that the client does not have is of the current spell."""
-        return OTHER_SPELL.sub(lambda m: m[0] if int(m[2]) in self.spells else f"${m[1]}", text)
+        known = lambda m: m[0] if not m[3] or int(m[3]) in self.spells else f"${m[2]}"
+        return re.sub(rf"({UNDEFINED})|{OTHER_SPELL.pattern}", known, text)
 
     def read(self, spell, text, last):
         """`text` with its values, from the left to the right, and the last number, for the next `$l`.
@@ -393,6 +444,8 @@ class EffectText(SpellText):
         """The value of the part at `start`, the last number behind it, and the place of its end."""
         if text.startswith(MARK, start):
             return self.read_branches(spell, text, start, last)
+        if found := re.compile(UNDEFINED).match(text, start):
+            return found[0], last, found.end()
         if found := self.EXPRESSION.match(text, start):
             value = self.expression(spell, found)
             return value, last if value == found[0] else printed_number(value), found.end()
@@ -402,6 +455,8 @@ class EffectText(SpellText):
             value = self.token(spell, found, False)
             if value != found[0] and found[4].lower() in NUMBERS:
                 last = token_number(found[4], self.token(spell, found, True))
+            if found[4] in "hH" and (decimals := DECIMALS.match(text, found.end())):
+                return f"{float(value):.{decimals[1]}f}", last, decimals.end()
             return value, last, found.end()
         return "$", last, start + 1
 
@@ -431,7 +486,7 @@ class EffectText(SpellText):
         """VERIFIED (answers 317, 319): in 32 bits. Below 1000 `${...}.2` has two decimals and
         `${...}` is a whole number; from 1000 the fraction is cut."""
         body = CLIENT_FUNCTION.sub(lambda m: m[1].lower(), match[1])
-        body = self.TOKEN.sub(lambda m: self.token(spell, m, True), body)
+        body = self.with_numbers(spell, body)
         if LATER.search(body) or MARK in body:
             if not is_arithmetic(body):
                 self.doubts.add("${expression}")
@@ -578,23 +633,28 @@ def write_client(client, cache):
     left_out = collections.Counter()
     text = EffectText(tables)
     if text.level_amounts:
-        spells.update(replaced_texts(tables))
+        spells.update(replaced_texts(tables), text.failing_spells(), unread_texts())
     texts = list(spell_rows(text, spells, left_out))
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
     write_rows(OUTPUT / f"{client}-learn.tsv", learned)
+    # With a weapon in the slot such a spell has its raw text.
+    generated = {spell for spell, _, shown in texts if not WEAPON_TOKEN.search(shown)}
+    raw = list(raw_texts(tables, generated))
     if text.level_amounts:
-        # With a weapon in the slot such a spell has its raw text.
-        generated = {spell for spell, _, shown in texts if not WEAPON_TOKEN.search(shown)}
-        text.keep_raw_amounts(raw_texts(tables, generated))
+        text.keep_raw_amounts(raw)
         text.level_amounts.write(OUTPUT, [row[2] for row in texts])
+        effect_rows = text.level_amounts.effect_rows
+    else:
+        effect_rows = text.named_spell_rows(raw) | text.effect_field_rows(raw)
+        (OUTPUT / f"{client}-amounts.tsv").write_text(effect_text(effect_rows))
     print(client, tables.build, len(texts), "spells,", len(learned), "items", dict(left_out))
     return {
         "build": tables.build,
         "source": "https://wago.tools/db2",
         "spells": len(texts),
         "learn items": len(learned),
-        "effects of raw texts": len(text.level_amounts.effect_rows) if text.level_amounts else 0,
+        "effects of raw texts": len(effect_rows),
         "spells left out": dict(left_out.most_common()),
         "sha256": dict(sorted(tables.used.items())),
         "game tables": text.level_amounts.sources if text.level_amounts else {},

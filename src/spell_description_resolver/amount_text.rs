@@ -192,7 +192,7 @@ pub(crate) fn filled(name: &str, values: &[&str]) -> String {
         .fold(template, |text, value| text.replacen("%s", value, 1))
 }
 
-fn client_string(name: &str) -> &'static str {
+pub(super) fn client_string(name: &str) -> &'static str {
     get_global_string(name).unwrap_or_else(|| panic!("the client has no string {name}"))
 }
 

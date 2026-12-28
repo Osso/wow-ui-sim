@@ -24,11 +24,18 @@ RUST_TEXT = r'(?:r(?P<hashes>#*)"(?P<raw>.*?)"(?P=hashes)|"(?P<text>(?:[^"\\]|\\
 SHARED_ENTRY = re.compile(r"\(\s*(\d+),\s*" + RUST_TEXT, re.S)
 # `133 => "text"`, also with `Some(`, `return` or `{` before the text.
 MATCH_ARM = re.compile(r"\b(\d+)(?:u32)?\s*=>[\s{]*(?:return\s+)?(?:Some\(\s*)?" + RUST_TEXT, re.S)
+# `465u32 => DEVOTION_DESCRIPTION`, and the constant.
+CONST_ARM = re.compile(r"\b(\d+)(?:u32)?\s*=>\s*([A-Z_]+)\b")
+CONST_TEXT = re.compile(r"const ([A-Z_]+): &str = " + RUST_TEXT, re.S)
+# A name behind `$@` that a client has.
+CLIENT_NAME = re.compile(r'\("(\w+)", Name::')
 # The variables `$<name>` of a spell in the resolver.
 VARIABLES_ARM = re.compile(r"\b(\d+) => &\[(.*?)\]", re.S)
 VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
-# The values that come from the rows of a spell: amounts, periods, radii, chain amplitudes, durations.
-AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:[smoSMO]|[taAdfF](?![A-Za-z]))\d*|<\w+>)")
+# The values that come from the rows of a spell: amounts, periods, radii, chain amplitudes, durations, counts.
+AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:[smoSMO]|[taAdfFxhnuiHNUI](?![A-Za-z]))\d*|<\w+>)")
+# The variables without a value in the resolver: `$<name>`, and the letters and names of the other ones.
+UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|proc|ctrmax|sw)")
 # The text of another spell.
 OTHER_TEXT = re.compile(r"\$@spell(desc|aura)(\d+)")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
@@ -47,6 +54,17 @@ def entries(path, pattern):
     return [(int(match[1]), rust_text(match)) for match in pattern.finditer(source)]
 
 
+def constant_entries(path):
+    source = (ROOT / path).read_text()
+    texts = {match[1]: rust_text(match) for match in CONST_TEXT.finditer(source)}
+    return [(int(spell), texts[name]) for spell, name in CONST_ARM.findall(source) if name in texts]
+
+
+def client_names():
+    source = (ROOT / "src/spell_description_resolver/references.rs").read_text()
+    return sorted(set(CLIENT_NAME.findall(source)))
+
+
 def variables():
     source = (ROOT / RESOLVER).read_text()
     yield from ((int(match[1]), match[2]) for match in VARIABLES_ARM.finditer(source))
@@ -57,6 +75,7 @@ def variables():
 def forever_texts(tables):
     for path in FOREVER:
         yield from entries(path, MATCH_ARM)
+        yield from constant_entries(path)
     rows = tables.by_id("Spell")
     for spell in map(int, (ROOT / FOREVER_CACHE_IDS).read_text().split()):
         yield spell, rows[spell]["Description_lang"]
@@ -81,6 +100,15 @@ def replaced_texts(tables):
             AMOUNT.findall(own) != AMOUNT.findall(text)
             or any(kind == "aura" or int(other) not in shared for kind, other in others)
         ):
+            yield spell
+
+
+def unread_texts():
+    """The spells of the shared Retail extract with a variable that the resolver cannot read. The resolver has the
+    variables of some spells."""
+    defined = {spell for spell, _ in variables()}
+    for spell, text in entries(SHARED, SHARED_ENTRY):
+        if spell not in defined and UNREAD.search(text):
             yield spell
 
 
