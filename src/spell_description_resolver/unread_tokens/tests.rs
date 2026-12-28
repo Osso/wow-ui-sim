@@ -28,9 +28,11 @@ const MISSPELLED: u32 = 66109;
 const GAPS: usize = match ACTIVE {
     ClientProfile::Retail => 144,
     ClientProfile::Ptr => 144,
-    ClientProfile::WowForever => 43,
-    ClientProfile::Mists => 1,
-    _ => 0,
+    ClientProfile::WowForever => 42,
+    ClientProfile::Mists
+    | ClientProfile::Wrath
+    | ClientProfile::Era
+    | ClientProfile::Anniversary => 0,
 };
 
 /// The text, whether it fails in the client, and whether it has a gap.
