@@ -4,7 +4,8 @@ use crate::lua_api::frame::methods::button_anchor_hierarchy::{
 };
 use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
 use crate::lua_api::frame::methods::widgets::texture::{
-    AtlasLayout, apply_atlas_to_frame, atlas_slot_tex_coords, resolve_texture_value,
+    AtlasLayout, apply_atlas_to_frame, asset_atlas, atlas_slot_tex_coords, resolve_texture_value,
+    store_texture_file,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, val_to_string,
@@ -58,7 +59,7 @@ pub(super) fn assign_texture_payload(
         _ => return Ok(()),
     };
     if let Some(name) = name.as_deref()
-        && let Some(lookup) = crate::atlas::get_render_atlas_info(name)
+        && let Some(lookup) = asset_atlas(name)
     {
         let coords = atlas_slot_tex_coords(lookup.info);
         let layout = AtlasLayout::default();
@@ -71,14 +72,7 @@ pub(super) fn assign_texture_payload(
         Some(name) => (Some(name), None),
         None => resolve_texture_value(state, texture_value).unwrap_or_default(),
     };
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(child) = sim.widgets.get_mut_visual(child_id) {
-        child.texture = path;
-        child.texture_file_data_id = file_data_id;
-        child.atlas = None;
-        child.atlas_tex_coords = None;
-        child.color_texture = None;
-    }
+    store_texture_file(&mut *borrow_state_mut(state)?, child_id, path, file_data_id);
     Ok(())
 }
 

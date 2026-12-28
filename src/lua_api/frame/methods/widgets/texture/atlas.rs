@@ -181,7 +181,22 @@ fn replace_name(current: &mut Option<String>, new: Option<&str>) -> bool {
     changed
 }
 
+/// The simulator stores the tiling of an atlas entry in the tile flags of the texture, and the
+/// client only in the wrap modes (clean-room answer 450, point 6). It ends with the atlas; the
+/// flags of `SetHorizTile` and `SetVertTile` stay on an axis that the entry does not tile.
+pub(super) fn drop_atlas_tiling(frame: &mut crate::widget::Frame) {
+    let atlas = frame
+        .atlas
+        .as_deref()
+        .and_then(crate::atlas::get_render_atlas_info);
+    if let Some(atlas) = atlas {
+        frame.horiz_tile &= !atlas.info.tiles_horizontally;
+        frame.vert_tile &= !atlas.info.tiles_vertically;
+    }
+}
+
 fn clear_texture_source(frame: &mut crate::widget::Frame) {
+    drop_atlas_tiling(frame);
     frame.texture_source_dimensions = None;
     frame.atlas_tex_coords = None;
 }
@@ -484,6 +499,31 @@ fn check_texture_assignment(
     Ok(texture_source_resolves(path, file_data_id, &sim))
 }
 
+/// The file step of `SetTexture` without wrap modes and a filter, for the setters of a button slot
+/// and a thumb.
+pub(in crate::lua_api::frame::methods) fn store_texture_file(
+    sim: &mut crate::lua_api::state::SimState,
+    id: u64,
+    path: Option<String>,
+    file_data_id: Option<i64>,
+) {
+    let assignment = TextureAssignment {
+        path,
+        file_data_id,
+        secret: false,
+        wrap_modes: Default::default(),
+        texture_filter: TextureFilter::default(),
+    };
+    store_texture(sim, id, assignment);
+}
+
+/// The atlas that an asset string names. The atlas table has an entry with an empty name.
+pub(in crate::lua_api::frame::methods) fn asset_atlas(
+    name: &str,
+) -> Option<crate::atlas::AtlasLookup> {
+    crate::atlas::get_render_atlas_info(name).filter(|_| !name.trim().is_empty())
+}
+
 fn store_texture(
     sim: &mut crate::lua_api::state::SimState,
     id: u64,
@@ -520,6 +560,7 @@ fn assign_texture(
     frame.wrap_modes = assignment.wrap_modes;
     frame.texture_filter = assignment.texture_filter;
     frame.color_texture = None;
+    drop_atlas_tiling(frame);
     frame.atlas = None;
     frame.atlas_tex_coords = None;
     changed

@@ -619,3 +619,58 @@ fn every_button_slot_takes_an_atlas_name_and_nil() {
         )
         .unwrap();
 }
+
+/// A file has the tiling, the wrap modes and the file size of its own, not of the image before it.
+#[test]
+fn a_file_on_a_slot_or_a_thumb_leaves_no_state_of_the_old_image() {
+    let env = WowLuaEnv::new().unwrap();
+    let addon = tempfile::tempdir().unwrap();
+    std::fs::create_dir(addon.path().join("SlotAddon")).unwrap();
+    for size in [8, 16] {
+        image::RgbaImage::from_pixel(size, size, image::Rgba([255; 4]))
+            .save(addon.path().join(format!("SlotAddon/file{size}.tga")))
+            .unwrap();
+    }
+    env.state().borrow_mut().addon_base_paths = vec![addon.path().to_path_buf()];
+    env.exec(
+        r#"
+        FileStepButton, FileStepSlider = CreateFrame("Button"), CreateFrame("Slider")
+        FileStepButton:SetNormalTexture(FileStepButton:CreateTexture("FileStepSlot"))
+        FileStepSlider:SetThumbTexture(FileStepSlider:CreateTexture("FileStepThumb"))
+        CreateFrame("Frame"):CreateTexture("FileStepTexture")
+    "#,
+    )
+    .unwrap();
+    for (name, set) in [
+        ("FileStepTexture", "FileStepTexture:SetTexture"),
+        ("FileStepSlot", "FileStepButton:SetNormalTexture"),
+        ("FileStepThumb", "FileStepSlider:SetThumbTexture"),
+    ] {
+        let file = |size: u32| format!(r#"{set}("Interface\\AddOns\\SlotAddon\\file{size}")"#);
+        env.exec(&format!(
+            r#"{name}:SetAtlas("!minimal-scrollbar-track-middle") {}"#,
+            file(8)
+        ))
+        .unwrap();
+        let source = |env: &WowLuaEnv| {
+            let state = env.state().borrow();
+            let id = state.widgets.get_id_by_name(name).unwrap();
+            let texture = state.widgets.get(id).unwrap();
+            let tiles = [texture.horiz_tile, texture.vert_tile];
+            (tiles, texture.wrap_modes, texture.texture_source_dimensions)
+        };
+        assert_eq!(
+            source(&env),
+            ([false; 2], Default::default(), None),
+            "{name}"
+        );
+
+        env.exec(&format!(
+            "{name}:SetTextureSliceMargins(2, 2, 2, 2) {name}:SetHorizTile(true) {}",
+            file(16)
+        ))
+        .unwrap();
+        let sliced = ([true, false], Default::default(), Some((16, 16)));
+        assert_eq!(source(&env), sliced, "{name}: SetHorizTile stays");
+    }
+}

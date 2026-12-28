@@ -3,7 +3,8 @@
 use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
 use crate::lua_api::frame::methods::widgets::texture::{
-    AtlasLayout, apply_atlas_to_frame, atlas_slot_tex_coords,
+    AtlasLayout, apply_atlas_to_frame, asset_atlas, atlas_slot_tex_coords, resolve_texture_value,
+    store_texture_file,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, sync_child_to_rilua,
@@ -135,7 +136,7 @@ pub(super) fn apply_texture_path_to_button(
     }
     if let Val::Str(_) = texture_val
         && let Some(name) = val_to_string(state, texture_val)
-        && crate::atlas::get_render_atlas_info(&name).is_some()
+        && asset_atlas(&name).is_some()
     {
         return apply_atlas_setter(state, button_id, parent_key, &name, set_button_field);
     }
@@ -355,16 +356,11 @@ fn reshow_highlight_texture(sim: &mut crate::lua_api::SimState, button_id: u64, 
 }
 
 fn resolve_texture_path_value(state: &LuaState, texture_val: Val) -> ResolvedTexturePath {
-    ResolvedTexturePath {
-        path: match texture_val {
-            Val::Str(_) => val_to_string(state, texture_val),
-            _ => None,
-        },
-        file_data_id: match texture_val {
-            Val::Num(id) => Some(id as i64),
-            _ => None,
-        },
-    }
+    let (path, file_data_id) = match texture_val {
+        Val::Str(_) => (val_to_string(state, texture_val), None),
+        _ => resolve_texture_value(state, texture_val).unwrap_or_default(),
+    };
+    ResolvedTexturePath { path, file_data_id }
 }
 
 fn apply_texture_path_to_widgets(
@@ -380,14 +376,8 @@ fn apply_texture_path_to_widgets(
 
     let tex_id =
         super::super::methods_helpers::get_or_create_button_texture(sim, button_id, parent_key);
-    if let Some(tex) = sim.widgets.get_mut_visual(tex_id) {
-        // The coordinates relative to the picture stay (answer 453, part C).
-        tex.texture = texture.path;
-        tex.texture_file_data_id = texture.file_data_id;
-        tex.atlas = None;
-        tex.atlas_tex_coords = None;
-        tex.color_texture = None;
-    }
+    // The coordinates relative to the picture stay (answer 453, part C).
+    store_texture_file(sim, tex_id, texture.path, texture.file_data_id);
     let should_show = button_texture_should_show(&sim, button_id, parent_key);
     sim.widgets.set_visible(tex_id, should_show);
     tex_id
