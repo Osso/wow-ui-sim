@@ -3,6 +3,10 @@
 //! Stores compiled Lua 5.1 bytecode on disk, keyed by content hash. Warm
 //! startup can then skip reparsing and recompiling loader chunks entirely.
 //!
+//! Memory holds only an index of the pack. A hit reads its entry from the pack
+//! file that this process opened, which stays readable when another process
+//! replaces the pack. Entries that this process stored stay in memory.
+//!
 //! Pack headers validate both the locked Rilua compiler revision and the
 //! simulator's slot/whitelist ABI. Compiler updates invalidate persisted code
 //! automatically, including corrections that leave the bytecode format unchanged.
@@ -12,8 +16,9 @@ use crate::lua_api::hot_literals::WHITELIST_VERSION;
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::ffi::OsStr;
+use std::fs::File;
 use std::hash::{Hash, Hasher};
-use std::io::{Read, Write};
+use std::io::{BufReader, BufWriter, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -25,6 +30,7 @@ const RILUA_COMPILER_REVISION: &str = env!("WOW_SIM_RILUA_COMPILER_REVISION");
 const PACK_VERSION_END: usize = PACK_MAGIC.len() + 4;
 const PACK_HEADER_LEN: usize = PACK_VERSION_END + RILUA_COMPILER_REVISION.len();
 const PACK_ENTRY_HEADER_LEN: usize = 8 + 4;
+const PACK_READ_BUFFER_LEN: usize = 256 * 1024;
 const MAX_PACK_SIZE: u64 = 768 * 1024 * 1024;
 static NEXT_TEMP_PACK_ID: AtomicU64 = AtomicU64::new(1);
 static BYTECODE_CACHE_MODE: AtomicU8 = AtomicU8::new(CacheMode::WRITABLE);
@@ -82,7 +88,7 @@ pub(crate) fn release_prefork_parent_memory() -> Result<usize, String> {
 }
 
 fn seal_parent_bypass_state(state: &mut CacheState) -> Result<usize, String> {
-    if state.initialized || !state.values.is_empty() || !state.index.is_empty() {
+    if state.initialized || state.holds_entries() {
         return Err(
             "release prefork bytecode cache memory: parent bypass started after cache use"
                 .to_string(),
@@ -101,25 +107,54 @@ fn release_loaded_pack_memory(state: &mut CacheState) -> Result<usize, String> {
     if !state.pack_exists {
         return Err("release prefork bytecode cache memory: pack is not loaded".to_string());
     }
-    if state.values.is_empty() {
+    if !state.holds_entries() {
         return Err(
             "release prefork bytecode cache memory: in-memory pack was already released"
                 .to_string(),
         );
     }
 
-    let released_bytes = state.values.len();
-    state.values = Vec::new();
-    state.index = HashMap::new();
+    let released_bytes = state.memory_len();
+    *state = CacheState {
+        initialized: true,
+        pack_exists: true,
+        ..CacheState::default()
+    };
     Ok(released_bytes)
 }
+
+/// Place of the bytecode of one entry in a pack file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct EntryLocation {
+    offset: u64,
+    len: u32,
+}
+
+type EntryIndex = HashMap<u64, EntryLocation>;
 
 #[derive(Default)]
 struct CacheState {
     initialized: bool,
     pack_exists: bool,
-    values: Vec<u8>,
-    index: HashMap<u64, (usize, usize)>,
+    /// The pack as this process found it. `index` belongs to this open file,
+    /// not to the path, which another process can replace.
+    pack: Option<File>,
+    index: EntryIndex,
+    /// Entries that this process stored.
+    stored: HashMap<u64, Box<[u8]>>,
+    read_buffer: Vec<u8>,
+}
+
+impl CacheState {
+    fn holds_entries(&self) -> bool {
+        self.pack.is_some() || !self.stored.is_empty()
+    }
+
+    fn memory_len(&self) -> usize {
+        let stored: usize = self.stored.values().map(|bytes| bytes.len()).sum();
+        let index = self.index.len() * size_of::<(u64, EntryLocation)>();
+        index + stored + self.read_buffer.capacity()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -189,7 +224,7 @@ fn pack_path() -> Option<PathBuf> {
 
 /// Load cached bytecode and pass it to a callback.
 ///
-/// Exact-key hits borrow directly from a compiler-validated pack.
+/// Only exact keys of a compiler-validated pack hit.
 pub fn with_cached_bytecode<R>(hash: u64, callback: impl FnOnce(&[u8]) -> R) -> Option<R> {
     let mode = CacheMode::current();
     if !mode.allows_reads() {
@@ -199,7 +234,7 @@ pub fn with_cached_bytecode<R>(hash: u64, callback: impl FnOnce(&[u8]) -> R) -> 
     let mut state = cache_state().lock().ok()?;
     let path = pack_path();
     ensure_loaded(&mut state, mode, path.as_deref());
-    with_cached_bytecode_from_state(&state, hash, callback)
+    with_cached_bytecode_from_state(&mut state, hash, callback)
 }
 
 /// Save compiled bytecode to cache.
@@ -255,108 +290,129 @@ fn load_pack_from_path_with_max(
 
 fn load_pack_unlocked(
     state: &mut CacheState,
-    pack: &Path,
+    path: &Path,
     max_pack_size: u64,
     mode: CacheMode,
 ) -> bool {
-    let Some((file, bytes)) = read_pack_within_limit(pack, max_pack_size, mode) else {
+    let Ok((pack, pack_len)) = open_pack(path) else {
         return false;
     };
-    let original_len = bytes.len();
-    let Some(valid_len) = load_pack_bytes(state, bytes) else {
-        // Unknown format, slot ABI, or compiler revision: never replay its chunks.
-        // Remove it so the next write starts a clean file.
-        drop(file);
-        if mode.allows_writes() {
-            let _ = std::fs::remove_file(pack);
+    let index = if pack_len > max_pack_size {
+        Ok(None)
+    } else {
+        index_pack(&pack, pack_len)
+    };
+    match index {
+        Ok(Some(index)) => {
+            if index.valid_len < pack_len && mode.allows_writes() {
+                let _ = truncate_pack(path, index.valid_len);
+            }
+            state.pack = Some(pack);
+            state.index = index.entries;
+            return true;
         }
-        return false;
-    };
-
-    if valid_len < original_len && mode.allows_writes() {
-        drop(file);
-        let _ = truncate_pack(pack, valid_len);
+        Ok(None) => remove_unusable_pack(pack, path, mode),
+        Err(_) => {}
     }
-
-    true
+    false
 }
 
-fn read_pack_within_limit(
-    pack: &Path,
-    max_pack_size: u64,
-    mode: CacheMode,
-) -> Option<(std::fs::File, Vec<u8>)> {
-    let mut file = std::fs::File::open(pack).ok()?;
-    if file.metadata().ok()?.len() > max_pack_size {
-        remove_rejected_pack(file, pack, mode);
-        return None;
-    }
-
-    let mut bytes = Vec::new();
-    Read::by_ref(&mut file)
-        .take(max_pack_size.saturating_add(1))
-        .read_to_end(&mut bytes)
-        .ok()?;
-    if bytes.len() as u64 > max_pack_size {
-        remove_rejected_pack(file, pack, mode);
-        return None;
-    }
-    Some((file, bytes))
-}
-
-fn remove_rejected_pack(file: std::fs::File, pack: &Path, mode: CacheMode) {
-    drop(file);
+/// A pack that is too large, or has another format, slot ABI or compiler
+/// revision, is never replayed. The next write starts a clean file.
+fn remove_unusable_pack(pack: File, path: &Path, mode: CacheMode) {
+    drop(pack);
     if mode.allows_writes() {
-        let _ = std::fs::remove_file(pack);
+        let _ = std::fs::remove_file(path);
     }
+}
+
+fn open_pack(pack: &Path) -> std::io::Result<(File, u64)> {
+    let file = File::open(pack)?;
+    let len = file.metadata()?.len();
+    Ok((file, len))
+}
+
+struct PackIndex {
+    entries: EntryIndex,
+    /// End of the last complete entry.
+    valid_len: u64,
+}
+
+/// Find the entries of a pack without keeping their bytes. `None`: the header
+/// is not the one of this program.
+fn index_pack(pack: impl Read + Seek, pack_len: u64) -> std::io::Result<Option<PackIndex>> {
+    if pack_len < PACK_HEADER_LEN as u64 {
+        return Ok(None);
+    }
+    let mut reader = BufReader::with_capacity(PACK_READ_BUFFER_LEN, pack);
+    let mut header = [0; PACK_HEADER_LEN];
+    reader.read_exact(&mut header)?;
+    if header.as_slice() != empty_pack() {
+        return Ok(None);
+    }
+    index_entries(&mut reader, pack_len).map(Some)
+}
+
+fn index_entries(
+    reader: &mut BufReader<impl Read + Seek>,
+    pack_len: u64,
+) -> std::io::Result<PackIndex> {
+    let mut entries = EntryIndex::new();
+    let mut valid_len = PACK_HEADER_LEN as u64;
+    while valid_len + PACK_ENTRY_HEADER_LEN as u64 <= pack_len {
+        let (hash, len) = read_entry_header(reader)?;
+        let offset = valid_len + PACK_ENTRY_HEADER_LEN as u64;
+        let end = offset + u64::from(len);
+        if end > pack_len {
+            break;
+        }
+        entries.insert(hash, EntryLocation { offset, len });
+        reader.seek_relative(i64::from(len))?;
+        valid_len = end;
+    }
+    Ok(PackIndex { entries, valid_len })
+}
+
+fn read_entry_header(reader: &mut impl Read) -> std::io::Result<(u64, u32)> {
+    let mut hash = [0; 8];
+    let mut len = [0; 4];
+    reader.read_exact(&mut hash)?;
+    reader.read_exact(&mut len)?;
+    Ok((u64::from_le_bytes(hash), u32::from_le_bytes(len)))
+}
+
+/// Fill `buffer` from `offset` without use of the file position, which forked
+/// processes share.
+#[cfg(unix)]
+fn read_exact_at(file: &File, buffer: &mut [u8], offset: u64) -> std::io::Result<()> {
+    std::os::unix::fs::FileExt::read_exact_at(file, buffer, offset)
+}
+
+#[cfg(windows)]
+fn read_exact_at(file: &File, mut buffer: &mut [u8], mut offset: u64) -> std::io::Result<()> {
+    while !buffer.is_empty() {
+        let read = std::os::windows::fs::FileExt::seek_read(file, buffer, offset)?;
+        if read == 0 {
+            return Err(std::io::ErrorKind::UnexpectedEof.into());
+        }
+        buffer = &mut buffer[read..];
+        offset += read as u64;
+    }
+    Ok(())
 }
 
 fn with_cached_bytecode_from_state<R>(
-    state: &CacheState,
+    state: &mut CacheState,
     hash: u64,
     callback: impl FnOnce(&[u8]) -> R,
 ) -> Option<R> {
-    let (offset, len) = state.index.get(&hash).copied()?;
-    Some(callback(&state.values[offset..offset + len]))
-}
-
-fn load_pack_bytes(state: &mut CacheState, mut bytes: Vec<u8>) -> Option<usize> {
-    if bytes.len() < PACK_HEADER_LEN || &bytes[..PACK_MAGIC.len()] != PACK_MAGIC {
-        return None;
+    if let Some(bytecode) = state.stored.get(&hash) {
+        return Some(callback(bytecode));
     }
-    let version_bytes: [u8; 4] = bytes[PACK_MAGIC.len()..PACK_VERSION_END]
-        .try_into()
-        .expect("pack whitelist ABI is four bytes");
-    let compiler_revision = &bytes[PACK_VERSION_END..PACK_HEADER_LEN];
-    if u32::from_le_bytes(version_bytes) != WHITELIST_VERSION
-        || compiler_revision != RILUA_COMPILER_REVISION.as_bytes()
-    {
-        return None;
-    }
-
-    let mut index = HashMap::new();
-
-    let mut pos = PACK_HEADER_LEN;
-    while pos + PACK_ENTRY_HEADER_LEN <= bytes.len() {
-        let entry_start = pos;
-        let hash = u64::from_le_bytes(bytes[pos..pos + 8].try_into().unwrap());
-        pos += 8;
-        let len = u32::from_le_bytes(bytes[pos..pos + 4].try_into().unwrap()) as usize;
-        pos += 4;
-        if pos + len > bytes.len() {
-            bytes.truncate(entry_start);
-            state.values = bytes;
-            state.index = index;
-            return Some(entry_start);
-        }
-        index.insert(hash, (pos, len));
-        pos += len;
-    }
-
-    bytes.truncate(pos);
-    state.values = bytes;
-    state.index = index;
-    Some(pos)
+    let EntryLocation { offset, len } = *state.index.get(&hash)?;
+    state.read_buffer.resize(len as usize, 0);
+    read_exact_at(state.pack.as_ref()?, &mut state.read_buffer, offset).ok()?;
+    Some(callback(&state.read_buffer))
 }
 
 fn store_entry_at_path_with_max(
@@ -397,53 +453,84 @@ fn store_entry_unlocked(
         return reject_oversized_entry(state, path);
     }
 
-    let new_pack = single_entry_pack(hash, bytecode);
-    if !state.pack_exists {
-        return persist_replacement(state, path, new_pack);
-    }
-
-    let Some(projected_len) = read_projected_append_len(path, bytecode.len()) else {
-        return PutResult::Failed;
+    let written = if state.pack_exists {
+        append_or_rewrite_pack(path, max_pack_size, hash, bytecode)
+    } else {
+        atomic_write_pack(path, |file| {
+            file.write_all(&single_entry_pack(hash, bytecode))
+        })
     };
-    if projected_len <= max_pack_size {
-        return append_and_update_state(state, path, hash, bytecode);
+    if written.is_err() {
+        return PutResult::Failed;
     }
-
-    rewrite_full_pack_for_entry(state, path, max_pack_size, hash, bytecode, new_pack)
+    state.pack_exists = true;
+    state.stored.insert(hash, bytecode.into());
+    PutResult::Stored
 }
 
 fn reject_oversized_entry(state: &mut CacheState, path: &Path) -> PutResult {
-    let _ = rewrite_and_replace_state(state, path, empty_pack());
+    if atomic_write_pack(path, |file| file.write_all(&empty_pack())).is_ok() {
+        state.pack_exists = true;
+    }
     PutResult::Failed
 }
 
-fn rewrite_full_pack_for_entry(
-    state: &mut CacheState,
+fn append_or_rewrite_pack(
     path: &Path,
     max_pack_size: u64,
     hash: u64,
     bytecode: &[u8],
-    new_pack: Vec<u8>,
-) -> PutResult {
-    let compacted_len = compacted_pack_len_with_entry(state, hash, bytecode.len());
-    if compacted_len.is_some_and(|len| len <= max_pack_size) {
-        let compacted = compacted_pack_with_entry(state, hash, bytecode);
-        return persist_replacement(state, path, compacted);
+) -> std::io::Result<()> {
+    if read_projected_append_len(path, bytecode.len())? <= max_pack_size {
+        return append_pack_entry(path, hash, bytecode);
     }
-    persist_replacement(state, path, new_pack)
+    rewrite_full_pack_for_entry(path, max_pack_size, hash, bytecode)
 }
 
-fn cached_bytes_equal(state: &CacheState, hash: u64, bytecode: &[u8]) -> bool {
-    state
-        .index
-        .get(&hash)
-        .copied()
-        .is_some_and(|(offset, len)| state.values[offset..offset + len] == *bytecode)
+/// Keep one copy of each entry that is in the file now, which includes the
+/// entries of other processes. If they do not fit, keep only the new entry.
+fn rewrite_full_pack_for_entry(
+    path: &Path,
+    max_pack_size: u64,
+    hash: u64,
+    bytecode: &[u8],
+) -> std::io::Result<()> {
+    let (pack, pack_len) = open_pack(path)?;
+    let mut kept = index_pack(&pack, pack_len)?
+        .map(|index| index.entries)
+        .unwrap_or_default();
+    kept.remove(&hash);
+    if compacted_pack_len(&kept, bytecode.len()).is_none_or(|len| len > max_pack_size) {
+        kept.clear();
+    }
+    atomic_write_pack(path, |file| {
+        file.write_all(&empty_pack())?;
+        copy_entries(&pack, &kept, file)?;
+        write_pack_entry(file, hash, bytecode)
+    })
 }
 
-fn read_projected_append_len(path: &Path, bytecode_len: usize) -> Option<u64> {
-    let current_len = std::fs::metadata(path).ok()?.len();
-    current_len.checked_add(serialized_entry_len(bytecode_len)?)
+fn copy_entries(pack: &File, entries: &EntryIndex, out: &mut impl Write) -> std::io::Result<()> {
+    let mut entries: Vec<_> = entries.iter().collect();
+    entries.sort_unstable_by_key(|(_, location)| location.offset);
+    let mut bytecode = Vec::new();
+    for (hash, location) in entries {
+        bytecode.resize(location.len as usize, 0);
+        read_exact_at(pack, &mut bytecode, location.offset)?;
+        write_pack_entry(out, *hash, &bytecode)?;
+    }
+    Ok(())
+}
+
+fn cached_bytes_equal(state: &mut CacheState, hash: u64, bytecode: &[u8]) -> bool {
+    with_cached_bytecode_from_state(state, hash, |cached| cached == bytecode).unwrap_or(false)
+}
+
+fn read_projected_append_len(path: &Path, bytecode_len: usize) -> std::io::Result<u64> {
+    let current_len = std::fs::metadata(path)?.len();
+    serialized_entry_len(bytecode_len)
+        .and_then(|entry_len| current_len.checked_add(entry_len))
+        .ok_or_else(|| std::io::Error::other("bytecode cache pack length overflows"))
 }
 
 fn single_entry_pack_len(bytecode_len: usize) -> Option<u64> {
@@ -456,100 +543,22 @@ fn serialized_entry_len(bytecode_len: usize) -> Option<u64> {
         .checked_add(PACK_ENTRY_HEADER_LEN as u64)
 }
 
-fn compacted_pack_len_with_entry(
-    state: &CacheState,
-    hash: u64,
-    bytecode_len: usize,
-) -> Option<u64> {
-    state
-        .index
-        .iter()
-        .filter(|(existing_hash, _)| **existing_hash != hash)
-        .try_fold(
-            single_entry_pack_len(bytecode_len)?,
-            |total, (_, (_, len))| total.checked_add(serialized_entry_len(*len)?),
-        )
+fn compacted_pack_len(kept: &EntryIndex, bytecode_len: usize) -> Option<u64> {
+    kept.values()
+        .try_fold(single_entry_pack_len(bytecode_len)?, |total, location| {
+            total.checked_add(serialized_entry_len(location.len as usize)?)
+        })
 }
 
-fn append_and_update_state(
-    state: &mut CacheState,
-    path: &Path,
-    hash: u64,
-    bytecode: &[u8],
-) -> PutResult {
-    let Ok(mut file) = std::fs::OpenOptions::new().append(true).open(path) else {
-        return PutResult::Failed;
-    };
-    let Ok(original_len) = file.metadata().map(|metadata| metadata.len()) else {
-        return PutResult::Failed;
-    };
-    if write_pack_entry(&mut file, hash, bytecode).is_err() {
+fn append_pack_entry(path: &Path, hash: u64, bytecode: &[u8]) -> std::io::Result<()> {
+    let mut file = std::fs::OpenOptions::new().append(true).open(path)?;
+    let original_len = file.metadata()?.len();
+    let result = write_pack_entry(&mut file, hash, bytecode);
+    if result.is_err() {
         drop(file);
-        let _ = std::fs::OpenOptions::new()
-            .write(true)
-            .open(path)
-            .and_then(|file| file.set_len(original_len));
-        return PutResult::Failed;
+        let _ = truncate_pack(path, original_len);
     }
-
-    let offset = state.values.len();
-    state.values.extend_from_slice(bytecode);
-    state.index.insert(hash, (offset, bytecode.len()));
-    PutResult::Stored
-}
-
-fn persist_replacement(state: &mut CacheState, path: &Path, bytes: Vec<u8>) -> PutResult {
-    match rewrite_and_replace_state(state, path, bytes) {
-        Ok(()) => PutResult::Stored,
-        Err(_) => PutResult::Failed,
-    }
-}
-
-fn rewrite_and_replace_state(
-    state: &mut CacheState,
-    path: &Path,
-    bytes: Vec<u8>,
-) -> std::io::Result<()> {
-    atomic_write_pack(path, &bytes)?;
-    replace_state_with_pack(state, bytes);
-    Ok(())
-}
-
-fn replace_state_with_pack(state: &mut CacheState, bytes: Vec<u8>) {
-    let initialized = state.initialized;
-    let mut replacement = CacheState::default();
-    load_pack_bytes(&mut replacement, bytes).expect("new cache pack must be structurally valid");
-    replacement.initialized = initialized;
-    replacement.pack_exists = true;
-    *state = replacement;
-}
-
-fn compacted_pack_with_entry(state: &CacheState, hash: u64, bytecode: &[u8]) -> Vec<u8> {
-    let mut hashes: Vec<u64> = state
-        .index
-        .keys()
-        .copied()
-        .filter(|existing_hash| *existing_hash != hash)
-        .collect();
-    hashes.sort_unstable();
-
-    let mut bytes = empty_pack();
-    for existing_hash in hashes {
-        let (offset, len) = state.index[&existing_hash];
-        append_entry_bytes(
-            &mut bytes,
-            existing_hash,
-            &state.values[offset..offset + len],
-        );
-    }
-    append_entry_bytes(&mut bytes, hash, bytecode);
-    bytes
-}
-
-fn single_entry_pack(hash: u64, bytecode: &[u8]) -> Vec<u8> {
-    let mut bytes = empty_pack();
-    append_entry_bytes(&mut bytes, hash, bytecode);
-    bytes
+    result
 }
 
 fn empty_pack() -> Vec<u8> {
@@ -566,7 +575,10 @@ fn append_entry_bytes(bytes: &mut Vec<u8>, hash: u64, bytecode: &[u8]) {
     bytes.extend_from_slice(bytecode);
 }
 
-fn atomic_write_pack(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+fn atomic_write_pack(
+    path: &Path,
+    write: impl FnOnce(&mut BufWriter<File>) -> std::io::Result<()>,
+) -> std::io::Result<()> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     std::fs::create_dir_all(parent)?;
     let temp_id = NEXT_TEMP_PACK_ID.fetch_add(1, Ordering::Relaxed);
@@ -577,12 +589,9 @@ fn atomic_write_pack(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let temp_path = parent.join(format!(".{file_name}.tmp-{}-{temp_id}", std::process::id()));
 
     let result = (|| {
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temp_path)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
+        let mut file = BufWriter::new(File::create_new(&temp_path)?);
+        write(&mut file)?;
+        file.into_inner()?.sync_all()?;
         std::fs::rename(&temp_path, path)
     })();
     if result.is_err() {
@@ -591,15 +600,15 @@ fn atomic_write_pack(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     result
 }
 
-fn truncate_pack(path: &Path, len: usize) -> std::io::Result<()> {
+fn truncate_pack(path: &Path, len: u64) -> std::io::Result<()> {
     std::fs::OpenOptions::new()
         .write(true)
         .open(path)?
-        .set_len(len as u64)
+        .set_len(len)
 }
 
 // Lock a stable sibling, not the pack inode (compaction replaces that inode).
-fn lock_pack(path: &Path) -> std::io::Result<std::fs::File> {
+fn lock_pack(path: &Path) -> std::io::Result<File> {
     if path.is_dir() {
         return Err(std::io::Error::other("cache pack path is a directory"));
     }
@@ -614,7 +623,7 @@ fn lock_pack(path: &Path) -> std::io::Result<std::fs::File> {
     Ok(lock)
 }
 
-fn write_pack_entry(file: &mut std::fs::File, hash: u64, bytecode: &[u8]) -> std::io::Result<()> {
+fn write_pack_entry(file: &mut impl Write, hash: u64, bytecode: &[u8]) -> std::io::Result<()> {
     let mut entry = Vec::with_capacity(PACK_ENTRY_HEADER_LEN + bytecode.len());
     append_entry_bytes(&mut entry, hash, bytecode);
     file.write_all(&entry)
@@ -654,13 +663,25 @@ mod tests {
                 .sum::<usize>()) as u64
     }
 
-    fn assert_cached_bytes(state: &CacheState, hash: u64, expected: &[u8]) {
-        let (offset, len) = state
-            .index
-            .get(&hash)
-            .copied()
-            .expect("expected hash in cache index");
-        assert_eq!(&state.values[offset..offset + len], expected);
+    fn assert_cached_bytes(state: &mut CacheState, hash: u64, expected: &[u8]) {
+        let equal = with_cached_bytecode_from_state(state, hash, |bytes| bytes == expected);
+        assert_eq!(equal, Some(true), "cached bytes of {hash:x}");
+    }
+
+    fn index_bytes(bytes: &[u8]) -> Option<PackIndex> {
+        index_pack(std::io::Cursor::new(bytes), bytes.len() as u64).expect("read pack bytes")
+    }
+
+    /// The state of a process that starts with the pack at `path`.
+    fn open_state(path: &Path, mode: CacheMode) -> CacheState {
+        let mut state = CacheState::default();
+        ensure_loaded(&mut state, mode, Some(path));
+        assert!(state.pack_exists);
+        state
+    }
+
+    fn store(state: &mut CacheState, path: &Path, max: u64, hash: u64, bytes: &[u8]) -> PutResult {
+        store_entry_at_path_with_max(state, path, max, CacheMode::Writable, hash, bytes)
     }
 
     fn compile_cache_fixture(value: &str) -> Vec<u8> {
@@ -772,7 +793,7 @@ mod tests {
         let before = snapshot_file(&path);
         let mut reader = CacheState::default();
         assert!(load_pack_from_path(&mut reader, &path, CacheMode::ReadOnly));
-        assert_cached_bytes(&reader, hash, &bytecode);
+        assert_cached_bytes(&mut reader, hash, &bytecode);
         assert_eq!(
             replay_cache_fixture(&mut reader, hash).as_deref(),
             Some("same compiler warm hit")
@@ -795,83 +816,48 @@ mod tests {
     }
 
     #[test]
-    fn load_pack_bytes_accepts_current_version_header() {
-        let bytes = synth_pack_bytes(PACK_MAGIC, WHITELIST_VERSION, &[(SENTINEL_HASH, b"xyz")]);
-        let expected_len = bytes.len();
-        let payload_offset = PACK_HEADER_LEN + 8 + 4;
-        let mut state = CacheState::default();
-        assert_eq!(load_pack_bytes(&mut state, bytes), Some(expected_len));
-        assert_eq!(
-            state.index.get(&SENTINEL_HASH).copied(),
-            Some((payload_offset, 3))
+    fn index_pack_finds_payloads_and_keeps_no_bytes() {
+        let bytes = synth_pack_bytes(
+            PACK_MAGIC,
+            WHITELIST_VERSION,
+            &[(1, b"first"), (SENTINEL_HASH, b"xyz")],
         );
-        assert_eq!(&state.values[payload_offset..payload_offset + 3], b"xyz");
+        let index = index_bytes(&bytes).expect("current header");
+        assert_eq!(index.valid_len, bytes.len() as u64);
+        assert_eq!(index.entries.len(), 2);
+        let EntryLocation { offset, len } = index.entries[&SENTINEL_HASH];
+        let offset = offset as usize;
+        assert_eq!(&bytes[offset..offset + len as usize], b"xyz");
+
+        let (_dir, path) = temp_pack_path("index-memory");
+        std::fs::write(&path, single_entry_pack(1, &[7; 1 << 20])).unwrap();
+        let state = open_state(&path, CacheMode::ReadOnly);
+        assert!(state.memory_len() < 1024, "{}", state.memory_len());
     }
 
     #[test]
-    fn load_pack_bytes_indexes_payloads_in_place() {
-        let bytes = synth_pack_bytes(PACK_MAGIC, WHITELIST_VERSION, &[(SENTINEL_HASH, b"xyz")]);
-        let expected_len = bytes.len();
-        let payload_offset = PACK_HEADER_LEN + 8 + 4;
-        let mut state = CacheState::default();
-
-        assert_eq!(load_pack_bytes(&mut state, bytes), Some(expected_len));
-        assert_eq!(
-            state.index.get(&SENTINEL_HASH).copied(),
-            Some((payload_offset, 3))
-        );
-        assert_eq!(&state.values[payload_offset..payload_offset + 3], b"xyz");
-    }
-
-    #[test]
-    fn load_pack_bytes_rejects_mismatched_whitelist_version() {
+    fn index_pack_rejects_foreign_headers() {
         let stale_version = WHITELIST_VERSION.wrapping_add(1);
-        let bytes = synth_pack_bytes(PACK_MAGIC, stale_version, &[(1, b"z")]);
-        let mut state = CacheState::default();
-        assert_eq!(load_pack_bytes(&mut state, bytes), None);
-        assert!(state.index.is_empty());
-        assert!(state.values.is_empty());
+        let entries: &[(u64, &[u8])] = &[(1, b"z")];
+        assert!(index_bytes(&synth_pack_bytes(PACK_MAGIC, stale_version, entries)).is_none());
+        assert!(index_bytes(&synth_pack_bytes(b"WOWBC001", WHITELIST_VERSION, entries)).is_none());
+        assert!(index_bytes(&pack_header_bytes()[..PACK_HEADER_LEN - 1]).is_none());
     }
 
     #[test]
-    fn load_pack_bytes_rejects_legacy_wowbc001_magic() {
-        // Packs written before the version header must be discarded on
-        // load so they don't get re-interpreted against the new layout.
-        let legacy_magic = *b"WOWBC001";
-        let bytes = synth_pack_bytes(&legacy_magic, WHITELIST_VERSION, &[(1, b"z")]);
-        let mut state = CacheState::default();
-        assert_eq!(load_pack_bytes(&mut state, bytes), None);
-    }
-
-    #[test]
-    fn load_pack_bytes_rejects_truncated_header() {
-        // File shorter than magic + version — can't even check the
-        // version. Reject rather than crash on the slice try_into.
-        let mut bytes = Vec::new();
-        bytes.extend_from_slice(PACK_MAGIC);
-        bytes.extend_from_slice(&[0u8; 3]); // only 3 of 4 version bytes
-        let mut state = CacheState::default();
-        assert_eq!(load_pack_bytes(&mut state, bytes), None);
-    }
-
-    #[test]
-    fn load_pack_bytes_keeps_valid_prefix_before_torn_entry() {
+    fn index_pack_keeps_valid_prefix_before_torn_entry() {
         let mut bytes = synth_pack_bytes(PACK_MAGIC, WHITELIST_VERSION, &[(SENTINEL_HASH, b"xyz")]);
+        let complete_len = bytes.len() as u64;
         bytes.extend_from_slice(&2_u64.to_le_bytes());
         bytes.extend_from_slice(&16_u32.to_le_bytes());
         bytes.extend_from_slice(b"partial");
 
-        let mut state = CacheState::default();
+        let index = index_bytes(&bytes).expect("current header");
+        assert_eq!(index.valid_len, complete_len);
         assert_eq!(
-            load_pack_bytes(&mut state, bytes),
-            Some(PACK_HEADER_LEN + PACK_ENTRY_HEADER_LEN + 3)
+            index.entries.keys().copied().collect::<Vec<_>>(),
+            [SENTINEL_HASH]
         );
-        let payload_offset = PACK_HEADER_LEN + 8 + 4;
-        assert_eq!(
-            state.index.get(&SENTINEL_HASH).copied(),
-            Some((payload_offset, 3))
-        );
-        assert_eq!(&state.values[payload_offset..payload_offset + 3], b"xyz");
     }
 
     #[test]
@@ -890,8 +876,7 @@ mod tests {
             64,
             CacheMode::Writable
         ));
-        assert!(state.index.is_empty());
-        assert!(state.values.is_empty());
+        assert!(!state.holds_entries());
         assert!(!path.exists());
     }
 
@@ -911,9 +896,7 @@ mod tests {
         );
         let (_temp_dir, path) = temp_pack_path("bounded-compact");
         std::fs::write(&path, &bytes).expect("write stale pack");
-        let mut state = CacheState::default();
-        load_pack_bytes(&mut state, bytes).expect("load stale pack state");
-        state.pack_exists = true;
+        let mut state = open_state(&path, CacheMode::Writable);
 
         let max = serialized_pack_len(&[
             b"fresh-value".as_slice(),
@@ -933,9 +916,11 @@ mod tests {
         );
 
         assert_eq!(std::fs::metadata(&path).unwrap().len(), max);
-        assert_cached_bytes(&state, stale_hash, b"fresh-value");
-        assert_cached_bytes(&state, retained_hash, b"retained");
-        assert_cached_bytes(&state, new_hash, b"new");
+        for mut state in [state, open_state(&path, CacheMode::ReadOnly)] {
+            assert_cached_bytes(&mut state, stale_hash, b"fresh-value");
+            assert_cached_bytes(&mut state, retained_hash, b"retained");
+            assert_cached_bytes(&mut state, new_hash, b"new");
+        }
     }
 
     #[test]
@@ -947,9 +932,7 @@ mod tests {
         );
         let (_temp_dir, path) = temp_pack_path("bounded-rebuild");
         std::fs::write(&path, &bytes).expect("write existing pack");
-        let mut state = CacheState::default();
-        load_pack_bytes(&mut state, bytes).expect("load existing pack state");
-        state.pack_exists = true;
+        let mut state = open_state(&path, CacheMode::Writable);
 
         let max = serialized_pack_len(&[b"new-value".as_slice()]);
         assert_eq!(
@@ -965,8 +948,12 @@ mod tests {
         );
 
         assert_eq!(std::fs::metadata(&path).unwrap().len(), max);
-        assert_eq!(state.index.len(), 1);
-        assert_cached_bytes(&state, 3, b"new-value");
+        let mut reopened = open_state(&path, CacheMode::ReadOnly);
+        assert_eq!(reopened.index.len(), 1);
+        assert_cached_bytes(&mut reopened, 3, b"new-value");
+        // The process still reads the entries of the pack that it opened.
+        assert_cached_bytes(&mut state, 1, b"first-value");
+        assert_cached_bytes(&mut state, 3, b"new-value");
     }
 
     #[test]
@@ -974,9 +961,7 @@ mod tests {
         let bytes = synth_pack_bytes(PACK_MAGIC, WHITELIST_VERSION, &[(1, b"old")]);
         let (_temp_dir, path) = temp_pack_path("bounded-oversized-entry");
         std::fs::write(&path, &bytes).expect("write existing pack");
-        let mut state = CacheState::default();
-        load_pack_bytes(&mut state, bytes).expect("load existing pack state");
-        state.pack_exists = true;
+        let mut state = open_state(&path, CacheMode::Writable);
 
         let max = (PACK_HEADER_LEN + PACK_ENTRY_HEADER_LEN + b"oversized".len() - 1) as u64;
         assert_eq!(
@@ -992,31 +977,24 @@ mod tests {
         );
 
         assert_eq!(std::fs::read(&path).unwrap(), pack_header_bytes());
-        assert_eq!(state.values, pack_header_bytes());
-        assert!(state.index.is_empty());
+        assert!(state.stored.is_empty());
         assert!(state.pack_exists);
     }
 
     #[test]
     fn bounded_store_failed_append_leaves_in_memory_state_unchanged() {
-        let bytes = synth_pack_bytes(PACK_MAGIC, WHITELIST_VERSION, &[(1, b"old")]);
-        let dir = tempfile::tempdir().expect("temp directory");
-        let path = dir.path();
-        let mut state = CacheState::default();
-        load_pack_bytes(&mut state, bytes).expect("load existing pack state");
-        state.pack_exists = true;
-        let original_values = state.values.clone();
-        let original_index = state.index.clone();
-        let original_pack_exists = state.pack_exists;
+        let (dir, path) = temp_pack_path("failed-append");
+        std::fs::write(&path, single_entry_pack(1, b"old")).unwrap();
+        let mut state = open_state(&path, CacheMode::Writable);
 
         assert_eq!(
-            store_entry_at_path_with_max(&mut state, path, 1024, CacheMode::Writable, 2, b"new",),
+            store(&mut state, dir.path(), 1024, 2, b"new"),
             PutResult::Failed
         );
 
-        assert_eq!(state.values, original_values);
-        assert_eq!(state.index, original_index);
-        assert_eq!(state.pack_exists, original_pack_exists);
+        assert_cached_bytes(&mut state, 1, b"old");
+        assert!(state.stored.is_empty());
+        assert!(state.pack_exists);
     }
 
     #[test]
@@ -1039,9 +1017,79 @@ mod tests {
         ));
         for writer in 0..4 {
             for entry in 0..100 {
-                assert_cached_bytes(&reopened, writer * 100 + entry, &[writer as u8; 512]);
+                assert_cached_bytes(&mut reopened, writer * 100 + entry, &[writer as u8; 512]);
             }
         }
+    }
+
+    #[test]
+    fn rewrite_at_the_limit_keeps_entries_of_other_writers() {
+        let (_dir, path) = temp_pack_path("rewrite-other-writer");
+        std::fs::write(
+            &path,
+            synth_pack_bytes(
+                PACK_MAGIC,
+                WHITELIST_VERSION,
+                &[(1, b"start"), (1, b"start")],
+            ),
+        )
+        .unwrap();
+        let mut first = open_state(&path, CacheMode::Writable);
+        let mut second = open_state(&path, CacheMode::Writable);
+        assert_eq!(
+            store(&mut second, &path, 4096, 2, b"second"),
+            PutResult::Stored
+        );
+
+        let max = serialized_pack_len(&[b"start", b"second", b"first"]);
+        assert_eq!(
+            store(&mut first, &path, max, 3, b"first"),
+            PutResult::Stored
+        );
+
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), max);
+        let expected: [(u64, &[u8]); 3] = [(1, b"start"), (2, b"second"), (3, b"first")];
+        let mut reopened = open_state(&path, CacheMode::ReadOnly);
+        for (hash, bytes) in expected {
+            assert_cached_bytes(&mut reopened, hash, bytes);
+        }
+        // The writer whose pack was replaced reads its open file and its own entry.
+        assert_cached_bytes(&mut second, 1, b"start");
+        assert_cached_bytes(&mut second, 2, b"second");
+    }
+
+    #[test]
+    fn a_file_that_changes_at_each_start_does_not_grow_the_pack_without_limit() {
+        let (_dir, path) = temp_pack_path("changed-file");
+        std::fs::write(&path, empty_pack()).unwrap();
+        let max = 8 * 1024;
+        for version in 0..100_u8 {
+            let mut state = open_state(&path, CacheMode::Writable);
+            let hash = content_hash(&[version], "@changed.lua");
+            assert_eq!(
+                store(&mut state, &path, max, hash, &[version; 512]),
+                PutResult::Stored
+            );
+            assert!(std::fs::metadata(&path).unwrap().len() <= max);
+            let mut next = open_state(&path, CacheMode::ReadOnly);
+            assert_cached_bytes(&mut next, hash, &[version; 512]);
+        }
+    }
+
+    #[test]
+    fn release_drops_the_index_the_file_and_the_stored_entries() {
+        let (_dir, path) = temp_pack_path("release");
+        std::fs::write(&path, single_entry_pack(1, b"start")).unwrap();
+        let mut state = open_state(&path, CacheMode::Writable);
+        assert_eq!(
+            store(&mut state, &path, 4096, 2, b"stored"),
+            PutResult::Stored
+        );
+
+        assert!(release_loaded_pack_memory(&mut state).unwrap() > 0);
+        assert!(!state.holds_entries());
+        assert!(with_cached_bytecode_from_state(&mut state, 1, |_| ()).is_none());
+        assert!(release_loaded_pack_memory(&mut state).is_err());
     }
 
     fn append_cache_fixture(path: &Path, barrier: &std::sync::Barrier, writer: u64) {
@@ -1165,7 +1213,7 @@ mod tests {
             CacheMode::ReadOnly,
         ));
 
-        assert_cached_bytes(&state, 1, b"complete");
+        assert_cached_bytes(&mut state, 1, b"complete");
         assert_eq!(snapshot_file(&path), before);
     }
 
@@ -1233,9 +1281,7 @@ mod tests {
         std::fs::write(&existing_path, &existing_bytes).expect("write existing pack");
         let existing_before = snapshot_file(&existing_path);
         let existing_entries = directory_entry_names(existing_path.parent().unwrap());
-        let mut existing_state = CacheState::default();
-        load_pack_bytes(&mut existing_state, existing_bytes).expect("load existing pack state");
-        existing_state.pack_exists = true;
+        let mut existing_state = open_state(&existing_path, CacheMode::ReadOnly);
 
         assert_eq!(
             store_entry_at_path_with_max(
@@ -1253,8 +1299,8 @@ mod tests {
             directory_entry_names(existing_path.parent().unwrap()),
             existing_entries
         );
-        assert_cached_bytes(&existing_state, 1, b"old");
-        assert!(!existing_state.index.contains_key(&2));
+        assert_cached_bytes(&mut existing_state, 1, b"old");
+        assert!(existing_state.stored.is_empty());
     }
 
     #[test]
@@ -1318,23 +1364,5 @@ mod tests {
             PutResult::Unchanged
         );
         assert_eq!(snapshot_file(&path), before);
-    }
-
-    #[test]
-    fn with_cached_bytecode_borrows_current_hits() {
-        let mut state = CacheState::default();
-        state.values.extend_from_slice(b"current-bytecode");
-        state.index.insert(SENTINEL_HASH, (0, state.values.len()));
-        let pack_ptr = state.values.as_ptr();
-
-        let borrowed = with_cached_bytecode_from_state(&state, SENTINEL_HASH, |bytes| {
-            bytes.as_ptr() == pack_ptr
-        })
-        .expect("current cache hit should call callback");
-
-        assert!(
-            borrowed,
-            "current cache hits should pass a borrowed slice from the in-memory pack"
-        );
     }
 }

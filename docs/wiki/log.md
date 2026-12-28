@@ -1,3 +1,7 @@
+## [2026-12-28] fix | Bytecode pack without frame IDs, index in memory
+
+A Retail pack held 462 MiB of generated chunks that differed mostly in the frame ID. IDs and counter names are now chunk arguments, and a process keeps only the index of the pack ([investigation](investigations/bytecode-cache-growth.md), [spec](../specs/compiler-bytecode-cache.md)).
+
 ## [2026-12-27] fix | Tooltip center below textures and texts
 
 The black fill over a Lua-owned tooltip `NineSlice` is gone, and a toplevel tooltip keeps its background below its rows ([investigation](investigations/tooltip-double-shell.md)).
