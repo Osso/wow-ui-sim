@@ -5,15 +5,15 @@ VERIFIED (clean-room answer 30, Retail and Forever): `GetCallstackHeight` counts
 ## What it must do
 
 - [x] Report a greater value inside a nested Lua call than at the shallower call site.
-- [x] Give 1 in a top-level chunk, one more for each Lua function that is not a tail call, and one more for `pcall`.
-- [x] VERIFIED (answer 30): give 3 in an `OnShow` that a top-level chunk starts with `Show`, and 1 in an idle `OnEvent`. A script call adds no frame of its own.
-- [x] VERIFIED (answer 408, Retail, PTR, Forever and Mists; INFERRED on the other clients): call the error handler for a script error before the unwind, so that `debugstack` in the handler shows the failing function. A handler that fails is not called again.
-- [x] INFERRED: the handler runs under its own time limit, so that a script stopped by its limit is reported and an endless handler ends too. UNKNOWN: the native taint of the handler; here it is the taint of the script's caller.
-- [x] VERIFIED (answer 408, Retail, PTR, Forever and Mists): `xpcall(f, handler, ...)`, `securecall` and `securecallfunction` put one frame between the caller and `f`. `xpcall` passes all further arguments to `f`. Its handler runs before the unwind, 1 above a runtime error and 2 above `error()`, and gets its own errors until the call depth limit ends it. INFERRED: the error value is then `error in error handling`, also for a handler that is no function.
-- [x] VERIFIED (answer 408, Retail, PTR, Forever and Mists; INFERRED on Era and Anniversary): while the `seterrorhandler` function runs, `GetErrorCallstackHeight()` is the height of the innermost Lua function that is no main chunk, or 0 without one. A frame of the client is between the failing function and the handler, so the handler is 2 above a runtime error and 3 above `error()`. INFERRED: the same for a timer callback.
-- [x] VERIFIED (answer 408): a height that `SetErrorCallstackHeight` stored is neither replaced nor cleared by an error. Otherwise the value is `nil` before and after the handler, and in an `xpcall` handler. `Blizzard_SharedXMLBase/ErrorUtil.lua` stores it for its own reports.
-- [x] A stack overflow in a script reaches the error handler once, and the caller continues. The report of an error near the limit of 200 nested calls uses the 25 levels that the VM keeps for error handlers. INFERRED from Lua 5.1, which does not lower its call counter before the handler runs.
-- [x] The stock `Blizzard_ScriptErrors` handler reports the stack and the locals of the failing function, or of the selected frame.
+- [ ] Give 1 in a top-level chunk, one more for each Lua function that is not a tail call, and one more for `pcall`.
+- [ ] VERIFIED (answer 30): give 3 in an `OnShow` that a top-level chunk starts with `Show`, and 1 in an idle `OnEvent`. A script call adds no frame of its own.
+- [ ] VERIFIED (answer 408, Retail, PTR, Forever and Mists; INFERRED on the other clients): call the error handler for a script error before the unwind, so that `debugstack` in the handler shows the failing function. A handler that fails is not called again.
+- [ ] INFERRED: the handler runs under its own time limit, so that a script stopped by its limit is reported and an endless handler ends too. UNKNOWN: the native taint of the handler; here it is the taint of the script's caller.
+- [ ] VERIFIED (answer 408, Retail, PTR, Forever and Mists): `xpcall(f, handler, ...)`, `securecall` and `securecallfunction` put one frame between the caller and `f`. `xpcall` passes all further arguments to `f`. Its handler runs before the unwind, 1 above a runtime error and 2 above `error()`, and gets its own errors until the call depth limit ends it. INFERRED: the error value is then `error in error handling`, also for a handler that is no function.
+- [ ] VERIFIED (answer 408, Retail, PTR, Forever and Mists; INFERRED on Era and Anniversary): while the `seterrorhandler` function runs, `GetErrorCallstackHeight()` is the height of the innermost Lua function that is no main chunk, or 0 without one. A frame of the client is between the failing function and the handler, so the handler is 2 above a runtime error and 3 above `error()`. INFERRED: the same for a timer callback.
+- [ ] VERIFIED (answer 408): a height that `SetErrorCallstackHeight` stored is neither replaced nor cleared by an error. Otherwise the value is `nil` before and after the handler, and in an `xpcall` handler. `Blizzard_SharedXMLBase/ErrorUtil.lua` stores it for its own reports.
+- [ ] A stack overflow in a script reaches the error handler once, and the caller continues. The report of an error near the limit of 200 nested calls uses the 25 levels that the VM keeps for error handlers. INFERRED from Lua 5.1, which does not lower its call counter before the handler runs.
+- [ ] The stock `Blizzard_ScriptErrors` handler reports the stack and the locals of the failing function, or of the selected frame.
 
 ## How it works
 
@@ -35,7 +35,7 @@ VERIFIED (clean-room answer 30, Retail and Forever): `GetCallstackHeight` counts
 
 ## Known gaps (current cycle)
 
-- [x] VERIFIED (W16): `GetSourceLocation()` returns no values when the requested frame is absent. VERIFIED: a native caller gives `=[C]:-1`.
+- [ ] VERIFIED (W16): `GetSourceLocation()` returns no values when the requested frame is absent. VERIFIED: a native caller gives `=[C]:-1`.
 - [ ] The text at 200 nested calls is `stack overflow`, and the client has `C stack overflow` (VERIFIED, answer 408). The text comes from rilua (`vm/execute.rs`, `check_stack_overflow`).
 - [ ] At the 100th error, the client makes one more handler call with the text of `ERROR_SCRIPT_EXECUTION_HALT` and no height (VERIFIED, answer 408).
 
