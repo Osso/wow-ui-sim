@@ -766,7 +766,7 @@ fn normalize_edit_mode_selection_layers(
         frame.has_fixed_frame_strata = false;
         frame.frame_strata = parent_strata;
         frame.has_fixed_frame_level = false;
-        frame.frame_level = parent_level + frame.frame_level_offset.unwrap_or(1);
+        frame.frame_level = frame.level_under(parent_level);
     }
     crate::lua_api::frame::methods::methods_hierarchy::recalculate_strata_level_pub(
         &mut sim.widgets,
