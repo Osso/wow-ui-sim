@@ -922,12 +922,6 @@ impl WidgetRegistry {
         }
     }
 
-    /// Whether a parent's live child-key slot maps to this exact child id.
-    pub(crate) fn child_slot_maps_to(&self, parent_id: u64, key: &str, child_id: u64) -> bool {
-        self.get(parent_id)
-            .is_some_and(|parent| parent.children_keys.get(key).copied() == Some(child_id))
-    }
-
     pub fn drain_hit_grid_dirty(&mut self) -> FxHashSet<u64> {
         std::mem::take(&mut self.hit_grid_dirty_ids)
     }
