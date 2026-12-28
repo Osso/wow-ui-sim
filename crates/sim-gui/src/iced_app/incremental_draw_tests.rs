@@ -86,6 +86,33 @@ const REGION_STEPS: &[&str] = &[
     "BoundsBox:Hide(); BoundsChild:SetWidth(80); BoundsBox:ResizeToBoundsRect(); BoundsBox:Show()",
 ];
 
+/// Three textures that overlap in one layer of one frame, and a mask.
+const REGION_ORDER: &str = r#"
+    OrderOwner = CreateFrame("Frame", "OrderOwner", UIParent)
+    OrderOwner:SetSize(100, 100)
+    OrderOwner:SetPoint("CENTER")
+    local function fill(name, red, green, blue)
+        local texture = OrderOwner:CreateTexture(name, "ARTWORK")
+        texture:SetAllPoints()
+        texture:SetColorTexture(red, green, blue, 1)
+    end
+    fill("OrderLow", 1, 0, 0)
+    fill("OrderMiddle", 0, 1, 0)
+    fill("OrderHigh", 0, 0, 1)
+    OrderMask = OrderOwner:CreateMaskTexture()
+    OrderMask:SetAllPoints()
+    OrderMask:SetTexture("Interface\\Buttons\\WHITE8X8")
+"#;
+
+const REGION_ORDER_STEPS: &[&str] = &[
+    "OrderLow:Hide(); OrderLow:Show()",
+    "OrderOwner:Hide(); OrderOwner:Show()",
+    "OrderMiddle:SetDrawLayer('OVERLAY'); OrderMiddle:SetDrawLayer('ARTWORK')",
+    "OrderLow:SetParent(UIParent); OrderLow:SetParent(OrderOwner)",
+    "OrderHigh:AddMaskTexture(OrderMask)",
+    "OrderHigh:RemoveMaskTexture(OrderMask)",
+];
+
 const PANEL_STEPS: &[&str] = &[
     "ToggleCharacter('PaperDollFrame')",
     "GameMenuFrame:Show()",
@@ -212,6 +239,16 @@ fn incremental_draw_of_special_regions_equals_a_complete_draw() {
     let mut app = build_test_app(ScreenKind::Game);
     app.env.borrow().exec(REGIONS).expect("create the regions");
     assert_steps(&mut app, REGION_STEPS);
+}
+
+#[test]
+fn incremental_draw_of_a_new_region_order_equals_a_complete_draw() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(REGION_ORDER)
+        .expect("create the regions");
+    assert_steps(&mut app, REGION_ORDER_STEPS);
 }
 
 #[test]

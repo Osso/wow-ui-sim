@@ -33,5 +33,6 @@ Marks: VERIFIED and INFERRED are the marks of clean-room answer 438. CHOSEN is a
 ## Tests
 
 - `src/lua_api/state_render_order_tests.rs`: one test for each rule, and the lists against a full build.
+- `crates/sim-gui/src/iced_app/incremental_draw_tests.rs`: `incremental_draw_of_a_new_region_order_equals_a_complete_draw`.
 - `src/lua_api/state_render_tests.rs`: `show_visible_region_merges_into_the_cached_buckets`.
 - `tests/render_order.rs`: `set_texture_keeps_the_place_of_a_region_among_its_siblings`.
