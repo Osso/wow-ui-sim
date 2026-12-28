@@ -140,6 +140,57 @@ fn set_cvar_fires_cvar_update_after_storing_value() {
     assert_eq!(result, "CVAR_UPDATE:runtimeEventProbe:new:new");
 }
 
+/// Clean-room 413: the client compares the old and the new text. Retail, PTR, Forever and Mists.
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+#[test]
+fn a_write_of_the_same_text_sends_no_update() {
+    let updates: String = env()
+        .eval(
+            r#"
+            RegisterCVar("sameTextProbe", "1.0")
+            local seen = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("CVAR_UPDATE")
+            frame:SetScript("OnEvent", function(_, _, name, value)
+                seen[#seen + 1] = name .. "=" .. value
+            end)
+            for _, value in ipairs({ "1.0", "1", "1", "a", "A", "A" }) do
+                assert(C_CVar.SetCVar("sameTextProbe", value) == true, value)
+            end
+            return table.concat(seen, ",")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(updates, "sameTextProbe=1,sameTextProbe=a,sameTextProbe=A");
+}
+
+/// Clean-room 413: only the Mists function has the third argument.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_script_name_gets_an_update_for_the_same_text() {
+    let updates: String = env()
+        .eval(
+            r#"
+            RegisterCVar("scriptNameProbe", "0")
+            local seen = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("CVAR_UPDATE")
+            frame:SetScript("OnEvent", function(_, _, name, value)
+                seen[#seen + 1] = name .. "=" .. value
+            end)
+            C_CVar.SetCVar("scriptNameProbe", "1", "SCRIPT_NAME")
+            C_CVar.SetCVar("scriptNameProbe", "1", "SCRIPT_NAME")
+            return table.concat(seen, ",")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(updates, "scriptNameProbe=1,SCRIPT_NAME=1,SCRIPT_NAME=1");
+}
+
 /// Clean room 287 for the C_CVar functions of Retail and Mists. The Wrath client is UNKNOWN.
 #[cfg(not(feature = "client-wrath"))]
 #[test]

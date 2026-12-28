@@ -12,6 +12,7 @@
 //! display sliders were invisible to addon code. Now they're not.
 
 use crate::c_api::cvar_combat_policy::is_combat_protected_cvar;
+use crate::client_profile::ACTIVE;
 use crate::cvars::REFUSES_UNREGISTERED_CVARS;
 use crate::lua_api::frame::methods::text_attribute_event::refresh_text_after_display_change;
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
@@ -105,7 +106,35 @@ fn set_cvar(state: &mut LuaState) -> LuaResult<u32> {
     };
     let value = value_to_string(state, 2);
     let accepted = write_user_cvar(state, &name, &value)?;
+    if accepted {
+        dispatch_script_cvar(state, &value)?;
+    }
     Ok(push_write_result(state, accepted))
+}
+
+/// The third argument `scriptCVar` of the Mists function gets its own `CVAR_UPDATE`, also for the
+/// same value (clean-room 413, VERIFIED). INFERRED from `PetTamerDataProvider.lua`, which waits for
+/// `SHOW_TAMERS`: the event names `scriptCVar`, not the CVar.
+#[cfg(feature = "client-mists")]
+fn dispatch_script_cvar(state: &mut LuaState, value: &str) -> LuaResult<()> {
+    let Some(script_cvar) = required_string(state, 3) else {
+        return Ok(());
+    };
+    let name_arg = create_string(state, &script_cvar);
+    let value_arg = create_string(state, value);
+    dispatch_event_now(state, "CVAR_UPDATE", &[name_arg, value_arg])
+}
+
+#[cfg(not(feature = "client-mists"))]
+fn dispatch_script_cvar(_: &mut LuaState, _: &str) -> LuaResult<()> {
+    Ok(())
+}
+
+/// Whether a write of `value` sends `CVAR_UPDATE`. The client compares the texts, not the numbers:
+/// VERIFIED on Retail, INFERRED on PTR, Forever and Mists (clean-room 413).
+fn reports_change(state: &LuaState, name: &str, value: &str) -> LuaResult<bool> {
+    let is_same = borrow_state(state)?.cvars.get(name).as_deref() == Some(value);
+    Ok(!(is_same && ACTIVE.is_examined_client()))
 }
 
 fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> {
@@ -113,9 +142,12 @@ fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> 
     let old_bag_mode = borrow_state(state)?.cvars.get_bool("combinedBags");
     #[cfg(feature = "client-wowforever")]
     let override_change = gamepad_override_change(state, name, value)?;
+    let is_change = reports_change(state, name, value)?;
     let accepted = borrow_state_mut(state)?.cvars.set(name, value);
     if accepted {
-        dispatch_cvar_update(state, name, value)?;
+        if is_change {
+            dispatch_cvar_update(state, name, value)?;
+        }
         #[cfg(modern_retail_api)]
         dispatch_combined_bags_change(state, name, old_bag_mode)?;
         #[cfg(feature = "client-wowforever")]
