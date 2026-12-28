@@ -46,6 +46,11 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
         attach_to_new_parent(widgets, child_id, new_parent_id);
         widgets.note_attached(child_id);
         widgets.wake_deferred_roots_in_subtree(child_id);
+        // The mask of SetMask belongs to its texture: scrolling and layout of the old parent must
+        // not act on it.
+        if let Some(mask) = widgets.get(child_id).and_then(|texture| texture.own_mask) {
+            reparent_widget(widgets, mask, new_parent_id);
+        }
     }
 }
 

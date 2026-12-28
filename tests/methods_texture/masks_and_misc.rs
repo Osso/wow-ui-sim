@@ -149,6 +149,29 @@ fn set_mask_changes_only_the_own_mask() {
     .unwrap();
 }
 
+/// A mask file of an addon is not in the file list of the client.
+#[test]
+fn set_mask_takes_a_file_of_an_addon() {
+    let env = env();
+    let addon = tempfile::tempdir().unwrap();
+    std::fs::create_dir(addon.path().join("MaskAddon")).unwrap();
+    image::RgbaImage::from_pixel(8, 8, image::Rgba([255; 4]))
+        .save(addon.path().join("MaskAddon/round.tga"))
+        .unwrap();
+    env.state().borrow_mut().addon_base_paths = vec![addon.path().to_path_buf()];
+    let (_, tex) = setup_texture(&env, "AddonMask");
+    env.exec(&format!(
+        r#"
+        for _, file in ipairs({{"round", "round.tga"}}) do
+            {tex}:SetMask("")
+            {tex}:SetMask("Interface\\AddOns\\MaskAddon\\" .. file)
+            assert({tex}:GetNumMaskTextures() == 1, file)
+        end
+    "#
+    ))
+    .unwrap();
+}
+
 #[test]
 fn the_own_mask_has_the_place_of_its_texture() {
     let env = env();
@@ -162,6 +185,12 @@ fn the_own_mask_has_the_place_of_its_texture() {
         local mask = {tex}:GetMaskTexture(1)
         assert(mask:GetLeft() == {tex}:GetLeft() and mask:GetTop() == {tex}:GetTop())
         assert(mask:GetWidth() == 20 and mask:GetHeight() == 30)
+        local other = CreateFrame("Frame", nil, UIParent)
+        {frame}:Hide()
+        {tex}:SetParent(other)
+        {tex}:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -50)
+        assert(mask:GetParent() == other, "the own mask goes with its texture")
+        assert(mask:GetLeft() == {tex}:GetLeft() and mask:GetTop() == {tex}:GetTop())
     "#
     ))
     .unwrap();
