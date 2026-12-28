@@ -129,24 +129,44 @@ fn write_metadata_addon(root: &Path) -> PathBuf {
     addon
 }
 
-fn expected_metadata(
-    rejects: bool,
-) -> (&'static str, &'static str, &'static str, bool, &'static str) {
-    if rejects {
-        ("previous", "Original title", "Stable", true, "<absent>")
-    } else {
+type LoadedMetadata = (String, String, String, bool, String);
+
+/// PTR ignores a line with a variable. The other examined clients replace the known variables and
+/// keep no dependency keys (clean-room 413). Era, Anniversary and Wrath keep each line as it is.
+fn expected_metadata() -> LoadedMetadata {
+    let (family, game) = metadata_dirs();
+    let (probe, title, dependencies, optional) = if ACTIVE == ClientProfile::Ptr {
         (
-            "bad[Game]",
-            "bad[Family]",
-            "Stable,Phantom[TextLocale]",
-            false,
-            "Phantom[RegionalTextLocale]",
+            "previous".into(),
+            "Original title".into(),
+            "Stable",
+            "<absent>",
         )
-    }
+    } else if ACTIVE.is_examined_client() {
+        let dependencies = "Stable,PhantomenUS";
+        (
+            format!("bad{game}"),
+            format!("bad{family}"),
+            dependencies,
+            "<absent>",
+        )
+    } else {
+        let dependencies = "Stable,Phantom[TextLocale]";
+        let optional = "Phantom[RegionalTextLocale]";
+        (
+            "bad[Game]".into(),
+            "bad[Family]".into(),
+            dependencies,
+            optional,
+        )
+    };
+    let ignores_variables = ACTIVE == ClientProfile::Ptr;
+    let (dependencies, optional) = (dependencies.into(), optional.into());
+    (probe, title, dependencies, ignores_variables, optional)
 }
 
 fn assert_loaded_metadata(env: &WowLuaEnv) {
-    let metadata: (String, String, String, bool, String) = env
+    let metadata: LoadedMetadata = env
         .eval(
             r#"
         local name = "Blizzard_LoadLocale"
@@ -158,17 +178,7 @@ fn assert_loaded_metadata(env: &WowLuaEnv) {
     "#,
         )
         .unwrap();
-    let expected = expected_metadata(ACTIVE == ClientProfile::Ptr);
-    assert_eq!(
-        metadata,
-        (
-            expected.0.into(),
-            expected.1.into(),
-            expected.2.into(),
-            expected.3,
-            expected.4.into()
-        )
-    );
+    assert_eq!(metadata, expected_metadata());
 }
 
 fn assert_conditional_metadata(env: &WowLuaEnv) {

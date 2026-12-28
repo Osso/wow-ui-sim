@@ -42,6 +42,11 @@ impl sim_toc::Selection for ActiveSelection {
                 | crate::client_profile::ClientProfile::WowForever
         )
     }
+    fn resolves_metadata_tags() -> bool {
+        // VERIFIED on Retail, INFERRED on Forever and Mists (clean-room 413). The PTR rule for
+        // lines with a tag is `is_variable_metadata`.
+        crate::client_profile::ACTIVE.is_examined_client()
+    }
     fn permits_ptr_only() -> bool {
         // R26: only the PTR profile has the native PTR/beta build classification.
         crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr

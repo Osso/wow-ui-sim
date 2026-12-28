@@ -1,6 +1,8 @@
 use super::helpers::set_global_val;
 use crate::addon_enable_state::save_local_addon_enable_overrides;
+use crate::client_profile::ACTIVE;
 use crate::lua_api::AddonEnableSnapshot;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, registry_get, registry_set,
     val_to_string,
@@ -155,9 +157,43 @@ fn with_addon<R>(
     sim.addons.get(index).map(f)
 }
 
+const METADATA_USAGE: &str = "Usage: local value = C_AddOns.GetAddOnMetadata(name, variable)";
+
+/// The TOC keys that the client keeps for `GetAddOnMetadata`, with the `X-` keys.
+/// VERIFIED on Retail, INFERRED on PTR, Forever and Mists (clean-room 413).
+const KEPT_METADATA: &[&str] = &[
+    "Title",
+    "Notes",
+    "Author",
+    "Version",
+    "IconTexture",
+    "IconAtlas",
+    "AddonCompartmentFunc",
+    "AddonCompartmentFuncOnEnter",
+    "AddonCompartmentFuncOnLeave",
+    "Category",
+    "Group",
+];
+
+fn is_kept_metadata(field: &str) -> bool {
+    let is_custom = field
+        .get(..2)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("X-"));
+    is_custom
+        || KEPT_METADATA
+            .iter()
+            .any(|key| key.eq_ignore_ascii_case(field))
+}
+
 fn addon_metadata(addon: &crate::lua_api::AddonInfo, field: &str) -> Option<String> {
+    let is_examined = ACTIVE.is_examined_client();
+    if is_examined && !is_kept_metadata(field) {
+        return None;
+    }
     if field.eq_ignore_ascii_case("Group") {
-        return Some(addon.folder_name.clone());
+        // `AddonList.lua` needs a group for each addon.
+        let group = find_addon_metadata(addon, field).filter(|_| is_examined);
+        return group.or_else(|| Some(addon.folder_name.clone()));
     }
     if field.eq_ignore_ascii_case("Title") {
         return Some(addon.title.clone());
@@ -167,7 +203,7 @@ fn addon_metadata(addon: &crate::lua_api::AddonInfo, field: &str) -> Option<Stri
     }
     if field.eq_ignore_ascii_case("Version") {
         let version = find_addon_metadata(addon, field);
-        return version.or_else(|| Some("@project-version@".to_string()));
+        return version.or_else(|| (!is_examined).then(|| "@project-version@".to_string()));
     }
     find_addon_metadata(addon, field)
 }
@@ -502,11 +538,17 @@ fn select_interface_version(value: &str) -> u32 {
 }
 
 fn c_addons_get_addon_metadata(state: &mut LuaState) -> LuaResult<u32> {
+    let is_examined = ACTIVE.is_examined_client();
+    for index in [1, 2] {
+        if is_examined && !matches!(stack_val(state, index), Val::Str(_) | Val::Num(_)) {
+            return Err(usage_error(state, index, METADATA_USAGE));
+        }
+    }
     let addon_name = addon_name_from_value(state, stack_val(state, 1)).unwrap_or_default();
     let field = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
     let value = with_addon(state, stack_val(state, 1), |a| addon_metadata(a, &field))
         .flatten()
-        .or_else(|| (field == "Title").then_some(addon_name));
+        .or_else(|| (!is_examined && field == "Title").then_some(addon_name));
     match value {
         Some(v) => {
             let v = create_string(state, &v);

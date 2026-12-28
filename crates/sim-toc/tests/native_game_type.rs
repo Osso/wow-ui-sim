@@ -26,6 +26,9 @@ impl Selection for Retail {
     fn expands_regional_text_locale() -> bool {
         false
     }
+    fn resolves_metadata_tags() -> bool {
+        true
+    }
     fn permits_ptr_only() -> bool {
         false
     }
@@ -71,6 +74,9 @@ macro_rules! modern_profile {
                 Retail::is_mists_game_menu_shared_file(dir, line)
             }
             fn expands_regional_text_locale() -> bool {
+                false
+            }
+            fn resolves_metadata_tags() -> bool {
                 false
             }
             fn permits_ptr_only() -> bool {
@@ -174,4 +180,22 @@ fn retail_header_unknown_tokens_do_not_restrict() {
         toc.files,
         vec![PathBuf::from("Unknown.lua"), PathBuf::from("Match.lua")]
     );
+}
+
+#[test]
+fn metadata_lines_resolve_tags_and_locale_suffixes() {
+    let toc = TocFile::<Retail>::parse_with_locale(
+        Path::new("/addons/Probe"),
+        "## Title: Plain\n## Title-deDE: Deutsch\n## Title-frFR: Texte\n\
+         ## X-Path: [Family]/[Game]/[TextLocale]/[Other]/end\n## X-[Family]: key\n\
+         ## X-Part-One: whole key\n",
+        &sim_toc::TocLocale::new("deDE", "EU"),
+    );
+    let value = |key: &str| toc.metadata.get(key).map(String::as_str);
+    assert_eq!(value("Title"), Some("Deutsch"));
+    assert_eq!(value("Title-deDE"), None);
+    assert_eq!(value("Title-frFR"), None);
+    assert_eq!(value("X-Path"), Some("Mainline/Standard/deDE/[Other]/end"));
+    assert_eq!(value("X-Mainline"), Some("key"));
+    assert_eq!(value("X-Part-One"), Some("whole key"));
 }

@@ -1,9 +1,10 @@
 //! `GetAddOnMetadata` results for a parsed fixture TOC, by addon name and by index.
 //!
-//! Preservation proof for the case-insensitive metadata index: the expected rows
+//! The examined clients keep some TOC keys only (clean-room 413). The rows of the other clients
 //! are the results of the previous linear `eq_ignore_ascii_case` scan.
 
 use std::path::Path;
+use wow_ui_sim::client_profile::ACTIVE;
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -21,6 +22,7 @@ const FIXTURE_TOC: &str = "## Title: Metadata Fixture
 ## X-Empty:
 ##   X-Spaced  :   spaced value   
 ## X-Version-Like: @project-version@
+## LoadOnDemand: 0
 ";
 
 const FIXTURE_FIELDS: &[&str] = &[
@@ -77,14 +79,25 @@ const FIXTURE_EXPECTED: &[&str] = &[
     "<nil>",
 ];
 
-const BARE_FIELDS: &[&str] = &["Title", "Notes", "Version", "version", "X-Website"];
-const BARE_EXPECTED: &[&str] = &[
-    "Bare Fixture",
-    "<nil>",
-    "@project-version@",
-    "@project-version@",
-    "<nil>",
+/// Fields that only the clients without an examination give.
+const DROPPED_FIELDS: &[&str] = &[
+    "Title-deDE",
+    "title-dede",
+    "Notes-frFR",
+    "OptionalDeps",
+    "optionaldeps",
 ];
+
+const BARE_FIELDS: &[&str] = &["Title", "Notes", "Version", "version", "X-Website"];
+
+fn fixture_expected() -> Vec<&'static str> {
+    let is_dropped = |field: &&str| ACTIVE.is_examined_client() && DROPPED_FIELDS.contains(field);
+    FIXTURE_FIELDS
+        .iter()
+        .zip(FIXTURE_EXPECTED)
+        .map(|(field, value)| if is_dropped(field) { "<nil>" } else { *value })
+        .collect()
+}
 
 const QUERY_LUA: &str = r#"
 local function render(value)
@@ -155,7 +168,7 @@ fn metadata_lookup_matches_fields_case_insensitively_by_name_and_index() {
     let env = fixture_env(root.path());
     assert_eq!(
         metadata_rows(&env, "MetadataFixture", FIXTURE_FIELDS),
-        expected_rows(FIXTURE_FIELDS, FIXTURE_EXPECTED)
+        expected_rows(FIXTURE_FIELDS, &fixture_expected())
     );
 }
 
@@ -163,29 +176,72 @@ fn metadata_lookup_matches_fields_case_insensitively_by_name_and_index() {
 fn metadata_lookup_keeps_notes_and_version_miss_results() {
     let root = tempfile::tempdir().unwrap();
     let env = fixture_env(root.path());
+    let version = if ACTIVE.is_examined_client() {
+        "<nil>"
+    } else {
+        "@project-version@"
+    };
     assert_eq!(
         metadata_rows(&env, "MetadataBare", BARE_FIELDS),
-        expected_rows(BARE_FIELDS, BARE_EXPECTED)
+        expected_rows(
+            BARE_FIELDS,
+            &["Bare Fixture", "<nil>", version, version, "<nil>"]
+        )
     );
 }
 
 #[test]
-fn metadata_lookup_for_unknown_addons_returns_only_exact_title() {
+fn metadata_lookup_for_unknown_addons_gives_no_field() {
     let root = tempfile::tempdir().unwrap();
     let env = fixture_env(root.path());
-    let rows: (String, bool, bool, String, bool) = env
-        .eval(
-            r#"return C_AddOns.GetAddOnMetadata("NoSuchAddon", "Title"),
-                C_AddOns.GetAddOnMetadata("NoSuchAddon", "title") == nil,
-                C_AddOns.GetAddOnMetadata("NoSuchAddon", "X-Website") == nil,
-                C_AddOns.GetAddOnMetadata(9999, "Title"),
-                C_AddOns.GetAddOnMetadata(9999, "X-Website") == nil"#,
-        )
+    env.exec(
+        r#"for _, addon in ipairs({"NoSuchAddon", 9999}) do
+            assert(C_AddOns.GetAddOnMetadata(addon, "title") == nil)
+            assert(C_AddOns.GetAddOnMetadata(addon, "X-Website") == nil)
+        end"#,
+    )
+    .unwrap();
+    let has_no_title: bool = env
+        .eval("return C_AddOns.GetAddOnMetadata('NoSuchAddon', 'Title') == nil")
         .unwrap();
-    assert_eq!(
-        rows,
-        ("NoSuchAddon".into(), true, true, String::new(), true)
-    );
+    assert_eq!(has_no_title, ACTIVE.is_examined_client());
+}
+
+/// Clean-room 413: Retail, PTR, Forever and Mists.
+#[test]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+fn metadata_lookup_keeps_the_public_keys_only() {
+    let root = tempfile::tempdir().unwrap();
+    let env = fixture_env(root.path());
+    let toc = "## Group: Suite\n## Category: Bags\n## Author: Me\n## IconAtlas: icon\n\
+        ## Title-enUS: English\n## X-Locale-enUS: here\n## X-Other-deDE: there\n\
+        ## Interface: 1\n## SavedVariables: MetadataSaved\n## LoadManagers: Nobody\n";
+    load_fixture_addon(&env, root.path(), "MetadataKept", toc);
+    load_fixture_addon(&env, root.path(), "MetadataNoTitle", "## X-Only: 1\n");
+    env.exec(
+        r#"
+        local get = C_AddOns.GetAddOnMetadata
+        for field, value in pairs({Group = "Suite", group = "Suite", Category = "Bags",
+            Author = "Me", IconAtlas = "icon", Title = "English", ["X-Locale"] = "here"}) do
+            assert(get("MetadataKept", field) == value, field)
+        end
+        for _, field in ipairs({"Interface", "SavedVariables", "LoadManagers", "X-Other",
+            "X-Other-deDE", "Title-enUS", "Version"}) do
+            assert(get("MetadataKept", field) == nil, field)
+        end
+        assert(get("MetadataNoTitle", "Title") == "MetadataNoTitle")
+        local usage = "Usage: local value = C_AddOns.GetAddOnMetadata(name, variable)"
+        for _, call in ipairs({function() get() end, function() get("MetadataKept") end}) do
+            local ok, message = pcall(call)
+            assert(not ok and message:find(usage, 1, true), message)
+        end
+        "#,
+    )
+    .unwrap();
 }
 
 /// The previous scan iterated a `HashMap`, so case-variant duplicates such as

@@ -284,11 +284,12 @@ fn test_get_addon_metadata() {
 #[test]
 fn test_get_addon_metadata_unknown_addon() {
     let env = env_with_addons();
-    // For unknown addons, Title returns the addon name itself
-    let title: String = env
+    // The clients that clean-room 413 examined give nil; the other ones give the addon name.
+    let title: Option<String> = env
         .eval("return C_AddOns.GetAddOnMetadata('Unknown', 'Title')")
         .unwrap();
-    assert_eq!(title, "Unknown");
+    let is_examined = wow_ui_sim::client_profile::ACTIVE.is_examined_client();
+    assert_eq!(title.as_deref(), (!is_examined).then_some("Unknown"));
 }
 
 // ============================================================================

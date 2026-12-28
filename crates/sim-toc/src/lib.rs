@@ -65,6 +65,8 @@ pub trait Selection: Clone + std::fmt::Debug {
     fn is_variable_metadata(line: &str) -> bool;
     fn is_mists_game_menu_shared_file(addon_dir: &Path, line: &str) -> bool;
     fn expands_regional_text_locale() -> bool;
+    /// Whether `[Family]`, `[Game]`, `[TextLocale]` and a locale suffix of the key select metadata.
+    fn resolves_metadata_tags() -> bool;
     fn permits_ptr_only() -> bool;
     fn is_mists() -> bool;
     fn is_game(screen: Self::Screen) -> bool;
@@ -280,6 +282,27 @@ fn should_skip_metadata<P: Selection>(key: &str, rest: &str) -> bool {
     P::is_variable_metadata(rest) || !is_allowed_game_type::<P>(rest)
 }
 
+const LOCALE_SUFFIXES: &[&str] = &[
+    "deDE", "enCN", "enGB", "enTW", "enUS", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ptPT",
+    "ruRU", "zhCN", "zhTW",
+];
+
+/// The key without its locale suffix, or `None` when the suffix names another locale.
+fn localized_key<'a>(key: &'a str, locale: &TocLocale) -> Option<&'a str> {
+    match key.rsplit_once('-') {
+        Some((base, suffix)) if LOCALE_SUFFIXES.contains(&suffix) => {
+            (suffix == locale.text_locale).then_some(base)
+        }
+        _ => Some(key),
+    }
+}
+
+fn replace_path_tags<P: Selection>(line: &str, locale: &TocLocale) -> String {
+    line.replace("[TextLocale]", &locale.text_locale)
+        .replace("[Family]", P::family_subdir())
+        .replace("[Game]", P::game_subdir())
+}
+
 fn insert_metadata_value(
     metadata: &mut TocMetadata,
     key: &str,
@@ -319,13 +342,28 @@ fn insert_metadata<P: Selection>(
     optional_dependency_lines: &mut Vec<DependencyLine>,
     allow_load_header_condition: &mut Option<String>,
     rest: &str,
+    locale: &TocLocale,
 ) {
+    let resolved;
+    let rest =
+        if P::resolves_metadata_tags() && !P::is_variable_metadata(rest) && rest.contains('[') {
+            resolved = replace_path_tags::<P>(rest, locale);
+            &resolved
+        } else {
+            rest
+        };
     let Some((key, value)) = rest.split_once(':') else {
         return;
     };
-    let key = key.trim();
+    let mut key = key.trim();
     if should_skip_metadata::<P>(key, rest) {
         return;
+    }
+    if P::resolves_metadata_tags() {
+        let Some(base) = localized_key(key, locale) else {
+            return;
+        };
+        key = base;
     }
     let value = if is_game_type_metadata_header(key) {
         value.trim_start_matches(' ')
@@ -439,6 +477,7 @@ impl ParsedToc {
                 &mut self.optional_dependency_lines,
                 &mut self.allow_load_header_condition,
                 rest.trim_start(),
+                locale,
             );
         } else if !line.is_empty() && !line.starts_with('#') {
             self.file_entries
@@ -502,9 +541,7 @@ fn normalize_file_entry_line<P: Selection>(
     } else {
         line.to_owned()
     };
-    let line = line.replace("[TextLocale]", &locale.text_locale);
-    let line = line.replace("[Family]", P::family_subdir());
-    Some(line.replace("[Game]", P::game_subdir()))
+    Some(replace_path_tags::<P>(&line, locale))
 }
 
 fn resolve_selected_file_path(line: &str, locale: &TocLocale) -> Option<String> {
