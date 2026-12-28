@@ -116,7 +116,7 @@ mod retail {
                 AssertSame(lines, spell)
                 assert(own:find('34|Will the Light to coalesce', 1, true) == 1, own)
                 for spellID, words in pairs({ [432496] = 'gain an absorb shield for 15.0% of', [432502] = 'have a chance to deal ' }) do
-                    local name = own:find(C_Spell.GetSpellName(spellID) .. ': ', 1, true)
+                    local name = own:find('|cffffffff' .. C_Spell.GetSpellName(spellID) .. '|r: ', 1, true)
                     assert(name and own:find(words, name, true), own)
                 end
                 assert(not own:find('$@spell', 1, true), own)
