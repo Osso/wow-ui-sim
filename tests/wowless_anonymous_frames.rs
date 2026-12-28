@@ -57,14 +57,47 @@ fn assert_anonymous_substitution(env: &WowLuaEnv) {
     .unwrap();
 }
 
-#[test]
-fn xml_children_keep_parent_identity_without_public_aliases() {
-    let env = WowLuaEnv::new().unwrap();
+fn load_anonymous_frames(env: &WowLuaEnv) {
     let dir = tempfile::tempdir().unwrap();
     let toc = dir.path().join("AnonymousFrames.toc");
     std::fs::write(&toc, "## Title: AnonymousFrames\nFrames.xml\n").unwrap();
     std::fs::write(dir.path().join("Frames.xml"), XML).unwrap();
     load_addon(&env.loader_env(), &toc).unwrap();
+}
+
+/// The warning has the attribute as written, not the expanded name (clean-room 176, item 3).
+#[test]
+fn inherited_child_warns_once_about_a_later_relative_frame() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        C_CVar.SetCVar('enableSourceLocationLookup', '0')
+        AnchorWarnings = {}
+        local collector = CreateFrame('Frame')
+        collector:RegisterEvent('LUA_WARNING')
+        collector:SetScript('OnEvent', function(_, _, message)
+            if message:find("Couldn't find relative", 1, true) then
+                table.insert(AnchorWarnings, message)
+            end
+        end)
+    "#,
+    )
+    .unwrap();
+    load_anonymous_frames(&env);
+    env.fire_on_update(0.016).unwrap();
+    let warnings: String = env
+        .eval("return table.concat(AnchorWarnings, '|')")
+        .unwrap();
+    assert_eq!(
+        warnings,
+        "NamedHostBefore: Couldn't find relative frame: $parentTarget"
+    );
+}
+
+#[test]
+fn xml_children_keep_parent_identity_without_public_aliases() {
+    let env = WowLuaEnv::new().unwrap();
+    load_anonymous_frames(&env);
     assert_anonymous_substitution(&env);
     env.exec(
         r#"
