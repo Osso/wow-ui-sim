@@ -16,6 +16,7 @@ pub mod helpers_shared;
 mod options;
 mod simple_window;
 mod template_chain;
+mod template_scope;
 
 pub(crate) use client_types::log_uncreatable_xml_type;
 pub(crate) use helpers::{
@@ -50,6 +51,7 @@ pub fn create_frame(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(classic_client_api)]
 fn create_forbidden_frame(state: &mut LuaState) -> LuaResult<u32> {
     let mut args = parse_create_frame_args(state)?;
+    args.function = "CreateForbiddenFrame";
     args.initial_flags = Some(InitialFrameFlags {
         hidden: false,
         forbidden: true,
@@ -100,16 +102,18 @@ fn restore_xml_creation_deferral(state: &mut LuaState, previous: Option<bool>) -
 
 fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs) -> LuaResult<u32> {
     ensure_untainted_creation_allowed(state, &args.frame_type)?;
+    let fire_on_load = borrow_state(state)?.suppress_runtime_on_load_depth == 0;
+    let scope = template_scope::requested_scope(state, &mut args, fire_on_load)?;
     let (parent_id, parent_explicit) = resolve_parent_id(state, args.parent_val)?;
     #[cfg(feature = "forbidden-aspects")]
     let parent_val = args.parent_val;
     let runtime_inherits = build_runtime_inherits(&args.frame_type, args.inherits.as_deref());
     args.name = resolve_frame_name(state, args.name.take(), parent_id, parent_explicit)?;
-    let fire_on_load = borrow_state(state)?.suppress_runtime_on_load_depth == 0;
     let frame_id = register_runtime_frame(state, &args, parent_id, parent_explicit)?;
     if fire_on_load {
         record_creation_site(state, frame_id)?;
     }
+    template_scope::apply(state, frame_id, scope)?;
     initialize_runtime_frame(
         state,
         frame_id,
@@ -189,6 +193,8 @@ pub(crate) use template_chain::{
     warn_unknown_named_handler,
 };
 struct CreateFrameArgs {
+    /// The Lua function that error texts name.
+    function: &'static str,
     frame_type: String,
     widget_type: WidgetType,
     name: Option<String>,
@@ -358,11 +364,7 @@ const CREATE_FRAME_USAGE: &str =
 fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
     let frame_type: String = FromStack::from_stack(state, 1)?;
     let raw_name = stack_val(state, 2);
-    let name = match raw_name {
-        Val::Str(_) => Option::<String>::from_stack(state, 2)?,
-        Val::Num(_) => Some(raw_name.to_string()),
-        _ => None,
-    };
+    let name = parse_frame_name(state, raw_name)?;
     let has_name_slot = matches!(raw_name, Val::Str(_) | Val::Num(_) | Val::Nil);
     let parent_val = has_name_slot
         .then_some(stack_val(state, 3))
@@ -376,6 +378,7 @@ fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
     emit_unknown_frame_type_warning(state, &frame_type);
     let widget_type = resolve_runtime_widget_type(state, &frame_type)?;
     Ok(CreateFrameArgs {
+        function: "CreateFrame",
         frame_type,
         widget_type,
         name,
@@ -385,6 +388,14 @@ fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
         template_initializer,
         initial_flags: None,
     })
+}
+
+fn parse_frame_name(state: &mut LuaState, raw_name: Val) -> LuaResult<Option<String>> {
+    match raw_name {
+        Val::Str(_) => Option::<String>::from_stack(state, 2),
+        Val::Num(_) => Ok(Some(raw_name.to_string())),
+        _ => Ok(None),
+    }
 }
 
 fn emit_unknown_frame_type_warning(state: &mut LuaState, frame_type: &str) {

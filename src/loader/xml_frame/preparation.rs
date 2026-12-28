@@ -65,6 +65,17 @@ pub(super) fn current_loading_addon_name(env: &LoaderEnv<'_>) -> Option<String> 
         .map(|a| a.folder_name.clone())
 }
 
+/// Keep the state of the `ScopedModifier` around the declaration with the template.
+fn record_loading_scope(env: &LoaderEnv<'_>, registered: &mut crate::xml::FrameXml) {
+    let state = env.state().borrow();
+    registered.use_forbidden_object_table = state.loading_use_forbidden_object_table;
+    registered.allow_untainted_creation = state.loading_allow_untainted_creation;
+    registered.template_scope = crate::xml::TemplateScope {
+        forbidden: state.loading_forbidden,
+        full_lockdown: state.loading_full_lockdown,
+    };
+}
+
 /// Register virtual/intrinsic frames as templates. Returns Some(None) to skip instantiation
 /// for top-level virtual frames, or None to continue with normal creation.
 pub(super) fn register_virtual_or_intrinsic(
@@ -81,11 +92,7 @@ pub(super) fn register_virtual_or_intrinsic(
         // Prepend intrinsic base to inherits so the template chain includes
         // the intrinsic mixin (e.g. DropdownButton → DropdownButtonMixin).
         let mut registered = frame.clone();
-        {
-            let state = env.state().borrow();
-            registered.use_forbidden_object_table = state.loading_use_forbidden_object_table;
-            registered.allow_untainted_creation = state.loading_allow_untainted_creation;
-        }
+        record_loading_scope(env, &mut registered);
         if let Some(base) = intrinsic_base {
             registered.inherits = Some(match &registered.inherits {
                 Some(existing) if !existing.is_empty() => format!("{base}, {existing}"),
