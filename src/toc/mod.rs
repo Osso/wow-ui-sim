@@ -117,6 +117,9 @@ fn game_subdir() -> &'static str {
     }
 }
 
+/// PTR drops a `##` line with one of these tags. VERIFIED for 12.1.7.70668 for `[Family]`, `[Game]`
+/// and `[TextLocale]` (clean-room 416); INFERRED for our data build 12.1.7.70493. The answer does
+/// not name `[RegionalTextLocale]`.
 fn is_variable_metadata(line: &str) -> bool {
     match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Ptr => {
