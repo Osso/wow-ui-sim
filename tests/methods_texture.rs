@@ -467,7 +467,7 @@ fn test_set_tex_coord_with_atlas_partial() {
 }
 
 // Stock `SetClampedTextureRotation` reads the coordinates and writes them back turned.
-// The client form with an atlas is INFERRED until clean-room answer 450.
+// Clean-room answer 450.
 #[test]
 fn tex_coords_on_an_atlas_are_relative_to_its_entry() {
     let env = env();
@@ -485,6 +485,59 @@ fn tex_coords_on_an_atlas_are_relative_to_its_entry() {
         .unwrap();
     assert_texture_corners(&env, &tex, [0.25, 0.0, 0.25, 0.5, 0.75, 0.0, 0.75, 0.5]);
     env.exec(&format!("{tex}:ResetTexCoord()")).unwrap();
+    assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]);
+}
+
+// Clean-room answer 450, points 4 and 5. Stock `NineSlice.lua` mirrors a piece before `SetAtlas`.
+#[test]
+fn a_new_source_keeps_the_relative_tex_coords() {
+    let env = env();
+    let (_, tex) = setup_texture(&env, "KeptCoords");
+    let mirrored = [0.5, 0.0, 0.5, 1.0, 0.0, 0.0, 0.0, 1.0];
+    env.exec(&format!(
+        "{tex}:SetTexture(134583) {tex}:SetTexCoord(0.5, 0, 0, 1)"
+    ))
+    .unwrap();
+    for source in [
+        r#"SetAtlas("checkbox-minimal")"#,
+        r#"SetAtlas("checkbox-minimal", false, nil, false)"#,
+        r#"SetAtlas("ui-hud-cooldownmanager-bar", true, nil, nil)"#,
+        r#"SetAtlas("no-such-atlas", false, nil, true)"#,
+        "SetAtlas(nil)",
+        r#"SetAtlas("checkbox-minimal")"#,
+        "SetTexture(134583)",
+    ] {
+        env.exec(&format!("{tex}:{source}")).unwrap();
+        assert_texture_corners(&env, &tex, mirrored);
+    }
+    // Every Lua value but nil and false is true.
+    env.exec(&format!(
+        r#"{tex}:SetAtlas("checkbox-minimal", false, nil, 0)"#
+    ))
+    .unwrap();
+    assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]);
+}
+
+// Clean-room answer 450, point 2.
+#[test]
+fn a_masked_texture_refuses_new_tex_coords() {
+    let env = env();
+    let (frame, tex) = setup_texture(&env, "MaskedCoords");
+    env.exec(&format!(
+        r#"
+        {tex}:SetTexCoord(0, 0.5, 0, 1)
+        local mask = {frame}:CreateMaskTexture()
+        {tex}:AddMaskTexture(mask)
+        local ok, message = pcall({tex}.SetTexCoord, {tex}, 0, 1, 0, 1)
+        assert(not ok and message:find("Cannot set tex coords when texture has mask.", 1, true), message)
+        "#
+    ))
+    .unwrap();
+    assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 0.5, 0.0, 0.5, 1.0]);
+    env.exec(&format!(
+        "{tex}:RemoveMaskTexture({tex}:GetMaskTexture(1)) {tex}:SetTexCoord(0, 1, 0, 1)"
+    ))
+    .unwrap();
     assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]);
 }
 

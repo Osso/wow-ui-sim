@@ -1,6 +1,6 @@
 //! Atlas and texture-resolve methods.
 
-use super::super::shared::opt_bool;
+use super::super::shared::{opt_bool, val_to_bool};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, val_to_string,
 };
@@ -50,6 +50,7 @@ fn read_atlas_request(state: &LuaState, name: String, secret: bool) -> AtlasRequ
         layout: AtlasLayout {
             use_atlas_size: opt_bool(state, 3).unwrap_or(false),
             texture_filter: Some(texture_filter_arg(state, 4)),
+            reset_tex_coords: val_to_bool(stack_val(state, 5)),
             wrap_modes: [6, 7].map(|index| wrap_mode_arg(state, index)),
         },
         secret,
@@ -86,10 +87,12 @@ fn apply_atlas_name(state: &LuaState, id: u64, request: AtlasRequest) -> LuaResu
     Ok(true)
 }
 
-/// The size, wrap and filter arguments of `SetAtlas`; without a filter the present one stays.
+/// The arguments of `SetAtlas` after the name; without a filter the present one stays.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct AtlasLayout {
     use_atlas_size: bool,
+    /// Without it the coordinates stay, relative to the new entry.
+    reset_tex_coords: bool,
     wrap_modes: [Option<WrapMode>; 2],
     texture_filter: Option<TextureFilter>,
 }
@@ -179,7 +182,6 @@ fn replace_name(current: &mut Option<String>, new: Option<&str>) -> bool {
 
 fn clear_texture_source(frame: &mut crate::widget::Frame) {
     frame.texture_source_dimensions = None;
-    frame.tex_coords = None;
     frame.atlas_tex_coords = None;
 }
 
@@ -280,9 +282,11 @@ pub(crate) fn apply_atlas_to_frame(
     write_texture_state(widgets, id, names, |frame| {
         frame.texture_file_data_id = None;
         frame.texture_source_dimensions = None;
-        frame.tex_coords = None;
         frame.atlas_tex_coords = Some(tex_coords);
-        frame.tex_coords_quad = None;
+        if layout.reset_tex_coords {
+            frame.tex_coords = None;
+            frame.tex_coords_quad = None;
+        }
         store_atlas_sampling(frame, atlas_name, layout, info);
         replace_tile_and_slice_state(frame, info);
     });

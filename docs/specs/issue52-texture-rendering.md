@@ -57,8 +57,8 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 
 - No invented gamepad input dispatch. No simulator button-event source is established.
 - INFERRED: pinned docs do not define behavior for invalid/negative margins or a source/destination with no positive center. The simulator leaves these cases on the normal texture-rendering path; native behavior remains a decomp question.
-- With an atlas, `SetTexCoord` and `GetTexCoord` use coordinates relative to the atlas entry (INFERRED: clean-room item 54 says that `SetAtlas` keeps the "logical subrect" across a swap).
-- `resetTexCoords` of `SetAtlas` has no effect: every `SetAtlas` resets the coordinates. The filter argument, the CLAMPTO border colours and XML wrap modes are in [texture filter and wrap modes](texture-filter-wrap-modes.md).
+- VERIFIED (clean-room answer 450): with an atlas, `SetTexCoord` and `GetTexCoord` use coordinates relative to the atlas entry. The client stores file coordinates as 32-bit floats, so for some entry sizes a 1 returns as 0.99999994. The simulator stores the relative values and returns them exactly.
+- VERIFIED (answer 450): `SetAtlas` keeps the relative coordinates, also for the same atlas; any `resetTexCoords` but nil and false resets them. `SetTexture` and `SetAtlas(nil)` keep them too. `SetTexCoord` on a texture with a mask raises "Cannot set tex coords when texture has mask." The filter argument, the CLAMPTO border colours and XML wrap modes are in [texture filter and wrap modes](texture-filter-wrap-modes.md).
 - `SetRotation` on a MaskTexture or a FontString does not change pixels. The animation `Rotation` draws ([animation transforms](animation-transforms.md)).
 - UNKNOWN: native edge sampling of sliced textures. Invalid slice modes and status-bar fills combined with manual slicing remain unmodeled. Atlas metadata uses its logical entry dimensions; native parity for uncommon atlas/margin combinations and UI-scale behavior is unverified.
 - No vendor changes or performance-driven changes to Blizzard Lua.

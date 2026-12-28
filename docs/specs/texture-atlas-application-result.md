@@ -9,7 +9,7 @@ The `Texture:SetAtlas` boolean application result supports unchanged cached Bliz
 - [x] An omitted argument raises a usage error. An accepted non-nil input that does not apply an atlas returns one `false`. Numeric misses preserve the previous atlas. An unknown nonblank name changes nothing (VERIFIED Mists and Retail, INFERRED other clients): atlas name, texture and UV data stay. A blank string clears the atlas.
 - [x] **VERIFIED (clean-room 2026-12-20 item 22, Retail 70688 and Wowforever 70707):** An explicit `nil` on a valid texture with a permitted call clears the atlas and returns zero Lua values. This is separate from the argument error for invalid non-nil input.
 - [x] Real cached CaptureBar TextureKit consumers keep available neutral glow/spark textures visible, then consume updates, hidden/restored records, removal and unregister without vendor changes.
-- [ ] Like `SetTexture`, `SetAtlas` marks a redraw only when a stored value changes: atlas, texture, texture coordinates, tiling, wrap modes, slices, size with `useAtlasSize`, secret state, or the parent button's slot. The same atlas after `SetTexCoord` or `SetSize` resets them and redraws; a rotating status bar keeps its rotation (**INFERRED** simulator policy; native redraw behaviour is not observable).
+- [ ] Like `SetTexture`, `SetAtlas` marks a redraw only when a stored value changes: atlas, texture, texture coordinates, tiling, wrap modes, slices, size with `useAtlasSize`, secret state, or the parent button's slot. The same atlas with `useAtlasSize` after `SetSize`, or with `resetTexCoords` after `SetTexCoord`, resets them and redraws; a rotating status bar keeps its rotation (**INFERRED** simulator policy; native redraw behaviour is not observable).
 
 ## How it works
 

@@ -458,7 +458,6 @@ fn set_atlas_same_call_is_a_true_noop() {
 fn set_atlas_after_each_single_change_draws_the_texture_again() {
     test_timeout! {
         for change in [
-            "NoopAtlas:SetTexCoord(0, 0.5, 0, 0.5)",
             r#"NoopAtlas:SetTexture("Interface\\Buttons\\WHITE8X8")"#,
             r#"NoopAtlas:SetAtlas("checkbox-minimal")"#,
             "NoopAtlas:SetSize(7, 9)",
