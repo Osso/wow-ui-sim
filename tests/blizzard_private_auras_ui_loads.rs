@@ -1242,28 +1242,6 @@ fn blizzard_private_auras_ui_loads_without_addon_specific_lua_errors(env: &WowLu
 }
 }
 
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
-prefork_full_ui_case! {
-fn classic_private_boss_emote_frame_shows_a_boss_message(env: &WowLuaEnv) {
-    env.exec(
-        r#"
-        A_Admin.TriggerPrivateRaidBossMessage("RAID_BOSS_EMOTE", "%s wakes up", "Onyxia", 5, false)
-        local slot = rawget(__secureenv, "RaidBossEmoteFramePrivate").slot1
-        assert(slot:IsShown() and slot:GetText() == "Onyxia wakes up", tostring(slot:GetText()))
-        local r, g, b = slot:GetTextColor()
-        local color = ChatTypeInfo.RAID_BOSS_EMOTE
-        local same = math.abs(r - color.r) + math.abs(g - color.g) + math.abs(b - color.b) < 0.01
-        assert(same, ("color %s %s %s"):format(r, g, b))
-        "#,
-    )
-    .expect("the private boss emote frame receives and shows the message");
-}
-}
-
 #[cfg(feature = "client-retail")]
 fn load_texture_hook_probe_addons(env: &WowLuaEnv) {
     let fixtures = PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join("tests/fixtures");

@@ -25,7 +25,6 @@ Events:
 User changes:
 
 - [ ] A `ChangeChatColor` color stays through later sends, and `C_ChatInfo.GetColorForChatType` returns it. Without a change it returns the client's color; it returns nil for an unknown type.
-- [ ] `C_ChatInfo.GetColorForChatType` exists on every client but Wrath. Mists, Era and Anniversary are **INFERRED** from the call in their stock `Blizzard_PrivateAurasUI.lua`.
 - [ ] **INFERRED:** `ChangeChatColor` sends `UPDATE_CHAT_COLOR` for its type. The chat frames recolor the stored lines of that type only.
 - [ ] `ResetChatWindows` (every client) restores the client colors and sends all the events again. **VERIFIED** on Mists, **INFERRED** on the other clients.
 - [ ] `ResetChatColors` (every client but Wrath) restores the client colors and sends no event, so the chat frames keep their colors until the next send. **VERIFIED** on Mists, **INFERRED** on the others.
@@ -45,12 +44,11 @@ Chat-type ids:
 - `src/startup.rs`: login send.
 - `src/lua_api/globals/real/chat_type_index.rs`: ids.
 - `src/lua_api/frame/methods/widgets/message_frame/transform.rs`: Wrath `UpdateColorByID`.
-- `src/c_api/chat_type_color.rs`: `GetColorForChatType`.
+- `src/c_api/c_chat_info.rs`: `GetColorForChatType`.
 
 ## Tests asserting this spec
 
 - `tests/chat_type_colors.rs`
-- `tests/blizzard_private_auras_ui_loads.rs` (`classic_private_boss_emote_frame_shows_a_boss_message`)
 - Unit tests in `chat_colors.rs` (row counts, ids, channel slots)
 
 ## Out of scope

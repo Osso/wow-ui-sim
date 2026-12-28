@@ -144,7 +144,7 @@ fn rgb(packed: u32) -> (f32, f32, f32) {
 }
 
 /// The user's color, else the client's default. `None` for an unknown type.
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn color_of(sim: &SimState, name: &str) -> Option<(f32, f32, f32)> {
     sim.chat_type_colors.get(name).copied().or_else(|| {
         default_records(crate::client_profile::ACTIVE)
