@@ -39,11 +39,6 @@ C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
-C_AuthChallenge.Cancel # not-yet: wowless 71427 only
-C_AuthChallenge.DidChallengeSucceed # not-yet: wowless 71427 only
-C_AuthChallenge.OnTabPressed # not-yet: wowless 71427 only
-C_AuthChallenge.SetFrame # not-yet: wowless 71427 only
-C_AuthChallenge.Submit # not-yet: wowless 71427 only
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
@@ -661,21 +656,7 @@ C_Secrets.ShouldUnitSpellCastBeSecret # not-yet
 C_Secrets.ShouldUnitStatsBeSecret # not-yet
 C_Secrets.ShouldUnitThreatStateBeSecret # not-yet
 C_Secrets.ShouldUnitThreatValuesBeSecret # not-yet
-C_SecureTransfer.AcceptTrade # not-yet
-C_SecureTransfer.Cancel # not-yet
-C_SecureTransfer.CompleteHousingPurchase # not-yet
-C_SecureTransfer.CompleteHousingVCPurchase # not-yet
-C_SecureTransfer.GetHousingPurchaseCost # not-yet
-C_SecureTransfer.GetHousingPurchaseQuantity # not-yet
-C_SecureTransfer.GetHousingVCPurchaseProductID # not-yet
 C_SecureTransfer.GetMailInfo # not-yet: wowless 71427 only
-C_SecureTransfer.GetMailReceiveInfo # not-yet
-C_SecureTransfer.GetMailSendInfo # not-yet
-C_SecureTransfer.GetTradePartner # not-yet
-C_SecureTransfer.SendMail # not-yet
-C_SecureTransfer.ShouldShowTradeOfferWarning # not-yet
-C_SecureTransfer.ShouldShowTradeRMTWarning # not-yet
-C_SecureTransfer.TakeMailMoney # not-yet
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
@@ -684,49 +665,6 @@ C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
-C_StoreSecure.AckFailure # not-yet: wowless 71427 only
-C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet: wowless 71427 only
-C_StoreSecure.GetBnetTransferInfo # not-yet: wowless 71427 only
-C_StoreSecure.GetCharacterInfoByGUID # not-yet: wowless 71427 only
-C_StoreSecure.GetCharactersForRealm # not-yet: wowless 71427 only
-C_StoreSecure.GetConfirmationInfo # not-yet: wowless 71427 only
-C_StoreSecure.GetCurrencyID # not-yet: wowless 71427 only
-C_StoreSecure.GetCurrencyInfo # not-yet: wowless 71427 only
-C_StoreSecure.GetEligibleRacesForVASService # not-yet: wowless 71427 only
-C_StoreSecure.GetEntryInfo # not-yet: wowless 71427 only
-C_StoreSecure.GetFailureInfo # not-yet: wowless 71427 only
-C_StoreSecure.GetLastProductListResponseError # not-yet: wowless 71427 only
-C_StoreSecure.GetProductGroupInfo # not-yet: wowless 71427 only
-C_StoreSecure.GetProductGroups # not-yet: wowless 71427 only
-C_StoreSecure.GetProductInfo # not-yet: wowless 71427 only
-C_StoreSecure.GetProductList # not-yet: wowless 71427 only
-C_StoreSecure.GetProducts # not-yet: wowless 71427 only
-C_StoreSecure.GetPurchaseList # not-yet: wowless 71427 only
-C_StoreSecure.GetRealmList # not-yet: wowless 71427 only
-C_StoreSecure.GetUnrevokedBoostInfo # not-yet: wowless 71427 only
-C_StoreSecure.GetVASCompletionInfo # not-yet: wowless 71427 only
-C_StoreSecure.GetVASErrors # not-yet: wowless 71427 only
-C_StoreSecure.GetVASGuildMasterInfoForCharacterByGUID # not-yet: wowless 71427 only
-C_StoreSecure.GetVASRealmList # not-yet: wowless 71427 only
-C_StoreSecure.GetWoWAccountGUIDFromName # not-yet: wowless 71427 only
-C_StoreSecure.HasDistributionList # not-yet: wowless 71427 only
-C_StoreSecure.HasDynamicPriceData # not-yet: wowless 71427 only
-C_StoreSecure.HasProductList # not-yet: wowless 71427 only
-C_StoreSecure.HasPurchaseInProgress # not-yet: wowless 71427 only
-C_StoreSecure.HasPurchaseList # not-yet: wowless 71427 only
-C_StoreSecure.IsAvailable # not-yet: wowless 71427 only
-C_StoreSecure.IsDynamicBundle # not-yet: wowless 71427 only
-C_StoreSecure.IsRegionLocked # not-yet: wowless 71427 only
-C_StoreSecure.OpenNydusLink # not-yet: wowless 71427 only
-C_StoreSecure.PurchaseProduct # not-yet: wowless 71427 only
-C_StoreSecure.PurchaseProductConfirm # not-yet: wowless 71427 only
-C_StoreSecure.PurchaseVASProduct # not-yet: wowless 71427 only
-C_StoreSecure.RequestAllDynamicPriceInfo # not-yet: wowless 71427 only
-C_StoreSecure.RequestCharacterGuildFollowInfo # not-yet: wowless 71427 only
-C_StoreSecure.RequestRealmGuildMasterInfo # not-yet: wowless 71427 only
-C_StoreSecure.SetDisconnectOnLogout # not-yet: wowless 71427 only
-C_StoreSecure.SetVASProductReady # not-yet: wowless 71427 only
-C_StoreSecure.ValidateBnetTransfer # not-yet: wowless 71427 only
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TalkingHead.GetConversationsDeferred # not-yet: wowless 71427 only
 C_TalkingHead.GetCurrentLineAnimationInfo # not-yet: wowless 71427 only
@@ -797,22 +735,6 @@ C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-C_WowTokenSecure.CanRedeemForBalance # not-yet: wowless 71427 only
-C_WowTokenSecure.CancelRedeem # not-yet: wowless 71427 only
-C_WowTokenSecure.ConfirmBuyToken # not-yet: wowless 71427 only
-C_WowTokenSecure.ConfirmSellToken # not-yet: wowless 71427 only
-C_WowTokenSecure.GetBalanceRedeemAmount # not-yet: wowless 71427 only
-C_WowTokenSecure.GetBalanceRedemptionInfo # not-yet: wowless 71427 only
-C_WowTokenSecure.GetGameTimeRedemptionInfo # not-yet: wowless 71427 only
-C_WowTokenSecure.GetPriceLockDuration # not-yet: wowless 71427 only
-C_WowTokenSecure.GetRemainingGameTime # not-yet: wowless 71427 only
-C_WowTokenSecure.GetTokenCount # not-yet: wowless 71427 only
-C_WowTokenSecure.GetValidRedemptionTypes # not-yet: wowless 71427 only
-C_WowTokenSecure.IsRedemptionStillValid # not-yet: wowless 71427 only
-C_WowTokenSecure.RedeemToken # not-yet: wowless 71427 only
-C_WowTokenSecure.RedeemTokenConfirm # not-yet: wowless 71427 only
-C_WowTokenSecure.SetBalanceAmountString # not-yet: wowless 71427 only
-C_WowTokenSecure.WillKickFromWorld # not-yet: wowless 71427 only
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
 CanCancelScene # not-yet: wowless 71427 only
@@ -1229,9 +1151,7 @@ VehiclePrevSeat # not-yet: wowless 71427 only
 ViewGuildRecipes # not-yet: wowless 71427 only
 WarGameRespond # not-yet: wowless 71427 only
 debugstack # not-yet: temporary Lua workaround; wowless 71427 only
-loadstring_untainted # not-yet: wowless 71427 only
 pcallwithenv # not-yet: wowless 71427 only
-secretunwrap # not-yet
 setsecurehookforbidden # not-yet: wowless 71427 only
 string.concat # not-yet: wowless 71427 only
 string.split # not-yet: temporary Lua workaround; wowless 71427 only
