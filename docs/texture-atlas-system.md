@@ -112,22 +112,10 @@ WoW uses 8 texture coordinate values: **tlx, tly, blx, bly, trx, try, brx, bry**
 
 ### Texture Coordinate Remapping (lines 425-446)
 
-When `SetTexCoord()` is called on an atlas-based texture, coordinates are remapped relative to the atlas sub-region:
-
-```rust
-fn remap_tex_coords(atlas_tex_coords, left, right, top, bottom) -> (f32, f32, f32, f32) {
-    if let Some((al, ar, at, ab)) = atlas_tex_coords {
-        let aw = ar - al;
-        let ah = ab - at;
-        (al + left * aw, al + right * aw, at + top * ah, at + bottom * ah)
-    } else {
-        (left, right, top, bottom)
-    }
-}
-```
+`Frame::tex_coords` and `tex_coords_quad` hold what `SetTexCoord()` got and `GetTexCoord()` returns: coordinates relative to the atlas sub-region when an atlas is active. The renderer draws the sub-region through its own `@crop:` path, so they need no mapping there. Masks and lines read the whole file and use `Frame::file_tex_coords()`.
 
 **Example:** Atlas coords (0.5, 0.75, 0.2, 0.4), user calls `SetTexCoord(0.0, 0.5, 0.0, 1.0)`:
-Result: `(0.5, 0.625, 0.2, 0.4)`
+`GetTexCoord()` returns the given values; `file_tex_coords()` gives `(0.5, 0.625, 0.2, 0.4)`.
 
 ---
 
@@ -211,7 +199,7 @@ Both bounds and UV coordinates are clipped to the fill fraction. Normal: left po
 
 1. **Parallel Lua/Rust State:** Textures/atlas info exist in both `widget::Frame` fields and Lua `FrameHandle`. Changes via Lua update Rust immediately.
 2. **Deferred Texture Loading:** Quads created with path references (`push_textured_path_uv`), resolved to GPU indices during `prepare()`.
-3. **Atlas-Relative Remapping:** `SetTexCoord()` remaps relative to atlas sub-region when atlas is active.
+3. **Atlas-Relative Remapping:** `SetTexCoord()` and `GetTexCoord()` are relative to the atlas sub-region when an atlas is active.
 4. **Nine-Slice Auto-Detection:** `SetAtlas()` probes for corner-top-left entry. Kit names are preferred over a single atlas.
 5. **Button Texture Propagation:** Standard parentKey children sync atlas info to parent button. Custom parentKeys render independently.
 

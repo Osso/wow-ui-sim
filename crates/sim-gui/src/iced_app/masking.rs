@@ -116,7 +116,7 @@ fn mask_slice(mask_frame: &wow_ui_sim::widget::Frame, mask_screen: Rectangle) ->
         bottom,
         width,
         height,
-        uvs: mask_frame.tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0)),
+        uvs: mask_frame.file_tex_coords().unwrap_or((0.0, 1.0, 0.0, 1.0)),
     })
 }
 
@@ -137,7 +137,7 @@ fn resolve_mask_info(
     Some(MaskInfo {
         path,
         screen_rect: mask_screen,
-        tex_coords: mask_frame.tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0)),
+        tex_coords: mask_frame.file_tex_coords().unwrap_or((0.0, 1.0, 0.0, 1.0)),
         slice: mask_slice(mask_frame, mask_screen),
     })
 }

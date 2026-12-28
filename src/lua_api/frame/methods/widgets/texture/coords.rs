@@ -135,34 +135,19 @@ fn read_wrath_tex_coords(state: &mut LuaState) -> LuaResult<Vec<f32>> {
         .collect()
 }
 
-/// Rect form `(ULx, LRx, ULy, LRy)`. Atlas remapping is applied when the
-/// frame has an active atlas slot, otherwise the values pass through.
+/// Rect form `(left, right, top, bottom)`, relative to the atlas entry if there is one.
 pub(crate) fn apply_rect_tex_coords(frame: &mut crate::widget::Frame, rect: [f32; 4]) {
-    frame.tex_coords = Some(remap_tex_coords(
-        frame.atlas_tex_coords,
-        rect[0],
-        rect[1],
-        rect[2],
-        rect[3],
-    ));
+    frame.tex_coords = Some(rect.into());
     frame.tex_coords_quad = None;
 }
 
-/// Quad form (eight floats — TLx, TLy, BLx, BLy, TRx, TRy, BRx, BRy).
-/// Records the raw quad for downstream rendering and computes a
-/// rect bounding box for atlas remapping.
+/// Quad form (eight floats: TLx, TLy, BLx, BLy, TRx, TRy, BRx, BRy) and its bounding box.
 fn apply_quad_tex_coords(frame: &mut crate::widget::Frame, quad: [f32; 8]) {
     let left = quad[0].min(quad[2]).min(quad[4]).min(quad[6]);
     let right = quad[0].max(quad[2]).max(quad[4]).max(quad[6]);
     let top = quad[1].min(quad[3]).min(quad[5]).min(quad[7]);
     let bottom = quad[1].max(quad[3]).max(quad[5]).max(quad[7]);
-    frame.tex_coords = Some(remap_tex_coords(
-        frame.atlas_tex_coords,
-        left,
-        right,
-        top,
-        bottom,
-    ));
+    frame.tex_coords = Some((left, right, top, bottom));
     frame.tex_coords_quad = Some(quad);
 }
 
@@ -180,31 +165,6 @@ pub(in crate::lua_api::frame::methods::widgets) fn store_tex_coords(
         apply_quad_tex_coords(frame, quad);
     }
     before != (frame.tex_coords, frame.tex_coords_quad)
-}
-
-/// Remap UV coordinates into an atlas sub-region when one is active.
-///
-/// When an atlas is set, the caller's [0,1] UV space maps onto the atlas slot.
-/// Without an atlas the coords pass through unchanged.
-pub(super) fn remap_tex_coords(
-    atlas_tex_coords: Option<(f32, f32, f32, f32)>,
-    left: f32,
-    right: f32,
-    top: f32,
-    bottom: f32,
-) -> (f32, f32, f32, f32) {
-    if let Some((al, ar, at, ab)) = atlas_tex_coords {
-        let aw = ar - al;
-        let ah = ab - at;
-        (
-            al + left * aw,
-            al + right * aw,
-            at + top * ah,
-            at + bottom * ah,
-        )
-    } else {
-        (left, right, top, bottom)
-    }
 }
 
 pub(super) fn get_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
@@ -244,7 +204,7 @@ pub(super) fn reset_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.tex_coords = frame.atlas_tex_coords;
+        frame.tex_coords = None;
         frame.tex_coords_quad = None;
     }
     Ok(0)

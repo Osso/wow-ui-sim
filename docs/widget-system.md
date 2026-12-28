@@ -71,7 +71,7 @@ The `Frame` struct is the fundamental data structure representing any widget in 
 - **`normal_texture`** / **`pushed_texture`** / **`highlight_texture`** / **`disabled_texture`** -- Button state textures (each with `_tex_coords` UV companion)
 - **`checked_texture`** / **`disabled_checked_texture`** -- CheckButton variants
 - **`tex_coords: Option<(f32, f32, f32, f32)>`** -- Final UV coordinates (left, right, top, bottom)
-- **`atlas_tex_coords`** -- Atlas sub-region (SetTexCoord remaps relative to these)
+- **`atlas_tex_coords`** -- Atlas sub-region; `tex_coords` is relative to it
 - **`atlas: Option<String>`** -- Atlas name if set via SetAtlas
 - **`horiz_tile: bool`** / **`vert_tile: bool`** -- Tiling flags
 - **`blend_mode: BlendMode`** (default: Alpha)

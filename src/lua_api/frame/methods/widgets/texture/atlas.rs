@@ -280,7 +280,7 @@ pub(crate) fn apply_atlas_to_frame(
     write_texture_state(widgets, id, names, |frame| {
         frame.texture_file_data_id = None;
         frame.texture_source_dimensions = None;
-        frame.tex_coords = Some(tex_coords);
+        frame.tex_coords = None;
         frame.atlas_tex_coords = Some(tex_coords);
         frame.tex_coords_quad = None;
         store_atlas_sampling(frame, atlas_name, layout, info);
@@ -523,7 +523,6 @@ fn assign_texture(
     frame.wrap_modes = assignment.wrap_modes;
     frame.texture_filter = assignment.texture_filter;
     frame.color_texture = None;
-    clear_atlas_owned_tex_coords(frame);
     frame.atlas = None;
     frame.atlas_tex_coords = None;
     changed
@@ -651,15 +650,6 @@ fn wrap_mode_arg(state: &LuaState, index: i32) -> Option<WrapMode> {
             let mode = val_to_string(state, value).and_then(|name| WrapMode::from_wow_str(&name));
             Some(mode.unwrap_or_default())
         }
-    }
-}
-
-fn clear_atlas_owned_tex_coords(frame: &mut crate::widget::Frame) {
-    if frame.atlas.is_none() {
-        return;
-    }
-    if frame.tex_coords == frame.atlas_tex_coords {
-        frame.tex_coords = None;
     }
 }
 

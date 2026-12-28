@@ -248,7 +248,7 @@ fn texture_child_matches(
     };
     texture.parent_key.as_deref() == Some(parent_key)
         && texture.texture.as_deref() == resolved_path
-        && texture.tex_coords == tex_coords
+        && texture.tex_coords.is_none()
         && texture.atlas_tex_coords == tex_coords
         && texture.texture_file_data_id == file_data_id
 }
@@ -349,7 +349,7 @@ fn apply_texture_path_to_widgets(
         super::super::methods_helpers::get_or_create_button_texture(sim, button_id, parent_key);
     if let Some(tex) = sim.widgets.get_mut_visual(tex_id) {
         tex.texture = texture.path;
-        tex.tex_coords = texture.tex_coords;
+        tex.tex_coords = None;
         tex.atlas_tex_coords = texture.tex_coords;
         tex.texture_file_data_id = texture.file_data_id;
     }
@@ -465,7 +465,7 @@ fn apply_atlas_setter(
         if let Some(tex) = sim.widgets.get_mut_visual(tid) {
             tex.atlas = Some(atlas_name.to_string());
             tex.texture = Some(file.clone());
-            tex.tex_coords = Some(tex_coords);
+            tex.tex_coords = None;
             tex.atlas_tex_coords = Some(tex_coords);
         }
     }

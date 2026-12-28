@@ -300,15 +300,14 @@ fn emit_textured_quad(
     if emit_explicit_texture_slice(batch, bounds, f, tex_path, tint) {
         return;
     }
+    // The cropped path shows the atlas entry, and the coordinates are relative to it.
+    let (effective_path, _) = remap_atlas_crop(tex_path, None, f.atlas_tex_coords);
     if let Some(uv4) = single_quad_uvs(f) {
-        // The quad is relative to the atlas entry already, as the cropped path expects.
-        let (effective_path, _) = remap_atlas_crop(tex_path, None, f.atlas_tex_coords);
         batch.push_textured_path_uv4(bounds, uv4, &effective_path, tint, f.blend_mode);
         return;
     }
 
-    let (effective_path, effective_uvs) =
-        remap_atlas_crop(tex_path, f.tex_coords, f.atlas_tex_coords);
+    let effective_uvs = f.tex_coords.or(f.atlas_tex_coords.map(|_| FULL_UVS));
     emit_texture_fill(
         batch,
         bounds,
@@ -461,18 +460,7 @@ fn region_uv_quad(frame: &wow_ui_sim::widget::Frame) -> [[f32; 2]; 4] {
             [raw[2], raw[3]],
         ];
     }
-    let (region_left, region_right, region_top, region_bottom) =
-        frame.atlas_tex_coords.unwrap_or(FULL_UVS);
-    let (width, height) = (region_right - region_left, region_bottom - region_top);
-    let (left, right, top, bottom) = match frame.tex_coords {
-        Some((left, right, top, bottom)) if width > 0.0 && height > 0.0 => (
-            (left - region_left) / width,
-            (right - region_left) / width,
-            (top - region_top) / height,
-            (bottom - region_top) / height,
-        ),
-        _ => FULL_UVS,
-    };
+    let (left, right, top, bottom) = frame.tex_coords.unwrap_or(FULL_UVS);
     [[left, top], [right, top], [right, bottom], [left, bottom]]
 }
 
@@ -584,7 +572,7 @@ fn explicit_quad_uvs(f: &wow_ui_sim::widget::Frame) -> Option<[[f32; 2]; 4]> {
 /// Corner UVs for the single-quad path. On a
 /// plain file texture every explicit quad qualifies. On an atlas slot only
 /// a rotated quad does: an axis-aligned one keeps the rect path, which
-/// already maps `tex_coords` into the slot and honours slice modes.
+/// honours slice modes.
 fn single_quad_uvs(f: &wow_ui_sim::widget::Frame) -> Option<[[f32; 2]; 4]> {
     if f.atlas_tex_coords.is_none() {
         explicit_quad_uvs(f)
@@ -1054,7 +1042,7 @@ mod tests {
         let mut frame = Frame::new(WidgetType::Texture, None, None);
         frame.texture = Some(r"Interface\Buttons\WHITE8X8".into());
         frame.atlas_tex_coords = Some((0.2, 0.6, 0.3, 0.7));
-        frame.tex_coords = Some((0.2, 0.6, 0.5, 0.7));
+        frame.tex_coords = Some((0.0, 1.0, 0.5, 1.0));
         frame.tex_coords_quad = Some([0.0, 1.0, 1.0, 1.0, 0.0, 0.5, 1.0, 0.5]);
         let bounds = Rectangle::new(Point::new(10.0, 20.0), Size::new(50.0, 20.0));
 
@@ -1118,7 +1106,7 @@ mod tests {
         let mut frame = Frame::new(WidgetType::Texture, None, None);
         frame.texture = Some(r"Interface\Buttons\WHITE8X8".into());
         frame.atlas_tex_coords = Some((0.2, 0.6, 0.3, 0.7));
-        frame.tex_coords = Some((0.2, 0.6, 0.3, 0.7));
+        frame.tex_coords = Some((0.0, 1.0, 0.0, 1.0));
         frame.tex_coords_quad = Some([0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]);
         let mut batch = QuadBatch::new();
 

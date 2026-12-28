@@ -122,7 +122,7 @@ fn apply_statusbar_texture_source(frame: &mut crate::widget::Frame, path: Option
         );
         frame.atlas = Some(path);
         frame.texture = Some(info.info.file.to_string());
-        frame.tex_coords = Some(tex_coords);
+        frame.tex_coords = None;
         frame.atlas_tex_coords = Some(tex_coords);
         return;
     }

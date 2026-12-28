@@ -328,14 +328,14 @@ pub struct FrameCold {
     pub texture_filter: super::TextureFilter,
     /// Tile texture vertically.
     pub vert_tile: bool,
-    /// Texture coordinates (left, right, top, bottom) — final UV coords used for rendering.
+    /// Texture coordinates (left, right, top, bottom), relative to the atlas entry if there is one.
+    /// `None` is the whole picture. `file_tex_coords` maps them to the file.
     pub tex_coords: Option<(f32, f32, f32, f32)>,
     /// Raw 8-arg SetTexCoord values: [ULx, ULy, LLx, LLy, URx, URy, LRx, LRy].
     /// Stored when 8-arg SetTexCoord is called, used by tiling code to detect
     /// UV-based repeat tiling (BackdropTemplateMixin) where values >1.0 encode repeat counts.
     pub tex_coords_quad: Option<[f32; 8]>,
     /// Atlas base texture coordinates — the sub-region on the texture file.
-    /// SetTexCoord remaps relative to these when an atlas is active.
     pub atlas_tex_coords: Option<(f32, f32, f32, f32)>,
     /// Atlas name (if set via SetAtlas).
     pub atlas: Option<String>,
@@ -776,6 +776,20 @@ impl Frame {
         let selection = self.editbox_selection();
         self.editbox_highlight_range = None;
         selection
+    }
+
+    /// `tex_coords` as a part of the texture file.
+    pub fn file_tex_coords(&self) -> Option<(f32, f32, f32, f32)> {
+        let (Some(entry), Some(inner)) = (self.atlas_tex_coords, self.tex_coords) else {
+            return self.tex_coords.or(self.atlas_tex_coords);
+        };
+        let (width, height) = (entry.1 - entry.0, entry.3 - entry.2);
+        Some((
+            entry.0 + inner.0 * width,
+            entry.0 + inner.1 * width,
+            entry.2 + inner.2 * height,
+            entry.2 + inner.3 * height,
+        ))
     }
 
     /// The stored rectangle when it is valid. A region without one is not drawn, takes

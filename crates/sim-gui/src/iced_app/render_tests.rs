@@ -516,7 +516,8 @@ mod tests {
                 .get(normal_id)
                 .expect("normal texture child should resolve");
             assert_eq!(
-                normal.atlas_tex_coords, normal.tex_coords,
+                normal.atlas_tex_coords,
+                normal.file_tex_coords(),
                 "button SetNormalAtlas should preserve atlas sub-region metadata on the child texture",
             );
             (button.id, normal_id, highlight_id)
