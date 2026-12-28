@@ -1,6 +1,7 @@
 //! A geometry query resolves a dirty frame, also when only an ancestor or an
 //! anchor target of it changed.
 
+use wow_ui_sim::layout::{LayoutCache, compute_frame_rect_cached};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -176,4 +177,161 @@ fn querying_resized_anchor_target_updates_dependent_siblings() {
             .any(|&(id, became_visible)| id == description_id && became_visible),
         "hit grid should be queued for anchored dependent sibling"
     );
+}
+
+/// Shown regions whose stored place differs in validity from a fresh layout: a mark was
+/// missed. A mask is not drawn itself; its texture reads the rect of the mask.
+fn wrongly_stored_places(env: &WowLuaEnv) -> Vec<String> {
+    let mut state = env.state().borrow_mut();
+    state.ensure_layout_rects();
+    let (width, height) = (state.screen_width, state.screen_height);
+    let widgets = &state.widgets;
+    let mut cache = LayoutCache::default();
+    let mut wrong = Vec::new();
+    for id in widgets.iter_ids() {
+        let frame = widgets.get(id).expect("listed region");
+        if frame.is_mask || frame.effective_alpha <= 0.0 || !widgets.is_ancestor_visible(id) {
+            continue;
+        }
+        let fresh = compute_frame_rect_cached(widgets, id, width, height, &mut cache);
+        if frame.placed_rect().is_some() != fresh.rect_valid {
+            wrong.push(format!(
+                "{id} {:?} {:?} {:?} in {:?}: stored {:?}, valid {}, fresh {:?}",
+                frame.widget_type,
+                frame.name,
+                frame.parent_key,
+                frame.parent_id,
+                frame.layout_rect,
+                frame.laid_out_valid,
+                fresh.rect,
+            ));
+        }
+    }
+    wrong
+}
+
+#[test]
+fn a_new_button_texture_and_a_masked_texture_have_a_stored_place() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        LateButton = CreateFrame("Button", "LateButton", UIParent)
+        LateButton:SetSize(40, 40)
+        LateButton:SetPoint("CENTER")
+        "#,
+    )
+    .unwrap();
+    assert_eq!(wrongly_stored_places(&env), [""; 0]);
+    env.exec(
+        r#"
+        LateButton:SetNormalTexture("Interface/Buttons/WHITE8X8")
+        LateButton:GetNormalTexture():SetMask("Interface/Buttons/WHITE8X8")
+        "#,
+    )
+    .unwrap();
+    assert_eq!(wrongly_stored_places(&env), [""; 0]);
+    let mut state = env.state().borrow_mut();
+    state.ensure_layout_rects();
+    let button = state.widgets.get_id_by_name("LateButton").unwrap();
+    let texture = state.widgets.get(button).unwrap().children_keys["NormalTexture"];
+    assert!(state.widgets.get(texture).unwrap().placed_rect().is_some());
+}
+
+prefork_full_ui_case! {
+fn shown_regions_of_the_game_ui_have_the_place_of_a_fresh_layout(env: &WowLuaEnv) {
+    assert_eq!(wrongly_stored_places(env), [""; 0]);
+}
+}
+
+/// Loads the add-ons of one part and names its panels: the new ones and a part of the others.
+const PANELS_OF_PART: &str = r#"
+    local part, parts = PART, PARTS
+    local load = C_AddOns and C_AddOns.LoadAddOn or LoadAddOn
+    local before = {}
+    for name in pairs(UIPanelWindows) do before[name] = _G[name] ~= nil end
+    for index, addon in ipairs({
+        "Blizzard_Professions", "Blizzard_PlayerSpells", "Blizzard_Collections",
+        "Blizzard_EncounterJournal", "Blizzard_AchievementUI", "Blizzard_AuctionHouseUI",
+        "Blizzard_GuildBankUI", "Blizzard_InspectUI", "Blizzard_ItemSocketingUI",
+        "Blizzard_MacroUI", "Blizzard_TrainerUI", "Blizzard_Calendar", "Blizzard_Communities",
+        "Blizzard_WeeklyRewards", "Blizzard_GenericTraitUI", "Blizzard_ChallengesUI",
+        "Blizzard_FlightMap", "Blizzard_BlackMarketUI", "Blizzard_ArchaeologyUI",
+        "Blizzard_ItemUpgradeUI", "Blizzard_Transmog", "Blizzard_HousingDashboard",
+        "Blizzard_ProfessionsBook", "Blizzard_ProfessionsCustomerOrders",
+    }) do
+        if index % parts == part then pcall(load, addon) end
+    end
+    local names = {}
+    for name in pairs(UIPanelWindows) do names[#names + 1] = name end
+    table.sort(names)
+    local mine = {}
+    for index, name in ipairs(names) do
+        local panel = _G[name]
+        if type(panel) == "table" and panel.Show and (not before[name] or index % parts == part) then
+            mine[#mine + 1] = name
+        end
+    end
+    return table.concat(mine, " ")
+"#;
+
+/// Without data some panels refuse to open. They are shown all the same, for their regions.
+const OPEN_PANEL: &str = r#"
+    pcall(ShowUIPanel, PANEL)
+    if not PANEL:IsShown() then pcall(PANEL.Show, PANEL) end
+"#;
+
+const CLOSE_PANEL: &str = "pcall(HideUIPanel, PANEL) pcall(PANEL.Hide, PANEL)";
+
+fn assert_places_of_panels(env: &WowLuaEnv, part: usize) {
+    let list = PANELS_OF_PART.replace("PARTS", "6");
+    let names: String = env
+        .eval(&list.replace("PART", &part.to_string()))
+        .expect("panel names");
+    assert!(!names.is_empty());
+    let mut wrong = Vec::new();
+    for name in names.split(' ') {
+        for (step, script) in [("open", OPEN_PANEL), ("closed", CLOSE_PANEL)] {
+            env.exec(&script.replace("PANEL", name)).expect(name);
+            let found = wrongly_stored_places(env).into_iter();
+            wrong.extend(found.map(|line| format!("{name} {step}: {line}")));
+        }
+    }
+    eprintln!("panels of part {part}: {names}");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+prefork_full_ui_case! {
+fn shown_regions_of_panels_have_the_place_of_a_fresh_layout_1(env: &WowLuaEnv) {
+    assert_places_of_panels(env, 0);
+}
+}
+
+prefork_full_ui_case! {
+fn shown_regions_of_panels_have_the_place_of_a_fresh_layout_2(env: &WowLuaEnv) {
+    assert_places_of_panels(env, 1);
+}
+}
+
+prefork_full_ui_case! {
+fn shown_regions_of_panels_have_the_place_of_a_fresh_layout_3(env: &WowLuaEnv) {
+    assert_places_of_panels(env, 2);
+}
+}
+
+prefork_full_ui_case! {
+fn shown_regions_of_panels_have_the_place_of_a_fresh_layout_4(env: &WowLuaEnv) {
+    assert_places_of_panels(env, 3);
+}
+}
+
+prefork_full_ui_case! {
+fn shown_regions_of_panels_have_the_place_of_a_fresh_layout_5(env: &WowLuaEnv) {
+    assert_places_of_panels(env, 4);
+}
+}
+
+prefork_full_ui_case! {
+fn shown_regions_of_panels_have_the_place_of_a_fresh_layout_6(env: &WowLuaEnv) {
+    assert_places_of_panels(env, 5);
+}
 }
