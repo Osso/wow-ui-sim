@@ -67,6 +67,42 @@ fn frame_identity_userdata_is_opaque_to_dumpobject() {
     assert!(dump_result_is_nil);
 }
 
+/// Clean-room 413: Retail, PTR, Forever and Mists.
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+#[test]
+fn dumpobject_gives_the_first_result_of_the_dump_metamethod() {
+    env()
+        .exec(
+            r##"
+            local function dumper(dump) return setmetatable({}, { __dump = dump }) end
+            local function results(...) return select("#", ...), (...) end
+            local function check(expected, ...)
+                local count, value = results(dumpobject(...))
+                assert(count == 1 and value == expected, tostring(value))
+            end
+            check("first", dumper(function() return "first", "second" end))
+            check(false, dumper(function() return false end))
+            check(nil, dumper(function() end))
+            local seen
+            local object = dumper(function(...) seen = { select("#", ...), ... } end)
+            check(nil, object)
+            assert(seen[1] == 1 and seen[2] == object)
+            check(nil)
+            check(nil, {})
+            check(nil, 5)
+            check(nil, "text")
+            check(nil, CreateFrame("Frame"))
+            local ok, message = pcall(dumpobject, dumper(function() error("dump failed") end))
+            assert(not ok and message:find("dump failed", 1, true), message)
+            "##,
+        )
+        .unwrap();
+}
+
 #[test]
 fn frame_arguments_resolve_through_identity_slot() {
     let env = env();

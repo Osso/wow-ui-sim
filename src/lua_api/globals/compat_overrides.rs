@@ -23,15 +23,17 @@
 //!   index helper is registered once per FrameRef type in rilua).
 //!   Verified by the `frame_mixin_index` test below.
 
+use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{
-    borrow_state_mut, extract_frame_id, frame_ref, registry_get, registry_set, state_handle,
-    table_get_static, val_to_string,
+    borrow_state_mut, call_function_state, extract_frame_id, frame_ref, registry_get, registry_set,
+    state_handle, table_get_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
 use rilua::stdlib::base::{lua_ipairs, lua_next};
 use rilua::table_security::{TableAccess, check_table_access};
 use rilua::vm::gc::arena::GcRef;
+use rilua::vm::metatable::type_tag;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table as RiluaTable;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -160,9 +162,31 @@ fn install_dumpobject(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
+/// The first result of `__dump(value)`, or nil without that metamethod. An error goes to the
+/// caller. VERIFIED on Retail, PTR, Forever and Mists (clean-room 413).
 fn dumpobject(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
+    let value = stack_val(state, 1);
+    let result = match dump_metamethod(state, value) {
+        Some(dump) if ACTIVE.is_examined_client() => call_function_state(state, dump, &[value])?,
+        _ => Val::Nil,
+    };
+    state.push(result);
     Ok(1)
+}
+
+fn dump_metamethod(state: &mut LuaState, value: Val) -> Option<Val> {
+    let key = state.gc.intern_string_static(b"__dump");
+    let metatable = match value {
+        Val::Table(table) => state.gc.tables.get(table)?.metatable(),
+        Val::Userdata(userdata) => state.gc.userdata.get(userdata)?.metatable(),
+        _ => state.gc.type_metatables[type_tag(value)],
+    }?;
+    let dump = state
+        .gc
+        .tables
+        .get(metatable)?
+        .get_str(key, &state.gc.string_arena);
+    (!dump.is_nil()).then_some(dump)
 }
 
 fn install_legacy_aliases(lua: &mut rilua::Lua) -> LuaResult<()> {
