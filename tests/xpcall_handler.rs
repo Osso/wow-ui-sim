@@ -34,7 +34,8 @@ fn the_handler_gets_the_error_value_and_sees_the_failing_function() {
             return "handled", "second"
         end) }
         assert(seen == thrown, "the error value is passed unchanged")
-        assert(stack:find("failing_step", 1, true), stack)
+        -- Lua 5.1 has no name for a function that native code calls: the entry has its line.
+        assert(stack:find("in function <(string):3>", 1, true), stack)
         assert(#results == 2 and results[1] == false and results[2] == "handled")
         "#,
     );
