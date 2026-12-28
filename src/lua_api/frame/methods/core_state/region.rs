@@ -91,17 +91,7 @@ pub fn stop_animating(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
-    let sim = borrow_state(state)?;
-    let Some(frame) = sim.widgets.get(id) else {
-        drop(sim);
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let location = frame
-        .source_location
-        .clone()
-        .or_else(|| source_location_for_owner(&sim, frame.owner_addon));
-    drop(sim);
+    let location = source_location(&borrow_state(state)?, id);
     match location {
         Some(loc) => {
             let val = create_string(state, &loc);
@@ -112,6 +102,14 @@ pub fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     Ok(1)
+}
+
+pub(crate) fn source_location(sim: &crate::lua_api::state::SimState, id: u64) -> Option<String> {
+    let frame = sim.widgets.get(id)?;
+    frame
+        .source_location
+        .clone()
+        .or_else(|| source_location_for_owner(sim, frame.owner_addon))
 }
 
 fn source_location_for_owner(

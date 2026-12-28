@@ -11,12 +11,13 @@ use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaError, LuaResult, RuntimeError, Val};
 
-/// Clean-room answer 408: the heights are VERIFIED on Retail, PTR, Forever and Mists, and
+/// Clean-room answer 408: the heights and `debuglocals` are VERIFIED on Retail, PTR, Forever and Mists, and
 /// INFERRED on Era and Anniversary.
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetSourceLocation", get_source_location)?;
+    LuaApiMut::register_function(lua, "debuglocals", super::debug_locals::debuglocals)?;
     LuaApiMut::register_function(lua, "GetCallstackHeight", get_callstack_height)?;
     LuaApiMut::register_function(lua, "GetErrorCallstackHeight", read_error_callstack_height)?;
     LuaApiMut::register_function(lua, "SetErrorCallstackHeight", set_error_callstack_height)

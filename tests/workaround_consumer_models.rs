@@ -94,8 +94,11 @@ fn script_errors_reports_the_selected_origin_frame() {
     let (outer, inner): (String, String) = env
         .eval(REPORT_ORIGINAL_ERROR_LOCALS)
         .expect("original error handler must report both errors");
-    assert!(outer.contains("outerEvidence = Silvermoon"), "{outer:?}");
-    assert!(inner.contains("innerEvidence = Darnassus"), "{inner:?}");
+    assert!(
+        outer.contains("outerEvidence=\"Silvermoon\"\n"),
+        "{outer:?}"
+    );
+    assert!(inner.contains("innerEvidence=\"Darnassus\"\n"), "{inner:?}");
 }
 
 #[cfg(feature = "client-wowforever")]
