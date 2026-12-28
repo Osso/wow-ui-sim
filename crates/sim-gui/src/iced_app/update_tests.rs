@@ -434,6 +434,46 @@ fn collect_tick_dirty_preserves_preexisting_dirty_ids() {
     );
 }
 
+/// The hit test of a resting pointer takes the marks of the layout pass in the tick
+/// after a redraw. The region that moved only with its target must stay in the list.
+#[test]
+fn a_resting_pointer_keeps_the_redraw_marks_of_the_layout_pass() {
+    let size = Size::new(1024.0, 768.0);
+    let mut app = build_test_app(ScreenKind::Game);
+    app.selected_rot_level = "Off".to_string();
+    app.screen_size.set(size);
+    app.mouse_position = Some(iced::Point::new(110.0, 110.0));
+    let run = |app: &App, code: &str| app.env.borrow().exec(code).expect(code);
+    run(
+        &app,
+        r#"
+        MarkTarget = CreateFrame("Frame", "MarkTarget", UIParent)
+        MarkTarget:SetSize(60, 30)
+        MarkTarget:SetPoint("TOPLEFT", 100, -100)
+        MarkFollower = CreateFrame("Frame", "MarkFollower", UIParent)
+        MarkFollower:SetSize(60, 30)
+        MarkFollower:SetPoint("LEFT", MarkTarget, "RIGHT")
+        "#,
+    );
+    let (mask, _) = app.collect_tick_dirty();
+    app.mark_strata_dirty(mask);
+    app.get_or_rebuild_quads(size);
+
+    run(&app, "MarkTarget:SetPoint('TOPLEFT', 140, -130)");
+    app.collect_tick_dirty();
+
+    let pending = app
+        .pending_dirty_ids
+        .borrow()
+        .clone()
+        .expect("a list of ids");
+    for name in ["MarkTarget", "MarkFollower"] {
+        let env = app.env.borrow();
+        let id = env.state().borrow().widgets.get_id_by_name(name).unwrap();
+        assert!(pending.contains(&id), "{name} must be drawn again");
+    }
+}
+
 #[test]
 fn invalidate_after_lua_mutation_keeps_incremental_dirty_ids() {
     let mut app = build_test_app(ScreenKind::Game);
