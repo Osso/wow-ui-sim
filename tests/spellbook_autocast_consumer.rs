@@ -29,9 +29,7 @@ fn opened_spellbook_env() -> WowLuaEnv {
 
 #[cfg(feature = "client-wowforever")]
 fn supply_forever_spellbook_inputs(env: &WowLuaEnv) {
-    let mut state = env.state().borrow_mut();
-    state.transmog_availability.enabled = Some(false);
-    state.transmog_outfit_catalog.entries.clear();
+    crate::common::supply_empty_forever_spellbook_outfits(env);
 }
 
 fn load_startup_addons(env: &WowLuaEnv, ui: &std::path::Path) {

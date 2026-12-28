@@ -34,7 +34,7 @@ Adds a collected source row with its supplied category and item identity. The si
 
 ### A_Admin.SetTransmogAvailability(enabled)
 
-Supplies the environment-local transmog availability observation. Published on Retail, PTR, Mists and Forever.
+Supplies the environment-local transmog availability observation. Published on Retail, PTR and Mists. Forever reads game rule 109 instead: `A_Admin.SetGameRule('TransmogEnabled', enabled)`.
 
 - **enabled** `boolean` -- any other type raises `A_Admin.SetTransmogAvailability: enabled must be a boolean`
 - **Affects:** `C_TransmogOutfitInfo.IsTransmogEnabled()` returns this value instead of raising the unsupplied-availability error. See [transmog availability](../specs/transmog-availability.md).
