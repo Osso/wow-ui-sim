@@ -1,7 +1,7 @@
 {
   "era": {
     "build": "1.15.9.70003",
-    "effects of raw texts": 212,
+    "effects of raw texts": 71,
     "game tables": {},
     "learn items": 351,
     "sha256": {
@@ -15,12 +15,13 @@
       "SpellTargetRestrictions": "6c7486709a8276d597dafc59d045d2b1eb0ada6434eaf2a4683c6b2f3eae11a2"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5107,
+    "spells": 5215,
     "spells left out": {
-      "$<variable>": 1,
-      "$a": 6,
+      "$<variable>": 7,
+      "$a": 10,
       "$r": 1,
-      "amount scales with a level": 14,
+      "$s": 1,
+      "amount scales with a level": 37,
       "empty": 273,
       "no spell row": 74,
       "value of the player": 1
@@ -239,7 +240,7 @@
   },
   "wrath": {
     "build": "3.4.3.54261",
-    "effects of raw texts": 353,
+    "effects of raw texts": 88,
     "game tables": {},
     "learn items": 3417,
     "sha256": {
@@ -253,16 +254,19 @@
       "SpellTargetRestrictions": "6fdc9457d9a331b9137fe7bfb85afa83b355cc060438d57ac811a627d53a71dd"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5673,
+    "spells": 5895,
     "spells left out": {
+      "$<variable>": 13,
       "$A": 4,
+      "$F": 1,
       "$R": 1,
-      "$a": 2,
+      "$a": 7,
       "$r": 25,
       "$s": 1,
       "amount from the power of the player only": 1,
-      "amount scales with a level": 14,
-      "empty": 194,
+      "amount scales with a level": 43,
+      "damage or delay of a weapon": 1,
+      "empty": 193,
       "no spell row": 104
     }
   }

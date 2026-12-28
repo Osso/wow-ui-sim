@@ -70,6 +70,8 @@ LEVEL_AMOUNT = r"\$#\d+[smoSMO]"
 # The damage or the delay of a weapon: `weapon_values.rs` has the value.
 WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
+# `$mwb` and `$mws`: the damage and the delay of the item itself. The simulator does not have them.
+ITEM_TOKEN = re.compile(r"\$(?:[mor]w[bs]|[MOR]W[BS])(?![A-Za-z0-9])")
 # The attack power, the spell power, the agility, the stamina, the level or a value of a weapon in `${...}`; the
 # resolver has the value.
 POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|pl|PL|{WEAPON})(?![A-Za-z0-9])"
@@ -596,6 +598,15 @@ def read_rows(path):
     return re.findall(r"^(\d+)\t(.*)\t([^\t]*)\n(?=\d+\t|\Z)", path.read_bytes().decode(), re.M)
 
 
+def raw_reason(client, text):
+    """Why Wrath and Era do not get a text that the simulator can only show with a raw variable."""
+    if client not in ("wrath", "era"):
+        return None
+    if re.search(UNDEFINED, text):
+        return "a variable without a definition"
+    return "damage or delay of a weapon" if ITEM_TOKEN.search(text) else None
+
+
 def spell_rows(text, spells, replaced, left_out):
     """A spell in `replaced` without a text in the client has an empty row, so it does not show the Retail text."""
     for spell in sorted(spells):
@@ -603,6 +614,7 @@ def spell_rows(text, spells, replaced, left_out):
             left_out["no spell row"] += 1
             continue
         description, reason = text.certain_text(spell)
+        reason = reason or raw_reason(text.tables.client, description)
         has_no_text = spell in replaced and not (text.spells[spell]["Description_lang"] or "").strip()
         if reason and not has_no_text:
             left_out[reason] += 1
@@ -634,9 +646,10 @@ def write_client(client, cache):
             taught.setdefault(item, spell)
     left_out = collections.Counter()
     text = EffectText(tables)
-    replaced = set(replaced_texts(tables)) if text.level_amounts else set()
+    replaced = set(replaced_texts(tables))
+    spells |= replaced
     if text.level_amounts:
-        spells.update(replaced, text.failing_spells(), unread_texts())
+        spells.update(text.failing_spells(), unread_texts())
     texts = list(spell_rows(text, spells, replaced, left_out))
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)

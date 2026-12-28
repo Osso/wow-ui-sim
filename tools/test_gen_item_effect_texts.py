@@ -589,15 +589,27 @@ class CommittedTextTest(unittest.TestCase):
         for client, spell, part in (("mists", "99", "disorienting all enemies within 10 yards for 3 sec."),
                                     ("mists", "2008", "health and mana.  Cannot be cast"),
                                     ("ptr", "1319011", "additional $#"),
-                                    ("wowforever", "5502", "Only one type of tracking")):
+                                    ("wowforever", "5502", "Only one type of tracking"),
+                                    ("wrath", "853", "interrupts non-player spellcasting for 3 sec."),
+                                    ("era", "26573", "beneath Paladin, doing 64 Holy damage")):
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertIn(part, texts.get(spell, ""), spell)
             if client == "mists":
                 self.assertNotIn("475", texts)
 
+    def test_wrath_and_era_have_no_text_with_a_raw_variable(self):
+        """66109 of Wrath and 974, 1329 and 469059 of Era name a variable that they do not define. 772 of Wrath has the
+        damage of the weapon itself; 22570 has the damage of the player."""
+        for client in ("wrath", "era"):
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertEqual([key for key, text in texts.items() if re.search(r"\$#[<{]|(?i:\$[mor]w[bs])", text)], [])
+            self.assertFalse(texts.keys() & {"wrath": {"66109", "772"}, "era": {"974", "1329", "469059"}}[client])
+        self.assertIn("$mw", dict((key, text) for key, _, text in read_rows(OUTPUT / "wrath-spells.tsv"))["22570"])
+
     def test_a_spell_without_a_text_in_the_client_has_an_empty_row(self):
-        empty = {"mists": {"33757", "52172", "115869", "127850"}, "wowforever": {"6603", "16191"}}
-        for client in ("retail", "ptr", "mists", "wowforever"):
+        empty = {"mists": {"33757", "52172", "115869", "127850"}, "wowforever": {"6603", "16191"},
+                 "wrath": {"33757", "52172"}, "era": {"6603", "16191"}}
+        for client in ("retail", "ptr", "mists", "wowforever", "wrath", "era"):
             found = {key for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv") if not text.strip()}
             self.assertEqual(found, empty.get(client, set()), client)
 

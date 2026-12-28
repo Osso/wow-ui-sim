@@ -118,8 +118,12 @@ const HAS_RETAIL_SPELLS: bool = cfg!(any(feature = "client-retail", feature = "c
 
 #[test]
 fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
-    // The text of Forever, Era and Anniversary has a second sentence.
-    let speed = if cfg!(any(vanilla_client_api, feature = "client-wowforever")) {
+    // The text of Forever, Wrath, Era and Anniversary has a second sentence.
+    let speed = if cfg!(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    ))) {
         "  This is a very fast mount."
     } else {
         ""
@@ -134,13 +138,10 @@ fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
             "{171850, 'Llothien Prowler', 1338908, 'Summons and dismisses your Llothien Prowler.'}",
             "{2656, 'Mining Journal', 4625105, 'Access info about mining skills, deposits, and specializations. Also manage your mining equipment.'}",
         ]);
-    } else if cfg!(any(feature = "client-mists", feature = "client-wowforever")) {
+    } else {
         rows.push(
             "{2656, 'Smelting', 135811, 'Allows the miner to turn ore into metal bars.  This skill requires a forge.'}",
         );
-    } else {
-        // The simulator has no text of these clients for it.
-        rows.push("{2656, 'Smelting', 135811}");
     }
     env()
         .exec(&format!(
@@ -580,7 +581,7 @@ fn test_get_spell_description_resolves_named_dmg_variable() {
 }
 
 /// The text of the client, not the one of the shared Retail extract.
-#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
 #[test]
 fn consecration_has_the_text_of_the_client() {
     let env = env();
@@ -589,6 +590,10 @@ fn consecration_has_the_text_of_the_client() {
         .unwrap();
     let start = if cfg!(feature = "client-mists") {
         "Consecrates the land beneath you, causing "
+    } else if cfg!(vanilla_client_api) {
+        "Consecrates the land beneath Paladin, doing 64 Holy damage over 8 sec to enemies who enter the area."
+    } else if cfg!(feature = "client-wrath") {
+        "Consecrates the land beneath the Paladin, doing "
     } else {
         "Consecrates the land beneath the Paladin, doing 16 Holy damage over 8 sec to enemies who \
          enter the area. The first 4 enemies who enter the area will take an additional "
@@ -597,7 +602,7 @@ fn consecration_has_the_text_of_the_client() {
     assert!(!desc.contains(['$', '#']), "{desc}");
 }
 
-#[cfg(not(any(feature = "client-mists", feature = "client-wowforever")))]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_get_spell_description_resolves_consecration_dmg_expression() {
     let env = env();
@@ -618,8 +623,6 @@ fn test_get_spell_description_resolves_consecration_dmg_expression() {
         !desc.contains("$<dmg>") && !desc.contains("${"),
         "Consecration should not expose raw expression placeholders, got: {desc}"
     );
-    // These clients have only the Retail text, and their spell has no second effect.
-    #[cfg(not(any(vanilla_client_api, feature = "client-wrath")))]
     assert!(
         desc.contains("Limit 1."),
         "Consecration should use its area-trigger limit value, got: {desc}"
@@ -631,16 +634,14 @@ fn test_get_spell_description_resolves_hammer_of_justice_duration() {
     let env = env();
     let desc: String = env.eval("return C_Spell.GetSpellDescription(853)").unwrap();
 
-    let seconds = if cfg!(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-mists"
-    )) {
-        6
+    let expected = if cfg!(feature = "client-wrath") {
+        "Stuns the target for 3 sec and interrupts non-player spellcasting for 3 sec."
+    } else if cfg!(any(vanilla_client_api, feature = "client-wowforever")) {
+        "Stuns the target for 3 sec."
     } else {
-        3
+        "Stuns the target for 6 sec."
     };
-    assert_eq!(desc, format!("Stuns the target for {seconds} sec."));
+    assert_eq!(desc, expected);
 }
 
 #[test]

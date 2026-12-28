@@ -515,16 +515,14 @@ fn test_c_tooltip_info_get_spell_by_id_resolves_hammer_of_justice_duration() {
         )
         .unwrap();
 
-    let seconds = if cfg!(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-mists"
-    )) {
-        6
+    let expected = if cfg!(feature = "client-wrath") {
+        "Stuns the target for 3 sec and interrupts non-player spellcasting for 3 sec."
+    } else if cfg!(any(vanilla_client_api, feature = "client-wowforever")) {
+        "Stuns the target for 3 sec."
     } else {
-        3
+        "Stuns the target for 6 sec."
     };
-    assert_eq!(description, format!("Stuns the target for {seconds} sec."));
+    assert_eq!(description, expected);
 }
 
 #[test]
