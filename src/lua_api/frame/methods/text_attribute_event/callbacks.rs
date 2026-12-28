@@ -183,6 +183,25 @@ fn dedup_entries_by_owner(state: &mut LuaState, event_table: GcRef<Table>, owner
         .collect()
 }
 
+/// Remove the callbacks that the frame itself owns, unit callbacks included. True if one existed.
+pub(super) fn remove_frame_callbacks(
+    state: &mut LuaState,
+    frame_id: u64,
+    event: &str,
+) -> LuaResult<bool> {
+    let owner = frame_ref(state, frame_id)?;
+    let Some(event_table) = callback_event_table(state, frame_id, event, false)? else {
+        return Ok(false);
+    };
+    let before = callback_entries(state, event_table).len();
+    let entries = dedup_entries_by_owner(state, event_table, owner);
+    if entries.len() == before {
+        return Ok(false);
+    }
+    rewrite_callback_entries(state, event_table, &entries);
+    Ok(true)
+}
+
 fn build_callback_entry(
     state: &mut LuaState,
     owner: Val,
