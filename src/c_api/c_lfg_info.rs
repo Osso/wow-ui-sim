@@ -137,7 +137,7 @@ const STYLE_IS_A_GAME_RULE: bool = matches!(
     crate::client_profile::ClientProfile::Mists | crate::client_profile::ClientProfile::WowForever
 );
 
-fn current_style(state: &LuaState) -> LuaResult<i64> {
+pub(crate) fn current_style(state: &LuaState) -> LuaResult<i64> {
     let sim = borrow_state(state)?;
     if !STYLE_IS_A_GAME_RULE {
         return Ok(sim.premade_group_finder_style as i64);

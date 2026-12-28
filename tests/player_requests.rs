@@ -18,8 +18,9 @@ const ROLE_POLL_CASES: &str = r#"
 A_Admin.SetPartySize(2)
 A_Admin.SetPartyMember(1, "Thrynn", 2, 80)
 A_Admin.SetPartyMember(2, "Kazzara", 1, 80)
-assert(not pcall(A_Admin.SetPlayerRoleOptions, true, false, true, 1), "booleans required")
-A_Admin.SetPlayerRoleOptions(false, false, true, false)
+assert(not pcall(A_Admin.SetPlayerRoleOptions, true, false, 1), "booleans required")
+A_Admin.SetPlayerRoleOptions(false, false, true)
+A_Admin.SetPremadeGroupFinderStyle(Enum.PremadeGroupFinderStyle.Mainline)
 assert(not AreClassRolesSoftSuggestions())
 A_Admin.SetPartyLeader(1)
 assert(InitiateRolePoll() == false and not RolePollPopup:IsShown(), "not the leader")
@@ -27,7 +28,8 @@ A_Admin.SetPartyLeader(0)
 assert(InitiateRolePoll() == true and RolePollPopup:IsShown(), "ROLE_POLL_BEGIN opens the poll")
 assert(not RolePollPopupRoleButtonTank:IsEnabled() and RolePollPopupRoleButtonDPS:IsEnabled(), "strict availability")
 StaticPopupSpecial_Hide(RolePollPopup)
-A_Admin.SetPlayerRoleOptions(false, true, true, true)
+A_Admin.SetPlayerRoleOptions(false, true, true)
+A_Admin.SetPremadeGroupFinderStyle(Enum.PremadeGroupFinderStyle.Vanilla)
 assert(AreClassRolesSoftSuggestions())
 assert(InitiateRolePoll() and RolePollPopup:IsShown())
 assert(RolePollPopupRoleButtonHealer:IsEnabled())
@@ -50,6 +52,26 @@ fn role_poll_opens_original_popup_for_group_leader() {
         let lua = format!("local expectRetail = {}\n{}", cfg!(feature = "client-retail"), ROLE_POLL_CASES);
         env.exec(&lua).expect("role poll consumer");
     }
+}
+
+/// Clean room 403: only value 2 of game rule 93 makes the class roles suggestions.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn class_roles_are_suggestions_only_with_value_two_of_rule_93() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            assert(AreClassRolesSoftSuggestions() == true, 'the start value of Forever is 2')
+            for value, soft in pairs({[0] = false, [1] = false, [2] = true, [3] = false}) do
+                A_Admin.SetGameRule('PremadeGroupFinderStyle', value)
+                assert(AreClassRolesSoftSuggestions() == soft, 'value ' .. value)
+            end
+            A_Admin.SetGameRule('PremadeGroupFinderStyle', nil)
+            assert(AreClassRolesSoftSuggestions() == false)
+            "#,
+        )
+        .unwrap();
 }
 
 const TRADE_CASES: &str = r#"
