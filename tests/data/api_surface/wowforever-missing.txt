@@ -1,6 +1,7 @@
 # WoW Forever API functions, documented or in the wowless 71427 table, without a
 # runtime function after full Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
-# Names that EnvironmentCleanup.lua removes from _G are listed; they can exist in __secureenv.
+# 85 rows are names that stock EnvironmentCleanup.lua sets to nil in _G. The audit reads _G
+# for them, so such a row is no proof that the function is missing.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 AcceptQuest # not-yet: wowless 71427 only
 AcceptSpellConfirmationPrompt # not-yet: wowless 71427 only
