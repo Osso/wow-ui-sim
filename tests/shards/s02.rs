@@ -381,6 +381,9 @@ mod cvar_info;
 #[path = "../debug_api.rs"]
 mod debug_api;
 
+#[path = "../dropped_script_errors.rs"]
+mod dropped_script_errors;
+
 #[path = "../edit_mode_layout_sharing.rs"]
 mod edit_mode_layout_sharing;
 
