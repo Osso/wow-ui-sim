@@ -46,7 +46,8 @@ All RGBA tiers back a 4096×4096 `Rgba8UnormSrgb` texture with one level. The fi
 ## Strata and Draw Layer Sorting
 
 `src/lua_api/state_render_order.rs` gives each visible frame and region one sort key. The key compares
-strata, raised value, `frame_level`, draw layer, sublevel and creation order, in this sequence, across
+strata, raised value, `frame_level`, draw layer, sublevel and the place in the
+[draw list of the frame](../../specs/region-draw-order.md), in this sequence, across
 frame subtrees. A region takes strata, raised value and level from its parent. The text of a FontString
 is above each texture sublevel of its layer. A render group (toplevel, flattened, frame-buffer, clipping
 or scroll-child frame) puts its key before the keys of its members, so it draws as one block.

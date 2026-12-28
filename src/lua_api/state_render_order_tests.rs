@@ -287,3 +287,136 @@ fn a_raise_merges_into_the_built_lists() {
     env.state().borrow_mut().invalidate_strata_buckets();
     assert_eq!(merged, lists(&env));
 }
+
+/// Three textures of one frame in one layer, created in the order Low, Middle, High.
+fn overlapping_regions() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        OrderOwner = CreateFrame("Frame", nil, UIParent)
+        OrderOther = CreateFrame("Frame", nil, UIParent)
+        for _, name in ipairs({ "Low", "Middle", "High" }) do
+            OrderOwner:CreateTexture("Order" .. name, "ARTWORK"):SetAllPoints()
+        end
+    "#,
+    )
+    .unwrap();
+    env
+}
+
+/// Run `script` on the built draw list and return the three textures, bottom first.
+fn drawn_after(env: &WowLuaEnv, script: &str) -> Vec<&'static str> {
+    lists(env);
+    env.exec(script).unwrap();
+    let (draw, _) = lists(env);
+    let state = env.state().borrow();
+    let names = ["OrderLow", "OrderMiddle", "OrderHigh"];
+    let ids = names.map(|name| state.widgets.get_id_by_name(name).unwrap());
+    draw.iter()
+        .flatten()
+        .filter_map(|id| ids.iter().position(|named| named == id))
+        .map(|place| names[place])
+        .collect()
+}
+
+const ATTACHED: [&str; 3] = ["OrderLow", "OrderMiddle", "OrderHigh"];
+const LOW_ON_TOP: [&str; 3] = ["OrderMiddle", "OrderHigh", "OrderLow"];
+
+#[test]
+fn a_region_that_is_shown_again_is_on_top_of_its_layer() {
+    let env = overlapping_regions();
+    assert_eq!(drawn_after(&env, ""), ATTACHED);
+    assert_eq!(drawn_after(&env, "OrderLow:Hide()"), ATTACHED[1..]);
+    assert_eq!(drawn_after(&env, "OrderLow:Show()"), LOW_ON_TOP);
+}
+
+#[test]
+fn a_change_that_shows_nothing_keeps_the_place_of_a_region() {
+    let env = overlapping_regions();
+    for script in [
+        "OrderLow:Show()",
+        "OrderLow:SetTexture('Interface\\\\Buttons\\\\UI-Quickslot2')",
+        "OrderLow:SetColorTexture(1, 0, 0)",
+        "OrderLow:SetPoint('TOPLEFT', 5, 0)",
+        "OrderLow:SetParent(OrderOwner)",
+        "OrderLow:SetDrawLayer('ARTWORK', 0)",
+    ] {
+        assert_eq!(drawn_after(&env, script), ATTACHED, "{script}");
+    }
+}
+
+#[test]
+fn a_frame_that_is_shown_again_draws_its_regions_in_attach_order() {
+    let env = overlapping_regions();
+    for owner in ["OrderOwner", "UIParent"] {
+        assert_eq!(
+            drawn_after(&env, "OrderLow:Hide() OrderLow:Show()"),
+            LOW_ON_TOP
+        );
+        let script = format!("{owner}:Hide() {owner}:Show()");
+        assert_eq!(drawn_after(&env, &script), ATTACHED, "{script}");
+    }
+    let shown_while_hidden = "OrderOwner:Hide() OrderLow:Hide() OrderLow:Show() OrderOwner:Show()";
+    assert_eq!(drawn_after(&env, shown_while_hidden), ATTACHED);
+}
+
+#[test]
+fn a_frame_that_leaves_a_roleset_filter_draws_its_regions_in_attach_order() {
+    let env = overlapping_regions();
+    drawn_after(&env, "OrderLow:Hide() OrderLow:Show()");
+    let owner = env.state().borrow().widgets.get_id_by_name("OrderLow");
+    let owner = owner.and_then(|low| env.state().borrow().widgets.get(low)?.parent_id);
+    for filtered in [true, false] {
+        let mut state = env.state().borrow_mut();
+        state.set_frame_roleset_filtered(owner.unwrap(), filtered);
+    }
+    assert_eq!(drawn_after(&env, ""), ATTACHED);
+}
+
+#[test]
+fn a_new_draw_layer_puts_only_a_shown_region_at_the_end() {
+    let env = overlapping_regions();
+    let there_and_back = "OrderLow:SetDrawLayer('OVERLAY') OrderLow:SetDrawLayer('ARTWORK')";
+    assert_eq!(drawn_after(&env, there_and_back), LOW_ON_TOP);
+
+    // The hidden region stores the value; the show of its frame uses the attach order.
+    let hidden = format!("OrderOwner:Hide() OrderLow:Hide() {there_and_back}");
+    drawn_after(&env, &hidden);
+    let shown = "OrderLow:Show() OrderOwner:Show()";
+    assert_eq!(drawn_after(&env, shown), ATTACHED);
+}
+
+#[test]
+fn a_region_with_a_new_parent_is_at_the_end_of_the_attach_order() {
+    let env = overlapping_regions();
+    let there_and_back = "OrderLow:SetParent(OrderOther) OrderLow:SetParent(OrderOwner)";
+    assert_eq!(drawn_after(&env, there_and_back), LOW_ON_TOP);
+    let shown_again = "OrderOwner:Hide() OrderOwner:Show()";
+    assert_eq!(drawn_after(&env, shown_again), LOW_ON_TOP);
+}
+
+/// A pool gives its objects in any order; the order of the calls gives the picture.
+#[test]
+fn pooled_regions_draw_in_the_order_in_which_they_were_shown() {
+    let env = overlapping_regions();
+    for objects in [ATTACHED, ["OrderHigh", "OrderLow", "OrderMiddle"]] {
+        let hide = objects.map(|name| format!("{name}:Hide()")).join(" ");
+        let show = objects.map(|name| format!("{name}:Show()")).join(" ");
+        assert_eq!(drawn_after(&env, &format!("{hide} {show}")), objects);
+    }
+}
+
+#[test]
+fn lists_match_a_full_build_after_each_change_of_the_region_order() {
+    let env = overlapping_regions();
+    for script in [
+        "OrderLow:Hide()",
+        "OrderLow:Show()",
+        "OrderMiddle:Hide() OrderMiddle:Show()",
+        "OrderOwner:Hide() OrderOwner:Show()",
+        "OrderLow:SetDrawLayer('OVERLAY')",
+        "OrderMiddle:SetParent(OrderOther)",
+    ] {
+        assert_matches_full_build(&env, script);
+    }
+}

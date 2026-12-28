@@ -160,6 +160,7 @@ macro_rules! frame_defaults {
                 draw_layer: DrawLayer::Artwork,
                 draw_sub_layer: 0,
                 region_order: next_region_order(),
+                show_order: 0,
                 mouse_entry: next_region_order(),
                 disabled_draw_layers: BTreeSet::new(),
                 horiz_tile: false,

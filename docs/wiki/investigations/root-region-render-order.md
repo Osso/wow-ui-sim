@@ -2,6 +2,8 @@
 
 Root-level regions in the same draw layer must render in creation order, so newer regions draw on top of older regions.
 
+> Changed 2026-12-28: a region that is shown again goes on top of its layer. Creation order holds only until then. See [draw order of regions](../../specs/region-draw-order.md).
+
 ## Content
 
 `sort_root_regions()` handled regions whose parent is missing, invisible, in a different strata, or a strata root boundary such as `UIParent`. It previously used `Reverse(id)` as the final tie breaker, which made later-created root regions render before earlier regions. That inverted the normal "newer draws on top" rule for root-region buckets only.

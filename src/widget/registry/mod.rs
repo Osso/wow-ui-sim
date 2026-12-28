@@ -14,7 +14,7 @@ mod size_changes;
 pub(crate) use size_changes::has_queryable_rect;
 mod storage;
 
-use super::{Frame, WidgetType};
+use super::{Frame, WidgetType, next_region_order};
 use crate::lua_api::animation::AnimationType;
 pub use anchor::AnchorCyclePath;
 pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
@@ -555,6 +555,9 @@ impl WidgetRegistry {
             if let Some(child) = self.widgets.get_mut(&child_id) {
                 child.parent_id = Some(parent_id);
             }
+            if old_parent_id.is_some() {
+                self.note_attached(child_id);
+            }
             self.wake_deferred_roots_in_subtree(child_id);
         }
     }
@@ -780,9 +783,34 @@ impl WidgetRegistry {
         if let Some(frame) = self.widgets.get_mut(&id) {
             frame.visible = visible;
         }
+        if visible {
+            self.note_shown(id);
+        }
         self.mark_visual_dirty(id);
         if !was_visible && self.is_ancestor_visible(id) {
             self.wake_deferred_roots_in_subtree(id);
+        }
+    }
+
+    /// Record that a widget changed from hidden to shown: a region goes to the end of the
+    /// draw list of its frame, a frame builds its list again in attach order.
+    pub fn note_shown(&mut self, id: u64) {
+        if let Some(frame) = self.widgets.get_mut(&id) {
+            frame.show_order = next_region_order();
+        }
+    }
+
+    /// Record that a widget got a new parent: a region goes to the end of the attach list of
+    /// that frame, a visible frame builds its draw list again.
+    pub(crate) fn note_attached(&mut self, id: u64) {
+        let Some(frame) = self.widgets.get_mut(&id) else {
+            return;
+        };
+        if is_region(frame.widget_type) {
+            frame.region_order = next_region_order();
+            frame.show_order = 0;
+        } else if self.is_ancestor_visible(id) {
+            self.note_shown(id);
         }
     }
 

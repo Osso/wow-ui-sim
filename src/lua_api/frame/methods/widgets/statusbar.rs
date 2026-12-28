@@ -117,12 +117,18 @@ fn adopt_bar_texture(sim: &mut crate::lua_api::SimState, id: u64, bar_id: u64) {
         .widgets
         .get(id)
         .is_some_and(|f| f.statusbar_rotates_texture);
+    let mut new_parent = false;
     if let Some(bar) = sim.widgets.get_mut_visual(bar_id) {
+        new_parent = bar.parent_id != Some(id);
         bar.parent_id = Some(id);
         bar.parent_key = Some("BarTexture".to_string());
         if rotates {
             apply_bar_texture_rotation(bar, true);
         }
+    }
+    if new_parent {
+        sim.widgets.note_attached(bar_id);
+        sim.invalidate_strata_buckets();
     }
 }
 

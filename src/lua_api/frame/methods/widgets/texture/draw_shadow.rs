@@ -43,6 +43,11 @@ pub(super) fn set_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
     }
     frame.draw_layer = draw_layer;
     frame.draw_sub_layer = sub_level;
+    // The client hides a shown region, stores the values and shows it again.
+    let shown = frame.visible;
+    if shown {
+        sim.widgets.note_shown(id);
+    }
     sim.invalidate_strata_buckets();
     Ok(0)
 }

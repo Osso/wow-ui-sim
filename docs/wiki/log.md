@@ -1,3 +1,7 @@
+## [2026-12-28] fix | Draw order of regions follows the last show
+
+A region that is shown again draws on top of its layer; a show of its frame restores the attach order. `SetTexture` no longer moves a region ([spec](../specs/region-draw-order.md)).
+
 ## [2026-12-27] fix | Tooltip center below textures and texts
 
 The black fill over a Lua-owned tooltip `NineSlice` is gone, and a toplevel tooltip keeps its background below its rows ([investigation](investigations/tooltip-double-shell.md)).

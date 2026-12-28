@@ -411,7 +411,8 @@ fn show_visible_region_merges_into_the_cached_buckets() {
     state.set_frame_visible(3, true);
 
     assert!(state.strata_buckets.is_some());
-    assert_eq!(medium_bucket(&mut state), vec![1, 4, 2, 3, 5, 6]);
+    // The region that was shown last is on top of its layer.
+    assert_eq!(medium_bucket(&mut state), vec![1, 4, 2, 5, 3, 6]);
 }
 
 #[test]

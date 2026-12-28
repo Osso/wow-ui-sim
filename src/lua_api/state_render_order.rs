@@ -32,7 +32,7 @@ const fn region_layer(layer: DrawLayer) -> u8 {
 }
 
 /// Both orders compare strata, raised value and level. Draw then compares layer,
-/// sublevel and creation. Mouse knows no layers: the deeper frame is on top
+/// sublevel and the draw list of the frame. Mouse knows no layers: the deeper frame is on top
 /// (SIM), then the frame that entered the mouse list first.
 #[derive(Clone, Copy)]
 pub(super) enum Order {
@@ -64,6 +64,15 @@ struct Entry {
     id: u64,
 }
 
+/// Where an item stands within its owner.
+struct Place {
+    rank: (u8, i32),
+    /// Draw: the place among items of the same rank.
+    list: u64,
+    /// Mouse: the number of ancestors.
+    depth: u32,
+}
+
 fn region_rank(region: &Frame) -> (u8, i32) {
     let sublevel = match region.widget_type {
         WidgetType::FontString => TEXT_SUBLEVEL,
@@ -89,12 +98,29 @@ type DrawKey = Vec<Entry>;
 struct DrawKeys<'a> {
     widgets: &'a WidgetRegistry,
     order: Order,
-    /// Group entries of a frame and of its ancestors, outermost first, and the
-    /// number of those ancestors.
     group_paths: FxHashMap<u64, GroupPath>,
 }
 
-type GroupPath = (DrawKey, u32);
+/// What a frame gives to the keys of its regions.
+#[derive(Clone, Default)]
+struct GroupPath {
+    /// Group entries of the frame and of its ancestors, outermost first.
+    entries: DrawKey,
+    /// Number of the ancestors.
+    depth: u32,
+    /// The last show of the frame or of an ancestor, on the counter of `show_order`.
+    last_show: u64,
+}
+
+/// Place of a region in the draw list of its frame. A show of the frame builds the
+/// list in attach order, a later show of the region puts it at the end.
+fn region_draw_place(region: &Frame, last_show: u64) -> u64 {
+    if region.show_order > last_show {
+        region.show_order
+    } else {
+        region.region_order
+    }
+}
 
 impl<'a> DrawKeys<'a> {
     fn new(widgets: &'a WidgetRegistry, order: Order) -> Self {
@@ -106,10 +132,10 @@ impl<'a> DrawKeys<'a> {
     }
 
     /// `owner` gives strata, raised value and level: the parent for a region.
-    fn entry(&self, owner: &Frame, item: &Frame, rank: (u8, i32), depth: u32) -> Entry {
+    fn entry(&self, owner: &Frame, item: &Frame, place: Place) -> Entry {
         let ((layer, sublevel), tie) = match self.order {
-            Order::Draw => ((u32::from(rank.0), rank.1), item.region_order),
-            Order::Mouse => ((depth, 0), u64::MAX - item.mouse_entry),
+            Order::Draw => ((u32::from(place.rank.0), place.rank.1), place.list),
+            Order::Mouse => ((place.depth, 0), u64::MAX - item.mouse_entry),
         };
         Entry {
             strata: owner.frame_strata.as_index(),
@@ -128,14 +154,15 @@ impl<'a> DrawKeys<'a> {
         let region = is_region(item.widget_type);
         let parent = item.parent_id.and_then(|parent| widgets.get(parent));
         let owner = parent.filter(|_| region).unwrap_or(item);
-        let rank = if region {
-            region_rank(item)
+        let path = self.group_path(owner);
+        let (rank, list) = if region {
+            (region_rank(item), region_draw_place(item, path.last_show))
         } else {
-            slot_rank(item)
+            (slot_rank(item), item.region_order)
         };
-        let (mut key, depth) = self.group_path(owner);
-        let depth = depth + u32::from(owner.id != item.id);
-        key.push(self.entry(owner, item, rank, depth));
+        let depth = path.depth + u32::from(owner.id != item.id);
+        let mut key = path.entries;
+        key.push(self.entry(owner, item, Place { rank, list, depth }));
         Some(key)
     }
 
@@ -163,13 +190,24 @@ impl<'a> DrawKeys<'a> {
     /// The path of `frame` from that of its parent, `None` for a root.
     fn extend_group_path(&mut self, frame: &Frame, above: Option<GroupPath>) -> GroupPath {
         let parent = frame.parent_id.and_then(|id| self.widgets.get(id));
-        let (mut path, depth) =
-            above.map_or_else(Default::default, |(path, depth)| (path, depth + 1));
-        if starts_render_group(frame, parent) {
-            path.push(self.entry(frame, frame, (GROUP_LAYER, 0), depth));
+        let mut path = above.map_or_else(GroupPath::default, |above| GroupPath {
+            depth: above.depth + 1,
+            ..above
+        });
+        // A region without a parent is its own owner; its show is not that of a frame.
+        if !is_region(frame.widget_type) {
+            path.last_show = path.last_show.max(frame.show_order);
         }
-        self.group_paths.insert(frame.id, (path.clone(), depth));
-        (path, depth)
+        if starts_render_group(frame, parent) {
+            let place = Place {
+                rank: (GROUP_LAYER, 0),
+                list: frame.region_order,
+                depth: path.depth,
+            };
+            path.entries.push(self.entry(frame, frame, place));
+        }
+        self.group_paths.insert(frame.id, path.clone());
+        path
     }
 
     fn sorted(&mut self, ids: Vec<u64>) -> Vec<(DrawKey, u64)> {
