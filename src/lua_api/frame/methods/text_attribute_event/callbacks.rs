@@ -529,12 +529,7 @@ pub(crate) fn dispatch_event_callbacks(
     args: &[Val],
 ) -> LuaResult<()> {
     dispatch_frame_event_callbacks(state, event, args);
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "retail-12-0-0"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     crate::lua_api::globals::real::event_callbacks::dispatch_event_callbacks(state, event, args)?;
     Ok(())
 }

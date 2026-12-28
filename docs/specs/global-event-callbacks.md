@@ -2,7 +2,7 @@
 
 `RegisterEventCallback` and `UnregisterEventCallback` model ordinary global callback lifecycle from retail 12.0.0, independently of frame listeners. Source: `src/lua_api/globals/real/event_callbacks.rs`. See [event architecture](../event-system.md).
 
-Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzard_ChatFrame/Shared/ClassTalentHelper.lua:15-33` registers its four `CLASS_TALENTS_SWITCH_*` callbacks through this global (file identical to Retail 12.1.5); without publication the talent helpers dispatch into the void. The inert legacy defaults therefore exclude PTR as well as Retail/WowForever.
+Publication covers every client except Wrath. The fixed name set on Mists is VERIFIED (clean-room 406: no `CLASS_TALENTS` names); the return values and the unit rule there, and everything on Era and Anniversary, are INFERRED. The Classic clients have no restriction state in the simulator, so `MINIMAP_PING` and `COMBAT_LOG_EVENT_UNFILTERED` are never denied there. Wrath keeps four inert defaults. PTR 12.1.7.70493 vendor `Blizzard_ChatFrame/Shared/ClassTalentHelper.lua:15-33` registers its four `CLASS_TALENTS_SWITCH_*` callbacks through this global (file identical to Retail 12.1.5); without publication the talent helpers dispatch into the void.
 
 ## What it must do
 

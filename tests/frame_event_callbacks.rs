@@ -164,3 +164,42 @@ fn all_callbacks_run_after_all_listeners() {
         assert_eq!(order, expected, "{event} from the host");
     }
 }
+
+/// The callers are the stock `Event.lua` helpers, which every client with event callbacks loads.
+#[test]
+fn global_callbacks_of_the_stock_helpers_run_until_they_are_unregistered() {
+    let env = WowLuaEnv::new().expect("create bare simulator environment");
+    let path = wow_ui_sim::paths::default_blizzard_ui_addons_path()
+        .expect("synced Blizzard cache")
+        .join("Blizzard_SharedXMLBase/Event.lua");
+    env.exec(&std::fs::read_to_string(path).expect("read the stock Event.lua"))
+        .expect("load the stock Event.lua");
+    env.exec(
+        r#"
+        local states, pings = {}, {}
+        local state = Event.RegisterCallback('ENCOUNTER_STATE_CHANGED', function(...)
+            assert(select('#', ...) == 1)
+            states[#states + 1] = ...
+        end)
+        local ping = Event.RegisterUnitCallback('MINIMAP_PING', function(unit, x)
+            pings[#pings + 1] = unit .. x
+        end, 'player')
+        local function fire(value)
+            A_Admin.FireEvent('ENCOUNTER_STATE_CHANGED', value)
+            A_Admin.FireEvent('MINIMAP_PING', 'player', value)
+            A_Admin.FireEvent('MINIMAP_PING', 'target', value)
+        end
+        fire(1)
+        fire(2)
+        state:Unregister()
+        ping:Unregister()
+        fire(3)
+        assert(table.concat(states, ',') == '1,2', table.concat(states, ','))
+        assert(table.concat(pings, ',') == 'player1,player2', table.concat(pings, ','))
+
+        local ok, message = pcall(Event.RegisterCallback, 'PLAYER_LOGIN', function() end)
+        assert(not ok and message:find('Attempt to register unknown event "PLAYER_LOGIN"', 1, true), message)
+    "#,
+    )
+    .expect("stock global callback helpers");
+}
