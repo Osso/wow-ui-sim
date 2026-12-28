@@ -106,6 +106,9 @@ fn the_same_raw_text_again_causes_no_layout() {
     assert!(!is_dirty(), "GetRect finishes the layout");
     env.exec("PluralText:SetText('2 |4day:days;')").unwrap();
     assert!(!is_dirty(), "the same text");
+    env.exec("PluralText:SetFormattedText('%d |4day:days;', 2)")
+        .unwrap();
+    assert!(!is_dirty(), "the same formatted text");
     env.exec("PluralText:SetText('1 |4day:days;')").unwrap();
     assert!(is_dirty(), "another text");
 }

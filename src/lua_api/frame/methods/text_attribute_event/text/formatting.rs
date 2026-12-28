@@ -64,7 +64,7 @@ fn apply_formatted_text_update(
     let stored = borrow_state(state)?
         .widgets
         .get(id)
-        .map(|frame| super::stored_text(frame, formatted_text.clone()));
+        .map(|frame| super::stored_text(frame, formatted_text));
     let Some(stored) = stored else {
         return Ok(());
     };
@@ -72,7 +72,7 @@ fn apply_formatted_text_update(
         return Ok(());
     }
 
-    replace_text_stack_arg(state, &formatted_text);
+    replace_text_stack_arg(state, &stored);
     set_text(state)?;
     ensure_intrinsic_formatted_text_width(state, id)
 }

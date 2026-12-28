@@ -363,7 +363,7 @@ pub fn ui_dropdown_menu_set_text(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(id) = extract_frame_id(state, frame) {
         let mut sim = borrow_state_mut(state)?;
         if let Some(f) = sim.widgets.get_mut_visual(id) {
-            f.text = text.map(|text| crate::render::choose_plural_words(&text).into_owned());
+            f.text = text.map(crate::render::with_plural_words);
             f.clear_string_height();
         }
     }

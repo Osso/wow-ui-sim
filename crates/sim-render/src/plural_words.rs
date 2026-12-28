@@ -12,6 +12,15 @@ pub fn choose_plural_words(text: &str) -> Cow<'_, str> {
     Cow::Owned(PluralWords::default().choose(text))
 }
 
+/// `choose_plural_words` for an owned text: without a code, `text` itself comes back.
+pub fn with_plural_words(text: String) -> String {
+    if let Cow::Owned(chosen) = choose_plural_words(&text) {
+        chosen
+    } else {
+        text
+    }
+}
+
 /// Chooses the words in the pieces of one text, in reading order.
 #[derive(Default)]
 pub struct PluralWords {
@@ -195,6 +204,9 @@ mod tests {
     #[test]
     fn a_text_without_a_code_is_not_copied() {
         assert!(matches!(choose_plural_words("2 days"), Cow::Borrowed(_)));
+        let text = String::from("2 days");
+        let place = text.as_ptr();
+        assert_eq!(with_plural_words(text).as_ptr(), place);
     }
 
     #[test]

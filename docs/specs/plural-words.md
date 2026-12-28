@@ -15,6 +15,7 @@ A code `|4singular:plural;` shows one of its forms.
 - [ ] SimpleHTML chooses in each block (**VERIFIED** R, **INFERRED** T, F, M). A number in an earlier block does not count (**INFERRED**).
 - [ ] A message frame stores the raw message (`GetMessageInfo`). Its line on screen has the word, also for the place of a hyperlink. **INFERRED**, except the line of a MessageFrame on R (**VERIFIED**).
 - [ ] An EditBox draws the code as written (**VERIFIED**) and stores it (**INFERRED**).
+- [ ] `CopyToClipboard(text, true)` keeps the code. UNKNOWN whether the native removal of markup also chooses the word; the simulator keeps the code.
 - [ ] The order of `SetText` is: general cut, choice of the word, cut to XML `bytes` ([text limits](fontstring-text-limits.md)). **INFERRED** from answers 341 and 423.
 
 ### Which form

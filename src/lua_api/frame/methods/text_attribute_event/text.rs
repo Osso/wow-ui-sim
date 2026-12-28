@@ -137,7 +137,7 @@ fn stored_text(frame: &crate::widget::Frame, text: String) -> String {
     ) {
         return text;
     }
-    let mut text = crate::render::choose_plural_words(&text).into_owned();
+    let mut text = crate::render::with_plural_words(text);
     frame.limit_text_bytes(&mut text);
     text
 }
