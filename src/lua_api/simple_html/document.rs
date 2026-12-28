@@ -2,6 +2,7 @@
 //! Hyperlinks come from native `|H` markup; `<a href>` is converted to it.
 use crate::render::inline_markup::has_inline_icons;
 use crate::render::strip_wow_markup;
+use crate::widget::TextJustify;
 use regex::Regex;
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -9,6 +10,25 @@ use std::sync::LazyLock;
 static TOKENS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<[^>]*>|[^<]+").unwrap());
 static HREF: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?i)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')"#).unwrap());
+
+static ALIGN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"(?i)\balign\s*=\s*(?:"([^"]*)"|'([^']*)')"#).unwrap());
+
+/// The alignment of a `<p>`, `<h1>`, `<h2>` or `<h3>`: LEFT without a valid
+/// `align` attribute (clean-room answer 251).
+fn tag_alignment(tag: &str) -> TextJustify {
+    let value = ALIGN
+        .captures(tag)
+        .and_then(|capture| capture.get(1).or_else(|| capture.get(2)))
+        .map_or("", |value| value.as_str());
+    if value.eq_ignore_ascii_case("CENTER") {
+        TextJustify::Center
+    } else if value.eq_ignore_ascii_case("RIGHT") {
+        TextJustify::Right
+    } else {
+        TextJustify::Left
+    }
+}
 
 /// A native hyperlink, with the color and reset that enclose it.
 static HYPERLINK: LazyLock<Regex> = LazyLock::new(|| {
@@ -28,6 +48,9 @@ pub struct Hyperlink {
 #[derive(Debug)]
 pub struct Block {
     pub role: String,
+    /// The alignment that the block tag gives; `None` for text outside of one,
+    /// which takes that of the style.
+    pub align: Option<TextJustify>,
     pub text: String,
     /// `text` with its WoW markup, from which painting reads the `|c` colors.
     pub marked: String,
@@ -35,9 +58,10 @@ pub struct Block {
 }
 
 impl Block {
-    fn new(role: &str) -> Self {
+    fn new(role: &str, align: Option<TextJustify>) -> Self {
         Self {
             role: role.into(),
+            align,
             text: String::new(),
             marked: String::new(),
             links: Vec::new(),
@@ -112,9 +136,9 @@ impl DocumentParser<'_> {
         self.current.text = strip_wow_markup(&self.current.marked);
     }
 
-    fn finish_block(&mut self, next_role: &str) {
+    fn finish_block(&mut self, next: Block) {
         self.finish_anchor();
-        let mut block = std::mem::replace(&mut self.current, Block::new(next_role));
+        let mut block = std::mem::replace(&mut self.current, next);
         block.links = hyperlinks(&block.marked);
         if !block.text.trim().is_empty() || has_inline_icons(&block.marked) {
             self.blocks.push(block);
@@ -147,8 +171,10 @@ impl DocumentParser<'_> {
             .unwrap_or("")
             .to_ascii_lowercase();
         match name.as_str() {
-            "p" | "h1" | "h2" | "h3" => self.finish_block(&name),
-            "/p" | "/h1" | "/h2" | "/h3" => self.finish_block("p"),
+            "p" | "h1" | "h2" | "h3" => {
+                self.finish_block(Block::new(&name, Some(tag_alignment(tag))));
+            }
+            "/p" | "/h1" | "/h2" | "/h3" => self.finish_block(Block::new("p", None)),
             "br" | "br/" => self.push_text("\n", "\n"),
             "a" => {
                 self.finish_anchor();
@@ -184,7 +210,7 @@ fn decode_entities(text: &str) -> String {
 pub fn parse_document(source: &str, hyperlink_format: &str) -> Vec<Block> {
     let mut parser = DocumentParser {
         blocks: Vec::new(),
-        current: Block::new("p"),
+        current: Block::new("p", None),
         anchor: None,
         hyperlink_format,
     };
@@ -196,6 +222,6 @@ pub fn parse_document(source: &str, hyperlink_format: &str) -> Vec<Block> {
             parser.read_text(token);
         }
     }
-    parser.finish_block("p");
+    parser.finish_block(Block::new("p", None));
     parser.blocks
 }

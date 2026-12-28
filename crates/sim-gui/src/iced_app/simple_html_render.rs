@@ -1,5 +1,5 @@
 //! SimpleHTML block presentation using the shared document layout.
-use super::quad_builders::{FrameQuadEmit, WidgetTextRenderer, clip_text_sides};
+use super::quad_builders::{FrameQuadEmit, WidgetTextRenderer, clip_text_sides, color_with_alpha};
 use iced::{Point, Rectangle, Size};
 use wow_ui_sim::lua_api::simple_html::TextStyle as BlockStyle;
 use wow_ui_sim::lua_api::simple_html::layout::{
@@ -13,7 +13,7 @@ use wow_ui_sim::render::glyph::{
 };
 use wow_ui_sim::render::inline_markup::has_inline_icons;
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
-use wow_ui_sim::widget::{TextJustify, TextOutline};
+use wow_ui_sim::widget::TextJustify;
 
 pub(super) fn emit_simple_html(
     batch: &mut QuadBatch,
@@ -133,6 +133,8 @@ fn icon_block_request<'a>(
     InlineTextRequest {
         outline: style.outline,
         alpha: style.color[3],
+        shadow_color: style.shadow,
+        shadow_offset: style.shadow_offset,
         indent: 0.0,
         ..block_inline_request(&block.style, runs, bounds, (scale, rule))
     }
@@ -171,23 +173,14 @@ pub(super) fn block_bounds(frame: Rectangle, block: &LaidOutBlock, scale: f32) -
 }
 
 fn paint_style(style: &BlockStyle, alpha: f32) -> TextStyle {
-    let (r, g, b, a) = style.text_color;
     TextStyle {
-        color: [r, g, b, a * alpha],
-        justify_h: TextJustify::from_wow_str(&style.justify_h),
+        color: color_with_alpha(&style.text_color, alpha),
+        justify_h: style.justify_h,
         justify_v: TextJustify::Left,
-        shadow: None,
-        shadow_offset: (0.0, 0.0),
-        outline: text_outline(style.font_object.as_deref()),
+        shadow: Some(color_with_alpha(&style.shadow_color, alpha)),
+        shadow_offset: style.shadow_offset,
+        outline: style.font_flags.outline(),
         alpha_gradient: None,
-    }
-}
-
-fn text_outline(flags: Option<&str>) -> TextOutline {
-    match flags {
-        Some("OUTLINE") => TextOutline::Outline,
-        Some("THICKOUTLINE") => TextOutline::ThickOutline,
-        _ => TextOutline::None,
     }
 }
 

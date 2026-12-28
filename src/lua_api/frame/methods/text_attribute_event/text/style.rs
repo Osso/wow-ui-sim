@@ -1,8 +1,6 @@
 use super::super::helpers::{store_simple_attribute, val_to_f32};
-use super::simple_html::{
-    get_simple_html_text_color, is_simple_html_frame, set_simple_html_text_color,
-    with_simple_html_data_mut,
-};
+use super::simple_html::{is_simple_html_frame, with_simple_html_data_mut};
+use super::simple_html_style;
 use super::{
     MeasurementInputChange, frame_text_scale_value, refresh_after_measurement_input_change,
 };
@@ -11,7 +9,7 @@ use crate::lua_api::frame::methods::methods_helpers::{
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, frame_id_from_stack,
-    get_or_create_frame_fields, table_get, table_set, val_to_string,
+    val_to_string,
 };
 use crate::lua_bridge::stack_val;
 use crate::widget::FontProperties;
@@ -19,7 +17,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 #[derive(Copy, Clone)]
-enum JustifyAxis {
+pub(super) enum JustifyAxis {
     Horizontal,
     Vertical,
 }
@@ -90,16 +88,11 @@ pub(crate) fn get_hyperlink_format(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    if !is_simple_html_frame(state, id) {
-        let enabled = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
-        store_indented_word_wrap(state, id, enabled)?;
-        return Ok(0);
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::set_indented_word_wrap(state, id);
     }
-    let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    let enabled = matches!(stack_val(state, 3), Val::Bool(true));
-    let fields = get_or_create_frame_fields(state, id);
-    let key = format!("__indented_word_wrap_{text_type}");
-    table_set(state, fields, &key, Val::Bool(enabled));
+    let enabled = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
+    store_indented_word_wrap(state, id, enabled)?;
     Ok(0)
 }
 
@@ -119,38 +112,21 @@ fn store_indented_word_wrap(state: &mut LuaState, id: u64, enabled: bool) -> Lua
 
 pub(crate) fn get_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    if !is_simple_html_frame(state, id) {
-        let enabled = borrow_state(state)?
-            .widgets
-            .get(id)
-            .is_some_and(|frame| frame.indented_word_wrap);
-        state.push(Val::Bool(enabled));
-        return Ok(1);
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::get_indented_word_wrap(state, id);
     }
-    let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    let fields = get_or_create_frame_fields(state, id);
-    let key = format!("__indented_word_wrap_{text_type}");
-    let enabled = table_get(state, fields, &key) == Val::Bool(true);
+    let enabled = borrow_state(state)?
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.indented_word_wrap);
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
 pub(crate) fn set_text_color(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
     if is_simple_html_frame(state, id) {
-        set_simple_html_text_color(
-            state,
-            id,
-            text_type,
-            (
-                val_to_f32(stack_val(state, 3), 1.0),
-                val_to_f32(stack_val(state, 4), 1.0),
-                val_to_f32(stack_val(state, 5), 1.0),
-                val_to_f32(stack_val(state, 6), 1.0),
-            ),
-        );
-        return Ok(0);
+        return simple_html_style::set_text_color(state, id);
     }
     let [r, g, b, a] =
         if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
@@ -198,15 +174,8 @@ pub(crate) fn set_desaturate_embedded_textures(state: &mut LuaState) -> LuaResul
 
 pub(crate) fn get_text_color(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    if is_simple_html_frame(state, id)
-        && let Some((r, g, b, a)) = get_simple_html_text_color(state, id, text_type)
-    {
-        state.push(Val::Num(r as f64));
-        state.push(Val::Num(g as f64));
-        state.push(Val::Num(b as f64));
-        state.push(Val::Num(a as f64));
-        return Ok(4);
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::get_text_color(state, id);
     }
     let sim = borrow_state(state)?;
     let (r, g, b, a) = sim
@@ -231,6 +200,9 @@ pub(crate) fn get_text_color(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn set_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::set_shadow_color(state, id);
+    }
     let r = val_to_f32(stack_val(state, 2), 0.0);
     let g = val_to_f32(stack_val(state, 3), 0.0);
     let b = val_to_f32(stack_val(state, 4), 0.0);
@@ -246,6 +218,9 @@ pub(crate) fn set_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn get_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::get_shadow_color(state, id);
+    }
     let sim = borrow_state(state)?;
     let (r, g, b, a) = sim
         .widgets
@@ -269,6 +244,9 @@ pub(crate) fn get_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn set_shadow_offset(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::set_shadow_offset(state, id);
+    }
     let x = val_to_f32(stack_val(state, 2), 0.0);
     let y = val_to_f32(stack_val(state, 3), 0.0);
     let mut sim = borrow_state_mut(state)?;
@@ -281,6 +259,9 @@ pub(crate) fn set_shadow_offset(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn get_shadow_offset(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::get_shadow_offset(state, id);
+    }
     let sim = borrow_state(state)?;
     let (x, y) = sim
         .widgets
@@ -299,6 +280,9 @@ pub(crate) fn set_justify_h(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn get_justify_h(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::get_justify(state, id, JustifyAxis::Horizontal);
+    }
     let justify = get_justify_value(state, id, JustifyAxis::Horizontal)?;
     let justify_val = create_string_static(state, justify);
     state.push(justify_val);
@@ -311,9 +295,12 @@ pub(crate) fn set_justify_v(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_justify_from_stack(state: &mut LuaState, axis: JustifyAxis) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::set_justify(state, id, axis);
+    }
     let justification = val_to_string(state, stack_val(state, 2));
     let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
-    if justification.is_none() && wrath && !is_simple_html_frame(state, id) {
+    if justification.is_none() && wrath {
         return Err(rilua::runtime_error(
             "SetJustify: expected a justification token",
         ));
@@ -337,8 +324,7 @@ fn set_justify_value(
     justification: &str,
     axis: JustifyAxis,
 ) -> LuaResult<u32> {
-    let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
-        && !is_simple_html_frame(state, id);
+    let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
     let justification = if wrath {
         crate::lua_api::wrath_arguments::parse_justification(
             justification,
@@ -385,7 +371,7 @@ fn apply_justification(
     }
 }
 
-fn parse_justify_token(value: &str) -> Option<crate::widget::TextJustify> {
+pub(super) fn parse_justify_token(value: &str) -> Option<crate::widget::TextJustify> {
     use crate::widget::TextJustify;
     if value.eq_ignore_ascii_case("LEFT") || value.eq_ignore_ascii_case("TOP") {
         Some(TextJustify::Left)
@@ -415,6 +401,9 @@ fn update_justify_unknown_marker(
 
 pub(crate) fn get_justify_v(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::get_justify(state, id, JustifyAxis::Vertical);
+    }
     let justify = get_justify_value(state, id, JustifyAxis::Vertical)?;
     let justify_val = create_string_static(state, justify);
     state.push(justify_val);

@@ -494,12 +494,15 @@ pub(crate) fn apply_font_source_to_frame(
     apply_font_fields_to_frame(state, id, fields)
 }
 
-/// Pass a change of `properties` on a Font object to its linked FontStrings.
+/// Pass a change of `properties` on a Font object to its linked FontStrings and
+/// SimpleHTML text types.
 pub(crate) fn update_font_dependents(
     state: &mut LuaState,
     font: Val,
     properties: FontProperties,
 ) -> LuaResult<()> {
+    use super::super::text_attribute_event::{is_simple_html_frame, update_linked_styles};
+
     let Val::Table(font_ref) = font else {
         return Ok(());
     };
@@ -508,7 +511,11 @@ pub(crate) fn update_font_dependents(
     };
     let fields = read_font_object_fields(state, font).only(properties);
     for id in dependents {
-        apply_font_fields_to_frame(state, id, fields.clone())?;
+        if is_simple_html_frame(state, id) {
+            update_linked_styles(state, id, font, &fields);
+        } else {
+            apply_font_fields_to_frame(state, id, fields.clone())?;
+        }
     }
     Ok(())
 }
@@ -764,7 +771,7 @@ pub(crate) struct FontObjectFields {
 }
 
 impl FontObjectFields {
-    fn only(mut self, properties: FontProperties) -> Self {
+    pub(crate) fn only(mut self, properties: FontProperties) -> Self {
         if !properties.contains(FontProperties::FONT) {
             self.font = None;
             self.font_size = None;

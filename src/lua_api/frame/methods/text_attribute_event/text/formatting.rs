@@ -1,11 +1,12 @@
-use super::simple_html::{get_simple_html_font, is_simple_html_frame, set_simple_html_font};
+use super::simple_html::is_simple_html_frame;
+use super::simple_html_style;
 use super::{
     MeasurementInputChange, frame_text_value, get_string_width, measure_text_width,
     refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     apply_font_source_to_frame, font_object_of_font_string, is_edit_box, is_font_string,
-    read_font_object_fields, relink_font_dependent, store_font_object_for_frame,
+    relink_font_dependent, store_font_object_for_frame,
 };
 use crate::lua_api::frame::methods::core_state::size::store_width;
 use crate::lua_api::globals::font_strings_collection::fonts::{
@@ -292,16 +293,8 @@ fn ensure_intrinsic_formatted_text_width(state: &mut LuaState, id: u64) -> LuaRe
 pub(crate) fn set_font(state: &mut LuaState) -> LuaResult<u32> {
     crate::lua_api::frame::methods::secret_origin::authenticate_retail_arguments(state)?;
     let id = frame_id_from_stack(state, 1)?;
-    let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
     if is_simple_html_frame(state, id) {
-        let font = val_to_string(state, stack_val(state, 3));
-        let size = match stack_val(state, 4) {
-            Val::Num(n) => Some(n as f32),
-            _ => None,
-        };
-        let flags = val_to_string(state, stack_val(state, 5));
-        set_simple_html_font(state, id, text_type, font, size, flags);
-        return Ok(0);
+        return simple_html_style::set_font(state, id);
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
         && let Some(result) = reject_wrath_font_arguments(state, id)?
@@ -414,16 +407,8 @@ fn apply_font_args(
 
 pub(crate) fn get_font(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    if is_simple_html_frame(state, id)
-        && let Some((font_path, font_size, flags)) = get_simple_html_font(state, id, text_type)
-    {
-        let font_path_val = create_string(state, &font_path);
-        let flags_val = create_string(state, &flags);
-        state.push(font_path_val);
-        state.push(Val::Num(font_size as f64));
-        state.push(flags_val);
-        return Ok(3);
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::get_font(state, id);
     }
     let sim = borrow_state(state)?;
     let frame = sim.widgets.get(id);
@@ -504,7 +489,7 @@ fn get_or_create_font_object_store(state: &mut LuaState) -> Val {
 pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if is_simple_html_frame(state, id) {
-        return set_simple_html_font_object(state, id);
+        return simple_html_style::set_font_object(state, id);
     }
 
     // Nil removes the link of a FontString and keeps its current values.
@@ -549,22 +534,7 @@ fn link_owned_edit_box_font(state: &mut LuaState, id: u64, source: Val) -> LuaRe
     Ok(true)
 }
 
-fn set_simple_html_font_object(state: &mut LuaState, id: u64) -> LuaResult<u32> {
-    let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    let font_object = resolve_font_object_arg(state, stack_val(state, 3))?;
-    let fields = read_font_object_fields(state, font_object);
-    set_simple_html_font(
-        state,
-        id,
-        text_type,
-        fields.font,
-        fields.font_size,
-        fields.font_outline.map(simple_html_font_flags),
-    );
-    Ok(0)
-}
-
-fn resolve_font_object_arg(state: &mut LuaState, value: Val) -> LuaResult<Val> {
+pub(super) fn resolve_font_object_arg(state: &mut LuaState, value: Val) -> LuaResult<Val> {
     match value {
         Val::Table(_) => Ok(value),
         Val::Str(_) => {
@@ -579,16 +549,11 @@ fn resolve_font_object_arg(state: &mut LuaState, value: Val) -> LuaResult<Val> {
     }
 }
 
-fn simple_html_font_flags(outline: crate::widget::TextOutline) -> String {
-    match outline {
-        crate::widget::TextOutline::None => String::new(),
-        crate::widget::TextOutline::Outline => "OUTLINE".to_string(),
-        crate::widget::TextOutline::ThickOutline => "THICKOUTLINE".to_string(),
-    }
-}
-
 pub(crate) fn get_font_object(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if is_simple_html_frame(state, id) {
+        return simple_html_style::get_font_object(state, id);
+    }
     let font_object = if is_font_string(&*borrow_state(state)?, id) {
         font_object_of_font_string(state, id)
     } else {

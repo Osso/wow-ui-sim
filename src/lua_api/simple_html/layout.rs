@@ -25,31 +25,15 @@ pub struct DocumentLayout {
     pub height: f32,
 }
 
-pub fn block_style(frame: &Frame, role: &str) -> TextStyle {
-    if let Some(style) = frame
+fn block_style(frame: &Frame, block: &Block) -> TextStyle {
+    let style = frame
         .simple_html
         .as_ref()
-        .and_then(|data| data.text_styles.get(role))
-    {
-        return style.clone();
-    }
-    frame_style(frame)
-}
-
-/// The style of a block whose role has none of its own.
-pub fn frame_style(frame: &Frame) -> TextStyle {
+        .map(|data| data.drawn_style(&block.role))
+        .unwrap_or_default();
     TextStyle {
-        font: frame.font.clone(),
-        font_size: frame.font_size,
-        text_color: (
-            frame.text_color.r,
-            frame.text_color.g,
-            frame.text_color.b,
-            frame.text_color.a,
-        ),
-        spacing: frame.text_line_spacing,
-        justify_h: frame.justify_h.as_h_str().to_string(),
-        ..TextStyle::default()
+        justify_h: block.align.unwrap_or(style.justify_h),
+        ..style
     }
 }
 
@@ -67,7 +51,7 @@ pub fn layout_document(
         height: 0.0,
     };
     for block in frame_blocks(frame) {
-        let style = block_style(frame, &block.role);
+        let style = block_style(frame, &block);
         let string_height = shape_block(&block, &style, (width, rule), fonts);
         let height = block_height(frame, string_height, style.spacing, px_per_unit);
         layout.blocks.push(LaidOutBlock {
@@ -180,7 +164,7 @@ pub fn block_inline_request<'a>(
         font_path: spec.face.path,
         font_size: spec.face.size,
         icon_scale: spec.icon_scale,
-        justify_h: crate::widget::TextJustify::from_wow_str(&style.justify_h),
+        justify_h: style.justify_h,
         justify_v: crate::widget::TextJustify::Left,
         word_wrap: spec.word_wrap,
         max_lines: spec.max_lines,
