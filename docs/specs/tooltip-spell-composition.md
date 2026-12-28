@@ -23,6 +23,7 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] VERIFIED R81 Q2: positive final cast milliseconds select SPELL_CAST_TIME_SEC below 60000 and SPELL_CAST_TIME_MIN otherwise, formatted through the Blizzard global.
 - [x] The text without a cast time, first match: channeled `SPELL_CAST_CHANNELED`; a negative time `SPELL_CAST_TIME_INSTANT`; on the next swing `SPELL_ON_NEXT_SWING`; on the next ranged attack `SPELL_ON_NEXT_RANGED` (not Retail, PTR and Forever); with a cost above 0 `SPELL_CAST_TIME_INSTANT`; else `SPELL_CAST_TIME_INSTANT_NO_MANA`. VERIFIED on Retail and Mists (clean room answer 314, A). INFERRED: PTR and Forever do as Retail, the other clients as Mists.
 - [x] `data/spell_cast_rows/` has the rules of each client. A spell whose data does not give the text, for example one without a `SpellMisc` row, has no cast row, and never a default text.
+- [ ] A passive spell has the row `SPELL_PASSIVE` (type 33) in the place of the cast row: VERIFIED on Retail (answers 314, B and 401, a), INFERRED on PTR and Forever. Mists has no such row (VERIFIED); INFERRED: Wrath, Era and Anniversary do as Mists. INFERRED: the color is `HIGHLIGHT_FONT_COLOR`.
 - [x] A passive, trade skill or attack spell has no cast row. VERIFIED (answer 314, A). Only the client data gives this rule and that of the hidden cast text; a host does not supply their attribute bits.
 - [x] The cost of the rule above is the supplied cost text if there is one, else the amount from the client table that `C_Spell.GetSpellPowerCost` gives.
 - [ ] Without host texts the costs and the range come from the client tables ([costs and range](spell-tooltip-cost.md)).
@@ -77,7 +78,7 @@ Not modelled in the cast and cooldown rows:
 - `GameTooltip:SetSpell` on Wrath (`src/lua_api/frame/methods/widgets/tooltip/content.rs`, `wrath_spell_lines`) has its own builder: no Instant text, no full cooldown and no rows for a running cooldown or charges. `SetSpellByID` has them. INFERRED: the native spellbook tooltip has the same rows.
 - The text of an empowered spell, and of a time that changes with the level or is negative with a minimum of 0 or more. These spells have no cast row.
 - UNKNOWN: the left text on Mists when only the cast text is hidden. The simulator has no row then.
-- Spells with a weekly limit; the lines for passive, upgrade and curio spells on Retail; the green colour of a changed cooldown; haste on a cooldown.
+- Spells with a weekly limit; the lines `SPELL_UPGRADE` and `SPELL_CURIO` on Retail, which can replace the passive line; the green colour of a changed cooldown; haste on a cooldown.
 - An `enchant:` link has no recharge row on Retail; here it can have one.
 
 R81 cycle, VERIFIED simulator proof: five original-consumer tests reject the base; Retail passes 2263 library and 641 tooltip integration cases, PTR passes 81 touched integration and 10 library cases, and Forever passes 23 available touched integration and 10 library cases. Final builds have zero compiler warnings. Native evidence limits remain below. Full logs and the exact-name profile manifest are in `/home/osso/.local/state/wow-ui-sim/handoff/tooltip-spell-r81/REPORT.md`.

@@ -2,9 +2,12 @@
 //! VERIFIED on Retail and Mists (clean room answer 314, A and B). INFERRED: PTR and Forever do as
 //! Retail, the other clients as Mists. See `docs/specs/tooltip-spell-composition.md`.
 
-use super::spell::{cast_time_text, push_highlight_pair};
+use super::super::LINE_TYPE_SPELL_PASSIVE;
+use super::builders::push_tooltip_line;
+use super::spell::{cast_time_text, highlight_color, push_highlight_pair};
 use super::spell_cooldown_lines::total_cooldown_text;
-use super::val_to_string;
+use super::{global_text, val_to_string};
+use crate::c_api::c_spell::has_passive_attribute;
 use crate::c_api::global_val;
 use crate::c_api::spell_affordability::{applicable_costs, total_cost_points};
 use crate::c_api::spell_tooltip::SpellTooltipInput;
@@ -27,8 +30,14 @@ pub(super) fn push_cast_row(
     input: &SpellTooltipInput,
     is_link: bool,
 ) -> LuaResult<i64> {
+    if !input.cast_row_is_visible() {
+        return Ok(index);
+    }
+    if HAS_PASSIVE_ROW && has_passive_attribute(&*borrow_state(state)?, spell_id) {
+        return Ok(push_passive_row(state, lines, index));
+    }
     let rules = cast_row_rules(spell_id);
-    if !input.cast_row_is_visible() || rules.has(CastRowRule::NoRow) {
+    if rules.has(CastRowRule::NoRow) {
         return Ok(index);
     }
     let cooldown = if rules.has(CastRowRule::NoCooldownText) {
@@ -46,6 +55,28 @@ pub(super) fn push_cast_row(
     };
     push_highlight_pair(state, lines, index, &left, cooldown.as_deref());
     Ok(index + 1)
+}
+
+/// VERIFIED on Retail, absent on Mists (clean room answers 314 and 401). INFERRED: PTR and Forever do as Retail, the
+/// other clients as Mists.
+const HAS_PASSIVE_ROW: bool = ACTIVE.shares_retail_12_api();
+
+/// `Passive` in the place of the cast time. INFERRED: the color is that of the cast time.
+fn push_passive_row(state: &mut LuaState, lines: Val, index: i64) -> i64 {
+    let Some(text) = global_text(state, "SPELL_PASSIVE") else {
+        return index;
+    };
+    let color = highlight_color(state);
+    push_tooltip_line(
+        state,
+        lines,
+        index,
+        LINE_TYPE_SPELL_PASSIVE,
+        &text,
+        Some(color),
+        false,
+    );
+    index + 1
 }
 
 /// Retail keeps the cooldown on the right of a space. UNKNOWN, so without a row here: the row of

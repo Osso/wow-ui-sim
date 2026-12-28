@@ -41,12 +41,12 @@ pub(super) fn push_highlight_spell_line(
     index: i64,
     text: &str,
 ) -> Val {
-    let color = spell_color(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 1.0, 1.0));
+    let color = highlight_color(state);
     push_tooltip_line(state, lines, index, 0.0, text, Some(color), false)
 }
 
 fn push_spell_name_line(state: &mut LuaState, lines: Val, index: i64, text: &str) {
-    let color = spell_color(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 1.0, 1.0));
+    let color = highlight_color(state);
     push_tooltip_line(
         state,
         lines,
@@ -108,6 +108,10 @@ fn append_bytes(state: &mut LuaState, line: Val, bytes: &[u8]) {
     whole.extend_from_slice(bytes);
     let whole = create_string_bytes(state, &whole);
     table_set(state, line, "leftText", whole);
+}
+
+pub(super) fn highlight_color(state: &mut LuaState) -> (f64, f64, f64) {
+    spell_color(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 1.0, 1.0))
 }
 
 fn spell_color(

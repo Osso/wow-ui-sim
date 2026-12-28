@@ -19,7 +19,7 @@ static CAST_ROWS: &[u8] = include_bytes!("../data/spell_cast_rows/era.bin");
 #[derive(Clone, Copy, Debug)]
 #[repr(u8)]
 pub enum CastRowRule {
-    /// A passive, trade skill or attack spell.
+    /// A passive, trade skill or attack spell. The clients of Retail have a `Passive` row for the first one.
     NoRow = 1,
     Channel = 2,
     NextSwing = 4,
