@@ -588,6 +588,21 @@ fn full_game_load_registers_representative_virtual_templates(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(not(feature = "client-wrath"))]
+prefork_full_ui_case! {
+fn full_player_name_has_a_server_only_for_a_unit_without_realm_relation(env: &WowLuaEnv) {
+    env.exec(r#"
+        local function full_name()
+            return UnitPopupSharedUtil.GetFullPlayerName({name = 'Talker', server = 'Realm', unit = 'target'})
+        end
+        A_Admin.SetTarget('Talker', 60, 1, false)
+        assert(full_name() == 'Talker', 'player on the same realm: ' .. full_name())
+        A_Admin.SetTarget('Talker', 60, 1, true)
+        assert(full_name() == 'Talker-Realm', 'unit that is no player: ' .. full_name())
+    "#).unwrap();
+}
+}
+
 prefork_full_ui_case! {
 fn full_game_load_emits_no_addon_specific_errors(env: &WowLuaEnv) {
 

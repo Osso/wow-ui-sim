@@ -150,10 +150,20 @@ pub(super) fn unit_is_pvp(state: &mut LuaState) -> LuaResult<u32> {
 /// `LE_REALM_RELATION_SAME` of `missing_constants.lua`.
 const REALM_RELATION_SAME: f64 = 1.0;
 
-/// `UnitRealmRelationship(unit)` — all simulated unit tokens are same-realm.
+/// `UnitRealmRelationship(unit)` — a number for a player only. All simulated players are on the
+/// realm of the player.
+///
+/// VERIFIED (clean-room 412): nil for a GUID that is no player GUID. INFERRED: nil without a unit
+/// and for an NPC, and the same rule on Wrath, Era and Anniversary.
 pub(super) fn unit_realm_relationship(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<String>::from_stack(state, 1)?;
-    state.push(Val::Num(REALM_RELATION_SAME));
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let guid = super::super::unit_misc::existing_guid_for_unit(&*borrow_state(state)?, &unit);
+    let is_player = guid.is_some_and(|guid| guid.starts_with("Player-"));
+    state.push(if is_player {
+        Val::Num(REALM_RELATION_SAME)
+    } else {
+        Val::Nil
+    });
     Ok(1)
 }
 
