@@ -2,13 +2,13 @@
 //! Client build 1.60.1.70707, https://wago.tools/db2
 //! Stationery sha256 8e72c3118581ab134eead0733683d1bfd86518618b15d5d9cd6100e285cbe71c
 
-/// Number, item ID, `Flags`, and file IDs of the left and the right image.
+/// Number, item ID, and file IDs of the left and the right image.
 #[rustfmt::skip]
-pub static STATIONERY: &[(u32, u32, u32, [u32; 2])] = &[
-    (1, 8164, 0, [136859, 136860]),
-    (41, 9311, 1, [136859, 136860]),
-    (61, 18154, 2, [136845, 136846]),
-    (62, 21140, 0, [136843, 136844]),
-    (64, 22058, 0, [136857, 136858]),
-    (77, 18154, 0, [136845, 136846]),
+pub static STATIONERY: &[(u32, u32, [u32; 2])] = &[
+    (1, 8164, [136859, 136860]),
+    (41, 9311, [136859, 136860]),
+    (61, 18154, [136845, 136846]),
+    (62, 21140, [136843, 136844]),
+    (64, 22058, [136857, 136858]),
+    (77, 18154, [136845, 136846]),
 ];

@@ -117,3 +117,21 @@ fn an_open_letter_shows_its_background() {
         "#,
     );
 }
+
+/// ASSUMPTION: the rules of answer 447 hold on 3.3.5 too.
+#[test]
+fn a_package_icon_and_a_game_master_letter_follow_the_later_clients() {
+    let env = open_env();
+    run(
+        &env,
+        r#"
+        A_Admin.ClearInbox()
+        A_Admin.AddMail("A", "S", "B", 0, { { item_id = 159, count = 5 }, { item_id = 6948, count = 1 } })
+        assert((GetInboxHeaderInfo(1)):lower() == "interface\\icons\\inv_crate_02", "package icon")
+        A_Admin.ClearInbox()
+        A_Admin.AddMail("Blizzard", "S", "B", 0, nil, 30, true, 61)
+        assert(select(12, GetInboxHeaderInfo(1)) == nil, "no reply")
+        assert(select(3, GetInboxText(1)) == nil, "no copy")
+        "#,
+    );
+}

@@ -3,7 +3,8 @@
 //! Consumer: Wrath `MailFrame.lua`.
 
 use super::super::flag;
-use crate::items::{ItemInfo, PLAIN_LETTER_ID};
+use crate::items::ItemInfo;
+use crate::lua_api::globals::mail_verbs::settle_letter_copy;
 use crate::lua_api::globals::real::texture_result::{file_path, texture_value};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -12,7 +13,6 @@ use crate::lua_api::state_types::MailMessage;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_inventory::BagItem;
 
 /// The zero-based inbox row of the 1-based index in the first argument.
 fn row_argument(state: &mut LuaState) -> LuaResult<Option<usize>> {
@@ -50,9 +50,8 @@ pub(super) fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let package = mail
-        .items
-        .first()
-        .map_or(Val::Nil, |first| icon(state, first.item_id));
+        .package_item()
+        .map_or(Val::Nil, |item_id| icon(state, item_id));
     state.push(package);
     let stationery_icon = mail
         .letter_stationery()
@@ -80,7 +79,7 @@ fn push_header_flags(state: &mut LuaState, mail: &MailMessage) {
         mail.was_read,
         mail.was_returned,
         text_created(mail),
-        mail.can_reply,
+        mail.accepts_reply(),
         mail.is_gm(),
     ] {
         state.push(flag(value));
@@ -153,28 +152,11 @@ pub(super) fn take_inbox_text_item(state: &mut LuaState) -> LuaResult<u32> {
     let row = row_argument(state)?;
     let bag = {
         let mut sim = borrow_state_mut(state)?;
-        row.and_then(|row| copy_text(&mut sim, row))
+        row.and_then(|row| settle_letter_copy(&mut sim, row))
     };
     if let Some(bag) = bag {
         crate::c_api::new_items::publish_bag_receipt(state, bag)?;
         dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])?;
     }
     Ok(0)
-}
-
-fn copy_text(sim: &mut SimState, row: usize) -> Option<i32> {
-    if !sim.player.inbox.get(row)?.can_copy_text() {
-        return None;
-    }
-    let letter = BagItem {
-        item_id: PLAIN_LETTER_ID,
-        stack_count: 1,
-        hyperlink: None,
-        durability: None,
-        applied_transmog: None,
-        owned_identity: None,
-    };
-    let bag = sim.inventory_mut().receive_bag_item(letter)?;
-    sim.player.inbox.get_mut(row)?.text_copied = true;
-    Some(bag)
 }

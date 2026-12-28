@@ -150,13 +150,6 @@ fn get_inbox_num_items_set_count() {
 #[test]
 fn get_inbox_header_info_returns_fields() {
     let env = env();
-    // R88h214: Retail, PTR and Forever position 11 reports copied text, not body presence.
-    let text_created = !cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    ));
-    env.exec(&format!("expectedTextCreated = {text_created}"))
-        .unwrap();
     let result: String = env
         .eval(
             r#"
@@ -168,7 +161,8 @@ fn get_inbox_header_info_returns_fields() {
             if money ~= 50000 then return "money=" .. tostring(money) end
             if days ~= 30 then return "days=" .. tostring(days) end
             if wasRead ~= false then return "wasRead=" .. tostring(wasRead) end
-            if textCreated ~= expectedTextCreated then return "textCreated=" .. tostring(textCreated) end
+            -- Position 11 reports copied text, not body presence (answer 447).
+            if textCreated ~= false then return "textCreated=" .. tostring(textCreated) end
             if canReply ~= true then return "canReply=" .. tostring(canReply) end
             if isGM ~= false then return "isGM=" .. tostring(isGM) end
             return "ok"
@@ -671,4 +665,88 @@ fn send_mail_clears_state() {
         )
         .unwrap();
     assert_eq!(result, "ok", "SendMail should clear send state: {result}");
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn an_index_without_a_mail_gives_fifteen_empty_values_and_no_text() {
+    env()
+        .exec(
+            r##"
+            A_Admin.ClearInbox()
+            local values = { GetInboxHeaderInfo(1) }
+            assert(select("#", GetInboxHeaderInfo(1)) == 15)
+            for position = 1, 15 do
+                local expected = nil
+                if position >= 5 and position <= 7 then expected = 0 end
+                assert(values[position] == expected, position)
+            end
+            assert(select("#", GetInboxText(1)) == 0)
+            local ok, message = pcall(GetInboxText, "first")
+            assert(not ok and message:find("Usage: GetInboxText(index)", 1, true))
+            "##,
+        )
+        .unwrap();
+}
+
+/// Item 6253 has the package icon of a mail with more than one attachment.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_package_icon_is_that_of_the_only_item_or_of_a_package() {
+    env()
+        .exec(
+            r#"
+            local function package(items)
+                A_Admin.ClearInbox()
+                A_Admin.AddMail("A", "S", "B", 0, items)
+                return (GetInboxHeaderInfo(1))
+            end
+            local water, stone = { item_id = 159, count = 5 }, { item_id = 6948, count = 1 }
+            assert(package(nil) == nil)
+            assert(package({ stone }) == 134414)
+            assert(package({ stone, water }) == 132762)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_game_master_letter_takes_no_reply_and_no_copy() {
+    env()
+        .exec(
+            r#"
+            local function flags(number)
+                A_Admin.ClearInbox()
+                A_Admin.AddMail("A", "S", "B", 0, nil, 30, true, number)
+                return (select(12, GetInboxHeaderInfo(1))), (select(4, GetInboxText(1)))
+            end
+            local reply, copy = flags(nil)
+            assert(reply == true and copy == true)
+            reply, copy = flags(61)
+            assert(reply == false and copy == false)
+            "#,
+        )
+        .unwrap();
+}
+
+/// The letter button of the vendor `MailFrame.xml` calls `TakeInboxTextItem`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_copied_letter_goes_to_the_bags_once() {
+    env()
+        .exec(
+            r#"
+            A_Admin.ClearInbox()
+            A_Admin.AddMail("A", "S", "B")
+            local before = C_Item.GetItemCount(8383)
+            TakeInboxTextItem(1)
+            TakeInboxTextItem(1)
+            assert(C_Item.GetItemCount(8383) == before + 1)
+            assert(select(11, GetInboxHeaderInfo(1)) == true, "copied")
+            assert(select(4, GetInboxText(1)) == false, "not again")
+            assert((GetInboxText(1)) == "B", "the text stays")
+            "#,
+        )
+        .unwrap();
 }

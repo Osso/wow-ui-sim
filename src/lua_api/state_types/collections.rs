@@ -7,7 +7,7 @@ pub use super::auction_house::{
     ItemSearchResultInfo, ItemSearchResults, LegacyAuctionCategory, LegacyAuctionQuery,
     LegacyAuctionSort, LegacyAuctionState, OwnedAuction,
 };
-use super::letter_stationery::{LetterStationery, letter_stationery};
+use super::letter_stationery::{GM_STATIONERY, LetterStationery, letter_stationery};
 pub use sim_inventory::{AppliedTransmog, BagItem};
 
 /// A Great Vault activity slot (one row/tier in the weekly rewards UI).
@@ -807,7 +807,7 @@ pub struct CraftingOrderMail {
 
 impl MailMessage {
     pub(crate) fn can_copy_text(&self) -> bool {
-        self.text_copy_eligible && !self.text_copied
+        self.text_copy_eligible && !self.text_copied && !self.is_gm()
     }
 
     pub(crate) fn letter_stationery(&self) -> Option<LetterStationery> {
@@ -815,7 +815,23 @@ impl MailMessage {
     }
 
     pub(crate) fn is_gm(&self) -> bool {
-        self.letter_stationery().is_some_and(|row| row.is_gm)
+        self.stationery == GM_STATIONERY
+    }
+
+    /// The item whose icon the inbox row shows. More than one attachment shows a package
+    /// (VERIFIED answer 447; ASSUMPTION for Wrath, Era and Anniversary).
+    pub(crate) fn package_item(&self) -> Option<u32> {
+        const PACKAGE_ITEM: u32 = 6253;
+        match self.items.as_slice() {
+            [] => None,
+            [only] => Some(only.item_id),
+            _ => Some(PACKAGE_ITEM),
+        }
+    }
+
+    /// Nobody can answer the letter of a game master.
+    pub(crate) fn accepts_reply(&self) -> bool {
+        self.can_reply && !self.is_gm()
     }
 }
 
