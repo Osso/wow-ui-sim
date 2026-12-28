@@ -630,10 +630,9 @@ fn target_that_becomes_valid_in_place_marks_dependents_once() {
     assert!(!dependent_marked(&mut state), "and stays valid");
 }
 
-/// A target that loses its points has no valid rect. The regions behind it move in
-/// the same pass, so they are drawn again.
-#[test]
-fn regions_behind_a_target_without_points_are_drawn_again() {
+/// Takes the points of the target 5, runs `query` and one layout pass. Returns the
+/// ids to draw again; the regions 3 and 4 behind the target have moved.
+fn redraw_after_target_lost_its_points(query: impl Fn(&mut SimState)) -> FxHashSet<u64> {
     let mut state = external_dependent_fixture();
     for id in [1, 2, 3, 4, 5] {
         state.widgets.get_mut(id).unwrap().layout_rect = None;
@@ -645,12 +644,27 @@ fn regions_behind_a_target_without_points_are_drawn_again() {
     state.widgets.get_mut(5).unwrap().anchors.clear();
     state.widgets.mark_rect_dirty(5);
     let _ = state.widgets.take_render_dirty_with_ids();
+    query(&mut state);
     state.ensure_layout_rects();
     let after = rects(&state);
     assert!(before[0] != after[0] && before[1] != after[1], "both moved");
     let (_, ids) = state.widgets.take_render_dirty_with_ids();
-    let ids = ids.expect("a list of ids");
-    assert!(ids.contains(&3) && ids.contains(&4), "drawn again: {ids:?}");
+    ids.expect("a list of ids")
+}
+
+/// A target without points has no valid rect and marks no dependents. The regions
+/// behind it move in the same pass, so they are drawn again.
+#[test]
+fn regions_behind_a_target_without_points_are_drawn_again() {
+    let ids = redraw_after_target_lost_its_points(|_| ());
+    assert!(ids.contains(&3) && ids.contains(&4), "{ids:?}");
+}
+
+/// A geometry getter stores the new rect before the pass, which then sees no change.
+#[test]
+fn a_moved_region_that_a_script_measured_is_drawn_again() {
+    let ids = redraw_after_target_lost_its_points(|state| state.resolve_queried_layout(3));
+    assert!(ids.contains(&3) && ids.contains(&4), "{ids:?}");
 }
 
 fn pending_anchor_chain() -> SimState {
