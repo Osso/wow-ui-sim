@@ -35,7 +35,7 @@ pub fn emit_text_quads(
 
 /// [`emit_text_quads`] for text whose color escapes the caller has already
 /// read into `colors`.
-pub(super) fn emit_colored_text_quads(
+pub fn emit_colored_text_quads(
     batch: &mut QuadBatch,
     font_system: &mut WowFontSystem,
     glyph_atlas: &mut GlyphAtlas,

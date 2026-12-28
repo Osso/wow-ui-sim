@@ -401,6 +401,96 @@ fn tooltip_renderer_wraps_inline_color_segments() {
     );
 }
 
+/// The description of Kingsbane 192759: the row color, a color code in the text and one at its end.
+const COLORED_ROW: [(&str, [f32; 4]); 4] = [
+    ("Releases lethal poison within ", [1.0, 0.82, 0.0, 1.0]),
+    ("The Kingslayers", [1.0, 0.8, 0.6, 1.0]),
+    (
+        " and injects it into your target, dealing 222062sw1+192760sw1 Nature damage instantly \
+         and an additional o4 Nature damage over 0. Each time you apply a Lethal Poison to a \
+         target affected by Kingsbane, Kingsbane damage increases by 192853s1%. ",
+        [1.0, 0.82, 0.0, 1.0],
+    ),
+    ("Awards s6 combo points.", [1.0, 1.0, 1.0, 1.0]),
+];
+
+/// A tooltip with `COLORED_ROW` in a row that is `width` wide and `height` high.
+fn colored_row_tooltip(width: f32, height: f32) -> TooltipRenderData {
+    let mut line = single_header_tooltip_line();
+    line.left_text = COLORED_ROW.map(|(text, _)| text).concat();
+    line.left_color = COLORED_ROW[0].1;
+    line.left_segments = COLORED_ROW
+        .map(|(text, color)| TooltipTextSegmentRender {
+            text: text.to_string(),
+            color,
+        })
+        .into();
+    line.font_size = TOOLTIP_BODY_FONT_SIZE;
+    line.wrap = true;
+    line.measured_height = height;
+    line.left_width = Some(width);
+    TooltipRenderData {
+        lines: vec![line],
+        line_spacing: TOOLTIP_LINE_SPACING,
+        left_text_offsets: vec![Some([0.0; 2])],
+        right_text_offsets: Vec::new(),
+    }
+}
+
+/// The lines that have a glyph, from the middle of each glyph.
+fn drawn_line_count(batch: &QuadBatch, line_height: f32) -> usize {
+    let glyphs = batch.vertices.chunks_exact(4);
+    let lines: std::collections::BTreeSet<i32> = glyphs
+        .filter(|glyph| glyph[0].tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .map(|glyph| {
+            let ys = glyph.iter().map(|vertex| vertex.position[1]);
+            (ys.sum::<f32>() / 4.0 / line_height).floor() as i32
+        })
+        .collect();
+    lines.len()
+}
+
+/// Each width moves the breaks, so some widths leave no room for the space at a break.
+#[test]
+fn a_colored_row_is_drawn_in_the_lines_that_were_measured() {
+    let mut font_sys = WowFontSystem::new();
+    let mut glyph_atlas = GlyphAtlas::new();
+    let face = tooltip_face(TOOLTIP_BODY_FONT_SIZE, PIXEL);
+    let line_height = line_height(TOOLTIP_BODY_FONT_SIZE, PIXEL).unwrap();
+    let text = COLORED_ROW.map(|(text, _)| text).concat();
+    let insets = tooltip_text_insets();
+    for width in 200..=300 {
+        let width = width as f32;
+        let height = font_sys.measure_text_height(&text, &face, Some(width), 0.0);
+        let tooltip_data = HashMap::from([(42_u64, colored_row_tooltip(width, height))]);
+        let mut batch = QuadBatch::new();
+        let size = Size::new(width + insets.left + insets.right, height);
+        let top = if rows_have_geometry() {
+            0.0
+        } else {
+            -insets.top
+        };
+        build_tooltip_quads(
+            TooltipRender {
+                batch: &mut batch,
+                bounds: Rectangle::new(Point::new(0.0, top), size),
+                tooltip_data: Some(&tooltip_data),
+                id: 42,
+                eff_alpha: 1.0,
+                eff_scale: 1.0,
+                draw_background: false,
+                has_backdrop: false,
+            },
+            &mut Some((&mut font_sys, &mut glyph_atlas)),
+        );
+        assert_eq!(
+            drawn_line_count(&batch, line_height),
+            (height / line_height).round() as usize,
+            "width {width}"
+        );
+    }
+}
+
 #[test]
 fn tooltip_measurement_ignores_hidden_wow_markup_payload() {
     let visible_name = "[Seal of the Silent Vigil]";

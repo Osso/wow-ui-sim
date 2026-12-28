@@ -34,7 +34,9 @@ pub use span_rects::{SpanRect, inline_text_span_rects, styled_text_span_rects};
 pub use text_emit::{
     PreparedBufferTextRequest, emit_prepared_buffer_text_quads, emit_styled_text_quads,
 };
-pub use text_emit::{StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads};
+pub use text_emit::{
+    StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_colored_text_quads, emit_text_quads,
+};
 
 use pixel_grid::PixelGrid;
 
