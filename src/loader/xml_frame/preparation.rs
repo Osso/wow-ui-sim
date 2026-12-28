@@ -4,6 +4,7 @@ use crate::lua_api::LoaderEnv;
 
 use crate::loader::helpers::rand_id;
 use crate::lua_api::globals::create_frame::replace_parent_prefix;
+use crate::widget::ForbiddenCreation;
 
 pub(super) struct PreparedFrameCreation {
     pub(super) name: String,
@@ -71,7 +72,7 @@ fn record_loading_scope(env: &LoaderEnv<'_>, registered: &mut crate::xml::FrameX
     registered.use_forbidden_object_table = state.loading_use_forbidden_object_table;
     registered.allow_untainted_creation = state.loading_allow_untainted_creation;
     registered.template_scope = crate::xml::TemplateScope {
-        forbidden: state.widgets.forbidden_creation.is_some(),
+        forbidden: state.widgets.forbidden_creation == Some(ForbiddenCreation::XmlScope),
         full_lockdown: state.loading_full_lockdown,
     };
 }

@@ -55,6 +55,7 @@ These errors of `CreateFrame` come with both names and have the position of the 
 
 - UNKNOWN: the text for an empty frame type. The simulator gives the text of an unknown type.
 - UNKNOWN: a region on a parent that has only the bit of `SetForbidden`, and whether a `ScopedModifier` that loads during a forbidden creation ends the state. The simulator makes both forbidden.
+- UNKNOWN: whether the objects of an add-on that loads during a forbidden creation are forbidden. The simulator makes them forbidden, but does not mark the virtual templates of that add-on.
 - [ ] No native test covers the refused call on PTR, Forever, Wrath, Era and Anniversary.
 
 ## Out of scope
