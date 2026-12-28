@@ -20,6 +20,7 @@ pub(crate) use sim_data_profile::atlas_elements;
 pub mod blizzard_ui_sync;
 pub mod c_api;
 pub mod casc_asset_fallback;
+pub(crate) mod class_power;
 pub mod client_profile;
 pub mod config;
 pub mod dungeon_score_rarity_data;

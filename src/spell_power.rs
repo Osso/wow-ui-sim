@@ -2,6 +2,8 @@
 //! Anniversary uses the table of Era. See `docs/specs/spell-recovery.md`.
 
 pub const MANA_POWER_TYPE: i8 = 0;
+pub const RAGE_POWER_TYPE: i8 = 1;
+pub const ENERGY_POWER_TYPE: i8 = 3;
 /// The power type that pays with health. It has no `PowerType` row.
 pub const HEALTH_POWER_TYPE: i8 = -2;
 
@@ -24,6 +26,8 @@ struct PowerType {
     units_per_point: i32,
     /// `MaxBasePower`, in the units of the table.
     max_base_power: i32,
+    /// `DefaultPower`, in the units of the table.
+    default_power: i32,
 }
 
 /// A row of the generated tables.
@@ -33,6 +37,7 @@ const fn power_type(
     cost_string: &'static str,
     units_per_point: i32,
     max_base_power: i32,
+    default_power: i32,
 ) -> PowerType {
     PowerType {
         power_type,
@@ -40,6 +45,7 @@ const fn power_type(
         cost_string,
         units_per_point,
         max_base_power,
+        default_power,
     }
 }
 
@@ -141,6 +147,11 @@ pub fn units_per_point(power_type: i8) -> i32 {
 /// The maximum of a power in displayed points, without the changes of the player.
 pub fn base_maximum(power_type: i8) -> i32 {
     find_power_type(power_type).map_or(0, |row| row.max_base_power / row.units_per_point)
+}
+
+/// The amount of a power at rest in displayed points: 0 rage, 100 energy.
+pub fn default_amount(power_type: i8) -> i32 {
+    find_power_type(power_type).map_or(0, |row| row.default_power / row.units_per_point)
 }
 
 /// `MANA`: the token of a type that the client has.

@@ -19,7 +19,8 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::lua_api::game_data::PartyMember;
+use crate::class_power::class_pool;
+use crate::lua_api::game_data::{PARTY_MANA, PartyMember};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_api::parse_party_index;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -28,7 +29,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
 
 const DEFAULT_INVITE_HEALTH: i32 = 100_000;
-const DEFAULT_INVITE_POWER: i32 = 10_000;
 
 pub(crate) fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
     borrow_state_mut(state)?.events.push_unique(name);
@@ -43,6 +43,8 @@ fn required_string(state: &mut LuaState, index: i32) -> Option<String> {
 }
 
 fn synthesize_party_member(name: String) -> PartyMember {
+    let class_index = 1;
+    let pool = class_pool(class_index, (PARTY_MANA, PARTY_MANA));
     PartyMember {
         raid_subgroup: None,
         map_position: None,
@@ -53,14 +55,14 @@ fn synthesize_party_member(name: String) -> PartyMember {
         name_cached: true,
         connected: true,
         race_index: None,
-        class_index: 1,
+        class_index,
         level: crate::client_profile::capped_character_level(80),
         health: DEFAULT_INVITE_HEALTH,
         health_max: DEFAULT_INVITE_HEALTH,
-        power: DEFAULT_INVITE_POWER,
-        power_max: DEFAULT_INVITE_POWER,
-        power_type: 0,
-        power_type_name: "MANA".to_string(),
+        power: pool.current,
+        power_max: pool.max,
+        power_type: pool.power_type,
+        power_type_name: pool.token.to_string(),
         is_leader: false,
         dead_since: None,
         buffs: vec![],
