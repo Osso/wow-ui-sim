@@ -67,7 +67,8 @@ const RENOWN: &str = r#"
     assert(#C_CovenantSanctumUI.GetRenownLevels(999999) == 0)
 "#;
 
-/// Clean-room 413: the levels of the client table RenownRewards without any progress.
+/// Clean-room 413 and 416: the levels of the client table RenownRewards. The current level is 1
+/// without data, and the supplied level of another covenant counts too.
 #[test]
 fn renown_levels_come_from_the_client_table() {
     let (covenant, count, without_row) = if cfg!(feature = "client-wowforever") {
@@ -83,7 +84,7 @@ fn renown_levels_come_from_the_client_table() {
         local previous = 0
         for _, row in ipairs(rows) do
             assert(row.level > previous and row.level ~= {without_row}, row.level)
-            assert(row.locked == true, "the player has renown level 0")
+            assert(row.locked == (row.level > 1), "the current level is 1 without data")
             assert(type(row.isMilestone) == "boolean" and type(row.isCapstone) == "boolean")
             previous = row.level
         end
@@ -91,6 +92,14 @@ fn renown_levels_come_from_the_client_table() {
             local first, last = rows[1], rows[#rows]
             assert(not first.isMilestone and not first.isCapstone)
             assert(last.level == 80 and last.isMilestone and not last.isCapstone)
+        end
+        local supplied = {{}}
+        for level = 1, 6 do
+            supplied[level] = {{level=level, locked=level>5, isMilestone=false, isCapstone=false}}
+        end
+        A_Admin.SetCovenantRenown(999999, 5, supplied, false, false)
+        for _, row in ipairs(C_CovenantSanctumUI.GetRenownLevels({covenant})) do
+            assert(row.locked == (row.level > 5), row.level)
         end
         "#
     ))

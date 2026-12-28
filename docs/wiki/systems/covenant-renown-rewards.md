@@ -4,7 +4,7 @@ The Retail and Forever `C_CovenantSanctumUI` progression and reward functions re
 
 ## Data flow
 
-`A_Admin.SetCovenantRenown` supplies an active covenant and its ordered level records. `C_Covenants.GetActiveCovenantID`, `GetRenownLevel`, `GetRenownLevels` and the status predicates read that model. A changed active level emits the documented new/old level event. `RequestCatchUpState` emits the documented catch-up update event for the supplied local state.
+`A_Admin.SetCovenantRenown` supplies an active covenant and its ordered level records. `C_Covenants.GetActiveCovenantID`, `GetRenownLevel`, `GetRenownLevels` and the status predicates read that model. For a covenant without supplied rows, `GetRenownLevels` reads the client table RenownRewards (`renown_levels.rs`) and locks the levels above the active level, 1 without data. `GetRenownLevel` still gives 0 without data. `GetCovenantIDs` and `GetCovenantData` read `covenant-display.json` (`src/c_api/covenant_display.rs`). A changed active level emits the documented new/old level event. `RequestCatchUpState` emits the documented catch-up update event for the supplied local state.
 
 `A_Admin.SetCovenantRenownRewards` supplies documented reward fields, indexed independently of current progress. The empty Retail catalog returns no rows. Forever retains the previous scenario reward for covenant 1, level 5; this fixture is not native evidence. Other profiles retain their previous fallback.
 

@@ -154,16 +154,16 @@ fn request_catch_up(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// The levels of the client table for a covenant without supplied progress: renown level 0.
-/// VERIFIED on Retail, PTR and Forever: one entry for each level with a reward row, `locked` above
-/// the current level (clean-room 413). INFERRED: the flags of all rows of a level count.
-fn table_levels(covenant: u32) -> Vec<Level> {
+/// The levels of the client table for a covenant without supplied level rows.
+/// VERIFIED on Retail, PTR and Forever (clean-room 413, 416): one entry for each level with a
+/// reward row, the flags of all its rows, `locked` above the current level.
+fn table_levels(covenant: u32, current: u32) -> Vec<Level> {
     let rows = LEVELS.iter().find(|(id, _)| *id == covenant);
     rows.map_or(&[][..], |(_, levels)| *levels)
         .iter()
         .map(|&(level, flags)| Level {
             level,
-            locked: level > 0,
+            locked: level > current,
             milestone: flags & MILESTONE != 0,
             capstone: flags & CAPSTONE != 0,
         })
@@ -172,12 +172,16 @@ fn table_levels(covenant: u32) -> Vec<Level> {
 
 fn levels(state: &mut LuaState) -> LuaResult<u32> {
     let id = selector(state, 1)?;
-    let rows = borrow_state(state)?
-        .scenario_observations
-        .covenant_renown
-        .progress
-        .get(&id)
-        .map_or_else(|| table_levels(id), |p| p.levels.clone());
+    let rows = {
+        let sim = borrow_state(state)?;
+        let model = &sim.scenario_observations.covenant_renown;
+        // The current level is one value for all covenants, and 1 without data (clean-room 416).
+        let current = model.active_progress().map_or(1, |p| p.level);
+        model
+            .progress
+            .get(&id)
+            .map_or_else(|| table_levels(id, current), |p| p.levels.clone())
+    };
     let array = create_table(state);
     state.push(array);
     for (i, row) in rows.into_iter().enumerate() {
