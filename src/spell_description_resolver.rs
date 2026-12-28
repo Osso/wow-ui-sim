@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::ops::Deref;
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::state::SimState;
 use crate::player_power::{best_spell_power, unit_attack_power};
 use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
@@ -804,6 +804,7 @@ fn format_tooltip_value(value: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::client_profile::ClientProfile;
     use crate::lua_api::game_data::{AuraIcon, AuraInfo};
 
     fn resolve_text(sim: &SimState, spell_id: u32, text: &str) -> String {
