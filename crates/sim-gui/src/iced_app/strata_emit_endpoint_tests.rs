@@ -29,6 +29,89 @@ fn render_list_keeps_child_anchored_to_non_parent_under_unanchored_edge_frame() 
     assert_eq!(render_list[0].0, arrowhead_id);
 }
 
+/// A frame on the root under the parent without a point, and a texture that fills it.
+#[test]
+fn render_list_keeps_texture_that_fills_a_placed_frame_under_an_unplaced_parent() {
+    let mut registry = WidgetRegistry::new();
+    let root_id = register_root(&mut registry);
+    let unplaced_id = register_unanchored_edge_parent(&mut registry, root_id);
+    let frame_id = register_filling(&mut registry, WidgetType::Frame, unplaced_id, Some(root_id));
+    let to_frame = register_filling(&mut registry, WidgetType::Texture, frame_id, Some(frame_id));
+    let to_parent = register_filling(&mut registry, WidgetType::Texture, frame_id, None);
+
+    assert_eq!(
+        drawn_ids(&registry, &[to_frame, to_parent]),
+        [to_frame, to_parent]
+    );
+}
+
+#[test]
+fn render_list_skips_regions_whose_anchors_end_at_an_unplaced_parent() {
+    let mut registry = WidgetRegistry::new();
+    let root_id = register_root(&mut registry);
+    let unplaced_id = register_unanchored_edge_parent(&mut registry, root_id);
+    let filling = register_filling(&mut registry, WidgetType::Texture, unplaced_id, None);
+    let sibling = register_filling(
+        &mut registry,
+        WidgetType::Texture,
+        unplaced_id,
+        Some(filling),
+    );
+
+    assert_eq!(drawn_ids(&registry, &[filling, sibling]), [0; 0]);
+}
+
+#[test]
+fn render_list_keeps_a_line_only_between_placed_targets() {
+    let mut registry = WidgetRegistry::new();
+    let root_id = register_root(&mut registry);
+    let unplaced_id = register_unanchored_edge_parent(&mut registry, root_id);
+    let frame_id = register_filling(&mut registry, WidgetType::Frame, unplaced_id, Some(root_id));
+    let first = register_filling(&mut registry, WidgetType::Texture, frame_id, None);
+    let second = register_filling(&mut registry, WidgetType::Texture, frame_id, None);
+    let unplaced = register_filling(&mut registry, WidgetType::Texture, unplaced_id, None);
+    let line = register_endpoint_line(&mut registry, unplaced_id, first, second);
+    let broken_line = register_endpoint_line(&mut registry, unplaced_id, first, unplaced);
+
+    assert_eq!(drawn_ids(&registry, &[line, broken_line]), [line]);
+}
+
+/// Each level has two anchors: with a walk of each path this has 2^40 steps.
+#[test]
+fn render_list_asks_each_target_of_a_deep_chain_once() {
+    let mut registry = WidgetRegistry::new();
+    let root_id = register_root(&mut registry);
+    let unplaced_id = register_unanchored_edge_parent(&mut registry, root_id);
+    let mut last = register_filling(&mut registry, WidgetType::Frame, unplaced_id, Some(root_id));
+    for _ in 0..40 {
+        last = register_filling(&mut registry, WidgetType::Frame, last, None);
+    }
+
+    assert_eq!(drawn_ids(&registry, &[last]), [last]);
+}
+
+fn drawn_ids(registry: &WidgetRegistry, bucket: &[u64]) -> Vec<u64> {
+    let list = build_render_list(bucket, registry, (1024.0, 768.0));
+    list.iter().map(|entry| entry.0).collect()
+}
+
+/// A child of `parent_id` with the two anchors of `SetAllPoints(target)`.
+fn register_filling(
+    registry: &mut WidgetRegistry,
+    kind: WidgetType,
+    parent_id: u64,
+    target: Option<u64>,
+) -> u64 {
+    let mut region = Frame::new(kind, None, Some(parent_id));
+    for point in [AnchorPoint::TopLeft, AnchorPoint::BottomRight] {
+        region.set_point(point, target.map(|id| id as usize), point, 0.0, 0.0);
+    }
+    let id = region.id;
+    registry.register(region);
+    registry.add_child(parent_id, id);
+    id
+}
+
 fn edge_fixture() -> (WidgetRegistry, u64, u64, u64) {
     let mut registry = WidgetRegistry::new();
     let root_id = register_root(&mut registry);

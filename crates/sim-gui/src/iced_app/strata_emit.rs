@@ -262,25 +262,14 @@ fn line_endpoint_bounds(
     })
 }
 
+/// A region is drawn when its own rect and the rects it depends on are placed.
 fn has_renderable_rect(
     registry: &wow_ui_sim::widget::WidgetRegistry,
     frame: &wow_ui_sim::widget::Frame,
     id: u64,
 ) -> bool {
-    has_renderable_path(registry, frame, id, 64)
-}
-
-fn has_renderable_path(
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    frame: &wow_ui_sim::widget::Frame,
-    id: u64,
-    remaining: usize,
-) -> bool {
-    if remaining == 0 || !has_own_renderable_rect(registry, frame, id) {
-        return false;
-    }
-    has_renderable_parent_chain(registry, frame)
-        || has_parent_independent_geometry(registry, frame, remaining - 1)
+    has_own_renderable_rect(registry, frame, id)
+        && (has_renderable_parent_chain(registry, frame) || has_placed_targets(registry, frame))
 }
 
 fn has_renderable_parent_chain(
@@ -313,39 +302,49 @@ fn has_own_renderable_rect(
         || is_statusbar_bar_child(registry, frame)
 }
 
-// An anchor to a sibling is not independent if that sibling also relies
-// on the same unanchored parent (e.g. a NineSlice on an inactive flyout).
-fn has_parent_independent_geometry(
+/// Below an ancestor without a rect, the anchor targets decide: each target,
+/// the parent too, must be placed, and then what that target depends on. So a
+/// NineSlice on an inactive flyout is not drawn: its anchors end at the flyout.
+fn has_placed_targets(
     registry: &wow_ui_sim::widget::WidgetRegistry,
     frame: &wow_ui_sim::widget::Frame,
-    remaining: usize,
 ) -> bool {
-    let renderable =
-        |target| independent_target_is_renderable(registry, target, frame.parent_id, remaining);
-    if wow_ui_sim::layout::line_anchor_targets(frame)
-        .is_some_and(|targets| targets.into_iter().all(|target| renderable(Some(target))))
-    {
-        return true;
+    let mut targets = Vec::new();
+    if !add_anchor_targets(&mut targets, frame) {
+        return false;
     }
-    !frame.anchors.is_empty()
-        && frame
-            .anchors
-            .iter()
-            .all(|anchor| renderable(anchor.relative_to_id.map(|target| target as u64)))
+    let mut next = 0;
+    while let Some(&id) = targets.get(next) {
+        next += 1;
+        let Some(target) = registry.get(id) else {
+            return false;
+        };
+        let placed = has_own_renderable_rect(registry, target, id)
+            && (has_renderable_parent_chain(registry, target)
+                || add_anchor_targets(&mut targets, target));
+        if !placed {
+            return false;
+        }
+    }
+    true
 }
 
-fn independent_target_is_renderable(
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    target: Option<u64>,
-    parent: Option<u64>,
-    remaining: usize,
-) -> bool {
-    let Some(id) = target.filter(|id| Some(*id) != parent) else {
-        return false;
-    };
-    registry
-        .get(id)
-        .is_some_and(|frame| has_renderable_path(registry, frame, id, remaining))
+/// Add the anchor targets of `frame` that are not in the list yet. Returns
+/// whether it has a target. An anchor without a target is on the parent.
+fn add_anchor_targets(targets: &mut Vec<u64>, frame: &wow_ui_sim::widget::Frame) -> bool {
+    let of_line = wow_ui_sim::layout::line_anchor_targets(frame);
+    let of_anchors = frame.anchors.iter().filter_map(|anchor| {
+        let target = anchor.relative_to_id.map(|target| target as u64);
+        target.or(frame.parent_id)
+    });
+    let mut found = false;
+    for target in of_line.into_iter().flatten().chain(of_anchors) {
+        found = true;
+        if !targets.contains(&target) {
+            targets.push(target);
+        }
+    }
+    found
 }
 
 fn is_statusbar_bar_child(
