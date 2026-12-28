@@ -304,6 +304,53 @@ fn get_inbox_text_returns_body() {
     assert_eq!(result, "ok", "GetInboxText: {result}");
 }
 
+// Wrath: `the_stationery_number_gives_icon_background_and_gm_mark` in `wrath_world_trade/mail.rs`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_stationery_number_gives_icon_background_and_gm_mark() {
+    env()
+        .exec(
+            r#"
+            A_Admin.ClearInbox()
+            A_Admin.AddMail("Thrall", "Normal", "Text")
+            A_Admin.AddMail("AH", "Sold", "Text", 0, nil, 30, true, 62)
+            A_Admin.AddMail("Blizzard", "GM", "Text", 0, nil, 30, true, 61)
+            local function check(index, icon, left, right, gm)
+                local _, shown = GetInboxHeaderInfo(index)
+                assert(icon == nil or shown == icon, index .. " icon " .. tostring(shown))
+                assert(select(13, GetInboxHeaderInfo(index)) == gm, index .. " GM mark")
+                local _, id1, id2 = GetInboxText(index)
+                assert(id1 == left and id2 == right, tostring(id1) .. " " .. tostring(id2))
+            end
+            local rows = {
+                Normal = { 134327, 136859, 136860, false },
+                Sold = { 134939, 136843, 136844, false },
+                GM = { nil, 136845, 136846, true },
+            }
+            for index = 1, 3 do
+                local subject = select(4, GetInboxHeaderInfo(index))
+                check(index, unpack(rows[subject], 1, 4))
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn add_mail_refuses_a_number_outside_the_stationery_table() {
+    env()
+        .exec(
+            r#"
+            A_Admin.ClearInbox()
+            for _, number in ipairs({ 0, -41, 41.5, 9999 }) do
+                assert(not pcall(A_Admin.AddMail, "A", "S", "B", 0, nil, 30, true, number), number)
+            end
+            assert(GetInboxNumItems() == 0)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn get_inbox_text_nil_for_invalid() {
     let env = env();

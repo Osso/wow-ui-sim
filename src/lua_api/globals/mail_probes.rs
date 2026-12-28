@@ -5,7 +5,7 @@
 //!   still unread.
 
 use crate::client_profile::ACTIVE;
-use crate::lua_api::globals::real::texture_result::{push_texture, texture_value};
+use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };
@@ -214,7 +214,10 @@ fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
         .map(|attachment| icon_for_item(state, attachment.item_id))
         .unwrap_or(Val::Nil);
     state.push(package_icon);
-    push_texture(state, mail.stationery_icon);
+    let stationery_icon = mail
+        .letter_stationery()
+        .map_or(Val::Nil, |row| icon_for_item(state, row.item_id));
+    state.push(stationery_icon);
     let sender = create_string(state, &mail.sender);
     let subject = create_string(state, &mail.subject);
     state.push(sender);
@@ -233,7 +236,7 @@ fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
     state.push(Val::Bool(mail.was_returned));
     state.push(Val::Bool(inbox_text_copied(mail)));
     state.push(Val::Bool(mail.can_reply));
-    state.push(Val::Bool(mail.is_gm));
+    state.push(Val::Bool(mail.is_gm()));
 }
 
 fn inbox_text_copied(mail: &MailMessage) -> bool {
@@ -287,17 +290,22 @@ fn read_inbox_body(state: &LuaState, raw_index: f64) -> Option<MailMessage> {
     Some(snapshot)
 }
 
+/// `stationeryID1` and `stationeryID2` of `MailFrame.lua`: the left and the right background.
+fn push_stationery_images(state: &mut LuaState, mail: &MailMessage) {
+    let row = mail.letter_stationery();
+    for side in 0..2 {
+        state.push(row.map_or(Val::Nil, |row| Val::Num(f64::from(row.images[side]))));
+    }
+}
+
 fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     let raw_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);
     let Some(mail) = read_inbox_body(state, raw_index) else {
         return Ok(0);
     };
     let body = create_string(state, &mail.body);
-    let empty_sender = create_string_static(state, "");
-    let empty_subject = create_string_static(state, "");
     state.push(body);
-    state.push(empty_sender);
-    state.push(empty_subject);
+    push_stationery_images(state, &mail);
     state.push(Val::Bool(!MAINLINE_INBOX_HEADER || mail.can_copy_text()));
     state.push(Val::Bool(mail.buyer_invoice.is_some()));
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

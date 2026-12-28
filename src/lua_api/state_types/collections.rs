@@ -7,6 +7,7 @@ pub use super::auction_house::{
     ItemSearchResultInfo, ItemSearchResults, LegacyAuctionCategory, LegacyAuctionQuery,
     LegacyAuctionSort, LegacyAuctionState, OwnedAuction,
 };
+use super::letter_stationery::{LetterStationery, letter_stationery};
 pub use sim_inventory::{AppliedTransmog, BagItem};
 
 /// A Great Vault activity slot (one row/tier in the weekly rewards UI).
@@ -787,8 +788,8 @@ pub struct MailMessage {
     pub text_copy_eligible: bool,
     pub text_copied: bool,
     pub can_reply: bool,
-    pub is_gm: bool,
-    pub stationery_icon: u32,
+    /// Number of the `Stationery` row; it gives the icon, the background and the GM mark.
+    pub stationery: u32,
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -807,6 +808,14 @@ pub struct CraftingOrderMail {
 impl MailMessage {
     pub(crate) fn can_copy_text(&self) -> bool {
         self.text_copy_eligible && !self.text_copied
+    }
+
+    pub(crate) fn letter_stationery(&self) -> Option<LetterStationery> {
+        letter_stationery(self.stationery)
+    }
+
+    pub(crate) fn is_gm(&self) -> bool {
+        self.letter_stationery().is_some_and(|row| row.is_gm)
     }
 }
 

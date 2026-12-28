@@ -77,3 +77,43 @@ fn inbox_globals_use_the_wrath_return_order() {
         "#,
     );
 }
+
+#[test]
+fn the_stationery_number_gives_icon_background_and_gm_mark() {
+    let env = open_env();
+    run(
+        &env,
+        r#"
+        local function check(number, icon, art, gm)
+            A_Admin.ClearInbox()
+            A_Admin.AddMail("Thrall", "Orders", "Report.", 0, nil, 30, true, number)
+            local _, shown = GetInboxHeaderInfo(1)
+            assert(shown:lower() == "interface\\icons\\" .. icon, shown)
+            assert(select(13, GetInboxHeaderInfo(1)) == gm, "GM mark")
+            local _, name = GetInboxText(1)
+            assert(name == art, tostring(name))
+        end
+        check(nil, "inv_misc_note_01", "StationeryTest", nil)
+        check(62, "inv_scroll_03", "AuctionStationery", nil)
+        check(61, "mail_gmicon", "GMStationery", 1)
+        "#,
+    );
+}
+
+#[test]
+fn an_open_letter_shows_its_background() {
+    let env = open_env();
+    run(
+        &env,
+        r#"
+        A_Admin.ClearInbox()
+        A_Admin.AddMail("Thrall", "Orders", "Report.")
+        A_Admin.OpenMailbox()
+        MailItem1Button:Click()
+        local left = OpenStationeryBackgroundLeft:GetTexture()
+        local right = OpenStationeryBackgroundRight:GetTexture()
+        assert(left == "Interface\\Stationery\\StationeryTest1", tostring(left))
+        assert(right == "Interface\\Stationery\\StationeryTest2", tostring(right))
+        "#,
+    );
+}

@@ -13,6 +13,7 @@ use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{AuctionRowInfo, BagItem, BidAuction, CursorItemOrigin, OwnedAuction};
 use crate::lua_api::state_types::MailAttachment;
+use crate::lua_api::state_types::letter_stationery::AUCTION_STATIONERY;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 
@@ -285,7 +286,7 @@ fn auction_attachment(sim: &SimState, item_id: u32, count: i32) -> MailAttachmen
 fn mail_item(sim: &mut SimState, subject: &str, attachment: MailAttachment) {
     let id = sim.player.next_mail_id;
     sim.player.next_mail_id = id.saturating_add(1);
-    let mail = crate::lua_api::globals::admin::build_mail(
+    let mut mail = crate::lua_api::globals::admin::build_mail(
         id,
         "Auction House".into(),
         subject.into(),
@@ -293,6 +294,7 @@ fn mail_item(sim: &mut SimState, subject: &str, attachment: MailAttachment) {
         0,
         vec![attachment],
     );
+    mail.stationery = AUCTION_STATIONERY;
     sim.player.deliver_mail(mail);
 }
 

@@ -7,6 +7,7 @@
 
 use super::admin::{build_mail, opt_string_stack};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
+use crate::lua_api::state_types::letter_stationery::{DEFAULT_STATIONERY, letter_stationery};
 use crate::lua_api::state_types::{MailAttachment, MailStationery, MailStationeryTexture};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -135,17 +136,31 @@ pub(super) fn add_mail(state: &mut LuaState) -> LuaResult<u32> {
     let items = parse_mail_items(state, stack_val(state, 5));
     let expiry = read_mail_expiry(state)?;
     let eligible = Option::<bool>::from_stack(state, 7)?.unwrap_or(true);
+    let stationery = read_stationery(state)?;
 
     let mut st = borrow_state_mut(state)?;
     let id = st.player.next_mail_id;
     st.player.next_mail_id += 1;
     let mut mail = build_mail(id, sender, subject, body, money, items);
     mail.text_copy_eligible = eligible && !mail.body.is_empty();
+    mail.stationery = stationery;
     if let Some(days) = expiry {
         mail.days_left = days;
     }
     st.player.deliver_mail(mail);
     Ok(0)
+}
+
+fn read_stationery(state: &mut LuaState) -> LuaResult<u32> {
+    match stack_val(state, 8) {
+        Val::Nil => Ok(DEFAULT_STATIONERY),
+        Val::Num(number) if number.fract() == 0.0 && letter_stationery(number as u32).is_some() => {
+            Ok(number as u32)
+        }
+        _ => Err(rilua::runtime_error(
+            "A_Admin.AddMail: stationery must be a number of the Stationery table",
+        )),
+    }
 }
 
 fn read_mail_expiry(state: &mut LuaState) -> LuaResult<Option<f32>> {

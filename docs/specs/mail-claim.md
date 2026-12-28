@@ -90,3 +90,11 @@ None identified by the first Forever exact test run; final profile proof is reco
 ## Out of scope
 
 UNKNOWN: Native sender remittance, multiple-attachment settlement, server validation, and exact event timing.
+
+## Letter stationery
+
+- [ ] Each mail keeps one stationery number. The `Stationery` table of the client gives its item, two images and flags (`tools/gen_stationery.py`). For Wrath the table is that of 3.4.3: INFERRED for 3.3.5a.
+- [ ] `GetInboxHeaderInfo` gives the icon of the item and the GM mark. INFERRED: the GM mark is flag 2, which only number 61 has.
+- [ ] `GetInboxText` gives the file IDs of the left and the right image. VERIFIED consumer: `MailFrame.lua` passes them to `SetTexture`. INFERRED: they are the images of the table row.
+- [ ] A normal letter has number 41, mail of the auction house 62. The numbers are those of AzerothCore's `MailStationery`; INFERRED for the native clients.
+- [ ] `A_Admin.AddMail` takes the number as its last argument and refuses one that the table of the client does not have.
