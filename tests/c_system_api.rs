@@ -926,6 +926,16 @@ fn test_all_namespaces_are_tables() {
         if cfg!(feature = "client-wrath") && *ns == "C_TTSSettings" {
             continue;
         }
+        // `test_c_covenants_is_absent_on_classic_clients` has these clients.
+        if *ns == "C_Covenants"
+            && !cfg!(any(
+                feature = "client-retail",
+                feature = "client-ptr",
+                feature = "client-wowforever"
+            ))
+        {
+            continue;
+        }
         let is_table: bool = env
             .eval(&format!("return type({}) == 'table'", ns))
             .unwrap();

@@ -295,6 +295,9 @@ fn original_sanctum_tooltip_observes_current_tree_type() {
 #[test]
 fn original_sanctum_close_ends_supplied_interaction() {
     let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
+    #[cfg(feature = "client-wowforever")]
+    env.exec(include_str!("fixtures/forever_kyrian_covenant.lua"))
+        .unwrap();
     env.exec(r#"
         A_Admin.SetCovenantRenown(1, 1, {{level=1,locked=false,isMilestone=false,isCapstone=false}}, false, false)
         for _, subtype in ipairs({Enum.GarrTalentFeatureSubtype.Bastion, Enum.GarrTalentFeatureSubtype.Ardenweald}) do
