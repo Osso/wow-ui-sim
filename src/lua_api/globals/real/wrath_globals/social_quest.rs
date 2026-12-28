@@ -8,6 +8,7 @@ use super::social;
 use super::social_guild as guild;
 use super::unit_menu as menu;
 use super::{Aliases, Functions};
+use crate::lua_api::globals::group_verbs::convert_to_raid;
 
 pub(super) const FUNCTIONS: Functions = &[
     ("AddFriend", social::add_friend),
@@ -15,7 +16,7 @@ pub(super) const FUNCTIONS: Functions = &[
     ("AddOrDelIgnore", social::add_or_del_ignore),
     ("AddOrRemoveFriend", social::add_or_remove_friend),
     ("CollapseQuestHeader", log::collapse_quest_header),
-    ("ConvertToRaid", social::convert_to_raid),
+    ("ConvertToRaid", convert_to_raid),
     ("DeclineQuest", actions::decline_quest),
     ("DelIgnore", social::del_ignore),
     ("DemoteAssistant", menu::demote_assistant),

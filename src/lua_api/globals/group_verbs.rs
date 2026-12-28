@@ -119,6 +119,24 @@ fn invite_member(sim: &mut crate::lua_api::state::SimState, name: String) -> boo
     true
 }
 
+/// `C_PartyInfo.ConvertToRaid`, and the global of Wrath, Mists, Era and Anniversary.
+/// Native event order and leader rules are UNKNOWN. Retail, PTR and Forever send no event until
+/// there is evidence (docs/specs/party-conversion.md).
+pub(crate) fn convert_to_raid(state: &mut LuaState) -> LuaResult<u32> {
+    let converts = {
+        let mut sim = borrow_state_mut(state)?;
+        let converts = sim.party_group_active && sim.party_is_raid != Some(true);
+        if converts {
+            sim.party_is_raid = Some(true);
+        }
+        converts
+    };
+    if converts && !cfg!(modern_retail_api) {
+        dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
+    }
+    Ok(0)
+}
+
 /// `AcceptGroup()` — flag the group active. Keeps existing roster (if any).
 fn accept_group(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.party_group_active = true;
@@ -295,6 +313,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(feature = "retail-12-0-7"))]
     LuaApiMut::register_function(lua, "UninviteUnit", uninvite_unit)?;
     LuaApiMut::register_function(lua, "KickUnit", kick_unit)?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "ConvertToRaid", convert_to_raid)?;
     LuaApiMut::register_function(lua, "ReadyCheck", ready_check)?;
     LuaApiMut::register_function(lua, "GetReadyCheckStatus", get_ready_check_status)?;
     LuaApiMut::register_function(lua, "GetReadyCheckTimeLeft", get_ready_check_time_left)?;
