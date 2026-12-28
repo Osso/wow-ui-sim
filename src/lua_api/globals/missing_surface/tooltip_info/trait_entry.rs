@@ -1,8 +1,7 @@
 //! The tooltip of a trait entry. The stock Lua adds the title, the rank and `Next Rank:`.
 //! See `docs/specs/tooltip-spell-composition.md`.
 
-use super::super::TOOLTIP_TYPE_SPELL;
-use super::builders::{empty_tooltip, push_tooltip_line, stamp_data_instance};
+use super::builders::{empty_untyped_tooltip, push_tooltip_line};
 use super::spell::{
     SpellTooltipSource, set_spell_tooltip_width_hint, spell_color, tooltip_for_spell_source,
 };
@@ -31,12 +30,11 @@ pub(super) fn tooltip_for_trait(
 }
 
 /// One line, also with an empty text, and its tokens are not read (VERIFIED on Retail, clean room answer 401, d).
-/// INFERRED: the type of the tooltip.
+/// The client sets no type and no ID (VERIFIED, answer 402). INFERRED: both are nil in Lua.
 fn tooltip_without_spell(state: &mut LuaState, text: &str) -> Val {
     let saved_top = state.top;
-    let tooltip = empty_tooltip(state, TOOLTIP_TYPE_SPELL);
+    let tooltip = empty_untyped_tooltip(state);
     state.push(tooltip);
-    stamp_data_instance(state, tooltip);
     let lines = table_get(state, tooltip, "lines");
     let color = spell_color(state, b"NORMAL_FONT_COLOR", (1.0, 0.82, 0.0));
     push_tooltip_line(state, lines, 1, 0.0, text, Some(color), true);

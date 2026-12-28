@@ -178,9 +178,8 @@ fn color_segment_table(state: &mut LuaState, segments: Vec<TooltipColorSegment>)
     table
 }
 
-#[cfg(feature = "retail-12-1-5")]
-/// Fresh builder used when native ordinary spell content stops before identity.
-/// Its final miss-result shape remains EMULATED and is not a native parity claim.
+/// Data without a type and an ID: a trait without a spell, and a PvP talent whose spell content stops before its
+/// identity. The final shape of the second one is EMULATED and is not a native parity claim.
 pub(crate) fn empty_untyped_tooltip(state: &mut LuaState) -> Val {
     let tooltip = create_table(state);
     let lines = create_table(state);

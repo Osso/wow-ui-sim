@@ -49,7 +49,9 @@ fn has_lines_of_spell(env: &WowLuaEnv, entry_id: u32, spell_id: u32) {
 fn has_only_the_text(env: &WowLuaEnv, entry_id: u32, text: &str) {
     env.exec(&format!(
         r#"
-        local lines = C_TooltipInfo.GetTraitEntry({entry_id}, 1).lines
+        local data = C_TooltipInfo.GetTraitEntry({entry_id}, 1)
+        assert(data.type == nil and data.id == nil, data.type)
+        local lines = data.lines
         assert(#lines == 1, #lines)
         local line = lines[1]
         assert(line.type == 0 and line.wrapText == true and line.leftText == {text:?}, line.leftText)
@@ -141,6 +143,22 @@ mod retail {
             "#,
         )
         .unwrap();
+    }
+
+    /// The stock Lua reads the type of the data for its callbacks.
+    #[test]
+    fn the_stock_tooltip_shows_data_without_a_type() {
+        env()
+            .exec(
+                r#"
+                GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+                GameTooltip:SetText('Title')
+                GameTooltip:AppendInfo('GetTraitEntry', 24464, 1)
+                assert(GameTooltip:NumLines() == 2 and GameTooltip:IsShown())
+                assert((TooltipUtil.GetDisplayedSpell(GameTooltip)) == nil)
+                "#,
+            )
+            .unwrap();
     }
 
     #[test]
