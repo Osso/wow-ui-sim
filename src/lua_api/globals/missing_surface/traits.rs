@@ -7,7 +7,7 @@ use crate::lua_api::methods::{
     frame_ref, table_set,
 };
 use crate::lua_api::script_helpers::{
-    get_dispatch_script, get_event_listeners, run_script_entry_reporting,
+    ScriptRun, get_dispatch_script, get_event_listeners, run_script_entry_reporting,
 };
 use crate::lua_api::talent_state;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -47,7 +47,12 @@ fn fire_named_event_with_arg(state: &mut LuaState, event_name: &str, arg: Val) {
             continue;
         };
         let event_name_val = create_string(state, event_name);
-        run_script_entry_reporting(state, &handler, &[frame, event_name_val, arg]);
+        let _ = run_script_entry_reporting(
+            state,
+            ScriptRun::STORED,
+            &handler,
+            &[frame, event_name_val, arg],
+        );
     }
 }
 

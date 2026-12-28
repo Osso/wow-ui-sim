@@ -2,6 +2,7 @@
 
 use crate::lua_api::frame::methods::widgets::texture_file_size;
 use crate::lua_api::methods::{registry_set, registry_table_or_create};
+use crate::lua_api::script_helpers::{ERROR_WRAPPER_KEY, call_global_error_handler};
 use rilua::LuaApiMut;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -30,6 +31,7 @@ pub(super) fn init_registry_tables(
     lua_state.callback_error_reporter = Some(report_callback_error);
     register_chained_script_builder(lua_state);
     register_registry_function(lua_state, "__wow_texture_file_size", texture_file_size);
+    register_registry_function(lua_state, ERROR_WRAPPER_KEY, call_global_error_handler);
     super::super::on_update::register(lua_state, state)
 }
 

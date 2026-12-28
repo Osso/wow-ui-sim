@@ -5,9 +5,7 @@ use crate::lua_api::methods::{
     get_or_create_frame_fields, registry_get, registry_table_or_create, table_get, table_set,
     val_to_string,
 };
-use crate::lua_api::script_helpers::{
-    call_error_handler_state, protected_call_state, root_dispatch_values,
-};
+use crate::lua_api::script_helpers::{call_function_reporting, root_dispatch_values};
 use crate::lua_bridge::stack_val;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -514,9 +512,7 @@ fn dispatch_callbacks(state: &mut LuaState, callbacks: &[Val], args: &[Val]) {
         let mut call_args = Vec::with_capacity(args.len() + 1);
         call_args.push(owner);
         call_args.extend_from_slice(args);
-        if let Err(error) = call_function_state(state, func, &call_args) {
-            call_error_handler_state(state, &error.to_string());
-        }
+        let _ = call_function_reporting(state, func, &call_args);
     }
     state.top = saved_top;
 }
@@ -555,22 +551,9 @@ fn dispatch_frame_event_callbacks(state: &mut LuaState, event: &str, args: &[Val
         call_args.push(owner);
         call_args.extend_from_slice(args);
         // This call counts the depth: a callback that sends its own event again must end.
-        if let Err(error) = protected_call_state(state, func, &call_args) {
-            let message = error_text(state, error);
-            call_error_handler_state(state, &message);
-        }
+        let _ = call_function_reporting(state, func, &call_args);
     }
     state.top = saved_top;
-}
-
-/// The text that `LuaError` displays for the error value.
-fn error_text(state: &LuaState, error: Val) -> String {
-    let Val::Str(reference) = error else {
-        return error.to_string();
-    };
-    let text = state.gc.string_arena.get(reference);
-    text.map(|text| String::from_utf8_lossy(text.data()).into_owned())
-        .unwrap_or_default()
 }
 
 fn callback_entry_unit_filter(state: &mut LuaState, entry: Val) -> Option<String> {

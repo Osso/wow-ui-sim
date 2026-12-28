@@ -107,6 +107,8 @@ pub(crate) mod cursor_presentation;
 pub(crate) mod dangerous_scripts;
 pub(crate) mod death_release;
 pub(crate) mod debug_environment;
+#[cfg(not(feature = "client-wrath"))]
+mod debug_locals;
 #[cfg(any(
     feature = "retail-12-1-5",
     feature = "client-mists",
