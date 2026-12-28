@@ -94,13 +94,13 @@ fn apply_frame_button_extras(
     let button_start = Instant::now();
     let frame_ref_name = format!("__frame_{frame_id}");
     // `CreateFrame(..., inherits)` already installs template-owned button
-    // texture/text extras. The XML finalize pass should only apply the
-    // frame's direct extras or inherited ButtonText regions get created twice.
+    // texture/text extras and the bar texture. The XML finalize pass should only
+    // apply the frame's direct extras or inherited regions get created twice.
     apply_button_textures_with_ref(env, frame, name, frame_id, inherits)?;
     apply_button_text_with_ref(env, frame, name, &frame_ref_name, "")?;
     apply_button_fonts_with_ref(env, frame, name, &frame_ref_name, "")?;
     crate::loader::own_text::apply_own_text_with_ref(env, frame, name, &frame_ref_name, "")?;
-    apply_bar_texture(env, frame, name, inherits, frame_id)?;
+    apply_bar_texture(env, frame, name, "", frame_id)?;
     apply_cooldown_xml(env, frame, inherits, frame_id);
     apply_thumb_texture(env, frame, name, inherits, frame_id)?;
     apply_colorselect_textures(env, frame, name, inherits, frame_id)?;

@@ -140,3 +140,32 @@ fn special_texture_names_publish_only_over_nil() {
         "DisabledCheckedTexture must not replace an existing false",
     );
 }
+
+#[test]
+fn an_inherited_bar_texture_is_made_once() {
+    let t = load_test_xml(
+        "test-inherited-bar-texture-once",
+        r#"<Ui>
+        <StatusBar name="OnceBarTemplate" virtual="true">
+            <BarTexture file="Interface\Buttons\WHITE8X8"/>
+            <BarColor r="1" g="0" b="0"/>
+        </StatusBar>
+        <StatusBar name="OnceXmlBar" parent="UIParent" inherits="OnceBarTemplate"/>
+        <Script>CreateFrame("StatusBar", "OnceLuaBar", UIParent, "OnceBarTemplate")</Script>
+        </Ui>"#,
+    );
+    for bar in ["OnceXmlBar", "OnceLuaBar"] {
+        t.assert_lua_true(
+            &format!("select('#', {bar}:GetRegions()) == 1"),
+            "one element makes one texture",
+        );
+        t.assert_lua_true(
+            &format!("{bar}.Bar == {bar}:GetStatusBarTexture()"),
+            "the key is the texture that the bar fills",
+        );
+        t.assert_lua_true(
+            &format!("{bar}:GetStatusBarColor() == 1"),
+            "the inherited colour stays",
+        );
+    }
+}
