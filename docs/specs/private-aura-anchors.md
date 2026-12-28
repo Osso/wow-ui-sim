@@ -41,6 +41,8 @@ Public `C_UnitAuras.AddPrivateAuraAnchor` / `RemovePrivateAuraAnchor` must produ
 ### Registration scope
 
 - [ ] Preserve previous unconditional private namespace availability. Recommend unconditional public publication in the existing namespace, consistent with that owner: no new retail-only cfg walls absent actual profile-contract evidence. Retail-only publication is not an established requirement; historical/all-profile native parity remains unverified.
+- [ ] `SetPrivateRaidBossMessageCallback` exists on every client but Wrath: Mists VERIFIED (clean-room answer 148), Era and Anniversary INFERRED from the call in their stock `Blizzard_PrivateAurasUI.lua`. It is the same implementation as on Retail.
+- [ ] `RemovePrivateAuraUpdateCallback` exists on Retail, PTR, Forever and Mists (Mists VERIFIED, answer 148). Era and Anniversary: UNKNOWN, no stock file calls it; the simulator does not register it there.
 
 ### Cached retail 12.1 consumer regression
 
