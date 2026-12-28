@@ -186,10 +186,16 @@ mod tests {
         assert!(CURVES.is_empty() || CURVES.ends_with('\n'));
     }
 
-    /// The search needs sorted rows with three fields.
+    /// The search needs sorted rows with three fields. The spell texts of Wrath, Era and Anniversary keep the variables of
+    /// the client; `no_text_shows_a_raw_variable` reads them.
     #[test]
     fn the_files_of_this_client_are_sorted_and_have_no_raw_part() {
-        for table in [SPELLS, LEARN] {
+        let has_variables = cfg!(any(
+            feature = "client-wrath",
+            feature = "client-era",
+            feature = "client-anniversary"
+        ));
+        for (table, has_variables) in [(SPELLS, has_variables), (LEARN, false)] {
             assert!(table.ends_with('\n'));
             let mut last = 0;
             for line in rows(table) {
@@ -198,9 +204,10 @@ mod tests {
                 assert!(fields.len() == 3 && id > last, "{line}");
                 let is_marked = |place| fields[2][place + 1..].starts_with(['z', '{', '#']);
                 assert!(
-                    fields[2]
-                        .match_indices('$')
-                        .all(|(place, _)| is_marked(place)),
+                    has_variables
+                        || fields[2]
+                            .match_indices('$')
+                            .all(|(place, _)| is_marked(place)),
                     "{line}"
                 );
                 last = id;
