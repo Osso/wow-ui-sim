@@ -2025,11 +2025,16 @@ impl SimState {
         self.item_overrides.item_info(item_id)
     }
 
-    /// The icon of an item; `None` without a row or an icon.
+    /// The icon of an item; `None` without an `Item` row or an icon.
     pub(crate) fn item_icon(&self, item_id: u32) -> Option<u32> {
-        self.item_info(item_id)
-            .map(|item| item.icon_file_data_id)
+        self.item_kind(item_id)
+            .map(|item| item.icon)
             .filter(|&icon| icon != 0)
+    }
+
+    /// The icon of an item, or the question mark.
+    pub(crate) fn shown_item_icon(&self, item_id: u32) -> u32 {
+        self.item_icon(item_id).unwrap_or(134400)
     }
 
     /// Like `item_info`, but an `Item` row is sufficient.

@@ -436,8 +436,5 @@ pub(super) fn item_link_value(state: &mut LuaState, item_id: u32) -> Option<Val>
 }
 
 pub(super) fn item_icon(state: &LuaState, item_id: u32) -> f64 {
-    let icon = borrow_state(state)
-        .ok()
-        .and_then(|sim| sim.item_icon(item_id));
-    f64::from(icon.unwrap_or(134400))
+    borrow_state(state).map_or(134400.0, |sim| f64::from(sim.shown_item_icon(item_id)))
 }

@@ -114,6 +114,28 @@ fn an_item_row_without_a_sparse_row_has_only_instant_values() {
     assert!(instant(&env, "17").starts_with("17,"));
 }
 
+/// The icon is a value of the `Item` row, so each getter has it without an `ItemSparse` row.
+#[test]
+fn each_getter_gives_the_icon_of_the_item_row() {
+    let env = WowLuaEnv::new().unwrap();
+    // 18154 has only an `Item` row on Retail and PTR, and both rows on the other clients.
+    // An `Item`-only row on each client, the Hearthstone, and an ID without rows.
+    for (item, icon) in [(17, 132759), (18154, 135724), (6948, 134414), (1, 134400)] {
+        env.exec(&format!(
+            r#"
+            assert(C_Item.GetItemIconByID({item}) == {icon}, "GetItemIconByID")
+            local id, _, _, _, instant = C_Item.GetItemInfoInstant({item})
+            assert(id == nil and {icon} == 134400 or instant == {icon}, "GetItemInfoInstant")
+            A_Admin.AddBagItem(0, 1, {item}, 1)
+            local info = C_Container.GetContainerItemInfo(0, 1)
+            assert(info.iconFileID == {icon}, "bag slot")
+            assert(C_Item.GetItemIcon({{ bagID = 0, slotIndex = 1 }}) == {icon}, "GetItemIcon")
+            "#
+        ))
+        .unwrap();
+    }
+}
+
 #[test]
 fn an_id_without_rows_gives_no_values() {
     let env = WowLuaEnv::new().unwrap();
