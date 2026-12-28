@@ -631,24 +631,31 @@ fn test_get_spell_description_resolves_hammer_of_justice_duration() {
     let env = env();
     let desc: String = env.eval("return C_Spell.GetSpellDescription(853)").unwrap();
 
-    assert_eq!(desc, "Stuns the target for 6.");
+    let seconds = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    )) {
+        6
+    } else {
+        3
+    };
+    assert_eq!(desc, format!("Stuns the target for {seconds} sec."));
 }
 
 #[test]
 fn test_get_spell_description_resolves_main_action_bar_durations() {
     let env = env();
     // Hand of Reckoning, Ardent Defender, Guardian of Ancient Kings, Divine Shield.
-    let (ids, expected) = if cfg!(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-mists"
-    )) {
-        (
-            "62124, 31850, 86659, 642",
-            vec!["for 6", "for 8", "for 8", "for 8"],
-        )
+    const ALL: &str = "62124, 31850, 86659, 642";
+    let (ids, expected) = if HAS_RETAIL_SPELLS {
+        (ALL, vec!["for 6", "for 12", "for 8", "for 8"])
+    } else if cfg!(feature = "client-mists") {
+        (ALL, vec!["for 3", "for 10", "for 12", "for 8"])
+    } else if cfg!(feature = "client-wrath") {
+        ("642", vec!["for 12"])
     } else {
-        ("642", vec!["for 8"])
+        ("642", vec!["for 10"])
     };
     let duration_snippets: Vec<String> = env
         .eval(&format!(
@@ -676,7 +683,7 @@ fn test_get_spell_description_resolves_other_spell_tokens() {
     env.exec("A_Admin.LearnSpell(116)").unwrap();
     let frostbolt: String = env.eval("return C_Spell.GetSpellDescription(116)").unwrap();
     assert!(
-        frostbolt.contains("slowing movement speed by 50% for 8."),
+        frostbolt.contains("slowing movement speed by 50% for 8 sec."),
         "Frostbolt chilled tokens must resolve: {frostbolt}"
     );
     assert!(
@@ -687,7 +694,7 @@ fn test_get_spell_description_resolves_other_spell_tokens() {
     );
     let divine_protection: String = env.eval("return C_Spell.GetSpellDescription(498)").unwrap();
     assert!(
-        divine_protection.contains("by 20% for 8."),
+        divine_protection.contains("by 20% for 8 sec."),
         "Divine Protection amounts must resolve: {divine_protection}"
     );
     assert!(
@@ -712,8 +719,8 @@ fn test_original_spell_tooltip_resolves_token_descriptions() {
     let env = crate::common::env_with_tooltip_data();
     for (spell_id, snippet) in [
         (116, "slowing movement speed by 50%"),
-        (498, "by 20% for 8."),
-        (45438, "for 10,"),
+        (498, "by 20% for 8 sec."),
+        (45438, "for 10 sec,"),
         (190319, "critical strike chance by 100%"),
     ] {
         env.exec(&format!("GameTooltip:SetSpellByID({spell_id})"))
