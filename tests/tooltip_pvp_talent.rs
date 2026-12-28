@@ -280,15 +280,29 @@ fn game_tooltip_pvp_talent_uses_resolved_spell_and_replacement_line() {
     )
     .unwrap();
 
+    // Mend Pet has the attribute that hides the line. Mana Tea has only the one that hides the cost.
     let mut suppressed = record();
-    suppressed.overrides_spell_id = 115869;
+    suppressed.overrides_spell_id = 136;
     supply_record(&env, TALENT_ID + 2, suppressed);
     env.exec(
         r#"
         local data = TestGetPvpTalent(91003)
         local direct = C_TooltipInfo.GetSpellByID(133)
         assert(#data.lines == #direct.lines,
-            "attribute mask 32768 suppresses the replacement line")
+            "an attribute of the replaced spell hides the line")
+        "#,
+    )
+    .unwrap();
+
+    let mut without_cost = record();
+    without_cost.overrides_spell_id = 115869;
+    supply_record(&env, TALENT_ID + 5, without_cost);
+    env.exec(
+        r#"
+        local data = TestGetPvpTalent(91006)
+        local direct = C_TooltipInfo.GetSpellByID(133)
+        assert(#data.lines == #direct.lines + 1,
+            "the attribute that hides the cost does not hide the line")
         "#,
     )
     .unwrap();

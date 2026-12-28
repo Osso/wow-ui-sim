@@ -17,12 +17,12 @@ use crate::lua_api::game_data;
 use crate::lua_api::globals::group_queries::unit_name_for;
 use crate::lua_api::methods::{borrow_state, create_string_bytes, table_get, table_set};
 use crate::lua_api::state::SimState;
+use crate::spell_cast_rows::{CastRowRule, cast_row_rules};
 use crate::spell_description_resolver::{
     ShownAura, SpellText, client_buffer, resolve_aura_description, resolve_tooltip_description,
     resolve_trait_description,
 };
 use crate::spell_lookup::{get_spell_name, spell_exists};
-use crate::spell_ranges::{SpellRangeRule, spell_range};
 use crate::spells;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -318,8 +318,8 @@ pub(super) fn read_spell_tooltip_input(
         .unwrap_or_default()
 }
 
-/// The spell of the row `Replaces ...`, or 0. A trait has it from its definition. INFERRED: the attribute that hides this
-/// row is the one that hides the cost, as for a PvP talent.
+/// The spell of the row `Replaces ...`, or 0. A trait has it from its definition, and an attribute of the replaced spell
+/// hides it (VERIFIED on Retail, PTR and Forever, clean room answer 402).
 fn replaced_spell(
     input: &crate::c_api::spell_tooltip::SpellTooltipInput,
     source: SpellTooltipSource,
@@ -327,7 +327,7 @@ fn replaced_spell(
     let (spell_id, is_hidden) = match source {
         SpellTooltipSource::Trait { replaced_spell, .. } => (
             replaced_spell,
-            spell_range(replaced_spell).has(SpellRangeRule::HidesCost),
+            cast_row_rules(replaced_spell).has(CastRowRule::HidesReplaces),
         ),
         _ => (input.overrides_spell_id, input.suppress_replacement),
     };

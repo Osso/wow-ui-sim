@@ -23,7 +23,10 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] VERIFIED R81 Q2: positive final cast milliseconds select SPELL_CAST_TIME_SEC below 60000 and SPELL_CAST_TIME_MIN otherwise, formatted through the Blizzard global.
 - [x] The text without a cast time, first match: channeled `SPELL_CAST_CHANNELED`; a negative time `SPELL_CAST_TIME_INSTANT`; on the next swing `SPELL_ON_NEXT_SWING`; on the next ranged attack `SPELL_ON_NEXT_RANGED` (not Retail, PTR and Forever); with a cost above 0 `SPELL_CAST_TIME_INSTANT`; else `SPELL_CAST_TIME_INSTANT_NO_MANA`. VERIFIED on Retail and Mists (clean room answer 314, A). INFERRED: PTR and Forever do as Retail, the other clients as Mists.
 - [x] `data/spell_cast_rows/` has the rules of each client. A spell whose data does not give the text, for example one without a `SpellMisc` row, has no cast row, and never a default text.
-- [ ] A passive spell has the row `SPELL_PASSIVE` (type 33) in the place of the cast row: VERIFIED on Retail (answers 314, B and 401, a), INFERRED on PTR and Forever. Mists has no such row (VERIFIED); INFERRED: Wrath, Era and Anniversary do as Mists. INFERRED: the color is `HIGHLIGHT_FONT_COLOR`.
+- [ ] A passive spell can have a line in the place of the cast row, VERIFIED on Retail, PTR and Forever (answers 314, B, 401, a and 402). Mists has no such line (VERIFIED); INFERRED: Wrath, Era and Anniversary do as Mists. Only the client data (`SpellMisc`, `SpellEffect`) gives these rules.
+  - `SPELL_PASSIVE`: type 33, highlighted, without a right text and without wrapping.
+  - `SPELL_UPGRADE` (word 13 bit 2), else `SPELL_CURIO` (word 15 bit 7), replaces it: type 0, both sides highlighted, on the right the right text of the name line, or an empty text. INFERRED: that text is the subtext of the spell.
+  - No line: word 14 bit 3; a first effect of type 47; an effect of type 53; an effect of type 24, 59, 157, 189, 222, 288, 294, 295 or 296 with an item. INFERRED: the item is `EffectItemType`. No passive spell of the three clients has one of these effects.
 - [x] A passive, trade skill or attack spell has no cast row. VERIFIED (answer 314, A). Only the client data gives this rule and that of the hidden cast text; a host does not supply their attribute bits.
 - [x] The cost of the rule above is the supplied cost text if there is one, else the amount from the client table that `C_Spell.GetSpellPowerCost` gives.
 - [ ] Without host texts the costs and the range come from the client tables ([costs and range](spell-tooltip-cost.md)).
@@ -41,10 +44,10 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [ ] `GetTraitEntry(entryID, rank)`, VERIFIED on Retail (answer 401), INFERRED on PTR and Forever. Mists and Wrath do not declare the getter; the simulator has it there with the same rule, without the empty entry.
   - A trait with a spell has the rows of that spell without the name row and its subtext. The stock Lua adds the title, the rank, `Next Rank:` and the costs of the talent.
   - The spell is the visible spell of the definition, else its spell (INFERRED), and not the current override of the player.
-  - The first line is `REPLACES_SPELL` (type 0, normal color) if the definition replaces a spell. One attribute of that spell hides it. INFERRED: it is the attribute that hides the cost, as for a PvP talent.
+  - The first line is `REPLACES_SPELL` (type 0, normal color) if the definition replaces a spell. The bit 15 of word 10 of the attributes of that spell hides it, as for a PvP talent (VERIFIED, answer 402).
   - The text of the definition, or that of the host for the rank, is the source of the description row. The other rows stay.
   - The rank changes only the description. A missing rank is 1. The point data of the ranks is not modelled.
-  - A trait without a spell has one line (type 0, normal color, wrapped) with the text of the definition, also if it is empty. Its tokens stay. INFERRED: the type of the data is `Spell`.
+  - A trait without a spell has one line (type 0, normal color, wrapped) with the text of the definition, also if it is empty. Its tokens stay. The client sets no type and no ID (VERIFIED, answer 402); INFERRED: both are nil in Lua, which the stock `TooltipDataHandler.lua` accepts.
 
 ### UF83 and FF64 buff text
 
@@ -86,7 +89,7 @@ Not modelled in the cast and cooldown rows:
 - `GameTooltip:SetSpell` on Wrath (`src/lua_api/frame/methods/widgets/tooltip/content.rs`, `wrath_spell_lines`) has its own builder: no Instant text, no full cooldown and no rows for a running cooldown or charges. `SetSpellByID` has them. INFERRED: the native spellbook tooltip has the same rows.
 - The text of an empowered spell, and of a time that changes with the level or is negative with a minimum of 0 or more. These spells have no cast row.
 - UNKNOWN: the left text on Mists when only the cast text is hidden. The simulator has no row then.
-- Spells with a weekly limit; the lines `SPELL_UPGRADE` and `SPELL_CURIO` on Retail, which can replace the passive line; the green colour of a changed cooldown; haste on a cooldown.
+- Spells with a weekly limit; the green colour of a changed cooldown; haste on a cooldown.
 - An `enchant:` link has no recharge row on Retail; here it can have one.
 
 R81 cycle, VERIFIED simulator proof: five original-consumer tests reject the base; Retail passes 2263 library and 641 tooltip integration cases, PTR passes 81 touched integration and 10 library cases, and Forever passes 23 available touched integration and 10 library cases. Final builds have zero compiler warnings. Native evidence limits remain below. Full logs and the exact-name profile manifest are in `/home/osso/.local/state/wow-ui-sim/handoff/tooltip-spell-r81/REPORT.md`.

@@ -25,7 +25,7 @@ use crate::lua_api::methods::table_set;
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 #[cfg(feature = "retail-12-1-5")]
-use crate::spell_ranges::{SpellRangeRule, spell_range};
+use crate::spell_cast_rows::{CastRowRule, cast_row_rules};
 use rilua::LuaResult;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::Val;
@@ -464,8 +464,7 @@ fn append_replacement_line(
     if !crate::spell_lookup::spell_exists(record.overrides_spell_id) {
         return Ok(());
     }
-    // Attribute 32768 of the ninth group also hides the cost line of a spell.
-    if spell_range(record.overrides_spell_id).has(SpellRangeRule::HidesCost) {
+    if cast_row_rules(record.overrides_spell_id).has(CastRowRule::HidesReplaces) {
         return Ok(());
     }
 

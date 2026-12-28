@@ -390,3 +390,29 @@ mod charges {
         assert_eq!(detail_rows(&env, DIVINE_SHIELD)[0], shield_row());
     }
 }
+
+/// VERIFIED on Retail and PTR (clean room answer 402). INFERRED: the right text is the subtext of the spell.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_passive_spell_has_one_of_three_lines_or_none() {
+    let env = env();
+    for (spell_id, global, right) in [
+        (391_142, "SPELL_PASSIVE", ""),
+        (231_055, "SPELL_UPGRADE", "Rank 2"),
+        (231_565, "SPELL_UPGRADE", ""),
+        (432_842, "SPELL_CURIO", "Rank 1/4"),
+    ] {
+        let text: String = env.eval(&format!("return {global}")).unwrap();
+        assert_eq!(
+            detail_rows(&env, spell_id)[0],
+            format!("{text}|{right}"),
+            "{spell_id}"
+        );
+    }
+    // Sanctified Wrath has the attribute that hides the line.
+    let texts: Vec<String> = ["SPELL_PASSIVE", "SPELL_UPGRADE", "SPELL_CURIO"]
+        .map(|global| env.eval(&format!("return {global} .. '|'")).unwrap())
+        .to_vec();
+    let rows = detail_rows(&env, 53_376);
+    assert!(rows.iter().all(|row| !texts.contains(row)), "{rows:?}");
+}
