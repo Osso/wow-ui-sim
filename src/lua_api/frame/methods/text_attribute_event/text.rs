@@ -45,8 +45,8 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height, shadow_room};
-use crate::render::indented_wrap::{SIZE_TOLERANCE, Wrap, drawn_line_count, indent_in_units};
-use crate::render::single_line::fitted_markup_width;
+use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units};
+use crate::render::single_line::fitted_extent;
 use crate::widget::editbox::content_width;
 use crate::widget::{TextOutline, TextScreen, WidgetType};
 use rilua::vm::state::LuaState;
@@ -975,27 +975,20 @@ pub(super) fn measure_text_width(state: &LuaState, id: u64) -> f64 {
 /// (answer 444). Text on one line has exactly the width of `GetStringWidth`:
 /// stock code compares the two to find wrapped text.
 fn measure_wrapped_width(state: &LuaState, id: u64, width: f64) -> f64 {
-    let string_width = measure_text_width(state, id);
     let Some(fonts) = state_fonts(state) else {
-        return string_width.min(width);
+        return measure_text_width(state, id).min(width);
     };
-    let widest = widest_wrapped_line(state, id, &mut fonts.borrow_mut(), width);
-    if (widest - string_width).abs() < f64::from(SIZE_TOLERANCE) {
-        string_width
-    } else {
-        widest
-    }
-}
-
-fn widest_wrapped_line(state: &LuaState, id: u64, fonts: &mut WowFontSystem, width: f64) -> f64 {
     let text_scale = frame_text_scale_value(state, id).max(f64::from(f32::MIN_POSITIVE));
     let line_width = (width / text_scale) as f32;
     let source = frame_text_measurement(state, id);
-    let widest = match frame_inline_icon_markup(state, id) {
-        Some(markup) => fitted_markup_width(fonts, &markup, &source.face(), line_width),
-        None => fonts.measure_fitted_text_width(&source.text, &source.face(), line_width),
-    };
-    f64::from(widest) * text_scale
+    let markup = frame_inline_icon_markup(state, id);
+    let pair = (source.text.as_str(), markup.as_deref());
+    let (widest, lines) = fitted_extent(&mut fonts.borrow_mut(), pair, &source.face(), line_width);
+    if lines > 1 {
+        f64::from(widest) * text_scale
+    } else {
+        measure_text_width(state, id)
+    }
 }
 
 /// The width without a font system. Inline |T/|A icons take their width.

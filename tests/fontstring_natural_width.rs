@@ -251,3 +251,30 @@ fn the_wrapped_width_of_one_line_is_its_string_width() {
         assert_eq!(widths.0, widths.1, "scale {scale}");
     }
 }
+
+// The heads of the PvP match table take their wrapped width as their width.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn text_as_wide_as_its_wrapped_width_keeps_its_lines() {
+    for (scale, shadow) in [(1.0, 0), (1.0, 1), (0.64, 0), (0.64, 1), (0.9, 1)] {
+        let (before, after): ((f64, f64), (f64, f64)) = env()
+            .eval::<(f64, f64, f64, f64)>(&format!(
+                r#"
+                local frame = CreateFrame("Frame", nil, UIParent)
+                frame:SetScale({scale})
+                local text = frame:CreateFontString()
+                text:SetFont("Fonts\\Kern.ttf", 13, "")
+                text:SetShadowOffset({shadow}, -{shadow})
+                text:SetText("A VA AV A VAVA A VAV AA V")
+                text:SetWidth(85)
+                local lines, width = text:GetNumLines(), text:GetWrappedWidth()
+                text:SetWidth(width)
+                return lines, width, text:GetNumLines(), text:GetWrappedWidth()
+                "#
+            ))
+            .map(|(lines, width, new_lines, new_width)| ((lines, width), (new_lines, new_width)))
+            .unwrap();
+        assert!(before.0 > 1.0, "{before:?}");
+        assert_eq!(before, after, "scale {scale}, shadow {shadow}");
+    }
+}

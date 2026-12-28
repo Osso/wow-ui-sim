@@ -10,6 +10,8 @@ use crate::lua_api::tooltip::{
     TOOLTIP_TEXTURE_REGION_RIGHT, attachment_overflow, attachment_width_groups,
 };
 use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height, shadow_room};
+use crate::render::inline_markup::has_inline_icons;
+use crate::render::single_line::fitted_extent;
 use crate::widget::TextOutline;
 
 /// Cached nine-slice atlas info for the default tooltip border.
@@ -154,10 +156,9 @@ fn fitted_line_width(
     font: &NativeLineFont,
     width: f32,
 ) -> f32 {
-    if crate::render::inline_markup::has_inline_icons(text) {
-        return crate::render::single_line::fitted_markup_width(fonts, text, &font.face(), width);
-    }
-    fonts.measure_fitted_text_width(&tooltip_visible_text(text), &font.face(), width)
+    let markup = has_inline_icons(text).then_some(text);
+    let visible = tooltip_visible_text(text);
+    fitted_extent(fonts, (&visible, markup), &font.face(), width).0
 }
 
 fn native_tooltip_width_rows(
@@ -433,7 +434,7 @@ pub fn legacy_line_height(
     [Some(left), right]
         .into_iter()
         .flatten()
-        .filter(|text| crate::render::inline_markup::has_inline_icons(text))
+        .filter(|text| has_inline_icons(text))
         .map(|text| font_system.measure_markup_height(text, face, None, 0.0))
         .fold(line_height, f32::max)
 }

@@ -733,24 +733,6 @@ impl WowFontSystem {
         (widest + face.line_start(), count)
     }
 
-    /// Width of the widest shaped run at the supplied wrapping width.
-    pub(crate) fn measure_fitted_text_width(
-        &mut self,
-        text: &str,
-        face: &TextFace<'_>,
-        width: f32,
-    ) -> f32 {
-        if text.is_empty() || width <= 0.0 {
-            return 0.0;
-        }
-        let limits = ShapeLimits::wrapped(Some(wrap_limit(width, face)));
-        let Some(buffer) = self.shape_text((text, None), face, limits) else {
-            return 0.0;
-        };
-        let widest = buffer.layout_runs().map(|run| run.line_w);
-        widest.fold(0.0, f32::max) + face.line_start()
-    }
-
     /// Byte starts of wrapped runs, for consumers that measure the resulting ranges.
     pub(crate) fn measure_wrap_starts(
         &mut self,
