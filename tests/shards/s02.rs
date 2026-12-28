@@ -381,6 +381,9 @@ mod cvar_info;
 #[path = "../debug_api.rs"]
 mod debug_api;
 
+#[path = "../draw_order_flips.rs"]
+mod draw_order_flips;
+
 #[path = "../edit_mode_layout_sharing.rs"]
 mod edit_mode_layout_sharing;
 
@@ -824,6 +827,9 @@ mod r88e5_world_service_consumers;
 #[path = "../raid_roster_unknown_name.rs"]
 mod raid_roster_unknown_name;
 
+#[path = "../raised_value.rs"]
+mod raised_value;
+
 #[path = "../recent_allies_supported_consumer.rs"]
 mod recent_allies_supported_consumer;
 
@@ -1145,6 +1151,9 @@ mod xml_duplicate_frame_identity;
 
 #[path = "../xml_parsing_widgets.rs"]
 mod xml_parsing_widgets;
+
+#[path = "../xml_render_groups.rs"]
+mod xml_render_groups;
 
 #[path = "../xml_self_relative_key.rs"]
 mod xml_self_relative_key;
