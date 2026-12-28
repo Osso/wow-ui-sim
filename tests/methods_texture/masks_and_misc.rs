@@ -119,6 +119,117 @@ fn test_set_mask_creates_mask_texture() {
     );
 }
 
+// Clean-room answer 453, part A.
+#[test]
+fn set_mask_changes_only_the_own_mask() {
+    let env = env();
+    let (frame, tex) = setup_texture(&env, "OwnMask");
+    env.exec(&format!(
+        r#"
+        local tex, file = {tex}, "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+        local added = {frame}:CreateMaskTexture()
+        tex:AddMaskTexture(added)
+        tex:SetMask(file)
+        tex:SetMask(file)
+        assert(tex:GetNumMaskTextures() == 2, "a second call replaces the own mask")
+        local function refused(ok, message)
+            assert(not ok and message:find("Usage: self:SetMask(file)", 1, true), message)
+        end
+        refused(pcall(tex.SetMask, tex))
+        refused(pcall(tex.SetMask, tex, nil))
+        refused(pcall(tex.SetMask, tex, {{}}))
+        assert(tex:GetNumMaskTextures() == 2, "an error changes nothing")
+        for _, missing in ipairs({{"", "Interface\\NoSuchFolder\\NoSuchMask"}}) do
+            tex:SetMask(file)
+            tex:SetMask(missing)
+            assert(tex:GetNumMaskTextures() == 1 and tex:GetMaskTexture(1) == added, missing)
+        end
+    "#
+    ))
+    .unwrap();
+}
+
+/// A mask file of an addon is not in the file list of the client.
+#[test]
+fn set_mask_takes_a_file_of_an_addon() {
+    let env = env();
+    let addon = tempfile::tempdir().unwrap();
+    std::fs::create_dir(addon.path().join("MaskAddon")).unwrap();
+    image::RgbaImage::from_pixel(8, 8, image::Rgba([255; 4]))
+        .save(addon.path().join("MaskAddon/round.tga"))
+        .unwrap();
+    env.state().borrow_mut().addon_base_paths = vec![addon.path().to_path_buf()];
+    let (_, tex) = setup_texture(&env, "AddonMask");
+    env.exec(&format!(
+        r#"
+        for _, file in ipairs({{"round", "round.tga"}}) do
+            {tex}:SetMask("")
+            {tex}:SetMask("Interface\\AddOns\\MaskAddon\\" .. file)
+            assert({tex}:GetNumMaskTextures() == 1, file)
+        end
+    "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn the_own_mask_has_the_place_of_its_texture() {
+    let env = env();
+    let (frame, tex) = setup_texture(&env, "MaskPlace");
+    env.exec(&format!(
+        r#"
+        {tex}:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+        {tex}:ClearAllPoints()
+        {tex}:SetPoint("TOPLEFT", {frame}, "TOPLEFT", 7, -9)
+        {tex}:SetSize(20, 30)
+        local mask = {tex}:GetMaskTexture(1)
+        assert(mask:GetLeft() == {tex}:GetLeft() and mask:GetTop() == {tex}:GetTop())
+        assert(mask:GetWidth() == 20 and mask:GetHeight() == 30)
+        local other = CreateFrame("Frame", nil, UIParent)
+        {frame}:Hide()
+        {tex}:SetParent(other)
+        {tex}:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -50)
+        assert(mask:GetParent() == other, "the own mask goes with its texture")
+        assert(mask:GetLeft() == {tex}:GetLeft() and mask:GetTop() == {tex}:GetTop())
+    "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn only_an_own_mask_refuses_new_tex_coords() {
+    let env = env();
+    let (frame, tex) = setup_texture(&env, "MaskedCoords");
+    env.exec(&format!(
+        r#"
+        local tex, file = {tex}, "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+        tex:AddMaskTexture({frame}:CreateMaskTexture())
+        tex:SetTexCoord(0, 0.5, 0, 1)
+        tex:SetMask(file)
+        local function refused(object, name, ...)
+            local ok, message = pcall(object.SetTexCoord, object, ...)
+            local expected = ":SetTextCoord(): Cannot set tex coords when texture has mask."
+            assert(not ok and message == name .. expected, message)
+        end
+        refused(tex, tex:GetName() or "Texture", 0, 1, 0, 1)
+        refused(tex, tex:GetName() or "Texture", 0, 0, 0, 1, 1, 0, 1, 1)
+        refused(tex, tex:GetName() or "Texture", 0, 9e9, 0, 1)
+        assert(select(5, tex:GetTexCoord()) == 0.5, "the coordinates stay")
+        local named = {frame}:CreateTexture("NamedMaskedTexture")
+        named:SetMask(file)
+        refused(named, "NamedMaskedTexture", 0, 1, 0, 1)
+
+        tex:SetTexture("Interface\\Buttons\\WHITE8X8")
+        tex:SetRotation(1)
+        tex:SetMask("")
+        tex:SetTexCoord(0, 1, 0, 1)
+        tex:SetMask(file)
+        assert(select(5, tex:GetTexCoord()) == 1)
+    "#
+    ))
+    .unwrap();
+}
+
 // ============================================================================
 // SetPortraitToTexture
 // ============================================================================

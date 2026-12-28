@@ -209,6 +209,7 @@ macro_rules! frame_defaults {
                 arch_blob_ring: MinimapBlobRingStyle::default(),
                 is_mask: false,
                 mask_textures: Vec::new(),
+                own_mask: None,
                 rotation: 0.0,
                 rotation_point: (0.5, 0.5),
                 model_state: None,
