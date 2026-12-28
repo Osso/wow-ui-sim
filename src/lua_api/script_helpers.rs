@@ -13,10 +13,10 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 use crate::lua_api::execution_budget::FrameLimits;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, registry_get, table_get, table_get_static,
-    val_to_string,
+    borrow_state, borrow_state_mut, call_function_state, registry_get, table_get, val_to_string,
 };
 
+mod error_message;
 mod event_dispatch;
 mod on_update_cache;
 #[cfg(feature = "client-wrath")]
@@ -26,6 +26,7 @@ mod source_metadata;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use error_message::{error_with_traceback, handler_message, message_text, record_text};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use event_dispatch::registered_frame_ids;
 pub(crate) use event_dispatch::{
@@ -255,8 +256,9 @@ pub(crate) fn call_function_reporting(
     })
 }
 
-fn report_script_error(state: &mut LuaState, error: Val) {
-    let raw = error_text(state, error);
+/// Report an error value while the failed frames are on the stack.
+pub(crate) fn report_script_error(state: &mut LuaState, error: Val) {
+    let raw = handler_message(state, error);
     let display = error_with_traceback(state, error);
     report_handler_error(state, &display, &raw);
 }
@@ -897,6 +899,19 @@ pub fn call_error_handler_state(state: &mut LuaState, error_msg: &str) {
     deliver_error_handler_message(state, &error_msg);
 }
 
+/// Report the error of a `call_function_state` after its unwind. The caller cleared
+/// `error_object` before the call, so a value in it belongs to this error.
+pub(crate) fn report_unwound_error(state: &mut LuaState, record: &str) {
+    let raw = match state.error_object.take() {
+        Some(error) => message_text(state, error),
+        None => record.to_string(),
+    };
+    let record = crate::lua_errors::normalize_short_chunk_ids(record);
+    let record = augment_error_with_traceback(state, &record);
+    let _ = sink_lua_error(state, &record, LuaErrorEmitPolicy::FirstOccurrenceOnly);
+    deliver_error_handler_message(state, &crate::lua_errors::normalize_short_chunk_ids(&raw));
+}
+
 /// Report a script handler failure: keep the prefixed display form in the
 /// simulator error sink and deliver the raw Lua error to the error handler.
 pub fn report_handler_error(state: &mut LuaState, display: &str, raw: &str) {
@@ -1267,30 +1282,6 @@ pub(crate) fn call_script_hook_protected(
         caller.run(state, |state| report_script_error(state, error));
     });
     crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
-}
-
-/// The text of an error value with the stack traceback of the running frames.
-pub(crate) fn error_with_traceback(state: &mut LuaState, error: Val) -> String {
-    let description = error_text(state, error);
-    let message = match error {
-        Val::Str(_) => error,
-        _ => Val::Str(state.gc.intern_string(description.as_bytes())),
-    };
-    let debug = table_get_static(state, Val::Table(state.global), "debug");
-    let traceback = table_get_static(state, debug, "traceback");
-    match call_function_state(state, traceback, &[message]) {
-        Ok(value) => val_to_string(state, value).unwrap_or(description),
-        Err(_) => description,
-    }
-}
-
-/// The text of an error value alone.
-pub(crate) fn error_text(state: &LuaState, error: Val) -> String {
-    match error {
-        Val::Str(_) => val_to_string(state, error).unwrap_or_else(|| "script error".to_string()),
-        Val::Num(_) => error.to_string(),
-        _ => format!("script error ({})", error.type_name()),
-    }
 }
 
 pub(crate) fn new_rust_script_closure(

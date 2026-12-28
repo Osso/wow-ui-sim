@@ -16,7 +16,7 @@ pub(crate) use spell_api::unit_health_values;
 use crate::lua_api::methods::call_function_state_multi;
 use crate::lua_api::script_helpers::{
     call_error_handler_state, call_reporting_before_unwind, protected_call_state, registry_value,
-    root_dispatch_values, set_registry_value, take_error_value,
+    report_script_error, root_dispatch_values, set_registry_value, take_error_value,
 };
 use crate::lua_bridge::stack_val;
 use rilua::LuaApiMut;
@@ -661,50 +661,7 @@ pub(crate) fn call_with_secure_taint(state: &mut LuaState, func: Val, args: &[Va
 /// continues, and a failed call returns nothing. The results are left on the
 /// stack; their number is returned.
 fn call_and_report(state: &mut LuaState, func: Val, args: &[Val]) -> u32 {
-    let label = args.first().copied();
-    call_reporting_before_unwind(state, func, args, |state, error| {
-        let message = securecall_error_message(state, label, error);
-        call_error_handler_state(state, &message);
-    })
-}
-
-pub(crate) fn securecall_error_message(state: &LuaState, frame: Option<Val>, error: Val) -> String {
-    let mut message = match error {
-        Val::Str(_) | Val::Num(_) | Val::Bool(_) => {
-            crate::lua_api::methods::val_to_string(state, error)
-                .unwrap_or_else(|| "UNKNOWN ERROR".to_string())
-        }
-        _ => "UNKNOWN ERROR".to_string(),
-    };
-    if let Some(label) = frame.and_then(|value| securecall_frame_label(state, value)) {
-        message = substitute_star_source(&message, &label);
-    }
-    message
-}
-
-fn securecall_frame_label(state: &LuaState, value: Val) -> Option<String> {
-    let id = crate::lua_api::methods::extract_frame_id(state, value)?;
-    let sim = crate::lua_api::methods::borrow_state(state).ok()?;
-    let frame = sim.widgets.get(id)?;
-    if let Some(name) = frame.name.as_deref().filter(|name| !name.is_empty()) {
-        return Some(name.to_string());
-    }
-    if matches!(frame.widget_type, crate::widget::WidgetType::WorldFrame) {
-        return Some("Frame".to_string());
-    }
-    Some(
-        frame
-            .object_type_name
-            .clone()
-            .unwrap_or_else(|| frame.widget_type.as_str().to_string()),
-    )
-}
-
-fn substitute_star_source(message: &str, label: &str) -> String {
-    let Some(index) = message.find("*:") else {
-        return message.to_string();
-    };
-    format!("{}{}:{}", &message[..index], label, &message[index + 2..])
+    call_reporting_before_unwind(state, func, args, report_script_error)
 }
 
 fn clear_securecall_taint(state: &mut LuaState) -> Vec<Option<String>> {

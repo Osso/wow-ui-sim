@@ -7,10 +7,10 @@ use crate::lua_api::methods::{
     call_function as call_rilua_function, create_string, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptBinding, ScriptDispatchHandler, ScriptRun, error_text, error_with_traceback,
+    ScriptBinding, ScriptDispatchHandler, ScriptRun, error_with_traceback,
     event_matches_unit_filter, for_each_dispatch_script, get_event_listeners, get_script,
-    get_scripts_for_dispatch, report_failed_handler_if_marked, report_handler_error,
-    root_dispatch_values, run_script_entry_with_report,
+    get_scripts_for_dispatch, handler_message, report_failed_handler_if_marked,
+    report_handler_error, root_dispatch_values, run_script_entry_with_report,
 };
 use rilua::{LuaApi, LuaApiMut, Val};
 use std::cell::RefCell;
@@ -823,7 +823,7 @@ fn call_widget_handler_state(
         .flatten();
     let run = ScriptRun::limited(widget_id, event.as_deref());
     let results = run_script_entry_with_report(state, run, handler, call_args, |state, error| {
-        let raw = error_text(state, error);
+        let raw = handler_message(state, error);
         let text = error_with_traceback(state, error);
         let source = widget_handler_source_label(state, handler.handler);
         let message = widget_handler_error_message(

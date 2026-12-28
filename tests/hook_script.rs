@@ -447,7 +447,12 @@ fn hook_script_numeric_hook_error_preserves_value_and_traceback() {
     assert_eq!(order, "original,hook1,hook2");
     assert_eq!(error_count, 1, "numeric hook error should report once");
     let logged = env.state().borrow().lua_errors.join("\n");
-    assert_eq!(error, "42", "the handler gets no traceback");
+    let expected = if ACTIVE.shares_retail_12_api() {
+        "UNKNOWN ERROR"
+    } else {
+        "42"
+    };
+    assert_eq!(error, expected, "the handler gets no traceback");
     assert!(
         logged.starts_with("42\nstack traceback:"),
         "value lost: {logged}"
@@ -532,10 +537,7 @@ fn hook_script_thread_hook_error_preserves_traceback_frames() {
     assert_eq!(order, "original,hook1,hook2");
     assert_eq!(error_count, 1, "thread hook error should report once");
     let logged = env.state().borrow().lua_errors.join("\n");
-    assert_eq!(
-        error, "script error (thread)",
-        "the handler gets no traceback"
-    );
+    assert_eq!(error, "UNKNOWN ERROR", "the handler gets no traceback");
     assert!(
         logged.starts_with("script error (thread)\nstack traceback:"),
         "value lost: {logged}"
@@ -555,10 +557,7 @@ fn hook_script_false_hook_error_preserves_traceback_frames() {
     assert_eq!(order, "original,hook1,hook2");
     assert_eq!(error_count, 1, "false hook error should report once");
     let logged = env.state().borrow().lua_errors.join("\n");
-    assert_eq!(
-        error, "script error (boolean)",
-        "the handler gets no traceback"
-    );
+    assert_eq!(error, "UNKNOWN ERROR", "the handler gets no traceback");
     assert!(
         logged.starts_with("script error (boolean)\nstack traceback:"),
         "value lost: {logged}"

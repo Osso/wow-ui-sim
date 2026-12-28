@@ -122,7 +122,7 @@ fn a_failing_error_handler_runs_once_and_the_caller_continues() {
 }
 
 #[test]
-fn an_error_value_that_is_no_text_is_reported_with_its_type() {
+fn the_report_of_an_error_value_that_is_no_text_sees_the_failing_function() {
     env_with_reports()
         .exec(
             r#"
@@ -130,7 +130,7 @@ fn an_error_value_that_is_no_text_is_reported_with_its_type() {
             frame:Hide()
             frame:SetScript("OnShow", function() error({}) end)
             frame:Show()
-            CheckReport(1, "script error (table)", "error")
+            CheckReport(1, "UNKNOWN ERROR", "error")
             "#,
         )
         .expect("table error report");
