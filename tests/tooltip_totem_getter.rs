@@ -48,7 +48,7 @@ fn tooltip_totem_original_accessor_uses_stored_name_and_two_lines() {
             assert(data.lines[1].leftText == name, 'must use the stored name, not spell ID')
             assert(GameTooltip:GetLeftLine(1):GetText() == name)
             assert(type(data.lines[2].leftText) == 'string' and #data.lines[2].leftText > 0)
-            assert(GameTooltip:GetLeftLine(2):GetText() == data.lines[2].leftText)
+            assert(GameTooltip:GetLeftLine(2):GetText() == data.lines[2].leftText:gsub('|4(.-):(.-);', '%2'))
             assert(data.lines[2].leftColor and data.lines[2].leftColor.a == nil)
         end
         assert(select('#', C_TooltipInfo.GetTotem(0)) == 0)

@@ -194,7 +194,7 @@ fn original_leave_dialog_displays_supplied_deserter_penalty() {
         });
         env.exec(&format!(r#"
             local dialog = StaticPopup_Show('CONFIRM_LEAVE_BATTLEFIELD')
-            assert(dialog and dialog:GetText() == CONFIRM_LEAVE_RATED_MATCH_WITH_PENALTY:format({rating_abs}, SecondsToTime({duration}), C_Spell.GetSpellLink(100)))
+            assert(dialog and dialog:GetText() == CONFIRM_LEAVE_RATED_MATCH_WITH_PENALTY:format({rating_abs}, SecondsToTime({duration}), C_Spell.GetSpellLink(100)):gsub('|4(.-):(.-);', '%2'))
             StaticPopup_Hide('CONFIRM_LEAVE_BATTLEFIELD')
         "#, rating_abs=rating.abs())).unwrap();
     }

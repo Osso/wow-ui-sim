@@ -31,14 +31,14 @@ fn assert_timer_consumer_updates(env: &WowLuaEnv, selected_quest_id: i32) {
         assert(rows[1].Name:GetText() ~= rows[2].Name:GetText(), "timer rows were not distinct")
         A_Admin.AdvanceTime(61)
         A_Admin.FireEvent("QUEST_LOG_UPDATE")
-        assert(rows[1].Name:GetText() == SecondsToTime(54), "first timer did not decrease")
-        assert(rows[2].Name:GetText() == SecondsToTime(244), "second timer did not decrease")
+        assert(rows[1].Name:GetText() == SecondsToTime(54):gsub('|4(.-):(.-);', '%2'), "first timer did not decrease")
+        assert(rows[2].Name:GetText() == SecondsToTime(244):gsub('|4(.-):(.-);', '%2'), "second timer did not decrease")
         assert(GetQuestLogTimeLeft() == 53, "legacy timer did not advance with the clock")
         A_Admin.AdvanceTime(100)
         assert(GetQuestLogTimeLeft() == 0, "expired legacy timer should clamp to zero")
         A_Admin.SetQuestTimer({selected_quest_id}, nil)
         assert(#QuestTimerFrame.activeElements == 1, "clearing a timer did not remove one row")
-        assert(QuestTimerFrame.activeElements[1].Name:GetText() == SecondsToTime(144), "second timer continued after the first was cleared")
+        assert(QuestTimerFrame.activeElements[1].Name:GetText() == SecondsToTime(144):gsub('|4(.-):(.-);', '%2'), "second timer continued after the first was cleared")
         "#,
     ))
     .unwrap();

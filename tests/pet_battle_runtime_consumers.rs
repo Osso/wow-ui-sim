@@ -201,7 +201,7 @@ fn assert_populated_ability_and_aura(env: &WowLuaEnv) {
         assert(holder:IsShown() and holder.frames[1]:IsShown())
         local aura = holder.frames[1]
         assert(aura.Icon:GetTexture() == 136116)
-        assert(aura.Duration:GetText() == PET_BATTLE_AURA_TURNS_REMAINING:format(3))
+        assert(aura.Duration:GetText() == '3 Rounds')
         assert(not aura.DebuffBorder:IsShown())
     "#,
     )

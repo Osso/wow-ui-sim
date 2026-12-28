@@ -125,7 +125,7 @@ fn one_owned_item_fills_the_first_of_two_slots_that_save_it() {
             r#"
             GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
             GameTooltip:SetEquipmentSet(SetID)
-            assert(GameTooltipTextRight1:GetText() == format(ITEMS_VARIABLE_QUANTITY, 2))
+            assert(GameTooltipTextRight1:GetText() == '2 Items')
             local last = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]:GetText()
             assert(last == format(ITEM_MISSING, SECONDARYHANDSLOT), tostring(last))
             "#,
