@@ -1,5 +1,6 @@
 //! Pure frame helper functions shared by loader code and rilua method modules.
 
+use crate::lua_api::frame::methods::core_state::identity::{object_type_name, public_name};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state;
 use crate::widget::{Anchor, AnchorPoint, Frame, WidgetRegistry, WidgetType};
@@ -144,16 +145,16 @@ pub(crate) fn refuse_protected_change(state: &mut LuaState, id: u64, action: &st
     refused
 }
 
+/// Clean-room 432: the taint source, then `<name>:<action>()`. An object without a name shows its
+/// type.
 pub fn emit_addon_action_blocked(state: &mut LuaState, frame_id: u64, action: &str) {
     let blocked_action = borrow_state(state)
         .ok()
         .and_then(|sim| {
-            sim.widgets
-                .get(frame_id)
-                .and_then(|frame| frame.name.as_deref())
-                .map(|name| format!("{name}:{action}()"))
+            sim.widgets.get(frame_id).map(|frame| {
+                format_object_method(public_name(frame), object_type_name(frame), action)
+            })
         })
-        // The prefix for an unnamed object is UNKNOWN; `()` is always appended.
         .unwrap_or_else(|| format!("{action}()"));
     let owner = state.call_stack[..=state.ci]
         .iter()

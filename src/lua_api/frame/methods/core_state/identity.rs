@@ -133,11 +133,7 @@ pub fn get_name(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let name = {
         let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .and_then(|frame| frame.name.as_deref())
-            .filter(|name| !is_internal_generated_name(name))
-            .map(str::to_owned)
+        sim.widgets.get(id).and_then(public_name).map(str::to_owned)
     };
     let name_val = match name {
         Some(name) => create_string(state, &name),
@@ -170,6 +166,12 @@ pub(crate) fn is_internal_generated_name(name: &str) -> bool {
     INTERNAL_GENERATED_NAME_PREFIXES
         .iter()
         .any(|prefix| name.starts_with(prefix))
+}
+
+/// The name that Lua can see. An internal generated name counts as no name.
+pub(crate) fn public_name(frame: &crate::widget::Frame) -> Option<&str> {
+    let name = frame.name.as_deref()?;
+    (!is_internal_generated_name(name)).then_some(name)
 }
 
 /// The result of `GetObjectType`.
