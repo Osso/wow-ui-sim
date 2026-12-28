@@ -621,10 +621,10 @@ mod tests {
 
     #[test]
     fn doubled_bar_is_not_an_escape() {
-        assert!(matches!(
-            split_inline_markup("a||Tb").as_slice(),
-            [InlinePiece::Text(_)]
-        ));
+        assert_eq!(
+            split_inline_markup("a||Tb"),
+            [InlinePiece::Text("a|Tb".into())]
+        );
     }
 
     // INFERRED from Forever measurements: this maps the caller metric to line_height.

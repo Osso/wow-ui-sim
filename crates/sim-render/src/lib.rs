@@ -14,8 +14,8 @@ pub mod texture;
 
 /// Strip WoW markup from text: textures (`|T...|t`), atlases (`|A...|a`),
 /// colors (`|cXXXXXXXX`/`|r`), and hyperlinks (`|H...|h`/`|h`).
-/// Preserves plain text content visible to the player. A rejected color escape
-/// stays.
+/// Preserves plain text content visible to the player: `||` is one bar. A rejected
+/// color escape stays.
 pub fn strip_wow_markup(text: &str) -> String {
     wow_markup::strip_markup(text, &Default::default(), None)
 }
@@ -87,6 +87,11 @@ fn consume_escape(chars: &mut std::iter::Peekable<std::str::Chars>, result: &mut
         'n' => {
             chars.next();
             result.push('\n');
+            true
+        }
+        '|' => {
+            chars.next();
+            result.push('|');
             true
         }
         _ => false,

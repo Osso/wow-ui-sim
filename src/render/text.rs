@@ -211,6 +211,16 @@ mod tests {
         assert_eq!(strip_wow_markup("First|nSecond"), "First\nSecond");
     }
 
+    // Answer 420 (B 4): the second bar starts no escape.
+    #[test]
+    fn a_doubled_bar_is_one_bar() {
+        assert_eq!(strip_wow_markup("a||b"), "a|b");
+        assert_eq!(strip_wow_markup("||cffff0000red||r"), "|cffff0000red|r");
+        assert_eq!(strip_wow_markup("||nail"), "|nail");
+        assert_eq!(strip_wow_markup("a|||cffff0000b|r"), "a|b");
+        assert_eq!(strip_wow_markup("a|..."), "a|...");
+    }
+
     #[test]
     fn english_plural_markup_uses_preceding_visible_number() {
         assert_eq!(strip_wow_markup("|cFF00FF001 |4Day:Days;|r"), "1 Day");
