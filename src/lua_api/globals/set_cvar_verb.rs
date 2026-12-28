@@ -108,7 +108,7 @@ fn set_cvar(state: &mut LuaState) -> LuaResult<u32> {
     Ok(push_write_result(state, accepted))
 }
 
-fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> {
+pub(crate) fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> {
     #[cfg(modern_retail_api)]
     let old_bag_mode = borrow_state(state)?.cvars.get_bool("combinedBags");
     #[cfg(feature = "client-wowforever")]
@@ -144,6 +144,10 @@ pub(crate) fn write_user_cvar(state: &mut LuaState, name: &str, value: &str) -> 
         return Ok(false);
     }
     require_cvar_write_access(state, name)?;
+    #[cfg(feature = "client-wowforever")]
+    if name.eq_ignore_ascii_case(crate::c_api::c_input_interface_style::STYLE_CVAR) {
+        return crate::c_api::c_input_interface_style::write_style_cvar(state, value);
+    }
     prepare_cvar_write(state, name, value)?;
     write_cvar(state, name, value)
 }

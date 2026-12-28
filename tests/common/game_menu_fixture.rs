@@ -80,7 +80,13 @@ const BLIZZARD_ADDONS: &[&str] = &[
 ];
 
 pub fn setup_game_menu_env() -> WowLuaEnv {
+    setup_game_menu_env_with(|_| {})
+}
+
+/// [`setup_game_menu_env`] with a step before the UI files load.
+pub fn setup_game_menu_env_with(prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    prepare(&env);
     env.set_screen_size(1024.0, 768.0);
 
     {
