@@ -85,6 +85,9 @@ const SANCTUM_FEATURE_SCRIPT: &str = r#"
 fn original_sanctum_travel_selection_follows_supplied_feature() {
     for tree in [308, 309] {
         let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
+        #[cfg(feature = "client-wowforever")]
+        env.exec(include_str!("fixtures/forever_kyrian_covenant.lua"))
+            .unwrap();
         env.exec(&format!(
             "local selectedTree = {tree}\n{SANCTUM_FEATURE_SCRIPT}"
         ))
@@ -146,7 +149,11 @@ const TRAVEL_ASSERTIONS: &str = r#"
 fn original_sanctum_travel_rows_follow_research_progress() {
     let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
     #[cfg(feature = "client-wowforever")]
-    supply_forever_travel_catalog(&env);
+    {
+        supply_forever_travel_catalog(&env);
+        env.exec(include_str!("fixtures/forever_kyrian_covenant.lua"))
+            .unwrap();
+    }
     let start = env.state().borrow().lua_errors.len();
     let result = env.exec(&format!("{TRAVEL_SETUP}\n{TRAVEL_ASSERTIONS}"));
     let sim = env.state().borrow();

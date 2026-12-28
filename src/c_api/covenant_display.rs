@@ -59,18 +59,18 @@ fn get_covenant_ids(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// A table for each ID of `GetCovenantIDs`, one nil for another one.
 fn get_covenant_data(state: &mut LuaState) -> LuaResult<u32> {
     let id = match stack_val(state, 1) {
         Val::Num(value) if value.is_finite() => value as i32,
         _ => 0,
     };
-    let covenant = create_table(state);
-    state.push(covenant);
     let Some(display) = DISPLAYS.iter().find(|display| display.id == id) else {
-        let name = create_string(state, "None");
-        table_set(state, covenant, "name", name);
+        state.push(Val::Nil);
         return Ok(1);
     };
+    let covenant = create_table(state);
+    state.push(covenant);
     publish(state, covenant, display);
     Ok(1)
 }
