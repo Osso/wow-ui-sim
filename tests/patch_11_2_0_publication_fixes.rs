@@ -29,10 +29,10 @@ fn patch_11_2_0_font_gradient_reads_set_and_clear_state() {
         start, length = fs:GetAlphaGradient()
         assert(start == 6 and length == 24)
         start, length = other:GetAlphaGradient()
-        assert(start == 0 and length == 0)
+        assert(start == -1 and length == 0)
         fs:ClearAlphaGradient()
         start, length = fs:GetAlphaGradient()
-        assert(start == 0 and length == 0)
+        assert(start == -1 and length == 0)
         "#,
     )
     .unwrap();

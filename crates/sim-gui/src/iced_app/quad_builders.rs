@@ -189,7 +189,10 @@ fn fontstring_alpha_gradient(
     if f.widget_type != WidgetType::FontString {
         return None;
     }
-    f.alpha_gradient.as_deref().copied()
+    f.alpha_gradient
+        .as_deref()
+        .copied()
+        .filter(|gradient| gradient.applies())
 }
 
 /// Emit text quads for a widget, extracting color/shadow from the frame.
@@ -438,7 +441,7 @@ fn emit_widget_text_segment_quads(
             gradient,
         );
         if let Some(gradient) = gradient.as_mut() {
-            gradient.start -= wow_ui_sim::render::strip_wow_markup(chunk).chars().count() as f32;
+            gradient.start -= wow_ui_sim::render::letter_count(chunk);
         }
         x += width;
     }

@@ -65,21 +65,33 @@ pub struct Gradient {
     pub max_color: Color,
 }
 
-/// Stored alpha-gradient span.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// Stored alpha-gradient span in letters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AlphaGradient {
-    pub start: f32,
-    pub length: f32,
+    pub start: i32,
+    pub length: i32,
 }
 
 impl AlphaGradient {
-    /// Simulator reveal policy: scalar positions in markup-stripped text.
-    pub fn alpha_at(self, position: usize) -> f32 {
-        let position = position as f32;
-        if self.length <= 0.0 {
-            return if position < self.start { 1.0 } else { 0.0 };
+    /// A negative start is stored, but it changes no letter (answer 447).
+    pub fn applies(self) -> bool {
+        self.start >= 0 && self.length > 0
+    }
+
+    /// Alpha of the left and the right edge of a letter of a text with alpha `alpha`.
+    /// Each letter falls by two steps of `alpha / length`, in whole alpha bytes (answer 447).
+    pub fn edge_alphas(self, letter: i32, alpha: f32) -> [f32; 2] {
+        let past_start = letter - self.start;
+        if past_start < 0 {
+            return [alpha; 2];
         }
-        ((self.start + self.length - position) / self.length).clamp(0.0, 1.0)
+        if past_start >= self.length {
+            return [0.0; 2];
+        }
+        let full = (alpha * f32::from(u8::MAX)).round() as i32;
+        let step = full / self.length;
+        [2 * past_start, 2 * past_start + 1]
+            .map(|steps| (full - steps * step).max(0) as f32 / f32::from(u8::MAX))
     }
 }
 

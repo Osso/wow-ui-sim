@@ -28,9 +28,9 @@ pub use crate::BlendMode;
 pub use crate::font::WowFontSystem;
 
 pub use sim_render::inline_markup;
-pub use sim_render::strip_wow_markup;
 pub use sim_render::wow_markup;
 pub use sim_render::wow_markup::strip_markup_with_colors;
+pub use sim_render::{letter_count, strip_wow_markup};
 
 #[cfg(feature = "gui")]
 pub use glyph::{
