@@ -527,21 +527,24 @@ fn test_c_tooltip_info_get_spell_by_id_resolves_hammer_of_justice_duration() {
 
 #[test]
 fn test_c_tooltip_info_get_spell_book_item_returns_spell_tooltip_lines() {
-    use crate::lua_api::globals::spellbook_data::get_spell_at_slot;
+    use crate::lua_api::globals::spellbook_data::{player_catalogue, slot_at};
+    use crate::spell_cast_rows::{CastRowRule, cast_row_rules};
 
     let env = WowLuaEnv::new().unwrap();
     // R81 Q2: supply the actual book selector's final helper outputs.
-    // Attack and a passive spell have no cast row.
-    let (slot, entry) = (1..)
-        .map(|slot| (slot, get_spell_at_slot(slot).unwrap().1))
-        .find(|(_, entry)| entry.spell_id != 6603 && !entry.is_passive)
-        .unwrap();
-    {
+    // Attack, a passive spell and a trade skill have no cast row.
+    let slot = {
         let mut sim = env.state().borrow_mut();
-        let input = sim.spell_tooltip_inputs.entry(entry.spell_id).or_default();
+        let book = player_catalogue(&sim);
+        let (slot, spell_id) = (1..)
+            .map(|slot| (slot, slot_at(book, slot).unwrap().1.spell_id))
+            .find(|&(_, spell_id)| !cast_row_rules(spell_id).has(CastRowRule::NoRow))
+            .unwrap();
+        let input = sim.spell_tooltip_inputs.entry(spell_id).or_default();
         input.cost = Some("10% of Base MANA".into());
         input.cast_ms = Some(1500);
-    }
+        slot
+    };
     let has_real_tooltip: bool = env
         .eval(&format!(
             r#"
