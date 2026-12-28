@@ -18,6 +18,8 @@ FOREVER = (
     "src/c_api/forever_talents/spell_catalog.rs",
 )
 FOREVER_CACHE_IDS = "data/forever-spell-ids.txt"
+BOOK = "src/lua_api/globals/spellbook_data.rs"
+RETAIL_BOOK = "src/lua_api/globals/spellbook_data/retail.rs"
 RETAIL_AURAS = "data/spell-catalog/retail-aura-description-comparison.json"
 
 RUST_TEXT = r'(?:r(?P<hashes>#*)"(?P<raw>.*?)"(?P=hashes)|"(?P<text>(?:[^"\\]|\\.)*)")'
@@ -40,6 +42,9 @@ UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|proc|ct
 VARIABLE = re.compile(
     r"\$\{[^}]*\}(?:\.\d)?|\$\?[^\[]*|\$@\w+|\$<\w+>|\$[lg][^;]*;|\$(?:[*/]\d+;)?\d*[A-Za-z]\d*"
 )
+# A spell of a book in Rust, `passive(3127)`, and the lines of the professions, that each client has.
+BOOK_SPELL = re.compile(r"\b(?:spell|passive)\((\d+)\)")
+PROFESSIONS = re.compile(r"static (?:BLACKSMITHING|MINING)_SPELLS.*?\];", re.S)
 # The text of another spell.
 OTHER_TEXT = re.compile(r"\$@spell(desc|aura)(\d+)")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
@@ -122,6 +127,18 @@ def unread_texts():
     for spell, text in entries(SHARED, SHARED_ENTRY):
         if spell not in defined and UNREAD.search(text):
             yield spell
+
+
+def book_spells(client):
+    """The spells of the spellbooks of all classes and races, with all ranks: the lists that `spellbook_data` reads.
+    The host supplies the rows of the pet book, so it has no list."""
+    source = (ROOT / BOOK).read_text()
+    if client in ("retail", "ptr"):
+        source += (ROOT / RETAIL_BOOK).read_text()
+        return set(map(int, BOOK_SPELL.findall(source)))
+    rows = (ROOT / f"data/spellbook/{client}.tsv").read_text()
+    professions = "".join(PROFESSIONS.findall(source))
+    return set(map(int, re.findall(r"^S\t(\d+)\t", rows, re.M) + BOOK_SPELL.findall(professions)))
 
 
 def spells_of_trait_texts(tables):

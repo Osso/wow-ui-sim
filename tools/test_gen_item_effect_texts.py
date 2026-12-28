@@ -1,5 +1,6 @@
 """Tests of data/item_effect_texts and its generator: python3 -m unittest tools/test_gen_item_effect_texts.py"""
 
+import json
 import re
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_db2 import Tables
 from gen_item_effect_texts import MARKED, OUTPUT, TALENT_TOKEN, EffectText, read_rows, write_rows
+from raw_spell_texts import book_spells, shared_spells
 from spell_amounts import can_have_power
 from spell_conditions import mark_conditions
 
@@ -628,11 +630,21 @@ class CommittedTextTest(unittest.TestCase):
                                     ("ptr", "1319011", "additional $#"),
                                     ("wowforever", "5502", "Only one type of tracking"),
                                     ("wrath", "853", "interrupts non-player spellcasting for 3 sec."),
-                                    ("era", "26573", "beneath Paladin, doing $#83o Holy damage over 8 sec")):
+                                    ("era", "26573", "beneath Paladin, doing $#o Holy damage over 8 sec")):
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
-            self.assertIn(part, texts.get(spell, ""), spell)
+            self.assertIn(part, re.sub(r"\$#\d+", "$#", texts.get(spell, "")), spell)
             if client == "mists":
                 self.assertNotIn("475", texts)
+
+    def test_each_spell_of_a_spellbook_has_a_text_or_a_reason(self):
+        """107 is Block. The default player is a Paladin, so his book does not show 1953 (Blink) and 100 (Charge)."""
+        provenance = json.loads((OUTPUT / "provenance.json").read_text())
+        for client in CLIENTS:
+            book = book_spells(client)
+            self.assertTrue({"era": {107, 1953, 100}, "retail": {1953, 100}}.get(client, {1953}) <= book, client)
+            texts = {int(key) for key, _, _ in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            left_out = set(map(int, provenance[client]["book spells left out"]))
+            self.assertEqual(book - texts - shared_spells() - left_out, set(), client)
 
     def test_wrath_and_era_have_only_the_raw_variables_of_the_client(self):
         """66109 of Wrath and 974, 1329 and 469059 of Era name a variable that they do not define. 772 of Wrath has the

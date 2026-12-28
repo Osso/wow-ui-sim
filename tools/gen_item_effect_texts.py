@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate the texts of the item effects of each client for the item tooltip.
+"""Generate the spell texts of each client: the item effects, the spellbooks and the other texts that the shared
+Retail extract does not have or has with other words.
 
 Usage: python3 tools/gen_item_effect_texts.py CACHE_DIR [CLIENT...]
 
@@ -7,11 +8,12 @@ CACHE_DIR keeps the downloaded DB2 tables. The build is the one of
 crates/sim-data-profile/data/item_effects_<client>.rs. Era and Anniversary share the Era files.
 
 data/item_effect_texts/<client>-spells.tsv: spell ID, flag, description of each spell of an item
-effect. The flag "h" hides the total cooldown (attribute 6 bit 0).
+effect and of the spellbook of each class. The flag "h" hides the total cooldown (attribute 6 bit 0).
 data/item_effect_texts/<client>-learn.tsv: item ID, flag, item description of each item that
 teaches a spell. The flag "c" marks a taught spell that creates an item.
 Both are sorted by ID. A text keeps its line breaks (CR LF or LF) and spaces: a line without a tab belongs to the
-row before it. A text whose amounts are not known is left out: provenance.json counts these spells by reason. "$z", the home of the player, stays.
+row before it. A text whose amounts are not known is left out: provenance.json counts these spells by reason, and names
+those of a spellbook. "$z", the home of the player, stays.
 data/item_effect_texts/<client>-talent-points.tsv: the amounts by the rank of a talent, see talent_points.py.
 "${1234}" is an amount of 1000 or more and "${280:360}" a range: the client writes them with its
 settings, see src/spell_description_resolver/amount_text.rs.
@@ -28,7 +30,7 @@ from pathlib import Path
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
-    client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts, unread_texts
+    book_spells, client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts, unread_texts
 )
 from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
@@ -610,13 +612,13 @@ def spell_rows(text, spells, replaced, left_out):
     """A spell in `replaced` without a text in the client has an empty row, so it does not show the Retail text."""
     for spell in sorted(spells):
         if spell not in text.spells:
-            left_out["no spell row"] += 1
+            left_out[spell] = "no spell row"
             continue
         description, reason = text.certain_text(spell)
         reason = reason or raw_reason(text.tables.client, description)
         has_no_text = spell in replaced and not (text.spells[spell]["Description_lang"] or "").strip()
         if reason and not has_no_text:
-            left_out[reason] += 1
+            left_out[spell] = reason
             continue
         misc = text.misc.get(spell)
         yield spell, "h" if misc and int(misc["Attributes_6"]) & 1 else "", description
@@ -652,10 +654,12 @@ def write_client(client, cache):
     for item, effect, spell, trigger, slot in sorted(effects, key=lambda row: (row[0], row[4], row[1])):
         if trigger == LEARN:
             taught.setdefault(item, spell)
-    left_out = collections.Counter()
+    left_out = {}
     text = EffectText(tables)
     replaced = set(replaced_texts(tables))
     spells.update(replaced, text.failing_spells(), unread_texts(), spells_of_trait_texts(tables))
+    book = book_spells(client)
+    spells |= book - shared_spells()
     found = changes(tables) if client in TALENT_CLIENTS else {}
     text.changeable = changeable_effects(tables, found)
     texts = list(spell_rows(text, spells, replaced, left_out))
@@ -673,14 +677,16 @@ def write_client(client, cache):
     text.keep_raw_amounts(raw)
     text.level_amounts.write(OUTPUT, [row[2] for row in texts])
     talent_points = write_talent_points(tables, found)
-    print(client, tables.build, len(texts), "spells,", len(learned), "items", dict(left_out))
+    reasons = collections.Counter(left_out.values())
+    print(client, tables.build, len(texts), "spells,", len(learned), "items", dict(reasons))
     return {
         "build": tables.build,
         "source": "https://wago.tools/db2",
         "spells": len(texts),
         "learn items": len(learned),
         "effects of raw texts": len(text.level_amounts.effect_rows),
-        "spells left out": dict(left_out.most_common()),
+        "spells left out": dict(reasons.most_common()),
+        "book spells left out": {str(spell): left_out[spell] for spell in book & left_out.keys()},
         **talent_points,
         "sha256": dict(sorted(tables.used.items())),
         "game tables": text.level_amounts.sources,

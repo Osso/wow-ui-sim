@@ -12,7 +12,7 @@ Wrath's legacy spellbook globals expose full and compact views of existing `SimS
 - [ ] Spells that talents give, mounts and professions are not in the book. The generator header lists the INFERRED rules for triggered copies.
 - [ ] Slot records from `A_Admin.SetWrathSpellBookSlot` replace the player's book and give one tab.
 - [ ] `GetSpellInfo`, `GetSpellLink`, `GetSpellCooldown`, `IsPassiveSpell`, `PickupSpell` and `CastSpell` take `(slot, bookType)`, `(name [, rank])` or `(spellID)`.
-- [ ] The spell tooltip shows the name, the rank and the description. An amount has no part from the coefficients of the attack power and the spell power (INFERRED, [spell texts](tooltip-item-use-line.md)); `$AP` and `$SPH` in the text have the value of the player. It has no cost, range or cast time, because the catalog has no such data (UNKNOWN values, not shown).
+- [ ] The spell tooltip shows the name, the rank and the description, which is the text of `GetSpellDescription`. An amount has no part from the coefficients of the attack power and the spell power (INFERRED, [spell texts](tooltip-item-use-line.md)); `$AP` and `$SPH` in the text have the value of the player. It has no cost, range or cast time, because the catalog has no such data (UNKNOWN values, not shown).
 
 ### Full and compact views
 
