@@ -64,12 +64,6 @@ const SHARED: &[EnumDecl] = &[
     ),
     // EditModeManagerConstantsDocumentation.lua:522–534.
     ("EditModeMinimapSetting", &[("IconScale", 3)], (0, 3, 4)),
-    // TutorialDocumentation.lua:83–141.
-    (
-        "FrameTutorialAccount",
-        &[("RunesOfPower", 49), ("HousingPetBeds", 50)],
-        (1, 50, 50),
-    ),
     // PlayerHousingConstantsDocumentation.lua:52–69 (flag bits).
     (
         "HouseFinderSuggestionReason",
