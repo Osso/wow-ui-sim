@@ -95,7 +95,7 @@ fn direct_void_state_call_runs_successful_function_once() {
 }
 
 #[test]
-fn protected_lua_pcall_state_caches_wrapper_factory() {
+fn protected_lua_pcall_state_returns_the_results_of_each_call() {
     let mut lua = rilua::Lua::new().expect("lua should initialize");
     let direct = lua
         .state_mut()
@@ -108,21 +108,9 @@ fn protected_lua_pcall_state_caches_wrapper_factory() {
         .expect("first protected call should succeed");
     assert_eq!(first_results, vec![Val::Num(7.0)]);
 
-    let first_factory = registry_value(lua.state_mut(), "__protected_lua_pcall_wrapper_factory");
-    assert!(
-        !matches!(first_factory, Val::Nil),
-        "wrapper factory should be cached in the registry"
-    );
-
     let second_results = protected_lua_pcall_state(lua.state_mut(), direct_func, &[Val::Num(9.0)])
         .expect("second protected call should succeed");
     assert_eq!(second_results, vec![Val::Num(9.0)]);
-
-    let second_factory = registry_value(lua.state_mut(), "__protected_lua_pcall_wrapper_factory");
-    assert_eq!(
-        first_factory, second_factory,
-        "cached wrapper factory should be reused"
-    );
 }
 
 #[test]

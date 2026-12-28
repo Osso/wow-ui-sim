@@ -14,8 +14,8 @@ use crate::lua_api::methods::{
     sync_child_to_rilua,
 };
 use crate::lua_api::script_helpers::{
-    ScriptSource, call_error_handler_state, for_each_dispatch_script, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry, run_script_entry_from,
+    ScriptRun, ScriptSource, for_each_dispatch_script, get_scripts_for_dispatch,
+    run_script_entry_reporting,
 };
 use crate::lua_api::taint::message_with_taint;
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn, table_set_rust_fn_static};
@@ -336,11 +336,7 @@ fn fire_value_changed(
     let arg_count = if treat_as_mouse_event.is_some() { 3 } else { 2 };
     let args = &args[..arg_count];
     for_each_dispatch_script(state, &handlers, args, |state, handler| {
-        if let Err(error_msg) =
-            run_script_entry_from(state, source, handler, args, protected_lua_pcall_state)
-        {
-            call_error_handler_state(state, &error_msg);
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::from_source(source), handler, args);
         Ok(())
     })
 }
@@ -453,9 +449,7 @@ fn fire_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) -> LuaR
     let frame = frame_ref(state, id)?;
     let args = [frame, Val::Num(min), Val::Num(max)];
     for_each_dispatch_script(state, &handlers, &args, |state, handler| {
-        if let Err(error_msg) = run_script_entry(state, handler, &args, protected_lua_pcall_state) {
-            call_error_handler_state(state, &error_msg);
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &args);
         Ok(())
     })
 }
@@ -590,10 +584,7 @@ fn fire_scroll_frame_event(
     call_args.push(frame_ref(state, frame_id)?);
     call_args.extend_from_slice(args);
     for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
-        let result = run_script_entry(state, handler, &call_args, protected_lua_pcall_state);
-        if let Err(error_msg) = result {
-            call_error_handler_state(state, &error_msg);
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &call_args);
         Ok(())
     })
 }

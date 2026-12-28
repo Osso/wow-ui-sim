@@ -252,14 +252,12 @@ fn fire_options_initial_on_show(state: &mut LuaState, frame_id: u64) -> LuaResul
     let frame = frame_ref(state, frame_id)?;
     let handlers = script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow");
     script_helpers::for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        if let Err(error) = script_helpers::run_script_entry(
+        let _ = script_helpers::run_script_entry_reporting(
             state,
+            script_helpers::ScriptRun::STORED,
             handler,
             &[frame],
-            script_helpers::call_void_function_state,
-        ) {
-            script_helpers::call_error_handler_state(state, &error.to_string());
-        }
+        );
         Ok(())
     })
 }

@@ -1,0 +1,213 @@
+//! The error handler runs while the failed frames are on the stack (clean-room answer 408).
+
+use std::time::Duration;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const COLLECT_REPORTS: &str = r#"
+    Reports = {}
+    seterrorhandler(function(message)
+        Reports[#Reports + 1] = { message = message, stack = debugstack() }
+    end)
+    function CheckReport(index, text, failing)
+        local report = Reports[index]
+        assert(report, "no report " .. index)
+        assert(report.message:find(text, 1, true), report.message)
+        assert(report.stack:find(failing, 1, true), failing .. " is not in\n" .. report.stack)
+        return report
+    end
+"#;
+
+fn env_with_reports() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(COLLECT_REPORTS).expect("error handler");
+    env
+}
+
+#[test]
+fn the_handler_sees_the_failing_function_of_an_on_show_script() {
+    env_with_reports()
+        .exec(
+            r#"
+            local frame = CreateFrame("Frame", nil, UIParent)
+            frame:Hide()
+            frame:SetScript("OnShow", function()
+                local function failing_step() error("show failed") end
+                failing_step()
+            end)
+            frame:Show()
+            assert(#Reports == 1, #Reports)
+            CheckReport(1, "show failed", "failing_step")
+            assert(frame:IsShown(), "the caller of Show continues")
+            "#,
+        )
+        .expect("OnShow report");
+}
+
+#[test]
+fn the_handler_sees_the_failing_function_of_a_timer_callback() {
+    let env = env_with_reports();
+    env.exec(
+        r#"
+        C_Timer.After(0, function()
+            local function failing_tick() error("timer failed") end
+            failing_tick()
+        end)
+        C_Timer.After(0, function() LaterTimerRan = true end)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(#Reports == 1, #Reports)
+        CheckReport(1, "timer failed", "failing_tick")
+        assert(LaterTimerRan)
+        "#,
+    )
+    .expect("timer report");
+}
+
+#[test]
+fn an_inner_script_error_is_reported_before_the_error_of_the_outer_script() {
+    env_with_reports()
+        .exec(
+            r#"
+            local inner = CreateFrame("Frame", nil, UIParent)
+            inner:Hide()
+            inner:SetScript("OnShow", function()
+                local function inner_step() error("inner failed") end
+                inner_step()
+            end)
+            local outer = CreateFrame("Frame", nil, UIParent)
+            outer:Hide()
+            outer:SetScript("OnShow", function()
+                local function outer_step()
+                    inner:Show()
+                    error("outer failed")
+                end
+                outer_step()
+            end)
+            outer:Show()
+            assert(#Reports == 2, #Reports)
+            CheckReport(1, "inner failed", "inner_step")
+            CheckReport(1, "inner failed", "outer_step")
+            local second = CheckReport(2, "outer failed", "outer_step")
+            assert(not second.stack:find("inner_step", 1, true), second.stack)
+            "#,
+        )
+        .expect("nested reports");
+}
+
+#[test]
+fn a_failing_error_handler_runs_once_and_the_caller_continues() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        HandlerCalls = 0
+        seterrorhandler(function()
+            HandlerCalls = HandlerCalls + 1
+            error("handler failed")
+        end)
+        local frame = CreateFrame("Frame", nil, UIParent)
+        frame:Hide()
+        frame:SetScript("OnShow", function() error("show failed") end)
+        frame:Show()
+        assert(HandlerCalls == 1, HandlerCalls)
+        "#,
+    )
+    .expect("the caller continues");
+    let state = env.state().borrow();
+    assert_eq!(state.lua_warnings.len(), 1);
+    assert!(state.lua_warnings[0].0.contains("handler failed"));
+}
+
+#[test]
+fn an_error_value_that_is_no_text_is_reported_with_its_type() {
+    env_with_reports()
+        .exec(
+            r#"
+            local frame = CreateFrame("Frame", nil, UIParent)
+            frame:Hide()
+            frame:SetScript("OnShow", function() error({}) end)
+            frame:Show()
+            CheckReport(1, "script error (table)", "error")
+            "#,
+        )
+        .expect("table error report");
+}
+
+/// An addon with an `OnEvent` script; only the scripts of addon frames have a time limit.
+fn load_event_addon(env: &WowLuaEnv, script: &str) {
+    let directory = tempfile::tempdir().unwrap();
+    let addon = directory.path().join("ReportLimit");
+    std::fs::create_dir_all(&addon).unwrap();
+    let toc = addon.join("ReportLimit.toc");
+    std::fs::write(&toc, "## Interface: 120000\nmain.lua\n").unwrap();
+    std::fs::write(
+        addon.join("main.lua"),
+        format!(
+            "local frame = CreateFrame('Frame'); frame:RegisterEvent('PLAYER_LOGIN'); \
+             frame:SetScript('OnEvent', function() {script} end)"
+        ),
+    )
+    .unwrap();
+    env.set_script_watchdog_timeout_for_tests(Duration::from_secs(60));
+    env.exec("pcall(SetCVar, 'luaScriptBucketThrottleEnabled', '0')")
+        .unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+}
+
+/// INFERRED: the handler has its own time limit, so a stopped script is still reported.
+#[test]
+fn a_script_stopped_by_its_time_limit_is_reported_by_a_handler_with_a_new_limit() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        HandlerCalls = 0
+        seterrorhandler(function(message)
+            HandlerCalls = HandlerCalls + 1
+            Stopped = message
+            for _ = 1, 30000 do end
+            HandlerFinished = true
+        end)
+        "#,
+    )
+    .unwrap();
+    load_event_addon(&env, "while true do end");
+    env.set_script_watchdog_timeout_for_tests(Duration::from_millis(500));
+    env.fire_event("PLAYER_LOGIN").unwrap();
+    env.exec(
+        r#"
+        assert(HandlerCalls == 1, HandlerCalls)
+        assert(Stopped:find("script ran too long", 1, true), Stopped)
+        assert(HandlerFinished, "the handler ran past the poll interval")
+        "#,
+    )
+    .expect("report of the stopped script");
+}
+
+#[test]
+fn an_endless_error_handler_is_stopped_and_not_called_again() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        HandlerCalls = 0
+        seterrorhandler(function()
+            HandlerCalls = HandlerCalls + 1
+            while true do end
+        end)
+        "#,
+    )
+    .unwrap();
+    load_event_addon(&env, "error('event failed')");
+    env.set_script_watchdog_timeout_for_tests(Duration::from_millis(50));
+    env.fire_event("PLAYER_LOGIN").unwrap();
+    env.exec("assert(HandlerCalls == 1, HandlerCalls)").unwrap();
+    let state = env.state().borrow();
+    assert!(
+        state
+            .lua_warnings
+            .iter()
+            .any(|warning| warning.0.contains("script ran too long"))
+    );
+}

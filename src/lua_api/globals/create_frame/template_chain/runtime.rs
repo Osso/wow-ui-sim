@@ -3,8 +3,8 @@ use crate::lua_api::methods::{
     borrow_lua, borrow_state, borrow_state_mut, frame_ref, state_handle,
 };
 use crate::lua_api::script_helpers::{
-    ScriptDispatchHandler, for_each_dispatch_script, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry,
+    ScriptDispatchHandler, ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch,
+    protected_lua_pcall_state, run_script_entry, run_script_entry_reporting,
 };
 use crate::widget::WidgetType;
 use crate::xml::FrameChildElement;
@@ -789,9 +789,7 @@ pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResu
     let frame = frame_ref(state, frame_id)?;
     let handlers = get_scripts_for_dispatch(state, frame_id, "OnShow");
     for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        if let Err(error) = call_handler_with_frame(state, handler, frame) {
-            crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
-        }
+        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
         Ok(())
     })
 }
@@ -811,13 +809,11 @@ fn dispatch_frame_on_load(
     let frame = frame_ref(state, frame_id)?;
     let handlers = get_scripts_for_dispatch(state, frame_id, "OnLoad");
     for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        match call_handler_with_frame(state, handler, frame) {
-            Err(error) if report_errors_and_continue => {
-                crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
-                Ok(())
-            }
-            result => result,
+        if report_errors_and_continue {
+            let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
+            return Ok(());
         }
+        call_handler_with_frame(state, handler, frame)
     })?;
     crate::lua_api::frame::methods::core_state::size::mark_nearest_layout_parent_dirty(
         state, frame_id,

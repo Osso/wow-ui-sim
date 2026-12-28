@@ -7,9 +7,10 @@ use crate::lua_api::methods::{
     call_function as call_rilua_function, create_string, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptBinding, ScriptDispatchHandler, call_error_handler_state, event_matches_unit_filter,
-    for_each_dispatch_script, get_event_listeners, get_script, get_scripts_for_dispatch,
-    report_failed_handler_if_marked, root_dispatch_values, run_script_entry,
+    ScriptBinding, ScriptDispatchHandler, ScriptRun, call_error_handler_state,
+    error_with_traceback, event_matches_unit_filter, for_each_dispatch_script, get_event_listeners,
+    get_script, get_scripts_for_dispatch, report_failed_handler_if_marked, root_dispatch_values,
+    run_script_entry_with_report,
 };
 use rilua::{LuaApi, LuaApiMut, Val};
 use std::cell::RefCell;
@@ -813,26 +814,31 @@ fn call_widget_handler_state(
 ) -> Val {
     let start = Instant::now();
     sim.borrow_mut().executing_addon_index = addon_idx;
-    let call_result = run_script_entry(state, handler, call_args, |state, handler, call_args| {
-        call_budgeted_widget_handler(state, widget_id, handler_name, handler, call_args)
-    });
-    let first_result = call_result
-        .as_ref()
-        .ok()
-        .and_then(|results| results.first());
-    let returned = first_result.copied().unwrap_or(Val::Nil);
-    if let Err(error) = call_result {
+    let event = (handler_name == "OnEvent")
+        .then(|| {
+            call_args
+                .get(1)
+                .and_then(|value| val_to_string(state, *value))
+        })
+        .flatten();
+    let run = ScriptRun::limited(widget_id, event.as_deref());
+    let results = run_script_entry_with_report(state, run, handler, call_args, |state, error| {
+        let text = error_with_traceback(state, error);
         let source = widget_handler_source_label(state, handler.handler);
-        let error = widget_handler_error_message(
+        let message = widget_handler_error_message(
             sim,
             widget_id,
             addon_idx,
             handler_name,
             source.as_deref(),
-            &error,
+            &text,
         );
-        call_error_handler_state(state, &error);
-    }
+        call_error_handler_state(state, &message);
+    });
+    let returned = results
+        .ok()
+        .and_then(|results| results.first().copied())
+        .unwrap_or(Val::Nil);
     sim.borrow_mut().executing_addon_index = None;
     let elapsed = start.elapsed();
     record_addon_time(sim, addon_idx, &start);
@@ -846,27 +852,6 @@ fn call_widget_handler_state(
         source.as_deref(),
     );
     returned
-}
-
-fn call_budgeted_widget_handler(
-    state: &mut rilua::vm::state::LuaState,
-    widget_id: u64,
-    handler_name: &str,
-    handler: Val,
-    args: &[Val],
-) -> std::result::Result<Vec<Val>, String> {
-    let event = if handler_name == "OnEvent" {
-        args.get(1).and_then(|value| val_to_string(state, *value))
-    } else {
-        None
-    };
-    super::script_helpers::call_frame_handler_state(
-        state,
-        widget_id,
-        handler,
-        args,
-        event.as_deref(),
-    )
 }
 
 #[cfg(test)]

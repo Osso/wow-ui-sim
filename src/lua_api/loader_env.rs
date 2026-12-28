@@ -6,7 +6,7 @@ use super::methods::create_string;
 use crate::Result;
 use crate::lua_api::methods::{call_function_state_multi, create_table};
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, call_frame_handler_state, for_each_dispatch_script, run_script_entry,
+    ScriptRun, call_error_handler_state, for_each_dispatch_script, run_script_entry_reporting,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::Val;
@@ -284,13 +284,8 @@ impl<'a> LoaderEnv<'a> {
                             .and_then(|frame| frame.owner_addon);
                         std::mem::replace(&mut sim.executing_addon_index, owner)
                     };
-                    let result =
-                        run_script_entry(state, handler, &call_args, |state, handler, args| {
-                            call_frame_handler_state(state, widget_id, handler, args, Some(event))
-                        });
-                    if let Err(error) = result {
-                        call_error_handler_state(state, &error);
-                    }
+                    let run = ScriptRun::limited(widget_id, Some(event));
+                    let _ = run_script_entry_reporting(state, run, handler, &call_args);
                     self.state.borrow_mut().executing_addon_index = previous_addon;
                     Ok(())
                 })?;

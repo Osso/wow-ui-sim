@@ -1,11 +1,9 @@
 //! Precompiled rilua loader helpers.
 
-use crate::lua_api::methods::{
-    extract_frame_id, table_get_static, table_set_static, val_to_string,
-};
+use crate::lua_api::methods::{extract_frame_id, table_get_static, table_set_static};
 use crate::lua_api::script_helpers::{
-    ScriptBinding, get_script_entry, protected_call_state, report_failed_handler_if_marked,
-    report_handler_error, run_script_entry,
+    ScriptBinding, ScriptRun, error_text, get_script_entry, report_failed_handler_if_marked,
+    report_handler_error, run_script_entry_with_report,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -43,18 +41,13 @@ fn call_handlers(state: &mut LuaState, frame_id: u64, frame: Val, event: &str, l
         let Some(handler) = get_script_entry(state, frame_id, event, binding) else {
             continue;
         };
-        if let Err(raw) = run_script_entry(state, &handler, &[frame], call_protected) {
+        let run = ScriptRun::STORED;
+        let _ = run_script_entry_with_report(state, run, &handler, &[frame], |state, error| {
+            let raw = error_text(state, error);
             let display = format!("{label}{}: {raw}", frame_name(state, frame_id));
             report_handler_error(state, &display, &raw);
-        }
+        });
     }
-}
-
-fn call_protected(state: &mut LuaState, func: Val, args: &[Val]) -> Result<Vec<Val>, String> {
-    protected_call_state(state, func, args).map_err(|error| {
-        val_to_string(state, error)
-            .unwrap_or_else(|| format!("script error ({})", error.type_name()))
-    })
 }
 
 fn set_global_self(state: &mut LuaState, frame: Val) -> Val {

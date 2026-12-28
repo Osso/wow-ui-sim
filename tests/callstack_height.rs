@@ -37,3 +37,26 @@ fn callstack_height_counts_lua_and_native_callers_from_one() {
     )
     .expect("heights should match the client");
 }
+
+/// Clean-room answer 30: a script call adds no frame of its own.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn a_script_runs_directly_above_its_caller() {
+    let env = WowLuaEnv::new().expect("lua env should initialize");
+    env.exec(
+        r#"
+        local shown
+        local frame = CreateFrame("Frame", nil, UIParent)
+        frame:Hide()
+        frame:SetScript("OnShow", function() shown = GetCallstackHeight() end)
+        frame:SetScript("OnEvent", function() EventHeight = GetCallstackHeight() end)
+        frame:RegisterEvent("PLAYER_LOGIN")
+        frame:Show()
+        assert(shown == 3, "OnShow: want 3, got " .. tostring(shown))
+        "#,
+    )
+    .expect("OnShow height should match the client");
+    env.fire_event("PLAYER_LOGIN").expect("event should fire");
+    env.exec("assert(EventHeight == 1, 'OnEvent: want 1, got ' .. tostring(EventHeight))")
+        .expect("OnEvent height should match the client");
+}
