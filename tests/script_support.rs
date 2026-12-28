@@ -209,8 +209,8 @@ const NAMED_HANDLERS: &str = r#"<Ui>
   <Frame name="NamedChild" inherits="NamedTemplate"/>
 </Ui>"#;
 
-/// Clean-room answer 38: VERIFIED text on Retail and Forever, INFERRED on PTR. The other clients
-/// are UNKNOWN and give no warning.
+/// VERIFIED text on Retail, Forever and Mists, INFERRED on PTR, Era and Anniversary (clean-room
+/// answers 38 and 446).
 #[test]
 fn a_missing_named_handler_warns() {
     let env = probe_env();
@@ -239,11 +239,5 @@ fn a_missing_named_handler_warns() {
         "Frame NamedDirect: Unknown function NoFunction in element OnEnter",
         "Frame NamedDirect: Unknown method NoMethod in element OnHide",
     ];
-    let expected = match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
-            expected.join("\n")
-        }
-        _ => String::new(),
-    };
-    assert_eq!(warnings, expected);
+    assert_eq!(warnings, expected.join("\n"));
 }

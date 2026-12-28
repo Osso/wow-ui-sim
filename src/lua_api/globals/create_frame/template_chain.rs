@@ -15,7 +15,7 @@ pub(super) use fast_types::{FastHandlerRef, FastLiteralValue, FastScriptInstall}
 
 use super::helpers::{
     append_parent_array_entry, apply_frame_mixin_with_partitions, apply_frame_mixins,
-    resolve_global_path, resolve_local_template_path, resolve_scoped_or_global_path,
+    resolve_global_path, resolve_local_template_path, resolve_xml_global,
 };
 use crate::loader::stack_taint::with_source;
 use crate::lua_api::frame::methods::widgets::find_health_bar;
@@ -777,12 +777,9 @@ fn apply_fast_scripts(
         return Ok(true);
     }
 
-    for (handler_name, named, install) in installs {
+    for (handler_name, install) in installs {
         use crate::lua_api::frame::methods::text_attribute_event::accept_xml_script;
         if accept_xml_script(state, frame_id, handler_name)? {
-            if let Some(named) = named {
-                warn_unknown_named_handler(state, frame_id, handler_name, named)?;
-            }
             builders::install_fast_handler(state, frame_id, handler_name, install)?;
         }
     }
@@ -790,21 +787,26 @@ fn apply_fast_scripts(
     Ok(true)
 }
 
-/// Warn, as the client does, when the `method` or `function` of an XML script does not exist.
+/// The function that the `method` or `function` of an XML script names now. The client keeps this
+/// value, not the name. For a missing one it warns and the script gets no handler (answer 446).
 /// `named` is the attribute and its value.
-pub(crate) fn warn_unknown_named_handler(
+pub(crate) fn resolve_named_handler(
     state: &mut LuaState,
     frame_id: u64,
     element: &str,
     named: (&str, &str),
-) -> LuaResult<()> {
+) -> LuaResult<Option<Val>> {
     let (kind, name) = named;
-    let exists = if kind == "method" {
-        xml_method_exists(state, frame_id, name)?
+    let handler = if kind == "method" {
+        resolve_xml_method(state, frame_id, name)?
     } else {
-        matches!(resolve_scoped_or_global_path(state, name), Val::Function(_))
+        resolve_xml_global(state, name)
     };
-    if !exists {
+    if matches!(handler, Val::Function(_)) {
+        return Ok(Some(handler));
+    }
+    // The text on Wrath is UNKNOWN.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         use crate::lua_api::frame::methods::text_attribute_event::script_owner_label;
         let owner = script_owner_label(state, frame_id);
         crate::lua_api::warnings::queue_warning_state(
@@ -812,23 +814,22 @@ pub(crate) fn warn_unknown_named_handler(
             format!("Frame {owner}: Unknown {kind} {name} in element {element}"),
         );
     }
-    Ok(())
+    Ok(None)
 }
 
-/// The binder also knows the methods of a forbidden object table.
-fn xml_method_exists(state: &mut LuaState, frame_id: u64, method: &str) -> LuaResult<bool> {
-    let binder = table_get(state, Val::Table(state.global), "__wow_bind_xml_method");
+/// A normal read of the object. The binder also knows the methods of a forbidden object table.
+fn resolve_xml_method(state: &mut LuaState, frame_id: u64, method: &str) -> LuaResult<Val> {
     let frame = frame_ref(state, frame_id)?;
+    let own = table_get(state, frame, method);
+    if matches!(own, Val::Function(_)) {
+        return Ok(own);
+    }
+    let binder = table_get(state, Val::Table(state.global), "__wow_bind_xml_method");
     let method = create_string(state, method);
-    let exists = call_function_state(state, binder, &[frame, method, Val::Bool(true)])?;
-    Ok(exists == Val::Bool(true))
+    call_function_state(state, binder, &[frame, method, Val::Bool(true)])
 }
 
-type FastInstallEntry<'a> = (
-    &'static str,
-    Option<(&'static str, &'a str)>,
-    FastScriptInstall<'a>,
-);
+type FastInstallEntry<'a> = (&'static str, FastScriptInstall<'a>);
 
 fn collect_fast_handlers(
     scripts: &crate::xml::ScriptsXml,
@@ -841,7 +842,7 @@ fn collect_fast_handlers(
         .into_iter()
         .map(|(name, script)| {
             let install = fast_script_install(name, script, intrinsic_default_scripts)?;
-            Some((name, crate::loader::helpers::named_handler(script), install))
+            Some((name, install))
         })
         .collect()
 }
@@ -900,11 +901,8 @@ fn fast_handler_ref<'a>(
     if crate::loader::helpers::script_clears_handler(script) {
         return Some(FastHandlerRef::NoOp);
     }
-    if let Some(method_name) = script.method.as_deref() {
-        return Some(FastHandlerRef::Method(method_name));
-    }
-    if let Some(function_name) = script.function.as_deref() {
-        return Some(FastHandlerRef::Function(function_name));
+    if let Some((kind, name)) = crate::loader::helpers::named_handler(script) {
+        return Some(FastHandlerRef::Named { kind, name });
     }
     if let Some(body) = script.body.as_deref() {
         return parser::parse_inline_fast_handler(handler_name, body);

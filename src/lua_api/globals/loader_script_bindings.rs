@@ -285,6 +285,8 @@ fn current_function_env_info(state: &mut LuaState) -> Option<CallerEnv> {
         })
 }
 
+/// Tells whether the object takes the script. The second result is the function that the kind and
+/// the name (arguments 3 and 4) give, or nil.
 fn accept_xml_script(state: &mut LuaState) -> LuaResult<u32> {
     let frame_id = frame_id_from_stack(state, 1)?;
     let handler_name = val_to_string(state, stack_val(state, 2))
@@ -296,16 +298,20 @@ fn accept_xml_script(state: &mut LuaState) -> LuaResult<u32> {
     )?;
     let kind = val_to_string(state, stack_val(state, 3));
     let name = val_to_string(state, stack_val(state, 4));
-    if let (true, Some(kind), Some(name)) = (accepted, kind, name) {
-        crate::lua_api::globals::create_frame::warn_unknown_named_handler(
-            state,
-            frame_id,
-            &handler_name,
-            (&kind, &name),
-        )?;
-    }
+    let handler = match (accepted, kind, name) {
+        (true, Some(kind), Some(name)) => {
+            crate::lua_api::globals::create_frame::resolve_named_handler(
+                state,
+                frame_id,
+                &handler_name,
+                (&kind, &name),
+            )?
+        }
+        _ => None,
+    };
     state.push(Val::Bool(accepted));
-    Ok(1)
+    state.push(handler.unwrap_or(Val::Nil));
+    Ok(2)
 }
 
 fn set_script_binding_from_xml(state: &mut LuaState) -> LuaResult<u32> {

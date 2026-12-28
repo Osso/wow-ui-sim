@@ -343,20 +343,20 @@ local function __wow_resolve_forbidden_xml_method(object, methodName)
   return nil, nil
 end
 
--- With `checkOnly`, tell only whether the method exists now.
-function __wow_bind_xml_method(object, methodName, checkOnly)
+-- With `install`, return nil for a method that does not exist now.
+function __wow_bind_xml_method(object, methodName, install)
   local bound = object and object[methodName]
   if type(bound) == "function" then
-    return checkOnly or bound
+    return bound
   end
 
   local forbiddenBound, forbidden = __wow_resolve_forbidden_xml_method(object, methodName)
-  if checkOnly then return forbiddenBound ~= nil end
   if forbiddenBound ~= nil then
     return function(_self, ...)
       return forbiddenBound(forbidden, ...)
     end
   end
+  if install then return nil end
 
   return function(self, ...)
     local current = self and self[methodName]

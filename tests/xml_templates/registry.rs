@@ -536,18 +536,24 @@ fn addon_method_override_stays_tainted_under_trusted_template_script() {
         "OverrideOriginTemplate",
         "Frame",
     );
-    let (override_insecure, caller_insecure): (bool, bool) = env
+    let (script_kept, override_insecure, caller_insecure): (bool, bool, bool) = env
         .eval(
             r#"local function addon()
                 local frame = CreateFrame('Frame', nil, UIParent, 'OverrideOriginTemplate')
-                frame.OnShow = function(self) self.methodSecure = issecure() end
+                frame.OnShow = function(self) self.overrideSecure = issecure() end
                 frame:Show()
-                return frame.methodSecure == false, not issecure()
+                local scriptKept = frame.methodSecure ~= nil and frame.overrideSecure == nil
+                frame:OnShow()
+                return scriptKept, frame.overrideSecure == false, not issecure()
             end
             debug.setobjecttaint(addon, 'TemplateOverrideProbe')
             return addon()"#,
         )
         .unwrap();
+    assert!(
+        script_kept,
+        "the script keeps the function of the installation"
+    );
     assert!(
         override_insecure,
         "addon method override must not become trusted"

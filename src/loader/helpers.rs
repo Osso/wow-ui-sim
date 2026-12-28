@@ -11,6 +11,8 @@ use sim_addon_source::normalize_virtual_path;
 const EVALUATE_SCRIPT_LOCAL: &str = "__wow_evaluate_xml_wrapper";
 /// Local name of the helper that tells whether an object takes a script.
 const ACCEPT_SCRIPT_LOCAL: &str = "__wow_accept_xml_script";
+/// Local name of the function that the `method` or `function` of a script gives.
+const NAMED_HANDLER_LOCAL: &str = "__wow_named_handler";
 /// Local name of the helper that installs a script in a binding slot.
 const SET_SCRIPT_BINDING_LOCAL: &str = "__wow_set_script_binding";
 /// The locals of each generated XML chunk, after the argument of the chunk. The values come from
@@ -547,7 +549,7 @@ fn chained_handler_lua(
             local __old = {target}:GetScript("{handler_name}")
             local __new = {new_handler}
             local __registry = GetGlobalEnvironment().debug.getregistry()
-            if __old then
+            if __old and __new then
                 local __chain = __registry["__wow_chain_scripts"]
                 {setter}__chain({first}, {second}))
             else
@@ -598,22 +600,14 @@ pub(crate) fn inline_argument_locals(handler_name: &str) -> &'static str {
 }
 
 /// Build the Lua expression for a script handler (without setting it).
-/// `method` wins over `function`: a redeclared handler carrying both must
-/// keep the method binding even when `function` is empty (matches the
-/// fast-path `fast_handler_ref` order).
+/// A named handler comes from the call that [`push_script_install`] writes.
 fn build_handler_expr(
     target: &str,
     handler_name: &str,
     script: &crate::xml::ScriptBodyXml,
 ) -> Option<String> {
-    if let Some(method) = &script.method {
-        return Some(format!(
-            "__wow_bind_xml_method({target}, \"{}\")",
-            escape_lua_string(method)
-        ));
-    }
-    if let Some(func) = &script.function {
-        return (!func.trim().is_empty()).then(|| func.clone());
+    if named_handler(script).is_some() {
+        return Some(NAMED_HANDLER_LOCAL.to_owned());
     }
     build_inline_handler_expr(target, handler_name, script)
 }
@@ -705,7 +699,9 @@ fn generate_checked_scripts_code(
 ) -> String {
     let mut code = String::new();
     for (handler_name, script) in &scripts.precompile {
-        if let Some(expr) = build_handler_expr(target, handler_name, script) {
+        if named_handler(script).is_none()
+            && let Some(expr) = build_inline_handler_expr(target, handler_name, script)
+        {
             code.push_str(&format!("\n        do local _ = {expr} end\n        "));
         }
     }
@@ -729,21 +725,18 @@ fn generate_checked_scripts_code(
 }
 
 /// The `method` or `function` attribute whose target the client looks up, as kind and name.
-/// The warning for a missing one is VERIFIED on Retail and Forever (clean-room answer 38).
+/// `method` wins over `function`: a redeclared handler carrying both must keep the method binding
+/// even when `function` is empty.
 pub(crate) fn named_handler(script: &crate::xml::ScriptBodyXml) -> Option<(&'static str, &str)> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return None;
+    if let Some(method) = script.method.as_deref() {
+        return Some(("method", method));
     }
-    let named = match (script.method.as_deref(), script.function.as_deref()) {
-        (Some(method), _) => ("method", method),
-        (None, Some(function)) => ("function", function),
-        (None, None) => return None,
-    };
-    (!named.1.trim().is_empty()).then_some(named)
+    let function = script.function.as_deref()?;
+    (!function.trim().is_empty()).then_some(("function", function))
 }
 
-/// A script installs only on an object that takes it. The same call warns when the named
-/// handler does not exist.
+/// A script installs only on an object that takes it. The same call looks up the named handler,
+/// and warns when it does not exist.
 fn push_script_install(
     code: &mut String,
     target: &str,
@@ -755,7 +748,7 @@ fn push_script_install(
         format!(", \"{kind}\", \"{}\"", escape_lua_string(name))
     });
     code.push_str(&format!(
-        "\n        if {ACCEPT_SCRIPT_LOCAL}({target}, \"{handler_name}\"{named}) then {install} end\n        "
+        "\n        do local __accepted, {NAMED_HANDLER_LOCAL} = {ACCEPT_SCRIPT_LOCAL}({target}, \"{handler_name}\"{named}) if __accepted then {install} end end\n        "
     ));
 }
 
