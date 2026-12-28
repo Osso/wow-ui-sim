@@ -7,6 +7,7 @@ QuestFrameDetailPanel = CreateFrame("Frame", nil, UIParent)
 QuestDetailScrollChildFrame = CreateFrame("Frame", nil, QuestFrameDetailPanel)
 QuestFrameAcceptButton = CreateFrame("Button", nil, QuestFrameDetailPanel)
 QuestInfoDescriptionText = QuestDetailScrollChildFrame:CreateFontString(nil, "ARTWORK")
+-- 28 letters: markup, UTF-8 bytes and line breaks do not count (answer 447).
 QuestInfoDescriptionText:SetText("|cffff0000" .. string.rep("Hé H\n", 7) .. "|r")
 local objectives = CreateFrame("Frame", nil, QuestDetailScrollChildFrame)
 local rewards = CreateFrame("Frame", nil, QuestDetailScrollChildFrame)
@@ -55,12 +56,12 @@ function RunMistsGradualGradientCharacterization()
     assert_pending(0)
     QuestFrameDetailPanel_OnUpdate(QuestFrameDetailPanel, 0.25)
     assert_pending(10)
-    QuestFrameDetailPanel_OnUpdate(QuestFrameDetailPanel, 0.5)
-    assert_pending(30)
+    QuestFrameDetailPanel_OnUpdate(QuestFrameDetailPanel, 0.375)
+    assert_pending(25)
     -- Select the immediate helper only on the completing tick, as in Wrath.
     SetCVar("instantQuestText", "1")
     assert(GetCVar("instantQuestText") == "1")
-    QuestFrameDetailPanel_OnUpdate(QuestFrameDetailPanel, 0.125)
+    QuestFrameDetailPanel_OnUpdate(QuestFrameDetailPanel, 0.25)
     assert_complete(35)
 end
 

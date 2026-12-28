@@ -79,6 +79,8 @@ struct CachedGlyph {
     x: i32,
     y: i32,
     scalar_position: usize,
+    /// `scalar_position` without the line breaks before it.
+    letter: i32,
     /// Edges of the glyph's advance from the left of its line, in layout units.
     left: f32,
     right: f32,
@@ -620,18 +622,21 @@ struct ScalarPositions {
     head: Vec<Vec<usize>>,
     tail: Vec<Vec<usize>>,
     tail_start: usize,
+    /// Line breaks of the text before the tail.
+    tail_breaks: usize,
 }
 
 impl ScalarPositions {
     fn new(head: &Buffer, tail: Option<&IndentedTail>) -> Self {
         let head_positions = scalar_positions_by_line(head);
-        let tail_start = tail
+        let before_tail = tail
             .and_then(|_| second_line_start(head))
-            .map_or(0, |start| scalar_count_before(head, start));
+            .map_or_else(Vec::new, |start| characters_before(head, start));
         Self {
             head: head_positions,
             tail: tail.map_or_else(Vec::new, |tail| scalar_positions_by_line(&tail.buffer)),
-            tail_start,
+            tail_start: before_tail.len(),
+            tail_breaks: before_tail.iter().filter(|&&c| c == '\n').count(),
         }
     }
 
@@ -642,10 +647,18 @@ impl ScalarPositions {
             self.head[run.line_i][byte]
         }
     }
+
+    fn breaks_before(&self, (run, _, indent): &PlacedRun<'_>) -> usize {
+        if *indent > 0.0 {
+            self.tail_breaks + run.line_i
+        } else {
+            run.line_i
+        }
+    }
 }
 
-/// Characters of the buffer's text before byte `end`.
-fn scalar_count_before(buffer: &Buffer, end: usize) -> usize {
+/// Characters of the buffer's text before byte `end`, line breaks included.
+fn characters_before(buffer: &Buffer, end: usize) -> Vec<char> {
     buffer
         .lines
         .iter()
@@ -656,10 +669,11 @@ fn scalar_count_before(buffer: &Buffer, end: usize) -> usize {
         .scan(0, |byte, character| {
             let start = *byte;
             *byte += character.len_utf8();
-            Some(start)
+            Some((start, character))
         })
-        .take_while(|&start| start < end)
-        .count()
+        .take_while(|&(start, _)| start < end)
+        .map(|(_, character)| character)
+        .collect()
 }
 
 fn cached_glyphs(
@@ -668,15 +682,18 @@ fn cached_glyphs(
     grid: PixelGrid,
 ) -> Vec<CachedGlyph> {
     let (run, ..) = placed;
+    let breaks = scalar_positions.breaks_before(placed);
     run.glyphs
         .iter()
         .map(|g| {
             let pg = grid.place_glyph(g);
+            let scalar_position = scalar_positions.get(placed, g.start);
             CachedGlyph {
                 cache_key: pg.cache_key,
                 x: pg.x,
                 y: pg.y,
-                scalar_position: scalar_positions.get(placed, g.start),
+                scalar_position,
+                letter: (scalar_position - breaks) as i32,
                 left: g.x,
                 right: g.x + g.w,
             }
@@ -767,6 +784,17 @@ fn emit_cached_glyph(
         request.glyph_tex_index,
         BlendMode::Alpha,
     );
+    if let Some(gradient) = request.alpha_gradient {
+        fade_last_quad(batch, gradient.edge_alphas(glyph.letter, color[3]));
+    }
+}
+
+fn fade_last_quad(batch: &mut QuadBatch, [left, right]: [f32; 2]) {
+    let first = batch.vertices.len() - 4;
+    let corners = [left, right, right, left];
+    for (vertex, alpha) in batch.vertices[first..].iter_mut().zip(corners) {
+        vertex.color[3] = alpha;
+    }
 }
 
 fn cached_glyph_color(request: &GlyphCacheEmitRequest<'_>, position: usize) -> [f32; 4] {
@@ -785,9 +813,6 @@ fn cached_glyph_color(request: &GlyphCacheEmitRequest<'_>, position: usize) -> [
             f32::from(b) * scale,
             color[3],
         ];
-    }
-    if let Some(gradient) = request.alpha_gradient {
-        color[3] *= gradient.alpha_at(position);
     }
     color
 }

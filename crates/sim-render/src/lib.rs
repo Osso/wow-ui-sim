@@ -20,6 +20,15 @@ pub fn strip_wow_markup(text: &str) -> String {
     wow_markup::strip_markup(text, &Default::default(), None)
 }
 
+/// Letters an alpha gradient counts: each visible character, spaces included.
+/// Markup and line breaks do not count (answer 447).
+pub fn letter_count(text: &str) -> i32 {
+    strip_wow_markup(text)
+        .chars()
+        .filter(|&character| character != '\n')
+        .count() as i32
+}
+
 /// Select English singular/plural grammar after `|` using the preceding visible number.
 /// Malformed grammar or a missing number leaves the input untouched.
 pub fn consume_plural_escape(

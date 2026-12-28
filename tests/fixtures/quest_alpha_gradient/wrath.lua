@@ -6,7 +6,7 @@ QuestInfoFrame.acceptButton = CreateFrame("Button", nil, QuestInfoFrame)
 QuestInfoFadingFrame = CreateFrame("Frame", nil, QuestInfoFrame)
 QuestInfoFadingFrame:Show()
 QuestInfoDescriptionText = QuestInfoFrame:CreateFontString(nil, "ARTWORK")
--- Seven repetitions of five scalars; markup and UTF-8 bytes are not positions.
+-- 28 letters: markup, UTF-8 bytes and line breaks do not count (answer 447).
 QuestInfoDescriptionText:SetText("|cffff0000" .. string.rep("Hé H\n", 7) .. "|r")
 
 local function assert_pending(progress)
