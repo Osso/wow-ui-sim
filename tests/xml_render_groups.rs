@@ -84,11 +84,12 @@ fn child_without_the_attributes_is_not_a_group() {
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn xml_and_lua_give_the_same_order() {
-    let env = WowLuaEnv::new().expect("environment");
     for (tag, attribute, setter) in [
         ("Flat", "flattenRenderLayers", "SetFlattensRenderLayers"),
         ("Buffer", "frameBuffer", "SetIsFrameBuffer"),
     ] {
+        // An environment loads the addon `RenderGroups` only once.
+        let env = WowLuaEnv::new().expect("environment");
         let (xml, lua) = (format!("RG{tag}Xml"), format!("RG{tag}Lua"));
         load_xml(&env, &xml_tree(&xml, &format!(r#"{attribute}="true""#)));
         lua_tree(&env, &lua, &format!("child:{setter}(true)"));
