@@ -15,7 +15,8 @@ Evidence (clean-room requests 180 and 184): VERIFIED for Retail and Mists. INFER
 - [ ] The lookup occurs once, during the call.
 - [ ] A missing name is a Lua error, `<region>:SetPoint(): Couldn't find region named '<string as written>'`, and the same with `SetAllPoints`. The anchors do not change, the parent is not a substitute, and a region that appears later is not used. That the native diagnostic is a Lua error is INFERRED.
 - [ ] `<region>` is the name of the object, or the result of `GetObjectType` for an unnamed object.
-- [ ] `SetPoint()` without arguments raises `<region>:SetPoint(): Usage: ("point" [, region or nil] [, "relativePoint"] [, offsetX, offsetY]` on every client but Wrath. INFERRED: the only source of the text is upstream Wowless, for an unnamed Frame; the label of other objects follows from the rule above. Wrath is UNKNOWN and keeps its old error.
+- [ ] `SetPoint()` without arguments raises `<region>:SetPoint(): Usage: ("point" [, region or nil] [, "relativePoint"] [, offsetX, offsetY]` on every client but Wrath. The text after the prefix is VERIFIED for Retail and Forever (clean-room answer 33), INFERRED for PTR, Mists, Era and Anniversary. The prefix `<region>:SetPoint(): ` is INFERRED from the rule above. Wrath is UNKNOWN and keeps its old error.
+- [ ] A wrong point raises `Invalid region point <name>`, a wrong relative point `Unknown region point <name>` (VERIFIED for Retail and Forever, answer 33). The simulator writes the prefix `Frame:SetPoint(): ` for every object; the native prefix is UNKNOWN.
 - [ ] `SetStartPoint` and `SetEndPoint` have the same expansion, lookup and error. Their method text has its own parentheses: `Line:SetStartPoint()(): Couldn't find region named '$parentMissing'`. The full text is INFERRED from the verified format strings. That the endpoint does not change after the error is INFERRED.
 
 ## Limits
