@@ -240,6 +240,7 @@ macro_rules! frame_defaults {
                 statusbar_interpolated_value: 0.0,
                 statusbar_interpolation_target: None,
                 statusbar_bar_id: None,
+                is_slot_texture: false,
                 statusbar_rotates_texture: false,
                 statusbar_desaturation: 0.0,
                 statusbar_fill_style: 0,

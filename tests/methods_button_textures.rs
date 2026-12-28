@@ -467,3 +467,57 @@ fn test_set_normal_texture_same_atlas_does_not_mark_render_dirty() {
         dirty_ids
     );
 }
+
+/// Clean-room answer 449, part 7B.
+#[test]
+fn another_normal_texture_object_hides_the_old_one() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local button, other = CreateFrame("Button"), CreateFrame("Button")
+        local old = button:CreateTexture()
+        local new = other:CreateTexture(nil, "OVERLAY", nil, 3)
+        button:SetNormalTexture(old)
+        assert(old:GetNumPoints() > 0, "a texture without points covers the button")
+        other:SetNormalTexture(new)
+        new:ClearAllPoints()
+        new:SetPoint("LEFT", 5, 0)
+        new:SetDrawLayer("OVERLAY", 3)
+
+        button:SetNormalTexture(new)
+        assert(button:GetNormalTexture() == new and new:GetParent() == button and new:IsShown())
+        assert(not old:IsShown() and old:GetParent() == button)
+        assert(other:GetNormalTexture() == nil, "the previous button forgets it")
+        local layer, sublevel = new:GetDrawLayer()
+        assert(layer == "ARTWORK" and sublevel == 0)
+        assert(new:GetNumPoints() == 1 and new:GetPoint(1) == "LEFT", "the points stay")
+
+        new:SetDrawLayer("OVERLAY", 3)
+        new:Hide()
+        button:SetNormalTexture(new)
+        assert(new:GetDrawLayer() == "OVERLAY" and not new:IsShown(), "the same object: no change")
+
+        local ok, message = pcall(button.SetNormalTexture, button, other)
+        assert(not ok and message:find("Usage: self:SetNormalTexture(asset)", 1, true), message)
+    "#,
+        )
+        .unwrap();
+}
+
+/// A key alone does not put a texture in the slot.
+#[test]
+fn a_child_with_the_key_of_a_slot_enters_it_through_the_setter() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local button = CreateFrame("Button")
+        button.HighlightTexture = button:CreateTexture()
+        button:SetHighlightTexture(button.HighlightTexture)
+        assert(button:GetHighlightTexture() == button.HighlightTexture)
+        assert(button.HighlightTexture:GetDrawLayer() == "HIGHLIGHT")
+    "#,
+        )
+        .unwrap();
+}

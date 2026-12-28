@@ -68,8 +68,28 @@ pub(crate) fn apply_bar_texture(
     inherits: &str,
     id: u64,
 ) -> Result<(), LoadError> {
+    for_each_slot_element(
+        env,
+        frame,
+        inherits,
+        crate::xml::FrameXml::bar_texture,
+        |_, bar| create_bar_texture(env, bar, name, id),
+    )?;
+    apply_fill_layer(env, frame, inherits, id)?;
+    apply_bar_color(env, frame, inherits, id)
+}
+
+/// Run `create` with the slot element of each template and the template, under its source, then
+/// with that of the frame.
+fn for_each_slot_element(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    declared: fn(&crate::xml::FrameXml) -> Option<&crate::xml::TextureXml>,
+    create: impl Fn(&crate::xml::FrameXml, &crate::xml::TextureXml) -> Result<(), LoadError>,
+) -> Result<(), LoadError> {
     for entry in crate::xml::get_template_chain(inherits).iter() {
-        let Some(bar) = entry.frame.bar_texture() else {
+        let Some(texture) = declared(&entry.frame) else {
             continue;
         };
         let source = env
@@ -77,15 +97,9 @@ pub(crate) fn apply_bar_texture(
                 crate::lua_api::globals::create_frame::template_source(state, entry)
             })
             .map_err(|error| LoadError::Lua(error.to_string()))?;
-        with_loader_source(env, source.as_deref(), || {
-            create_bar_texture(env, bar, name, id)
-        })?;
+        with_loader_source(env, source.as_deref(), || create(&entry.frame, texture))?;
     }
-    if let Some(bar) = frame.bar_texture() {
-        create_bar_texture(env, bar, name, id)?;
-    }
-    apply_fill_layer(env, frame, inherits, id)?;
-    apply_bar_color(env, frame, inherits, id)
+    declared(frame).map_or(Ok(()), |texture| create(frame, texture))
 }
 
 /// The fill takes the `drawLayer` of the StatusBar, not the layer of its own element.
@@ -102,15 +116,25 @@ fn apply_fill_layer(
             .rev()
             .find_map(|entry| entry.frame.draw_layer.clone())
     });
-    let Some(layer) = layer.and_then(|layer| crate::widget::DrawLayer::from_str(&layer)) else {
+    set_slot_layer(env, id, layer.as_deref(), |bar| bar.statusbar_bar_id)
+}
+
+/// Move the texture of a slot to an XML `drawLayer`; without one it keeps the layer of the setter.
+fn set_slot_layer(
+    env: &LoaderEnv<'_>,
+    id: u64,
+    layer: Option<&str>,
+    slot_texture: fn(&crate::widget::Frame) -> Option<u64>,
+) -> Result<(), LoadError> {
+    let Some(layer) = layer.and_then(crate::widget::DrawLayer::from_str) else {
         return Ok(());
     };
     env.with_state(|state| {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)
             .map_err(|error| LoadError::Lua(error.to_string()))?;
-        let fill = sim.widgets.get(id).and_then(|bar| bar.statusbar_bar_id);
-        if let Some(fill) = fill.and_then(|fill| sim.widgets.get_mut_visual(fill)) {
-            fill.draw_layer = layer;
+        let texture = sim.widgets.get(id).and_then(slot_texture);
+        if let Some(texture) = texture.and_then(|texture| sim.widgets.get_mut_visual(texture)) {
+            texture.draw_layer = layer;
             sim.invalidate_strata_buckets();
         }
         Ok(())
@@ -229,7 +253,9 @@ fn set_cooldown_minimum_and_bling(
     }
 }
 
-/// Create and apply the thumb texture declared by a Slider's `<ThumbTexture>`.
+/// Create a thumb texture for each `<ThumbTexture>` element, templates first. The last one is the
+/// thumb; the slider hides the others (clean-room answer 449, part 7C). A thumb takes the
+/// `drawLayer` of the Slider element that holds it (answer 454).
 pub(crate) fn apply_thumb_texture(
     env: &LoaderEnv<'_>,
     frame: &crate::xml::FrameXml,
@@ -237,24 +263,46 @@ pub(crate) fn apply_thumb_texture(
     inherits: &str,
     id: u64,
 ) -> Result<(), LoadError> {
-    let Some(thumb) = resolve_thumb_texture(frame, inherits) else {
-        return Ok(());
-    };
-    let resolved = crate::xml::resolve_texture_inheritance(&thumb);
-    let thumb_name = resolved_texture_name(&resolved, name, "__thumb_");
-    let parent_ref = lua_frame_ref_by_id(id);
-    let mut args = XmlLuaArgs::default();
-    let name_arg = texture_name_argument(&resolved, &thumb_name);
-    let mut code = build_thumb_texture_header(&parent_ref, &name_arg, &mut args);
-    append_texture_common_properties(&mut code, &resolved, name, &mut args);
-    append_thumb_texture_binding(&mut code, &resolved, &thumb_name, &mut args);
-    code.push_str("        end\n");
-    let declares = |frame: &crate::xml::FrameXml| frame.thumb_texture().is_some();
-    with_slot_source(env, frame, inherits, declares, || {
-        env.exec_with_args(&code, &args.values).map_err(|e| {
-            LoadError::Lua(format!("Failed to create thumb texture on {}: {}", name, e))
+    let declared = crate::xml::FrameXml::thumb_texture;
+    for_each_slot_element(env, frame, inherits, declared, |slider, thumb| {
+        create_thumb_texture(env, thumb, name, id)?;
+        set_slot_layer(env, id, slider.draw_layer.as_deref(), |slider| {
+            slider.children_keys.get("ThumbTexture").copied()
         })
     })
+}
+
+/// `SetThumbTexture` shows the texture and clears its points: `hidden` and anchors have no effect.
+fn create_thumb_texture(
+    env: &LoaderEnv<'_>,
+    thumb: &crate::xml::TextureXml,
+    name: &str,
+    id: u64,
+) -> Result<(), LoadError> {
+    let thumb = crate::xml::resolve_texture_inheritance(thumb);
+    let thumb_name = resolved_texture_name(&thumb, name, "__thumb_");
+    let mut args = XmlLuaArgs::default();
+    let create = args.bind_texture_creator(false, false);
+    let set = args.bind_special_texture_method("SetThumbTexture");
+    let mut code = format!(
+        "local parent = {}\nif parent then\n    local thumb = {create}(parent, {}, \"ARTWORK\")\n",
+        lua_frame_ref_by_id(id),
+        texture_name_argument(&thumb, &thumb_name)
+    );
+    append_texture_source_properties(&mut code, "thumb", &thumb, thumb.size.is_none());
+    append_texture_size_property(&mut code, "thumb", &thumb);
+    append_texture_tex_coords_property(&mut code, "thumb", &thumb);
+    append_texture_color_property(&mut code, "thumb", &thumb);
+    code.push_str(&format!(
+        "    {set}(parent, thumb)\n    parent.ThumbTexture = thumb\n"
+    ));
+    if let Some(parent_key) = thumb.parent_key.as_deref() {
+        let field = lua_table_field_ref("parent", parent_key);
+        code.push_str(&format!("    {field} = thumb\n"));
+    }
+    code.push_str("end\n");
+    env.exec_with_args(&code, &args.values)
+        .map_err(|e| LoadError::Lua(format!("Failed to create thumb texture on {name}: {e}")))
 }
 
 type ColorSelectSelector = fn(&crate::xml::FrameChildElement) -> Option<&crate::xml::TextureXml>;
@@ -366,20 +414,6 @@ fn build_colorselect_texture_code(
     code
 }
 
-fn resolve_thumb_texture(
-    frame: &crate::xml::FrameXml,
-    inherits: &str,
-) -> Option<crate::xml::TextureXml> {
-    if let Some(thumb) = frame.thumb_texture() {
-        return Some(thumb.clone());
-    }
-
-    crate::xml::get_template_chain(inherits)
-        .iter()
-        .rev()
-        .find_map(|entry| entry.frame.thumb_texture().cloned())
-}
-
 fn resolved_texture_name(
     texture: &crate::xml::TextureXml,
     parent_name: &str,
@@ -411,23 +445,6 @@ fn build_bar_texture_header(parent_ref: &str, name_arg: &str, args: &mut XmlLuaA
     )
 }
 
-fn build_thumb_texture_header(parent_ref: &str, name_arg: &str, args: &mut XmlLuaArgs) -> String {
-    let create = args.bind_texture_creator(false, false);
-    let get = args.bind_special_texture_method("GetThumbTexture");
-    let set = args.bind_special_texture_method("SetThumbTexture");
-    format!(
-        r#"
-        local parent = {parent_ref}
-        if parent then
-            local thumb = {get}(parent)
-            if not thumb then
-                thumb = {create}(parent, {name_arg}, "ARTWORK")
-                {set}(parent, thumb)
-            end
-        "#,
-    )
-}
-
 fn append_bar_texture_properties(code: &mut String, bar: &crate::xml::TextureXml) {
     // An unsized BarTexture fills its status bar, not the atlas's intrinsic rect.
     append_texture_source_properties(code, "bar", bar, false);
@@ -447,22 +464,6 @@ fn append_texture_common_properties(
     append_texture_color_property(code, "thumb", texture);
     if texture.hidden == Some(true) {
         code.push_str("            thumb:Hide()\n");
-    }
-}
-
-fn append_thumb_texture_binding(
-    code: &mut String,
-    texture: &crate::xml::TextureXml,
-    thumb_name: &str,
-    args: &mut XmlLuaArgs,
-) {
-    append_thumb_publication(code, texture, thumb_name, args);
-    let set = args.bind_special_texture_method("SetThumbTexture");
-    code.push_str(&format!("            {set}(parent, thumb)\n"));
-    code.push_str("            parent.ThumbTexture = thumb\n");
-    if let Some(parent_key) = texture.parent_key.as_deref() {
-        let parent_field = lua_table_field_ref("parent", parent_key);
-        code.push_str(&format!("            {parent_field} = thumb\n"));
     }
 }
 

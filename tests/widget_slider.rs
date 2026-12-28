@@ -341,22 +341,54 @@ fn set_value_updates_castbar_style_scale_and_cvar_consumer() {
 // ============================================================================
 
 #[test]
-fn bare_slider_thumb_matches_client_defaults() {
-    let lazy = wow_ui_sim::client_profile::ACTIVE.creates_slider_thumb_lazily();
-    env().exec(&format!(r#"
-        for _, slider in ipairs({{CreateFrame('Slider'), CreateFrame('Slider', 'BareThumbProbe')}}) do
-            local thumb = slider:GetThumbTexture()
-            if {lazy} then
-                assert(thumb == nil and slider.ThumbTexture == nil, 'bare slider has no thumb')
-                for _, region in ipairs({{slider:GetRegions()}}) do
-                    assert(not region:IsObjectType('Texture'), 'creation must not add a hidden thumb')
-                end
-            else
-                assert(thumb and thumb == slider.ThumbTexture)
+fn a_bare_slider_has_no_thumb() {
+    env()
+        .exec(
+            r#"
+        for _, slider in ipairs({CreateFrame("Slider"), CreateFrame("Slider", "BareThumbProbe")}) do
+            assert(slider:GetThumbTexture() == nil and slider.ThumbTexture == nil)
+            for _, region in ipairs({slider:GetRegions()}) do
+                assert(not region:IsObjectType("Texture"), "creation adds no hidden thumb")
             end
         end
-        if {lazy} then assert(BareThumbProbeThumbTexture == nil) end
-    "#)).unwrap();
+        assert(BareThumbProbeThumbTexture == nil)
+    "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room answer 449, part 7A.
+#[test]
+fn another_thumb_object_hides_the_old_one_and_loses_its_points() {
+    env()
+        .exec(
+            r#"
+        local slider, other = CreateFrame("Slider"), CreateFrame("Slider")
+        local old, new = slider:CreateTexture(), other:CreateTexture()
+        slider:SetThumbTexture(old)
+        old:SetPoint("LEFT")
+        other:SetThumbTexture(new)
+        new:SetPoint("LEFT")
+        new:Hide()
+        slider:SetThumbTexture(new)
+        assert(slider:GetThumbTexture() == new and new:GetParent() == slider)
+        assert(new:IsShown() and new:GetNumPoints() == 0)
+        assert(not old:IsShown() and old:GetParent() == slider and old:GetNumPoints() == 1)
+        assert(other:GetThumbTexture() == nil, "the previous slider forgets it")
+
+        new:SetTexture("Interface\\Buttons\\WHITE8X8")
+        local image = new:GetTexture()
+        new:SetPoint("LEFT")
+        new:Hide()
+        slider:SetThumbTexture(nil)
+        assert(slider:GetThumbTexture() == new and new:GetTexture() == image, "nil keeps the image")
+        assert(new:IsShown() and new:GetNumPoints() == 0)
+
+        local ok, message = pcall(slider.SetThumbTexture, slider, other)
+        assert(not ok and message:find("Usage: self:SetThumbTexture(asset)", 1, true), message)
+    "#,
+        )
+        .unwrap();
 }
 
 #[test]
@@ -431,15 +463,15 @@ fn thumb_setter_adopts_an_external_texture_and_preserves_the_current_object() {
             r#"
         local slider = CreateFrame('Slider')
         local owner = CreateFrame('Frame')
-        local thumb = owner:CreateTexture(nil, 'OVERLAY', nil, 4)
+        local thumb = owner:CreateTexture(nil, 'BACKGROUND', nil, 4)
         slider:SetThumbTexture(thumb)
         assert(slider:GetThumbTexture() == thumb and thumb:GetParent() == slider)
         local layer, sublevel = thumb:GetDrawLayer()
-        assert(layer == 'ARTWORK' and sublevel == 0)
-        thumb:SetDrawLayer('OVERLAY', 5)
+        assert(layer == 'OVERLAY' and sublevel == 0, 'clean-room answer 454')
+        thumb:SetDrawLayer('ARTWORK', 5)
         slider:SetThumbTexture(thumb)
         layer, sublevel = thumb:GetDrawLayer()
-        assert(layer == 'OVERLAY' and sublevel == 5, 'same object changes nothing')
+        assert(layer == 'ARTWORK' and sublevel == 5, 'same object changes nothing')
     "#,
         )
         .unwrap();
@@ -457,11 +489,11 @@ fn thumb_file_assignments_allocate_then_reset_layer_on_every_reuse() {
         local thumb = assert(slider:GetThumbTexture())
         assert(thumb:GetParent() == slider and thumb:GetTextureFilePath() == path)
         for _, asset in ipairs({12345, path}) do
-            thumb:SetDrawLayer('OVERLAY', -4)
+            thumb:SetDrawLayer('ARTWORK', -4)
             slider:SetThumbTexture(asset)
             assert(slider:GetThumbTexture() == thumb)
             local layer, sublevel = thumb:GetDrawLayer()
-            assert(layer == 'ARTWORK' and sublevel == 0)
+            assert(layer == 'OVERLAY' and sublevel == 0, 'clean-room answer 454')
             assert(thumb:GetTexture() == asset or thumb:GetTextureFilePath() == asset)
         end
     "#,

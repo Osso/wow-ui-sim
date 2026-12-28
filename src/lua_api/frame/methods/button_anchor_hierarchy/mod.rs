@@ -18,7 +18,7 @@ mod line_xml;
 mod shared;
 mod textures;
 
-pub(crate) use anchors::{set_all_points_for_xml, set_point_for_xml};
+pub(crate) use anchors::{clear_frame_anchors, set_all_points_for_xml, set_point_for_xml};
 pub use buttons::refresh_button_font;
 pub(crate) use buttons::{click_from_key_binding, find_bound_button};
 pub(crate) use hierarchy::{
@@ -27,6 +27,7 @@ pub(crate) use hierarchy::{
 };
 pub(crate) use line_xml::finish_line_end_for_xml;
 pub(crate) use shared::{name_slot_region, publish_region_for_xml, region_label};
+pub(crate) use textures::create_button_slot_texture;
 
 pub(crate) use animations::{
     CONTROL_POINT_METHODS, advance_animation_groups, advance_animation_groups_state,

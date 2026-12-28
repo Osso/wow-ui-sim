@@ -64,6 +64,7 @@ fn detach_from_old_parent(widgets: &mut WidgetRegistry, child_id: u64, old_paren
     }
     if let Some(child) = widgets.get_mut_visual(child_id) {
         child.parent_key = None;
+        child.is_slot_texture = false;
     }
 }
 

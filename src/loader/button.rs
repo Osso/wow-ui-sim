@@ -4,7 +4,7 @@ use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
 use super::helpers::{escape_lua_string, get_size_values, lua_global_ref};
-use super::stack_taint::{SlotSource, slot_source, with_optional_source, with_slot_source};
+use super::stack_taint::with_slot_source;
 use super::xml_lua_args::XmlLuaArgs;
 use super::xml_texture::{wrap_mode_arguments, wrap_mode_suffix};
 
@@ -190,53 +190,38 @@ fn generate_texture_presentation(slot: &ButtonTextureSlot<'_>) -> String {
     format!("do local t = {get}({button}) if t then {commands} end end\n")
 }
 
-/// Apply button textures (NormalTexture, PushedTexture, etc.) from a FrameXml to a button.
-///
-/// First ensures texture children exist for ALL XML texture slots (atlas, file, or empty),
-/// then generates Lua code to set atlas/file on them. This ordering is critical: Lua code
-/// calls `Get*Texture()` which returns nil if the child doesn't exist yet.
-pub fn apply_button_textures_with_ref(
+/// Make a texture object for each state texture element of the button (clean-room answer 449,
+/// part 7C). An earlier object in the same slot is hidden.
+pub(crate) fn create_button_textures(
+    env: &LoaderEnv<'_>,
+    frame_xml: &crate::xml::FrameXml,
+    button_id: u64,
+) {
+    use crate::lua_api::frame::methods::button_anchor_hierarchy::create_button_slot_texture;
+    let mut sim = env.state().borrow_mut();
+    for (_, slot, declared) in BUTTON_TEXTURE_SLOT_DEFS {
+        if declared(frame_xml).is_some() {
+            create_button_slot_texture(&mut sim, button_id, slot);
+        }
+    }
+}
+
+/// Apply the state texture elements of one frame or template node to the objects that
+/// [`create_button_textures`] or the template chain made for them.
+pub(crate) fn apply_button_textures_with_ref(
     env: &LoaderEnv<'_>,
     frame_xml: &crate::xml::FrameXml,
     button_name: &str,
     button_id: u64,
-    inherits: &str,
 ) -> Result<(), LoadError> {
-    let texture_slots = button_texture_slots(frame_xml, inherits);
-
-    // Create texture children for ALL slots BEFORE running Lua code.
-    // The Lua atlas path calls Get*Texture() which needs the child to exist.
-    ensure_button_texture_children(env, &texture_slots, button_id);
-    let reference = format!("__frame_{button_id}");
-    for (source, slots) in group_slots_by_source(env, frame_xml, inherits, &texture_slots)? {
-        with_optional_source(env, &source, || {
-            apply_button_texture_lua(env, &slots, &reference, button_name)
-        })?;
-    }
-    Ok(())
-}
-
-type SlotGroup<'a> = (SlotSource, Vec<(&'static str, &'a crate::xml::TextureXml)>);
-
-/// Join neighbouring slots with one source, so that each group is one chunk.
-fn group_slots_by_source<'a>(
-    env: &LoaderEnv<'_>,
-    frame_xml: &crate::xml::FrameXml,
-    inherits: &str,
-    slots: &'a [(&'static str, &'static str, Option<crate::xml::TextureXml>); 6],
-) -> Result<Vec<SlotGroup<'a>>, LoadError> {
-    let mut groups: Vec<SlotGroup<'a>> = Vec::new();
-    for ((method, _, texture), (_, _, declared)) in slots.iter().zip(BUTTON_TEXTURE_SLOT_DEFS) {
-        let Some(texture) = texture else {
-            continue;
-        };
-        let source = slot_source(env, frame_xml, inherits, |frame| declared(frame).is_some())?;
-        match groups.last_mut() {
-            Some((last, group)) if *last == source => group.push((*method, texture)),
-            _ => groups.push((source, vec![(*method, texture)])),
-        }
-    }
-    Ok(groups)
+    let textures: Vec<_> = BUTTON_TEXTURE_SLOT_DEFS
+        .iter()
+        .filter_map(|(method, _, declared)| {
+            let texture = crate::xml::resolve_texture_inheritance(declared(frame_xml)?);
+            Some((*method, texture))
+        })
+        .collect();
+    apply_button_texture_lua(env, &textures, &format!("__frame_{button_id}"), button_name)
 }
 
 type SlotAccessor = fn(&crate::xml::FrameXml) -> Option<&crate::xml::TextureXml>;
@@ -274,38 +259,9 @@ const BUTTON_TEXTURE_SLOT_DEFS: [(&str, &str, SlotAccessor); 6] = [
     ),
 ];
 
-fn button_texture_slots(
-    frame_xml: &crate::xml::FrameXml,
-    inherits: &str,
-) -> [(&'static str, &'static str, Option<crate::xml::TextureXml>); 6] {
-    BUTTON_TEXTURE_SLOT_DEFS.map(|(method, parent_key, accessor)| {
-        (
-            method,
-            parent_key,
-            resolve_button_texture_slot(frame_xml, inherits, accessor),
-        )
-    })
-}
-
-fn resolve_button_texture_slot(
-    frame_xml: &crate::xml::FrameXml,
-    inherits: &str,
-    slot: fn(&crate::xml::FrameXml) -> Option<&crate::xml::TextureXml>,
-) -> Option<crate::xml::TextureXml> {
-    if let Some(texture) = slot(frame_xml) {
-        return Some(crate::xml::resolve_texture_inheritance(texture));
-    }
-
-    crate::xml::get_template_chain(inherits)
-        .iter()
-        .rev()
-        .find_map(|entry| slot(&entry.frame).cloned())
-        .map(|texture| crate::xml::resolve_texture_inheritance(&texture))
-}
-
 fn apply_button_texture_lua(
     env: &LoaderEnv<'_>,
-    slots: &[(&'static str, &crate::xml::TextureXml)],
+    slots: &[(&'static str, crate::xml::TextureXml)],
     button_ref_name: &str,
     button_name: &str,
 ) -> Result<(), LoadError> {
@@ -325,24 +281,6 @@ fn apply_button_texture_lua(
             button_name, e
         ))
     })
-}
-
-/// Ensure texture children exist for all button XML texture slots.
-/// Creates empty texture children for any slot that has an XML element,
-/// regardless of whether it has atlas/file attributes.
-fn ensure_button_texture_children(
-    env: &LoaderEnv<'_>,
-    slots: &[(&'static str, &'static str, Option<crate::xml::TextureXml>); 6],
-    button_id: u64,
-) {
-    use crate::lua_api::frame::methods::methods_helpers::get_or_create_button_texture;
-    for (_, parent_key, tex_opt) in slots {
-        if tex_opt.is_none() {
-            continue;
-        }
-        let mut state = env.state().borrow_mut();
-        get_or_create_button_texture(&mut state, button_id, parent_key);
-    }
 }
 
 /// Resolve the text key for a button: frame attribute takes priority, then inherited templates.

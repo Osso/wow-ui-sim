@@ -87,10 +87,8 @@ fn apply_loader_frame_button_parts(
     };
     use crate::loader::own_text::apply_own_text_with_ref;
     let reference = &format!("__frame_{frame_id}");
-    crate::loader::button::apply_button_textures_with_ref(
-        loader_env, frame, frame_name, frame_id, inherits,
-    )
-    .map_err(|error| rilua::runtime_error(error.to_string()))?;
+    crate::loader::button::apply_button_textures_with_ref(loader_env, frame, frame_name, frame_id)
+        .map_err(|error| rilua::runtime_error(error.to_string()))?;
     // A chain made its ButtonText with its entries; only an own child is new.
     create_button_text_with_ref(loader_env, frame, frame_name, reference, "")
         .map_err(|error| rilua::runtime_error(error.to_string()))?;

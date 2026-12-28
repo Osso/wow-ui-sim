@@ -4,13 +4,14 @@ use super::shared::{opt_f32, rgba_from_stack, val_to_bool, val_to_f64};
 use super::texture::resolve_texture_value;
 use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::button_anchor_hierarchy::apply_parent_change;
+use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
 use crate::lua_api::frame::methods::secret_origin::{require_readable, require_timing_readable};
 use crate::lua_api::globals::lua_duration_object::{
     duration_has_secret_values, is_duration_object,
 };
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
-    get_or_create_frame_fields, table_get_static, table_set_static, val_to_string,
+    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, get_or_create_frame_fields,
+    table_get_static, table_set_static, val_to_string,
 };
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn};
 use crate::widget::statusbar_fill::{FILL_REVERSE, FILL_STANDARD};
@@ -212,12 +213,12 @@ pub(super) fn set_color_fill(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let asset = stack_val(state, 2);
-    let is_set = if let Some(texture) = texture_argument(state, asset)? {
+    let usage = "local success = self:SetStatusBarTexture(asset)";
+    let is_set = if let Some(texture) = texture_object_argument(state, usage)? {
         replace_fill(&mut *borrow_state_mut(state)?, id, texture);
         true
     } else {
-        let image = fill_image(state, asset)?;
+        let image = fill_image(state, stack_val(state, 2));
         let is_set = matches!(&image, Some((Some(_), _)));
         set_fill_image(&mut *borrow_state_mut(state)?, id, image);
         is_set
@@ -227,31 +228,13 @@ pub(super) fn set_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn usage_error() -> rilua::LuaError {
-    rilua::runtime_error("Usage: local success = self:SetStatusBarTexture(asset)")
-}
-
-/// The texture object in `asset`, or None for a value that is no object.
-fn texture_argument(state: &mut LuaState, asset: Val) -> LuaResult<Option<u64>> {
-    let Some(object) = extract_frame_id(state, asset) else {
-        return Ok(None);
-    };
-    let is_texture = borrow_state(state)?
-        .widgets
-        .get(object)
-        .is_some_and(|region| region.widget_type == WidgetType::Texture);
-    is_texture.then_some(Some(object)).ok_or_else(usage_error)
-}
-
 /// The image that `asset` names. nil and "" name none; file ID 0 is an empty image.
-fn fill_image(state: &LuaState, asset: Val) -> LuaResult<Option<FillImage>> {
+fn fill_image(state: &LuaState, asset: Val) -> Option<FillImage> {
     match asset {
-        Val::Nil if state.top - state.base >= 2 => Ok(None),
-        Val::Num(_) => Ok(resolve_texture_value(state, asset)),
-        Val::Str(_) => Ok(val_to_string(state, asset)
+        Val::Num(_) => resolve_texture_value(state, asset),
+        _ => val_to_string(state, asset)
             .filter(|path| !path.is_empty())
-            .map(|path| (Some(path), None))),
-        _ => Err(usage_error()),
+            .map(|path| (Some(path), None)),
     }
 }
 

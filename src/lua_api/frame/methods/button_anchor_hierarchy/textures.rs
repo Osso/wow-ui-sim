@@ -1,10 +1,13 @@
 //! Button texture setter/getter methods, atlas setters, and clear methods.
 
+use crate::lua_api::SimState;
+use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
-    sync_child_to_rilua, val_to_string,
+    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, sync_child_to_rilua,
+    val_to_string,
 };
 use crate::lua_bridge::stack_val;
+use crate::widget::DrawLayer;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -120,12 +123,15 @@ pub(super) fn apply_texture_path_to_button(
     texture_val: Val,
     set_button_field: fn(&mut crate::widget::Frame, Option<String>, Option<(f32, f32, f32, f32)>),
 ) -> LuaResult<()> {
-    if let Some(tex_id) = extract_frame_id(state, texture_val) {
+    let usage = format!("self:Set{parent_key}(asset)");
+    if let Some(tex_id) = texture_object_argument(state, &usage)? {
         return apply_texture_userdata(state, button_id, parent_key, tex_id);
     }
     apply_texture_path(state, button_id, parent_key, texture_val, set_button_field)
 }
 
+/// Another texture object takes the slot; the old one stays a hidden child (clean-room answer
+/// 449, part 7B; the slots other than NormalTexture are INFERRED).
 fn apply_texture_userdata(
     state: &mut LuaState,
     button_id: u64,
@@ -133,17 +139,75 @@ fn apply_texture_userdata(
     tex_id: u64,
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    // The current highlight texture keeps its shown flag: `Hide()` stays.
-    let keeps_shown_flag = parent_key == "HighlightTexture"
-        && button_slot_child(&sim, button_id, parent_key) == Some(tex_id);
-    attach_button_texture_widget(&mut sim.widgets, button_id, parent_key, tex_id);
-    if !keeps_shown_flag {
-        let should_show = button_texture_should_show(&sim, button_id, parent_key);
-        sim.widgets.set_visible(tex_id, should_show);
+    let present = slot_texture(&sim, button_id, parent_key);
+    if present == Some(tex_id) {
+        return Ok(());
     }
+    let old_was_shown = present
+        .and_then(|old| sim.widgets.get(old))
+        .is_some_and(|old| old.visible);
+    if let Some(old) = present {
+        retire_slot_texture(&mut sim, old);
+    }
+    if sim.widgets.get(tex_id).and_then(|tex| tex.parent_id) != Some(button_id) {
+        clear_slot_of(&mut sim, tex_id);
+    }
+    attach_button_texture_widget(&mut sim.widgets, button_id, parent_key, tex_id);
+    let should_show = old_was_shown || button_texture_should_show(&sim, button_id, parent_key);
+    sim.widgets.set_visible(tex_id, should_show);
     drop(sim);
     let _ = sync_child_to_rilua(state, button_id, parent_key, tex_id);
     Ok(())
+}
+
+/// Make the texture object of one XML slot element. It replaces the object of an earlier element
+/// and takes its place in the draw order (simulator choice).
+pub(crate) fn create_button_slot_texture(sim: &mut SimState, button_id: u64, key: &str) -> u64 {
+    let replaced = slot_texture(sim, button_id, key);
+    let texture_id =
+        super::super::methods_helpers::create_button_texture_child(sim, button_id, key);
+    if let Some(old) = replaced {
+        let order = sim.widgets.get(old).map(|old| old.region_order);
+        retire_slot_texture(sim, old);
+        if let (Some(order), Some(texture)) = (order, sim.widgets.get_mut(texture_id)) {
+            texture.region_order = order;
+        }
+    }
+    texture_id
+}
+
+/// The texture object in a slot, not a child that only has the key of the slot.
+fn slot_texture(sim: &SimState, button_id: u64, parent_key: &str) -> Option<u64> {
+    button_slot_child(sim, button_id, parent_key).filter(|&child| {
+        sim.widgets
+            .get(child)
+            .is_some_and(|texture| texture.is_slot_texture)
+    })
+}
+
+/// Hide the texture and empty its slot. It stays a child of the button.
+fn retire_slot_texture(sim: &mut SimState, tex_id: u64) {
+    sim.widgets.set_visible(tex_id, false);
+    clear_slot_of(sim, tex_id);
+}
+
+/// The button that has the texture in a slot forgets it.
+fn clear_slot_of(sim: &mut SimState, tex_id: u64) {
+    let Some(texture) = sim.widgets.get_mut(tex_id) else {
+        return;
+    };
+    if !std::mem::take(&mut texture.is_slot_texture) {
+        return;
+    }
+    let slot = texture.parent_id.zip(texture.parent_key.take());
+    if let Some((button_id, key)) = slot
+        && let Some(button) = sim.widgets.get_mut_visual(button_id)
+    {
+        clear_button_field(button, &key);
+        if button.children_keys.get(&key) == Some(&tex_id) {
+            button.children_keys.remove(&key);
+        }
+    }
 }
 
 fn attach_button_texture_widget(
@@ -164,6 +228,9 @@ fn attach_button_texture_widget(
             super::super::methods_helpers::set_all_points_anchors_pub(tex, button_id);
         }
         tex.parent_key = Some(parent_key.to_string());
+        tex.is_slot_texture = true;
+        tex.draw_layer = DrawLayer::Artwork;
+        tex.draw_sub_layer = 0;
     }
     if let Some(btn) = widgets.get_mut_visual(button_id) {
         btn.children_keys.insert(parent_key.to_string(), tex_id);
@@ -177,7 +244,7 @@ fn apply_highlight_texture_defaults(widgets: &mut crate::widget::WidgetRegistry,
     let Some(tex) = widgets.get_mut_visual(tex_id) else {
         return;
     };
-    tex.draw_layer = crate::widget::DrawLayer::Highlight;
+    tex.draw_layer = DrawLayer::Highlight;
     tex.alpha_mode = Some("ADD".to_string());
     tex.blend_mode = crate::render::BlendMode::Additive;
 }
@@ -542,6 +609,14 @@ fn clear_button_field(button: &mut crate::widget::Frame, parent_key: &str) {
         "DisabledTexture" => {
             button.disabled_texture = None;
             button.disabled_tex_coords = None;
+        }
+        "CheckedTexture" => {
+            button.checked_texture = None;
+            button.checked_tex_coords = None;
+        }
+        "DisabledCheckedTexture" => {
+            button.disabled_checked_texture = None;
+            button.disabled_checked_tex_coords = None;
         }
         _ => {}
     }

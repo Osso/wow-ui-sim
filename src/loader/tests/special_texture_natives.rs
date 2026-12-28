@@ -268,3 +268,67 @@ fn a_child_on_load_changes_inherited_parts_for_good() {
         )
         .unwrap();
 }
+
+/// Clean-room answer 449, part 7C.
+#[test]
+fn each_thumb_and_state_texture_element_makes_its_own_texture() {
+    let t = load_test_xml(
+        "test-two-slot-textures",
+        r#"<Ui>
+        <Slider name="TwoThumbTemplate" virtual="true" drawLayer="BORDER">
+            <ThumbTexture parentKey="First" file="Interface\Buttons\WHITE8X8"/>
+        </Slider>
+        <Button name="TwoNormalTemplate" virtual="true">
+            <NormalTexture parentKey="First" file="Interface\Buttons\WHITE8X8"/>
+        </Button>
+        <Slider name="TwoThumbs" parent="UIParent" inherits="TwoThumbTemplate">
+            <ThumbTexture drawLayer="ARTWORK" file="Interface\Buttons\UI-Panel-Button-Up">
+                <Anchors><Anchor point="LEFT"/></Anchors>
+            </ThumbTexture>
+        </Slider>
+        <Button name="TwoNormals" parent="UIParent" inherits="TwoNormalTemplate">
+            <NormalTexture file="Interface\Buttons\UI-Panel-Button-Up">
+                <Anchors><Anchor point="LEFT"/></Anchors>
+            </NormalTexture>
+        </Button>
+        <Frame name="SlotHolderTemplate" virtual="true"><Frames>
+            <Button parentKey="Inner" inherits="TwoNormalTemplate">
+                <NormalTexture file="Interface\Buttons\UI-Panel-Button-Up"/>
+            </Button>
+        </Frames></Frame>
+        <Script>
+            CreateFrame("Slider", "OneThumb", UIParent, "TwoThumbTemplate")
+            CreateFrame("Button", "OneNormal", UIParent, "TwoNormalTemplate")
+            TwoInner = CreateFrame("Frame", nil, UIParent, "SlotHolderTemplate").Inner
+        </Script>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+        local function textures(frame)
+            local count = 0
+            for _, region in ipairs({frame:GetRegions()}) do
+                count = count + (region:IsObjectType("Texture") and 1 or 0)
+            end
+            return count
+        end
+        for frame, slot in pairs({[TwoThumbs] = "Thumb", [TwoNormals] = "Normal", [TwoInner] = "Normal"}) do
+            local texture = frame["Get" .. slot .. "Texture"](frame)
+            assert(textures(frame) == 2, "two elements make two textures")
+            assert(frame.First ~= texture and texture:IsShown())
+            assert(not frame.First:IsShown() and frame.First:GetParent() == frame)
+            assert(texture:GetTexture() ~= frame.First:GetTexture(), "each has its own image")
+        end
+        for frame, slot in pairs({[OneThumb] = "Thumb", [OneNormal] = "Normal"}) do
+            assert(textures(frame) == 1 and frame.First:IsShown())
+            assert(frame["Get" .. slot .. "Texture"](frame) == frame.First)
+        end
+        assert(TwoThumbs:GetThumbTexture():GetNumPoints() == 0, "the slider places the thumb")
+        assert(OneThumb.First:GetDrawLayer() == "BORDER", "layer of the slider element")
+        assert(TwoThumbs:GetThumbTexture():GetDrawLayer() == "OVERLAY", "its element names no layer")
+        assert(TwoNormals:GetNormalTexture():GetPoint(1) == "LEFT", "the element keeps its points")
+    "#,
+        )
+        .unwrap();
+}

@@ -153,9 +153,6 @@ fn install_default_children(
     for key in ["Low", "High", "Text"] {
         register_named_child(state, frame_id, key, WidgetType::FontString, true)?;
     }
-    if !crate::client_profile::ACTIVE.creates_slider_thumb_lazily() {
-        register_named_child(state, frame_id, "ThumbTexture", WidgetType::Texture, true)?;
-    }
     Ok(())
 }
 

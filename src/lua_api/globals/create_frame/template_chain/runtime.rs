@@ -521,6 +521,23 @@ pub(super) fn ensure_runtime_button_texture_slots(
     publish_runtime_button_texture_slots(state, frame_id, name, slots)
 }
 
+/// Apply the state texture elements of one template node to the slots made for it.
+pub(super) fn apply_template_button_textures(
+    state: &mut LuaState,
+    frame_id: u64,
+    name_parent: &str,
+    node: &crate::xml::FrameXml,
+) -> LuaResult<()> {
+    if !is_runtime_button(state, frame_id)? {
+        return Ok(());
+    }
+    let frame_name = super::frame_lookup_name(state, frame_id);
+    let name = super::runtime_loader_effects::region_name_parent(&frame_name, name_parent);
+    let loader_env = LoaderEnv::from_parts_active(borrow_lua(state)?, state_handle(state)?, state);
+    crate::loader::button::apply_button_textures_with_ref(&loader_env, node, name, frame_id)
+        .map_err(|error| rilua::runtime_error(error.to_string()))
+}
+
 fn is_runtime_button(state: &LuaState, frame_id: u64) -> LuaResult<bool> {
     let sim = borrow_state(state)?;
     let is_button = sim
@@ -554,7 +571,7 @@ fn create_runtime_button_texture_slots<'a>(
     for (key, texture) in runtime_button_texture_slots(frame) {
         if let Some(texture) = texture {
             let texture_id =
-                crate::lua_api::frame::methods::methods_helpers::get_or_create_button_texture(
+                crate::lua_api::frame::methods::button_anchor_hierarchy::create_button_slot_texture(
                     &mut sim, frame_id, key,
                 );
             if let Some(region) = sim.widgets.get_mut_visual(texture_id) {

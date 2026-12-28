@@ -180,7 +180,7 @@ fn apply_runtime_template_chain_impl(
     let name_parent = anchor_name_parent(state, frame_id, overrides)?;
     let names = (&*frame_name, &*name_parent);
     apply_template_nodes(state, &state_rc, frame_id, names, &chain)?;
-    // Button textures, animations and bar textures follow all entries, and
+    // Animations, bar and thumb textures follow all entries, and
     // the key repair needs the regions of every entry.
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     apply_options_hidden(state, frame_id, overrides)?;
@@ -264,33 +264,36 @@ fn apply_template_nodes(
             name_parent,
             anchor_node == Some(index),
         )?;
-        // Taken before the regions: a slot draws below the regions of its own
-        // entry and above those of earlier entries.
-        let slot_order = crate::widget::next_region_order();
         let source = template_source(state, entry)?;
-        with_source(state, source.as_deref(), |state| {
-            let layer_source = Some(source.as_deref());
-            create_template_node(
-                state,
-                state_rc,
-                frame_id,
-                frame_name,
-                &entry.frame,
-                layer_source,
-            )?;
-            runtime::ensure_runtime_button_texture_slots(
-                state,
-                frame_id,
-                frame_name,
-                &entry.frame,
-                slot_order,
-            )
+        let source = source.as_deref();
+        with_source(state, source, |state| {
+            create_entry_regions(state, state_rc, frame_id, frame_name, &entry.frame, source)
         })?;
         if text_entry == Some(index) {
             runtime::create_chain_button_text(state, frame_id, frame_name, chain)?;
         }
+        // After the ButtonText: the textures of its entry can anchor to it.
+        with_source(state, source, |state| {
+            runtime::apply_template_button_textures(state, frame_id, frame_name, &entry.frame)
+        })?;
     }
     Ok(())
+}
+
+/// Create the regions, child frames and button texture slots of one template entry.
+fn create_entry_regions(
+    state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    frame_name: &str,
+    node: &crate::xml::FrameXml,
+    source: Option<&str>,
+) -> LuaResult<()> {
+    // Taken before the regions: a slot draws below the regions of its own
+    // entry and above those of earlier entries.
+    let slot_order = crate::widget::next_region_order();
+    create_template_node(state, state_rc, frame_id, frame_name, node, Some(source))?;
+    runtime::ensure_runtime_button_texture_slots(state, frame_id, frame_name, node, slot_order)
 }
 
 fn create_template_node(

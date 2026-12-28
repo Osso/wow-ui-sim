@@ -471,6 +471,9 @@ pub struct FrameCold {
     pub statusbar_interpolation_target: Option<f64>,
     /// StatusBar bar texture child ID (set by SetStatusBarTexture).
     pub statusbar_bar_id: Option<u64>,
+    /// This texture is the state texture of its button or the thumb of its slider, not only a
+    /// child with the key of that slot.
+    pub is_slot_texture: bool,
     /// Whether the bar texture is rotated by a quarter turn.
     pub statusbar_rotates_texture: bool,
     /// StatusBar desaturation amount in the normalized 0..1 range.

@@ -6,6 +6,7 @@ use std::time::Instant;
 use crate::loader::LoadTiming;
 use crate::loader::button::{
     apply_button_fonts_with_ref, apply_button_text_with_ref, apply_button_textures_with_ref,
+    create_button_textures,
 };
 use crate::loader::error::LoadError;
 use crate::loader::xml_frame_extras::{
@@ -96,7 +97,8 @@ fn apply_frame_button_extras(
     // texture/text extras. The XML finalize pass should only apply the frame's
     // direct extras: a second pass makes inherited regions twice, and resets
     // what the OnLoad of a child changed on them.
-    apply_button_textures_with_ref(env, frame, name, frame_id, "")?;
+    create_button_textures(env, frame, frame_id);
+    apply_button_textures_with_ref(env, frame, name, frame_id)?;
     apply_button_text_with_ref(env, frame, name, &frame_ref_name)?;
     apply_button_fonts_with_ref(env, frame, name, &frame_ref_name, "")?;
     crate::loader::own_text::apply_own_text_with_ref(env, frame, name, &frame_ref_name, "")?;
