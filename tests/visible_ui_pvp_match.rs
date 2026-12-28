@@ -92,11 +92,24 @@ fn original_match_results_display_supplied_rewards() {
     }
 }
 
+/// Stormwind City and a second map. The map table of Forever has no map 84 or 85, and the stock
+/// vehicle provider adds no pin for a map without map info.
+const BATTLE_MAP: i32 = if cfg!(feature = "client-wowforever") {
+    1453
+} else {
+    84
+};
+const OTHER_MAP: i32 = if cfg!(feature = "client-wowforever") {
+    1429
+} else {
+    85
+};
+
 fn seed_map_observations(env: &WowLuaEnv, x: f64, flag_texture: i64, name: &str) {
     let mut sim = env.state().borrow_mut();
     sim.is_active_battlefield = true;
     sim.battlefield_vehicles.insert(
-        84,
+        BATTLE_MAP,
         vec![BattlefieldVehicle {
             x,
             y: 0.75,
@@ -113,7 +126,7 @@ fn seed_map_observations(env: &WowLuaEnv, x: f64, flag_texture: i64, name: &str)
     );
     sim.pvp_match_observations.flags = vec![BattlefieldFlag {
         texture: flag_texture,
-        positions: [(84, (x, 0.25))].into(),
+        positions: [(BATTLE_MAP, (x, 0.25))].into(),
     }];
 }
 
@@ -127,22 +140,26 @@ fn original_world_map_projects_supplied_battlefield_vehicles_and_flags() {
         seed_map_observations(&env, x, tex, name);
         env.exec(&format!(r#"
             local map = WorldMapFrame
-            assert(debug.getinfo(VehicleDataProviderMixin.RefreshAllData, 'S').source:find('VehicleDataProvider.lua', 1, true))
-            map.mapID = 84
+            assert(debug.getinfo(VehicleDataProviderMixin.RefreshAllData, 'S').source:find('VehicleDataProvider.lua', 1, true), 'stock provider')
+            map.mapID = {BATTLE_MAP}
+            assert(C_Map.GetMapInfo(map.mapID), 'map info')
             for provider in pairs(map.dataProviders) do
                 if provider.RefreshAllData == VehicleDataProviderMixin.RefreshAllData or provider.RefreshAllData == BattlefieldFlagDataProviderMixin.RefreshAllData then provider:RefreshAllData() end
             end
             local vehicle = map:EnumeratePinsByTemplate('VehiclePinTemplate')()
-            assert(vehicle and vehicle.name == '{name}' and vehicle:GetVehicleIndex() == 1)
+            assert(vehicle, 'vehicle pin')
+            assert(vehicle.name == '{name}' and vehicle:GetVehicleIndex() == 1, 'vehicle identity')
             local vx, vy = vehicle:GetPosition()
-            assert(vx == {x} and vy == 0.75 and vehicle:GetWidth() == 37)
+            assert(vx == {x} and vy == 0.75, 'vehicle position')
+            assert(vehicle:GetWidth() == 37, 'vehicle width')
             local flag = map:EnumeratePinsByTemplate('BattlefieldFlagPinTemplate')()
-            assert(flag and flag:GetAlpha() == 1 and flag.Texture:GetTexture() == {tex})
+            assert(flag, 'flag pin')
+            assert(flag:GetAlpha() == 1 and flag.Texture:GetTexture() == {tex}, 'flag look')
             local fx, fy = flag:GetPosition()
-            assert(fx == {x} and fy == 0.25)
-            map.mapID = 85
+            assert(fx == {x} and fy == 0.25, 'flag position')
+            map.mapID = {OTHER_MAP}
             flag:Refresh()
-            assert(flag:GetAlpha() == 0)
+            assert(flag:GetAlpha() == 0, 'flag hidden on the other map')
         "#)).unwrap();
     }
 }
