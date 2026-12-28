@@ -998,7 +998,6 @@ const PATCH_12_1_CVARS: &[(&str, &str)] = &[
     ("taintLogObjectSecrets", "0"),
     // INFERRED simulator defaults (off); the 12.1.0 page names these CVars only.
     ("tooltipShowAuraSpellIDs", "0"),
-    ("userFontScaleGlue", "1.0"),
 ];
 
 /// Whether one of the clients has a built-in CVar with this lower-case name.

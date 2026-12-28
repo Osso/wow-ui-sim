@@ -111,7 +111,7 @@ fn profile_cvar_defaults_match_confirmed_registrations() {
     let expected = match ACTIVE {
         ClientProfile::Retail => RETAIL_DEFAULTS,
         ClientProfile::WowForever => FOREVER_DEFAULTS,
-        ClientProfile::Ptr => &[("userFontScaleGlue", "1.0")],
+        ClientProfile::Ptr => &[("userFontScaleGlue", "1.390000")],
         _ => unreachable!(),
     };
     for (name, default) in expected {
