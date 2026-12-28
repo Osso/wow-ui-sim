@@ -70,6 +70,12 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 - [ ] The last range is the right text of the costs. The first of two ranges is the right text of a
   row above it with an empty left side. Without a cost each range is a left text. The ranges that a
   host supplies have the same places.
+- [ ] Retail, PTR and Forever: the entry of the costs and the range is always in `lines` of the data, after the
+  name, with `""` for each text that is absent: also for a passive spell and for a button without details. Its
+  type is 0, both colors are the highlight color and it does not wrap (VERIFIED on Retail and Forever, INFERRED
+  on PTR, clean room answer 400). The other clients have only entries with a text.
+- [ ] An entry without a text has no row: `NumLines()` does not count it
+  ([row rule](tooltip-layout-timing.md)). VERIFIED (answer 400).
 - [ ] A spell for the next swing and a spell with bit 30 of attribute group 3 have no range text.
 
 ### Buttons
@@ -102,6 +108,7 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 - `src/c_api/spell_tooltip_cost_tests.rs`: both public getters, positive and
   negative gate controls for a host text and a table cost, the empty host text, the
   Forever classes without combo points, the costs with their own name, and the percentage of the health.
+- `tests/tooltip_spell_r81.rs`: the entry without texts, and that it has no row.
 - `tests/spell_cost_range_rows.rs`: the costs, the ranges, the CVar and `GetSpellPowerCost`.
 - `tests/tooltip_spell_cooldown_lines.rs`: the rows before and after the cast row.
 - `tools/test_gen_spell_ranges.py`, `tools/test_gen_spell_recovery.py`: the tables.
@@ -131,6 +138,8 @@ client tables. The points without a tick have no run yet.
 - [ ] Plural forms stay raw: `1 |4Rune:Runes;` and `1 to 5 Combo |4Point:Points;`.
 - [ ] Wrath `GameTooltip:SetSpell` (`wrath_spell_lines`) has no `Uses 100% mana` row; the tooltip by spell
   ID has it. UNKNOWN: what the Wrath client shows.
+- [ ] The compact stance tooltip has only the name in its data, without the empty entry. Answer 400 speaks only of the
+  spell tooltip.
 - [ ] WM98 is native local control-flow evidence, not observed client Lua output.
 
 ## Out of scope

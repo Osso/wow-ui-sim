@@ -9,7 +9,9 @@ use super::builders::{
 use super::cooldown_text::cooldown_text;
 use super::spell_cast_row::push_cast_row;
 use super::spell_cooldown_lines::{push_cooldown_rows, push_last_row};
-use super::spell_cost_range::{cost_range_rows, push_use_all_row};
+use super::spell_cost_range::{
+    CostRangeRow, cost_range_rows, push_use_all_row, rows_without_texts,
+};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::lua_api::game_data;
 use crate::lua_api::globals::group_queries::unit_name_for;
@@ -203,8 +205,13 @@ fn push_rows_to_description(
     let input = read_spell_tooltip_input(state, spell_id);
     let mut index = push_replacement_spell_line(state, lines, first_line, &input)?;
     index = push_azerite_annotation_line(state, lines, index, &input);
+    let cost_rows = if is_compact {
+        rows_without_texts()
+    } else {
+        cost_range_rows(state, spell_id)?
+    };
+    index = push_cost_range_lines(state, lines, index, cost_rows);
     if !is_compact {
-        index = push_cost_range_lines(state, lines, index, spell_id)?;
         index = push_cast_row(state, lines, index, spell_id, &input, is_link)?;
     }
     index = push_cooldown_rows(state, lines, index, spell_id, is_link)?;
@@ -333,14 +340,14 @@ fn push_cost_range_lines(
     state: &mut LuaState,
     lines: Val,
     first_line: i64,
-    spell_id: u32,
-) -> rilua::LuaResult<i64> {
+    rows: Vec<CostRangeRow>,
+) -> i64 {
     let mut index = first_line;
-    for row in cost_range_rows(state, spell_id)? {
+    for row in rows {
         push_highlight_pair(state, lines, index, &row.left, row.right.as_deref());
         index += 1;
     }
-    Ok(index)
+    index
 }
 
 /// `1.5 sec cast` or `1 min cast`.

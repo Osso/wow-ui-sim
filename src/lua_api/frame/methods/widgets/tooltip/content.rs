@@ -171,9 +171,12 @@ fn tooltip_lines_from_table(state: &mut LuaState, lines_table: Val) -> Vec<Toolt
             state.top = saved_top;
             return lines;
         }
-        if let Some(parsed) = tooltip_line_from_table(state, line) {
-            lines.push(parsed);
-        }
+        // The stock Lua gives a line without a type of its own to `AddLine` or `AddDoubleLine`.
+        let is_plain = table_get(state, line, "type") == Val::Num(0.0);
+        let parsed = tooltip_line_from_table(state, line);
+        lines.extend(parsed.filter(|line| {
+            !is_plain || super::line_data::has_text(&line.left_text, line.right_text.as_deref())
+        }));
         index += 1;
     }
 }

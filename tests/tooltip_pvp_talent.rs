@@ -119,9 +119,15 @@ fn game_tooltip_pvp_talent_default_catalog_shows_spell_and_verified_unlock_line(
         local ordinary = C_TooltipInfo.GetSpellByID(204018)
         assert(#data.lines == #ordinary.lines + 1,
             "only the verified early unlock annotation is added")
-        assert(GameTooltip:NumLines() == #data.lines,
-            "the tooltip shows every published content line")
-        for index, dataLine in ipairs(data.lines) do
+        local shown = {}
+        for _, dataLine in ipairs(data.lines) do
+            if dataLine.leftText ~= "" or (dataLine.rightText or "") ~= "" then
+                shown[#shown + 1] = dataLine
+            end
+        end
+        assert(GameTooltip:NumLines() == #shown,
+            "the tooltip shows every published content line with a text")
+        for index, dataLine in ipairs(shown) do
             local visibleLine = _G["GameTooltipTextLeft" .. index]
             assert(visibleLine:GetText() == dataLine.leftText,
                 "visible text matches the tooltip data line")

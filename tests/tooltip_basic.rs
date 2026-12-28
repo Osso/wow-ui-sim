@@ -77,7 +77,12 @@ fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
                 GameTooltip:SetShapeshift({slot})
                 local name, spellID =
                     (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip)
-                return name, spellID, data.id, #data.lines, GameTooltip:NumLines()
+                local withText = 0
+                for _, line in ipairs(data.lines) do
+                    local hasText = line.leftText ~= '' or (line.rightText or '') ~= ''
+                    withText = withText + (hasText and 1 or 0)
+                end
+                return name, spellID, data.id, withText, GameTooltip:NumLines()
             "#
             ))
             .unwrap();

@@ -146,6 +146,27 @@ fn a_spell_that_uses_all_mana_says_so_only_on_the_older_clients() {
     assert_eq!(is_shown, shows, "{found:?}");
 }
 
+/// The entry of an empty cost and range is in the data of the three modern clients (clean room answer 400), also on a
+/// button without enhanced tooltips, but it has no row.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_spell_without_a_cost_and_a_range_has_no_row_for_them() {
+    const SWIM_SPEED: u32 = 8747;
+    let env = env();
+    env.exec(&format!("A_Admin.SetActionSlot(1, {SWIM_SPEED})"))
+        .unwrap();
+    for (enhanced, texts) in [(1, 2), (0, 1)] {
+        let entries: i32 = env
+            .eval(&format!(
+                "SetCVar('UberTooltips', '{enhanced}') return #C_TooltipInfo.GetAction(1).lines"
+            ))
+            .unwrap();
+        assert_eq!(entries as usize, texts + 1, "UberTooltips {enhanced}");
+        let shown = rows_after_name(&env, "GameTooltip:SetAction(1)");
+        assert_eq!(shown.len(), texts - 1, "{shown:?}");
+    }
+}
+
 #[test]
 fn a_button_without_enhanced_tooltips_shows_only_the_name() {
     let env = env();

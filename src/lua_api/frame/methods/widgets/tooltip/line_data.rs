@@ -220,12 +220,17 @@ pub(super) fn add_double_line(state: &mut LuaState) -> LuaResult<u32> {
     add_row(state, id, args)
 }
 
+/// Whether a line of the data has a row.
+pub(super) fn has_text(left: &str, right: Option<&str>) -> bool {
+    !left.is_empty() || right.is_some_and(|text| !text.is_empty())
+}
+
 /// The one row function of `AddLine` and `AddDoubleLine`. Without text on both sides it
 /// does nothing (clean room answer 245: VERIFIED on Forever, Retail and PTR, INFERRED on
 /// Wrath, Mists, Era and Anniversary).
 fn add_row(state: &mut LuaState, id: u64, args: RowArgs) -> LuaResult<u32> {
     let (left_secret, right_secret) = (args.left_secret, args.right_secret);
-    if args.left_text.is_empty() && args.right_text.as_deref().is_none_or(str::is_empty) {
+    if !has_text(&args.left_text, args.right_text.as_deref()) {
         return Ok(0);
     }
     let line_index = next_tooltip_line_index(state, id);
