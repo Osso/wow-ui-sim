@@ -9,10 +9,10 @@ const ROOT: &str = "Blizzard_ArdenwealdGardening";
 #[test]
 fn seconds_formatter_formats_active_garden_durations() {
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
-        assert_active_duration_format(env, 0, "0 |4minute:minutes;");
-        assert_active_duration_format(env, 60, "1 |4minute:minutes;");
-        assert_active_duration_format(env, 3_600, "1 |4hour:hours;");
-        assert_active_duration_format(env, 86_400, "1 |4day:days;");
+        assert_active_duration_format(env, 0, "0 minutes");
+        assert_active_duration_format(env, 60, "1 minute");
+        assert_active_duration_format(env, 3_600, "1 hour");
+        assert_active_duration_format(env, 86_400, "1 day");
     });
 }
 
@@ -49,7 +49,7 @@ fn open_active_duration_tooltip(env: &WowLuaEnv, expected_time: &str) -> Duratio
         button:GetScript("OnEnter")(button)
 
         local activeLine = GameTooltip:GetLeftLine(2)
-        local expectedActive = GARDENWEALD_STATUS_ACTIVE_COUNT:format(1, {expected_time:?})
+        local expectedActive = GARDENWEALD_STATUS_ACTIVE_COUNT:format(1, {expected_time:?}):gsub('|4(.-):(.-);', '%1')
 
         return GameTooltip:NumLines(),
                activeLine and activeLine:GetText() or "",

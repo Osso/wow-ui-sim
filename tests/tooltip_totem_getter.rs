@@ -86,7 +86,7 @@ fn assert_remaining(
         local expected = format({key}, {count})
         assert(data.lines[2].leftText == expected,
             'remaining-time mismatch: ' .. tostring(data.lines[2].leftText) .. ' vs ' .. expected)
-        assert(GameTooltip:GetLeftLine(2):GetText() == expected)
+        assert(GameTooltip:GetLeftLine(2):GetText() == expected:gsub('|4(.-):(.-);', {count} == 1 and '%1' or '%2'))
         "#
     ))
     .unwrap();

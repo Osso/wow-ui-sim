@@ -64,7 +64,7 @@ fn forever_items_66_use_lines_match_spell_description_exactly_once() {
         assert(C_Spell.GetSpellDescription(c.spell) == c.desc, c.name .. ': spell description')
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         GameTooltip:SetItemByID(c.id)
-        local use = 'Use: ' .. c.desc .. (c.cooldown and ' ' .. c.cooldown or '')
+        local use = 'Use: ' .. c.desc .. (c.cooldown and ' ' .. c.cooldown:gsub('|4(.-):(.-);', '%2') or '')
         local count = 0
         for i = 1, GameTooltip:NumLines() do
             if GameTooltip:GetLeftLine(i):GetText() == use then count = count + 1 end

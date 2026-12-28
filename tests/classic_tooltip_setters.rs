@@ -59,8 +59,8 @@ fn hovering_a_saved_set_row_shows_its_summary() {
         row:GetScript("OnEnter")(row)
         assert(GameTooltip:IsShown())
         assert(GameTooltipTextLeft1:GetText() == "Tank", tostring(GameTooltipTextLeft1:GetText()))
-        assert(GameTooltipTextRight1:GetText() == format(ITEMS_VARIABLE_QUANTITY, Worn))
-        assert(GameTooltipTextLeft2:GetText() == format(ITEMS_EQUIPPED, Worn))
+        assert(GameTooltipTextRight1:GetText() == format(ITEMS_VARIABLE_QUANTITY, Worn):gsub('|4(.-):(.-);', Worn == 1 and '%1' or '%2'))
+        assert(GameTooltipTextLeft2:GetText() == format(ITEMS_EQUIPPED, Worn):gsub('|4(.-):(.-);', Worn == 1 and '%1' or '%2'))
         assert(Fired == 1, Fired)
         assert(C_TooltipInfo == nil or C_TooltipInfo.GetEquipmentSet == nil, "no such getter")
         "#,
@@ -103,7 +103,7 @@ fn a_saved_item_that_is_gone_is_a_missing_slot() {
         r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         GameTooltip:SetEquipmentSet(SetID)
-        assert(GameTooltipTextRight1:GetText() == format(ITEMS_VARIABLE_QUANTITY, Worn))
+        assert(GameTooltipTextRight1:GetText() == format(ITEMS_VARIABLE_QUANTITY, Worn):gsub('|4(.-):(.-);', Worn == 1 and '%1' or '%2'))
         local last = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]:GetText()
         assert(last == format(ITEM_MISSING, HEADSLOT), tostring(last))
         "#,

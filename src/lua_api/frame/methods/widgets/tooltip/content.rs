@@ -161,9 +161,10 @@ pub(super) fn apply_tooltip_lines(
 fn replace_tooltip_rows(
     state: &mut LuaState,
     tooltip_id: u64,
-    lines: Vec<TooltipLine>,
+    mut lines: Vec<TooltipLine>,
     spell_id: Option<u32>,
 ) -> LuaResult<()> {
+    lines.iter_mut().for_each(TooltipLine::choose_words);
     super::health_bar::hide_health_bar(state, tooltip_id)?;
     let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
