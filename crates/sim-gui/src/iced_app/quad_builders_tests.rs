@@ -354,6 +354,7 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
         path: None,
         size: 16.0,
         outline: TextOutline::None,
+        shadow_room: 0,
         rule: LineRule::Pixel { px_per_unit: 1.0 },
     };
     let width = WowFontSystem::new_without_casc().measure_text_width("H ", &face) + 1.0;
@@ -420,6 +421,7 @@ fn a_segmented_fontstring_is_drawn_in_the_lines_that_were_measured() {
         path: None,
         size: 16.0,
         outline: TextOutline::None,
+        shadow_room: 0,
         rule: frame.drawn_line_rule(glyph_atlas.line_px_per_unit()),
     };
     let line_height = line_height(16.0, face.rule).unwrap();
@@ -551,12 +553,9 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
             rule,
             indent: 0.0,
         };
-        let outline = TextOutline::None;
-        let cached_height = wow_ui_sim::render::glyph::measure_text_height(
-            &mut fonts,
-            &mut atlas,
-            (shape, outline),
-        );
+        let look = (TextOutline::None, (0.0, 0.0));
+        let cached_height =
+            wow_ui_sim::render::glyph::measure_text_height(&mut fonts, &mut atlas, (shape, look));
         assert!((cached_height - rendered_height).abs() < 0.01);
         if exact {
             let measured: f64 = env.eval("return fs:GetStringHeight()").unwrap();

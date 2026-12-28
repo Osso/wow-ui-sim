@@ -1,6 +1,9 @@
 //! Draw layer and shadow methods.
 
 use super::super::shared::{opt_bool, opt_f32, opt_string};
+use crate::lua_api::frame::methods::text_attribute_event::{
+    MeasurementInputChange, refresh_after_measurement_input_change,
+};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val};
 use crate::widget::Color;
@@ -59,14 +62,21 @@ pub(super) fn get_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// A changed offset measures the text again, the same one does nothing (answer 444).
 pub(super) fn set_shadow_offset(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let x = opt_f32(state, 2).unwrap_or(0.0);
     let y = opt_f32(state, 3).unwrap_or(0.0);
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.shadow_offset = (x, y);
-        frame.own_font_property(crate::widget::FontProperties::SHADOW);
+    let Some(frame) = sim.widgets.get_mut_visual(id) else {
+        return Ok(0);
+    };
+    let changed = frame.shadow_offset != (x, y);
+    frame.shadow_offset = (x, y);
+    frame.own_font_property(crate::widget::FontProperties::SHADOW);
+    drop(sim);
+    if changed {
+        refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     }
     Ok(0)
 }

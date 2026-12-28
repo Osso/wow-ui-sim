@@ -134,7 +134,13 @@ fn positioned_caret(
     let total_height = glyph_total_height(&runs, line_height, request.line_spacing)?;
     let horizontal = horizontal_offset(request, run.line_w);
     let vertical = justify_offset(request.justify_v, request.content_height - total_height);
-    let x = position.0 as f32 + horizontal;
+    // Nothing is measured before a caret at the start of a line (answer 444).
+    let shift = if position.0 > 0 {
+        request.face.caret_shift()
+    } else {
+        0.0
+    };
+    let x = position.0 as f32 + shift + horizontal;
     let top = position.1 as f32 + run_index as f32 * request.line_spacing + vertical;
     let height = run.line_height;
     let geometry = [x, top, height];

@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use super::text_emit::{StyledTextRequest, TextLayoutCacheRequest, emit_colored_text_quads};
 use super::{GlyphAtlas, PixelGrid};
-use crate::render::font::{LineRule, TextFace, WowFontSystem, line_metrics};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, line_metrics, shadow_room};
 use crate::render::indented_wrap::line_x;
 use crate::render::inline_layout::{
     InlineBlock, InlineItem, InlineLayoutSpec, InlineLine, InlineText, InlineTextRun, PlacedItem,
@@ -58,6 +58,7 @@ impl InlineTextRequest<'_> {
                 path: self.font_path,
                 size: self.font_size,
                 outline: self.outline,
+                shadow_room: shadow_room(self.shadow_offset),
                 rule: self.rule,
             },
             icon_scale: self.icon_scale,

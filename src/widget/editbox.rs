@@ -1,12 +1,13 @@
 //! EditBox presentation retained between dirty-state flushes.
 
 use super::{Frame, TextJustify, TextOutline};
-use crate::render::font::{LineRule, line_metrics};
+use crate::render::font::{LineRule, line_metrics, shadow_room};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EditBoxLayoutSettings {
     pub font_size: f32,
     pub outline: TextOutline,
+    pub shadow_room: u32,
     pub width: f32,
     pub height: f32,
     pub insets: (f32, f32, f32, f32),
@@ -28,6 +29,7 @@ impl EditBoxLayoutSettings {
         Self {
             font_size,
             outline: frame.font_outline,
+            shadow_room: shadow_room(frame.shadow_offset),
             width: size.0,
             height: size.1,
             insets: frame.editbox_text_insets,

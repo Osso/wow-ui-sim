@@ -21,12 +21,21 @@ pub struct TextFace<'a> {
     pub path: Option<&'a str>,
     pub size: f32,
     pub outline: TextOutline,
+    /// [`shadow_room`] of the text.
+    pub shadow_room: u32,
     pub rule: LineRule,
+}
+
+/// The face pixels that a shadow at `SetShadowOffset(x, y)` takes before a line:
+/// a positive `x`, rounded up. Its color and `y` do not matter (answer 444).
+pub fn shadow_room((x, _): (f32, f32)) -> u32 {
+    x.max(0.0).ceil() as u32
 }
 
 impl Hash for TextFace<'_> {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        (self.path, self.size.to_bits(), self.outline, self.rule).hash(state);
+        let look = (self.outline, self.shadow_room, self.rule);
+        (self.path, self.size.to_bits(), look).hash(state);
     }
 }
 
@@ -40,24 +49,35 @@ impl TextFace<'_> {
             path: _,
             size,
             outline,
+            shadow_room,
             rule,
         } = *self;
         TextFace {
             path,
             size,
             outline,
+            shadow_room,
             rule,
         }
     }
 
-    /// The room of the outline before the first letter, in the units of the
-    /// size (answer 214).
-    pub(crate) fn outline_start(&self) -> f32 {
-        let Some(pixels) = font_pixels(self.size, self.rule) else {
-            return 0.0;
-        };
-        let pad = outline_pad(self.outline) as f32;
-        pad * pixels.drawn / pixels.face / self.rule.px_per_unit()
+    /// The room of the outline and the shadow before the first letter, in the
+    /// units of the size (answers 214 and 444).
+    pub(crate) fn line_start(&self) -> f32 {
+        self.face_pixels(outline_pad(self.outline) as f32 + self.shadow_room as f32)
+    }
+
+    /// How far the shadow moves a caret that stands after a letter, in the
+    /// units of the size (answer 444).
+    pub(crate) fn caret_shift(&self) -> f32 {
+        self.face_pixels(self.shadow_room as f32)
+    }
+
+    /// Pixels of the face in the units of the size.
+    fn face_pixels(&self, count: f32) -> f32 {
+        font_pixels(self.size, self.rule).map_or(0.0, |pixels| {
+            count * pixels.drawn / pixels.face / self.rule.px_per_unit()
+        })
     }
 }
 

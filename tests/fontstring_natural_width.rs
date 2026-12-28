@@ -121,3 +121,110 @@ fn the_widest_explicit_line_gives_the_width() {
         assert_eq!(widths(text), (width, width), "{text}");
     }
 }
+
+// A positive x takes whole pixels before the line; y and the color take none
+// (answer 444).
+#[test]
+fn a_shadow_adds_its_x_to_the_width() {
+    for (change, width) in [
+        ("text:SetShadowOffset(1, -1)", 16.0),
+        ("text:SetShadowOffset(0.5, -5)", 16.0),
+        ("text:SetShadowOffset(-2, 0)", 15.0),
+        (
+            "text:SetShadowColor(0, 0, 0, 0) text:SetShadowOffset(1, -1)",
+            16.0,
+        ),
+        (
+            "text:SetShadowOffset(1, -1) text:SetShadowOffset(0, 0)",
+            15.0,
+        ),
+    ] {
+        assert_eq!(widths_around(10.0, change), (15.0, width), "{change}");
+    }
+}
+
+// The face has 10 px: 15 px of text and 1 px of shadow, in units of half a pixel.
+#[test]
+fn the_shadow_counts_in_pixels_of_the_face() {
+    let widths: (f64, f64) = env()
+        .eval(
+            r#"
+            local frame = CreateFrame("Frame", nil, UIParent)
+            frame:SetScale(0.5)
+            local text = frame:CreateFontString()
+            text:SetFont("Fonts\\Kern.ttf", 20, "")
+            text:SetText("VA")
+            local before = text:GetStringWidth()
+            text:SetShadowOffset(1, -1)
+            return before, text:GetStringWidth()
+            "#,
+        )
+        .unwrap();
+    assert_eq!(widths, (30.0, 32.0));
+}
+
+#[test]
+fn the_shadow_of_a_font_object_is_in_the_width() {
+    let width: f64 = env()
+        .eval(
+            r#"
+            local object = CreateFont("KernShadow")
+            object:SetFont("Fonts\\Kern.ttf", 10, "")
+            object:SetShadowOffset(1, -1)
+            local text = UIParent:CreateFontString()
+            text:SetFontObject(object)
+            text:SetText("VA")
+            return text:GetStringWidth()
+            "#,
+        )
+        .unwrap();
+    assert_eq!(width, 16.0);
+}
+
+// `A A` takes 20 px and `VA` 15 px: the shadow leaves too little room for both.
+#[test]
+fn a_shadow_takes_room_from_wrapped_and_shortened_text() {
+    let (lines, whole, cut): (f64, bool, bool) = env()
+        .eval(
+            r#"
+            local function text_of(value, width)
+                local text = UIParent:CreateFontString()
+                text:SetFont("Fonts\\Kern.ttf", 10, "")
+                text:SetPoint("CENTER")
+                text:SetWidth(width)
+                text:SetText(value)
+                return text
+            end
+            local wrapped = text_of("A A", 20)
+            local height = wrapped:GetHeight()
+            wrapped:SetShadowOffset(1, -1)
+            local short = text_of("VA", 15)
+            short:SetWordWrap(false)
+            local before = short:IsTruncated()
+            short:SetShadowOffset(1, -1)
+            return wrapped:GetHeight() / height, not before, short:IsTruncated()
+            "#,
+        )
+        .unwrap();
+    assert_eq!((lines, whole, cut), (2.0, true, true));
+}
+
+// 35 px hold `A A`, then `AV A`: 8 + 8 + 4 + 8 px. Wrath has no `GetWrappedWidth`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_wrapped_width_is_the_widest_line_with_its_shadow() {
+    let widths: (f64, f64) = env()
+        .eval(
+            r#"
+            local text = UIParent:CreateFontString()
+            text:SetFont("Fonts\\Kern.ttf", 10, "")
+            text:SetWidth(35)
+            text:SetText("A A AV A")
+            local before = text:GetWrappedWidth()
+            text:SetShadowOffset(1, -1)
+            return before, text:GetWrappedWidth()
+            "#,
+        )
+        .unwrap();
+    assert_eq!(widths, (28.0, 29.0));
+}

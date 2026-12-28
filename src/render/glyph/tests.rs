@@ -125,6 +125,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
                 path: None,
                 size: 16.0,
                 outline: TextOutline::None,
+                shadow_room: 0,
                 rule,
             },
             bounds_width: bounds.width,

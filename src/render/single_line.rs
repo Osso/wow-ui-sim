@@ -147,7 +147,7 @@ fn markup_extent(
     let block = fonts.lay_out_markup(markup, face, wrap);
     block.map_or((0.0, 0), |block| {
         let widths = block.lines.iter().map(|line| line.width);
-        let widest = widths.fold(0.0, f32::max) + face.outline_start();
+        let widest = widths.fold(0.0, f32::max) + face.line_start();
         (widest, block.lines.len())
     })
 }

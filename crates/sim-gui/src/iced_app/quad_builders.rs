@@ -2,7 +2,7 @@
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::font::{TextFace, WowFontSystem, line_height};
+use wow_ui_sim::render::font::{TextFace, WowFontSystem, line_height, shadow_room};
 use wow_ui_sim::render::glyph::{
     GlyphAtlas, InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest,
     TextLayoutCacheRequest, TextStyle, emit_colored_text_quads, emit_inline_markup_quads,
@@ -767,6 +767,7 @@ fn one_line(
             path: f.font.as_deref(),
             size: f.font_size,
             outline: f.font_outline,
+            shadow_room: shadow_room(f.shadow_offset),
             rule: f.measured_line_rule(atlas.line_px_per_unit()),
         },
         width: width.map(|width| width / text_scale),

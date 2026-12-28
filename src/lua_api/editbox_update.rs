@@ -315,6 +315,7 @@ fn layout_request(input: &EditBoxLayoutInput) -> EditBoxLayoutRequest<'_> {
             path: input.font.as_deref(),
             size: settings.font_size,
             outline: settings.outline,
+            shadow_room: settings.shadow_room,
             rule: settings.rule,
         },
         content_width: width,

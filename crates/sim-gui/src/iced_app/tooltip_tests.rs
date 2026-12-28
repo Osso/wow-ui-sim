@@ -144,6 +144,7 @@ fn single_header_tooltip_line() -> TooltipLineRender {
         wrap: false,
         measured_height: (TOOLTIP_HEADER_FONT_SIZE * 1.2).ceil(),
         left_width: None,
+        shadow_offsets: [(0.0, 0.0); 2],
         left_hidden: false,
     }
 }
@@ -306,6 +307,7 @@ fn tooltip_renderer_emits_inline_color_segments() {
             wrap: false,
             measured_height: (TOOLTIP_HEADER_FONT_SIZE * 1.2).ceil(),
             left_width: None,
+            shadow_offsets: [(0.0, 0.0); 2],
             left_hidden: false,
         }],
         line_spacing: TOOLTIP_LINE_SPACING,
@@ -360,6 +362,7 @@ fn tooltip_renderer_wraps_inline_color_segments() {
             wrap: true,
             measured_height: (TOOLTIP_BODY_FONT_SIZE * 3.0).ceil(),
             left_width: None,
+            shadow_offsets: [(0.0, 0.0); 2],
             left_hidden: false,
         }],
         line_spacing: TOOLTIP_LINE_SPACING,
@@ -415,7 +418,10 @@ const COLORED_ROW: [(&str, [f32; 4]); 4] = [
 ];
 
 /// A tooltip with `COLORED_ROW` in a row that is `width` wide and `height` high.
-fn colored_row_tooltip(width: f32, height: f32) -> TooltipRenderData {
+fn colored_row_tooltip(
+    (width, height): (f32, f32),
+    shadow_offset: (f32, f32),
+) -> TooltipRenderData {
     let mut line = single_header_tooltip_line();
     line.left_text = COLORED_ROW.map(|(text, _)| text).concat();
     line.left_color = COLORED_ROW[0].1;
@@ -429,6 +435,7 @@ fn colored_row_tooltip(width: f32, height: f32) -> TooltipRenderData {
     line.wrap = true;
     line.measured_height = height;
     line.left_width = Some(width);
+    line.shadow_offsets[0] = shadow_offset;
     TooltipRenderData {
         lines: vec![line],
         line_spacing: TOOLTIP_LINE_SPACING,
@@ -453,16 +460,27 @@ fn drawn_line_count(batch: &QuadBatch, line_height: f32) -> usize {
 /// Each width moves the breaks, so some widths leave no room for the space at a break.
 #[test]
 fn a_colored_row_is_drawn_in_the_lines_that_were_measured() {
+    assert_colored_row_lines((0.0, 0.0));
+}
+
+/// The room of the shadow moves the breaks of both (answer 444).
+#[test]
+fn a_colored_row_with_a_shadow_is_drawn_in_the_lines_that_were_measured() {
+    assert_colored_row_lines((5.0, -5.0));
+}
+
+fn assert_colored_row_lines(shadow_offset: (f32, f32)) {
     let mut font_sys = WowFontSystem::new();
     let mut glyph_atlas = GlyphAtlas::new();
-    let face = tooltip_face(TOOLTIP_BODY_FONT_SIZE, PIXEL);
+    let face = shadowed_tooltip_face(TOOLTIP_BODY_FONT_SIZE, PIXEL, shadow_offset);
     let line_height = line_height(TOOLTIP_BODY_FONT_SIZE, PIXEL).unwrap();
     let text = COLORED_ROW.map(|(text, _)| text).concat();
     let insets = tooltip_text_insets();
     for width in 200..=300 {
         let width = width as f32;
         let height = font_sys.measure_text_height(&text, &face, Some(width), 0.0);
-        let tooltip_data = HashMap::from([(42_u64, colored_row_tooltip(width, height))]);
+        let row = colored_row_tooltip((width, height), shadow_offset);
+        let tooltip_data = HashMap::from([(42_u64, row)]);
         let mut batch = QuadBatch::new();
         let size = Size::new(width + insets.left + insets.right, height);
         let top = if rows_have_geometry() {
@@ -646,6 +664,7 @@ fn tooltip_renderer_skips_fallback_background_when_lua_nineslice_exists() {
             wrap: false,
             measured_height: (TOOLTIP_HEADER_FONT_SIZE * 1.2).ceil(),
             left_width: None,
+            shadow_offsets: [(0.0, 0.0); 2],
             left_hidden: false,
         }],
         line_spacing: TOOLTIP_LINE_SPACING,

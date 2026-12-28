@@ -26,9 +26,9 @@ pub(crate) fn line_room(width: f32, face: &TextFace<'_>) -> f32 {
 }
 
 /// The part of [`line_room`] that the letters may take before the line wraps:
-/// all but the room of the outline before them.
+/// all but the room of the outline and the shadow before them.
 pub(crate) fn wrap_limit(width: f32, face: &TextFace<'_>) -> f32 {
-    (line_room(width, face) - face.outline_start()).max(SIZE_TOLERANCE)
+    (line_room(width, face) - face.line_start()).max(SIZE_TOLERANCE)
 }
 
 /// The indent in layout units of `pixels_per_unit` screen pixels each.

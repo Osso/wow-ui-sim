@@ -17,9 +17,9 @@ use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 use wow_ui_sim::tooltip_measure::{
-    TOOLTIP_LINE_SPACING, lay_out_tooltip, legacy_line_height, scaled_tooltip_text_insets,
-    tooltip_column_gap, tooltip_face, tooltip_line_font_size, tooltip_line_rule,
-    tooltip_nine_slice,
+    TOOLTIP_LINE_SPACING, lay_out_tooltip, legacy_line_height, row_shadow_offset,
+    scaled_tooltip_text_insets, shadowed_tooltip_face, tooltip_column_gap, tooltip_face,
+    tooltip_line_font_size, tooltip_line_rule, tooltip_nine_slice,
 };
 
 /// Pre-collected tooltip render data for a single tooltip frame.
@@ -46,6 +46,9 @@ pub struct TooltipLineRender {
     /// The assigned width of a wrapped left FontString, which excludes
     /// the row inset and attachment reservation (WM63 L23).
     pub left_width: Option<f32>,
+    /// The shadow offsets of the left and the right text. The shadow is not
+    /// drawn, but the line breaks keep its room.
+    pub shadow_offsets: [(f32, f32); 2],
 }
 
 impl TooltipLineRender {
@@ -228,6 +231,8 @@ fn collect_tooltip_lines(
                 td.row(widgets, i, false),
                 td.row(widgets, i, true),
             );
+            render.shadow_offsets =
+                [false, true].map(|right| row_shadow_offset(td, widgets, i, right));
             render.left_hidden = td.left_line_is_hidden(widgets, i);
             if td.right_line_is_hidden(widgets, i) {
                 render.right_text = None;
@@ -279,6 +284,7 @@ fn tooltip_line_render(
         wrap,
         measured_height: line_height(tooltip_line_font_size(index), rule).unwrap_or(0.0),
         left_width: None,
+        shadow_offsets: [(0.0, 0.0); 2],
     }
 }
 
@@ -348,7 +354,8 @@ fn emit_tooltip_lines(
         let line_height = if rows_have_geometry() {
             line.measured_height * eff_scale
         } else if line.wrap && !line.left_text.is_empty() {
-            let face = tooltip_face(font_size, text_renderer.glyph_atlas.pixel_rule());
+            let rule = text_renderer.glyph_atlas.pixel_rule();
+            let face = shadowed_tooltip_face(font_size, rule, line.shadow_offsets[0]);
             text_renderer.font_sys.measure_text_height(
                 &line.left_text,
                 &face,
@@ -433,7 +440,8 @@ fn emit_tooltip_line(
     right_offset: Option<f32>,
 ) {
     let font_size = scaled_tooltip_font_size(line.font_size, eff_scale);
-    let face = tooltip_face(font_size, tr.glyph_atlas.pixel_rule());
+    let rule = tr.glyph_atlas.pixel_rule();
+    let face = shadowed_tooltip_face(font_size, rule, line.shadow_offsets[1]);
     let right_width = line
         .right_text
         .as_ref()
@@ -494,6 +502,7 @@ fn emit_left_tooltip_text(
             font_size,
             color: line.left_color,
             wrap: line.wrap,
+            shadow_offset: line.shadow_offsets[0],
             icon_scale: font_size / line.font_size,
         },
     );
@@ -522,6 +531,7 @@ fn emit_right_tooltip_text(
             font_size,
             color: line.right_color,
             wrap: false,
+            shadow_offset: line.shadow_offsets[1],
             icon_scale: effective_scale,
         },
     );
@@ -536,6 +546,7 @@ struct TooltipTextSegments<'a> {
     font_size: f32,
     color: [f32; 4],
     wrap: bool,
+    shadow_offset: (f32, f32),
     /// Screen pixels per UI unit, for inline icon sizes.
     icon_scale: f32,
 }
@@ -560,7 +571,7 @@ fn emit_tooltip_text_segments(
         tr.glyph_atlas,
         StyledTextRequest {
             shape: tooltip_text_shape(&segment_run, rule),
-            style: tooltip_run_style(segment_run.color, segment_run.justify),
+            style: tooltip_run_style(&segment_run),
             pre_stripped: None,
         },
         GLYPH_ATLAS_TEX_INDEX,
@@ -656,7 +667,7 @@ fn inline_tooltip_request<'a>(
         rule,
         glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
         shadow_color: None,
-        shadow_offset: (0.0, 0.0),
+        shadow_offset: segment_run.shadow_offset,
         outline: TextOutline::None,
         alpha: segment_run.color[3],
         indent: 0.0,
@@ -675,13 +686,13 @@ fn tooltip_line_bounds(x: f32, y: f32, width: f32, height: f32) -> Rectangle {
     Rectangle::new(Point::new(x, y), Size::new(width, height))
 }
 
-fn tooltip_run_style(color: [f32; 4], justify: TextJustify) -> TextStyle {
+fn tooltip_run_style(run: &TooltipTextSegments<'_>) -> TextStyle {
     TextStyle {
-        color,
-        justify_h: justify,
+        color: run.color,
+        justify_h: run.justify,
         justify_v: TextJustify::Center,
         shadow: None,
-        shadow_offset: (0.0, 0.0),
+        shadow_offset: run.shadow_offset,
         outline: TextOutline::None,
         alpha_gradient: None,
     }
