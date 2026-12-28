@@ -2,6 +2,7 @@ use crate::iced_app::app::App;
 use crate::iced_app::hit_area::passes_line_test;
 use crate::iced_app::hyperlink_input::{LinkSystems, PointedLink, TextLayouts, link_in_frame};
 use crate::iced_app::mouse::mouse_wheel_handler;
+use crate::iced_app::strata_emit::child_clip_rect;
 use rustc_hash::FxHashSet;
 use wow_ui_sim::layout::ScrollOffsetCache;
 
@@ -184,22 +185,6 @@ fn accepts_hover(frame: &wow_ui_sim::widget::Frame) -> bool {
         || matches!(frame.widget_type, wow_ui_sim::widget::WidgetType::EditBox)
 }
 
-fn direct_parent_clip_contains(
-    widgets: &wow_ui_sim::widget::WidgetRegistry,
-    parent: &wow_ui_sim::widget::Frame,
-    child_id: u64,
-    pos: iced::Point,
-    offsets: &mut ScrollOffsetCache,
-) -> bool {
-    if !parent_clips_child(parent, child_id) {
-        return true;
-    }
-    let rect = parent
-        .layout_rect
-        .map(|rect| offsets.apply(widgets, parent.id, rect));
-    rect_contains_screen_point(rect, pos)
-}
-
 /// Whether no clipping ancestor of the frame cuts off `pos`.
 pub(in crate::iced_app) fn ancestor_clips_contain(
     widgets: &wow_ui_sim::widget::WidgetRegistry,
@@ -216,7 +201,8 @@ pub(in crate::iced_app) fn ancestor_clips_contain(
         let Some(parent) = widgets.get(parent_id) else {
             break;
         };
-        if !direct_parent_clip_contains(widgets, parent, current_id, pos, offsets) {
+        let clip = child_clip_rect(widgets, parent, current_id, offsets);
+        if clip.is_some_and(|rect| !rect_contains_screen_point(rect, pos)) {
             return false;
         }
         current_id = parent_id;
@@ -224,18 +210,7 @@ pub(in crate::iced_app) fn ancestor_clips_contain(
     true
 }
 
-fn parent_clips_child(parent: &wow_ui_sim::widget::Frame, child_id: u64) -> bool {
-    parent.clips_children
-        || (matches!(
-            parent.widget_type,
-            wow_ui_sim::widget::WidgetType::ScrollFrame
-        ) && parent.scroll_child_id == Some(child_id))
-}
-
-fn rect_contains_screen_point(rect: Option<wow_ui_sim::LayoutRect>, pos: iced::Point) -> bool {
-    let Some(rect) = rect else {
-        return false;
-    };
+fn rect_contains_screen_point(rect: wow_ui_sim::LayoutRect, pos: iced::Point) -> bool {
     let scale = wow_ui_sim::render::texture::UI_SCALE;
     let x = rect.x * scale;
     let y = rect.y * scale;
@@ -271,8 +246,9 @@ fn frame_has_mouse_button_action(
 #[cfg(test)]
 mod tests {
     use super::reaches;
+    use crate::iced_app::layout_test_support::laid_out;
     use iced::Point;
-    use wow_ui_sim::widget::{Frame, WidgetRegistry, WidgetType};
+    use wow_ui_sim::widget::{AnchorPoint, Frame, WidgetRegistry, WidgetType};
 
     fn register_frame(
         registry: &mut WidgetRegistry,
@@ -283,7 +259,9 @@ mod tests {
         let mut frame = Frame::new(widget_type, None, parent_id);
         frame.visible = true;
         frame.effective_alpha = 1.0;
-        frame.layout_rect = Some(rect);
+        frame.set_size(rect.width, rect.height);
+        let corner = AnchorPoint::TopLeft;
+        frame.set_point(corner, None, corner, rect.x, -rect.y);
         let id = frame.id;
         registry.register(frame);
         if let Some(parent_id) = parent_id {
@@ -326,6 +304,7 @@ mod tests {
             .get_mut_visual(scroll_frame)
             .expect("scroll frame should exist")
             .scroll_child_id = Some(scroll_child);
+        let registry = laid_out(registry);
 
         assert!(
             !reaches(
@@ -363,6 +342,7 @@ mod tests {
             .get_mut_visual(scroll_frame)
             .expect("scroll frame should exist")
             .scroll_child_id = Some(scroll_child);
+        let registry = laid_out(registry);
 
         assert!(
             reaches(

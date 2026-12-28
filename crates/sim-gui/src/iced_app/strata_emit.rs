@@ -386,18 +386,8 @@ fn resolve_clip_rect(
         let Some(parent) = registry.get(parent_id) else {
             break;
         };
-        let clips_scroll_child = matches!(
-            parent.widget_type,
-            wow_ui_sim::widget::WidgetType::ScrollFrame
-        ) && parent.scroll_child_id == Some(current_id);
-        if (parent.clips_children || clips_scroll_child)
-            && let Some(parent_rect) = parent.layout_rect
-        {
-            let parent_rect = drawn_clip_rect(
-                registry,
-                parent_id,
-                offsets.apply(registry, parent_id, parent_rect),
-            );
+        if let Some(parent_rect) = child_clip_rect(registry, parent, current_id, offsets) {
+            let parent_rect = drawn_clip_rect(registry, parent_id, parent_rect);
             clip_rect = Some(match clip_rect {
                 // An empty intersection is an empty clip, not absence of clipping.
                 Some(existing) => intersect_rects(existing, parent_rect).unwrap_or_default(),
@@ -407,6 +397,28 @@ fn resolve_clip_rect(
         current_id = parent_id;
     }
     clip_rect
+}
+
+/// The area `parent` leaves of its child for draw and mouse, None when it does not
+/// clip it. A clipping frame without a valid rect leaves nothing, also of a child
+/// that is placed on another frame.
+///
+/// INFERRED: a ScrollFrame does the same to its scroll child.
+pub(in crate::iced_app) fn child_clip_rect(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+    parent: &wow_ui_sim::widget::Frame,
+    child_id: u64,
+    offsets: &mut wow_ui_sim::layout::ScrollOffsetCache,
+) -> Option<wow_ui_sim::LayoutRect> {
+    let clips_scroll_child = matches!(parent.widget_type, WidgetType::ScrollFrame)
+        && parent.scroll_child_id == Some(child_id);
+    if !parent.clips_children && !clips_scroll_child {
+        return None;
+    }
+    let rect = parent.placed_rect();
+    Some(rect.map_or_else(Default::default, |rect| {
+        offsets.apply(registry, parent.id, rect)
+    }))
 }
 
 /// The area a clipping frame clips to while an animation changes it: the
@@ -893,6 +905,64 @@ mod tests {
         let list = build_render_list(&[id], registry, (1024.0, 768.0));
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].3, 0.5);
+    }
+
+    /// `Clip` has no point and is computed at the origin of UIParent, where the
+    /// regions below it stand. They are placed on UIParent.
+    const UNPLACED_CLIP: &str = r#"
+        Clip:SetSize(200, 200)
+        ClipRegion = Clip:CreateTexture("ClipRegion")
+        ClipChild = CreateFrame("Frame", "ClipChild", holder)
+        ClipChildRegion = ClipChild:CreateTexture("ClipChildRegion")
+        for _, region in ipairs({ ClipRegion, ClipChild, ClipChildRegion }) do
+            region:SetSize(50, 50)
+            region:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+        end
+    "#;
+
+    fn drawn_names(env: &wow_ui_sim::lua_api::WowLuaEnv) -> Vec<&'static str> {
+        let mut state = env.state().borrow_mut();
+        state.ensure_layout_rects();
+        let registry = &state.widgets;
+        let is_drawn = |name: &&str| {
+            let id = registry.get_id_by_name(name).unwrap();
+            !build_render_list(&[id], registry, (1024.0, 768.0)).is_empty()
+        };
+        let names = ["ClipRegion", "ClipChild", "ClipChildRegion"];
+        names.into_iter().filter(is_drawn).collect()
+    }
+
+    #[test]
+    fn a_clipping_frame_without_a_valid_rect_draws_nothing_below_it() {
+        let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+        env.exec("Clip = CreateFrame('Frame', nil, UIParent); holder = Clip")
+            .unwrap();
+        env.exec(UNPLACED_CLIP).unwrap();
+        let all = ["ClipRegion", "ClipChild", "ClipChildRegion"];
+        assert_eq!(drawn_names(&env), all, "it does not clip");
+        env.exec("Clip:SetClipsChildren(true)").unwrap();
+        assert_eq!(drawn_names(&env), [""; 0]);
+        env.exec("Clip:SetPoint('TOPLEFT')").unwrap();
+        assert_eq!(drawn_names(&env), all);
+    }
+
+    #[test]
+    fn a_scroll_frame_without_a_valid_rect_draws_nothing_of_its_scroll_child() {
+        let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            Clip = CreateFrame("ScrollFrame", nil, UIParent)
+            holder = CreateFrame("Frame", nil, Clip)
+            holder:SetSize(200, 200)
+            Clip:SetScrollChild(holder)
+            "#,
+        )
+        .unwrap();
+        env.exec(UNPLACED_CLIP).unwrap();
+        assert_eq!(drawn_names(&env), ["ClipRegion"], "not in the scroll child");
+        env.exec("Clip:SetPoint('TOPLEFT')").unwrap();
+        let all = ["ClipRegion", "ClipChild", "ClipChildRegion"];
+        assert_eq!(drawn_names(&env), all);
     }
 
     #[test]
