@@ -26,20 +26,25 @@ const ITEM_SPELLS: &str = item_spells!("wrath");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 const ITEM_SPELLS: &str = item_spells!("era");
 
-/// A line without a tab belongs to the text of the row before it.
 fn marked_spells() -> Vec<u32> {
+    let marked = spells_with(&["${", "$#", ";#"]);
+    assert!(!marked.is_empty(), "the file of this client has marks");
+    marked
+}
+
+/// A line without a tab belongs to the text of the row before it.
+fn spells_with(marks: &[&str]) -> Vec<u32> {
     let mut marked: Vec<u32> = Vec::new();
     let mut spell = 0;
     for line in ITEM_SPELLS.lines() {
         if let Some((id, _)) = line.split_once('\t') {
             spell = id.parse().expect("spell ID");
         }
-        if ["${", "$#", ";#"].iter().any(|mark| line.contains(mark)) {
+        if marks.iter().any(|mark| line.contains(mark)) {
             marked.push(spell);
         }
     }
     marked.dedup();
-    assert!(!marked.is_empty(), "the file of this client has marks");
     marked
 }
 
@@ -70,7 +75,17 @@ fn assert_absent(pattern: &str, call: &str, ids: &[u32]) {
 
 #[test]
 fn spell_descriptions_have_no_mark() {
-    assert_no_mark("C_Spell.GetSpellDescription(id)", &marked_spells());
+    const SPELL_TEXT: &str = "C_Spell.GetSpellDescription(id)";
+    let spells = marked_spells();
+    assert_absent("%$[#/*]", SPELL_TEXT, &spells);
+    // A `${...}` with an undefined variable stays in the text of the client, as in 469059 of Era: VERIFIED on
+    // Forever (clean room answer 389), INFERRED on Wrath and Era.
+    let failed = spells_with(&["$#{"]);
+    let complete: Vec<u32> = spells
+        .into_iter()
+        .filter(|id| !failed.contains(id))
+        .collect();
+    assert_no_mark(SPELL_TEXT, &complete);
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
