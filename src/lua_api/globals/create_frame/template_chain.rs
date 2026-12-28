@@ -17,6 +17,7 @@ use super::helpers::{
     append_parent_array_entry, apply_frame_mixin_with_partitions, apply_frame_mixins,
     resolve_global_path, resolve_local_template_path, resolve_scoped_or_global_path,
 };
+use super::template_use::with_template_in_use;
 use crate::loader::stack_taint::with_source;
 use crate::lua_api::frame::methods::widgets::find_health_bar;
 use crate::lua_api::methods::{
@@ -172,15 +173,16 @@ fn apply_runtime_template_chain_impl(
         find_health_bar(&mut *borrow_state_mut(state)?, frame_id);
         return apply_options_hidden(state, frame_id, overrides);
     }
+    let list: Rc<str> = Rc::from(inherits);
     let state_rc = sim_state_rc(state)?;
     let frame_name = template_substitution_name(state, frame_id)?;
     apply_template_parent_links(state, frame_id, &chain)?;
-    apply_chain_entries(state, &state_rc, frame_id, &chain)?;
+    apply_chain_entries(state, &state_rc, frame_id, &list, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
     let name_parent = anchor_name_parent(state, frame_id, overrides)?;
     let names = (&*frame_name, &*name_parent);
-    apply_template_nodes(state, &state_rc, frame_id, names, &chain)?;
+    apply_template_nodes(state, &state_rc, frame_id, names, &list, &chain)?;
     // Button textures, animations and bar textures follow all entries, and
     // the key repair needs the regions of every entry.
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
@@ -244,7 +246,8 @@ fn apply_template_nodes(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
-    (frame_name, name_parent): (&str, &str),
+    names: (&str, &str),
+    inherits: &Rc<str>,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
     // Only the last node with anchors positions the frame.
@@ -257,41 +260,44 @@ fn apply_template_nodes(
         .iter()
         .position(|entry| entry.frame.button_text().is_some());
     for (index, entry) in chain.iter().enumerate() {
-        runtime::apply_template_node_layout(
-            state,
-            state_rc,
-            frame_id,
-            &entry.frame,
-            name_parent,
-            anchor_node == Some(index),
-        )?;
-        // Taken before the regions: a slot draws below the regions of its own
-        // entry and above those of earlier entries.
-        let slot_order = crate::widget::next_region_order();
-        let source = template_source(state, entry)?;
-        with_source(state, source.as_deref(), |state| {
-            let layer_source = Some(source.as_deref());
-            create_template_node(
-                state,
-                state_rc,
-                frame_id,
-                frame_name,
-                &entry.frame,
-                layer_source,
-            )?;
-            runtime::ensure_runtime_button_texture_slots(
-                state,
-                frame_id,
-                frame_name,
-                &entry.frame,
-                slot_order,
-            )
+        with_template_in_use(state, inherits, entry, |state| {
+            let positions_frame = anchor_node == Some(index);
+            apply_template_node(state, state_rc, frame_id, names, entry, positions_frame)?;
+            if text_entry == Some(index) {
+                runtime::create_chain_button_text(state, frame_id, names.0, chain)?;
+            }
+            Ok(())
         })?;
-        if text_entry == Some(index) {
-            runtime::create_chain_button_text(state, frame_id, frame_name, chain)?;
-        }
     }
     Ok(())
+}
+
+fn apply_template_node(
+    state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    (frame_name, name_parent): (&str, &str),
+    entry: &crate::xml::TemplateEntry,
+    positions_frame: bool,
+) -> LuaResult<()> {
+    let node = &entry.frame;
+    runtime::apply_template_node_layout(
+        state,
+        state_rc,
+        frame_id,
+        node,
+        name_parent,
+        positions_frame,
+    )?;
+    // Taken before the regions: a slot draws below the regions of its own
+    // entry and above those of earlier entries.
+    let slot_order = crate::widget::next_region_order();
+    let source = template_source(state, entry)?;
+    with_source(state, source.as_deref(), |state| {
+        let layer_source = Some(source.as_deref());
+        create_template_node(state, state_rc, frame_id, frame_name, node, layer_source)?;
+        runtime::ensure_runtime_button_texture_slots(state, frame_id, frame_name, node, slot_order)
+    })
 }
 
 fn create_template_node(
@@ -399,6 +405,7 @@ fn apply_chain_entries(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
+    inherits: &Rc<str>,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
     for entry in chain {
@@ -409,8 +416,10 @@ fn apply_chain_entries(
         )?;
     }
     for entry in chain {
-        with_template_source(state, entry, |state| {
-            apply_template_entry_data(state, frame_id, entry)
+        with_template_in_use(state, inherits, entry, |state| {
+            with_template_source(state, entry, |state| {
+                apply_template_entry_data(state, frame_id, entry)
+            })
         })?;
     }
     for entry in chain {

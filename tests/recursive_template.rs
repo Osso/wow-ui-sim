@@ -1,0 +1,195 @@
+//! Templates that inherit themselves, and `CreateFrame` with a template that is being applied.
+//! See `docs/specs/recursive-template.md`.
+
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const FIXTURE: &str = r#"<Ui>
+    <Frame name="LoopDirect" virtual="true" inherits="loopdirect">
+        <Scripts><OnLoad inherit="append">LoopLoaded("direct")</OnLoad></Scripts>
+    </Frame>
+    <Frame name="LoopFirst" virtual="true" inherits="LoopSecond">
+        <Frames><Frame parentKey="First"/></Frames>
+        <Scripts><OnLoad inherit="append">LoopLoaded("first")</OnLoad></Scripts>
+    </Frame>
+    <Frame name="LoopSecond" virtual="true" inherits="LoopFirst">
+        <Frames><Frame parentKey="Second"/></Frames>
+        <Scripts><OnLoad inherit="append">LoopLoaded("second")</OnLoad></Scripts>
+    </Frame>
+    <Frame name="NestPlain" virtual="true">
+        <KeyValues><KeyValue key="plain" value="true" type="boolean"/></KeyValues>
+    </Frame>
+    <Frame name="NestBase" virtual="true">
+        <Frames>
+            <Frame parentKey="BaseChild"><Scripts><OnLoad>NestRun("base")</OnLoad></Scripts></Frame>
+        </Frames>
+    </Frame>
+    <Frame name="NestDerived" virtual="true" inherits="NestBase">
+        <Frames>
+            <Frame parentKey="DerivedChild"><Scripts><OnLoad>NestRun("derived")</OnLoad></Scripts></Frame>
+        </Frames>
+    </Frame>
+    <Frame name="NestOwn" virtual="true">
+        <Scripts><OnLoad>NestRun("own")</OnLoad></Scripts>
+    </Frame>
+</Ui>"#;
+
+/// `NestRun` runs the action of a child once, so that a creation from it does not repeat it.
+const HELPERS: &str = r#"
+    LoopLoads, NestActions = {}, {}
+    function LoopLoaded(name) table.insert(LoopLoads, name) end
+    function NestRun(where)
+        local action = NestActions[where]
+        NestActions[where] = nil
+        if action then action() end
+    end
+    function NestCreate(inherits, name)
+        local frame = CreateFrame("Frame", name, nil, inherits)
+        return frame
+    end
+    function AssertRecursive(ok, message, name)
+        assert(not ok and message:find("CreateFrame(): Recursively inherited node", 1, true),
+            tostring(message))
+        assert(message:find(name, 1, true), message)
+    end
+"#;
+
+fn recursive_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(HELPERS).unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    let toc = directory.path().join("RecursiveFixture.toc");
+    std::fs::write(&toc, "## Title: RecursiveFixture\nfixture.xml\n").unwrap();
+    std::fs::write(directory.path().join("fixture.xml"), FIXTURE).unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    env
+}
+
+#[test]
+fn a_template_loop_applies_every_template_once() {
+    recursive_env()
+        .exec(
+            r#"
+        assert(CreateFrame("Frame", nil, nil, "LoopDirect"):IsObjectType("Frame"))
+        assert(table.concat(LoopLoads, ",") == "direct", table.concat(LoopLoads, ","))
+
+        wipe(LoopLoads)
+        local frame = CreateFrame("Frame", nil, nil, "LoopFirst")
+        assert(frame.First and frame.Second and #{frame:GetChildren()} == 2)
+        table.sort(LoopLoads)
+        assert(table.concat(LoopLoads, ",") == "first,second", table.concat(LoopLoads, ","))
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_call_that_names_a_template_in_use_is_refused() {
+    recursive_env()
+        .exec(
+            r#"
+        local results = {}
+        local function try(name)
+            results[name] = {pcall(NestCreate, name, "NestRefused")}
+        end
+        NestActions.base = function()
+            try("NestBase"); try("nestderived"); try("NestPlain, NestBase"); try("NestPlain NestBase")
+        end
+        local outer = CreateFrame("Frame", nil, nil, "NestDerived")
+        assert(outer.BaseChild and outer.DerivedChild)
+        assert(NestRefused == nil, "the refused call makes no frame")
+        AssertRecursive(results.NestBase[1], results.NestBase[2], "NestBase")
+        AssertRecursive(results.nestderived[1], results.nestderived[2], "nestderived")
+        for _, list in ipairs({"NestPlain, NestBase", "NestPlain NestBase"}) do
+            AssertRecursive(results[list][1], results[list][2], "NestBase")
+        end
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_template_that_is_not_in_use_works_from_a_child_script() {
+    recursive_env()
+        .exec(
+            r#"
+        local plain, base
+        NestActions.derived = function()
+            plain = CreateFrame("Frame", nil, nil, "NestPlain")
+            base = CreateFrame("Frame", nil, nil, "NestBase")
+        end
+        CreateFrame("Frame", nil, nil, "NestDerived")
+        assert(plain.plain and base.BaseChild, "NestBase was finished before the content of NestDerived")
+
+        local own
+        NestActions.own = function() own = CreateFrame("Frame", nil, nil, "NestOwn") end
+        CreateFrame("Frame", nil, nil, "NestOwn")
+        assert(own, "the OnLoad of the frame itself runs after its templates")
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn an_error_ends_the_use_of_every_template() {
+    recursive_env()
+        .exec(
+            r#"
+        for _, where in ipairs({"base", "derived"}) do
+            for _, action in ipairs({
+                function() error("script error") end,
+                function() CreateFrame("Frame", nil, nil, "NestDerived") end,
+            }) do
+                local ran = false
+                NestActions[where] = function() ran = true; action() end
+                pcall(CreateFrame, "Frame", nil, nil, "NestDerived")
+                assert(ran, where)
+                local frame = CreateFrame("Frame", nil, nil, "NestDerived")
+                assert(frame.BaseChild and frame.DerivedChild, where)
+                assert(CreateFrame("Frame", nil, nil, "NestBase").BaseChild, where)
+            end
+        end
+        "#,
+        )
+        .unwrap();
+}
+
+/// VERIFIED (request 438) on Retail; PTR and Forever have this form by assumption.
+const TEXT_WITH_TAINT_LINE: &str = r#"
+    local function nested()
+        local message
+        NestActions.base = function() message = select(2, pcall(NestCreate, "NestBase")) end
+        CreateFrame("Frame", nil, nil, "NestBase")
+        return message
+    end
+    local expected = "CreateFrame(): Recursively inherited node 'NestBase'\n"
+    local message = nested()
+    assert(message == expected .. "No Lua Taint", message)
+    debug.setobjecttaint(NestCreate, "NestAddon")
+    message = nested()
+    assert(message == expected .. "Lua Taint: NestAddon", message)
+"#;
+
+/// VERIFIED (request 438) on Mists; Wrath, Era and Anniversary have this form by assumption.
+const TEXT_WITH_POSITION: &str = r#"
+    local function fail() error("control") end
+    local function create() local frame = CreateFrame("Frame", nil, nil, "NestBase") end
+    local _, control = pcall(fail)
+    local source, line = control:match("^(.*):(%d+): control$")
+    local message
+    NestActions.base = function() message = select(2, pcall(create)) end
+    CreateFrame("Frame", nil, nil, "NestBase")
+    assert(message == source .. ":" .. (line + 1) ..
+        ": CreateFrame(): Recursively inherited node \"NestBase\"", message)
+"#;
+
+#[test]
+fn the_refusal_has_the_text_of_the_client() {
+    let assertions = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
+            TEXT_WITH_TAINT_LINE
+        }
+        _ => TEXT_WITH_POSITION,
+    };
+    recursive_env().exec(assertions).unwrap();
+}

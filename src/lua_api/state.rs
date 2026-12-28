@@ -440,6 +440,7 @@ macro_rules! build_empty_sim_state {
             animation_groups: $collections.animation_groups,
             active_animation_groups: $collections.active_animation_groups,
             active_animation_template_nodes: HashSet::new(),
+            templates_in_use: Vec::new(),
             next_anim_group_id: $runtime.next_anim_group_id,
             anim_frame_to_group: $collections.anim_frame_to_group,
             anim_frame_to_anim: $collections.anim_frame_to_anim,
