@@ -9,6 +9,7 @@ use super::super::forbidden_aspects::{
 use super::script_input::switch_on_lua_script_input;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::region_label;
+use crate::lua_api::frame::methods::methods_helpers::object_error;
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, val_to_string};
@@ -184,7 +185,6 @@ fn unknown_event_error(
     method: &str,
     event: &str,
 ) -> LuaResult<rilua::LuaError> {
-    const MAX_MESSAGE_BYTES: usize = 199;
     let label = region_label(&*borrow_state(state)?, id);
     let prefix = format!("{label}:{method}():");
     let action = if method == "UnregisterEvent" {
@@ -192,9 +192,9 @@ fn unknown_event_error(
     } else {
         "register"
     };
-    let mut message = format!("{prefix} {prefix} Attempt to {action} unknown event \"{event}\"");
-    message.truncate(message.floor_char_boundary(MAX_MESSAGE_BYTES));
-    Ok(runtime_error(message))
+    Ok(object_error(format!(
+        "{prefix} {prefix} Attempt to {action} unknown event \"{event}\""
+    )))
 }
 /// Clean-room 406: the callbacks of the frame go first, then its registrations.
 pub(super) fn unregister_all_events(state: &mut LuaState) -> LuaResult<u32> {

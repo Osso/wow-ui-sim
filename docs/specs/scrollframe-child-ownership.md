@@ -5,9 +5,10 @@
 ## What it must do
 
 - [x] Replacing the designated child detaches its previous parent link, attaches the replacement to the ScrollFrame, and updates `GetScrollChild` and child enumeration.
-- [ ] Every client but Wrath rejects nil, no argument, a string, a Texture and a FontString with the error `Usage: self:SetScrollChild(scrollChild)`. VERIFIED for Retail and Forever (clean-room answer 32), INFERRED for PTR, Mists, Era and Anniversary. The old child stays (INFERRED).
-- [ ] The ScrollFrame itself and its ancestors are refused with `Would create a loop adding child <name>`, with the same evidence. The name of an unnamed child (its object type) and that nothing changes are INFERRED. Wrath: the native text is UNKNOWN; the simulator raises its own error, as `SetParent` does (INFERRED).
+- [ ] Every client but Wrath rejects nil, no argument, a string, a Texture and a FontString with the Lua argument error `bad argument #1 to 'SetScrollChild' (Usage: self:SetScrollChild(scrollChild))`. The client writes the source and line of the caller before it; the simulator does not, as for every argument error. VERIFIED for Retail, PTR, Forever and Mists (clean-room answer 407), INFERRED for Era and Anniversary. The old child stays.
+- [ ] The ScrollFrame itself and its ancestors are refused with `<scroll frame>:SetScrollChild(): Would create a loop adding child <child>` and a second line `No Lua Taint` or `Lua Taint: <source>`, with the same evidence. An object without a name shows its object type. The message is cut to 199 bytes. Nothing changes. Wrath: the native text is UNKNOWN; the simulator raises its own error, as `SetParent` does (INFERRED).
 - [ ] The current child again is a no-op: no new parent link, anchor or layout (VERIFIED for Retail and Forever). The simulator keeps the designation when `SetParent` moves the child away, so the no-op also needs the ScrollFrame as the current parent.
+- [ ] The order is: argument, combat refusal for the ScrollFrame, combat refusal for the child, same child, loop (same evidence). A refusal is no Lua error: it reports `ADDON_ACTION_BLOCKED` for the refused object (INFERRED) and changes nothing. The check for secret values is not in the simulator.
 - [ ] A successful call returns no values (VERIFIED for Retail and Forever).
 - [x] Wrath: clearing with nil removes the designation and detaches the old child; effective alpha and scale no longer inherit from the ScrollFrame.
 - [x] Preserve unrelated siblings and the old child's descendants. Reassigning the same child must not duplicate its parent link.

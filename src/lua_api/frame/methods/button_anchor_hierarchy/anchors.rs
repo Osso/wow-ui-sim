@@ -5,6 +5,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked, frame_blocks_protected_state,
+    object_error, refuse_protected_change,
 };
 use crate::lua_api::frame::methods::text_attribute_event::refresh_auto_text_height_after_width_change;
 use crate::lua_api::methods::{
@@ -533,25 +534,31 @@ const SET_POINT_USAGE: &str =
 pub(super) fn set_point(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     refuse_line(state, id)?;
+    // The client refuses a protected change before it reads the arguments (clean-room 407).
+    if refuse_protected_change(state, id, "SetPoint") {
+        return Ok(0);
+    }
     if ACTIVE != ClientProfile::Wrath && state.top.saturating_sub(state.base) == 1 {
         let label = region_label(&*borrow_state(state)?, id);
-        return Err(runtime_error(format!(
+        return Err(object_error(format!(
             "{label}:SetPoint(): {SET_POINT_USAGE}"
         )));
     }
-    set_point_for_xml(state)
+    set_permitted_point(state, id)
 }
 
 /// `SetPoint` without the Line check: XML `<Anchors>` anchor a `<Line>` too.
 pub(crate) fn set_point_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let (arguments, secret) = decode_set_point_arguments(state)?;
-    let point = set_point_anchor_from_value(state, arguments[0])?;
-    if !can_change_protected_state_for(state, id) {
-        emit_addon_action_blocked(state, id, "SetPoint");
+    if refuse_protected_change(state, id, "SetPoint") {
         return Ok(0);
     }
+    set_permitted_point(state, id)
+}
 
+fn set_permitted_point(state: &mut LuaState, id: u64) -> LuaResult<u32> {
+    let (arguments, secret) = decode_set_point_arguments(state)?;
+    let point = set_point_anchor_from_value(state, arguments[0])?;
     let request = set_point_request(
         state,
         id,

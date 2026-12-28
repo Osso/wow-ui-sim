@@ -361,13 +361,15 @@ fn scroll_child_rejects_everything_but_a_frame_and_keeps_the_old_child() {
         local sf = CreateFrame("ScrollFrame", nil, UIParent)
         local old = CreateFrame("Frame", "ScrollChildByName", sf)
         sf:SetScrollChild(old)
-        local usage = "Usage: self:SetScrollChild(scrollChild)"
+        local usage = "bad argument #1 to 'SetScrollChild' (Usage: self:SetScrollChild(scrollChild))"
         local function rejects(...)
-            local ok, message = pcall(sf.SetScrollChild, sf, ...)
-            assert(not ok and message:sub(-#usage) == usage, tostring(message))
+            local child = ...
+            local ok, message = pcall(function() sf:SetScrollChild(child) end)
+            assert(not ok and message == usage, tostring(message))
             assert(sf:GetScrollChild() == old and old:GetParent() == sf)
         end
-        rejects()
+        assert(not pcall(function() sf:SetScrollChild() end))
+        assert(sf:GetScrollChild() == old)
         rejects(nil)
         rejects("ScrollChildByName")
         rejects(sf:CreateTexture())
@@ -384,7 +386,7 @@ fn scroll_child_refuses_a_loop_and_leaves_the_tree_alone() {
     env.exec(if cfg!(feature = "client-wrath") {
         "LOOP_TEXT = 'SetScrollChild would create a parent cycle'"
     } else {
-        "LOOP_TEXT = 'Would create a loop adding child %s'"
+        "LOOP_TEXT = 'LoopScroll:SetScrollChild(): Would create a loop adding child %s\\nNo Lua Taint'"
     })
     .unwrap();
     env.exec(
@@ -402,6 +404,31 @@ fn scroll_child_refuses_a_loop_and_leaves_the_tree_alone() {
             assert(sf:GetParent() == parent and parent:GetParent() == grandparent)
             assert(grandparent:GetParent() == UIParent)
         end
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn scroll_child_loop_text_names_the_type_and_the_taint_and_stops_at_199_bytes() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function loopText(sf, child)
+            local ok, message = pcall(sf.SetScrollChild, sf, child)
+            assert(not ok)
+            return message
+        end
+        local parent = CreateFrame("Button", nil, UIParent)
+        local sf = CreateFrame("ScrollFrame", nil, parent)
+        local text = "ScrollFrame:SetScrollChild(): Would create a loop adding child "
+        assert(loopText(sf, parent) == text .. "Button\nNo Lua Taint")
+        local long = CreateFrame("ScrollFrame", ("L"):rep(150), UIParent)
+        local full = long:GetName() .. ":SetScrollChild(): Would create a loop adding child " .. long:GetName()
+        assert(loopText(long, long) == full:sub(1, 199))
+        forceinsecure()
+        assert(loopText(sf, sf):match("^" .. text:gsub("[()]", "%%%0") .. "ScrollFrame\nLua Taint: .+$"))
         "#,
     )
     .unwrap();

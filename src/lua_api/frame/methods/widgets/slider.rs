@@ -4,9 +4,11 @@ use super::shared::{opt_string, val_to_bool, val_to_f64};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::region_label;
 use crate::lua_api::frame::methods::methods_helpers::{
-    can_change_protected_state_for, emit_addon_action_blocked,
+    can_change_protected_state_for, emit_addon_action_blocked, object_error,
+    refuse_protected_change,
 };
 use crate::lua_api::frame::methods::methods_hierarchy::would_create_parent_cycle;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
     sync_child_to_rilua,
@@ -15,6 +17,7 @@ use crate::lua_api::script_helpers::{
     ScriptSource, call_error_handler_state, for_each_dispatch_script, get_scripts_for_dispatch,
     protected_lua_pcall_state, run_script_entry, run_script_entry_from,
 };
+use crate::lua_api::taint::message_with_taint;
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn, table_set_rust_fn_static};
 use crate::widget::WidgetType;
 use rilua::vm::gc::arena::GcRef;
@@ -779,25 +782,26 @@ pub(super) fn get_scroll_child(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_scroll_child(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    if !can_change_protected_state_for(state, id) {
-        emit_addon_action_blocked(state, id, "SetScrollChild");
+    let child = scroll_child_id(state, stack_val(state, 2))?;
+    // The order of the checks is native (clean-room 407). The order on Wrath is UNKNOWN.
+    if child.is_none() && ACTIVE != ClientProfile::Wrath {
+        let usage = "Usage: self:SetScrollChild(scrollChild)";
+        return Err(usage_error(state, 2, usage));
+    }
+    if refuse_protected_change(state, id, "SetScrollChild") {
         return Ok(0);
     }
-    let child = stack_val(state, 2);
-    let Some(child_id) = scroll_child_id(state, child)? else {
-        if ACTIVE != ClientProfile::Wrath {
-            return Err(rilua::runtime_error(
-                "Usage: self:SetScrollChild(scrollChild)",
-            ));
-        }
+    let Some(child_id) = child else {
         let mut sim = borrow_state_mut(state)?;
         crate::lua_api::frame::methods::widget_scroll::clear_scroll_child(&mut sim, id);
         return Ok(0);
     };
-    refuse_scroll_child_loop(state, id, child_id)?;
-    if is_attached_scroll_child(state, id, child_id)? {
+    if refuse_protected_change(state, child_id, "SetScrollChild")
+        || is_attached_scroll_child(state, id, child_id)?
+    {
         return Ok(0);
     }
+    refuse_scroll_child_loop(state, id, child_id)?;
     {
         let mut sim = borrow_state_mut(state)?;
         crate::lua_api::frame::methods::widget_scroll::assign_scroll_child(
@@ -826,12 +830,14 @@ fn refuse_scroll_child_loop(state: &LuaState, id: u64, child_id: u64) -> LuaResu
         return Ok(());
     }
     // The native Wrath text is UNKNOWN: an error of our own, as in `SetParent`.
-    Err(rilua::runtime_error(if ACTIVE == ClientProfile::Wrath {
-        "SetScrollChild would create a parent cycle".to_owned()
-    } else {
-        let name = region_label(&sim, child_id);
-        format!("Would create a loop adding child {name}")
-    }))
+    if ACTIVE == ClientProfile::Wrath {
+        return Err(rilua::runtime_error(
+            "SetScrollChild would create a parent cycle",
+        ));
+    }
+    let (scroll, child) = (region_label(&sim, id), region_label(&sim, child_id));
+    let message = format!("{scroll}:SetScrollChild(): Would create a loop adding child {child}");
+    Err(object_error(message_with_taint(state, &message)))
 }
 
 /// `SetParent` moves a scroll child away without ending its designation, so
