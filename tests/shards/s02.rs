@@ -639,6 +639,9 @@ mod mouse_probes;
 #[path = "../mouseover_leave_event.rs"]
 mod mouseover_leave_event;
 
+#[path = "../named_script_functions.rs"]
+mod named_script_functions;
+
 #[path = "../net_stats.rs"]
 mod net_stats;
 

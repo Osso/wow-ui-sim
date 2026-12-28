@@ -25,6 +25,7 @@
 ## Tests asserting this spec
 
 - `tests/party_convert_to_raid.rs` — selected Retail and Forever `Blizzard_UnitPopup` consumers, exact source path, return count and observable group-reader changes.
+- `tests/named_script_functions.rs` — the global: group change, one event, no change without a group.
 
 ## Known gaps (current cycle)
 

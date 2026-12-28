@@ -836,7 +836,7 @@ MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
 NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model
-OfferPetition # not-yet
+OfferPetition # not-yet: temporary Lua workaround
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
@@ -935,7 +935,7 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-TurnInGuildCharter # not-yet
+TurnInGuildCharter # not-yet: temporary Lua workaround
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
