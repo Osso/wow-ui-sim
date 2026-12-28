@@ -225,9 +225,10 @@ LE_WORLD_ELAPSED_TIMER_TYPE_PROVING_GROUND = nil
 "#;
 
 pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    let client_members = documented::client_members(lua);
     register_client_enums(lua)?;
     register_profile_enum_values(lua)?;
-    documented::publish_enums(lua)?;
+    documented::publish_enums(lua, &client_members)?;
     register_native_constants(lua)?;
     register_base_constants(lua)?;
     register_ptr_constant_overrides(lua)?;

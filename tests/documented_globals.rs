@@ -79,3 +79,21 @@ fn documentation_does_not_replace_a_captured_constant() {
 fn enums_without_documentation_stay() {
     check_both_environments("assert(type(Enum.AccountStateLoadedFlags) == 'table')");
 }
+
+#[test]
+fn the_cleanup_restore_keeps_the_members_of_client_lua() {
+    // CooldownViewerSettingsConstants.lua adds the two Hidden members to a documented enum.
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("Enum.CooldownViewerCategory.HiddenActive = -1; Enum.CooldownViewerCategory.HiddenPassive = -2")
+        .unwrap();
+    env.restore_post_cleanup_globals();
+    env.exec(
+        r#"
+        assert(Enum.CooldownViewerCategory.HiddenActive == -1)
+        assert(Enum.CooldownViewerCategory.HiddenPassive == -2)
+        assert(Enum.CooldownViewerCategory.Essential == 0)
+        assert(Enum.ExpansionLandingPageType.WarWithin == nil, "undocumented member")
+        "#,
+    )
+    .unwrap();
+}

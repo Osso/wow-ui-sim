@@ -5,6 +5,7 @@
 ## What it must do
 
 - [ ] Each documented enum has exactly the documented members, values and `Meta`, in the ordinary and the secure environment. `MaxValue` keeps the unsigned value of the documentation.
+- [ ] A member that client Lua adds to a documented enum (`CooldownViewerCategory.HiddenActive`) stays when the environment cleanup restore publishes the tables again.
 - [ ] An enum without documentation stays as the shared tables give it.
 - [ ] A documented constant that no other source gives is published. A constant that is already there stays: the documentation writes some signed values unsigned.
 - [ ] The generator leaves out a constant without a proven value and prints its name. The documentation writes 0 for values that it cannot express, so a documented 0 counts only when the wowless capture also has 0.
