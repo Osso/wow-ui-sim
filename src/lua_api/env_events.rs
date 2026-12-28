@@ -330,11 +330,7 @@ impl WowLuaEnv {
     fn fire_rooted_event(&self, event: &str, args: &[Val]) -> Result<()> {
         self.apply_rooted_event_producers(event, args)?;
         self.dispatch_rooted_event_listeners(event, args)?;
-        super::frame::methods::text_attribute_event::callbacks::dispatch_event_callbacks(
-            self.lua.borrow_mut().state_mut(),
-            event,
-            args,
-        );
+        super::event_callback_lists::dispatch(self.lua.borrow_mut().state_mut(), event, args);
         self.finish_rooted_event(event);
         #[cfg(feature = "client-wrath")]
         for follower in super::globals::real::wrath_globals::roster_events::followers(event) {

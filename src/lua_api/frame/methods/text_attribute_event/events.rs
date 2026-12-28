@@ -8,11 +8,14 @@ use super::super::forbidden_aspects::{
 };
 use super::script_input::switch_on_lua_script_input;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::event_callback_lists::{self, CallbackList, is_event_callback};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::region_label;
 use crate::lua_api::frame::methods::methods_helpers::object_error;
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, val_to_string};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, val_to_string,
+};
 use crate::lua_api::script_helpers::{
     ScriptBinding, get_script_binding as get_rilua_script_binding,
     remove_script_binding as remove_rilua_script_binding, set_script as set_rilua_script,
@@ -131,7 +134,8 @@ pub(super) fn unregister_event(state: &mut LuaState) -> LuaResult<u32> {
     if !is_frame_event && !crate::event::is_callback_event(&event) {
         return Err(unknown_event_error(state, id, "UnregisterEvent", &name)?);
     }
-    let had_callback = super::callbacks::remove_frame_callbacks(state, id, &event)?;
+    let frame = frame_ref(state, id)?;
+    let had_callback = event_callback_lists::remove_frame_callbacks(state, frame, &event);
     let refused = is_frame_event && refuses_listener(state, &event)?;
     let was_registered = !refused && remove_listener(state, id, &event)?;
     state.push(Val::Bool(had_callback || was_registered));
@@ -200,7 +204,8 @@ fn unknown_event_error(
 pub(super) fn unregister_all_events(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
-    super::callbacks::remove_all_frame_callbacks(state, id)?;
+    let frame = frame_ref(state, id)?;
+    event_callback_lists::remove_all_frame_callbacks(state, frame);
     {
         let mut sim = borrow_state_mut(state)?;
         sim.widgets.unregister_all_event_listeners(id);
@@ -305,6 +310,19 @@ fn callback_returns_true(event: &str) -> bool {
     STRICT_CALLBACKS && crate::event::valid_events::callback_event_gated(event)
 }
 
+fn register_frame_callback(
+    state: &mut LuaState,
+    id: u64,
+    event: &str,
+    unit: Option<&str>,
+    callback: Val,
+) -> LuaResult<()> {
+    let frame = frame_ref(state, id)?;
+    let list = CallbackList { event, frame, unit };
+    event_callback_lists::register(state, &list, callback);
+    Ok(())
+}
+
 pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
@@ -313,7 +331,7 @@ pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     let callback = stack_val(state, 3);
-    if !matches!(callback, Val::Function(_)) {
+    if !is_event_callback(state, callback) {
         state.push(Val::Bool(false));
         return Ok(1);
     }
@@ -321,7 +339,7 @@ pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     }
-    super::callbacks::register_frame_event_callback(state, id, &event, callback, None)?;
+    register_frame_callback(state, id, &event, None, callback)?;
     state.push(Val::Bool(callback_returns_true(&event)));
     Ok(1)
 }
@@ -333,7 +351,7 @@ pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u3
         return Ok(1);
     };
     let callback = stack_val(state, 3);
-    if !matches!(callback, Val::Function(_)) {
+    if !is_event_callback(state, callback) {
         state.push(Val::Bool(false));
         return Ok(1);
     }
@@ -342,13 +360,7 @@ pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u3
         return Ok(1);
     }
     let unit_filter = val_to_string(state, stack_val(state, 4));
-    super::callbacks::register_frame_event_callback(
-        state,
-        id,
-        &event,
-        callback,
-        unit_filter.as_deref(),
-    )?;
+    register_frame_callback(state, id, &event, unit_filter.as_deref(), callback)?;
     state.push(Val::Bool(callback_returns_true(&event)));
     Ok(1)
 }
