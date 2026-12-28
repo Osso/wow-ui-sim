@@ -8,9 +8,10 @@ fn patch_12_1_5_bag_flag_publication() {
     let actual: (Option<f64>, f64, f64, f64) = env
         .eval("return Enum.BagFlag.IgnoreSoulbound, Enum.BagFlagMeta.MinValue, Enum.BagFlagMeta.MaxValue, Enum.BagFlagMeta.NumValues")
         .expect("BagFlag query should evaluate");
-    #[cfg(feature = "retail-12-1-5")]
+    // BagConstantsDocumentation.lua:8 of Retail, PTR and Forever: 27 values.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     assert_eq!(actual, (None, 1.0, 134217728.0, 27.0));
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     assert_eq!(actual, (Some(4194304.0), 1.0, 134217728.0, 28.0));
 }
 
