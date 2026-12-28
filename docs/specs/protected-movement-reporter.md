@@ -11,4 +11,4 @@ Evidence: clean-room 2026-12-20 item 14, Retail 70688 and Forever 70707.
 
 ## Tests
 
-`tests/protected_movement_reporter.rs` observes `ADDON_ACTION_FORBIDDEN` for a named alias, an unnamed direct call, and base `pcall`. The Retail VehicleAim cases check all four bound hold controls.
+`tests/protected_movement_reporter.rs` observes `ADDON_ACTION_FORBIDDEN` for a named alias, an unnamed direct call, and base `pcall`. The VehicleAim cases (Retail, Forever) check all four bound hold controls.

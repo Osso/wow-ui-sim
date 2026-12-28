@@ -32,13 +32,11 @@ const MOVEMENT_NAMES: &str = r#"
     assert(#events == 0)
 "#;
 
-#[cfg(feature = "client-retail")]
 #[test]
 fn all_vehicle_aim_hold_verbs_report_the_lua_callsite() {
     WowLuaEnv::new().unwrap().exec(VEHICLE_NAMES).unwrap();
 }
 
-#[cfg(feature = "client-retail")]
 const VEHICLE_NAMES: &str = r#"
     local reported
     local frame = CreateFrame('Frame')

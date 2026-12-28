@@ -1,4 +1,4 @@
-//! Retail vehicle pitch from supplied Vehicle row observations and elapsed time.
+//! Vehicle pitch (Retail, PTR, Forever) from supplied Vehicle row observations and elapsed time.
 
 use super::VehiclePitch;
 use crate::lua_api::globals::real::admin_fields as fields;

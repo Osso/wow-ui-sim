@@ -7,7 +7,6 @@
 //! and notify VEHICLE_PASSENGERS_CHANGED, the event the indicator refreshes on (R9-5).
 
 mod inputs;
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod pitch;
 
 use crate::lua_api::SimState;
@@ -42,7 +41,6 @@ pub struct VehicleIndicator {
 }
 
 /// Supplied Vehicle row, current pitch, and held input for an aimable vehicle.
-#[cfg(feature = "retail-12-1-5")]
 #[derive(Debug, Clone, Copy)]
 pub struct VehiclePitch {
     radians: f64,
@@ -62,7 +60,6 @@ pub struct VehicleSeatState {
     pub player_seat: Option<usize>,
     pub hides_pet_frame: bool,
     pub has_combo_points: bool,
-    #[cfg(feature = "retail-12-1-5")]
     pub pitch: Option<VehiclePitch>,
 }
 
@@ -73,10 +70,7 @@ impl VehicleSeatState {
         self.player_seat = None;
         self.hides_pet_frame = false;
         self.has_combo_points = false;
-        #[cfg(feature = "retail-12-1-5")]
-        {
-            self.pitch = None;
-        }
+        self.pitch = None;
     }
 }
 
@@ -104,6 +98,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
+    pitch::register(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     register_retail_bindings(lua)?;
     Ok(())
@@ -111,7 +106,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 #[cfg(feature = "retail-12-1-5")]
 fn register_retail_bindings(lua: &mut rilua::Lua) -> LuaResult<()> {
-    pitch::register(lua)?;
     // VERIFIED (R88h229, Retail 70688): these request forward and reverse, respectively.
     LuaApiMut::register_function(lua, "VehicleNextSeat", |state| {
         apply_supplied_seat_change(state, |current| current.next_seat)
