@@ -190,6 +190,38 @@ fn test_event_utils_rejects_non_event_method_names() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+#[test]
+fn only_frame_events_are_valid_in_each_case() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local valid = C_EventUtils.IsEventValid
+        for _, name in ipairs({'PLAYER_LOGIN', 'player_login', 'ENCOUNTER_STATE_CHANGED',
+            'COMBAT_LOG_EVENT', 'COMBAT_LOG_EVENT_UNFILTERED'}) do
+            assert(valid(name) == true, name)
+        end
+        for _, name in ipairs({'MINIMAP_PING', 'minimap_ping', 'TOOLTIP_SHOW_ITEM_COMPARISON',
+            'COMBAT_LOG_APPLY_FILTER_SETTINGS', 'COMBAT_LOG_REFILTER_ENTRIES',
+            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', 'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_NAME',
+            'CLASS_TALENTS_SWITCH_TO_SPECIALIZATION_BY_INDEX',
+            'CLASS_TALENTS_SWITCH_TO_SPECIALIZATION_BY_NAME', 'NO_SUCH_EVENT', 5}) do
+            assert(valid(name) == false, name)
+        end
+        local usage = 'Usage: local valid = C_EventUtils.IsEventValid(eventName)'
+        for _, call in ipairs({function() valid() end, function() valid({}) end}) do
+            local ok, message = pcall(call)
+            assert(not ok and message:find(usage, 1, true), message)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_camera_zoom_globals_are_available() {
     let env = WowLuaEnv::new().unwrap();

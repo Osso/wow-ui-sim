@@ -297,12 +297,18 @@ impl ClientProfile {
         matches!(self, Self::Mists | Self::Retail)
     }
 
+    /// The clients that the clean-room answers examine together. The rules of answer 413 apply to
+    /// them only; Era, Anniversary and Wrath were not examined.
+    pub const fn is_examined_client(self) -> bool {
+        self.shares_retail_12_api() || matches!(self, Self::Mists)
+    }
+
     /// The known set, the name list and the book list differ: a mount or a recipe is known and has
     /// no book item, `CastSpellByID` casts a book item only, and a spell slot in `UseAction` casts
     /// a known spell only (clean room answers 287, 300 and 303: VERIFIED on Retail and Mists,
     /// INFERRED on PTR and Forever). The other clients were not checked.
     pub const fn separates_known_and_book_spells(self) -> bool {
-        self.shares_retail_12_api() || matches!(self, Self::Mists)
+        self.is_examined_client()
     }
 
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.

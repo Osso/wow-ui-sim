@@ -14,9 +14,10 @@
 //! - `C_EventUtils.*` — backed by the generated WoW event registry
 
 use super::{ensure_namespace, set_table_array};
+use crate::c_api::helpers::lua_text_bytes;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-use crate::lua_bridge::FromStack;
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -355,9 +356,16 @@ fn c_vignette_info_get_vignette_info(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+const IS_EVENT_VALID_USAGE: &str = "Usage: local valid = C_EventUtils.IsEventValid(eventName)";
+
 fn c_event_utils_is_event_valid(state: &mut LuaState) -> LuaResult<u32> {
-    let event_name = String::from_stack(state, 1).unwrap_or_default();
-    state.push(Val::Bool(crate::event::is_valid_event(&event_name)));
+    let name = lua_text_bytes(state, stack_val(state, 1));
+    if name.is_none() && crate::client_profile::ACTIVE.is_examined_client() {
+        return Err(usage_error(state, 1, IS_EVENT_VALID_USAGE));
+    }
+    let name = String::from_utf8(name.unwrap_or_default()).unwrap_or_default();
+    let is_valid = crate::event::valid_events::is_frame_event_for_lua(&name);
+    state.push(Val::Bool(is_valid));
     Ok(1)
 }
 

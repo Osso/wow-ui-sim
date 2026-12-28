@@ -44,6 +44,21 @@ pub fn is_callback_event(name: &str) -> bool {
     sim_event::is_callback_event(name) && !(CLASSIC_CALLBACKS && name.starts_with("CLASS_TALENTS_"))
 }
 
+/// `C_EventUtils.IsEventValid`: the client searches the upper-case name in its frame events only,
+/// so a callback-only name is not valid. The encounter event and the two combat log events are
+/// both (clean-room 413). Mists knows no `CLASS_TALENTS` callback, so the shared list serves it too.
+pub(crate) fn is_frame_event_for_lua(name: &str) -> bool {
+    if !ACTIVE.is_examined_client() {
+        return is_valid_event(name);
+    }
+    let name = name.to_ascii_uppercase();
+    let is_frame_event_too = matches!(
+        name.as_str(),
+        "COMBAT_LOG_EVENT" | "COMBAT_LOG_EVENT_UNFILTERED" | "ENCOUNTER_STATE_CHANGED"
+    );
+    is_valid_event(&name) && (is_frame_event_too || !sim_event::is_callback_event(&name))
+}
+
 /// VERIFIED on Mists (clean-room 406): its set has seven names, without the four `CLASS_TALENTS`
 /// names. INFERRED: the same on Era and Anniversary.
 const CLASSIC_CALLBACKS: bool = matches!(
