@@ -16,7 +16,7 @@ These rules are **VERIFIED** on Mists, Retail and WoW Forever and **INFERRED** o
 
 - [ ] `SetText` keeps a text of 30000 bytes or less. Of a longer text it keeps the first 29997 bytes.
 - [ ] `SetFormattedText` keeps the first 4095 bytes of the formatted text.
-- [ ] After these cuts the limit of XML `bytes` applies.
+- [ ] After these cuts the [plural words](plural-words.md) are chosen, and then the limit of XML `bytes` applies. The place of the choice is **INFERRED**.
 - [ ] Known difference: the client counts bytes and can cut a character in two. The simulator stores UTF-8 text, so it drops that whole character.
 
 ### XML `bytes`

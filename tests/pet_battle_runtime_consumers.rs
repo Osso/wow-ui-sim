@@ -86,7 +86,7 @@ fn assert_queued_display(env: &WowLuaEnv) {
         assert(entry.AverageWait:IsShown() and entry.TimeInQueue:IsShown())
         assert(entry.queuedTime == 2.5, 'supplied milliseconds reach original time display')
         assert(entry.AverageWait:GetText() ==
-            LFG_STATISTIC_AVERAGE_WAIT:format(SecondsToTime(90, false, false, 1)))
+            LFG_STATISTIC_AVERAGE_WAIT:format(SecondsToTime(90, false, false, 1)):gsub('|4(.-):(.-);', '%2'))
     "#,
     )
     .expect("original queue entry displays supplied timers");

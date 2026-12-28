@@ -26,8 +26,8 @@ fn assert_timer_consumer_updates(env: &WowLuaEnv, selected_quest_id: i32) {
         local rows = QuestTimerFrame.activeElements
         assert(QuestTimerFrame:IsShown(), "timer consumer did not show its frame")
         assert(#rows == 2, "timer consumer did not create two rows")
-        assert(rows[1].Name:GetText() == SecondsToTime(115), "first timer text mismatch")
-        assert(rows[2].Name:GetText() == SecondsToTime(305), "second timer text mismatch")
+        assert(rows[1].Name:GetText() == SecondsToTime(115):gsub('|4(.-):(.-);', '%2'), "first timer text mismatch")
+        assert(rows[2].Name:GetText() == SecondsToTime(305):gsub('|4(.-):(.-);', '%2'), "second timer text mismatch")
         assert(rows[1].Name:GetText() ~= rows[2].Name:GetText(), "timer rows were not distinct")
         A_Admin.AdvanceTime(61)
         A_Admin.FireEvent("QUEST_LOG_UPDATE")
@@ -58,7 +58,9 @@ fn forever_quest_timer_consumer_shows_countdowns_that_advance_and_clear() {
     env.state().borrow_mut().selected_quest_log_id = Some(selected_quest_id as u32);
     assert_timer_consumer_updates(&env, selected_quest_id);
     let (count, is_nil): (i32, bool) = env
-        .eval("local n = select('#', GetQuestLogTimeLeft()); return n, GetQuestLogTimeLeft() == nil")
+        .eval(
+            "local n = select('#', GetQuestLogTimeLeft()); return n, GetQuestLogTimeLeft() == nil",
+        )
         .unwrap();
     assert_eq!(count, 1);
     assert!(is_nil);

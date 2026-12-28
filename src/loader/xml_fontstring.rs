@@ -206,8 +206,9 @@ pub(super) fn sync_fontstring_text_to_rust(env: &LoaderEnv<'_>, frame_id: u64, t
             // `SetText` and the limit already made the final text.
             return;
         }
-        frame.text_stripped = Some(crate::render::strip_wow_markup(text));
-        frame.text = Some(text.to_string());
+        let text = crate::render::choose_plural_words(text).into_owned();
+        frame.text_stripped = Some(crate::render::strip_wow_markup(&text));
+        frame.text = Some(text);
     }
 }
 

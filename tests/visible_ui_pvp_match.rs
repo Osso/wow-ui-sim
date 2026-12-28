@@ -174,7 +174,7 @@ fn original_queue_entry_projects_assigned_specialization() {
             assert(SpecEntry.queuedTime == GetTime() - {idx} * 5)
             assert(SpecEntry.AssignedSpec.Icon:GetTexture() == select(4, GetSpecializationInfoByID({spec})))
             assert(C_PvP.GetAssignedSpecForBattlefieldQueue(3) == nil)
-            assert(SpecEntry.AverageWait:GetText() == LFG_STATISTIC_AVERAGE_WAIT:format(SecondsToTime({idx} * 15, false, false, 1)))
+            assert(SpecEntry.AverageWait:GetText() == LFG_STATISTIC_AVERAGE_WAIT:format(SecondsToTime({idx} * 15, false, false, 1)):gsub('|4(.-):(.-);', '%2'))
         "#)).unwrap();
     }
     env.exec("A_Admin.SetBattlefieldQueue(2, true); QueueStatusEntry_SetUpBattlefield(SpecEntry, 2); assert(not SpecEntry.AssignedSpec:IsShown())").unwrap();
