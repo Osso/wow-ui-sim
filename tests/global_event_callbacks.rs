@@ -142,11 +142,12 @@ fn registered_env() -> WowLuaEnv {
     env.exec(
         r#"
         calls = 0
-        callback = function(...)
+        -- Only a container can be unregistered again (clean-room 411).
+        callback = C_FunctionContainers.CreateCallback(function(...)
             calls = calls + 1
             receivedCount = select('#', ...)
             receivedOwner, receivedIndex, receivedLabel, receivedFlag = ...
-        end
+        end)
         RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)
         "#,
     )
@@ -330,7 +331,8 @@ fn global_event_callback_return_arities() {
         assert(UnregisterEventCallback(
             'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true,
             'unregister success must return true')
-        UnregisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)
+        assert(UnregisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true,
+            'true also when nothing matches (wowless)')
         "#,
     )
     .expect("global callback return contract");
@@ -396,17 +398,17 @@ fn global_event_callback_unknown_and_bad_arg_errors() {
 }
 
 #[test]
-fn global_event_callback_duplicate_registration_returns_false() {
+fn global_event_callback_duplicate_registration_returns_true() {
     let env = WowLuaEnv::new().expect("create callback environment");
     env.exec(
         r#"
         local callback = function() end
         assert(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true)
         assert(select('#', RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)) == 1)
-        assert(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == false)
+        assert(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true)
         "#,
     )
-    .expect("duplicate registration returns one false");
+    .expect("clean-room 411: each registration of a function is a new entry");
 }
 
 #[test]

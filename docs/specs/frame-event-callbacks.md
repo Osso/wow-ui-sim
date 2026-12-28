@@ -12,16 +12,19 @@ Evidence: clean-room answer 406, VERIFIED on Retail, PTR, Forever and Mists unle
 - [x] Order of one event: the frames registered for it, then the `RegisterAllEvents` frames, then all callbacks.
 - [x] Callback-only events never reach `RegisterAllEvents` frames. INFERRED: `COMBAT_LOG_EVENT` and `COMBAT_LOG_EVENT_UNFILTERED` do not either.
 - [x] `UnregisterEvent` and `UnregisterAllEvents` [remove the callbacks of the frame](frame-event-removal.md).
-- [x] Simulator policy: the callbacks of frames run before the global callbacks; a second registration of a frame for an event replaces the first; an error goes to the error handler and the next callback runs.
-- [ ] Mists, Era and Anniversary: the global functions are inert defaults (`src/lua_api/workarounds/temporary/dispatcher_callback_defaults.rs`).
+- [ ] Each frame has its own list for an event. The rules of the lists, the changes during a pass and the errors are those of the [global callbacks](global-event-callbacks.md), which run first (VERIFIED, answer 411). A second registration does not replace the first.
+- [ ] The function can be a function container (from wowless). The result is `true`.
+- [ ] Callbacks without a unit run before unit callbacks (VERIFIED for `MINIMAP_PING`, answer 411).
+- [ ] Simulator policy: frames keep the order of their first registration. The client order is that of a hash table and is not specified (VERIFIED, 411).
 
 ## Implementation inventory
 
 - `src/event/valid_events.rs` — the sets of names and the events that reach `RegisterAllEvents` frames.
-- `src/lua_api/frame/methods/text_attribute_event/callbacks.rs` — storage and dispatch.
+- `src/lua_api/event_callback_lists.rs` — storage and dispatch, shared with the global functions.
 - `src/lua_api/env_events.rs`, `src/lua_api/globals/state_backed_queries.rs` — the two senders.
 
 ## Tests asserting this spec
 
 - `tests/frame_event_callbacks.rs` — all points above.
-- `tests/admin_event_api.rs` — unit filters, and frame callbacks before global callbacks.
+- `tests/event_callback_lists.rs` — list rules.
+- `tests/admin_event_api.rs` — unit filters, and global callbacks before frame callbacks.

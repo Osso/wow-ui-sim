@@ -5,7 +5,7 @@
 //! public query globals still read static Lua bootstrap defaults.
 
 use crate::c_api::item_spell::item_link_for_id;
-use crate::lua_api::frame::methods::text_attribute_event::callbacks::dispatch_event_callbacks;
+use crate::lua_api::event_callback_lists;
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::globals::strings::client_string;
@@ -150,7 +150,7 @@ fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) ->
     for widget_id in listeners {
         dispatch_named_event_handlers(state, widget_id, event_name, args)?;
     }
-    dispatch_event_callbacks(state, event_name, args);
+    event_callback_lists::dispatch(state, event_name, args);
     #[cfg(feature = "client-wrath")]
     for follower in super::real::wrath_globals::roster_events::followers(event_name) {
         dispatch_event_clean(state, follower, &[])?;

@@ -123,17 +123,16 @@ const GLOBAL_CALLBACKS_ORDER_SCRIPT: &str = r#"
         SynchronousEventProbe = function(_, label) calls[#calls + 1] = label end
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
         A_Admin.FireEvent('MINIMAP_PING', 'player')
-        assert(table.concat(calls, ',') == 'frame-unit,global,global-unit',
+        assert(table.concat(calls, ',') == 'global,global-unit,frame-unit',
             'order=' .. table.concat(calls, ','))
 "#;
 
 #[cfg(feature = "retail-12-0-0")]
 #[test]
-fn test_fire_event_frame_callbacks_precede_global_callbacks() {
+fn test_fire_event_global_callbacks_precede_frame_callbacks() {
     let env = env_with_intrinsic_event_frame();
-    env.exec(GLOBAL_CALLBACKS_ORDER_SCRIPT).expect(
-        "callback-only event runs the frame callback, then the global callbacks, and no script",
-    );
+    env.exec(GLOBAL_CALLBACKS_ORDER_SCRIPT)
+        .expect("clean-room 411: the global callbacks run, then the frame callback, and no script");
 }
 
 #[test]
