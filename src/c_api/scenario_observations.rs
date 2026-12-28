@@ -23,7 +23,6 @@ mod commentator_readings;
 mod console_catalog;
 mod content_availability;
 mod covenant_renown;
-mod renown_levels;
 mod gamepad_bindings;
 #[cfg(feature = "client-wowforever")]
 mod gamepad_raw;
@@ -45,6 +44,7 @@ mod pet_displays;
 mod player_features;
 mod pvp_progress;
 mod quest_observation;
+mod renown_levels;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod sanctum_catalog;
 mod service_catalog;

@@ -140,6 +140,34 @@ fn get_click_frame_reads_the_global_and_keeps_a_good_result() {
         .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn get_click_frame_forgets_the_frames_of_the_old_environment() {
+    let mut env = env();
+    env.exec(
+        r#"
+        for _, name in ipairs({"ClickFrameAgain", "ClickFrameGone"}) do
+            local button = CreateFrame("Button", name, UIParent)
+            assert(GetClickFrame(name) == button, name)
+        end
+        ReloadUI()
+        "#,
+    )
+    .unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+
+    // The other buttons come first, so they can take the old IDs of the two names.
+    env.exec(
+        r#"
+        for _ = 1, 10 do CreateFrame("Button", nil, UIParent) end
+        local button = CreateFrame("Button", "ClickFrameAgain", UIParent)
+        assert(GetClickFrame("ClickFrameAgain") == button, "the new frame")
+        assert(GetClickFrame("ClickFrameGone") == nil, "a frame of the old environment")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn is_mouse_button_down_defaults_false() {
     let env = env();

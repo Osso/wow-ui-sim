@@ -8,7 +8,7 @@
 - [x] Save declared account and character SavedVariables before retiring the old VM; read back table and scalar values during fresh addon loading. Do not apply the external import-size cap to just-written reload data or re-import stale WTF values over it. Keep `--no-saved-vars` disabled across reload and never write imported WTF files.
 - [x] Discard old globals, frames, scripts, timers, animation state, templates and addon-loading state. Release the old Lua VM; rerun the real startup/addon-loading path with the original launch settings.
 - [ ] Keep the saved bound and unbound keys of the user. The `default` of a binding file that loads again does not change them.
-- [ ] Forget the handles to frames of the old environment: the ping radial frame and the Wrath minimap arrows are created again, and a queued URL texture notification is dropped.
+- [ ] Forget the handles to frames of the old environment: the ping radial frame and the Wrath minimap arrows are created again, a queued URL texture notification is dropped, and the kept results of `GetClickFrame` are cleared.
 - [ ] Keep host records, for example the vignettes of `A_Admin.SetVignettes`, as copies of the values. No host record refers to a value of the old Lua VM.
 - [ ] Retain the configured TOC text locale and region when rebuilding the [TOC session cache](toc-session-cache.md).
 - [x] Preserve modeled server/session/player/world/party state and process IPC/texture/font resources. Clear GUI frame-ID, input and render caches before drawing the new UI.

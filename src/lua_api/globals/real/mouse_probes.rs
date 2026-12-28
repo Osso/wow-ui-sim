@@ -99,7 +99,7 @@ fn read_cursor_coordinate(state: &LuaState, index: i32) -> LuaResult<f32> {
 /// VERIFIED (clean-room 413): a raw read of the global, the exact own name, and a cache that keeps a
 /// good result when the global changes. INFERRED: each frame type is accepted. UNKNOWN, so not
 /// here: two state bits that refuse an object, a second name of an object without a name, and when
-/// the cache is emptied.
+/// the cache is emptied during a session. A UI reload empties it, because the frames are gone.
 fn get_click_frame(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = lua_text_bytes(state, stack_val(state, 1)) else {
         return Err(runtime_error("Usage: GetClickFrame(\"name\")"));
