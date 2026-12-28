@@ -1,6 +1,6 @@
 # Third-party notices
 
-wow-ui-sim is GPL-3.0-only (`LICENSE`). The part below has its own license.
+wow-ui-sim is GPL-3.0-only (`LICENSE`). The parts below have their own licenses.
 
 ## AzerothCore: base mana of Wrath, level 61 to 80
 
@@ -673,4 +673,42 @@ specific requirements.
 if any, to sign a "copyright disclaimer" for the program, if necessary.
 For more information on this, and how to apply and follow the GNU AGPL, see
 <http://www.gnu.org/licenses/>.
+```
+
+## Wowless: flags of the console variables
+
+- Files: `crates/sim-data-profile/data/cvar_info_{retail,ptr,wowforever}.rs`. Only builds for Retail,
+  PTR and Forever contain their values.
+- Source: https://github.com/wowless/wowless, commit `69a3654e08305de6fd5ce3533faf7e5597135109`,
+  `data/products/{wow,wowt,wow_classic_beta}/cvars.yaml`, converted by `tools/gen_cvar_info.py`.
+- License: MIT, also in `data/cvars-info/LICENSE.wowless`:
+
+```text
+MIT License
+
+Copyright (c) 2021 Ferronn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+This license covers wowless's own code. Vendored third-party dependencies
+under `vendor/`, and the `elune` Lua runtime vendored separately under
+`elune/` (from <https://github.com/meorawr/elune>), retain their own
+copyright and license terms; see the `LICENSE` file within each such
+directory.
 ```
