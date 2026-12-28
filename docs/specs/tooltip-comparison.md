@@ -15,12 +15,23 @@ The simulator reuses ordinary object backing and available access restrictions. 
 
 Use the current SimState equipment and bag storage, existing item descriptor/catalog and item-link builders, and the existing host-supplied item tooltip stat rows keyed by effective item level. No default equipment or stat data is inserted. A syntactically recognized simulator item GUID does not imply occupancy; resolve it from the live bag slot. Broader native GUID grammar is not modeled. INFERRED (Retail audit 52): an upgraded equipped copy must preserve its owned level through the original manager’s GUID lookup. The comparison record retains its existing hyperlink and supplies a simulator-only token for the existing owned identity of an upgraded copy. The native descriptor encoding is UNKNOWN. Other equipment keeps the existing link projection.
 
-Ordinary matched worn armor/accessories use simulator inventory slots and Single method. Use the second populated matching ring/trinket slot as primary with the first as additional, consistent with the verified two-match behavior without claiming the native slot scan's exact order. Unmodeled weapon-special/bag optimization branches are not guessed.
+## Selection
+
+VERIFIED on Retail, PTR and WoW Forever unless marked (clean room answer 392, b). Tests: `tests/tooltip_comparison_selection.rs`, `tests/tooltip_hover.rs::original_comparison_of_a_linked_item_names_the_worn_and_the_bag_item`.
+
+- [x] Armor and accessories compare with the worn item of their slot, method `Single`. Two worn rings or trinkets: `item` is that of the higher slot, `additionalItems[1]` the other.
+- [x] A hand item compares with each hand that can hold it, method `Single`: the main hand first, then the off hand.
+- [x] A shown item that needs both hands and a worn main hand item that does not: `WithBothHands`, also with an empty off hand.
+- [x] A worn item that needs both hands and a shown item that does not: the bag items for the other hand are the additional items, best first. The method is `WithBagMainHandItem` if the shown item can go in the off hand, else `WithBagOffHandItem`. Without such an item: `Single`. INFERRED: only bags 0-4, only items that the player can use, and the order item level, then place. A preference of the specialization is not modeled.
+- [x] Bows, guns, crossbows, wands and thrown weapons compare with slot 16 on Retail and PTR, and with slot 18 on WoW Forever. A relic compares with slot 18 on WoW Forever only.
+- [ ] Profession tools and gear compare with the worn item of the same profession.
+- [ ] UNKNOWN: items with one special data field have a selection of their own.
+- [ ] UNKNOWN: the numbers and the text of a combined comparison.
+
+## Inferred arithmetic
 
 The inferred arithmetic uses supplied rows only. Delta is proposed minus equipped; paired rows go to the proposed side when addPairedStats is truthy, otherwise to the equipped side, as suggested by the original consumer's two-hands versus bag-pair branches. Missing host stats are not fabricated or silently zeroed; explicitly empty or equal supplied results can publish an empty table. Output rows use deterministic signed host-label text; native localized formatting, colors, ranking and two-entry cache are not modeled.
 
 ## Sources and profile applicability
 
 Original Retail SharedXMLGame TooltipComparisonManager.lua:11–20,148–165,208–260,290–292 and Mainline GameTooltip.lua:483–490. The original Retail manager test uses real GameTooltip and ShoppingTooltip frames, two catalog helms, and host-supplied stat rows, and independently rejects constant Info and Delta. VERIFIED: both Retail and Forever original `TooltipComparisonManager.lua:381–387` register `TOOLTIP_SHOW_ITEM_COMPARISON`, and `GameTooltip.lua:483–491` requests comparison. `tests/tooltip_hover.rs::original_backpack_hover_shows_selected_equipped_comparison` exercises the original bag hover and update with two reversed equipment pairs, automatic comparison disabled, and a direct original-manager control. Native callback dispatch timing, login/equipment population, and native formatting remain UNKNOWN. Matching generated TooltipComparisonDocumentation.lua declares the surface on PTR and Forever; publishing the Retail simulator adapter there is separate inference, not another native claim.
-
-**INFERRED R88h256:** Retail ordinary one-hand candidates (`INVTYPE_WEAPON`) compare to an occupied ordinary one-hand main hand when off hand is empty. The original backpack hover must show the actual equipped item in the first shopping tooltip in both directions. The native descriptor, method and class eligibility are UNKNOWN; paired, two-handed, shield and dual-wield policies are outside this inference.

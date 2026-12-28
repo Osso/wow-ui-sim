@@ -1,8 +1,12 @@
-//! INFERRED simulator projection over the existing item and equipped-slot catalogs.
-//! No initialized gear, equip event, native cache, or special weapon/bag-selection policy is supplied.
+//! The items of `GetItemComparisonInfo` and the stat rows of `GetItemComparisonDelta`.
+//!
+//! The selection is that of clean room answer 392, b (VERIFIED on Retail, PTR and Forever). The
+//! stat rows are INFERRED: they use only the stats that a host supplied.
 
 use std::collections::BTreeMap;
 
+use super::bag_partner::find_bag_partners;
+use super::worn::worn_items_for;
 use super::{ComparisonItem, ItemIdentity};
 use crate::c_api::item_descriptor::{ItemDescriptor, parse_bounded_item_link};
 use crate::c_api::item_spell::item_link_for_id;
@@ -12,8 +16,18 @@ use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
+/// `Enum.TooltipComparisonMethod`.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Method {
+    Single = 0,
+    WithBothHands = 1,
+    WithBagMainHandItem = 2,
+    WithBagOffHandItem = 3,
+}
+
 #[derive(Debug)]
 pub(super) struct Selection {
+    pub method: Method,
     pub item: SelectedItem,
     pub additional_items: Vec<SelectedItem>,
 }
@@ -26,7 +40,6 @@ pub(super) struct SelectedItem {
 
 struct ResolvedItem {
     id: u32,
-    info: crate::items::ItemInfo,
     level: Option<u16>,
 }
 
@@ -39,7 +52,6 @@ fn resolve(sim: &SimState, item: &ComparisonItem) -> Option<ResolvedItem> {
     };
     Some(ResolvedItem {
         id: descriptor.item_id,
-        info,
         level,
     })
 }
@@ -65,7 +77,7 @@ fn resolve_descriptor(sim: &SimState, identity: &ItemIdentity) -> Option<ItemDes
     }
 }
 
-fn owned_comparison_level(sim: &SimState, identity: &ItemIdentity) -> Option<u16> {
+pub(super) fn owned_comparison_level(sim: &SimState, identity: &ItemIdentity) -> Option<u16> {
     #[cfg(feature = "retail-12-1-5")]
     if let ItemIdentity::Owned(id) = identity {
         return crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, Some(*id))
@@ -75,8 +87,7 @@ fn owned_comparison_level(sim: &SimState, identity: &ItemIdentity) -> Option<u16
     None
 }
 
-/// Supported worn armor/accessories, using simulator inventory slot IDs;
-/// do not infer the special native two-hand or additional bag branches.
+/// The slots of worn armor and accessories. The hands have their own rules: see `worn`.
 pub(crate) fn supported_slots(inventory_type: u8) -> &'static [i32] {
     match inventory_type {
         1 => &[1],       // head
@@ -97,64 +108,56 @@ pub(crate) fn supported_slots(inventory_type: u8) -> &'static [i32] {
     }
 }
 
-/// INFERRED R88h256: compare an ordinary one-hand candidate against an
-/// occupied main hand only when the off hand is empty. Special policies are unknown.
-fn comparison_slots(sim: &SimState, inventory_type: u8) -> &'static [i32] {
-    if cfg!(feature = "retail-12-1-5")
-        && inventory_type == 13
-        && !sim.player.equipped_items.contains_key(&17)
-    {
-        return &[16];
-    }
-    supported_slots(inventory_type)
-}
-
 pub(super) fn select(
     state: &LuaState,
     comparison: &ComparisonItem,
 ) -> LuaResult<Option<Selection>> {
     let sim = borrow_state(state)?;
-    let Some(source) = resolve(&sim, comparison) else {
-        return Ok(None);
-    };
-    let links = comparison_slots(&sim, source.info.inventory_type)
-        .iter()
-        .filter_map(|slot| selected_equipment(&sim, *slot));
-    Ok(
-        primary_and_additional(links).map(|(item, additional)| Selection {
-            item,
-            additional_items: additional.into_iter().collect(),
-        }),
-    )
+    Ok(select_items(&sim, comparison))
 }
 
-/// R88n.6's normal group route replaces a first match with the second and retains the
-/// first; Mists does the same (clean room answer 339). `worn` is in slot order.
-pub(super) fn primary_and_additional<T>(
-    mut worn: impl Iterator<Item = T>,
-) -> Option<(T, Option<T>)> {
-    let first = worn.next()?;
-    Some(match worn.next() {
-        Some(second) => (second, Some(first)),
-        None => (first, None),
+fn select_items(sim: &SimState, comparison: &ComparisonItem) -> Option<Selection> {
+    let shown = resolve(sim, comparison)?;
+    let worn = worn_items_for(sim, shown.id)?;
+    let item = selected_equipment(sim, worn.first)?;
+    if let Some((method, partners)) = find_bag_partners(sim, shown.id, &comparison.identity) {
+        return Some(Selection {
+            method,
+            item,
+            additional_items: partners,
+        });
+    }
+    let method = if worn.combined {
+        Method::WithBothHands
+    } else {
+        Method::Single
+    };
+    let second = worn.second.and_then(|slot| selected_equipment(sim, slot));
+    Some(Selection {
+        method,
+        item,
+        additional_items: second.into_iter().collect(),
     })
 }
 
 fn selected_equipment(sim: &SimState, slot: i32) -> Option<SelectedItem> {
     let equipped = sim.player.equipped_items.get(&slot)?;
-    let info = sim.item_info(equipped.item_id)?;
-    if !comparison_slots(sim, info.inventory_type).contains(&slot) {
-        return None;
-    }
     let link = equipped.hyperlink.clone();
     let link = link.or_else(|| item_link_for_id(sim, equipped.item_id))?;
-    // Retail's original comparison manager prefers a GUID over the hyperlink.
-    // Use the owned token where the upgraded presentation differs from the catalog.
-    let guid = equipped.owned_identity.and_then(|id| {
-        owned_comparison_level(sim, &ItemIdentity::Owned(id))?;
-        Some(crate::c_api::item_spell::item_equip::owned_tooltip_guid(id))
-    });
-    Some(SelectedItem { link, guid })
+    Some(SelectedItem {
+        link,
+        guid: upgraded_copy_guid(sim, equipped.owned_identity),
+    })
+}
+
+/// Retail's original comparison manager prefers a GUID over the hyperlink.
+/// Use the owned token where the upgraded presentation differs from the catalog.
+pub(super) fn upgraded_copy_guid(sim: &SimState, identity: Option<u64>) -> Option<String> {
+    let identity = identity?;
+    owned_comparison_level(sim, &ItemIdentity::Owned(identity))?;
+    Some(crate::c_api::item_spell::item_equip::owned_tooltip_guid(
+        identity,
+    ))
 }
 
 fn stats<'a>(sim: &'a SimState, item: &ComparisonItem) -> Option<&'a [ItemTooltipStat]> {

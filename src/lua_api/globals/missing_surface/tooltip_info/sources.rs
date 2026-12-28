@@ -1,12 +1,15 @@
 use super::super::{LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_CURRENCY, TOOLTIP_TYPE_ITEM};
 use super::builders::{
-    OwnedPresentation, RetailSellPriceRequest, empty_tooltip, item_quality_color,
-    push_tooltip_line, stamp_data_instance, tooltip_for_item_id,
-    tooltip_for_item_info_with_request, tooltip_for_owned_item_id,
+    OwnedPresentation, RetailSellPriceRequest, empty_tooltip, item_quality_color, name_by_guid,
+    push_tooltip_line, stamp_data_instance, tooltip_for_item_id, tooltip_for_linked_item,
+    tooltip_for_owned_item_id,
 };
+use crate::c_api::item_spell::{item_guid_at, item_link_for_parsed};
 use crate::lua_api::globals::missing_surface::item_spell::parse_prefixed_id;
 use crate::lua_api::globals::{currency_data, profession_data};
-use crate::lua_api::methods::{borrow_state, table_get, table_set, val_to_string};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, table_get, table_set, val_to_string,
+};
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -26,21 +29,39 @@ pub(super) fn tooltip_for_item_link(
     parsed: &crate::c_api::item_descriptor::ParsedItemLink,
     hide_vendor_price: bool,
 ) -> LuaResult<Option<Val>> {
-    if !item_link_level_resolution_enabled() {
-        return Ok(Some(tooltip_for_item_id(state, parsed.descriptor.item_id)));
-    }
     let descriptor = &parsed.descriptor;
+    if !item_link_level_resolution_enabled() {
+        return Ok(Some(tooltip_for_catalog_link(state, parsed)));
+    }
     // VERIFIED (R88h270, 70688): an initial lookup miss returns no values
     // from the hyperlink branch (unlike GetItemByID's empty table).
     let Some(item) = resolve_item_link_info(state, descriptor)? else {
         return Ok(None);
     };
-    Ok(Some(tooltip_for_item_info_with_request(
+    Ok(Some(tooltip_for_linked_item(
         state,
         descriptor.item_id,
         &item,
-        RetailSellPriceRequest::without_instance(hide_vendor_price),
+        Some(RetailSellPriceRequest::without_instance(hide_vendor_price)),
+        &item_link_for_parsed(&item, parsed),
     )))
+}
+
+fn tooltip_for_catalog_link(
+    state: &mut LuaState,
+    parsed: &crate::c_api::item_descriptor::ParsedItemLink,
+) -> Val {
+    let item_id = parsed.descriptor.item_id;
+    let item = borrow_state(state)
+        .ok()
+        .and_then(|sim| sim.item_info(item_id));
+    match item {
+        Some(item) => {
+            let link = item_link_for_parsed(item, parsed);
+            tooltip_for_linked_item(state, item_id, item, None, &link)
+        }
+        None => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
+    }
 }
 
 fn item_link_level_resolution_enabled() -> bool {
@@ -143,10 +164,9 @@ pub(super) fn tooltip_for_bag_item(state: &mut LuaState, bag: i32, slot: i32) ->
     tooltip
 }
 
-/// INFERRED R88g9 (native evidence pending): the bag tooltip carries the
-/// item's GUID as top-level `guid`, the field that `TooltipUtil.GetDisplayedItem`
-/// (Blizzard_SharedXMLGame/Tooltip/TooltipUtil.lua:9-19) resolves through
-/// `C_Item.GetItemLinkByGUID`. Same GUID as `GetInventoryItemByID` tooltips.
+/// The data of a bag item has its GUID (VERIFIED, clean room answer 392), which
+/// `TooltipUtil.GetDisplayedItem` (Blizzard_SharedXMLGame/Tooltip/TooltipUtil.lua:9-19)
+/// resolves through `C_Item.GetItemLinkByGUID`.
 fn stamp_bag_item_guid(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) {
     use crate::client_profile::ACTIVE;
     if !ACTIVE.shares_retail_12_api() {
@@ -161,11 +181,7 @@ fn stamp_bag_item_guid(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) 
         return;
     };
     let guid = crate::c_api::item_spell::item_guid_for_bag_slot(bag, slot, item_id);
-    let saved_top = state.top;
-    state.push(tooltip);
-    let guid = crate::lua_api::methods::create_string(state, &guid);
-    table_set(state, tooltip, "guid", guid);
-    state.top = saved_top;
+    name_by_guid(state, tooltip, &guid);
 }
 
 // VERIFIED R88n.4b: a positive queried Retail cost is a top-level integer.
@@ -335,9 +351,25 @@ pub(super) fn tooltip_for_equipped_item(state: &mut LuaState, slot: i32, id: u32
         let identity = identity_at(&sim, ItemSlot::Equipment(slot));
         OwnedPresentation::of_item(&sim, id, identity)
     });
-    match owned {
+    let tooltip = match owned {
         Some(owned) => tooltip_for_owned_item_id(state, id, None, &owned),
         None => tooltip_for_item_id(state, id),
+    };
+    stamp_worn_item_guid(state, tooltip, slot);
+    tooltip
+}
+
+/// The data of a worn item has its GUID (VERIFIED, clean room answer 392).
+fn stamp_worn_item_guid(state: &mut LuaState, tooltip: Val, slot: i32) {
+    use crate::c_api::item_location::ItemSlot;
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return;
+    }
+    let guid = borrow_state_mut(state)
+        .ok()
+        .and_then(|mut sim| item_guid_at(&mut sim, ItemSlot::Equipment(slot)));
+    if let Some(guid) = guid {
+        name_by_guid(state, tooltip, &guid);
     }
 }
 

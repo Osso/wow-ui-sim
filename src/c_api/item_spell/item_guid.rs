@@ -2,17 +2,20 @@
 //!
 //! The simulator issues bag item GUIDs as `Item-<bag>-<slot>-<itemID>`
 //! (`C_Item.GetItemGUID`). A GUID resolves only while that bag slot still
-//! holds the same item. INFERRED: R88g9 (native evidence pending): equipped
-//! and bank-tab GUID resolution is not modeled; such GUIDs resolve to nothing.
+//! holds the same item. A worn item has the GUID that a host supplied, or the token
+//! `Item-Owned-<identity>`. The text of a native item GUID is not modeled.
 
-use super::item_equip::{dispatch_lock_transition, ensure_identity, set_lock_reason};
+use super::item_equip::{
+    dispatch_lock_transition, ensure_identity, find_identity_slot, owned_tooltip_guid,
+    parse_owned_tooltip_guid, set_lock_reason,
+};
 use crate::c_api::cursor_hold;
 use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
-use crate::c_api::item_spell::{item_link_for_id, parse_item_guid};
+use crate::c_api::item_spell::{container_item_link, item_guid_for_bag_slot, parse_item_guid};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::inventory_probes::inventory_item_link;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::CursorItemOrigin;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -41,14 +44,30 @@ pub(super) fn register_lock_requests(state: &mut LuaState, table: GcRef<Table>) 
     table_set_rust_fn_static(state, table, "UnlockItemByGUID", unlock_item_by_guid)
 }
 
-/// The bag slot that currently holds the item a GUID names.
-fn resolve_guid(sim: &SimState, guid: &str) -> Option<(i32, i32, u32)> {
+/// The GUID of the item in `place`.
+pub(crate) fn item_guid_at(sim: &mut SimState, place: ItemSlot) -> Option<String> {
+    let item_id = place.item_id(sim)?;
+    match place {
+        ItemSlot::Bag(bag, slot) => Some(item_guid_for_bag_slot(bag, slot, item_id)),
+        ItemSlot::Equipment(slot) => match sim.equipped_item_tooltip_guids.get(&slot) {
+            Some(supplied) => Some(supplied.clone()),
+            None => ensure_identity(sim, place).map(owned_tooltip_guid),
+        },
+    }
+}
+
+/// The place of the item that a GUID names.
+fn resolve_guid(sim: &SimState, guid: &str) -> Option<ItemSlot> {
+    if let Some(identity) = parse_owned_tooltip_guid(guid) {
+        return find_identity_slot(sim, identity);
+    }
+    let mut supplied = sim.equipped_item_tooltip_guids.iter();
+    if let Some((&slot, _)) = supplied.find(|(_, supplied)| *supplied == guid) {
+        return Some(ItemSlot::Equipment(slot));
+    }
     let (bag, slot, item_id) = parse_item_guid(guid)?;
-    let held = sim
-        .inventory()
-        .get_bag_item(bag, slot)
-        .map(|(held, _)| held);
-    (held == Some(item_id)).then_some((bag, slot, item_id))
+    let place = ItemSlot::Bag(bag, slot);
+    (place.item_id(sim) == Some(item_id)).then_some(place)
 }
 
 fn read_guid(state: &LuaState) -> LuaResult<String> {
@@ -59,23 +78,28 @@ fn read_guid(state: &LuaState) -> LuaResult<String> {
     String::from_stack(state, 1)
 }
 
-fn resolved_guid(state: &LuaState) -> LuaResult<Option<(i32, i32, u32)>> {
+fn resolved_guid(state: &LuaState) -> LuaResult<Option<ItemSlot>> {
     let guid = read_guid(state)?;
     Ok(resolve_guid(&*borrow_state(state)?, &guid))
 }
 
 fn get_item_id_by_guid(state: &mut LuaState) -> LuaResult<u32> {
-    let item = resolved_guid(state)?;
-    state.push(item.map_or(Val::Nil, |(_, _, id)| Val::Num(f64::from(id))));
+    let place = resolved_guid(state)?;
+    let item_id = place.and_then(|place| place.item_id(&*borrow_state(state).ok()?));
+    state.push(item_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
 }
 
 fn get_item_link_by_guid(state: &mut LuaState) -> LuaResult<u32> {
-    let link = resolved_guid(state)?.and_then(|(bag, slot, item_id)| {
-        let sim = borrow_state(state).ok()?;
-        let supplied = sim.bag_items.get(&(bag, slot))?.hyperlink.clone();
-        supplied.or_else(|| item_link_for_id(&sim, item_id))
-    });
+    let link = match resolved_guid(state)? {
+        Some(ItemSlot::Bag(bag, slot)) => {
+            let sim = borrow_state(state)?;
+            let item = sim.bag_items.get(&(bag, slot));
+            item.and_then(|item| container_item_link(&sim, item))
+        }
+        Some(ItemSlot::Equipment(slot)) => inventory_item_link(state, "player", slot)?,
+        None => None,
+    };
     let value = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(value);
     Ok(1)
@@ -87,10 +111,11 @@ fn is_guid_in_inventory(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// Forever 70707 ItemDocumentation.lua:103. INFERRED local owned-stack removal.
+// Forever 70707 ItemDocumentation.lua:103. INFERRED local owned-stack removal. The deletion of a
+// worn item is not modeled.
 #[cfg(feature = "client-wowforever")]
 fn delete_item(state: &mut LuaState) -> LuaResult<u32> {
-    let Some((bag, slot, _)) = resolved_guid(state)? else {
+    let Some(ItemSlot::Bag(bag, slot)) = resolved_guid(state)? else {
         return Ok(0);
     };
     {
@@ -105,12 +130,11 @@ fn delete_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_item_location(state: &mut LuaState) -> LuaResult<u32> {
-    let Some((bag, slot, _)) = resolved_guid(state)? else {
+    let Some(place) = resolved_guid(state)? else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let origin = CursorItemOrigin::Bag { bag, slot };
-    let location = crate::c_api::c_cursor::item_location_val(state, origin);
+    let location = crate::c_api::c_cursor::item_location_val(state, place.cursor_origin());
     state.push(location);
     Ok(1)
 }
@@ -140,10 +164,6 @@ fn location_slot(state: &mut LuaState, api: &str) -> LuaResult<ItemSlot> {
         .ok_or_else(|| runtime_error(format!("C_Item.{api}: expected item location")))
 }
 
-fn guid_slot(state: &mut LuaState) -> LuaResult<Option<ItemSlot>> {
-    Ok(resolved_guid(state)?.map(|(bag, slot, _)| ItemSlot::Bag(bag, slot)))
-}
-
 fn lock_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = location_slot(state, "LockItem")?;
     set_script_lock(state, slot, true)
@@ -155,14 +175,14 @@ fn unlock_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn lock_item_by_guid(state: &mut LuaState) -> LuaResult<u32> {
-    match guid_slot(state)? {
+    match resolved_guid(state)? {
         Some(slot) => set_script_lock(state, slot, true),
         None => Ok(0),
     }
 }
 
 fn unlock_item_by_guid(state: &mut LuaState) -> LuaResult<u32> {
-    match guid_slot(state)? {
+    match resolved_guid(state)? {
         Some(slot) => set_script_lock(state, slot, false),
         None => Ok(0),
     }

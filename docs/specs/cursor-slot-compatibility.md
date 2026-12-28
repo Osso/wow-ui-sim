@@ -14,6 +14,7 @@ Only an owned-item cursor (native mode 1) can pass. An empty cursor, every other
 
 All of these must hold. VERIFIED (WM67) unless labeled otherwise.
 
+- WoW Forever: inventory types 15, 25, 26 and 28 fit native slot 17 only, before the gates below. VERIFIED (clean room answer 393, b).
 - Native slots 17, 86–87, 90–91, 93–95 and 97–99 are rejected.
 - An ItemChildEquipment row of the item whose slot field equals the native slot rejects that slot. The child item need not exist.
 - Native slots 35 and above pass the inventory-type check. Below 35, the InventoryType mask for types 0–30 must contain the native slot. Native 34 accepts only a type-18, subclass-11 bag, and that bag accepts only native 34.

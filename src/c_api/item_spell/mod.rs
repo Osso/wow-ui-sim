@@ -33,6 +33,7 @@ mod item_gem;
 pub(crate) use item_gem::get_item_gem;
 pub(crate) use item_gem::lookup_gem;
 mod item_guid;
+pub(crate) use item_guid::item_guid_at;
 mod item_info_miss;
 mod item_name_lookup;
 mod item_pickup;
@@ -80,8 +81,8 @@ pub(crate) use c_item::resolve_equipped_location_item;
 pub(crate) use c_item::{
     c_item_get_item_id, c_item_get_item_info, c_item_is_consumable_item, c_item_is_equippable_item,
     c_item_is_item_in_range, item_guid_for_bag_slot, item_id_is_keystone, item_link_for_id,
-    item_link_with_fields, parse_item_guid, parse_item_id_key, parse_prefixed_id,
-    spell_link_for_id,
+    item_link_for_parsed, item_link_with_fields, parse_item_guid, parse_item_id_key,
+    parse_prefixed_id, spell_link_for_id,
 };
 pub(crate) use gem_link_field::is_gem_item;
 pub(crate) use helpers::current_item_upgrade_location;
