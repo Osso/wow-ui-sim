@@ -579,3 +579,29 @@ fn editbox_text_request<'a>(
         outline: f.font_outline,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use wow_ui_sim::widget::Frame;
+
+    /// The fields of a button hold coordinates of the file, not of the atlas entry.
+    #[test]
+    fn a_button_with_a_part_of_a_file_draws_that_whole_part() {
+        let mut button = Frame::new(WidgetType::Button, None, None);
+        button.normal_texture = Some(r"Interface\Buttons\WHITE8X8".into());
+        button.normal_tex_coords = Some((0.2, 0.6, 0.3, 0.7));
+        let mut batch = QuadBatch::new();
+        let bounds = Rectangle::new(Point::ORIGIN, Size::new(40.0, 20.0));
+
+        build_button_quads(&mut batch, bounds, &button, false, false, 1.0);
+
+        let corners: Vec<_> = batch.vertices.iter().map(|v| v.tex_coords).collect();
+        assert_eq!(corners, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]);
+        assert!(
+            batch.texture_requests[0]
+                .path
+                .ends_with("@crop:0.200000,0.600000,0.300000,0.700000")
+        );
+    }
+}
