@@ -43,7 +43,7 @@ fn a_function_value_shows_where_it_was_defined() {
     check(
         r#"
         local source = "return function()\nlocal inner = function() end\n"
-            .. "local native = print\nlocal text = debuglocals()\nreturn text\nend"
+            .. "local native = string.format\nlocal text = debuglocals()\nreturn text\nend"
         CheckText(
             "inner=<function> defined @Locals.lua:2\nnative=<function> defined =[C]:-1\n",
             loadstring(source, "@Locals.lua")()())
@@ -56,7 +56,7 @@ fn the_first_argument_switches_the_filter_and_the_second_is_not_read() {
     check(
         r#"
         local function probe(...)
-            local callback, city = print, "Darnassus"
+            local callback, city = string.format, "Darnassus"
             local text = debuglocals(...)
             return text
         end
