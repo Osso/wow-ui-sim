@@ -170,7 +170,8 @@ Accepted capability `private-aura-add-restriction-removal` is **exact ordinary-p
 
 ## Known gaps (current cycle)
 
-- [ ] Mists, Era and Anniversary: the stock boss message callback in `Blizzard_PrivateAurasUI.lua` calls `C_ChatInfo.GetColorForChatType`, which the wowless lists of these clients do not have. No stock file of these clients defines the name, and the call has no condition. The simulator does not register it, so a boss message fails there. INFERRED: the native client fails too.
+- [ ] Mists, Era and Anniversary: the stock boss message callback in `Blizzard_PrivateAurasUI.lua` calls `C_ChatInfo.GetColorForChatType` without a condition. The wowless lists of these clients do not have the name, no stock file defines it, and it is not in the Mists 5.5.4.70631 client (clean-room answer 457). The Mists client stores the callback and, INFERRED, never calls it, so the nil call does not show there. In the simulator only the host input `A_Admin.TriggerPrivateRaidBossMessage` runs the callback, and then the Lua error of the stock code shows.
+- [ ] `C_UnitAurasPrivate` is in the public environment on every client. Native: only in the secure environment (`secureonly` in the wowless lists; answer 457 for `SetPrivateRaidBossMessageCallback`).
 - [ ] Bounded independent PASS inspects saved parent behavior/startup, not independent runtime execution. Embedded controls and all-profile execution remain unestablished.
 - [ ] Strengthened reentry counts and nested-output exclusions have saved GREEN but no standalone RED. Callback errors have bounded simulator characterization only; native rollback policy and frame destruction remain unproven.
 - [ ] Native placement semantics remain unverified until R88bw returns. Current Retail/Forever behavior is INFERRED; full ScriptRegion and all-profile parity remain unverified.
