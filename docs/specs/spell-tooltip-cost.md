@@ -80,6 +80,8 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 
 ### Buttons
 
+- [ ] The data of a stance button while `UberTooltips` is 0 has the name (type 13, with the subtext on the right) and
+  the empty entry of the costs and the range: VERIFIED on Retail (answer 401, f), INFERRED on PTR and Forever.
 - [ ] While CVar `UberTooltips` is 0, an action button, its macro spell, a stance button and a
   possession button show no cost, no range and no `Uses 100% mana`. They also show no cast row (answer 314) and no
   description (VERIFIED for a stance button, INFERRED for the others).
@@ -138,8 +140,6 @@ client tables. The points without a tick have no run yet.
 - [ ] Plural forms stay raw: `1 |4Rune:Runes;` and `1 to 5 Combo |4Point:Points;`.
 - [ ] Wrath `GameTooltip:SetSpell` (`wrath_spell_lines`) has no `Uses 100% mana` row; the tooltip by spell
   ID has it. UNKNOWN: what the Wrath client shows.
-- [ ] The compact stance tooltip has only the name in its data, without the empty entry. Answer 400 speaks only of the
-  spell tooltip.
 - [ ] WM98 is native local control-flow evidence, not observed client Lua output.
 
 ## Out of scope

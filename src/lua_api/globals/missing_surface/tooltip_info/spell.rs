@@ -248,10 +248,14 @@ pub(super) fn append_stance_spell_content(
         return Ok(());
     }
     append_stance_title(state, tooltip, spell_id, name);
-    let enhanced = shows_button_details(&*borrow_state(state)?);
+    if !shows_button_details(&*borrow_state(state)?) {
+        // VERIFIED on Retail, INFERRED on PTR and Forever (clean room answer 401, f).
+        push_cost_range_lines(state, lines, 2, rows_without_texts());
+        return Ok(());
+    }
     let has_description = crate::spell_descriptions::get_spell_description(spell_id)
         .is_some_and(|description| !description.is_empty());
-    if enhanced && has_description {
+    if has_description {
         push_spell_detail_lines(state, lines, 2, spell_id, SpellTooltipSource::Direct)?;
         set_spell_tooltip_width_hint(state, tooltip);
     }
