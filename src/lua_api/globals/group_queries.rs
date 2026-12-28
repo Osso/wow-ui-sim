@@ -125,13 +125,6 @@ fn register_unit_queries(state: &mut LuaState) {
 }
 
 fn register_unit_relationships(state: &mut LuaState) {
-    table_set(
-        state,
-        Val::Table(state.global),
-        "LE_REALM_RELATION_SAME",
-        Val::Num(0.0),
-    );
-    state.gc.barrier_back(state.global);
     register_unit_reaction_relationships(state);
     register_unit_membership_relationships(state);
     register_unit_group_roles(state);

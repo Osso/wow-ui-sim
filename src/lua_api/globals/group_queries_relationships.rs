@@ -147,10 +147,13 @@ pub(super) fn unit_is_pvp(state: &mut LuaState) -> LuaResult<u32> {
     finish_identity_restricted(state, &[&unit], 1)
 }
 
+/// `LE_REALM_RELATION_SAME` of `missing_constants.lua`.
+const REALM_RELATION_SAME: f64 = 1.0;
+
 /// `UnitRealmRelationship(unit)` — all simulated unit tokens are same-realm.
 pub(super) fn unit_realm_relationship(state: &mut LuaState) -> LuaResult<u32> {
     let _ = Option::<String>::from_stack(state, 1)?;
-    state.push(Val::Num(0.0));
+    state.push(Val::Num(REALM_RELATION_SAME));
     Ok(1)
 }
 
