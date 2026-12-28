@@ -157,11 +157,9 @@ fn a_spell_without_a_cost_and_a_range_has_no_row_for_them() {
         .unwrap();
     // The name, `Passive` and the description.
     for (enhanced, texts) in [(1, 3), (0, 1)] {
-        let entries: i32 = env
-            .eval(&format!(
-                "SetCVar('UberTooltips', '{enhanced}') return #C_TooltipInfo.GetAction(1).lines"
-            ))
+        env.exec(&format!("SetCVar('UberTooltips', '{enhanced}')"))
             .unwrap();
+        let entries: i32 = env.eval("#C_TooltipInfo.GetAction(1).lines").unwrap();
         assert_eq!(entries as usize, texts + 1, "UberTooltips {enhanced}");
         let shown = rows_after_name(&env, "GameTooltip:SetAction(1)");
         assert_eq!(shown.len(), texts - 1, "{shown:?}");
