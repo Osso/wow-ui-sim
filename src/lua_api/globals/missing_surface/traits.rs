@@ -189,6 +189,12 @@ fn trait_node_is_visible_for_spec(node_id: u32, spec_id: Option<u32>) -> bool {
     spec_set_contains_spec(required_spec_set, spec_id)
 }
 
+/// The test behind `isVisible`; an edge to a node that fails it is left out.
+fn is_node_visible(node: &crate::traits::TraitNodeInfo, spec_id: Option<u32>) -> bool {
+    trait_node_is_visible_for_spec(node.id, spec_id)
+        && check_spec_conditions_met_for_spec(node, spec_id)
+}
+
 fn push_u32_array(state: &mut LuaState, values: impl IntoIterator<Item = u32>) -> Val {
     let table = create_table(state);
     for (index, value) in values.into_iter().enumerate() {
@@ -309,32 +315,90 @@ fn check_node_available(
     true
 }
 
-fn check_edge_requirements(
-    node: &crate::traits::TraitNodeInfo,
-    state: &crate::lua_api::SimState,
-) -> bool {
-    let mut has_sufficient = false;
-    let mut any_sufficient_met = false;
-    for edge in node.edges {
-        let purchased = state
-            .talents
-            .node_ranks
-            .get(&edge.source_node_id)
-            .copied()
-            .unwrap_or(0)
-            > 0;
-        match edge.edge_type {
-            2 => {
-                has_sufficient = true;
-                if purchased {
-                    any_sufficient_met = true;
+/// `Enum.TraitNodeFlag.ActiveAtFirstRank`.
+const ACTIVE_AT_FIRST_RANK: u32 = 16;
+/// `Enum.TraitEdgeType`; the other types never make an edge active.
+const SUFFICIENT_FOR_AVAILABILITY: u32 = 2;
+const REQUIRED_FOR_AVAILABILITY: u32 = 3;
+const MUTUALLY_EXCLUSIVE: u32 = 4;
+
+/// The purchased ranks and the chosen entries of one talent config.
+#[derive(Clone, Copy)]
+struct ConfigRanks<'a> {
+    ranks: &'a HashMap<u32, u32>,
+    selections: &'a HashMap<u32, u32>,
+}
+
+impl<'a> ConfigRanks<'a> {
+    fn active(sim: &'a crate::lua_api::SimState) -> Self {
+        Self {
+            ranks: &sim.talents.node_ranks,
+            selections: &sim.talents.node_selections,
+        }
+    }
+
+    fn of_config(sim: &'a crate::lua_api::SimState, config: i32) -> Self {
+        config_loadout(sim, config).map_or_else(
+            || Self::active(sim),
+            |loadout| Self {
+                ranks: &loadout.node_ranks,
+                selections: &loadout.node_selections,
+            },
+        )
+    }
+
+    /// The maximum of the chosen entry; 1 for a choice node without a choice.
+    fn max_ranks(self, node: &crate::traits::TraitNodeInfo) -> u32 {
+        if matches!(node.node_type, 0 | 1) {
+            return total_node_max_ranks(node);
+        }
+        let entry = self.selections.get(&node.id);
+        entry
+            .and_then(|id| TRAIT_ENTRY_DB.get(id))
+            .map_or(1, |entry| entry.max_ranks)
+    }
+
+    /// Native reads only the start node (clean room answer 451, part 2).
+    fn is_edge_active(self, edge_type: u32, start: &crate::traits::TraitNodeInfo) -> bool {
+        let required = match edge_type {
+            MUTUALLY_EXCLUSIVE => 1,
+            SUFFICIENT_FOR_AVAILABILITY | REQUIRED_FOR_AVAILABILITY => {
+                if start.flags & ACTIVE_AT_FIRST_RANK != 0 {
+                    1
+                } else {
+                    self.max_ranks(start)
                 }
             }
-            3 if !purchased => return false,
+            _ => return false,
+        };
+        rank_at(self.ranks, Some(start.id)) >= required
+    }
+}
+
+fn check_edge_requirements(node: &crate::traits::TraitNodeInfo, ranks: ConfigRanks) -> bool {
+    edge_requirements_met(node.edges.iter().map(|edge| {
+        let start = TRAIT_NODE_DB.get(&edge.source_node_id);
+        let is_active = start.is_some_and(|start| ranks.is_edge_active(edge.edge_type, start));
+        (edge.edge_type, is_active)
+    }))
+}
+
+/// The rule for the incoming edges of a node, each as (type, is active).
+fn edge_requirements_met(incoming: impl Iterator<Item = (u32, bool)>) -> bool {
+    let mut has_sufficient = false;
+    let mut any_sufficient_active = false;
+    for (edge_type, is_active) in incoming {
+        match edge_type {
+            REQUIRED_FOR_AVAILABILITY if !is_active => return false,
+            MUTUALLY_EXCLUSIVE if is_active => return false,
+            SUFFICIENT_FOR_AVAILABILITY => {
+                has_sufficient = true;
+                any_sufficient_active |= is_active;
+            }
             _ => {}
         }
     }
-    !has_sufficient || any_sufficient_met
+    !has_sufficient || any_sufficient_active
 }
 
 fn max_points_for_currency(currency_id: u32) -> u32 {
@@ -412,7 +476,7 @@ fn sorted_starter_build_candidates(
         .filter(|node| {
             check_spec_conditions_met(node, state)
                 && check_node_available(node, state)
-                && check_edge_requirements(node, state)
+                && check_edge_requirements(node, ConfigRanks::active(state))
         })
         .filter_map(|node| starter_build_candidate(state, node, active_hero_subtree))
         .collect::<Vec<_>>();
@@ -573,6 +637,7 @@ fn push_node_array_fields(state: &mut LuaState, info: Val, node: &crate::traits:
 type OutEdge = (u32, &'static TraitEdgeInfo);
 
 /// The edges by start node, ordered by child node. The rows list them at the child.
+/// Native keeps the row order of `TraitEdge` (INFERRED); our rows do not hold the edge ID.
 static OUT_EDGES: LazyLock<HashMap<u32, Vec<OutEdge>>> = LazyLock::new(|| {
     let mut out_edges: HashMap<u32, Vec<OutEdge>> = HashMap::new();
     for node in TRAIT_NODE_DB.values() {
@@ -587,21 +652,49 @@ static OUT_EDGES: LazyLock<HashMap<u32, Vec<OutEdge>>> = LazyLock::new(|| {
     out_edges
 });
 
-/// `TraitOutEdgeInfo` rows: `targetNode` is the talent that this node unlocks.
-fn push_node_visible_edges(state: &mut LuaState, info: Val, node_id: u32, is_active: bool) {
+/// A `TraitOutEdgeInfo` row.
+struct VisibleEdge {
+    target: u32,
+    row: &'static TraitEdgeInfo,
+    is_active: bool,
+}
+
+/// The edges to the visible talents that this node unlocks; none when the node is not visible.
+fn visible_edges(
+    node: &crate::traits::TraitNodeInfo,
+    spec_id: Option<u32>,
+    ranks: ConfigRanks,
+) -> Vec<VisibleEdge> {
+    if !is_node_visible(node, spec_id) {
+        return Vec::new();
+    }
+    let out_edges = OUT_EDGES.get(&node.id).map_or(&[][..], Vec::as_slice);
+    out_edges
+        .iter()
+        .filter(|(child, _)| {
+            let child = TRAIT_NODE_DB.get(child);
+            child.is_some_and(|child| is_node_visible(child, spec_id))
+        })
+        .map(|&(target, row)| VisibleEdge {
+            target,
+            row,
+            is_active: ranks.is_edge_active(row.edge_type, node),
+        })
+        .collect()
+}
+
+fn push_node_visible_edges(state: &mut LuaState, info: Val, edges: &[VisibleEdge]) {
     let visible_edges = create_table(state);
-    let out_edges = OUT_EDGES.get(&node_id).map_or(&[][..], Vec::as_slice);
-    for (index, (child, edge)) in out_edges.iter().enumerate() {
+    for (index, edge) in edges.iter().enumerate() {
         let edge_info = create_table_with_capacity(state, VISIBLE_EDGE_HASH_FIELDS);
-        table_set(state, edge_info, "targetNode", Val::Num(f64::from(*child)));
-        table_set(state, edge_info, "type", Val::Num(edge.edge_type as f64));
-        table_set(
-            state,
-            edge_info,
-            "visualStyle",
-            Val::Num(edge.visual_style as f64),
-        );
-        table_set(state, edge_info, "isActive", Val::Bool(is_active));
+        for (key, value) in [
+            ("targetNode", edge.target),
+            ("type", edge.row.edge_type),
+            ("visualStyle", edge.row.visual_style),
+        ] {
+            table_set(state, edge_info, key, Val::Num(f64::from(value)));
+        }
+        table_set(state, edge_info, "isActive", Val::Bool(edge.is_active));
         set_table_array(state, visible_edges, index as i64 + 1, edge_info);
     }
     table_set(state, info, "visibleEdges", visible_edges);
@@ -612,10 +705,11 @@ struct NodeDbRuntimeFields {
     ranks_purchased: u32,
     active_entry_id: Option<u32>,
     active_hero_subtree: Option<u32>,
-    is_spec_visible: bool,
+    is_visible: bool,
     is_available: bool,
     meets_edge_requirements: bool,
     has_currency: bool,
+    visible_edges: Vec<VisibleEdge>,
 }
 
 fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> Option<u32> {
@@ -637,7 +731,7 @@ fn node_db_runtime_fields(
 ) -> NodeDbRuntimeFields {
     let Ok(sim) = borrow_state(state) else {
         return NodeDbRuntimeFields {
-            is_spec_visible: true,
+            is_visible: true,
             has_currency: true,
             ..Default::default()
         };
@@ -646,15 +740,17 @@ fn node_db_runtime_fields(
     if let Some(loadout) = inspect_talents::loadout_for_config(&sim, config_id) {
         return inspect_node_runtime_fields(&sim, config_id, lookup_node_id, node, loadout);
     }
+    let ranks = ConfigRanks::of_config(&sim, config_id);
     NodeDbRuntimeFields {
         ranks_purchased: rank_at(&sim.talents.node_ranks, lookup_node_id),
         active_entry_id: lookup_node_id
             .and_then(|id| sim.talents.node_selections.get(&id).copied()),
         active_hero_subtree: sim.talents.active_hero_subtree(),
-        is_spec_visible: check_spec_conditions_met_for_spec(node, spec),
+        is_visible: is_node_visible(node, spec),
         is_available: check_node_available(node, &sim),
-        meets_edge_requirements: check_edge_requirements(node, &sim),
+        meets_edge_requirements: check_edge_requirements(node, ranks),
         has_currency: lookup_node_id.is_none_or(|id| check_has_currency(id, &sim)),
+        visible_edges: visible_edges(node, spec, ranks),
     }
 }
 
@@ -666,11 +762,14 @@ fn inspect_node_runtime_fields(
     loadout: &talent_state::TalentLoadoutState,
 ) -> NodeDbRuntimeFields {
     let spec = inspect_talents::inspected_spec(sim);
+    let ranks = ConfigRanks::of_config(sim, config);
     NodeDbRuntimeFields {
         ranks_purchased: rank_at(&loadout.node_ranks, id),
         active_entry_id: id.and_then(|id| loadout.node_selections.get(&id).copied()),
         active_hero_subtree: config_hero_subtree(sim, config),
-        is_spec_visible: check_spec_conditions_met_for_spec(node, spec),
+        is_visible: is_node_visible(node, spec),
+        meets_edge_requirements: check_edge_requirements(node, ranks),
+        visible_edges: visible_edges(node, spec, ranks),
         ..Default::default()
     }
 }
@@ -692,23 +791,16 @@ fn push_node_db_fields(
     };
 
     let runtime = node_db_runtime_fields(state, lookup_node_id, node, config_id);
-    push_existing_node_db_fields(state, info, config_id, lookup_node_id, node, runtime);
+    push_existing_node_db_fields(state, info, node, runtime);
 }
 
 fn push_existing_node_db_fields(
     state: &mut LuaState,
     info: Val,
-    config_id: i32,
-    lookup_node_id: Option<u32>,
     node: &crate::traits::TraitNodeInfo,
     runtime: NodeDbRuntimeFields,
 ) {
     let total_max_ranks = total_node_max_ranks(node);
-    let spec_id = borrow_state(state)
-        .ok()
-        .and_then(|sim| spec_id_for_config_query(config_id, &sim));
-    let is_visible = lookup_node_id.is_some_and(|id| trait_node_is_visible_for_spec(id, spec_id))
-        && runtime.is_spec_visible;
     let can_purchase_rank = runtime.ranks_purchased < total_max_ranks
         && runtime.is_available
         && runtime.meets_edge_requirements
@@ -721,9 +813,9 @@ fn push_existing_node_db_fields(
     push_node_array_fields(state, info, node);
     push_committed_rank_entry_ids(state, info, &runtime);
     push_node_rank_limits(state, info, node, total_max_ranks);
-    push_node_availability_fields(state, info, is_visible, can_purchase_rank, &runtime);
+    push_node_availability_fields(state, info, can_purchase_rank, &runtime);
     push_node_subtree_fields(state, info, node.sub_tree_id, runtime.active_hero_subtree);
-    push_node_visible_edges(state, info, node.id, runtime.ranks_purchased > 0);
+    push_node_visible_edges(state, info, &runtime.visible_edges);
 }
 
 fn push_committed_rank_entry_ids(state: &mut LuaState, info: Val, runtime: &NodeDbRuntimeFields) {
@@ -760,11 +852,10 @@ fn push_node_rank_limits(
 fn push_node_availability_fields(
     state: &mut LuaState,
     info: Val,
-    is_visible: bool,
     can_purchase_rank: bool,
     runtime: &NodeDbRuntimeFields,
 ) {
-    table_set(state, info, "isVisible", Val::Bool(is_visible));
+    table_set(state, info, "isVisible", Val::Bool(runtime.is_visible));
     table_set(state, info, "isAvailable", Val::Bool(runtime.is_available));
     table_set(state, info, "isDisplayError", Val::Bool(false));
     table_set(state, info, "canPurchaseRank", Val::Bool(can_purchase_rank));
@@ -778,7 +869,7 @@ fn push_node_availability_fields(
         state,
         info,
         "meetsEdgeRequirements",
-        Val::Bool(runtime.meets_edge_requirements),
+        Val::Bool(runtime.is_visible && runtime.meets_edge_requirements),
     );
     table_set(state, info, "isCascadeRepurchasable", Val::Bool(false));
     table_set(state, info, "cascadeRepurchaseEntryID", Val::Nil);
@@ -924,3 +1015,6 @@ fn trait_system_flags_for_config(state: &LuaState, config_id: i32) -> u32 {
         .map(|tree| tree.flags)
         .unwrap_or(0)
 }
+
+#[cfg(test)]
+mod edge_tests;

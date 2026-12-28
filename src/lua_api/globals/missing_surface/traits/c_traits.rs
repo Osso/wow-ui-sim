@@ -557,10 +557,7 @@ fn visible_class_tree_extents(
         .filter(|node| {
             // ClassTalentsFrame.lua:706–726 routes hero and subtree-selection
             // nodes outside ButtonsParent. They are not part of this viewport.
-            node.sub_tree_id == 0
-                && node.node_type != 3
-                && trait_node_is_visible_for_spec(node.id, spec)
-                && check_spec_conditions_met_for_spec(node, spec)
+            node.sub_tree_id == 0 && node.node_type != 3 && is_node_visible(node, spec)
         })
         .fold((1.0_f64, 1.0_f64), |(width, height), node| {
             let radius = class_node_radius(node);
@@ -652,7 +649,8 @@ fn c_traits_can_purchase_rank(state: &mut LuaState) -> LuaResult<u32> {
                 let total_max_ranks = total_node_max_ranks(node);
                 let entry_ok = node.entry_ids.is_empty() || node.entry_ids.contains(&entry_id);
                 let is_available = check_node_available(node, &sim);
-                let meets_edge_requirements = check_edge_requirements(node, &sim);
+                let meets_edge_requirements =
+                    check_edge_requirements(node, ConfigRanks::active(&sim));
                 let has_currency = check_has_currency(node_id, &sim);
                 entry_ok
                     && ranks_purchased < total_max_ranks

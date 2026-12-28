@@ -36,8 +36,10 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] Talent node icons resolve via the texture atlas (no missing-texture placeholder for known nodes)
 - [ ] Tier track templates render their pip frames at the correct anchor positions
 - [ ] An edge runs from the prerequisite talent to the talent that it unlocks; an arrowhead stands at the unlocked talent. `C_Traits.GetNodeInfo(...).visibleEdges` holds `TraitOutEdgeInfo` rows (`SharedTraitsDocumentation.lua:1033`): the edges that start at the node, with the unlocked node in `targetNode`. A node that unlocks nothing has no row.
-- INFERRED: `isActive` is true when the start node has a purchased rank, as in the purchase rule.
-- UNKNOWN natively, our choice: a row is also present when its target node is not visible. Stock skips a target without a button (`Blizzard_SharedTalentFrame.lua:746-749`).
+- [ ] `isActive` (clean room answer 451): an edge of type 2 or 3 is active when its start node has all its ranks, or one rank with node flag 16; type 4 needs one rank; types 0, 1 and 5 are never active.
+- [ ] A target node that is not visible has no row. A node that is not visible itself has an empty `visibleEdges` and `meetsEdgeRequirements` false. INFERRED: native leaves both fields unfilled, and the API documentation lists them as not nilable.
+- [ ] `meetsEdgeRequirements` uses the same active rule on the incoming edges: all type 3 active, no type 4 active, and one active type 2 when type 2 exists.
+- Known difference: the rows are in ascending target order. Native keeps the lookup order, INFERRED as ascending `TraitEdge` ID, which our generated rows do not hold.
 
 ## How it works
 
