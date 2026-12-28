@@ -703,6 +703,39 @@ fn an_icon_is_cut_only_when_its_scaled_width_leaves_the_box() {
     assert!(is_cut(12.0));
 }
 
+// The same case by `IsTruncated()`, which lays out the text as drawing does
+// (answers 203 (a) and 417, point 5), with a font system and without one.
+#[test]
+fn an_icon_alone_is_truncated_exactly_when_it_is_cut() {
+    let plain = WowLuaEnv::new().unwrap();
+    let shaped = WowLuaEnv::new().unwrap();
+    use_fonts(&shaped);
+    for env in [plain, shaped] {
+        env.set_screen_size(1024.0, 768.0);
+        env.exec(
+            r#"
+            local function is_truncated(font, wrap, text)
+                local fs = UIParent:CreateFontString(nil, "ARTWORK")
+                fs:SetFont("Fonts\\FRIZQT__.TTF", font, "")
+                fs:SetPoint("CENTER")
+                fs:SetSize(15, 10)
+                fs:SetWordWrap(wrap)
+                fs:SetText(text)
+                return fs:IsTruncated()
+            end
+            local icon = "|TInterface\\Buttons\\Arrow:16:16|t"
+            for _, wrap in ipairs({ false, true }) do
+                assert(not is_truncated(10, wrap, icon), "14.29 units in 15")
+                assert(is_truncated(12, wrap, icon), "17.14 units in 15")
+                assert(not is_truncated(12, wrap, ""), "no text")
+                assert(not is_truncated(12, wrap, "|cffff0000|r"), "only a color")
+            end
+            "#,
+        )
+        .unwrap();
+    }
+}
+
 // Answer 206 (5b): the dots take the color of their position in the source.
 #[test]
 fn the_dots_have_the_color_of_their_position() {
