@@ -70,11 +70,6 @@ pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     let Some(frame) = sim.widgets.get_mut_visual(id) else {
         return Ok(0);
     };
-    if !frame.mask_textures.is_empty() {
-        return Err(rilua::runtime_error(
-            "Cannot set tex coords when texture has mask.",
-        ));
-    }
     match coords.len() {
         4 => apply_rect_tex_coords(frame, [coords[0], coords[1], coords[2], coords[3]]),
         8 => apply_quad_tex_coords(

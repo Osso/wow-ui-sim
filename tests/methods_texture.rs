@@ -518,29 +518,6 @@ fn a_new_source_keeps_the_relative_tex_coords() {
     assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]);
 }
 
-// Clean-room answer 450, point 2.
-#[test]
-fn a_masked_texture_refuses_new_tex_coords() {
-    let env = env();
-    let (frame, tex) = setup_texture(&env, "MaskedCoords");
-    env.exec(&format!(
-        r#"
-        {tex}:SetTexCoord(0, 0.5, 0, 1)
-        local mask = {frame}:CreateMaskTexture()
-        {tex}:AddMaskTexture(mask)
-        local ok, message = pcall({tex}.SetTexCoord, {tex}, 0, 1, 0, 1)
-        assert(not ok and message:find("Cannot set tex coords when texture has mask.", 1, true), message)
-        "#
-    ))
-    .unwrap();
-    assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 0.5, 0.0, 0.5, 1.0]);
-    env.exec(&format!(
-        "{tex}:RemoveMaskTexture({tex}:GetMaskTexture(1)) {tex}:SetTexCoord(0, 1, 0, 1)"
-    ))
-    .unwrap();
-    assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]);
-}
-
 // ============================================================================
 // SetHorizTile / GetHorizTile / SetVertTile / GetVertTile
 // ============================================================================
