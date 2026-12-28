@@ -14,6 +14,11 @@ fn draw_page(script: &str) -> (QuadBatch, Option<f32>) {
         "local page = CreateFrame('SimpleHTML', 'T4Html') {script}"
     ))
     .unwrap();
+    draw_named_page(&env)
+}
+
+/// What the SimpleHTML frame `T4Html` of `env` draws, as [`draw_page`].
+fn draw_named_page(env: &wow_ui_sim::lua_api::WowLuaEnv) -> (QuadBatch, Option<f32>) {
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("T4Html").unwrap();
     let mut batch = QuadBatch::new();
@@ -68,6 +73,25 @@ fn a_style_set_for_upper_case_p_is_drawn() {
         draw_styled("|Hx:1|hlink|h", &style).1.unwrap()
     };
     assert!(left("LEFT") < left("CENTER") && left("CENTER") < left("RIGHT"));
+}
+
+/// `OpenMailBodyText` (`MailFrame.xml:989`) gets its color only from the Font
+/// object that its XML FontString inherits.
+#[test]
+fn text_is_drawn_in_the_color_of_the_font_that_the_xml_inherits() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    let xml = r#"<Ui>
+        <Font name="T4LetterFont" font="Fonts\FRIZQT__.TTF" height="15"><Color r="1" g="0" b="0"/></Font>
+        <SimpleHTML name="T4Html"><FontString inherits="T4LetterFont" justifyH="LEFT"/></SimpleHTML>
+    </Ui>"#;
+    std::fs::write(folder.path().join("letter.xml"), xml).unwrap();
+    let toc = folder.path().join("T4Letter.toc");
+    std::fs::write(&toc, "letter.xml\n").unwrap();
+    let loaded = wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+    env.exec("T4Html:SetText('Dear child,')").unwrap();
+    assert_eq!(batch_colors(&draw_named_page(&env).0), [RED]);
 }
 
 /// Clean-room answer 251, B2: a text type without a font is drawn in the whole
