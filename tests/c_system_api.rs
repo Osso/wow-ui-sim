@@ -753,12 +753,24 @@ fn test_c_covenants_get_covenant_data_necrolord() {
     feature = "client-wowforever"
 ))]
 #[test]
-fn test_c_covenants_get_covenant_data_unknown() {
-    let env = env();
-    let name: String = env
-        .eval("return C_Covenants.GetCovenantData(99).name")
+fn test_c_covenants_get_covenant_data_for_each_id() {
+    env()
+        .exec(
+            r##"
+            local ids = C_Covenants.GetCovenantIDs()
+            for _, id in ipairs(ids) do
+                local data = C_Covenants.GetCovenantData(id)
+                assert(data.ID == id and type(data.name) == "string", id)
+                assert(type(data.textureKit) == "string" and type(data.soulbindIDs) == "table", id)
+                assert(type(data.factionID) == "number", id)
+                assert(type(data.celebrationSoundKit) == "number", id)
+            end
+            local unknown = ids[#ids] + 1
+            assert(select("#", C_Covenants.GetCovenantData(unknown)) == 1)
+            assert(C_Covenants.GetCovenantData(unknown) == nil)
+            "##,
+        )
         .unwrap();
-    assert_eq!(name, "None");
 }
 
 #[cfg(any(

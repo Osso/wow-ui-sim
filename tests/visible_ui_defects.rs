@@ -1337,7 +1337,7 @@ fn forever_soulbind_socket_transactions_and_links() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_soulbind_viewer_uses_supplied_state() {
-    let env = crate::common::forever_game_env();
+    let env = soulbind_selection_env();
     env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua"))
         .unwrap();
     env.exec(include_str!("fixtures/soulbind_viewer_forever.lua"))
@@ -1372,7 +1372,12 @@ fn soulbind_selection_env() -> WowLuaEnv {
     #[cfg(feature = "client-retail")]
     return retail_visible_ui_env(true);
     #[cfg(feature = "client-wowforever")]
-    return crate::common::forever_game_env();
+    {
+        let env = crate::common::forever_game_env();
+        env.exec(include_str!("fixtures/forever_kyrian_covenant.lua"))
+            .unwrap();
+        env
+    }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

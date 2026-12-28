@@ -11,6 +11,7 @@ Retail and Forever expose active covenant progress, supplied level rows and week
 - [ ] A change in supplied active level emits the documented new/old level event and the active covenant getter identifies the same covenant.
 
 - [ ] `C_Covenants.GetCovenantIDs()` returns one array, 1 to n, with the ID of every row of the client table Covenant. No flag, condition or player data filters it. VERIFIED on Retail, PTR and Forever (clean-room 416); ascending order is INFERRED.
+- [ ] `C_Covenants.GetCovenantData(id)` returns a table for each ID of `GetCovenantIDs` and one nil for another ID (VERIFIED on Retail, PTR and Forever, clean-room 416). A covenant without a `UiCovenantDisplayInfo` row has an empty `textureKit` and sounds 0 (INFERRED).
 - [ ] Mists has no `GetCovenantIDs`, `GetCovenantData` or `GetRenownLevels` (VERIFIED, clean-room 416). `C_Covenants` is absent on Mists, Era, Anniversary and Wrath (INFERRED for the last three: their stock files do not name it).
 
 ## How it works
@@ -27,6 +28,7 @@ Retail and Forever expose active covenant progress, supplied level rows and week
 
 - `tests/api_gaps_33_covenant.rs::renown_button_and_rewards_follow_covenant_progression` — original `LandingPageRenownButtonMixin.UpdateRenownLevel` (`Blizzard_LandingRenownButton.lua:30–32`).
 - `tests/c_system_api.rs::test_c_covenants_get_covenant_ids` — the IDs of each client table.
+- `tests/c_system_api.rs::test_c_covenants_get_covenant_data_for_each_id` — a table for each ID, nil for the next one.
 
 ## Known gaps (current cycle)
 
