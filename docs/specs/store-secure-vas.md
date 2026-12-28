@@ -41,7 +41,8 @@ This contract covers Retail `C_StoreSecure` VAS lookup, request, purchase, and c
 Clients: Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707, Mists 5.5.4.70631.
 
 - [ ] `HasProductType` and `IsVASEligibleCharacterGUID` are registered on Retail, PTR, Forever and Mists. `GetVASGuildFollowInfoForCharacterByGUID` is registered on Retail, PTR and Forever; Mists does not have it (VERIFIED). Each one is in the ordinary and in the secure environment (flag 3): VERIFIED for Retail, Forever and Mists, INFERRED for PTR. Wrath, Era and Anniversary: UNKNOWN, no change.
-- [ ] A tainted call returns zero values before the argument check. The client then runs a report routine. Its visible effect is UNKNOWN; the simulator has none.
+- [ ] `RequestCharacterGuildFollowInfo(guid, realmAddress)` is registered on Retail, PTR and Forever, with the request model above: no event and no stored entry until the message arrives. On Forever the arguments are VERIFIED (usage text, answer 424) and the rest is INFERRED from Retail. Mists does not have it (VERIFIED, answer 434). Wrath, Era and Anniversary keep the invented Lua default: UNKNOWN.
+- [ ] A tainted call of a lookup returns zero values before the argument check. The client then runs a report routine. Its visible effect is UNKNOWN; the simulator has none.
 - [ ] `GetVASGuildFollowInfoForCharacterByGUID(guid)` returns `{ transferredRealm?, factionChanged }` for a stored GUID, and one `nil` for another GUID.
 - [ ] `HasProductType(productTypeID)` returns one Boolean: true when a store entry sells a product of that type. The client also tests a flag of the entry. The meaning of the flag is UNKNOWN and it is not modeled.
 - [ ] `IsVASEligibleCharacterGUID(guid)` returns one Boolean: true when the client holds the GUID in its list of eligible characters.

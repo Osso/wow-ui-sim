@@ -41,10 +41,6 @@ const MEMBERS: &[Member] = &[
         "RequestRealmGuildMasterInfo",
         requests::request_realm_guild_master_info,
     ),
-    (
-        "RequestCharacterGuildFollowInfo",
-        requests::request_character_guild_follow_info,
-    ),
     ("OpenNydusLink", purchase::open_nydus_link),
     ("GetConfirmationInfo", purchase::get_confirmation_info),
     ("GetUnrevokedBoostInfo", purchase::get_unrevoked_boost_info),

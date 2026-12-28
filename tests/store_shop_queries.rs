@@ -140,12 +140,14 @@ fn the_lookups_are_in_both_environments() {
     };
     assert_eq!(published("HasProductType"), (true, true));
     assert_eq!(published("IsVASEligibleCharacterGUID"), (true, true));
-    // Mists does not have the guild follow lookup.
+    // Mists does not have the guild follow functions.
     let follow = !cfg!(feature = "client-mists");
-    assert_eq!(
-        published("GetVASGuildFollowInfoForCharacterByGUID"),
-        (follow, follow)
-    );
+    for name in [
+        "GetVASGuildFollowInfoForCharacterByGUID",
+        "RequestCharacterGuildFollowInfo",
+    ] {
+        assert_eq!(published(name), (follow, follow), "{name}");
+    }
 }
 
 #[cfg(not(feature = "client-mists"))]
@@ -192,9 +194,7 @@ mod guild_follow {
         assert_eq!(stored(&env), (1, None, Some(true)));
     }
 
-    #[test]
-    fn a_second_message_changes_only_the_event() {
-        let env = WowLuaEnv::new().unwrap();
+    fn listen(env: &WowLuaEnv) {
         env.exec(
             "FOLLOW_EVENTS = {}
             local listener = CreateFrame('Frame')
@@ -204,11 +204,44 @@ mod guild_follow {
             end)",
         )
         .unwrap();
+    }
+
+    fn events(env: &WowLuaEnv) -> String {
+        env.eval("return table.concat(FOLLOW_EVENTS, ' ')").unwrap()
+    }
+
+    /// The number of submitted requests after the call.
+    fn request(env: &WowLuaEnv, connected: bool) -> usize {
+        env.state().borrow_mut().store_glue.connection_present = connected;
+        env.exec(&format!(
+            "C_StoreSecure.RequestCharacterGuildFollowInfo('{CHARACTER}', 101)"
+        ))
+        .unwrap();
+        let sim = env.state().borrow();
+        sim.store_glue.store_secure.vas.submitted_requests.len()
+    }
+
+    #[test]
+    fn a_request_gives_nothing_until_the_message_arrives() {
+        let env = WowLuaEnv::new().unwrap();
+        listen(&env);
+        assert_eq!(request(&env, false), 0);
+        assert_eq!(request(&env, true), 1);
+        assert_eq!(events(&env), "");
+        assert_eq!(stored(&env), (1, None, None));
+        receive(&env, Some("Stormrage"), true);
+        assert_eq!(events(&env), "Player-101-1-11:Stormrage:true");
+        assert_eq!(stored(&env), (1, Some("Stormrage".into()), Some(true)));
+    }
+
+    #[test]
+    fn a_second_message_changes_only_the_event() {
+        let env = WowLuaEnv::new().unwrap();
+        listen(&env);
         receive(&env, Some("Kalimdor"), false);
         receive(&env, Some("Stormrage"), true);
-        let events: String = env.eval("return table.concat(FOLLOW_EVENTS, ' ')").unwrap();
         assert_eq!(
-            events,
+            events(&env),
             "Player-101-1-11:Kalimdor:false Player-101-1-11:Stormrage:true"
         );
         assert_eq!(stored(&env), (1, Some("Kalimdor".into()), Some(false)));
