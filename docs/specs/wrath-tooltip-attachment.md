@@ -47,7 +47,7 @@ The other clients keep the separate contracts in [tooltip-attachments](tooltip-a
   `batch8-tooltip-precision.md` lines 11-14). Without an explicit width it wraps at the shared
   width, and its left FontString gets this width: INFERRED for 12340 from the Mists formula
   (`cleanroom-337.md`).
-- [x] `SetPadding(padding)` takes one value. It is added once to the outer width; rows and right
+- [ ] `SetPadding(padding)` takes one value. It is added once to the outer width; rows and right
   texts keep the content width. `SetOwner` and `ClearLines` keep the value (12340 reconstruction,
   `tooltip-padding-buff-12340.md`, not runtime-proven). Stock `ItemRef.xml` uses 16 for the close
   button.
