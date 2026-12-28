@@ -727,18 +727,18 @@ fn hidden_chain_heartbeat_keeps_all_dirty_roots_deferred() {
 }
 
 #[test]
-fn nested_hidden_chain_alternating_parent_resize_keeps_descendants_invalid() {
+fn hidden_parent_resize_keeps_a_nested_chain_on_uiparent_valid() {
     const DEPTH: usize = 24;
     let env = frame_env(&nested_trigger_fixture(DEPTH));
     settle_layout(&env);
     env.exec("NestedTriggerParent:Hide()").unwrap();
-    for _ in 0..4 {
+    for tick in 1..=4 {
         env.fire_on_update(0.016).unwrap();
-    }
-    assert!(!bool_expr(&env, "NestedTriggerParent:IsRectValid()"));
-    for index in 1..=DEPTH {
-        let name = format!("NestedTriggerFrame{index}");
-        assert!(!cached_rect(&env, &name).1, "{name} must stay invalid");
+        assert!(!bool_expr(&env, "NestedTriggerParent:IsRectValid()"));
+        for index in 1..=DEPTH {
+            let name = format!("NestedTriggerFrame{index}");
+            assert!(cached_rect(&env, &name).1, "{name} in tick {tick}");
+        }
     }
     assert!(
         bool_expr(&env, "NestedTriggerControl:IsRectValid()"),
