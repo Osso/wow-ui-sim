@@ -3,8 +3,12 @@ use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     apply_parent_change, clear_frame_anchors,
 };
 use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
-use crate::lua_api::frame::methods::widgets::texture::resolve_texture_value;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref};
+use crate::lua_api::frame::methods::widgets::texture::{
+    AtlasLayout, apply_atlas_to_frame, atlas_slot_tex_coords, resolve_texture_value,
+};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, val_to_string,
+};
 use crate::lua_bridge::stack_val;
 use crate::widget::{DrawLayer, Frame, WidgetType};
 use rilua::vm::state::LuaState;
@@ -41,29 +45,39 @@ pub(super) fn ensure_named_child_texture(
     Ok(child_id)
 }
 
+/// Give the texture the image of a file name, file ID or atlas name; another value keeps it.
+/// The coordinates relative to the picture stay.
 pub(super) fn assign_texture_payload(
     state: &mut LuaState,
     child_id: u64,
     texture_value: Val,
 ) -> LuaResult<()> {
-    let resolved = resolve_texture_value(state, texture_value);
-    let mut sim = borrow_state_mut(state)?;
-    let Some(child) = sim.widgets.get_mut_visual(child_id) else {
-        return Ok(());
+    let name = match texture_value {
+        Val::Num(_) => None,
+        Val::Str(_) => val_to_string(state, texture_value),
+        _ => return Ok(()),
     };
-    match texture_value {
-        // As Texture:SetTexture: Wrath GetTexture reads the path, later clients the file ID.
-        Val::Num(_) => {
-            (child.texture, child.texture_file_data_id) = resolved.unwrap_or_default();
-        }
-        Val::Str(value) => {
-            let Some(raw) = state.gc.string_arena.get(value) else {
-                return Ok(());
-            };
-            child.texture = Some(String::from_utf8_lossy(raw.data()).to_string());
-            child.texture_file_data_id = None;
-        }
-        _ => {}
+    if let Some(name) = name.as_deref()
+        && let Some(lookup) = crate::atlas::get_render_atlas_info(name)
+    {
+        let coords = atlas_slot_tex_coords(lookup.info);
+        let layout = AtlasLayout::default();
+        let mut sim = borrow_state_mut(state)?;
+        apply_atlas_to_frame(&mut sim.widgets, child_id, name, &lookup, coords, layout);
+        return Ok(());
+    }
+    // As Texture:SetTexture: Wrath GetTexture reads the path, later clients the file ID.
+    let (path, file_data_id) = match name {
+        Some(name) => (Some(name), None),
+        None => resolve_texture_value(state, texture_value).unwrap_or_default(),
+    };
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(child) = sim.widgets.get_mut_visual(child_id) {
+        child.texture = path;
+        child.texture_file_data_id = file_data_id;
+        child.atlas = None;
+        child.atlas_tex_coords = None;
+        child.color_texture = None;
     }
     Ok(())
 }
@@ -100,8 +114,8 @@ fn replace_thumb(sim: &mut SimState, id: u64, new_thumb: u64) {
     put_thumb_on_slider(sim, id, new_thumb);
 }
 
-/// Show the texture as the thumb of the slider at OVERLAY 0 (answer 454), without points: the slider places it. A slider
-/// that had it as thumb forgets it.
+/// Show the texture as the thumb of the slider at OVERLAY 0 (answer 454), without points: the
+/// slider places it. A slider that had it as thumb forgets it.
 fn put_thumb_on_slider(sim: &mut SimState, id: u64, thumb: u64) {
     if sim.widgets.get(thumb).and_then(|texture| texture.parent_id) != Some(id) {
         apply_parent_change(sim, thumb, Some(id));

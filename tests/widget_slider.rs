@@ -384,6 +384,13 @@ fn another_thumb_object_hides_the_old_one_and_loses_its_points() {
         assert(slider:GetThumbTexture() == new and new:GetTexture() == image, "nil keeps the image")
         assert(new:IsShown() and new:GetNumPoints() == 0)
 
+        new:SetTexCoord(0.5, 0, 0, 1)
+        slider:SetThumbTexture("checkbox-minimal")
+        assert(slider:GetThumbTexture() == new and new:GetAtlas() == "checkbox-minimal")
+        assert(select(5, new:GetTexCoord()) == 0, "the relative coordinates stay")
+        slider:SetThumbTexture("Interface\\Buttons\\WHITE8X8")
+        assert(new:GetAtlas() == nil and new:GetTexture() == image)
+
         local ok, message = pcall(slider.SetThumbTexture, slider, other)
         assert(not ok and message:find("Usage: self:SetThumbTexture(asset)", 1, true), message)
     "#,

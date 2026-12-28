@@ -234,7 +234,7 @@ fn apply_atlas(
 }
 
 /// Atlas slot UV box `(left, right, top, bottom)` for the matched atlas entry.
-fn atlas_slot_tex_coords(info: &crate::atlas::AtlasInfo) -> (f32, f32, f32, f32) {
+pub(crate) fn atlas_slot_tex_coords(info: &crate::atlas::AtlasInfo) -> (f32, f32, f32, f32) {
     (
         info.left_tex_coord,
         info.right_tex_coord,

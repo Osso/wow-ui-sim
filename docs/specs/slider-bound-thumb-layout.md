@@ -78,6 +78,6 @@ Clean-room answer 449, part 7. VERIFIED on Retail, PTR, Forever and Mists unless
 
 - [ ] A Slider has no thumb before XML or Lua supplies one.
 - [ ] `SetThumbTexture(texture)`: the present thumb changes nothing. Another texture becomes a shown child of the slider at OVERLAY 0 without points (the points: VERIFIED on Retail, INFERRED elsewhere). The old thumb is hidden and stays a child with its points. A slider that had the texture as thumb forgets it.
-- [ ] A file name or file ID gives the present thumb a new image, or makes a thumb. `nil` keeps the image. All of them show the thumb, set OVERLAY 0 and clear its points (the layer: clean-room answer 454).
+- [ ] A file name, file ID or atlas name gives the present thumb a new image, or makes a thumb. `nil` keeps the image. All of them show the thumb, set OVERLAY 0 and clear its points (the layer: clean-room answer 454).
 - [ ] Another type gives `Usage: self:SetThumbTexture(asset)`.
 - [ ] The thumb from XML takes the `drawLayer` of the `<Slider>` element that holds it, by default OVERLAY, sublevel 0. `drawLayer` and `textureSubLevel` of `<ThumbTexture>` and its anchors have no effect (answer 454; for a template element INFERRED).

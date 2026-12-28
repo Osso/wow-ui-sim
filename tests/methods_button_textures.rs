@@ -521,3 +521,101 @@ fn a_child_with_the_key_of_a_slot_enters_it_through_the_setter() {
         )
         .unwrap();
 }
+
+/// Clean-room answer 453, part C: size, points and relative coordinates stay.
+#[test]
+fn an_atlas_setter_keeps_the_coordinates_of_the_slot_texture() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local function coords(texture)
+            return table.concat({texture:GetTexCoord()}, " ")
+        end
+        local button = CreateFrame("Button")
+        button:SetSize(200, 100)
+        for _, state in ipairs({"Normal", "Pushed", "Disabled", "Highlight"}) do
+            local own = state == "Highlight" and "HIGHLIGHT" or "ARTWORK"
+            local texture = button:CreateTexture()
+            button["Set" .. state .. "Texture"](button, texture)
+            texture:SetTexCoord(0.5, 0, 0.25, 1)
+            texture:ClearAllPoints()
+            texture:SetPoint("CENTER")
+            texture:SetSize(11, 12)
+            local kept = coords(texture)
+            local function check(atlas, layer, message)
+                message = state .. ": " .. message
+                assert(button["Get" .. state .. "Texture"](button) == texture, message)
+                assert(texture:GetAtlas() == atlas and coords(texture) == kept, message)
+                assert(texture:GetDrawLayer() == layer, message)
+                assert(texture:GetWidth() == 11 and texture:GetNumPoints() == 1, message)
+            end
+            local setAtlas = button["Set" .. state .. "Atlas"]
+            texture:SetDrawLayer("OVERLAY", 3)
+            setAtlas(button, "checkbox-minimal")
+            check("checkbox-minimal", own, "a new atlas sets the layer again")
+            texture:SetDrawLayer("OVERLAY", 3)
+            setAtlas(button, "checkbox-minimal")
+            check("checkbox-minimal", state == "Highlight" and own or "OVERLAY", "the same atlas")
+            setAtlas(button, "sim-no-such-atlas")
+            check("checkbox-minimal", own, "an unknown name")
+            button["Set" .. state .. "Texture"](button, "Interface\\Buttons\\WHITE8X8")
+            check(nil, own, "a file")
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room answer 453, part C3.
+#[test]
+fn an_atlas_setter_makes_the_texture_of_an_empty_slot() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        for _, atlas in ipairs({"checkbox-minimal", "sim-no-such-atlas"}) do
+            local button = CreateFrame("Button")
+            button:SetNormalAtlas(atlas)
+            local texture = button:GetNormalTexture()
+            assert(table.concat({texture:GetTexCoord()}, " ") == "0 0 0 1 1 0 1 1", atlas)
+            assert(texture:GetDrawLayer() == "ARTWORK" and texture:GetNumPoints() == 2)
+            assert(texture:GetAtlas() == (atlas == "checkbox-minimal" and atlas or nil))
+            assert((texture:GetTexture() == nil) == (atlas ~= "checkbox-minimal"))
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+/// Clean-room answer 449, 7B.5 and 7B.7: an atlas name is an asset, and nil clears the image but
+/// keeps the object, or makes an empty one.
+#[test]
+fn every_button_slot_takes_an_atlas_name_and_nil() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local slots = {
+            "NormalTexture", "PushedTexture", "HighlightTexture", "DisabledTexture",
+            "CheckedTexture", "DisabledCheckedTexture",
+        }
+        for _, slot in ipairs(slots) do
+            local button = CreateFrame("CheckButton")
+            local set, get = button["Set" .. slot], button["Get" .. slot]
+            set(button, nil)
+            local texture = get(button)
+            assert(texture and not texture:GetTexture() and not texture:GetAtlas(), slot)
+            for _, asset in ipairs({"checkbox-minimal", "Interface\\Buttons\\WHITE8X8", 134400}) do
+                set(button, asset)
+                assert(texture:GetTexture(), slot)
+                assert(texture:GetAtlas() == (asset == "checkbox-minimal" and asset or nil), slot)
+                set(button, nil)
+                assert(get(button) == texture, slot)
+                assert(not texture:GetTexture() and not texture:GetAtlas(), slot)
+            end
+        end
+    "#,
+        )
+        .unwrap();
+}

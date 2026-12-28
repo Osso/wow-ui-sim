@@ -1,11 +1,14 @@
 # Button atlas region lifetime
 
-Button atlas setters create their texture region independently of atlas-pixel availability. This restores the simulator's earlier button-method behavior; it is not native invalid-atlas parity evidence. The active implementation is `src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs`.
+Button atlas setters create their texture region independently of atlas-pixel availability. VERIFIED for Retail, INFERRED for PTR, Forever and Mists (clean-room answer 453, part C3). The active implementation is `src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs`.
 
 ## What it must do
 
 - [ ] A string passed to a button atlas setter creates and publishes that slot's Texture before atlas lookup. Missing atlas data must not leave the slot nil.
 - [x] Original PTR 70493 LegacyMicroButton `SetNormal` can set its highlight region's alpha even when its atlas pixels are unavailable.
+- [ ] `Set{Normal,Pushed,Highlight,Disabled}Atlas` keep the size, the points and the relative coordinates of the slot texture and set its layer again: ARTWORK 0, or HIGHLIGHT 0. On Normal, Pushed and Disabled the same atlas again changes nothing. A new texture has identity coordinates and all points of the button. VERIFIED for Retail, PTR, Forever and Mists (answer 453, part C). An unknown name keeps the image: VERIFIED for Retail, INFERRED for the other three.
+- [ ] A button state setter with a file name, a file ID or an atlas name keeps the texture object and its relative coordinates. `nil` keeps the object and clears the image, or makes an empty texture (answer 449, 7B.5 and 7B.7; the slots other than NormalTexture: INFERRED).
+- Era, Anniversary and Wrath: ASSUMPTION as Mists.
 - [x] Resolved atlas application, parent-slot fields and visibility behavior remain unchanged (10 atlas regressions and 19 texture tests).
 
 ## How it works
@@ -30,4 +33,4 @@ Button atlas setters create their texture region independently of atlas-pixel av
 
 ## Out of scope
 
-Missing atlas catalog acquisition, fabricated atlas names or pixels, vendor patches, and native invalid-atlas semantics are excluded. The behavior is not gated by profile because the regression is in the shared simulator setter.
+Missing atlas catalog acquisition, fabricated atlas names or pixels, and vendor patches are excluded. The behavior is not gated by profile because the regression is in the shared simulator setter.

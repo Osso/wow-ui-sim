@@ -2,6 +2,9 @@
 
 use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
+use crate::lua_api::frame::methods::widgets::texture::{
+    AtlasLayout, apply_atlas_to_frame, atlas_slot_tex_coords,
+};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, sync_child_to_rilua,
     val_to_string,
@@ -15,9 +18,11 @@ use super::shared::opt_string;
 
 type TextureCoords = (f32, f32, f32, f32);
 
+/// Writes the file and the file coordinates of one state into the fields of the button.
+type SetButtonField = fn(&mut crate::widget::Frame, Option<String>, Option<TextureCoords>);
+
 struct ResolvedTexturePath {
     path: Option<String>,
-    tex_coords: Option<TextureCoords>,
     file_data_id: Option<i64>,
 }
 
@@ -115,17 +120,24 @@ pub(super) fn get_disabled_checked_texture(state: &mut LuaState) -> LuaResult<u3
 
 // ── apply_texture_path_to_button ──────────────────────────────────────────────
 
-/// Apply a texture path/atlas/fileDataID to a button slot and its child texture.
+/// Apply a file name, file ID or atlas name to a button slot and its child texture. `nil` clears
+/// the image and keeps the texture object (clean-room answer 449, part 7B).
 pub(super) fn apply_texture_path_to_button(
     state: &mut LuaState,
     button_id: u64,
     parent_key: &str,
     texture_val: Val,
-    set_button_field: fn(&mut crate::widget::Frame, Option<String>, Option<(f32, f32, f32, f32)>),
+    set_button_field: SetButtonField,
 ) -> LuaResult<()> {
     let usage = format!("self:Set{parent_key}(asset)");
     if let Some(tex_id) = texture_object_argument(state, &usage)? {
         return apply_texture_userdata(state, button_id, parent_key, tex_id);
+    }
+    if let Val::Str(_) = texture_val
+        && let Some(name) = val_to_string(state, texture_val)
+        && crate::atlas::get_render_atlas_info(&name).is_some()
+    {
+        return apply_atlas_setter(state, button_id, parent_key, &name, set_button_field);
     }
     apply_texture_path(state, button_id, parent_key, texture_val, set_button_field)
 }
@@ -249,21 +261,6 @@ fn apply_highlight_texture_defaults(widgets: &mut crate::widget::WidgetRegistry,
     tex.blend_mode = crate::render::BlendMode::Additive;
 }
 
-fn resolve_atlas_path(path: &str) -> (Option<String>, Option<(f32, f32, f32, f32)>) {
-    if let Some(lookup) = crate::atlas::get_render_atlas_info(path) {
-        let info = lookup.info;
-        let coords = (
-            info.left_tex_coord,
-            info.right_tex_coord,
-            info.top_tex_coord,
-            info.bottom_tex_coord,
-        );
-        (Some(info.file.to_string()), Some(coords))
-    } else {
-        (Some(path.to_string()), None)
-    }
-}
-
 fn button_texture_field_matches(
     button: &crate::widget::Frame,
     parent_key: &str,
@@ -293,31 +290,27 @@ fn button_texture_field_matches(
     }
 }
 
-fn texture_child_matches(
-    sim: &crate::lua_api::SimState,
+fn texture_path_already_applied(
+    sim: &SimState,
     button_id: u64,
     parent_key: &str,
-    resolved_path: Option<&str>,
-    tex_coords: Option<(f32, f32, f32, f32)>,
-    file_data_id: Option<i64>,
+    asset: &ResolvedTexturePath,
 ) -> bool {
+    let path = asset.path.as_deref();
     let Some(button) = sim.widgets.get(button_id) else {
         return false;
     };
-    if !button_texture_field_matches(button, parent_key, resolved_path, tex_coords) {
-        return false;
-    }
-    let Some(tex_id) = button.children_keys.get(parent_key).copied() else {
-        return false;
-    };
-    let Some(texture) = sim.widgets.get(tex_id) else {
-        return false;
-    };
-    texture.parent_key.as_deref() == Some(parent_key)
-        && texture.texture.as_deref() == resolved_path
-        && texture.tex_coords.is_none()
-        && texture.atlas_tex_coords == tex_coords
-        && texture.texture_file_data_id == file_data_id
+    let child = button_slot_child(sim, button_id, parent_key);
+    button_texture_field_matches(button, parent_key, path, None)
+        && child
+            .and_then(|child| sim.widgets.get(child))
+            .is_some_and(|texture| {
+                texture.parent_key.as_deref() == Some(parent_key)
+                    && texture.texture.as_deref() == path
+                    && texture.atlas.is_none()
+                    && texture.color_texture.is_none()
+                    && texture.texture_file_data_id == asset.file_data_id
+            })
 }
 
 fn apply_texture_path(
@@ -325,7 +318,7 @@ fn apply_texture_path(
     button_id: u64,
     parent_key: &str,
     texture_val: Val,
-    set_button_field: fn(&mut crate::widget::Frame, Option<String>, Option<(f32, f32, f32, f32)>),
+    set_button_field: SetButtonField,
 ) -> LuaResult<()> {
     let texture = resolve_texture_path_value(state, texture_val);
     let mut sim = borrow_state_mut(state)?;
@@ -361,44 +354,17 @@ fn reshow_highlight_texture(sim: &mut crate::lua_api::SimState, button_id: u64, 
     }
 }
 
-fn resolve_texture_path_value(state: &mut LuaState, texture_val: Val) -> ResolvedTexturePath {
-    let path = match texture_val {
-        Val::Str(_) => val_to_string(state, texture_val),
-        _ => None,
-    };
-    let file_data_id = match texture_val {
-        Val::Num(n) => Some(n as i64),
-        _ => None,
-    };
-    let (path, tex_coords) = match path {
-        Some(path) => {
-            let (resolved_path, tex_coords) = resolve_atlas_path(&path);
-            (resolved_path, tex_coords)
-        }
-        None => (None, None),
-    };
-
+fn resolve_texture_path_value(state: &LuaState, texture_val: Val) -> ResolvedTexturePath {
     ResolvedTexturePath {
-        path,
-        tex_coords,
-        file_data_id,
+        path: match texture_val {
+            Val::Str(_) => val_to_string(state, texture_val),
+            _ => None,
+        },
+        file_data_id: match texture_val {
+            Val::Num(id) => Some(id as i64),
+            _ => None,
+        },
     }
-}
-
-fn texture_path_already_applied(
-    sim: &crate::lua_api::SimState,
-    button_id: u64,
-    parent_key: &str,
-    texture: &ResolvedTexturePath,
-) -> bool {
-    texture_child_matches(
-        sim,
-        button_id,
-        parent_key,
-        texture.path.as_deref(),
-        texture.tex_coords,
-        texture.file_data_id,
-    )
 }
 
 fn apply_texture_path_to_widgets(
@@ -406,19 +372,21 @@ fn apply_texture_path_to_widgets(
     button_id: u64,
     parent_key: &str,
     texture: ResolvedTexturePath,
-    set_button_field: fn(&mut crate::widget::Frame, Option<String>, Option<(f32, f32, f32, f32)>),
+    set_button_field: SetButtonField,
 ) -> u64 {
     if let Some(frame) = sim.widgets.get_mut_visual(button_id) {
-        set_button_field(frame, texture.path.clone(), texture.tex_coords);
+        set_button_field(frame, texture.path.clone(), None);
     }
 
     let tex_id =
         super::super::methods_helpers::get_or_create_button_texture(sim, button_id, parent_key);
     if let Some(tex) = sim.widgets.get_mut_visual(tex_id) {
+        // The coordinates relative to the picture stay (answer 453, part C).
         tex.texture = texture.path;
-        tex.tex_coords = None;
-        tex.atlas_tex_coords = texture.tex_coords;
         tex.texture_file_data_id = texture.file_data_id;
+        tex.atlas = None;
+        tex.atlas_tex_coords = None;
+        tex.color_texture = None;
     }
     let should_show = button_texture_should_show(&sim, button_id, parent_key);
     sim.widgets.set_visible(tex_id, should_show);
@@ -493,65 +461,79 @@ pub(super) fn set_disabled_checked_texture(state: &mut LuaState) -> LuaResult<u3
 
 // ── Atlas setters ─────────────────────────────────────────────────────────────
 
-fn ensure_button_texture_child(
-    state: &mut LuaState,
-    button_id: u64,
-    parent_key: &str,
-) -> LuaResult<Option<u64>> {
-    let mut sim = borrow_state_mut(state)?;
-    let child_id = super::super::methods_helpers::get_or_create_button_texture(
-        &mut sim, button_id, parent_key,
-    );
-    Ok(Some(child_id))
-}
-
+/// Clean-room answer 453, part C: the coordinates, the size and the points of the slot texture
+/// stay, and its layer is set again. An unknown name leaves the image.
 fn apply_atlas_setter(
     state: &mut LuaState,
     button_id: u64,
     parent_key: &str,
     atlas_name: &str,
-    set_button_field: fn(&mut crate::widget::Frame, String, (f32, f32, f32, f32)),
+    set_button_field: SetButtonField,
 ) -> LuaResult<()> {
-    // The button owns a texture region even when atlas pixels are unavailable.
-    let tex_id = ensure_button_texture_child(state, button_id, parent_key)?;
-    if let Some(tid) = tex_id {
-        sync_child_to_rilua(state, button_id, parent_key, tid)?;
-    }
-    let Some(lookup) = crate::atlas::get_render_atlas_info(atlas_name) else {
-        return Ok(());
-    };
-    let tex_coords = (
-        lookup.info.left_tex_coord,
-        lookup.info.right_tex_coord,
-        lookup.info.top_tex_coord,
-        lookup.info.bottom_tex_coord,
-    );
-    let file = lookup.info.file.to_string();
     let mut sim = borrow_state_mut(state)?;
-    if let Some(tid) = tex_id {
-        if let Some(tex) = sim.widgets.get_mut_visual(tid) {
-            tex.atlas = Some(atlas_name.to_string());
-            tex.texture = Some(file.clone());
-            tex.tex_coords = None;
-            tex.atlas_tex_coords = Some(tex_coords);
+    if slot_keeps_atlas(&sim, button_id, parent_key, atlas_name) {
+        return Ok(());
+    }
+    // The button owns a texture region even when atlas pixels are unavailable.
+    let tex_id = super::super::methods_helpers::get_or_create_button_texture(
+        &mut sim, button_id, parent_key,
+    );
+    reset_slot_layer(&mut sim, tex_id, parent_key);
+    if let Some(lookup) = crate::atlas::get_render_atlas_info(atlas_name) {
+        let info = lookup.info;
+        let coords = atlas_slot_tex_coords(info);
+        let layout = AtlasLayout::default();
+        apply_atlas_to_frame(
+            &mut sim.widgets,
+            tex_id,
+            atlas_name,
+            &lookup,
+            coords,
+            layout,
+        );
+        if let Some(button) = sim.widgets.get_mut_visual(button_id) {
+            set_button_field(button, Some(info.file.to_string()), Some(coords));
         }
+        let should_show = button_texture_should_show(&sim, button_id, parent_key);
+        sim.widgets.set_visible(tex_id, should_show);
     }
-    if let Some(frame) = sim.widgets.get_mut_visual(button_id) {
-        set_button_field(frame, file, tex_coords);
+    drop(sim);
+    sync_child_to_rilua(state, button_id, parent_key, tex_id)
+}
+
+/// The same atlas again changes nothing, but on the highlight the client has no such early end.
+fn slot_keeps_atlas(sim: &SimState, button_id: u64, parent_key: &str, atlas_name: &str) -> bool {
+    let present = slot_texture(sim, button_id, parent_key).and_then(|id| sim.widgets.get(id));
+    parent_key != "HighlightTexture"
+        && present
+            .and_then(|texture| texture.atlas.as_deref())
+            .is_some_and(|atlas| atlas.eq_ignore_ascii_case(atlas_name))
+}
+
+fn reset_slot_layer(sim: &mut SimState, tex_id: u64, parent_key: &str) {
+    let layer = if parent_key == "HighlightTexture" {
+        DrawLayer::Highlight
+    } else {
+        DrawLayer::Artwork
+    };
+    let Some(texture) = sim.widgets.get_mut(tex_id) else {
+        return;
+    };
+    if (texture.draw_layer, texture.draw_sub_layer) == (layer, 0) {
+        return;
     }
-    let should_show = button_texture_should_show(&sim, button_id, parent_key);
-    if let Some(tid) = tex_id {
-        sim.widgets.set_visible(tid, should_show);
-    }
-    Ok(())
+    texture.draw_layer = layer;
+    texture.draw_sub_layer = 0;
+    sim.widgets.mark_visual_dirty(tex_id);
+    sim.invalidate_strata_buckets();
 }
 
 pub(super) fn set_normal_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if let Some(name) = opt_string(state, 2) {
         apply_atlas_setter(state, id, "NormalTexture", &name, |f, file, coords| {
-            f.normal_texture = Some(file);
-            f.normal_tex_coords = Some(coords);
+            f.normal_texture = file;
+            f.normal_tex_coords = coords;
         })?;
     }
     Ok(0)
@@ -561,8 +543,8 @@ pub(super) fn set_pushed_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if let Some(name) = opt_string(state, 2) {
         apply_atlas_setter(state, id, "PushedTexture", &name, |f, file, coords| {
-            f.pushed_texture = Some(file);
-            f.pushed_tex_coords = Some(coords);
+            f.pushed_texture = file;
+            f.pushed_tex_coords = coords;
         })?;
     }
     Ok(0)
@@ -572,8 +554,8 @@ pub(super) fn set_disabled_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if let Some(name) = opt_string(state, 2) {
         apply_atlas_setter(state, id, "DisabledTexture", &name, |f, file, coords| {
-            f.disabled_texture = Some(file);
-            f.disabled_tex_coords = Some(coords);
+            f.disabled_texture = file;
+            f.disabled_tex_coords = coords;
         })?;
     }
     Ok(0)
@@ -583,8 +565,8 @@ pub(super) fn set_highlight_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if let Some(name) = opt_string(state, 2) {
         apply_atlas_setter(state, id, "HighlightTexture", &name, |f, file, coords| {
-            f.highlight_texture = Some(file);
-            f.highlight_tex_coords = Some(coords);
+            f.highlight_texture = file;
+            f.highlight_tex_coords = coords;
         })?;
     }
     Ok(0)
