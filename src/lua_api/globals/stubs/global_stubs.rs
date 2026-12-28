@@ -3,8 +3,9 @@
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::workarounds::CLASSIC_EXPANSION_LEVEL;
-use crate::lua_bridge::{FromStack, stack_val};
 
 use super::{is_nil_global, set_global_fn, stub_false, stub_nil, stub_true, stub_zero};
 
@@ -242,7 +243,7 @@ static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
     ("GetReadyCheckTimeLeft", stub_zero),
     // GetRestrictedAccountData is SimState-backed in real/xp_honor_rest.rs.
     ("GetClassicExpansionLevel", stub_current_expansion_level),
-    ("ClassicExpansionAtLeast", stub_classic_expansion_at_least),
+    ("ClassicExpansionAtLeast", classic_expansion_at_least),
     ("ClassicExpansionAtMost", classic_expansion_at_most),
     // GetCurrentRegion is SimState-backed in real/region.rs, not a stub.
     #[cfg(not(feature = "retail-12-1-5"))]
@@ -272,21 +273,31 @@ fn stub_server_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
     Ok(1)
 }
 
-fn stub_classic_expansion_at_least(state: &mut LuaState) -> rilua::LuaResult<u32> {
-    let level = f64::from_stack(state, 1).unwrap_or(0.0);
-    state.push(rilua::Val::Bool(CLASSIC_EXPANSION_LEVEL >= level));
+const AT_LEAST_USAGE: &str = "Usage: local isAtLeast = ClassicExpansionAtLeast(expansionLevel)";
+const AT_MOST_USAGE: &str = "Usage: local isAtMost = ClassicExpansionAtMost(expansionLevel)";
+
+/// VERIFIED (clean-room 413): Retail, PTR and Forever accept a level and do not compare it.
+fn classic_expansion_at_least(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let level = match expansion_level_argument(state, AT_LEAST_USAGE) {
+        // Era, Anniversary and Wrath were not examined: a wrong argument stays level 0 there.
+        Err(_) if !ACTIVE.is_examined_client() => 0.0,
+        level => level?,
+    };
+    let is_at_least = ACTIVE.shares_retail_12_api() || CLASSIC_EXPANSION_LEVEL >= level;
+    state.push(rilua::Val::Bool(is_at_least));
     Ok(1)
 }
 
 fn classic_expansion_at_most(state: &mut LuaState) -> rilua::LuaResult<u32> {
-    let level = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
-    let rilua::Val::Num(level) = level else {
-        return Err(rilua::runtime_error(
-            "ClassicExpansionAtMost requires an expansion level number",
-        ));
-    };
-    state.push(rilua::Val::Bool(CLASSIC_EXPANSION_LEVEL <= level));
+    let level = expansion_level_argument(state, AT_MOST_USAGE)?;
+    let is_at_most = !ACTIVE.shares_retail_12_api() && CLASSIC_EXPANSION_LEVEL <= level;
+    state.push(rilua::Val::Bool(is_at_most));
     Ok(1)
+}
+
+/// The whole number of the level argument.
+fn expansion_level_argument(state: &LuaState, usage: &str) -> rilua::LuaResult<f64> {
+    read_usage_number(state, 1, NumberKind::Uint32, usage).map(f64::trunc)
 }
 
 fn stub_num_expansions(state: &mut LuaState) -> rilua::LuaResult<u32> {
