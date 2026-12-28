@@ -88,8 +88,6 @@ fn the_end_width_rounds_the_outline_as_freetype() {
     let mut fonts = WowFontSystem::new();
     for (path, family, letter, size, width) in [
         ("Fonts\\ARIALN.TTF", "Arial Narrow", "A", 8.0, 6.0),
-        // `WOW_FONT_FILES` has this file for Mists only.
-        #[cfg(feature = "client-mists")]
         ("Fonts\\MORPHEUS.TTF", "Morpheus", "W", 45.0, 50.0),
     ] {
         assert_eq!(fonts.family_name(Some(path)), Some(family), "{path}");
