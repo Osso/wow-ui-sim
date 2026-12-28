@@ -831,6 +831,8 @@ fn run_nested_work_tick(env: &crate::lua_api::WowLuaEnv) -> (u64, u64) {
     )
 }
 
+/// A new size of the parent does not reach a frame that is anchored to UIParent
+/// (answer 372 b).
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
@@ -840,7 +842,7 @@ fn assert_nested_work_state(env: &crate::lua_api::WowLuaEnv, depth: usize) {
     assert!(!frame_valid(env, "NestedWorkParent"));
     for index in 1..=depth {
         let name = format!("NestedWorkFrame{index}");
-        assert!(!frame_valid(env, &name), "{name} must stay invalid");
+        assert!(frame_valid(env, &name), "{name} is anchored to UIParent");
     }
     assert!(frame_valid(env, "NestedWorkControl"));
 }
@@ -870,9 +872,12 @@ fn nested_hidden_parent_resize_work_scales_linearly_with_depth() {
     for _ in 0..3 {
         run_nested_work_tick(&shallow);
         run_nested_work_tick(&deep);
+        assert_nested_work_state(&shallow, SHALLOW);
+        assert_nested_work_state(&deep, DEEP);
     }
-    assert_nested_work_state(&shallow, SHALLOW);
-    assert_nested_work_state(&deep, DEEP);
+    let without_tick = nested_work_env(1);
+    without_tick.exec("NestedWorkParent:SetWidth(150)").unwrap();
+    assert_nested_work_state(&without_tick, 1);
 }
 
 #[cfg(any(
