@@ -5,7 +5,7 @@
 //! public query globals still read static Lua bootstrap defaults.
 
 use crate::c_api::item_spell::item_link_for_id;
-use crate::lua_api::frame::methods::text_attribute_event::callbacks::dispatch_unit_event_callbacks;
+use crate::lua_api::frame::methods::text_attribute_event::callbacks::dispatch_event_callbacks;
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::globals::strings::client_string;
@@ -146,17 +146,11 @@ fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) ->
     crate::c_api::c_trade_skill_filter::schedule_after_bag_update(state, event_name)?;
     #[cfg(feature = "retail-12-0-5")]
     crate::c_api::aura_entry::apply_entry_event(state, event_name)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
-    super::real::event_callbacks::dispatch_event_callbacks(state, event_name, args)?;
     let listeners = get_event_listeners(state, event_name);
     for widget_id in listeners {
-        dispatch_unit_event_callbacks(state, widget_id, event_name, args);
         dispatch_named_event_handlers(state, widget_id, event_name, args)?;
     }
+    dispatch_event_callbacks(state, event_name, args)?;
     #[cfg(feature = "client-wrath")]
     for follower in super::real::wrath_globals::roster_events::followers(event_name) {
         dispatch_event_clean(state, follower, &[])?;
@@ -695,10 +689,10 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
     use rilua::{LuaApiMut, Val};
 
-    /// The first listener is a per-frame callback without parameters, so no Lua frame
+    /// The first receiver is a per-frame callback without parameters, so no Lua frame
     /// holds the arguments while it collects. An `OnEvent` script would hold them.
     #[test]
-    fn event_arguments_survive_a_collection_by_the_first_listener() {
+    fn event_arguments_survive_a_collection_by_the_first_callback() {
         let env = WowLuaEnv::new().unwrap();
         env.exec(
             r#"
@@ -708,8 +702,9 @@ mod tests {
                 Collected = true
             end)
             local second = CreateFrame("Frame")
-            second:RegisterEvent("ENCOUNTER_STATE_CHANGED")
-            second:SetScript("OnEvent", function(_, _, argument) Received = argument end)
+            second:RegisterEventCallback("ENCOUNTER_STATE_CHANGED", function(_, argument)
+                Received = argument
+            end)
             "#,
         )
         .unwrap();

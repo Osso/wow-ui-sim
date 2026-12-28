@@ -329,6 +329,11 @@ impl WowLuaEnv {
     fn fire_rooted_event(&self, event: &str, args: &[Val]) -> Result<()> {
         self.apply_rooted_event_producers(event, args)?;
         self.dispatch_rooted_event_listeners(event, args)?;
+        super::frame::methods::text_attribute_event::callbacks::dispatch_event_callbacks(
+            self.lua.borrow_mut().state_mut(),
+            event,
+            args,
+        )?;
         self.finish_rooted_event(event);
         #[cfg(feature = "client-wrath")]
         for follower in super::globals::real::wrath_globals::roster_events::followers(event) {
@@ -356,12 +361,6 @@ impl WowLuaEnv {
         )?;
         #[cfg(feature = "retail-12-0-5")]
         crate::c_api::aura_entry::apply_entry_event(self.lua.borrow_mut().state_mut(), event)?;
-        #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-        super::globals::real::event_callbacks::dispatch_event_callbacks(
-            self.lua.borrow_mut().state_mut(),
-            event,
-            args,
-        )?;
         Ok(())
     }
 

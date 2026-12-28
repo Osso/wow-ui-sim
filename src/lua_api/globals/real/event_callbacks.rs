@@ -8,10 +8,11 @@
 //! Duplicate adds return one false (INFERRED in answer-9); a missing removal
 //! returns no value, because answer-9 leaves that outcome unknown and unknown
 //! native behavior must stay failing rather than invent a false. PTR uses the
-//! same model (INFERRED).
+//! same model (INFERRED). Mists has the same fixed name set without the four
+//! CLASS_TALENTS names (clean-room 406); its other rules, Era and Anniversary are INFERRED.
 
 use crate::event::is_restricted_event;
-use crate::event::valid_events::{STRICT_CALLBACKS, callback_eligible, callback_event_gated};
+use crate::event::valid_events::{callback_eligible, callback_event_gated};
 use crate::lua_api::methods::{
     borrow_state, create_table, registry_get, registry_table_or_create, table_get, table_set,
     val_to_string,
@@ -47,16 +48,6 @@ pub(crate) fn container_invoker(state: &mut LuaState, callback: Val) -> Option<V
 
 fn event_name(state: &LuaState, message: &str, unit: bool) -> LuaResult<String> {
     let value = stack_val(state, 1);
-    if !STRICT_CALLBACKS {
-        if !matches!(value, Val::Str(_)) {
-            return Err(runtime_error("event name must be a string"));
-        }
-        let name = val_to_string(state, value).unwrap_or_default();
-        if name.is_empty() {
-            return Err(runtime_error("event name must not be empty"));
-        }
-        return Ok(name);
-    }
     let original = match value {
         Val::Num(number) => number.to_string(),
         _ => val_to_string(state, value).unwrap_or_default(),
@@ -88,6 +79,13 @@ fn arguments(state: &mut LuaState, message: &str, unit_form: bool) -> LuaResult<
     ))
 }
 
+/// The simulator has no restriction state on the Classic clients.
+#[cfg(classic_client_api)]
+pub(crate) fn callback_event_restricted(_state: &LuaState, _event: &str) -> LuaResult<bool> {
+    Ok(false)
+}
+
+#[cfg(not(classic_client_api))]
 pub(crate) fn callback_event_restricted(state: &LuaState, event: &str) -> LuaResult<bool> {
     if !callback_event_gated(event) {
         return Ok(false);
@@ -130,19 +128,7 @@ fn push_denied(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn push_result(
-    state: &mut LuaState,
-    event: &str,
-    changed: bool,
-    legacy_register: bool,
-) -> LuaResult<u32> {
-    if !STRICT_CALLBACKS {
-        if legacy_register {
-            state.push(Val::Bool(true));
-            return Ok(1);
-        }
-        return Ok(0);
-    }
+fn push_result(state: &mut LuaState, event: &str, changed: bool) -> LuaResult<u32> {
     if restricted_for_caller(state, event) && !callback_event_gated(event) {
         state.push(Val::Bool(false));
         return Ok(1);
@@ -246,12 +232,12 @@ pub fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         "RegisterEventCallback Attempt to register unknown event",
         false,
     )?;
-    if STRICT_CALLBACKS && callback_denied_on_register(state, &event)? {
+    if callback_denied_on_register(state, &event)? {
         return push_denied(state);
     }
     let registry = registry_table_or_create(state, REGISTRY_KEY);
     let existed = replace_callbacks(state, registry, &event, callback, true)?;
-    push_result(state, &event, !existed, true)
+    push_result(state, &event, !existed)
 }
 
 pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
@@ -260,15 +246,15 @@ pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         "UnregisterEventCallback Attempt to register unknown event",
         false,
     )?;
-    if STRICT_CALLBACKS && callback_event_restricted(state, &event)? {
+    if callback_event_restricted(state, &event)? {
         return push_denied(state);
     }
     let registry = registry_table_or_create(state, REGISTRY_KEY);
-    if STRICT_CALLBACKS && !contains_callback(state, registry, &event, callback) {
+    if !contains_callback(state, registry, &event, callback) {
         return Ok(0);
     }
     let existed = replace_callbacks(state, registry, &event, callback, false)?;
-    push_result(state, &event, existed, false)
+    push_result(state, &event, existed)
 }
 
 fn unit_list(state: &mut LuaState, registry: Val, event: &str) -> Val {
@@ -302,19 +288,19 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
     };
     let (event, callback) = arguments(state, message, true)?;
     let unit = read_unit_callback_unit(state)?;
-    if STRICT_CALLBACKS && callback_unit_denied(state, &event, add)? {
+    if callback_unit_denied(state, &event, add)? {
         return push_denied(state);
     }
     let registry = registry_table_or_create(state, UNIT_REGISTRY_KEY);
     let units = unit_list(state, registry, &event);
-    if STRICT_CALLBACKS && add && contains_callback(state, units, &unit, callback) {
-        return push_result(state, &event, false, false);
+    if add && contains_callback(state, units, &unit, callback) {
+        return push_result(state, &event, false);
     }
-    if STRICT_CALLBACKS && !add && !contains_callback(state, units, &unit, callback) {
+    if !add && !contains_callback(state, units, &unit, callback) {
         return Ok(0);
     }
     let existed = replace_callbacks(state, units, &unit, callback, add)?;
-    push_result(state, &event, add != existed, false)
+    push_result(state, &event, add != existed)
 }
 
 pub fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u32> {

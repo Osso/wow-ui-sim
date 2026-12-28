@@ -127,6 +127,23 @@ pub(crate) fn format_object_method(name: Option<&str>, object_type: &str, method
     format!("{label}:{method}()")
 }
 
+/// An error that the client reports for an object: it cuts the whole message to 199 bytes,
+/// also the taint line (VERIFIED for Retail, PTR, Forever and Mists, clean-room 405 and 407).
+pub(crate) fn object_error(mut message: String) -> rilua::LuaError {
+    const MAX_MESSAGE_BYTES: usize = 199;
+    message.truncate(message.floor_char_boundary(MAX_MESSAGE_BYTES));
+    rilua::runtime_error(message)
+}
+
+/// Reports the blocked action and returns true when lockdown refuses the caller.
+pub(crate) fn refuse_protected_change(state: &mut LuaState, id: u64, action: &str) -> bool {
+    let refused = !can_change_protected_state_for(state, id);
+    if refused {
+        emit_addon_action_blocked(state, id, action);
+    }
+    refused
+}
+
 pub fn emit_addon_action_blocked(state: &mut LuaState, frame_id: u64, action: &str) {
     let blocked_action = borrow_state(state)
         .ok()

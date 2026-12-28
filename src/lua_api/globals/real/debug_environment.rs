@@ -96,15 +96,16 @@ fn error_message(state: &LuaState, error_value: Val) -> String {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_callstack_height(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(state.ci as f64));
+    // The base frame and this function do not count (clean-room answer 30).
+    state.push(Val::Num(state.ci.saturating_sub(1) as f64));
     Ok(1)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
-    // W7: inspect level two directly, without walking past native frames.
-    // FrameScriptDocumentation.lua declares that the result can be absent.
-    let Some(frame) = state.call_stack[..state.ci].iter().rev().nth(1) else {
+    // Native level two lies under a protected callback that is folded into this
+    // function: it is the direct caller (clean-room answer 28). No frame, no result.
+    let Some(frame) = state.call_stack[..state.ci].last() else {
         return Ok(0);
     };
     let Val::Function(function) = state.stack_get(frame.func) else {
@@ -115,10 +116,9 @@ fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
             let proto = &closure.proto;
             let line = proto.line_info.get(frame.saved_pc.saturating_sub(1));
             let line = line.map_or(-1, |&n| i64::from(n));
-            format!("{}:{line}", proto.short_source)
+            format!("{}:{line}", proto.source)
         }
-        // INFERRED W16: use the C frame's debug short source and line.
-        Some(_) => "[C]:-1".to_owned(),
+        Some(_) => "=[C]:-1".to_owned(),
         None => return Ok(0),
     };
     let result = state.gc.intern_string(location.as_bytes());

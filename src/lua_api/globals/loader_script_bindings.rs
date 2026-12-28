@@ -294,6 +294,16 @@ fn accept_xml_script(state: &mut LuaState) -> LuaResult<u32> {
         frame_id,
         &handler_name,
     )?;
+    let kind = val_to_string(state, stack_val(state, 3));
+    let name = val_to_string(state, stack_val(state, 4));
+    if let (true, Some(kind), Some(name)) = (accepted, kind, name) {
+        crate::lua_api::globals::create_frame::warn_unknown_named_handler(
+            state,
+            frame_id,
+            &handler_name,
+            (&kind, &name),
+        )?;
+    }
     state.push(Val::Bool(accepted));
     Ok(1)
 }

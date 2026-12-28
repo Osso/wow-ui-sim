@@ -7,7 +7,11 @@ use super::super::forbidden_aspects::{
     ensure_forbidden_aspect_absent, read_keyboard_input_propagation,
 };
 use super::script_input::switch_on_lua_script_input;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::frame::methods::button_anchor_hierarchy::region_label;
+use crate::lua_api::frame::methods::methods_helpers::object_error;
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, val_to_string};
 use crate::lua_api::script_helpers::{
     ScriptBinding, get_script_binding as get_rilua_script_binding,
@@ -84,7 +88,7 @@ pub(super) fn register_unit_event(state: &mut LuaState) -> LuaResult<u32> {
     ensure_registerable_event(state, id, &event)?;
     let units = super::unit_event::scan_unit_arguments(state);
     if unit_form_is_unknown(&event, &units) {
-        return Err(unknown_event_error(state, id, &event)?);
+        return Err(unknown_event_error(state, id, "RegisterEvent", &event)?);
     }
     let changed = !refuses_listener(state, &event)? && add_unit_listener(state, id, &event, units)?;
     state.push(Val::Bool(changed));
@@ -105,21 +109,42 @@ fn add_unit_listener(
     Ok(changed)
 }
 
+const UNREGISTER_EVENT_USAGE: &str = "Usage: local registered = self:UnregisterEvent(eventName)";
+
+/// Clean-room 405: remove the callbacks of the frame, test for a frame event, check the caller,
+/// remove the registration. The result is true if the call removed a callback or a registration.
 pub(super) fn unregister_event(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
-    let Some(event) = val_to_string(state, stack_val(state, 2)) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    let event = canonical_frame_event(event);
-    ensure_unregisterable_event(state, id, &event)?;
-    let was_registered = remove_registered_event(state, id, &event)?;
-    if was_registered {
-        rilua_hlist_unregister_individual(state, id, &event)?;
+    // VERIFIED: Mists has no forbidden-aspect check here. INFERRED for the other Classic clients.
+    if crate::event::valid_events::STRICT_CALLBACKS {
+        ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
     }
-    state.push(Val::Bool(was_registered));
+    let Some(name) = val_to_string(state, stack_val(state, 2)) else {
+        if ACTIVE == ClientProfile::Wrath {
+            state.push(Val::Bool(false));
+            return Ok(1);
+        }
+        return Err(usage_error(state, 2, UNREGISTER_EVENT_USAGE));
+    };
+    let event = canonical_frame_event(name.clone());
+    let is_frame_event = crate::event::is_registerable_event(&event);
+    if !is_frame_event && !crate::event::is_callback_event(&event) {
+        return Err(unknown_event_error(state, id, "UnregisterEvent", &name)?);
+    }
+    let had_callback = super::callbacks::remove_frame_callbacks(state, id, &event)?;
+    let refused = is_frame_event && refuses_listener(state, &event)?;
+    let was_registered = !refused && remove_listener(state, id, &event)?;
+    state.push(Val::Bool(had_callback || was_registered));
     Ok(1)
+}
+fn remove_listener(state: &mut LuaState, id: u64, event: &str) -> LuaResult<bool> {
+    let was_registered = borrow_state_mut(state)?
+        .widgets
+        .unregister_event_listener(id, event);
+    if was_registered {
+        rilua_hlist_unregister_individual(state, id, event)?;
+    }
+    Ok(was_registered)
 }
 fn canonical_frame_event(event: String) -> String {
     // INFERRED: the original PerksProgram OnShow registers Perks_Program_CLOSE
@@ -130,27 +155,6 @@ fn canonical_frame_event(event: String) -> String {
     } else {
         event
     }
-}
-
-fn remove_registered_event(state: &mut LuaState, id: u64, event: &str) -> LuaResult<bool> {
-    Ok(borrow_state_mut(state)?
-        .widgets
-        .unregister_event_listener(id, event))
-}
-fn ensure_unregisterable_event(state: &mut LuaState, id: u64, event: &str) -> LuaResult<()> {
-    if crate::event::is_registerable_event(event) {
-        return Ok(());
-    }
-    let sim = borrow_state(state)?;
-    let frame_name = sim
-        .widgets
-        .get(id)
-        .and_then(|frame| frame.name.clone())
-        .unwrap_or_else(|| "Frame".to_string());
-    Err(runtime_error(format!(
-        "{}:UnregisterEvent(): Attempt to unregister unknown event \"{}\"",
-        frame_name, event
-    )))
 }
 
 fn ensure_registerable_event(state: &mut LuaState, id: u64, event: &str) -> LuaResult<()> {
@@ -170,21 +174,33 @@ fn ensure_registerable_event(state: &mut LuaState, id: u64, event: &str) -> LuaR
         }
     }
     drop(sim);
-    Err(unknown_event_error(state, id, event)?)
+    Err(unknown_event_error(state, id, "RegisterEvent", event)?)
 }
-fn unknown_event_error(state: &LuaState, id: u64, event: &str) -> LuaResult<rilua::LuaError> {
-    let frame_name = borrow_state(state)?
-        .widgets
-        .get(id)
-        .and_then(|frame| frame.name.clone())
-        .unwrap_or_else(|| "Frame".to_string());
-    Ok(runtime_error(format!(
-        "{frame_name}:RegisterEvent(): {frame_name}:RegisterEvent(): Attempt to register unknown event \"{event}\""
+/// VERIFIED for `UnregisterEvent` (clean-room 405): the client adds the prefix twice, uses the
+/// object type for a frame without a name, and cuts the message to 199 bytes.
+/// INFERRED: `RegisterEvent` has the same label and limit.
+fn unknown_event_error(
+    state: &LuaState,
+    id: u64,
+    method: &str,
+    event: &str,
+) -> LuaResult<rilua::LuaError> {
+    let label = region_label(&*borrow_state(state)?, id);
+    let prefix = format!("{label}:{method}():");
+    let action = if method == "UnregisterEvent" {
+        "unregister"
+    } else {
+        "register"
+    };
+    Ok(object_error(format!(
+        "{prefix} {prefix} Attempt to {action} unknown event \"{event}\""
     )))
 }
+/// Clean-room 406: the callbacks of the frame go first, then its registrations.
 pub(super) fn unregister_all_events(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
+    super::callbacks::remove_all_frame_callbacks(state, id)?;
     {
         let mut sim = borrow_state_mut(state)?;
         sim.widgets.unregister_all_event_listeners(id);
@@ -202,11 +218,20 @@ pub(super) fn register_all_events(state: &mut LuaState) -> LuaResult<u32> {
     rilua_hlist_register_all(state, id)?;
     Ok(0)
 }
+const IS_EVENT_REGISTERED_USAGE: &str =
+    "Usage: local isRegistered, (units)* = self:IsEventRegistered(eventName)";
+
+/// Clean-room 406: only the frame's own event and unit-event registrations count, not a
+/// callback and not `RegisterAllEvents`.
 pub(super) fn is_event_registered(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
-    let event =
-        canonical_frame_event(val_to_string(state, stack_val(state, 2)).unwrap_or_default());
+    let name = val_to_string(state, stack_val(state, 2));
+    // Clean-room 406 gives no Wrath behavior: Wrath keeps `false`.
+    if name.is_none() && ACTIVE != ClientProfile::Wrath {
+        return Err(usage_error(state, 2, IS_EVENT_REGISTERED_USAGE));
+    }
+    let event = canonical_frame_event(name.unwrap_or_default());
     let sim = borrow_state(state)?;
     let frame = sim.widgets.get(id);
     let registered = frame
@@ -239,7 +264,8 @@ fn callback_name(state: &LuaState, unit: bool) -> LuaResult<Option<String>> {
     } else {
         original.clone()
     };
-    if (unit && !STRICT_CALLBACKS) || callback_eligible(&name, unit) {
+    // Wrath has no such native method; the simulator's unit form keeps every name there.
+    if (unit && ACTIVE == ClientProfile::Wrath) || callback_eligible(&name, unit) {
         return Ok(Some(name));
     }
     let method = if unit {
@@ -295,11 +321,7 @@ pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     }
-    borrow_state_mut(state)?
-        .widgets
-        .register_event_listener(id, &event);
-    super::callbacks::register_frame_event_callback(state, id, &event, callback)?;
-    rilua_hlist_register_individual(state, id, &event)?;
+    super::callbacks::register_frame_event_callback(state, id, &event, callback, None)?;
     state.push(Val::Bool(callback_returns_true(&event)));
     Ok(1)
 }
@@ -320,11 +342,13 @@ pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u3
         return Ok(1);
     }
     let unit_filter = val_to_string(state, stack_val(state, 4));
-    borrow_state_mut(state)?
-        .widgets
-        .register_event_listener(id, &event);
-    rilua_hlist_register_individual(state, id, &event)?;
-    super::callbacks::register_unit_callback(state, id, &event, callback, unit_filter.as_deref())?;
+    super::callbacks::register_frame_event_callback(
+        state,
+        id,
+        &event,
+        callback,
+        unit_filter.as_deref(),
+    )?;
     state.push(Val::Bool(callback_returns_true(&event)));
     Ok(1)
 }
@@ -440,7 +464,7 @@ pub(super) fn hook_script(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The object's name, or its type when it has none.
-fn script_owner_label(state: &LuaState, frame_id: u64) -> String {
+pub(crate) fn script_owner_label(state: &LuaState, frame_id: u64) -> String {
     let Ok(sim) = borrow_state(state) else {
         return String::new();
     };

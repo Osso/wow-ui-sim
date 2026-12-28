@@ -119,12 +119,7 @@ pub(crate) mod display_channels;
 pub(crate) mod display_scale;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod essence;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever",
-    feature = "retail-12-0-0"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub mod event_callbacks;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod expansion_display;

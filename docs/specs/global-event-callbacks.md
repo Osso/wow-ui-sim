@@ -2,7 +2,7 @@
 
 `RegisterEventCallback` and `UnregisterEventCallback` model ordinary global callback lifecycle from retail 12.0.0, independently of frame listeners. Source: `src/lua_api/globals/real/event_callbacks.rs`. See [event architecture](../event-system.md).
 
-Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzard_ChatFrame/Shared/ClassTalentHelper.lua:15-33` registers its four `CLASS_TALENTS_SWITCH_*` callbacks through this global (file identical to Retail 12.1.5); without publication the talent helpers dispatch into the void. The inert legacy defaults therefore exclude PTR as well as Retail/WowForever.
+Publication covers every client except Wrath. The fixed name set on Mists is VERIFIED (clean-room 406: no `CLASS_TALENTS` names); the return values and the unit rule there, and everything on Era and Anniversary, are INFERRED. The Classic clients have no restriction state in the simulator, so `MINIMAP_PING` and `COMBAT_LOG_EVENT_UNFILTERED` are never denied there. Wrath keeps four inert defaults. PTR 12.1.7.70493 vendor `Blizzard_ChatFrame/Shared/ClassTalentHelper.lua:15-33` registers its four `CLASS_TALENTS_SWITCH_*` callbacks through this global (file identical to Retail 12.1.5); without publication the talent helpers dispatch into the void.
 
 ## What it must do
 
@@ -23,7 +23,7 @@ Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzar
 
 The global C callback registration above is not `EventRegistry:RegisterCallback`. The latter derives from the pinned Blizzard `CallbackRegistryMixin`; the shipped Lua replaces the existing callback for an `(event, owner)` pair. **WOWLESS-ONLY / UNKNOWN (item 18):** Do not infer a native duplicate rule for other callback stores, or from the simulator's partial-load defaults.
 
-Insertion order, snapshot dispatch, global-before-frame ordering, and stopping dispatch on callback error remain simulator policies. The `*Global` names in Wowless `generated.lua` are test labels. The actual calls are to the ordinary globals, as in `Blizzard_SharedXMLBase/Event.lua`.
+VERIFIED (406): all callbacks run after all frame listeners. Insertion order, snapshot dispatch, [frame callbacks](frame-event-callbacks.md) before global callbacks, and stopping dispatch on callback error remain simulator policies. The `*Global` names in Wowless `generated.lua` are test labels. The actual calls are to the ordinary globals, as in `Blizzard_SharedXMLBase/Event.lua`.
 
 ## How it works
 

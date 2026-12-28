@@ -1,10 +1,11 @@
 # Callstack height
 
-INFERRED (W16, Retail 70688 and Forever 70707): `GetCallstackHeight` counts both Lua and native frames but excludes the current native call. Global `GetSourceLocation()` reports `short_src:line` at stack level two.
+VERIFIED (clean-room answer 30, Retail and Forever): `GetCallstackHeight` counts both Lua and native frames but excludes the current native call. A direct call from a top-level chunk gives 1. VERIFIED for both builds (clean-room answer 28): global `GetSourceLocation()` reports `<raw source>:<line>` of the direct caller, so the leading `@` of a file stays.
 
 ## What it must do
 
 - [x] Report a greater value inside a nested Lua call than at the shallower call site.
+- [x] Give 1 in a top-level chunk, one more for each Lua function that is not a tail call, and one more for `pcall`.
 - [ ] **INFERRED (Retail and Forever):** Store a supplied error frame height until the caller clears it with `nil`. Return `nil` when no override is set. The original `Blizzard_ScriptErrors` handler must report locals from the selected frame, not from a fixed depth or the other active frame.
 - [ ] **VERIFIED (pinned declarations and consumers):** `FrameScriptDocumentation.lua:189–195,480–487` declares a nilable height. `Blizzard_SharedXMLBase/ErrorUtil.lua:1–5,17–25` sets and clears the height. `Blizzard_ScriptErrors/Blizzard_ScriptErrors.lua:48–63` uses it to select the frame to report.
 
@@ -25,7 +26,7 @@ INFERRED (W16, Retail 70688 and Forever 70707): `GetCallstackHeight` counts both
 
 ## Known gaps (current cycle)
 
-- [x] VERIFIED (W16): `GetSourceLocation()` returns no values when the requested frame is absent. INFERRED: native frames produce `[C]:-1`. UNKNOWN: exact stack tail formatting and native handler wrapper depth.
+- [x] VERIFIED (W16): `GetSourceLocation()` returns no values when the requested frame is absent. VERIFIED: a native caller gives `=[C]:-1`. VERIFIED (answer 30): the height in a same-stack `Show` -> `OnShow` is 3 and in an idle `OnEvent` 1; the simulator probably gives more (INFERRED from the code, not measured), because its script dispatch adds bridge frames.
 
 ## Out of scope
 
