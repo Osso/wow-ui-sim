@@ -2,7 +2,7 @@
 //! 32 bits, in the order of the client: clean room answer 322 (VERIFIED on Retail and Forever,
 //! INFERRED on PTR) and 323 A (VERIFIED on Mists); the part of the spell power and the attack power:
 //! answers 355 and 360. See `docs/specs/tooltip-item-use-line.md`;
-//! `tools/spell_amounts.py` writes the rows and the curves. The other clients have no rows.
+//! `tools/spell_amounts.py` writes the rows and the curves. INFERRED: Wrath, Era and Anniversary have the rules of Mists.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(feature = "client-mists")]
@@ -40,11 +40,11 @@ pub struct Levels {
 
 impl Levels {
     /// VERIFIED on Retail and Forever (answer 322, B1): a level of the caller from 1 to 123 replaces
-    /// the level of the player. INFERRED: Mists uses the level of the player.
+    /// the level of the player. INFERRED: the classic clients use the level of the player.
     fn start(self) -> u32 {
         self.item
             .map(|(level, _)| level)
-            .filter(|level| (1..=123).contains(level) && ACTIVE != ClientProfile::Mists)
+            .filter(|level| (1..=123).contains(level) && !ACTIVE.is_classic())
             .unwrap_or(self.player)
     }
 
@@ -138,8 +138,6 @@ pub(crate) fn amount(
         "scaled" => scaled_amount(fields, levels),
         "mists" => mists_amount(fields, levels),
         "level" => amount_per_level(fields, levels.start()),
-        // Wrath, Era and Anniversary: the row has no amount.
-        "fields" => return None,
         _ => panic!("unknown kind of amount: {kind}"),
     };
     let bonus = power_bonus(fields, power) + mastery_bonus(fields, power);
@@ -168,9 +166,14 @@ fn modifiers_apply(fields: Fields, power: Power) -> bool {
     power.has_modifiers || fields.text("always").is_some()
 }
 
+/// Answer 355, 1e: Mists adds the part only from the client expansion level 3. INFERRED: Wrath, Era and Anniversary
+/// have none, although their rows have coefficients. Against it for Era: Forever has the part (VERIFIED).
+const HAS_POWER_BONUS: bool =
+    !(matches!(ACTIVE, ClientProfile::Wrath) || ACTIVE.is_vanilla_client());
+
 /// Answer 355, 1: both limits get the same part, after they are rounded.
 fn power_bonus(fields: Fields, power: Power) -> f32 {
-    if !modifiers_apply(fields, power) {
+    if !HAS_POWER_BONUS || !modifiers_apply(fields, power) {
         return 0.0;
     }
     let spell_power = if fields.text("heal").is_some() {
@@ -392,13 +395,5 @@ fn curve_value(name: &str, level: u32) -> Option<f32> {
     values.split(' ').nth(level as usize)?.parse().ok()
 }
 
-// The other clients have no rows.
-#[cfg(all(
-    test,
-    not(any(
-        feature = "client-wrath",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ))
-))]
+#[cfg(test)]
 mod tests;

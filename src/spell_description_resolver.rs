@@ -199,7 +199,7 @@ fn spell_description(reader: &Reader, spell_id: u32) -> Option<String> {
 /// 4e). Mists never adds it (VERIFIED, answer 360, d3).
 pub fn resolve_aura_description(sim: &SimState, aura: ShownAura) -> String {
     let reader = &Reader {
-        has_modifiers: aura.caster == "player" && ACTIVE != ClientProfile::Mists,
+        has_modifiers: aura.caster == "player" && !ACTIVE.is_classic(),
         aura: Some(aura),
         ..Reader::new(sim)
     };
@@ -424,15 +424,6 @@ fn average(low: f32, high: f32) -> f64 {
 
 /// The limits of an amount of an effect from the table of the client.
 fn effect_limits(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<(f32, f32)> {
-    #[cfg(any(
-        feature = "client-wrath",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ))]
-    if matches!(kind, 's' | 'm') {
-        let amount = retail_text_amount(sim, spell_id, index)? as f32;
-        return Some((amount, amount));
-    }
     sim.amount(AmountKey::Effect(spell_id, index), kind)
 }
 
@@ -543,29 +534,6 @@ fn parse_number_prefix(text: &str) -> (Option<u32>, usize) {
         return (None, 0);
     }
     (text[..count].parse().ok(), count)
-}
-
-/// These clients have no table of amounts. They show the Retail texts of the shared extract, so these
-/// are Retail amounts (LATER: the texts and amounts of the client).
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
-fn retail_text_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Option<f64> {
-    Some(match (spell_id, effect_index) {
-        (133, 1) => sim.player.stats.intellect * 3.8812499,
-        (157644, 1) => 20.0,
-        (633, 2) => 100.0,
-        (31935, 1) => unit_attack_power(&sim.player) * 1.55,
-        (35395, 1) => unit_attack_power(&sim.player) * 1.4,
-        (53600, 1) => unit_attack_power(&sim.player) * 0.95,
-        (81297, 1) => unit_attack_power(&sim.player) * 0.05,
-        (209389, 1) => 60.0,
-        (26573, 2) => 1.0,
-        (132403, 1 | 2) => 160.0,
-        _ => return None,
-    })
 }
 
 /// VERIFIED (answer 319): each number and each step has 32 bits.
@@ -941,6 +909,17 @@ mod tests {
         assert!(resolve_spell_description(&sim, 49998).contains("heals you for 20% of the damage"));
         let effigy = resolve_spell_description(&sim, 132578);
         assert!(effigy.contains("dealing 0 damage over until cancelled. Lasts for 45 sec."));
+    }
+
+    /// `EffectChainAmplitude` 5 gives `$F` (INFERRED on Wrath from answer 366).
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn a_chain_amplitude_of_an_effect_for_the_heal() {
+        assert_eq!(
+            resolve_spell_description(&SimState::default(), 49998),
+            "A deadly attack that deals 75% weapon damage plus 84 and heals the Death Knight for 5% of his \
+             maximum health for each of his diseases on the target."
+        );
     }
 
     /// `SpellMisc` and `SpellDuration` of each client. A spell without a row keeps no number, not a 0.

@@ -47,12 +47,5 @@ fn cause(token: &str) -> Cause {
     }
 }
 
-#[cfg(all(
-    test,
-    any(
-        feature = "retail-12-1-5",
-        feature = "client-mists",
-        feature = "client-wowforever"
-    )
-))]
+#[cfg(test)]
 mod tests;

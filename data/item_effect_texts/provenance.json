@@ -1,29 +1,30 @@
 {
   "era": {
     "build": "1.15.9.70003",
-    "effects of raw texts": 71,
+    "effects of raw texts": 15,
     "game tables": {},
     "learn items": 351,
     "sha256": {
       "ItemSparse": "eef48b88d1af6ea23872155819dc59342204b2f34c0b613df0405ef06f7a5145",
       "Spell": "455f5cfb4ba633cdb4bb43d4b45e052f5402b4153083b487924384329ce2f9b4",
       "SpellAuraOptions": "385bfe45d35c8b52cb532156d8946af770a8b2c7b960ac51e303a29ce96e2073",
+      "SpellCategories": "c80bde675afd27282ccc3b2432282bb8a6e1a22a65f465789f1967792f2bc1fb",
+      "SpellDescriptionVariables": "47f1ff74c5ef2fb9e470c0f90c4954792144511f33d6f34786e51d5c86cc93d5",
       "SpellDuration": "97ae6d6206d86c2411b564ac4713c4b32d4f58c09fac136faf4ee3f73064b192",
       "SpellEffect": "7f61c558042e0f95045dfcdd54f8bd8df8f33fb1e4e05aa0887871c3ffb7b0d1",
+      "SpellLevels": "c852c8d3a169b5887d04407aaabdc570ad8d8f05331b8d816c518b5fdc8261f7",
       "SpellMisc": "ba4785728e61aef9df2345035873f444f22d372d4d215b8d64df8abe8d4c40eb",
       "SpellRadius": "ecd5df1314ac31d87919134f783e680ffcd2a540a013f006552da3f2972e0695",
-      "SpellTargetRestrictions": "6c7486709a8276d597dafc59d045d2b1eb0ada6434eaf2a4683c6b2f3eae11a2"
+      "SpellRange": "fce3afe3f2beafae959a9d0402ac5238efc0e02eaaf5cee8d2b3299fe78f4ec7",
+      "SpellTargetRestrictions": "6c7486709a8276d597dafc59d045d2b1eb0ada6434eaf2a4683c6b2f3eae11a2",
+      "SpellXDescriptionVariables": "4f59d9be48d98a22cd9527c1e2a982a403f5558b00bfa30d11bb4ffde5dbee0b"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5215,
+    "spells": 5288,
     "spells left out": {
-      "$<variable>": 7,
-      "$a": 10,
-      "$r": 1,
-      "$s": 1,
-      "amount scales with a level": 37,
-      "empty": 273,
-      "no spell row": 74,
+      "a variable without a definition": 3,
+      "empty": 255,
+      "no spell row": 362,
       "value of the player": 1
     }
   },
@@ -240,34 +241,32 @@
   },
   "wrath": {
     "build": "3.4.3.54261",
-    "effects of raw texts": 88,
+    "effects of raw texts": 18,
     "game tables": {},
     "learn items": 3417,
     "sha256": {
       "ItemSparse": "612e2dcca51c2d988145cdac77cb399264ef371417a7bcfa821bed0d66ece491",
       "Spell": "0697e85dddee0f68d5541cdc001a988cad5af1bdbaf41f582ee5f93c43e1dd49",
       "SpellAuraOptions": "0a7a5096b2181b7173fd900eb08ec46fe8067378b48f46b9b4a40860b5ac3ffe",
+      "SpellCategories": "b04f32e3a9914b380a6a86fee35574d5d3a008220db1a10a9bb81d97cd6b7ce2",
+      "SpellDescriptionVariables": "53fcc72c65e5445b5de663df28400d5ff42c6c9afeb81a076057b000dd44770f",
       "SpellDuration": "0538caf2e3fa45f2a3953680aec1bb7f853965427bbbedb0c5404988fa861cc2",
       "SpellEffect": "e201efad5484f889f7f7f3122ed5895f9d07a52d60f6bbfbc9a3b10fbc7207c6",
+      "SpellLevels": "7d80d59fe3535d82b3062e3f678d99413f06a44f5d1d39a9c65c1c7814599160",
       "SpellMisc": "48937d6c028916ef75c57de0559603221eab3e0e066fc1c3f514d121d9518bc4",
       "SpellRadius": "ca1c3ece1a83a3ef2e303155902497e10b558b7fae658e1357387d51dbfe0345",
-      "SpellTargetRestrictions": "6fdc9457d9a331b9137fe7bfb85afa83b355cc060438d57ac811a627d53a71dd"
+      "SpellRange": "02010e0df945486f2f3518ecbe31c0dc03d2bafc49b3abb29b5b8a8ff14b3af8",
+      "SpellTargetRestrictions": "6fdc9457d9a331b9137fe7bfb85afa83b355cc060438d57ac811a627d53a71dd",
+      "SpellXDescriptionVariables": "c3e1a016b25bd0f72637f6f0156c84cadaa96bb373028e1afcf7a29eba5e53f5"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5895,
+    "spells": 5990,
     "spells left out": {
-      "$<variable>": 13,
-      "$A": 4,
-      "$F": 1,
       "$R": 1,
-      "$a": 7,
-      "$r": 25,
-      "$s": 1,
-      "amount from the power of the player only": 1,
-      "amount scales with a level": 43,
+      "a variable without a definition": 1,
       "damage or delay of a weapon": 1,
       "empty": 193,
-      "no spell row": 104
+      "no spell row": 380
     }
   }
 }

@@ -530,18 +530,18 @@ class TokenTest(unittest.TestCase):
             },
         )
 
-    def test_the_fields_of_an_effect_without_an_amount(self):
-        with tempfile.TemporaryDirectory() as cache:
-            text = effect_text(cache, "era")
-            rows = text.effect_field_rows([(12, "$t1 $s1 $5s1")])
-        self.assertEqual(rows, {(12, 1): "fields\tt=5"})
-
-    def test_a_client_without_a_table_leaves_out_an_amount_of_power_only(self):
-        with tempfile.TemporaryDirectory() as cache:
-            self.assertEqual(
-                effect_text(cache, "era").certain_text(8),
-                ("", "amount from the power of the player only"),
-            )
+    def test_wrath_and_era_have_the_rules_of_mists(self):
+        """Without the table SpellScaling. The coefficient of the spell power stays in the row."""
+        for client in ("wrath", "era"):
+            with tempfile.TemporaryDirectory() as cache:
+                for table, rows in CSV_FILES.items():
+                    if table not in ("SpellScaling", "ExpectedStatMod"):
+                        (Path(cache) / f"{client}-{table}.csv").write_text(rows)
+                text = EffectText(Tables(client, cache, "1"))
+                self.assertEqual(text.certain_text(8)[0], "Burns for $#1s damage.")
+                rows = text.level_amounts.effect_rows
+                self.assertNotIn("always", str(rows))
+                self.assertIn("sp=0.5", str(rows) + str(text.level_amounts.__dict__))
 
 
 class RowTest(unittest.TestCase):
@@ -591,7 +591,7 @@ class CommittedTextTest(unittest.TestCase):
                                     ("ptr", "1319011", "additional $#"),
                                     ("wowforever", "5502", "Only one type of tracking"),
                                     ("wrath", "853", "interrupts non-player spellcasting for 3 sec."),
-                                    ("era", "26573", "beneath Paladin, doing 64 Holy damage")):
+                                    ("era", "26573", "beneath Paladin, doing $#83o Holy damage over 8 sec")):
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertIn(part, texts.get(spell, ""), spell)
             if client == "mists":

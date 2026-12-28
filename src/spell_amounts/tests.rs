@@ -302,3 +302,29 @@ mod forever {
         }
     }
 }
+
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod classic {
+    use super::*;
+    use crate::spell_description_resolver::resolve_spell_description;
+
+    /// 0.6 for each level after the first, up to level 5. The row has a coefficient of the spell power, and these
+    /// clients do not use it (INFERRED, `HAS_POWER_BONUS`).
+    #[test]
+    fn a_fireball_grows_up_to_its_last_level_and_has_no_spell_power() {
+        let mut sim = SimState::default();
+        for (level, amount) in [(1, "14 to 22"), (5, "16 to 25"), (60, "16 to 25")] {
+            sim.player.level = level;
+            for intellect in [0.0, 100.0] {
+                sim.player.stats.intellect = intellect;
+                let text = resolve_spell_description(&sim, 133);
+                let start = format!("Hurls a fiery ball that causes {amount} Fire damage");
+                assert!(text.starts_with(&start), "{level} {intellect}: {text}");
+            }
+        }
+    }
+}

@@ -18,20 +18,12 @@ macro_rules! tables {
             $client,
             "-amounts.tsv"
         ));
-    };
-}
-
-/// The curves of the amounts that depend on a level, see `spell_amounts`.
-macro_rules! curves {
-    ($client:literal) => {
+        /// The curves of the amounts that depend on a level, see `spell_amounts`.
         pub(crate) const CURVES: &str = include_str!(concat!(
             "../data/item_effect_texts/",
             $client,
             "-curves.tsv"
         ));
-    };
-    () => {
-        pub(crate) const CURVES: &str = "";
     };
 }
 
@@ -47,21 +39,6 @@ tables!("mists");
 tables!("wrath");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 tables!("era");
-
-#[cfg(feature = "client-retail")]
-curves!("retail");
-#[cfg(feature = "client-ptr")]
-curves!("ptr");
-#[cfg(feature = "client-wowforever")]
-curves!("wowforever");
-#[cfg(feature = "client-mists")]
-curves!("mists");
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
-curves!();
 
 /// The description of a spell of an item effect. `$z` and the amounts that depend on a level are
 /// not resolved.
@@ -136,6 +113,12 @@ fn starts_row(table: &str, at: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    use crate::spell_description_resolver::resolve_spell_description;
 
     /// The rows of a table, by the rule of the search.
     fn rows(table: &'static str) -> impl Iterator<Item = &'static str> {
@@ -168,6 +151,32 @@ mod tests {
             assert_eq!(row(TABLE, absent), None);
         }
         assert_eq!(row("", 2), None);
+    }
+
+    /// The generator leaves out each text of these clients with a value that the simulator does not have.
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    #[test]
+    fn no_text_shows_a_raw_variable() {
+        const NAMES: [&str; 8] = ["AP", "RAP", "SP", "SPH", "MW", "MWB", "MWS", "mw"];
+        let mut sim = crate::lua_api::state::SimState::default();
+        for has_items in [true, false] {
+            if !has_items {
+                sim.player.equipped_items.clear();
+            }
+            let raw: Vec<_> = rows(SPELLS)
+                .map(|row| row.split_once('\t').unwrap().0.parse().unwrap())
+                .map(|id| (id, resolve_spell_description(&sim, id)))
+                .filter(|(_, text)| {
+                    let mut words = text.split(|letter: char| !letter.is_ascii_alphanumeric());
+                    text.contains(['$', '{', '}']) || words.any(|word| NAMES.contains(&word))
+                })
+                .collect();
+            assert!(raw.is_empty(), "items {has_items}: {raw:#?}");
+        }
     }
 
     #[test]
