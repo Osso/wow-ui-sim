@@ -32,7 +32,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 serde_json = "1.0"
 libc = "0.2"
 image = "0.25"
-rilua = { git = "https://github.com/Osso/rilua.git", rev = "0fae6677defaf0dcd74b9c5f6395e4bf62274c10" }
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "28f226acd29bab3eab6701fd6e74573950b36fc2" }
 rustc-hash = "2.1.2"
 tokio = { version = "1", features = ["sync", "rt", "time"] }
 iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }
@@ -48,6 +48,8 @@ asset-resolver = { git = "https://github.com/Osso/asset-resolver", rev = "b5ccbe
 cascette-client-storage = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", features = ["local-install"], optional = true }
 cascette-crypto = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
 cascette-formats = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
+# Only the target prefork_full_ui uses it. A dev-dependency cannot be optional.
+wow-ui-sim-test-harness = { path = "../test-harness", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", features = ["server"], optional = true }
@@ -62,7 +64,6 @@ pollster = "0.4"
 serde = { version = "1.0", features = ["derive"] }
 sha2 = "0.10"
 tracing = "0.1"
-wow-ui-sim-test-harness = { path = "../test-harness" }
 sim-data = { path = "../sim-data" }
 sim-data-profile = { path = "../sim-data-profile" }
 sim-texture = { path = "../sim-texture" }
@@ -72,8 +73,36 @@ sim-toc = { path = "../sim-toc" }
 wow-ui-sim-dylib = { path = "../wow-ui-sim-dylib" }
 
 [[test]]
-name = "integration"
-path = "../../tests/integration.rs"
+name = "integration_00"
+path = "../../tests/shards/s00.rs"
+
+[[test]]
+name = "integration_01"
+path = "../../tests/shards/s01.rs"
+
+[[test]]
+name = "integration_02"
+path = "../../tests/shards/s02.rs"
+
+[[test]]
+name = "integration_03"
+path = "../../tests/shards/s03.rs"
+
+[[test]]
+name = "integration_04"
+path = "../../tests/shards/s04.rs"
+
+[[test]]
+name = "integration_05"
+path = "../../tests/shards/s05.rs"
+
+[[test]]
+name = "integration_06"
+path = "../../tests/shards/s06.rs"
+
+[[test]]
+name = "integration_07"
+path = "../../tests/shards/s07.rs"
 
 [[test]]
 name = "run_tests_cli"
@@ -157,12 +186,12 @@ numeric-rule-formatters = ["wow-ui-sim/numeric-rule-formatters"]
 interaction-dialogs = ["wow-ui-sim/interaction-dialogs"]
 quest-giver-requests = ["wow-ui-sim/quest-giver-requests"]
 player-requests = ["wow-ui-sim/player-requests", "interaction-dialogs"]
-prefork-full-ui = ["wow-ui-sim/prefork-full-ui"]
+prefork-full-ui = ["dep:wow-ui-sim-test-harness"]
 profile-retail = ["wow-ui-sim/profile-retail"]
-client-retail = ["wow-ui-sim/client-retail", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "profile-retail", "cinematic-summary", "vehicle-seats", "unit-role-assignment", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "prefork-full-ui", "profession-spec-paths"]
+client-retail = ["wow-ui-sim/client-retail", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "profile-retail", "cinematic-summary", "vehicle-seats", "unit-role-assignment", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "profession-spec-paths"]
 client-ptr = ["wow-ui-sim/client-ptr", "retail-12-1-5", "unit-role-assignment", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "cinematic-summary", "vehicle-seats", "garrison-host-inputs", "explicit-stat-inputs", "profession-spec-paths"]
 client-wrath = ["wow-ui-sim/client-wrath", "action-spell-range"]
-client-mists = ["action-spell-range", "bnet-chat", "bnet-presence", "nameplate-configuration", "nameplate-hit-test-insets", "quest-giver-requests", "spell-classification-queries", "wow-ui-sim/client-mists", "prefork-full-ui"]
+client-mists = ["action-spell-range", "bnet-chat", "bnet-presence", "nameplate-configuration", "nameplate-hit-test-insets", "quest-giver-requests", "spell-classification-queries", "wow-ui-sim/client-mists"]
 client-era = ["action-spell-range", "bnet-chat", "bnet-presence", "nameplate-configuration", "nameplate-hit-test-insets", "quest-giver-requests", "spell-classification-queries", "wow-ui-sim/client-era", "aura-spell-classifications"]
 client-anniversary = ["action-spell-range", "bnet-chat", "bnet-presence", "nameplate-configuration", "nameplate-hit-test-insets", "quest-giver-requests", "spell-classification-queries", "wow-ui-sim/client-anniversary", "aura-spell-classifications"]
 client-wowforever = ["wow-ui-sim/client-wowforever", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "vehicle-seats", "unit-role-assignment", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info"]

@@ -12,4 +12,4 @@ quick-xml = { version = "0.41", features = ["serialize"] }
 serde = { version = "1.0", features = ["derive"] }
 regex = "1"
 tracing = "0.1"
-rilua = { git = "https://github.com/Osso/rilua.git", rev = "0fae6677defaf0dcd74b9c5f6395e4bf62274c10" }
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "28f226acd29bab3eab6701fd6e74573950b36fc2" }

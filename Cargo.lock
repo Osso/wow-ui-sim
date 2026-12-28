@@ -4966,7 +4966,7 @@ dependencies = [
 [[package]]
 name = "rilua"
 version = "0.1.21"
-source = "git+https://github.com/Osso/rilua.git?rev=0fae6677defaf0dcd74b9c5f6395e4bf62274c10#0fae6677defaf0dcd74b9c5f6395e4bf62274c10"
+source = "git+https://github.com/Osso/rilua.git?rev=28f226acd29bab3eab6701fd6e74573950b36fc2#28f226acd29bab3eab6701fd6e74573950b36fc2"
 dependencies = [
  "smallvec",
 ]
@@ -7696,7 +7696,6 @@ dependencies = [
  "clap",
  "cosmic-text",
  "dirs",
- "fixed_decimal",
  "flate2",
  "glob",
  "httpdate",
@@ -7705,14 +7704,6 @@ dependencies = [
  "iced-layout-inspector",
  "iced_runtime",
  "iced_wgpu",
- "icu_casemap",
- "icu_collator",
- "icu_locale",
- "icu_locale_core",
- "icu_normalizer",
- "icu_plurals",
- "icu_properties",
- "icu_segmenter",
  "image 0.25.9",
  "image-blp",
  "libc",
@@ -7745,7 +7736,6 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
- "unicode-blocks",
  "vcpkg",
  "walkdir",
  "webp",
@@ -7754,7 +7744,6 @@ dependencies = [
  "winresource",
  "wow-ui-sim-core",
  "wow-ui-sim-dylib",
- "wow-ui-sim-test-harness",
 ]
 
 [[package]]

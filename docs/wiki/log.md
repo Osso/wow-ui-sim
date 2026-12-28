@@ -6,6 +6,10 @@ The black fill over a Lua-owned tooltip `NineSlice` is gone, and a toplevel tool
 
 `LINEAR` and `NEAREST` draw level 0 of a smaller picture, as the client does (answer 367). `TRILINEAR` mixes two levels of the file. The simulator makes no levels. See [mip levels](../specs/bc-mip-levels.md) and [rendering pipeline](systems/rendering-pipeline.md).
 
+## [2026-12-25] implementation | Eight integration test targets
+
+The test modules compile into `integration_00` to `integration_07` from committed lists; `prefork_full_ui` needs its feature by name ([rules and commands](../remote-builds.md#integration-test-targets)).
+
 ## [2026-12-25] implementation | Native method lists for widget types
 
 On six clients an object has only the methods that the native list of its type has ([rule](../specs/method-surface-baselines.md)). Wrath has no list and keeps its hand-written exclusions. Not compiled yet when this entry was written.
