@@ -27,6 +27,7 @@ Game rule 177 (`EnableAmmoSystem`) turns the ammo system on. Evidence: clean roo
 
 - `tests/wowforever_inventory_slots.rs`: `forever_ammo_slot_setup_follows_rule_177`, `forever_slot_zero_reads_the_ammo_of_the_player_with_rule_177`, `the_character_window_shows_the_ammo_slot_only_to_classes_that_use_ammo`
 - `tests/ptr_tooltip_residue.rs`: `ammo_slot_zero_needs_rule_177`
+- `tests/ammo_needed.rs`: the original XML slot follows rule 177 (PTR, Forever)
 - `tests/inventory_probes.rs`: `supplied_ammo_counts_as_a_worn_item` (Mists, Era, Anniversary, Wrath)
 
 ## Known gaps
