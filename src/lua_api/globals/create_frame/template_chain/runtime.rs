@@ -8,8 +8,8 @@ use crate::lua_api::script_helpers::{
 };
 use crate::widget::WidgetType;
 use crate::xml::FrameChildElement;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
