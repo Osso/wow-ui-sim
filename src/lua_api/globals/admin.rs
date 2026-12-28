@@ -2353,8 +2353,7 @@ pub(crate) fn build_mail(
         text_copy_eligible: false,
         text_copied: false,
         can_reply: true,
-        is_gm: false,
-        stationery_icon: 0,
+        stationery: crate::lua_api::state_types::letter_stationery::DEFAULT_STATIONERY,
     }
 }
 
