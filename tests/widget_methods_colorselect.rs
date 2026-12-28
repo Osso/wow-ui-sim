@@ -1063,6 +1063,87 @@ fn a_timer_drives_the_fill_until_a_range_replaces_it() {
     }
 }
 
+/// Clean-room answer 449, parts 1 and 2.
+#[test]
+fn another_texture_object_replaces_the_fill() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FILL_BAR).unwrap();
+    env.exec(
+        r#"
+        local other = CreateFrame("StatusBar", nil, UIParent)
+        other:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+        local new = other:GetStatusBarTexture()
+        new:SetDrawLayer("OVERLAY", 3)
+        new:Hide()
+        assert(bar:SetStatusBarTexture(new) == true)
+        assert(bar:GetStatusBarTexture() == new and other:GetStatusBarTexture() == nil)
+        assert(new:GetParent() == bar and new:IsShown())
+        local layer, level = new:GetDrawLayer()
+        assert(layer == "ARTWORK" and level == 0)
+        assert(not fill:IsShown() and fill:GetParent() == bar and fill:GetNumPoints() > 0)
+
+        new:Hide()
+        assert(bar:SetStatusBarTexture(new) == true and not new:IsShown(), "the same object")
+
+        local placed = bar:CreateTexture()
+        placed:SetPoint("CENTER", 7, 0)
+        bar:SetStatusBarTexture(placed)
+        assert(placed:GetNumPoints() == 1 and select(4, placed:GetPoint(1)) == 7)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 449, parts 3 to 5.
+#[test]
+fn a_file_or_nil_keeps_the_fill_object_and_shows_it() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FILL_BAR).unwrap();
+    env.exec(
+        r#"
+        local image = fill:GetTexture()
+        assert(image)
+        for _, asset in ipairs({"Interface\\Buttons\\WHITE8X8", "nil"}) do
+            fill:Hide()
+            fill:SetDrawLayer("OVERLAY", 3)
+            if asset == "nil" then asset = nil end
+            bar:SetStatusBarTexture(asset)
+            local layer, level = fill:GetDrawLayer()
+            assert(bar:GetStatusBarTexture() == fill and fill:IsShown())
+            assert(layer == "ARTWORK" and level == 0 and fill:GetTexture() == image)
+        end
+        for _, wrong in ipairs({true, bar, bar:CreateFontString()}) do
+            local ok, message = pcall(bar.SetStatusBarTexture, bar, wrong)
+            assert(not ok and message:find("Usage: local success = self:SetStatusBarTexture(asset)", 1, true))
+        end
+        assert(not pcall(bar.SetStatusBarTexture, bar))
+        assert(fill:GetTexture() == image)
+        bar:SetStatusBarTexture(0)
+        assert(bar:GetStatusBarTexture() == fill and fill:GetTexture() == nil)
+        local empty = CreateFrame("StatusBar")
+        empty:SetStatusBarTexture(nil)
+        assert(empty:GetStatusBarTexture() and empty:GetStatusBarTexture():GetTexture() == nil)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn set_status_bar_texture_returns_false_without_an_image() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FILL_BAR).unwrap();
+    env.exec(
+        r#"
+        assert(bar:SetStatusBarTexture(nil) == false)
+        assert(bar:SetStatusBarTexture("") == false)
+        assert(bar:SetStatusBarTexture(0) == false)
+        assert(bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8") == true)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn a_tiled_fill_keeps_its_picture_and_an_atlas_fill_is_cropped() {
     let env = WowLuaEnv::new().unwrap();

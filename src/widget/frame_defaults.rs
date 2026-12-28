@@ -239,7 +239,6 @@ macro_rules! frame_defaults {
                 statusbar_max: 1.0,
                 statusbar_interpolated_value: 0.0,
                 statusbar_interpolation_target: None,
-                statusbar_texture_path: None,
                 statusbar_bar_id: None,
                 statusbar_rotates_texture: false,
                 statusbar_desaturation: 0.0,

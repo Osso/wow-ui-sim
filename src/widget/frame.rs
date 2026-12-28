@@ -469,8 +469,6 @@ pub struct FrameCold {
     pub statusbar_interpolated_value: f64,
     /// Target value when the status bar is interpolating.
     pub statusbar_interpolation_target: Option<f64>,
-    /// StatusBar texture path.
-    pub statusbar_texture_path: Option<String>,
     /// StatusBar bar texture child ID (set by SetStatusBarTexture).
     pub statusbar_bar_id: Option<u64>,
     /// Whether the bar texture is rotated by a quarter turn.

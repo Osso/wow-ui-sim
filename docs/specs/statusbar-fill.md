@@ -19,8 +19,19 @@ A StatusBar shows its value with the rectangle and the picture crop of its fill 
 - [ ] `SetTimerDuration` places the fill in every frame update and makes `SetValue` do nothing. `SetMinMaxValues` replaces the timer and leaves the bar without a value.
 - [ ] XML and runtime templates apply `rotatesTexture` and `orientation` before `OnLoad`; an explicit value overrides the inherited one.
 
+## The fill texture
+
+Clean-room answer 449.
+
+- [ ] Each `<BarTexture>` element makes one texture. With a template element and an own element the own texture is the fill; the texture of the template is hidden and stays a child with its points. A `parentKey` names the texture of its own element; without one the bar gets no key.
+- [ ] The fill from XML is shown, also with `hidden="true"`, in the `drawLayer` of the StatusBar, sublevel 0 (that this attribute is the setting: INFERRED).
+- [ ] `SetStatusBarTexture(texture)`: the present fill gives true and changes nothing. Another texture becomes the fill, a shown child of the bar at ARTWORK 0, with its points or covering the bar. The old fill is hidden. Another bar that had the texture as fill returns nil.
+- [ ] A file name, atlas name or file ID gives the present texture a new image, or makes a texture. nil and "" keep the image; file ID 0 clears it. All of them show the fill at ARTWORK 0.
+- [ ] The result is true for a texture or an image, false for nil, "" and 0. Wrath always returns true (not read there). Another type, or no argument, is a usage error.
+
 ## Known gaps
 
+- Simulator choice: every string but "" counts as an image; the client returns false for a string that names no file and no atlas.
 - Render mode Radial (not on Mists) keeps the Linear behavior.
 - UNKNOWN natively: the picture between a direct `fill:SetAtlas()` and the next update. The simulator marks the bar, so the next frame update crops the new picture.
 - UNKNOWN natively: bars with secret values or secret geometry.
@@ -33,4 +44,4 @@ A StatusBar shows its value with the rectangle and the picture crop of its fill 
 
 ## Tests
 
-- `src/widget/statusbar_fill.rs`; `tests/widget_methods_colorselect.rs`; `tests/xml_templates/inline_advanced/rendering_templates.rs`.
+- `src/widget/statusbar_fill.rs`; `tests/widget_methods_colorselect.rs`; `src/loader/tests/special_texture_natives.rs`; `tests/xml_templates/inline_advanced/rendering_templates.rs`.

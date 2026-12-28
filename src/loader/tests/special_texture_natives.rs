@@ -26,7 +26,7 @@ const SPECIAL_TEXTURE_FRAMES: &str = r#"
         <DisabledCheckedTexture name="FalseOwned" file="Interface\Buttons\WHITE8X8"/>
     </CheckButton>
     <StatusBar name="TrapBarTemplate" virtual="true" mixin="TrapMixin">
-        <BarTexture name="$parentBar" file="Interface\Buttons\WHITE8X8"/>
+        <BarTexture name="$parentBar" parentKey="Bar" file="Interface\Buttons\WHITE8X8"/>
     </StatusBar>
     <Slider name="TrapSliderTemplate" virtual="true" mixin="TrapMixin">
         <ThumbTexture name="$parentThumb" file="Interface\Buttons\WHITE8X8"/>
@@ -147,7 +147,7 @@ fn an_inherited_bar_texture_is_made_once() {
         "test-inherited-bar-texture-once",
         r#"<Ui>
         <StatusBar name="OnceBarTemplate" virtual="true">
-            <BarTexture file="Interface\Buttons\WHITE8X8"/>
+            <BarTexture parentKey="Bar" file="Interface\Buttons\WHITE8X8"/>
             <BarColor r="1" g="0" b="0"/>
         </StatusBar>
         <StatusBar name="OnceXmlBar" parent="UIParent" inherits="OnceBarTemplate"/>
@@ -168,4 +168,47 @@ fn an_inherited_bar_texture_is_made_once() {
             "the inherited colour stays",
         );
     }
+}
+
+/// Clean-room answer 449, part 6.
+#[test]
+fn each_bar_texture_element_makes_its_own_texture() {
+    let t = load_test_xml(
+        "test-two-bar-textures",
+        r#"<Ui>
+        <StatusBar name="TwoBarTemplate" virtual="true" drawLayer="BORDER">
+            <BarTexture parentKey="First" file="Interface\Buttons\WHITE8X8"/>
+        </StatusBar>
+        <StatusBar name="TwoBar" parent="UIParent" inherits="TwoBarTemplate">
+            <BarTexture hidden="true" file="Interface\Buttons\WHITE8X8"/>
+        </StatusBar>
+        <StatusBar name="SameKeyBar" parent="UIParent" inherits="TwoBarTemplate" drawLayer="BACKGROUND">
+            <BarTexture parentKey="First" file="Interface\Buttons\WHITE8X8"/>
+        </StatusBar>
+        </Ui>"#,
+    );
+    for bar in ["TwoBar", "SameKeyBar"] {
+        t.assert_lua_true(
+            &format!("select('#', {bar}:GetRegions()) == 2 and {bar}.Bar == nil"),
+            "two elements make two textures, and only the XML names a key",
+        );
+        t.assert_lua_true(
+            &format!("{bar}:GetStatusBarTexture():IsShown()"),
+            "the fill is shown",
+        );
+    }
+    t.assert_lua_true(
+        "TwoBar.First ~= TwoBar:GetStatusBarTexture() and not TwoBar.First:IsShown() \
+         and TwoBar.First:GetParent() == TwoBar and TwoBar.First:GetNumPoints() > 0",
+        "the key stays on the hidden texture of the template",
+    );
+    t.assert_lua_true(
+        "SameKeyBar.First == SameKeyBar:GetStatusBarTexture()",
+        "the same key names the second texture",
+    );
+    t.assert_lua_true(
+        "TwoBar:GetStatusBarTexture():GetDrawLayer() == 'BORDER' \
+         and SameKeyBar:GetStatusBarTexture():GetDrawLayer() == 'BACKGROUND'",
+        "the fill takes the layer of its bar",
+    );
 }

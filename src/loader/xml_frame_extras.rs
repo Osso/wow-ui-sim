@@ -59,8 +59,8 @@ fn exec_animation_groups(env: &LoaderEnv<'_>, frame: &crate::xml::FrameXml, fram
     }
 }
 
-/// Create the bar texture for a StatusBar from its `<BarTexture>` element, then
-/// give the bar the `<BarColor>`.
+/// Create a bar texture for each `<BarTexture>` element, templates first, then give the bar the
+/// `<BarColor>`. The last texture is the fill; the bar hides the others (clean-room answer 449).
 pub(crate) fn apply_bar_texture(
     env: &LoaderEnv<'_>,
     frame: &crate::xml::FrameXml,
@@ -68,36 +68,75 @@ pub(crate) fn apply_bar_texture(
     inherits: &str,
     id: u64,
 ) -> Result<(), LoadError> {
-    create_bar_texture(env, frame, name, inherits, id)?;
+    for entry in crate::xml::get_template_chain(inherits).iter() {
+        let Some(bar) = entry.frame.bar_texture() else {
+            continue;
+        };
+        let source = env
+            .with_state(|state| {
+                crate::lua_api::globals::create_frame::template_source(state, entry)
+            })
+            .map_err(|error| LoadError::Lua(error.to_string()))?;
+        with_loader_source(env, source.as_deref(), || {
+            create_bar_texture(env, bar, name, id)
+        })?;
+    }
+    if let Some(bar) = frame.bar_texture() {
+        create_bar_texture(env, bar, name, id)?;
+    }
+    apply_fill_layer(env, frame, inherits, id)?;
     apply_bar_color(env, frame, inherits, id)
+}
+
+/// The fill takes the `drawLayer` of the StatusBar, not the layer of its own element.
+fn apply_fill_layer(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    id: u64,
+) -> Result<(), LoadError> {
+    let inherits = frame.inherits.as_deref().unwrap_or(inherits);
+    let layer = frame.draw_layer.clone().or_else(|| {
+        crate::xml::get_template_chain(inherits)
+            .iter()
+            .rev()
+            .find_map(|entry| entry.frame.draw_layer.clone())
+    });
+    let Some(layer) = layer.and_then(|layer| crate::widget::DrawLayer::from_str(&layer)) else {
+        return Ok(());
+    };
+    env.with_state(|state| {
+        let mut sim = crate::lua_api::methods::borrow_state_mut(state)
+            .map_err(|error| LoadError::Lua(error.to_string()))?;
+        let fill = sim.widgets.get(id).and_then(|bar| bar.statusbar_bar_id);
+        if let Some(fill) = fill.and_then(|fill| sim.widgets.get_mut_visual(fill)) {
+            fill.draw_layer = layer;
+            sim.invalidate_strata_buckets();
+        }
+        Ok(())
+    })
 }
 
 fn create_bar_texture(
     env: &LoaderEnv<'_>,
-    frame: &crate::xml::FrameXml,
+    bar: &crate::xml::TextureXml,
     name: &str,
-    inherits: &str,
     id: u64,
 ) -> Result<(), LoadError> {
-    let Some(bar) = resolve_bar_texture(frame, inherits) else {
-        return Ok(());
-    };
-    let bar_name = resolved_texture_name(&bar, name, "__bar_");
+    let bar_name = resolved_texture_name(bar, name, "__bar_");
     let parent_ref = lua_frame_ref_by_id(id);
     let mut args = XmlLuaArgs::default();
-    let name_arg = texture_name_argument(&bar, &bar_name);
+    let name_arg = texture_name_argument(bar, &bar_name);
     let mut code = build_bar_texture_header(&parent_ref, &name_arg, &mut args);
-    append_bar_texture_properties(&mut code, &bar);
+    append_bar_texture_properties(&mut code, bar);
     let set_bar = args.bind_special_texture_method("SetStatusBarTexture");
     code.push_str(&format!("            {set_bar}(parent, bar)\n"));
-    let parent_key = bar.parent_key.as_deref().unwrap_or("Bar");
-    code.push_str(&format!("            parent.{} = bar\n", parent_key));
+    if let Some(parent_key) = &bar.parent_key {
+        code.push_str(&format!("            parent.{parent_key} = bar\n"));
+    }
     code.push_str("        end\n");
-    let declares = |frame: &crate::xml::FrameXml| frame.bar_texture().is_some();
-    with_slot_source(env, frame, inherits, declares, || {
-        env.exec_with_args(&code, &args.values)
-            .map_err(|e| LoadError::Lua(format!("Failed to create bar texture on {}: {}", name, e)))
-    })
+    env.exec_with_args(&code, &args.values)
+        .map_err(|e| LoadError::Lua(format!("Failed to create bar texture on {name}: {e}")))
 }
 
 /// Set the status bar colour from the `<BarColor>` of the frame, else of the
@@ -325,20 +364,6 @@ fn build_colorselect_texture_code(
     }
     code.push_str("end\n");
     code
-}
-
-fn resolve_bar_texture(
-    frame: &crate::xml::FrameXml,
-    inherits: &str,
-) -> Option<crate::xml::TextureXml> {
-    if let Some(bar) = frame.bar_texture() {
-        return Some(bar.clone());
-    }
-
-    crate::xml::get_template_chain(inherits)
-        .iter()
-        .rev()
-        .find_map(|entry| entry.frame.bar_texture().cloned())
 }
 
 fn resolve_thumb_texture(
