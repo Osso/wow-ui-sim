@@ -214,6 +214,7 @@ pub(super) fn show_reused_tooltip_line(
         if let Some(frame) = sim.widgets.get_mut_visual(line_id) {
             let visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
             changed = frame.visible != visible;
+            // No `show_order`: the tooltip draws its row texts itself.
             frame.visible = visible;
         }
         if changed && sim.widgets.get(line_id).is_some_and(|frame| frame.visible) {

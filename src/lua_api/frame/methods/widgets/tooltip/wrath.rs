@@ -92,8 +92,8 @@ fn assign_slot_texture(
         frame.atlas_tex_coords = None;
         frame.tex_coords = Some(uv);
         frame.tex_coords_quad = None;
-        frame.visible = true;
     }
+    sim.set_frame_visible(id, true);
 }
 
 fn anchor_attachment(sim: &mut SimState, tooltip: u64, left: u64, slot: (usize, u64, bool)) {
