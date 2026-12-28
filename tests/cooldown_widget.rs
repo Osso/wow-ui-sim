@@ -357,7 +357,7 @@ fn cooldown_set_tex_coord_range_persists_vector_bounds() {
         r#"
         local cd = CreateFrame("Cooldown", "CooldownTexCoordProbe", UIParent)
         local low = { x = 0.125, y = 0.25 }
-        local high = { GetXY = function() return 0.75, 0.875 end }
+        local high = { x = 0.75, y = 0.875, GetXY = function() error("GetXY ran") end }
         cd:SetSwipeTexture("Interface\\Cooldown\\swipe")
         cd:SetTexCoordRange(low, high)
         "#,
@@ -376,6 +376,22 @@ fn cooldown_set_tex_coord_range_persists_vector_bounds() {
         Some((0.125, 0.25, 0.75, 0.875)),
         "SetTexCoordRange should parse WoW-style Vector2D tables and persist swipe UV bounds"
     );
+}
+
+#[test]
+fn cooldown_set_tex_coord_range_gives_a_field_error_to_the_caller() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local cd = CreateFrame("Cooldown")
+        local low = { x = 0, y = 0 }
+        local high = setmetatable({}, { __index = function() error("field failed") end })
+        local ok, message = pcall(cd.SetTexCoordRange, cd, low, high)
+        assert(not ok and string.find(message, "field failed", 1, true), tostring(message))
+        assert(not pcall(cd.SetTexCoordRange, cd, low, 1))
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

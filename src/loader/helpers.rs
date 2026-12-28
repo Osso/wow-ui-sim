@@ -13,10 +13,9 @@ const EVALUATE_SCRIPT_LOCAL: &str = "__wow_evaluate_xml_wrapper";
 const ACCEPT_SCRIPT_LOCAL: &str = "__wow_accept_xml_script";
 /// Local name of the helper that installs a script in a binding slot.
 const SET_SCRIPT_BINDING_LOCAL: &str = "__wow_set_script_binding";
-/// The locals of each chunk that contains `<Scripts>`, after the argument of the chunk. The
-/// values come from `loader_script_bindings::xml_helper_values`.
-pub(crate) const XML_HELPER_LOCALS: &str =
-    "__wow_evaluate_xml_wrapper, __wow_accept_xml_script, __wow_set_script_binding";
+/// The locals of each generated XML chunk, after the argument of the chunk. The values come from
+/// `loader_script_bindings::xml_chunk_arguments`.
+pub(crate) const XML_HELPER_LOCALS: &str = "__wow_evaluate_xml_wrapper, __wow_accept_xml_script, __wow_set_script_binding, __wow_xml_global, __wow_xml_store, __wow_xml_mixin";
 
 /// Normalize Windows-style paths (backslashes) to Unix-style (forward slashes).
 pub fn normalize_path(path: &str) -> String {
@@ -280,16 +279,16 @@ pub(super) fn emit_region_parent_refs(
     code
 }
 
-/// `Mixin` call for one mixin of a region. A mixin that a region template
+/// Copy of one mixin into a region, as `Mixin` does it. A mixin that a region template
 /// declares does not take the source of the code that instantiates it
 /// (INFERRED); a tagged field of the mixin still spreads its tag.
 pub fn region_mixin_code(target: &str, mixin: &str, from_template: bool) -> String {
     let call = if from_template {
-        "securecall(Mixin, "
+        "securecall(__wow_xml_mixin, "
     } else {
-        "Mixin("
+        "__wow_xml_mixin("
     };
-    format!("\nif {mixin} then {call}{target}, {mixin}) end\n")
+    format!("\n{call}{target}, \"{}\")\n", escape_lua_string(mixin))
 }
 
 /// Return a Lua expression that references a frame by its global name.

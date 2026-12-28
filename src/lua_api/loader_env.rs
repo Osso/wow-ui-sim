@@ -205,15 +205,15 @@ impl<'a> LoaderEnv<'a> {
         })
     }
 
-    fn generated_values(state: &mut LuaState, args: &[GeneratedChunkArg]) -> Result<[Val; 4]> {
+    fn generated_values(state: &mut LuaState, args: &[GeneratedChunkArg]) -> Result<[Val; 7]> {
         let args = if args.is_empty() {
             Val::Nil
         } else {
             create_generated_args_table(state, args)?
         };
-        let [evaluate, accept, set_binding] =
-            super::globals::loader_script_bindings::xml_helper_values(state);
-        Ok([args, evaluate, accept, set_binding])
+        Ok(super::globals::loader_script_bindings::xml_chunk_arguments(
+            state, args,
+        ))
     }
 
     pub fn exec_with_varargs(

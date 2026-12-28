@@ -560,9 +560,11 @@ pub(crate) fn init_action_bar_tables(
     frame: &crate::xml::FrameXml,
     name: &str,
 ) {
-    let has_num_buttons = frame
-        .all_key_values()
-        .any(|kv| kv.values.iter().any(|v| v.key == "numButtons"));
+    let has_num_buttons = frame.all_key_values().any(|kv| {
+        kv.values
+            .iter()
+            .any(|v| v.key.as_deref() == Some("numButtons"))
+    });
     if !has_num_buttons {
         return;
     }

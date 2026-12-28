@@ -341,12 +341,12 @@ fn assert_key_value(frame: &FrameXml, key: &str, expected_value: &str, expected_
     let key_value = frame
         .all_key_values()
         .flat_map(|key_values| key_values.values.iter())
-        .find(|key_value| key_value.key == key)
+        .find(|key_value| key_value.key.as_deref() == Some(key))
         .unwrap_or_else(|| panic!("`{}` must define KeyValue `{key}`", frame_name(frame)));
 
     assert_eq!(
-        key_value.value,
-        expected_value,
+        key_value.value.as_deref(),
+        Some(expected_value),
         "`{}` must set KeyValue `{key}` to `{expected_value}`",
         frame_name(frame)
     );

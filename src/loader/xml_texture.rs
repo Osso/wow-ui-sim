@@ -262,7 +262,7 @@ fn generate_texture_visual_code(texture: &crate::xml::TextureXml, is_line: bool)
     code
 }
 
-/// Generate Lua Mixin() calls for texture mixins (from inherits and direct mixin attr).
+/// Generate the copies of the texture mixins (from inherits and direct mixin attr).
 fn generate_mixin_code(texture: &crate::xml::TextureXml) -> String {
     let mixins = collect_texture_mixins(texture);
     if mixins.is_empty() {

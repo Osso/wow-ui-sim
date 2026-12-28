@@ -744,31 +744,27 @@ fn read_action_slot(state: &mut LuaState, button: Val) -> Option<u32> {
     }
 }
 
-fn lookup_method(state: &mut LuaState, button: Val, name: &str) -> Val {
+fn lookup_method(state: &mut LuaState, button: Val, name: &str) -> LuaResult<Val> {
     let key = create_string(state, name);
-    state.gettable(button, key).unwrap_or(Val::Nil)
+    state.gettable(button, key)
 }
 
-fn current_button_state(state: &mut LuaState, button: Val) -> Option<String> {
-    let getter = lookup_method(state, button, "GetButtonState");
+fn button_state_is(state: &mut LuaState, button: Val, expected: &str) -> LuaResult<bool> {
+    let getter = lookup_method(state, button, "GetButtonState")?;
     if !matches!(getter, Val::Function(_)) {
-        return None;
+        return Ok(false);
     }
-    let result = call_function_state(state, getter, &[button]).ok()?;
-    let Val::Str(str_ref) = result else {
-        return None;
-    };
-    let bytes = state.gc.string_arena.get(str_ref)?.data().to_vec();
-    String::from_utf8(bytes).ok()
+    let current = call_function_state(state, getter, &[button])?;
+    Ok(val_to_string(state, current).as_deref() == Some(expected))
 }
 
-fn set_button_state(state: &mut LuaState, button: Val, target: &str) {
-    let setter = lookup_method(state, button, "SetButtonState");
-    if !matches!(setter, Val::Function(_)) {
-        return;
+fn set_button_state(state: &mut LuaState, button: Val, target: &str) -> LuaResult<()> {
+    let setter = lookup_method(state, button, "SetButtonState")?;
+    if matches!(setter, Val::Function(_)) {
+        let target_val = create_string(state, target);
+        call_function_state(state, setter, &[button, target_val])?;
     }
-    let target_val = create_string(state, target);
-    let _ = call_function_state(state, setter, &[button, target_val]);
+    Ok(())
 }
 
 fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bool> {
@@ -1103,9 +1099,8 @@ fn press_button_and_fire(state: &mut LuaState, button: Val) -> LuaResult<()> {
     if matches!(button, Val::Nil) {
         return Ok(());
     }
-    let was_normal = current_button_state(state, button).as_deref() == Some(BUTTON_STATE_NORMAL);
-    if was_normal {
-        set_button_state(state, button, BUTTON_STATE_PUSHED);
+    if button_state_is(state, button, BUTTON_STATE_NORMAL)? {
+        set_button_state(state, button, BUTTON_STATE_PUSHED)?;
     }
     let _ = dispatch_action_for_button(state, button)?;
     Ok(())
@@ -1115,11 +1110,9 @@ fn release_button_if_pushed(state: &mut LuaState, button: Val) -> LuaResult<()> 
     if matches!(button, Val::Nil) {
         return Ok(());
     }
-    let was_pushed = current_button_state(state, button).as_deref() == Some(BUTTON_STATE_PUSHED);
-    if !was_pushed {
-        return Ok(());
+    if button_state_is(state, button, BUTTON_STATE_PUSHED)? {
+        set_button_state(state, button, BUTTON_STATE_NORMAL)?;
     }
-    set_button_state(state, button, BUTTON_STATE_NORMAL);
     Ok(())
 }
 

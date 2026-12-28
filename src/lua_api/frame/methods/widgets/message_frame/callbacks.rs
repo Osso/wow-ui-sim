@@ -227,7 +227,7 @@ pub(super) fn call_scroll_changed_callback(
         return Ok(());
     }
     let self_val = frame_ref(state, frame_id)?;
-    let _ = call_function_state(state, cb, &[self_val, Val::Num(offset as f64)]);
+    call_function_state(state, cb, &[self_val, Val::Num(offset as f64)])?;
     Ok(())
 }
 

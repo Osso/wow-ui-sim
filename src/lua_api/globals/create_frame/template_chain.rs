@@ -15,13 +15,14 @@ pub(super) use fast_types::{FastHandlerRef, FastLiteralValue, FastScriptInstall}
 
 use super::helpers::{
     append_parent_array_entry, apply_frame_mixin_with_partitions, apply_frame_mixins,
-    resolve_global_path,
+    resolve_global_path, resolve_local_template_path,
 };
 use crate::loader::stack_taint::with_source;
 use crate::lua_api::frame::methods::widgets::find_health_bar;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
 };
+use crate::xml::values::XmlValue;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use rustc_hash::FxHashSet;
@@ -598,22 +599,13 @@ fn apply_template_key_values<'a>(
 
     for key_block in key_values {
         for entry in &key_block.values {
-            let value = template_key_value(
-                state,
-                &entry.key,
-                &entry.value,
-                entry.value_type.as_deref(),
-                entry.source.as_deref(),
-            );
-            apply_template_key_value(state, frame, &entry.key, value);
+            let Some((key, value)) = key_value_to_val(state, entry) else {
+                continue;
+            };
+            let helper = resolve_global_path(state, "__wow_xml_set_key_value");
+            let _ = call_function_state(state, helper, &[frame, key, value]);
         }
     }
-}
-
-fn apply_template_key_value(state: &mut LuaState, frame: Val, key: &str, value: Val) {
-    let helper = resolve_global_path(state, "__wow_xml_set_key_value");
-    let key = create_string(state, key);
-    let _ = call_function_state(state, helper, &[frame, key, value]);
 }
 
 /// The source under which a template is applied: the one of its declaration.
@@ -722,9 +714,8 @@ fn install_generated_scripts(
     let func = func?;
     crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &func)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    let [evaluate, accept, set_binding] =
-        crate::lua_api::globals::loader_script_bindings::xml_helper_values(state);
-    let args = [frame_ref(state, frame_id)?, evaluate, accept, set_binding];
+    let frame = frame_ref(state, frame_id)?;
+    let args = crate::lua_api::globals::loader_script_bindings::xml_chunk_arguments(state, frame);
     crate::lua_api::script_helpers::call_void_function_state(
         state,
         Val::Function(func.gc_ref()),
@@ -877,54 +868,24 @@ pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
     )
 }
 
-fn template_key_value(
+/// The key and the value of an entry as Lua values, or `None` if the client skips the entry.
+pub(crate) fn key_value_to_val(
     state: &mut LuaState,
-    key: &str,
-    value: &str,
-    value_type: Option<&str>,
-    source: Option<&str>,
-) -> Val {
-    match (value_type, source) {
-        (Some("number"), _) => Val::Num(value.parse::<f64>().unwrap_or(0.0)),
-        (Some("boolean"), _) => Val::Bool(
-            value.eq_ignore_ascii_case("true")
-                || value.parse::<f64>().is_ok_and(|number| number != 0.0),
-        ),
-        (Some("global"), _) => resolve_global_path(state, value),
-        (Some("local"), _) | (_, Some("local")) => {
-            let local_key = if value.is_empty() { key } else { value };
-            resolve_local_template_path(state, local_key)
-        }
-        _ => create_string(state, value),
-    }
+    entry: &crate::xml::KeyValueXml,
+) -> Option<(Val, Val)> {
+    let (key, value) = crate::xml::values::key_value(entry)?;
+    Some((xml_value_to_val(state, key), xml_value_to_val(state, value)))
 }
 
-fn resolve_local_template_path(state: &mut LuaState, path: &str) -> Val {
-    let globals = Val::Table(state.global);
-    let local_source =
-        crate::lua_api::methods::table_get_static(state, globals, "__wow_loading_addon_table");
-    resolve_table_path(state, local_source, path)
-}
-
-fn resolve_table_path(state: &mut LuaState, root: Val, path: &str) -> Val {
-    let mut current = root;
-    for segment in path
-        .split('.')
-        .map(str::trim)
-        .filter(|segment| !segment.is_empty())
-    {
-        let Val::Table(table_ref) = current else {
-            return Val::Nil;
-        };
-        let key = state.gc.intern_string(segment.as_bytes());
-        current = state
-            .gc
-            .tables
-            .get(table_ref)
-            .map(|table| table.get_str(key, &state.gc.string_arena))
-            .unwrap_or(Val::Nil);
+fn xml_value_to_val(state: &mut LuaState, value: XmlValue<'_>) -> Val {
+    match value {
+        XmlValue::Nil => Val::Nil,
+        XmlValue::Number(number) => Val::Num(number),
+        XmlValue::Boolean(boolean) => Val::Bool(boolean),
+        XmlValue::Text(text) => create_string(state, text),
+        XmlValue::Global(path) => resolve_global_path(state, path),
+        XmlValue::Local(path) => resolve_local_template_path(state, path),
     }
-    current
 }
 
 #[cfg(test)]

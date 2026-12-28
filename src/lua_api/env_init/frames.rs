@@ -92,6 +92,17 @@ pub(super) fn init_frame_metatable(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+/// The store of `frame_newindex` as a function: it also mirrors the child keys, and it does not
+/// look at the metatable.
+pub(super) fn frame_field_store(state: &mut rilua::vm::state::LuaState) -> Val {
+    crate::lua_api::script_helpers::new_rust_script_closure(
+        state,
+        frame_newindex,
+        "StoreFrameField",
+        Vec::new(),
+    )
+}
+
 /// The client's frames have no `__newindex`: the store itself must behave as a
 /// store into a plain table, taint tag included. The metamethod only mirrors
 /// parentKey children into the widget registry.
