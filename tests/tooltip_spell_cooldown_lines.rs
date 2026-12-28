@@ -154,9 +154,16 @@ fn a_channeled_spell_has_the_channel_text() {
     assert!(cast_text(&env, 605).ends_with(" sec cast"));
 }
 
+/// The client text of Attack is empty on Forever, Era and Anniversary, so it has no row there.
 #[test]
 fn an_attack_spell_has_no_cast_row() {
-    assert_eq!(detail_rows(&env(), 6603), [DESCRIPTION]);
+    let has_text = !cfg!(any(
+        feature = "client-wowforever",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ));
+    let expected: &[&str] = if has_text { &[DESCRIPTION] } else { &[] };
+    assert_eq!(detail_rows(&env(), 6603), expected);
 }
 
 /// Cleave of the client with a "next melee" bit. Retail, PTR and Mists have no such spell record.
