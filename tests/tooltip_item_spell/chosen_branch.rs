@@ -31,7 +31,12 @@ fn the_specialization_selects_the_barrier() {
     for (spec, barrier) in [(1, "Prismatic"), (2, "Blazing"), (3, "Ice")] {
         env.state().borrow_mut().player.active_spec_index = spec;
         let description = format!("Casting {barrier} Barrier removes all snare effects.|");
-        let expected = ["Energized Barriers|", NO_COST_AND_RANGE, &description];
+        let expected = [
+            "Energized Barriers|",
+            NO_COST_AND_RANGE,
+            "Passive|",
+            &description,
+        ];
         assert_eq!(rows(&env, 386828), expected, "specialization {spec}");
     }
 }
