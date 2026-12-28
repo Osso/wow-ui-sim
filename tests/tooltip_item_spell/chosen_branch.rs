@@ -2,6 +2,10 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// The empty entry of the costs and the range (`docs/specs/spell-tooltip-cost.md`).
+#[cfg(modern_retail_api)]
+const NO_COST_AND_RANGE: &str = "|";
+
 /// All rows of `C_TooltipInfo.GetSpellByID` as `left|right`.
 fn rows(env: &WowLuaEnv, spell_id: u32) -> Vec<String> {
     let text: String = env
@@ -27,7 +31,7 @@ fn the_specialization_selects_the_barrier() {
     for (spec, barrier) in [(1, "Prismatic"), (2, "Blazing"), (3, "Ice")] {
         env.state().borrow_mut().player.active_spec_index = spec;
         let description = format!("Casting {barrier} Barrier removes all snare effects.|");
-        let expected = ["Energized Barriers|".to_owned(), description];
+        let expected = ["Energized Barriers|", NO_COST_AND_RANGE, &description];
         assert_eq!(rows(&env, 386828), expected, "specialization {spec}");
     }
 }
@@ -84,6 +88,7 @@ fn an_aura_and_a_known_spell_select_the_parts_of_tigers_fury() {
         );
         [
             "Tiger's Fury|".to_owned(),
+            NO_COST_AND_RANGE.to_owned(),
             "Instant|30 sec cooldown".to_owned(),
             description,
         ]
