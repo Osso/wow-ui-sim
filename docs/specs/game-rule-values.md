@@ -20,6 +20,16 @@
 - [ ] `A_Admin.SetGameRule` changes a rule. The micro menu reads rules 42 and 102 only when it makes its buttons.
 - [ ] The other clients start with no rule.
 
+### Native readers of the start rules of Forever
+
+VERIFIED for build 1.60.1.70707 (clean room answer 403), if a line does not say otherwise.
+
+- [ ] Rule 93: the [group finder style](forever-lfg-vanilla-style-inputs.md). `AreClassRolesSoftSuggestions` is true only for value 2.
+- [ ] Rule 109: [transmog availability](transmog-availability.md). Rule 112: [combo points](forever-combo-points.md). Rule 157: [loot methods](loot-method-style.md). Rule 177: [the ammo slot](ammo-slot.md). Rule 228: [achievement tracking](content-tracking-catalog.md).
+- [ ] Rule 211: `ReagentsFromBankAllowed` is true without the rule; with the rule it needs a flag of the player. UNKNOWN: what sets the flag.
+- [ ] Rules 101, 181, 206 and 244 have no native reader. Only the functions of `C_GameRules` show them.
+- [ ] Rule 200 has no value for Lua: `GetGameRuleAsFloat` gives 0, and only `IsGameRuleActive` shows that it is active.
+
 ### Rule identifier
 
 - [ ] VERIFIED on Retail, PTR and Forever: numeric strings convert. Another type, nil, a missing argument, a rejected id and an id outside 32 bits are rejected. Fractions truncate: VERIFIED on Retail and Forever, INFERRED on PTR. Retail rejects id 15 too, although `NoMultiboxing` is in its enum.
@@ -53,6 +63,8 @@
 
 ## Known gaps
 
+- [ ] Rule 93 with value 2: `UnitSetRole` and `UnitSetRoleEnum` accept each role (VERIFIED). Not modeled: with another value they reject a role that the class does not have.
+- [ ] INFERRED effects, not modeled: rule 112 makes a spell that uses combo points not usable on another target; rule 211 includes the bank in the reagent counts of spells; rule 228 does not restore saved achievement tracking.
 - [ ] A game-data record can make `GetGameRuleAsFloat` return 0 (VERIFIED; INFERRED: by the rule type). The records are not modeled.
 - [ ] UNKNOWN: the Retail factor for eight places, and the rounding order of the scale factors.
 - [ ] UNKNOWN: whether the rules from the server include defaults.
