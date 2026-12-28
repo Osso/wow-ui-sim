@@ -140,3 +140,59 @@ fn special_texture_names_publish_only_over_nil() {
         "DisabledCheckedTexture must not replace an existing false",
     );
 }
+
+const CHANGED_BY_CHILD_FRAMES: &str = r#"
+    <Script>
+        CHANGED = "Interface\\Buttons\\UI-Panel-Button-Up"
+        function ChangeSlot(child, slot)
+            local owner = child:GetParent()
+            owner["Get" .. slot](owner):SetTexture(CHANGED)
+        end
+    </Script>
+    <Button name="ChangedButtonTemplate" virtual="true">
+        <NormalTexture file="Interface\Buttons\WHITE8X8"/>
+    </Button>
+    <Slider name="ChangedSliderTemplate" virtual="true">
+        <ThumbTexture file="Interface\Buttons\WHITE8X8"/>
+    </Slider>
+    <ColorSelect name="ChangedColorTemplate" virtual="true">
+        <ColorWheelThumbTexture file="Interface\Buttons\WHITE8X8"/>
+    </ColorSelect>
+    <Cooldown name="ChangedCooldownTemplate" virtual="true" drawEdge="true"/>
+    <Button name="ChangedButton" parent="UIParent" inherits="ChangedButtonTemplate">
+        <Frames><Frame><Scripts><OnLoad>ChangeSlot(self, "NormalTexture")</OnLoad></Scripts></Frame></Frames>
+    </Button>
+    <Slider name="ChangedSlider" parent="UIParent" inherits="ChangedSliderTemplate">
+        <Frames><Frame><Scripts><OnLoad>ChangeSlot(self, "ThumbTexture")</OnLoad></Scripts></Frame></Frames>
+    </Slider>
+    <ColorSelect name="ChangedColor" parent="UIParent" inherits="ChangedColorTemplate">
+        <Frames><Frame><Scripts><OnLoad>ChangeSlot(self, "ColorWheelThumbTexture")</OnLoad></Scripts></Frame></Frames>
+    </ColorSelect>
+    <Cooldown name="ChangedCooldown" parent="UIParent" inherits="ChangedCooldownTemplate">
+        <Frames><Frame><Scripts><OnLoad>self:GetParent():SetDrawEdge(false)</OnLoad></Scripts></Frame></Frames>
+    </Cooldown>
+    <Cooldown name="PlainCooldown" parent="UIParent" inherits="ChangedCooldownTemplate"/>
+"#;
+
+/// The children of the frame load after its templates and before its own extras.
+#[test]
+fn a_child_on_load_changes_inherited_parts_for_good() {
+    let t = load_test_xml(
+        "changed-inherited-parts",
+        &format!("<Ui>{CHANGED_BY_CHILD_FRAMES}</Ui>"),
+    );
+    t.env
+        .exec(
+            r#"
+        local probe = UIParent:CreateTexture()
+        probe:SetTexture(CHANGED)
+        local changed = probe:GetTexture()
+        assert(ChangedButton:GetNormalTexture():GetTexture() == changed, "button")
+        assert(ChangedSlider:GetThumbTexture():GetTexture() == changed, "slider")
+        assert(ChangedColor:GetColorWheelThumbTexture():GetTexture() == changed, "color select")
+        assert(PlainCooldown:GetDrawEdge() == true, "template value")
+        assert(ChangedCooldown:GetDrawEdge() == false, "cooldown")
+    "#,
+        )
+        .unwrap();
+}
