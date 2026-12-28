@@ -96,7 +96,8 @@ fn error_message(state: &LuaState, error_value: Val) -> String {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_callstack_height(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(state.ci as f64));
+    // The base frame and this function do not count (clean-room answer 30).
+    state.push(Val::Num(state.ci.saturating_sub(1) as f64));
     Ok(1)
 }
 
