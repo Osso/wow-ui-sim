@@ -218,6 +218,17 @@ end
 roles.LFG_ROLE_ANY = 3
 roles.LFG_ROLE_NO_ROLE = -1
 "#;
+// VERIFIED on Mists (clean-room 414). Era and Anniversary have no evidence and keep the values of
+// `missing_constants.lua`.
+const MISTS_QUEST_AND_FOLLOWER_CONSTANTS_LUA: &str = r#"
+LE_WORLD_QUEST_QUALITY_COMMON = 1
+LE_WORLD_QUEST_QUALITY_RARE = 2
+LE_WORLD_QUEST_QUALITY_EPIC = 3
+NUM_LE_WORLD_QUEST_QUALITYS = 3
+LE_FOLLOWER_MISSION_COMPLETE_STATE_DEAD = 2
+LE_FOLLOWER_MISSION_COMPLETE_STATE_OUT_OF_DURABILITY = 4
+NUM_LE_FOLLOWER_MISSION_COMPLETE_STATES = 4
+"#;
 const RETAIL_12_0_0_POST_COMPAT_CONSTANT_OVERRIDES_LUA: &str = r#"
 LE_WORLD_ELAPSED_TIMER_TYPE_CHALLENGE_MODE = nil
 LE_WORLD_ELAPSED_TIMER_TYPE_NONE = nil
@@ -444,6 +455,9 @@ fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()
         ClientProfile::Era | ClientProfile::Anniversary
     ) {
         lua.exec(PRE_WRATH_PET_CONSTANTS_LUA)?;
+    }
+    if crate::client_profile::ACTIVE == ClientProfile::Mists {
+        lua.exec(MISTS_QUEST_AND_FOLLOWER_CONSTANTS_LUA)?;
     }
     register_classic_bank_constants(lua)
 }

@@ -153,7 +153,7 @@ fn mists_talents_and_glyphs_mutate_selected_state() {
                 error("glyph list click did not start a pending glyph cast")
             end
 
-            local socket = GlyphFrameGlyph1
+            local socket = GlyphFrameGlyph2
             if not socket or not socket:IsShown() then
                 error("glyph socket did not exist")
             end
@@ -172,7 +172,7 @@ fn mists_talents_and_glyphs_mutate_selected_state() {
             end)
 
             GlyphFrameGlyph_OnClick(socket, "LeftButton")
-            if table.concat(glyphEvents, " ") ~= "GLYPH_ADDED:1" or not socket.spell then
+            if table.concat(glyphEvents, " ") ~= "GLYPH_ADDED:2" or not socket.spell then
                 error("glyph placement events: " .. table.concat(glyphEvents, " "))
             end
             local enabled, _, _, glyphSpell, _, glyphID = GetGlyphSocketInfo(socket:GetID())
@@ -198,7 +198,7 @@ fn mists_talents_and_glyphs_mutate_selected_state() {
 
             StaticPopupDialogs["CONFIRM_REMOVE_GLYPH"].OnAccept(nil, {id = socket:GetID()})
             RemoveGlyphFromSocket(socket:GetID())
-            if table.concat(glyphEvents, " ") ~= "GLYPH_ADDED:1 GLYPH_REMOVED:1" or socket.spell then
+            if table.concat(glyphEvents, " ") ~= "GLYPH_ADDED:2 GLYPH_REMOVED:2" or socket.spell then
                 error("glyph removal events: " .. table.concat(glyphEvents, " "))
             end
             "#,

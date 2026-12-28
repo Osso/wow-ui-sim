@@ -1039,21 +1039,49 @@ do
 end
 
 local MISTS_GLYPH_SOCKET_COUNT = 6
+-- `GLYPH_TYPE_MAJOR` and `GLYPH_TYPE_MINOR` of the stock glyph addon, which loads later.
+local MISTS_GLYPH_MAJOR = 1
+local MISTS_GLYPH_MINOR = 2
 local MISTS_GLYPH_BY_ID = {
   [5001] = {
     name = "Glyph of Holy Light",
-    glyphType = GLYPH_TYPE_MAJOR,
+    glyphType = MISTS_GLYPH_MAJOR,
     icon = 135920,
     spellID = 635,
   },
+  -- GlyphProperties row 706 of 5.5.4.70268.
+  [706] = {
+    name = "Glyph of Holy Shock",
+    glyphType = MISTS_GLYPH_MAJOR,
+    icon = 237633,
+    spellID = 63224,
+  },
 }
-local MISTS_GLYPH_LIST = { 5001 }
+local MISTS_GLYPH_LIST = { 5001, 706 }
 local MISTS_GLYPH_SOCKETS = {}
 local MISTS_PENDING_GLYPH_ID = nil
 local MISTS_PENDING_GLYPH_INDEX = nil
 
 local function mistsGlyphInfo(glyphID)
   return MISTS_GLYPH_BY_ID[tonumber(glyphID) or 0]
+end
+
+-- `GLYPH_ID_MINOR_1` to `GLYPH_ID_MAJOR_3` of `Blizzard_GlyphUI_Utils.lua:4-9`.
+local function mistsSocketType(id)
+  return id % 2 == 0 and MISTS_GLYPH_MAJOR or MISTS_GLYPH_MINOR
+end
+
+-- VERIFIED (clean-room 414): one number, a fraction is cut off, and nil here for a number that is
+-- no socket. INFERRED: the wording of the usage error.
+local function mistsSocketArgument(id, functionName)
+  id = tonumber(id)
+  if id == nil then
+    error("Usage: " .. functionName .. "(socket)", 3)
+  end
+  id = math.floor(id)
+  if id >= 1 and id <= MISTS_GLYPH_SOCKET_COUNT then
+    return id
+  end
 end
 
 if rawget(_G, "GetNumGlyphSockets") == nil then
@@ -1074,9 +1102,32 @@ if rawget(_G, "GetSelectedGlyphSpellIndex") == nil then
   end
 end
 
+-- SpellReagents rows 5200, 5201 and 6021 of 5.5.4.70268.
+-- INFERRED: the player level selects the spell. The item texts state the limits ("level 80 or
+-- lower", "level 81 or higher", "level 86 or higher"), and each spell supersedes the one before it
+-- in SkillLineAbility. Clean-room 415 can change which known spell the client keeps.
+local MISTS_GLYPH_CLEAR_SPELLS = {
+  { maxLevel = 80, spellID = 89964, itemID = 64670, count = 1 },
+  { maxLevel = 85, spellID = 90647, itemID = 63388, count = 1 },
+  { maxLevel = math.huge, spellID = 111621, itemID = 79249, count = 1 },
+}
+
+local function mistsGlyphClearSpell()
+  local level = UnitLevel("player")
+  for _, clear in ipairs(MISTS_GLYPH_CLEAR_SPELLS) do
+    if level <= clear.maxLevel then
+      return clear
+    end
+  end
+end
+
 if rawget(_G, "GetGlyphClearInfo") == nil then
+  -- VERIFIED (clean-room 414): name, count, icon, spell and cost.
+  -- INFERRED: the count is what the player carries.
   function GetGlyphClearInfo()
-    return nil, nil, nil, nil
+    local clear = mistsGlyphClearSpell()
+    return C_Item.GetItemNameByID(clear.itemID), C_Item.GetItemCount(clear.itemID),
+      C_Item.GetItemIconByID(clear.itemID), clear.spellID, clear.count
   end
 end
 
@@ -1086,7 +1137,7 @@ if rawget(_G, "GetGlyphSocketInfo") == nil then
     if id < 1 or id > MISTS_GLYPH_SOCKET_COUNT then
       return false, nil, id, nil, nil, nil
     end
-    local glyphType = id <= 3 and GLYPH_TYPE_MAJOR or GLYPH_TYPE_MINOR
+    local glyphType = mistsSocketType(id)
     local glyphID = MISTS_GLYPH_SOCKETS[id]
     local glyph = glyphID and mistsGlyphInfo(glyphID)
     return true, glyphType, id, glyph and glyph.spellID or nil, glyph and glyph.icon or nil, glyphID
@@ -1112,9 +1163,13 @@ if rawget(_G, "GetGlyphInfo") == nil then
   end
 end
 
+-- INFERRED: the type rule of PlaceGlyphInSocket (clean-room 414) applies here too.
 function GlyphMatchesSocket(id)
   id = tonumber(id) or 0
-  return MISTS_PENDING_GLYPH_ID ~= nil and id >= 1 and id <= MISTS_GLYPH_SOCKET_COUNT
+  if MISTS_PENDING_GLYPH_ID == nil or id < 1 or id > MISTS_GLYPH_SOCKET_COUNT then
+    return false
+  end
+  return mistsGlyphInfo(MISTS_PENDING_GLYPH_ID).glyphType == mistsSocketType(id)
 end
 
 local mistsOriginalHasPendingGlyphCast = HasPendingGlyphCast
@@ -1141,13 +1196,27 @@ local function mistsSetSocketGlyph(id, glyphID)
   A_Admin.FireEvent(event, id)
 end
 
+local function mistsGlyphIsSocketed(glyphID)
+  for id = 1, MISTS_GLYPH_SOCKET_COUNT do
+    if MISTS_GLYPH_SOCKETS[id] == glyphID then
+      return true
+    end
+  end
+  return false
+end
+
 if rawget(_G, "PlaceGlyphInSocket") == nil then
+  -- VERIFIED (clean-room 414): false without a pending glyph, for a glyph of the other type and for
+  -- a glyph that is already in a socket.
   function PlaceGlyphInSocket(id)
-    id = tonumber(id) or 0
-    if id < 1 or id > MISTS_GLYPH_SOCKET_COUNT or MISTS_PENDING_GLYPH_ID == nil then
-      return false
+    id = mistsSocketArgument(id, "PlaceGlyphInSocket")
+    if id == nil then
+      return
     end
     local glyphID = MISTS_PENDING_GLYPH_ID
+    if not GlyphMatchesSocket(id) or mistsGlyphIsSocketed(glyphID) then
+      return false
+    end
     MISTS_PENDING_GLYPH_ID = nil
     MISTS_PENDING_GLYPH_INDEX = nil
     mistsSetSocketGlyph(id, glyphID)
@@ -1156,8 +1225,12 @@ if rawget(_G, "PlaceGlyphInSocket") == nil then
 end
 
 if rawget(_G, "RemoveGlyphFromSocket") == nil then
+  -- VERIFIED (clean-room 414): no result. UNKNOWN: when the clear item leaves the bags, so it stays.
   function RemoveGlyphFromSocket(id)
-    mistsSetSocketGlyph(tonumber(id) or 0, nil)
+    id = mistsSocketArgument(id, "RemoveGlyphFromSocket")
+    if id ~= nil then
+      mistsSetSocketGlyph(id, nil)
+    end
   end
 end
 
