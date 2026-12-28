@@ -265,6 +265,7 @@ Lasts for 5 min.
 1160		Demoralizes all enemies within 10 yards, reducing the damage they do to you by 20% for 10 sec.
 1329		Instantly attacks with both weapons for 280% weapon damage plus an additional $#68s with each weapon. Awards 2 combo points.
 1449		Causes an explosion of arcane magic around the caster, causing $#69s Arcane damage to all targets within 10 yards. $#?s114664[Refreshes Arcane Charges and has a 30% chance to generate an Arcane Charge, if at least one target is hit.][]
+1454		$#?s63320[Places a stacking heal absorb effect on you for until cancelled equal to 15% of your total health and restores][Restores] ${15.0*$MHP*0.01} mana.$#?s63320[ Lasts until cancelled.][]
 1459		Infuses the target with brilliance, increasing their spell power by 10% and their critical strike chance by 5% for 1 |4hour:hrs;.  
 
 If target is in your party or raid, all party and raid members will be affected.
@@ -1999,6 +2000,9 @@ Increases autoattack damage by 10% and off-hand damage by 25%.
 
 Generates 10 Rage.
 23920		Raise your shield, reflecting the next spell cast on you. Lasts 5 sec.
+23922		Slam the target with your shield, causing ${($AP*(gte($PL,85)*0.75+gte($PL,80)*0.4+0.35)+$#621m)} to ${($AP*(gte($PL,85)*0.75+gte($PL,80)*0.4+0.35)+$#621M)} damage$#?s58375[ and dispelling 1 magical effect][].
+
+Generates 20 Rage in Defensive Stance.
 23930		Increases attack power by $#622s when fighting Undead.  It also allows the acquisition of Scourgestones on behalf of the Argent Dawn.
 23990		Run speed increased slightly.
 23991		Absorbs $#623s physical damage.  Lasts 15 sec.
@@ -7598,6 +7602,9 @@ Limit 5 charges. The portal generates one charge every 10 seconds and lasts 15 m
 Felguard will stun their target when summoned.
 111915		Launch the firework to knockdown nearby Pomfruit from their branches.
 111922		Increases Stamina by 8% for all party and raid members for 1 |4hour:hrs;.
+112048		Raise your shield, absorbing ${((max(($AP-2*$STR)*180.0/100,$STA*250.0/100)*(1))/3)} damage for the next 6 sec. 
+
+Consumes up to 60 Rage to increase the amount absorbed. Absorption amount increases with attack power.
 112071		Grants you the simultaneous damage benefit of both your Lunar Eclipse and Solar Eclipse, increasing damage done by your Nature and Arcane spells by 15%.  In addition, casting Moonfire also applies the periodic damage effect of Sunfire to your target.
 
 Activating this ability consumes all Lunar and Solar Energy and prevents gaining more during its duration.  Lasts 15 sec.

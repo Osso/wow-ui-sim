@@ -46,6 +46,9 @@ CSV_FILES = {
 27,"Burns for ${$foo($m1,1)}."
 28,"Burns for ${$CLAMP($m1*-1,-5,30)} and ${$cond($gt($m1,7),$min(2,$m1),$floor(2.5))}."
 29,"Burns for ${$max($AP-2*$AGI,$STA*2)} at ${$floor($pl/2)}."
+90,"Gives ${$MHP*$rap+$sta-$INT-$STR}."
+91,"Gives ${10+$SPI}."
+92,"Gives ${$gte(2,2)+$lte(3,2)+$EQ(1,1.00005)}."
 30,"Burns for ${$max($m1,1)*$<mastery>}$?a1[ and ${$max($m1,1)}][]."
 31,"Burns for $?a1[${$max($m1,1)*$<mastery>}][$m1]."
 32,"Calls $32s1 $32lImp:Imps;. $s1 $Ltarget:targets; $Lis:are; hit."
@@ -343,6 +346,18 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(
                 text.certain_text(29)[0], "Burns for ${max($AP-2*$AGI,$STA*2)} at ${floor($pl/2)}."
             )
+
+    def test_the_values_and_the_functions_of_answer_366_are_known(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(90)[0], "Gives ${$MHP*$rap+$sta-$INT-$STR}.")
+            self.assertEqual(text.certain_text(92)[0], "Gives 2.")
+
+    def test_the_spirit_is_known_on_forever_only(self):
+        for client, result in (("retail", ("", "spirit of the player")),
+                               ("wowforever", ("Gives ${10+$SPI}.", ""))):
+            with tempfile.TemporaryDirectory() as cache:
+                self.assertEqual(effect_text(cache, client).certain_text(91), result)
 
     def test_a_mastery_spell_has_a_row_with_its_coefficient(self):
         """Clean room answer 366, e."""

@@ -290,6 +290,9 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 1403		Learn Summon Succubus.
 1430		Heals the target for $#96o over 12 sec.
 1449		Causes an explosion of arcane magic around the caster, causing $#97s Arcane damage to all targets within 10 yards.
+1454		Converts ${($#98m+$SPI*1)*(1+$18182m1/100)} Health into ${($#98m+$SPI*1)*(1+$18182m1/100)} Mana for you. Spirit increases the amount converted.
+1455		Converts ${($#99m+$SPI*1)*(1+$18182m1/100)} Health into ${($#99m+$SPI*1)*(1+$18182m1/100)} Mana for you. Spirit increases the amount converted.
+1456		Converts ${($#100m+$SPI*1)*(1+$18182m1/100)} Health into ${($#100m+$SPI*1)*(1+$18182m1/100)} Mana for you. Spirit increases the amount converted.
 1459		Increases the target's Intellect by 2 for 1 |4hour:hrs;.
 1460		Increases the target's Intellect by 7 for 1 |4hour:hrs;.
 1461		Increases the target's Intellect by 15 for 1 |4hour:hrs;.
@@ -1610,6 +1613,9 @@ Each strike has a 20% chance of poisoning the enemy, increasing their casting ti
 11678		Calls down a fiery rain to burn enemies in the area of effect for ${4*$#507m} Fire damage over 8 sec.
 11683		Ignites the area surrounding the caster, causing $#508s Fire damage to $ghimself:herself; and $#508s Fire damage to all nearby enemies every 1 sec.  Lasts 15 sec.
 11684		Ignites the area surrounding the caster, causing $#509s Fire damage to $ghimself:herself; and $#509s Fire damage to all nearby enemies every 1 sec.  Lasts 15 sec.
+11687		Converts ${($#510m+$SPI*1)*(1+$18182m1/100)} Health into ${($#510m+$SPI*1)*(1+$18182m1/100)} Mana for you. Spirit increases the amount converted.
+11688		Converts ${($#511m+$SPI*1)*(1+$18182m1/100)} Health into ${($#511m+$SPI*1)*(1+$18182m1/100)} Mana for you. Spirit increases the amount converted.
+11689		Converts ${($#512m+$SPI*1)*(1+$18182m1/100)} Health into ${($#512m+$SPI*1)*(1+$18182m1/100)} Mana for you. Spirit increases the amount converted.
 11693		Gives 89 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat.
 11694		Gives 119 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat.
 11695		Gives 153 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat.
@@ -5659,6 +5665,11 @@ Venomous Blood deals 325 Nature damage per dose when it expires.
 1276954		This container needs to be filled with water from the brackish lake near the southern Wetlands waterfall.
 1277050		This container needs to be filled with water from Stonewatch Falls in Redridge Mountains.
 1277112		This container should be filled from the body of water around Astranaar.
+1277324		Cannibalize $#690o of your own Health over 15 sec to gain ${$#690o+$SPI} Mana.
+1277325		Cannibalize $#691o of your own Health over 15 sec to gain ${$#691o+$SPI} Mana.
+1277326		Cannibalize $#692o of your own Health over 15 sec to gain ${$#692o+$SPI} Mana.
+1277327		Cannibalize $#693o of your own Health over 15 sec to gain ${$#693o+$SPI} Mana.
+1277328		Cannibalize $#694o of your own Health over 15 sec to gain ${$#694o+$SPI} Mana.
 1277331		Chastise the target, causing $#695s Holy damage and immobilizing them for up to 2 sec. Only works against Humanoids. This spell causes very low threat.
 1277332		Chastise the target, causing $#696s Holy damage and immobilizing them for up to 2 sec. Only works against Humanoids. This spell causes very low threat.
 1277333		Chastise the target, causing $#697s Holy damage and Immobilizing them for up to 2 sec. Only works against Humanoids. This spell causes very low threat.

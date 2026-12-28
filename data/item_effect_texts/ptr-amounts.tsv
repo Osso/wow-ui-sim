@@ -894,6 +894,8 @@
 949	scaled	coefficient=0.17110000551 curve=SpellScaling.Consumable max=27
 950	scaled	coefficient=1.75 curve=SpellScaling.Gem1 max=27
 951	scaled	coefficient=0.06666000187 curve=SpellScaling.Consumable max=27 ticks=5.76923084
+952	level	ap=0.227273002 defense=1 always=1
+953	level	ap=0.949999988 defense=2 always=1
 954	scaled	coefficient=0.30000001192 variance=0.40000000596 curve=SuperiorF_0 level=item max=27
 955	scaled	coefficient=0.55549997091 curve=SuperiorF_0 level=item max=27
 956	scaled	coefficient=52.68081665039 variance=0.12200000137 curve=SuperiorF_0 level=item max=27
@@ -1931,6 +1933,7 @@
 2081	scaled	coefficient=1.56084215641 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 2082	level	sp=1.5 schools=16 always=1
 2083	scaled	coefficient=0.05000000075 curve=SpellScaling.Consumable max=45 ticks=10
+2084	level	sp=0.143749997 schools=4 always=1
 2085	level	ap=0.209999993 defense=1 always=1
 2086	scaled	coefficient=31.47058868408 variance=0.10000000149 curve=DamageSecondaryF level=item
 2087	expected	points=30.78657722473 variance=0.15000000596 curve=CreatureSpellDamage.-2
@@ -4629,8 +4632,6 @@
 10326.0	lasts	d=40
 10444.1	level	ap=0.0395999998 defense=1 always=1
 11366.1	level	sp=6.38800001 schools=4 always=1 wider=0.0500000007
-11426.0	lasts	d=60
-11426.3	level	
 12051.0	lasts	d=3
 12051.1	level	low=1500 high=1500
 12051.2	level	t=0.5
@@ -4826,7 +4827,6 @@
 48517.3	level	low=40 high=40
 48518.1	level	low=15 high=15
 48518.3	level	low=40 high=40
-48707.0	lasts	d=5
 48743.0	lasts	d=15
 48743.1	level	low=50 high=50
 48743.3	level	low=30 high=30
@@ -4883,7 +4883,6 @@
 53576.1	level	low=10 high=10
 53595.1	level	ap=2 defense=2 always=1 wider=0.0500000007
 53595.2	level	low=1 high=1
-53600.1	level	ap=0.949999988 defense=2 always=1 wider=0.0500000007
 53651.1	level	low=10 high=10
 54149.1	level	low=200 high=200
 54149.4	level	low=250 high=250
@@ -5197,8 +5196,6 @@
 116844.0	lasts	d=5
 116847.0	lasts	d=6
 116847.1	level	low=5 high=5 t=0.75
-116849.0	lasts	d=12
-116849.2	level	low=50 high=50
 116858.1	level	sp=4.29049015 schools=124 always=1 wider=0.0500000007
 116888.0	lasts	d=3
 116943.1	level	t=2
@@ -5297,8 +5294,6 @@
 132256.1	expected	points=258.95379638672 variance=0.10000000149 curve=CreatureSpellDamage.-2 wider=0.100000001
 132293.0	lasts	d=50
 132293.1	expected	points=10.90331554413 variance=0.05000000075 curve=CreatureSpellDamage.4 limits=35,35 wider=0.0500000007 t=2
-132403.0	lasts	d=4.5
-132403.1	level	low=160 high=160
 132413.0	lasts	d=20
 132413.1	level	low=30 high=30
 132463.1	level	ap=0.600000024 heal=1 defense=1 always=1 wider=0.0500000007
@@ -5457,8 +5452,6 @@
 179057.3	level	low=30 high=30
 182234.1	level	low=2 high=2
 182496.0	lasts	d=120
-183416.1	level	low=5 high=5
-183416.3	level	low=85 high=85
 183435.1	level	a=40.0
 183435.3	level	low=30 high=30
 183997.1	level	mastery=1.5
@@ -6530,7 +6523,6 @@
 210147.1	level	low=25 high=25
 210148.1	level	low=30 high=30
 210182.1	level	low=5 high=5
-210372.1	level	a=20.0
 210476.1	level	low=-60000 high=-60000
 210557.1	level	low=1000 high=1000
 210570.1	level	low=4 high=4
@@ -6948,12 +6940,6 @@
 234876.1	level	low=40 high=40
 234876.2	level	low=35 high=35
 235224.1	level	low=-10 high=-10
-235313.0	lasts	d=60
-235313.3	level	
-235314.1	level	sp=0.143749997 schools=4 always=1 wider=0.0500000007
-235450.0	lasts	d=60
-235450.3	level	low=-15 high=-15
-235450.4	level	low=-25 high=-25
 235484.1	level	low=50 high=50
 235870.2	level	low=50 high=50
 235893.1	level	low=-60000 high=-60000
@@ -8251,7 +8237,6 @@
 322118.2	level	low=2 high=2
 322118.4	level	low=50 high=50
 322118.5	level	low=4000 high=4000
-322118.6	level	low=-30 high=-30
 322118.8	level	low=5 high=5
 322120.1	level	low=100 high=100
 322507.1	level	ap=68.0400009 heal=1 always=1
@@ -8758,7 +8743,6 @@
 343527.5	level	low=10 high=10
 343647.1	level	low=200 high=200
 343648.0	lasts	d=6
-343655.4	level	low=4 high=4
 343721.0	lasts	d=12
 343721.2	level	ap=5.05312014 defense=1 always=1
 343721.3	level	low=30 high=30
@@ -10839,8 +10823,6 @@
 406064.1	level	low=15 high=15
 406064.2	level	low=10 high=10
 406086.1	level	
-406139.0	lasts	d=10
-406139.3	level	low=5 high=5
 406154.3	level	low=10 high=10
 406154.4	level	low=10 high=10
 406157.1	level	low=5 high=5

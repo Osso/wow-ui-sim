@@ -16,6 +16,8 @@ pub(crate) mod client_buffer;
 mod conditions;
 mod duration_text;
 mod level_amounts;
+#[cfg(test)]
+mod player_value_tests;
 mod references;
 #[cfg(feature = "retail-12-1-5")]
 mod retail_effects;
@@ -510,20 +512,17 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
     if let Some(value) = weapon_values::weapon_value(sim, token) {
         return Some(value);
     }
+    if let Some(value) = three_letter_value(sim, token) {
+        return Some((value, 3));
+    }
     match token {
         value if value.starts_with("@versadmg") && !value.starts_with("@versadmgred") => {
             Some((sim.player.stats.versatility_pct() / 100.0, 9))
         }
-        value if value.starts_with("MHP") => Some((sim.player.health_max as f64, 3)),
-        value if value.starts_with("STR") => Some((sim.player.stats.strength, 3)),
-        value if value.starts_with("INT") => Some((sim.player.stats.intellect, 3)),
-        value if value.starts_with("AGI") => Some((sim.player.stats.agility, 3)),
-        value if value.starts_with("STA") => Some((sim.player.stats.stamina, 3)),
-        value if value.starts_with("RAP") => Some((unit_attack_power(&sim.player), 3)),
         value if value.starts_with("AP") || value.starts_with("ap") => {
             Some((unit_attack_power(&sim.player), 2))
         }
-        value if value.starts_with("SP") || is_lower_spell_power(value) => {
+        value if value.starts_with("SP") || is_name(value, "sp") => {
             let school = spell_power_school(&value[2..]);
             Some((best_spell_power(&sim.player, school.0), 2 + school.1))
         }
@@ -534,10 +533,29 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
     }
 }
 
-/// `$sp`, but not another name with this start.
-fn is_lower_spell_power(token: &str) -> bool {
+/// A value of the player whose name has three letters.
+fn three_letter_value(sim: &Reader, token: &str) -> Option<f64> {
+    let stats = &sim.player.stats;
+    match token {
+        value if value.starts_with("MHP") => Some(sim.player.health_max as f64),
+        value if value.starts_with("STR") => Some(stats.strength),
+        value if value.starts_with("INT") => Some(stats.intellect),
+        value if value.starts_with("AGI") => Some(stats.agility),
+        value if value.starts_with("STA") || is_name(value, "sta") => Some(stats.stamina),
+        // Gap: the other clients have no spirit of the player here.
+        #[cfg(feature = "client-wowforever")]
+        value if value.starts_with("SPI") => Some(stats.spirit),
+        value if value.starts_with("RAP") || is_name(value, "rap") => {
+            Some(unit_attack_power(&sim.player))
+        }
+        _ => None,
+    }
+}
+
+/// The name itself, such as `$sp`, but not another name with this start.
+fn is_name(token: &str, name: &str) -> bool {
     token
-        .strip_prefix("sp")
+        .strip_prefix(name)
         .is_some_and(|rest| !rest.starts_with(|letter: char| letter.is_ascii_alphanumeric()))
 }
 
@@ -638,8 +656,8 @@ enum NumberToken {
     RightParen,
 }
 
-/// A function of `${...}` that the texts use; the letters can be upper case (VERIFIED, clean room answer
-/// 366, d). The client also has `gte`, `lte`, `eq`, `basehp` and `basemp`.
+/// A function of `${...}`; the letters can be upper case (VERIFIED, clean room answer 366, d). `FUNCTIONS` in
+/// `tools/classic_db2.py` has the same list. The client also has `basehp` and `basemp`, which no text here uses.
 #[derive(Clone, Copy)]
 enum ExpressionFunction {
     Abs,
@@ -650,13 +668,16 @@ enum ExpressionFunction {
     Clamp,
     GreaterThan,
     LessThan,
+    GreaterOrEqual,
+    LessOrEqual,
+    Equal,
     Condition,
 }
 
 impl ExpressionFunction {
     /// The function whose name and `(` are the start of `text`, and the length of the name.
     fn at_start(text: &str) -> Option<(Self, usize)> {
-        const NAMES: [(&str, ExpressionFunction); 9] = [
+        const NAMES: [(&str, ExpressionFunction); 12] = [
             ("abs", ExpressionFunction::Abs),
             ("floor", ExpressionFunction::Floor),
             ("ceil", ExpressionFunction::Ceil),
@@ -665,6 +686,9 @@ impl ExpressionFunction {
             ("clamp", ExpressionFunction::Clamp),
             ("gt", ExpressionFunction::GreaterThan),
             ("lt", ExpressionFunction::LessThan),
+            ("gte", ExpressionFunction::GreaterOrEqual),
+            ("lte", ExpressionFunction::LessOrEqual),
+            ("eq", ExpressionFunction::Equal),
             ("cond", ExpressionFunction::Condition),
         ];
         let length = text.find(|letter: char| !letter.is_ascii_alphabetic())?;
@@ -687,6 +711,9 @@ impl ExpressionFunction {
             (Self::Clamp, [value, low, high]) => value.max(*low).min(*high),
             (Self::GreaterThan, [left, right]) => f32::from(u8::from(left > right)),
             (Self::LessThan, [left, right]) => f32::from(u8::from(left < right)),
+            (Self::GreaterOrEqual, [left, right]) => f32::from(u8::from(left >= right)),
+            (Self::LessOrEqual, [left, right]) => f32::from(u8::from(left <= right)),
+            (Self::Equal, [left, right]) => f32::from(u8::from((left - right).abs() < 0.0001)),
             (Self::Condition, [test, yes, no]) => {
                 if *test == 0.0 {
                     *no
@@ -1075,6 +1102,9 @@ mod tests {
             ("2*3^2", 18.0),
             ("lt(8,9)+LT(9,8)", 1.0),
             ("1+5/0+5%0", 1.0),
+            ("gte(2,2)+gte(1,2)", 1.0),
+            ("lte(2,2)+LTE(3,2)", 1.0),
+            ("eq(1,1.00005)+eq(1,1.001)", 1.0),
         ] {
             assert_eq!(
                 evaluate_number_expression(expression),

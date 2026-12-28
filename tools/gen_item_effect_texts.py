@@ -79,9 +79,12 @@ WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
 # `$mwb` and `$mws`: the damage and the delay of the item itself. The simulator does not have them.
 ITEM_TOKEN = re.compile(r"\$(?:[mor]w[bs]|[MOR]W[BS])(?![A-Za-z0-9])")
-# The attack power, the spell power, the agility, the stamina, the level or a value of a weapon in `${...}`; the
-# resolver has the value.
-POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|RAP|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|pl|PL|{WEAPON})(?![A-Za-z0-9])"
+# The attack power, the spell power, the attributes, the maximum health, the level or a value of a weapon in `${...}`;
+# the resolver has the value.
+POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|RAP|rap|AP|ap|SP(?:FR|FI|[HNSA])?|sp|AGI|STA|sta|STR|INT|SPI|MHP|pl|PL|{WEAPON})(?![A-Za-z0-9])"
+# The simulator has the spirit of the player on these clients only.
+SPIRIT = "$SPI"
+SPIRIT_CLIENTS = {"wowforever"}
 # A function in `${...}`, in a text of the client with a `$` and also in upper case.
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
 CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
@@ -490,6 +493,8 @@ class EffectText(SpellText):
         `${...}` is a whole number; from 1000 the fraction is cut."""
         body = CLIENT_FUNCTION.sub(lambda m: m[1].lower(), match[1])
         body = self.with_numbers(spell, body)
+        if SPIRIT in body and self.tables.client not in SPIRIT_CLIENTS:
+            self.doubts.add("spirit of the player")
         if LATER.search(body) or MARK in body:
             if not is_arithmetic(body):
                 self.doubts.add("${expression}")

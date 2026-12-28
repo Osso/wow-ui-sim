@@ -616,6 +616,7 @@
 618	mists	coefficient=11.36400032043 curve=Superior_0 level=item cast=1500,3000,20
 619	mists	coefficient=0.79500001669 curve=Superior_0 level=item
 620	mists	coefficient=3.66599988937 curve=SpellScaling.Unknown4 max=60 cast=1500,1500,20
+621	mists	coefficient=11.25 variance=0.05000000075 curve=SpellScaling.Warrior sp=1 schools=1
 622	mists	coefficient=2.31399989128 curve=Superior_0 level=item
 623	mists	coefficient=15.27799987793 variance=0.20000000298 curve=Superior_0 level=item
 624	mists	coefficient=4.66599988937 curve=SpellScaling.Unknown4 cast=4000,4000,20

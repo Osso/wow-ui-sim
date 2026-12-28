@@ -156,6 +156,7 @@
 159	level	low=173 high=195 per=1.60000002384 max=33 base=28 sp=0.150000006 ap=0.150000006 schools=2 defense=1
 160	level	low=250 high=282 per=2 max=41 base=36 sp=0.150000006 ap=0.150000006 schools=2 defense=1
 161	level	low=34 high=42 per=0.69999998808 max=24 base=18 sp=0.395999998 schools=4
+162	level	low=50 high=50 per=3 base=8
 163	level	low=60 high=60 per=0.30000001192 max=25 base=20 sp=0.286000013 schools=4
 164	level	low=172 high=194 per=1.5 max=37 base=32 sp=0.713999987 schools=8
 165	level	low=212 high=240 per=2 max=43 base=38 sp=0.713999987 schools=2
@@ -180,6 +181,9 @@
 184	level	low=13 high=17 sp=0.166999996 schools=4
 185	level	low=19 high=25 sp=0.166999996 schools=4
 186	level	low=26 high=34 sp=0.166999996 schools=4
+187	level	low=150 high=150 per=3 base=18
+188	level	low=220 high=220 per=3 base=28
+189	level	low=280 high=280 per=3 base=38
 190	level	low=99 high=121 sp=1 ap=0.310000002 schools=1 defense=2
 191	level	low=145 high=177 sp=1 ap=0.310000002 schools=1 defense=2
 192	level	low=15 high=15 per=0.5 max=11 base=1
@@ -384,6 +388,8 @@
 394	level	low=225 high=239 per=2 max=41 base=36 sp=0.386000007 schools=8
 395	level	low=359 high=381 per=2.59999990463 max=53 base=48 sp=0.386000007 schools=8
 396	level	low=517 high=545 per=3.09999990463 max=65 base=60 sp=0.386000007 schools=8
+397	level	low=390 high=390 per=3 base=48
+398	level	low=480 high=480 per=3 base=58
 399	level	low=154 high=154 sp=0.26699999 schools=8
 400	level	low=198 high=198 sp=0.26699999 schools=8
 401	level	low=33 high=45 sp=0.166999996 schools=4
@@ -640,6 +646,7 @@
 658	level	low=232 high=232 sp=0.26699999 schools=8
 659	level	low=287 high=287 sp=0.26699999 schools=8
 661	level	low=259 high=259 per=7.30000019073 max=70 base=66 sp=0.100000001 schools=16
+662	level	low=1315 high=1315 per=3 base=67
 663	level	low=56 high=74 sp=0.166999996 schools=4
 664	level	low=518 high=578 per=3.90000009537 max=66 base=61 sp=0.214000002 schools=4
 665	level	low=727 high=813 per=4.5 max=75 base=70 sp=0.214000002 schools=4
@@ -945,6 +952,9 @@
 971	level	low=188 high=188 ap=0.0359999985 defense=1
 972	level	low=231 high=231 ap=0.0359999985 defense=1
 973	level	low=135 high=165 sp=1 heal=1
+974	level	low=1400 high=1400 per=3 base=71
+975	level	low=1510 high=1510 per=3 base=75
+976	level	low=1620 high=1620 per=3 max=82 base=78
 977	level	low=68 high=92 sp=0.166999996 schools=4
 978	level	low=77 high=103 sp=0.166999996 schools=4
 979	level	low=90 high=120 sp=0.166999996 schools=4

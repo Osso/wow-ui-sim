@@ -66,6 +66,20 @@ fn each_spell_of_a_book_has_a_text_or_a_reason() {
     assert_eq!(missing, [0; 0]);
 }
 
+/// A smaller number is progress: write it here. `provenance.json` has the reasons.
+#[test]
+fn the_number_of_the_left_out_spells_does_not_grow() {
+    let expected = match generator_client() {
+        "retail" | "ptr" => 15,
+        "mists" => 5,
+        "wowforever" => 9,
+        "wrath" => 36,
+        _ => 29,
+    };
+    let left_out = left_out_spells();
+    assert_eq!(left_out.len(), expected, "{left_out:?}");
+}
+
 #[test]
 fn spells_of_other_classes_show_the_text_of_the_client() {
     let shown = |id| resolve_spell_description_or_empty(&SimState::default(), id);

@@ -62,12 +62,9 @@
   },
   "mists": {
     "book spells left out": {
-      "112048": "${expression}",
       "114192": "$R",
       "114203": "$R",
       "121411": "${expression}",
-      "1454": "${expression}",
-      "23922": "${expression}",
       "33076": "${expression}",
       "8024": "factor of an amount that depends on a level"
     },
@@ -99,12 +96,12 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7790,
+    "spells": 7793,
     "spells left out": {
       "$R": 3,
       "$d": 4,
       "$w": 1,
-      "${expression}": 71,
+      "${expression}": 68,
       "empty": 333,
       "factor of an amount that depends on a level": 1,
       "no spell row": 514
@@ -124,14 +121,12 @@
       "197835": "${expression}",
       "263642": "${expression}",
       "315341": "${expression}",
-      "48707": "${expression}",
       "51462": "${expression}",
       "52127": "value of the player",
-      "53595": "$s",
-      "53600": "${expression}"
+      "53595": "$s"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 10444,
+    "effects of raw texts": 10423,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -179,7 +174,7 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25754,
+    "spells": 25762,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -192,7 +187,7 @@
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 249,
+      "${expression}": 241,
       "amount without a scaling class": 3,
       "empty": 1982,
       "no spell row": 826,
@@ -216,14 +211,12 @@
       "197835": "${expression}",
       "263642": "${expression}",
       "315341": "${expression}",
-      "48707": "${expression}",
       "51462": "${expression}",
       "52127": "value of the player",
-      "53595": "$s",
-      "53600": "${expression}"
+      "53595": "$s"
     },
     "build": "12.1.5.70575",
-    "effects of raw texts": 10447,
+    "effects of raw texts": 10426,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -271,7 +264,7 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25537,
+    "spells": 25545,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -284,7 +277,7 @@
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 249,
+      "${expression}": 241,
       "amount without a scaling class": 3,
       "empty": 1982,
       "no spell row": 819,
@@ -298,17 +291,6 @@
     "book spells left out": {
       "1075": "$w",
       "10953": "$v",
-      "11687": "${expression}",
-      "11688": "${expression}",
-      "11689": "${expression}",
-      "1277324": "${expression}",
-      "1277325": "${expression}",
-      "1277326": "${expression}",
-      "1277327": "${expression}",
-      "1277328": "${expression}",
-      "1454": "${expression}",
-      "1455": "${expression}",
-      "1456": "${expression}",
       "453": "$v",
       "467": "$w",
       "782": "$w",
@@ -347,12 +329,11 @@
       "TraitDefinitionEffectPoints": "4f4822d6bdc074f51429326a81403fd62b078fa90f8a7a6b969cadd26ee2b768"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5361,
+    "spells": 5372,
     "spells left out": {
       "$e": 22,
       "$v": 4,
       "$w": 6,
-      "${expression}": 11,
       "empty": 329,
       "no spell row": 394,
       "value of the player": 7
@@ -361,21 +342,15 @@
   },
   "wrath": {
     "book spells left out": {
-      "10427": "${expression}",
-      "10428": "${expression}",
       "11572": "damage or delay of a weapon",
       "11573": "damage or delay of a weapon",
       "11574": "damage or delay of a weapon",
-      "11687": "${expression}",
-      "11688": "${expression}",
-      "11689": "${expression}",
-      "14281": "${expression}",
-      "14282": "${expression}",
-      "14283": "${expression}",
-      "14284": "${expression}",
-      "1454": "${expression}",
-      "1455": "${expression}",
-      "1456": "${expression}",
+      "11687": "spirit of the player",
+      "11688": "spirit of the player",
+      "11689": "spirit of the player",
+      "1454": "spirit of the player",
+      "1455": "spirit of the player",
+      "1456": "spirit of the player",
       "16339": "factor of an amount that depends on a level",
       "16341": "factor of an amount that depends on a level",
       "16342": "factor of an amount that depends on a level",
@@ -383,11 +358,9 @@
       "21169": "empty",
       "25208": "damage or delay of a weapon",
       "25489": "factor of an amount that depends on a level",
-      "25525": "${expression}",
       "26679": "damage or delay of a weapon",
-      "27222": "${expression}",
+      "27222": "spirit of the player",
       "29722": "factor of an amount that depends on a level",
-      "3044": "${expression}",
       "32231": "factor of an amount that depends on a level",
       "46845": "damage or delay of a weapon",
       "47465": "damage or delay of a weapon",
@@ -395,16 +368,9 @@
       "47838": "factor of an amount that depends on a level",
       "48673": "damage or delay of a weapon",
       "48674": "damage or delay of a weapon",
-      "5730": "${expression}",
-      "57946": "${expression}",
-      "58580": "${expression}",
-      "58581": "${expression}",
-      "58582": "${expression}",
+      "57946": "spirit of the player",
       "58785": "factor of an amount that depends on a level",
       "58790": "factor of an amount that depends on a level",
-      "6390": "${expression}",
-      "6391": "${expression}",
-      "6392": "${expression}",
       "6546": "damage or delay of a weapon",
       "6547": "damage or delay of a weapon",
       "6548": "damage or delay of a weapon",
@@ -433,14 +399,14 @@
       "SpellXDescriptionVariables": "c3e1a016b25bd0f72637f6f0156c84cadaa96bb373028e1afcf7a29eba5e53f5"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7607,
+    "spells": 7622,
     "spells left out": {
       "$R": 1,
-      "${expression}": 23,
       "damage or delay of a weapon": 14,
       "empty": 194,
       "factor of an amount that depends on a level": 13,
-      "no spell row": 380
+      "no spell row": 380,
+      "spirit of the player": 8
     }
   }
 }

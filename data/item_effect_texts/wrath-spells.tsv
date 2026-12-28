@@ -382,6 +382,7 @@ After the completion of this effect, those affected will become Sated and unable
 3029		Claw the enemy, causing $#129s additional damage.  Awards 1 combo point.
 3034		Stings the target, draining 4% mana over 8 sec (up to a maximum of 8% of the caster's maximum mana), and energizing the Hunter equal to 300% of the amount drained.  Only one Sting per Hunter can be active on any one target.
 3043		Stings the target, reducing chance to hit with melee and ranged attacks by 3% for 20 sec.  Only one Sting per Hunter can be active on any one target.
+3044		An instant shot that causes ${$rap*0.15+15.0} Arcane damage.
 3045		Increases ranged attack speed by 40% for 15 sec.
 3111		Heals your pet for 250 health over 15 sec.
 3112		Increase the damage of a blunt weapon by 2 for 1 hour. Cannot be applied to items higher than level 165.
@@ -569,6 +570,8 @@ Conjured items disappear if logged out for more than 15 minutes.
 5707		Restores 10 health every 5 sec.
 5720		Instantly restores 500 life.
 5723		Instantly restores 800 life.
+5730		Summons a Stoneclaw Totem with ${$#162m+floor($sta*0.05)}
+ health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec. Stoneclaw totem also protects all your totems, causing them to absorb 21 damage.
 5740		Calls down a fiery rain to burn enemies in the area of effect for ${$#163m*4} Fire damage over 8 sec.
 5761		Coats a weapon with poison that lasts for 1 hour.
 Each strike has a 50% chance of poisoning the enemy, increasing their casting time by 30% for 10 sec.
@@ -632,6 +635,10 @@ Conjured items disappear if logged out for more than 15 minutes.
 6366		While applied to target weapon it increases damage dealt by direct spells by 1% and spell critical strike rating by 7.  Lasts for 1 hour.
 6375		Summons a Healing Stream Totem with 5 health at the feet of the caster for 5 min that heals group members within 30 yards for 8 every 2 seconds.
 6377		Summons a Healing Stream Totem with 5 health at the feet of the caster for 5 min that heals group members within 30 yards for 10 every 2 seconds.
+6390		Summons a Stoneclaw Totem with ${$#187m+floor($sta*0.05)} health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec. Stoneclaw totem also protects all your totems, causing them to absorb 58 damage.
+6391		Summons a Stoneclaw Totem with ${$#188m+floor($sta*0.05)} health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec. Stoneclaw totem also protects all your totems, causing them to absorb 108 damage.
+6392		Summons a Stoneclaw Totem with ${$#189m+floor($sta*0.05)}
+health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec. Stoneclaw totem also protects all your totems, causing them to absorb 170 damage.
 6405		Transforms you into a Furbolg for 3 min.
 6410		Heals 294 damage over 21 sec, assuming you don't bite down on a poison sac.
 6476		Permanently enchant a cloak to give 10 Shadow Resistance.
@@ -1297,6 +1304,10 @@ Conjured items disappear if logged out for more than 15 minutes.
 10412		Instantly shocks the target with concussive force, causing $#394s Nature damage and reducing melee attack speed by 10% for 8 sec.
 10413		Instantly shocks the target with concussive force, causing $#395s Nature damage and reducing melee attack speed by 10% for 8 sec.
 10414		Instantly shocks the target with concussive force, causing $#396s Nature damage and reducing melee attack speed by 10% for 8 sec.
+10427		Summons a Stoneclaw Totem with ${$#397m+floor($sta*0.05)}
+health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec. Stoneclaw totem also protects all your totems, causing them to absorb 244 damage.
+10428		Summons a Stoneclaw Totem with ${$#398m+floor($sta*0.05)}
+health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec. Stoneclaw totem also protects all your totems, causing them to absorb 330 damage.
 10431		The caster is surrounded by 3 balls of lightning.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#399s Nature damage.  This expends one lightning ball.  Only one ball will fire every few seconds.  Lasts 10 min.  Only one Elemental Shield can be active on the Shaman at any one time.
 10432		The caster is surrounded by 3 balls of lightning.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#400s Nature damage.  This expends one lightning ball.  Only one ball will fire every few seconds.  Lasts 10 min.  Only one Elemental Shield can be active on the Shaman at any one time.
 10437		Summons a Searing Totem with 5 health at your feet for 50 sec that repeatedly attacks an enemy within 20 yards for $#401s Fire damage.
@@ -1820,6 +1831,10 @@ Each strike has a chance of poisoning the enemy, causing ${$#504m+0.04*$AP} Natu
 14269		Attack the enemy for ${$AP*0.2+$#509m} damage.
 14270		Attack the enemy for ${$AP*0.2+$#510m} damage.
 14271		Attack the enemy for ${$AP*0.2+$#326m} damage.
+14281		An instant shot that causes ${$rap*0.15+23.0} Arcane damage.
+14282		An instant shot that causes ${$rap*0.15+36.0} Arcane damage.
+14283		An instant shot that causes ${$rap*0.15+65.0} Arcane damage.
+14284		An instant shot that causes ${$rap*0.15+91.0} Arcane damage.
 14285		An instant shot that causes ${$RAP*0.15+125.0} Arcane damage.
 14286		An instant shot that causes ${$RAP*0.15+158.0} Arcane damage.
 14287		An instant shot that causes ${$RAP*0.15+200.0} Arcane damage.
@@ -3303,6 +3318,8 @@ Each strike has a 30% chance of poisoning the enemy for ${$#636m*4+0.12*$AP} Nat
 25505		Imbue the Shaman's weapon with wind.  Each hit has a 20% chance of dealing additional damage equal to two extra attacks with 445 extra attack power.  Lasts 30 minutes.
 25508		Summons a Stoneskin Totem with 5 health at the feet of the caster.  The totem protects party and raid members within 30 yards, increasing armor by 750.  Lasts 5 min.
 25509		Summons a Stoneskin Totem with 5 health at the feet of the caster.  The totem protects party and raid members within 30 yards, increasing armor by 860.  Lasts 5 min.
+25525		Summons a Stoneclaw Totem with ${$#662m+floor($sta*0.05)}
+health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec. Stoneclaw totem also protects all your totems, causing them to absorb 460 damage.
 25528		Summons a Strength of Earth Totem with 5 health at the feet of the caster.  The totem increases the strength and agility of all party and raid members within 30 yards by 86.  Lasts 5 min.
 25533		Summons a Searing Totem with 5 health at your feet for 1 min that repeatedly attacks an enemy within 20 yards for $#663s Fire damage.
 25546		Causes the shaman's active Fire totem to emit a wave of flames, inflicting $#664s Fire damage to enemies within 10 yards of the totem.
@@ -7151,6 +7168,11 @@ Enchanting the item causes it to become soulbound.
 58502		Haunted Herring makes you scared.
 58503		Restores ${22500} health and 0 mana over 30 sec.  If you spend at least 10 seconds eating you will become well fed and appear human for 1 |4hour:hrs; or until you are in combat.
 58515		Lays a Watcher's Corpse on the Ahn'kahet Brazier.
+58580		Summons a Stoneclaw Totem with ${$#974m+floor($sta*0.05)}
+ health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec.  Stoneclaw totem also protects all your totems, causing them to absorb 875 damage.
+58581		Summons a Stoneclaw Totem with ${$#975m+floor($sta*0.05)} health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec. Stoneclaw totem also protects all your totems, causing them to absorb 990 damage.
+58582		Summons a Stoneclaw Totem with ${$#976m+floor($sta*0.05)}
+health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec. Stoneclaw totem also protects all your totems, causing them to absorb ${1085} damage.
 58614		Increases the chance for your Dark Command ability to work successfully by 8%.
 58641		Burn a Festering Corpse at the Fleshwerks.
 58643		Summons a Strength of Earth Totem with 5 health at the feet of the caster.  The totem increases the strength and agility of all party and raid members within 30 yards by 155.  Lasts 5 min.

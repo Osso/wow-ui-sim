@@ -131,8 +131,8 @@ OPERATORS = {
     ast.Mod: lambda left, right: math.fmod(left, right) if right else 0,
     ast.Pow: operator.pow,
 }
-# The functions of `${...}` that the texts use. VERIFIED (clean room answer 366, d): the client also has `gte`, `lte`,
-# `eq`, `basehp` and `basemp`.
+# The functions of `${...}`; `ExpressionFunction` of the resolver has the same list. VERIFIED (clean room answer 366, d):
+# the client also has `basehp` and `basemp`, which no text here uses.
 FUNCTIONS = {
     "abs": abs,
     "floor": math.floor,
@@ -142,6 +142,9 @@ FUNCTIONS = {
     "clamp": lambda value, low, high: min(max(value, low), high),
     "gt": lambda left, right: int(left > right),
     "lt": lambda left, right: int(left < right),
+    "gte": lambda left, right: int(left >= right),
+    "lte": lambda left, right: int(left <= right),
+    "eq": lambda left, right: int(abs(left - right) < 0.0001),
     "cond": lambda test, yes, no: yes if test else no,
 }
 

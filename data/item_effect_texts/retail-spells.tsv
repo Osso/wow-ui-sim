@@ -435,6 +435,9 @@ Has a 30% chance to grant Opportunity.][]
 11405		Increases your Strength by $#153s for 1 |4hour:hrs;.  Battle Elixir.
 11406		Increases attack power by $#160s against demons.  Lasts 1 |4hour:hrs;.   Battle Elixir.
 11407		Shows the location of all nearby demons on the minimap for 1 |4hour:hrs;.
+11426		Shields you with ice, absorbing ${(35.0/100*$MHP*(1+$@versadmg))} damage$#?s235297[ and increasing your armor by 0%][] for 1 min.
+
+Melee attacks against you reduce the attacker's movement speed by 50%.
 11435		Use at the Jintha'Alor Altar to create the Mallet of Zul'Farrak.
 11474		Increases shadow spell power by $#161s for 1 |4hour:hrs;.  Battle Elixir.
 11513		Captures radioactive fallout.
@@ -2518,6 +2521,7 @@ Castable while stunned, feared, or silenced.
 48625		Mines strange ore from special mineral nodes inside Wintergarde Mine.
 48650		Play fetch with most Companion Pets.
 48679		Target an Onslaught raven priest and flash the mirror before them to steal their image.
+48707		Surrounds you in an Anti-Magic Shell for 5 sec, absorbing up to ${($MHP*30.0/100*(1+$@versadmg)*$#?s205727[(1.4)][(1.0)]*$#?s391571[(1.15)][(1.0)])} magic damage and preventing application of harmful magical effects.$#?s207188[][ Damage absorbed generates Runic Power.]
 48711		Places a Destructive Ward at the end of the path leading out of the Obsidian Dragonshrine.
 48712		Focus your will upon the target in order to get them to denounce their affiliation with the Scarlet Onslaught before they die.
 48719		Allows the Imbiber to breathe water for 10 min.
@@ -2759,6 +2763,12 @@ Restores 1 combo point every 0.50 sec. Each combo point spent above $#?s193531&s
 53392		Mix the Wolvar Berries with Thunderbrew's Hard Ale to make the Frenzyheart's secret drink.
 53416		Energize at the exposed Lifeblood Crystal.
 53440		Bust out a face melter.
+53600	h	Slams enemies in front of you with your shield, causing $#953s Holy damage, and increasing your Armor by $#?c1[${160.0*$INT/100}][${160.0*$STR/100}] for 4.5 sec.$#?a386568[
+
+When Shield of the Righteous expires, gain 10% block chance and deal $#952s Holy damage to all attackers for 4 sec.][]$#?a280373[
+
+Armor granted by Shield of the Righteous is increased by up to 60%, based on your missing health.][]
+
 53670		Restores $#954s health.  The potion will refill itself every 2 min.
 53746		Increases attack power by $#590s for 1 |4hour:hrs;.  Battle Elixir.
 53747		Increases Versatility by $#955s for 1 |4hour:hrs;.  Battle Elixir.
@@ -4971,6 +4981,9 @@ Can only be used in Sunsong Ranch.
 116765		Your melee and ranged attacks have a chance to grant $#1486s haste for 20 sec.
 116766		Your melee attacks have a chance to grant $#1486s parry for 20 sec.
 116767		Your melee and ranged attacks have a chance to grant $#1486s haste for 20 sec.
+116849		Encases the target in a cocoon of Chi energy for 12 sec, absorbing ${($MHP*48.0/100*(1+$@versadmg))} damage and increasing all healing over time received by 50%.$#?a388548[
+
+Applies Renewing Mist and Enveloping Mist to the target.][]
 117053		Increases swim speed by 150% for 15 sec.
 117164		Eat me.
 117472		Use to heal Sage Liao's wounds.
@@ -7555,6 +7568,7 @@ The stone is consumed on use.
 The effect's duration is quadrupled for blacksmiths.
 183149		Unlocks Smoldering Forge.
 183359		Combine all 8 pieces of leystone armor into a set.
+183416		While you are above 85% health, 5% of all damage taken by allies within 20 yds is redirected to you, up to a maximum of ${(5.0*$MHP/100)} every 5 sec.
 183546		Combine 10 Musk Glands and spread their scent in the air to lure the Direwing Alpha!
 183614		Read me.
 183617		Grants the caster a 25% increase in stats and a 25% damage increase for 2 min.
@@ -10118,6 +10132,12 @@ This ship lasts for 7 days and can be used to move rapidly along the water's sur
 235273		Evocation gains 1 additional charge.
 235292		Heal Fshoo for $#2083o over 10 sec. Channelled.
 235300		Each time you dodge or an enemy misses you, the remaining cooldown on your Brews is reduced by 1.0 sec.
+235313		Shields you in flame, absorbing ${(30.0/100*$MHP*(1+$@versadmg))} damage$#?s194315[ and reducing Physical damage taken by 0%][] for 1 min.
+
+Melee attacks against you cause the attacker to take $#2084s Fire damage.
+235450		Shields you with an arcane force, absorbing ${(30.0/100*$MHP*(1+$@versadmg))} damage and reducing magic damage taken by 15% for 1 min.
+
+The duration of harmful Magic effects against you is reduced by 25%.
 235524		Your Fiery Brand now heals you for 100% of the damage done and each enemy hit by your Sigil of Flame increases the instant damage of your next Fiery Brand by 15%, stacking up to 15 times.
 235556		Death Strike and Death Coil deal 10% increased damage and reduce the remaining cooldown of $#?s152280[Defile][Death and Decay] by 2.0 sec.
 235558		Blood Boil increases the damage and healing done by your next Death Strike by 20%. Stacks up to 5 times.
@@ -15755,6 +15775,11 @@ During this time, if you cast Vivify on yourself, its healing is increased by 70
 343579		Collect water from a pristine source in Ardenweald's Distant Grotto.
 343632		Transform into a Mawseeker while in the Jailer's Tower, increasing your movement speed by 100%.
 343635		Transform into a Shade Hound while in the Jailer's Tower, increasing your movement speed by 100%.
+343655		When activated, Yu'lon and Chi-Ji apply Chi Cocoons to 5 targets within 40 yds, absorbing ${($MHP*24.0/100*(1+$@versadmg))} damage for 10 sec.
+
+Chi-Ji grants 4 stacks of Teachings of the Monastery when invoked.
+
+Yu'lon reduces the cast speed of Enveloping Mist by 30%.
 343656		Drop the Rejuvenating Sprig on the ground providing ${$#3220s*18.0/3.0} healing and restoring ${$#3221s*18.0/3.0} mana over 18 sec as long as you stay within 10 yds.
 343690		Your damage is increased by ${$#1206m}.1% for each of Vampiric Touch, Shadow Word: Pain, and Shadow Word: Madness on the target. During Voidform, all targets receive the maximum effect.
 343700		Add the Storming affix to a Mythic Keystone.
@@ -22223,7 +22248,7 @@ Knock back is more effective against enemy players.
 Lasts for 10 min.
 Only useable in Khaz Algar.
 451017		Casting $#?a137023[Purifying Brew][Enveloping Mist] stores ${$#?a137023[(($AP*300.0/100)*(1+$@versadmg))][(($SP*300.0/100)*(1+$@versadmg))]} additional vitality.
-451029		Fortifying Brew grants 20% Stagger.
+451029		$#?a137023[Fortifying Brew applies a Chi Cocoon, absorbing ${($MHP*12.0/100*(1+$@versadmg))} damage][Fortifying Brew grants 20% Stagger].
 451036		$#?a137023[Purifying Brew removes 10% additional Stagger and causes you to absorb up to ${(($AP*100.0/100)*(1+$@versadmg))} incoming Stagger][When cast on yourself, your single-target healing spells heal for 10% more and restore an additional $#4083o health over 6 sec].
 451055		Your damaging spells and abilities have a chance to send an orb of volatile black blood drifting to your target, exploding for ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4084s} Shadow damage split between all nearby enemies on impact. Intercepting the orb allows you to siphon its power, instead increasing your Mastery by $#4085s for 15 sec.
 451234		When Entropic Rift ends, a Voidwraith is summoned from the collapsed rift for 5 sec.
