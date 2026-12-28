@@ -148,19 +148,26 @@ fn test_patch_12_0_0_account_state_enum_values() {
     assert_enum_family(&env, "AccountStateLoadedFlags", ACCOUNT_STATE_LOADED_FLAGS);
     assert_enum_family(&env, "CreateAllAccountData", CREATE_ALL_ACCOUNT_DATA);
 
+    let flag_count = if cfg!(feature = "retail-12-1-5") {
+        "'0x0000000000000030'"
+    } else {
+        "48"
+    };
+    env.exec(&format!("EXPECTED_FLAG_COUNT = {flag_count}"))
+        .unwrap();
     let metadata_result: String = env
         .eval(
             r#"
                 local expected = {
-                    AccountStateLoadedFlagsMeta = 48,
-                    CreateAllAccountDataMeta = 48,
+                    AccountStateLoadedFlagsMeta = EXPECTED_FLAG_COUNT,
+                    CreateAllAccountDataMeta = EXPECTED_FLAG_COUNT,
                 }
                 for namespace_name, value in pairs(expected) do
                     local namespace = Enum[namespace_name]
                     if type(namespace) ~= "table" then
                         return namespace_name .. ":namespace=" .. type(namespace)
                     end
-                    if type(namespace.NumValues) ~= "number" then
+                    if type(namespace.NumValues) ~= type(value) then
                         return namespace_name .. ".NumValues:type=" .. type(namespace.NumValues)
                     end
                     if namespace.NumValues ~= value then

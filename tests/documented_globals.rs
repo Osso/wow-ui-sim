@@ -76,6 +76,41 @@ fn documentation_does_not_replace_a_captured_constant() {
 }
 
 #[test]
-fn enums_without_documentation_stay() {
-    check_both_environments("assert(type(Enum.AccountStateLoadedFlags) == 'table')");
+fn the_capture_gives_the_constants_that_the_documentation_cannot_express() {
+    check_both_environments(
+        r#"
+        local weapons = Constants.ITEM_WEAPON_SUBCLASSConstants
+        assert(weapons.ITEM_WEAPON_SUBCLASS_MASK == 2097151)
+        assert(weapons.ITEM_WEAPON_SUBCLASS_IS2HWEAPON_MASK == 1049954)
+        assert(Constants.HousingConsts.NeighborhoodNameMinCharacters == 3)
+        assert(Constants.HousingConsts.NeighborhoodNameMaxCharacters == 50)
+        assert(Constants.InventoryConstants.NumAccountBankSlots == 9)
+        "#,
+    );
+}
+
+#[test]
+fn enums_without_documentation_follow_the_capture() {
+    check_both_environments(
+        r#"
+        assert(Enum.HousingDecorModelType.M3 == 3)
+        assert(Enum.HousingDecorModelTypeMeta.NumValues == 4)
+        assert(Enum.ItemModification.RedirectedBaseStats == 64)
+        assert(Enum.ItemCreationContext.BonusRoll_5 == 191)
+        "#,
+    );
+}
+
+#[test]
+fn metadata_of_a_64_bit_flag_enum_is_text() {
+    check_both_environments(
+        r#"
+        for _, name in ipairs({ "AccountStateLoadedFlags", "CreateAllAccountData" }) do
+            local meta = Enum[name .. "Meta"]
+            assert(meta.MinValue == "0x0000000000000000", name .. " minimum")
+            assert(meta.MaxValue == "0x0000400000000000", name .. " maximum")
+            assert(meta.NumValues == "0x0000000000000030", name .. " count")
+        end
+        "#,
+    );
 }
