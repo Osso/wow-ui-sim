@@ -1,12 +1,12 @@
 # Texture atlas application result
 
-The `Texture:SetAtlas` boolean application result supports unchanged cached Blizzard TextureKit consumers. The boolean is a **simulator compatibility policy**. The explicit `nil` branch has separate native evidence. Source: [atlas methods](../../src/lua_api/frame/methods/widgets/texture/atlas.rs); [rendering architecture](../texture-atlas-system.md).
+`Texture:SetAtlas` returns `true` or no value. VERIFIED for Retail, PTR, Forever and Mists (clean-room answer 453, part B); Era, Anniversary and Wrath: ASSUMPTION. Source: [atlas methods](../../src/lua_api/frame/methods/widgets/texture/atlas.rs); [rendering architecture](../texture-atlas-system.md).
 
 ## What it must do
 
 - [x] A successfully resolved and applied atlas returns exactly one boolean `true`.
 - [x] Like SetTexture, SetAtlas authenticates genuine secret-wrapper inputs before type validation, permits an untainted caller to decode them, and preserves secret-origin read restrictions until a public replacement. Retail 70448 original UnitFrameUtil arena-spec display exercises this path.
-- [x] An omitted argument raises a usage error. An accepted non-nil input that does not apply an atlas returns one `false`. Numeric misses preserve the previous atlas. An unknown nonblank name changes nothing (VERIFIED Mists and Retail, INFERRED other clients): atlas name, texture and UV data stay. A blank string clears the atlas.
+- [x] An omitted argument raises a usage error. An accepted input that does not apply an atlas returns no value. Numeric misses preserve the previous atlas. An unknown nonblank name changes nothing (VERIFIED Mists and Retail, INFERRED other clients): atlas name, texture and UV data stay. A blank string clears the atlas.
 - [x] **VERIFIED (clean-room 2026-12-20 item 22, Retail 70688 and Wowforever 70707):** An explicit `nil` on a valid texture with a permitted call clears the atlas and returns zero Lua values. This is separate from the argument error for invalid non-nil input.
 - [x] Real cached CaptureBar TextureKit consumers keep available neutral glow/spark textures visible, then consume updates, hidden/restored records, removal and unregister without vendor changes.
 - [ ] Like `SetTexture`, `SetAtlas` marks a redraw only when a stored value changes: atlas, texture, texture coordinates, tiling, wrap modes, slices, size with `useAtlasSize`, secret state, or the parent button's slot. The same atlas with `useAtlasSize` after `SetSize`, or with `resetTexCoords` after `SetTexCoord`, resets them and redraws; a rotating status bar keeps its rotation (**INFERRED** simulator policy; native redraw behaviour is not observable).

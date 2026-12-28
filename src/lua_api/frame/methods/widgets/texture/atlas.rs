@@ -27,14 +27,15 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
         _ => return set_atlas_usage_error(),
     };
     let Some(atlas_name) = atlas_name else {
-        return push_atlas_application_result(state, false);
+        return Ok(0);
     };
     let request = read_atlas_request(state, atlas_name, secret);
-    let applied = apply_atlas_name(state, id, request)?;
-    if input == Val::Nil {
+    // `true`, or no value when no atlas was applied (clean-room answer 453, part B).
+    if !apply_atlas_name(state, id, request)? {
         return Ok(0);
     }
-    push_atlas_application_result(state, applied)
+    state.push(Val::Bool(true));
+    Ok(1)
 }
 
 struct AtlasRequest {
@@ -183,14 +184,6 @@ fn replace_name(current: &mut Option<String>, new: Option<&str>) -> bool {
 fn clear_texture_source(frame: &mut crate::widget::Frame) {
     frame.texture_source_dimensions = None;
     frame.atlas_tex_coords = None;
-}
-
-fn push_atlas_application_result(state: &mut LuaState, applied: bool) -> LuaResult<u32> {
-    // Simulator compatibility policy for cached TextureKit visibility consumers.
-    // Generated docs/Wowless omit returns; native parity is not established.
-    // See docs/specs/texture-atlas-application-result.md.
-    state.push(Val::Bool(applied));
-    Ok(1)
 }
 
 fn set_atlas_usage_error() -> LuaResult<u32> {
@@ -584,7 +577,7 @@ fn load_texture_dimensions_from_source(
     dimensions
 }
 
-fn texture_source_resolves(
+pub(super) fn texture_source_resolves(
     path: Option<&str>,
     file_data_id: Option<i64>,
     sim: &crate::lua_api::state::SimState,
@@ -602,14 +595,13 @@ fn texture_source_resolves(
     let Some(path) = path.or(fdid_path.as_deref()) else {
         return false;
     };
-    if crate::limited_listfile::lookup_texture_path(path).is_some() {
+    let path = crate::texture::normalize_wow_path(path);
+    if crate::limited_listfile::lookup_texture_path(&path).is_some() {
         return true;
     }
     let texture_manager = sim.texture_manager();
     let textures = texture_manager.borrow();
-    textures
-        .resolve_path(&crate::texture::normalize_wow_path(path))
-        .is_some()
+    textures.resolve_path(&path).is_some()
 }
 
 fn texture_assignment_changed(

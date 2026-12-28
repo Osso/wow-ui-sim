@@ -8,9 +8,10 @@ fn test_set_atlas_reports_application_success_to_texture_kit_consumers() {
         local texture = CreateFrame('Frame'):CreateTexture()
         local atlas = 'worldstate-capturebar-neutralglow-bastionarmor'
         assert(C_Texture.GetAtlasInfo(atlas), 'real capture-bar atlas prerequisite')
-        local function expectResult(expected, ...)
-            assert(select('#', ...) == 1, 'expected exactly one application result')
-            assert((...) == expected, 'unexpected atlas application result')
+        -- Clean-room answer 453, part B: true, or no value.
+        local function expectResult(applied, ...)
+            assert(select('#', ...) == (applied and 1 or 0), 'unexpected number of results')
+            assert(not applied or (...) == true, 'unexpected atlas application result')
         end
         expectResult(true, texture:SetAtlas(atlas, true))
         assert(texture:GetAtlas() == atlas, 'known atlas remains applied')
