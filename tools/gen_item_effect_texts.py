@@ -27,12 +27,14 @@ from pathlib import Path
 
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows
 from gen_item_use import CLIENTS, effect_build
-from raw_spell_texts import client_names, raw_texts, replaced_texts, spells_of_trait_texts, unread_texts
+from raw_spell_texts import (
+    client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts, unread_texts
+)
 from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
 from spell_durations import has, single
-from talent_points import CLIENTS as TALENT_CLIENTS, changes, point_rows
+from talent_points import CLIENTS as TALENT_CLIENTS, changeable_effects, changes, point_rows
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
@@ -66,7 +68,10 @@ AURA_AMOUNT = re.compile(r"\$(\d*)w(?=\d|\b)")
 # A token of another spell, `$12s1` or `$/10;12s1`.
 OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
 # An amount that depends on the player or on the item: see spell_amounts.py.
-LEVEL_AMOUNT = r"\$#\d+[smoSMO]"
+# An amount that the rank of a talent changes, `$#=378285s2;`. The written text has the token `$378285s2`.
+TALENT_AMOUNT = r"\$#=(\d+[smoSMO]\d+);"
+TALENT_TOKEN = re.compile(r"\$\d+[smoSMO]\d+")
+LEVEL_AMOUNT = rf"(?:\$#\d+[smoSMO]|{TALENT_AMOUNT.replace('(', '(?:')})"
 # The damage or the delay of a weapon: `weapon_values.rs` has the value.
 WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
@@ -135,6 +140,10 @@ class EffectText(SpellText):
         self.default_period = DEFAULT_PERIODS[tables.client in MODERN_CLIENTS]
         self.shows_average = tables.client in AVERAGE_CLIENTS
         self.level_amounts = SpellAmounts(self, tables, is_exact)
+        # The effects `(spell, place)` with an amount that the rank of a talent changes.
+        self.changeable = frozenset()
+        # The spells whose texts stay outside the texts that contain them.
+        self.outside = set()
         self.has_conditions = True
         self.counts["i"] = (own_rows(tables, "SpellTargetRestrictions"), "MaxTargets", 0)
         self.variables = Variables(tables)
@@ -249,6 +258,8 @@ class EffectText(SpellText):
             return super().token(spell, match, numeric)
         source = int(other or spell)
         place = self.amount_place(source, index)
+        if (source, place) in self.changeable and self.amount(source, code, place) is not None:
+            return self.talent_amount(source, code, place, factor)
         if number := self.level_amount(source, code, place):
             if factor:
                 # No client has such a text, so the simulator has no mark for it.
@@ -262,6 +273,13 @@ class EffectText(SpellText):
         if numeric:
             return str((low + high) / 2)
         return grouped(self.amount_text(code, low, high))
+
+    def talent_amount(self, spell, code, place, factor):
+        if factor:
+            # No client has such a text.
+            self.doubts.add("factor of an amount of a talent")
+        self.level_amount(spell, code, place)
+        return f"$#={spell}{code}{place + 1};"
 
     def has_no_end(self, spell):
         """A duration of -1, of 0 or none."""
@@ -388,7 +406,12 @@ class EffectText(SpellText):
             text = self.resolve(spell, AURA_AMOUNT.sub(r"$\1s", self.spells[spell]["AuraDescription_lang"]))
         else:
             text = self.description(spell)
-        return f"$@spell{'aura' if is_aura else 'desc'}{spell}" if FAILED.search(text) else text
+        if re.search(TALENT_AMOUNT, text):
+            # The amounts depend on the spell of the text (VERIFIED, answer 440, c), which the resolver knows.
+            self.outside.add(spell)
+        elif not FAILED.search(text):
+            return text
+        return f"$@spell{'aura' if is_aura else 'desc'}{spell}"
 
     def description(self, spell):
         """VERIFIED (answer 378, c): the breaks and the spaces of the text stay, also at its ends."""
@@ -494,7 +517,9 @@ class EffectText(SpellText):
             return "", raw_part(raw)
         if self.doubts:
             return "", min(self.doubts)
-        return text, "" if text.strip() else "empty"
+        if re.search(rf"{TALENT_AMOUNT}\d", text):
+            return "", "digit behind an amount of a talent"
+        return re.sub(TALENT_AMOUNT, r"$\1", text), "" if text.strip() else "empty"
 
 
 def printed_number(value):
@@ -609,11 +634,11 @@ def learn_rows(tables, taught):
             yield item, "c" if spell in creators else "", text
 
 
-def write_talent_points(tables):
+def write_talent_points(tables, found):
     """The count for provenance.json; empty for a client without ranks of talents."""
     if tables.client not in TALENT_CLIENTS:
         return {}
-    rows = list(point_rows(changes(tables)))
+    rows = list(point_rows(found))
     (OUTPUT / f"{tables.client}-talent-points.tsv").write_text("".join(rows))
     return {"talent points": len(rows)}
 
@@ -631,16 +656,23 @@ def write_client(client, cache):
     text = EffectText(tables)
     replaced = set(replaced_texts(tables))
     spells.update(replaced, text.failing_spells(), unread_texts(), spells_of_trait_texts(tables))
+    found = changes(tables) if client in TALENT_CLIENTS else {}
+    text.changeable = changeable_effects(tables, found)
     texts = list(spell_rows(text, spells, replaced, left_out))
+    while added := text.outside - spells - shared_spells():
+        spells |= added
+        texts += spell_rows(text, added, replaced, left_out)
+    texts.sort()
     learned = list(learn_rows(tables, taught))
     write_rows(OUTPUT / f"{client}-spells.tsv", texts)
     write_rows(OUTPUT / f"{client}-learn.tsv", learned)
     # With a weapon in the slot such a spell has its raw text.
     generated = {spell for spell, _, shown in texts if not WEAPON_TOKEN.search(shown)}
     raw = list(raw_texts(tables, generated))
+    raw += [(spell, " ".join(TALENT_TOKEN.findall(shown))) for spell, _, shown in texts]
     text.keep_raw_amounts(raw)
     text.level_amounts.write(OUTPUT, [row[2] for row in texts])
-    talent_points = write_talent_points(tables)
+    talent_points = write_talent_points(tables, found)
     print(client, tables.build, len(texts), "spells,", len(learned), "items", dict(left_out))
     return {
         "build": tables.build,

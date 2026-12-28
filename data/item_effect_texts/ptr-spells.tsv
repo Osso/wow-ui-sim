@@ -504,7 +504,7 @@ Whirlwind generates an additional 1 Rage per target hit. Maximum 8 Rage.
 16073		Fill with moonwell water to prepare the bowl to cleanse food placed in it.
 16077		Takes a sampling from the Cliffspring River.
 16081		Summons and dismisses a rideable Arctic Wolf.
-16191		Summons a totem at your feet for 8 sec, granting 80% increased mana regeneration to allies within ${(40.0*$#?a382201[((1+15.0/100))][(1)]*$#?a445026[((1+15.0/100))][(1)])} yards.
+16191		Summons a totem at your feet for 8 sec, granting 80% increased mana regeneration to allies within ${(40.0*$#?a382201[((1+$382201s3/100))][(1)]*$#?a445026[((1+15.0/100))][(1)])} yards.
 16195		Place 7 Magic Knucklebones in the Charm Pouch to create a Knucklebone Pouch.
 16196		Your direct heal criticals refund a percentage of your maximum mana: 1% from Healing Wave, 0% from Riptide, and 0% from Chain Heal.
 16197		Empty to create a Charm Pouch.
@@ -4916,7 +4916,7 @@ Summon a Healing Sphere visible only to you. Moving through this Healing Sphere 
 124679		Attempt to purify a targeted Withered Wood or Withered Sapling.
 124682		Wraps the target in healing mists, healing for $#1446o over 6 sec, and increasing healing received from your other spells by 10%. $#?a388847[
 
-Applies Renewing Mist for 6 seconds to an ally within 40 yds.][]
+Applies Renewing Mist for $388847s1 seconds to an ally within 40 yds.][]
 124729		Emit a sonic signal at the targeted Amber Scorpion.
 124907		Throw a bucket of water to douse roof fires in Mistfall Village.
 124927		Summons Dog. Can only be used while swimming in Shelf of Mazu and Lonesome Cove.
@@ -7676,7 +7676,7 @@ Unlocks: Oil Rig Naval Mission
 190991		Permanantly enchants gloves to increase the speed of archaeological surveying in the Broken Isles.
 191034		Calls down waves of falling stars upon enemies within 40 yds, dealing ${$#?s429400[(11*$#1745s)][(9*$#1745s)]} Astral damage over 8 sec. Multiple uses of this ability may overlap.$#?s327541[
 
-Extends the duration of active Moonfires and Sunfires by 3 sec.][]
+Extends the duration of active Moonfires and Sunfires by $327541s1 sec.][]
 191135		Throw a snowball with a small rock inside, dealing 0 Physical damage.
 191164		Launch critters into a pack of Icefang Wolves to cause them to scatter.
 191176		Bring the snow to your friends and enemies with your fabulous new Snow Blower!
@@ -11530,6 +11530,7 @@ Restores $#2190o health and $#2191o mana over 20 sec.  Must remain seated while 
 Lasts for 30 charges.
 
 Only usable on Island Expeditions.
+259491		Fire a poison-tipped arrow at an enemy, dealing $259491s1 Nature damage instantly and an additional $#2272o damage over 12 sec.
 259502		Present the Inquisitor's Regalia to the Order of Embers recruits.
 259527		Seals any void portals within 5 yds of you.
 259546		Present an offering worthy of Gral.
@@ -11839,7 +11840,7 @@ Teleports you to your Demonic Circle and removes all movement slowing effects.
 Raptor Strike and Mongoose Bite apply Serpent Sting to your target.
 
 $@spellicon259491$@spellname259491
-Fire a poison-tipped arrow at an enemy, dealing $#2271s Nature damage instantly and an additional $#2272o damage over 12 sec.
+$@spelldesc259491
 268503		Your damaging abilities have a chance to deal an additional $#2273s Nature damage.
 268504		Mr. Munchykins serves a friendly target tea, granting $#2274s Haste for 15 sec.
 268506		Your spells and abilities have a chance to grant you $#2275s Critical Strike for 8 sec.
@@ -11955,7 +11956,7 @@ Only the enchanter's bracers can be enchanted, and doing so will cause them to b
 271631		Your damaging spells have a chance to cause a Cacaphonous Chord, dealing $#2332s damage to a nearby enemy.
 
 Your healing spells have a chance to cause a Harmonious Chord, restoring $#2333s health to a nearby injured ally.
-271788		Fire a shot that poisons your target, causing them to take $#?s389882[${$#2334m*(1+(10.0/100))}][$#2334s] Nature damage instantly and an additional $#?s389882[${$#2335o*(1+(10.0/100))}][$#2335o] Nature damage over 18 sec.$#?s378014[
+271788		Fire a shot that poisons your target, causing them to take $#?s389882[${$#2334m*(1+($389882m1/100))}][$#2334s] Nature damage instantly and an additional $#?s389882[${$#2335o*(1+($389882m1/100))}][$#2335o] Nature damage over 18 sec.$#?s378014[
 
 Serpent Sting's damage applies Latent Poison to the target, stacking up to 10 times. $#?s137015[Barbed Shot][$#?s137016[Aimed Shot][$#?s137017&!s259387[Raptor Strike][Mongoose Bite]]] consumes all stacks of Latent Poison, dealing $#2336s Nature damage to the target per stack consumed.][]
 271795		Throw at the Spirit of Zalazane to destroy it.
@@ -14227,7 +14228,7 @@ Only usable in Uldum, Vale of Eternal Blossoms, Kul Tiras, Zandalar, and Nazjata
 
 You may only serve tea every 1 min.][]
 320291		Showing this mark earns the trust of members of the House of Eyes.
-320331		$#?c3[Soul Immolation][Immolation Aura] increases your armor by 20% and causes melee attackers to suffer ${$#2991s/1.0} $#?a388114[Chaos][Fire] damage.
+320331		$#?c3[Soul Immolation][Immolation Aura] increases your armor by $320331s1% and causes melee attackers to suffer ${$#2991s/$320331s3} $#?a388114[Chaos][Fire] damage.
 320616		Pulls Slime Nodules from Absorbing Pox.
 320659		Your damaging attacks and spells have a chance to toss Niya's Spiked Burrs under your target. The burrs latch onto the first enemy to cross them, reducing movement speed by 20% and inflicting ${(cond(gt($SP,$AP),$SP*0.3312,$AP*0.3312)*(1+$@versadmg))*6.0} Nature damage over 6 sec.
 320660		Your interrupts apply Niya's Paralytic Poison to your target, dealing ${(cond(gt($SP,$AP),$SP*0.05,$AP*0.05)*(1+$@versadmg))*30.0} Nature damage over 30 sec. Targets with Niya's Paralytic Poison take an additional ${(cond(gt($SP,$AP),$SP*0.24,$AP*0.24)*(1+$@versadmg))} Nature damage if interrupted once more.
@@ -16885,7 +16886,7 @@ Transform into a Flame Ascendant for 15 sec, instantly casting a Flame Shock and
 While ascended, Elemental Overload damage is increased by 30% and spells affected by your Mastery: Elemental Overload cause 1 additional Elemental Overload.][$@spellicon114051 $@spellname114051
 Transform into an Air Ascendant for 15 sec and unleash Doom Winds, reducing the cooldown and cost of Stormstrike by 60%, and transforming your auto attack and Stormstrike into Wind attacks which bypass armor and have a 30 yd range.]]
 378283		Heals you for $#3393s health whenever you kill a target that yields experience or honor.
-378285		Your Avenger's Shield is imbued with holy fire, causing it to deal ${($#2991s*(1+(0.0/100)))} Holy damage to all enemies within 5 yards of each target hit.
+378285		Your Avenger's Shield is imbued with holy fire, causing it to deal ${($#2991s*(1+($378285s2/100)))} Holy damage to all enemies within 5 yards of each target hit.
 378315		Your pet is filled with savage inspiration, causing it to deal $#3394s% more damage.
 378391		Dealing damage with spells and abilities has a small chance to inflict a Tome-Wrought Rot upon your target, causing them to take $#3395s Nature damage every 2 sec. and slowing their movement speed by 30% for 10 sec.
 378409		While skyriding at middle speed and above, you gain stacks of Skyrider's Initiative, up to 10.
@@ -17271,8 +17272,8 @@ Restores ${$#3323m/5*20.0} health and ${$#3324m/5*20.0} mana over 20 sec. Must r
 382958		Equip: Periodically shuffle the deck while in combat.
 
 
-383017		Summons a totem at your feet for 15 sec that grants 10% physical damage reduction to you and the 4 allies nearest to the totem within ${(30.0*$#?a382201[((1+15.0/100))][(1)]*$#?a445026[((1+15.0/100))][(1)])} yards.
-383019		Summons a totem at your feet for 20 sec that prevents cast pushback and reduces the duration of all incoming interrupt effects by 50% for you and the 4 allies nearest to the totem within ${(30.0*$#?a382201[((1+15.0/100))][(1)]*$#?a445026[((1+15.0/100))][(1)])} yards.
+383017		Summons a totem at your feet for 15 sec that grants 10% physical damage reduction to you and the 4 allies nearest to the totem within ${(30.0*$#?a382201[((1+$382201s3/100))][(1)]*$#?a445026[((1+15.0/100))][(1)])} yards.
+383019		Summons a totem at your feet for 20 sec that prevents cast pushback and reduces the duration of all incoming interrupt effects by 50% for you and the 4 allies nearest to the totem within ${(30.0*$#?a382201[((1+$382201s3/100))][(1)]*$#?a445026[((1+15.0/100))][(1)])} yards.
 383026		Open the clam!
 383058		Tear open for some Darkmoon Cards! Contains cards only native to the Dragon Isles. 
 383063		Set out a Growing Hoard of Draconic Delicacies, ready to fill with delicious prepared meals and excess ingredients. Finish it to provide a great feast for everyone to enjoy!
@@ -17313,7 +17314,7 @@ Useable in the Obsdian Citadel and adjacent lava fields.
 
 383815		Your healing spells have a chance to put you into a waking dream, granting additional mana regeneration and increasing your Mastery by $#3445s for 20 sec.
 383817		Your attacks have a chance for the compass to show you a direction, increasing your Critical Strike, Haste, Mastery, or Versatility by $#3446s for 12 sec.
-383885		Bloodthirst deals 25% increased damage to enemies who are below 35% health.
+383885		Bloodthirst deals $383885s1% increased damage to enemies who are below 35% health.
 383901	h	Gain ${1000} Specialization Points for Dragon Isles Blacksmithing.
 383902	h	Gain ${1000} Specialization Points for Dragon Isles Alchemy.
 383903	h	Gain ${1000} Specialization Points for Dragon Isles Enchanting.
@@ -17479,7 +17480,7 @@ Can only be used in battlegrounds. Signal flares cannot be fired in a given area
 385773		Permanently enchants a ranged weapon to grant $#3487s split between your highest and lowest secondary stats after you stand still for 3 sec.
 
 385775		Permanently enchants a ranged weapon to grant $#3488s split between your highest and lowest secondary stats after you stand still for 3 sec.
-385786		When you use Barkskin or Survival Instincts, absorb ${(1875.0/100*$AP*(1+$@versadmg))} damage for 15 sec.
+385786		When you use Barkskin or Survival Instincts, absorb ${($385786s1/100*$AP*(1+$@versadmg))} damage for 15 sec.
 385792		Place down a Centralized Precipitation Emitter for up to 2 |4hour:hrs; that allows you to experience the fury of nature, by choice!
 
 A cloaking device attached to this machine ensures that only members of your party or raid can see the machine and its effects.
@@ -17680,7 +17681,7 @@ Only usable outdoors.
 388603		Your ranged spells and abilities have a chance to unleash a volley of pure decay, dealing up to ${$#3527s*3.0} Nature damage split between enemies hit and decreasing their movement speed by up to 30% for 15 sec.
 388620	h	+$#3s Health.
 388640		Brush off the ice coating this fish.
-388847		Rising Sun Kick and Enveloping Mist apply Renewing Mist for 6 seconds to an ally within 40 yds.
+388847		Rising Sun Kick and Enveloping Mist apply Renewing Mist for $388847s1 seconds to an ally within 40 yds.
 388881		Unleash the voice of Ohn'ahra to wrap an ally in wind, shielding them for $#3528s damage for 10 sec. When this effect ends the winds disperse and shield up to 4 nearby allies.
 388917		Turns your skin to stone for 15 sec, increasing your current and maximum health by ${$#?s322960[(20.0)][(20.0)]}% and reducing all damage you take by ${$#?c1[(-20.0*-1)][(-20.0*-1)]}%.
 
@@ -18438,7 +18439,8 @@ Note: May cause excitability.
 397414		Collect the appearances of the Vagabond's Carrot Threads.
 397455		Melts paper down to sludge.
 397488		Don the armor of a Scarlet lieutenant.
-397647		$#?s397648[Performs a devastating whirling upward strike, dealing ${3*$#3594s} Holy damage to all nearby enemies.][Deals ${3*$#3594s} Holy damage.]
+397647		$@spelldesc397648
+397648		$#?s397648[Performs a devastating whirling upward strike, dealing ${3*$397647s1} Holy damage to all nearby enemies.][Deals ${3*$397647s1} Holy damage.]
 397719		Allows the user to see objects and creatures of interest that may be obscured from normal vision.
 397767		Add a socket to a Dragonflight Season 1 item that does not already have one. Can be used on Helms, Necks, Bracers, Belts, or Rings.
 397802		Combine the Nokhud armor pieces into proper Nokhud Battlegear.
@@ -18968,9 +18970,9 @@ Cauldron has 1 uses and each provides 5 potions. The cauldron lasts for 20 min.
 407063		Enjoy a tasty and authentic drogbar delicacy.
 407089		Offer a rat some cheese in these trying times.
 407187		Consume to reduce toxicity by a large amount.
-407243		Obsidian Scales activates Black Attunement, and amplifies it to increase maximum health by 4% for 12 sec.
+407243		Obsidian Scales activates Black Attunement, and amplifies it to increase maximum health by ${($407243s1+2)}% for 12 sec.
 
-Hover activates Bronze Attunement, and amplifies it to increase movement speed by 25% for 4 sec.
+Hover activates Bronze Attunement, and amplifies it to increase movement speed by ${($407243s2+10)}% for 4 sec.
 407366		Grovel before the Recipe Rat in a desperate hope to be deemed worthy enough to obtain its closely guarded recipe.
 407373		Piece together 30 Ripped Recipe Scraps to discover the rat's secret recipe.
 407401		Collect the appearances of the Waveborne Diplomat's Regalia armor set.
@@ -21835,7 +21837,7 @@ Beledar's Spawn will now be visible on the zone map.
 
 Enemies caught in the blast suffer $#4013s fire damage, split between them.
 453163		Ignite a torch.
-453172		Shadow Bolt and Drain Soul have a chance to trigger a Shadow Bolt Volley, dealing ${($#4014s*$#?a405955[((1+8.0/100))][(1)]*$#?a453080[((1+40.0/100))][(1)])} Shadow damage to 5 enemies within 10 yards of your current target.
+453172		Shadow Bolt and Drain Soul have a chance to trigger a Shadow Bolt Volley, dealing ${($#4014s*$#?a405955[((1+$405955s1/100))][(1)]*$#?a453080[((1+40.0/100))][(1)])} Shadow damage to 5 enemies within 10 yards of your current target.
 453193		Call the wind to arms. Your feet won't touch the ground!
 453205		Throw a potion bomb which splashes up to 5 allies caught in the blast with a potion that increases their primary stat by ${$#4015s/5} for 30 sec.
 
@@ -24886,60 +24888,48 @@ Running into a footbomb kicks it at your current target dealing ${$#4269s*$#?a13
 1234186		+18 Midnight Alchemy Skill
 1234187		+5 Midnight Alchemy Skill
 1234188		+11 Midnight Alchemy Skill
+1234286		Grants 1 additional |4rank:ranks; of $@spellname1234683.
+
+$@spellicon1234683 $@spellname1234683
+$@spelldesc1234683
 1234338		Your Spotting Eagle now resembles a Spotting Owl.
 1234363		Grants 4 additional |4rank:ranks; of $@spellname1242992.
 
 $@spellicon1242992 $@spellname1242992
-Your and your minions' damaging spells and abilities periodically apply $@spellname1231982 to enemies. The infernal dreadlord summoned by $@spellname1237711 always critically strikes $@spellname1231982 enemies.
-
-$@spellicon1231982
-$@spellname1231982
-Every 4 seconds, the targets bursts, damaging nearby enemies for |CFFffffff3%|R of damage taken over the last 4 seconds.
-
-
-Damage reduced beyond 5 targets.
+$@spelldesc1242992
 1234364		Grants 3 additional |4rank:ranks; of $@spellname1242992.
 
 $@spellicon1242992 $@spellname1242992
-Your and your minions' damaging spells and abilities periodically apply $@spellname1231982 to enemies. The infernal dreadlord summoned by $@spellname1237711 always critically strikes $@spellname1231982 enemies.
-
-$@spellicon1231982
-$@spellname1231982
-Every 4 seconds, the targets bursts, damaging nearby enemies for |CFFffffff3%|R of damage taken over the last 4 seconds.
-
-
-Damage reduced beyond 5 targets.
+$@spelldesc1242992
 1234365		Grants 2 additional |4rank:ranks; of $@spellname1242992.
 
 $@spellicon1242992 $@spellname1242992
-Your and your minions' damaging spells and abilities periodically apply $@spellname1231982 to enemies. The infernal dreadlord summoned by $@spellname1237711 always critically strikes $@spellname1231982 enemies.
-
-$@spellicon1231982
-$@spellname1231982
-Every 4 seconds, the targets bursts, damaging nearby enemies for |CFFffffff3%|R of damage taken over the last 4 seconds.
-
-
-Damage reduced beyond 5 targets.
+$@spelldesc1242992
 1234366		Grants 1 additional |4rank:ranks; of $@spellname1242992.
 
 $@spellicon1242992 $@spellname1242992
-Your and your minions' damaging spells and abilities periodically apply $@spellname1231982 to enemies. The infernal dreadlord summoned by $@spellname1237711 always critically strikes $@spellname1231982 enemies.
-
-$@spellicon1231982
-$@spellname1231982
-Every 4 seconds, the targets bursts, damaging nearby enemies for |CFFffffff3%|R of damage taken over the last 4 seconds.
-
-
-Damage reduced beyond 5 targets.
+$@spelldesc1242992
 1234381		Grants 1 additional |4rank:ranks; of $@spellname429241.|n|n$@spellicon429241 $@spellname429241|nAttackers suffer a Mark of Arrogance inflicting $#4271s Shadow damage every 2 sec for 10 sec and stacking up to 5 times.
-1234382		Grants 3 additional |4rank:ranks; of $@spellname429241 and 2 additional |4rank:ranks; of $@spellname1235582.|n|n$@spellicon429241 $@spellname429241|nAttackers suffer a Mark of Arrogance inflicting $#4271s Shadow damage every 2 sec for 10 sec and stacking up to 5 times.|n|n$@spellicon1235582 $@spellname1235582|nYou deal 10% increased damage to enemies afflicted with $@spellname1231984.
-1234383		Grants 2 additional |4rank:ranks; of $@spellname429241 and 2 additional |4rank:ranks; of $@spellname1235582.|n|n$@spellicon429241 $@spellname429241|nAttackers suffer a Mark of Arrogance inflicting $#4271s Shadow damage every 2 sec for 10 sec and stacking up to 5 times.|n|n$@spellicon1235582 $@spellname1235582|nYou deal 10% increased damage to enemies afflicted with $@spellname1231984.
-1234384		Grants 2 additional |4rank:ranks; of $@spellname429241 and 1 additional |4rank:ranks; of $@spellname1235582.|n|n$@spellicon429241 $@spellname429241|nAttackers suffer a Mark of Arrogance inflicting $#4271s Shadow damage every 2 sec for 10 sec and stacking up to 5 times.|n|n$@spellicon1235582 $@spellname1235582|nYou deal 10% increased damage to enemies afflicted with $@spellname1231984.
-1234385		Grants 1 additional |4rank:ranks; of $@spellname429241 and 1 additional |4rank:ranks; of $@spellname1235582.|n|n$@spellicon429241 $@spellname429241|nAttackers suffer a Mark of Arrogance inflicting $#4271s Shadow damage every 2 sec for 10 sec and stacking up to 5 times.|n|n$@spellicon1235582 $@spellname1235582|nYou deal 10% increased damage to enemies afflicted with $@spellname1231984.
+1234382		Grants 3 additional |4rank:ranks; of $@spellname429241 and 2 additional |4rank:ranks; of $@spellname1235582.|n|n$@spellicon429241 $@spellname429241|nAttackers suffer a Mark of Arrogance inflicting $#4271s Shadow damage every 2 sec for 10 sec and stacking up to 5 times.|n|n$@spellicon1235582 $@spellname1235582|n$@spelldesc1235582
+1234383		Grants 2 additional |4rank:ranks; of $@spellname429241 and 2 additional |4rank:ranks; of $@spellname1235582.|n|n$@spellicon429241 $@spellname429241|nAttackers suffer a Mark of Arrogance inflicting $#4271s Shadow damage every 2 sec for 10 sec and stacking up to 5 times.|n|n$@spellicon1235582 $@spellname1235582|n$@spelldesc1235582
+1234384		Grants 2 additional |4rank:ranks; of $@spellname429241 and 1 additional |4rank:ranks; of $@spellname1235582.|n|n$@spellicon429241 $@spellname429241|nAttackers suffer a Mark of Arrogance inflicting $#4271s Shadow damage every 2 sec for 10 sec and stacking up to 5 times.|n|n$@spellicon1235582 $@spellname1235582|n$@spelldesc1235582
+1234385		Grants 1 additional |4rank:ranks; of $@spellname429241 and 1 additional |4rank:ranks; of $@spellname1235582.|n|n$@spellicon429241 $@spellname429241|nAttackers suffer a Mark of Arrogance inflicting $#4271s Shadow damage every 2 sec for 10 sec and stacking up to 5 times.|n|n$@spellicon1235582 $@spellname1235582|n$@spelldesc1235582
 1234386		Grants 1 additional |4rank:ranks; of $@spellname429241.
 
 $@spellicon429241 $@spellname429241
 Attackers suffer a Mark of Arrogance inflicting $#4271s Shadow damage every 2 sec for 10 sec and stacking up to 5 times.
+1234433		Grants 4 additional |4rank:ranks; of $@spellname1234683.
+
+$@spellicon1234683 $@spellname1234683
+$@spelldesc1234683
+1234434		Grants 3 additional |4rank:ranks; of $@spellname1234683.
+
+$@spellicon1234683 $@spellname1234683
+$@spelldesc1234683
+1234435		Grants 2 additional |4rank:ranks; of $@spellname1234683.
+
+$@spellicon1234683 $@spellname1234683
+$@spelldesc1234683
 1234526		Open a portal for 1 min that any player can use to return to the Explorers' League home base in Dornogal.
 1234572		Silences nearby enemies, preventing them from casting spells for $@1234549d1.
 1234604		Add this Decor to your House Chest.
@@ -26456,16 +26446,16 @@ Slaying an enemy or witnessing an ally's death instantly tears at your sanity.
 This effect is Warband-wide.
 1245502		Kick upwards, dealing $#?s137025[$#{$185099s1*$<CAP>/$AP}][$#1383s] Physical damage$#?s128595[, and reducing the effectiveness of healing on the target for 10 sec][].$#?a388847[
 
-Applies Renewing Mist for 6 seconds to an ally within 40 yds][]
+Applies Renewing Mist for $388847s1 seconds to an ally within 40 yds][]
 1245503		Kick upwards, dealing $#?s137025[$#{$185099s1*$<CAP>/$AP}][$#1383s] Physical damage$#?s128595[, and reducing the effectiveness of healing on the target for 10 sec][].$#?a388847[
 
-Applies Renewing Mist for 6 seconds to an ally within 40 yds][]
+Applies Renewing Mist for $388847s1 seconds to an ally within 40 yds][]
 1245504		Kick upwards, dealing $#?s137025[$#{$185099s1*$<CAP>/$AP}][$#1383s] Physical damage$#?s128595[, and reducing the effectiveness of healing on the target for 10 sec][].$#?a388847[
 
-Applies Renewing Mist for 6 seconds to an ally within 40 yds][]
+Applies Renewing Mist for $388847s1 seconds to an ally within 40 yds][]
 1245506		Kick upwards, dealing $#?s137025[$#{$185099s1*$<CAP>/$AP}][$#1383s] Physical damage$#?s128595[, and reducing the effectiveness of healing on the target for 10 sec][].$#?a388847[
 
-Applies Renewing Mist for 6 seconds to an ally within 40 yds][]
+Applies Renewing Mist for $388847s1 seconds to an ally within 40 yds][]
 1245601		Add this Decor to your House Chest.
 1245603		Add this Decor to your House Chest.
 1245605		Add this Decor to your House Chest.
@@ -27345,9 +27335,10 @@ The unstable properties only function in Stormarion Citadel and Watch.
 1253590		Penance has a 25% chance to upgrade Power Word: Shield into $@spellname1253593.
 
 $@spellicon1253593 $@spellname1253593:
-Shields 3 allies for 15 sec, absorbing $#3874s damage.
+$@spelldesc1253593
 
 
+1253593		Shields $1253593s2 allies for 15 sec, absorbing $#3874s damage.
 1253599		$#?c3[Consuming Tip of the Spear has a 10% chance to summon the aid of a Sentinel Owl that descends from the skies and applies Sentinel's Mark to your target][Your Eagle is replaced with a Sentinel Owl that applies an enhanced Sentinel's Mark].
 
 $@spellicon1253601$@spellname1253601
@@ -27878,10 +27869,11 @@ If either enemy is below 35% health, gain $#4480s Haste for 12 sec as you speed 
 1260222		Add this Decor to your House Chest.
 1260241		Add this Decor to your House Chest.
 1260244		Your damaging spells and abilities have a chance to summon a Poison Frog that spits a volley of poison darts at the target, each strike sinking deeper as the venom compounds, doubling in potency with every hit. Deals a total of ${$#4485s*7} damage over 3 sec.
-1260258		|cnGREEN_FONT_COLOR:Season 2|r
-Valeera's combat mastery grants her 0% increased damage done by her spells and abilities.
+1260257		|cnGREEN_FONT_COLOR:Season 2|r
+Valeera's combat mastery grants her $1260257s1% increased damage done by her spells and abilities.
 
 |cnWHITE_FONT_COLOR:The rank of this effect is increased further with each companion level.|r
+1260258		$@spelldesc1260257
 1260266		Unleash a Silverstrike Trick Shot, critically striking your target and a nearby enemy for ${$#4486s*$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]} Arcane damage. This damage is further increased by your critical strike chance.
 
 Your critical strikes have a high chance to reduce this cooldown by 5 sec.
@@ -27947,12 +27939,14 @@ Causes the target to suffer $#4490o Bleed damage over 6 sec. If this effect is r
 
 $@spellicon262115 $@spellname262115
 Causes the target to suffer $#4490o Bleed damage over 6 sec. If this effect is reapplied, any remaining damage will be added to the new Deep Wounds.
-1261073		|cnGREEN_FONT_COLOR:Season 2|r
-Valeera's mastery of alchemy grants her 5% increased healing done by her spells and abilities , and 0% increased damage done by her spells and abilities.
+1261073		$@spelldesc1261074
+1261074		|cnGREEN_FONT_COLOR:Season 2|r
+Valeera's mastery of alchemy grants her $1261074s1% increased healing done by her spells and abilities , and $1261074s2% increased damage done by her spells and abilities.
 
 |cnWHITE_FONT_COLOR:The rank of this effect is increased further with each companion level.|r
-1261076		|cnGREEN_FONT_COLOR:Season 2|r
-Valeera's combat mastery grants her 2% increased maximum health, 2% increased healing received, and 1% increased damage done by her spells and abilities.
+1261076		$@spelldesc1261077
+1261077		|cnGREEN_FONT_COLOR:Season 2|r
+Valeera's combat mastery grants her $1261077s1% increased maximum health, $1261077s1% increased healing received, and $1261077s3% increased damage done by her spells and abilities.
 
 |cnWHITE_FONT_COLOR:The rank of this effect is increased further with each companion level.|r
 1261080		Direct damage from $#?c1[Arcane][Frost] Splinters has a $#?c1[25][15]% chance to $#?c1[grant 1 stack Arcane Salvo][apply 1 stack of Freezing].$#?c1[
@@ -28375,7 +28369,7 @@ If their health falls below 50%, the Lightblossoms fully bloom in radiant light,
 1264046		Add this Decor to your House Chest.
 1264049		Add this Decor to your House Chest.
 1264100		Summons a magic fountain that accepts a gold offering.
-1264104		Shadowy Apparitions have a 15% chance to spawn as Void Apparitions that release a $@spellname1264177 at their target and deal 50% increased damage.
+1264104		Shadowy Apparitions have a $1264104s2% chance to spawn as Void Apparitions that release a $@spellname1264177 at their target and deal 50% increased damage.
 
 $@spellicon1264177 $@spellname1264177
 Sends a bolt of pure void energy at your target, dealing $#3985s Shadow damage.

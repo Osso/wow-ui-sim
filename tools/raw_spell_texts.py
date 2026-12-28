@@ -91,6 +91,10 @@ def retail_aura_texts():
         yield int(spell), row["aura_description"] or ""
 
 
+def shared_spells():
+    return {spell for spell, _ in entries(SHARED, SHARED_ENTRY)}
+
+
 def replaced_texts(tables):
     """The spells of the shared Retail extract that need the text of the client: its words, numbers, colors, marks or
     breaks are others, or its values. The effects of such a Retail text do not fit the spell of the client. Also the

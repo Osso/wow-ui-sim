@@ -57,6 +57,7 @@ Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have 
 - [ ] `tools/gen_item_effect_texts.py` writes `data/item_effect_texts/<client>-talent-points.tsv`: definition and effect (from 1), operation, curve type, points `rank:value` in the order of the client.
 - [ ] Operation 0 sets the amount, operation 1 multiplies it, and the others change nothing (VERIFIED). The last row of an effect counts (VERIFIED); INFERRED: the client reads the rows by ID.
 - [ ] A curve of type 0 is a line between two points and keeps its first and last value outside them. A curve of type 2 with three points is a quadratic Bezier curve through the first and the last point, and its formula continues outside them (VERIFIED, answer 441). Other types and numbers of points do not occur in the data; the generator stops with an error for them.
+- [ ] The amounts that a rank can change stay in the texts as `$<spell><letter><effect>`: those of the spell and the visible spell of a definition, and of the texts that they contain (VERIFIED, answer 440, c). `<client>-amounts.tsv` has their values without a rank. A text with such an amount is not written into another text, which keeps `$@spelldesc<spell>`.
 
 ### UF83 and FF64 buff text
 

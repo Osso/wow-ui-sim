@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_db2 import Tables
-from gen_item_effect_texts import MARKED, OUTPUT, EffectText, read_rows, write_rows
+from gen_item_effect_texts import MARKED, OUTPUT, TALENT_TOKEN, EffectText, read_rows, write_rows
 from spell_amounts import can_have_power
 from spell_conditions import mark_conditions
 
@@ -552,6 +552,35 @@ class TokenTest(unittest.TestCase):
             self.assertEqual(text.certain_text(1)[0], "Heals $Ghis:her; friend.")
 
 
+class TalentAmountTest(unittest.TestCase):
+    """Only effect 2 of spell 1 changes with the rank of a talent."""
+
+    def read(self, spell, description):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.changeable = frozenset({(1, 1)})
+            text.spells[spell]["Description_lang"] = description
+            return text, text.certain_text(spell)
+
+    def test_only_the_amount_that_changes_keeps_its_token(self):
+        text, found = self.read(1, "Deals $s1 and $s2, ${$s2*2} in all.")
+        self.assertEqual(found, ("Deals 2 and $1s2, ${$1s2*2} in all.", ""))
+        self.assertEqual(self.read(3, "Takes $1s2 and $1s1.")[1], ("Takes $1s2 and 2.", ""))
+
+    def test_a_text_with_such_an_amount_stays_outside_the_text_that_contains_it(self):
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            text.changeable = frozenset({(1, 1)})
+            text.spells[1]["Description_lang"] = "Deals $s2."
+            text.spells[5]["Description_lang"] = "Deals $s1."
+            text.spells[3]["Description_lang"] = "$@spelldesc1 $@spelldesc5"
+            self.assertEqual(text.certain_text(3)[0], "$@spelldesc1 Deals 4.")
+            self.assertEqual(text.outside, {1})
+
+    def test_a_digit_behind_such_an_amount_is_an_error(self):
+        self.assertEqual(self.read(1, "Deals $s2$s1.")[1], ("", "digit behind an amount of a talent"))
+
+
 class RowTest(unittest.TestCase):
     def test_a_text_keeps_its_line_breaks(self):
         rows = [("2", "", "One.\r\n\r\n Two.  Three. "), ("5", "h", "\nFour\n"), ("9", "", "Last.\n5 x")]
@@ -646,6 +675,19 @@ class CommittedTextTest(unittest.TestCase):
         rows = (OUTPUT / "wowforever-amounts.tsv").read_text().splitlines()
         self.assertIn("465.1\tlevel\tlow=55 high=55 a=30.0", rows)
 
+    def test_the_amounts_of_a_talent_have_tokens_and_rows(self):
+        """268501 contains the text of 259491, whose amount the talent of 268501 does not change by itself."""
+        parts = {"retail": {"378285": "(1+($378285s2/100))", "268501": "$@spelldesc259491", "259491": "$259491s1"},
+                 "ptr": {"268501": "$@spelldesc259491"}, "wowforever": {}, "mists": {}, "wrath": {}, "era": {}}
+        for client, expected in parts.items():
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            for spell, part in expected.items():
+                self.assertIn(part, texts.get(spell, ""), f"{client} {spell}")
+            keys = {row.split("\t")[0] for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines()}
+            tokens = {token for text in texts.values() for token in TALENT_TOKEN.findall(text)}
+            self.assertEqual(bool(tokens), client in ("retail", "ptr", "wowforever"), client)
+            self.assertEqual({re.sub(r"\$(\d+)[a-zA-Z]", r"\1.", token) for token in tokens} - keys, set(), client)
+
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""
         lost_index = re.compile(r"(?:\}|\$#\d+[smoSMO])\d")
@@ -656,7 +698,7 @@ class CommittedTextTest(unittest.TestCase):
             self.assertEqual("".join("\t".join(row) + "\n" for row in rows), path.read_bytes().decode())
             for row in rows:
                 text = row[2]
-                self.assertNotIn("$", MARKED.sub("", text), f"{path.name} {row}")
+                self.assertNotIn("$", MARKED.sub("", TALENT_TOKEN.sub("", text)), f"{path.name} {row}")
                 self.assertIsNone(lost_index.search(text), f"{path.name} {row}")
 
 

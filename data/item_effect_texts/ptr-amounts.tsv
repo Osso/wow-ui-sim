@@ -2116,7 +2116,6 @@
 2267	scaled	coefficient=2.85714292526 curve=DamageSecondaryF level=item
 2268	scaled	coefficient=2.81707501411 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 2270	scaled	coefficient=2.00008630753 curve=SuperiorF_0 level=item
-2271	level	ap=0.268000007 defense=3 always=1
 2272	level	ap=0.31400001 defense=3 always=1 ticks=4
 2273	scaled	coefficient=36.81034469604 curve=DamageSecondaryF level=item
 2274	scaled	coefficient=2.50997781754 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -3422,7 +3421,6 @@
 3591	scaled	coefficient=65.60124206543 curve=DamageSecondaryF level=item
 3592	scaled	coefficient=1.92032015324 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 3593	scaled	coefficient=17.41694259644 curve=DamageSecondaryF level=item
-3594	level	sp=0.5 schools=2 always=1
 3595	scaled	coefficient=30.52111625671 curve=DamageSecondaryF level=item
 3596	scaled	coefficient=117.05005645752 curve=DamageSecondaryF level=item
 3597	scaled	coefficient=0.03968239576 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
@@ -5391,6 +5389,7 @@
 184783.1	level	low=30 high=30
 184843.1	level	low=4 high=4
 185086.1	level	low=-10000 high=-10000
+185099.1	level	ap=1.43799996 defense=2 always=1 wider=0.0500000007
 185123.1	level	
 185313.0	lasts	d=6
 185313.8	level	low=25 high=25
@@ -7217,6 +7216,7 @@
 259388.1	level	low=10 high=10
 259388.2	level	
 259489.2	level	low=15 high=15
+259491.1	level	ap=0.268000007 defense=3 always=1 wider=0.0500000007
 259495.2	level	low=8 high=8
 259495.3	level	low=50 high=50
 260228.1	level	low=70 high=70
@@ -8103,6 +8103,8 @@
 319949.2	level	low=15 high=15
 319951.1	level	low=10 high=10
 319951.2	level	low=15 high=15
+320331.1	level	low=20 high=20
+320331.3	level	low=1 high=1
 320338.0	lasts	d=4
 320361.1	level	low=5 high=5
 320361.2	level	low=5 high=5
@@ -9557,6 +9559,7 @@
 383877.0	counts	h=75
 383883.0	lasts	d=30
 383883.2	level	low=260 high=260
+383885.1	level	low=25 high=25
 383886.1	level	low=10 high=10
 383886.2	level	low=6 high=6
 383915.1	level	ap=0.132249996 defense=2 always=1 wider=0.0500000007
@@ -9717,6 +9720,7 @@
 385739.1	level	low=-25 high=-25
 385739.2	level	low=5 high=5
 385739.3	level	low=-25 high=-25
+385786.1	level	low=1875 high=1875
 385810.1	level	low=1000 high=1000
 385810.2	level	low=10 high=10
 385840.1	level	low=1500 high=1500
@@ -10067,6 +10071,7 @@
 388832.1	level	low=25 high=25
 388832.3	level	low=3000 high=3000
 388846.1	level	low=15 high=15
+388847.1	level	low=6 high=6
 388848.1	level	low=15 high=15
 388848.2	level	low=15 high=15
 388849.1	level	low=15 high=15
@@ -10598,6 +10603,7 @@
 397364.0	lasts	d=8
 397364.1	level	ap=0.626399994 defense=2 always=1 ticks=4
 397364.3	level	low=20 high=20
+397647.1	level	sp=0.5 schools=2 always=1 wider=0.0500000007
 397768.1	level	low=30 high=30
 397768.2	level	low=-5 high=-5
 399226.1	level	low=3 high=3
@@ -10769,6 +10775,8 @@
 407058.1	level	ap=2.4000001 heal=1 defense=1 always=1
 407065.0	lasts	d=10
 407067.1	level	low=5 high=5
+407243.1	level	low=2 high=2
+407243.2	level	low=15 high=15
 407405.0	lasts	d=8
 407405.1	level	low=6 high=6
 407430.1	level	low=5000 high=5000
@@ -13131,7 +13139,6 @@
 1234195.0	lasts	d=2
 1234195.2	level	sp=0.274816006 schools=106 always=1 wider=0.0500000007
 1234283.2	level	low=2 high=2
-1234286.1	level	low=1 high=1
 1234357.1	level	low=5 high=5
 1234358.1	level	low=4 high=4
 1234359.1	level	low=3 high=3
@@ -13210,9 +13217,6 @@
 1234430.1	level	low=2 high=2
 1234431.1	level	low=1 high=1
 1234432.1	level	low=5 high=5
-1234433.1	level	low=4 high=4
-1234434.1	level	low=3 high=3
-1234435.1	level	low=2 high=2
 1234521.0	lasts	d=15
 1234521.1	level	low=20 high=20
 1234522.1	level	low=-10 high=-10
@@ -13738,6 +13742,7 @@
 1253434.1	level	low=-2 high=-2
 1253488.1	level	ap=0.699999988 defense=1 always=1
 1253582.1	level	low=80 high=80
+1253593.2	level	low=3 high=3
 1253598.1	level	low=2 high=2
 1253598.2	level	low=20 high=20
 1253609.1	level	sp=1 schools=64 always=1
@@ -13923,6 +13928,7 @@
 1260209.1	level	low=10 high=10
 1260209.2	level	low=3 high=3
 1260229.1	level	low=10 high=10
+1260257.1	level	
 1260264.1	level	low=10 high=10
 1260264.2	level	low=20 high=20
 1260272.1	level	low=1 high=1
@@ -13960,6 +13966,10 @@
 1261050.1	level	low=20 high=20
 1261051.1	level	low=1 high=1
 1261057.1	level	low=5 high=5
+1261074.1	level	low=5 high=5
+1261074.2	level	
+1261077.1	level	low=2 high=2
+1261077.3	level	low=1 high=1
 1261082.1	level	low=20 high=20
 1261082.2	level	low=3 high=3
 1261082.3	level	low=1 high=1
@@ -14121,6 +14131,7 @@
 1263962.0	counts	u=2
 1264005.1	level	low=4000 high=4000
 1264050.1	level	low=15 high=15
+1264104.2	level	low=15 high=15
 1264107.1	level	low=100 high=100
 1264129.1	level	sp=0.5 schools=106 always=1 wider=0.0500000007
 1264130.1	level	ap=0.899999976 defense=1 always=1 wider=0.0500000007

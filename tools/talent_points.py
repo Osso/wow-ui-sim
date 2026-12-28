@@ -5,12 +5,14 @@ points `rank:value` of the curve in their order. The effect counts from 1. src/s
 """
 
 import collections
+import re
 from typing import NamedTuple
 
 CLIENTS = ("retail", "ptr", "wowforever")
 # VERIFIED (answer 440, a): 0 is the value of the effect, 1 multiplies the value; the others change nothing.
 OPERATIONS = {"0", "1"}
 LINEAR, BEZIER = "0", "2"
+INCLUDED_TEXT = re.compile(r"\$@spell(?:desc|aura)(\d+)")
 
 
 class Change(NamedTuple):
@@ -32,6 +34,31 @@ def changes(tables):
         change = Change(row["OperationType"], types.get(curve, "none"), tuple(points[curve]))
         found[(int(row["TraitDefinitionID"]), int(row["EffectIndex"]))] = change
     return {key: change for key, change in found.items() if change.operation in OPERATIONS}
+
+
+def changeable_effects(tables, found):
+    """`{(spell, effect from 0)}`: the effects of the spell and the visible spell of a definition. VERIFIED (answer 440,
+    c): in the text of a talent the same places of the spells whose texts it contains change too."""
+    if not found:
+        return set()
+    texts = {
+        int(row["ID"]): f"{row['Description_lang']} {row['AuraDescription_lang']}" for row in tables.rows("Spell")
+    }
+    definitions = tables.by_id("TraitDefinition")
+    effects = set()
+    for definition, effect in found:
+        row = definitions[definition]
+        spells = [int(row["SpellID"]), int(row["VisibleSpellID"]), *included(row["OverrideDescription_lang"] or "")]
+        while spells:
+            spell = spells.pop()
+            if spell in texts and (spell, effect) not in effects:
+                effects.add((spell, effect))
+                spells += included(texts[spell])
+    return effects
+
+
+def included(text):
+    return [int(spell) for spell in INCLUDED_TEXT.findall(text)]
 
 
 def is_readable(change):
