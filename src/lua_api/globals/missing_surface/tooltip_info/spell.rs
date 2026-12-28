@@ -19,8 +19,8 @@ use crate::lua_api::methods::{borrow_state, create_string_bytes, table_get, tabl
 use crate::lua_api::state::SimState;
 use crate::spell_cast_rows::{CastRowRule, cast_row_rules};
 use crate::spell_description_resolver::{
-    ShownAura, SpellText, client_buffer, resolve_aura_description, resolve_tooltip_description,
-    resolve_trait_description,
+    ShownAura, SpellText, TalentRank, client_buffer, resolve_aura_description,
+    resolve_tooltip_description, resolve_trait_description,
 };
 use crate::spell_lookup::{get_spell_name, spell_exists};
 use crate::spells;
@@ -30,7 +30,7 @@ use rilua::vm::state::LuaState;
 const SPELL_TOOLTIP_WORD_WRAP_MIN_WIDTH: f64 = 240.0;
 
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum SpellTooltipSource<'a> {
+pub(super) enum SpellTooltipSource {
     Direct,
     Link,
     /// A button while CVar `UberTooltips` is 0.
@@ -39,18 +39,18 @@ pub(super) enum SpellTooltipSource<'a> {
     Trait {
         /// The spell that the trait replaces, or 0.
         replaced_spell: u32,
-        /// The source text in the place of the description of the spell.
-        description: Option<&'a str>,
+        /// The source text in the place of the description of the spell, or an empty text.
+        own_text: &'static str,
+        talent: TalentRank,
     },
 }
 
-impl SpellTooltipSource<'_> {
+impl SpellTooltipSource {
     fn description(&self, sim: &SimState, spell_id: u32) -> SpellText {
         match *self {
             Self::Trait {
-                description: Some(text),
-                ..
-            } => resolve_trait_description(sim, spell_id, text),
+                own_text, talent, ..
+            } => resolve_trait_description(sim, spell_id, talent, own_text),
             _ => resolve_tooltip_description(sim, spell_id, *self == Self::Link),
         }
     }

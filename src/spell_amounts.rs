@@ -10,6 +10,9 @@ use crate::item_effect_texts::row;
 use crate::item_effect_texts::{AMOUNTS, CURVES, find_line};
 use crate::lua_api::state::PlayerState;
 use crate::player_power::{Hand, best_spell_power, effective_attack_power, healing_power};
+use talent_points::Change;
+
+pub(crate) mod talent_points;
 
 /// The column of a multiplier by item level. INFERRED: which slots have which column.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -125,28 +128,26 @@ pub(crate) struct Power<'a> {
 }
 
 /// The limits of `$s`, `$m`, `$M`, `$S`, `$o` or `$O`. None: the client has no row for the key, or the
-/// row has no ticks for `$o`.
+/// row has no ticks for `$o`. VERIFIED (answer 440, a and c): a talent sets or multiplies the amount before the ticks.
+/// INFERRED: the part of the power is in the amount that it multiplies.
 pub(crate) fn amount(
     key: AmountKey,
     letter: char,
     levels: Levels,
     power: Power,
+    change: Option<Change>,
 ) -> Option<(f32, f32)> {
     let (kind, fields) = key.row()?;
-    let (low, high) = match kind {
-        "expected" => expected_amount(fields, levels.start()),
-        "scaled" => scaled_amount(fields, levels),
-        "mists" => mists_amount(fields, levels),
-        "level" => amount_per_level(fields, levels.start()),
-        _ => panic!("unknown kind of amount: {kind}"),
+    let ticks = ticks(fields, letter)?;
+    let factor = match change {
+        Some(Change::Set(value)) => return Some((value * ticks, value * ticks)),
+        Some(Change::Multiply(factor)) => factor,
+        None => 1.0,
     };
+    let (low, high) = limits_by_level(kind, fields, levels);
     let bonus = power_bonus(fields, power) + mastery_bonus(fields, power);
-    let ticks = if matches!(letter, 'o' | 'O') {
-        fields.text("ticks").map(|_| fields.number("ticks"))?
-    } else {
-        1.0
-    };
-    let (low, high) = ((low + bonus) * ticks, (high + bonus) * ticks);
+    let changed = |limit: f32| (limit + bonus) * factor * ticks;
+    let (low, high) = (changed(low), changed(high));
     // Answer 355, 2c: the second variance changes both limits but not their average.
     let wider = if modifiers_apply(fields, power) {
         low * fields.number("wider") * 0.5
@@ -158,6 +159,25 @@ pub(crate) fn amount(
         'M' => (high + wider, high + wider),
         _ => (low, high),
     })
+}
+
+/// The factor of `$o`; 1 for another letter.
+fn ticks(fields: Fields, letter: char) -> Option<f32> {
+    if matches!(letter, 'o' | 'O') {
+        fields.text("ticks").map(|_| fields.number("ticks"))
+    } else {
+        Some(1.0)
+    }
+}
+
+fn limits_by_level(kind: &str, fields: Fields, levels: Levels) -> (f32, f32) {
+    match kind {
+        "expected" => expected_amount(fields, levels.start()),
+        "scaled" => scaled_amount(fields, levels),
+        "mists" => mists_amount(fields, levels),
+        "level" => amount_per_level(fields, levels.start()),
+        _ => panic!("unknown kind of amount: {kind}"),
+    }
 }
 
 /// Without the modifiers of the player, only an amount of 0 gets the part of the power (answer 355, 4d) and

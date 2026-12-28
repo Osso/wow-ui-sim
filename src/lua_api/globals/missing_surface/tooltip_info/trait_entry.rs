@@ -7,24 +7,28 @@ use super::spell::{
 };
 use crate::c_api::talent_spell::trait_spell_id;
 use crate::lua_api::methods::table_get;
+use crate::spell_description_resolver::TalentRank;
 use crate::traits::TraitDefInfo;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
-/// `supplied` is the text of the host for one rank.
 pub(super) fn tooltip_for_trait(
     state: &mut LuaState,
-    definition: &TraitDefInfo,
-    supplied: Option<&str>,
+    definition: &'static TraitDefInfo,
+    rank: u32,
 ) -> Val {
-    let own_text = supplied.unwrap_or(definition.override_description);
+    let own_text = definition.override_description;
     let Some(spell_id) = trait_spell_id(definition) else {
         return tooltip_without_spell(state, own_text);
     };
     // The spell itself, not its current override (VERIFIED on Retail, clean room answer 401, a).
     let source = SpellTooltipSource::Trait {
         replaced_spell: definition.overrides_spell_id,
-        description: Some(own_text).filter(|text| !text.is_empty()),
+        own_text,
+        talent: TalentRank {
+            definition: definition.id,
+            rank,
+        },
     };
     tooltip_for_spell_source(state, spell_id, source)
 }

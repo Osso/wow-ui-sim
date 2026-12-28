@@ -40,6 +40,17 @@ tables!("wrath");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 tables!("era");
 
+/// The amounts of a talent by rank, see `spell_amounts::talent_points`. The other clients have none.
+pub(crate) const TALENT_POINTS: &str = if cfg!(feature = "client-retail") {
+    include_str!("../data/item_effect_texts/retail-talent-points.tsv")
+} else if cfg!(feature = "client-ptr") {
+    include_str!("../data/item_effect_texts/ptr-talent-points.tsv")
+} else if cfg!(feature = "client-wowforever") {
+    include_str!("../data/item_effect_texts/wowforever-talent-points.tsv")
+} else {
+    ""
+};
+
 /// The description of a spell of an item effect. `$z` and the amounts that depend on a level are
 /// not resolved.
 pub fn spell_description(spell_id: u32) -> Option<&'static str> {

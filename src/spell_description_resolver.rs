@@ -6,6 +6,7 @@ use std::ops::Deref;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::state::SimState;
 use crate::player_power::{best_spell_power, unit_attack_power};
+use crate::spell_amounts::talent_points::{Change, change};
 use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
 use unread_tokens::Failures;
 
@@ -17,6 +18,8 @@ mod level_amounts;
 mod references;
 #[cfg(feature = "retail-12-1-5")]
 mod retail_effects;
+#[cfg(test)]
+mod talent_tests;
 mod text_values;
 mod unread_tokens;
 mod weapon_values;
@@ -31,6 +34,10 @@ struct Reader<'a> {
     has_modifiers: bool,
     /// The aura whose text is read.
     aura: Option<ShownAura<'a>>,
+    /// The spell of the text.
+    text_spell: u32,
+    /// The talent whose text is read. It stays in the texts that its text contains.
+    talent: Option<TalentRank>,
     /// The number of texts around this one, and the rank that the last of them gives.
     depth: u32,
     rank: u32,
@@ -38,6 +45,13 @@ struct Reader<'a> {
     added_tooltips: Option<&'a RefCell<Vec<u32>>>,
     /// Where a text reports its tokens without a value.
     failures: Option<&'a Failures>,
+}
+
+/// A rank of the definition of a talent.
+#[derive(Clone, Copy, PartialEq)]
+pub struct TalentRank {
+    pub definition: u32,
+    pub rank: u32,
 }
 
 /// An aura on a unit.
@@ -66,6 +80,8 @@ impl<'a> Reader<'a> {
             item: None,
             has_modifiers: true,
             aura: None,
+            text_spell: 0,
+            talent: None,
             depth: 0,
             rank: 1,
             added_tooltips: None,
@@ -82,7 +98,19 @@ impl<'a> Reader<'a> {
             player: &self.sim.player,
             has_modifiers: self.has_modifiers,
         };
-        amount(key, letter, levels, power)
+        amount(key, letter, levels, power, self.talent_change(key))
+    }
+
+    /// VERIFIED (answer 440, c): the talent changes only the effects of the spell of the text. For a text that this
+    /// one contains, that is the other spell, with the same definition.
+    fn talent_change(&self, key: AmountKey) -> Option<Change> {
+        let talent = self.talent?;
+        match key {
+            AmountKey::Effect(spell, effect) if spell == self.text_spell => {
+                change(talent.definition, effect, talent.rank)
+            }
+            _ => None,
+        }
     }
 }
 
@@ -145,11 +173,22 @@ pub fn resolve_tooltip_description(sim: &SimState, spell_id: u32, is_link: bool)
     describe(reader, spell_id)
 }
 
-/// The own text of a trait in the place of the description of its spell (VERIFIED on Retail, clean room answer 401, b).
-pub fn resolve_trait_description(sim: &SimState, spell_id: u32, text: &str) -> SpellText {
-    collect(Reader::new(sim), |reader| {
-        resolve_text(reader, spell_id, text)
-    })
+/// The description of the spell with the amounts of the talent. `own_text`, if it is not empty, is in the place of the
+/// text of the spell (VERIFIED on Retail, clean room answer 401, b).
+pub fn resolve_trait_description(
+    sim: &SimState,
+    spell_id: u32,
+    talent: TalentRank,
+    own_text: &str,
+) -> SpellText {
+    let reader = Reader {
+        talent: Some(talent),
+        ..Reader::new(sim)
+    };
+    if own_text.is_empty() {
+        return describe(reader, spell_id);
+    }
+    collect(reader, |reader| resolve_text(reader, spell_id, own_text))
 }
 
 fn described(reader: &Reader, spell_id: u32) -> String {
@@ -243,10 +282,14 @@ fn raw_aura_text(_spell_id: u32) -> Option<&'static str> {
 }
 
 /// VERIFIED (answer 378, c): the line breaks and the spaces of the text stay, also at its ends.
-fn resolve_text(sim: &Reader, spell_id: u32, text: &str) -> String {
+fn resolve_text(reader: &Reader, spell_id: u32, text: &str) -> String {
+    let reader = &Reader {
+        text_spell: spell_id,
+        ..*reader
+    };
     // The branches first: a number of a branch that is not shown does not select a plural.
-    let selected = conditions::select_branches(sim, text);
-    text_values::replace_values(sim, spell_id, &selected)
+    let selected = conditions::select_branches(reader, text);
+    text_values::replace_values(reader, spell_id, &selected)
 }
 
 fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {
@@ -422,7 +465,14 @@ fn server_amount(sim: &Reader, spell_id: u32, index: u32) -> Option<f64> {
             let place = index.checked_sub(1)? as usize;
             Some(points.get(place).copied().unwrap_or(0.0))
         }
-        _ => effect_amount(sim, spell_id, index, 's'),
+        _ => {
+            // VERIFIED (answer 440, c): a talent does not change `$w`.
+            let reader = Reader {
+                talent: None,
+                ..*sim
+            };
+            effect_amount(&reader, spell_id, index, 's')
+        }
     }
 }
 

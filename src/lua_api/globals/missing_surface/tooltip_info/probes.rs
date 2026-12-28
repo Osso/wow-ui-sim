@@ -46,16 +46,13 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> {
     let entry_id = u32::from_stack(state, 1)?;
-    let rank = Option::<u32>::from_stack(state, 2)?;
+    // VERIFIED (answer 440, b): no rank and the rank 0 are the rank 1. INFERRED: so is a negative one.
+    let rank = Option::<i32>::from_stack(state, 2)?.map_or(1, |rank| rank.max(1) as u32);
     let Some(definition) = crate::c_api::talent_spell::definition_of_entry(entry_id) else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let supplied = borrow_state(state)?
-        .trait_rank_descriptions
-        .get(&(entry_id, rank.unwrap_or(1)))
-        .cloned();
-    let tooltip = super::trait_entry::tooltip_for_trait(state, definition, supplied.as_deref());
+    let tooltip = super::trait_entry::tooltip_for_trait(state, definition, rank);
     state.push(tooltip);
     Ok(1)
 }

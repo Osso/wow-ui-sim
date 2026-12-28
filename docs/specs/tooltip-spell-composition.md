@@ -45,9 +45,8 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
   - A trait with a spell has the rows of that spell without the name row and its subtext. The stock Lua adds the title, the rank, `Next Rank:` and the costs of the talent.
   - The spell is the visible spell of the definition, else its spell (INFERRED), and not the current override of the player.
   - The first line is `REPLACES_SPELL` (type 0, normal color) if the definition replaces a spell. The bit 15 of word 10 of the attributes of that spell hides it, as for a PvP talent (VERIFIED, answer 402).
-  - The text of the definition, or that of the host for the rank, is the source of the description row. The other rows stay. If this text contains the text of another spell (`$@spelldesc`), `tools/raw_spell_texts.py` puts that spell in the generated texts.
-  - [ ] GAP: the rank does not change the amounts of the text. The client reads them from the effect points of the definition (INFERRED, answer 401).
-  - The rank changes only the description. A missing rank is 1.
+  - The text of the definition is the source of the description row. The other rows stay. If this text contains the text of another spell (`$@spelldesc`), `tools/raw_spell_texts.py` puts that spell in the generated texts.
+  - The rank changes only [the amounts of the description](#amounts-of-a-talent-by-rank). A missing rank and the rank 0 are the rank 1 (VERIFIED, answer 440, b); INFERRED: so is a negative rank.
   - A trait without a spell has one line (type 0, normal color, wrapped) with the text of the definition, also if it is empty. Its tokens stay. The client sets no type and no ID (VERIFIED, answer 402); INFERRED: both are nil in Lua, which the stock `TooltipDataHandler.lua` accepts.
 
 ### Amounts of a talent by rank
@@ -58,6 +57,10 @@ Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have 
 - [ ] Operation 0 sets the amount, operation 1 multiplies it, and the others change nothing (VERIFIED). The last row of an effect counts (VERIFIED); INFERRED: the client reads the rows by ID.
 - [ ] A curve of type 0 is a line between two points and keeps its first and last value outside them. A curve of type 2 with three points is a quadratic Bezier curve through the first and the last point, and its formula continues outside them (VERIFIED, answer 441). Other types and numbers of points do not occur in the data; the generator stops with an error for them.
 - [ ] The amounts that a rank can change stay in the texts as `$<spell><letter><effect>`: those of the spell and the visible spell of a definition, and of the texts that they contain (VERIFIED, answer 440, c). `<client>-amounts.tsv` has their values without a rank. A text with such an amount is not written into another text, which keeps `$@spelldesc<spell>`.
+- [ ] The rank changes `$s`, `$S`, `$m`, `$M`, `$o` and `$O`, also in `${...}` and in named variables. It does not change `$w` and the other tokens. `$o` is the changed amount by the number of ticks (VERIFIED, answer 440, c). INFERRED: the part of the power of the player is in the amount that operation 1 multiplies.
+- [ ] In the text of a trait only a token of the spell of the text changes. A text that it contains counts as the text of the other spell, with the same definition and rank (VERIFIED, answer 440, c). Example: 268501 names its second effect and has points for the first one, so its 15% stay, but the first amount of the text of 259491 in it becomes 15 or 30.
+- [ ] `C_Traits.GetTraitDescription(entryID, rank)` gives the text of the spell of the definition, not of its visible spell, with the amounts of the rank. The rank 0 is the rank 1, and a negative rank is an error (VERIFIED, answer 440, b and c). CHOSEN: a missing rank is an error too. The tokens of the own text of a definition are read (INFERRED); without a spell they stay, as in the tooltip (INFERRED).
+- [ ] GAP: the `$ec` tokens and `$s` in a comparison of `$?` are not read; the client has the changed amount there.
 
 ### UF83 and FF64 buff text
 
@@ -81,6 +84,7 @@ Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have 
 - `src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: units and rounding.
 - `src/c_api/c_tooltip_info_spell_mount.rs`: direct spell options and unchanged secret-input policy.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: generic option routing and action lookup.
+- `src/spell_amounts/talent_points.rs`: the change of an amount by a rank.
 - `tools/talent_points.py` (test `tools/test_talent_points.py`): the amounts of a talent by rank.
 - `src/lua_api/globals/missing_surface/tooltip_info/trait_entry.rs` and `src/c_api/talent_spell.rs`: the tooltip and the spell of a trait.
 
@@ -91,7 +95,8 @@ Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have 
 - `tests/tooltip_spell_cooldown_lines.rs`: cast, cooldown and charge rows on all clients; unit tests in `cooldown_text.rs`.
 - `tests/tooltip_item_spell.rs`: host-supplied presentation, colors and omission.
 - `src/c_api/spell_tooltip_cost_tests.rs`: cost eligibility.
-- `tests/trait_entry_tooltip.rs`: the data of a trait; `tests/ui_fix_73.rs`: the hover of a talent button with its next rank.
+- `src/spell_amounts/talent_points/tests.rs`, `src/spell_description_resolver/talent_tests.rs`: the curves and the texts by rank.
+- `tests/trait_entry_tooltip.rs`: the data and the description of a trait; `tests/ui_fix_73.rs`: the hover of a talent button with its next rank.
 
 ## Known gaps (current cycle)
 

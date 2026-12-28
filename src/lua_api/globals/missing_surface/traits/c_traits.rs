@@ -1,5 +1,7 @@
 use super::*;
-use crate::spell_description_resolver::resolve_spell_description_or_empty;
+use crate::c_api::talent_spell::definition_of_entry;
+use crate::lua_api::state::SimState;
+use crate::spell_description_resolver::{TalentRank, resolve_trait_description};
 mod registration;
 
 static SUBTREE_CURRENCY_IDS: std::sync::LazyLock<std::collections::HashMap<u32, u32>> =
@@ -179,18 +181,38 @@ fn c_traits_get_definition_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// VERIFIED (answer 440, c): the text of the spell of the definition, not of its visible spell. INFERRED: without a
+/// spell, the tokens of the own text stay, as in the tooltip.
+fn trait_description(
+    sim: &SimState,
+    definition: &crate::traits::TraitDefInfo,
+    rank: u32,
+) -> String {
+    let own_text = definition.override_description;
+    if definition.spell_id == 0 {
+        return own_text.to_owned();
+    }
+    let talent = TalentRank {
+        definition: definition.id,
+        rank,
+    };
+    resolve_trait_description(sim, definition.spell_id, talent, own_text).text
+}
+
+/// VERIFIED (answer 440, b): the rank 0 is the rank 1, and a negative rank fails. CHOSEN: so does a missing rank.
 fn c_traits_get_trait_description(state: &mut LuaState) -> LuaResult<u32> {
     let entry_id = u32::from_stack(state, 1)?;
-    let _rank = u32::from_stack(state, 2)?;
-    let definition = TRAIT_ENTRY_DB
-        .get(&entry_id)
-        .and_then(|entry| TRAIT_DEFINITION_DB.get(&entry.definition_id));
-    let description = match definition {
+    let rank = i32::from_stack(state, 2)?;
+    if rank < 0 {
+        return Err(rilua::runtime_error(
+            "C_Traits.GetTraitDescription: the rank is negative",
+        ));
+    }
+    let description = match definition_of_entry(entry_id) {
         None => String::new(),
-        Some(definition) if definition.override_description.is_empty() => {
-            resolve_spell_description_or_empty(&*borrow_state(state)?, definition.spell_id)
+        Some(definition) => {
+            trait_description(&*borrow_state(state)?, definition, rank.max(1) as u32)
         }
-        Some(definition) => definition.override_description.to_string(),
     };
     let description = create_string(state, &description);
     state.push(description);

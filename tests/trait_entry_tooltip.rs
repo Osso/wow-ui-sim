@@ -85,18 +85,21 @@ mod retail {
 
     #[test]
     fn a_passive_trait_has_an_empty_entry_and_the_passive_line() {
-        let env = env();
-        has_lines_of_spell(&env, 102_433, 391_142);
-        env.exec(
-            r#"
+        env()
+            .exec(
+                r#"
+            local found, spell = Trait(102433, 2), WithoutName(391142)
+            table.remove(found)
+            table.remove(spell)
+            AssertSame(found, spell)
             local lines = C_TooltipInfo.GetTraitEntry(102433).lines
             assert(#lines == 3, #lines)
             assert(lines[1].leftText == '' and lines[1].rightText == '')
             assert(lines[2].type == 33 and lines[2].leftText == SPELL_PASSIVE)
             assert(lines[3].type == 34 and lines[3].wrapText)
             "#,
-        )
-        .unwrap();
+            )
+            .unwrap();
     }
 
     #[test]
@@ -125,27 +128,56 @@ mod retail {
             .unwrap();
     }
 
-    /// The host has the texts of the ranks.
+    /// Zealot's Paragon. A missing rank, 0 and a negative rank are the rank 1.
     #[test]
-    fn the_rank_changes_only_the_description() {
-        let env = env();
-        for (rank, text) in [(1, "First"), (2, "Second")] {
-            env.state()
-                .borrow_mut()
-                .trait_rank_descriptions
-                .insert((102_430, rank), text.to_owned());
-        }
-        env.exec(
-            r#"
-            local first, second = Trait(102430, 1), Trait(102430, 2)
-            AssertSame(Trait(102430), first)
-            assert(table.remove(first):find('34|First|', 1, true))
-            assert(table.remove(second):find('34|Second|', 1, true))
-            AssertSame(first, second)
-            assert(#first >= 3, 'the rows of the spell stay')
-            "#,
-        )
-        .unwrap();
+    fn the_rank_changes_only_the_amounts_of_the_description() {
+        env()
+            .exec(
+                r#"
+                local first, second = Trait(102433, 1), Trait(102433, 2)
+                AssertSame(Trait(102433), first)
+                AssertSame(Trait(102433, 0), first)
+                AssertSame(Trait(102433, -1), first)
+                AssertSame(Trait(102433, 3), second)
+                local low, high = table.remove(first), table.remove(second)
+                assert(low:find('34|', 1, true) == 1 and low:find('deal 5% additional damage', 1, true), low)
+                assert(high:find('34|', 1, true) == 1 and high:find('deal 10% additional damage', 1, true), high)
+                AssertSame(first, second)
+                assert(#first == 2, 'the rows of the spell stay')
+                "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn the_description_of_a_trait_has_the_amounts_of_its_rank() {
+        env()
+            .exec(
+                r#"
+                local text = C_Traits.GetTraitDescription
+                assert(text(102433, 1):find('deal 5% additional damage', 1, true), text(102433, 1))
+                assert(text(102433, 2):find('deal 10% additional damage', 1, true), text(102433, 2))
+                assert(text(102433, 0) == text(102433, 1))
+                assert(not pcall(text, 102433, -1) and not pcall(text, 102433))
+                "#,
+            )
+            .unwrap();
+    }
+
+    /// The definition of 102568 has the spell 394088 and the visible spell 216331.
+    #[test]
+    fn the_description_of_a_trait_is_that_of_its_spell_or_its_own_text() {
+        env()
+            .exec(
+                r#"
+                local found = C_Traits.GetTraitDescription(102568, 1)
+                assert(found == C_Spell.GetSpellDescription(394088), found)
+                assert(found ~= C_Spell.GetSpellDescription(216331), found)
+                local own = C_Traits.GetTraitDescription(117882, 1)
+                assert(own:find('Will the Light to coalesce', 1, true) == 1 and not own:find('$', 1, true), own)
+                "#,
+            )
+            .unwrap();
     }
 
     /// The stock Lua reads the type of the data for its callbacks.
@@ -182,6 +214,23 @@ fn a_trait_has_the_rows_of_its_spell_or_one_empty_line() {
     let env = env();
     has_lines_of_spell(&env, 129_384, 408_521);
     has_only_the_text(&env, 128_620, "");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn each_rank_has_its_amount() {
+    env()
+        .exec(
+            r#"
+            for rank = 1, 5 do
+                local part = ('Agility by %d%%'):format(3 * rank)
+                local lines, text = Trait(129646, rank), C_Traits.GetTraitDescription(129646, rank)
+                assert(lines[#lines]:find(part, 1, true), lines[#lines])
+                assert(text:find(part, 1, true), text)
+            end
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]
