@@ -1338,7 +1338,7 @@ mod tests {
 
         assert!(
             MAX_PACK_SIZE >= full_addon_pack_budget,
-            "full addon cache observed at 454 MiB; cap must keep it reusable"
+            "a stock Retail start stores 21 MiB; the cap must also hold addons and other clients"
         );
     }
 

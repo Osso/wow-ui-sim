@@ -39,6 +39,7 @@ Persisted loader bytecode belongs to the exact Rilua Git revision resolved in `C
 ## Known gaps (current cycle)
 
 - [ ] A changed Lua or XML file leaves its old entry in the pack until the size limit or the next Rilua revision.
+- [ ] Two processes that start at the same time without a cache store each entry twice. The rewrite at the size limit removes the copies.
 - [ ] Parent-owned final verification and real warm-cache Ellesmere replay follow targeted implementation proof.
 
 ## Out of scope
