@@ -112,14 +112,14 @@ fn the_record_of_a_timer_error_keeps_the_traceback() {
     );
 }
 
-/// A file error is reported after the unwind, so the record has the stack of the reporter.
 #[test]
 fn the_record_of_a_load_error_keeps_the_traceback() {
-    let (headline, _) = only_record(&env_after_load_error("error('load failed')"));
+    let (headline, stack) = only_record(&env_after_load_error("error('load failed')"));
     assert!(
         headline.ends_with("Broken.lua:1: load failed"),
         "{headline}"
     );
+    assert!(stack.contains("Broken.lua:1: in main chunk"), "{stack}");
 }
 
 /// VERIFIED (clean-room answer 410): Retail, PTR and Forever hide a number without a position,
@@ -193,6 +193,8 @@ fn every_error_value_reaches_the_handler_as_one_string() {
 fn a_table_error_of_an_addon_file_is_an_unknown_error_for_the_handler() {
     let env = env_after_load_error("error({})");
     assert_eq!(only_message(&env), "UNKNOWN ERROR");
+    let (headline, _) = only_record(&env);
+    assert!(headline.starts_with("table: 0x"), "{headline}");
 }
 
 #[test]

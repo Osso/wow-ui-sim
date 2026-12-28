@@ -14,7 +14,8 @@ The `lua-errors` command in `src/lua_errors.rs` reports uncaught failures collec
 - [ ] VERIFIED (answer 410): in a message with `*:`, the name of the object replaces the `*`. The object is the first local of the raising function, if the source name of this function starts with `*` or if it was called as a method.
 - KNOWN GAP: the client reports a compile error of a SavedVariables file to the handler as `Error loading NAME: message` (VERIFIED on Retail). Here it is only a load warning.
 - KNOWN GAP: Rust callers that report the text of `call_function_state` themselves give the engine text of a table, boolean or number error, and no object name. File load and inline XML scripts convert the value.
-- KNOWN GAP: these errors are reported after the unwind, so the `debugstack` of the handler does not show the failing function: file execution (`src/loader/lua_file.rs`) and Rust calls of Lua functions that use `call_function_state`.
+- [ ] The error of an addon file or of an inline XML script is reported before the unwind, so the `debugstack` of the handler and the traceback of the record show the failing function. The headline of the record is the engine text of the error. The report of an addon file gets a new time limit, as for a frame script (INFERRED); the next file loads.
+- KNOWN GAP: Rust calls of Lua functions that use `call_function_state` are reported after the unwind, so the `debugstack` of the handler does not show the failing function.
 - [x] Collect an uncaught `--exec-lua` error through the normal error sink before printing JSON, including when the configured Lua error handler is a no-op.
 
 ### Attribute callback recovery

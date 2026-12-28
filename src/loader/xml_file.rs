@@ -2,8 +2,8 @@
 
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::security::{mark_secure_state, secure_replay_env_table};
-use crate::lua_api::methods::{create_string, table_get_static, table_set_static};
-use crate::lua_api::script_helpers::{call_error_handler_state, report_unwound_error};
+use crate::lua_api::methods::{table_get_static, table_set_static};
+use crate::lua_api::script_helpers::{CallerTaint, call_error_handler_state};
 use crate::xml::{
     FrameXml, XmlDiagnosticContext, XmlElement, dynamic_intrinsics_by_top_level,
     parse_xml_file_with_source, top_level_element_tags, validate_xml_warnings,
@@ -923,14 +923,8 @@ fn call_inline_script(
     // In WoW, runtime errors in inline <Script> elements are caught by the
     // error handler and don't abort XML file processing.
     env.with_state(|state| {
-        let addon_name = create_string(state, ctx.name);
-        state.error_object = None;
-        if let Err(e) = crate::lua_api::methods::call_function_state(
-            state,
-            rilua::Val::Function(func.gc_ref()),
-            &[addon_name, ctx.table],
-        ) {
-            report_unwound_error(state, &e.to_string());
+        let caller = CallerTaint::capture(state);
+        if let Err(e) = super::lua_file::exec_addon_func(state, caller, func, ctx, None) {
             tracing::warn!("Inline script error: {}", e);
         }
         Ok::<(), LoadError>(())

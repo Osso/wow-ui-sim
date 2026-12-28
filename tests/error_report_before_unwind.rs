@@ -136,25 +136,112 @@ fn the_report_of_an_error_value_that_is_no_text_sees_the_failing_function() {
         .expect("table error report");
 }
 
-/// An addon with an `OnEvent` script; only the scripts of addon frames have a time limit.
-fn load_event_addon(env: &WowLuaEnv, script: &str) {
+fn load_addon_files(env: &WowLuaEnv, files: &[(&str, &str)]) {
     let directory = tempfile::tempdir().unwrap();
     let addon = directory.path().join("ReportLimit");
     std::fs::create_dir_all(&addon).unwrap();
+    let mut toc_text = "## Interface: 120000\n".to_string();
+    for (name, text) in files {
+        toc_text.push_str(&format!("{name}\n"));
+        std::fs::write(addon.join(name), text).unwrap();
+    }
     let toc = addon.join("ReportLimit.toc");
-    std::fs::write(&toc, "## Interface: 120000\nmain.lua\n").unwrap();
-    std::fs::write(
-        addon.join("main.lua"),
-        format!(
-            "local frame = CreateFrame('Frame'); frame:RegisterEvent('PLAYER_LOGIN'); \
-             frame:SetScript('OnEvent', function() {script} end)"
-        ),
-    )
-    .unwrap();
-    env.set_script_watchdog_timeout_for_tests(Duration::from_secs(60));
+    std::fs::write(&toc, toc_text).unwrap();
     env.exec("pcall(SetCVar, 'luaScriptBucketThrottleEnabled', '0')")
         .unwrap();
     wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+}
+
+/// An addon with an `OnEvent` script; only the scripts of addon frames have a time limit.
+fn load_event_addon(env: &WowLuaEnv, script: &str) {
+    env.set_script_watchdog_timeout_for_tests(Duration::from_secs(60));
+    let file = format!(
+        "local frame = CreateFrame('Frame'); frame:RegisterEvent('PLAYER_LOGIN'); \
+         frame:SetScript('OnEvent', function() {script} end)"
+    );
+    load_addon_files(env, &[("main.lua", &file)]);
+}
+
+const FAILING_FILE: &str = "local function failing_step() error('file failed') end failing_step()";
+
+#[test]
+fn the_handler_sees_the_failing_function_of_an_addon_file() {
+    let env = env_with_reports();
+    env.exec(
+        r#"
+        local collect = geterrorhandler()
+        seterrorhandler(function(message)
+            HandlerIsSecure = issecure()
+            collect(message)
+        end)
+        "#,
+    )
+    .unwrap();
+    load_addon_files(
+        &env,
+        &[
+            ("broken.lua", FAILING_FILE),
+            ("next.lua", "NextFileRan = true"),
+        ],
+    );
+    env.exec(
+        r#"
+        assert(#Reports == 1, #Reports)
+        CheckReport(1, "file failed", "failing_step")
+        assert(HandlerIsSecure, "the handler runs under the taint of the caller of the file")
+        assert(NextFileRan)
+        "#,
+    )
+    .expect("file report");
+}
+
+#[test]
+fn the_handler_sees_the_failing_function_of_an_inline_xml_script() {
+    let env = env_with_reports();
+    let xml =
+        format!("<Ui><Script>{FAILING_FILE}</Script><Script>NextScriptRan = true</Script></Ui>");
+    load_addon_files(&env, &[("broken.xml", &xml)]);
+    env.exec(
+        r#"
+        assert(#Reports == 1, #Reports)
+        CheckReport(1, "file failed", "failing_step")
+        assert(NextScriptRan)
+        "#,
+    )
+    .expect("inline script report");
+}
+
+/// INFERRED: a file and its error report have the limits of a frame script.
+#[test]
+fn an_endless_file_and_an_endless_handler_do_not_stop_the_next_file() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        HandlerCalls = 0
+        seterrorhandler(function(message)
+            HandlerCalls = HandlerCalls + 1
+            Stopped = message
+            while true do end
+        end)
+        "#,
+    )
+    .unwrap();
+    env.set_script_watchdog_timeout_for_tests(Duration::from_millis(200));
+    load_addon_files(
+        &env,
+        &[
+            ("endless.lua", "while true do end"),
+            ("next.lua", "NextFileRan = true"),
+        ],
+    );
+    env.exec(
+        r#"
+        assert(HandlerCalls == 1, HandlerCalls)
+        assert(Stopped:find("script ran too long", 1, true), Stopped)
+        assert(NextFileRan)
+        "#,
+    )
+    .expect("the load continues");
 }
 
 /// INFERRED: the handler has its own time limit, so a stopped script is still reported.

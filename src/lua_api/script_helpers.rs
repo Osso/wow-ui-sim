@@ -11,7 +11,7 @@ use rilua::vm::string::LuaString;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
-use crate::lua_api::execution_budget::FrameLimits;
+use crate::lua_api::execution_budget::ScriptLimits;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, registry_get, table_get, val_to_string,
 };
@@ -26,7 +26,7 @@ mod source_metadata;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use error_message::{error_with_traceback, handler_message, message_text, record_text};
+pub(crate) use error_message::{error_with_traceback, handler_message, record_text};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use event_dispatch::registered_frame_ids;
 pub(crate) use event_dispatch::{
@@ -237,10 +237,44 @@ pub(crate) fn run_script_entry_with_report(
 ) -> Result<Vec<Val>, ()> {
     let caller = CallerTaint::capture(state);
     run_script_entry_from(state, run.source, entry, args, |state, handler, args| {
-        call_and_report(state, handler, args, run.limited, |state, error| {
+        let report = |state: &mut LuaState, error| {
             caller.run(state, |state| report(state, error));
-        })
+        };
+        let limits = run
+            .limited
+            .map(|(id, event)| ScriptLimits::of_frame(state, id, event));
+        match limits.transpose() {
+            Ok(limits) => call_and_report(state, handler, args, limits.flatten().as_ref(), report),
+            Err(err) => {
+                let error = take_error_value(state, &err);
+                report(state, error);
+                Err(())
+            }
+        }
     })
+}
+
+/// Run the chunk of an addon file or of an inline XML script. Its error is reported before the
+/// unwind under the taint of `caller`, and its text is returned.
+pub(crate) fn call_chunk_reporting(
+    state: &mut LuaState,
+    caller: CallerTaint,
+    chunk: &rilua::Function,
+    args: &[Val],
+    limits: Option<&ScriptLimits<'_>>,
+) -> Result<Vec<Val>, String> {
+    let mut text = String::new();
+    let report = |state: &mut LuaState, error| {
+        text = display_text(state, error);
+        caller.run(state, |state| report_chunk_error(state, error, &text));
+    };
+    call_and_report(state, Val::Function(chunk.gc_ref()), args, limits, report).map_err(|()| text)
+}
+
+fn report_chunk_error(state: &mut LuaState, error: Val, text: &str) {
+    let raw = handler_message(state, error);
+    let record = augment_error_with_traceback(state, text);
+    report_handler_error(state, &record, &raw);
 }
 
 /// Call a function that is no script entry. Its error goes to the error handler before the
@@ -264,10 +298,10 @@ pub(crate) fn report_script_error(state: &mut LuaState, error: Val) {
 }
 
 /// The taints of the frames that call a script; `None` when no frame is tainted.
-struct CallerTaint(Option<Vec<Option<String>>>);
+pub(crate) struct CallerTaint(Option<Vec<Option<String>>>);
 
 impl CallerTaint {
-    fn capture(state: &LuaState) -> Self {
+    pub(crate) fn capture(state: &LuaState) -> Self {
         Self(
             crate::lua_api::taint::is_active_stack_tainted(state).then(|| {
                 state.call_stack[..=state.ci]
@@ -899,19 +933,6 @@ pub fn call_error_handler_state(state: &mut LuaState, error_msg: &str) {
     deliver_error_handler_message(state, &error_msg);
 }
 
-/// Report the error of a `call_function_state` after its unwind. The caller cleared
-/// `error_object` before the call, so a value in it belongs to this error.
-pub(crate) fn report_unwound_error(state: &mut LuaState, record: &str) {
-    let raw = match state.error_object.take() {
-        Some(error) => message_text(state, error),
-        None => record.to_string(),
-    };
-    let record = crate::lua_errors::normalize_short_chunk_ids(record);
-    let record = augment_error_with_traceback(state, &record);
-    let _ = sink_lua_error(state, &record, LuaErrorEmitPolicy::FirstOccurrenceOnly);
-    deliver_error_handler_message(state, &crate::lua_errors::normalize_short_chunk_ids(&raw));
-}
-
 /// Report a script handler failure: keep the prefixed display form in the
 /// simulator error sink and deliver the raw Lua error to the error handler.
 pub fn report_handler_error(state: &mut LuaState, display: &str, raw: &str) {
@@ -1133,36 +1154,25 @@ pub(crate) fn call_reporting_before_unwind(
     0
 }
 
-/// `call_reporting_before_unwind` with the results as a list, and with the time limit of the
-/// addon that owns the `limited` frame. The limit of the script ends before the report. The
+/// `call_reporting_before_unwind` with the results as a list, and with time limits. The limit of the script ends before the report. The
 /// report gets a fresh one: a stopped script is reported, and an endless error handler is
 /// stopped too (INFERRED).
 fn call_and_report(
     state: &mut LuaState,
     func: Val,
     args: &[Val],
-    limited: Option<(u64, Option<&str>)>,
+    limits: Option<&ScriptLimits<'_>>,
     report: impl FnOnce(&mut LuaState, Val),
 ) -> Result<Vec<Val>, ()> {
-    let limits = match limited.map(|(id, event)| FrameLimits::of(state, id, event)) {
-        Some(Ok(limits)) => limits,
-        Some(Err(err)) => {
-            state.error_object = None;
-            let error = take_error_value(state, &err);
-            report(state, error);
-            return Err(());
-        }
-        None => None,
-    };
     let call = ProtectedCall::begin(state, func, args);
-    let result = match &limits {
+    let result = match limits {
         Some(limits) => limits.run(state, |state| state.call_function(call.base, LUA_MULTRET)),
         None => state.call_function(call.base, LUA_MULTRET),
     };
     let Err(err) = result else {
         return Ok(call.take_results(state));
     };
-    call.report_and_unwind(state, &err, |state, error| match &limits {
+    call.report_and_unwind(state, &err, |state, error| match limits {
         Some(limits) => limits.run_report(state, |state| report(state, error)),
         None => report(state, error),
     });
@@ -1245,10 +1255,24 @@ fn report_call_depth(depth: u16) -> u16 {
 }
 
 pub(crate) fn take_error_value(state: &mut LuaState, err: &rilua::LuaError) -> Val {
+    let text = err.to_string();
+    match state.error_object.take() {
+        Some(value) if display_text(state, value) == text => value,
+        _ => Val::Str(state.gc.intern_string(text.as_bytes())),
+    }
+}
+
+/// The text that the engine gives a `LuaError` for an error value.
+fn display_text(state: &LuaState, error: Val) -> String {
+    let Val::Str(string) = error else {
+        return error.to_string();
+    };
     state
-        .error_object
-        .take()
-        .unwrap_or_else(|| Val::Str(state.gc.intern_string(err.to_string().as_bytes())))
+        .gc
+        .string_arena
+        .get(string)
+        .map(|string| String::from_utf8_lossy(string.data()).into_owned())
+        .unwrap_or_default()
 }
 
 fn record_protected_call_error(state: &LuaState, error_val: Val, emit_policy: LuaErrorEmitPolicy) {

@@ -2,14 +2,15 @@
 
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::addon_modules;
+use crate::lua_api::execution_budget::ScriptLimits;
 use crate::lua_api::globals::security::{mark_secure_replay_state, mark_secure_state};
 use crate::lua_api::methods::create_string;
-use crate::lua_api::script_helpers::{call_error_handler_state, report_unwound_error};
+use crate::lua_api::script_helpers::{CallerTaint, call_chunk_reporting, call_error_handler_state};
 use crate::lua_api::taint::stamp_addon_taint_state;
 use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use super::addon::AddonContext;
 use super::bytecode_cache;
@@ -232,14 +233,16 @@ fn execute_compiled_lua_file_with_environment(
     use_replay_environment: bool,
 ) -> Result<rilua::Val, LoadError> {
     prepare_addon_function_with_environment(state, &func, ctx, use_replay_environment)?;
+    let caller = CallerTaint::capture(state);
     let result = if ctx.taint {
-        execute_watchdog_addon_file(state, func, ctx, chunk_name)
+        ScriptLimits::of_file(state, ctx.name, chunk_name)
+            .map_err(|error| report_lua_load_error(state, error))
+            .and_then(|limits| exec_addon_func(state, caller, &func, ctx, Some(&limits)))
     } else {
         crate::loader::stack_taint::with_secure_stack(state, |state| {
-            exec_addon_func(state, func, ctx)
+            exec_addon_func(state, caller, &func, ctx, None)
         })
     };
-    let result = result.map_err(|error| report_lua_execution_error(state, error));
     crate::lua_api::editbox_update::flush_state_at_host_boundary(state)
         .map_err(|error| LoadError::Lua(error.to_string()))?;
     result
@@ -274,75 +277,18 @@ fn prepare_addon_function_with_environment(
         .map_err(|e| report_lua_load_error(state, e))
 }
 
-fn execute_watchdog_addon_file(
+/// Run a file with the addon arguments. Its error is reported here.
+pub(super) fn exec_addon_func(
     state: &mut LuaState,
-    func: rilua::Function,
+    caller: CallerTaint,
+    func: &rilua::Function,
     ctx: &AddonContext,
-    chunk_name: &str,
-) -> Result<rilua::Val, LoadError> {
-    let timeout = crate::lua_api::execution_budget::watchdog_timeout(state)
-        .map_err(|error| LoadError::Lua(error.to_string()))?;
-    let started = Instant::now();
-    let result = crate::lua_api::execution_budget::with_addon_watchdog(
-        state,
-        ctx.name,
-        timeout,
-        ctx.taint,
-        |state| {
-            exec_addon_func(state, func, ctx).map_err(|error| match error {
-                LoadError::Lua(message) => rilua::runtime_error(message),
-                other => rilua::runtime_error(other.to_string()),
-            })
-        },
-    );
-    log_file_watchdog_result(ctx.name, chunk_name, timeout, started, result.is_ok());
-    result.map_err(|error| LoadError::Lua(error.to_string()))
-}
-
-fn log_file_watchdog_result(
-    addon_name: &str,
-    chunk_name: &str,
-    timeout: Duration,
-    started: Instant,
-    succeeded: bool,
-) {
-    if !crate::lua_api::handler_timing::is_enabled() {
-        return;
-    }
-    let elapsed = started.elapsed();
-    let line = if succeeded {
-        crate::lua_api::execution_budget::format_file_watchdog_success(
-            addon_name, chunk_name, timeout, elapsed,
-        )
-    } else {
-        crate::lua_api::execution_budget::format_file_watchdog_error(
-            addon_name, chunk_name, timeout, elapsed,
-        )
-    };
-    eprintln!("{line}");
-}
-
-fn report_lua_execution_error(state: &mut LuaState, error: LoadError) -> LoadError {
-    let LoadError::Lua(msg) = error else {
-        return error;
-    };
-    report_unwound_error(state, &msg);
-    LoadError::Lua(msg)
-}
-
-fn exec_addon_func(
-    state: &mut LuaState,
-    func: rilua::Function,
-    ctx: &AddonContext,
+    limits: Option<&ScriptLimits<'_>>,
 ) -> Result<rilua::Val, LoadError> {
     let name = create_string(state, ctx.name);
-    state.error_object = None;
-    crate::lua_api::methods::call_function_state(
-        state,
-        rilua::Val::Function(func.gc_ref()),
-        &[name, ctx.table],
-    )
-    .map_err(|e| LoadError::Lua(e.to_string()))
+    call_chunk_reporting(state, caller, func, &[name, ctx.table], limits)
+        .map(|results| results.into_iter().next().unwrap_or(rilua::Val::Nil))
+        .map_err(LoadError::Lua)
 }
 
 /// Try loading from bytecode cache; compile and cache on miss.

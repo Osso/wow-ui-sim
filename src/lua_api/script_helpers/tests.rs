@@ -29,6 +29,19 @@ fn direct_state_call_restores_call_frame_after_lua_error() {
     assert_eq!(result, Val::Num(42.0));
 }
 
+/// A Rust caller that drops an error leaves its value behind.
+#[test]
+fn a_leftover_error_value_does_not_replace_a_later_error() {
+    let mut lua = rilua::Lua::new().expect("lua should initialize");
+    let state = lua.state_mut();
+    let own = Val::Num(42.0);
+    state.error_object = Some(own);
+    assert_eq!(take_error_value(state, &runtime_error("42")), own);
+    state.error_object = Some(own);
+    let error = take_error_value(state, &runtime_error("later error"));
+    assert_eq!(val_to_string(state, error).as_deref(), Some("later error"));
+}
+
 #[test]
 fn direct_void_state_call_does_not_retry_matching_lua_error_text() {
     let mut lua = rilua::Lua::new().expect("lua should initialize");
