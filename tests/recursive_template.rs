@@ -255,19 +255,23 @@ fn a_template_that_is_not_in_use_works_from_a_child_script() {
 }
 
 #[test]
-fn an_error_ends_the_use_of_every_template() {
+fn a_script_error_goes_to_the_handler_and_ends_the_use_of_every_template() {
     recursive_env()
         .exec(
             r#"
         for _, where in ipairs({"base", "derived"}) do
-            for _, action in ipairs({
+            for i, action in ipairs({
                 function() error("script error") end,
                 function() CreateFrame("Frame", nil, nil, "NestDerived") end,
             }) do
-                local ran = false
-                NestActions[where] = function() ran = true; action() end
-                pcall(CreateFrame, "Frame", nil, nil, "NestDerived")
-                assert(ran, where)
+                local messages = {}
+                seterrorhandler(function(message) table.insert(messages, message) end)
+                NestActions[where] = action
+                local outer = CreateFrame("Frame", nil, nil, "NestDerived")
+                assert(outer.BaseChild and outer.DerivedChild, where)
+                assert(#messages == 1, #messages)
+                local expected = i == 1 and "script error" or "Recursively inherited node"
+                assert(messages[1]:find(expected, 1, true), messages[1])
                 local frame = CreateFrame("Frame", nil, nil, "NestDerived")
                 assert(frame.BaseChild and frame.DerivedChild, where)
                 assert(CreateFrame("Frame", nil, nil, "NestBase").BaseChild, where)
