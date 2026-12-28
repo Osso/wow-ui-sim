@@ -413,7 +413,19 @@ impl WidgetRegistry {
         targets.any(|target| target.is_none_or(|target| target as u64 == parent))
     }
 
-    /// Write resolved geometry and schedule size notifications with one frame lookup.
+    /// Whether storing `layout` changes where the region is drawn and hit: another
+    /// rectangle, or the same one that gains or loses its validity. False for the
+    /// first layout of a region.
+    fn layout_changes_place(&self, id: u64, layout: CachedFrameLayout) -> bool {
+        self.get(id).is_some_and(|frame| match frame.layout_rect {
+            Some(rect) => rect != layout.rect || frame.laid_out_valid != layout.rect_valid,
+            None => frame.laid_out_valid,
+        })
+    }
+
+    /// Write resolved geometry and schedule size notifications. The layout pass and
+    /// the geometry queries both store here, so a region that changes its place is
+    /// always marked to be drawn and hit-tested again.
     pub(crate) fn store_resolved_layout(
         &mut self,
         id: u64,
@@ -422,9 +434,13 @@ impl WidgetRegistry {
         if !self.pending_layout_ids.is_empty() {
             self.pending_layout_ids.remove(&id);
         }
+        if self.layout_changes_place(id, layout) {
+            self.mark_moved(id);
+        }
         let frame = self.widgets.get_mut(&id)?;
         frame.layout_rect = Some(layout.rect);
         frame.rect_valid = layout.rect_valid;
+        frame.laid_out_valid = layout.rect_valid;
         frame.rect_needs_resolution = false;
         frame.anchor_invalidated = layout.anchor_invalidated;
         if layout.rect_valid {

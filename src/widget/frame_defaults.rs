@@ -63,6 +63,7 @@ macro_rules! frame_defaults {
             screen_clamp_suppressed: false,
             layout_rect: None,
             rect_valid: false,
+            laid_out_valid: false,
             rect_needs_resolution: false,
             anchor_invalidated: false,
             reported_size: (0.0, 0.0),

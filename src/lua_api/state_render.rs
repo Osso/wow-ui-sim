@@ -178,17 +178,11 @@ impl SimState {
         else {
             return;
         };
-        let previous = widgets.get(id).and_then(|frame| {
-            let rect = frame.layout_rect?;
-            Some((rect, frame.rect_valid))
-        });
-        let previous_valid_rect = previous.filter(|(_, valid)| *valid).map(|(rect, _)| rect);
+        let previous_valid_rect = widgets
+            .get(id)
+            .and_then(|frame| frame.layout_rect.filter(|_| frame.rect_valid));
         if let Some(children) = widgets.store_resolved_layout(id, layout) {
             stack.extend(children.iter().rev().copied());
-        }
-        // A target without a valid rect marks no dependents, but they move with it.
-        if previous.is_some_and(|(rect, _)| rect != layout.rect) {
-            widgets.mark_moved(id);
         }
         Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_valid_rect, cache);
         if cache.outside_pass {
@@ -404,8 +398,9 @@ impl SimState {
         let Some(frame) = self.widgets.get(id) else {
             return;
         };
-        let changed =
-            frame.layout_rect != Some(layout.rect) || frame.rect_valid != layout.rect_valid;
+        let changed = frame.layout_rect != Some(layout.rect)
+            || frame.rect_valid != layout.rect_valid
+            || frame.laid_out_valid != layout.rect_valid;
         if changed {
             self.widgets.invalidate_dependent_rects(id);
             self.widgets.mark_anchor_dependents_rect_dirty(id);

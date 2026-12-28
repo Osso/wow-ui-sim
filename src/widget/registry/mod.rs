@@ -931,9 +931,10 @@ impl WidgetRegistry {
         }
     }
 
-    /// The layout pass moved this region: draw it and test hits at its new place.
+    /// A layout moved this region: draw it and test hits at its new place. A target
+    /// without a valid rect marks no dependents, but they move with it.
     /// Queues no layout.
-    pub(crate) fn mark_moved(&mut self, id: u64) {
+    fn mark_moved(&mut self, id: u64) {
         self.hit_grid_dirty_ids.insert(id);
         self.record_visual_dirty(id);
     }

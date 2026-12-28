@@ -65,6 +65,10 @@ pub struct Frame {
     pub layout_rect: Option<crate::LayoutRect>,
     /// Cached Lua rectangle-validity flag; `layout_rect` may exist when false.
     pub rect_valid: bool,
+    /// Validity with the last stored layout; false before the first one. Only
+    /// `WidgetRegistry::store_resolved_layout` writes it, and marks each change.
+    /// An invalidation clears `rect_valid` alone, before the layout runs.
+    pub laid_out_valid: bool,
     /// Geometry must be resolved again, even when only a dependency was queued.
     pub rect_needs_resolution: bool,
     /// The last anchor resolution was invalidated before its target could be used.

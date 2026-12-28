@@ -690,6 +690,79 @@ fn pending_anchor_chain() -> SimState {
     state
 }
 
+/// Take or give the point of the target 2. It stands at the origin of its parent,
+/// where a frame without points is computed too: only the validity changes.
+fn set_target_point(state: &mut SimState, placed: bool) {
+    if placed {
+        let point = crate::widget::AnchorPoint::TopLeft;
+        set_dependency_anchor(state, 2, 1, point, (0.0, 0.0));
+    } else {
+        state.widgets.get_mut(2).unwrap().anchors.clear();
+    }
+    state.widgets.mark_anchor_rect_dirty(2);
+}
+
+/// Changes the point of the target, runs `query` and one layout pass. The region 3
+/// behind the target keeps its rectangle and must be marked for draw and hit grid.
+#[track_caller]
+fn assert_validity_change_marks(state: &mut SimState, placed: bool, query: impl Fn(&mut SimState)) {
+    let _ = state.widgets.take_render_dirty_with_ids();
+    state.widgets.drain_hit_grid_dirty();
+    let rect = state.widgets.get(3).unwrap().layout_rect;
+    set_target_point(state, placed);
+    query(state);
+    state.ensure_layout_rects();
+    let region = state.widgets.get(3).unwrap();
+    assert_eq!((region.layout_rect, region.rect_valid), (rect, placed));
+    let (_, drawn) = state.widgets.take_render_dirty_with_ids();
+    assert!(drawn.expect("a list of ids").contains(&3), "draw");
+    assert!(state.widgets.drain_hit_grid_dirty().contains(&3), "hits");
+}
+
+#[test]
+fn a_region_that_changes_only_its_validity_is_drawn_and_hit_tested_again() {
+    let queries: [fn(&mut SimState); 3] = [
+        |_| (),
+        |state| state.resolve_queried_layout(2),
+        |state| {
+            state.resolve_queried_layout(2);
+            state.resolve_queried_layout(3);
+        },
+    ];
+    let mut state = pending_anchor_chain();
+    state.ensure_layout_rects();
+    for lost in queries {
+        for returned in queries {
+            assert_validity_change_marks(&mut state, false, lost);
+            assert_validity_change_marks(&mut state, true, returned);
+        }
+    }
+}
+
+/// The script measured the new region, so no pass visits it before it loses its place.
+#[test]
+fn a_region_measured_before_its_first_pass_is_marked_when_it_loses_its_place() {
+    let mut state = pending_anchor_chain();
+    for id in [1, 2, 3] {
+        state.resolve_queried_layout(id);
+    }
+    state.ensure_layout_rects();
+    assert_validity_change_marks(&mut state, false, |_| ());
+}
+
+#[test]
+fn a_query_that_changes_nothing_marks_nothing() {
+    let mut state = pending_anchor_chain();
+    state.ensure_layout_rects();
+    let _ = state.widgets.take_render_dirty_with_ids();
+    state.widgets.drain_hit_grid_dirty();
+    state.resolve_queried_layout(3);
+    assert!(!state.widgets.has_dirty_frames());
+    assert!(state.widgets.drain_hit_grid_dirty().is_empty());
+    assert!(state.pending_hit_grid_changes.is_empty());
+    assert_eq!(state.widgets.layout_work_count(), 0);
+}
+
 #[test]
 fn bulk_initial_layout_does_not_spuriously_requeue_pending_dependent_visual_dirty() {
     let mut state = pending_anchor_chain();
