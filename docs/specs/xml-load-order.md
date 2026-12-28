@@ -21,7 +21,7 @@ Evidence: file order is VERIFIED for Forever, INFERRED for Retail and UNKNOWN fo
   - `relativeTo`: `$parent` is expanded, then the global name must exist. If not, the anchor is dropped with `<object>: Couldn't find relative frame: <attribute as written>`.
   - An unnamed object is `Unknown` in the warning. A target that the file creates later does not change the anchor.
 - The points of a template (`setAllPoints` and anchors) are applied once to each frame, thus an anchor without a target warns once. The template chain applies them; for a frame that the loader makes, and its template children, the step after the chain does.
-- The template chain makes the animation groups of the templates, one for each element. The step after the chain makes only the groups of the frame itself.
+- The template chain makes the animation groups, button textures, thumb and color textures and cooldown values of the templates once. The step after the chain applies only those of the frame itself, so a change by the `OnLoad` of a child of the frame stays.
 - One text replaces `$parent` in the name of a frame and in the `relativeTo` of its anchors. The code that names the frame hands the text to the anchor code.
 - String targets of `SetPoint` calls from Lua have [their own rule](string-anchor-targets.md).
 
