@@ -20,7 +20,7 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 - [ ] INFERRED on Retail and PTR: over a shown template the children get OnLoad, OnShow and OnHide before the frame's OnLoad. The frame gets no OnShow and no OnHide.
 - [ ] Forever 1.60.1 publishes the same function (its generated declaration is identical). VERIFIED: the call into the shared creator; INFERRED: the points above. The frame's own OnShow uses the path of the Forever `CreateFrame`.
 - [ ] On Forever the normal environment (VERIFIED) and the secure environment (INFERRED) have the function (item 78 C). UNKNOWN: whether the glue screens have it.
-- [ ] A tainted caller with a truthy `forbidden` raises `CreateFrameWithOptions(): Cannot create a forbidden frame from a tainted context.` and creates no frame. The check is VERIFIED on Retail, PTR and Forever; the text is VERIFIED on Retail and INFERRED on PTR and Forever. INFERRED: `forbidden` is read by Lua truth.
+- [ ] A tainted caller with a truthy `forbidden` raises `CreateFrameWithOptions(): Cannot create a forbidden frame from a tainted context.` and a second line `Lua Taint: <source>`, and creates no frame. The second line is INFERRED (request 436). The check is VERIFIED on Retail, PTR and Forever; the text is VERIFIED on Retail and INFERRED on PTR and Forever. INFERRED: `forbidden` is read by Lua truth.
 - UNKNOWN: the effect of `forbidden` in the creator.
 - [ ] XML is different from `CreateFrame`: `<Frame inherits="T"/>` outside the `<ScopedModifier forbidden="true">` that declares T does not make the frame forbidden. INFERRED on Retail and Forever (request 85; the search for writers of the flag was not complete).
 

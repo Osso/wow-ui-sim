@@ -9,7 +9,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::collections::BTreeMap;
 
-/// VERIFIED on Retail, INFERRED on PTR and Forever (item 79).
+/// The first line is VERIFIED on Retail, INFERRED on PTR and Forever (item 79). The taint line
+/// that follows is INFERRED (request 436).
 const FORBIDDEN_FROM_TAINTED: &str =
     "CreateFrameWithOptions(): Cannot create a forbidden frame from a tainted context.";
 
@@ -23,7 +24,10 @@ pub(super) fn create_frame_with_options(state: &mut LuaState) -> LuaResult<u32> 
     let args = decode_options(state, options)?;
     let wants_forbidden = args.initial_flags.is_some_and(|flags| flags.forbidden);
     if wants_forbidden && !rilua::api::state_is_secure(state) {
-        return Err(runtime_error(FORBIDDEN_FROM_TAINTED));
+        return Err(crate::lua_api::taint::error_with_taint_if_tainted(
+            state,
+            FORBIDDEN_FROM_TAINTED,
+        ));
     }
     create_frame_from_args(state, args)
 }
