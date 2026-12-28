@@ -479,10 +479,10 @@ fn test_c_tooltip_info_get_spell_book_item_returns_spell_tooltip_lines() {
 
     let env = WowLuaEnv::new().unwrap();
     // R81 Q2: supply the actual book selector's final helper outputs.
-    // Not Attack: it has no cast row, and no description on Forever, Era and Anniversary.
+    // Attack and a passive spell have no cast row.
     let (slot, entry) = (1..)
         .map(|slot| (slot, get_spell_at_slot(slot).unwrap().1))
-        .find(|(_, entry)| entry.spell_id != 6603)
+        .find(|(_, entry)| entry.spell_id != 6603 && !entry.is_passive)
         .unwrap();
     {
         let mut sim = env.state().borrow_mut();
