@@ -43,8 +43,15 @@ fn marked_spells() -> Vec<u32> {
     marked
 }
 
+/// A mark of the generator, as a Lua pattern.
+const MARK: &str = "%$[{#/*]";
+
 /// `call` is a Lua expression of the variable `id`.
 fn assert_no_mark(call: &str, ids: &[u32]) {
+    assert_absent(MARK, call, ids);
+}
+
+fn assert_absent(pattern: &str, call: &str, ids: &[u32]) {
     let env = WowLuaEnv::new().expect("environment");
     let ids: Vec<String> = ids.iter().map(u32::to_string).collect();
     let marked: String = env
@@ -52,7 +59,7 @@ fn assert_no_mark(call: &str, ids: &[u32]) {
             "local found = {{}} \
              for _, id in ipairs({{{}}}) do \
                  local text = {call} \
-                 if text and text:find('%$[{{#/*]') then found[#found + 1] = id .. ': ' .. text end \
+                 if text and text:find('{pattern}') then found[#found + 1] = id .. ': ' .. text end \
              end \
              return table.concat(found, '\\n', 1, math.min(#found, 10))",
             ids.join(",")
@@ -69,7 +76,30 @@ fn spell_descriptions_have_no_mark() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn recipe_descriptions_have_no_mark() {
-    assert_no_mark("C_TradeSkillUI.GetRecipeDescription(id)", &marked_spells());
+    const RECIPE_TEXT: &str = "C_TradeSkillUI.GetRecipeDescription(id)";
+    let spells = marked_spells();
+    assert_absent("%$[#/*]", RECIPE_TEXT, &spells);
+    // The next test has the texts with a failed token: `${` is also a token of the client.
+    let complete_text = format!("C_Spell.GetSpellDescription(id) and {RECIPE_TEXT}");
+    assert_no_mark(&complete_text, &spells);
+}
+
+/// Flanking Strike uses the variables `$<mult>` and `$<damage>`, which it does not define. This getter keeps the raw
+/// tokens, and `C_Spell.GetSpellDescription` has no value: VERIFIED on Retail (clean room answer 383), INFERRED on PTR.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn recipe_descriptions_keep_the_tokens_that_fail_in_the_client() {
+    let env = WowLuaEnv::new().expect("environment");
+    let values: i32 = env
+        .eval("select('#', C_Spell.GetSpellDescription(256802))")
+        .expect("number of values");
+    assert_eq!(values, 0);
+    let text: String = env
+        .eval("C_TradeSkillUI.GetRecipeDescription(256802)")
+        .expect("recipe text");
+    for token in ["${$s1*$<mult>} Physical", "deals $<damage> Physical"] {
+        assert!(text.contains(token), "{token}: {text}");
+    }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
