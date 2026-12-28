@@ -45,6 +45,23 @@ fn get_inventory_item_durability_returns_full_durability_for_equipped_items() {
     assert_eq!((current, max), (100, 100));
 }
 
+/// Only PTR and Forever keep ammo outside the worn items (`docs/specs/ammo-slot.md`).
+#[cfg(any(classic_client_api, feature = "client-wrath"))]
+#[test]
+fn supplied_ammo_counts_as_a_worn_item() {
+    env()
+        .exec(
+            r#"
+            local before = C_Item.GetItemCount(2512)
+            A_Admin.EquipItem(0, 2512)
+            assert(C_Item.GetItemCount(2512) == before + 1)
+            A_Admin.UnequipItem(0)
+            assert(C_Item.GetItemCount(2512) == before)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn get_inventory_item_durability_returns_nil_for_empty_slots() {
     let env = env();

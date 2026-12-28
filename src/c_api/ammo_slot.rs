@@ -7,7 +7,7 @@ use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-pub(crate) const AMMO_SLOT: i32 = 0;
+const AMMO_SLOT: i32 = 0;
 
 /// The item that the player uses as ammo, with the number of pieces that the player carries.
 #[derive(Clone, Copy)]
@@ -23,13 +23,18 @@ pub(crate) enum AmmoQuery {
     Accepted(Option<Ammo>),
 }
 
+/// Slot 0 on the clients that keep ammo outside the worn items. The others store it with the worn items.
+pub(crate) fn is_ammo_slot(slot: i32) -> bool {
+    slot == AMMO_SLOT && matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever)
+}
+
 fn is_enabled(sim: &SimState) -> bool {
     sim.game_rules.fixed_rule_value(177, "EnableAmmoSystem") != 0
 }
 
 /// `None` leaves the query to the other slots and units, and to the clients without rule 177.
 pub(crate) fn query(sim: &SimState, unit: &str, slot: i32) -> Option<AmmoQuery> {
-    if slot != AMMO_SLOT || !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
+    if !is_ammo_slot(slot) {
         return None;
     }
     if !is_enabled(sim) {

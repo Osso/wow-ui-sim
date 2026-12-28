@@ -12,7 +12,7 @@ Game rule 177 (`EnableAmmoSystem`) turns the ammo system on. Evidence: clean roo
 - [ ] The tooltip of slot 0 shows the item only when ammo is set and the count is not 0 (VERIFIED).
 - [ ] Ammo is a choice of an item, not a worn item: it does not add to the item count. `A_Admin.EquipItem(0, itemID)` sets it and `A_Admin.UnequipItem(0)` removes it. Both send `UNIT_INVENTORY_CHANGED` (INFERRED from the stock character window).
 - [ ] Forever starts with rule 177 on (see [game rule values](game-rule-values.md)) and without ammo.
-- [ ] The other clients do not change.
+- [ ] This model is for PTR and Forever. The other clients store the item of slot 0 with the worn items: it adds one to the item count, and `GetInventoryItemID` gives nil for slot 0.
 
 `UnitUsesAmmo` has its own [class rule](forever-character-remaining-stats.md).
 
@@ -27,6 +27,7 @@ Game rule 177 (`EnableAmmoSystem`) turns the ammo system on. Evidence: clean roo
 
 - `tests/wowforever_inventory_slots.rs`: `forever_ammo_slot_setup_follows_rule_177`, `forever_slot_zero_reads_the_ammo_of_the_player_with_rule_177`, `the_character_window_shows_the_ammo_slot_only_to_classes_that_use_ammo`
 - `tests/ptr_tooltip_residue.rs`: `ammo_slot_zero_needs_rule_177`
+- `tests/inventory_probes.rs`: `supplied_ammo_counts_as_a_worn_item` (Mists, Era, Anniversary, Wrath)
 
 ## Known gaps
 

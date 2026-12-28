@@ -14,7 +14,7 @@ Forever-only host inputs for the Camelot Defense-category rows. Each setter stor
 
 ## Ammo
 
-`A_Admin.EquipItem(0, itemID)` sets the ammo item, and `A_Admin.UnequipItem(0)` removes it. PTR and Forever read it with game rule 177: [ammo slot](../specs/ammo-slot.md). The pieces stay in the bags.
+`A_Admin.EquipItem(0, itemID)` sets the ammo item, and `A_Admin.UnequipItem(0)` removes it. On PTR and Forever, ammo is a choice of an item: the pieces stay in the bags, and the item queries read slot 0 with game rule 177 ([ammo slot](../specs/ammo-slot.md)). This model is for PTR and Forever only. The other clients store the item with the worn items, and their item queries do not read slot 0.
 
 ## Equipped item durability
 

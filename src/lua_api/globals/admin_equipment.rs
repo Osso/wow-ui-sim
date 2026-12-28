@@ -5,7 +5,7 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
-use crate::c_api::ammo_slot::AMMO_SLOT;
+use crate::c_api::ammo_slot::is_ammo_slot;
 use crate::c_api::classic_bag_slots;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_bridge::FromStack;
@@ -151,7 +151,7 @@ pub(super) fn set_player_block_chance(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn equip_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     let item_id = u32::from_stack(state, 2)?;
-    if slot == AMMO_SLOT {
+    if is_ammo_slot(slot) {
         return supply_ammo(state, Some(item_id));
     }
     let previous = update_equipped_item(state, slot, item_id)?;
@@ -225,7 +225,7 @@ fn recompute_stats(st: &mut crate::lua_api::state::SimState) {
 
 pub(super) fn unequip_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    if slot == AMMO_SLOT {
+    if is_ammo_slot(slot) {
         return supply_ammo(state, None);
     }
     let mut st = borrow_state_mut(state)?;
