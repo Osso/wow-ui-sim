@@ -17,7 +17,8 @@ A StatusBar shows its value with the rectangle and the picture crop of its fill 
 - [ ] The picture is cropped in proportion to the rounded fill. Every style shows the left (or bottom) part. `rotatesTexture` turns the picture and crops it along the bar. A tiled fill keeps its coordinates.
 - [ ] `SetValue(value, 1)` eases out: `shown = target + (shown - target) * exp(-18 * elapsed)`, until less than 0.001 of the range is left. `GetWidth` gives the shown width.
 - [ ] `SetTimerDuration` places the fill in every frame update and makes `SetValue` do nothing. `SetMinMaxValues` replaces the timer and leaves the bar without a value.
-- [ ] XML and runtime templates apply `rotatesTexture`, `reverseFill` (style Reverse, `false` is Standard: INFERRED) and `orientation` before `OnLoad`; an explicit value overrides the inherited one.
+- [ ] XML and runtime templates apply `rotatesTexture`, `reverseFill`, `fillStyle` and `orientation` before `OnLoad`; an explicit value overrides the inherited one.
+- [ ] XML `reverseFill` with any text but an empty one selects style Reverse, also `reverseFill="false"`. XML `fillStyle` takes STANDARD, STANDARDNORANGEFILL, CENTER and REVERSE in any letter case; another text has no effect. On one element `fillStyle` wins; of the templates and the own element the last one that sets a style wins (clean-room answer 450).
 
 ## The fill texture
 

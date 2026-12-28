@@ -281,13 +281,7 @@ pub(super) fn set_fill_style(state: &mut LuaState) -> LuaResult<u32> {
             ));
         }
     };
-    let mut sim = borrow_state_mut(state)?;
-    let frame = sim
-        .widgets
-        .get_mut_visual(id)
-        .ok_or_else(|| rilua::runtime_error("StatusBar frame no longer exists"))?;
-    frame.statusbar_fill_style = style;
-    sim.widgets.mark_statusbar_fill(id);
+    set_statusbar_fill_style(&mut *borrow_state_mut(state)?, id, style);
     Ok(0)
 }
 
@@ -307,18 +301,14 @@ pub(super) fn get_fill_style(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_reverse_fill(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let reverse = val_to_bool(stack_val(state, 2));
-    let mut sim = borrow_state_mut(state)?;
-    set_statusbar_reverse_fill(&mut sim, id, reverse);
+    let style = if reverse { FILL_REVERSE } else { FILL_STANDARD };
+    set_statusbar_fill_style(&mut *borrow_state_mut(state)?, id, style);
     Ok(0)
 }
 
-pub(super) fn set_statusbar_reverse_fill(
-    sim: &mut crate::lua_api::SimState,
-    id: u64,
-    reverse: bool,
-) {
+pub(super) fn set_statusbar_fill_style(sim: &mut crate::lua_api::SimState, id: u64, style: u8) {
     if let Some(bar) = sim.widgets.get_mut_visual(id) {
-        bar.statusbar_fill_style = if reverse { FILL_REVERSE } else { FILL_STANDARD };
+        bar.statusbar_fill_style = style;
     }
     sim.widgets.mark_statusbar_fill(id);
 }

@@ -762,8 +762,24 @@ pub fn apply_xml_widget_values(
     }
 }
 
-/// Resolve and apply `rotatesTexture` and `reverseFill` of a StatusBar from template chain +
-/// instance XML.
+/// The fill style that one StatusBar element sets; `fillStyle` is applied after `reverseFill`.
+fn xml_statusbar_fill_style(xml: &FrameXml) -> Option<u8> {
+    use crate::widget::statusbar_fill as fill;
+    let named = xml.fill_style.as_deref().unwrap_or_default();
+    match named.to_ascii_uppercase().as_str() {
+        "STANDARD" => Some(fill::FILL_STANDARD),
+        "STANDARDNORANGEFILL" => Some(fill::FILL_STANDARD_NO_RANGE),
+        "CENTER" => Some(fill::FILL_CENTER),
+        "REVERSE" => Some(fill::FILL_REVERSE),
+        _ => {
+            let reverse = xml.reverse_fill.as_deref().unwrap_or_default();
+            (!reverse.is_empty()).then_some(fill::FILL_REVERSE)
+        }
+    }
+}
+
+/// Resolve and apply `rotatesTexture` and the fill style of a StatusBar. Of the templates and
+/// the own element, the last one that sets a value wins.
 pub fn apply_xml_statusbar_fill(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
@@ -771,11 +787,10 @@ pub fn apply_xml_statusbar_fill(
     inherits: &str,
 ) {
     let templates = crate::xml::get_template_chain(inherits);
-    let resolve = |read: fn(&FrameXml) -> Option<bool>| {
-        read(frame).or_else(|| templates.iter().rev().find_map(|entry| read(&entry.frame)))
-    };
-    let rotates = resolve(|xml| xml.rotates_texture);
-    let reverse = resolve(|xml| xml.reverse_fill);
+    let elements =
+        || std::iter::once(frame).chain(templates.iter().rev().map(|entry| &entry.frame));
+    let rotates = elements().find_map(|xml| xml.rotates_texture);
+    let style = elements().find_map(xml_statusbar_fill_style);
     let mut sim = state.borrow_mut();
     let is_bar = sim
         .widgets
@@ -788,8 +803,8 @@ pub fn apply_xml_statusbar_fill(
     if let Some(rotates) = rotates {
         widgets::set_statusbar_rotation(&mut sim, frame_id, rotates);
     }
-    if let Some(reverse) = reverse {
-        widgets::set_statusbar_reverse_fill(&mut sim, frame_id, reverse);
+    if let Some(style) = style {
+        widgets::set_statusbar_fill_style(&mut sim, frame_id, style);
     }
 }
 

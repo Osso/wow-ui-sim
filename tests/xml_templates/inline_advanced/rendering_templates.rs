@@ -234,7 +234,8 @@ fn xml_statusbar_reverse_fill_keeps_the_right_edge() {
         <Scripts><OnLoad>self.reverseAtLoad = self:GetReverseFill()</OnLoad></Scripts>
     </StatusBar>
     <StatusBar name="XmlReverseBar" parent="UIParent" inherits="XmlReverseTemplate"/>
-    <StatusBar name="XmlForwardBar" parent="UIParent" inherits="XmlReverseTemplate" reverseFill="false"/>
+    <StatusBar name="XmlReverseFalse" parent="UIParent" inherits="XmlReverseTemplate" reverseFill="false"/>
+    <StatusBar name="XmlReverseEmpty" parent="UIParent" inherits="XmlReverseTemplate" reverseFill=""/>
 </Ui>"#,
         "TestXmlStatusBarReverseFill",
     );
@@ -251,19 +252,47 @@ fn xml_statusbar_reverse_fill_keeps_the_right_edge() {
     env.fire_on_update(0.01).unwrap();
     env.exec(
         r#"
-        for _, bar in ipairs({XmlReverseBar, XmlReverseRuntimeBar}) do
+        for _, bar in ipairs({XmlReverseBar, XmlReverseRuntimeBar, XmlReverseFalse, XmlReverseEmpty}) do
             local fill = bar:GetStatusBarTexture()
             assert(bar:GetReverseFill() and bar.reverseAtLoad)
             assert(math.abs(fill:GetRight() - bar:GetRight()) < 0.01)
             assert(math.abs(fill:GetLeft() - bar:GetLeft() - 150) < 0.01)
         end
-        local fill = XmlForwardBar:GetStatusBarTexture()
-        assert(not XmlForwardBar:GetReverseFill() and not XmlForwardBar.reverseAtLoad)
-        assert(math.abs(fill:GetLeft() - XmlForwardBar:GetLeft()) < 0.01)
-        assert(math.abs(fill:GetWidth() - 50) < 0.01)
         "#,
     )
     .unwrap();
+}
+
+/// Clean-room answer 450, point 7. No stock file uses `fillStyle`.
+#[test]
+fn xml_statusbar_fill_style_wins_on_its_element_and_the_last_element_wins() {
+    clear_templates();
+    let env = WowLuaEnv::new().unwrap();
+    let dir = create_test_addon(
+        r#"<Ui>
+    <StatusBar name="XmlCenterTemplate" virtual="true" reverseFill="true" fillStyle="Center"/>
+    <StatusBar name="XmlStyleInherited" parent="UIParent" inherits="XmlCenterTemplate"/>
+    <StatusBar name="XmlStyleReversed" parent="UIParent" inherits="XmlCenterTemplate" reverseFill="false"/>
+    <StatusBar name="XmlStyleUnknown" parent="UIParent" inherits="XmlCenterTemplate" fillStyle="SIDEWAYS"/>
+    <StatusBar name="XmlStyleStandard" parent="UIParent" inherits="XmlCenterTemplate" fillStyle="STANDARD"/>
+    <StatusBar name="XmlStyleNoRange" parent="UIParent" fillStyle="standardNoRangeFill"/>
+</Ui>"#,
+        "TestXmlStatusBarFillStyle",
+    );
+    load_addon(
+        &env.loader_env(),
+        &dir.path().join("TestXmlStatusBarFillStyle.toc"),
+    )
+    .expect("addon load should succeed");
+    let styles: String = env
+        .eval(
+            r#"return table.concat({
+                XmlStyleInherited:GetFillStyle(), XmlStyleReversed:GetFillStyle(),
+                XmlStyleUnknown:GetFillStyle(), XmlStyleStandard:GetFillStyle(),
+                XmlStyleNoRange:GetFillStyle()}, ",")"#,
+        )
+        .unwrap();
+    assert_eq!(styles, "2,3,2,0,1");
 }
 
 #[test]
