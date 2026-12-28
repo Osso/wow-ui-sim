@@ -56,7 +56,7 @@
 - [ ] A game-data record can make `GetGameRuleAsFloat` return 0 (VERIFIED; INFERRED: by the rule type). The records are not modeled.
 - [ ] UNKNOWN: the Retail factor for eight places, and the rounding order of the scale factors.
 - [ ] UNKNOWN: whether the rules from the server include defaults.
-- [ ] UNKNOWN: the number of the float rule `RegenBasedCombatResourceMultiplier` (200); the model stores a stand-in that Lua cannot read.
+- [ ] UNKNOWN: the number of the float rule `MinimumXPDecayCoefficient` (200); the model stores a stand-in that Lua cannot read.
 - [ ] Rule 5, `EtaRealmLaunchTime`, came through a 32-bit float: the real integer can be up to 64 off.
 
 ## Out of scope
