@@ -4,7 +4,7 @@
 use super::{ensure_global_table, ensure_table_field, generated::set_members};
 use crate::lua_api::methods::{table_get, val_to_string};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 use sim_data_profile::Constant;
 use sim_data_profile::documented_globals::{CLIENT_ENUMS, CONSTANTS, SHARED_ENUMS};
 
