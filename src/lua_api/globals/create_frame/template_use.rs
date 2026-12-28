@@ -67,7 +67,7 @@ fn templates_in_use(state: &LuaState, names: &[&str]) -> LuaResult<Vec<String>> 
 }
 
 /// The template list for a new frame that must skip templates that are being applied, or `None`
-/// if `inherits` reaches no such template. INFERRED from the loop rule (request 438).
+/// if `inherits` reaches no such template. VERIFIED (request 439) on Retail and Mists.
 pub(super) fn list_without_templates_in_use(
     state: &LuaState,
     inherits: Option<&str>,

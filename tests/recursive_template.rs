@@ -18,7 +18,11 @@ const FIXTURE: &str = r#"<Ui>
     </Frame>
     <Frame name="ChildSelf" virtual="true">
         <KeyValues><KeyValue key="selfMark" value="true" type="boolean"/></KeyValues>
-        <Frames><Frame parentKey="Child" inherits="childself"/></Frames>
+        <Frames>
+            <Frame parentKey="Child" inherits="childself">
+                <KeyValues><KeyValue key="ownMark" value="true" type="boolean"/></KeyValues>
+            </Frame>
+        </Frames>
         <Scripts><OnLoad>LoopLoaded("self")</OnLoad></Scripts>
     </Frame>
     <Frame name="ChildFar" virtual="true">
@@ -53,6 +57,9 @@ const FIXTURE: &str = r#"<Ui>
         <Frames>
             <Frame parentKey="DerivedChild"><Scripts><OnLoad>NestRun("derived")</OnLoad></Scripts></Frame>
         </Frames>
+    </Frame>
+    <Frame name="NestPlainOwner" virtual="true" inherits="NestPlain">
+        <Frames><Frame parentKey="Child" inherits="NestPlain"/></Frames>
     </Frame>
     <Frame name="NestOwn" virtual="true">
         <Scripts><OnLoad>NestRun("own")</OnLoad></Scripts>
@@ -108,7 +115,7 @@ fn a_template_loop_applies_every_template_once() {
         .unwrap();
 }
 
-/// INFERRED from the loop rule (request 438).
+/// VERIFIED (request 439) on Retail and Mists; an assumption for the other clients.
 #[test]
 fn a_child_that_inherits_its_own_template_is_made_without_it() {
     recursive_env()
@@ -119,7 +126,7 @@ fn a_child_that_inherits_its_own_template_is_made_without_it() {
             local frame = CreateFrame("Frame", nil, nil, "ChildSelf")
             assert(frame.selfMark and #{frame:GetChildren()} == 1)
             assert(frame.Child:GetParent() == frame)
-            assert(not frame.Child.selfMark and frame.Child:GetNumChildren() == 0)
+            assert(frame.Child.ownMark and not frame.Child.selfMark and frame.Child:GetNumChildren() == 0)
             assert(table.concat(LoopLoads, ",") == "self", table.concat(LoopLoads, ","))
         end
         "#,
@@ -127,7 +134,7 @@ fn a_child_that_inherits_its_own_template_is_made_without_it() {
         .unwrap();
 }
 
-/// INFERRED from the loop rule (request 438).
+/// The rule is VERIFIED (request 439) on Retail and Mists; these forms are INFERRED.
 #[test]
 fn a_child_that_reaches_its_template_through_another_one_is_made_without_it() {
     recursive_env()
@@ -190,6 +197,9 @@ fn a_template_that_is_not_in_use_works_from_a_child_script() {
         end
         CreateFrame("Frame", nil, nil, "NestDerived")
         assert(plain.plain and base.BaseChild, "NestBase was finished before the content of NestDerived")
+
+        local owner = CreateFrame("Frame", nil, nil, "NestPlainOwner")
+        assert(owner.plain and owner.Child.plain, "NestPlain was finished before the child")
 
         local own
         NestActions.own = function() own = CreateFrame("Frame", nil, nil, "NestOwn") end
