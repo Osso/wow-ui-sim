@@ -186,16 +186,11 @@ mod tests {
         assert!(CURVES.is_empty() || CURVES.ends_with('\n'));
     }
 
-    /// The search needs sorted rows with three fields. The spell texts of Wrath, Era and Anniversary keep the variables of
-    /// the client; `no_text_shows_a_raw_variable` reads them.
+    /// The search needs sorted rows with three fields. The spell texts keep the variables of the client, and
+    /// `the_number_of_the_gaps_does_not_grow` reads them; the texts of the items have none.
     #[test]
     fn the_files_of_this_client_are_sorted_and_have_no_raw_part() {
-        let has_variables = cfg!(any(
-            feature = "client-wrath",
-            feature = "client-era",
-            feature = "client-anniversary"
-        ));
-        for (table, has_variables) in [(SPELLS, has_variables), (LEARN, false)] {
+        for (table, has_variables) in [(SPELLS, true), (LEARN, false)] {
             assert!(table.ends_with('\n'));
             let mut last = 0;
             for line in rows(table) {
