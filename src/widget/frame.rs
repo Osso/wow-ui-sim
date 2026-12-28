@@ -626,6 +626,9 @@ pub struct FrameCold {
     /// Whether this frame is forbidden (secure-restricted, e.g. created inside ScopedModifier forbidden="true").
     /// Forbidden frames are exposed as proxy tables in _G with a "Forbidden" metatable.
     pub forbidden: bool,
+    /// Set by `SetForbidden` (native bit 0x2): a frame with this parent becomes forbidden too. The
+    /// XML scope and `CreateForbiddenFrame` do not set it (clean-room answer 435).
+    pub forbids_child_frames: bool,
     /// Explicit full-lockdown flag, separate from ordinary forbidden state.
     pub full_lockdown: bool,
     /// Native access-allowed flag; absence also means fully locked down.
@@ -736,6 +739,12 @@ impl Frame {
 impl Frame {
     pub fn is_fully_locked_down(&self) -> bool {
         self.full_lockdown || !self.access_allowed
+    }
+
+    /// The effect of `SetForbidden`.
+    pub(crate) fn set_forbidden(&mut self, forbidden: bool) {
+        self.forbidden = forbidden;
+        self.forbids_child_frames = forbidden;
     }
 
     pub(crate) fn editbox_selection(&self) -> Option<std::ops::Range<usize>> {

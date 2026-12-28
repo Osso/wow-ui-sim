@@ -41,4 +41,4 @@ A template can reach itself through `inherits`, or a script can create a frame f
 - [ ] Outside Wrath the template registry keeps `X` and `x` as two templates and tries the exact name first. The client has one. What it does with a second registration of the same name is UNKNOWN.
 - [ ] The simulator sets the mark when it makes the regions and child frames of a template, and removes it after the last of them (`apply_template_nodes`). Mixins, KeyValues, attributes and scripts of all templates of the list are applied before that, so Lua code that these start (for example a `__newindex`) does not see the template in use. The client includes the attributes in the marked time (request 439).
 - [ ] Animation groups and bar textures of a template are made after all templates of the list, so a script of these does not see the template in use.
-- UNKNOWN: the function name for `CreateFrameWithOptions` and `CreateForbiddenFrame`. The simulator uses their own names.
+- UNKNOWN: the function name for `CreateFrameWithOptions`. The simulator uses its own name.

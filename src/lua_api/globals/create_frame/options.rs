@@ -20,10 +20,9 @@ pub(super) fn create_frame_with_options(state: &mut LuaState) -> LuaResult<u32> 
         ));
     }
     let args = decode_options(state, options)?;
-    let wants_forbidden = args.initial_flags.is_some_and(|flags| flags.forbidden);
     // The first line is VERIFIED on Retail, INFERRED on PTR and Forever (item 79). The taint line
     // is INFERRED (request 436).
-    if wants_forbidden && !rilua::api::state_is_secure(state) {
+    if args.forbidden && !rilua::api::state_is_secure(state) {
         return Err(tainted_refusal(state, FUNCTION));
     }
     create_frame_from_args(state, args)
@@ -41,7 +40,6 @@ fn decode_options(state: &mut LuaState, options: Val) -> LuaResult<CreateFrameAr
         // Read by Lua truth: 0 and "false" count too. VERIFIED for `hidden`, INFERRED for
         // `forbidden` (item 79).
         hidden: is_truthy(table_get_str(state, options, "hidden")),
-        forbidden: is_truthy(table_get_str(state, options, "forbidden")),
     };
     Ok(CreateFrameArgs {
         function: FUNCTION,
@@ -52,6 +50,7 @@ fn decode_options(state: &mut LuaState, options: Val) -> LuaResult<CreateFrameAr
         inherits,
         id,
         template_initializer: Val::Nil,
+        forbidden: is_truthy(table_get_str(state, options, "forbidden")),
         initial_flags: Some(initial_flags),
     })
 }

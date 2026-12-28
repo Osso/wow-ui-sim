@@ -71,7 +71,7 @@ fn record_loading_scope(env: &LoaderEnv<'_>, registered: &mut crate::xml::FrameX
     registered.use_forbidden_object_table = state.loading_use_forbidden_object_table;
     registered.allow_untainted_creation = state.loading_allow_untainted_creation;
     registered.template_scope = crate::xml::TemplateScope {
-        forbidden: state.loading_forbidden,
+        forbidden: state.widgets.forbidden_creation.is_some(),
         full_lockdown: state.loading_full_lockdown,
     };
 }

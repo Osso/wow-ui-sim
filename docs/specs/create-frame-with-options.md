@@ -21,7 +21,7 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 - [ ] Forever 1.60.1 publishes the same function (its generated declaration is identical). VERIFIED: the call into the shared creator; INFERRED: the points above. The frame's own OnShow uses the path of the Forever `CreateFrame`.
 - [ ] On Forever the normal environment (VERIFIED) and the secure environment (INFERRED) have the function (item 78 C). UNKNOWN: whether the glue screens have it.
 - [ ] A tainted caller with a truthy `forbidden` raises `CreateFrameWithOptions(): Cannot create a forbidden frame from a tainted context.` and a second line `Lua Taint: <source>`, and creates no frame. The second line is INFERRED (request 436). The check is VERIFIED on Retail, PTR and Forever; the text is VERIFIED on Retail and INFERRED on PTR and Forever. INFERRED: `forbidden` is read by Lua truth.
-- UNKNOWN: the effect of `forbidden` in the creator.
+- [ ] A secure caller with `forbidden` gets the frame of [`CreateForbiddenFrame`](set-forbidden-restriction.md). ASSUMPTION: the effect of the option in the native creator is UNKNOWN.
 - [ ] Templates of a forbidden or full-lockdown scope follow [their own rule](forbidden-template-scope.md).
 - [ ] XML is different from `CreateFrame`: `<Frame inherits="T"/>` outside the `<ScopedModifier forbidden="true">` that declares T does not make the frame forbidden. INFERRED on Retail and Forever (request 85; the search for writers of the flag was not complete).
 
@@ -54,7 +54,7 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 
 - `src/lua_api/globals/create_frame/options.rs` — argument decoding and validation.
 - `src/lua_api/globals/create_frame/mod.rs` — shared allocation adapter, options flags and initial show dispatch.
-- `src/lua_api/globals/create_frame/template_chain.rs` — applies `hidden=true` after the template nodes, and `forbidden` again before the template OnLoad.
+- `src/lua_api/globals/create_frame/template_chain.rs` — applies `hidden=true` after the template nodes, and nothing for `forbidden`: the registry marks the frame when it is registered.
 
 ## Tests asserting this spec
 

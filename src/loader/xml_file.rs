@@ -4,6 +4,7 @@ use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::security::{mark_secure_state, secure_replay_env_table};
 use crate::lua_api::methods::{create_string, table_get_static, table_set_static};
 use crate::lua_api::script_helpers::{call_error_handler_raw_state, call_error_handler_state};
+use crate::widget::ForbiddenCreation;
 use crate::xml::{
     FrameXml, XmlDiagnosticContext, XmlElement, dynamic_intrinsics_by_top_level,
     parse_xml_file_with_source, top_level_element_tags, validate_xml_warnings,
@@ -507,7 +508,7 @@ fn scoped_modifier_children(
 }
 
 struct SavedScopedModifier {
-    forbidden: bool,
+    forbidden: Option<ForbiddenCreation>,
     full_lockdown: bool,
     script_env: Option<Val>,
     add_to_secure_env: bool,
@@ -523,7 +524,7 @@ fn enter_scoped_modifier(
 ) -> SavedScopedModifier {
     let mut state = env.state().borrow_mut();
     let saved = SavedScopedModifier {
-        forbidden: state.loading_forbidden,
+        forbidden: state.widgets.forbidden_creation,
         full_lockdown: state.loading_full_lockdown,
         script_env: state.loading_scoped_script_env,
         add_to_secure_env: state.loading_add_to_secure_env,
@@ -532,7 +533,7 @@ fn enter_scoped_modifier(
         allow_untainted_creation: state.loading_allow_untainted_creation,
     };
     if scoped.forbidden.unwrap_or(false) {
-        state.loading_forbidden = true;
+        state.widgets.forbidden_creation = Some(ForbiddenCreation::XmlScope);
     }
     if let Some(full_lockdown) = scoped.full_lockdown {
         state.loading_full_lockdown = full_lockdown;
@@ -555,7 +556,7 @@ fn enter_scoped_modifier(
 
 fn restore_scoped_modifier(env: &LoaderEnv<'_>, saved: SavedScopedModifier) {
     let mut state = env.state().borrow_mut();
-    state.loading_forbidden = saved.forbidden;
+    state.widgets.forbidden_creation = saved.forbidden;
     state.loading_full_lockdown = saved.full_lockdown;
     state.loading_scoped_script_env = saved.script_env;
     state.loading_add_to_secure_env = saved.add_to_secure_env;

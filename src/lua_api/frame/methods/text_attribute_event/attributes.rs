@@ -391,7 +391,7 @@ pub(super) fn set_forbidden(state: &mut LuaState) -> LuaResult<u32> {
         };
         let mut sim = borrow_state_mut(state)?;
         if let Some(frame) = sim.widgets.get_mut(id) {
-            frame.forbidden = forbidden;
+            frame.set_forbidden(forbidden);
         }
         Ok(0)
     }
