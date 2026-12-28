@@ -444,6 +444,8 @@ mod chat_channel_settings;
 pub(crate) mod chat_lines;
 #[cfg(chat_lockdown_api)]
 pub(crate) mod chat_messaging_lockdown;
+#[cfg(not(feature = "client-wrath"))]
+mod chat_type_color;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod classic_tracking;
 pub(crate) mod collection_name_search;
@@ -990,6 +992,7 @@ fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     retained_chat_lines::register(state, namespace)?;
     #[cfg(not(feature = "client-wrath"))]
     {
+        chat_type_color::register(state)?;
         chat_lines::register(state, namespace)?;
         chat_channel_settings::register(state, namespace)?;
     }
