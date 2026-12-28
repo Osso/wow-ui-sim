@@ -46,19 +46,25 @@ fn the_mask_attribute_sets_the_own_mask() {
             <TexCoords left="0" right="0.5" top="0" bottom="1"/>
         </Texture>
         <Frame name="MaskAttributeFrame" parent="UIParent"><Layers><Layer>
-            <Texture parentKey="Icon" inherits="MaskedIconTemplate" file="Interface\Buttons\WHITE8X8"/>
-            <Texture parentKey="Plain" file="Interface\Buttons\WHITE8X8"/>
+            <Texture name="MaskedIcon" parentKey="Icon" inherits="MaskedIconTemplate" file="Interface\Buttons\WHITE8X8"/>
+            <Texture name="PlainIcon" parentKey="Plain" file="Interface\Buttons\WHITE8X8"/>
         </Layer></Layers></Frame>
         </Ui>"#,
     );
     t.env
         .exec(
             r#"
-        local icon, plain = MaskAttributeFrame.Icon, MaskAttributeFrame.Plain
-        assert(icon:GetNumMaskTextures() == 1 and plain:GetNumMaskTextures() == 0)
+        local icon = MaskAttributeFrame.Icon
+        assert(icon:GetNumMaskTextures() == 0 and MaskAttributeFrame:GetNumRegions() == 2)
         assert(select(5, icon:GetTexCoord()) == 0.5)
         assert(not pcall(icon.SetTexCoord, icon, 0, 1, 0, 1))
     "#,
         )
         .unwrap();
+    let state = t.env.state().borrow();
+    for (name, masks) in [("MaskedIcon", 1), ("PlainIcon", 0)] {
+        let id = state.widgets.get_id_by_name(name).unwrap();
+        let texture = state.widgets.get(id).unwrap();
+        assert_eq!(texture.mask_textures.len(), masks, "{name}");
+    }
 }

@@ -247,19 +247,29 @@ pub(super) fn get_children(state: &mut LuaState) -> LuaResult<u32> {
     Ok(count)
 }
 
+/// The regions of a frame without the masks of `SetMask`, which are no objects in the client
+/// (clean-room answer 456, part 1). Such a mask has the parent of its texture.
+fn listed_regions(sim: &crate::lua_api::SimState, id: u64) -> Vec<u64> {
+    let children = sim
+        .widgets
+        .get(id)
+        .map_or(&[][..], |frame| &frame.children[..]);
+    let own_masks: Vec<u64> = children
+        .iter()
+        .filter_map(|&child| sim.widgets.get(child)?.own_mask)
+        .collect();
+    children
+        .iter()
+        .copied()
+        .filter(|child| is_region_type(sim, *child) && !own_masks.contains(child))
+        .collect()
+}
+
 pub(super) fn get_num_regions(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let count = {
         let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .map(|f| {
-                f.children
-                    .iter()
-                    .filter(|&&cid| is_region_type(&sim, cid))
-                    .count()
-            })
-            .unwrap_or(0) as i32
+        listed_regions(&sim, id).len() as i32
     };
     count.into_stack(state)
 }
@@ -300,26 +310,12 @@ fn is_region_widget_type(widget_type: crate::widget::WidgetType) -> bool {
 
 pub(super) fn get_regions(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let children = {
-        let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .map(|f| f.children.clone())
-            .unwrap_or_default()
-    };
-    let mut count = 0u32;
-    for child_id in children {
-        let is_region = {
-            let sim = borrow_state(state)?;
-            is_region_type(&sim, child_id)
-        };
-        if is_region {
-            let val = frame_ref(state, child_id)?;
-            state.push(val);
-            count += 1;
-        }
+    let regions = listed_regions(&*borrow_state(state)?, id);
+    for &region in &regions {
+        let val = frame_ref(state, region)?;
+        state.push(val);
     }
-    Ok(count)
+    Ok(regions.len() as u32)
 }
 
 pub(super) fn get_additional_regions(state: &mut LuaState) -> LuaResult<u32> {
@@ -803,14 +799,21 @@ pub(super) fn remove_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The masks of `AddMaskTexture`, without the mask of `SetMask` (clean-room answer 456, part 1).
+fn added_masks(sim: &crate::lua_api::SimState, texture_id: u64) -> impl Iterator<Item = u64> + '_ {
+    let texture = sim.widgets.get(texture_id);
+    let own_mask = texture.and_then(|texture| texture.own_mask);
+    texture
+        .into_iter()
+        .flat_map(|texture| texture.mask_textures.iter().copied())
+        .filter(move |&mask| Some(mask) != own_mask)
+}
+
 pub(super) fn get_num_mask_textures(state: &mut LuaState) -> LuaResult<u32> {
     let texture_id = masked_texture_self(state)?;
     let count = {
         let sim = borrow_state(state)?;
-        sim.widgets
-            .get(texture_id)
-            .map(|f| f.mask_textures.len())
-            .unwrap_or(0)
+        added_masks(&sim, texture_id).count()
     };
     state.push(Val::Num(count as f64));
     Ok(1)
@@ -824,9 +827,7 @@ pub(super) fn get_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
         if index <= 0 {
             None
         } else {
-            sim.widgets
-                .get(texture_id)
-                .and_then(|f| f.mask_textures.get((index - 1) as usize).copied())
+            added_masks(&sim, texture_id).nth((index - 1) as usize)
         }
     };
     if let Some(mask_id) = mask_id {

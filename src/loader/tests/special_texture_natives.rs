@@ -185,6 +185,7 @@ fn each_bar_texture_element_makes_its_own_texture() {
         <StatusBar name="SameKeyBar" parent="UIParent" inherits="TwoBarTemplate" drawLayer="BACKGROUND">
             <BarTexture parentKey="First" file="Interface\Buttons\WHITE8X8"/>
         </StatusBar>
+        <StatusBar name="InheritedFillBar" parent="UIParent" inherits="TwoBarTemplate" drawLayer="BACKGROUND"/>
         </Ui>"#,
     );
     for bar in ["TwoBar", "SameKeyBar"] {
@@ -207,9 +208,10 @@ fn each_bar_texture_element_makes_its_own_texture() {
         "the same key names the second texture",
     );
     t.assert_lua_true(
-        "TwoBar:GetStatusBarTexture():GetDrawLayer() == 'BORDER' \
-         and SameKeyBar:GetStatusBarTexture():GetDrawLayer() == 'BACKGROUND'",
-        "the fill takes the layer of its bar",
+        "TwoBar:GetStatusBarTexture():GetDrawLayer() == 'ARTWORK' \
+         and SameKeyBar:GetStatusBarTexture():GetDrawLayer() == 'BACKGROUND' \
+         and InheritedFillBar:GetStatusBarTexture():GetDrawLayer() == 'BORDER'",
+        "the fill takes the layer of the element that holds its <BarTexture>",
     );
 }
 

@@ -104,17 +104,7 @@ fn set_fill_image(sim: &mut SimState, id: u64, image: Option<FillImage>) {
 /// Path or atlas name, and file ID.
 type FillImage = (Option<String>, Option<i64>);
 
-/// `SetStatusBarTexture` resets the coordinates (simulator choice, no clean-room answer): the next
-/// frame update of the bar writes them, but not on a tiled fill.
 fn store_fill_image(sim: &mut SimState, fill: u64, (path, file_id): FillImage) {
-    let reset = sim.widgets.get_mut(fill).is_some_and(|texture| {
-        let rect = texture.tex_coords.take();
-        let quad = texture.tex_coords_quad.take();
-        rect.is_some() || quad.is_some()
-    });
-    if reset {
-        sim.widgets.mark_visual_dirty(fill);
-    }
     if let Some(name) = path.as_deref()
         && let Some(lookup) = asset_atlas(name)
     {

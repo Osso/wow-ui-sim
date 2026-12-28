@@ -677,7 +677,27 @@ fn a_file_on_a_slot_or_a_thumb_leaves_no_state_of_the_old_image() {
         assert_eq!(source(&env), sliced, "{name}: SetHorizTile stays");
 
         env.exec(&format!(
-            r#"{name}:SetColorTexture(1, 0, 0) {set}("checkbox-minimal")"#
+            r#"
+            {name}:SetAtlas("!minimal-scrollbar-track-middle")
+            {name}:SetTexCoord(0, 0.5, 0, 1)
+            "#
+        ))
+        .unwrap();
+        let (_, wrap_modes, _) = source(&env);
+        assert_ne!(wrap_modes, Default::default(), "{name}: the atlas repeats");
+        env.exec(&format!(
+            r#"
+            {name}:SetColorTexture(1, 0, 0)
+            assert({name}:GetAtlas() == nil and select(5, {name}:GetTexCoord()) == 0.5)
+            "#
+        ))
+        .unwrap();
+        assert_eq!(source(&env).1, wrap_modes, "{name}: a colour keeps them");
+        env.exec(&format!(
+            r#"
+            {set}("checkbox-minimal")
+            assert(select(5, {name}:GetTexCoord()) == 0.5, "the image keeps the coordinates")
+            "#
         ))
         .unwrap();
         let state = env.state().borrow();

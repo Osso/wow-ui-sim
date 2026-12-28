@@ -73,9 +73,15 @@ pub(crate) fn apply_bar_texture(
         frame,
         inherits,
         crate::xml::FrameXml::bar_texture,
-        |_, bar| create_bar_texture(env, bar, name, id),
+        |holder, bar| {
+            create_bar_texture(env, bar, name, id)?;
+            // Only the element that holds `<BarTexture>` gives its `drawLayer` to the fill
+            // (clean-room answer 456, part 4).
+            set_slot_layer(env, id, holder.draw_layer.as_deref(), |bar| {
+                bar.statusbar_bar_id
+            })
+        },
     )?;
-    apply_fill_layer(env, frame, inherits, id)?;
     apply_bar_color(env, frame, inherits, id)
 }
 
@@ -100,23 +106,6 @@ fn for_each_slot_element(
         with_loader_source(env, source.as_deref(), || create(&entry.frame, texture))?;
     }
     declared(frame).map_or(Ok(()), |texture| create(frame, texture))
-}
-
-/// The fill takes the `drawLayer` of the StatusBar, not the layer of its own element.
-fn apply_fill_layer(
-    env: &LoaderEnv<'_>,
-    frame: &crate::xml::FrameXml,
-    inherits: &str,
-    id: u64,
-) -> Result<(), LoadError> {
-    let inherits = frame.inherits.as_deref().unwrap_or(inherits);
-    let layer = frame.draw_layer.clone().or_else(|| {
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .rev()
-            .find_map(|entry| entry.frame.draw_layer.clone())
-    });
-    set_slot_layer(env, id, layer.as_deref(), |bar| bar.statusbar_bar_id)
 }
 
 /// Move the texture of a slot to an XML `drawLayer`; without one it keeps the layer of the setter.

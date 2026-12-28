@@ -25,9 +25,9 @@ A StatusBar shows its value with the rectangle and the picture crop of its fill 
 Clean-room answer 449.
 
 - [ ] Each `<BarTexture>` element makes one texture. With a template element and an own element the own texture is the fill; the texture of the template is hidden and stays a child with its points. A `parentKey` names the texture of its own element; without one the bar gets no key.
-- [ ] The fill from XML is shown, also with `hidden="true"`, in the `drawLayer` of the StatusBar, sublevel 0 (that this attribute is the setting: INFERRED).
+- [ ] The fill from XML is shown, also with `hidden="true"`, sublevel 0, in the `drawLayer` of the StatusBar element that holds its `<BarTexture>`, default ARTWORK. The `drawLayer` of a derived element without an own `<BarTexture>` does not move it (VERIFIED on Retail, Forever and Mists, answer 456).
 - [ ] `SetStatusBarTexture(texture)`: the present fill gives true and changes nothing. Another texture becomes the fill, a shown child of the bar at ARTWORK 0, with its points or covering the bar. The old fill is hidden. Another bar that had the texture as fill returns nil.
-- [ ] A file name, atlas name or file ID gives the present texture a new image, or makes a texture. nil and "" keep the image; file ID 0 clears it. A new image resets the coordinates until the next frame update of the bar (simulator choice: no answer covers it), and nothing of the tiling, wrap modes and slices of the old image stays. All of them show the fill at ARTWORK 0.
+- [ ] A file name, atlas name or file ID gives the present texture a new image, or makes a texture. nil and "" keep the image; file ID 0 clears it. The coordinates relative to the image stay until the next frame update of the bar writes the crop; on a bar without a value and on a tiled fill they stay for good (VERIFIED on Retail, Forever and Mists, answer 456). Nothing of the tiling, wrap modes and slices of the old image stays. All of them show the fill at ARTWORK 0.
 - [ ] The result is true for a texture or an image, false for nil, "" and 0. Wrath always returns true (not read there). Another type, or no argument, is a usage error.
 
 ## Known gaps
