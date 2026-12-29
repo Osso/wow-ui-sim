@@ -54,7 +54,8 @@ const LANE_ADDONS: &[&str] = &[
     "Blizzard_LandingSoulbinds",
 ];
 
-// Wrath ships only `Blizzard_TalentUI` of this lane: the tests that need the others are not built there.
+// The Classic clients ship only `Blizzard_TalentUI` and, after Wrath, `Blizzard_SharedTalentUI` of this
+// lane: the tests that need the others are not built there.
 const STARTUP_LANE_ADDONS: &[&str] = &["Blizzard_SharedTalentUI"];
 
 const SMOKE_LANE_ADDONS: &[&str] = &[
@@ -91,7 +92,7 @@ fn fresh_lane_env() -> WowLuaEnv {
     env
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(modern_retail_api)]
 #[test]
 fn each_lane_addon_directory_exists_on_disk() {
     if toc_layout::unified_toc_tree() {
@@ -122,7 +123,7 @@ fn each_lane_addon_directory_exists_on_disk() {
     }
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(modern_retail_api)]
 #[test]
 fn shared_talent_ui_is_the_only_eager_load_in_the_lane() {
     let shared = parse_lane_toc("Blizzard_SharedTalentUI");
@@ -214,7 +215,7 @@ fn talent_ui_ships_only_a_mists_toc_variant_unresolvable_by_find_toc_file() {
     );
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(modern_retail_api)]
 #[test]
 fn lane_dep_edges_classify_each_addons_load_floor() {
     let shared = parse_lane_toc("Blizzard_SharedTalentUI");

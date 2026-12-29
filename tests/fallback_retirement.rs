@@ -172,7 +172,7 @@ fn assert_startup_producers(env: &WowLuaEnv) {
 fn assert_source_owner_consumers(env: &WowLuaEnv) {
     env.exec(SOURCE_OWNER_CONSUMER_LUA)
         .expect("original SharedXML owners must serve their consumers");
-    if ACTIVE != ClientProfile::Mists {
+    if cfg!(modern_retail_api) {
         env.exec("assert(FlagsUtilConstants.CombineShouldSet == true)")
             .expect("selected Flags.lua owner publishes CombineShouldSet");
     }

@@ -204,7 +204,7 @@ fn toc_is_standard_only_via_allow_load_game_type() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn raw_bytes_pin_three_metadata_directives_only() {
     let raw = std::fs::read_to_string(stable_ui_toc()).expect("TOC reads utf-8");
@@ -243,7 +243,7 @@ fn raw_bytes_pin_three_metadata_directives_only() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn body_lists_lua_before_xml_for_mixin_resolution() {
     let toc = TocFile::from_file(&stable_ui_toc()).expect("TOC parses");
@@ -292,7 +292,7 @@ fn body_lists_lua_before_xml_for_mixin_resolution() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn auto_discovers_on_game_screen_with_help_plate_dep() {
     let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
