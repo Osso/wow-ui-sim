@@ -47,7 +47,7 @@ const PROFILE_METADATA: &str = r#"
         return false
     end
 
-    assert(C_CVar.GetCVarDefault("movieSubtitleBackground") == "1", "curated default")
+    assert(C_CVar.GetCVarDefault("movieSubtitleBackground") == "2", "captured default")
 
     local kiosk = info("kioskCanSessionExpire")
     assert(kiosk[2] == "1")
@@ -111,7 +111,7 @@ fn profile_cvar_defaults_match_confirmed_registrations() {
     let expected = match ACTIVE {
         ClientProfile::Retail => RETAIL_DEFAULTS,
         ClientProfile::WowForever => FOREVER_DEFAULTS,
-        ClientProfile::Ptr => &[("userFontScaleGlue", "1.0")],
+        ClientProfile::Ptr => &[("userFontScaleGlue", "1.390000")],
         _ => unreachable!(),
     };
     for (name, default) in expected {
@@ -119,6 +119,40 @@ fn profile_cvar_defaults_match_confirmed_registrations() {
         env.exec(&script)
             .unwrap_or_else(|err| panic!("{name}: {err}"));
     }
+}
+
+/// The captures of Retail, PTR and Forever have the same value for each name.
+#[test]
+fn defaults_follow_the_captured_client_lists() {
+    WowLuaEnv::new()
+        .expect("create bare simulator environment")
+        .exec(
+            r#"
+            for name, expected in pairs({
+                accessibilityScreenNarrationEnabled = "1",
+                accessibilityScreenNarrationSpeechRate = "0",
+                accessibilityScreenNarrationSpeechVolume = "100",
+                accessibilityScreenNarrationVoice = "1",
+                discordClientEnabled = "1",
+                discordDisplayName = "0",
+                housingLayout_Camera_MaxDistance = "120.000000",
+                movieSubtitleBackground = "2",
+                nameplateCheckDistanceForTarget = "0",
+                nameplateEnemyNpcAuraDisplay = string.char(2) .. "G",
+                nameplateEnemyPlayerAuraDisplay = string.char(2) .. "G",
+                nameplateNotSelectedAlpha = "-1.000000",
+                nameplateShowAllPersonalAuras = "0",
+                nameplateShowFriendlyRealmName = "1",
+                raidFramesDispelIndicatorOverlayAnimation = "0",
+                worldMapShowCursorCoords = "1",
+                worldMapShowPlayerCoords = "1",
+            }) do
+                local actual = C_CVar.GetCVarDefault(name)
+                assert(actual == expected, name .. ": " .. tostring(actual))
+            end
+            "#,
+        )
+        .unwrap();
 }
 
 // Clean-room 2026-12-20 item 11. Keep Retail's literals and use text that

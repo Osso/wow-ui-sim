@@ -866,8 +866,6 @@ fn test_patch_12_1_recruit_friend_and_social_bridges() {
 fn test_patch_12_1_discord_state_bridges() {
     assert_patch_12_1_safe_global_bridge(
         r#"
-            if C_Discord.IsEnabled() ~= false then return "discord-enabled" end
-            SetCVar("discordClientEnabled", "1")
             if C_Discord.IsEnabled() ~= true then return "discord-enabled-cvar" end
             SetCVar("discordClientEnabled", "0")
             if C_Discord.IsEnabled() ~= false then return "discord-disabled-cvar" end

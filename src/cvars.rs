@@ -825,12 +825,6 @@ const FOREVER_PROFILE_CVARS: &[(&str, &str)] = &[
     ("raidGraphicsPBRLiquidDetail", "0"),
     ("graphicsLightMode", "0"),
     ("raidGraphicsLightMode", "0"),
-    // INFERRED offline narration preferences, independent of voice availability.
-    // AudioAssist.lua registers numeric controls even with voice chat disabled.
-    ("accessibilityScreenNarrationEnabled", "0"),
-    ("accessibilityScreenNarrationSpeechRate", "1.0"),
-    ("accessibilityScreenNarrationSpeechVolume", "1.0"),
-    ("accessibilityScreenNarrationVoice", "0"),
 ];
 
 #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
@@ -994,30 +988,16 @@ const PATCH_12_1_REMOVED_CVARS: &[&str] = &[
 
 #[cfg(feature = "retail-12-1-0")]
 const PATCH_12_1_CVARS: &[(&str, &str)] = &[
-    ("accessibilityScreenNarrationEnabled", "0"),
-    ("accessibilityScreenNarrationSpeechRate", "1.0"),
-    ("accessibilityScreenNarrationSpeechVolume", "1.0"),
-    ("accessibilityScreenNarrationVoice", ""),
     ("AftermathShaderDebug", "0"),
-    ("discordClientEnabled", "0"),
-    ("discordDisplayName", ""),
-    ("nameplateCheckDistanceForTarget", "60"),
     ("nameplateForceShowUnitName", "0"),
-    ("nameplateNotSelectedAlpha", "0.600000"),
     ("nameplatePlayRemovalAnimation", "1"),
-    ("nameplateShowAllPersonalAuras", "1"),
-    ("nameplateShowFriendlyRealmName", "0"),
     ("nameplateShowFriends", "0"),
     ("pingTarget", "0"),
-    ("raidFramesDispelIndicatorOverlayAnimation", "1"),
     ("showPingsOnRaidFrames", "1"),
     ("showScreenNarrationDialog", "1"),
     ("taintLogObjectSecrets", "0"),
     // INFERRED simulator defaults (off); the 12.1.0 page names these CVars only.
     ("tooltipShowAuraSpellIDs", "0"),
-    ("userFontScaleGlue", "1.0"),
-    ("worldMapShowCursorCoords", "0"),
-    ("worldMapShowPlayerCoords", "0"),
 ];
 
 /// Whether one of the clients has a built-in CVar with this lower-case name.
