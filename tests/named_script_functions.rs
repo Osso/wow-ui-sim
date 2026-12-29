@@ -226,7 +226,7 @@ fn the_login_names_no_unknown_function() {
         let warnings: i32 = env.eval("return Warnings").unwrap();
         assert!(warnings < 100, "one frame delivers at most 100 warnings");
         let names: String = env
-            .eval("return table.concat(UnknownFunctions, '\n')")
+            .eval("return table.concat(UnknownFunctions, '\\n')")
             .unwrap();
         let new: Vec<&str> = names
             .lines()
