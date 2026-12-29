@@ -8,6 +8,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 pub struct RadialProgress {
     pub percent: f64,
     pub start_offset: f64,
+    /// The part of the bar that is cut away.
     pub end_offset: f64,
     /// Known gap: the soft edge is not drawn.
     pub feather: f64,
@@ -17,9 +18,9 @@ pub struct RadialProgress {
 impl Default for RadialProgress {
     fn default() -> Self {
         Self {
-            percent: 0.0,
+            percent: 1.0,
             start_offset: 0.0,
-            end_offset: 1.0,
+            end_offset: 0.0,
             feather: 0.0,
             reverse: false,
         }
@@ -40,7 +41,7 @@ impl WidgetRegistry {
         self.radial_progress_bars.textures.get(&id).copied()
     }
 
-    /// Change the radial progress. INFERRED: each setter turns the radial drawing on.
+    /// Change the radial progress. Each setter turns the radial drawing on.
     pub(crate) fn change_radial_progress(
         &mut self,
         id: u64,

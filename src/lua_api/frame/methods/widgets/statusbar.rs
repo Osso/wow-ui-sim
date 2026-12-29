@@ -463,18 +463,37 @@ const RENDER_MODE_RADIAL: f64 = 1.0;
 #[cfg(feature = "retail-12-1-0")]
 fn set_render_mode(state: &mut LuaState) -> LuaResult<u32> {
     let id = crate::lua_api::methods::frame_id_from_stack(state, 1)?;
-    let mode = <f64 as crate::lua_bridge::FromStack>::from_stack(state, 2)?;
-    let radial = mode == RENDER_MODE_RADIAL;
+    let radial = is_radial_mode_argument(state)?;
     let mut sim = borrow_state_mut(state)?;
     if !sim.widgets.set_radial_statusbar(id, radial) {
         return Ok(0);
     }
-    // INFERRED: the linear mode draws the whole texture again.
+    // The linear mode draws the whole texture again.
     if let Some(fill) = statusbar_child_id(&sim, id).filter(|_| !radial) {
         sim.widgets.clear_radial_progress(fill);
     }
     sim.widgets.mark_statusbar_fill(id);
     Ok(0)
+}
+
+/// VERIFIED (answer 499): a string counts as its number, or as 0 without one. Only the low
+/// byte of the integer is checked and used.
+#[cfg(feature = "retail-12-1-0")]
+fn is_radial_mode_argument(state: &LuaState) -> LuaResult<bool> {
+    use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, usage_error};
+
+    const USAGE: &str = "Usage: self:SetRenderMode(renderMode)";
+    let value = stack_val(state, 2);
+    let mode = match coerce_number(state, value) {
+        Some(mode) => mode,
+        None if matches!(value, Val::Str(_)) => 0.0,
+        None => return Err(usage_error(state, 2, USAGE)),
+    };
+    match mode as i64 as u8 {
+        0 => Ok(false),
+        1 => Ok(true),
+        _ => Err(usage_error(state, 2, USAGE)),
+    }
 }
 
 #[cfg(feature = "retail-12-1-0")]
