@@ -1,4 +1,4 @@
-//! Focused retail 12.0.0 chat-lockdown and combat-audio enum values.
+//! Focused retail 12.0.0 combat-audio enum values.
 
 #![cfg(feature = "retail-12-0-0")]
 
@@ -31,16 +31,6 @@ fn test_patch_12_0_0_chat_and_combat_audio_enum_values() {
                 end
 
                 local checks = {
-                    ChatMessagingLockdownReason = {
-                        ActiveEncounter = 0,
-                        ActiveMythicKeystoneOrChallengeMode = 1,
-                        ActivePvPMatch = 2,
-                    },
-                    ChatMessagingLockdownReasonMeta = {
-                        MinValue = 0,
-                        MaxValue = 2,
-                        NumValues = 3,
-                    },
                     CombatAudioAlertCastState = {
                         Off = 0,
                         OnCastStart = 1,

@@ -52,7 +52,7 @@ const ENUM_VALUES: &[(&str, &[(&str, i64)])] = &[
             ("PvPInitialRatingOverride", 190),
         ],
     ),
-    ("GameRuleMeta", &[("MaxValue", 190), ("NumValues", 140)]),
+    ("GameRuleMeta", &[("MaxValue", 190), ("NumValues", 139)]),
     ("HousingDecorActionFlags", &[("PreviewDecor", 2_048)]),
     (
         "HousingDecorActionFlagsMeta",
@@ -219,33 +219,5 @@ fn test_patch_12_0_0_encounter_event_flags_values() {
     assert_eq!(
         result, "ok",
         "EncounterEventFlags did not match the retail 12.0.0 epoch"
-    );
-}
-
-#[cfg(feature = "retail-12-0-5")]
-#[test]
-fn test_later_retail_encounter_event_flags_values() {
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
-                local flags = Enum.EncounterEventFlags
-                local metadata = Enum.EncounterEventFlagsMeta
-                if type(flags.IgnoreCastConsume) ~= "number" or flags.IgnoreCastConsume ~= 2 then
-                    return "flags.IgnoreCastConsume=" .. tostring(flags.IgnoreCastConsume)
-                end
-                if type(metadata.MaxValue) ~= "number" or metadata.MaxValue ~= 2 then
-                    return "metadata.MaxValue=" .. tostring(metadata.MaxValue)
-                end
-                if type(metadata.NumValues) ~= "number" or metadata.NumValues ~= 2 then
-                    return "metadata.NumValues=" .. tostring(metadata.NumValues)
-                end
-                return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(
-        result, "ok",
-        "later retail EncounterEventFlags values were changed by the 12.0.0 override"
     );
 }

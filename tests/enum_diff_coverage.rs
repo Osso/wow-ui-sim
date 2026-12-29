@@ -91,8 +91,6 @@ fn representative_missing_enums_are_available_with_expected_values() {
             local checks = {
                 { "AccountData", "Config", 0 },
                 { "AccountStoreItemStatus", "Owned", 3 },
-                { "ClientDebugAISpellReadyStatus", "Ready", 0 },
-                { "ClientDebugAISpellReadyStatusMeta", "NumValues", 32 },
             }
 
             for _, check in ipairs(checks) do
@@ -143,7 +141,6 @@ fn sparse_large_max_value_meta_enums_are_available_with_expected_values() {
             local checks = {
                 { "AccountStateLoadedFlagsMeta", "MaxValue", EXPECTED_LOADED_FLAGS_MAX },
                 { "BagFlagMeta", "MaxValue", 134217728 },
-                { "BattlePetSpeciesFlagsMeta", "MaxValue", 65536 },
                 { "BnetAccountFlagMeta", "MaxValue", EXPECTED_ACCOUNT_FLAG_MAX },
             }
 

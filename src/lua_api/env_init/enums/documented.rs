@@ -12,6 +12,17 @@ use sim_data_profile::documented_globals::{CLIENT_ENUMS, CONSTANTS, SHARED_ENUMS
 /// 64-bit flag enums: the members and the `Meta` values are hexadecimal text.
 const TEXT_FLAG_ENUMS: [&str; 2] = ["AccountStateLoadedFlags", "CreateAllAccountData"];
 
+/// 64-bit ID enums: the documentation has numbers, the client has hexadecimal text
+/// (VERIFIED wowless `wowt` and `wowf`), also in `Meta`.
+const TEXT_ID_ENUMS: [&str; 6] = [
+    "DiscordChannelID",
+    "DiscordGuildID",
+    "DiscordID",
+    "DiscordLobbyID",
+    "DiscordMemberID",
+    "DiscordMessageID",
+];
+
 /// A documented enum gets exactly its documented members.
 /// Enums without documentation stay.
 pub(super) fn publish_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -22,7 +33,7 @@ pub(super) fn publish_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
         for member in other_members(state, table, members) {
             crate::c_api::set_namespace_member(state, table, &member, Val::Nil)?;
         }
-        set_changed_members(state, table, members)?;
+        set_changed_members(state, name, table, members)?;
     }
     if !CLIENT_ENUMS.is_empty() {
         for name in TEXT_FLAG_ENUMS {
@@ -39,7 +50,7 @@ fn publish_text_meta(state: &mut LuaState, enums: Val, name: &str) -> LuaResult<
         let flag = table_get(state, table, &member);
         flags.extend(val_to_string(state, flag));
     }
-    let count = format!("0x{:016x}", flags.len());
+    let count = hexadecimal_text(flags.len() as i64);
     let (Some(min), Some(max)) = (flags.iter().min(), flags.iter().max()) else {
         return Ok(());
     };
@@ -49,6 +60,18 @@ fn publish_text_meta(state: &mut LuaState, enums: Val, name: &str) -> LuaResult<
         crate::c_api::set_namespace_member(state, meta, member, text)?;
     }
     Ok(())
+}
+
+fn hexadecimal_text(value: i64) -> String {
+    format!("0x{value:016x}")
+}
+
+fn documented_value(state: &mut LuaState, name: &str, value: i64) -> Val {
+    if TEXT_ID_ENUMS.contains(&name.trim_end_matches("Meta")) {
+        let text = hexadecimal_text(value);
+        return Val::Str(state.gc.intern_string(text.as_bytes()));
+    }
+    Val::Num(value as f64)
 }
 
 /// Whether the client has generated constants. The others take the hand list.
@@ -88,6 +111,7 @@ fn other_members(state: &LuaState, table: Val, documented: &[(&str, i64)]) -> Ve
 /// Some of those tables write only the ordinary enum, so the secure one (Retail) is read too.
 fn set_changed_members(
     state: &mut LuaState,
+    name: &str,
     table: Val,
     documented: &[(&str, i64)],
 ) -> LuaResult<()> {
@@ -96,7 +120,7 @@ fn set_changed_members(
     };
     let secure = crate::lua_bridge::namespace_peer(state, ordinary)?.map(Val::Table);
     for &(member, value) in documented {
-        let value = Val::Num(value as f64);
+        let value = documented_value(state, name, value);
         let mut differs = |table| table_get(state, table, member) != value;
         if differs(table) || secure.is_some_and(differs) {
             crate::c_api::set_namespace_member(state, table, member, value)?;
@@ -131,7 +155,8 @@ mod tests {
             let others = other_members(state, table, members);
             found.extend(others.iter().map(|member| format!("extra {name}.{member}")));
             for &(member, value) in members {
-                if table_get(state, table, member) != Val::Num(value as f64) {
+                let expected = documented_value(state, name, value);
+                if table_get(state, table, member) != expected {
                     found.push(format!("{name}.{member} is not {value}"));
                 }
             }
