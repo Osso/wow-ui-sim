@@ -2657,6 +2657,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 $@spellicon55078 |cFFFFFFFF$@spellname55078|r
 A shadowy disease that drains $#930o health from the target over 24 sec. ]
 50894		Throw a Zul'Drak Rat at the targeted Lurking Basilisk. Stacks up to 5 times. Range is 40 yards.
+50913		Permanently attach wyrmscale armor onto pants to increase attack power by $ec2 and critical strike by $ec1.  Enchanting the item causes it to become soulbound
 50929		Reduces attack power by $#932s when fighting Beasts.
 50979		Torments a softknuckle.
 50986		An extremely potent flaming alcoholic beverage.
@@ -4947,6 +4948,9 @@ Can only be used in Sunsong Ranch.
 112792		Your Execute critical strikes summon a flock of carrion birds.
 112793		You get so angry when Enraged that you catch on fire.
 113029		Throw the bucket.
+113044		Permanently adds $ec1 spirit and $ec2 critical strike to a shoulder slot item.
+
+Enchanting the item causes it to become soulbound
 113095		Resemble a demon hunter for 5 min.
 113282		Combine 3 Alliance Scraps together to restore their original form.
 113285		A topical liniment of several different herbs combined in a secret formula.  Guaranteed to instantly heal bruises and light injuries.
@@ -14557,6 +14561,7 @@ Can only be used during Feast of Winter Veil.
 309441		Your Conjure Food table is now a more lavish affair.
 309460		PH
 309524		Permanently enchants gloves to increase the speed of gathering in the Shadowlands.
+309532		Permanently enchants boots to increase your Agility by $ec1. 
 309563		Your melee attacks have a chance to grant you Necrotic Touch for 10 sec, causing all your melee attacks to deal an additional $#3063s damage as Shadow damage.
 309610		Permanently enchants bracers to reduce the cooldown of your Hearthstone by 5 minutes while in the Shadowlands.
 309670		Allows you to send anima to an additional area.
@@ -14943,6 +14948,10 @@ $#?(s152280&a137005)[Defile][$#?(a137005&!s152280)[Death's Due][$#?a212611[The H
 Dealing damage with Spinning Crane Kick grants Shuffle for 1 sec, and your Healing Spheres travel towards you.][] $#?c3[
 
 Spinning Crane Kick's damage is increased by 18% for each unique target you've struck in the last 20 sec with Tiger Palm, Blackout Kick, or Rising Sun Kick.][]
+322749		Sharpens your bladed weapon, increasing Attack Power by $ec1 for 1 hour.
+322761		Balances your blunt weapon, increasing Attack Power by $ec1 for 1 hour.
+322762		Sharpens your bladed weapon, increasing Attack Power by $ec1 for 1 hour.
+322763		Balances your blunt weapon, increasing Attack Power by $ec1 for 1 hour.
 323169		Infuse an Anima Catalyst Plot with this catalyst.
 323208		Permanently add Anima-Infused Water Buckets to your Ember Court, allowing you to throw water where it's needed.
 323289		Permanently unlock the ability to designate a guest of honor at your Ember Court.
@@ -17240,6 +17249,7 @@ Cauldron has 120 uses and each provides 5 potions. The cauldron lasts for 20 min
 371603		Hammers a nail just about anywhere.
 371622		While dead, assault your enemy's consciousness with what remains of your own, dealing ${$#3450s*(18.0/2.0)} Nature damage over 18 sec to your target. Should you be revived, the remaining damage will be dealt instantly. Releasing your spirit will return your consciousness to you and cancel the effect.|n|nShares a cooldown with combat potions.
 371637		Use the R.A.D near arcane anomalies.
+371641		Sharpen your Mining, Herbalism, or Skinning Tool, increasing Finesse by $ec1 for 2 hours.
 371646		Drink to collapse to the ground, frozen in a state of near-death for 5 min, tricking enemies into ignoring you.
 
 Cannot be used while in combat.
@@ -17249,6 +17259,11 @@ Cannot be used while in combat.
 371653		Drink to collapse to the ground, frozen in a state of near-death for 30 min, tricking enemies into ignoring you.
 
 Cannot be used while in combat.
+371676		Balances your blunt weapon, increasing Attack Power by $ec1 for 2 hours.
+371677		Balances your blunt weapon, increasing Attack Power by $ec1 for 2 hours.
+371678		Balances your blunt weapon, increasing Attack Power by $ec1 for 2 hours.
+371680		Sharpen your Mining, Herbalism, or Skinning Tool, increasing Finesse by $ec1 for 2 hours.
+371681		Sharpen your Mining, Herbalism, or Skinning Tool, increasing Finesse by $ec1 for 2 hours.
 371689		Channel the arcane of the ley scepter to correct imbalances in local leylines.
 371700		Increases the duration of Dragon Isles potions by 50%.
 371707		[Template] Open a cave-in door
@@ -17441,6 +17456,15 @@ Flap upward.
 376801		Your spells have a chance to wrap yourself in red magic, causing spells to deal $#3477s additional Fire damage to enemies or healing to allies for 8 sec.
 376808		Create a soulbound Mythic Dungeon item appropriate for your loot specialization ($@lootspec) during Shadowlands Season 3.
 376814		Instills you with the courage to immediately continue experimenting with alchemical ingredients, completely disregarding that inner voice telling you otherwise.
+376819		Apply a Frosted Armor Kit to your leg armor, permanently increasing its armor by $ec1. Additionally, the item also gains $ec2 Agility or Strength.
+376822		Apply a Fierce Armor Kit to your leg armor, causing it to permanently gain $ec1 Stamina, as well as $ec2 Agility or Strength.
+376839		Apply a Reinforced Armor Kit to your leg armor, causing it to permanently gain $ec1 Agility or Strength.
+376843		Apply a Reinforced Armor Kit to your leg armor, causing it to permanently gain $ec1 Agility or Strength.
+376844		Apply a Fierce Armor Kit to your leg armor, causing it to permanently gain $ec1 Stamina, as well as $ec2 Agility or Strength.
+376845		Apply a Frosted Armor Kit to your leg armor, permanently increasing its armor by $ec1. Additionally, the item also gains $ec2 Agility or Strength.
+376847		Apply a Frosted Armor Kit to your leg armor, permanently increasing its armor by $ec1. Additionally, the item also gains $ec2 Agility or Strength.
+376848		Apply a Fierce Armor Kit to your leg armor, causing it to permanently gain $ec1 Stamina, as well as $ec2 Agility or Strength.
+376849		Apply a Reinforced Armor Kit to your leg armor, causing it to permanently gain $ec1 Agility or Strength.
 376868		Spread the soil on the ground, encouraging growth of nearby plants.
 376906		For hornstriders. Layer on thick to soothe wounds.
 376948		Release a water elemental at target location, or fully heal and increase the damage done of a water elemental already released.
@@ -18157,6 +18181,15 @@ $@spellicon385126$@spellname385126
 Damage taken reduced by 4%$#?s385129&c2[, armor increased by 4%, and Holy Power generating abilities cool down 4% faster][$#?s385129[ and your Holy Power generating abilities also grant an absorb shield for 4% of damage or healing dealt.][]] For 10 sec.
 
 385297		Jump on and sled!
+385325		Imbue your weapon with the energy of a Dragonfly, increasing Critical Strike Rating by $ec1 for 2 hours. 
+
+Fauna Runes cannot be applied to Ranged weapons.
+385326		Imbue your weapon with the energy of a Dragonfly, increasing Critical Strike Rating by $ec1 for 2 hours.
+
+Fauna Runes cannot be applied to Ranged weapons.
+385327		Imbue your weapon with the energy of a Dragonfly, increasing Critical Strike Rating by $ec1 for 2 hours.
+
+Fauna Runes cannot be applied to Ranged weapons.
 385330		Imbue your weapon with the energy of an Ohuna. Your healing spells have a high chance to heal your target for an additional $#3592s healing for 2 hours.
 
 Fauna Runes cannot be applied to Ranged weapons.
@@ -18164,6 +18197,15 @@ Fauna Runes cannot be applied to Ranged weapons.
 
 385483		Study to increase your Dragon Isles Skinning Knowledge by 2.
 385500		Marks your map with the location of a treasure in the Ohn'ahran Plains.
+385575		Imbue your weapon with the energy of a Bakar, increasing Haste by $ec1 for 2 hours.
+
+Fauna Runes cannot be applied to Ranged weapons.
+385576		Imbue your weapon with the energy of a Bakar, increasing Haste by $ec1 for 2 hours.
+
+Fauna Runes cannot be applied to Ranged weapons.
+385577		Imbue your weapon with the energy of a Bakar, increasing Haste by $ec1 for 2 hours.
+
+Fauna Runes cannot be applied to Ranged weapons.
 385584		Cast a Chilling Wind Illusion at another player! Cannot be used in Arenas, Battlegrounds, or while in combat.
 385585		Cast a Arcane Burst Illusion at another player! Cannot be used in Arenas, Battlegrounds, or while in combat.
 385602		Fires a signal flare to alert nearby allies of incoming danger.
@@ -18305,7 +18347,16 @@ The Blasphemy will serve you for 8 sec, dealing ${$#3626s*(100+5.0)/100} damage 
 387255		Place a banner that increases damage done to all Air and Frost Elementals within 100 yards by 75%. Also grants 24 Deftness and Finesse to Herbalists. Lasts 10 min. Only usable in the Dragon Isles.
 
 387257		Place a banner that increases damage done to all Air and Frost Elementals within 100 yards by 100%. Also grants 30 Deftness and Finesse to Herbalists. Lasts 10 min. Only usable in the Dragon Isles.
+387284		Apply Vibrant Spellthread to your leggings, permanently increasing its Intellect by $ec1.
+387285		Apply Vibrant Spellthread to your leggings, permanently increasing its Intellect by $ec1.
+387286		Apply Vibrant Spellthread to your leggings, permanently increasing its Intellect by $ec1.
 387288		Place a time-traveling cushion that can be sat on and moves through time for 5 min.
+387291		Apply Frozen Spellthread to your leggings, permanently increasing its Intellect by $ec1 and Stamina by $ec2.
+387293		Apply Frozen Spellthread to your leggings, permanently increasing its Intellect by $ec1 and Stamina by $ec2.
+387294		Apply Frozen Spellthread to your leggings, permanently increasing its Intellect by $ec1 and Stamina by $ec2.
+387295		Apply Temporal Spellthread to your leggings, permanently increasing its Intellect by $ec1 and increasing the wearer's maximum mana by 3%.
+387296		Apply Temporal Spellthread to your leggings, permanently increasing its Intellect by $ec1 and increasing the wearer's maximum mana by 3%.
+387298		Apply Temporal Spellthread to your leggings, permanently increasing its Intellect by $ec1 and increasing the wearer's maximum mana by 5%.
 387307		After recovering from a loss of control effect, you become empowered with possibility, increasing your Haste by $#3627s for 10 sec. This effect may only occur once every 30 sec.
 387313		+10 Dragon Isles Tailoring Skill
 
@@ -18504,6 +18555,7 @@ The ritual site can be found south of Uktulut Pier in The Waking Shores, near th
 390783		Return to the Aylaag camp, wherever they happen to be. Not available while the clan is moving.
 390875		Open the satchel, revealing the contents inside.
 390907		Throw the Lover's Bouquet at a friend for them to catch.
+390951		Temporarily imbues shoulders with a fiery illusion for $ecd.
 390961		Causes the earth at the target location to tremble and break, dealing Nature damage every 1 sec to enemies in 10 yard radius. Lasts 10 sec.
 
 Usable in the Obsidian Citadel and adjacent lava fields.
@@ -18621,6 +18673,10 @@ Only active while in the Dragon Isles.
 391795		A series of stomps that damage nearby enemies.
 
 $@391790spelldesc
+391809		Temporarily imbues shoulders with a frosted illusion for $ecd.
+391810		Temporarily imbues shoulders with a windswept illusion for $ecd.
+391811		Temporarily imbues shoulders with an earthen illusion for $ecd.
+391812		Temporarily imbues shoulders with an illusion of Order for $ecd.
 391913		Charge your target, knocking them down for $@375944d sec.
 391949		Taking damage as well as dealing harmful spells and abilities has a chance to grant you a $#3664s absorb shield for 20 sec and $#3665s Speed while the shield lasts.
 391957		Marks your map with the location of a treasure in The Waking Shores.
@@ -19085,6 +19141,9 @@ Fauna Runes cannot be applied to Ranged weapons.
 396148		Imbue your weapon with the energy of an Ohuna. Your healing spells have a high chance to heal your target for an additional $#3692s healing for 2 hours.
 
 Fauna Runes cannot be applied to Ranged weapons.
+396155		Sharpens your bladed weapon, increasing Attack Power by $ec1 for 1 hour.
+396156		Sharpens your bladed weapon, increasing Attack Power by $ec1 for 1 hour.
+396157		Sharpens your bladed weapon, increasing Attack Power by $ec1 for 1 hour.
 396172		Display your wealth to the world, leaving riches in your wake.
 396176		Your spells and abilities have a low chance to create a Temporal Pocket near your location for 15 sec. Standing within the pocket grants you $#3693s Haste and $#3694s rapidly decaying movement speed.
 396219		Summon a storm to chase an allied target!
@@ -19624,6 +19683,7 @@ Cooldown reduced during Noblegarden.
 405637		Allows the caster to detect small treasures while exploring the Forbidden Reach for 1 |4hour:hrs;.
 405638		Allows the caster to hear ancestral spirits within the Forbidden Reach, foretelling of the appearance of unique threats for the day.
 405639		Increases the chance to find a Sealed Scroll from treasures and encounters while exploring the Forbidden Reach for 1 |4hour:hrs;. Effect consumed on loot.
+405650		Temporarily imbues shoulders with an illusion of spores for $ecd.
 405667		Create An Item
 405669		Create a Primordial Stone from the Fire family.
 405670		When you consume a Demonic Core, your primary Felguard carves your target, dealing ${(1.0407824*($SP*0.5)*$#?s77219[(1+0.01*$#1212m)][(1)]*(1+$@versadmg))} Physical damage.
@@ -19665,6 +19725,9 @@ Causing critical damage or healing can grant you $#3774s Mastery and Haste.
 Sometimes the spores will immediately decay and inflict $#3775s Nature damage to you.
 
 This effect is increased by 100% if you equip an item crafted with a Toxified Armor Patch.
+406295		Apply a Lambent Armor Kit to your leg armor, causing it to permanently gain $ec1 to all Primary stats, as well as $ec2 Versatility.
+406298		Apply a Lambent Armor Kit to your leg armor, causing it to permanently gain $ec1 to all Primary stats, as well as $ec2 Versatility.
+406299		Apply a Lambent Armor Kit to your leg armor, causing it to permanently gain $ec1 to all Primary stats, as well as $ec2 Versatility.
 406380		Casting an empower spell grants Shifting Sands to 1 ally, preferring damage dealers, increasing their Versatility by ${$#3776s}.1% for 10 sec.
 
 The durations of Shifting Sands, Breath of Eons, and your other helpful auras are increased by ${$#1209s}.1%.
@@ -19775,6 +19838,15 @@ Damage taken reduced by 4%$#?s385129&c2[, armor increased by 4%, and Holy Power 
 
 You can only use one Vantus Rune per week.
 409643		Grants 50 reputation with the Loamm Niffen.
+409654		Imbue your weapon with the energy of a Salamanther, increasing Mastery by $ec1 for 2 hours. 
+
+Fauna Runes cannot be applied to Ranged weapons.
+409659		Imbue your weapon with the energy of a Salamanther, increasing Mastery by $ec1 for 2 hours. 
+
+Fauna Runes cannot be applied to Ranged weapons.
+409660		Imbue your weapon with the energy of a Salamanther, increasing Mastery by $ec1 for 2 hours. 
+
+Fauna Runes cannot be applied to Ranged weapons.
 409664		Enter a contract with the Loamm Niffen that allows you to gain 15 reputation with them every time you complete a world quest in the Dragon Isles.
 409665		Enter a contract with the Loamm Niffen that allows you to gain 12 reputation with them every time you complete a world quest in the Dragon Isles.
 409666		Enter a contract with the Loamm Niffen that allows you to gain 10 reputation with them every time you complete a world quest in the Dragon Isles.
@@ -19860,6 +19932,9 @@ Must be used near Myrrit in Loamm. Myrrit can hold up to 3 maps at a time.
 411729		Combine a Flame-Engulfed Key Fragment and a Frost-Encased Key Fragment to create a Frostfire Key.
 411794		Put on a flashy show with an explosive conclusion.
 411812		Summon the essence of Fyrakk to unleash a deep breath, devastating critters caught in the flames.
+411897		Apply a Shadowed Belt Clasp to your waist armor, causing it to permanently gain $ec1 Stamina.
+411898		Apply a Shadowed Belt Clasp to your waist armor, causing it to permanently gain $ec1 Stamina.
+411899		Apply a Shadowed Belt Clasp to your waist armor, causing it to permanently gain $ec1 Stamina.
 412015		Represent your victories with a pennant.
 412150		Add the Shielding affix to a Mythic Keystone.
 412234		Invoke the powers of Madam Shadow's fel soulstone.
@@ -19950,6 +20025,7 @@ Must be used near Myrrit in Loamm. Myrrit can hold up to 3 maps at a time.
 414872		Your healing spells have a chance to grant you Blessing of Eternal Kings for 15 sec, allowing your heals to shield the target up to ten times for $#3827s damage. The shield lasts for 8 sec.
 414928		Your melee attacks and abilities have a chance to $#?FAC=[Doomstrike][Kingstrike] your target, dealing $#3828s $#?FAC=[Nature][Holy] damage.
 414936		Let loose a five-hit combo upon your current target dealing a total of ${$#3829s*5.0} Physical damage and unleashing a $#?FAC=[Doomstrike][Kingstrike] with each blow.
+414946		Temporarily imbues shoulders with an illusion of the Dream for $ecd.
 414968		Your harmful spells and abilities have a chance to manifest a fel elemental by your side for 12 sec, periodically dealing $#3830s Fire damage to your target and increasing your Haste by $#3831s.
 415006		Nearby player and enemy deaths grant you a Lost Soul, up to 10. Consuming Lost Souls $#?a137047|a137034|a212611|a137005|a137041|a137027|a137025|a137011|a137017|a137028|a137023|a137010[shields you for $#3832s per Lost Soul consumed.][]$#?a137039|a137031|a137032|a137029|a137024|a356810|a137012[regenerates $#3833s mana per Lost Soul consumed.][]$#?a137042|a137018|a137040|a137033|a137016|a137015|a356809|a137013[empowers you, gaining $#3834s Mastery per Lost Soul consumed for 20 sec.][]
 
@@ -22229,6 +22305,10 @@ Imbue your shield with the element of Water for 1 |4hour:hrs;. Your healing done
 445310		Combine 3 of this gem to create a more powerful gem.
 445313		Combine 3 of this gem to create a more powerful gem.
 445315		Combine 3 of this gem to create a more powerful gem.
+445327		Temporarily imbues shoulders with a crystalline illusion for $ecd.
+445337		Temporarily imbues shoulders with a shadowed illusion for $ecd.
+445360		Temporarily imbues shoulders with a runic illusion for $ecd.
+445401		Temporarily imbues shoulders with a radiant illusion for $ecd.
 445454		Create a piece of Forged Gladiator's equipment appropriate for your loot specialization ($@lootspec).
 445549		Tune the nearby ward for Archmage Drenden.
 445560		Suspend the Egg's incubation state for 20 sec.
@@ -22474,7 +22554,19 @@ This bait lasts 30 min and stacks up to 50 times.
 451708		Take on the appearance of your companion pet. Only works on pets that can battle.
 451741		Unlocks this customization option for the Cliffside Wylderdrake at the Rostrum of Transformation.
 451742		Your abilities have a chance to increase your Haste by $#4105s for 12 sec.
+451821		Apply a Stormbound Armor Kit to your leg armor, causing it to permanently gain $ec2 Agility or Strength. Additionally, the item also gains $ec1 Stamina.
+451824		Apply a Stormbound Armor Kit to your leg armor, causing it to permanently gain $ec2 Agility or Strength. Additionally, the item also gains $ec1 Stamina.
+451825		Apply a Stormbound Armor Kit to your leg armor, causing it to permanently gain $ec2 Agility or Strength. Additionally, the item also gains $ec1 Stamina.
+451826		Apply a Defender's Armor Kit to your leg armor, permanently increasing its Agility or Strength by $ec2. Additionally, the item also gains $ec1 armor.
+451827		Apply a Defender's Armor Kit to your leg armor, permanently increasing its Agility or Strength by $ec2. Additionally, the item also gains $ec1 armor.
+451828		Apply a Defender's Armor Kit to your leg armor, permanently increasing its Agility or Strength by $ec2. Additionally, the item also gains $ec1 armor.
+451829		Apply a Dual Layered Armor Kit to your leg armor, causing it to permanently gain $ec1 Agility or Strength.
+451830		Apply a Dual Layered Armor Kit to your leg armor, causing it to permanently gain $ec1 Agility or Strength.
+451831		Apply a Dual Layered Armor Kit to your leg armor, causing it to permanently gain $ec1 Agility or Strength.
 451838		Gain a Restored Coffer Key used to open a Bountiful Coffer within a Bountiful Delve.
+451869		Coat your weapon in Algari Mana Oil, increasing your Critical Strike and Haste by $ec1 for 120 min.
+451873		Coat your weapon in Algari Mana Oil, increasing your Critical Strike and Haste by $ec1 for 120 min.
+451874		Coat your weapon in Algari Mana Oil, increasing your Critical Strike and Haste by $ec1 for 120 min.
 451876		Guide a Pearlescent Shellcrab back to Freysworn Letitia.
 451882		Coat your weapon with an oil made of magically enhanced toxins. The oil has a chance to resonate with your damage, inflicting ${$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]*$#4106s} Nature damage to the target.
 
@@ -23237,6 +23329,15 @@ If you spend at least 10 seconds eating you will become $@spellname462209 and ga
 Falling damage reduced.
 457509		Turns a Companion Pet green for as long as it remains at its master's side.
 457528		Restores ${$#4168m/5*20.0} health and ${$#4169m/5*20.0} mana over 20 sec. Must remain seated while eating.|n|n$@spellicon462209 $@spellname462209|nIf you spend at least 10 seconds eating you will become $@spellname462209 and gain $#4131s Critical Strike for 1 |4hour:hrs;.
+457618		Apply Daybreak Spellthread to your leggings, permanently increasing its Intellect by $ec1 and increasing the wearer's maximum mana by 3%.
+457619		Apply Daybreak Spellthread to your leggings, permanently increasing its Intellect by $ec1 and increasing the wearer's maximum mana by 4%.
+457620		Apply Daybreak Spellthread to your leggings, permanently increasing its Intellect by $ec1 and increasing the wearer's maximum mana by 5%.
+457621		Apply Sunset Spellthread to your leggings, permanently increasing its Intellect by $ec1 and Stamina by $ec2.
+457622		Apply Sunset Spellthread to your leggings, permanently increasing its Intellect by $ec1 and Stamina by $ec2.
+457623		Apply Sunset Spellthread to your leggings, permanently increasing its Intellect by $ec1 and Stamina by $ec2.
+457624		Apply Weavercloth Spellthread to your leggings, permanently increasing its Intellect by $ec1.
+457625		Apply Weavercloth Spellthread to your leggings, permanently increasing its Intellect by $ec1.
+457626		Apply Weavercloth Spellthread to your leggings, permanently increasing its Intellect by $ec1.
 457629		Wearing these bracers will alter the effects of Duskthread Lining and Woven Duskweave, becoming Dawnweave instead.
 457683		Receiving direct healing from allies has a high chance to restore ${3125} mana to your ally and grant you both $#4176s Versatility for 10 sec.
 457715	h	Study to increase your Khaz Algar Alchemy Knowledge by 1.
@@ -23360,6 +23461,15 @@ If you lose your uniform, you can put on another one at any time.
 Costs 50 silver per gulp.
 458859		Awards 1 Mereldar Derby Mark.
 458865		Equip a jetpack, allowing temporary flight within Undermine for 30 sec. Explodes upon expiration or landing.
+458929		Sharpen your Mining, Herbalism, or Skinning Tool, increasing Finesse by $ec1 for 2 hours.
+458930		Sharpen your Mining, Herbalism, or Skinning Tool, increasing Finesse by $ec1 for 2 hours.
+458931		Sharpen your Mining, Herbalism, or Skinning Tool, increasing Finesse by $ec1 for 2 hours.
+458932		Sharpens your bladed weapon, increasing Attack Power by $ec1 for 1 hour.
+458933		Sharpens your bladed weapon, increasing Attack Power by $ec1 for 1 hour.
+458934		Sharpens your bladed weapon, increasing Attack Power by $ec1 for 1 hour.
+458935		Balances your blunt weapon, increasing Attack Power by $ec1 for 2 hours.
+458936		Balances your blunt weapon, increasing Attack Power by $ec1 for 2 hours.
+458937		Balances your blunt weapon, increasing Attack Power by $ec1 for 2 hours.
 458981		Collect the appearances of the Ragged Harvest Golem Ensemble.
 459021		Collect the appearances of the Patched Harvest Golem Ensemble.
 459052		Upon entering combat, players gain either $@spellname459050 or $@spellname459049 until combat ends.
@@ -24457,6 +24567,9 @@ Can only be used in Undermine.
 
 If the target dies before the story is finished, the ending will be spoiled for a nearby target, dealing what remains instantly.
 1216435		Serve a unique tea blend with your Sha-Warped Tea Set.
+1216517		Apply a Charged Armor Kit to your leg armor, causing it to permanently gain $ec2 to all Primary stats and $ec1 Stamina.
+1216518		Apply a Charged Armor Kit to your leg armor, causing it to permanently gain $ec2 to all Primary stats and $ec1 Stamina.
+1216519		Apply a Charged Armor Kit to your leg armor, causing it to permanently gain $ec2 to all Primary stats and $ec1 Stamina.
 1216548		Brann's spells and abilities have a chance to commission the Pocket Factory to build 2 turrets to assist for 10 sec.
 1216549		Brann's spells and abilities have a chance to commission the Pocket Factory to build 2 turrets to assist for 20 sec.
 1216550		Brann's spells and abilities have the chance to commission the pocket factory to build 3 turrets to assist for 20 sec.
@@ -25143,6 +25256,12 @@ $@spellicon1223888 $@spellname1223888
 1224276		Unlocks this customization option for the Delver's Mana-Skimmer at the Rostrum of Transformation.
 1224277		Unlocks this customization option for the Delver's Mana-Skimmer at the Rostrum of Transformation.
 1224279		Unlocks this customization option for the Delver's Mana-Skimmer at the Rostrum of Transformation.
+1224328		Sharpens your bladed weapon, increasing Attack Power by $ec1 for 2 hours.
+1224331		Sharpens your bladed weapon, increasing Attack Power by $ec1 for 2 hours.
+1224332		Balances your blunt weapon, increasing Attack Power by $ec1 for 2 hours.
+1224333		Balances your blunt weapon, increasing Attack Power by $ec1 for 2 hours.
+1224334		Sharpen your Mining, Herbalism, or Skinning Tool, increasing Finesse by $ec1 for 2 hours.
+1224335		Sharpen your Mining, Herbalism, or Skinning Tool, increasing Finesse by $ec1 for 2 hours.
 1224338		Fully repair a weapon or piece of plate armor (consumed on use).
 1224356		Sooth Agitated Snakes in a 30 yard radius around you at the Oasis.
 1224372		Get a job from Nanny Talullah, or cancel the one you're currently on.
@@ -25403,6 +25522,12 @@ The global cooldown of abilities used through the Single-Button Assistant is 25%
 
 $@spellicon1229383$@spellname1229383
 While channeling, heal $#4359o damage over 4 sec.
+1229437		Apply Sunfire Silk Spellthread to your leggings, permanently increasing its Intellect by $ec1 and Stamina by $ec2.
+1229442		Apply Sunfire Silk Spellthread to your leggings, permanently increasing its Intellect by $ec1 and Stamina by $ec2.
+1229453		Apply Arcanoweave Spellthread to your leggings, permanently increasing its Intellect by $ec1 and increasing the wearer's maximum mana by 3%.
+1229454		Apply Arcanoweave Spellthread to your leggings, permanently increasing its Intellect by $ec1 and increasing the wearer's maximum mana by 4%.
+1229456		Apply Bright Linen Spellthread to your leggings, permanently increasing its Intellect by $ec1.
+1229457		Apply Bright Linen Spellthread to your leggings, permanently increasing its Intellect by $ec1.
 1229679		Combine Tentacle Spokes, Voidflame-Resistant Hide and 6 of the highest quality Entropy Enhancers to create a set of Voidflame Wheels. 
 1229680		Combine with 5 of the highest quality Weavercloth Spellthread to create a Boarhide Deathcycle Seat. 
 1229682		Add 1 Irresistible Red Button, 1 Recalibrated Safety Switch, 3 Whimsical Wiring, and 1 Storm-Touched Weapon Wrap, all of the highest quality, to restore the Skull-Scythe Handlebars. 
@@ -27039,6 +27164,12 @@ This hex spreads to enemies near your original victim every time it deals damage
 1243972		Increases Haste by 15% for all party and raid members. Lasts 40 sec.
 
 Allies receiving this effect will become Exhausted and be unable to benefit from Bloodlust, Heroism, or similar effects again for 10 min.
+1243975		Apply a Forest Hunter's Armor Kit to your leg armor, permanently increasing its Agility or Strength by $ec2. Additionally, the item also gains $ec1 Stamina.
+1243976		Apply a Forest Hunter's Armor Kit to your leg armor, permanently increasing its Agility or Strength by $ec2. Additionally, the item also gains $ec1 Stamina.
+1243977		Apply a Thalassian Scout Armor Kit to your leg armor, permanently increasing its Agility or Strength by $ec1.
+1243978		Apply a Thalassian Scout Armor Kit to your leg armor, permanently increasing its Agility or Strength by $ec1.
+1243979		Apply a Blood Knight's Armor Kit to your leg armor, permanently increasing its Agility or Strength by $ec2. Additionally, the item also gains $ec1 armor.
+1243980		Apply a Blood Knight's Armor Kit to your leg armor, permanently increasing its Agility or Strength by $ec2. Additionally, the item also gains $ec1 armor.
 1244007		Taking damage has a chance to siphon chaos energies from the Twisting Nether granting you $#4105s  Leech for 10 sec. Dropping below 40% health will unleash the Harvester immediately granting you $#4471s Leech for 10 sec. Can only occur every 120 sec.
 1244008		Release the Nethergate, flooding your location with corrupted mana dealing $#4472s damage every 1 sec to enemies inside for 10 sec and Heal for $#4473s per target hit up to 8 targets.
 

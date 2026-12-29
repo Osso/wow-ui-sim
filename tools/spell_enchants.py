@@ -8,6 +8,8 @@ from spell_durations import single
 # With this bit in SpellItemEnchantment.Flags the level can be below 25.
 LOW_LEVEL = 0x20
 ENCHANT = re.compile(r"\$(\d*)ec(\d?)(?:s(\d{0,2}))?", re.I)
+# A token that the resolver reads. `$ecim` and `$ecix` need the item level squish, which is UNKNOWN.
+READ_ENCHANT = r"\$\d*(?:ec|EC)(?![iI])(?:[mxdMXD]|[sS]?\d?(?:[sS]\d{0,2})?)"
 
 
 def default_enchants(tables):
