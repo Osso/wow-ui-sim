@@ -15,6 +15,21 @@ fn player(level: i32) -> SimState {
 
 #[cfg(feature = "retail-12-1-5")]
 #[test]
+fn spell_level_limits_use_the_expansion_of_the_player() {
+    let mut sim = player(10);
+    for (expansion, levels) in [(11, "80-90"), (10, "70-80")] {
+        sim.player_expansion_level = expansion;
+        let reader = Reader::new(&sim);
+        let shown = resolve_text(&reader, 0, "$123ctrmin2066-$ctrmax2066");
+        assert_eq!(shown, levels);
+        assert!(expression_variable(&reader, 0, "ctrmax2066").is_none());
+        let scroll = resolve_spell_description(&sim, 48129);
+        assert!(scroll.ends_with("beyond level 49."), "{scroll}");
+    }
+}
+
+#[cfg(feature = "retail-12-1-5")]
+#[test]
 fn primary_stat_names_follow_the_specialization_then_the_class() {
     let mut sim = player(80);
     for (class, spec, name) in [

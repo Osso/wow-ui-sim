@@ -61,6 +61,7 @@ fn read_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Part
         .or_else(|| sex_part(sim, token))
         .or_else(|| bind_location_part(sim, token))
         .or_else(|| primary_stat_part(sim, token))
+        .or_else(|| level_part(sim, token))
         .or_else(|| amount_part(sim, spell_id, token))
         .or_else(|| value_part(sim, spell_id, token))
 }
@@ -154,6 +155,33 @@ fn sex_part(sim: &Reader, token: &str) -> Option<Part> {
         text: form.to_owned(),
         number: None,
         length: 1 + forms.len() + 1,
+    })
+}
+
+/// The levels of a ContentTuning row are text only (answer 461). No factor or spell ID applies.
+fn level_part(sim: &Reader, token: &str) -> Option<Part> {
+    let (_, digits) = parse_number_prefix(token);
+    let suffix = &token[digits..];
+    let maximum = match suffix.get(..6)? {
+        "ctrmin" => false,
+        "ctrmax" => true,
+        _ => return None,
+    };
+    let (id, length) = parse_number_prefix(&suffix[6..]);
+    // The rows named by Retail and PTR spell texts without a ConditionalContentTuning redirect.
+    // The other six need player conditions. No other profile has these tokens in its spell texts.
+    let id = id.filter(|id| matches!(id, 2066 | 2067 | 3322 | 3615))?;
+    if !cfg!(feature = "retail-12-1-5") {
+        return None;
+    }
+    let expansion = sim
+        .player_expansion_level
+        .min(super::ACTIVE.current_expansion_level());
+    let (low, high) = crate::c_api::item_descriptor::spell_level_range(id, expansion)?;
+    Some(Part {
+        text: (if maximum { high } else { low }).to_string(),
+        number: None,
+        length: digits + 6 + length,
     })
 }
 
