@@ -13,9 +13,9 @@ use std::collections::HashMap;
 const NODE: u32 = 1;
 /// A stock entry with two ranks.
 const TWO_RANK_ENTRY: &[u32] = if cfg!(feature = "client-wowforever") {
-    &[136483]
-} else {
     &[128295]
+} else {
+    &[136483]
 };
 
 fn start_node(node_type: u32, flags: u32) -> TraitNodeInfo {
