@@ -624,7 +624,7 @@ struct NodeDbRuntimeFields {
     ranks_purchased: u32,
     max_ranks: u32,
     total_max_ranks: u32,
-    active_entry_id: Option<u32>,
+    ranked_entries: Vec<u32>,
     active_hero_subtree: Option<u32>,
     is_visible: bool,
     is_available: bool,
@@ -658,16 +658,15 @@ fn node_db_runtime_fields(
         };
     };
     let spec = spec_id_for_config_query(config_id, &sim);
-    if let Some(loadout) = inspect_talents::loadout_for_config(&sim, config_id) {
-        return inspect_node_runtime_fields(&sim, config_id, lookup_node_id, node, loadout);
+    if inspect_talents::loadout_for_config(&sim, config_id).is_some() {
+        return inspect_node_runtime_fields(&sim, config_id, node);
     }
     let ranks = ConfigRanks::of_config(&sim, config_id);
     NodeDbRuntimeFields {
         ranks_purchased: ranks.purchased(node),
         max_ranks: ranks.max_ranks(node),
         total_max_ranks: ranks.total_max_ranks(node),
-        active_entry_id: lookup_node_id
-            .and_then(|id| sim.talents.node_selections.get(&id).copied()),
+        ranked_entries: ranks.ranked_entries(node),
         active_hero_subtree: sim.talents.active_hero_subtree(),
         is_visible: is_node_visible(node, spec),
         is_available: check_node_available(node, &sim),
@@ -680,9 +679,7 @@ fn node_db_runtime_fields(
 fn inspect_node_runtime_fields(
     sim: &crate::lua_api::SimState,
     config: i32,
-    id: Option<u32>,
     node: &crate::traits::TraitNodeInfo,
-    loadout: &talent_state::TalentLoadoutState,
 ) -> NodeDbRuntimeFields {
     let spec = inspect_talents::inspected_spec(sim);
     let ranks = ConfigRanks::of_config(sim, config);
@@ -690,7 +687,7 @@ fn inspect_node_runtime_fields(
         ranks_purchased: ranks.purchased(node),
         max_ranks: ranks.max_ranks(node),
         total_max_ranks: ranks.total_max_ranks(node),
-        active_entry_id: id.and_then(|id| loadout.node_selections.get(&id).copied()),
+        ranked_entries: ranks.ranked_entries(node),
         active_hero_subtree: config_hero_subtree(sim, config),
         is_visible: is_node_visible(node, spec),
         meets_edge_requirements: check_edge_requirements(node, ranks),
@@ -748,13 +745,7 @@ fn push_existing_node_db_fields(
 }
 
 fn push_committed_rank_entry_ids(state: &mut LuaState, info: Val, runtime: &NodeDbRuntimeFields) {
-    let entry_ids = create_table(state);
-    if let Some(active_entry_id) = runtime
-        .active_entry_id
-        .filter(|_| runtime.ranks_purchased > 0)
-    {
-        set_table_array(state, entry_ids, 1, Val::Num(active_entry_id as f64));
-    }
+    let entry_ids = push_u32_array(state, runtime.ranked_entries.iter().copied());
     table_set(state, info, "entryIDsWithCommittedRanks", entry_ids);
 }
 

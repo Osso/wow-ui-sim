@@ -490,6 +490,34 @@ fn the_level_limits_the_ranks_of_a_tiered_node() {
     }
 }
 
+/// Node 110417 has entries of 1, 2 and 1 ranks.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_committed_entries_of_a_tiered_node_are_the_entries_with_ranks() {
+    let env = env();
+    env.state().borrow_mut().player.level = 90;
+    for (ranks, entries) in [
+        (0, ""),
+        (1, "137019"),
+        (2, "137019,137018"),
+        (4, "137019,137018,137017"),
+    ] {
+        env.state()
+            .borrow_mut()
+            .talents
+            .set_node_rank(110417, ranks);
+        let committed: String = env
+            .eval(
+                r#"
+                local info = C_Traits.GetNodeInfo(C_ClassTalents.GetActiveConfigID(), 110417)
+                return table.concat(info.entryIDsWithCommittedRanks, ",")
+                "#,
+            )
+            .unwrap();
+        assert_eq!(committed, entries, "{ranks} ranks");
+    }
+}
+
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn try_purchase_all_ranks_takes_the_first_entry() {

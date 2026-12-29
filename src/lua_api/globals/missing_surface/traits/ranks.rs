@@ -2,8 +2,7 @@
 use super::conditions::Character;
 use super::{
     ACTIVE_AT_FIRST_RANK, MUTUALLY_EXCLUSIVE, REQUIRED_FOR_AVAILABILITY,
-    SUFFICIENT_FOR_AVAILABILITY, config_loadout, current_spec_id_from_sim, rank_at,
-    spec_id_for_config_query,
+    SUFFICIENT_FOR_AVAILABILITY, config_loadout, rank_at, spec_id_for_config_query,
 };
 use crate::lua_api::SimState;
 use crate::traits::{TRAIT_ENTRY_DB, TraitNodeInfo};
@@ -34,24 +33,21 @@ pub(super) struct ConfigRanks<'a> {
 
 impl<'a> ConfigRanks<'a> {
     pub(super) fn active(sim: &'a SimState) -> Self {
-        Self {
-            ranks: &sim.talents.node_ranks,
-            selections: &sim.talents.node_selections,
-            character: Character {
-                sim,
-                spec: current_spec_id_from_sim(sim),
-            },
-        }
+        Self::of_config(sim, sim.talents.active_config_id)
     }
 
     pub(super) fn of_config(sim: &'a SimState, config: i32) -> Self {
-        let mut ranks = Self::active(sim);
-        ranks.character.spec = spec_id_for_config_query(config, sim);
-        if let Some(loadout) = config_loadout(sim, config) {
-            ranks.ranks = &loadout.node_ranks;
-            ranks.selections = &loadout.node_selections;
+        let talents = &sim.talents;
+        let (ranks, selections) = config_loadout(sim, config)
+            .map_or((&talents.node_ranks, &talents.node_selections), |loadout| {
+                (&loadout.node_ranks, &loadout.node_selections)
+            });
+        let spec = spec_id_for_config_query(config, sim);
+        Self {
+            ranks,
+            selections,
+            character: Character { sim, spec },
         }
-        ranks
     }
 
     pub(super) fn purchased(self, node: &TraitNodeInfo) -> u32 {
@@ -100,6 +96,24 @@ impl<'a> ConfigRanks<'a> {
             full += entry_max_ranks(entry);
             self.purchased(node) < full
         })
+    }
+
+    /// The entries that have a rank, in the order of the node.
+    pub(super) fn ranked_entries(self, node: &TraitNodeInfo) -> Vec<u32> {
+        if is_choice(node) {
+            return self.choice(node).into_iter().collect();
+        }
+        let mut left = self.purchased(node);
+        let has_rank = |&entry: &u32| {
+            let is_ranked = left > 0;
+            left = left.saturating_sub(entry_max_ranks(entry));
+            is_ranked
+        };
+        node.entry_ids
+            .iter()
+            .copied()
+            .take_while(has_rank)
+            .collect()
     }
 
     /// The limits for one more rank of `entry`. Each entry of a choice node is open until one has
