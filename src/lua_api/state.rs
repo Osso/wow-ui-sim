@@ -1224,7 +1224,7 @@ macro_rules! build_empty_sim_state {
             merchant_repair_discount: None,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             tabard_vendor: Default::default(),
             trainer_frame_open: false,
             socket_frame_open: false,

@@ -106,8 +106,8 @@ fn close_tabard_creation_reports_an_open_frame_once() {
     assert_open_tabard_frame_closes_once(&env, 14);
 }
 
-/// Only Retail and Forever have a supplied tabard vendor.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// Wrath has no supplied tabard vendor.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn close_tabard_creation_reports_the_supplied_vendor_type() {
     let env = env();

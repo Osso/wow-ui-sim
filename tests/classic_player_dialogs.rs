@@ -1,4 +1,4 @@
-//! Quest spell rewards, the summon dialog and the death dialog at the original
+//! Quest spell rewards, the summon, death and tabard windows at the original
 //! windows of Mists, Era and Anniversary.
 #![cfg(classic_client_api)]
 
@@ -222,5 +222,38 @@ fn the_leave_dialog_names_the_arena() {
         "#,
     )
     .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_tabard_designer_opens_its_window_and_changes_the_emblem() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.SetTabardVendorScenario(true, false, 134400, 134414, 134414, 134400)
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.GuildTabardVendor)
+        assert(TabardFrame:IsVisible() and TabardModel:IsVisible())
+        assert(TabardModel:IsGuildTabard() and GetTabardCreationCost() == 100000)
+        assert(not TabardFrameAcceptButton:IsEnabled())
+        local function shows(upper, lower)
+            return TabardFrameEmblemTopLeft:GetTexture() == upper
+                and TabardFrameEmblemBottomLeft:GetTexture() == lower
+        end
+        assert(shows(134400, 134414))
+        TabardCustomization_Right(1)
+        assert(shows(134414, 134400))
+        TabardCustomization_Left(1)
+        assert(shows(134400, 134414))
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_tabard_window_opens_without_a_supplied_vendor() {
+    let env = classic_env();
+    env.exec("TabardFrame_Open() assert(TabardFrame:IsVisible())")
+        .unwrap();
     assert_no_lua_errors(&env);
 }
