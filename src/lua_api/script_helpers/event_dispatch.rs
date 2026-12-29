@@ -258,6 +258,22 @@ pub fn dispatch_on_update(
     Ok(())
 }
 
+/// `OnUpdate` of an animation group or an animation. It has no update mode and
+/// no visibility test.
+pub(crate) fn dispatch_animation_on_update(
+    lua: &mut LuaState,
+    object_id: u64,
+    elapsed: f64,
+) -> rilua::LuaResult<()> {
+    let object = frame_ref(lua, object_id)?;
+    let handlers = get_scripts_for_dispatch(lua, object_id, "OnUpdate");
+    if handlers.is_empty() {
+        super::report_failed_handler_if_marked(lua, object_id, "OnUpdate");
+    }
+    call_update_bindings(lua, object_id, object, Val::Num(elapsed), handlers);
+    Ok(())
+}
+
 fn call_update_bindings(
     lua: &mut LuaState,
     frame_id: u64,

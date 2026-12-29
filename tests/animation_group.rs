@@ -60,6 +60,7 @@ fn play_sets_playing() {
         r#"
         local f = CreateFrame("Frame", "TestAnimFrame3", UIParent)
         local ag = f:CreateAnimationGroup()
+        ag:CreateAnimation("Alpha"):SetDuration(1)
         ag:Play()
         assert(ag:IsPlaying() == true, "Should be playing after Play()")
         assert(ag:IsPaused() == false)
@@ -76,6 +77,7 @@ fn stop_sets_done() {
         r#"
         local f = CreateFrame("Frame", "TestAnimFrame4", UIParent)
         local ag = f:CreateAnimationGroup()
+        ag:CreateAnimation("Alpha"):SetDuration(1)
         ag:Play()
         ag:Stop()
         assert(ag:IsPlaying() == false, "Should not be playing after Stop()")
@@ -145,6 +147,7 @@ fn pause_and_resume() {
         r#"
         local f = CreateFrame("Frame", "TestAnimFrame5", UIParent)
         local ag = f:CreateAnimationGroup()
+        ag:CreateAnimation("Alpha"):SetDuration(1)
         ag:Play()
         ag:Pause()
         assert(ag:IsPlaying() == false, "Should not be playing when paused")
@@ -666,4 +669,229 @@ fn get_animation_groups_returns_creation_order() {
         )
         .unwrap();
     assert_eq!(order, "p,q,r");
+}
+
+/// VERIFIED (clean-room 258): hiding the owner or its parent does not stop a
+/// group and fires none of its scripts.
+#[test]
+fn a_group_goes_on_when_its_owner_or_parent_is_hidden() {
+    for hidden in ["parent", "owner"] {
+        let env = setup();
+        env.exec(&format!(
+            r#"
+            local parent = CreateFrame("Frame", nil, UIParent)
+            local owner = CreateFrame("Frame", nil, parent)
+            log = ""
+            group = owner:CreateAnimationGroup()
+            for _, name in ipairs({{"OnStop", "OnPause", "OnFinished"}}) do
+                group:SetScript(name, function() log = log .. name end)
+            end
+            group:CreateAnimation("Alpha"):SetDuration(1)
+            group:Play()
+            {hidden}:Hide()
+            assert(group:IsPlaying() and log == "", log)
+            "#
+        ))
+        .unwrap();
+        env.fire_on_update(0.5).unwrap();
+        env.exec("assert(group:IsPlaying() and log == '', log)")
+            .unwrap();
+        env.fire_on_update(0.6).unwrap();
+        env.exec("assert(not group:IsPlaying() and log == 'OnFinished', log)")
+            .unwrap();
+    }
+}
+
+#[test]
+fn play_on_a_hidden_owner_runs_and_a_stop_in_on_hide_stops() {
+    let env = setup();
+    env.exec(
+        r#"
+        owner = CreateFrame("Frame", nil, UIParent)
+        owner:Hide()
+        group = owner:CreateAnimationGroup()
+        finished = 0
+        group:SetScript("OnFinished", function() finished = finished + 1 end)
+        group:CreateAnimation("Alpha"):SetDuration(1)
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.1).unwrap();
+    env.exec(
+        r#"
+        assert(finished == 1 and not group:IsPlaying())
+        owner:SetScript("OnHide", function() group:Stop() end)
+        owner:Show()
+        group:Play()
+        owner:Hide()
+        assert(not group:IsPlaying() and finished == 1)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 258).
+#[test]
+fn play_of_a_group_without_animation_does_nothing() {
+    let env = setup();
+    env.exec(
+        r#"
+        group = CreateFrame("Frame"):CreateAnimationGroup()
+        log = ""
+        for _, name in ipairs({"OnPlay", "OnUpdate", "OnFinished"}) do
+            group:SetScript(name, function() log = log .. name end)
+        end
+        group:Play()
+        assert(not group:IsPlaying() and log == "", log)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("assert(not group:IsPlaying() and log == '', log)")
+        .unwrap();
+}
+
+/// A group of one second whose animation is set up by `target`.
+fn play_logged_group(env: &WowLuaEnv, target: &str) {
+    env.exec(&format!(
+        r#"
+        owner = CreateFrame("Frame", nil, UIParent)
+        group = owner:CreateAnimationGroup()
+        animation = group:CreateAnimation("Alpha")
+        animation:SetDuration(1)
+        {target}
+        log = ""
+        for _, name in ipairs({{"OnPlay", "OnUpdate", "OnFinished"}}) do
+            group:SetScript(name, function() log = log .. "g" .. name .. " " end)
+            animation:SetScript(name, function() log = log .. "a" .. name .. " " end)
+        end
+        group:Play()
+        "#
+    ))
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 258): a key that finds nothing gives the last object
+/// of the path; an animation or a group is not a target.
+#[test]
+fn a_group_without_target_stops_after_the_step_of_play() {
+    let first_step = "gOnPlay aOnPlay aOnUpdate gOnUpdate ";
+    for target in [
+        r#"animation:SetTargetKey("Missing")"#,
+        r#"animation:SetTargetKey("$parent.Missing")"#,
+        r#"animation:SetChildKey("")"#,
+    ] {
+        let env = setup();
+        play_logged_group(&env, target);
+        env.fire_on_update(2.0).unwrap();
+        let (log, playing, progress): (String, bool, f64) = env
+            .eval("group:Play() return log, group:IsPlaying(), animation:GetProgress()")
+            .unwrap();
+        assert_eq!(
+            (log.as_str(), playing, progress),
+            (first_step, true, 0.0),
+            "{target}"
+        );
+        env.exec("log = '' animation:SetTarget(owner) group:Stop() group:Play()")
+            .unwrap();
+        env.fire_on_update(1.1).unwrap();
+        env.exec("assert(not group:IsPlaying() and log:find('gOnFinished'), log)")
+            .unwrap();
+    }
+}
+
+#[test]
+fn a_group_without_target_finishes_when_the_step_of_play_ends_it() {
+    let env = setup();
+    play_logged_group(
+        &env,
+        r#"animation:SetTargetKey("Missing") animation:SetDuration(0)"#,
+    );
+    env.exec("assert(not group:IsPlaying() and log:find('gOnFinished'), log)")
+        .unwrap();
+}
+
+#[test]
+fn a_missing_key_animates_the_last_region_of_the_path() {
+    for target in [
+        r#"animation:SetChildKey("Missing")"#,
+        r#"animation:SetTargetKey("$parent.$parent.Missing")"#,
+        r#"other = group:CreateAnimation("Alpha") other:SetDuration(1) animation:SetTargetKey("Missing")"#,
+    ] {
+        let env = setup();
+        play_logged_group(&env, target);
+        env.fire_on_update(1.1).unwrap();
+        env.exec("assert(not group:IsPlaying() and log:find('gOnFinished'), log)")
+            .unwrap();
+    }
+}
+
+/// `(0.01 + 0.02) - 0.01` is less than 0.02 in binary, and so is the pair 0.7
+/// and 0.1: the end of an order must not depend on that rounding.
+#[test]
+fn orders_end_when_the_sum_of_their_times_is_rounded() {
+    for (first, second) in [(0.01, 0.02), (0.7, 0.1)] {
+        for (looping, reverse) in [
+            ("NONE", false),
+            ("NONE", true),
+            ("REPEAT", false),
+            ("BOUNCE", false),
+        ] {
+            let env = setup();
+            env.exec(&format!(
+                r#"
+                group = CreateFrame("Frame", nil, UIParent):CreateAnimationGroup()
+                group:SetLooping("{looping}")
+                count = {{0, 0, loops = 0, finished = 0}}
+                for order, duration in ipairs({{{first}, {second}}}) do
+                    local animation = group:CreateAnimation("Alpha")
+                    animation:SetOrder(order)
+                    animation:SetDuration(duration)
+                    animation:SetScript("OnFinished", function() count[order] = count[order] + 1 end)
+                end
+                group:SetScript("OnLoop", function() count.loops = count.loops + 1 end)
+                group:SetScript("OnFinished", function() count.finished = count.finished + 1 end)
+                group:Play({reverse})
+                "#
+            ))
+            .unwrap();
+            for _ in 0..3 {
+                env.fire_on_update(first + second).unwrap();
+            }
+            let case = format!("{first} {second} {looping} {reverse}");
+            let (one, two, loops, finished): (i32, i32, i32, i32) = env
+                .eval("return count[1], count[2], count.loops, count.finished")
+                .unwrap();
+            if looping == "NONE" {
+                assert_eq!((one, two, loops, finished), (1, 1, 0, 1), "{case}");
+            } else {
+                assert!(
+                    one >= 2 && two >= 2 && loops >= 2 && finished == 0,
+                    "{case}: {one} {two} {loops} {finished}"
+                );
+            }
+        }
+    }
+}
+
+/// Each `Play` of a group with no length ends inside the call, so an
+/// `OnFinished` that plays again nests until Lua stops it with an error.
+#[test]
+fn a_group_without_length_that_plays_itself_again_does_not_end_the_process() {
+    let env = setup();
+    env.exec(
+        r#"
+        group = CreateFrame("Frame", nil, UIParent):CreateAnimationGroup()
+        group:CreateAnimation("Alpha"):SetDuration(0)
+        count = 0
+        group:SetScript("OnFinished", function(self) count = count + 1 self:Play() end)
+        pcall(group.Play, group)
+        group:SetScript("OnFinished", nil)
+        group:Stop()
+        "#,
+    )
+    .unwrap();
+    let count: i32 = env.eval("return count").unwrap();
+    assert!((2..1000).contains(&count), "{count}");
 }

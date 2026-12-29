@@ -31,7 +31,7 @@ pub(crate) use textures::create_button_slot_texture;
 
 pub(crate) use animations::{
     CONTROL_POINT_METHODS, advance_animation_groups, advance_animation_groups_state,
-    own_animation_methods, stop_animation_groups_for_hidden_subtree,
+    own_animation_methods,
 };
 pub(crate) use font_strings::{
     apply_font_source_to_frame, create_font_string_for_xml, ensure_button_text_child,
@@ -397,15 +397,15 @@ const ANIMATION_GROUP_CONTROL_METHODS: &[MethodBinding] = &[
     },
     MethodBinding {
         name: "IsPlaying",
-        func: animations::animation_group_is_playing,
+        func: animations::animation_is_playing,
     },
     MethodBinding {
         name: "IsPaused",
-        func: animations::animation_group_is_paused,
+        func: animations::animation_is_paused,
     },
     MethodBinding {
         name: "IsDone",
-        func: animations::animation_group_is_done,
+        func: animations::animation_is_done,
     },
     MethodBinding {
         name: "IsPendingFinish",
@@ -414,22 +414,6 @@ const ANIMATION_GROUP_CONTROL_METHODS: &[MethodBinding] = &[
     MethodBinding {
         name: "IsReverse",
         func: animations::animation_group_is_reverse,
-    },
-    MethodBinding {
-        name: "GetDuration",
-        func: animations::animation_group_get_duration,
-    },
-    MethodBinding {
-        name: "GetElapsed",
-        func: animations::animation_group_get_elapsed,
-    },
-    MethodBinding {
-        name: "GetProgress",
-        func: animations::animation_group_get_progress,
-    },
-    MethodBinding {
-        name: "GetSmoothProgress",
-        func: animations::animation_group_get_smooth_progress,
     },
     MethodBinding {
         name: "SetLooping",

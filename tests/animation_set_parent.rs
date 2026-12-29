@@ -164,7 +164,7 @@ fn sequence_order_is_not_insertion_position_and_same_parent_does_not_reset() {
     env.fire_on_update(1.25).unwrap();
     env.exec(
         r#"
-        near(first:GetElapsed(), 1)
+        near(first:GetElapsed(), 1.25)
         near(moved:GetElapsed(), 0.25)
         near(last:GetElapsed(), 0)
         moved:SetParent(new)
@@ -233,7 +233,7 @@ fn stopped_animation_joins_destination_timeline_without_restarting_it() {
     env.exec("near(existing:GetElapsed(), 0.75); near(moved:GetElapsed(), 0)")
         .unwrap();
     env.fire_on_update(1.5).unwrap();
-    env.exec("near(existing:GetElapsed(), 2); near(moved:GetElapsed(), 0.25)")
+    env.exec("near(existing:GetElapsed(), 2.25); near(moved:GetElapsed(), 0.25)")
         .unwrap();
 }
 

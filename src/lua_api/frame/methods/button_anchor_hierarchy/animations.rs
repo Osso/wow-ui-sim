@@ -1,18 +1,18 @@
 //! Animation group and animation creation/control methods.
 
-use crate::lua_api::animation::{AnimationTarget, AnimationType};
+use crate::lua_api::animation::{
+    AnimGroupState, AnimPhase, AnimState, AnimationTarget, AnimationType,
+};
 use crate::lua_api::globals::template::direct::starts_with_parent_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, extract_frame_slot_zero_id,
     frame_id_from_stack, frame_ref, table_get,
 };
-use crate::lua_api::script_helpers::{
-    ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch, run_script_entry_reporting,
-};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+mod control;
 mod creation;
 mod fields;
 mod line_runtime;
@@ -23,13 +23,17 @@ mod path_runtime;
 mod play;
 mod radial_progress;
 mod runtime;
+mod step;
 mod templates;
 mod transforms;
 mod vertex_color;
 
+pub(crate) use control::{
+    animation_group_finish, animation_group_pause, animation_group_play, animation_group_restart,
+    animation_group_set_playing, animation_group_stop,
+};
 pub(super) use ownership::resolve_animation_group_id;
 pub(super) use parent::reparent_animation;
-pub(super) use play::animation_group_play;
 
 pub(super) use creation::{
     animation_config_noop, create_animation, create_animation_group, set_scale_dispatch,
@@ -42,18 +46,14 @@ pub(super) use fields::{
     animation_set_flipbook_frames, animation_set_flipbook_rows, animation_set_order,
     animation_set_start_delay, set_animation_child_key, set_animation_target_key,
 };
-pub(crate) use runtime::{
-    advance_animation_groups, advance_animation_groups_state,
-    stop_animation_groups_for_hidden_subtree,
-};
+pub(crate) use step::{advance_animation_groups, advance_animation_groups_state};
 
 pub(crate) use path::CONTROL_POINT_METHODS;
 
 use fields::{push_anim_field, with_animation_state_mut};
 use path_runtime::apply_group_motion_state;
 use radial_progress::apply_group_radial_progress;
-use runtime::{apply_group_flipbook_state, sync_action_bar_busy_for_group};
-use vertex_color::apply_group_vertex_color_state;
+use runtime::sync_action_bar_busy_for_group;
 
 /// The methods that only this animation type has.
 pub(crate) fn own_animation_methods(
@@ -68,16 +68,34 @@ pub(crate) fn own_animation_methods(
 
 // ── Resolve helpers ───────────────────────────────────────────────────────────
 
+/// VERIFIED (clean-room 258): the frame step finds a group through the targets
+/// of its animations, so a group with no target stays as `Play` left it.
 fn refresh_active_animation_group(sim: &mut crate::lua_api::SimState, group_id: u64) {
-    let active = sim
-        .animation_groups
-        .get(&group_id)
-        .is_some_and(|group| group.playing || group.paused || group.pending_finish);
+    let active = sim.animation_groups.get(&group_id).is_some_and(|group| {
+        (group.playing || group.paused || group.pending_finish) && has_target(sim, group)
+    });
     if active {
         sim.active_animation_groups.insert(group_id);
     } else {
         sim.active_animation_groups.remove(&group_id);
     }
+}
+
+fn has_target(
+    sim: &crate::lua_api::SimState,
+    group: &crate::lua_api::animation::AnimGroupState,
+) -> bool {
+    let mut animations = group.animations.iter();
+    animations.any(|animation| sampled_target_id(sim, group.owner_frame_id, animation).is_some())
+}
+
+/// VERIFIED (clean-room 258): `Play` of a group with no animation does nothing.
+fn playable_group(
+    sim: &mut crate::lua_api::SimState,
+    group_id: u64,
+) -> Option<&mut crate::lua_api::animation::AnimGroupState> {
+    let group = sim.animation_groups.get_mut(&group_id)?;
+    (!group.animations.is_empty()).then_some(group)
 }
 
 pub(super) fn resolve_anim_target_id(
@@ -88,6 +106,7 @@ pub(super) fn resolve_anim_target_id(
     match target {
         AnimationTarget::Owner => Some(owner_id),
         AnimationTarget::Object(id) => sim.widgets.get(*id).map(|_| *id),
+        AnimationTarget::ChildKey(key) if key.is_empty() => None,
         AnimationTarget::ChildKey(key) => last_region_on_path(sim, owner_id, key),
         AnimationTarget::TargetKey { animation_id, key } => {
             last_region_on_path(sim, *animation_id, key)
@@ -345,166 +364,6 @@ pub(super) fn get_region_parent(state: &mut LuaState) -> LuaResult<u32> {
 
 // ── Animation group control ───────────────────────────────────────────────────
 
-pub(super) fn animation_group_pause(state: &mut LuaState) -> LuaResult<u32> {
-    let group_frame_id = frame_id_from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(group_id) = resolve_animation_group_id(&sim, group_frame_id) {
-        if let Some(group) = sim.animation_groups.get_mut(&group_id)
-            && group.playing
-        {
-            group.playing = false;
-            group.paused = true;
-        }
-        refresh_active_animation_group(&mut sim, group_id);
-        sync_action_bar_busy_for_group(&mut sim, group_id);
-    }
-    Ok(0)
-}
-
-pub(super) fn animation_group_stop(state: &mut LuaState) -> LuaResult<u32> {
-    let group_frame_id = frame_id_from_stack(state, 1)?;
-    let notification = {
-        let mut sim = borrow_state_mut(state)?;
-        let Some(group_id) = resolve_animation_group_id(&sim, group_frame_id) else {
-            return Ok(0);
-        };
-        let notification = if let Some(group) = sim.animation_groups.get_mut(&group_id) {
-            let notification = group.playing.then_some(group.frame_id).flatten();
-            runtime::stop_group(group);
-            notification
-        } else {
-            None
-        };
-        refresh_active_animation_group(&mut sim, group_id);
-        // VERIFIED (clean-room 136): the last sampled FlipBook cell stays.
-        apply_group_motion_state(&mut sim, group_id);
-        sync_action_bar_busy_for_group(&mut sim, group_id);
-        notification
-    };
-    if let Some(frame_id) = notification {
-        fire_group_stop_handlers(state, frame_id)?;
-    }
-    Ok(0)
-}
-
-fn fire_group_stop_handlers(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-    let frame = frame_ref(state, frame_id)?;
-    let handlers = get_scripts_for_dispatch(state, frame_id, "OnStop");
-    for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
-        let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &[frame]);
-        Ok(())
-    })
-}
-
-pub(super) fn animation_group_is_playing(state: &mut LuaState) -> LuaResult<u32> {
-    let group_frame_id = frame_id_from_stack(state, 1)?;
-    let playing = {
-        let sim = borrow_state(state)?;
-        resolve_animation_group_id(&sim, group_frame_id)
-            .and_then(|group_id| {
-                sim.animation_groups
-                    .get(&group_id)
-                    .map(|group| group.playing)
-            })
-            .unwrap_or(false)
-    };
-    state.push(Val::Bool(playing));
-    Ok(1)
-}
-
-pub(super) fn animation_group_is_paused(state: &mut LuaState) -> LuaResult<u32> {
-    let group_frame_id = frame_id_from_stack(state, 1)?;
-    let paused = {
-        let sim = borrow_state(state)?;
-        resolve_animation_group_id(&sim, group_frame_id)
-            .and_then(|group_id| {
-                sim.animation_groups
-                    .get(&group_id)
-                    .map(|group| group.paused)
-            })
-            .unwrap_or(false)
-    };
-    state.push(Val::Bool(paused));
-    Ok(1)
-}
-
-pub(super) fn animation_group_set_playing(state: &mut LuaState) -> LuaResult<u32> {
-    let playing = match stack_val(state, 2) {
-        Val::Bool(value) => value,
-        Val::Nil => false,
-        _ => true,
-    };
-    if playing {
-        animation_group_play(state)
-    } else {
-        animation_group_stop(state)
-    }
-}
-
-pub(super) fn animation_group_restart(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_id = frame_id_from_stack(state, 1)?;
-    refresh_target_paths(state, frame_id)?;
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(group_id) = resolve_animation_group_id(&sim, frame_id) {
-        if let Some(group) = sim.animation_groups.get_mut(&group_id) {
-            group.playing = true;
-            group.paused = false;
-            group.done = false;
-            group.pending_finish = false;
-            group.elapsed = 0.0;
-            for animation in &mut group.animations {
-                animation.elapsed = 0.0;
-            }
-        }
-        refresh_active_animation_group(&mut sim, group_id);
-        cache_path_targets(&mut sim, group_id);
-        apply_group_flipbook_state(&mut sim, group_id);
-        apply_group_vertex_color_state(&mut sim, group_id);
-        apply_group_radial_progress(&mut sim, group_id);
-        apply_group_motion_state(&mut sim, group_id);
-    }
-    Ok(0)
-}
-
-pub(super) fn animation_group_finish(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_id = frame_id_from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(group_id) = resolve_animation_group_id(&sim, frame_id) {
-        if let Some(group) = sim.animation_groups.get_mut(&group_id) {
-            group.playing = true;
-            group.paused = false;
-            group.pending_finish = true;
-        }
-        refresh_active_animation_group(&mut sim, group_id);
-    }
-    Ok(0)
-}
-
-pub(super) fn animation_group_is_done(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_id = frame_id_from_stack(state, 1)?;
-    let done = {
-        let sim = borrow_state(state)?;
-        resolve_animation_group_id(&sim, frame_id)
-            .and_then(|group_id| sim.animation_groups.get(&group_id).map(|group| group.done))
-            .unwrap_or(false)
-    };
-    state.push(Val::Bool(done));
-    Ok(1)
-}
-
-pub(super) fn animation_group_get_duration(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_id = frame_id_from_stack(state, 1)?;
-    let duration = {
-        let sim = borrow_state(state)?;
-        resolve_animation_group_id(&sim, frame_id)
-            .and_then(|group_id| sim.animation_groups.get(&group_id))
-            .map(animation_group_total_duration)
-            .unwrap_or(0.0)
-    };
-    state.push(Val::Num(duration));
-    Ok(1)
-}
-
 pub(super) fn animation_group_set_looping(state: &mut LuaState) -> LuaResult<u32> {
     use super::shared::opt_string;
     let group_frame_id = frame_id_from_stack(state, 1)?;
@@ -617,34 +476,6 @@ pub(super) fn animation_group_is_reverse(state: &mut LuaState) -> LuaResult<u32>
     push_group_bool(state, value)
 }
 
-pub(super) fn animation_group_get_elapsed(state: &mut LuaState) -> LuaResult<u32> {
-    let group_frame_id = frame_id_from_stack(state, 1)?;
-    let value = {
-        let sim = borrow_state(state)?;
-        resolve_animation_group_id(&sim, group_frame_id)
-            .and_then(|group_id| sim.animation_groups.get(&group_id))
-            .map(|group| group.elapsed)
-            .unwrap_or(0.0)
-    };
-    push_group_num(state, value)
-}
-
-pub(super) fn animation_group_get_progress(state: &mut LuaState) -> LuaResult<u32> {
-    let group_frame_id = frame_id_from_stack(state, 1)?;
-    let value = {
-        let sim = borrow_state(state)?;
-        resolve_animation_group_id(&sim, group_frame_id)
-            .and_then(|group_id| sim.animation_groups.get(&group_id))
-            .map(group_elapsed_progress)
-            .unwrap_or(0.0)
-    };
-    push_group_num(state, value)
-}
-
-pub(super) fn animation_group_get_smooth_progress(state: &mut LuaState) -> LuaResult<u32> {
-    animation_group_get_progress(state)
-}
-
 pub(super) fn animation_group_remove_animations(state: &mut LuaState) -> LuaResult<u32> {
     let group_frame_id = frame_id_from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
@@ -662,15 +493,14 @@ pub(super) fn animation_group_remove_animations(state: &mut LuaState) -> LuaResu
         .retain(|_, (mapped_group_id, _)| *mapped_group_id != group_id);
     if let Some(group) = sim.animation_groups.get_mut(&group_id) {
         group.animations.clear();
-        group.elapsed = 0.0;
-        group.pending_finish = false;
-        group.done = false;
     }
     for frame_id in removed {
         if let Some(frame) = sim.widgets.get_mut(frame_id) {
             frame.parent_id = Some(group_frame_id);
         }
     }
+    drop(sim);
+    control::stop_without_running_order(state, group_id)?;
     Ok(0)
 }
 
@@ -773,92 +603,48 @@ pub(super) fn animation_get_end_delay(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn animation_get_elapsed(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_id = frame_id_from_stack(state, 1)?;
-    let value = {
-        let sim = borrow_state(state)?;
-        if let Some(group_id) = sim.anim_frame_to_group.get(&frame_id).copied() {
-            sim.animation_groups
-                .get(&group_id)
-                .map(|group| group.elapsed)
-                .unwrap_or(0.0)
-        } else {
-            sim.anim_frame_to_anim
-                .get(&frame_id)
-                .and_then(|(group_id, animation_index)| {
-                    sim.animation_groups
-                        .get(group_id)
-                        .and_then(|group| group.animations.get(*animation_index))
-                        .map(|animation| animation.elapsed)
-                })
-                .unwrap_or(0.0)
-        }
-    };
-    push_group_num(state, value)
+    push_group_or_animation(state, |group| group.elapsed, |animation| animation.clock)
 }
 
 pub(super) fn animation_get_progress(state: &mut LuaState) -> LuaResult<u32> {
-    let animation_frame_id = frame_id_from_stack(state, 1)?;
-    let value = {
-        let sim = borrow_state(state)?;
-        animation_progress_for_frame(&sim, animation_frame_id)
-    };
-    push_group_num(state, value)
+    push_group_or_animation(state, group_elapsed_progress, |animation| {
+        animation.progress
+    })
 }
 
 pub(super) fn animation_get_smooth_progress(state: &mut LuaState) -> LuaResult<u32> {
-    animation_get_progress(state)
+    push_group_or_animation(state, group_elapsed_progress, |animation| {
+        animation.smooth_progress
+    })
 }
 
-pub(super) fn animation_is_stopped(state: &mut LuaState) -> LuaResult<u32> {
-    let animation_frame_id = frame_id_from_stack(state, 1)?;
-    let value = {
-        let sim = borrow_state(state)?;
-        sim.anim_frame_to_anim
-            .get(&animation_frame_id)
-            .and_then(|(group_id, _)| sim.animation_groups.get(group_id))
-            .is_none_or(|group| !group.playing)
-    };
-    push_group_bool(state, value)
+fn push_group_or_animation(
+    state: &mut LuaState,
+    of_group: impl FnOnce(&AnimGroupState) -> f64,
+    of_animation: impl FnOnce(&AnimState) -> f64,
+) -> LuaResult<u32> {
+    let value = read_group_or_animation(state, of_group, of_animation)?;
+    push_group_num(state, value.unwrap_or(0.0))
 }
 
-pub(super) fn animation_is_delaying(state: &mut LuaState) -> LuaResult<u32> {
-    let animation_frame_id = frame_id_from_stack(state, 1)?;
-    let value = {
-        let sim = borrow_state(state)?;
-        sim.anim_frame_to_anim
-            .get(&animation_frame_id)
-            .and_then(|(group_id, animation_index)| {
-                sim.animation_groups.get(group_id).and_then(|group| {
-                    group
-                        .animations
-                        .get(*animation_index)
-                        .map(|animation| animation_is_in_start_delay(group, animation))
-                })
-            })
-            .unwrap_or(false)
-    };
-    push_group_bool(state, value)
-}
-
-fn animation_is_in_start_delay(
-    group: &crate::lua_api::animation::AnimGroupState,
-    animation: &crate::lua_api::animation::AnimState,
-) -> bool {
-    let mut preceding_orders = std::collections::BTreeMap::<u32, f64>::new();
-    for prior in &group.animations {
-        if prior.order >= animation.order {
-            continue;
-        }
-        let duration = prior.total_time().max(0.0);
-        preceding_orders
-            .entry(prior.order)
-            .and_modify(|longest| *longest = longest.max(duration))
-            .or_insert(duration);
+/// VERIFIED (clean-room 265): a getter of an animation reads nothing of the
+/// group.
+fn read_group_or_animation<T>(
+    state: &LuaState,
+    of_group: impl FnOnce(&AnimGroupState) -> T,
+    of_animation: impl FnOnce(&AnimState) -> T,
+) -> LuaResult<Option<T>> {
+    let frame_id = frame_id_from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    if let Some(group_id) = sim.anim_frame_to_group.get(&frame_id) {
+        return Ok(sim.animation_groups.get(group_id).map(of_group));
     }
-    let order_start: f64 = preceding_orders.into_values().sum();
-    let within_order = group.elapsed - order_start;
-    // Active elapsed has already had this delay removed by the tick processor.
-    within_order >= 0.0 && within_order < animation.start_delay.max(0.0)
+    let Some((group_id, index)) = sim.anim_frame_to_anim.get(&frame_id) else {
+        return Ok(None);
+    };
+    let group = sim.animation_groups.get(group_id);
+    let animation = group.and_then(|group| group.animations.get(*index));
+    Ok(animation.map(of_animation))
 }
 
 pub(super) fn animation_group_total_duration(
@@ -867,8 +653,36 @@ pub(super) fn animation_group_total_duration(
     group.total_duration()
 }
 
-pub(super) fn animation_group_frame_id(group: &crate::lua_api::animation::AnimGroupState) -> u64 {
-    group.frame_id.unwrap_or(group.owner_frame_id)
+pub(super) fn animation_is_playing(state: &mut LuaState) -> LuaResult<u32> {
+    push_playback_state(state, |group| group.playing, AnimPhase::Started)
+}
+
+pub(super) fn animation_is_paused(state: &mut LuaState) -> LuaResult<u32> {
+    push_playback_state(state, |group| group.paused, AnimPhase::Paused)
+}
+
+pub(super) fn animation_is_done(state: &mut LuaState) -> LuaResult<u32> {
+    push_playback_state(state, |group| group.done, AnimPhase::Finished)
+}
+
+pub(super) fn animation_is_stopped(state: &mut LuaState) -> LuaResult<u32> {
+    push_playback_state(state, |group| !group.is_active(), AnimPhase::Stopped)
+}
+
+/// VERIFIED (clean-room 265): exactly one of the four states of an animation is
+/// true, also when its group does not play.
+fn push_playback_state(
+    state: &mut LuaState,
+    of_group: impl FnOnce(&AnimGroupState) -> bool,
+    phase: AnimPhase,
+) -> LuaResult<u32> {
+    let value = read_group_or_animation(state, of_group, |animation| animation.phase == phase)?;
+    push_group_bool(state, value.unwrap_or(false))
+}
+
+pub(super) fn animation_is_delaying(state: &mut LuaState) -> LuaResult<u32> {
+    let value = read_group_or_animation(state, |_| false, AnimState::is_delaying)?;
+    push_group_bool(state, value.unwrap_or(false))
 }
 
 fn push_group_bool(state: &mut LuaState, value: bool) -> LuaResult<u32> {
@@ -893,35 +707,6 @@ fn group_elapsed_progress(group: &crate::lua_api::animation::AnimGroupState) -> 
         0.0
     } else {
         (group.elapsed / duration).clamp(0.0, 1.0)
-    }
-}
-
-fn animation_progress_for_frame(sim: &crate::lua_api::SimState, animation_frame_id: u64) -> f64 {
-    sim.anim_frame_to_group
-        .get(&animation_frame_id)
-        .copied()
-        .and_then(|group_id| sim.animation_groups.get(&group_id))
-        .map(group_elapsed_progress)
-        .or_else(|| animation_child_progress_for_frame(sim, animation_frame_id))
-        .unwrap_or(0.0)
-}
-
-fn animation_child_progress_for_frame(
-    sim: &crate::lua_api::SimState,
-    animation_frame_id: u64,
-) -> Option<f64> {
-    let (group_id, animation_index) = sim.anim_frame_to_anim.get(&animation_frame_id)?;
-    let group = sim.animation_groups.get(group_id)?;
-    let animation = group.animations.get(*animation_index)?;
-    Some(animation_elapsed_progress(animation))
-}
-
-fn animation_elapsed_progress(animation: &crate::lua_api::animation::AnimState) -> f64 {
-    let duration = animation.duration.max(0.0);
-    if duration <= 0.0 {
-        0.0
-    } else {
-        (animation.elapsed / duration).clamp(0.0, 1.0)
     }
 }
 

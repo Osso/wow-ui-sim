@@ -272,7 +272,7 @@ fn a1_translation_xml_out_moves_only_declared_child() {
 }
 
 #[test]
-fn a1_translation_owner_and_hidden_stop() {
+fn a1_translation_goes_on_when_the_owner_is_hidden() {
     let env = new_env();
     env.exec(
         r#"
@@ -288,9 +288,10 @@ fn a1_translation_owner_and_hidden_stop() {
     env.exec("group:Play()").unwrap();
     env.fire_on_update(1.0).unwrap();
     assert_shift(&env, "A1Owner", owner, 12.0, -8.0);
-    env.exec("owner:Hide(); assert(not group:IsPlaying())")
-        .unwrap();
-    assert_shift(&env, "A1Owner", owner, 0.0, 0.0);
+    env.exec("owner:Hide(); assert(group:IsPlaying())").unwrap();
+    assert_shift(&env, "A1Owner", owner, 12.0, -8.0);
+    env.fire_on_update(0.5).unwrap();
+    assert_shift(&env, "A1Owner", owner, 18.0, -12.0);
 }
 
 /// VERIFIED (clean-room 132): positive y moves up, at the effective scale of the

@@ -27,6 +27,8 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn reparent_anim
         order,
     );
     super::super::hierarchy::apply_parent_change(&mut sim, frame_id, Some(parent_id));
+    drop(sim);
+    super::control::stop_without_running_order(state, old_group_id)?;
     Ok(true)
 }
 
@@ -110,7 +112,7 @@ fn transfer_animation(
     new_group_id: u64,
 ) -> usize {
     let mut animation = remove_animation(sim, source);
-    animation.elapsed = 0.0;
+    animation.reset_time();
     animation.path_target = None;
     let group = sim.animation_groups.get_mut(&new_group_id).unwrap();
     let new_index = group.animations.len();

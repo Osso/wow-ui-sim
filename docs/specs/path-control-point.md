@@ -49,7 +49,7 @@ The added `path_unknown_curve_token_is_rejected_without_changing_curve` establis
 - [x] Implement NONE movement/restoration after genuine API-boundary RED.
 - [x] Recover individual SMOOTH API/XML/layout-output PASS from the saved `4fc115b93` run; no duplicate execution.
 - [ ] Complete applicable fresh startup/profile checks; historical per-test proof is not full-parent acceptance.
-- [x] Bounded Retail execution of `path_hiding_owner_subtree_stops_playback_and_restores_existing_offset`: test source `4b0ebcde3` against separately sealed normal Retail library `a2d2d2792`, **1 PASS / 7 filtered, exit0**. From a nonzero pre-play offset, playback advances, then normal Hide stops playback and restores computed geometry **before explicit Stop**. Subsequent Stop preserves hidden state and restored geometry. Receipt: `/home/osso/.local/state/wow-ui-sim/verification/wrath-source-current/path-hidden-subtree-first-20261016T122350615968Z`; independent seals/source/runtime/readability PASS: `/home/osso/.local/state/wow-ui-sim/verification/path-hidden-subtree-next/report.md`. This covers the natural Hide hook, not playback surviving Hide, exclusive explicit-Stop causality, native parity, startup, all-profile or whole-integration acceptance.
+- [ ] Hiding the owner does not stop the path; an explicit `Stop` removes the offset (VERIFIED for the hide path of Frame, clean-room 258). Consumer: `path_goes_on_when_the_owner_is_hidden_and_stop_clears_the_offset`.
 
 ## Out of scope
 
