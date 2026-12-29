@@ -94,7 +94,7 @@ fn apply(state: &mut LuaState) -> LuaResult<u32> {
         let affordable = cost > 0 && host.player.money >= cost;
         if affordable {
             host.player.money -= cost;
-            host.barber_shop.keep_styles();
+            host.barber_shop.keep();
         }
         affordable
     };
@@ -107,12 +107,12 @@ fn apply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn reset(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.barber_shop.discard_styles();
+    borrow_state_mut(state)?.barber_shop.discard();
     Ok(0)
 }
 
 fn cancel(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.barber_shop.discard_styles();
+    borrow_state_mut(state)?.barber_shop.discard();
     dispatch_event_now(state, "BARBER_SHOP_CLOSE", &[])?;
     Ok(0)
 }

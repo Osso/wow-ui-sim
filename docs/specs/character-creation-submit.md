@@ -426,6 +426,7 @@ Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` 
 - The random function is `RandomizeCustomizationChoices`. It sends `BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE`.
 - `ClearPreviewChoices(true)` forgets the choice memory. It does not remove the choices made in the chair.
 - Clients without a catalog, and a chair without a character, store each choice without a test.
+- `ApplyCustomizationChoices` keeps the choices. `Cancel`, `ResetCustomizationChoices` and `BARBER_SHOP_CLOSE` go back to the choices of the last Apply (INFERRED).
 
 Tests: `tests/c_barber_shop.rs`, `barber_shows_the_body_types_and_categories_of_the_player` in `tests/retail_visible_ui_5.rs`.
 

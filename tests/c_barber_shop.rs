@@ -212,6 +212,30 @@ fn apply_customization_choices_keeps_the_preview_and_fires_events() {
 }
 
 #[test]
+fn cancel_and_reset_go_back_to_the_applied_choices() {
+    let env = WowLuaEnv::new().expect("env");
+    env.exec("C_BarberShop.SetCustomizationChoice(31, 1) C_BarberShop.ApplyCustomizationChoices()")
+        .unwrap();
+    for leave in ["Cancel()", "ResetCustomizationChoices()"] {
+        env.exec(&format!(
+            r#"
+            C_BarberShop.SetCustomizationChoice(31, 2)
+            C_BarberShop.SetCustomizationChoice(32, 3)
+            C_BarberShop.PreviewCustomizationChoice(33, 4)
+            assert(C_BarberShop.HasAnyChanges())
+            C_BarberShop.{leave}
+            assert(not C_BarberShop.HasAnyChanges())
+            "#
+        ))
+        .unwrap();
+        let sim = env.state().borrow();
+        let kept: Vec<_> = sim.barber_shop.choices.iter().collect();
+        assert_eq!(kept, [(&31, &1)], "{leave}");
+        assert!(sim.barber_shop.preview.is_none(), "{leave}");
+    }
+}
+
+#[test]
 fn has_any_changes_reads_state() {
     let env = WowLuaEnv::new().expect("env");
     let initial: bool = env.eval("return C_BarberShop.HasAnyChanges()").unwrap();

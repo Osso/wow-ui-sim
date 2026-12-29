@@ -69,7 +69,9 @@ pub(crate) fn before_host_event(state: &mut LuaState, event: &str) -> LuaResult<
 
 pub(crate) fn after_host_event(state: &mut LuaState, event: &str) -> LuaResult<()> {
     if event == "BARBER_SHOP_CLOSE" {
-        borrow_state_mut(state)?.barber_shop.current_character = None;
+        let mut sim = borrow_state_mut(state)?;
+        sim.barber_shop.discard();
+        sim.barber_shop.current_character = None;
     }
     Ok(())
 }
