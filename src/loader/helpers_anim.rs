@@ -214,7 +214,7 @@ pub(crate) fn generate_animation_attributes_code(
     layers: &[crate::xml::AnimationXml],
     anim_type: AnimationType,
 ) -> String {
-    let mut code = String::from("local __anim = ...\n");
+    let mut code = format!("local __anim, {XML_HELPER_LOCALS} = ...\n");
     emit_animation_attributes(&mut code, layers, anim_type);
     code
 }
