@@ -148,6 +148,9 @@ fn resolve_animation_element(
         crate::xml::AnimationElement::TextureCoordTranslation(a) => {
             Some(("TextureCoordTranslation", a))
         }
+        crate::xml::AnimationElement::RadialProgress(a) if cfg!(modern_retail_api) => {
+            Some(("RadialProgress", a))
+        }
         crate::xml::AnimationElement::Animation(a) => Some(("Animation", a)),
         _ => None,
     }

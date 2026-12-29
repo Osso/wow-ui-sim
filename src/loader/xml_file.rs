@@ -440,7 +440,8 @@ fn top_level_animation(element: &XmlElement) -> Option<&crate::xml::AnimationXml
         | XmlElement::Path(animation)
         | XmlElement::FlipBook(animation)
         | XmlElement::VertexColor(animation)
-        | XmlElement::TextureCoordTranslation(animation) => Some(animation),
+        | XmlElement::TextureCoordTranslation(animation)
+        | XmlElement::RadialProgress(animation) => Some(animation),
         _ => None,
     }
 }

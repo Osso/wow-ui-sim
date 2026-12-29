@@ -42,6 +42,7 @@ pub enum AnimationElement {
     FlipBook(AnimationXml),
     VertexColor(AnimationXml),
     TextureCoordTranslation(AnimationXml),
+    RadialProgress(AnimationXml),
     Scripts(Box<ScriptsXml>),
     KeyValues(KeyValuesXml),
     #[serde(other)]
