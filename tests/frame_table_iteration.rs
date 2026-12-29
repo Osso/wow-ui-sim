@@ -67,6 +67,32 @@ fn frame_identity_userdata_is_opaque_to_dumpobject() {
     assert!(dump_result_is_nil);
 }
 
+/// Clean-room answer 413, part 8.
+#[test]
+fn dumpobject_gives_the_first_result_of_the_dump_metamethod() {
+    env()
+        .exec(
+            r#"
+            local function count(...) return select("#", ...) end
+            local received
+            local object = setmetatable({}, {
+                __dump = function(...)
+                    received = { count(...), ... }
+                    return "first", "second"
+                end,
+            })
+            assert(count(dumpobject(object)) == 1 and dumpobject(object) == "first")
+            assert(received[1] == 1 and received[2] == object)
+            assert(count(dumpobject(setmetatable({}, { __dump = function() end }))) == 1)
+            assert(dumpobject({}) == nil and dumpobject("text") == nil and dumpobject() == nil)
+            local failing = setmetatable({}, { __dump = function() error("dump failed") end })
+            local ok, message = pcall(dumpobject, failing)
+            assert(not ok and message:find("dump failed", 1, true))
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn frame_arguments_resolve_through_identity_slot() {
     let env = env();

@@ -246,6 +246,18 @@ fn test_unit_pvp_name_player_matches_unit_name() {
 }
 
 #[test]
+fn unit_name_without_a_unit_is_a_usage_error() {
+    env()
+        .exec(
+            r#"
+            local ok, message = pcall(UnitName)
+            assert(not ok and message:find("(Usage: local unitName, unitServer = UnitName(unit))", 1, true), message)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn test_unit_name_no_target() {
     let env = env();
     if cfg!(feature = "client-wowforever") {

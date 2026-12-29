@@ -610,6 +610,11 @@ pub(crate) fn unit_exists_in_state(st: &crate::lua_api::state::SimState, unit: &
 
 /// `UnitName` follows `SecretWhenUnitNameIdentityRestricted`.
 fn unit_name(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::lua_bridge::stack_val(state, 1).is_nil() {
+        // Clean-room answer 413, part 6: VERIFIED for Retail, INFERRED for the others and for nil.
+        let usage = "Usage: local unitName, unitServer = UnitName(unit)";
+        return Err(super::real::stdlib_arguments::usage_error(state, 1, usage));
+    }
     push_unit_name(state, true)
 }
 

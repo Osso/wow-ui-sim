@@ -14,24 +14,13 @@ pub(crate) fn selected_ids() -> &'static [i32] {
     }
 }
 
-const IDS_HAVE_GAPS: bool = matches!(
-    ACTIVE,
-    ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::Wrath
-);
-
 pub(crate) fn by_enumeration(index: i32) -> Option<(&'static str, &'static str, i32)> {
-    if !IDS_HAVE_GAPS {
-        return Some(class_info_by_index(index));
-    }
     let offset = usize::try_from(index.checked_sub(1)?).ok()?;
     let id = *selected_ids().get(offset)?;
     Some(class_info_by_index(id))
 }
 
 pub(crate) fn by_id(id: i32) -> Option<(&'static str, &'static str, i32)> {
-    if !IDS_HAVE_GAPS {
-        return Some(class_info_by_index(id));
-    }
     selected_ids()
         .contains(&id)
         .then(|| class_info_by_index(id))
