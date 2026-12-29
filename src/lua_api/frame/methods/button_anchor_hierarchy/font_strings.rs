@@ -13,7 +13,6 @@ use crate::render::font::same_font_file;
 use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::HashSet;
 
 use super::super::text_attribute_event::refresh_text_measurements;
 use super::shared::{bind_named_region_global, opt_string};
@@ -321,7 +320,7 @@ fn create_font_string_for_parent<'a>(
         fontstring.draw_layer = draw_layer;
     }
     let inherited_font_object =
-        apply_font_inherit_names(state, &mut fontstring, names, &mut HashSet::new());
+        apply_font_inherit_names(state, &mut fontstring, names, &mut Vec::new());
     let child_id = fontstring.id;
     register_font_string(state, parent_id, fontstring)?;
     if let Some(name) = &name {
@@ -367,12 +366,12 @@ fn apply_font_inherit_names<'a>(
     state: &mut LuaState,
     fontstring: &mut crate::widget::Frame,
     names: impl IntoIterator<Item = &'a str>,
-    visited: &mut HashSet<String>,
+    path: &mut Vec<String>,
 ) -> Option<Val> {
     let mut inherited_font_object = None;
     let mut list_has_font = false;
     for name in names {
-        if name.is_empty() || !visited.insert(name.to_string()) {
+        if name.is_empty() {
             continue;
         }
         // Clean-room 477 (VERIFIED): only the first Font object of a list counts.
@@ -384,13 +383,29 @@ fn apply_font_inherit_names<'a>(
             inherited_font_object.get_or_insert(font_object);
             continue;
         }
-        if let Some(template) = crate::xml::get_font_string_template(name) {
-            let template_font_object =
-                apply_font_string_template(state, fontstring, &template, visited);
-            inherited_font_object = inherited_font_object.or(template_font_object);
-        }
+        let template_font_object = apply_named_font_string_template(state, fontstring, name, path);
+        inherited_font_object = inherited_font_object.or(template_font_object);
     }
     inherited_font_object
+}
+
+/// Two names of a list can share a base; it applies for each (clean-room answer 478, Q1). Only a
+/// name in `path` is a cycle.
+fn apply_named_font_string_template(
+    state: &mut LuaState,
+    fontstring: &mut crate::widget::Frame,
+    name: &str,
+    path: &mut Vec<String>,
+) -> Option<Val> {
+    let key = name.to_ascii_lowercase();
+    if path.contains(&key) {
+        return None;
+    }
+    let template = crate::xml::get_font_string_template(name)?;
+    path.push(key);
+    let font_object = apply_font_string_template(state, fontstring, &template, path);
+    path.pop();
+    font_object
 }
 
 fn apply_font_object_by_name(
@@ -411,16 +426,16 @@ fn apply_font_string_template(
     state: &mut LuaState,
     fontstring: &mut crate::widget::Frame,
     template: &crate::xml::FontStringXml,
-    visited: &mut HashSet<String>,
+    path: &mut Vec<String>,
 ) -> Option<Val> {
     let mut inherited_font_object = None;
     if let Some(inherits) = template.inherits.as_deref() {
         let names = crate::xml::xml_template_names(Some(inherits));
-        inherited_font_object = apply_font_inherit_names(state, fontstring, names, visited);
+        inherited_font_object = apply_font_inherit_names(state, fontstring, names, path);
     }
     if let Some(font) = template.font.as_deref() {
         let names = crate::xml::xml_template_names(Some(font));
-        let font_object = apply_font_inherit_names(state, fontstring, names, visited);
+        let font_object = apply_font_inherit_names(state, fontstring, names, path);
         inherited_font_object = inherited_font_object.or(font_object);
     }
     apply_font_string_template_fields(state, fontstring, template);

@@ -770,6 +770,50 @@ fn an_animation_group_takes_the_values_of_every_template_level() {
         .unwrap();
 }
 
+/// Clean-room answer 478, Q1: each name of a list loads completely, so a base that two names
+/// share applies twice, and its second load wins over the first name.
+#[test]
+fn a_base_that_two_names_of_a_list_share_applies_twice() {
+    let t = load_test_xml(
+        "shared-template-base",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <FontString name="SharedTextBase" virtual="true" parentArray="Texts" text="base" justifyH="LEFT"/>
+            <FontString name="SharedTextA" virtual="true" inherits="SharedTextBase" text="a" justifyH="RIGHT"/>
+            <FontString name="SharedTextB" virtual="true" inherits="SharedTextBase"/>
+            <AnimationGroup name="SharedGroupBase" virtual="true" parentArray="Groups" looping="REPEAT">
+                <Alpha/>
+            </AnimationGroup>
+            <AnimationGroup name="SharedGroupA" virtual="true" inherits="SharedGroupBase" looping="BOUNCE"/>
+            <AnimationGroup name="SharedGroupB" virtual="true" inherits="SharedGroupBase"/>
+            <Frame name="SharedTemplate" virtual="true">
+                <Layers><Layer level="ARTWORK">
+                    <FontString parentKey="Text" inherits="SharedTextA, SharedTextB"/>
+                </Layer></Layers>
+                <Animations>
+                    <AnimationGroup parentKey="Group" inherits="SharedGroupA, SharedGroupB"/>
+                </Animations>
+            </Frame>
+            <Frame name="SharedHost" parent="UIParent" inherits="SharedTemplate"/>
+        </Ui>
+        "##,
+    );
+    t.assert_lua_str(
+        r#"
+        local function describe(host)
+            return table.concat({
+                host.Text:GetText(), host.Text:GetJustifyH(), #host.Texts, #host.Groups,
+                host.Group:GetLooping(), select('#', host.Group:GetAnimations()),
+            }, " ")
+        end
+        local loaded = describe(SharedHost)
+        local made = describe(CreateFrame("Frame", nil, UIParent, "SharedTemplate"))
+        return loaded == made and loaded or loaded .. " | " .. made
+        "#,
+        "base LEFT 2 2 REPEAT 2",
+    );
+}
+
 /// Clean-room answer 478, Q1: a missing name of the list does not stop the group. `inherits` of
 /// an animation is one name.
 #[test]

@@ -756,14 +756,14 @@ pub fn resolve_font_string_template(
     is_font: &mut dyn FnMut(&str) -> bool,
 ) -> ResolvedFontString {
     let mut bases = FontStringBases::new(is_font);
-    bases.visited.insert(name.to_ascii_lowercase());
     bases.add_template(name);
     bases.resolve(&FontStringXml::default())
 }
 
 struct FontStringBases<'a> {
     is_font: &'a mut dyn FnMut(&str) -> bool,
-    visited: HashSet<String>,
+    /// The templates whose bases are being added. A name in it is a cycle.
+    path: Vec<String>,
     templates: Vec<FontStringXml>,
     missing: Vec<String>,
     ignored_fonts: Vec<String>,
@@ -773,7 +773,7 @@ impl<'a> FontStringBases<'a> {
     fn new(is_font: &'a mut dyn FnMut(&str) -> bool) -> Self {
         Self {
             is_font,
-            visited: HashSet::new(),
+            path: Vec::new(),
             templates: Vec::new(),
             missing: Vec::new(),
             ignored_fonts: Vec::new(),
@@ -810,15 +810,23 @@ impl<'a> FontStringBases<'a> {
                 if std::mem::replace(&mut has_font, true) {
                     self.ignored_fonts.push(name.to_string());
                 }
-            } else if self.visited.insert(name.to_ascii_lowercase()) {
+            } else {
                 self.add_template(name);
             }
         }
     }
 
+    /// Every name loads completely, also a base that two names of a list share (clean-room answer
+    /// 478, Q1).
     fn add_template(&mut self, name: &str) {
+        let key = name.to_ascii_lowercase();
+        if self.path.contains(&key) {
+            return;
+        }
         if let Some(template) = get_font_string_template(name) {
+            self.path.push(key);
             self.add_bases_of(&template);
+            self.path.pop();
             self.templates.push(template);
         } else if !has_child_object_template(name) {
             self.missing.push(name.to_string());
@@ -1007,7 +1015,7 @@ pub fn resolve_anim_group_inheritance(group: &AnimationGroupXml) -> AnimationGro
     let mut merged = AnimationGroupXml::default();
     let mut nodes = Vec::new();
     let missing = &mut merged.missing_templates;
-    add_anim_group_templates(group, &mut nodes, missing, &mut HashSet::new());
+    add_anim_group_templates(group, &mut nodes, missing, &mut Vec::new());
     nodes.push(group.clone());
     let mut mixins = Vec::new();
     let mut seen_mixins = HashSet::new();
@@ -1036,20 +1044,24 @@ fn is_looping_mode(mode: &str) -> bool {
         .any(|known| known.eq_ignore_ascii_case(mode))
 }
 
-/// `inherits` of a group is a list with commas and spaces between the names.
+/// `inherits` of a group is a list with commas and spaces between the names. Every name loads
+/// completely, also a base that two names share; a name in `path` is a cycle.
 fn add_anim_group_templates(
     node: &AnimationGroupXml,
     nodes: &mut Vec<AnimationGroupXml>,
     missing: &mut Vec<String>,
-    visited: &mut HashSet<String>,
+    path: &mut Vec<String>,
 ) {
     let names = node.inherits.iter().flat_map(|list| list.split([',', ' ']));
     for name in names.filter(|name| !name.is_empty()) {
-        if !visited.insert(name.to_ascii_lowercase()) {
+        let key = name.to_ascii_lowercase();
+        if path.contains(&key) {
             continue;
         }
         if let Some(template) = get_anim_group_template(name) {
-            add_anim_group_templates(&template, nodes, missing, visited);
+            path.push(key);
+            add_anim_group_templates(&template, nodes, missing, path);
+            path.pop();
             nodes.push(template);
         } else {
             missing.push(name.to_string());
