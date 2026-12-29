@@ -6,16 +6,6 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[path = "common/pinned_enums.rs"]
 mod pinned_enums;
 
-fn assert_pinned_identity(env: &WowLuaEnv, name: &str) {
-    let identity: (bool, bool) = env
-        .eval(&format!(
-            "return rawequal(__laneHPinnedValues, Enum.{name}), \
-             rawequal(__laneHPinnedMeta, Enum.{name}Meta)"
-        ))
-        .unwrap();
-    assert_eq!(identity, (true, true), "Enum.{name} identity");
-}
-
 fn lua_map(values: &BTreeMap<String, i64>) -> String {
     values
         .iter()
@@ -58,20 +48,12 @@ return true"#
 fn assert_pinned_publication(source: &str, name: &str) {
     let expected = pinned_enums::read_pinned_enum(source, name).values;
     let env = WowLuaEnv::new().unwrap();
-    env.exec(&format!(
-        "__laneHPinnedValues = Enum.{name}; __laneHPinnedMeta = Enum.{name}Meta"
-    ))
-    .unwrap();
     let query = pinned_check_query(name, &expected);
-    for _ in 0..2 {
-        let verified: bool = env.eval(&query).unwrap();
-        assert!(
-            verified,
-            "Enum.{name} and metadata did not match pinned values"
-        );
-        env.loader_env().restore_post_cleanup_globals().unwrap();
-        assert_pinned_identity(&env, name);
-    }
+    let verified: bool = env.eval(&query).unwrap();
+    assert!(
+        verified,
+        "Enum.{name} and metadata did not match pinned values"
+    );
 }
 
 #[test]
@@ -120,34 +102,6 @@ fn forever_stable_slot_constants_preserve_common_pet_values() {
         "#,
     )
     .unwrap();
-}
-
-#[test]
-fn forever_stable_slot_constants_survive_bootstrap_restore() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        stablePetConstants = Constants.PetConsts
-        stablePetConstants.addonMarker = "retained"
-        assert(stablePetConstants.MAX_STABLE_SLOTS == 2)
-        assert(stablePetConstants.NUM_PET_SLOTS_HUNTER == 3)
-        "#,
-    )
-    .unwrap();
-    for _ in 0..2 {
-        env.loader_env().restore_post_cleanup_globals().unwrap();
-        env.exec(
-            r#"
-            assert(Constants.PetConsts == stablePetConstants)
-            assert(Constants.PetConsts.addonMarker == "retained")
-            assert(Constants.PetConsts.MAX_STABLE_SLOTS == 2)
-            assert(Constants.PetConsts.NUM_PET_SLOTS_HUNTER == 3)
-            assert(Constants.PetConsts.MAX_SUMMONABLE_PETS == 25)
-            assert(Constants.PetConsts.PETNUMBER_INVALIDSLOT == -1)
-            "#,
-        )
-        .unwrap();
-    }
 }
 
 #[test]
@@ -332,7 +286,7 @@ fn forever_player_swing_range_preserves_boolean_payloads() {
 }
 
 #[test]
-fn forever_player_swing_enum_and_registration_survive_bootstrap_cleanup() {
+fn forever_player_swing_enum_and_events() {
     let env = WowLuaEnv::new().unwrap();
     let check = r#"
         local types = assert(Enum.PlayerSwingType, "missing player swing enum")
@@ -351,14 +305,10 @@ fn forever_player_swing_enum_and_registration_survive_bootstrap_cleanup() {
         frame:UnregisterEvent("PLAYER_SWING_RANGE_UPDATE")
     "#;
     env.exec(check).unwrap();
-    env.exec("Enum.PlayerSwingType = nil; Enum.PlayerSwingTypeMeta = nil")
-        .unwrap();
-    env.loader_env().restore_post_cleanup_globals().unwrap();
-    env.exec(check).unwrap();
 }
 
 #[test]
-fn forever_aura_sound_trigger_values_survive_cleanup() {
+fn forever_aura_sound_trigger_values() {
     let env = WowLuaEnv::new().unwrap();
     let check = r#"
         local triggers = assert(Enum.UnitAuraSoundTrigger, "missing aura sound triggers")
@@ -372,12 +322,6 @@ fn forever_aura_sound_trigger_values_survive_cleanup() {
         assert(meta.MinValue == 0 and meta.MaxValue == 2 and meta.NumValues == 3)
     "#;
     env.exec(check).unwrap();
-    for _ in 0..2 {
-        env.exec("Enum.UnitAuraSoundTrigger = nil; Enum.UnitAuraSoundTriggerMeta = nil")
-            .unwrap();
-        env.loader_env().restore_post_cleanup_globals().unwrap();
-        env.exec(check).unwrap();
-    }
 }
 
 #[test]

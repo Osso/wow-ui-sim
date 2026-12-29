@@ -37,11 +37,6 @@ pub(crate) use runtime::{record_addon_span, record_addon_time, update_threshold_
 
 pub(crate) use api_surface_wrapper::{declared_lua_callsite_frame, wraps_declared_lua};
 
-// Re-export the three functions reused by the EnvironmentCleanup restore workaround.
-pub(crate) use bootstrap::init_runtime_surface_bootstrap;
-pub(crate) use bootstrap::init_shared_bootstrap;
-pub(crate) use enums::restore_enum_globals;
-
 /// Opt-in direct global reads only: never invoke getters or inspect/mutate metatables.
 pub(crate) fn trace_debug_getter_values(lua: &mut rilua::Lua, phase: &str) {
     if std::env::var("WOW_SIM_TRACE_DEBUG_GETTERS").as_deref() != Ok("1") {

@@ -48,9 +48,6 @@ fn load_game_ui(env: &WowLuaEnv) {
         if let Err(e) = load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None) {
             eprintln!("[load {}] FAILED: {e}", addon.name);
         }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
     env.sync_string_metatable_to_global_string();
 }

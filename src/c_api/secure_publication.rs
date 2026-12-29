@@ -1059,7 +1059,6 @@ mod tests {
 
         env.exec("C_StoreSecure = nil")
             .expect("ordinary Store namespace cleanup should succeed");
-        env.restore_post_cleanup_globals();
         assert_eq!(secure_store_presence(&env), (true, true));
 
         env.set_screen_mode(ScreenKind::Game);

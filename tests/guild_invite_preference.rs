@@ -49,7 +49,6 @@ fn guild_preference_existing_state_isolation_and_bootstrap() {
         )
         .unwrap();
     assert!(first.state().borrow().auto_decline_guild_invites);
-    first.loader_env().restore_post_cleanup_globals().unwrap();
     first
         .exec("assert(GetAutoDeclineGuildInvites() == true); SetAutoDeclineGuildInvites(false)")
         .unwrap();

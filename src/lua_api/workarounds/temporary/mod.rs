@@ -104,7 +104,6 @@ pub(crate) mod dropdown_list_defaults;
 pub(crate) mod dye_color_defaults;
 #[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
 pub(crate) mod encounter_state;
-pub(crate) mod environment_cleanup_restore;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod event_scheduler_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

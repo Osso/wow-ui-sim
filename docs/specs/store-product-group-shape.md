@@ -24,7 +24,7 @@ The former implementation read a seeded `__wow_store_state` table in `runtime_su
 
 ## Retired inferred tests
 
-The old `tests/store_group_contract.rs` data assertions and `tests/fixtures/store_group_contract.lua` were removed on 2026-11-16 because they asserted inferred demo values. The remaining `store_group_restore_preserves_existing_getter` case checks simulator restoration only. A separate Retail cleanup test now checks that the verified catalog methods remain available in `secureenv` with empty host input.
+The old `tests/store_group_contract.rs` data assertions and `tests/fixtures/store_group_contract.lua` were removed on 2026-11-16 because they asserted inferred demo values. A separate Retail cleanup test now checks that the verified catalog methods remain available in `secureenv` with empty host input.
 
 ## Historical known gaps (recorded 2026-10-14)
 

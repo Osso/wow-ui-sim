@@ -9,7 +9,7 @@ This system models Retail `C_StoreSecure` catalog and list state as host-supplie
 - **VERIFIED (Retail 12.1.5.70688, R88ad.1/R88ad.2):** group, entry, product, availability, currency, purchase-list, dynamic-price, and request paths have the documented filters, return shapes, state changes, and notification order.
 - **VERIFIED (pinned Retail UI cache 12.1.5.70783):** `Blizzard_Shared_StoreUITemplates.lua:88,281-286` consumes group metadata and product groups; `Blizzard_Shared_StoreUISecure.lua:451,599,657-716,1120,1200-1222,1305-1310,1590-1638` consumes currency, entries, group rows, list readiness, requests, and response events. `Blizzard_CatalogShop.lua:19-33,396-407,760` consumes product details, list readiness, and currency.
 - **VERIFIED (pinned Retail 12.1.5.70783 generated API directory and native R88ad findings):** no `C_StoreSecure` declarations are present; method argument and result behavior is sourced from R88ad, while the original consumer call sites establish runtime use.
-- **VERIFIED (Retail consumer source):** `Blizzard_EnvironmentCleanup/EnvironmentCleanup.lua:3` clears the public `C_StoreSecure` binding. The cleanup regression checks that catalog methods remain usable in `secureenv` before and after post-load restoration.
+- **VERIFIED (Retail consumer source):** `Blizzard_EnvironmentCleanup/EnvironmentCleanup.lua:3` clears the public `C_StoreSecure` binding. The cleanup regression checks that catalog methods remain usable in `secureenv` after the login.
 
 ### State and response flow
 

@@ -23,7 +23,7 @@ pub(super) fn with_secure_call(
     Ok(())
 }
 
-pub(crate) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+pub(super) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     with_secure_call(lua, |lua, secure_projection| {
         let bootstrap = lua.load_bytes(SHARED_BOOTSTRAP_LUA.as_bytes(), "@shared-bootstrap")?;
         #[cfg(feature = "forbidden-aspects")]
@@ -102,7 +102,7 @@ fn secure_projection_call(state: &mut rilua::vm::state::LuaState) -> rilua::LuaR
     Ok(state.top.saturating_sub(function) as u32)
 }
 
-pub(crate) fn init_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+pub(super) fn init_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     with_secure_call(lua, |lua, secure_call| {
         let bootstrap = lua.load_bytes(
             RUNTIME_SURFACE_BOOTSTRAP_LUA.as_bytes(),

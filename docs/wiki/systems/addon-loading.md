@@ -229,7 +229,7 @@ Explicit `_G.name` and `_G[name]` reads of missing regular globals are ordinary 
 
 rilua tracks lookup origin in VM execution state. `debug.isglobalindex()` is a read-only query that returns true only while `_G.__index` handles a syntactic global load and false for explicit table reads or calls outside that lookup; the state restores correctly across nested lookups, errors, and coroutine swaps.
 
-Generated lifecycle helpers avoid synthetic observations: precompiled OnLoad/OnShow dispatch snapshots and restores raw `_G.self`, while post-cleanup runtime-surface restoration reads raw `_G.C_StoreSecure` before merging the namespace. This keeps helper state restoration and simulator-owned namespace repair out of client nil-symbol attribution.
+Generated lifecycle helpers avoid synthetic observations: precompiled OnLoad/OnShow dispatch snapshots and restores raw `_G.self`. This keeps helper state restoration out of client nil-symbol attribution.
 
 Nested runtime-addon loads finalize failures, nil observations, and missing requirements under the nested addon, then forward all three channels exactly once to the immediate parent `LoadResult`; forwarding is transitive for nested-nested loads and does not reprocess raw nil-access records. A top-level runtime `C_AddOns.LoadAddOn` has no parent result, so its typed diagnostics enter the SimState-owned runtime ledger instead. Startup and test collectors drain that ledger exactly once alongside handler errors. The publication recorder used by the global assignment hook is captured in a bootstrap-local upvalue and removed from `_G` before addon code runs, so addon Lua cannot forge publication-ledger entries; ordinary Lua assignments and named XML frame publications remain tracked.
 
@@ -251,7 +251,6 @@ Nested runtime-addon loads finalize failures, nil observations, and missing requ
 - [runtime surface bootstrap](../../../src/lua_api/env_init/runtime_surface_bootstrap.lua) — `_G.__index` diagnostic gate, nil-returning `C_*` diagnostic lookup, and raw namespace restoration
 - [secure environment](../../../src/lua_api/globals/security/secure_env.rs) — separate secure environment and secure publication recording
 - [precompiled lifecycle helpers](../../../src/loader/precompiled.rs) — raw `_G.self` receiver snapshot/restore
-- [environment cleanup restore](../../../src/lua_api/workarounds/temporary/environment_cleanup_restore.rs) — post-cleanup namespace restoration regression proof
 - [settings surface defaults](../../../src/lua_api/workarounds/temporary/settings_surface_defaults.rs) — post-load replacement SettingsPanel/Settings reconciliation
 - [panel fixture](../../../tests/common/panel_fixtures.rs) and [Blizzard addon harness](../../../tests/common/blizzard_addon_harness.rs) — Game-screen panel-root closure discovery, pre-load root assertion, and shared ordered loading
 - [panel publisher regressions](../../../tests/targeting_verbs.rs) — direct fixture evidence without clearing its initial Lua errors

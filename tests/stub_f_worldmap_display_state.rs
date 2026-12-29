@@ -74,7 +74,12 @@ end
 "#;
 
 fn display_state_controls_lua() -> String {
-    [DISPLAY_STATE_CONTROLS_LUA_PART_1, DISPLAY_STATE_CONTROLS_LUA_PART_2, DISPLAY_STATE_CONTROLS_LUA_PART_3].concat()
+    [
+        DISPLAY_STATE_CONTROLS_LUA_PART_1,
+        DISPLAY_STATE_CONTROLS_LUA_PART_2,
+        DISPLAY_STATE_CONTROLS_LUA_PART_3,
+    ]
+    .concat()
 }
 
 const MINIMAP_ZONE_BUTTON_LUA: &str = r#"
@@ -147,13 +152,31 @@ fn mappin_worldquest_lua() -> String {
 }
 
 fn assert_world_map_startup_order(startup: &[StartupAddon]) -> (usize, usize) {
-    let canvas = startup.iter().position(|a| a.name == "Blizzard_MapCanvas").unwrap();
-    let world = startup.iter().position(|a| a.name == "Blizzard_WorldMap").unwrap();
+    let canvas = startup
+        .iter()
+        .position(|a| a.name == "Blizzard_MapCanvas")
+        .unwrap();
+    let world = startup
+        .iter()
+        .position(|a| a.name == "Blizzard_WorldMap")
+        .unwrap();
     assert!(canvas < world, "MapCanvas must load before WorldMap");
-    assert_eq!(startup[canvas].toc_path.file_name().unwrap(), "Blizzard_MapCanvas.toc");
-    assert_eq!(startup[world].toc_path.file_name().unwrap(), "Blizzard_WorldMap_Mainline.toc");
-    let minimap = startup.iter().find(|a| a.name == "Blizzard_Minimap").unwrap();
-    assert_eq!(minimap.toc_path.file_name().unwrap(), "Blizzard_Minimap_Mainline.toc");
+    assert_eq!(
+        startup[canvas].toc_path.file_name().unwrap(),
+        "Blizzard_MapCanvas.toc"
+    );
+    assert_eq!(
+        startup[world].toc_path.file_name().unwrap(),
+        "Blizzard_WorldMap_Mainline.toc"
+    );
+    let minimap = startup
+        .iter()
+        .find(|a| a.name == "Blizzard_Minimap")
+        .unwrap();
+    assert_eq!(
+        minimap.toc_path.file_name().unwrap(),
+        "Blizzard_Minimap_Mainline.toc"
+    );
     (canvas, world)
 }
 
@@ -164,7 +187,12 @@ fn assert_world_map_not_loaded(env: &WowLuaEnv) {
 
 fn load_startup_addons(env: &WowLuaEnv, startup: &[StartupAddon], canvas: usize, world: usize) {
     for (index, addon) in startup.iter().enumerate() {
-        let loaded = env.state().borrow().addons.iter().any(|entry| entry.folder_name == addon.name && entry.loaded);
+        let loaded = env
+            .state()
+            .borrow()
+            .addons
+            .iter()
+            .any(|entry| entry.folder_name == addon.name && entry.loaded);
         if index == canvas || index == world {
             assert!(!loaded, "observe first load of {}", addon.name);
             assert_world_map_not_loaded(env);
@@ -173,8 +201,9 @@ fn load_startup_addons(env: &WowLuaEnv, startup: &[StartupAddon], canvas: usize,
             load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
                 .unwrap_or_else(|error| panic!("startup {}: {error}", addon.name));
         }
-        if addon.name == "Blizzard_EnvironmentCleanup" { env.restore_post_cleanup_globals(); }
-        if index == canvas { assert_world_map_not_loaded(env); }
+        if index == canvas {
+            assert_world_map_not_loaded(env);
+        }
     }
 }
 
@@ -202,24 +231,31 @@ fn assert_lua_errors_empty(env: &WowLuaEnv) {
 #[test]
 fn original_worldmap_display_state_controls_preserve_canvas_geometry() {
     let env = load_normal_game_worldmap();
-    env.exec(&display_state_controls_lua()).expect("WorldMap controls should preserve canvas geometry");
+    env.exec(&display_state_controls_lua())
+        .expect("WorldMap controls should preserve canvas geometry");
     assert_lua_errors_empty(&env);
 }
 
 #[test]
 fn original_minimap_zone_button_preserves_world_map_toggle() {
     let env = load_normal_game_worldmap();
-    env.exec(MINIMAP_ZONE_BUTTON_LUA).expect("Minimap zone button should toggle the WorldMap");
-    env.send_key_press("M", None).expect("dispatch M to open map");
-    env.exec("assert(WorldMapFrame:IsShown() and WorldMapFrame:IsMaximized())").expect("M opens maximized map");
-    env.send_key_press("M", None).expect("dispatch M to close map");
-    env.exec("assert(not WorldMapFrame:IsShown())").expect("M closes map");
+    env.exec(MINIMAP_ZONE_BUTTON_LUA)
+        .expect("Minimap zone button should toggle the WorldMap");
+    env.send_key_press("M", None)
+        .expect("dispatch M to open map");
+    env.exec("assert(WorldMapFrame:IsShown() and WorldMapFrame:IsMaximized())")
+        .expect("M opens maximized map");
+    env.send_key_press("M", None)
+        .expect("dispatch M to close map");
+    env.exec("assert(not WorldMapFrame:IsShown())")
+        .expect("M closes map");
     assert_lua_errors_empty(&env);
 }
 
 #[test]
 fn original_mappin_and_worldquest_link_preserve_world_map_open() {
     let env = load_normal_game_worldmap();
-    env.exec(&mappin_worldquest_lua()).expect("Mappin and WorldQuest link should open the WorldMap");
+    env.exec(&mappin_worldquest_lua())
+        .expect("Mappin and WorldQuest link should open the WorldMap");
     assert_lua_errors_empty(&env);
 }

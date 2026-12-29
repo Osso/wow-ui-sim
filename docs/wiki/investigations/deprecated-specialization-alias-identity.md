@@ -29,11 +29,8 @@ removes store/auth surfaces), so the re-registration was pure churn.
 
 ### Fix
 
-`register_c_specialization_info_methods` (`src/c_api/c_spec.rs`) now skips a
-method when the table already holds a Rust closure under that name
-(`holds_rust_fn`). First registration still replaces Lua-closure gap fillers
-installed by workaround bootstraps; re-registration becomes a no-op, preserving
-closure identity across the post-cleanup restore.
+The restore is gone: see the cleanup section of [[post-load-workaround-audit]].
+`register_c_specialization_info` runs once, before the addons load.
 
 ### Related boundary cleanup (same change)
 
@@ -49,8 +46,7 @@ removed).
 
 ## Sources
 
-- `src/c_api/c_spec.rs` — idempotent method registration (`holds_rust_fn`)
-- `src/lua_api/workarounds/temporary/environment_cleanup_restore.rs` — the re-registration path
+- `src/c_api/c_spec.rs` — method registration
 - `tests/blizzard_deprecated_specialization_loads.rs` — identity regression test
 
 ## See Also
