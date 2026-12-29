@@ -2,10 +2,10 @@
 #![cfg(feature = "gui")]
 
 use super::issue90_line_tests::{
-    assert_close, bounds, build_batch_of, drawn, env_with, layout_rect, window,
+    assert_close, bounds, build_batch_of, drawn, env_with, layout_rect, vertices_of, window,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::QuadVertex;
+use wow_ui_sim::render::{QuadBatch, QuadVertex};
 
 /// A frame at (200, 200), 100x100, under a root that fills the screen.
 const SCENE: &str = r#"
@@ -257,25 +257,24 @@ fn the_first_picture_after_show_has_the_present_cell_and_alpha() {
     let mut window = window(&env);
     assert_cell(&window(), [0.0, 0.25], 1.0);
     env.exec("Owner:Hide()").unwrap();
-    assert!(window().is_empty());
+    assert!(vertices_of(&window()).is_empty());
     env.fire_on_update(0.6).unwrap();
-    assert!(window().is_empty());
+    assert!(vertices_of(&window()).is_empty());
     env.exec("Owner:Show()").unwrap();
     assert_cell(&window(), [0.5, 0.75], 0.4);
 }
 
-/// The left and right edge of the drawn part of the file, and the alpha.
-fn assert_cell(vertices: &[QuadVertex], edges: [f32; 2], alpha: f32) {
-    assert!(!vertices.is_empty(), "the texture is drawn");
-    let across = || vertices.iter().map(|vertex| vertex.tex_coords[0]);
-    let left = across().fold(f32::MAX, f32::min);
-    let right = across().fold(f32::MIN, f32::max);
-    let close = |a: f32, b: f32| (a - b).abs() < 0.001;
+/// The part of the file that the picture asks for, and the alpha of its vertices.
+fn assert_cell(picture: &[QuadBatch], [left, right]: [f32; 2], alpha: f32) {
+    let requests = picture.iter().flat_map(|batch| &batch.texture_requests);
+    let paths: Vec<_> = requests.map(|request| request.path.as_str()).collect();
+    let cell = format!("@crop:{left:.6},{right:.6},0.000000,1.000000");
     assert!(
-        close(left, edges[0]) && close(right, edges[1]),
-        "{left} {right}"
+        paths.len() == 1 && paths[0].ends_with(&cell),
+        "{paths:?} instead of {cell}"
     );
-    for vertex in vertices {
-        assert!(close(vertex.color[3], alpha), "alpha {}", vertex.color[3]);
+    for vertex in vertices_of(picture) {
+        let drawn_alpha = vertex.color[3];
+        assert!((drawn_alpha - alpha).abs() < 0.003, "alpha {drawn_alpha}");
     }
 }

@@ -60,6 +60,9 @@ mod animation_group;
 #[path = "../animation_object_type.rs"]
 mod animation_object_type;
 
+#[path = "../animation_own_state.rs"]
+mod animation_own_state;
+
 #[path = "../api_gaps38_club_order.rs"]
 mod api_gaps38_club_order;
 

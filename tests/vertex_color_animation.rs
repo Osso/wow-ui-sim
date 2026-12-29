@@ -176,14 +176,13 @@ fn vertex_color_animation_interpolates_all_channels_through_natural_completion()
     }
 }
 
+/// VERIFIED (clean-room 258): a group without duration finishes inside `Play`.
 #[test]
 fn vertex_color_animation_zero_duration_applies_end_color_on_completion() {
     let env = setup();
     configure(&env);
     env.exec(FINISH_CALLBACKS_LUA).unwrap();
-    env.exec("animation:SetDuration(0); group:Play(); assert(finished == '')")
-        .unwrap();
-    env.fire_on_update(0.0).unwrap();
+    env.exec("animation:SetDuration(0); group:Play()").unwrap();
     env.exec("assert(group:IsDone() and finished == 'ag')")
         .unwrap();
     assert_vertex_bytes(&env, "texture", [0, 153, 255, 191]);

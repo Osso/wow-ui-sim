@@ -78,8 +78,8 @@ fn indexed_vertices(batch: &QuadBatch) -> Vec<QuadVertex> {
 }
 
 /// Each call draws the next frame as the window does: all of the first one, then
-/// only what is marked. It returns the vertices of the whole picture.
-pub(super) fn window(env: &WowLuaEnv) -> impl FnMut() -> Vec<QuadVertex> + '_ {
+/// only what is marked. It returns the batches of the whole picture.
+pub(super) fn window(env: &WowLuaEnv) -> impl FnMut() -> Vec<QuadBatch> + '_ {
     let mut batches = std::array::from_fn(|_| None);
     let mut snapshots = std::array::from_fn(|_| None);
     let mut first_frame = true;
@@ -110,11 +110,12 @@ pub(super) fn window(env: &WowLuaEnv) -> impl FnMut() -> Vec<QuadVertex> + '_ {
             },
         );
         first_frame = false;
-        let drawn_batches = batches.iter().flatten();
-        drawn_batches
-            .flat_map(|batch| indexed_vertices(batch))
-            .collect()
+        batches.iter().flatten().cloned().collect()
     }
+}
+
+pub(super) fn vertices_of(picture: &[QuadBatch]) -> Vec<QuadVertex> {
+    picture.iter().flat_map(indexed_vertices).collect()
 }
 
 /// `[min x, min y, max x, max y]` of the drawn vertices.
@@ -920,7 +921,7 @@ fn issue90_drawn_line_follows_its_anchor_target() {
         "#,
     );
     let mut window = window(&env);
-    let mut window_bounds = || bounds(&of_red(window(), 0.25));
+    let mut window_bounds = || bounds(&of_red(vertices_of(&window()), 0.25));
     assert_close(&window_bounds(), &[139.03, 196.12, 540.97, 303.88]);
     env.exec(r#"Anchor:SetPoint("TOPLEFT", Issue90Root, "TOPLEFT", 200, -100)"#)
         .unwrap();
