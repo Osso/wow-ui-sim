@@ -19,26 +19,13 @@ fn blizzard_azerite_respec_ui_show_failed_func_routes_to_close_respec() {
                     .expect("C_AddOns.LoadAddOn should return for Blizzard_AzeriteRespecUI");
                 assert!(loaded, "`{ROOT}` should load: {reason:?}");
 
-                let fired: i64 = env
-                    .eval(
-                        r#"
-                        local fired = 0
-                        local listener = CreateFrame("Frame")
-                        listener:RegisterEvent("AZERITE_EMPOWERED_ITEM_RESPEC_CLOSE")
-                        listener:SetScript("OnEvent", function()
-                            fired = fired + 1
-                        end)
-
+                env.exec(
+                    r#"
+                        C_AzeriteEmpoweredItem.CloseAzeriteEmpoweredItemRespec({equipmentSlotIndex = 7})
                         UIPanelWindows["AzeriteRespecFrame"].showFailedFunc()
-
-                        return fired
-                        "#,
-                    )
-                    .expect("AzeriteRespecFrame showFailedFunc should run");
-                assert_eq!(
-                    fired, 1,
-                    "`{ROOT}` showFailedFunc should fire the respec-close event"
-                );
+                    "#,
+                )
+                .expect("AzeriteRespecFrame showFailedFunc should run");
 
                 let last_close_request = env
                     .state()

@@ -16,6 +16,7 @@ Evidence: clean-room answer 406, VERIFIED on Retail, PTR, Forever and Mists unle
 - [ ] The function can be a function container (from wowless). The result is `true`.
 - [ ] Callbacks without a unit run before unit callbacks (VERIFIED for `MINIMAP_PING`, answer 411).
 - [ ] Simulator policy: frames keep the order of their first registration. The client order is that of a hash table and is not specified (VERIFIED, 411).
+- [x] VERIFIED (answer 413; Retail, PTR, Forever, Mists): `C_EventUtils.IsEventValid(name)` ignores the letter case and knows the frame events only. A callback-only name gives false; `COMBAT_LOG_EVENT`, `COMBAT_LOG_EVENT_UNFILTERED` and `ENCOUNTER_STATE_CHANGED` give true.
 
 ## Implementation inventory
 

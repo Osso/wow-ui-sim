@@ -15,6 +15,7 @@
 pub struct ValidationPolicy {
     pub permissive: bool,
     pub forever: bool,
+    pub retail: bool,
     pub retail_12_0_0: bool,
     pub retail_12_0_5: bool,
     pub retail_12_0_7: bool,
@@ -96,11 +97,7 @@ pub fn is_registerable_event(name: &str, policy: ValidationPolicy) -> bool {
     {
         return true;
     }
-    if policy.retail_12_1_0
-        && PATCH_12_1_REMOVED_REGISTERABLE_EVENTS
-            .binary_search(&name)
-            .is_ok()
-    {
+    if !policy.retail && RETAIL_ONLY_EVENTS.contains(&name) {
         return false;
     }
     if policy.retail_12_1_0 && PATCH_12_1_REGISTERABLE_EVENTS.binary_search(&name).is_ok() {
@@ -113,15 +110,8 @@ pub fn is_registerable_event(name: &str, policy: ValidationPolicy) -> bool {
     {
         return true;
     }
-    // 12.0.5 is the first supported epoch after the 12.0.1 change.
-    if policy.retail_12_0_5 && name == "CHAT_MSG_ENCOUNTER_EVENT" {
-        return false;
-    }
     if policy.retail_12_0_5 && name == "UNIT_ARENA_COOLDOWNS_UPDATE" {
         return true;
-    }
-    if policy.retail_12_0_5 && name == PATCH_12_0_5_REMOVED_REGISTERABLE_EVENT {
-        return false;
     }
     if policy.retail_12_0_5 && name == PATCH_12_0_5_REGISTERABLE_EVENT {
         return true;
@@ -138,7 +128,6 @@ pub fn is_registerable_event(name: &str, policy: ValidationPolicy) -> bool {
 
 // Published 12.0.0 names missing from the generated historical event table.
 const PATCH_12_0_0_REGISTERABLE_EVENTS: &[&str] = &[
-    "CHAT_MSG_ENCOUNTER_EVENT",
     "COMBAT_LOG_APPLY_FILTER_SETTINGS",
     "COMBAT_LOG_EVENT_INTERNAL_UNFILTERED",
     "COMBAT_LOG_REFILTER_ENTRIES",
@@ -149,12 +138,13 @@ const PATCH_12_0_0_REGISTERABLE_EVENTS: &[&str] = &[
 // are noscript callback events (CLASS_TALENTS_SWITCH_TO_*).
 const PATCH_12_0_5_REGISTERABLE_EVENT: &str = "HOUSE_EXTERIOR_DECOR_HIDDEN_CHANGED";
 
-const PATCH_12_0_5_REMOVED_REGISTERABLE_EVENT: &str = "CATALOG_SHOP_PMT_IMAGE_DOWNLOADED";
-
 const PATCH_12_0_7_REGISTERABLE_EVENTS: &[&str] = &["ENCOUNTER_TIMELINE_EVENT_COLOR_CHANGED"];
 
-const PATCH_12_1_REMOVED_REGISTERABLE_EVENTS: &[&str] =
-    &["BATTLETAG_INVITE_SHOW", "HOUSING_LAYOUT_NUM_FLOORS_CHANGED"];
+// Retail 12.1.5 documents these two. The PTR and Forever captures and stock files do not have them.
+const RETAIL_ONLY_EVENTS: &[&str] = &[
+    "PET_SPELL_POWER_UPDATE",
+    "VIEWED_TRANSMOG_OUTFIT_SLOT_WEAPON_OPTION_CHANGED",
+];
 
 const PATCH_12_1_REGISTERABLE_EVENTS: &[&str] = &[
     "BATTLE_NET_FRIEND_TAG_ENABLED_STATUS_UPDATED",

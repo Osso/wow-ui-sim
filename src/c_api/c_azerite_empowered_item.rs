@@ -3,9 +3,8 @@
 //! `state.azerite_empowered`.
 //!
 //! Respec-flow methods:
-//! - `CloseAzeriteEmpoweredItemRespec(itemLocation?)` — fires
-//!   `AZERITE_EMPOWERED_ITEM_RESPEC_CLOSE` so the panel can hide via
-//!   `UIPanelWindows.showFailedFunc`.
+//! - `CloseAzeriteEmpoweredItemRespec(itemLocation?)` — records the
+//!   request. `UIPanelWindows.showFailedFunc` calls it. No client has an event for it.
 //! - `GetAzeriteEmpoweredItemRespecCost() → number` — returns
 //!   `state.azerite_empowered.respec_cost` (copper). Drives
 //!   `AzeriteRespecMixin:RefreshCostFrame`.
@@ -102,7 +101,6 @@ fn close_azerite_empowered_item_respec(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         sim.azerite_empowered.last_close_request = location;
     }
-    dispatch_event_now(state, "AZERITE_EMPOWERED_ITEM_RESPEC_CLOSE", &[])?;
     Ok(0)
 }
 
