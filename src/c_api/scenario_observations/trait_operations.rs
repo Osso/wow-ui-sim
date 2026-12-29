@@ -4,7 +4,7 @@ use super::{
     register_methods, set_table_array,
 };
 use crate::lua_api::globals::missing_surface::traits::{
-    c_traits_refund_all_ranks, purchase::purchase_all,
+    purchase::purchase_all, refund_all::c_traits_refund_all_ranks,
 };
 use crate::lua_api::{SimState, methods::table_set};
 use crate::lua_bridge::FromStack;

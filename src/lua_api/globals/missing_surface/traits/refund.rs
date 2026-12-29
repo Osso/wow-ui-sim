@@ -27,14 +27,11 @@ pub(super) fn refund_rank(sim: &mut SimState, node: u32) -> RankChange {
     }
 }
 
-/// `C_Traits.RefundAllRanks`: rank by rank until the first refusal.
-pub(super) fn refund_all_ranks(sim: &mut SimState, node: u32) -> RankChange {
-    let node = TRAIT_NODE_DB.get(&node);
-    let ranks = node.map_or(0, |node| ConfigRanks::active(sim).purchased(node));
-    refund_checked(sim, node, ranks)
-}
-
-fn refund_checked(sim: &mut SimState, node: Option<&TraitNodeInfo>, ranks: u32) -> RankChange {
+pub(super) fn refund_checked(
+    sim: &mut SimState,
+    node: Option<&TraitNodeInfo>,
+    ranks: u32,
+) -> RankChange {
     let Some(node) = node else {
         return RankChange {
             success: false,

@@ -713,10 +713,6 @@ fn c_traits_refund_rank(state: &mut LuaState) -> LuaResult<u32> {
     change_trait_nodes(state, refund::refund_rank)
 }
 
-pub(crate) fn c_traits_refund_all_ranks(state: &mut LuaState) -> LuaResult<u32> {
-    change_trait_nodes(state, refund::refund_all_ranks)
-}
-
 fn c_traits_try_purchase_all_ranks(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
     if !borrow_state(state)?.talents.is_active_config(config_id) {
@@ -739,7 +735,7 @@ fn change_trait_node(
 }
 
 /// Apply one change to the node of argument 2, report each changed node and return the success.
-fn change_trait_nodes(
+pub(super) fn change_trait_nodes(
     state: &mut LuaState,
     change: impl FnOnce(&mut crate::lua_api::SimState, u32) -> refund::RankChange,
 ) -> LuaResult<u32> {
