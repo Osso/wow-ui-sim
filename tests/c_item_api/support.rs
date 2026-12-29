@@ -4,10 +4,7 @@ pub(crate) fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-/// Retail and Forever own the `ItemButton` intrinsic in the original
-/// Blizzard_ItemButton ItemButtonTemplate.xml; eb2ee8488b retired the
-/// CreateFrame surface fallback there.
-/// Wrath has no `ItemButton`.
+/// The `ItemButton` intrinsic of the stock Blizzard_ItemButton. Wrath has none.
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn item_button_env() -> WowLuaEnv {
     use crate::common::blizzard_addon_harness::{
