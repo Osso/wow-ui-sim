@@ -763,6 +763,13 @@ class RowTest(unittest.TestCase):
 
 
 class CommittedTextTest(unittest.TestCase):
+    def test_each_marker_of_a_text_has_its_row(self):
+        """Also `$/77;#213m` in Flametongue Weapon: the simulator stops at a marker without a row."""
+        for client in CLIENTS:
+            texts = (OUTPUT / f"{client}-spells.tsv").read_text()
+            rows = {row.split("\t")[0] for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines()}
+            self.assertEqual(set(re.findall(r"#(\d+)[A-Za-z]", texts)) - rows, set(), client)
+
     def test_the_aura_texts_have_the_book_and_the_seeded_auras(self):
         """1130 is only a debuff of the Forever target. 19750 has no aura text."""
         parts = {"retail": "Intellect increased by $w1%.", "wowforever": "Increases Intellect by $s1."}

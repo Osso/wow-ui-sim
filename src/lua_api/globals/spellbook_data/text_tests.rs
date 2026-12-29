@@ -70,10 +70,11 @@ fn each_spell_of_a_book_has_a_text_or_a_reason() {
 #[test]
 fn the_number_of_the_left_out_spells_does_not_grow() {
     let expected = match generator_client() {
-        "retail" | "ptr" | "mists" => 3,
-        "wowforever" => 9,
-        "wrath" => 36,
-        _ => 29,
+        "retail" | "ptr" => 3,
+        "mists" => 0,
+        "wowforever" => 6,
+        "wrath" => 15,
+        _ => 12,
     };
     let left_out = left_out_spells();
     assert_eq!(left_out.len(), expected, "{left_out:?}");

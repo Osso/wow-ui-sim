@@ -226,6 +226,9 @@
 226	level	low=29 high=29 per=4.09999990463 max=6 base=1
 227	level	low=58 high=58 per=3.5 max=14 base=8
 228	level	low=88 high=88 per=5 max=22 base=16
+229	level	low=326 high=326 per=19 max=16 base=10
+230	level	low=479 high=479 per=29 max=24 base=18
+231	level	low=716 high=716 per=42 max=34 base=26
 232	level	low=35 high=35 per=2.09999990463 max=26 base=20 sp=0.100000001 schools=16
 233	level	low=53 high=53 per=3 max=36 base=28 sp=0.100000001 schools=16
 234	level	low=17 high=19 per=0.5 max=9 base=4 sp=0.153999999 schools=8
@@ -579,6 +582,9 @@
 582	level	low=211 high=211 per=18 max=42 base=34
 583	level	low=393 high=393 per=16.10000038147 max=52 base=44
 584	level	low=554 high=554 per=16.5 max=62 base=54
+585	level	low=1144 high=1144 per=73 max=44 base=36
+586	level	low=1876 high=1876 per=62 max=54 base=46
+587	level	low=2498 high=2498 per=78 max=64 base=56
 588	level	low=134 high=134 per=4 max=56 base=48 sp=0.100000001 schools=16
 589	level	low=175 high=175 per=5.59999990463 max=66 base=58 sp=0.100000001 schools=16
 590	level	low=333 high=333 per=12.5 max=68 base=60
@@ -660,12 +666,19 @@
 666	level	low=1 high=1 sp=0.42899999 heal=1
 667	level	low=15 high=15 sp=0.0419999994 schools=2 ticks=8
 668	level	low=51 high=51 per=1.10000002384 max=20 base=12
+669	level	low=216 high=216 per=17 max=16 base=10
 670	level	low=25 high=27 per=1.89999997616 max=16 base=10 sp=0.312000006 schools=2
+671	level	low=352 high=352 per=23 max=24 base=18
 672	level	low=39 high=43 per=2.40000009537 max=24 base=18 sp=0.462000012 schools=2
+673	level	low=541 high=541 per=31 max=32 base=26
 674	level	low=57 high=63 per=2.79999995232 max=32 base=26 sp=0.5 schools=2
+675	level	low=785 high=785 per=37 max=40 base=34
 676	level	low=78 high=86 per=3.09999990463 max=40 base=34 sp=0.5 schools=2
+677	level	low=1082 high=1082 per=41 max=48 base=42
 678	level	low=102 high=112 per=3.79999995232 max=48 base=42 sp=0.5 schools=2
+679	level	low=1407 high=1407 per=47 max=56 base=50
 680	level	low=131 high=143 per=4.09999990463 max=56 base=50 sp=0.5 schools=2
+681	level	low=1786 high=1786 per=47 max=64 base=58
 682	level	low=162 high=178 per=4.09999990463 max=64 base=58 sp=0.5 schools=2
 683	level	low=94 high=94 per=1.70000004768 max=30 base=22
 684	level	low=145 high=145 per=2 max=40 base=32
@@ -680,6 +693,7 @@
 693	level	low=35 high=35 sp=0.0419999994 schools=2 ticks=8
 694	level	low=48 high=48 sp=0.0419999994 schools=2 ticks=8
 695	level	low=31 high=31 per=0.69999998808 max=12 base=6
+696	level	low=108 high=108 per=18 max=7 base=1
 697	level	low=15 high=15 per=1.79999995232 max=7 base=1 sp=0.143999994 schools=2
 698	level	low=100 high=180 sp=1 schools=32
 699	level	low=135 high=135 sp=1 schools=1

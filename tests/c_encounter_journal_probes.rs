@@ -408,6 +408,8 @@ fn test_get_section_icon_flags_returns_array_or_nil() {
     assert_eq!(result, "ok", "section icon flag array shape: {result}");
 }
 
+// Only these clients have the spell 1217649.
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn test_get_section_info_resolves_boss_spell_icon() {
     let env = env();
@@ -442,7 +444,7 @@ fn test_get_section_info_resolves_boss_spell_icon() {
 }
 
 /// INFERRED: a spell that the client does not have gives no icon.
-#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn a_section_with_an_unknown_spell_has_no_ability_icon() {
     env()
