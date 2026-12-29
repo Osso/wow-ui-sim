@@ -146,25 +146,17 @@ fn generate_texture_tex_coords_snippet(texture: &crate::xml::TextureXml) -> Stri
     format!("        tex:SetTexCoord({left}, {right}, {top}, {bottom})\n")
 }
 
-/// Generate the per-button field assignments for the parentKeys of a button texture.
-///
-/// WoW exposes custom parentKeys on button texture slots as fields on the button
-/// itself (for example `<NormalTexture parentKey="texture">` gives
-/// `button.texture`). The normal button slot (`NormalTexture`, `HighlightTexture`,
-/// etc.) still exists via the getter/setter methods; this only mirrors the extra
-/// Lua field expected by Blizzard code.
-fn generate_texture_parent_key_snippet(slot: &ButtonTextureSlot<'_>) -> String {
+/// Set each `parentKey` and `parentArray` of a button texture on the button, as for a layer
+/// texture. The slot itself stays reachable through its getter.
+fn generate_texture_parent_links_snippet(slot: &ButtonTextureSlot<'_>) -> String {
+    let links = super::helpers::emit_region_parent_refs("tex", &slot.texture.parent_links);
+    if links.is_empty() {
+        return links;
+    }
     let ButtonTextureSlot { button, get, .. } = slot;
-    let links = slot.texture.parent_links.iter();
-    links
-        .filter_map(|link| link.key.as_deref())
-        .map(escape_lua_string)
-        .map(|key| {
-            format!(
-                "do local b = {button} local t = b and {get}(b) if b and t then b[\"{key}\"] = t end end\n"
-            )
-        })
-        .collect()
+    format!(
+        "do\n    local parent = {button}\n    local tex = {get}(parent)\n    if tex then{links}end\nend\n"
+    )
 }
 
 /// Generate Lua code for a single button texture (atlas or file path),
@@ -174,7 +166,7 @@ fn generate_button_texture_code(slot: &ButtonTextureSlot<'_>, args: &mut XmlLuaA
     code.push_str(&generate_texture_file_wrap_snippet(slot, args));
     code.push_str(&generate_texture_layout_snippet(slot, args));
     code.push_str(&generate_texture_presentation(slot));
-    code.push_str(&generate_texture_parent_key_snippet(slot));
+    code.push_str(&generate_texture_parent_links_snippet(slot));
     code.push_str(&generate_texture_global_snippet(slot, args));
     code
 }

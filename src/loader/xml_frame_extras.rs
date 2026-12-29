@@ -3,7 +3,7 @@
 use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
-use super::helpers::{escape_lua_string, lua_table_field_ref, rand_id};
+use super::helpers::{emit_region_parent_refs, escape_lua_string, rand_id};
 use super::helpers_anim::animation_groups_code;
 use super::stack_taint::{with_loader_source, with_slot_source};
 use super::xml_color::lua_channels;
@@ -127,17 +127,16 @@ fn create_bar_texture(
     name: &str,
     id: u64,
 ) -> Result<(), LoadError> {
-    let bar_name = resolved_texture_name(bar, name, "__bar_");
+    let bar = crate::xml::resolve_texture_inheritance(bar);
+    let bar_name = resolved_texture_name(&bar, name, "__bar_");
     let mut args = XmlLuaArgs::default();
     let parent_ref = args.bind_frame_id(id);
-    let name_arg = texture_name_argument(bar, &bar_name, &mut args);
+    let name_arg = texture_name_argument(&bar, &bar_name, &mut args);
     let mut code = build_bar_texture_header(&parent_ref, &name_arg, &mut args);
-    append_bar_texture_properties(&mut code, bar);
+    append_bar_texture_properties(&mut code, &bar);
     let set_bar = args.bind_special_texture_method("SetStatusBarTexture");
     code.push_str(&format!("            {set_bar}(parent, bar)\n"));
-    if let Some(parent_key) = &bar.parent_key {
-        code.push_str(&format!("            parent.{parent_key} = bar\n"));
-    }
+    code.push_str(&emit_region_parent_refs("bar", &bar.parent_links));
     code.push_str("        end\n");
     env.exec_with_args(&code, &args.values)
         .map_err(|e| LoadError::Lua(format!("Failed to create bar texture on {name}: {e}")))
@@ -253,7 +252,7 @@ pub(crate) fn apply_thumb_texture(
 }
 
 /// `SetThumbTexture` shows the texture and clears its points: `hidden` and anchors have no effect.
-/// Only a written `parentKey` makes a field on the slider (answer 449, 7C.2).
+/// Only a written `parentKey` or `parentArray` makes a field on the slider (answer 449, 7C.2).
 fn create_thumb_texture(
     env: &LoaderEnv<'_>,
     thumb: &crate::xml::TextureXml,
@@ -275,14 +274,7 @@ fn create_thumb_texture(
     append_texture_tex_coords_property(&mut code, "thumb", &thumb);
     append_texture_color_property(&mut code, "thumb", &thumb);
     code.push_str(&format!("    {set}(parent, thumb)\n"));
-    for parent_key in thumb
-        .parent_links
-        .iter()
-        .filter_map(|link| link.key.as_ref())
-    {
-        let field = lua_table_field_ref("parent", parent_key);
-        code.push_str(&format!("    {field} = thumb\n"));
-    }
+    code.push_str(&emit_region_parent_refs("thumb", &thumb.parent_links));
     code.push_str("end\n");
     env.exec_with_args(&code, &args.values)
         .map_err(|e| LoadError::Lua(format!("Failed to create thumb texture on {name}: {e}")))
@@ -387,16 +379,7 @@ fn build_colorselect_texture_code(
     append_texture_common_properties(&mut code, texture, name, args);
     code.push_str(&format!("    {set}(parent, thumb)\n"));
     append_thumb_publication(&mut code, texture, texture_name, args);
-    for parent_key in texture
-        .parent_links
-        .iter()
-        .filter_map(|link| link.key.as_ref())
-    {
-        code.push_str(&format!(
-            "    {} = thumb\n",
-            lua_table_field_ref("parent", parent_key)
-        ));
-    }
+    code.push_str(&emit_region_parent_refs("thumb", &texture.parent_links));
     code.push_str("end\n");
     code
 }
