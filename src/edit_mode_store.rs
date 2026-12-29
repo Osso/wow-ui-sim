@@ -102,8 +102,12 @@ impl SimState {
 
 impl EditModeStore {
     fn save(&mut self, cache: &EditModeCacheState) {
-        self.account.save(cache.account_copy());
-        self.character.save(cache.character_copy());
+        // The layout slots of the character part are indexes into the account list.
+        let account = self
+            .account
+            .save(cache.account_copy(), Ok(()))
+            .map_err(|error| format!("the account part was not saved: {error}"));
+        let _reported = self.character.save(cache.character_copy(), account);
     }
 }
 
@@ -116,21 +120,23 @@ impl<T: PartialEq + Serialize + DeserializeOwned> StoredPart<T> {
         }
     }
 
-    fn save(&mut self, current: T) {
+    /// Write a changed part after the part that it depends on, and report a failure.
+    fn save(&mut self, current: T, dependency: Result<(), String>) -> Result<(), String> {
         if current == self.saved {
-            return;
+            return Ok(());
         }
         let result = match &self.blocked {
-            None => write_copy(&self.path, &current),
+            None => dependency.and_then(|()| write_copy(&self.path, &current)),
             Some(reason) => Err(reason.clone()),
         };
-        match result {
+        match &result {
             Ok(()) => self.saved = current,
             Err(error) => crate::logging::eprintln_elapsed(&format!(
                 "Edit Mode changes not saved to {}: {error}",
                 self.path.display()
             )),
         }
+        result
     }
 }
 

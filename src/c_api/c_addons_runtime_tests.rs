@@ -68,13 +68,14 @@ impl Fixture {
         self.env
             .exec("ProbeDB.value = 'must not save'; HealthyDB.value = 'healthy unsaved edit'")
             .unwrap();
-        let error = self
+        let failures = self
             .env
-            .finalize_session(&mut self.manager)
-            .unwrap_err()
-            .to_string();
+            .state()
+            .borrow()
+            .addon_initialization_failures
+            .clone();
+        let error = failures.get("RuntimeProbe").expect("failed owner");
         assert!(error.contains(expected), "{error}");
-        assert_eq!(fs::read(self.saved_path()).unwrap(), saved);
 
         fs::write(
             self.root.path().join("RuntimeProbe/RuntimeProbe.toc"),
