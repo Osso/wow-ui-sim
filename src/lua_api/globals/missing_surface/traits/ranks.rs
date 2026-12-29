@@ -2,8 +2,8 @@
 use super::conditions::Character;
 use super::{
     ACTIVE_AT_FIRST_RANK, MUTUALLY_EXCLUSIVE, REQUIRED_FOR_AVAILABILITY,
-    SUFFICIENT_FOR_AVAILABILITY, class_talent_tree_for_spec, config_loadout, rank_at,
-    spec_id_for_config_query,
+    SUFFICIENT_FOR_AVAILABILITY, class_talent_tree_for_spec, config_loadout, is_node_visible,
+    rank_at, spec_id_for_config_query,
 };
 use crate::lua_api::SimState;
 use crate::traits::{TRAIT_ENTRY_DB, TraitNodeInfo};
@@ -61,7 +61,20 @@ impl<'a> ConfigRanks<'a> {
         if is_choice(node) {
             return purchased;
         }
-        (purchased + self.character.granted_ranks(node)).min(self.total_max_ranks(node))
+        (purchased + self.granted(node)).min(self.total_max_ranks(node))
+    }
+
+    /// Only a tiered node gets its grants also while it is hidden or not available (clean room
+    /// answer 467, part 3).
+    fn granted(self, node: &TraitNodeInfo) -> u32 {
+        let character = self.character;
+        let is_open = node.node_type == TIERED
+            || (is_node_visible(node, character.spec) && character.is_available(node));
+        if is_open {
+            character.granted_ranks(node)
+        } else {
+            0
+        }
     }
 
     /// The chosen entry of a choice node; there is none without a rank.
