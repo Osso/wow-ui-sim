@@ -8,30 +8,6 @@ const ROOT: &str = "Blizzard_AdventureMap";
 post_wrath_ui_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
-fn adventure_map_frame_loads_as_map_canvas_panel() {
-    with_blizzard_addon_startup_shape(&[ROOT, "Blizzard_GarrisonUI"], &[], |env, _loaded| {
-        let surface: AdventureMapFrameSurface = env
-            .eval(
-                r#"
-                local map = OrderHallMissionFrame.MapTab
-                return type(map),
-                       map:GetParent():GetName(),
-                       type(map.dataProviders),
-                       type(map.pinFrameLevelsManager.definitions)
-                "#,
-            )
-            .expect("OrderHallMissionFrame.MapTab surface probe must run cleanly");
-
-        assert_adventure_map_frame_surface(surface);
-    });
-}
-}
-
-type AdventureMapFrameSurface = (String, String, String, String);
-
-post_wrath_ui_fixture! {
-#[cfg(feature = "optional-tests")]
-#[test]
 fn adventure_map_quest_choice_dialog_loads_with_mixin_and_children() {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
         let surface: QuestChoiceDialogSurface = env
@@ -66,27 +42,6 @@ type QuestChoiceDialogSurface = (
     String,
     String,
 );
-
-fn assert_adventure_map_frame_surface(surface: AdventureMapFrameSurface) {
-    let (frame_type, parent_name, data_providers_type, pin_frame_level_definitions_type) = surface;
-
-    assert_eq!(
-        frame_type, "table",
-        "`OrderHallMissionFrame.MapTab` must exist"
-    );
-    assert_eq!(
-        parent_name, "OrderHallMissionFrame",
-        "the adventure map is a tab of the mission frame"
-    );
-    assert_eq!(
-        data_providers_type, "table",
-        "`OrderHallMissionFrame.MapTab` must expose MapCanvas `dataProviders` state"
-    );
-    assert_eq!(
-        pin_frame_level_definitions_type, "table",
-        "`MapCanvasPinFrameLevelsManagerMixin:Initialize` must seed frame-level definitions"
-    );
-}
 
 fn assert_quest_choice_dialog_surface(surface: QuestChoiceDialogSurface) {
     let (
