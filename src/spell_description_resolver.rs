@@ -375,6 +375,10 @@ fn replace_expression_variables(sim: &Reader, spell_id: u32, expression: &str) -
 
 /// The value of the variable at the start of `token`, and the length of its text.
 fn expression_variable(sim: &Reader, spell_id: u32, token: &str) -> Option<(String, usize)> {
+    if let Some((value, _)) = mastery_factor(sim, token) {
+        let length = token.find(|next: char| !next.is_ascii_alphanumeric());
+        return Some((value.to_string(), length.unwrap_or(token.len())));
+    }
     parse_angle_value_token(sim, spell_id, token)
         .or_else(|| parse_value_token(sim, spell_id, token))
         .map(|(value, length)| (value.to_string(), length + ignored_length(token, length)))
@@ -529,6 +533,9 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
     if let Some(value) = weapon_values::weapon_value(sim, token) {
         return Some(value);
     }
+    if let Some(value) = mastery_factor(sim, token) {
+        return Some(value);
+    }
     if let Some(value) = player_value(sim, token) {
         return Some(value);
     }
@@ -604,6 +611,27 @@ fn spell_power_school(letters: &str) -> (u32, usize) {
         .iter()
         .find(|(name, _)| letters.starts_with(name))
         .map_or((0x7f, 0), |(name, mask)| (*mask, name.len()))
+}
+
+/// `$mas`, the factor of the active specialization for points of mastery. VERIFIED on Retail and Forever (answer 461, 2),
+/// INFERRED on PTR: it is not the mastery of the player, a specialization without a mastery spell has 1, and no
+/// specialization has 0. `$mastery` is `$mas` and the letters `tery`, which have no effect in `${...}`. The classic
+/// clients do not have the name.
+fn mastery_factor(sim: &SimState, token: &str) -> Option<(f64, usize)> {
+    const NAME: &str = "mas";
+    // A spell ID has no effect.
+    let digits = parse_number_prefix(token).1;
+    if ACTIVE.is_classic() || !token[digits..].starts_with(NAME) {
+        return None;
+    }
+    let factor = match conditions::active_specialization(sim) {
+        None => 0.0,
+        Some(spec) => match spec.mastery_spell_ids.first() {
+            None => 1.0,
+            Some(spell) => crate::spell_amounts::mastery_factor(*spell)?,
+        },
+    };
+    Some((factor, digits + NAME.len()))
 }
 
 fn parse_angle_value_token(sim: &Reader, spell_id: u32, token: &str) -> Option<(f64, usize)> {
@@ -1273,6 +1301,39 @@ mod tests {
         for (spell, text, want) in cases {
             assert_eq!(resolve_text(&sim, spell, text), want, "{spell} {text}");
         }
+    }
+
+    /// Clean room answer 461, 2. 393822 is "Increases your mastery by ${$s1*$mas}.1%." with 2 points. The specializations
+    /// are Guardian, Balance and one that the druid does not have.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[test]
+    fn the_mastery_factor_is_the_one_of_the_active_specialization() {
+        const DRUID: i32 = 11;
+        let mut sim = SimState::default();
+        sim.player.class_index = DRUID;
+        // Not a value of the token.
+        sim.player.stats.mastery_rating = 5_000;
+        for (specialization, text, want) in [
+            (3, "by ${$s1*$mas}.1%", "by 1.4%"),
+            (1, "by ${$s1*$mas}.1%", "by 1.5%"),
+            (1, "by ${$s1*$mastery}.1%", "by 1.5%"),
+            (1, "by ${$mas1*$s1}.1%", "by 1.5%"),
+            (1, "by ${$774mas*$s1}.1%", "by 1.5%"),
+            (1, "$mas or $mastery or $mas1", "0 or 0tery or 01"),
+            (9, "by ${$s1*$mas}.1%", "by 0.0%"),
+        ] {
+            sim.player.active_spec_index = specialization;
+            assert_eq!(
+                resolve_text(&sim, 393822, text),
+                want,
+                "{specialization} {text}"
+            );
+        }
+        sim.player.active_spec_index = 3;
+        assert_eq!(
+            super::resolve_spell_description(&sim, 393822),
+            "Increases your mastery by 1.4%."
+        );
     }
 
     /// A decision of this project: the letters of a token without data mean nothing to a player.

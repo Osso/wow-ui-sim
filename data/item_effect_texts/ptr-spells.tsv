@@ -2158,6 +2158,13 @@ Only works inside Tempest Keep: The Eye, The Arcatraz, The Botanica, The Mechana
 42521		Place the torch on the end of the dock at Swamplight Manor.
 42564		Fling an Ever-burning Torch up to 20 yards at a plague vat setting it ablaze.  Can only be used in Halgrind.
 42644		Slather the paste all over yourself and prepare to meet some sea creatures.
+42650		Summon or empower Lesser Ghouls to form an unholy army of 8 for 30 sec. While active, summoning a Lesser Ghoul will instead execute Orders based on nearby enemies.
+
+$@spellicon47541 |cFFFFFFFFDeath Orders|r
+Lesser Ghouls strike with you, dealing ${0.30*$#843s*(1+$mas/100)} Shadow damage to your target.
+
+$@spellicon207317 |cFFFFFFFFEpidemic Orders|r
+Lesser Ghouls erupt in viscera, dealing ${15.0/100*(0.21*($#844s)*(1+$@versadmg)*$#?s77515[(((100+$#845m)/100))][(1.00)])} Shadow damage to nearby enemies. Deals reduced damage beyond 5 targets.
 42703		Throw the dynamite up to 20 yards to blow up a Whisper Gulch Ore.
 42753		Create a kettle of spicy Goblin Gumbo.
 
@@ -24370,6 +24377,7 @@ This upgrade applies to your entire Warband.
 1215678		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that increases your haste by 12% for 12 sec. Casting Summon Darkglare always hits a |cFFFFFFFFJackpot!|r
 1215679		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that summons a Greater Dreadstalker at 180% effectiveness. Casting Summon Demonic Tyrant always hits a |cFFFFFFFFJackpot!|r
 1215680		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that fires a flurry of 6 Demonfire bolts at 100% effectiveness. Casting Summon Infernal always hits a |cFFFFFFFFJackpot!|r
+1215681		Hitting a |cFFFFFFFFJackpot!|r increases your Mastery by ${1.0*$mas}.1% and your spells gain maximum benefit from Mastery: Chaotic Energies for 10 sec.
 1215682		Casting Hand of Gul'dan causes your active Dreadstalkers to cast Dreadbite at 10% effectiveness. This damage is increased by 5% for each Soul Shard spent on Hand of Gul'dan.
 1215683		Hitting a |cFFFFFFFFJackpot!|r also increases the damage of Unstable Affliction by 50% and causes Unstable Affliction to spread to up to 3 targets within 40 yds for 12 sec.
 1215687		Your damaging spells have a chance to hit a |cFFFFFFFFJackpot!|r, launching a Shattering Star at 3 nearby enemies at 50% effectiveness. Casting Dragonrage always hits a |cFFFFFFFFJackpot!|r
@@ -24405,6 +24413,7 @@ Stacks applied by Roll the Bones can exceed the normal |cFFFFFFFFWinning Streak!
 1215726		Your spells and abilities have a chance to activate a |cFFFFFFFFWinning Streak!|r, increasing the damage of your Death Coil and Epidemic by 4.5%, stacking up to 10 times. Death Coil and Epidemic have a 15% chance to remove|cFFFFFFFF Winning Streak!|r
 1215727		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r, increasing the damage of your Frost Strike and Glacial Advance by 4%, stacking up to 6 times. Frost Strike and Glacial Advance have a 7% chance to remove|cFFFFFFFF Winning Streak!|r
 1215728		Casting Dark Transformation grants up to 10 stacks of |cFFFFFFFFWinning Streak!|r and while Dark Transformation is active, the effectiveness of |cFFFFFFFFWinning Streak!|r is increased by 100% and it no longer has a chance to reset.
+1215729		|cFFFFFFFFWinning Streak!|r causes Frost Strike and Glacial Advance to have a 8% chance to cast Frostscythe per stack at 30% effectiveness. Losing |cFFFFFFFFWinning Streak!|r sends you into a Murderous Frenzy, casting Frostscythe at 100% effectiveness and gaining ${6.0*$mastery}% Mastery for 6 sec. Additionally, Frostscythe deals 40% more damage to the first target struck.
 1215730		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r increasing the damage of your Wildfire Bomb by 3% stacking up to 6 times. 
 Wildfire Bomb has a 15% chance to end your|cFFFFFFFF Winning Streak!|r
 1215731		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r increasing the damage of your Blade Dance and Chaos Strike by 3% stacking up to 10 times. Blade Dance and Chaos Strike have a 15% chance to remove|cFFFFFFFF Winning Streak!|r

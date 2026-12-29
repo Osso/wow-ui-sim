@@ -4704,6 +4704,7 @@
 12472.2	level	low=15 high=15
 12486.0	lasts	d=3
 12486.1	level	low=-50 high=-50
+12846.0	counts	mas=0.48300001
 12975.0	lasts	d=8
 12975.1	level	low=30 high=30
 13750.0	lasts	d=15
@@ -4847,10 +4848,6 @@
 41425.0	lasts	d=30
 41695.1	expected	points=20 curve=PlayerPrimaryStat.-2
 42223.1	level	sp=0.596911013 schools=4 always=1
-42650.0	lasts	d=30
-42650.1	level	low=8 high=8
-42650.5	level	low=15 high=15
-42650.6	level	low=5 high=5
 43265.0	lasts	d=10
 44425.1	level	sp=0.879519999 schools=64 always=1 wider=0.0500000007
 44461.2	level	sp=0.268000007 schools=4 always=1 wider=0.0500000007 A=10.0
@@ -5004,13 +5001,31 @@
 73920.3	level	low=14 high=14 t=2
 73920.4	level	low=6 high=6
 73921.1	level	sp=1.08000004 heal=1 always=1 wider=0.0500000007
+76657.0	counts	mas=1.89999998
+76671.0	counts	mas=1
 76671.1	level	mastery=1
 76671.2	level	mastery=1
+76803.0	counts	mas=1.70000005
+76806.0	counts	mas=1
+76808.0	counts	mas=2.45000005
+76856.0	counts	mas=1.39999998
 76856.1	level	mastery=1.39999998
+76857.0	counts	mas=1.5
+77215.0	counts	mas=2.5
+77219.0	counts	mas=1.45000005
+77220.0	counts	mas=2
+77223.0	counts	mas=2
+77226.0	counts	mas=3
 77443.1	level	low=20 high=20
 77472.1	level	sp=15.0100002 heal=1 always=1 wider=0.0500000007
 77478.1	level	sp=0.632499993 schools=8 always=1 wider=0.0500000007
 77478.2	level	low=5 high=5
+77485.0	counts	mas=0.908437014
+77493.0	counts	mas=2
+77495.0	counts	mas=1.31099999
+77513.0	counts	mas=2
+77514.0	counts	mas=2
+77515.0	counts	mas=1.79999995
 78674.1	level	sp=3.67600012 schools=72 always=1 wider=0.0500000007
 78675.0	lasts	d=8
 79008.1	level	low=-20 high=-20
@@ -5223,6 +5238,7 @@
 115396.1	level	low=1 high=1
 115396.2	level	low=10 high=10
 115396.3	level	low=20 high=20
+115636.0	counts	mas=2.3287499
 115701.0	missing	
 115804.0	lasts	d=10
 115804.1	level	low=-50 high=-50
@@ -5261,6 +5277,8 @@
 117679.0	lasts	d=30
 117828.0	lasts	d=10
 117828.1	level	low=-30 high=-30
+117906.0	counts	mas=0.924000025
+117907.0	counts	mas=31.1849995
 118038.0	lasts	d=8
 118038.1	level	low=100 high=100
 118038.2	level	low=-30 high=-30
@@ -5427,6 +5445,7 @@
 155625.3	level	low=1 high=1
 155722.0	lasts	d=15
 155722.1	level	ap=0.294 defense=2 always=1 ticks=5
+155783.0	counts	mas=0.699999988
 155835.0	lasts	d=8
 156000.1	level	ap=0.150000006 defense=1 always=1 wider=0.0500000007
 156322.0	lasts	d=16
@@ -5481,6 +5500,7 @@
 164815.2	level	sp=0.184 schools=8 always=1 A=8.0 ticks=9
 167105.1	level	ap=3.06262994 defense=2 always=1 wider=0.0500000007 A=10.0
 167105.3	level	low=8 high=8
+168534.0	counts	mas=1.875
 170377.0	lasts	d=6
 170379.1	level	sp=0.424710006 schools=8 always=1 wider=0.0500000007
 170906.0	lasts	d=20
@@ -5501,6 +5521,7 @@
 182496.0	lasts	d=120
 183435.1	level	a=40.0
 183435.3	level	low=30 high=30
+183997.0	counts	mas=1.5
 183997.1	level	mastery=1.5
 184362.0	lasts	d=4
 184362.1	level	low=15 high=15
@@ -5522,6 +5543,7 @@
 185086.1	level	low=-10000 high=-10000
 185099.1	level	ap=1.43799996 defense=2 always=1 wider=0.0500000007
 185123.1	level	
+185164.0	counts	mas=2.25
 185313.0	lasts	d=6
 185313.8	level	low=25 high=25
 185313.9	level	low=10 high=10
@@ -5626,6 +5648,7 @@
 190520.1	level	low=3 high=3
 190529.1	level	low=2 high=2
 190567.1	level	low=-5 high=-5
+190740.0	counts	mas=1.32000005
 190778.1	level	low=40 high=40
 190780.0	lasts	d=10
 190780.1	level	ap=4.19999981 defense=1 always=1 wider=0.150000006
@@ -5738,6 +5761,7 @@
 193213.1	level	low=5 high=5
 193265.1	level	ap=1 defense=3 always=1 wider=0.0500000007
 193332.0	lasts	d=12
+193468.0	counts	mas=0.625
 193470.0	lasts	d=15
 193531.1	level	low=1 high=1
 193531.3	level	low=5 high=5
@@ -6277,6 +6301,7 @@
 203669.1	level	low=5 high=5
 203670.1	level	low=3 high=3
 203673.1	level	low=5 high=5
+203747.0	counts	mas=2.79999995
 203749.1	level	low=5 high=5
 203752.1	level	low=-20 high=-20
 203782.1	level	ap=0.633000016 defense=2 always=1 wider=0.0500000007
@@ -7324,6 +7349,7 @@
 262647.1	level	low=50 high=50
 262647.2	level	low=10 high=10
 262838.1	level	low=50 high=50
+263135.0	counts	mas=0.850000024
 263165.0	lasts	d=3
 263165.1	level	sp=2.37684989 schools=32 always=1 wider=0.0500000007 ticks=4
 263186.1	level	low=10 high=10
@@ -7399,6 +7425,7 @@
 267214.1	level	low=2 high=2
 267216.1	level	low=5 high=5 t=12
 267217.0	lasts	d=15
+267316.0	counts	mas=1.35000002
 267344.1	level	low=20 high=20
 267682.1	scaled	coefficient=0.5 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 267992.0	lasts	d=15
@@ -7481,6 +7508,7 @@
 271263.1	level	low=5 high=5
 271266.1	level	low=5 high=5
 271267.1	level	low=5 high=5
+271534.0	counts	mas=1.35000002
 271625.1	level	ap=0.5 defense=3 always=1 wider=0.0500000007
 271971.1	level	ap=1.03499997 defense=2 always=1 wider=0.0500000007 A=8.0
 272026.2	level	low=3000 high=3000
@@ -8708,6 +8736,7 @@
 343527.5	level	low=10 high=10
 343647.1	level	low=200 high=200
 343648.0	lasts	d=6
+343690.0	counts	mas=0.5
 343721.0	lasts	d=12
 343721.2	level	ap=5.05312014 defense=1 always=1
 343721.3	level	low=30 high=30
@@ -8797,9 +8826,11 @@
 361582.0	lasts	d=6
 362874.1	level	low=10 high=10
 362877.0	counts	u=4
+362980.0	counts	mas=1.5
 363502.0	lasts	d=15
 363502.1	level	sp=2 heal=1 always=1 wider=0.0500000007 ticks=5
 363502.2	level	sp=5 heal=1 always=1
+363510.0	counts	mas=1.79999995
 363916.0	lasts	d=12
 363916.1	level	low=-30 high=-30
 364343.1	level	sp=2.4000001 heal=1 always=1
@@ -10495,6 +10526,7 @@
 392994.1	level	low=10 high=10
 392994.2	level	low=5 high=5
 393009.1	level	low=-10 high=-10
+393014.0	counts	mas=0.75
 393014.3	level	mastery=0.75
 393019.0	lasts	d=8
 393019.1	level	low=2 high=2
@@ -10791,6 +10823,7 @@
 406154.4	level	low=10 high=10
 406157.1	level	low=5 high=5
 406158.1	level	low=3 high=3
+406380.0	counts	mas=0.272000015
 406425.1	level	low=1 high=1
 406468.3	level	low=2 high=2
 406647.1	level	ap=2.15625 defense=2 always=1 wider=0.0500000007
@@ -13295,6 +13328,7 @@
 1238495.1	level	low=6 high=6
 1238680.1	level	low=-6000 high=-6000
 1238739.1	level	low=8 high=8
+1238855.0	counts	mas=1
 1238902.1	level	low=15 high=15
 1239581.1	level	low=10 high=10
 1239669.1	level	low=32 high=32
@@ -13539,6 +13573,7 @@
 1246558.1	level	low=10 high=10
 1246562.1	level	low=100 high=100
 1246562.2	level	low=20 high=20
+1246752.0	counts	mas=1.60000002
 1246769.1	level	low=1 high=1
 1246769.2	level	low=1 high=1
 1246769.4	level	low=4 high=4
@@ -13900,6 +13935,7 @@
 1257950.1	level	low=75 high=75
 1257950.2	level	low=50 high=50
 1258134.0	lasts	d=6
+1258398.0	counts	mas=1.10000002
 1258402.1	level	low=5 high=5
 1258404.1	level	low=2000 high=2000
 1258407.1	level	low=-30000 high=-30000
@@ -14808,7 +14844,6 @@
 1292922.0	lasts	d=8
 1293135.2	level	low=-15000 high=-15000
 1293149.1	level	low=5 high=5
-1294264.1	level	ap=1 defense=2 always=1
 1295944.1	level	low=50 high=50
 1295944.2	level	low=15 high=15
 1295946.1	level	low=15 high=15

@@ -111,7 +111,7 @@
       "190427": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 10317,
+    "effects of raw texts": 10352,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -133,6 +133,7 @@
     "sha256": {
       "AreaTriggerCreateProperties": "a25d89a5d105cc9ecd24176f46d48b684f4574b4017eaffa713abefe66ec2ea1",
       "AreaTriggerCylinder": "81e5655f0e99df871a2374125c0b3527355baaa7b5c1418c7295f27bd15546b7",
+      "ChrSpecialization": "dd72e67226b4ff36ec505b3e56cfa10501e5c0ecf4e32fc8f0986bb9f34532bd",
       "ContentTuning": "cd898b1d9d7bf6cab188c0a42b6895a22e272c9299af8de6dc7bba14c8ef9277",
       "ContentTuningXExpected": "e67a6b24145f64aeacef181756e3211f41ebe11ca2df861402d2eca29f9c3488",
       "Curve": "03f35eb0e24c71e72ea0596ab9e9b406ffa443790acb9e0c995e6948845c0c5f",
@@ -159,7 +160,7 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25883,
+    "spells": 25886,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -171,7 +172,7 @@
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 162,
+      "${expression}": 159,
       "amount without a scaling class": 3,
       "empty": 1982,
       "no spell row": 826,
@@ -188,7 +189,7 @@
       "190427": "empty"
     },
     "build": "12.1.5.70575",
-    "effects of raw texts": 10320,
+    "effects of raw texts": 10355,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -210,6 +211,7 @@
     "sha256": {
       "AreaTriggerCreateProperties": "e17122d7ddbbf3bda3e826d641d717477fa28276b3a504b423fba70a88289894",
       "AreaTriggerCylinder": "b16ef4422c4ce4339e259399b2f3c0e18cb1273addccd669f8bdffd9053e5494",
+      "ChrSpecialization": "4e67c0772fca8cfc857e8a7fc9952538c35018e91f2734284f71089087d60c69",
       "ContentTuning": "fa942dd006a0488b2adc03b5a4fb4834844df25ffb034d8989248480e67b31ba",
       "ContentTuningXExpected": "7ab617c022f2049506eebe9fdcadb86732ed39421c9e545392e6daee7ddccf86",
       "Curve": "9e19f871468fea2ee4907d558be448bd8a99a5f783e857e35df1ffa105e4eea9",
@@ -236,7 +238,7 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 25666,
+    "spells": 25669,
     "spells left out": {
       "$R": 8,
       "$V": 2,
@@ -248,7 +250,7 @@
       "$u": 1,
       "$v": 1,
       "$w": 7,
-      "${expression}": 162,
+      "${expression}": 159,
       "amount without a scaling class": 3,
       "empty": 1982,
       "no spell row": 819,
@@ -277,6 +279,7 @@
     "sha256": {
       "AreaTriggerCreateProperties": "7970eac22eed0867fcb7b8262b4ef1363db06f7e2d5c01400a4c69290b4fdb62",
       "AreaTriggerSphere": "0c6069095a6a0e920a896e7da886965df1501266f439d7ebbda29e9f2468a1bd",
+      "ChrSpecialization": "33ca41a9571ee42963534642f3480ccc5855b92175526e3dfbbb47d84004889b",
       "ContentTuning": "f58de0c02f23e85ebb40f5a2584ed7e179879464a62cca6d6b2bbcea0ee44e14",
       "Curve": "dff5b6632a7d606be7425b7c06a711943cf7551d8c9fb52e8ebdeafd5b75ae19",
       "CurvePoint": "cf3d53ab776153f0b4f6227e06d1cd174945ba821e239fe9099b4a115d0ec418",

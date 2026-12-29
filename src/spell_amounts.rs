@@ -273,6 +273,13 @@ pub(crate) fn proc_cooldown(spell_id: u32) -> Option<f64> {
     Some(f64::from(fields.number("proccooldown")))
 }
 
+/// The factor of `$mas` from a mastery spell. None: the data has no row for the spell.
+pub(crate) fn mastery_factor(mastery_spell: u32) -> Option<f64> {
+    let (_, fields) = AmountKey::Effect(mastery_spell, 0).row()?;
+    fields.text("mas")?;
+    Some(f64::from(fields.number("mas")))
+}
+
 /// The number of `$h`, `$n`, `$u` or `$i` of a spell that a raw text names. None: the data has no number.
 pub(crate) fn count(spell_id: u32, letter: char) -> Option<f64> {
     effect_field(spell_id, 0, letter)

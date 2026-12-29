@@ -396,6 +396,17 @@ class TokenTest(unittest.TestCase):
             text.keep_raw_amounts([(1, "$36s1")])
             self.assertEqual(text.level_amounts.effect_rows[(36, 1)], "level\tmastery=1.5")
 
+    def test_the_factor_of_mas_is_the_first_coefficient_of_the_mastery_spell(self):
+        """Clean room answer 461, 2: 36 has 1.5, 1 has none, and 0 is no spell."""
+        with tempfile.TemporaryDirectory() as cache:
+            (Path(cache) / "retail-ChrSpecialization.csv").write_text("ID,MasterySpellID_0\n5,36\n6,1\n7,0\n")
+            text = effect_text(cache)
+            text.keep_raw_amounts([(1, "$1u")])
+            text.keep_mastery_factors()
+            rows = text.level_amounts.effect_rows
+            self.assertEqual((rows[(36, 0)], rows[(1, 0)]), ("counts\tmas=1.5", "counts\tu=0 mas=1"))
+            self.assertNotIn((0, 0), rows)
+
     def test_a_variable_with_a_function_has_its_value_in_each_branch(self):
         with tempfile.TemporaryDirectory() as cache:
             text = effect_text(cache)

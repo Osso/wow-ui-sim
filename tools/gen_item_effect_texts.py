@@ -83,7 +83,7 @@ WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
 ITEM_TOKEN = re.compile(r"\$(?:[mor]w[bs]|[MOR]W[BS])(?![A-Za-z0-9])")
 # The attack power, the spell power, the attributes, the maximum health, the level or a value of a weapon in `${...}`;
 # the resolver has the value.
-POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|[RO]?AP|[ro]?ap|SP(?:FR|FI|[HNSA])?|sp|AGI|agi|STA|sta|STR|str|INT|int|SPI|spi|MHP|mhp|pctH|pl|PL|{WEAPON})(?![A-Za-z0-9])"
+POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|[RO]?AP|[ro]?ap|SP(?:FR|FI|[HNSA])?|sp|AGI|agi|STA|sta|STR|str|INT|int|SPI|spi|MHP|mhp|pctH|mas|mastery|pl|PL|{WEAPON})(?![A-Za-z0-9])"
 # The simulator has the spirit of the player on these clients only.
 SPIRIT = re.compile(r"\$(?:SPI|spi)(?![A-Za-z0-9])")
 SPIRIT_CLIENTS = {"wowforever"}
@@ -347,6 +347,17 @@ class EffectText(SpellText):
         for (spell, index), codes in self.named_effects(texts).items():
             with contextlib.suppress(LookupError):
                 self.keep_raw_amount(spell, index, codes)
+
+    def keep_mastery_factors(self):
+        """`$mas` (answer 461, 2): the first coefficient that is not 0 of the first mastery spell of each specialization,
+        1 without one. In the row for effect 0 of the mastery spell."""
+        rows = self.level_amounts.effect_rows
+        for spell in {int(row["MasterySpellID_0"]) for row in self.tables.rows("ChrSpecialization")} - {0}:
+            effects = sorted((index, row) for (other, index), row in self.effects.items() if other == spell)
+            coefficients = (single(float(row["EffectBonusCoefficient"] or 0)) for _, row in effects)
+            factor = next(filter(None, coefficients), 1)
+            shown = " ".join([rows.get((spell, 0), "counts\t"), f"mas={factor:.9g}"])
+            rows[(spell, 0)] = shown.replace("\t ", "\t")
 
     def named_effects(self, texts):
         """`{(spell, place of the effect): letters}`"""
@@ -683,6 +694,8 @@ def write_client(client, cache):
     raw = list(raw_texts(tables, generated))
     raw += [(spell, " ".join(TALENT_TOKEN.findall(shown))) for spell, _, shown in texts]
     text.keep_raw_amounts(raw)
+    if client in MODERN_CLIENTS:
+        text.keep_mastery_factors()
     text.level_amounts.write(OUTPUT, [row[2] for row in texts])
     talent_points = write_talent_points(tables, found)
     reasons = collections.Counter(left_out.values())
