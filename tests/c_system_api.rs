@@ -518,7 +518,7 @@ fn test_c_creature_info_get_class_info_evoker() {
 fn an_unknown_class_gives_nil_or_no_values() {
     env()
         .exec(
-            r#"
+            r##"
             local function count(...) return select("#", ...) end
             for _, index in ipairs({ 0, -1, GetNumClasses() + 1, 10000 }) do
                 assert(count(GetClassInfo(index)) == 0, "GetClassInfo " .. index)
@@ -527,7 +527,7 @@ fn an_unknown_class_gives_nil_or_no_values() {
                 assert(count(C_CreatureInfo.GetClassInfo(id)) == 1)
                 assert(C_CreatureInfo.GetClassInfo(id) == nil, "C_CreatureInfo " .. id)
             end
-            "#,
+            "##,
         )
         .unwrap();
 }

@@ -72,7 +72,7 @@ fn frame_identity_userdata_is_opaque_to_dumpobject() {
 fn dumpobject_gives_the_first_result_of_the_dump_metamethod() {
     env()
         .exec(
-            r#"
+            r##"
             local function count(...) return select("#", ...) end
             local received
             local object = setmetatable({}, {
@@ -88,7 +88,7 @@ fn dumpobject_gives_the_first_result_of_the_dump_metamethod() {
             local failing = setmetatable({}, { __dump = function() error("dump failed") end })
             local ok, message = pcall(dumpobject, failing)
             assert(not ok and message:find("dump failed", 1, true))
-            "#,
+            "##,
         )
         .unwrap();
 }
