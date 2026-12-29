@@ -390,9 +390,18 @@ pub struct FontStringXml {
     pub outline: Option<String>,
     #[serde(rename = "@monochrome")]
     pub monochrome: Option<bool>,
+    #[serde(skip)]
+    pub inherited_node_prefix: Option<String>,
 }
 
 impl FontStringXml {
+    pub(crate) fn parent_link(&self) -> ParentLink {
+        ParentLink {
+            key: self.parent_key.clone(),
+            array: self.parent_array.clone(),
+        }
+    }
+
     /// `SetFont` flags that this element names.
     pub fn xml_font_flags(&self) -> Option<String> {
         crate::types_fonts::xml_font_flags(self.outline.as_deref(), self.monochrome)

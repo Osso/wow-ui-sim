@@ -17,17 +17,17 @@ pub use animation_templates::{
 };
 pub use parse::{XmlLoadError, parse_xml, parse_xml_file, parse_xml_file_with_source};
 pub use template::{
-    TemplateEntry, TemplateInfo, TemplatePolicy, clear_templates, collect_font_string_mixins,
+    ResolvedFontString, TemplateEntry, TemplateInfo, TemplatePolicy, clear_templates,
     collect_font_string_mixins_for_names, collect_texture_key_values, collect_texture_mixins,
     get_actor_template, get_anim_group_template, get_font_string_template, get_open_templates,
     get_registered_template_name, get_template, get_template_chain, get_template_info,
     get_template_lifecycle_flags, get_template_scope, get_texture_template,
     get_texture_template_size, has_child_object_template, has_texture_template,
-    list_without_open_templates, register_actor_template, register_anim_group_template,
-    register_font_string_template, register_intrinsic_templates, register_template,
-    register_template_with_local_source, register_texture_template, resolve_anim_group_inheritance,
-    resolve_font_string_points, resolve_frame_parent, resolve_texture_inheritance,
-    xml_template_names,
+    list_without_open_templates, missing_texture_template, register_actor_template,
+    register_anim_group_template, register_font_string_template, register_intrinsic_templates,
+    register_template, register_template_with_local_source, register_texture_template,
+    resolve_anim_group_inheritance, resolve_font_string_inheritance, resolve_frame_parent,
+    resolve_texture_inheritance, xml_template_names,
 };
 pub use types::{FrameChildElement, FrameXml, ScopedModifierXml, TemplateScope, UiXml, XmlElement};
 pub use types_animation::{AnimationElement, AnimationGroupXml, AnimationXml};

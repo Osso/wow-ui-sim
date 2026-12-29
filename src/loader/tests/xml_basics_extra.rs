@@ -1852,6 +1852,72 @@ fn layer_region_sets_the_parent_links_of_all_template_levels() {
     );
 }
 
+const FONT_STRING_CHAIN_XML: &str = r##"
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script>
+        FontChainLoads = {}
+        FontChainBaseMixin = { FromBase = function() end }
+        FontChainMiddleMixin = {}
+        function FontChainMiddleMixin:OnMiddleLoad()
+            table.insert(FontChainLoads, self.baseValue .. self.middleValue)
+        end
+    </Script>
+    <Font name="FontChainFirst" virtual="true" font="Fonts\FRIZQT__.TTF" justifyH="RIGHT">
+        <FontHeight val="17"/>
+    </Font>
+    <Font name="FontChainSecond" virtual="true" font="Fonts\FRIZQT__.TTF" justifyH="LEFT">
+        <FontHeight val="23"/>
+    </Font>
+    <FontString name="FontChainBase" virtual="true" mixin="FontChainBaseMixin" text="base text"
+        hidden="true" alpha="0.5" parentKey="Base" parentArray="Bases">
+        <Size x="70" y="12"/>
+        <KeyValues><KeyValue key="baseValue" value="b"/></KeyValues>
+        <Scripts><OnLoad>table.insert(FontChainLoads, "base")</OnLoad></Scripts>
+    </FontString>
+    <FontString name="FontChainMiddle" virtual="true" mixin="FontChainMiddleMixin"
+        inherits="FontChainFirst, FontChainBase">
+        <Size x="80"/>
+        <KeyValues><KeyValue key="middleValue" value="m"/></KeyValues>
+        <Scripts><OnLoad method="OnMiddleLoad" inherit="prepend"/></Scripts>
+    </FontString>
+    <Frame name="FontChainTemplate" virtual="true">
+        <Layers><Layer level="ARTWORK">
+            <FontString parentKey="Kept" parentArray="Owns" inherits="FontChainMiddle"/>
+            <FontString parentKey="Own" inherits="FontChainMiddle" text="own" hidden="false" alpha="1"/>
+            <FontString parentKey="Fonts" inherits="FontChainFirst, FontChainSecond" text="x"/>
+        </Layer></Layers>
+    </Frame>
+    <Frame name="FontChainHost" parent="UIParent" inherits="FontChainTemplate"/>
+</Ui>
+"##;
+
+/// Clean-room answer 477, Q2: all template nodes of a FontString apply, bases first, and only the
+/// first Font object of a list counts.
+#[test]
+fn font_string_applies_all_template_levels() {
+    let t = load_test_xml("font-string-template-chain", FONT_STRING_CHAIN_XML);
+    t.assert_lua_str(
+        r#"
+        local function describe(host)
+            local kept, own, fonts = host.Kept, host.Own, host.Fonts
+            local loads = table.concat(FontChainLoads, ",")
+            FontChainLoads = {}
+            return table.concat({
+                kept:GetText(), tostring(kept:IsShown()), kept:GetAlpha(), kept:GetWidth(),
+                kept:GetHeight(), kept:GetPoint(1), tostring(kept.FromBase ~= nil),
+                own:GetText(), tostring(own:IsShown()), own:GetAlpha(),
+                tostring(host.Base == own), #host.Bases, #host.Owns,
+                select(2, fonts:GetFont()), fonts:GetPoint(1), loads,
+            }, " ")
+        end
+        local loaded = describe(FontChainHost)
+        local made = describe(CreateFrame("Frame", nil, UIParent, "FontChainTemplate"))
+        return loaded == made and loaded or loaded .. " | " .. made
+        "#,
+        "base text false 0.5 80 12 RIGHT true own true 1 true 2 1 17 RIGHT base,bm,base,bm",
+    );
+}
+
 #[test]
 fn texture_keeps_its_own_gradient_with_a_template() {
     let _t = load_test_xml("texture-template-gradient", TEXTURE_CHAIN_XML);

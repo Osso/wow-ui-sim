@@ -9,7 +9,11 @@ XML regions keep the points of their templates and add their own. The resolver l
 - [ ] A texture node applies its templates first, at every level: file, size, scale, color, gradient, points, mixins, key values, scripts and animation groups. A later value wins; mixins, key values and animation groups of all nodes stay (**VERIFIED** on Retail, Forever and Mists, clean-room 475 Q1 and 477 Q2; alpha **INFERRED**).
 - [ ] Each node sets its own `parentKey` and then its own `parentArray` on the parent, templates first; none removes an earlier one, and a later region takes a key from an earlier region (**VERIFIED** on Retail, Forever and Mists, clean-room 475 Q2 and 477 Q3b).
 - [ ] `snapToPixelGrid` and `texelSnappingBias` of the XML set the values of layer, button state, bar and thumb textures, also from a template. Only the getters use them; drawing does not (simulator limit).
-- [ ] `inherits` of a texture is one name. It is not split at commas: a value with a comma finds no template and gives `Couldn't find inherited node` (**VERIFIED** on Retail, Forever and Mists, clean-room 477 Q2). A font string takes a comma list.
+- [ ] `inherits` of a texture is one name. It is not split at commas: a value with a comma finds no template and gives `Couldn't find inherited node` (**VERIFIED** on Retail, Forever and Mists, clean-room 477 Q2).
+- [ ] `inherits` of a font string is a comma list. Each name is first a Font object, then a template; only the first Font object of a list counts, and a later one gives a warning (**VERIFIED** on Retail, Forever and Mists, clean-room 477 Q2; "of a list" is **INFERRED**, and the text of the warning is **UNKNOWN**).
+- [ ] A font string applies all its template nodes first, at every level: mixins, text, size, points, hidden, alpha, key values, scripts, animation groups, `parentKey` and `parentArray`. The `OnLoad` of a template runs on all clients (**VERIFIED** on Retail, Forever and Mists, clean-room 477 Q2 and Q3; hidden and alpha **INFERRED**; Era, Anniversary and Wrath are an **ASSUMPTION**).
+- [ ] A name that no template has gives `Couldn't find inherited node` at every template level, for layer textures and font strings on Retail and Forever.
+- [ ] A layer FontString without a point has one point on its parent, by its final `justifyH`, also from a template or a Font object (**VERIFIED**, clean-room 227).
 - [ ] A layer Texture or MaskTexture without a point after its XML load has `TOPLEFT` and `BOTTOMRIGHT` on its parent, also with `useAtlasSize`, `<Size>`, hidden or a parentKey (**VERIFIED**, clean-room 227).
 - [ ] `CreateTexture` or `CreateMaskTexture` with a texture template without anchors gives the same two points; without a template it gives none, and `SetAtlas` and `SetSize` add none (**VERIFIED** for Mists; Retail and Forever have one **INFERRED** link, clean-room 229).
 - [ ] After those two points, `SetSize` and `SetPoint("CENTER")` without `ClearAllPoints` give three points, and `GetSize` stays the parent size (edges win: **VERIFIED** for Mists, **INFERRED** for Retail and Forever; the size: **INFERRED**).
@@ -23,7 +27,7 @@ XML regions keep the points of their templates and add their own. The resolver l
 
 ## Implementation inventory
 
-- `crates/sim-xml/src/template.rs`: merges the properties of a texture and collects the points of texture and font string nodes.
+- `crates/sim-xml/src/template.rs`: merges the nodes of a texture and of a font string.
 - `src/loader/xml_texture.rs`: default points of layer textures and masks.
 - `src/loader/button.rs`: atlas size of button slot textures.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs`: default points after a runtime template load.

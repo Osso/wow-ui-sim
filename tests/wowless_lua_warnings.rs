@@ -315,6 +315,29 @@ fn texture_inherits_with_a_comma_is_one_missing_name() {
     );
 }
 
+/// Clean-room answer 477, Q2: the templates of a region load their own templates the same way.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn region_reports_a_template_that_is_missing_at_the_second_level() {
+    let xml = r#"<Ui>
+  <Texture name="DeepMissTexture" virtual="true" inherits="NoSuchTextureBase"/>
+  <FontString name="DeepMissText" virtual="true" inherits="NoSuchTextBase"/>
+  <Frame name="DeepMissOwner">
+    <Layers><Layer>
+      <Texture parentKey="Texture" inherits="DeepMissTexture"/>
+      <FontString parentKey="Text" inherits="GameFontNormal, DeepMissText"/>
+      <FontString parentKey="Plain" inherits="GameFontNormal"/>
+    </Layer></Layers>
+  </Frame>
+</Ui>"#;
+    let warnings = load_source_location_warnings("DeepMissProbe", &[("probe.xml", xml)]);
+    assert_eq!(warnings.len(), 2, "{warnings:?}");
+    for (warning, name) in warnings.iter().zip(["NoSuchTextureBase", "NoSuchTextBase"]) {
+        let expected = format!("Couldn't find inherited node: {name}");
+        assert!(warning.ends_with(&expected), "{warnings:?}");
+    }
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn vector_graphics_xml_missing_template_keeps_loading_frame() {

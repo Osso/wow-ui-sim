@@ -1,7 +1,7 @@
 //! Template registry for virtual frames.
 
 use super::types::{FrameChildElement, FrameXml, TemplateScope};
-use super::types_support::{AnchorsXml, KeyValueXml};
+use super::types_support::{AnchorsXml, AnimationsXml, KeyValueXml, KeyValuesXml, ScriptsXml};
 use rilua::Val;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -603,7 +603,7 @@ pub fn clear_templates() {
 // ---------------------------------------------------------------------------
 
 use super::types_animation::AnimationGroupXml;
-use super::types_elements::{FontStringXml, TextureXml};
+use super::types_elements::{FontStringXml, ParentLink, TextureXml};
 
 fn with_font_string_template_registry<R>(
     f: impl FnOnce(&HashMap<String, FontStringXml>) -> R,
@@ -636,11 +636,7 @@ pub fn get_font_string_template(name: &str) -> Option<FontStringXml> {
     with_font_string_template_registry(|registry| lookup_ascii_template(registry, name).cloned())
 }
 
-/// Collect all mixins for a FontString by resolving its `inherits` chain.
-pub fn collect_font_string_mixins(inherits: Option<&str>, own_mixin: Option<&str>) -> Vec<String> {
-    collect_font_string_mixins_for_names(xml_template_names(inherits), own_mixin)
-}
-
+/// Collect the mixins of the named FontString templates.
 pub fn collect_font_string_mixins_for_names<'a>(
     names: impl IntoIterator<Item = &'a str>,
     own_mixin: Option<&str>,
@@ -719,9 +715,9 @@ pub fn resolve_texture_inheritance(texture: &TextureXml) -> TextureXml {
 /// The points that the nodes of one region give, bases first (clean-room answer 475, Q1).
 /// The fill comes before the anchors; a later anchor replaces the same point.
 #[derive(Debug, Default)]
-pub struct RegionPoints {
-    pub fills_parent: bool,
-    pub anchors: Option<AnchorsXml>,
+struct RegionPoints {
+    fills_parent: bool,
+    anchors: Option<AnchorsXml>,
 }
 
 impl RegionPoints {
@@ -738,26 +734,123 @@ impl RegionPoints {
     }
 }
 
-/// The points of a layer FontString and its templates.
-pub fn resolve_font_string_points(font_string: &FontStringXml) -> RegionPoints {
-    let mut points = RegionPoints::default();
-    add_font_string_points(font_string, &mut points, &mut HashSet::new());
-    points
+/// A FontString with the content of all its templates.
+#[derive(Debug, Clone)]
+pub struct ResolvedFontString {
+    /// The element with the text, sizes, state, points, key values and animations of all nodes.
+    /// The font style stays that of the element: the creator applies the style of the templates.
+    pub element: FontStringXml,
+    pub template_mixins: Vec<String>,
+    /// The links of all nodes, bases first.
+    pub parent_links: Vec<ParentLink>,
+    /// The `<Scripts>` of all nodes, bases first.
+    pub scripts: Vec<ScriptsXml>,
+    /// Inherited names that are neither a Font object nor a template.
+    pub missing_templates: Vec<String>,
+    /// Font objects after the first one of the same list.
+    pub ignored_fonts: Vec<String>,
 }
 
-fn add_font_string_points(
-    node: &FontStringXml,
-    points: &mut RegionPoints,
-    visited: &mut HashSet<String>,
-) {
-    for name in xml_template_names(node.inherits.as_deref()) {
-        if visited.insert(name.to_ascii_lowercase())
-            && let Some(template) = get_font_string_template(name)
-        {
-            add_font_string_points(&template, points, visited);
+/// Resolve FontString inheritance (clean-room answer 477, Q2). `inherits` is a comma list; each
+/// name is first a Font object, then a template. The nodes apply bases first.
+pub fn resolve_font_string_inheritance(
+    font_string: &FontStringXml,
+    is_font: &mut dyn FnMut(&str) -> bool,
+) -> ResolvedFontString {
+    let mut bases = FontStringBases {
+        is_font,
+        visited: HashSet::new(),
+        templates: Vec::new(),
+        missing: Vec::new(),
+        ignored_fonts: Vec::new(),
+    };
+    bases.add_bases_of(font_string);
+    let templates = bases.templates;
+    let mut template_mixins = Vec::new();
+    let mut seen_mixins = HashSet::new();
+    for node in &templates {
+        append_unique_mixins(
+            &mut template_mixins,
+            &mut seen_mixins,
+            node.mixin.as_deref(),
+        );
+    }
+    let nodes = || templates.iter().chain([font_string]);
+    ResolvedFontString {
+        element: merge_font_string_content(font_string, &templates),
+        template_mixins,
+        parent_links: nodes().map(FontStringXml::parent_link).collect(),
+        scripts: nodes().filter_map(|node| node.scripts.clone()).collect(),
+        missing_templates: bases.missing,
+        ignored_fonts: bases.ignored_fonts,
+    }
+}
+
+struct FontStringBases<'a> {
+    is_font: &'a mut dyn FnMut(&str) -> bool,
+    visited: HashSet<String>,
+    templates: Vec<FontStringXml>,
+    missing: Vec<String>,
+    ignored_fonts: Vec<String>,
+}
+
+impl FontStringBases<'_> {
+    fn add_bases_of(&mut self, node: &FontStringXml) {
+        let mut has_font = false;
+        for name in xml_template_names(node.inherits.as_deref()) {
+            if (self.is_font)(name) {
+                if std::mem::replace(&mut has_font, true) {
+                    self.ignored_fonts.push(name.to_string());
+                }
+            } else if self.visited.insert(name.to_ascii_lowercase()) {
+                self.add_template(name);
+            }
         }
     }
-    points.add_node(node.anchors.as_ref(), node.set_all_points);
+
+    fn add_template(&mut self, name: &str) {
+        if let Some(template) = get_font_string_template(name) {
+            self.add_bases_of(&template);
+            self.templates.push(template);
+        } else if !has_child_object_template(name) {
+            self.missing.push(name.to_string());
+        }
+    }
+}
+
+fn merge_font_string_content(own: &FontStringXml, templates: &[FontStringXml]) -> FontStringXml {
+    let mut merged = own.clone();
+    let mut points = RegionPoints::default();
+    let mut key_values = Vec::new();
+    let mut animations = Vec::new();
+    merged.size.clear();
+    for node in templates.iter().chain([own]) {
+        points.add_node(node.anchors.as_ref(), node.set_all_points);
+        merged.size.extend(node.size.last().cloned());
+        key_values.extend(node.key_values.iter().flat_map(|own| own.values.clone()));
+        animations.extend(
+            node.animations
+                .iter()
+                .flat_map(|own| own.animations.clone()),
+        );
+    }
+    for template in templates.iter().rev() {
+        merged.text = merged.text.or_else(|| template.text.clone());
+        merged.hidden = merged.hidden.or(template.hidden);
+        merged.alpha = merged.alpha.or(template.alpha);
+    }
+    merged.set_all_points = points.fills_parent.then_some(true);
+    merged.anchors = points.anchors;
+    merged.key_values = Some(KeyValuesXml { values: key_values });
+    merged.animations = Some(AnimationsXml { animations });
+    merged
+}
+
+/// The inherited name that no template has, at any level of the chain of `texture`.
+pub fn missing_texture_template(texture: &TextureXml) -> Option<String> {
+    let templates = texture_templates(texture);
+    let inherits = templates.first().unwrap_or(texture).inherits.clone()?;
+    (!inherits.is_empty() && !has_child_object_template(&inherits)).then_some(inherits)
 }
 
 /// The nodes that apply before `texture`, in order. `inherits` of a texture is one name; it is not

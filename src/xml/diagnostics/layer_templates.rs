@@ -80,6 +80,7 @@ fn annotate_layers(node: &Node, layers: &mut LayersXml, context: XmlDiagnosticCo
 fn annotate_region(node: &Node, region: &mut LayerElement, context: XmlDiagnosticContext<'_>) {
     let prefix = match region {
         LayerElement::Texture(tex) if tex.inherits.is_some() => &mut tex.inherited_node_prefix,
+        LayerElement::FontString(fs) if fs.inherits.is_some() => &mut fs.inherited_node_prefix,
         LayerElement::VectorGraphics(vg) if vg.inherits.is_some() => &mut vg.inherited_node_prefix,
         _ => return,
     };

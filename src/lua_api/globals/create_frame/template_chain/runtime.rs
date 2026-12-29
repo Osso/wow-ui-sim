@@ -273,12 +273,12 @@ pub(super) fn repair_runtime_template_chain_layer_parent_keys(
 }
 
 fn collect_runtime_direct_layer_parent_key_repairs(
-    state: &LuaState,
+    state: &mut LuaState,
     frame_id: u64,
     name_parent: &str,
     frame: &crate::xml::FrameXml,
 ) -> LuaResult<Vec<(String, u64)>> {
-    let desired = direct_layer_parent_key_children(frame, name_parent);
+    let desired = direct_layer_parent_key_children(state, frame, name_parent);
     if desired.is_empty() {
         return Ok(Vec::new());
     }
@@ -303,6 +303,7 @@ fn collect_runtime_direct_layer_parent_key_repairs(
 }
 
 fn direct_layer_parent_key_children(
+    state: &mut LuaState,
     frame: &crate::xml::FrameXml,
     name_parent: &str,
 ) -> Vec<(String, String)> {
@@ -310,7 +311,7 @@ fn direct_layer_parent_key_children(
     for layers in frame.layers() {
         for layer in &layers.layers {
             for element in &layer.elements {
-                children.extend(direct_layer_parent_key_child(element, name_parent));
+                children.extend(direct_layer_parent_key_child(state, element, name_parent));
             }
         }
     }
@@ -319,41 +320,34 @@ fn direct_layer_parent_key_children(
 
 /// Each parentKey of a layer region, with the name of the region.
 fn direct_layer_parent_key_child(
+    state: &mut LuaState,
     element: &crate::xml::LayerElement,
     name_parent: &str,
 ) -> Vec<(String, String)> {
-    match element {
+    let (name, links, prefix) = match element {
         crate::xml::LayerElement::Texture(texture)
         | crate::xml::LayerElement::Line(texture)
         | crate::xml::LayerElement::MaskTexture(texture) => {
             let resolved = crate::xml::resolve_texture_inheritance(texture);
-            let links = resolved.parent_links.into_iter();
-            let keys: Vec<_> = links.filter_map(|link| link.key).collect();
-            if keys.is_empty() {
-                return Vec::new();
-            }
-            let child_name = crate::loader::helpers::resolve_child_name(
-                resolved.name.as_deref(),
-                name_parent,
-                "__tex_",
-            );
-            let named = keys.into_iter().map(|key| (key, child_name.clone()));
-            named.collect()
+            (&texture.name, resolved.parent_links, "__tex_")
         }
         crate::xml::LayerElement::FontString(font_string) => {
-            let Some(parent_key) = font_string.parent_key.clone() else {
-                return Vec::new();
-            };
-            let child_name = crate::loader::helpers::resolve_child_name(
-                font_string.name.as_deref(),
-                name_parent,
-                "__fs_",
-            );
-            vec![(parent_key, child_name)]
+            let resolved = crate::xml::resolve_font_string_inheritance(font_string, &mut |name| {
+                super::has_named_font_global(state, name)
+            });
+            (&font_string.name, resolved.parent_links, "__fs_")
         }
         // The layer batch publishes VectorGraphics keys; never repair them with a Texture.
-        crate::xml::LayerElement::VectorGraphics(_) => Vec::new(),
+        crate::xml::LayerElement::VectorGraphics(_) => return Vec::new(),
+    };
+    let keys: Vec<_> = links.into_iter().filter_map(|link| link.key).collect();
+    if keys.is_empty() {
+        return Vec::new();
     }
+    let child_name =
+        crate::loader::helpers::resolve_child_name(name.as_deref(), name_parent, prefix);
+    let named = keys.into_iter().map(|key| (key, child_name.clone()));
+    named.collect()
 }
 
 fn sole_direct_texture_child(sim: &crate::lua_api::SimState, frame_id: u64) -> Option<u64> {

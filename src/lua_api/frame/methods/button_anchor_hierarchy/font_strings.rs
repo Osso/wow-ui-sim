@@ -338,8 +338,7 @@ pub(crate) fn create_font_string_for_xml(state: &mut LuaState) -> LuaResult<u32>
     let parent_id = frame_id_from_stack_unrestricted(state, 1)?;
     let inherits = opt_string(state, 4);
     let names = crate::xml::xml_template_names(inherits.as_deref());
-    let id = create_font_string_for_parent(state, parent_id, names.clone())?;
-    apply_font_string_template_mixins(state, id, names)?;
+    let id = create_font_string_for_parent(state, parent_id, names)?;
     push_font_string(state, id)?;
     Ok(1)
 }
@@ -415,11 +414,17 @@ fn apply_font_inherit_names<'a>(
     visited: &mut HashSet<String>,
 ) -> Option<Val> {
     let mut inherited_font_object = None;
+    let mut list_has_font = false;
     for name in names {
         if name.is_empty() || !visited.insert(name.to_string()) {
             continue;
         }
+        // Clean-room 477 (VERIFIED): only the first Font object of a list counts.
+        if list_has_font && has_named_font_global(state, name) {
+            continue;
+        }
         if let Some(font_object) = apply_font_object_by_name(state, fontstring, name) {
+            list_has_font = true;
             inherited_font_object.get_or_insert(font_object);
             continue;
         }

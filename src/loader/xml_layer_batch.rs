@@ -10,7 +10,7 @@ use crate::xml;
 use super::LoadTiming;
 use super::error::LoadError;
 use super::helpers::resolve_region_name;
-use super::xml_fontstring::{build_fontstring_lua, resolve_fontstring_text};
+use super::xml_fontstring::{build_fontstring_lua, resolve_fontstring, resolve_fontstring_text};
 use super::xml_lua_args::XmlLuaArgs;
 use super::xml_texture::{apply_texture_animations_xml, build_texture_lua};
 use super::xml_vector_graphics::{build_vector_graphics_lua, parent_link};
@@ -48,12 +48,9 @@ impl LayerChild {
             animations: resolved.animations,
         }
     }
-    fn fontstring(fs: &xml::FontStringXml) -> Self {
+    fn fontstring(resolved: xml::ResolvedFontString) -> Self {
         Self {
-            parent_links: vec![xml::ParentLink {
-                key: fs.parent_key.clone(),
-                array: fs.parent_array.clone(),
-            }],
+            parent_links: resolved.parent_links,
             animations: None,
         }
     }
@@ -145,11 +142,22 @@ fn warn_missing_texture_template(env: &LoaderEnv<'_>, texture: &xml::TextureXml)
     if !xml::status_cursor_enabled() {
         return;
     }
-    if let Some(name) = texture.inherits.as_deref()
-        && !name.is_empty()
-        && !xml::has_child_object_template(name)
-    {
-        xml::warn_missing_layer_template(env, name, texture.inherited_node_prefix.as_deref());
+    if let Some(name) = xml::missing_texture_template(texture) {
+        xml::warn_missing_layer_template(env, &name, texture.inherited_node_prefix.as_deref());
+    }
+}
+
+fn warn_font_string_templates(env: &LoaderEnv<'_>, resolved: &xml::ResolvedFontString) {
+    if xml::status_cursor_enabled() {
+        let prefix = resolved.element.inherited_node_prefix.as_deref();
+        for name in &resolved.missing_templates {
+            xml::warn_missing_layer_template(env, name, prefix);
+        }
+    }
+    // The client warns here too; its text is not known.
+    for name in &resolved.ignored_fonts {
+        let message = format!("Ignored second Font object: {name}");
+        env.state().borrow_mut().queue_operation_warning(message);
     }
 }
 
@@ -247,9 +255,11 @@ fn append_single_fontstring(
         xml::register_font_string_template(name, fs.clone());
     }
     let name = resolve_region_name(fs.name.as_deref(), context.name_parent, "__fs_");
-    let text = resolve_fontstring_text(context.env, fs.text.as_deref());
+    let resolved = resolve_fontstring(context.env, fs);
+    warn_font_string_templates(context.env, &resolved);
+    let text = resolve_fontstring_text(context.env, resolved.element.text.as_deref());
     let code = build_fontstring_lua(
-        fs,
+        &resolved,
         context.parent_ref,
         context.name_parent,
         level,
@@ -257,7 +267,7 @@ fn append_single_fontstring(
         &text,
         &mut batch.args,
     );
-    batch.add(&code, "fs", LayerChild::fontstring(fs));
+    batch.add(&code, "fs", LayerChild::fontstring(resolved));
 }
 
 fn attach_region(
