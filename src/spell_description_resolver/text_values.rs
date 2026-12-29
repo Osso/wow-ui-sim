@@ -300,7 +300,7 @@ fn space_behind_dropped_token(behind: &str, out: &mut String) -> usize {
 }
 
 /// The length of `${...}`, `$<name>`, `$@name`, or of a name with its factor, its spell and its index: `$/1000;s1`,
-/// `$203018proccooldown`. 0: another form.
+/// `$203018proccooldown`, `$ec1s2` (an amount of the enchant that the spell applies). 0: another form.
 fn token_length(token: &str) -> usize {
     if let Some(body) = token.strip_prefix('{') {
         return body.split_once('}').map_or(0, |(expression, behind)| {
@@ -324,7 +324,14 @@ fn token_length(token: &str) -> usize {
     let Some(kind) = name[..length].chars().next() else {
         return 0;
     };
-    factor + digits + length + parse_effect_index(kind, &name[length..]).1
+    let end = length + parse_effect_index(kind, &name[length..]).1;
+    let is_enchant = &name[..length] == "ec";
+    let amount = name[end..].strip_prefix('s').filter(|_| is_enchant);
+    let amount_length = amount.map_or(0, |index| match parse_number_prefix(index).1 {
+        0 => 0,
+        digits => 1 + digits,
+    });
+    factor + digits + end + amount_length
 }
 
 fn letters(text: &str) -> usize {

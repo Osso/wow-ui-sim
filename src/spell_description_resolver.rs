@@ -1351,6 +1351,7 @@ mod tests {
             ("$203018procrppm times", "times"),
             ("Heals $<none>% and $/1000;s1 sec.", "Heals % and sec."),
             ("$s1 damage", "damage"),
+            ("Speed by $ec1s1 and $ec2s1%.", "Speed by and %."),
             ("Deals  $s1 damage by $s1", "Deals  damage by"),
         ] {
             assert_eq!(resolve_text(&sim, UNKNOWN, text), want, "{text}");
