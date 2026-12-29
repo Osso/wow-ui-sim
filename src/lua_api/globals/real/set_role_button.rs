@@ -1,8 +1,7 @@
 //! VERIFIED: pr46-49-decomp-answers.md R88ap part A §3 (Retail 12.1.5).
 //! UNKNOWN settings packet ingestion and refresh events remain unmodeled.
-//! Forever parity is INFERRED "R88g9 (native evidence pending)". The simulator mapping reads
-//! rule 93 from the ID-keyed game-rule entry plus the
-//! `non_integer_rule_ids` type tags, standing in for the native settings-packet rule store.
+//! Forever parity is INFERRED "R88g9 (native evidence pending)". Only an integer rule 93 with
+//! a nonzero low byte enables the button.
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -14,15 +13,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn can_show(state: &mut LuaState) -> LuaResult<u32> {
-    let sim = borrow_state(state)?;
-    let rules = &sim.game_rules;
-    let value = rules.rules.get(&GameRuleKey::Id(93));
-    #[cfg(feature = "retail-12-1-5")]
-    let is_integer = !rules.non_integer_rule_ids.contains(&93);
-    #[cfg(feature = "client-wowforever")]
-    let is_integer = value.is_some_and(|value| value.integer_value.is_some());
-    let enabled = is_integer && value.is_some_and(|value| value.as_int & 0xff != 0);
-    drop(sim);
+    let style = borrow_state(state)?
+        .game_rules
+        .rules
+        .get(&GameRuleKey::Id(93))
+        .and_then(|rule| rule.integer_value);
+    let enabled = style.is_some_and(|style| style & 0xff != 0);
     state.push(Val::Bool(enabled));
     Ok(1)
 }

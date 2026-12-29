@@ -2,11 +2,13 @@
 
 mod display;
 mod forever_rules;
+mod forever_start;
 mod lobby;
 mod ptr_rules;
 
 pub use display::{GameModeDisplayState, GameModeRow};
-pub use forever_rules::{ENCOUNTER_JOURNAL_DISABLED, FOREVER_GAME_RULES, forever_accepts_rule_id};
+pub use forever_rules::{FOREVER_GAME_RULES, forever_accepts_rule_id};
+use forever_start::FOREVER_START_RULES;
 pub use lobby::LobbyQueue;
 pub use ptr_rules::PTR_GAME_RULES;
 use std::collections::HashMap;
@@ -53,10 +55,6 @@ pub struct GameRulesState {
     pub rule_set_marker: i32,
     /// Sparse rules keyed by Enum ID or a required legacy name. Missing = inactive.
     pub rules: HashMap<GameRuleKey, GameRuleValue>,
-    /// INFERRED (simulator mapping): host type tags for numeric-ID rules; tags override integer storage.
-    /// Native settings packet ingestion remains UNKNOWN (R88ap.3).
-    #[cfg(feature = "retail-12-1-5")]
-    pub non_integer_rule_ids: std::collections::HashSet<i32>,
     /// Supplied PTR capabilities, not inferred native realm/account defaults.
     pub hardcore_active: bool,
     pub self_found_allowed: bool,
@@ -88,8 +86,6 @@ impl Default for GameRulesState {
             display: Default::default(),
             rule_set_marker: 0,
             rules: starting_rules(),
-            #[cfg(feature = "retail-12-1-5")]
-            non_integer_rule_ids: Default::default(),
             hardcore_active: false,
             self_found_allowed: false,
             sd_hd_toggle_enabled: false,
@@ -109,18 +105,15 @@ impl Default for GameRulesState {
 }
 
 /// The rules that the simulated server has sent at the start. The client has no default list
-/// (item 352), so each entry is a scenario value.
-///
-/// Forever: the Encounter Journal is disabled. INFERRED, not proved: the TOC of
-/// `Blizzard_EncounterJournal` does not load on Forever, but the Camelot micro menu lists the
-/// journal button unless this rule is active. `C_GameRules.IsGameRuleActive(42)` on a real
-/// client closes this.
+/// (item 352), so each entry is a value of the server.
 fn starting_rules() -> HashMap<GameRuleKey, GameRuleValue> {
     if !cfg!(feature = "client-wowforever") {
         return HashMap::new();
     }
-    let journal_disabled = GameRuleKey::Id(ENCOUNTER_JOURNAL_DISABLED);
-    HashMap::from([(journal_disabled, GameRuleValue::from_number(1.0))])
+    FOREVER_START_RULES
+        .iter()
+        .map(|&(id, value)| (GameRuleKey::Id(id), value.into()))
+        .collect()
 }
 
 /// A single `C_GameRules` rule value. Stored as all three interpretations
@@ -129,7 +122,8 @@ fn starting_rules() -> HashMap<GameRuleKey, GameRuleValue> {
 /// fields based on the Lua type passed in.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct GameRuleValue {
-    /// Original integer-valued input, without coercing string or boolean rules.
+    /// The value of an integer rule. `None` marks a rule of another type (float, boolean, text),
+    /// which has no number for Lua. This is the only record of the rule type.
     pub integer_value: Option<i64>,
     pub as_float: f64,
     pub as_int: i64,
@@ -265,14 +259,18 @@ mod tests {
     }
 
     #[test]
-    fn only_forever_starts_with_the_journal_disabled() {
-        let mut state = GameRulesState::default();
-        let journal = GameRuleKey::Id(ENCOUNTER_JOURNAL_DISABLED);
-        let is_forever = cfg!(feature = "client-wowforever");
-        assert_eq!(state.rule_is_active(&journal), is_forever);
-        assert_eq!(state.rules.len(), usize::from(is_forever));
-        state.set_rule(journal.clone(), None);
-        assert!(!state.rule_is_active(&journal));
+    fn only_forever_starts_with_rules_and_each_one_is_active_and_accepted() {
+        let state = GameRulesState::default();
+        let expected = if cfg!(feature = "client-wowforever") {
+            41
+        } else {
+            0
+        };
+        assert_eq!(state.rules.len(), expected);
+        for key in state.rules.keys() {
+            assert!(state.rule_is_active(key), "{key:?}");
+            assert!(matches!(key, GameRuleKey::Id(id) if forever_accepts_rule_id(*id)));
+        }
     }
 
     #[test]

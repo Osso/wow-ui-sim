@@ -445,6 +445,7 @@ fn loot_method_style_reads_rule_157_and_ignores_loot_method() {
         local query = C_PartyInfo.GetLootMethodStyle
         assert(Enum.GameRule.LootMethodStyle == 157, 'loot style rule id')
         assert(select('#', query('ignored')) == 1, 'one result with ignored extra arguments')
+        A_Admin.SetGameRule('LootMethodStyle', nil)
         assert(query() == 0, 'missing style rule defaults to Mainline')
         A_Admin.SetGameRule('LootMethodStyle', Enum.LootMethodStyles.Vanilla)
         assert(C_GameRules.GetGameRuleAsFloat(157) == 1, 'rule state accepts numeric ID lookup')
@@ -504,6 +505,7 @@ fn loot_method_style_is_mainline_across_method_changes() {
     let env = loot_env();
     env.exec(
         r#"
+        A_Admin.SetGameRule('LootMethodStyle', nil)
         assert(select('#', C_PartyInfo.GetLootMethodStyle()) == 1)
         assert(Enum.LootMethodStyles.Mainline == 0)
         assert(Enum.LootMethodStyles.Vanilla == 1)

@@ -5,7 +5,7 @@
 ## What it must do
 
 - [ ] Return exactly one numeric value. Ignore extra arguments.
-- [ ] Read `Enum.GameRule.LootMethodStyle` (rule 157), with 0 (`Mainline`) when the rule is absent.
+- [ ] Read `Enum.GameRule.LootMethodStyle` (rule 157), with 0 (`Mainline`) when the rule is absent. Forever starts with 1 (`Vanilla`): VERIFIED on a live client, see [game rule values](game-rule-values.md).
 - [ ] Return the supplied rule value independently of group membership and the selected loot method; `SetLootMethod` does not change it.
 - [ ] When the rule collection changes, callers can re-read the getter on `GAME_RULES_CHANGED`; there is no loot-style-specific event.
 - [ ] Use the same rule lookup on Retail and PTR 12.1.7.

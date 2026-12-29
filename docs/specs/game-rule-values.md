@@ -15,7 +15,9 @@
 ### Start values
 
 - [ ] The client has no default list (item 352): each rule at the start is a value of the simulated server.
-- [ ] Forever starts with `EncounterJournalDisabled` (42) at 1 and with no other rule. This is an assumption, INFERRED and not proved: the TOC of `Blizzard_EncounterJournal` does not load on Forever, but the Camelot micro menu lists the journal button unless this rule is active. `C_GameRules.IsGameRuleActive(42)` on a real client closes it. `A_Admin.SetGameRule` changes the rule; the micro menu reads it only when it makes its buttons.
+- [ ] Forever starts with the 41 active rules of a live realm. VERIFIED on a live client, 1.60.1.71619: the same 41 of 169 rules are active at addon load, at world entry and 5 seconds later, and the integers have the values in `forever_start.rs`. `EncounterJournalDisabled` (42) is one of them.
+- [ ] INFERRED: the type of each rule comes from `RuleType` of `Cfg_GameRules` in build 70783. Each rule that is not an integer reads 0 on the live client, as the type says.
+- [ ] `A_Admin.SetGameRule` changes a rule. The micro menu reads rules 42 and 102 only when it makes its buttons.
 - [ ] The other clients start with no rule.
 
 ### Rule identifier
@@ -34,7 +36,8 @@
 
 ## Implementation inventory
 
-- `crates/sim-game-rules/src/lib.rs`: activity, scaling, stored bits and start values.
+- `crates/sim-game-rules/src/lib.rs`: activity, scaling, stored bits and rule type (`integer_value`).
+- `crates/sim-game-rules/src/forever_start.rs`: start values of Forever.
 - `crates/sim-game-rules/src/forever_rules.rs`: names and ids of Forever, the one source for the enum and the accepted ids.
 - `crates/sim-game-rules/src/ptr_rules.rs`: names and ids of PTR.
 - `src/c_api/c_game_rules/native_enum.rs`: publishes the enum of Forever and PTR.
@@ -44,8 +47,8 @@
 ## Tests asserting this spec
 
 - `tests/game_rules.rs`: `game_rule_activity_needs_a_nonzero_value`, `game_rule_float_reads_only_integers_and_scales_them`, `retail_game_rule_queries_convert_or_reject_the_rule_id`, `forever_game_rule_enum_has_the_native_names_and_values`, `ptr_game_rule_enum_has_the_native_names_and_values`, `ptr_game_rule_queries_raise_for_rejected_rule_ids`, `ptr_game_rule_queries_accept_ids_without_an_entry_and_numeric_strings`, `forever_game_rule_queries_follow_the_accepted_rule_ids`, `forever_game_rule_float_uses_the_native_eight_place_factor`
-- `tests/game_rules.rs`: `forever_starts_with_the_encounter_journal_disabled_until_the_rule_is_removed`
-- `tests/micro_menu.rs`: `forever_micro_menu_starts_without_the_encounter_journal_button`, `forever_micro_buttons_open_their_panels_without_lua_errors`
+- `tests/game_rules.rs`: `forever_starts_with_the_rules_of_a_live_realm` (all 169 rules against `tests/fixtures/forever_live_rules.txt`), `a_forever_start_rule_can_be_removed_and_set_again`
+- `tests/micro_menu.rs`: `forever_micro_menu_starts_without_the_journal_and_housing_buttons`, `forever_micro_buttons_open_their_panels_without_lua_errors`
 - `crates/sim-game-rules/src/lib.rs`, `forever_rules.rs`, `ptr_rules.rs`: unit tests
 
 ## Known gaps
@@ -53,6 +56,8 @@
 - [ ] A game-data record can make `GetGameRuleAsFloat` return 0 (VERIFIED; INFERRED: by the rule type). The records are not modeled.
 - [ ] UNKNOWN: the Retail factor for eight places, and the rounding order of the scale factors.
 - [ ] UNKNOWN: whether the rules from the server include defaults.
+- [ ] UNKNOWN: the number of the float rule `MinimumXPDecayCoefficient` (200); the model stores a stand-in that Lua cannot read.
+- [ ] Rule 5, `EtaRealmLaunchTime`, came through a 32-bit float: the real integer can be up to 64 off.
 
 ## Out of scope
 

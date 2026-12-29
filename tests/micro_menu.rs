@@ -1223,29 +1223,30 @@ fn load_micro_menu_fixture_addons(env: &WowLuaEnv) {
     install_encounter_journal_bootstrap(env, &ui);
 }
 
-/// The micro buttons of Camelot without the Encounter Journal button, in menu order
+/// The micro buttons of Camelot without the Encounter Journal and Housing buttons, in menu order
 /// (Blizzard_MicroMenu/Camelot/MicroMenuContainerOverrides.lua:2-18).
 #[cfg(feature = "client-wowforever")]
 const FOREVER_MICRO_BUTTONS: &str = r#"
     FOREVER_MICRO_BUTTONS = {
         "CharacterMicroButton", "ProfessionMicroButton", "SpellbookMicroButton",
         "TalentMicroButton", "LegacyMicroButton", "QuestLogMicroButton",
-        "HousingMicroButton", "GuildMicroButton", "LFDMicroButton",
-        "CollectionsMicroButton", "HelpMicroButton", "StoreMicroButton",
-        "MainMenuMicroButton",
+        "GuildMicroButton", "LFDMicroButton", "CollectionsMicroButton",
+        "HelpMicroButton", "StoreMicroButton", "MainMenuMicroButton",
     }
 "#;
 
-/// The start value of rule 42 is an assumption: docs/specs/game-rule-values.md.
+/// Rules 42 and 102 of a live realm: docs/specs/game-rule-values.md.
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_micro_menu_starts_without_the_encounter_journal_button() {
+fn forever_micro_menu_starts_without_the_journal_and_housing_buttons() {
     with_grouped_micro_menu(|env| {
         env.exec(FOREVER_MICRO_BUTTONS).unwrap();
         env.exec(
             r#"
-            assert(EJMicroButton:GetParent() ~= MicroMenu, "journal button in the menu")
-            assert(EJMicroButton:GetNumPoints() == 0, "journal button has a place")
+            for _, button in ipairs({ EJMicroButton, HousingMicroButton }) do
+                assert(button:GetParent() ~= MicroMenu, button:GetName() .. " in the menu")
+                assert(button:GetNumPoints() == 0, button:GetName() .. " has a place")
+            end
             assert(MicroMenu.numButtons == #FOREVER_MICRO_BUTTONS, MicroMenu.numButtons)
             for index, name in ipairs(FOREVER_MICRO_BUTTONS) do
                 local button = _G[name]

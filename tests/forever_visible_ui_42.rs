@@ -49,6 +49,10 @@ const MERCHANT: &str = r#"
     A_Admin.OpenMerchant(false)
     SetMerchantFilter(LE_LOOT_FILTER_ALL)
     MerchantFrame_Update()
+    assert(MerchantFrame:IsVisible() and not MerchantFrame.FilterDropdown:IsShown(), 'rule 101')
+    A_Admin.SetGameRule('MerchantFilterDisabled', nil)
+    MerchantFrame_Update()
+    assert(MerchantFrame.FilterDropdown:IsVisible())
     local button = MerchantItem1ItemButton
     local function checkHover(index)
         local expected = localNames[index]
