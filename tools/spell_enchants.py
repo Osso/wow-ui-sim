@@ -1,27 +1,29 @@
-"""The enchant of a raw spell text (`$ec`, clean-room answer 461, 1)."""
+"""The enchant of a raw spell text (`$ec`, clean-room answers 461, 1 and 482)."""
 
 import math
 import re
 
 from spell_durations import single
 
+# With this bit in SpellItemEnchantment.Flags the level can be below 25.
+LOW_LEVEL = 0x20
 ENCHANT = re.compile(r"\$(\d*)ec(\d?)(?:s(\d{0,2}))?", re.I)
 
 
-def first_quality(tables):
-    """Rank is a CraftingQuality ID. IDs 1 and 13 both give tier 1."""
-    tiers = tables.by_id("CraftingQuality")
-    return {
-        int(row["CraftingDataID"]): int(row["SpellItemEnchantmentID"])
-        for row in tables.rows("CraftingDataEnchantQuality")
-        if tiers[int(row["Rank"])]["QualityTier"] == "1"
-    }
+def default_enchants(tables):
+    """The enchant of each recipe for a text without a quality: the row with Rank 1, else the
+    first row. Rank is a plain number, 13 and 14 for a recipe with two ranks."""
+    found = {}
+    rows = tables.rows("CraftingDataEnchantQuality")
+    for row in sorted(rows, key=lambda row: (row["Rank"] != "1", int(row["ID"]))):
+        found.setdefault(int(row["CraftingDataID"]), int(row["SpellItemEnchantmentID"]))
+    return found
 
 
 def enchant_rows(text, spells):
     """The first effect with a row, in effect index order."""
     enchants = text.tables.by_id("SpellItemEnchantment")
-    quality = first_quality(text.tables) if text.tables.client != "wowforever" else {}
+    quality = default_enchants(text.tables) if text.tables.client != "wowforever" else {}
     kinds = {53, 54, 92, 156, 301}
     if text.tables.client == "wowforever":
         kinds.add(360)
@@ -43,7 +45,8 @@ def amounts(levels, row):
     scaling = int(row["ScalingClass"])
     if not scaling:
         return [int(row[f"EffectPointsMin_{i}"]) for i in range(3)]
-    level = min(123, max(25, int(row["MaxLevel"])))
+    lowest = 1 if int(row["Flags"]) & LOW_LEVEL else 25
+    level = min(123, max(lowest, int(row["MaxLevel"])))
     curve = levels.scale_curve(scaling, False)
     scale = single(float(levels.curves[curve][level]))
     points = [single(float(row[f"EffectScalingPoints_{i}"])) for i in range(3)]
