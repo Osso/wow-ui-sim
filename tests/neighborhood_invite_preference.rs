@@ -45,7 +45,6 @@ fn neighborhood_preference_isolation_independence_and_bootstrap() {
     "#,
         )
         .unwrap();
-    first.loader_env().restore_post_cleanup_globals().unwrap();
     first
         .exec("assert(GetAutoDeclineNeighborhoodInvites() == true)")
         .unwrap();

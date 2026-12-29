@@ -98,7 +98,6 @@ fn register_provider_experience_enums(state: &mut LuaState, enums: Val) {
 }
 
 pub(crate) fn register_player_swing_type(state: &mut LuaState) {
-    // Shared enum bootstrap also restores this publication after cleanup.
     let enums = super::helpers::ensure_enum_table(state);
     // Forever SwingTimerDocumentation.lua publishes the event payload enum.
     publish(

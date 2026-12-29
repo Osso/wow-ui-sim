@@ -32,10 +32,11 @@ fn assert_icon_width(text: &str, (before, after): (&str, &str), icon: f64) {
     );
 }
 
-// VERIFIED R88e.6: accepted width contributes. The exact 20-unit size is INFERRED.
+// VERIFIED R88e.6: accepted width contributes. Answer 417: 20 * 12 / 11.2 units in
+// the default 4:3 window.
 #[test]
 fn atlas_icon_adds_its_width() {
-    assert_icon_width("3 |A:hud-backpack:14:20|a2", ("3 ", "2"), 20.0);
+    assert_icon_width("3 |A:hud-backpack:14:20|a2", ("3 ", "2"), 21.4286);
 }
 
 // VERIFIED (answer 291 E): only drawing rounds the pen after an icon.
@@ -57,7 +58,8 @@ fn a_measured_icon_keeps_its_fractional_width() {
             "#,
         )
         .unwrap();
-    let expected = prefix + 10.5 * 1.3 + suffix;
+    // 10.5 * 13.7 / 11.2 * 1.3: the text scale enters once.
+    let expected = prefix + 16.6970 + suffix;
     assert!(
         (total - expected).abs() < 0.01,
         "prefix {prefix}, suffix {suffix}, total {total}, expected {expected}"
@@ -101,7 +103,7 @@ fn atlas_zero_width_uses_inferred_line_metric() {
     assert_icon_width("a|A:hud-backpack:24:0|ab", ("a", "b"), line);
 }
 
-// VERIFIED R88e.6: a taller accepted icon raises line height; exact size 32 is INFERRED.
+// VERIFIED R88e.6: a taller accepted icon raises line height, here to 32 * 12 / 11.2.
 #[test]
 fn a_tall_icon_raises_the_line() {
     let env = WowLuaEnv::new().unwrap();
@@ -118,16 +120,16 @@ fn a_tall_icon_raises_the_line() {
         )
         .unwrap();
     assert!(
-        text < 32.0 && (tall - 32.0).abs() < 0.01,
+        text < 32.0 && (tall - 34.2857).abs() < 0.01,
         "text {text}, tall {tall}"
     );
 }
 
-// VERIFIED R88e.6: accepted width contributes. The exact 110-unit size is INFERRED.
+// VERIFIED R88e.6: accepted width contributes. 110 * 12 / 11.2 units.
 #[test]
 fn texture_icon_width_overrides_its_height() {
     let text = "x|TInterface\\Buttons\\WHITE8X8:1:110:0:0:8:8:0:8:0:8:110:110:110|t";
-    assert_icon_width(text, ("x", ""), 110.0);
+    assert_icon_width(text, ("x", ""), 117.8571);
 }
 
 // INFERRED: the simulator's text-scale mapping retains the contributor's Forever measurements.
@@ -150,7 +152,7 @@ fn text_scale_scales_the_icons_with_the_glyphs() {
         )
         .unwrap();
     assert!(
-        (with_icon - before - after - 20.0).abs() < 0.01,
+        (with_icon - before - after - 21.4286).abs() < 0.01,
         "before {before}, after {after}, with icon {with_icon}"
     );
 }
@@ -277,4 +279,49 @@ fn a_wide_icon_wraps_measured_text_like_drawn_text() {
         height >= 2.0 * line - 0.01,
         "line {line}, two lines {height}"
     );
+}
+
+/// The width of an icon with the written size `size` at `font` in a window of
+/// `screen`, and the width after the window becomes `resized`.
+fn icon_widths(size: u32, font: u32, screen: (f32, f32), resized: (f32, f32)) -> (f64, f64) {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(screen.0, screen.1);
+    let first = env
+        .eval(&format!(
+            r#"
+            Icon = UIParent:CreateFontString(nil, "ARTWORK")
+            Icon:SetFont("Fonts\\FRIZQT__.TTF", {font}, "")
+            Icon:SetPoint("CENTER")
+            Icon:SetText("|A:hud-backpack:{size}:{size}|a")
+            return Icon:GetStringWidth()
+            "#
+        ))
+        .unwrap();
+    env.set_screen_size(resized.0, resized.1);
+    (first, env.eval("return Icon:GetStringWidth()").unwrap())
+}
+
+const STANDARD: (f32, f32) = (1024.0, 768.0);
+const WIDE: (f32, f32) = (1920.0, 1080.0);
+
+// Answer 417: n * f / (14 * k), k = a / sqrt(1 + a * a) with a = width / height.
+// The pixel formula is VERIFIED, UI units and the window as `a` are INFERRED.
+#[test]
+fn an_icon_follows_the_font_height_and_the_window_shape() {
+    for (font, standard, wide) in [(10, 14.2857, 13.1128), (12, 17.1429, 15.7354)] {
+        let (first, resized) = icon_widths(16, font, STANDARD, WIDE);
+        assert!((first - standard).abs() < 0.01, "font {font}: {first}");
+        assert!((resized - wide).abs() < 0.01, "font {font}: {resized}");
+    }
+}
+
+// The widths a contributor measured on Forever fit k = 0.861. The window of that
+// measurement is not known; its shape here follows from k.
+#[test]
+fn the_measured_forever_widths_come_from_one_window_shape() {
+    for (size, expected) in [(12, 11.95), (32, 31.86), (110, 109.53)] {
+        let window = (1691.5, 1000.0);
+        let (width, _) = icon_widths(size, 12, window, window);
+        assert!((width - expected).abs() < 0.02, "{size}: {width}");
+    }
 }

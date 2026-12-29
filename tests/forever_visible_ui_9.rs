@@ -308,7 +308,7 @@ const WHO_SEARCH: &str = r#"
         frame.WhoSearch:Click(); tick()
         local count = name and 1 or 0
         local totals = frame.WhoFrameTotals:GetText() or ''
-        assert(totals:find(format(WHO_FRAME_TOTAL_TEMPLATE,count),1,true), 'wrong visible result total for '..query..': '..totals)
+        assert(totals:find(count..(count == 1 and ' Person Found' or ' People Found'),1,true), 'wrong visible result total for '..query..': '..totals)
         local row = frame.ScrollBox:FindFrameByPredicate(function(_, data)
             return data.info and data.info.fullName == name
         end)
@@ -515,7 +515,7 @@ const WHO_FILTERS: &str = r#"
     edit:SetText('')
     local function submit(count, name)
         edit:GetScript('OnEnterPressed')(edit); tick()
-        assert(f.WhoFrameTotals:GetText():find(format(WHO_FRAME_TOTAL_TEMPLATE,count),1,true),
+        assert(f.WhoFrameTotals:GetText():find(count..(count == 1 and ' Person Found' or ' People Found'),1,true),
             "expected "..count.." rows, got "..f.WhoFrameTotals:GetText())
         if name then
             local row = f.ScrollBox:FindFrameByPredicate(function(_, data)

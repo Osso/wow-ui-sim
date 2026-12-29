@@ -10,7 +10,7 @@ use crate::lua_api::tooltip::{
     TOOLTIP_TEXTURE_REGION_RIGHT, attachment_overflow, attachment_width_groups,
 };
 use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height, shadow_room};
-use crate::render::inline_markup::has_inline_icons;
+use crate::render::inline_markup::{WindowShape, has_inline_icons};
 use crate::render::single_line::fitted_extent;
 use crate::widget::TextOutline;
 
@@ -47,14 +47,15 @@ pub fn tooltip_line_rule(state: &SimState, id: u64) -> LineRule {
 }
 
 /// The face of a tooltip line without a FontString of its own.
-pub fn tooltip_face(size: f32, rule: LineRule) -> TextFace<'static> {
-    shadowed_tooltip_face(size, rule, (0.0, 0.0))
+pub fn tooltip_face(size: f32, rule: LineRule, window: WindowShape) -> TextFace<'static> {
+    shadowed_tooltip_face(size, rule, window, (0.0, 0.0))
 }
 
 /// [`tooltip_face`] with the room of a shadow at `shadow_offset`.
 pub fn shadowed_tooltip_face(
     size: f32,
     rule: LineRule,
+    window: WindowShape,
     shadow_offset: (f32, f32),
 ) -> TextFace<'static> {
     TextFace {
@@ -63,6 +64,7 @@ pub fn shadowed_tooltip_face(
         outline: TextOutline::None,
         shadow_room: shadow_room(shadow_offset),
         rule,
+        window,
     }
 }
 
@@ -353,6 +355,7 @@ struct NativeLineFont {
     scale: f32,
     spacing: f32,
     rule: LineRule,
+    window: WindowShape,
 }
 
 impl NativeLineFont {
@@ -363,6 +366,7 @@ impl NativeLineFont {
             outline: self.outline,
             shadow_room: self.shadow_room,
             rule: self.rule,
+            window: self.window,
         }
     }
 }
@@ -374,6 +378,7 @@ fn native_line_font(
     right: bool,
 ) -> NativeLineFont {
     let ppu = state.px_per_unit();
+    let window = state.window_shape();
     let ids = if right {
         &td.right_line_ids
     } else {
@@ -389,6 +394,7 @@ fn native_line_font(
             scale: (frame.text_scale as f32).max(f32::MIN_POSITIVE),
             spacing: frame.spacing_before_text_scale(),
             rule: frame.measured_line_rule(ppu),
+            window,
         })
         .unwrap_or_else(|| NativeLineFont {
             path: None,
@@ -398,6 +404,7 @@ fn native_line_font(
             scale: 1.0,
             spacing: 0.0,
             rule: LineRule::Pixel { px_per_unit: ppu },
+            window,
         })
 }
 

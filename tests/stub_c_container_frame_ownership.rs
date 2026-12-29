@@ -39,9 +39,6 @@ fn original_container_xml_parent_array_drives_repeated_bag_enumeration() {
             load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
                 .unwrap_or_else(|e| panic!("startup {}: {e}", addon.name));
         }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
     env.sync_string_metatable_to_global_string();
     eprintln!(

@@ -159,7 +159,7 @@ fourteen R88ad.7, .8, .9 (`GetLoginScreenBackground`) and .10 globals or for
 
 - For the fourteen globals the removal is behaviour-neutral: the shared bootstrap
   runs before `register_globals`, whose Retail `glue_state::register` replaced each
-  default, and `restore_post_cleanup_globals` only fills nil globals.
+  default.
 - `IsTestBuild` is a real behaviour change on Retail (INFERRED, commit
   `b31847b13`, no assertion): it changed from true to false. The original
   `GameRulesUtil.ShouldShowAddOns` (`GameRulesUtil.lua:63`) and

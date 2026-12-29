@@ -642,3 +642,16 @@ fn debugstack_default_count_uses_native_twelve_frame_top() {
     assert_eq!(top.lines().count(), 12, "top frames:\n{top}");
     assert_eq!(bottom.lines().count(), 10, "bottom frames:\n{bottom}");
 }
+
+#[test]
+fn debugstack_writes_one_colon_after_a_c_function() {
+    let env = WowLuaEnv::new().unwrap();
+    let stack: String = env
+        .eval("local _, stack = pcall(function() local s = debugstack(2, 1, 0) return s end) return stack")
+        .unwrap();
+    assert_eq!(
+        stack.lines().next(),
+        Some("[C]: in function 'pcall'"),
+        "{stack}"
+    );
+}

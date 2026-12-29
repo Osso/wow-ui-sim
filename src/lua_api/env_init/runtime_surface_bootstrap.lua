@@ -586,8 +586,12 @@ if not modeledStoreVas then
 C_StoreSecure.RequestRealmGuildMasterInfo = function(virtualRealmAddress)
   A_Admin.FireEvent("STORE_GUILD_MASTER_INFO_RECEIVED", virtualRealmAddress)
 end
+-- Wrath, Era and Anniversary: no native evidence. Forever has the request model
+-- (c_store_secure_vas/shop_queries.rs); Mists does not have the function (answer 434).
+if vanilla or not classicCombat then
 C_StoreSecure.RequestCharacterGuildFollowInfo = function(guid, _virtualRealmAddress)
   A_Admin.FireEvent("STORE_GUILD_FOLLOW_INFO_RECEIVED", guid, { transferredRealm = "Kalimdor" })
+end
 end
 end
 if not modeledStoreVas then
@@ -1173,11 +1177,6 @@ end
 if rawget(C_StoreSecure, "RequestRealmGuildMasterInfo") == nil then
   function C_StoreSecure.RequestRealmGuildMasterInfo(realmAddress)
     A_Admin.FireEvent("STORE_GUILD_MASTER_INFO_RECEIVED", realmAddress)
-  end
-end
-if rawget(C_StoreSecure, "RequestCharacterGuildFollowInfo") == nil then
-  function C_StoreSecure.RequestCharacterGuildFollowInfo(guid, realmAddress)
-    A_Admin.FireEvent("STORE_GUILD_FOLLOW_INFO_RECEIVED", guid, { transferredRealm = __wow_store_realm_name(realmAddress) })
   end
 end
 if rawget(C_StoreSecure, "AckFailure") == nil then

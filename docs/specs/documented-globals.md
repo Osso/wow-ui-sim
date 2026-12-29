@@ -5,19 +5,16 @@
 ## What it must do
 
 - [ ] Each documented enum has exactly the documented members, values and `Meta`, in the ordinary and the secure environment. `MaxValue` keeps the unsigned value of the documentation.
-- [ ] A member that client Lua adds to a documented enum (`CooldownViewerCategory.HiddenActive`) stays when the environment cleanup restore publishes the tables again.
-- [ ] No simulator code leaves another member or value in a documented enum: not at the end of the start-up, and not after the cleanup restore.
-- [ ] An enum without documentation stays as the shared tables give it.
+- [ ] A member that client Lua adds to a documented enum (`CooldownViewerCategory.HiddenActive`) is there after the login.
+- [ ] No simulator code leaves another member or value in a documented enum at the end of the start-up.
+- [ ] An enum without documentation stays as the shared tables give it. Seven of them (`CAPTURED_ENUMS` in the generator) follow the wowless capture of the client.
+- [ ] The `Meta` values of the 64-bit flag enums `AccountStateLoadedFlags` and `CreateAllAccountData` are hexadecimal text of 16 digits, as their members.
 - [ ] A documented constant that no other source gives is published. A constant that is already there stays: the documentation writes some signed values unsigned.
-- [ ] The generator leaves out a constant without a proven value and prints its name. The documentation writes 0 for values that it cannot express, so a documented 0 counts only when the wowless capture also has 0.
-
-## Known gaps
-
-The value of 4 `HousingConsts` name lengths, 7 weapon subclass masks and 3 `InventoryConstants` bank values is not in the documentation.
+- [ ] A constant that the documentation cannot express comes from the wowless capture. The documentation writes 0 for some of them, so a documented 0 also takes the captured value. The generator leaves out a constant that neither source has and prints its name.
 
 ## Update
 
-Run `python3 tools/gen_documented_globals.py --cache <blizzard-ui cache> --wowless <wowless checkout>` after a change of a Blizzard UI cache.
+Run `python3 tools/gen_documented_globals.py --cache <blizzard-ui cache> --wowless <wowless checkout>` after a change of a Blizzard UI cache. The capture must be of the same patch as the cache. When the checkout has a later Retail patch, give the matching capture with `--retail-capture <folder>` (`build.yaml`, `globals.yaml`, `enums.yaml`).
 
 ## Implementation inventory
 
@@ -27,6 +24,7 @@ Run `python3 tools/gen_documented_globals.py --cache <blizzard-ui cache> --wowle
 ## Tests asserting this spec
 
 - `tests/documented_globals.rs`
-- `src/lua_api/env_init/enums/documented.rs`: every documented enum against the start-up and the restore
+- `src/lua_api/env_init/enums/documented.rs`: every documented enum against the start-up
+- `tests/secure_capsule.rs`: the state after the login
 
 See [Classic enums](classic-enums.md) for Mists, Era and Anniversary.

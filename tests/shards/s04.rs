@@ -986,6 +986,9 @@ mod spellbook_r88m4_find;
 #[path = "../spellbook_r88m4_items.rs"]
 mod spellbook_r88m4_items;
 
+#[path = "../store_shop_queries.rs"]
+mod store_shop_queries;
+
 #[path = "../store_tree.rs"]
 mod store_tree;
 
@@ -997,6 +1000,9 @@ mod stub_j_character_title;
 
 #[path = "../template_existence.rs"]
 mod template_existence;
+
+#[path = "../template_on_load_errors.rs"]
+mod template_on_load_errors;
 
 #[path = "../test_addon_disable_blocks_load.rs"]
 mod test_addon_disable_blocks_load;

@@ -1455,6 +1455,8 @@ const PRIVATE_AURA_ANCHOR_INITIAL_ASSERTIONS: &str = r#"
     local first = select(1, PrivateAuraAnchorParent1:GetChildren())
     local second = select(1, PrivateAuraAnchorParent2:GetChildren())
     assert(first and second, 'reserved private aura frames must be parented to their anchors')
+    assert(first:IsForbidden() and second:IsForbidden(), 'PrivateAuraTemplate is in a forbidden scope')
+    assert(not PrivateAuraAnchorParent1:IsForbidden(), 'the state does not come from the parent')
     local _, firstCooldown = first.Cooldown:GetCooldownTimes()
     local _, secondCooldown = second.Cooldown:GetCooldownTimes()
     local _, firstIconRelative = first.Icon:GetPoint()

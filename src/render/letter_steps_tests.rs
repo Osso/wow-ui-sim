@@ -23,6 +23,7 @@ fn face(size: f32, rule: LineRule, outline: TextOutline) -> TextFace<'static> {
         outline,
         shadow_room: 0,
         rule,
+        window: WindowShape::STANDARD,
     }
 }
 

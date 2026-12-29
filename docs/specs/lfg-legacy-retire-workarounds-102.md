@@ -180,7 +180,7 @@ Verified code head: `e2cb2cb3c26b709d79e9286e7ccf8f7e9b54d91d`.
 - Classic checks: `rw102b-check-{wrath,mists,era,anniversary}-e2cb` with
   `cargo check -j 1 --lib --tests` and matching features, each `Warnings=0`.
 - Library regression test:
-  `loader::tests::wow_api_globals::startup_globals::test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path`
+  `loader::tests::wow_api_globals::startup_globals::test_old_stack_power_and_lfg_globals_exist_on_rilua_path`
   passed on Retail (`rw102b-lib-retail-e2cb`) and Wrath
   (`rw102b-lib-wrath-e2cb`), `1 passed; 0 failed`.
 - Producer-specific RED selectors were compiled from the same head plus

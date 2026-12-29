@@ -955,6 +955,9 @@ mod server_snapshot_import;
 #[path = "../settings_bootstrap_boundaries.rs"]
 mod settings_bootstrap_boundaries;
 
+#[path = "../special_event_brawl.rs"]
+mod special_event_brawl;
+
 #[path = "../special_event_brawl_api.rs"]
 mod special_event_brawl_api;
 

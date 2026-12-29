@@ -58,7 +58,6 @@ Impact:
 ### Attribute / secure handling still incomplete
 
 [`src/lua_api/frame/methods/text_attribute_event/attributes.rs`](../../../src/lua_api/frame/methods/text_attribute_event/attributes.rs) still carries core TODOs:
-- `ExecuteAttribute` does not implement full callback/snippet semantics,
 - frame refs are not preserved in the Lua-side attribute table,
 - combat-lockdown checks are still missing for protected operations.
 

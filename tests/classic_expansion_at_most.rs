@@ -68,7 +68,6 @@ fn classic_expansion_at_most_retains_existing_bootstrap_and_rejects_bad_argument
     "#,
     )
     .unwrap();
-    env.loader_env().restore_post_cleanup_globals().unwrap();
     env.exec(
         "assert(GetClassicExpansionLevel() == 0 and ClassicExpansionAtLeast(0) and ClassicExpansionAtMost(10))",
     )

@@ -107,7 +107,7 @@ macro_rules! frame_defaults {
                 justify_v: TextJustify::Center,
                 indented_word_wrap: false,
                 explicit_font_properties: Default::default(),
-                attributes: HashMap::new(),
+                attributes: Default::default(),
                 backdrop: Backdrop::default(),
                 children_keys: HashMap::new(),
                 parent_key: None,
@@ -329,6 +329,7 @@ macro_rules! frame_defaults {
 
                 default_parent: false,
                 forbidden: false,
+                forbids_child_frames: false,
                 full_lockdown: false,
                 access_allowed: true,
                 forbidden_aspects: 0,

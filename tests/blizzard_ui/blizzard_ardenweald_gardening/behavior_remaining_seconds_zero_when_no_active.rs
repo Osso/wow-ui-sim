@@ -36,8 +36,8 @@ fn open_ready_tooltip_with_large_remaining_seconds(env: &WowLuaEnv) -> NoActiveD
         GameTooltip:ClearLines()
         button:GetScript("OnEnter")(button)
 
-        local expectedReady = GARDENWEALD_STATUS_READY_COUNT:format(1)
-        local formattedDuration = "12 |4day:days;"
+        local expectedReady = GARDENWEALD_STATUS_READY_COUNT:format(1):gsub('|4(.-):(.-);', '%1')
+        local formattedDuration = "12 days"
         local sawFormattedDuration = false
 
         for lineIndex = 1, GameTooltip:NumLines() do

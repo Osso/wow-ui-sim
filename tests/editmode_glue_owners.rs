@@ -56,21 +56,9 @@ fn load_startup_addons(env: &WowLuaEnv, ui_dir: &Path, screen: ScreenKind) {
     for addon in discover_blizzard_startup_addons_for_screen(ui_dir, screen) {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
     env.apply_post_load_workarounds();
     env.sync_string_metatable_to_global_string();
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn clear_raid_warning_enums(env: &WowLuaEnv) {
-    env.exec(
-        "Enum.EditModeAccountSetting.ShowRaidWarning = nil; Enum.EditModeSystem.RaidWarning = nil",
-    )
-    .expect("clear Edit Mode enum fields");
-    wow_ui_sim::ptr::compat_bootstrap::apply_post_load(env);
 }
 
 #[cfg(feature = "retail-12-1-0")]
@@ -78,9 +66,7 @@ fn clear_raid_warning_enums(env: &WowLuaEnv) {
 fn edit_mode_raid_warning_defaults_select_original_consumers() {
     let ui_dir = crate::common::blizzard_addon_harness::blizzard_ui_dir();
     let env = prepare_env(&ui_dir, ScreenKind::Game);
-    clear_raid_warning_enums(&env);
     load_startup_addons(&env, &ui_dir, ScreenKind::Game);
-    clear_raid_warning_enums(&env);
 
     let preset_selected_exact_system: bool = env
         .eval("return EDIT_MODE_MODERN_SYSTEM_MAP[24] ~= nil")
@@ -130,7 +116,10 @@ fn group_finder_toggle_opens_and_closes(env: &WowLuaEnv) {
             "#,
         )
         .expect("run the Group Finder toggle consumer");
-    assert!(toggled, "the Group Finder consumer must open and close PVEFrame");
+    assert!(
+        toggled,
+        "the Group Finder consumer must open and close PVEFrame"
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -161,7 +150,10 @@ fn print_owner_stores_handler(env: &WowLuaEnv) {
     let stored: bool = env
         .eval("local handler = function() end; setprinthandler(handler); return getprinthandler() == handler")
         .expect("exercise the print-handler owner");
-    assert!(stored, "the print owner must return the handler that was stored");
+    assert!(
+        stored,
+        "the print owner must return the handler that was stored"
+    );
 }
 
 #[cfg(any(

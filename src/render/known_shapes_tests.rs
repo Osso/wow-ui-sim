@@ -17,6 +17,7 @@ const FACE: TextFace<'static> = TextFace {
     outline: TextOutline::None,
     shadow_room: 0,
     rule: LineRule::Pixel { px_per_unit: 1.0 },
+    window: crate::render::inline_markup::WindowShape::STANDARD,
 };
 
 fn limits() -> ShapeLimits {

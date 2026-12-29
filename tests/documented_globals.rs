@@ -76,21 +76,62 @@ fn documentation_does_not_replace_a_captured_constant() {
 }
 
 #[test]
-fn enums_without_documentation_stay() {
-    check_both_environments("assert(type(Enum.AccountStateLoadedFlags) == 'table')");
+fn the_capture_gives_the_constants_that_the_documentation_cannot_express() {
+    check_both_environments(
+        r#"
+        local weapons = Constants.ITEM_WEAPON_SUBCLASSConstants
+        assert(weapons.ITEM_WEAPON_SUBCLASS_MASK == 2097151)
+        assert(weapons.ITEM_WEAPON_SUBCLASS_IS2HWEAPON_MASK == 1049954)
+        assert(Constants.HousingConsts.NeighborhoodNameMinCharacters == 3)
+        assert(Constants.HousingConsts.NeighborhoodNameMaxCharacters == 50)
+        "#,
+    );
+    // The Retail capture has 5, the PTR and Forever captures have 9.
+    let slots = if cfg!(feature = "client-retail") {
+        5
+    } else {
+        9
+    };
+    check_both_environments(&format!(
+        "assert(Constants.InventoryConstants.NumAccountBankSlots == {slots})"
+    ));
 }
 
 #[test]
-fn the_cleanup_restore_keeps_the_members_of_client_lua() {
-    // CooldownViewerSettingsConstants.lua adds the two Hidden members to a documented enum.
+fn enums_without_documentation_follow_the_capture() {
+    check_both_environments(
+        r#"
+        assert(Enum.HousingDecorModelType.M3 == 3)
+        assert(Enum.HousingDecorModelTypeMeta.NumValues == 4)
+        assert(Enum.ItemModification.RedirectedBaseStats == 64)
+        assert(Enum.ItemCreationContext.BonusRoll_5 == 191)
+        "#,
+    );
+}
+
+#[test]
+fn metadata_of_a_64_bit_flag_enum_is_text() {
+    check_both_environments(
+        r#"
+        for _, name in ipairs({ "AccountStateLoadedFlags", "CreateAllAccountData" }) do
+            local meta = Enum[name .. "Meta"]
+            assert(meta.MinValue == "0x0000000000000000", name .. " minimum")
+            assert(meta.MaxValue == "0x0000400000000000", name .. " maximum")
+            assert(meta.NumValues == "0x0000000000000030", name .. " count")
+        end
+        "#,
+    );
+}
+
+#[test]
+fn a_documented_enum_starts_with_its_documented_members() {
+    // CooldownViewerSettingsConstants.lua adds the two Hidden members later;
+    // `secure_capsule` checks them after the login.
     let env = WowLuaEnv::new().unwrap();
-    env.exec("Enum.CooldownViewerCategory.HiddenActive = -1; Enum.CooldownViewerCategory.HiddenPassive = -2")
-        .unwrap();
-    env.restore_post_cleanup_globals();
     env.exec(
         r#"
-        assert(Enum.CooldownViewerCategory.HiddenActive == -1)
-        assert(Enum.CooldownViewerCategory.HiddenPassive == -2)
+        assert(Enum.CooldownViewerCategory.HiddenActive == nil)
+        assert(Enum.CooldownViewerCategory.HiddenPassive == nil)
         assert(Enum.CooldownViewerCategory.Essential == 0)
         assert(Enum.ExpansionLandingPageType.WarWithin == nil, "undocumented member")
         "#,

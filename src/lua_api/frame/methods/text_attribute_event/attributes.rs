@@ -2,21 +2,23 @@
 
 use super::helpers::{attribute_to_val, store_simple_attribute, val_to_f32};
 use crate::lua_api::frame::methods::methods_helpers::{
-    can_change_attribute_for, can_change_protected_state_for, lockdown_covers_frame,
+    can_change_attribute_for, can_change_protected_state_for, emit_addon_action_blocked,
+    lockdown_covers_frame,
 };
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_secure_call;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
-    frame_ref, val_to_string,
+    borrow_state, borrow_state_mut, create_string, frame_id_from_stack, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptBinding, ScriptDispatchHandler, ScriptRun, call_function_reporting, get_script_entry,
-    protected_lua_pcall_state, run_script_entry_reporting,
+    ScriptBinding, ScriptDispatchHandler, ScriptRun, get_script_entry, protected_lua_pcall_state,
+    run_script_entry_reporting,
 };
 use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
+use crate::widget::attribute_key;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaError, LuaResult, Val};
 
 pub(super) fn get_attribute(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -35,39 +37,33 @@ pub(super) fn get_attribute(state: &mut LuaState) -> LuaResult<u32> {
 
 const ATTRIBUTE_NAME_USAGE: &str = "Arguments: (\"name\")";
 
+/// Clean-room 426: only the name selects the form. The prefix and the suffix are not tested.
 fn build_attribute_keys(state: &LuaState) -> LuaResult<Vec<String>> {
-    let raw_prefix = stack_val(state, 2);
+    let first = stack_val(state, 2);
+    let name = stack_val(state, 3);
     let arg_count = state.top.saturating_sub(state.base);
-    if arg_count != 4 {
-        return direct_attribute_keys(state, raw_prefix);
+    if arg_count == 4 && is_attribute_name(name) {
+        let affix = |value| attribute_text(state, value).unwrap_or_default();
+        let (prefix, suffix) = (affix(first), affix(stack_val(state, 4)));
+        return Ok(attribute_text(state, name)
+            .map(|name| attribute_lookup_keys(&prefix, &name, &suffix))
+            .unwrap_or_default());
     }
-    let raw_name = stack_val(state, 3);
-    let raw_suffix = stack_val(state, 4);
-    let first = val_to_string(state, raw_prefix);
-    let second = val_to_string(state, raw_name);
-    let third = val_to_string(state, raw_suffix);
-    match (first, second, third) {
-        (Some(name), None, None) if raw_name == Val::Nil && raw_suffix == Val::Nil => {
-            Ok(vec![name])
-        }
-        (Some(prefix), Some(name), suffix) => Ok(attribute_lookup_keys(
-            &prefix,
-            &name,
-            suffix.as_deref().unwrap_or_default(),
-        )),
-        (None, Some(name), Some(suffix)) => Ok(attribute_lookup_keys("", &name, &suffix)),
-        (None, Some(name), None) if raw_prefix == Val::Nil && raw_suffix == Val::Nil => {
-            Ok(attribute_lookup_keys("", &name, ""))
-        }
-        _ => Err(runtime_error(ATTRIBUTE_NAME_USAGE)),
+    if !is_attribute_name(first) {
+        return Err(runtime_error_with_taint(state, ATTRIBUTE_NAME_USAGE));
     }
+    Ok(attribute_text(state, first).into_iter().collect())
 }
 
-fn direct_attribute_keys(state: &LuaState, value: Val) -> LuaResult<Vec<String>> {
+fn is_attribute_name(value: Val) -> bool {
+    matches!(value, Val::Str(_) | Val::Num(_))
+}
+
+/// `None` for other types, and for a string that is not UTF-8.
+fn attribute_text(state: &LuaState, value: Val) -> Option<String> {
     match value {
-        Val::Num(_) => Ok(vec![value.to_string()]),
-        Val::Str(_) => Ok(val_to_string(state, value).into_iter().collect()),
-        _ => Err(runtime_error_with_taint(state, ATTRIBUTE_NAME_USAGE)),
+        Val::Num(_) => Some(value.to_string()),
+        _ => val_to_string(state, value),
     }
 }
 
@@ -81,38 +77,50 @@ fn attribute_lookup_keys(prefix: &str, name: &str, suffix: &str) -> Vec<String> 
     keys
 }
 
-pub(super) fn set_attribute(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let name_val = stack_val(state, 2);
-    let value = stack_val(state, 3);
-    let Some(name) = val_to_string(state, name_val) else {
-        return Ok(0);
-    };
-    if !can_change_attribute_for(state, id) {
-        return Ok(0);
+const ATTRIBUTE_WRITE_USAGE: &str = "Arguments: (\"name\", value)";
+const ATTRIBUTE_EXECUTE_USAGE: &str = "Arguments: (\"name\" [, ...])";
+const ATTRIBUTE_CLEAR_USAGE: &str = "Usage: local cleared = self:ClearAttribute(attributeName)";
+
+/// The first argument as an attribute name (clean-room 430, 431). `None` for a string that is not
+/// UTF-8.
+fn attribute_name_argument(
+    state: &LuaState,
+    bad_name: impl FnOnce(&LuaState) -> LuaError,
+) -> LuaResult<Option<String>> {
+    let name = stack_val(state, 2);
+    if !is_attribute_name(name) {
+        return Err(bad_name(state));
     }
-    write_attribute(state, id, &name, value)
+    Ok(attribute_text(state, name))
 }
 
-fn write_attribute(state: &mut LuaState, id: u64, name: &str, value: Val) -> LuaResult<u32> {
-    let name_arg = create_string(state, name);
-    let dispatch = |state: &mut LuaState| -> LuaResult<()> {
-        let frame = frame_ref(state, id)?;
-        let entry = get_script_entry(state, id, "OnAttributeChanged", ScriptBinding::Normal);
-        if let Some(entry) = entry {
-            dispatch_attribute_changed(state, &entry, frame, name_arg, value);
-        } else {
-            dispatch_direct_attribute_changed(state, frame, name_arg, value);
-        }
-        Ok(())
-    };
-    if value == Val::Bool(false) {
-        store_simple_attribute(state, id, name, Val::Nil)?;
-        dispatch(state)?;
+/// The frame and the name of a permitted write. A refused caller gets the blocked event and no
+/// argument error (clean-room 431, 432).
+fn attribute_write_target(state: &mut LuaState, method: &str) -> LuaResult<Option<(u64, String)>> {
+    let id = frame_id_from_stack(state, 1)?;
+    if !can_change_attribute_for(state, id) {
+        emit_addon_action_blocked(state, id, method);
+        return Ok(None);
     }
-    store_simple_attribute(state, id, name, value)?;
-    if value != Val::Bool(false) {
-        dispatch(state)?;
+    let name = attribute_name_argument(state, |state| {
+        runtime_error_with_taint(state, ATTRIBUTE_WRITE_USAGE)
+    })?;
+    Ok(name.map(|name| (id, name)))
+}
+
+/// An absent value is nil. The handler runs after the write, also for an equal value. It gets the
+/// name of this call in lower case, not the stored one (clean-room 430, 431).
+pub(super) fn set_attribute(state: &mut LuaState) -> LuaResult<u32> {
+    let value = stack_val(state, 3);
+    let Some((id, name)) = attribute_write_target(state, "SetAttribute")? else {
+        return Ok(0);
+    };
+    store_simple_attribute(state, id, &name, value)?;
+    let entry = get_script_entry(state, id, "OnAttributeChanged", ScriptBinding::Normal);
+    if let Some(entry) = entry {
+        let name = create_string(state, &attribute_key(&name));
+        let frame = frame_ref(state, id)?;
+        dispatch_attribute_changed(state, &entry, frame, name, value);
     }
     Ok(0)
 }
@@ -127,55 +135,26 @@ pub(super) fn dispatch_attribute_changed(
     let _ = run_script_entry_reporting(state, ScriptRun::STORED, entry, &[frame, name, value]);
 }
 
-fn dispatch_direct_attribute_changed(state: &mut LuaState, frame: Val, name: Val, value: Val) {
-    let Ok(dispatcher) = crate::lua_api::script_helpers::load_constant_factory(
-        state,
-        r#"
-        local frame, name, value = ...
-        local env = debug.getfenv(frame)
-        local fields = env and env[1]
-        local handler = fields and rawget(fields, "OnAttributeChanged")
-        if type(handler) ~= "function" then
-            local ok, direct = pcall(rawget, frame, "OnAttributeChanged")
-            if ok then
-                handler = direct
-            end
-        end
-        if type(handler) == "function" then
-            handler(frame, name, value)
-        end
-        "#,
-        "=(string)",
-    ) else {
-        return;
-    };
-    let dispatcher = Val::Function(dispatcher.gc_ref());
-    let _ = call_function_reporting(state, dispatcher, &[frame, name, value]);
-}
-
 pub(super) fn set_attribute_no_handler(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let name_val = stack_val(state, 2);
     let value = stack_val(state, 3);
-    let Some(name) = val_to_string(state, name_val) else {
-        return Ok(0);
-    };
-    if !can_change_attribute_for(state, id) {
-        return Ok(0);
+    if let Some((id, name)) = attribute_write_target(state, "SetAttributeNoHandler")? {
+        store_simple_attribute(state, id, &name, value)?;
     }
-    store_simple_attribute(state, id, &name, value)?;
     Ok(0)
 }
 
 pub(super) fn clear_attribute(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let Some(name) = val_to_string(state, stack_val(state, 2)) else {
-        return Err(runtime_error("Arguments: (\"attributeName\")"));
-    };
+    let name =
+        attribute_name_argument(state, |state| usage_error(state, 2, ATTRIBUTE_CLEAR_USAGE))?;
     if !can_change_protected_state_for(state, id) {
-        super::super::methods_helpers::emit_addon_action_blocked(state, id, "ClearAttribute");
+        emit_addon_action_blocked(state, id, "ClearAttribute");
         return Ok(0);
     }
+    let Some(name) = name else {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    };
     let existed = borrow_state(state)?
         .widgets
         .get(id)
@@ -192,7 +171,7 @@ pub(super) fn clear_attribute(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn clear_attributes(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if !can_change_protected_state_for(state, id) {
-        super::super::methods_helpers::emit_addon_action_blocked(state, id, "ClearAttributes");
+        emit_addon_action_blocked(state, id, "ClearAttributes");
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
@@ -202,123 +181,46 @@ pub(super) fn clear_attributes(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Clean-room 432: no permission test. Only a function runs; it gets the arguments after the name.
+/// All other values, and an absent attribute, return exactly `false`.
 pub(super) fn execute_attribute(state: &mut LuaState) -> LuaResult<u32> {
-    let call = match execute_attribute_call(state)? {
-        Ok(call) => call,
-        Err(reason) => return push_execute_attribute_failure(state, reason),
-    };
-
-    match call.attr {
-        Val::Function(_) => execute_function_attribute(state, call.attr, &call.extra_args),
-        Val::Str(_) if call.frame_is_protected => {
-            execute_snippet_attribute(state, call.frame_id, call.attr, call.extra_args)
-        }
-        Val::Str(_) => push_execute_attribute_failure(state, "unsupported-unprotected-snippet"),
-        _ => push_execute_attribute_failure(state, "attribute-missing"),
-    }
-}
-
-struct ExecuteAttributeCall {
-    frame_id: u64,
-    frame_is_protected: bool,
-    attr: Val,
-    extra_args: Vec<Val>,
-}
-
-fn execute_attribute_call(
-    state: &mut LuaState,
-) -> LuaResult<Result<ExecuteAttributeCall, &'static str>> {
     let id = frame_id_from_stack(state, 1)?;
-    let name_val = stack_val(state, 2);
-    let Some(name) = val_to_string(state, name_val) else {
-        return Ok(Err("attribute-missing"));
-    };
-    let (attr, frame_is_protected) = {
+    let name = attribute_name_argument(state, |state| {
+        runtime_error_with_taint(state, ATTRIBUTE_EXECUTE_USAGE)
+    })?;
+    let attr = {
         let sim = borrow_state(state)?;
         let frame = sim.widgets.get(id);
-        let attr = frame.and_then(|frame| frame.attributes.get(name.as_str()).cloned());
-        let frame_is_protected = frame.is_some_and(|frame| frame.is_protected);
-        (attr, frame_is_protected)
+        name.and_then(|name| frame?.attributes.get(name.as_str()).cloned())
     };
-    let attr = attribute_to_val(state, attr.as_ref());
-    let nargs = (state.top as i32 - state.base as i32) as usize;
-    let extra_args = (3..=nargs)
-        .map(|index| stack_val(state, index as i32))
+    let function = attribute_to_val(state, attr.as_ref());
+    if !matches!(function, Val::Function(_)) {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    let arg_count = state.top.saturating_sub(state.base) as i32;
+    let args = (3..=arg_count)
+        .map(|index| stack_val(state, index))
         .collect::<Vec<_>>();
-    Ok(Ok(ExecuteAttributeCall {
-        frame_id: id,
-        frame_is_protected,
-        attr,
-        extra_args,
-    }))
-}
-
-fn execute_function_attribute(
-    state: &mut LuaState,
-    attr: Val,
-    extra_args: &[Val],
-) -> LuaResult<u32> {
-    let results =
-        protected_lua_pcall_state(state, attr, extra_args).map_err(|error| error.to_string());
+    let results = protected_lua_pcall_state(state, function, &args);
     push_execute_attribute_result(state, results)
 }
 
-fn execute_snippet_attribute(
-    state: &mut LuaState,
-    frame_id: u64,
-    attr: Val,
-    extra_args: Vec<Val>,
-) -> LuaResult<u32> {
-    let Some(body) = val_to_string(state, attr) else {
-        return push_execute_attribute_failure(state, "attribute-missing");
-    };
-    let Ok(snippet) = compile_execute_attribute_snippet(state, &body) else {
-        return push_execute_attribute_failure(state, "snippet-compile-failed");
-    };
-    let mut args = Vec::with_capacity(extra_args.len() + 1);
-    args.push(frame_ref(state, frame_id)?);
-    args.extend(extra_args);
-    let results = protected_lua_pcall_state(state, Val::Function(snippet.gc_ref()), &args)
-        .map_err(|error| error.to_string());
-    push_execute_attribute_result(state, results)
-}
-
-fn compile_execute_attribute_snippet(
-    state: &mut LuaState,
-    body: &str,
-) -> LuaResult<rilua::Function> {
-    let loader = state.load(&format!("return function(self, ...) {body} end"))?;
-    let closure = call_function_state(state, Val::Function(loader.gc_ref()), &[])?;
-    let Val::Function(func_ref) = closure else {
-        return Err(rilua::runtime_error(
-            "ExecuteAttribute: snippet loader did not return a function",
-        ));
-    };
-    Ok(rilua::Function::from_gc_ref(func_ref))
-}
-
+/// UNKNOWN in the client: the return values after an error in the function (clean-room 432).
 fn push_execute_attribute_result(
     state: &mut LuaState,
     results: Result<Vec<Val>, String>,
 ) -> LuaResult<u32> {
-    match results {
-        Ok(values) => {
-            state.push(Val::Bool(true));
-            let return_count = values.len() as u32 + 1;
-            for value in values {
-                state.push(value);
-            }
-            Ok(return_count)
-        }
-        Err(error) => push_execute_attribute_failure(state, &error),
+    let (success, values) = match results {
+        Ok(values) => (true, values),
+        Err(error) => (false, vec![create_string(state, &error)]),
+    };
+    state.push(Val::Bool(success));
+    let return_count = values.len() as u32 + 1;
+    for value in values {
+        state.push(value);
     }
-}
-
-fn push_execute_attribute_failure(state: &mut LuaState, reason: &str) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    let reason = create_string(state, reason);
-    state.push(reason);
-    Ok(2)
+    Ok(return_count)
 }
 
 pub(super) fn set_frame_ref(state: &mut LuaState) -> LuaResult<u32> {
@@ -367,7 +269,7 @@ pub(super) fn set_forbidden(state: &mut LuaState) -> LuaResult<u32> {
         };
         let mut sim = borrow_state_mut(state)?;
         if let Some(frame) = sim.widgets.get_mut(id) {
-            frame.forbidden = forbidden;
+            frame.set_forbidden(forbidden);
         }
         Ok(0)
     }
@@ -415,11 +317,7 @@ pub(super) fn set_pass_through_buttons(state: &mut LuaState) -> LuaResult<u32> {
         .map(|button| button.to_ascii_lowercase())
         .collect();
     if !can_change_protected_state_for(state, id) {
-        super::super::methods_helpers::emit_addon_action_blocked(
-            state,
-            id,
-            "SetPassThroughButtons",
-        );
+        emit_addon_action_blocked(state, id, "SetPassThroughButtons");
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
@@ -490,7 +388,7 @@ pub(super) fn does_clip_children(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_hit_rect_insets(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if !can_change_protected_state_for(state, id) {
-        super::super::methods_helpers::emit_addon_action_blocked(state, id, "SetHitRectInsets");
+        emit_addon_action_blocked(state, id, "SetHitRectInsets");
         return Ok(0);
     }
     let l = val_to_f32(stack_val(state, 2), 0.0);

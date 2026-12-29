@@ -1,8 +1,9 @@
 //! Bounded p/h1/h2/h3/a tokenizer. Not an HTML browser or validator.
 //! Hyperlinks come from native `|H` markup; `<a href>` is converted to it.
 use crate::render::inline_markup::has_inline_icons;
-use crate::render::strip_wow_markup;
+use crate::render::{choose_plural_words, strip_wow_markup};
 use regex::Regex;
+use std::borrow::Cow;
 use std::ops::Range;
 use std::sync::LazyLock;
 
@@ -115,6 +116,10 @@ impl DocumentParser<'_> {
     fn finish_block(&mut self, next_role: &str) {
         self.finish_anchor();
         let mut block = std::mem::replace(&mut self.current, Block::new(next_role));
+        if let Cow::Owned(marked) = choose_plural_words(&block.marked) {
+            block.text = strip_wow_markup(&marked);
+            block.marked = marked;
+        }
         block.links = hyperlinks(&block.marked);
         if !block.text.trim().is_empty() || has_inline_icons(&block.marked) {
             self.blocks.push(block);

@@ -30,8 +30,8 @@ Wrath uses the older toon and conversation API: [wrath-battle-net-friends.md](wr
 | `BNSendFriendInvite(name, note)`, `BNSendFriendInviteByID(id)` | record one outgoing request per recipient; the ID comes from `BNGetFOFInfo` | `FriendsFrame.lua:1975,2072` |
 | `BNCheckBattleTagInviteToUnit(unit)`, `BNCheckBattleTagInviteToGuildMember(name)` | keep the character and fire `BATTLETAG_INVITE_SHOW(name)`, one string (the native client adds the realm when applicable; the simulated units share one realm); `player` and non-player units do nothing | `Blizzard_UnitPopupShared/UnitPopupSharedButtonMixins.lua:2341,2375` |
 | `BNSendVerifiedBattleTagInvite()` | record the request for the kept character | `FriendsFrame.xml:4731` |
-| `BNRequestInviteFriend(gameAccountID)` | record a group invite request for an online game account | `FriendsFrame.lua:435` |
-| `BNSummonFriendByIndex(index)` | record a summon when the friend can be summoned | `FriendsFrame.lua:184` |
+| `BNRequestInviteFriend(gameAccountID)` | record a group invite request for an online game account; also on Retail, PTR and Forever | `FriendsFrame.lua:435`, `Blizzard_FriendsFrame/Mainline/FriendsFrame.lua:2428`, Forever `Camelot/FriendsFrame.lua:2149` |
+| `BNSummonFriendByIndex(index)` | record a summon when the friend can be summoned; also on Retail, PTR and Forever | `FriendsFrame.lua:184`, `Blizzard_FriendsFrame/Mainline/FriendsFrame.lua:201`, Forever `Camelot/FriendsFrame.lua:196` |
 
 ## Test inputs
 

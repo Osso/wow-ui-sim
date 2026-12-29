@@ -1,3 +1,7 @@
+## [2026-12-28] fix | The environment cleanup stays
+
+The simulator no longer publishes again the store, token and secure-helper names that `Blizzard_EnvironmentCleanup` removes ([audit](investigations/post-load-workaround-audit.md)).
+
 ## [2026-12-28] fix | The own valid rect decides draw, mouse and clip
 
 A region under a parent without a point is drawn when its own targets are placed; a clipping frame without a valid rect leaves nothing (answer 445). See [unanchored frame render leak](investigations/unanchored-frame-render-leak.md).

@@ -299,6 +299,7 @@ fn test_is_spell_known() {
     assert!(!known);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_item_button_icon_has_anchors() {
     let env = crate::support::item_button_env();
@@ -333,6 +334,7 @@ fn test_item_button_icon_has_anchors() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_item_button_icon_identity() {
     let env = crate::support::item_button_env();

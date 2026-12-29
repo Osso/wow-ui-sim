@@ -11,6 +11,7 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_api::tooltip::{TooltipLine, TooltipRow};
+use crate::render::{PluralWords, choose_plural_words};
 use crate::widget::{Color, Frame, TextJustify, TextSegment, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -422,6 +423,7 @@ pub(super) fn line_color_segments(
 ) -> Vec<TextSegment> {
     let segments_table = table_get(state, line, key);
     let mut segments = Vec::new();
+    let mut words = PluralWords::default();
     let mut index = 1;
 
     loop {
@@ -433,7 +435,10 @@ pub(super) fn line_color_segments(
         let text = val_to_string(state, text_val).unwrap_or_default();
         let color = line_color(state, segment, "color");
         let color = (color != row_color).then(|| Color::rgb(color.0, color.1, color.2));
-        segments.push(TextSegment { text, color });
+        segments.push(TextSegment {
+            text: words.choose(&text),
+            color,
+        });
         index += 1;
     }
 
@@ -456,12 +461,13 @@ pub(super) fn tooltip_line_from_table(state: &mut LuaState, line: Val) -> Option
     let right_color = line_color(state, line, "rightColor");
     let modern = crate::c_api::tooltip_data::enabled();
     let left_segments = if modern {
-        super::text_markup::presentation_segments(state, &left_text)
+        super::text_markup::presentation_segments(state, &choose_plural_words(&left_text))
     } else {
         line_color_segments(state, line, "leftColorSegments", left_color)
     };
     let right_segments = if modern {
-        super::text_markup::presentation_segments(state, right_text.as_deref().unwrap_or(""))
+        let text = choose_plural_words(right_text.as_deref().unwrap_or(""));
+        super::text_markup::presentation_segments(state, &text)
     } else {
         line_color_segments(state, line, "rightColorSegments", right_color)
     };

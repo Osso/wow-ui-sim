@@ -125,13 +125,23 @@ fn sparse_large_max_value_meta_enums_are_available_with_expected_values() {
     } else {
         524_288
     };
-    env.exec(&format!("EXPECTED_ACCOUNT_FLAG_MAX = {account_flag_max}"))
+    let loaded_flags_max = if cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    )) {
+        "'0x0000400000000000'"
+    } else {
+        "-2147483648"
+    };
+    env.exec(&format!(
+        "EXPECTED_ACCOUNT_FLAG_MAX = {account_flag_max}; EXPECTED_LOADED_FLAGS_MAX = {loaded_flags_max}"
+    ))
         .unwrap();
     let result: String = env
         .eval(
             r#"
             local checks = {
-                { "AccountStateLoadedFlagsMeta", "MaxValue", -2147483648 },
+                { "AccountStateLoadedFlagsMeta", "MaxValue", EXPECTED_LOADED_FLAGS_MAX },
                 { "BagFlagMeta", "MaxValue", 134217728 },
                 { "BattlePetSpeciesFlagsMeta", "MaxValue", 65536 },
                 { "BnetAccountFlagMeta", "MaxValue", EXPECTED_ACCOUNT_FLAG_MAX },

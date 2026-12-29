@@ -31,7 +31,7 @@ end
 A_Admin.SetItemCooldown(item, seconds)
 tick()
 assert(cd:IsVisible() and select(2, cd:GetCooldownTimes()) == seconds * 1000, 'toy overlay did not refresh before hover')
-local cooldownText = ITEM_COOLDOWN_TIME:format(SECONDS_ABBR:format(tonumber(expected)))
+local cooldownText = ITEM_COOLDOWN_TIME:format(SECONDS_ABBR:format(tonumber(expected))):gsub('|4(.-):(.-);', '%2')
 assert(tooltip_contains(cooldownText), 'toy hover did not show the supplied cooldown')
 assert(bagUpdates == 1, 'bag cooldown event was lost')
 cd:Hide()

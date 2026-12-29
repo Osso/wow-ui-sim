@@ -34,7 +34,7 @@ local function expect_availability(inBags, lost)
     row:GetScript('OnEnter')(row, true); tick()
     assert(GameTooltip:IsVisible(), 'equipment-set tooltip is not visible')
     local missing = ITEM_MISSING:format(_G[slotLabel])
-    local inventory = ITEMS_IN_INVENTORY:format(1)
+    local inventory = '1 item in inventory'
     local sawMissing, sawInventory, missingCount = false, false, 0
     for index = 1, GameTooltip:NumLines() do
         local line = GameTooltip:GetLeftLine(index):GetText() or ''
@@ -48,7 +48,7 @@ local function expect_availability(inBags, lost)
     assert(not isEquipped and items == 1 and equipped == 0 and bags == inBags and numLost == lost,
         'set row counts disagree with the saved copy availability')
     assert(missingCount == lost, 'empty slots must not be listed as lost')
-    assert(GameTooltip:GetRightLine(1):GetText() == ITEMS_VARIABLE_QUANTITY:format(1))
+    assert(GameTooltip:GetRightLine(1):GetText() == '1 Item')
     local red, green, blue = row.text:GetTextColor()
     assert(math.abs(red - RED_FONT_COLOR.r) < .001 and math.abs(green - RED_FONT_COLOR.g) < .001
         and math.abs(blue - RED_FONT_COLOR.b) < .001 and not row.Check:IsShown(), 'the row must mark loss')
@@ -66,7 +66,7 @@ end
 assert(originalRow, 'relocated set row is not visible')
 A_Admin.SetMouseOverFrame(originalRow)
 originalRow:GetScript('OnEnter')(originalRow, true); tick()
-assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(2):GetText() == ITEMS_IN_INVENTORY:format(1),
+assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(2):GetText() == '1 item in inventory',
     'original hover does not recognize the moved instance')
 originalRow:GetScript('OnLeave')(originalRow)
 A_Admin.RemoveBagItem(0, 1); refresh_bag()

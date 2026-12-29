@@ -160,48 +160,6 @@ fn forever_watch_membership_sort_index_follows_current_membership() {
 }
 
 #[test]
-fn forever_watch_membership_survives_post_cleanup_restoration() {
-    let env = create_membership_env();
-    register_watch_counter(&env);
-    env.exec(
-        r#"
-        assert(C_QuestLog.RemoveQuestWatch(80000) == true)
-        assert(WatchMembershipEventCount == 1)
-        WatchMembershipTests.assertProjection({80001})
-        WatchMembershipTests.assertUnwatched(80000)
-        "#,
-    )
-    .expect("remove seeded membership before real cleanup restoration");
-
-    env.restore_post_cleanup_globals();
-
-    env.exec(
-        r#"
-        for _, name in ipairs({'AddQuestWatch', 'RemoveQuestWatch', 'GetQuestWatchType',
-            'GetNumQuestWatches', 'GetQuestIDForQuestWatchIndex'}) do
-            assert(type(rawget(C_QuestLog, name)) == 'function', name .. ' after restore')
-        end
-        assert(type(rawget(_G, 'GetQuestSortIndex')) == 'function', 'GetQuestSortIndex after restore')
-        assert(WatchMembershipEventCount == 1, 'restoration must not emit watch events')
-        WatchMembershipTests.assertProjection({80001})
-        WatchMembershipTests.assertUnwatched(80000)
-        assert(C_QuestLog.GetQuestWatchType(80001) == Enum.QuestWatchType.Manual)
-        assert(GetQuestSortIndex(2) == 0 and GetQuestSortIndex(3) == 1)
-        assert(C_QuestLog.RemoveQuestWatch(80000) == false, 'restore must not reseed')
-        assert(WatchMembershipEventCount == 1)
-        assert(C_QuestLog.AddQuestWatch(80000) == true)
-        assert(WatchMembershipEventCount == 2, 'restored mutator and listener remain live')
-        WatchMembershipTests.assertProjection({80000, 80001})
-        assert(C_QuestLog.GetQuestWatchType(80000) == Enum.QuestWatchType.Manual)
-        assert(GetQuestSortIndex(3) == 2)
-        assert(C_QuestLog.AddQuestWatch(80000) == false)
-        assert(WatchMembershipEventCount == 2)
-        "#,
-    )
-    .expect("restoration preserves mutated membership without reseeding or notifications");
-}
-
-#[test]
 fn forever_watch_membership_event_can_reenter_mutator_synchronously() {
     let env = create_membership_env();
     env.exec(

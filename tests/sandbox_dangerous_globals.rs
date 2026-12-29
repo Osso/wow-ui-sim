@@ -234,7 +234,6 @@ fn string_dump_and_math_randomseed_are_absent() {
 #[test]
 fn dynamic_string_methods_use_sandboxed_string_table() {
     let env = env();
-    env.restore_post_cleanup_globals();
     env.eval::<()>(
         r#"
         local stringMeta = debug.getmetatable("")

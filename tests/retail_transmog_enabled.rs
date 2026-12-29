@@ -43,7 +43,7 @@ fn seed_source(env: &WowLuaEnv) {
     let mut sim = state.borrow_mut();
     sim.player.money = 500;
     sim.transmog_outfits.slot_cost = 50;
-    sim.transmog_sets.slot_sources.insert((71, 0), vec![SOURCE]);
+    sim.transmog_sets.slot_sources.insert((71, 1), vec![SOURCE]);
     sim.transmog_appearance_sources.insert(
         SOURCE,
         AppearanceSourceInfo {

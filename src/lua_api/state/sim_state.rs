@@ -469,6 +469,7 @@ pub struct SimState {
     pub animation_groups: HashMap<u64, AnimGroupState>,
     pub active_animation_groups: HashSet<u64>,
     pub(crate) active_animation_template_nodes: HashSet<String>,
+    pub(crate) templates_in_use: Vec<crate::lua_api::globals::create_frame::TemplateUse>,
     pub next_anim_group_id: u64,
     pub anim_frame_to_group: HashMap<u64, u64>,
     pub anim_frame_to_anim: HashMap<u64, (u64, usize)>,
@@ -1228,7 +1229,6 @@ pub struct SimState {
     pub loading_addon_secure_env: Option<bool>,
     pub executing_addon_index: Option<u16>,
     pub loading_nil_symbol_environment: Option<NilSymbolEnvironment>,
-    pub loading_forbidden: bool,
     pub loading_full_lockdown: bool,
     pub loading_scoped_script_env: Option<rilua::Val>,
     pub loading_add_to_secure_env: bool,
@@ -2123,6 +2123,12 @@ impl SimState {
     /// Screen pixels that the simulator draws per unit of the screen size.
     pub fn px_per_unit(&self) -> f32 {
         self.physical_screen_height / self.screen_height
+    }
+
+    /// The shape of the window, which the size of inline icons depends on.
+    pub fn window_shape(&self) -> crate::render::inline_markup::WindowShape {
+        let window = (self.physical_screen_width, self.physical_screen_height);
+        crate::render::inline_markup::WindowShape::of(window)
     }
 
     pub(crate) fn loot_slot_at(&self, index: usize) -> Option<&LootSlot> {

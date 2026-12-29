@@ -8,38 +8,44 @@ use rilua::{LuaApiMut, LuaResult, Val};
 use sim_data_profile::Constant;
 use sim_data_profile::documented_globals::{CLIENT_ENUMS, CONSTANTS, SHARED_ENUMS};
 
-/// The undocumented members of the documented enums. When the cleanup restore starts they are
-/// members of client Lua (`CooldownViewerCategory.HiddenActive`).
-pub(super) fn client_members(lua: &mut rilua::Lua) -> Vec<(&'static str, String)> {
-    let state = lua.state_mut();
-    let enums = ensure_global_table(state, "Enum");
-    let mut found = Vec::new();
-    for &(name, members) in SHARED_ENUMS.iter().chain(CLIENT_ENUMS) {
-        let table = table_get(state, enums, name);
-        if !table.is_nil() {
-            let others = other_members(state, table, members);
-            found.extend(others.into_iter().map(|member| (name, member)));
-        }
-    }
-    found
-}
+/// 64-bit flag enums: the members and the `Meta` values are hexadecimal text.
+const TEXT_FLAG_ENUMS: [&str; 2] = ["AccountStateLoadedFlags", "CreateAllAccountData"];
 
-/// A documented enum gets exactly its documented members and keeps those of client Lua.
+/// A documented enum gets exactly its documented members.
 /// Enums without documentation stay.
-pub(super) fn publish_enums(
-    lua: &mut rilua::Lua,
-    client_members: &[(&str, String)],
-) -> crate::Result<()> {
+pub(super) fn publish_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     let enums = ensure_global_table(state, "Enum");
     for &(name, members) in SHARED_ENUMS.iter().chain(CLIENT_ENUMS) {
         let table = ensure_table_field(state, enums, name);
         for member in other_members(state, table, members) {
-            if !client_members.contains(&(name, member.clone())) {
-                crate::c_api::set_namespace_member(state, table, &member, Val::Nil)?;
-            }
+            crate::c_api::set_namespace_member(state, table, &member, Val::Nil)?;
         }
         set_changed_members(state, table, members)?;
+    }
+    if !CLIENT_ENUMS.is_empty() {
+        for name in TEXT_FLAG_ENUMS {
+            publish_text_meta(state, enums, name)?;
+        }
+    }
+    Ok(())
+}
+
+fn publish_text_meta(state: &mut LuaState, enums: Val, name: &str) -> LuaResult<()> {
+    let table = ensure_table_field(state, enums, name);
+    let mut flags = Vec::new();
+    for member in member_names(state, table) {
+        let flag = table_get(state, table, &member);
+        flags.extend(val_to_string(state, flag));
+    }
+    let count = format!("0x{:016x}", flags.len());
+    let (Some(min), Some(max)) = (flags.iter().min(), flags.iter().max()) else {
+        return Ok(());
+    };
+    let meta = ensure_table_field(state, enums, &format!("{name}Meta"));
+    for (member, text) in [("MinValue", min), ("MaxValue", max), ("NumValues", &count)] {
+        let text = Val::Str(state.gc.intern_string(text.as_bytes()));
+        crate::c_api::set_namespace_member(state, meta, member, text)?;
     }
     Ok(())
 }
@@ -154,9 +160,10 @@ mod tests {
     fn every_documented_enum_has_only_documented_members() {
         let env = WowLuaEnv::new().unwrap();
         assert_only_documented_members(&env, "start");
-        env.restore_post_cleanup_globals();
         #[cfg(feature = "retail-12-1-0")]
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-        assert_only_documented_members(&env, "cleanup restore");
+        {
+            crate::ptr::compat_bootstrap::apply_post_load(&env);
+            assert_only_documented_members(&env, "post load");
+        }
     }
 }

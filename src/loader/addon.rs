@@ -707,8 +707,8 @@ pub(crate) fn append_pending_nested_addon_diagnostics(
 }
 
 /// Run hand-written workarounds that must fire after specific Blizzard addons
-/// finish loading (e.g. restoring globals the addon's cleanup wiped, or
-/// monkey-patching mixins that don't quite line up with our stub state).
+/// finish loading (e.g. monkey-patching mixins that don't quite line up with
+/// our stub state).
 /// Each patch is keyed by addon folder name and only fires for that addon.
 fn apply_blizzard_post_load_patches(
     env: &LoaderEnv<'_>,
@@ -720,7 +720,6 @@ fn apply_blizzard_post_load_patches(
     crate::lua_api::workarounds::patch_runtime_surface_for_addon_load(env, folder_name);
 
     match folder_name {
-        "Blizzard_EnvironmentCleanup" => patch_environment_cleanup(env, result),
         "Blizzard_SharedXML" => patch_shared_xml_anim_mixins(env, result),
         "Blizzard_UIParent" => patch_uiparent_managed_frame_mixin(env, result),
         "Blizzard_GlueParent" => patch_glueparent_uiparent_attributes(env, result),
@@ -749,17 +748,6 @@ fn push_patch_warning(
     result
         .warnings
         .push(format!("Failed to {what} for {folder_name}: {e}"));
-}
-
-fn patch_environment_cleanup(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    if let Err(e) = env.restore_post_cleanup_globals() {
-        push_patch_warning(
-            result,
-            "Blizzard_EnvironmentCleanup",
-            "restore post-cleanup globals",
-            &e,
-        );
-    }
 }
 
 fn patch_shared_xml_anim_mixins(env: &LoaderEnv<'_>, result: &mut LoadResult) {

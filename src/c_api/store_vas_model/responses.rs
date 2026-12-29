@@ -40,10 +40,10 @@ pub fn receive_guild_follow_info(
     env: &WowLuaEnv,
     info: StoreVasGuildFollowInfoInput,
 ) -> crate::Result<()> {
-    if !ACTIVE.uses_retail_model() {
+    if !crate::c_api::c_store_glue::enabled() {
         return Ok(());
     }
-    update_guild_follow_info(env, info.clone())?;
+    store_first_guild_follow_info(env, &info);
     let guid = nonempty_guid(env, &info.guid);
     let info_table = guild_follow_info_table(env, &info)?;
     env.fire_event_with_args("STORE_GUILD_FOLLOW_INFO_RECEIVED", &[guid, info_table])
@@ -94,20 +94,14 @@ fn replace_guild_master_record(
     }
 }
 
-fn update_guild_follow_info(
-    env: &WowLuaEnv,
-    info: StoreVasGuildFollowInfoInput,
-) -> crate::Result<()> {
+/// A second message for a GUID does not replace the stored entry (VERIFIED on Retail, INFERRED on
+/// PTR and Forever; answer 434).
+fn store_first_guild_follow_info(env: &WowLuaEnv, info: &StoreVasGuildFollowInfoInput) {
     let mut sim = env.state().borrow_mut();
     let records = &mut sim.store_glue.store_secure.vas.guild_follow_info;
-    let existing = records
-        .iter()
-        .position(|row| same_guid(&row.guid, &info.guid));
-    match existing {
-        Some(index) => records[index] = info,
-        None => records.push(info),
+    if !records.iter().any(|row| same_guid(&row.guid, &info.guid)) {
+        records.push(info.clone());
     }
-    Ok(())
 }
 
 fn same_guid(left: &str, right: &str) -> bool {

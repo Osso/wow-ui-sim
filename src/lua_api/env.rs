@@ -704,12 +704,6 @@ impl WowLuaEnv {
         }
     }
 
-    /// Restore globals that EnvironmentCleanup nil'd but later addons need.
-    pub fn restore_post_cleanup_globals(&self) {
-        let mut lua = self.rilua_mut();
-        let _ = super::workarounds::restore_post_cleanup_globals(&mut lua, Rc::clone(&self.state));
-    }
-
     pub fn sync_string_metatable_to_global_string(&self) {
         let mut lua = self.rilua_mut();
         let _ = super::env_init::sync_string_metatable_to_global_string(&mut lua);
@@ -726,8 +720,6 @@ impl WowLuaEnv {
         log("[Startup] apply_post_load_workarounds: begin");
         super::workarounds::apply(self);
         log("[Startup] apply_post_load_workarounds: workarounds complete");
-        self.restore_post_cleanup_globals();
-        log("[Startup] apply_post_load_workarounds: globals restored");
         #[cfg(feature = "retail-12-1-0")]
         crate::ptr::compat_bootstrap::apply_post_load(self);
         #[cfg(feature = "retail-12-1-0")]

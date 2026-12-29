@@ -4,7 +4,7 @@ use super::test_support::build_test_app;
 use super::test_support::rebuild_hittable_cache;
 use super::*;
 #[cfg(feature = "client-retail")]
-use crate::iced_app::simple_html_render::{block_bounds, block_link_rects};
+use crate::iced_app::simple_html_render::{atlas_grid, block_bounds, block_link_rects};
 use iced::{Point, Rectangle, Size};
 #[cfg(feature = "client-retail")]
 use wow_ui_sim::lua_api::simple_html::layout::layout_document;
@@ -475,8 +475,8 @@ fn second_block_links(app: &App) -> (Vec<SpanRect>, Point, f32) {
     let rect = widget.layout_rect.unwrap();
     let scale = widget.effective_scale;
     let mut fonts = app.font_system.borrow_mut();
-    let px_per_unit = app.glyph_atlas.borrow().line_px_per_unit() * scale;
-    let layout = layout_document(widget, rect.width / scale, &mut fonts, px_per_unit);
+    let grid = atlas_grid(&app.glyph_atlas.borrow(), scale);
+    let layout = layout_document(widget, rect.width / scale, &mut fonts, grid);
     let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
     let screen = Rectangle::new(
         Point::new(rect.x * ui_scale, rect.y * ui_scale),

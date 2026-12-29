@@ -4,7 +4,7 @@
 use crate::font::{LineMetrics, TextFace, WowFontSystem, line_metrics};
 use crate::render::indented_wrap::{SIZE_TOLERANCE, Wrap, line_room};
 use crate::render::inline_layout::InlineLine;
-use crate::render::inline_markup::has_inline_icons;
+use crate::render::inline_markup::{InlinePiece, has_inline_icons, split_inline_markup};
 use crate::render::wow_markup::{ColorToken, read_color_escape};
 use crate::widget::{AttributeValue, Frame, WidgetType};
 
@@ -210,16 +210,17 @@ pub fn leaves_limits(
 
 /// The one cut function, for word wrap on and off.
 pub fn drawn_line(fonts: &mut WowFontSystem, line: &Line<'_>) -> DrawnLine {
-    let body = if line.word_wrap {
-        line.text
+    let (mut text, mut cut) = if can_cut(line) && !fits(fonts, line, line.text) {
+        cut_text(fonts, line, line.text)
     } else {
-        first_line(line.text)
+        (line.text.to_string(), None)
     };
-    let (text, cut) = if can_cut(line) && !fits(fonts, line, line.text) {
-        cut_text(fonts, line, body)
-    } else {
-        (body.to_string(), None)
-    };
+    let drawn = first_line(&text).len();
+    if !line.word_wrap && drawn < text.len() {
+        // The dots are on a line that is not drawn (answer 420, B 1).
+        text.truncate(drawn);
+        cut = None;
+    }
     let width = match (cut, line.width) {
         (Some(_), None) => widest_drawn(fonts, line, &text),
         _ => 0.0,
@@ -275,14 +276,23 @@ fn plain_extent(
     (widest, indented.1)
 }
 
-/// The longest start of `body` that fits with "..." after it.
+/// The longest start of `body` that fits with "..." after it. The client takes
+/// characters from the end until the rest fits (answers 206, 419 and 420).
+///
+/// Of the starts of one line at [`cut_positions`], each shorter one fits too, and
+/// so do the lines before a line that can hold "...". A part of an icon escape or
+/// of `|n` is raw characters, which are wider than the text before the escape. So
+/// only the escape at the longest such start can leave a part.
 fn cut_text(fonts: &mut WowFontSystem, line: &Line<'_>, body: &str) -> (String, Option<Cut>) {
-    let ends = cut_positions(body);
-    let fitting = ends.partition_point(|&end| fits(fonts, line, &with_dots(&body[..end])));
-    let Some(last) = fitting.checked_sub(1) else {
-        return fitting_dots(fonts, line, &body[..ends[0]]);
+    let lines = cut_positions(body);
+    let starts: Vec<usize> = lines.iter().map(|ends| ends[0]).collect();
+    let Some(last) = fitting_ends(fonts, line, body, &starts).checked_sub(1) else {
+        return fitting_dots(fonts, line, &body[..starts[0]]);
     };
-    let prefix = &body[..ends[last]];
+    let whole = last_fitting(fonts, line, body, &lines[last]).unwrap_or(starts[last]);
+    let parts = escape_parts(body, whole);
+    let end = last_fitting(fonts, line, body, &parts).unwrap_or(whole);
+    let prefix = &body[..end];
     let cut = Cut {
         kept: visible_length(trim_one_space(prefix)),
         dots: DOTS.len(),
@@ -290,12 +300,53 @@ fn cut_text(fonts: &mut WowFontSystem, line: &Line<'_>, body: &str) -> (String, 
     (with_dots(prefix), Some(cut))
 }
 
-/// The byte offsets `body` can be cut at: before each character that shows,
-/// and at its end.
-fn cut_positions(body: &str) -> Vec<usize> {
-    let shown = units(body).filter(|(.., unit)| matches!(unit, Unit::Visible | Unit::Newline));
-    let starts = shown.map(|(start, ..)| start);
-    starts.chain(std::iter::once(body.len())).collect()
+/// The last of `ends`, in rising order, at which `body` fits with "...".
+fn last_fitting(
+    fonts: &mut WowFontSystem,
+    line: &Line<'_>,
+    body: &str,
+    ends: &[usize],
+) -> Option<usize> {
+    let fitting = fitting_ends(fonts, line, body, ends);
+    fitting.checked_sub(1).map(|last| ends[last])
+}
+
+/// How many of `ends` fit; those that fit come first.
+fn fitting_ends(fonts: &mut WowFontSystem, line: &Line<'_>, body: &str, ends: &[usize]) -> usize {
+    ends.partition_point(|&end| fits(fonts, line, &with_dots(&body[..end])))
+}
+
+/// The byte offsets `body` can be cut at outside icon escapes and `|n`, for each
+/// of its lines: before each character, icon or newline that shows, and at its
+/// end. A cut inside a color or link code is never the longest: the complete code
+/// takes no width. The two cuts at `||` draw the same.
+fn cut_positions(body: &str) -> Vec<Vec<usize>> {
+    let mut lines = Vec::new();
+    let mut ends = Vec::new();
+    for (start, _, unit) in units(body) {
+        match unit {
+            Unit::Visible | Unit::Icon => ends.push(start),
+            Unit::Newline => {
+                ends.push(start);
+                lines.push(std::mem::take(&mut ends));
+            }
+            Unit::Color | Unit::ColorEnd | Unit::Link => {}
+        }
+    }
+    ends.push(body.len());
+    lines.push(ends);
+    lines
+}
+
+/// The byte offsets inside the icon escape or `|n` at `start` of `body`; none
+/// without one there.
+fn escape_parts(body: &str, start: usize) -> Vec<usize> {
+    let rest = &body[start..];
+    let (length, Unit::Icon | Unit::Newline) = read_unit(rest) else {
+        return Vec::new();
+    };
+    let characters = rest[..length].char_indices().skip(1);
+    characters.map(|(at, _)| start + at).collect()
 }
 
 /// Not even "..." fits the width: as many dots as fit, the others on the next
@@ -342,6 +393,8 @@ fn widest_drawn(fonts: &mut WowFontSystem, line: &Line<'_>, text: &str) -> f32 {
 
 enum Unit {
     Visible,
+    /// A complete `|T` or `|A` escape.
+    Icon,
     Color,
     ColorEnd,
     Link,
@@ -367,12 +420,23 @@ fn read_unit(rest: &str) -> (usize, Unit) {
         Some('n') => (2, Unit::Newline),
         Some('h') => (2, Unit::Link),
         Some('H') => (through(rest, "|h"), Unit::Link),
-        Some('T') => (through(rest, "|t"), Unit::Visible),
-        Some('A') => (through(rest, "|a"), Unit::Visible),
+        Some('T') => icon_unit(rest, "|t"),
+        Some('A') => icon_unit(rest, "|a"),
         Some('K') => (through(rest, "|k"), Unit::Visible),
         Some('4') => (through(rest, ";"), Unit::Visible),
         Some('|') => (2, Unit::Visible),
         _ => (1, Unit::Visible),
+    }
+}
+
+/// The icon escape at the start of `rest`, or its bar as a character: without
+/// `end` at the next bar the escape is literal text (answer 419, point 4), as
+/// [`split_inline_markup`] reads it.
+fn icon_unit(rest: &str, end: &str) -> (usize, Unit) {
+    let bar = rest[2..].find('|').map(|at| 2 + at);
+    match bar.filter(|&bar| rest[bar..].starts_with(end)) {
+        Some(bar) => (bar + end.len(), Unit::Icon),
+        None => (1, Unit::Visible),
     }
 }
 
@@ -414,8 +478,15 @@ fn link_is_open(text: &str) -> bool {
     marks.count() % 2 == 1
 }
 
+/// The characters of `text` that are drawn as letters, also those of an
+/// incomplete icon escape.
 fn visible_length(text: &str) -> usize {
-    crate::render::strip_wow_markup(text).chars().count()
+    let pieces = split_inline_markup(text);
+    let letters = pieces.iter().map(|piece| match piece {
+        InlinePiece::Text(text) => text.chars().count(),
+        InlinePiece::Icon(_) => 0,
+    });
+    letters.sum()
 }
 
 /// The colors `text` opens and does not close.

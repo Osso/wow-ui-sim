@@ -154,9 +154,6 @@ pub(super) fn load_blizzard_game_ui_for_mouse_test(app: &App) {
     for (name, toc_path) in addons {
         load_addon(&env.loader_env(), &toc_path)
             .unwrap_or_else(|err| panic!("{name} should load: {err}"));
-        if name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
     }
 
     env.apply_post_load_workarounds();

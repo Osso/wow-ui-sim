@@ -265,24 +265,7 @@ pub fn get_template_chain(names: &str) -> Vec<TemplateEntry> {
 }
 ```
 
-`collect_template_chain()` handles the recursion with cycle detection via a `HashSet<String>`:
-
-```rust
-fn collect_template_chain(name: &str, chain: &mut Vec<TemplateEntry>, visited: &mut HashSet<String>) {
-    if visited.contains(name) { return; }
-    visited.insert(name.to_string());
-    if let Some(entry) = get_template(name) {
-        // First: recurse into parent templates
-        if let Some(ref inherits) = entry.frame.inherits {
-            for parent in inherits.split(',') {
-                collect_template_chain(parent.trim(), chain, visited);
-            }
-        }
-        // Then: add this template
-        chain.push(entry);
-    }
-}
-```
+`walk_templates()` in `crates/sim-xml/src/template.rs` visits the parents of each template first, then the template. A template that is reached again while it is being applied is skipped with a log line ([rule](specs/recursive-template.md)); one that is already complete is skipped silently.
 
 **Resolution order**: base-to-derived. For `inherits="A, B"` where A inherits C:
 - Chain = `[C, A, B]`

@@ -1,5 +1,6 @@
 //! `CreateFrameWithOptions` adapter for Retail, PTR and Forever. Lifecycle and validation assumptions: docs/specs/create-frame-with-options.md.
 use super::helpers::table_get_str;
+use super::template_scope::tainted_refusal;
 use super::{
     CreateFrameArgs, InitialFrameFlags, create_frame_from_args, resolve_runtime_widget_type,
 };
@@ -9,9 +10,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::collections::BTreeMap;
 
-/// VERIFIED on Retail, INFERRED on PTR and Forever (item 79).
-const FORBIDDEN_FROM_TAINTED: &str =
-    "CreateFrameWithOptions(): Cannot create a forbidden frame from a tainted context.";
+const FUNCTION: &str = "CreateFrameWithOptions";
 
 pub(super) fn create_frame_with_options(state: &mut LuaState) -> LuaResult<u32> {
     let options = stack_val(state, 1);
@@ -21,9 +20,10 @@ pub(super) fn create_frame_with_options(state: &mut LuaState) -> LuaResult<u32> 
         ));
     }
     let args = decode_options(state, options)?;
-    let wants_forbidden = args.initial_flags.is_some_and(|flags| flags.forbidden);
-    if wants_forbidden && !rilua::api::state_is_secure(state) {
-        return Err(runtime_error(FORBIDDEN_FROM_TAINTED));
+    // The first line is VERIFIED on Retail, INFERRED on PTR and Forever (item 79). The taint line
+    // is INFERRED (request 436).
+    if args.forbidden && !rilua::api::state_is_secure(state) {
+        return Err(tainted_refusal(state, FUNCTION));
     }
     create_frame_from_args(state, args)
 }
@@ -40,9 +40,9 @@ fn decode_options(state: &mut LuaState, options: Val) -> LuaResult<CreateFrameAr
         // Read by Lua truth: 0 and "false" count too. VERIFIED for `hidden`, INFERRED for
         // `forbidden` (item 79).
         hidden: is_truthy(table_get_str(state, options, "hidden")),
-        forbidden: is_truthy(table_get_str(state, options, "forbidden")),
     };
     Ok(CreateFrameArgs {
+        function: FUNCTION,
         frame_type,
         widget_type,
         name,
@@ -50,6 +50,7 @@ fn decode_options(state: &mut LuaState, options: Val) -> LuaResult<CreateFrameAr
         inherits,
         id,
         template_initializer: Val::Nil,
+        forbidden: is_truthy(table_get_str(state, options, "forbidden")),
         initial_flags: Some(initial_flags),
     })
 }

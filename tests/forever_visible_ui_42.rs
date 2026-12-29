@@ -104,7 +104,7 @@ const TIMER_EXPIRY: &str = r#"
     local row = QuestTimerFrame.activeElements[1]
     local onUpdate = QuestTimerFrame:GetScript('OnUpdate')
     assert(Lane42Hover(row) == title)
-    assert(row.Name:GetText() == SecondsToTime(seconds), 'countdown at start')
+    assert(row.Name:GetText() == SecondsToTime(seconds):gsub('|4(.-):(.-);', '%2'), 'countdown at start')
     A_Admin.AdvanceTime(seconds)
     onUpdate(QuestTimerFrame, seconds)
     assert(row:IsVisible() and row.Name:GetText() == '', 'exact zero stays visible with blank text')

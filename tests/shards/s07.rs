@@ -858,6 +858,9 @@ mod pet_battle_bootstrap_boundaries;
 #[path = "../photo_sharing_status.rs"]
 mod photo_sharing_status;
 
+#[path = "../plural_words.rs"]
+mod plural_words;
+
 #[path = "../protected_anchor_targets.rs"]
 mod protected_anchor_targets;
 
@@ -893,6 +896,9 @@ mod recent_allies_state_data;
 
 #[path = "../recipe_source_text.rs"]
 mod recipe_source_text;
+
+#[path = "../recursive_template.rs"]
+mod recursive_template;
 
 #[path = "../register_unit_event_units.rs"]
 mod register_unit_event_units;

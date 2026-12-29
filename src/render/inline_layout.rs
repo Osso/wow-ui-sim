@@ -17,8 +17,6 @@ pub struct InlineTextRun<'a> {
 pub(crate) struct InlineLayoutSpec<'a> {
     pub(crate) runs: &'a [InlineTextRun<'a>],
     pub(crate) face: TextFace<'a>,
-    /// Units of the font size per UI unit, for the icon sizes of the escapes.
-    pub(crate) icon_scale: f32,
     /// Width that word wrap breaks at, in the units of the font size.
     pub(crate) wrap_width: f32,
     pub(crate) word_wrap: bool,
@@ -244,11 +242,9 @@ fn span_colors(
     carried.into_iter().chain(within).collect()
 }
 
-/// An icon that gives no size is as large as a line of text is high.
+/// The size of the face holds the text scale already, so icons take no second one.
 fn place_icon(lines: &mut Vec<InlineLine>, spec: &InlineLayoutSpec<'_>, icon: InlineIcon) {
-    let line = line_height(spec.face.size, spec.face.rule).unwrap_or(spec.face.size);
-    let (width, height) = icon.size(line / spec.icon_scale);
-    let (width, height) = (width * spec.icon_scale, height * spec.icon_scale);
+    let (width, height) = icon.size(spec.face.icon_metrics());
     let item = InlineItem::Icon(icon);
     place(lines, spec, Some(width), item, (width, height));
 }

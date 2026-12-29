@@ -1,9 +1,11 @@
 //! Snapshot publication of the explicit active-brawl input.
 
+use crate::lua_api::globals::battlefield_verbs::queue_battlefield;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, table_set_num,
 };
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_api::state::SimState;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
@@ -17,7 +19,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         get_active_brawl_info,
     )?;
     // Retail, PTR and WowForever PvpInfoDocumentation.lua declare
-    // GetSpecialEventBrawlInfo (:775) and GetAvailableBrawlInfo (:255).
+    // GetSpecialEventBrawlInfo (:775), GetAvailableBrawlInfo (:255) and JoinBrawl (:1163).
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
@@ -31,6 +33,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
             "GetAvailableBrawlInfo",
             get_available_brawl_info,
         )?;
+        table_set_rust_fn_static(state, namespace, "JoinBrawl", join_brawl)?;
     }
     Ok(())
 }
@@ -46,27 +49,47 @@ fn get_special_event_brawl_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_available_brawl_info(state: &mut LuaState) -> LuaResult<u32> {
+    let record = unexpired_available_brawl(&*borrow_state(state)?)?;
+    push_brawl_info(state, record)
+}
+
+/// The supplied available brawl with its time left; none after its deadline.
+fn unexpired_available_brawl(sim: &SimState) -> LuaResult<Option<PvpBrawlInfo>> {
+    let Some(cache) = &sim.available_brawl else {
+        return Ok(None);
+    };
+    if cache.record.brawl_id == 0 {
+        return Ok(None);
+    }
+    let deadline = cache
+        .received_at
+        .checked_add(cache.duration.unwrap_or_default())
+        .ok_or_else(|| rilua::runtime_error("available brawl deadline overflow"))?;
+    let now = sim.clock_elapsed();
+    if now > deadline {
+        return Ok(None);
+    }
+    let mut record = cache.record.clone();
+    record.time_left_until_next_change = Some((deadline - now).as_secs_f64());
+    Ok(Some(record))
+}
+
+/// `C_PvP.JoinBrawl(isSpecialBrawl = false)` (`PvpInfoDocumentation.lua:1163`).
+/// INFERRED: queues for the supplied brawl; without one that can queue, nothing happens.
+fn join_brawl(state: &mut LuaState) -> LuaResult<u32> {
+    let is_special = bool::from_stack(state, 1)?;
     let record = {
         let sim = borrow_state(state)?;
-        match &sim.available_brawl {
-            Some(cache) if cache.record.brawl_id != 0 => {
-                let deadline = cache
-                    .received_at
-                    .checked_add(cache.duration.unwrap_or_default())
-                    .ok_or_else(|| rilua::runtime_error("available brawl deadline overflow"))?;
-                let now = sim.clock_elapsed();
-                if now <= deadline {
-                    let mut record = cache.record.clone();
-                    record.time_left_until_next_change = Some((deadline - now).as_secs_f64());
-                    Some(record)
-                } else {
-                    None
-                }
-            }
-            _ => None,
+        if is_special {
+            sim.special_event_brawl.clone().map(Into::into)
+        } else {
+            unexpired_available_brawl(&sim)?
         }
     };
-    push_brawl_info(state, record)
+    if let Some(record) = record.filter(|record: &PvpBrawlInfo| record.can_queue) {
+        queue_battlefield(state, record.name)?;
+    }
+    Ok(0)
 }
 
 fn push_brawl_info(state: &mut LuaState, record: Option<PvpBrawlInfo>) -> LuaResult<u32> {

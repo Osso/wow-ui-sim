@@ -241,14 +241,7 @@ pub(super) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 /// Runs after the `C_*` modules, which write enum members when they register.
 /// Only the documented ones may stay.
 pub(super) fn publish_documented_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
-    documented::publish_enums(lua, &[])
-}
-
-/// The cleanup restore: the add-ons have added their members by now, and those stay.
-pub(crate) fn restore_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let client_members = documented::client_members(lua);
-    init_enum_globals(lua)?;
-    documented::publish_enums(lua, &client_members)
+    documented::publish_enums(lua)
 }
 
 /// Mists, Era and Anniversary take `Enum` from generated data; the other clients

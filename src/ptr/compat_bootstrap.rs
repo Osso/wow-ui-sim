@@ -106,24 +106,4 @@ mod tests {
             .expect("existing namespace member should remain installed");
         assert_eq!(existing, "existing");
     }
-
-    #[test]
-    fn the_cleanup_restore_publishes_removed_enums_again() {
-        let env = WowLuaEnv::new().expect("env");
-        env.exec("Enum.OnUpdateMode = nil; Enum.HouseFinderSuggestionReason.Relinquished = nil")
-            .expect("reset enums");
-
-        env.restore_post_cleanup_globals();
-
-        let (on_update_mode, relinquished): (i32, i32) = env
-            .eval(
-                r#"
-                return Enum.OnUpdateMode.Disabled,
-                    Enum.HouseFinderSuggestionReason.Relinquished
-                "#,
-            )
-            .expect("patch 12.1 enums");
-        assert_eq!(on_update_mode, 0);
-        assert_eq!(relinquished, 128);
-    }
 }

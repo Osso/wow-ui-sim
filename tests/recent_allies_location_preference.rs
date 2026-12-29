@@ -52,7 +52,6 @@ fn location_preference_environment_isolation_and_bootstrap_retention() {
     first
         .exec("SetAllowRecentAlliesSeeLocation(false)")
         .unwrap();
-    first.loader_env().restore_post_cleanup_globals().unwrap();
     first
         .exec("assert(GetAllowRecentAlliesSeeLocation() == false)")
         .unwrap();

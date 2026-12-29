@@ -86,7 +86,7 @@ fn assert_queued_display(env: &WowLuaEnv) {
         assert(entry.AverageWait:IsShown() and entry.TimeInQueue:IsShown())
         assert(entry.queuedTime == 2.5, 'supplied milliseconds reach original time display')
         assert(entry.AverageWait:GetText() ==
-            LFG_STATISTIC_AVERAGE_WAIT:format(SecondsToTime(90, false, false, 1)))
+            LFG_STATISTIC_AVERAGE_WAIT:format(SecondsToTime(90, false, false, 1)):gsub('|4(.-):(.-);', '%2'))
     "#,
     )
     .expect("original queue entry displays supplied timers");
@@ -201,7 +201,7 @@ fn assert_populated_ability_and_aura(env: &WowLuaEnv) {
         assert(holder:IsShown() and holder.frames[1]:IsShown())
         local aura = holder.frames[1]
         assert(aura.Icon:GetTexture() == 136116)
-        assert(aura.Duration:GetText() == PET_BATTLE_AURA_TURNS_REMAINING:format(3))
+        assert(aura.Duration:GetText() == '3 Rounds')
         assert(not aura.DebuffBorder:IsShown())
     "#,
     )
