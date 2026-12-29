@@ -533,6 +533,6 @@ mod tests {
         };
 
         assert_eq!(enabled(ScreenKind::Game), None);
-        assert_eq!(enabled(ScreenKind::Glue), Some(false));
+        assert_eq!(enabled(ScreenKind::CharacterSelect), Some(false));
     }
 }
