@@ -15,6 +15,13 @@ Functions of the Retail, PTR and Forever API documentation that need only the st
 - [ ] VERIFIED: `C_Traits.ClearCascadeRepurchaseHistory(configID)` forgets the refunded ranks of that configuration, so a cascade repurchase finds nothing.
 - [ ] VERIFIED: `SetCursorVirtualItem(itemInfo, cursorType)` puts an item that the player does not hold on the cursor; item ID zero changes nothing. INFERRED: only the cursor types with an item ID (GuildBank, Toy, ConduitCollectionItem and 20) are accepted, `CURSOR_CHANGED` has the item ID, and `GetCursorInfo` gives nothing.
 - [ ] INFERRED: `C_TradeSkillUI.GetProfessionForCursorItem()` gives the profession of a held tool or accessory, nil for each other cursor.
+- [ ] VERIFIED: `C_Texture.SetURLTexture(texture, url)` sends `URL_TEXTURE_REQUEST_RESULT(texture, NotAllowed)` in the call for a refused address and does not change the texture. Simulator policy: each address is refused, for nothing is downloaded.
+- [ ] VERIFIED: `C_ChatInfo.RequestCanLocalWhisperTarget(guid)` is answered by `CAN_LOCAL_WHISPER_TARGET_RESPONSE(guid, status)`. INFERRED: `CanWhisper` for a player that the simulator knows as a unit, `Offline` for others.
+- [ ] VERIFIED: `C_PartyInfo.DelveTeleportOut()` only asks the server. INFERRED (stock `LFGUtil.lua:38`): it works in a completed delve only, and then the delve ends for the player.
+- [ ] VERIFIED: `C_PlayerInteractionManager.ReopenInteraction()` does nothing without a saved target. UNKNOWN: what saves a target, so the simulator saves none.
+- [ ] VERIFIED: `C_ReportSystem.SetScreenshotPreviewTexture(texture)` leaves the texture as it is without a capture. The simulator captures no world, so `TakeReportScreenshot()` sends no `REPORT_SCREENSHOT_READY`.
+- [ ] VERIFIED: `ClearOutage()`, `MouseOverrideCinematicDisable(override)` and `SendSubscriptionInterstitialResponse(response)` change nothing without an outage, a cinematic that disables the mouse, or an offer that waits. The simulator has none of them (`src/lua_api/workarounds/permanent/absent_client_services.rs`).
+- [ ] VERIFIED: Retail and PTR also have `C_GameRules.GetGameModePromoGlobalString` and `AutoConnectToGameModeRealm` ([Forever](forever-startup-inputs.md)); INFERRED: on each screen, as the API documentation says `Environment = "All"`.
 
 ## Known gaps
 

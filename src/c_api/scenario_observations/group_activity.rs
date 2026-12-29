@@ -60,6 +60,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             "C_PartyInfo",
             &[
                 ("IsDelveInProgress", delve_in_progress),
+                ("DelveTeleportOut", teleport_out_of_delve),
                 ("GetInstanceAbandonVoteCooldownTime", abandon_vote_cooldown),
             ],
         )?;
@@ -81,6 +82,20 @@ fn delve_in_progress(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| {
         Val::Bool(o.group_activity.delve_in_progress && !o.group_activity.delve_complete)
     })
+}
+
+/// VERIFIED (clean-room 508-B): the call only asks the server. INFERRED from stock LFGUtil.lua:38:
+/// the server moves the player out of a completed delve only, and the delve ends for the player.
+/// UNKNOWN: the message of a refusal, so none is sent.
+fn teleport_out_of_delve(state: &mut LuaState) -> LuaResult<u32> {
+    let activity = &mut borrow_state_mut(state)?
+        .scenario_observations
+        .group_activity;
+    if activity.delve_complete {
+        activity.delve_complete = false;
+        activity.delve_in_progress = false;
+    }
+    Ok(0)
 }
 
 fn abandon_vote_cooldown(state: &mut LuaState) -> LuaResult<u32> {

@@ -1,7 +1,7 @@
 //! Post-load workarounds that are still required on the live rilua path.
 
 mod logging;
-mod permanent;
+pub(crate) mod permanent;
 mod runtime_surfaces;
 mod temporary;
 pub(crate) use temporary::legacy_talent_skill_defaults::get_legacy_talent_info;

@@ -125,6 +125,8 @@ fn register_current_game_mode_record_id(state: &mut LuaState) -> LuaResult<()> {
     } else if game_mode_display::modern_profile() {
         let namespace = ensure_c_game_rules_table(state);
         game_mode_display::register_modern_current_record_id(state, namespace)?;
+        #[cfg(feature = "retail-12-1-5")]
+        game_mode_display::mode_selection::register(state)?;
     }
     Ok(())
 }

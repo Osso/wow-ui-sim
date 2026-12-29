@@ -1315,15 +1315,11 @@ fn retail_r88n11b_members_publish_distinct_flag3_functions() {
         namespaces, 6,
         "all verified namespace roots must be separate"
     );
-    assert_eq!(present, 34, "expected all modeled members to publish");
+    assert_eq!(present, 36, "expected all modeled members to publish");
     assert_eq!(
         missing,
-        vec![
-            "C_CurveUtil.EvaluateGameCurve".to_string(),
-            "C_GameRules.AutoConnectToGameModeRealm".to_string(),
-            "C_GameRules.GetGameModePromoGlobalString".to_string(),
-        ],
-        "only the three unimplemented simulator members should remain absent"
+        vec!["C_CurveUtil.EvaluateGameCurve".to_string()],
+        "only the unimplemented simulator member should remain absent"
     );
     assert_eq!(present + missing.len() as i64, 37);
     assert!(

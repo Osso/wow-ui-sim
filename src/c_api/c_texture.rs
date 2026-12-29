@@ -24,6 +24,8 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
             set_title_icon_texture,
         )?;
         register_title_icon_queries(state, c_texture_ref)?;
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        table_set_rust_fn_static(state, c_texture_ref, "SetURLTexture", set_url_texture)?;
     }
     set_global_val(state, "C_Texture", c_texture);
     Ok(())
@@ -145,6 +147,36 @@ fn set_bool_static(state: &mut LuaState, info_ref: GcRef<Table>, key: &'static s
 // INFERRED R88h76: use resident product icon atlases and preserve the consumer's
 // texture dimensions. Retail TextureUtilsDocumentation.lua:136-146, Forever :134-144,
 // Mists, Era and Anniversary :126.
+/// VERIFIED (clean-room 508-B): a refused address does not change the texture and sends result 4
+/// (NotAllowed) in the call. Simulator policy: no address is allowed, for nothing is downloaded.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn set_url_texture(state: &mut LuaState) -> LuaResult<u32> {
+    use super::url_texture_inputs::UrlTextureResult;
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+    let texture = stack_val(state, 1);
+    if !is_texture(state, texture)? {
+        return Err(rilua::runtime_error(
+            "bad argument #1 to 'SetURLTexture' (Usage: C_Texture.SetURLTexture(texture, url))",
+        ));
+    }
+    String::from_stack(state, 2)?;
+    let refused = Val::Num(f64::from(UrlTextureResult::NotAllowed as u8));
+    dispatch_event_now(state, "URL_TEXTURE_REQUEST_RESULT", &[texture, refused])?;
+    Ok(0)
+}
+
+/// Whether `value` is a Texture object.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) fn is_texture(state: &LuaState, value: Val) -> LuaResult<bool> {
+    use crate::lua_api::methods::{borrow_state, extract_frame_id};
+    let Some(id) = extract_frame_id(state, value) else {
+        return Ok(false);
+    };
+    let sim = borrow_state(state)?;
+    let kind = sim.widgets.get(id).map(|frame| frame.widget_type);
+    Ok(kind == Some(crate::widget::WidgetType::Texture))
+}
+
 fn set_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
     let texture = stack_val(state, 1);
     let title = String::from_stack(state, 2)?;

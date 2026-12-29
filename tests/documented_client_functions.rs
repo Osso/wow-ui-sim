@@ -131,3 +131,150 @@ fn fixed_answers_of_the_english_client() {
     "#,
     );
 }
+
+/// `Sent` gets each named event with its arguments.
+const LISTENER: &str = r#"
+    Sent = {}
+    function listen(...)
+        local frame = CreateFrame("Frame")
+        for _, event in ipairs({...}) do frame:RegisterEvent(event) end
+        frame:SetScript("OnEvent", function(_, ...) table.insert(Sent, {...}) end)
+    end
+"#;
+
+#[test]
+fn a_rated_queue_needs_a_role() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(&env, LISTENER);
+    run(
+        &env,
+        r#"
+        listen("UI_ERROR_MESSAGE", "UPDATE_BATTLEFIELD_STATUS")
+        SetPVPRoles(false, false, false)
+        C_PvP.JoinRatedBGBlitz()
+        C_PvP.JoinBrawl()
+        assert(#Sent == 2)
+        for _, sent in ipairs(Sent) do
+            assert(sent[1] == "UI_ERROR_MESSAGE" and sent[3] == ERR_LFG_NO_ROLES_SELECTED)
+        end
+        assert(GetBattlefieldStatus(1) == "none")
+        SetPVPRoles(false, false, true)
+        C_PvP.JoinRatedBGBlitz()
+        local status, name = GetBattlefieldStatus(1)
+        assert(status == "queued" and name == PVP_RATED_BG_BLITZ, tostring(name))
+    "#,
+    );
+}
+
+#[test]
+fn a_web_texture_is_refused_and_keeps_its_picture() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(&env, LISTENER);
+    run(
+        &env,
+        r#"
+        listen("URL_TEXTURE_REQUEST_RESULT")
+        local texture = UIParent:CreateTexture()
+        texture:SetTexture("Interface\\Buttons\\WHITE8X8")
+        local before = texture:GetTexture()
+        C_Texture.SetURLTexture(texture, "https://example.invalid/picture.png")
+        assert(#Sent == 1 and Sent[1][2] == texture)
+        assert(Sent[1][3] == Enum.UrlTextureResult.NotAllowed)
+        assert(texture:GetTexture() == before)
+        assert(not pcall(C_Texture.SetURLTexture, UIParent, "https://example.invalid"))
+        assert(not pcall(C_ReportSystem.SetScreenshotPreviewTexture, UIParent))
+        C_ReportSystem.SetScreenshotPreviewTexture(texture)
+        assert(texture:GetTexture() == before)
+    "#,
+    );
+}
+
+#[test]
+fn a_known_player_can_get_a_whisper() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(&env, LISTENER);
+    run(
+        &env,
+        r#"
+        listen("CAN_LOCAL_WHISPER_TARGET_RESPONSE")
+        Known = UnitGUID("player")
+        C_ChatInfo.RequestCanLocalWhisperTarget(Known)
+        C_ChatInfo.RequestCanLocalWhisperTarget("Player-1-0BADF00D")
+        assert(#Sent == 0)
+    "#,
+    );
+    env.process_timers().expect("timers");
+    run(
+        &env,
+        r#"
+        assert(#Sent == 2)
+        assert(Sent[1][2] == Known and Sent[1][3] == Enum.ChatWhisperTargetStatus.CanWhisper)
+        assert(Sent[2][2] == "Player-1-0BADF00D")
+        assert(Sent[2][3] == Enum.ChatWhisperTargetStatus.Offline)
+    "#,
+    );
+}
+
+#[test]
+fn a_decor_refund_removes_the_rows() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(&env, LISTENER);
+    run(
+        &env,
+        r#"
+        listen("BULK_REFUND_RESULT_RECEIVED", "CATALOG_SHOP_REFUNDABLE_DECORS_UPDATED")
+        A_Admin.SetCatalogShopObservations([[{"refundableDecors":[
+            {"productId":1,"decorGuid":"Housing-1","timeRemainingSeconds":60,"name":"Chair","price":"5"},
+            {"productId":2,"decorGuid":"Housing-2","timeRemainingSeconds":90,"name":"Table","price":"9"}]}]])
+        C_CatalogShop.BulkRefundDecors({})
+        assert(#Sent == 1 and Sent[1][2] == Enum.BulkRefundResult.ResultInvalidRequest)
+        C_CatalogShop.BulkRefundDecors({"Housing-1", "Housing-3"})
+        C_CatalogShop.BulkRefundDecors({"Housing-1"})
+        C_CatalogShop.RefreshRefundableDecors()
+        assert(#Sent == 1)
+        local rows = C_CatalogShop.GetRefundableDecors()
+        assert(#rows == 1 and rows[1].decorGUID == "Housing-2")
+    "#,
+    );
+    env.process_timers().expect("timers");
+    run(
+        &env,
+        r#"
+        assert(#Sent == 4)
+        assert(Sent[2][2] == Enum.BulkRefundResult.ResultInvalidRequest)
+        assert(Sent[3][2] == Enum.BulkRefundResult.ResultOk)
+        assert(Sent[4][1] == "CATALOG_SHOP_REFUNDABLE_DECORS_UPDATED" and #Sent[4] == 1)
+    "#,
+    );
+}
+
+#[test]
+fn a_housing_currency_purchase_asks_for_its_confirmation() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(&env, LISTENER);
+    run(
+        &env,
+        r#"
+        listen("SECURE_TRANSFER_HOUSING_CURRENCY_PURCHASE_CONFIRMATION")
+        C_CatalogShop.StartHousingVCPurchaseConfirmation(77)
+        assert(#Sent == 1 and #Sent[1] == 1)
+        assert(C_SecureTransfer.GetHousingVCPurchaseProductID() == 77)
+    "#,
+    );
+}
+
+#[test]
+fn the_teleport_out_needs_a_completed_delve() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(
+        &env,
+        r#"
+        A_Admin.SetGroupActivityState('{"delveInProgress":true}')
+        C_PartyInfo.DelveTeleportOut()
+        assert(C_PartyInfo.IsDelveInProgress())
+        A_Admin.SetGroupActivityState('{"delveInProgress":true,"delveComplete":true}')
+        C_PartyInfo.DelveTeleportOut()
+        assert(not C_PartyInfo.IsDelveInProgress() and not C_PartyInfo.IsDelveComplete())
+    "#,
+    );
+}

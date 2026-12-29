@@ -50,6 +50,12 @@ fn register_modern_chat_members(
     table_set_rust_fn_static(
         state,
         namespace,
+        "RequestCanLocalWhisperTarget",
+        request_can_whisper,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
         "CanPlayerSpeakLanguage",
         can_speak_language,
     )?;
@@ -60,6 +66,28 @@ fn register_modern_chat_members(
         "AreOutgoingAddonChatMessagesRestricted",
         outgoing_addon_chat_restricted,
     )
+}
+
+/// VERIFIED (clean-room 508-B): the reply is an event with the GUID and an
+/// `Enum.ChatWhisperTargetStatus`. INFERRED: a unit that the simulator knows can get a whisper, and
+/// each other player is offline.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn request_can_whisper(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::event::{Event, EventArg};
+    use crate::lua_api::globals::targeting_verbs::target_snapshot_for_guid;
+    use crate::lua_api::methods::borrow_state_mut;
+    use crate::lua_bridge::FromStack;
+    const CAN_WHISPER: f64 = 0.0;
+    const OFFLINE: f64 = 2.0;
+    let guid = String::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let known = target_snapshot_for_guid(&sim, &guid).is_some_and(|unit| unit.is_player);
+    let status = if known { CAN_WHISPER } else { OFFLINE };
+    sim.events.push(Event {
+        name: "CAN_LOCAL_WHISPER_TARGET_RESPONSE".to_string(),
+        args: vec![EventArg::String(guid), EventArg::Number(status)],
+    });
+    Ok(0)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

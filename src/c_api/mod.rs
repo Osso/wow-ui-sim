@@ -923,7 +923,7 @@ pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> 
     #[cfg(feature = "client-wowforever")]
     {
         c_live_event::update_screen_registration(state)?;
-        game_mode_display::forever::update_screen_registration(state)?;
+        game_mode_display::mode_selection::update_screen_registration(state)?;
     }
     #[cfg(feature = "client-mists")]
     c_black_market::update_screen_registration(state)?;
