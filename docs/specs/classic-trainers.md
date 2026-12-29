@@ -40,9 +40,10 @@ Mists has no class trainer list: its characters learn class spells by level.
 - INFERRED: the previous rank is found by name and rank number; the selection
   of rows (no talent rank spells, no spell ID from 100000, no race-restricted
   spell) and the event order.
-- A spell without a text in the simulator (spirit, or damage of the weapon itself)
-  has an empty description: `book spells left out` in
-  `data/item_effect_texts/provenance.json`.
+- A spell without a spell text in the simulator (Mind Soothe, and Rend and Deadly
+  Throw on Wrath: `book spells left out` in `data/item_effect_texts/provenance.json`)
+  has the text of the client tables, with `?` for each value that the simulator does
+  not have. Test: `a_spell_without_a_spell_text_has_a_description_with_question_marks`.
 
 ## Not modeled
 

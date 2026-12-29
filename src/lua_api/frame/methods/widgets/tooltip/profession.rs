@@ -18,8 +18,6 @@ use crate::lua_api::globals::real::pet_spell_book;
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::stack_val;
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-use crate::spell_description_resolver::resolve_spell_description;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -93,7 +91,7 @@ pub(super) fn set_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = index_arg(state, 2).max(0) as u32;
     let entry = spell_in_slot(state, slot).and_then(class_trainer::spell);
     if let Some(entry) = entry {
-        let description = resolve_spell_description(&*borrow_state(state)?, entry.spell);
+        let description = class_trainer::description(&*borrow_state(state)?, entry);
         show_spell(state, tooltip_id, entry.name, &description, entry.spell)?;
     }
     state.push(Val::Bool(entry.is_some()));

@@ -114,6 +114,29 @@ fn the_description_has_the_amounts_and_the_digit_groups_of_the_spell_text() {
     );
 }
 
+/// The level of Mind Soothe and the weapon damage of Rend have no value in the simulator.
+#[test]
+fn a_spell_without_a_spell_text_has_a_description_with_question_marks() {
+    let env = open_trainer(0);
+    let (class, name, part) = if cfg!(feature = "client-wrath") {
+        (1, "Rend", "plus an additional ? (based on weapon damage)")
+    } else {
+        (5, "Mind Soothe", "targets level ? or lower.")
+    };
+    env.exec(&format!(
+        r#"
+        CloseTrainer()
+        A_Admin.SetPlayerClass({class})
+        A_Admin.OpenTrainer("Class")
+        SetTrainerServiceTypeFilter("unavailable", 1)
+        SetTrainerServiceTypeFilter("used", 1)
+        local text = GetTrainerServiceDescription(serviceIndex("{name}", "Rank 2"))
+        assert(text:find("{part}", 1, true), text)
+        "#
+    ))
+    .unwrap();
+}
+
 /// The spell tables hold helper spells with the name and rank of a class spell.
 #[test]
 fn trainer_lists_each_spell_rank_once() {

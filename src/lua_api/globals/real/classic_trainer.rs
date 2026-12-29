@@ -17,7 +17,6 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
-use crate::spell_description_resolver::resolve_spell_description;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -176,7 +175,7 @@ impl Service {
     pub(crate) fn description(self, sim: &SimState) -> String {
         match self {
             Self::Recipe(recipe) => recipe.description.to_owned(),
-            Self::Spell(entry) => resolve_spell_description(sim, entry.spell),
+            Self::Spell(entry) => class_trainer::description(sim, entry),
         }
     }
 

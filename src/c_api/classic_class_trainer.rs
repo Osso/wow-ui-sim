@@ -7,6 +7,7 @@
 use crate::c_api::classic_professions::list::{List, Row};
 use crate::c_api::classic_professions::trainer::{self, Filters};
 use crate::lua_api::state::SimState;
+use crate::spell_description_resolver::resolve_spell_description;
 use crate::spell_lookup::get_spell;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
@@ -35,6 +36,8 @@ pub struct ClassSpell {
     pub icon: u32,
     pub name: &'static str,
     pub rank: &'static str,
+    /// For a spell without a spell text only, with `?` for a value that the simulator does not have.
+    text: Option<&'static str>,
 }
 
 pub(super) static SPELLS: LazyLock<Vec<ClassSpell>> = LazyLock::new(|| {
@@ -62,6 +65,7 @@ fn parse_row(row: &'static str) -> ClassSpell {
         icon: record.icon_file_data_id,
         name: record.name,
         rank: record.subtext,
+        text: fields.next(),
     }
 }
 
@@ -69,6 +73,14 @@ fn number<T: std::str::FromStr>(field: &str) -> T {
     field
         .parse()
         .unwrap_or_else(|_| panic!("class trainer number {field:?}"))
+}
+
+/// The spell text with the amounts of the character.
+pub fn description(sim: &SimState, entry: &ClassSpell) -> String {
+    match entry.text {
+        Some(text) => text.replace("\\n", "\n"),
+        None => resolve_spell_description(sim, entry.spell),
+    }
 }
 
 pub fn spell(id: u32) -> Option<&'static ClassSpell> {
