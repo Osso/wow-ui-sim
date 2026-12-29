@@ -41,7 +41,7 @@ use sim_edit_mode::{CacheText, ImportProblems};
 
 use saved_variables_parse::parse_saved_variables_file_with_cache;
 use saved_variables_serialize::serialize_assignment;
-use saved_variables_table_size_cache::{load_table_size_cache, save_table_size_cache};
+use saved_variables_table_size_cache::{load_table_size_cache, save_table_sizes_or_warn};
 
 const DEFAULT_MAX_SAVED_VARIABLE_BYTES: u64 = 2 * 1024 * 1024;
 
@@ -823,13 +823,7 @@ impl SavedVariablesManager {
             && parse_saved_variables_file_with_cache(state, source, Some(&mut table_size_cache))
                 .is_ok()
         {
-            // The values are loaded; the sizes only speed up a later load.
-            if let Err(error) = save_table_size_cache(&self.storage_dir, path, &table_size_cache) {
-                crate::logging::eprintln_elapsed(&format!(
-                    "Warning: table sizes of {} not saved: {error}",
-                    path.display()
-                ));
-            }
+            save_table_sizes_or_warn(&self.storage_dir, path, &table_size_cache);
             return Ok(());
         }
 
