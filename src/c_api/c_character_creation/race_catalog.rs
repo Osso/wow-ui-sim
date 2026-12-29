@@ -236,17 +236,41 @@ fn selected_female(state: &mut LuaState) -> LuaResult<bool> {
 /// VERIFIED (retire-workarounds-95 answer): the atlas is column 3 of the row for the
 /// race and sex, on Forever column 3 or 4 by a global byte; no row gives nil.
 /// INFERRED: the byte is the account's SD setting, from the column name `RaceIconSD`.
-fn create_screen_icon(state: &mut LuaState, race_id: i64, female: bool) -> LuaResult<Val> {
+fn create_screen_icon(
+    state: &LuaState,
+    race_id: i64,
+    female: bool,
+) -> LuaResult<Option<&'static str>> {
     let sd = cfg!(feature = "client-wowforever")
         && borrow_state(state)?.game_rules.account_has_sd_enabled;
     let sex = i64::from(female);
-    let atlas = race_inputs()
+    let icon = race_inputs()
         .create_screen_icons
         .iter()
         .find(|row| row.race_id == race_id && (row.sex == sex || row.sex == 3))
-        .map(|row| if sd { row.icon_sd } else { row.icon })
-        .and_then(crate::atlas::get_atlas_name_by_element_id);
-    Ok(atlas.map_or(Val::Nil, |name| create_string(state, name)))
+        .map(|row| if sd { row.icon_sd } else { row.icon });
+    Ok(icon.and_then(crate::atlas::get_atlas_name_by_element_id))
+}
+
+/// How the client shows one race and sex.
+pub(crate) struct RaceIdentity {
+    pub name: &'static str,
+    pub file_name: &'static str,
+    pub icon_atlas: Option<&'static str>,
+}
+
+pub(crate) fn race_identity(
+    state: &LuaState,
+    race_id: i64,
+    female: bool,
+) -> LuaResult<Option<RaceIdentity>> {
+    let icon_atlas = create_screen_icon(state, race_id, female)?;
+    let text = catalog().races.get(&race_id);
+    Ok(text.map(|text| RaceIdentity {
+        name: display_name(text, female),
+        file_name: &text.file_name,
+        icon_atlas,
+    }))
 }
 
 fn race_faction_fields(state: &mut LuaState, race_id: i64) -> Vec<(&'static str, Val)> {
@@ -322,6 +346,8 @@ fn race_row(state: &mut LuaState, race_id: i64, female: bool) -> LuaResult<Val> 
         return Ok(Val::Nil);
     };
     let abilities = abilities_for(state, race_id)?;
+    let icon = create_screen_icon(state, race_id, female)?;
+    let icon = icon.map_or(Val::Nil, |name| create_string(state, name));
     let mut fields = vec![
         ("raceID", Val::Num(race_id as f64)),
         ("name", create_string(state, display_name(text, female))),
@@ -330,10 +356,7 @@ fn race_row(state: &mut LuaState, race_id: i64, female: bool) -> LuaResult<Val> 
             "loreDescription",
             create_string(state, &text.lore_description),
         ),
-        (
-            "createScreenIconAtlas",
-            create_screen_icon(state, race_id, female)?,
-        ),
+        ("createScreenIconAtlas", icon),
     ];
     fields.extend(race_computed_fields(state, race_id));
     fields.push((

@@ -173,7 +173,7 @@ fn c_creature_info_get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
 fn creature_race_info_by_id(race_id: i32) -> (&'static str, &'static str, i32) {
     match race_id {
         52 | 70 => ("Dracthyr", "Dracthyr", race_id),
-        84 | 85 => ("Earthen", "Earthen", race_id),
+        84 | 85 => ("Earthen", "EarthenDwarf", race_id),
         1..=15 => {
             let idx = (race_id - 1) as usize;
             let (race_name, client_file, _) = RACE_DATA[idx];

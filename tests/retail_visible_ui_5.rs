@@ -19,6 +19,20 @@ fn barber_panel_remains_visible_with_game_ui_hidden(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
+fn barber_shows_the_body_types_and_categories_of_the_player(env: &WowLuaEnv) {
+    crate::common::panel_fixtures::clear_recorded_lua_errors(env);
+    env.exec(r#"
+        A_Admin.FireEvent('BARBER_SHOP_OPEN')
+        assert(BarberShopFrame.BodyTypes:IsVisible())
+        assert(BarberShopFrame.sexButtonPool:GetNumActive() == 2, 'two body types')
+        assert(#CharCustomizeFrame:GetCategories() > 0, 'categories')
+        A_Admin.FireEvent('BARBER_SHOP_CLOSE')
+    "#).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+}
+
+prefork_full_ui_case! {
 fn barber_offers_the_choices_of_the_player(env: &WowLuaEnv) {
     {
         let mut sim = env.state().borrow_mut();
