@@ -19,7 +19,7 @@ use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-mod c_traits;
+pub(crate) mod c_traits;
 mod class_talents;
 mod conditions;
 mod gates;
@@ -27,8 +27,9 @@ mod notices;
 pub(crate) mod purchase;
 mod ranks;
 pub(crate) mod refund;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) mod refund_all;
 
-pub(crate) use c_traits::{c_traits_refund_all_ranks, change_trait_nodes};
 use conditions::{VISIBLE, conditions, pool_is_met};
 use ranks::{ConfigRanks, entry_max_ranks};
 

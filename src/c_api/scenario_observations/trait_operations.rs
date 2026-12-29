@@ -6,7 +6,8 @@ use super::{
 #[cfg(feature = "retail-12-1-5")]
 use crate::c_api::class_talent_load::send_whole_tree;
 use crate::lua_api::globals::missing_surface::traits::{
-    c_traits_refund_all_ranks, change_trait_nodes, purchase::purchase_all, refund::RankChange,
+    c_traits::change_trait_nodes, purchase::purchase_all, refund::RankChange,
+    refund_all::c_traits_refund_all_ranks,
 };
 use crate::lua_api::{SimState, methods::table_set};
 use crate::lua_bridge::FromStack;
