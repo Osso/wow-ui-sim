@@ -1,7 +1,28 @@
-#![cfg(feature = "client-retail")]
-
+#[cfg(any(feature = "client-retail", classic_client_api))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// `Blizzard_StoreUISecure.lua` of these clients gives each entry to `SetID` and
+/// removes entries with `table.remove`.
+#[cfg(classic_client_api)]
+#[test]
+fn classic_store_product_groups_are_group_ids_in_a_new_table() {
+    let env = WowLuaEnv::new().expect("Lua environment should initialize");
+    env.exec_rilua_secure(
+        r#"
+        local groups = C_StoreSecure.GetProductGroups()
+        assert(#groups > 0)
+        local count = #groups
+        for _, group in ipairs(groups) do
+            assert(type(group) == "number")
+        end
+        table.remove(groups, 1)
+        assert(#C_StoreSecure.GetProductGroups() == count)
+        "#,
+    )
+    .expect("the classic store gets a list of group IDs");
+}
+
+#[cfg(feature = "client-retail")]
 #[test]
 fn store_catalog_methods_remain_in_secureenv_after_environment_cleanup() {
     test_timeout! {
@@ -18,6 +39,7 @@ fn store_catalog_methods_remain_in_secureenv_after_environment_cleanup() {
     }
 }
 
+#[cfg(feature = "client-retail")]
 fn assert_empty_secure_store_catalog(env: &WowLuaEnv) {
     env.exec_rilua_secure(
         r#"

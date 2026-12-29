@@ -127,6 +127,9 @@ pub struct TextureXml {
     pub alpha: Option<f32>,
     #[serde(rename = "@desaturated")]
     pub desaturated: Option<bool>,
+    /// Degrees, counter-clockwise.
+    #[serde(rename = "@rotation")]
+    pub rotation: Option<f32>,
     #[serde(rename = "@scale")]
     pub scale: Option<f32>,
     #[serde(rename = "@alphaMode", alias = "@alphamode")]
@@ -159,6 +162,8 @@ pub struct TextureXml {
     /// Texture coordinates (left, right, top, bottom) for UV mapping.
     #[serde(rename = "TexCoords")]
     pub tex_coords: Option<TexCoordsXml>,
+    #[serde(rename = "RadialProgressBar")]
+    pub radial_progress_bar: Option<RadialProgressBarXml>,
     /// MaskedTextures — declares which sibling textures this mask applies to.
     #[serde(rename = "MaskedTextures")]
     pub masked_textures: Option<MaskedTexturesXml>,
@@ -225,6 +230,21 @@ fn axis_wrap_mode(beyond: bool, wrap: Option<&str>, tile: Option<bool>) -> Optio
         return Some("REPEAT");
     }
     wrap.or((tile == Some(true)).then_some("REPEAT"))
+}
+
+/// `<RadialProgressBar>`: the part of a full turn that a texture draws (12.1).
+#[derive(Debug, Deserialize, Default, Clone)]
+pub struct RadialProgressBarXml {
+    #[serde(rename = "@barFillPercent")]
+    pub bar_fill_percent: Option<f32>,
+    #[serde(rename = "@startOffset")]
+    pub start_offset: Option<f32>,
+    #[serde(rename = "@endOffset")]
+    pub end_offset: Option<f32>,
+    #[serde(rename = "@reverse")]
+    pub reverse: Option<bool>,
+    #[serde(rename = "@feather")]
+    pub feather: Option<f32>,
 }
 
 /// TexCoords element with left/right/top/bottom UV coordinates.

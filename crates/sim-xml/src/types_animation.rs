@@ -1,8 +1,17 @@
 //! XML animation type definitions.
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 use super::types_support::{ColorXml, KeyValuesXml, ScriptsXml};
+
+/// VERIFIED (clean-room 268): an empty `order` is the same as none.
+fn read_order<'de, D: Deserializer<'de>>(attribute: D) -> Result<Option<i64>, D::Error> {
+    let text = String::deserialize(attribute)?;
+    if text.is_empty() {
+        return Ok(None);
+    }
+    text.parse().map(Some).map_err(serde::de::Error::custom)
+}
 
 /// Animation group definition.
 #[derive(Debug, Deserialize, Default, Clone)]
@@ -42,6 +51,7 @@ pub enum AnimationElement {
     FlipBook(AnimationXml),
     VertexColor(AnimationXml),
     TextureCoordTranslation(AnimationXml),
+    RadialProgress(AnimationXml),
     Scripts(Box<ScriptsXml>),
     KeyValues(KeyValuesXml),
     #[serde(other)]
@@ -73,8 +83,8 @@ pub struct AnimationXml {
     pub target_key: Option<String>,
     #[serde(rename = "@duration")]
     pub duration: Option<f32>,
-    #[serde(rename = "@order")]
-    pub order: Option<u32>,
+    #[serde(rename = "@order", default, deserialize_with = "read_order")]
+    pub order: Option<i64>,
     #[serde(rename = "@startDelay")]
     pub start_delay: Option<f32>,
     #[serde(rename = "@endDelay")]
@@ -121,6 +131,11 @@ pub struct AnimationXml {
     pub flip_book_columns: Option<u32>,
     #[serde(rename = "@flipBookFrames")]
     pub flip_book_frames: Option<u32>,
+    // RadialProgress
+    #[serde(rename = "@fromPercent")]
+    pub from_percent: Option<f32>,
+    #[serde(rename = "@toPercent")]
+    pub to_percent: Option<f32>,
     // TextureCoordTranslation
     #[serde(rename = "@offsetU")]
     pub offset_u: Option<f32>,

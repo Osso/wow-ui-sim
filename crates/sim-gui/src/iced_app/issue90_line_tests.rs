@@ -62,12 +62,59 @@ pub(super) fn build_batch_of(env: &WowLuaEnv, root: &str) -> QuadBatch {
 
 /// The indexed vertices of the test line with this red value.
 pub(super) fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
-    batch
-        .indices
-        .iter()
+    of_red(indexed_vertices(batch), red)
+}
+
+fn of_red(mut vertices: Vec<QuadVertex>, red: f32) -> Vec<QuadVertex> {
+    vertices.retain(|vertex| vertex.color == [red, 0.6, 1.0, 1.0]);
+    vertices
+}
+
+fn indexed_vertices(batch: &QuadBatch) -> Vec<QuadVertex> {
+    let indices = batch.indices.iter();
+    indices
         .map(|&index| batch.vertices[index as usize])
-        .filter(|vertex| vertex.color == [red, 0.6, 1.0, 1.0])
         .collect()
+}
+
+/// Each call draws the next frame as the window does: all of the first one, then
+/// only what is marked. It returns the vertices of the whole picture.
+pub(super) fn window(env: &WowLuaEnv) -> impl FnMut() -> Vec<QuadVertex> + '_ {
+    let mut batches = std::array::from_fn(|_| None);
+    let mut snapshots = std::array::from_fn(|_| None);
+    let mut first_frame = true;
+    move || {
+        let buckets = {
+            let mut state = env.state().borrow_mut();
+            state.ensure_layout_rects();
+            state.get_strata_buckets().unwrap().clone()
+        };
+        let state = env.state().borrow();
+        let (mask, ids) = state.widgets.take_render_dirty_with_ids();
+        assert!(first_frame || ids.is_some(), "an incremental rebuild");
+        rebuild_dirty_strata_batches_for_registry(
+            &mut batches,
+            &mut snapshots,
+            &mut None,
+            DirtyStrataRebuildParams {
+                dirty: if first_frame { u16::MAX } else { mask },
+                dirty_ids: ids.as_ref().filter(|_| !first_frame),
+                size: iced::Size::new(SCREEN.0, SCREEN.1),
+                strata_buckets: &buckets,
+                widgets: &state.widgets,
+                hovered_frame: None,
+                message_frames: &HashMap::new(),
+                tooltip_data: &HashMap::new(),
+                quest_blobs: &HashMap::new(),
+                elapsed_secs: 0.0,
+            },
+        );
+        first_frame = false;
+        let drawn_batches = batches.iter().flatten();
+        drawn_batches
+            .flat_map(|batch| indexed_vertices(batch))
+            .collect()
+    }
 }
 
 /// `[min x, min y, max x, max y]` of the drawn vertices.
@@ -872,46 +919,13 @@ fn issue90_drawn_line_follows_its_anchor_target() {
         Line:SetEndPoint("TOPLEFT", Anchor, 220, -100)
         "#,
     );
-    let mut batches = std::array::from_fn(|_| None);
-    let mut snapshots = std::array::from_fn(|_| None);
-    let mut window_bounds = |first_frame: bool| {
-        let buckets = {
-            let mut state = env.state().borrow_mut();
-            state.ensure_layout_rects();
-            state.get_strata_buckets().unwrap().clone()
-        };
-        let state = env.state().borrow();
-        let (mask, ids) = state.widgets.take_render_dirty_with_ids();
-        assert!(first_frame || ids.is_some(), "an incremental rebuild");
-        rebuild_dirty_strata_batches_for_registry(
-            &mut batches,
-            &mut snapshots,
-            &mut None,
-            DirtyStrataRebuildParams {
-                dirty: if first_frame { u16::MAX } else { mask },
-                dirty_ids: ids.as_ref().filter(|_| !first_frame),
-                size: iced::Size::new(SCREEN.0, SCREEN.1),
-                strata_buckets: &buckets,
-                widgets: &state.widgets,
-                hovered_frame: None,
-                message_frames: &HashMap::new(),
-                tooltip_data: &HashMap::new(),
-                quest_blobs: &HashMap::new(),
-                elapsed_secs: 0.0,
-            },
-        );
-        let vertices: Vec<QuadVertex> = batches
-            .iter()
-            .flatten()
-            .flat_map(|batch| drawn(batch, 0.25))
-            .collect();
-        bounds(&vertices)
-    };
-    assert_close(&window_bounds(true), &[139.03, 196.12, 540.97, 303.88]);
+    let mut window = window(&env);
+    let mut window_bounds = || bounds(&of_red(window(), 0.25));
+    assert_close(&window_bounds(), &[139.03, 196.12, 540.97, 303.88]);
     env.exec(r#"Anchor:SetPoint("TOPLEFT", Issue90Root, "TOPLEFT", 200, -100)"#)
         .unwrap();
     env.fire_on_update(0.1).unwrap();
-    assert_close(&window_bounds(false), &[239.03, 196.12, 640.97, 303.88]);
+    assert_close(&window_bounds(), &[239.03, 196.12, 640.97, 303.88]);
 }
 
 /// VERIFIED (clean-room 152): with one end the position getters return no

@@ -383,6 +383,38 @@ fn xml_diagnostics_warn_unrecognized_intrinsic_and_instantiate_nested_intrinsic(
     );
 }
 
+/// VERIFIED (clean-room 268): 0 and an empty value give no warning, and the text
+/// names other limits than the real ones.
+#[test]
+fn animation_order_outside_0_and_99_warns() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "OrderProbe",
+        "## Title: OrderProbe\nprobe.xml\n",
+        &[(
+            "probe.xml",
+            r#"<Ui>
+  <Frame name="OrderProbeFrame"><Animations><AnimationGroup>
+    <Alpha name="OrderProbeHigh" order="100" />
+    <Alpha name="OrderProbeLow" order="-1" />
+    <Alpha name="OrderProbeFirst" order="0" />
+    <Alpha name="OrderProbeLast" order="99" />
+    <Alpha name="OrderProbeEmpty" order="" />
+  </AnimationGroup></Animations></Frame>
+</Ui>"#,
+        )],
+    );
+    load_fixture(&env, &fixture);
+    assert_eq!(
+        drain_and_capture(&env),
+        vec![
+            "OrderProbeHigh: Invalid order value: 100. Order must be between 1 and 100.",
+            "OrderProbeLow: Invalid order value: -1. Order must be between 1 and 100.",
+        ]
+    );
+}
+
 #[test]
 fn animation_group_invalid_looping_warns_once_and_valid_value_stays_silent() {
     let env = WowLuaEnv::new().expect("Lua environment");

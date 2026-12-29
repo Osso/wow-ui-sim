@@ -405,14 +405,14 @@ fn show_visible_region_merges_into_the_cached_buckets() {
     register_child(&mut state, 5, WidgetType::Texture, 4, true);
     register_child(&mut state, 6, WidgetType::FontString, 1, true);
 
-    assert_eq!(medium_bucket(&mut state), vec![1, 4, 2, 5, 6]);
+    assert_eq!(medium_bucket(&mut state), vec![4, 1, 5, 2, 6]);
     assert!(state.strata_buckets.is_some());
 
     state.set_frame_visible(3, true);
 
     assert!(state.strata_buckets.is_some());
-    // The region that was shown last is on top of its layer.
-    assert_eq!(medium_bucket(&mut state), vec![1, 4, 2, 5, 3, 6]);
+    // The region that was shown last is on top of the regions of its frame.
+    assert_eq!(medium_bucket(&mut state), vec![4, 1, 5, 2, 3, 6]);
 }
 
 #[test]
@@ -432,7 +432,7 @@ fn show_visible_child_frame_merges_its_subtree_into_the_cached_buckets() {
     state.set_frame_visible(12, true);
 
     assert!(state.strata_buckets.is_some());
-    assert_eq!(medium_bucket(&mut state), vec![10, 12, 11, 13, 14]);
+    assert_eq!(medium_bucket(&mut state), vec![12, 10, 13, 11, 14]);
 }
 
 #[test]

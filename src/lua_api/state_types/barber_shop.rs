@@ -81,9 +81,12 @@ pub struct BarberShopState {
     /// catalog for `current_character` on Retail, PTR and Forever, and returns
     /// no values without a character or on another client.
     pub available_customizations: Option<Vec<BarberShopCategory>>,
-    /// Saved choices keyed by `optionID`. Mutated by
-    /// `SetCustomizationChoice`; cleared by `ResetCustomizationChoices`.
+    /// Shown choices keyed by `optionID`, the applied ones included. Mutated by
+    /// `SetCustomizationChoice`.
     pub choices: HashMap<i32, i32>,
+    /// `choices` at the last `ApplyCustomizationChoices`. Cancel, Reset and the end of
+    /// the visit go back to them.
+    pub applied_choices: HashMap<i32, i32>,
     /// The previewed option and choice, with `choices` before the preview.
     /// A preview writes `choices`; `ClearPreviewChoices` restores them.
     pub preview: Option<((i32, i32), HashMap<i32, i32>)>,
@@ -155,14 +158,30 @@ impl BarberShopState {
         changed.filter(|style| style.selected != style.worn).count() as u32
     }
 
-    pub fn discard_styles(&mut self) {
+    /// Drop everything that was not applied.
+    pub(crate) fn discard(&mut self) {
+        self.choices = self.applied_choices.clone();
+        self.preview = None;
+        self.has_changes = false;
+        self.discard_styles();
+    }
+
+    /// Keep what is shown, for Apply.
+    pub(crate) fn keep(&mut self) {
+        self.applied_choices = self.choices.clone();
+        self.preview = None;
+        self.has_changes = false;
+        self.keep_styles();
+    }
+
+    fn discard_styles(&mut self) {
         for style in &mut self.classic_styles {
             style.selected = style.worn;
         }
         self.selected_sex = None;
     }
 
-    pub fn keep_styles(&mut self) {
+    fn keep_styles(&mut self) {
         for style in &mut self.classic_styles {
             style.worn = style.selected;
         }

@@ -148,6 +148,9 @@ fn resolve_animation_element(
         crate::xml::AnimationElement::TextureCoordTranslation(a) => {
             Some(("TextureCoordTranslation", a))
         }
+        crate::xml::AnimationElement::RadialProgress(a) if cfg!(modern_retail_api) => {
+            Some(("RadialProgress", a))
+        }
         crate::xml::AnimationElement::Animation(a) => Some(("Animation", a)),
         _ => None,
     }
@@ -293,6 +296,10 @@ fn emit_animation_properties(
             emit_num_call(code, "__anim", "SetDegrees", anim.degrees);
             emit_animation_origin_props(code, anim);
         }
+        AnimationType::RadialProgress if cfg!(modern_retail_api) => {
+            emit_num_call(code, "__anim", "SetFromPercent", anim.from_percent);
+            emit_num_call(code, "__anim", "SetToPercent", anim.to_percent);
+        }
         AnimationType::RadialProgress | AnimationType::Animation => {}
     }
 }
@@ -320,15 +327,16 @@ fn emit_animation_content(code: &mut String, anim: &crate::xml::AnimationXml) {
     }
 }
 
+/// VERIFIED (clean-room 268): the points have the numbers 0, 1, 2 in the order of
+/// the document, those of the template first.
 fn emit_animation_path_props(code: &mut String, anim: &crate::xml::AnimationXml) {
     emit_str_call(code, "__anim", "SetCurveType", anim.curve.as_deref());
     let Some(points) = &anim.control_points else {
         return;
     };
-    for (index, point) in points.points.iter().enumerate() {
-        let order = index + 1;
+    for point in &points.points {
         code.push_str(&format!(
-            "\ndo local __point = __anim:CreateControlPoint({}, nil, {order})\n__point:SetOffset({}, {})\nend\n",
+            "\ndo local __point = __anim:CreateControlPoint({}, nil, #{{__anim:GetControlPoints()}})\n__point:SetOffset({}, {})\nend\n",
             lua_opt_str(point.name.as_deref()),
             point.offset_x.unwrap_or(0.0),
             point.offset_y.unwrap_or(0.0),

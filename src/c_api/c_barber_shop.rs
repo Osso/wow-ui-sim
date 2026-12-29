@@ -179,7 +179,7 @@ fn get_viewing_chr_model(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn cancel(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.barber_shop.discard_styles();
+    borrow_state_mut(state)?.barber_shop.discard();
     dispatch_event_now(state, "BARBER_SHOP_RESULT", &[Val::Bool(false)])?;
     // Classic UIParent closes the chair on this event, not on the result.
     if matches!(
@@ -192,13 +192,7 @@ fn cancel(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn reset_customization_choices(state: &mut LuaState) -> LuaResult<u32> {
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.barber_shop.choices.clear();
-        sim.barber_shop.preview = None;
-        sim.barber_shop.has_changes = false;
-        sim.barber_shop.discard_styles();
-    }
+    borrow_state_mut(state)?.barber_shop.discard();
     dispatch_event_now(state, "BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE", &[])?;
     Ok(0)
 }
@@ -206,9 +200,7 @@ fn reset_customization_choices(state: &mut LuaState) -> LuaResult<u32> {
 fn apply_customization_choices(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.barber_shop.preview = None;
-        sim.barber_shop.has_changes = false;
-        sim.barber_shop.keep_styles();
+        sim.barber_shop.keep();
         if let Some(sex) = sim.barber_shop.selected_sex.take() {
             // `UnitSex` is `Enum.UnitSex` plus two.
             sim.player.sex = sex + 2;

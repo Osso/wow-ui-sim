@@ -115,6 +115,9 @@ fn path_xml_declared_points_reach_public_queries_and_none_playback() {
     std::fs::write(
         addon.path().join("PathStageXml.xml"),
         r#"<Ui>
+        <Path name="PathStageXmlTemplate" virtual="true"><ControlPoints>
+            <ControlPoint offsetX="1"/><ControlPoint offsetX="2"/>
+        </ControlPoints></Path>
         <Frame name="PathStageXmlOwner" parent="UIParent">
             <Size x="20" y="20"/>
             <Anchors><Anchor point="TOPLEFT" relativeTo="UIParent"
@@ -126,6 +129,9 @@ fn path_xml_declared_points_reach_public_queries_and_none_playback() {
                         <ControlPoint name="PathStageXmlSecond" offsetX="-20" offsetY="10"/>
                     </ControlPoints>
                 </Path>
+                <Path parentKey="Inherited" inherits="PathStageXmlTemplate"><ControlPoints>
+                    <ControlPoint offsetX="3"/>
+                </ControlPoints></Path>
             </AnimationGroup></Animations>
         </Frame>
         </Ui>"#,
@@ -140,10 +146,15 @@ fn path_xml_declared_points_reach_public_queries_and_none_playback() {
         local first, second = route:GetControlPoints()
         assert(first:GetName() == 'PathStageXmlFirst')
         assert(second:GetName() == 'PathStageXmlSecond')
-        assert(first:GetOrder() == 1 and second:GetOrder() == 2)
-        assert(route:GetMaxControlPointOrder() == 2)
+        assert(first:GetOrder() == 0 and second:GetOrder() == 1)
+        assert(route:GetMaxControlPointOrder() == 1)
         point_offset(first, 12, -6)
         point_offset(second, -20, 10)
+        for index, point in ipairs({PathStageXmlOwner.Motion.Inherited:GetControlPoints()}) do
+            assert(point:GetOrder() == index - 1)
+            point_offset(point, index, 0)
+        end
+        assert(PathStageXmlOwner.Motion.Inherited:GetMaxControlPointOrder() == 2)
         "#,
     )
     .unwrap();
@@ -367,7 +378,7 @@ fn path_stop_and_natural_finish_clear_the_offset_of_each_playback() {
 }
 
 #[test]
-fn path_hiding_owner_subtree_stops_playback_and_clears_the_offset() {
+fn path_goes_on_when_the_owner_is_hidden_and_stop_clears_the_offset() {
     let env = new_env();
     create_path_scene(&env);
     env.exec(
@@ -392,11 +403,11 @@ fn path_hiding_owner_subtree_stops_playback_and_clears_the_offset() {
         owner:Hide()
         assert(not owner:IsShown())
         assert(not owner:IsVisible() and not owner.Icon:IsVisible())
-        assert(group:IsDone() and not group:IsPlaying())
+        assert(group:IsPlaying() and not group:IsDone())
         "#,
     )
     .unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, 0.0, 0.0);
+    assert_shift(&env, "PathStageIcon", anchored, 20.0, 2.0);
     env.exec(
         r#"
         group:Stop()

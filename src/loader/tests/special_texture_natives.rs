@@ -459,6 +459,49 @@ fn texture_elements_apply_desaturated() {
         .unwrap();
 }
 
+/// `rotation` is in degrees. Stock users: `Icon2Mask` of `Blizzard_TalentButtonSelect.xml`,
+/// `behindCameraIcon` of the nameplates.
+#[test]
+fn texture_elements_apply_rotation() {
+    let t = load_state_texture_buttons(
+        "test-rotated-textures",
+        r#"rotation="180""#,
+        r#"rotation="45""#,
+    );
+    t.env
+        .exec(
+            r#"
+        local function turned(texture, degrees, name)
+            assert(math.abs(texture:GetRotation() - math.rad(degrees)) < 1e-5, name)
+        end
+        for button, degrees in pairs({[FromXml] = 180, [MadeByLua] = 180, [Changed] = 45}) do
+            for _, slot in ipairs({"Normal", "Pushed", "Disabled", "Highlight", "Checked", "DisabledChecked"}) do
+                turned(button["Get" .. slot .. "Texture"](button), degrees, slot)
+            end
+            turned(button.Layer, 180, "Layer")
+            turned(button.ChangedLayer, 45, "ChangedLayer")
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_mask_element_applies_rotation() {
+    let t = load_test_xml(
+        "test-rotated-mask",
+        r#"<Ui><Frame name="TurnedMaskOwner" parent="UIParent"><Layers><Layer>
+            <Texture parentKey="Icon"/>
+            <MaskTexture parentKey="IconMask" rotation="180">
+                <MaskedTextures><MaskedTexture childKey="Icon"/></MaskedTextures>
+            </MaskTexture>
+        </Layer></Layers></Frame></Ui>"#,
+    );
+    t.env
+        .exec("assert(math.abs(TurnedMaskOwner.IconMask:GetRotation() - math.pi) < 1e-5)")
+        .unwrap();
+}
+
 /// Stock user: the highlight of `CommonSquareIconButtonTemplate`.
 #[test]
 fn state_texture_elements_apply_alpha() {

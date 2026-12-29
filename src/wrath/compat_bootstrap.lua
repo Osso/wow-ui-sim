@@ -443,12 +443,6 @@ if rawget(_G, "GetArenaCurrency") == nil then
   end
 end
 
-if rawget(_G, "GetTabardCreationCost") == nil then
-  function GetTabardCreationCost()
-    return 0
-  end
-end
-
 if rawget(_G, "GetTerrainMip") == nil then
   function GetTerrainMip()
     return 0

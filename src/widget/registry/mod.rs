@@ -4,8 +4,10 @@ mod anchor;
 mod anchor_dependents;
 mod anchor_edits;
 mod button_slots;
+mod edge_fade;
 mod frame_storage;
 mod pixel_scale;
+mod radial_progress;
 mod region_animation;
 mod render_groups;
 mod screen_clamp;
@@ -21,6 +23,8 @@ use crate::lua_api::animation::AnimationType;
 pub use anchor::AnchorCyclePath;
 pub use button_slots::ButtonState;
 pub(crate) use button_slots::slot_draw_layer;
+pub use edge_fade::EdgeFade;
+pub use radial_progress::RadialProgress;
 pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
 pub use render_groups::CooldownPart;
 pub(crate) use render_groups::{is_region, is_strata_root_boundary, starts_render_group};
@@ -148,6 +152,8 @@ pub struct WidgetRegistry {
     /// StatusBars whose fill must be placed again in their next frame update.
     marked_statusbars: FxHashSet<u64>,
     region_animations: region_animation::RegionAnimations,
+    edge_fades: edge_fade::EdgeFades,
+    radial_progress_bars: radial_progress::RadialProgressBars,
 }
 
 impl WidgetRegistry {
@@ -200,6 +206,9 @@ impl WidgetRegistry {
     /// Register a new widget.
     pub fn register(&mut self, mut widget: Frame) -> u64 {
         let id = widget.id;
+        if widget.show_order == 0 && !is_region(widget.widget_type) {
+            widget.show_order = next_region_order();
+        }
         let is_new = !self.widgets.contains_key(&id);
         if is_new {
             self.inherit_creation_state(&mut widget);
@@ -578,6 +587,7 @@ impl WidgetRegistry {
             .get(&child_id)
             .and_then(|child| child.parent_id);
         if old_parent_id != Some(parent_id) {
+            let was_visible = self.is_ancestor_visible(child_id);
             if let Some(old_parent_id) = old_parent_id {
                 self.child_links.remove(&(old_parent_id, child_id));
                 if let Some(old_parent) = self.widgets.get_mut(&old_parent_id) {
@@ -591,7 +601,7 @@ impl WidgetRegistry {
                 child.parent_id = Some(parent_id);
             }
             if old_parent_id.is_some() {
-                self.note_attached(child_id);
+                self.note_attached(child_id, was_visible);
             }
             self.wake_deferred_roots_in_subtree(child_id);
         }
@@ -819,33 +829,52 @@ impl WidgetRegistry {
             frame.visible = visible;
         }
         if visible {
-            self.note_shown(id);
+            self.note_region_shown(id);
         }
         self.mark_visual_dirty(id);
         if !was_visible && self.is_ancestor_visible(id) {
+            self.note_frames_visible(id);
             self.wake_deferred_roots_in_subtree(id);
         }
     }
 
-    /// Record that a widget changed from hidden to shown: a region goes to the end of the
-    /// draw list of its frame, a frame builds its list again in attach order.
-    pub fn note_shown(&mut self, id: u64) {
-        if let Some(frame) = self.widgets.get_mut(&id) {
-            frame.show_order = next_region_order();
+    /// Record that a region changed from hidden to shown: it goes to the end of the draw
+    /// list of its frame.
+    pub(crate) fn note_region_shown(&mut self, id: u64) {
+        if let Some(region) = self.widgets.get_mut(&id)
+            && is_region(region.widget_type)
+        {
+            region.show_order = next_region_order();
         }
     }
 
-    /// Record that a widget got a new parent: a region goes to the end of the attach list of
-    /// that frame, a visible frame builds its draw list again.
-    pub(crate) fn note_attached(&mut self, id: u64) {
-        let Some(frame) = self.widgets.get_mut(&id) else {
+    /// Record that `root_id` became visible: each visible frame of its subtree gets a new
+    /// number, a parent before its children and these in child-list order
+    /// (clean-room answer 490).
+    pub(crate) fn note_frames_visible(&mut self, root_id: u64) {
+        let mut stack = vec![root_id];
+        while let Some(id) = stack.pop() {
+            if let Some(frame) = self.widgets.get_mut(&id)
+                && frame.is_displayed()
+                && !is_region(frame.widget_type)
+            {
+                frame.show_order = next_region_order();
+                stack.extend(frame.children.iter().rev());
+            }
+        }
+    }
+
+    /// Record that a widget got a new parent: it goes to the end of the child list. A frame
+    /// that was visible before and stays visible keeps its place among the frames.
+    pub(crate) fn note_attached(&mut self, id: u64, was_visible: bool) {
+        let Some(widget) = self.widgets.get_mut(&id) else {
             return;
         };
-        if is_region(frame.widget_type) {
-            frame.region_order = next_region_order();
-            frame.show_order = 0;
-        } else if self.is_ancestor_visible(id) {
-            self.note_shown(id);
+        widget.region_order = next_region_order();
+        if is_region(widget.widget_type) {
+            widget.show_order = 0;
+        } else if !was_visible && self.is_ancestor_visible(id) {
+            self.note_frames_visible(id);
         }
     }
 

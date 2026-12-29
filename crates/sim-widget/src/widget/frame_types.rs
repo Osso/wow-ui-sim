@@ -180,15 +180,17 @@ pub struct ModelSceneCameraState {
     pub far_clip: f32,
 }
 
+/// A new scene (clean-room answer 489: VERIFIED on Retail, Mists and Forever). INFERRED: the
+/// axes are those of the zero orientation.
 impl Default for ModelSceneCameraState {
     fn default() -> Self {
         Self {
             position: (0.0, 0.0, 0.0),
-            forward: (0.0, 0.0, 1.0),
-            right: (1.0, 0.0, 0.0),
-            up: (0.0, 1.0, 0.0),
-            field_of_view: 0.785,
-            near_clip: 1.0,
+            forward: (1.0, 0.0, 0.0),
+            right: (0.0, 1.0, 0.0),
+            up: (0.0, 0.0, 1.0),
+            field_of_view: 54.0_f32.to_radians(),
+            near_clip: 0.2,
             far_clip: 100.0,
         }
     }

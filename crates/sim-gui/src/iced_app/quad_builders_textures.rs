@@ -73,9 +73,7 @@ fn rotate_texture(
     frame: &Frame,
 ) {
     let (sin, cos) = frame.rotation.sin_cos();
-    let (point_x, point_y) = frame.rotation_point;
-    let center_x = bounds.x + point_x * bounds.width;
-    let center_y = bounds.y + (1.0 - point_y) * bounds.height;
+    let [center_x, center_y] = rotation_center(bounds, frame);
     for vertex in vertices {
         let dx = vertex.position[0] - center_x;
         let dy = vertex.position[1] - center_y;
@@ -84,6 +82,15 @@ fn rotate_texture(
             center_y - dx * sin + dy * cos,
         ];
     }
+}
+
+/// The screen point that `SetRotation` turns the region about.
+pub(crate) fn rotation_center(bounds: Rectangle, frame: &Frame) -> [f32; 2] {
+    let (point_x, point_y) = frame.rotation_point;
+    [
+        bounds.x + point_x * bounds.width,
+        bounds.y + (1.0 - point_y) * bounds.height,
+    ]
 }
 
 pub(crate) fn texture_render_alpha(frame: &Frame, registry: &WidgetRegistry, alpha: f32) -> f32 {

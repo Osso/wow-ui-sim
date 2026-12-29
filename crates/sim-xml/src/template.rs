@@ -725,6 +725,7 @@ fn merge_texture_fields(dst: &mut TextureXml, src: &TextureXml) {
     merge_opt!(atlas);
     merge_opt!(use_atlas_size);
     merge_opt!(tex_coords);
+    merge_opt!(radial_progress_bar);
     merge_opt!(size);
     merge_opt!(color);
     merge_opt!(horiz_tile);
@@ -736,6 +737,7 @@ fn merge_texture_fields(dst: &mut TextureXml, src: &TextureXml) {
     merge_opt!(hidden);
     merge_opt!(alpha);
     merge_opt!(desaturated);
+    merge_opt!(rotation);
     merge_opt!(scale);
     merge_opt!(set_all_points);
     merge_opt!(parent_array);

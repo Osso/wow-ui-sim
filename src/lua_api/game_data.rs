@@ -568,7 +568,7 @@ pub const RACE_DATA: &[(&'static str, &str, &str)] = &[
     ("Goblin", "Goblin", "Horde"),
     ("Pandaren", "Pandaren", "Neutral"),
     ("Dracthyr", "Dracthyr", "Neutral"),
-    ("Earthen", "Earthen", "Neutral"),
+    ("Earthen", "EarthenDwarf", "Neutral"),
 ];
 
 /// Rot damage intensity levels: (label, percentage of max HP per tick).

@@ -32,12 +32,20 @@ mod clipping;
 #[path = "quad_builders_animation.rs"]
 mod animation;
 
+#[path = "quad_builders_edge_fade.rs"]
+mod edge_fade;
+
+#[path = "quad_builders_radial.rs"]
+mod radial;
+
 #[path = "quad_builders_sampling.rs"]
 mod sampling;
 
 #[path = "quad_builders_textures.rs"]
 mod textures;
-pub(super) use textures::{slice_source_size, texture_is_deformed, texture_render_alpha};
+pub(super) use textures::{
+    rotation_center, slice_source_size, texture_is_deformed, texture_render_alpha,
+};
 
 #[path = "quad_builders_cooldown.rs"]
 mod cooldown;
@@ -482,12 +490,14 @@ pub fn emit_frame_quads(
     let cut = apply_region_masks(batch, &frame, map.as_ref(), vert_before);
     let triangles = cut || draws_deformed(frame.widget, map.as_ref());
     clip_region_quads(batch, &frame, triangles, vert_before);
+    radial::cut_radial_progress(batch, &frame, map.as_ref(), vert_before);
 
     let blob_start = batch.vertices.len();
     emit_quest_blob_quads(batch, &frame);
     if let Some(map) = &map {
         transform_vertices(&mut batch.vertices[blob_start..], map);
     }
+    edge_fade::apply_edge_fade(batch, &frame, vert_before);
 }
 
 /// Whether the drawn quads of the region are not upright rects.

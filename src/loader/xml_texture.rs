@@ -87,6 +87,33 @@ fn emit_tex_coords_code(texture: &crate::xml::TextureXml) -> String {
     String::new()
 }
 
+fn emit_radial_progress_code(texture: &crate::xml::TextureXml) -> String {
+    let bar = texture.radial_progress_bar.as_ref();
+    let Some(bar) = bar.filter(|_| cfg!(modern_retail_api)) else {
+        return String::new();
+    };
+    // Each attribute applies alone; the element without one changes nothing.
+    let mut code = String::from("\n");
+    for (method, value) in [
+        ("Percent", bar.bar_fill_percent),
+        ("StartOffset", bar.start_offset),
+        ("EndOffset", bar.end_offset),
+        ("Feather", bar.feather),
+    ] {
+        if let Some(value) = value {
+            code.push_str(&format!(
+                "        tex:SetRadialProgressBar{method}({value})\n"
+            ));
+        }
+    }
+    if let Some(reverse) = bar.reverse {
+        code.push_str(&format!(
+            "        tex:SetRadialProgressBarReverse({reverse})\n"
+        ));
+    }
+    code
+}
+
 fn emit_mask_code(texture: &crate::xml::TextureXml) -> String {
     let Some(mask) = &texture.mask else {
         return String::new();
@@ -108,6 +135,7 @@ fn generate_texture_source_code(texture: &crate::xml::TextureXml, is_mask: bool)
     code.push_str(&emit_file_code(texture));
     code.push_str(&emit_atlas_code(texture, is_mask));
     code.push_str(&emit_tex_coords_code(texture));
+    code.push_str(&emit_radial_progress_code(texture));
     // After the coordinates: SetTexCoord refuses a texture with an own mask.
     code.push_str(&emit_mask_code(texture));
     code.push_str(&emit_region_size("tex", texture.size.as_ref()));
@@ -330,15 +358,26 @@ fn emit_line_thickness(texture: &crate::xml::TextureXml, is_line: bool) -> Strin
     String::new()
 }
 
-/// The `desaturated` attribute of the texture in the Lua variable `var`.
-pub(super) fn emit_desaturated(var: &str, texture: &crate::xml::TextureXml) -> String {
-    texture.desaturated.map_or_else(String::new, |desaturated| {
-        format!("\n        {var}:SetDesaturated({desaturated})\n        ")
-    })
+/// The `desaturated` and `rotation` attributes of the texture in the Lua variable `var`.
+pub(super) fn emit_desaturation_and_rotation(
+    var: &str,
+    texture: &crate::xml::TextureXml,
+) -> String {
+    let mut code = String::new();
+    if let Some(desaturated) = texture.desaturated {
+        code.push_str(&format!(
+            "\n        {var}:SetDesaturated({desaturated})\n        "
+        ));
+    }
+    if let Some(degrees) = texture.rotation {
+        let radians = degrees.to_radians();
+        code.push_str(&format!("\n        {var}:SetRotation({radians})\n        "));
+    }
+    code
 }
 
 fn emit_texture_visibility(texture: &crate::xml::TextureXml) -> String {
-    let mut code = emit_desaturated("tex", texture);
+    let mut code = emit_desaturation_and_rotation("tex", texture);
     if texture.hidden == Some(true) {
         code.push_str("\n        tex:Hide()\n        ");
     }

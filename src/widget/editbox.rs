@@ -1,7 +1,15 @@
 //! EditBox presentation retained between dirty-state flushes.
 
-use super::{Frame, TextJustify, TextOutline};
+use super::{Color, Frame, TextJustify, TextOutline};
 use crate::render::font::{LineRule, line_metrics, shadow_room};
+
+/// The color behind selected text before `SetHighlightColor` (answer 495).
+pub const EDITBOX_HIGHLIGHT_COLOR: Color = Color {
+    r: 96.0 / 255.0,
+    g: 96.0 / 255.0,
+    b: 96.0 / 255.0,
+    a: 1.0,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EditBoxLayoutSettings {
@@ -148,7 +156,11 @@ fn editbox_display_text(frame: &Frame) -> Option<String> {
 }
 
 fn editbox_display_cursor(frame: &Frame) -> usize {
-    let scalar = frame.editbox_cursor_pos.max(0) as usize;
+    editbox_display_offset(frame, frame.editbox_cursor_pos.max(0) as usize)
+}
+
+/// The place of the letter `scalar` in the drawn text.
+fn editbox_display_offset(frame: &Frame, scalar: usize) -> usize {
     if !wrath_password(frame) {
         return scalar;
     }
@@ -159,6 +171,13 @@ fn editbox_display_cursor(frame: &Frame) -> usize {
 }
 
 impl Frame {
+    /// The selected letters of the drawn text.
+    pub fn drawn_editbox_selection(&self) -> Option<std::ops::Range<usize>> {
+        let selected = self.editbox_selection()?;
+        let offset = |scalar| editbox_display_offset(self, scalar);
+        Some(offset(selected.start)..offset(selected.end))
+    }
+
     pub(crate) fn editbox_presentation_mut(&mut self) -> &mut EditBoxPresentation {
         self.editbox_presentation
             .get_or_insert_with(Default::default)

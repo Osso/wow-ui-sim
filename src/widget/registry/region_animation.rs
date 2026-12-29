@@ -122,12 +122,33 @@ impl WidgetRegistry {
             .map(|(target, transform)| (target, Some(transform)));
         for (target, transform) in cleared.chain(written).collect::<Vec<_>>() {
             if self.region_animations.set(group_id, target, transform) {
-                self.mark_subtree_visual_dirty(target);
+                self.mark_drawn_subtree_dirty(target);
             }
         }
     }
 
-    fn mark_subtree_visual_dirty(&self, root: u64) {
+    fn mark_drawn_subtree_dirty(&self, root: u64) {
+        let mut pending = vec![root];
+        while let Some(id) = pending.pop() {
+            self.mark_dirty_if_drawn(id);
+            if let Some(frame) = self.get(id) {
+                pending.extend_from_slice(&frame.children);
+            }
+        }
+    }
+
+    /// For the effects of animations, which also run on hidden frames. A frame without
+    /// effective alpha draws nothing; `propagate_effective_alpha` marks it when it shows again.
+    pub(crate) fn mark_dirty_if_drawn(&self, id: u64) {
+        if self
+            .get(id)
+            .is_some_and(|frame| frame.effective_alpha > 0.0)
+        {
+            self.mark_visual_dirty(id);
+        }
+    }
+
+    pub(super) fn mark_subtree_visual_dirty(&self, root: u64) {
         let mut pending = vec![root];
         while let Some(id) = pending.pop() {
             self.mark_visual_dirty(id);

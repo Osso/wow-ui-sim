@@ -13,6 +13,21 @@ const BREAD: u32 = 4540;
 const LONGSWORD: u32 = 1728;
 
 #[test]
+fn the_title_is_the_name_of_the_merchant() {
+    classic_env()
+        .exec(
+            r#"
+        A_Admin.OpenMerchant(false, "Innkeeper Farley", 295)
+        assert(UnitExists("npc") and UnitName("npc") == "Innkeeper Farley")
+        assert(UnitGUID("npc"):find("-295-", 1, true))
+        local title = MerchantNameText or MerchantFrame.TitleContainer.TitleText
+        assert(title:GetText() == "Innkeeper Farley", title:GetText())
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn a_money_offer_is_shown_and_bought_with_a_right_click() {
     let env = classic_env();
     env.exec(&format!(

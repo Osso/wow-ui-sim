@@ -1,6 +1,6 @@
 //! Blend mode, tex coords, thickness, tiling, snapping, slice, and vertex offset methods.
 
-use super::super::shared::{opt_bool, opt_f32, opt_string, val_to_f64};
+use super::super::shared::{bool_arg, opt_f32, opt_string, val_to_f64};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -271,7 +271,7 @@ pub(super) fn get_hit_rect_thickness(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_horiz_tile(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let enabled = opt_bool(state, 2).unwrap_or(false);
+    let enabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.horiz_tile = enabled;
@@ -292,7 +292,7 @@ pub(super) fn get_horiz_tile(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_vert_tile(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let enabled = opt_bool(state, 2).unwrap_or(false);
+    let enabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.vert_tile = enabled;
@@ -355,7 +355,7 @@ pub(super) fn get_texture_slice_mode(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_snap_to_pixel_grid(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let enabled = opt_bool(state, 2).unwrap_or(false);
+    let enabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.snap_to_pixel_grid = enabled;

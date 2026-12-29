@@ -429,6 +429,7 @@ macro_rules! build_empty_sim_state {
             afk_report_requests: Vec::new(),
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,
+            on_update_animations: $collections.on_update_animations,
             pending_scroll_range_updates: HashSet::new(),
             visible_on_update_cache: $runtime.visible_on_update_cache,
             strata_buckets: $runtime.strata_buckets,
@@ -1220,7 +1221,6 @@ macro_rules! build_empty_sim_state {
             merchant_repair_discount: None,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
-            #[cfg(not(feature = "client-wrath"))]
             tabard_vendor: Default::default(),
             trainer_frame_open: false,
             socket_frame_open: false,
@@ -1832,6 +1832,7 @@ struct EmptyStateCollections {
     anim_frame_to_group: HashMap<u64, u64>,
     anim_frame_to_anim: HashMap<u64, (u64, usize)>,
     on_update_frames: HashSet<u64>,
+    on_update_animations: HashSet<u64>,
     pending_hit_grid_changes: Vec<(u64, bool)>,
     pending_texture_preloads: BTreeSet<String>,
     action_bars: HashMap<u32, u32>,

@@ -88,6 +88,7 @@ impl SimState {
         #[cfg(feature = "timed-signal-maps")]
         self.timed_signal_maps.clear();
         self.on_update_frames.clear();
+        self.on_update_animations.clear();
         self.pending_scroll_range_updates.clear();
         self.animation_groups.clear();
         self.active_animation_groups.clear();

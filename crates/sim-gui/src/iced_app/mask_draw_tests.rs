@@ -167,3 +167,29 @@ fn a_clip_after_an_animated_mask_draws_the_cut_area_once() {
         assert_close(&vertex.mask_tex_coords, &mask);
     }
 }
+
+/// A quarter turn puts the left edge of the mask at the bottom, a half turn at the right.
+#[test]
+fn a_turned_mask_cuts_with_its_turned_image() {
+    let env = scene(
+        r#"
+        Texture = Square(Owner, 0.25, 10, -10)
+        Turned = Mask(Owner, 100, 0, 0)
+        Texture:AddMaskTexture(Turned)
+        "#,
+    );
+    let quarter = |x: f32, y: f32| [1.0 - y, x];
+    let half = |x: f32, y: f32| [1.0 - x, 1.0 - y];
+    let turns: [(&str, &dyn Fn(f32, f32) -> [f32; 2]); 2] =
+        [("math.pi / 2", &quarter), ("math.pi", &half)];
+    for (angle, expected) in turns {
+        env.exec(&format!("Turned:SetRotation({angle})")).unwrap();
+        let vertices = square(&env, 0.25);
+        assert_close(&bounds(&vertices), &[210.0, 210.0, 230.0, 230.0]);
+        for vertex in vertices {
+            let [x, y] = vertex.position;
+            let uv = expected((x - 200.0) / 100.0, (y - 200.0) / 100.0);
+            assert_close(&vertex.mask_tex_coords, &uv);
+        }
+    }
+}

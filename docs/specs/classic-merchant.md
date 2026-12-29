@@ -5,6 +5,7 @@ The original `MerchantFrame` (`Blizzard_UIPanels_Game_Classic.toc:59-60`: `Vanil
 ## What it must do
 
 - [ ] `GetMerchantItemInfo(index)` returns `name, texture, price, stackCount, numAvailable, isPurchasable, isUsable, extendedCost, currencyID`. The result order is VERIFIED from `MerchantFrame.lua`. INFERRED: the model has one item per purchase, unlimited stock and no currency for sale, thus 1, -1, true, true and nil.
+- [ ] All clients: the title of the window is the name of the `npc` unit. The host names it with `A_Admin.OpenMerchant(canRepair, name, creatureID)`. Tests: `the_title_is_the_name_of_the_merchant`, `merchant_title_follows_interaction_npc`, `merchant_window_lists_prices_and_buys_on_right_click`.
 - [ ] `GetMerchantItemID(index)` and `CanMerchantRepair()` read the same offer and merchant.
 - [ ] A purchase takes the price from the money, the items and the currencies, and adds the item to the bags. A purchase that the player cannot afford changes nothing.
 - [ ] INFERRED: only carried items pay an item cost: the carried bags and the keyring. An item in a bank bag does not count and is not taken. This rule applies to all clients.
