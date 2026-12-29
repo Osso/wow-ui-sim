@@ -27,46 +27,6 @@ struct ResolvedTexturePath {
     file_data_id: Option<i64>,
 }
 
-// ── Visibility logic ──────────────────────────────────────────────────────────
-
-fn frame_bool_attribute(frame: &crate::widget::Frame, name: &str, default: bool) -> bool {
-    frame
-        .attributes
-        .get(name)
-        .and_then(|value| match value {
-            crate::widget::AttributeValue::Boolean(flag) => Some(*flag),
-            _ => None,
-        })
-        .unwrap_or(default)
-}
-
-pub(super) fn button_texture_should_show(
-    sim: &crate::lua_api::SimState,
-    button_id: u64,
-    parent_key: &str,
-) -> bool {
-    let (enabled, checked, button_state) = sim
-        .widgets
-        .get(button_id)
-        .map(|frame| {
-            (
-                frame_bool_attribute(frame, "__enabled", true),
-                frame_bool_attribute(frame, "__checked", false),
-                frame.button_state,
-            )
-        })
-        .unwrap_or((true, false, 0));
-    match parent_key {
-        "NormalTexture" => enabled && button_state == 0,
-        "PushedTexture" => enabled && button_state == 1,
-        "DisabledTexture" => !enabled,
-        "HighlightTexture" => true,
-        "CheckedTexture" => enabled && checked,
-        "DisabledCheckedTexture" => !enabled && checked,
-        _ => true,
-    }
-}
-
 // ── Texture getters ───────────────────────────────────────────────────────────
 
 fn push_button_texture_child(state: &mut LuaState, id: u64, parent_key: &str) -> LuaResult<u32> {
@@ -166,24 +126,32 @@ fn apply_texture_userdata(
         clear_slot_of(&mut sim, tex_id);
     }
     attach_button_texture_widget(&mut sim.widgets, button_id, parent_key, tex_id);
-    let should_show = old_was_shown || button_texture_should_show(&sim, button_id, parent_key);
-    sim.widgets.set_visible(tex_id, should_show);
+    let shown = old_was_shown || sim.widgets.new_slot_texture_is_shown(button_id, parent_key);
+    sim.set_frame_visible(tex_id, shown);
+    sim.refresh_subtree_in_buckets(tex_id);
     drop(sim);
     let _ = sync_slot_field(state, button_id, parent_key, tex_id);
     Ok(())
 }
 
 /// Make the texture object of one XML slot element. It replaces the object of an earlier element
-/// and takes its place in the draw order (simulator choice).
+/// and takes its place in the draw order (simulator choice). It is shown if that object was shown
+/// or if the button is in the state of the slot (clean-room answer 449, 7B.4).
 pub(crate) fn create_button_slot_texture(sim: &mut SimState, button_id: u64, key: &str) -> u64 {
     let replaced = sim.widgets.button_slot(button_id, key);
     let texture_id =
         super::super::methods_helpers::create_button_texture_child(sim, button_id, key);
     if let Some(old) = replaced {
-        let order = sim.widgets.get(old).map(|old| old.region_order);
+        let old_values = sim
+            .widgets
+            .get(old)
+            .map(|old| (old.region_order, old.visible));
         retire_slot_texture(sim, old);
-        if let (Some(order), Some(texture)) = (order, sim.widgets.get_mut(texture_id)) {
+        if let Some((order, was_shown)) = old_values
+            && let Some(texture) = sim.widgets.get_mut(texture_id)
+        {
             texture.region_order = order;
+            texture.visible |= was_shown;
         }
     }
     texture_id
@@ -191,7 +159,7 @@ pub(crate) fn create_button_slot_texture(sim: &mut SimState, button_id: u64, key
 
 /// Hide the texture and empty its slot. It stays a child of the button.
 fn retire_slot_texture(sim: &mut SimState, tex_id: u64) {
-    sim.widgets.set_visible(tex_id, false);
+    sim.set_frame_visible(tex_id, false);
     clear_slot_of(sim, tex_id);
 }
 
@@ -316,7 +284,9 @@ fn apply_texture_path(
     let mut sim = borrow_state_mut(state)?;
 
     if texture_path_already_applied(&sim, button_id, parent_key, &texture) {
-        reshow_highlight_texture(&mut sim, button_id, parent_key);
+        if let Some(tex_id) = button_slot_child(&sim, button_id, parent_key) {
+            show_highlight_texture(&mut sim, parent_key, tex_id);
+        }
         return Ok(());
     }
 
@@ -354,13 +324,11 @@ fn button_slot_child(
     button.children_keys.get(parent_key).copied()
 }
 
-/// A file sets the highlight texture to shown, also when it is the same file.
-fn reshow_highlight_texture(sim: &mut crate::lua_api::SimState, button_id: u64, parent_key: &str) {
-    if parent_key != "HighlightTexture" {
-        return;
-    }
-    if let Some(tex_id) = button_slot_child(sim, button_id, parent_key) {
-        sim.widgets.set_visible(tex_id, true);
+/// A file or an atlas shows the highlight texture again, also after Hide() and with the same file
+/// (clean-room answer 470, 4.1). The other slots keep their shown state (INFERRED).
+fn show_highlight_texture(sim: &mut SimState, parent_key: &str, tex_id: u64) {
+    if parent_key == "HighlightTexture" {
+        sim.set_frame_visible(tex_id, true);
     }
 }
 
@@ -387,8 +355,7 @@ fn apply_texture_path_to_widgets(
         super::super::methods_helpers::get_or_create_button_texture(sim, button_id, parent_key);
     // The coordinates relative to the picture stay (answer 453, part C).
     store_texture_file(sim, tex_id, texture.path, texture.file_data_id);
-    let should_show = button_texture_should_show(&sim, button_id, parent_key);
-    sim.widgets.set_visible(tex_id, should_show);
+    show_highlight_texture(sim, parent_key, tex_id);
     tex_id
 }
 
@@ -478,6 +445,7 @@ fn apply_atlas_setter(
         &mut sim, button_id, parent_key,
     );
     reset_slot_layer(&mut sim, tex_id, parent_key);
+    show_highlight_texture(&mut sim, parent_key, tex_id);
     if let Some(lookup) = crate::atlas::get_render_atlas_info(atlas_name) {
         let info = lookup.info;
         let coords = atlas_slot_tex_coords(info);
@@ -493,8 +461,6 @@ fn apply_atlas_setter(
         if let Some(button) = sim.widgets.get_mut_visual(button_id) {
             set_button_field(button, Some(info.file.to_string()), Some(coords));
         }
-        let should_show = button_texture_should_show(&sim, button_id, parent_key);
-        sim.widgets.set_visible(tex_id, should_show);
     }
     drop(sim);
     sync_slot_field(state, button_id, parent_key, tex_id)

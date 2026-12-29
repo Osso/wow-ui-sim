@@ -59,7 +59,7 @@ fn apply_checkbutton_checked(sim: &mut crate::lua_api::SimState, id: u64, checke
     }
 
     set_checkbutton_checked(sim, id, checked);
-    sync_checkbutton_checked_textures(sim, id, checked);
+    sim.apply_checked_textures(id);
 }
 
 fn checkbutton_already_checked(sim: &crate::lua_api::SimState, id: u64, checked: bool) -> bool {
@@ -78,39 +78,6 @@ fn set_checkbutton_checked(sim: &mut crate::lua_api::SimState, id: u64, checked:
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.attributes
             .insert("__checked".to_string(), AttributeValue::Boolean(checked));
-    }
-}
-
-fn sync_checkbutton_checked_textures(sim: &mut crate::lua_api::SimState, id: u64, checked: bool) {
-    for key in ["CheckedTexture", "DisabledCheckedTexture"] {
-        let visible = sim
-            .widgets
-            .get(id)
-            .map(|frame| checkbutton_texture_visible(frame, key, checked))
-            .unwrap_or(false);
-        if let Some(tex_id) = sim
-            .widgets
-            .get(id)
-            .and_then(|frame| frame.children_keys.get(key).copied())
-        {
-            sim.set_frame_visible(tex_id, visible);
-        }
-    }
-}
-
-fn checkbutton_texture_visible(frame: &crate::widget::Frame, key: &str, checked: bool) -> bool {
-    let enabled = frame
-        .attributes
-        .get("__enabled")
-        .and_then(|value| match value {
-            AttributeValue::Boolean(flag) => Some(*flag),
-            _ => None,
-        })
-        .unwrap_or(true);
-    match key {
-        "CheckedTexture" => enabled && checked,
-        "DisabledCheckedTexture" => !enabled && checked,
-        _ => false,
     }
 }
 

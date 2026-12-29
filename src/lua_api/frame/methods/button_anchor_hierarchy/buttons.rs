@@ -15,70 +15,27 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_api::sim_substates::ClickBinding;
 use crate::lua_bridge::{FromStack, stack_val};
-use crate::widget::{frame_is_button, frame_key_click_registration_matches};
+use crate::widget::{ButtonState, Frame, frame_is_button, frame_key_click_registration_matches};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-// ── Button attribute helpers ──────────────────────────────────────────────────
+// ── Button state ──────────────────────────────────────────────────────────────
 
-pub(super) fn button_enabled(frame: &crate::widget::Frame) -> bool {
-    frame
-        .attributes
-        .get("__enabled")
-        .and_then(|value| match value {
-            crate::widget::AttributeValue::Boolean(value) => Some(*value),
-            _ => None,
-        })
-        .unwrap_or(true)
-}
-
-pub(super) fn sync_button_slot_visibility(sim: &mut crate::lua_api::SimState, button_id: u64) {
-    for key in [
-        "NormalTexture",
-        "PushedTexture",
-        "DisabledTexture",
-        "CheckedTexture",
-        "DisabledCheckedTexture",
-    ] {
-        let child_id = sim
-            .widgets
-            .get(button_id)
-            .and_then(|button| button.children_keys.get(key).copied());
-        if let Some(child_id) = child_id {
-            let should_show = super::textures::button_texture_should_show(sim, button_id, key);
-            sim.widgets.set_visible(child_id, should_show);
-        }
-    }
-}
-
-pub(super) fn set_button_enabled_value(
-    state: &mut LuaState,
-    id: u64,
-    enabled: bool,
-) -> LuaResult<()> {
+fn set_button_enabled_value(state: &mut LuaState, id: u64, enabled: bool) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    let changed = sim
-        .widgets
-        .get(id)
-        .map(|frame| button_enabled(frame) != enabled)
-        .unwrap_or(false);
-    if changed {
-        if let Some(frame) = sim.widgets.get_mut_visual(id) {
-            frame.attributes.insert(
-                "__enabled".to_string(),
-                crate::widget::AttributeValue::Boolean(enabled),
-            );
-            if !enabled {
-                frame.button_state = 0;
-            }
-        }
-        sync_button_slot_visibility(&mut sim, id);
+    let old_enabled = sim.widgets.get(id).is_none_or(Frame::is_enabled);
+    if old_enabled == enabled {
+        return Ok(());
     }
+    let new = if enabled {
+        ButtonState::Normal
+    } else {
+        ButtonState::Disabled
+    };
+    sim.change_button_state(id, new);
+    sim.apply_checked_textures(id);
     drop(sim);
-    if changed {
-        refresh_button_font(state, id)?;
-    }
-    Ok(())
+    refresh_button_font(state, id)
 }
 
 // ── Button methods ────────────────────────────────────────────────────────────
@@ -88,7 +45,7 @@ pub(super) fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let (enabled, secret) = {
         let sim = borrow_state(state)?;
         let frame = sim.widgets.get(id);
-        let enabled = frame.map(button_enabled).unwrap_or(true);
+        let enabled = frame.map(Frame::is_enabled).unwrap_or(true);
         let secret = cfg!(feature = "retail-12-0-7")
             && frame.is_some_and(|frame| frame.secret_button_state || frame.secret_button_enabled);
         (enabled, secret)
@@ -137,7 +94,7 @@ pub(super) fn set_enabled(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         sim.widgets
             .get(id)
-            .map(|f| button_enabled(f) != enabled)
+            .map(|f| f.is_enabled() != enabled)
             .unwrap_or(false)
     };
     if cfg!(feature = "retail-12-0-7") {
@@ -163,7 +120,7 @@ pub(super) fn enable(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         sim.widgets
             .get(id)
-            .map(|f| !button_enabled(f))
+            .map(|f| !f.is_enabled())
             .unwrap_or(false)
     };
     set_button_enabled_value(state, id, true)?;
@@ -181,7 +138,7 @@ pub(super) fn disable(state: &mut LuaState) -> LuaResult<u32> {
     }
     let was_enabled = {
         let sim = borrow_state(state)?;
-        sim.widgets.get(id).map(button_enabled).unwrap_or(true)
+        sim.widgets.get(id).map(Frame::is_enabled).unwrap_or(true)
     };
     set_button_enabled_value(state, id, false)?;
     if was_enabled {
@@ -223,49 +180,40 @@ fn collect_click_registration_args(
     buttons
 }
 
-fn parse_button_state_token(name: &str) -> LuaResult<(bool, bool)> {
+fn parse_button_state_token(name: &str) -> LuaResult<ButtonState> {
     match name.to_ascii_uppercase().as_str() {
-        "NORMAL" => Ok((true, false)),
-        "PUSHED" => Ok((true, true)),
-        "DISABLED" => Ok((false, false)),
+        "NORMAL" => Ok(ButtonState::Normal),
+        "PUSHED" => Ok(ButtonState::Pushed),
+        "DISABLED" => Ok(ButtonState::Disabled),
         _ => Err(runtime_error(format!(
             "Button:SetButtonState(): Invalid button state \"{name}\""
         ))),
     }
 }
 
-fn write_button_state_fields(
-    state: &mut LuaState,
-    id: u64,
-    pushed: bool,
-    secret: bool,
-) -> LuaResult<()> {
+pub(super) fn set_button_state(state: &mut LuaState) -> LuaResult<u32> {
+    let secret = super::super::secret_origin::authenticate_retail_arguments(state)?;
+    let id = frame_id_from_stack(state, 1)?;
+    let new = parse_button_state_token(&String::from_stack(state, 2)?)?;
+    let locked = !matches!(stack_val(state, 3), Val::Nil | Val::Bool(false));
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.button_state = if pushed { 1 } else { 0 };
+    let old = sim.widgets.get(id).map(ButtonState::of);
+    if let Some(frame) = sim.widgets.get_mut(id) {
+        frame.button_state_locked = locked;
         if cfg!(feature = "retail-12-0-7") {
             // INFERRED: public overwrite clears only this input's origin.
             frame.secret_button_state = secret;
         }
     }
-    sync_button_slot_visibility(&mut sim, id);
-    Ok(())
-}
-
-pub(super) fn set_button_state(state: &mut LuaState) -> LuaResult<u32> {
-    let secret = super::super::secret_origin::authenticate_retail_arguments(state)?;
-    let id = frame_id_from_stack(state, 1)?;
-    let state_name = String::from_stack(state, 2)?;
-    let (enabled, pushed) = parse_button_state_token(&state_name)?;
-    let was_enabled = borrow_state(state)?
-        .widgets
-        .get(id)
-        .map(button_enabled)
-        .unwrap_or(true);
-    set_button_enabled_value(state, id, enabled)?;
-    write_button_state_fields(state, id, pushed, secret)?;
+    sim.change_button_state(id, new);
+    let enabled = new != ButtonState::Disabled;
+    let enabled_changed = old.is_some_and(|old| (old != ButtonState::Disabled) != enabled);
+    if enabled_changed {
+        sim.apply_checked_textures(id);
+    }
+    drop(sim);
     refresh_button_font(state, id)?;
-    if was_enabled != enabled {
+    if enabled_changed {
         fire_enable_disable_script(state, id, enabled)?;
     }
     Ok(0)
@@ -276,7 +224,7 @@ pub(super) fn get_button_state(state: &mut LuaState) -> LuaResult<u32> {
     let (enabled, pushed, secret) = {
         let sim = borrow_state(state)?;
         let frame = sim.widgets.get(id);
-        let enabled = frame.map(button_enabled).unwrap_or(true);
+        let enabled = frame.map(Frame::is_enabled).unwrap_or(true);
         let pushed = frame.is_some_and(|frame| frame.button_state == 1);
         let secret = cfg!(feature = "retail-12-0-7")
             && frame.is_some_and(|frame| frame.secret_button_state || frame.secret_button_enabled);
@@ -390,7 +338,7 @@ pub(crate) fn click_from_key_binding(
         let sim = borrow_state(state)?;
         find_bound_button(&sim, &binding.button_name).filter(|id| {
             sim.widgets.get(*id).is_some_and(|frame| {
-                button_enabled(frame) && frame_key_click_registration_matches(frame, down)
+                frame.is_enabled() && frame_key_click_registration_matches(frame, down)
             })
         })
     };
@@ -455,7 +403,7 @@ fn begin_click(state: &mut LuaState, id: u64) -> LuaResult<bool> {
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(false);
     };
-    if frame.click_depth > 0 || !button_enabled(frame) {
+    if frame.click_depth > 0 || !frame.is_enabled() {
         return Ok(false);
     }
     frame.click_depth = 1;
@@ -547,7 +495,7 @@ fn active_button_font_slot(state: &LuaState, id: u64) -> LuaResult<Option<&'stat
         return Ok(None);
     }
     // Text highlight remains active while pushed, unlike highlight textures.
-    Ok(Some(if !button_enabled(frame) {
+    Ok(Some(if !frame.is_enabled() {
         "disabled"
     } else if frame.highlight_locked || sim.hovered_frame == Some(id) {
         "highlight"

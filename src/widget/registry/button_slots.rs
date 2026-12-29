@@ -1,7 +1,7 @@
 //! State texture slots of buttons, which share `children_keys` with the parent keys.
 
 use super::WidgetRegistry;
-use crate::widget::WidgetType;
+use crate::widget::{Frame, WidgetType};
 
 const BUTTON_SLOTS: [&str; 6] = [
     "NormalTexture",
@@ -12,7 +12,50 @@ const BUTTON_SLOTS: [&str; 6] = [
     "DisabledCheckedTexture",
 ];
 
+/// The state of a button. Each state has a texture slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonState {
+    Normal,
+    Pushed,
+    Disabled,
+}
+
+impl ButtonState {
+    pub fn of(button: &Frame) -> Self {
+        if !button.is_enabled() {
+            Self::Disabled
+        } else if button.button_state == 1 {
+            Self::Pushed
+        } else {
+            Self::Normal
+        }
+    }
+
+    pub(crate) fn slot(self) -> &'static str {
+        match self {
+            Self::Normal => "NormalTexture",
+            Self::Pushed => "PushedTexture",
+            Self::Disabled => "DisabledTexture",
+        }
+    }
+}
+
 impl WidgetRegistry {
+    /// Whether a new texture in the slot `key` starts shown (clean-room answer 449, 7B.4; the
+    /// slots other than NormalTexture are INFERRED).
+    pub(crate) fn new_slot_texture_is_shown(&self, button_id: u64, key: &str) -> bool {
+        let Some(button) = self.get(button_id) else {
+            return true;
+        };
+        let enabled = button.is_enabled();
+        match key {
+            "HighlightTexture" => true,
+            "CheckedTexture" => enabled && button.is_checked(),
+            "DisabledCheckedTexture" => !enabled && button.is_checked(),
+            _ => ButtonState::of(button).slot() == key,
+        }
+    }
+
     /// The texture object in the slot `key` of a button.
     pub(crate) fn button_slot(&self, button_id: u64, key: &str) -> Option<u64> {
         if !self.has_button_slot(button_id, key) {

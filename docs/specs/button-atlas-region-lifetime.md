@@ -11,6 +11,9 @@ Button atlas setters create their texture region independently of atlas-pixel av
 - [ ] The `parentKey` of a state texture or a layer texture is a plain Lua field. A key with the name of another slot never moves a texture into that slot, in any order of the elements, and an assignment, `SetParentKey` or `ClearParentKey` leaves the slots (answer 449, 6.6 VERIFIED for a status bar on Retail; 7C.2 INFERRED for a button).
 - [ ] `desaturated` on a state texture or a layer texture sets the desaturation, also through `inherits`; `false` overrides an inherited `true` (answer 470, 1.1 and 1.2 VERIFIED for Retail; the button does not reset it: 1.3).
 - [ ] `alpha` on a state texture sets the alpha of the texture object, not of its vertex color. A new file or atlas on the same object keeps it (answer 470, 1.2 and 1.3 VERIFIED for Retail, INFERRED for PTR, Forever and Mists).
+- [ ] A change of the button state (`SetButtonState`, `Enable`, `Disable`, `SetEnabled`) calls Hide on the texture of the old state only if the new state has a texture or is normal, and Show on the texture of the new state. The same state changes nothing (answer 470, 3.1 to 3.4 VERIFIED). A mouse press and its release follow the same rule (INFERRED). The second argument of `SetButtonState` keeps the state during a press (INFERRED from the stock micro buttons).
+- [ ] The renderer draws a state texture from its shown flag. Only the highlight texture has a rule of its own: mouse-over or `LockHighlight` on an enabled button.
+- [ ] A new texture in a slot is shown if the replaced one was shown or if the button is in the state of the slot (answer 449, 7B.4 VERIFIED for NormalTexture, INFERRED for the others). A file or an atlas on the present texture keeps its shown state (INFERRED).
 - [ ] `hidden="true"` on a state texture has no effect: the button sets the shown state when it takes the texture. A layer texture keeps it (answer 470, 1.3 and 2.2 VERIFIED).
 - Era, Anniversary and Wrath: ASSUMPTION as Mists.
 - [x] Resolved atlas application, parent-slot fields and visibility behavior remain unchanged (10 atlas regressions and 19 texture tests).
@@ -22,6 +25,7 @@ Button atlas setters create their texture region independently of atlas-pixel av
 
 ## Implementation inventory
 
+- `src/lua_api/state/button_state.rs` — the state change and the shown flags.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs` — create/synchronize region before optional atlas lookup.
 
 ## Tests asserting this spec

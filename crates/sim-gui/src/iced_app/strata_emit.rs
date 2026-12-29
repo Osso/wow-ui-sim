@@ -94,7 +94,6 @@ fn emit_render_list_entry(
             widget: frame,
             bounds,
             clip_bounds: clip_rect.map(layout_rect_to_screen_rect),
-            pressed_frame: params.pressed_frame,
             hovered_frame: params.hovered_frame,
             message_frames: params.message_frames,
             tooltip_data: params.tooltip_data,
@@ -119,7 +118,6 @@ fn render_list_frame(
         eff_alpha,
         params.visible_ids,
         params.registry,
-        params.pressed_frame,
         params.hovered_frame,
     ) {
         return None;
@@ -146,7 +144,6 @@ pub(super) struct SingleStrataEmit<'a> {
     bucket: &'a [u64],
     registry: &'a wow_ui_sim::widget::WidgetRegistry,
     visible_ids: &'a Option<FxHashSet<u64>>,
-    pressed_frame: Option<u64>,
     hovered_frame: Option<u64>,
     message_frames: Option<&'a MessageFrameMap>,
     tooltip_data: Option<&'a TooltipDataMap>,
@@ -358,7 +355,6 @@ pub struct RegistryQuadBatchParams<'a, 'font> {
     pub registry: &'a WidgetRegistry,
     pub screen_size: (f32, f32),
     pub root_name: Option<&'a str>,
-    pub pressed_frame: Option<u64>,
     pub hovered_frame: Option<u64>,
     pub text_ctx: Option<(&'font mut WowFontSystem, &'font mut GlyphAtlas)>,
     pub message_frames: Option<&'a MessageFrameMap>,
@@ -377,7 +373,6 @@ impl<'a, 'font> RegistryQuadBatchParams<'a, 'font> {
             registry,
             screen_size,
             root_name: None,
-            pressed_frame: None,
             hovered_frame: None,
             text_ctx: None,
             message_frames: None,
@@ -389,11 +384,6 @@ impl<'a, 'font> RegistryQuadBatchParams<'a, 'font> {
 
     pub fn root_name(mut self, root_name: Option<&'a str>) -> Self {
         self.root_name = root_name;
-        self
-    }
-
-    pub fn pressed_frame(mut self, pressed_frame: Option<u64>) -> Self {
-        self.pressed_frame = pressed_frame;
         self
     }
 
@@ -486,7 +476,6 @@ fn emit_cached_strata(
                 bucket,
                 registry: params.registry,
                 visible_ids,
-                pressed_frame: params.pressed_frame,
                 hovered_frame: params.hovered_frame,
                 message_frames: params.message_frames,
                 tooltip_data: params.tooltip_data,

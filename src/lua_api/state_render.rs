@@ -74,7 +74,7 @@ impl SimState {
         path: &mut Vec<u64>,
     ) -> bool {
         let displayed = frame.is_displayed();
-        if !displayed && !hidden_region_can_render(frame) {
+        if !displayed {
             return false;
         }
         let Some(parent) = frame.parent_id else {
@@ -590,7 +590,7 @@ impl SimState {
 
     /// Put the subtree at its places again. Show, hide, a new mouse entry and a
     /// raise change listed ids and keys under `root_id` only.
-    pub(super) fn refresh_subtree_in_buckets(&mut self, root_id: u64) {
+    pub(crate) fn refresh_subtree_in_buckets(&mut self, root_id: u64) {
         if self.strata_buckets.is_none() && self.mouse_buckets.is_none() {
             return;
         }
@@ -753,15 +753,6 @@ fn subtree_takes_mouse(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool
                     && subtree_takes_mouse(widgets, child)
             })
     })
-}
-
-/// A hidden button state texture stays listed; the button chooses what to draw.
-fn hidden_region_can_render(frame: &crate::widget::Frame) -> bool {
-    frame.alpha > 0.0
-        && matches!(
-            frame.parent_key.as_deref(),
-            Some("NormalTexture" | "PushedTexture" | "HighlightTexture" | "DisabledTexture")
-        )
 }
 
 fn push_anchor_dependents(

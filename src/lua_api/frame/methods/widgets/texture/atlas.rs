@@ -234,12 +234,6 @@ fn apply_atlas(
     if let Some((parent_id, parent_key)) = parent_info {
         let content = Some((info.file, tex_coords));
         write_button_slot(widgets, parent_id, &parent_key, content);
-        // The highlight keeps its shown state: the renderer draws it on hover,
-        // and a layout frame counts its rect.
-        if parent_key != "HighlightTexture" {
-            let should_show = button_texture_should_show(widgets, parent_id, &parent_key);
-            widgets.set_visible(id, should_show);
-        }
     }
 }
 
@@ -378,45 +372,6 @@ fn write_button_slot(
     if replace_name(texture, new_texture) || *tex_coords != new_coords {
         *tex_coords = new_coords;
         widgets.mark_visual_dirty(button_id);
-    }
-}
-
-fn button_texture_should_show(
-    widgets: &crate::widget::WidgetRegistry,
-    button_id: u64,
-    parent_key: &str,
-) -> bool {
-    let (enabled, checked, button_state) = widgets
-        .get(button_id)
-        .map(|frame| {
-            let enabled = frame
-                .attributes
-                .get("__enabled")
-                .and_then(|value| match value {
-                    crate::widget::AttributeValue::Boolean(flag) => Some(*flag),
-                    _ => None,
-                })
-                .unwrap_or(true);
-            let checked = frame
-                .attributes
-                .get("__checked")
-                .and_then(|value| match value {
-                    crate::widget::AttributeValue::Boolean(flag) => Some(*flag),
-                    _ => None,
-                })
-                .unwrap_or(false);
-            (enabled, checked, frame.button_state)
-        })
-        .unwrap_or((true, false, 0));
-
-    match parent_key {
-        "NormalTexture" => enabled && button_state == 0,
-        "PushedTexture" => enabled && button_state == 1,
-        "DisabledTexture" => !enabled,
-        "HighlightTexture" => false,
-        "CheckedTexture" => enabled && checked,
-        "DisabledCheckedTexture" => !enabled && checked,
-        _ => true,
     }
 }
 

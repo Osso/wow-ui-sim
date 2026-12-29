@@ -893,7 +893,6 @@ fn issue90_drawn_line_follows_its_anchor_target() {
                 size: iced::Size::new(SCREEN.0, SCREEN.1),
                 strata_buckets: &buckets,
                 widgets: &state.widgets,
-                pressed_frame: None,
                 hovered_frame: None,
                 message_frames: &HashMap::new(),
                 tooltip_data: &HashMap::new(),
