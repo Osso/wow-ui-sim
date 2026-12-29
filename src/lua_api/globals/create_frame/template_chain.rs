@@ -113,21 +113,6 @@ fn apply_child_template_chain(
     apply_runtime_template_chain_impl(state, child_id, inherits, false, overrides)
 }
 
-pub(crate) fn replay_runtime_template_parent_links(
-    state: &mut LuaState,
-    frame_id: u64,
-    inherits: Option<&str>,
-) -> LuaResult<()> {
-    let Some(inherits) = inherits.filter(|value| !value.trim().is_empty()) else {
-        return Ok(());
-    };
-    let chain = crate::xml::get_template_chain(inherits);
-    if chain.is_empty() {
-        return Ok(());
-    }
-    apply_template_parent_links(state, frame_id, &chain, None)
-}
-
 pub(crate) fn fire_template_on_load(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
     runtime::fire_frame_on_load(state, frame_id)
 }

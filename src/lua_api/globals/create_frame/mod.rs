@@ -185,8 +185,8 @@ pub(crate) use template_chain::{
     apply_actor_scripts, apply_child_object_template, apply_runtime_template_chain,
     apply_runtime_template_chain_with_frame_overrides, apply_template_scripts, declaration_source,
     fire_template_on_load, first_fast_install_miss, has_named_font_global, is_actor_script_handler,
-    replay_runtime_template_parent_links, resolve_named_handler, scripts_support_fast_install,
-    template_source, unknown_child_template, validate_optional_child_template,
+    resolve_named_handler, scripts_support_fast_install, template_source, unknown_child_template,
+    validate_optional_child_template,
 };
 struct CreateFrameArgs {
     /// The Lua function that error texts name.
@@ -289,8 +289,7 @@ fn apply_runtime_frame_templates(
         fire_on_load,
         template_initializer,
         initial_flags,
-    )?;
-    replay_runtime_template_parent_links(state, frame_id, runtime_inherits)
+    )
 }
 
 fn initialize_runtime_frame(

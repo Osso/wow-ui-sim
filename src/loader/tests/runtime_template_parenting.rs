@@ -268,6 +268,31 @@ fn test_runtime_template_parent_array_registers_instance_on_parent() {
         .unwrap();
 }
 
+/// The key values make the loader create the frame with a generated chunk.
+#[test]
+fn an_xml_frame_with_key_values_is_once_in_the_array_of_its_template() {
+    let t = load_test_xml(
+        "xml-template-parent-array",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="XmlArrayTabTemplate" virtual="true" parentArray="Tabs"/>
+            <Frame name="XmlArrayHost" parent="UIParent">
+                <Frames>
+                    <Frame parentKey="First" inherits="XmlArrayTabTemplate">
+                        <KeyValues><KeyValue key="mode" value="1" type="number"/></KeyValues>
+                    </Frame>
+                    <Frame parentKey="Second" inherits="XmlArrayTabTemplate"/>
+                </Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+    t.assert_lua_true(
+        "#XmlArrayHost.Tabs == 2 and XmlArrayHost.Tabs[1] == XmlArrayHost.First and XmlArrayHost.Tabs[2] == XmlArrayHost.Second",
+        "each tab should be in the array once, in file order",
+    );
+}
+
 #[test]
 fn test_anonymous_runtime_template_parent_array_registers_instance_on_parent() {
     let t = load_test_xml(
