@@ -63,7 +63,10 @@ pub(crate) struct PlacedItem {
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(crate) struct InlineLine {
     pub(crate) items: Vec<PlacedItem>,
+    /// Its drawn width.
     pub(crate) width: f32,
+    /// Its width with the spaces at its end, as `GetWrappedWidth` counts it (answer 471).
+    pub(crate) measured: f32,
     /// Whether word wrap ended the line.
     wrapped: bool,
 }
@@ -260,18 +263,16 @@ fn text_chunks(text: &str, word_wrap: bool) -> Vec<&str> {
     }
 }
 
-/// Take the spaces at a break out of the width of the line, and those that end a
-/// paragraph past the wrap limit (answer 291).
+/// Take the spaces at a break out of the drawn width of the line, and those that end
+/// a paragraph past the wrap limit (answer 291). The measured width keeps them.
 fn drop_end_spaces(
     lines: &mut [InlineLine],
     spec: &InlineLayoutSpec<'_>,
     measure: &mut impl FnMut((&str, Option<char>)) -> f32,
 ) {
-    if !spec.word_wrap {
-        return;
-    }
     for (index, line) in lines.iter_mut().enumerate() {
-        if line.wrapped || line.width > line_limit(spec, index) {
+        line.measured = line.width;
+        if spec.word_wrap && (line.wrapped || line.width > line_limit(spec, index)) {
             line.width = width_without_end_spaces(line, measure);
         }
     }

@@ -733,6 +733,27 @@ impl WowFontSystem {
         (widest + face.line_start(), count)
     }
 
+    /// The widest line of `text` wrapped at `width`, and the line count, as
+    /// `GetWrappedWidth` measures it: a line has its spaces at the break, which drawing
+    /// leaves out, and its last letter the step to the next line (answer 471).
+    pub(crate) fn measured_extent(
+        &mut self,
+        text: &str,
+        face: &TextFace<'_>,
+        width: f32,
+    ) -> (f32, usize) {
+        let starts = self.measure_wrap_starts(text, face, width);
+        let ends = starts.iter().skip(1).copied().chain([text.len()]);
+        let widths = starts.iter().zip(ends).map(|(&start, end)| {
+            let line = &text[start..end];
+            match line.strip_suffix('\n') {
+                Some(paragraph) => self.measure_text_advance((paragraph, None), face),
+                None => self.measure_text_advance((line, text[end..].chars().next()), face),
+            }
+        });
+        (widths.fold(0.0, f32::max) + face.line_start(), starts.len())
+    }
+
     /// Byte starts of wrapped runs, for consumers that measure the resulting ranges.
     pub(crate) fn measure_wrap_starts(
         &mut self,

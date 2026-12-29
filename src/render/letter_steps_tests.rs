@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::render::editbox_layout::{EditBoxLayoutRequest, prepare_editbox_layout};
+use crate::render::single_line::fitted_extent;
 use crate::widget::TextJustify;
 
 const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
@@ -210,6 +211,31 @@ fn a_space_before_a_broken_word_does_not_count() {
         assert_eq!(count, lines, "{context}");
         let (_, again) = fonts.line_extent(text, &face, (Some(widest), true));
         assert_eq!(again, lines, "{context}, at its own width");
+    }
+}
+
+/// `A` takes 8 px, a space 4 and one at the end of the text 3; a line keeps the space at
+/// its end, also when it is then wider than the region (answer 471). The icon is 5 px wide.
+#[test]
+fn a_measured_line_has_the_space_at_its_break() {
+    let mut fonts = fonts();
+    let face = plain(10.0, PIXEL);
+    for (text, region, width, lines) in [
+        ("A A", 19.0, 12.0, 2),
+        ("AA A", 16.0, 20.0, 2),
+        ("AA\nA A", 19.0, 16.0, 3),
+        // The last word is itself broken.
+        ("AA AAAA", 20.0, 20.0, 3),
+        ("AA AAAA", 17.0, 20.0, 3),
+        ("AA ", 17.0, 19.0, 1),
+        ("|T133784:5|tA A", 24.0, 17.0, 2),
+        ("|T133784:5|tA AAAA", 17.0, 17.0, 3),
+    ] {
+        let markup = text.contains('|').then_some(text);
+        let found = fitted_extent(&mut fonts, (text, markup), &face, region);
+        let context = format!("{text:?} in {region}");
+        assert_near(found.0, width, &context);
+        assert_eq!(found.1, lines, "{context}");
     }
 }
 
@@ -421,5 +447,30 @@ fn a_game_font_has_the_native_width_with_a_shadow() {
             ..plain(12.0, PIXEL)
         };
         assert_near(fonts.measure_text_width("Wowhead", &face), width, "Wowhead");
+    }
+}
+
+/// A head of the PvP match table in `GameFontNormal`: `Current` with its space takes
+/// 51 px and the shadow 1 (answer 471), and `Rating` is on the next line.
+#[cfg(feature = "casc")]
+#[test]
+fn a_wrapped_head_in_a_game_font_has_the_native_width() {
+    if asset_resolver::wow_install_path().is_none() {
+        eprintln!("Skipping the wrapped width of a game font: no WoW install");
+        return;
+    }
+    let mut fonts = WowFontSystem::new();
+    let face = TextFace {
+        path: Some("Fonts\\FRIZQT__.TTF"),
+        shadow_room: 1,
+        ..plain(12.0, PIXEL)
+    };
+    for (markup, width) in [
+        (None, 52.0),
+        (Some("|T133784:12|tCurrent Rating"), 12.0 + 52.0),
+    ] {
+        let text = ("Current Rating", markup);
+        let found = fitted_extent(&mut fonts, text, &face, 85.0);
+        assert_eq!(found, (width, 2), "{markup:?}");
     }
 }

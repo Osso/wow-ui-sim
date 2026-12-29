@@ -648,14 +648,15 @@ mod tests {
         assert_eq!(lines[0].items[0].height, 28.0);
     }
 
-    /// Five pixels per character, in 30 pixels: the space at a break and the one
-    /// past the end of the region take no room (answer 291).
+    /// Five pixels per character, in 30 pixels: the space at a break and the one past
+    /// the end of the region take no room when drawn (answer 291). The measured width
+    /// has them (answer 471).
     #[test]
     fn a_line_with_an_icon_ends_before_the_space_at_its_break() {
         for (text, widths) in [
-            ("|T133784:5|t ab cd", vec![25.0, 10.0]),
-            ("|T133784:5|t abc ", vec![30.0]),
-            ("|T133784:5|t a ", vec![25.0]),
+            ("|T133784:5|t ab cd", vec![(25.0, 30.0), (10.0, 10.0)]),
+            ("|T133784:5|t abc ", vec![(30.0, 35.0)]),
+            ("|T133784:5|t a ", vec![(25.0, 25.0)]),
         ] {
             let runs = [InlineTextRun {
                 text,
@@ -663,7 +664,10 @@ mod tests {
             }];
             let spec = request(&runs, 30.0, true);
             let lines = layout_inline_runs(&spec.layout_spec(), &Default::default(), measure);
-            let found: Vec<f32> = lines.iter().map(|line| line.width).collect();
+            let found: Vec<(f32, f32)> = lines
+                .iter()
+                .map(|line| (line.width, line.measured))
+                .collect();
             assert_eq!(found, widths, "{text}");
         }
     }

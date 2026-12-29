@@ -197,7 +197,7 @@ fn letter_spacing(db: &fontdb::Database, key: StepKey, letter: char, next: Optio
     .unwrap_or(0.0)
 }
 
-/// The width of a laid out line of `buffer`. A space at a break does not count, nor
+/// The drawn width of a laid out line of `buffer`. A space at a break does not count, nor
 /// does one that ends the text past the wrap limit (answer 291). cosmic-text
 /// counts both, the first one before a word that is itself broken.
 pub(crate) fn line_width(run: &LayoutRun<'_>, buffer: &Buffer) -> f32 {

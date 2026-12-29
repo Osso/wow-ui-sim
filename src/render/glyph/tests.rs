@@ -335,6 +335,21 @@ fn indented_wrap_moves_the_wrapped_line_by_justification() {
     }
 }
 
+/// The place of the first line is the one it has before a newline, within the pixel
+/// that an end width differs from a step; the space at the break does not move it
+/// (answer 291), also before a word that is itself broken.
+#[test]
+fn a_space_at_a_break_does_not_move_a_drawn_line() {
+    for justify_h in [TextJustify::Center, TextJustify::Right] {
+        let alone = line_edges("MMMM\nMMMM", justify_h, 0.0)[0];
+        for text in ["MMMM MMMM", "MMMM MMMMMMMMMMMM"] {
+            let first = line_edges(text, justify_h, 0.0)[0];
+            let moved = (first.0 - alone.0).abs();
+            assert!(moved <= 1.0, "{text}, {justify_h:?}: {first:?} {alone:?}");
+        }
+    }
+}
+
 /// How far each black copy of one glyph lies from the glyph, as (x, y), sorted.
 fn outline_copies(outline: TextOutline) -> Vec<(i32, i32)> {
     let batch = emitted_text("M", TextJustify::Left, 0.0, outline);

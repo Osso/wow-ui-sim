@@ -287,6 +287,42 @@ fn a_wrapped_row_and_a_minimum_width_have_the_native_width() {
     assert!(not_forced > forced + 100.0, "{not_forced} {forced}");
 }
 
+/// Clean room answer 471: the row is as wide as its first line with the space at the
+/// break. Only these clients fit a wrapped row (answer 337).
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_wrapped_row_with_an_icon_has_the_width_of_its_widest_line_and_space() {
+    let (tooltip, line): (f64, f64) = env_with(
+        r#"
+        local first, word = "|T133784:16|ta wrapped row that has an", "wwwwwwwwwwww"
+        local function add(tip, index, text, wraps)
+            tip:AddLine(text, 1, 1, 1, wraps)
+            local row = _G[tip:GetName() .. "TextLeft" .. index]
+            row:SetShadowOffset(0, 0)
+            return row
+        end
+        RowSource:AddLine("title")
+        local row = add(RowSource, 2, first .. " " .. word, true)
+        RowSource:Show()
+        assert(row:GetNumLines() == 2, row:GetNumLines())
+        RowTarget:AddLine("title")
+        local whole = add(RowTarget, 2, first .. " " .. word)
+        local last = add(RowTarget, 3, word)
+        RowTarget:Show()
+        TooltipWidth = RowSource:GetWidth()
+        LineWidth = whole:GetStringWidth() - last:GetStringWidth()
+        "#,
+    )
+    .eval("return TooltipWidth, LineWidth")
+    .unwrap();
+    let content = tooltip - padding();
+    assert!((content - line).abs() < 0.05, "{content} {line}");
+}
+
 /// Clean room answer 336: the offset belongs to the left text.
 #[cfg(not(feature = "client-wrath"))]
 #[test]

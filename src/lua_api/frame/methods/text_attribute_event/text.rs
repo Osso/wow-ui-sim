@@ -46,7 +46,7 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height, shadow_room};
-use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units, line_room};
+use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units};
 use crate::render::single_line::fitted_extent;
 use crate::widget::editbox::content_width;
 use crate::widget::{TextOutline, TextScreen, WidgetType};
@@ -960,10 +960,10 @@ pub(super) fn measure_text_width(state: &LuaState, id: u64) -> f64 {
     f64::from(width) * frame_text_scale_value(state, id)
 }
 
-/// The widest line of the text wrapped at `width`, each line measured alone
-/// (answer 444). Text on one line has exactly the width of `GetStringWidth`,
-/// unless a space at its end does not fit (answer 291):
-/// stock code compares the two to find wrapped text.
+/// The widest line of the text wrapped at `width`, each line measured alone with
+/// the spaces at its end (answers 444 and 471): it can be wider than `width`. Text
+/// on one line has exactly the width of `GetStringWidth`: stock code compares the
+/// two to find wrapped text.
 fn measure_wrapped_width(state: &LuaState, id: u64, width: f64) -> f64 {
     let Some(fonts) = state_fonts(state) else {
         return measure_text_width(state, id).min(width);
@@ -974,12 +974,10 @@ fn measure_wrapped_width(state: &LuaState, id: u64, width: f64) -> f64 {
     let markup = frame_inline_icon_markup(state, id);
     let pair = (source.text.as_str(), markup.as_deref());
     let (widest, lines) = fitted_extent(&mut fonts.borrow_mut(), pair, &source.face(), line_width);
-    let text_width = measure_text_width(state, id);
-    let room = f64::from(line_room(line_width, &source.face())) * text_scale;
-    if lines > 1 || text_width > room {
+    if lines > 1 {
         f64::from(widest) * text_scale
     } else {
-        text_width
+        measure_text_width(state, id)
     }
 }
 
