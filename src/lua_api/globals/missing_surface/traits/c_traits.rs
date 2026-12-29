@@ -470,49 +470,45 @@ fn c_traits_get_tree_hash(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn tree_info_args(state: &mut LuaState) -> LuaResult<(i32, u32)> {
-    let config_id = match stack_val(state, 1) {
-        Val::Num(value) => value as i32,
-        _ => 0,
-    };
-    let tree_id = match stack_val(state, 2) {
-        Val::Num(value) => value as u32,
-        _ => u32::from_stack(state, 1)?,
-    };
-    Ok((config_id, tree_id))
+fn tree_info_tree_id(state: &mut LuaState) -> LuaResult<u32> {
+    match stack_val(state, 2) {
+        Val::Num(value) => Ok(value as u32),
+        _ => u32::from_stack(state, 1),
+    }
 }
 
-fn push_tree_info_table(state: &mut LuaState, config_id: i32, tree: &crate::traits::TraitTreeInfo) {
+/// The keys that the client sets. The zoom limits and the button size are defaults of the stock
+/// wrapper in `Blizzard_SharedTalentUtil.lua`. `uiTextureKit` and `titleText` are not in our data.
+fn push_tree_info_table(state: &mut LuaState, tree: &crate::traits::TraitTreeInfo) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    const CANNOT_REFUND: u32 = 1;
+    const HIDE_SINGLE_RANK_NUMBERS: u32 = 2;
     let info = create_table(state);
     table_set(state, info, "ID", Val::Num(tree.id as f64));
-    table_set(state, info, "configID", Val::Num(config_id as f64));
     let gates = create_table(state);
     table_set(state, info, "gates", gates);
-    table_set(state, info, "hideSinglePurchaseNodes", Val::Bool(false));
-    let (min_zoom, max_zoom) = hero_talents::tree_zoom(tree.id);
-    table_set(state, info, "minZoom", Val::Num(min_zoom.into()));
-    table_set(state, info, "maxZoom", Val::Num(max_zoom.into()));
-    table_set(state, info, "buttonSize", Val::Num(40.0));
-    table_set(state, info, "isLinkedToActiveConfigID", Val::Bool(true));
+    let hides_numbers = tree.flags & HIDE_SINGLE_RANK_NUMBERS != 0;
     table_set(
         state,
         info,
-        "rootNodeID",
-        optional_u32_number(tree.first_node_id),
+        "hideSingleRankNumbers",
+        Val::Bool(hides_numbers),
     );
-    let currency_ids = push_u32_array(state, tree.currency_ids.iter().copied());
-    table_set(state, info, "currencyIDs", currency_ids);
+    if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
+        let cannot_refund = tree.flags & CANNOT_REFUND != 0;
+        table_set(state, info, "cannotRefund", Val::Bool(cannot_refund));
+    }
+    let root_node = optional_u32_number(tree.first_node_id);
+    table_set(state, info, "rootNodeID", root_node);
     state.push(info);
 }
 
 fn c_traits_get_tree_info(state: &mut LuaState) -> LuaResult<u32> {
-    let (config_id, tree_id) = tree_info_args(state)?;
+    let tree_id = tree_info_tree_id(state)?;
     let Some(tree) = TRAIT_TREE_DB.get(&tree_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
+        return Ok(0);
     };
-
-    push_tree_info_table(state, config_id, tree);
+    push_tree_info_table(state, tree);
     Ok(1)
 }
 

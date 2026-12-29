@@ -253,7 +253,7 @@ fn test_traits_get_trait_currency_info_returns_currency_type() {
 fn test_traits_get_tree_info_nil_invalid() {
     let env = env();
     let is_nil: bool = env
-        .eval("return C_Traits.GetTreeInfo(1, 999999) == nil")
+        .eval("return select('#', C_Traits.GetTreeInfo(1, 999999)) == 0")
         .unwrap();
     assert!(is_nil);
 }

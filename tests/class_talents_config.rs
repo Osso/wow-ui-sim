@@ -96,9 +96,9 @@ fn get_hero_talent_specs_for_class_spec_returns_array_and_level() {
         )
         .unwrap();
 
-    assert_eq!(specs_a, vec![49, 50], "Holy hero specs");
-    assert_eq!(specs_b, vec![48, 49], "Protection hero specs");
-    assert_eq!(specs_c, vec![48, 50], "Retribution hero specs");
+    assert_eq!(specs_a, vec![50, 49], "Holy hero specs");
+    assert_eq!(specs_b, vec![49, 48], "Protection hero specs");
+    assert_eq!(specs_c, vec![50, 48], "Retribution hero specs");
     assert_eq!(level_for_b, 71, "second return is the unlock level");
 }
 
@@ -118,22 +118,38 @@ fn get_trait_tree_for_spec_returns_tree_id() {
     assert_eq!(tree_id, expected, "Paladin class talent tree");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
-fn tree_info_has_the_zoom_limits_of_each_tree() {
-    // Paladin, Monk, Druid and Mage. The Mage tree has no row in the table: 1 / 1.
-    for (tree, limits) in [
-        (790, (0.75, 1.2)),
-        (1000, (0.9, 1.25)),
-        (793, (0.85, 0.9)),
-        (658, (1.0, 1.0)),
-    ] {
-        let script = format!(
-            "local info = C_Traits.GetTreeInfo(201, {tree}) return info.minZoom, info.maxZoom"
-        );
-        let zooms: (f32, f32) = env().eval(&script).unwrap();
-        assert_eq!(zooms, limits, "tree {tree}");
-    }
+fn tree_info_has_only_the_keys_of_the_client() {
+    // The stock wrapper adds zoom limits and a button size; it is not loaded here.
+    let (tree, expected) = if cfg!(feature = "client-wowforever") {
+        (
+            1100,
+            "ID=1100,cannotRefund=true,gates=table,hideSingleRankNumbers=false",
+        )
+    } else if cfg!(feature = "client-ptr") {
+        (
+            672,
+            "ID=672,cannotRefund=false,gates=table,hideSingleRankNumbers=true",
+        )
+    } else {
+        (672, "ID=672,gates=table,hideSingleRankNumbers=true")
+    };
+    let keys: String = env()
+        .eval(&format!(
+            r#"
+            local keys = {{}}
+            for key, value in pairs(C_Traits.GetTreeInfo(1, {tree})) do
+                if key ~= "rootNodeID" then
+                    local text = type(value) == "table" and "table" or tostring(value)
+                    table.insert(keys, key .. "=" .. text)
+                end
+            end
+            table.sort(keys)
+            return table.concat(keys, ",")
+            "#
+        ))
+        .unwrap();
+    assert_eq!(keys, expected);
 }
 
 #[test]
@@ -215,6 +231,13 @@ fn view_loadouts_of_all_classes_have_consistent_subtree_visibility_and_currency(
         .eval(
             r#"
             local configID = Constants.TraitConsts.VIEW_TRAIT_CONFIG_ID
+            -- Trees that a specialization cannot select. Their conditions in the client table
+            -- are met: a row without a test, or a row with a set of more specializations.
+            -- INFERRED from the table and the client rule (468); not seen in a client.
+            local alsoShown = {
+                [269] = {66}, [270] = {65}, [577] = {124, 126}, [1480] = {34},
+                [1467] = {38}, [1468] = {36},
+            }
 
             local function checkClass(classID)
                 local numSpecs = C_SpecializationInfo.GetNumSpecializationsForClassID(classID)
@@ -241,6 +264,9 @@ fn view_loadouts_of_all_classes_have_consistent_subtree_visibility_and_currency(
                     local heroTrees = C_ClassTalents.GetHeroTalentSpecsForClassSpec(classID, specID)
                     if #heroTrees ~= 2 then
                         return "hero_trees:" .. specID .. ":" .. #heroTrees
+                    end
+                    for _, heroTree in ipairs(alsoShown[specID] or {}) do
+                        table.insert(heroTrees, heroTree)
                     end
                     for _, heroTree in ipairs(heroTrees) do
                         if not shown[heroTree] then

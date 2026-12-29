@@ -300,16 +300,18 @@ fn check_spec_conditions_met_for_spec(
         .filter(|cond| cond.cond_type == VISIBLE)
         .partition(|cond| cond.flags & SUFFICIENT != 0);
     let is_met = |cond: &&crate::traits::TraitCondInfo| {
-        spec_set_contains_spec(cond.spec_set_id, spec_id) && !needs_points_in_group(cond)
+        spec_set_contains_spec(cond.spec_set_id, spec_id) && spent_test_is_met(cond)
     };
     sufficient.iter().any(is_met)
         || (required.iter().all(is_met) && (sufficient.is_empty() || !required.is_empty()))
 }
 
-/// The row asks for points in the node group of a hero tree. A config of ours has points only in
-/// the hero trees of its own specialization, which other rows show already: such a row is not met.
-fn needs_points_in_group(cond: &crate::traits::TraitCondInfo) -> bool {
-    cond.spent_amount > 0 && cond.currency_id == 0
+/// The client counts the points spent in the scope of the row; a row without a scope has no such
+/// test. In the class trees each scope is a node group without nodes: the count is always 0.
+/// Tree 781 has three groups with a node; they need a count of the ranks in the asked config.
+fn spent_test_is_met(cond: &crate::traits::TraitCondInfo) -> bool {
+    let scope = [cond.currency_id, cond.group_id, cond.node_id, cond.entry_id];
+    scope == [0; 4] || cond.spent_amount == 0
 }
 
 fn check_node_available(

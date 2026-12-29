@@ -27,8 +27,9 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] Spent points stay in the config of their specialization after a change of class or specialization.
 - [ ] A config number that does not exist shows no talents of the present specialization.
 - [ ] Class trees, specialization sets and hero tree currencies come from the client tables (`tools/gen_class_talent_trees.py`).
-- [ ] A specialization shows the nodes of its own two hero trees and of no other: one met "sufficient" Visible condition is enough, otherwise all other Visible conditions must be met.
-- [ ] `C_Traits.GetTreeInfo` returns the zoom limits of the tree from the client table `TraitTree`; most trees have 1 / 1. INFERRED: the two columns have no names.
+- [ ] One met "sufficient" Visible condition of a node or of its groups is enough, otherwise all its other Visible conditions must be met (468 Q1). So each specialization shows its two hero trees. Some Monk, Demon Hunter and Evoker specializations also show nodes of a tree that they cannot select. No class tree has a Visible condition on an entry.
+- [ ] `C_ClassTalents.GetHeroTalentSpecsForClassSpec` returns the hero trees in the order of the entries of the selection node, and the level of its Visible condition (468 Q3). The table has 71 for all 40 specializations. Without a selection node it returns nothing.
+- [ ] `C_Traits.GetTreeInfo` returns only `ID`, `gates`, `hideSingleRankNumbers`, `rootNodeID` and, on PTR and Forever, `cannotRefund` (469 Q2); an unknown tree gives no value. The stock wrapper adds zoom 1 / 1, so the mouse wheel does not change the size of class talents. `cannotRefund` hides the reset button of all Forever class trees.
 - [ ] On Forever each class opens its talents at zoom 1. Three nodes stay outside the window, as their positions in the client table say: Hunter 104982 (102800, 5740) and 105003 (6820, 39300), Priest 105865 (9280, 21300).
 - [ ] Talent flag queries used by the UI return without error (covered by `tests/class_talents_flags.rs`)
 - [ ] Spec change via admin API updates the active config (covered by `tests/admin_spec_talent_api.rs`)
@@ -69,6 +70,7 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 ## Known gaps (current cycle)
 
 - [ ] At the narrower 1266-unit canvas, PlayerSpells exceeds the 1186-unit center-panel capacity. Blizzard clears its center slot, so Escape opens GameMenu; this configuration remains unsupported.
+- [ ] Points spent in a node group are not counted for Visible conditions. Only tree 781 has such a group with a node.
 - [ ] The level of a Visible condition is not tested: a hero selection node (level 71) is visible below level 71.
 - [ ] Hero talents subtree not yet rendered
 - [ ] PvP talent variants untested in CI

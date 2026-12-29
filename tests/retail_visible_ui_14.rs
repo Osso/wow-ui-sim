@@ -136,6 +136,23 @@ fn original_inspect_preview_uses_two_guid_appearance_lists(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
+fn class_talents_stay_at_zoom_1(env: &WowLuaEnv) {
+    replay(env, r#"
+        for _, class in ipairs({2, 4}) do
+            A_Admin.SetPlayerClass(class)
+            PlayerSpellsUtil.OpenToClassTalentsTab()
+            local frame = PlayerSpellsFrame.TalentsFrame
+            assert(frame:IsVisible() and frame:GetZoomLevel() == 1, 'class ' .. class)
+            for _, delta in ipairs({1, -1, -1}) do
+                frame.ButtonsParent:GetScript('OnMouseWheel')(frame.ButtonsParent, delta)
+                assert(frame:GetZoomLevel() == 1, 'the wheel changes the zoom of class ' .. class)
+            end
+        end
+    "#);
+}
+}
+
+prefork_full_ui_case! {
 fn original_talent_import_dialog_creates_two_named_loadouts(env: &WowLuaEnv) {
     replay(env,r#"
         PlayerSpellsUtil.ToggleClassTalentFrame(); A_Admin.AdvanceTime(.3);

@@ -1,9 +1,11 @@
 //! Minimal hero talent helpers used by the current talent-state bootstrap.
 
 use crate::lua_api::SimState;
-use crate::traits::{TRAIT_COND_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB, TRAIT_TREE_DB, TraitNodeInfo};
+use crate::traits::{
+    TRAIT_COND_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB, TRAIT_TREE_DB, TraitCondInfo, TraitNodeInfo,
+};
 use sim_data::class_talent_trees::{
-    CAMELOT_CLASS_TREES, CLASS_TREES, HERO_TREE_CURRENCIES, SPEC_SETS, TREE_ZOOMS,
+    CAMELOT_CLASS_TREES, CLASS_TREES, HERO_TREE_CURRENCIES, SPEC_SETS,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -28,14 +30,6 @@ pub(crate) fn hero_tree_currency(sub_tree_id: u32) -> Option<u32> {
     value_for_key(HERO_TREE_CURRENCIES, sub_tree_id)
 }
 
-/// The minimum and the maximum zoom of a talent tree.
-pub(crate) fn tree_zoom(tree_id: u32) -> (f32, f32) {
-    let index = TREE_ZOOMS.binary_search_by_key(&tree_id, |row| row.0);
-    index.map_or((1.0, 1.0), |index| {
-        (TREE_ZOOMS[index].1, TREE_ZOOMS[index].2)
-    })
-}
-
 fn value_for_key(rows: &[(u32, u32)], key: u32) -> Option<u32> {
     let index = rows.binary_search_by_key(&key, |row| row.0).ok()?;
     Some(rows[index].1)
@@ -52,10 +46,15 @@ fn hero_selection_node(spec_id: u32) -> Option<&'static TraitNodeInfo> {
 }
 
 fn node_is_for_spec_set(node: &TraitNodeInfo, spec_set: u32) -> bool {
+    visible_conditions(node).any(|cond| cond.spec_set_id == spec_set)
+}
+
+/// The `Visible` conditions of the node, then those of its groups.
+fn visible_conditions(node: &TraitNodeInfo) -> impl Iterator<Item = &'static TraitCondInfo> {
     let conditions = node.cond_ids.iter().chain(node.group_cond_ids);
     conditions
         .filter_map(|id| TRAIT_COND_DB.get(id))
-        .any(|cond| cond.cond_type == 1 && cond.spec_set_id == spec_set)
+        .filter(|cond| cond.cond_type == 1)
 }
 
 /// The entries of a selection node with their hero trees.
@@ -69,16 +68,16 @@ fn hero_tree_entries(node: &TraitNodeInfo) -> impl Iterator<Item = (u32, u32)> {
         .map(|entry| (entry.id, entry.sub_tree_id))
 }
 
-/// The hero trees that this specialization can select, by ID.
-pub(crate) fn hero_trees_for_spec(spec_id: u32) -> Vec<u32> {
-    let node = hero_selection_node(spec_id);
-    let mut trees: Vec<_> = node
-        .into_iter()
-        .flat_map(hero_tree_entries)
-        .map(|(_, tree)| tree)
-        .collect();
-    trees.sort_unstable();
-    trees
+/// The hero trees that this specialization can select, in the order of the entries, and the level
+/// that unlocks them: the last condition of the selection node with a level gives it.
+pub(crate) fn hero_trees_for_spec(spec_id: u32) -> Option<(Vec<u32>, u32)> {
+    let node = hero_selection_node(spec_id)?;
+    let levels = visible_conditions(node).map(|cond| cond.required_level);
+    let level = levels.filter(|&level| level != 0).last()?;
+    Some((
+        hero_tree_entries(node).map(|(_, tree)| tree).collect(),
+        level,
+    ))
 }
 
 pub fn auto_select_hero_spec_for_spec(

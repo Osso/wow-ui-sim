@@ -8,7 +8,6 @@
 //! TraitNode sha256 9421ae2a08ef8e0105f33b3cacd7c91dad803b68df0ab76279480e891231e9ca
 //! TraitNodeGroupXTraitCost sha256 4e663028f19fc7d4500a55ad18975b08c2ede1d2a0b6922ebbcd94d53f01d0bd
 //! TraitNodeGroupXTraitNode sha256 5092b37936d49e82607071bfd92be09a8cf3a25c6ac46a46d6e918bb4f1315c0
-//! TraitTree sha256 0e377fa05d2f2c3fe96f7f368d50390a7d11f1b229f02ca4e69aac639ffc9e09
 //! Client build 12.1.7.70493, https://wago.tools/db2
 //! ChrSpecialization sha256 dd72e67226b4ff36ec505b3e56cfa10501e5c0ecf4e32fc8f0986bb9f34532bd
 //! SkillLineXTraitTree sha256 3b76ea484cffcfb37f63d9331987ba35bc89b5411b66b2ff479ea6725bbbc254
@@ -18,11 +17,9 @@
 //! TraitNode sha256 8cca0cf5bda13010b3323da11b074bef44469373179a3e7b9b662c931f4249ef
 //! TraitNodeGroupXTraitCost sha256 4e663028f19fc7d4500a55ad18975b08c2ede1d2a0b6922ebbcd94d53f01d0bd
 //! TraitNodeGroupXTraitNode sha256 9afdc02a20e28d223eee71f75b0542d94f4d13ded1e22857b68c4b6924603cc6
-//! TraitTree sha256 35143e0f851243ffb0ecd271055949e6c105b41f81d317044de11ba6b4969bbf
 //! Client build 1.60.1.70707, https://wago.tools/db2
 //! SkillLineXTraitTree sha256 e6774240ba1fda84bef060fda0d0b23e42d5ae9b4d8ae3323f7ccb31f38c5760
 //! SkillRaceClassInfo sha256 2193908c90f65d38fa9bc68907217fd759c132ccdc9f882cd3bc5acecabba322
-//! TraitTree sha256 6f63def42b6b42b7524e36aef48f7afd9a399b6968b5a979e8c3f349f163f3a6
 
 /// (class, talent tree) of Retail and PTR.
 pub static CLASS_TREES: &[(u32, u32)] = &[
@@ -142,35 +139,6 @@ pub static HERO_TREE_CURRENCIES: &[(u32, u32)] = &[
     (121, 4180),
     (124, 4185),
     (126, 2987),
-];
-
-/// (tree, minimum zoom, maximum zoom) of all clients. A tree without a row has 1 / 1.
-pub static TREE_ZOOMS: &[(u32, f32, f32)] = &[
-    (720, 0.95, 0.95),
-    (750, 0.9, 0.95),
-    (774, 0.75, 1.0),
-    (786, 1.0, 1.4),
-    (790, 0.75, 1.2),
-    (793, 0.85, 0.9),
-    (850, 0.9, 1.0),
-    (852, 0.9, 0.95),
-    (874, 0.65, 2.35),
-    (898, 1.0, 0.9),
-    (1000, 0.9, 1.25),
-    (1033, 0.25, 1.65),
-    (1034, 1.35, 1.65),
-    (1060, 0.65, 2.35),
-    (1061, 0.65, 2.35),
-    (1084, 0.9, 1.3),
-    (1086, 0.9, 1.0),
-    (1087, 0.9, 1.3),
-    (1141, 0.75, 1.25),
-    (1161, 1.0, 1.65),
-    (1162, 0.75, 1.25),
-    (1166, 1.0, 1.75),
-    (1177, 0.65, 2.35),
-    (1179, 3.0, 3.0),
-    (1186, 1.0, 1.7),
 ];
 
 /// (class, talent tree) of WoW Forever.
