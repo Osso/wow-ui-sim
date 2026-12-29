@@ -67,6 +67,10 @@ CSV_FILES = {
 45,"A $@spelldesc44","Suffers $w1 of $@spellname8."
 46,"$@switch<$m1>[a][b] $@lootspec $@class ${$m1*(1+$@versadmg)} $@spelltooltip8."
 47,"In $@garrabdesc12."
+70,"In $@garrabdesc1 [$@garrabdesc2|$@garrabdesc3]"
+71,"$procrppm, ${$procrppm}.2 or ${$12procrppm}.1, not above level $maxcast or $17maxcast."
+72,"${$procrppm}.2 procs"
+73,"Not above level $17maxcast."
 50,"$@speldesc1 and $s1, ${$m1*$<none>} or $<none>."
 51,"$<none> and $@Spelldesc1."
 52,"Both $@spelldesc51 and $@spelldesc1x"
@@ -102,13 +106,22 @@ $burn=${$AP*2}
 $half=$?s7[${1/2}.1][${1}]"
 2,$mastery=${1+$m9/100}
 """,
-    "SpellAuraOptions": """SpellID,DifficultyID,ProcChance,CumulativeAura,ProcCharges,ProcCategoryRecovery
-5,0,101,3,0,0
-5,2,50,9,9,9000
-12,0,0,0,2,1500
+    "SpellAuraOptions": """SpellID,DifficultyID,ProcChance,CumulativeAura,ProcCharges,ProcCategoryRecovery,SpellProcsPerMinuteID
+5,0,101,3,0,0,0
+5,2,50,9,9,9000,0
+12,0,0,0,2,1500,0
+71,0,0,0,0,0,1
+72,0,0,0,0,0,2
 """,
     "SpellScaling": "SpellID\n",
-    "SpellLevels": "SpellID,MaxLevel\n17,25\n",
+    "SpellLevels": "SpellID,DifficultyID,MaxLevel\n17,0,25\n",
+    "SpellProcsPerMinute": "ID,BaseProcRate\n1,1.21\n2,3\n",
+    "SpellProcsPerMinuteMod": "ID,SpellProcsPerMinuteID\n1,2\n",
+    "GarrAbility": """ID,Description_lang
+1,"Grants ${$a5} for $h5 hours, ${100-$a6*100}%."
+2,"Grants $a7."
+""",
+    "GarrAbilityEffect": "ID,ActionValueFlat,ActionHours\n5,50,8\n6,0.94999998808,0\n",
     "ContentTuning": "ID\n",
     "ExpectedStatMod": "ID\n",
     "SpellCategories": "SpellID,DefenseType\n14,2\n15,2\n16,2\n",
@@ -325,7 +338,21 @@ class TokenTest(unittest.TestCase):
                 text.certain_text(46)[0],
                 "$@switch<2>[a][b] $@lootspec $@class ${2.0*(1+$@versadmg)} $@spelltooltip8.",
             )
-            self.assertEqual(text.certain_text(47), ("", "reference to another text"))
+            self.assertEqual(text.certain_text(47), ("In .", ""))
+
+    def test_the_text_of_a_garrison_ability_has_its_amounts(self):
+        """Clean room answer 376: nothing without a row or with a token that fails."""
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(effect_text(cache).certain_text(70), ("In Grants 50 for 8 hours, 5%. [|]", ""))
+
+    def test_a_proc_rate_that_the_player_does_not_change_is_in_the_text(self):
+        """Clean room answer 460."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+            self.assertEqual(text.certain_text(71), ("", "$m"))
+            self.assertEqual(text.resolve(71, "$procrppm, ${$procrppm}.2 or ${$12procrppm}.1"), "1, 1.21 or 0.0")
+            self.assertEqual(text.certain_text(72), ("", "${expression}"))
+            self.assertEqual(text.certain_text(73), ("Not above level 25.", ""))
 
     def test_a_variable_is_replaced_by_its_definition(self):
         """An undefined name in a branch stays in that branch."""

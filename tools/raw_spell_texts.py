@@ -39,7 +39,7 @@ VARIABLES_CONST = re.compile(r"_VARIABLES: .*?&\[(.*?)\];", re.S)
 # The values that come from the rows of a spell: amounts, periods, radii, chain amplitudes, durations, counts.
 AMOUNT = re.compile(r"\$(?:[*/]\d+;)?(?:\d*(?:proccooldown|[smoSMO]|[taAdfFxhnuiHNUI](?![A-Za-z]))\d*|<\w+>)")
 # The variables without a value in the resolver: `$<name>`, and the letters and names of the other ones.
-UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|procrppm|ctrmax|sw)")
+UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|procrppm|maxcast|ctrmax|sw)")
 # A variable or an expression of a text. Two texts that differ only here can show the same.
 VARIABLE = re.compile(
     r"\$\{[^}]*\}(?:\.\d)?|\$\?[^\[]*|\$@\w+|\$<\w+>|\$[lg][^;]*;|\$(?:[*/]\d+;)?\d*[A-Za-z]\d*"

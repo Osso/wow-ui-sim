@@ -53,6 +53,8 @@ DEFAULT_PERIODS = {True: 5200, False: 5000}
 AVERAGE_CLIENTS = {"retail"}
 # VERIFIED on Retail (answer 320): the types whose limits stay exact.
 EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
+# VERIFIED (answer 376): the clients with a text for `$@garrabdesc`.
+GARRISON_CLIENTS = {"retail", "ptr", "wowforever"}
 AMOUNTS = set("smoSMO")
 # VERIFIED (answer 366, f): the tokens, also in upper case, whose number selects the form of `$l`.
 NUMBERS = set("mosrxhnbuviq")
@@ -137,9 +139,10 @@ class EffectText(SpellText):
     """SpellText for item effects. `doubts` has the reasons why the last text is not certain."""
 
     TOKEN = re.compile(
-        r"\$(?:([*/])(\d+);)?(\d*)(proccooldown|rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNI])" + SpellText.INDEX
+        r"\$(?:([*/])(\d+);)?(\d*)(proccooldown|procrppm|maxcast|rad|RAD|[smoatdhnuxbqeirfSDMAOTUFHNI])" + SpellText.INDEX
     )
     REFERENCE = re.compile(r"\$@spell(desc|aura)(\d+)")
+    GARRISON_ABILITY = re.compile(r"\$@garrabdesc(\d+)")
     # VERIFIED (answer 366, f): the client ignores the spell in `$104316lWild Imp:Wild Imps;`.
     PLURAL_TOKEN = re.compile(r"\$\d*[lL]([^:;]*):([^;]*);")
 
@@ -264,6 +267,9 @@ class EffectText(SpellText):
         if code in "fF":
             chain = self.chain_amplitude(int(other or spell), index) * factor_scale(sign, factor)
             return str(chain) if numeric else f"{chain:.{1 if code == 'f' else 0}f}"
+        if code in ("procrppm", "maxcast"):
+            value = (self.proc_rate if code == "procrppm" else self.highest_level)(int(other or spell))
+            return match[0] if value is None else str(value if numeric else int(value))
         if code in "oO" and self.has_no_end(int(other or spell)):
             return "0"
         if code not in AMOUNTS:
@@ -297,6 +303,34 @@ class EffectText(SpellText):
         """VERIFIED (answer 366, a): the chain amplitude of the effect, 1 without the effect."""
         effect = self.effects.get((spell, self.amount_place(spell, index)))
         return single(float(effect["EffectChainAmplitude"])) if effect else 1.0
+
+    def proc_rate(self, spell):
+        """`$procrppm`, or none for a rate that depends on the player: haste, class, item level and others change it.
+        VERIFIED on Retail, Forever and Mists (answer 460): the row of the spell, and 0 without one."""
+        options = own_rows(self.tables, "SpellAuraOptions").get(spell)
+        rate = int(options["SpellProcsPerMinuteID"]) if options else 0
+        if not rate:
+            return 0.0
+        if any(int(row["SpellProcsPerMinuteID"]) == rate for row in self.tables.rows("SpellProcsPerMinuteMod")):
+            return None
+        return single(float(self.tables.by_id("SpellProcsPerMinute")[rate]["BaseProcRate"]))
+
+    def highest_level(self, spell):
+        """`$maxcast`. INFERRED from the texts, as "Ineffective above level $maxcast"."""
+        row = own_rows(self.tables, "SpellLevels").get(spell)
+        return int(row["MaxLevel"]) if row and int(row["MaxLevel"]) else None
+
+    def ability_text(self, ability):
+        """`$@garrabdesc12`: the text of a garrison ability, which has its own tokens. VERIFIED (answer 376): nothing
+        without a row or with a token that fails. INFERRED from the texts: `$a12` is the value of the effect 12, and
+        `$h12` its hours."""
+        row = self.tables.by_id("GarrAbility").get(ability)
+        effects = self.tables.by_id("GarrAbilityEffect")
+        columns = {"a": "ActionValueFlat", "h": "ActionHours"}
+        value = lambda m: effects[int(m[2])][columns[m[1]]] if int(m[2]) in effects else m[0]
+        text = re.sub(r"\$([ah])(\d+)", value, row["Description_lang"] if row else "")
+        text = self.EXPRESSION.sub(lambda m: self.expression(0, m), text)
+        return "" if "$" in MARKED.sub("", text) else text
 
     def level_amount(self, spell, code, index):
         """The number of the row of an amount that depends on a level."""
@@ -417,6 +451,8 @@ class EffectText(SpellText):
         self.depth += 1
         text = self.REFERENCE.sub(lambda m: self.other_text(spell, int(m[2]), m[1] == "aura"), text)
         self.depth -= 1
+        if self.tables.client in GARRISON_CLIENTS:
+            text = self.GARRISON_ABILITY.sub(lambda m: self.ability_text(int(m[1])), text)
         return self.read(spell, text, 0)[0]
 
     def other_text(self, current, spell, is_aura):

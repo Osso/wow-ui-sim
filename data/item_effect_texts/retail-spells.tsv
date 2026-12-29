@@ -123,6 +123,7 @@ If the target is in your party or raid, all party and raid members will be affec
 2370		Restores $#43s mana and $#43s health.
 2374		Increases your Agility by $#44s for 1 |4hour:hrs;.  Battle Elixir.
 2378		Increases your maximum health by $#45s for 1 |4hour:hrs;.  Guardian Elixir.
+2379		Increases run speed by 50% for 15 sec. Ineffective above level 50.
 2565		Raise your shield, blocking all melee attacks against you for 6 sec.$#?s76857[ These blocks can be critical blocks.][]$#?c3[ Increases Shield Slam damage by 30% while active.][]
 2580		Nearby mineral veins appear on the minimap.
 2639		Restores ${$#46s*21.0/5} health and $#47o mana over 21 sec. Must remain seated while eating.
@@ -162,6 +163,7 @@ Allows you to run over water.][]
 3595		When applied to a melee weapon it gives a 10% chance of casting Frostbolt at the opponent when it hits.  Lasts 30 minutes. Cannot be applied to items higher than level $ecix.
 3607		Will release Yenniku from his imprisonment.
 3678		Use the blade on the Altar of the Tides.
+3680		Gives the imbiber invisibility for 15 sec. Ineffective above level 50.
 3714		Activates a freezing aura for 10 min that creates ice beneath your feet, allowing party or raid members within 50 yards to walk on water.
 
 Usable while mounted, but being attacked or damaged will cancel the effect.
@@ -285,6 +287,7 @@ Your successful dodges, parries, and auto-attacks have a chance to make your nex
 6611		Fill the Amethyst Phial at the Oracle Glade moonwell.
 6612		Instantly generates 15 to 45 rage.
 6613		Instantly generates 22 to 68 rage.
+6615		Makes you immune to stun and movement impairing effects for the next ${(clamp((50-$pl)*30,5,30))} sec.   Does not remove effects already on the imbiber. Ineffective above level 50.
 6620		Place near the Venture Co. Airport
 6626		Sets NG-5 Charge (Blue)
 6627		Detonates NG-5 Charge (Red) after it's been set.
@@ -498,6 +501,7 @@ Has a reduced chance against effects inflicted by enemies higher than level $ctr
 11387		Restores $#158s health and $#158s mana.
 11389		Shows the location of all nearby undead on the minimap for 1 |4hour:hrs;.
 11390		Increases Intellect and critical strike by $#159s for 1 |4hour:hrs;.  Battle Elixir.
+11392		Gives the imbiber invisibility for 18 sec. Ineffective above level 50.
 11396		Increases your Intellect by $#153s for 1 |4hour:hrs;. Battle Elixir.
 11402		Ring to call Shay back to you.
 11403		Gives you a dream vision that lets you explore areas that are too dangerous to explore in person.
@@ -890,6 +894,7 @@ Stormstrike has a 0% chance to generate 1 stack of Maelstrom Weapon.][]
 17546		Absorbs $#301s nature damage.  Lasts 2 min.
 17548		Absorbs $#302s shadow damage.  Lasts 2 min.
 17549		Absorbs $#301s arcane damage.  Lasts 2 min.
+17550		Attempts to remove one curse, one disease and one poison from the imbiber. Ineffective above level 50.
 17567		Right Click to summon a Blood Parrot to accompany you. The parrot will remain until sent away or you remove the hat.
 17619		Increases the effect that healing and mana potions have on the wearer by 40%.  This effect does not stack.
 17624		You turn to stone, absorbing up to $#303s total damage, but you are unable to move, attack, or cast spells.  Lasts 30 sec.
@@ -1373,6 +1378,7 @@ Enchanting the item causes it to become soulbound. Cannot be applied to items hi
 24360		Puts the imbiber in a dreamless sleep for 12 sec.  During that time the imbiber heals $#476o health and $#476o mana.
 24361		Regenerate $#477s health every 5 sec for 1 |4hour:hrs;.  Guardian Elixir.
 24363		Increases your Versatility by $#478s for 1 |4hour:hrs;.  Battle Elixir.
+24364		Makes you immune to stun and movement impairing effects for the next 3 sec.  Also removes existing stun and movement impairing effects. Ineffective above level 50.
 24382		Increases the player's Versatility by $#479s and Stamina by $#479s for 2 |4hour:hrs;.  Battle Elixir.
 24383		Increases the player's run speed by 20% for 2 |4hour:hrs;.  Guardian Elixir.
 24384		Restores $#480o health and $#447o mana over 30 sec.  Must remain seated while eating.
@@ -1694,6 +1700,7 @@ Must remain seated while eating.
 28489		Imbiber cannot be tracked for 1 |4hour:hrs;.
 28490		Increases your Strength by $#586s for 1 |4hour:hrs;.  Battle Elixir.
 28491		Increases spell power by $#587s and Versatility by $#587s for 1 |4hour:hrs;.  Battle Elixir.
+28492		Increases Stealth a great deal for 1 min. Ineffective above level 49.
 28493		Increases Frost spell power by $#588s for 1 |4hour:hrs;.  Battle Elixir.
 28494		Increases your Strength by $#589s and decreases your dodge by $#590s for 15 sec.
 28495		Restores $#591s health.
@@ -1724,6 +1731,7 @@ Must remain seated while eating.
 28538		Absorbs $#611s holy damage.  Lasts 2 min.
 28539		Increases the damage done by your Multi-Shot by 5%.
 28540		Increases Shadow, Fire, and Frost spell power by $#609s for 1 |4hour:hrs;.  Counts as both a Battle and Guardian elixir.  This effect persists through death.
+28548		Shrouds you from nearby enemies so you seem less threatening to them. Ineffective above level 49.
 28624		Heals the targeted Draenei Survivor.
 28700		Disperse the Neutralizing Agent at the Irradiated Power Crystal in Silverline Lake.
 28714		Chance to strike a ranged or melee target for $#612s fire damage.   Also increases fire spell power by $#613s.  Lasts 1 min.
@@ -2238,7 +2246,10 @@ Enchanting the item causes it to become soulbound. Cannot be applied to items hi
 Enchanting the item causes it to become soulbound. Cannot be applied to items higher than level $ecix.
 35460		Use on Arzeth the Merciless to temporarily remove his powers.
 35474		Unearthly rhythms cause 5 enemies within 8 yds to flee in terror for 2 sec.
+35475		Increases attack power by $#751s and Intellect by $#752s on nearby party members.  Lasts 30 sec.  Cannot affect targets level above 50.
+35476		Increases haste on nearby party members by up to $#753s.  Lasts 30 sec.  Cannot affect targets above level 50.
 35477		Increases movement speed of nearby party members by 15%.  Lasts 30 sec.  Cannot be used beyond level 35.
+35478		Restores $#754o health and mana to nearby party members over 15 sec.  Cannot affect targets above level 50.
 35488		Permanently attach cobrahide armor onto pants to increase attack power by $ec2 and critical strike by $ec1.  Enchanting the item causes it to become soulbound. Cannot be applied to items higher than level $ecix.
 35489		Permanently attach clefthide armor onto pants to increase Stamina by $ec1 and Agility by $ec2.
 
@@ -5582,6 +5593,7 @@ Cannot be used at level $ctrmax2067 or higher.
 105702		Increases Intellect by $#1431s for 25 sec.
 105704		Restores $#1434s health and $#1435s mana.
 105706		Increases your Strength by $#1431s for 25 sec.
+105707		Transforms you into a Jinyu assassin, increasing movement speed by 70% and swim speed by 200%.  Lasts 8 sec.  Ineffective above level 49.
 105708		Restores $#1434s health.
 105709		Restores 0 mana.
 105759		Collect the iridescent wings from a dead amberfly.
@@ -6743,9 +6755,17 @@ Can only be used in Sunsong Ranch.
 138704		Each time your harmful spells hit, you have a chance to gain $#1525s haste for 10 sec.  (15% chance, 55 sec cooldown)
 138724		Gain $#1573s mana.
 138728		Grants ${$#1574m*10} armor, decreasing by $#1574s every 2 sec.  Lasts 20 sec.
+138757		Your attacks  have a chance to grant Blades of Renataki, granting $#1575s Agility every 1 sec for 10 sec.  (Approximately 1.21 procs per minute)
+138758		Your attacks have a chance to grant Feathers of Fury, granting $#1575s Strength every 1 sec for 10 sec.  (Approximately 1.21 procs per minute)
+138790		Your harmful spells have a chance to grant Wushoolay's Lightning, granting $#1575s Intellect every 1 sec for 10 sec.  (Approximately 1.21 procs per minute)
 138865		When you dodge, you have a 4% chance to gain $#1525s mastery for 20 sec.  This effect can stack up to 3 times.
+138871		Your attacks have a chance to grant you $#1577s Strength for 10 sec. This effect can stack up to 5 times.  (Approximately 3.50 procs per minute)
+138894		Your attacks have a chance to grant you $#1578s haste for 10 sec.  This effect can stack up to 5 times.  (Approximately 3.50 procs per minute)
+138896		Your periodic damage spells have a chance to grant $#1531s Intellect for 10 sec.  (Approximately 1.10 procs per minute)
 138925		Consumes all Blessings of Zuldazar to shield the target, absorbing $#1580s damage per Blessing consumed.  Lasts 15 sec.
 138927		Harness the essence of Fire granted to the Druids of the Flame.
+138939		When your attacks hit you have a chance to gain $#1531s Agility and summon 3 Voodoo Gnomes for 10 sec. (Approximately 1.10 procs per minute)
+138957		Your attacks have a chance to grant you a Spark of Zandalar.  Once you have accumulated 10 Sparks, you will transform into a Zandalari Warrior and gain $#1531s Strength for 10 sec. (Approximately 11.10 procs per minute)
 138972		Melee attacks which reduce you below 35% health cause you to instantly heal for $#1581s.   Cannot occur more than once every 30 sec.
 138979		Absorbs up to $#1582m damage every time you take physical damage, up to a maximum of ${$#1582m*5} damage absorbed.
 139274		Open the gate to the Bloodied Crossing.
@@ -6904,6 +6924,7 @@ Each Pandaren Treasure Noodle Soup restores $#1423o health and $#1622s mana over
 146047		Your attacks have a chance to grant $#1627s Intellect for 20 sec.  (15% chance, 115 sec cooldown)
 146051		Amplifies your Critical Strike damage and healing, Haste, Mastery, and Versatility by $#1628s%. Reduced effectiveness at level $ctrmin2066 and higher.
 146136		Your attacks have a ${$#1629m/100}.2% chance to Cleave, dealing the same damage to up to 5 other nearby targets. Reduced effectiveness at level $ctrmin2066 and higher.
+146183		Your attacks have a chance to trigger Wrath of the Darkspear for 10 sec.  While Wrath of the Darkspear is active, every 1 sec you gain $#1630s Intellect, stacking up to 10 times.  (Approximately 0.92 procs per minute)
 146193		The Endurance of Niuzao absorbs up to 0 damage from one attack that would normally kill you. This effect has a 2 min cooldown. Does not function for non-Tank-specialized characters.
 146219		When your spells deal damage you have a chance to gain $#1056s critical strike for 20 sec.  (15% chance, 115 sec cooldown)
 146236		Create a soulbound item appropriate for your loot specialization ($@lootspec).
@@ -6942,8 +6963,10 @@ Each Pandaren Treasure Noodle Soup restores $#1423o health and $#1622s mana over
 146281		Create a soulbound item appropriate for your Loot Specialization ($@lootspec).
 146282		Create a soulbound item appropriate for your Loot Specialization ($@lootspec).
 146283		Create a soulbound item appropriate for your loot specialization ($@lootspec).
+146286		Your melee attacks have a chance to trigger Cruelty for 10 sec.  While Cruelty is active, you gain $#1632s Critical Strike every 0.5 sec, stacking up to 20 times.  (Approximately 0.92 procs per minute)
 146295		Each time your melee attacks hit, you have a chance to gain $#1056s haste for 20 sec.  (15% chance, 115 sec cooldown)
 146309		Your attacks have a chance to grant you $#1627s Agility for 20 sec.  (15% chance, 115 sec cooldown)
+146311		Your melee and ranged attacks have a chance to grant you ${$#1633m*20} Agility for 10 sec.  Every 0.5 sec this effect decrements by $#1633m Agility. (Approximately 1.00 procs per minute)
 146313		When your attacks hit you have a chance to gain $#1056s Mastery for 20 sec.  (15% chance, 115 sec cooldown)
 146315		Each time your spells heal you have a chance to gain $#1627s Intellect for 20 sec.  (15% chance, 115 sec cooldown).  Effective for healer specializations only.
 146323		Increases your Versatility by $#1343s for 15 sec.
@@ -6952,6 +6975,11 @@ Each Pandaren Treasure Noodle Soup restores $#1423o health and $#1622s mana over
 146349		Ready yourself to catch some grain sacks!
 146395		Increases your critical strike by $#1637s for 15 sec.
 146428		Imbues any Celestial Cloak of Virtue with Wrathion's draconic essence.
+146555		Increases melee, ranged, and spell haste by 15% for all party and raid members. Lasts 40 sec.
+
+Allies receiving this effect will become Exhausted and be unable to benefit from Bloodlust, Heroism or Time Warp again for 10 min.
+
+Does not affect allies above level 50.
 146589		This player is holding a skeleton key. It will unlock a single cage in the menagerie.
 146915		Ensnare Gul'dan's soul, imprisoning him for return to Archmage Khadgar at Starfall Outpost.
 146939		Experience gained from killing monsters and completing quests increased by 100%. This item can only be used by players of level $ctrmax2067 and below. Lasts 1 |4hour:hrs;.
@@ -7051,6 +7079,9 @@ Only usable in Twilight Glade or Shaz'gul in Shadowmoon Valley.
 148895		Your attacks have a chance to grant you $#1644s Agility for 15 sec.  (15% chance, 85 sec cooldown)
 148898		Your attacks have a chance to grant $#1644s Intellect for 15 sec.  (15% chance, 85 sec cooldown)
 148901		Your attacks have a chance to grant you $#1644s Strength for 15 sec.  (15% chance, 85 sec cooldown)
+148904		Your attacks have a chance to grant you $#1645s Agility for 10 sec.  (Approximately 0.92 procs per minute)
+148907		Your attacks have a chance to grant $#1645s Intellect for 10 sec.  (Approximately 0.92 procs per minute)
+148909		Your helpful spells have a chance to grant $#1645s Intellect for 10 sec.  (Approximately 0.92 procs per minute)
 148912		Each time your spells heal you have a chance to gain $#1644s Intellect for 20 sec.  (15% chance, 115 sec cooldown)
 148922		Reduces inebriation and restores ${$#1424m/5*20.0} mana over 20 sec.  Must remain seated while drinking.
 149013		Auto-leaps forward when attacked.
@@ -7218,6 +7249,9 @@ Attaching this device to a ranged weapon causes it to become soulbound. Cannot b
 156084		Increases Stamina by $#1655s for 1 |4hour:hrs;. Counts as both a Battle and Guardian elixir.  This effect persists through death.
 156101		Throw a Sticky Tarbomb to destroy Incubator Cages within Agurak's Fall.
 156132		Shrinks the entire world for 5 min or until you attack.
+156136		Cloaks the user in a stealth field for as long as they stand still. Cannot be used in combat. The field lasts for up to 6 sec. after moving.
+
+The Stealthman shares a cooldown with non-healing potions.  Ineffective above level 49.
 156222		Place a Battle-Worn Frostwolf Banner upon the corpses of slain thunderlords within the Ribbreaker Warcamp.
 156304		Throw at a Thunderlord War Rylak in order to dismount its rider.
 156423		Increases your Agility by $#1657s for 25 sec.
@@ -7600,6 +7634,10 @@ May walk while casting.
 Unleashing this Seal's energy will deal ${1+0.223*$SPH+0.142*$AP} Holy damage to an enemy, increased by 10% for each application of Censure on the target.
 165787		Absorbs any magical void energy.
 165802		Heals the user for ${$#1682s*(1+$@versadmg)} health and increases stamina by $#1683s for 1 |4hour:hrs;.
+165821		Your attacks have a chance to grant $#1684s Haste for 10 sec.  (Approximately 0.92 procs per minute)
+165825		Your attacks have a chance to grant $#1684s Mastery for 10 sec.  (Approximately 0.92 procs per minute)
+165835		Your attacks have a chance to grant $#1684s Critical Strike for 10 sec.  (Approximately 0.92 procs per minute)
+165840		Your attacks have a chance to grant $#1684s Versatility for 10 sec.  (Approximately 0.92 procs per minute)
 165930		Unlocks access to the Mining Carts specialization for the garrison Mine.
 165988		Release bolts of magical fire at any nearby flammable objects.
 166030		Combine with 8 Blackrock Ore to restore this item for your garrison.  Also grants 5 skill, up to a max of 600.
@@ -8000,6 +8038,7 @@ While costumed, healing taken is reduced by 100%.
 172160		Makes you immune to stun and movement impairing effects for 15 sec.   Does not remove effects already on the imbiber.
 172318		Awaken cursed arakkoa within 10 yards.
 172368		Cures poisons up to level $ctrmax2067 and reduces the duration of newly applied poisons by 50% for 2 min. Only works in Draenor. Cannot be used in instances.
+172376		Cures diseases and reduces the duration of newly applied diseases by 50% for 2 min. Only works in Draenor. Cannot be used in instances. Ineffective above 50.
 172399		When you kill a Player, the cooldown of your Vanish is instantly reset. Can only be used while in Ashran.
 172413		Place a tent that allows resting and lasts for 5 min. If you spend at least 10 seconds resting you will become well-rested and gain 10% to all stats for 1 |4hour:hrs;. Can only be used in Draenor. 
 172445		Summons a Frost Wyrm in the Road of Glory, dealing Frost damage to all enemies and freezing them for 30 sec (8 sec PvP). 
@@ -8201,8 +8240,11 @@ Lasts 1 min or until destroyed. Can only be used outdoors in Draenor.
 175754		Your harmful abilitlies have a chance to cause you to summon  lobstrok guardians to fight by your side for 12 sec.
 175767		Open the bag.
 175771		Reduces your falling speed for 2 min.
+175790		Increases movement speed by 70% and swim speed by 200%.  Lasts 8 sec.  Ineffective above level 50.
+175817		Makes you immune to stun and movement impairing effects for the next 3 sec.  Also removes existing stun and movement impairing effects. Ineffective above level 49.
 175821		Instantly generates 75 rage.
 175832		Disguise yourself as a goren.
+175833		Gives the imbiber invisibility for 18 sec. Ineffective above level 50.
 175836		Gain 50 Garrison Resources.
 175841		Allows you to walk across water for 10 min.  Any damage will cancel the effect.  Guardian elixir.
 175844		Allows you to breathe water for $#?s22808[2 hours][1 |4hour:hrs;].
@@ -8288,8 +8330,18 @@ Lasts 1 min or until destroyed. Can only be used outdoors in Draenor.
 176898		Transform into a Clockwork Gnome.
 176899		Display your Alliance banner on your back.
 176900		Display your Horde banner on your back.
+176904		Your attacks have a chance to grant $#1684s Mastery for 10 sec.  (Approximately 0.92 procs per minute)
 176905		Make your target sparkle like a diamond in the sun, preventing stealth and invisibility for 15 sec. Only usable in Draenor.
+176913		Your attacks have a chance to grant $#1716s Strength for 10 sec.  (Approximately 0.92 procs per minute)
+176915		Your attacks have a chance to grant $#1684s Haste for 10 sec.  (Approximately 0.92 procs per minute)
+176918		Your attacks have a chance to grant $#1716s Agility for 10 sec.  (Approximately 0.92 procs per minute)
+176930		Your attacks have a chance to grant $#1684s Versatility for 10 sec.  (Approximately 0.92 procs per minute)
 176934		Combine with an identical partial receipt to create a Merchant Order.
+176936		Your attacks have a chance to grant $#1684s Mastery for 10 sec.  (Approximately 0.92 procs per minute)
+176938		Your attacks have a chance to grant $#1684s Haste for 10 sec.  (Approximately 0.92 procs per minute)
+176940		Your attacks have a chance to grant $#1684s Mastery for 10 sec.  (Approximately 0.92 procs per minute)
+176942		Your attacks have a chance to grant $#1684s Mastery for 10 sec.  (Approximately 0.92 procs per minute)
+176944		Your attacks have a chance to grant $#1684s Haste for 10 sec.  (Approximately 0.92 procs per minute)
 176948		Hire this follower.
 176949		Hire this follower.
 176950		Hire this follower.
@@ -8316,9 +8368,14 @@ Lasts 1 min or until destroyed. Can only be used outdoors in Draenor.
 176972		Hire this follower.
 176973		Hire this follower.
 176975		Hire this follower.
+176976		Your attacks have a chance to grant $#1717s Versatility for 10 sec.  (Approximately 0.92 procs per minute)
 176977		Hire this follower.
+176979		Your attacks and beneficial spells have a chance to grant $#1717s Critical Strike for 10 sec.  (Approximately 0.92 procs per minute)
+176981		Your attacks have a chance to grant $#1717s Haste for 10 sec.  (Approximately 0.92 procs per minute)
+176983		Your attacks have a chance to grant $#1717s Critical Strike for 10 sec.  (Approximately 0.92 procs per minute)
 176985		Hire this follower.
 176986		Hire this follower.
+176987		Your attacks have a chance to grant $#1717s Haste for 10 sec.  (Approximately 0.92 procs per minute)
 176988		Hire this follower.
 176990		Hire this follower.
 176991		Hire this follower.
@@ -8357,7 +8414,24 @@ Lasts 1 min or until destroyed. Can only be used outdoors in Draenor.
 177029		Hire this follower.
 177030		Hire this follower.
 177031		Hire this follower.
+177036		Your attacks have a chance to grant $#1717s Haste for 10 sec.  (Approximately 0.92 procs per minute)
+177039		Your attacks have a chance to grant $#1717s Mastery for 10 sec.  (Approximately 0.92 procs per minute)
+177041		Your attacks have a chance to grant $#1717s Critical Strike for 10 sec.  (Approximately 0.92 procs per minute)
+177044		Your attacks have a chance to grant $#1717s Mastery for 10 sec.  (Approximately 0.92 procs per minute)
+177047		Your attacks have a chance to grant $#1717s Critical Strike for 10 sec.  (Approximately 0.92 procs per minute)
+177052		Your attacks have a chance to grant $#1717s Haste for 10 sec.  (Approximately 0.92 procs per minute)
+177055		Your attacks have a chance to grant $#1717s Versatility for 10 sec.  (Approximately 0.92 procs per minute)
+177057		Your attacks have a chance to grant $#1717s Mastery for 10 sec.  (Approximately 0.92 procs per minute)
+177062		Your attacks and beneficial spells have a chance to grant $#1717s Versatility for 10 sec.  (Approximately 0.92 procs per minute)
+177064		Your attacks and beneficial spells have a chance to grant $#1717s Critical Strike for 10 sec.  (Approximately 0.92 procs per minute)
+177071		Your attacks have a chance to trigger Detonation for 10 sec.  While Detonation is active, you gain $#1718s Critical Strike every 0.5 sec, stacking up to 20 times.  (Approximately 0.92 procs per minute)
+177085		Your spells have a chance to trigger Molten Metal for 10 sec.  While Molten Metal is active, you gain $#1718s Mastery every 0.5 sec, stacking up to 20 times.  (Approximately 0.92 procs per minute)
+177090		Your spells have a chance to trigger Sanitizing for 10 sec.  While Sanitizing is active, you gain $#1718s Haste every 0.5 sec, stacking up to 20 times.  (Approximately 0.92 procs per minute)
+177098		Your melee attacks have a chance to trigger Forgemaster's Vigor for 10 sec.  While Forgemaster's Vigor is active, you gain $#1718s Mastery every 0.5 sec, stacking up to 20 times.  (Approximately 0.92 procs per minute)
+177104		Your melee attacks have a chance to trigger Battering for 10 sec.  While Battering is active, you gain $#1719s Haste every 0.5 sec, stacking up to 20 times.  (Approximately 0.92 procs per minute)
 177154		A strong alcoholic beverage.
+177163		Your attacks have a chance to grant Archmage's Incandescence for 10 sec.  (Approximately 0.92 procs per minute)
+177171		Your attacks have a chance to grant Archmage's Greater Incandescence for 10 sec.  (Approximately 0.92 procs per minute)
 177189		Increases your Strength by $#1720s for 15 sec.
 177190		Hire this follower.
 177191		Hire this follower.
@@ -8407,6 +8481,11 @@ Lasts 1 min or until destroyed. Can only be used outdoors in Draenor.
 178122		Increases Apexis Crystals gain from creatures by 20%. Lasts 1 |4hour:hrs;.
 178134		Use Golk's key to open.
 178188		Provides a significant increase to character experience. Does not work for players above level $ctrmax2067.
+178207		Increases melee, ranged, and spell haste by 15% for all party and raid members. Lasts 40 sec.
+
+Allies receiving this effect will become Exhausted and be unable to benefit from Bloodlust, Heroism or Time Warp again for 10 min.
+
+Does not affect allies above level 50.
 178209		Create a soulbound Tier 17 item appropriate for your class.
 178210		Create a soulbound Tier 17 item appropriate for your class.
 178211		Create a soulbound Tier 17 item appropriate for your class.
@@ -8686,13 +8765,18 @@ The effect's duration is quadrupled for blacksmiths.
 
 Invisibility is cancelled if you perform any actions. Does not work on players over level $ctrmax2067.
 183685		Call in a reinforcement of Gryphon Riders from the skies.
+183775		Your spells and abilities have a chance to grant $#1732s Intellect for 20 sec.  (Approximately 1.00 procs per minute)
 183918		Challenge a minor champion of the Blackfang at the arena in Fang'rila.
+183927		Your attacks have a chance to grant $#1733s Agility for 20 sec.  (Approximately 1.00 procs per minute)
 183929		Increases Critical Strike by $#1734s for 15 sec.
+183932		Your attacks have a chance to grant $#1735s Mastery for 10 sec.  (Approximately 3.00 procs per minute)
+183942		Your melee attacks have a chance to trigger Hungering Blows, granting $#1736s Strength for 20 sec, and gaining one stack on each additional attack, up to 20 stacks.  (Approximately 1.00 procs per minute)
 183959		Use to revive injured druids on the battlefield.
 183973		Challenge a major champion of the Blackfang at the arena in Fang'rila.
 183975		Challenge the biggest champion of the Blackfang at the arena in Fang'rila.
 184257		Your attacks cause the target to burn for $#1740o Fire damage over 15 sec. Successive attacks do not refresh Fel Burn's duration, but instead add an additional stack of Fel Burn.
 184270		Summons $#?s19574[2][4] Mirror Images to attack your target and nearby enemies for 20 sec.
+184291		Your melee attacks have a chance to trigger Spirit Shift for 10 sec. While a spirit, your damage dealt is stored up. When this effects ends, you explode back into corporeality, dealing ${100+$#1741m/100}.2% of the stored damage to all enemies within 10 yds, split evenly. (Approximately 1.00 procs per minute)
 184367	h	Unleash a series of 4 brutal strikes for a total of ${($#1742s+$#1743s+$#1744s+$#1745s)} Physical damage.$#?a1265357[
 
 While Improved Whirlwind is active, Rampage's final strike deals $#1746s Physical damage to all enemies within 8 yds of your target. Deals reduced damage beyond 5 targets.][]
@@ -8802,6 +8886,11 @@ Deftness allows you to gather resources more quickly.
 |cffb2f0ffCounters: |r
 |TInterface\ICONS\Ships_ABILITY_Stealth.blp:24:24:0:0|t |cffffffff Submarine|r
 185696		Shoot a shoulder-launched missile at an enemy, inflicting Fire damage and stunning them for 3 seconds. Has a powerful kick to it!
+185703		Restores 10% of your health and mana per second for 10 sec and you will become Well Fed, increasing Versatility for 20 min.  Must remain seated while eating. Ineffective over level 50.
+185706		Set out a great feast that will feed your party and dress them fancily! Restores 10% of health and mana every second for 10 sec and you will become Well Fed, increasing Versatility for 20 min. Cannot be consumed by players above level 50.
+185709		Set out a great feast that will feed your party! 
+
+Restores 10% of health and mana every second for 10 sec and you will become Well Fed, increasing Versatility for 20 min. Cannot be consumed by players above level 50.
 185712		Blow on the slidewhistle.
 185719		Reveals treasures on the mini-map of Val'sharah as long as this map is in inventory.
 185763		Draw a concealed pistol and fire a quick shot at an enemy, dealing ${$#1793s*$#?OWB==0[($AP*0.98)][(($AP+$OAP)*2/3)]/$AP} Physical damage and reducing the target's movement speed by 30% for 6 sec.
@@ -8950,6 +9039,8 @@ Can only hit players using the Dazzling Rod.
 188019		Chug it.
 188020		Transform into a tree.  You and any players that rest in your shade become Well-Rested, increasing all stats by 10%.
 188021		Falling a great distance will cause you to transform into an avalanche. When you land, deal $#1802m damage to all enemies within 5 yards.
+188023		Enter the spirit realm, giving the imbiber invisibility for 18 sec. Ineffective above level 50.
+188024		Increases movement speed by 150% and allows the imbiber to hover.  Lasts 8 sec. Ineffective above level 50.
 188026		When you heal or deal damage you have a chance to increase your Strength, Agility, or Intellect by $#1803s for 15 sec.  Your highest stat is always chosen.
 188027		Grants your attacks a chance to unleash a bolt of energy at your target.
 
@@ -10689,6 +10780,91 @@ When the book is completed, it can be sold to any vendor, or traded for Sightles
 221837		Wrap yourself in a cocoon, entering a dreamless sleep for 10 sec. During that time you restore $#1983s Mana per second.
 221845		Your ranged attacks and spells have a chance to create a Tormenting Cyclone at the target's location for 10 sec that deals $#1984s Shadow damage every sec.
 221873		Your healing spells have a chance to apply a Spirit Fragment, preventing the next $#1985s damage done to the target for 15 sec.
+221914		Equip a Champion with Fruitful Bauble which grants:  Grants 25 Order Hall Resources when completing World Quests as a Combat Ally.
+221915		Equip a Champion with Curio of Abundant Happiness which grants:  Grants 50 Order Hall Resources when completing World Quests as a Combat Ally.
+221916		Equip a Champion with Elixir of Plenty which grants:  Grants 100 Order Hall Resources when completing World Quests as a Combat Ally.
+221917		Equip a Champion with Draught of Courage which grants:  Grants 2 Gold when completing World Quests as a Combat Ally.
+221918		Equip a Champion with Necklace of Endless Memories which grants:  Grants 5 Gold when completing World Quests as a Combat Ally.
+221919		Equip a Champion with Potion of Triton which grants:  Grants 10 Gold when completing World Quests as a Combat Ally.
+221920		Equip a Champion with Swift Boots which grants:  Reduces mission duration by 5%.
+221921		Equip a Champion with Carrot on a Stick which grants:  Reduces mission duration by 10%.
+221922		Equip a Champion with Pathfinder's Saddle which grants:  Reduces mission duration by 15%.
+221923		Equip a Champion with Well-Worn Stone which grants:  Increases success chance of missions by 5%.
+221924		Equip a Champion with Lucky Doodad which grants:  Increases success chance of missions by 10%.
+221925		Equip a Champion with Auspicious Fetish which grants:  Increases success chance of missions by 15%.
+221926		Equip a Champion with Embers of the Firelands which grants:  Grants 100 Order Hall Resources when completing World Quests as a Combat Ally.
+Grants 2 Gold when completing World Quests as a Combat Ally.
+221927		Equip a Champion with Glacial Fang which grants:  Grants 100 Order Hall Resources when completing World Quests as a Combat Ally.
+Reduces mission duration by 5%.
+221928		Equip a Champion with Omen's Bidding which grants:  Grants 100 Order Hall Resources when completing World Quests as a Combat Ally.
+Increases mission success chance by 5%.
+221929		Equip a Champion with Dust of Azeroth which grants:  Grants 10 Gold when completing World Quests as a Combat Ally.
+Grants 25 Order Hall Resources when completing World Quests as a Combat Ally.
+221930		Equip a Champion with Nightmare's End which grants:  Grants 10 Gold when completing World Quests as a Combat Ally.
+
+Reduces mission duration by 5%.
+221931		Equip a Champion with Light's Haven which grants:  Grants 10 Gold when completing World Quests as a Combat Ally.
+Increases mission success chance by 5%.
+221932		Equip a Champion with Tome of Secrets which grants:  Reduces mission duration by 15%. 
+Grants 25 Order Hall Resources when completing World Quests as a Combat Ally.
+221933		Equip a Champion with Eltrig's Grace which grants:  Reduces mission duration by 15%. 
+Grants 2 Gold when completing World Quests as a Combat Ally.
+221934		Equip a Champion with Brooch of Endless Dreams which grants:  Reduces mission duration by 15%. 
+Increases mission success chance by 5%.
+221935		Equip a Champion with Queen's Feathers which grants:  Increases mission success chance by 15%.
+Grants 25 Order Hall Resources when completing World Quests as a Combat Ally.
+221936		Equip a Champion with Potion of Sacrifice which grants:  Increases mission success chance by 15%.
+Grants 2 Gold when completing World Quests as a Combat Ally.
+221937		Equip a Champion with Demon in a Box which grants:  Increases mission success chance by 15%.
+Reduces mission duration by 5%.
+221938		Equip a Champion with Smoke Grenades which grants:  Increases success chance of missions by 10% when accompanied by Gangs of Bandits or Defias Thieves.
+221939		Equip a Champion with Sleep Potion which grants:  Increases success chance of missions by 20% when accompanied by Gangs of Bandits or Defias Thieves.
+221940		Equip a Champion with Leech Brew which grants:  Increases success chance of missions by 15% when accompanied by Crews of Pirates or Uncrowned Duelists.
+221941		Equip a Champion with Vanishing Dust which grants:  Increases success chance of missions by 20% when accompanied by Crews of Pirates or Uncrowned Duelists.
+221942		Equip a Champion with Marauder's Vestige which grants:  Increases success chance of missions by 10% when accompanied by Ashtongue Warriors or Naga Myrmidon.
+221943		Equip a Champion with Shadow Relic which grants:  Increases success chance of missions by 20% when accompanied by Ashtongue Warriors or Naga Myrmidon.
+221944		Equip a Champion with a Demon's Sigil which grants:  Increases success chance of missions by 15% when accompanied by Illidari Adepts or Transformed Illidari Adepts.
+221945		Equip a Champion with Essence of Malice which grants:  Increases success chance of missions by 20% when accompanied by Illidari Adepts or Transformed Illidari Adepts.
+221946		Equip a Champion with Voodoo Post which grants:  Increases success chance of missions by 10% when accompanied by Lesser Elementals or Greater Elementals.
+221947		Equip a Champion with Earthly Pincer which grants:  Increases success chance of missions by 20% when accompanied by Lesser Elementals or Greater Elementals.
+221948		Equip a Champion with Totem of the Earth which grants:  Increases success chance of missions by 15% when accompanied by Circles of Earthcallers or Earthen Ring Geomancers.
+221949		Equip a Champion with Furious Charge which grants:  Increases success chance of missions by 20% when accompanied by Circles of Earthcallers or Earthen Ring Geomancers.
+221950		Equip a Champion with Conjurer's Bauble which grants:  Increases success chance of missions by 10% when accompanied by Tirisgarde Apprentices or Kirin Tor Invokers.
+221951		Equip a Champion with Arcanist's Trifle which grants:  Increases success chance of missions by 20% when accompanied by Tirisgarde Apprentices or Kirin Tor Invokers.
+221952		Equip a Champion with Band of Primordial Strength which grants:  Increases success chance of missions by 15% when accompanied by Water Elementals or Arcane Golems.
+221953		Equip a Champion with Highborne Bauble which grants:  Increases success chance of missions by 20% when accompanied by Water Elementals or Arcane Golems.
+221954		Equip a Champion with Bow of Ancient Kings which grants:  Increases success chance of missions by 10% when accompanied by Squads of Archers or Unseen Marksmen.
+221955		Equip a Champion with Seeker's Scrip which grants:  Increases success chance of missions by 20% when accompanied by Squads of Archers or Unseen Marksmen.
+221956		Equip a Champion with Windrunner's Gift which grants:  Increases success chance of missions by 15% when accompanied by Bands of Trackers or Pathfinders.
+221957		Equip a Champion with Cloak of Deception which grants:  Increases success chance of missions by 20% when accompanied by Bands of Trackers or Pathfinders.
+221958		Equip a Champion with Valarjar's Might which grants:  Increases success chance of missions by 10% when accompanied by Valarjar Aspirants or Stormforged Valarjar.
+221959		Equip a Champion with War Banner which grants:  Increases success chance of missions by 20% when accompanied by Valarjar Aspirants or Stormforged Valarjar.
+221960		Equip a Champion with Axe of the Valkyra which grants:  Increases success chance of missions by 15% when accompanied by Shieldmaiden Warbands or Valkyra Shieldmaidens.
+221961		Equip a Champion with Skull of a Fallen Foe which grants:  Increases success chance of missions by 20% when accompanied by Shieldmaiden Warbands or Valkyra Shieldmaidens.
+221962		Equip a Champion with Skull of Embrace which grants:  Increases success chance of missions by 10% when accompanied by Packs of Imps or Swarms of Wild Imps.
+221963		Equip a Champion with Demonic Brew which grants:  Increases success chance of missions by 20% when accompanied by Packs of Imps or Swarms of Wild Imps.
+221964		Equip a Champion with Helm of Command which grants:  Increases success chance of missions by 15% when accompanied by Black Harvest Acolytes or Black Harvest Invokers.
+221965		Equip a Champion with Black Harvest Curio which grants:  Increases success chance of missions by 20% when accompanied by Black Harvest Acolytes or Black Harvest Invokers.
+221966		Equip a Champion with Chi Empowered Jewel which grants:  Increases success chance of missions by 10% when accompanied by Ox Initiates, Ox Adepts or Ox Masters.
+221968		Equip a Champion with Tea of Blessing which grants:  Increases success chance of missions by 20% when accompanied by Ox Initiates, Ox Adepts or Ox Masters.
+221969		Equip a Champion with Mogu Madstone which grants:  Increases success chance of missions by 15% when accompanied by Tiger Initiates, Tiger Adepts or Tiger Masters.
+221970		Equip a Champion with Bell of Fury which grants:  Increases success chance of missions by 20% when accompanied by Tiger Initiates, Tiger Adepts or Tiger Masters.
+221971		Equip a Champion with Elune's Sight which grants:  Increases success chance of missions by 10% when accompanied by Dreamgrove Treants or Daughters of Cenarius.
+221972		Equip a Champion with Scroll of Growth which grants:  Increases success chance of missions by 20% when accompanied by Dreamgrove Treants or Daughters of Cenarius.
+221973		Equip a Champion with Glowing Token which grants:  Increases success chance of missions by 15% when accompanied by Druids of the Claw or Keepers of the Grove.
+221974		Equip a Champion with Forest Ember which grants:  Increases success chance of missions by 20% when accompanied by Druids of the Claw or Keepers of the Grove.
+221975		Equip a Champion with Justice Hammer which grants:  Increases success chance of missions by 10% when accompanied by Squads of Squires or Shieldbearer Phalanx.
+221976		Equip a Champion with Light's Shield which grants:  Increases success chance of missions by 20% when accompanied by Squads of Squires or Shieldbearer Phalanx.
+221977		Equip a Champion with Libram of Enlightenment which grants:  Increases success chance of missions by 15% when accompanied by Silver Hand Knights or Silver Hand Templar.
+221978		Equip a Champion with Silver Hand Ornament which grants:  Increases success chance of missions by 20% when accompanied by Silver Hand Knights or Silver Hand Templar.
+221979		Equip a Champion with Holy Figurine which grants:  Increases success chance of missions by 10% when accompanied by Group of Acolytes or Netherlight Paragons.
+221981		Equip a Champion with Light's Command which grants:  Increases success chance of missions by 20% when accompanied by Group of Acolytes or Netherlight Paragons.
+221982		Equip a Champion with Bottled Sanity which grants:   Increases success chance of missions by 15% when accompanied by Band of Zealots or Dark Zealots.
+221983		Equip a Champion with Sanity Edge which grants:  Increases success chance of missions by 20% when accompanied by Band of Zealots or Dark Zealots.
+221984		Equip a Champion with Undead Token which grants:  Increases success chance of missions by 10% when accompanied by Packs of Ghouls or Geist Swarms.
+221985		Equip a Champion with Rune of Reckoning which grants:  Increases success chance of missions by 20% when accompanied by Packs of Ghouls or Geist Swarms.
+221986		Equip a Champion with Death's Touch which grants:  Increases success chance of missions by 15% when accompanied by Ebon Knights or Ebon Ravagers.
+221987		Equip a Champion with Relic of the Ebon Blade which grants:Increases success chance of missions by 20% when accompanied by Ebon Knights or Ebon Ravagers.
 221992		Summon a Wisp to aid an ally. When the Wisp reaches your target's location, it detonates for $#1986s healing within 8 yds.
 222015		Taking damage has a chance to create a Nightmare Ichor nearby. Absorbing the Ichor increases your Versatility by $#1987s for 10 sec.
 222032		Activate an Unpowered Greater Legion Portal to summon its demon master.
@@ -10794,6 +10970,12 @@ This effect is permanent and will take effect the next time you enter the Collap
 223874		Calls Cyrille, Lorin, and Sylessa from the shadows to attack one of Lyleth's assassination targets.
 223937		Apply the musical track "Songs of the Horde" to your Sonic Environment Enhancer.
 223938		Apply the musical track "Songs of the Alliance" to your Sonic Environment Enhancer.
+223959		Equip a Champion with Potion of Energy which grants:  Increases success chance by 30% on missions shorter than 4 hours.
+223960		Equip a Champion with Hasty Pocketwatch which grants:  Increases success chance by 20% on missions shorter than 4 hours.
+223961		Equip a Champion with Elixir of Overwhelming Focus which grants:  Increases success chance by 40% on missions shorter than 4 hours.
+223978		Equip a Champion with Sturdy Hiking Boots which grants:  Increases success chance on missions longer than 8 hours by 20%.
+223979		Equip a Champion with Bottomless Flask which grants:  Increases success chance on missions longer than 8 hours by 30%.
+223980		Equip a Champion with Vial of Timeless Breath which grants:  Increases success chance on missions longer than 8 hours by 40%.
 223985		Provides a significant increase to player experience. Does not work for players over level $ctrmax2067.
 224001		Increases Agility, Intellect and Strength by $#2005s for 1 |4hour:hrs;.  Augment Rune.
 224059		Your attacks have a chance to activate Devilsaur's Stampede, causing your steps to deal ${$#2006s*(8.0/1.0+1)} Physical damage to nearby enemies over 8 sec.
@@ -10921,6 +11103,7 @@ Not valid for your specialization.][]|R
 226047		Place a post adorned with a carved mask depicting joy.
 226048		Place a post adorned with a carved mask rumination.
 226175		Splash yourself with the ooze, transforming into a Leper Gnome.
+226241		Set out a codex, allowing nearby players to adjust their talents. Cannot affect targets above level 50.
 226267		Drink the concoction, allowing you to vanish from sight, entering stealth for 10 sec. Any action will cancel the effect. Only useable in combat.
 226277		Stores the soul of the target party or raid member, allowing resurrection upon death. Also castable to resurrect a dead target. Targets resurrect with 60% health and 20% mana.
 
@@ -10984,6 +11167,7 @@ Cooldown reduced during Love is in the Air.
 227409		Restores $#2044s health when you kill a target that gives experience or honor. This effect cannot occur more than once every 10 seconds.
 227412		Throw Love Potion No. 13 at a Crown Chemical Co. employee to give them a whiff of their own perfume.
 227414		Restores $#724s mana when you kill a target that gives experience or honor. This effect cannot occur more than once every 10 seconds.
+227564		Set out a codex, allowing nearby players to adjust their talents. Cannot affect targets above level 50.
 227723		Track Ancient Mana nodes on the minimap.
 227729		Gain 150 Ancient Mana.
 227847		Become an unstoppable storm of destructive force, striking all nearby enemies for ${$#?c2[((1+(6.0/1.0))*($#2045s+($#2046s/2)))][((1+(6.0/1.0))*$#2045s)]} Physical damage over 6 sec. Deals reduced damage beyond 8 targets.
@@ -11122,6 +11306,11 @@ Can only be opened in Dalaran.
 230492		Command your Resistant Withered to test their resistance against the potency of fel magic.
 230839		Hurl a Telemancy Orb at target location, spawning Hungering Withered. Only works in the Noble District of Suramar City.
 230914		Survey the Terrace of Order. Masquerade disguise will fail.
+230935		Increases Haste by 15% for all party and raid members. Lasts 40 sec.
+
+Allies receiving this effect will become Exhausted and be unable to benefit from Bloodlust, Heroism or Time Warp again for 10 min.
+
+Does not does affect allies above level 50.
 230998		See beyond sight, revealing invisible enemies. Only works in Teloth'aran.
 231015		Open the bag.
 231046		Disguise yourself as a wyrmtongue for 10 min.
@@ -12123,6 +12312,30 @@ You must be near Impus on the Broken Shore.
 241992		Ceremoniously burn a Zandalari corpse.
 242014		Calls forth your ally, Demon Hunter Pepe, to ride on your head as you slay demons together.
 242113		Open the container.
+242121		Equip a Champion with Shard of Twisting Nether which grants:  Grants 100 Order Hall Resources when completing World Quests as a Combat Ally.
+242122		Equip a Champion with Harpy Feather which grants:  Increases mission success chance by 15%.
+Increases success chance of missions with |C00b3ffffHazards|R by 15%.
+242123		Equip a Champion with Vial of Sight which grants:  Increases mission success chance by 15%.
+Increases success chance of missions with |C00b3ffffMinions|R by 15%.
+242124		Equip a Champion with Cloak of Concealment which grants:  Increases mission success chance by 15%.
+Increases success chance of missions with |C00b3ffffSpells|R by 15%.
+242125		Equip a Champion with Fel Imp Tooth which grants:  Increases mission success chance by 15%.
+Reduces mission duration by 15%.
+242126		Equip a Champion with Pouch of Wonder which grants:  Grants 10 Gold when completing World Quests as a Combat Ally.
+242128		Equip a Champion with Ward of Infinite Fury which grants:  Grants 10 Gold when completing World Quests as a Combat Ally.
+Grants 100 Order Hall Resources when completing World Quests as a Combat Ally.
+242131		Equip a Champion with Horn of Rage which grants:  Increases success chance of missions by 20% when accompanied by a Shock Force.
+242132		Equip a Champion with Relic of Demonic Influence which grants:  Increases success chance of missions by 20% when accompanied by Felguard Demons.
+242133		Equip a Champion with Totem of Stone which grants:  Increases success chance of missions by 20% when accompanied by Earthen Ring Protectors.
+242134		Equip a Champion with Diamond Stone which grants:  Increases success chance of missions by 20% when accompanied by Ravenholdt Assassins.
+242135		Equip a Champion with Book of Lost Sermons which grants:  Increases success chance of missions by 20% when accompanied by Hooded Priests.
+242136		Equip a Champion with Horn of Valor which grants:  Increases success chance of missions by 20% when accompanied by Silver Hand Crusaders.
+242137		Equip a Champion with a Soothing Focus which grants:  Increases success chance of missions by 20% when accompanied by Masters of Serenity.
+242138		Equip a Champion with Essence of Nether which grants:  Increases success chance of missions by 20% when accompanied by Kirin Tor Guardians.
+242139		Equip a Champion with an Arcane Trap which grants:  Increases success chance of missions by 20% when accompanied by Nightborne Hunters.
+242140		Equip a Champion with a Dreamgrove Leaf which grants:  Increases success chance of missions by 20% when accompanied by Dreamgrove Wardens.
+242141		Equip a Champion with Demonic Standard which grants:  Increases success chance of missions by 20% when accompanied by Shivarra.
+242142		Equip a Champion with Sigil of Ebon Frost which grants:  Increases success chance of missions by 20% when accompanied by Ebon Knight Frostreavers.
 242207		Taking damage has a chance to increase your Armor by $#2107s and cause you to reflect $#2108s damage as Fire when you are attacked. Lasts 10 sec.
 242215		Your melee attacks have a chance to deal an additional $#2109s Fire damage. The critical strike chance of this damage is increased by 10% for each ally within 10 yds who bears this item.
 242317		Open the container.
@@ -12759,6 +12972,31 @@ Only usable on Argus.
 250127		Empowered by the loa, Krag'wa to bestow his blessing upon his follower, Zentimo.
 250209		Repair an Ancient Pylon.
 250353		Instantly cremates defiled corpses, freeing their spirits.
+250401		Equip a Champion with Viscid Demon Blood which grants:  Increases success chance on missions longer than 8 hours by 30%.
+250402		Equip a Champion with Krokul Sledgehammer which grants:  Increases mission success chance by 20%.
+250403		Equip a Champion with Pit Lord Tusk which grants:  Increases success chance of missions with |C00b3ffffHazards|R by 30%.
+250405		Equip a Champion with Void-Touched Arinor Blossom which grants:  Increases success chance by 40% on missions shorter than 8 hours.
+250406		Equip a Champion with Satchel of Lucidity which grants:  Reduces mission duration by 25%.
+250407		Equip a Champion with Impervious Shadoweave Hood which grants:  Increases success chance of missions with |C00b3ffffSpells|R by 40%.
+250408		Equip a Champion with Sanctified Armaments of the Light which grants:  Increases success chance by 50% on missions shorter than 8 hours.
+250409		Equip a Champion with Exalted Xenedar Hammer which grants:  Increases success chance on missions longer than 8 hours by 50%.
+250410		Equip a Champion with Memento of the Lightforged which grants:  Increases mission success chance by 30%.
+250413		Equip a Champion with Writ of Holy Orders which grants:  Reduces mission duration by 30%.
+250414		Equip a Champion with Lightburst Charge which grants:  Increases success chance of missions with |C00b3ffffMinions|R by 50%.
+250415		Equip a Champion with Praetorium Tome of Arcana which grants:  Increases mission success chance by 25%.
+Reduces mission duration by 25%.
+250416		Equip a Champion with Azurelight Candelabra which grants:Increases success chance by 40% on missions shorter than 8 hours.
+Increases success chance of missions with |C00b3ffffMinions|R by 40%.
+250417		Equip a Champion with Augari Censorite Staff which grants:  Increases success chance by 40% on missions shorter than 8 hours.
+Increases success chance of missions with |C00b3ffffSpells|R by 40%.
+250418		Equip a Champion with Volatile Stygian Scroll which grants:  Increases success chance on missions longer than 8 hours by 40%.
+Increases success chance of missions with |C00b3ffffMinions|R by 40%.
+250419		Equip a Champion with Pulsing Wrathguard Skull which grants:  Increases success chance on missions longer than 8 hours by 40%.
+Increases success chance of missions with |C00b3ffffHazards|R by 40%.
+250420		Equip a Champion with Fel-Infused Legion Effigy which grants:  Increases mission success chance by 25%.
+Increases success chance of missions with |C00b3ffffSpells|R by 40%.
+250421		Equip a Champion with Darklost Claw which grants:  Increases mission success chance by 25%.
+Increases success chance of missions with |C00b3ffffHazards|R by 40%.
 250436		Summon the Lightforged Warframe for use as a powerful vehicle for 45 sec.
 
 Can only be used on Argus. 
@@ -12775,6 +13013,8 @@ Can only be used on Argus.
 250870		Restores $#2187s health.
 250871		Restores $#2188s mana.
 250872		Restores $#2187s health and $#2189s mana.
+250873		The imbiber gains invisibility for 18 sec. Ineffective above level 50.
+250878		Increases movement speed by 150%.  Lasts 8 sec.  Ineffective above level 50.
 250879		Increases the item level of your artifact by 5.
 250956		Hides the imbiber from detection as long as they're standing still. Lasts 3 min.
 250966		Call upon two Void Stalkers to strike your target from two directions inflicting up to ${$#2190s*2*$#?a137048|a137028|a137023|a137010|a212613|a137008|a137039|a137031|a137032|a137029|a137024|a137024|a356810|a137012[(0.66)][(1)]} Physical damage to all enemies in their paths.
@@ -12902,6 +13142,16 @@ Can only be used in The Eternal Spring.
 253793		Your autoattacks have a chance to deal $#2226s additional Shadow damage.
 253802		Increases your $pri against Aberrations by $#2227s.
 253807		Taking Shadow damage has a chance to increase your Leech by $#551s for 12 sec.
+253837		Equip a Champion with Serrated Stone Axe which grants:  Increases success chance by 30% on missions shorter than 8 hours.
+253838		Equip a Champion with Vilefiend-Spine Whip which grants:  Increases success chance of missions with |C00b3ffffMinions|R by 30%.
+253839		Equip a Champion with Archaic Seerstone which grants:  Reduces mission duration by 20%.
+253840		Equip a Champion with Pronged Ridgestalker Spear which grants:  Increases success chance of missions with |C00b3ffffSpells|R by 30%.
+253841		Equip a Champion with Xenic Tincture which grants:  Increases success chance of missions with |C00b3ffffHazards|R by 50%.
+253842		Equip a Champion with Runewarded Lightblade which grants:  Increases success chance of missions with |C00b3ffffSpells|R by 50%.
+253843		Equip a Champion with Wakener's Bauble which grants:  Increases mission success chance by 25%.
+253844		Equip a Champion with Shadowguard Void Effusion which grants:  Increases success chance of missions with |C00b3ffffHazards|R by 40%.
+253845		Equip a Champion with Shadow-Soaked Stalker Heart which grants:  Increases success chance of missions with |C00b3ffffMinions|R by 40%.
+253846		Equip a Champion with Azurelight Sapphire which grants:  Increases success chance on missions longer than 8 hours by 40%.
 253855		Blow the Battlehorn of the Mountain, empowering nearby Kul Tirans.
 253871		Combine with a conductive sheath, an arc circuit, and a power cell to repair the portal generator and gain access to Squadron Commander Vishax's portal.
 253894		Grants 250 reputation with the Argussian Reach.
@@ -13049,6 +13299,7 @@ Only the enchanter's bracers can be enchanted, and doing so will cause them to b
 255110		Permanently enchant a weapon to increase your Leech by $ec1. Cannot be applied to items above level $ecix.
 255129		Permanently enchant a weapon to sometimes increase your elemental spell damage by 10%. Cannot be applied to items above level $ecix.
 255141		Permanently enchant a weapon to sometimes increase your attack speed by 15% for 15 sec when using melee or ranged attacks and abilities. Cannot be applied to items above level $ecix.
+255248		Throw a bomb, which when detonated will summon 5 mechanical sheep. Any enemies that come into contact with the sheep will be polymorphed for 20 sec. Ineffective against targets above level 50. 
 255249		Open your Followers page and use this item to grant ${6000} XP directly to a Champion.
 255252		Inflicts $#2228s Fire damage to all enemies in a 5 yard radius.
 255319		Creates an area of poison dealing $#2229s damage to enemies inside every 3 sec. Lasts 15 sec.
@@ -13091,6 +13342,7 @@ Does not stack with other bonuses to mounted speed.
 256190		Drink me.
 256192		Drink me.
 256195		Drink me.
+256230		Set out a codex, allowing nearby players to adjust their talents and azerite essences. Cannot affect targets above level 59.
 256302		Attune yourself to the energies of the targeted Uldir raid boss, increasing your Versatility by $#2234s when fighting that boss. This effect lasts for an entire week.
 
 You can only use one Vantus Rune per week.
@@ -13112,6 +13364,11 @@ You can only use one Vantus Rune per week.
 256739		Prevents the player from being dazed while mounted in Kul Tiras or Zandalar for 2 |4hour:hrs;.
 
 Duration is quadrupled for players trained in leatherworking.
+256740		Increases Haste by 15% for all party and raid members. Lasts 40 sec.
+
+Allies receiving this effect will become Exhausted and be unable to benefit from Bloodlust, Heroism or Time Warp again for 10 min.
+
+Does not does affect allies above level 50.
 256742		Don a scuba suit, increasing your swim speed by 100%. Lasts 15 min.
 256745		Don a scuba helm allowing you to breathe underwater. Lasts 15 min.
 256802		A coordinated attack on the target, where you deal $#{$s1*$<mult>} Physical damage and your pet deals $#<damage> Physical damage.
@@ -13358,9 +13615,18 @@ Cooldown reduced during WoW's Anniversary.
 264217		Inflicts $#2303s Nature damage to all targets within 5 yards of the impact. Weakens Matrons significantly.
 264276		Grants the imbiber greater combat focus, increasing damage dealt by 50% for 10 min.
 264402		Poisons beasts in the Preserve.
+264760		Increases the target's Intellect by 3% for 30 min.  
+
+If target is in your party or raid, all party and raid members will be affected. Not usable above level 50.
+264761		Increases the target's attack power by 3% for 30 min.  
+
+If target is in your party or raid, all party and raid members will be affected. Not usable above level 50.
 264762		Permanently upgrades the ammunition of a ranged weapon, sometimes dealing extra fire damage to your target when dealing damage with ranged attacks.
 
 Attaching this device to a ranged weapon causes it to become soulbound.
+264764		Increases the target's Stamina by 3% for 30 min.  
+
+If target is in your party or raid, all party and raid members will be affected. Not usable above level 50.
 264826		Collect the Sha'tari Defender's Plate appearances.
 264835		Collect the Battlegear of the Frostwolves appearances.
 264837		Collect the Ceremonial Karabor Finery appearances.
@@ -13394,6 +13660,11 @@ Attaching this device to a ranged weapon causes it to become soulbound.
 265095		Permanently upgrades the ammunition of a ranged weapon, sometimes dealing a small amount of frost damage to your target and slowing them by 20% for 3 sec when dealing damage with ranged attacks.
 
 Attaching this device to a ranged weapon causes it to become soulbound.
+265116		Reverses the flow of time on a target that recently died, restoring them to life with 60% health and 20% mana. Castable in combat.
+
+Chance to backfire, fast forwarding the flow of time on a target resulting in a loss of vitality.
+
+Cannot be used by players higher than level 50.
 265141		Sends Earl-E to investigate the designated area.
 265162		Sends a shadowy bolt at the enemy causing $#2316s Shadow damage.
 265167		Increases attack power against Undead by $#2317s for 10 sec.
@@ -13604,6 +13875,8 @@ $@spelldesc259491
 268907		Permanently enchant a weapon to sometimes increase Critical Strike by $#2402s for 30 sec, stacking up to 5 times. Upon reaching 5 stacks, all stacks are consumed to grant you $#2403s Critical Strike for 10 sec. Cannot be applied to items above level $ecix.
 268913		Permanently enchant a weapon to sometimes increase Armor by $#2404s for 30 sec, stacking up to 5 times. Upon reaching 5 stacks, all stacks are consumed to grant you $#2405s Armor for 10 sec. Cannot be applied to items above level $ecix.
 268951		Marks the designated area for an artillery strike.
+268965		Slows a target up to 35 yards away by 75% in a net for 5 sec. Ineffective against  targets above level 50.
+268966		Roots a target up to 35 yards in a net for 3 sec. Ineffective against targets above level 50.
 268985		Throw the meatification potion. In theory it should turn the target into fully cooked meat.
 268999		Kindle your soul, gaining ${100.0*$#2406s} Intellect, which decays over 20 sec or when taking damage.
 269062		Allows opening of locks that require up to 50 lockpicking skill.  The lockpick is consumed in the process.
@@ -13919,11 +14192,49 @@ Warning: Extremely decadent!
 276152		Starfire increases the damage of your Wrath by $#2571s for 8 sec.
 276155		Barkskin reduces Physical attacks against you by ${$#2572s/-1} damage.
 276176		Your attacks have a chance to drop an anchor on your target, dealing $#2573s-$#2574s Physical damage. The damage of the anchor depends on the topmost card in the deck.
+276177		Equip a champion with a Makeshift Azerite Detector which grants:
+
+Chance to bring back Azerite from successful missions.
+276178		Equip a champion with Rough-hooked Tidespray Linen which grants:
+
+Chance to bring back cloth from successful missions.
+276179		Equip a champion with Storm Silver Spurs which grants:
+
+Equip a champion with Storm Silver Spurs which grants:
+
+Decreases mission duration by 20%.
+276180		Equip a champion with a Disenchanting Rod which grants:
+
+Chance to bring back enchanting dust from successful missions.
+276181		Equip a champion with a Monelite Fish Finder which grants:
+
+Chance to bring back fish from successful missions.
+276182		Equip a champion with a Kaleidoscopic Lens which grants:
+
+Chance to bring back gems from successful missions.
+276183		Equip a champion with a Potion of Herb Tracking which grants:
+
+Chance to bring back herbs from successful missions.
+276184		Equip a champion with a Crimson Ink Well which grants:
+
+Chance to bring back ink from successful missions.
+276185		Equip a champion with a Magnetic Mining Pick which grants:
+
+Chance to bring back ore from successful missions.
+276186		Equip a champion with a Tempest Hide Pouch which grants:
+
+Chance to bring back skins or hides from successful missions.
 276202		Increases Stamina by $#2575s-$#2576s, and heal for $#2577s-$#2578s whenever the deck is shuffled. The amount of Stamina and healing depends on the topmost card in the deck.
 276214		Eat to give your attacks a chance to grant $#2579s Versatility for 15 sec.
 
 276226		Grants water breathing and increases sea floor movement speed by 100% while in Nazmir.
 276227		Unlock a new outpost in Stormsong Valley.
+276228		Equip a champion with a Platinum Whetstone which grants:
+
+Increases mission success chance by 10%.
+276230		Equip a champion with an Amber Rallying Horn which grants:
+
+Increases success chance of missions by 10% for each accompanying troop.
 276263		Grants the imbiber greater restorative focus, increasing healing by 20% for 10 min.
 276421		Use Kelsey's jump boots to shoot up into the air. 
 276442		Kelsey Steelspark's special boots will allow you to walk on water... hopefully.
@@ -14407,6 +14718,12 @@ You must be inside the arena to use the goggles.
 You can only use one Vantus Rune per week.
 285706		Attach a lure to your fishing pole increasing your chance to catch Midnight Salmon.
 285730		Entice the target to find their way back to Arcanist Valtrois.
+285840		Equip a champion with a Monelite Whetstone which grants:
+
+Increases mission success chance by 5%.
+285842		Equip a champion with a Vial of Obfuscation which grants:
+
+Removes the negative effect imposed by the Stealth mission type.
 285877		Upgrade the outpost at The Great Seal by installing a Mission Command Table.
 285881		Grants a mission to upgrade The Great Seal with a Mission Command Table.
 285902		Attune yourself to the energies of the targeted Crucible of Storms raid boss, increasing your Versatility by $#2234s when fighting that boss. This effect lasts for an entire week.
@@ -14477,6 +14794,7 @@ You may have Glimmer of Light on up to 3 targets.
 287336		For 10 sec after you cast Holy Word: Serenity, Heal and Flash Heal heal for an additional $#2788s, and reduce the cooldown of Holy Word: Serenity by an additional 1 sec.
 287355		Power Word: Radiance has a 50% chance to cause your next Holy Nova to deal $#2789s additional damage and reduce the cooldown of Power Word: Radiance by 3 sec.
 287377		Avatar increases your Mastery by $#2790s for 20 sec, and instantly grants you Ignore Pain.
+287443		Slightly increases your stealth detection for 10 min. Ineffective above level 50.
 287467		Your spells and abilities have a chance to increase your Haste by $#2726s for 15 sec. At night, you also gain 10% movement speed for the duration.
 287568		Envelop up to 5 allies in the targeted area in shared shields for 10 sec, preventing up to ${($#2791s*(1+$@versadmg))} damage taken by any of them. Damage prevented is increased when affecting multiple allies.
 287604		Standing still grants you Deep Roots, increasing your Versatility by $#2792s. Moving instead grants you Uprooted, healing you for $#2509s every 1 sec.
@@ -14570,8 +14888,14 @@ $@spellname107428: Versatility
 288979		When an attack Blade Flurries, increase the chance for Sinister Strike to strike again by 3%. Additional strikes of Sinister Strike deal $#2845s more damage.
 289209		A carbonated alcoholic beverage.
 289277		Beseech Brynja from death to serve as your spirit healer for 7 |4day:days;.
+289281		Your melee autoattacks have a chance to deal $#697s damage.
+
+6.00 procs per minute.
 289283		Teleports the caster to Dazar'alor.
 289284		Teleports the caster to Boralus.
+289285		Your melee autoattacks have a chance to deal $#697s damage.
+
+6.00 procs per minute.
 289312		Your Water Elemental is replaced by a bluer Tidal Elemental.
 289314		Consuming Gore grants you $#2846s mastery for 5 sec and has a 15% chance to activate Gore.
 289322		Rolling grants you $#2847s Avoidance for 2 sec. Taking non-periodic damage in this time reduces the cooldown of Roll by 5 sec.
@@ -15755,6 +16079,11 @@ Can only be used during Feast of Winter Veil.
 309622		Permanently enchants a weapon to sometimes increase your healing received by 12% for 10 sec when taking damage. Cannot be applied to items lower than level $ecim.
 309623		Permanently enchants a weapon to sometimes cause your attacks to reveal the sins of your target, causing them to suffer an additional 6% damage from you for 10 sec. Cannot be applied to items lower than level $ecim.
 309627		Permanently enchants a weapon to sometimes increase your primary stat by 5% when attacking, or using spells and abilities. Cannot be applied to items lower than level $ecim.
+309658		Increases Haste by 15% for all party and raid members. Lasts 40 sec.
+
+Allies receiving this effect will become Exhausted and be unable to benefit from Bloodlust, Heroism or Time Warp again for 10 min.
+
+Does not does affect allies above level 60.
 309670		Allows you to send anima to an additional area.
 309678		Play the pipes to request a gift from a nearby Culex tree.
 310007		When moving, spawn void zones behind you that drain Sanity.
@@ -17206,6 +17535,7 @@ Damage increased per enemy struck, up to 5 enemies.
 344245		Heal your target for ${$#3245s*(1+$@versadmg)} plus all healing stored within the mirror.
 344266		Place the sentry in the ground to warn off unwanted entities from entering the area. 
 344311		Your melee attacks have a chance to make the enemy bleed for $#3246o Physical damage over 12 sec.
+344314		Increases movement speed by 70%.  Lasts 8 sec.  Ineffective above level 60.
 344337		Each time you shapeshift into a Travel Form, your shapeshifted form will be randomly selected.
 344339		Each time you shapeshift into an Aquatic Form, your shapeshifted form will be randomly selected.
 344343		Each time you shapeshift into a Flight Form, your shapeshifted form will be randomly selected.
