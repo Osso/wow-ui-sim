@@ -14,7 +14,8 @@ use rilua::{LuaResult, Val, runtime_error};
 
 mod poi_texture_coords;
 
-const FOREVER_FILTER_MASK: i32 = 0x1ff_ffff;
+/// PTR 12.1.7 and Forever: up to `VendorAmmo`. Retail ends at `AccountBanker` (answer 462).
+const AMMO_FILTER_MASK: i32 = 0x1ff_ffff;
 const RETAIL_FILTER_MASK: i32 = 0x7f_ffff;
 /// Retail build 70688 initialized tracking-default mask.
 const RETAIL_TRACKING_DEFAULT_MASK: u32 = 0x2f5aef;
@@ -25,6 +26,8 @@ struct TrackingRow {
     filter: u32,
     texture: u32,
     subtype: i32,
+    /// Bit `1 << class ID`; zero has no class limit. INFERRED (answer 462): 16 is rogue, 26 is
+    /// warrior, hunter and rogue.
     classes: u32,
 }
 const ROWS: &[TrackingRow] = &[
@@ -327,8 +330,8 @@ fn set_tracking_mask(state: &mut LuaState) -> LuaResult<u32> {
 
 fn tracking_filter_mask() -> i32 {
     match ACTIVE {
-        ClientProfile::WowForever => FOREVER_FILTER_MASK,
-        ClientProfile::Retail | ClientProfile::Ptr => RETAIL_FILTER_MASK,
+        ClientProfile::Ptr | ClientProfile::WowForever => AMMO_FILTER_MASK,
+        ClientProfile::Retail => RETAIL_FILTER_MASK,
         // No legacy tracking rows are supplied in this simulator scenario.
         _ => 0,
     }
@@ -345,9 +348,9 @@ fn tracking_default_mask() -> u32 {
 fn eligible_rows(state: &mut LuaState) -> LuaResult<impl Iterator<Item = &'static TrackingRow>> {
     let sim = borrow_state(state)?;
     let class_mask = if sim.player.present {
-        u32::try_from(sim.player.class_index - 1)
+        u32::try_from(sim.player.class_index)
             .ok()
-            .and_then(|shift| 1u32.checked_shl(shift))
+            .and_then(|class_id| 1u32.checked_shl(class_id))
             .unwrap_or(0)
     } else {
         0
@@ -540,6 +543,55 @@ mod tests {
             .expect("minimap tracking defaults should be callable");
 
         assert_eq!(result, "ok");
+    }
+
+    #[test]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    fn class_limits_select_the_poison_ammo_and_trainer_rows() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        env.state().borrow_mut().player.present = true;
+        let has_ammo_filter = !cfg!(feature = "client-retail");
+        env.exec(&format!("HAS_AMMO_FILTER = {has_ammo_filter}"))
+            .expect("client flag");
+        env.exec(
+            r#"
+            local POISON, TRAINER, AMMO = 1048576, 8388608, 16777216
+            local function rows()
+                local found = {}
+                for index = 1, C_Minimap.GetNumTrackingTypes() do
+                    found[C_Minimap.GetTrackingFilter(index).filterID] = true
+                end
+                return found
+            end
+            local cases = {
+                { class = 1, name = "warrior", ammo = true },
+                { class = 2, name = "paladin" },
+                { class = 3, name = "hunter", ammo = true },
+                { class = 4, name = "rogue", poison = true, ammo = true },
+                { class = 5, name = "priest" },
+            }
+            for _, case in ipairs(cases) do
+                A_Admin.SetPlayerClass(case.class)
+                local found = rows()
+                local ammo = HAS_AMMO_FILTER and case.ammo
+                assert((found[POISON] or false) == (case.poison or false), case.name .. " poison")
+                assert((found[AMMO] or false) == (ammo or false), case.name .. " ammo")
+                assert((found[TRAINER] or false) == HAS_AMMO_FILTER, case.name .. " trainer")
+            end
+
+            for _, filter in ipairs({ TRAINER, AMMO }) do
+                assert(pcall(C_Minimap.IsFilteredOut, filter) == HAS_AMMO_FILTER)
+                assert(pcall(C_Minimap.GetDefaultTrackingValue, filter) == HAS_AMMO_FILTER)
+            end
+            assert(not pcall(C_Minimap.IsFilteredOut, 2 * AMMO))
+            assert(C_Minimap.IsFilteredOut(0) == false)
+            "#,
+        )
+        .expect("tracking rows follow the class limits");
     }
 
     #[test]
