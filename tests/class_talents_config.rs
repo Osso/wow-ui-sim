@@ -475,6 +475,18 @@ const LOADOUT_HELPERS: &str = r#"
         SENT = {}
         return sent
     end
+    -- Each node of the tree has one notice, and the events have this order.
+    function checkWholeTree(want)
+        local phases, nodes = {}, 0
+        for _, entry in ipairs(SENT) do
+            local event = entry:match("^[^:]+")
+            if event == "TRAIT_NODE_CHANGED" then nodes = nodes + 1 end
+            if phases[#phases] ~= event then table.insert(phases, event) end
+        end
+        assert(nodes == #C_Traits.GetTreeNodes(TREE), nodes)
+        local order = table.concat(phases, ",")
+        assert(order == want, order)
+    end
     -- The first visible single node without ranks.
     for _, id in ipairs(C_Traits.GetTreeNodes(TREE)) do
         local info = C_Traits.GetNodeInfo(CONFIG, id)
@@ -527,20 +539,79 @@ fn a_load_first_rolls_back_the_staged_ranks() {
         assert(message == nil and next(learned) == nil)
         assert(ranks(NODE) == 0 and not C_Traits.ConfigHasStagedChanges(CONFIG))
 
-        local phases, nodes = {}, 0
-        for _, entry in ipairs(SENT) do
-            local event = entry:match("^[^:]+")
-            if event == "TRAIT_NODE_CHANGED" then nodes = nodes + 1 end
-            if phases[#phases] ~= event then table.insert(phases, event) end
-        end
-        assert(nodes == #C_Traits.GetTreeNodes(TREE), nodes)
-        local order = table.concat(phases, ",")
-        assert(order == "TRAIT_NODE_CHANGED,TRAIT_SUB_TREE_CHANGED,"
-            .. "TRAIT_TREE_CURRENCY_INFO_UPDATED,TRAIT_TREE_CHANGED", order)
+        checkWholeTree("TRAIT_NODE_CHANGED,TRAIT_SUB_TREE_CHANGED,"
+            .. "TRAIT_TREE_CURRENCY_INFO_UPDATED,TRAIT_TREE_CHANGED")
         SENT = {}
 
         assert(C_ClassTalents.LoadConfig(202, false) == Enum.LoadConfigResult.NoChangesNecessary)
         assert(takeSent() == "TRAIT_TREE_CHANGED:" .. TREE)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 506: the new hero tree comes before the old one, each with a notice and a
+/// record of its members that holds only `subTreeActive`.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_change_of_the_hero_tree_reports_the_members_of_both_trees() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        local function other(old)
+            for _, node in ipairs(C_Traits.GetSubTreeInfo(CONFIG, old).subTreeSelectionNodeIDs) do
+                if C_Traits.GetNodeInfo(CONFIG, node).isVisible then
+                    for _, entry in ipairs(C_Traits.GetNodeInfo(CONFIG, node).entryIDs) do
+                        local subTree = C_Traits.GetEntryInfo(CONFIG, entry).subTreeID
+                        if subTree ~= old then return node, entry, subTree end
+                    end
+                end
+            end
+        end
+        local old = C_ClassTalents.GetActiveHeroTalentSpec()
+        local node, entry, new = other(old)
+        assert(node, "no other hero tree")
+
+        local want, got = {}, {}
+        for _, subTree in ipairs({new, old}) do
+            table.insert(want, "tree " .. subTree)
+            for _, id in ipairs(C_Traits.GetTreeNodes(TREE)) do
+                if C_Traits.GetNodeInfo(CONFIG, id).subTreeID == subTree then
+                    table.insert(want, id .. " " .. tostring(subTree == new))
+                end
+            end
+        end
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("TRAIT_SUB_TREE_CHANGED")
+        listener:RegisterEvent("TRAIT_NODE_CHANGED_PARTIAL")
+        listener:SetScript("OnEvent", function(_, event, id, partial)
+            if event == "TRAIT_SUB_TREE_CHANGED" then table.insert(got, "tree " .. id) return end
+            local key, value = next(partial)
+            assert(key == "subTreeActive" and next(partial, key) == nil)
+            table.insert(got, id .. " " .. tostring(value))
+        end)
+        assert(C_Traits.SetSelection(CONFIG, node, entry))
+        assert(C_ClassTalents.GetActiveHeroTalentSpec() == new)
+        assert(#want > 4 and table.concat(got, ",") == table.concat(want, ","), table.concat(got, ","))
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 506: the currency limits the reset, not the notices.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_reset_of_one_currency_reports_the_whole_tree() {
+    let env = env();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetTalentRank(NODE, 1)
+        takeSent()
+        assert(C_Traits.ResetTreeByCurrency(CONFIG, TREE, C_Traits.GetNodeCost(CONFIG, NODE)[1].ID))
+        assert(ranks(NODE) == 0)
+        checkWholeTree("TRAIT_NODE_CHANGED,TRAIT_SUB_TREE_CHANGED,TRAIT_TREE_CURRENCY_INFO_UPDATED")
         "#,
     )
     .unwrap();

@@ -739,23 +739,21 @@ fn change_trait_node(
 }
 
 /// Apply one change to the node of argument 2, report each changed node and return the success.
-fn change_trait_nodes(
+pub(crate) fn change_trait_nodes(
     state: &mut LuaState,
     change: impl FnOnce(&mut crate::lua_api::SimState, u32) -> refund::RankChange,
 ) -> LuaResult<u32> {
     let _config_id = i32::from_stack(state, 1)?;
     let node_id = u32::from_stack(state, 2)?;
-    let change = {
+    let (before, change) = {
         let mut sim = borrow_state_mut(state)?;
+        let before = notices::Dependencies::of_node(&sim, node_id);
         let change = change(&mut sim, node_id);
         #[cfg(feature = "client-wowforever")]
         crate::c_api::forever_talents::legacy_reset::sync_working(&mut sim.talents, _config_id);
-        change
+        (before, change)
     };
-    for node in change.nodes {
-        fire_trait_node_changed_with_dependents(state, node);
-        fire_trait_tree_currency_info_updated_for_node(state, node);
-    }
+    notices::send_edit(state, &change.nodes, &before)?;
     state.push(Val::Bool(change.success));
     Ok(1)
 }
@@ -765,20 +763,15 @@ fn c_traits_reset_tree_by_currency(state: &mut LuaState) -> LuaResult<u32> {
     let config = i32::from_stack(state, 1)?;
     let tree = u32::from_stack(state, 2)?;
     let currency = u32::from_stack(state, 3)?;
-    let nodes = if trait_tree_id_for_config(state, config) == Some(tree) {
-        crate::c_api::trait_currency_reset::reset(
+    let success = trait_tree_id_for_config(state, config) == Some(tree)
+        && crate::c_api::trait_currency_reset::reset(
             &mut borrow_state_mut(state)?.talents,
             config,
             tree,
             currency,
-        )
-    } else {
-        None
-    };
-    let success = nodes.is_some();
-    for node in nodes.into_iter().flatten() {
-        fire_trait_node_changed_with_dependents(state, node);
-        fire_trait_tree_currency_info_updated_for_node(state, node);
+        );
+    if success {
+        crate::c_api::class_talent_load::send_whole_tree(state, Some(tree))?;
     }
     state.push(Val::Bool(success));
     Ok(1)

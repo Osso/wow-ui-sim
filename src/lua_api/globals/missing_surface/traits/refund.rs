@@ -9,9 +9,9 @@ use crate::traits::{TRAIT_NODE_DB, TraitNodeInfo};
 use std::cmp::Reverse;
 
 /// The answer of a function that changes ranks, and the nodes that it changed.
-pub(super) struct RankChange {
-    pub(super) success: bool,
-    pub(super) nodes: Vec<u32>,
+pub(crate) struct RankChange {
+    pub(crate) success: bool,
+    pub(crate) nodes: Vec<u32>,
 }
 
 /// `C_Traits.RefundRank`. A class talent also gives back the talents that need it, and the answer

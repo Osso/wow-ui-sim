@@ -4,10 +4,7 @@ use crate::c_api::inspect_talents;
 use crate::lua_api::globals::hero_talents;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_capacity,
-    frame_ref, table_set,
-};
-use crate::lua_api::script_helpers::{
-    ScriptRun, get_dispatch_script, get_event_listeners, run_script_entry_reporting,
+    table_set,
 };
 use crate::lua_api::talent_state;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -19,18 +16,19 @@ use crate::traits::{
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 mod c_traits;
 mod class_talents;
 mod conditions;
 mod gates;
+mod notices;
 pub(crate) mod purchase;
 mod ranks;
-mod refund;
+pub(crate) mod refund;
 
-pub(crate) use c_traits::c_traits_refund_all_ranks;
+pub(crate) use c_traits::{c_traits_refund_all_ranks, change_trait_nodes};
 use conditions::{VISIBLE, conditions, pool_is_met};
 use ranks::{ConfigRanks, entry_max_ranks};
 
@@ -48,63 +46,6 @@ pub(super) fn register_trait_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_traits::register_c_traits(state)?;
     class_talents::register_c_class_talents(state)?;
     Ok(())
-}
-
-fn fire_named_event_with_arg(state: &mut LuaState, event_name: &str, arg: Val) {
-    for widget_id in get_event_listeners(state, event_name) {
-        let Some(handler) = get_dispatch_script(state, widget_id, "OnEvent") else {
-            continue;
-        };
-        let Ok(frame) = frame_ref(state, widget_id) else {
-            continue;
-        };
-        let event_name_val = create_string(state, event_name);
-        let _ = run_script_entry_reporting(
-            state,
-            ScriptRun::STORED,
-            &handler,
-            &[frame, event_name_val, arg],
-        );
-    }
-}
-
-/// Fire `TRAIT_NODE_CHANGED` for `changed_node_id` and nodes that directly
-/// depend on it through incoming edge sources.
-pub(crate) fn fire_trait_node_changed_with_dependents(state: &mut LuaState, changed_node_id: u32) {
-    let affected = affected_trait_node_ids(changed_node_id);
-    for node_id in affected {
-        fire_named_event_with_arg(state, "TRAIT_NODE_CHANGED", Val::Num(node_id as f64));
-    }
-}
-
-fn affected_trait_node_ids(changed_node_id: u32) -> Vec<u32> {
-    let mut affected = Vec::with_capacity(8);
-    let mut seen = HashSet::with_capacity(8);
-    affected.push(changed_node_id);
-    seen.insert(changed_node_id);
-
-    for node in TRAIT_NODE_DB.values() {
-        let depends_on_changed_node = node
-            .edges
-            .iter()
-            .any(|edge| edge.source_node_id == changed_node_id);
-        if depends_on_changed_node && seen.insert(node.id) {
-            affected.push(node.id);
-        }
-    }
-    affected
-}
-
-/// Fire `TRAIT_TREE_CURRENCY_INFO_UPDATED` for the node's owning tree.
-pub(crate) fn fire_trait_tree_currency_info_updated_for_node(state: &mut LuaState, node_id: u32) {
-    let Some(tree_id) = TRAIT_NODE_DB.get(&node_id).map(|node| node.tree_id) else {
-        return;
-    };
-    fire_named_event_with_arg(
-        state,
-        "TRAIT_TREE_CURRENCY_INFO_UPDATED",
-        Val::Num(tree_id as f64),
-    );
 }
 
 fn current_spec_id(state: &LuaState) -> Option<u32> {
