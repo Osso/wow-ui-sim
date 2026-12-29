@@ -7,14 +7,15 @@ the active spell cancels it), 1 if the client refuses to cancel the form, the sp
 this spell replaces (0 for none), and 1 if the spell shows a buff.
 
 needed_forms.tsv: client, spell ID, SpellShapeshift.ShapeshiftMask and the names of these forms
-for the spells of the form model that need a form. Bit 0 is form 1. A client without a row has
-no such spell.
+for the spells of the spellbooks that need a form, and for Prowl. Bit 0 is form 1. A spell without a row needs none.
+Passive spells and spells that can be cast without a form are left out.
 """
 
 import argparse
 from pathlib import Path
 
 from classic_db2 import Tables
+from raw_spell_texts import book_spells
 
 FOLDER = Path(__file__).resolve().parent.parent / "data/shapeshift_forms"
 CLIENTS = ("era", "wrath", "mists", "wowforever")
@@ -23,6 +24,10 @@ SCENARIO_CLIENTS = ("retail", "ptr")
 # The ranks of Prowl. The spell sets no form.
 PROWL = (5215, 6783, 9913)
 SHAPESHIFT_AURA = 36
+# SpellMisc.Attributes_0: not cast by the player.
+PASSIVE = 0x40
+# SpellMisc.Attributes_2: the player can cast the spell without a form (INFERRED from public emulator sources).
+CAST_WITHOUT_FORM = 0x80000
 # SpellMisc.Attributes_2: on the stance bar without a form.
 ON_STANCE_BAR = 0x10
 # SpellMisc.Attributes_1: the aura does not show in the buff list.
@@ -105,22 +110,32 @@ def write_client(client, cache):
     title = "Stance bar spells: spell, order, form, bar offset, active icon, cancel refused, replaced spell, shows a buff"
     (FOLDER / f"{client}.tsv").write_text("\n".join(tables.header(title) + rows) + "\n")
     print(client, len(rows), "spells")
-    return needed_form_rows(tables, {row[0] for row in forms})
+    return needed_form_rows(tables)
 
 
-def needed_form_rows(tables, form_spells):
+def spells_without_a_needed_form(tables):
+    return {
+        int(row["SpellID"])
+        for row in tables.rows("SpellMisc")
+        if row["DifficultyID"] == "0"
+        and (int(row["Attributes_0"]) & PASSIVE or int(row["Attributes_2"]) & CAST_WITHOUT_FORM)
+    }
+
+
+def needed_form_rows(tables):
     records = tables.by_id("SpellShapeshiftForm")
+    spells = (book_spells(tables.client) | set(PROWL)) - spells_without_a_needed_form(tables)
     for row in tables.rows("SpellShapeshift"):
         spell = int(row["SpellID"])
         # ShapeshiftMask_1 (forms from 33) is 0 for all these spells.
         mask = int(row["ShapeshiftMask_0"])
-        if (spell in form_spells or spell in PROWL) and mask:
+        if spell in spells and mask:
             names = (records[bit + 1]["Name_lang"] for bit in range(32) if mask >> bit & 1)
             yield tables.client, spell, mask, ", ".join(names)
 
 
 def write_needed_forms(rows):
-    title = "# Spells of the form model that need a form: client, spell, mask of forms (bit 0 is form 1), names"
+    title = "# Spells of the books that need a form: client, spell, mask of forms (bit 0 is form 1), names"
     lines = ["\t".join(map(str, row)) for row in sorted(rows)]
     (FOLDER / "needed_forms.tsv").write_text("\n".join([title] + lines) + "\n")
 
@@ -132,5 +147,5 @@ if __name__ == "__main__":
     FOLDER.mkdir(parents=True, exist_ok=True)
     needed = [row for client in CLIENTS for row in write_client(client, cache)]
     for client in SCENARIO_CLIENTS:
-        needed.extend(needed_form_rows(Tables(client, cache), set()))
+        needed.extend(needed_form_rows(Tables(client, cache)))
     write_needed_forms(needed)

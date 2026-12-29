@@ -521,6 +521,36 @@ fn a_spell_without_its_form_is_not_usable() {
     );
 }
 
+/// Overpower (7384) needs Battle Stance, Taunt (355) Defensive Stance.
+#[cfg(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath",
+    feature = "client-wowforever"
+))]
+#[test]
+fn an_attack_of_a_stance_is_usable_in_its_stance_only() {
+    run(
+        &player(1),
+        r#"
+        local OVERPOWER, TAUNT = 7384, 355
+        A_Admin.LearnSpell(OVERPOWER)
+        A_Admin.LearnSpell(TAUNT)
+        local function check(overpower, taunt)
+            A_Admin.SetPlayerPower(100, 100, 1)
+            assert(C_Spell.IsSpellUsable(OVERPOWER) == overpower, "Overpower")
+            assert(C_Spell.IsSpellUsable(TAUNT) == taunt, "Taunt")
+        end
+        A_Admin.SetGCD(0)
+        CastShapeshiftForm(1)
+        check(true, false)
+        A_Admin.SetGCD(0)
+        CastShapeshiftForm(2)
+        check(false, true)
+        "#,
+    );
+}
+
 #[test]
 fn a_buff_without_a_form_keeps_the_power_of_the_host() {
     run(

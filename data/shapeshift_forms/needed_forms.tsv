@@ -1,10 +1,547 @@
-# Spells of the form model that need a form: client, spell, mask of forms (bit 0 is form 1), names
+# Spells of the books that need a form: client, spell, mask of forms (bit 0 is form 1), names
+era	72	196608	Battle Stance, Defensive Stance
+era	99	144	Bear Form, Dire Bear Form
+era	100	65536	Battle Stance
+era	355	131072	Defensive Stance
+era	676	131072	Defensive Stance
+era	694	65536	Battle Stance
+era	703	536870912	Stealth
+era	769	144	Bear Form, Dire Bear Form
+era	772	196608	Battle Stance, Defensive Stance
+era	779	144	Bear Form, Dire Bear Form
+era	780	144	Bear Form, Dire Bear Form
+era	871	131072	Defensive Stance
+era	921	536870912	Stealth
+era	1079	1	Cat Form
+era	1082	1	Cat Form
+era	1671	196608	Battle Stance, Defensive Stance
+era	1672	196608	Battle Stance, Defensive Stance
+era	1680	262144	Berserker Stance
+era	1715	327680	Battle Stance, Berserker Stance
+era	1719	262144	Berserker Stance
+era	1735	144	Bear Form, Dire Bear Form
+era	1822	1	Cat Form
+era	1823	1	Cat Form
+era	1824	1	Cat Form
+era	1833	536870912	Stealth
+era	1850	1	Cat Form
+era	2070	536870912	Stealth
+era	2565	131072	Defensive Stance
+era	3029	1	Cat Form
+era	5201	1	Cat Form
+era	5209	144	Bear Form, Dire Bear Form
+era	5211	144	Bear Form, Dire Bear Form
 era	5215	1	Cat Form
+era	5217	1	Cat Form
+era	5221	1	Cat Form
+era	5225	1	Cat Form
+era	5229	144	Bear Form, Dire Bear Form
+era	5308	327680	Battle Stance, Berserker Stance
+era	6178	65536	Battle Stance
+era	6343	65536	Battle Stance
+era	6546	196608	Battle Stance, Defensive Stance
+era	6547	196608	Battle Stance, Defensive Stance
+era	6548	196608	Battle Stance, Defensive Stance
+era	6552	262144	Berserker Stance
+era	6554	262144	Berserker Stance
+era	6572	131072	Defensive Stance
+era	6574	131072	Defensive Stance
+era	6770	536870912	Stealth
 era	6783	1	Cat Form
+era	6785	1	Cat Form
+era	6787	1	Cat Form
+era	6793	1	Cat Form
+era	6795	144	Bear Form, Dire Bear Form
+era	6798	144	Bear Form, Dire Bear Form
+era	6800	1	Cat Form
+era	6807	144	Bear Form, Dire Bear Form
+era	6808	144	Bear Form, Dire Bear Form
+era	6809	144	Bear Form, Dire Bear Form
+era	7372	327680	Battle Stance, Berserker Stance
+era	7373	327680	Battle Stance, Berserker Stance
+era	7379	131072	Defensive Stance
+era	7384	65536	Battle Stance
+era	7400	65536	Battle Stance
+era	7402	65536	Battle Stance
+era	7887	65536	Battle Stance
+era	8198	65536	Battle Stance
+era	8204	65536	Battle Stance
+era	8205	65536	Battle Stance
+era	8631	536870912	Stealth
+era	8632	536870912	Stealth
+era	8633	536870912	Stealth
+era	8676	536870912	Stealth
+era	8724	536870912	Stealth
+era	8725	536870912	Stealth
+era	8972	144	Bear Form, Dire Bear Form
+era	8983	144	Bear Form, Dire Bear Form
+era	8992	1	Cat Form
+era	8998	1	Cat Form
+era	9000	1	Cat Form
+era	9005	1	Cat Form
+era	9490	144	Bear Form, Dire Bear Form
+era	9492	1	Cat Form
+era	9493	1	Cat Form
+era	9745	144	Bear Form, Dire Bear Form
+era	9747	144	Bear Form, Dire Bear Form
+era	9752	1	Cat Form
+era	9754	144	Bear Form, Dire Bear Form
+era	9821	1	Cat Form
+era	9823	1	Cat Form
+era	9827	1	Cat Form
+era	9829	1	Cat Form
+era	9830	1	Cat Form
+era	9845	1	Cat Form
+era	9846	1	Cat Form
+era	9849	1	Cat Form
+era	9850	1	Cat Form
+era	9866	1	Cat Form
+era	9867	1	Cat Form
+era	9880	144	Bear Form, Dire Bear Form
+era	9881	144	Bear Form, Dire Bear Form
+era	9892	1	Cat Form
+era	9894	1	Cat Form
+era	9896	1	Cat Form
+era	9898	144	Bear Form, Dire Bear Form
+era	9904	1	Cat Form
+era	9908	144	Bear Form, Dire Bear Form
 era	9913	1	Cat Form
+era	11267	536870912	Stealth
+era	11268	536870912	Stealth
+era	11269	536870912	Stealth
+era	11289	536870912	Stealth
+era	11290	536870912	Stealth
+era	11297	536870912	Stealth
+era	11572	196608	Battle Stance, Defensive Stance
+era	11573	196608	Battle Stance, Defensive Stance
+era	11574	196608	Battle Stance, Defensive Stance
+era	11578	65536	Battle Stance
+era	11580	65536	Battle Stance
+era	11581	65536	Battle Stance
+era	11584	65536	Battle Stance
+era	11585	65536	Battle Stance
+era	11600	131072	Defensive Stance
+era	11601	131072	Defensive Stance
+era	18499	262144	Berserker Stance
+era	20230	65536	Battle Stance
+era	20252	262144	Berserker Stance
+era	20559	65536	Battle Stance
+era	20560	65536	Battle Stance
+era	20616	262144	Berserker Stance
+era	20617	262144	Berserker Stance
+era	20658	327680	Battle Stance, Berserker Stance
+era	20660	327680	Battle Stance, Berserker Stance
+era	20661	327680	Battle Stance, Berserker Stance
+era	20662	327680	Battle Stance, Berserker Stance
+era	22568	1	Cat Form
+era	22570	1	Cat Form
+era	22827	1	Cat Form
+era	22828	1	Cat Form
+era	22829	1	Cat Form
+era	22842	144	Bear Form, Dire Bear Form
+era	22895	144	Bear Form, Dire Bear Form
+era	22896	144	Bear Form, Dire Bear Form
+era	25288	131072	Defensive Stance
+era	31018	1	Cat Form
+mists	703	536870912	Stealth
+mists	921	536870912	Stealth
+mists	1079	1	Cat Form
+mists	1822	1	Cat Form
+mists	1833	536870912	Stealth
+mists	1842	536870912	Stealth
+mists	5221	1	Cat Form
+mists	5225	1	Cat Form
+mists	6770	536870912	Stealth
+mists	6785	1	Cat Form
+mists	6795	16	Bear Form
+mists	6807	16	Bear Form
+mists	8676	536870912	Stealth
+mists	9005	1	Cat Form
+mists	14183	536870912	Stealth
+mists	22568	1	Cat Form
+mists	22570	1	Cat Form
+mists	22842	16	Bear Form
+mists	33745	16	Bear Form
+mists	33917	17	Cat Form, Bear Form
+mists	62606	16	Bear Form
+mists	100780	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	100784	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	100787	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	101546	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	103967	2097152	Metamorphosis
+mists	106785	17	Cat Form, Bear Form
+mists	106832	17	Cat Form, Bear Form
+mists	106839	17	Cat Form, Bear Form
+mists	106952	17	Cat Form, Bear Form
+mists	113656	8388608	Tiger Stance
+mists	114018	536870912	Stealth
+mists	114842	536870912	Stealth
+mists	115072	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	115078	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	115151	524288	Serpent Stance
+mists	115175	524288	Serpent Stance
+mists	115178	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	115180	4194304	Ox Stance
+mists	115181	4194304	Ox Stance
+mists	115203	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	115213	4194304	Ox Stance
+mists	115288	8388608	Tiger Stance
+mists	115294	524288	Serpent Stance
+mists	115295	4194304	Ox Stance
+mists	115308	4194304	Ox Stance
+mists	115310	524288	Serpent Stance
+mists	115313	524288	Serpent Stance
+mists	115315	4194304	Ox Stance
+mists	115450	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	115460	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	115921	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	116095	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	116670	524288	Serpent Stance
+mists	116680	524288	Serpent Stance
+mists	116694	524288	Serpent Stance
+mists	116705	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	116781	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	116849	524288	Serpent Stance
+mists	117368	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	117952	13107200	Serpent Stance, Ox Stance, Tiger Stance
+mists	119582	4194304	Ox Stance
+mists	121253	4194304	Ox Stance
+mists	122057	4194304	Ox Stance
+mists	124682	524288	Serpent Stance
+mists	137562	13107200	Serpent Stance, Ox Stance, Tiger Stance
+ptr	5221	1	Cat Form
+ptr	6770	536870912	Stealth
+ptr	6795	16	Bear Form
+ptr	8676	536870912	Stealth
+ptr	22568	1	Cat Form
+ptr	33917	16	Bear Form
+ptr	185438	536870912	Stealth
+retail	5221	1	Cat Form
+retail	6770	536870912	Stealth
+retail	6795	16	Bear Form
+retail	8676	536870912	Stealth
+retail	22568	1	Cat Form
+retail	33917	16	Bear Form
+retail	185438	536870912	Stealth
+wowforever	72	196608	Battle Stance, Defensive Stance
+wowforever	99	144	Bear Form, Dire Bear Form
+wowforever	100	65536	Battle Stance
+wowforever	355	131072	Defensive Stance
+wowforever	676	131072	Defensive Stance
+wowforever	694	65536	Battle Stance
+wowforever	703	536870912	Stealth
+wowforever	769	144	Bear Form, Dire Bear Form
+wowforever	772	196608	Battle Stance, Defensive Stance
+wowforever	779	144	Bear Form, Dire Bear Form
+wowforever	780	144	Bear Form, Dire Bear Form
+wowforever	871	131072	Defensive Stance
+wowforever	921	536870912	Stealth
+wowforever	1079	1	Cat Form
+wowforever	1082	1	Cat Form
+wowforever	1671	196608	Battle Stance, Defensive Stance
+wowforever	1672	196608	Battle Stance, Defensive Stance
+wowforever	1680	262144	Berserker Stance
+wowforever	1715	327680	Battle Stance, Berserker Stance
+wowforever	1719	262144	Berserker Stance
+wowforever	1735	144	Bear Form, Dire Bear Form
+wowforever	1822	1	Cat Form
+wowforever	1823	1	Cat Form
+wowforever	1824	1	Cat Form
+wowforever	1833	536870912	Stealth
+wowforever	1850	1	Cat Form
+wowforever	2070	536870912	Stealth
+wowforever	2565	131072	Defensive Stance
+wowforever	3029	1	Cat Form
+wowforever	5201	1	Cat Form
+wowforever	5209	144	Bear Form, Dire Bear Form
+wowforever	5211	144	Bear Form, Dire Bear Form
 wowforever	5215	1	Cat Form
+wowforever	5221	1	Cat Form
+wowforever	5225	1	Cat Form
+wowforever	5308	327680	Battle Stance, Berserker Stance
+wowforever	6178	65536	Battle Stance
+wowforever	6343	196608	Battle Stance, Defensive Stance
+wowforever	6546	196608	Battle Stance, Defensive Stance
+wowforever	6547	196608	Battle Stance, Defensive Stance
+wowforever	6548	196608	Battle Stance, Defensive Stance
+wowforever	6552	262144	Berserker Stance
+wowforever	6554	262144	Berserker Stance
+wowforever	6572	131072	Defensive Stance
+wowforever	6574	131072	Defensive Stance
+wowforever	6770	536870912	Stealth
 wowforever	6783	1	Cat Form
+wowforever	6785	1	Cat Form
+wowforever	6787	1	Cat Form
+wowforever	6795	144	Bear Form, Dire Bear Form
+wowforever	6798	144	Bear Form, Dire Bear Form
+wowforever	6800	1	Cat Form
+wowforever	6807	144	Bear Form, Dire Bear Form
+wowforever	6808	144	Bear Form, Dire Bear Form
+wowforever	6809	144	Bear Form, Dire Bear Form
+wowforever	7372	327680	Battle Stance, Berserker Stance
+wowforever	7373	327680	Battle Stance, Berserker Stance
+wowforever	7379	131072	Defensive Stance
+wowforever	7384	65536	Battle Stance
+wowforever	7400	65536	Battle Stance
+wowforever	7402	65536	Battle Stance
+wowforever	7887	65536	Battle Stance
+wowforever	8198	196608	Battle Stance, Defensive Stance
+wowforever	8204	196608	Battle Stance, Defensive Stance
+wowforever	8205	196608	Battle Stance, Defensive Stance
+wowforever	8631	536870912	Stealth
+wowforever	8632	536870912	Stealth
+wowforever	8633	536870912	Stealth
+wowforever	8676	536870912	Stealth
+wowforever	8724	536870912	Stealth
+wowforever	8725	536870912	Stealth
+wowforever	8972	144	Bear Form, Dire Bear Form
+wowforever	8983	144	Bear Form, Dire Bear Form
+wowforever	8992	1	Cat Form
+wowforever	8998	1	Cat Form
+wowforever	9000	1	Cat Form
+wowforever	9005	1	Cat Form
+wowforever	9490	144	Bear Form, Dire Bear Form
+wowforever	9492	1	Cat Form
+wowforever	9493	1	Cat Form
+wowforever	9745	144	Bear Form, Dire Bear Form
+wowforever	9747	144	Bear Form, Dire Bear Form
+wowforever	9752	1	Cat Form
+wowforever	9754	144	Bear Form, Dire Bear Form
+wowforever	9821	1	Cat Form
+wowforever	9823	1	Cat Form
+wowforever	9827	1	Cat Form
+wowforever	9829	1	Cat Form
+wowforever	9830	1	Cat Form
+wowforever	9849	1	Cat Form
+wowforever	9850	1	Cat Form
+wowforever	9866	1	Cat Form
+wowforever	9867	1	Cat Form
+wowforever	9880	144	Bear Form, Dire Bear Form
+wowforever	9881	144	Bear Form, Dire Bear Form
+wowforever	9892	1	Cat Form
+wowforever	9894	1	Cat Form
+wowforever	9896	1	Cat Form
+wowforever	9898	144	Bear Form, Dire Bear Form
+wowforever	9904	1	Cat Form
+wowforever	9908	144	Bear Form, Dire Bear Form
 wowforever	9913	1	Cat Form
+wowforever	11267	536870912	Stealth
+wowforever	11268	536870912	Stealth
+wowforever	11269	536870912	Stealth
+wowforever	11289	536870912	Stealth
+wowforever	11290	536870912	Stealth
+wowforever	11297	536870912	Stealth
+wowforever	11572	196608	Battle Stance, Defensive Stance
+wowforever	11573	196608	Battle Stance, Defensive Stance
+wowforever	11574	196608	Battle Stance, Defensive Stance
+wowforever	11578	65536	Battle Stance
+wowforever	11580	196608	Battle Stance, Defensive Stance
+wowforever	11581	196608	Battle Stance, Defensive Stance
+wowforever	11584	65536	Battle Stance
+wowforever	11585	65536	Battle Stance
+wowforever	11600	131072	Defensive Stance
+wowforever	11601	131072	Defensive Stance
+wowforever	18499	262144	Berserker Stance
+wowforever	20230	65536	Battle Stance
+wowforever	20252	262144	Berserker Stance
+wowforever	20559	65536	Battle Stance
+wowforever	20560	65536	Battle Stance
+wowforever	20616	262144	Berserker Stance
+wowforever	20617	262144	Berserker Stance
+wowforever	20658	327680	Battle Stance, Berserker Stance
+wowforever	20660	327680	Battle Stance, Berserker Stance
+wowforever	20661	327680	Battle Stance, Berserker Stance
+wowforever	20662	327680	Battle Stance, Berserker Stance
+wowforever	22568	1	Cat Form
+wowforever	22827	1	Cat Form
+wowforever	22828	1	Cat Form
+wowforever	22829	1	Cat Form
+wowforever	22842	144	Bear Form, Dire Bear Form
+wowforever	25288	131072	Defensive Stance
+wowforever	31018	1	Cat Form
+wowforever	1235826	144	Bear Form, Dire Bear Form
+wowforever	1235827	144	Bear Form, Dire Bear Form
+wrath	72	196608	Battle Stance, Defensive Stance
+wrath	99	144	Bear Form, Dire Bear Form
+wrath	676	131072	Defensive Stance
+wrath	694	196608	Battle Stance, Defensive Stance
+wrath	703	536870912	Stealth
+wrath	769	144	Bear Form, Dire Bear Form
+wrath	772	196608	Battle Stance, Defensive Stance
+wrath	779	144	Bear Form, Dire Bear Form
+wrath	780	144	Bear Form, Dire Bear Form
+wrath	871	131072	Defensive Stance
+wrath	921	536870912	Stealth
+wrath	1079	1	Cat Form
+wrath	1082	1	Cat Form
+wrath	1680	262144	Berserker Stance
+wrath	1715	327680	Battle Stance, Berserker Stance
+wrath	1719	262144	Berserker Stance
+wrath	1735	144	Bear Form, Dire Bear Form
+wrath	1822	1	Cat Form
+wrath	1823	1	Cat Form
+wrath	1824	1	Cat Form
+wrath	1833	536870912	Stealth
+wrath	1842	536870912	Stealth
+wrath	2070	536870912	Stealth
+wrath	2565	131072	Defensive Stance
+wrath	3029	1	Cat Form
+wrath	5201	1	Cat Form
+wrath	5209	144	Bear Form, Dire Bear Form
+wrath	5211	144	Bear Form, Dire Bear Form
 wrath	5215	1	Cat Form
+wrath	5217	1	Cat Form
+wrath	5221	1	Cat Form
+wrath	5225	1	Cat Form
+wrath	5308	327680	Battle Stance, Berserker Stance
+wrath	6343	196608	Battle Stance, Defensive Stance
+wrath	6546	196608	Battle Stance, Defensive Stance
+wrath	6547	196608	Battle Stance, Defensive Stance
+wrath	6548	196608	Battle Stance, Defensive Stance
+wrath	6552	262144	Berserker Stance
+wrath	6572	131072	Defensive Stance
+wrath	6574	131072	Defensive Stance
+wrath	6770	536870912	Stealth
 wrath	6783	1	Cat Form
+wrath	6785	1	Cat Form
+wrath	6787	1	Cat Form
+wrath	6793	1	Cat Form
+wrath	6795	144	Bear Form, Dire Bear Form
+wrath	6798	144	Bear Form, Dire Bear Form
+wrath	6800	1	Cat Form
+wrath	6807	144	Bear Form, Dire Bear Form
+wrath	6808	144	Bear Form, Dire Bear Form
+wrath	6809	144	Bear Form, Dire Bear Form
+wrath	7379	131072	Defensive Stance
+wrath	7384	65536	Battle Stance
+wrath	8198	196608	Battle Stance, Defensive Stance
+wrath	8204	196608	Battle Stance, Defensive Stance
+wrath	8205	196608	Battle Stance, Defensive Stance
+wrath	8631	536870912	Stealth
+wrath	8632	536870912	Stealth
+wrath	8633	536870912	Stealth
+wrath	8676	536870912	Stealth
+wrath	8724	536870912	Stealth
+wrath	8725	536870912	Stealth
+wrath	8972	144	Bear Form, Dire Bear Form
+wrath	8983	144	Bear Form, Dire Bear Form
+wrath	8992	1	Cat Form
+wrath	8998	1	Cat Form
+wrath	9000	1	Cat Form
+wrath	9005	1	Cat Form
+wrath	9490	144	Bear Form, Dire Bear Form
+wrath	9492	1	Cat Form
+wrath	9493	1	Cat Form
+wrath	9745	144	Bear Form, Dire Bear Form
+wrath	9747	144	Bear Form, Dire Bear Form
+wrath	9752	1	Cat Form
+wrath	9754	144	Bear Form, Dire Bear Form
+wrath	9823	1	Cat Form
+wrath	9827	1	Cat Form
+wrath	9829	1	Cat Form
+wrath	9830	1	Cat Form
+wrath	9845	1	Cat Form
+wrath	9846	1	Cat Form
+wrath	9849	1	Cat Form
+wrath	9850	1	Cat Form
+wrath	9866	1	Cat Form
+wrath	9867	1	Cat Form
+wrath	9880	144	Bear Form, Dire Bear Form
+wrath	9881	144	Bear Form, Dire Bear Form
+wrath	9892	1	Cat Form
+wrath	9894	1	Cat Form
+wrath	9896	1	Cat Form
+wrath	9898	144	Bear Form, Dire Bear Form
+wrath	9904	1	Cat Form
+wrath	9908	144	Bear Form, Dire Bear Form
 wrath	9913	1	Cat Form
+wrath	11267	536870912	Stealth
+wrath	11268	536870912	Stealth
+wrath	11269	536870912	Stealth
+wrath	11289	536870912	Stealth
+wrath	11290	536870912	Stealth
+wrath	11297	536870912	Stealth
+wrath	11572	196608	Battle Stance, Defensive Stance
+wrath	11573	196608	Battle Stance, Defensive Stance
+wrath	11574	196608	Battle Stance, Defensive Stance
+wrath	11580	196608	Battle Stance, Defensive Stance
+wrath	11581	196608	Battle Stance, Defensive Stance
+wrath	11600	131072	Defensive Stance
+wrath	11601	131072	Defensive Stance
+wrath	16857	145	Cat Form, Bear Form, Dire Bear Form
+wrath	20230	65536	Battle Stance
+wrath	20252	262144	Berserker Stance
+wrath	20658	327680	Battle Stance, Berserker Stance
+wrath	20660	327680	Battle Stance, Berserker Stance
+wrath	20661	327680	Battle Stance, Berserker Stance
+wrath	20662	327680	Battle Stance, Berserker Stance
+wrath	22568	1	Cat Form
+wrath	22570	1	Cat Form
+wrath	22827	1	Cat Form
+wrath	22828	1	Cat Form
+wrath	22829	1	Cat Form
+wrath	22842	144	Bear Form, Dire Bear Form
+wrath	23920	196608	Battle Stance, Defensive Stance
+wrath	24248	1	Cat Form
+wrath	25208	196608	Battle Stance, Defensive Stance
+wrath	25234	327680	Battle Stance, Berserker Stance
+wrath	25236	327680	Battle Stance, Berserker Stance
+wrath	25264	196608	Battle Stance, Defensive Stance
+wrath	25269	131072	Defensive Stance
+wrath	25288	131072	Defensive Stance
+wrath	26839	536870912	Stealth
+wrath	26884	536870912	Stealth
+wrath	26996	144	Bear Form, Dire Bear Form
+wrath	26997	144	Bear Form, Dire Bear Form
+wrath	26998	144	Bear Form, Dire Bear Form
+wrath	27000	1	Cat Form
+wrath	27001	1	Cat Form
+wrath	27002	1	Cat Form
+wrath	27003	1	Cat Form
+wrath	27004	1	Cat Form
+wrath	27005	1	Cat Form
+wrath	27006	1	Cat Form
+wrath	27008	1	Cat Form
+wrath	27441	536870912	Stealth
+wrath	30357	131072	Defensive Stance
+wrath	31018	1	Cat Form
+wrath	31709	1	Cat Form
+wrath	33745	144	Bear Form, Dire Bear Form
+wrath	34428	327680	Battle Stance, Berserker Stance
+wrath	46845	196608	Battle Stance, Defensive Stance
+wrath	47465	196608	Battle Stance, Defensive Stance
+wrath	47470	327680	Battle Stance, Berserker Stance
+wrath	47471	327680	Battle Stance, Berserker Stance
+wrath	47501	196608	Battle Stance, Defensive Stance
+wrath	47502	196608	Battle Stance, Defensive Stance
+wrath	48479	144	Bear Form, Dire Bear Form
+wrath	48480	144	Bear Form, Dire Bear Form
+wrath	48559	144	Bear Form, Dire Bear Form
+wrath	48560	144	Bear Form, Dire Bear Form
+wrath	48561	144	Bear Form, Dire Bear Form
+wrath	48562	144	Bear Form, Dire Bear Form
+wrath	48567	144	Bear Form, Dire Bear Form
+wrath	48568	144	Bear Form, Dire Bear Form
+wrath	48569	1	Cat Form
+wrath	48570	1	Cat Form
+wrath	48571	1	Cat Form
+wrath	48572	1	Cat Form
+wrath	48573	1	Cat Form
+wrath	48575	1	Cat Form
+wrath	48576	1	Cat Form
+wrath	48577	1	Cat Form
+wrath	48578	1	Cat Form
+wrath	48579	1	Cat Form
+wrath	48675	536870912	Stealth
+wrath	48676	536870912	Stealth
+wrath	48689	536870912	Stealth
+wrath	48690	536870912	Stealth
+wrath	48691	536870912	Stealth
+wrath	49799	1	Cat Form
+wrath	49800	1	Cat Form
+wrath	49802	1	Cat Form
+wrath	49803	1	Cat Form
+wrath	51724	536870912	Stealth
+wrath	57823	131072	Defensive Stance
+wrath	62078	1	Cat Form
+wrath	64380	65536	Battle Stance
