@@ -275,6 +275,8 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
         .expect("register Glue-only C_Login.GetSelectedSuperDistrictID and SelectSuperDistrict");
     retail_lifecycle::update_list_query_registration(state, screen.is_glue())
         .expect("register Glue-only IsCharacterListUpdatePending");
+    retail_lifecycle::update_retrieving_registration(state, screen.is_glue())
+        .expect("register Glue-only IsRetrievingCharacters");
 
     if screen == ScreenKind::Login {
         borrow_state_mut(state)

@@ -64,6 +64,17 @@ pub(super) fn update_list_query_registration(state: &mut LuaState, is_glue: bool
     Ok(())
 }
 
+/// Glue global of PTR and Forever (`CharacterSelectUtil.lua:253`). INFERRED: it reads the state
+/// of `IsCharacterListUpdatePending`.
+pub(super) fn update_retrieving_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
+    const NAME: &str = "IsRetrievingCharacters";
+    if is_glue {
+        LuaApiMut::register_function(state, NAME, is_character_list_update_pending)
+    } else {
+        LuaApiMut::set_global_val(state, NAME, Val::Nil)
+    }
+}
+
 fn get_character_list_update(state: &mut LuaState) -> LuaResult<u32> {
     let login_retrieves_list = {
         let mut sim = borrow_state_mut(state)?;
