@@ -1287,7 +1287,7 @@ fn zero_size_single_point_frame_and_child_rects_are_invalid() {
 fn a_new_scroll_child_stays_invalid_with_its_anchor_target() {
     env()
         .exec(
-            r#"
+            &r#"
         local target = CreateFrame("Frame", nil, UIParent)
         target:SetSize(50, 50)
         target:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
@@ -1316,9 +1316,10 @@ fn a_new_scroll_child_stays_invalid_with_its_anchor_target() {
         expect_invalid("second change")
         resolve()
         target:SetWidth(90)
-        scroll:SetScrollChild(nil)
-        expect_invalid("no scroll child")
-    "#,
+        assert(pcall(scroll.SetScrollChild, scroll, nil) == TAKES_NIL, "only Wrath takes nil")
+        expect_invalid("nil as scroll child")
+    "#
+            .replace("TAKES_NIL", &cfg!(feature = "client-wrath").to_string()),
         )
         .unwrap();
 }

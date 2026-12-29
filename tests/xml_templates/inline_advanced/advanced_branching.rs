@@ -334,7 +334,7 @@ fn test_create_frame_from_xml_inherited_append_number_method_runs() {
     let env = WowLuaEnv::new().unwrap();
     register_first_template(
         r#"<Ui>
-        <EditBox name="XmlInlineBaseAppendTemplate" virtual="true">
+        <EditBox name="XmlInlineBaseAppendTemplate" mixin="XmlInlineAppendMixin" virtual="true">
             <Scripts><OnEnable method="BaseOnEnable"/></Scripts>
         </EditBox>
     </Ui>"#,
@@ -355,10 +355,11 @@ fn test_create_frame_from_xml_inherited_append_number_method_runs() {
 
     env.exec(
         r#"
-        XmlInlineAppendEditBox = CreateFrame("EditBox", "XmlInlineAppendEditBox", UIParent, "XmlInlineDerivedAppendTemplate")
-        function XmlInlineAppendEditBox:BaseOnEnable()
+        XmlInlineAppendMixin = {}
+        function XmlInlineAppendMixin:BaseOnEnable()
             self.baseOnEnableCalls = (self.baseOnEnableCalls or 0) + 1
         end
+        XmlInlineAppendEditBox = CreateFrame("EditBox", "XmlInlineAppendEditBox", UIParent, "XmlInlineDerivedAppendTemplate")
         XmlInlineAppendEditBox:GetScript("OnEnable")(XmlInlineAppendEditBox)
     "#,
     )

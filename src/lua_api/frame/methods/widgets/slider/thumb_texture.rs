@@ -68,10 +68,7 @@ pub(super) fn assign_texture_payload(
         return Ok(());
     }
     // As Texture:SetTexture: Wrath GetTexture reads the path, later clients the file ID.
-    let (path, file_data_id) = match name {
-        Some(name) => (Some(name), None),
-        None => resolve_texture_value(state, texture_value).unwrap_or_default(),
-    };
+    let (path, file_data_id) = resolve_texture_value(state, texture_value).unwrap_or_default();
     store_texture_file(&mut *borrow_state_mut(state)?, child_id, path, file_data_id);
     Ok(())
 }
@@ -103,6 +100,8 @@ fn replace_thumb(sim: &mut SimState, id: u64, new_thumb: u64) {
         sim.widgets.set_visible(old_thumb, false);
         if let Some(texture) = sim.widgets.get_mut(old_thumb) {
             texture.is_slot_texture = false;
+            // With the key it would take the slot back when the loader repairs the child keys.
+            texture.parent_key.take_if(|key| key == THUMB);
         }
     }
     put_thumb_on_slider(sim, id, new_thumb);

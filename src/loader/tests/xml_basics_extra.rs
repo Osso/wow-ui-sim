@@ -1044,7 +1044,13 @@ fn test_intrinsic_onupdate_uses_separate_binding_from_runtime_script() {
     let t = load_test_xml(
         "test-intrinsic-onupdate-bindings",
         r#"<Ui>
-            <Frame name="IntrinsicOnUpdateBindingFrame" parent="UIParent">
+            <Script>
+                IntrinsicOnUpdateBindingMixin = {}
+                function IntrinsicOnUpdateBindingMixin:OnIntrinsicUpdate()
+                    table.insert(INTRINSIC_ONUPDATE_BINDING_ORDER, "intrinsic")
+                end
+            </Script>
+            <Frame name="IntrinsicOnUpdateBindingFrame" parent="UIParent" mixin="IntrinsicOnUpdateBindingMixin">
                 <Scripts>
                     <OnUpdate method="OnIntrinsicUpdate" intrinsicOrder="postcall"/>
                 </Scripts>
@@ -1052,16 +1058,7 @@ fn test_intrinsic_onupdate_uses_separate_binding_from_runtime_script() {
         </Ui>"#,
     );
 
-    t.env
-        .exec(
-            r#"
-            INTRINSIC_ONUPDATE_BINDING_ORDER = {}
-            function IntrinsicOnUpdateBindingFrame:OnIntrinsicUpdate()
-                table.insert(INTRINSIC_ONUPDATE_BINDING_ORDER, "intrinsic")
-            end
-        "#,
-        )
-        .unwrap();
+    t.env.exec("INTRINSIC_ONUPDATE_BINDING_ORDER = {}").unwrap();
 
     t.assert_lua_true(
         "return IntrinsicOnUpdateBindingFrame:GetScript('OnUpdate') == nil",
