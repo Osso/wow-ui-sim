@@ -14,6 +14,8 @@ fn expected_default_glue_screen() -> Option<String> {
     }
 }
 
+// Wrath stock does not use `IsHardcoreActive`, and the simulator does not give it there.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn game_rules_hardcore_flag_defaults_to_false() {
     let env = env();
