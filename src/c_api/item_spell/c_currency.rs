@@ -13,6 +13,7 @@ use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod categories;
+mod coins;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod history;
 #[cfg(not(feature = "client-mists"))]
@@ -21,6 +22,8 @@ mod list_rows;
 mod transfer;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use history::set_history;
+
+pub(crate) use coins::coin_text;
 
 const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     // Retail and Forever CurrencyInfoDocumentation.lua:79–85,467–473,713–727.
@@ -96,9 +99,9 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     #[cfg(not(feature = "client-mists"))]
     ("GetBackpackCurrencyInfo", list_rows::get_backpack_info),
     ("GetBasicCurrencyInfo", c_currency_get_basic_currency_info),
-    ("GetCoinIcon", c_currency_get_coin_icon),
-    ("GetCoinText", c_currency_get_coin_text),
-    ("GetCoinTextureString", c_currency_get_coin_texture_string),
+    ("GetCoinIcon", coins::get_coin_icon),
+    ("GetCoinText", coins::get_coin_text),
+    ("GetCoinTextureString", coins::get_coin_texture_string),
     ("GetCurrencyInfo", c_currency_get_currency_info),
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetCurrencyDescription", get_currency_description),
@@ -123,10 +126,6 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
 ];
 const CURRENCY_INFO_HASH_FIELDS: usize = 24;
 const CURRENCY_DISPLAY_INFO_HASH_FIELDS: usize = 6;
-const GOLD_COIN_ICON_FILE_ID: i32 = 133784;
-const SILVER_COIN_ICON_FILE_ID: i32 = 133785;
-const COPPER_COIN_ICON_FILE_ID: i32 = 133786;
-
 /// R88h314: search live currency IDs before invoking the cursor setter.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn pickup_currency(state: &mut LuaState) -> LuaResult<u32> {
@@ -872,60 +871,6 @@ pub(crate) fn build_currency_link(
     Ok(link)
 }
 
-fn c_currency_get_coin_texture_string(state: &mut LuaState) -> LuaResult<u32> {
-    let amount = i64::from_stack(state, 1)?;
-    let amount = create_string(state, &format!("{amount}"));
-    state.push(amount);
-    Ok(1)
-}
-
-fn c_currency_get_coin_icon(state: &mut LuaState) -> LuaResult<u32> {
-    let amount = i64::from_stack(state, 1)?;
-    let icon = coin_icon_for_amount(amount);
-    state.push(Val::Num(icon as f64));
-    Ok(1)
-}
-
-fn c_currency_get_coin_text(state: &mut LuaState) -> LuaResult<u32> {
-    let amount = i64::from_stack(state, 1)?;
-    let separator = Option::<String>::from_stack(state, 2)?.unwrap_or_else(|| ", ".to_string());
-    let text = coin_text(amount, &separator);
-    let text = create_string(state, &text);
-    state.push(text);
-    Ok(1)
-}
-
-fn coin_icon_for_amount(amount: i64) -> i32 {
-    let abs_amount = amount.unsigned_abs();
-    if abs_amount >= 10_000 {
-        return GOLD_COIN_ICON_FILE_ID;
-    }
-    if abs_amount >= 100 {
-        return SILVER_COIN_ICON_FILE_ID;
-    }
-    COPPER_COIN_ICON_FILE_ID
-}
-
-pub(crate) fn coin_text(amount: i64, separator: &str) -> String {
-    let sign = if amount < 0 { "-" } else { "" };
-    let abs_amount = amount.unsigned_abs();
-    let gold = abs_amount / 10_000;
-    let silver = (abs_amount / 100) % 100;
-    let copper = abs_amount % 100;
-
-    let mut parts = Vec::new();
-    if gold > 0 {
-        parts.push(format!("{sign}{gold} Gold"));
-    }
-    if silver > 0 {
-        parts.push(format!("{silver} Silver"));
-    }
-    if copper > 0 || parts.is_empty() {
-        parts.push(format!("{copper} Copper"));
-    }
-    parts.join(separator)
-}
-
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_currency_backpack(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
@@ -1628,35 +1573,6 @@ mod tests {
 
         assert_eq!(count, 1, "the publisher emits nil for a null link");
         assert!(value_is_nil);
-    }
-
-    #[test]
-    fn coin_text_formats_gold_silver_and_copper_parts() {
-        assert_eq!(coin_text(0, ", "), "0 Copper");
-        assert_eq!(coin_text(99, ", "), "99 Copper");
-        assert_eq!(coin_text(12_345, " / "), "1 Gold / 23 Silver / 45 Copper");
-        assert_eq!(coin_text(-10_000, ", "), "-1 Gold");
-    }
-
-    #[test]
-    fn coin_icon_uses_highest_nonzero_denomination() {
-        assert_eq!(coin_icon_for_amount(99), COPPER_COIN_ICON_FILE_ID);
-        assert_eq!(coin_icon_for_amount(100), SILVER_COIN_ICON_FILE_ID);
-        assert_eq!(coin_icon_for_amount(10_000), GOLD_COIN_ICON_FILE_ID);
-        assert_eq!(coin_icon_for_amount(-10_000), GOLD_COIN_ICON_FILE_ID);
-    }
-
-    #[test]
-    fn coin_icon_and_text_are_registered_on_c_currency_info() {
-        let env = WowLuaEnv::new().expect("env should initialize");
-        let (coin_icon, coin_text): (i32, String) = env
-            .eval(
-                "return C_CurrencyInfo.GetCoinIcon(12345), C_CurrencyInfo.GetCoinText(12345, ' / ')",
-            )
-            .expect("coin helpers should evaluate");
-
-        assert_eq!(coin_icon, GOLD_COIN_ICON_FILE_ID);
-        assert_eq!(coin_text, "1 Gold / 23 Silver / 45 Copper");
     }
 
     #[test]
