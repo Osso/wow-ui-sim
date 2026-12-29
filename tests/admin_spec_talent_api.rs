@@ -336,11 +336,35 @@ fn test_can_purchase_rank_tracks_live_node_gating() {
     assert!(!can_after, "maxed node should stop reporting purchasable");
 }
 
+/// Buys one rank for a currency of tree 790 as a player does: a choice node gets its first entry.
+#[cfg(not(feature = "client-wowforever"))]
+const BUY_HELPERS: &str = r#"
+    local config = C_ClassTalents.GetActiveConfigID()
+    local function spentOf(id)
+        for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(config, 790, false)) do
+            if currency.traitCurrencyID == id then return currency.spent end
+        end
+    end
+    local function buy(currency)
+        for _, node in ipairs(C_Traits.GetTreeNodes(790)) do
+            local cost, info = C_Traits.GetNodeCost(config, node)[1], C_Traits.GetNodeInfo(config, node)
+            if cost and cost.ID == currency and info.canPurchaseRank then
+                if info.type == Enum.TraitNodeType.Selection then
+                    return C_Traits.SetSelection(config, node, info.entryIDs[1])
+                end
+                return C_Traits.PurchaseRank(config, node)
+            end
+        end
+    end
+    local function buyUntil(currency, points)
+        while spentOf(currency) < points do assert(buy(currency), "points: " .. spentOf(currency)) end
+    end
+"#;
+
 // Clean room answer 464: the rank limits of choice and tiered nodes. No class tree of Forever
 // has such a node.
 #[cfg(not(feature = "client-wowforever"))]
 const RANK_HELPERS: &str = r#"
-    local config = C_ClassTalents.GetActiveConfigID()
     local function info(node) return C_Traits.GetNodeInfo(config, node) end
     local function spent()
         local sum = 0
@@ -363,7 +387,9 @@ fn assert_rank_script(script: &str) {
         assert(want == got, label .. ": want " .. tostring(want) .. ", got " .. tostring(got))
     end"#;
     env()
-        .exec(&format!("{equals}\n{RANK_HELPERS}\n{script}"))
+        .exec(&format!(
+            "{equals}\n{BUY_HELPERS}\n{RANK_HELPERS}\n{script}"
+        ))
         .unwrap();
 }
 
@@ -435,7 +461,7 @@ fn a_refund_never_leaves_a_talent_without_its_prerequisite() {
         assertEquals(before + 2, spent(), "refused")
 
         assertEquals(true, C_Traits.RefundRank(config, start), "with the dependent")
-        expect("prerequisite", start, 0, 1, nil)
+        assertEquals(0, info(start).ranksPurchased, "prerequisite")
         expect("dependent", node, 0, 1, nil)
         assertEquals(before, spent(), "both are refunded")
         "#,
@@ -447,6 +473,7 @@ fn a_refund_never_leaves_a_talent_without_its_prerequisite() {
 fn a_refund_takes_one_rank() {
     assert_rank_script(
         r#"
+        buyUntil(2801, 8) -- the first talents with two ranks are in the second tier
         for _, node in ipairs(C_Traits.GetTreeNodes(790)) do
             local now = info(node)
             if now.canPurchaseRank and now.maxRanks > 1 and now.ranksPurchased == 0 then
@@ -496,7 +523,9 @@ fn a_change_of_the_choice_keeps_the_number_of_ranks() {
 fn a_tiered_node_has_the_ranks_of_all_its_entries() {
     assert_rank_script(
         r#"
-        local node, entries = 110417, {137019, 137018, 137018, 137017}
+        A_Admin.SetPlayerLevel(90)
+        buyUntil(2800, 20)
+        local node, entries = 110418, {137022, 137021, 137021, 137020}
         assertEquals(4, info(node).totalMaxRanks, "sum of the entries")
         local before = spent()
         for rank, entry in ipairs(entries) do
@@ -511,22 +540,32 @@ fn a_tiered_node_has_the_ranks_of_all_its_entries() {
 }
 
 /// Clean room answer 466: the highest met `RanksAllowed` value of 1, 3 and 4 limits the node.
+/// Condition 49372 makes it available from level 81.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn the_level_limits_the_ranks_of_a_tiered_node() {
     let env = env();
-    for (level, ranks) in [(80, 4), (81, 1), (83, 1), (84, 3), (89, 3), (90, 4)] {
+    env.exec(&format!("{BUY_HELPERS}{}", "buyUntil(2800, 20)"))
+        .unwrap();
+    for (level, max, ranks) in [
+        (80, 4, 0),
+        (81, 1, 1),
+        (83, 1, 1),
+        (84, 3, 3),
+        (89, 3, 3),
+        (90, 4, 4),
+    ] {
         env.state().borrow_mut().player.level = level;
         env.exec(&format!(
             r#"
-            local config, node = C_ClassTalents.GetActiveConfigID(), 110417
+            local config, node = C_ClassTalents.GetActiveConfigID(), 110418
             local info = C_Traits.GetNodeInfo(config, node)
-            assert(info.maxRanks == {ranks}, "level {level}: maxRanks " .. info.maxRanks)
+            assert(info.maxRanks == {max}, "level {level}: maxRanks " .. info.maxRanks)
             assert(info.totalMaxRanks == 4, "level {level}: totalMaxRanks " .. info.totalMaxRanks)
             assert(C_Traits.TryPurchaseAllRanks(config, node))
             local bought = C_Traits.GetNodeInfo(config, node).ranksPurchased
             assert(bought == {ranks}, "level {level}: bought " .. bought)
-            local limit = C_Traits.GetConditionInfo(config, 49366)
+            local limit = C_Traits.GetConditionInfo(config, 49370)
             assert(limit.isMet == ({level} >= 84), "level {level}: condition for level 84")
             C_Traits.RefundAllRanks(config, node)
             "#
@@ -575,34 +614,23 @@ fn a_specialization_grants_ranks_without_a_purchase() {
 #[test]
 fn a_tier_opens_with_the_points_spent_in_its_group() {
     let env = env();
-    env.exec(
+    env.exec(&format!(
+        "{BUY_HELPERS}{}",
         r#"
-        local config = C_ClassTalents.GetActiveConfigID()
-        local function spent()
-            for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(config, 790, false)) do
-                if currency.traitCurrencyID == 2800 then return currency.spent end
-            end
-        end
         local function check(node, amount)
             local info = C_Traits.GetNodeInfo(config, node)
             assert(info.isVisible, node .. " is not visible")
-            assert(info.isAvailable == (spent() >= amount), node .. " at " .. spent())
+            assert(info.isAvailable == (spentOf(2800) >= amount), node .. " at " .. spentOf(2800))
             assert(info.isAvailable or not info.canPurchaseRank, "purchase of " .. node)
         end
-        local function buy()
-            for _, node in ipairs(C_Traits.GetTreeNodes(790)) do
-                local cost = C_Traits.GetNodeCost(config, node)[1]
-                if cost and cost.ID == 2800 and C_Traits.PurchaseRank(config, node) then return true end
-            end
-        end
-        assert(spent() < 8, "points at the start: " .. spent())
+        assert(spentOf(2800) < 8, "points at the start: " .. spentOf(2800))
         repeat
             check(81470, 8)
             check(81471, 20)
-        until spent() >= 21 or not buy()
-        assert(spent() >= 21, "points at the end: " .. spent())
-        "#,
-    )
+        until spentOf(2800) >= 21 or not buy(2800)
+        assert(spentOf(2800) >= 21, "points at the end: " .. spentOf(2800))
+        "#
+    ))
     .unwrap();
 }
 
@@ -612,7 +640,8 @@ fn a_tier_opens_with_the_points_spent_in_its_group() {
 #[test]
 fn a_tree_lists_its_gates_and_the_points_that_are_missing() {
     let env = env();
-    env.exec(
+    env.exec(&format!(
+        "{BUY_HELPERS}{}",
         r#"
         local function gates(config)
             local list = {}
@@ -630,20 +659,13 @@ fn a_tree_lists_its_gates_and_the_points_that_are_missing() {
             assert(got == want, spec .. ": " .. got)
         end
 
-        local config = C_ClassTalents.GetActiveConfigID()
         local before = gates(config)
         local function missing(condition)
             return C_Traits.GetConditionInfo(config, condition).spentAmountRequired
         end
-        local function buy()
-            for _, node in ipairs(C_Traits.GetTreeNodes(790)) do
-                local cost = C_Traits.GetNodeCost(config, node)[1]
-                if cost and cost.ID == 2800 and C_Traits.PurchaseRank(config, node) then return true end
-            end
-        end
         local start = missing(48134)
         for bought = 1, 10 do
-            assert(buy(), "purchase " .. bought)
+            assert(buy(2800), "purchase " .. bought)
             assert(missing(48134) == start - bought, "tier of 20 after " .. bought)
             local small = math.max(start - 12 - bought, 0)
             assert(missing(20152) == small, "tier of 8 after " .. bought)
@@ -652,8 +674,8 @@ fn a_tree_lists_its_gates_and_the_points_that_are_missing() {
         assert(gates(config) == before, "a met gate stays")
         assert(C_Traits.GetConditionInfo(config, 49376).spentAmountRequired == nil)
         assert(C_Traits.GetConditionInfo(config, 20152).ranksGranted == nil)
-        "#,
-    )
+        "#
+    ))
     .unwrap();
 }
 
@@ -738,10 +760,12 @@ fn the_starter_build_gives_only_steps_that_can_be_bought() {
     env.exec(
         r#"
         local config = C_ClassTalents.GetActiveConfigID()
-        local choices = 0
+        local choices, inTree = 0, {}
+        for _, node in ipairs(C_Traits.GetTreeNodes(790)) do inTree[node] = true end
         for step = 1, 30 do
             local node, entry = C_ClassTalents.GetNextStarterBuildPurchase()
             assert(node and C_Traits.CanPurchaseRank(config, node, entry), "step " .. step)
+            assert(inTree[node], node .. " is in another tree")
             if C_Traits.GetNodeInfo(config, node).type == Enum.TraitNodeType.Selection then
                 choices = choices + 1
                 assert(C_Traits.SetSelection(config, node, entry), "choice " .. node)

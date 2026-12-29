@@ -574,8 +574,14 @@ fn original_class_talent_inspect_copy_uses_supplied_string() {
             TraitCopyFixture.GetInspectUnit = function(self) return self.unit end
         "#).unwrap();
         for (unit, expected) in [("target", "TalentsTarget42"), ("party1", "TalentsParty29")] {
-            env.exec(&format!("TraitCopyFixture.unit = {unit:?}; TraitCopyFixture:CopyInspectLoadout()")).unwrap();
-            assert_eq!(env.state().borrow().clipboard.last_text.as_deref(), Some(expected));
+            env.exec(&format!(
+                "TraitCopyFixture.unit = {unit:?}; TraitCopyFixture:CopyInspectLoadout()"
+            ))
+            .unwrap();
+            assert_eq!(
+                env.state().borrow().clipboard.last_text.as_deref(),
+                Some(expected)
+            );
         }
     });
 }
@@ -588,7 +594,7 @@ const TRAIT_PATH_FIXTURE: &str = r#"
     local nodes = {}
     for _, node in ipairs(C_Traits.GetTreeNodes(tree)) do
         local info = C_Traits.GetNodeInfo(cfg,node)
-        if #info.entryIDs == 1 and info.ranksPurchased == 0 and info.maxRanks > 0 then
+        if #info.entryIDs == 1 and info.ranksPurchased == 0 and info.canPurchaseRank then
             table.insert(nodes,node)
         end
         if #nodes == 2 then break end
@@ -613,7 +619,9 @@ const TRAIT_PATH_FIXTURE: &str = r#"
 fn original_remix_trait_paths_and_refund_history_change_ranks() {
     crate::common::with_timeout(120, || {
         let env = trait_consumer_env();
-        env.exec(&format!("{TRAIT_PATH_FIXTURE}{}", r#"
+        env.exec(&format!(
+            "{TRAIT_PATH_FIXTURE}{}",
+            r#"
             assert(frame:TryPurchaseToNode(a) and rank(a) == 1 and rank(b) == 0)
             assert(frame:TryPurchaseToNode(b) and rank(a) == 1 and rank(b) == 1)
             assert(frame:TryRefundToNode(b,entry) and rank(a) == 0 and rank(b) == 0)
@@ -623,7 +631,9 @@ fn original_remix_trait_paths_and_refund_history_change_ranks() {
             assert(frame:CascadeRepurchaseRanks(a) and rank(a) == 1 and rank(b) == 1)
             assert(frame:RefundAllRanks(a) and rank(a) == 0 and rank(b) == 1)
             assert(frame:RefundAllRanks(b) and rank(a) == 0 and rank(b) == 0)
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
     });
 }
 
@@ -632,7 +642,9 @@ fn original_remix_trait_paths_and_refund_history_change_ranks() {
 fn original_remix_reset_callback_refunds_supplied_tree() {
     crate::common::with_timeout(120, || {
         let env = trait_consumer_env();
-        env.exec(&format!("{TRAIT_PATH_FIXTURE}{}", r#"
+        env.exec(&format!(
+            "{TRAIT_PATH_FIXTURE}{}",
+            r#"
             local real = RemixArtifactFrame
             real.configurationInfo = {ID=cfg}
             real.talentTreeID = tree
@@ -642,6 +654,8 @@ fn original_remix_reset_callback_refunds_supplied_tree() {
                 real.CommitConfigControls.resetPopupData.callback()
                 assert(rank(node) == 0)
             end
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
     });
 }

@@ -11,7 +11,7 @@ fn talent_nodes() -> (u32, u32) {
     if cfg!(feature = "client-wowforever") {
         (105332, 105639)
     } else {
-        (81502, 81555)
+        (81502, 81598)
     }
 }
 

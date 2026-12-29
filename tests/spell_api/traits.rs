@@ -238,7 +238,8 @@ fn a_condition_shows_its_flags() {
                 [49368] = "false false false",
             }) do
                 local info = C_Traits.GetConditionInfo(C_ClassTalents.GetActiveConfigID(), id)
-                local got = string.join(" ", tostringall(info.isGate, info.isAlwaysMet, info.isSufficient))
+                local got = tostring(info.isGate) .. " " .. tostring(info.isAlwaysMet)
+                    .. " " .. tostring(info.isSufficient)
                 assert(got == want, id .. ": " .. got)
             end
             "#,

@@ -270,7 +270,8 @@ fn test_active_hero_subtree_exposes_multiple_visible_nodes_and_edges() {
     let result: String = env
         .eval(
             r#"
-            -- Protection starts with Lightsmith.
+            -- Protection starts with Lightsmith; level 71 grants its first talent.
+            A_Admin.SetPlayerLevel(90)
             assert(C_ClassTalents.GetActiveHeroTalentSpec() == 49, "expected active subtree 49")
 
             local treeID = C_ClassTalents.GetTraitTreeForSpec(66)

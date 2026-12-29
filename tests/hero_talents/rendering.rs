@@ -60,18 +60,16 @@ fn test_class_talent_edges_render_below_visible_talent_buttons() {
             for edge in frame.edgePool:EnumerateActive() do
                 local edgeLevel = edge:GetFrameLevel()
                 local startLevel = edge:GetStartButton():GetFrameLevel()
-                local endLevel = edge:GetEndButton():GetFrameLevel()
                 local startIconLevel = iconLevel(edge:GetStartButton())
-                local endIconLevel = iconLevel(edge:GetEndButton())
                 checked = checked + 1
-                if edgeLevel >= math.min(startLevel, endLevel) then
+                -- Stock: the edge is one level below its start button; each lower row is 10 levels lower.
+                if edgeLevel ~= startLevel - 1 then
                     table.insert(
                         violations,
                         string.format(
-                            "edge=%d expected<min(%d,%d)",
+                            "edge=%d start=%d",
                             edgeLevel,
-                            startLevel,
-                            endLevel
+                            startLevel
                         )
                     )
                 end
@@ -83,17 +81,6 @@ fn test_class_talent_edges_render_below_visible_talent_buttons() {
                             edgeLevel,
                             startIconLevel,
                             startLevel
-                        )
-                    )
-                end
-                if endIconLevel and edgeLevel >= endIconLevel then
-                    table.insert(
-                        iconViolations,
-                        string.format(
-                            "edge=%d expected<endIcon(%d) end=%d",
-                            edgeLevel,
-                            endIconLevel,
-                            endLevel
                         )
                     )
                 end
@@ -140,7 +127,7 @@ fn test_class_talent_edges_render_below_visible_talent_buttons() {
     assert!(hero_visible > 0, "expected visible hero talent buttons");
     assert_eq!(
         violations, 0,
-        "class talent edges should render below their endpoint buttons; violations={details}"
+        "class talent edges should render one level below their start button; violations={details}"
     );
     assert_eq!(
         icon_violations, 0,
