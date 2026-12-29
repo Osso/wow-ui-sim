@@ -11,11 +11,6 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 const ALLIED_RACE_FILE_STRINGS: &[&str] = &[
     "LIGHTFORGEDDRAENEI",
     "DARKIRONDWARF",
@@ -29,11 +24,6 @@ const ALLIED_RACE_FILE_STRINGS: &[&str] = &[
     "EARTHENDWARF",
 ];
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 #[test]
 fn racial_traits_string_global_resolves_to_canonical_value() {
     let env = WowLuaEnv::new().expect("env");
@@ -54,11 +44,6 @@ fn allied_race_unlock_text_string_global_resolves_to_canonical_value() {
     );
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 #[test]
 fn race_info_globals_resolve_for_every_allied_race() {
     let env = WowLuaEnv::new().expect("env");

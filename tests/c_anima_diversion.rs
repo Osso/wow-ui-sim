@@ -1,4 +1,3 @@
-#![cfg(modern_retail_api)]
 //! Integration tests for the `C_AnimaDiversion` namespace.
 //!
 //! Drives `Blizzard_AnimaDiversionUI/Blizzard_AnimaDiversionUI.lua`
