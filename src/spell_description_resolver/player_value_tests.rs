@@ -13,6 +13,61 @@ fn player(level: i32) -> SimState {
     sim
 }
 
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn enchant_tokens_read_the_enchant_and_its_argument_spell() {
+    for level in [10, 80] {
+        let sim = player(level);
+        let reader = Reader::new(&sim);
+        for (id, text, want) in [
+            (389301, "$ec1 or $ecs1 or $EC", "8 or 8 or 8"),
+            (389417, "$ec1 and $ec2s1%", "4 and 3%"),
+            (389417, "${$ec2s1*2}", "6"),
+            (389417, "$389301ec1, $ecx", "8, 60"),
+            (391812, "$ecd or ${$ecd} sec", "20 min or 1200 sec"),
+        ] {
+            assert_eq!(resolve_text(&reader, id, text), want, "{id}: {text}");
+        }
+        let illusion = resolve_spell_description(&sim, 391812);
+        assert!(illusion.ends_with("for 20 min."), "{illusion}");
+    }
+}
+
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn spell_level_limits_use_the_expansion_of_the_player() {
+    let mut sim = player(10);
+    for (expansion, levels) in [(11, "80-90"), (10, "70-80")] {
+        sim.player_expansion_level = expansion;
+        let reader = Reader::new(&sim);
+        let shown = resolve_text(&reader, 0, "$123ctrmin2066-$ctrmax2066");
+        assert_eq!(shown, levels);
+        assert!(expression_variable(&reader, 0, "ctrmax2066").is_none());
+        let scroll = resolve_spell_description(&sim, 48129);
+        assert!(scroll.ends_with("beyond level 49."), "{scroll}");
+    }
+}
+
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn primary_stat_names_follow_the_specialization_then_the_class() {
+    let mut sim = player(80);
+    for (class, spec, name) in [
+        (2, 1, "Intellect"),
+        (2, 2, "Strength"),
+        (2, 0, "Strength"),
+        (11, 2, "Agility"),
+    ] {
+        sim.player.class_index = class;
+        sim.player.active_spec_index = spec;
+        let text = resolve_spell_description(&sim, 385416);
+        assert!(text.contains(&format!("increased {name} for")), "{text}");
+        let reader = Reader::new(&sim);
+        assert_eq!(resolve_text(&reader, 0, "$123pri2"), format!("{name}2"));
+        assert!(expression_variable(&reader, 0, "pri").is_none());
+    }
+}
+
 #[test]
 fn both_names_of_an_attribute_have_the_same_value_without_buffs() {
     let sim = player(10);

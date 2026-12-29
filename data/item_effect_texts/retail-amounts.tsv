@@ -10155,6 +10155,9 @@
 389020.0	counts	u=1
 389020.1	level	low=20 high=20
 389220.1	level	low=15 high=15
+389301.0	counts	ec=8,0,0,63,0,0,0,60,0
+389303.0	counts	ec=8,0,0,62,0,0,0,60,0
+389304.0	counts	ec=8,0,0,61,0,0,0,60,0
 389306.1	level	low=5 high=5
 389306.2	level	low=10 high=10
 389308.1	level	low=1 high=1
@@ -10165,9 +10168,18 @@
 389359.3	level	low=10 high=10
 389367.1	level	low=8 high=8
 389367.2	level	low=25 high=25
+389410.0	counts	ec=6,0,0,71,0,0,0,60,0
+389417.0	counts	ec=4,0,0,5,390116,0,0,60,0
 389448.2	level	low=8 high=8
 389449.1	level	low=-50 high=-50
 389449.2	level	low=3000 high=3000
+389519.0	counts	ec=23,0,0,82,0,0,1,1,0
+389530.0	counts	ec=23,0,0,76,0,0,1,1,0
+389547.0	counts	ec=0,0,0,390340,0,0,0,60,0
+389549.0	counts	ec=0,0,0,390346,0,0,0,60,0
+389550.0	counts	ec=0,0,0,390222,0,0,0,60,0
+389551.0	counts	ec=0,0,0,390351,0,0,0,60,0
+389558.0	counts	ec=0,0,0,390358,0,0,0,60,0
 389574.1	level	low=2 high=2
 389574.2	level	low=10 high=10
 389575.1	level	low=5 high=5
@@ -10240,6 +10252,7 @@
 389977.1	level	low=10 high=10
 389978.1	level	low=25 high=25
 389992.1	level	low=50 high=50
+390116.1	level	low=3 high=3
 390123.1	level	low=8000 high=8000
 390137.1	level	ap=2.13000011 defense=1 always=1
 390138.1	level	low=8000 high=8000
@@ -10260,6 +10273,7 @@
 390196.1	level	low=15000 high=15000
 390213.1	level	low=8 high=8
 390220.1	level	ap=1.39420998 defense=1 always=1
+390222.1	scaled	coefficient=1.72651493549 curve=SpellScaling.Item max=70
 390224.0	lasts	d=15
 390231.1	level	low=2 high=2
 390232.0	lasts	d=3
@@ -10274,10 +10288,15 @@
 390279.1	level	low=7 high=7
 390283.2	level	low=75 high=75
 390288.1	level	low=100 high=100
+390340.1	scaled	coefficient=99.50666809082 curve=SpellScaling.DamageReplaceStat max=70
 390345.0	lasts	d=15
+390346.1	scaled	coefficient=2.79955339432 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390350.2	level	low=5 high=5
+390351.1	scaled	coefficient=60.81293487549 curve=SpellScaling.DamageReplaceStat max=70
 390354.1	level	low=5 high=5
 390357.0	lasts	d=15
+390358.1	scaled	coefficient=2.15350246429 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390358.2	scaled	coefficient=0.68565541506 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390370.1	level	low=2000 high=2000
 390563.1	level	low=5 high=5
 390563.2	level	low=5 high=5
@@ -10429,6 +10448,7 @@
 391785.1	level	low=4 high=4
 391785.2	level	low=50 high=50
 391785.4	level	low=6 high=6
+391812.0	counts	ec=0,0,0,393440,0,0,0,0,1200
 391872.3	level	low=10 high=10
 391873.0	counts	n=3
 391874.1	level	low=1 high=1
@@ -11835,6 +11855,13 @@
 445134.0	lasts	d=4
 445200.1	level	low=15 high=15
 445206.1	level	low=50 high=50
+445330.0	counts	ec=46,0,0,61,0,0,0,70,0
+445333.0	counts	ec=34,0,0,71,0,0,0,70,0
+445336.0	counts	ec=0,0,0,449018,0,0,0,70,0
+445378.0	counts	ec=69,0,0,82,0,0,1,1,0
+445388.0	counts	ec=0,0,0,448335,0,0,0,70,0
+445396.0	counts	ec=41,0,0,7,0,0,0,70,0
+445403.0	counts	ec=0,0,0,449213,0,0,0,70,0
 445468.1	level	sp=0.247969002 schools=36 always=1 wider=0.0500000007
 445468.2	level	low=50 high=50
 445474.0	lasts	d=18
@@ -11888,16 +11915,20 @@
 448278.2	level	low=20 high=20
 448286.1	level	low=5 high=5
 448287.1	level	low=5 high=5
+448335.1	scaled	coefficient=-0.0792908296 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448335.2	scaled	coefficient=0.35680875182 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 448403.3	level	low=20 high=20
 448403.4	level	low=10 high=10
 448405.1	level	sp=4.4000001 schools=32 always=1 a=15.0
 448508.0	lasts	d=8
 449001.1	level	low=300 high=300
+449018.1	scaled	coefficient=79.82939910889 curve=SpellScaling.DamageReplaceStat max=80
 449182.1	level	low=4 high=4
 449182.2	level	low=5 high=5
 449184.1	level	low=8 high=8
 449185.1	level	low=10 high=10
 449191.1	level	low=-10 high=-10
+449213.1	scaled	coefficient=34.70840072632 curve=SpellScaling.DamageSecondary max=80
 449314.2	level	low=5 high=5
 449322.0	lasts	d=6
 449322.2	level	low=5 high=5
@@ -13319,6 +13350,15 @@
 1235552.2	level	low=50 high=50
 1235582.2	level	low=110 high=110
 1235614.1	level	low=50 high=50
+1236057.0	counts	ec=15,186,0,63,7,0,0,80,0
+1236060.0	counts	ec=27,0,0,49,0,0,0,80,0
+1236064.0	counts	ec=15,0,0,76,0,0,1,1,0
+1236069.0	counts	ec=36,0,0,71,0,0,0,80,0
+1236071.0	counts	ec=17,0,0,61,1242799,0,0,80,0
+1236077.0	counts	ec=15,0,0,77,0,0,1,1,0
+1236088.0	counts	ec=27,0,0,36,0,0,0,80,0
+1236091.0	counts	ec=132,0,0,62,0,0,0,80,0
+1236092.0	counts	ec=15,0,0,78,0,0,1,1,0
 1236360.1	level	low=6 high=6
 1236822.0	lasts	d=8
 1236822.3	level	low=20 high=20
@@ -13429,6 +13469,8 @@
 1242759.0	counts	u=2
 1242763.1	level	low=4 high=4
 1242768.1	level	low=2 high=2
+1242799.1	level	low=1 high=1
+1242799.2	level	low=60 high=60
 1242862.1	level	low=8 high=8
 1242862.2	level	low=20 high=20
 1242903.1	level	low=40 high=40

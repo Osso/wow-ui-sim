@@ -60,6 +60,8 @@ fn read_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Part
     plural_part(sim, spell_id, token, last)
         .or_else(|| sex_part(sim, token))
         .or_else(|| bind_location_part(sim, token))
+        .or_else(|| primary_stat_part(sim, token))
+        .or_else(|| level_part(sim, token))
         .or_else(|| amount_part(sim, spell_id, token))
         .or_else(|| value_part(sim, spell_id, token))
 }
@@ -153,6 +155,60 @@ fn sex_part(sim: &Reader, token: &str) -> Option<Part> {
         text: form.to_owned(),
         number: None,
         length: 1 + forms.len() + 1,
+    })
+}
+
+/// The levels of a ContentTuning row are text only (answer 461). No factor or spell ID applies.
+fn level_part(sim: &Reader, token: &str) -> Option<Part> {
+    let (_, digits) = parse_number_prefix(token);
+    let suffix = &token[digits..];
+    let maximum = match suffix.get(..6)? {
+        "ctrmin" => false,
+        "ctrmax" => true,
+        _ => return None,
+    };
+    let (id, length) = parse_number_prefix(&suffix[6..]);
+    // The rows named by Retail and PTR spell texts without a ConditionalContentTuning redirect.
+    // The other six need player conditions. No other profile has these tokens in its spell texts.
+    let id = id.filter(|id| matches!(id, 2066 | 2067 | 3322 | 3615))?;
+    if !cfg!(feature = "retail-12-1-5") {
+        return None;
+    }
+    let expansion = sim
+        .player_expansion_level
+        .min(super::ACTIVE.current_expansion_level());
+    let (low, high) = crate::c_api::item_descriptor::spell_level_range(id, expansion)?;
+    Some(Part {
+        text: (if maximum { high } else { low }).to_string(),
+        number: None,
+        length: digits + 6 + length,
+    })
+}
+
+/// `$pri` names the primary stat, not its amount (answer 461). A spell ID before it has no effect.
+fn primary_stat_part(sim: &Reader, token: &str) -> Option<Part> {
+    let (_, digits) = parse_number_prefix(token);
+    if super::ACTIVE.is_classic() || !token[digits..].starts_with("pri") {
+        return None;
+    }
+    let stat = match super::conditions::active_specialization(sim) {
+        Some(spec) => spec.primary_stat,
+        // ChrClasses.PrimaryStatPriority on Retail and PTR, converted to LE_UNIT_STAT.
+        None => match sim.player.class_index {
+            1 | 2 | 6 | 14 | 15 => 1,
+            3 | 4 | 10 | 12 => 2,
+            _ => 4,
+        },
+    };
+    let name = match stat {
+        1 => "PRIMARY_STAT1_TOOLTIP_NAME",
+        2 => "PRIMARY_STAT2_TOOLTIP_NAME",
+        _ => "PRIMARY_STAT4_TOOLTIP_NAME",
+    };
+    Some(Part {
+        text: amount_text::client_string(name).into(),
+        number: None,
+        length: digits + 3,
     })
 }
 
@@ -257,6 +313,9 @@ fn writes_number(letter: char) -> bool {
 /// The letter of a variable of a spell; none for a value of the player.
 pub(super) fn variable_letter(sim: &Reader, token: &str) -> Option<char> {
     let (_, digits) = parse_number_prefix(token);
+    if token[digits..].starts_with("ecd") || token[digits..].starts_with("ECD") {
+        return Some('d');
+    }
     parse_special_value_token(sim, token)
         .is_none()
         .then(|| split_letter(&token[digits..]))
