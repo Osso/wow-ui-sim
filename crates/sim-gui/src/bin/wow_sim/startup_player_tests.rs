@@ -104,6 +104,32 @@ fn addons_load_with_the_talent_tree_of_the_cli_class() {
     assert_eq!(talent_tree_at_addon_load("12", Some("Devourer")), 854);
 }
 
+/// The class is set before the add-ons load and again after the start.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_cli_class_sends_no_talent_config_event_after_the_start() {
+    let mut env = WowLuaEnv::new().unwrap();
+    let selection = crate::class_spec::parse_selection(Some("Mage"), None, None).unwrap();
+    apply_initial_player_settings(&env, &SimConfig::default(), selection.as_ref()).unwrap();
+    env.exec(
+        "config_events = 0; local frame = CreateFrame('Frame'); \
+         frame:RegisterEvent('ACTIVE_COMBAT_CONFIG_CHANGED'); \
+         frame:SetScript('OnEvent', function() config_events = config_events + 1 end)",
+    )
+    .unwrap();
+    env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
+    crate::class_spec::schedule_selection(&env, selection.unwrap());
+    env.exec_maybe_secure("", false).unwrap();
+    assert_eq!(player_class_and_race(&env).0, "MAGE");
+    assert_eq!(env.eval::<i32>("return config_events").unwrap(), 0);
+    env.exec("A_Admin.SetPlayerClass(2)").unwrap();
+    assert_eq!(env.eval::<i32>("return config_events").unwrap(), 1);
+}
+
 #[test]
 fn cli_class_and_race_seed_addons_and_late_hook_preserves_final_selection() {
     let mut env = WowLuaEnv::new().unwrap();
