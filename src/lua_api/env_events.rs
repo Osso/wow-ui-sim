@@ -328,14 +328,18 @@ impl WowLuaEnv {
     }
 
     fn fire_rooted_event(&self, event: &str, args: &[Val]) -> Result<()> {
+        #[cfg(feature = "client-wrath")]
+        if let Some(events) =
+            super::globals::real::wrath_globals::roster_events::replacements(event)
+        {
+            return events
+                .iter()
+                .try_for_each(|event| self.fire_rooted_event(event, &[]));
+        }
         self.apply_rooted_event_producers(event, args)?;
         self.dispatch_rooted_event_listeners(event, args)?;
         super::event_callback_lists::dispatch(self.lua.borrow_mut().state_mut(), event, args);
         self.finish_rooted_event(event);
-        #[cfg(feature = "client-wrath")]
-        for follower in super::globals::real::wrath_globals::roster_events::followers(event) {
-            self.fire_rooted_event(follower, &[])?;
-        }
         Ok(())
     }
 
