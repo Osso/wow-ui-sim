@@ -364,6 +364,9 @@ mod delves_api_inputs;
 #[path = "../display_channel_session.rs"]
 mod display_channel_session;
 
+#[path = "../documented_catalog_lists.rs"]
+mod documented_catalog_lists;
+
 #[path = "../duration_core.rs"]
 mod duration_core;
 

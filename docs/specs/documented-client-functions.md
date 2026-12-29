@@ -26,6 +26,11 @@ Functions of the Retail, PTR and Forever API documentation that need only the st
 - [ ] VERIFIED (clean-room 508-A): `C_TradeSkillUI.GetRecipeInfoForSkillLineAbility(id)` gives the recipe info of the ability. INFERRED: nil for an unknown ability, and the same fields as `GetRecipeInfo` with the window closed.
 - [ ] INFERRED: `C_Spell.IsSpellDisabled(spell)` is false, for the simulated server disables no spell.
 - [ ] VERIFIED (508-A): `C_PvP.StartSoloRBGWarGameByName` and `StartSpectatorSoloRBGWarGame` give the local result number, which is 0 after the request and also on refusals. No simulated player answers a war game.
+- [ ] VERIFIED (API documentation): `Is64BitClient()` tells the pointer width of the simulator.
+- [ ] INFERRED: `GetMouseButtonName(button)` gives the name that `OnClick` receives for a number or a spelling of a button name; another text is an error.
+- [ ] INFERRED: `C_XMLUtil.GetTemplates()` (all clients with API documentation) lists `{name, type}` of each registered frame and texture template in name order.
+- [ ] `C_Texture.GetAtlasElementID(atlas)` and `GetAtlasElements()` (all clients with API documentation) read the client table `UiTextureAtlasElement`. VERIFIED: IDs and names, in lower case. INFERRED: 0 for an unknown atlas, and the order of the IDs. UNKNOWN: which table `GetAtlasID` reads, so it is absent.
+- [ ] INFERRED: `C_Log.LogWarningMessage(message)` and `LogMessageWithPriority(priority, message)` (all clients with API documentation) write to the console like `LogMessage`.
 
 ## Known gaps
 
@@ -35,5 +40,6 @@ Functions of the Retail, PTR and Forever API documentation that need only the st
 ## Tests asserting this spec
 
 - `tests/documented_client_functions.rs`
+- `tests/documented_catalog_lists.rs`
 - `tests/cursor_slot_compatibility_api.rs`
 - `tests/blizzard_progression_lane.rs`

@@ -1,7 +1,9 @@
 //! C_Texture: atlas info and existence queries.
 
 use crate::atlas::AtlasLookup;
-use crate::lua_api::methods::{call_function_state, create_string, create_table, val_to_string};
+use crate::lua_api::methods::{
+    call_function_state, create_string, create_table, table_set_num, val_to_string,
+};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -24,11 +26,43 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
             set_title_icon_texture,
         )?;
         register_title_icon_queries(state, c_texture_ref)?;
+        register_atlas_elements(state, c_texture_ref)?;
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         table_set_rust_fn_static(state, c_texture_ref, "SetURLTexture", set_url_texture)?;
     }
     set_global_val(state, "C_Texture", c_texture);
     Ok(())
+}
+
+/// TextureUtilsDocumentation.lua, all clients with API documentation.
+fn register_atlas_elements(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "GetAtlasElementID", get_atlas_element_id)?;
+    table_set_rust_fn_static(state, namespace, "GetAtlasElements", get_atlas_elements)
+}
+
+/// INFERRED: an unknown atlas gives 0, for the documented return is never nil.
+fn get_atlas_element_id(state: &mut LuaState) -> LuaResult<u32> {
+    let atlas = String::from_stack(state, 1)?;
+    let id = crate::atlas::atlas_elements()
+        .filter(|(_, name)| name.eq_ignore_ascii_case(&atlas))
+        .map(|(id, _)| id)
+        .min()
+        .unwrap_or(0);
+    state.push(Val::Num(f64::from(id)));
+    Ok(1)
+}
+
+/// INFERRED: the names are in the order of the element IDs.
+fn get_atlas_elements(state: &mut LuaState) -> LuaResult<u32> {
+    let mut elements: Vec<_> = crate::atlas::atlas_elements().collect();
+    elements.sort_unstable();
+    let names = state.gc.alloc_table(Table::new());
+    for (index, (_, name)) in elements.into_iter().enumerate() {
+        let name = create_string(state, name);
+        table_set_num(state, names, (index + 1) as f64, name);
+    }
+    state.push(Val::Table(names));
+    Ok(1)
 }
 
 pub fn c_texture_get_atlas_exists(state: &mut LuaState) -> LuaResult<u32> {

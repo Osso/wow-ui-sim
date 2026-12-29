@@ -172,6 +172,28 @@ fn is_mouse_button_down(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED: a number and each spelling of a button name give the name that `OnClick` receives.
+#[cfg(modern_retail_api)]
+fn get_mouse_button_name(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::security::mouse_button_name;
+    use crate::lua_api::methods::create_string;
+    let button = String::from_stack(state, 1)?;
+    let name = match button.parse::<u8>() {
+        Ok(number) => Some(mouse_button_name(number)),
+        Err(_) => (1..=31)
+            .map(mouse_button_name)
+            .find(|name| name.eq_ignore_ascii_case(&button)),
+    };
+    let name = name.ok_or_else(|| {
+        rilua::runtime_error(format!(
+            "GetMouseButtonName: unknown mouse button '{button}'"
+        ))
+    })?;
+    let name = create_string(state, &name);
+    state.push(name);
+    Ok(1)
+}
+
 pub(crate) fn set_cursor_visibility(state: &mut LuaState, visible: bool) -> LuaResult<()> {
     borrow_state_mut(state)?.forever_startup.cursor_visible = visible;
     Ok(())
@@ -214,6 +236,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "SetCursorPosition", set_cursor_position)?;
+        LuaApiMut::register_function(lua, "GetMouseButtonName", get_mouse_button_name)?;
     }
     // Wrath ChatFrame.lua resolves the target of `/click` with it.
     LuaApiMut::register_function(lua, "GetClickFrame", get_click_frame)?;
