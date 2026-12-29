@@ -208,16 +208,24 @@ fn abilities_for(
     Ok(abilities)
 }
 
-/// The races `GetAvailableRaces` lists.
-/// Forever: the `ChrRaces` rows whose `Flags` have no bit of 0x1000201 (native filter,
-/// VERIFIED). The other clients keep the offline roster of the former temporary Lua rows
-/// (INFERRED simulator scenario, not a native availability claim).
-#[cfg(feature = "client-wowforever")]
-const ROSTER: &[i64] = &[1, 2, 3, 4, 5, 6, 7, 8, 95, 96];
-#[cfg(not(feature = "client-wowforever"))]
-const ROSTER: &[i64] = &[
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 22, 24, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 52,
-];
+/// `ChrRaces.Flags` bits that keep a race off the creation screen.
+const NOT_OFFERED_FLAGS: i64 = 0x100_0201;
+
+/// The races `GetAvailableRaces` lists: VERIFIED native filter on the `ChrRaces` rows.
+fn offered_races() -> impl Iterator<Item = i64> {
+    let rows = race_inputs().rows.iter();
+    rows.filter(|row| row.flags & NOT_OFFERED_FLAGS == 0)
+        .map(|row| row.id)
+}
+
+/// The race `SetSelectedRace` takes for `requested`.
+/// INFERRED: an ID that is not offered selects the first race; native policy is UNKNOWN.
+pub(super) fn selectable_race(requested: Val) -> Option<i64> {
+    let is_requested = |id: &i64| requested == Val::Num(*id as f64);
+    offered_races()
+        .find(is_requested)
+        .or_else(|| offered_races().next())
+}
 
 fn selected_female(state: &mut LuaState) -> LuaResult<bool> {
     Ok(is_female_creation_sex(
@@ -271,7 +279,7 @@ pub(super) fn publish_available_races(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Table(list_ref) = list else {
         unreachable!()
     };
-    for (index, &race_id) in ROSTER.iter().enumerate() {
+    for (index, race_id) in offered_races().enumerate() {
         let row = race_row(state, race_id, female)?;
         table_set_num(state, list_ref, (index + 1) as f64, row);
     }

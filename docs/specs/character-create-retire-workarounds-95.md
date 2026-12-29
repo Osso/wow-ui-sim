@@ -164,14 +164,14 @@ intentionally omits it and base `a05aed0517` did not publish the
 field, so the Rust publisher omits it to match base. No value is
 invented from the column.
 
-On Forever `GetAvailableRaces` lists the `ChrRaces` rows whose `Flags`
-have no bit of `0x1000201` (VERIFIED native filter): 1–8, 95 and 96. Each
-has an icon and racial abilities. Retail and PTR do not apply the filter
-yet: they lack 70, 84, 85, 86 and 91. Their offline roster preserves the
-former temporary workaround's 24 race IDs (INFERRED: simulator offline scenario, not a
-native availability claim); `name`/`fileName`/`loreDescription` come from
+`GetAvailableRaces` lists the `ChrRaces` rows whose `Flags` have no bit of
+`0x1000201` (VERIFIED native filter). Forever: 1–8, 95 and 96. Retail and
+PTR: 1–11, 22, 24, 27–32, 34–37, 52, 70, 84, 85, 86 and 91. Each has an
+icon and racial abilities. Dracthyr (52, 70), Earthen (85, 84) and Haranir
+(86, 91) have one row for each faction and are not neutral.
+`SetSelectedRace` takes the races of this list; `name`/`fileName`/`loreDescription` come from
 the profile JSON catalogs under `data/character-creation/` (VERIFIED
-exports). `GetAvailableRaces` publishes only the roster
+exports). `GetAvailableRaces` publishes only these
 rows. `GetRaceDataByID` and `GetNameForRace` use the full profile
 catalog (59 Retail / 58 WowForever IDs): VERIFIED (Q2) that
 `GetRaceDataByID` does not apply the list's eligibility filter.
@@ -203,8 +203,8 @@ the Rust lookups over its own 12.1.7.70493 ChrRaces rows.
 ## Kept in the temporary workaround (not retired here)
 
 - `__wow_character_create_races` / `__wow_character_create_classes`
-  roster globals and class catalog selection helpers (Rust selection
-  already reads them; retiring the roster is a separate lane).
+  roster globals. Rust reads only the class one; the race one serves the
+  Lua definitions of the other profiles.
 - Remaining noop preview/model setters: `ClearCharacterTemplate`,
   `SetCharCustomizeFrame`, `SetCharCustomizeBackground`,
   `PlayClassIdleAnimationOnCharacter`,

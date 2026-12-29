@@ -301,11 +301,9 @@ fn query_creation_race(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_creation_race(state: &mut LuaState) -> LuaResult<u32> {
-    let requested = stack_val(state, 1);
-    let catalog = LuaApiMut::get_global_val(state, "__wow_character_create_races");
-    let row = find_creation_catalog_row(state, catalog, "raceID", requested)
-        .unwrap_or_else(|| catalog_row(state, catalog, 1));
-    let id = creation_catalog_id(state, row, "raceID")?;
+    let Some(id) = race_catalog::selectable_race(stack_val(state, 1)) else {
+        return Ok(0);
+    };
     let mut sim = borrow_state_mut(state)?;
     if sim.character_create_selected_race_id == id {
         return Ok(0);

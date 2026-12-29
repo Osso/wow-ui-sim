@@ -51,7 +51,21 @@ const ROSTER_LUA: &str = r#"
     assert(found[27].uiDisplayOrder == 1, "allied row publishes the pinned order column")
     assert(found[10].uiDisplayOrder == 9)
     assert(found[27].hasHeritageArmor == false, "roster allied row keeps the base-supplied heritage value")
-    assert(#C_CharacterCreation.GetAvailableRaces() == 24, "selectable list stays the 24-row roster")
+    local ids = {}
+    for index, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do
+        ids[index] = row.raceID
+        assert(row.createScreenIconAtlas, "no icon for race " .. row.raceID)
+    end
+    ids = table.concat(ids, ",")
+    assert(ids == "1,2,3,4,5,6,7,8,9,10,11,22,24,27,28,29,30,31,32,34,35,36,37,52,70,84,85,86,91", ids)
+    -- Races with one name and a row for each faction.
+    for _, pair in ipairs({ { 52, 70, "Dracthyr" }, { 85, 84, "Earthen" }, { 86, 91, "Haranir" } }) do
+        local alliance, horde, name = found[pair[1]], found[pair[2]], pair[3]
+        assert(alliance.name == name and horde.name == name)
+        assert(alliance.factionInternalName == "Alliance" and horde.factionInternalName == "Horde")
+        assert(not alliance.isNeutralRace and not horde.isNeutralRace)
+    end
+    assert(found[84].isAlliedRace and found[91].isAlliedRace and not found[70].isAlliedRace)
 "#;
 
 /// The `ChrRaces` rows whose flags have no bit of 0x1000201; each has an icon.
@@ -505,6 +519,24 @@ fn race_rows_carry_the_create_screen_icon_of_the_selected_sex() {
         "#,
         )
         .expect("race rows carry the icon of the race and sex");
+}
+
+#[test]
+fn every_offered_race_can_be_selected() {
+    env()
+        .exec(
+            r#"
+        local api = C_CharacterCreation
+        for _, race in ipairs(api.GetAvailableRaces()) do
+            api.SetSelectedRace(race.raceID)
+            assert(api.GetSelectedRace() == race.raceID, "not selected: " .. race.raceID)
+        end
+        api.SetSelectedRace(2)
+        api.SetSelectedRace(12)
+        assert(api.GetSelectedRace() == 1, "a race that is not offered selects the first one")
+        "#,
+        )
+        .expect("each race of the list can be selected");
 }
 
 /// A race row for both sexes (3), here outside the selectable list.
