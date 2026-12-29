@@ -151,6 +151,7 @@ pub(crate) mod vignette_info;
 pub mod who_routing;
 
 pub(crate) mod abbreviated_number_formatter;
+pub(crate) mod absent_namespaces;
 pub mod action_count_info;
 pub use action_count_info::ActionUseCountInfo;
 pub mod action_button_hover;
