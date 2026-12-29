@@ -492,7 +492,7 @@ fn apply_profile_cvars(
     original_names: &mut HashMap<String, String>,
 ) {
     // Wowless fills only keys without stronger curated or profile evidence,
-    // and on the Classic clients it also replaces the Retail values of the YAML.
+    // and on the Classic clients and Forever it also replaces the Retail values of the YAML.
     for (&name, metadata) in sim_data_profile::cvar_profile::CVARS.entries() {
         let key = name.to_lowercase();
         original_names
@@ -525,13 +525,19 @@ fn insert_capture_excluded_cvar(
     original_names.insert(name.to_lowercase(), name.to_owned());
 }
 
-/// Values that the simulator chooses for all clients: no tutorial popups and
-/// unlocked action bars. `lastCharacterGuid` is a login value of the capture.
-const SIMULATOR_CVAR_CHOICES: &[&str] = &["lastcharacterguid", "lockactionbars", "showtutorials"];
+/// Values that the simulator chooses for all clients: no tutorial popups, unlocked
+/// action bars and no gamepad. `lastCharacterGuid` is a login value of the capture.
+const SIMULATOR_CVAR_CHOICES: &[&str] = &[
+    "gamepadenable",
+    "lastcharacterguid",
+    "lockactionbars",
+    "showtutorials",
+];
 
-/// `cvars.yaml` holds Retail values, so a Classic capture is stronger evidence.
+/// `cvars.yaml` holds Retail values, so a Classic or Forever capture is stronger evidence.
 fn native_default_replaces_yaml(key: &str) -> bool {
-    cfg!(classic_client_api) && !SIMULATOR_CVAR_CHOICES.contains(&key)
+    cfg!(any(classic_client_api, feature = "client-wowforever"))
+        && !SIMULATOR_CVAR_CHOICES.contains(&key)
 }
 
 fn profile_no_default_keys(curated: &HashMap<String, String>) -> HashSet<String> {

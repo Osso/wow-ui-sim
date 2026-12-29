@@ -155,6 +155,34 @@ fn defaults_follow_the_captured_client_lists() {
         .unwrap();
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_defaults_replace_the_retail_values() {
+    WowLuaEnv::new()
+        .expect("create bare simulator environment")
+        .exec(
+            r#"
+            for name, expected in pairs({
+                cameraDistanceMaxZoomFactor = "1.000000",
+                nameplateShowEnemies = "0",
+                nameplateShowAll = "1",
+                telemetryWowPackage = "Blizzard.Telemetry.Wow_Camelot",
+                whisperMode = "inline",
+                -- simulator choices
+                GamePadEnable = "0",
+                lockActionBars = "0",
+                showTutorials = "0",
+                -- native 69913 probe, stronger than the capture
+                GamepadPossessBarOverride = "4",
+            }) do
+                local actual = C_CVar.GetCVarDefault(name)
+                assert(actual == expected, name .. ": " .. tostring(actual))
+            end
+            "#,
+        )
+        .unwrap();
+}
+
 // Clean-room 2026-12-20 item 11. Keep Retail's literals and use text that
 // round-trips to the confirmed float32 registrations in both profiles.
 // Float default text (including all Forever strings) is INFERRED from the

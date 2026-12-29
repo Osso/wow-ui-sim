@@ -32,6 +32,14 @@ Source: wowless `10b4a6c1b19c`, product `wow`, build 12.1.5.70783: the last capt
 - Screen narration runs on the login and character screens only (`NarrationUtil.ShouldBeEnabled`). With the captured defaults the first login screen shows the stock question whether to keep it on. The simulator records the speech requests and plays no sound.
 - [ ] `src/cvars.yaml` has precedence over the captured defaults. `volumeFogUse16BitTexture` is not in the YAML and has the captured default `"1"`; the 11.2.0 page documents `0`.
 
+## Forever
+
+Source: the wowless capture `wowf` 1.60.1.71427.
+
+- [ ] Each captured default replaces the value of `src/cvars.yaml`, which holds Retail values. So enemy nameplates start hidden, whispers show inline, and the camera distance factor is `1.000000`.
+- [ ] `showTutorials`, `lockActionBars` and `GamePadEnable` keep the simulator choice `"0"` (captured: `"1"`): the simulator has no gamepad.
+- [ ] The values with evidence from the native 69913 and 70707 builds (`FOREVER_PROFILE_CVARS`) win over the capture.
+
 ## Classic clients
 
 Source: the wowless captures `wow_classic` 5.5.4.70268 (Mists) and `wow_classic_era` 1.15.9.70003 (Era and Anniversary), commit `3f355e4`: the builds of their UI files. `tools/gen_cvar_profiles.py` writes them to `crates/sim-data-profile/data/cvar_profile_{mists,era}.rs`. Wrath has no capture; see [Wrath CVar defaults](wrath-cvar-defaults.md).
