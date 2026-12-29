@@ -95,15 +95,27 @@ pub(super) fn period_text(seconds: f64) -> String {
     format!("{seconds:.decimals$}")
 }
 
-/// The two limits of an amount with a spread. On Forever a setting shows the average instead.
+/// The two limits of an amount with a spread, or their average.
 pub(super) fn points_text(sim: &SimState, low: f64, high: f64) -> String {
-    if ACTIVE == ClientProfile::WowForever && !sim.cvars.get_bool("tooltipPointsShowMinAndMax") {
+    if shows_average(sim) {
         return amount_text(sim, (low + high) / 2.0);
     }
     filled(
         "INT_SPELL_POINTS_SPREAD_TEMPLATE",
         &[&amount_text(sim, low), &amount_text(sim, high)],
     )
+}
+
+/// VERIFIED (answer 360, c and d2): Retail shows the average and Mists both limits. On Forever and PTR a
+/// setting selects it; its default is on for Forever and off for PTR.
+fn shows_average(sim: &SimState) -> bool {
+    match ACTIVE {
+        ClientProfile::Retail => true,
+        ClientProfile::WowForever | ClientProfile::Ptr => {
+            !sim.cvars.get_bool("tooltipPointsShowMinAndMax")
+        }
+        _ => false,
+    }
 }
 
 /// A whole number without an abbreviation (VERIFIED for a spell cost, answer 321, B1).
@@ -132,9 +144,6 @@ pub(super) fn limits_text(sim: &SimState, letter: char, low: f32, high: f32) -> 
     } else {
         high
     };
-    if ACTIVE.uses_retail_model() {
-        return amount_text(sim, f64::from(low + high) / 2.0);
-    }
     points_text(sim, low.into(), high.into())
 }
 
@@ -179,7 +188,7 @@ pub(crate) fn filled(name: &str, values: &[&str]) -> String {
         .fold(template, |text, value| text.replacen("%s", value, 1))
 }
 
-fn client_string(name: &str) -> &'static str {
+pub(super) fn client_string(name: &str) -> &'static str {
     get_global_string(name).unwrap_or_else(|| panic!("the client has no string {name}"))
 }
 
@@ -257,17 +266,19 @@ mod tests {
         }
     }
 
-    #[cfg(not(feature = "client-wrath"))]
+    #[cfg(not(any(feature = "client-wrath", feature = "client-retail")))]
     #[test]
     fn a_spread_shows_both_limits() {
         let sim = sim_with("1");
+        #[cfg(feature = "client-ptr")]
+        sim.cvars.set_temporary("tooltipPointsShowMinAndMax", "1");
         assert_eq!(points_text(&sim, 280.0, 360.0), "280 to 360");
         assert_eq!(points_text(&sim, 5_100.0, 6_900.0), "5,100 to 6,900");
     }
 
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
     #[test]
-    fn a_forever_setting_shows_the_average() {
+    fn a_setting_shows_the_average() {
         let sim = sim_with("1");
         sim.cvars.set_temporary("tooltipPointsShowMinAndMax", "0");
         assert_eq!(points_text(&sim, 280.0, 360.0), "320");

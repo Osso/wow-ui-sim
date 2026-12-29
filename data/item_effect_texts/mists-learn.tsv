@@ -97,7 +97,7 @@
 3679	c	Teaches you how to cook a Blood Sausage.
 3680	c	Teaches you how to cook a Murloc Fin Soup.
 3681	c	Teaches you how to cook a Crocolisk Gumbo.
-3682	c	Teaches you how to cook a Curiously Tasty Omelet. Don't ask, you don't want to know.
+3682	c	Teaches you how to cook a Curiously Tasty Omelet.  Don't ask, you don't want to know.
 3683	c	Teaches you how to cook a Gooey Spider Cake.
 3734	c	Teaches you how to cook a Big Bear Steak.
 3735	c	Teaches you how to cook up some Hot Lion Chops.
@@ -527,7 +527,7 @@
 9305	c	Teaches you how to transmute Mithril into Truesilver.
 9367	c	Teaches you how to make Golden Scale Gauntlets.
 10300	c	Teaches you how to sew a Red Mageweave Vest.
-10301	c	Teaches you how to sew a White Bandit Mask.
+10301	c	Teaches you how to sew a  White Bandit Mask.
 10302	c	Teaches you how to sew Red Mageweave Pants.
 10303	c	Teaches you how to sew Stormcloth Pants.
 10304	c	Teaches you how to sew Stormcloth Gloves.
@@ -545,7 +545,7 @@
 10322	c	Teaches you how to sew Stormcloth Shoulders.
 10323	c	Teaches you how to sew Tuxedo Pants.
 10324	c	Teaches you how to sew Stormcloth Boots.
-10325	c	Teaches you how to sew a White Wedding Dress.
+10325	c	Teaches you how to sew a  White Wedding Dress.
 10326	c	Teaches you how to sew a Tuxedo Jacket.
 10360		Teaches you how to summon this companion.
 10361		Teaches you how to summon this companion.
@@ -565,7 +565,7 @@
 10608	c	Teaches you how to make a Sniper Scope.
 10609	c	Teaches you how to make a Mithril Mechanical Dragonling.
 10644	c	Teaches you how to make Goblin Rocket Fuel.
-10713	c	Teaches you how to make an Inlaid Mithril Cylinder. This item is used by Gnomish Engineers.
+10713	c	Teaches you how to make an Inlaid Mithril Cylinder.  This item is used by Gnomish Engineers.
 10728	c	Teaches you how to sew a Black Swashbuckler's Shirt.
 10822		Teaches you how to summon this companion.
 10858	c	Teaches you how to make a Solid Iron Maul.
@@ -894,7 +894,7 @@
 16220		Teaches you how to permanently enchant boots to increase Spirit by 5.
 16221		Teaches you how to permanently enchant chest armor to increase health by 100.
 16222		Teaches you how to permanently enchant a shield to increase Spirit by 9.
-16223		Teaches you how to permanently enchant a melee weapon to often chill the target, reducing their movement and attack speed. Has a reduced effect for players above level 60.
+16223		Teaches you how to permanently enchant a melee weapon to often chill the target, reducing their movement and attack speed.  Has a reduced effect for players above level 60.
 16224		Teaches you how to permanently enchant a cloak to increase armor by 70.
 16242		Teaches you how to permanently enchant chest armor to increase mana by 100.
 16244		Teaches you how to permanently enchant gloves to increase Strength by 7.
@@ -907,7 +907,7 @@
 16251		Teaches you how to permanently enchant bracers to increase Stamina by 9.
 16252		Teaches you how to permanently enchant a melee weapon to often heal for 75 to 125 and increase Strength by 100 for 15 sec. when attacking in melee. Has a reduced effect for players above level 60.
 16253		Teaches you how to permanently enchant chest armor to increase all stats by 4.
-16254		Teaches you how to permanently enchant a melee weapon to often steal life from the enemy and give it to the wielder. Has a reduced effect for players above level 60.
+16254		Teaches you how to permanently enchant a melee weapon to often steal life from the enemy and give it to the wielder.  Has a reduced effect for players above level 60.
 16255		Teaches you how to permanently enchant a two-handed melee weapon to increase Spirit by 9.
 16338		Teaches you how to summon this mount.
 16339		Teaches you how to summon this mount.
@@ -1123,16 +1123,16 @@
 21099	c	Teaches you how to cook Smoked Sagefish.
 21168		Teaches you how to summon this companion.
 21176		Teaches you how to summon this mount.
-21218		Teaches you how to summon this mount. This mount may only be summoned in the Temple of Ahn'Qiraj.
+21218		Teaches you how to summon this mount.  This mount may only be summoned in the Temple of Ahn'Qiraj.
 21219	c	Teaches you how to cook Sagefish Delight.
 21277		Teaches you how to summon this companion.
 21301		Teaches you how to summon this companion.
 21305		Teaches you how to summon this companion.
 21308		Teaches you how to summon this companion.
 21309		Teaches you how to summon this companion.
-21321		Teaches you how to summon this mount. This mount may only be summoned in the Temple of Ahn'Qiraj.
-21323		Teaches you how to summon this mount. This mount may only be summoned in the Temple of Ahn'Qiraj.
-21324		Teaches you how to summon this mount. This mount may only be summoned in the Temple of Ahn'Qiraj.
+21321		Teaches you how to summon this mount.  This mount may only be summoned in the Temple of Ahn'Qiraj.
+21323		Teaches you how to summon this mount.  This mount may only be summoned in the Temple of Ahn'Qiraj.
+21324		Teaches you how to summon this mount.  This mount may only be summoned in the Temple of Ahn'Qiraj.
 21358	c	Teaches you how to sew a Soul Pouch.
 21369	c	Teaches you how to sew a Felcloth Bag.
 21371	c	Teaches you how to sew a Core Felcloth Bag.
@@ -1221,33 +1221,33 @@
 22389	c	Teaches you how to make a Sageblade.
 22390	c	Teaches you how to make the Persuader.
 22392		Teaches you how to permanently enchant a two-handed melee weapon to increase Agility by 25.
-22530		Teaches you how to permanently enchant bracers to increase dodge by 12. Requires a level 35 or higher item.
-22531		Teaches you how to permanently enchant bracers to increase spell power by 15. Requires a level 35 or higher item.
-22532		Teaches you how to permanently enchant bracers to increase Spirit by 12. Requires a level 35 or higher item.
-22533		Teaches you how to permanently enchant bracers to increase Stamina by 12. Requires a level 35 or higher item.
-22534		Teaches you how to permanently enchant bracers to increase spell power by 15. Requires a level 35 or higher item.
-22535		Teaches you how to permanently enchant a ring to increase physical damage by 2. Only the enchanter's rings can be enchanted and enchanting a ring will cause it to become soulbound. Requires a level 35 or higher item.
-22536		Teaches you how to permanently enchant a ring to increase Intellect by 12. Only the enchanter's rings can be enchanted and enchanting a ring will cause it to become soulbound. Requires a level 35 or higher item.
-22538		Teaches you how to permanently enchant a ring to increase all stats by 4. Only the enchanter's rings can be enchanted, and enchanting a ring will cause it to become soulbound. Requires a level 35 or higher item.
-22539		Teaches you how to permanently enchant a shield to increase Intellect by 12. Requires a level 35 or higher item.
-22540		Teaches you how to permanently enchant a shield to increase parry by 15. Requires a level 35 or higher item.
-22542		Teaches you how to permanently enchant boots to increase Spirit and Stamina by 10. Requires a level 35 or higher item.
-22543		Teaches you how to permanently enchant boots to increase Stamina by 12. Requires a level 35 or higher item.
-22544		Teaches you how to permanently enchant boots to increase Agility by 12. Requires a level 35 or higher item.
-22545		Teaches you how to permanently enchant boots to increase both hit and critical strike by 10. Requires a level 35 or higher item.
-22546		Teaches you how to permanently enchant chest armor to increase mana by 200. Requires a level 60 or higher item.
-22547		Teaches you how to permanently enchant chest armor to increase all stats by 6. Requires a level 35 or higher item.
-22551		Teaches you how to permanently enchant a melee weapon to increase Intellect by 30. Requires a level 35 or higher item.
-22552		Teaches you how to permanently enchant a melee weapon to increase its damage by 7. Requires a level 35 or higher item.
-22553		Teaches you how to permanently enchant a melee weapon to increase Strength by 20. Requires a level 35 or higher item.
-22554		Teaches you how to permanently enchant a two-handed melee weapon to increase attack power by 70. Requires a level 35 or higher item.
-22555		Teaches you how to permanently enchant a melee weapon to increase spell power by 40. Requires a level 35 or higher item.
-22556		Teaches you how to permanently enchant a two-handed melee weapon to increase Agility by 35. Requires a level 35 or higher item.
-22557		Teaches you how to permanently enchant a melee weapon to occasionally heal nearby party members for 180 to 300 when attacking in melee. Requires a level 35 or higher item.
-22558		Teaches you how to permanently enchant a melee weapon to make your spells sometimes restore 100 mana to nearby party members. Requires a level 35 or higher item.
+22530		Teaches you how to permanently enchant bracers to increase dodge by 12.  Requires a level 35 or higher item.
+22531		Teaches you how to permanently enchant bracers to increase spell power by 15.  Requires a level 35 or higher item.
+22532		Teaches you how to permanently enchant bracers to increase Spirit by 12.  Requires a level 35 or higher item.
+22533		Teaches you how to permanently enchant bracers to increase Stamina by 12.  Requires a level 35 or higher item.
+22534		Teaches you how to permanently enchant bracers to increase spell power by 15.  Requires a level 35 or higher item.
+22535		Teaches you how to permanently enchant a ring to increase physical damage by 2.  Only the enchanter's rings can be enchanted and enchanting a ring will cause it to become soulbound.  Requires a level 35 or higher item.
+22536		Teaches you how to permanently enchant a ring to increase Intellect by 12.  Only the enchanter's rings can be enchanted and enchanting a ring will cause it to become soulbound.  Requires a level 35 or higher item.
+22538		Teaches you how to permanently enchant a ring to increase all stats by 4.  Only the enchanter's rings can be enchanted, and enchanting a ring will cause it to become soulbound.  Requires a level 35 or higher item.
+22539		Teaches you how to permanently enchant a shield to increase Intellect by 12.  Requires a level 35 or higher item.
+22540		Teaches you how to permanently enchant a shield to increase parry by 15.  Requires a level 35 or higher item.
+22542		Teaches you how to permanently enchant boots to increase Spirit and Stamina by 10.  Requires a level 35 or higher item.
+22543		Teaches you how to permanently enchant boots to increase Stamina by 12.  Requires a level 35 or higher item.
+22544		Teaches you how to permanently enchant boots to increase Agility by 12.  Requires a level 35 or higher item.
+22545		Teaches you how to permanently enchant boots to increase both hit and critical strike by 10.  Requires a level 35 or higher item.
+22546		Teaches you how to permanently enchant chest armor to increase mana by 200.  Requires a level 60 or higher item.
+22547		Teaches you how to permanently enchant chest armor to increase all stats by 6.  Requires a level 35 or higher item.
+22551		Teaches you how to permanently enchant a melee weapon to increase Intellect by 30.  Requires a level 35 or higher item.
+22552		Teaches you how to permanently enchant a melee weapon to increase its damage by 7.  Requires a level 35 or higher item.
+22553		Teaches you how to permanently enchant a melee weapon to increase Strength by 20.  Requires a level 35 or higher item.
+22554		Teaches you how to permanently enchant a two-handed melee weapon to increase attack power by 70.  Requires a level 35 or higher item.
+22555		Teaches you how to permanently enchant a melee weapon to increase spell power by 40.  Requires a level 35 or higher item.
+22556		Teaches you how to permanently enchant a two-handed melee weapon to increase Agility by 35.  Requires a level 35 or higher item.
+22557		Teaches you how to permanently enchant a melee weapon to occasionally heal nearby party members for 180 to 300 when attacking in melee.  Requires a level 35 or higher item.
+22558		Teaches you how to permanently enchant a melee weapon to make your spells sometimes restore 100 mana to nearby party members.  Requires a level 35 or higher item.
 22559		Teaches you how to permanently enchant a melee weapon to occasionally increase Agility by 120 and haste by 30. Requires a level 35 or higher item.
-22560		Teaches you how to permanently enchant a melee weapon to increase fire and arcane spell power by 50. Requires a level 35 or higher item.
-22561		Teaches you how to permanently enchant a melee weapon to increase frost and shadow spell power by 54. Requires a level 35 or higher item.
+22560		Teaches you how to permanently enchant a melee weapon to increase fire and arcane spell power by 50.  Requires a level 35 or higher item.
+22561		Teaches you how to permanently enchant a melee weapon to increase frost and shadow spell power by 54.  Requires a level 35 or higher item.
 22562	c	Teaches you how to make Superior Mana Oil.
 22563	c	Teaches you how to make Superior Wizard Oil.
 22564	c	Teaches you how to turn an Arcane Crystal into Arcane Dust.
@@ -1336,7 +1336,7 @@
 23153	c	Teaches you how to cut a Sparkling Azure Moonstone.
 23154	c	Teaches you how to cut a Stormy Azure Moonstone.
 23155	c	Teaches you how to cut a Sparkling Azure Moonstone.
-23193		Teaches you how to summon a Naxxramas Deathcharger. This is a very fast mount.
+23193		Teaches you how to summon a Naxxramas Deathcharger.  This is a very fast mount.
 23574	c	Teaches you how to Transmute Primal Air, Water, Earth, Fire and Mana into Primal Might.
 23590	c	Teaches you how to make an Adamantite Maul.
 23591	c	Teaches you how to make an Adamantite Cleaver.
@@ -1413,10 +1413,10 @@
 23885	c	Teaches you how to make a Remote Mail Terminal.
 23887	c	Teaches you how to make Rocket Boots Xtreme.
 23888	c	Teaches you how to make a Zapthrottle Mote Extractor.
-24000		Teaches you how to permanently enchant bracers to increase spell power by 15. Requires a level 35 or higher item.
+24000		Teaches you how to permanently enchant bracers to increase spell power by 15.  Requires a level 35 or higher item.
 24001	c	Teaches you how to make an Elixir of Major Agility.
 24002	c	Teaches you how to make a Felsteel Shield Spike.
-24003		Teaches you how to permanently enchant chest armor to increase all stats by 6. Requires a level 35 or higher item.
+24003		Teaches you how to permanently enchant chest armor to increase all stats by 6.  Requires a level 35 or higher item.
 24158	c	Teaches you how to craft a Khorium Band of Shadows.
 24159	c	Teaches you how to craft a Khorium Band of Frost.
 24160	c	Teaches you how to craft a Khorium Inferno Band.
@@ -1497,21 +1497,21 @@
 24314	c	Teaches you how to sew a Bag of Jewels.
 24315	c	Teaches you how to sew a Heavy Netherweave Net.
 24316	c	Teaches you how to sew Spellcloth.
-25470		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25471		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25472		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25473		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25474		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25475		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25476		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25477		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+25470		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25471		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25472		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25473		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25474		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25475		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25476		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25477		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 25526	c	Teaches you how to make a Greater Rune of Warding.
-25527		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25528		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25529		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25531		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25532		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-25533		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+25527		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25528		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25529		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25531		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25532		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+25533		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 25535		Teaches you how to summon this companion.
 25596		Teaches you how to summon this mount.
 25720	c	Teaches you how to make Heavy Knothide Leather.
@@ -1565,15 +1565,15 @@
 27698	c	Teaches you how to cook Poached Bluefish.
 27699	c	Teaches you how to cook Golden Fish Sticks.
 27700	c	Teaches you how to cook a Spicy Crawdad.
-28270		Teaches you how to permanently enchant chest armor to increase resilience by 15. Requires a level 35 or higher item.
-28271		Teaches you how to permanently enchant gloves to increase hit by 15. Requires a level 35 or higher item.
-28272		Teaches you how to permanently enchant gloves to increase spell power by 20. Requires a level 35 or higher item.
-28273		Teaches you how to permanently enchant gloves to increase spell power by 19. Requires a level 35 or higher item.
-28274		Teaches you how to permanently enchant a cloak to increase PvP Power by 16. Requires a level 35 or higher item.
-28279		Teaches you how to permanently enchant boots to give a minor movement speed increase and increase Agility by 6. Requires a level 35 or higher item.
-28280		Teaches you how to permanently enchant boots to give a minor movement speed increase and increase Stamina by 9. Requires a level 35 or higher item.
-28281		Teaches you how to permanently enchant a melee weapon to increase spell power by 40. Requires a level 35 or higher item.
-28282		Teaches you how to permanently enchant a shield to increase Stamina by 18. Requires a level 35 or higher item.
+28270		Teaches you how to permanently enchant chest armor to increase resilience by 15.  Requires a level 35 or higher item.
+28271		Teaches you how to permanently enchant gloves to increase hit by 15.   Requires a level 35 or higher item.
+28272		Teaches you how to permanently enchant gloves to increase spell power by 20.  Requires a level 35 or higher item.
+28273		Teaches you how to permanently enchant gloves to increase spell power by 19.  Requires a level 35 or higher item.
+28274		Teaches you how to permanently enchant a cloak to increase PvP Power by 16.  Requires a level 35 or higher item.
+28279		Teaches you how to permanently enchant boots to give a minor movement speed increase and increase Agility by 6.  Requires a level 35 or higher item.
+28280		Teaches you how to permanently enchant boots to give a minor movement speed increase and increase Stamina by 9.  Requires a level 35 or higher item.
+28281		Teaches you how to permanently enchant a melee weapon to increase spell power by 40.  Requires a level 35 or higher item.
+28282		Teaches you how to permanently enchant a shield to increase Stamina by 18.  Requires a level 35 or higher item.
 28291	c	Teaches you how to cut a Smooth Golden Draenite.
 28481		Teaches you how to summon this mount.
 28482		Teaches you how to summon this mount.
@@ -1661,7 +1661,7 @@
 29957		Teaches you how to summon this companion.
 29958		Teaches you how to summon this companion.
 29960		Teaches you how to summon this companion.
-30156	c	Teaches you how to deep fry a Clam Bar! Is there anything quite this tasty?
+30156	c	Teaches you how to deep fry a Clam Bar!  Is there anything quite this tasty?
 30280	c	Teaches you how to sew a Belt of Blasting.
 30281	c	Teaches you how to sew a Belt of the Long Road.
 30282	c	Teaches you how to sew Boots of Blasting.
@@ -1689,7 +1689,7 @@
 30474	c	Teaches you how to sew Lifeblood Bracers.
 30480		Teaches you how to summon Attumen the Huntsman's steed.
 30483	c	Teaches you how to sew Shadowcloth.
-30609		Teaches you how to summon this mount. This is a flying mount.
+30609		Teaches you how to summon this mount.  This is a flying mount.
 30826	c	Teaches you how to craft a Ring of Arcane Shielding.
 30833	c	Teaches you how to sew a Cloak of Arcane Evasion.
 30842	c	Teaches you how to sew Flameheart Bracers.
@@ -1772,11 +1772,11 @@
 32310	c	Teaches you how to cut a Radiant Seaspray Emerald.
 32311	c	Teaches you how to cut a Purified Shadowsong Amethyst.
 32312	c	Teaches you how to cut a Jagged Seaspray Emerald.
-32314		Teaches you how to summon this mount. This is a flying mount.
-32316		Teaches you how to summon this mount. This is a flying mount.
-32317		Teaches you how to summon this mount. This is a flying mount.
-32318		Teaches you how to summon this mount. This is a flying mount.
-32319		Teaches you how to summon this mount. This is a flying mount.
+32314		Teaches you how to summon this mount.  This is a flying mount.
+32316		Teaches you how to summon this mount.  This is a flying mount.
+32317		Teaches you how to summon this mount.  This is a flying mount.
+32318		Teaches you how to summon this mount.  This is a flying mount.
+32319		Teaches you how to summon this mount.  This is a flying mount.
 32381	c	Teaches you how to make Fused Wiring.
 32411	c	Teaches you how to cut a Thundering Skyfire Diamond.
 32412	c	Teaches you how to cut a Relentless Earthstorm Diamond.
@@ -1797,7 +1797,7 @@
 32443	c	Teaches you how to make Shadesteel Greaves.
 32444	c	Teaches you how to make a Shadesteel Girdle.
 32447	c	Teaches you how to sew Night's End.
-32458		Teaches you how to summon this mount. This is a flying mount.
+32458		Teaches you how to summon this mount.  This is a flying mount.
 32465		Teaches you how to summon this companion.
 32498		Teaches you how to summon this companion.
 32588		Teaches you how to summon this companion.
@@ -1821,14 +1821,14 @@
 32754	c	Teaches you how to sew Bracers of Nimble Thought.
 32755	c	Teaches you how to sew a Mantle of Nimble Thought.
 32768		Teaches you how to summon this mount.
-32857		Teaches you how to summon this mount. This is a flying mount.
-32858		Teaches you how to summon this mount. This is a flying mount.
-32859		Teaches you how to summon this mount. This is a flying mount.
-32860		Teaches you how to summon this mount. This is a flying mount.
-32861		Teaches you how to summon this mount. This is a flying mount.
-32862		Teaches you how to summon this mount. This is a flying mount.
+32857		Teaches you how to summon this mount.  This is a flying mount.
+32858		Teaches you how to summon this mount.  This is a flying mount.
+32859		Teaches you how to summon this mount.  This is a flying mount.
+32860		Teaches you how to summon this mount.  This is a flying mount.
+32861		Teaches you how to summon this mount.  This is a flying mount.
+32862		Teaches you how to summon this mount.  This is a flying mount.
 33124	c	Teaches you how to craft a Cloak of Darkness.
-33148		Teaches you how to permanently enchant a cloak to increase dodge by 12. Requires a level 35 or higher item.
+33148		Teaches you how to permanently enchant a cloak to increase dodge by 12.  Requires a level 35 or higher item.
 33149		Teaches you how to permanently enchant a cloak to increase Agility and dodge by 8.
 33150		Teaches you how to permanently enchant a cloak to decrease threat from all attacks and spells by 2%.
 33151		Teaches you how to permanently enchant a cloak to decrease threat from all attacks and spells by 2%.
@@ -1841,7 +1841,7 @@
 33158	c	Teaches you how to cut the Stone of Blades.
 33159	c	Teaches you how to cut the Blood of Amber.
 33160	c	Teaches you how to cut the Facet of Eternity.
-33165		Teaches you how to permanently enchant a melee weapon to increase Agility by 20. Requires a level 35 or higher item.
+33165		Teaches you how to permanently enchant a melee weapon to increase Agility by 20.  Requires a level 35 or higher item.
 33174	c	Teaches you how to make Ragesteel Shoulders.
 33186	c	Teaches you how to make an Adamantite Weapon Chain.
 33205	c	Teaches you how to make Shadowprowler's Chestguard.
@@ -1865,10 +1865,10 @@
 33976		Teaches you how to summon this mount.
 33977		Teaches you how to summon this mount.
 33993		Teaches you how to summon this companion.
-33999		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-34060		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-34061		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-34092		Teaches you how to summon this mount. This is a flying mount.
+33999		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+34060		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+34061		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+34092		Teaches you how to summon this mount.  This is a flying mount.
 34109		Teaches you the fine art of fish finding.
 34114	c	Teaches you how to make a Field Repair Bot 110G that sells reagents and repairs items at the normal cost.
 34126	c	Teaches you how to cook Shoveltusk Soup.
@@ -1927,8 +1927,8 @@
 35217	c	Teaches you how to craft Embrace of the Phoenix.
 35218	c	Teaches you how to craft Carapace of Sun and Shadow.
 35219	c	Teaches you how to craft Sun-Drenched Scale Chestguard.
-35225		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-35226		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+35225		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+35226		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 35238	c	Teaches you how to cut a Shifting Shadowsong Amethyst.
 35239	c	Teaches you how to cut a Timeless Shadowsong Amethyst.
 35240	c	Teaches you how to cut a Glinting Shadowsong Amethyst.
@@ -1967,9 +1967,9 @@
 35294	c	Teaches you how to make an Elixir of Empowerment.
 35295	c	Teaches you how to make a Haste Potion.
 35296	c	Teaches you how to make an Adamantite Weapon Chain.
-35297		Teaches you how to permanently enchant boots to give a minor movement speed increase and increase Stamina by 9. Requires a level 35 or higher item.
-35298		Teaches you how to permanently enchant boots to increase Spirit and Stamina by 10. Requires a level 35 or higher item.
-35299		Teaches you how to permanently enchant boots to give a minor movement speed increase and increase Agility by 6. Requires a level 35 or higher item.
+35297		Teaches you how to permanently enchant boots to give a minor movement speed increase and increase Stamina by 9.  Requires a level 35 or higher item.
+35298		Teaches you how to permanently enchant boots to increase Spirit and Stamina by 10.  Requires a level 35 or higher item.
+35299		Teaches you how to permanently enchant boots to give a minor movement speed increase and increase Agility by 6.  Requires a level 35 or higher item.
 35300	c	Teaches you how to make Windstrike Gloves.
 35301	c	Teaches you how to make Netherdrake Gloves.
 35302	c	Teaches you how to make Cobrascale Gloves.
@@ -1987,8 +1987,8 @@
 35325	c	Teaches you how to cut a Forceful Talasite.
 35349		Teaches you how to summon this companion.
 35350		Teaches you how to summon this companion.
-35498		Teaches you how to permanently enchant a melee weapon to cause your damaging spells and melee weapon hits to occasionally inflict additional Frost damage and slow the target. Requires a level 60 or higher item.
-35500		Teaches you how to permanently enchant chest armor to increase dodge by 18. Requires a level 35 or higher item.
+35498		Teaches you how to permanently enchant a melee weapon to cause your damaging spells and melee weapon hits to occasionally inflict additional Frost damage and slow the target.  Requires a level 60 or higher item.
+35500		Teaches you how to permanently enchant chest armor to increase dodge by 18.  Requires a level 35 or higher item.
 35502	c	Teaches you how to cut an Eternal Earthstorm Diamond.
 35504		Teaches you how to summon this companion.
 35505	c	Teaches you how to cut an Ember Skyfire Diamond.
@@ -2044,7 +2044,7 @@
 35753	c	Teaches you how to make a Sorcerer's Alchemist Stone.
 35754	c	Teaches you how to make a Redeemer's Alchemist Stone.
 35755	c	Teaches you how to make an Assassin's Alchemist Stone.
-35756		Teaches you how to permanently enchant a cloak to increase dodge by 14. Requires a level 35 or higher item.
+35756		Teaches you how to permanently enchant a cloak to increase dodge by 14.  Requires a level 35 or higher item.
 35762	c	Teaches you how to cut a Reckless Pyrestone.
 35763	c	Teaches you how to cut a Quick Lionseye.
 35764	c	Teaches you how to cut a Steady Seaspray Emerald.
@@ -2054,38 +2054,38 @@
 35768	c	Teaches you how to cut a Quick Lionseye.
 35769	c	Teaches you how to cut a Forceful Seaspray Emerald.
 35906		Teaches you how to summon this mount.
-36837		Teaches you how to
-36838		Teaches you how to
-36839		Teaches you how to
-36840		Teaches you how to
-36841	c	Teaches you how to
-36842	c	Teaches you how to
-36843	c	Teaches you how to
-36844	c	Teaches you how to
-37012		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+36837		Teaches you how to 
+36838		Teaches you how to 
+36839		Teaches you how to 
+36840		Teaches you how to 
+36841	c	Teaches you how to 
+36842	c	Teaches you how to 
+36843	c	Teaches you how to 
+36844	c	Teaches you how to 
+37012		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 37297		Teaches you how to summon this companion.
 37298		Teaches you how to summon this companion.
-37326		Teaches you how to permanently enchant bracers to increase Spirit by 18. Requires a level 60 or higher item.
-37327		Teaches you how to permanently enchant a melee weapon to increase attack power against Undead by 140. Requires a level 60 or higher item.
-37329		Teaches you how to permanently enchant a melee weapon to increase Spirit by 45. Requires a level 60 or higher item.
+37326		Teaches you how to permanently enchant bracers to increase Spirit by 18.  Requires a level 60 or higher item.
+37327		Teaches you how to permanently enchant a melee weapon to increase attack power against Undead by 140.  Requires a level 60 or higher item.
+37329		Teaches you how to permanently enchant a melee weapon to increase Spirit by 45.  Requires a level 60 or higher item.
 37335		Teaches you how to permanently enchant a cloak to increase Agility by 16. Requires a level 60 or higher item.
-37336		Teaches you how to permanently enchant chest armor to increase dodge by 22. Requires a level 60 or higher item.
-37337		Teaches you how to permanently enchant bracers to increase all stats by 6. Requires a level 60 or higher item.
-37338		Teaches you how to permanently enchant a melee weapon to increase attack power by 90. Requires a level 60 or higher item.
-37339		Teaches you how to permanently enchant a melee weapon to have a chance of reducing movement speed and doing additional damage against giants. Requires a level 60 or higher item.
-37340		Teaches you how to permanently enchant chest armor to increase resilience by 20. Requires a level 60 or higher item.
-37341		Teaches you how to permanently enchant boots to increase Agility by 16. Requires a level 60 or higher item.
-37342		Teaches you how to permanently enchant gloves to increase critical strike by 16. Requires a level 60 or higher item.
-37343		Teaches you how to permanently enchant a melee weapon to increase Agility by 26. Requires a level 60 or higher item.
-37344		Teaches you how to permanently enchant a melee weapon to sometimes inflict fire damage. Requires a level 60 or higher item.
-37345		Teaches you how to permanently enchant gloves to increase attack power by 32. Requires a level 60 or higher item.
-37346		Teaches you how to permanently enchant bracers to increase expertise by 15. Requires a level 60 or higher item.
-37347		Teaches you how to permanently enchant a cloak to increase dodge by 18. Requires a level 60 or higher item.
-37348		Teaches you how to permanently enchant a cloak to increase haste by 20. Requires a level 60 or higher item.
-37349		Teaches you how to permanently enchant a cloak to increase Agility by 10 and armor by 40. Requires a level 60 or higher item.
+37336		Teaches you how to permanently enchant chest armor to increase dodge by 22.   Requires a level 60 or higher item.
+37337		Teaches you how to permanently enchant bracers to increase all stats by 6.  Requires a level 60 or higher item.
+37338		Teaches you how to permanently enchant a melee weapon to increase attack power by 90.  Requires a level 60 or higher item.
+37339		Teaches you how to permanently enchant a melee weapon to have a chance of reducing movement speed and doing additional damage against giants.  Requires a level 60 or higher item.
+37340		Teaches you how to permanently enchant chest armor to increase resilience by 20.  Requires a level 60 or higher item.
+37341		Teaches you how to permanently enchant boots to increase Agility by 16.  Requires a level 60 or higher item.
+37342		Teaches you how to permanently enchant gloves to increase critical strike by 16.  Requires a level 60 or higher item.
+37343		Teaches you how to permanently enchant a melee weapon to increase Agility by 26.  Requires a level 60 or higher item.
+37344		Teaches you how to permanently enchant a melee weapon to sometimes inflict fire damage.  Requires a level 60 or higher item.
+37345		Teaches you how to permanently enchant gloves to increase attack power by 32.  Requires a level 60 or higher item.
+37346		Teaches you how to permanently enchant bracers to increase expertise by 15.  Requires a level 60 or higher item.
+37347		Teaches you how to permanently enchant a cloak to increase dodge by 18.  Requires a level 60 or higher item.
+37348		Teaches you how to permanently enchant a cloak to increase haste by 20.  Requires a level 60 or higher item.
+37349		Teaches you how to permanently enchant a cloak to increase Agility by 10 and armor by 40.  Requires a level 60 or higher item.
 37504	c	Teaches you how to cut a Purified Shadowsong Amethyst.
 37598		Teaches you how to summon this mount.
-37676		Teaches you how to summon this mount. This is a flying mount.
+37676		Teaches you how to summon this mount.  This is a flying mount.
 37719		Teaches you how to summon this mount.
 37827		Teaches you how to summon this mount.
 37828		Teaches you how to summon this mount.
@@ -2095,10 +2095,10 @@
 38327	c	Teaches you how to sew a Haliscan Jacket.
 38328	c	Teaches you how to sew Haliscan Pantaloons.
 38576		Teaches you how to summon this mount.
-38593	c	Teaches you how to make
-38594	c	Teaches you how to make
-38595	c	Teaches you how to make
-38596	c	Teaches you how to make
+38593	c	Teaches you how to make 
+38594	c	Teaches you how to make 
+38595	c	Teaches you how to make 
+38596	c	Teaches you how to make 
 38597	c	Teaches you how to make Dark Arctic Boots.
 38598	c	Teaches you how to make Dark Arctic Leggings.
 38599	c	Teaches you how to make a Dark Arctic Chestpiece.
@@ -2114,7 +2114,7 @@
 39899		Teaches you how to summon and dismiss this companion.
 39973		Teaches you how to summon this companion.
 40653		Teaches you how to summon this companion.
-40775		Teaches you how to summon this mount. This is a flying mount.
+40775		Teaches you how to summon this mount.  This is a flying mount.
 40777		Teaches you how to summon this mount.
 41120	c	Teaches you how to make Reinforced Cobalt Legplates
 41122	c	Teaches you how to make a Reinforced Cobalt Chestpiece
@@ -2325,22 +2325,22 @@
 43320	c	Teaches you how to craft a Ring of Northern Tears
 43485	c	Teaches you how to craft a Savage Titanium Ring
 43497	c	Teaches you how to craft a Savage Titanium Band
-43505	c	Teaches you how to cook a Gigantic Feast.
+43505	c	Teaches you how to cook a Gigantic Feast. 
 43506	c	Teaches you how to cook a Small Feast
 43507	c	Teaches you how to bake a Tasty Cupcake.
 43508	c	Teaches you how to cook Last Week's Mammoth.
 43509	c	Teaches you how to cook Bad Clams.
 43510	c	Teaches you how to cook Haunted Herring.
-43516		Teaches you how to summon this mount. This is a flying mount.
+43516		Teaches you how to summon this mount.  This is a flying mount.
 43597	c	Teaches you how to craft a Titanium Frostguard Ring
 43599		Teaches you how to summon this mount.
 43698		Teaches you how to summon this companion.
 43876		Gives the Tailor an increased chance to find cloth on Northrend humanoids.
-43951		Teaches you how to summon this mount. This is a flying mount.
-43952		Teaches you how to summon this mount. This is a flying mount.
-43953		Teaches you how to summon this mount. This is a flying mount.
-43954		Teaches you how to summon this mount. This is a flying mount.
-43955		Teaches you how to summon this mount. This is a flying mount.
+43951		Teaches you how to summon this mount.  This is a flying mount.
+43952		Teaches you how to summon this mount.  This is a flying mount.
+43953		Teaches you how to summon this mount.  This is a flying mount.
+43954		Teaches you how to summon this mount.  This is a flying mount.
+43955		Teaches you how to summon this mount.  This is a flying mount.
 43956		Teaches you how to summon this mount.
 43958		Teaches you how to summon this mount.
 43959		Teaches you how to summon this three-person mount.
@@ -2348,19 +2348,19 @@
 43962		Teaches you how to summon this mount.
 43963		Teaches you how to summon this mount.
 43964		Teaches you how to summon this mount.
-43986		Teaches you how to summon this mount. This is a flying mount.
+43986		Teaches you how to summon this mount.  This is a flying mount.
 44077		Teaches you how to summon this mount.
 44080		Teaches you how to summon this mount.
 44083		Teaches you how to summon this three-person mount.
 44086		Teaches you how to summon this three-person mount.
 44119	c	Teaches you how to cook a Big Bear Steak.
-44151		Teaches you how to summon this mount. This is a flying mount.
-44160		Teaches you how to summon this mount. This is a flying mount.
-44164		Teaches you how to summon this mount. This is a flying mount.
-44168		Teaches you how to summon this mount. This is a flying mount.
-44175		Teaches you how to summon this mount. This is a flying mount.
-44177		Teaches you how to summon this mount. This is a flying mount.
-44178		Teaches you how to summon this mount. This is a flying mount.
+44151		Teaches you how to summon this mount.  This is a flying mount.
+44160		Teaches you how to summon this mount.  This is a flying mount.
+44164		Teaches you how to summon this mount.  This is a flying mount.
+44168		Teaches you how to summon this mount.  This is a flying mount.
+44175		Teaches you how to summon this mount.  This is a flying mount.
+44177		Teaches you how to summon this mount.  This is a flying mount.
+44178		Teaches you how to summon this mount.  This is a flying mount.
 44223		Teaches you how to summon this mount.
 44224		Teaches you how to summon this mount.
 44225		Teaches you how to summon this mount.
@@ -2370,23 +2370,23 @@
 44234		Teaches you how to summon this three-person mount with vendors.
 44235		Teaches you how to summon this three-person mount with vendors.
 44413		Teaches you how to ride this chopper.
-44471		Teaches you how to permanently enchant a cloak to give 25 additional Stamina. Requires a level 60 or higher item.
-44472		Teaches you how to permanently enchant a cloak to increase haste by 23. Requires a level 60 or higher item.
-44473		Teaches you how to permanently enchant a two-handed melee weapon to increase attack power against Undead by 140. Requires a level 60 or higher item.
-44483		Teaches you how to permanently enchant a two-handed melee weapon to increase attack power by 110. Requires a level 60 or higher item.
-44484		Teaches you how to permanently enchant bracers to increase attack power by 50. Requires a level 60 or higher item.
-44485		Teaches you how to permanently enchant gloves to increase threat caused by 2% and increase parry by 10. Requires a level 60 or higher item.
-44486		Teaches you how to permanently enchant a melee weapon to increase attack power by 65. Requires a level 60 or higher item.
-44487		Teaches you how to permanently enchant a melee weapon to increase spell power by 63. Requires a level 60 or higher item.
-44488		Teaches you how to permanently enchant a cloak to reduce threat slightly and increase Spirit by 10. Requires a level 60 or higher item.
-44489		Teaches you how to permanently enchant chest armor to increase all stats by 10. Requires a level 60 or higher item.
-44490		Teaches you how to permanently enchant boots to increase attack power by 32. Requires a level 60 or higher item.
-44491		Teaches you how to permanently enchant boots to give a minor movement speed increase and 15 Stamina. Requires a level 60 or higher level item.
-44492		Teaches you how to permanently enchant a melee weapon to sometimes increase your attack power at the cost of reduced armor. Requires a level 60 or higher item.
-44494		Teaches you how to permanently enchant a melee weapon to sometimes heal the wielder when striking in melee. Requires a level 60 or higher item.
-44495		Teaches you how to permanently enchant a melee weapon to cause your harmful spells to sometimes increase haste. Requires a level 60 or higher item.
-44496		Teaches you how to permanently enchant a melee weapon to increase critical strike and hit by 25. Requires a level 60 or higher item.
-44498		Teaches you how to permanently enchant bracers to increase spell power by 30. Requires a level 60 or higher item.
+44471		Teaches you how to permanently enchant a cloak to give 25 additional Stamina.  Requires a level 60 or higher item.
+44472		Teaches you how to permanently enchant a cloak to increase haste by 23.  Requires a level 60 or higher item.
+44473		Teaches you how to permanently enchant a two-handed melee weapon to increase attack power against Undead by 140.  Requires a level 60 or higher item.
+44483		Teaches you how to permanently enchant a two-handed melee weapon to increase attack power by 110.  Requires a level 60 or higher item.
+44484		Teaches you how to permanently enchant bracers to increase attack power by 50.  Requires a level 60 or higher item.
+44485		Teaches you how to permanently enchant gloves to increase threat caused by 2% and increase parry by 10.  Requires a level 60 or higher item.
+44486		Teaches you how to permanently enchant a melee weapon to increase attack power by 65.  Requires a level 60 or higher item.
+44487		Teaches you how to permanently enchant a melee weapon to increase spell power by 63.  Requires a level 60 or higher item.
+44488		Teaches you how to permanently enchant a cloak to reduce threat slightly and increase Spirit by 10.  Requires a level 60 or higher item.
+44489		Teaches you how to permanently enchant chest armor to increase all stats by 10.  Requires a level 60 or higher item.
+44490		Teaches you how to permanently enchant boots to increase attack power by 32.  Requires a level 60 or higher item.
+44491		Teaches you how to permanently enchant boots to give a minor movement speed increase and 15 Stamina.  Requires a level 60 or higher level item.
+44492		Teaches you how to permanently enchant a melee weapon to sometimes increase your attack power at the cost of reduced armor.  Requires a level 60 or higher item.
+44494		Teaches you how to permanently enchant a melee weapon to sometimes heal the wielder when striking in melee.  Requires a level 60 or higher item.
+44495		Teaches you how to permanently enchant a melee weapon to cause your harmful spells to sometimes increase haste.  Requires a level 60 or higher item.
+44496		Teaches you how to permanently enchant a melee weapon to increase critical strike and hit by 25.  Requires a level 60 or higher item.
+44498		Teaches you how to permanently enchant bracers to increase spell power by 30.  Requires a level 60 or higher item.
 44502	c	Teaches you how to make a Mechano-Hog.
 44503	c	Teaches you how to make a Mekgineer's Chopper.
 44509	c	Teaches you how to make a Trapper's Traveling Pack.
@@ -2431,11 +2431,11 @@
 44551	c	Teaches you how to make a Trollwoven Girdle.
 44552	c	Teaches you how to make Earthgiving Legguards.
 44553	c	Teaches you how to make Earthgiving Boots.
-44554		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-44555		Teaches you how to summon this rug. This is a flying mount.
-44556		Teaches you how to summon this rug. This is a flying mount.
-44557		Teaches you how to summon this rug. This is a flying mount.
-44558		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+44554		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+44555		Teaches you how to summon this rug.  This is a flying mount.
+44556		Teaches you how to summon this rug.  This is a flying mount.
+44557		Teaches you how to summon this rug.  This is a flying mount.
+44558		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 44564	c	Teaches you how to make a Mighty Arcane Protection Potion.
 44565	c	Teaches you how to make a Mighty Fire Protection Potion.
 44566	c	Teaches you how to make a Mighty Frost Protection Potion.
@@ -2449,9 +2449,9 @@
 44589	c	Teaches you how to make Icy Scale Boots.
 44600		Teaches Polymorph: Serpent.
 44602		Teaches Arcane Brilliance with a Dalaran flair.
-44689		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-44690		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-44707		Teaches you how to summon this mount. This is a flying mount.
+44689		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+44690		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+44707		Teaches you how to summon this mount.  This is a flying mount.
 44709		Teaches Polymorph: Black Cat.
 44714		Teaches Arcane Brilliance with a Dalaran flair.
 44721		Teaches you how to summon and dismiss this companion.
@@ -2464,8 +2464,8 @@
 44819		Teaches you how to summon this companion.
 44822		Teaches you how to summon this companion.
 44841		Teaches you how to summon this companion.
-44842		Teaches you how to summon this mount. This is a flying mount.
-44843		Teaches you how to summon this mount. This is a flying mount.
+44842		Teaches you how to summon this mount.  This is a flying mount.
+44843		Teaches you how to summon this mount.  This is a flying mount.
 44851	c	Teaches you how to cook several delicious recipes.
 44858	c	Teaches you how to cook Cranberry Chutney.
 44859	c	Teaches you how to cook Candied Sweet Potato.
@@ -2480,8 +2480,8 @@
 44933	c	Teaches you how to make Windripper Leggings.
 44937	c	Teaches you how to make a Titanium Plating.
 44938	c	Teaches you how to make a Titanium Plating.
-44944		Teaches you how to permanently enchant bracers to increase Stamina by 40. Requires a level 60 or higher item.
-44945		Teaches you how to permanently enchant a melee weapon to increase Stamina by 50. Requires a level 60 or higher item.
+44944		Teaches you how to permanently enchant bracers to increase Stamina by 40.  Requires a level 60 or higher item.
+44945		Teaches you how to permanently enchant a melee weapon to increase Stamina by 50.  Requires a level 60 or higher item.
 44954	c	Teaches you how to mince worg meat into Worg Tartare.
 44956	c	Teaches you how to smelt Elementium.
 44965		Teaches you how to summon this companion.
@@ -2497,7 +2497,7 @@
 44984		Teaches you how to summon this companion.
 45002		Teaches you how to summon this companion.
 45050	c	Teaches you how to make a smoking heart of the mountain.
-45059		Teaches you how to permanently enchant a staff to increase spell power by 81. Requires a level 60 or higher item.
+45059		Teaches you how to permanently enchant a staff to increase spell power by 81.  Requires a level 60 or higher item.
 45088	c	Teaches you how to forge a Belt of the Titans.
 45089	c	Teaches you how to forge Battlelord's Plate Boots.
 45090	c	Teaches you how to forge a Plate Girdle of Righteousness.
@@ -2528,28 +2528,28 @@
 45596		Teaches you how to summon this mount.
 45597		Teaches you how to summon this mount.
 45606		Teaches you how to summon this companion.
-45693		Teaches you how to summon this mount. This is a flying mount.
-45725		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+45693		Teaches you how to summon this mount.  This is a flying mount.
+45725		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 45774	c	Teaches you how to sew an Emerald Bag.
-45801		Teaches you how to summon this mount. This is a flying mount.
-45802		Teaches you how to summon this mount. This is a flying mount.
+45801		Teaches you how to summon this mount.  This is a flying mount.
+45802		Teaches you how to summon this mount.  This is a flying mount.
 45942		Teaches you how to summon this companion.
-46027		Teaches you how to permanently enchant a weapon to sometimes grant Blade Warding when striking an enemy, increasing parry and inflicting damage on your next parry. Enchantment requires level 75.
+46027		Teaches you how to permanently enchant a weapon to sometimes grant Blade Warding when striking an enemy, increasing parry and inflicting damage on your next parry.  Enchantment requires level 75.
 46099		Teaches you how to summon this mount.
 46100		Teaches you how to summon this mount.
 46101		Teaches you how to summon this mount.
 46102		Teaches you how to summon this mount.
 46108	c	Teaches you how to inscribe Rituals of the New Moon.
-46109		Teaches you how to summon a Sea Turtle mount. This mount can't move very quickly on land, but she's a great swimmer.
-46171		Teaches you how to summon this mount. This is a flying mount.
+46109		Teaches you how to summon a Sea Turtle mount.  This mount can't move very quickly on land, but she's a great swimmer.
+46171		Teaches you how to summon this mount.  This is a flying mount.
 46308		Teaches you how to summon this mount.
 46325		Teaches you how to summon and dismiss this companion.
-46348		Teaches you how to permanently enchant a melee weapon to sometimes grant Blood Reserve when striking an enemy or inflicting damage with bleed attacks, healing you when your health is low. Enchantment requires level 75.
+46348		Teaches you how to permanently enchant a melee weapon to sometimes grant Blood Reserve when striking an enemy or inflicting damage with bleed attacks, healing you when your health is low.  Enchantment requires level 75.
 46398		Teaches you how to summon this companion.
 46544		Teaches you how to summon this companion.
 46545		Teaches you how to summon this companion.
 46707		Teaches you how to summon this companion.
-46708		Teaches you how to summon this mount. This is a flying mount.
+46708		Teaches you how to summon this mount.  This is a flying mount.
 46710	c	Teaches you how to cook Bread of the Dead.
 46743		Teaches you how to summon this mount.
 46744		Teaches you how to summon this mount.
@@ -2579,8 +2579,8 @@
 46805	c	Teaches you how to cook Cranberry Chutney.
 46806	c	Teaches you how to cook Candied Sweet Potato.
 46807	c	Teaches you how to cook Slow-Roasted Turkey.
-46813		Teaches you how to summon this mount. This is a flying mount.
-46814		Teaches you how to summon this mount. This is a flying mount.
+46813		Teaches you how to summon this mount.  This is a flying mount.
+46814		Teaches you how to summon this mount.  This is a flying mount.
 46815		Teaches you how to summon this mount.
 46816		Teaches you how to summon this mount.
 46820		Teaches you how to summon this companion.
@@ -2700,7 +2700,7 @@
 47655	c	Teaches you how to sew Merlin's Robe.
 47656	c	Teaches you how to sew Royal Moonshroud Bracers.
 47657	c	Teaches you how to sew a Royal Moonshroud Robe.
-47840		Teaches you how to summon this mount. This is a flying mount.
+47840		Teaches you how to summon this mount.  This is a flying mount.
 48112		Teaches you how to summon this companion.
 48114		Teaches you how to summon this companion.
 48116		Teaches you how to summon this companion.
@@ -2716,17 +2716,17 @@
 49096		Teaches you how to summon this mount.
 49098		Teaches you how to summon this mount.
 49112	c	Teaches you how to cut a Nightmare Tear.
-49177		Teaches you Cold Weather Flying, allowing you to fly in Northrend. This tome is consumed when read.
+49177		Teaches you Cold Weather Flying, allowing you to fly in Northrend.  This tome is consumed when read.
 49282		Teaches you how to summon this mount.
 49283		Teaches you how to summon this mount.
 49284		Teaches you how to summon this mount.
-49285		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-49286		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+49285		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+49286		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 49287		Teaches you how to summon this companion.
 49290		Teaches you how to summon this mount.
 49343		Teaches you how to summon this companion.
 49362		Teaches you how to summon this companion.
-49636		Teaches you how to summon this mount. This is a flying mount.
+49636		Teaches you how to summon this mount.  This is a flying mount.
 49646		Teaches you how to summon this companion.
 49662		Teaches you how to summon this companion.
 49663		Teaches you how to summon this companion.
@@ -2754,15 +2754,15 @@
 49974	c	Teaches you how to forge Boots of Kingly Upheaval.
 50166	c	Teaches you how to inscribe a Glyph of Glyph of Counterspell.
 50168	c	Teaches you how to inscribe a Glyph of Everlasting Affliction.
-50250		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+50250		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 50406		Teaches you how to permanently enchant gloves to increase fishing skill by 5.
 50420		Teaches you how to summon this mount.
-50435		Teaches you how to summon this mount. This is a flying mount.
+50435		Teaches you how to summon this mount.  This is a flying mount.
 50446		Teaches you how to summon this companion.
-50818		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-51954		Teaches you how to summon this mount. This is a flying mount.
-51955		Teaches you how to summon this mount. This is a flying mount.
-52200		Teaches you how to summon this mount.
+50818		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+51954		Teaches you how to summon this mount.  This is a flying mount.
+51955		Teaches you how to summon this mount.  This is a flying mount.
+52200		Teaches you how to summon this mount. 
 52362	c	Teaches you how to cut a Bold Inferno Ruby.
 52363	c	Teaches you how to cut a Flashing Carnelian.
 52364	c	Teaches you how to cut a Stormy Zephyrite.
@@ -2877,18 +2877,18 @@
 52501	c	Teaches you how to create a Figurine - Earthen Guardian.
 52502	c	Teaches you how to create a Figurine - Jeweled Serpent.
 52503	c	Teaches you how to create a Figurine - Dream Owl.
-52733		Teaches you how to permanently enchant a weapon to sometimes increase Intellect when dealing damage or healing with spells. Requires a level 300 or higher item.
-52735		Teaches you how to permanently enchant a weapon to sometimes increase dodge and movement speed when striking in melee. Requires a level 300 or higher item.
-52736		Teaches you how to permanently enchant a weapon to sometimes increase attack power when striking with melee attacks. Requires a level 300 or higher item.
-52737		Teaches you how to permanently enchant a cloak to increase critical strike by 65. Requires a level 300 or higher item.
-52738		Teaches you how to permanently enchant bracers to increase critical strike by 65. Requires a level 300 or higher item.
-52739		Teaches you how to permanently enchant chest armor to increase all stats by 20. Requires a level 300 or higher item.
-52740		Teaches you how to permanently enchant a chest to increase Stamina by 75. Requires a level 300 or higher item.
+52733		Teaches you how to permanently enchant a weapon to sometimes increase Intellect when dealing damage or healing with spells.  Requires a level 300 or higher item.
+52735		Teaches you how to permanently enchant a weapon to sometimes increase dodge and movement speed when striking in melee.  Requires a level 300 or higher item.
+52736		Teaches you how to permanently enchant a weapon to sometimes increase attack power when striking with melee attacks.  Requires a level 300 or higher item.
+52737		Teaches you how to permanently enchant a cloak to increase critical strike by 65.  Requires a level 300 or higher item.
+52738		Teaches you how to permanently enchant bracers to increase critical strike by 65.  Requires a level 300 or higher item.
+52739		Teaches you how to permanently enchant chest armor to increase all stats by 20.  Requires a level 300 or higher item.
+52740		Teaches you how to permanently enchant a chest to increase Stamina by 75.  Requires a level 300 or higher item.
 53641		A chip off the old block.
 54068		Teaches you how to summon this mount.
-54069		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+54069		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 54436		Teaches you how to summon this companion.
-54465		Teaches you how to beckon your subdued Abyssal Seahorse. Can only be summoned in aquatic environments.
+54465		Teaches you how to beckon your subdued Abyssal Seahorse.  Can only be summoned in aquatic environments.
 54593	c	Teaches you how to craft a Vicious Embersilk Cowl.
 54594	c	Teaches you how to craft Vicious Embersilk Pants.
 54595	c	Teaches you how to craft a Vicious Embersilk Robe.
@@ -2902,13 +2902,13 @@
 54603	c	Teaches you how to craft Breeches of Mended Nightmares.
 54604	c	Teaches you how to craft Flame-Ascended Pantaloons.
 54605	c	Teaches you how to craft an Illusionary Bag.
-54797		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+54797		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 54798	c	Teaches you how to sew a Frosty Flying Carpet.
 54810		Teaches you how to summon this companion.
-54811		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+54811		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 54847		Teaches you how to summon this companion.
 54857		Teaches you how to summon this companion.
-54860		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+54860		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 56806		Teaches you how to summon Mini Thor.
 59597		Teaches you how to summon this companion.
 60216		Teaches you how to summon this companion.
@@ -2923,33 +2923,33 @@
 62769		Teaches you how to summon this companion.
 62799	c	Teaches you how to cook a Broiled Dragon Feast.
 62800	c	Teaches you how to cook a Seafood Magnifique Feast.
-62900		Teaches you how to summon this mount. This is a flying mount.
-62901		Teaches you how to summon this mount. This is a flying mount.
-63039		Teaches you how to summon this mount. This is a flying mount.
-63040		Teaches you how to summon this mount. This is a flying mount.
-63041		Teaches you how to summon this mount. This is a flying mount.
-63042		Teaches you how to summon this mount. This is a flying mount.
-63043		Teaches you how to summon this mount. This is a flying mount.
+62900		Teaches you how to summon this mount.  This is a flying mount.
+62901		Teaches you how to summon this mount.  This is a flying mount.
+63039		Teaches you how to summon this mount.  This is a flying mount.
+63040		Teaches you how to summon this mount.  This is a flying mount.
+63041		Teaches you how to summon this mount.  This is a flying mount.
+63042		Teaches you how to summon this mount.  This is a flying mount.
+63043		Teaches you how to summon this mount.  This is a flying mount.
 63044		Teaches you how to summon this mount.
 63045		Teaches you how to summon this mount.
 63046		Teaches you how to summon this mount.
-63125		Teaches you how to summon this mount. This is a flying mount.
+63125		Teaches you how to summon this mount.  This is a flying mount.
 63138		Teaches you how to summon this companion.
 63355		Teaches you how to summon this companion.
 63398		Teaches you how to summon this companion.
 64372		Teaches you how to summon this companion.
 64403		Teaches you how to summon this companion.
-64411		Teaches you how to permanently enchant boots to increase movement speed slightly and Agility by 25. Requires a level 300 or higher item.
-64412		Teaches you how to permanently enchant boots to increase movement speed slightly and mastery by 35. Requires a level 300 or higher item.
-64413		Teaches you how to permanently enchant bracers to increase haste by 65. Requires a level 300 or higher item.
-64414		Teaches you how to permanently enchant gloves to increase mastery by 65. Requires a level 300 or higher item.
-64415		Teaches you how to permanently enchant gloves to increase Strength by 50. Requires a level 300 or higher item.
+64411		Teaches you how to permanently enchant boots to increase movement speed slightly and Agility by 25.  Requires a level 300 or higher item.
+64412		Teaches you how to permanently enchant boots to increase movement speed slightly and mastery by 35.  Requires a level 300 or higher item.
+64413		Teaches you how to permanently enchant bracers to increase haste by 65.  Requires a level 300 or higher item.
+64414		Teaches you how to permanently enchant gloves to increase mastery by 65.  Requires a level 300 or higher item.
+64415		Teaches you how to permanently enchant gloves to increase Strength by 50.  Requires a level 300 or higher item.
 64494		Teaches you how to summon and dismiss this companion.
 64883		Teaches you how to summon the Ultramarine Qiraji Battle Tank.
 64996		Teaches you how to summon this companion.
 64998		Teaches you how to summon this mount.
 64999		Teaches you how to summon this mount.
-65356		Teaches you how to summon this mount. This is a flying mount.
+65356		Teaches you how to summon this mount.  This is a flying mount.
 65361		Teaches you how to summon this companion.
 65362		Teaches you how to summon this companion.
 65363		Teaches you how to summon this companion.
@@ -2989,7 +2989,7 @@
 65651	c	Teaches you how to fold an Origami Beetle.
 65661		Teaches you how to summon this companion.
 65662		Teaches you how to summon this companion.
-65891		Teaches you how to transform into a dragon, allowing you to carry an ally on your back. This is a flying mount.
+65891		Teaches you how to transform into a dragon, allowing you to carry an ally on your back.  This is a flying mount.
 66062	c	Teaches you how to make Hardened Obsidium Bracers.
 66063	c	Teaches you how to make Hardened Obsidium Gauntlets.
 66064	c	Teaches you how to make a Hardened Obsidium Belt.
@@ -3148,7 +3148,7 @@
 67100	c	Teaches you how to make a Dragonkiller Tunic.
 67107		Teaches you how to summon this mount.
 67128		A near-perfect, goblin-manufactured knockoff of the Wonderworks original.
-67151		Teaches you how to beckon your subdued Abyssal Seahorse. Can only be summoned in aquatic environments.
+67151		Teaches you how to beckon your subdued Abyssal Seahorse.  Can only be summoned in aquatic environments.
 67274		Teaches you how to summon this companion.
 67275		Teaches you how to summon this companion.
 67282		Teaches you how to summon this companion.
@@ -3160,7 +3160,7 @@
 67541	c	Teaches you how to sew a High Society Top Hat.
 67603	c	Teaches you how to make an Elementium Gutslicer.
 67606	c	Teaches you how to make a Forged Elementium Mindcrusher.
-68008		Teaches you how to summon this mount. This is a flying mount.
+68008		Teaches you how to summon this mount.  This is a flying mount.
 68193	c	Teaches you how to make Dragonscale Leg Armor.
 68199	c	Teaches you how to sew a Black Embersilk Gown.
 68359	c	Teaches you how to cut a Willful Ember Topaz.
@@ -3175,21 +3175,21 @@
 68781	c	Teaches you how to cut an Agile Shadowspirit Diamond.
 68782	c	Teaches you how to cut a Reverberating Shadowspirit Diamond.
 68783	c	Teaches you how to cut a Burning Shadowspirit Diamond.
-68787		Teaches you how to permanently enchant bracers to increase Agility by 50. Requires a level 300 or higher item.
-68788		Teaches you how to permanently enchant bracers to increase Strength by 50. Requires a level 300 or higher item.
-68789		Teaches you how to permanently enchant bracers to increase Intellect by 50. Requires a level 300 or higher item.
+68787		Teaches you how to permanently enchant bracers to increase Agility by 50.  Requires a level 300 or higher item.
+68788		Teaches you how to permanently enchant bracers to increase Strength by 50.  Requires a level 300 or higher item.
+68789		Teaches you how to permanently enchant bracers to increase Intellect by 50.  Requires a level 300 or higher item.
 68810	c	Teaches you how to inscribe a Glyph of Colossus Smash.
 68823		Teaches you how to summon this mount.
 68824		Teaches you how to summon this mount.
-68825		Teaches you how to summon this mount. This is a flying mount.
+68825		Teaches you how to summon this mount.  This is a flying mount.
 68833		Teaches you how to summon this companion.
 68840		Teaches you how to summon this companion.
 68841		Teaches you how to summon this companion.
-69213		Teaches you how to summon this mount. This is a flying mount.
-69224		Teaches you how to summon a Pureblood Fire Hawk mount. This is a flying mount.
-69226		Teaches you how to summon this mount. This is a flying mount.
+69213		Teaches you how to summon this mount.  This is a flying mount.
+69224		Teaches you how to summon a Pureblood Fire Hawk mount.  This is a flying mount.
+69226		Teaches you how to summon this mount.  This is a flying mount.
 69228		Teaches you how to summon this mount.
-69230		Teaches you how to summon a Corrupted Fire Hawk mount. This is a flying mount.
+69230		Teaches you how to summon a Corrupted Fire Hawk mount.  This is a flying mount.
 69239		Teaches you how to summon this companion.
 69251		Teaches you how to summon and dismiss this companion.
 69648		Teaches you how to summon and dismiss this companion.
@@ -3197,7 +3197,7 @@
 69820	c	Teaches you how to cut a Reckless Hessonite.
 69821		Teaches you how to summon this companion.
 69824		Teaches you how to summon this companion.
-69846		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+69846		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 69847		Teaches you how to summon this companion. Unbinds in 24 hours.
 69853	c	Teaches you how to create a Punisher's Band.
 69957	c	Teaches you how to make Fists of Fury.
@@ -3242,7 +3242,7 @@
 71076		Teaches you how to summon this companion.
 71078	c	Teaches you how to make an Extreme-Impact Hole Puncher.
 71140		Teaches you how to summon this companion.
-71339		Teaches you how to summon this mount. This is a flying mount.
+71339		Teaches you how to summon this mount.  This is a flying mount.
 71387		Teaches you how to summon this companion.
 71624		Teaches you how to summon this companion.
 71665		Teaches you how to summon this mount.
@@ -3316,7 +3316,7 @@
 71946	c	Teaches you how to cut a Quick Lightstone.
 71947	c	Teaches you how to cut a Fractured Lightstone.
 71948	c	Teaches you how to cut a Mystic Lightstone.
-71954		Teaches you how to summon this mount. This is a flying mount.
+71954		Teaches you how to summon this mount.  This is a flying mount.
 71955		Teaches you how to transmute a Deepholm Iolite.
 71956		Teaches you how to transmute an Elven Peridot.
 71957		Teaches you how to transmute a Lightstone.
@@ -3358,7 +3358,7 @@
 72146		Teaches you how to summon this mount.
 72153		Teaches you how to summon this companion.
 72575		Teaches you how to summon this mount.
-72582		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+72582		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 73762		Teaches you how to summon this companion.
 73764		Teaches you how to summon this companion.
 73765		Teaches you how to summon this companion.
@@ -3369,7 +3369,7 @@
 73903		Teaches you how to summon this companion.
 73905		Teaches you how to summon this companion.
 73953		Teaches you how to summon this companion.
-74269		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+74269		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 74274	c	Teaches you how to forge a Phantom Blade.
 74610		Teaches you how to summon this companion.
 74611		Teaches you how to summon this companion.
@@ -3394,44 +3394,44 @@
 75013	c	Teaches you how to prepare a Pandaren Banquet.
 75017	c	Teaches you how to prepare a Great Pandaren Banquet.
 76062		Teaches you how to summon a Fetish Shaman.
-76755		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-76889		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-76902		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-77067		Teaches you how to summon a Blazing Drake mount. This is a flying mount.
-77068		Teaches you how to summon a Twilight Harbinger mount. This is a flying mount.
-77069		Teaches you how to summon a Life-Binder's Handmaiden. This is a flying mount.
+76755		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+76889		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+76902		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+77067		Teaches you how to summon a Blazing Drake mount.  This is a flying mount.
+77068		Teaches you how to summon a Twilight Harbinger mount.  This is a flying mount.
+77069		Teaches you how to summon a Life-Binder's Handmaiden.  This is a flying mount.
 78342	c	Cook this over a fire to learn the recipe for Dig Rat Stew.
 78343		Teaches you how to permanently enchant gloves to increase herbalism skill by 2.
 78345	c	Teaches you how to craft Green Dragonscale Leggings.
 78346	c	Teaches you how to craft a Green Dragonscale Breastplate.
 78348		Teaches you how to permanently enchant a melee weapon to occasionally grant you 120 critical strike. Requires a level 60 or higher item.
 78916		Teaches you to summon this companion.
-78919		Teaches you how to summon this mount. This is a flying mount.
-78924		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+78919		Teaches you how to summon this mount.  This is a flying mount.
+78924		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 79744		Teaches you how to summon this companion.
-79771		Teaches you how to summon this mount. This is a flying mount.
-79802		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+79771		Teaches you how to summon this mount.  This is a flying mount.
+79802		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
 80008		Teaches you how to summon this companion.
 80179		Teaches you how to permanently enchant a cloak to increase all stats by 1.
 80180		Teaches you how to permanently enchant a cloak to increase all stats by 3.
 80181		Teaches you how to permanently enchant a cloak to increase all stats by 5.
 80182		Teaches you how to permanently enchant a cloak to increase all stats by 7.
 80183		Teaches you how to permanently enchant a cloak to increase all stats by 9.
-81354		Teaches you how to summon this mount. This mount can walk on water in non-battleground areas.
-81559		Teaches you how to summon this mount. This is a flying mount.
+81354		Teaches you how to summon this mount.  This mount can walk on water in non-battleground areas.
+81559		Teaches you how to summon this mount.  This is a flying mount.
 82396		01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81LONGLONGLONLON
-82453		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
+82453		Teaches you how to summon this mount.  This mount will fly or run, depending on your riding skill and location.
 82469		Teaches Teleport: Dalaran.
 82470		Teaches Portal: Dalaran.
 82765		Teaches you how to summon this mount.
 82774		Teaches you how to summon this companion.
 82775		Teaches you how to summon this companion.
 82811		Teaches you how to summon this mount.
-83086		Teaches you how to transform into an Obsidian Nightwing, allowing you to carry an ally on your back. This is a flying mount.
-83087		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
-83088		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
-83089		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
-83090		Teaches you how to summon this mount. This mount will fly or run, depending on your riding skill and location.
+83086		Teaches you how to transform into an Obsidian Nightwing, allowing you to carry an ally on your back.  This is a flying mount.
+83087		Teaches you how to summon this mount.  This mount will fly or run, depending on your riding skill and location.
+83088		Teaches you how to summon this mount.  This mount will fly or run, depending on your riding skill and location.
+83089		Teaches you how to summon this mount.  This mount will fly or run, depending on your riding skill and location.
+83090		Teaches you how to summon this mount.  This mount will fly or run, depending on your riding skill and location.
 83787	c	Teaches you how to forge a Ghost Reaver's Breastplate.
 83788	c	Teaches you how to forge Ghost Reaver's Gauntlets.
 83789	c	Teaches you how to forge a Living Steel Breastplate.
@@ -3730,53 +3730,53 @@
 84236	c	Teaches you how to forge Spiritguard Legplates.
 84237	c	Teaches you how to forge a Spiritguard Shield.
 84238	c	Teaches you how to forge Spiritguard Shoulders.
-84553		Permanently enchants a pair of boots to increase movement speed slightly and Agility by 140. Requires a level 372 or higher item.
-84554		Permanently enchants a pair of boots to increase haste by 175. Requires a level 372 or higher item.
-84555		Permanently enchants a pair of boots to increase hit by 175. Requires a level 372 or higher item.
-84556		Permanently enchants a pair of boots to increase movement speed slightly and mastery by 140. Requires a level 372 or higher item.
-84557		Teaches you how to permanently enchant bracers to increase Agility by 180. Requires a level 372 or higher item.
-84558		Permanently enchants bracers to increase dodge by 170. Requires a level 372 or higher item.
-84559		Teaches you how to permanently enchant bracers to increase Intellect by 180. Requires a level 372 or higher item.
-84560		Permanently enchants bracers to increase mastery by 170. Requires a level 372 or higher item.
-84561		Teaches you how to permanently enchant bracers to increase Strength by 180. Requires a level 372 or higher item.
-84562		Permanently enchants chest armor to increase all stats by 80. Requires a level 372 or higher item.
-84563		Permanently enchants chest armor to increase PvP resilience by 200. Requires a level 372 or higher item.
-84564		Permanently enchants chest armor to increase Spirit by 200. Requires a level 372 or higher item.
-84565		Permanently enchants chest armor to increase Stamina by 300. Requires a level 372 or higher item.
-84566		Permanently enchants a cloak to increase Stamina by 200. Requires a level 372 or higher item.
-84567		Permanently enchants a cloak to increase critical strike by 180. Requires a level 372 or higher item.
-84568		Permanently enchants a cloak to increase hit by 180. Requires a level 372 or higher item.
-84569		Permanently enchants a cloak to increase Intellect by 180. Requires a level 372 or higher item.
-84570		Permanently enchants gloves to increase expertise by 170. Requires a level 372 or higher item.
-84571		Permanently enchants gloves to increase haste by 170. Requires a level 372 or higher item.
-84572		Permanently enchants gloves to increase mastery by 170. Requires a level 372 or higher item.
-84573		Permanently enchants gloves to increase Strength by 170. Requires a level 372 or higher item.
-84574		Permanently enchants a shield or off-hand item to increase Intellect by 165. Requires a level 372 or higher item.
-84575		Permanently enchants your ring to increase Agility by 160. Requires a level 372 or higher item.
-84576		Permanently enchants your ring to increase Intellect by 160. Requires a level 372 or higher item.
-84577		Permanently enchants your ring to increase Stamina by 160. Requires a level 372 or higher item.
-84578		Permanently enchants your ring to increase Strength by 160. Requires a level 372 or higher item.
-84579		Teaches you how to permanently enchant a melee weapon to make your damaging melee strikes sometimes activate a Mogu protection spell, absorbing damage. Requires a level 372 or higher item.
-84580		Teaches you how to permanently enchant a melee weapon to sometimes increase your dodge when dealing melee damage. Requires a level 372 or higher item.
-84581		Teaches you how to permanently enchant a melee weapon to sometimes inflict additional damage when dealing damage with spells and melee attacks. Requires a level 372 or higher item.
-84582		Teaches you how to permanently enchant a melee weapon to sometimes increase your critical strike, haste, or mastery by 1,500 for 12 sec when dealing damage with spells and melee attacks. Requires a level 372 or higher item.
-84583		Teaches you how to permanently enchant a melee weapon to sometimes increase Intellect when healing or dealing damage with spells. Also increases Spirit if your mana is low. Requires a level 372 or higher item.
-84584		Teaches you how to permanently enchant a melee weapon to sometimes increase your Strength or Agility by 1,650 when dealing melee damage. Requires a level 372 or higher item.
+84553		Permanently enchants a pair of boots to increase movement speed slightly and Agility by 140.  Requires a level 372 or higher item.
+84554		Permanently enchants a pair of boots to increase haste by 175.  Requires a level 372 or higher item.
+84555		Permanently enchants a pair of boots to increase hit by 175.  Requires a level 372 or higher item.
+84556		Permanently enchants a pair of boots to increase movement speed slightly and mastery by 140.  Requires a level 372 or higher item.
+84557		Teaches you how to permanently enchant bracers to increase Agility by 180.  Requires a level 372 or higher item.
+84558		Permanently enchants bracers to increase dodge by 170.  Requires a level 372 or higher item.
+84559		Teaches you how to permanently enchant bracers to increase Intellect by 180.  Requires a level 372 or higher item.
+84560		Permanently enchants bracers to increase mastery by 170.  Requires a level 372 or higher item.
+84561		Teaches you how to permanently enchant bracers to increase Strength by 180.  Requires a level 372 or higher item.
+84562		Permanently enchants chest armor to increase all stats by 80.  Requires a level 372 or higher item.
+84563		Permanently enchants chest armor to increase PvP resilience by 200.  Requires a level 372 or higher item.
+84564		Permanently enchants chest armor to increase Spirit by 200.  Requires a level 372 or higher item.
+84565		Permanently enchants chest armor to increase Stamina by 300.  Requires a level 372 or higher item.
+84566		Permanently enchants a cloak to increase Stamina by 200.  Requires a level 372 or higher item.
+84567		Permanently enchants a cloak to increase critical strike by 180.  Requires a level 372 or higher item.
+84568		Permanently enchants a cloak to increase hit by 180.  Requires a level 372 or higher item.
+84569		Permanently enchants a cloak to increase Intellect by 180.  Requires a level 372 or higher item.
+84570		Permanently enchants gloves to increase expertise by 170.  Requires a level 372 or higher item.
+84571		Permanently enchants gloves to increase haste by 170.  Requires a level 372 or higher item.
+84572		Permanently enchants gloves to increase mastery by 170.  Requires a level 372 or higher item.
+84573		Permanently enchants gloves to increase Strength by 170.  Requires a level 372 or higher item.
+84574		Permanently enchants a shield or off-hand item to increase Intellect by 165.  Requires a level 372 or higher item.
+84575		Permanently enchants your ring to increase Agility by 160.  Requires a level 372 or higher item.
+84576		Permanently enchants your ring to increase Intellect by 160.  Requires a level 372 or higher item.
+84577		Permanently enchants your ring to increase Stamina by 160.  Requires a level 372 or higher item.
+84578		Permanently enchants your ring to increase Strength by 160.  Requires a level 372 or higher item.
+84579		Teaches you how to permanently enchant a melee weapon to make your damaging melee strikes sometimes activate a Mogu protection spell, absorbing damage.  Requires a level 372 or higher item.
+84580		Teaches you how to permanently enchant a melee weapon to sometimes increase your dodge when dealing melee damage.  Requires a level 372 or higher item.
+84581		Teaches you how to permanently enchant a melee weapon to sometimes inflict additional damage when dealing damage with spells and melee attacks.  Requires a level 372 or higher item.
+84582		Teaches you how to permanently enchant a melee weapon to sometimes increase your critical strike, haste, or mastery by 1,500 for 12 sec when dealing damage with spells and melee attacks.  Requires a level 372 or higher item.
+84583		Teaches you how to permanently enchant a melee weapon to sometimes increase Intellect when healing or dealing damage with spells.  Also increases Spirit if your mana is low.  Requires a level 372 or higher item.
+84584		Teaches you how to permanently enchant a melee weapon to sometimes increase your Strength or Agility by 1,650 when dealing melee damage.  Requires a level 372 or higher item.
 84728		Teaches you how to summon this mount.
 84753		Teaches you how to summon this mount.
 85220		Teaches you how to summon this companion.
 85222		Teaches you how to summon this companion.
 85262		Teaches you how to summon this mount.
-85429		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-85430		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+85429		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+85430		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
 85447		Teaches you how to summon this companion.
 85502	c	Teaches you how to prepare Viseclaw Soup.
 85505	c	Teaches you how to prepare Krasarang Fritters.
 85513		Teaches you how to summon this companion.
 85578		Teaches you how to summon this companion.
-85666		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-85785		Teaches you how to summon this mount. This is a flying mount.
-85870		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+85666		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+85785		Teaches you how to summon this mount.  This is a flying mount.
+85870		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 85871		Teaches you how to summon a Lucky Quilen Cub.
 86235	c	Teaches you how to craft Angerhide Leg Armor.
 86236	c	Teaches you how to craft Brutal Leg Armor.
@@ -3908,8 +3908,8 @@
 87245	c	Teaches you how to prepare a Great Banquet of the Oven.
 87247	c	Teaches you how to prepare a Banquet of the Brew.
 87249	c	Teaches you how to prepare a Great Banquet of the Brew.
-87250		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-87251		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+87250		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+87251		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 87266	c	Teaches you how to make Banana Infused Rum.
 87408	c	Teaches you how to forge Unyielding Bloodplate.
 87409	c	Teaches you how to forge Gauntlets of Battle Command.
@@ -3942,14 +3942,14 @@
 87760	c	Teaches you how to make a Long-Range Trillium Sniper.
 87761	c	Teaches you how to make a Depleted-Kyparium Rocket.
 87762	c	Teaches you how to make a Geosynchronous World Spinner.
-87768		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-87769		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-87771		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-87773		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-87774		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-87775		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-87776		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-87777		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+87768		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+87769		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+87771		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+87773		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+87774		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+87775		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+87776		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+87777		Teaches you how to summon this mount.  This is a flying mount.  Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
 87781		Teaches you how to summon this mount.
 87782		Teaches you how to summon this mount.
 87783		Teaches you how to summon this mount.
@@ -3959,10 +3959,10 @@
 87787		Teaches you how to summon this mount.
 87788		Teaches you how to summon this mount.
 87789		Teaches you how to summon this mount.
-87791		Teaches you how to summon this mount. This mount can walk on water in non-battleground areas.
-87792		Teaches you how to summon this mount. This mount can walk on water in non-battleground areas.
-87793		Teaches you how to summon this mount. This mount can walk on water in non-battleground areas.
-87794		Teaches you how to summon this mount. This mount can walk on water in non-battleground areas.
+87791		Teaches you how to summon this mount.  This mount can walk on water in non-battleground areas.
+87792		Teaches you how to summon this mount.  This mount can walk on water in non-battleground areas.
+87793		Teaches you how to summon this mount.  This mount can walk on water in non-battleground areas.
+87794		Teaches you how to summon this mount.  This mount can walk on water in non-battleground areas.
 87795		Teaches you how to summon this mount.
 87796		Teaches you how to summon this mount.
 87797		Teaches you how to summon this mount.
@@ -3977,13 +3977,13 @@
 87830	c	Teaches you how to make Tigersblood Tincture.
 88147		Teaches you how to summon this companion.
 88148		Teaches you how to summon this companion.
-89154		Teaches you how to summon this mount. This is a flying mount.
-89304		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+89154		Teaches you how to summon this mount.  This is a flying mount.
+89304		Teaches you how to summon this mount.  This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
 89305		Teaches you how to summon this mount.
 89306		Teaches you how to summon this mount.
 89307		Teaches you how to summon this mount.
 89362		Teaches you how to summon this mount.
-89363		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+89363		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 89367		Teaches you how to summon and dismiss this companion.
 89368		Teaches you how to summon and dismiss this companion.
 89390		Teaches you how to summon this mount.
@@ -3992,7 +3992,7 @@
 89686		Teaches you how to summon this companion.
 89736		Teaches you how to summon this companion.
 89783		Teaches you how to summon this mount.
-89785		Teaches you how to summon this mount. This is a flying mount.
+89785		Teaches you how to summon this mount.  This is a flying mount.
 89992	c	Teaches you how to make a Serpent's Heart Firework.
 89993	c	Teaches you how to make a Grand Celebration Firework.
 89994	c	Teaches you how to make a Celestial Firework.
@@ -4005,10 +4005,10 @@
 90500		Teaches you how to make a Warbot.
 90531	c	Teaches you how to forge a Ghost Iron Shield Spike.
 90532	c	Teaches you how to forge a Living Steel Weapon Chain.
-90655		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-90710		Teaches you how to summon this mount. This is a flying mount.
-90711		Teaches you how to summon this mount. This is a flying mount.
-90712		Teaches you how to summon this mount. This is a flying mount.
+90655		Teaches you how to summon this mount.  This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+90710		Teaches you how to summon this mount.  This is a flying mount.
+90711		Teaches you how to summon this mount.  This is a flying mount.
+90712		Teaches you how to summon this mount.  This is a flying mount.
 90897		Teaches you how to summon this companion.
 90898		Teaches you how to summon this companion.
 90900		Teaches you how to summon this companion.
@@ -4030,9 +4030,9 @@
 91016		Teaches you how to summon this mount.
 91031		Teaches you how to summon this companion.
 91040		Teaches you how to summon this companion.
-91802		Teaches you how to summon this mount. This is a flying mount.
+91802		Teaches you how to summon this mount.  This is a flying mount.
 92707		Teaches you how to summon this companion.
-92724		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+92724		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 92798		Teaches you how to summon this companion.
 92799		Teaches you how to summon this companion.
 92800		Teaches you how to summon this companion.
@@ -4050,14 +4050,14 @@
 93039		Teaches you how to summon a Viscidus Globule.
 93040		Teaches you how to summon a living Anubisath Idol.
 93041		Teaches you how to summon a Mini Mindslayer.
-93168		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-93169		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-93385		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-93386		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-93662		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+93168		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+93169		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+93385		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+93386		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+93662		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 93666		Teaches you how to summon this mount.
 93669		Teaches you how to summon this companion.
-93671		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+93671		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 94025		Teaches you how to summon this companion.
 94124		Teaches you how to summon this companion.
 94125		Teaches you how to summon this companion.
@@ -4096,10 +4096,10 @@
 94933		Teaches you how to summon and dismiss this companion.
 94934		Teaches you how to summon and dismiss this companion.
 94935		Teaches you how to summon and dismiss this companion.
-95041		Teaches you how to summon this mount. This is a flying mount.
-95057		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
-95059		Teaches you how to summon this mount. This is a flying mount.
-95341		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+95041		Teaches you how to summon this mount.  This is a flying mount.
+95057		Teaches you how to summon this mount.  This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+95059		Teaches you how to summon this mount.  This is a flying mount.
+95341		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 95416		Teaches you how to ride the Sky Golem. This is a flying mount.
 95422		Teaches you how to summon this companion.
 95423		Teaches you how to summon this companion.
@@ -4127,12 +4127,12 @@
 97959		Teaches you how to summon a Living Fluid.
 97960		Teaches you how to summon a Viscous Horror.
 97961		Teaches you how to summon a Filthling.
-97989		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
-98104		Teaches you how to summon this mount. This is a flying mount.
-98259		Teaches you how to summon this mount. This is a flying mount.
+97989		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
+98104		Teaches you how to summon this mount.  This is a flying mount.
+98259		Teaches you how to summon this mount.  This is a flying mount.
 98405		Teaches you how to summon this mount.
 98550		Teaches you how to summon this companion.
-98618		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+98618		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 100870		Teaches you how to summon this companion.
 100905		Teaches you how to summon and dismiss this companion.
 100907	c	Teaches you how to create Rascal-Bot.
@@ -4161,7 +4161,7 @@
 103637		Teaches you how to summon this companion.
 103638		Teaches you how to summon this mount.
 103670		Teaches you how to summon and dismiss this companion.
-104011		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+104011		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 104156		Teaches you how to summon and dismiss this companion.
 104157		Teaches you how to summon and dismiss this companion.
 104158		Teaches you how to summon and dismiss this companion.
@@ -4178,7 +4178,7 @@
 104169		Teaches you how to summon and dismiss this companion.
 104197	c	Teaches you how to inscribe a Glyph of Swift Death.
 104202		Teaches you how to summon and dismiss this companion.
-104208		Teaches you how to summon a Spawn of Galakras. This is a flying mount.
+104208		Teaches you how to summon a Spawn of Galakras.  This is a flying mount.
 104209	c	Teaches you how to inscribe a Glyph of Loud Horn.
 104210	c	Teaches you how to inscribe a Glyph of Regenerative Magic.
 104211	c	Teaches you how to inscribe a Glyph of Festering Blood.
@@ -4216,9 +4216,9 @@
 104243	c	Teaches you how to inscribe a Glyph of the Subtle Defender.
 104244	c	Teaches you how to inscribe a Glyph of the Watchful Eye.
 104245	c	Teaches you how to inscribe a Glyph of the Weaponmaster.
-104246		Teaches you how to summon a Kor'kron War Wolf. This is a ground mount.
-104253		Teaches you how to summon a Kor'kron Juggernaut. This is a ground mount.
-104269		Teaches you how to summon this mount. This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
+104246		Teaches you how to summon a Kor'kron War Wolf.  This is a ground mount.
+104253		Teaches you how to summon a Kor'kron Juggernaut.  This is a ground mount.
+104269		Teaches you how to summon this mount.  This is a flying mount. Requires Cloud Serpent Riding from the Order of the Cloud Serpent.
 104279	c	Teaches you how to inscribe a Glyph of the Lean Pack.
 104280	c	Teaches you how to inscribe a Glyph of Focused Fire.
 104281	c	Teaches you how to inscribe a Glyph of the Enduring Deceit.
@@ -4227,20 +4227,20 @@
 104295		Teaches you how to summon this companion.
 104307		Teaches you how to summon and dismiss this companion.
 104317		Teaches you how to summon this companion.
-104325		Teaches you how to summon this mount. This is a flying mount.
-104326		Teaches you how to summon this mount. This is a flying mount.
-104327		Teaches you how to summon this mount. This is a flying mount.
+104325		Teaches you how to summon this mount.  This is a flying mount.
+104326		Teaches you how to summon this mount.  This is a flying mount.
+104327		Teaches you how to summon this mount.  This is a flying mount.
 104332		Teaches you how to summon and dismiss this companion.
 106240		Teaches you how to summon this companion.
 106244		Teaches you how to summon Murkalot.
-106246		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+106246		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 106256		Teaches you how to summon a Treasure Goblin.
-107951		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+107951		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 108438		Teaches you how to summon this companion.
-109013		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+109013		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 109014		Teaches you how to summon a Dread Hatchling.
-112326		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
-112327		Teaches you how to summon this mount. The capabilities of this mount depend on your Riding skill and location.
+112326		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
+112327		Teaches you how to summon this mount.  The capabilities of this mount depend on your Riding skill and location.
 180089		Teaches you how to summon this companion.
 183107		Teaches you how to summon Char.
 184865		Long has it slept, in a place lost in time, but the time to awaken is nigh.
@@ -4256,12 +4256,12 @@
 192455		Teaches you how to summon this mount.
 193837		Teaches you how to summon and dismiss this companion.
 194101		Teaches you how to summon this companion.
-198628		Teaches you how to summon this mount. This is a very fast mount.
-198629		Teaches you how to summon this mount. Can only be used in Outland or Northrend.
+198628		Teaches you how to summon this mount.  This is a very fast mount.
+198629		Teaches you how to summon this mount.  Can only be used in Outland or Northrend.
 198630		Teaches you how to summon this mount.
-198631		Teaches you how to summon this mount. This is a very fast mount.
-198632		Teaches you how to summon this mount. This is a very fast mount.
-198633		Teaches you how to summon this mount. This is a very fast mount.
+198631		Teaches you how to summon this mount.  This is a very fast mount.
+198632		Teaches you how to summon this mount.  This is a very fast mount.
+198633		Teaches you how to summon this mount.  This is a very fast mount.
 198634		Teaches you how to summon this companion.
 198635		Teaches you how to summon this companion.
 198636		Teaches you how to summon this companion.
@@ -4277,13 +4277,13 @@
 209877		Teaches you how to summon this companion.
 209945		Teaches you how to summon this companion.
 211082		Teaches you how to summon this companion.
-213601		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+213601		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 224002		Teaches you how to summon this companion.
-226805		Teaches you how to summon this mount. This is an extremely fast mount.
+226805		Teaches you how to summon this mount.  This is an extremely fast mount.
 226812		Teaches you how to summon this mount.
 231295		Teaches you how to summon this companion.
 231312		Teaches you how to summon this companion.
-232614		Teaches you how to summon this mount. This is an extremely fast mount.
+232614		Teaches you how to summon this mount.  This is an extremely fast mount.
 233282		Teaches you how to summon this mount.
 233283		Teaches you how to summon this mount.
 233284		Teaches you how to summon this mount.
@@ -4414,27 +4414,27 @@
 248744		Teaches you how to summon this mount.
 252194		Teaches you how to summon this companion.
 253404		Teaches you how to summon and dismiss this companion.
-254315		Teaches you how to permanently enchant a weapon to increase PvP Power by 600 and reduce the duration of Disarm effects by 50%. Disarm duration reduction does not stack with other similar effects. Requires a level 372 or higher item.
+254315		Teaches you how to permanently enchant a weapon to increase PvP Power by 600 and reduce the duration of Disarm effects by 50%. Disarm duration reduction does not stack with other similar effects.  Requires a level 372 or higher item.
 254735		Teaches you how to summon this mount.
 254736		Teaches you how to summon this mount.
 255692		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 257515		Teaches you how to summon and dismiss this companion.
-258883		Teaches you how to summon this mount. This is a flying mount.
+258883		Teaches you how to summon this mount.  This is a flying mount.
 260433		Teaches you how to summon this companion.
 260438		Teaches you how to summon this mount.
 262344		Teaches you how to summon this mount.
-264986		Teaches you how to summon this mount. This is a flying mount.
+264986		Teaches you how to summon this mount.  This is a flying mount.
 265787		Teaches you how to summon this mount.
 265788		Teaches you how to summon this mount.
 265789		Teaches you how to summon this companion.
 265933		Teaches you how to summon this companion.
 265937		Teaches you how to summon this mount.
 265944		Teaches you how to summon this mount.
-267300		Teaches you how to summon this mount. This is a flying mount.
+267300		Teaches you how to summon this mount.  This is a flying mount.
 267301		Teaches you how to summon this companion.
 267303		Teaches you how to summon this companion.
 268706		Teaches you how to summon this mount.
-268924		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+268924		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 269012		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 269640		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 269659		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
@@ -4443,10 +4443,10 @@
 272920		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 274037		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
 275818		Teaches you how to summon this companion.
-275928		Teaches you how to summon a Fire Drake This is a flying mount.
-276075		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+275928		Teaches you how to summon a Fire Drake  This is a flying mount.
+276075		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.
 276081		Teaches you how to summon this mount.
 276082		Teaches you how to summon this mount.
 277193		Teaches you how to summon this companion.
 277328		Teaches you how to summon this companion.
-277652		Teaches you how to summon this mount. This mount changes depending on your Riding skill and location.
+277652		Teaches you how to summon this mount.  This mount changes depending on your Riding skill and location.

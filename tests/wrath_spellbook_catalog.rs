@@ -70,7 +70,7 @@ fn slot_queries_and_tooltip_use_the_same_spell() {
             assert(cost > 0 and GameTooltipTextLeft2:GetText() == format(MANA_COST, cost))
             assert(GameTooltipTextRight2:GetText() == "40 yd range")
             assert(GameTooltipTextLeft3:GetText() == "2.5 sec cast")
-            assert(GameTooltipTextLeft4:GetText() == "Heals a friendly target for 50 to 60.")
+            assert(GameTooltipTextLeft4:GetText() == "Heals a friendly target for 53 to 64.")
 
             PickupSpell(slot, "spell")
             assert(GetCursorInfo() == "spell")

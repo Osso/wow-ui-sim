@@ -15,6 +15,7 @@ from classic_db2 import MAINLINE_BUILDS, Tables
 from gen_spell_table import (
     ANY_UNIT,
     ATTACK_ACTION,
+    AUTO_REPEAT,
     CLIENTS,
     CORPSE_ALLY,
     DATA,
@@ -78,7 +79,7 @@ EPEE_FLAGS = 2 + 64 + ANY_FRIEND + ATTACK_ACTION
 ROWS = [
     (4, Spell("No Misc Row", flags=8)),
     (7, Spell("Fireball", 135812, "Rank 1", school=4, target=6, flags=ENEMY, effects=2)),
-    (20, Spell("", 136243, school=2, flags=4 + 16 + 32 + ATTACK_ACTION)),
+    (20, Spell("", 136243, school=2, flags=4 + 16 + 32 + ATTACK_ACTION + AUTO_REPEAT)),
     (300, Spell("Fireball", 11, "Rank 1", school=16, flags=1 + ANY_FRIEND)),
     (44511, Spell("No Icon", target=121, flags=7 + FRIEND, effects=1)),
     (70000, Spell("Épée", 135812, "Rang 1", school=1, target=25, flags=EPEE_FLAGS, effects=3)),
@@ -118,8 +119,8 @@ class SpellTableTest(unittest.TestCase):
             self.assertEqual(read_table(data), ROWS)
             self.assertEqual(data, FIXTURE.read_bytes())
             provenance = json.loads((folder / "spells_era.provenance.json").read_text())
-            counts = [provenance[key] for key in ("spells", "without_icon", "without_name")]
-            self.assertEqual(counts, [6, 2, 1])
+            keys = ("spells", "without_icon", "without_name", "auto_repeat")
+            self.assertEqual([provenance[key] for key in keys], [6, 2, 1, 1])
 
     def test_the_corpse_target_of_an_effect_counts_on_retail_ptr_and_forever_only(self):
         with tempfile.TemporaryDirectory() as name:

@@ -36,7 +36,9 @@ type BidState = (
 
 const BID_STATE_QUERY: &str = r#"
     local function submitBid(marketID, amount)
+        A_Admin.AdvanceTime(1.25)
         C_BlackMarket.ItemPlaceBid(marketID, amount)
+        A_Admin.AdvanceTime(.25)
     end
     submitBid(701, 20000)
     local _, _, _, _, _, _, _, _, _, _, rejectedIncrementBid,
@@ -100,9 +102,10 @@ fn load_game_ui_with_black_market() -> WowLuaEnv {
 }
 
 fn open_black_market(env: &WowLuaEnv, state_json: &str) {
-    let code = format!("A_Admin.SetBlackMarketState([[{state_json}]])\nBlackMarketFrame_Show()");
-    env.exec(&code)
+    env.exec(&format!("A_Admin.SetBlackMarketState([[{state_json}]])"))
         .expect("supplied Black Market data should open the Blizzard panel");
+    env.process_timers()
+        .expect("the list should come at the next timer pass");
 }
 
 fn assert_black_market_rows(env: &WowLuaEnv) {
@@ -114,7 +117,8 @@ fn assert_black_market_rows(env: &WowLuaEnv) {
 }
 
 fn assert_black_market_bid_state(env: &WowLuaEnv) {
-    env.exec("A_Admin.SetMoney(60000)").unwrap();
+    env.exec("A_Admin.SetManualClock(100); A_Admin.SetMoney(60000)")
+        .unwrap();
     let state: BidState = env
         .eval(BID_STATE_QUERY)
         .expect("Blizzard bids should update accepted rows and reject invalid bids");
@@ -243,12 +247,15 @@ fn fresh_money_input_frame_set_copper_dispatches_after_return() {
 #[test]
 fn blizzard_black_market_hot_item_can_match_listing_market_id() {
     let env = load_game_ui_with_black_market();
-    env.exec("A_Admin.SetMoney(60000)").unwrap();
+    env.exec("A_Admin.SetManualClock(100); A_Admin.SetMoney(60000)")
+        .unwrap();
     open_black_market(&env, DUPLICATE_HOT_ITEM_STATE);
     let copies: (bool, bool, bool) = env
         .eval(
             r#"
+                A_Admin.AdvanceTime(1.25)
                 C_BlackMarket.ItemPlaceBid(711, 30000)
+                A_Admin.AdvanceTime(.25)
                 local _, _, _, _, _, _, _, _, _, _, listingBid, listingHigh, listingCount,
                     _, _, listingMarketID = C_BlackMarket.GetItemInfoByID(711)
                 local _, _, _, _, _, _, _, _, _, _, hotBid, hotHigh, hotCount,
@@ -291,6 +298,7 @@ const MARKET_CONTROLS: &str = r#"
     end
     local function acceptBid(id, amount, balance)
         A_Admin.SetMoney(60000)
+        A_Admin.AdvanceTime(1)
         row(id):Click()
         A_Admin.AdvanceTime(.25)
         MoneyInputFrame_SetCopper(BlackMarketBidPrice, amount)
@@ -301,6 +309,7 @@ const MARKET_CONTROLS: &str = r#"
         assert(popup.data.bid == amount and popup.data.auctionID == id)
         A_Admin.SetMoney(balance)
         popup:GetButton1():Click()
+        A_Admin.AdvanceTime(.25)
         local _, _, _, _, _, _, _, _, _, _, bid, high, count = C_BlackMarket.GetItemInfoByID(id)
         return ('%d:%s:%d:%s'):format(bid, tostring(high), count, tostring(row(id).YourBid:IsShown()))
     end
@@ -318,7 +327,6 @@ fn black_market_confirm_rechecks_available_money() {
             local second = acceptBid(702, 40000, 20000)
             BlackMarketFrame_Hide()
             A_Admin.SetBlackMarketState([[{TWO_LISTINGS_STATE}]])
-            BlackMarketFrame_Show()
             return first, second, acceptBid(701, 30000, 60000), acceptBid(702, 40000, 60000)
         "#
         ))
@@ -412,8 +420,9 @@ fn assert_duration_render(
     );
 }
 
+/// `BlackMarketFrame_UpdateHotItem` changes the card only for a featured item, so the old card stays.
 #[test]
-fn black_market_refresh_removes_featured_card() {
+fn black_market_list_without_a_featured_item_keeps_the_old_card() {
     let env = load_game_ui_with_black_market();
     let input: serde_json::Value = serde_json::from_str(TWO_LISTINGS_STATE).unwrap();
     let cases = [1, 0].map(|count| {
@@ -429,7 +438,7 @@ fn black_market_refresh_removes_featured_card() {
         env.eval::<(bool, bool, i32, bool)>(MARKET_FEATURED_CARD)
             .unwrap()
     });
-    assert_eq!(cases, [(true, false, 1, false), (true, false, 0, true)]);
+    assert_eq!(cases, [(true, true, 1, false), (true, true, 0, true)]);
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -447,10 +456,10 @@ fn replay_market_transition(script: &str) {
 const MARKET_TRANSITION_HELPERS: &str = r#"
     local function open(snapshot)
         A_Admin.SetBlackMarketState(snapshot)
-        BlackMarketFrame_Show()
         A_Admin.AdvanceTime(.25)
     end
     local function confirm(id, amount)
+        A_Admin.AdvanceTime(1)
         row(id):Click(); A_Admin.AdvanceTime(.25)
         if MoneyInputFrame_GetCopper(BlackMarketBidPrice) ~= amount then
             MoneyInputFrame_SetCopper(BlackMarketBidPrice, amount); A_Admin.AdvanceTime(.25)
@@ -462,6 +471,7 @@ const MARKET_TRANSITION_HELPERS: &str = r#"
         return popup
     end
     local function bidState(id, expectedBid, expectedHigh, expectedCount)
+        A_Admin.AdvanceTime(.25)
         local _, _, _, _, _, _, _, _, _, _, bid, high, count = C_BlackMarket.GetItemInfoByID(id)
         assert(bid == expectedBid and high == expectedHigh and count == expectedCount,
                'unexpected bid state for '..id..': '..bid..':'..tostring(high)..':'..count)

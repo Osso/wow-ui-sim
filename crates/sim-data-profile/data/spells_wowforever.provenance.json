@@ -15,6 +15,7 @@
   "passive": 6231,
   "harmful": 6082,
   "helpful": 19294,
+  "auto_repeat": 8,
   "without_name": 13,
-  "sha256": "0fae0f51bf061df047428a2f4fb9af5713e45ddc13dba45cb05b18e387bae447"
+  "sha256": "da98f87e90cb5f65c8fee42473924a82e271a0a024ce16f80e829060ae878bc8"
 }

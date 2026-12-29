@@ -146,12 +146,19 @@ fn table_count_gives_three_numbers_on_classic_clients() {
             check({ "first", "second", [4] = "fourth", rank = "leader" }, 4, 3, 4)
             check({ [1] = 1, [1000] = 1 }, 2, 2, 1000)
             check({ [0] = 1, [-1] = 1, [1.5] = 1 }, 3, 0, 0)
+            check({ [2147483647] = 1, [2147483648] = 1 }, 2, 1, 2147483647)
             assert(select("#", table.count("x")) == 0, "no error and no value for a string")
+            local usage = "Usage: local numTableNodes, numArrayNodes, maxArrayIndex = table.count(table)"
+            for _, call in ipairs({ function() table.count(nil) end, function() table.count() end }) do
+                local ok, message = pcall(call)
+                assert(not ok and message == "bad argument #1 to '?' (" .. usage .. ")", message)
+            end
             "##,
         )
         .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn table_count_errors_for_nil() {
     let env = env();
@@ -159,6 +166,7 @@ fn table_count_errors_for_nil() {
     assert!(!ok, "nil input should raise instead of returning nothing");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn table_count_errors_for_missing_argument() {
     let env = env();

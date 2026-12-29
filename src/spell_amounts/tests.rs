@@ -1,13 +1,30 @@
 use super::*;
 use crate::item_effect_texts::spell_description;
+use crate::lua_api::state::SimState;
+#[cfg(feature = "client-mists")]
+use crate::spell_description_resolver::{resolve_spell_description, resolve_tooltip_description};
 
-/// The limits of the first amount in the generated text of the spell.
-fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
+/// The row that the text of the spell names.
+fn row_of_text(spell_id: u32) -> AmountKey {
     let text = spell_description(spell_id).expect("text");
     let (_, marker) = text.split_once('#').expect("marker");
     let digits = marker.split(|letter: char| !letter.is_ascii_digit()).next();
     let number = digits.and_then(|digits| digits.parse().ok()).expect("row");
-    amount(number, levels).expect("amount")
+    AmountKey::Number(number)
+}
+
+/// The limits of the first amount in the generated text of the spell.
+fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
+    let player = SimState::default().player;
+    limits_of(row_of_text(spell_id), 's', levels, &player)
+}
+
+fn limits_of(key: AmountKey, letter: char, levels: Levels, player: &PlayerState) -> (f32, f32) {
+    let power = Power {
+        player,
+        has_modifiers: false,
+    };
+    amount(key, letter, levels, power, None).expect("amount")
 }
 
 fn player(level: u32) -> Levels {
@@ -38,6 +55,23 @@ fn assert_near(actual: f32, expected: f32) {
 mod retail {
     use super::*;
 
+    /// Answer 366, e. 183997 is a mastery spell with the coefficient 1.5.
+    #[test]
+    fn a_mastery_spell_adds_the_mastery_of_the_player() {
+        let mut unit = SimState::default().player;
+        unit.stats.mastery_rating = 1_300;
+        let key = AmountKey::Effect(183997, 1);
+        assert_eq!(limits_of(key, 's', player(90), &unit), (0.0, 0.0));
+        let power = Power {
+            player: &unit,
+            has_modifiers: true,
+        };
+        assert_eq!(
+            amount(key, 's', player(90), power, None),
+            Some((15.0, 15.0))
+        );
+    }
+
     /// Clean room answer 322, F1. The average is not rounded.
     #[test]
     fn an_expected_amount_follows_the_level_of_the_player() {
@@ -59,6 +93,35 @@ mod retail {
         assert_eq!(at_item(50), limits(16629, player(50)));
         assert_eq!(at_item(124), limits(16629, player(90)));
         assert_ne!(at_item(50), at_item(124));
+    }
+
+    /// Answer 355, 2c: 133651 has the variance 0.1. The second step is for `$m` and `$M` only.
+    #[test]
+    fn the_second_variance_makes_the_two_limits_wider() {
+        let unit = SimState::default().player;
+        let of = |letter, has_modifiers| {
+            let power = Power {
+                player: &unit,
+                has_modifiers,
+            };
+            amount(
+                AmountKey::Effect(133651, 1),
+                letter,
+                player(90),
+                power,
+                None,
+            )
+            .expect("amount")
+        };
+        let (low, high) = of('s', true);
+        let step = low * 0.05;
+        assert!(step > 0.0);
+        assert_near(of('m', true).0, low - step);
+        assert_near(of('M', true).1, high + step);
+        // Answer 362, a3: not for a link or for the aura of another unit.
+        let (low, high) = of('s', false);
+        assert_eq!(of('m', false).0, low);
+        assert_eq!(of('M', false).1, high);
     }
 
     /// Answer 322, D: the row stops at level 20.
@@ -93,6 +156,59 @@ mod mists {
 
     const FIREBALL: Fields = Fields("cast=1500,2250,20");
 
+    /// Clean room answers 326, D and 366, e: the sign is not in the text and the fraction is cut.
+    #[test]
+    fn a_mastery_spell_shows_the_mastery_of_the_player() {
+        let mut sim = SimState::default();
+        for (rating, percent) in [(0, "0"), (1_781, "13"), (1_300, "10")] {
+            sim.player.stats.mastery_rating = rating;
+            let text = resolve_spell_description(&sim, 76671);
+            assert_eq!(text.matches(&format!(" {percent}%")).count(), 3, "{text}");
+        }
+        let link = resolve_tooltip_description(&sim, 76671, true);
+        assert!(!link.text.contains("10%"));
+    }
+
+    /// The mastery of a warlock, 77220, has the coefficient 3. 10 percent give the factor 1.3.
+    #[test]
+    fn chaos_bolt_grows_with_the_mastery_from_level_80() {
+        let first_number = |level, rating| {
+            let mut sim = SimState::default();
+            sim.player.level = level;
+            sim.player.stats.mastery_rating = rating;
+            let text = resolve_spell_description(&sim, 116858);
+            let (_, numbers) = text.split_once("causing ").expect("a number");
+            let number = numbers
+                .split(' ')
+                .next()
+                .expect("a number")
+                .replace(',', "");
+            number.parse::<f64>().expect("a number")
+        };
+        assert_eq!(first_number(79, 0), first_number(79, 1_300));
+        let factor = first_number(90, 1_300) / first_number(90, 0);
+        assert!((factor - 1.3).abs() < 0.001, "{factor}");
+    }
+
+    #[test]
+    fn a_shown_mastery_is_rounded_before_it_is_cut() {
+        let key = (1..)
+            .map(AmountKey::Number)
+            .find(|key| {
+                key.row()
+                    .expect("a mastery row")
+                    .1
+                    .text("mastery")
+                    .is_some()
+            })
+            .expect("a mastery row");
+        assert_eq!(shown_limits(key, (30.997, -30.99)), (31.0, -30.992_188));
+        assert_eq!(
+            shown_limits(AmountKey::Number(1), (30.997, 30.99)),
+            (30.997, 30.99)
+        );
+    }
+
     /// Clean room answer 323, A3.
     #[test]
     fn the_low_level_factor_follows_the_cast_time() {
@@ -100,6 +216,22 @@ mod mists {
             assert_near(low_level_factor(FIREBALL, level), expected);
         }
         assert_eq!(low_level_factor(Fields("coefficient=1"), 1), 1.0);
+    }
+
+    /// Clean room answer 323, A3: the row of Word of Glory (130551).
+    #[test]
+    fn the_second_low_level_factor_ends_at_its_last_level() {
+        let word_of_glory = Fields("nerf=0.25 nerf_level=80");
+        for (level, expected) in [
+            (1, 0.25),
+            (40, 0.620_253),
+            (79, 0.990_506),
+            (80, 1.0),
+            (90, 1.0),
+        ] {
+            assert_near(nerf_factor(word_of_glory, level), expected);
+        }
+        assert_eq!(nerf_factor(FIREBALL, 1), 1.0);
     }
 
     /// Frostbolt (116) has a row; Living Bomb (44457) has no cast time, 6 has no `SpellScaling` row.
@@ -158,5 +290,25 @@ mod forever {
         assert_near(low, 14.8);
         assert_near(high, 22.8);
         assert_eq!(limits(133, player(5)), (low, high));
+    }
+
+    /// Answer 360, e10: Flash of Light (19750) stops at level 25. 0.429 of the spell power 100 is 42.9.
+    #[test]
+    fn the_bonus_of_a_low_rank_gets_smaller() {
+        let key = row_of_text(19750);
+        let mut unit = SimState::default().player;
+        unit.stats.intellect = 100.0;
+        for (level, bonus) in [(25, 42.9), (37, 42.9), (40, 36.465), (55, 4.29), (60, 4.29)] {
+            unit.level = level;
+            let levels = player(level as u32);
+            let low = |has_modifiers| {
+                let power = Power {
+                    player: &unit,
+                    has_modifiers,
+                };
+                amount(key, 's', levels, power, None).expect("amount").0
+            };
+            assert_near(low(true) - low(false), bonus);
+        }
     }
 }

@@ -1,8 +1,13 @@
 //! VERIFIED (R88em): current Black Market listings and hot-item lookup share entries.
-//! INFERRED (R88em): supplied-state and bid-result event modeling.
+//! VERIFIED (clean room 359, Mists, Retail and Forever): the open, request and close events.
+//! INFERRED (R88em): bid-result event modeling.
 
 use std::collections::HashSet;
+use std::time::Duration;
 
+use crate::c_api::c_player_interaction_manager::{
+    BLACK_MARKET_INTERACTION, clear_interaction_type,
+};
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -45,14 +50,32 @@ pub(crate) struct BlackMarketState {
     view_only: bool,
     #[serde(skip)]
     interaction_open: bool,
+    /// The clock at the last accepted `RequestItems` of this interaction.
+    #[serde(skip)]
+    last_request: Option<Duration>,
 }
 
 impl BlackMarketState {
+    /// Take one list request at the clock value `now`. The first request after the open has no limit.
+    fn accept_request(&mut self, now: Duration) -> bool {
+        let limited = self
+            .last_request
+            .is_some_and(|last| now <= last + REQUEST_INTERVAL);
+        if !self.interaction_open || limited {
+            return false;
+        }
+        self.last_request = Some(now);
+        true
+    }
+
     fn hot_item(&self) -> Option<&BlackMarketItem> {
         let market_id = self.hot_item_market_id?;
         self.items.iter().find(|item| item.market_id == market_id)
     }
 }
+
+/// VERIFIED: the client compares with the last request plus 1. INFERRED: the unit is seconds.
+const REQUEST_INTERVAL: Duration = Duration::from_secs(1);
 
 // INFERRED (R88em; native evidence pending): simulator bid-result codes.
 const BID_RESULT_SUCCESS: u32 = 0;
@@ -95,55 +118,43 @@ fn set_black_market_state(state: &mut LuaState) -> LuaResult<u32> {
         runtime_error("A_Admin.SetBlackMarketState requires a Black Market JSON object")
     })?;
     validate_state(&supplied)?;
-    let reopen = market_panel_needs_reopen(state, &supplied)?;
-    if reopen {
-        dispatch_market_interaction(state, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE")?;
+    if replace_open_list(state, &supplied)? {
+        dispatch_event_now(state, "BLACK_MARKET_ITEM_UPDATE", &[])?;
+        return Ok(0);
     }
-    publish_market_snapshot(state, supplied, reopen)?;
+    // INFERRED: another mode is another NPC. The client closes the first market before it opens
+    // the second one.
+    clear_interaction_type(state, BLACK_MARKET_INTERACTION)?;
+    open_market(state, supplied)?;
     Ok(0)
 }
 
-fn publish_market_snapshot(
-    state: &mut LuaState,
-    mut supplied: BlackMarketState,
-    reopen: bool,
-) -> LuaResult<()> {
+/// The NPC of the open market sends a new list. A repeated open by the same NPC fires nothing.
+fn replace_open_list(state: &LuaState, supplied: &BlackMarketState) -> LuaResult<bool> {
+    let market = &mut borrow_state_mut(state)?.black_market;
+    if !market.interaction_open || market.view_only != supplied.view_only {
+        return Ok(false);
+    }
+    market.items.clone_from(&supplied.items);
+    market.hot_item_market_id = supplied.hot_item_market_id;
+    Ok(true)
+}
+
+/// The open fires no `BLACK_MARKET_ITEM_UPDATE`: that is the answer to `RequestItems`.
+fn open_market(state: &mut LuaState, mut supplied: BlackMarketState) -> LuaResult<()> {
     supplied.interaction_open = true;
-    borrow_state_mut(state)?.black_market = supplied;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.black_market = supplied;
+        sim.active_player_interactions
+            .insert(BLACK_MARKET_INTERACTION);
+    }
     dispatch_event_now(state, "BLACK_MARKET_OPEN", &[])?;
-    if reopen {
-        dispatch_market_interaction(state, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW")?;
-    }
-    dispatch_event_now(state, "BLACK_MARKET_ITEM_UPDATE", &[])
-}
-
-fn market_panel_needs_reopen(state: &LuaState, supplied: &BlackMarketState) -> LuaResult<bool> {
-    let sim = borrow_state(state)?;
-    let market = &sim.black_market;
-    if !market.interaction_open {
-        return Ok(false);
-    }
-    let lost_featured_item = market.hot_item().is_some() && supplied.hot_item().is_none();
-    let mode_changed =
-        cfg!(feature = "client-wowforever") && market.view_only != supplied.view_only;
-    if !lost_featured_item && !mode_changed {
-        return Ok(false);
-    }
-    Ok(sim
-        .widgets
-        .get_id_by_name("BlackMarketFrame")
-        .is_some_and(|id| sim.widgets.is_ancestor_visible(id)))
-}
-
-// INFERRED: restart the visible interaction through its registered NPC lifecycle.
-// The stock panel clears its featured card and reads view-only mode on show.
-fn dispatch_market_interaction(state: &mut LuaState, event: &str) -> LuaResult<()> {
-    let interaction = crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE
-        .1
-        .iter()
-        .position(|name| *name == "BlackMarketAuctioneer")
-        .expect("Black Market interaction enum is present");
-    dispatch_event_now(state, event, &[Val::Num(interaction as f64)])
+    dispatch_event_now(
+        state,
+        "PLAYER_INTERACTION_MANAGER_FRAME_SHOW",
+        &[Val::Num(f64::from(BLACK_MARKET_INTERACTION))],
+    )
 }
 
 fn validate_state(supplied: &BlackMarketState) -> LuaResult<()> {
@@ -159,15 +170,16 @@ fn validate_state(supplied: &BlackMarketState) -> LuaResult<()> {
 }
 
 fn close(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.black_market.interaction_open = false;
-    dispatch_event_now(state, "BLACK_MARKET_CLOSE", &[])?;
+    clear_interaction_type(state, BLACK_MARKET_INTERACTION)?;
     Ok(0)
 }
 
+/// The request fires no event. The server answers with the list at the next timer pass.
 fn request_items(state: &mut LuaState) -> LuaResult<u32> {
-    let interaction_open = borrow_state(state)?.black_market.interaction_open;
-    if interaction_open {
-        dispatch_event_now(state, "BLACK_MARKET_ITEM_UPDATE", &[])?;
+    let mut sim = borrow_state_mut(state)?;
+    let now = sim.clock_elapsed();
+    if sim.black_market.accept_request(now) {
+        sim.events.push_simple("BLACK_MARKET_ITEM_UPDATE");
     }
     Ok(0)
 }
