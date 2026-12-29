@@ -13,7 +13,7 @@ use crate::render::indented_wrap::{Wrap, drawn_line_count, placed_runs, shape_ta
 use crate::render::inline_layout::{InlineBlock, InlineLayoutSpec, InlineTextRun, lay_out_block};
 use crate::render::known_faces::KnownFaces;
 use crate::render::known_shapes::KnownShapes;
-use crate::render::letter_steps::{LetterSteps, ShapeLimits};
+use crate::render::letter_steps::{LetterSteps, ShapeLimits, line_width};
 
 /// WoW font path constants (as they appear in Lua/XML).
 const WOW_FONT_FRIZ: &str = "Fonts\\FRIZQT__.TTF";
@@ -22,7 +22,7 @@ const WOW_FONT_ARIAL_NARROW: &str = "Fonts\\ARIALN.TTF";
 /// Default WoW font (Friz Quadrata).
 pub const DEFAULT_WOW_FONT: &str = WOW_FONT_FRIZ;
 
-pub use crate::render::letter_steps::TextFace;
+pub use crate::render::letter_steps::{TextFace, shadow_room};
 pub(crate) use sim_render::font::spaced_text_height;
 pub use sim_render::font::{
     FontPixels, LineMetrics, LineRule, baseline_offset, ceil_to_pixel, font_pixels, line_height,
@@ -579,15 +579,15 @@ impl WowFontSystem {
     }
 
     /// Width of the widest explicit line, as `GetStringWidth` reports it: the steps
-    /// of its letters and the width of the last one. The room of the outline is only
-    /// before the first line, the step from the line before in each later one
-    /// (answers 214 and 304).
+    /// of its letters and the width of the last one. The room of the outline
+    /// and the shadow is only before the first line, the step from the line before in
+    /// each later one (answers 214, 304 and 444).
     pub fn measure_text_width(&mut self, text: &str, face: &TextFace<'_>) -> f32 {
         use crate::render::inline_markup::measured_lines;
         if text.is_empty() {
             return 0.0;
         }
-        let start = face.outline_start();
+        let start = face.line_start();
         let widths = measured_lines(text).enumerate().map(|(index, line)| {
             let start = if index == 0 { start } else { 0.0 };
             start + self.measured_line_width(line, face)
@@ -637,7 +637,7 @@ impl WowFontSystem {
         }
         let line_height = line_height(face.size, face.rule).unwrap_or(face.size);
         let measure = |before, piece: &str| self.measured_line_width((before, piece), face);
-        widest_line_width(text, (line_height, face.outline_start()), measure)
+        widest_line_width(text, (line_height, face.line_start()), measure)
     }
 
     /// Height of text that may hold WoW escapes. Text with inline `|T`/`|A`
@@ -728,27 +728,30 @@ impl WowFontSystem {
         let (widest, count) = buffer
             .layout_runs()
             .fold((0.0, 0), |(widest, count): (f32, usize), run| {
-                (run.line_w.max(widest), count + 1)
+                (line_width(&run, &buffer).max(widest), count + 1)
             });
-        (widest + face.outline_start(), count)
+        (widest + face.line_start(), count)
     }
 
-    /// Width of the widest shaped run at the supplied wrapping width.
-    pub(crate) fn measure_fitted_text_width(
+    /// The widest line of `text` wrapped at `width`, and the line count, as
+    /// `GetWrappedWidth` measures it: a line has its spaces at the break, which drawing
+    /// leaves out, and its last letter the step to the next line (answer 471).
+    pub(crate) fn measured_extent(
         &mut self,
         text: &str,
         face: &TextFace<'_>,
         width: f32,
-    ) -> f32 {
-        if text.is_empty() || width <= 0.0 {
-            return 0.0;
-        }
-        let limits = ShapeLimits::wrapped(Some(wrap_limit(width, face)));
-        let Some(buffer) = self.shape_text((text, None), face, limits) else {
-            return 0.0;
-        };
-        let widest = buffer.layout_runs().map(|run| run.line_w);
-        widest.fold(0.0, f32::max) + face.outline_start()
+    ) -> (f32, usize) {
+        let starts = self.measure_wrap_starts(text, face, width);
+        let ends = starts.iter().skip(1).copied().chain([text.len()]);
+        let widths = starts.iter().zip(ends).map(|(&start, end)| {
+            let line = &text[start..end];
+            match line.strip_suffix('\n') {
+                Some(paragraph) => self.measure_text_advance((paragraph, None), face),
+                None => self.measure_text_advance((line, text[end..].chars().next()), face),
+            }
+        });
+        (widths.fold(0.0, f32::max) + face.line_start(), starts.len())
     }
 
     /// Byte starts of wrapped runs, for consumers that measure the resulting ranges.
@@ -1418,6 +1421,7 @@ mod tests {
             path: Some(WOW_FONT_FRIZ),
             size,
             outline: crate::widget::TextOutline::None,
+            shadow_room: 0,
             rule: LineRule::Pixel { px_per_unit: 1.0 },
         }
     }

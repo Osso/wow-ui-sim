@@ -63,7 +63,12 @@ pub(crate) struct PlacedItem {
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(crate) struct InlineLine {
     pub(crate) items: Vec<PlacedItem>,
+    /// Its drawn width.
     pub(crate) width: f32,
+    /// Its width with the spaces at its end, as `GetWrappedWidth` counts it (answer 471).
+    pub(crate) measured: f32,
+    /// Whether word wrap ended the line.
+    wrapped: bool,
 }
 
 /// The laid-out lines of runs and their heights.
@@ -152,6 +157,7 @@ pub(crate) fn layout_inline_runs(
         }
         run_start += position;
     }
+    drop_end_spaces(&mut lines, spec, &mut measure);
     lines
 }
 
@@ -257,11 +263,48 @@ fn text_chunks(text: &str, word_wrap: bool) -> Vec<&str> {
     }
 }
 
+/// Take the spaces at a break out of the drawn width of the line, and those that end
+/// a paragraph past the wrap limit (answer 291). The measured width keeps them.
+fn drop_end_spaces(
+    lines: &mut [InlineLine],
+    spec: &InlineLayoutSpec<'_>,
+    measure: &mut impl FnMut((&str, Option<char>)) -> f32,
+) {
+    for (index, line) in lines.iter_mut().enumerate() {
+        line.measured = line.width;
+        if spec.word_wrap && (line.wrapped || line.width > line_limit(spec, index)) {
+            line.width = width_without_end_spaces(line, measure);
+        }
+    }
+}
+
+fn width_without_end_spaces(
+    line: &InlineLine,
+    measure: &mut impl FnMut((&str, Option<char>)) -> f32,
+) -> f32 {
+    for placed in line.items.iter().rev() {
+        let InlineItem::Text(InlineText { text, .. }) = &placed.item else {
+            return placed.x + placed.width;
+        };
+        let word = text.trim_end();
+        match text[word.len()..].chars().next() {
+            None => return placed.x + placed.width,
+            blank if !word.is_empty() => return placed.x + measure((word, blank)),
+            _ => {}
+        }
+    }
+    line.width
+}
+
+/// The width that the items of line `index` may take.
+fn line_limit(spec: &InlineLayoutSpec<'_>, index: usize) -> f32 {
+    wrap_limit(spec.wrap_width, &spec.face) - spec.line_indent(index)
+}
+
 /// Whether an item that needs `width` crosses the end of the last line.
 fn crosses(lines: &[InlineLine], spec: &InlineLayoutSpec<'_>, width: f32) -> bool {
-    let limit = wrap_limit(spec.wrap_width, &spec.face) - spec.line_indent(lines.len() - 1);
     let line = lines.last().expect("layout keeps one line");
-    spec.word_wrap && line.width > 0.0 && line.width + width > limit
+    spec.word_wrap && line.width > 0.0 && line.width + width > line_limit(spec, lines.len() - 1)
 }
 
 /// Add an item to the last line, or to a new one when the width it needs to
@@ -274,6 +317,7 @@ fn place(
     (width, height): (f32, f32),
 ) {
     if needed.is_some_and(|needed| crosses(lines, spec, needed)) {
+        lines.last_mut().expect("layout keeps one line").wrapped = true;
         lines.push(InlineLine::default());
     }
     let line = lines.last_mut().expect("layout keeps one line");

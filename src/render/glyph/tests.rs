@@ -125,6 +125,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
                 path: None,
                 size: 16.0,
                 outline: TextOutline::None,
+                shadow_room: 0,
                 rule,
             },
             bounds_width: bounds.width,
@@ -331,6 +332,21 @@ fn indented_wrap_moves_the_wrapped_line_by_justification() {
         assert_second_line_shift(text, TextJustify::Left, 15.0);
         assert_second_line_shift(text, TextJustify::Right, -15.0);
         assert_second_line_shift(text, TextJustify::Center, 0.0);
+    }
+}
+
+/// The place of the first line is the one it has before a newline, within the pixel
+/// that an end width differs from a step; the space at the break does not move it
+/// (answer 291), also before a word that is itself broken.
+#[test]
+fn a_space_at_a_break_does_not_move_a_drawn_line() {
+    for justify_h in [TextJustify::Center, TextJustify::Right] {
+        let alone = line_edges("MMMM\nMMMM", justify_h, 0.0)[0];
+        for text in ["MMMM MMMM", "MMMM MMMMMMMMMMMM"] {
+            let first = line_edges(text, justify_h, 0.0)[0];
+            let moved = (first.0 - alone.0).abs();
+            assert!(moved <= 1.0, "{text}, {justify_h:?}: {first:?} {alone:?}");
+        }
     }
 }
 

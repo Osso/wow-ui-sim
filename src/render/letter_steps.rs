@@ -8,7 +8,7 @@ use cosmic_text::skrifa::raw::{FontRef, TableProvider, tables::kern::SubtableKin
 use cosmic_text::skrifa::{GlyphId, MetadataProvider, instance::LocationRef, instance::Size};
 use cosmic_text::{
     Attrs, AttrsList, AttrsOwned, Buffer, BufferLine, CacheKeyFlags, FeatureTag, FontFeatures,
-    LineEnding, LineIter, Metrics, Shaping, Wrap, fontdb,
+    LayoutRun, LineEnding, LineIter, Metrics, Shaping, Wrap, fontdb,
 };
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
@@ -21,12 +21,21 @@ pub struct TextFace<'a> {
     pub path: Option<&'a str>,
     pub size: f32,
     pub outline: TextOutline,
+    /// [`shadow_room`] of the text.
+    pub shadow_room: u32,
     pub rule: LineRule,
+}
+
+/// The face pixels that a shadow at `SetShadowOffset(x, y)` takes before a line:
+/// a positive `x`, rounded up. Its color and `y` do not matter (answer 444).
+pub fn shadow_room((x, _): (f32, f32)) -> u32 {
+    x.max(0.0).ceil() as u32
 }
 
 impl Hash for TextFace<'_> {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        (self.path, self.size.to_bits(), self.outline, self.rule).hash(state);
+        let look = (self.outline, self.shadow_room, self.rule);
+        (self.path, self.size.to_bits(), look).hash(state);
     }
 }
 
@@ -40,24 +49,26 @@ impl TextFace<'_> {
             path: _,
             size,
             outline,
+            shadow_room,
             rule,
         } = *self;
         TextFace {
             path,
             size,
             outline,
+            shadow_room,
             rule,
         }
     }
 
-    /// The room of the outline before the first letter, in the units of the
-    /// size (answer 214).
-    pub(crate) fn outline_start(&self) -> f32 {
+    /// The room of the outline and the shadow before the first letter, in the
+    /// units of the size (answers 214 and 444).
+    pub(crate) fn line_start(&self) -> f32 {
         let Some(pixels) = font_pixels(self.size, self.rule) else {
             return 0.0;
         };
-        let pad = outline_pad(self.outline) as f32;
-        pad * pixels.drawn / pixels.face / self.rule.px_per_unit()
+        let room = outline_pad(self.outline) as f32 + self.shadow_room as f32;
+        room * pixels.drawn / pixels.face / self.rule.px_per_unit()
     }
 }
 
@@ -184,6 +195,21 @@ fn letter_spacing(db: &fontdb::Database, key: StepKey, letter: char, next: Optio
     })
     .flatten()
     .unwrap_or(0.0)
+}
+
+/// The drawn width of a laid out line of `buffer`. A space at a break does not count, nor
+/// does one that ends the text past the wrap limit (answer 291). cosmic-text
+/// counts both, the first one before a word that is itself broken.
+pub(crate) fn line_width(run: &LayoutRun<'_>, buffer: &Buffer) -> f32 {
+    let end = run.glyphs.iter().map(|glyph| glyph.end).max();
+    let ends_paragraph = end.is_none_or(|end| end == run.text.len());
+    let limit = buffer.size().0.filter(|_| buffer.wrap() != Wrap::None);
+    if ends_paragraph && limit.is_none_or(|limit| run.line_w <= limit) {
+        return run.line_w;
+    }
+    let letters = run.glyphs.iter().rev();
+    let spaces = letters.take_while(|glyph| &run.text[glyph.start..glyph.end] == " ");
+    run.line_w - spaces.map(|glyph| glyph.w).sum::<f32>()
 }
 
 /// The letters that the client gives a width without a picture (answer 304).

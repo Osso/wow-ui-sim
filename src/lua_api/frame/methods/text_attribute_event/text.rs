@@ -45,8 +45,9 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
-use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height, shadow_room};
 use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units};
+use crate::render::single_line::fitted_extent;
 use crate::widget::editbox::content_width;
 use crate::widget::{TextOutline, TextScreen, WidgetType};
 use rilua::vm::state::LuaState;
@@ -882,6 +883,7 @@ struct FrameText {
     font: Option<String>,
     font_size: f32,
     outline: TextOutline,
+    shadow_room: u32,
     rule: LineRule,
 }
 
@@ -891,6 +893,7 @@ impl FrameText {
             path: self.font.as_deref(),
             size: self.font_size,
             outline: self.outline,
+            shadow_room: self.shadow_room,
             rule: self.rule,
         }
     }
@@ -904,6 +907,7 @@ fn frame_text_measurement(state: &LuaState, id: u64) -> FrameText {
             font: None,
             font_size: 12.0,
             outline: TextOutline::None,
+            shadow_room: 0,
             rule: LineRule::Pixel { px_per_unit: 1.0 },
         };
     };
@@ -913,6 +917,7 @@ fn frame_text_measurement(state: &LuaState, id: u64) -> FrameText {
         font: measurement_frame.font.clone(),
         font_size: measurement_frame.font_size,
         outline: measurement_frame.font_outline,
+        shadow_room: shadow_room(measurement_frame.shadow_offset),
         rule: measurement_frame.measured_line_rule(sim.px_per_unit()),
     }
 }
@@ -953,6 +958,27 @@ pub(super) fn measure_text_width(state: &LuaState, id: u64) -> f64 {
         (None, markup) => approximate_widest_line_width(&source, markup.as_deref()),
     };
     f64::from(width) * frame_text_scale_value(state, id)
+}
+
+/// The widest line of the text wrapped at `width`, each line measured alone with
+/// the spaces at its end (answers 444 and 471): it can be wider than `width`. Text
+/// on one line has exactly the width of `GetStringWidth`: stock code compares the
+/// two to find wrapped text.
+fn measure_wrapped_width(state: &LuaState, id: u64, width: f64) -> f64 {
+    let Some(fonts) = state_fonts(state) else {
+        return measure_text_width(state, id).min(width);
+    };
+    let text_scale = frame_text_scale_value(state, id).max(f64::from(f32::MIN_POSITIVE));
+    let line_width = (width / text_scale) as f32;
+    let source = frame_text_measurement(state, id);
+    let markup = frame_inline_icon_markup(state, id);
+    let pair = (source.text.as_str(), markup.as_deref());
+    let (widest, lines) = fitted_extent(&mut fonts.borrow_mut(), pair, &source.face(), line_width);
+    if lines > 1 {
+        f64::from(widest) * text_scale
+    } else {
+        measure_text_width(state, id)
+    }
 }
 
 /// The width without a font system. Inline |T/|A icons take their width.
