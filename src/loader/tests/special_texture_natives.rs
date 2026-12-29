@@ -333,6 +333,8 @@ fn each_thumb_and_state_texture_element_makes_its_own_texture() {
             assert(frame["Get" .. slot .. "Texture"](frame) == frame.First)
         end
         assert(TwoThumbs.First:GetParentKey() == "First", "written key of the old thumb")
+        assert(TwoThumbs.ThumbTexture == nil, "no field without a written key")
+        assert(TwoThumbs:GetThumbTexture():GetParentKey() == nil)
         local old = WrittenKey.ThumbTexture
         assert(old:GetParentKey() == "ThumbTexture" and not old:IsShown(), "it keeps this name too")
         assert(WrittenKey:GetThumbTexture() ~= old and WrittenKey:GetThumbTexture():IsShown())
