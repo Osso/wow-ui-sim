@@ -39,11 +39,9 @@ pub(crate) use temporary::session_exit_defaults::register_all as register_sessio
 use logging::log_step;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) use runtime_surfaces::patch_account_store_set_storefront;
-pub use runtime_surfaces::patch_uiparent_managed_frame_mixin;
 use runtime_surfaces::*;
 pub(crate) use runtime_surfaces::{
     patch_glueparent_uiparent_attributes, patch_shared_xml_anim_mixins,
-    patch_unit_position_frame_mixin,
 };
 
 struct WorkaroundStep {

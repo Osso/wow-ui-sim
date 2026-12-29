@@ -607,9 +607,6 @@ mod mac_options;
 #[path = "../macro_getter_consumers.rs"]
 mod macro_getter_consumers;
 
-#[path = "../managed_frame_mixin_patch.rs"]
-mod managed_frame_mixin_patch;
-
 #[path = "../missing_surface_boundaries.rs"]
 mod missing_surface_boundaries;
 
