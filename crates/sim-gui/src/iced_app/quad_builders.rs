@@ -14,7 +14,7 @@ use wow_ui_sim::render::single_line::{
     Cut, DrawnLine, Line, bounding_height, constrained_width, laid_out_lines, non_space_wraps,
     permitted_lines,
 };
-use wow_ui_sim::render::wow_markup::InlineColorChange;
+use wow_ui_sim::render::wow_markup::{InlineColorChange, color_bytes};
 use wow_ui_sim::render::{BlendMode, QuadBatch, strip_wow_markup};
 use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
 

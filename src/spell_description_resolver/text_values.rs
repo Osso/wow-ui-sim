@@ -178,7 +178,8 @@ fn level_part(sim: &Reader, token: &str) -> Option<Part> {
     let expansion = sim
         .player_expansion_level
         .min(super::ACTIVE.current_expansion_level());
-    let (low, high) = crate::c_api::item_descriptor::spell_level_range(id, expansion).unwrap_or_default();
+    let (low, high) =
+        crate::c_api::item_descriptor::spell_level_range(id, expansion).unwrap_or_default();
     Some(Part {
         text: (if maximum { high } else { low }).to_string(),
         number: None,

@@ -91,7 +91,10 @@ fn spell_level_limits_use_the_expansion_of_the_player() {
     }
     let reader = Reader::new(&sim);
     // A row with redirects for other rules, and an ID without a row.
-    assert_eq!(resolve_text(&reader, 0, "$ctrmin807-$ctrmax807, $ctrmax99999999"), "50-60, 0");
+    assert_eq!(
+        resolve_text(&reader, 0, "$ctrmin807-$ctrmax807, $ctrmax99999999"),
+        "50-60, 0"
+    );
 }
 
 #[cfg(feature = "retail-12-1-5")]
