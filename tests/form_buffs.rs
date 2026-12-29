@@ -551,6 +551,43 @@ fn an_attack_of_a_stance_is_usable_in_its_stance_only() {
     );
 }
 
+/// Shadow Dance frees Sap, and a rune effect of Era and Forever frees Ambush.
+#[test]
+fn an_aura_can_free_a_spell_from_its_form() {
+    let is_vanilla = cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    ));
+    let (aura, spell) = if is_vanilla {
+        (462707, 8676)
+    } else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        (185313, 6770)
+    } else {
+        (51713, 6770)
+    };
+    let lua = format!(
+        r#"
+        A_Admin.LearnSpell({spell})
+        A_Admin.SetPlayerPower(100, 100, 3)
+        A_Admin.SetActionSlot(1, {spell})
+        A_Admin.AdvanceTime(0)
+        local refreshes = 0
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("ACTIONBAR_UPDATE_USABLE")
+        watcher:SetScript("OnEvent", function() refreshes = refreshes + 1 end)
+        assert(not C_Spell.IsSpellUsable({spell}), "without the aura")
+        A_Admin.AddBuff({aura}, "Free", "135932", 0, 0)
+        assert(C_Spell.IsSpellUsable({spell}), "with the aura")
+        A_Admin.AdvanceTime(0)
+        assert(refreshes == 1, refreshes)
+        A_Admin.RemoveBuff({aura})
+        assert(not C_Spell.IsSpellUsable({spell}), "after the aura")
+        "#
+    );
+    run(&player(4), &lua);
+}
+
 #[test]
 fn a_buff_without_a_form_keeps_the_power_of_the_host() {
     run(

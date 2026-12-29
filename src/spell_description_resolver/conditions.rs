@@ -222,7 +222,8 @@ fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
 
 /// An aura of the player. INFERRED: the server sends each passive spell that the player has as an aura, also the
 /// hidden ones of the class and of the specialization. Lua does not show them.
-fn has_aura(sim: &SimState, id: u32) -> bool {
+/// A buff of the player, or a passive spell that the player has.
+pub(crate) fn has_aura(sim: &SimState, id: u32) -> bool {
     let mut buffs = sim.player.buffs.iter();
     buffs.any(|aura| aura.spell_id as u32 == id)
         || crate::spell_lookup::has_flag(id, SpellFlag::Passive)

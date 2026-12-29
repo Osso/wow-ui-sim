@@ -4,7 +4,7 @@
 
 ## Data
 
-`tools/gen_shapeshift_forms.py` writes `data/shapeshift_forms/<client>.tsv` from the DB2 tables of the client. Anniversary reads the Era table. `needed_forms.tsv` has the spells that need a form, for all clients.
+`tools/gen_shapeshift_forms.py` writes `data/shapeshift_forms/<client>.tsv` from the DB2 tables of the client. Anniversary reads the Era table. `needed_forms.tsv` has the spells that need a form, for all clients. `freed_spells.tsv` has the auras that free such a spell: aura effect 275 with the class mask of the spell, for example Shadow Dance, Fluid Form 449193 (Shred and Mangle) and Warbringer. VERIFIED in the client tables; INFERRED: the action test reads them.
 
 ## What it must do
 

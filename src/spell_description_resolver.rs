@@ -16,6 +16,7 @@ use unread_tokens::Failures;
 pub(crate) mod amount_text;
 pub(crate) mod client_buffer;
 mod conditions;
+pub(crate) use conditions::has_aura;
 mod duration_text;
 mod level_amounts;
 #[cfg(test)]

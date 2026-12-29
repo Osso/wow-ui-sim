@@ -2,6 +2,7 @@
 
 use super::{ShapeshiftForm, SimState};
 use crate::lua_api::game_data::{AuraInfo, player_aura};
+use crate::spell_description_resolver::has_aura;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
@@ -22,16 +23,19 @@ fn needed_forms(spell_id: u32) -> Option<(u32, &'static str)> {
     FORMS.get(&spell_id).copied()
 }
 
-/// The rows of this client.
-fn read_needed_forms() -> HashMap<u32, (u32, &'static str)> {
+/// The rows of this client behind its name.
+fn client_rows(table: &'static str) -> impl Iterator<Item = &'static str> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let client = match ACTIVE {
         ClientProfile::Anniversary => ClientProfile::Era,
         client => client,
     };
     let key = format!("{}\t", client.cache_subdir());
-    let rows = NEEDED_FORMS.lines();
-    rows.filter_map(|row| row.strip_prefix(&key))
+    table.lines().filter_map(move |row| row.strip_prefix(&key))
+}
+
+fn read_needed_forms() -> HashMap<u32, (u32, &'static str)> {
+    client_rows(NEEDED_FORMS)
         .map(|row| {
             let (spell_id, row) = row.split_once('\t').expect("spell of needed_forms.tsv");
             let (mask, names) = row.split_once('\t').expect("row of needed_forms.tsv");
@@ -40,6 +44,18 @@ fn read_needed_forms() -> HashMap<u32, (u32, &'static str)> {
             (spell_id, (mask, names))
         })
         .collect()
+}
+
+/// Client, aura, and the spells that need no form while the player has the aura (Shadow Dance).
+const FREED_SPELLS: &str = include_str!("../../../data/shapeshift_forms/freed_spells.tsv");
+
+/// The auras that free the spell from its form.
+fn freeing_auras(spell_id: u32) -> impl Iterator<Item = u32> {
+    client_rows(FREED_SPELLS).filter_map(move |row| {
+        let (aura, spells) = row.split_once('\t').expect("aura of freed_spells.tsv");
+        let is_freed = spells.split(',').any(|spell| spell.parse() == Ok(spell_id));
+        is_freed.then(|| aura.parse().expect("aura ID of freed_spells.tsv"))
+    })
 }
 
 /// What the events of a form change report.
@@ -212,14 +228,18 @@ impl SimState {
         self.active_form_id() == Some(STEALTH_FORM) || PROWL.iter().any(|&id| self.has_own_buff(id))
     }
 
-    /// The names of the forms that the spell needs, if the player is in none of them.
+    /// The names of the forms that the spell needs, if the player is in none of them and has no aura that
+    /// frees the spell. VERIFIED (client tables and the texts of Fluid Form and Shadow Dance): such an aura
+    /// has the effect 275 with the class mask of the spell. INFERRED: the client uses it for the action test.
     pub(crate) fn missing_form(&self, spell_id: u32) -> Option<&'static str> {
         let (forms, names) = needed_forms(spell_id)?;
         let is_active = |form: u32| {
             1u32.checked_shl(form - 1)
                 .is_some_and(|bit| forms & bit != 0)
         };
-        (!self.active_form_id().is_some_and(is_active)).then_some(names)
+        let is_free = self.active_form_id().is_some_and(is_active)
+            || freeing_auras(spell_id).any(|aura| has_aura(self, aura));
+        (!is_free).then_some(names)
     }
 
     fn has_own_buff(&self, spell_id: u32) -> bool {

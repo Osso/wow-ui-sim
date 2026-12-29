@@ -243,6 +243,10 @@ pub(crate) fn change_form(
         if change.has_new_form() {
             sim.follow_active_form();
         }
+        // An aura can change the needed form or the cost of a spell.
+        if change.before.auras != change.after.auras {
+            sim.usability_watch.mark_dirty();
+        }
         let lost_mount = had_mount && !mount_summon::has_mount_aura(&sim);
         (sim.form_change_since(change.before), lost_mount)
     };

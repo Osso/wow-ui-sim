@@ -9,6 +9,8 @@ this spell replaces (0 for none), and 1 if the spell shows a buff.
 needed_forms.tsv: client, spell ID, SpellShapeshift.ShapeshiftMask and the names of these forms
 for the spells of the spellbooks that need a form, and for Prowl. Bit 0 is form 1. A spell without a row needs none.
 Passive spells and spells that can be cast without a form are left out.
+
+freed_spells.tsv: client, aura and the spells of needed_forms.tsv that need no form while the player has the aura.
 """
 
 import argparse
@@ -24,6 +26,8 @@ SCENARIO_CLIENTS = ("retail", "ptr")
 # The ranks of Prowl. The spell sets no form.
 PROWL = (5215, 6783, 9913)
 SHAPESHIFT_AURA = 36
+# The spells of the class mask need no form: Shadow Dance, Fluid Form, Warbringer.
+IGNORE_SHAPESHIFT_AURA = 275
 # SpellMisc.Attributes_0: not cast by the player.
 PASSIVE = 0x40
 # SpellMisc.Attributes_2: the player can cast the spell without a form (INFERRED from public emulator sources).
@@ -134,6 +138,36 @@ def needed_form_rows(tables):
             yield tables.client, spell, mask, ", ".join(names)
 
 
+def class_mask(row, column):
+    return sum((int(row[f"{column}_{word}"]) & 0xFFFFFFFF) << 32 * word for word in range(4))
+
+
+def freed_spell_rows(tables, needed):
+    classes = {int(row["SpellID"]): row for row in tables.rows("SpellClassOptions")}
+    freed = {}
+    for effect in tables.rows("SpellEffect"):
+        aura = int(effect["SpellID"])
+        if int(effect["EffectAura"]) != IGNORE_SHAPESHIFT_AURA or effect["DifficultyID"] != "0" or aura not in classes:
+            continue
+        family, mask = classes[aura]["SpellClassSet"], class_mask(effect, "EffectSpellClassMask")
+        for spell in needed & classes.keys():
+            options = classes[spell]
+            if options["SpellClassSet"] == family and class_mask(options, "SpellClassMask") & mask:
+                freed.setdefault(aura, set()).add(spell)
+    for aura, spells in freed.items():
+        yield tables.client, aura, ",".join(map(str, sorted(spells)))
+
+
+def write_freed_spells(needed, cache):
+    rows = []
+    for client in CLIENTS + SCENARIO_CLIENTS:
+        spells = {row[1] for row in needed if row[0] == client}
+        rows.extend(freed_spell_rows(Tables(client, cache), spells))
+    title = "# Auras that free spells from their needed form: client, aura, spells"
+    lines = ["\t".join(map(str, row)) for row in sorted(rows)]
+    (FOLDER / "freed_spells.tsv").write_text("\n".join([title] + lines) + "\n")
+
+
 def write_needed_forms(rows):
     title = "# Spells of the books that need a form: client, spell, mask of forms (bit 0 is form 1), names"
     lines = ["\t".join(map(str, row)) for row in sorted(rows)]
@@ -149,3 +183,4 @@ if __name__ == "__main__":
     for client in SCENARIO_CLIENTS:
         needed.extend(needed_form_rows(Tables(client, cache)))
     write_needed_forms(needed)
+    write_freed_spells(needed, cache)
