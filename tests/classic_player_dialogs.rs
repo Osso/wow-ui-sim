@@ -77,7 +77,7 @@ fn show_summon(env: &WowLuaEnv) {
         for _ = 1, 4 do A_Admin.AdvanceTime(.3) end
         local dialog = assert(StaticPopup_FindVisible('CONFIRM_SUMMON'), 'the summon dialog opens')
         local text = dialog:GetTextFontString():GetText()
-        assert(text == CONFIRM_SUMMON:format('Arlen', 'Westfall', 2, MINUTES), text)
+        assert(text == CONFIRM_SUMMON:format('Arlen', 'Westfall', 2, MINUTES):gsub('|4(.-):(.-);', '%2'), text)
         assert(dialog:GetButton1():IsEnabled() and dialog:GetButton2():IsEnabled())
         "#,
     )

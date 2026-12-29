@@ -10,7 +10,7 @@ use sim_data_profile::global_color_rows::{
     CLIENT_HAS_COLOR_ROWS, QUALITY_COLOR_TAGS, global_color_word,
 };
 
-use crate::{consume_escape, consume_plural_escape};
+use crate::consume_escape;
 
 /// Packed override word of each item quality 0..=8, as the override provider
 /// gives it for `|cnIQ<n>:`.
@@ -170,9 +170,7 @@ pub(crate) fn strip_markup(
             if let Some(paint) = paint.as_deref_mut() {
                 paint.apply(step);
             }
-        } else if !consume_plural_escape(&mut chars, &mut result)
-            && !consume_escape(&mut chars, &mut result)
-        {
+        } else if !consume_escape(&mut chars, &mut result) {
             result.push(ch);
         }
         if let Some(paint) = paint.as_deref_mut() {

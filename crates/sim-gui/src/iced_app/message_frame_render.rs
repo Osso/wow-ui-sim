@@ -16,7 +16,7 @@ use wow_ui_sim::render::glyph::{
 use wow_ui_sim::render::indented_wrap::indent_in_units;
 use wow_ui_sim::render::inline_markup::has_inline_icons;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
-use wow_ui_sim::render::strip_wow_markup;
+use wow_ui_sim::render::{choose_plural_words, strip_wow_markup};
 use wow_ui_sim::widget::{Frame, TextJustify};
 
 /// Render stored messages for a MessageFrame, word-wrapped to the frame width.
@@ -43,9 +43,11 @@ pub fn emit_message_frame_text(
         if msg_alpha <= 0.0 {
             continue;
         }
+        let shown_text = choose_plural_words(&msg.text);
         let line = MessageLine {
             bounds,
             msg,
+            text: &shown_text,
             y,
             height,
             alpha: alpha * msg_alpha,
@@ -232,7 +234,8 @@ fn message_height(
     msg: &wow_ui_sim::lua_api::message_frame::Message,
     width: f32,
 ) -> f32 {
-    if !has_inline_icons(&msg.text) {
+    let shown = choose_plural_words(&msg.text);
+    if !has_inline_icons(&shown) {
         let bounds = Rectangle {
             x: 0.0,
             y: 0.0,
@@ -240,16 +243,16 @@ fn message_height(
             height: 0.0,
         };
         let layout = message_layout(text.atlas, f);
-        let shape = message_shape(f, &msg.text, bounds, layout);
+        let shape = message_shape(f, &shown, bounds, layout);
         return measure_text_height(text.fonts, text.atlas, (shape, f.font_outline));
     }
-    icon_message_height(text, f, msg, width)
+    icon_message_height(text, f, (msg, &shown), width)
 }
 
 fn icon_message_height(
     text: &mut TextLayouts<'_>,
     f: &Frame,
-    msg: &wow_ui_sim::lua_api::message_frame::Message,
+    (msg, shown): (&wow_ui_sim::lua_api::message_frame::Message, &str),
     width: f32,
 ) -> f32 {
     let line = MessageLine {
@@ -260,6 +263,7 @@ fn icon_message_height(
             height: 0.0,
         },
         msg,
+        text: shown,
         y: 0.0,
         height: 0.0,
         alpha: 1.0,
@@ -272,7 +276,7 @@ fn icon_message_height(
 /// Render a single message at the given y position with word wrapping. Inline
 /// icons are drawn by the function FontStrings use, and fade with the line.
 fn render_message(render: &mut MessageFrameTextRenderer<'_>, f: &Frame, line: MessageLine<'_>) {
-    if has_inline_icons(&line.msg.text) {
+    if has_inline_icons(line.text) {
         let runs = [message_run(f, &line)];
         let request = message_inline_request(f, &line, &runs, render.glyph_atlas);
         emit_inline_markup_quads(
@@ -304,7 +308,7 @@ fn plain_message_request<'a>(
     layout: (f32, LineRule),
 ) -> StyledTextRequest<'a> {
     StyledTextRequest {
-        shape: message_shape(f, &line.msg.text, line.text_bounds(), layout),
+        shape: message_shape(f, line.text, line.text_bounds(), layout),
         style: render_message_style(f, line),
         pre_stripped: None,
     }
@@ -340,7 +344,7 @@ fn message_layout(atlas: &GlyphAtlas, f: &Frame) -> (f32, LineRule) {
 
 fn message_run<'a>(f: &Frame, line: &MessageLine<'a>) -> InlineTextRun<'a> {
     InlineTextRun {
-        text: &line.msg.text,
+        text: line.text,
         color: render_message_style(f, line).color,
     }
 }
@@ -400,6 +404,8 @@ fn render_message_style(f: &Frame, line: &MessageLine<'_>) -> TextStyle {
 struct MessageLine<'a> {
     bounds: Rectangle,
     msg: &'a wow_ui_sim::lua_api::message_frame::Message,
+    /// The text of `msg` as its FontString holds it (`docs/specs/plural-words.md`).
+    text: &'a str,
     y: f32,
     height: f32,
     alpha: f32,
@@ -443,14 +449,17 @@ pub(super) fn link_line_at(
     let (slot, (msg_idx, y, height)) = shown
         .enumerate()
         .find(|&(_, (_, y, height))| pos.y >= y && pos.y < y + height)?;
+    let msg = &data.messages[msg_idx];
+    let shown_text = choose_plural_words(&msg.text);
     let line = MessageLine {
         bounds,
-        msg: &data.messages[msg_idx],
+        msg,
+        text: &shown_text,
         y,
         height,
         alpha: 1.0,
     };
-    let links = hyperlinks(&line.msg.text);
+    let links = hyperlinks(line.text);
     (!links.is_empty()).then(|| LinkLine {
         slot,
         bounds: line.text_bounds(),
@@ -465,8 +474,8 @@ fn message_span_rects(
     line: &MessageLine<'_>,
     links: &[Hyperlink],
 ) -> Vec<SpanRect> {
-    let spans = character_spans(&strip_wow_markup(&line.msg.text), links);
-    if has_inline_icons(&line.msg.text) {
+    let spans = character_spans(&strip_wow_markup(line.text), links);
+    if has_inline_icons(line.text) {
         let runs = [message_run(f, line)];
         let request = message_inline_request(f, line, &runs, text.atlas);
         inline_text_span_rects(text.fonts, text.atlas, &request, true, &spans)

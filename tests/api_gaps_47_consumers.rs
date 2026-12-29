@@ -61,7 +61,7 @@ const INVASION: &str = r#"
         local enter = assert(pin:GetScript('OnEnter'), 'MapCanvas must install the inherited hover handler')
         enter(pin)
         assert(GameTooltip:IsShown() and GameTooltip:GetLeftLine(1):GetText() == row[4], 'wrong visible invasion title')
-        assert(hasLine(BONUS_OBJECTIVE_TIME_LEFT:format(SecondsToTime(row[5]*60))), 'wrong remaining time')
+        assert(hasLine((BONUS_OBJECTIVE_TIME_LEFT:format(SecondsToTime(row[5]*60)):gsub('|4(.-):(.-);', '%2'))), 'wrong remaining time')
         pin:GetScript('OnLeave')(pin)
     end
 "#;

@@ -13,6 +13,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::tooltip::{TooltipLine, inferred, rows_have_geometry};
 use crate::lua_bridge::{IntoStack, stack_val};
+use crate::render::{PluralWords, choose_plural_words};
 use crate::widget::{TextSegment, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -164,7 +165,8 @@ pub(super) fn append_rows(
     id: u64,
     lines: Vec<crate::lua_api::tooltip::TooltipLine>,
 ) -> LuaResult<()> {
-    for line in lines {
+    for mut line in lines {
+        line.choose_words();
         let line_index = next_tooltip_line_index(state, id);
         let double = line.right_text.is_some();
         let mut sim = borrow_state_mut(state)?;
@@ -365,7 +367,7 @@ fn push_tooltip_row(
     let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
     let inset = args.explicit_inset + td.extra_inset;
-    td.lines.push(TooltipLine {
+    let mut line = TooltipLine {
         left_text: args.left_text,
         left_color: args.left_color,
         left_segments,
@@ -375,7 +377,9 @@ fn push_tooltip_row(
         wrap: args.wrap,
         attachments: Vec::new(),
         inset,
-    });
+    };
+    line.choose_words();
+    td.lines.push(line);
     Ok(())
 }
 
@@ -428,15 +432,16 @@ fn processing_line_color_segments(
     segment_key: &str,
     color: (f32, f32, f32),
 ) -> Vec<TextSegment> {
+    let chosen = choose_plural_words(text);
     if native_sizing_timing() {
-        return super::text_markup::presentation_segments(state, text);
+        return super::text_markup::presentation_segments(state, &chosen);
     }
     // The data of these clients keeps the colors beside the text, not in it.
     let supplied = processing_tooltip_line(state, tooltip_id, line_index, text_key, text)
         .map(|line| line_color_segments(state, line, segment_key, color))
         .unwrap_or_default();
     if supplied.is_empty() {
-        super::text_markup::presentation_segments(state, text)
+        super::text_markup::presentation_segments(state, &chosen)
     } else {
         supplied
     }
@@ -816,6 +821,7 @@ pub(super) fn append_text(state: &mut LuaState) -> LuaResult<u32> {
     let text = opt_string(state, 2).unwrap_or_default();
     let last = next_tooltip_line_index(state, id).saturating_sub(2);
     if let Some(mut line) = shown_row(state, id, last)? {
+        let text = choose_appended_words(&line.left_text, &text);
         line.left_text.push_str(&text);
         let segments = super::text_markup::presentation_segments(state, &line.left_text);
         if !segments.is_empty() {
@@ -829,6 +835,14 @@ pub(super) fn append_text(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     size_tooltip_on_native_trigger(state, &mut sim, id);
     Ok(0)
+}
+
+/// The words of an appended text. INFERRED: a number in the present text counts, because
+/// the FontString gets the whole new text.
+fn choose_appended_words(present: &str, appended: &str) -> String {
+    let mut words = PluralWords::default();
+    words.choose(present);
+    words.choose(appended)
 }
 
 fn append_native_tooltip_text(state: &mut LuaState, id: u64) -> LuaResult<u32> {
@@ -852,6 +866,7 @@ fn append_native_tooltip_text(state: &mut LuaState, id: u64) -> LuaResult<u32> {
     };
     // INFERRED (clean room answer 238): a secret argument does not make line 1 secret, and a
     // secret line 1 stays secret. So the FontString keeps its `secret_text`.
+    let suffix = choose_appended_words(&first.left_text, &suffix);
     first.left_text = emulate_append_text_utf8_cap(&first.left_text, &suffix);
     first.left_segments = super::text_markup::presentation_segments(state, &first.left_text);
     store_left_row(state, id, 0, first)?;

@@ -154,7 +154,7 @@ const BACKPACK_TITLE_PROBE: &str = r#"
             local actual, expected = GameTooltip:GetWidth(), titleLine:GetStringWidth() + 20.48
             assert(actual + 0.01 >= expected,
                 ("backpack title geometry: %.2f < %.2f"):format(actual, expected))
-            assert(GameTooltip:GetLeftLine(2):GetText() == NUM_FREE_SLOTS:format(MainMenuBarBackpackButton.freeSlots or 0))
+            assert(GameTooltip:GetLeftLine(2):GetText() == NUM_FREE_SLOTS:format(MainMenuBarBackpackButton.freeSlots or 0):gsub('|4(.-):(.-);', MainMenuBarBackpackButton.freeSlots == 1 and '%1' or '%2'))
             assert(SetBinding(binding))
         end
         "#;

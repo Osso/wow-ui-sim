@@ -105,12 +105,16 @@ pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
 fn assign_text(
     state: &mut LuaState,
     id: u64,
-    mut text: Option<String>,
+    text: Option<String>,
     secret: bool,
 ) -> LuaResult<u32> {
-    if let (Some(frame), Some(text)) = (borrow_state(state)?.widgets.get(id), &mut text) {
-        frame.limit_text(text);
-    }
+    let text = match (borrow_state(state)?.widgets.get(id), text) {
+        (Some(frame), Some(mut text)) => {
+            frame.limit_text(&mut text);
+            Some(stored_text(frame, text))
+        }
+        (_, text) => text,
+    };
     if borrow_state(state)?
         .widgets
         .get(id)
@@ -122,6 +126,20 @@ fn assign_text(
         return Ok(0);
     }
     commit_frame_text(state, id, text, secret, ScriptSource::CallerOrStored)
+}
+
+/// The text that `frame` keeps of `text`. An EditBox keeps its `|4` codes, and SimpleHTML
+/// chooses the words in each block (`docs/specs/plural-words.md`).
+fn stored_text(frame: &crate::widget::Frame, text: String) -> String {
+    if matches!(
+        frame.widget_type,
+        WidgetType::EditBox | WidgetType::SimpleHTML
+    ) {
+        return text;
+    }
+    let mut text = crate::render::with_plural_words(text);
+    frame.limit_text_bytes(&mut text);
+    text
 }
 
 fn mark_secret_text_aspect(state: &LuaState, id: u64) -> LuaResult<()> {
@@ -260,7 +278,8 @@ fn strip_html_tags(text: &str) -> String {
 fn prepare_stripped_text(widget_type: WidgetType, text: Option<String>) -> Option<String> {
     text.map(|value| {
         if widget_type == WidgetType::SimpleHTML {
-            crate::render::strip_wow_markup(&strip_html_tags(&value))
+            let text = strip_html_tags(&value);
+            crate::render::strip_wow_markup(&crate::render::choose_plural_words(&text))
         } else {
             crate::render::strip_wow_markup(&value)
         }

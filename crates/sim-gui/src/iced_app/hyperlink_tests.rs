@@ -316,6 +316,25 @@ fn a_line_of_a_message_frame_has_links() {
     ));
 }
 
+/// The line on screen has the short word, so the link starts near the left edge.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_link_after_a_plural_code_is_where_the_word_ends() {
+    let mut app = app_with(
+        r#"
+        Messages = make("MessageFrame")
+        Messages:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+        Messages:SetJustifyH("LEFT")
+        Messages:SetInsertMode("TOP")
+        Messages:SetHyperlinksEnabled(true)
+        record(Messages)
+        Messages:AddMessage("5 |4a long singular form:a; |Hplayer:Ann|h[Ann Ann Ann]|h")
+    "#,
+    );
+    app.handle_mouse_move(Point::new(60.0, 25.0));
+    assert_eq!(log(&app), "OnHyperlinkEnter player:Ann");
+}
+
 // The outline moves the drawn glyphs down, and the link rectangle keeps the pen position of the
 // line (answer 216 c). THICKOUTLINE also makes each letter step 1 px wider (answer 214), so the
 // link of six letters is 6 px wider. The text is on the left: an outline also adds room to the

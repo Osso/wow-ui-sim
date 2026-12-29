@@ -846,7 +846,7 @@ const TOTEM_REMAINING_TIME: &str = r#"
                 local found=false
                 for i=1,GameTooltip:NumLines() do
                     local line=GameTooltip:GetLeftLine(i)
-                    if line and line:GetText()==SPELL_TIME_REMAINING_SEC:format(seconds) then found=true end
+                    if line and line:GetText()==SPELL_TIME_REMAINING_SEC:format(seconds):gsub('|4(.-):(.-);', seconds == 1 and '%1' or '%2') then found=true end
                 end
                 assert(found,'tooltip missing remaining duration')
             end
