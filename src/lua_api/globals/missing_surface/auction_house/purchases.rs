@@ -2,6 +2,7 @@ use super::{SECONDS_48_HOURS, TIME_LEFT_BAND_VERY_LONG, read_optional_money_arg}
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_get};
 use crate::lua_api::state::{AuctionRowInfo, BidAuction, ItemSearchKey, SimState};
+use crate::lua_api::state_types::auction_house::needed_auction_money;
 use crate::lua_api::state_types::{BuyerInvoice, MailAttachment};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -88,14 +89,36 @@ fn browse_bid_record(sim: &SimState, auction_id: i64) -> Option<BidAuction> {
 
 fn read_bid_target(state: &LuaState, auction_id: i64) -> LuaResult<Option<BidAuction>> {
     let sim = borrow_state(state)?;
-    Ok(search_bid_record(&sim, auction_id)
+    let mut row = search_bid_record(&sim, auction_id)
         .or_else(|| owned_bid_record(&sim, auction_id))
-        .or_else(|| browse_bid_record(&sim, auction_id)))
+        .or_else(|| browse_bid_record(&sim, auction_id));
+    if let Some(row) = row.as_mut().filter(|row| row.bidder.is_none()) {
+        copy_known_bidder(&sim, row);
+    }
+    Ok(row)
+}
+
+/// The own and browse lists do not name the bidder; the bid list does.
+fn copy_known_bidder(sim: &SimState, row: &mut BidAuction) {
+    let known = sim
+        .auction_bids
+        .iter()
+        .find(|bid| bid.auction_id == row.auction_id && bid.bidder.is_some());
+    if let Some(known) = known {
+        row.bid_amount = known.bid_amount;
+        row.bidder.clone_from(&known.bidder);
+    }
+}
+
+fn needed_money(sim: &SimState, row: &BidAuction, price: i64) -> i64 {
+    let player = crate::lua_api::globals::unit_misc::guid_for_unit(sim, "player");
+    needed_auction_money(price, row.bid_amount, row.bidder.as_ref() == Some(&player))
 }
 
 // INFERRED (R88h201): settle the simulator's local bid once. Native service
 // handling of an independently repeated request is unknown.
 fn settle_item_bid(sim: &mut SimState, mut row: BidAuction, amount: i64) -> bool {
+    let needed = needed_money(sim, &row, amount);
     let player = crate::lua_api::globals::unit_misc::guid_for_unit(sim, "player");
     let active = sim
         .auction_bids
@@ -109,7 +132,7 @@ fn settle_item_bid(sim: &mut SimState, mut row: BidAuction, amount: i64) -> bool
     row.bid_amount = amount;
     row.bidder = Some(player);
     update_listing_bid(sim, &row);
-    sim.player.money -= amount;
+    sim.player.money -= needed;
     if let Some(index) = active {
         sim.auction_bids[index] = row;
     } else {
@@ -155,7 +178,15 @@ fn publish_item_bid(state: &mut LuaState, auction_id: i64) -> LuaResult<()> {
     }
     dispatch_bid_added(state, auction_id)?;
     dispatch_bids_updated(state)?;
-    dispatch_event_now(state, "PLAYER_MONEY", &[])
+    dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+    let bid_placed = auction_enum(state, "AuctionHouseNotification", "BidPlaced");
+    dispatch_event_now(state, "AUCTION_HOUSE_SHOW_NOTIFICATION", &[bid_placed])
+}
+
+fn auction_enum(state: &mut LuaState, name: &str, member: &str) -> Val {
+    let enums = crate::c_api::global_val(state, "Enum");
+    let values = table_get(state, enums, name);
+    table_get(state, values, member)
 }
 
 pub(super) fn c_auction_house_place_bid(state: &mut LuaState) -> LuaResult<u32> {
@@ -165,33 +196,55 @@ pub(super) fn c_auction_house_place_bid(state: &mut LuaState) -> LuaResult<u32> 
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    if row.buyout_amount > 0 && bid_amount >= row.buyout_amount {
-        let key = settle_item_buyout(state, auction_id, row.buyout_amount)?;
-        state.push(Val::Bool(key));
-        return Ok(1);
-    }
-    let accepted = settle_item_bid(&mut *borrow_state_mut(state)?, row, bid_amount);
-    if accepted {
-        publish_item_bid(state, auction_id)?;
-    }
+    let accepted = settle_bid_or_buyout(state, auction_id, row, bid_amount)?;
     state.push(Val::Bool(accepted));
     Ok(1)
 }
 
-// INFERRED R88h149: purchase settlement is local and mail delivery is immediate.
-// Queue the completion reply so the original popup can install its event handler.
-fn settle_item_buyout(state: &mut LuaState, auction_id: i64, price: i64) -> LuaResult<bool> {
-    if borrow_state(state)?.player.money < price {
-        if crate::client_profile::ACTIVE.uses_retail_model() {
-            crate::lua_api::timer_layout::defer_rust_event(
-                state,
-                publish_buyout_insufficient_funds,
-                "C_AuctionHouse.ItemPurchaseRejected",
-            )?;
-        }
+fn settle_bid_or_buyout(
+    state: &mut LuaState,
+    auction_id: i64,
+    row: BidAuction,
+    amount: i64,
+) -> LuaResult<bool> {
+    let buyout = row.buyout_amount > 0 && amount >= row.buyout_amount;
+    let price = if buyout { row.buyout_amount } else { amount };
+    let (needed, money) = {
+        let sim = borrow_state(state)?;
+        (needed_money(&sim, &row, price), sim.player.money)
+    };
+    if money < needed {
+        refuse_unaffordable(state)?;
         return Ok(false);
     }
-    let key = complete_item_buyout(&mut *borrow_state_mut(state)?, auction_id, price);
+    if buyout {
+        return settle_item_buyout(state, auction_id, price, needed);
+    }
+    let accepted = settle_item_bid(&mut *borrow_state_mut(state)?, row, price);
+    if accepted {
+        publish_item_bid(state, auction_id)?;
+    }
+    Ok(accepted)
+}
+
+fn refuse_unaffordable(state: &mut LuaState) -> LuaResult<()> {
+    crate::lua_api::timer_layout::defer_rust_event(
+        state,
+        publish_insufficient_funds,
+        "C_AuctionHouse.ItemPurchaseRejected",
+    )?;
+    Ok(())
+}
+
+// INFERRED R88h149: purchase settlement is local and mail delivery is immediate.
+// Queue the completion reply so the original popup can install its event handler.
+fn settle_item_buyout(
+    state: &mut LuaState,
+    auction_id: i64,
+    price: i64,
+    needed: i64,
+) -> LuaResult<bool> {
+    let key = complete_item_buyout(&mut *borrow_state_mut(state)?, auction_id, price, needed);
     let Some(key) = key else { return Ok(false) };
     borrow_state_mut(state)?
         .auction_item_purchase_replies
@@ -204,12 +257,10 @@ fn settle_item_buyout(state: &mut LuaState, auction_id: i64, price: i64) -> LuaR
     Ok(true)
 }
 
-// INFERRED R88h231: use the declared error payload that maps to the wallet error.
+// VERIFIED (474): the event and its payload on Retail, PTR, Forever and Mists.
 // The original Buyout dialog installs its event handler after PlaceBid returns.
-fn publish_buyout_insufficient_funds(state: &mut LuaState) -> LuaResult<u32> {
-    let enums = crate::c_api::global_val(state, "Enum");
-    let errors = table_get(state, enums, "AuctionHouseError");
-    let insufficient_funds = table_get(state, errors, "NotEnoughMoney");
+fn publish_insufficient_funds(state: &mut LuaState) -> LuaResult<u32> {
+    let insufficient_funds = auction_enum(state, "AuctionHouseError", "NotEnoughMoney");
     dispatch_event_now(state, "AUCTION_HOUSE_SHOW_ERROR", &[insufficient_funds])?;
     Ok(0)
 }
@@ -231,7 +282,12 @@ fn publish_item_purchase_replies(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn complete_item_buyout(sim: &mut SimState, auction_id: i64, price: i64) -> Option<ItemSearchKey> {
+fn complete_item_buyout(
+    sim: &mut SimState,
+    auction_id: i64,
+    price: i64,
+    needed: i64,
+) -> Option<ItemSearchKey> {
     let (key, position) = sim.auction_item_searches.iter().find_map(|(key, bucket)| {
         let index = bucket
             .entries
@@ -241,7 +297,7 @@ fn complete_item_buyout(sim: &mut SimState, auction_id: i64, price: i64) -> Opti
     })?;
     let bucket = sim.auction_item_searches.get_mut(&key)?;
     let listing = bucket.entries.remove(position);
-    sim.player.money -= price;
+    sim.player.money -= needed;
     sim.auction_index.remove(&auction_id);
     sim.auction_bids
         .retain(|row| i64::from(row.auction_id) != auction_id);

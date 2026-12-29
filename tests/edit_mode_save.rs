@@ -212,6 +212,24 @@ fn a_deleted_layout_stays_deleted_and_unset_slots_stay_unset() {
     assert_eq!(session.layouts(), format!("B:{}", 1 - presets));
 }
 
+/// The slot of the character part is an index into the account list.
+#[test]
+fn a_failed_account_write_keeps_the_character_part() {
+    let root = tempfile::tempdir().unwrap();
+    let selected = preset_count(root.path()) + 1;
+    let character = character_file(&format!("{selected} -1 -1 -1 -1"));
+    write_wtf(root.path(), "2 0 1 A 0 1 B 0\0", &character);
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    assert_eq!(session.layouts(), "A,B:2");
+    let (account, _) = copies(root.path());
+    std::fs::create_dir_all(&account).unwrap();
+    session.run("DeleteLayout(1)");
+    session.close();
+    std::fs::remove_dir(&account).unwrap();
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    assert_eq!(session.layouts(), "A,B:2");
+}
+
 /// Item 70: `GetLayouts` returns Hero, so Blizzard's manager sends it back.
 #[test]
 fn character_layouts_and_their_slot_survive_account_changes() {

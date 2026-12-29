@@ -9,6 +9,7 @@ Retail 12.1 and cumulative PTR startup execute annotated files from eligible Loa
 - [ ] Strip every trailing inline annotation from file paths across spaces, tabs, and mixed whitespace, regardless of annotation order. Preserve `[Game]`/`[Family]` path substitutions, game-type inclusion/exclusion, and per-file environment flags. Before `ac9ce1897`, the Forever native `TargetFrameAuraContainer.lua\t\t[AllowLoadGameType mainline] [LoadIntoEnvironment secure]` line retained its first tab-separated annotation in the path and failed as `ENOENT`; parser/loader GREEN remains pending.
 - [x] Execute only annotated files during a LoD bootstrap operation. Expose `IsAddOnLoaded` as `true,false` during execution and `false,false` afterward.
 - [x] On the first subsequent full load, execute remaining files in TOC order without repeating completed bootstrap files; report `true,true` after completion.
+- [ ] A `[Bootstrap]` file runs once in each Lua environment, also when the add-on uses the secure environment. A file that was absent during the bootstrap operation did not run, thus the first full load runs it if it is present then. `ReloadUI` makes new environments, thus the files run again.
 - [x] On repeated full loads, execute no files again. Classic startup selection remains outside the retail epoch gate.
 
 ## How it works

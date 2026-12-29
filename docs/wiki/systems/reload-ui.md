@@ -59,7 +59,8 @@ Startup registers an environment-local pending account-variables callback. The t
 GUI close, Ctrl-Q and Lua Quit share the fallible
 [session finalizer](../../specs/session-finalization.md). Initialization and
 shutdown diagnostics survive reload while current failed-owner data remains
-protected. Intact failures can be retried after repair; incomplete VMs can only
+protected by the [save rule](../../specs/session-finalization.md#save-rule) of Quit
+and ReloadUI. Incomplete VMs can only
 recover through reconstruction before saving. GUI destruction does not save.
 Forever runs its researched
 shutdown callbacks before saving, with `ADDONS_UNLOADING(false)` on reload and
