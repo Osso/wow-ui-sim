@@ -44,6 +44,7 @@ XML regions keep the points of their templates and add their own. The resolver l
 - `tests/spellbook_layout.rs::spellbook_layout_stays_locked`: unchanged original Blizzard spellbook geometry consumer.
 - `src/loader/tests/xml_basics_extra.rs`: content, parent links and points of several nodes, default points, template creation and button slot atlas size.
 - `src/loader/tests/special_texture_natives.rs::slot_textures_set_the_parent_links_of_every_template_level`: keys and array of three levels on each slot kind.
+- `src/loader/tests/xml_basics_extra.rs::a_region_of_a_new_frame_gets_on_show_once`: count for a visible, a hidden and a later shown frame, by XML and `CreateFrame`, also in a template child.
 - `src/loader/tests/xml_basics_extra.rs::a_visible_region_runs_on_show_after_its_on_load`: order, hidden region and hidden parent, by XML and by both factories.
 - `tests/forever_lfg_vanilla_style_apis.rs::listing_category_buttons_fit_the_original_category_view`: the 418×67 category.
 

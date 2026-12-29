@@ -2236,6 +2236,72 @@ fn a_visible_region_runs_on_show_after_its_on_load() {
     );
 }
 
+const REGION_SHOW_COUNT_XML: &str = r##"
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script>
+        RegionShows = {}
+        function CountRegionShow(region) RegionShows[region] = (RegionShows[region] or 0) + 1 end
+        function RegionShowCounts(frame)
+            return (RegionShows[frame.Mark] or 0) .. (RegionShows[frame.Child.Mark] or 0)
+        end
+    </Script>
+    <Texture name="ShowCountMark" virtual="true" parentKey="Mark">
+        <Scripts><OnShow>CountRegionShow(self)</OnShow></Scripts>
+    </Texture>
+    <Frame name="ShowCountTemplate" virtual="true">
+        <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        <Frames><Frame parentKey="Child">
+            <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        </Frame></Frames>
+    </Frame>
+    <Frame name="ShowCountHidden" virtual="true" hidden="true">
+        <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        <Frames><Frame parentKey="Child">
+            <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        </Frame></Frames>
+    </Frame>
+    <Frame name="ShowCountShown" virtual="true" hidden="false"/>
+    <Frame name="XmlShowOwn" parent="UIParent">
+        <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        <Frames><Frame parentKey="Child">
+            <Layers><Layer level="ARTWORK"><Texture inherits="ShowCountMark"/></Layer></Layers>
+        </Frame></Frames>
+    </Frame>
+    <Frame name="XmlShowVisible" parent="UIParent" inherits="ShowCountTemplate"/>
+    <Frame name="XmlShowHidden" parent="UIParent" inherits="ShowCountHidden"/>
+    <Frame name="XmlShowLate" parent="UIParent" inherits="ShowCountHidden" hidden="false"/>
+    <Script>
+        CreateFrame("Frame", "LuaShowVisible", UIParent, "ShowCountTemplate")
+        CreateFrame("Frame", "LuaShowHidden", UIParent, "ShowCountHidden")
+        CreateFrame("Frame", "LuaShowLate", UIParent, "ShowCountHidden, ShowCountShown")
+    </Script>
+</Ui>
+"##;
+
+/// The first show of a new frame must not reach a region that got its `OnShow` at its load. Each
+/// pair counts a region of the frame and one of its child frame.
+#[test]
+fn a_region_of_a_new_frame_gets_on_show_once() {
+    let t = load_test_xml("region-on-show-count", REGION_SHOW_COUNT_XML);
+    t.assert_lua_str(
+        r#"
+        local results = {}
+        for _, frame in ipairs({
+            XmlShowOwn, XmlShowVisible, LuaShowVisible, XmlShowLate, LuaShowLate,
+            XmlShowHidden, LuaShowHidden,
+        }) do
+            table.insert(results, RegionShowCounts(frame))
+        end
+        XmlShowHidden:Show()
+        LuaShowHidden:Show()
+        table.insert(results, RegionShowCounts(XmlShowHidden))
+        table.insert(results, RegionShowCounts(LuaShowHidden))
+        return table.concat(results, " ")
+        "#,
+        "11 11 11 11 11 00 00 11 11",
+    );
+}
+
 /// Clean-room answer 477, Q3: the key values of all levels come directly after the mixins, before
 /// the attributes. The mixin replaces a setter to see them.
 #[test]
