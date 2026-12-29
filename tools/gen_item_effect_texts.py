@@ -30,7 +30,7 @@ from pathlib import Path
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows, without_extra_bracket
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
-    OTHER_TEXT, aura_texts, book_spells, client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts, unread_texts
+    OTHER_TEXT, aura_texts, book_spells, client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts, trainer_spells, unread_texts
 )
 from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
@@ -78,7 +78,7 @@ TALENT_TOKEN = re.compile(r"\$\d+[smoSMO]\d+")
 # The tokens of a written text whose values need a row.
 KEPT_TOKEN = re.compile(rf"{TALENT_TOKEN.pattern}|{READ_ENCHANT}")
 # An amount that depends on the player or on the item: see spell_amounts.py.
-LEVEL_AMOUNT = rf"(?:\$#\d+[smoSMO]|{TALENT_AMOUNT.replace('(', '(?:')})"
+LEVEL_AMOUNT = rf"(?:\$(?:[*/]\d+;)?#\d+[smoSMO]|{TALENT_AMOUNT.replace('(', '(?:')})"
 # The damage or the delay of a weapon: `weapon_values.rs` has the value.
 WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
@@ -273,10 +273,7 @@ class EffectText(SpellText):
         if (source, place) in self.changeable and self.amount(source, code, place) is not None:
             return self.talent_amount(source, code, place, factor)
         if number := self.level_amount(source, code, place):
-            if factor:
-                # No client has such a text, so the simulator has no mark for it.
-                self.doubts.add("factor of an amount that depends on a level")
-            return f"$#{number}{code}"
+            return f"${sign}{factor};#{number}{code}" if factor else f"$#{number}{code}"
         limits = self.amount(source, code, place)
         if limits is None:
             return match[0]
@@ -691,7 +688,7 @@ def write_client(client, cache):
     text = EffectText(tables)
     replaced = set(replaced_texts(tables))
     spells.update(replaced, text.failing_spells(), unread_texts(), spells_of_trait_texts(tables))
-    book = book_spells(client)
+    book = book_spells(client) | trainer_spells(client)
     spells |= book - shared_spells()
     found = changes(tables) if client in TALENT_CLIENTS else {}
     text.changeable = changeable_effects(tables, found)

@@ -598,7 +598,11 @@ Each strike has a 30% chance of poisoning the enemy for 52 Nature damage over 12
 2831		Permanently increase the armor value of an item worn on the chest, legs, hands or feet by 8.
 2832		Permanently increase the armor value of an item worn on the chest, legs, hands or feet by 16.
 2833		Permanently increase the armor value of an item worn on the chest, legs, hands or feet by 24.  Only usable on items level 15 and above.
+2835		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy for 36 Nature damage over 12 sec.  Stacks up to 5 times on a single target.  60 charges.
 2836		Greatly increased chance to detect traps.
+2837		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy for 52 Nature damage over 12 sec.  Stacks up to 5 times on a single target.  75 charges.
 2842		You can create and mix poisons, with both found and storebought ingredients.
 2855		Detects beneficial magic effects on the target for 2 min.
 2860		Hurls a lightning bolt at the enemy, dealing $#130s Nature damage and then jumping to additional nearby enemies.  Each jump reduces the damage by $#?a415096[20%][30%].  Affects 3 total targets.
@@ -706,6 +710,10 @@ Each strike has a 30% chance of poisoning the enemy for 52 Nature damage over 12
 3407		Opens certain Dalaran-sealed containers.
 3408		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 30% chance of poisoning the enemy, slowing their movement speed by 50% for 12 sec.
+3420		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy, slowing their movement speed by 50% for 12 sec.
+3421		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy, slowing their movement speed by 70% for 12 sec.
 3455		Teaches you how to make an Elixir of Fortitude.
 3456		Teaches you how to make a Mighty Troll's Blood Potion.
 3457		Teaches you how to make an Elixir of Detect Lesser Invisibility.
@@ -843,6 +851,14 @@ Conjured items disappear if logged out for more than 15 minutes.
 4132		Banishes a Thundering Exile
 4141		Summon Myzrael from the Shards of Myzrael.
 4152		Nearby elven gems appear on the minimap.
+4195		Stamina increased by 3.
+4196		Stamina increased by 5.
+4197		Stamina increased by 7.
+4198		Stamina increased by 10.
+4199		Stamina increased by 13.
+4200		Stamina increased by 17.
+4201		Stamina increased by 21.
+4202		Stamina increased by 26.
 4239		Activates Trelane's tower defenses.
 4318		Increases your Agility by 12 for 30 min.
 4506		Will release Yenniku from his imprisonment
@@ -866,6 +882,8 @@ Conjured items disappear if logged out for more than 15 minutes.
 5020		A powerful brew that increases your strength by 4 and decreases your intellect by 5 for 5 min.
 5021		Increases your health by ${23:37}, but decreases your spirit by 4 for 5 min.
 5024		Increase your run speed by 60% for 10 sec, but deals ${100:500} damage and drains ${100:500} mana every 2 seconds.
+5048		Stamina increased by 32.
+5049		Stamina increased by 40.
 5099		Place upon the Altar of Fire
 5100		Inflicts ${47:53} Nature damage in a 10 yard radius.
 5102		Decreases the physical damage you take by 1.
@@ -942,6 +960,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 5384		Feign death which may trick enemies into ignoring you.  Lasts up to 6 min.
 5394		Summons a Healing Stream Totem with 5 health at the feet of the caster for 1 min that heals group members within 20 yards for $#165s every 2 seconds.
 5405		Restores ${375:425} mana.
+5421		Increases swimming speed by 50% and allow's the druid to breathe underwater.
 5484		Howl, causing 5 enemies within 10 yds to flee in terror for 10 sec.  Damage caused may interrupt the effect.
 5487		Shapeshift into a bear, increasing melee attack power by $#166s, armor contribution from items by 180%, and health by $#167s.  Also protects the caster from Polymorph effects and allows the use of various bear abilities.
 
@@ -979,6 +998,8 @@ Conjured items disappear if logged out for more than 15 minutes.
 5730		Summons a Stoneclaw Totem with $#174s health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.
 5740		Calls down a fiery rain to burn enemies in the area of effect for $#175o Fire damage over 8 sec.
 5761		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 20% chance of poisoning the enemy, increasing their casting time by 40% for 10 sec.  50 charges.
+5763		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 20% chance of poisoning the enemy, increasing their casting time by 40% for 10 sec.  50 charges.
 5782		Strikes fear in the enemy, causing it to run in fear for up to 10 sec.  Damage caused may interrupt the effect.  Only 1 target can be feared at a time.
 5784		Summons a Felsteed, which serves as a mount for the caster.  Speed is increased by 60%.
@@ -1062,6 +1083,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 6476		Permanently enchant a cloak to give 10 Shadow Resistance.
 6495		Summons an immobile Sentry Totem with 100 health at your feet for 5 min that allows vision of nearby area and warns of enemies that attack it.  Right-Click on buff to switch back and forth between totem sight and shaman sight.
 6504		Teaches you how to cook a delicious Clam Chowder.
+6510		Create the reagent for the Blind ability.
 6512		Grants detect lesser invisibility for 10 min.
 6519		Teaches you how to make an Iridescent Hammer.
 6527		Unlocks a worn chest.
@@ -1214,7 +1236,12 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 7369		A sweeping attack that does your weapon damage plus $#102s to the target and his nearest ally.
 7372		Maims the enemy, causing $#58s damage and slowing the enemy's movement by 45% for 15 sec.
 7373		Maims the enemy, causing $#105s damage and slowing the enemy's movement by 50% for 15 sec.
+7376		Decreases damage taken from all sources by 10%.  Decreases damage caused by 10%.
+Increases threat generated by 30%.
 7379		Instantly counterattack an enemy for $#216s damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
+7381		Increases crit chance by 3%.
+Increases all damage taken by 10%.
+Decreases threat generated by 20%.
 7384		Instantly overpower the enemy, causing weapon damage plus $#61s.  Only useable after the target dodges.  The Overpower cannot be blocked, dodged or parried.
 7386		Sunders the target's armor, reducing it by 90 per Sunder Armor and causes a high amount of threat.  Can be applied up to 5 times.  Lasts 30 sec.
 7396		Increases your attack speed by 10% for 30 sec.
@@ -1330,6 +1357,9 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 8017		Imbue the Shaman's weapon, increasing melee attack power by $#226s and allowing melee attacks to cause additional threat when using that weapon.  Lasts for 5 minutes.
 8018		Imbue the Shaman's weapon, increasing melee attack power by $#227s and allowing melee attacks to cause additional threat when using that weapon.  Lasts for 5 minutes.
 8019		Imbue the Shaman's weapon, increasing melee attack power by $#228s and allowing melee attacks to cause additional threat when using that weapon.  Lasts for 5 minutes.
+8024		Imbue the Shaman's weapon with fire.  Each hit causes $/77;#229m to $/25;#229M additional Fire damage, based on the speed of the weapon.  Slower weapons cause more fire damage per swing.  Lasts for 5 minutes.
+8027		Imbue the Shaman's weapon with fire.  Each hit causes $/77;#230m to $/25;#230M additional Fire damage, based on the speed of the weapon.  Slower weapons cause more fire damage per swing.  Lasts for 5 minutes.
+8030		Imbue the Shaman's weapon with fire.  Each hit causes $/77;#231m to $/25;#231M additional Fire damage, based on the speed of the weapon.  Slower weapons cause more fire damage per swing.  Lasts for 5 minutes.
 8033		Imbue the Shaman's weapon with frost.  Each hit has a chance of causing $#232s additional Frost damage and slowing the target's movement speed by 25% for 8 sec.  Lasts for 5 minutes.
 8038		Imbue the Shaman's weapon with frost.  Each hit has a chance of causing $#233s additional Frost damage and slowing the target's movement speed by 25% for 8 sec.  Lasts for 5 minutes.
 8042		Instantly shocks the target with concussive force, causing $#234s Nature damage.  It also interrupts spellcasting and prevents any spell in that school from being cast for 2 sec.  Causes a high amount of threat.
@@ -1526,10 +1556,16 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${19:25} Nature damage.  40 charges.
 8686		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${30:38} Nature damage.  55 charges.
+8687		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${30:38} Nature damage.  55 charges.
 8688		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${44:56} Nature damage.  70 charges.
 8690		Returns you to $z.  Speak to an Innkeeper in a different place to change your home location.
+8691		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${44:56} Nature damage.  70 charges.
 8693		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 20% chance of poisoning the enemy, increasing their casting time by 50% for 12 sec.  75 charges.
+8694		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 20% chance of poisoning the enemy, increasing their casting time by 50% for 12 sec.  75 charges.
 8696		Increases the rogue's movement speed by 60% for 15 sec.  Does not break stealth.
 8712		Call forth a felhunter using the summoning circle.
@@ -2163,12 +2199,22 @@ Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${6
 Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${92:118} Nature damage.  100 charges.
 11340		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${112:148} Nature damage.  115 charges.
+11341		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${67:85} Nature damage.  85 charges.
+11342		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${92:118} Nature damage.  100 charges.
+11343		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 20% chance of poisoning the enemy which instantly inflicts ${112:148} Nature damage.  115 charges.
 11348		Increases armor by 450 for 1 |4hour:hrs;.
 11349		Increases armor by 250 for 1 |4hour:hrs;.
 11350		Does 50 fire damage to any enemies within a 5 yard radius around the caster every 3 seconds for 15 sec
 11355		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 30% chance of poisoning the enemy for 80 Nature damage over 12 sec.  Stacks up to 5 times on a single target.  90 charges.
 11356		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy for 108 Nature damage over 12 sec.  Stacks up to 5 times on a single target.  105 charges.
+11357		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy for 80 Nature damage over 12 sec.  Stacks up to 5 times on a single target.  90 charges.
+11358		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 30% chance of poisoning the enemy for 108 Nature damage over 12 sec.  Stacks up to 5 times on a single target.  105 charges.
 11359		Removes 1 magic, curse, poison or disease effect on you every 5 seconds for 30 seconds.
 11364		Increases your resistance to all schools of magic by 50 for 3 min.
@@ -2180,6 +2226,8 @@ Each strike has a 30% chance of poisoning the enemy for 108 Nature damage over 1
 11392		Gives the imbiber invisibility for 18 sec.
 11396		Increases Intellect by 25 for 1 |4hour:hrs;.
 11399		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 20% chance of poisoning the enemy, increasing their casting time by 60% for 14 sec.  100 charges.
+11400		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 20% chance of poisoning the enemy, increasing their casting time by 60% for 14 sec.  100 charges.
 11402		Ring to call Shay back to you.
 11403		Gives you a dream vision that lets you explore areas that are too dangerous to explore in person.
@@ -2364,6 +2412,14 @@ Conjured items disappear if logged out for more than 15 minutes.
 12459		Attaches a permanent scope to a bow or gun that increases its damage by 5.
 12460		Attaches a permanent scope to a bow or gun that increases its damage by 7.
 12472		When activated, this spell finishes the cooldown on all of your Frost spells.
+12485		Chills the target for 1.50 sec.
+12486		Chills the target for 1.50 sec.
+12505		Hurls an immense fiery boulder that causes $#510s Fire damage and an additional $#511o Fire damage over 12 sec.
+12522		Hurls an immense fiery boulder that causes $#512s Fire damage and an additional $#513o Fire damage over 12 sec.
+12523		Hurls an immense fiery boulder that causes $#514s Fire damage and an additional $#515o Fire damage over 12 sec.
+12524		Hurls an immense fiery boulder that causes $#516s Fire damage and an additional $#517o Fire damage over 12 sec.
+12525		Hurls an immense fiery boulder that causes $#518s Fire damage and an additional $#519o Fire damage over 12 sec.
+12526		Hurls an immense fiery boulder that causes $#520s Fire damage and an additional $#521o Fire damage over 12 sec.
 12534		Use on a Sentry Brazier.
 12543		Inflicts ${255:345} Fire damage and stuns targets in a 3 yard radius for 3 sec.  Any damage will break the effect.
 12560		Mining +5.
@@ -2381,7 +2437,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 12653		Teaches you how to make a Mithril Mechanical Dragonling.
 12684		Place in the Talon Den.
 12685		Reduces threat level on all enemies by a small amount for 10 sec.
-12686		Increases damage done by $#510s and attack speed by $#511s% for 15 sec.
+12686		Increases damage done by $#522s and attack speed by $#523s% for 15 sec.
 12699		Summon a screecher spirit from the corpse of a vale screecher.
 12706		Teaches you how to make Goblin Rocket Fuel.
 12709		Captures radioactive fallout.
@@ -2406,7 +2462,16 @@ Conjured items disappear if logged out for more than 15 minutes.
 12975		When activated, this ability temporarily grants you 30% of your maximum hit points for 20 seconds.  After the effect expires, the hit points are lost.
 12981		+39 Attack Power when fighting Undead.
 13006		Shrinks the target reducing their attack power by 250.  Thats what it usually does anyway.....
-13018		A wave of flame radiates outward from the caster, damaging all enemies caught within the blast for $#512s Fire damage, and dazing them for 6 sec.
+13018		A wave of flame radiates outward from the caster, damaging all enemies caught within the blast for $#524s Fire damage, and dazing them for 6 sec.
+13019		A wave of flame radiates outward from the caster, damaging all enemies caught within the blast for $#525s Fire damage, and dazing them for 6 sec.
+13020		A wave of flame radiates outward from the caster, damaging all enemies caught within the blast for $#526s Fire damage, and dazing them for 6 sec.
+13021		A wave of flame radiates outward from the caster, damaging all enemies caught within the blast for $#527s Fire damage, and dazing them for 6 sec.
+13031		Instantly shields you, absorbing $#528s damage.  Lasts 1 min.  While the shield holds, spells will not be interrupted.
+
+13032		Instantly shields you, absorbing $#529s damage.  Lasts 1 min.  While the shield holds, spells will not be interrupted.
+
+13033		Instantly shields you, absorbing $#530s damage.  Lasts 1 min.  While the shield holds, spells will not be interrupted.
+
 13049		Calls forth an Emerald Dragon Whelp to protect you in battle for a short period of time.
 13120		Captures the target in a net for 10 sec.  The net has a lot of hooks however and sometimes gets caught in the user's clothing when fired......
 13141		These boots significantly increase your run speed for 20 sec.  WARNING:  Their power supply and gyros do not always function as intended.
@@ -2420,12 +2485,20 @@ Conjured items disappear if logged out for more than 15 minutes.
 13183		Deals ${61:69} fire damage for 10 sec to all targets in a cone in front of the engineer using the weapon.   That is unless it explodes.....
 13219		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 30% chance of poisoning the enemy, reducing all healing effects used on them by 55 for 15 sec.  Stacks up to 5 times on a single target.  60 charges.
+13220		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy, reducing all healing effects used on them by 55 for 15 sec.
 13225		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 30% chance of poisoning the enemy, reducing all healing effects used on them by 75 for 15 sec.  Stacks up to 5 times on a single target.  75 charges.
 13226		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 30% chance of poisoning the enemy, reducing all healing effects used on them by 105 for 15 sec.  Stacks up to 5 times on a single target.  90 charges.
 13227		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 30% chance of poisoning the enemy, reducing all healing effects used on them by 135 for 15 sec.  Stacks up to 5 times on a single target.  105 charges.
+13228		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy, reducing all healing effects used on them by 75 for 15 sec.
+13229		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy, reducing all healing effects used on them by 105 for 15 sec.
+13230		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy, reducing all healing effects used on them by 135 for 15 sec.
 13234		A shield of force protects you from the next 500 damage done over the next 10 min. WARNING:  Force Field may overload when struck temporarily removing the wearer from this dimension.
 13237		Inflicts ${383:517} Fire damage and stuns the targets in a 5 yard radius for 3 sec.
 13241		Explodes when triggered dealing ${450:750} Fire damage to all enemies nearby and ${375:625} damage to you.
@@ -2474,17 +2547,17 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 13533		Increases your attack speed by 30% for 10 sec.
 13534		Disarm target's weapon for 10 sec.
 13537		Teaches you how to permanently enchant a bracer to give +3 Strength.
-13542		Heals your pet $#513s health every second while you focus.  Lasts 5 sec.
-13543		Heals your pet $#514s health every second while you focus.  Lasts 5 sec.
-13544		Heals your pet $#515s health every second while you focus.  Lasts 5 sec.
+13542		Heals your pet $#531s health every second while you focus.  Lasts 5 sec.
+13543		Heals your pet $#532s health every second while you focus.  Lasts 5 sec.
+13544		Heals your pet $#533s health every second while you focus.  Lasts 5 sec.
 13548		Right Click to summon and dismiss your chicken.
-13549		Stings the target, causing $#516o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
-13550		Stings the target, causing $#517o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
-13551		Stings the target, causing $#518o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
-13552		Stings the target, causing $#519o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
-13553		Stings the target, causing $#520o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
-13554		Stings the target, causing $#521o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
-13555		Stings the target, causing $#522o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
+13549		Stings the target, causing $#534o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
+13550		Stings the target, causing $#535o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
+13551		Stings the target, causing $#536o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
+13552		Stings the target, causing $#537o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
+13553		Stings the target, causing $#538o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
+13554		Stings the target, causing $#539o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
+13555		Stings the target, causing $#540o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
 13564		Use on the Dark Coffer in the Black Vault.
 13565		Use on the Secure Safe in the Lower Vault
 13587		Increases mount speed by 3%.
@@ -2524,7 +2597,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 13795		Place a fire trap that will burn the first enemy to approach for 105 Fire damage over 15 sec.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
 13808		Inflicts ${149:201} Fire damage and stuns targets in a 10 yard radius for 3 sec.  Any damage will break the effect.
 13809		Place a frost trap that creates an ice slick around itself for 30 sec when the first enemy approaches it.  All enemies within 10 yards will be slowed by 60% while in the area of effect.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
-13813		Place a fire trap that explodes when an enemy approaches, causing $#523s Fire damage and 150 additional Fire damage over 20 sec to all within 10 yards.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
+13813		Place a fire trap that explodes when an enemy approaches, causing $#541s Fire damage and 150 additional Fire damage over 20 sec to all within 10 yards.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
 13818		Teaches you how to permanently enchant a shield to grant +5 Stamina.
 13819		Summons a warhorse, which serves as a mount.  Speed is increased by 60%.
 13830		Increases damage done by Fire spells and effects by up to 29.
@@ -2537,7 +2610,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 13883		Teaches you how to permanently enchant a cloak so it grants +3 Agility.
 13896		The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 18 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
 13904		Teaches you how to permanently enchant a weapon to regularly blast its target with fire.
-13908		Instantly heals the caster for $#524s.
+13908		Instantly heals the caster for $#542s.
 13916		Teaches you how to permanently enchant a weapon to have a chance of stunning and inflicting heavy damage on demons.
 13932		Teaches you how to permanently enchant a bracer to give +3 Defense.
 13934		Teaches you how to permanently enchant a shield to grant 8 frost resistance.
@@ -2580,11 +2653,11 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 14254		Increases damage and healing done by magical spells and effects by up to 19.
 14260		A strong attack that increases melee damage by $#4s.
 14261		A strong attack that increases melee damage by $#16s.
-14262		A strong attack that increases melee damage by $#525s.
+14262		A strong attack that increases melee damage by $#543s.
 14263		A strong attack that increases melee damage by $#207s.
 14264		A strong attack that increases melee damage by $#106s.
-14265		A strong attack that increases melee damage by $#526s.
-14266		A strong attack that increases melee damage by $#527s.
+14265		A strong attack that increases melee damage by $#544s.
+14266		A strong attack that increases melee damage by $#545s.
 14267		Inflicts $#59s damage and reduces the enemy target's movement speed by 55% for 10 sec.
 14268		Inflicts $#207s damage and reduces the enemy target's movement speed by 60% for 10 sec.
 14269		Counterattack the enemy for $#105s damage.  Can only be performed after you dodge.
@@ -2598,18 +2671,18 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 14277		Stings the target, reducing Strength and Agility by 68 for 20 sec.  Only one Sting per Hunter can be active on any one target.
 14279		Stings the target, draining 848 mana over 8 sec.  Only one Sting per Hunter can be active on any one target.
 14280		Stings the target, draining ${1108} mana over 8 sec.  Only one Sting per Hunter can be active on any one target.
-14281		An instant shot that causes $#528s Arcane damage.
-14282		An instant shot that causes $#529s Arcane damage.
-14283		An instant shot that causes $#530s Arcane damage.
-14284		An instant shot that causes $#531s Arcane damage.
-14285		An instant shot that causes $#532s Arcane damage.
-14286		An instant shot that causes $#533s Arcane damage.
-14287		An instant shot that causes $#534s Arcane damage.
-14288		Fires several missiles, hitting 3 targets for an additional $#535s damage.
+14281		An instant shot that causes $#546s Arcane damage.
+14282		An instant shot that causes $#547s Arcane damage.
+14283		An instant shot that causes $#548s Arcane damage.
+14284		An instant shot that causes $#549s Arcane damage.
+14285		An instant shot that causes $#550s Arcane damage.
+14286		An instant shot that causes $#551s Arcane damage.
+14287		An instant shot that causes $#552s Arcane damage.
+14288		Fires several missiles, hitting 3 targets for an additional $#553s damage.
 14289		Fires several missiles, hitting 3 targets for an additional $#106s damage.
-14290		Fires several missiles, hitting 3 targets for an additional $#536s damage.
-14294		Continuously fires a volley of ammo at the target area, causing $#537s Arcane damage to enemy targets within 8 yards every second for 6 sec.
-14295		Continuously fires a volley of ammo at the target area, causing $#538s Arcane damage to enemy targets within 8 yards every second for 6 sec.
+14290		Fires several missiles, hitting 3 targets for an additional $#554s damage.
+14294		Continuously fires a volley of ammo at the target area, causing $#555s Arcane damage to enemy targets within 8 yards every second for 6 sec.
+14295		Continuously fires a volley of ammo at the target area, causing $#556s Arcane damage to enemy targets within 8 yards every second for 6 sec.
 14296		Fires a Black Arrow into the target, slowing the target's movement speed by 70%, causing $#145o Shadow damage and draining 150 mana over 30 sec.
 14302		Place a fire trap that will burn the first enemy to approach for 215 Fire damage over 15 sec.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
 14303		Place a fire trap that will burn the first enemy to approach for 340 Fire damage over 15 sec.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
@@ -2617,8 +2690,8 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 14305		Place a fire trap that will burn the first enemy to approach for 690 Fire damage over 15 sec.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
 14310		Place a frost trap that freezes the first enemy that approaches, preventing all action for up to 15 sec.  Any damage caused will break the ice.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
 14311		Place a frost trap that freezes the first enemy that approaches, preventing all action for up to 20 sec.  Any damage caused will break the ice.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
-14316		Place a fire trap that explodes when an enemy approaches, causing $#539s Fire damage and 240 additional Fire damage over 20 sec to all within 10 yards.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
-14317		Place a fire trap that explodes when an enemy approaches, causing $#540s Fire damage and 330 additional Fire damage over 20 sec to all within 10 yards.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
+14316		Place a fire trap that explodes when an enemy approaches, causing $#557s Fire damage and 240 additional Fire damage over 20 sec to all within 10 yards.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
+14317		Place a fire trap that explodes when an enemy approaches, causing $#558s Fire damage and 330 additional Fire damage over 20 sec to all within 10 yards.  Trap will exist for 1 min.  Traps can only be placed when out of combat.  Only one trap can be active at a time.
 14318		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 35.  Only one Aspect can be active at a time.
 14319		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 50.  Only one Aspect can be active at a time.
 14320		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 70.  Only one Aspect can be active at a time.
@@ -2656,19 +2729,26 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 14803		+200 Armor.
 14806		Zaps pests dead.
 14814		Throw near a patron of the Grim Guzzler
+14818		Holy power infuses the target, increasing their Spirit by 23 for 30 min.
+14819		Holy power infuses the target, increasing their Spirit by 33 for 30 min.
 14824		Increases ranged attack speed by 10%.
 14825		Increases ranged attack speed by 11%.
 14826		Increases ranged attack speed by 12%.
 14827		Increases ranged attack speed by 13%.
 14828		Increases ranged attack speed by 14%.
 14829		Increases ranged attack speed by 15%.
-14914		Consumes the enemy in holy flames that cause $#541s Holy damage and an additional $#542o Holy damage over 10 sec.
+14914		Consumes the enemy in holy flames that cause $#559s Holy damage and an additional $#560o Holy damage over 10 sec.
+14923		Taunt the target, increasing the likelihood the creature will focus attacks on you.
+14924		Taunt the target, increasing the likelihood the creature will focus attacks on you.
+14925		Taunt the target, increasing the likelihood the creature will focus attacks on you.
+14926		Taunt the target, increasing the likelihood the creature will focus attacks on you.
+14927		Taunt the target, increasing the likelihood the creature will focus attacks on you.
 14929		Fill at the Golakka crater in Un'Goro.
 14983		Increases your maximum Energy by 10.
 15033		Summons ancient spirits in the Irontree Woods.
 15048		Right Click to summon and dismiss your bomb.
 15049		Right Click to summon and dismiss your robot.
-15057		Restores $#543s health to a friendly mechanical target
+15057		Restores $#561s health to a friendly mechanical target
 15066		Use in the Tomb of the Seven in Blackrock Depths.
 15067		Right Click to summon and dismiss your sprite darter hatchling.
 15107		Summons a Windwall Totem with 5 health at the feet of the caster.  The totem protects party members within 20 yards, reducing ranged damage taken by 32.  Lasts 2 min.
@@ -2676,20 +2756,20 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 15112		Summons a Windwall Totem with 5 health at the feet of the caster.  The totem protects party members within 20 yards, reducing ranged damage taken by 64.  Lasts 2 min.
 15118		Place upon the Flat Un'Goro Rock.
 15119		Apply to the Preserved Threshadon Carcass.
-15207		Casts a bolt of lightning at the target for $#544s Nature damage.
-15208		Casts a bolt of lightning at the target for $#545s Nature damage.
+15207		Casts a bolt of lightning at the target for $#562s Nature damage.
+15208		Casts a bolt of lightning at the target for $#563s Nature damage.
 15229		Heals the target of 670 damage over 15 sec.
 15231		Increases the target's Spirit by 30 for 30 min.
 15233		Increases the target's Armor by 200 for 30 min.
 15235		Decreases an enemy target's Armor by 200 for 2 min.
 15239		Inflicts ${383:517} fire damage to targets in a 3 yard radius.
-15261		Consumes the enemy in holy flames that cause $#546s Holy damage and an additional $#547o Holy damage over 10 sec.
-15262		Consumes the enemy in holy flames that cause $#548s Holy damage and an additional $#549o Holy damage over 10 sec.
-15263		Consumes the enemy in holy flames that cause $#550s Holy damage and an additional $#551o Holy damage over 10 sec.
-15264		Consumes the enemy in holy flames that cause $#552s Holy damage and an additional $#553o Holy damage over 10 sec.
-15265		Consumes the enemy in holy flames that cause $#554s Holy damage and an additional $#555o Holy damage over 10 sec.
-15266		Consumes the enemy in holy flames that cause $#556s Holy damage and an additional $#557o Holy damage over 10 sec.
-15267		Consumes the enemy in holy flames that cause $#558s Holy damage and an additional $#559o Holy damage over 10 sec.
+15261		Consumes the enemy in holy flames that cause $#564s Holy damage and an additional $#565o Holy damage over 10 sec.
+15262		Consumes the enemy in holy flames that cause $#566s Holy damage and an additional $#567o Holy damage over 10 sec.
+15263		Consumes the enemy in holy flames that cause $#568s Holy damage and an additional $#569o Holy damage over 10 sec.
+15264		Consumes the enemy in holy flames that cause $#570s Holy damage and an additional $#571o Holy damage over 10 sec.
+15265		Consumes the enemy in holy flames that cause $#572s Holy damage and an additional $#573o Holy damage over 10 sec.
+15266		Consumes the enemy in holy flames that cause $#574s Holy damage and an additional $#575o Holy damage over 10 sec.
+15267		Consumes the enemy in holy flames that cause $#576s Holy damage and an additional $#577o Holy damage over 10 sec.
 15276		Open locked bar door.
 15279		A crystal shield surrounds the friendly target, doing 12 damage to anyone who hits $ghim:her;.  Lasts 10 min.
 15280		Reduces targets armor by 300 for 20 sec.
@@ -2709,6 +2789,8 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 15402		Permanently adds 8 agility to a leg or head slot item. Does not stack with other enchantments for the selected equipment slot.
 15404		Permanently adds 8 intellect to a leg or head slot item. Does not stack with other enchantments for the selected equipment slot.
 15406		Permanently adds 8 spirit to a leg or head slot item. Does not stack with other enchantments for the selected equipment slot.
+15430		Causes an explosion of holy light around the caster, causing $#578s Holy damage to all enemy targets within 10 yards and healing all party members within 10 yards for $#579s.  These effects cause no threat.
+15431		Causes an explosion of holy light around the caster, causing $#580s Holy damage to all enemy targets within 10 yards and healing all party members within 10 yards for $#581s.  These effects cause no threat.
 15438		When struck in combat inflicts 3 Arcane damage to the attacker.
 15464		Improves your chance to hit by 1%.
 15465		Improves your chance to hit by 2%.
@@ -2819,9 +2901,9 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 16195		Place 7 Magic Knucklebones in the Charm Pouch to create a Knucklebone Pouch.
 16196		Increases your chance to hit with melee attacks and spells by 2%.
 16197		Empty to create a Charm Pouch.
-16314		Imbue the Shaman's weapon, increasing melee attack power by $#560s and allowing melee attacks to cause additional threat when using that weapon.  Lasts for 5 minutes.
-16315		Imbue the Shaman's weapon, increasing melee attack power by $#561s and allowing melee attacks to cause additional threat when using that weapon.  Lasts for 5 minutes.
-16316		Imbue the Shaman's weapon, increasing melee attack power by $#562s and allowing melee attacks to cause additional threat when using that weapon.  Lasts for 5 minutes.
+16314		Imbue the Shaman's weapon, increasing melee attack power by $#582s and allowing melee attacks to cause additional threat when using that weapon.  Lasts for 5 minutes.
+16315		Imbue the Shaman's weapon, increasing melee attack power by $#583s and allowing melee attacks to cause additional threat when using that weapon.  Lasts for 5 minutes.
+16316		Imbue the Shaman's weapon, increasing melee attack power by $#584s and allowing melee attacks to cause additional threat when using that weapon.  Lasts for 5 minutes.
 16321		Increases your chance to dodge by 5% for 10 sec.
 16322		Increases the target's attack speed by 3% for 20 sec.
 16323		Increases the target's Strength by 30 for 30 min.
@@ -2829,10 +2911,13 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 16326		Increases Fire resistance by 15 for 10 min.
 16327		Increases the target's Intellect by 30 for 30 min.
 16329		Increases attack power by 40 for 10 min.
-16355		Imbue the Shaman's weapon with frost.  Each hit has a chance of causing $#566s additional Frost damage and slowing the target's movement speed by 25% for 8 sec.  Lasts for 5 minutes.
-16356		Imbue the Shaman's weapon with frost.  Each hit has a chance of causing $#567s additional Frost damage and slowing the target's movement speed by 25% for 8 sec.  Lasts for 5 minutes.
-16362		Imbue the Shaman's weapon with wind.  Each hit has a 20% chance of granting you 2 extra attacks with $#568s extra melee attack power.  Lasts for 5 minutes.
-16375		Steals $#569s life from target enemy.
+16339		Imbue the Shaman's weapon with fire.  Each hit causes $/77;#585m to $/25;#585M additional Fire damage, based on the speed of the weapon.  Slower weapons cause more fire damage per swing.  Lasts for 5 minutes.
+16341		Imbue the Shaman's weapon with fire.  Each hit causes $/77;#586m to $/25;#586M additional Fire damage, based on the speed of the weapon.  Slower weapons cause more fire damage per swing.  Lasts for 5 minutes.
+16342		Imbue the Shaman's weapon with fire.  Each hit causes $/77;#587m to $/25;#587M additional Fire damage, based on the speed of the weapon.  Slower weapons cause more fire damage per swing.  Lasts for 5 minutes.
+16355		Imbue the Shaman's weapon with frost.  Each hit has a chance of causing $#588s additional Frost damage and slowing the target's movement speed by 25% for 8 sec.  Lasts for 5 minutes.
+16356		Imbue the Shaman's weapon with frost.  Each hit has a chance of causing $#589s additional Frost damage and slowing the target's movement speed by 25% for 8 sec.  Lasts for 5 minutes.
+16362		Imbue the Shaman's weapon with wind.  Each hit has a 20% chance of granting you 2 extra attacks with $#590s extra melee attack power.  Lasts for 5 minutes.
+16375		Steals $#591s life from target enemy.
 16378		Take a reading of the temperature at a hot spot.
 16387		Summons a Flametongue Totem with 5 health at the feet of the caster.  The totem enchants all party members' main-hand weapons with fire if they are within 20 yards.  Each hit causes ${1217.0/77*$#?s29193[(1.12)][($#?s29192[(1.06)][(1.0)])]}.1 to ${1217.0/25*$#?s29193[(1.12)][($#?s29192[(1.06)][(1.0)])]}.1 additional Fire damage, based on the speed of the weapon.  Slower weapons cause more fire damage per swing.  Lasts 2 min.
 16400		Poisons target for 6 Nature damage every 3 sec for 15 sec.
@@ -2845,7 +2930,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 16409		Sends a shadowy bolt at the enemy causing 35 Shadow damage.
 16411		Delivers a fatal wound for 160 damage.
 16413		Hurls a fiery ball that causes 70 Fire damage and an additional 9 damage over 6 sec.
-16414		Steals $#570s life from target enemy.
+16414		Steals $#592s life from target enemy.
 16415		Hurls a fiery ball that causes ${180:220} Fire damage and an additional 36 damage over 8 sec.
 16433		Wounds the target for 20 damage.
 16447		At Urok's Tribute Pile, combine Omokk's Head with the Roughshod Pike.
@@ -2860,8 +2945,8 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 16559		Envelops the caster with a Fire shield for 15 sec and shoots a ring of fire dealing ${130:170} damage to all nearby enemies.
 16589		Drink Me.
 16602		Summons the infernal spirit of Shahram.
-16603		Transfers $#571s health every 5 seconds from the target to the caster for 25 sec.
-16611		When struck has a 3% chance of stealing $#572o life from the attacker over 4 sec.
+16603		Transfers $#593s health every 5 seconds from the target to the caster for 25 sec.
+16611		When struck has a 3% chance of stealing $#594o life from the attacker over 4 sec.
 
 16613		Reveal temporal parasites near grain silos in Andorhal.
 16615		Adds 3 Lightning damage to your melee attacks.
@@ -2915,11 +3000,15 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 16762		Teaches you how to make Invulnerable Mail.
 16781		Combine the Good Luck Half-Charm with the Good Luck Other-Half-Charm.
 16796		Place at the Stone of Shy-Rotam.
+16810		While active, any time an enemy strikes the caster they have a 35% chance to become afflicted by Entangling Roots (Rank 2).  Only useable outdoors.  1 charge.  Lasts 45 sec.
+16811		While active, any time an enemy strikes the caster they have a 35% chance to become afflicted by Entangling Roots (Rank 3).  Only useable outdoors.  1 charge.  Lasts 45 sec.
+16812		While active, any time an enemy strikes the caster they have a 35% chance to become afflicted by Entangling Roots (Rank 4).  Only useable outdoors.  1 charge.  Lasts 45 sec.
+16813		While active, any time an enemy strikes the caster they have a 35% chance to become afflicted by Entangling Roots (Rank 5).  Only useable outdoors.  1 charge.  Lasts 45 sec.
 16864		Imbues the Druid with natural energy.  Each of the Druid's melee attacks $#?s436895[and non-instant spell casts ][]has a chance of causing the caster to enter a Clearcasting state.  The Clearcasting state reduces the Mana, Rage or Energy cost of your next damage or healing spell or offensive ability by 100%.  Lasts 10 min.
 16871		Enemy is inflicted with the Bleakwood Curse that reduces their magic resistances by 25.  Can be applied up to 3 times.
 16898		Burns the enemy for 100 damage over 30 sec.
 16908		Dispels a magic effect on the current foe.
-16914		Creates a violent storm in the target area causing $#573s Nature damage to enemies every 1 sec, and increasing the time between attacks of enemies by 25%.  Lasts 10 sec.  Druid must channel to maintain the spell.
+16914		Creates a violent storm in the target area causing $#595s Nature damage to enemies every 1 sec, and increasing the time between attacks of enemies by 25%.  Lasts 10 sec.  Druid must channel to maintain the spell.
 16916		Heal self for ${270:450} and Increases Strength by 120 for 30 sec.
 16921		Blasts up to 3 targets for ${105:145} Nature damage.
 16927		Target's movement slowed by 30% and increasing the time between attacks by 25% for 5 sec.
@@ -2968,7 +3057,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 17188		Teaches you how to transmute Thorium and Arcane Crystals into Arcanite.
 17196		Lowers all stats by 20 and deals 20 Nature damage every 3 sec to all enemies within an 8 yard radius of the caster for 30 sec.
 17229		Summons and dismisses a rideable Winterspring Frostsaber.  This is a very fast mount.
-17232		Gives $#574s additional armor to nearby party members for 4 min. Players may only have one aura on them per paladin at any one time.
+17232		Gives $#596s additional armor to nearby party members for 4 min. Players may only have one aura on them per paladin at any one time.
 17252		A protective mana shield surrounds the caster absorbing 500 damage. While the shield holds, increases mana regeneration by 22 every 5 sec for 30 min.
 17271		Wave over a Fetid skull to test its resonance.
 17275		Increases Fire Resistance by 20 and deals 20 Fire damage to anyone who strikes you with a melee attack for 5 min.
@@ -2976,20 +3065,32 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 17283		Deals 125 Fire damage to all targets in a cone in front of the caster.
 17291		Inflicts between 438 and 562 damage to Undead in a 10 yard radius.
 17308		Knocks target silly for 2 sec.
+17311		Assault the target's mind with Shadow energy, causing $#597o Shadow damage over 3 sec$#?A1226557[.][ and slowing their movement speed by 50%.]
+17312		Assault the target's mind with Shadow energy, causing $#598o Shadow damage over 3 sec$#?A1226557[.][ and slowing their movement speed by 50%.]
+17313		Assault the target's mind with Shadow energy, causing $#599o Shadow damage over 3 sec$#?A1226557[.][ and slowing their movement speed by 50%.]
+17314		Assault the target's mind with Shadow energy, causing $#600o Shadow damage over 3 sec$#?A1226557[.][ and slowing their movement speed by 50%.]
 17315		Punctures target's armor lowering it by 200. Can be applied up to 3 times.
 17319		+81 Attack Power when fighting Undead.
 17320		Increases healing done by spells and effects by up to 84.
 17328		Grants the wearer 3 points of mana regeneration each second.
+17329		While active, any time an enemy strikes the caster they have a 35% chance to become afflicted by Entangling Roots (Rank 6).  Only useable outdoors.  1 charge.  Lasts 45 sec.
 17330		Poisons target for 20 Nature damage every 2 sec for 20 sec.
 17331		Slows target enemy's casting speed and increases the time between melee and ranged attacks by 10% for 10 sec.
+17347		An instant strike that damages the opponent and causes the target to hemorrhage, increasing any Physical damage dealt to the target by up to 5.  Lasts 30 charges or 15 sec.  Awards 1 combo point.
+17348		An instant strike that damages the opponent and causes the target to hemorrhage, increasing any Physical damage dealt to the target by up to 7.  Lasts 30 charges or 15 sec.  Awards 1 combo point.
 17350		Has a 1% chance when struck in combat of increasing chance to block by 50% for 10 sec.
 17352		Increases Attack Power against Undead by 200 for 10 sec.
+17354		Summons a Mana Tide Totem with 5 health at the feet of the caster for 12 sec that restores 230 mana every 3 seconds to group members within 20 yards.
+17359		Summons a Mana Tide Totem with 5 health at the feet of the caster for 12 sec that restores 290 mana every 3 seconds to group members within 20 yards.
 17364		Gives you an extra attack.  $#?a435884[In addition, Nature damage dealt to the target is increased by 20% for 12 sec.][In addition, the next 2 sources of Nature damage dealt to the target are increased by 20%.  Lasts 12 sec.]
 17367		Increases damage and healing done by magical spells and effects by up to 32.
 17368		Use to free Spectral and Ghostly Citizens.
 17371		Increases healing done by spells and effects by up to 44.
-17401		Creates a violent storm in the target area causing $#575s Nature damage to enemies every 1 sec, and increasing the time between attacks by 25%.  Lasts 10 sec.  Druid must channel to maintain the spell.
-17402		Creates a violent storm in the target area causing $#576s Nature damage to enemies every 1 sec, and increasing the time between attacks by 25%.  Lasts 10 sec.  Druid must channel to maintain the spell.
+17390		Decrease the armor of the target by 285 for 40 sec.  While affected, the target cannot stealth or turn invisible.
+17391		Decrease the armor of the target by 395 for 40 sec.  While affected, the target cannot stealth or turn invisible.
+17392		Decrease the armor of the target by 505 for 40 sec.  While affected, the target cannot stealth or turn invisible.
+17401		Creates a violent storm in the target area causing $#601s Nature damage to enemies every 1 sec, and increasing the time between attacks by 25%.  Lasts 10 sec.  Druid must channel to maintain the spell.
+17402		Creates a violent storm in the target area causing $#602s Nature damage to enemies every 1 sec, and increasing the time between attacks by 25%.  Lasts 10 sec.  Druid must channel to maintain the spell.
 17403		Teaches you how to craft a Raptor Hide Belt.
 17404		Teaches you how to craft a Raptor Hide Harness.
 17407		Wounds the target for ${50:150} damage and deals an additional 6 damage every 1 sec for 25 sec.
@@ -3122,7 +3223,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 17872		Increases damage done by Fire spells and effects by up to 34.
 17873		Increases damage done by Fire spells and effects by up to 36.
 17875		Increases damage done by Fire spells and effects by up to 40.
-17877		Instantly blasts the target for $#577s Shadow damage.  If the target dies within 5 sec of Shadowburn, and yields experience or honor, the caster gains a Soul Shard.
+17877		Instantly blasts the target for $#603s Shadow damage.  If the target dies within 5 sec of Shadowburn, and yields experience or honor, the caster gains a Soul Shard.
 17878		Increases damage done by Fire spells and effects by up to 43.
 17880		Increases damage done by Fire spells and effects by up to 46.
 17889		Increases damage done by Frost spells and effects by up to 23.
@@ -3138,14 +3239,14 @@ Conjured items disappear if logged out for more than 15 minutes.
 17902		Increases damage done by Frost spells and effects by up to 43.
 17906		Increases damage done by Frost spells and effects by up to 47.
 17909		Increases damage done by Frost spells and effects by up to 51.
-17919		Inflict searing pain on the enemy target, causing $#578s Fire damage.  Causes a high amount of threat.
-17920		Inflict searing pain on the enemy target, causing $#579s Fire damage.  Causes a high amount of threat.
-17921		Inflict searing pain on the enemy target, causing $#580s Fire damage.  Causes a high amount of threat.
-17922		Inflict searing pain on the enemy target, causing $#581s Fire damage.  Causes a high amount of threat.
-17923		Inflict searing pain on the enemy target, causing $#582s Fire damage.  Causes a high amount of threat.
-17924		Burn the enemy's soul, causing $#583s Fire damage.
-17925		Causes the enemy target to run in horror for 3 sec and causes $#584s Shadow damage.  The caster gains 100% of the damage caused in health.
-17926		Causes the enemy target to run in horror for 3 sec and causes $#585s Shadow damage.  The caster gains 100% of the damage caused in health.
+17919		Inflict searing pain on the enemy target, causing $#604s Fire damage.  Causes a high amount of threat.
+17920		Inflict searing pain on the enemy target, causing $#605s Fire damage.  Causes a high amount of threat.
+17921		Inflict searing pain on the enemy target, causing $#606s Fire damage.  Causes a high amount of threat.
+17922		Inflict searing pain on the enemy target, causing $#607s Fire damage.  Causes a high amount of threat.
+17923		Inflict searing pain on the enemy target, causing $#608s Fire damage.  Causes a high amount of threat.
+17924		Burn the enemy's soul, causing $#609s Fire damage.
+17925		Causes the enemy target to run in horror for 3 sec and causes $#610s Shadow damage.  The caster gains 100% of the damage caused in health.
+17926		Causes the enemy target to run in horror for 3 sec and causes $#611s Shadow damage.  The caster gains 100% of the damage caused in health.
 17928		Howl, causing 5 enemies within 10 yds to flee in terror for 15 sec.  Damage caused may interrupt the effect.
 17937		Curses the target for 5 min, reducing Shadow and Arcane resistances by 75 and increasing Shadow and Arcane damage taken by 10%.  Only one Curse per Warlock can be active on any one target.
 17945		Enchants the main hand weapon with fire, granting each attack a chance to deal ${40:60} additional fire damage.
@@ -3160,7 +3261,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 17953		Creates a Major Firestone which can be equipped in the off hand.  When equipped, enchants the main hand weapon with fire, granting each attack a chance to deal ${80:120} additional Fire damage.  In addition, equipping the Major Firestone increases the damage done by fire spells by 21.
 
 Conjured items disappear if logged out for more than 15 minutes.
-17962		Ignites a target that is already afflicted by Immolate, dealing $#586s Fire damage and consuming the Immolate spell.
+17962		Ignites a target that is already afflicted by Immolate, dealing $#612s Fire damage and consuming the Immolate spell.
 17987		Increases damage done by Nature spells and effects by up to 23.
 17988		Increases damage done by Nature spells and effects by up to 24.
 17993		Increases damage done by Nature spells and effects by up to 33.
@@ -3227,13 +3328,13 @@ Conjured items disappear if logged out for more than 15 minutes.
 18081		Blasts a target for ${91:125} Nature damage.
 18082		Hurls a fiery ball that causes ${100:128} Fire damage and an additional 18 damage over 6 sec.
 18083		Blasts a target for ${80:112} Fire damage.
-18084		Steals $#587s life from target enemy.
+18084		Steals $#613s life from target enemy.
 18086		Blasts a target for 150 Fire damage.
 18087		+78 Attack Power when fighting Demons.
 18088		Corrupts the target, causing 90 damage over 3 sec.
 18089		Blasts a target for ${45:75} Nature damage.
 18090		Wounds the target for ${90:114} damage.
-18091		Blasts a target for $#588s Arcane damage.
+18091		Blasts a target for $#614s Arcane damage.
 18092		Blasts a target for 35 Frost damage.
 18097		When struck in combat has a 1% chance of raising a thorny shield that inflicts 3 Nature damage to attackers when hit and increases Nature resistance by 50 for 30 sec.
 
@@ -3242,7 +3343,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 18107		Wounds the target for ${95:121} damage.
 18112		Blasts a target for 700 Fire damage.
 18124		Restores ${1933} health over 27 sec.  Must remain seated while eating. Also increases your Strength by 10 for 10 min.
-18137		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#589s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
+18137		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#615s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
 18138		Sends a shadowy bolt at the enemy causing ${110:140} Shadow damage.
 18140		Restores ${4410} mana over 30 sec.  Must remain seated while drinking. Also increases your Spirit by 10 for 10 min.
 18153		Kodo Kombobulator on any Ancient, Aged, or Dying Kodo to lure the Kodo to follow (one at a time).
@@ -3372,8 +3473,10 @@ Conjured items disappear if logged out for more than 15 minutes.
 18797		Grants 1 extra attack on your next swing.
 18799		When struck in combat has a 1% chance of inflicting 50 Frost damage to the attacker and freezing them for 5 sec.
 18803		Next spell cast within 4 sec will cast instantly.
-18805		Dispels Polymorph effects on a friendly target.  Also restores $#590s health and mana.
-18815		When struck in combat has a 3% chance of stealing $#591s life from target enemy.
+18805		Dispels Polymorph effects on a friendly target.  Also restores $#616s health and mana.
+18807		Assault the target's mind with Shadow energy, causing $#617o Shadow damage over 3 sec$#?A1226557[.][ and slowing their movement speed by 50%.]
+18809		Hurls an immense fiery boulder that causes $#618s Fire damage and an additional $#619o Fire damage over 12 sec.
+18815		When struck in combat has a 3% chance of stealing $#620s life from target enemy.
 18816		When struck in combat has a 1% chance of dealing ${75:125} Fire damage to all targets around you.
 18820		Reduces the cost of your next spell cast within 10 sec by up to 500 mana.
 18826		Increases armor by 300 for 10 sec.
@@ -3381,7 +3484,20 @@ Conjured items disappear if logged out for more than 15 minutes.
 18832		Restores ${525:675} mana and health.
 18833		Blasts a target for ${75:105} Fire damage.
 18848		Gives a chance to parry enemy melee attacks.
+18867		Instantly blasts the target for $#621s Shadow damage.  If the target dies within 5 sec of Shadowburn, and yields experience or honor, the caster gains a Soul Shard.
+18868		Instantly blasts the target for $#622s Shadow damage.  If the target dies within 5 sec of Shadowburn, and yields experience or honor, the caster gains a Soul Shard.
+18869		Instantly blasts the target for $#623s Shadow damage.  If the target dies within 5 sec of Shadowburn, and yields experience or honor, the caster gains a Soul Shard.
+18870		Instantly blasts the target for $#624s Shadow damage.  If the target dies within 5 sec of Shadowburn, and yields experience or honor, the caster gains a Soul Shard.
+18871		Instantly blasts the target for $#625s Shadow damage.  If the target dies within 5 sec of Shadowburn, and yields experience or honor, the caster gains a Soul Shard.
+18879		Transfers $#626s health from the target to the caster every 3 sec.  Lasts 30 sec.
+18880		Transfers $#627s health from the target to the caster every 3 sec.  Lasts 30 sec.
+18881		Transfers $#628s health from the target to the caster every 3 sec.  Lasts 30 sec.
 18887		Attach 20 Witherbark Skulls to create Nimboya's Laden Pike.
+18930		Ignites a target that is already afflicted by Immolate, dealing $#629s Fire damage and consuming the Immolate spell.
+18931		Ignites a target that is already afflicted by Immolate, dealing $#630s Fire damage and consuming the Immolate spell.
+18932		Ignites a target that is already afflicted by Immolate, dealing $#631s Fire damage and consuming the Immolate spell.
+18937		Drains 200 of your pet's Mana, returning 100% to you.
+18938		Drains 250 of your pet's Mana, returning 100% to you.
 18952		Opens the termite barrel placed in the Northridge Lumber Mill.
 18956		Restores 25 health every 3 sec for 30 sec.
 18957		Restores 40 health every 3 sec for 30 sec.
@@ -3451,28 +3567,28 @@ Conjured items disappear if logged out for more than 15 minutes.
 19222		Teaches you how to craft a Frostsaber Tunic.
 19224		Teaches you how to craft an Onyxia Scale Breastplate.
 19225		Teaches you how to craft Black Dragonscale Leggings.
-19236		Instantly heals the caster for $#592s.
-19238		Instantly heals the caster for $#593s.
-19240		Instantly heals the caster for $#594s.
-19241		Instantly heals the caster for $#595s.
-19242		Instantly heals the caster for $#596s.
-19243		Instantly heals the caster for $#597s.
+19236		Instantly heals the caster for $#632s.
+19238		Instantly heals the caster for $#633s.
+19240		Instantly heals the caster for $#634s.
+19241		Instantly heals the caster for $#635s.
+19242		Instantly heals the caster for $#636s.
+19243		Instantly heals the caster for $#637s.
 19250		Plants Smokey's Special Compound at a Mark of Detonation. KABOOM!
 19260		Blasts a target for ${160:250} Frost damage.
-19261		The next melee attack against the caster will cause $#598s Shadow damage and reduce the damage caused by the attacker by 4 for 2 min.
-19262		The next melee attack against the caster will cause $#599s Shadow damage and reduce the damage caused by the attacker by 7 for 2 min.
-19264		The next melee attack against the caster will cause $#600s Shadow damage and reduce the damage caused by the attacker by 11 for 2 min.
-19265		The next melee attack on the caster will cause $#601s Shadow damage and reduce the damage caused by the attacker by 15 for 2 min.
-19266		The next melee attack on the caster will cause $#602s Shadow damage and reduce the damage caused by the attacker by 20 for 2 min.
+19261		The next melee attack against the caster will cause $#638s Shadow damage and reduce the damage caused by the attacker by 4 for 2 min.
+19262		The next melee attack against the caster will cause $#639s Shadow damage and reduce the damage caused by the attacker by 7 for 2 min.
+19264		The next melee attack against the caster will cause $#640s Shadow damage and reduce the damage caused by the attacker by 11 for 2 min.
+19265		The next melee attack on the caster will cause $#641s Shadow damage and reduce the damage caused by the attacker by 15 for 2 min.
+19266		The next melee attack on the caster will cause $#642s Shadow damage and reduce the damage caused by the attacker by 20 for 2 min.
 19271		The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 35 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
 19273		The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 54 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
 19274		The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 77 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
 19275		The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 105 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
-19276		Afflicts the target with a disease that causes $#603o Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
-19277		Afflicts the target with a disease that causes $#604o Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
-19278		Afflicts the target with a disease that causes $#605o Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
-19279		Afflicts the target with a disease that causes $#606o Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
-19280		Afflicts the target with a disease that causes $#607o Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
+19276		Afflicts the target with a disease that causes $#643o Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
+19277		Afflicts the target with a disease that causes $#644o Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
+19278		Afflicts the target with a disease that causes $#645o Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
+19279		Afflicts the target with a disease that causes $#646o Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
+19280		Afflicts the target with a disease that causes $#647o Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
 19281		Weakens the target enemy, reducing damage caused by 4 and reducing the effectiveness of any healing by 20%.  Lasts 2 min.
 19282		Weakens the target enemy, reducing damage caused by 7 and reducing the effectiveness of any healing by 20%.  Lasts 2 min.
 19283		Weakens the target enemy, reducing damage caused by 11 and reducing the effectiveness of any healing by 20%.  Lasts 2 min.
@@ -3482,22 +3598,22 @@ Conjured items disappear if logged out for more than 15 minutes.
 19291		Reduces ranged damage taken by 52 and increases chance to dodge by 10% for 15 sec.
 19292		Reduces ranged damage taken by 75 and increases chance to dodge by 10% for 15 sec.
 19293		Reduces ranged damage taken by 95 and increases chance to dodge by 10% for 15 sec.
-19296		Rains starshards down on the enemy target's head, causing $#608o Arcane damage over 6 sec.
-19299		Rains starshards down on the enemy target's head, causing $#609o Arcane damage over 6 sec.
-19302		Rains starshards down on the enemy target's head, causing $#610o Arcane damage over 6 sec.
-19303		Rains starshards down on the enemy target's head, causing $#611o Arcane damage over 6 sec.
-19304		Rains starshards down on the enemy target's head, causing $#612o Arcane damage over 6 sec.
-19305		Rains starshards down on the enemy target's head, causing $#613o Arcane damage over 6 sec.
+19296		Rains starshards down on the enemy target's head, causing $#648o Arcane damage over 6 sec.
+19299		Rains starshards down on the enemy target's head, causing $#649o Arcane damage over 6 sec.
+19302		Rains starshards down on the enemy target's head, causing $#650o Arcane damage over 6 sec.
+19303		Rains starshards down on the enemy target's head, causing $#651o Arcane damage over 6 sec.
+19304		Rains starshards down on the enemy target's head, causing $#652o Arcane damage over 6 sec.
+19305		Rains starshards down on the enemy target's head, causing $#653o Arcane damage over 6 sec.
 19307		Deals damage and drains ${100:500} mana every second if you are not worthy.
-19308		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#614s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
-19309		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#615s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
-19310		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#616s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
-19311		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#617s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
-19312		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#618s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
+19308		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#654s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
+19309		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#655s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
+19310		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#656s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
+19311		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#657s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
+19312		The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for $#658s Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
 19363		Summons a mechanical yeti that will protect you for 10 min.
 19380		+33 Attack Power when fighting Beasts.
 19409		When struck in combat has a 3% chance to encase the caster in bone, increasing armor by 150 for 20 sec.
-19434		An aimed shot that increases ranged damage by $#619s.
+19434		An aimed shot that increases ranged damage by $#659s.
 19470		Places gem in Naga statue
 19512		Cure a sickly animal afflicted by the taint of poisoning.
 19548		Begins taming an Ice Claw Bear to be your companion for 10 minutes.  If you lose the beast's attention for any reason, the taming process will fail.
@@ -3530,7 +3646,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 19740		Places a Blessing on the friendly target, increasing melee attack power by 20 for 5 min.  Players may only have one Blessing on them per Paladin at any one time.
 19742		Places a Blessing on the friendly target, restoring 10 mana every 5 seconds for 5 min.  Players may only have one Blessing on them per Paladin at any one time.
 19746		Gives a 35% chance of ignoring spell interruption when damaged to all party members within 30 yards.  Players may only have one Aura on them per Paladin at any one time.
-19750		Heals a friendly target for $#620s.
+19750		Heals a friendly target for $#660s.
 19752		The paladin sacrifices $ghimself:herself; to remove the targeted party member from harms way.  Enemies will stop attacking the protected party member, who will be immune to all harmful attacks but cannot take any action for 3 min.
 19755		Lowers all attributes of target by 10 for 1 min.
 19769		Inflicts ${300:500} Fire damage and stuns targets for 3 sec in a 3 yard radius.  Any damage will break the effect.
@@ -3591,16 +3707,17 @@ Conjured items disappear if logged out for more than 15 minutes.
 19932		Permanently enchant a cloak to give 7 Fire Resistance.
 19937		Use to disguise yourself as a member of the Black Dragonflight.
 19938		Wakes up a targeted sleeping peon.
-19939		Heals a friendly target for $#621s.
-19940		Heals a friendly target for $#622s.
-19941		Heals a friendly target for $#623s.
-19942		Heals a friendly target for $#624s.
-19943		Heals a friendly target for $#625s.
+19939		Heals a friendly target for $#661s.
+19940		Heals a friendly target for $#662s.
+19941		Heals a friendly target for $#663s.
+19942		Heals a friendly target for $#664s.
+19943		Heals a friendly target for $#665s.
 19949		Teaches you how to cook Spiced Chili Crab.
 19950		Teaches you how to cook a Monster Omelet.
 19977		Places a Blessing on the friendly target, increasing the effects of Holy Light spells used on the target by up to 210 and the effect Flash of Light spells used on the target by up to 60.  Lasts 5 min.  Players may only have one Blessing on them per Paladin at any one time.
 19978		Places a Blessing on the friendly target, increasing the effects of Holy Light spells used on the target by up to 300 and the effect Flash of Light spells used on the target by up to 85.  Lasts 5 min.  Players may only have one Blessing on them per Paladin at any one time.
 19979		Places a Blessing on the friendly target, increasing the effects of Holy Light spells used on the target by up to 400 and the effect Flash of Light spells used on the target by up to 115.  Lasts 5 min.  Players may only have one Blessing on them per Paladin at any one time.
+19993		Heals a friendly target for $#666s.
 20039		Turn three lesser eternal essences into a greater one.
 20040		Turn a greater eternal essence into three lesser ones.
 20043		The hunter and group members within 30 yards take on the aspect of the wild, increasing Nature resistance by 45.  Only one Aspect can be active at a time.
@@ -3629,7 +3746,8 @@ Conjured items disappear if logged out for more than 15 minutes.
 20088		Teaches you how to permanently enchant a piece of chest armor to give +4 to each of the five attributes.
 20089		Teaches you how to permanently enchant a weapon to occasionally steal some of the health of the foe and give it to the wielder.
 20090		Teaches you how to permanently enchant a two-handed weapon so it grants +9 Spirit.
-20162		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#626s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
+20116		Consecrates the land beneath Paladin, doing $#667o Holy damage over 8 sec to enemies who enter the area.
+20162		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#668s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
 
 Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy damage taken by up to 30.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
 20164		Fills the Paladin with the spirit of justice for 30 sec, giving each melee attack a chance to stun for 2 sec.  Only one Seal can be active on the Paladin at any one time.
@@ -3649,16 +3767,37 @@ Unleashing this Seal's energy will judge an enemy for 10 sec, granting attacks a
 20270		Teaches Imp Firebolt (Rank 2).
 20271		Unleashes the energy of a Seal spell upon an enemy.  Refer to individual Seals for Judgement effect.
 20274		Helps gather termites from a termite mound in Eastern Plaguelands.
-20305		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#641s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
+20287		Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional $/87;#669s to $/25;#669s Holy damage.  Slower weapons cause more Holy damage per swing.  Only one Seal can be active on the Paladin at any one time.
+
+Unleashing this Seal's energy will cause $#670s Holy damage to an enemy.
+20288		Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional $/87;#671s to $/25;#671s Holy damage.  Slower weapons cause more Holy damage per swing.  Only one Seal can be active on the Paladin at any one time.
+
+Unleashing this Seal's energy will cause $#672s Holy damage to an enemy.
+20289		Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional $/87;#673s to $/25;#673s Holy damage.  Slower weapons cause more Holy damage per swing.  Only one Seal can be active on the Paladin at any one time.
+
+Unleashing this Seal's energy will cause $#674s Holy damage to an enemy.
+20290		Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional $/87;#675s to $/25;#675s Holy damage.  Slower weapons cause more Holy damage per swing.  Only one Seal can be active on the Paladin at any one time.
+
+Unleashing this Seal's energy will cause $#676s Holy damage to an enemy.
+20291		Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional $/87;#677s to $/25;#677s Holy damage.  Slower weapons cause more Holy damage per swing.  Only one Seal can be active on the Paladin at any one time.
+
+Unleashing this Seal's energy will cause $#678s Holy damage to an enemy.
+20292		Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional $/87;#679s to $/25;#679s Holy damage.  Slower weapons cause more Holy damage per swing.  Only one Seal can be active on the Paladin at any one time.
+
+Unleashing this Seal's energy will cause $#680s Holy damage to an enemy.
+20293		Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional $/87;#681s to $/25;#681s Holy damage.  Slower weapons cause more Holy damage per swing.  Only one Seal can be active on the Paladin at any one time.
+
+Unleashing this Seal's energy will cause $#682s Holy damage to an enemy.
+20305		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#683s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
 
 Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy damage taken by up to 50.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
-20306		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#642s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
+20306		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#684s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
 
 Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy damage taken by up to 80.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
-20307		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#643s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
+20307		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#685s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
 
 Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy damage taken by up to 110.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
-20308		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#644s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
+20308		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#686s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
 
 Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy damage taken by up to 140.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
 20312		Teaches Imp Firebolt (Rank 3).
@@ -3735,7 +3874,7 @@ Unleashing this Seal's energy will judge an enemy for 10 sec, granting attacks a
 20433		Teaches Felhunter Spell Lock (Rank 1).
 20434		Teaches Felhunter Spell Lock (Rank 2).
 20435		Teaches Felhunter Paranoia.
-20473		Blasts the target with Holy energy, causing $#645s Holy damage to an enemy, or $#646s healing to an ally.
+20473		Blasts the target with Holy energy, causing $#687s Holy damage to an enemy, or $#688s healing to an ally.
 20484		Returns the spirit to the body, restoring a dead target to life with 400 health and 700 mana.
 20513		Smash enchanted Resonite Crystal into Resonite Cask.
 20529		Bind pages 1-4 into Chapter 1 of the Shredder Operating Manual.
@@ -3750,7 +3889,7 @@ Unleashing this Seal's energy will judge an enemy for 10 sec, granting attacks a
 20557		Damage dealt versus Beasts increased by 5%.
 20558		Skill with Throwing Weapons increased by 5.
 20559		A mocking attack that causes $#324s damage, a moderate amount of threat and forces the target to focus attacks on you for 6 sec.
-20560		A mocking attack that causes $#647s damage, a moderate amount of threat and forces the target to focus attacks on you for 6 sec.
+20560		A mocking attack that causes $#689s damage, a moderate amount of threat and forces the target to focus attacks on you for 6 sec.
 20569		A sweeping attack that does your weapon damage plus $#207s to the target and his nearest ally.
 20572		Increases base melee attack power by 25% for 15 sec and reduces healing effects on you by 50% for 25 sec.
 20573		Chance to resist Stun effects increased by an additional 25%.
@@ -3781,7 +3920,7 @@ Unleashing this Seal's energy will judge an enemy for 10 sec, granting attacks a
 20609		Returns the spirit to the body, restoring a dead target to life with 150 health and 260 mana.  Cannot be cast when in combat.
 20610		Returns the spirit to the body, restoring a dead target to life with 250 health and 420 mana.  Cannot be cast when in combat.
 20616		Charge an enemy, causing $#105s damage and stunning it for 3 sec.
-20617		Charge an enemy, causing $#648s damage and stunning it for 3 sec.
+20617		Charge an enemy, causing $#690s damage and stunning it for 3 sec.
 20628		Teaches you how to cook a hot Undermine Clam Chowder.
 20631		Restores 100 health every 1 sec for 10 sec.
 20658		Attempt to finish off a wounded foe, causing 200 damage and converting each extra point of rage into 6 additional damage.  Only usable on enemies that have 20% or less health.
@@ -3836,18 +3975,26 @@ Conjured items disappear if logged out for more than 15 minutes.
 20879		Teaches you how to make Fiery Chain Shoulders.
 20880		Teaches you how to make Dark Iron Bracers.
 20881		Teaches you how to make Dark Iron Leggings.
-20883		Blasts a target for $#649s Arcane damage.
+20883		Blasts a target for $#691s Arcane damage.
 20885		Restores 8 health per 5 sec.
 20886		When struck in combat inflicts 3 Arcane damage to the attacker.
 20898		Teaches you how to make a Dark Iron Reaver.
 20899		Teaches you how to make a Dark Iron Destroyer.
+20909		A strike that becomes active after parrying an opponent's attack.  This attack deals $#659s damage and immobilizes the target for 5 sec.  Counterattack cannot be blocked, dodged, or parried.
+20910		A strike that becomes active after parrying an opponent's attack.  This attack deals $#544s damage and immobilizes the target for 5 sec.  Counterattack cannot be blocked, dodged, or parried.
 20921		Teaches you how to cook Mithril Head Trout.
+20922		Consecrates the land beneath Paladin, doing $#692o Holy damage over 8 sec to enemies who enter the area.
+20923		Consecrates the land beneath Paladin, doing $#693o Holy damage over 8 sec to enemies who enter the area.
+20924		Consecrates the land beneath Paladin, doing $#694o Holy damage over 8 sec to enemies who enter the area.
 20959		Restores 10 mana per 5 sec.
 20969		Restores 5 health every 5 sec.
 21050		Use to lull the vermin infesting the Deeprun Tram into a state of raptured bliss.
-21082		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#650s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
+21082		Fills the Paladin with the spirit of a crusader for 30 sec, granting $#695s melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.
 
 Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy damage taken by up to 20.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
+21084		Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional $/87;#696s to $/25;#696s Holy damage.  Slower weapons cause more Holy damage per swing.  Only one Seal can be active on the Paladin at any one time.
+
+Unleashing this Seal's energy will cause $#697s Holy damage to an enemy.
 21127		Creates a portal, teleporting group members that use it to Earth Song Falls in inner Maraudon.
 21140		Delivers a fatal wound for 240 damage.
 21142		Deals 5 Fire damage to anyone who strikes you with a melee attack.
@@ -3861,7 +4008,7 @@ Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy da
 21160		The Eye of Sulfuras can be combined with the Sulfuron Hammer to create Sulfuras, legendary hammer of Ragnaros.
 21162		Hurls a fiery ball that causes ${273:333} Fire damage and an additional 75 damage over 10 sec.
 21165		Increases your attack speed by 20% for 10 sec.
-21170		Steals $#653s life from target enemy.
+21170		Steals $#698s life from target enemy.
 21171		Allows user to view the Alliance stronghold through Ryson's Eye in the Sky when used in conjunction with a Globe of Scrying.
 21179		Blasts up to 3 targets for ${150:250} Nature damage. Each target after the first takes less damage.
 21180		Transforms Shadowstrike into Thunderstrike.
@@ -3957,6 +4104,9 @@ Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy da
 21537		Plants the beacon in the Dun Baldar Courtyard. Protect it from harm!
 21538		Plants the beacon in the Frostwolf Keep Courtyard. Protect it from harm!
 21544		Creates a Shredder Unit that you control!
+21551		A vicious strike that deals weapon damage plus $#544s and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.
+21552		A vicious strike that deals weapon damage plus $#699s and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.
+21553		A vicious strike that deals weapon damage plus $#700s and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.
 21562		Power infuses the target's party, increasing their Stamina by 43 for 1 |4hour:hrs;.
 21563		Damage dealt by Hunter and Warlock pets increased by 5%.
 21564		Power infuses the target's party, increasing their Stamina by 54 for 1 |4hour:hrs;.
@@ -4188,7 +4338,7 @@ Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy da
 23061		Restart a failing power node during the Ritual of Greater Summoning.  Requires 1 Soul Shard.
 23062		Re-lights the Doomsday Candle during the Ritual of Greater Summoning.  Requires 1 Soul Shard.
 23063		Inflicts ${340:460} Fire damage in a 5 yard radius.
-23064		Dispels Polymorph effects on a friendly target.  Also restores $#654s health and mana.
+23064		Dispels Polymorph effects on a friendly target.  Also restores $#701s health and mana.
 23065		Throw rock to a friendly target.   If they have free room in their pack they will catch it!
 23074		Activates your Arcanite Dragonling to fight for you for 1 min.  It requires an hour to cool down before it can be used again.
 23075		Activates your Mithril Mechanical Dragonling to fight for you for 1 min.  It requires an hour to cool down before it can be used again.
@@ -4368,7 +4518,7 @@ Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy da
 23718		Teaches you how to craft a Molten Belt.
 23719		Increases Strength by 300 for 8 sec.
 23720		Empowers your pet, increasing pet damage by 100% and increasing pet armor by 100% for 30 sec. This spell will only affect an Imp, Succubus, Incubus, Voidwalker, or Felhunter.
-23721		Infuses you with Arcane energy, causing your next Arcane Shot fired within 10 sec to detonate at the target. The Arcane Detonation will deal $#655s damage to enemies near the target.
+23721		Infuses you with Arcane energy, causing your next Arcane Shot fired within 10 sec to detonate at the target. The Arcane Detonation will deal $#702s damage to enemies near the target.
 23723		Quickens the mind, increasing the Mage's casting speed by 33% for 20 sec.
 23724		Decreases the mana cost of all Druid shapeshifting forms by 100% for 20 sec.
 23725		Heals yourself for 15% of your maximum health, and increases your maximum health by 15% for 20 sec.
@@ -4393,7 +4543,19 @@ Unleashing this Seal's energy will judge an enemy for 10 sec, increasing Holy da
 23811		Right Click to summon and dismiss your Jubling.
 23851		Hatch a Jubling from the Egg.   It will take a while before the egg is ready to hatch.
 23881		Instantly attack the target causing damage equal to $#105s% of your attack power.  In addition, the next 5 successful melee attacks will restore 10 health.  This effect lasts 8 sec.
+23892		Instantly attack the target causing damage equal to $#105s% of your attack power.  In addition, the next 5 successful melee attacks will restore 13 health.  This effect lasts 8 sec.
+23893		Instantly attack the target causing damage equal to $#105s% of your attack power.  In addition, the next 5 successful melee attacks will restore 17 health.  This effect lasts 8 sec.
+23894		Instantly attack the target causing damage equal to $#105s% of your attack power.  In addition, the next 5 successful melee attacks will restore 20 health.  This effect lasts 8 sec.
 23920		Raise your shield, reflecting the next spell cast on you.  Lasts 5 sec.
+23923		Slam the target with your shield, causing $#703s damage, modified by $#?s446658[twice ][]your shield block value, and has a 50% chance of dispelling 1 magic effect on the target.  Also causes a high amount of threat.$#?s446658[
+
+Hitting a target with Shield Slam also grants you 4 Attack Power for each point of your defense skill beyond ${$PL*5}. Lasts 15 sec.][]
+23924		Slam the target with your shield, causing $#704s damage, modified by $#?s446658[twice ][]your shield block value, and has a 50% chance of dispelling 1 magic effect on the target.  Also causes a high amount of threat.$#?s446658[
+
+Hitting a target with Shield Slam also grants you 4 Attack Power for each point of your defense skill beyond ${$PL*5}. Lasts 15 sec.][]
+23925		Slam the target with your shield, causing $#705s damage, modified by $#?s446658[twice ][]your shield block value, and has a 50% chance of dispelling 1 magic effect on the target.  Also causes a high amount of threat.$#?s446658[
+
+Hitting a target with Shield Slam also grants you 4 Attack Power for each point of your defense skill beyond ${$PL*5}. Lasts 15 sec.][]
 23929		Increases damage and healing done by magical spells and effects by up to 71.
 23930		+81 Attack Power when fighting Undead.  It also allows the acquisition of Scourgestones on behalf of the Argent Dawn.
 23990		Run speed increased slightly.
@@ -4411,6 +4573,8 @@ Conjured items disappear if logged out for more than 15 minutes.
 24128		Teaches you how to craft Primal Batskin Bracers.
 24129		Teaches you how to craft a Blood Tiger Breastplate.
 24130		Teaches you how to craft a Blood Tiger Shoulders.
+24132		A stinging shot that puts the target to sleep for 12 sec.  Any damage will cancel the effect.  When the target wakes up, the Sting causes $#706o Nature damage over 12 sec.  Only usable out of combat.  Only one Sting per Hunter can be active on the target at a time.
+24133		A stinging shot that puts the target to sleep for 12 sec.  Any damage will cancel the effect.  When the target wakes up, the Sting causes $#707o Nature damage over 12 sec.  Only usable out of combat.  Only one Sting per Hunter can be active on the target at a time.
 24142		Teaches you how to make a Bloodsoul Breastplate.
 24143		Teaches you how to make Bloodsoul Shoulders
 24144		Teaches you how to make Bloodsoul Gauntlets.
@@ -4434,18 +4598,18 @@ Conjured items disappear if logged out for more than 15 minutes.
 24197		Increases damage done to Undead by magical spells and effects by up to 48.
 24198		Increases damage done to Undead by magical spells and effects by up to 48.  It also allows the acquisition of Scourgestones on behalf of the Argent Dawn.
 24226		Increase your reputation permanently with the Zandalar Tribe.
-24239		Hurls a hammer that strikes an enemy for $#656s Holy damage.  Only usable on enemies that have 20% or less health.
+24239		Hurls a hammer that strikes an enemy for $#708s Holy damage.  Only usable on enemies that have 20% or less health.
 24242		Summons and dismisses a rideable Raptor.  This is a very fast mount.
 24243		Increases damage and healing done by magical spells and effects by up to 840.
 24245		Combine with 5 Channeler's Heads into a Gurubashi Head Collection.
-24251		Slices the enemy for $#657s Nature damage.
+24251		Slices the enemy for $#709s Nature damage.
 24252		Summons and dismisses a rideable Tiger.  This is a very fast mount.
-24254		Blasts the enemy with poison for $#658s Nature damage.
+24254		Blasts the enemy with poison for $#710s Nature damage.
 24257		Wounds the target for ${200:220} damage.
 24264		Extinguishes the Brazier of Madness.
 24268		Restores 60 mana every 5 sec for 30 sec.
-24274		Hurls a hammer that strikes an enemy for $#659s Holy damage.  Only usable on enemies that have 20% or less health.
-24275		Hurls a hammer that strikes an enemy for $#660s Holy damage.  Only usable on enemies that have 20% or less health.
+24274		Hurls a hammer that strikes an enemy for $#711s Holy damage.  Only usable on enemies that have 20% or less health.
+24275		Hurls a hammer that strikes an enemy for $#712s Holy damage.  Only usable on enemies that have 20% or less health.
 24279		Combines with Gri'lek's Blood, Renataki's Tooth, Wushoolay's Mane, and Hazza'rah's Dream Thread to form a powerful charm.
 24280		Combines with Gri'lek's Blood, Renataki's Tooth, Wushoolay's Mane, and Hazza'rah's Dream Thread to form a powerful charm.
 24281		Combines with Gri'lek's Blood, Renataki's Tooth, Wushoolay's Mane, and Hazza'rah's Dream Thread to form a powerful charm.
@@ -4496,6 +4660,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 24420		Permanently adds to a shoulder slot item increased healing done by spells and effects up to 33.
 24421		Permanently adds to a shoulder slot item increased damage and healing done by magical spells and effects up to 18.
 24422		Permanently adds 30 attack power to a shoulder slot item.
+24424		Blasts a single enemy for $#713s damage and lowers the attack power of all enemies in melee range by 25.  Effect lasts 4 sec.
 24426		Increases the critical effect chance of your Holy spells by 1%.
 24428		Reduces the cost of your Hamstring ability by 2 rage points.
 24429		Reduces the cooldown of Counterspell by 2 sec.
@@ -4504,21 +4669,62 @@ Conjured items disappear if logged out for more than 15 minutes.
 24433		Increases the critical hit chance of Wrath and Starfire by 2%.
 24434		Decreases the cooldown of Kick by 0.5 sec.
 24436		Decreases the mana cost of your Healing Stream and Mana Spring totems by 20.
+24440		Increases Fire resistance by 30.
+24441		Increases Fire resistance by 60.
+24451		Puts your pet in stealth mode, but slows its movement to 50% of normal. The first attack from stealth receives a 20% bonus to damage.  Lasts until cancelled.
+24454		Puts your pet in stealth mode, but slows its movement to 45% of normal. The first attack from stealth receives a 35% bonus to damage.  Lasts until cancelled.
+24455		Puts your pet in stealth mode, but slows its movement to 40% of normal. The first attack from stealth receives a 50% bonus to damage.  Lasts until cancelled.
+24463		Increases Fire resistance by 90.
+24464		Increases Fire resistance by 120.
+24475		Increases Frost resistance by 30.
+24476		Increases Frost resistance by 60.
+24477		Increases Frost resistance by 90.
+24478		Increases Frost resistance by 120.
+24490		Increases Shadow resistance by 30.
+24494		Increases Nature resistance by 30.
+24495		Increases Arcane resistance by 30.
 24498		Increases the critical hit chance of Holy spells by 10% for 15 sec.
 24499		Increases the damage dealt by your Lightning Shield spell by 100% for 20 sec.
+24508		Increases Arcane resistance by 60.
+24509		Increases Arcane resistance by 90.
+24510		Increases Arcane resistance by 120.
+24511		Increases Nature resistance by 60.
+24512		Increases Nature resistance by 90.
+24513		Increases Nature resistance by 120.
+24514		Increases Shadow resistance by 60.
+24515		Increases Shadow resistance by 90.
+24516		Increases Shadow resistance by 120.
 24531		Instantly clears the cooldowns of Aimed Shot, Multishot, Volley, and Arcane Shot.
 24532		Instantly increases your energy by 60.
 24542		Reduces the casting time of your Healing Touch spells by 40%, and reduces the mana cost of your healing spells by 5% for 15 sec.
 24543		Increases the critical hit chance of your Destruction spells by 10% for 20 sec.
 24544		Increases the critical hit chance of your Arcane spells by 5%, and increases the critical hit damage of your Arcane spells by 50% for 20 sec.
 24546		Reduces the casting time of your Greater Heal spells by 40%, and reduces the mana cost of your healing spells by 5% for 15 sec.
+24547		Armor increased by 50.
+24549		Armor increased by 100.
+24550		Armor increased by 160.
+24551		Armor increased by 240.
+24552		Armor increased by 330.
+24553		Armor increased by 430.
+24554		Armor increased by 550.
+24555		Armor increased by 675.
 24571		Instantly increases your rage by 30.
 24574		Increases your armor by 2000 and defense skill by 30 for 20 sec. Every time you take melee or ranged damage, this bonus is reduced by 200 armor and 3 defense.
 24576		Summons and dismisses a rideable Chromatic Drake.  This is a very fast mount. You wish!
-24585		Steals $#661s life from target enemy.
+24580		Blasts a single enemy for $#714s damage and lowers the attack power of all enemies in melee range by 50.  Effect lasts 4 sec.
+24581		Blasts a single enemy for $#715s damage and lowers the attack power of all enemies in melee range by 75.  Effect lasts 4 sec.
+24582		Blasts a single enemy for $#716s damage and lowers the attack power of all enemies in melee range by 100.  Effect lasts 4 sec.
+24584		Inflicts $#717o Nature damage over 10 sec. Effect can stack up to 5 times on a single target.
+24585		Steals $#718s life from target enemy.
+24588		Inflicts $#719o Nature damage over 10 sec. Effect can stack up to 5 times on a single target.
+24589		Inflicts $#720o Nature damage over 10 sec. Effect can stack up to 5 times on a single target.
 24591		Skinning +10.
 24595		Increases damage and healing done by magical spells and effects by up to 24.
+24599		Party members within 15 yards receive an extra ${45:57} damage to their next Physical attack.  Lasts 10 sec.
 24610		Increases the chance to hit with spells by 10% for 15 sec.
+24631		Armor increased by 810.
+24632		Armor increased by ${1000}.
+24641		Inflicts $#721o Nature damage over 10 sec. Effect can stack up to 5 times on a single target.
 24658		Increases your spell damage by up to 204 and your healing by up to 408 for 20 sec. Every time you cast a spell, the bonus is reduced by 17 spell damage and 34 healing.
 24661		Increases your melee and ranged damage by 40 for 20 sec. Every time you hit a target, this bonus is reduced by 2.
 24666		Increases damage done by Frost spells and effects by up to 132.
@@ -4582,9 +4788,18 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 24930		Enjoy a tasty Hallow's End treat!  Better eat it quick before they go bad...
 24941		Teaches you how to craft a Black Whelp Tunic.
 24973		Clean up a stink bomb found in Southshore.
+24974		The enemy target is swarmed by insects, decreasing their chance to hit by 2% and causing $#722o Nature damage over 12 sec.
+24975		The enemy target is swarmed by insects, decreasing their chance to hit by 2% and causing $#723o Nature damage over 12 sec.
+24976		The enemy target is swarmed by insects, decreasing their chance to hit by 2% and causing $#724o Nature damage over 12 sec.
+24977		The enemy target is swarmed by insects, decreasing their chance to hit by 2% and causing $#725o Nature damage over 12 sec.
 24993		Blasts the enemy with acid for ${87:105} Nature damage.
 24994		+154 Attack Power in Cat, Bear, and Dire Bear forms only.
 24998		Increases healing done by magical spells and effects by up to 350 for 15 sec.
+25013		Breathes lightning, instantly dealing $#726s Nature damage to a single target.
+25014		Breathes lightning, instantly dealing $#727s Nature damage to a single target.
+25015		Breathes lightning, instantly dealing $#728s Nature damage to a single target.
+25016		Breathes lightning, instantly dealing $#729s Nature damage to a single target.
+25017		Breathes lightning, instantly dealing $#730s Nature damage to a single target.
 25018		Right Click to summon and dismiss your Murki.
 25036		Increases the block value of your shield by 12.
 25037		Increases Stamina by 5 for 15 min and gets you drunk to boot!
@@ -4617,32 +4832,34 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 25147		Teaches you how to transmute a Heart of Fire into three Elemental Fires.
 25162		Right Click to summon and dismiss your disgusting oozeling.  Your oozeling has a disgusting aura about him and will significantly reduce your defenses while he is around.
 25247		Allows you to look far into the distance.
-25286		A strong attack that increases melee damage by $#662s and causes a high amount of threat.
-25288		Instantly counterattack an enemy for $#663s damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
-25289		The warrior shouts, increasing the melee attack power of all party members within 20 yards by $#664s.  Lasts 2 min.
+25286		A strong attack that increases melee damage by $#731s and causes a high amount of threat.
+25288		Instantly counterattack an enemy for $#732s damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
+25289		The warrior shouts, increasing the melee attack power of all party members within 20 yards by $#733s.  Lasts 2 min.
 25290		Places a Blessing on the friendly target, restoring 33 mana every 5 seconds for 5 min.  Players may only have one Blessing on them per Paladin at any one time.
 25291		Places a Blessing on the friendly target, increasing melee attack power by 185 for 5 min.  Players may only have one Blessing on them per Paladin at any one time.
-25292		Heals a friendly target for $#665s.
-25294		Fires several missiles, hitting 3 targets for an additional $#666s damage.
-25295		Stings the target, causing $#667o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
+25292		Heals a friendly target for $#734s.
+25294		Fires several missiles, hitting 3 targets for an additional $#735s damage.
+25295		Stings the target, causing $#736o Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
 25296		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 120.  Only one Aspect can be active at a time.
-25297		Heals a friendly target for $#668s.
-25298		Causes $#669s Arcane damage to the target.
-25299		Heals the target for $#670o over 12 sec.
+25297		Heals a friendly target for $#737s.
+25298		Causes $#738s Arcane damage to the target.
+25299		Heals the target for $#739o over 12 sec.
 25300		Backstab the target, causing 150% weapon damage plus 225 to the target.  Must be behind the target.  Requires a dagger in the main hand.  Awards 1 combo point.
 25302		Performs a feint, causing no damage but lowering your threat by a large amount, making the enemy less likely to attack you.
-25304		Launches a bolt of frost at the enemy, causing ${$#671m*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} to ${$#671M*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]}  Frost damage and slowing movement speed by 40% for 9 sec.
-25306		Hurls a fiery ball that causes $#672s Fire damage and an additional 76 Fire damage over 8 sec.
-25307		Sends a shadowy bolt at the enemy, causing $#673s Shadow damage.
-25309		Burns the enemy for ${$#674m*$#?s17836[(1.25)][($#?s17835[(1.20)][($#?s17834[(1.15)][($#?s17833[(1.10)][($#?s17815[(1.05)][(1.0)])])])])]} Fire damage and then an additional $#675o Fire damage over 15 sec.
-25311		Corrupts the target, causing $#676o Shadow damage over 18 sec.
-25314		A slow casting spell that heals a single target for $#677s.
-25315		Heals the target of $#678o damage over 15 sec.
-25316		A powerful prayer heals party members within 30 yards for $#679s.
-25345		Launches Arcane Missiles at the enemy, causing $#680s Arcane damage each second for 5 sec.
+25304		Launches a bolt of frost at the enemy, causing ${$#740m*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} to ${$#740M*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]}  Frost damage and slowing movement speed by 40% for 9 sec.
+25306		Hurls a fiery ball that causes $#741s Fire damage and an additional 76 Fire damage over 8 sec.
+25307		Sends a shadowy bolt at the enemy, causing $#742s Shadow damage.
+25309		Burns the enemy for ${$#743m*$#?s17836[(1.25)][($#?s17835[(1.20)][($#?s17834[(1.15)][($#?s17833[(1.10)][($#?s17815[(1.05)][(1.0)])])])])]} Fire damage and then an additional $#744o Fire damage over 15 sec.
+25311		Corrupts the target, causing $#745o Shadow damage over 18 sec.
+25314		A slow casting spell that heals a single target for $#746s.
+25315		Heals the target of $#747o damage over 15 sec.
+25316		A powerful prayer heals party members within 30 yards for $#748s.
+25345		Launches Arcane Missiles at the enemy, causing $#749s Arcane damage each second for 5 sec.
+25347		Coats a weapon with poison that lasts for 30 minutes.
+Each strike has a 30% chance of poisoning the enemy for 136 Nature damage over 12 sec.  Stacks up to 5 times on a single target.  105 charges.
 25351		Coats a weapon with poison that lasts for 30 minutes.
 Each strike has a 30% chance of poisoning the enemy for 136 Nature damage over 12 sec.  Stacks up to 5 times on a single target.  120 charges.
-25357		Heals a friendly target for $#681s.
+25357		Heals a friendly target for $#750s.
 25359		Summons a Grace of Air Totem with 5 health at the feet of the caster.  The totem increases the agility of party members within 20 yards by 77.  Lasts 2 min.
 25361		Summons a Strength of Earth Totem with 5 health at the feet of the caster.  The totem increases the strength of party members within 20 yards by 77.  Lasts 2 min.
 25465		Shoots a firework at target.
@@ -4816,7 +5033,7 @@ Each strike has a 30% chance of poisoning the enemy for 136 Nature damage over 1
 26528		Right Click to summon and dismiss your reindeer. Requires a Snowball to summon.
 26532		Right Click to summon and dismiss your helper. Requires a Snowball to summon.
 26541		Right Click to summon and dismiss your helper. Requires a Snowball to summon.
-26573		Consecrates the land beneath Paladin, doing $#682o Holy damage over 8 sec to enemies who enter the area.
+26573		Consecrates the land beneath Paladin, doing $#751o Holy damage over 8 sec to enemies who enter the area.
 26587		Opens a Scarab Coffer.
 26588		Opens a Greater Scarab Coffer.
 26647		Restores 3 mana every sec.
@@ -4937,10 +5154,14 @@ Each strike has a 30% chance of poisoning the enemy for 136 Nature damage over 1
 27744		Increased Crossbows +8.
 27780		When struck in combat has a chance of causing the attacker to flee in terror for 2 seconds. 
 27797		Reduces the cooldown of Reincarnation by 10 minutes.
+27799		Causes an explosion of holy light around the caster, causing $#752s Holy damage to all enemy targets within 10 yards and healing all party members within 10 yards for $#753s.  These effects cause no threat.
+27800		Causes an explosion of holy light around the caster, causing $#754s Holy damage to all enemy targets within 10 yards and healing all party members within 10 yards for $#755s.  These effects cause no threat.
+27801		Causes an explosion of holy light around the caster, causing $#756s Holy damage to all enemy targets within 10 yards and healing all party members within 10 yards for $#757s.  These effects cause no threat.
 27833		Teaches you how to make Titanic Leggings.
 27834		Teaches you how to make a Sageblade.
 27835		Teaches you how to make the Persuader.
 27838		Teaches you how to permanently enchant a two-handed weapon to increase your agility by 25.
+27841		Holy power infuses the target, increasing their Spirit by 40 for 30 min.
 27846		Reduces the casting time of your Healing Touch spell by 0.15 sec.
 27847		Reduces the mana cost of your Cleanse spell by 25.
 27848		Reduces the mana cost of your Seal spells by 20.
@@ -4951,6 +5172,8 @@ Each strike has a 30% chance of poisoning the enemy for 136 Nature damage over 1
 27859		Increases damage done by Earth Shock, Flame Shock, and Frost Shock by up to 30.
 27867		When struck in combat has a chance of freezing the attacker in place for 3 sec.
 27869		Restores ${900:1500} mana at the cost of ${600:1000} life.
+27870		Creates a holy Lightwell near the priest.  Members of your raid or party can click the Lightwell to restore ${1165} health over 10 sec.  Being attacked cancels the effect.  Lightwell lasts for 3 min or 5 charges.
+27871		Creates a holy Lightwell near the priest.  Members of your raid or party can click the Lightwell to restore ${1600} health over 10 sec.  Being attacked cancels the effect.  Lightwell lasts for 3 min or 5 charges.
 27922		Creates a token from a destroyed crystal.
 28112		Increases the block value of your shield by 21.
 28113		Increases the block value of your shield by 30.
@@ -5069,7 +5292,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 29155		Steals ${185:215} life from target enemy.
 29162		When struck has a 15% chance of reducing the attacker's movement speed by 50% for 5 secs.
 29166		Increases the target's Mana regeneration by 400% and allows 100% of the target's Mana regeneration to continue while casting.  Lasts 20 sec.
-29228		Instantly sears the target with fire, causing $#683s Fire damage immediately and $#684o Fire damage over 12 sec.
+29228		Instantly sears the target with fire, causing $#758s Fire damage immediately and $#759o Fire damage over 12 sec.
 29229		Teaches Flame Shock (Rank 6).
 29236		Restores ${140:180} mana.
 29305		Summons a Cinder Elemental that will protect you for 10 min.
@@ -5149,7 +5372,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 330659		Right Click to summon and dismiss your panda cub.
 349858		Alters the fabric of time, suspending beneficial world effects from dragonslaying, Dire Maul, Zul'Gurub, and Felwood.
 349863		Restores your suspended world effects.
-363880		Restores $#685s health every 5 sec and increases your Strength by 75.  Lasts 1 min.
+363880		Restores $#760s health every 5 sec and increases your Strength by 75.  Lasts 1 min.
 366881		Call forth an incubus using the summoning circle.
 366894		Call forth an incubus using the summoning circle.
 366902		Call forth an incubus using the summoning circle.
@@ -5229,7 +5452,7 @@ Each strike has a 30% chance of poisoning the enemy, slowing their movement spee
 419417		Returns you to $z.  Speak to an Innkeeper in a different place to change your home location.
 420794		Decipher the spell notes with a Comprehension Charm to learn a new Engraving spell.
 420964		Throw harpoon at target (40 yd. range)
-420998		Causes $#686s Holy damage to any creature that strikes a nearby party member. Players may only have one aura on them per paladin at any one time. The aura lasts until cancelled.
+420998		Causes $#761s Holy damage to any creature that strikes a nearby party member. Players may only have one aura on them per paladin at any one time. The aura lasts until cancelled.
 421197		Toss into a nearby well to make a wish
 421295		Place as bait inside a great bear's den
 421311		Your Tame Beast ability also works on deer (as companion pet)
@@ -5366,9 +5589,9 @@ Each strike has a 30% chance of poisoning the enemy, slowing their movement spee
 434814		Mix with the Tears of Theradras to create an Elemental Salve capable of purifying corruption.
 434827		Pour over corrupted objects to cleanse them.
 434837		Punctures target's armor lowering it by 160.
-434839		Discharge a mote of thunder dealing $#687s Nature damage.
-434841		Discharge a blast of arcane energy dealing $#688s Arcane damage, reducing all resistances by 45 and increasing all spell damage taken by 6% for 20 sec. Only affects enemies level 45 and below.
-434842		Blasts a target for $#689s Nature damage.
+434839		Discharge a mote of thunder dealing $#762s Nature damage.
+434841		Discharge a blast of arcane energy dealing $#763s Arcane damage, reducing all resistances by 45 and increasing all spell damage taken by 6% for 20 sec. Only affects enemies level 45 and below.
+434842		Blasts a target for $#764s Nature damage.
 434851		Restores mana.
 434957		Catch an exotic bug, and keep it as a specimen. 
 434994		Combine 10 Conjuror's Pendants and a Soul of the Void near a Void Prism.
@@ -5538,7 +5761,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing the enemy's melee 
 440830		Imbue a hollow emblem with blood magic essence.
 440841		Reveals the grave which hides an offering.
 440981		+3 Weapon Damage.
-443265		Roots target Demon or Beast in place and causes $#690o Fire damage over 24 sec.  Damage caused may interrupt the effect. Lassoed core hounds can be tamed. 
+443265		Roots target Demon or Beast in place and causes $#765o Fire damage over 24 sec.  Damage caused may interrupt the effect. Lassoed core hounds can be tamed. 
 443278		Chance to embed a seed into enemy humanoids, beasts, or dragonkin hit by your abilities or spells. If the creature is slain within 30 seconds of the seed being embedded, a Healing Blossom will grow from its corpse.
 
 443358		Attack up to 4 enemies within 8 yards, causing weapon damage to each enemy, and reset the cooldown of your Whirlwind ability.
@@ -5660,7 +5883,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing the enemy's melee 
 446289		Increases your melee and ranged damage by 20 for 20 sec. Every time you hit a target, this bonus is reduced by 1.
 446297		Increases your spell damage by up to 96 and your healing by up to 192 for 20 sec. Every time you cast a spell, the bonus is reduced by 8 spell damage and 16 healing.
 446310		Increases your armor by 1000 and defense skill by 20 for 20 sec. Every time you take melee or ranged damage, this bonus is reduced by 100 armor and 2 defense.
-446317		Steals $#691s life from target enemy.
+446317		Steals $#766s life from target enemy.
 446322		Reduces the threat you generate by 30% for 20 sec.
 446327		Increases damage done by 20 and attack speed by 5% for 15 sec.
 446336		Increases melee and ranged attack power by 48. Chance on melee or ranged attack to grow in size, increasing Strength or Agility (whichever is higher) by 35 for 10 sec. Only one type of Atal'ai potion may be active at any given time. This has no effect outside of Sunken Temple.
@@ -5727,7 +5950,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing the enemy's melee 
 447556		Combine the collected reagents into a fragile staff that can end Undying Slumber.
 447557		Awaken the current target from Undying Slumber.
 447590		Weaken Calefactus the Unleashed.
-447894		Poison the enemy dealing $#692s Nature damage, reducing Nature resistance by 60 and increasing Holy and Nature damage taken by 8% for 20 sec. Only affects enemies level 55 and below.
+447894		Poison the enemy dealing $#767s Nature damage, reducing Nature resistance by 60 and increasing Holy and Nature damage taken by 8% for 20 sec. Only affects enemies level 55 and below.
 448084		Increases damage done by spells by up to 30, healing done by up to 45, and mana regeneration by 12 mana per 5 sec for 1 |4hour:hrs;. The benefits of this flask only apply in areas under the influence of the nightmare.
 448149		Learn a new Engraving ability.
 448324		Improves your chance to get a critical strike with all spells and attacks by 2%.
@@ -5766,7 +5989,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing the enemy's melee 
 452434		Transform Gla'sir into Rae'lar.
 452466		Summoned totems grant a boon of their element.
 452474		Raise Suzerain for 5 sec, reducing spell damage taken by 50%.  If struck by a Dragon's Breath, gain Rage of the Suzerain, granting 30% bonus damage against Dragons for 10 sec.
-453017		Critical effects from heals have a chance to heal 3 nearby allies for ${200:350}, and critical spell hits have a chance to damage 3 nearby enemies for $#693s nature damage.
+453017		Critical effects from heals have a chance to heal 3 nearby allies for ${200:350}, and critical spell hits have a chance to damage 3 nearby enemies for $#768s nature damage.
 453053		+260 Attack Power in Cat, Bear, and Dire Bear forms only.
 454017		Connect a Fel Scar or Rift to a world deep in Legion space. May have unpredictable and dangerous effects.
 454466		Connect a Fel Scar or Rift to a world deep in Legion space. May have unpredictable and dangerous effects.
@@ -5806,7 +6029,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 460229		Increases the block value of your shield by 17.
 460230		Improves your chance to hit with all spells and attacks by 2%.
 460332		Increases Stamina by 30 for 45 min and gets you drunk to boot!
-460335		20% chance to deal $#694s Fire damage to all nearby enemies when you are struck by a melee attack.
+460335		20% chance to deal $#769s Fire damage to all nearby enemies when you are struck by a melee attack.
 460338		Hurls a fiery ball that causes ${273:333} Fire damage and purges the target's soul, increasing Fire and Holy damage taken by up to 30 and dealing an additional 75 damage over 10 sec.
 460339		+358 Attack Power in Cat, Bear, and Dire Bear forms only.
 460343		+124 Attack Power in Cat, Bear, and Dire Bear forms only.
@@ -5871,7 +6094,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 461680		Increases damage and healing done by magical spells and effects by up to 184 for 15 sec.
 461681		Increased Feral Combat +3.
 461682		Sends a shadowy bolt at the enemy causing 150 Shadow damage and lowering all stats by 25 for 30 sec.
-461683		Steals $#695s life from target enemy.
+461683		Steals $#770s life from target enemy.
 461685		+189 Attack Power in Cat, Bear, and Dire Bear forms only.
 461686		Blasts up to 3 targets for ${200:300} Nature damage. Each target after the first takes less damage.
 461688		Transforms Thunderstrike into Shadowstrike.
@@ -5911,7 +6134,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 461770		Offer the echo.
 461771		Offer the echo.
 461772		Offer the echo.
-461896		Blasts the enemy for $#696s Fire damage.
+461896		Blasts the enemy for $#771s Fire damage.
 461951		Increases healing done by spells and effects by up to 112.
 461953		Increases Holy spell critical strike chance by 2%.
 461956		Increases damage done by Shadow spells and effects by up to 75.
@@ -5921,7 +6144,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 462149		Increases run speed by 40% for 10 sec.
 462178		Reduces an enemy's Strength by 125 and its Stamina by 50 for 2 min.
 462214		Your pet's next attack is guaranteed to critically strike if that attack is capable of striking critically.
-462221		Steals $#697s life from target enemy.
+462221		Steals $#772s life from target enemy.
 462229		When struck in combat has a chance of causing the attacker to flee in terror for 2 seconds. 
 462281		Teaches you how to sew an Embroidered Belt of the Archmage.
 462358		Summons a cannon that will fire at enemies in front of it that are attacking you.
@@ -5945,7 +6168,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 463868		While applied to target shield it increases spell damage and healing by up to 24.  Lasts for 30 minutes.
 463870		Teaches you how to create Conductive Shield Coating.
 463872		Teaches you how to permanently enchant a shield to add up to 30 damage to spells and up to 55 healing to healing spells.
-463946		Blasts up to 3 targets for $#698s Nature damage.
+463946		Blasts up to 3 targets for $#773s Nature damage.
 463970		Teaches you how to sew a Bottomless Bag.
 464945		Transforms Shadowstrike into Thunderstrike.
 464946		Transforms Thunderstrike into Shadowstrike.
@@ -5994,7 +6217,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 467647		Increases healing done by up to 33 and damage done by up to 11 for all magical spells and effects.
 467651		Increases healing done by up to 22 and damage done by up to 8 for all magical spells and effects.
 467720		Calls forth 5 spawn of High Priest Mar'li that will restore 50  mana to their master every time they deal damage.
-467738		Slices the enemy for $#699s Nature damage.
+467738		Slices the enemy for $#774s Nature damage.
 467740		Sends a shadowy bolt at the enemy causing ${85:115} Shadow damage.
 467754		Calls forth a charmed snake to worship you, increasing your Spirit by 200 for 20 sec.
 467763		Decipher the scroll with a Comprehension Charm. Who knows what magic it contains?
@@ -6012,7 +6235,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 468168		Adds 2 fire damage to your melee attacks.
 468170		Adds 2 fire damage to your melee attacks.
 468175		+141 Attack Power when fighting Demons.
-468184		Steals $#700s life from target enemy.
+468184		Steals $#775s life from target enemy.
 468211		Close a targeted small Fel portal. May draw unwanted attention from the other side.
 468224		Increases healing done by up to 59 and damage done by up to 20 for all magical spells and effects.
 468225		Decipher the scroll with a Comprehension Charm. Who knows what magic it contains?
@@ -6180,7 +6403,7 @@ Occult Poison counts as Deadly Poison and benefits from all talents and effects 
 1213289		Reduces the chance for your attacks to be dodged or parried by 2%.
 1213297		Take on the aspect of the Swarmguard, attacking nearby enemies in a whirlwind of blades that lasts 6 sec.
 1213335		Burrow into the ground, turning yourself untargetable for 10 sec.
-1213355		Instantly lightning shocks the target for $#701s Nature damage.
+1213355		Instantly lightning shocks the target for $#776s Nature damage.
 1213366		Increases attack power by 70 and an additional 70 every 2 sec.  Lasts 20 sec.
 1213375		Absorbs ${1200} damage.  Lasts 20 sec.
 1213390		Gives you 1% chance per piece of Timeworn armor equipped to get an extra attack on melee or ranged hit.
@@ -7176,7 +7399,7 @@ Can only be used in New Avalon.
 1231417		$#?s446658[Striking a higher level enemy applies a stack of Coup, increasing their damage taken from your next Execute by 10% per stack, stacking up to 20 times. At 20 stacks, Execute may be cast regardless of the target's health.][$#?s21184[Striking a higher level enemy applies a stack of Coup, increasing their damage taken from your next Envenom by 5% per stack, stacking up to 20 times.][$#?s446374[Striking a higher level enemy applies a stack of Coup, increasing their damage taken from your next Kill Shot by 5% per stack, stacking up to 20 times.][The blade does not respond to your presence.]]]
 1231502		Knock back all enemy players in a cone. Enemies that are not knocked back are stunned for 5 sec.
 1231507		Regular melee attacks inflict enemy players with Thirst of Vis'era.
-1231547		You attack all nearby enemies for 9 sec causing weapon damage plus an additional $#702s every 1.5 sec.
+1231547		You attack all nearby enemies for 9 sec causing weapon damage plus an additional $#777s every 1.5 sec.
 1231548		Increases the wielder's Strength by 200 for 15 sec.
 1231550		Adds 2 holy damage to your melee attacks.
 1231551		Increases the wielder's Strength by 200 for 15 sec.

@@ -196,6 +196,7 @@
 196	mists	coefficient=0.25 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
 197	mists	coefficient=0.40000000596 curve=SpellScaling.Unknown2 min=35 max=35 ticks=8
 198	mists	coefficient=11.23299980164 variance=0.13300000131 curve=SpellScaling.Shaman cast=1500,1500,20 sp=1.13499999 heal=1
+200	mists	coefficient=1.11300003529 variance=0.17000000179 curve=SpellScaling.Shaman sp=0.42899999 schools=4
 201	mists	coefficient=0.60900002718 curve=SpellScaling.Shaman sp=0.100000001 schools=16
 202	mists	coefficient=0.86900001764 variance=0.15000000596 curve=SpellScaling.Shaman sp=0.386000007 schools=16
 203	mists	coefficient=1.92200005054 variance=0.10000000149 curve=SpellScaling.Shaman sp=0.58099997 schools=8

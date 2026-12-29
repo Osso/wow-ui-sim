@@ -718,6 +718,9 @@ Weakens the armor of the target by 4% for 30 sec.  Stacks up to 3 times.
 8017		Imbue the Shaman's weapon with the fury of the earth, increasing all threat generation by 30% and reducing damage taken by 5%.  Lasts 60 minutes.$#?s73680[
 
 Unleashing this enchantment forces the target enemy to attack you for 5 sec.][]
+8024		Imbue the Shaman's weapon with fire, increasing magical damage done by 7%. Each hit causes $/77;#199s to $/25;#199s additional Fire damage, based on the speed of the weapon.  Slower weapons cause more fire damage per swing.  Lasts 60 minutes.$#?s73680[
+
+Unleashing this enchantment deals $#200s Fire damage to an enemy target and increases the damage dealt by the Shaman's next Fire spell by 30%.][]
 8033		Imbue the Shaman's weapon with frost.  Each hit has a chance of causing $#201s additional Frost damage and slowing the target's movement speed by 50% for 8 sec.  Lasts 60 minutes.$#?s73680[
 
 Unleashing this enchantment deals $#202s Frost damage to a target enemy and reduces their movement speed by 50% for 5 sec. Increased in effectiveness if the target is already afflicted by a movement-reducing Frost effect.][]

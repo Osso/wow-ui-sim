@@ -11,7 +11,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_db2 import Tables
 from gen_item_effect_texts import MARKED, OUTPUT, RAW_AMOUNT, TALENT_TOKEN, EffectText, read_rows, write_rows
-from raw_spell_texts import book_spells, shared_spells
+from raw_spell_texts import book_spells, shared_spells, trainer_spells
 from spell_amounts import can_have_power
 from spell_conditions import mark_conditions
 from spell_enchants import amounts, item_levels
@@ -789,7 +789,14 @@ class CommittedTextTest(unittest.TestCase):
             if client == "mists":
                 self.assertNotIn("475", texts)
 
-    def test_each_spell_of_a_spellbook_has_a_text_or_a_reason(self):
+    def test_a_level_amount_keeps_its_factor(self):
+        """The least and the most damage of Flametongue Weapon (8024), and 8 times the damage of Vampiric Touch (48159)."""
+        for client, spell, part in (("era", "8024", "Each hit causes $/77;#m to $/25;#M additional"),
+                                    ("wrath", "48159", "it will cause $*8;#s damage")):
+            texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertIn(part, re.sub(r"#\d+", "#", texts.get(spell, "")), client)
+
+    def test_each_spell_of_a_spellbook_or_a_trainer_has_a_text_or_a_reason(self):
         """107 is Block. The default player is a Paladin, so his book does not show 1953 (Blink) and 100 (Charge)."""
         provenance = json.loads((OUTPUT / "provenance.json").read_text())
         for client in CLIENTS:
@@ -797,6 +804,7 @@ class CommittedTextTest(unittest.TestCase):
             self.assertTrue({"era": {107, 1953, 100}, "retail": {1953, 100}}.get(client, {1953}) <= book, client)
             texts = {int(key) for key, _, _ in read_rows(OUTPUT / f"{client}-spells.tsv")}
             left_out = set(map(int, provenance[client]["book spells left out"]))
+            book |= trainer_spells(client)
             self.assertEqual(book - texts - shared_spells() - left_out, set(), client)
 
     def test_wrath_and_era_have_only_the_raw_variables_of_the_client(self):

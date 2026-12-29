@@ -504,180 +504,263 @@
 507	level	low=87 high=87 sp=0.0829999968 schools=32 ticks=12
 508	level	low=147 high=167 per=1 max=37 base=32
 509	level	low=85 high=85 sp=1 schools=1
-510	level	low=20 high=20 per=1 base=50
-511	level	low=5 high=5 per=-1 base=50
-512	level	low=201 high=241 per=1.20000004768 max=42 base=36 sp=0.128999993 schools=4
-513	level	low=142 high=142 sp=0.200000003 heal=1
-514	level	low=189 high=189 sp=0.200000003 heal=1
-515	level	low=245 high=245 sp=0.200000003 heal=1
-516	level	low=8 high=8 sp=0.125 schools=8 ticks=5
-517	level	low=16 high=16 sp=0.185000002 schools=8 ticks=5
-518	level	low=28 high=28 sp=0.200000003 schools=8 ticks=5
-519	level	low=42 high=42 sp=0.200000003 schools=8 ticks=5
-520	level	low=58 high=58 sp=0.200000003 schools=8 ticks=5
-521	level	low=77 high=77 sp=0.200000003 schools=8 ticks=5
-522	level	low=98 high=98 sp=0.200000003 schools=8 ticks=5
-523	level	low=100 high=130 per=0.80000001192 max=40 base=34
-524	level	low=134 high=170 per=2.40000009537 max=16 base=10 sp=0.268000007 heal=1
-525	level	low=34 high=34 sp=1 schools=1
-526	level	low=110 high=110 sp=1 schools=1
-527	level	low=140 high=140 sp=1 schools=1
-528	level	low=21 high=21 sp=0.300000012 schools=64
-529	level	low=33 high=33 sp=0.42899999 schools=64
-530	level	low=59 high=59 sp=0.42899999 schools=64
-531	level	low=83 high=83 sp=0.42899999 schools=64
-532	level	low=115 high=115 sp=0.42899999 schools=64
-533	level	low=145 high=145 sp=0.42899999 schools=64
-534	level	low=183 high=183 sp=0.42899999 schools=64
-535	level	low=40 high=40 sp=1 schools=1
-536	level	low=120 high=120 sp=1 schools=1
-537	level	low=65 high=65 sp=0.0560000017 schools=64
-538	level	low=80 high=80 sp=0.0560000017 schools=64
-539	level	low=139 high=187 per=1 max=50 base=44
-540	level	low=201 high=257 per=1.20000004768 max=60 base=54
-541	level	low=78 high=98 per=1.5 max=24 base=20 sp=0.75 schools=2
-542	level	low=6 high=6 sp=0.0500000007 schools=2 ticks=5
-543	level	low=700 high=700 sp=1 heal=1
-544	level	low=347 high=389 per=2.09999990463 max=55 base=50 sp=0.856999993 schools=8
-545	level	low=419 high=467 per=2.40000009537 max=61 base=56 sp=0.856999993 schools=8
-546	level	low=355 high=449 per=3.40000009537 max=66 base=60 sp=0.75 schools=2
-547	level	low=29 high=29 sp=0.0500000007 schools=2 ticks=5
-548	level	low=96 high=120 per=1.70000004768 max=30 base=24 sp=0.75 schools=2
-549	level	low=8 high=8 sp=0.0500000007 schools=2 ticks=5
-550	level	low=132 high=166 per=2 max=36 base=30 sp=0.75 schools=2
-551	level	low=11 high=11 sp=0.0500000007 schools=2 ticks=5
-552	level	low=165 high=209 per=2.20000004768 max=42 base=36 sp=0.75 schools=2
-553	level	low=13 high=13 sp=0.0500000007 schools=2 ticks=5
-554	level	low=204 high=258 per=2.5 max=48 base=42 sp=0.75 schools=2
-555	level	low=17 high=17 sp=0.0500000007 schools=2 ticks=5
-556	level	low=254 high=322 per=2.90000009537 max=54 base=48 sp=0.75 schools=2
-557	level	low=20 high=20 sp=0.0500000007 schools=2 ticks=5
-558	level	low=304 high=386 per=3.20000004768 max=60 base=54 sp=0.75 schools=2
-559	level	low=25 high=25 sp=0.0500000007 schools=2 ticks=5
-560	level	low=211 high=211 per=18 max=42 base=34
-561	level	low=393 high=393 per=16.10000038147 max=52 base=44
-562	level	low=554 high=554 per=16.5 max=62 base=54
-566	level	low=134 high=134 per=4 max=56 base=48 sp=0.100000001 schools=16
-567	level	low=175 high=175 per=5.59999990463 max=66 base=58 sp=0.100000001 schools=16
-568	level	low=333 high=333 per=12.5 max=68 base=60
-569	level	low=75 high=125 sp=1 schools=32
-570	level	low=45 high=45 sp=0.300000012 schools=32
-571	level	low=10 high=10 sp=0.100000001 schools=32
-572	level	low=30 high=30 sp=0.100000001 schools=32 ticks=4
-573	level	low=70 high=70 per=0.20000000298 max=46 base=40 sp=0.0299999993 schools=8
-574	level	low=40 high=40 per=40 base=1
-575	level	low=100 high=100 per=0.20000000298 max=56 base=50 sp=0.0299999993 schools=8
-576	level	low=134 high=134 per=0.30000001192 max=66 base=60 sp=0.0299999993 schools=8
-577	level	low=87 high=99 per=1.20000004768 max=24 base=20 sp=0.42899999 schools=32
-578	level	low=59 high=71 per=1 max=32 base=26 sp=0.42899999 schools=4
-579	level	low=86 high=104 per=1.20000004768 max=40 base=34 sp=0.42899999 schools=4
-580	level	low=122 high=146 per=1.5 max=48 base=42 sp=0.42899999 schools=4
-581	level	low=158 high=188 per=1.70000004768 max=56 base=50 sp=0.42899999 schools=4
-582	level	low=204 high=240 per=2 max=64 base=58 sp=0.42899999 schools=4
-583	level	low=703 high=881 per=3.09999990463 max=62 base=56 sp=1 schools=4
-584	level	low=375 high=375 per=2.59999990463 max=56 base=50 sp=0.214000002 schools=32
-585	level	low=470 high=470 per=3 max=64 base=58 sp=0.214000002 schools=32
-586	level	low=240 high=306 per=1.60000002384 max=46 base=40 sp=0.42899999 schools=4
-587	level	low=30 high=30 sp=1 schools=32
-588	level	low=85 high=85 per=1 base=35
-589	level	low=20 high=20 sp=0.26699999 schools=32
-590	level	low=150 high=250 sp=1 heal=1
-591	level	low=35 high=35 sp=1 schools=32
-592	level	low=263 high=325 per=3.40000009537 max=24 base=18 sp=0.395999998 heal=1
-593	level	low=447 high=543 per=4.5 max=32 base=26 sp=0.42899999 heal=1
-594	level	low=588 high=708 per=5.30000019073 max=40 base=34 sp=0.42899999 heal=1
-595	level	low=834 high=994 per=6.40000009537 max=48 base=42 sp=0.42899999 heal=1
-596	level	low=1101 high=1305 per=7.40000009537 max=56 base=50 sp=0.42899999 heal=1
-597	level	low=1324 high=1562 per=8.19999980927 max=64 base=58 sp=0.42899999 heal=1
-598	level	low=15 high=15 sp=0.107000001 schools=32
-599	level	low=24 high=24 sp=0.107000001 schools=32
-600	level	low=35 high=35 sp=0.107000001 schools=32
-601	level	low=48 high=48 sp=0.107000001 schools=32
-602	level	low=64 high=64 sp=0.107000001 schools=32
-603	level	low=34 high=34 sp=0.063000001 schools=32 ticks=8
-604	level	low=50 high=50 sp=0.063000001 schools=32 ticks=8
-605	level	low=68 high=68 sp=0.063000001 schools=32 ticks=8
-606	level	low=89 high=89 sp=0.063000001 schools=32 ticks=8
-607	level	low=113 high=113 sp=0.063000001 schools=32 ticks=8
-608	level	low=27 high=27 sp=0.153999999 schools=64 ticks=6
-609	level	low=48 high=48 sp=0.166999996 schools=64 ticks=6
-610	level	low=69 high=69 sp=0.166999996 schools=64 ticks=6
-611	level	low=95 high=95 sp=0.166999996 schools=64 ticks=6
-612	level	low=126 high=126 sp=0.166999996 schools=64 ticks=6
-613	level	low=156 high=156 sp=0.166999996 schools=64 ticks=6
-614	level	low=35 high=35 sp=0.26699999 schools=32
-615	level	low=51 high=51 sp=0.26699999 schools=32
-616	level	low=70 high=70 sp=0.26699999 schools=32
-617	level	low=90 high=90 sp=0.26699999 schools=32
-618	level	low=116 high=116 sp=0.26699999 schools=32
-619	level	low=70 high=70 sp=1 schools=1
-620	level	low=62 high=72 per=1 max=25 base=20
-621	level	low=96 high=110 per=1.29999995232 max=31 base=26
-622	level	low=145 high=163 per=1.60000002384 max=39 base=34
-623	level	low=197 high=221 per=1.89999997616 max=47 base=42
-624	level	low=267 high=299 per=2.20000004768 max=55 base=50
-625	level	low=343 high=383 per=2.59999990463 max=63 base=58
-626	level	low=51 high=51 per=1.10000002384 max=20 base=12
-641	level	low=94 high=94 per=1.70000004768 max=30 base=22
-642	level	low=145 high=145 per=2 max=40 base=32
-643	level	low=221 high=221 per=2.20000004768 max=50 base=42
-644	level	low=306 high=306 per=2.40000009537 max=60 base=52
-645	level	low=204 high=220 sp=0.42899999 schools=2
-646	level	low=204 high=220 sp=0.42899999 heal=1
-647	level	low=93 high=93 sp=1 schools=1
-648	level	low=65 high=65 sp=1 schools=1
-649	level	low=70 high=70 per=1 base=50
-650	level	low=31 high=31 per=0.69999998808 max=12 base=6
-653	level	low=100 high=180 sp=1 schools=32
-654	level	low=375 high=625 sp=1 heal=1
-655	level	low=185 high=215 sp=1 schools=64
-656	level	low=504 high=556 per=3.09999990463 max=65 base=60 sp=0.42899999 schools=2
-657	level	low=72 high=96 sp=1 schools=8
-658	level	low=63 high=93 sp=1 schools=8
-659	level	low=399 high=441 per=2.70000004768 max=57 base=52 sp=0.42899999 schools=2
-660	level	low=304 high=336 per=2.40000009537 max=49 base=44 sp=0.42899999 schools=2
-661	level	low=48 high=54 sp=1 schools=32
-662	level	low=157 high=157 sp=1 schools=1
-663	level	low=81 high=99 sp=1 schools=1
-664	level	low=232 high=232 per=1 max=61 base=60
-665	level	low=1590 high=1770 per=5.80000019073 max=65 base=60
-666	level	low=150 high=150 sp=1 schools=1
-667	level	low=111 high=111 sp=0.200000003 schools=8 ticks=5
-668	level	low=2267 high=2677 per=7.30000019073 max=65 base=60 sp=1 heal=1
-669	level	low=496 high=584 per=3.09999990463 max=66 base=60 sp=1 schools=64
-670	level	low=222 high=222 sp=0.200000003 heal=1 ticks=4
-671	level	low=515 high=555 per=3.20000004768 max=64 base=60 sp=0.81400001 schools=16
-672	level	low=596 high=760 per=3.79999995232 max=64 base=60 sp=1 schools=4
-673	level	low=482 high=538 per=3.09999990463 max=65 base=60 sp=0.856999993 schools=32
-674	level	low=279 high=279 per=3.90000009537 max=65 base=60 sp=0.200000003 schools=4
-675	level	low=102 high=102 sp=0.129999995 schools=4 ticks=5
-676	level	low=137 high=137 sp=0.166999996 schools=32 ticks=6
-677	level	low=1966 high=2194 per=8.10000038147 max=65 base=60 sp=0.856999993 heal=1
-678	level	low=194 high=194 sp=0.200000003 heal=1 ticks=5
-679	level	low=1041 high=1099 per=2.5 max=69 base=60 sp=0.286000013 heal=1
-680	level	low=230 high=230 per=1 max=64 base=60 sp=0.239999995 schools=64
-681	level	low=1620 high=1850 per=5.5 max=65 base=60 sp=0.856999993 heal=1
-682	level	low=8 high=8 sp=0.0419999994 schools=2 ticks=8
-683	level	low=292 high=292 per=3.5 max=67 base=60 sp=0.214000002 schools=4
-684	level	low=80 high=80 sp=0.100000001 schools=4 ticks=4
-685	level	low=9 high=9 sp=1 heal=1
-686	level	low=3 high=3 per=0.36000001431 base=18
-687	level	low=25 high=35 sp=0.0500000007 schools=8
-688	level	low=30 high=30 sp=0.0500000007 schools=64
-689	level	low=80 high=100 sp=0.100000001 schools=8
-690	level	low=25 high=25 sp=0.0379999988 schools=4 ticks=8
-691	level	low=39 high=39 sp=0.200000003 schools=32
-692	level	low=50 high=50 sp=0.0500000007 schools=8
-693	level	low=100 high=175 sp=0.100000001 schools=8
-694	level	low=25 high=25 sp=0.0250000004 schools=4
-695	level	low=180 high=220 sp=1 schools=32
-696	level	low=70 high=70 sp=0.150000006 schools=4
-697	level	low=42 high=42 sp=0.200000003 schools=4
-698	level	low=105 high=145 sp=0.100000001 schools=8
-699	level	low=72 high=96 sp=0.330000013 schools=8
-700	level	low=137 high=143 sp=0.330000013 schools=32
-701	level	low=339 high=377 sp=0.150000006 schools=8
-702	level	low=200 high=200 sp=1 schools=1
+510	level	low=180 high=236 per=2.20000004768 max=30 base=24 sp=1 schools=4
+511	level	low=18 high=18 sp=0.150000006 schools=4 ticks=4
+512	level	low=255 high=327 per=2.59999990463 max=36 base=30 sp=1 schools=4
+513	level	low=24 high=24 sp=0.150000006 schools=4 ticks=4
+514	level	low=329 high=419 per=3 max=42 base=36 sp=1 schools=4
+515	level	low=31 high=31 sp=0.150000006 schools=4 ticks=4
+516	level	low=407 high=515 per=3.40000009537 max=48 base=42 sp=1 schools=4
+517	level	low=39 high=39 sp=0.150000006 schools=4 ticks=4
+518	level	low=503 high=631 per=3.79999995232 max=54 base=48 sp=1 schools=4
+519	level	low=47 high=47 sp=0.150000006 schools=4 ticks=4
+520	level	low=600 high=750 per=4.19999980927 max=60 base=54 sp=1 schools=4
+521	level	low=57 high=57 sp=0.150000006 schools=4 ticks=4
+522	level	low=20 high=20 per=1 base=50
+523	level	low=5 high=5 per=-1 base=50
+524	level	low=201 high=241 per=1.20000004768 max=42 base=36 sp=0.128999993 schools=4
+525	level	low=277 high=329 per=1.39999997616 max=50 base=44 sp=0.128999993 schools=4
+526	level	low=365 high=433 per=1.60000002384 max=58 base=52 sp=0.128999993 schools=4
+527	level	low=462 high=544 per=1.89999997616 max=66 base=60 sp=0.128999993 schools=4
+528	level	low=549 high=549 per=3.20000004768 max=52 base=46
+529	level	low=678 high=678 per=3.59999990463 max=58 base=52
+530	level	low=818 high=818 per=4 max=64 base=58
+531	level	low=142 high=142 sp=0.200000003 heal=1
+532	level	low=189 high=189 sp=0.200000003 heal=1
+533	level	low=245 high=245 sp=0.200000003 heal=1
+534	level	low=8 high=8 sp=0.125 schools=8 ticks=5
+535	level	low=16 high=16 sp=0.185000002 schools=8 ticks=5
+536	level	low=28 high=28 sp=0.200000003 schools=8 ticks=5
+537	level	low=42 high=42 sp=0.200000003 schools=8 ticks=5
+538	level	low=58 high=58 sp=0.200000003 schools=8 ticks=5
+539	level	low=77 high=77 sp=0.200000003 schools=8 ticks=5
+540	level	low=98 high=98 sp=0.200000003 schools=8 ticks=5
+541	level	low=100 high=130 per=0.80000001192 max=40 base=34
+542	level	low=134 high=170 per=2.40000009537 max=16 base=10 sp=0.268000007 heal=1
+543	level	low=34 high=34 sp=1 schools=1
+544	level	low=110 high=110 sp=1 schools=1
+545	level	low=140 high=140 sp=1 schools=1
+546	level	low=21 high=21 sp=0.300000012 schools=64
+547	level	low=33 high=33 sp=0.42899999 schools=64
+548	level	low=59 high=59 sp=0.42899999 schools=64
+549	level	low=83 high=83 sp=0.42899999 schools=64
+550	level	low=115 high=115 sp=0.42899999 schools=64
+551	level	low=145 high=145 sp=0.42899999 schools=64
+552	level	low=183 high=183 sp=0.42899999 schools=64
+553	level	low=40 high=40 sp=1 schools=1
+554	level	low=120 high=120 sp=1 schools=1
+555	level	low=65 high=65 sp=0.0560000017 schools=64
+556	level	low=80 high=80 sp=0.0560000017 schools=64
+557	level	low=139 high=187 per=1 max=50 base=44
+558	level	low=201 high=257 per=1.20000004768 max=60 base=54
+559	level	low=78 high=98 per=1.5 max=24 base=20 sp=0.75 schools=2
+560	level	low=6 high=6 sp=0.0500000007 schools=2 ticks=5
+561	level	low=700 high=700 sp=1 heal=1
+562	level	low=347 high=389 per=2.09999990463 max=55 base=50 sp=0.856999993 schools=8
+563	level	low=419 high=467 per=2.40000009537 max=61 base=56 sp=0.856999993 schools=8
+564	level	low=355 high=449 per=3.40000009537 max=66 base=60 sp=0.75 schools=2
+565	level	low=29 high=29 sp=0.0500000007 schools=2 ticks=5
+566	level	low=96 high=120 per=1.70000004768 max=30 base=24 sp=0.75 schools=2
+567	level	low=8 high=8 sp=0.0500000007 schools=2 ticks=5
+568	level	low=132 high=166 per=2 max=36 base=30 sp=0.75 schools=2
+569	level	low=11 high=11 sp=0.0500000007 schools=2 ticks=5
+570	level	low=165 high=209 per=2.20000004768 max=42 base=36 sp=0.75 schools=2
+571	level	low=13 high=13 sp=0.0500000007 schools=2 ticks=5
+572	level	low=204 high=258 per=2.5 max=48 base=42 sp=0.75 schools=2
+573	level	low=17 high=17 sp=0.0500000007 schools=2 ticks=5
+574	level	low=254 high=322 per=2.90000009537 max=54 base=48 sp=0.75 schools=2
+575	level	low=20 high=20 sp=0.0500000007 schools=2 ticks=5
+576	level	low=304 high=386 per=3.20000004768 max=60 base=54 sp=0.75 schools=2
+577	level	low=25 high=25 sp=0.0500000007 schools=2 ticks=5
+578	level	low=50 high=58 per=0.40000000596 max=34 base=28 sp=0.107000001 schools=2
+579	level	low=86 high=98 per=0.5 max=34 base=28 sp=0.107000001 heal=1
+580	level	low=76 high=88 per=0.60000002384 max=42 base=36 sp=0.107000001 schools=2
+581	level	low=121 high=139 per=0.60000002384 max=42 base=36 sp=0.107000001 heal=1
+582	level	low=211 high=211 per=18 max=42 base=34
+583	level	low=393 high=393 per=16.10000038147 max=52 base=44
+584	level	low=554 high=554 per=16.5 max=62 base=54
+588	level	low=134 high=134 per=4 max=56 base=48 sp=0.100000001 schools=16
+589	level	low=175 high=175 per=5.59999990463 max=66 base=58 sp=0.100000001 schools=16
+590	level	low=333 high=333 per=12.5 max=68 base=60
+591	level	low=75 high=125 sp=1 schools=32
+592	level	low=45 high=45 sp=0.300000012 schools=32
+593	level	low=10 high=10 sp=0.100000001 schools=32
+594	level	low=30 high=30 sp=0.100000001 schools=32 ticks=4
+595	level	low=70 high=70 per=0.20000000298 max=46 base=40 sp=0.0299999993 schools=8
+596	level	low=40 high=40 per=40 base=1
+597	level	low=42 high=42 sp=0.150000006 schools=32 ticks=3
+598	level	low=62 high=62 sp=0.150000006 schools=32 ticks=3
+599	level	low=87 high=87 sp=0.150000006 schools=32 ticks=3
+600	level	low=110 high=110 sp=0.150000006 schools=32 ticks=3
+601	level	low=100 high=100 per=0.20000000298 max=56 base=50 sp=0.0299999993 schools=8
+602	level	low=134 high=134 per=0.30000001192 max=66 base=60 sp=0.0299999993 schools=8
+603	level	low=87 high=99 per=1.20000004768 max=24 base=20 sp=0.42899999 schools=32
+604	level	low=59 high=71 per=1 max=32 base=26 sp=0.42899999 schools=4
+605	level	low=86 high=104 per=1.20000004768 max=40 base=34 sp=0.42899999 schools=4
+606	level	low=122 high=146 per=1.5 max=48 base=42 sp=0.42899999 schools=4
+607	level	low=158 high=188 per=1.70000004768 max=56 base=50 sp=0.42899999 schools=4
+608	level	low=204 high=240 per=2 max=64 base=58 sp=0.42899999 schools=4
+609	level	low=703 high=881 per=3.09999990463 max=62 base=56 sp=1 schools=4
+610	level	low=375 high=375 per=2.59999990463 max=56 base=50 sp=0.214000002 schools=32
+611	level	low=470 high=470 per=3 max=64 base=58 sp=0.214000002 schools=32
+612	level	low=240 high=306 per=1.60000002384 max=46 base=40 sp=0.42899999 schools=4
+613	level	low=30 high=30 sp=1 schools=32
+614	level	low=85 high=85 per=1 base=35
+615	level	low=20 high=20 sp=0.26699999 schools=32
+616	level	low=150 high=250 sp=1 heal=1
+617	level	low=142 high=142 sp=0.150000006 schools=32 ticks=3
+618	level	low=716 high=890 per=4.59999990463 max=66 base=60 sp=1 schools=4
+619	level	low=67 high=67 sp=0.150000006 schools=4 ticks=4
+620	level	low=35 high=35 sp=1 schools=32
+621	level	low=115 high=131 per=1.39999997616 max=30 base=24 sp=0.42899999 schools=32
+622	level	low=186 high=210 per=1.79999995232 max=38 base=32 sp=0.42899999 schools=32
+623	level	low=261 high=293 per=2.20000004768 max=46 base=40 sp=0.42899999 schools=32
+624	level	low=350 high=392 per=2.59999990463 max=54 base=48 sp=0.42899999 schools=32
+625	level	low=450 high=502 per=3 max=62 base=56 sp=0.42899999 schools=32
+626	level	low=22 high=22 sp=0.0500000007 schools=32
+627	level	low=33 high=33 sp=0.0500000007 schools=32
+628	level	low=45 high=45 sp=0.0500000007 schools=32
+629	level	low=316 high=396 per=1.79999995232 max=54 base=48 sp=0.42899999 schools=4
+630	level	low=383 high=479 per=2 max=60 base=54 sp=0.42899999 schools=4
+631	level	low=447 high=557 per=2.20000004768 max=66 base=60 sp=0.42899999 schools=4
+632	level	low=263 high=325 per=3.40000009537 max=24 base=18 sp=0.395999998 heal=1
+633	level	low=447 high=543 per=4.5 max=32 base=26 sp=0.42899999 heal=1
+634	level	low=588 high=708 per=5.30000019073 max=40 base=34 sp=0.42899999 heal=1
+635	level	low=834 high=994 per=6.40000009537 max=48 base=42 sp=0.42899999 heal=1
+636	level	low=1101 high=1305 per=7.40000009537 max=56 base=50 sp=0.42899999 heal=1
+637	level	low=1324 high=1562 per=8.19999980927 max=64 base=58 sp=0.42899999 heal=1
+638	level	low=15 high=15 sp=0.107000001 schools=32
+639	level	low=24 high=24 sp=0.107000001 schools=32
+640	level	low=35 high=35 sp=0.107000001 schools=32
+641	level	low=48 high=48 sp=0.107000001 schools=32
+642	level	low=64 high=64 sp=0.107000001 schools=32
+643	level	low=34 high=34 sp=0.063000001 schools=32 ticks=8
+644	level	low=50 high=50 sp=0.063000001 schools=32 ticks=8
+645	level	low=68 high=68 sp=0.063000001 schools=32 ticks=8
+646	level	low=89 high=89 sp=0.063000001 schools=32 ticks=8
+647	level	low=113 high=113 sp=0.063000001 schools=32 ticks=8
+648	level	low=27 high=27 sp=0.153999999 schools=64 ticks=6
+649	level	low=48 high=48 sp=0.166999996 schools=64 ticks=6
+650	level	low=69 high=69 sp=0.166999996 schools=64 ticks=6
+651	level	low=95 high=95 sp=0.166999996 schools=64 ticks=6
+652	level	low=126 high=126 sp=0.166999996 schools=64 ticks=6
+653	level	low=156 high=156 sp=0.166999996 schools=64 ticks=6
+654	level	low=35 high=35 sp=0.26699999 schools=32
+655	level	low=51 high=51 sp=0.26699999 schools=32
+656	level	low=70 high=70 sp=0.26699999 schools=32
+657	level	low=90 high=90 sp=0.26699999 schools=32
+658	level	low=116 high=116 sp=0.26699999 schools=32
+659	level	low=70 high=70 sp=1 schools=1
+660	level	low=62 high=72 per=1 max=25 base=20
+661	level	low=96 high=110 per=1.29999995232 max=31 base=26
+662	level	low=145 high=163 per=1.60000002384 max=39 base=34
+663	level	low=197 high=221 per=1.89999997616 max=47 base=42
+664	level	low=267 high=299 per=2.20000004768 max=55 base=50
+665	level	low=343 high=383 per=2.59999990463 max=63 base=58
+666	level	low=1 high=1 sp=0.42899999 heal=1
+667	level	low=15 high=15 sp=0.0419999994 schools=2 ticks=8
+668	level	low=51 high=51 per=1.10000002384 max=20 base=12
+670	level	low=25 high=27 per=1.89999997616 max=16 base=10 sp=0.312000006 schools=2
+672	level	low=39 high=43 per=2.40000009537 max=24 base=18 sp=0.462000012 schools=2
+674	level	low=57 high=63 per=2.79999995232 max=32 base=26 sp=0.5 schools=2
+676	level	low=78 high=86 per=3.09999990463 max=40 base=34 sp=0.5 schools=2
+678	level	low=102 high=112 per=3.79999995232 max=48 base=42 sp=0.5 schools=2
+680	level	low=131 high=143 per=4.09999990463 max=56 base=50 sp=0.5 schools=2
+682	level	low=162 high=178 per=4.09999990463 max=64 base=58 sp=0.5 schools=2
+683	level	low=94 high=94 per=1.70000004768 max=30 base=22
+684	level	low=145 high=145 per=2 max=40 base=32
+685	level	low=221 high=221 per=2.20000004768 max=50 base=42
+686	level	low=306 high=306 per=2.40000009537 max=60 base=52
+687	level	low=204 high=220 sp=0.42899999 schools=2
+688	level	low=204 high=220 sp=0.42899999 heal=1
+689	level	low=93 high=93 sp=1 schools=1
+690	level	low=65 high=65 sp=1 schools=1
+691	level	low=70 high=70 per=1 base=50
+692	level	low=24 high=24 sp=0.0419999994 schools=2 ticks=8
+693	level	low=35 high=35 sp=0.0419999994 schools=2 ticks=8
+694	level	low=48 high=48 sp=0.0419999994 schools=2 ticks=8
+695	level	low=31 high=31 per=0.69999998808 max=12 base=6
+697	level	low=15 high=15 per=1.79999995232 max=7 base=1 sp=0.143999994 schools=2
+698	level	low=100 high=180 sp=1 schools=32
+699	level	low=135 high=135 sp=1 schools=1
+700	level	low=160 high=160 sp=1 schools=1
+701	level	low=375 high=625 sp=1 heal=1
+702	level	low=185 high=215 sp=1 schools=64
+703	level	low=264 high=276 sp=1 schools=1
+704	level	low=303 high=317 sp=1 schools=1
+705	level	low=342 high=358 sp=1 schools=1
+706	level	low=70 high=70 sp=0.166999996 schools=8 ticks=6
+707	level	low=100 high=100 sp=0.166999996 schools=8 ticks=6
+708	level	low=504 high=556 per=3.09999990463 max=65 base=60 sp=0.42899999 schools=2
+709	level	low=72 high=96 sp=1 schools=8
+710	level	low=63 high=93 sp=1 schools=8
+711	level	low=399 high=441 per=2.70000004768 max=57 base=52 sp=0.42899999 schools=2
+712	level	low=304 high=336 per=2.40000009537 max=49 base=44 sp=0.42899999 schools=2
+713	level	low=7 high=9 sp=1 schools=1
+714	level	low=12 high=16 sp=1 schools=1
+715	level	low=19 high=25 sp=1 schools=1
+716	level	low=26 high=46 sp=1 schools=1
+717	level	low=3 high=3 sp=1 schools=8 ticks=5
+718	level	low=48 high=54 sp=1 schools=32
+719	level	low=6 high=6 sp=1 schools=8 ticks=5
+720	level	low=8 high=8 sp=1 schools=8 ticks=5
+721	level	low=2 high=2 sp=1 schools=8 ticks=5
+722	level	low=23 high=23 sp=0.158000007 schools=8 ticks=6
+723	level	low=29 high=29 sp=0.158000007 schools=8 ticks=6
+724	level	low=44 high=44 sp=0.158000007 schools=8 ticks=6
+725	level	low=54 high=54 sp=0.158000007 schools=8 ticks=6
+726	level	low=21 high=23 per=0.09200000018 max=18 base=12 sp=0.42899999 schools=8
+727	level	low=36 high=40 per=0.15800000727 max=30 base=24 sp=0.42899999 schools=8
+728	level	low=51 high=59 per=0.22900000215 max=42 base=36 sp=0.42899999 schools=8
+729	level	low=78 high=90 per=0.34999999404 max=54 base=48 sp=0.42899999 schools=8
+730	level	low=99 high=113 per=0.44200000167 max=66 base=60 sp=0.42899999 schools=8
+731	level	low=157 high=157 sp=1 schools=1
+732	level	low=81 high=99 sp=1 schools=1
+733	level	low=232 high=232 per=1 max=61 base=60
+734	level	low=1590 high=1770 per=5.80000019073 max=65 base=60
+735	level	low=150 high=150 sp=1 schools=1
+736	level	low=111 high=111 sp=0.200000003 schools=8 ticks=5
+737	level	low=2267 high=2677 per=7.30000019073 max=65 base=60 sp=1 heal=1
+738	level	low=496 high=584 per=3.09999990463 max=66 base=60 sp=1 schools=64
+739	level	low=222 high=222 sp=0.200000003 heal=1 ticks=4
+740	level	low=515 high=555 per=3.20000004768 max=64 base=60 sp=0.81400001 schools=16
+741	level	low=596 high=760 per=3.79999995232 max=64 base=60 sp=1 schools=4
+742	level	low=482 high=538 per=3.09999990463 max=65 base=60 sp=0.856999993 schools=32
+743	level	low=279 high=279 per=3.90000009537 max=65 base=60 sp=0.200000003 schools=4
+744	level	low=102 high=102 sp=0.129999995 schools=4 ticks=5
+745	level	low=137 high=137 sp=0.166999996 schools=32 ticks=6
+746	level	low=1966 high=2194 per=8.10000038147 max=65 base=60 sp=0.856999993 heal=1
+747	level	low=194 high=194 sp=0.200000003 heal=1 ticks=5
+748	level	low=1041 high=1099 per=2.5 max=69 base=60 sp=0.286000013 heal=1
+749	level	low=230 high=230 per=1 max=64 base=60 sp=0.239999995 schools=64
+750	level	low=1620 high=1850 per=5.5 max=65 base=60 sp=0.856999993 heal=1
+751	level	low=8 high=8 sp=0.0419999994 schools=2 ticks=8
+752	level	low=106 high=122 per=0.80000001192 max=50 base=44 sp=0.107000001 schools=2
+753	level	low=161 high=187 per=0.69999998808 max=50 base=44 sp=0.107000001 heal=1
+754	level	low=140 high=162 per=1 max=58 base=52 sp=0.107000001 schools=2
+755	level	low=235 high=271 per=0.80000001192 max=58 base=52 sp=0.107000001 heal=1
+756	level	low=181 high=209 per=1.20000004768 max=66 base=60 sp=0.107000001 schools=2
+757	level	low=302 high=350 per=0.89999997616 max=66 base=60 sp=0.107000001 heal=1
+758	level	low=292 high=292 per=3.5 max=67 base=60 sp=0.214000002 schools=4
+759	level	low=80 high=80 sp=0.100000001 schools=4 ticks=4
+760	level	low=9 high=9 sp=1 heal=1
+761	level	low=3 high=3 per=0.36000001431 base=18
+762	level	low=25 high=35 sp=0.0500000007 schools=8
+763	level	low=30 high=30 sp=0.0500000007 schools=64
+764	level	low=80 high=100 sp=0.100000001 schools=8
+765	level	low=25 high=25 sp=0.0379999988 schools=4 ticks=8
+766	level	low=39 high=39 sp=0.200000003 schools=32
+767	level	low=50 high=50 sp=0.0500000007 schools=8
+768	level	low=100 high=175 sp=0.100000001 schools=8
+769	level	low=25 high=25 sp=0.0250000004 schools=4
+770	level	low=180 high=220 sp=1 schools=32
+771	level	low=70 high=70 sp=0.150000006 schools=4
+772	level	low=42 high=42 sp=0.200000003 schools=4
+773	level	low=105 high=145 sp=0.100000001 schools=8
+774	level	low=72 high=96 sp=0.330000013 schools=8
+775	level	low=137 high=143 sp=0.330000013 schools=32
+776	level	low=339 high=377 sp=0.150000006 schools=8
+777	level	low=200 high=200 sp=1 schools=1
 10.1	level	low=25 high=25 per=0.10000000149 max=25 base=20 sp=0.0419999994 schools=16 t=1
 89.1	level	low=-45 high=-45
 89.2	level	low=-45 high=-45
@@ -1272,6 +1355,14 @@
 12179.1	level	low=17 high=17
 12294.1	level	low=-50 high=-50
 12323.1	level	low=-50 high=-50
+12485.1	level	low=-50 high=-50
+12486.1	level	low=-65 high=-65
+12505.2	level	low=18 high=18 sp=0.150000006 schools=4 t=3
+12522.2	level	low=24 high=24 sp=0.150000006 schools=4 t=3
+12523.2	level	low=31 high=31 sp=0.150000006 schools=4 t=3
+12524.2	level	low=39 high=39 sp=0.150000006 schools=4 t=3
+12525.2	level	low=47 high=47 sp=0.150000006 schools=4 t=3
+12526.2	level	low=57 high=57 sp=0.150000006 schools=4 t=3
 12766.1	level	low=50 high=50 t=5
 13159.1	level	low=30 high=30
 13163.1	level	low=8 high=8
@@ -1323,6 +1414,8 @@
 14324.2	level	low=75 high=75
 14325.2	level	low=110 high=110
 14530.1	level	low=40 high=40
+14818.1	level	low=23 high=23
+14819.1	level	low=33 high=33
 14914.2	level	low=6 high=6 sp=0.0500000007 schools=2 t=2
 15229.1	level	low=134 high=134 t=3
 15231.1	level	low=30 high=30
@@ -1397,9 +1490,22 @@
 17232.1	level	low=40 high=40 per=40 base=1
 17252.2	level	low=22 high=22 t=5
 17275.1	level	low=20 high=20
+17311.1	level	low=42 high=42 sp=0.150000006 schools=32 t=1
+17311.2	level	low=-50 high=-50
+17312.1	level	low=62 high=62 sp=0.150000006 schools=32 t=1
+17312.2	level	low=-50 high=-50
+17313.1	level	low=87 high=87 sp=0.150000006 schools=32 t=1
+17313.2	level	low=-50 high=-50
+17314.1	level	low=110 high=110 sp=0.150000006 schools=32 t=1
+17314.2	level	low=-50 high=-50
 17315.1	level	low=-200 high=-200
 17330.1	level	low=20 high=20 t=2
+17347.3	level	low=5 high=5
+17348.3	level	low=7 high=7
 17364.2	level	low=20 high=20
+17390.1	level	low=-285 high=-285
+17391.1	level	low=-395 high=-395
+17392.1	level	low=-505 high=-505
 17401.1	level	low=100 high=100 per=0.20000000298 max=56 base=50 sp=0.0299999993 schools=8 t=1
 17401.2	level	low=-25 high=-25
 17402.1	level	low=134 high=134 per=0.30000001192 max=66 base=60 sp=0.0299999993 schools=8 t=1
@@ -1494,6 +1600,12 @@
 18656.1	level	low=70 high=70 t=1
 18764.1	level	low=3 high=3 t=4
 18796.2	level	low=8 high=8 t=2
+18807.1	level	low=142 high=142 sp=0.150000006 schools=32 t=1
+18807.2	level	low=-50 high=-50
+18809.2	level	low=67 high=67 sp=0.150000006 schools=4 t=3
+18879.1	level	low=22 high=22 sp=0.0500000007 schools=32 t=3
+18880.1	level	low=33 high=33 sp=0.0500000007 schools=32 t=3
+18881.1	level	low=45 high=45 sp=0.0500000007 schools=32 t=3
 18946.1	level	low=250 high=250
 18989.2	level	low=60 high=60
 18990.2	level	low=60 high=60
@@ -1580,6 +1692,11 @@
 19898.1	level	low=60 high=60
 19899.1	level	low=45 high=45
 19900.1	level	low=60 high=60
+19970.2	level	low=30 high=30 sp=0.0329999998 schools=8 t=3
+19971.2	level	low=25 high=25 sp=0.0379999988 schools=8 t=3
+19972.2	level	low=20 high=20 sp=0.0430000015 schools=8 t=3
+19973.2	level	low=15 high=15 sp=0.0500000007 schools=8 t=3
+19974.2	level	low=10 high=10 sp=0.0560000017 schools=8 t=3
 19977.1	level	low=210 high=210
 19977.2	level	low=60 high=60
 19978.1	level	low=300 high=300
@@ -1587,6 +1704,7 @@
 19979.1	level	low=400 high=400
 19979.2	level	low=115 high=115
 20043.1	level	low=45 high=45
+20116.1	level	low=15 high=15 sp=0.0419999994 schools=2 t=1
 20162.1	level	low=51 high=51 per=1.10000002384 max=20 base=12
 20162.2	level	low=40 high=40
 20167.1	level	low=39 high=39
@@ -1633,6 +1751,9 @@
 20729.1	level	low=55 high=55
 20875.1	level	low=10 high=10
 20885.1	level	low=8 high=8
+20922.1	level	low=24 high=24 sp=0.0419999994 schools=2 t=1
+20923.1	level	low=35 high=35 sp=0.0419999994 schools=2 t=1
+20924.1	level	low=48 high=48 sp=0.0419999994 schools=2 t=1
 20969.1	level	low=5 high=5 t=5
 21082.1	level	low=31 high=31 per=0.69999998808 max=12 base=6
 21082.2	level	low=40 high=40
@@ -1643,6 +1764,9 @@
 21346.1	level	low=2 high=2
 21347.1	level	low=4 high=4
 21348.1	level	low=6 high=6
+21551.1	level	low=-50 high=-50
+21552.1	level	low=-50 high=-50
+21553.1	level	low=-50 high=-50
 21562.1	level	low=43 high=43
 21564.1	level	low=54 high=54
 21593.1	level	low=3 high=3
@@ -1753,6 +1877,7 @@
 23780.1	level	low=500 high=500
 23781.1	level	low=35 high=35
 23991.1	level	low=495 high=605
+23992.1	level	low=30 high=30
 24005.1	level	low=2 high=2
 24242.2	level	low=100 high=100
 24252.2	level	low=100 high=100
@@ -1773,8 +1898,31 @@
 24413.1	level	low=138 high=138 t=1
 24414.1	level	low=250 high=250 t=1
 24417.1	level	low=3 high=3
+24423.2	level	low=-25 high=-25
+24439.1	level	low=60 high=60
+24444.1	level	low=90 high=90
+24445.1	level	low=120 high=120
+24446.1	level	low=30 high=30
+24447.1	level	low=60 high=60
+24448.1	level	low=90 high=90
+24449.1	level	low=120 high=120
+24450.2	level	low=-50 high=-50
+24452.2	level	low=-45 high=-45
+24453.2	level	low=-40 high=-40
+24488.1	level	low=30 high=30
+24492.1	level	low=30 high=30
+24493.1	level	low=30 high=30
+24497.1	level	low=60 high=60
 24498.1	level	low=10 high=10
 24499.1	level	low=100 high=100
+24500.1	level	low=90 high=90
+24501.1	level	low=120 high=120
+24502.1	level	low=60 high=60
+24503.1	level	low=90 high=90
+24504.1	level	low=120 high=120
+24505.1	level	low=60 high=60
+24506.1	level	low=90 high=90
+24507.1	level	low=120 high=120
 24542.1	level	low=-40 high=-40
 24542.2	level	low=-5 high=-5
 24543.1	level	low=10 high=10
@@ -1783,7 +1931,15 @@
 24546.1	level	low=-40 high=-40
 24546.2	level	low=-5 high=-5
 24576.2	level	low=100 high=100
+24577.2	level	low=-50 high=-50
+24578.2	level	low=-75 high=-75
+24579.2	level	low=-100 high=-100
+24583.2	level	low=3 high=3 sp=1 schools=8 t=2
+24586.2	level	low=6 high=6 sp=1 schools=8 t=2
+24587.2	level	low=8 high=8 sp=1 schools=8 t=2
+24597.1	level	low=45 high=57
 24610.1	level	low=10 high=10
+24640.2	level	low=2 high=2 sp=1 schools=8 t=2
 24705.0	lasts	d=7200
 24705.1	level	low=25 high=25
 24705.2	level	low=25 high=25
@@ -1797,6 +1953,14 @@
 24884.1	level	low=40 high=40 t=1
 24905.1	level	low=360 high=360
 24907.1	level	low=3 high=3
+24974.1	level	low=23 high=23 sp=0.158000007 schools=8 t=2
+24974.2	level	low=-2 high=-2
+24975.1	level	low=29 high=29 sp=0.158000007 schools=8 t=2
+24975.2	level	low=-2 high=-2
+24976.1	level	low=44 high=44 sp=0.158000007 schools=8 t=2
+24976.2	level	low=-2 high=-2
+24977.1	level	low=54 high=54 sp=0.158000007 schools=8 t=2
+24977.2	level	low=-2 high=-2
 24998.1	level	low=350 high=350
 25037.1	level	low=5 high=5
 25289.1	level	low=232 high=232 per=1 max=61 base=60
@@ -1893,6 +2057,7 @@
 27721.1	level	low=23 high=23
 27722.1	level	low=44 high=44
 27723.1	level	low=2 high=2
+27841.1	level	low=40 high=40
 28142.1	level	low=2 high=2
 28143.1	level	low=33 high=33
 28144.1	level	low=62 high=62

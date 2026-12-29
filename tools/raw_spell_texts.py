@@ -168,6 +168,14 @@ def book_spells(client):
     return set(map(int, re.findall(r"^S\t(\d+)\t", rows, re.M) + BOOK_SPELL.findall(professions)))
 
 
+def trainer_spells(client):
+    """The spells of the class trainers. Only the clients with such trainers have a list."""
+    path = ROOT / f"data/class_trainers/{client}.tsv"
+    if not path.exists():
+        return set()
+    return {int(row.split("\t")[1]) for row in path.read_text().splitlines() if not row.startswith("#")}
+
+
 def spells_of_trait_texts(tables):
     """The spells whose text is in the own text of a talent, as `$@spelldesc432496` in the one of Holy Armaments, and
     that the shared Retail extract does not have."""

@@ -258,6 +258,7 @@ Spirit decreased by $s2.
 5215		Stealthed.  Movement speed slowed by $s2%.
 5217		Increases damage done by $s1.
 5225		Tracking humanoids.
+5229		Gain $/10;s1 rage per second.  Base armor reduced.
 5232		Increases armor by $s1 and all attributes by $s2.
 5234		Increases armor by $s1, all attributes by $s2 and all resistances by $s3.
 5242		Increases your attack power by $s1.
@@ -276,6 +277,7 @@ Spirit decreased by $s2.
 5730		Taunting creatures.
 5740		$42223s1 Fire damage every $42223t1 seconds.
 5782		Feared.
+5784		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 5909		Spirit increased by $s1 and Stamina decreased by $s2.
 5917		Lowered chance to hit.
 6065		Absorbs damage.
@@ -329,6 +331,7 @@ Spirit decreased by $s2.
 6795		Taunted.
 6798		Stunned.
 6940		Transfers $s1% damage taken to the paladin.
+7001		Restore $s1 health every $t1 sec.
 7128		Increases armor by $s1.
 7178		Waterbreathing.
 7211		Extremely angry.
@@ -474,6 +477,7 @@ Spirit decreased by $s2.
 9796		$s2 nature damage every $t2 seconds.
 9800		Absorbs damage.
 9806		Decreases armor by $s1.  Cannot stealth or turn invisible.
+9821		Increases movement speed by $s1% while in Cat Form.
 9823		Stunned.
 9824		Bleeding for $s1 damage every $t1 seconds.
 9826		Bleeding for $s1 damage every $t1 seconds.
@@ -688,6 +692,15 @@ Spirit decreased by $s2.
 12421		Incapacitated.  Any damage will break the effect.
 12438		Reduced fall speed.
 12472		Casting speed of all spells increased by $s1% and reduces pushback suffered by damaging attacks while casting by $s2%.
+12485		Movement Slowed.
+12486		Movement Slowed.
+12494		Frozen.
+12505		$s2 Fire damage every $t2 seconds.
+12522		$s2 Fire damage every $t2 seconds.
+12523		$s2 Fire damage every $t2 seconds.
+12524		$s2 Fire damage every $t2 seconds.
+12525		$s2 Fire damage every $t2 seconds.
+12526		$s2 Fire damage every $t2 seconds.
 12543		Incapacitated.  Any damage will break the effect.
 12561		Absorbs Fire damage.
 12562		Incapacitated.  Any damage will break the effect.
@@ -701,6 +714,13 @@ Spirit decreased by $s2.
 12825		Cannot attack or cast spells.  Increased regeneration.
 12826		Cannot attack or cast spells.  Increased regeneration.
 12883		Increased vision range until you move.
+13018		Dazed.
+13019		Dazed.
+13020		Dazed.
+13021		Dazed.
+13031		Absorbs damage.
+13032		Absorbs damage.
+13033		Absorbs damage.
 13141		Increased run speed.  Gyrostabilizers are known to be unstable causing occasional erratic movement.
 13159		$s1% increased movement speed.  Dazed if struck.
 13161		Untrackable and melee attack power for the pet and hunter increased by 10%.
@@ -740,6 +760,8 @@ Spirit decreased by $s2.
 13750		Energy regeneration increased by $s1%.
 13752		Decreases armor by $s1.  Cannot stealth or turn invisible.
 13808		Incapacitated.  Any damage will break the effect.
+13812		$s2 Fire damage every $t2 seconds.
+13819		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 13877		Attack speed increased by $s1%.  Weapon attacks strike an additional nearby opponent.
 14118		Bleeding for $s1 damage every $t1 sec.
 14253		Attempts to cure $3137s1 poison every $t1 seconds.
@@ -747,6 +769,8 @@ Spirit decreased by $s2.
 14299		$s1 Fire damage every $t1 seconds.
 14300		$s1 Fire damage every $t1 seconds.
 14301		$s1 Fire damage every $t1 seconds.
+14314		$s2 Fire damage every $t2 seconds.
+14315		$s2 Fire damage every $t2 seconds.
 14318		Increases ranged attack power by $s1.
 14319		Increases ranged attack power by $s1.
 14320		Increases ranged attack power by $s1.
@@ -838,10 +862,16 @@ Increases time between attacks by 10%.
 17252		Absorbs damage and increases mana regeneration by $s2 every $t2 sec.
 17275		Increases Fire Resistance and causes $s1 Fire damage to attackers.
 17308		Stunned.
+17311		Movement speed slowed.
+17312		Movement speed slowed.
+17313		Movement speed slowed.
+17314		Movement speed slowed.
 17315		Armor decreased by $s1.
 17329		Melee damage you take has a chance to entangle the enemy.
 17330		$s1 Nature damage inflicted every $t1 sec.
 17331		Decreased attack speed and casting speed.
+17347		Increases damage taken by $s3.
+17348		Increases damage taken by $s3.
 17350		Increases block rating by 250.
 17351		Increases block rating by 250.
 17352		Increases attack power against Undead.
@@ -933,6 +963,8 @@ Increases time between attacks by 10%.
 18796		$s2 Fire damage every $t2 sec.
 18798		Stunned and Frozen.
 18803		Haste rating is increased by $s1.
+18807		Movement speed slowed.
+18809		$s2 Fire damage every $t2 seconds.
 18818		Deals $s1 Fire damage.
 18820		Reduced mana cost.
 18826		Increased armor.
@@ -1015,6 +1047,8 @@ Increases time between attacks by 10%.
 20165		Melee attacks have a chance to heal you.
 20166		Melee attacks have a chance to restore mana.
 20170		Stunned.
+20185		Attacks made against you have a chance of causing the attacker to be healed.
+20186		Attacks and spells used against you have a chance of restoring some of the attacker's mana.
 20190		Nature resistance increased by $s1.
 20211		Bringing down the Protection Sphere.
 20217		Increases stats by $s1%.
@@ -1035,6 +1069,8 @@ Increases time between attacks by 10%.
 20765		Soul is stored.
 20875		Stamina increased by $s1.
 20885		Restores $s1 health per 5 sec.
+20909		Immobile.
+20910		Immobile.
 20922		$s1 damage every $t1 $lsecond:seconds;.
 20923		$s1 damage every $t1 $lsecond:seconds;.
 20924		$s1 damage every $t1 $lsecond:seconds;.
@@ -1053,6 +1089,9 @@ Increases time between attacks by 10%.
 21348		Restores $s1 health per 5 sec.
 21425		Allows user to view the Horde stronghold through Ryson's Eye in the Sky when used in conjunction with a Globe of Scrying.
 21544		Currently 'Shredding.'
+21551		Healing effects reduced by $s1%.
+21552		Healing effects reduced by $s1%.
+21553		Healing effects reduced by $s1%.
 21562		Increases Stamina by $w1.
 21564		Increases Stamina by $w1.
 21565		Currently 'Shredding.'
@@ -1101,8 +1140,10 @@ Increases defense rating by $s1.
 23126		You have enlarged the entire world!
 23131		Reflecting Frost spells.
 23132		Reflecting Shadow spells.
+23161		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 23179		You are friendly to Jaedenar.
 23210		Restores $s1 health per 5 sec.
+23214		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 23217		Increased stealth detection.
 23227		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 23271		Spell power increased by $s1
@@ -1138,6 +1179,8 @@ Heals $23781s1 damage every time you take ranged or melee damage.
 23920		Reflects the next spell cast on you.
 23991		Absorbs $s1 physical damage.
 24005		Restores $s1% of your health per second.
+24132		Asleep.
+24133		Asleep.
 24242		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 24268		Restores $s1 mana every $t1 sec.
 24347		Increases swim speed and allows underwater breathing.
@@ -1187,6 +1230,10 @@ Single target spell criticals instantly regenerate $53506s1% of your total mana.
 24869		Restores $s1% of your health per second.
 24884		Gain $s1 mana every $t1 sec.
 24907		Increases spell critical chance by $s1%.
+24974		Chance to hit with melee and ranged attacks decreased by $s2% and $s1 Nature damage every $t1 sec.
+24975		Chance to hit with melee and ranged attacks decreased by $s2% and $s1 Nature damage every $t1 sec.
+24976		Chance to hit with melee and ranged attacks decreased by $s2% and $s1 Nature damage every $t1 sec.
+24977		Chance to hit with melee and ranged attacks decreased by $s2% and $s1 Nature damage every $t1 sec.
 24998		Spell power increased by $s1.
 25037		Stamina increased by $s1.
 25046		Silenced.
@@ -1200,6 +1247,7 @@ Single target spell criticals instantly regenerate $53506s1% of your total mana.
 25221		Healing $s1 damage every $t1 seconds.
 25222		Healing $s1 damage every $t1 seconds.
 25247		Increased vision range until you move.
+25248		Healing effects reduced by $s1%.
 25264		Attack speed reduced by $s2%.
 25289		Increases your attack power by $s1.
 25290		Restores $s1 mana every 5 seconds.
@@ -1216,6 +1264,7 @@ Single target spell criticals instantly regenerate $53506s1% of your total mana.
 25367		$s1 Shadow damage every $t1 seconds.
 25368		$s1 Shadow damage every $t1 seconds.
 25384		$s2 Holy damage every $t2 seconds.
+25387		Movement speed slowed.
 25389		Increases Stamina by $s1.
 25392		Increases Stamina by $w1.
 25431		Increases armor by $s1.
@@ -1258,6 +1307,7 @@ Single target spell criticals instantly regenerate $53506s1% of your total mana.
 25891		Increases melee and ranged attack power by $s1.
 25894		Restores $s1 mana every 5 seconds.
 25898		Increases stats by $s1%.
+25899		Damage taken reduced by up to $s1%, strength and stamina increased by $s2%, and blocked, parried, and dodged melee attacks cause a gain $57319s1% of maximum displayed mana.
 25907		Spell effects increased by $s1.
 25916		Increases attack power by $s1.
 25918		Restores $s1 mana every 5 seconds.
@@ -1302,6 +1352,7 @@ Magical resistances of your spell targets reduced by $s2.
 26681		You smell great!
 26682		You smell divine!
 26839		$s1 damage every $t1 seconds.
+26864		Increases damage taken by $s3.
 26867		Causes damage every $t1 seconds.
 26884		$s1 damage every $t1 seconds.
 26888		Improved stealth.
@@ -1326,7 +1377,9 @@ Magical resistances of your spell targets reduced by $s2.
 27009		Melee damage you take has a chance to entangle the enemy.
 27010		Rooted.  Causes $s2 Nature damage every $t2 seconds.
 27012		$42230s1 damage every $t3 seconds, and increasing the time between attacks by $s2%.$?$w1<0[ Movement slowed by $w1%.][]
+27013		Chance to hit with melee and ranged attacks decreased by $s2% and $s1 Nature damage every $t1 sec.
 27016		Causes $s1 Nature damage every $t1 seconds.
+27026		$s2 Fire damage every $t2 seconds.
 27030		Healing $s1 damage every $t1 seconds.
 27031		Healing $s1 damage every $t1 seconds.
 27039		Health increased.
@@ -1334,6 +1387,9 @@ Magical resistances of your spell targets reduced by $s2.
 27044		Increases ranged attack power by $s1.
 27045		Nature resistance increased by $s1.
 27046		Heals $s1 every $t1 sec.
+27065		Healing effects reduced by $s2%.
+27067		Immobile.
+27068		Asleep.
 27070		$s2 Fire damage every $t2 seconds.
 27071		Movement slowed by $s1%.
 27072		Movement slowed by $s1%.
@@ -1350,6 +1406,9 @@ Magical resistances of your spell targets reduced by $s2.
 27128		Absorbs Fire damage.
 27130		Increases magic damage taken by up to $s1 and healing by up to $s2.
 27131		Absorbs damage, draining mana instead.
+27132		$s2 Fire damage every $t2 seconds.
+27133		Dazed.
+27134		Absorbs damage.
 27139		Stunned.
 27140		Increases attack power by $s1.
 27141		Increases attack power by $s1.
@@ -1361,6 +1420,7 @@ Magical resistances of your spell targets reduced by $s2.
 27152		Increases Frost resistance by $s1.
 27153		Increases Fire resistance by $s1.
 27173		$s1 damage every $t1 $lsecond:seconds;.
+27179		Block chance increased by $s1%.  $s2 Holy damage dealt to attacker when blocked.  $n charges.
 27205		Increases your pet's damage by $s1%
 27208		Armor increased.
 27212		$42218s1 Fire damage every $42218t1 seconds.
@@ -1395,6 +1455,8 @@ Magical resistances of your spell targets reduced by $s2.
 27683		Increases Shadow Resistance by $s1.
 27841		Increases Spirit by $s1.
 27868		Frozen in place.
+27873		Restore $s1 health every $t1 sec.
+27874		Restore $s1 health every $t1 sec.
 27907		Apprentice leaves much to be desired.
 28142		Increases spell critical strike rating by $s1.
 28143		Increases spell power by $s1.
@@ -1408,6 +1470,7 @@ Magical resistances of your spell targets reduced by $s2.
 28271		Cannot attack or cast spells.  Increased regeneration.
 28272		Cannot attack or cast spells.  Increased regeneration.
 28273		Increases spell power by a small amount.
+28276		Restore $s1 health every $t1 sec.
 28282		Inflicts the will of the Ashbringer upon the wielder.
 28347		Increases melee and ranged attack power by 600. Wielder takes 5% damage to their health every second if not an evil extradimensional entity.
 28486		Increases attack power against undead by $s1.
@@ -1488,6 +1551,7 @@ Magical resistances of your spell targets reduced by $s2.
 29719		Absorbs $s1 damage.  Requires shield equipped.
 30003		Hostile spells reflected $s1% of the time.
 30009		Piloting Robotron 3000
+30016		Armor decreased by $s1.
 30077		Carinda's wrath unleashed.
 30088		Increases Stamina by $s.
 30089		Increases Stamina by $s1.
@@ -1507,9 +1571,14 @@ Magical resistances of your spell targets reduced by $s2.
 30283		Stunned.
 30297		Decreases your chance to be crit by $s1%.
 30298		You are a tree! Shhh!
+30330		Healing effects reduced by $s1%.
 30331		Hostile spells reflected $s1% of the time.
 30336		Spirit increased by $s1 and Stamina by $s2.
 30338		Run speed increased by $s1%.
+30404		$s1 Shadow damage every $t1 sec.  If dispelled, will cause $*9;s1 damage to the dispeller and silence them for $31117d.
+30405		$s1 Shadow damage every $t1 sec.  If dispelled, will cause $*9;s1 damage to the dispeller and silence them for $31117d.
+30413		Stunned.
+30414		Stunned.
 30435		This critter is HUGE!
 30461		Incapacitated.  Any damage will break the effect.
 30482		Causes $34913s1 Fire damage to attackers.  Chance to receive a critical hit reduced by $s2%.  Critical strike rating increased by $s3% of Spirit.
@@ -1563,6 +1632,7 @@ Chance to deal $30564s1 Shadow damage on hit.
 31771		Absorbs $s1 damage.
 31794		Reduced mana cost.
 31801		Melee attacks cause Holy damage over $31803d.
+31803		Holy damage every $t1 sec.
 31821		Concentration Aura provides immunity to Silence and Interrupt effects.
 Effectiveness of all other auras increased by $s1%.
 31884		All damage and healing caused increased by $s1%.
@@ -1583,6 +1653,8 @@ Effectiveness of all other auras increased by $s1%.
 32367		Spell power increased by $s1.
 32388		Periodic shadow damage taken increased by $s1%, and periodic healing received reduced by $60465s1%.
 32578		Thunderlord dire wolf strengthened
+32593		Reduces casting or channeling time lost when damaged by $s2% and attacks heal the shielded target for $s1.
+32594		Reduces casting or channeling time lost when damaged by $s2% and attacks heal the shielded target for $s1.
 32600		Increases dodge rating by $s1.
 32604		Increases attack power by $s1.
 32607		Spell power increased by $s2.
@@ -1591,6 +1663,8 @@ Effectiveness of all other auras increased by $s1%.
 32645		Chance to apply Deadly Poison increased by $s3% and frequency of applying Instant Poison increased by $s2%.
 32649		You feel at peace with the world.
 32684		Chance to apply Deadly Poison increased by $s3% and frequency of applying Instant Poison increased by $s2%.
+32699		Dazed.
+32700		Dazed.
 32759		You are the invisible man.
 32796		Absorbs Frost damage.
 32955		Attack power increased by $s1.
@@ -1602,6 +1676,9 @@ Effectiveness of all other auras increased by $s1%.
 33014		The next opponent killed that yields experience or honor will restore 900 health. 
 33015		$1s health restored.
 33019		Detect elemental spirits.
+33041		Disoriented and Snared.
+33042		Disoriented and Snared.
+33043		Disoriented and Snared.
 33077		Agility increased by $s1.
 33078		Intellect increased by $s1.
 33079		Armor increased by $s1.
@@ -1627,8 +1704,10 @@ Effectiveness of all other auras increased by $s1%.
 33268		Increase spell power by $s1 and Spirit by $s2.
 33269		Restores $/5;s1 health per second.
 33272		Stamina and Spirit increased by $s1.
+33357		Increases movement speed by $s1% while in Cat Form.
 33370		Increases spell haste rating by 320.
 33400		Spell power increased by $s1.
+33405		Absorbs damage.
 33479		Increased armor.
 33489		Increased attack speed.
 33523		Energizes you for 128-172 mana.
@@ -1654,11 +1733,19 @@ Effectiveness of all other auras increased by $s1%.
 33786		Invulnerable, but unable to act.
 33807		Increases haste rating by $s1.
 33824		Deals fire damage equal to 1% of maximum health per second.
+33876		All bleed effects cause $s2% additional damage.
+33878		All bleed effects cause $s2% additional damage.
 33891		Immune to Polymorph effects. Increases healing received by $34123s1% for all party and raid members within $34123a1 yards.
+33933		Dazed.
+33938		$s2 Fire damage every $t2 seconds.
 33943		Immune to Polymorph effects.
 Movement speed increased by $33948s2% and allows you to fly.
 33944		Reduces magic damage taken by up to $s1 and healing by up to $s2.
 33946		Increases magic damage taken by up to $s1 and healing by up to $s2.
+33982		All bleed effects cause $s2% additional damage.
+33983		All bleed effects cause $s2% additional damage.
+33986		All bleed effects cause $s2% additional damage.
+33987		All bleed effects cause $s2% additional damage.
 34000		Spell power increased by $s2.
 34068		Increases speed by $s2%.
 34074		Your ranged and melee attacks regenerate a percentage of your base mana, but your total damage done is reduced by $s2%.  In addition, you gain $s1% of maximum mana every $t sec.
@@ -1683,9 +1770,14 @@ Movement speed increased by $33948s2% and allows you to fly.
 34603		You are magically disguised as a member of the Sunfury army.
 34630		Scrap Reaver X6000
 34747		Spell power increased by $s1.
+34754		Mana regeneration increased by $s1%.
+34767		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
+34769		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 34775		Increases haste rating by $s1.
 34830		Detect triangulation point
 34857		Detect triangulation point
+34916		$s2 Shadow damage every $t2 seconds. Priest's party or raid members gain 1% of their maximum mana per 5 sec when the priest deals damage from Mind Blast.
+34917		$s2 Shadow damage every $t2 seconds. Priest's party or raid members gain 1% of their maximum mana per 5 sec when the priest deals damage from Mind Blast.
 35028		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 35078		Increases armor by $s1.
 35081		Increases attack power by $s1.
@@ -1922,12 +2014,20 @@ All stats increased by $s2.
 42833		$s2 Fire damage every $t2 seconds.
 42841		Movement slowed by $s1%.
 42842		Movement slowed by $s1%.
+42890		$s2 Fire damage every $t2 seconds.
+42891		$s2 Fire damage every $t2 seconds.
 42917		Frozen in place.
 42925		$s2 Fire damage every $t2.
 42926		$s2 Fire damage every $t2.
 42929		Increases speed by $s2%.
 42930		Movement slowed by $s1%.
 42931		Movement slowed by $s1%.
+42939		$42937s1 Frost damage every $42937t1 $lsecond:seconds;.
+42940		$42938s1 Frost damage every $42938t1 $lsecond:seconds;.
+42944		Dazed.
+42945		Dazed.
+42949		Disoriented.
+42950		Disoriented.
 42965		SUGAR RUSH! Increases speed by $s%.
 42995		Increases Intellect by $s1.
 43002		Increases Intellect by $s1.
@@ -1940,6 +2040,10 @@ All stats increased by $s2.
 43020		Absorbs damage, draining mana instead.
 43023		Resistance to all magic schools increased by $s1 and allows $s2% of your mana regeneration to continue while casting.  Duration of all harmful Magic effects reduced by $s3%.
 43024		Resistance to all magic schools increased by $s1 and allows $s2% of your mana regeneration to continue while casting.  Duration of all harmful Magic effects reduced by $s3%.
+43038		Absorbs damage.
+43039		Absorbs damage.
+43045		Causes $43043s1 Fire damage to attackers.  Chance to receive a critical hit reduced by $s2%.  Critical strike rating increased by $s3% of Spirit.
+43046		Causes $43044s1 Fire damage to attackers.  Chance to receive a critical hit reduced by $s2%.  Critical strike rating increased by $s3% of Spirit.
 43051		Moving or entering combat puts the spyglass away.
 43154		Restores $/5;s1 mana per second.
 43180		Restores $/5;s1 health per second.
@@ -1954,6 +2058,7 @@ All stats increased by $s2.
 43219		Increases armor penetration rating by $s1.
 43265		$s1 Shadow damage inflicted every sec.
 43315		Bjorn is very angry at you!
+43339		Your next Shock spell has its mana cost reduced by $s1%.
 43354		Frozen by an Enchanted Ice Core.
 43369		Friendly with the Fanggore Worg pack. $s3% increased movement speed.
 43381		Victim has lost all control and will attack friend and foe alike.
@@ -2132,6 +2237,8 @@ Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal,
 47440		Maximum health increased by $s1.
 47465		Bleeding for $s1 plus a percentage of weapon damage every $t1 seconds.  If used while the victim is above $s2% health, Rend does $s3% more damage.
 47476		Silenced.
+47485		Healing effects reduced by $s1%.
+47486		Healing effects reduced by $s1%.
 47501		Attack speed reduced by $s2%.
 47502		Attack speed reduced by $s2%.
 47524		Detecting Demons.
@@ -2150,7 +2257,15 @@ Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal,
 47812		$s1 Shadow damage every $t1 seconds.
 47813		$s1 Shadow damage every $t1 seconds.
 47816		Spell power increased by $s2.
+47819		$47818s1 Fire damage every $47817t1 seconds.
+47820		$47818s1 Fire damage every $47818t1 seconds.
 47823		Damages self and all nearby enemies.
+47835		Causes $s1 Shadow damage every $t1 sec.  After taking $s2 total damage or dying, Seed of Corruption deals $47833s1 Shadow damage to the caster's enemies within $47833a1 yards.
+47836		Causes $s1 Shadow damage every $t1 sec.  After taking $s2 total damage or dying, Seed of Corruption deals $47834s1 Shadow damage to the caster's enemies within $47834a1 yards.
+47841		$s1 Shadow damage every $t1 sec.  If dispelled, will cause $*9;s1 damage to the dispeller and silence them for $31117d.
+47843		$s1 Shadow damage every $t1 sec.  If dispelled, will cause $*9;s1 damage to the dispeller and silence them for $31117d.
+47846		Stunned.
+47847		Stunned.
 47855		$s2 Shadow damage every $t2 seconds.
 47856		Transferring Life.
 47857		Drains $s1 health every $t1 sec to the caster.
@@ -2178,6 +2293,8 @@ Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal,
 48068		Healing $s1 damage every $t1 seconds.
 48073		Increases Spirit by $M1.
 48074		Increases Spirit by $s1.
+48084		Restore $s1 health every $t1 sec.
+48085		Restore $s1 health every $t1 sec.
 48099		Intellect increased by $s1.
 48100		Intellect increased by $s1.
 48101		Stamina increased by $s1.
@@ -2188,6 +2305,10 @@ Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal,
 48125		$s1 Shadow damage every $t1 seconds.
 48134		$s2 Holy damage every $t2 seconds.
 48135		$s2 Holy damage every $t2 seconds.
+48155		Movement speed slowed.
+48156		Movement speed slowed.
+48159		$s2 Shadow damage every $t2 seconds. Priest's party or raid members gain 1% of their maximum mana per 5 sec when the priest deals damage from Mind Blast.
+48160		$s2 Shadow damage every $t2 seconds. Priest's party or raid members gain 1% of their maximum mana per 5 sec when the priest deals damage from Mind Blast.
 48161		Increases Stamina by $s1.
 48162		Increases Stamina by $s1.
 48168		Increases armor by $s1 and spell power by $s2.
@@ -2219,14 +2340,20 @@ Healed by $50371s1% of non-periodic damage dealt.
 48451		Heals $s1 every second and 970 when effect finishes or is dispelled.
 48462		$s1 Arcane damage every $t1 seconds.
 48463		$s1 Arcane damage every $t1 seconds.
+48468		Chance to hit with melee and ranged attacks decreased by $s2% and $s1 Nature damage every $t1 sec.
 48469		Increases armor by $s1, all attributes by $s2 and all resistances by $s3.
 48470		Increases armor by $s1, all attributes by $s2 and all resistances by $s3.
 48559		Decreases melee attack power by $s1.
 48560		Decreases melee attack power by $s1.
+48563		All bleed effects cause $s2% additional damage.
+48564		All bleed effects cause $s2% additional damage.
+48565		All bleed effects cause $s2% additional damage.
+48566		All bleed effects cause $s2% additional damage.
 48567		$s1 damage every $t sec
 48568		$s1 damage every $t sec
 48573		Bleeding for $s2 damage every $t2 seconds.
 48659		$s2% reduced damage taken from area of effect attacks.
+48660		Increases damage taken by $s3.
 48671		Causes damage every $t1 seconds.
 48672		Causes damage every $t1 seconds.
 48673		Movement slowed by $s2%.
@@ -2241,12 +2368,15 @@ Immune to magic debuffs.
 48722		A rope leash.
 48776		Mount speed increased by $s1%.
 48777		Mounted speed increased by $s1%.
+48778		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 48792		Damage taken reduced.
 Immune to Stun effects.
 48816		Stunned.
 48817		Stunned.
 48818		$s1 damage every $t1 $lsecond:seconds;.
 48819		$s1 damage every $t1 $lsecond:seconds;.
+48826		Dazed.
+48827		Dazed.
 48834		Agility increased by $s1.
 48836		Increases critical strike rating and spell critical strike rating by $s1.
 48837		Your Shock spells have a chance to grant you $48838s1 attack power for $48838d.
@@ -2280,15 +2410,25 @@ Immune to Stun effects.
 48943		Increases Shadow resistance by $s1.
 48945		Increases Frost resistance by $s1.
 48947		Increases Fire resistance by $s1.
+48951		Block chance increased by $s1%.  $s2 Holy damage dealt to attacker when blocked.  $n charges.
+48952		Block chance increased by $s1%.  $s2 Holy damage dealt to attacker when blocked.  $n charges.
 48966		You have been marked for death by Thel'zan the Duskbringer. Deliver the tome to Cavalier Durkon before you are killed!
 48989		Heals $s1 every $t1 sec.
 48990		Heals $s1 every $t1 sec.
+48998		Immobile.
+48999		Immobile.
 49000		Causes $s1 Nature damage every $t1 seconds.
 49001		Causes $s1 Nature damage every $t1 seconds.
 49007		Your smile is simply dazzling.
+49011		Asleep.
+49012		Asleep.
 49028		You have recently summoned a rune weapon.
+49049		Healing effects reduced by $s2%.
+49050		Healing effects reduced by $s2%.
 49053		$s1 Fire damage every $t1 seconds.
 49054		$s1 Fire damage every $t1 seconds.
+49064		$s2 Fire damage every $t2 seconds.
+49065		$s2 Fire damage every $t2 seconds.
 49071		Nature resistance increased by $s1.
 49097		Your consciousness is projected to a far-away land.
 49163		Base movement speed cannot be increased. Damage done to you is increased by 35%. Prevents stealth and invisibility.
@@ -2299,6 +2439,8 @@ Immune to Stun effects.
 49235		Movement slowed to $s1% of normal speed.
 49236		Movement slowed to $s1% of normal speed.
 49266		Tempted by wild carrots.
+49283		Reduces casting or channeling time lost when damaged by $s2% and attacks heal the shielded target for $s1.
+49284		Reduces casting or channeling time lost when damaged by $s2% and attacks heal the shielded target for $s1.
 49289		Use your tonk action bar to attack other tonks.
 49352		Use your Racer's Slam to destroy other Crashin' Thrasin' Racers.
 49512		$s2 Fire damage every $t2 seconds.
@@ -2439,6 +2581,10 @@ Damage dealt increased by $61851s3%.
 53146		You found Ghoul Drool!
 53147		You found Abomination Guts!
 53149		You found a Blight Crystal!
+53227		Dazed.
+53248		Heals $s1 damage every $t1 second.
+53249		Heals $s1 damage every $t1 second.
+53251		Heals $s1 damage every $t1 second.
 53261		Incapacitated.  Any damage will break the effect.
 53279		Place the Crystal of the Frozen Grip, severely hindering the movement of all nearby wolvar.
 53283		Restores $/5;s1 health per second.
@@ -2462,6 +2608,7 @@ Critical effect chance of next Lesser Healing Wave increased by $s2%.
 53601		Each time the target takes damage they gain a Sacred Shield, absorbing $58597s1 damage and increasing the paladin's chance to critically hit with Flash of Light by $58597s2%.   The target cannot gain this effect more than once every $s2 sec.
 53651		The paladin's heals on you also heal the Beacon of Light.
 53736		Melee attacks cause Holy damage over $53742d.
+53742		Holy damage every $t1 sec.
 53746		Increases attack power by $s1.  Battle Elixir.
 53747		Spirit increased by $s1.  Guardian Elixir.
 53748		Increases Strength by $s1.  Battle Elixir.
@@ -2525,6 +2672,8 @@ Maximum health increased by $s2%
 55296		Tipsy.
 55342		Copies of the caster that attack on their own.
 55346		Marking target.
+55359		Causes $s1 Fire damage every $t1 sec.  After $d or when the spell is dispelled, the target explodes causing $55361s1 Fire damage to all enemies within $55361a1 yards.
+55360		Causes $s1 Fire damage every $t1 sec.  After $d or when the spell is dispelled, the target explodes causing $55362s1 Fire damage to all enemies within $55362a1 yards.
 55522		Place the hardpacked explosive bundle near Frostgut's Altar in the back of Garm.
 55536		Rooted.
 55592		Your pet shines!
@@ -2623,6 +2772,7 @@ Maximum health increased by $s2%
 58151		Bring the Subdued Lithe Stalker back to the rocks northeast of the Rise of Suffering before the charm breaks.
 58157		Battle Shout grants you up to $s1 additional attack power.
 58180		Movement speed slowed by $s1% and attack speed slowed by $s2%.
+58381		Movement speed slowed to $15407s2% of normal.
 58440		Increases experience earned and reputation gained by $s1%. This effect will only work within Storm Peaks.
 58441		Slows falling speed significantly.  This effect will only work within Storm Peaks.
 58442		Chance on successful spellcast to restore $58443s1 mana. This effect will only work within Storm Peaks.
@@ -2659,6 +2809,9 @@ Maximum health increased by $s2%
 59043		Adds an additional $s1 armor penetration rating.
 59090		That snack made your pet happy!
 59125		Increased chance to fish up coins in the Dalaran fountain.
+59161		Damage taken from Shadow damage-over-time effects increased by $s3%.
+59163		Damage taken from Shadow damage-over-time effects increased by $s3%.
+59164		Damage taken from Shadow damage-over-time effects increased by $s3%.
 59191		Increases stats by $s1.
 59202		Dodge rating increased by $s1.
 59227		Restores $43180/5;s1 health and ${$43180m1/5} mana per second.
@@ -2751,6 +2904,9 @@ Maximum health increased by $s2%
 61323		Your Shield of Righteousness deals an additional $s1 damage.
 61336		Health increased by 30% of maximum while in Bear Form, Cat Form, or Dire Bear Form.
 61340		Disguised.
+61387		Dazed.
+61388		Dazed.
+61390		Dazed.
 61415		You are showered with affection.
 61425		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 61426		Spirit increased by $s1.
@@ -2800,6 +2956,11 @@ Increases dodge chance by $61848s1%.
 63146		Search Maloric before he awakens!
 63250		Increases critical strike rating by $s1.
 63381		Places the goblin chisel near a stone block. It will explode after a few seconds, inflicting $54954s1 Fire damage and splitting the stone. Must use within 5 yards of a stone block.
+63668		All damage taken increased by $s2%, and $s1 Shadow damage every $t1 seconds.
+63669		All damage taken increased by $s2%, and $s1 Shadow damage every $t1 seconds.
+63670		All damage taken increased by $s2%, and $s1 Shadow damage every $t1 seconds.
+63671		All damage taken increased by $s2%, and $s1 Shadow damage every $t1 seconds.
+63672		All damage taken increased by $s2%, and $s1 Shadow damage every $t1 seconds.
 63729		Hit rating increased by $s1.  Battle Elixir.
 64044		Horrified.
 64046		Unable to attack or cast spells.
