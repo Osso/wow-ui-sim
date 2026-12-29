@@ -1,0 +1,49 @@
+# Licenses that a release may contain. `scripts/third-party-licenses.sh` stops at any other one.
+# Each entry is compatible with GPL-3.0-only, the license of wow-ui-sim.
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MPL-2.0",
+    "NCSA",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+    "0BSD",
+    "GPL-3.0-only",
+]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "aarch64-apple-darwin",
+]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# The owner of wow-ui-sim owns these two crates and has not named a license for them yet. When one is
+# named, delete both sections; no other crate may have such an exception.
+[asset-resolver]
+accepted = ["LicenseRef-same-owner-as-wow-ui-sim"]
+[asset-resolver.clarify]
+license = "LicenseRef-same-owner-as-wow-ui-sim"
+[[asset-resolver.clarify.files]]
+path = "Cargo.toml"
+start = 'name = "asset-resolver"'
+end = 'version = "0.1.0"'
+checksum = "fcda049ace14a3f5b633c278fe4891277751aaee8c19f4aaf8377b44e56ec8a0"
+
+[casc-extract]
+accepted = ["LicenseRef-same-owner-as-wow-ui-sim"]
+[casc-extract.clarify]
+license = "LicenseRef-same-owner-as-wow-ui-sim"
+[[casc-extract.clarify.files]]
+path = "Cargo.toml"
+start = 'name = "casc-extract"'
+end = 'version = "0.1.0"'
+checksum = "63e7e4814326f0bba989eb39da8749d407df333a304c8681ef50e3ac8765d13e"

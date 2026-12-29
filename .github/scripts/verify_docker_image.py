@@ -34,7 +34,14 @@ def run_container(image, arguments, fixture=None, qemu=None):
         subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=30)
 
 
+NOTICES = ["LICENSE", "THIRD-PARTY-NOTICES.md", "THIRD-PARTY-LICENSES.txt",
+           "licenses/fonts-dejavu-core.txt", "licenses/libicu72.txt"]
+
+
 def verify(image, qemu):
+    for name in NOTICES:
+        subprocess.run(["docker", "run", "--rm", "--entrypoint", "test", image, "-s", f"/app/{name}"],
+                       check=True, timeout=90)
     # Fail before publication when a builder's native CPU leaks into the image.
     run_container(image, ["--version"], qemu=qemu)
     run_container(image, ["--version"])
