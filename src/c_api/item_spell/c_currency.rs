@@ -23,6 +23,7 @@ mod transfer;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use history::set_history;
 
+#[cfg(feature = "client-wrath")]
 pub(crate) use coins::coin_text;
 
 const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
